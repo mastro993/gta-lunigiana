@@ -168,6 +168,20 @@ test("cutMap puts each vector whole in every tile it comes within the halo of, w
   })
 })
 
+test("cutMap puts a wide river in every tile its bed reaches", () => {
+  const map = withVectors(built(data))
+  const wide = {
+    ...map,
+    water: [{ ...map.water[0]!, w: 212.6, bed: 107.3, pts: [10, 90, 20, 90] }],
+  }
+  const files = cutMap(wide, "test").tiles().files
+  const tiles = [...files].map(([key, file]) => [key, decodeTile(file)] as const)
+  assert.deepEqual(
+    tiles.map(([key, tile]) => `${key}:${tile.vectors.water.ids.join(",")}`),
+    ["-1_-1:0", "0_-1:0", "-1_0:0", "0_0:0"],
+  )
+})
+
 test("a vector by an unlisted tile goes to the listed tiles round it, which a lookup there reads", () => {
   const map = withVectors(built(data))
   const { files } = cutMap({ ...map, tiles: map.tiles.slice(0, 3) }, "test").tiles()
