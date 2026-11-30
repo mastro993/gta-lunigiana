@@ -709,10 +709,9 @@ farms, their centres and the lamps into sections after the line and each tile's 
 into a section after its own: with Aulla's part the line was 892,288 B, the global file 7,690,080
 B gunzipped (from 10,227,101 B) and the largest tile, −8_2, 499,103 B, and with Sarzana's the line
 is 1,850,520 B, the global file 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B
-(2026-11-21, [map.md](map.md#a-tile)). Cesena's 4 tiles are the whole map, all in memory at
-once, so moving the vectors into them saves nothing and copies every feature into each tile it comes
-within 32 m of (a large area into all four): its download grows from 2.10 MB to 2.28 MB, and its
-heap by 5 MB. The production JS is 1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's
+(2026-11-21, [map.md](map.md#a-tile)). Cesena's 255 tiles cover its region and stream around the
+player, so its vectors are stored with the tiles and loaded only near the player. The production JS
+is 1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's
 part; 1,255,961 B on 2026-11-07, 1,237,029 B on 2026-11-04 with Fivizzano's part, 1,226,792 B
 before it, 1,224,715 B before the trees' species, 1,212,397 B with the vectors in the global file,
 about 1.19 MB before the tiles).
@@ -2514,24 +2513,24 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   In headless Chrome with Metal on an M-series Mac, lucido's alone (3195 × 4096 px, 3.06 MB) took
   about 10 ms to fetch from a local server, 57–64 ms to decode (Cesena's 90 ms) and 18–29 ms to draw
   scaled (71 ms the first time). The frame, the labels, the north arrow, the scale bar and the player
-  are painted live at screen resolution over it. It names the OSM towns, villages and hamlets
+  are painted live at screen resolution over it. It names OSM cities, towns, villages and hamlets
   (`place=*` POIs, localities left out), then the peaks inside a HUD landmark district of their name
   (Monte Sagro, Pizzo d'Uccello...), once per name: Lunigiana's 322, 5 towns, 49 villages, 251
   hamlets and 17 peaks (257, 2, 25, 215 and 15 before Sarzana's part; 156, 1, 16, 125 and 14 before
   Aulla's; 116, 1, 11, 93 and 11 before Fosdinovo's). A peak is named only inside its own
   landmark's disc (`PLACES` in `worldmap.ts`): OSM names five peaks Monte Grosso, and read by the
   landmark's name alone, Sarzana's Monte Grosso (issue #20) would have put its label on the first
-  of them, Fivizzano's. A town's name is 16 px and a village's 14 px, both
-  yellow capitals, and a hamlet's or a peak's 11 px and white. Villages were 16 px, as towns, until
+  of them, Fivizzano's. A city's or town's name is 16 px and a village's 14 px, all yellow
+  capitals, and a hamlet's or a peak's 11 px and white. Villages were 16 px, as towns, until
   Sarzana's part: at 15 px or more, every side of Piano di Valeriano's 18 letters (below) covers
   another town's or village's dot at 1280 × 720, so no placement names them all. A name goes above
-  its dot, else below, right or left of it; a town's or a village's may also take the corners round
-  it (above or below it, to the right or the left), which the dense villages of the plains need. A
+  its dot, else below, right or left of it; a city's, town's or village's may also take the corners
+  round it (above or below it, to the right or the left), which the dense villages of the plains need. A
   hamlet's or a peak's keeps the four sides: with the corners too, 302 names rather than 286 at 1920
   × 1080, but round Monzone the hamlets take each other's room and Campiglione, which the user asked
-  for, goes. A name slides across to stay inside the frame. Where that leaves out a town, a village
-  or the player's place and the whole map is narrower than the room within the margins (`room` in
-  `map-view.ts`'s fit), the names are placed again with theirs free to slide out into the side
+  for, goes. A name slides across to stay inside the frame. Where that leaves out a city, town,
+  village or the player's place and the whole map is narrower than the room within the margins
+  (`room` in `map-view.ts`'s fit), the names are placed again with theirs free to slide out into the side
   margins, and that stands if it leaves fewer of them out: at 1280 × 720 the frame alone leaves out
   Vezzano Inferiore, Bastremoli, Piano di Follo and Valeriano (185 names), and with the margins
   every one is named, 9 names on Sarzana's plain by the west edge reaching past the frame (Piana
@@ -2540,21 +2539,23 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   the phone drew Monte Borra Grande, Cima Belfiore and Monte Tondo wholly outside it). Zoomed in,
   the frame fills the room across. The placement lives in `src/hud/labels.ts`, which reads no map:
   `worldmap.ts` hands it each place as a `Label`, its rank (the order labels are placed in, the
-  player's place first), whether it is a major (the player's place, a town or a village) and
-  whether it is a first (`first`: the player's place or a town), its dot's box and the boxes its
-  name may take, best first. `placeLabels` places the majors first, together: the place named
-  after the player's district (the one the header shows), the towns and the villages, the label with
+  player's place first), whether it is a major (the player's place, a city, town or village) and
+  whether it is a first (`first`: the player's place, a city or town), its dot's box and the boxes
+  its name may take, best first. `placeLabels` places the majors first, together: the place named
+  after the player's district (the one the header shows), the cities, towns and villages, the label
+  with
   the fewest free sides next (the earlier on a tie), so a name with room to spare does not take
   another's last side. A side is free when it overlaps no name or dot placed, the north arrow, the
   scale bar, its own dot or the dot of a major still to place (a name over a dot reads as that
   place's), and of its free sides a major's name takes the one that takes the least room from the
   hamlets and peaks (`roomTaken`: each of their sides it overlaps, and all of a place's when it
-  covers its dot), the earlier on a tie. When that leaves out a town or the player's place, the
-  majors are placed again rank by rank, the player's place, the towns, then the villages, each name
-  on its first free side clear of its rank's dots still to place, and that stands if it names more
-  of the firsts, the towns and the player's place, so a crowded map (a phone) names the place the
-  player is in and the towns before the villages. A village left out alone, or a player's place no
-  order names, keeps the majors named together: sending them all rank by rank then left out more
+  covers its dot), the earlier on a tie. When that leaves out a city, town or the player's place, the
+  majors are placed again rank by rank, the player's place, cities and towns, then the villages, each
+  name on its first free side clear of its rank's dots still to place, and that stands if it names
+  more of the firsts, the cities, towns and the player's place, so a crowded map (a phone) names the
+  place the player is in and the cities and towns before the villages. A village left out alone, or a
+  player's place no order names, keeps the majors named together: sending them all rank by rank then
+  left out more
   villages (3 rather than 1 at 1280 × 800). The hamlets, then the peaks, always go after, rank by
   rank in the same way. A place with no side free, or whose dot lies under a name or dot placed,
   the north arrow or the scale bar, is left out with its dot. Of the 54 towns' and villages' names,
@@ -3391,7 +3392,8 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     phone; every name inside the frame at 1920 × 1080; and a player in each village's or
     asked-for place's district finding it named at all three sizes, but Monzone, whose dot lies in
     Monzone Alto, one of the start's districts that name no place (the first check finds it named
-    there); `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and its dogs
+    there); `worldmap-cesena.map-test.ts`: the Cesena city appears at 1920 × 1080, 1280 × 720 and
+    844 × 390; `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and its dogs
     and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and switches along
     every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over 1,500 boxes (half
     of them within 80 m of a seam), as one 32 m broad phase over every reach of the whole map's
