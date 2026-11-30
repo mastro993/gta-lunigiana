@@ -7,9 +7,9 @@ import { setTimeout as sleep } from "node:timers/promises"
 const HEADERS = { "User-Agent": "gta-lunigiana map build" }
 
 /**
- * `fetch` with HEADERS, tried up to `tries` times, 2, 4, 8… s apart, on a network error (a try
- * longer than `timeoutMs` included), 429 or a 5xx; any other answer (a 404, the OSM API's 400 for
- * too many nodes) comes back as it is.
+ * `fetch` with HEADERS, tried up to `tries` times on a network error (a try longer than `timeoutMs`
+ * included), 429 or a 5xx; it honors `Retry-After` when supplied and otherwise backs off 2, 4, 8…
+ * s. Any other answer (a 404, the OSM API's 400 for too many nodes) comes back as it is.
  */
 export const request = async (
   url: string,
@@ -25,7 +25,21 @@ export const request = async (
         ...(timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
       })
       if ((res.status !== 429 && res.status < 500) || attempt >= tries) return res
+      const retryAfter = res.headers.get("retry-after"),
+        seconds = retryAfter === null ? Number.NaN : Number(retryAfter),
+        date =
+          retryAfter === null || Number.isFinite(seconds) ? Number.NaN : Date.parse(retryAfter),
+        delay =
+          retryAfter === null
+            ? 1000 * 2 ** attempt
+            : Number.isFinite(seconds)
+              ? Math.max(0, seconds * 1000)
+              : Number.isFinite(date)
+                ? Math.max(0, date - Date.now())
+                : 1000 * 2 ** attempt
       await res.body?.cancel()
+      await sleep(delay)
+      continue
     } catch (error) {
       if (attempt >= tries) throw error
     }

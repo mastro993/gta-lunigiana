@@ -57,6 +57,9 @@ const server = createServer((req, res) => {
   hits.set(path, hit)
   last = { method: req.method, url: req.url, headers: req.headers }
   if (path === "/down") res.writeHead(503).end()
+  else if (path === "/retry-after" && hit === 1)
+    res.writeHead(429, { "retry-after": "0" }).end("try again")
+  else if (path === "/retry-after") res.writeHead(200).end("ready")
   else if (path.startsWith("/missing")) res.writeHead(404).end("no")
   else if (path === "/file")
     res
@@ -88,6 +91,15 @@ test("request gives a 4xx at once, and the last 5xx when the tries run out", asy
   assert.equal(hits.get("/missing"), 1)
   assert.equal((await request(`${base}/down`, "GET", 1)).status, 503)
   assert.equal(hits.get("/down"), 1)
+  assert.ok(performance.now() - start < 1000)
+})
+
+test("request follows a 429 Retry-After value", async () => {
+  const start = performance.now()
+  const response = await request(`${base}/retry-after`, "GET", 2)
+  assert.equal(response.status, 200)
+  assert.equal(await response.text(), "ready")
+  assert.equal(hits.get("/retry-after"), 2)
   assert.ok(performance.now() - start < 1000)
 })
 
