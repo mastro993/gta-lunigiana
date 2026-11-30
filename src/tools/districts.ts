@@ -171,7 +171,9 @@ export const fitDistricts = (osm: Osm, buildings: ReadonlyArray<BuildingF>): Arr
       const [x, y] = toLocal(node.lat, node.lon)
       const name = node.tags.name
       return name !== undefined &&
-        ["city", "suburb", "neighbourhood", "village", "hamlet"].includes(node.tags.place ?? "") &&
+        ["city", "town", "suburb", "neighbourhood", "village", "hamlet"].includes(
+          node.tags.place ?? "",
+        ) &&
         inPlay(x, y)
         ? [{ name, x: r1(x), y: r1(y), r: node.tags.place === "city" ? 1000 : 500 }]
         : []
