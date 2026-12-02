@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net"
 import { after, test } from "node:test"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { getBytes, getText, head, overpass, pool, request } from "../net.ts"
+import { getBytes, getText, head, overpass, pool, request, retryDelayMs } from "../net.ts"
 
 /** Overpass answers as the server pretty-prints JSON: elements at column 0, their keys 2 spaces in, their tags 4. */
 const TAGGED = `{
@@ -101,6 +101,13 @@ test("request follows a 429 Retry-After value", async () => {
   assert.equal(await response.text(), "ready")
   assert.equal(hits.get("/retry-after"), 2)
   assert.ok(performance.now() - start < 1000)
+})
+
+test("retryDelayMs caps seconds and dates at one minute", () => {
+  const now = Date.parse("2026-12-02T12:00:00Z")
+  assert.equal(retryDelayMs("3600", 1, now), 60_000)
+  assert.equal(retryDelayMs("Fri, 02 Dec 2026 13:00:00 GMT", 1, now), 60_000)
+  assert.equal(retryDelayMs(null, 3, now), 8_000)
 })
 
 test("request throws a network error when the tries run out", async () => {

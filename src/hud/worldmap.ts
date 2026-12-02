@@ -2,8 +2,7 @@
  * The full map (M or a tap on the minimap; Esc or a tap closes it): the whole play area north-up
  * over the screen, the build's overview of it (src/tools/overview.ts, downloaded when the map first
  * opens) scaled to fit, with the frame, the cities, towns, villages and hamlets named, the scale
- * bar and the player
- * as an arrow painted afresh at screen resolution over it. The wheel or a pinch zooms it and a drag
+ * bar and the player as an arrow painted afresh at screen resolution over it. The wheel or a pinch zooms it and a drag
  * pans it (`map-view.ts`). While it is open the host stops ticking the simulation and drawing the
  * world (`main.ts`).
  *

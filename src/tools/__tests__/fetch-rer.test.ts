@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { copyDtmTile, rasterTiles } from "../fetch-rer.ts"
+import { copyDtmTile, checkDtmSamples, rasterTiles } from "../fetch-rer.ts"
 
 test("rasterTiles splits the DTM into bounded, gap-free requests", () => {
   const tiles = rasterTiles(1727, 1001)
@@ -36,4 +36,13 @@ test("copyDtmTile places southern and northern tiles in north-up raster row orde
   copyDtmTile(mosaic, 2, 4, { col: 0, row: 0, width: 2, height: 2 }, new Float32Array([1, 2, 3, 4]))
   copyDtmTile(mosaic, 2, 4, { col: 0, row: 2, width: 2, height: 2 }, new Float32Array([5, 6, 7, 8]))
   assert.deepEqual(mosaic, new Float32Array([5, 6, 7, 8, 1, 2, 3, 4]))
+})
+
+test("checkDtmSamples rejects non-finite and tile-nodata heights", () => {
+  assert.doesNotThrow(() => checkDtmSamples(new Float32Array([100, 200]), -9999))
+  assert.throws(() => checkDtmSamples(new Float32Array([100, -9999]), -9999), /missing heights/)
+  assert.throws(
+    () => checkDtmSamples(new Float32Array([100, Number.NaN]), -9999),
+    /missing heights/,
+  )
 })

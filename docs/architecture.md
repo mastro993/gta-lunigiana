@@ -2543,7 +2543,6 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   whether it is a first (`first`: the player's place, a city or town), its dot's box and the boxes
   its name may take, best first. `placeLabels` places the majors first, together: the place named
   after the player's district (the one the header shows), the cities, towns and villages, the label
-  with
   the fewest free sides next (the earlier on a tie), so a name with room to spare does not take
   another's last side. A side is free when it overlaps no name or dot placed, the north arrow, the
   scale bar, its own dot or the dot of a major still to place (a name over a dot reads as that
@@ -2554,10 +2553,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   name on its first free side clear of its rank's dots still to place, and that stands if it names
   more of the firsts, the cities, towns and the player's place, so a crowded map (a phone) names the
   place the player is in and the cities and towns before the villages. A village left out alone, or a
-  player's place no order names, keeps the majors named together: sending them all rank by rank then
-  left out more
-  villages (3 rather than 1 at 1280 × 800). The hamlets, then the peaks, always go after, rank by
-  rank in the same way. A place with no side free, or whose dot lies under a name or dot placed,
+  player's place no order names, keeps the majors named together: sending them all rank by rank leaves
+  out more villages (3 rather than 1 at 1280 × 800). The hamlets, then the peaks, always go after,
+  rank by rank in the same way. A place with no side free, or whose dot lies under a name or dot placed,
   the north arrow or the scale bar, is left out with its dot. Of the 54 towns' and villages' names,
   16 sit above their dot at 1920 × 1080 (17 at a corner) and 2 at 1280 × 720 (38 at a corner),
   where before Sarzana's part 36 of 50 and 23 of 40 did: the side that leaves the hamlets the most

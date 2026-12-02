@@ -41,6 +41,18 @@ export const rasterTiles = (width: number, height: number): Array<RasterTile> =>
   return tiles
 }
 
+/** Throws when one DTM raster contains a non-finite or GeoTIFF nodata height. */
+export const checkDtmSamples = (
+  samples: ArrayLike<number>,
+  noData: number | null | undefined,
+): void => {
+  for (let index = 0; index < samples.length; index++) {
+    const z = samples[index]!
+    if (!Number.isFinite(z) || (noData !== null && noData !== undefined && z === noData))
+      throw new Error("WCS tile has missing heights")
+  }
+}
+
 /** Copies a south-origin request tile into its north-up position in the full raster. */
 export const copyDtmTile = (
   mosaic: Float32Array,
@@ -143,8 +155,10 @@ const main = async (): Promise<void> => {
       throw new Error(
         `WCS returned ${image.getWidth()} × ${image.getHeight()} for tile ${index + 1}/${tiles.length}`,
       )
-    const samples = await image.readRasters({ interleave: true })
-    copyDtmTile(mosaic, width, height, tile, Float32Array.from(samples))
+    const samples = await image.readRasters({ interleave: true }),
+      dtmSamples = Float32Array.from(samples)
+    checkDtmSamples(dtmSamples, image.getGDALNoData())
+    copyDtmTile(mosaic, width, height, tile, dtmSamples)
     console.log(`DTM tile ${index + 1}/${tiles.length}`)
   }
 
