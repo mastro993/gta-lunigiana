@@ -182,15 +182,14 @@ follow from the discharge per km², q.
   runs down the reach at the mean speed × (depth / mean depth)^0.83 (Manning's speed with depth,
   at most 1.5 times the mean depth's), so it slows to nothing at the water's edge.
 - **From the point's tile** (`placeAt` in `src/sim/map/tiles.ts`): every river and stream lies
-  whole in each tile it comes within 32 m of (`HALO`; the widest bed's half-width is the Magra's
-  13.5 m), so the
-  tile under a point holds every reach whose bed reaches it, every lake and river polygon over it,
-  and each such polygon's waterways (the cut puts them in every tile the polygon lies in). A tile's reaches go into 32 m buckets
-  on its first use, each built from the whole piece the tile holds (`channelOf` over the whole
-  polyline and its baked floor), and go with the tile when it is dropped. Of equally near reaches
-  the first in (piece, vertex) order wins, as in the one grid over the whole map's water the game
-  had before the tiles, so `waterAt`, `waterUnder` and `walkDry` answer the same whichever tiles
-  are in memory.
+  whole in each tile its bed or water reaches (`max(HALO, Water.bed, Water.w / 2)`), so the tile
+  under a point holds every reach whose bed reaches it, every lake and river polygon over it, and
+  each such polygon's waterways (the cut puts them in every tile the polygon lies in). A tile's
+  reaches go into 32 m buckets on its first use, each built from the whole piece the tile holds
+  (`channelOf` over the whole polyline and its baked floor), and go with the tile when it is
+  dropped. Of equally near reaches the first in (piece, vertex) order wins, as in the one grid over
+  the whole map's water the game had before the tiles, so `waterAt`, `waterUnder` and `walkDry`
+  answer the same whichever tiles are in memory.
 - **In a river polygon** (`Area.waters`,
   [map.md](map.md#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)): the nearest
   reach of its own waterways where they run in it, however far across it, so the river's level and

@@ -1,7 +1,7 @@
 # Grand Theft Auto: Lunigiana
 
 > [!WARNING]
-> **Grand Theft Auto: Lunigiana is in early development.** Today you can play the Valle del Lucido, Fivizzano, Casola and the upper Aulella, Fosdinovo and the Bardine valley, Aulla and the Magra–Aulella–Taverone confluence, and Sarzana and the lower Val di Magra, 575 km², just over half the planned map's 1,102 km², and a separate experimental Cesena city-centre map.
+> **Grand Theft Auto: Lunigiana is in early development.** Today you can play the Valle del Lucido, Fivizzano, Casola and the upper Aulella, Fosdinovo and the Bardine valley, Aulla and the Magra–Aulella–Taverone confluence, and Sarzana and the lower Val di Magra, 575 km², just over half the planned map's 1,102 km², and a separate experimental map from the Adriatic coast to Mercato Saraceno.
 
 ![Title card](docs/screenshots/title.png)
 
@@ -149,7 +149,7 @@ The maps are not in git, so a fresh clone or worktree builds them once: `pnpm fe
 
 Then open `http://localhost:5173`. The server listens on the local network too, so a phone or another computer on the same network can play: open the `Network` address that Vite prints. Anyone on that network can reach it, so stop it on a shared network you don't trust. Every load is a new world, starting on today’s date at 08:00 Rome time once you dismiss the title card. Add `?seed=N` (for example `http://localhost:5173/?seed=42`) to replay the same world: the seed drives every random choice, so the same seed and the same keys give the same game.
 
-Choose **Cesena** on the title card, or open `http://localhost:5173/?map=cesena&seed=42`. Cesena is a separate 4 × 4 km map around the historic centre, with the Savio, the railway station and surrounding neighbourhoods. It uses OpenStreetMap streets and building footprints and Regione Emilia-Romagna's 5 m terrain model. It does not replace or extend Lunigiana. Building heights without OSM height tags and road widths are defaults, not surveyed Cesena measurements.
+Choose **Cesena** on the title card, or open `http://localhost:5173/?map=cesena&seed=42`. The separate Cesena map covers a continuous 29 × 34 km area from the Adriatic coast through Cesena and Cesenatico to Mercato Saraceno. It uses OpenStreetMap streets and building footprints and Regione Emilia-Romagna's 5 m terrain model. It does not replace or extend Lunigiana. Building heights without OSM height tags and road widths are defaults, not surveyed Cesena measurements.
 
 In dev mode, the backslash key toggles the Ritmo monitor, P toggles the debug menu, and `http://localhost:5173/lab.html` opens the audio audition page: every sound on a button, its params on sliders, heard from a distance you pick (see [docs/audio.md](docs/audio.md#the-audition-page)). The debug menu sets the time (stop the clock or run it 10 or 60 times faster, pick the time of day and the date, jump to sunrise or sunset), the weather (leave it to the day’s plan or force a regime, settled at once if you like, with this month’s odds and the weather seed read out) and the vehicle handling, and shows the trains: each line’s next train, each train and who drives it, and each level crossing’s arms, light and bell, with a button that calls a train onto every line no AI train runs on. The handling knobs it changes stay for the next load; the time and the weather do not (see [docs/weather.md](docs/weather.md#the-hud-and-the-dev-menu)).
 

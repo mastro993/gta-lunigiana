@@ -20,6 +20,29 @@ test("Cesena: every road has its line", () => {
     assert.ok(r.pts.length >= 4 && r.z.length * 2 === r.pts.length, `road ${r.id} has no line`)
 })
 
+test("Cesena connects Cesena, Cesenatico and Mercato Saraceno in its traffic network", () => {
+  const towns = ["Cesena", "Cesenatico", "Mercato Saraceno"].map((name) => {
+    const district = map.districts.find((candidate) => candidate.name === name)
+    assert.ok(district, `missing ${name}`)
+    return district
+  })
+  const nodes = new Set<number>()
+  for (const edge of map.graph.traffic) {
+    nodes.add(map.graph.edges[3 * edge]!)
+    nodes.add(map.graph.edges[3 * edge + 1]!)
+  }
+  assert.ok(nodes.size > 0, "no connected traffic network")
+  for (const town of towns) {
+    let nearest = Infinity
+    for (const node of nodes)
+      nearest = Math.min(
+        nearest,
+        Math.hypot(map.graph.xy[2 * node]! - town.x, map.graph.xy[2 * node + 1]! - town.y),
+      )
+    assert.ok(nearest < 1000, `${town.name} is ${nearest.toFixed(1)} m from the traffic network`)
+  }
+})
+
 test("the Savio uses its mapped riverbanks rather than the mountain-stream default", () => {
   const savio = map.water.filter((water) => water.name?.includes("Savio"))
   assert.ok(savio.length > 0)

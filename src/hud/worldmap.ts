@@ -1,8 +1,8 @@
 /**
  * The full map (M or a tap on the minimap; Esc or a tap closes it): the whole play area north-up
  * over the screen, the build's overview of it (src/tools/overview.ts, downloaded when the map first
- * opens) scaled to fit, with the frame, the villages and hamlets named, the scale bar and the player
- * as an arrow painted afresh at screen resolution over it. The wheel or a pinch zooms it and a drag
+ * opens) scaled to fit, with the frame, the cities, towns, villages and hamlets named, the scale
+ * bar and the player as an arrow painted afresh at screen resolution over it. The wheel or a pinch zooms it and a drag
  * pans it (`map-view.ts`). While it is open the host stops ticking the simulation and drawing the
  * world (`main.ts`).
  *
@@ -29,8 +29,8 @@ import { overviewBitmap } from "./overview-bitmap.ts"
 import { element } from "./title.ts"
 
 /**
- * A named place: `rank` is its kind's place in RANKS, the order labels are placed in; towns and
- * villages are `major` (big labels), hamlets and peaks are not.
+ * A named place: `rank` is its kind's place in RANKS, the order labels are placed in; cities,
+ * towns and villages are `major` (big labels), hamlets and peaks are not.
  */
 export interface Place {
   readonly name: string
@@ -42,22 +42,26 @@ export interface Place {
 
 /**
  * The kinds of place the full map names, in the order their labels are placed, each with its
- * label's look: the name's size and the dot's, px, and their colour. Towns and villages are yellow
- * capitals, hamlets and peaks smaller and white.
+ * label's look: the name's size and the dot's, px, and their colour. Cities, towns and villages are
+ * yellow capitals, hamlets and peaks smaller and white.
  */
 const RANKS = [
+  { kind: "place=city", size: 16, dot: 6, hex: PALETTE.signYellow },
   { kind: "place=town", size: 16, dot: 6, hex: PALETTE.signYellow },
   { kind: "place=village", size: 14, dot: 6, hex: PALETTE.signYellow },
   { kind: "place=hamlet", size: 11, dot: 4, hex: PALETTE.marbleWhite },
   { kind: "natural=peak", size: 11, dot: 4, hex: PALETTE.marbleWhite },
 ] as const
 const rankOf = (kind: string) => RANKS.findIndex((r) => r.kind === kind)
-/** The village's rank (the first after the towns') and the hamlet's (the first not a major). */
+/** The village's rank (the first after cities and towns) and the hamlet's (the first not a major). */
 const VILLAGE = rankOf("place=village"),
   HAMLET = rankOf("place=hamlet")
 
 const isPlace = (kind: string) =>
-  kind === "place=town" || kind === "place=village" || kind === "place=hamlet"
+  kind === "place=city" ||
+  kind === "place=town" ||
+  kind === "place=village" ||
+  kind === "place=hamlet"
 const place = (
   name: string,
   p: { readonly x: number; readonly y: number; readonly kind: string },
@@ -67,8 +71,8 @@ const place = (
 }
 
 /**
- * The towns, villages and hamlets OSM names inside the map (its `place=*` POIs; localities left
- * out), then the peaks the HUD names (inside a landmark district of the same name: Sarzana's Monte
+ * The cities, towns, villages and hamlets OSM names inside the map (its `place=*` POIs; localities
+ * left out), then the peaks the HUD names (inside a landmark district of the same name: Sarzana's Monte
  * Grosso, not Fivizzano's, one of five peaks of that name, issue #20), once per name: OSM has two
  * Argigliano nodes and two Monte Borla summits.
  */
@@ -126,12 +130,12 @@ interface MapLabel {
 /**
  * The place names the full map paints over the map fitted as `fit`, `measure` giving a text's
  * width in px at a font size: each place whose dot is on the frame (the part of the map on screen)
- * named centred above its dot, else below it, right or left of it, else (a town or a village)
+ * named centred above its dot, else below it, right or left of it, else (a city, town or village)
  * above or below it to the right or the left; one with no side free is left out with its dot
  * (`placeLabels`). The place named `first` (the player's district, as the header names it) is
- * named with the towns and villages and before them when not all fit, so a crowded map still
+ * named with the cities, towns and villages and before them when not all fit, so a crowded map still
  * names the place the player is in. Every name slides across to stay inside the frame; when that
- * leaves out a town, a village or the player's place and the whole map is narrower than the room
+ * leaves out a city, town, village or the player's place and the whole map is narrower than the room
  * within the margins, those names may slide out to the room's sides instead, if that leaves out
  * fewer of them, as on Sarzana's plain by the frame's west edge at 1280 × 720.
  */
@@ -181,10 +185,11 @@ export const mapLabels = (
           first: p.name === first || p.rank < VILLAGE,
           // The dot's box leaves out its 1 px outline: the names' 2 px padding keeps them clear.
           dot: { x0: dotX - d / 2, x1: dotX + d / 2, y0: dotY - d / 2, y1: dotY + d / 2 },
-          // A town's or a village's name may also take the corners round its dot, which the dense
-          // villages of the plains need to be named together. A hamlet's or a peak's keeps the four
-          // sides: with the corners too, more hamlets are named, but round Monzone they take each
-          // other's room, and Campiglione, which the user asked for, was left out at 1920 × 1080.
+          // A city's, town's or village's name may also take the corners round its dot, which the
+          // dense villages of the plains need to be named together. A hamlet's or a peak's keeps
+          // the four sides: with the corners too, more hamlets are named, but round Monzone they
+          // take each other's room, and Campiglione, which the user asked for, was left out at
+          // 1920 × 1080.
           sides: [
             box(dotX, above),
             box(dotX, below),

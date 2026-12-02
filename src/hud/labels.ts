@@ -12,8 +12,8 @@ const apart = (a: Box, b: Box): boolean =>
 
 /**
  * A place's label to place: its rank (the order labels are placed in; -1 for the player's place,
- * `mapLabels`), whether it is a major (the player's place, a town or a village: named together,
- * `placeLabels`) and whether it is a first among them (the player's place or a town: named before
+ * `mapLabels`), whether it is a major (the player's place, a city, town or village: named together,
+ * `placeLabels`) and whether it is a first among them (the player's place, city or town: named before
  * the villages when not all fit), its dot's box and the boxes its name may take, best first.
  */
 export interface Label {
@@ -107,14 +107,14 @@ const placeGroup = (
 
 /**
  * The side each label's name takes (an index in its `sides`), or undefined for one left out with
- * its dot. The majors (the player's place, the towns and the villages) go first, together
+ * its dot. The majors (the player's place, cities, towns and villages) go first, together
  * (`placeGroup`): each name clear of the `fixed` boxes (the north arrow, the scale bar), of the
  * majors' names and dots, and on the free side that takes the least room from the hamlets and
- * peaks. When that leaves out a town or the player's place and placing the majors rank by rank
- * (the player's place, the towns, then the villages, each name on its first free side) names more
- * of those, rank by rank stands, so a crowded map names the player's place and the towns before
- * the villages; a village left out, or a town or the player's place no order names, keeps the
- * majors named together. The hamlets, then the peaks, go after, rank by rank.
+ * peaks. When that leaves out a city, town or the player's place and placing the majors rank by
+ * rank (the player's place, cities and towns, then villages, each name on its first free side)
+ * names more of those, rank by rank stands, so a crowded map names the player's place, cities and
+ * towns before the villages; a village left out, or a city, town or the player's place no order
+ * names, keeps the majors named together. The hamlets, then the peaks, go after, rank by rank.
  */
 export const placeLabels = (
   labels: ReadonlyArray<Label>,
@@ -134,7 +134,7 @@ export const placeLabels = (
     else for (const group of byRank(majors)) placeGroup(labels, group, taken, placed)
     return { placed, taken }
   }
-  /** How many of the towns and the player's place `placed` names. */
+  /** How many of the cities, towns and the player's place `placed` names. */
   const firsts = (placed: ReadonlyArray<number | undefined>) =>
     majors.filter((i) => labels[i]!.first && placed[i] !== undefined).length
   let { placed, taken } = placeMajors(true)

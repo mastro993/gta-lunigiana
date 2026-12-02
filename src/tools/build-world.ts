@@ -123,6 +123,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       at: c.nodes.map((n) => [graph.xy[2 * n]!, graph.xy[2 * n + 1]!] as const),
     })),
     platforms: platforms.map((p) => p.rings),
+    mappedPlatforms: src.platforms.map((p) => p.rings),
   })
   const lunigiana = REGION.id === "lunigiana"
   const station = regionPoi(pois, lunigiana ? 1813987803 : 827592490, REGION),
