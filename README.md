@@ -265,7 +265,7 @@ The simulation, the browser hosts and the map tools live in separate folders:
 | `lab.html` | the audio audition page (dev server only) |
 | `data/raw/` | the map inputs, not in git: OpenStreetMap extracts by part, Regione Toscana surveys (CTR, DBT), terrain by 2 km tile and land cover by part, Regione Liguria NC5, DTM crops, land use, beaches and sea-floor isobaths by part, Emilia-Romagna DTM |
 | `test-maps/` | the test regions' builds (`pnpm map --region lunigiana-l`, `--region magra-coast`), not in git and never shipped |
-| `data/raw.lock.json` | the pin of `data/raw`: each file's SHA-256, size, release asset and source |
+| `data/raw.lock.json` | the pin of `data/raw`: each file's SHA-256, size, release asset and source, the sources' shared steps held once so it stays under the 1 MB a tracked file may take |
 | `data/parts/` | each Lunigiana part's source manifest (and the test regions' own, `pontremoli-town` and `magra-coast`): the CTR sheets of 2019 and 2009, the CTR 1:10 000 sections, the DBT 1:2000 comuni, LiDAR tiles, 10 m DTMs and DSM 2021 elements `fetch-rt` downloads for it |
 | `docs/` | architecture, map pipeline, gameplay, weather, water and audio notes; `docs/standards/` holds the checks for each part of the game |
 | `.github/` | the workflows (CI, Pages) and the action they share to restore or build the maps (`actions/maps/`) |

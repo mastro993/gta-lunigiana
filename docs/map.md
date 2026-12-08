@@ -2531,10 +2531,13 @@ was its box's corner until Fivizzano grew the box 2,400 m west (Fosdinovo 6,200 
 Cesena's is its box's corner, so neither map moved when the anchor came in. This grid is carved and
 flattened by the next steps; profiles and water sample the untouched terrain (the "ground").
 In the play area the map's nodes run from −2.5 m (the bed of a flooded quarry's lake by the Magra,
-its water at 0.5 m, at (−13928, −7904), tile −7_−4, in Sarzana's part) to 1856.4 m (by Cima
-Belfiore, at (9224, 12616), tile 4_6), and over the listed tiles from −11.0 m, the Gulf of La
+its water at 0.5 m, at (−13928, −7904), tile −7_−4, in Sarzana's part) to 1858.8 m (Monte
+Sillara, at (−5340, 22840), tile −3_11, in Bagnone's part; Cima Belfiore's 1856.4 m, at (9224,
+12616), tile 4_6, was the top before it), and over the listed tiles from −11.0 m, the Gulf of La
 Spezia's floor at (−22856, −8500) beyond the play area (2026-11-21; from 18.1 m on the Magra plain
-at (−11500, −5920), tile −6_−3, in play with Aulla's part); lucido's from 147 m (the Aulella below
+at (−11500, −5920), tile −6_−3, in play with Aulla's part) to 1894.9 m, the summit of Monte La
+Nuda at (8588, 13284) in tile 4_6, beyond the play area (2026-12-08; 1856.4 m before Bagnone's
+part, whose box took the terrain north of y 13000 from the last row copied over to the sources'); lucido's from 147 m (the Aulella below
 Gragnola) to 1799 m (the north-west ridge of Monte Grondilice). On the magra-coast test region the
 grid reads the sea step's 0 m over the sea ([section
 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)),
@@ -3309,13 +3312,18 @@ from −16.0 m, the floor at its south-west corner, to 359.5 m.
   under Vezzano Ligure's four tracks, rising to 5.02 m over its floor only 14.5 m in from its east
   mouth, past the 14 m its box reaches, is open on too low a bank); else the mouth is open. A way
   leading out of a mouth crowds it where it passes between the wall's foot (`wallFoot`: 0.5 m under
-  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 374
-  roads in tunnels, 140 passages, 10,295 m and 29,768 wall triangles (29,764 before the path pass
+  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 400
+  roads in tunnels, 149 passages, 10,640 m and 30,450 wall triangles (Bagnone's part, issue #22,
+  brought 26 tunnels, 9 of them building passages, 343 m and 30 mouths, 19 under a house and 11
+  under too low a bank, every one an OSM way of the part's extract tagged `tunnel=yes` or
+  `building_passage`, under the houses and arcades of Bagnone's old town and a few villages, and
+  none a portal, a head wall, buried or crowded; before it 374, 140, 10,295 m, 29,768 and 427
+  mouths, 105 under a house and 214 low; 29,764 triangles before the path pass
   fitted a path or steps at grade from its clearance, and 29,716 on the build before the same
   round's rail and water fixes, which moved the ground over 10 bores' ends and the Galleria
-  Calcinara's profile, 31135800, by up to 3.1 m), and 427 mouths: 42 portals, 44 head walls and
-  341 open, 2 buried (Vezzano Ligure station's stair stubs 1419380924 and 1419380925, sunk under
-  the stairs over them since the path pass), 105 under a house, 214 under too low a bank and 20 for
+  Calcinara's profile, 31135800, by up to 3.1 m), and 457 mouths: 42 portals, 44 head walls and
+  371 open, 2 buried (Vezzano Ligure station's stair stubs 1419380924 and 1419380925, sunk under
+  the stairs over them since the path pass), 124 under a house, 225 under too low a bank and 20 for
   want of room (41 portals, 342 open, none buried, 215 low and 22 crowded before the path pass, its
   ground moving round three mouths; 43 head walls and 23 crowded while the paths at grade read the
   grid bilinearly: the footway 1462688623, sunk 0.92 m into the hold beside 376037643's west mouth,
@@ -4213,7 +4221,9 @@ under half a second longer on Lunigiana (7.70 and 8.04 s over two builds, from 7
 Nodes come from shared vertex ids (OSM's nodes, the conflation's `ctr:` and `culvert:` ones, and a
 pier's cuts at the water's edge, `pier:`); points the outline cuts get their own, and edges are
 split to at most 25 m. Where a road leaves the play area, its end is pulled back 8 m, past the exit
-cap. `traffic` is the largest connected component of the `motorway` to `service` edges (`isTraffic`:
+cap, or to the vertex it would stop within 0.15 m of (a cell's diagonal: a node there would round
+to the vertex's own, and an edge of no length would join them; Bagnone's path 542096989 stopped
+within 0.15 m of its last vertex). `traffic` is the largest connected component of the `motorway` to `service` edges (`isTraffic`:
 living streets and links included), minus private roads, dead-end tunnel spurs, and dead-end tips
 with no room for a car to turn (a 2.3 m circle clear of trunks and of the drive walls on the road's
 level, at its surface there: lanes that end between houses); tracks are drivable by the player but
@@ -4436,10 +4446,19 @@ change an input.
   `osm/pontremoli-town.osm.gz` `raw-20261103/pontremoli-town.osm.gz`. A fetched one, written by a
   fetch tool and not uploaded yet, holds the same without `asset`: its digest is of the bytes the
   tool wrote, so `pin-raw` uploads those bytes and no others. `readLock` (Valibot) rejects any other
-  shape, a path with a part that starts with a dot (`..`, `.DS_Store`) and an asset outside a `raw-`
-  release. `writeLock` writes the fields in that
-  order, one per line, so a re-pin's diff shows only the files that changed. Today (2026-11-21,
-  Sarzana's part pinned): 2,046 files, 177.2 MB: 238 in `raw-20261030`, 8.94 MB; #11's 95 in
+  shape, a path with a part that starts with a dot (`..`, `.DS_Store`), an asset outside a `raw-`
+  release and an index its file does not hold. On disk the lock is not one object of entries:
+  the file holds four blocks, each item on a line, so that it stays under the 1 MB a tracked
+  file may take as the parts keep coming (it was 998,161 B with Sarzana's part, 1,134,737 B with
+  Bagnone's in the old form, 0.37 MB in this one). `segments` holds the steps of the sources,
+  each cut before its `; then` (a DTM tile's source is the chain of every fetch that gave it
+  cells, up to 9 KB, and 220 tiles share most of their steps), `sources` each distinct source as
+  the indices of its steps, `tags` the release tags, and `files`, sorted by path, each file as
+  `[sha256, bytes, source]`, with the tag's index for a pinned one and, for an asset not named
+  after its path (the OSM extract of lucido), the asset's name after it. `writeLock` fills the
+  tables in the order of the files, so a re-pin's diff shows the files that changed and the
+  indices that follow a new source or tag; a part adds about 330 files, 0.04 MB, and the steps of
+  its tiles' new chains. Today (2026-11-21, Sarzana's part pinned): 2,046 files, 177.2 MB: 238 in `raw-20261030`, 8.94 MB; #11's 95 in
   `raw-20261103`, 1.16 MB (the 2009 sheets' 82 files, Pontremoli's 12 DBT files and its OSM
   extract); #17's 482 in `raw-20261104`, 54.65 MB (386 CTR files, 68 of its 79 terrain tiles, 24
   DBT files, the Bagnone ridge's 3 and `osm/fivizzano.osm.gz`); #18's 323 in `raw-20261107-2`,
@@ -4459,7 +4478,8 @@ change an input.
   and Sarzana's grown boxes fetched again): only an older lock fetches them. Sarzana's part (issue
   #20) drops `raw-20261103-2`'s 16 files, the Sarzana test region's, with that region. From an
   empty `data/raw`, `pnpm fetch-raw` downloaded the 356 files of 29.3 MB the lock held on
-  2026-11-03 in 41.8 s.
+  2026-11-03 in 41.8 s. Bagnone's part (issue #22) takes the lock to 2,375 files, 352 of them
+  fetched and not yet pinned.
 - **Sources**: each fetch tool calls `recordSource` for every file it writes (`fetch-rt` also for
   each file it finds unchanged). `fetch-rt` gives the archive URL of the CTR sheet or section a file
   came from, and of a DBT layer's comune with the EPSG:3003 box its records were cut to
@@ -4528,7 +4548,9 @@ change an input.
   inflated to stdout), each in path order: another zlib compresses the same bytes differently, so
   the compressed files would not match. The x64 check job and Pages restore what it saved.
   Pages (`pages.yml`) runs the same action before `vite build` and saves nothing.
-- **Tests**: `raw-lock.test.ts` checks the lock's format, `recordSource`, `writeRaw` leaving a
+- **Tests**: `raw-lock.test.ts` checks the lock's form (that the lock in git is written back byte
+  for byte, which each step, source and tag appears once in, and each way it fails to read),
+  `recordSource`, `writeRaw` leaving a
   file that unpacks to the same bytes as it is and `dropRaw`, that git ignores
   `data/raw` and the built maps, and that no tracked file is over 1 MB. `fetch-raw.test.ts` and
   `pin-raw.test.ts` run against a fake `gh`: a second fetch downloads nothing, a file moved since it
@@ -4577,14 +4599,16 @@ areas, #73; 2026-11-03 with the woods).
 
 A tile is the square x 2000i … 2000(i + 1), y 2000j … 2000(j + 1) on the local origin, keyed `i_j`
 (`TILE` and `tileKey` in `src/sim/map/kinds.ts`). The listed tiles are the region's, each tile one
-of its parts' rectangles meets (`tiles` in `region.ts`): Lunigiana's 190 of the 216 in its box (i
-−12…5, j −5…6) are Sarzana's i −12…−6 in row j −5, then Sarzana's i −12…−6, Fosdinovo's i −6…−3
+of its parts' rectangles meets (`tiles` in `region.ts`): Lunigiana's 220 of the 324 in its box (i
+−12…5, j −5…12) are Sarzana's i −12…−6 in row j −5, then Sarzana's i −12…−6, Fosdinovo's i −6…−3
 and lucido's i −2…2 in rows j −4…0, then the whole rows j 1…6, Aulla's rectangle's i −12…−3 and
-Fivizzano's i −3…5 from y 3900, where they meet Sarzana's, Fosdinovo's and lucido's; its one notch
-is the 26 tiles no rectangle meets, i −5…5 for j −5, south of Fosdinovo's part and lucido, and
-i 3…5 for j −4…0, east of lucido (153 of 198 before Sarzana's part, with a second notch i −12…−7
-for j −4…0, west of Fosdinovo's part, now Sarzana's; 102 of 132 before Aulla's part, the
-north-west notch i −6…−4 for j 2…6); Cesena's 4 are
+Fivizzano's i −3…5 from y 3900, where they meet Sarzana's, Fosdinovo's and lucido's, then Bagnone's
+i −7…−3 in rows j 7…12; its three notches are the 104 tiles no rectangle meets: the 26 at i −5…5
+for j −5, south of Fosdinovo's part and lucido, and i 3…5 for j −4…0, east of lucido, and the 78 of
+rows j 7…12 either side of Bagnone's part, i −12…−8 and i −2…5 (190 of 216 before Bagnone's
+part, whose rectangle took the box's top from y 13000 to 26000; 153 of 198 before Sarzana's part,
+with a second notch i −12…−7 for j −4…0, west of Fosdinovo's part, now Sarzana's; 102 of 132 before
+Aulla's part, the north-west notch i −6…−4 for j 2…6); Cesena's 4 are
 −1…0 both ways, the whole box round its one rectangle (`tileRange`). The render's 192 m apron past
 the bounds has no tiles of its own: it extends the edge nodes, as before. The game takes the box of
 tile indices from the listed tiles, not from the bounds, and a region whose parts make an L lists no
@@ -5208,8 +5232,8 @@ and checks that `heightAt`, `terrainZ` and `coverAt` answer to the bit as on Lun
 by `lookups.ts` in a process of its own) at 440 points round Monzone station; measuring from the
 first node instead, as before the anchor, it fails on all three.
 `src/sim/map/__tests__/tiles.map-test.ts` checks the cut: the listed tiles are the region's
-(Lunigiana's 190 of its bounds' 216, south to north then west to east), each with a file and the
-notch's none, with their lowest and highest nodes (the nodes two tiles share are
+(Lunigiana's 220 of its bounds' 324, south to north then west to east), each with a file and the
+notches' none, with their lowest and highest nodes (the nodes two tiles share are
 `seams.map-test.ts`'s, below), each wall lives in the tile of its midpoint and each tree in the tile
 of its point and no wall reaches farther than `walls.reach`, `heightAt`, `terrainZ` and `coverAt`
 read the tiles bit for bit as the whole heightmap and land cover give them, a point's cell counted
@@ -5994,7 +6018,7 @@ over a wood or a field and none under a park, the same olives as the box grows a
 the last olive cell's id an int32 and a cell further throwing); `region.test.ts` the regions' parts,
 bounds, tiles and tree anchors, `pontremoli-town` the one region with buildings of its own and
 `surveyDir`, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part with most of its
-ground in Liguria), Lunigiana's 190 tiles of its box's 216 (one notch), the OSM extracts each
+ground in Liguria), Lunigiana's 220 tiles of its box's 324 (three notches), the OSM extracts each
 region's build merges (`osmFile`, `osmFiles`: a test region Lunigiana's parts', but
 `pontremoli-town` its own), and `checkMask` on a diagonal mask in an L and on each fault (too few
 vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a vertex or an edge outside
