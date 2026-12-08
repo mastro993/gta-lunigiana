@@ -1774,8 +1774,8 @@ before Bagnone's part, 452.6 before Sarzana's):
   its vertices within 30 m and bulges 20 m beyond the node, 20 m either side along the border, so
   each plays with 20 m round it (the user's choice, as Belfiore's bend in Fivizzano's mask). Its
   east edge stays at x −4500, the user's choice over moving it to x −3900 (+7.8 km²): Tavernelle
-  (101 m east of it), Taponecco (104 m) and Varano (176 m) stand outside it and wait for Comano's
-  part (#23), and Filetto lies 41 m west of x −13500 and waits for Pontremoli's (#24). Its south
+  (101 m east of it), Taponecco (104 m) and Varano (176 m) stood outside it until Comano's part
+  (#23) joined along it, and Filetto lies 41 m west of x −13500 and waits for Pontremoli's (#24). Its south
   edge, y 13000, is a seam, with Aulla's part for x −13500…−5300 and with Fivizzano's for x
   −5300…−4500. Of its 105.34 km², Bagnone holds 70.98, Filattiera 13.53, Licciana Nardi 12.15 and
   Villafranca in Lunigiana 8.65, and Corniglio and Monchio delle Corti 0.01 each, the mask's 20 m
@@ -2236,7 +2236,16 @@ before Bagnone's part, 452.6 before Sarzana's):
     each, Vico's old houses (its outline's 55 m grown to 75 m, 57 of its 110 buildings) and
     Corlaga's lower houses and its row up the lane to the church: 602 buildings turn stone, all
     inside those villages (the commit that traced the discs said 506). The ruin of Treschietto's
-    castle, 370 m west of its borgo, has no house near it, and gets no disc. The newer houses along
+    castle, 370 m west of its borgo, has no house near it, and gets no disc. Comano's 9 (issue
+    #23), traced as Bagnone's on the 2023 orthophoto alone, the only one of Regione Toscana's 1:2000
+    flights that reaches the part, and checked on the 1978 one (`rt_ofc.10k78`, CC BY), which shows
+    which fabric is old: Comano's San Giorgio and the row west of it on the road (its outline's 17
+    buildings in a 35 m disc, grown to 160 m so that the borgo carries its hamlet: 98 of the
+    hamlet's 189 buildings stand in it, and its newer houses along the road turn stone with them),
+    Crespiano's borgo round Santa Maria Assunta in the Taverone's bend, Camporaghena's whole village
+    on its slope (129 buildings) and Torsana's (45) in one disc each, and Sassalbo's dense borgo in
+    five discs, a cluster of 407 buildings that keeps its core split. 644 buildings turn stone
+    (`pnpm map-diff`, 2026-12-08). The newer houses along
     the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) are plaster.
   - Plaster and stone buildings within 25 m of each other form a hamlet; a hamlet of up to 200
     buildings takes its majority style, so it never splits at a core radius. Bigger clusters
@@ -4509,7 +4518,7 @@ matching coordinates.
   Stefano di Magra the towns; 244 before Sarzana's part). A town's neighbourhoods, suburbs and
   quarters are villages here since issue #20 (the user's choice): OSM tags Albiano Magra (1,907
   people) and Sarzana's quarters so, and without them the HUD named Albiano after Santo Stefano di
-  Magra across the Magra, and Sarzana's east after Caniparola, a village of Fosdinovo's. Then 64
+  Magra across the Magra, and Sarzana's east after Caniparola, a village of Fosdinovo's. Then 74
   hand-placed landmark discs for the unpopulated mountains (lucido's 35: Monte Sagro, Pizzo
   d'Uccello, Foce di Vinca, Cava Cattani, Capanna Garnerone..., and the quarries of the Carrara
   side; Fivizzano's 7: Passo dei Carpinelli, Passo di Tea, Passo del Romito, Cima Belfiore, Monte
@@ -4525,7 +4534,18 @@ matching coordinates.
   (−4559.2, 22071.8, 190 m), the Valico di Collesino (−6144.5, 17093.3, 180 m) and Passo della
   Colletta (−11392.9, 22973.1, 320 m), each on its OSM node and its radius the median over 16 rays
   of the distance to where the built terrain stands 60 m above or below it, none within 26 m of a
-  village's disc; the earlier parts' radii fitted on the 2023 orthophoto with the built terrain's
+  village's disc; Comano's 10 (issue #23): Passo del Lagastrello (−18.4, 19835.5, 45 m), Passo del
+  Cerreto (6969.3, 15815.5, 530 m), Passo dell'Ospedalaccio (5803, 16555.5, 480 m), Passo del Giogo
+  (330, 18414.6, 470 m), Foce di Torsana (1604.6, 19066.1, 360 m), Monte Alto (4496.7, 17703.6, 110
+  m), Monte La Nuda (8587.3, 13289.6, 130 m), Punta Buffanaro (3465, 18358.7, 90 m), Lago Paduli
+  (634.5, 20364, 620 m) and the Castello di Comano (731.9, 15019.5, 60 m), the peaks' and passes'
+  radii by that rule but the Lagastrello's (the rule gives 810 m, which would name 46 buildings and
+  17 parked spots of Lagastrello, 8 and 4 of them inside its disc: 45 m is the largest 5 m that
+  names none), the lake the smallest disc holding the 371 vertices of its relation 1363347's ring,
+  the castle on OSM's `historic=ruins` node, since OSM maps no `historic=castle` (the issue's point
+  is the hamlet Castello's node, 171 m north), its radius the wall ring's on the 2023 orthophoto,
+  out to 51 m; the issue's Passo della Scalucchia and Monte Casarola, 4.7 and 1.4 km inside
+  Emilia-Romagna and out of play, get none (the user's choice); the earlier parts' radii fitted on the 2023 orthophoto with the built terrain's
   contours over it, and in Liguria, where of Regione Toscana's traceable flights only 1954's and
   1978's reach, and those at Sarzanello alone, on the contours over OSM's and the NC5's footprints):
   peaks, saddles, huts and castles on their OSM elements (Monte Chiaro on its castle's node, on the
@@ -4535,7 +4555,8 @@ matching coordinates.
   Wikipedia article and its own site name it, where OSM's Sarzanello is the neighbourhood 1.8 km
   south-east; Forte Bastia on its castle 980696353), quarries on their pits, localities and ridges
   centred by hand on the slope they name; 385 discs in all (2026-11-21: 14 Monzone's, 316 places'
-  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's). The castles of Trebiano and
+  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's), and 484 with Bagnone's and Comano's parts
+  (2026-12-08: 14 Monzone's, 396 places' and 74 landmarks'). The castles of Trebiano and
   Bibola, 105 and 18 m from their villages' nodes, and Canarbino's fort are left to their villages'
   discs, and the Castello della Brina and Monte Zecchino get none: at 150 m their rims would name
   432 buildings of the Magra plain below the one and 57 on Bolano's ridge road by the other. The
@@ -4549,8 +4570,8 @@ matching coordinates.
   holds none of the coast's and the magra-coast test region none of the mountains' (or Monzone's):
   its 10 discs are its 8 OSM places, each at the 400 m cap before issue #20 raised it and 470–580 m
   since, and the coast's two. Foce del Magra's overlaps Bocca di Magra's and names the mouth all the
-  same, as `districtAt` picks the disc a point is relatively closest to (below). On Lunigiana five
-  landmark discs overlap a village's, six overlaps in all, which `map.map-test.ts` lists: Passo dei
+  same, as `districtAt` picks the disc a point is relatively closest to (below). On Lunigiana eight
+  landmark discs overlap a village's, ten overlaps in all, which `map.map-test.ts` lists: Passo dei
   Carpinelli's, 70 m, inside Casone Carpinelli's and small enough to take none of its buildings or
   spots, so the pass names its own district (issue #17); the Fortezza della Brunella's, inside
   Aulla's town disc, 761 m from its node (issue #19): it names its hill alone, 21 buildings standing
@@ -4560,7 +4581,18 @@ matching coordinates.
   from 400 to 600 m, Foce del Cucco's 200 m, which holds the SP72's and the SP9's junction on the
   pass and its 17 houses, under Monte Carboli's by 63 m (47 m short of it at the 400 m cap, issue
   #18), and the Castello di Bigliolo's under Fertigliana's by 89 m (11 m short at 400 m), the
-  overlap named by the nearest rim. Forte Bastia's rim names the houses on its hill's roads, 196
+  overlap named by the nearest rim. And Comano's part's three (issue #23): Passo del Lagastrello's
+  45 m, 325 m from Lagastrello's node inside its 420 m disc, which names the saddle and its road
+  and no house; Lago Paduli's, whose south shore lies 545 m from Lagastrello's node and which names
+  the 11 buildings and 4 parked spots at the dam and along the shore that no village's disc held
+  (Lagastrello's rim named them before); and the Castello di Comano's 60 m, 171 m from the hamlet
+  Castello's node (300 m disc) and 339 m from Croce's (560 m), on the castle's knoll: it names its
+  hill, its tower and one house (2 buildings, one of Castello's disc and one of Croce's), the
+  hamlet keeping its houses, the nearest 66 m off. The Cerreto's 530 m names the 28 buildings and 5
+  parked spots of the pass's hotels and houses that no disc holds (Crocetta's rim, 900 m off, and
+  Sassalbo's named them), the Giogo's 470 m 18 buildings and 6 spots, most of them the NATO base's
+  on Monte del Giogo, 1 km off (Lagastrello's rim named them), and Monte La Nuda's 130 m the
+  summit's building and one more (Cima Belfiore's rim named them). Forte Bastia's rim names the houses on its hill's roads, 196
   buildings and 21 parked spots out to 731 m along Via Bastia, the road OSM names Forte Bastia and
   the SP16, which the user kept (issue #20). The Fortezza della Verrucola is left to Verrucola's
   disc, the Castello Malaspina to Fosdinovo's, the Pieve di Santa Maria di Venelia, 194 m inside
@@ -5316,7 +5348,12 @@ is keyed with its district's name apart; Salano and Fenale, reached by traffic, 
 Salano's lanes are tracks, which hold no kerbside spot, and Fenale's 90 m disc stands between
 Treschietto's and Querceta's, whose rims take its spots; Baccana, Bosco, Ripola, Gavazzana, S.
 Bernardino, Irola di Sopra, Biglio, Posponte di Lusignana and Vignolo di Lusignana lie 159 m to
-3.0 km from any traffic), no walls on roads (read on the road's level, `roadLevel`: a
+3.0 km from any traffic; and Comano's 22: the issue's nine first, Comano, Crespiano, Camporaghena,
+Torsana, Bottignana, Sassalbo, Tavernelle, Taponecco and Varano, each on its OSM place node, 0.2 to
+0.5 m from the issue's point, then every other village and hamlet in its play area the traffic
+graph reaches with a kerbside spot, Lagastrello among them; Castello and Montale are keyed with
+their district's name apart, as Bagnone's; Crocetta, Capugnano, Cassettana and Cattognana are left
+out: [Known data limitations](#known-data-limitations)), no walls on roads (read on the road's level, `roadLevel`: a
 bridge's parapets over one stand on the deck's; a barrier's walls within 0.075 m of its line,
 `BARRIER_TOL`, as its walls are its edges cut into pieces of 16 m at most, each end rounded to
 0.1 m, up to 0.071 m off it: at 0.05 m a guard rail along the deck of the Ponte "Magra"
@@ -6427,9 +6464,9 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   −5300…−4500 with Fivizzano; 122 vertices in the final mask), over 138 places, 5,036 buildings and
   1,834 highway ways: 24 places within 300 m of an edge, 25 clusters, 35 drivable re-entries, 68
   path notes and 2 unresolved roads (tracks leaving across x −13500 at y 23770 and y 25969). Every
-  finding lies on an edge a later part joins: x −4500 (#23: Tavernelle, Taponecco and Varano 101,
-  104 and 176 m east of it, Tavernelle's 184 buildings cut 2 m from it, 57 of them inside, and the
-  SS 665 out 1,865 m and back), x −13500 (#24: Filetto 41 m west of it, Mocrone's 102 buildings
+  finding lies on an edge a later part joins: x −4500 (#23, joined: Tavernelle, Taponecco and Varano
+  101, 104 and 176 m east of it, Tavernelle's 184 buildings cut 2 m from it, 57 of them inside, and
+  the SS 665 out 1,865 m and back), x −13500 (#24: Filetto 41 m west of it, Mocrone's 102 buildings
   cut 1 m from it, the SP33 to Gigliana out 2,732 m and back) and y 26000 (#25: paths out 4,421 m
   and back). The critic's choice, to accept the temporary edge at x −4500 or to move it to
   x −3900 (+7.8 km²), went to the user, who kept x −4500.
@@ -8077,17 +8114,28 @@ longer lucido:
   buildings inside, which the user chose not to bend the mask round. La Spezia's 0.18 km² by
   Carozzo play, where the mask bends out for its hamlet.
 - **Bagnone's temporary edges cut villages until their parts join.** The part's east edge at
-  x −4500, kept at the user's choice over moving it to x −3900 (+7.8 km²), leaves Tavernelle
-  (184 buildings in its cluster, 57 inside, a house 2 m from the edge), Taponecco (115 buildings,
-  none inside) and Varano (112, none inside), 101, 104 and 176 m east of it, to Comano's part (#23),
-  and the SS 665, the SP22bis and the SP75's branch leave across it and come back, the SS 665 1,865
-  m out; its west edge at x −13500 leaves Filetto 41 m west of it, Mocrone's 102 buildings (55
-  inside) cut 1 m from it and Gigliana's SP33 out 2,732 m, to Pontremoli's (#24); its north edge
-  at y 26000 leaves paths out 4,421 m, to the Cisa's (#25), and two tracks run out across x −13500
-  at y 23770 and 25969 (`pnpm footprint-check bagnone`, [Adding a part](#adding-a-part)). Along the
-  ridge the mask follows OSM's regional border, so Emilia's 11.66 km² of the rectangle is terrain
-  only, its cirque lakes (Sillara, I Lagoni, Lago Scuro, Lago del Bicchiere, Lago Guadine) among
-  them.
+  x −4500, kept at the user's choice over moving it to x −3900 (+7.8 km²), left Tavernelle (184
+  buildings in its cluster, 57 inside, a house 2 m from the edge), Taponecco (115 buildings, none
+  inside) and Varano (112, none inside), 101, 104 and 176 m east of it, to Comano's part (#23), and
+  the SS 665, the SP22bis and the SP75's branch left across it and came back, the SS 665 1,865 m
+  out. Comano's part joined it (2026-12-08): the three villages play whole, with traffic, parking
+  and districts of their own (`map.map-test.ts`'s `VILLAGES`), and the roads cross the seam as
+  roads, the SS 665 (way 542096995, 1147454166 and 1147454170) three times, at y 15015, 15415 and
+  13605, with no cap on either side. Its west edge at x −13500 leaves Filetto 41 m west of it,
+  Mocrone's 102 buildings (55 inside) cut 1 m from it and Gigliana's SP33 out 2,732 m, to
+  Pontremoli's (#24); its north edge at y 26000 leaves paths out 4,421 m, to the Cisa's (#25), and
+  two tracks run out across x −13500 at y 23770 and 25969 (`pnpm footprint-check bagnone`, [Adding
+  a part](#adding-a-part)). Along the ridge the mask follows OSM's regional border, so Emilia's
+  11.66 km² of the rectangle is terrain only, its cirque lakes (Sillara, I Lagoni, Lago Scuro, Lago
+  del Bicchiere, Lago Guadine) among them.
+- **Four of Comano's villages are out of the traffic's reach, or have no spot.** Crocetta (OSM
+  4868480428, by the Passo del Cerreto) stands 144 m from the nearest traffic, Via Provinciale (a
+  track passes at 18 m), and holds no kerbside spot; Capugnano (6564800485) 112 m, paths passing at
+  8 m, from Via Prota; Cattognana (10710061333) 122 m, with no spot; and Cassettana (10710043253)
+  is reached, 17 m from Via Montale, a service road, which holds no kerbside spot (parked spots
+  stand on primary to residential roads). All four are left out of `map.map-test.ts`'s `VILLAGES`,
+  as Bagnone's Salano and Fenale were. The other 22 of the part's villages and hamlets meet the
+  check at its 80 m, Camporaghena at 60 m.
 - **Some of Bagnone's villages are out of the traffic's reach, or have no spot.** Salano and Fenale,
   which traffic reaches, are left out of `map.map-test.ts`'s `VILLAGES`: Salano's lanes are tracks,
   which hold no kerbside spot, and Fenale's 90 m disc stands between Treschietto's and Querceta's,
