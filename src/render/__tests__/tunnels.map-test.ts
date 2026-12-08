@@ -34,17 +34,26 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // sink under the stairs over them, their mouths buried (buried 0 -> 2), and the ground round three
   // mouths moves: one gets a portal, two are no longer crowded (portals 41 -> 42, crowded 22 -> 20,
   // low 215 -> 214, walls 29764 -> 29768).
+  // Bagnone's part brought 26 tunnels (none of the 374 before moved), every one an OSM way of its
+  // extract tagged tunnel=yes or tunnel=building_passage: 9 building passages (Bagnone's Via Ponte
+  // Vecchio, Via Antonio Noceti, Via Casamenti and Località San Rocco among them, Via delle
+  // Fontane at (-12634, 15017)) and 17 footways, paths and two minor roads at layer -1 (the
+  // Porticato 1508798366, the Scaléri 61506871, Via Santa Maria, a path at (-13150, 22217)), about
+  // 343 m together, under the houses and arcades of Bagnone's old town and a few villages. Their 30
+  // mouths are 19 housed and 11 low, none a portal, head wall, buried or crowded (tunnels 374 ->
+  // 400, passages 140 -> 149, metres 10295 -> 10640, walls 29768 -> 30450, mouths 427 -> 457,
+  // housed 105 -> 124, low 214 -> 225).
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 374,
-    passages: 140,
-    metres: 10295,
-    walls: 29768,
-    mouths: 427,
+    tunnels: 400,
+    passages: 149,
+    metres: 10640,
+    walls: 30450,
+    mouths: 457,
     portals: 42,
     heads: 44,
     buried: 2,
-    housed: 105,
-    low: 214,
+    housed: 124,
+    low: 225,
     crowded: 20,
   })
 })
