@@ -1296,6 +1296,20 @@ checks share (`staticPoints`), with no copy of the walls.
   348 m² hole under the surface model's element 248081 (added to the manifest), which
   Emilia-Romagna's DTM fills, its residual from −3.0 to +0.6 m.
 
+  On Bagnone's tiles' cells (`fetch-rt bagnone`, 2026-12-08) the LiDAR stops 1–2 km below the
+  crest. Of the 4,576,378 m² of open ground without LiDAR the canopy filter clears 3,501,445 m², so
+  the surface model (elements 233041, 233042, 233124, 234011–234014 and 234051) fills 1,074,931 m²,
+  its residual on the rim from −1.6 to −0.8 m; Massa-Carrara's 10 m DTM 19,433,131 m², its residual
+  on the rim from −31.6 to +19.5 m and the bend's lattice within 16.6 m; and Emilia-Romagna's DTM
+  5x5 13,455,693 m² past the regional border, out of play, its residual from −7.6 to +10.2 m and the
+  lattice within 3.2 m. Over the tiles' nodes north of y 13000 its seams step at most 0.86 m more
+  than the terrain round them, by pair: the LiDAR's with the 10 m DTM 0.86 m at (−9328, 21864), the
+  surface model's with the 10 m DTM 0.50 m at (−8816, 24648), the 10 m DTM's with Emilia-Romagna's
+  DTM 0.27 m at (−5536, 23140), and the surface model's with the LiDAR none; but for a rock band at
+  (−6624, 21444) where the LiDAR ends on its face, 3.83 m, which `terrain-seams.map-test.ts`
+  excuses ([Checks and tools](#checks-and-tools)). Monte Sillara's summit stands at 1858.8 m on
+  the bent 10 m DTM, the highest of the 1,960 nodes within 100 m of it.
+
   On the magra-coast test region's mosaic (`fetch-rt --region magra-coast`, 2026-11-16; [Test
   regions](#test-regions)) Massa-Carrara's 10 m DTM fills 1,653,175 m², Carrara's wedge east of
   the Parmignola; Liguria's DTM 11,988,641 m², its whole metres smoothed in 146 sweeps, bent onto
@@ -5348,37 +5362,49 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   with the LiDAR and the 10 m DTM since Fosdinovo's part, and with the sea since Sarzana's, at the
   Gulf of La Spezia's corner of its tiles, beyond its play area), Monte Sillara's summit there (the
   highest node within 100 m of (−5336, 22825) within 5 m of its 1861 m; on the retired test
-  region's terrain it stood at 1859.4 m, on the bent 10 m DTM), and the coast test region ([Test
-  regions](#test-regions)); the
+  region's terrain it stood at 1859.4 m, on Lunigiana's at 1858.8 m, on the bent 10 m DTM), and
+  the coast test region ([Test regions](#test-regions)); the
   Sarzana test region's seam, the LiDAR's 0.34 km² with Liguria's DTM at 298 nodes, its worst 0.06 m
   under the steps round it, went with that region into Lunigiana's. A step is how far the height
   difference across a seam lies outside the differences beside it, 3
   nodes either side on its own line and the two beside it, each within one source (`seamSteps` in
   `__tests__/seam-steps.ts`): a slope, a kink or a cliff on one side gives none, a ledge its height.
-  Rough ground has steps of its own (on the ridge 0.6% of the LiDAR's node pairs step over 1 m,
-  0.005% of the 10 m DTM's and none of the surface model's): so the test holds every seam to at most
-  1 m more than the largest step within one source within 20 m of it. Lunigiana's seams pass it by
-  0.61 m at most (2026-11-21, the worst of each two sources' seam in each part: Sarzana's LiDAR by
-  Liguria's DTM at (−12064, −5052), over its 5,633 node pairs, where its 6 node pairs between the
-  LiDAR and the 10 m DTM and 2 between that and Liguria's DTM step less than the terrain round them;
+  Rough ground has steps of its own (on the retired ridge test region 0.6% of the LiDAR's node pairs
+  step over 1 m, 0.005% of the 10 m DTM's and none of the surface model's): so the test holds every
+  seam to at most 1 m more than the largest step within one source within 20 m of it. Lunigiana's
+  seams pass it by 0.86 m at most (the worst of each two sources' seam in each part, 2026-11-21 and,
+  for Bagnone's, 2026-12-08: Sarzana's LiDAR by Liguria's DTM by 0.61 m at (−12064, −5052), over
+  its 5,633 node pairs, where its 6 node pairs between the LiDAR and the 10 m DTM and 2 between that
+  and Liguria's DTM step less than the terrain round them;
   Fivizzano's surface model by the 10 m DTM by 0.53 m at (9860, 11596); lucido's by 0.30 m;
   Fosdinovo's by 0.52 m, the LiDAR by the 10 m DTM in Carrara at (−4776, −5328), its LiDAR by
   Liguria's DTM ed. 2023 by 0.37 m at (−8020, −5196) in Castelnuovo Magra and the 10 m DTM by it by
   0.19 m at (−5912, −5928) in Luni, over 1,466, 758 and 632 node pairs, 1,242, 756 and 630 before
   Sarzana's part; and the sea by Liguria's DTM by 0.21 m at (−21676, −6824), beyond the play area,
-  over 4,207), the ridge's by 0.59 m (the LiDAR by the 10 m DTM; 0.94 m, a strip of the surface
-  model, with the canopy filter's one pass); with the band left out, the ridge fails by 3.9 m, with
-  no bend at all by 12.0 m, and without the canopy filter by 8.6 m. The steps themselves reach
-  1.73 m on the ridge (3.42 m on lucido, under the Rocca di Tenerano), where a gully the LiDAR shows
-  ends against the 10 m DTM, as steep as the gully's walls round it. One place is excused
-  (`SCARPS`), where the real ground steps at a seam and the test cannot see it: a step of the
-  LiDAR's at its last node has no LiDAR node past it to bound it, so it never counts among the
-  terrain's own. Under Fivizzano's ridge, at (9808, 10444), the 2010 flight's strip ends at the foot
-  of a rock band its last metres climb (on the 2021 orthophoto, `rt_ofc.5k21.32bit`, grey rock and
-  boulders, the west face in shadow; the 2021 surface model climbs 7–8 m over 3 m along it), and the
-  10 m DTM past the strip has none: the seam there steps 2.03 m, 1.10 m more than the terrain round
-  it. A seam within 8 m of the place may step as far as the band's own face there (4.1 m between two
-  LiDAR nodes), no further, and the test fails when no seam is left there to excuse.
+  over 4,207; Bagnone's, over its tiles' nodes north of y 13000, the LiDAR by the 10 m DTM by
+  0.86 m at (−9328, 21864), over 4,115 node pairs, the surface model by the 10 m DTM by 0.50 m at
+  (−8816, 24648), over 26,629, the 10 m DTM by Emilia-Romagna's DTM 5x5 on the crest by 0.27 m at
+  (−5536, 23140), over 2,669, and the surface model's 20 node pairs with the LiDAR under the steps
+  round them). The retired Bagnone ridge test region's passed by 0.59 m (the LiDAR by the 10 m DTM;
+  0.94 m, a strip of the surface model, with the canopy filter's one pass); with the band left out it
+  failed by 3.9 m, with no bend at all by 12.0 m, and without the canopy filter by 8.6 m. The steps
+  themselves reach 2.84 m on Bagnone's part, at (−11740, 24560), 1.73 m on that test region and
+  3.42 m on lucido, under the Rocca di Tenerano, where a gully the LiDAR shows ends against the 10 m
+  DTM, as steep as the gully's walls round it. Two places are excused (`SCARPS`), where the real
+  ground steps at a seam and the test cannot see it: a step of the LiDAR's at its last node has no
+  LiDAR node past it to bound it, so it never counts among the terrain's own. At each the 2010
+  flight's strip ends on a rock band the 2021 orthophoto (`rt_ofc.5k21.32bit`) shows, whose face its
+  last metres climb and the 10 m DTM past the strip lacks. Under Fivizzano's ridge, at (9808,
+  10444), grey rock and boulders, the west face in shadow (the 2021 surface model climbs 7–8 m over
+  3 m along it): the seam there steps 2.03 m, 1.10 m more than the terrain round it. Below the ridge
+  in Bagnone, at (−6624, 21444), a band of grey rock across the woods, east–west from x −6650 to
+  −6590 at y 21437–21447, which the LiDAR climbs 20 m over its last 8 m (6–6.5 m between its 2 m
+  cells): the bent 10 m DTM carries on up from the LiDAR's last cells, 1.1–3.0 m from them, but the
+  4 m nodes either side of the seam take the face, a step of 6.46 m, 3.83 m more than the terrain
+  round it. The retired ridge test region's own 2 m cells, aligned to its own crop, put the node
+  above the face on the LiDAR, so it counted the face among the LiDAR's own steps there and passed.
+  A seam within 8 m of either place may step as far as the band's own face there (4.1 and 10.0 m
+  between two LiDAR nodes), no further, and the test fails when no seam is left there to excuse.
 - `src/tools/__tests__/sarzana.map-test.ts`: issue #12's checks of Regione Liguria's sources, on
   Sarzana's town in Sarzana's part's inputs (issue #20), its window x −14400…−12800 by
   y −8000…−3600 (the rectangle of the Sarzana test region, which went with the part: from the Magra
@@ -7338,8 +7364,9 @@ longer lucido:
   own 10 m creases, and the bend carries the LiDAR's relief only 50 m in, so a gully or a rock face
   the LiDAR shows ends against the fill: where a face under the Rocca di Tenerano meets it, at
   (−1272, −2660), the 2 m cells step up to 5.3 m (5.2 m with the fill before the chain); under
-  Fivizzano's ridge, at (9808, 10444), the LiDAR's strip ends on a rock band the 10 m DTM past it
-  lacks, and the game's 4 m grid steps 2.03 m at the seam (`terrain-seams.map-test.ts` excuses it).
+  Fivizzano's ridge, at (9808, 10444), and below the ridge in Bagnone, at (−6624, 21444), the
+  LiDAR's strip ends on a rock band the 10 m DTM past it lacks, and the game's 4 m grid steps 2.03
+  and 6.46 m at the seam (`terrain-seams.map-test.ts` excuses both).
   The surface model's cells are the ground of 2021, a decade after the LiDAR, and its canopy filter
   takes any bump or pit narrower than 9 m and 0.7 m high or deep for a tree or a failed match, the
   relief of bare rock included, and, in its second pass, a few metres of ground round what the first

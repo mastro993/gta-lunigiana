@@ -50,16 +50,28 @@ const SCARP_REACH = 8
 /**
  * Seams where the real ground steps and the check cannot see it, by region: the LiDAR's step at
  * its last node has no LiDAR node past it to bound it, so it never counts among the terrain's own
- * steps round a seam. Under Fivizzano's ridge the 2010 flight's strip ends at the foot of a rock
- * band, which its last metres climb: the 2021 orthophoto (`pnpm ortho 9770,10410,9850,10480
- * rt_ofc.5k21.32bit --px 0.2`) shows its grey rock and boulders, its west face in shadow, and the
- * 2021 surface model climbs 7–8 m over 3 m along it, as the LiDAR's last cells do where they reach
- * it; the 10 m DTM past the strip has no band. A seam within SCARP_REACH of one may step as far as
- * the band's own face (the steepest climb between two LiDAR nodes there), no further.
+ * steps round a seam. Each is a rock band the 2021 orthophoto shows where the 2010 flight's strip
+ * ends, whose face its last metres climb and the 10 m DTM past the strip lacks:
+ * - under Fivizzano's ridge, (9808, 10444): `pnpm ortho 9770,10410,9850,10480 rt_ofc.5k21.32bit
+ *   --px 0.2` shows its grey rock and boulders, its west face in shadow, and the 2021 surface model
+ *   climbs 7–8 m over 3 m along it, as the LiDAR's last cells do where they reach it;
+ * - below the ridge in Bagnone, (−6624, 21444): `pnpm ortho -6690,21390,-6560,21500
+ *   rt_ofc.5k21.32bit --px 0.2` shows a band of grey rock across the woods, east–west from
+ *   x −6650 to −6590 at y 21437–21447; the LiDAR climbs it 20 m over its last 8 m (6–6.5 m between
+ *   its 2 m cells), and the bent 10 m DTM carries on up from its top, 1.1–3.0 m from the LiDAR's
+ *   last cells, so the 4 m nodes either side of the seam take the face (the retired ridge test
+ *   region's own 2 m cells put the node above it on the LiDAR, and the face among its own steps).
+ * A seam within SCARP_REACH of one may step as far as the band's own face (the steepest climb
+ * between two LiDAR nodes there), no further.
  */
 const SCARPS: Readonly<
   Record<string, ReadonlyArray<{ readonly pair: string; readonly x: number; readonly y: number }>>
-> = { lunigiana: [{ pair: "dtm10-lidar", x: 9808, y: 10444 }] }
+> = {
+  lunigiana: [
+    { pair: "dtm10-lidar", x: 9808, y: 10444 },
+    { pair: "dtm10-lidar", x: -6624, y: 21444 },
+  ],
+}
 
 for (const [key, pairs] of [
   [
