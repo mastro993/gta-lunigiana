@@ -9,8 +9,9 @@ overview](#the-overview)). The build is deterministic (gunzipped, its files are 
 every machine, arm64 and x64 alike, and it prints the same build hash; gzipped, they are
 byte-identical with the same Node build, while another zlib or OS writes other compressed bytes; the
 overview's pixels are the same everywhere, its compressed bytes likewise with the same zlib), takes
-about 260 s and its stages end at up to 2.23 GB resident ([Pipeline](#pipeline); 325 s and 2.59 GB
-with Aulla's part, 125 s and 2.68 GB before it). V8's `Math.sin`, `cos`, `tan`, their inverses,
+about 400 s and peaks at 2.51–2.53 GB resident with Bagnone's part ([Pipeline](#pipeline); 260 s
+and stages ending at up to 2.23 GB with Sarzana's, 325 s and 2.59 GB with Aulla's, 125 s and 2.68 GB
+before it). V8's `Math.sin`, `cos`, `tan`, their inverses,
 `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `atanh`, `exp`, `expm1`, `log`, `log1p`, `log10` and `**`
 (but squaring) return other last bits on arm64 than on x64 (Node 24.14.1, 200,000 arguments each;
 `sqrt`, `hypot`, `cbrt`, `log2` and `x ** 2` agree), and before #68 the two builds of Lunigiana
@@ -407,9 +408,9 @@ stages were sped up (lucido's files the same, byte for byte), and that evening, 
 - **Memory**: 1.55–1.67 GB (1.46–1.48 GB before #63; 1.85–1.86 GB on #17's code at bd9c29c and
   1.84 GB on #18's, with the real terrain past lucido), under the 3 GB issue #3 asks of a 3× region,
   and 9 MB more a tile: the grid (twice, carved and uncarved, 8 bytes a node; the carved one 2 since
-  2026-11-21), the catchments' arrays (15 bytes a node), the walls' bit sets and the cut tiles still
-  grow with the area ([Pipeline](#pipeline)). It was 1.6 GB and 10 MB a tile before the catchments'
-  D8 went to a byte a node.
+  2026-11-21), the catchments' arrays (15 bytes a node), the walls' blocked cells and the cut tiles
+  still grow with the area ([Pipeline](#pipeline)). It was 1.6 GB and 10 MB a tile before the
+  catchments' D8 went to a byte a node.
 - **Time**: sped up, (15.48 − 8.29) s over 48 more tiles is 0.150 s a tile, against the 0.3 s
   issue #3 asks (0.33 s before), plus a fixed 3.8 s (lucido's 8.29 s less its 30 tiles at that
   rate). The 7.2 s more, stage by stage: the catchments 1.5 s, the grid 1.3 s (2.1 s rather than
@@ -494,13 +495,21 @@ sampled by `uncarvedGrid`), so the DTM goes before the tile pass and the catchme
 grid, the catchments and the perched drop, in a function of its own too (`sourcesAndTerrain`),
 which holds the profiles and the uncarved grid through the catchments alone. `readSources` works
 out the report's terrain-source areas itself and hands on the heights alone, so the sources' codes
-(a byte a cell, 222 MB on Lunigiana) go when it returns; and the DTM holds its heights in
-decimetres in an `Int16Array` (443 MB for Lunigiana's 221,636,898 cells), read as
-`fround(dm / 10)`, bit for bit the metres it held as a `Float32Array` before. `readTiles` reads
-the tile files into that mosaic one at a time (`assembleTiles` in `dtm-tiles.ts`), the mosaic's
-box from the cells each file spans (`tileGrid`), and a cell is held where its source is not NONE:
-with Sarzana's part, all 190 tiles decoded at once took 640 MB beside the mosaic and a mask of the
-held cells 222 MB more, and the build peaked at 2.93 GB resident while it read them (2026-11-21).
+(a byte a cell, 222 MB on Lunigiana with Bagnone's part) go when it returns; and the DTM holds its
+heights in decimetres in an `Int16Array` (443 MB), read as `fround(dm / 10)`, bit for bit the
+metres it held as a `Float32Array` before. `readTiles` reads the tile files into that DTM one at a
+time (`assembleTiles` in `dtm-tiles.ts`), its box from the cells each file spans (`tileGrid`), and
+a cell is held where its source is not NONE: with Sarzana's part, all 190 tiles decoded at once
+took 640 MB beside the mosaic and a mask of the held cells 222 MB more, and the build peaked at
+2.93 GB resident while it read them (2026-11-21). Each row of the DTM holds only its span, the
+cells from the westernmost to the easternmost its tiles' files span in it (`spans`), and a cell
+past it reads the span's nearest (`heightAt`), which is the edge `drawEdgesOn` drew along the row
+when the DTM was one mosaic over the box; a row holding no height reads the nearest that holds some
+(`drawn`), as its copy did. Bagnone's part grew the box by its whole width for its five columns of
+tiles, to 18,081 × 18,141 cells (328 million, 984 MB of heights and sources), of which its rows'
+spans hold 221,722,646 (2026-12-08): the sources' stage ended at 2,102–2,143 MB rather than
+2,652 MB, and the profiles' end, where the uncarved grid is sampled beside the DTM, at 2,088–2,120
+MB rather than 2,670 MB (single builds, the build's prints).
 `assembled` in `build-map.ts` puts the map together in a function of its own too, so the sources,
 the finished terrain and the world go before the cut (at 33789c02 the cut stage ended at 2,533 MB
 resident rather than 2,973 MB, one build each, the finished grid then 362 MB of `Float64Array`).
@@ -516,25 +525,29 @@ held as `Int32Array` triples, (x, y) on whole metres and the scale in decimetres
 214 MB as `Float64Array`, twice over while the tiles' scatters were merged, and take 107 MB.
 
 The output cuts the map into its tiles once ([Map files](#map-files)), one at a time, each packed
-with an empty hash as soon as it is cut: its nodes from the grid (whole decimetres, an `Int16Array`),
-its land cover rasterised for its cells alone (`coverBlocks` in `raster.ts`, with the whole
-raster's arithmetic, so no raster of the whole map is ever made; the areas are sorted and boxed
-once, and a tile fills only those whose box comes within a cell of it: the cut took 1.9 s rather
-than 2.4 s on the 3x test region, whose tiles in a row each scanned every area of the row), and
-its walls and trees in the whole map's order (sorted by tile once). The walls' blocked cells are
-worked out tile by tile too: the slope test and the 3 × 3 majority filter of a tile's cells read one
-cell past it, from the grid, into one bit set per kind over the whole map, which is traced as one
-(the loops in the order of their lowest crossing, each simplified and split as it is traced, so only
-the loop at hand is held). The cut also places the vectors: each road line, river, barrier,
-building and area goes, whole, into every listed tile one of its segments' boxes (a building's or an
-area's outer ring's box) comes within `HALO` (32 m) of, the tile indices clamped to the list as a
-lookup's are (`vectorMembers` in `tile-vectors.ts`; [Map files](#map-files)). It throws where a
-road's carriageway or verge, or a river's bed, reaches past the halo off its line (the most today
-is 13 m, the Aulella's bed), since a lookup at a point reads that point's tile alone, and on a water
-piece of more than `WATER_VERTICES` (65,536) vertices, since the rivers' sound keys a reach by its
-piece and vertex. The global file keeps the roads' attributes and, for readers far from the
-player, copies of what the railway points at: each level crossing's road line, each platform's
-rings and each station's building (`derived`).
+with an empty hash as soon as it is cut and held deflated at level 1 until the bake or the write
+reads it (Lunigiana's 220 held 0.35 GB packed through the cut, the bake and the write; deflated at
+level 1 their whole files, 440 MB gunzipped, take 91 MB, and one inflates in 1.8 ms): its nodes from
+the grid (whole decimetres, an `Int16Array`), its land cover rasterised for its cells alone
+(`coverBlocks` in `raster.ts`, with the whole raster's arithmetic, so no raster of the whole map is
+ever made; the areas are sorted and boxed once, and a tile fills only those whose box comes within a
+cell of it: the cut took 1.9 s rather than 2.4 s on the 3x test region, whose tiles in a row each
+scanned every area of the row), and its walls and trees in the whole map's order (sorted by tile
+once). The walls' blocked cells are worked out tile by tile too: the slope test and the 3 × 3
+majority filter of a tile's cells read one cell past it, from the grid, into one byte a cell over
+the whole map, a bit per kind (walk, shore, drive and the drive's shore: an array of 73 MB each with
+Bagnone's part, which macOS's allocator kept resident once freed, through the trees, the spawns and
+the cut), each kind traced as one (the loops in the order of their lowest crossing, each simplified
+and split as it is traced, so only the loop at hand is held). The cut also places the vectors: each
+road line, river, barrier, building and area goes, whole, into every listed tile one of its
+segments' boxes (a building's or an area's outer ring's box) comes within `HALO` (32 m) of, the tile
+indices clamped to the list as a lookup's are (`vectorMembers` in `tile-vectors.ts`; [Map
+files](#map-files)). It throws where a road's carriageway or verge, or a river's bed, reaches past
+the halo off its line (the most today is 13 m, the Aulella's bed), since a lookup at a point reads
+that point's tile alone, and on a water piece of more than `WATER_VERTICES` (65,536) vertices, since
+the rivers' sound keys a reach by its piece and vertex. The global file keeps the roads' attributes
+and, for readers far from the player, copies of what the railway points at: each level crossing's
+road line, each platform's rings and each station's building (`derived`).
 
 The bakes are one registry, one entry per bake (`lanes`, `parked`, `floors`, `bells`, `residents`,
 `farms`, `lamps`, `mouths`). `BAKES` in `src/tools/bake-landings.ts` names where each lands, a path
@@ -790,16 +803,47 @@ Its stages ended at (the first build):
 | s | 14.43 | 34.78 | 59.79 | 61.22 | 114.02 | 122.36 | 132.59 | 195.57 | 203.97 | 207.31 | 207.35 | 217.60 | 250.75 | 257.07 | 261.67 |
 | MB | 1,956 | 1,809 | 1,812 | 1,820 | 1,672 | 2,034 | 1,802 | 1,780 | 2,015 | 2,106 | 2,107 | 2,232 | 1,588 | 1,941 | 1,938 |
 
-What still grows with the map's box, for the parts to come (#21–#26 add about 800 km², near the
-760 km² of today's 190 tiles, mostly woods): the DTM, 443 MB of heights, and 222 MB of sources
-while the sources are read; the uncarved grid, 362 MB from the profiles' end, where it is sampled
-beside the whole DTM, through the catchments; the catchments' arrays, 5 bytes a node; the finished
-grid, 91 MB; the trees, 107 MB and their ids 36 MB, which woods grow most; and, at the cut, the
-tiles it packs (0.29 GB) beside the map put together. The next cuts, in the order they would pay:
-sample the uncarved grid tile by tile from the DTM's tile files, so the whole DTM is never held
-beside it; count the sources' areas tile by tile, so their codes are never held whole; and hold
-the cut's packed tiles deflated (at level 1 Lunigiana's 190 tiles, 367 MB gunzipped, take 74 MB,
-and a tile inflates in 2.3 ms).
+With Bagnone's part (issue #22), 220 tiles over a box of 324, the box reaching y 26000 across its
+whole width for Bagnone's five columns of tiles, the branch's first build (0500de51) peaked at 3.14
+and 3.29 GB resident (`/usr/bin/time -l`, two builds), over the 3 GB check, at the end of the water
+stage (3,107 and 3,252 MB printed), against Sarzana's 2.32–2.36 GB, while its data grew by about a
+sixth: what the box sizes (the DTM, the grids, the catchments' arrays) grew by three fifths.
+`process.memoryUsage()` through the catchments' steps found it: the priority-flood pushed every
+node outside the listed tiles onto its heap (21,583,091 of the grid's 72,682,676, the notches and
+the sea), which grew to 33,554,432 slots of 12 bytes, and the resident set rose from 2,336 to
+3,062 MB while it was seeded. A node outside with only outside nodes round it reaches none the
+flood has not seen, so it is marked and never pushed (38,083 seeded, 524,288 slots at most), and
+the water stage ended at 2,662 MB. The build then peaked at the profiles' end, 2.85 GB, where the
+uncarved grid (581 MB) is sampled beside the DTM, and at the spawns and the cut, 2.6–2.8 GB, and
+`vmmap --summary` at each stage's end showed why the resident set ran 1.3–1.7 GB past the live
+array buffers and heap: 0.4–0.6 GB of large blocks macOS's allocator keeps for reuse once freed
+(`MALLOC_LARGE (empty)`), among them the walls' four blocked-cell arrays of 73 MB, and 0.4 GB of
+its libraries. Four more cuts, every one byte-identical on the four regions, took it under: the
+DTM's rows hold their spans alone (above); the walls' blocked kinds share a byte a cell; the tile
+pass marks the sea's nodes in its listed array, which the catchments read as their land, and the
+flood marks the nodes it reaches in the bytes the routing then counts its inflows in (three arrays
+of 73 MB fewer at the water stage); and the cut holds its tiles deflated (above). On the final code (2026-12-08, `/usr/bin/time -l pnpm
+map` twice, both builds of hash ccadd265119d9595, at a load average of 4–6 from another build) the
+build peaked at 2.51 and 2.53 GB resident, at the end of the spawns, reached the end of its overview
+in 398.9 and 405.0 s, and the bake took 44.9 and 44.8 s. Its stages ended at (the first build):
+
+| | rail | features | roads | decks | grid | water | railway | walls | trees | spawns | map | cut | bake | write | overview |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| s | 18.63 | 43.14 | 90.04 | 91.88 | 186.34 | 198.67 | 209.41 | 310.30 | 321.39 | 325.65 | 325.70 | 340.23 | 385.09 | 393.11 | 398.86 |
+| MB | 2,102 | 2,012 | 1,821 | 1,822 | 1,944 | 2,365 | 2,005 | 1,911 | 2,308 | 2,490 | 2,492 | 2,430 | 1,443 | 1,847 | 1,873 |
+
+What still grows with the map's box (72,682,676 nodes of 4 m with Bagnone's part, 51,388,926 of
+them listed): the uncarved grid, 581 MB of `Float64Array` from the profiles' end, where it is
+sampled beside the DTM, through the catchments; the catchments' arrays, 4 bytes a node, and the
+tile pass's listed nodes, a byte; the finished grid, 145 MB; the walls' blocked cells, a byte a
+cell; and the buckets of the spawns' clearance indexes over the walls' and the trees' box. The DTM
+grows with the tiles' rows' spans (443 MB of heights, and 222 MB of sources while the sources are
+read). What grows with the data and peaks at the spawns: the trees, 134 MB and their ids 45 MB
+(11,148,585 of them), which woods grow most, merged from the tiles' scatters, and the clearance
+indexes over them and the walls. The next cuts, in the order they would pay: sample the uncarved
+grid tile by tile from the DTM's tile files, so the whole DTM is never held beside it; merge the
+trees without holding every tile's scatter beside the merged list; and count the sources' areas
+tile by tile, so their codes are never held whole.
 
 On lucido alone, resident memory climbs most in the spawns, by 108 MB (the clearance indexes of
 every wall and trunk), in the bake, by 188 MB (the game decoding the global file and the tiles it
@@ -808,13 +852,14 @@ the bake reads, 46.5 MB with their vectors, and the whole map's vectors), and in
 108 MB (its pixels, 3195 × 4096 × 4 bytes, 52 MB a copy, painted, made straight and filtered for the
 PNG); it peaks in the overview. The grid stays whole (2 bytes a node in decimetres since 2026-11-21,
 8 before, 39 MB there) for the walls' slope test, the railway's platforms, the paths' and buildings'
-heights and the cut, and so do the catchments (5 bytes a node beside the uncarved grid they fill:
-the owner, an `Int16`, the flood's marks, the D8 direction and the inflow count, a byte each, and
-the flood's heap; 15 bytes before issue #19), the walls' bit sets (1 byte a cell each) and their
-trace (a bit a crossing, not a map of every crossing), which are the parts that still grow with the
-area: 9 MB a tile on the 3x test region ([Test regions](#test-regions)). The spawns' clearance
-indexes are packed `Int32` buckets (`staticSegs`) and one trunk point index the walk and drive
-checks share (`staticPoints`), with no copy of the walls.
+heights and the cut, and so do the catchments (4 bytes a node beside the uncarved grid they fill:
+the owner, an `Int16`, the D8 direction and the inflow count, a byte each, the flood marking its
+nodes in the inflow counts' bytes before they count, and the flood's heap; 15 bytes before issue
+#19), the walls' blocked cells (a byte a cell, a bit per kind) and their trace (a bit a crossing,
+not a map of every crossing), which are the parts that still grow with the area: 9 MB a tile on the
+3x test region ([Test regions](#test-regions)). The spawns' clearance indexes are packed `Int32`
+buckets (`staticSegs`) and one trunk point index the walk and drive checks share (`staticPoints`),
+with no copy of the walls.
 
 ### 1. Sources (`osm.ts`, `ctr.ts`, `dbt.ts`, `nc5.ts`, `ctr-rail.ts`, `shp.ts`, `ucs.ts`, `crs.ts`)
 
@@ -2628,9 +2673,10 @@ from −16.0 m, the floor at its south-west corner, to 359.5 m.
   Civiglia, not the Taverone), and the Cravareccia 1.10. The largest unnamed stream stays
   788514626's 11.33 km², and the Lucido reads 46.41 at its mouth, as before ([Known data
   limitations](#known-data-limitations)). It takes about 0.8 s on lucido alone: the flood's heap
-  keeps each open node's height beside it in typed arrays, the D8 stores a direction (1 byte) and an
-  inflow count (1 byte) a node, and the accumulation walks down from each node with nothing above
-  it, last first, with no stack (the order a stack of them gave, so the same sums).
+  keeps each open node's height beside it in typed arrays, and holds no node outside the listed
+  tiles but those beside a listed one, the D8 stores a direction (1 byte) and an inflow count
+  (1 byte, the flood's mark before) a node, and the accumulation walks down from each node with
+  nothing above it, last first, with no stack (the order a stack of them gave, so the same sums).
 - **The Vara and the streams over the west edge** (issue #20) come in as the Magra's heads do
   (`OFF_MAP`), measured west of x −23100 on Liguria's DTM ed. 2023 averaged from 5 to 10 m
   (Massa-Carrara's 10 m DTM over the Vara's 9.6–11.2 km² in Zeri), OSM's rivers and streams burned

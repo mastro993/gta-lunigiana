@@ -363,21 +363,27 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   the graph, the lanes and the residents too (format version 5) 8,319,700 B.
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
-  compression under other work does not lower): Lunigiana's peaked at 2.32–2.36 GB resident and
-  2.16–2.19 GB of footprint with Sarzana's part (2026-11-21, three builds at eacc0a79, before the
-  part's rounds of fixes), from 4.20–4.27 GB and 3.78–3.84 GB before the memory work
-  ([Pipeline](../map.md#pipeline)). The part's final build was not timed so, but the build's prints
-  rose no higher: 2.20 and 2.23 GB at the end of the cut, the highest of them, in its two builds,
-  against 2.18–2.29 GB in those three. The parts to come add about as much box again, and the peak
-  is where the DTM and the uncarved grid, 0.8 GB that grows with the box, are held together, so the
-  next engine work is there (Pipeline names it). What grows with the box is held in typed arrays at
-  the fewest bytes that keep its values bit for bit (the finished grid in decimetres, the trees in
-  32-bit integers), by the phase that reads it and no longer; a stage's indexes hold what its
-  queries reach (`nearBoxes`), and a deck's fields the nodes within reach of its segments
-  (`bandOf`); a bake whose items read the tiles round them takes them tile by tile (`byTile`), as
-  the build keeps 16 tiles decoded; and no `TypedArray.from` maps a grid, which lists every node
-  first. `pnpm map` gives node `--heap-growing-percent=20` on its command line, which takes 0.2 GB
-  off the peak (2.57 GB without it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
+  compression under other work does not lower, when node runs the build itself: under `pnpm map` the
+  footprint is pnpm's own): Lunigiana's peaked at 2.51 and 2.53 GB resident with Bagnone's part, at
+  the end of the spawns (2026-12-08, two builds of ccadd265119d9595, the `water` stage printing
+  2,365 and 2,379 MB; 2.20 GB of footprint in a build run as `node`), from 3.14 and 3.29 GB at the
+  end of the water stage on the part's first build, whose box grew by three fifths for a sixth more
+  data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB (2026-11-21,
+  three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the grid's nodes
+  works on the listed tiles' and leaves the box's others alone (the catchments' flood holds no node
+  outside the listed tiles but those beside one: pushing every one took 0.7 GB with Bagnone's box),
+  and the DTM holds each row's span of the tiles' cells, not the box's. What grows with the box is
+  held in typed arrays at the fewest bytes that keep its values bit for bit (the finished grid in
+  decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each in one byte), by
+  the phase that reads it and no longer: macOS's allocator keeps large freed arrays resident for
+  reuse (0.4–0.6 GB of them through the build, the walls' four of 73 MB among them before they
+  shared a byte a cell). What a phase hands on to one that reads it later is held deflated (the
+  cut's tiles, through the bake and the write); a stage's indexes hold what its queries reach
+  (`nearBoxes`), and a deck's fields the nodes within reach of its segments (`bandOf`); a bake whose
+  items read the tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles
+  decoded; and no `TypedArray.from` maps a grid, which lists every node first. `pnpm map` gives node
+  `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
+  it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
   on a production build, three runs): Lunigiana's is 209 MB at `?seed=1` with Sarzana's part, from
   160–161 MB with Aulla's (both 2026-11-21). What the game builds at load from the whole map grows
