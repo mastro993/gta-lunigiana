@@ -4,11 +4,12 @@
 // area's cells always lies on carved ground.
 import { insideSpans } from "../sim/collide.ts"
 import type { Area } from "../sim/map/index.ts"
-import { IN_POLYGON, isWaterArea } from "../sim/map/kinds.ts"
+import { IN_POLYGON, isWaterArea, TILE, tileKey } from "../sim/map/kinds.ts"
 import type { Dem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
 import { fillPolygon, inRings, r1, ringBox, segDist2 } from "./geometry.ts"
 import type { Profile } from "./profile-fit.ts"
+import { REGION, type Region } from "./region.ts"
 import { anchorNode, gridLattice, type Grid } from "./terrain.ts"
 import { carveAll } from "./water.ts"
 
@@ -54,22 +55,34 @@ export interface CarvedArea {
 }
 
 /**
- * Whether `rings` hold a cell of the grid's lattice (its centre inside, filled from the anchor as the
- * land cover is): a water area holding none holds no water the game draws or carves.
+ * Whether `rings` hold a cell of the grid's lattice in one of `tiles` (its centre inside, filled from
+ * the anchor as the land cover is): a water area holding none holds no water the game draws or
+ * carves. A notch's cells, in no listed tile, have no ground: a lake 1.2 m of whose 77 lay south of
+ * the notch beyond Bagnone's tiles, at (−15373, 14074), took a level from the DTM's edge drawn on
+ * over it and stood over the listed nodes it reached (issue #22).
  */
-export const holdsCell = (rings: ReadonlyArray<ReadonlyArray<number>>): boolean => {
+export const holdsCell = (
+  rings: ReadonlyArray<ReadonlyArray<number>>,
+  tiles: Region["tiles"] = REGION.tiles,
+): boolean => {
   const g = gridLattice(),
     [x0, y0, x1, y1] = ringBox(rings[0]!)
   const c0 = Math.floor((x0 - g.ax) / g.cell) - 1,
-    r0 = Math.floor((y0 - g.ay) / g.cell) - 1
+    r0 = Math.floor((y0 - g.ay) / g.cell) - 1,
+    cols = Math.ceil((x1 - x0) / g.cell) + 3
+  const listed = new Set(tiles.map(({ i, j }) => tileKey(i, j)))
   let held = false
   fillPolygon(
     rings,
     g.ax,
     g.ay,
     g.cell,
-    { c0, r0, cols: Math.ceil((x1 - x0) / g.cell) + 3, rows: Math.ceil((y1 - y0) / g.cell) + 3 },
-    () => (held = true),
+    { c0, r0, cols, rows: Math.ceil((y1 - y0) / g.cell) + 3 },
+    (k) => {
+      const x = g.ax + (c0 + (k % cols) + 0.5) * g.cell,
+        y = g.ay + (r0 + Math.floor(k / cols) + 0.5) * g.cell
+      if (listed.has(tileKey(Math.floor(x / TILE), Math.floor(y / TILE)))) held = true
+    },
   )
   return held
 }
@@ -282,7 +295,11 @@ export const waterAreas = (
       carved.push({ rings: a.rings, box, waters, within, bars })
       return { ...a, waters }
     }
-    const level = a.level ?? levelOf(a.rings, dem, water, wp)
+    // OSM's `ele` raises a lake over the terrain's level, never lowers it under it: Lago Frasconi's
+    // 1,602 m stood 4.1 m under the flat 1,606 the LiDAR reads over it (issue #22), and the water
+    // never showed over the ground the game draws.
+    const level =
+      a.kind === "sea" ? a.level! : Math.max(a.level ?? -Infinity, levelOf(a.rings, dem, water, wp))
     if (a.kind === "sea" && seaFloor === undefined) throw new Error("a sea area with no floor")
     carved.push({
       rings: a.rings,

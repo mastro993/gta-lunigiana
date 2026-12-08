@@ -235,11 +235,15 @@ const checkStill = (g: Grid, ring: ReadonlyArray<number>, level: number) => {
   return count
 }
 
-test("water areas: a lake takes the median of the LiDAR inside it, no higher than its spill, OSM's ele over both; a river polygon its waterways, tributaries too, or with none still water", () => {
+test("water areas: a lake takes the median of the LiDAR inside it, no higher than its spill, OSM's ele over both but never under them; a river polygon its waterways, tributaries too, or with none still water", () => {
   const lake = (on: Dem) => waterAreas([{ kind: "lake", rings: [LAKE] }], [], [], on)
   assert.equal(lake(basin).areas[0]!.level, 95, "the basin's median, under its shore")
   assert.equal(lake(dem).areas[0]!.level, 94, "spilling at its outlet")
   assert.equal(ele.areas[0]!.level, 95.5, "OSM's ele")
+  // Regression: an `ele` under the terrain's level held the water under the ground (Lago Frasconi's
+  // 1,602 m, 4.1 m under the LiDAR's flat surface, issue #22).
+  const under = waterAreas([{ kind: "lake", rings: [LAKE], level: 90 }], [], [], dem)
+  assert.equal(under.areas[0]!.level, 94, "OSM's ele under its spill")
   assert.deepEqual(
     areas.map((a) => [a.kind, a.level, a.waters]),
     [
@@ -558,12 +562,18 @@ test("water areas: a lake no node of whose cells lies inside its edge stands at 
 // Regression: a 6.0 m² pool under a path's bridge at the Mulini Bozzo Luero (OSM 1032984030, round
 // (−15432, 1585)) held no cell's centre: nothing drew or carved its water, and the game read still
 // water 0.8 m deep over the ground under it.
-test("water areas: a ring holds a cell where a cell's centre lies inside it, as the land cover fills it", () => {
+test("water areas: a ring holds a cell where a cell's centre lies inside it, in a listed tile, as the land cover fills it", () => {
   // The lattice's cells are centred 2 m off its nodes, which lie on multiples of 4 m here.
   assert.ok(holdsCell([[397, 97, 399, 97, 399, 99, 397, 99]]), "round the centre (398, 98)")
   assert.ok(!holdsCell([[399, 99, 401, 99, 401, 101, 399, 101]]), "round the node (400, 100)")
   assert.ok(!holdsCell([[396.5, 96.5, 397.5, 96.5, 397.5, 97.5]]), "a sliver short of it")
   assert.ok(holdsCell([LAKE]))
+  // Regression: a lake in a notch, beyond the tiles a region lists, took its level from the DTM's
+  // edge drawn on over it (issue #22): its cells hold no ground.
+  assert.ok(
+    !holdsCell([[397, 97, 399, 97, 399, 99, 397, 99]], [{ i: 1, j: 0 }]),
+    "in no listed tile",
+  )
 })
 
 // The sea: a coastline running east along y = 31, the land north of it (OSM's rule), the sea south
