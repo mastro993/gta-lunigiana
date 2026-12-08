@@ -365,8 +365,10 @@ const pitchOf = (h: number): number => 800 * 2 ** -Math.min(1, Math.max(0, (h - 
 
 /**
  * The bells of the towers the build found (`MAP.derived.bells`). A bell's seed is hashed from its
- * building's id (salt 15: the renderer's roof hashes it with 7), never from its place in the list,
- * which every part that grows the map reorders.
+ * building's whole id, both 32-bit words (salt 15: the renderer's roof hashes it with 7), never from
+ * its place in the list, which every part that grows the map reorders. A survey's ids differ from
+ * section to section above 2^32 alone (`surveyId`), and `hash01` reads an argument's low word, so on
+ * the low word alone Bagnone's tower and Torsana's, a sheet apart, struck the hour together.
  */
 export const bellsFrom = (towers: ReadonlyArray<BellEntry>): ReadonlyArray<Bell> =>
   towers.map(({ id, x, y, z, h }) => ({
@@ -375,7 +377,7 @@ export const bellsFrom = (towers: ReadonlyArray<BellEntry>): ReadonlyArray<Bell>
     y,
     z,
     pitch: pitchOf(h),
-    seed: hash01(id, 15),
+    seed: hash01(id, Math.floor(id / 4294967296), 15),
   }))
 
 /** One bell per settlement: the tallest church or tower of every district that has one (the build finds them, src/tools/bells.ts). */

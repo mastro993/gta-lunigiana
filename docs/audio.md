@@ -1164,8 +1164,8 @@ within a second of one. ponytail: the render runs on the main thread; move it to
 browser shows long tasks.
 
 The bells are the tallest church or tower of each district (the district its box's centre lies in;
-the first of the tallest), 162 in all (27 on lucido alone, 84 before Fosdinovo's part, 109 before
-Aulla's), found by the build over the whole map's buildings (`bellsOf` in `src/tools/bells.ts`) and
+the first of the tallest), 256 in all (27 on lucido alone, 84 before Fosdinovo's part, 109 before
+Aulla's, 241 before Comano's), found by the build over the whole map's buildings (`bellsOf` in `src/tools/bells.ts`) and
 kept in the map (`MAP.derived.bells`). A tower of 10 m or less rings an 800 Hz prime; taller towers
 ring lower, down to 400 Hz at 30 m. Each starts the hour up to 6 s late (`TOWER_LAG` in
 `src/audio/director/world.ts`) by a seed hashed from its building's id (`Bell.seed` in
@@ -1173,7 +1173,11 @@ ring lower, down to 400 Hz at 30 m. Each starts the hour up to 6 s late (`TOWER_
 map's building order, so a part reorders them: Fivizzano's 57 moved each of lucido's 27 to another
 place, and a lag keyed on the place would have changed all 27, by up to 4.9 s. Keyed on the
 building, they changed once against main, by 0.04–4.69 s, and no later part moves them: Fosdinovo's
-25 moved 83 of the 84 to another place in the list, and each kept its seed.
+25 moved 83 of the 84 to another place in the list, and each kept its seed. The seed hashes both of
+the id's 32-bit words: a survey's ids differ from section to section above 2^32 alone
+(`src/tools/survey-ids.ts`), and hashed on the low word Bagnone's tower and Torsana's, on two CTR
+sheets, shared a seed and struck the hour together (Comano's part, issue #23). Hashing the whole id
+moved every tower's lag once, by 0.01–5.61 s.
 
 ### Explosions
 
