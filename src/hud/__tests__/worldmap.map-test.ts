@@ -75,6 +75,24 @@ test("at 1920 × 1080 every name the full map draws stays inside the room within
     assert.ok(l.box.x0 >= room.x0 && l.box.x1 <= room.x1, l.name)
 })
 
+test("two places of one name far apart are two places on the full map: Sarzana's village Castello and Bagnone's hamlet, Aulla's Groppo and Bagnone's", () => {
+  const at = (name: string) =>
+    PLACES.filter((p) => p.name === name)
+      .map((p) => [Math.round(p.x), Math.round(p.y), p.major] as const)
+      .sort((a, b) => a[0] - b[0])
+  // OSM place nodes 6822457806 (village) and 6780646610 (hamlet), 22 km apart; Groppo's 1445480636
+  // and Bagnone's hamlet. OSM's two Argigliano nodes, 198 m apart, stay one place.
+  assert.deepEqual(at("Castello"), [
+    [-22178, 2585, true],
+    [-9688, 19615, false],
+  ])
+  assert.deepEqual(at("Groppo"), [
+    [-17878, 8550, false],
+    [-10299, 15672, false],
+  ])
+  assert.equal(at("Argigliano").length, 1)
+})
+
 test("a player in a village's or an asked-for place's district finds it named on the full map, even on a phone", () => {
   for (const name of new Set([...majors, ...ASKED])) {
     const p = PLACES.find((q) => q.name === name)!

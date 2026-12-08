@@ -90,9 +90,14 @@ const place = (
 /**
  * The towns, villages and hamlets OSM names inside the map (its `place=*` POIs; localities left
  * out), then the peaks the HUD names (inside a landmark district of the same name: Sarzana's Monte
- * Grosso, not Fivizzano's, one of five peaks of that name, issue #20), once per name: OSM has two
- * Argigliano nodes and two Monte Borla summits.
+ * Grosso, not Fivizzano's, one of five peaks of that name, issue #20), once per place: two of one
+ * name within SAME_PLACE are one (OSM has two Argigliano nodes, 198 m apart, and two Monte Borla
+ * summits), farther apart two (Sarzana's village Castello and Bagnone's hamlet, 22 km apart, since
+ * issue #22: once per name, the hamlet's lower OSM id had taken the village's label).
  */
+/** How far apart two places of one name may lie and be one, m. */
+const SAME_PLACE = 1000
+
 export const PLACES: ReadonlyArray<Place> = [
   ...MAP.pois.flatMap((p) => (p.name !== undefined && isPlace(p.kind) ? [place(p.name, p)] : [])),
   ...MAP.pois.flatMap((p) =>
@@ -102,7 +107,9 @@ export const PLACES: ReadonlyArray<Place> = [
       ? [place(p.name, p)]
       : [],
   ),
-].filter((p, i, all) => all.findIndex((q) => q.name === p.name) === i)
+].filter((p, i, all) =>
+  all.every((q, k) => k >= i || q.name !== p.name || Math.hypot(q.x - p.x, q.y - p.y) > SAME_PLACE),
+)
 
 const FONT = '"Courier New", ui-monospace, Menlo, Consolas, monospace'
 const PAD = 2 // px around a label's box
@@ -136,6 +143,7 @@ const barOf = (fit: Fit) => {
 
 /** A place's name as the full map paints it: its dot's centre, and the name in `box`. */
 interface MapLabel {
+  readonly place: Place
   readonly name: string
   readonly text: string
   readonly look: (typeof RANKS)[number]
@@ -192,6 +200,7 @@ export const mapLabels = (
         left = dotX - d - w / 2
       return [
         {
+          place: p,
           name: p.name,
           text,
           look,
@@ -242,9 +251,9 @@ export const mapLabels = (
     const wide = named(room)
     if (majorsLeft(wide) < majorsLeft({ labels, placed })) ({ labels, placed } = wide)
   }
-  return labels.flatMap(({ name, text, look, dotX, dotY, sides }, i) => {
+  return labels.flatMap(({ place, name, text, look, dotX, dotY, sides }, i) => {
     const side = placed[i]
-    return side === undefined ? [] : [{ name, text, look, dotX, dotY, box: sides[side]! }]
+    return side === undefined ? [] : [{ place, name, text, look, dotX, dotY, box: sides[side]! }]
   })
 }
 
