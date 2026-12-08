@@ -7,7 +7,7 @@ import { Ops } from "@typeonce/ritmo-math"
 import { builtTestMaps } from "../../../tools/__tests__/test-maps.ts"
 import { LANDMARKS } from "../../../tools/districts.ts"
 import { type Dem, loadDtm } from "../../../tools/dtm.ts"
-import { pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
+import { centroid as ringCentre, pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
 import { listedNodes } from "../../../tools/grid-tiles.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../../../tools/map-file.ts"
 import { ROAD_PASSES } from "../../../tools/profiles.ts"
@@ -384,6 +384,35 @@ const VILLAGES = {
   "Via della Stazione": { x: -11933.2, y: 16540.4 }, // 1003630363
   "Vico Valle": { x: -10459.1, y: 20551.5 }, // 1003626846
   "Villa di Panicale": { x: -8100.1, y: 13027.2 }, // 996977792
+  // Comano's part (#23), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
+  // other village and hamlet in its play area that the traffic graph reaches, with a kerbside spot.
+  // Where a name is another part's already, the key says so and `district` gives the disc's name.
+  // Left out: Crocetta (4868480428) stands 144 m from the nearest traffic (Via Provinciale; a track
+  // passes at 18 m) and holds no spot, Capugnano (6564800485) 112 m (paths pass at 8 m; Via Prota),
+  // Cattognana (10710061333) 122 m and no spot, and Cassettana (10710043253) is reached (17 m) by a
+  // service road, which holds no kerbside spot (`docs/map.md`, Known data limitations).
+  Comano: { x: 42.1, y: 14591.6 }, // 61753609, 0.4 m from the issue's (42, 14592)
+  Crespiano: { x: -2543.8, y: 14088.2 }, // 2598570842, 0.3 m from the issue's (-2544, 14088)
+  Camporaghena: { x: 3208.8, y: 15668.8 }, // 708696715, 0.3 m from the issue's (3209, 15669)
+  Torsana: { x: 2602, y: 16734.6 }, // 708696690, 0.4 m from the issue's (2602, 16735)
+  Bottignana: { x: 2949.1, y: 13225.2 }, // 3445093163, 0.2 m from the issue's (2949, 13225)
+  Sassalbo: { x: 5360.7, y: 14065.9 }, // 1471987743, 0.3 m from the issue's (5361, 14066)
+  Tavernelle: { x: -4399.2, y: 15646.6 }, // 575008084, 0.4 m from the issue's (-4399, 15647)
+  Taponecco: { x: -4396.3, y: 16802.6 }, // 575098705, 0.5 m from the issue's (-4396, 16803)
+  Varano: { x: -4323.9, y: 13952.8 }, // 4453902687, 0.2 m from the issue's (-4324, 13953)
+  Lagastrello: { x: 288.2, y: 19943.1 }, // 316053195
+  "Castello di Camporaghena": { x: 2948.1, y: 15896.2 }, // 1932388294
+  "Bottignana di Sopra": { x: 2611.4, y: 13462.2 }, // 2598570807
+  Immocomano: { x: -150.2, y: 14185.7 }, // 2598570830
+  Prota: { x: -2542.1, y: 14587.1 }, // 2598570835
+  "Castello (Comano)": { x: 791.6, y: 15179.4, district: "Castello" }, // 2598570856
+  Canola: { x: -531.7, y: 14696.3 }, // 2598570867
+  Scanderaruola: { x: 1884.4, y: 14735 }, // 3445093130
+  "Casa Giannino": { x: 5448, y: 13373 }, // 4868402677
+  Croce: { x: 393.5, y: 15055.1 }, // 10694794620
+  "Montale (Comano)": { x: -4071.2, y: 14837.8, district: "Montale" }, // 10710037026
+  Felegara: { x: -96.7, y: 14530.9 }, // 11059989052
+  "Groppo San Pietro": { x: -1467.6, y: 15200.7 }, // 12556595970
 }
 
 test("bounds and heightmap cover the play area", () => {
@@ -1117,6 +1146,38 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.ok(p !== undefined, `${name}'s OSM node`)
     assert.equal(districtAt(p.x, p.y).name, name)
   }
+  // Issue #23: the passes, peaks, lake and castle of the Lagastrello and the Cerreto name their own
+  // districts, found by their OSM elements (the issue's acceptance: the Lagastrello and the Cerreto),
+  // the castle on its ruins 10693962691, inside the hamlet Castello's disc.
+  for (const [id, name] of [
+    [1922556207, "Passo del Lagastrello"],
+    [262464234, "Passo del Cerreto"],
+    [575728664, "Passo dell'Ospedalaccio"],
+    [558561046, "Passo del Giogo"],
+    [388405563, "Foce di Torsana"],
+    [1297068142, "Monte Alto"],
+    [1780176158, "Monte La Nuda"],
+    [2452170908, "Punta Buffanaro"],
+    [10693962691, "Castello di Comano"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM element`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+  }
+  // The Lagastrello reservoir (relation 1363347): its district holds the middle of its water.
+  const paduli = WHOLE.areas.find((a) => a.kind === "lake" && a.name === "Lago Paduli")!
+  assert.ok(
+    paduli.rings.some((ring) => inRing(662, 20365, ring)),
+    "the issue's point is on the lake",
+  )
+  assert.equal(districtAt(662, 20365).name, "Lago Paduli")
+  // The issue's acceptance: the built terrain at the Lagastrello's saddle (OSM node 1922556207, 1200
+  // m on the SS665's sign) reads within 3 m of 1200 m.
+  const saddle = MAP.pois.find((q) => q.id === 1922556207)!
+  assert.ok(
+    Math.abs(heightAt(saddle.x, saddle.y) - 1200) < 3,
+    `the Lagastrello's saddle ${heightAt(saddle.x, saddle.y).toFixed(1)} m`,
+  )
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
@@ -1130,8 +1191,9 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.equal(districtAt(pass.x, pass.y).name, name)
   }
   // A landmark's disc holds its own ground against the villages round it (districts.ts's LANDMARKS):
-  // only these overlap a village's, the passes and fortresses inside their villages' discs and the
-  // three the 600 m cap brought within a village's rim (issue #20).
+  // only these overlap a village's, the passes and fortresses inside their villages' discs, the
+  // three the 600 m cap brought within a village's rim (issue #20) and Comano's part's (#23): the
+  // saddle on Lagastrello's road, the reservoir by its houses and the castle among the hamlets'.
   const landmark = (d: (typeof MAP.districts)[number]) =>
     LANDMARKS.some((l) => l.name === d.name && l.x === d.x && l.y === d.y)
   assert.deepEqual(
@@ -1149,6 +1211,10 @@ test("road names, classes, styles, area kinds and districts", () => {
       "Castello di Bigliolo over Fertigliana",
       "Fortezza di Sarzanello over Sarzana",
       "Fortezza di Sarzanello over Bradia",
+      "Passo del Lagastrello over Lagastrello",
+      "Lago Paduli over Lagastrello",
+      "Castello di Comano over Castello",
+      "Castello di Comano over Croce",
     ],
   )
   // The Fortezza della Verrucola is the hamlet's, by the castle rule: its own disc holds it.
@@ -1211,6 +1277,22 @@ test("Fivizzano's walled centre is stone: every building in its cores but the ch
     assert.equal(b.style, b.kind === "church" ? "church" : "stone", `${b.kind} ${b.id}`)
   }
   assert.ok(inside > 150, `${inside} buildings in Fivizzano's cores`)
+})
+
+test("Comano's part's cores are stone: no plaster in the five villages' discs", () => {
+  // Issue #23. Each core a disc on the 2023 orthophoto (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. Comano's 160 m disc carries its hamlet's 189 buildings
+  // (more than half in it: HAMLET, features.ts), so a rebuild that flipped four would lose it.
+  const cores = STONE_CORES.filter(([x, y]) => x > -4500 && x < 9000 && y > 13000 && y < 22400)
+  assert.equal(cores.length, 9)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 500, `${inside} buildings in Comano's part's cores`)
 })
 
 // Regression: OSM centrelines ran up to 3.5 m inside CTR houses; the walls opened a corridor the house drawn did not show.
