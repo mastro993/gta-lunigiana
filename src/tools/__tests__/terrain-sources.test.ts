@@ -342,7 +342,8 @@ const inBox = (c: number, r: number, [c0, r0, c1, r1]: Box) =>
 
 /**
  * The cells, "c,r", where clearCanopy leaves `open` (1 within `area`) other than `kept`, at most
- * five: the surface model `rise(c, r)` dm above the ground, both on `slope`.
+ * five: the surface model `rise(c, r)` dm above the ground, both on `slope`, the ground with data
+ * within `measured` alone.
  */
 const wrong = (
   rise: (c: number, r: number) => number,
@@ -351,13 +352,17 @@ const wrong = (
     area = WHOLE,
     box = WHOLE,
     slope = () => 0,
-  }: { area?: Box; box?: Box; slope?: (c: number, r: number) => number } = {},
+    measured = WHOLE,
+  }: { area?: Box; box?: Box; slope?: (c: number, r: number) => number; measured?: Box } = {},
 ): Array<string> => {
   const open = Uint8Array.from({ length: 80 * 80 }, (_, k) =>
     inBox(k % 80, Math.floor(k / 80), area) ? 1 : 0,
   )
   const dsm: Filler = { source: 1, at: (c, r) => slope(c, r) + rise(c, r) },
-    ground: Filler = { source: 2, at: slope }
+    ground: Filler = {
+      source: 2,
+      at: (c, r) => (inBox(c, r, measured) ? slope(c, r) : Number.NaN),
+    }
   clearCanopy(open, dsm, ground, CROP, box)
   const out: Array<string> = []
   for (let k = 0; k < open.length && out.length < 5; k++)
@@ -418,6 +423,17 @@ test("a wood's smooth edge the first pass leaves standing over the clearing goes
   }
   assert.deepEqual(
     wrong(wood, (c) => c >= 41),
+    [],
+  )
+})
+
+test("open ground past the 10 m DTM's edge goes, a wood's edge on it with the meadow", () => {
+  // The 10 m DTM stops at row 40, as Massa-Carrara's does on Comano's ridge meadow by (1796,
+  // 20708), 38 m short of the regional border: past it nothing tells the wood's edge (rows 40–45,
+  // 6 m over the meadow) from the ground, so the surface model fills neither.
+  const edge = (_: number, r: number) => (r >= 40 && r <= 45 ? 60 : 0)
+  assert.deepEqual(
+    wrong(edge, (_, r) => r < 40, { measured: [0, 0, 79, 39] }),
     [],
   )
 })
