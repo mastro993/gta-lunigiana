@@ -25,11 +25,11 @@ import { DBT_RESIDUAL, gaussBoagaToLatLon } from "../crs.ts"
 import { ctrRecords } from "../ctr.ts"
 import { kindOf, readDbt, serialOf } from "../dbt.ts"
 import { type P, r1, signedArea, toLocal } from "../geometry.ts"
-import type { Rect } from "../region.ts"
+import { partOf, type Rect } from "../region.ts"
 import { shapefile } from "./shapefile.ts"
 
 const DIR = fileURLToPath(new URL("fixtures/dbt2k", import.meta.url))
-/** A box round every fixture record: Pontremoli lies outside lucido's terrain box, the default. */
+/** A box round every fixture record. */
 const ANYWHERE: Rect = [-1e5, -1e5, 1e5, 1e5]
 /** A flat ring's vertices. */
 const vertices = (ring: ReadonlyArray<number>): Array<P> =>
@@ -109,8 +109,13 @@ test("readDbt reads the units standing on the ground and the industrial artefact
   assert.throws(() => serialOf(undefined, "020101"), /not a DBT 020101 id/)
   // Source 2, comune 045014: 45 · 512 + 14.
   for (const b of buildings) assert.equal(b.id - (b.id | 0), -(2 ** 32) * (2 * 2 ** 16 + 23054))
-  // Pontremoli lies outside lucido's terrain box, the default box.
-  assert.deepEqual(readDbt(DIR), { buildings: [], roadAreas: [], mapped: [] })
+  // Pontremoli lies outside lucido's rectangle (the default terrain box, the box round every part,
+  // reached it with Bagnone's part: x −20085, y 23360).
+  assert.deepEqual(readDbt(DIR, partOf("lucido").rects[0]), {
+    buildings: [],
+    roadAreas: [],
+    mapped: [],
+  })
 })
 
 test("readDbt reads the road surfaces from the carriageways, the road areas with none and the dirt tracks, and the zones", () => {

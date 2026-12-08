@@ -14,7 +14,7 @@ import { readNc5, referenceOf } from "../nc5.ts"
 import type { Rect } from "../region.ts"
 import { element5k, localOf, surveyId } from "../survey-ids.ts"
 
-/** A box round every feature: Sarzana lies outside lucido's terrain box, the default. */
+/** A box round every feature. */
 const ANYWHERE: Rect = [-1e5, -1e5, 1e5, 1e5]
 /** The cathedral's nave, EPSG:25832. */
 const E = 577010,
