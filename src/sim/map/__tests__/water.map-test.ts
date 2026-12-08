@@ -215,7 +215,31 @@ test("water: the Bagnone, the Redivalle and the Acquetta take their measured wid
   )
 })
 
-test("water: catchments grow downstream; the Lucido drains 47 km² where it meets the Aulella, the Rosaro comes into play with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
+// Issue #23: the Taverone runs in the river's bed up to 720 m of mean ground and is a named stream's
+// above; the Rosaro's streams are wooded torrents up to 1,026 m and named streams' above. Each pair
+// is the two ways either side of a threshold of water-sizes.ts, with its mean ground.
+test("water: the Taverone and the Rosaro above Bagnone's seam and y 13000 take their measured widths by reach", () => {
+  const size = (id: number) => {
+    const o = WHOLE.water.find((v) => v.id === id)
+    return [o?.w, o?.bed, o?.depth]
+  }
+  const river = [7, 7, 2.5],
+    wooded = [6, 4, 1.5],
+    named = [4, 3, 1]
+  // Taverone: 790836628 (706.8 m, 7.0 km²) above the road's boulder bed, 790836648 (734.4 m, 6.3 km²).
+  assert.deepEqual([size(790836628), size(790836648)], [river, named])
+  // Taverone, the east branch: 790837480 (706.4 m, 3.9 km²), 790837481 (745.8 m, 3.4 km²).
+  assert.deepEqual([size(790837480), size(790837481)], [river, named])
+  // Taverone: its gravel reach 790837385 (447.4 m, 21.6 km²), the branch 790836434 (389.4 m, 16.7 km²
+  // under canopy, a limit: the mean ground parts no branch from the other), a head 790836854 (1,119 m).
+  assert.deepEqual([size(790837385), size(790836434), size(790836854)], [river, river, named])
+  // Rosaro: 790403970 (1,006.2 m, 5.4 km²) wooded, 790403977 (1,046.6 m, 3.4 km²) a named stream's.
+  assert.deepEqual([size(790403970), size(790403977)], [wooded, named])
+  // Rosaro: 790403888 (716.7 m, 12.8 km²) wooded, the head 790403967 (1,097.7 m).
+  assert.deepEqual([size(790403888), size(790403967)], [wooded, named])
+})
+
+test("water: catchments grow downstream; the Lucido drains 47 km² where it meets the Aulella, the Rosaro crosses y 13000 with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
   for (const w of WHOLE.water)
     w.area.forEach((a, k) =>
       assert.ok(k === 0 || a >= w.area[k - 1]!, `water ${w.id} shrinks at ${k}`),
@@ -247,14 +271,17 @@ test("water: catchments grow downstream; the Lucido drains 47 km² where it meet
   // Regression: the Rosaro's heads beyond y 13000 were sized as the Soliera gauge's 208 km² less
   // what the map's D8 gathers, 26.2 km², near twice the 14.7 a D8 on the MS 10 m DTM gives them.
   // Then Bagnone's part grew the grid past y 13000 and its entry there came in nowhere: the Rosaro
-  // came into play with the 5.08 km² of the grid's ground alone (issue #22). A D8 on the MS 10 m DTM
-  // gives it 14.5 where it comes into the play area at y 13000.
+  // came into play with the 5.08 km² of the grid's ground alone (issue #22). Since Comano's part
+  // (issue #23) the heads are the grid's own ground and no entry brings them: the Rosaro crosses
+  // y 13000, Fivizzano's north edge, with the 14.5 km² a D8 on the MS 10 m DTM gives it there.
   const head = Math.max(
     ...WHOLE.water
       .filter((w) => w.name === "Torrente Rosaro")
-      .flatMap((w) => w.area.filter((_, k) => w.pts[2 * k + 1]! > 12900)),
+      .flatMap((w) =>
+        w.area.filter((_, k) => k > 0 && w.pts[2 * k - 1]! > 13000 && w.pts[2 * k + 1]! <= 13000),
+      ),
   )
-  assert.ok(Math.abs(head - 14.5) < 0.5, `the Rosaro comes into play with ${head} km²`)
+  assert.ok(Math.abs(head - 14.5) < 0.5, `the Rosaro crosses y 13000 with ${head} km²`)
   // ARPAL gives the gauge 208 km²; the DTMs' own basins are smaller (the MS 10 m DTM's 200.7 at
   // Soliera), and the map's ground and the streams OFF_MAP brings in give 199.9 there, and 202.5
   // where it crosses Fivizzano's west edge, by which it left the play area before Aulla's part
@@ -269,6 +296,24 @@ test("water: catchments grow downstream; the Lucido drains 47 km² where it meet
     ),
   )
   assert.ok(Math.abs(crossing - 202.5) < 3, `the Aulella crosses x ${seam} with ${crossing} km²`)
+  // ARPAL's gauge at Soliera, 4 km below Gragnola and below the Rosaro's mouth: the DTMs' own basins
+  // are smaller than the gauge's 208 km² (the MS 10 m DTM's D8 gives 200.7), and the map reads the
+  // Aulella 199.9 at the gauge's sample (-5119, 4715), within 0.5 % of the D8 and 4 % under the
+  // gauge. The Rosaro, the one tributary above it that comes from Comano's part, ends there with
+  // its own 83 km², 40 % of the gauge's basin.
+  const atGauge = Math.max(
+    ...aulella.flatMap((w) =>
+      w.area.filter((_, k) => Ops.hypot(w.pts[2 * k]! + 5119, w.pts[2 * k + 1]! - 4715) < 30),
+    ),
+  )
+  assert.ok(
+    Math.abs(atGauge - 200.7) < 3 && atGauge > 0.95 * 208 && atGauge < 208,
+    `the Aulella drains ${atGauge} km² at the Soliera gauge, the D8's 200.7 and ARPAL's 208`,
+  )
+  const rosaroMouth = Math.max(
+    ...WHOLE.water.filter((w) => w.name === "Torrente Rosaro").map((w) => w.area.at(-1)!),
+  )
+  assert.ok(Math.abs(rosaroMouth - 83) < 3, `the Rosaro meets the Aulella with ${rosaroMouth} km²`)
   // A D8 on the MS 10 m DTM gives it 319.3 km² 100 m above its mouth in the Magra at Aulla, and
   // 200.7 at Soliera: the map reads 318.5 and 199.9, within 0.4 % of it (the Autorità di bacino del
   // Magra gives the Aulella 317.6 km², Piano stralcio "Assetto idrogeologico", Relazione generale,
@@ -325,20 +370,35 @@ const intoPlay = (name: string, x: number, y: number) => {
 // Magra left the play area with 412.6 km² and the Taverone met it with 33.9 (issue #19). Then
 // Bagnone's part grew the grid past y 13000, OFF_MAP's points there lay inside it, and they came in
 // nowhere again: the Magra came into the play area with 4.27 km² and the Taverone with 12.8 (#22).
-test("water: the Magra and the Taverone bring their heads from beyond the grid: the Magra comes into play with 422 km², the Taverone with 68, 87 1.3 km above its mouth; the Magra 930 at y 3900", () => {
-  // A D8 on the MS 10 m DTM gives the Magra 422.4 km² where it comes into the play area at y 13000,
-  // and the Taverone 67.9 where it does at x −4500 (build-terrain.ts's OFF_MAP).
-  const magra = intoPlay("Fiume Magra", -14312, 13000),
-    taverone = intoPlay("Torrente Taverone", -4500, 13418)
+// Comano's part (issue #23) fills the grid up to y 24000 east of x −4000: the Taverone rises in play
+// and no entry of OFF_MAP brings it, so its area is the grid's ground along its whole course.
+test("water: the Magra and the Taverone bring their heads: the Magra comes into play with 422 km², the Taverone crosses x −4500 with 68, 87 1.3 km above its mouth; the Magra 930 at y 3900", () => {
+  // A D8 on the MS 10 m DTM gives the Magra 422.4 km² where it comes into the play area at y 13000
+  // (build-terrain.ts's OFF_MAP), and the Taverone 67.9 where it crosses x −4500, Bagnone's east
+  // edge before Comano's part, the 68.2 the map's ground alone gathers there now.
+  const magra = intoPlay("Fiume Magra", -14312, 13000)
   assert.ok(Math.abs(magra - 422.4) < 0.5, `the Magra comes into play with ${magra} km²`)
-  assert.ok(Math.abs(taverone - 67.9) < 0.5, `the Taverone comes into play with ${taverone} km²`)
+  const main = WHOLE.water.find((w) => w.id === 700556145)!
+  const taverone = Math.max(
+    ...main.area.filter(
+      (_, k) => k > 0 && main.pts[2 * k - 2]! > -4500 && main.pts[2 * k]! <= -4500,
+    ),
+  )
+  assert.ok(Math.abs(taverone - 67.9) < 1.5, `the Taverone crosses x -4500 with ${taverone} km²`)
+  // It rises in play: its head is a rivulet under 0.1 km², not an entry, and no piece of it starts
+  // on the outline's cut with an area.
+  const heads = named("Torrente Taverone").filter((w) => w.area[0]! < 0.1)
+  assert.ok(heads.length >= 3, `${heads.length} heads of the Taverone rise under 0.1 km²`)
   // The 10 m DTM's D8 gives 86.7 km² where its way from the edge ends, and the Autorità di bacino del
   // Magra 87.2 to the Taverone (Piano stralcio "Assetto idrogeologico", Relazione generale, D.C.I.
   // n. 3 of 29/06/2016, p. 27), the Civiglia, which joins it 84 m above its mouth, left out. It read
   // 82.5 while the map's 4 m grid drained 3.4 km² of the land by its entry out across the box's
   // edge, which OFF_MAP's entries left out before Bagnone's part.
-  const end = WHOLE.water.find((w) => w.id === 700556145)!.area.at(-1)!
-  assert.ok(Math.abs(end - 86.7) < 2, `the Taverone drains ${end} km² 1.3 km above its mouth`)
+  const end = main.area.at(-1)!
+  assert.ok(
+    Math.abs(end - 86.7) < 2 && end < 87.2 + 2,
+    `the Taverone drains ${end} km² 1.3 km above its mouth`,
+  )
   // The 10 m DTM's D8 gives 930.5 km² at y 3900, where the Magra left the play area before
   // Sarzana's part made it a seam (issue #20; the gauge at Calamazza, a little downstream, 932 by
   // sources not checked). It read 918.0 while OFF_MAP left out the ground the grid's edge drains out
@@ -360,6 +420,75 @@ test("water: the Torrente Bagnone leaves the play area with 55 km² of its 59", 
       .map((w) => w.area.at(-1)!),
   )
   assert.ok(Math.abs(out - 55.4) < 2, `the Bagnone leaves the play area with ${out} km²`)
+})
+
+/** The rounding of the grid's heights (whole decimetres), m, and a float's slack. */
+const ROUND = 0.05 + 1e-9
+
+/** The lake of `name` in the map's areas, with the heights of the nodes inside its ring (decimetres read as metres). */
+const lakeNamed = (name: string) => {
+  const lake = WHOLE.areas.find((a) => a.kind === "lake" && a.name === name)
+  assert.ok(lake?.level !== undefined, `${name} is a lake with a level`)
+  const hm = WHOLE.heightmap,
+    ring = lake.rings
+  const xs = ring[0]!.filter((_, k) => k % 2 === 0),
+    ys = ring[0]!.filter((_, k) => k % 2 === 1)
+  const heights: Array<number> = []
+  for (let y = Math.min(...ys); y <= Math.max(...ys); y += hm.cell)
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x += hm.cell) {
+      if (ring.filter((r) => inRing(x, y, r)).length % 2 === 0) continue
+      const i = Math.round((x - hm.x0) / hm.cell),
+        j = Math.round((y - hm.y0) / hm.cell)
+      heights.push(hm.data[j * hm.cols + i]! / 10)
+    }
+  return { level: lake.level, ring: ring[0]!, heights }
+}
+
+// Issue #23: Lago Paduli, the Lagastrello reservoir (OSM relation 1363347, no `ele`), is flat at its
+// level: one level over its ring, its nodes carved under it or left as a bank 1 m over it, but its
+// edge's. The surface model of 2021 and the 10 m DTM read its water 1,147.9-1,156.5 m, 1,150.2 m at
+// the median, and its edge's lowest node, its spill, 1,149.7 m, which the level takes (`levelOf`).
+// The issue says about 1,150 m; Wikipedia gives about 1,157 m and a 38.6 ha lake, where OSM's ring
+// holds 28.3 ha, and no height of the surface model supports the 7 m (left open). Lago Padule
+// (93986030) and Lago Lungo (145113816) read flat on LiDAR, 1,166.8 and 1,182.7 m; Lago Squincio
+// (46848921), 11 of whose 24 vertices lie in play, is kept whole at 1,241.5 m, under the 1,242.1 m
+// the 10 m DTM reads at its median.
+test("water: Lago Paduli, Lago Padule, Lago Lungo and Lago Squincio stand at one level each, flat over their ring", () => {
+  for (const [name, real, tolerance] of [
+    ["Lago Paduli", 1150, 0.5],
+    ["Lago Padule", 1166.8, 0.2],
+    ["Lago Lungo", 1182.7, 0.2],
+    ["Lago Squincio", 1242.1, 1],
+  ] as const) {
+    const { level, heights } = lakeNamed(name)
+    assert.ok(Math.abs(level - real) <= tolerance, `${name} stands at ${level} m, not ${real}`)
+    assert.ok(heights.length > 100, `${name} holds ${heights.length} nodes`)
+    // Only its edge nodes, which the carve raises to the level (by a rounding at most, but the
+    // level is no higher than the spill, so the ground there may read up to a metre over), stand
+    // between the water and a bank: 0.4 % of Paduli's ring, 3.8-6.4 % of the others'.
+    const between = heights.filter((z) => z > level + ROUND && z < level + 1 - ROUND).length
+    assert.ok(
+      between / heights.length < 0.08,
+      `${name}: ${between} of ${heights.length} nodes between its level ${level} and a bank over it`,
+    )
+    // Held: carved down to its floor, 3 m under the level at most, and most of the ring is water.
+    assert.ok(Math.min(...heights) >= level - 3 - ROUND, `${name}: carved under ${level - 3} m`)
+    const wet = heights.filter((z) => z <= level + ROUND).length / heights.length
+    assert.ok(wet > 0.6, `${name}: ${(100 * wet).toFixed(0)} % of its ring's nodes hold water`)
+  }
+  // Lago Squincio straddles the regional border: the build keeps its whole ring (the terrain holds
+  // Emilia-Romagna's ground there, so its level and its carve are the lake's), 11 of its vertices in
+  // play and the rest beyond the outline, which walls the player off from the far shore.
+  const { ring } = lakeNamed("Lago Squincio")
+  let inside = 0
+  for (let k = 0; k < ring.length; k += 2)
+    if (MAP.outline.filter((r) => inRing(ring[k]!, ring[k + 1]!, r)).length % 2 === 1) inside++
+  assert.equal(inside, 11, "11 of Lago Squincio's vertices lie in play")
+  assert.ok(ring.length / 2 > inside, "the rest of its ring lies beyond the outline")
+  // Lago Paduli is the 1,150 m reservoir of the issue: its ring is over 1 km long.
+  const paduli = lakeNamed("Lago Paduli").ring
+  const ys = paduli.filter((_, k) => k % 2 === 1)
+  assert.ok(Math.max(...ys) - Math.min(...ys) > 1000, "Lago Paduli's ring is 1.1 km long")
 })
 
 // Regression: the Torrente Dorgia's 1.8 km² came in over the west edge in OFF_MAP, though no piece

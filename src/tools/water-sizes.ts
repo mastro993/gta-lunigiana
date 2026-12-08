@@ -108,6 +108,23 @@ const REDIVALLE_WOODED_BELOW = 763
  * (627.4 m), its last way over LiDAR ground, and 791686875 (668.5 m), the first over the 10 m DTM.
  */
 const ACQUETTA_WOODED_BELOW = 648
+/**
+ * Mean ground (m) below which a Torrente Taverone way runs in the river's bed, down from the
+ * heads of Comano's part (issue #23): halfway between 790836628 (706.8 m, 7.0 km²), its last in a
+ * bed that shows 20 m of boulders under the road at 790836604 (-2070, 18189, 8.0 km²), and 790836648
+ * (734.4 m, 6.3 km²), the first of a branch under closed canopy. Above it the Taverone is a named
+ * stream's (4 m of bed in the gaps at 0.1-4 km²). The east branch's 790837483 (670.4 m) and
+ * 790837480 (706.4 m) drain 4.2 and 3.9 km² and take the river's class: a mean ground cannot part
+ * the two branches.
+ */
+const TAVERONE_BED_BELOW = 720
+/**
+ * Mean ground (m) below which a Torrente Rosaro stream way is a wooded torrent: halfway between
+ * 790403970 (1,006.2 m, 5.4 km²), the last way over 5 km² of the two heads' meeting, and 790403977
+ * (1,046.6 m, 1.7-3.4 km²), the first way of the heads above it (issue #23): under closed canopy,
+ * with a rocky bed of 5 m in the gap at 790403967 (6235, 14968).
+ */
+const ROSARO_WOODED_BELOW = 1026
 
 /**
  * Water width, gravel-bed half-width and depth, m, from the way's name, kind and mean ground `z`
@@ -162,7 +179,20 @@ const ACQUETTA_WOODED_BELOW = 648
  * gaps show 3-6 m of bed over a LiDAR floor of 11 m (median, 43 stations). The Torrente Redivalle
  * below the Fiumenta's mouth runs in an open gravel bed of 7-15 m (median 10, 6 sections) round
  * 1-3 m of water, and is wooded above it to where the LiDAR ends; the Torrente Acquetta is wooded
- * under the 10 m DTM's reach, its canopy gaps showing 2-8 m of bed over a floor of 13 m.
+ * under the 10 m DTM's reach, its canopy gaps showing 2-8 m of bed over a floor of 13 m. The
+ * Torrente Taverone above Bagnone's seam (issue #23, Comano's part) runs in the river's class from
+ * its lower reach up to 720 m of mean ground: on the 2023 orthophoto (20 cm, rt_ofc.5k23.32bit,
+ * read with a 5 m ruler across the stream, about 2 m a reading) its beds read 12-25 m of gravel
+ * (median 22, 4 of 6 sections open) in the 21-30 km² below 450 m, and 7-25 m (median 14, 5 of 6) in
+ * the 6-17 km² above it (5-28 m, median 18, 5 of 6 open on the 2010 flight), round 3-6 m of water;
+ * its branch from the north, 15-17 km² under closed
+ * canopy at 390-520 m, shows 5-6 m at 2 of 6, over a LiDAR floor like the main stem's, 11 m (median,
+ * 12 stations below 460 m) and 13 m (43 between 460 and 700 m). Its heads, 0.1-4 km² above 720 m,
+ * show 3-8 m of rocky bed (median 4, 5 of 12 sections, the rest hidden): a named stream's. The
+ * Torrente Rosaro above y 13000 keeps the wooded torrents' class up to 1,026 m of mean ground: its
+ * 5-13 km² show 6-8 m of bed (median 8) in the canopy's gaps at 3 of 7 sections and a 28 m gravel
+ * bar at a fourth, over a LiDAR floor of 15 m (median, 21 stations at 700-1,000 m); its heads of
+ * 1.4-3.4 km² above show 5 m at one of 5 sections over a floor of 10 m (13): a named stream's.
  */
 export const waterSize = (
   name: string | undefined,
@@ -180,7 +210,7 @@ export const waterSize = (
   if (name === "Torrente Lucido" && kind === "river") return { w: 14, bed: 11, depth: 2.5 }
   if (
     (name === "Torrente Rosaro" && kind === "river") ||
-    name === "Torrente Taverone" ||
+    (name === "Torrente Taverone" && z < TAVERONE_BED_BELOW) ||
     (name === "Torrente Bardine" && z < BARDINE_BED_BELOW) ||
     (name === "Torrente Bardinello" && z < BARDINELLO_BED_BELOW)
   )
@@ -193,7 +223,7 @@ export const waterSize = (
   const main = (name === "Torrente Lucido" || name === "Torrente Caldanella") && z < MAIN_BELOW
   const wooded =
     (name === "Torrente Aulella" && z < AULELLA_GORGE_BELOW) ||
-    name === "Torrente Rosaro" ||
+    (name === "Torrente Rosaro" && z < ROSARO_WOODED_BELOW) ||
     (name === "Torrente Mommio" && z < MOMMIO_GORGE_BELOW) ||
     (name === "Torrente Bardinello" && z < BARDINELLO_GORGE_BELOW) ||
     name === "Torrente Pesciola" ||

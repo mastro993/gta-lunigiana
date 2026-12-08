@@ -101,13 +101,12 @@ follow from the discharge per km², q.
   Lucido drains 46.4 km² where it meets the Aulella at Gragnola; the Aulella brings 61.3 km² there,
   the Fosso Carpineto's 1.7 from beyond the notch east of x 6000 among them (`OFF_MAP` in
   `src/tools/build-terrain.ts`), and drains 107.7 below the mouth. The grid holds the whole basin
-  above the Soliera gauge but the heads of the streams that come down from north of y 14000 under
-  the Cerreto pass, beyond the tiles Bagnone's part lists: a D8 on Massa-Carrara's 10 m DTM brings
-  9.5 km² of them down the Torrente Rosaro, its own and the Canale del Lamaro's and rivulets' that
-  join it before the play area, which the Rosaro brings in at its sample nearest its crossing, 12 m
-  inside the grid. So it comes into the play area at y 13000 with 14.58 km² (the D8's 14.5) and
-  reaches its mouth with 83.0, the Aulella reads 199.9 by the gauge, crosses Fivizzano's west edge
-  (x −5300) with 202.5 and meets the Magra at Aulla with 318.5. A D8 on the 10 m DTM gives it 319.3
+  above the Soliera gauge, the Rosaro's heads under the Cerreto pass included since Comano's part
+  (issue #23; before it they came down from north of y 14000, beyond the tiles Bagnone's part lists,
+  as an `OFF_MAP` entry of 9.5 km², a D8 on Massa-Carrara's 10 m DTM's, brought in at the Rosaro's
+  sample 12 m inside the grid). So the Rosaro crosses y 13000 with 14.49 km² (the D8's 14.5) and
+  reaches its mouth with 83.1, the Aulella reads 199.9 by the gauge, crosses Fivizzano's west edge
+  (x −5300) with 202.6 and meets the Magra at Aulla with 318.6. A D8 on the 10 m DTM gives it 319.3
   km² 100 m above its mouth and 200.7 at Soliera: the map reads within 0.4% of it at both. ARPAL
   gives the gauge 208 km², more than the DTMs' basins there, so the flows per km² come from the
   gauge's 208 and the map's Aulella at Soliera carries 199.9/208 of the gauge's flow. The Torrente
@@ -115,15 +114,16 @@ follow from the discharge per km², q.
   di San Terenzo with 33.7 km²; the Bardine crosses Fosdinovo's north edge at (−10572, 3900) with
   59.03 (59.04 by a D8 on the ground alone) and joins the Aulella with 65.31, below the gauge, so
   neither changes the gauge's flow.
-- **The Magra's and the Taverone's heads** (issues #19 and #22) come in as the Rosaro's do, over the
-  edge of the notch north of y 14000 (`OFF_MAP`): the Fiume Magra brings 418.2 km², the Torrente
-  Bagnone's basin among them, which leaves the play area at x −13500 with 55.35 km² (the Autorità di
-  bacino del Magra gives it 59) and meets the Magra in the notch, so its water leaves the grid and
-  comes back with the Magra; and the Torrente Taverone 55.2, its own 33.7 and the Torrente
-  Taponecco's, its upper branch's and the Rio di Monselvano's, which meet it beyond the play area.
-  The Magra comes into the play area with 422.5 km² and crosses y 3900 with 932.0 (the 10 m DTM's D8
-  930.5; 918.0 before Bagnone's part, 412.55 while the heads came in with nothing), the Taverone
-  comes in with 68.0 and meets it with 122.1 (86.6 at the end of its way 700556145, 1.3 km above its
+- **The Magra's head** (issue #19, and the Taverone's until issue #23) comes in as the Rosaro's did,
+  over the edge of the notch north of y 14000 (`OFF_MAP`): the Fiume Magra brings 418.2 km², the
+  Torrente Bagnone's basin among them, which leaves the play area at x −13500 with 55.35 km² (the
+  Autorità di bacino del Magra gives it 59) and meets the Magra in the notch, so its water leaves
+  the grid and comes back with the Magra. The Torrente Taverone's 55.2 km² (its own 33.7 and the
+  Torrente Taponecco's, its upper branch's and the Rio di Monselvano's, which met it beyond the
+  play area) are the grid's own ground since Comano's part. The Magra comes into the play area with
+  422.5 km² and crosses y 3900 with 932.2 (the 10 m DTM's D8 930.5; 918.0 before Bagnone's part,
+  412.55 while the heads came in with nothing); the Taverone rises in play, crosses x −4500 with
+  68.2 and meets the Magra with 122.3 (86.8 at the end of its way 700556145, 1.3 km above its
   mouth, where the 10 m DTM reads 86.7 and the Autorità di bacino gives 87.2; 33.9 while the heads
   came in with nothing), and the Civiglia, which joins the Taverone 84 m above its mouth, with 34.7,
   its heads the grid's own ground since Bagnone's part. Their flows per km² are the Aulella's at
@@ -134,7 +134,7 @@ follow from the discharge per km², q.
   above Calice al Cornoviglio, which leave the box across the edge and come back down the Vara) and
   reads 553.4 where the play area's outline cuts it, inside the box; it meets the Magra at Fornola
   with 603.3 (the Autorità di bacino del Magra's PGRA gives it about 600 there, the D8 605.6), the
-  Magra reading 959.8 above it and 1,563.4 below. The Magra leaves the play area at y −8500, 4.8 km
+  Magra reading 960.0 above it and 1,563.6 below. The Magra leaves the play area at y −8500, 4.8 km
   above its mouth, with 1,632.8 of the about 1,700 km² the Autorità di bacino gives its basin at
   the mouth. Their flows per km² are the Aulella's at Soliera too. Of the 566.4 km² that come in
   over the west edge (x −23100), besides the Vara's 547.6, the Durasca brings 11.0 (its own 9.3 and
@@ -499,7 +499,7 @@ papers' ([weather.md](weather.md#the-climate-sources-record)); none of their dat
 | `src/tools/__tests__/water-areas.test.ts`, `water-areas.map-test.ts` (`pnpm test:map`) | the lakes and river polygons carved ([map.md](map.md#checks-and-tools)); on both maps, the lakes' beds, levels and shores (the sea left out: its floor is its own), the dry ones, a pool all of whose nodes are its edge at its spill as the tile pass carves the lines past it (red with the lines carved once), a ring holding a cell where a cell's centre lies in it, in a listed tile (`holdsCell`), a river polygon carved to its waterways where they run in it, not a ditch's course on the terrace beside it (red with the whole course read), a river polygon's surface falling through it and its outer edge left over its waterways' bed inside it but where a road under that bed claims it, no tree, parked car or spawn in the water; Lunigiana's sea beyond the play area under 0 m but at its coastline and where the shore raises it, with no isobath of the survey in it (`sea-checks.ts`, the coast's checks) |
 | `src/sim/__tests__/water.map-test.ts` (`pnpm test:map`) | every verge over the water of every bridge of the map on the deck in a spate, but Sarzana's closed footbridge 93746068 ([Known limits](#known-limits)), which must still flood, so a fix drops it |
 | `src/sim/map/__tests__/ground.test.ts`, `ground.map-test.ts` (`pnpm test:map`) | `waterAt` and `waterUnder`, with the ground and surface lookups, read from the tiles: round Monzone station and over the x = 0 and y = 0 seams, the same answers whichever of the 4 tiles there came in whichever order, with nothing else read; over the whole of Lunigiana, at 1,142,302 points (seeded ones, half of them by the seams, and every road and river vertex) dry, at the mean, in a spate and in a great flood, to the bit what one grid over the whole map's water answered (`water-oracle.ts`, with the sea's rules: still water's cuts no shore, the sea pieces' coast shared, its closures across a river's or a lake's mouth no coast, no river under the sea, and a river polygon's water read on its waterways where they run in it) |
-| `src/sim/map/__tests__/water.map-test.ts` (`pnpm test:map`) | the rivers' widths by reach (the Lucido's, the Aulella's, the Rosaro's, the Mommio's, the Bardine's, the Bardinello's, the Pesciola's, the Taverone's, the Osca's, the Penolo's, the Magra's, the Vara's, the Amola's, the Durasca's and the Canale Lunense's, from `water-sizes.ts`); every stream `OFF_MAP` lists in play and reading its area there (red with the Torrente Dorgia's entry, and with the north's once Bagnone's part grew the grid past y 13000); catchments growing downstream with no jump at a tributary's mouth the water it joins could have given (812989995's 1.47 km² over its last segment, where the ditch it joins reads 0, may), the Lucido's 47 ± 2 km², the Rosaro's 14.5 ± 0.5 where it comes into the play area, the Aulella's 202.5 ± 3 at x −5300 and 318.5 ± 3 at its mouth, the Bardine's 65.3 ± 2; the Magra's 422.4 and the Taverone's 67.9 ± 1.5 where they come into the play area, the Taverone's 86.7 ± 2 1.3 km above its mouth and the Magra's 930.5 ± 5 at y 3900; the Torrente Bagnone's 55.4 ± 2 where it leaves the play area; the Vara's 552.4 ± 2 over the west edge and 605.6 ± 5 at Fornola, adding to the Magra, which leaves the play area at y −8500 with 1,632.8 ± 5 of its 1,700; the Vara–Magra confluence monotone, each water within 3 km of Fornola and every piece of the Vara meeting the water it joins at its level, none perched over its bed on the plain (red with a way ponded at its mouth left lower at its start); on the plain, the Magra's and the Vara's polygons holding their waterways' water from inside them, over the rivers by more than 1 m only a tributary's that meets them (red with the whole courses read: 213 points of a 16 m lattice); none of the outline's cuts draining a river down a side stream (the stream by Soliera, way 140780331, under 1 km², Il Canalaccio under 6, the Canale del Torchio under 5); no walk or drive wall a body in a wide river meets (a parapet on its deck's level meets none), shore walls by it, read by the outline of the lake or river polygon it runs in, points within 30 m of the play area's outline left out |
+| `src/sim/map/__tests__/water.map-test.ts` (`pnpm test:map`) | the rivers' widths by reach (the Lucido's, the Aulella's, the Rosaro's, the Mommio's, the Bardine's, the Bardinello's, the Pesciola's, the Taverone's (720 m) and the Rosaro's (1,026 m) above Comano's seams, the Osca's, the Penolo's, the Magra's, the Vara's, the Amola's, the Durasca's and the Canale Lunense's, from `water-sizes.ts`); every stream `OFF_MAP` lists in play and reading its area there (red with the Torrente Dorgia's entry, and with the north's once Bagnone's part grew the grid past y 13000); catchments growing downstream with no jump at a tributary's mouth the water it joins could have given (812989995's 1.47 km² over its last segment, where the ditch it joins reads 0, may), the Lucido's 47 ± 2 km², the Rosaro's 14.5 ± 0.5 at y 13000 and 83 ± 3 at its mouth, the Aulella's 202.5 ± 3 at x −5300, 200.7 ± 3 at the Soliera gauge's sample (under ARPAL's 208) and 318.5 ± 3 at its mouth, the Bardine's 65.3 ± 2; the Magra's 422.4 where it comes into the play area and the Taverone's 67.9 ± 1.5 where it crosses x −4500, the Taverone's 86.7 ± 2 1.3 km above its mouth and the Magra's 930.5 ± 5 at y 3900; the Torrente Bagnone's 55.4 ± 2 where it leaves the play area; the Vara's 552.4 ± 2 over the west edge and 605.6 ± 5 at Fornola, adding to the Magra, which leaves the play area at y −8500 with 1,633.0 ± 5 of its 1,700; Comano's lakes (Lago Paduli at 1,149.7 m, Padule, Lungo and Squincio, each one level, flat over its ring); the Vara–Magra confluence monotone, each water within 3 km of Fornola and every piece of the Vara meeting the water it joins at its level, none perched over its bed on the plain (red with a way ponded at its mouth left lower at its start); on the plain, the Magra's and the Vara's polygons holding their waterways' water from inside them, over the rivers by more than 1 m only a tributary's that meets them (red with the whole courses read: 213 points of a 16 m lattice); none of the outline's cuts draining a river down a side stream (the stream by Soliera, way 140780331, under 1 km², Il Canalaccio under 6, the Canale del Torchio under 5); no walk or drive wall a body in a wide river meets (a parapet on its deck's level meets none), shore walls by it, read by the outline of the lake or river polygon it runs in, points within 30 m of the play area's outline left out |
 | `src/render/__tests__/index.test.ts`, `figures.test.ts` | no x-ray in the water, a swimmer floating at its shoulders and never under the bed; the swim frames |
 
 ## Known limits
