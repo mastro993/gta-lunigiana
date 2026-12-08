@@ -4441,8 +4441,9 @@ change an input.
   entry holds `sha256`, `bytes`, `asset` (`raw-YYYYMMDD/<path with / as .>`, or
   `raw-YYYYMMDD-2/…` past the first release of a day), `from` when it was pinned to a
   contributor's fork (`owner/repo`, by GitHub's rules for their names, so neither part can read as
-  a flag or a path; see `pin-raw` and `mirror-raw` below) and `source`.
-  The asset is named after the
+  a flag or a path; see `pin-raw` and `mirror-raw` below) and `source`. `mirror-raw` never writes
+  the lock, so `from` stays once the asset is mirrored, and `fetch-raw` reads that tag's release to
+  choose `REPO` over the fork. The asset is named after the
   path the file was pinned at: a file moved since keeps its entry's fields under its new path, and
   `fetch-raw` downloads it by the asset's name to that path, so a move uploads nothing. The OSM
   extracts moved into `osm/`, one a part, that way: `osm/lucido.osm.gz` is still
