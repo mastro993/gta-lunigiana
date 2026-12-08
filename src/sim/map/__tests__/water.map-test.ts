@@ -330,8 +330,8 @@ test("water: the Magra and the Taverone bring their heads from beyond the grid: 
   // and the Taverone 67.9 where it does at x −4500 (build-terrain.ts's OFF_MAP).
   const magra = intoPlay("Fiume Magra", -14312, 13000),
     taverone = intoPlay("Torrente Taverone", -4500, 13418)
-  assert.ok(Math.abs(magra - 422.4) < 1.5, `the Magra comes into play with ${magra} km²`)
-  assert.ok(Math.abs(taverone - 67.9) < 1.5, `the Taverone comes into play with ${taverone} km²`)
+  assert.ok(Math.abs(magra - 422.4) < 0.5, `the Magra comes into play with ${magra} km²`)
+  assert.ok(Math.abs(taverone - 67.9) < 0.5, `the Taverone comes into play with ${taverone} km²`)
   // The 10 m DTM's D8 gives 86.7 km² where its way from the edge ends, and the Autorità di bacino del
   // Magra 87.2 to the Taverone (Piano stralcio "Assetto idrogeologico", Relazione generale, D.C.I.
   // n. 3 of 29/06/2016, p. 27), the Civiglia, which joins it 84 m above its mouth, left out. It read
