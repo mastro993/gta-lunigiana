@@ -314,7 +314,7 @@ export const assembleTiles = (
  * past a single mosaic's edge held its edge's value: along each row from the nearest cell held in it
  * (the one before, else after), then, in a row holding none, from the nearest row that holds one
  * (below, else above), column by column. Their source stays NONE. A row's cells past its span read
- * the span's nearest (`heightAt`), so only its span is filled; a row holding none reads that row's
+ * the span's nearest, so only its span is filled; a row holding none reads that row's
  * heights (`drawn`), its own sources NONE still.
  */
 export const drawEdgesOn = (dtm: DtmData): DtmData => {

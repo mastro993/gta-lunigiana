@@ -26,10 +26,11 @@ import {
   tileNeed,
   tileRect,
 } from "../dtm-tiles.ts"
-import { codeAt, type DtmData, heightAt } from "../dtm.ts"
+import { codeAt, type DtmData } from "../dtm.ts"
 import { NONE } from "../fill-chain.ts"
 import { gaussBoagaBox } from "../geometry.ts"
 import type { Rect } from "../region.ts"
+import { cellHeight } from "./dtm-cells.ts"
 
 const NAMES = ["lidar", "dsm2021", "dtm10", "lig", "rer"]
 
@@ -129,8 +130,8 @@ test("assembleTiles joins tiles on the lattice, a cell two hold kept once, and r
   ])
   assert.deepEqual([dtm.e0, dtm.n0, dtm.cols, dtm.rows], [LATTICE.e, LATTICE.n, 5, 2])
   for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) assert.equal(codeAt(dtm, c, r), 0)
-  assert.equal(heightAt(dtm, 2, 0), 102)
-  assert.equal(heightAt(dtm, 4, 0), 202)
+  assert.equal(cellHeight(dtm, 2, 0), 102)
+  assert.equal(cellHeight(dtm, 4, 0), 202)
   const clash = block(LATTICE.e + 2 * CELL, LATTICE.n, 1, 1, () => 999)
   assert.throws(
     () =>
@@ -160,7 +161,7 @@ test("drawEdgesOn holds each edge's height past the cells held, as a sampler pas
   )
   const dtm = drawEdgesOn(assembleTiles([{ key: "t", cells: t, read: () => t }]))
   assert.deepEqual(
-    [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => heightAt(dtm, c, r))),
+    [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => cellHeight(dtm, c, r))),
     [
       [11, 11, 12, 12],
       [11, 11, 12, 12],
@@ -232,7 +233,7 @@ test("the tiles' DTM holds each row's span alone and reads past it as one mosaic
   for (let r = 0; r < whole.rows; r++)
     for (let c = 0; c < whole.cols; c++) {
       const q = r * whole.cols + c
-      assert.equal(heightAt(dtm, c, r), whole.dm[q], `height of cell (${c}, ${r})`)
+      assert.equal(cellHeight(dtm, c, r), whole.dm[q], `height of cell (${c}, ${r})`)
       assert.equal(codeAt(dtm, c, r) === NONE, whole.held[q] === 0, `source of cell (${c}, ${r})`)
     }
 })

@@ -118,7 +118,7 @@ export const wholeRows = (cols: number, rows: number): Spans => ({
  * holds only its `spans` (a mosaic's rows whole; the tiles' the cells their files span in it,
  * `assembleTiles`), the heights read through `drawn`: the same spans, but a row holding no height
  * reads the nearest row that holds some (`drawEdgesOn`). A height past its row's span is the
- * span's nearest (`heightAt`), and a source there NONE (`codeAt`).
+ * span's nearest (`dtmHeight` clamps to it), and a source there NONE (`codeAt`).
  */
 export interface DtmData {
   readonly e0: number
@@ -132,10 +132,6 @@ export interface DtmData {
   /** Each cell's source, an index into `names` (`terrain-sources.ts`), laid out as `dm`. */
   readonly sources: { readonly names: ReadonlyArray<string>; readonly codes: Uint8Array }
 }
-
-/** The height, dm, of cell (c, r) of `dtm` (`drawn`): its row's span's nearest past it. */
-export const heightAt = ({ dm, drawn: { base, lo, hi } }: DtmData, c: number, r: number): number =>
-  dm[base[r]! + Math.min(hi[r]!, Math.max(lo[r]!, c))]!
 
 /** The source code of cell (c, r) of `dtm`, NONE past its row's span. */
 export const codeAt = (
@@ -175,10 +171,10 @@ const METRES = Float32Array.from({ length: 65536 }, (_, i) => (i - 32768) / 10)
 
 /**
  * Bilinear height, m, at fractional cell (fx, fy) of the DTM's `cols` × `rows` heights `dm`, read
- * through its spans `base`, `lo` and `hi` (`heightAt`), clamped to its edge: `bilinear`'s sum from
- * the raster's first node. Kept apart from `bilinear` so V8 inlines it into the grid's 25 samples a
- * node (through `bilinear`'s offsets it did not, and the grid stage took 2.0 s of lucido's build
- * rather than 0.85 s).
+ * through its spans `base`, `lo` and `hi` (a cell past its row's span is the span's nearest),
+ * clamped to its edge: `bilinear`'s sum from the raster's first node. Kept apart from `bilinear` so
+ * V8 inlines it into the grid's 25 samples a node (through `bilinear`'s offsets it did not, and the
+ * grid stage took 2.0 s of lucido's build rather than 0.85 s).
  */
 const dtmHeight = (
   dm: Int16Array,

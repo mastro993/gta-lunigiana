@@ -503,9 +503,9 @@ a cell is held where its source is not NONE: with Sarzana's part, all 190 tiles 
 took 640 MB beside the mosaic and a mask of the held cells 222 MB more, and the build peaked at
 2.93 GB resident while it read them (2026-11-21). Each row of the DTM holds only its span, the
 cells from the westernmost to the easternmost its tiles' files span in it (`spans`), and a cell
-past it reads the span's nearest (`heightAt`), which is the edge `drawEdgesOn` drew along the row
-when the DTM was one mosaic over the box; a row holding no height reads the nearest that holds some
-(`drawn`), as its copy did. Bagnone's part grew the box by its whole width for its five columns of
+past it reads the span's nearest (`dtmHeight` clamps to it), which is the edge `drawEdgesOn` drew
+along the row when the DTM was one mosaic over the box; a row holding no height reads the nearest
+that holds some (`drawn`), as its copy did. Bagnone's part grew the box by its whole width for its five columns of
 tiles, to 18,081 × 18,141 cells (328 million, 984 MB of heights and sources), of which its rows'
 spans hold 221,722,646 (2026-12-08): the sources' stage ended at 2,102–2,143 MB rather than
 2,652 MB, and the profiles' end, where the uncarved grid is sampled beside the DTM, at 2,088–2,120

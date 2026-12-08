@@ -19,7 +19,6 @@ import {
 import {
   type DtmData,
   dtmDem,
-  heightAt,
   loadDtm,
   readDtm,
   readTiles,
@@ -29,6 +28,7 @@ import {
 import { NONE } from "../fill-chain.ts"
 import { fromLocal, toLocal } from "../geometry.ts"
 import { gridLattice, makeGrid, type Span } from "../terrain.ts"
+import { cellHeight } from "./dtm-cells.ts"
 import { first, grown, points } from "./grounds.ts"
 
 /** The sources a DTM's cells are coded by, in `terrain-sources.ts`'s order. */
@@ -241,7 +241,7 @@ test("readTiles: the shipped map throws naming a listed tile with no file; a tes
   // drawn on along its row.
   const c = (lack[0] - dtm.e0) / CELL,
     r = (lack[1] - dtm.n0) / CELL
-  assert.equal(heightAt(dtm, c, r), heightAt(dtm, c - 1, r))
+  assert.equal(cellHeight(dtm, c, r), cellHeight(dtm, c - 1, r))
 })
 
 test("readTiles: the shipped map throws naming a tile and the cell its file lacks within the box, not one past it", (t) => {
