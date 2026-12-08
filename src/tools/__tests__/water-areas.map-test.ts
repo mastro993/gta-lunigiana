@@ -44,6 +44,10 @@ const MAPS: ReadonlyArray<readonly [string, JoinedMap, ReadonlyArray<readonly [n
         // The Bottaccio, a mill pond OSM maps by Castelnuovo Magra (issue #20), 31 × 18 m on a
         // hillside rising 9 m across it on Liguria's DTM: its foot, where it spills, 103 m.
         [-8152, -6716],
+        // The Lago del Bicchiere, a cirque lake of the Sillara 180 m past Bagnone's part, in Emilia
+        // (issue #22): Emilia-Romagna's 5 m DTM, the terrain there, reads a terrace and a 7.6 m hump
+        // where OSM maps its 42 × 75 m of water, its edge's lowest node (1,731.8 m) its spill.
+        [-6955, 23780],
       ],
     ],
     ["Cesena", wholeMap("cesena"), []],

@@ -2723,35 +2723,46 @@ from −16.0 m, the floor at its south-west corner, to 359.5 m.
 - The bed is carved into the grid: depth/2 below the surface inside w/2, a gravel slope out to the
   bed width, then a one-cell bank back to the terrain.
 - **Water areas** (`water-areas.ts`): a lake, and a river polygon its river does not run through,
-  holds still water at its level: OSM's `ele`, else the median of the uncarved grid's nodes inside
-  it (the LiDAR flies over a lake and reads its surface flat; the vertices' DTM when no node falls
-  inside), but no higher than its spill, the lowest uncarved node of its edge, in whole decimetres.
-  On the bare median the 4 m grid read an edge node up to 3.1 m under the level, where an outline
-  runs up a slope or a cascade, and the water drew over the ground beside it. Capped, the lake by
-  the Solco di Equi stands at 272.0 m (median 272.2) and Bozzetti at 261.5 m (262.0). A lake holds
-  no water at all where the LiDAR reads no hollow under it: lucido's intermittent pond at Prati di
-  Campocecina, on a 24 % slope; Fivizzano's Arlia power station forebay, 300 m along a hillside,
-  whose outline's foot reaches 3–5 m under the basin, and a 24 × 29 m pond on a slope 320 m past the
-  play area's east edge (x 10420…10444, y 8145…8174), its foot 1.6 m under it. Nor does one every
-  node of whose cells is its edge (no node all four of whose cells are water), since the carve
-  lowers only the nodes inside a lake's edge, and its level is its spill: lucido's 18 m² pool on the
-  Canale Doglio's cascade, whose water is the stream's (1 cell); a 7 × 9 m pond 200 m east of Pieve
-  San Lorenzo's rectangle (x 6898…6905, y 3593…3602, 2 cells); and two pools on the Torrente
-  Arcinasso, in Aulla's part since issue #19 (in Fivizzano's strip beyond the play area before): OSM
-  ways 1473224065 (17.5 m², 1 cell), where the Fosso di Paretola joins it, and 1473224067 (28.7 m²,
-  3 cells), 52 m upstream. Such a pool's spill is read on the ground as the lines through it carve
-  it: the two Arcinasso pools' levels went from 258.0 to 256.9 m and from 265.2 to 264.5 m, the
-  Doglio's pool and Pieve's pond keeping theirs. The lines are carved there twice, as the tile pass
-  carves them before the claims and again after them, each carving lowering a node of a line's bank
-  toward the gravel of every 2 m segment in reach: carved once, the Cascata del Corso's pool
-  (−14157, 1256, issue #20), on the bank of the stream falling past it, stood at 244.5 m over its
-  edge's 243.9, and the pool at (−15331, 1527) at 71.5 m over its edge's 71.4. A water area holding
-  no cell of the grid (no cell's centre inside it, `holdsCell`) is left out of the map, before any
-  other water is read against it (an OSM pool left in could veto a UCS water polygon it overlaps):
-  nothing drew or carved its water, and the game read still water over the ground under it, 0.8 m
-  deep in the 6.0 m² pool under a path's bridge at the Mulini Bozzo Luero (OSM 1032984030); with it
-  two more of Sarzana's part, a 7.2 m² pond by Castelnuovo Magra (1222775477) and the 4.1 m² Cascata
-  d'Arlecchino (1329416342), their rings' areas as the map held them. A river polygon follows its
+  holds still water at its level: the median of the uncarved grid's nodes inside it (the LiDAR flies
+  over a lake and reads its surface flat; the vertices' DTM when no node falls inside), but no
+  higher than its spill, the lowest uncarved node of its edge, in whole decimetres; or OSM's `ele`
+  where it stands over that, never under it: Bagnone's part (issue #22) brings the first lakes with
+  an `ele`, and Lago Frasconi's 1,602 m lay 4.1 m under the flat 1,606 the LiDAR reads over it and
+  Lago Guadine's 1,632 m 2.2 m under Emilia-Romagna's 5 m DTM, so neither showed any water; they
+  stand at their spills, 1,604.2 and 1,633.9 m. On the bare median the 4 m grid read an edge node up
+  to 3.1 m under the level, where an outline runs up a slope or a cascade, and the water drew over
+  the ground beside it. Capped, the lake by the Solco di Equi stands at 272.0 m (median 272.2) and
+  Bozzetti at 261.5 m (262.0). A lake holds no water at all where the LiDAR reads no hollow under
+  it: lucido's intermittent pond at Prati di Campocecina, on a 24 % slope; Fivizzano's Arlia power
+  station forebay, 300 m along a hillside, whose outline's foot reaches 3–5 m under the basin, and a
+  24 × 29 m pond on a slope 320 m past the play area's east edge (x 10420…10444, y 8145…8174), its
+  foot 1.6 m under it; and the Lago del Bicchiere, a 42 × 75 m cirque lake of the Sillara 180 m past
+  Bagnone's part in Emilia (x −6975…−6934, y 23744…23818), where Emilia-Romagna's 5 m DTM reads a
+  terrace and a 7.6 m hump, its spill 1,731.8 m. Nor does one every node of whose cells is its edge
+  (no node all four of whose cells are water), since the carve lowers only the nodes inside a lake's
+  edge, and its level is its spill: lucido's 18 m² pool on the Canale Doglio's cascade, whose water
+  is the stream's (1 cell); a 7 × 9 m pond 200 m east of Pieve San Lorenzo's rectangle (x 6898…6905,
+  y 3593…3602, 2 cells); and two pools on the Torrente Arcinasso, in Aulla's part since issue #19
+  (in Fivizzano's strip beyond the play area before): OSM ways 1473224065 (17.5 m², 1 cell), where
+  the Fosso di Paretola joins it, and 1473224067 (28.7 m², 3 cells), 52 m upstream. Such a pool's
+  spill is read on the ground as the lines through it carve it: the two Arcinasso pools' levels went
+  from 258.0 to 256.9 m and from 265.2 to 264.5 m, the Doglio's pool and Pieve's pond keeping
+  theirs. The lines are carved there twice, as the tile pass carves them before the claims and again
+  after them, each carving lowering a node of a line's bank toward the gravel of every 2 m segment
+  in reach: carved once, the Cascata del Corso's pool (−14157, 1256, issue #20), on the bank of the
+  stream falling past it, stood at 244.5 m over its edge's 243.9, and the pool at (−15331, 1527) at
+  71.5 m over its edge's 71.4. A water area holding no cell of the grid (no cell's centre inside it,
+  `holdsCell`) is left out of the map, before any other water is read against it (an OSM pool left
+  in could veto a UCS water polygon it overlaps): nothing drew or carved its water, and the game
+  read still water over the ground under it, 0.8 m deep in the 6.0 m² pool under a path's bridge at
+  the Mulini Bozzo Luero (OSM 1032984030); with it two more of Sarzana's part, a 7.2 m² pond by
+  Castelnuovo Magra (1222775477) and the 4.1 m² Cascata d'Arlecchino (1329416342), their rings'
+  areas as the map held them. A cell counts only in a listed tile, as a notch's has no ground:
+  Bagnone's part grew the box over 11 lakes and a river polygon in its notches (and one lay in the
+  notch east of x 6000 before it, at (9149…10109, −146…908)), and the one 1.2 m of whose 77 lay
+  south of y 14000, at (−15405…−15333, 13999…14075), took a 174 m level from the DTM's edge drawn on
+  over it and stood over the listed nodes it reached; all 12 are left out (issue #22). A river
+  polygon follows its
   waterways: every water piece with a 2 m sample inside it, a tributary running in too (by the
   Tassonaro's mouth, cut at lucido's north edge, the Tassonaro's two pieces and the Fosso di Tufo,
   which joins it; whole on Lunigiana, the Tassonaro's four, the Fosso di Tufo, the Canale della
@@ -5546,7 +5557,7 @@ continues while a way's own ground holds nothing up; and that a held way capped 
 on from the cap (each red before its fix, issue #20). `water-areas.test.ts` also checks that a
 pool all of whose nodes are its edge stands at its spill as the tile pass leaves it, the lines
 carved twice (red with them carved once), that a ring holds a cell only where a cell's centre
-lies in it (`holdsCell`), and that a river polygon is carved to its waterways
+lies in it, in a listed tile (`holdsCell`), and that a river polygon is carved to its waterways
 where they run in it,
 not to a ditch's course on the terrace beside it, and where two meet at a seam to the lower of their
 floors (red with the whole courses read; `rivers.test.ts` checks the game reads it so, a ditch
