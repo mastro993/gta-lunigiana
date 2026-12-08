@@ -459,8 +459,9 @@ out of play (`regionPoi` in `spawns.ts`; a shipped map without them throws), and
 kept for them, no car park by the station gets spots (`parkedSpots`), `spawns.police` is left out
 and the player starts as on Cesena, at the traffic node nearest the origin (`startNear`), each
 checked in `spawns.test.ts`; Gragnola's layout swaps no node the play area leaves out
-(`conflate.ts`, `conflate.test.ts`). The Rosaro's 14.7 km² from beyond the map (`OFF_MAP` in
-`build-terrain.ts`) come in only where a region holds the Rosaro's water, and the stone cores are
+(`conflate.ts`, `conflate.test.ts`). The streams from beyond the map (`OFF_MAP` in
+`build-terrain.ts`) come in only where a region's grid has an edge at their point, and the stone
+cores are
 Lunigiana's places: a test region's river flows are not calibrated (the L's Aulella carries its own
 D8 area alone). Scratch regions without Gragnola, without Monzone and without the rail (x −1000…4900
 by y 0…2600, x −2900…0 by y 2000…3900, x 500…4900 by y −6100…−1000) built on 2026-10-31, and so did
@@ -1403,8 +1404,14 @@ checks share (`staticPoints`), with no copy of the walls.
   (part II) give the Soliera gauge, taken as a fact: the rivers' discharge per km² is fitted to the
   gauge's flows over it ([water.md](water.md#sources)); no ARPAL data is shipped. The map's
   catchments are the DTMs' own: the gauge's delineation is 3.6% larger than the basin a D8 on
-  Massa-Carrara's 10 m DTM gives above Soliera (200.73 km²), and the map's reads 196.8 there
+  Massa-Carrara's 10 m DTM gives above Soliera (200.73 km²), and the map's reads 199.9 there
   ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
+- **The Magra's tributaries' basins**: the Autorità di bacino del Fiume Magra's Piano stralcio
+  "Assetto idrogeologico", Relazione generale (modified by D.C.I. n. 3 of 29/06/2016, p. 27, on
+  appenninosettentrionale.it), gives the Aulella 317.6 km², the Taverone 87.2, the Verde 68, the
+  Bagnone 59 and the Gordana 50, and the whole basin 1,698.5: checks of the map's catchments against
+  a published figure, never data ([section
+  6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
 
 - **Verification only, never data**: the AGEA 2022 orthophoto (Regione Toscana's OFC WMS, "©
   AGEA, licenza d'uso concessa a Regione Toscana"; Regione Liguria's copy, Geoportale id 2555, WMS
@@ -2591,42 +2598,62 @@ from −16.0 m, the floor at its south-west corner, to 359.5 m.
   node), never less than upstream; nodes within two of another water's are left out, and a piece's
   last sample keeps what came down to it (D8 may route the water a tail joins through it). The
   box holds the Aulella's catchment down to the Soliera gauge, 4 km below Gragnola and below the
-  Torrente Rosaro's mouth, all but the heads of the streams that come down from north of y 13000
-  under the Cerreto pass: D8 gives 181.8 km² just below the Rosaro's mouth. Those heads are
-  14.7 km², by a D8 on Massa-Carrara's 10 m DTM: 14.68 km² of its basin above Soliera lie north of
-  y 13000, all of them reaching the Rosaro above Fivizzano, 13.08 down its own head and 1.6 down
-  rivulets at x 250…3750. So the Rosaro, their main stem, brings them in (`OFF_MAP` in
-  `build-terrain.ts`), added at the sample of its water nearest its point on the edge (3528,
-  13000), at least 12 m inside the box, as D8 drains no edge node: 14.7 km² at its entry, 15.8 at
-  (3434, 12596), 76.8 at Fivizzano and 81.6 at its mouth. The Aulella reads 196.5 km² just below the
-  Rosaro's mouth and 196.8 at the gauge's sample (−5119, 4715), not ARPAL's 208: the gauge's own
-  delineation is larger than the DTMs' (the 10 m DTM's D8 gives 200.73 km² there, 3.5% under it),
-  and the flows per km² still come from the gauge's flows over its 208 ([water.md](water.md)).
-  Taken as the gauge's 208 less the map's 181.8, the heads were 26.2 km², near twice their ground,
+  Torrente Rosaro's mouth, and the grid all of it but the Rosaro's heads beyond y 14000, where the
+  tiles beyond Bagnone's leave a notch (issue #22); D8 gave 181.8 km² just below the Rosaro's mouth
+  on the box's ground alone while its north edge was y 13000.
+- **Streams from beyond the grid** come in as `OFF_MAP` (`build-terrain.ts`) lists them: each at
+  OSM's crossing of the grid's edge, the box's or a notch's, with what a D8 on the ground beyond
+  brings down it, the streams that join it before the play area and the grid's own ground that
+  leaves across an edge and comes back included, as the map's catchments drain that ground out and
+  add none of it back. The catchments add an entry at the sample of its stream's water, in play or
+  beyond it, nearest its point and at least 12 m inside the grid along each axis from every node
+  water leaves it at, as D8 drains no edge node; an entry whose point lies on no edge of the grid (a
+  test region's, or one the grid has grown past) adds nothing (`catchment.test.ts`). Bagnone's part
+  grew the grid past y 13000, where the Magra's, the Taverone's and the Rosaro's heads came in
+  (issue #19), and they came in nowhere: the Magra came into the play area with 4.27 km², not 422,
+  and left it at y −8500 with 1,148.2. Measured again on Massa-Carrara's 10 m DTM at the new edges
+  (the notch north of y 14000 but x −14000…−4000, and its sides): the Fiume Magra brings 418.2 at
+  (−14776, 14000), 120 m from its D8 crossing, with the Torrente Bagnone's basin: the Bagnone leaves
+  the play area at x −13500 and the grid at x −14000 with 58.7 km² by the D8 and meets the Magra in
+  the notch at (−14849, 14198), so its water drains out of the grid and comes back with the Magra.
+  The Torrente Taverone brings 55.2 at (−2435, 14000), the last of five crossings by which it winds
+  along y 14000 from x −2033: 33.7 its own, and what meets it east of x −4500, beyond the play area:
+  its upper branch (OSM's "Torrente Taverone" too, 13.1 across x −4000 at y 15884), the Torrente
+  Taponecco (4.8 at y 18439), the Rio di Monselvano (1.2 at y 14861) and 2.3 of rivulets. The
+  Torrente Rosaro brings 9.5 at (4879, 14000), 7.1 its own (its D8 crossing 46 m from OSM's), and
+  1.2 each the Canale del Lamaro's and rivulets', which join it in the strip y 13000…14000; and the
+  Fosso Carpineto, across the notch east of x 6000 by Pieve San Lorenzo (there since Fivizzano's
+  part), 1.7 at (6000, 1062), 1.0 its own, the Fosso dei Panni's 0.4 and rivulets' 0.3. Everything
+  else that comes in leaves the grid again (the Fosso di Cuccarello winds across x −14000 at y
+  22940…24068; the Fosso dei Bovi's 1.4 across y 14000 at x −19299 join the Torrente Geriola, which
+  goes back across it) or reaches the play area down rivulets under 1 km² each (the Torrente
+  Caprio's 0.8 across the box's north edge at y 26000, the most), and is left out. On the map the
+  Magra comes into the play area at y 13000 with 422.47 km² (the D8's 422.4) and crosses y 3900 with
+  931.98 (the D8's 930.5; 918.0 before Bagnone's part, when the heads came in with what a D8 gave
+  them over y 13000 alone, and the map's 4 m D8 drained 6.8 km² of the land by that edge out across
+  it, which on the 10 m DTM came back in with the rivers: 3.4 by the Taverone, 1.5 by the Magra and
+  1.35 by the Rosaro; 412.55 while the heads came in with nothing, issue #19). The Taverone comes in
+  at x −4500 with 68.0 (the D8's 67.9), reads 86.62 at the end of 700556145, 1.3 km above its mouth
+  (the D8's 86.7; the Autorità di bacino del Magra's Piano stralcio "Assetto idrogeologico",
+  Relazione generale, D.C.I. n. 3 of 29/06/2016, p. 27, gives the Taverone 87.2 km², the Bagnone 59
+  and the Aulella 317.6), and 122.09 at its mouth, the Civiglia joining it 84 m above its mouth with
+  34.7 (the Canale Torchio di Bacco, 5.21, and the Canale della Ghiaia, 4.94, join the Civiglia; the
+  Canale Cravareccia, 1.15, the Taverone), their heads the grid's ground since Bagnone's part. The
+  Torrente Bagnone leaves the play area at x −13500 with 55.35 km², 4% under the D8's 57.8 there.
+  The Rosaro comes in at y 13000 with 14.58 (the D8's 14.5), reads 15.69 at (3434, 12596) and 83.03
+  at its mouth, and the Aulella 199.86 at the gauge's sample (−5119, 4715), not ARPAL's 208: the
+  gauge's own delineation is larger than the DTMs' (the 10 m DTM's D8 gives 200.73 km² there), and
+  the flows per km² still come from the gauge's flows over its 208 ([water.md](water.md)). Taken as
+  the gauge's 208 less the map's 181.8, the Rosaro's heads were 26.2 km², near twice their ground,
   and the Rosaro reached its mouth with 93.1. The Aulella crosses Fivizzano's west edge (x −5300)
-  with 199.42 (199.0 while that was the box's edge, before the Canale di Moncigoli's 0.4 km² of head
-  west of it lay in the box) and meets the Magra at Aulla with 315.43; the Bardine joins it with
-  65.31 at its mouth (59.0 where it crossed Fosdinovo's north edge, before Aulla's part; 63.00 and
-  313.11 before Sarzana's part, issue #20, made ground of the notch west of x −11500 and south of y
-  3900, whose outlet drained the Bardine's heads beside it, and the Canale del Torchio's, 4.39). From
-  Codiponte down to the Lucido's mouth below Gragnola the Aulella drains 41–60 km², and 106 below
-  the mouth.
-- **The Magra's and the Taverone's heads** (issue #19) come in over the north edge as the Rosaro's
-  do (`OFF_MAP`): of the 522.0 km² that come in north of y 13000 by a D8 on the 10 m DTM, the Magra
-  brings 420.9 of its upper valley and the Taverone 69.1, each at its own crossing, 15 and 8 m from
-  OSM's; the Torrente Civiglia 4.5 and the Canale Torchio di Bacco and the Canale della Ghiaia,
-  which join the Civiglia, 3.8 and 3.0 (each crosses the edge 3.7–5.6 km west of the Taverone, and
-  D8 sends each node across it at one point alone, so none is in the Taverone's 69.1); the Canale
-  Cravareccia, which joins the Taverone 113 m down its line, 1.1; and the Rosaro's 14.7 (above). The
-  other 4.9 km² come down rivulets under 1 km² each (the Fosso della Predella's 0.7 the most) and
-  are left out. On the map the Magra carries 420.9 km² from its entry and crosses y 3900 with
-  918.0 (915.0 while it left the play area there, before Sarzana's part; the 10 m DTM's D8 gives
-  930.5 there; 412.55 while the heads came in with nothing, when the
-  Taverone met it with 33.9), the Taverone 82.49 at the end of 700556145, 1.3 km above its mouth,
-  and 115.4 at its mouth, the Civiglia joining it 84 m above its mouth with 32.15 km² (20.85 before
-  its heads came in; the Canale Torchio di Bacco, 4.71, and the Canale della Ghiaia, 4.04, join the
-  Civiglia, not the Taverone), and the Cravareccia 1.10. The largest unnamed stream stays
-  788514626's 11.33 km², and the Lucido reads 46.41 at its mouth, as before ([Known data
+  with 202.51 and meets the Magra at Aulla with 318.52, within 0.3% of the D8's 319.3 (199.42 and
+  313.11 before Bagnone's part, 1.9% under it, without the Carpineto's 1.7 km² and the 1.35 by the
+  Rosaro's entry); the Bardine joins it with 65.31 at its mouth (59.0 where it crossed Fosdinovo's
+  north edge, before Aulla's part; 63.00 before Sarzana's part, issue #20, made ground of the notch
+  west of x −11500 and south of y 3900, whose outlet drained the Bardine's heads beside it, and the
+  Canale del Torchio's, 4.39). From Codiponte down to the Lucido's mouth below Gragnola the Aulella
+  drains 43–61 km², and 108 below the mouth. The largest unnamed stream is 788514626's 11.41 km²
+  (11.33 before Bagnone's part), and the Lucido reads 46.41 at its mouth ([Known data
   limitations](#known-data-limitations)). It takes about 0.8 s on lucido alone: the flood's heap
   keeps each open node's height beside it in typed arrays, the D8 stores a direction (1 byte) and an
   inflow count (1 byte) a node, and the accumulation walks down from each node with nothing above
@@ -2654,8 +2681,9 @@ from −16.0 m, the floor at its south-west corner, to 359.5 m.
   meets the Magra 208 m inside, the Canale dei Sardi brings 0.3), and the 0.6 km² across the
   tiles' south edge at y −8000 east of x −10000, 0.4 at most at a point, every stream OSM maps
   there flowing out. On the map the Vara reaches Fornola within 5 km² of the D8's 605.6, and the
-  Magra, which meets it there with 945.8, leaves the play area at y −8500, 4.8 km above its mouth,
-  with 1,618.8, under the 1,700 the Autorità di bacino gives it at its mouth.
+  Magra, which meets it there with 959.8 (945.8 before Bagnone's part), leaves the play area at y
+  −8500, 4.8 km above its mouth, with 1,632.8 (1,618.8), under the 1,700 the Autorità di bacino
+  gives it at its mouth (1,698.5 in the Piano stralcio's Relazione generale).
 - **The water beyond the play area** (issue #18), in the box (`beyond` in `build-sources.ts`, which
   the trees keep off too), is burned with the play area's, owning no node and never read: each 2 m
   sample at its ground less depth/2, the lowest so far along each stretch on listed nodes. It is not
@@ -5130,17 +5158,20 @@ at 270 m the rebuilt map gave 797860907 6 m, and the check fails; the sizes come
 water it joins (a jump that water could not have given, reading less there, may be a D8 path
 crossing the last segment: the ditch 812989995 on the plain by Santo Stefano di Magra gathers
 1.47 km² 86 m before its end, where the ditch 896202894 it joins reads 0; the Lucido's 47 ± 2 km² at
-its mouth: 46.4; the Rosaro's 14.7 ± 0.5 at its entry, near half what it carried when its heads were
-sized as the gauge's 208 km² less the map's D8; the Aulella's 199 ± 3 at Fivizzano's west edge, x
-−5300, and 313 ± 3 at its mouth, the 10 m DTM's 319.3 less the 1.9% the 4 m grid's divides take
-there as at Soliera; the Bardine's 65.3 ± 2 at its mouth (63.0 before Sarzana's part made ground of
-the notch beside its heads); the Magra's and the Taverone's heads, 420.9 and 69.1, and the Magra's
-915 at y 3900, where it left the play area before Sarzana's part; the Vara's 552.4 over the west
-edge and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,618.8 ± 5 leaving at y −8500,
-under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` brings in over
-the box's edge in play and reading its area, at least what it brings, on some piece (the Torrente
-Dorgia's entry, whose water all runs down La Spezia's side outside the mask, failed it, where the
-build had added its 1.8 km² nowhere: [section
+its mouth: 46.4; the Rosaro's 14.5 ± 0.5 where it comes into the play area, near half what it
+carried when its heads were sized as the gauge's 208 km² less the map's D8; the Aulella's 202.5 ± 3
+at Fivizzano's west edge, x −5300, and 318.5 ± 3 at its mouth, the 10 m DTM's 319.3; the Bardine's
+65.3 ± 2 at its mouth (63.0 before Sarzana's part made ground of the notch beside its heads); the
+Magra's 422.4 and the Taverone's 67.9 ± 1.5 where they come into the play area, the Taverone's 86.7
+± 2 at the end of 700556145 and the Magra's 930.5 ± 5 at y 3900, where it left the play area before
+Sarzana's part, each a D8 on the 10 m DTM; the Torrente Bagnone's 55.4 ± 2 where it leaves the play
+area at x −13500, of the 59 km² the Autorità di bacino gives it; the Vara's 552.4 over the west edge
+and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,632.8 ± 5 leaving at y −8500,
+under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` lists in play
+and reading its area, at least what it brings, on some piece (the Torrente Dorgia's entry, whose
+water all runs down La Spezia's side outside the mask, failed it, where the build had added its 1.8
+km² nowhere, and so did the Magra's, the Taverone's and the Rosaro's at y 13000 once Bagnone's part
+grew the grid past them: [section
 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); and none of the three a fill
 lake's D8 ran a river down before the water beyond the play area was burned, the side stream
 140780331 by Soliera under 1 km², Il Canalaccio under 6 and the Canale del Torchio under 5, 4.39
@@ -5515,7 +5546,8 @@ continues while a way's own ground holds nothing up; and that a held way capped 
 on from the cap (each red before its fix, issue #20). `water-areas.test.ts` also checks that a
 pool all of whose nodes are its edge stands at its spill as the tile pass leaves it, the lines
 carved twice (red with them carved once), that a ring holds a cell only where a cell's centre
-lies in it (`holdsCell`), and that a river polygon is carved to its waterways where they run in it,
+lies in it (`holdsCell`), and that a river polygon is carved to its waterways
+where they run in it,
 not to a ditch's course on the terrace beside it, and where two meet at a seam to the lower of their
 floors (red with the whole courses read; `rivers.test.ts` checks the game reads it so, a ditch
 ending on the outline 0.05 m inside it reading none). `water-areas.map-test.ts` checks both maps, on
@@ -5725,8 +5757,10 @@ a point at a corner of Lunigiana's box in a notch (found from the list: its sout
 tile off the list, and on the L test region's lattice that its notch's tiles get no window,
 `listedNodes` holding every node but the notch's 285,000, and that `extendEdges` gives each of those
 the listed node the game reads there (by its sides, its corner and its far corner) and leaves the
-rest; `catchment.test.ts` that a notch's nodes are outlets, that an inflow from beyond the grid is
-carried down its stream from its node, and only there, that a river cut short of the grid's edge
+rest; `catchment.test.ts` that a notch's nodes are outlets, that an inflow from beyond the grid
+comes in down its stream where it crosses a notch's edge, 12 m inside the grid, and nowhere at a
+point the grid holds ground round (red while the build placed it at its point), that a river cut
+short of the grid's edge
 drains on down the water beyond the cut, not down a side stream beside it, and that water coming in
 at the grid's edge is no outlet for the water it joins (each of the two red before the change it
 guards) ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts));
@@ -6664,8 +6698,9 @@ The code alone (main's lucido against lucido alone):
   map's candidates: 702 of the 808 spots moved, once (807 are left), so that a later part moves none
   but along its seams.
 - **The Aulella's calibration**: the 161 km² from beyond lucido (`AULELLA_OFF_MAP`) are gone, as
-  Lunigiana's box holds the Aulella's catchment but the Rosaro's heads; those 14.7 km² come in at
-  (3528, 13000), which lucido alone does not reach, so its Aulella carries its own D8 area alone
+  Lunigiana's box holds the Aulella's catchment but the Rosaro's heads; those come in on Lunigiana's
+  grid's edge (`OFF_MAP`), which lucido's grid does not share, so its Aulella carries its own D8
+  area alone
   ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
 - **Culverts and road tunnels**: the culverts under CTR rail bridges stay open streams (the Canale
   della Selva's and stream 810591045's: 2 water pieces more), the bridge over the Canale della Selva
@@ -7598,33 +7633,34 @@ longer lucido:
   Canale di Campiglia runs in a channel about 2.5–3 m wide by Gassano on the 2023 orthophoto, and
   its protected bed, 3 m either side, takes its CTR bridge out to 17.5 m (the bridge is 6.7 m).
 - **The Aulella is calibrated at Soliera alone.** The Soliera gauge's flows over its 208 km² set
-  the discharge per km² everywhere, but the map's catchments are its own D8's and the Rosaro's
-  heads: 196.5 km² just below the Rosaro's mouth, 199.4 at Fivizzano's west edge (x −5300) and
-  313.1 at its mouth in the Magra at Aulla, as the gauge's delineation is larger than the DTMs'
-  (the 10 m DTM's basin at Soliera is 200.73 km², and 319.3 above the mouth: the map reads 1.9%
-  under it at both, from the 4 m grid's divides). Above the
-  Rosaro's mouth the Aulella carries what the map's own D8 gathers, 41–60 km² from Codiponte to the
-  Lucido's mouth below Gragnola, so it runs 1.39 m deep there in a spate. Before #17 it ran about
+  the discharge per km² everywhere, but the map's catchments are its own D8's and the streams
+  `OFF_MAP` brings in: 199.9 km² at the gauge's sample, 202.5 at Fivizzano's west edge (x −5300) and
+  318.5 at its mouth in the Magra at Aulla, as the gauge's delineation is larger than the DTMs' (the
+  10 m DTM's basin at Soliera is 200.73 km², and 319.3 above the mouth: the map reads within 0.4% of
+  it at both). Above the Rosaro's mouth the Aulella carries what the map's own D8 gathers and the
+  Fosso Carpineto's 1.7 km² from beyond the notch at x 6000, 43–61 km² from Codiponte to the
+  Lucido's mouth below Gragnola (it ran 1.39 m deep there in a spate with 41–60). Before #17 it ran
+  about
   2.5 m deep there, as lucido added the 161 km² beyond its edge at Gragnola, the Rosaro's catchment
   among them, which joins only at Soliera.
-- **The Rosaro's heads come in at one point.** The 14.7 km² of the catchment north of y 13000, the
-  heads of the streams under the Cerreto pass, enter at one water sample, the Rosaro's nearest
-  (3528, 13000) and 12 m inside the edge (`OFF_MAP`): 13.1 km² come down the Rosaro's own head and
-  1.6 down rivulets west of it, which carry only their area in the map until they join the Rosaro,
-  and the Rosaro all 14.7 km² from the edge.
-- **The Magra's and the Taverone's heads come in where they cross the north edge** (issue #19,
-  `OFF_MAP` in `build-terrain.ts`), each at its own crossing, measured by a D8 on the 10 m DTM: of
-  the 522.0 km² that come in north of y 13000 the Magra brings 420.9, the Taverone 69.1, the
-  Civiglia 4.5 and the Canale Torchio di Bacco and the Canale della Ghiaia, which join it, 3.8 and
-  3.0, the Canale Cravareccia 1.1 and the Rosaro its 14.7; the 4.9 km² of rivulets under 1 km² each
-  are left out. The map's 4 m D8 drains 6.8 km²
-  of land by the edge out across it, land which on the 10 m DTM comes back in with the rivers (3.4
-  km² by the Taverone, 1.5 by the Magra, 1.35 by the Rosaro): the Taverone's 3.4 is what separates
-  its 82.5 km² at the end of 700556145 from the 10 m DTM's 86.7 at (−12205, 7165). The Magra crosses
-  y 3900 with 918.0 km² (the 10 m DTM's 930.5; the gauge at Calamazza is quoted at 932, not
-  verified), and the Taverone meets it with 115.4 ([water.md](water.md#depth-and-current)). It meets
-  the Vara at Fornola with 945.8 and leaves the play area at y −8500, 4.8 km above its mouth, with
-  1,618.8, where the Autorità di bacino del Magra gives its basin about 1,700 at the mouth.
+- **The streams from beyond the grid come in at one point each** (`OFF_MAP` in
+  `build-terrain.ts`, issues #19 and #22): what a D8 on the 10 m DTM brings across the grid's edge
+  down each, and down the streams that join it before the play area, enters at one water sample of
+  it 12 m inside the edge, so those tributaries carry only their own area in the map until they
+  join it: the Magra 418.2 km² over the notch's edge at y 14000, the Torrente Bagnone's basin among
+  them (its 55.35 km² leave the play area at x −13500 and drain out of the grid into the notch,
+  where it meets the Magra), the Taverone 55.2 and the Rosaro 9.5 there, and the Fosso Carpineto 1.7
+  over the notch's edge at x 6000. The Magra comes into the play area with 422.47 km² and crosses y
+  3900 with 931.98 (the 10 m DTM's 930.5; the gauge at Calamazza is quoted at 932, not verified),
+  and the Taverone comes in with 68.0, reads 86.62 at the end of 700556145 (the DTM's 86.7, the
+  Autorità di bacino del Magra's 87.2) and meets the Magra with 122.09
+  ([water.md](water.md#depth-and-current)). The Magra meets the Vara at Fornola with 959.8 and
+  leaves the play area at y −8500, 4.8 km above its mouth, with 1,632.8, where the Autorità di
+  bacino del Magra gives its basin about 1,700 at the mouth. Before Bagnone's part the heads came in
+  over y 13000 with what a D8 gave the ground north of it alone, and the map's 4 m D8 drained
+  6.8 km² of land by that edge out across it, which on the 10 m DTM came back in with the rivers
+  (3.4 by the Taverone, 1.5 by the Magra, 1.35 by the Rosaro): the Taverone read 82.5 and the Magra
+  918.0 at y 3900.
 - **The Vara and the streams over the west edge come in where they cross it** (issue #20,
   `OFF_MAP`), measured on Liguria's DTM averaged to 10 m with OSM's water burned in: the Vara
   552.4 km² (4.7 of them the box's own ground west of the divide above Calice al Cornoviglio, which

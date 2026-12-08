@@ -324,19 +324,31 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   Torchio to the box's west edge, so that the Bardine read 117.3 km², twice its 58.1; Fivizzano's
   west edge cut the Aulella, and a 2 m side stream by Soliera read 108.5. A new part's edges cut new
   rivers: read the area each one leaves with against its basin, and the most any unnamed stream
-  reads (11.33 km² today, as before Sarzana's part; the part's own largest, 135653663, reads 9.43
-  at the box's south edge). A part on the box's edge lists in `OFF_MAP` (`build-terrain.ts`) every
-  stream OSM maps that brings more than 1 km² in over that edge and reaches the play area, with the
-  basin a D8 on the ground beyond gives it (over the west edge Sarzana's part gave the box,
-  x −23100: the Vara's 552.4 km², the Durasca's 11.0, the Fosso di Cambertano's 2.3 and the
-  Gorda's 1.1; the rivulets under 1 km² each are left out). `src/sim/map/__tests__/water.map-test.ts`
-  checks the Aulella's 199 at Fivizzano's west edge and 313 at its mouth, the Bardine's 65.3, the
-  Magra's and the Taverone's heads (420.9 and 69.1 km²), the Magra's 915 at y 3900, the Vara's
-  552.4 in and 605.6 at the Magra, the Magra's 1,618.8 leaving at y −8500, and the streams by
-  them, and that every stream `OFF_MAP` brings in over the box's edge is in play and reads its area
-  (the Torrente Dorgia's 1.8 km² were listed, but no piece of the Dorgia is in play: it runs down
-  La Spezia's side to the gulf, so the build added its area nowhere and nothing failed), and
-  `catchment.test.ts` both rules; a failure is the catchments' code, so fix it for every river
+  reads (788514626's 11.41 km² today, 11.33 before Bagnone's part; Sarzana's own largest, 135653663,
+  reads 9.43 at the box's south edge, and Bagnone's, 1485034916, 3.77). A part lists in `OFF_MAP`
+  (`build-terrain.ts`) every stream OSM maps that brings more than 1 km² in over the grid's edge,
+  the box's or a notch's (tiles no part lists), and reaches the play area: at OSM's crossing, with
+  what a D8 on the ground beyond brings down it, the streams that join it before the play area and
+  the grid's own ground that leaves across an edge and comes back included, as the catchments add
+  none of that back (over the west edge Sarzana's part gave the box, x −23100: the Vara's 552.4 km²,
+  the Durasca's 11.0, the Fosso di Cambertano's 2.3 and the Gorda's 1.1; over the notch north of y
+  14000 beyond Bagnone's tiles: the Magra's 418.2, its tributary the Torrente Bagnone's 58.7 among
+  them, which leave the play area at x −13500 and the grid at x −14000 and come back with it, the
+  Taverone's 55.2 and the Rosaro's 9.5; over the notch at x 6000 by Pieve San Lorenzo the Fosso
+  Carpineto's 1.7; the rivulets under 1 km² each are left out). `catchment.ts` adds an entry only
+  where its point lies on the grid's edge, so a part that grows the grid past one measures it again
+  at the new edge: Bagnone's grew it past y 13000, where the Magra's, the Taverone's and the
+  Rosaro's heads came in, those came in nowhere, and the Magra left the play area with 1,148 km² of
+  its 1,633 (issue #22). `src/sim/map/__tests__/water.map-test.ts` checks the Aulella's 202.5 at
+  Fivizzano's west edge and 318.5 at its mouth, the Bardine's 65.3, the Rosaro's 14.5, the Magra's
+  422.4 and the Taverone's 67.9 where they come into play, the Taverone's 86.7 by its mouth (87.2 by
+  the Autorità di bacino del Magra), the Torrente Bagnone's 55.4 where it leaves the play area (59
+  by the Autorità), the Magra's 930.5 at y 3900, the Vara's 552.4 in and 605.6 at the Magra, the
+  Magra's 1,632.8 leaving at y −8500, and the streams by them, and that every stream `OFF_MAP` lists
+  is in play and reads its area (the Torrente Dorgia's 1.8 km² were listed, but no piece of the
+  Dorgia is in play: it runs down La Spezia's side to the gulf, so the build added its area nowhere
+  and nothing failed), and `catchment.test.ts` the rules; a failure is the catchments' code, so fix
+  it for every river
   alike, never with an exception for one river or one part.
 - No building stands twice: `src/tools/__tests__/overlap.map-test.ts` reads every building of
   Lunigiana and fails where two of different sources (by the id's slot, `survey-ids.ts`), or an
