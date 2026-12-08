@@ -350,8 +350,8 @@ test("bounds and heightmap cover the play area", () => {
   assert.ok(hm.x0 <= MAP.bounds.minX && hm.x0 + (hm.cols - 1) * hm.cell >= MAP.bounds.maxX)
   assert.ok(hm.y0 <= MAP.bounds.minY && hm.y0 + (hm.rows - 1) * hm.cell >= MAP.bounds.maxY)
   // The listed tiles' nodes, from the floor of the Gulf of La Spezia in Sarzana's box, past its play
-  // area (−11.0 m at (−22856, −8500), issue #20), to the Emilian ridge by Cima Belfiore (1856 m),
-  // none as low as the junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's,
+  // area (−11.0 m at (−22856, −8500), issue #20), to the Emilian ridge at Monte La Nuda (1894.9 m
+  // at (8588, 13284), issue #22), none as low as the junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's,
   // which no tile holds, are 0 in the joined map.
   const listed = listedNodes(hm, MAP.tiles)
   for (let k = 0; k < data.length; k++) {
