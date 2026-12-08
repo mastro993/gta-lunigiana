@@ -72,31 +72,28 @@ for (const { name, global, tiles } of MAPS) {
         }
       if (kind !== "shore") assert.equal(seen.length, global.walls.counts[kind])
       const point = (x: number, y: number) => `${Math.round(x * 10)},${Math.round(y * 10)}`
-      /** The walls touching each end point, over `from` (ids). */
-      const touching = (from: Iterable<TileData>) => {
-        const ends = new Map<string, Array<number>>()
-        for (const t of from) {
-          const w = t.walls[kind]
-          t.wallIds[kind].forEach((id, k) => {
-            for (const p of [point(w[4 * k]!, w[4 * k + 1]!), point(w[4 * k + 2]!, w[4 * k + 3]!)])
-              ends.set(p, [...(ends.get(p) ?? []), id])
-          })
-        }
-        return ends
-      }
-      const all = touching(tiles.values()),
-        nearBy = new Map<string, Map<string, Array<number>>>()
-      let crossing = 0
-      for (const t of tiles.values()) {
+      /** A tile's walls' ends: x, y and the wall's id. */
+      const endsOf = function* (t: TileData) {
         const w = t.walls[kind]
-        for (let k = 0; k < t.wallIds[kind].length; k++) {
-          const ends = [
-            [w[4 * k]!, w[4 * k + 1]!],
-            [w[4 * k + 2]!, w[4 * k + 3]!],
-          ] as const
-          if (String(tileAt(...ends[0])) === String(tileAt(...ends[1]))) continue
-          crossing++
-          for (const [x, y] of ends) {
+        for (const [k, id] of t.wallIds[kind].entries()) {
+          yield [w[4 * k]!, w[4 * k + 1]!, id] as const
+          yield [w[4 * k + 2]!, w[4 * k + 3]!, id] as const
+        }
+      }
+      // The ends of the walls that cross a seam, each with the tiles within reach of it: only the
+      // walls touching those points are gathered (every wall's ends at once, by point, outgrow the
+      // heap on Lunigiana's 220 tiles).
+      const asked: Array<{ x: number; y: number; t: TileData; id: number; near: Array<TileData> }> =
+        []
+      for (const t of tiles.values()) {
+        const ends = [...endsOf(t)]
+        for (let e = 0; e < ends.length; e += 2) {
+          if (
+            String(tileAt(ends[e]![0], ends[e]![1])) ===
+            String(tileAt(ends[e + 1]![0], ends[e + 1]![1]))
+          )
+            continue
+          for (const [x, y, id] of [ends[e]!, ends[e + 1]!]) {
             const [i0, j0] = tileAt(x - reach, y - reach),
               [i1, j1] = tileAt(x + reach, y + reach)
             const near: Array<TileData> = []
@@ -105,19 +102,32 @@ for (const { name, global, tiles } of MAPS) {
                 const n = tiles.get(tileKey(i, j))
                 if (n !== undefined) near.push(n)
               }
-            assert.ok(near.includes(t), `${kind} wall ${t.wallIds[kind][k]}: its tile out of reach`)
-            const ids = (from: Map<string, Array<number>>) =>
-              (from.get(point(x, y)) ?? []).toSorted((p, q) => p - q)
-            const key = near.map((n) => tileKey(n.i, n.j)).join(" ")
-            if (!nearBy.has(key)) nearBy.set(key, touching(near))
-            assert.deepEqual(ids(nearBy.get(key)!), ids(all), `${kind} walls at (${x}, ${y})`)
-            // The water's edge is closed outlines only: a wall that crosses a seam carries on.
-            if (kind === "shore")
-              assert.equal(ids(all).length % 2, 0, `shore wall ends at (${x}, ${y})`)
+            asked.push({ x, y, t, id, near })
           }
         }
       }
-      if (kind !== "shore") assert.ok(crossing > 0, `no ${kind} wall crosses a seam`)
+      const wanted = new Set(asked.map(({ x, y }) => point(x, y)))
+      /** The walls touching each asked point, by tile (ids). */
+      const touching = new Map<TileData, Map<string, Array<number>>>()
+      for (const t of tiles.values()) {
+        const ends = new Map<string, Array<number>>()
+        for (const [x, y, id] of endsOf(t)) {
+          const p = point(x, y)
+          if (wanted.has(p)) ends.set(p, [...(ends.get(p) ?? []), id])
+        }
+        touching.set(t, ends)
+      }
+      const ids = (from: Iterable<TileData>, p: string) =>
+        [...from].flatMap((t) => touching.get(t)!.get(p) ?? []).toSorted((a, b) => a - b)
+      for (const { x, y, t, id, near } of asked) {
+        assert.ok(near.includes(t), `${kind} wall ${id}: its tile out of reach`)
+        const p = point(x, y),
+          all = ids(tiles.values(), p)
+        assert.deepEqual(ids(near, p), all, `${kind} walls at (${x}, ${y})`)
+        // The water's edge is closed outlines only: a wall that crosses a seam carries on.
+        if (kind === "shore") assert.equal(all.length % 2, 0, `shore wall ends at (${x}, ${y})`)
+      }
+      if (kind !== "shore") assert.ok(asked.length > 0, `no ${kind} wall crosses a seam`)
     }
   })
 }
