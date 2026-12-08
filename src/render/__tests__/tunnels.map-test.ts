@@ -41,13 +41,13 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // Porticato 1508798366, the Scaléri 61506871, Via Santa Maria, a path at (-13150, 22217)), about
   // 343 m together, under the houses and arcades of Bagnone's old town and a few villages. Their 30
   // mouths are 19 housed and 11 low, none a portal, head wall, buried or crowded (tunnels 374 ->
-  // 400, passages 140 -> 149, metres 10295 -> 10640, walls 29768 -> 30450, mouths 427 -> 457,
+  // 400, passages 140 -> 149, metres 10295 -> 10640, walls 29768 -> 30408 (30450 on the part's build before its streams' widths and the lakes' fix moved the ground over some bores), mouths 427 -> 457,
   // housed 105 -> 124, low 214 -> 225).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 400,
     passages: 149,
     metres: 10640,
-    walls: 30450,
+    walls: 30408,
     mouths: 457,
     portals: 42,
     heads: 44,
