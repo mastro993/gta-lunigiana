@@ -4696,9 +4696,13 @@ change an input.
   in `REPO`. It refuses while a file has no entry, a file's bytes differ from
   its entry's (pinned, or fetched and since replaced), or an entry's file is gone (`planPin`, each
   with its fix). Otherwise it copies the fetched files under their asset names, checks each copy
-  against its digest, and makes one prerelease per 1,000 of them with
-  `gh release create`, not marked latest (gh uploads to a draft and publishes it once all are up).
-  It writes the lock after each release. The release notes carry each source's credit and licence
+  against its digest, and makes one prerelease per 1,000 of them, not marked latest: a draft with no
+  files (`gh release create --draft`), the files 20 at a time with 20 s between batches
+  (`UPLOAD_BATCH`, `UPLOAD_PAUSE`; `gh release upload`), and the draft published last
+  (`gh release edit --draft=false`). A batch GitHub refuses goes again after 1, 3 and 10 minutes
+  (`RETRY_WAITS`); when it never goes, the draft is deleted and nothing pinned. On 2026-12-08 one
+  `gh release create` of Bagnone's 352 files met GitHub's secondary rate limit (HTTP 403) four times
+  running, an hour apart. It writes the lock after each release. The release notes carry each source's credit and licence
   link and say the files are changed from their sources (`NOTES`).
   241 files in 38 s.
 - **`pnpm mirror-raw`** (`mirror-raw.ts`, run by `.github/workflows/mirror-raw.yml` on every
