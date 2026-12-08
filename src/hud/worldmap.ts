@@ -56,6 +56,27 @@ const rankOf = (kind: string) => RANKS.findIndex((r) => r.kind === kind)
 const VILLAGE = rankOf("place=village"),
   HAMLET = rankOf("place=hamlet")
 
+/**
+ * The places the user asked the full map to name. The hamlets and peaks among them are placed
+ * before the other hamlets (a rank between the villages' and the hamlets', the user's choice on
+ * issue #22), so a map crowded by a taller box (Bagnone's part made it 34.5 km, from 21.5) still
+ * names them: in OSM's order with the other hamlets, Colognola and Campiglione found no free side
+ * at 1920 × 1080.
+ */
+export const ASKED: ReadonlySet<string> = new Set([
+  "Monzone",
+  "Equi Terme",
+  "Gragnola",
+  "Colognola",
+  "Campiglione",
+  "Viano",
+  "Vinca",
+  "Ugliancaldo",
+  "Tenerano",
+  "Monte Sagro",
+  "Pizzo d'Uccello",
+])
+
 const isPlace = (kind: string) =>
   kind === "place=town" || kind === "place=village" || kind === "place=hamlet"
 const place = (
@@ -176,7 +197,7 @@ export const mapLabels = (
           look,
           dotX,
           dotY,
-          rank: p.name === first ? -1 : p.rank,
+          rank: p.name === first ? -1 : !p.major && ASKED.has(p.name) ? HAMLET - 0.5 : p.rank,
           major,
           first: p.name === first || p.rank < VILLAGE,
           // The dot's box leaves out its 1 px outline: the names' 2 px padding keeps them clear.
