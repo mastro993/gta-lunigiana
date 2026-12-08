@@ -103,7 +103,8 @@ test("a new game: clear and calm at the clear regime's targets with its weather 
   assert.deepEqual(october.plan, calmPlan(OCTOBER))
   // The season's line, none where it stands SNOW_REACH or more over the map's top: no face of the map holds snow there. On
   // 1 October it stands far over any; on 22 October (2222 m) it stands within reach of the top since Fivizzano's crest (1856 m)
-  // joined lucido's (1799 m), whose steepest north faces may hold some.
+  // joined lucido's (1799 m), and the top is now Monte La Nuda's 1894.9 m, beyond the play area (Bagnone's part), whose
+  // steepest north faces may hold some.
   const top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10,
     season = (t: number) => (seasonSnowLine(t) >= top + SNOW_REACH ? NO_SNOW : seasonSnowLine(t))
   const first = utc(2026, 10, 1, 6)
