@@ -4606,47 +4606,53 @@ change an input.
 
 - **The lock** holds one entry per file in `data/raw`, by its `/`-separated path, sorted. A pinned
   entry holds `sha256`, `bytes`, `asset` (`raw-YYYYMMDD/<path with / as .>`, or `raw-YYYYMMDD-2/…`
-  past the first release of a day) and `source`. The asset is named after the path the file was
-  pinned at: a file moved since keeps its entry's fields under its new path, and `fetch-raw`
-  downloads it by the asset's name to that path, so a move uploads nothing. The OSM extracts moved
-  into `osm/`, one a part, that way: `osm/lucido.osm.gz` is still `raw-20261030/lunigiana.osm.gz`,
-  `osm/cesena.osm.gz` `raw-20261030/cesena.osm.gz` and `osm/pontremoli-town.osm.gz`
-  `raw-20261103/pontremoli-town.osm.gz`. A fetched one, written by a fetch tool and not uploaded
-  yet, holds the same without `asset`: its digest is of the bytes the tool wrote, so `pin-raw`
-  uploads those bytes and no others. `readLock` (Valibot) rejects any other shape, a path with a
-  part that starts with a dot (`..`, `.DS_Store`), an asset outside a `raw-` release and an index
-  its file does not hold. On disk the lock is not one object of entries: the file holds four blocks,
-  each item on a line, so that it stays under the 1 MB a tracked file may take as the parts keep
-  coming (it was 998,161 B with Sarzana's part, 1,134,737 B with Bagnone's in the old form, 0.37 MB
-  in this one). `segments` holds the steps of the sources, each cut before its `; then` (a DTM
-  tile's source is the chain of every fetch that gave it cells, up to 9 KB, and 220 tiles share most
-  of their steps), `sources` each distinct source as the indices of its steps, `tags` the release
-  tags, and `files`, sorted by path, each file as `[sha256, bytes, source]`, with the tag's index
-  for a pinned one and, for an asset not named after its path (the OSM extract of lucido), the
-  asset's name after it. `writeLock` fills the tables in the order of the files, so a re-pin's diff
-  shows the files that changed and the indices that follow a new source or tag; a part adds about
-  330 files, 0.04 MB, and the steps of its tiles' new chains. Today (2026-11-21, Sarzana's part
-  pinned): 2,046 files, 177.2 MB: 238 in `raw-20261030`, 8.94 MB; #11's 95 in `raw-20261103`, 1.16
-  MB (the 2009 sheets' 82 files, Pontremoli's 12 DBT files and its OSM extract); #17's 482 in
-  `raw-20261104`, 54.65 MB (386 CTR files, 68 of its 79 terrain tiles, 24 DBT files, the Bagnone
-  ridge's 3 and `osm/fivizzano.osm.gz`); #18's 323 in `raw-20261107-2`, 20.92 MB (the 31 sheets' 248
-  CTR files, 38 files of the 2009 sheets, 20 terrain tiles, Fivizzano's land cover, Liguria's 15
-  files and `osm/fosdinovo.osm.gz`); #13's 21 in `raw-20261117`, 2.67 MB (the coast test region's
-  OSM extract, Liguria's 17 files and its terrain's 3); #19's 641 in `raw-20261118`, 43.00 MB (570
-  CTR files, 48 terrain tiles, Liguria's 22 files and `osm/aulla.osm.gz`); and #20's 246 in
-  `raw-20261121`, 45.82 MB (Sarzana's 61 Liguria files and 12 new in Fosdinovo's folder, 114 CTR
-  files, 54 terrain tiles, the 37 of Sarzana's own and 17 of the earlier parts', the land cover of
-  lucido, Fosdinovo, Aulla and Sarzana, and `osm/sarzana.osm.gz`). On 2026-11-17 the lock held 1,191
-  entries, 95.0 MB, which `pnpm fetch-raw` downloaded whole into an empty `data/raw`, byte for byte.
-  No entry names `raw-20261031` (#73's land cover), `raw-20261101` (#10's two terrains, lucido's one
-  mosaic among them) or `raw-20261103-3` (#14's land cover with its woods) any more, nor
-  `raw-20261104`'s land cover and 11 of its terrain tiles (6 of Fivizzano's that Fosdinovo's box
-  grew, 5 of lucido's that Sarzana's grew), nor `raw-20261107` (#15's land cover of Fivizzano and
-  lucido, which Fosdinovo's and Sarzana's grown boxes fetched again): only an older lock fetches
-  them. Sarzana's part (issue #20) drops `raw-20261103-2`'s 16 files, the Sarzana test region's,
-  with that region. From an empty `data/raw`, `pnpm fetch-raw` downloaded the 356 files of 29.3 MB
-  the lock held on 2026-11-03 in 41.8 s. Bagnone's part (issue #22) takes the lock to 2,375 files,
-  352 of them fetched and not yet pinned.
+  past the first release of a day), `from` when it was pinned to a contributor's fork (`owner/repo`,
+  by GitHub's rules for their names, so neither part can read as a flag or a path; see `pin-raw` and
+  `mirror-raw` below) and `source`. `mirror-raw` never writes the lock, so `from` stays once the
+  asset is mirrored, and `fetch-raw` reads that tag's release to choose `REPO` over the fork. The
+  asset is named after the path the file was pinned at: a file moved since keeps its entry's fields
+  under its new path, and `fetch-raw` downloads it by the asset's name to that path, so a move
+  uploads nothing. The OSM extracts moved into `osm/`, one a part, that way: `osm/lucido.osm.gz` is
+  still `raw-20261030/lunigiana.osm.gz`, `osm/cesena.osm.gz` `raw-20261030/cesena.osm.gz` and
+  `osm/pontremoli-town.osm.gz` `raw-20261103/pontremoli-town.osm.gz`. A fetched one, written by a
+  fetch tool and not uploaded yet, holds the same without `asset` or `from`: its digest is of the
+  bytes the tool wrote, so `pin-raw` uploads those bytes and no others. `readLock` (Valibot) rejects
+  any other shape, a path with a part that starts with a dot (`..`, `.DS_Store`), an asset outside a
+  `raw-` release, a fork that is not `owner/repo` and an index its file does not hold. On disk the
+  lock is not one object of entries: the file holds four blocks, each item on a line, so that it
+  stays under the 1 MB a tracked file may take as the parts keep coming (it was 998,161 B with
+  Sarzana's part, 1,134,737 B with Bagnone's in the old form, 0.37 MB in this one). `segments` holds
+  the steps of the sources, each cut before its `; then` (a DTM tile's source is the chain of every
+  fetch that gave it cells, up to 9 KB, and 220 tiles share most of their steps), `sources` each
+  distinct source as the indices of its steps, `tags` the releases, each a tag in `REPO` or
+  `owner/repo/` and the tag in a contributor's fork (two forks can pin on the same fresh tag, so the
+  fork goes with the release rather than with the tag alone), and `files`, sorted by path, each file
+  as `[sha256, bytes, source]`, with the release's index for a pinned one and, for an asset not
+  named after its path (the OSM extract of lucido), the asset's name after it. `writeLock` fills the
+  tables in the order of the files, so a re-pin's diff shows the files that changed and the indices
+  that follow a new source or release; a part adds about 330 files, 0.04 MB, and the steps of its
+  tiles' new chains. Today (2026-11-21, Sarzana's part pinned): 2,046 files, 177.2 MB: 238 in
+  `raw-20261030`, 8.94 MB; #11's 95 in `raw-20261103`, 1.16 MB (the 2009 sheets' 82 files,
+  Pontremoli's 12 DBT files and its OSM extract); #17's 482 in `raw-20261104`, 54.65 MB (386 CTR
+  files, 68 of its 79 terrain tiles, 24 DBT files, the Bagnone ridge's 3 and
+  `osm/fivizzano.osm.gz`); #18's 323 in `raw-20261107-2`, 20.92 MB (the 31 sheets' 248 CTR files, 38
+  files of the 2009 sheets, 20 terrain tiles, Fivizzano's land cover, Liguria's 15 files and
+  `osm/fosdinovo.osm.gz`); #13's 21 in `raw-20261117`, 2.67 MB (the coast test region's OSM extract,
+  Liguria's 17 files and its terrain's 3); #19's 641 in `raw-20261118`, 43.00 MB (570 CTR files, 48
+  terrain tiles, Liguria's 22 files and `osm/aulla.osm.gz`); and #20's 246 in `raw-20261121`, 45.82
+  MB (Sarzana's 61 Liguria files and 12 new in Fosdinovo's folder, 114 CTR files, 54 terrain tiles,
+  the 37 of Sarzana's own and 17 of the earlier parts', the land cover of lucido, Fosdinovo, Aulla
+  and Sarzana, and `osm/sarzana.osm.gz`). On 2026-11-17 the lock held 1,191 entries, 95.0 MB, which
+  `pnpm fetch-raw` downloaded whole into an empty `data/raw`, byte for byte. No entry names
+  `raw-20261031` (#73's land cover), `raw-20261101` (#10's two terrains, lucido's one mosaic among
+  them) or `raw-20261103-3` (#14's land cover with its woods) any more, nor `raw-20261104`'s land
+  cover and 11 of its terrain tiles (6 of Fivizzano's that Fosdinovo's box grew, 5 of lucido's that
+  Sarzana's grew), nor `raw-20261107` (#15's land cover of Fivizzano and lucido, which Fosdinovo's
+  and Sarzana's grown boxes fetched again): only an older lock fetches them. Sarzana's part (issue
+  #20) drops `raw-20261103-2`'s 16 files, the Sarzana test region's, with that region. From an
+  empty `data/raw`, `pnpm fetch-raw` downloaded the 356 files of 29.3 MB the lock held on
+  2026-11-03 in 41.8 s. Bagnone's part (issue #22) takes the lock to 2,375 files, 352 of them
+  fetched and not yet pinned.
 - **Sources**: each fetch tool calls `recordSource` for every file it writes (`fetch-rt` also for
   each file it finds unchanged). `fetch-rt` gives the archive URL of the CTR sheet or section a file
   came from, and of a DBT layer's comune with the EPSG:3003 box its records were cut to
@@ -4669,7 +4675,12 @@ change an input.
   (66ae295)`) instead of a fetch date.
 - **`pnpm fetch-raw`** (`fetch-raw.ts`) hashes `data/raw`, then downloads every pinned file that is
   missing or has other bytes with `gh release download`, one call per release, into a folder inside
-  `data/raw`. It checks each download against its SHA-256 and size and moves them into place only
+  `data/raw`. Every call names `REPO` (`mastro993/gta-lunigiana`, in `raw-lock.ts`), so a fork's
+  clone fetches the same files. A pin with `from` comes from `REPO` once `REPO`'s release of its tag
+  holds the asset finished, published and with the pinned bytes (`holds`), else from the fork, so
+  a contributor's pull request builds in CI and in a reviewer's checkout before it merges, and an
+  upload `mirror-raw` cut short never breaks `main`.
+  It checks each download against its SHA-256 and size and moves them into place only
   when all match, so a mismatch fails the run with `data/raw` unchanged. It reports the fetched
   files and the files the lock does not list, and leaves them; a fetched file whose bytes `data/raw`
   no longer holds fails the run. From an empty folder: the 245 files before #11's in 44 s (241 in
@@ -4678,7 +4689,11 @@ change an input.
   which `pin-raw` refuses: move it there first (`mkdir -p data/raw/osm; mv
   data/raw/lunigiana.osm.gz data/raw/osm/lucido.osm.gz`, and `cesena.osm.gz` and
   `pontremoli-town.osm.gz` under their own names), or delete it.
-- **`pnpm pin-raw`** (`pin-raw.ts`) refuses while a file has no entry, a file's bytes differ from
+- **`pnpm pin-raw`** (`pin-raw.ts`) pins to `REPO` when the signed-in account can push to it
+  (`.permissions.push` of `gh api repos/<REPO>`), else to that account's fork,
+  `<login>/gta-lunigiana`, which must exist and name `REPO` as its parent (`pinRepo`); each entry it
+  pins there carries `from`. Its tag is free in `REPO` and in the fork, so `mirror-raw` can make it
+  in `REPO`. It refuses while a file has no entry, a file's bytes differ from
   its entry's (pinned, or fetched and since replaced), or an entry's file is gone (`planPin`, each
   with its fix). Otherwise it copies the fetched files under their asset names, checks each copy
   against its digest, and makes one prerelease per 1,000 of them with
@@ -4686,6 +4701,25 @@ change an input.
   It writes the lock after each release. The release notes carry each source's credit and licence
   link and say the files are changed from their sources (`NOTES`).
   241 files in 38 s.
+- **`pnpm mirror-raw`** (`mirror-raw.ts`, run by `.github/workflows/mirror-raw.yml` on every
+  push to `main` that changes the lock, or by hand from `main` to retry) copies the assets the lock
+  pins to a fork (`from`) and `REPO` lacks into `REPO`'s release of the same tag, made a prerelease
+  with `NOTES` when there is none, so the inputs outlive the fork. It runs `main`'s code on
+  `main`'s lock, so the merge is the review, and the pull request's code never runs with its write
+  token. It copies a fork release at a time, once every file it downloaded from it matches its
+  SHA-256 and size; a release that does not is skipped and named when the run fails at the end, so
+  one fork never holds back another's. It never replaces an asset, so a second run copies nothing.
+  `releaseAssets` reads each release's `isDraft` and its assets' `digest` and `state`: an asset whose
+  upload was cut short (its `state` not `uploaded`, or in a draft, which only the repository's
+  writers can download) is deleted and copied again, and a draft it uploads into is published.
+  `planMirror` refuses an asset `REPO` holds finished with other bytes under the lock's tag and
+  name (its fix: take `asset` and `from` out of the entry and run `pnpm pin-raw` again, which picks
+  a tag `REPO` lacks), and a copy that would take a release past 1,000 assets. Today a pin can
+  share a tag with another fork's, or with one `REPO` makes later the same day, since `pin-raw` sees
+  only `REPO`'s tags and the contributor's fork's: the copies then share the release, which is
+  harmless while their names differ (one name is one path, which the lock merge settles). On
+  2026-12-08 the lock at PR #137's head (`cd19d23`, Cesena's expansion) held 2,043 pinned assets,
+  all in the 7 tags of `REPO` it names, and 3 fetched files, the ones this flow lets its author pin.
 - **CI** (`.github/workflows/ci.yml`, `.github/actions/maps/action.yml`): the check job restores
   the maps from the cache under `maps-<os>-<node version>-<key>`, so a new Node is built and
   checked again. Every job reads the version from `.node-version`: the runner images update their
@@ -4726,7 +4760,15 @@ change an input.
   bytes fails with `data/raw` unchanged, a fetched file replaced since is refused, an upload of
   1,001 files takes two releases (`pin-raw.long-test.ts`), and the release notes carry the README's
   credits and licence
-  links. `map-key.test.ts` checks every import form it follows, that it throws on the ones it
+  links. Against the fake `gh` too: `pin-raw.test.ts` checks that `pinRepo` takes the fork only
+  without push access and that a fork's pin takes a tag neither repository has and carries `from`;
+  `fetch-raw.test.ts` that such a pin comes from the fork until `REPO` holds it with the pinned
+  bytes; and
+  `mirror-raw.test.ts` that a mirror copies only what `REPO` lacks (nothing the second time),
+  refuses an asset there with other bytes and a release past 1,000 assets, remakes an upload cut
+  short and publishes its draft, and copies every fork release whose files match before failing
+  on the others.
+  `map-key.test.ts` checks every import form it follows, that it throws on the ones it
   cannot, that the key moves with the lock and the imported code and with nothing else, and that
   no imported file calls a `Math` function or `**` that rounds differently on arm64 and x64.
 

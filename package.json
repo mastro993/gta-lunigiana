@@ -15,6 +15,7 @@
     "maps": "node --heap-growing-percent=20 src/tools/build-map.ts && node --heap-growing-percent=20 src/tools/build-map.ts --region cesena && node --heap-growing-percent=20 src/tools/build-map.ts --region lunigiana-l && node --heap-growing-percent=20 src/tools/build-map.ts --region magra-coast",
     "fetch-raw": "node src/tools/fetch-raw.ts",
     "pin-raw": "node src/tools/pin-raw.ts",
+    "mirror-raw": "node src/tools/mirror-raw.ts",
     "fetch-osm": "node src/tools/fetch-osm.ts",
     "fetch-rt": "node src/tools/fetch-rt.ts",
     "fetch-rer": "node src/tools/fetch-rer.ts",

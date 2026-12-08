@@ -65,6 +65,13 @@ test("a lock is written sorted by path, one entry to a line, and read back", () 
       bytes: 3,
       sha256: SHA,
     },
+    "osm/cesena.osm.gz": {
+      source: "osm",
+      from: "contributor/gta-lunigiana",
+      asset: "raw-20261208/osm.cesena.osm.gz",
+      bytes: 4,
+      sha256: SHA,
+    },
   }
   writeLock(entries, lock)
   assert.equal(
@@ -79,10 +86,12 @@ test("a lock is written sorted by path, one entry to a line, and read back", () 
     [1]
   ],
   "tags": [
-    "raw-20261030"
+    "raw-20261030",
+    "contributor/gta-lunigiana/raw-20261208"
   ],
   "files": {
     "lunigiana.osm.gz": ["${SHA}",3,0,0],
+    "osm/cesena.osm.gz": ["${SHA}",4,0,1],
     "rt/ucs.json.gz": ["${SHA}",5,1]
   }
 }
@@ -97,7 +106,7 @@ test("a lock is written sorted by path, one entry to a line, and read back", () 
   assert.deepEqual(readLock(lock), {})
 })
 
-test("a lock holds each step of the sources, each source and each tag once, and an asset named other than its path's", () => {
+test("a lock holds each step of the sources, each source and each release once, and an asset named other than its path's", () => {
   const { lock } = scratch()
   const chain = (cells: number) =>
     `lidar of a.json; then, for ${cells} cells: crops of b.json; then c`
@@ -119,6 +128,13 @@ test("a lock holds each step of the sources, each source and each tag once, and 
       bytes: 3,
       source: chain(9),
       asset: "raw-20261031/rt.dtm.0_2.bin",
+    },
+    "rt/dtm/0_3.bin": {
+      sha256: SHA,
+      bytes: 5,
+      source: chain(9),
+      asset: "raw-20261031/rt.dtm.0_3.bin",
+      from: "contributor/gta-lunigiana",
     },
     "osm/lucido.osm.gz": {
       sha256: SHA,
@@ -143,9 +159,15 @@ test("a lock holds each step of the sources, each source and each tag once, and 
     "; then, for 9 cells: crops of b.json",
   ])
   assert.deepEqual(file.sources, [[0], [1, 2, 3], [1, 4, 3]])
-  assert.deepEqual(file.tags, ["raw-20261030", "raw-20261031"])
+  // a fork's release of a tag is another release than REPO's of the same tag
+  assert.deepEqual(file.tags, [
+    "raw-20261030",
+    "raw-20261031",
+    "contributor/gta-lunigiana/raw-20261031",
+  ])
   assert.deepEqual(file.files["osm/lucido.osm.gz"], [SHA, 4, 0, 0, "lunigiana.osm.gz"])
   assert.deepEqual(file.files["rt/dtm/0_2.bin"], [SHA, 3, 2, 1])
+  assert.deepEqual(file.files["rt/dtm/0_3.bin"], [SHA, 5, 2, 2])
   assert.deepEqual(readLock(lock), entries)
 })
 
@@ -165,12 +187,16 @@ test("a lock that is not the form a lock file takes, or names an entry it cannot
     ...more,
     files,
   })
+  const pin = (more: Record<string, unknown>) => file({ "a.bin": [SHA, 3, 0, 0] }, more)
   for (const [label, contents] of [
     ["a short hash", file({ "a.bin": ["abc", 3, 0, 0] })],
     ["a source of no steps", file({ "a.bin": [SHA, 3, 0] }, { sources: [[]] })],
     ["an empty source", file({ "a.bin": [SHA, 3, 0] }, { segments: [""] })],
     ["an asset outside a raw release", file({ "a.bin": [SHA, 3, 0, 0] }, { tags: ["v1.0"] })],
     ["an asset with no name", file({ "a.bin": [SHA, 3, 0, 0, ""] })],
+    ["a fork that is not owner/repo", pin({ tags: ["contributor/raw-20261030-2"] })],
+    ["a fork outside owner/repo's names", pin({ tags: ["contributor/../raw-20261030-2"] })],
+    ["a fork owner that reads as a flag", pin({ tags: ["-R/x/raw-20261030-2"] })],
     ["a path out of data/raw", file({ "../a.bin": [SHA, 3, 0, 0] })],
     ["a dotfile", file({ "rt/.DS_Store": [SHA, 3, 0, 0] })],
     ["an entry of too few fields", file({ "a.bin": [SHA, 3] })],

@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { after, test } from "node:test"
 
 import { fetchRaw, planFetch } from "../fetch-raw.ts"
-import { assetName, type Digest, digestOf, type Lock, rawFiles } from "../raw-lock.ts"
+import { assetName, type Digest, digestOf, type Lock, rawFiles, REPO } from "../raw-lock.ts"
 
 /** The pin of `text` as file `path` in release `tag`. */
 const pin = (path: string, text: string, tag = "raw-20261030") => ({
@@ -39,18 +39,33 @@ const contents = (raw: string) =>
   Object.fromEntries(rawFiles(raw).map((path) => [path, readFileSync(join(raw, path), "utf8")]))
 
 /**
- * A fake GitHub CLI serving `releases` (tag → asset name → text) to `release download <tag> --dir
- * <dir> --pattern <name>…`, recording every call.
+ * A fake GitHub CLI serving `REPO`'s `releases` (tag → asset name → text) and, under `forks`, other
+ * repositories' (repository → tag → asset name → text) to `release download <tag> --repo <repo>
+ * --dir <dir> --pattern <name>…`, recording every download, and answering `REPO`'s `release list`
+ * and `release view`.
  */
-const fakeGh = (releases: Record<string, Record<string, string>>) => {
+const fakeGh = (
+  releases: Record<string, Record<string, string>>,
+  forks: Record<string, Record<string, Record<string, string>>> = {},
+) => {
   const calls: Array<ReadonlyArray<string>> = []
   const run = (args: ReadonlyArray<string>): string => {
+    const [, verb, tag, , repo, , dir, ...rest] = args
+    if (verb === "list" || verb === "view") assert.equal(args[args.indexOf("--repo") + 1], REPO)
+    if (verb === "list") return Object.keys(releases).join("\n")
+    if (verb === "view")
+      return Object.entries(releases[tag!]!)
+        .map(([name, text]) => {
+          const { sha256, bytes } = digestOf(Buffer.from(text))
+          return `${name} ${bytes} sha256:${sha256} uploaded\n`
+        })
+        .reduce((out, line) => out + line, "false\n")
     calls.push(args)
-    const [, , tag, , dir, ...rest] = args
     assert.deepEqual(args.slice(0, 2), ["release", "download"])
+    const served = repo === REPO ? releases : forks[repo!]
     for (let i = 0; i < rest.length; i += 2) {
       assert.equal(rest[i], "--pattern")
-      const text = releases[tag!]?.[rest[i + 1]!]
+      const text = served?.[tag!]?.[rest[i + 1]!]
       if (text !== undefined) writeFileSync(join(dir!, rest[i + 1]!), text)
     }
     return ""
@@ -104,7 +119,7 @@ test("fetchRaw downloads the missing and different files, release by release, th
     "rt/dtm.bin": "dtm",
   })
   assert.deepEqual(
-    gh.calls.map((args) => [args[2], args.filter((_, i) => i > 5 && i % 2 === 0)]),
+    gh.calls.map((args) => [args[2], args.filter((_, i) => i > 7 && i % 2 === 0)]),
     [
       ["raw-20261030", ["rt.dtm.bin"]],
       ["raw-20261031", ["rt.ctr.23D11_AED.shp.gz"]],
@@ -135,6 +150,35 @@ test("a pinned file moved since keeps its asset: fetchRaw downloads it by the as
     "not in the lock, left as it is (the build may read it): lunigiana.osm.gz",
     "downloaded 1 of 1 files (0.0 MB), replacing 0",
   ])
+})
+
+test("a pin to a fork comes from the fork until this repository holds it, then from here", () => {
+  const fork = "contributor/gta-lunigiana"
+  const lock: Lock = {
+    "cesena/dtm.tif": { ...pin("cesena/dtm.tif", "dtm", "raw-20261208"), from: fork },
+  }
+  const theirs = { [fork]: { "raw-20261208": { "cesena.dtm.tif": "dtm" } } }
+  const unmirrored = fakeGh({ "raw-20261030": {} }, theirs)
+  fetchRaw(lock, rawWith({}), unmirrored.run, quiet)
+  assert.deepEqual(
+    unmirrored.calls.map((args) => args[4]),
+    [fork],
+  )
+  const mirrored = fakeGh({ "raw-20261208": { "cesena.dtm.tif": "dtm" } }, theirs)
+  const raw = rawWith({})
+  fetchRaw(lock, raw, mirrored.run, quiet)
+  assert.deepEqual(
+    mirrored.calls.map((args) => args[4]),
+    [REPO],
+  )
+  assert.deepEqual(contents(raw), { "cesena/dtm.tif": "dtm" })
+  // Other bytes under its name in this repository (a clash, or an upload cut short): the fork's.
+  const clash = fakeGh({ "raw-20261208": { "cesena.dtm.tif": "other bytes" } }, theirs)
+  fetchRaw(lock, rawWith({}), clash.run, quiet)
+  assert.deepEqual(
+    clash.calls.map((args) => args[4]),
+    [fork],
+  )
 })
 
 test("a download whose bytes differ from the lock fails loudly, leaving data/raw as it was", () => {
