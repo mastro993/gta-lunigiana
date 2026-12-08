@@ -166,6 +166,12 @@ interface Walls {
   readonly driveCells: number
 }
 
+/** A grid cell's blocked kinds, a bit each: steep for walkers, water for walkers, steep for cars, water for cars. */
+const WALK = 1,
+  SHORE = 2,
+  DRIVE = 4,
+  DRIVE_SHORE = 8
+
 /** Walls with a level: flat (ax, ay, bx, by) pieces and each one's level, m a.s.l. */
 export interface Levelled {
   readonly walls: ReadonlyArray<number>
@@ -224,10 +230,10 @@ export const buildWalls = (
   for (const r of roads) near.addLine(r.pts, Math.max(r.w / 2, 1.5) + 1.5 + pad, r) // tunnels too: they are short underpasses here
   const cw = g.cols - 1,
     ch = g.rows - 1
-  const walkBlocked = new Uint8Array(cw * ch),
-    shoreBlocked = new Uint8Array(cw * ch),
-    driveBlocked = new Uint8Array(cw * ch),
-    driveShoreBlocked = new Uint8Array(cw * ch)
+  // Each cell's blocked kinds, a bit each (WALK, SHORE, DRIVE, DRIVE_SHORE): a byte a cell for all
+  // four, not one for each (on Lunigiana's grid with Bagnone's part a byte a cell is 73 MB, which
+  // macOS's allocator keeps resident once freed, through the trees, the spawns and the cut).
+  const blocked = new Uint8Array(cw * ch)
   // Tile by tile: a tile's cells, and the ring of cells around them that the majority filter reads.
   // The listed tiles alone: an unlisted one's cells lie outside the play area, where none is
   // blocked, and its nodes, which the ring and the slopes beside it read, are the edge's
@@ -312,20 +318,23 @@ export const buildWalls = (
             if (d < r.w / 2 + pad) driveCrossing = true // bridge deck or ford
           }
         })
-        walkBlocked[k] = !walkRoad && steepWalk ? 1 : 0
-        shoreBlocked[k] = !walkRoad && water && walkBlocked[k] === 0 ? 1 : 0
-        driveBlocked[k] = steepDrive && !driveRoad ? 1 : 0
-        driveShoreBlocked[k] = water && !driveCrossing && driveBlocked[k] === 0 ? 1 : 0
+        const walkCell = !walkRoad && steepWalk,
+          driveCell = steepDrive && !driveRoad
+        blocked[k] =
+          (walkCell ? WALK : 0) |
+          (!walkRoad && water && !walkCell ? SHORE : 0) |
+          (driveCell ? DRIVE : 0) |
+          (water && !driveCrossing && !driveCell ? DRIVE_SHORE : 0)
       }
   }
   const walk: Array<number> = [],
     shore: Array<number> = [],
     drive: Array<number> = [],
     driveShore: Array<number> = []
-  boundary(g, walkBlocked, [walk], SLACK)
-  boundary(g, shoreBlocked, [shore], SLACK)
-  boundary(g, driveBlocked, [drive], SLACK)
-  boundary(g, driveShoreBlocked, [driveShore], SLACK)
+  boundary(g, blocked, [walk], SLACK, WALK)
+  boundary(g, blocked, [shore], SLACK, SHORE)
+  boundary(g, blocked, [drive], SLACK, DRIVE)
+  boundary(g, blocked, [driveShore], SLACK, DRIVE_SHORE)
   // The houses' walls, and the levels of those over a bore deep under them, by wall.
   const arches = houseArches(roads)
   const walkLevels = new Map<number, number>(),
@@ -392,8 +401,8 @@ export const buildWalls = (
     drive,
     driveShore,
     levels,
-    walkCells: walkBlocked.reduce((s, v) => s + v, 0),
-    shoreCells: shoreBlocked.reduce((s, v) => s + v, 0),
-    driveCells: driveBlocked.reduce((s, v) => s + v, 0),
+    walkCells: blocked.reduce((s, v) => s + (v & WALK), 0),
+    shoreCells: blocked.reduce((s, v) => s + ((v & SHORE) >> 1), 0),
+    driveCells: blocked.reduce((s, v) => s + ((v & DRIVE) >> 2), 0),
   }
 }

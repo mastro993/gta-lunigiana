@@ -238,10 +238,13 @@ export const emptyTile = (i: number, j: number, names: ReadonlyArray<string>): D
 /**
  * The tiles' cells as one DTM over the box round them (`DtmData`, heights in decimetres), a cell
  * some tile holds with its source and any other with NONE: two tiles holding one cell hold the same
- * height and source (a fetch keeps what is held), else it throws. Each tile is read (`read`, which
- * must give its `cells`) only when its cells are copied, so one tile at a time is held: all of
- * Lunigiana's 190 at once took 640 MB beside the DTM. Sources are named in the order first met,
- * NONE of them at most. A cell no tile holds is 0 until `drawEdgesOn` draws the edge on over it.
+ * height and source (a fetch keeps what is held), else it throws. Each row holds the cells from the
+ * westernmost to the easternmost the tiles' files span in it (`spans`), not the whole box's: the box
+ * round Lunigiana's 220 tiles with Bagnone's part spans 328 million cells, its rows' spans 222
+ * million. Each tile is read (`read`, which must give its `cells`) only when its cells are copied,
+ * so one tile at a time is held: all of Lunigiana's 190 at once took 640 MB beside the DTM. Sources
+ * are named in the order first met, NONE of them at most. A cell no tile holds is 0 until
+ * `drawEdgesOn` draws the edge on over it.
  */
 export const assembleTiles = (
   tiles: ReadonlyArray<{
@@ -252,8 +255,25 @@ export const assembleTiles = (
 ): DtmData => {
   if (tiles.length === 0) throw new Error("no terrain tiles")
   const { e0, n0, cols, rows } = blockOf(tiles.map((t) => t.cells))
-  const dm = new Int16Array(cols * rows),
-    codes = new Uint8Array(cols * rows).fill(NONE),
+  const lo = new Int32Array(rows).fill(cols),
+    hi = new Int32Array(rows).fill(-1)
+  for (const { cells } of tiles) {
+    const c0 = (cells.e0 - e0) / CELL,
+      r0 = (cells.n0 - n0) / CELL
+    for (let r = r0; r < r0 + cells.rows; r++) {
+      lo[r] = Math.min(lo[r]!, c0)
+      hi[r] = Math.max(hi[r]!, c0 + cells.cols - 1)
+    }
+  }
+  const base = new Int32Array(rows)
+  let size = 0
+  for (let r = 0; r < rows; r++) {
+    base[r] = size - lo[r]!
+    size += Math.max(0, hi[r]! - lo[r]! + 1)
+  }
+  const spans = { base, lo, hi }
+  const dm = new Int16Array(size),
+    codes = new Uint8Array(size).fill(NONE),
     names: Array<string> = []
   for (const { key, cells, read } of tiles) {
     const tile = read()
@@ -275,7 +295,7 @@ export const assembleTiles = (
       for (let c = 0; c < tile.cols; c++) {
         const k = r * tile.cols + c
         if (tile.codes[k] === NONE) continue
-        const q = (dr + r) * cols + dc + c,
+        const q = base[dr + r]! + dc + c,
           h = tile.dm[k]!,
           s = code[tile.codes[k]!]!
         if (codes[q] !== NONE && (dm[q] !== h || codes[q] !== s))
@@ -286,32 +306,37 @@ export const assembleTiles = (
         codes[q] = s
       }
   }
-  return { e0, n0, cols, rows, cell: CELL, dm, sources: { names, codes } }
+  return { e0, n0, cols, rows, cell: CELL, spans, drawn: spans, dm, sources: { names, codes } }
 }
 
 /**
- * Fills `dtm`'s cells no tile holds (their source NONE) with the edge drawn on, as a sampler past a single
- * mosaic's edge held its edge's value: along each row from the nearest cell held in it (the one
- * before, else after), then, in a row holding none, from the nearest row that holds one (below,
- * else above), column by column. Their source stays NONE.
+ * `dtm` with its cells no tile holds (their source NONE) filled with the edge drawn on, as a sampler
+ * past a single mosaic's edge held its edge's value: along each row from the nearest cell held in it
+ * (the one before, else after), then, in a row holding none, from the nearest row that holds one
+ * (below, else above), column by column. Their source stays NONE. A row's cells past its span read
+ * the span's nearest, so only its span is filled; a row holding none reads that row's
+ * heights (`drawn`), its own sources NONE still.
  */
-export const drawEdgesOn = (dtm: DtmData): void => {
-  const { cols, rows, dm } = dtm,
-    { codes } = dtm.sources
+export const drawEdgesOn = (dtm: DtmData): DtmData => {
+  const { rows, dm, spans } = dtm,
+    { codes } = dtm.sources,
+    { base, lo, hi } = spans
   const filled = new Uint8Array(rows)
   for (let r = 0; r < rows; r++) {
-    const o = r * cols
+    const o = base[r]!
     let first = -1
-    for (let c = 0; c < cols; c++)
+    for (let c = lo[r]!; c <= hi[r]!; c++)
       if (codes[o + c] !== NONE) {
         first = c
         break
       }
     if (first < 0) continue
     filled[r] = 1
-    for (let c = 0; c < first; c++) dm[o + c] = dm[o + first]!
-    for (let c = first + 1; c < cols; c++) if (codes[o + c] === NONE) dm[o + c] = dm[o + c - 1]!
+    for (let c = lo[r]!; c < first; c++) dm[o + c] = dm[o + first]!
+    for (let c = first + 1; c <= hi[r]!; c++) if (codes[o + c] === NONE) dm[o + c] = dm[o + c - 1]!
   }
+  if (filled.every((f) => f === 1)) return dtm
+  const drawn = { base: base.slice(), lo: lo.slice(), hi: hi.slice() }
   for (let r = 0; r < rows; r++) {
     if (filled[r] === 1) continue
     let from = -1
@@ -319,6 +344,9 @@ export const drawEdgesOn = (dtm: DtmData): void => {
       if (r - d >= 0 && filled[r - d] === 1) from = r - d
       else if (r + d < rows && filled[r + d] === 1) from = r + d
     if (from < 0) throw new Error("no terrain tile holds a height")
-    dm.copyWithin(r * cols, from * cols, (from + 1) * cols)
+    drawn.base[r] = base[from]!
+    drawn.lo[r] = lo[from]!
+    drawn.hi[r] = hi[from]!
   }
+  return { ...dtm, drawn }
 }

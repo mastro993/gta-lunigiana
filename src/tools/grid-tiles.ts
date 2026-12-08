@@ -82,7 +82,7 @@ export const extendEdges = (
   for (let gj = 0; gj < rows; gj++)
     for (let gi = 0; gi < cols; gi++) {
       const k = gj * cols + gi
-      if (listed[k] === 1) continue
+      if (listed[k] !== 0) continue
       // Counted from the origin, as the game counts them.
       const ni = cx + gi,
         nj = cy + gj,

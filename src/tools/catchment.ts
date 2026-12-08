@@ -74,18 +74,35 @@ const heap = (z: Float64Array) => {
 
 /**
  * Priority-flood of `z` (`cols` × `rows`, in place) from its edge and the nodes `outside` the grid:
- * a node first reached from a lower one is raised just above it. Its own function, so the flood's
- * heap and marks go before the routing allocates.
+ * a node first reached from a lower one is raised just above it, each node reached marked in `seen`
+ * (zeros when given). Its own function, so the flood's heap goes before the routing allocates. A
+ * node outside is pushed only beside one that is not: one among outside nodes alone reaches none the
+ * flood has not seen, and pushing every one (an L's notches, the sea) took the heap to 21.6 million
+ * nodes on Lunigiana's grid with Bagnone's part, 0.4 GB of it, and the build's resident memory
+ * 0.7 GB higher.
  */
-const flood = (z: Float64Array, cols: number, rows: number, outside: (n: number) => boolean) => {
-  const seen = new Uint8Array(cols * rows)
+const flood = (
+  z: Float64Array,
+  cols: number,
+  rows: number,
+  outside: (n: number) => boolean,
+  seen: Uint8Array,
+) => {
   const open = heap(z)
+  /** Whether a neighbour of node (i, j) on the grid is not outside. */
+  const besideInside = (i: number, j: number) => {
+    for (let b = Math.max(0, j - 1); b <= Math.min(rows - 1, j + 1); b++)
+      for (let a = Math.max(0, i - 1); a <= Math.min(cols - 1, i + 1); a++)
+        if (!outside(b * cols + a)) return true
+    return false
+  }
   for (let n = 0; n < cols * rows; n++) {
     const i = n % cols,
-      j = (n - i) / cols
-    if (i > 0 && j > 0 && i < cols - 1 && j < rows - 1 && !outside(n)) continue
+      j = (n - i) / cols,
+      out = outside(n)
+    if (i > 0 && j > 0 && i < cols - 1 && j < rows - 1 && !out) continue
     seen[n] = 1
-    open.push(n)
+    if (!out || besideInside(i, j)) open.push(n)
   }
   while (open.size > 0) {
     const n = open.pop(),
@@ -120,8 +137,8 @@ export interface Inflow {
  * water is burned in BURN m under its own profile, the grid filled so every node drains (its edge
  * the outlet), each node routed to its steepest lower neighbour (D8) and the 4 m cells accumulated
  * downstream. Area flowing in from beyond the grid counts only as `inflows` give it, carried down
- * from their nodes like their own. A node `listed` leaves out (0:
- * one no listed tile holds, in an L's notch, or the sea's) is beyond the grid too, and never read: an
+ * from their nodes like their own. A node `listed` does not mark 1 (one no listed tile holds, in an
+ * L's notch, or the sea's) is beyond the grid too, and never read: an
  * outlet below any ground, so the listed nodes beside it are an edge, as the grid's outermost are,
  * and the rivers reaching the sea drain into it.
  * `beyond` is the water the play area's outline cut off, on the grid's ground (each 2 m sample at
@@ -141,7 +158,7 @@ export const catchments = (
   const { cols, rows, cell } = g,
     [oi, oj] = anchorNode(g)
   const z = g.z // burned, filled and accumulated in place: the grid is the build's uncarved copy
-  const outside = (n: number) => listed?.[n] === 0
+  const outside = (n: number) => listed !== undefined && listed[n] !== 1
   // An outlet below every listed node: the flood raises none beside it, D8 drains each of those out
   // of the grid into it, and it routes nothing on, so a listed node beside it gathers what an edge
   // node would.
@@ -189,13 +206,16 @@ export const catchments = (
   const owner = new Int16Array(cols * rows).fill(-1)
   wp.forEach((p, w) => burn(p, (n) => (owner[n] = owner[n] === -1 || owner[n] === w ? w : -2)))
   for (const p of beyond) burn(p)
-  flood(z, cols, rows, outside)
+  // The routing's inflow counts are the flood's marks first: a byte a node once, not twice (73 MB on
+  // Lunigiana's grid with Bagnone's part).
+  const inflow = new Uint8Array(cols * rows)
+  flood(z, cols, rows, outside, inflow)
+  inflow.fill(0)
   // D8: each inner node drains to its steepest lower neighbour (`to`: its direction, the index of
   // (di, dj) in the 3 × 3 block, row by row; −1 for none); edge nodes and those beyond the grid
   // leave it.
   const step = [-cols - 1, -cols, -cols + 1, -1, 0, 1, cols - 1, cols, cols + 1]
-  const to = new Int8Array(cols * rows).fill(-1),
-    inflow = new Uint8Array(cols * rows)
+  const to = new Int8Array(cols * rows).fill(-1)
   for (let j = 1; j < rows - 1; j++)
     for (let i = 1; i < cols - 1; i++) {
       const n = j * cols + i

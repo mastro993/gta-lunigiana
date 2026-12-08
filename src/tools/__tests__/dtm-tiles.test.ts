@@ -26,9 +26,11 @@ import {
   tileNeed,
   tileRect,
 } from "../dtm-tiles.ts"
+import { codeAt, type DtmData } from "../dtm.ts"
 import { NONE } from "../fill-chain.ts"
 import { gaussBoagaBox } from "../geometry.ts"
 import type { Rect } from "../region.ts"
+import { cellHeight } from "./dtm-cells.ts"
 
 const NAMES = ["lidar", "dsm2021", "dtm10", "lig", "rer"]
 
@@ -127,9 +129,9 @@ test("assembleTiles joins tiles on the lattice, a cell two hold kept once, and r
     { key: "b", cells: b, read: () => b },
   ])
   assert.deepEqual([dtm.e0, dtm.n0, dtm.cols, dtm.rows], [LATTICE.e, LATTICE.n, 5, 2])
-  assert.deepEqual([...dtm.sources.codes], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-  assert.equal(dtm.dm[2], 102)
-  assert.equal(dtm.dm[4], 202)
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) assert.equal(codeAt(dtm, c, r), 0)
+  assert.equal(cellHeight(dtm, 2, 0), 102)
+  assert.equal(cellHeight(dtm, 4, 0), 202)
   const clash = block(LATTICE.e + 2 * CELL, LATTICE.n, 1, 1, () => 999)
   assert.throws(
     () =>
@@ -157,11 +159,9 @@ test("drawEdgesOn holds each edge's height past the cells held, as a sampler pas
   const t = block(LATTICE.e, LATTICE.n, 4, 4, (c, r) =>
     c >= 1 && c <= 2 && r >= 1 && r <= 2 ? 10 * r + c : Number.NaN,
   )
-  const dtm = assembleTiles([{ key: "t", cells: t, read: () => t }])
-  drawEdgesOn(dtm)
-  const z = (c: number, r: number) => dtm.dm[r * 4 + c]!
+  const dtm = drawEdgesOn(assembleTiles([{ key: "t", cells: t, read: () => t }]))
   assert.deepEqual(
-    [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => z(c, r))),
+    [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => cellHeight(dtm, c, r))),
     [
       [11, 11, 12, 12],
       [11, 11, 12, 12],
@@ -169,6 +169,73 @@ test("drawEdgesOn holds each edge's height past the cells held, as a sampler pas
       [21, 21, 22, 22],
     ],
   )
+  // A row holding none reads its neighbour's heights, its own sources none still.
+  assert.equal(codeAt(dtm, 1, 0), NONE)
+})
+
+/**
+ * The tiles' cells as one mosaic over their whole box, each cell no tile holds drawn on as
+ * `drawEdgesOn` draws it: along its row from the cell held before it, else after, and a row holding
+ * none from the nearest row holding some, below, else above. What a DTM held before its rows held
+ * only their spans.
+ */
+const wholeMosaic = (tiles: ReadonlyArray<DtmTile>) => {
+  const b = blockOf(tiles)
+  const dm = new Int16Array(b.cols * b.rows),
+    held = new Uint8Array(b.cols * b.rows)
+  for (const t of tiles)
+    for (let r = 0; r < t.rows; r++)
+      for (let c = 0; c < t.cols; c++) {
+        if (t.codes[r * t.cols + c] === NONE) continue
+        const q = ((t.n0 - b.n0) / CELL + r) * b.cols + (t.e0 - b.e0) / CELL + c
+        dm[q] = t.dm[r * t.cols + c]!
+        held[q] = 1
+      }
+  const rowHeld = (r: number) => held.subarray(r * b.cols, (r + 1) * b.cols).includes(1)
+  for (let r = 0; r < b.rows; r++) {
+    const o = r * b.cols,
+      first = held.subarray(o, o + b.cols).indexOf(1)
+    if (first < 0) continue
+    for (let c = 0; c < b.cols; c++)
+      if (held[o + c] === 0) dm[o + c] = c < first ? dm[o + first]! : dm[o + c - 1]!
+  }
+  for (let r = 0; r < b.rows; r++) {
+    if (rowHeld(r)) continue
+    let from = -1
+    for (let d = 1; from < 0; d++)
+      if (r - d >= 0 && rowHeld(r - d)) from = r - d
+      else if (r + d < b.rows && rowHeld(r + d)) from = r + d
+    dm.copyWithin(r * b.cols, from * b.cols, (from + 1) * b.cols)
+  }
+  return { ...b, dm, held }
+}
+
+test("the tiles' DTM holds each row's span alone and reads past it as one mosaic over their box drawn on", () => {
+  // An L: a wide block, a narrow one over its west end and a block beside that past a gap, a cell
+  // missing from each, and a row past the narrow block that only the third reaches, holding none.
+  const h = (c: number, r: number) => 1000 + 13 * c - 7 * r + ((c * r) % 5)
+  const tiles = [
+    block(LATTICE.e, LATTICE.n, 9, 3, (c, r) => (c === 4 && r === 1 ? Number.NaN : h(c, r))),
+    block(LATTICE.e, LATTICE.n + 3 * CELL, 3, 4, (c, r) =>
+      c === 0 && r === 2 ? Number.NaN : h(c, r + 3),
+    ),
+    block(LATTICE.e + 5 * CELL, LATTICE.n + 3 * CELL, 2, 5, (c, r) =>
+      r === 4 ? Number.NaN : h(c + 5, r + 3),
+    ),
+  ]
+  const dtm: DtmData = drawEdgesOn(
+    assembleTiles(tiles.map((t, i) => ({ key: `${i}`, cells: t, read: () => t }))),
+  )
+  const whole = wholeMosaic(tiles)
+  assert.deepEqual([dtm.cols, dtm.rows], [whole.cols, whole.rows])
+  // 9 cells in each of the first three rows, then columns 0–6 in the next four and 5–6 in the last.
+  assert.equal(dtm.dm.length, 3 * 9 + 4 * 7 + 2)
+  for (let r = 0; r < whole.rows; r++)
+    for (let c = 0; c < whole.cols; c++) {
+      const q = r * whole.cols + c
+      assert.equal(cellHeight(dtm, c, r), whole.dm[q], `height of cell (${c}, ${r})`)
+      assert.equal(codeAt(dtm, c, r) === NONE, whole.held[q] === 0, `source of cell (${c}, ${r})`)
+    }
 })
 
 test("an empty tile is its file's cells, none holding a height", () => {
