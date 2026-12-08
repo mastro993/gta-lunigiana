@@ -94,11 +94,15 @@ export const uncarvedGrid = (dem: Dem): Grid => {
   return uncarved
 }
 
+/** A listed node (`tileByTile`'s `listed`): on land, or the sea's. */
+const LAND = 1,
+  SEA = 2
+
 /**
  * The finished grid on `uncarved` (`uncarvedGrid`, which it leaves as it is), in the decimetres the
  * file ships (`DmGrid`: each tile's window is worked in metres, rounded to 0.1 m, then written to
- * it), the nodes the listed tiles hold (`listed`, 1, as `listedNodes` in grid-tiles.ts) and those of
- * them the sea's (`sea`, 1, carved to its floor: the catchments' outlets), the carved grid before its
+ * it), the nodes the listed tiles hold (`listed`: as `listedNodes` in grid-tiles.ts, but SEA, not
+ * LAND, for the sea's, carved to its floor: the catchments' outlets), the carved grid before its
  * rounding under every water sample (`perched[i][k]`, for `dropPerched`), and what the rail bed and
  * the ground under the decks moved. A node no listed tile holds (an L's notch) is, in the finished grid, the
  * listed node the game reads there (`extendEdges`), so the walls' slopes, the buildings' floors and
@@ -111,8 +115,9 @@ export const tileByTile = (
   const lattice = gridLattice()
   const size = lattice.cols * lattice.rows
   const grid: DmGrid = { ...lattice, dm: new Int16Array(size) }
-  const written = new Uint8Array(size),
-    sea = new Uint8Array(size)
+  // Which nodes are listed and which of them the sea's, in one byte a node, not an array each (73 MB
+  // apiece on Lunigiana's grid with Bagnone's part).
+  const listed = new Uint8Array(size)
   // Roads may claim river banks but never the water itself: a wide stream's anywhere, and a narrow
   // one's under a road bridge's deck, between its ends, where no road stands on the ground (at grade
   // it runs in the road's culvert; under the rail the channel dips under the bed, channel.ts). An
@@ -203,8 +208,6 @@ export const tileByTile = (
     const { i0, j0, cols, rows } = tile.span
     const { win, owner, protect } = carved(tile.span, claims),
       wet = seaNodes(win, areas)
-    for (let r = 0; r < rows; r++)
-      sea.set(wet.subarray(r * cols, (r + 1) * cols), (j0 + r) * lattice.cols + i0)
     const own = samples.get(tile.key) ?? []
     for (let m = 0; m < own.length; m += 2) {
       const p = wp[own[m]!]!,
@@ -245,19 +248,19 @@ export const tileByTile = (
       for (let c = 0; c < cols; c++) {
         const n = (j0 + r) * lattice.cols + i0 + c,
           dm = decimetre(win.z[r * cols + c]!, i0 + c, j0 + r)
-        if (written[n] === 1 && grid.dm[n] !== dm)
+        if (listed[n] !== 0 && grid.dm[n] !== dm)
           throw new Error(
             `grid node (${i0 + c}, ${j0 + r}) is ${grid.dm[n]! / 10} in one tile and ${dm / 10} in tile ${tile.key}`,
           )
         grid.dm[n] = dm
-        written[n] = 1
+        listed[n] = wet[r * cols + c] === 1 ? SEA : LAND
       }
     samples.delete(tile.key)
   }
   // The ground under the decks, read as the game draws it: the notch's nodes extend the edge.
-  extendEdges(grid, grid.dm, written)
-  const lowered = deckGround(grid, slabs, (n) => cores.has(n) || written[n] !== 1)
-  if (lowered.length > 0) extendEdges(grid, grid.dm, written)
+  extendEdges(grid, grid.dm, listed)
+  const lowered = deckGround(grid, slabs, (n) => cores.has(n) || listed[n] === 0)
+  if (lowered.length > 0) extendEdges(grid, grid.dm, listed)
   // A sample whose cell lies in an unlisted tile (one on the notch's west or south side, where the
   // play area cuts the water, reads the cell east or north of it) reads the finished grid there, as
   // the game does: on the side the notch's nodes weigh nothing, and past it they are the edge's.
@@ -271,8 +274,7 @@ export const tileByTile = (
     grid,
     /** The nodes the approaches' claims moved, by index, at their level without them: what the buildings' floors read there. */
     floors,
-    listed: written,
-    sea,
+    listed,
     perched,
     bed: bedReport(moved),
     decks: deckReport(lowered),
