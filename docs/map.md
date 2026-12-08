@@ -1859,12 +1859,14 @@ before Sarzana's part):
   | Torrente Aulella, ways averaging under 288 m of ground (`AULELLA_VALLEY_BELOW`), from its mouth in the Magra at Aulla up to Casola (x −13221…3402): a 25–35 m gravel bed at Gragnola, a wooded 10 m channel at Codiponte, and from Fivizzano's west edge to x −8164, where the OSM river polygon draws its bed, 8–21 m of water (median 11) in a 15–45 m bed (median 30); Torrente Bardine, ways averaging under 85 m (`BARDINE_VALLEY_BELOW`), from the Fosso del Lombardello's mouth by Bardine to Fosdinovo's north edge (x −9482…−10572): an 18–47 m gravel bed, median 27 m, its water 4–18 m, median 10 | 12 m | 13 m | 2.5 m |
   | Fiume Magra, its whole course on the map (issue #19): 18–37 m of water (median 25) on both flights from Barbarasco to below the Aulella's mouth, in a gravel bed of 29–282 m that the OSM river polygon draws and carves, so its line takes the water alone; Fiume Vara, its whole course on the map (issue #20): 12–139 m across its channels (median 34) on the NC5's watercourses at 17 sections from the play area's north edge to Fornola, in a gravel bed of 100–290 m that its OSM river polygon draws and carves all its course | 25 m | 13.5 m | 2.5 m |
   | Torrente Lucido, river part (Monzone to Gragnola) | 14 m | 11 m | 2.5 m |
+  | Torrente Bagnone from the Torrente Redivalle's mouth to the Magra (ways averaging under 288 m, `BAGNONE_VALLEY_BELOW`, issue #22): a 13–26 m gravel bed on the 2010 orthophoto (median 17, 9 sections), 19 m on the LiDAR floor 1 m over its thalweg (median, 40 stations), round 2–4 m of water (median 3) | 4 m | 9 m | 2.5 m |
   | Torrente Rosaro, river part (Fivizzano to its mouth in the Aulella at Soliera): a 10–28 m gravel bed, median 13–15 m, its water 2–8 m; Torrente Bardine from the Bardinello's mouth to the Lombardello's (ways averaging 85–145 m, `BARDINE_BED_BELOW`, x −5366…−9482) and Torrente Bardinello below the Pesciola's mouth (under 154 m, `BARDINELLO_BED_BELOW`): a 6–32 m gravel bed, median 15 m, its water 2.5–12 m, median 5, upper quartile 7; Torrente Taverone, from the map's north edge to the Magra (issue #19): a 6–55 m gravel bed, median 17 m, its water 4–10 m, median 5; its top 1.5 km, a wooded 6–11 m rocky bed above (−12205, 7165), is of its one way 700556145 and takes its class | 7 m | 7 m | 2.5 m |
   | Torrente Osca below 110 m (`OSCA_FAN_BELOW`) and Torrente Penolo below 93 m (`PENOLO_FAN_BELOW`), on their open fans to the Magra (issue #19): 8–47 m of gravel (median 28–32) round little water, the Osca's 2.5–4.5 m, the Penolo's dry on both flights but at the head of its fan, where the 2010 one shows a 12 m pool and a 7–14 m channel at (−15329, 8657) and (−15226, 8552): a named stream's water in the valley bed's gravel (`fan`); Torrente Amola, ways averaging 22–77 m (`AMOLA_CHANNEL_BELOW`, `AMOLA_FAN_BELOW`), across the plain from the foot of its hills (issue #20): a riverbed of 15–30 m on the NC5 (median 20) round a 5.8–24 m channel (median 8), 18–25 m of bright gravel on the 1978 flight | 4 m | 13 m | 1.5 m |
   | Torrente Lucido (Vinca branch) and Torrente Caldanella (from Equi), ways averaging under 500 m of ground | 8 m | 5 m | 1.5 m |
-  | the wooded torrents of 9–49 km²: the Aulella's gorge above the Tassonaro's mouth (ways averaging 288–350 m, `AULELLA_GORGE_BELOW`, x 3402…4099), the Rosaro's streams above Fivizzano, the Torrente Mommio below 775 m (`MOMMIO_GORGE_BELOW`, from the Rosaro to x 6786), the Torrente Bardinello from the Canale Caldia's mouth to the Pesciola's (154–267 m, `BARDINELLO_GORGE_BELOW`, x −3655…−5402) and the Torrente Pesciola for its whole course (its 21 ways, 797860953 down to 797861233 at the Bardinello's mouth, x −6598…−5402, draining 8.9–18.0 km²); the Torrente Osca from its fan up to 261 m (`OSCA_GORGE_BELOW`), below the Canale di Borra Grande's mouth, and the Torrente Penolo up to 202 m (`PENOLO_GORGE_BELOW`), where its LiDAR floor narrows to a headwater's; the Durasca for its whole course in play (issue #20: 11.0 km² across the play area's west edge, 13.5 at the Vara), a 4.3–12.8 m channel between its banks on the NC5 (median 8) down to x −21085 and a 10.5–18 m one (median 15) below, over a LiDAR floor of 12–21 m | 6 m | 4 m | 1.5 m |
+  | the wooded torrents of 9–49 km²: the Aulella's gorge above the Tassonaro's mouth (ways averaging 288–350 m, `AULELLA_GORGE_BELOW`, x 3402…4099), the Rosaro's streams above Fivizzano, the Torrente Mommio below 775 m (`MOMMIO_GORGE_BELOW`, from the Rosaro to x 6786), the Torrente Bardinello from the Canale Caldia's mouth to the Pesciola's (154–267 m, `BARDINELLO_GORGE_BELOW`, x −3655…−5402) and the Torrente Pesciola for its whole course (its 21 ways, 797860953 down to 797861233 at the Bardinello's mouth, x −6598…−5402, draining 8.9–18.0 km²); the Torrente Osca from its fan up to 261 m (`OSCA_GORGE_BELOW`), below the Canale di Borra Grande's mouth, and the Torrente Penolo up to 202 m (`PENOLO_GORGE_BELOW`), where its LiDAR floor narrows to a headwater's; the Durasca for its whole course in play (issue #20: 11.0 km² across the play area's west edge, 13.5 at the Vara), a 4.3–12.8 m channel between its banks on the NC5 (median 8) down to x −21085 and a 10.5–18 m one (median 15) below, over a LiDAR floor of 12–21 m; and, in Bagnone's part (issue #22), the Torrente Bagnone from 288 up to 870 m (`BAGNONE_WOODED_BELOW`, the Canale di Paitino's mouth, 9.6–45 km²) and the Torrente Redivalle from its open bed up to 763 m (`REDIVALLE_WOODED_BELOW`) and the Torrente Acquetta up to 648 m (`ACQUETTA_WOODED_BELOW`), where the 10 m DTM that fills the LiDAR's end shows no channel: 2–10 m of bed in the canopy's gaps over LiDAR floors 1 m over the thalweg of 11, 12 and 13 m (medians of 43, 15 and 25 stations) | 6 m | 4 m | 1.5 m |
+  | Torrente Redivalle below the Torrente Fiumenta's mouth (ways averaging under 434 m, `REDIVALLE_OPEN_BELOW`, 7.9–16.5 km²; issue #22): an open gravel bed of 7–15 m on the 2010 orthophoto (median 10, 6 sections), 14 m on the LiDAR floor (median, 19 stations), round 1–3 m of water | 3 m | 5 m | 1.5 m |
   | Canale Lunense (issue #20): a lined channel 3.3–6.3 m between its walls on the NC5 (median 5.3, 80 sections; OSM tags its Sarzana stretches `width=8`), 4–7 m of water on the 2010 orthophoto by Albiano | 5 m | 3.5 m | 1 m |
-  | other named streams, the Lucido above Vinca, the Aulella and the Mommio above their gorges, the Bardine above the Bardinello's mouth, the Bardinello above the Canale Caldia's, the Osca and the Penolo above their woods, the Amola in its hills and below 22 m, and the Calcandola | 4 m | 3 m | 1 m |
+  | other named streams, the Lucido above Vinca, the Aulella and the Mommio above their gorges, the Bardine above the Bardinello's mouth, the Bardinello above the Canale Caldia's, the Osca and the Penolo above their woods, the Amola in its hills and below 22 m, the Calcandola, and in Bagnone's part (issue #22) the Torrente Bagnone above the Canale di Paitino's mouth, the Redivalle and the Acquetta above the 10 m DTM's reach, and the Bagnone's other tributaries (the Mangiola, the Bagnolecchia and the Tanagorda) | 4 m | 3 m | 1 m |
   | unnamed streams | 2 m | 3 m | 1 m |
 
   A way's class comes from its mean LiDAR ground over its vertices (over each piece's, where the
@@ -1909,10 +1911,25 @@ before Sarzana's part):
   12.9 km²), where its gravel opens, and 789355011 (95.8 m), its last in a 5–9 m rocky bed; its
   202 m between 789354799 (199.3 m), its first below an unnamed stream's mouth (node 7380637631,
   8.3 km²), where its LiDAR floor widens from a headwater's 4–6 m to 7–10 m, and 789354800 (204.3
-  m, 7.7 km²). The lower Aulella keeps the valley class down to Aulla. In Liguria, where Regione
-  Toscana's recent photos stop, the widths are read on the NC5's watercourses (Area bagnata di corso
-  d'acqua and Alveo, 1:5000: WFS `M2052`, layers `L6896`, `L6919` and `L6920`), each a channel
-  between its banks (issue #20). The Amola's classes part where its bed opens and closes: its 77 m
+  m, 7.7 km²). The lower Aulella keeps the valley class down to Aulla. The Bagnone's classes part
+  at its tributaries' mouths and at the LiDAR's end (issue #22): the Bagnone's 288 m lies halfway
+  between 791686499 (295.4 m), its last way above the Redivalle's mouth (node 7401262182, which
+  takes it from 28 to 45 km²), and 791686470 (281.2 m), its first below it, and its 870 m between
+  791686823 (901.8 m, 2.5–3.0 km²), its last above the Canale di Paitino's mouth (node
+  7401257538), and 791686819 (838.2 m, 5.5 km²); the Redivalle's 434 m between 791686782 (444.1 m,
+  4.4–4.5 km²), its last above the Fiumenta's mouth (node 7401262958), and 791686760 (423.9 m,
+  7.9–8.0 km²), where its canopy opens; its 763 m between 791686950 (720.1 m), its last way with
+  LiDAR ground, and 791686986 (805.4 m), the first wholly on the 10 m DTM; the Acquetta's 648 m
+  between 791686856 (627.4 m) and 791686875 (668.5 m) likewise. The Bagnone's gravel bed shows on
+  the 2010 orthophoto in 9 open sections below the Redivalle's mouth (13–26 m, median 17), and its
+  canopy hides it above (3–6 m of bed in the gaps of 4 sections); the Redivalle runs 7–15 m of open
+  gravel below the Fiumenta's mouth (6 sections) and shows 3–10 m of bed in the gaps of its wooded
+  reach, read on the 2023 orthophoto (6 sections). Each section is read with a metre ruler across
+  the stream, and the LiDAR floor is the uncarved DTM's width 1 m over the thalweg, found within 6
+  m of OSM's line, at stations 150 m apart. In Liguria, where Regione Toscana's recent photos
+  stop, the widths are read on the NC5's watercourses (Area bagnata di corso d'acqua and Alveo,
+  1:5000: WFS `M2052`, layers `L6896`, `L6919` and `L6920`), each a channel between its banks
+  (issue #20). The Amola's classes part where its bed opens and closes: its 77 m
   lies halfway between 206634001 (117.7 m), its one way from its source at (−13276, −153) to the
   foot of its hills at (−14524, −3411), and 917637857 (36.9 m), its first on the plain, where the
   NC5's riverbed widens from a 3–10 m channel to 15–30 m; its 22 m between 238383122 (29.3 m), its
@@ -2106,8 +2123,18 @@ before Sarzana's part):
     20th-century towns on the plain, take none. And one disc on each fortress OSM maps where a
     survey keeps none among its buildings, built from OSM since issue #20 (above), on its centroid
     as Castello dell'Aquila's: the Fortezza di Sarzanello's (40 m) and the Fortezza della
-    Brunella's at Aulla (35 m). The newer houses along the main roads (Molina di Equi, Pian del
-    Molino, the SR445 in Gragnola) are plaster.
+    Brunella's at Aulla (35 m). Bagnone's 11 (issue #22), traced as Fivizzano's (on the 2010
+    flight's crops, checked on 2023's, each disc the smallest, to 5 m, holding its slice of the
+    outline's buildings): Bagnone's arcaded borgo above the Torrente Bagnone's bend in one disc
+    (95 m, 75 of its 145 buildings in the outline, the whole cluster stone), Castiglione del
+    Terziere's old village round its castle (its outline's 60 m grown to 75 m to carry the
+    hamlet, 37 of its 72 buildings), Malgrate's borgo and castle, Virgoletta's ridge borgo in
+    three discs (its 210 buildings, over 200, keep the core split), Treschietto's borgo and its
+    hamlet of Castello in one each, Vico's old houses (its outline's 55 m grown to 75 m, 57 of its
+    110 buildings) and Corlaga's lower houses and its row up the lane to the church. The ruin of
+    Treschietto's castle, 370 m west of its borgo, has no house near it, and gets no disc. The
+    newer houses along the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) are
+    plaster.
   - Plaster and stone buildings within 25 m of each other form a hamlet; a hamlet of up to 200
     buildings takes its majority style, so it never splits at a core radius. Bigger clusters
     (Gragnola, Codiponte, Mezzana, Equi Terme) keep the core split, but each terrace block
@@ -4337,7 +4364,7 @@ art. 175, bans people on foot), so nobody walks the Secante. The build keeps eac
   neighbourhoods, suburbs and quarters are villages here since issue #20 (the user's choice): OSM
   tags Albiano Magra (1,907 people) and Sarzana's quarters so, and without them the HUD named
   Albiano after Santo Stefano di Magra across the Magra, and Sarzana's east after Caniparola, a
-  village of Fosdinovo's. Then 55 hand-placed landmark discs for the unpopulated mountains (lucido's
+  village of Fosdinovo's. Then 64 hand-placed landmark discs for the unpopulated mountains (lucido's
   35: Monte Sagro, Pizzo d'Uccello, Foce di Vinca, Cava Cattani, Capanna Garnerone..., and the
   quarries of the Carrara side; Fivizzano's 7: Passo dei Carpinelli, Passo di Tea, Passo del Romito,
   Cima Belfiore, Monte Tondo, Monte Cucu and Monte Chiaro; Fosdinovo's 4: Foce del Cucco, La Pizza,
@@ -4346,8 +4373,14 @@ art. 175, bans people on foot), so nobody walks the Secante. The build keeps eac
   m), Passo Alpicella (−21897, 8680, 150 m) and Monte Borra Grande (−21833, 11192, 200 m); Sarzana's
   4 (issue #20): the Fortezza di Sarzanello (−12694, −5172, 150 m), Forte Bastia (−20850, −2468,
   200 m), Monte Grosso (−13587, 1920, 200 m) and Monte Boscoleto (−12720, 675, 150 m), the last the
-  user's addition; the last four parts' radii fitted on the 2023 orthophoto with the built terrain's
-  contours over it, and in Liguria, where of Regione Toscana's traceable flights only 1954's and
+  user's addition; Bagnone's 9 (issue #22): Monte Sillara (−5335.7, 22825, 140 m), Nuda di Iera
+  (−4838.7, 22288.9, 150 m), Monte Matto (−6981.7, 23532, 100 m), Monte Brusà (−8741.2, 24684.6,
+  160 m), Passo di Badignana (−7403.8, 24024.2, 210 m), Passo delle Guadine (−9058.4, 24974.5,
+  330 m), Passo Compione (−4559.2, 22071.8, 190 m), the Valico di Collesino (−6144.5, 17093.3, 180
+  m) and Passo della Colletta (−11392.9, 22973.1, 320 m), each on its OSM node and its radius the
+  median over 16 rays of the distance to where the built terrain stands 60 m above or below it,
+  none within 26 m of a village's disc; the earlier parts' radii fitted on the 2023 orthophoto
+  with the built terrain's contours over it, and in Liguria, where of Regione Toscana's traceable flights only 1954's and
   1978's reach, and those at Sarzanello alone, on the contours over OSM's and the NC5's
   footprints): peaks, saddles, huts and castles on their OSM elements (Monte Chiaro on its castle's
   node, on the
@@ -5060,7 +5093,18 @@ Circonvallazione north of the one, a residential street, 1116520102, west-south-
 other), where the check lets them reach 110 and 90 m, 80 m for the rest; Vecchietto and Casa
 Borsi, 103.0 and 91.2 m from traffic, are left out, and so are Valeriano, Canarbino and Monti di
 San Lorenzo, whose roads reach the rest of the network only past the play area: [Known data
-limitations](#known-data-limitations)), no walls on roads (read on the road's level, `roadLevel`: a
+limitations](#known-data-limitations)); and Bagnone's 44: the issue's nine first, Bagnone,
+Castiglione del Terziere, Malgrate, Virgoletta, Treschietto, Vico, Corlaga, Gabbiana and Lusana,
+then every other village and hamlet in its play area the traffic graph reaches, each on its OSM
+place node: Castiglione del Terziere's 46.1 m from the issue's point, its castle, Malgrate's
+5.8 m, Virgoletta's 176.8 m from its castle and Treschietto's 371.3 m from its castle's ruin, and
+Castiglione's lanes mapped as paths, its road ending 133.5 m from the node, so the check lets it
+reach 140 m; Castello, Groppo, Montale and Valle share a name with another part's hamlet, so each
+is keyed with its district's name apart; Salano and Fenale, reached by traffic, are left out:
+Salano's lanes are tracks, which hold no kerbside spot, and Fenale's 90 m disc stands between
+Treschietto's and Querceta's, whose rims take its spots; Baccana, Bosco, Ripola, Gavazzana, S.
+Bernardino, Irola di Sopra, Biglio, Posponte di Lusignana and Vignolo di Lusignana lie 159 m to
+3.0 km from any traffic), no walls on roads (read on the road's level, `roadLevel`: a
 bridge's parapets over one stand on the deck's; a barrier's walls within 0.075 m of its line,
 `BARRIER_TOL`, as its walls are its edges cut into pieces of 16 m at most, each end rounded to
 0.1 m, up to 0.071 m off it: at 0.05 m a guard rail along the deck of the Ponte "Magra"
@@ -5088,7 +5132,8 @@ kinds and districts (each of those villages is its own HUD name, Equi Terme's st
 included, the Fortezza della Verrucola Verrucola's; Monte Sagro, Pizzo d'Uccello, Cima Belfiore,
 Monte Tondo and La Pizza, and Passo dei Carpinelli, Passo di Tea,
 Passo del Romito and Foce del Cucco name themselves, and so do Forte Bastia, Monte Grosso and
-Monte Boscoleto, found by their OSM nodes (five peaks are named Monte Grosso); the Fortezza di
+Monte Boscoleto, found by their OSM nodes (five peaks are named Monte Grosso), as do Bagnone's
+nine, Monte Sillara and Passo di Badignana among them; the Fortezza di
 Sarzanello, inside Sarzana's town disc, names its hill alone, OSM's Fortezza Castracani among it,
 and every building it names stands inside its disc, as the Brunella's do; a landmark disc overlaps
 a village's at exactly the six places [section
