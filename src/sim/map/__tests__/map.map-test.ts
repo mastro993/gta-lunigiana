@@ -337,6 +337,53 @@ const VILLAGES = {
   Tirolo: { x: -17769.6, y: 2181 }, // 1445480436
   Trebiano: { x: -16534.3, y: -6562.7 }, // 1193262135
   Villa: { x: -19057.5, y: 1930.1 }, // 1445480571
+  // Bagnone's part (#22), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
+  // other village and hamlet in its play area that the traffic graph reaches. Where a name is
+  // another part's already, the key says so and `district` gives the disc's name.
+  Bagnone: { x: -10825.9, y: 16999.5 }, // 61753579, 0.5 m from the issue's (-10826, 16999)
+  "Castiglione del Terziere": { x: -11065.3, y: 14737.7 }, // 1003630458, 46.1 m from the issue's (-11081, 14781)
+  Malgrate: { x: -12712.4, y: 16922.4 }, // 1003630483, 5.8 m from the issue's (-12714, 16928)
+  Virgoletta: { x: -12697.1, y: 15051 }, // 767528216, 176.8 m from the issue's (-12538, 15128)
+  Treschietto: { x: -9428.3, y: 19631.7 }, // 1003626833, 371.3 m from the issue's (-9796, 19580)
+  Vico: { x: -10161.5, y: 19718.1 }, // 305797946, 0.5 m from the issue's (-10162, 19718)
+  Corlaga: { x: -10750.6, y: 18877.5 }, // 1003626835, 0.6 m from the issue's (-10751, 18877)
+  Gabbiana: { x: -9299.4, y: 14020.2 }, // 996610603, 0.4 m from the issue's (-9299, 14020)
+  Lusana: { x: -8517.4, y: 14254.2 }, // 996611308, 0.4 m from the issue's (-8517, 14254)
+  Agnetta: { x: -11321.9, y: 18715.9 }, // 1003626841
+  Apella: { x: -5091, y: 17367.5 }, // 575098696
+  Baratti: { x: -9422.5, y: 13674.5 }, // 996611389
+  Canale: { x: -11825.2, y: 18767.9 }, // 3824025761
+  Canaletto: { x: -12468.5, y: 16582.3 }, // 1003630420
+  Canneto: { x: -10082.4, y: 20028.3 }, // 1003626855
+  Cassolana: { x: -9438.1, y: 13227.8 }, // 996611241
+  "Castello (Bagnone)": { x: -9687.6, y: 19614.8, district: "Castello" }, // 6780646610
+  Collesino: { x: -6877.8, y: 17345.7 }, // 1003630489
+  Compione: { x: -6663.1, y: 18727.7 }, // 1080443964
+  Corvarola: { x: -10527.6, y: 14083.4 }, // 996611101
+  Greciola: { x: -9485.4, y: 14395.1 }, // 996611327
+  "Groppo (Bagnone)": { x: -10299.3, y: 15671.7, district: "Groppo" }, // 996610816
+  Iera: { x: -7734.7, y: 18980.6 }, // 1080442412
+  "Il Piano": { x: -12952.7, y: 14399.2 }, // 1003630453
+  "La Montata": { x: -12991.7, y: 16807.1 }, // 1003630362
+  Leugio: { x: -11058.9, y: 18125.2 }, // 1003630449
+  "Località Ca' Giampietri": { x: -10398.6, y: 20440 }, // 5992632402
+  "Maestà dei Saldi": { x: -4825.6, y: 13529.5 }, // 1005310967
+  "Mochignano di Sopra": { x: -9953, y: 18276.6 }, // 1003630354
+  "Mochignano di Sotto": { x: -10120.4, y: 17852 }, // 1003630378
+  "Montale (Bagnone)": { x: -10335.3, y: 20544.9, district: "Montale" }, // 5986566730
+  Monterole: { x: -9850.5, y: 20408.6 }, // 1003626850
+  Nezzana: { x: -11446.5, y: 17093.8 }, // 1003630437
+  Orturano: { x: -11689.9, y: 17736.9 }, // 1003630457
+  Palestro: { x: -9121, y: 19580.4 }, // 6780646611
+  Pastina: { x: -9774.9, y: 17050.5 }, // 1003630425
+  Pieve: { x: -9617, y: 15419 }, // 1003630476
+  Querceta: { x: -9478.3, y: 19767.2 }, // 6779954516
+  Stazzone: { x: -10759.1, y: 19344.8 }, // 1003626845
+  "Valle (Bagnone)": { x: -9106.6, y: 19417.5, district: "Valle" }, // 6780646613
+  Vespeno: { x: -10280.6, y: 14905.9 }, // 1003630428
+  "Via della Stazione": { x: -11933.2, y: 16540.4 }, // 1003630363
+  "Vico Valle": { x: -10459.1, y: 20551.5 }, // 1003626846
+  "Villa di Panicale": { x: -8100.1, y: 13027.2 }, // 996977792
 }
 
 test("bounds and heightmap cover the play area", () => {
@@ -350,8 +397,8 @@ test("bounds and heightmap cover the play area", () => {
   assert.ok(hm.x0 <= MAP.bounds.minX && hm.x0 + (hm.cols - 1) * hm.cell >= MAP.bounds.maxX)
   assert.ok(hm.y0 <= MAP.bounds.minY && hm.y0 + (hm.rows - 1) * hm.cell >= MAP.bounds.maxY)
   // The listed tiles' nodes, from the floor of the Gulf of La Spezia in Sarzana's box, past its play
-  // area (−11.0 m at (−22856, −8500), issue #20), to the Emilian ridge by Cima Belfiore (1856 m),
-  // none as low as the junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's,
+  // area (−11.0 m at (−22856, −8500), issue #20), to the Emilian ridge at Monte La Nuda (1894.9 m
+  // at (8588, 13284), issue #22), none as low as the junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's,
   // which no tile holds, are 0 in the joined map.
   const listed = listedNodes(hm, MAP.tiles)
   for (let k = 0; k < data.length; k++) {
@@ -672,8 +719,14 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   assert.ok(near(STATION, 30) && near(ALTO, 60))
   // Sarzana's and Arcola's town nodes stand in their pedestrian centres (OSM highway=pedestrian,
   // walked as paths): Via Circonvallazione passes 106.1 m north of Sarzana's, a residential street
-  // (way 1116520102) 87.5 m west-south-west of Arcola's.
-  const reach: Readonly<Record<string, number>> = { Sarzana: 110, Arcola: 90 }
+  // (way 1116520102) 87.5 m west-south-west of Arcola's. Castiglione del Terziere's lanes are paths
+  // too (OSM ways 462517204 and 1204961998): the road, Via Chiappucci (way 66745286), ends 133.5 m
+  // north-north-east of its node.
+  const reach: Readonly<Record<string, number>> = {
+    Sarzana: 110,
+    Arcola: 90,
+    "Castiglione del Terziere": 140,
+  }
   for (const [name, p] of Object.entries(VILLAGES))
     assert.ok(near(p, reach[name] ?? 80), `no traffic near ${name}`)
   const traffic = new Set(graph.trafficEdges)
@@ -986,7 +1039,8 @@ test("road names, classes, styles, area kinds and districts", () => {
   )
   assert.equal(districtAt(STATION.x, STATION.y).name, "Monzone (Stazione)")
   assert.equal(districtAt(ALTO.x, ALTO.y).name, "Monzone Alto")
-  for (const [name, p] of Object.entries(VILLAGES)) assert.equal(districtAt(p.x, p.y).name, name)
+  for (const [name, p] of Object.entries(VILLAGES))
+    assert.equal(districtAt(p.x, p.y).name, "district" in p ? p.district : name)
   assert.ok(MAP.districts.includes(districtAt(MAP.bounds.maxX, MAP.bounds.minY))) // far corner: nearest rim
   // Regression: by the nearest rim, the HUD named Vinca on the summits above it; a wide Balzone disc then took Vinca's hairpins.
   for (const name of [
@@ -1041,6 +1095,23 @@ test("road names, classes, styles, area kinds and districts", () => {
     [980696353, "Forte Bastia"],
     [9485751677, "Monte Grosso"],
     [10555505668, "Monte Boscoleto"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM node`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+  }
+  // Issue #22: the ridge's four peaks and five passes name their own districts, found by their OSM
+  // nodes (Monte Sillara and Passo di Badignana the issue's acceptance).
+  for (const [id, name] of [
+    [26863972, "Monte Sillara"],
+    [1453565765, "Nuda di Iera"],
+    [279599290, "Monte Matto"],
+    [279303239, "Monte Brusà"],
+    [388404621, "Passo di Badignana"],
+    [388404497, "Passo delle Guadine"],
+    [388404897, "Passo Compione"],
+    [402377446, "Valico di Collesino"],
+    [1011214347, "Passo della Colletta"],
   ] as const) {
     const p = MAP.pois.find((q) => q.id === id)
     assert.ok(p !== undefined, `${name}'s OSM node`)

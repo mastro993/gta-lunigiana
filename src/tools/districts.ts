@@ -119,6 +119,20 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Forte Bastia", x: -20850, y: -2468, r: 200 }, // castle 980696353: the fort (its wall 157086371; NC5's four houses and two sheds within 46 m) and its hilltop to about its 250 m contour, inside 200 m on 12 of 16 rays (125–300 m out); with its rim it names 196 buildings and 21 parked spots out to 731 m, along Via Bastia, the road OSM names Forte Bastia and the SP16
   { name: "Monte Grosso", x: -13587, y: 1920, r: 200 }, // peak 9485751677 (665 m): the wooded dome to about its 600 m contour, inside 200 m on 10 of 16 rays (115–330 m out), the ridge north-west holding 600 m to 530 m
   { name: "Monte Boscoleto", x: -12720, y: 675, r: 150 }, // peak 10555505668 (599 m): the wooded top to about its 560 m contour, inside 150 m on 12 of 16 rays (80–195 m out), the ridges west-north-west and east-south-east holding it to 495 and 370 m
+  // Bagnone's part (#22): on their OSM nodes, each radius the median, to 10 m, over 16 rays (every
+  // 22.5 degrees) of the distance out to where the built terrain stands 60 m above or below the node:
+  // a summit's cone, a col's notch between its flanks. None reaches a village's disc: the nearest,
+  // the Valico di Collesino's, stands 26 m short of Collesino's. The ridge's peaks and passes name
+  // the high ground the villages' rims, 4 km away, would otherwise name.
+  { name: "Monte Sillara", x: -5335.7, y: 22825, r: 140 }, // peak 26863972 (1861 m; the terrain 1858): the 60 m is out in 35-255 m, median 137
+  { name: "Nuda di Iera", x: -4838.7, y: 22288.9, r: 150 }, // peak 1453565765 (1840 m): the 60 m is out in 90-375 m, median 145
+  { name: "Monte Matto", x: -6981.7, y: 23532, r: 100 }, // peak 279599290 (1838 m): the 60 m is out in 65-345 m, median 98
+  { name: "Monte Brusà", x: -8741.2, y: 24684.6, r: 160 }, // peak 279303239 (1797 m): the 60 m is out in 105-275 m, median 160
+  { name: "Passo di Badignana", x: -7403.8, y: 24024.2, r: 210 }, // saddle 388404621 (1686 m): the 60 m is out in 75-685 m, median 213
+  { name: "Passo delle Guadine", x: -9058.4, y: 24974.5, r: 330 }, // saddle 388404497 (1681 m): the 60 m is out in 90 m to past 1.5 km (one ray), median 325; overlaps Monte Brusà's disc by 60 m, which districtAt settles by the closer rim
+  { name: "Passo Compione", x: -4559.2, y: 22071.8, r: 190 }, // saddle 388404897 (1794 m): the 60 m is out in 95-1330 m, median 190
+  { name: "Valico di Collesino", x: -6144.5, y: 17093.3, r: 180 }, // saddle 402377446 (775 m): the pass of the tertiary road; the 60 m is out in 110-555 m, median 183
+  { name: "Passo della Colletta", x: -11392.9, y: 22973.1, r: 320 }, // saddle 1011214347 (826 m): the pass of the forest track; the 60 m is out in 160-940 m, median 318
   // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
   // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
   { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west

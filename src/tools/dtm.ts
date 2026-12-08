@@ -94,10 +94,31 @@ export const loadGeoDtm = async (file: string): Promise<Dem> => {
 }
 
 /**
+ * Where each row of a DTM's cells lies in its arrays: row r holds columns `lo[r]` … `hi[r]`, cell
+ * (c, r) at index `base[r] + c`.
+ */
+export interface Spans {
+  readonly base: Int32Array
+  readonly lo: Int32Array
+  readonly hi: Int32Array
+}
+
+/** Every row of a `cols` × `rows` block whole, row-major: a mosaic's. */
+export const wholeRows = (cols: number, rows: number): Spans => ({
+  base: Int32Array.from({ length: rows }, (_, r) => r * cols),
+  lo: new Int32Array(rows),
+  hi: new Int32Array(rows).fill(cols - 1),
+})
+
+/**
  * The LiDAR DTM as `fetch-rt.ts` writes it: heights, dm, on `cols` × `rows` cells of `cell` m in
- * EPSG:3003 (Gauss-Boaga west), row-major from the cell centred on (`e0`, `n0`). Kept in decimetres,
- * as the files hold them: half the memory of metres in a Float32Array (405 MB of Lunigiana's 810),
- * and `METRES` gives each one's height as that Float32Array held it.
+ * EPSG:3003 (Gauss-Boaga west), row 0 south from the cell centred on (`e0`, `n0`). Kept in
+ * decimetres, as the files hold them: half the memory of metres in a Float32Array (405 MB of
+ * Lunigiana's 810), and `METRES` gives each one's height as that Float32Array held it. Each row
+ * holds only its `spans` (a mosaic's rows whole; the tiles' the cells their files span in it,
+ * `assembleTiles`), the heights read through `drawn`: the same spans, but a row holding no height
+ * reads the nearest row that holds some (`drawEdgesOn`). A height past its row's span is the
+ * span's nearest (`dtmHeight` clamps to it), and a source there NONE (`codeAt`).
  */
 export interface DtmData {
   readonly e0: number
@@ -105,10 +126,19 @@ export interface DtmData {
   readonly cols: number
   readonly rows: number
   readonly cell: number
+  readonly spans: Spans
+  readonly drawn: Spans
   readonly dm: Int16Array
-  /** Each cell's source, an index into `names` (`terrain-sources.ts`). */
+  /** Each cell's source, an index into `names` (`terrain-sources.ts`), laid out as `dm`. */
   readonly sources: { readonly names: ReadonlyArray<string>; readonly codes: Uint8Array }
 }
+
+/** The source code of cell (c, r) of `dtm`, NONE past its row's span. */
+export const codeAt = (
+  { spans: { base, lo, hi }, sources }: Pick<DtmData, "spans" | "sources">,
+  c: number,
+  r: number,
+): number => (c < lo[r]! || c > hi[r]! ? NONE : sources.codes[base[r]! + c]!)
 
 /**
  * Bilinear easting (`c` 0) or northing (1) at fractional cell (fx, fy) past node (ox, oy) of the
@@ -140,20 +170,39 @@ const bilinear = (
 const METRES = Float32Array.from({ length: 65536 }, (_, i) => (i - 32768) / 10)
 
 /**
- * Bilinear height, m, at fractional cell (fx, fy) of the DTM's `cols` × `rows` heights `dm`,
+ * Bilinear height, m, at fractional cell (fx, fy) of the DTM's `cols` × `rows` heights `dm`, read
+ * through its spans `base`, `lo` and `hi` (a cell past its row's span is the span's nearest),
  * clamped to its edge: `bilinear`'s sum from the raster's first node. Kept apart from `bilinear` so
  * V8 inlines it into the grid's 25 samples a node (through `bilinear`'s offsets it did not, and the
  * grid stage took 2.0 s of lucido's build rather than 0.85 s).
  */
-const dtmHeight = (dm: Int16Array, cols: number, rows: number, fx: number, fy: number) => {
+const dtmHeight = (
+  dm: Int16Array,
+  base: Int32Array,
+  lo: Int32Array,
+  hi: Int32Array,
+  cols: number,
+  rows: number,
+  fx: number,
+  fy: number,
+) => {
   const i = Math.min(cols - 2, Math.max(0, Math.floor(fx))),
     j = Math.min(rows - 2, Math.max(0, Math.floor(fy)))
   const tx = Math.min(1, Math.max(0, fx - i)),
     ty = Math.min(1, Math.max(0, fy - j))
-  const k = j * cols + i
+  const a = base[j]!,
+    al = lo[j]!,
+    ah = hi[j]!,
+    b = base[j + 1]!,
+    bl = lo[j + 1]!,
+    bh = hi[j + 1]!
   return (
-    (METRES[dm[k]! + 32768]! * (1 - tx) + METRES[dm[k + 1]! + 32768]! * tx) * (1 - ty) +
-    (METRES[dm[k + cols]! + 32768]! * (1 - tx) + METRES[dm[k + cols + 1]! + 32768]! * tx) * ty
+    (METRES[dm[a + Math.min(ah, Math.max(al, i))]! + 32768]! * (1 - tx) +
+      METRES[dm[a + Math.min(ah, Math.max(al, i + 1))]! + 32768]! * tx) *
+      (1 - ty) +
+    (METRES[dm[b + Math.min(bh, Math.max(bl, i))]! + 32768]! * (1 - tx) +
+      METRES[dm[b + Math.min(bh, Math.max(bl, i + 1))]! + 32768]! * tx) *
+      ty
   )
 }
 
@@ -161,7 +210,7 @@ const dtmHeight = (dm: Int16Array, cols: number, rows: number, fx: number, fy: n
 export const readDtm = (dir: string): DtmData => {
   const meta = JSON.parse(readFileSync(join(dir, "dtm.json"), "utf8")) as Omit<
     DtmData,
-    "dm" | "sources"
+    "dm" | "sources" | "spans" | "drawn"
   > & { readonly sources: ReadonlyArray<string> }
   const raw = inflateSync(readFileSync(join(dir, "dtm.bin")))
   const dm = new Int16Array(meta.cols * meta.rows)
@@ -173,7 +222,8 @@ export const readDtm = (dir: string): DtmData => {
   const codes = new Uint8Array(inflateSync(readFileSync(join(dir, "dtm-src.bin"))))
   if (codes.length !== dm.length)
     throw new Error(`${dir}/dtm-src.bin: ${codes.length} cells, not ${dm.length}`)
-  return { ...meta, dm, sources: { names: meta.sources, codes } }
+  const spans = wholeRows(meta.cols, meta.rows)
+  return { ...meta, spans, drawn: spans, dm, sources: { names: meta.sources, codes } }
 }
 
 /** What of a region its terrain's files depend on: whether it has its own mosaic, its tiles, its box and anchor, and whether the game ships it. */
@@ -215,13 +265,12 @@ export const readTiles = (dir: string, region: TerrainOf): DtmData => {
         dr = (need.n0 - dtm.n0) / dtm.cell
       for (let r = 0; r < need.rows; r++)
         for (let c = 0; c < need.cols; c++)
-          if (dtm.sources.codes[(dr + r) * dtm.cols + dc + c] === NONE)
+          if (codeAt(dtm, dc + c, dr + r) === NONE)
             throw new Error(
               `tile ${i}_${j} has no terrain at EPSG:3003 ${need.e0 + dtm.cell * c}, ${need.n0 + dtm.cell * r}: run fetch-rt for its part`,
             )
     }
-  drawEdgesOn(dtm)
-  return dtm
+  return drawEdgesOn(dtm)
 }
 
 /**
@@ -252,13 +301,14 @@ export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
         latLonToGaussBoaga(...fromLocal(lx0 + i * PROJ_STEP, ly0 + j * PROJ_STEP)),
         2 * (j * lcols + i),
       )
-  const { e0, n0, cell: dc, cols: dcols, rows: drows, dm, sources } = dtm
+  const { e0, n0, cell: dc, cols: dcols, rows: drows, dm } = dtm,
+    { base, lo, hi } = dtm.drawn
   const at = (x: number, y: number) => {
     const fx = (x - rx) / PROJ_STEP,
       fy = (y - ry) / PROJ_STEP
     const e = bilinear(lattice, lcols, lrows, fx, fy, 0, ri, rj),
       n = bilinear(lattice, lcols, lrows, fx, fy, 1, ri, rj)
-    return dtmHeight(dm, dcols, drows, (e - e0) / dc, (n - n0) / dc)
+    return dtmHeight(dm, base, lo, hi, dcols, drows, (e - e0) / dc, (n - n0) / dc)
   }
   const nearest = (x: number, y: number) => {
     const fx = (x - rx) / PROJ_STEP,
@@ -267,7 +317,7 @@ export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
       n = bilinear(lattice, lcols, lrows, fx, fy, 1, ri, rj)
     const c = Math.min(dcols - 1, Math.max(0, Math.round((e - e0) / dc))),
       r = Math.min(drows - 1, Math.max(0, Math.round((n - n0) / dc)))
-    return r * dcols + c
+    return [c, r] as const
   }
   const grid = (span: Span): Grid => {
     const g = gridLattice(ground),
@@ -321,7 +371,7 @@ export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
           for (let k = 0; k < side; k++, q++) {
             const e = ea[q]! * uy + eb[q]! * ty,
               n = na[q]! * uy + nb[q]! * ty
-            sum += dtmHeight(dm, dcols, drows, (e - e0) / dc, (n - n0) / dc)
+            sum += dtmHeight(dm, base, lo, hi, dcols, drows, (e - e0) / dc, (n - n0) / dc)
           }
           sums[c] = sum
         }
@@ -330,17 +380,21 @@ export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
     }
     return { ...g, z: out, span }
   }
-  return { at, grid, source: sourceOf(sources, nearest) }
+  return { at, grid, source: sourceOf(dtm, nearest) }
 }
 
 /**
- * The source of the cell `nearest` gives at a point, in a closure of its own: built beside `at`,
- * it shared its scope, and the codes (202 MB of Lunigiana's) stayed as long as the heights.
+ * The source of the cell `nearest` gives at a point (its column and row), in a closure of its own:
+ * built beside `at`, it shared its scope, and the codes (202 MB of Lunigiana's) stayed as long as
+ * the heights.
  */
 const sourceOf =
-  ({ names, codes }: DtmData["sources"], nearest: (x: number, y: number) => number) =>
+  (
+    { spans, sources }: Pick<DtmData, "spans" | "sources">,
+    nearest: (x: number, y: number) => readonly [number, number],
+  ) =>
   (x: number, y: number) =>
-    names[codes[nearest(x, y)]!]!
+    sources.names[codeAt({ spans, sources }, ...nearest(x, y))]!
 
 /** The step, m, at which `sourceAreas` samples the play area: a 0.01 ha cell keeps a part under a million samples. */
 const AREA_STEP = 10

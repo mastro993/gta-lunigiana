@@ -6,9 +6,9 @@ import { districtAt, inPlay, MAP } from "../../sim/map/index.ts"
 import { fitMap, wholeMap } from "../map-view.ts"
 import { mapLabels, PLACES } from "../worldmap.ts"
 
-test("places: the villages, hamlets and peaks the user asked for, one per name, each in play and in the HUD district of its name", () => {
-  // worldmap.map-test.ts checks that the full map draws them.
-  const names = new Set(PLACES.map((p) => p.name))
+test("places: the villages, hamlets and peaks the user asked for, one place each, each in play and in the HUD district of its name", () => {
+  // worldmap.map-test.ts checks that the full map draws them, and that two places of one name far
+  // apart are two.
   for (const name of [
     "Monzone",
     "Equi Terme",
@@ -22,8 +22,7 @@ test("places: the villages, hamlets and peaks the user asked for, one per name, 
     "Monte Sagro",
     "Pizzo d'Uccello",
   ])
-    assert.ok(names.has(name), name)
-  assert.equal(names.size, PLACES.length, "one label per name")
+    assert.equal(PLACES.filter((p) => p.name === name).length, 1, name)
   assert.ok(
     PLACES.filter((p) => p.major)
       .map((p) => p.name)
@@ -79,7 +78,7 @@ test("the whole map's names stay inside the room within the margins across, a ha
     const fit = fitMap({ bounds: MAP.bounds, width, height }),
       { frame, room } = fit
     for (const l of mapLabels(fit, (text, size) => (text.length * 1229 * size) / 2048)) {
-      const within = PLACES.find((p) => p.name === l.name)!.major ? room : frame
+      const within = l.place.major ? room : frame
       assert.ok(l.box.x0 >= within.x0 && l.box.x1 <= within.x1, `${l.name} at ${width}x${height}`)
     }
   }

@@ -4,6 +4,7 @@
 // in map-file.ts, for the tools that read a whole map) gives back every node, wall, tree, cover cell
 // and vector, in order (the trees in id order: merged by id, `mergeTrees` in trees.ts).
 import { createHash } from "node:crypto"
+import { deflateRawSync } from "node:zlib"
 
 import type { PixelBlock } from "../sim/collide.ts"
 import { encodeMap } from "../sim/map/format/global-file.ts"
@@ -123,8 +124,10 @@ export interface MapCut {
  * bakes complete (`tiles`). A wall or tree whose midpoint falls in a tile of the bounds' box left
  * off the list goes to the listed tile round it (`tilesRound`) nearest it, which a lookup there
  * reads, and the coarse grid's nodes there read what the game's lookups read: the nearest listed
- * node and cell. What the cut returns holds the packed tiles, the vectors and the global map's
- * sparse parts alone, so the dense layers can go once the cut is done. Deterministic.
+ * node and cell. What the cut returns holds the packed tiles (deflated, at level 1: Lunigiana's 220
+ * with Bagnone's part took about 0.34 GB unstamped, through the cut, the bake and the write), the
+ * vectors and the global map's sparse parts alone, so the dense layers can go once the cut is done.
+ * Deterministic.
  */
 export const cutMap = (map: BuiltMap, name: string): MapCut => {
   const { cell, cols, rows, x0, y0, ax, ay, data } = map.heightmap
@@ -321,7 +324,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         cover,
         vectors: NO_VECTORS,
       })
-      files.set(tileKey(i, j), tile.file)
+      files.set(tileKey(i, j), deflateRawSync(tile.file, { level: 1 }))
       for (const [part, bytes] of Object.entries(tile.sizes))
         sizes[part] = (sizes[part] ?? 0) + bytes
       list.push({ i, j, zmin, zmax })

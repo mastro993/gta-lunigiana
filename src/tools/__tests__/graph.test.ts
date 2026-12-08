@@ -51,3 +51,30 @@ test("buildGraph drops a dead end's tip on the running track from traffic and wa
   assert.deepEqual(roadsOf(railed, railed.traffic), new Set([1, 2, 3, 4]))
   assert.deepEqual(roadsOf(railed, railed.walk), new Set([1, 2, 3, 4]))
 })
+
+// Regression: Bagnone's path 542096989 ends on the play area's edge 8.06 m past its last vertex, and
+// the 8 m that a dead end on the edge stops short put the new end a few cm from that vertex: two
+// nodes at one point (to 0.1 m) with an edge of no length between them, which the map's check of
+// the graph (every edge has a length) caught.
+test("buildGraph's dead end on the edge stops at the vertex it would stop within a cell of, not at a node beside it", () => {
+  const roads = [
+    {
+      ...road(1, []),
+      // the last segment is 8.03 m: the trim's end lands 3 cm past vertex b
+      pts: [
+        { x: 0, y: 0, id: "a" },
+        { x: 0, y: 20, id: "b" },
+        { x: 0, y: 28.03 },
+      ],
+    },
+  ]
+  const g = buildGraph(roads, () => true)
+  assert.deepEqual(g.xy, [0, 0, 0, 20])
+  assert.deepEqual(g.edges, [0, 1, 0])
+  // 0.2 m farther in the trim keeps its own node
+  const apart = buildGraph(
+    [{ ...roads[0]!, pts: [roads[0]!.pts[0]!, roads[0]!.pts[1]!, { x: 0, y: 28.2 }] }],
+    () => true,
+  )
+  assert.deepEqual(apart.xy, [0, 0, 0, 20, 0, 20.2])
+})

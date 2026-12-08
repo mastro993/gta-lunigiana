@@ -74,18 +74,35 @@ const heap = (z: Float64Array) => {
 
 /**
  * Priority-flood of `z` (`cols` × `rows`, in place) from its edge and the nodes `outside` the grid:
- * a node first reached from a lower one is raised just above it. Its own function, so the flood's
- * heap and marks go before the routing allocates.
+ * a node first reached from a lower one is raised just above it, each node reached marked in `seen`
+ * (zeros when given). Its own function, so the flood's heap goes before the routing allocates. A
+ * node outside is pushed only beside one that is not: one among outside nodes alone reaches none the
+ * flood has not seen, and pushing every one (an L's notches, the sea) took the heap to 21.6 million
+ * nodes on Lunigiana's grid with Bagnone's part, 0.4 GB of it, and the build's resident memory
+ * 0.7 GB higher.
  */
-const flood = (z: Float64Array, cols: number, rows: number, outside: (n: number) => boolean) => {
-  const seen = new Uint8Array(cols * rows)
+const flood = (
+  z: Float64Array,
+  cols: number,
+  rows: number,
+  outside: (n: number) => boolean,
+  seen: Uint8Array,
+) => {
   const open = heap(z)
+  /** Whether a neighbour of node (i, j) on the grid is not outside. */
+  const besideInside = (i: number, j: number) => {
+    for (let b = Math.max(0, j - 1); b <= Math.min(rows - 1, j + 1); b++)
+      for (let a = Math.max(0, i - 1); a <= Math.min(cols - 1, i + 1); a++)
+        if (!outside(b * cols + a)) return true
+    return false
+  }
   for (let n = 0; n < cols * rows; n++) {
     const i = n % cols,
-      j = (n - i) / cols
-    if (i > 0 && j > 0 && i < cols - 1 && j < rows - 1 && !outside(n)) continue
+      j = (n - i) / cols,
+      out = outside(n)
+    if (i > 0 && j > 0 && i < cols - 1 && j < rows - 1 && !out) continue
     seen[n] = 1
-    open.push(n)
+    if (!out || besideInside(i, j)) open.push(n)
   }
   while (open.size > 0) {
     const n = open.pop(),
@@ -105,12 +122,20 @@ const flood = (z: Float64Array, cols: number, rows: number, outside: (n: number)
   }
 }
 
-/** Area flowing in from beyond the grid, km², added at the node nearest (x, y): a stream's first sample inside it. */
+/**
+ * Area flowing in from beyond the grid, km²: where its stream crosses the grid's edge or a notch's
+ * (x, y), and the stream's profiles (`along`: its water in play and beyond it), the sample of which
+ * nearest the crossing, INSET m inside the grid, takes it.
+ */
 export interface Inflow {
   readonly x: number
   readonly y: number
   readonly km2: number
+  readonly along: ReadonlyArray<Profile>
 }
+
+/** How far inside the grid an inflow's sample lies, m: past the edge nodes, which drain off it. */
+const INSET = 12
 
 /**
  * Upstream area (km²) at every sample of each profile in `wp`, from grid `g` before carving, whose
@@ -120,8 +145,8 @@ export interface Inflow {
  * water is burned in BURN m under its own profile, the grid filled so every node drains (its edge
  * the outlet), each node routed to its steepest lower neighbour (D8) and the 4 m cells accumulated
  * downstream. Area flowing in from beyond the grid counts only as `inflows` give it, carried down
- * from their nodes like their own. A node `listed` leaves out (0:
- * one no listed tile holds, in an L's notch, or the sea's) is beyond the grid too, and never read: an
+ * from where each stream comes in like their own. A node `listed` does not mark 1 (one no listed
+ * tile holds, in an L's notch, or the sea's) is beyond the grid too, and never read: an
  * outlet below any ground, so the listed nodes beside it are an edge, as the grid's outermost are,
  * and the rivers reaching the sea drain into it.
  * `beyond` is the water the play area's outline cut off, on the grid's ground (each 2 m sample at
@@ -141,7 +166,7 @@ export const catchments = (
   const { cols, rows, cell } = g,
     [oi, oj] = anchorNode(g)
   const z = g.z // burned, filled and accumulated in place: the grid is the build's uncarved copy
-  const outside = (n: number) => listed?.[n] === 0
+  const outside = (n: number) => listed !== undefined && listed[n] !== 1
   // An outlet below every listed node: the flood raises none beside it, D8 drains each of those out
   // of the grid into it, and it routes nothing on, so a listed node beside it gathers what an edge
   // node would.
@@ -159,6 +184,50 @@ export const catchments = (
       for (let di = -1; di <= 1; di++) if (outside(n + dj * cols + di)) return true
     return false
   }
+  const xOf = (n: number) => g.x0 + (n % cols) * cell,
+    yOf = (n: number) => g.y0 + Math.floor(n / cols) * cell
+  /** The listed node at (x, y), −1 where the grid holds no listed node within half a cell of it. */
+  const nodeIn = (x: number, y: number): number => {
+    const n = nodeOf(x, y)
+    const near = Math.abs(xOf(n) - x) <= cell / 2 && Math.abs(yOf(n) - y) <= cell / 2
+    return near && !outside(n) ? n : -1
+  }
+  /** Whether (x, y), at node `n`, lies INSET m from every node water leaves the grid at, along either axis. */
+  const inset = (x: number, y: number, n: number): boolean => {
+    const ci = n % cols,
+      cj = (n - ci) / cols,
+      r = Math.ceil(INSET / cell)
+    for (let j = Math.max(0, cj - r); j <= Math.min(rows - 1, cj + r); j++)
+      for (let i = Math.max(0, ci - r); i <= Math.min(cols - 1, ci + r); i++) {
+        const m = j * cols + i
+        if (outside(m) || !atOutlet(m)) continue
+        if (Math.max(Math.abs(xOf(m) - x), Math.abs(yOf(m) - y)) < INSET) return false
+      }
+    return true
+  }
+  /**
+   * The node each inflow comes in at: its stream's sample nearest its crossing, INSET m inside the
+   * grid. None where the crossing lies on no edge of the grid's (a box or a notch's side) or no
+   * sample is inside: another region's grid holds the point inside it (the coast's, the Magra's
+   * mouth) or not at all, and a point the grid has grown past is no way in (Bagnone's part made
+   * Lunigiana's north edge at y 13000 ground, and the Magra's heads came in nowhere).
+   */
+  const entries = inflows.flatMap(({ x, y, km2, along }) => {
+    const at = nodeIn(x, y)
+    if (at < 0 || !atOutlet(at)) return []
+    let best = -1,
+      least = Infinity
+    for (const p of along)
+      for (let k = 0; k < p.x.length; k++) {
+        const px = p.x[k]!,
+          py = p.y[k]!,
+          n = nodeIn(px, py)
+        if (n < 0 || !inset(px, py, n)) continue
+        const d = Math.hypot(px - x, py - y)
+        if (d < least) [best, least] = [n, d]
+      }
+    return best < 0 ? [] : [{ n: best, km2 }]
+  })
   /**
    * Burns profile `p` BURN m under its surface, made monotone downstream along each stretch of it on
    * listed nodes (the play area's water is already, so it burns as it always did; the water beyond
@@ -189,13 +258,16 @@ export const catchments = (
   const owner = new Int16Array(cols * rows).fill(-1)
   wp.forEach((p, w) => burn(p, (n) => (owner[n] = owner[n] === -1 || owner[n] === w ? w : -2)))
   for (const p of beyond) burn(p)
-  flood(z, cols, rows, outside)
+  // The routing's inflow counts are the flood's marks first: a byte a node once, not twice (73 MB on
+  // Lunigiana's grid with Bagnone's part).
+  const inflow = new Uint8Array(cols * rows)
+  flood(z, cols, rows, outside, inflow)
+  inflow.fill(0)
   // D8: each inner node drains to its steepest lower neighbour (`to`: its direction, the index of
   // (di, dj) in the 3 × 3 block, row by row; −1 for none); edge nodes and those beyond the grid
   // leave it.
   const step = [-cols - 1, -cols, -cols + 1, -1, 0, 1, cols - 1, cols, cols + 1]
-  const to = new Int8Array(cols * rows).fill(-1),
-    inflow = new Uint8Array(cols * rows)
+  const to = new Int8Array(cols * rows).fill(-1)
   for (let j = 1; j < rows - 1; j++)
     for (let i = 1; i < cols - 1; i++) {
       const n = j * cols + i
@@ -220,7 +292,7 @@ export const catchments = (
   // The routing read the last of the ground: each node's area takes its place (the 312 MB of
   // Lunigiana's 39 million nodes a grid of their own took).
   const area = z.fill((cell * cell) / 1e6)
-  for (const { x, y, km2 } of inflows) area[nodeOf(x, y)]! += km2
+  for (const { n, km2 } of entries) area[n]! += km2
   for (let top = area.length - 1; top >= 0; top--) {
     if (inflow[top] !== 0) continue
     for (let n = top; to[n]! >= 0;) {

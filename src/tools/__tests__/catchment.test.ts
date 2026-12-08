@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { test } from "node:test"
 
-import { catchments } from "../catchment.ts"
+import { catchments, type Inflow } from "../catchment.ts"
 import type { Profile } from "../profile-fit.ts"
 import type { Grid } from "../terrain.ts"
 
@@ -208,7 +208,7 @@ test("catchments: a river cut short of the grid's edge drains on down the water 
       [river, side],
       ids,
       undefined,
-      [{ x: 12, y: 80, km2: 50 }],
+      [{ x: 0, y: 80, km2: 50, along: [river] }],
       beyond,
     )
   const [r, s] = run([
@@ -252,7 +252,7 @@ test("catchments: water coming in at the grid's edge is no outlet for the water 
       ["c", undefined],
     ],
     undefined,
-    [{ x: 12, y: 80, km2: 50 }],
+    [{ x: 0, y: 80, km2: 50, along: [above] }],
   )
   assert.ok(Math.max(...t!) < 1, `the tributary gathers ${Math.max(...t!)} km²`)
   assert.ok(
@@ -261,25 +261,39 @@ test("catchments: water coming in at the grid's edge is no outlet for the water 
   )
 })
 
-test("catchments: an inflow from beyond the grid is carried down its stream from its node, and only there", () => {
-  const wp = [
-    profile([
-      [8, 80],
-      [392, 80],
-    ]),
-  ]
-  const ids = [["a", "b"]]
-  const fresh = () => ({ ...grid, z: Float64Array.from(grid.z) })
-  const [plain] = catchments(fresh(), wp, ids)
-  const [fed] = catchments(fresh(), wp, ids, undefined, [{ x: 40, y: 80, km2: 12.5 }])
-  const k40 = wp[0]!.x.indexOf(40)
-  // Above the inflow's node the stream gathers its own ground alone; from it on, 12.5 km² more.
-  assert.equal(fed![k40 - 4], plain![k40 - 4])
-  for (let k = k40; k < wp[0]!.x.length; k++)
-    assert.ok(
-      Math.abs(fed![k]! - plain![k]! - 12.5) < 1e-9,
-      `sample ${k}: ${fed![k]} - ${plain![k]}`,
-    )
+// Regression: Bagnone's part grew Lunigiana's grid north of y 13000, where the Magra's, the
+// Taverone's and the Rosaro's heads came in, and as their points lay off the box's edge they came in
+// nowhere: the Magra left the play area with 1,148 km² of its 1,619 (issue #22).
+test("catchments: an inflow comes in down its stream where it crosses a notch's edge, 12 m inside the grid, and nowhere at a point the grid holds ground round", () => {
+  // The plane above with its north-west corner unlisted (x ≤ 100, y > 120), as an L's notch is, and
+  // a stream coming out of it south along x 40, then east along y 80 to the grid's east edge.
+  const inNotch = (n: number) => n % cols <= 25 && Math.floor(n / cols) > 30
+  const listed = Uint8Array.from({ length: cols * rows }, (_, n) => (inNotch(n) ? 0 : 1))
+  const stream = profile([
+    [40, 156],
+    [40, 80],
+    [392, 80],
+  ])
+  const run = (inflows: ReadonlyArray<Inflow>) =>
+    catchments(
+      { ...grid, z: Float64Array.from(grid.z) },
+      [stream],
+      [["head", "mouth"]],
+      listed,
+      inflows,
+    )[0]!
+  const plain = run([])
+  const inflow = (y: number) => [{ x: 40, y, km2: 12.5, along: [stream] }]
+  // Across the notch's edge (its listed nodes at y 120), it comes in at the stream's sample 12 m
+  // inside, y 108, carried on from there; 8 m upstream the stream gathers its own ground alone.
+  const fed = run(inflow(120)),
+    entry = stream.y.indexOf(108)
+  assert.equal(fed[entry - 4], plain[entry - 4])
+  for (let k = entry; k < stream.x.length; k++)
+    assert.ok(Math.abs(fed[k]! - plain[k]! - 12.5) < 1e-9, `sample ${k}: ${fed[k]} - ${plain[k]}`)
+  // The grid holds ground all round (40, 100), and none at (40, 140), in the notch: neither is a way in.
+  assert.deepEqual(run(inflow(100)), plain)
+  assert.deepEqual(run(inflow(140)), plain)
 })
 
 // The sea (issue #13): Liguria's DTM reads its water up to 2.7 m over the marinas, over the shore of

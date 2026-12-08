@@ -5,7 +5,8 @@
 import type { Grid } from "./terrain.ts"
 
 /**
- * Marching squares over the blocked cells (centres = samples, outside = free): closed loops of
+ * Marching squares over the blocked cells, those `blocked` marks with `bit` (centres = samples,
+ * outside = free): closed loops of
  * crossing points midway between blocked and free centres, blocked side on the left. At saddles
  * the diagonal blocked corners join, so one-cell diagonal strips (streams) stay one loop. Yields
  * loops of [x, y] in metres (first point repeated last), each from its lowest crossing id, one at a
@@ -16,12 +17,13 @@ import type { Grid } from "./terrain.ts"
 export function* traceLoops(
   g: Pick<Grid, "cell" | "cols" | "rows" | "x0" | "y0">,
   blocked: Uint8Array,
+  bit = 1,
 ): Generator<Array<readonly [number, number]>> {
   const cw = g.cols - 1,
     ch = g.rows - 1,
     c = g.cell
   const b = (i: number, j: number) =>
-    i < 0 || j < 0 || i >= cw || j >= ch ? 0 : blocked[j * cw + i]!
+    i < 0 || j < 0 || i >= cw || j >= ch || (blocked[j * cw + i]! & bit) === 0 ? 0 : 1
   // Crossing ids: edge between centres (i,j)-(i+1,j) -> h, (i,j)-(i,j+1) -> v.
   const hId = (i: number, j: number) => ((j + 1) * (cw + 2) + i + 1) * 2,
     vId = (i: number, j: number) => hId(i, j) + 1

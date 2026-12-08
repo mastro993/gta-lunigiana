@@ -16,10 +16,19 @@ import {
   tileNeed,
   tilePath,
 } from "../dtm-tiles.ts"
-import { type DtmData, dtmDem, loadDtm, readDtm, readTiles, sourceAreas } from "../dtm.ts"
+import {
+  type DtmData,
+  dtmDem,
+  loadDtm,
+  readDtm,
+  readTiles,
+  sourceAreas,
+  wholeRows,
+} from "../dtm.ts"
 import { NONE } from "../fill-chain.ts"
 import { fromLocal, toLocal } from "../geometry.ts"
 import { gridLattice, makeGrid, type Span } from "../terrain.ts"
+import { cellHeight } from "./dtm-cells.ts"
 import { first, grown, points } from "./grounds.ts"
 
 /** The sources a DTM's cells are coded by, in `terrain-sources.ts`'s order. */
@@ -37,8 +46,19 @@ const dtm = (): DtmData => {
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++)
       dm[r * cols + c] = 2000 + 3 * c - 2 * r + ((c * 7919 + r * 104729) % 97)
-  const sources = { names: NAMES, codes: new Uint8Array(cols * rows) }
-  return { e0: Math.floor(e) - 401, n0: Math.floor(n) - 300, cols, rows, cell: 2, dm, sources }
+  const sources = { names: NAMES, codes: new Uint8Array(cols * rows) },
+    spans = wholeRows(cols, rows)
+  return {
+    e0: Math.floor(e) - 401,
+    n0: Math.floor(n) - 300,
+    cols,
+    rows,
+    cell: 2,
+    spans,
+    drawn: spans,
+    dm,
+    sources,
+  }
 }
 
 test("a DTM's grid windows are makeGrid's nodes on its sampler, bit for bit", () => {
@@ -122,7 +142,7 @@ const tempDir = (t: TestContext) => {
  * delta-coded from its first value, deflated) and dtm-src.bin (`codes`, deflated).
  */
 const write = (dir: string, d: DtmData, codes = d.sources.codes) => {
-  const { dm, sources, ...meta } = d
+  const { dm, sources, spans: _spans, drawn: _drawn, ...meta } = d
   const deltas = dm.map((v, k) => (k % d.cols === 0 ? v : v - dm[k - 1]!))
   writeFileSync(join(dir, "dtm.json"), JSON.stringify({ ...meta, sources: sources.names }))
   writeFileSync(join(dir, "dtm.bin"), deflateSync(Buffer.from(deltas.buffer)))
@@ -136,6 +156,8 @@ const tiny = (): DtmData => ({
   cols: 3,
   rows: 2,
   cell: 2,
+  spans: wholeRows(3, 2),
+  drawn: wholeRows(3, 2),
   dm: Int16Array.from([1203, 1198, 1250, -15, 0, 4321]),
   sources: { names: NAMES, codes: Uint8Array.from([0, 0, 2, 3, 1, 0]) },
 })
@@ -217,8 +239,9 @@ test("readTiles: the shipped map throws naming a listed tile with no file; a tes
   assert.deepEqual([dtm.e0, dtm.n0, dtm.cols, dtm.rows], Object.values(tileGrid(0, 0)))
   // The cell missing from 0_0's file, the one cell no file holds, holds the height west of it,
   // drawn on along its row.
-  const k = ((lack[1] - dtm.n0) / CELL) * dtm.cols + (lack[0] - dtm.e0) / CELL
-  assert.equal(dtm.dm[k], dtm.dm[k - 1])
+  const c = (lack[0] - dtm.e0) / CELL,
+    r = (lack[1] - dtm.n0) / CELL
+  assert.equal(cellHeight(dtm, c, r), cellHeight(dtm, c - 1, r))
 })
 
 test("readTiles: the shipped map throws naming a tile and the cell its file lacks within the box, not one past it", (t) => {

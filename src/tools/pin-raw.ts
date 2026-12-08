@@ -4,9 +4,10 @@
 // or, for an account that cannot publish `REPO`'s releases, of its fork, which the entries then
 // name (`from`) until `mirror-raw` copies them on merge (`pinRepo`). The tag is `raw-YYYYMMDD`
 // (today, UTC), or `raw-YYYYMMDD-2`, `-3`… when either repository has it or a release would pass
-// GitHub's 1000 assets. `gh release create` makes it a
-// draft, uploads, then publishes. Each file's asset then goes into data/raw.lock.json; nothing else
-// changes. Assets are never replaced, so an old lock
+// GitHub's 1000 assets. `gh release create` makes it a draft with no files, `gh release upload` sends
+// them UPLOAD_BATCH at a time (a batch GitHub refuses again after RETRY_WAITS; the draft is deleted
+// when one never goes), and `gh release edit` publishes it. Each file's asset then goes into
+// data/raw.lock.json; nothing else changes. Assets are never replaced, so an old lock
 // still fetches what it pinned. It uploads nothing while data/raw and the lock disagree in a way only
 // a person can settle (`planPin`).
 
@@ -33,6 +34,32 @@ import {
 
 /** GitHub's limit on a release's assets. */
 export const MAX_ASSETS = 1000
+/**
+ * How many files one `gh release upload` sends, and the pause after each batch, ms: about 60 a
+ * minute, under GitHub's secondary rate limit on content creation. On 2026-12-08 a single
+ * `gh release create` of 352 files met it (HTTP 403) four times running.
+ */
+export const UPLOAD_BATCH = 20
+export const UPLOAD_PAUSE = 20_000
+/** How long to wait before sending a refused batch again, ms, each time in turn. */
+export const RETRY_WAITS: ReadonlyArray<number> = [60_000, 180_000, 600_000]
+
+/** Blocks for `ms` milliseconds: `gh` runs synchronously, and so does the pin. */
+const sleep = (ms: number): void => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/** Runs `send`, and again after each of RETRY_WAITS while it throws; throws the last error. */
+const withRetries = (send: () => void, wait: (ms: number) => void): void => {
+  for (let k = 0; ; k++)
+    try {
+      send()
+      return
+    } catch (error) {
+      if (k >= RETRY_WAITS.length) throw error
+      wait(RETRY_WAITS[k]!)
+    }
+}
 
 /**
  * The release notes: what the release holds, that it is changed from its sources, and the credits
@@ -135,8 +162,8 @@ const tagsOf = (repo: string, run: Gh): Array<string> =>
 
 /**
  * Uploads what `planPin` finds in `raw` through `run` to releases of `repo` (`REPO` or its fork,
- * `pinRepo`) for `day` (YYYYMMDD) and writes the lock at `lockPath` after each release. Throws,
- * uploading nothing, on any problem.
+ * `pinRepo`) for `day` (YYYYMMDD) and writes the lock at `lockPath` after each release, `wait`
+ * pausing between batches and before a retry. Throws, uploading nothing, on any problem.
  */
 export const pinRaw = (
   raw: string,
@@ -145,6 +172,7 @@ export const pinRaw = (
   day: string,
   repo: string,
   log: (line: string) => void = console.log,
+  wait: (ms: number) => void = sleep,
 ): void => {
   let lock = readLock(lockPath)
   const local = digests(raw)
@@ -184,16 +212,46 @@ export const pinRaw = (
         "release",
         "create",
         tag,
-        ...files,
         "--title",
         tag,
         "--notes",
         NOTES,
+        "--draft",
         "--prerelease",
         "--latest=false",
         "--repo",
         repo,
       ])
+      try {
+        for (let i = 0; i < files.length; i += UPLOAD_BATCH) {
+          if (i > 0) wait(UPLOAD_PAUSE)
+          const batch = files.slice(i, i + UPLOAD_BATCH)
+          // A retry replaces what a refused batch got through: the draft is no one's yet.
+          let first = true
+          withRetries(
+            () => {
+              run([
+                "release",
+                "upload",
+                tag,
+                ...batch,
+                ...(first ? [] : ["--clobber"]),
+                "--repo",
+                repo,
+              ])
+              first = false
+            },
+            (ms) => {
+              first = false
+              wait(ms)
+            },
+          )
+        }
+        run(["release", "edit", tag, "--draft=false", "--repo", repo])
+      } catch (error) {
+        run(["release", "delete", tag, "--yes", "--repo", repo])
+        throw error
+      }
       const pinned: Record<string, Entry> = {}
       for (const path of chunk) {
         const { sha256, bytes, source } = lock[path]!,

@@ -20,6 +20,7 @@ import {
   assetName,
   digestOf,
   dropRaw,
+  LOCK_PATH,
   type Lock,
   rawFiles,
   readLock,
@@ -49,7 +50,7 @@ const scratch = (files: Record<string, string> = {}) => {
   return { raw, lock: join(dir, "raw.lock.json") }
 }
 
-test("a lock is written sorted by path, its fields in a fixed order, and read back", () => {
+test("a lock is written sorted by path, one entry to a line, and read back", () => {
   const { lock } = scratch()
   assert.deepEqual(readLock(lock), {})
   const entries: Lock = {
@@ -76,48 +77,146 @@ test("a lock is written sorted by path, its fields in a fixed order, and read ba
   assert.equal(
     readFileSync(lock, "utf8"),
     `{
-  "lunigiana.osm.gz": {
-    "sha256": "${SHA}",
-    "bytes": 3,
-    "asset": "raw-20261030/lunigiana.osm.gz",
-    "source": "osm"
-  },
-  "osm/cesena.osm.gz": {
-    "sha256": "${SHA}",
-    "bytes": 4,
-    "asset": "raw-20261208/osm.cesena.osm.gz",
-    "from": "contributor/gta-lunigiana",
-    "source": "osm"
-  },
-  "rt/ucs.json.gz": {
-    "sha256": "${SHA}",
-    "bytes": 5,
-    "source": "https://example.org/wfs, fetched 2026-10-30"
+  "segments": [
+    "osm",
+    "https://example.org/wfs, fetched 2026-10-30"
+  ],
+  "sources": [
+    [0],
+    [1]
+  ],
+  "tags": [
+    "raw-20261030",
+    "contributor/gta-lunigiana/raw-20261208"
+  ],
+  "files": {
+    "lunigiana.osm.gz": ["${SHA}",3,0,0],
+    "osm/cesena.osm.gz": ["${SHA}",4,0,1],
+    "rt/ucs.json.gz": ["${SHA}",5,1]
   }
 }
 `,
   )
   assert.deepEqual(readLock(lock), entries)
+  writeLock({}, lock)
+  assert.equal(
+    readFileSync(lock, "utf8"),
+    '{\n  "segments": [],\n  "sources": [],\n  "tags": [],\n  "files": {}\n}\n',
+  )
+  assert.deepEqual(readLock(lock), {})
 })
 
-test("a lock entry that is neither pinned nor fetched fails to read", () => {
+test("a lock holds each step of the sources, each source and each release once, and an asset named other than its path's", () => {
   const { lock } = scratch()
-  const pinned = { sha256: SHA, bytes: 3, asset: "raw-20261030-2/a.bin", source: "s" }
-  for (const [label, file] of [
-    ["a short hash", { "a.bin": { ...pinned, sha256: "abc" } }],
-    ["a half-written pin", { "a.bin": { source: "s", sha256: SHA } }],
-    ["a source alone", { "a.bin": { source: "s" } }],
-    ["an empty source", { "a.bin": { ...pinned, source: "" } }],
-    ["an asset outside a raw release", { "a.bin": { ...pinned, asset: "v1.0/a.bin" } }],
-    ["a fork that is not owner/repo", { "a.bin": { ...pinned, from: "contributor" } }],
-    ["a fork outside owner/repo's names", { "a.bin": { ...pinned, from: "contributor/.." } }],
-    ["a fork owner that reads as a flag", { "a.bin": { ...pinned, from: "-R/x" } }],
-    ["a fork on a fetched entry", { "a.bin": { source: "s", sha256: SHA, bytes: 3, from: "a/b" } }],
-    ["a path out of data/raw", { "../a.bin": pinned }],
-    ["a dotfile", { "rt/.DS_Store": pinned }],
+  const chain = (cells: number) =>
+    `lidar of a.json; then, for ${cells} cells: crops of b.json; then c`
+  const entries: Lock = {
+    "rt/dtm/0_0.bin": {
+      sha256: SHA,
+      bytes: 1,
+      source: chain(7),
+      asset: "raw-20261030/rt.dtm.0_0.bin",
+    },
+    "rt/dtm/0_1.bin": {
+      sha256: SHA,
+      bytes: 2,
+      source: chain(9),
+      asset: "raw-20261030/rt.dtm.0_1.bin",
+    },
+    "rt/dtm/0_2.bin": {
+      sha256: SHA,
+      bytes: 3,
+      source: chain(9),
+      asset: "raw-20261031/rt.dtm.0_2.bin",
+    },
+    "rt/dtm/0_3.bin": {
+      sha256: SHA,
+      bytes: 5,
+      source: chain(9),
+      asset: "raw-20261031/rt.dtm.0_3.bin",
+      from: "contributor/gta-lunigiana",
+    },
+    "osm/lucido.osm.gz": {
+      sha256: SHA,
+      bytes: 4,
+      source: "osm",
+      asset: "raw-20261030/lunigiana.osm.gz",
+    },
+  }
+  writeLock(entries, lock)
+  const file = JSON.parse(readFileSync(lock, "utf8")) as {
+    segments: Array<string>
+    sources: Array<Array<number>>
+    tags: Array<string>
+    files: Record<string, Array<string | number>>
+  }
+  // the two chains share "lidar of a.json" and "; then c", and each differs in its one step with its count
+  assert.deepEqual(file.segments, [
+    "osm",
+    "lidar of a.json",
+    "; then, for 7 cells: crops of b.json",
+    "; then c",
+    "; then, for 9 cells: crops of b.json",
+  ])
+  assert.deepEqual(file.sources, [[0], [1, 2, 3], [1, 4, 3]])
+  // a fork's release of a tag is another release than REPO's of the same tag
+  assert.deepEqual(file.tags, [
+    "raw-20261030",
+    "raw-20261031",
+    "contributor/gta-lunigiana/raw-20261031",
+  ])
+  assert.deepEqual(file.files["osm/lucido.osm.gz"], [SHA, 4, 0, 0, "lunigiana.osm.gz"])
+  assert.deepEqual(file.files["rt/dtm/0_2.bin"], [SHA, 3, 2, 1])
+  assert.deepEqual(file.files["rt/dtm/0_3.bin"], [SHA, 5, 2, 2])
+  assert.deepEqual(readLock(lock), entries)
+})
+
+test("the lock in git reads and is written back as it is", () => {
+  const { lock } = scratch()
+  const shipped = readLock()
+  assert.ok(Object.keys(shipped).length > 0)
+  writeLock(shipped, lock)
+  assert.equal(readFileSync(lock, "utf8"), readFileSync(LOCK_PATH, "utf8"))
+})
+
+test("a lock that is not the form a lock file takes, or names an entry it cannot read, fails to read", () => {
+  const { lock } = scratch()
+  const base = { segments: ["s"], sources: [[0]], tags: ["raw-20261030-2"], files: {} }
+  const file = (files: Record<string, unknown>, more: Record<string, unknown> = {}) => ({
+    ...base,
+    ...more,
+    files,
+  })
+  const pin = (more: Record<string, unknown>) => file({ "a.bin": [SHA, 3, 0, 0] }, more)
+  for (const [label, contents] of [
+    ["a short hash", file({ "a.bin": ["abc", 3, 0, 0] })],
+    ["a source of no steps", file({ "a.bin": [SHA, 3, 0] }, { sources: [[]] })],
+    ["an empty source", file({ "a.bin": [SHA, 3, 0] }, { segments: [""] })],
+    ["an asset outside a raw release", file({ "a.bin": [SHA, 3, 0, 0] }, { tags: ["v1.0"] })],
+    ["an asset with no name", file({ "a.bin": [SHA, 3, 0, 0, ""] })],
+    ["a fork that is not owner/repo", pin({ tags: ["contributor/raw-20261030-2"] })],
+    ["a fork outside owner/repo's names", pin({ tags: ["contributor/../raw-20261030-2"] })],
+    ["a fork owner that reads as a flag", pin({ tags: ["-R/x/raw-20261030-2"] })],
+    ["a path out of data/raw", file({ "../a.bin": [SHA, 3, 0, 0] })],
+    ["a dotfile", file({ "rt/.DS_Store": [SHA, 3, 0, 0] })],
+    ["an entry of too few fields", file({ "a.bin": [SHA, 3] })],
+    ["an entry of too many", file({ "a.bin": [SHA, 3, 0, 0, "a.bin", 1] })],
+    ["an entry in the old form", { "a.bin": { sha256: SHA, bytes: 3, source: "s" } }],
   ] as const) {
-    writeFileSync(lock, JSON.stringify(file))
+    writeFileSync(lock, JSON.stringify(contents))
     assert.throws(() => readLock(lock), v.ValiError, label)
+  }
+  for (const [label, contents, what] of [
+    ["a source out of range", file({ "a.bin": [SHA, 3, 1] }), /source 1 of 1/],
+    ["a tag out of range", file({ "a.bin": [SHA, 3, 0, 1] }), /tag 1 of 1/],
+    [
+      "a step out of range",
+      file({ "a.bin": [SHA, 3, 0] }, { sources: [[0, 1]] }),
+      /segment 1 of 1/,
+    ],
+  ] as const) {
+    writeFileSync(lock, JSON.stringify(contents))
+    assert.throws(() => readLock(lock), what, label)
   }
 })
 

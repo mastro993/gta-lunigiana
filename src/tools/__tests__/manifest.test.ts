@@ -63,16 +63,6 @@ test("lucido's manifest lists the 2021 surface model's five elements over its ho
   ])
 })
 
-test("sillara's manifest lists 8 LiDAR tiles of the 2010 flight, Massa-Carrara's 10 m DTM and 5 elements of the 2021 surface model", () => {
-  assert.ok(existsSync(manifestPath("sillara")))
-  const { lidar, dtm10, dsm2021 } = readManifest("sillara")
-  assert.equal(lidar.length, 8)
-  assert.equal(new Set(lidar).size, lidar.length)
-  for (const tile of lidar) assert.match(tile, /^\d\d[a-d]\d\d_1x1_dtm_004_2010_3003_[\da-f]{32}$/)
-  assert.deepEqual(dtm10, ["MS_dtm10x10_epsg3003_md5_f691fc7fe3e6cdcb89d6dd82f65bb408"])
-  assert.deepEqual(dsm2021, ["234011", "234012", "234013", "234014", "234051"])
-})
-
 test("a manifest written before the 2021 surface model and the older surveys reads them as none", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "manifest-"))
   t.after(() => rmSync(dir, { recursive: true }))

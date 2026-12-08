@@ -196,6 +196,24 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-18875, 2810, 65], // Bolano, the rows of Via Borgo Chiusura below Via Dietro le Mura
   [-18770, 2875, 80], // Bolano, the borgo round Santa Maria Assunta
   [-11905, 3370, 80], // Bibola, the ring borgo round the castle's ruins and San Bartolomeo
+  // Bagnone's part (#22), traced as Fivizzano's: an outline on rt_ofc.2k10 crops (checked on
+  // rt_ofc.5k23.32bit, CC BY 4.0) with the built buildings over them, each disc the smallest, to 5
+  // m, holding its slice of the outline's buildings (cut along the outline's long axis), but where
+  // a comment says it was grown so the borgo carries its hamlet's one style (HAMLET): Vico's 110
+  // buildings and Castiglione del Terziere's 72 need more than half in a disc. Only Virgoletta's
+  // 210 buildings, over 200, keep the core split. Treschietto's castle, 370 m west of its borgo,
+  // is a ruin with no house near it: no disc reaches it.
+  [-10830, 17020, 95], // Bagnone, the arcaded borgo above the Torrente Bagnone's bend
+  [-11075, 14740, 75], // Castiglione del Terziere, the old village round its castle: its outline's 60 m grown to carry the hamlet (37 of its 72 buildings)
+  [-12740, 16890, 60], // Malgrate, the borgo and the castle at its head
+  [-12670, 15015, 65], // Virgoletta, the ridge borgo's south-west end
+  [-12590, 15070, 45], // Virgoletta, the ridge borgo's middle
+  [-12540, 15110, 50], // Virgoletta, the ridge borgo's north-east end with the castle
+  [-9495, 19560, 60], // Treschietto, the borgo along the road's bend
+  [-9710, 19615, 60], // Treschietto, the hamlet of Castello
+  [-10280, 19795, 75], // Vico, the old houses at the valley's head: its outline's 55 m grown to carry the hamlet (57 of its 110 buildings)
+  [-10770, 18795, 35], // Corlaga, the lower houses round the junction
+  [-10760, 18855, 40], // Corlaga, the row of houses up the lane to the church
   // The fortresses OSM maps where a survey keeps none among its buildings, built from OSM since
   // issue #20, each one footprint centred on its centroid, as Castello dell'Aquila's.
   [-12700, -5170, 40], // the Fortezza di Sarzanello (way 89665866, 1,839 m², 37.3 m to its farthest corner)
