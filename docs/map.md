@@ -1190,15 +1190,7 @@ with no copy of the walls.
      the 10 m DTM is opened and closed by a 9 m square; a cell 0.7 m over its opening or under its
      closing is a tree, a shrub or a failure of the image matching (pits up to 25 m deep), and so is
      every cell within 2 m of one (a crown's edge); the ground left is opened by the same square, so
-     no scrap or strip of it narrower than 9 m stays among the fill. Where no 10 m DTM has data
-     nothing tells the canopy from the ground, so the surface model fills none of it: on Comano's
-     ridge, by (1796, 20708), Massa-Carrara's DTM stops 38 m short of the regional border, and the
-     beech wood's edge on the meadow past it, 6–10 m over the grass (`pnpm ortho
-     1736,20648,1856,20768 rt_ofc.5k21.32bit --px 0.2` shows the wood and no rock), stood as ground
-     until this rule: the 10 m DTM bent onto it stepped 3.33 m at the seam, 2.14 m more than the
-     terrain round it. No earlier part's tile holds such ground (UCS maps Tuscany alone): of their
-     130.3 km² outside the LiDAR that no 10 m DTM measures, none is open ground under the surface
-     model, so fetching them again would change none of their cells. The pastures in the Apennine
+     no scrap or strip of it narrower than 9 m stays among the fill. The pastures in the Apennine
      woods carry scattered trees, UCS's 1:10 000 polygons take in the woods' edge, and before this
      filter the seams round them stood up to 15 m high. It runs twice (`PASSES`), the second time
      over the ground the first left: a wood the pasture's polygon takes in is wider than the square,
@@ -1219,6 +1211,17 @@ with no copy of the walls.
      summit, 1861 m on the maps and 1861.4 m on the 10 m DTM, tops out at 1863.8 m in the surface model; with
      the rock let off the canopy test it stood at 1866.2 m on the game's grid, more than 5 m too
      high, and the ridge's seams passed the terrain's own steps by 3.2 m.
+     A cell the filter cannot measure, where no 10 m DTM has data (or the surface model none), is no
+     ground either: past a province's 10 m DTM nothing tells the canopy from the ground. On Comano's
+     ridge, by (1796, 20708), Massa-Carrara's DTM stops 38 m short of the regional border, and the
+     beech wood's edge on the meadow past it, 6–10 m over the grass (`pnpm ortho
+     1736,20648,1856,20768 rt_ofc.5k21.32bit --px 0.2` shows the wood and no rock), stood as ground
+     until this rule: the 10 m DTM bent onto it stepped 3.33 m at the seam, 2.14 m more than the
+     terrain round it. No earlier part's tile holds such ground, as UCS maps Tuscany alone: of the
+     130.3 km² of their tile files' cells outside the LiDAR that no 10 m DTM measures, none is open
+     ground under the surface model (each 1 m cell of them read against the 10 m DTMs, every part's
+     surface model elements and the UCS's open ground, 2026-12-08), so fetching them again would
+     change none of their cells.
   2. The 10 m DTM of each province the manifest lists (`dtm10`, in its order: Massa-Carrara's,
      `MS_dtm10x10_…_f691fc7f…`, and on Fivizzano then Lucca's, `LU_dtm10x10_…_da6bf64d…`, first used
      there for Minucciano and Sillano Giuncugnano), Regione Toscana's, derived from the CTR 1:10 000
@@ -1370,7 +1373,7 @@ with no copy of the walls.
   the 10 m DTM) the LiDAR (lot 004: its manifest's 18 tiles, and Bagnone's and Fivizzano's) covers
   41.2% of the comune of Comano's 52.85 km² in play and none of Emilia beyond the ridge. Of the
   8,286,067 m² of open ground without LiDAR the canopy filter clears 6,634,797 m² (1,996 m² of it
-  past Massa-Carrara's 10 m DTM), so the surface model (16 elements,
+  unmeasured, all but 3 m² past Massa-Carrara's 10 m DTM), so the surface model (16 elements,
   234011 to 234124) fills 1,651,270 m², its residual on the rim from −3.4 to +3.6 m;
   Massa-Carrara's 10 m DTM 33,459,962 m², its residual on the rim from −27.9 to +29.9 m and the
   bend's lattice within 23.1 m; and Emilia-Romagna's DTM 5x5 70,130,808 m² past the 10 m DTM, most
@@ -6236,8 +6239,9 @@ two crops pasted into the square (`ligRaster`), `unround` (a rounded slope strai
 0.12 m, every cell within 0.5 m of its whole metre, a plain flat, a cell without data left out), the
 WCS request, the projection lattice (within 1 mm; the box round its corners within 0.01 mm), the
 open ground and the canopy filter (a tree with its fringe, a pit, scraps and strips narrower than
-the square, a slope left alone, and the smooth edge of a wood wider than the square, which one pass
-left standing over the clearing, proven red); `liguria.test.ts` the WFS's count and pages, sorted,
+the square, a slope left alone, the smooth edge of a wood wider than the square, which one pass
+left standing over the clearing, and the open ground past the 10 m DTM's edge, all proven red);
+`liguria.test.ts` the WFS's count and pages, sorted,
 from each `startIndex`, the land use's CQL filter, `fetchWfs` reading three pages and refusing a
 short answer, a repeated or
 unsorted row, a count that moves while paging and an answer with no count, the polygons on whole

@@ -398,9 +398,10 @@ const PASSES = 2
  * cells within FRINGE m of one (a crown's edge). The pastures of the Apennine ridge carry scattered trees and
  * shrubs, UCS's 1:10 000 polygons take in the edge of the woods round them, and the image matching
  * the model comes from fails here and there in pits tens of metres deep. It runs PASSES times, each
- * over the ground the one before left. A cell `ground` has no data at is cleared too: past a
- * province's 10 m DTM nothing tells its canopy from its ground (on Comano's ridge by (1796, 20708)
- * a beech wood's edge 6–10 m over the meadow, 38 m short of the regional border).
+ * over the ground the one before left. A cell it cannot measure, where `ground` or `dsm` has no
+ * data, is cleared too: past a province's 10 m DTM nothing tells its canopy from its ground (on
+ * Comano's ridge by (1796, 20708) a beech wood's edge 6–10 m over the meadow, 38 m short of the
+ * regional border).
  */
 export const clearCanopy = (
   open: Uint8Array,
