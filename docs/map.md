@@ -1190,7 +1190,15 @@ with no copy of the walls.
      the 10 m DTM is opened and closed by a 9 m square; a cell 0.7 m over its opening or under its
      closing is a tree, a shrub or a failure of the image matching (pits up to 25 m deep), and so is
      every cell within 2 m of one (a crown's edge); the ground left is opened by the same square, so
-     no scrap or strip of it narrower than 9 m stays among the fill. The pastures in the Apennine
+     no scrap or strip of it narrower than 9 m stays among the fill. Where no 10 m DTM has data
+     nothing tells the canopy from the ground, so the surface model fills none of it: on Comano's
+     ridge, by (1796, 20708), Massa-Carrara's DTM stops 38 m short of the regional border, and the
+     beech wood's edge on the meadow past it, 6–10 m over the grass (`pnpm ortho
+     1736,20648,1856,20768 rt_ofc.5k21.32bit --px 0.2` shows the wood and no rock), stood as ground
+     until this rule: the 10 m DTM bent onto it stepped 3.33 m at the seam, 2.14 m more than the
+     terrain round it. No earlier part's tile holds such ground (UCS maps Tuscany alone): of their
+     130.3 km² outside the LiDAR that no 10 m DTM measures, none is open ground under the surface
+     model, so fetching them again would change none of their cells. The pastures in the Apennine
      woods carry scattered trees, UCS's 1:10 000 polygons take in the woods' edge, and before this
      filter the seams round them stood up to 15 m high. It runs twice (`PASSES`), the second time
      over the ground the first left: a wood the pasture's polygon takes in is wider than the square,
@@ -1357,6 +1365,29 @@ with no copy of the walls.
   (−6624, 21444) where the LiDAR ends on its face, 3.83 m, which `terrain-seams.map-test.ts`
   excuses ([Checks and tools](#checks-and-tools)). Monte Sillara's summit stands at 1858.8 m on
   the bent 10 m DTM, the highest of the 1,960 nodes within 100 m of it.
+
+  On Comano's tiles' cells (`fetch-rt comano`, 2026-12-08, with the rule above for the ground past
+  the 10 m DTM) the LiDAR (lot 004: its manifest's 18 tiles, and Bagnone's and Fivizzano's) covers
+  41.2% of the comune of Comano's 52.85 km² in play and none of Emilia beyond the ridge. Of the
+  8,286,067 m² of open ground without LiDAR the canopy filter clears 6,634,797 m² (1,996 m² of it
+  past Massa-Carrara's 10 m DTM), so the surface model (16 elements,
+  234011 to 234124) fills 1,651,270 m², its residual on the rim from −3.4 to +3.6 m;
+  Massa-Carrara's 10 m DTM 33,459,962 m², its residual on the rim from −27.9 to +29.9 m and the
+  bend's lattice within 23.1 m; and Emilia-Romagna's DTM 5x5 70,130,808 m² past the 10 m DTM, most
+  of it in Emilia, its residual from −44.0 to +17.6 m and the lattice within 6.5 m. Over the tiles'
+  nodes (x −4000…10000, y 14000…24000) its seams step at most 0.95 m more than the terrain round
+  them, by pair: the LiDAR's with the 10 m DTM 0.95 m at (−3672, 20156), over 4,765 node pairs, the
+  surface model's with the 10 m DTM 0.70 m at (−3896, 21508), over 47,764, the 10 m DTM's with
+  Emilia-Romagna's DTM 0.69 m at (4968, 18016), over 4,014, the LiDAR's with Emilia-Romagna's DTM
+  0.22 m at (8208, 16232), over 2,159, the surface model's with the LiDAR 0.12 m at (3804, 16428),
+  over 198, and its 5 node pairs with Emilia-Romagna's DTM none. Fetched before the rule, the
+  surface model filled 1,653,263 m², the wood's edges on the meadow by (1796, 20708) among them,
+  and the surface model's seam with the 10 m DTM stepped 3.33 m there, 2.14 m more than the terrain
+  round it (2.88 m, 1.69 m more, at (1792, 20708)); with it, 506 of the tile 0_10's 2 m cells took
+  another source (490 Emilia-Romagna's DTM, 16 the 10 m DTM), the most moved 14.2 m (a crown band
+  15 m over the meadow, 50 m north of the seam), and 22 of the part's 35 tile files changed, but
+  for 0_10 and 1_10 (0.5 m) by 0.1 m at most: Emilia-Romagna's DTM fills one hole across the
+  part's tiles, so its bend's lattice moves wherever its rim does.
 
   On the magra-coast test region's mosaic (`fetch-rt --region magra-coast`, 2026-11-16; [Test
   regions](#test-regions)) Massa-Carrara's 10 m DTM fills 1,653,175 m², Carrara's wedge east of
@@ -5604,7 +5635,7 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
 - `src/tools/__tests__/terrain-seams.map-test.ts`: the seams between the terrain's sources (issue
   #10), read from the DTM fetch-rt wrote (the tiles' files with each cell's source, or a test
   region's `dtm-src.bin`) on the build's own 4 m grid (`dtmDem`'s nodes, each the mean of a 5 m
-  square), over Lunigiana's listed tiles (the 8 pairs of sources that meet there: Liguria's DTM's
+  square), over Lunigiana's listed tiles (the 9 pairs of sources that meet there: Liguria's DTM's
   with the LiDAR and the 10 m DTM since Fosdinovo's part, and with the sea since Sarzana's, at the
   Gulf of La Spezia's corner of its tiles, beyond its play area), Monte Sillara's summit there (the
   highest node within 100 m of (−5336, 22825) within 5 m of its 1861 m; on the retired test region's
@@ -5617,8 +5648,13 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   none, a ledge its height. Rough ground has steps of its own (on the retired ridge test region 0.6%
   of the LiDAR's node pairs step over 1 m, 0.005% of the 10 m DTM's and none of the surface
   model's): so the test holds every seam to at most 1 m more than the largest step within one source
-  within 20 m of it. Lunigiana's seams pass it by 0.86 m at most (the worst of each two sources'
-  seam in each part, 2026-11-21 and, for Bagnone's, 2026-12-08: Sarzana's LiDAR by Liguria's DTM by
+  within 20 m of it. Lunigiana's seams pass it by 0.95 m at most (the worst of each two sources'
+  seam in each part, 2026-11-21 and, for Bagnone's and Comano's, 2026-12-08: Comano's LiDAR by the
+  10 m DTM by 0.95 m at (−3672, 20156), its surface model by the 10 m DTM by 0.70 m at (−3896,
+  21508), which stepped 3.33 m, 2.14 m more than the terrain round it, at (1796, 20708) before the
+  surface model gave up the ground no 10 m DTM measures ([section
+  1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)), and the 10 m DTM by
+  Emilia-Romagna's DTM by 0.69 m at (4968, 18016); Sarzana's LiDAR by Liguria's DTM by
   0.61 m at (−12064, −5052), over its 5,633 node pairs, where its 6 node pairs between the LiDAR and
   the 10 m DTM and 2 between that and Liguria's DTM step less than the terrain round them;
   Fivizzano's surface model by the 10 m DTM by 0.53 m at (9860, 11596); lucido's by 0.30 m;
