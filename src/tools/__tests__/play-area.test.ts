@@ -33,7 +33,8 @@ const LUCIDO = partOf("lucido"),
   FOSDINOVO = partOf("fosdinovo"),
   AULLA = partOf("aulla"),
   SARZANA = partOf("sarzana"),
-  BAGNONE = partOf("bagnone")
+  BAGNONE = partOf("bagnone"),
+  COMANO = partOf("comano")
 const [LX0, LY0, LX1, LY1] = LUCIDO.rects[0]!
 
 /** A flat ring's area, positive counter-clockwise. */
@@ -48,7 +49,7 @@ test("one rectangle's outline runs S, E, N, W from its south-west corner: lucido
   assert.deepEqual(outlineOf([LUCIDO]), [[LX0, LY0, LX1, LY0, LX1, LY1, LX0, LY1]])
 })
 
-test("the region's outline is one ring round lucido's rectangle and Fivizzano's, Fosdinovo's, Aulla's, Sarzana's and Bagnone's masks, from Sarzana's lowest south-west vertex", () => {
+test("the region's outline is one ring round lucido's rectangle and Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks, from Sarzana's lowest south-west vertex", () => {
   assert.deepEqual(OUTLINE, outlineOf(PARTS))
   assert.equal(OUTLINE.length, 1)
   const ring = OUTLINE[0]!
@@ -65,7 +66,8 @@ test("the region's outline is one ring round lucido's rectangle and Fivizzano's,
         areaOf(FOSDINOVO.mask!) -
         areaOf(AULLA.mask!) -
         areaOf(SARZANA.mask!) -
-        areaOf(BAGNONE.mask!),
+        areaOf(BAGNONE.mask!) -
+        areaOf(COMANO.mask!),
     ) < 1,
   )
 })

@@ -79,6 +79,7 @@ for (const [key, pairs] of [
     [
       "dsm2021-dtm10",
       "dsm2021-lidar",
+      "dsm2021-rer",
       "dtm10-lidar",
       "dtm10-lig",
       "dtm10-rer",
