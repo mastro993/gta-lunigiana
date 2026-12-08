@@ -114,7 +114,6 @@ test("fetch-osm refuses a test region's part, built from Lunigiana's parts' OSM,
   for (const [key, region] of [
     ["lucido-l", "lunigiana-l"],
     ["lucido-3x", "lunigiana-3x"],
-    ["sillara", "bagnone-ridge"],
   ] as const)
     assert.throws(
       () => partToFetch([key]),

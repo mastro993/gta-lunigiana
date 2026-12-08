@@ -429,6 +429,45 @@ export const PARTS: ReadonlyArray<Part> = [
       33.4, -22503.9, 2.3, -22673.8, -76.8, -22873.2, -90.6, -23057.4, -137.9,
     ],
   },
+  {
+    key: "bagnone",
+    title: "Bagnone and its valley up to the Sillara–Matto–Marmagna ridge",
+    rects: [[-13500, 13000, -4500, 26000]],
+    // The rectangle less Emilia-Romagna beyond the ridge (issue #22): Regione Toscana's regional
+    // border as OSM maps it (admin_level 4 ways 783873496, 783883005, 783892646, 783897860 and
+    // 783899191, fetched 2026-12-08), in the local frame, simplified to 5 m. The ridge's summits
+    // and passes stand on the border (Monte Brusà's node 279303239 2.0 m beyond it, Passo delle
+    // Guadine's 0.6 m inside): round each landmark on it (Monte Sillara, Nuda di Iera, Monte Brusà,
+    // the passi di Badignana, delle Guadine and Compione, `LANDMARKS` in districts.ts) the edge
+    // drops its vertices within 30 m and bulges out 20 m beyond the node, 20 m either side along
+    // the border, so each plays with 20 m round it (the user's choice, as Belfiore's bend, #17).
+    mask: [
+      -13500, 13000, -4500, 13000, -4500, 22007.1, -4531.5, 22077.7, -4565.1, 22099.5, -4749.9,
+      22201, -4806.6, 22250.5, -4814.6, 22303.8, -4853.6, 22313, -4890.8, 22303.6, -5029.6, 22389.1,
+      -5067.6, 22396.7, -5115.3, 22421.7, -5160.9, 22474.5, -5165.5, 22492.4, -5231.2, 22562.6,
+      -5219.1, 22567.8, -5213.4, 22598.2, -5266.5, 22680.4, -5286.1, 22761.7, -5316.1, 22780.7,
+      -5309.5, 22814.3, -5325, 22851.2, -5346.7, 22891.6, -5359.5, 22914.4, -5383.1, 22905.6,
+      -5575.7, 23039.1, -5659.5, 23162.1, -5738.3, 23223.7, -5782.4, 23245.5, -5863.3, 23315, -5969,
+      23352.2, -6002.7, 23347, -6016.6, 23353.5, -6067.6, 23414, -6119.1, 23500.3, -6226.2, 23463,
+      -6304.4, 23494.4, -6357.5, 23483.5, -6446.2, 23488.9, -6483.4, 23483.4, -6555, 23513.6,
+      -6585.4, 23499.1, -6641.5, 23499.3, -6699.6, 23487.3, -6743.6, 23512.9, -6837, 23543, -6997.4,
+      23561.1, -7035.7, 23594.8, -7068.5, 23654, -7120.2, 23710.2, -7138.9, 23749.1, -7171.2,
+      23774.1, -7193.7, 23777.5, -7200.5, 23821.8, -7229.6, 23873.6, -7303.2, 23926.1, -7324.1,
+      23961.7, -7378.8, 24000, -7375.6, 24022.3, -7401.9, 24052.4, -7425.7, 24053.6, -7463.5,
+      24046.4, -7500.5, 24102.6, -7544.2, 24112, -7585.7, 24153.6, -7618.6, 24214.1, -7683.7,
+      24259.7, -7818.5, 24301.6, -7876.6, 24335.3, -7957.1, 24348.5, -8028.4, 24340.1, -8077.3,
+      24350.1, -8091.1, 24362.6, -8118.2, 24358.5, -8171.2, 24393, -8309.8, 24435.6, -8353.7,
+      24438.3, -8379, 24448.1, -8481.8, 24511.5, -8601, 24516, -8621.4, 24524.1, -8630.4, 24540.5,
+      -8658.2, 24543.2, -8683.2, 24556.2, -8735.8, 24627.6, -8716, 24671.7, -8728.3, 24709.8,
+      -8772.3, 24774.3, -8854.4, 24900, -8974.6, 24930.6, -9033.7, 24988.3, -9072.2, 24999.2,
+      -9162.5, 25048.7, -9203.2, 25052.1, -9243.2, 25033.6, -9333.4, 25057.5, -9384.8, 25094.5,
+      -9456.4, 25163.9, -9572.7, 25198.2, -9627.9, 25236.9, -9656.3, 25239.1, -9699.8, 25208.7,
+      -9737.7, 25383.4, -9805.7, 25488.5, -9806.6, 25532.8, -9856, 25629.4, -9882.3, 25701.4,
+      -9930.1, 25739.8, -10039.2, 25760.9, -10077.4, 25749.3, -10202.8, 25801.8, -10224.1, 25794.8,
+      -10241.2, 25816.5, -10243.9, 25847.2, -10260.1, 25849.2, -10279.1, 25880.7, -10321.1, 25905.1,
+      -10335.8, 25905.6, -10403.2, 25977.7, -10476, 26000, -13500, 26000,
+    ],
+  },
 ]
 
 const LUNIGIANA_ORIGIN = { lat: 44.16175, lon: 10.13 }
@@ -457,9 +496,6 @@ const lucido = PARTS[0]!.rects[0]!
  *   terrain is the tile files' where Lunigiana's grown box filled them (x ≈ −4050…6050, and north
  *   of y ≈ 1950 from x ≈ −5350 to 10650) and their edge drawn on elsewhere (`loadDtm`), for the
  *   build's memory and time and the cars round Monzone (docs/map.md, "Test regions").
- * - `bagnone-ridge`: 4 × 4 km of the Apennine ridge round Monte Sillara, x −8000…−4000 by
- *   y 20000…24000, with terrain of its own and nothing else: the LiDAR stops 1–2 km below the crest,
- *   so it checks the fallback chain's seams and the summit (issue #10) before part 6 (#22) exists.
  * - `pontremoli-town`: 1.6 × 1.6 km round Pontremoli's town, x −20700…−19100 by y 23100…24700
  *   (lat 44.370–44.384, lon 9.872–9.890 rounded out to 100 m), with buildings of its own and nothing
  *   else: the DBT 1:2000 of 2010 and OSM's buildings, so it checks the DBT's adapter (issue #11)
@@ -503,18 +539,6 @@ const TEST_REGIONS: ReadonlyArray<Region> = [
         title: "Valle del Lucido between two of terrain only",
         rects: [[-10700, -6100, -2900, 3900], lucido, [4900, -6100, 12700, 3900]],
         mask: rectRing(lucido),
-      },
-    ],
-    LUNIGIANA_ANCHOR,
-  ),
-  regionOf(
-    { key: "bagnone-ridge", id: "lunigiana", file: "bagnone-ridge", test: true, ownTerrain: true },
-    LUNIGIANA_ORIGIN,
-    [
-      {
-        key: "sillara",
-        title: "The Bagnone ridge round Monte Sillara",
-        rects: [[-8000, 20000, -4000, 24000]],
       },
     ],
     LUNIGIANA_ANCHOR,

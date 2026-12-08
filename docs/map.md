@@ -120,7 +120,18 @@ terrain of its own reads its own inputs alone (`inputParts`, and no Regione Tosc
 #12: 1.6 × 4.4 km of Sarzana's town, with terrain and Regione Liguria's sources of its own) was
 retired with Sarzana's part (issue #20), whose inputs cover its window: its manifest, its folders
 and its 16 pinned files are gone, and `sarzana.map-test.ts` checks Liguria's sources on the part's
-own files in that window ([Checks and tools](#checks-and-tools)).
+own files in that window ([Checks and tools](#checks-and-tools)). The Bagnone ridge test region
+(`bagnone-ridge`, issue #10: 4 × 4 km round Monte Sillara, x −8000…−4000 by y 20000…24000, part
+`sillara`, with terrain of its own and nothing else) was retired with part `bagnone` (issue #22),
+whose rectangle covers it: its manifest and its 3 pinned files are gone, and
+`terrain-seams.map-test.ts` checks the terrain chain's seams and Monte Sillara's summit on the
+shipped map's terrain ([Checks and tools](#checks-and-tools)). It had checked the chain where the
+LiDAR stops 1–2 km below the crest and the surface model, Massa-Carrara's 10 m DTM and, past the
+regional border on the crest, Emilia-Romagna's DTM 5x5 fill the rest. Of its 2.62 km² of open
+ground without LiDAR the canopy filter cleared 1.80 km², so the surface model filled 0.81 km²: on
+the mosaic's 2 m cells it kept 45% of the pastures (0.52 of 1.17 km²) and 22% of the bare rock
+(0.32 of 1.44 km²), whose relief of 1–3 m it takes as it takes a tree (one pass cleared 1.64 km² and
+kept 52% and 28%).
 
 - **`lunigiana-l`**: two rectangles of lucido in an L, x −2400…0 by y 0…3900 (Monzone, its station,
   the Carabinieri and the start, Gragnola's rail layout to lucido's north edge) and x 0…2400 by y
@@ -216,28 +227,6 @@ own files in that window ([Checks and tools](#checks-and-tools)).
   (2026-11-04); on #17's final code, built beside `pnpm test`, it reached its overview at 27.1 s,
   its resident memory up to 1.76 GB at a stage's end. `x3-region.map-test.ts`'s 5 checks pass on
   the 2026-11-07 builds of both.
-- **`bagnone-ridge`**: 4 × 4 km of the Apennine ridge round Monte Sillara, x −8000…−4000 by
-  y 20000…24000 (part `sillara`), with terrain of its own (`ownTerrain`) and nothing else: no OSM,
-  CTR or land cover reaches it, so no map is built for it (`build-map.ts` refuses it, as no road
-  leaves a place to start). It checks the terrain chain (issue #10) before part 6 (#22) exists: the
-  LiDAR stops 1–2 km below the crest, and the surface model, Massa-Carrara's 10 m DTM and, past the
-  regional border on the crest, Emilia-Romagna's DTM 5x5 fill the rest. `pnpm fetch-rt --region
-  bagnone-ridge` writes it into `data/raw/rt/bagnone-ridge/` from `data/parts/sillara.json` (8 LiDAR
-  tiles of 2010, 5 surface-model elements, the 10 m DTM), pinned with the rest. Of its 16 km²,
-  `pnpm coverage sillara` counts LiDAR on 4.11 km², the surface model on 0.83, the 10 m DTM on 7.79
-  and the DTM 5x5 on 3.27 (fetched again on 2026-11-04 with the canopy filter's second pass, the
-  sources counted on the same 10 m cells by `sourceAreas`; 1.00 and 7.62 with one pass), over
-  Bagnone (11.46 km²), Monchio delle Corti (3.12), Licciana Nardi (0.87) and Corniglio (0.54). Of
-  its 2.62 km² of open ground without LiDAR, the canopy filter clears 1.80 km², so the surface model
-  fills 0.81 km²: on the mosaic's 2 m cells it keeps 45% of the pastures (0.52 of 1.17 km²) and 22%
-  of the bare rock (0.32 of 1.44 km²), whose relief of 1–3 m it takes as it takes a tree (one pass
-  cleared 1.64 km² and kept 52% and 28%).
-  `src/tools/__tests__/terrain-seams.map-test.ts` reads it through the build's own sampler and 4 m
-  grid (`loadDtm`, `dtmDem`), as it reads Lunigiana's: the highest node within 100 m of Monte
-  Sillara's summit (−5336, 22825) stands at 1859.4 m, within 5 m of its 1861 m, on the bent 10 m
-  DTM (the surface model holds 17 of the 1,960 nodes within 100 m of it), and no seam
-  between two sources steps more than 1 m beyond the terrain's own steps round it ([Checks and
-  tools](#checks-and-tools)).
 - **`pontremoli-town`**: 1.6 × 1.6 km round Pontremoli's town, x −20700…−19100 by y 23100…24700
   (part `pontremoli-town`: lat 44.370–44.384, lon 9.872–9.890 rounded out to 100 m), with buildings
   of its own (`ownBuildings`) and nothing else, so no map is built for it (`build-map.ts` refuses
@@ -1168,7 +1157,7 @@ checks share (`staticPoints`), with no copy of the walls.
      wood's edge, the next four 627, 362, 377 and 273, at 1.4–2.7 m over the 10 m DTM like the
      clearing beside them). On Fivizzano the second pass clears 29,596 m² more of the 557,884 m² of
      open ground without LiDAR (236,469 m² in all), and the surface model fills 321,415 m² rather
-     than 351,011; on the Bagnone ridge 0.16 km² more ([Test regions](#test-regions)). On bare
+     than 351,011; on the Bagnone ridge 0.16 km² more (the retired test region's). On bare
      rock the filter clears the rock's own relief too, and is meant to: there the model stands
      metres over the survey. Monte Sillara's
      summit, 1861 m on the maps and 1861.4 m on the 10 m DTM, tops out at 1863.8 m in the surface model; with
@@ -1485,14 +1474,14 @@ mosaic in 1 m cells of float decimetres, so a LiDAR cell keeps its whole decimet
 of four LiDAR cells is what it was before the chain. A test region with terrain of its own writes
 one mosaic over its rectangles plus 32 m instead: `dtm.bin`
 (the heights, int16 decimetres, each row delta-coded, deflated), `dtm-src.bin` (each cell's source,
-deflated) and `dtm.json` (the cells and the sources' names). With `--region bagnone-ridge` it writes
-that test region's terrain alone ([Test regions](#test-regions)) from `data/parts/sillara.json` into
-`data/raw/rt/bagnone-ridge/`, and with `--region pontremoli-town` that test region's surveys alone,
+deflated) and `dtm.json` (the cells and the sources' names). With `--region magra-coast` it writes
+that test region's terrain alone ([Test regions](#test-regions)) from `data/parts/magra-coast.json`
+into `data/raw/rt/magra-coast/`, and with `--region pontremoli-town` that test region's surveys alone,
 from its manifest into `data/raw/rt/pontremoli-town/` (`surveyDir` in `region.ts`), then stops with
 no terrain or land cover; it refuses a test region with nothing of its own and a stage for one with
 something of its own (`fetch-rt.test.ts`). From the archive cache lucido took 22.7 s and peaked at
-1.80 GB resident (the LiDAR's text grids) on its own mosaic, and the ridge 13.5 s and 1.31 GB
-(2026-11-01); on 2026-11-04 lucido's completion (its tiles' cells the grown box added) took 69 s and
+1.80 GB resident (the LiDAR's text grids) on its own mosaic, and the Bagnone ridge test region's 13.5 s and
+1.31 GB (2026-11-01); on 2026-11-04 lucido's completion (its tiles' cells the grown box added) took 69 s and
 1.77 GB and added 5,683,663 cells to 15 of lucido's 30 files (15,675 in −1_1 to 574,694 in −2_1),
 and Fivizzano's first fetch, with its downloads, 232 s and 3.51 GB, again from the cache 85 s. On
 2026-11-07, with their downloads, Fivizzano's again, for the strip x −6000…−5300 that Fosdinovo's
@@ -5357,8 +5346,10 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   region's `dtm-src.bin`) on the build's own 4 m grid (`dtmDem`'s nodes, each the mean of a 5 m
   square), over Lunigiana's listed tiles (the 8 pairs of sources that meet there: Liguria's DTM's
   with the LiDAR and the 10 m DTM since Fosdinovo's part, and with the sea since Sarzana's, at the
-  Gulf of La Spezia's corner of its tiles, beyond its play area), the `bagnone-ridge` test region
-  and Monte Sillara's summit there, and the coast test region ([Test regions](#test-regions)); the
+  Gulf of La Spezia's corner of its tiles, beyond its play area), Monte Sillara's summit there (the
+  highest node within 100 m of (−5336, 22825) within 5 m of its 1861 m; on the retired test
+  region's terrain it stood at 1859.4 m, on the bent 10 m DTM), and the coast test region ([Test
+  regions](#test-regions)); the
   Sarzana test region's seam, the LiDAR's 0.34 km² with Liguria's DTM at 298 nodes, its worst 0.06 m
   under the steps round it, went with that region into Lunigiana's. A step is how far the height
   difference across a seam lies outside the differences beside it, 3
@@ -5894,7 +5885,7 @@ remark (a server timeout) but not from a tag named `remark`, and `net.long-test.
 test:long`) the retry of a 5xx after 2 s; `manifest.test.ts` pins `lucido`'s 25 sheets, 85 tiles
 (its rectangle's 66, 47 of 2010 before 19 of 2012, then the 19 its tiles needed once Fivizzano grew
 the box, 17 before 2), one 10 m DTM, three surface-model elements and the 12 sheets of 2009, with
-no CTR 1:10 000 or DBT, `sillara`'s picks and `pontremoli-town`'s one DBT, reads a manifest
+no CTR 1:10 000 or DBT, and `pontremoli-town`'s one DBT, reads a manifest
 written before the newer lists as listing none of them, and refuses one listing Minucciano's two
 DBT surveys but reads one of them alone; `fetch-rt.test.ts` runs `fetch-rt` and checks that it
 refuses a stage for a test region with buildings of its own and any test region with
@@ -6272,8 +6263,8 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   of Carrara, 1.83 of Castelnuovo Magra and 0.65 of Luni), under the surface model's elements
   249052 and 249053. Fivizzano's again, for its tiles' strip x −6000…−5300 that Fosdinovo's box adds
   (`--lots 004,005,003,010`, 126 s): its 56 tiles need 193.20 km², 185.44 km² of them held, and 11
-  lot-004 tiles new to its manifest fill the rest, leaving no hole. `sillara`: 8 of its 13 tiles;
-  one hole of 12.41 km², elements 234011–234014 and 234051. PR #2 had found its 65 tiles with a
+  lot-004 tiles new to its manifest fill the rest, leaving no hole. The retired Bagnone ridge test
+  region's: 8 of its 13 tiles; one hole of 12.41 km², elements 234011–234014 and 234051. PR #2 had found its 65 tiles with a
   GetFeatureInfo grid 640 m apart, which missed `22d14` of lot 004, a 98 m wide 2010 sliver below
   Picco di Navola (19 518 m² in the crop, local x 3843–3943, y −5750…−5473) that `pick-lidar` added:
   506 heightmap nodes moved there, 474 of them under 0.5 m and none on average, up to 8.4 m on the
@@ -6387,7 +6378,6 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   The surface model, the 10 m DTM, the DTM 5x5 and the sea fill none of it. OSM marks 88.3% of the
   17.35 km² of UCS woods as forest (43.92 km² of OSM forest; the UCS stops at Liguria's border,
   where the woods are Liguria's land use's, which the tally does not read).
-  `sillara`: see [Test regions](#test-regions).
 - **`pnpm ortho <x0>,<y0>,<x1>,<y1> [layer] [out.svg] [--px <m>] [--refresh]`** (`ortho.ts`,
   `ortho-wms.ts`) draws a Regione Toscana orthophoto crop (WMS GetMap in EPSG:4326, which maps
   linearly onto the local frame; 0.5 m a pixel by default, tiled past 4096 px) with the built map's
@@ -6587,8 +6577,7 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
 Each part's inputs are its own files since #17 (Fivizzano, the first part after lucido), so a part
 adds files and cells and moves none (`--region cesena` builds the separate Cesena map instead, and
 the part tools refuse it; a [test region](#test-regions) builds from Lunigiana's inputs and fetches
-none, but `bagnone-ridge`'s terrain, `pontremoli-town`'s buildings and `magra-coast`'s terrain, OSM
-and Liguria sources). `pnpm fetch-osm <part>` writes the part's own extract,
+none, but `pontremoli-town`'s buildings and `magra-coast`'s terrain, OSM and Liguria sources). `pnpm fetch-osm <part>` writes the part's own extract,
 `data/raw/osm/<part>.osm.gz`, over the ground of its tiles that the earlier parts' leave it and the
 ground its grown box adds to their tiles (`partGround`), so their extracts stay as pinned, as their
 cells do when `fetch-rt` adds to their tiles; the build merges every part's by id ([section

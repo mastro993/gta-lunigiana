@@ -128,7 +128,7 @@ test("the earlier parts are those before a part in build order; a test region's 
   assert.deepEqual(earlierParts(a, [a, b, c]), [])
   assert.deepEqual(earlierParts(part("x"), [a, b, c]), [])
   assert.deepEqual(earlierParts(partOf("lucido")), [])
-  assert.deepEqual(earlierParts(partOf("sillara")), [])
+  assert.deepEqual(earlierParts(partOf("lucido-l")), [])
 })
 
 /** A tile file of tile (i, j) holding a height (dm 500, the LiDAR's) at each cell `holds` picks. */
