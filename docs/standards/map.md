@@ -50,7 +50,9 @@ never compares a change's map with the map before it, so these runs are yours.
   (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to change the
   inputs on purpose: OSM returns current edits, so the map moves. Then run `pnpm pin-raw` and
   commit the lock, or CI's `pnpm fetch-raw` fails. Ask the user before each `pnpm pin-raw`: it
-  publishes the files as release assets of the public repository.
+  publishes the files as release assets of the public repository. A contributor without write
+  access runs the same `pnpm pin-raw`, which pins to their fork; the Mirror raw inputs workflow
+  copies those files into this repository's releases on merge (`pnpm mirror-raw`).
 
 ## Data sources and requests
 
