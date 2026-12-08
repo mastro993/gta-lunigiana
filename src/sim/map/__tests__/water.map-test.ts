@@ -156,6 +156,65 @@ test("water: the Vara, the Amola, the Durasca and the Canale Lunense take their 
   )
 })
 
+// Issue #22: the Torrente Bagnone runs in its valley bed below the Redivalle's mouth and is a wooded
+// torrent up to the Canale di Paitino's; the Redivalle is an open gravel bed below the Fiumenta's
+// mouth and wooded to the end of the LiDAR; the Acquetta is wooded to the end of the LiDAR. Each pair
+// is the two ways either side of a threshold of water-sizes.ts, with its mean ground.
+test("water: the Bagnone, the Redivalle and the Acquetta take their measured widths by reach", () => {
+  const size = (id: number) => {
+    const o = WHOLE.water.find((v) => v.id === id)
+    return [o?.w, o?.bed, o?.depth]
+  }
+  // Bagnone: 791686499 (295.4 m) above the Redivalle's mouth, 791686470 (281.2 m) below it.
+  assert.deepEqual(
+    [size(791686499), size(791686470)],
+    [
+      [6, 4, 1.5],
+      [4, 9, 2.5],
+    ],
+  )
+  // Bagnone: 791686823 (901.8 m) above the Paitino's mouth, 791686819 (838.2 m) below it.
+  assert.deepEqual(
+    [size(791686823), size(791686819)],
+    [
+      [4, 3, 1],
+      [6, 4, 1.5],
+    ],
+  )
+  // Bagnone: its river ways down to the Magra, 1160716254 (254.0 m) and 722794662 (162.5 m).
+  assert.deepEqual(
+    [size(1160716254), size(722794662)],
+    [
+      [4, 9, 2.5],
+      [4, 9, 2.5],
+    ],
+  )
+  // Redivalle: 791686782 (444.1 m) above the Fiumenta's mouth, 791686760 (423.9 m) below it.
+  assert.deepEqual(
+    [size(791686782), size(791686760)],
+    [
+      [6, 4, 1.5],
+      [3, 5, 1.5],
+    ],
+  )
+  // Redivalle: 791686950 (720.1 m) with LiDAR ground, 791686986 (805.4 m) on the 10 m DTM.
+  assert.deepEqual(
+    [size(791686950), size(791686986)],
+    [
+      [6, 4, 1.5],
+      [4, 3, 1],
+    ],
+  )
+  // Acquetta: 791686856 (627.4 m) with LiDAR ground, 791686875 (668.5 m) on the 10 m DTM.
+  assert.deepEqual(
+    [size(791686856), size(791686875)],
+    [
+      [6, 4, 1.5],
+      [4, 3, 1],
+    ],
+  )
+})
+
 test("water: catchments grow downstream; the Lucido drains 47 km² where it meets the Aulella, the Rosaro comes into play with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
   for (const w of WHOLE.water)
     w.area.forEach((a, k) =>

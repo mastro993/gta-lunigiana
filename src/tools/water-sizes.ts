@@ -80,6 +80,36 @@ const AMOLA_FAN_BELOW = 77
 const AMOLA_CHANNEL_BELOW = 22
 
 /**
+ * Mean ground (m) below which a Torrente Bagnone way runs in its open valley bed: halfway between
+ * bagnone's 791686499 (295.4 m), its last way above the Torrente Redivalle's mouth (OSM node
+ * 7401262182, which takes it from 28 to 45 km²), and 791686470 (281.2 m), the first below it.
+ */
+const BAGNONE_VALLEY_BELOW = 288
+/**
+ * Mean ground (m) below which the Torrente Bagnone is a wooded torrent: halfway between 791686823
+ * (901.8 m, 2.5-3.0 km²), its last way above the Canale di Paitino's mouth (node 7401257538), and
+ * 791686819 (838.2 m, 5.5 km²), the first below it; above, it is a named stream's.
+ */
+const BAGNONE_WOODED_BELOW = 870
+/**
+ * Mean ground (m) below which the Torrente Redivalle runs in an open gravel bed: halfway between
+ * 791686782 (444.1 m, 4.4-4.5 km²), its last way above the Torrente Fiumenta's mouth (node
+ * 7401262958), and 791686760 (423.9 m, 7.9-8.0 km²), the first below it, where its canopy opens.
+ */
+const REDIVALLE_OPEN_BELOW = 434
+/**
+ * Mean ground (m) below which the Torrente Redivalle is a wooded torrent: halfway between 791686950
+ * (720.1 m), its last way with LiDAR ground, where its floor is 12 m wide (median, 15 stations),
+ * and 791686986 (805.4 m), the first wholly on the 10 m DTM, whose cells show no channel.
+ */
+const REDIVALLE_WOODED_BELOW = 763
+/**
+ * Mean ground (m) below which the Torrente Acquetta is a wooded torrent: halfway between 791686856
+ * (627.4 m), its last way over LiDAR ground, and 791686875 (668.5 m), the first over the 10 m DTM.
+ */
+const ACQUETTA_WOODED_BELOW = 648
+
+/**
  * Water width, gravel-bed half-width and depth, m, from the way's name, kind and mean ground `z`
  * (LiDAR, over its vertices). The rivers are measured on the 2010 orthophoto: the Aulella runs in
  * a 25-35 m gravel bed at Gragnola (a wooded 10 m channel at Codiponte), the Lucido in a 22 m one
@@ -125,7 +155,14 @@ const AMOLA_CHANNEL_BELOW = 22
  * gravel the 2010 flight shows dry but for a 2-4 m channel; so does the Amola in its hills (a
  * 3-10 m channel, median 6) and to the Magra (4.8-7.3 m, median 6.7). The depths are the classes'
  * own, as no photo shows them and Liguria's DTM, 5 m cells of whole metres interpolated from the
- * NC5's heights, shows none of these channels.
+ * NC5's heights, shows none of these channels. The Torrente Bagnone runs in a gravel bed of 13-26 m
+ * (median 17, 9 sections on the 2010 orthophoto; the LiDAR floor 1 m over its thalweg 19 m, 40
+ * stations) from the Redivalle's mouth to the Magra, its water 2-4 m (median 3): a river's depth
+ * (issue #22). Above, to the Canale di Paitino's mouth, it is a wooded torrent of 9-45 km²: canopy
+ * gaps show 3-6 m of bed over a LiDAR floor of 11 m (median, 43 stations). The Torrente Redivalle
+ * below the Fiumenta's mouth runs in an open gravel bed of 7-15 m (median 10, 6 sections) round
+ * 1-3 m of water, and is wooded above it to where the LiDAR ends; the Torrente Acquetta is wooded
+ * under the 10 m DTM's reach, its canopy gaps showing 2-8 m of bed over a floor of 13 m.
  */
 export const waterSize = (
   name: string | undefined,
@@ -137,6 +174,8 @@ export const waterSize = (
     (name === "Torrente Bardine" && z < BARDINE_VALLEY_BELOW)
   )
     return { w: 12, bed: 13, depth: 2.5 }
+  if (name === "Torrente Bagnone" && z < BAGNONE_VALLEY_BELOW) return { w: 4, bed: 9, depth: 2.5 }
+  if (name === "Torrente Redivalle" && z < REDIVALLE_OPEN_BELOW) return { w: 3, bed: 5, depth: 1.5 }
   if (name === "Fiume Magra" || name === "Fiume Vara") return { w: 25, bed: 13.5, depth: 2.5 }
   if (name === "Torrente Lucido" && kind === "river") return { w: 14, bed: 11, depth: 2.5 }
   if (
@@ -160,7 +199,10 @@ export const waterSize = (
     name === "Torrente Pesciola" ||
     (name === "Torrente Osca" && z < OSCA_GORGE_BELOW) ||
     (name === "Torrente Penolo" && z < PENOLO_GORGE_BELOW) ||
-    name === "Durasca"
+    name === "Durasca" ||
+    (name === "Torrente Bagnone" && z < BAGNONE_WOODED_BELOW) ||
+    (name === "Torrente Redivalle" && z < REDIVALLE_WOODED_BELOW) ||
+    (name === "Torrente Acquetta" && z < ACQUETTA_WOODED_BELOW)
   const w = main ? 8 : wooded ? 6 : name === "Canale Lunense" ? 5 : name === undefined ? 2 : 4
   return {
     w,
