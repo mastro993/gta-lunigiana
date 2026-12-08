@@ -597,31 +597,32 @@ once the first frame is drawn.
 3. It imports the game in parts, with a paint between them, because each import evaluates only the
    modules the earlier ones left. "Decoding map" imports `src/sim/map/index.ts` (the global file
    decoded: its JSON line parsed, then its packed sections, [Where state lives](#where-state-lives))
-   and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles: every listed
-   tile over [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0
-   and 0_0, 1,755,468 B gzipped: with the global file's 3,533,654 B, 5.29 MB before the first frame
-   (2026-11-21, with Sarzana's part; 3.57 MB with Aulla's, 1,745,880 and 1,822,535 B, and 4.23 MB
-   in format version 6, its line holding the parked spots, the farms and the lamps and the tiles'
-   theirs holding the vectors' coordinates, 2,101,479 and 2,126,214 B; 3.35 MB before Aulla's part,
-   2,104,382 and 1,247,151 B; 4.32 MB while the global file's line held the graph, the lanes and
-   the residents, before format version 6; 3.62 MB before Fosdinovo's part; on lucido alone,
-   `lunigiana-lucido`, 1,996,776 and 311,589 B, 2.31 MB; 3.10 MB while the global file held the
-   vectors). They come in parallel, all their headers first, so the bar (22% to 60%, `GLOBAL` and
-   `DOWNLOAD` in `boot.ts`, shares set by the bytes before Aulla's part: the global file 1.25 MB
-   against its start tiles' 2.10 MB) counts the bytes against their summed `Content-Length` and
-   never runs backwards, at 6.2% a MB through the global file and 21.6% through the tiles today
-   (12.1% and 21.8% with Aulla's part, 17.6% and 18.1% before it). "Decoding terrain" hands each
-   to `provideTile` (in Node, decoding a tile takes 4.0–4.2 ms at the median over Lunigiana's 190
-   and 7.2–7.6 ms for the largest, Sarzana's −7_−3, in ten fresh processes on 2026-11-22 under a
-   load average of 2–3; 4.5–4.7 ms at the median over the 153 with Aulla's part and 6.2–6.7 ms (once
-   10.1) for its −7_2 in format version 7, against 4.7–4.9 and 6.4–7.1 ms in version 6, in five
-   fresh processes each in turn on 2026-11-21 under a load average of 7–9; 4.3–4.6 ms at the
-   median over the 102 before Aulla's part and 5.5–5.9 ms for the largest, 2_1, in ten fresh
-   processes on 2026-11-07 under a load average of 4–5, against 4.2–4.4 and 5.7–7.2 ms over the 79
-   before Fosdinovo's part in six more, run in turn; over lucido's 30, its largest 0_0, 3.1–3.2 and
-   4.1–4.9 ms in three on 2026-11-04). Then
-   come `src/sim/route.ts` ("Planning traffic": each vehicle
-   model's lanes, from the baked tables) and `main.ts` ("Loading the game").
+   and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles: every listed tile over
+   [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
+   1,755,570 B gzipped: with the global file's 3,839,583 B, 5.60 MB before the first frame
+   (2026-12-08, with Bagnone's part; 5.29 MB with Sarzana's, 1,755,468 and 3,533,654 B, 2026-11-21;
+   3.57 MB with Aulla's, 1,745,880 and 1,822,535 B, and 4.23 MB in format version 6, its line
+   holding the parked spots, the farms and the lamps and the tiles' theirs holding the vectors'
+   coordinates, 2,101,479 and 2,126,214 B; 3.35 MB before Aulla's part, 2,104,382 and 1,247,151 B;
+   4.32 MB while the global file's line held the graph, the lanes and the residents, before format
+   version 6; 3.62 MB before Fosdinovo's part; on lucido alone, `lunigiana-lucido`, 1,996,776 and
+   311,589 B, 2.31 MB; 3.10 MB while the global file held the vectors). They come in parallel, all
+   their headers first, so the bar (22% to 60%, `GLOBAL` and `DOWNLOAD` in `boot.ts`, shares set by
+   the bytes before Aulla's part: the global file 1.25 MB against its start tiles' 2.10 MB) counts
+   the bytes against their summed `Content-Length` and never runs backwards, at 5.7% a MB through
+   the global file and 21.6% through the tiles today (6.2% and 21.6% with Sarzana's part, 12.1% and
+   21.8% with Aulla's, 17.6% and 18.1% before it). "Decoding terrain" hands each to `provideTile`
+   (in Node, decoding a tile takes 4.0–4.2 ms at the median over Lunigiana's 190 with Sarzana's part
+   and 7.2–7.6 ms for the largest, −7_−3, in ten fresh processes on 2026-11-22 under a load average
+   of 2–3, not measured again with Bagnone's 30 tiles; 4.5–4.7 ms at the median over the 153 with
+   Aulla's part and 6.2–6.7 ms (once 10.1) for its −7_2 in format version 7, against 4.7–4.9 and
+   6.4–7.1 ms in version 6, in five fresh processes each in turn on 2026-11-21 under a load average
+   of 7–9; 4.3–4.6 ms at the median over the 102 before Aulla's part and 5.5–5.9 ms for the largest,
+   2_1, in ten fresh processes on 2026-11-07 under a load average of 4–5, against 4.2–4.4 and
+   5.7–7.2 ms over the 79 before Fosdinovo's part in six more, run in turn; over lucido's 30, its
+   largest 0_0, 3.1–3.2 and 4.1–4.9 ms in three on 2026-11-04). Then come `src/sim/route.ts`
+   ("Planning traffic": each vehicle model's lanes, from the baked tables) and `main.ts` ("Loading
+   the game").
 4. `main.ts` first makes the sky host, every light and weather mesh in it, so they exist before
    any shader compiles. It then builds the rest in steps with top-level `await`, each named on the
    card: the world ("Planting trees": `new World`, which reads no tile, then `tileProvided` for each
@@ -658,17 +659,20 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 With the map in tiles (production build served by `vite preview`, headless Chrome on an M-series
-Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each; the first row on 2026-11-21 with
-Sarzana's part at `?seed=1`, 1,293,301 B of JS, interleaved with main's build, which has Aulla's
+Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each; the first row on 2026-12-08 with
+Bagnone's part at `?seed=1`, standing at Bagnone (`--at=-10826,16999`) 232–233 MB and at Monte
+Sillara 214 MB, both on a production build with `gta` turned on in a copy of the snapshot, as
+Aulla's, within the 245 MB issue #22 allows; the second on 2026-11-21 with Sarzana's part at
+`?seed=1`, 1,293,301 B of JS, interleaved with main's build, which has Aulla's
 part and neither the start's heap cuts below nor format version 7, at 0.46–0.48 s and 216 MB, and
 standing in Sarzana (`--at=-13599,-5397`, a production build with `gta` turned on in a copy of
-`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the second on
+`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the third on
 2026-11-21 with Aulla's part and the start's heap cuts below, interleaved with main's build before
 them, 0.52–0.55 s and 217 MB (format version 7, measured apart on main's code with `?seed=1`, five
 runs in turn against version 6, held the heap: 216–217 MB against 216 MB, first frame 0.50–0.55 s
-against 0.50–0.53 s); the third on 2026-11-07 with Fosdinovo's part and the global file in format
+against 0.50–0.53 s); the fourth on 2026-11-07 with Fosdinovo's part and the global file in format
 version 6 (an earlier build of it, its line still holding the graph, the lanes and the residents,
-measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the fourth on
+measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the fifth on
 2026-11-07 with the olive groves, against 0.39–0.40 s and 130–132 MB on the build before in turn
 (0.41 s and 130–131 MB on 2026-11-04 with Fivizzano's part, against 0.33–0.36 s and 89–90 MB for
 lucido alone); the lucido rows with the vectors in the tiles and in the global file measured in
@@ -677,6 +681,7 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 
 | Map | First frame | Slowest frame, p99 | JS heap after GC |
 |---|---|---|---|
+| Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana and Bagnone, 220 tiles | 0.60–0.65 s | p99 16.8 ms | 230 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla and Sarzana, 190 tiles | 0.56–0.58 s | 16.8 ms, 16.8 ms | 209 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo and Aulla, 153 tiles | 0.50–0.52 s | 16.8 ms, 16.8 ms | 161 MB |
 | Lunigiana, lucido and the parts of Fivizzano and Fosdinovo, 102 tiles | 0.40–0.41 s | 16.8 ms | 164 MB |
@@ -687,15 +692,17 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 | Cesena, the vectors in the tiles | 0.35–0.37 s | 16.8 ms, 16.8 ms | 99–100 MB |
 | Cesena, the vectors in the global file | 0.36–0.37 s | 16.8 ms, 16.8 ms | 94–95 MB |
 
-Lunigiana holds 4 of its 190 tiles at the start, so the vectors of the other 186 stay on the server,
+Lunigiana holds 4 of its 220 tiles at the start, so the vectors of the other 216 stay on the server,
 and the start's four hardly change as parts join (2.08 MB before Fosdinovo's part, 2.10 MB since
-in format version 6; 1.75 MB with Aulla's part in version 7, 1.76 MB with Sarzana's). What grows
-with the map at the start is what the game holds whole: the global file, which gunzips to
-13,621,198 B with Sarzana's part, its JSON line 1,850,520 B (the roads' attributes 1.18 MB of it,
-the POIs 0.37 MB, the rail 0.14 MB and `MAP.derived` 0.08 MB), and the chunk plan, 45,657 chunks
-(with Fosdinovo's part in format version 6, 6,214,128 B, its line 2,639,642 B, the spawns 1.12 MB
-of it, the farms 0.46 MB, `MAP.derived` 0.31 MB, the roads' attributes 0.29 MB and the lamps 0.28
-MB, and 26,928 chunks, 19,584 before it; [Rendering](#rendering)). Fosdinovo's part took the file to
+in format version 6; 1.75 MB with Aulla's part in version 7, 1.76 MB with Sarzana's and Bagnone's).
+What grows with the map at the start is what the game holds whole: the global file, which gunzips
+to 15,145,031 B with Bagnone's part, its JSON line 2,001,735 B (the roads' attributes 1.26 MB of
+it, the POIs 0.43 MB, the rail 0.14 MB and `MAP.derived` 0.09 MB; 13,621,198 B and 1,850,520 B
+with Sarzana's part), and the chunk plan, 72,891 chunks (267 × 273 over the box and its apron;
+45,657 with Sarzana's part, and with Fosdinovo's part in format version 6, 6,214,128 B, its line
+2,639,642 B, the spawns 1.12 MB of it, the farms 0.46 MB, `MAP.derived` 0.31 MB, the roads'
+attributes 0.29 MB and the lamps 0.28 MB, and 26,928 chunks, 19,584 before it;
+[Rendering](#rendering)). Fosdinovo's part took the file to
 8,633,042 B gunzipped and its line to 8,319,700 B (from 5,765,402 and 5,539,651 B; the graph 3.49
 MB of the line, the lanes 1.52 MB), past the 8 MB issue #5 set for the map's JSON, which the game
 parses at load, so the graph, the lanes and the residents moved into packed sections after the line
@@ -709,7 +716,8 @@ farms, their centres and the lamps into sections after the line and each tile's 
 into a section after its own: with Aulla's part the line was 892,288 B, the global file 7,690,080
 B gunzipped (from 10,227,101 B) and the largest tile, −8_2, 499,103 B, and with Sarzana's the line
 is 1,850,520 B, the global file 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B
-(2026-11-21, [map.md](map.md#a-tile)). Cesena's 4 tiles are the whole map, all in memory at
+(2026-11-21), and with Bagnone's 2,001,735 B, 15,145,031 B and 562,885 B (2026-12-08;
+[map.md](map.md#a-tile)). Cesena's 4 tiles are the whole map, all in memory at
 once, so moving the vectors into them saves nothing and copies every feature into each tile it comes
 within 32 m of (a large area into all four): its download grows from 2.10 MB to 2.28 MB, and its
 heap by 5 MB. The production JS is 1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's
@@ -718,13 +726,13 @@ before it, 1,224,715 B before the trees' species, 1,212,397 B with the vectors i
 about 1.19 MB before the tiles).
 
 What the game builds at load from the whole map grows with every part as well: the road graph
-(223,264 nodes and 227,447 edges on Lunigiana with Sarzana's part, 137,905 and 139,684 with
-Aulla's) and the lookups over it, and the static grids over the whole map's box (an edge grid's cell
-index over 1,054 × 672 cells of 32 m is 2.83 MB with Sarzana's part, over 1,022 × 597 2.44 MB with
-Aulla's). Four cuts keep it compact, each answering exactly as before, for issue #20's Sarzana part
-(the heap after GC at the start with Aulla's part, `?seed=1`, on 2026-11-21: two runs of each
-cut's build, on top of the ones before it, and six of the four together interleaved with main's
-build, which read 216–217 MB in nine runs):
+(250,830 nodes and 255,177 edges on Lunigiana with Bagnone's part, 223,264 and 227,447 with
+Sarzana's, 137,905 and 139,684 with Aulla's) and the lookups over it, and the static grids over the
+whole map's box (an edge grid's cell index over 1,054 × 672 cells of 32 m is 2.83 MB with Sarzana's
+part, over 1,022 × 597 2.44 MB with Aulla's). Four cuts keep it compact, each answering exactly as
+before, for issue #20's Sarzana part (the heap after GC at the start with Aulla's part, `?seed=1`,
+on 2026-11-21: two runs of each cut's build, on top of the ones before it, and six of the four
+together interleaved with main's build, which read 216–217 MB in nine runs):
 
 - `staticGrid` lets go of its fill's cursor once filled. The fill's arrow captured it in the scope
   the returned query closes over, so every grid kept a second cell-sized `Int32Array` alive: 216 →
@@ -747,7 +755,7 @@ them is the build before to the byte. On the dev server the 40 m/s drive along t
 with no frame over 30 ms, where main's build had one of 50 ms about 100 s in, off the seams, in
 both; the heap at its end was 186 MB against 243–244 MB. Standing in Aulla (`--at=-12975,5867`, dev
 build, two runs each) it is 185–186 MB against 242 MB. Sarzana's part, on top of them, takes the
-heap at the start to 209 MB (the table's first row), under the 216 MB of main's build without them.
+heap at the start to 209 MB (the table's second row), under the 216 MB of main's build without them.
 
 ## Host loop
 
@@ -874,9 +882,10 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   player), so walking back and forth over a seam never fetches a tile twice. The world hears of each
   change: `tileProvided` after `provideTile`, `tileDropped` before `dropTile`
   ([Rendering](#rendering)). A tile in memory is its decoded arrays, 0.75–4.14 MB on Lunigiana
-  (556.5 MB for all 190; walls and trees decode to 8-byte numbers), and its vectors, 0.01–2.14 MB
-  of JS heap and up to 0.49 MB of array buffers (139.2 and 39.5 MB for all 190), plus what lookups
-  build from it once they reach it and the world's pieces and tree buckets; its gunzipped file is
+  (556.5 MB for all 190 with Sarzana's part; walls and trees decode to 8-byte numbers), and its
+  vectors, 0.01–2.14 MB of JS heap and up to 0.49 MB of array buffers (139.2 and 39.5 MB for all
+  190), plus what lookups build from it once they reach it and the world's pieces and tree buckets;
+  its gunzipped file is
   0.76–2.95 MB (Node, one tile at a time, 2026-11-22, with Sarzana's part; with Fosdinovo's part,
   on 2026-11-07, 0.80–4.14 MB of arrays, 303 MB for all 102, 0.04–1.24 MB of vectors, 64.4 MB, and
   files of 0.87–2.80 MB; lucido's 30 on 2026-11-04 0.79–3.70 MB of arrays, 69.4 MB in all, and
@@ -885,7 +894,10 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   and 4 at Vinca (0_-2, 1_-2, 0_-1, 1_-1); on a 19.8 km drive at 40 m/s through Fivizzano's part,
   13 seams, at most 10, on a 23.8 km one through Fosdinovo's, 15 seams, at most 8, and on a 17.3 km
   one from Fosdinovo's part through Sarzana's to Aulla's, 11 seams, at most 8
-  ([Rendering](#rendering)).
+  ([Rendering](#rendering)); a 26.3 km one at 40 m/s through Bagnone's part (dev build, 2026-12-08)
+  crossed 13 tile seams, each one's slowest frame at most 33.3 ms (12 of them 16.8 ms), with no
+  crash, the heap 258 MB at its end; the bot, stuck on the ridge at (−7206, 23831) below Passo di
+  Badignana for about 16 s, drew sustained 33 ms frames with spikes of 50 ms.
 - **Unlisted tiles**: the listed tiles need not fill the box round them (a region of parts in an L
   leaves its notch unlisted, [map.md](map.md#map-files)). A terrain or land-cover lookup in an
   unlisted tile reads the nearest node or cell of the listed tiles round it, and a wall, tree or
@@ -1296,15 +1308,17 @@ build reads is in memory.
   look (seed 3 × its id, a mirror's one more; the id is its lattice cell's number, which no added
   part changes: [map.md](map.md#12-trees-spawns-districts-treests-spawnsts-districtsts)).
 - **Two levels**: each tile plans the chunks whose middle it holds, a notch chunk's the first listed
-  tile its middle reads (with Sarzana's part 50–2,007 a tile, median 240, of Lunigiana's 45,657
-  chunks, 2_-4, in the inner corner of the notch's L, planning 2,007; with Fosdinovo's part
+  tile its middle reads (with Bagnone's part 50–2,403 a tile, median 240, of Lunigiana's 72,891
+  chunks, -12_6, at Aulla's north-west corner under the notch west of Bagnone's part, planning
+  2,403; with Sarzana's part 50–2,007 a tile, median 240, of 45,657, 2_-4, in the inner corner of
+  the south-east notch's L, planning 2,007; with Fosdinovo's part
   26–1,318, median 240, of 26,928, -6_1, on the west edge beside the north-west notch, planning
   1,318; with Fivizzano's part 30–1,084, median 240, of 19,584, the most in 2_-4 beside its notch;
   on lucido alone 18–272, median 225, of 5,248), and its
   box is the union of their boxes, so the apron chunks belong to the edge tiles. Distances are
   measured on the screen plane, from the focus to each box projected along the camera's right and up
   axes, terrain relief included: a valley far below a ridge counts as near when the camera shows it
-  beside the focus. The tile boxes (Lunigiana's 190) are projected again whenever the view's yaw
+  beside the focus. The tile boxes (Lunigiana's 220) are projected again whenever the view's yaw
   changes, which is every frame of a turn and every frame the view follows a turning car; a frame
   then measures only the chunks of the tiles within the load radius, plus every built chunk (for
   the drops). At the
@@ -1605,16 +1619,16 @@ only its road, under its house. Where each mouth is and what stands there is dec
   ground nearer the camera than where their sight line meets it, so it shows the road and the car on
   it inside the hill, the far wall whole and the near one a stub above the feet, as a building's
   walls ([See-through cut](#see-through-cut)). A building passage (`passage`, OSM's
-  `tunnel=building_passage`: 149 on Lunigiana, 140 before Bagnone's part, 67 before Sarzana's, and 22
-  on Cesena) has no bore: its house hides its road, and the cut shows it. Lunigiana's 251 bores are
-  30,450 triangles (234 and 29,768 before Bagnone's part) and Cesena's 42 are 18,480
-  (`tunnels.map-test.ts`; 72 bores and 8,293 triangles on Lunigiana before Sarzana's part; with Fosdinovo's part its 29 were 3,574 triangles in 26 chunks, the chunks
-  their triangles are drawn into, 14 bores 3,166 triangles in 21 chunks before that part, and
-  3,249 in 22 built without it then, and Cesena's 18,120 in 45). The walls follow the ground
-  over a bore's sides, so a change to the terrain by its mouths changes them: cored at the width of
-  its chain's widest piece, a road's approach cut the ground there lower, and Lunigiana's bores were
-  3,459 triangles in 25 chunks (13 of its 59 roads in tunnels change: 1503940160 from 4 to 32,
-  696205205 from 15 to 7).
+  `tunnel=building_passage`: 149 on Lunigiana, 140 before Bagnone's part, 67 before Sarzana's, and
+  22 on Cesena) has no bore: its house hides its road, and the cut shows it. Lunigiana's 251 bores
+  are 30,408 triangles (234 and 29,768 before Bagnone's part) and Cesena's 42 are 18,480
+  (`tunnels.map-test.ts`; 72 bores and 8,293 triangles on Lunigiana before Sarzana's part; with
+  Fosdinovo's part its 29 were 3,574 triangles in 26 chunks, the chunks their triangles are drawn
+  into, 14 bores 3,166 triangles in 21 chunks before that part, and 3,249 in 22 built without it
+  then, and Cesena's 18,120 in 45). The walls follow the ground over a bore's sides, so a change to
+  the terrain by its mouths changes them: cored at the width of its chain's widest piece, a road's
+  approach cut the ground there lower, and Lunigiana's bores were 3,459 triangles in 25 chunks (13
+  of its 59 roads in tunnels change: 1503940160 from 4 to 32, 696205205 from 15 to 7).
 - **Portals**: at each road tunnel mouth (`MAP.derived.mouths`, which the build bakes:
   [map.md](map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts))
   with a portal, the railway's shape round the bore
@@ -2454,175 +2468,192 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   (one that moved more than 6 px, `TAP_SLOP`) leaves it open. In dev builds a click or tap on the
   play area teleports the player there first, keeping their heading (`pickOnMap` in `hud.ts`,
   `pointAt` in `worldmap.ts` and `mapPointAt` in `map-view.ts`, the same jump as `gta.teleport`,
-  where the map is zoomed to), and the header says so; one in the margins, the header or outside
-  the outline only closes it. The click's offset is read in the dialog's own box, so it lands true
-  on a phone held upright too. It shows the whole area north-up
-  in its own box (the page's, which a phone held upright lays out sideways), fitted inside its
-  margins, in a frame round the bounds.
-  It zooms and pans (`src/hud/map-view.ts`): the mouse wheel zooms about the cursor (e^(−deltaY /
-  500) a notch, a trackpad's pinch, which Chrome sends as a wheel with Ctrl, e^(−deltaY / 100)), a
-  pinch zooms about the fingers' midpoint and pans with it, and a drag with the main button or one
-  finger pans; the header names the gestures. Each opening shows the whole map again. Zoomed in, the
-  map fills the room inside the margins and never pans past its own edges, and along a side where it
+  where the map is zoomed to), and the header says so; one in the margins, the header or outside the
+  outline only closes it. The click's offset is read in the dialog's own box, so it lands true on a
+  phone held upright too. It shows the whole area north-up in its own box (the page's, which a phone
+  held upright lays out sideways), fitted inside its margins, in a frame round the bounds. It zooms
+  and pans (`src/hud/map-view.ts`): the mouse wheel zooms about the cursor (e^(−deltaY / 500) a
+  notch, a trackpad's pinch, which Chrome sends as a wheel with Ctrl, e^(−deltaY / 100)), a pinch
+  zooms about the fingers' midpoint and pans with it, and a drag with the main button or one finger
+  pans; the header names the gestures. Each opening shows the whole map again. Zoomed in, the map
+  fills the room inside the margins and never pans past its own edges, and along a side where it
   still fits it stays centred; the frame is drawn round the part on screen, the north arrow and the
   scale bar stand at that part's corners, and only the places on it are named, so zooming in names
-  the ones the whole map leaves out. The most zoom is 2 px/m (`MAX_SCALE`: 1 km 2000 px), 45 times
-  Lunigiana's whole map at 1920 × 1080, 72 at 1280 × 720 and 159 on an 844 × 390 phone (40, 64 and
-  142 before Sarzana's part). The scale bar is
-  1 km, or, once that passes 160 px, the longest of 500, 200, 100 and 50 m that does not. A gesture
-  repaints at the next animation frame, the overview's part under the frame drawn alone. hud.css
-  gives the dialog `touch-action: none`, so a desktop touch screen's pinch and drag move the map
-  and not the page.
+  the ones the whole map leaves out. The most zoom is 2 px/m (`MAX_SCALE`: 1 km 2000 px), 72 times
+  Lunigiana's whole map at 1920 × 1080, 115 at 1280 × 720 and 256 on an 844 × 390 phone (45, 72 and
+  159 before Bagnone's part, 40, 64 and 142 before Sarzana's). The scale bar is 1 km, or, once that
+  passes 160 px, the longest of 500, 200, 100 and 50 m that does not. A gesture repaints at the next
+  animation frame, the overview's part under the frame drawn alone. hud.css gives the dialog
+  `touch-action: none`, so a desktop touch screen's pinch and drag move the map and not the page.
   The overview's lines are baked as wide as the whole map needs them (a road at least 7.5 overview
   px, about 62 m at Lunigiana's 0.12 px/m), so zoomed in they would grow wider than the villages.
   Once the frame shows 64 km² or less (`DETAIL_AREA`, 16 tiles' worth: from 0.107 px/m at 1280 ×
-  720, 0.058 on the phone and 0.167 at 1920 × 1080), the detail (`src/hud/map-detail.ts`) paints
-  the tiles under the frame over it from their own vectors, in the overview's look at screen
-  resolution (`paintMap` with `overviewRoad`: roads 1.6 times their width, or `OVERVIEW_MIN` px,
-  whichever is wider), each clipped to its own square on whole device pixels so no seam shows the
-  overview through. A tile in memory lends its vectors (`residentTile`); any other is downloaded
-  (`tileUrl`, the stream's own files, which the browser caches) and only its JSON line and its first
-  section, the vectors' coordinates, read (`tileFileVectors` in `src/sim/map/tiles.ts`, which
-  refuses a tile from another build as
-  `provideTile` does), the vectors kept while the map is open (past 16, `KEPT`, those off the
-  frame go first) and let go when it closes. The detail is painted once for the frame as it stands
-  and again 120 ms (`SETTLE`) after the map last moved or a tile came; in between, it is drawn
-  moved and scaled with the gesture over the overview. Zoomed onto Fivizzano at 1280 × 720 in
-  headless Chrome with Metal, the frame needed 15 tiles, the painting cost one dropped frame (33 ms)
-  and no task of 50 ms or more, a drag kept every frame at 16.7–16.8 ms, and the heap after GC grew
-  9 MB (154 to 163 MB) and fell back to 155 MB once the map closed.
-  The map itself is the build's overview, a picture of the whole play area (`overview.png` beside
-  the map's tiles, [map.md](map.md#the-overview)): drawing it from the vectors would need every
-  tile's at once, and the game holds only those round the player.
-  The overview is painted in the minimap's layers and order (`paintLayers` in
-  `src/render/map-style.ts`, on grass over the play area and clipped to it, transparent outside it),
-  but roads light (motorways and trunk roads yellow) and at least 1.5–3 px wide by class
-  (`OVERVIEW_MIN`: 3 motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the network
-  reads; both paint the roads narrowest class first, so the main roads lie on top at junctions and
-  overpasses. Its look is that of a map about 820 CSS px on its long side, painted at 5 overview
-  pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`; 4096 × 2613 px for Lunigiana,
-  6.94 MB, its long side east to west since Fosdinovo's part (4096 × 2392 px, 5.18 MB, before
-  Sarzana's; 4096 × 3540 px, 5.56 MB, before Aulla's; 3410 × 4096 px, 4.65 MB, before
-  Fosdinovo's), and 4000 × 4000 px for Cesena, 4.76 MB), and it is drawn scaled to the fit and
-  smoothed (`imageSmoothingQuality` "high"). So its lines are as wide as the live paint drew them
-  before the overview on a map that long, and scale with the map elsewhere: 1.15 times as wide in a
-  1280 × 720 window (the map 941 px wide and 600 px tall; 1.25 times and 1,027 px before Sarzana's
-  part, 0.85 times and 694 px before Aulla's), 1.84 times in a 1920 × 1080 one (1,505 px; 2.00 and
-  1,644 px before Sarzana's part) and 0.52 times on an 844 × 390 phone (423 px; 0.56 and 462 px),
-  antialiased where the live paint drew them crisp at screen resolution. The overview downloads the
-  first time M opens (a failed download is tried again at the next opening), is decoded with
-  `createImageBitmap` at each opening and released when the map closes (`overviewBitmap`):
-  decoded, Lunigiana's holds about 43 MB (4096 × 2613 × 4 B) and Cesena's 64 MB.
-  In headless Chrome with Metal on an M-series Mac, lucido's alone (3195 × 4096 px, 3.06 MB) took
-  about 10 ms to fetch from a local server, 57–64 ms to decode (Cesena's 90 ms) and 18–29 ms to draw
-  scaled (71 ms the first time). The frame, the labels, the north arrow, the scale bar and the player
-  are painted live at screen resolution over it. It names the OSM towns, villages and hamlets
-  (`place=*` POIs, localities left out), then the peaks inside a HUD landmark district of their name
-  (Monte Sagro, Pizzo d'Uccello...), once per name: Lunigiana's 322, 5 towns, 49 villages, 251
-  hamlets and 17 peaks (257, 2, 25, 215 and 15 before Sarzana's part; 156, 1, 16, 125 and 14 before
-  Aulla's; 116, 1, 11, 93 and 11 before Fosdinovo's). A peak is named only inside its own
-  landmark's disc (`PLACES` in `worldmap.ts`): OSM names five peaks Monte Grosso, and read by the
-  landmark's name alone, Sarzana's Monte Grosso (issue #20) would have put its label on the first
-  of them, Fivizzano's. A town's name is 16 px and a village's 14 px, both
-  yellow capitals, and a hamlet's or a peak's 11 px and white. Villages were 16 px, as towns, until
-  Sarzana's part: at 15 px or more, every side of Piano di Valeriano's 18 letters (below) covers
-  another town's or village's dot at 1280 × 720, so no placement names them all. A name goes above
-  its dot, else below, right or left of it; a town's or a village's may also take the corners round
-  it (above or below it, to the right or the left), which the dense villages of the plains need. A
-  hamlet's or a peak's keeps the four sides: with the corners too, 302 names rather than 286 at 1920
-  × 1080, but round Monzone the hamlets take each other's room and Campiglione, which the user asked
-  for, goes. A name slides across to stay inside the frame. Where that leaves out a town, a village
-  or the player's place and the whole map is narrower than the room within the margins (`room` in
-  `map-view.ts`'s fit), the names are placed again with theirs free to slide out into the side
-  margins, and that stands if it leaves fewer of them out: at 1280 × 720 the frame alone leaves out
-  Vezzano Inferiore, Bastremoli, Piano di Follo and Valeriano (185 names), and with the margins
-  every one is named, 9 names on Sarzana's plain by the west edge reaching past the frame (Piana
-  Battolla 101 px); at 1920 × 1080 the frame names them all and no name crosses its sides. A
-  hamlet's or a peak's name always stays inside the frame across (sliding them into the margins too,
-  the phone drew Monte Borra Grande, Cima Belfiore and Monte Tondo wholly outside it). Zoomed in,
-  the frame fills the room across. The placement lives in `src/hud/labels.ts`, which reads no map:
-  `worldmap.ts` hands it each place as a `Label`, its rank (the order labels are placed in, the
-  player's place first), whether it is a major (the player's place, a town or a village) and
-  whether it is a first (`first`: the player's place or a town), its dot's box and the boxes its
-  name may take, best first. `placeLabels` places the majors first, together: the place named
-  after the player's district (the one the header shows), the towns and the villages, the label with
-  the fewest free sides next (the earlier on a tie), so a name with room to spare does not take
-  another's last side. A side is free when it overlaps no name or dot placed, the north arrow, the
-  scale bar, its own dot or the dot of a major still to place (a name over a dot reads as that
-  place's), and of its free sides a major's name takes the one that takes the least room from the
-  hamlets and peaks (`roomTaken`: each of their sides it overlaps, and all of a place's when it
-  covers its dot), the earlier on a tie. When that leaves out a town or the player's place, the
-  majors are placed again rank by rank, the player's place, the towns, then the villages, each name
-  on its first free side clear of its rank's dots still to place, and that stands if it names more
-  of the firsts, the towns and the player's place, so a crowded map (a phone) names the place the
-  player is in and the towns before the villages. A village left out alone, or a player's place no
-  order names, keeps the majors named together: sending them all rank by rank then left out more
-  villages (3 rather than 1 at 1280 × 800). The hamlets, then the peaks, always go after, rank by
-  rank in the same way. A place with no side free, or whose dot lies under a name or dot placed,
-  the north arrow or the scale bar, is left out with its dot. Of the 54 towns' and villages' names,
-  16 sit above their dot at 1920 × 1080 (17 at a corner) and 2 at 1280 × 720 (38 at a corner),
-  where before Sarzana's part 36 of 50 and 23 of 40 did: the side that leaves the hamlets the most
-  room is seldom the one above. Taking each major's first free side instead names every town and
-  village too, 41 and 24 above their dots, but 267 names rather than 286 and 171 rather than 190,
-  and Tenerano, which the user asked for, goes at 1280 × 720. Showing the whole map, a small screen
-  still leaves villages unnamed; zoomed in, it names them. With the player at the start, whose
-  district (Monzone's station) names no place, and the names as wide as Chrome draws Courier New,
-  every town and village
-  is named at 1920 × 1080 (286 names) and 1280 × 720 (190), 1280 × 800 (219) leaves out Ponzano
-  Superiore, and an 844 × 390 phone (45) leaves out 23 villages, every town named: Casola in
-  Lunigiana, Ponte di Arcola, Ponzano Magra, Piana Battolla, Piano di Follo, Romito Magra, Ponzano
-  Superiore, Vigneta, Caprigliola, Monti di Licciana, Trebiano, Cerri, Baccano, Falcinello,
-  Terrarossa, Ressora, Ceparana, Mezzana, Piano di Valeriano, Caniparola, La Serra, Buonviaggio and
-  Vezzano Superiore (`worldmap.map-test.ts` checks all four), and headless Chrome paints those 286,
-  190, 219 and 45 names (a hook on `fillText`, 2026-11-21). 16 of the 23 are among the lower Val di
-  Magra's 28 towns and villages (west of x −14 km), whose dots lie in a strip 104 px wide on the
-  phone. Over 794 screen sizes from 1024 × 600 to 2560 × 1440 px (32 px apart, 1.25 to 2.4 wide to
-  high), every town and village is named wherever the whole map is drawn at 42 px/km or more (405
-  sizes; 1920 × 1080 draws it at 44.6), and of the 389 below, 157 name them all (1280 × 720, at
-  27.9, among them) and 232 leave out 1 to 7 villages of the plain, 502 in all (838 when one village
-  left out sent the majors rank by rank), Piano di Valeriano, Bastremoli, Valeriano and Piano di
-  Follo most often: the names go one by one, each on the side best then, so where a placement naming
-  them all exists it can miss it. A player elsewhere can cost villages their names, as their place's
-  name joins the majors: at 1920 × 1080 a player in one of the 321 places named after a district
-  (Monti di San Lorenzo) leaves out Cerri, and at 1280 × 720 a player in 17 of them leaves out 1 to
-  4 villages (one in 10 of them; three or four in the six where the majors together leave out the
-  player's place or a town, Arcola or Santo Stefano di Magra, so they go rank by rank, as in Monti
-  di Arcola: Ponte di Arcola, Baccano, Ressora and Ceparana). There Cima Belfiore's dot lies under
-  the north arrow, so it is not named even for a player on it (the header names it). Chrome measures
-  and draws a canvas's text with the canvas's CSS letter-spacing, so hud.css gives the map's
-  canvases none: with the HUD's 0.06 em each name was 0.9 px a letter wider than the tests measure
-  it, measured and drawn alike (BASTREMOLI at 14 px 93.0 px, not 84.0), so the game named fewer
-  places than the tests check: 251 names at 1920 × 1080, 144 at 1280 × 720 (10 villages left out)
-  and 37 on the phone before this placement, and with it, still spaced, it left out Valeriano,
-  Ceparana and Piano di Valeriano at 1280 × 720. Placed as before Sarzana's part (rank by rank, a
-  town's name free to cover a village's dot, four sides each, kept inside the frame, villages 16
-  px), the map with it left out Ponte di Arcola, Valeriano, Ceparana and Vezzano Superiore at 1920 ×
-  1080 (260 names), 9 villages at 1280 × 720 (161) and 31 on the phone (37), Gragnola among them.
-  Before Sarzana's part every town and village was named at 1920 × 1080 (222 names) and 1280 × 720
-  (160), and the phone (42) left out Casola in Lunigiana, Casciana, Pieve San Lorenzo, Monti di
-  Licciana, Serricciolo, Terrarossa and Alebbio (before Aulla's part 136, 102 and 31 names,
-  Caniparola left out in place of Aulla's three, and before Fosdinovo's part 102, 68 and 21, the
-  same four left out and Caniparola not on the map). A player in one of them finds it named, and
-  others may go instead: in Casola, Gragnola, Pieve San Lorenzo, Castiglioncello and Alebbio; in
-  Caniparola, Fosdinovo, Sarzana, Guercio and Prati di Vezzano, the player's place going before the
-  towns (on the phone a player in 29 of the 321 places leaves out a town). Placed by kind, each
-  above its dot or left out, on the map with Fivizzano's part, the names were 52 at 1280 × 720,
-  Castiglioncello, Alebbio and Mezzana left out, and 15 on the phone, 6 villages left out, Monzone
-  and Gragnola among them. Placing them takes 7.1–8.4 ms at the median at 1920 × 1080 in Node (about
-  21 ms the first call in a process), 8.7–10.9 ms at 1280 × 720, where they are placed twice (in the
-  frame, then with the margins), and 5.9–6.0 ms on the phone (three fresh processes on 2026-11-21
-  under a load average of 5.6–6.6, run in turn with the placement before the frame came first, which
-  took 5.9–7.1, 4.7–5.8 and 3.1–3.8 ms); placed as before Sarzana's part, each label's free sides
-  counted afresh at every step, the map with it took 104.6–105.6, 57.5–58.2 and 11.7–12.0 ms.
-  `placeGroup` (`labels.ts`, which places one group: the majors together, or one rank) counts them
-  once a group and keeps the counts up to date. It takes more in the
-  browser, which measures the text. The player is a red arrow in a red ring (no label is red), drawn
-  on its own canvas over the map so CSS blinks it (steady under `prefers-reduced-motion`; zoomed
-  away from the player, it is not drawn), with a scale bar and the player's district in the header.
-  It is repainted on open, on resize, when the pixel ratio changes, when the overview arrives while
-  it is open, and at the next frame after a zoom or a pan. The dialog takes focus when it opens, so
-  screen readers announce its title and the district. The data credits (`.credits`) show along its
-  bottom edge; hud.css hides them while the map is closed, so play keeps a clear screen.
+  720, 0.058 on the phone and 0.167 at 1920 × 1080), the detail (`src/hud/map-detail.ts`) paints the
+  tiles under the frame over it from their own vectors, in the overview's look at screen resolution
+  (`paintMap` with `overviewRoad`: roads 1.6 times their width, or `OVERVIEW_MIN` px, whichever is
+  wider), each clipped to its own square on whole device pixels so no seam shows the overview
+  through. A tile in memory lends its vectors (`residentTile`); any other is downloaded (`tileUrl`,
+  the stream's own files, which the browser caches) and only its JSON line and its first section,
+  the vectors' coordinates, read (`tileFileVectors` in `src/sim/map/tiles.ts`, which refuses a tile
+  from another build as `provideTile` does), the vectors kept while the map is open (past 16,
+  `KEPT`, those off the frame go first) and let go when it closes. The detail is painted once for
+  the frame as it stands and again 120 ms (`SETTLE`) after the map last moved or a tile came; in
+  between, it is drawn moved and scaled with the gesture over the overview. Zoomed onto Fivizzano at
+  1280 × 720 in headless Chrome with Metal, the frame needed 15 tiles, the painting cost one dropped
+  frame (33 ms) and no task of 50 ms or more, a drag kept every frame at 16.7–16.8 ms, and the heap
+  after GC grew 9 MB (154 to 163 MB) and fell back to 155 MB once the map closed. The map itself is
+  the build's overview, a picture of the whole play area (`overview.png` beside the map's tiles,
+  [map.md](map.md#the-overview)): drawing it from the vectors would need every tile's at once, and
+  the game holds only those round the player. The overview is painted in the minimap's layers and
+  order (`paintLayers` in `src/render/map-style.ts`, on grass over the play area and clipped to it,
+  transparent outside it), but roads light (motorways and trunk roads yellow) and at least 1.5–3 px
+  wide by class (`OVERVIEW_MIN`: 3 motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the
+  network reads; both paint the roads narrowest class first, so the main roads lie on top at
+  junctions and overpasses. Its look is that of a map about 820 CSS px on its long side, painted at
+  5 overview pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`; 3953 × 4047 px for
+  Lunigiana, 7.72 MB, its long side north to south again with Bagnone's part (4096 × 2613 px, 6.94
+  MB, east to west, before it; 4096 × 2392 px, 5.18 MB, before Sarzana's; 4096 × 3540 px, 5.56 MB,
+  before Aulla's; 3410 × 4096 px, 4.65 MB, before Fosdinovo's), and 4000 × 4000 px for Cesena, 4.76
+  MB), and it is drawn scaled to the fit and smoothed (`imageSmoothingQuality` "high"). So its lines
+  are as wide as the live paint drew them before the overview on a map that long, and scale with the
+  map elsewhere: 0.73 times as wide in a 1280 × 720 window (the map 586 px wide and 600 px tall;
+  1.15 times and 941 px wide with Sarzana's part, 1.25 and 1,027 px before it, 0.85 and 694 px
+  before Aulla's), 1.17 times in a 1920 × 1080 one (938 × 960 px; 1.84 and 1,505 px wide with
+  Sarzana's part, 2.00 and 1,644 px before it) and 0.33 times on an 844 × 390 phone (264 × 270 px;
+  0.52 and 423 px, then 0.56 and 462 px), antialiased where the live paint drew them crisp at screen
+  resolution. The overview downloads the first time M opens (a failed download is tried again at the
+  next opening), is decoded with `createImageBitmap` at each opening and released when the map
+  closes (`overviewBitmap`): decoded, Lunigiana's holds about 64 MB (3953 × 4047 × 4 B; 43 MB with
+  Sarzana's part) and Cesena's 64 MB. In headless Chrome with Metal on an M-series Mac, lucido's
+  alone (3195 × 4096 px, 3.06 MB) took about 10 ms to fetch from a local server, 57–64 ms to decode
+  (Cesena's 90 ms) and 18–29 ms to draw scaled (71 ms the first time). The frame, the labels, the
+  north arrow, the scale bar and the player are painted live at screen resolution over it. It names
+  the OSM towns, villages and hamlets (`place=*` POIs, localities left out), then the peaks inside a
+  HUD landmark district of their name (Monte Sagro, Pizzo d'Uccello...), once per place: two of one
+  name within 1 km (`SAME_PLACE`) are one (OSM's two Argigliano nodes, 198 m apart), farther apart
+  two (Sarzana's village Castello and Bagnone's hamlet, 22 km apart, and Aulla's Groppo and
+  Bagnone's: once per name, the hamlet's lower OSM id had taken the village's label). Lunigiana's
+  383, 5 towns, 50 villages, 307 hamlets and 21 peaks (322, 5, 49, 251 and 17 before Bagnone's part;
+  257, 2, 25, 215 and 15 before Sarzana's; 156, 1, 16, 125 and 14 before Aulla's; 116, 1, 11, 93 and
+  11 before Fosdinovo's). A peak is named only inside its own landmark's disc (`PLACES` in
+  `worldmap.ts`): OSM names five peaks Monte Grosso, and read by the landmark's name alone,
+  Sarzana's Monte Grosso (issue #20) would have put its label on the first of them, Fivizzano's. A
+  town's name is 16 px and a village's 14 px, both yellow capitals, and a hamlet's or a peak's 11 px
+  and white. Villages were 16 px, as towns, until Sarzana's part: at 15 px or more, every side of
+  Piano di Valeriano's 18 letters (below) covers another town's or village's dot at 1280 × 720, so
+  no placement names them all. A name goes above its dot, else below, right or left of it; a town's
+  or a village's may also take the corners round it (above or below it, to the right or the left),
+  which the dense villages of the plains need. A hamlet's or a peak's keeps the four sides: with the
+  corners too, 302 names rather than 286 at 1920 × 1080, but round Monzone the hamlets take each
+  other's room and Campiglione, which the user asked for, goes. A name slides across to stay inside
+  the frame. Where that leaves out a town, a village or the player's place and the whole map is
+  narrower than the room within the margins (`room` in `map-view.ts`'s fit), the names are placed
+  again with theirs free to slide out into the side margins, and that stands if it leaves fewer of
+  them out: with Bagnone's part the map is 34.5 km tall and the lower Val di Magra's strip by the
+  west edge crowds, so at 1920 × 1080 nine names reach past the frame into the margins (Piana
+  Battolla, Bastremoli, Piano di Follo, Prati di Vezzano, La Serra, Castello, Buonviaggio and
+  Vezzano Superiore on the west edge, Pieve San Lorenzo's on the east, none past the room) and every
+  town and village is named, and at 1280 × 720 five do and 14 villages stay unnamed (with Sarzana's
+  part, at 1280 × 720 the frame alone left out Vezzano Inferiore, Bastremoli, Piano di Follo and
+  Valeriano, and with the margins every one was named, 9 names reaching past the frame, Piana
+  Battolla by 101 px). A hamlet's or a peak's name always stays inside the frame across (sliding
+  them into the margins too, the phone drew Monte Borra Grande, Cima Belfiore and Monte Tondo wholly
+  outside it). Zoomed in, the frame fills the room across. The places the user asked the map to name
+  (`ASKED` in `worldmap.ts`: Monzone, Equi Terme, Gragnola, Colognola, Campiglione, Viano, Vinca,
+  Ugliancaldo, Tenerano, Monte Sagro and Pizzo d'Uccello) rank between the villages and the hamlets
+  (`HAMLET − 0.5`, the user's choice on issue #22), so a hamlet or a peak among them is placed
+  before the other hamlets: Bagnone's part made the box 34.5 km tall, from 21.5, and in OSM's order
+  with the other hamlets Colognola and Campiglione found no free side at 1920 × 1080. The majors
+  among them keep their own ranks. A small screen names the rest of the places with the zoom, not
+  with smaller labels (the user's choice): the whole map fitted names every town on every screen,
+  and every village and asked-for place at 1920 × 1080 only (below). The placement lives in
+  `src/hud/labels.ts`, which reads no map: `worldmap.ts` hands it each place as a `Label`, its rank
+  (the order labels are placed in, the player's place first), whether it is a major (the player's
+  place, a town or a village) and whether it is a first (`first`: the player's place or a town), its
+  dot's box and the boxes its name may take, best first. `placeLabels` places the majors first,
+  together: the place named after the player's district (the one the header shows), the towns and
+  the villages, the label with the fewest free sides next (the earlier on a tie), so a name with
+  room to spare does not take another's last side. A side is free when it overlaps no name or dot
+  placed, the north arrow, the scale bar, its own dot or the dot of a major still to place (a name
+  over a dot reads as that place's), and of its free sides a major's name takes the one that takes
+  the least room from the hamlets and peaks (`roomTaken`: each of their sides it overlaps, and all
+  of a place's when it covers its dot), the earlier on a tie. When that leaves out a town or the
+  player's place, the majors are placed again rank by rank, the player's place, the towns, then the
+  villages, each name on its first free side clear of its rank's dots still to place, and that
+  stands if it names more of the firsts, the towns and the player's place, so a crowded map (a
+  phone) names the place the player is in and the towns before the villages. A village left out
+  alone, or a player's place no order names, keeps the majors named together: sending them all rank
+  by rank then left out more villages (3 rather than 1 at 1280 × 800). The hamlets, then the peaks,
+  always go after, rank by rank in the same way. A place with no side free, or whose dot lies under
+  a name or dot placed, the north arrow or the scale bar, is left out with its dot. With Sarzana's
+  part, of the 54 towns' and villages' names, 16 sit above their dot at 1920 × 1080 (17 at a corner)
+  and 2 at 1280 × 720 (38 at a corner), where before Sarzana's part 36 of 50 and 23 of 40 did: the
+  side that leaves the hamlets the most room is seldom the one above. Taking each major's first free
+  side instead named every town and village too, 41 and 24 above their dots, but 267 names rather
+  than 286 and 171 rather than 190, and Tenerano, which the user asked for, goes at 1280 × 720.
+  Showing the whole map, a small screen still leaves villages unnamed; zoomed in, it names them.
+  With the player at the start, whose district (Monzone's station) names no place, and the names as
+  wide as Chrome draws Courier New (Node, 2026-12-08), the whole map fitted names all 5 towns on
+  every size and all 55 towns and villages at 1920 × 1080 (220 names), 41 at 1280 × 720 (92 names;
+  14 villages left out and, of the asked-for places, Ugliancaldo, Campiglione and Colognola), 45 at
+  1280 × 800 (119; 10 villages and the same three) and 19 on an 844 × 390 phone (25 names; 36
+  villages and 9 asked-for places, Gragnola and Equi Terme among them). Zoomed on a place the fitted
+  map leaves out, 2 times at 1280 × 720 and 1280 × 800 and 6 times on the phone, the frame names it,
+  each of them (`worldmap.map-test.ts` checks both, and that some are left out, so it checks
+  something); headless Chrome's counts were not taken again with Bagnone's part. With Sarzana's part
+  every town and village was named at 1920 × 1080 (286 names) and 1280 × 720 (190), 1280 × 800 (219)
+  left out Ponzano Superiore, and an 844 × 390 phone (45) left out 23 villages, every town named, 16
+  of them among the lower Val di Magra's 28 towns and villages (west of x −14 km), whose dots lie in
+  a strip 104 px wide on the phone (headless Chrome painted those 286, 190, 219 and 45 names, a hook
+  on `fillText`, 2026-11-21). With Sarzana's part, over 794 screen sizes from 1024 × 600 to 2560 ×
+  1440 px (32 px apart, 1.25 to 2.4 wide to high), every town and village is named wherever the
+  whole map is drawn at 42 px/km or more (405 sizes; 1920 × 1080 draws it at 44.6), and of the 389
+  below, 157 name them all (1280 × 720, at 27.9, among them) and 232 leave out 1 to 7 villages of
+  the plain, 502 in all (838 when one village left out sent the majors rank by rank), Piano di
+  Valeriano, Bastremoli, Valeriano and Piano di Follo most often: the names go one by one, each on
+  the side best then, so where a placement naming them all exists it can miss it. A player elsewhere
+  can cost villages their names, as their place's name joins the majors: with Sarzana's part at 1920
+  × 1080 a player in one of the 321 places named after a district (Monti di San Lorenzo) leaves out
+  Cerri, and at 1280 × 720 a player in 17 of them leaves out 1 to 4 villages (one in 10 of them;
+  three or four in the six where the majors together leave out the player's place or a town, Arcola
+  or Santo Stefano di Magra, so they go rank by rank, as in Monti di Arcola: Ponte di Arcola,
+  Baccano, Ressora and Ceparana). There Cima Belfiore's dot lies under the north arrow, so it is not
+  named even for a player on it (the header names it). Chrome measures and draws a canvas's text
+  with the canvas's CSS letter-spacing, so hud.css gives the map's canvases none: with the HUD's
+  0.06 em each name was 0.9 px a letter wider than the tests measure it, measured and drawn alike
+  (BASTREMOLI at 14 px 93.0 px, not 84.0), so the game named fewer places than the tests check: 251
+  names at 1920 × 1080, 144 at 1280 × 720 (10 villages left out) and 37 on the phone before this
+  placement, and with it, still spaced, it left out Valeriano, Ceparana and Piano di Valeriano at
+  1280 × 720. Placed as before Sarzana's part (rank by rank, a town's name free to cover a village's
+  dot, four sides each, kept inside the frame, villages 16 px), the map with it left out Ponte di
+  Arcola, Valeriano, Ceparana and Vezzano Superiore at 1920 × 1080 (260 names), 9 villages at 1280 ×
+  720 (161) and 31 on the phone (37), Gragnola among them. Before Sarzana's part every town and
+  village was named at 1920 × 1080 (222 names) and 1280 × 720 (160), and the phone (42) left out
+  Casola in Lunigiana, Casciana, Pieve San Lorenzo, Monti di Licciana, Serricciolo, Terrarossa and
+  Alebbio (before Aulla's part 136, 102 and 31 names, Caniparola left out in place of Aulla's three,
+  and before Fosdinovo's part 102, 68 and 21, the same four left out and Caniparola not on the map).
+  A player in one of them finds it named, and others may go instead: in Casola, Gragnola, Pieve San
+  Lorenzo, Castiglioncello and Alebbio; in Caniparola, Fosdinovo, Sarzana, Guercio and Prati di
+  Vezzano, the player's place going before the towns (on the phone a player in 29 of the 321 places
+  leaves out a town). Placed by kind, each above its dot or left out, on the map with Fivizzano's
+  part, the names were 52 at 1280 × 720, Castiglioncello, Alebbio and Mezzana left out, and 15 on
+  the phone, 6 villages left out, Monzone and Gragnola among them. With Bagnone's part the placement
+  takes about 12 ms a call at 1920 × 1080 in Node (the mean of 20 calls, 2026-12-08; a pan frame
+  repeats it, a follow-up); with Sarzana's it took 7.1–8.4 ms at the median at 1920 × 1080 in Node
+  (about 21 ms the first call in a process), 8.7–10.9 ms at 1280 × 720, where they are placed twice
+  (in the frame, then with the margins), and 5.9–6.0 ms on the phone (three fresh processes on
+  2026-11-21 under a load average of 5.6–6.6, run in turn with the placement before the frame came
+  first, which took 5.9–7.1, 4.7–5.8 and 3.1–3.8 ms); placed as before Sarzana's part, each label's
+  free sides counted afresh at every step, the map with it took 104.6–105.6, 57.5–58.2 and 11.7–12.0
+  ms. `placeGroup` (`labels.ts`, which places one group: the majors together, or one rank) counts
+  them once a group and keeps the counts up to date. It takes more in the browser, which measures
+  the text. The player is a red arrow in a red ring (no label is red), drawn on its own canvas over
+  the map so CSS blinks it (steady under `prefers-reduced-motion`; zoomed away from the player, it
+  is not drawn), with a scale bar and the player's district in the header. It is repainted on open,
+  on resize, when the pixel ratio changes, when the overview arrives while it is open, and at the
+  next frame after a zoom or a pan. The dialog takes focus when it opens, so screen readers announce
+  its title and the district. The data credits (`.credits`) show along its bottom edge; hud.css
+  hides them while the map is closed, so play keeps a clear screen.
 - The settings (`src/hud/settings.ts`), in every build: Esc opens and closes them, except that
   Esc closes the full map first while it is open, and does nothing on the title card. In mobile
   mode the pause button (`#hud-pause`, II, top right) opens them, and Resume
@@ -3027,7 +3058,7 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     `src/hud/__tests__/location.test.ts`: the road named on a grid round Monzone and at every road
     vertex in it the old answer over every road near them, in two residency orders, and none where
     the tile is not in memory; `src/hud/__tests__/worldmap.test.ts`: the places the user asked
-    for, one label per name, each in play and in the HUD district of its name; zoomed in, only the
+    for, one place each, each in play and in the HUD district of its name; zoomed in, only the
     places on the frame named, inside it, some the whole map leaves out among them; the whole map's
     names inside the room within the margins and a hamlet's or a peak's inside the frame; and the
     full map's canvases free of the HUD's letter-spacing; `labels.test.ts`: the labels (ranks in
@@ -3098,45 +3129,45 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     squares fall), built from the pieces of the tiles under them with every tile dropped first and
     the tiles handed in key order and reversed, keeping exactly their cut of the whole build (track
     and stations, roads and rivers, lamps, buildings). `src/render/__tests__/rail.test.ts`: over the
-    railway within 4 km of Monzone station (its five crossings, Monzone's,
-    Gragnola's and Equi Terme's, and seven of its eleven tunnel mouths, drawn from the pieces within
-    100 m more: the file reads 16 of the 190 tiles), nothing 3D in a crossing's carriageway and the
-    bed stopping a metre short of it; each panel, its rails and the stop lines over the road ribbon,
-    and no road's centre dash under a panel (the roads within 25 m of a crossing drawn); sleepers
-    and rails at reading widths; the bed's top within 0.15 m of the terrain on 90 % of the line at
-    grade; a portal at every tunnel mouth, facing out of the hill; each arm hinged on its housing
-    and the road light's plate behind its lens, all clear of the trains.
+    railway within 4 km of Monzone station (its five crossings, Monzone's, Gragnola's and Equi
+    Terme's, and seven of its eleven tunnel mouths, drawn from the pieces within 100 m more: the
+    file reads 16 of the 190 tiles with Sarzana's part), nothing 3D in a crossing's carriageway and
+    the bed stopping a metre short of it; each panel, its rails and the stop lines over the road
+    ribbon, and no road's centre dash under a panel (the roads within 25 m of a crossing drawn);
+    sleepers and rails at reading widths; the bed's top within 0.15 m of the terrain on 90 % of the
+    line at grade; a portal at every tunnel mouth, facing out of the hill; each arm hinged on its
+    housing and the road light's plate behind its lens, all clear of the trains.
     `src/render/__tests__/drawn-runs.test.ts`: `drawnRun`, the track past a terminal as its trains
     ride it over the drawn run, walked away from the terminal in stretches of one level, at the bed
     under the rail head (the walk on along OSM's track that stores it is the build's,
     `src/tools/__tests__/rail-runouts.test.ts`, [map.md](map.md#checks-and-tools)).
     `src/render/mouths/__tests__/edge.test.ts`: Lunigiana with its outline's east side moved onto
     its easternmost tunnel mouth (`editMap`), as a region whose outline cuts a tunnel gives: no
-    portal there, one at each of the other seven mouths, and a road tunnel ending on that edge
-    baked a mouth at its other end alone. `src/render/mouths/__tests__/mouths.test.ts`, where the
-    mouths' portals and head walls stand, with no drawing, found by geometry (the tiles round them
-    read; the tunnels in `src/render/mouths/__tests__/tunnels.ts`): a portal at the end of both the
-    SR445's mouths and both of the 196 m track's, crowned over the road's clear height and standing
-    on no other road nor the track (`checkClear` in `src/render/mouths/__tests__/mouth-checks.ts`:
-    the tops of its face wall, cornice and throat every 0.25 m against their carriageways); the 87 m
+    portal there, one at each of the other seven mouths, and a road tunnel ending on that edge baked
+    a mouth at its other end alone. `src/render/mouths/__tests__/mouths.test.ts`, where the mouths'
+    portals and head walls stand, with no drawing, found by geometry (the tiles round them read; the
+    tunnels in `src/render/mouths/__tests__/tunnels.ts`): a portal at the end of both the SR445's
+    mouths and both of the 196 m track's, crowned over the road's clear height and standing on no
+    other road nor the track (`checkClear` in `src/render/mouths/__tests__/mouth-checks.ts`: the
+    tops of its face wall, cornice and throat every 0.25 m against their carriageways); the 87 m
     path under the line at Equi Terme, its south portal stood back 5 m or more from the tertiary
-    road it opens onto and on its line, both clear; Pieve San Lorenzo's underpass under the
-    station, a head wall at its south mouth (`checkHeadWallStands`: at its end, its top 0.25 m or
-    more under the bank its throat meets) clear of Via della Stazione over it, and its north mouth
-    open, the ground over its end too low (`whyOpen`); a house standing at the road's level over
-    the first metres of the SR445's east mouth opening it, a covered way (`whyOpen`: "housed"), and
-    one on the hill 20 m in, some 16 m over the road, keeping its portal, which `whyOpen` finds no
-    reason to leave open; the SR445's tunnel sunk 5 m, the ground at both its mouths over its clear
-    height, both open (`whyOpen`: "buried"); Pieve San Lorenzo's underpass split into two ways 2 m
-    from its south mouth, on the same line, keeping its head wall and its throat, the ground over
-    its end read on along the second way, by the bake and by `whyOpen` alike; and those eight mouths
-    baked as `bakeMouths` makes them now (six portals, a head wall and an open mouth).
+    road it opens onto and on its line, both clear; Pieve San Lorenzo's underpass under the station,
+    a head wall at its south mouth (`checkHeadWallStands`: at its end, its top 0.25 m or more under
+    the bank its throat meets) clear of Via della Stazione over it, and its north mouth open, the
+    ground over its end too low (`whyOpen`); a house standing at the road's level over the first
+    metres of the SR445's east mouth opening it, a covered way (`whyOpen`: "housed"), and one on the
+    hill 20 m in, some 16 m over the road, keeping its portal, which `whyOpen` finds no reason to
+    leave open; the SR445's tunnel sunk 5 m, the ground at both its mouths over its clear height,
+    both open (`whyOpen`: "buried"); Pieve San Lorenzo's underpass split into two ways 2 m from its
+    south mouth, on the same line, keeping its head wall and its throat, the ground over its end
+    read on along the second way, by the bake and by `whyOpen` alike; and those eight mouths baked
+    as `bakeMouths` makes them now (six portals, a head wall and an open mouth).
     `src/render/__tests__/tunnels.test.ts`, the same tunnels as drawn: the SR445's drawn at its
     floor every 0.5 m, its bore's dark walls in the chunk's buried layer, nothing of it in the solid
     one, on both sides every 2 m where the hill stands 0.5 m over the floor and every edge of them,
     every 0.1 m, 0.2 m or more under the terrain; a concrete portal at both its mouths, an old stone
-    one at both of the 196 m track's and where each of the path's stands, each dark mouth facing
-    out of the hill with its crown over the clearance (`checkPortal` in
+    one at both of the 196 m track's and where each of the path's stands, each dark mouth facing out
+    of the hill with its crown over the clearance (`checkPortal` in
     `src/render/__tests__/portal-checks.ts`, its top where its shape puts it); Pieve San Lorenzo's
     old stone head wall (`checkHeadWall`: its opening facing out, as wide as the bore and flat at
     its clear height) and no portal at its north mouth; Via Casola's building passage drawn at its
@@ -3335,14 +3366,14 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     wall, and corner of the map; `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
     their checks over every chunk (`trees.map-test.ts` also the beech's share of the woods' trees in
     each band of height within 10 points of the forest inventory's,
-    [map.md](map.md#known-data-limitations)), `rail.map-test.ts`'s every one of the 45,657 chunks
-    (267 × 171 over the box and its apron; 39,627 before Sarzana's part) built from the pieces of
-    all 190 tiles, handed in reverse key order, against its cut of the
-    whole build of every tile's vectors joined (`chunk-cut.ts`), `rail.test.ts`'s checks over every
-    crossing and tunnel mouth, and both rails drawn every metre of every drawn run out of a tunnel,
-    where the trains ride (`checkDrawnRuns` in `rail-checks.ts`, 3,196 points: it failed on all
-    three maps before the run-outs); `rail-cesena.map-test.ts` and `rail-l.map-test.ts`, each in a
-    process of its own: on Cesena and the L, `checkTerminals` (`lines.test.ts`'s run-out checks) and
+    [map.md](map.md#known-data-limitations)), `rail.map-test.ts`'s every one of the 72,891 chunks
+    (267 × 273 over the box and its apron; 45,657 with Sarzana's part, 39,627 before it) built from
+    the pieces of all 220 tiles, handed in reverse key order, against its cut of the whole build of
+    every tile's vectors joined (`chunk-cut.ts`), `rail.test.ts`'s checks over every crossing and
+    tunnel mouth, and both rails drawn every metre of every drawn run out of a tunnel, where the
+    trains ride (`checkDrawnRuns` in `rail-checks.ts`, 3,196 points: it failed on all three maps
+    before the run-outs); `rail-cesena.map-test.ts` and `rail-l.map-test.ts`, each in a process of
+    its own: on Cesena and the L, `checkTerminals` (`lines.test.ts`'s run-out checks) and
     `checkDrawnRuns` (1,536 and 768 points); `stations.map-test.ts`: `stations.test.ts`'s over every
     platform and station; `tunnels.map-test.ts`, `tunnels-cesena.map-test.ts`,
     `tunnels-l.map-test.ts` and `tunnels-coast.map-test.ts`, each in a process of its own
@@ -3361,22 +3392,21 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     the roads at grade with the terrain 2 cm at most over them and their painted lines 1 cm or more
     over their ribbons at every point of a 0.25 m lattice on the mesh's grid, and no step where a
     ribbon's triangles meet (`checkLaid`: [Roads at grade](#roads-at-grade)), and the chunks within
-    60 m of every road in a tunnel built from the
-    tiles' pieces as a whole-map build cuts them; each pins its counts (roads in tunnels, passages,
-    metres, wall triangles, mouths, portals, head walls and the open mouths buried, under a house,
-    under too low a bank and with no room: Lunigiana 400, 149, 10,640 m, 30,450, 457, 42, 44, 2,
-    124, 225, 20; Cesena 64, 22, 5,264 m, 18,480, 76, 6, 4, 2, 46, 14, 4; the L 7, 1, 194 m, 645,
-    12, 3, 0, 0, 1, 8, 0; the coast 6, 4, 83 m, 226, 4, 0, 1, 0, 0, 2, 1), so a new part's tunnels
-    show, and so does a change to the ground by their mouths (the wall triangles were 3,459 and 633
-    while each road was cored at its chain's widest piece). Lunigiana's two buried mouths are
-    Vezzano Ligure station's stair stubs 1419380924 and 1419380925: the path pass (issue #20) fits
-    the subway's stairs over them at grade from their clearance over the bores ([map.md section
+    60 m of every road in a tunnel built from the tiles' pieces as a whole-map build cuts them; each
+    pins its counts (roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls
+    and the open mouths buried, under a house, under too low a bank and with no room: Lunigiana 400,
+    149, 10,640 m, 30,408, 457, 42, 44, 2, 124, 225, 20; Cesena 64, 22, 5,264 m, 18,480, 76, 6, 4,
+    2, 46, 14, 4; the L 7, 1, 194 m, 645, 12, 3, 0, 0, 1, 8, 0; the coast 6, 4, 83 m, 226, 4, 0, 1,
+    0, 0, 2, 1), so a new part's tunnels show, and so does a change to the ground by their mouths
+    (the wall triangles were 3,459 and 633 while each road was cored at its chain's widest piece).
+    Lunigiana's two buried mouths are Vezzano Ligure station's stair stubs 1419380924 and
+    1419380925: the path pass (issue #20) fits the subway's stairs over them at grade from their
+    clearance over the bores ([map.md section
     7](map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
     so the stubs sink under the stairs and the ground at their mouths stands the bores' clear height
-    over them; the same pass moves the ground round three mouths, one of which gets a portal and
-    two of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and
-    22 crowded before it);
-    `ground.map-test.ts`: every drivable bridge; `shadow-box.map-test.ts` and
+    over them; the same pass moves the ground round three mouths, one of which gets a portal and two
+    of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
+    crowded before it); `ground.map-test.ts`: every drivable bridge; `shadow-box.map-test.ts` and
     `shadow-box-cesena.map-test.ts`: the shadow box through whole turns at the map's steepest fall,
     deepest gully and flattest ground, found over its whole coarse lattice (Lunigiana's and
     Cesena's); `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
@@ -3385,12 +3415,13 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     getting every fill and stroke the whole map would draw on it, in order and alike;
     `location.map-test.ts`: the road named the old answer over the whole map's roads, by every road
     and along every tile seam; `worldmap.map-test.ts`: the names the full map draws over the whole
-    map's places with the player at the start: every town and village at 1920 × 1080 and 1280 × 720,
-    all but Ponzano Superiore at 1280 × 800 and all but the 23 the full map's paragraph lists on an
-    844 × 390 phone; the 11 places the user asked it to name at 1920 × 1080 and 1280 × 800, all but
-    Colognola and Campiglione at 1280 × 720 (631 m apart, they vie for the same room and a fraction
-    of a pixel picks which is named) and Monzone, Equi Terme, Gragnola, Vinca and Monte Sagro on the
-    phone; every name inside the frame at 1920 × 1080; and a player in each village's or
+    map's places with the player at the start: every town on 1920 × 1080, 1280 × 720, 1280 × 800 and
+    844 × 390 screens, and every village and every one of the 11 asked-for places at 1920 × 1080;
+    zoomed on each village and asked-for place the fitted map leaves out (2 times at 1280 × 720 and
+    1280 × 800, 6 times on the phone), the frame naming it, and some being left out so the check
+    checks something; every name inside the room within the margins at 1920 × 1080; two places of
+    one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Aulla's Groppo
+    and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each village's or
     asked-for place's district finding it named at all three sizes, but Monzone, whose dot lies in
     Monzone Alto, one of the start's districts that name no place (the first check finds it named
     there); `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and its dogs

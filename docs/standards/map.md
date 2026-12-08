@@ -353,32 +353,34 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - No building stands twice: `src/tools/__tests__/overlap.map-test.ts` reads every building of
   Lunigiana and fails where two of different sources (by the id's slot, `survey-ids.ts`), or an
   old-schema ruin ring and an `AE_a` unit of its own sheet, share half the smaller one's area or
-  more (331 such pairs stood side by side with Fosdinovo's part, #18, and 442 with Aulla's, #19;
-  553 stand with Sarzana's, #20). The build drops a later source's copy by that share
-  (`apartFrom` in `overlap.ts`): a centroid test had kept the later copy of any building lying
-  outside its own source's mapped area, and 70 pairs failed before it, among them two 2019 CTR
-  houses at the Liguria border with the NC5's copies. A failure on a new part or source is the
-  merge's: fix it for every source alike, never by dropping one building by hand.
+  more (331 such pairs stood side by side with Fosdinovo's part, #18, and 442 with Aulla's, #19; 553
+  stand with Sarzana's, #20, and 588 with Bagnone's, #22, of 83,647 buildings). The build drops a
+  later source's copy by that share (`apartFrom` in `overlap.ts`): a centroid test had kept the
+  later copy of any building lying outside its own source's mapped area, and 70 pairs failed before
+  it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
+  part or source is the merge's: fix it for every source alike, never by dropping one building by
+  hand.
 - A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.56 MB, Lunigiana's
-  −7_−3 by Sarzana, 561,642 B (2026-11-21), where before Sarzana's part it was −8_2 by Aulla,
-  499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts` fails past it). A tile's
-  vector coordinates go in its first packed section (`TILE_LAYOUT` in
+  −7_−3 by Sarzana, 562,885 B (2026-12-08; 561,642 B before Bagnone's part), where before Sarzana's
+  part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
+  fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
   `src/sim/map/format/tile-file.ts`), never on its line: with them on it (format version 6) the
   largest was −7_2's 648,583 B, with Aulla's part.
 - The global file's JSON line is at most 8 MB, 8,000,000 B (issue #5's map.json scale check, which
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the
   line with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed
   section after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-  Lunigiana's line is 1,850,520 B with Sarzana's part (2026-11-21; 892,288 B with Aulla's) and
+  Lunigiana's line is 2,001,735 B with Bagnone's part (2026-12-08; 1,850,520 B with Sarzana's,
+  2026-11-21, and 892,288 B with Aulla's) and
   Cesena's 340,523 B; with the parked spots, the farms, their centres and the lamps still on it
   (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's part and
   the graph, the lanes and the residents too (format version 5) 8,319,700 B.
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.51 and 2.53 GB resident with Bagnone's part, at
-  the end of the spawns (2026-12-08, two builds of ccadd265119d9595, the `water` stage printing
-  2,365 and 2,379 MB; 2.20 GB of footprint in a build run as `node`), from 3.14 and 3.29 GB at the
+  footprint is pnpm's own): Lunigiana's peaked at 2.64 and 2.61 GB resident with Bagnone's part, at
+  the end of the spawns (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing
+  2,416 and 2,361 MB), from 3.14 and 3.29 GB at the
   end of the water stage on the part's first build, whose box grew by three fifths for a sixth more
   data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB (2026-11-21,
   three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the grid's nodes
@@ -397,15 +399,16 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
   it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is 209 MB at `?seed=1` with Sarzana's part, from
-  160–161 MB with Aulla's (both 2026-11-21). What the game builds at load from the whole map grows
-  with every part: the road graph, the lookups over it and the static grids over the whole map's
-  box. So a new table per node or per edge goes in a typed array, and a set of edges is a byte per
-  edge (`isTrafficEdge`), never a `Set`; a lookup works out from `graph.nodes` what it can, with
-  nothing built per edge, rather than store it; and a build lets go of its scratch before a closure
-  keeps it. `graph.nodes` and `graph.edges` are still an object per node and per edge, and
-  `graph.adjacency` an array per node, the next cuts to make. The cuts that took the start from
-  216 to 160–161 MB, with Aulla's part, are in [architecture.md](../architecture.md#start-up).
+  on a production build, three runs): Lunigiana's is 230 MB at `?seed=1` with Bagnone's part
+  (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara), from 209 MB with
+  Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). What the game builds at load from the
+  whole map grows with every part: the road graph, the lookups over it and the static grids over the
+  whole map's box. So a new table per node or per edge goes in a typed array, and a set of edges is
+  a byte per edge (`isTrafficEdge`), never a `Set`; a lookup works out from `graph.nodes` what it
+  can, with nothing built per edge, rather than store it; and a build lets go of its scratch before
+  a closure keeps it. `graph.nodes` and `graph.edges` are still an object per node and per edge, and
+  `graph.adjacency` an array per node, the next cuts to make. The cuts that took the start from 216
+  to 160–161 MB, with Aulla's part, are in [architecture.md](../architecture.md#start-up).
 - A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
   lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
   tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
