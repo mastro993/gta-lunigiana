@@ -434,13 +434,15 @@ export const PARTS: ReadonlyArray<Part> = [
     title: "Bagnone and its valley up to the Sillara–Matto–Marmagna ridge",
     rects: [[-13500, 13000, -4500, 26000]],
     // The rectangle less Emilia-Romagna beyond the ridge (issue #22): Regione Toscana's regional
-    // border as OSM maps it (admin_level 4 ways 783873496, 783883005, 783892646, 783897860 and
-    // 783899191, fetched 2026-12-08), in the local frame, simplified to 5 m. The ridge's summits
-    // and passes stand on the border (Monte Brusà's node 279303239 2.0 m beyond it, Passo delle
-    // Guadine's 0.6 m inside): round each landmark on it (Monte Sillara, Nuda di Iera, Monte Brusà,
-    // the passi di Badignana, delle Guadine and Compione, `LANDMARKS` in districts.ts) the edge
-    // drops its vertices within 30 m and bulges out 20 m beyond the node, 20 m either side along
-    // the border, so each plays with 20 m round it (the user's choice, as Belfiore's bend, #17).
+    // border as OSM maps it (the admin_level 4 ways 783899191, 783873496 and 783883005 in the
+    // rectangle, of relations 41977 and 42611, fetched 2026-12-08), in the local frame, simplified
+    // to 5 m. The ridge's summits and passes stand on the border (Monte Brusà's node 279303239 1.9 m
+    // beyond it, Passo delle Guadine's 388404497 0.1 m): round each landmark on it (Monte Sillara,
+    // Nuda di Iera, Monte Brusà, the passi di Badignana, delle Guadine and Compione, `LANDMARKS` in
+    // districts.ts) the edge drops its vertices within 30 m and bulges out 20 m beyond the node, 20 m
+    // either side along the border, so each plays with 20 m round it (the user's choice, as
+    // Belfiore's bend, #17). The east edge stays at x −4500 (the user's choice): Tavernelle,
+    // Taponecco and Varano, 100–180 m east of it, are #23's.
     mask: [
       -13500, 13000, -4500, 13000, -4500, 22007.1, -4531.5, 22077.7, -4565.1, 22099.5, -4749.9,
       22201, -4806.6, 22250.5, -4814.6, 22303.8, -4853.6, 22313, -4890.8, 22303.6, -5029.6, 22389.1,
