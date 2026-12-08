@@ -1,7 +1,9 @@
 // Downloads the raw map inputs `data/raw.lock.json` pins into `data/raw`. Run: node
 // src/tools/fetch-raw.ts  (pnpm fetch-raw). Every pinned file that is missing or whose bytes differ
 // comes from its release asset through the GitHub CLI (`gh release download`: signed in, or with
-// GH_TOKEN set), so a second run downloads nothing. All downloads are checked against their SHA-256
+// GH_TOKEN set), so a second run downloads nothing. The asset comes from `REPO`'s releases, or, for a
+// pin a contributor made to their fork (`from`) that `mirror-raw` has not copied yet, from the
+// fork's: so a pull request's CI, and its reviewer, fetch it before it merges. All downloads are checked against their SHA-256
 // and size before any replaces a file: one that differs fails the run with data/raw unchanged.
 // A file a fetch tool wrote and `pin-raw` has not uploaded is left as it is, and fails the run if
 // data/raw no longer holds the bytes the tool wrote; files the lock does not list are reported and
@@ -16,11 +18,14 @@ import {
   digests,
   type Gh,
   gh,
+  holds,
   isPinned,
   type Lock,
   type Pinned,
   RAW_DIR,
   readLock,
+  releaseAssets,
+  REPO,
   splitAsset,
 } from "./raw-lock.ts"
 
@@ -82,16 +87,36 @@ export const fetchRaw = (
     return
   }
   const pins = new Map(plan.download.map((path) => [path, lock[path] as Pinned]))
-  const byTag = new Map<string, Array<string>>()
+  // A fork's pin comes from `REPO` once mirrored whole, else from the fork.
+  const forked = [...pins.values()].filter((pin) => pin.from !== undefined)
+  const held = releaseAssets(
+    forked.map((pin) => splitAsset(pin.asset).tag),
+    run,
+  )
+  const byRelease = new Map<string, { repo: string; tag: string; names: Array<string> }>()
   for (const pin of pins.values()) {
-    const { tag, name } = splitAsset(pin.asset)
-    byTag.set(tag, [...(byTag.get(tag) ?? []), name])
+    const { tag, name } = splitAsset(pin.asset),
+      repo =
+        pin.from === undefined || holds(held.get(tag)?.assets.get(name), pin) ? REPO : pin.from,
+      key = `${repo} ${tag}`
+    const release = byRelease.get(key) ?? { repo, tag, names: [] }
+    release.names.push(name)
+    byRelease.set(key, release)
   }
   mkdirSync(raw, { recursive: true })
   const tmp = mkdtempSync(join(raw, ".fetch-"))
   try {
-    for (const [tag, names] of byTag)
-      run(["release", "download", tag, "--dir", tmp, ...names.flatMap((n) => ["--pattern", n])])
+    for (const { repo, tag, names } of byRelease.values())
+      run([
+        "release",
+        "download",
+        tag,
+        "--repo",
+        repo,
+        "--dir",
+        tmp,
+        ...names.flatMap((n) => ["--pattern", n]),
+      ])
     const bad: Array<string> = []
     for (const [path, pin] of pins) {
       const file = join(tmp, splitAsset(pin.asset).name)

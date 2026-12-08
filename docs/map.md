@@ -4439,7 +4439,10 @@ change an input.
 
 - **The lock** holds one entry per file in `data/raw`, by its `/`-separated path, sorted. A pinned
   entry holds `sha256`, `bytes`, `asset` (`raw-YYYYMMDD/<path with / as .>`, or
-  `raw-YYYYMMDD-2/…` past the first release of a day) and `source`. The asset is named after the
+  `raw-YYYYMMDD-2/…` past the first release of a day), `from` when it was pinned to a
+  contributor's fork (`owner/repo`, by GitHub's rules for their names, so neither part can read as
+  a flag or a path; see `pin-raw` and `mirror-raw` below) and `source`.
+  The asset is named after the
   path the file was pinned at: a file moved since keeps its entry's fields under its new path, and
   `fetch-raw` downloads it by the asset's name to that path, so a move uploads nothing. The OSM
   extracts moved into `osm/`, one a part, that way: `osm/lucido.osm.gz` is still
@@ -4493,7 +4496,12 @@ change an input.
   (66ae295)`) instead of a fetch date.
 - **`pnpm fetch-raw`** (`fetch-raw.ts`) hashes `data/raw`, then downloads every pinned file that is
   missing or has other bytes with `gh release download`, one call per release, into a folder inside
-  `data/raw`. It checks each download against its SHA-256 and size and moves them into place only
+  `data/raw`. Every call names `REPO` (`mastro993/gta-lunigiana`, in `raw-lock.ts`), so a fork's
+  clone fetches the same files. A pin with `from` comes from `REPO` once `REPO`'s release of its tag
+  holds the asset finished, published and with the pinned bytes (`holds`), else from the fork, so
+  a contributor's pull request builds in CI and in a reviewer's checkout before it merges, and an
+  upload `mirror-raw` cut short never breaks `main`.
+  It checks each download against its SHA-256 and size and moves them into place only
   when all match, so a mismatch fails the run with `data/raw` unchanged. It reports the fetched
   files and the files the lock does not list, and leaves them; a fetched file whose bytes `data/raw`
   no longer holds fails the run. From an empty folder: the 245 files before #11's in 44 s (241 in
@@ -4502,7 +4510,11 @@ change an input.
   which `pin-raw` refuses: move it there first (`mkdir -p data/raw/osm; mv
   data/raw/lunigiana.osm.gz data/raw/osm/lucido.osm.gz`, and `cesena.osm.gz` and
   `pontremoli-town.osm.gz` under their own names), or delete it.
-- **`pnpm pin-raw`** (`pin-raw.ts`) refuses while a file has no entry, a file's bytes differ from
+- **`pnpm pin-raw`** (`pin-raw.ts`) pins to `REPO` when the signed-in account can push to it
+  (`.permissions.push` of `gh api repos/<REPO>`), else to that account's fork,
+  `<login>/gta-lunigiana`, which must exist and name `REPO` as its parent (`pinRepo`); each entry it
+  pins there carries `from`. Its tag is free in `REPO` and in the fork, so `mirror-raw` can make it
+  in `REPO`. It refuses while a file has no entry, a file's bytes differ from
   its entry's (pinned, or fetched and since replaced), or an entry's file is gone (`planPin`, each
   with its fix). Otherwise it copies the fetched files under their asset names, checks each copy
   against its digest, and makes one prerelease per 1,000 of them with
@@ -4510,6 +4522,25 @@ change an input.
   It writes the lock after each release. The release notes carry each source's credit and licence
   link and say the files are changed from their sources (`NOTES`).
   241 files in 38 s.
+- **`pnpm mirror-raw`** (`mirror-raw.ts`, run by `.github/workflows/mirror-raw.yml` on every
+  push to `main` that changes the lock, or by hand from `main` to retry) copies the assets the lock
+  pins to a fork (`from`) and `REPO` lacks into `REPO`'s release of the same tag, made a prerelease
+  with `NOTES` when there is none, so the inputs outlive the fork. It runs `main`'s code on
+  `main`'s lock, so the merge is the review, and the pull request's code never runs with its write
+  token. It copies a fork release at a time, once every file it downloaded from it matches its
+  SHA-256 and size; a release that does not is skipped and named when the run fails at the end, so
+  one fork never holds back another's. It never replaces an asset, so a second run copies nothing.
+  `releaseAssets` reads each release's `isDraft` and its assets' `digest` and `state`: an asset whose
+  upload was cut short (its `state` not `uploaded`, or in a draft, which only the repository's
+  writers can download) is deleted and copied again, and a draft it uploads into is published.
+  `planMirror` refuses an asset `REPO` holds finished with other bytes under the lock's tag and
+  name (its fix: take `asset` and `from` out of the entry and run `pnpm pin-raw` again, which picks
+  a tag `REPO` lacks), and a copy that would take a release past 1,000 assets. Today a pin can
+  share a tag with another fork's, or with one `REPO` makes later the same day, since `pin-raw` sees
+  only `REPO`'s tags and the contributor's fork's: the copies then share the release, which is
+  harmless while their names differ (one name is one path, which the lock merge settles). On
+  2026-12-08 the lock at PR #137's head (`cd19d23`, Cesena's expansion) held 2,043 pinned assets,
+  all in the 7 tags of `REPO` it names, and 3 fetched files, the ones this flow lets its author pin.
 - **CI** (`.github/workflows/ci.yml`, `.github/actions/maps/action.yml`): the check job restores
   the maps from the cache under `maps-<os>-<node version>-<key>`, so a new Node is built and
   checked again. Every job reads the version from `.node-version`: the runner images update their
@@ -4548,7 +4579,15 @@ change an input.
   bytes fails with `data/raw` unchanged, a fetched file replaced since is refused, an upload of
   1,001 files takes two releases (`pin-raw.long-test.ts`), and the release notes carry the README's
   credits and licence
-  links. `map-key.test.ts` checks every import form it follows, that it throws on the ones it
+  links. Against the fake `gh` too: `pin-raw.test.ts` checks that `pinRepo` takes the fork only
+  without push access and that a fork's pin takes a tag neither repository has and carries `from`;
+  `fetch-raw.test.ts` that such a pin comes from the fork until `REPO` holds it with the pinned
+  bytes; and
+  `mirror-raw.test.ts` that a mirror copies only what `REPO` lacks (nothing the second time),
+  refuses an asset there with other bytes and a release past 1,000 assets, remakes an upload cut
+  short and publishes its draft, and copies every fork release whose files match before failing
+  on the others.
+  `map-key.test.ts` checks every import form it follows, that it throws on the ones it
   cannot, that the key moves with the lock and the imported code and with nothing else, and that
   no imported file calls a `Math` function or `**` that rounds differently on arm64 and x64.
 

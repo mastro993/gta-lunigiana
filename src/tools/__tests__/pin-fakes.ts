@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, join } from "node:path"
 
-import { digestOf, type Lock, writeLock } from "../raw-lock.ts"
+import { digestOf, type Lock, REPO, writeLock } from "../raw-lock.ts"
 
 /** The scratch directories made, for each test file's `after` to remove. */
 export const dirs: Array<string> = []
@@ -28,16 +28,28 @@ export const scratch = (files: Record<string, string>, lock: Lock) => {
 }
 
 /**
- * A fake GitHub CLI whose releases have the tags `taken`: it answers `release list` and records
- * each `release create` with its assets' names and texts, read when it is called.
+ * A fake GitHub CLI whose releases have the tags `taken`, in `REPO`, and `forkTaken`, in any other
+ * repository: it answers `release list` and records each `release create` with its repository and
+ * its assets' names and texts, read when it is called.
  */
-export const fakeGh = (taken: ReadonlyArray<string> = []) => {
-  const created: Array<{ tag: string; assets: Record<string, string>; flags: Array<string> }> = []
+export const fakeGh = (
+  taken: ReadonlyArray<string> = [],
+  forkTaken: ReadonlyArray<string> = [],
+) => {
+  const created: Array<{
+    repo: string
+    tag: string
+    assets: Record<string, string>
+    flags: Array<string>
+  }> = []
   const run = (args: ReadonlyArray<string>): string => {
-    if (args[1] === "list") return taken.map((tag) => `${tag}\n`).join("")
+    const repo = args[args.indexOf("--repo") + 1]!
+    if (args[1] === "list")
+      return (repo === REPO ? taken : forkTaken).map((tag) => `${tag}\n`).join("")
     assert.deepEqual(args.slice(0, 2), ["release", "create"])
     const flag = args.indexOf("--title")
     created.push({
+      repo,
       tag: args[2]!,
       assets: Object.fromEntries(
         args.slice(3, flag).map((file) => [basename(file), readFileSync(file, "utf8")]),

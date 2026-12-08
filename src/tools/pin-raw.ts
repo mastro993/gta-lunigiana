@@ -1,8 +1,10 @@
-// Pins data/raw. Run: node src/tools/pin-raw.ts  (pnpm pin-raw), with the GitHub CLI signed in to an
-// account that can publish releases. Every file a fetch tool wrote since the last pin (its lock
-// entry fetched: a digest and a source, no asset; `recordSource`) goes, if data/raw still holds
-// those bytes, to a new prerelease, `raw-YYYYMMDD` (today, UTC), or `raw-YYYYMMDD-2`, `-3`… when
-// that tag is taken or a release would pass GitHub's 1000 assets. `gh release create` makes it a
+// Pins data/raw. Run: node src/tools/pin-raw.ts  (pnpm pin-raw), with the GitHub CLI signed in.
+// Every file a fetch tool wrote since the last pin (its lock entry fetched: a digest and a source, no
+// asset; `recordSource`) goes, if data/raw still holds those bytes, to a new prerelease of `REPO`,
+// or, for an account that cannot publish `REPO`'s releases, of its fork, which the entries then
+// name (`from`) until `mirror-raw` copies them on merge (`pinRepo`). The tag is `raw-YYYYMMDD`
+// (today, UTC), or `raw-YYYYMMDD-2`, `-3`… when either repository has it or a release would pass
+// GitHub's 1000 assets. `gh release create` makes it a
 // draft, uploads, then publishes. Each file's asset then goes into data/raw.lock.json; nothing else
 // changes. Assets are never replaced, so an old lock
 // still fetches what it pinned. It uploads nothing while data/raw and the lock disagree in a way only
@@ -25,6 +27,7 @@ import {
   type Lock,
   RAW_DIR,
   readLock,
+  REPO,
   writeLock,
 } from "./raw-lock.ts"
 
@@ -94,14 +97,53 @@ export const freeTags = (day: string, taken: ReadonlySet<string>, count: number)
 }
 
 /**
- * Uploads what `planPin` finds in `raw` through `run` to releases for `day` (YYYYMMDD) and writes
- * the lock at `lockPath` after each release. Throws, uploading nothing, on any problem.
+ * The repository to pin to: `REPO` when the signed-in account can publish its releases, else that
+ * account's fork of it, `<login>/<REPO's name>`. Throws when there is no such fork.
+ */
+export const pinRepo = (run: Gh): string => {
+  if (run(["api", `repos/${REPO}`, "--jq", ".permissions.push"]).trim() === "true") return REPO
+  const fork = `${run(["api", "user", "--jq", ".login"]).trim()}/${REPO.split("/")[1]}`
+  let parent = ""
+  try {
+    parent = run(["api", `repos/${fork}`, "--jq", ".parent.full_name"]).trim()
+  } catch {
+    // No such repository: the message below says how to make it.
+  }
+  if (parent !== REPO)
+    throw new Error(
+      `pin-raw: this account cannot publish ${REPO}'s releases and ${fork} is not its fork; make one with gh repo fork ${REPO} --clone=false`,
+    )
+  return fork
+}
+
+/** The tags of `repo`'s releases. */
+const tagsOf = (repo: string, run: Gh): Array<string> =>
+  run([
+    "release",
+    "list",
+    "--repo",
+    repo,
+    "--limit",
+    "1000",
+    "--json",
+    "tagName",
+    "--jq",
+    ".[].tagName",
+  ])
+    .split("\n")
+    .filter((tag) => tag !== "")
+
+/**
+ * Uploads what `planPin` finds in `raw` through `run` to releases of `repo` (`REPO` or its fork,
+ * `pinRepo`) for `day` (YYYYMMDD) and writes the lock at `lockPath` after each release. Throws,
+ * uploading nothing, on any problem.
  */
 export const pinRaw = (
   raw: string,
   lockPath: string,
   run: Gh,
   day: string,
+  repo: string,
   log: (line: string) => void = console.log,
 ): void => {
   let lock = readLock(lockPath)
@@ -122,11 +164,8 @@ export const pinRaw = (
     if (other !== undefined) throw new Error(`pin-raw: ${other} and ${path} are both asset ${name}`)
     names.set(name, path)
   }
-  const taken = new Set(
-    run(["release", "list", "--limit", "1000", "--json", "tagName", "--jq", ".[].tagName"])
-      .split("\n")
-      .filter((tag) => tag !== ""),
-  )
+  // A fork's tag must be free in `REPO` too, where `mirror-raw` makes it.
+  const taken = new Set([...tagsOf(REPO, run), ...(repo === REPO ? [] : tagsOf(repo, run))])
   const chunks: Array<Array<string>> = []
   for (let i = 0; i < upload.length; i += MAX_ASSETS) chunks.push(upload.slice(i, i + MAX_ASSETS))
   const tags = freeTags(day, taken, chunks.length)
@@ -152,15 +191,21 @@ export const pinRaw = (
         NOTES,
         "--prerelease",
         "--latest=false",
+        "--repo",
+        repo,
       ])
       const pinned: Record<string, Entry> = {}
       for (const path of chunk) {
-        const { sha256, bytes, source } = lock[path]!
-        pinned[path] = { sha256, bytes, asset: `${tag}/${assetName(path)}`, source }
+        const { sha256, bytes, source } = lock[path]!,
+          asset = `${tag}/${assetName(path)}`
+        pinned[path] =
+          repo === REPO
+            ? { sha256, bytes, asset, source }
+            : { sha256, bytes, asset, from: repo, source }
       }
       lock = { ...lock, ...pinned }
       writeLock(lock, lockPath)
-      log(`pinned ${chunk.length} files in release ${tag}`)
+      log(`pinned ${chunk.length} files in ${repo}'s release ${tag}`)
     })
   } finally {
     rmSync(stage, { recursive: true, force: true })
@@ -168,4 +213,10 @@ export const pinRaw = (
 }
 
 if (import.meta.main)
-  pinRaw(RAW_DIR, LOCK_PATH, gh, new Date().toISOString().slice(0, 10).replaceAll("-", ""))
+  pinRaw(
+    RAW_DIR,
+    LOCK_PATH,
+    gh,
+    new Date().toISOString().slice(0, 10).replaceAll("-", ""),
+    pinRepo(gh),
+  )

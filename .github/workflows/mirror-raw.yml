@@ -1,0 +1,46 @@
+name: Mirror raw inputs
+
+# A contributor who cannot publish this repository's releases pins the raw inputs they fetched to
+# their fork (`pnpm pin-raw` does so on its own), and their lock entries name it (`from`), so the
+# pull request's `pnpm fetch-raw` downloads them from there. Once the lock reaches main, this copies
+# each such asset this repository lacks into its release of the same tag, every one checked against
+# the lock's SHA-256 and size before any of its fork release uploads, so the inputs outlive the
+# fork. It runs main's own code on main's lock: the merge is the review. A second run copies nothing
+# and remakes an upload cut short; run it by hand to retry a failed copy. The repository is public,
+# so this publishes the files.
+on:
+  push:
+    branches: [main]
+    paths: [data/raw.lock.json]
+  workflow_dispatch:
+
+permissions: {}
+
+# Two runs at once could both make the same tag's release.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  mirror:
+    # A dispatch from another branch would run that branch's code with the write token.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm mirror-raw

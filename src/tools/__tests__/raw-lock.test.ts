@@ -64,6 +64,13 @@ test("a lock is written sorted by path, its fields in a fixed order, and read ba
       bytes: 3,
       sha256: SHA,
     },
+    "osm/cesena.osm.gz": {
+      source: "osm",
+      from: "contributor/gta-lunigiana",
+      asset: "raw-20261208/osm.cesena.osm.gz",
+      bytes: 4,
+      sha256: SHA,
+    },
   }
   writeLock(entries, lock)
   assert.equal(
@@ -73,6 +80,13 @@ test("a lock is written sorted by path, its fields in a fixed order, and read ba
     "sha256": "${SHA}",
     "bytes": 3,
     "asset": "raw-20261030/lunigiana.osm.gz",
+    "source": "osm"
+  },
+  "osm/cesena.osm.gz": {
+    "sha256": "${SHA}",
+    "bytes": 4,
+    "asset": "raw-20261208/osm.cesena.osm.gz",
+    "from": "contributor/gta-lunigiana",
     "source": "osm"
   },
   "rt/ucs.json.gz": {
@@ -95,6 +109,10 @@ test("a lock entry that is neither pinned nor fetched fails to read", () => {
     ["a source alone", { "a.bin": { source: "s" } }],
     ["an empty source", { "a.bin": { ...pinned, source: "" } }],
     ["an asset outside a raw release", { "a.bin": { ...pinned, asset: "v1.0/a.bin" } }],
+    ["a fork that is not owner/repo", { "a.bin": { ...pinned, from: "contributor" } }],
+    ["a fork outside owner/repo's names", { "a.bin": { ...pinned, from: "contributor/.." } }],
+    ["a fork owner that reads as a flag", { "a.bin": { ...pinned, from: "-R/x" } }],
+    ["a fork on a fetched entry", { "a.bin": { source: "s", sha256: SHA, bytes: 3, from: "a/b" } }],
     ["a path out of data/raw", { "../a.bin": pinned }],
     ["a dotfile", { "rt/.DS_Store": pinned }],
   ] as const) {
