@@ -106,6 +106,28 @@ test("a road at grade meeting a deck's end reaches no farther under the deck: pa
   assert.equal(turn.atGrade(-2, 1), 106 + LIFT, "beside the deck's end")
 })
 
+// Regression (#24): by Pontremoli's station the oneways 215519481 and 542097006 run beside the SS62
+// (12 m wide, 2 m lower) onto Via Ai Cappuccini's bridge 285979342, whose west end lies 4.9 m from
+// the SS62's line, inside its carriageway: the ground there blended the two, and a car's wheels came
+// onto the deck 0.89 m under its top.
+test("over a road's approach to a deck's end, a road at grade that meets the approach at neither end of its last segment is another level: a caller nearer the approach's keeps to it", () => {
+  // An approach 4 m wide along y = 0 climbing from 104 m to a deck's end at (0, 0) at 106 m, and a
+  // road 12 m wide at 104 m along y = −4, its carriageway over the approach and the deck's end, with
+  // no junction with the approach.
+  const approach = road({ w: 4, from: [-30, 0], to: [0, 0], z: [104, 106] }),
+    deck = road({ w: 5, from: [0, 0], to: [20, 0], z: [106, 106], bridge: true }),
+    beside = road({ w: 12, from: [-40, -4], to: [40, -4], z: [104, 104] })
+  const { groundZ, rolledTo } = scene({ terrain: () => 104, roads: [approach, deck, beside] })
+  assert.ok(
+    Math.abs(groundZ(-4, 0, 106 + LIFT) - (106 - 8 / 30 + LIFT)) < 1e-9,
+    "on the approach's level, its own",
+  )
+  const onto = rolledTo(-12, 0, 105.2 + LIFT, 3, 0)
+  assert.ok(Math.abs(onto - (106 + LIFT)) < 1e-9, `${onto}: onto the deck on its top`)
+  const low = groundZ(-4, -1.5, 104 + LIFT)
+  assert.ok(low < 106 + LIFT, `${low}: on the road beside, its surface still blends`)
+})
+
 // Regression (#24): the SS62's approach 607889306 runs 10.4 m wide into its 5.2 m tunnel 697287834
 // at (−19673, 24212), and the unclassified 81987566 crosses over the bore at grade 8 m higher, 3 m
 // past the mouth: its carriageway reached over the approach's last metres, the ground there blended
