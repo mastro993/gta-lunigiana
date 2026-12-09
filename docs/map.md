@@ -2880,9 +2880,10 @@ the pieces where tracks meet (`rail-graph.ts`).
   move 0.5–2.1 m too, 81523377, 85857553 and 169450417. On Lunigiana it moves 14 roads: the 5 with
   an offending lane, 3 that share a vertex with them and the 3 bridge ends with the road each
   shares a vertex with (table in [section
-  9](#9-the-railway-railwayts-platformsts-rail-clearts)); Cesena's build is unchanged
-  (`47be6034e12458cf`). The build prints them as `offTrack`: the OSM id, how far the farthest
-  vertex went and where it stood.
+  9](#9-the-railway-railwayts-platformsts-rail-clearts)); Cesena's build was unchanged by it
+  (`47be6034e12458cf`; the part's other rules move it, [Pontremoli (issue
+  #24)](#pontremoli-issue-24)). The build prints them as `offTrack`: the OSM id, how far the
+  farthest vertex went and where it stood.
 - **No short segments**: a vertex no other line or piece shares (OSM's other
   vertices only carried its drawing) is dropped where it lies under 2 m from a kept neighbour,
   unless that moves the line more than 0.25 m. On the 0.1 m grid a short segment's heading is
