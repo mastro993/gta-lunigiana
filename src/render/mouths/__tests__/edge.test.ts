@@ -29,15 +29,19 @@ editMap((map) => {
   }
 })
 const { bakeMouths, standing } = await import("../index.ts")
+const { outlineDistance } = await import("../../../sim/map/index.ts")
 
 test("a tunnel ending on the play area's edge has no portal there, every other mouth has one", () => {
   assert.ok(cut[0] < maxX - 100, `the cut at ${cut[0]}, 100 m or more inside the bounds' edge`)
   const stand = standing().map(({ x, y }) => [x, y] as const)
   assert.ok(stand.length >= 4, `${stand.length} portals`)
+  // an end within 0.5 m of the outline, the cut's and any line's the box's edge clips (the A15's
+  // and the railway's tunnels at Lunigiana's north edge, y 26000), is where a line runs on past it
   assert.deepEqual(
     stand,
-    mouths.filter((m) => m !== cut),
+    mouths.filter(([x, y]) => outlineDistance(x, y) > 0.5),
   )
+  assert.ok(mouths.length - stand.length >= 1 && mouths.includes(cut), "the cut's end stands out")
 })
 
 test("a road tunnel ending on the play area's edge has no mouth there, and one at its other end", () => {
