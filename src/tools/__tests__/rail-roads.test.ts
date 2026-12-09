@@ -57,6 +57,22 @@ test("clearRoadsOfTrack moves a junction once for the roads that meet there, to 
   assert.ok(lane(along, a!) >= RAIL_CLEAR && lane(cerchio, b!.slice(-3)) >= RAIL_CLEAR)
 })
 
+// Regression: a wide road's lane lies up to its lane offset (a primary's 2.85 m at 10.6 m) off its
+// middle, so the track must be looked for that far past RAIL_CLEAR: the index stopped at 5.3 m, and
+// a primary whose middle runs 5.4 m from the track, its lane 2.55 m, was found offending but never
+// pushed, so the clearance rule stopped the build.
+test("clearRoadsOfTrack pushes a wide road whose middle lies past RAIL_CLEAR plus a narrow road's lane offset", () => {
+  const wide = road([v(0, 5.4, "a"), v(100, 5.4, "b"), v(200, 5.4, "c")], {
+    cls: "primary",
+    w: 10.6,
+  })
+  assert.ok(lane(wide, wide.pts) < RAIL_CLEAR)
+  const [out] = clearRoadsOfTrack([wide], track, none)
+  // Its ends stay; every other point of it, the stretches between its vertices too, is clear.
+  const inner = out!.slice(1, -1)
+  assert.ok(inner.length > 3 && lane(wide, inner) >= RAIL_CLEAR, `lane ${lane(wide, inner)} m`)
+})
+
 test("clearRoadsOfTrack leaves a clear road, a bridge, a crossing road, a path, a driveway tip, a short stretch and a held vertex alone", () => {
   const clear = road([v(0, 9), v(100, 8), v(200, 9)])
   const bridge = road([v(0, 8), v(100, 2.3), v(200, 8)], { bridge: true })

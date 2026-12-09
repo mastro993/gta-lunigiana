@@ -10,7 +10,12 @@ import { assertBridgesCarry } from "./bridges.ts"
 // SS1's at a shared vertex and leave their level while the carriageways still overlap, where the
 // ground reads the flatter deck; two decks whose end a junction pinned at the ground before their
 // clearance was fitted; and four dead-end stub decks no road leads onto in line, which the check
-// sets out onto from the ground straight on. Each must still leave its deck, so a fix drops it.
+// sets out onto from the ground straight on. The coast's part (issue #21) adds two of those dead-end
+// stub decks, its last end standing over the ground the check sets out from: the track bridge
+// 519322932 over a ditch, flat at 0.9–1.0 m with the far bank at 0.2 m (the wheels at 0.13 m and the
+// walker at 0.20 m at its end, −10280.2, −11910.7), and the service bridge 928481023 by Ortonovo at
+// 106.5–106.8 m, 1.7 m over the ground at its end (−6257.7, −7465.8), the wheels 0.75 m under it. Each
+// must still leave its deck, so a fix drops it.
 const KNOWN = [
   "182148403 a -> b",
   "225715149 b -> a",
@@ -20,6 +25,8 @@ const KNOWN = [
   "647881614 a -> b",
   "1196314490 a -> b",
   "1455968359 b -> a",
+  "519322932 b -> a",
+  "928481023 b -> a",
 ]
 
 test("a car's wheels and a walker crossing every drivable bridge, both ways, from 12 m before it, stay on the deck", () => {

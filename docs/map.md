@@ -3667,8 +3667,16 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   under Vezzano Ligure's four tracks, rising to 5.02 m over its floor only 14.5 m in from its east
   mouth, past the 14 m its box reaches, is open on too low a bank); else the mouth is open. A way
   leading out of a mouth crowds it where it passes between the wall's foot (`wallFoot`: 0.5 m under
-  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 406
-  roads in tunnels, 153 passages, 10,718 m and 30,560 wall triangles (Comano's part, issue #23,
+  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 452
+  roads in tunnels, 179 passages, 11,337 m and 31,847 wall triangles (the coast's part, issue #21,
+  brought 46 tunnels, 619 m: 26 building passages (20 footways and paths, 6 service roads) in
+  Castelnuovo Magra, Ortonovo, Montemarcello and Luni Mare, and 20 roads, tracks and paths under
+  the A12's and the Genova–Pisa's embankments, the Luni subway 316839392 among them; their 40
+  mouths are 14 head walls on 9 roads, 8 open under a house, 14 under too low a bank and 4 crowded,
+  no portal, and 1,287 wall triangles; the part's terrain changes two earlier mouths, a portal,
+  1364364910's at (−18099, −1036), which became a head wall where the ground over it moved by up
+  to 1.05 m, and an open one, from low to crowded; before the part
+  406, 153, 10,718 m and 30,560. Comano's part, issue #23,
   brought 6 tunnels: the SS665's 36 m bore at (−2122, 18198), way 80936380, the only road tunnel,
   whose 2 mouths are portals, 4 building passages in Prota, Crespiano and Castello and a path under
   Cattognana's houses, 2 more mouths under a house; before it 400, 149, 10,640 m and 30,408, as
@@ -4141,37 +4149,42 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   its members with no role, as the current scheme lists them, so their walks reach no other
   terminal), and "da Aulla a La Spezia" (19196992), whose walk joins the north edge to the west
   edge as the Parma–La Spezia's does: one line between them. Seven lines here:
-  - **0, Lucca–Aulla**: 140 pieces, 25,880.1 m from the outline at Pieve San Lorenzo (6700,
+  - **0, Lucca–Aulla**: 139 pieces, 25,880.1 m from the outline at Pieve San Lorenzo (6700,
     3423.2), in the Galleria del Lupacino, to Aulla Lunigiana's track 4, its stop 13949044083 at
     (−12215.7, 6354.9) on OSM way 426008617, a terminus. Its speed limits are OSM's `maxspeed`,
     pieces with one limit merged: 140 km/h through the Lupacino to s 873.7, 85 to Equi Terme's stop
     (s 5979.9), 80 to Gragnola's track-2 stop (s 12016.8), 85 to s 22904.5 and 75 to s 25861.4;
     the last 18.7 m (1571417875) carries no limit. Before Aulla's part it was 102 pieces, 16,854.7
     m, to Fivizzano's west edge by Rometta (−5300, 4621.2).
-  - **1, Milano–Livorno**: 110 pieces, 27,789.1 m from the north edge (−14234.6, 13000), down the
+  - **1, Milano–Livorno**: 142 pieces, 34,009.9 m from the north edge (−14234.6, 13000), down the
     Pontremolese's down track through Aulla Lunigiana and Santo Stefano di Magra, over the link to
-    the Genova–Pisa's eastbound track and on through Sarzana to the south-east edge (−11500,
-    −7535.2), at 100–180 km/h (150 into Sarzana's part from the south-east).
+    the Genova–Pisa's eastbound track and on through Sarzana and past Luni to the south-east
+    terminal at the coast's outline (−6684.3, −11445.8), at 100–180 km/h (before the coast's part it ended at
+    the south-east edge, (−11500, −7535.2), 27,789.1 m in 110 pieces).
   - **2, Parma–La Spezia**: 80 pieces, 21,430.6 m from the north edge on the down track through Aulla
     Lunigiana, Santo Stefano di Magra and Vezzano Ligure, over the crossovers at Vezzano's west
     throat (106.6 m OSM tags no limit on, s 21085.6–21192.2) to the west edge's westbound track
     (−19751.5, −4562.6).
-  - **3, Livorno–Milano**: 117 pieces, 27,795.3 m from the south-east edge's westbound track
-    (−11500, −7541.8) through Sarzana, over the link's other track and up the Pontremolese's up
-    track through Santo Stefano di Magra and Aulla Lunigiana to the north edge.
-  - **4, La Spezia–Parma**: 78 pieces, 21,265.9 m from the Pontremolese's own track on the west edge
+  - **3, La Spezia–Pietrasanta**: 97 pieces, 17,166.9 m, the Genova–Pisa's eastbound track from the
+    west edge (−19743.3, −4490.3) through Vezzano Ligure and Sarzana to the south-east terminal
+    (−6684.3, −11445.8), at 105–180 km/h.
+  - **4, Livorno–Milano**: 151 pieces, 34,011.3 m from the south-east terminal's westbound track
+    (−6687.1, −11448.5) through Luni and Sarzana, over the link's other track and up the
+    Pontremolese's up track through Santo Stefano di Magra and Aulla Lunigiana to the north edge.
+  - **5, Pietrasanta–La Spezia**: 99 pieces, 17,226.7 m, the Genova–Pisa's westbound track from the
+    south-east terminal (−6687.1, −11448.5) through Luni, Sarzana and Vezzano Ligure to the west edge
+    (−19751.5, −4562.6), at 180, 150, 105, 115 and 105 km/h.
+  - **6, La Spezia–Parma**: 78 pieces, 21,265.9 m from the Pontremolese's own track on the west edge
     (−19734.8, −4405.1) up its up track to the north edge.
-  - **5, Pietrasanta–La Spezia**: 65 pieces, 11,010.6 m, the Genova–Pisa's westbound track from the
-    south-east edge (−11500, −7541.8) through Sarzana and Vezzano Ligure to the west edge (−19751.5,
-    −4562.6), at 150, 105 and 115 km/h.
-  - **6, La Spezia–Pietrasanta**: 65 pieces, 10,946.0 m, its eastbound track from the west edge
-    (−19743.3, −4490.3) to the south-east edge (−11500, −7535.2).
 
-  Lines 1–4 share the single track north of P.P. Chiesaccia; 1 and 2 the down track and 3 and 4 the
-  up track as far as Santo Stefano di Magra; 2 and 5 the westbound track west of Vezzano Ligure's
-  throat; 1 and 6 the eastbound track and 3 and 5 the westbound one east of the link
-  ([gameplay.md](gameplay.md#the-service)). Before Sarzana's part the Pontremolese's were two
-  lines, one a track, from the north edge to the south edge at y 3900 (9,715.8 and 9,715.4 m).
+  Lines 1, 2, 4 and 6 share the single track north of P.P. Chiesaccia; 1 and 2 the down track and
+  4 and 6 the up track as far as Santo Stefano di Magra; 2 and 5 the westbound track west of
+  Vezzano Ligure's throat; 1 and 3 the eastbound track and 4 and 5 the westbound one east of the
+  link ([gameplay.md](gameplay.md#the-service)). The coast's part (issue #21) runs the Genova–Pisa's
+  lines on to its south-east terminal, and the lines' order, by their first piece in `MAP.rail`,
+  changed with it: the La Spezia–Pietrasanta is 3 (6 before), the Livorno–Milano 4 (3) and the
+  La Spezia–Parma 6 (4). Before Sarzana's part the Pontremolese's were two lines, one a track,
+  from the north edge to the south edge at y 3900 (9,715.8 and 9,715.4 m).
 - **Run-outs** (`continuations` in `rail-runouts.ts`, profiled in `build-terrain.ts`): past each
   terminal the build walks the track on along OSM's rail beyond the play area, cut to the built
   terrain's box (`clipBeyond`), so a train past a terminal runs on along the real line, over the
@@ -4194,11 +4207,13 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   on and the hill 7.17 m under it 24 m on, with no track drawn, and trains came out of the hill.
   Lunigiana's: past Pieve San Lorenzo (6700, 3423.2) the Galleria del Lupacino, one stretch of 9
   vertices, 3,950.2 m on to the box's edge at (10600, 2795.6), level at the bed's 356.9 m, the sim
-  running 2,298.6 m of it, all in the bore; past the Genova–Pisa's two terminals on the south-east
-  edge, 1,446.7 m (the eastbound track, lines 1 and 6) and 1,438.0 m (the westbound, lines 3 and 5)
-  on to the box's edge at y −8500, in 3 stretches; and past the west edge's three, 3,747.8 m (the
-  westbound track, lines 2 and 5, 10 stretches), 3,790.4 m (the eastbound, line 6, 14) and 3,827.9
-  m (the Pontremolese's, line 4, 13), to the box's edge at x −23100, stored. The north ends lie on
+  running 2,298.6 m of it, all in the bore; past the Genova–Pisa's two terminals on the coast's
+  outline in the south-east, (−6684.3, −11445.8) and (−6687.1, −11448.5), 3,634.4 m (the
+  eastbound track, lines 1 and 3, 12 stretches) and 3,638.2 m (the westbound, lines 4 and 5, 13) on
+  to (−3609.5, −13383.3) and (−3607.8, −13386.0), stored (1,446.7 and 1,438.0 m to the box's edge at y
+  −8500, in 3 stretches, before the coast's part); and past the west edge's three, 3,747.8 m
+  (the westbound track, lines 2 and 5, 10 stretches), 3,790.4 m (the eastbound, line 3, 14) and
+  3,827.9 m (the Pontremolese's, line 6, 13), to the box's edge at x −23100, stored. The north ends lie on
   the box's edge and have none: past them a train runs straight on, 1,409.1 m. Before Sarzana's
   part the Pontremolese's south ends at y 3900 ran on 3,394 and 3,393.9 m through the notch west of
   Fosdinovo's part. A terminus has no run-out. Rometta's run-out (1,154.4 m to (−6359.6, 4250.1), down the Aulella's
@@ -4215,8 +4230,8 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   Pieve San Lorenzo's loop (13), Aulla's track 5 and the Lucca branch north of the terminus to the
   north throat are loops; Gragnola's stub, Monzone's siding (two), Equi Terme's five pieces and
   Pieve San Lorenzo's yard (11, its track only the CTR has among them) are sidings. Lunigiana holds
-  432 running, 167 loop and 77 siding pieces (with Sarzana's part's lines along OSM's train
-  routes; 34 loop and 28 siding pieces before the part). OSM's `service` tags play no part, so an
+  497 running, 169 loop and 79 siding pieces (432, 167 and 77 before the coast's part; with
+  Sarzana's part's lines along OSM's train routes; 34 loop and 28 siding pieces before that part). OSM's `service` tags play no part, so an
   OSM passing loop or siding gets its kind the same way.
 - **Platforms** (`platforms.ts`): each CTR `0141` polygon (OSM's platform areas where the 2019
   sheets map no ground: `railway=platform`, or `public_transport=platform` with no `bus` or
@@ -4244,9 +4259,12 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   leave it, and the pieces of the band about OSM's 44 m line 377807381 for Arcola's platform 2 that
   the 1 m drop leaves where the ramp 377807539 down to the footway subway 373345638's east mouth runs
   inside the band, its ground 4.9–10.4 m and the ground round it 6.6–9.5 m against the platform's
-  11.05 m top, so Arcola's eastbound lines, 1 and 6, call at no platform there: a limit of
-  the build, as a platform has no stairwell or ramp opening of its own); the smallest kept
-  is Gragnola's walkway, 183 m². The CTR maps a strip north of Pieve San
+  11.05 m top, so Arcola's eastbound lines, 1 and 3 (1 and 6 before the coast's part), call at no platform there:
+  a limit of the build, as a platform has no stairwell or ramp opening of its own; so too at Luni,
+  where the steps 381510718 down to its footway subway 316839392 lower the ground across the first
+  platform's south-east half, 10.3 m against its 15.2 m top at (−9095, −9703), and the 88 m OSM draws
+  keep 45.7 m); the smallest kept
+  is Luni's platform, 164 m² (Gragnola's walkway, 183 m², before the coast's part). The CTR maps a strip north of Pieve San
   Lorenzo's line as a platform (`23D15 AGE#252`, 381 m²), 2.45 m off it, between the track and Via
   Bugliatico's bank (the ground stands up to 5 m over its top on 42% of it): bare ground on the 2010
   orthophoto, a 1 m path along the track and three low dark structures and a cabinet on the 2023
@@ -4279,6 +4297,8 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   | Arcola, platform 1 (OSM's line 377807380; platform 2's 44 m line is cut apart by its subway's ramp, dropped) | 402 m² | 5.76 m | 1.65 m off the westbound track |
   | Vezzano Ligure, OSM's three areas (a 33 m² tip of one dropped; the one over the subway was cut in two, 377 and 303 m², where its stairs' approaches lowered the ground across it, until the paths over the subway's stubs took their clearance, issue #20) | 714, 1,287 and 1,293 m² | 4.63–6.08 m | 1.65–1.67 m off their tracks |
   | Santo Stefano di Magra, OSM's four areas | 1,771, 2,638, 2,546 and 1,251 m² | 5.44–8.80 m | 1.63–1.68 m off their tracks |
+  | Luni, OSM's platform 25.1 (way 1426257733; 88 m long in OSM, the steps of its footway subway lower the ground across its south-east half) | 164 m² | 5.90 m | 1.66 m off the westbound track |
+  | Luni, OSM's platform 26.1 (way 1426257737), a walkway: no train's step reaches it | 244 m² | 3.39 m | 3.17 m off the nearest track |
 
 - **Stations** (`stationsOf`): per line and station name, the extent along the line of that
   station's platforms within 2.5 m of it and of its station and stop nodes within 5 m, on the side
@@ -4287,12 +4307,14 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   8493.3–8597.1 (right, the building's side), Gragnola at 11911.6–12057.7 (left: track 2 trains call
   along the walkway), Fivizzano-Gassano at 14454.2–14550.9 (right), Fivizzano-Rometta-Soliera at
   17205.9–17295.4 (right) and Aulla Lunigiana at 25659.4–25880.1 (right); Aulla Lunigiana at
-  6915.4–7325.2 on lines 1 and 2 and 20470.6–20879.6 and 13941.2–14350.2 on lines 3 and 4 (right),
-  Santo Stefano di Magra at 16265.1–16645.7 on lines 1 and 2, 11148.7–11531.3 and 4619.3–5001.9 on
-  3 and 4 (right), Sarzana at 24913.5–25185.9 on line 1, 2605.3–2875.9 on 3 and 5 and 8070.5–8342.9
-  on 6 (right), Vezzano Ligure at 20382.1–20658.0 on line 2, 593.8–897.6 on 4, 9968.2–10272.1 on 5
-  and 697.1–973.3 on 6 (left), and Arcola at 6847.0–6939.5 on lines 3 and 5, the westbound track's
-  (left). A station's extent may reach 450 m.
+  6915.4–7325.2 on lines 1 and 2, 26686.7–27095.6 on line 4 and 13941.2–14350.2 on line 6 (right),
+  Santo Stefano di Magra at 16265.1–16645.7 on lines 1 and 2, 17364.8–17747.4 on 4 and 4619.3–5001.9
+  on 6 (right), Sarzana at 24913.5–25185.9 on line 1, 8070.5–8342.9 on 3 and 8821.4–9091.9 on 4 and
+  5 (right), Vezzano Ligure at 20382.1–20685.3 on line 2, 669.9–973.2 on 3, 16184.3–16488.2 on 5
+  and 593.8–897.6 on 6 (left), Arcola at 13063.1–13155.5 on lines 4 and 5, the westbound track's
+  (left), and, from the coast's part, Luni at 2984.5–3030.2 on lines 4 and 5, the westbound track's
+  (left): its extent is 45.7 m, the one station under the 60 m the check asks (the platforms above). A station's
+  extent may reach 450 m.
 - **Level crossings** (`crossingBoxes`): every vertex a rail piece shares with a road, grouped
   into one box with the others on that road within 10 m, with its graph node (the graph keeps each
   vertex id's node, `buildGraph`'s `ids`) and the line's s at the node on the line: Equi Terme's
@@ -4311,12 +4333,27 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   traffic lane comes within 2.8 m of an at-grade running-track centreline at its level (within 2 m
   of the rail's bed): the ATR 220's half-width, a person's radius (0.35 m) and 1 m between them. A
   road whose verge would is given a narrower one (`verge`, both sides, 0.05 m clear); a lane that
-  would stops the build, so the conflation first pushes the vertices of a road drawn along the
-  track (not a bridge, a tunnel or a road crossing a track; never its ends or a vertex another line
-  shares) straight off it to 2.8 m + its lane offset + 0.2 m, with a vertex added where a stretch
-  between two comes nearer (`rail-roads.ts`): the Luni road 311357972 (issue #21), 640 m along the
-  Genova–Pisa 2.3–8 m from it, its lane 0.84 m from the rails at the nearest, moves up to 2 m. Lunigiana narrows 13 verges (5 before Aulla's part, below; the
-  build prints them as `verges`). Three of the first five narrowed verges lie inside their
+  would stops the build, so the conflation first pushes a road drawn along the track off it
+  (`rail-roads.ts`, issue #21). It takes a road for traffic that is no bridge, no tunnel and not
+  private, crosses no track (a level crossing, an underpass keep their own rules), and has 30 m
+  or more of its line with a lane (`laneOffset` either side of it) within 2.8 m of at-grade track:
+  a driveway's tip, which `buildGraph`'s `onRail` drops, does not. Its vertices within 2.8 m + its
+  lane offset + 0.2 m (`SPARE`, for the 0.1 m lattice the lines are rounded to) of the track move
+  straight off the nearest point of it to that distance, and a vertex is added every metre where a
+  stretch between two comes nearer. A junction (an id several roads share) moves once, to the
+  widest lane's distance among its roads, and the roads that meet it move with it; the track is
+  looked for as far past 2.8 m as the widest lane offset of the roads reaches (a primary's 10.6 m
+  has 2.85 m: a fixed 5.3 m left such a road's vertices unpushed, its lane 2.55 m off the track
+  with the middle 5.4 m off it, and the rule stopped the build). A lone road's end, a vertex the
+  rail or a stream shares (a level crossing's node, a ford: the stream's line is placed before the
+  road) and a junction with a road that may not move stay where they are. It reads plan distances
+  alone, as the levels come later, so a road beside a cutting on another level is pushed as one at
+  grade, which the rule would exempt, and a short stretch under 30 m still stops the build. On
+  Lunigiana it moves two roads, both on the coast (Cesena and the L none): the Luni road 311357972
+  runs 640 m along the Genova–Pisa 2.3–8 m from it, its lane 0.84 m from the rails at the
+  nearest, and its 11 vertices become 295 (the line moves up to 2.2 m); Via Cerchio ends on it at
+  that nearest vertex, the junction moving with it. Lunigiana narrows 13 verges (5 before Aulla's
+  part, below; the build prints them as `verges`). Three of the first five narrowed verges lie inside their
   carriageway, along the whole road: Piazza della Liberazione's walkers go 0.13 m inside its edge
   for its 44 m, Via Riolo's 0.12 m for its 182 m and a service road's by Gassano 0.15 m for its 153
   m.
@@ -5594,8 +5631,8 @@ the station, Monzone Alto and each of those villages, grades within 1.5× the cl
 shortcut pinned at both ends by the bends of one quarry road may only be the straight line between
 them, and so may any road's stretch between two junctions where the uncarved DTM between them climbs
 steeper than that itself: Sercognano's Via Vittorio Emanuele at 29%, the lane down from Posara at
-43%, a track at Pieve San Lorenzo at 37%; Sarzana's three links that climb past it are listed as
-known limits, each of which must still climb past its limit, so a fix drops it, while any other
+43%, a track at Pieve San Lorenzo at 37%; Sarzana's three links that climb past it and the coast's
+tertiary 1022894442, 18.8%, are listed as known limits, each of which must still climb past its limit, so a fix drops it, while any other
 fails: [Known data limitations](#known-data-limitations)), bridge and underpass clearances (a road
 bridge 5.4 m or more over the rail's bed; the rail over a road the road's `maxheight` plus 0.6 m,
 4.6 m untagged (`UNDERPASS`, 4 m), as a sign gives a lower clearance under Sarzana's tracks: Via
@@ -6383,7 +6420,10 @@ its carriageway's edge, more than the 4 m grid holds (4.00 m on their profile,
 the footbridge 93746169 −0.50 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano
-Ligure's subway 1419380923 (1.02 m), paths, stubs and bores no fit can part.
+Ligure's subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The coast's part
+(issue #21) adds Luni's footway 677363075 under the Genova–Pisa's two bridges 126256406 and
+236531210, 2.02 and 2.01 m under them on the embankment's flank the game stands it on
+(`KNOWN.lunigiana`, [Known data limitations](#known-data-limitations)).
 The A12's foot and cycle bridge at
 Luni (ways 522153379, 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro
 Togliatti (381510717), straight between their ends at the terrain's level until the path pass
@@ -8145,6 +8185,44 @@ longer lucido:
   Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
   (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
   that round.
+- **The coast's part lists the failures of its road, rail and structure checks that no rule clears**
+  (issue #21). Each check names them by OSM id, each of which must still fail, so a fix drops it,
+  while any other failure still fails the check ([Checks and tools](#checks-and-tools)). The
+  roots were measured on the part's build (2026-12-09); no rule of one part clears them, as each
+  needs a pass that re-fits every deck or the mask.
+  - One crossing stands within the level rule's reach (`levels.map-test.ts`'s `KNOWN`): Luni's
+    footway 677363075 under the Genova–Pisa's two 12 m bridges 126256406 and 236531210, one for
+    each track, on the rail's embankment. The decks stand 6.9–7.2 m over the path's 1.6 m profile
+    (the 5.5 m the path pass gives under the rail), but the terrain mesh the game stands the path
+    on is the embankment's flank along the crossing (2.9 m at (−7029, −11229), 4.15 m at (−7030,
+    −11231), 6.83 m at (−7033, −11232)), 2.02 and 2.01 m under the decks within the check's reach.
+  - Two dead-end stub decks no road leads onto in line, which the check sets out onto from the
+    ground straight on, join Sarzana's four (`ground.map-test.ts`): the track bridge 519322932 b → a,
+    flat at 0.9–1.0 m over a ditch whose far bank stands at 0.2 m, the wheels at 0.13 m at its end
+    (−10280.2, −11910.7); and the service bridge 928481023 b → a by Ortonovo at 106.5–106.8 m, 1.7
+    m over the ground at its end (−6257.7, −7465.8), the wheels 0.75 m under it.
+  - The residential road 45482721 by Ortonovo (`map.map-test.ts`'s walls check), at its end on the
+    bridge 928481024's start (−6404.8, −7576.2), 108.7 m: the ground it is read on rises 1.6 m over
+    its profile 8 m before the end (109.2 m against 107.6 m), and a wall of the low space round the
+    deck's end, level 106.4 m, stays shut across the last 1.1 m of its carriageway, where the
+    road's surface, 108.36 m at the wall's nearest end, is 1.96 m over the wall's level.
+  - The junction of the tertiary roads 159555354 and 596454748 at (−6728.8, −11508.5) (the traffic
+    graph check): the play area's outline, bent round the road 1291368518 leaving there, passes
+    0.17 m from it, and the 0.2 m stub of that road the outline leaves has no road-exit cap, so the
+    outline's wall stands within 1 m of both roads' edges leaving the junction.
+  - One link climbs past its class grade (`map.map-test.ts`'s profiles check): the tertiary
+    1022894442, 59.5 m of 12 m road between the A12's overpass 160009179 and the roundabout at
+    (−7299.9, −12212.5), 18.8% down from the deck's end at 16.4 m to 5.2 m, where the survey reads
+    7.5 m falling to 5.5 m. The deck is straight between its ends (187 m, 12.2 m at the south-west
+    one), and clearing the A12's 8.63 m by 5.5 m 109 m along lifts its north-east end 9 m over the
+    ground; only a deck that humps over what it crosses would let the link meet the ground.
+  - Luni's station is 45.7 m long, shorter than a train, the ATR 220's 55.6 m (`railway.map-test.ts`'s `SHORT`), and its
+    eastbound platform is a walkway ([section 9](#9-the-railway-railwayts-platformsts-rail-clearts)), so only the westbound lines call there. OSM draws the
+    platform 88 m long (way 1426257733, and 1426257737 on the other side, 109 m), but the steps
+    of the footway subway (381510718, 381510721) are drawn across the bands, and their approaches
+    lower the ground across the first's south-east half (10.3 m against its 15.2 m top at
+    (−9095, −9703)), which `PLATFORM_DROP` cuts off, as Arcola's platform 2 is. The second stands
+    3.17 m off the nearest track, past `PLATFORM_EDGE`, so no train's step reaches it.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto (2026-11-07) many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:
