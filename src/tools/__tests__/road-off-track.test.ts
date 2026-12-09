@@ -127,7 +127,7 @@ test("moveOffTrack leaves a road crossing the line between its vertices alone: i
   assert.equal(over.pts, before)
 })
 
-test("moveOffTrack keeps roads sharing a vertex joined", () => {
+test("moveOffTrack keeps roads sharing a vertex joined, whatever their class", () => {
   const main = road([
       [-40, 4],
       [0, 4],
@@ -136,17 +136,31 @@ test("moveOffTrack keeps roads sharing a vertex joined", () => {
     side = road([
       [0, 4],
       [0, 30],
+    ]),
+    footway = road(
+      [
+        [0, 4],
+        [-20, 30],
+      ],
+      { cls: "footway" },
+    ),
+    gate = road([
+      [0, 4],
+      [20, 30],
     ])
-  side.pts[0] = main.pts[1]!
-  side.pts[1] = { x: 0, y: 30, id: "s1" }
-  const roads = [main, side]
+  for (const r of [side, footway, gate]) r.pts[0] = main.pts[1]!
+  const roads = [main, side, { ...gate, private: true }, footway]
   moveOffTrack(roads, track, [], [], () => 0)
   assert.ok(roads[0]!.pts[1]!.y > 4)
-  assert.deepEqual(
-    roads[1]!.pts[0],
-    roads[0]!.pts[1],
-    "the side road starts where the main road's vertex went",
-  )
+  roads
+    .slice(1)
+    .forEach((r, i) =>
+      assert.deepEqual(
+        r.pts[0],
+        roads[0]!.pts[1],
+        `road ${i + 1} (${r.cls}${"private" in r ? ", private" : ""}) starts where the main road's vertex went`,
+      ),
+    )
 })
 
 test("moveOffTrack leaves what the graph drops or never drives: a dead end's tip on the track, a path, a road over a tunnel", () => {
