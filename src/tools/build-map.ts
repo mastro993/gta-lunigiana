@@ -89,7 +89,7 @@ const assembled = async () => {
       offTrack: src.offTrack,
       blockedCells: world.blockedCells,
       shoreWalls: built.walls.shore.length / 4,
-      trees: built.trees.length / 3,
+      trees: built.trees.reduce((n, part) => n + part.ids.length, 0),
     },
   }
 }

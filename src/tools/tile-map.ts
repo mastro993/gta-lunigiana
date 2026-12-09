@@ -21,6 +21,7 @@ import { placeFrom } from "../sim/sky/place.ts"
 import { type Bakes, landBakes } from "./bake-landings.ts"
 import { listedNodes } from "./grid-tiles.ts"
 import { NO_VECTORS, tilesOf, vectorFacts, vectorMembers } from "./tile-vectors.ts"
+import { mergeTrees } from "./trees.ts"
 
 /** The map as the build makes it: the global map's sparse parts with the dense layers whole, before the tables baked from them. */
 export interface BuiltMap extends Omit<
@@ -60,10 +61,16 @@ export interface BuiltMap extends Omit<
     /** Each walk and drive wall's level, m a.s.l. (a bridge's parapet's, a wall's under a deck or of a house or a barrier over a bore), NaN for one that stands at every level. */
     readonly levels: { readonly walk: ArrayLike<number>; readonly drive: ArrayLike<number> }
   }
-  /** Flat (x, y, scale) triples, in id order: x and y whole metres, the scale whole decimetres (trees.ts `TreeList`). */
-  readonly trees: ArrayLike<number>
-  /** Each tree's id, ascending: its lattice cell's number, or its bank cell's past them (trees.ts). */
-  readonly treeIds: ArrayLike<number>
+  /**
+   * The trees in parts, each a tile's (the scatter's, trees.ts) or any other cut of them, in id
+   * order, no id in two: each part's flat (x, y, scale) triples, x and y whole metres and the scale
+   * whole decimetres, and each tree's id, ascending (its lattice cell's number, or its bank cell's
+   * past them). A tile's trees are those of every part that fall in it, merged by id.
+   */
+  readonly trees: ReadonlyArray<{
+    readonly trees: ArrayLike<number>
+    readonly ids: ArrayLike<number>
+  }>
   /** The trees' broad-phase corner, `walls.lattice.trees`: fixed per region (trees.ts `treeCorner`). */
   readonly treeCorner: readonly [number, number]
   /** The land cover of a block of the heightmap's `(cols − 1) × (rows − 1)` cells (`coverBlocks`), row-major. */
@@ -196,8 +203,8 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
       ]
     }),
   ) as Record<"walk" | "shore" | "drive", (s: number) => Int32Array>
-  const treesOf = bySlot(map.trees.length / 3, slots, (t) =>
-    slotAt(map.trees[3 * t]!, map.trees[3 * t + 1]!),
+  const treesOf = map.trees.map(({ trees }) =>
+    bySlot(trees.length / 3, slots, (t) => slotAt(trees[3 * t]!, trees[3 * t + 1]!)),
   )
   // Each vector in every listed tile it comes within the halo of (tile-vectors.ts), the tile
   // indices clamped to the list as a lookup's are (`tilesOver` in src/sim/map/tiles.ts: on an
@@ -302,8 +309,18 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
       }
       const walk = wallsOf.walk(s),
         shore = wallsOf.shore(s),
-        drive = wallsOf.drive(s),
-        trees = treesOf(s)
+        drive = wallsOf.drive(s)
+      // The part's trees that fall in the tile, a part at a time, and merged by id: a tile's own part
+      // is the only one in the build.
+      const trees = mergeTrees(
+        map.trees.flatMap(({ trees, ids }, q) => {
+          const at = treesOf[q]!(s)
+          return at.length === 0
+            ? []
+            : [{ trees: flatOf(trees, at, 3), ids: Int32Array.from(at, (k) => ids[k]!) }]
+        }),
+        (n) => new Float64Array(n),
+      )
       const tile = encodeTile({
         hash: "",
         i,
@@ -319,8 +336,8 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
           walk: flatOf(map.walls.levels.walk, walk, 1),
           drive: flatOf(map.walls.levels.drive, drive, 1),
         },
-        trees: metres(flatOf(map.trees, trees, 3)),
-        ids: Int32Array.from(trees, (k) => map.treeIds[k]!),
+        trees: metres(trees.trees),
+        ids: trees.ids,
         cover,
         vectors: NO_VECTORS,
       })

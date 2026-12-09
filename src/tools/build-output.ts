@@ -103,8 +103,7 @@ export const assembleMap = (
     districts,
     graph: world.graph,
     walls: world.walls,
-    trees: world.trees.trees,
-    treeIds: world.trees.ids,
+    trees: world.trees,
     treeCorner: treeCorner(REGION),
     spawns: world.spawns,
   }

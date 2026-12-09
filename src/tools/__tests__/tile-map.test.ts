@@ -34,7 +34,7 @@ test("cutMap cuts the dense layers into tiles that joinTiles puts back as they w
   for (const kind of ["walk", "drive"] as const)
     assert.deepEqual(Array.from(whole.walls.levels[kind]), built(data).walls.levels[kind])
   assert.deepEqual(Array.from(whole.trees), TREES)
-  assert.deepEqual(Array.from(whole.treeIds), built(data).treeIds)
+  assert.deepEqual(Array.from(whole.treeIds), [12, 40_000, 2 ** 28 + 5])
   assert.deepEqual(
     tiles.map((t) => Array.from(t.ids)),
     [[12], [2 ** 28 + 5], [], [40_000]],
@@ -76,6 +76,25 @@ test("cutMap writes the listed tiles alone: a wall or tree in an unlisted one go
   const joined = joinTiles(decodeMap(files.get("")!), tiles)
   assert.deepEqual(Array.from(joined.walls.walk), l.walls.walk)
   assert.deepEqual(Array.from(joined.trees), TREES)
+})
+
+test("a tile's trees are those of every part that fall in it, merged by id", () => {
+  const whole = built(data)
+  // Both parts have trees in -1_-1 (the south-west tile) and 0_0; ids ascend in each part, not across.
+  const parts = [
+    { trees: [-5, -5, 12, -3, -3, 8, 4, 4, 9], ids: [12, 90, 40_000] },
+    { trees: [-6, -6, 10, 2, 2, 11], ids: [30, 95] },
+  ]
+  const { global, files } = filesOf({ ...whole, trees: parts })
+  const tiles = global.tiles.map(({ i, j }) => decodeTile(files.get(`${i}_${j}`)!))
+  assert.deepEqual(
+    tiles.map((t) => Array.from(t.ids)),
+    [[12, 30, 90], [], [], [95, 40_000]],
+  )
+  assert.deepEqual(
+    Array.from(joinTiles(decodeMap(files.get("")!), tiles).trees),
+    [-5, -5, 1.2, -6, -6, 1, -3, -3, 0.8, 2, 2, 1.1, 4, 4, 0.9],
+  )
 })
 
 test("an unlisted tile's coarse nodes and cells read the nearest listed node and cell, as the game's lookups there do", () => {

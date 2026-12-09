@@ -26,14 +26,48 @@ import { inAreas } from "./water-areas.ts"
 const REACH = 3
 
 /**
- * The trees of flat (x, y, scale) `trees` indexed as points, which the clearance checks make their
- * TRUNK squares round on query, as `wallsNear` does in the game: a segment per trunk edge would take
- * gigabytes at a million trees. One index serves every clearance (its query is never nested).
+ * The trees of `parts` (each flat (x, y, scale) triples) indexed as points, each part on its own (the
+ * build holds its trees a tile's at a time and never merges them), which the clearance checks make
+ * their TRUNK squares round on query, as `wallsNear` does in the game: a segment per trunk edge would
+ * take gigabytes at a million trees. One index serves every clearance (its query is never nested);
+ * its visits come in no set order, as a clearance asks whether a trunk is near, not which.
  */
-export const trunkIndex = (trees: ArrayLike<number>) => ({
-  trees,
-  near: staticPoints(trees, 3, 16),
-})
+export const trunkIndex = (parts: ReadonlyArray<ArrayLike<number>>) => {
+  let out: (x: number, y: number) => void = () => {}
+  const indexed = parts.flatMap((trees) => {
+    const count = Math.floor(trees.length / 3)
+    if (count === 0) return []
+    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+    for (let i = 0; i < count; i++) {
+      box.x0 = Math.min(box.x0, trees[3 * i]!)
+      box.x1 = Math.max(box.x1, trees[3 * i]!)
+      box.y0 = Math.min(box.y0, trees[3 * i + 1]!)
+      box.y1 = Math.max(box.y1, trees[3 * i + 1]!)
+    }
+    return [
+      {
+        box,
+        at: staticPoints(trees, 3, 16),
+        each: (i: number) => out(trees[3 * i]!, trees[3 * i + 1]!),
+      },
+    ]
+  })
+  return {
+    /** Calls `visit` with the (x, y) of every tree in the box, and of others near it. */
+    near: (
+      minX: number,
+      minY: number,
+      maxX: number,
+      maxY: number,
+      visit: (x: number, y: number) => void,
+    ) => {
+      out = visit
+      for (const { box, at, each } of indexed)
+        if (minX <= box.x1 && maxX >= box.x0 && minY <= box.y1 && maxY >= box.y0)
+          at(minX, minY, maxX, maxY, each)
+    },
+  }
+}
 
 /**
  * Clearance checks against the flat (ax, ay, bx, by) walls of `walls`' arrays, one after another,
@@ -43,7 +77,7 @@ export const trunkIndex = (trees: ArrayLike<number>) => ({
  */
 export const clearance = (
   walls: ReadonlyArray<ReadonlyArray<number>>,
-  { trees, near: treesIn }: ReturnType<typeof trunkIndex>,
+  { near: treesIn }: ReturnType<typeof trunkIndex>,
   levelled?: {
     readonly levels: ArrayLike<number>
     readonly ground: (x: number, y: number) => number
@@ -71,9 +105,9 @@ export const clearance = (
       }
     })
     const r = REACH + TRUNK
-    treesIn(x - r, y - r, x + r, y + r, (i) => {
+    treesIn(x - r, y - r, x + r, y + r, (tx, ty) => {
       trunk.length = 0
-      pushTrunk(trunk, trees[3 * i]!, trees[3 * i + 1]!)
+      pushTrunk(trunk, tx, ty)
       for (let k = 0; k < trunk.length; k += 4) {
         ;[edge.ax, edge.ay, edge.bx, edge.by] = [
           trunk[k]!,

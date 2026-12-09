@@ -75,7 +75,7 @@ test("Cesena starts on clear ground near Ponte Vecchio with cars to steal", () =
       !(building.holes ?? []).some((hole) => pointInRing(x, y, hole)),
   )
   assert.equal(containing, undefined, `Player starts inside building ${containing?.id}`)
-  const trunks = trunkIndex(trees)
+  const trunks = trunkIndex([trees])
   const walk = clearance([start.walk], trunks)
   assert.ok(walk.circle(x, y, 1.2))
   assert.ok(clearance([start.drive], trunks).circle(x, y, 1.2))
