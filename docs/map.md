@@ -2534,6 +2534,15 @@ the pieces where tracks meet (`rail-graph.ts`).
   1) and 199.8 m (line 2). The rounding moved 6 rail pieces (140772193, 377677769, 62120871 and
   842172341/43/44), no node by more than 1.57 m; plain OSM vertices on an arc may then fall to the
   short-segment pruning below, as they carried only the drawing.
+- **Bends of OSM's own vertices under 200 m are eased** (`easeBends` in `rail-smooth.ts`, after the gaps are smoothed and
+  before the corners are rounded): OSM draws the Pontremolese's tunnel north of Pontremoli (ways 54568012 and 417863136, which
+  no survey maps) in bends of 172.6 m at (−22093, 24411) and 190.8 m at (−22111, 24626) over 40 m chords, the lines' check
+  being 200 m. Where such a bend lies among vertices no survey guides (the CTR's and those holding an id another line placed
+  stay), the stretch round it, 250 m either side or up to the nearest vertex the survey holds, is replaced by `smoothGap`'s
+  spline at 215 m with a fit 100 times as stiff (`fit` 10⁻²: the plain fit spread the bend to 230 m but lay 2.9 m off OSM, this
+  one 0.6 m), and left as OSM drew it where the spline would stray more than 1.5 m (`ROUND_OFF`): a 20° kink between 500 m
+  straights stays for `roundCorners`' arc. The Pontremolese's tightest bend there is now 209.6 m (lines 1 and 2) and 211.5 m
+  (lines 3 and 4), the Lucca–Aulla line's 212.2 m, the CTR's own, unchanged.
 - **Bridges keep what they span** (`rail-spans.ts`): moving a bridge sideways by d slides each
   crossing along it by d·cot θ. A river or road that was under a bridge stays under it, and the
   bridge reaches past it as far as the cells the at-grade track beyond cannot take: a wide stream's
@@ -2601,6 +2610,20 @@ the pieces where tracks meet (`rail-graph.ts`).
   within the road's core and a cell's diagonal of either end, as a drivable road's are, those three
   got bridges too, and the decks' ground, lowered under their slabs, left one of Aulla Lunigiana's
   platforms without its name board and lamps.
+- **A bridge reaches on with a stream that runs on beside the track** (`runningOn` in `rail-spans.ts`): the square about a
+  crossing (`spanned`) stops where the track leaves the crossing's perpendicular reach, but a stream may bend along the track
+  after it crosses. The Fosso dell'Ardoglia (a named stream, sized 4 m) crosses the Pontremolese's two tracks at (−21008, 23950)
+  at 58° and runs on 1.8 m south of them: the bridge over the track road 210633854's tunnel (its underpass square, 21.3 m)
+  ended 6.9 m east of the crossing, 6.3 m from the stream, and the at-grade track beyond stood 1.0 m over the ground at
+  (−21000.4, 23949.6), where the protected bed's cell, lowered under the deck, ends. A strip 1 m wide along the track now
+  continues the bridge (the CTR's or an underpass's) to where the track stands `half` (w/2 + margin, 8.66 m) off the whole
+  line, up to four times that, continuing a CTR bridge's square from where it ends and an underpass's from the crossing.
+- **A vertex a road shares with a rail bridge is no level crossing** (`level` in `rail-levels.ts`): OSM's bridge 695968769 (three
+  nodes, layer 1) at Villafranca-Bagnone shares its middle vertex with the service road 1164836137, which runs on the ground
+  under it (the 2023 orthophoto shows the track on its embankment over the road, beside the Torrente Bagnone). The build made
+  a level crossing of it, a box on a bridge (crossing 13: the road 0.0 m under the deck, its panel and stop lines over a
+  carriageway at the rail's own level). A level crossing is a vertex a road shares with at-grade rail; with a bridge or a
+  tunnel the road passes under or over, and keeps the clearance an underpass has.
 - **A road OSM lays under the track** (`underRail` in `rail-crossings.ts`, before the conflation):
   a road on a lower `layer` than at-grade track it crosses with no node in common runs under it in a
   tunnel, though OSM tags none, and is then an underpass like any other. One does: the farm track
@@ -3330,7 +3353,12 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   (the old yards lie level with the line; Equi's sidings are 17 m from it), set right after the
   rail pass so a road crossing one is pinned to it there. They are written last (rank 5), into
   cells no road took.
-- Grid nodes inside the wider streams (w ≥ 4 m) are protected: no road writes them; so are a
+- Grid nodes inside the wider streams (w ≥ 4 m) are protected (`wetOf` in `build-grid.ts`) but where at-grade track shares a
+  `culvert:` vertex with the stream (the culvert a crossing at grade gets, `keepSpans`): within the rail bed's half width and a
+  cell's diagonal (7.66 m) of it the bed is the track's, which holds the ground across (the Pontremolese's two tracks, 3 m
+  apart, cross the Fosso della Righetta, a named stream sized 4 m, on a 4 m embankment with the stream's bed 7 m under the rail
+  head: the track hung over a notch 7.4 m deep at (−20164, 24432), and water stood on the bed at 0.6 m³/s per km²): no road
+  writes them; so are a
   narrower stream's (within w/2 + 1 m of its line) under a road bridge's deck (its carriageway and
   1 m either side, between the deck's ends), where no road stands on the ground: an approach road's
   core reaches its full width past its end, and under the SP41's 12 m bridge at Pognana it filled a
@@ -4001,7 +4029,11 @@ the dropped surface too (issue #20), and with the settling at rest, Lunigiana's 
 over the one before go from 74 on 42 pieces to 51 on 35, the coast's from 4 to 3 and the L's stay
 none. A stream's dead end where its dropped culvert begins under at-grade track is cut back along
 its line (`clearOfTrack`), to stop w/2 + a margin off the track: 1 m plus a cell's 5.66 m diagonal
-for a stream 4 m wide or more, else 2 m. The build lists the cuts as `streamEnds` and throws on one
+for a stream 4 m wide or more, else 2 m. A stub within reach all along is dropped, and the line it joined is cut back in its turn
+(`clearOfTrack` runs again until none is dropped): OSM ends the Canale del Pratello at Filattiera with a 0.6 m way
+(1263508741) 4.5 m off the Pontremolese's switch at (−16202, 19231), joined to the stream (1263508739), which was kept, its
+joint no dead end: the carved bed stood 1.2 m under the rail head. The stream now stops 4.0 m back (`streamEnds`). The build
+lists the cuts as `streamEnds` and throws on one
 past twice that reach: six, all in Aulla's part, the Fosso di Vezzale's 842172309 and 842172310 by
 5.5 and 3.0 m, the Canale Manarola's 842172313 and 842172315 and the Canale del Piccardo's
 1452819624 by 4.5 m and 1452819622 by 8.5 m. The line hung 4.54 m over the Manarola's bed at
@@ -4062,18 +4094,18 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
     (s 5979.9), 80 to Gragnola's track-2 stop (s 12016.8), 85 to s 22904.5 and 75 to s 25861.4;
     the last 18.7 m (1571417875) carries no limit. Before Aulla's part it was 102 pieces, 16,854.7
     m, to Fivizzano's west edge by Rometta (−5300, 4621.2).
-  - **1, Milano–Livorno**: 110 pieces, 27,789.1 m from the north edge (−14234.6, 13000), down the
+  - **1, Milano–Livorno**: 204 pieces, 46,344.4 m (110 and 27,789.1 m before Pontremoli's part) from the north edge (−22140.9, 26000), down the
     Pontremolese's down track through Aulla Lunigiana and Santo Stefano di Magra, over the link to
     the Genova–Pisa's eastbound track and on through Sarzana to the south-east edge (−11500,
     −7535.2), at 100–180 km/h (150 into Sarzana's part from the south-east).
-  - **2, Parma–La Spezia**: 80 pieces, 21,430.6 m from the north edge on the down track through Aulla
+  - **2, Parma–La Spezia**: 169 pieces, 39,988.1 m (80 and 21,430.6 m before Pontremoli's part) from the north edge (−22140.9, 26000) on the down track through Pontremoli, Filattiera, Villafranca-Bagnone, Aulla
     Lunigiana, Santo Stefano di Magra and Vezzano Ligure, over the crossovers at Vezzano's west
     throat (106.6 m OSM tags no limit on, s 21085.6–21192.2) to the west edge's westbound track
     (−19751.5, −4562.6).
-  - **3, Livorno–Milano**: 117 pieces, 27,795.3 m from the south-east edge's westbound track
+  - **3, Livorno–Milano**: 213 pieces, 46,352.2 m (117 and 27,795.3 m before Pontremoli's part) from the south-east edge's westbound track
     (−11500, −7541.8) through Sarzana, over the link's other track and up the Pontremolese's up
     track through Santo Stefano di Magra and Aulla Lunigiana to the north edge.
-  - **4, La Spezia–Parma**: 78 pieces, 21,265.9 m from the Pontremolese's own track on the west edge
+  - **4, La Spezia–Parma**: 167 pieces, 39,821.1 m (78 and 21,265.9 m before Pontremoli's part) from the Pontremolese's own track on the west edge
     (−19734.8, −4405.1) up its up track to the north edge.
   - **5, Pietrasanta–La Spezia**: 65 pieces, 11,010.6 m, the Genova–Pisa's westbound track from the
     south-east edge (−11500, −7541.8) through Sarzana and Vezzano Ligure to the west edge (−19751.5,
@@ -4112,8 +4144,10 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   edge, 1,446.7 m (the eastbound track, lines 1 and 6) and 1,438.0 m (the westbound, lines 3 and 5)
   on to the box's edge at y −8500, in 3 stretches; and past the west edge's three, 3,747.8 m (the
   westbound track, lines 2 and 5, 10 stretches), 3,790.4 m (the eastbound, line 6, 14) and 3,827.9
-  m (the Pontremolese's, line 4, 13), to the box's edge at x −23100, stored. The north ends lie on
-  the box's edge and have none: past them a train runs straight on, 1,409.1 m. Before Sarzana's
+  m (the Pontremolese's, line 4, 13), to the box's edge at x −23100, stored. The north ends of the Pontremolese's lines, which lay on the box's edge and had none, leave the part's north
+  edge (−22145.6 and −22140.9, y 26000) in a tunnel, the hill 48.9 m over the bed: the track straight on past them runs on in
+  the bore (a terminal's piece, or the last stretch of its stored run-out, in a tunnel: `runOn`'s `level0`), as does a
+  stored run-out ending short in one, and the drawn run of rails is none (`drawn-runs.ts`). Before Sarzana's
   part the Pontremolese's south ends at y 3900 ran on 3,394 and 3,393.9 m through the notch west of
   Fosdinovo's part. A terminus has no run-out. Rometta's run-out (1,154.4 m to (−6359.6, 4250.1), down the Aulella's
   valley at grade, its bank filling a gully 20–40 m past the terminal that the straight run hung
@@ -4193,6 +4227,10 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   | Arcola, platform 1 (OSM's line 377807380; platform 2's 44 m line is cut apart by its subway's ramp, dropped) | 402 m² | 5.76 m | 1.65 m off the westbound track |
   | Vezzano Ligure, OSM's three areas (a 33 m² tip of one dropped; the one over the subway was cut in two, 377 and 303 m², where its stairs' approaches lowered the ground across it, until the paths over the subway's stubs took their clearance, issue #20) | 714, 1,287 and 1,293 m² | 4.63–6.08 m | 1.65–1.67 m off their tracks |
   | Santo Stefano di Magra, OSM's four areas | 1,771, 2,638, 2,546 and 1,251 m² | 5.44–8.80 m | 1.63–1.68 m off their tracks |
+  | Villafranca-Bagnone, the west strip and the building's side | 329 and 872 m² | 1.15 m on average (a 1.4 m strip, 3 m at its north end), and more | beside the line |
+  | Filattiera, three platforms and two walkways | 125, 421 and 282 m², and 298 and 175 m² | — | by the line and its loop |
+  | Pontremoli, four platforms (the longest 307 m, 5.9 m wide, on the outside of a bend that bows 20 m) | 1,141, 698, 503 and 1,870 m² | — | beside the yard's tracks |
+  | at Scorcetoli, a disused halt (`disused:railway=halt`), so no station node and no name | 687 m² | — | beside the line |
 
 - **Stations** (`stationsOf`): per line and station name, the extent along the line of that
   station's platforms within 2.5 m of it and of its station and stop nodes within 5 m, on the side
@@ -4206,7 +4244,14 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   3 and 4 (right), Sarzana at 24913.5–25185.9 on line 1, 2605.3–2875.9 on 3 and 5 and 8070.5–8342.9
   on 6 (right), Vezzano Ligure at 20382.1–20658.0 on line 2, 593.8–897.6 on 4, 9968.2–10272.1 on 5
   and 697.1–973.3 on 6 (left), and Arcola at 6847.0–6939.5 on lines 3 and 5, the westbound track's
-  (left). A station's extent may reach 450 m.
+  (left), and in Pontremoli's part Pontremoli at 5520.1–5787.4 on line 1 (right) and 5514.9–5821.4 on
+  line 2 (left), 40564.9–40832.3 on 3 and 34033.8–34301.2 on 4 (left), Filattiera at 12145.2–12400.5 on
+  line 1, 12147.5–12402.7 on 2 (right), 33951.8–34207.1 on 3 and 27420.8–27676.0 on 4 (left) and
+  Villafranca-Bagnone at 16585.8–16872.9 on 1, 16588.0–16875.1 on 2 and 29479.4–29766.2 on 3 (right),
+  22948.3–23235.5 on 4 (left); Scorcetoli's disused halt has none. A station's side is where its
+  biggest platform's edge nearest the line lies: the middle of its ring lay across the line for
+  Pontremoli's 307 m platform on the outside of a bend, and its station read the far side. A station's
+  extent may reach 450 m.
 - **Level crossings** (`crossingBoxes`): every vertex a rail piece shares with a road, grouped
   into one box with the others on that road within 10 m, with its graph node (the graph keeps each
   vertex id's node, `buildGraph`'s `ids`) and the line's s at the node on the line: Equi Terme's
@@ -4218,7 +4263,12 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   line (`line` and `s` −1). A vertex where one road alone ends on the track makes none: nothing
   crosses there (the graph drops such a road's tip off the running track), and the box the driveway
   1455968336 made, ending on the Pontremolese at Santo Stefano di Magra, laid its far stop line on
-  past the road's end 0.65 m from the second track. Sarzana's part brings no level crossing.
+  past the road's end 0.65 m from the second track. Sarzana's part brings no level crossing; Pontremoli's brings
+  the SP35 Caprio's at Filattiera (−17422.7, 20400.3; s 9700.2 on line 1) and four private yard crossings of
+  Pontremoli's siding fan, two of paths (−19372.4, 23288.9 and −19360.2, 23281.9) and two of the service roads
+  1442181047 and 1442181058 (−19372.8, 23200.7 and −19362.3, 23214.0), over sidings no line runs: a box whose record
+  names no line (`line` −1) is armless like a foot crossing (`walk` in `rail/crossings.ts`), as nothing closes it: the
+  first road's stop line stood 0.59 m from the next siding, and the second's 1.59 m, the sidings 8 m apart.
 - **Clearance** (`rail-clear.ts`): outside the crossing boxes (within 15 m of a box's nodes, on its
   road or within its verges: the crossing road's lanes and verges come within 2.8 m of the track up
   to 12.4 m away, Viale 20 Settembre crossing at a slant) and the platforms, no walk verge or

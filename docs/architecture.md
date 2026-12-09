@@ -1847,7 +1847,8 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   stand its white barrier housing (the TD96/2's 0.6 m box) on the traffic's side of the arm's
   plane, the arm hinged on its face, the road light's black back plate between the arm and the
   lens with a hood over it, on a grey pole, and one grey equipment cabinet per box; all 1.59 m or
-  more off every track centreline. A foot crossing gets the panel and rails only.
+  more off every track centreline. A foot crossing, and a box over track no line runs (a yard's siding
+  or loop alone: the record names no line), gets the panel and rails only.
 - **Tunnel portals**, at each end of a tunnel piece that no other tunnel piece carries on and that
   is not within 0.5 m of the play area's edge, where the line runs on past it (`outlineDistance`;
   8 on this map): a stone face wall 10 m wide and 7.5 m over the rail head with a cornice, the
@@ -1879,7 +1880,12 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   middle, 2.1–2.6 m up. The track-side edge is found along the normal from the platform's axis (the
   line its top follows), within 25 m of it (`EDGE_REACH` in `src/render/stations.ts`), across a
   station's other tracks: Santo Stefano di Magra's platform by its loop stands 17–20 m from that
-  line, and got neither board nor lamps while the search stopped at 15 m.
+  line, and got neither board nor lamps while the search stopped at 15 m. The platform's side of
+  its axis is where it first lies out from it at that point (a long platform on the outside of a bend
+  has the middle of its rim across the axis: Pontremoli's 307 m platform, 5.9 m wide beside a line
+  that bows 20 m, got neither board nor lamps), and a board stands no more than half the platform's
+  width back from the edge, so Villafranca-Bagnone's west strip (329 m², 1.15 m wide on average)
+  has one.
 - **Canopies** come from the map alone: a station's building (the first station-style building of
   its name, which the global file keeps a copy of: `MAP.derived.stations`) gets a flat grey metal
   canopy like Gragnola's along its wall facing the track where a
@@ -1896,7 +1902,9 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   is not drawn: the CTR maps canopies (code 0208, 653 over the sheets, one 7.5 m
   from Monzone's building), but the map keeps no canopy yet (`ctr.ts`).
 - **Platform lamps** (`platformLamps`): a grey pole every 18 m along each platform people wait on,
-  1 m in from its track-side edge, clear of its name board and 1.5 m from a canopy, the lantern
+  1 m in from its track-side edge (as far in as 0.3 m from its far side on a platform under 1.3 m wide, and none under
+  1.0 m: the bracket would hang the lantern into a train's width; Villafranca-Bagnone's west strip is 1.15 m wide on
+  average), clear of its name board and 1.5 m from a canopy, the lantern
   4 m over the top on the same 0.6 m bracket as a wall lamp, reaching toward the track. They join
   the street lamps (`streetLamps()`), so the glow and the light pool read one list: 241 on this
   map, 67 at Aulla Lunigiana, 60 at Santo Stefano di Magra, 45 at Vezzano Ligure, 22 at Sarzana, 10
