@@ -508,14 +508,14 @@ export const raiseAreas = (
 }
 
 /** A beach's ground stands at most this high, m a.s.l. (issue #21: beach cells at 0–3 m), within BEACH_REACH of the shore. */
-export const BEACH_TOP = 3
+const BEACH_TOP = 3
 /**
  * How far from the shore a sand area's ground is held to BEACH_TOP, m: the beaches of Marina di
  * Carrara run 150 m back from the waterline over the dunes and the bathing establishments' terraces
  * the 10 m DTM reads up to 3.6 m, and a sand area further in (a river's bar, a dune in the hills)
  * keeps its ground.
  */
-export const BEACH_REACH = 200
+const BEACH_REACH = 200
 /**
  * How far over BEACH_TOP a dune's crest may stand to be trimmed, m: ground higher still under a sand
  * area is a slope the polygon overruns (the Gulf's coves round Lerici, 2–9 m down), not a beach, and

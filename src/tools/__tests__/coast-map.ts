@@ -15,7 +15,7 @@ import { inAreas } from "../water-areas.ts"
 export const COAST = { minX: -14000, minY: -16000, maxX: -8000, maxY: -10000 } as const
 
 /** The keys of the tiles of `COAST`. */
-export const COAST_TILES: ReadonlyArray<string> = [-8, -7, -6].flatMap((j) =>
+const COAST_TILES: ReadonlyArray<string> = [-8, -7, -6].flatMap((j) =>
   [-7, -6, -5].map((i) => tileKey(i, j)),
 )
 
