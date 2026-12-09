@@ -386,8 +386,9 @@ const VILLAGES = {
   "Villa di Panicale": { x: -8100.1, y: 13027.2 }, // 996977792
   // Pontremoli's part (#24), each toLocal of its OSM place node to 0.1 m: the issue's ten but
   // Castevoli, then every other village and hamlet in its play area that the traffic graph reaches.
-  // Left out: Castevoli (the one spot within 400 m of it falls to Foce's rim), Il Posticcio and
-  // Terceretoli (no spot within 350 m), La Costa and Montale (their spots fall to Canossa's rim),
+  // Left out: Castevoli, a known limit (its node 6534473242 names the frazione, in woods about 300 m
+  // from any house, between its hamlets Borgo and Pieve, whose discs take its houses: the one spot
+  // within 400 m of it falls to Foce's rim), Il Posticcio and Terceretoli (no spot within 350 m), La Costa and Montale (their spots fall to Canossa's rim),
   // Percangiola (to Sogaglia's and Pieve's), and nine that traffic reaches no nearer than 80 m (OSM's
   // tracks and paths only): Ara del Cerro (1.5 km), Campodone (509 m), Il Cargedo (404 m), Cologna
   // (277 m), Canciola (270 m), Gigliola (198 m), Rottigliana di Sotto (180 m), Ca' del Prato (149
@@ -1222,6 +1223,32 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.ok(p !== undefined, `${name}'s OSM node`)
     assert.equal(districtAt(p.x, p.y).name, name)
   }
+  // Issue #24: the Pieve di Sorano and the Castello di Rocca Sigillina name their own sites inside
+  // Filattiera's and the hamlet's discs, found by their OSM ways, and every building of the pieve
+  // and the castle stands in them.
+  for (const [id, name] of [
+    [699298865, "Pieve di Sorano"],
+    [699299994, "Castello di Rocca Sigillina"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM way`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+  }
+  for (const b of WHOLE.buildings.filter(
+    (q) => q.name === "Pieve di Santo Stefano" || q.name === "Castello di Rocca Sigillina",
+  )) {
+    let x = 0,
+      y = 0
+    for (let k = 0; k < b.outer.length; k += 2) {
+      x += b.outer[k]!
+      y += b.outer[k + 1]!
+    }
+    assert.equal(
+      districtAt(x / (b.outer.length / 2), y / (b.outer.length / 2)).name,
+      b.name === "Pieve di Santo Stefano" ? "Pieve di Sorano" : b.name,
+      `${b.name} ${b.id}`,
+    )
+  }
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
@@ -1235,8 +1262,9 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.equal(districtAt(pass.x, pass.y).name, name)
   }
   // A landmark's disc holds its own ground against the villages round it (districts.ts's LANDMARKS):
-  // only these overlap a village's, the passes and fortresses inside their villages' discs and the
-  // three the 600 m cap brought within a village's rim (issue #20).
+  // only these overlap a village's, the passes, fortresses and pieve inside their villages' discs
+  // (the user's choice for the Pieve di Sorano and the Castello di Rocca Sigillina, issue #24) and
+  // the three the 600 m cap brought within a village's rim (issue #20).
   const landmark = (d: (typeof MAP.districts)[number]) =>
     LANDMARKS.some((l) => l.name === d.name && l.x === d.x && l.y === d.y)
   assert.deepEqual(
@@ -1254,6 +1282,8 @@ test("road names, classes, styles, area kinds and districts", () => {
       "Castello di Bigliolo over Fertigliana",
       "Fortezza di Sarzanello over Sarzana",
       "Fortezza di Sarzanello over Bradia",
+      "Pieve di Sorano over Filattiera",
+      "Castello di Rocca Sigillina over Rocca Sigillina",
     ],
   )
   // The Fortezza della Verrucola is the hamlet's, by the castle rule: its own disc holds it.
