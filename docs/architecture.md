@@ -659,7 +659,12 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 With the map in tiles (production build served by `vite preview`, headless Chrome on an M-series
-Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each; the first row on 2026-12-08 with
+Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each; the first row on 2026-12-09 with
+Comano's part at `?seed=1`, standing in Comano (`--at=42,14592`) 246 MB in two runs, at Passo del
+Lagastrello 236 MB and on Monte Alto 221 MB, on a production build with `gta` turned on in a copy
+of the snapshot, whose start reads 242–243 MB and 245 MB after a teleport back onto the start's own
+spot (a teleport holds about 3 MB more): the start holds the 245 MB check by 3 MB, and Comano stands
+1 MB over it; the second on 2026-12-08 with
 Bagnone's part at `?seed=1`, standing at Bagnone (`--at=-10826,16999`) 232–233 MB and at Monte
 Sillara 214 MB, both on a production build with `gta` turned on in a copy of the snapshot, as
 Aulla's, within the 245 MB issue #22 allows; the second on 2026-11-21 with Sarzana's part at
@@ -681,6 +686,7 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 
 | Map | First frame | Slowest frame, p99 | JS heap after GC |
 |---|---|---|---|
+| Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone and Comano, 255 tiles | 0.61–0.65 s | 16.8 ms, 16.8 ms | 242 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana and Bagnone, 220 tiles | 0.60–0.65 s | p99 16.8 ms | 230 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla and Sarzana, 190 tiles | 0.56–0.58 s | 16.8 ms, 16.8 ms | 209 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo and Aulla, 153 tiles | 0.50–0.52 s | 16.8 ms, 16.8 ms | 161 MB |

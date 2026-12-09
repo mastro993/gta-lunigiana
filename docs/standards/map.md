@@ -413,8 +413,10 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
   it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is 230 MB at `?seed=1` with Bagnone's part
-  (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara), from 209 MB with
+  on a production build, three runs): Lunigiana's is 242 MB at `?seed=1` with Comano's part
+  (2026-12-09; 246 MB standing in Comano, after a teleport that alone holds about 3 MB, 236 MB at
+  Passo del Lagastrello and 221 MB on Monte Alto), from 230 MB with Bagnone's part (2026-12-08;
+  232–233 MB standing at Bagnone and 214 MB at Monte Sillara), from 209 MB with
   Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). What the game builds at load from the
   whole map grows with every part: the road graph, the lookups over it and the static grids over the
   whole map's box. So a new table per node or per edge goes in a typed array, and a set of edges is

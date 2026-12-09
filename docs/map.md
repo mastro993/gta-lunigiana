@@ -4951,7 +4951,11 @@ global file 1,247,151 B; 4.32 MB while the global file's line held the graph, th
 residents, before format version 6, and 3.62 MB before Fosdinovo's part; 2.31 MB on lucido alone,
 whose global file is 0.31 MB, 311,589 B, 0.55 MB before version 6; 2.40 MB before the UCS's woods,
 2.50 MB before its olive groves), where on lucido they were 3.10 MB with the vectors in the global
-file, and a production build's JS heap after a forced GC is 230 MB with Bagnone's part (2026-12-08,
+file, and a production build's JS heap after a forced GC is 242 MB with Comano's part (2026-12-09,
+`?seed=1`, three runs, first frame 0.61–0.65 s and p99 16.8 ms; 246 MB standing in Comano, (42,
+14592), 236 MB at Passo del Lagastrello and 221 MB on Monte Alto, on a production build with `gta`
+exposed in a copy of the bundle, which reads 245 MB after a teleport back onto the start's spot),
+230 MB with Bagnone's part (2026-12-08,
 `?seed=1`, three runs, first frame 0.60–0.65 s and p99 16.8 ms; 232–233 MB standing at Bagnone,
 (−10826, 16999), and 214 MB at Monte Sillara, both on a production build with `gta` exposed in a
 copy of the bundle, as Aulla's), 209 MB with Sarzana's part (2026-11-21,
@@ -7010,6 +7014,14 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   runs each): first frame 0.60–0.65 s, p99 frame 16.8 ms, heap 230 MB against 209 MB with Sarzana's
   part; standing at Bagnone (`--at=-10826,16999`) 232–233 MB and at Monte Sillara 214 MB, on a
   production build with `gta` turned on in a copy of the bundle, under the 245 MB issue #22 allows.
+  With Comano (2026-12-09, production build, `?seed=1`, three runs each): first frame 0.61–0.65 s,
+  slowest and p99 frame 16.8 ms, heap 242 MB against 230 MB with Bagnone's part, 3 MB under the
+  245 MB issue #23 allows; standing in Comano (`--at=42,14592`) 246 MB in two runs, 1 MB over it,
+  at Passo del Lagastrello (`--at=-18,19835`) 236 MB and on Monte Alto (`--at=4497,17704`) 221 MB, on a
+  production build with `gta` turned on in a copy of the bundle, whose start reads 242–243 MB and
+  245 MB after a teleport back onto the start's own spot: a teleport holds about 3 MB more. The
+  next part has no room left at the start: the graph's object per node and per edge (below) is the
+  cut to make first.
 - **`pnpm playtest drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,…]`** (dev
   builds only: it needs `gta.player`, `gta.teleport` and `gta.tiles`) runs the tile streaming at
   speed. It dismisses the title card, teleports the player to the route's start and waits until the
@@ -7061,6 +7073,16 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   ridge): 13 tile seams crossed, each one's slowest frame at most 33.3 ms (12 of them 16.8 ms) and
   no crash, the heap 258 MB at the end (dev build); the bot, stuck on the ridge at (−7206, 23831)
   below Passo di Badignana for about 16 s, drew sustained 33 ms frames with spikes of 50 ms.
+  With Comano (2026-12-09, dev build, `?seed=1`, 40 m/s, a route of 29,220 m in 730.5 s from
+  (−2600, 12000) in Fivizzano's part north over y 13000 to Comano, west over x −4500 by Tavernelle
+  into Bagnone's part and back, up to the Lagastrello, over Monte Alto to the Cerreto and Sassalbo
+  and south over y 13000 again): every tile seam crossed while the bot moved drew at 16.8 ms at
+  worst, at most 8 tiles were in memory and the heap was 260 MB at the end (dev build). Where the
+  route's straight legs left the play area, over Monte Alto's west ridge (about (4000, 17900), 17 s)
+  and at Passo dell'Ospedalaccio ((5837, 16612), 38 s), the bot was held at the outline and drew
+  33–50 ms frames (1,051 over 30 ms, the slowest 66.7 ms); standing at those spots (`heap --at`, dev
+  build) every frame drew at 16.8 ms, so the slow frames are the bot's teleport toward a goal past
+  the outline each frame, as on Bagnone's ridge.
 - **`pnpm map-diff <a.bin> <b.bin> [--except <category,...>]`** (`map-diff.ts`, `map-diff-args.ts`,
   `map-diff-dense.ts`, `diff-lists.ts`) prints, category by category, what differs between two
   built maps, each a global file with its tiles in the directory of its name beside it (keep a
