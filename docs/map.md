@@ -5782,6 +5782,15 @@ skipped, in 38.7 s within `pnpm check`, and with the review's fixes 181 in 64 fi
 with the 3x built, in 40.3 s. On 2026-11-17, with the coast test region's checks (issue #13), it
 held 206 tests in 72 files, 201 passing and the 3x's 5 skipped.
 
+`src/sim/map/__tests__/seams.map-test.ts` checks that the A15's two carriageways, the SS62 and the
+Pontremolese's running track each run unbroken from Pontremoli's north edge (y 26000) to south of
+the overlap with Aulla's part (y 11900), across it (y 13000) and Bagnone's seam (x −13500) (issue
+#24's acceptance): the pieces joined where they share a vertex (the SS62's by its roundabouts,
+primary pieces with no ref) make one chain each (2, 1 and 1 chains reach the north edge, and no
+piece north of y 11900 stands outside them), and each crosses the seams, found by geometry. On the
+build of 2026-12-09 (hash e416603b754494af) the A15's carriageways read 91 and 92 pieces to y
+−1805 and −1810, and the running track one chain of 427 pieces to y −7542.
+
 `src/sim/map/__tests__/map.map-test.ts` checks the built map in 4.4 s alone, read whole (`wholeMap`
 in `src/tools/map-file.ts` joins its tiles back into one heightmap, wall list, tree list, land cover
 and list of each layer of vectors, every feature once, in the whole map's order, each road its
