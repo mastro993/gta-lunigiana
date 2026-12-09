@@ -2088,7 +2088,24 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   | Torrente Redivalle below the Torrente Fiumenta's mouth (ways averaging under 434 m, `REDIVALLE_OPEN_BELOW`, 7.9–16.5 km²; issue #22): an open gravel bed of 7–15 m on the 2010 orthophoto (median 10, 6 sections), 14 m on the LiDAR floor (median, 19 stations), round 1–3 m of water | 3 m | 5 m | 1.5 m |
   | Canale Lunense (issue #20): a lined channel 3.3–6.3 m between its walls on the NC5 (median 5.3, 80 sections; OSM tags its Sarzana stretches `width=8`), 4–7 m of water on the 2010 orthophoto by Albiano | 5 m | 3.5 m | 1 m |
   | other named streams, the Lucido above Vinca, the Aulella and the Mommio above their gorges, the Bardine above the Bardinello's mouth, the Bardinello above the Canale Caldia's, the Osca and the Penolo above their woods, the Amola in its hills and below 22 m, the Calcandola, and in Bagnone's part (issue #22) the Torrente Bagnone above the Canale di Paitino's mouth, the Redivalle and the Acquetta above the 10 m DTM's reach, and the Bagnone's other tributaries (the Mangiola, the Bagnolecchia and the Tanagorda), and in Comano's part (issue #23) the Torrente Taverone above its threshold: its heads, 0.1–6.3 km² (3–8 m of rocky bed, median 4, at 5 of 12 sections of the 2023 orthophoto, the rest under closed canopy), and its east branch above the Luscignano's mouth, 3.4–6.3 km² (closed canopy at 29 of 30 sections 100 m apart on the 2023 orthophoto; 3–6 m of rocky bed, median 4, at 10 of them on the 2010 one) and the Torrente Rosaro above 1,026 m, 1.4–3.4 km² (5 m at one of 5 sections) | 4 m | 3 m | 1 m |
-  | unnamed streams | 2 m | 3 m | 1 m |
+  | Torrente Parmignola, its whole course (the regional border; issue #21): a 5 m channel between its banks on the NC5 (L6896, L6919 and L6920, 146 sections 40 m apart along the 6 ways: medians 5.5 m on its upper stream's, 4.6 on the middle's, 5.2 on the river's last two, 2.75–14.75 m; OSM's `width=15` is nominal); the river's ways keep a river's 2.5 m of depth | 5 m | 3.5 m | 1 m (river ways 2.5 m) |
+  | a `waterway=canal` on the plain, ways averaging under 5 m of ground (`PLAIN`, issue #21): the Luni plain's canals and the Fosso Acque Medie, the Fossa Maestra, the Bettigna and the others the OSM extract names or leaves unnamed, 4.0 m between their banks on the NC5 at 360 drawn sections of 37 ways (2.8–7.2 m between the 10th and the 90th percentile); the nearest unnamed canals either side of the threshold are 135653576 (4.57 m of ground, 4 m) and 135653584 (5.13 m, 2 m) | 4 m | 3 m | 1 m |
+  | unnamed streams, and the ditches and drains of the plain (the NC5 draws a ditch's channel at 82 of 169 sections; counting the others as under 2 m, their median is 2.0 m), and a canal above 5 m of ground | 2 m | 3 m | 1 m |
+
+  The coast's widths (issue #21) are read on the NC5's watercourses, as Sarzana's: the layers L6896
+  (area bagnata), L6919 and L6920 (alveo) over the part's box, fetched for the measure and not
+  pinned, cut by a 40 m comb of 80 m sections square to every piece of the part's 265 waters: 2,161
+  sections, 984 of them over a drawn channel; the channel between the banks is the run of polygon
+  across the line nearest it within 6 m (sections without one are narrower than the NC5 draws, about
+  2 m). Canals measured 4.0 m (median of 360 drawn sections); by the D8's catchment the drawn
+  channels' medians run 3.0–5.2 m with no order (3–5 km² 3.8 m, 5–8 km² 5.2, 8–12 km² 3.0, 12–25 km² 5.0: one way, 135653587, 3.5–6.25 m for its first 12 km and 8–24 m in the
+  last 300 m before the Magra): no trend with the km of watercourse OSM maps upstream (4.4 km 3.75
+  m, 13 km 5.0 m), so one class. The estuary (OSM relation 21151807, `water=river`) is 124–340 m
+  across its polygon (median 170 m, 24 sections 250 m apart along the Magra's line below y −8183,
+  `water.map-test.ts`), but the Magra is one OSM way from Aulla to the sea and `w` one number a way,
+  and a reach of 85 m across would pass the tile's halo (`HALO`, 32 m, which a river lies whole in,
+  [water.md](water.md#depth-and-current)), so the line keeps the Magra's 25 m and the polygon carries
+  the water across it at the line's level, as it does above Fornola.
 
   A way's class comes from its mean LiDAR ground over its vertices (over each piece's, where the
   play area's outline cuts it: before Aulla's part, of the ways sized by their ground, only the
@@ -2974,9 +2991,13 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   meets the Magra 208 m inside, the Canale dei Sardi brings 0.3), and the 0.6 km² across the
   tiles' south edge at y −8000 east of x −10000, 0.4 at most at a point, every stream OSM maps
   there flowing out. On the map the Vara reaches Fornola within 5 km² of the D8's 605.6, and the
-  Magra, which meets it there with 960.0 (959.8 before Comano's part, 945.8 before Bagnone's part), leaves the play area at y
-  −8500, 4.8 km above its mouth, with 1,632.99 (1,632.8 before Comano's part, 1,618.8), under the 1,700 the Autorità di bacino
-  gives it at its mouth (1,698.5 in the Piano stralcio's Relazione generale).
+  Magra, which meets it there with 960.0 (959.8 before Comano's part, 945.8 before Bagnone's part), crosses y
+  −8500 with 1,637.0 and reaches the sea at (−11280, −12780) with 1,691.2 (the coast's part, issue
+  #21; it left the play area at y −8500, 4.8 km above its mouth, with 1,632.99, 1,632.8 before
+  Comano's part and 1,618.8 before Bagnone's), 0.4 % under the Autorità di bacino's basin at its
+  mouth (1,698.5 in the Piano stralcio's Relazione generale). The coast's edges (issue #21) bring in
+  no stream over 1 km² that reaches play, so `OFF_MAP` has no entry for it
+  ([water.md](water.md#depth-and-current)).
 - **The water beyond the play area** (issue #18), in the box (`beyond` in `build-sources.ts`, which
   the trees keep off too), is burned with the play area's, owning no node and never read: each 2 m
   sample at its ground less depth/2, the lowest so far along each stretch on listed nodes. It is not
@@ -5606,7 +5627,7 @@ stone, but its churches (#17's acceptance).
 `map.map-test.ts` held before issue #19: the rivers' widths by reach (the Lucido's, and the ways
 either side of each threshold of the Aulella's, the Rosaro's, the Mommio's, the Bardine's, the
 Bardinello's, whose gorge's pair lies within 2 m of its 267 m, the Osca's and the Penolo's, the
-Taverone's and the Magra's, the Taverone's (32 km of watercourse) and the Rosaro's (1,026 m) above Comano's part's
+Taverone's and the Magra's, the Parmignola's and the plain's canals' (issue #21: the unnamed canals 135653576 at 4.57 m of ground and 135653584 at 5.13 m, either side of the 5 m that parts a canal's 4 m from a ditch's 2), the Magra's estuary 124–340 m across its polygon, the Taverone's (32 km of watercourse) and the Rosaro's (1,026 m) above Comano's part's
 seam, and the Pesciola's head and last way at 6 m: with the gorge's threshold
 at 270 m the rebuilt map gave 797860907 6 m, and the check fails; the sizes come from
 `water-sizes.ts`), catchments growing downstream with no tributary's mouth taking the area of the
@@ -5624,7 +5645,7 @@ Magra's 422.4 where it comes into the play area and the Taverone's 67.9 ± 0.5 w
 (the Taverone rises in play with 3 heads under 0.1 km²), the Taverone's 86.7 ± 2 at the end of 700556145 and the Magra's 930.5 ± 5 at y 3900, where it left the play area before
 Sarzana's part, each a D8 on the 10 m DTM; the Torrente Bagnone's 55.4 ± 2 where it leaves the play
 area at x −13500, of the 59 km² the Autorità di bacino gives it; the Vara's 552.4 over the west edge
-and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,633.0 ± 5 leaving at y −8500,
+and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,637.0 ± 5 at y −8500 and 1,691.2 ± 5 at the sea (the coast's part, issue #21),
 under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` lists in play
 and reading its area, at least what it brings, on some piece (the Torrente Dorgia's entry, whose
 water all runs down La Spezia's side outside the mask, failed it, where the build had added its 1.8
@@ -5649,6 +5670,16 @@ of its ring's nodes carved under it and 25 % a bank over it, only its edge's nod
 Lago Padule (93986030, 1,166.7 m) and Lago Lungo (145113816, 1,182.7 m), flat on the LiDAR; and Lago
 Squincio (46848921), whose ring the build keeps whole, 11 of its 24 vertices in play and the rest
 beyond the outline, at 1,241.5 m, the 10 m DTM's 1,242.1 at the median less its spill.
+`src/sim/map/__tests__/canals.map-test.ts` (issue #21's "the plain canals fall monotonically to the
+sea"; `canals.test.ts` over the tile by Fiumaretta, where `bedOf` is the code under test) reads
+every water of the map with a vertex under 5 m (`PLAIN`: the coast's canals, drainage ditches, the
+Parmignola and the Magra, and 4 ways of the earlier parts) and fails where a surface or a bed rises
+downstream of the vertex before it, or a surface of the vertex it flows into, unless a road or the
+rail passes within 25 m, which explains a culvert's dip under an at-grade road or a bridge's cap and
+the way back up (beds meet at a confluence where the terrain puts them, a tributary's mouth in a
+culvert up to 0.3 m under the water's it joins). It read 47 beds rising 0.01–0.5 m on the build
+before `bedOf` held them; 27 of the plain's canals and ditches end in a field where OSM stops
+drawing them, short of the sea, so the check says they never rise, not that every one reaches it.
 `src/sim/map/__tests__/carriageways.map-test.ts` joins every motorway's pieces end to start into
 carriageways, on Lunigiana, Cesena and each built test region (`regions.ts` beside it, which the
 levels and approaches checks read too), and checks that each climbs or falls at most the motorway
@@ -8093,6 +8124,17 @@ longer lucido:
     straight from Via Aurelia's junction, which the rail's fit holds at 18.1 m, down to the south
     bank, and stands 0.11 m under the spate at (−17922.5, −2696.9), as the path pass fits the
     decks before the catchments give the spate's level.
+  - The verges of 21 bridges of the coast's part flood in a spate (the same test; issue #21), after
+    three rounds: the Ponte della Colombiera 162856704 (deck 1.5-2.6 m) and 19 boardwalks and paths
+    over the Magra's estuary marsh (decks 1.0-2.2 m, x −13407…−12130), where the Magra drains
+    1,637-1,664 km² in its 25 m line and a spate (0.6 m³/s per km²) stands 6.76 m deep, at 5.46 m
+    over a bed of −1.3 m; and the service bridge 205066208 (deck 0.6-0.7 m) over the 18 km² canal
+    135653587 by its mouth in the Magra, whose spate stands 1.05 m over a bed of −0.5 m in 4 m, where
+    the NC5 draws its last 300 m 8-24 m across. Round 1, the canals' measured widths, cleared the
+    bridge 108369902 over the same canal; round 2, the estuary polygon's width (median 170 m) for the
+    Magra's line, brings the spate to 1.07 m and clears the Colombiera, not the boardwalks, and a
+    reach of 85 m is past the tile's halo (32 m); round 3, 64 m, the most the halo holds, leaves the
+    Colombiera at 2.74 m over its deck. A fix would split the Magra's one OSM way at the estuary.
   - Eight passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
     and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
     decks fork off the A12's and the SS1's at a shared vertex and leave their level while the
@@ -8433,8 +8475,9 @@ longer lucido:
   reads 86.78 at the end of 700556145 (the DTM's 86.7, the Autorità di bacino del Magra's 87.2) and
   meets the Magra with 122.25
   ([water.md](water.md#depth-and-current)). The Magra meets the Vara at Fornola with 960.0 and
-  leaves the play area at y −8500, 4.8 km above its mouth, with 1,632.99, where the Autorità di
-  bacino del Magra gives its basin about 1,700 at the mouth. Before Bagnone's part the heads came in
+  crosses y −8500 with 1,637.0 and reaches the sea with 1,691.2 (issue #21; it left the play area
+  at y −8500 with 1,632.99 before), where the Autorità di bacino del Magra gives its basin about
+  1,700 at the mouth. Before Bagnone's part the heads came in
   over y 13000 with what a D8 gave the ground north of it alone, and the map's 4 m D8 drained
   6.8 km² of land by that edge out across it, which on the 10 m DTM came back in with the rivers
   (3.4 by the Taverone, 1.5 by the Magra, 1.35 by the Rosaro): the Taverone read 82.5 and the Magra

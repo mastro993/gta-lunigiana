@@ -346,7 +346,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   where its point lies on the grid's edge, so a part that grows the grid past one measures it again
   at the new edge: Bagnone's grew it past y 13000, where the Magra's, the Taverone's and the
   Rosaro's heads came in, those came in nowhere, and the Magra left the play area with 1,148 km² of
-  its 1,633 (issue #22). Comano's part (issue #23) grew it past the Taverone's and the Rosaro's
+  its 1,633 (issue #22; since the coast's part, issue #21, it runs on to the sea with 1,691.2 of the
+  basin's 1,698.5, and the coast's edges, the grid's x −4000 and x −16000, bring in no stream over 1
+  km² that reaches play: `OFF_MAP` has no entry for it). Comano's part (issue #23) grew it past the Taverone's and the Rosaro's
   points, so their two entries went (the part's new edges, y 24000 and x 10000, bring in no stream
   over 1 km²: the 10 streams OSM maps across them flow out, and a D8 brings at most 0.40 km²
   across them). `src/sim/map/__tests__/water.map-test.ts` checks the Aulella's 202.5 at
@@ -355,7 +357,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   422.4 where it comes into play and the Taverone's 67.9 where it crosses x −4500, the Taverone's 86.7 by its mouth (87.2 by
   the Autorità di bacino del Magra), the Torrente Bagnone's 55.4 where it leaves the play area (59
   by the Autorità), the Magra's 930.5 at y 3900, the Vara's 552.4 in and 605.6 at the Magra, the
-  Magra's 1,633.0 leaving at y −8500, and the streams by them, and that every stream `OFF_MAP` lists
+  Magra's 1,637.0 at y −8500 and 1,691.2 at the sea, and the streams by them, and that every stream `OFF_MAP` lists
   is in play and reads its area (the Torrente Dorgia's 1.8 km² were listed, but no piece of the
   Dorgia is in play: it runs down La Spezia's side to the gulf, so the build added its area nowhere
   and nothing failed), and `catchment.test.ts` the rules; a failure is the catchments' code, so fix
