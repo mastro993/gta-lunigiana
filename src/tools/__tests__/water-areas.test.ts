@@ -713,12 +713,14 @@ test("water areas: a beach's ground rises from the waterline to 0.6 m in 7.5 m a
   assert.equal(at(g, 100, 80), at(beachBare, 100, 80), "49 m, the ground over it left")
   assert.equal(at(g, 100, 24), at(seaFirst, 100, 24), "the sea's node")
   assert.equal(at(g, 12, 36), at(beachBare, 12, 36), "off the beach")
-  // A dune of 4 m is held to 3 m within 200 m of the shore, and left where the shore is farther.
-  const dune = demOf((_x, y) => (y < 31 ? 0 : 4))
+  // A dune of 3.5 m is held to 3 m within 200 m of the shore, a slope of 6 m the sand polygon
+  // overruns is left, and so is a dune where the shore is farther.
+  const dune = demOf((_x, y) => (y < 31 ? 0 : 3.5))
   assert.equal(at(lifted(dune).g, 100, 100), 3, "a dune in reach")
+  assert.equal(at(lifted(demOf((_x, y) => (y < 31 ? 0 : 6))).g, 100, 100), 6, "a slope")
   assert.equal(
     at(lifted(dune, (_x, _y, cap) => cap ?? Infinity).g, 100, 100),
-    4,
+    3.5,
     "a dune out of it",
   )
   assert.equal(

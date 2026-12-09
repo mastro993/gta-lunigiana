@@ -516,6 +516,12 @@ export const BEACH_TOP = 3
  * keeps its ground.
  */
 export const BEACH_REACH = 200
+/**
+ * How far over BEACH_TOP a dune's crest may stand to be trimmed, m: ground higher still under a sand
+ * area is a slope the polygon overruns (the Gulf's coves round Lerici, 2–9 m down), not a beach, and
+ * keeps its height.
+ */
+const CREST = 1
 /** The beach face on the land side, as the sea's shoreface (`PROFILE` in sea-floor.ts) mirrors it: the ground rises 8 % from the waterline to 0.6 m, 7.5 m in. */
 const FACE = { top: 0.6, reach: 7.5 }
 
@@ -526,8 +532,8 @@ const FACE = { top: 0.6, reach: 7.5 }
  * to the shore, m, or the cap given when it is farther; 0 m at the waterline, 0.6 m from 7.5 m in,
  * within BEACH_REACH of it), whatever the terrain sources read there (the MS 10 m DTM, bent onto
  * the 2021 surface model, reads Marina di Carrara's beach down to −1.0 m, and a flat lift to 0 m
- * made a 36 m wet plateau of it), and each of a sand area's within reach of the shore is lowered to
- * BEACH_TOP. Nothing is kept: a stream's bed across a beach is carved after.
+ * made a 36 m wet plateau of it), and each of a sand area's within reach of the shore, and no more than CREST over BEACH_TOP, is
+ * lowered to BEACH_TOP. Nothing is kept: a stream's bed across a beach is carved after.
  */
 export const floorBeaches = (
   g: Grid,
@@ -545,7 +551,7 @@ export const floorBeaches = (
         d = shoreDistance(x, y, BEACH_REACH)
       const face = d >= BEACH_REACH ? 0 : Math.min(FACE.top, (FACE.top * d) / FACE.reach)
       const z = Math.max(g.z[k]!, face)
-      g.z[k] = sand && d < BEACH_REACH ? Math.min(z, BEACH_TOP) : z
+      g.z[k] = sand && d < BEACH_REACH && z <= BEACH_TOP + CREST ? Math.min(z, BEACH_TOP) : z
     })
 }
 
