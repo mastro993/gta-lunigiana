@@ -48,6 +48,13 @@ const MAPS: ReadonlyArray<readonly [string, JoinedMap, ReadonlyArray<readonly [n
         // (issue #22): Emilia-Romagna's 5 m DTM, the terrain there, reads a terrace and a 7.6 m hump
         // where OSM maps its 42 × 75 m of water, its edge's lowest node (1,731.8 m) its spill.
         [-6955, 23780],
+        // OSM way 93725288, the 130 × 160 m embanked lake by Comano (issue #23): the 10 m DTM, the
+        // terrain there (no LiDAR), reads its flat surface at 733.3 m (903 nodes inside, median) and
+        // the embankment's outer slope 1–5 m lower, its edge's lowest node, its spill, 728.4 m.
+        [-769, 15826],
+        // A 10 × 13 m pool 1 km east of Lago Squincio (issue #23): 11 nodes, 10 of
+        // them its edge, the one inside it a bank over its level, which is its spill, 1,239.3 m.
+        [1671, 21137],
       ],
     ],
     ["Cesena", wholeMap("cesena"), []],
