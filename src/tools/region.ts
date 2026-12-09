@@ -470,6 +470,11 @@ export const PARTS: ReadonlyArray<Part> = [
       -10335.8, 25905.6, -10403.2, 25977.7, -10476, 26000, -13500, 26000,
     ],
   },
+  {
+    key: "pontremoli",
+    title: "The middle Magra: Villafranca, Filattiera, Mulazzo and Pontremoli",
+    rects: [[-24700, 11900, -13500, 26000]],
+  },
 ]
 
 const LUNIGIANA_ORIGIN = { lat: 44.16175, lon: 10.13 }
