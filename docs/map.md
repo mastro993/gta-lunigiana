@@ -4828,7 +4828,7 @@ matching coordinates.
   city of Luni, whose 250 m names the Capitolium, the forum, the museum and the theatre, with 87
   buildings and 11 parked spots that Provasco's (40), Portonetti's (34), Luni Mare's (12) and
   Tenuta di Marinella's (1) rims named before, the Anfiteatro 389 m out staying Portonetti's, whose
-  rim is 334 m off; and Monte Bandita, 18 m inside the play area's edge, with no building or spot
+  rim is 334 m off; and Monte Bandita, 98.7 m inside the mask's edge (x −4600), with no building or spot
   within 200 m. Bocca di Magra, Fiumaretta, Marinella di Sarzana, Montemarcello and Luni Mare are
   OSM villages. Monzone's discs and the landmarks are kept only where the region's inputs reach, in
   the box round its input parts' rectangles, so Lunigiana holds the coast's four since its part
