@@ -158,6 +158,22 @@ new map needs no weather data of its own.
   comes down past the top a day earlier (1919 m at 07:00 on 31 October, 1885 m on 1 November, which
   stood over the old top), and nothing else moves: level ground at 1100 m holds snow 57.6 days a
   year and 123 at 1750 m, and 47.8 days of snowfall a year fall on the top (seed 1, 2026-12-08).
+  Comano's part (issue #23) brought the Apennine crest above Fivizzano and Bagnone: its 35 tiles
+  hold 8,750,000 of the 60,138,926 nodes now listed (51,388,926 before), none under 291.8 m, so
+  the 5th percentile rose from 23.5 to 27.8 m and the plane turned from −2.519 to −2.477 rad: the
+  ground still falls south-west, 38.1° south of west instead of 35.7°. On lucido the fog and the
+  cloud base now count from 202.5 m under its own floor; the wind counts from the sea (above), so
+  none of it moves. The map's lowest listed node is still −11.0 m, so the snow line's floor stays
+  −61 m. The map's top goes from 1894.9 m to 2018.3 m at (5244, 19000), the Alpe di Succiso in
+  Emilia-Romagna, not in play: the part's tiles reach it, 1.1 km beyond the regional border its
+  mask follows. The highest ground in play is 1900.1 m at (4496, 17720) on Comano's Monte Alto
+  (OSM's 1902 m), over Monte La Nuda's 1894.4 m, which plays since the part's 20 m bend, and Monte
+  Sillara's 1858.8 m. In autumn the season's line comes down past the new top at 09:00 on 28
+  October (2019.6 m at 08:00 that day, 1986.1 m at 08:00 on the 29th), 3 days and 17 hours before
+  it passed the old top, at 02:00 on 1 November, and the season's snow can lie on some face from 16
+  October to 9 May (21 October to 2 May under the 1856 m top before Bagnone's part). Level ground
+  at 1100 m holds snow 57.5 days a year (57.6 before) and 122.9 at 1750 m (123), and 52.0 days of
+  snowfall a year fall on the top (47.8 on 1894.9 m; seed 1, 2026-12-09).
 
 ## The sun and the moon
 
@@ -225,11 +241,11 @@ two nearest mid-month values.
 anchor latitude, held beyond them, the lapse rate and the range's fit. The normals on the 15th,
 before any weather (°C, maximum / minimum as the mean ± half the range):
 
-| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 23.5 m | 1000 m | 1800 m |
+| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 27.8 m | 1000 m | 1800 m |
 |---|---|---|---|---|---|---|
-| January | 14.4 / 8.3 | 12.3 / 5.1 | 8.1 / 0.0 | 9.7 / 2.1 | 5.6 / −1.7 | 2.3 / −4.8 |
-| April | 19.9 / 11.6 | 19.5 / 9.9 | 19.1 / 8.2 | 19.0 / 8.5 | 12.9 / 3.5 | 8.0 / −0.6 |
-| July | 31.5 / 21.7 | 31.4 / 20.3 | 30.4 / 18.1 | 30.6 / 18.8 | 24.5 / 13.5 | 19.5 / 9.2 |
+| January | 14.4 / 8.3 | 12.3 / 5.1 | 8.1 / 0.0 | 9.7 / 2.0 | 5.6 / −1.7 | 2.3 / −4.8 |
+| April | 19.9 / 11.6 | 19.5 / 9.9 | 19.1 / 8.2 | 18.9 / 8.5 | 12.9 / 3.5 | 8.0 / −0.6 |
+| July | 31.5 / 21.7 | 31.4 / 20.3 | 30.4 / 18.1 | 30.5 / 18.7 | 24.5 / 13.5 | 19.5 / 9.2 |
 | October | 24.4 / 16.5 | 22.4 / 13.7 | 19.6 / 10.1 | 20.5 / 11.4 | 15.2 / 6.9 | 10.8 / 3.2 |
 
 ### The day's cycle
@@ -464,7 +480,7 @@ make of the days.
 - **Snow** is a cold front: steady precipitation 2.5 °C colder than the day's air, cooled 1.95 °C
   more by its 1.5 mm/h. With the day's air mass at the normal, settled on 15 January at noon on the
   shipped map it brings the snow line down to 392 m; on 22 October the freezing level stays at
-  2142 m and on 15 July at 3609 m, above the map's highest ground (1895 m), so it falls as a cold
+  2142 m and on 15 July at 3609 m, above the map's highest ground (2018.3 m), so it falls as a cold
   rain everywhere.
 
 ### Easing and forcing
@@ -482,10 +498,12 @@ than snapping, and the dev menu can force a regime over the plan.
 - **A new game** starts clear and calm, at the clear regime's targets with no anomaly, on dry ground
   under the season's snow line ([The season's snow line](#the-seasons-snow-line): at 08:00 on the
   shipped map 1401 m on 15 November, 907 m on 15 December, 952 m on 15 January, 1351 m on 15
-  February, 1413 m on 15 March and 1861 m on 15 April; from 2 May to 20 October it stands too
+  February, 1413 m on 15 March and 1861 m on 15 April; from 9 May to 15 October it stands too
   high for any face of the map to hold snow, and on `DEFAULT_START`'s 22 October at 2222 m it
-  reaches only the steepest north faces near the map's top, 1895 m on the Apennine crest on Monte
-  La Nuda, beyond Fivizzano's part), with no storm near. Its plan holds clear and calm for
+  reaches only the steepest north faces near the map's top, the Alpe di Succiso's 2018.3 m on the
+  Apennine crest in Emilia-Romagna, beyond Comano's part: 610 of the 70,681 nodes of 4 m within
+  600 m of its summit stand white, and none within 600 m of Monte Alto, Monte La Nuda or Punta
+  Buffanaro), with no storm near. Its plan holds clear and calm for
   90 game minutes (`CALM_START`), so the first stretch of play (and the first frames of every
   scenario test) is calm.
 - **Forcing.** `SetWeather { regime, settle? }` from the dev menu (`setWeather`, `weather.ts`)
@@ -582,11 +600,12 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
   test holds it there so it gets no worse ([Known limits](#known-limits)).
 - **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
   from June to September.
-- **The shipped map** (seed 1): snowfall 5.2 days a year on its floor (23.5 m, as at the 18.5 m one
-  before Bagnone's part; 5.7 at the 98 m floor before Sarzana's part, 6.0 at the 162 m one before
-  Aulla's and 6.3 at the 214 m one before Fosdinovo's), 10.5 at 600 m, 18.1 at 1000 m, 29.8 at 1400
-  m and 47.8 on its top (1895 m; 46.7 at the 1856 m one before Bagnone's part); snow lies on level
-  ground 57.6 days a year at 1100 m and 123 at 1750 m (asserted 25–70 and 90–170).
+- **The shipped map** (seed 1): snowfall 5.3 days a year on its floor (27.8 m; 5.2 at the 23.5 m one
+  before Comano's part and the 18.5 m one before Bagnone's, 5.7 at the 98 m floor before Sarzana's
+  part, 6.0 at the 162 m one before Aulla's and 6.3 at the 214 m one before Fosdinovo's), 10.5 at
+  600 m, 18.1 at 1000 m, 29.8 at 1400 m and 52.0 on its top (2018.3 m; 47.8 at the 1894.9 m one
+  before Comano's part, 46.7 at the 1856 m one before Bagnone's); snow lies on level ground 57.5
+  days a year at 1100 m and 122.9 at 1750 m (asserted 25–70 and 90–170).
 
 ## The climate sources record
 
@@ -671,12 +690,12 @@ and how snow-covered the ground is there, each 0 to 1.
 - **Drizzle.** Where wetting and drying balance the ground settles: overcast's 0.03 mm/h damps dry
   roads to 0.08 after a game hour and 0.27–0.30 after six, toward a balance of 0.36 (22 October,
   08:00) to 0.41 (15 January, noon).
-- **The snow line** is the lowest level ground with snow cover (`NO_SNOW`, 6000 m, when none lies);
-  north faces hold snow below it and south faces only above it (the next item). While more than
-  drizzle falls and the freezing level lies under the line, snow settles from the line where one
-  lies (over the map's top it can still whiten north faces), else from the map's top (its tiles'
-  highest node, `MAP.tiles`: 1895 m on the shipped map), down toward the freezing level at 150 m per
-  game hour for each mm/h, × `orographic` at the line (`SNOWING`). Otherwise it rises by a
+- **The snow line** is the lowest level ground with snow cover (`NO_SNOW`, 6000 m, when none
+  lies); north faces hold snow below it and south faces only above it (the next item). While more
+  than drizzle falls and the freezing level lies under the line, snow settles from the line where
+  one lies (over the map's top it can still whiten north faces), else from the map's top (its tiles'
+  highest node, `MAP.tiles`: 2018.3 m on the shipped map), down toward the freezing level at 150 m
+  per game hour for each mm/h, × `orographic` at the line (`SNOWING`). Otherwise it rises by a
   degree-day melt of 1 m per game hour for each °C above 0 at the line, twice that under rain
   (`MELTING`), and once 408 m over the map's top (`SNOW_REACH`: the steepest face that holds snow,
   at the edge's highest reach) no snow is left. It never falls below the map's lowest ground less 50
@@ -748,8 +767,8 @@ aspect fit `groundAt` and the renderer apply.
   In late April no band reaches half (28–42 % from 1500 to 1800 m, rising about 4.5 points a
   100 m), so its 1980 m is extrapolated. May's 2600 m and October's 2400 m carry the line off the
   map's tops (October's meets early November's 1601 m late on the 8th; 1618 m at noon), and June to
-  September lay none (`NO_SNOW`). On the shipped map the season's snow can lie on some face from 21
-  October to 2 May (on lucido alone, under its 1799 m top, from 23 October to 29 April).
+  September lay none (`NO_SNOW`). On the shipped map the season's snow can lie on some face from 16
+  October to 9 May (on lucido alone, under its 1799 m top, from 23 October to 29 April).
 - **The aspect.** One slope with an intercept per half-month, over the ten half-months from November
   to March, gives −436 m for each unit of north (`SNOW_ASPECT`, 440). It runs from −832 and −888 in
   December and −816 and −669 in January, when the low sun leaves north faces in shade all day, to
@@ -772,7 +791,7 @@ floor; `fogAt(z)` blends each in over 50 m of height.
   gone by 0.55) and the air calm (wind under 2 m/s, gone by 3.5): it forms from 01:00, is thickest
   from 05:00 and burns off from 09:00 to 11:00. Which mornings bring it follows the weather seed,
   so another game has fog on other days. On a fog morning it stands 23 m over the floor at density
-  0.16 at 02:00, 75 m at 0.5 at 03:00, 150 m at 1 from 05:00 to 09:00 (168.5 m on the shipped map),
+  0.16 at 02:00, 75 m at 0.5 at 03:00, 150 m at 1 from 05:00 to 09:00 (177.8 m on the shipped map),
   75 m at 0.5 at 10:00, and is gone at 11:00.
 - **The fog regime** is a low stratus: the low ground's fog reaches 450 × fog m over the floor,
   405 m at its 0.9.
@@ -784,15 +803,15 @@ floor; `fogAt(z)` blends each in over 50 m of height.
 
   | Regime | Cloud base over the floor (m) | On the shipped map (m) | Density |
   |---|---|---|---|
-  | clear | 2325 | 2343.5 | 0 |
-  | fair | 1950 | 1968.5 | 0 |
-  | cloudy | 1425 | 1443.5 | 0.19 |
-  | overcast | 975 | 993.5 | 0.60 |
-  | fog | 350 | 368.5 | 1.00 |
-  | rain | 900 | 918.5 | 0.60 |
-  | storm | 1150 | 1168.5 | 0.60 |
-  | windy | 2100 | 2118.5 | 0 |
-  | snow | 848 | 866.6 | 0.63 |
+  | clear | 2325 | 2352.8 | 0 |
+  | fair | 1950 | 1977.8 | 0 |
+  | cloudy | 1425 | 1452.8 | 0.19 |
+  | overcast | 975 | 1002.8 | 0.60 |
+  | fog | 350 | 377.8 | 1.00 |
+  | rain | 900 | 927.8 | 0.60 |
+  | storm | 1150 | 1177.8 | 0.60 |
+  | windy | 2100 | 2127.8 | 0 |
+  | snow | 848 | 875.9 | 0.63 |
 
 ## Wind
 

@@ -309,6 +309,10 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (3,228 on −6_−3, −6_−2 and −6_−1, along its seam with Fosdinovo, and 1,269 on Aulla's −7_2),
   with 13 land-cover cells, and 579 of the 3,871 on the seams, up to 5.6 m, with 8; and beyond
   that play area, in Aulla's rectangle at x −22100…−15728, 13,891 more, up to 10.5 m, with 566
+  cells; Bagnone's part, 1,670 of the 45,298,176 shared nodes, up to 11.1 m and 0.959 m RMS, with
+  5 land-cover cells; and Comano's, 3,437 of the 42,531,546 nodes of the play area before it, up to
+  37.8 m and 8.99 m RMS, 2,555 of them in Bagnone's part, 720 in Fivizzano's and 162 in Aulla's,
+  2,066 within 100 m of a seam and the rest on the chains its seams made whole, with 3 land-cover
   cells). Keep that list true when a part shows more, and treat any other move as a bug, since a
   part's data reaches the earlier parts only across the seams and through the z of the lines it
   makes whole. A line's core width never moves the ground: each piece is cored at its own width
@@ -360,14 +364,16 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   Lunigiana and fails where two of different sources (by the id's slot, `survey-ids.ts`), or an
   old-schema ruin ring and an `AE_a` unit of its own sheet, share half the smaller one's area or
   more (331 such pairs stood side by side with Fosdinovo's part, #18, and 442 with Aulla's, #19; 553
-  stand with Sarzana's, #20, and 588 with Bagnone's, #22, of 83,647 buildings). The build drops a
+  stand with Sarzana's, #20, 588 with Bagnone's, #22, of 83,647 buildings, and 600 with Comano's,
+  #23, of 86,458). The build drops a
   later source's copy by that share (`apartFrom` in `overlap.ts`): a centroid test had kept the
   later copy of any building lying outside its own source's mapped area, and 70 pairs failed before
   it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
 - A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.56 MB, Lunigiana's
-  −7_−3 by Sarzana, 562,885 B (2026-12-08; 561,642 B before Bagnone's part), where before Sarzana's
+  −7_−3 by Sarzana, 562,794 B (2026-12-09; 562,885 B before Comano's part, 561,642 B before
+  Bagnone's), where before Sarzana's
   part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
   fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
   `src/sim/map/format/tile-file.ts`), never on its line: with them on it (format version 6) the
@@ -376,17 +382,19 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the
   line with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed
   section after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-  Lunigiana's line is 2,001,735 B with Bagnone's part (2026-12-08; 1,850,520 B with Sarzana's,
-  2026-11-21, and 892,288 B with Aulla's) and
+  Lunigiana's line is 2,081,626 B with Comano's part (2026-12-09; 2,001,735 B with Bagnone's,
+  2026-12-08, 1,850,520 B with Sarzana's, 2026-11-21, and 892,288 B with Aulla's) and
   Cesena's 340,523 B; with the parked spots, the farms, their centres and the lamps still on it
   (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's part and
   the graph, the lanes and the residents too (format version 5) 8,319,700 B.
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.64 and 2.61 GB resident with Bagnone's part, at
-  the end of the spawns (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing
-  2,416 and 2,361 MB), from 3.14 and 3.29 GB at the
+  footprint is pnpm's own): Lunigiana's peaked at 2.83 GB resident with Comano's part (2026-12-09,
+  `/usr/bin/time -l pnpm maps`, the four builds in 503.6 s, the prints peaking at 2,703 MB at the
+  end of the railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns
+  (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB),
+  from 3.14 and 3.29 GB at the
   end of the water stage on the part's first build, whose box grew by three fifths for a sixth more
   data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB (2026-11-21,
   three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the grid's nodes
