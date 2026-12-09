@@ -2243,7 +2243,7 @@ before Bagnone's part, 452.6 before Sarzana's):
     each, Vico's old houses (its outline's 55 m grown to 75 m, 57 of its 110 buildings) and
     Corlaga's lower houses and its row up the lane to the church: 602 buildings turn stone, all
     inside those villages (the commit that traced the discs said 506). The ruin of Treschietto's
-    castle, 370 m west of its borgo, has no house near it, and gets no disc. Pontremoli's 40 (issue
+    castle, 370 m west of its borgo, has no house near it, and gets no disc. Pontremoli's 42 (issue
     #24), traced as Fivizzano's (on the 2010 flight's crops at 4-6 px a metre, checked on 2023's):
     the old town in six discs between the Magra and the Verde, along Via Garibaldi, Via del
     Piagnaro, the Duomo and Piazza della Repubblica down to Via Cavour, the Castello del Piagnaro's
@@ -2254,12 +2254,17 @@ before Bagnone's part, 452.6 before Sarzana's):
     half); Filattiera's hill
     borgo, 200 m east of its OSM node, in four; Mulazzo's ridge borgo and the lane down Via
     Costigliolo in nine; Montereggio's street in four; and Filetto's round Piazza Immacolata in
-    three, whose east side lies past the x -13500 seam, in Bagnone's part. 1,165 buildings turn
+    three, whose east side lies past the x -13500 seam, in Bagnone's part. 1,198 buildings turn
     stone, in Pontremoli (505), Mulazzo (187), Filattiera (157), Villafranca and its hamlets Ca'
-    Rapetti and La Vigna (169), Montereggio (82) and Filetto (65), counted on the build against the
-    one before the discs. Castevoli's OSM node stands
-    in closed woods, 300 m from the nearest house, and Groppoli's nucleus of 7 houses lies inside a
-    roadside cluster of 64 that 100 m of disc would turn wholly stone: neither gets a disc. The
+    Rapetti and La Vigna (169), Montereggio (82), Filetto (65) and Borgo (33), counted on the build
+    against the one before the discs. The issue's Castevoli and Groppoli get two more, Borgo's and Groppoli's.
+    Castevoli's OSM node stands in closed woods, 300 m from the nearest house, so its old core is
+    the castle borgo at Borgo (the castello di Borgo, OSM node 1466763310, 15 m from Borgo's place
+    node 1003621996): one 35 m disc holds 24 of the outline's 25 buildings and turns the cluster's
+    33 stone. Groppoli's old nucleus, two terrace rows and the blocks round their courtyard (8
+    houses, 3 other small buildings in the disc), takes the smallest disc that holds it alone, 30
+    m, and turns none stone: the 64-building roadside cluster it stands in takes its plaster
+    majority, and it takes 80 m of disc to turn the cluster stone, 59 newer houses with it. The
     newer houses along the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) are
     plaster.
   - Plaster and stone buildings within 25 m of each other form a hamlet; a hamlet of up to 200
@@ -4600,7 +4605,7 @@ matching coordinates.
   Stefano di Magra the towns; 244 before Sarzana's part). A town's neighbourhoods, suburbs and
   quarters are villages here since issue #20 (the user's choice): OSM tags Albiano Magra (1,907
   people) and Sarzana's quarters so, and without them the HUD named Albiano after Santo Stefano di
-  Magra across the Magra, and Sarzana's east after Caniparola, a village of Fosdinovo's. Then 66
+  Magra across the Magra, and Sarzana's east after Caniparola, a village of Fosdinovo's. Then 68
   hand-placed landmark discs for the unpopulated mountains (lucido's 35: Monte Sagro, Pizzo
   d'Uccello, Foce di Vinca, Cava Cattani, Capanna Garnerone..., and the quarries of the Carrara
   side; Fivizzano's 7: Passo dei Carpinelli, Passo di Tea, Passo del Romito, Cima Belfiore, Monte
@@ -4616,10 +4621,12 @@ matching coordinates.
   (−4559.2, 22071.8, 190 m), the Valico di Collesino (−6144.5, 17093.3, 180 m) and Passo della
   Colletta (−11392.9, 22973.1, 320 m), each on its OSM node and its radius the median over 16 rays
   of the distance to where the built terrain stands 60 m above or below it, none within 26 m of a
-  village's disc; Pontremoli's 2 (issue #24), by the same rule: Costa Ali (−24195.9, 12497.2, 150 m,
-  OSM's peak 9516586063, 1163 m) and Monte Burello (−24142.3, 20876.6, 170 m, peak 2570238458, 1102
-  m), 786 and 809 m from the nearest village's disc; the earlier parts' radii fitted on the 2023 orthophoto with the built terrain's
-  contours over it, and in Liguria, where of Regione Toscana's traceable flights only 1954's and
+  village's disc; Pontremoli's 4 (issue #24): Costa Ali (−24195.9, 12497.2, 150 m, OSM's peak
+  9516586063, 1163 m) and Monte Burello (−24142.3, 20876.6, 170 m, peak 2570238458, 1102 m), by the
+  same rule, 786 and 809 m from the nearest village's disc, and the Pieve di Sorano (−16014.8,
+  18959.2, 50 m) and the Castello di Rocca Sigillina (−13904.5, 22791.8, 30 m), inside the discs of
+  Filattiera and of the hamlet Rocca Sigillina (the user's choice); the earlier parts' radii fitted
+  on the 2023 orthophoto with the built terrain's contours over it, and in Liguria, where of Regione Toscana's traceable flights only 1954's and
   1978's reach, and those at Sarzanello alone, on the contours over OSM's and the NC5's footprints):
   peaks, saddles, huts and castles on their OSM elements (Monte Chiaro on its castle's node, on the
   hilltop, 72 m west of OSM's peak; the Brunella on the centre of the box of relation 9701877's
@@ -4642,8 +4649,8 @@ matching coordinates.
   holds none of the coast's and the magra-coast test region none of the mountains' (or Monzone's):
   its 10 discs are its 8 OSM places, each at the 400 m cap before issue #20 raised it and 470–580 m
   since, and the coast's two. Foce del Magra's overlaps Bocca di Magra's and names the mouth all the
-  same, as `districtAt` picks the disc a point is relatively closest to (below). On Lunigiana five
-  landmark discs overlap a village's, six overlaps in all, which `map.map-test.ts` lists: Passo dei
+  same, as `districtAt` picks the disc a point is relatively closest to (below). On Lunigiana seven
+  landmark discs overlap a village's, eight overlaps in all, which `map.map-test.ts` lists: Passo dei
   Carpinelli's, 70 m, inside Casone Carpinelli's and small enough to take none of its buildings or
   spots, so the pass names its own district (issue #17); the Fortezza della Brunella's, inside
   Aulla's town disc, 761 m from its node (issue #19): it names its hill alone, 21 buildings standing
@@ -4653,7 +4660,14 @@ matching coordinates.
   from 400 to 600 m, Foce del Cucco's 200 m, which holds the SP72's and the SP9's junction on the
   pass and its 17 houses, under Monte Carboli's by 63 m (47 m short of it at the 400 m cap, issue
   #18), and the Castello di Bigliolo's under Fertigliana's by 89 m (11 m short at 400 m), the
-  overlap named by the nearest rim. Forte Bastia's rim names the houses on its hill's roads, 196
+  overlap named by the nearest rim; and, in Pontremoli's part (issue #24, the user's choice), the
+  Pieve di Sorano's, which holds OSM's Pieve di Santo Stefano and its walled churchyard (the
+  cemetery's centre, 50 m: the church's west end 30 m out, the walls 38–44 m), 90 m inside
+  Filattiera's rim, and the Castello di Rocca Sigillina's, on the centre of the box of the castle's
+  unroofed walls and the ruin on its knoll (30 m, the corners 25.1 m out), 192 m inside the hamlet
+  Rocca Sigillina's rim: each names the buildings of its monument by `districtAt`'s relative
+  distance and leaves the village the rest, the museum 58 m off the pieve and the nearest house 42
+  m off the castle among them. Forte Bastia's rim names the houses on its hill's roads, 196
   buildings and 21 parked spots out to 731 m along Via Bastia, the road OSM names Forte Bastia and
   the SP16, which the user kept (issue #20). The Fortezza della Verrucola is left to Verrucola's
   disc, the Castello Malaspina to Fosdinovo's, the Pieve di Santa Maria di Venelia, 194 m inside
@@ -5449,7 +5463,7 @@ Monte Boscoleto, found by their OSM nodes (five peaks are named Monte Grosso), a
 nine, Monte Sillara and Passo di Badignana among them; the Fortezza di
 Sarzanello, inside Sarzana's town disc, names its hill alone, OSM's Fortezza Castracani among it,
 and every building it names stands inside its disc, as the Brunella's do; a landmark disc overlaps
-a village's at exactly the six places [section
+a village's at exactly the eight places [section
 12](#12-trees-spawns-districts-treests-spawnsts-districtsts) lists; at least 80% of the buildings
 in a settlement, those with 10 or more others within 150 m, sheds counted neither way, stand in a
 district disc (84.2% on Lunigiana, 41,083 of 48,807, 2026-11-21; 83.5% before Sarzana's part,
@@ -8197,18 +8211,19 @@ longer lucido:
   Biglio, Posponte di Lusignana and Vignolo di Lusignana lie 159 m to 3.0 km from any traffic, and
   Biglio's roads have no traffic within 1.4 km. Castiglione del Terziere's lanes are mapped as
   paths, its road ending 133.5 m from its node, so the check lets it reach 140 m.
-- **Some of Pontremoli's villages are out of the traffic's reach, or have no spot.** Castevoli,
-  one of the issue's ten, is 24 m from traffic, but the one spot within 400 m of its node falls to
-  Foce's rim: its 16 buildings within 400 m offer the kerb no more. Il Posticcio and Terceretoli
+- **Castevoli is no village of the map.** The issue's tenth, OSM's node 6534473242 names the
+  frazione and stands in woods about 300 m from any house, between its hamlets Borgo and Pieve,
+  whose discs take its houses; the one spot within 400 m of it falls to Foce's rim, so no spot
+  stands in a disc of its own name, and `map.map-test.ts`'s `VILLAGES` leaves it out. Its old core,
+  the castle borgo, is Borgo's (a stone core there).
+- **Some of Pontremoli's villages are out of the traffic's reach, or have no spot.** Il Posticcio and Terceretoli
   (11 buildings each) have none within 350 m, La Costa's and Montale's fall to Canossa's rim and
   Percangiola's to Sogaglia's and Pieve's. Ca' del Prato (149 m), Campodone (509 m), Canciola
   (270 m), Cologna (277 m), Gigliola (198 m) and Il Cargedo (404 m) are reached by tracks and paths
   only and have no spot either; Ara del Cerro (1.5 km), Rottigliana di Sotto (180 m) and Serla
   (104 m) have spots and no traffic within the check's 80 m. All 15 are left out of
   `map.map-test.ts`'s `VILLAGES`, as are Campoli and Popetto, Aulla's, in the overlap at y
-  11900...13000. The Pieve di Sorano and the Castello di Rocca Sigillina, two of the issue's
-  landmarks, stand 90 and 192 m inside Filattiera's and the hamlet Rocca Sigillina's discs and get
-  none, as the Castello del Piagnaro gets none in Pontremoli's.
+  11900...13000. The Castello del Piagnaro gets no landmark, inside Pontremoli's disc.
 - **Three of Sarzana's villages are out of the traffic's reach, and two out of the check's.**
   Valeriano (Vezzano Ligure, OSM 1221791152), Canarbino (Arcola, 8631872422) and Monti di San
   Lorenzo (Lerici, 1724215146) stand 508.3, 257.1 and 738.0 m from the traffic graph: their roads
