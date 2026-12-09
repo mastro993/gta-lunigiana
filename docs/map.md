@@ -1311,7 +1311,7 @@ with no copy of the walls.
   for 0_10 and 1_10 (0.5 m) by 0.1 m at most: Emilia-Romagna's DTM fills one hole across the
   part's tiles, so its bend's lattice moves wherever its rim does.
 
-  On the retired coast test region's mosaic (`fetch-rt --region the retired coast test region`, 2026-11-16; [Test
+  On the retired coast test region's mosaic (its `fetch-rt` run, 2026-11-16; [Test
   regions](#test-regions)) Massa-Carrara's 10 m DTM fills 1,653,175 m², Carrara's wedge east of
   the Parmignola; Liguria's DTM 11,988,641 m², its whole metres smoothed in 146 sweeps, bent onto
   the 10 m DTM at a rim of 2,856 cells, its residual from −3.9 to +2.3 m; the sea 11,682,912 m²,
@@ -2974,20 +2974,23 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   reads the river where it runs in it and the lower floor wins, and 2 of the coast's by 3.0 m at
   (−12004, −11800); the L has no river polygon. The map file keeps a lake's `level` and a river
   polygon's `waters`.
-- **The sea beyond the play area** (issue #20): Sarzana's part grows Lunigiana's box over the Gulf
-  of La Spezia, which its mask leaves out of the play area, so the shipped map holds the sea the
-  coast test region built first: 11 pieces in x −23100…−19995, y −8500…−5734, cut along the tiles'
-  sides and the box's edges, drawn beyond the play area as its terrain and trees are. No isobath of
+- **The sea beyond the play area** (issues #20 and #21): Sarzana's part grows Lunigiana's box over
+  the Gulf of La Spezia, which its mask leaves out of the play area, and the coast's part (#21)
+  brings the sea off Marinella and the Magra's mouth, kept in play west of the perpendicular to the
+  coast at the Parmignola's mouth, so the shipped map holds the sea the coast test region built
+  first. The Gulf's corner is 11 pieces in x −23100…−19995, y −8500…−5734, cut along the tiles'
+  sides and the box's edges, drawn beyond the play area as its terrain and trees are; no isobath of
   Liguria's survey lies in it (data/raw/lig/sarzana's nearest vertex lies 455 m south of the box),
   so its floor is the shoreface profile's, blended to the survey's within 1 km of it ([the sea
   floor](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts), below): its 276,387
-  nodes lie 5.7 m deep at the median and 11.0 m at most. The lakes' checks of
-  `water-areas.map-test.ts` leave the sea out: it is carved to its floor, not to a lake's shelf, and
-  a piece cut with no shore of its own (the 1,100 × 500 m one at the box's south-west corner) stands
-  over every node of it. The sea's own checks run on it as on the coast test region
-  (`sea-checks.ts`, shared with `coast-sea.map-test.ts`): every node of it under 0 m but 683 at the
-  coastline, where the beach face rounds to 0 m, and 45 a breakwater's or a pier's area raises; and
-  no isobath vertex in it, so the survey check has nothing to read until the survey reaches it.
+  nodes lie 5.7 m deep at the median and 11.0 m at most (2026-11-21). The coast's isobaths
+  (`data/raw/lig/coast`) lie in the rest, which `coast-sea.map-test.ts` holds to the survey. The
+  lakes' checks of `water-areas.map-test.ts` leave the sea out: it is carved to its floor, not to a
+  lake's shelf, and a piece cut with no shore of its own (the 1,100 × 500 m one at the box's
+  south-west corner) stands over every node of it. The sea's own checks run on all of it
+  (`sea-checks.ts`, shared with `coast-sea.map-test.ts`): every node under 0 m but where the shore
+  holds it, of 1,876,357 nodes 1,518 at the coastline, where the beach face rounds to 0 m, and
+  1,565 a breakwater's or a pier's area raises (2026-12-09).
 - They are carved node by node, each node from its own position and the vectors alone, so a tile's
   window needs no halo. A node is the area's when one of its four cells is (the cell's centre inside,
   filled from the anchor as the land cover is), and on the water's edge when one of its cells is in
@@ -4922,13 +4925,14 @@ areas, #73; 2026-11-03 with the woods).
 
 A tile is the square x 2000i … 2000(i + 1), y 2000j … 2000(j + 1) on the local origin, keyed `i_j`
 (`TILE` and `tileKey` in `src/sim/map/kinds.ts`). The listed tiles are the region's, each tile one
-of its parts' rectangles meets (`tiles` in `region.ts`): Lunigiana's 255 of the 324 in its box (i
-−12…5, j −5…12) are Sarzana's i −12…−6 in row j −5, then Sarzana's i −12…−6, Fosdinovo's i −6…−3
+of its parts' rectangles meets (`tiles` in `region.ts`): Lunigiana's 276 of the 378 in its box (i
+−12…5, j −8…12) are the coast's i −8…−3 in rows j −8…−6, then Sarzana's i −12…−6 and the coast's
+i −5…−3 in row j −5, then Sarzana's i −12…−6, Fosdinovo's i −6…−3
 and lucido's i −2…2 in rows j −4…0, then the whole rows j 1…6, Aulla's rectangle's i −12…−3 and
 Fivizzano's i −3…5 from y 3900, where they meet Sarzana's, Fosdinovo's and lucido's, then Bagnone's
-i −7…−3 in rows j 7…12, then Comano's i −2…4 in rows j 7…11; its three notches are the 69 tiles no
-rectangle meets: the 26 at i −5…5 for j −5, south of Fosdinovo's part and lucido, and i 3…5 for j
-−4…0, east of lucido, the 30 of rows j 7…12 west of Bagnone's part, i −12…−8, and the 13 east and
+i −7…−3 in rows j 7…12, then Comano's i −2…4 in rows j 7…11; its notches are the 102 tiles no
+rectangle meets: the 23 at i −2…5 for j −5, south of lucido, and i 3…5 for j −4…0, east of lucido,
+the 36 beside the coast's part (i −12…−9 and i −2…5 for j −8…−6), the 30 of rows j 7…12 west of Bagnone's part, i −12…−8, and the 13 east and
 north of Comano's part, i 5 for j 7…11 and row j 12 for i −2…5 (220 of 324 before Comano's part,
 whose third notch was i −2…5 for j 7…12, 104 tiles in all; 190 of 216 before Bagnone's part, whose
 rectangle took the box's top from y 13000 to 26000; 153 of 198 before Sarzana's part, with a
@@ -5594,7 +5598,7 @@ and checks that `heightAt`, `terrainZ` and `coverAt` answer to the bit as on Lun
 by `lookups.ts` in a process of its own) at 440 points round Monzone station; measuring from the
 first node instead, as before the anchor, it fails on all three.
 `src/sim/map/__tests__/tiles.map-test.ts` checks the cut: the listed tiles are the region's
-(Lunigiana's 255 of its bounds' 324, south to north then west to east), each with a file and the
+(Lunigiana's 276 of its bounds' 378, south to north then west to east), each with a file and the
 notches' none, with their lowest and highest nodes (the nodes two tiles share are
 `seams.map-test.ts`'s, below), each wall lives in the tile of its midpoint and each tree in the tile
 of its point and no wall reaches farther than `walls.reach`, `heightAt`, `terrainZ` and `coverAt`
@@ -5935,9 +5939,9 @@ polygon's built surface falling downstream through it and its outer edge left ov
 bed where they run in it (to the 0.1 m both are read in, and the bed a metre along the water at
 most, where the build cuts it at the polygon's unrounded edge), but where a road or the rail
 reaching it lies under that bed (30,998 of Lunigiana's edge nodes checked and all 523 of Cesena's,
-issue #20); no tree, parked car or player spawn in the water; and Lunigiana's sea beyond the play
-area under 0 m with no isobath of the survey in it (`sea-checks.ts`, the coast's own checks, which
-`coast-sea.map-test.ts` runs on the coast). `spawns.test.ts` keeps a parked car's box and the
+issue #20); no tree, parked car or player spawn in the water; and Lunigiana's whole sea under 0 m but
+where the shore holds it (1,876,357 nodes, 1,518 at the coastline, 1,565 raised on 2026-12-09;
+`sea-checks.ts`, which `coast-sea.map-test.ts` also runs on the coast's nine tiles). `spawns.test.ts` keeps a parked car's box and the
 player's spawn out of a lake, `walls.long-test.ts` (`pnpm test:long`) rings a lake with shore walls,
 leaves a river polygon's carved banks open and keeps a house's walls out of the middle w/2 of a path
 that reaches into it (Giucano's footway four cells into a house, and Fivizzano's 0.56 m from a
@@ -5951,6 +5955,93 @@ tags, `ele`, the POIs and the orchards (an olive orchard a grove, an untyped one
 ground given, none without it), and untagged water its namesake watercourse runs through a river
 polygon, while a lake, a pond, water another stream or an unnamed one runs through and a namesake
 that only passes by stay still water (the lower Calcandola, issue #20).
+
+The coast's checks (issue #13, part 5 #21) read the shipped map's coast, the nine tiles x
+−14000…−8000 by y −16000…−10000 (`COAST` in `coast-map.ts`): `readMapWindow` (`map-file.ts`) joins
+their heightmap and land cover (the grid they span, clipped to the map's), the features in any of
+them by their index in the whole map's lists (`roadIds` for the roads, which `roadLevel` takes),
+and the walls and trees each tile holds, once; the game's lookups read the tiles they ask for from
+disk, as `residentAround` does for the host. They are the coast test region's checks, which read
+its whole build until it retired (the retired region's numbers in brackets), measured on the
+build `2a5ab9f9a30fe3b8` (2026-12-09; the tiles' sea is the region's to the node):
+- `src/tools/__tests__/coast-sea.map-test.ts` (7 tests; it reads
+  `data/raw/lig/coast/isobaths.json.gz`, which CI's raw input supplies):
+  - every node of the sea's areas stands under 0 m, but at the coastline, where the beach face's
+    8 % gives 0.05 m at 0.625 m and the rings' rounding 0.1 m more (0 m is allowed within 0.725
+    m, on 300 nodes at most), and on the raised tops (a breakwater's, a groyne's, a pier's area, 1.5
+    m or 1 m, within a cell's diagonal of it): of 695,905 nodes 281 stand at 0.0 m and 333 are
+    raised;
+  - the floor against the survey: at the 16,234 vertices of the kept isobaths (lines 50 m long or
+    more) inside the sea [10,642] the ground stands at their depth within 0.000 m at the median,
+    97.4 % within 0.25 m (p1 −0.31 m, p99 +0.27 m, the extremes −1.45 and +1.18 m); the test asks
+    a median within 0.02 m and 95 % within 0.25 m;
+  - every sand cell stands 0–3 m over the sea at its centre on the drawn mesh (`terrainZ`; 12,377
+    cells [16,581]), but where a sea node lies among its corners, a stream's bed crosses it or its
+    banks shape it (within a cell of the bed's reach), or a road's claim reaches a corner (the
+    core and its 8 m blend, `grid-claims.ts`: the profile reads the DTM before the beach is held):
+    none at the sea, 2 in a bed, 25 by a road, since the beach face rule (below). On the build
+    before it 277 cells stood under 0 m (to −1.05 m) and 209 over 3 m (to 3.6 m), every one on
+    Marina di Carrara's beach, east of the Parmignola, where the ground is the 10 m DTM bent onto
+    the 2021 surface model;
+  - the pebble areas meeting the sea (a vertex within two cells of the coastline; 8 areas, 5,310
+    cells [6, 670]): every cell stands 0 m or more over the sea, the 242 within 2 m of the
+    coastline 3 m or less, with the same exceptions (243 at the sea, 22 in a bed); further in the
+    ground is Liguria's DTM, ramping up to the cliffs ([Known data
+    limitations](#known-data-limitations)), so the check pins its share over 3 m, 320 of the 5,068
+    cells (6.3 % [46.0 %]), at 7 % at most, and its highest, 8.70 m, at 9 m;
+  - the Magra's line ends at 0 m at its mouth, where `waterAt` holds its water at 0 m at the mean
+    flow and the sea 20 m past it stands at 0 m; no water vertex of the coast, nor `waterAt`'s
+    level at q 0, the mean or a spate, lies under 0 m, and each of the 6 pieces ending in the sea
+    (found as 1 m past their last vertex lying in it, `intoSea` in `coast-map.ts`) ends at 0 m;
+  - the catchments: the Magra reaches the sea with 1,691 km² of its basin (the Autorità di bacino's
+    1,698.5, ± 5) and the Parmignola with 24.9 (± 0.5) [6.06 and 1.0, the ground the region held],
+    every water's area growing downstream. A second test holds that none jumps at its mouth, and
+    fails: the Fosso Acque Medie (311358858) gains 1.63 km² from 0.02 and the Fosso degli Stagni
+    (311359627) 1.89 from 0 at their last vertex, a fault of the catchments;
+- `coast-shore.map-test.ts` (5 tests): no walk wall stands on the sand but a house's or a
+  wall's or the play area's own outline's (909 walls touch sand cells [921]); every pier, found by
+  geometry (a path on a bridge with a segment's middle in a water area), is walked from the dry
+  ground 2 m past its landward end (the 0.5 m past it and the 2 m both out of the water areas, or,
+  for a pier no walker reached so, dry by the game's own water where a polygon overruns the bank)
+  onto its deck and to its far end with no wall between, and on along every pier that meets it: 15
+  decks [14], 14 landward ends. Ameglia's 1.5 m pontoon 1382979303 (x −12679…−12644, y −11038…
+  −10934) is a known limit, asserted to still fail: OSM draws its landward end 2 m short of the
+  bank, in 0.35 m of water, under a river polygon that runs 5 m over the bank, so `pierDeck`
+  stands the end 1 m over the water, and the wading walker is stopped by the walls under the
+  deck's end (level −1.5 m, inside the level rule's 2 m of its footing); the third round, a dry
+  test in `pierDeck` that reads the ground against the polygon's level, is not tried. A drive
+  wall runs all along every breakwater's and groyne's outline and a walker crosses it but where a
+  tree or a house stands on it (20 outlines, 846 places, none stopped [2]); no parked spot stands
+  on the sand or in the water (1,044 spots [538]), and no tree lies farther inside a sand or sea
+  area than 2.12 m (103,193 trees [91,376]); the coast's eight villages (the issue's six and
+  Cafaggio and Portonetti, found by their POIs' kind) and Punta Bianca name their own districts,
+  and the Magra's mouth is the Foce del Magra. The test region's outline check (its walls end to
+  end along a rectangle's edges, a walker's flood) has no twin: the shipped outline is the
+  part's mask, and `outline-checks.ts` reads edges along the axes alone (the L's);
+- in `src/render/__tests__`, `water-coast.map-test.ts` checks the sea's quads off Marinella, 0.05
+  m over 0 m, as deep as it stands over each node; the sea carried on over the apron south of the
+  map; the Magra's polygon (its mouth's nodes in the coast's tiles; upstream, at Sarzana, its
+  drawn level is 0.8 mm off `waterAt`'s at the mean flow, a fault outside the coast) drawn where
+  `waterAt` has its level at the mean flow and in a spate, meeting the sea flush at the nodes
+  they share and wholly in the sea's look there, and the ribbons of the rivers whose bed dips
+  under 0 m never drawn under it ([water.md](water.md#how-it-looks)), and a cat swimming under the
+  pier off Bocca di Magra drawn in the water, not on the deck over it; `effects-coast.map-test.ts`
+  a tyre spinning on the sand under the sea off Marinella throwing up no dust;
+  `terrain-coast.map-test.ts` the faces round the beach by the Parmignola's mouth (the 200 m
+  holding most of the 95 wet cells of 12,377 [546 of 16,581]) in their cells' look, its sand wet
+  only under 0.2 m, and the coast's beaches wet under a tenth of their cells, the band's inner
+  edge a median 4.0 m from the sea (92 cells); and `tunnels-coast.map-test.ts` the roads in a
+  tunnel in the nine tiles, inset 100 m (11 tunnels, 7 passages, 177 m, 389 samples of bore walls,
+  8 mouths, 5 head walls, 2 low and 1 crowded: 5 of them the region's, the other 6 beyond its
+  box, 4 more heads) drawn at their floors with their mouths clear, `checkTunnels` taking the
+  roads of the window and the baked mouths of those tunnels alone;
+- the shore's ground: `floorBeaches` (`water-areas.ts`, in the tile pass's first carving, after
+  the sea is carved and before the beds) lifts every node a sand or pebble area's cells touch,
+  but the sea's, to the beach face's height at its distance from the shore, 0 m at the waterline to
+  0.6 m 7.5 m in (the mirror of the sea's shoreface), and holds the ground of a sand area within
+  200 m of the shore to 3 m; `water-areas.test.ts` checks it on a synthetic beach and a dune, red
+  with the lift removed. Beyond 200 m of the shore the lift is 0 m, which no inland sand or gravel lies under, and
+  the cap does not reach it.
 
 The sea and the shore (issue #13) are checked on synthetic inputs in `pnpm test`. `coast.test.ts`
 chains the coastline's ways in OSM's direction and throws where they branch or a node is missing,
@@ -6400,7 +6491,7 @@ over a wood or a field and none under a park, the same olives as the box grows a
 the last olive cell's id an int32 and a cell further throwing); `region.test.ts` the regions' parts,
 bounds, tiles and tree anchors, `pontremoli-town` the one region with buildings of its own and
 `surveyDir`, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part with most of its
-ground in Liguria), Lunigiana's 255 tiles of its box's 324 (three notches), the OSM extracts each
+ground in Liguria), Lunigiana's 276 tiles of its box's 378 (four notches), the OSM extracts each
 region's build merges (`osmFile`, `osmFiles`: a test region Lunigiana's parts', but
 `pontremoli-town` its own), `checkMask` on a diagonal mask in an L and on each fault (too few
 vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a strip under 2.5 m wide (a
@@ -8051,16 +8142,29 @@ longer lucido:
   structures (`L6872`: greenhouses, silos and cabins), which the DBT's buildings take in, are not
   read yet, a follow-up. The land use keeps the open classes alone, and the Magra's gravel, inside
   its river bed (5111), is not drawn as pebble.
-  The coast test region's pebble beaches stand on that DTM (the region has no LiDAR), which,
-  interpolated from the NC5's contours, ramps from the shore up to the cliffs behind them: of
-  their 670 cells 283 stand over 3 m, every one on a cell of Liguria's DTM rather than the sea
-  step's, the median rising from 0.95 m within 5 m of the sea to 1.55 m at 5–10 m, 3.10 m at
-  15–20 m, 4.35 m at 25–30 m and 6.85 m at 35–40 m. The coves under Montemarcello and Punta Bianca
-  hold 221 of their 424 cells over 3 m, the highest 8.70 m at (−13514, −13526), 39 m from the sea,
-  and Bocca di Magra's beach 62 of its 246, up to 5.25 m (the 2a653db1f28d317e build,
-  2026-11-17). Reshaping them by hand would be no survey's ground, so `coast-sea.map-test.ts`
-  holds the 55 cells within 2 m of the coastline at 0–3 m, as the sand, and pins the rest: at
-  most 47 % of them over 3 m (46.0 % today) and none over 9 m.
+  The coast's pebble beaches stand on that DTM (the coast has no LiDAR), which, interpolated from
+  the NC5's contours, ramps from the shore up to the cliffs behind them: on the retired test
+  region, of their 670 cells 283 stood over 3 m, every one on a cell of Liguria's DTM rather than
+  the sea step's, the median rising from 0.95 m within 5 m of the sea to 1.55 m at 5–10 m, 3.10 m
+  at 15–20 m, 4.35 m at 25–30 m and 6.85 m at 35–40 m; the coves under Montemarcello and Punta
+  Bianca held 221 of their 424 cells over 3 m, the highest 8.70 m at (−13514, −13526), 39 m from
+  the sea, and Bocca di Magra's beach 62 of its 246, up to 5.25 m (2026-11-17). On the shipped
+  coast's 8 areas (5,310 cells, the nine tiles) 320 of the 5,068 cells over 2 m from the coastline
+  stand over 3 m (6.3 %), the highest the same 8.70 m (2026-12-09). Reshaping them by hand would
+  be no survey's ground, so `coast-sea.map-test.ts` holds the 242 cells within 2 m of the
+  coastline at 0–3 m, as the sand, and pins the rest: at most 7 % of them over 3 m and none over
+  9 m.
+- **Marina di Carrara's beach stands on the 10 m DTM, and its ground is held to the beach face.**
+  East of the Parmignola the coast is Tuscany's, in Carrara, where no LiDAR flew: the terrain is
+  Massa-Carrara's 10 m DTM, bent onto the 2021 surface model, which reads the waterline's cells
+  down to −1.05 m and the dunes and the bathing establishments' terraces 40–150 m back up to 3.6 m
+  (277 of the beaches' 12,377 sand cells under 0 m and 209 over 3 m before `floorBeaches`:
+  [Checks and tools](#checks-and-tools)). The build lifts the ground under every sand and pebble
+  area to the beach face (0 m at the waterline to 0.6 m 7.5 m in) and holds sand within 200 m of
+  the shore to 3 m: the wet band at the 4 m grid is one cell wide (95 sand cells wet in 12,377, 0.8
+  % against 3.3 % on the test region), and the road claims over the beach keep 25 cells at
+  3.05–3.25 m, which the check excuses. Ameglia's pontoon 1382979303 cannot be walked onto (its
+  end stands 2 m short of the bank, [Checks and tools](#checks-and-tools)).
 - **The rail is the CTR's where the CTR maps it, and OSM disagrees at Gragnola.** OSM draws
   Gragnola's loop on the east track, its "main" way crossing over to the west track inside the
   station and a south switch at (−1674.0, 3189.9); the map follows the CTR, the orthophoto and

@@ -945,9 +945,10 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   whether they are all in memory. The coarse grid holds the same ground and cover there, so a host
   that falls back to it while they are not finds what the tiles give. Cesena lists every tile of its
   box. Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone and Comano,
-  lists 255 of its box's 324 (i −12…5, j −5…12), with three notches of 69 tiles: 26 in an L, the 11
-  at i −5…5 for j −5, along the box's south edge east of Sarzana's part, and the 15 at i 3…5 for j
-  −4…0, east of lucido's south half and south of Fivizzano's part, 30 in the block of rows j 7…12
+  lists 276 of its box's 378 (i −12…5, j −8…12), with notches of 102 tiles: 23 in an L, the 8
+  at i −2…5 for j −5, along the box's south edge east of the coast's part, and the 15 at i 3…5 for j
+  −4…0, east of lucido's south half and south of Fivizzano's part, the 36 of rows j −8…−6 beside
+  the coast's part (i −12…−9 to its west, i −2…5 to its east), 30 in the block of rows j 7…12
   west of Bagnone's part, i −12…−8, and 13 in an L east and north of Comano's part, i 5 for j 7…11
   and row j 12 for i −2…5 (220 of 324 before Comano's part, whose third notch was i −2…5 for j 7…12,
   104 tiles in all; 190 of 216 before Bagnone's part, whose rectangle took the box's top from y
@@ -3368,8 +3369,8 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     6,000 points at four reaches, and the farms' ground checks and buildings near 20,000 points and
     every farm (half of the random points within 40 m of a seam), as one 64 m broad phase over the
     whole map's buildings gives them, and each farm's building read at its baked centre the one its
-    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 255 of its box's 324, i −12…5
-    and j −5…12, south to north then west to east, each with a file and the notches' 69 with none)
+    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 276 of its box's 378, i −12…5
+    and j −8…12, south to north then west to east, each with a file and the notches' 102 with none)
     and its lowest and highest nodes, each wall and tree in its tile and no wall reaching past
     `walls.reach`, `heightAt`, `terrainZ` and `coverAt` bit for bit as the whole heightmap and land
     cover give them (in a notch the nearest listed node and cell; at points read in every tile of
