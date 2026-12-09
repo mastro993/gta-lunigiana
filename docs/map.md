@@ -3314,8 +3314,15 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   from it (fitted once, Aulla's path 717897182 stood 1.3 m over the steps 717897183 where they meet,
   and Fosdinovo's 1326730177 0.9 m over 1335936638). A road's level bounds an approach but never
   starts one: approaches are seeded from path decks alone, and from a pier deck's end where its way
-  runs on at grade. A dead end of a path deck stands on a road's deck it is drawn along, their
-  carriageways overlapping and the end abeam of that deck, whatever their OSM `layer`s
+  runs on at grade. A path deck's end stands on the deck of a road's bridge of its OSM level that
+  it is drawn along, within a walker's reach of it (`footReach`: 3.9 m from a 5.2 m road's line)
+  and the path's half-width, the deck's end included, as a sidewalk drawn as its own bridge starts
+  flush with its road's (`deckUnder`): Pontremoli's footbridge 697178905, 3.2 m off the 5.2 m
+  bridge 81988655 over the Magra, started 0.17 m before its deck and ended 3.52 m off it, a few
+  centimetres past the 3.35 m the two half-widths made the reach, and both its ends took the bank's
+  ground, 234.8 and 232.5 m, 4 and 6.5 m under the deck's 238.8 and 239.0, the footway leading on
+  from its east end climbing 74% over 8.7 m, so that a walker along it never got onto the deck. A
+  dead end stands on one of any OSM level, whatever their `layer`s
   (`deckUnder`'s `anyLevel`), else takes the uncarved ground: the sidewalk 1474250671 (`layer` 1),
   drawn as its own bridge along the SS62's 26498548 (`layer` 2) at Sarzana, fell 5.5 m in its last
   4.3 m to the ground at its dead end, 1.4 m from the sidewalk 1473703399 passing under it, which
@@ -3521,8 +3528,15 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   under Vezzano Ligure's four tracks, rising to 5.02 m over its floor only 14.5 m in from its east
   mouth, past the 14 m its box reaches, is open on too low a bank); else the mouth is open. A way
   leading out of a mouth crowds it where it passes between the wall's foot (`wallFoot`: 0.5 m under
-  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 400
-  roads in tunnels, 149 passages, 10,640 m and 30,408 wall triangles (30,450 on the part's build
+  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 497
+  roads in tunnels, 191 passages, 13,210 m and 37,843 wall triangles (Pontremoli's part, issue
+  #24, brought 97 tunnels, 42 of them passages, 2,570 m and 102 mouths: 32 portals, 7 head walls,
+  1 buried, 10 under a house, 47 under too low a bank and 5 crowded, among them the SS62's three
+  ways under the station's tracks, about 220 m, crowded at their north mouth and open at their
+  south one, where an unclassified road at grade stands 8 m over the bore 3 m past its face; the
+  A15's tunnels cut by the box's north edge, y 26000, have no mouth there; before it 400, 149,
+  10,640 m, 30,408 and 457 mouths, 42 portals, 44 head walls, 2 buried, 124 housed, 225 low and 20
+  crowded; 30,450 triangles on Bagnone's build
   before its streams' widths and the lakes' fix moved the ground over some bores; Bagnone's part,
   issue #22, brought 26 tunnels, 9 of them building passages, 343 m and 30 mouths, 19 under a house
   and 11 under too low a bank, every one an OSM way of the part's extract tagged `tunnel=yes` or
@@ -3531,11 +3545,11 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   mouths, 105 under a house and 214 low; 29,764 triangles before the path pass
   fitted a path or steps at grade from its clearance, and 29,716 on the build before the same
   round's rail and water fixes, which moved the ground over 10 bores' ends and the Galleria
-  Calcinara's profile, 31135800, by up to 3.1 m), and 457 mouths: 42 portals, 44 head walls and
-  371 open, 2 buried (Vezzano Ligure station's stair stubs 1419380924 and 1419380925, sunk under
-  the stairs over them since the path pass), 124 under a house, 225 under too low a bank and 20 for
-  want of room (41 portals, 342 open, none buried, 215 low and 22 crowded before the path pass, its
-  ground moving round three mouths; 43 head walls and 23 crowded while the paths at grade read the
+  Calcinara's profile, 31135800, by up to 3.1 m), and 559 mouths: 74 portals, 51 head walls and
+  434 open, 3 buried (Vezzano Ligure station's stair stubs 1419380924 and 1419380925, sunk under
+  the stairs over them since the path pass, and one of Pontremoli's), 134 under a house, 272 under
+  too low a bank and 25 for want of room (41 portals, 342 open, none buried, 215 low and 22
+  crowded before the path pass, its ground moving round three mouths; 43 head walls and 23 crowded while the paths at grade read the
   grid bilinearly: the footway 1462688623, sunk 0.92 m into the hold beside 376037643's west mouth,
   stood in its head wall's room; Sarzana's part, issue #20, brought 235 roads in tunnels and 304
   mouths, under the A12's and the A15's embankments, Sarzana's streets and Vezzano Ligure's tracks;
@@ -4404,7 +4418,15 @@ deck only from its level, along the road at its ends.
   stands at least `ONE_LEVEL` + `ON_DECK` (2.5 m) under every deck over it, to 0.1 m: anyone a deck
   holds, on it or on the road at its ends, passes every wall, and anyone on the ground below,
   within 2 m of that level, meets them. So a deck's ends stay open to its road's level by the walls'
-  level alone.
+  level alone. A wall within the walkers' reach of a road meeting a deck's end (`footReach` +
+  `PERSON_RADIUS`, behind the end and up to `ONTO` past it: what `open` reads below) stands that
+  far under the end's top too, and where several decks end at one node (a road bridge and the
+  sidewalks' bridges drawn beside it, 0.7 m higher) the end's top is the lowest of theirs: the
+  ends are keyed by their node, and the last deck's top was kept. By Filattiera the secondary bridge
+  85960339 ends (−15050, 14586) beside two footway bridges at 123.0 m over its 122.3 m; a wall
+  of theirs 5.8 m from the road's line stood at 120.5 m, 1.85 m under the verge walker at 122.35 m
+  within `ONE_LEVEL`, and shut the end (with Pontremoli's part 5 of Lunigiana's deck ends were
+  walled off, 3 of them Sarzana's known limits); it stands at 119.9 m now.
 - **Roads**: a road passing under a deck, its surface as the game reads it 2 m or more under the
   deck's top wherever it comes within the walls, keeps a corridor through the low space, 0.25 m past
   where its bodies go, where its ground stands 2 m or more under the top, walled along its sides;
