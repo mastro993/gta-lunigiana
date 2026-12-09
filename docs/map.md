@@ -3,8 +3,8 @@
 `pnpm map` runs `src/tools/build-map.ts`. It turns the pinned inputs in `data/raw` into the default
 Lunigiana map of its eight parts, lucido, fivizzano, fosdinovo, aulla, sarzana, bagnone, comano and
 coast ([section 2](#2-projection-and-play-area-geometryts-play-areats)): the global file
-`src/sim/map/monzone.bin` (4.90 MB), 276 tiles of 2 km in `src/sim/map/monzone/` (98.1 MB in all,
-the largest 0.56 MB; see [Map files](#map-files)) and, beside the tiles, the full map's picture
+`src/sim/map/monzone.bin` (4.90 MB), 276 tiles of 2 km in `src/sim/map/monzone/` (98.6 MB in all,
+the largest 0.57 MB; see [Map files](#map-files)) and, beside the tiles, the full map's picture
 `overview.png` (7.51 MB; [The overview](#the-overview)). The build is deterministic (gunzipped, its
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
@@ -25,9 +25,13 @@ prints the end of each stage (seconds from the start and the process's resident 
 rail's fit to the CTR per piece ([section 4](#4-the-rail-on-the-ctr)), each platform ([section
 9](#9-the-railway-railwayts-platformsts-rail-clearts)), and a summary: the build hash, the tile
 count, the bytes written and the largest tile, the overview's size, the play area's terrain by
-source (`terrain`, `sourceAreas` on 10 m cells: Lunigiana's 635.51 km² of LiDAR, 3.10 of surface
-model, 55.24 of 10 m DTM, 67.34 of Liguria's DTM and 0.02 of Emilia-Romagna's DTM 5x5, 2026-12-09,
-where Comano's part holds 44.63 of the LiDAR, 1.88 of the surface model, 34.16 of the 10 m DTM and
+source (`terrain`, `sourceAreas` on 10 m cells: Lunigiana's 640.91 km² of LiDAR, 3.22 of surface
+model, 63.60 of 10 m DTM, 111.35 of Liguria's DTM, 11.34 of sea and 0.02 of Emilia-Romagna's DTM
+5x5, 2026-12-09, where the coast's part holds 6.63 of the LiDAR, 0.12 of the surface model, 8.36 of
+the 10 m DTM, 50.99 of Liguria's DTM and all the sea (77.63 km², 69.23 of them past the earlier
+parts', 5.40 of those LiDAR, 0.12 surface model, 8.36 10 m DTM, 44.01 Liguria's DTM and 11.34 sea);
+635.51, 3.10, 55.24, 67.34 and 0.02 without it (the sea 0), where Comano's part holds 44.63 of the
+LiDAR, 1.88 of the surface model, 34.16 of the 10 m DTM and
 0.02 of the DTM 5x5 (all of its 80.70 km²); 590.87, 1.22, 21.08 and 67.34 without it, 2026-12-08,
 where Bagnone's part holds 86.38 of the LiDAR, 0.97 of the surface model and 17.99 of the 10 m DTM
 (all of its 105.34 km²); 504.49, 0.25, 3.09 and 67.34 without it, 2026-11-21, where Sarzana's part
@@ -1508,8 +1512,9 @@ chain's new `sea` alone, which keep their pinned bytes now. The build reads the 
 tiles' files (`loadDtm`), and throws, naming the tile, when one is missing or leaves a cell empty
 that the region's box needs: a part grew the box, and the fetch of the part that tile belongs to has
 not run since. A test region builds on the files there are instead, a cell none holds drawn on from
-the edge (`drawEdgesOn`; `dtm.test.ts` checks both). Lunigiana's 255 files hold 155.7 MB
-(2026-12-09, summed from the files; its 220 held 138.2 MB before Comano's part, 2026-12-08, as the
+the edge (`drawEdgesOn`; `dtm.test.ts` checks both). Lunigiana's 276 files hold 159.7 MB
+(2026-12-09, summed from the files; its 255 held 155.7 MB before the coast's part; its 220 held
+138.2 MB before Comano's part, 2026-12-08, as the
 lock records them, its 190 held 112.5 MB before Bagnone's part, 2026-11-21, as the lock pinned them,
 its 153 held 93.7 MB before Sarzana's part, its 102 63.6 MB before Aulla's, its 79 48.9 MB before
 Fosdinovo's). It holds the mosaic in 1 m cells of float decimetres, so a LiDAR cell keeps its whole
@@ -1629,9 +1634,9 @@ union of the region's parts, or to the built terrain, the box round them.
 Equirectangular around `ORIGIN` (lat 44.16175, lon 10.13; defined in `src/sim/map/kinds.ts` and
 written into the map file as `MAP.origin`, which the sky reads through `place()`), with
 `M_PER_DEG` = 111115.37 m per degree of latitude and 79987.94 m per degree of longitude. x = east,
-y = north, in metres, rounded to 0.1 m. Lunigiana's play area is seven parts (`PARTS` in
-`region.ts`, for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)), 761.2 km² (680.5
-before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
+y = north, in metres, rounded to 0.1 m. Lunigiana's play area is eight parts (`PARTS` in
+`region.ts`, for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)), 830.4 km² (761.2
+before the coast's part, 680.5 before Comano's, 575.2 before Bagnone's, 452.6 before Sarzana's):
 
 - **`lucido`**, the rectangle x −2900…4900 m, y −6100…3900 m (7.8 × 10 km; lat 44.1069–44.1968, lon
   10.0937–10.1913): the whole catchment of the Lucido, ridge to ridge, from its mouth in the Aulella
@@ -1797,6 +1802,43 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   13.77, Bagnone 0.25, Ventasso 0.04 (the Cerreto's bend among it) and Monchio delle Corti under
   0.01 (`pnpm coverage comano`, on 10 m cells); 44.63 have LiDAR, 1.88 the 2021 surface model, 34.16
   the 10 m DTM and 0.02 Emilia-Romagna's DTM 5x5 (the terrain's sources by 10 m cell, 2026-12-09).
+- **`coast`** ("The coast: Bocca di Magra, Marinella, Luni and Montemarcello", issue #21), south of
+  Fosdinovo's and Sarzana's parts, 77.63 km² (lat 44.0268–44.1069, lon 9.9425–10.0725), 69.23 of
+  them past the earlier parts' ground and 8.40 Sarzana's overlap: the rectangle x −15000…−4600, y
+  −15000…−6100 (10.4 × 8.9 km, 92.56 km²: the Magra's mouth between its jetties and Bocca di Magra,
+  Fiumaretta and Marinella di Sarzana and Luni Mare on the beaches, Luni's Roman city, the Luni
+  plain and its canals, the Torrente Parmignola on the regional border, Ameglia and the
+  Montemarcello headland to Punta Bianca, and Castelnuovo Magra, Ortonovo and Fontia on the hills
+  behind, with the Genova–Pisa line and the A12 through the plain), less what lies outside its mask.
+  Its mask, a ring of 133 vertices on 0.1 m (the user's choice, 2026-12-09), is the rectangle's part
+  within 1 km of the extent's comuni in it (Sarzana, Ameglia, Luni, Castelnuovo Magra, Arcola and
+  Fosdinovo, as their OSM `admin_level` 8 relations draw them, fetched from the OSM API on
+  2026-12-09), the sea, and Sarzana's overlap whole (x −15000…−11500, y −8500…−6100). The sea is
+  what OSM's `natural=coastline` (Overpass, 2026-12-09) leaves on its right, kept west of the line
+  from the Parmignola's mouth, (−8888.8, −13014.4), where Regione Toscana's `admin_level` 4 way
+  784022736 ends on the coast, perpendicular to the coast (heading −35.6° to −36.4° over 0.5–3 km
+  either side) to (−10314.5, −15000): OSM draws no maritime border, and the perpendicular splits the
+  sea by the nearer coast. The whole ring is simplified to 5 m, and bent out once round the 29
+  drivable loops the footprint critic found within 150 m of the edge (the roads that leave the play
+  area and come back; +0.11 km²): the mask united with each road's centreline outside it, buffered
+  by half its class width plus 12 m, as Via San Venerio's and the Cerreto's bends, then simplified
+  to 5 m again. Two thin rectangles hold the bends over the rectangle's sides, x −15300…−15000 by y
+  −11700…−10800 (the SP28 at Zanego and three tracks) and x −4600…−4500 by y −9300…−9100 (Via Nuova
+  di Fontia), so the mask reaches x −15122 and x −4530. The user chose it over the comune border
+  (66.37 km², which plays 1 building of Carrara's dense fabric of 17,903 and cuts Carrara along the
+  Parmignola, the regional border, dropping Avenza whole) and, after the critic's chain of 24 rounds
+  of bends, over the chain (+1.93 km² and about 4,000 of Marina di Carrara's buildings, 1.9 km² into
+  its street grid). The 1 km line still cuts Marina di Carrara's grid (37 drivable loops, 19 of them
+  within 150 m, which the bends cross, and 18 longer: [Known data
+  limitations](#known-data-limitations)). Of its 77.63
+  km², Ameglia holds 14.40, Sarzana 14.06, Luni 13.15, Castelnuovo Magra 11.45, Carrara 7.53, Lerici
+  3.65, Fosdinovo 1.16 and Arcola 0.87, and 11.36 is sea (`pnpm coverage coast`, on 10 m cells,
+  2026-12-09); 6.63 have LiDAR (Fosdinovo's, Sarzana's and lucido's tiles, 5.40 of them past the
+  earlier parts' ground), 0.12 the 2021 surface model, 8.36 the 10 m DTM, 50.99 Liguria's DTM and
+  11.34 the sea step's 0 m (the terrain's sources by 10 m cell). It joins Sarzana's part along y
+  −8500 for x −15000…−11500 and x −11500 for y −8500…−6100, and Fosdinovo's along y −6100 for x
+  −11500…−4600; its other edges are outline: x −15000 south of y −8500 (Lerici's cut and the sea off
+  it), x −4600 and the 1 km line (Carrara's cut), and the sea's y −15000 and the Parmignola's line.
 
 - **The play area** is the union of the region's parts, each its mask or else its rectangles.
   `play-area.ts` works out its outline (`OUTLINE`, written into the global file as `outline`): every
@@ -1806,41 +1848,47 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   merged, each from its lowest (y, x) vertex). A chain turns as far left as it can, so no ring
   crosses itself, and is cut at every vertex it passes twice, so two outer rings touching at a
   corner, or a hole touching the outer ring or another hole, stay separate rings. Lunigiana's
-  outline is one ring of 746 vertices (565 before Comano's part, 443 before Bagnone's, 233 before
-  Sarzana's, 59 before Aulla's) from (−16893.4, −8500), where Sarzana's mask meets its south edge
-  east of Lerici, its seams inside it: lucido's with Fivizzano (y 3900 for x −2900…4900, x 4900 for
-  y −900…3900) and with Fosdinovo (x −2900 for y −5324.9…3900), Fosdinovo's with Fivizzano (y 3900
-  for x −5300…−2900), with Aulla (y 3900 for x −11500…−5300) and with Sarzana (x −11500 for y
-  −6100…3900), Aulla's with Fivizzano (x −5300 for y 3900…13000), with Sarzana (y 3900 for x
-  −21568.6…−11500) and with Bagnone (y 13000 for x −13500…−5300), Fivizzano's with Bagnone (y 13000
-  for x −5300…−4500) and with Comano (y 13000 for x −4500…8939.6), and Bagnone's with Comano (x
-  −4500 for y 13000…22007.1); south of y −5324.9 lucido's west side is outline, along Carrara's cut,
-  and so are Fosdinovo's south side (y −6100) and Sarzana's south side (y −8500) and east side south
-  of y −6100 (x −11500), where part 5 (#21) is to join them: y −6100 west of x −4600, x −11500 and y
-  −8500 east of x −15000. Bagnone's west side (x −13500 for y 13000…26000) and its north side (y
-  26000 for x −13500…−10476, then the regional border's 5 m line to (−4500, 22007.1)) are outline
-  too, where parts 8 (#24) and 9 (#25) are to join: x −13500 and y 26000, with Aulla's y 13000 edge
-  west of x −13500. Comano's border, from (−4500, 22007.1) to (8939.6, 13000), is outline, Emilia
-  beyond it terrain only. Cesena's is its square, south, east, north, west. Only + − × ÷ and square
-  roots go into it, so every architecture builds the same.
-- **The built terrain** is the box round every part's rectangles, `BOUNDS` (`REGION.bounds`,
-  written as `bounds`): the heightmap's extent. On Cesena it is the play area; on Lunigiana it is x
-  −23100…10600 by y −8500…26000 (33.7 × 34.5 km, 324 tiles), and the play area leaves out La
-  Spezia's, Lerici's and Follo's ground and the Gulf of La Spezia past Sarzana's mask, Liguria's
-  corner west of Aulla's mask, the land south of Fosdinovo's and lucido's parts (y −8500…−6100 east
-  of x −11500), the land east of lucido south of y 3900 (but Fivizzano's leg and its rectangle by
-  Pieve San Lorenzo), Carrara's corner south of Fosdinovo's mask, the strips past x 10100 (but
-  Magliano's rectangle) and Emilia's corner, and north of y 13000 the land west of Bagnone's part (x
-  −23100…−13500) and Emilia beyond the ridge of Bagnone's and Comano's parts; 69 of the tiles hold
-  none of it and are unlisted, in three notches: i −5…5 for j −5 with i 3…5 for j −4…0, i −12…−8 for
-  j 7…12, west of Bagnone's part, and an L east and north of Comano's, i 5 for j 7…11 and row j 12
-  for i −2…5 ([Map files](#map-files)). Before Comano's part the third was i −2…5 for j 7…12 (104
-  unlisted, 220 listed); before Bagnone's part it was x −23100…10600 by y −8500…13000 (21.5 km, 216
-  tiles, 26 unlisted), its box's top at y 13000 and its two notches the first two; before Sarzana's
-  part it was x −22100…10600 by y −6100…13000 (198 tiles, 45 unlisted), and its notch west of
-  Fosdinovo's part, i −12…−7 for j −4…0, is Sarzana's now; before Aulla's part it was x −11500…10600
-  (132 tiles, 30 unlisted), and its north-west notch, x −11500…−5300 north of y 3900, is Aulla's
-  now.
+  outline is one ring of 893 vertices (762 before the coast's part, 565 before Comano's, 443 before
+  Bagnone's, 233 before Sarzana's, 59 before Aulla's) from (−15000, −15000), the coast's south-west
+  corner, its seams inside it: lucido's with Fivizzano (y 3900 for x −2900…4900, x 4900 for y
+  −900…3900) and with Fosdinovo (x −2900 for y −5324.9…3900), Fosdinovo's with Fivizzano (y 3900 for
+  x −5300…−2900), with Aulla (y 3900 for x −11500…−5300) with Sarzana (x −11500 for y −6100…3900)
+  and with the coast (y −6100 for x −11500…−4600), Aulla's with Fivizzano (x −5300 for y
+  3900…13000), with Sarzana (y 3900 for x −21568.6…−11500) and with Bagnone (y 13000 for x
+  −13500…−5300), Fivizzano's with Bagnone (y 13000 for x −5300…−4500) and with Comano (y 13000 for x
+  −4500…8939.6), Sarzana's with the coast (y −8500 for x −15000…−11500, x −11500 for y −8500…−6100),
+  and Bagnone's with Comano (x −4500 for y 13000…22007.1); south of y −5324.9 lucido's west side is
+  outline, along Carrara's cut, and so are Fosdinovo's south side east of x −4600 (to x −4000) and
+  Sarzana's south side west of x −15000 (from (−16893.4, −8500), where Sarzana's mask meets it east
+  of Lerici), with the coast's own edges (the `coast` entry above). Bagnone's west side (x −13500
+  for y 13000…26000) and its north side (y 26000 for x −13500…−10476, then the regional border's 5 m
+  line to (−4500, 22007.1)) are outline too, where parts 8 (#24) and 9 (#25) are to join: x −13500
+  and y 26000, with Aulla's y 13000 edge west of x −13500. Comano's border, from (−4500, 22007.1) to
+  (8939.6, 13000), is outline, Emilia beyond it terrain only. Cesena's is its square, south, east,
+  north, west. Only + − × ÷ and square roots go into it, so every architecture builds the same.
+- **The built terrain** is the box round every part's rectangles, `BOUNDS` (`REGION.bounds`, written
+  as `bounds`): the heightmap's extent. On Cesena it is the play area; on Lunigiana it is x
+  −23100…10600 by y −15000…26000 (33.7 × 41.0 km, 378 tiles), and the play area leaves out La
+  Spezia's, Lerici's and Follo's ground and the Gulf of La Spezia past Sarzana's mask and the
+  coast's (Lerici's land west of x −15000 and the sea off it), Liguria's corner west of Aulla's
+  mask, Carrara's town and Marina di Carrara's grid past the 1 km line and the sea off Carrara past
+  the Parmignola's perpendicular, the land and the sea east of the coast's mask and south of
+  Fosdinovo's and lucido's parts, the land east of lucido south of y 3900 (but Fivizzano's leg and
+  its rectangle by Pieve San Lorenzo), Carrara's corner south of Fosdinovo's mask, the strips past x
+  10100 (but Magliano's rectangle) and Emilia's corner, and north of y 13000 the land west of
+  Bagnone's part (x −23100…−13500) and Emilia beyond the ridge of Bagnone's and Comano's parts; 102
+  of the tiles hold none of it and are unlisted, in four notches: i −12…−9 for j −8…−6, west of the
+  coast's part, i −2…5 for j −8…−5 with i 3…5 for j −4…0, south and east of lucido and the coast's
+  part, i −12…−8 for j 7…12, west of Bagnone's part, and an L east and north of Comano's, i 5 for j
+  7…11 and row j 12 for i −2…5 ([Map files](#map-files)). Before the coast's part the box was x
+  −23100…10600 by y −8500…26000 (33.7 × 34.5 km, 324 tiles, 255 listed, 69 unlisted in three
+  notches: i −5…5 for j −5 with i 3…5 for j −4…0, and the two north ones); before Comano's part the
+  third was i −2…5 for j 7…12 (104 unlisted, 220 listed); before Bagnone's part it was x
+  −23100…10600 by y −8500…13000 (21.5 km, 216 tiles, 26 unlisted), its box's top at y 13000 and its
+  two notches the first two; before Sarzana's part it was x −22100…10600 by y −6100…13000 (198
+  tiles, 45 unlisted), and its notch west of Fosdinovo's part, i −12…−7 for j −4…0, is Sarzana's
+  now; before Aulla's part it was x −11500…10600 (132 tiles, 30 unlisted), and its north-west notch,
+  x −11500…−5300 north of y 3900, is Aulla's now.
 - **Lines** (roads, water, rail, barriers and the CTR's tracks) are clipped to the play area
   (`clipToPlay`): each segment is cut where it crosses the outline and each stretch kept by its
   middle. Original vertices keep their OSM ids and cut points have none, which is how the
@@ -2733,7 +2781,7 @@ the pieces where tracks meet (`rail-graph.ts`).
 ### 5. Heightmap (`dtm.ts`, `terrain.ts`)
 
 The LiDAR terrain is sampled through the projection (computed exactly on a 50 m lattice, bilinear in
-between). Each node of the 4 m grid over the bounds (8426 × 8626 nodes) is the mean of a 5 × 5 m
+between). Each node of the 4 m grid over the bounds (8426 × 10251 nodes) is the mean of a 5 × 5 m
 square of samples, worked out tile by tile over the listed tiles ([Pipeline](#pipeline): an L's
 notch reads none). A tile's nodes (`grid` of `dtmDem` in `dtm.ts`) read each sample's projection
 from the two terms of the lattice's bilinear that one lattice row shares, worked out once per row
@@ -2809,10 +2857,9 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   as no ground beyond the edge does (`catchment.test.ts` checks that a notch's ground, however high,
   changes nothing, and that it gives the fill and areas of a pit there the box's edge drains). So
   is every node of the sea, carved to its floor (`sea` of the tile pass, issue #13), so the rivers
-  and the canals that reach the sea drain into it: on the retired coast test region the Magra reads
-  6.06 km² at its mouth, the region's own ground alone (its basin of about 1,700 km² comes in only
-  with an `OFF_MAP` entry, [Known data limitations](#known-data-limitations)), and the Parmignola
-  1.0 km². Each
+  and the canals that reach the sea drain into it: on the shipped map the Magra reads 1,691.2 km² at
+  its mouth and the Parmignola 24.9 (below), where the retired coast test region's own ground alone
+  gave 6.06 and 1.0 km². Each
   piece starts with what the pieces ending where it begins bring (shared among the arms of a
   fork), and a sample
   keeps the most its own burned nodes gather within a node of it (D8 cuts a bend's corner past a
@@ -4425,7 +4472,7 @@ walls held them before, and stores neither of those.
   [section 3](#3-features-featurests)) stops vehicles alone, as a guard rail does: its rocks are
   too steep to drive up and walkable. It opens only where a drivable road's middle reaches it, as
   a guard rail does, so a path onto it leaves it walled for vehicles; a crash into it sounds like
-  rock ([audio.md](audio.md)). Magra-coast's 20 make 20 of its 56 barriers.
+  rock ([audio.md](audio.md)). The retired coast test region's 20 made 20 of its 56 barriers.
 - Where a drivable road (not a tunnel) runs through or along a footprint, the house gives way:
   OSM centrelines and the surveys' footprints disagree by a metre or two, and none of these roads is
   tagged as a passage. `clipBuildings` cuts a corridor of min(w/2, 1.2) m half-width out of the
@@ -5031,7 +5078,7 @@ change an input.
   checked again. Every job reads the version from `.node-version`: the runner images update their
   Node 24 on their own schedules, and the x64 jobs must look up the key the arm64 job saved. On a
   miss it restores `data/raw` from the cache under the lock's hash, runs `pnpm fetch-raw` (saving
-  `data/raw` once it checks) and `pnpm maps`, which builds the L and the coast test regions too
+  `data/raw` once it checks) and `pnpm maps`, which builds the L test region too
   (`test-maps/`, cached and hashed with the maps: [Test regions](#test-regions)). The cache's
   paths are the
   global files, the tiles and the overviews (`src/sim/map/*/overview.png`,
@@ -5088,8 +5135,9 @@ The tiles hold the dense layers (terrain, walls, trees and land cover) and the v
 every road line, river, barrier, building and area, each whole in every tile it comes near. So the
 game downloads and decodes the vectors only near the player, as it does the dense layers: on
 Lunigiana the global file and the 4 tiles within 1 km of the start (−1_−1, 0_−1, −1_0 and 0_0) are
-5.77 MB to download (5,767,804 B: the global file 4,012,314 B, the tiles 1,755,490 B, 2026-12-09;
-5.60 MB with Bagnone's part, 5,595,153 B: 3,839,583 and 1,755,570 B, 2026-12-08; 5.29 MB with
+6.65 MB to download (6,653,998 B: the global file 4,896,972 B, the tiles 1,757,026 B, 2026-12-09;
+5.77 MB with Comano's part, 5,767,804 B: 4,012,314 and 1,755,490 B; 5.60 MB with Bagnone's part,
+5,595,153 B: 3,839,583 and 1,755,570 B, 2026-12-08; 5.29 MB with
 Sarzana's part, 5,289,122 B: 3,533,654 and 1,755,468 B, 2026-11-21; 3.57 MB with
 Aulla's part, 3,568,415 B: 1,822,535 and 1,745,880 B; 4.23 MB before format version 7
 moved the parked spots, the farms and the lamps off the global file's line and the vectors'
@@ -5098,7 +5146,13 @@ global file 1,247,151 B; 4.32 MB while the global file's line held the graph, th
 residents, before format version 6, and 3.62 MB before Fosdinovo's part; 2.31 MB on lucido alone,
 whose global file is 0.31 MB, 311,589 B, 0.55 MB before version 6; 2.40 MB before the UCS's woods,
 2.50 MB before its olive groves), where on lucido they were 3.10 MB with the vectors in the global
-file, and a production build's JS heap after a forced GC is 242 MB with Comano's part (2026-12-09,
+file, and a production build's JS heap after a forced GC is 206–207 MB with the coast's part
+(2026-12-09, `?seed=1`, three runs, first frame 0.66–0.79 s and p99 16.8 ms; 187 MB standing at
+Marinella and 194 MB at Luni, on a production build with `gta` exposed in a copy of the bundle,
+which reads 206 MB at the start; the build before the graph's and the grids' cuts read 270–271 MB,
+[architecture.md](architecture.md#start-up)), against 242–243 MB for main's build with Comano's part
+in the same three runs, interleaved, at first frame 0.65–0.76 s; 242 MB with Comano's part
+(2026-12-09,
 `?seed=1`, three runs, first frame 0.61–0.65 s and p99 16.8 ms; 246 MB standing in Comano, (42,
 14592), 236 MB at Passo del Lagastrello and 221 MB on Monte Alto, on a production build with `gta`
 exposed in a copy of the bundle, which reads 245 MB after a teleport back onto the start's spot),
@@ -5177,11 +5231,14 @@ rest, this path included. Lucido's south edge, which Fivizzano's part leaves as 
 
 | File | Lunigiana | Cesena |
 |---|---|---|
-| `src/sim/map/<name>.bin` (global) | 4.01 MB, 15.91 MB gunzipped | 0.36 MB, 1.33 MB gunzipped |
-| `src/sim/map/<name>/<i>_<j>.bin` (tiles) | 255, 92.2 MB in all, 0.004 (−12_−5) to 0.56 MB (−7_−3) each | 4, 1.4 MB in all, 0.30 to 0.37 MB each |
-| `src/sim/map/<name>/overview.png` | 8.50 MB, 3953 × 4047 px | 4.76 MB, 4000 × 4000 px |
+| `src/sim/map/<name>.bin` (global) | 4.90 MB, 18.88 MB gunzipped | 0.36 MB, 1.33 MB gunzipped |
+| `src/sim/map/<name>/<i>_<j>.bin` (tiles) | 276, 98.6 MB in all, 0.012 (−8_−8) to 0.57 MB (−7_−3) each | 4, 1.4 MB in all, 0.30 to 0.37 MB each |
+| `src/sim/map/<name>/overview.png` | 7.51 MB, 3367 × 4096 px | 4.76 MB, 4000 × 4000 px |
 
-With Bagnone's part (2026-12-08), Lunigiana's global file was 3.84 MB (15.15 MB gunzipped), its 220
+With Comano's part (2026-12-09), Lunigiana's global file was 4.01 MB (15.91 MB gunzipped), its 255
+tiles 92.2 MB in all, 0.004 (−12_−5) to 0.56 MB (−7_−3) each, and its overview 8.50 MB of 3953 ×
+4047 px. With Bagnone's part (2026-12-08), Lunigiana's global file was 3.84 MB (15.15 MB gunzipped),
+its 220
 tiles 82.5 MB in all and its overview 7.72 MB of 3953 × 4047 px. With Sarzana's part (2026-11-21),
 Lunigiana's global file was 3.53 MB (13.62 MB gunzipped), its 190
 tiles 67.0 MB in all, up to 0.56 MB (−7_−3), and its overview 6.94 MB of 4096 × 2613 px. With
@@ -5216,7 +5273,7 @@ The build hash (`hash`, 16 hex digits of SHA-256 over every `.bin` file unstampe
 global file and in every tile: `provideTile` refuses a tile from another build ("map tile i_j is
 from another build"). The overview carries no hash: `overview.map-test.ts` checks it is the
 picture its map paints ([Checks and tools](#checks-and-tools)). The files are not in git:
-`pnpm maps` builds both maps and the L and coast test regions from the pinned inputs, and CI
+`pnpm maps` builds both maps and the L test region from the pinned inputs, and CI
 caches them ([Pinned inputs and CI](#pinned-inputs-and-ci)).
 
 ### The global file
@@ -6213,9 +6270,13 @@ build `ecb2c09e60cd7b87` (2026-12-09; the tiles' sea is the region's to the node
     (found as 1 m past their last vertex lying in it, `intoSea` in `coast-map.ts`) ends at 0 m;
   - the catchments: the Magra reaches the sea with 1,691 km² of its basin (the Autorità di bacino's
     1,698.5, ± 5) and the Parmignola with 24.9 (± 0.5) [6.06 and 1.0, the ground the region held],
-    every water's area growing downstream. A second test holds that none jumps at its mouth, and
-    fails: the Fosso Acque Medie (311358858) gains 1.63 km² from 0.02 and the Fosso degli Stagni
-    (311359627) 1.89 from 0 at their last vertex, a fault of the catchments;
+    every water's area growing downstream. A second test holds that no water's area jumps at its
+    mouth (`coast-sea.map-test.ts`: the last of its vertices is at most 1.5 times the one before
+    plus 1 km², read on the last two of every water of the whole map), and passes: the Fosso Acque
+    Medie (311358858) gained 1.63 km² from 0.02 and the Fosso degli Stagni
+    (311359627) 1.89 from 0 at their last vertex until `waterLine` kept the samples either side of a
+    step in the catchment area ([section
+    6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts));
 - `coast-shore.map-test.ts` (5 tests): no walk wall stands on the sand but a house's or a
   wall's or the play area's own outline's (909 walls touch sand cells [921]); every pier, found by
   geometry (a path on a bridge with a segment's middle in a water area), is walked from the dry
@@ -6530,6 +6591,9 @@ must still fall short, so a fix drops it from the list: Cesena's one, Via Piazza
 build, is Via Bassagrande's bridge (463589363), 1.93 m over the path along the Fossa Maestra's bank
 (326011444), which the canal beside it keeps from dipping under the deck (issue #20, [section
 7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
+On the shipped map (part 5, #21) the pair is no limit: the deck stands 7.51 m over the path's 3.42 m
+at (−8556, −12613), 4.09 m apart (2026-12-09, build 297c0cc43bf6cf66, read on the two ways'
+profiles), and `levels.map-test.ts` lists no crossing of the coast.
 The knot by Aulla it listed, the footway 1311831119 over the tunnel 1311831121, clears ([Known data
 limitations](#known-data-limitations)). Issue #20's build leaves eight short
 on Lunigiana, seven on Sarzana's part and a micro-mapped knot by Aulla, which `KNOWN.lunigiana`
@@ -6773,8 +6837,9 @@ region's play area is the union of its parts' masks, or rectangles where a part 
 mask, `fivizzano`, masked off Emilia-Romagna, `fosdinovo`, masked off Carrara's corner, `aulla`,
 masked off Liguria's Calice al Cornoviglio and Follo, `sarzana`, masked off La Spezia's and
 Lerici's suburbs and the Gulf of La Spezia, `bagnone`, masked off Emilia-Romagna beyond the ridge,
-and `comano`, masked off Emilia-Romagna beyond the ridge too, with its bend at the Cerreto. Its
-sources are its manifest, `data/parts/<part>.json`:
+`comano`, masked off Emilia-Romagna beyond the ridge too, with its bend at the Cerreto, and
+`coast`, last in `PARTS`, masked to 1 km round its comuni with its sea, bent out once round the
+road loops within 150 m of its edge. Its sources are its manifest, `data/parts/<part>.json`:
 `pick-sheets` writes `ctr`, `pick-lidar` `lidar`
 and `dsm2021`, and the rest are written by hand, `dtm10` from the provinces the LiDAR's holes lie in
 and the older surveys from `rt-index`'s lists: `ctr2009` the 2009 sheets whose own mapped area
@@ -7207,6 +7272,30 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   Comano's comune without LiDAR the 10 m DTM fills 29.80, the surface model 1.24 and
   Emilia-Romagna's DTM 5x5 0.02. OSM marks 90.4% of the 62.40 km² of UCS woods as forest (60.31
   km² of OSM forest).
+  `coast` (2026-12-09, its mask honoured, every part's LiDAR in `PARTS` order, 276 tiles; the CTR,
+  LiDAR and woods columns from the Overpass and UCS answers cached by its earlier runs, in 2 s), in
+  km²:
+
+  | Comune | Play area | CTR 2019 | LiDAR (lot 005) | LiDAR (lot 004) | no LiDAR | surface model | 10 m DTM | Liguria's DTM | sea |
+  |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+  | Ameglia | 14.40 | 0.00 (0.0%) | 0 | 0 | 14.40 (100.0%) | 0 | 0 | 14.31 (99.4%) | 0.09 (0.6%) |
+  | Sarzana | 14.06 | 0.01 (0.1%) | 0 | 2.82 (20.0%) | 11.25 (80.0%) | 0 | 0.14 (1.0%) | 10.98 (78.1%) | 0.02 (0.2%) |
+  | Luni | 13.15 | 0.00 (0.0%) | 0 | 0 | 13.15 (100.0%) | 0 | 0.75 (5.7%) | 12.40 (94.2%) | 0 |
+  | Castelnuovo Magra | 11.45 | 0.00 (0.0%) | 0 | 2.59 (22.6%) | 8.86 (77.4%) | 0 | 0 | 8.77 (76.6%) | 0 |
+  | Carrara | 7.53 | 0.00 (0.0%) | 0.06 (0.8%) | 0 | 7.47 (99.2%) | 0.12 (1.5%) | 7.35 (97.7%) | 0 | 0 |
+  | Lerici | 3.65 | 0.00 (0.0%) | 0 | 0 | 3.65 (100.0%) | 0 | 0 | 3.65 (100.0%) | 0 |
+  | Fosdinovo | 1.16 | 1.16 (99.8%) | 0 | 1.16 (100.0%) | 0 | 0 | 0 | 0 | 0 |
+  | Arcola | 0.87 | 0.00 (0.0%) | 0 | 0 | 0.87 (100.0%) | 0 | 0 | 0.87 (100.0%) | 0 |
+  | (no comune) | 11.36 | 0.00 (0.0%) | 0 | 0 | 11.36 (100.0%) | 0 | 0.12 (1.0%) | 0.01 (0.1%) | 11.23 (98.9%) |
+  | Total | 77.63 | 1.17 (1.5%) | 0.06 (0.1%) | 6.57 (8.5%) | 71.00 (91.5%) | 0.12 (0.2%) | 8.36 (10.8%) | 50.99 (65.7%) | 11.34 (14.6%) |
+
+  Lot 005's 0.06 km² in Carrara are lucido's tiles of 2012, which count first; lot 004's 6.57 km²
+  are the 2010 flight's, in Fosdinovo's and Sarzana's tiles (5.40 km² of the part's LiDAR lies past
+  the earlier parts' ground). The 2019 CTR maps 1.17 km² of it, all but 0.01 in Fosdinovo's comune,
+  and Emilia-Romagna's DTM 5x5 fills none. The sea is 11.36 km² by the comuni's count and 11.34 by
+  the terrain's (`terrain.sea`). OSM marks 82.5% of the 3.27 km² of UCS woods as forest (19.69 km²
+  of OSM forest; the UCS stops at Liguria's border, where the woods are Liguria's land use's, which
+  the tally does not read).
 - **`pnpm ortho <x0>,<y0>,<x1>,<y1> [layer] [out.svg] [--px <m>] [--refresh]`** (`ortho.ts`,
   `ortho-wms.ts`) draws a Regione Toscana orthophoto crop (WMS GetMap in EPSG:4326, which maps
   linearly onto the local frame; 0.5 m a pixel by default, tiled past 4096 px) with the built map's
@@ -7348,7 +7437,15 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   and at Passo dell'Ospedalaccio ((5837, 16612), 38 s), the bot was held at the outline and drew
   33–50 ms frames (1,051 over 30 ms, the slowest 66.7 ms); standing at those spots (`heap --at`, dev
   build) every frame drew at 16.8 ms, so the slow frames are the bot's teleport toward a goal past
-  the outline each frame, as on Bagnone's ridge.
+  the outline each frame, as on Bagnone's ridge. With the coast (2026-12-09, dev build, `?seed=1`,
+  40 m/s, a route of 17,701 m in 442.5 s south over the y −6100 seam and through the coast's part to
+  about y −12400, and back): 10 tile seams crossed (y −6000, −8000, −10000 and −12000 twice each, x
+  −12000 and x −10000), each one's slowest frame 16.8 ms and the p99 16.8 ms, at most 8 tiles in
+  memory and 248 MB of heap at the end (dev build). Seven frames passed 30 ms, none within 1 s of a
+  seam: at t = 58.5, 118.5, 178.5 … 418.5 s, every 60 s wherever the player was, of 83.3, 66.8,
+  50.0, 50.0, 66.8, 66.6 and 33.4 ms, the slowest at (−12598, −6870): the periodic hitch Sarzana's
+  drive drew too (33–67 ms), listed with the coast's limits ([Known data
+  limitations](#known-data-limitations)).
 - **`pnpm map-diff <a.bin> <b.bin> [--except <category,...>]`** (`map-diff.ts`, `map-diff-args.ts`,
   `map-diff-dense.ts`, `diff-lists.ts`) prints, category by category, what differs between two
   built maps, each a global file with its tiles in the directory of its name beside it (keep a
@@ -7400,14 +7497,20 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
 - **The largest tile**: the build prints it; a tile is at most 0.7 MB gzipped (issue #3's scale
   checks for the parts, #18 and #21–#23; `src/__tests__/maps.map-test.ts` fails past it), and
   Lunigiana's largest, Sarzana's −7_−3 (x −14000…−12000 by y −6000…−4000: the walled town and the
-  Fortezza di Sarzanello), is 0.56 MB (562,801 B with Comano's part, 2026-12-09; 562,885 B with
+  Fortezza di Sarzanello), is 0.57 MB (570,943 B with the coast's part, 2026-12-09; 562,801 B with
+  Comano's, 562,885 B with
   Bagnone's, 561,642 B on 2026-11-21), Aulla's −8_2 (x −16000…−14000 by y 4000…6000) 0.52 MB
-  (515,415 B), Aulla's −7_2 (x −14000…−12000 by y 4000…6000: Aulla's centre, the Brunella and the
-  A15's junction) 0.51 MB (510,994 B), −10_4 0.51 MB (509,268 B), −10_5 and −10_−2 0.51 MB (508,875
-  and 505,227 B), the start's 0_0 0.50 MB (498,203 B) and 2_1 (x 4000…6000 by y 2000…4000:
-  Argigliano, Pieve San Lorenzo and its station) 0.50 MB (495,285 B), Comano's own largest, −2_7 (x
-  −4000…−2000 by y 14000…16000), 0.44 MB (437,866 B), the map's longest JSON line −7_−3's, 0.52 MB
-  (521,889 B; 521,496 B on 2026-11-21). With Aulla's part (2026-11-21) −8_2 was the largest,
+  (521,871 B; 515,415 B), Aulla's −7_2 (x −14000…−12000 by y 4000…6000: Aulla's centre, the Brunella
+  and the
+  A15's junction) 0.52 MB (518,348 B; 510,994 B), −10_4 0.52 MB (515,556 B; 509,268 B), −10_5 and
+  −10_−2 0.51 MB (514,838 and 512,029 B; 508,875 and 505,227 B), the start's 0_0 0.50 MB (498,650 B;
+  498,203 B) and 2_1 (x 4000…6000 by y 2000…4000:
+  Argigliano, Pieve San Lorenzo and its station) 0.50 MB (495,815 B; 495,285 B), Comano's own
+  largest, −2_7 (x
+  −4000…−2000 by y 14000…16000), 0.44 MB (438,329 B; 437,866 B), the map's longest JSON line
+  −7_−3's, 0.55 MB (552,388 B; 521,889 B with Comano's part, 521,496 B on 2026-11-21). The coast's
+  own largest, −4_−5 (x −8000…−6000 by y −10000…−8000), is 0.48 MB (484,612 B), then −5_−5 0.46 MB
+  (455,700 B) and −4_−6 0.45 MB (445,853 B). With Aulla's part (2026-11-21) −8_2 was the largest,
   0.50 MB (499,103 B), 0_0 0.50 MB (495,756 B), 2_1 0.49 MB (494,343 B) and −7_2 0.49 MB
   (488,678 B), the longest line −10_4's, 0.33 MB (332,048 B); with the vectors' coordinates on the
   lines (format version 6, on the same inputs) −7_2 was the largest, 0.65 MB (648,583 B; its line
@@ -7418,13 +7521,13 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   its line then the map's longest, 0.97 MB); `lucido`'s alone, 0_0, was 0.59 MB in version 6 with
   its vectors (its JSON line 0.79 MB), where −1_−1's 0.31 MB was the largest without them
   (2026-11-07). Cesena's largest is 0.37 MB (366,386 B; 365,994 B when version 7 came in, 450,541 B
-  in version 6), the L's 0.45 MB (453,216 B; 453,292 B, 549,191 B) and the coast's 0.31 MB
-  (314,261 B; 314,242 B, 364,683 B; 2026-11-21).
+  in version 6), and the L's 0.45 MB (453,460 B on 2026-12-09; 453,216 B, 453,292 B, 549,191 B).
 - **The global file's JSON line**: at most 8 MB, 8,000,000 B (issue #5's `map.json` check, which
   #18 asks of its part; `src/__tests__/maps.map-test.ts` fails past it on either map): the game
   parses it with `JSON.parse` at load, so a bulk array or table goes in a packed section after it
-  ([The global file](#the-global-file)). Lunigiana's is 2,082,088 B, Cesena's 340,523 B, the L's
-  71,327 B and the coast's 111,557 B (2026-12-09, with Comano's part); with Sarzana's part
+  ([The global file](#the-global-file)). Lunigiana's is 2,469,725 B with the coast's part, Cesena's
+  340,523 B and the L's 71,572 B (2026-12-09; 2,082,088 B, 340,523 B and 71,327 B with Comano's
+  part, with the retired coast test region's 111,557 B); with Sarzana's part
   (2026-11-21) they were 1,850,520, 340,523, 70,223 and 111,557 B, and Lunigiana's 2,001,735 B with
   Bagnone's (2026-12-08); when version 7 came in, with Aulla's part, they were 892,288, 340,632,
   70,002 and 111,558 B, and with the parked spots, the farms, their centres and the lamps on it
@@ -8102,6 +8205,104 @@ one of the part's presence; the differences, by where they lie (the full diff ha
   and 76 of each go, 6,229 traffic edges come and 10 go, 17,941 walk edges and 47 go, 328 farms and
   254 lamps come and 4 and 8 go.
 
+#### Coast (issue #21)
+
+The coast's code and presence moved the earlier parts' map by these. The part grows the box 6,500 m
+south, to y −15000 (x −23100…10600 by y −15000…26000, 378 tiles over the box, 324 before), and lists
+21 more tiles, 276 in all, with 8 of the earlier ones changing their lowest or highest node; 102
+tiles stay unlisted in four notches ([section
+2](#2-projection-and-play-area-geometryts-play-areats)). It makes three of the earlier parts' edges
+seams: Sarzana's south side, y −8500 for x −15000…−11500, Sarzana's east side, x −11500 for y
+−8500…−6100, and Fosdinovo's south side, y −6100 for x −11500…−4600.
+
+The rules the part brought apply to every map, each described where it acts:
+
+- **The beach's ground**: the ground under every sand and pebble area is lifted to the beach face,
+  and a dune's crest within 200 m of the shore is trimmed to 3 m (`floorBeaches`, [section
+  6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)). No node of the earlier
+  parts' play area lies under such an area that moved.
+- **The water line and the flow width**: a river's line keeps every OSM vertex and the samples
+  either side of a step in its catchment's area (`waterLine`), a canal on the plain is 4 m wide and
+  the Parmignola 5 m, a bed on the plain never rises downstream, and a river polygon gives its
+  waterways a flow width per vertex (`Water.span`), which the depth and the current read and the
+  carve does not ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
+- **The roads over what they cross**: a pass whose bridge stands short over a road a chain fitted
+  after it is fitted again with the bridge rising over that road, and a deck whose carried bound
+  leaves the road past its grade humps over it ([section
+  7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
+  the rail bed holds a footway's cut under a deck, a deck's walls open where a body at the wall
+  meets the road ([Walls under the decks](#walls-under-the-decks)) and the traffic graph drops an
+  edge a drive wall stands within a metre of ([section 11](#11-road-graph-graphts)).
+- **The rail's conflation** pushes a road drawn along the track off it, leaves a bridge end the
+  outline cut, and stands a platform's last pole at its last place ([section
+  9](#9-the-railway-railwayts-platformsts-rail-clearts)).
+- **The terrain's seams** include the 10 m DTM against the sea at 0 m (2,437 seams, the worst 0.04 m
+  over the steps round it), and the lowest node the heightmap check lets stand is −20 m, for the sea
+  floor off Lerici at −16.0 m ([Checks and tools](#checks-and-tools)).
+- **The build's memory** is collected at its phase seams (`collect()`, [Pipeline](#pipeline)), and
+  the game holds the road graph in typed arrays and shares the edge grids, 270–271 → 206–207 MB at
+  the start ([architecture.md](architecture.md#start-up)).
+- **The hand tables**: 16 stone-core discs, 4 landmarks and the 33 villages its tests list ([section
+  12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
+- **The full map** places the places the user asked for with the villages, and names every one at 3
+  times the zoom on a 1280 × 720 screen (2 times before the part)
+  ([architecture.md](architecture.md#hud)).
+
+`pnpm map-diff` compared main's builds (at 02dfccb7) with #21's final ones (2026-12-09, at 0e59bfe2,
+two builds identical): Lunigiana fccd4f2590b7ad6c → 297c0cc43bf6cf66, Cesena 47be6034e12458cf →
+35da58a9c1c579d8 and the L 4e3c201c8a7b42e9 → 3eac8fd83b2979f9. The pair was not split into a build
+of the code alone and one of the part's presence; the differences, by where they lie (the full diff
+has the lists):
+
+- **Terrain**: the grid grows from 8,626 to 10,251 rows (y0 −8500 → −15000, the coarse grid's 541 →
+  643), and 330,389 of the 72,682,676 shared nodes differ, most of them the coast's ground in what
+  the old box held beyond its play area. Of the 47,576,688 nodes of the earlier parts' play area
+  (inside the outline of main's build), 9,958 move,
+  up to 7.8 m at (−5612, −5832) and 0.53 m RMS: 6,425 in Sarzana's part and 3,533 in Fosdinovo's,
+  2,188 within 100 m of a seam, 994 at 100–300 m, 1,400 at 300 m–1 km, 2,196 at 1–3.2 km and 3,180
+  farther. By what lies within 40 m of a node: 3,853 the A12's 41 pieces, up to 3.4 m (0.39 m RMS),
+  2,969 of them farther than 3.2 km from a seam, as the A12 is one chain of 22.5 km where it was
+  16.0 and the motorway pass refits it along its length, with the A15 under its deck 84164887 at
+  Sarzana's junction (before the refit when a bridge stands short, 1,377 nodes of tile −10_−1 moved
+  up to 5.1 m, now 931 up to 1.6 m); 4,187 the 196 other roads the seams make whole (Via
+  Montecchio's 331, the SP3's 254, a service road at (−8944, −6100) 252, up to 4.7 m, 2,593 of them
+  within 300 m of a seam); 1,776 the six waters whose width changes, the Parmignola's two pieces (4
+  → 5 m: 1,430 nodes, up to 7.8 m, the largest moves) and four of Sarzana's plain canals (2 → 4 m,
+  135653564, 135653605, 135653650 and 135653663: 346 nodes, up to 2.9 m), and 110 by 16 other
+  waters, up to 3.4 m; and 32 along y −8500, the old box's edge, up to 3.5 m. 841 of the 47,575,697
+  land-cover cells of that area change, 124 within 100 m of a seam and 356 at 300 m–1 km: 821 become
+  pebble along the same waters' beds (the four canals' 650 and the Parmignola's 143, among them), 16
+  paved by the roads. The place's floor goes from 27.8 to 3.6 m and its downslope from −2.477 to
+  −2.464 rad, and the map's lowest node from −11.0 m to the sea floor's −16.0 m at (−15248, −15000)
+  ([weather.md](weather.md#the-maps-place)).
+- **Walls**: walk 1,968,848 → 2,166,667 and drive 2,372,507 → 2,594,020 segments, 198,716 and
+  223,097 added and 897 and 1,584 removed (shore 21,476 added, 455 removed), along the seams and in
+  the new tiles; the order of 1,773 of 1,967,951 shared walk segments, 586 of 480,412 shore and
+  5,240 of 2,370,923 drive moves.
+- **Trees**: 456,848 come and 7,175 go, in x −19924…−4001, y −14962…−4575; 127 of the 13,031,903
+  trees on a spot both maps plant are renumbered and 24 of 13,031,800 move in order.
+- **Roads**: 162 change (their lines or heights, Via Montecchio's width from 5.4 to 5.6 m and Via
+  Sarzanello's from 8 to 7.8), 2 go and 3,685 come.
+- **Buildings**: 38 change (their heights or floors by 0.1–0.3 m) and 22,796 come.
+- **Water**: 481 pieces change (of the 8,675 both maps hold, 437 gain vertices, 548,458 → 550,947 in
+  all, the Magra's two lines 193 → 359 and 474 → 572; 129 change a flow width and 6 their width) and
+  210 come, the Torrente Parmignola, the Canale Lunense's pieces and the Fosso Acque Medie among
+  them. Cesena's four changed waters gain vertices too, the Cesuola's 226 → 233, the Savio's 70 → 96
+  and the Rio San Mauro's 45 → 54, with a flow width on the Savio, and 2 land-cover cells and drive
+  walls (2 added, 3 removed); the L's 15 waters gain vertices, and its map gains the 4 landmark
+  districts (Foce del Magra, Punta Bianca, the Antica Città Romana di Luni and Monte Bandita),
+  nothing else.
+- **Areas, barriers and the rest**: 8,476 areas come and 289 go (farmland +730 −10, paved +3,322
+  −34, parking +824 −5, forest +780 −132, grassland +560 −4, vineyards +372, scrub +282 −3,
+  residential +201 −6, industrial +182), 132 barriers come and 6 go (77 walls, 20 breakwaters, 18
+  cliffs and 17 guard rails), 1,072 POIs, 37 districts come and 5 change (Senato's disc goes from
+  510 to 520 m, Vallecchia's from 440 to 500, Montecchio's from 460 to 520, Caniparola's from 530 to
+  430 and Nave's from 560 to 550), 3,855 parked spots come and 112 go, 38,872 graph nodes and 39,841
+  edges come and 162 of each go, 23,525 traffic edges come and 97 go, 38,662 walk edges and 93 go,
+  17,250 farms and 2,528 lamps come and 41 and 28 go. The rail has 4 pieces change and 56 come, and
+  the railway gains Luni's two stations (25 → 27) and 2 platforms (30 → 32), with 4 of its 7 lines
+  written again.
+
 #### Beside lucido: the 3x test region and a notch
 
 The 3x test region grows the box but not the play area, which stays lucido's: it shows what a part
@@ -8226,8 +8427,9 @@ longer lucido:
   knot 1311831120/1311862950 by Via Cospedo, which it left out at 2.40 m on its profile, stands
   2.79 m apart on the ground; the steps 717897184 and 717897185 clear the path 717897178 by 4.0
   and 3.9 m.
-  `KNOWN` lists the coast's 463589363/326011444 (1.93 m), whose bank path the canal beside it keeps
-  from dipping under the deck, and listed Lunigiana's micro-mapped knot 1311831119/1311831121
+  `KNOWN` listed the coast's 463589363/326011444 (1.93 m on the test region), whose bank path the
+  canal beside it kept from dipping under the deck, which clears on the shipped map (4.09 m), and
+  listed Lunigiana's micro-mapped knot 1311831119/1311831121
   (0.40 m), whose approach leads from the bore's end 0.7 m away: since a path or steps at grade
   crossing a deck or a bore is fitted from its clearance there before the approaches (issue #20),
   it clears 4.0 m.
@@ -8289,8 +8491,58 @@ longer lucido:
     −5592), short of the 2 m that would make it a ditch, and meets the wall 4.3 m before the end;
     the left verge of the service road 1149354825 meets the 19 m bridge 1149354824's, 0.6 m under
     its top, 5 m before its end at (−13108, −6415).
-  - The verge of the service bridge 205066208 floods in a spate
-    (`src/sim/__tests__/water.map-test.ts`; issue #21), after three rounds: its deck (0.6–0.7 m)
+  - Eight passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
+    and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
+    decks fork off the A12's and the SS1's at a shared vertex and leave their level while the
+    carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
+    junction pinned at the ground before their clearance was fitted; and four dead-end stub decks no
+    road leads onto in line, which the check sets out onto from the ground straight on. They are
+    182148403 a → b, 225715149 b → a, 301036802 a → b, 378584336 a → b, 373319164 b → a, 647881614 a
+    → b, 1196314490 a → b and 1455968359 b → a.
+
+  Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
+  (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
+  that round.
+- **The coast's part keeps nine limits that no rule for every feature alike clears** (issue #21).
+  The checks list the first six (by OSM id where they read features, each of which must still fail,
+  so a fix drops it, while any other failure still fails the check: [Checks and
+  tools](#checks-and-tools)), the footprint critic the next two and the playtest the last. The
+  part's first build listed four more, which rules for every feature alike cleared, each measured on
+  a rebuild (2026-12-09): the footway 677363075 under the Genova–Pisa's two bridges 126256406 and
+  236531210 (the rail bed's hold of a path's cut under a deck), the residential road 45482721's wall
+  (the opening of a deck's walls), the outline junction of 159555354 and 596454748 (the traffic
+  graph's clearance) and the tertiary 1022894442 (a deck's hump over what it crosses), each
+  described where its rule is, [section
+  7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
+  [Walls under the decks](#walls-under-the-decks) and [section 11](#11-road-graph-graphts).
+  - **Cà della Vacca's parking spot is Castelnuovo Magra's** (`map.map-test.ts`'s `NO_PARKING`). Cà
+    della Vacca (616625011, Fosdinovo's part's) has one kerbside spot, (−9181.1, −5934.1), 401 m
+    from its node inside its 440 m disc, which the district of Castelnuovo Magra now names: the
+    town's node came into play 1.3 km south and its 1,170 m disc, fitted to its buildings out to
+    `TOWN_REACH`, holds the spot at 0.85 of its radius against the hamlet's 0.91. Three rounds on
+    the fit (`districts.ts`) did not clear it without pulling every town's disc in: `TOWN_REACH`
+    1000 m names the spot the hamlet's but takes Sarzana's disc from 1,090 to 830 m and Aulla's from
+    1,030 to 840 m, which the user's 1200 m gave back (issue #19), a village cap of 500 m changes
+    neither disc, and a town cap of 1100 m leaves the spot the town's (0.909 against 0.911) while
+    1000 m cuts Sarzana's and Aulla's to 1,000 m. The check asserts it still has no parking.
+  - **Tenuta di Marinella is out of the traffic's reach** (`map.map-test.ts`'s `VILLAGES`). The
+    hamlet (OSM 1200249176) stands 233 m from the nearest traffic, so it is left out of the list;
+    the part's 33 others meet its 80 m.
+  - **Ameglia's pontoon 1382979303 cannot be walked onto** (`coast-shore.map-test.ts`'s
+    `KNOWN_PIERS`), after three rounds. OSM draws the landward end of the 1.5 m pontoon (x
+    −12679…−12644, y −11038…−10934) 2 m short of the bank, in 0.35 m of water, under a river polygon that
+    runs 5 m over the bank, so `pierDeck` stands the end 1 m over the water, and the walker, set
+    down on the dry ground 2 m past it, wades to the deck's end, where the walls under it (level
+    −1.5 m, 1.4 m under its footing, inside the level rule's 2 m) stop it. Round 1 had the check
+    read the game's water where a polygon overruns the ground, so the walker starts on the dry bank;
+    round 2, a longer `PAST_END`, does nothing (the polygon holds the first 5 m past the end); round
+    3, a dry test in `pierDeck` that reads the ground against the polygon's level, made it worse:
+    Liguria's DTM reads the estuary at the quay's height, 2.0 m at this end where the carved ground
+    stands at 0.43 m, so the end rose to 2.0 m, 1.6 m over the ground the walker reads, and the
+    walls under it stayed (it was reverted). A rule would have to read the ground the tile pass
+    carves, which comes after the pier's level is set.
+  - **The verge of the service bridge 205066208 floods in a spate**
+    (`src/sim/__tests__/water.map-test.ts`), after three rounds: its deck (0.6–0.7 m)
     stands over the 18 km² canal 135653587, 120 m above its mouth in the Magra's estuary polygon,
     whose spate stands 1.05 m over a bed of −0.5 m in the canal's 4 m line, 0.42 m over the deck,
     where the NC5 draws its last 300 m 8–24 m across (7.1 m would clear it). Round 1, the canals'
@@ -8306,55 +8558,41 @@ longer lucido:
     at (−17922.5, −2696.9) before), and gives the canal's two vertices in the polygon 247 and 280 m,
     120 m below the bridge, which it does not reach. No rule of the OSM data or the polygons does,
     and the NC5's channels are not among the raw inputs.
-  - Eight passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
-    and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
-    decks fork off the A12's and the SS1's at a shared vertex and leave their level while the
-    carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
-    junction pinned at the ground before their clearance was fitted; and four dead-end stub decks
-    no road leads onto in line, which the check sets out onto from the ground straight on. They are
-    182148403 a → b, 225715149 b → a, 301036802 a → b, 378584336 a → b, 373319164 b → a,
-    647881614 a → b, 1196314490 a → b and 1455968359 b → a.
-
-  Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
-  (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
-  that round.
-- **The coast's part lists the failures of its road, rail and structure checks that three rounds of
-  rules left** (issue #21). Each check names them by OSM id, each of which must still fail, so a
-  fix drops it, while any other failure still fails the check ([Checks and
-  tools](#checks-and-tools)). The part's first build listed four more, which rules for every feature
-  alike cleared, each measured on a rebuild (2026-12-09): the footway 677363075 under the
-  Genova–Pisa's two bridges 126256406 and 236531210 (the rail bed's hold of a path's cut under a
-  deck), the residential road 45482721's wall (the opening of a deck's walls), the outline junction
-  of 159555354 and 596454748 (the traffic graph's clearance) and the tertiary 1022894442 (a deck's
-  hump over what it crosses), each described where its rule is, [section
-  7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
-  [Walls under the decks](#walls-under-the-decks) and [section
-  11](#11-road-graph-graphts).
-  - Two dead-end stub decks no road leads onto in line, which the check sets out onto from the
-    ground straight on, join Sarzana's four (`ground.map-test.ts`): the track bridge 519322932 b → a,
+  - **Two dead-end stub decks** (`ground.map-test.ts`): no road leads onto them in line, which the
+    check sets out onto from the
+    ground straight on, and they join Sarzana's four: the track bridge 519322932 b → a,
     flat at 0.9–1.0 m over a ditch whose far bank stands at 0.2 m, the wheels at 0.13 m at its end
     (−10280.2, −11910.7); and the service bridge 928481023 b → a by Ortonovo at 106.5–106.8 m, 1.7
     m over the ground at its end (−6257.7, −7465.8), the wheels 0.75 m under it.
-  - Ameglia's 1.5 m pontoon 1382979303 (x −12679…−12644, y −11038…−10934) cannot be walked onto
-    (`coast-shore.map-test.ts`'s `KNOWN_PIERS`), after three rounds. OSM draws its landward end 2 m
-    short of the bank, in 0.35 m of water, under a river polygon that runs 5 m over the bank, so
-    `pierDeck` stands the end 1 m over the water, and the walker, set down on the dry ground 2 m past
-    it, wades to the deck's end, where the walls under it (level −1.5 m, 1.4 m under its footing,
-    inside the level rule's 2 m) stop it. Round 1 had the check read the game's water where a
-    polygon overruns the ground, so the walker starts on the dry bank; round 2, a longer `PAST_END`,
-    does nothing (the polygon holds the first 5 m past the end); round 3, a dry test in `pierDeck`
-    that reads the ground against the polygon's level, made it worse: Liguria's DTM reads the
-    estuary at the quay's height, 2.0 m at this end where the carved ground stands at 0.43 m, so the
-    end rose to 2.0 m, 1.6 m over the ground the walker reads, and the walls under it stayed (it was
-    reverted). A rule would have to read the ground the tile pass carves, which comes after the
-    pier's level is set.
-  - Luni's station is 45.7 m long, shorter than a train, the ATR 220's 55.6 m (`railway.map-test.ts`'s `SHORT`), and its
+  - **Luni's station is 45.7 m long**, shorter than a train, the ATR 220's 55.6 m
+    (`railway.map-test.ts`'s `SHORT`), and its
     eastbound platform is a walkway ([section 9](#9-the-railway-railwayts-platformsts-rail-clearts)), so only the westbound lines call there. OSM draws the
     platform 88 m long (way 1426257733, and 1426257737 on the other side, 109 m), but the steps
     of the footway subway (381510718, 381510721) are drawn across the bands, and their approaches
     lower the ground across the first's south-east half (10.3 m against its 15.2 m top at
     (−9095, −9703)), which `PLATFORM_DROP` cuts off, as Arcola's platform 2 is. The second stands
     3.17 m off the nearest track, past `PLATFORM_EDGE`, so no train's step reaches it.
+  - **The 1 km line through Marina di Carrara cuts roads that leave the play area and come back**
+    (`pnpm footprint-check coast`, 2026-12-09: the shipped mask's reading). The critic finds 37
+    drivable loops, 19 within 150 m of the edge, which the bends cross (Viale Galileo Galilei and
+    Via Battilana among them), and 18 longer (Via Moneta 805 m out, Via Monteverde 790 m, Lerici's
+    tracks up to 629 m): 30 along the 1 km line (24 on Marina di Carrara's side, 6 on Fontia's) and
+    7 at Lerici's cut at x −15000, each road capped where it leaves. The user chose the mask's one
+    round of bends, which cleared 29 loops for 0.11 km², over the chain of 24 rounds that clears
+    every loop within 150 m (+1.93 km² and about 4,000 of Marina di Carrara's buildings, 1.9 km into
+    its street grid: nothing short of Avenza whole clears a cut through a continuous town). Four
+    roads leave the OSM box and do not come back: Via della Bandita at (−4600, −7581), the SP28 at
+    Zanego at (−15116, −11612) and the A12's two carriageways at (−7388, −12328), toward Carrara.
+  - **Zanego's cluster of 168 houses is cut by the mask's bend at x −15000.** The critic
+    (`pnpm footprint-check coast`) finds 152 inside and 16 outside, the nearest 2 m from the edge
+    (−15057.6, −11607.4)…(−15000, −11564.9); the hamlet's node (1073104419) is 235 m inside. The bend
+    there holds the SP28 and three tracks, which a thin rectangle (x −15300…−15000) lets out past x
+    −15000: the user's rule bends the mask round road loops within 150 m, never round a cluster of
+    buildings. Zanego is one of the coast's 33 villages.
+  - **A frame of 33–83 ms comes every 60 s of play** (`pnpm playtest drive`, dev build, 2026-12-09:
+    7 frames over 30 ms in a 442.5 s drive at 40 m/s, at t = 58.5, 118.5 … 418.5 s, the slowest 83.3
+    ms at (−12598, −6870); none within 1 s of a tile seam, each seam's slowest frame 16.8 ms).
+    Sarzana's drive drew the same at 33–67 ms (2026-11-22), wherever the player was: it falls off the tile seams, and its cause is not traced.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto (2026-11-07) many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:
@@ -8726,16 +8964,17 @@ longer lucido:
   y −6100 to Noceto and back, capped where it leaves, the Ruschetti locality and 5 houses stand
   104–111 m past x −4000, and the SP73 leaves once, at (−4000, −5563), toward Gragnana (`pnpm
   footprint-check fosdinovo`, [Adding a part](#adding-a-part)).
-- **The seams to come are edges until their parts join.** At y −6100 west of x −4600, at x −11500
-  south of y −6100 and at y −8500 east of x −15000 (#21) and at y 13000 west of x −13500 (#24) the
-  map ends: 83 of the 132 buildings of a cluster by Caniparola stand
-  inside y −6100, Baccana's houses reach within 12 m of y 13000 and 30 of Villa di Panicale's 123
-  stand inside it, the SS63 crosses y 13000 three times (out at x 4441, back at 5106, out again at
-  5323), the A15's carriageways, the SS62 and the SS 665 leave across y 13000, the A12's two
-  carriageways leave across y −8500 at x −12446 and −12435, and many of the 70 drivable roads that
-  leave Sarzana's part and come back do so across x −11500 south of y −6100 and y −8500 east of x
-  −15000, each road capped where it leaves (`pnpm footprint-check aulla`, `pnpm footprint-check
-  sarzana`). Aulla's part joined x −5300 north of y 3900 and y 3900 west of it to x −11500 (#19),
+- **The seams to come are edges until their parts join.** At y 13000 west of x −13500 (#24) the
+  map ends: Baccana's houses reach within 12 m of y 13000 and 30 of Villa di Panicale's 123
+  stand inside it, and the A15's carriageways, the SS62 and the SS 665 leave across it, each road
+  capped where it leaves (`pnpm footprint-check aulla`). The coast's part (#21) joined y −6100 for x
+  −11500…−4600, x −11500 south of y −6100 and y −8500 east of x −15000 (2026-12-09): 83 of the 132
+  buildings of a cluster by Caniparola stood inside y −6100, the A12's two
+  carriageways left across y −8500 at x −12446 and −12435, and many of the 70 drivable roads that
+  left Sarzana's part and came back did so across x −11500 south of y −6100 and y −8500 east of x
+  −15000 (`pnpm footprint-check sarzana`); the A12's carriageways run whole across y −8500, a chain
+  of 22.5 km where it was 16.0. Aulla's part joined x −5300 north of y 3900 and y 3900 west of it to
+  x −11500 (#19),
   where Rometta's station, the Aulella and the Bardine had met the edge, and Sarzana's x −11500
   north of y −6100, where Canepari's houses reached within 1 m of the edge, and y 3900 from x
   −21568.6 to −11500, where the A15's carriageways left at x −14627 and houses by Casa Borsi stood
@@ -8806,23 +9045,6 @@ longer lucido:
   stand on primary to residential roads). All four are left out of `map.map-test.ts`'s `VILLAGES`,
   as Bagnone's Salano and Fenale were. The other 22 of the part's villages and hamlets meet the
   check at its 80 m, Camporaghena at 60 m.
-- **The coast's part leaves Tenuta di Marinella out of the traffic's reach, and takes Cà della
-  Vacca's spot from it** (issue #21). Tenuta di Marinella
-  (OSM 1200249176) stands 233 m from the nearest traffic and is left out of `map.map-test.ts`'s
-  `VILLAGES`; the part's 33 others meet its 80 m.
-  Cà della Vacca (616625011, Fosdinovo's part's) has one kerbside spot, (−9181.1, −5934.1), 401 m
-  from its node inside its 440 m disc, which the district of Castelnuovo Magra now names: the town's
-  node came into play 1.3 km south and its 1,170 m disc, fitted to its buildings out to
-  `TOWN_REACH`, holds the spot at 0.85 of its radius against the hamlet's 0.91. Three rounds on the
-  fit (`districts.ts`) did not clear it without pulling every town's disc in: `TOWN_REACH` 1000 m
-  names the spot the hamlet's but takes Sarzana's disc from 1,090 to 830 m and Aulla's from 1,030 to
-  840 m, which the user's 1200 m gave back (issue #19), a village cap of 500 m changes neither disc,
-  and a town cap of 1100 m leaves the spot the town's (0.909 against 0.911) while 1000 m cuts
-  Sarzana's and Aulla's to 1,000 m; the check lists it and asserts it still has none. On the full map
-  fitted at 1920 × 1080, 16 of the 75 towns and villages now come with the zoom (3 times at 1280 ×
-  720, 7 on a phone, against 2 and 6 before the part), and the places the user asked the map to
-  name are placed before the villages so that each stays named (the user's choice, issue #21:
-  placed after them, Colognola found no free side; [HUD](architecture.md#hud)).
 - **Some of Bagnone's villages are out of the traffic's reach, or have no spot.** Salano and Fenale,
   which traffic reaches, are left out of `map.map-test.ts`'s `VILLAGES`: Salano's lanes are tracks,
   which hold no kerbside spot, and Fenale's 90 m disc stands between Treschietto's and Querceta's,
@@ -8894,10 +9116,14 @@ longer lucido:
   whose next line lies nearer than the shore line it dips up to 0.11 m (a synthetic case); and faint
   creases show in the south-east at 9–13 m deep. The sea stands still at 0 m, with no tide or
   waves ([water.md](water.md#known-limits)).
-- **The Magra drains only the map's own ground on the coast.** On the retired coast test region it
-  reads 6.06 km² at its mouth, its basin of about 1,700 km² lying almost all beyond the map, so its
-  flow there is a stream's ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts));
-  its part (#21) brings the rest in with an `OFF_MAP` entry, as Aulla's part brings in its heads.
+- **The Magra reaches the sea 0.4 % under its basin, and the coast's edges bring in no stream.** The
+  Magra meets the sea with 1,691.2 km², where the Autorità di bacino gives its basin about 1,698.5
+  at the mouth ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)): the
+  retired coast test region read 6.06 km², its own ground alone, and the shipped map's catchments
+  carry the whole basin down from Aulla's heads. The grid's open edges by the coast, x −4000 for y
+  −16000…−8000 and x −16000 for y −14000…−10000, are crossed by 10 streams OSM maps; only the
+  Torrente Carrione comes in, at (−4000, −10596), and it meets the sea at (−5128, −12379), 2.2 km
+  outside the play area, and the other 9 flow out, so `OFF_MAP` has no entry for the coast.
 - **Micro-mapped knots break the level rule.** Where OSM maps a path's bridge or tunnel too short to
   clear what it crosses from its ends at grade, the two ways stay within 2 m (`levels.map-test.ts`
   leaves out those no fit of the path pass could clear); the steps' bridge 717897184/1065384887 at

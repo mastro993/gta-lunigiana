@@ -112,14 +112,19 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (`levels.map-test.ts`), 3 joints (`joints.map-test.ts`), 3 links past their class grade and the
   shortfall of the `track`-class bridge 99473194 over the A12
   (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131 and the
-  walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the flooded
-  verge of the service bridge 205066208 over the canal by the Magra's mouth (`src/sim/__tests__/water.map-test.ts`) and 8 bridge passes
-  (`src/render/__tests__/ground.map-test.ts`). The coast's part (#21) lists 2 more bridge passes, Ameglia's pontoon
-  (`coast-shore.map-test.ts`) and Luni's short station (`railway.map-test.ts`), each by OSM id or
-  name (docs/map.md, Known data limitations); the road bridges' order, humps, the rail bed's hold of a
+  walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`) and 8 bridge
+  passes (`src/render/__tests__/ground.map-test.ts`). The coast's part (#21) lists nine, each with
+  its reason in [Known data limitations](../map.md#known-data-limitations): in the checks, Cà della
+  Vacca's parking spot (`map.map-test.ts`'s `NO_PARKING`), Tenuta di Marinella's absence from
+  `VILLAGES`, Ameglia's pontoon 1382979303 (`coast-shore.map-test.ts`), the flooded
+  verge of the service bridge 205066208 over the canal by the Magra's mouth
+  (`src/sim/__tests__/water.map-test.ts`), the 2 bridge passes of the stub decks 519322932 and
+  928481023 (`ground.map-test.ts`), and Luni's short station (`railway.map-test.ts`); and, in the
+  footprint critic and the playtest, the road loops the mask's 1 km line cuts through Marina di
+  Carrara (37 loops: 19 within 150 m that the bends cross, 18 longer), Zanego's cluster of houses at
+  x −15000 and the 60 s frame hitch. The road bridges' order, humps, the rail bed's hold of a
   footway's cut, the walls' opening and the traffic graph's clearance cleared the crossing, the
-  road's wall, the outline junction and the steep link it first listed ([Known data
-  limitations](../map.md#known-data-limitations)).
+  road's wall, the outline junction and the steep link it first listed.
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
   rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
@@ -165,7 +170,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
   margin) over the one below between points of the two within 3.99 m of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's and the coast's known limits (above) on Lunigiana,
+  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana,
   each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
   grade it crosses free between the vertices it shares with another way (micro-mapped crossings too
@@ -173,8 +178,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   limitations](../map.md#known-data-limitations)). The level rule (`onOneLevel`) is code, so a
   failure on a new part is the data's (a deck too low over what it crosses, a crossing a fit could
   clear) or the profiles' pass's: fix that for every crossing alike, never by listing a new part's
-  crossing but a known limit (above; the coast's one, 463589363 over 326011444, is a Lunigiana crossing now that
-  part 5, #21, brought the coast into the shipped map: [Checks and
+  crossing but a known limit (above; the coast's crossing on the test region, 463589363 over
+  326011444, cleared when part 5, #21, brought the coast into the shipped map, and `KNOWN` lists
+  none of the coast's: [Checks and
   tools](../map.md#checks-and-tools)).
 - A motorway keeps its grade, its carriageways and tracks their twins' level, every way its
   class's grade and every deck its clearance:
@@ -319,13 +325,12 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   5 land-cover cells; and Comano's, 3,437 of the 42,531,546 nodes of the play area before it, up to
   37.8 m and 8.99 m RMS, 2,555 of them in Bagnone's part, 720 in Fivizzano's and 162 in Aulla's,
   2,066 within 100 m of a seam and the rest on the chains its seams made whole, with 3 land-cover
-  cells; the coast's, along the A12 it makes whole into the A12/A15 junction at (−18152, −996), 931
-  nodes of the earlier parts' tile −10_−1, up to 1.6 m (1,377 and 5.1 m before the motorway pass was
-  fitted again when a bridge stood short over a road fitted after it, which kept the A15 at its
-  level under the A12's deck 84164887: [section
-  7](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
-  and 2 nodes, 0.6 m, and a land-cover cell at (−13564, −5884) by the rail bed's hold of a steps'
-  approach under a deck). Keep that list true when a part shows more, and treat any other move as a bug, since a
+  cells; and the coast's, 9,958 of the 47,576,688 nodes of the play area before it, up to 7.8 m and
+  0.53 m RMS (2,188 within 100 m of a seam, 3,180 farther than 3.2 km), with 841 land-cover cells:
+  the A12 it makes whole and the roads it makes whole across y −6100 and x −11500, the Parmignola's
+  width and the plain canals', and the A15 under the A12's deck 84164887 refitted at Sarzana's
+  junction ([What growing a region changes](../map.md#coast-issue-21) counts each). Keep that list
+  true when a part shows more, and treat any other move as a bug, since a
   part's data reaches the earlier parts only across the seams and through the z of the lines it
   makes whole. A line's core width never moves the ground: each piece is cored at its own width
   (`Spec.w` in `profiles.ts`), not its chain's widest, so a part that joins a wider piece onto a
@@ -385,8 +390,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
-- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.56 MB, Lunigiana's
-  −7_−3 by Sarzana, 562,801 B (2026-12-09; 562,885 B before Comano's part, 561,642 B before
+- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.57 MB, Lunigiana's
+  −7_−3 by Sarzana, 570,943 B (2026-12-09; 562,801 B before the coast's part, 562,885 B before
+  Comano's, 561,642 B before
   Bagnone's), where before Sarzana's
   part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
   fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
@@ -396,7 +402,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the
   line with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed
   section after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-  Lunigiana's line is 2,082,088 B with Comano's part (2026-12-09; 2,001,735 B with Bagnone's,
+  Lunigiana's line is 2,469,725 B with the coast's part (2026-12-09; 2,082,088 B with Comano's,
+  2,001,735 B with Bagnone's,
   2026-12-08, 1,850,520 B with Sarzana's, 2026-11-21, and 892,288 B with Aulla's) and
   Cesena's 340,523 B; with the parked spots, the farms, their centres and the lamps still on it
   (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's part and
@@ -445,7 +452,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
   on a production build, three runs): Lunigiana's is 206–207 MB at `?seed=1` with the coast's part
-  (2026-12-09; 270–271 MB on the same map before the graph's and the grids' cuts below), from 242 MB
+  (2026-12-09, first frame 0.66–0.79 s; 187 MB standing at Marinella and 194 MB at Luni; main's
+  build in the same runs 242–243 MB and 0.65–0.76 s; 270–271 MB on the same map before the graph's
+  and the grids' cuts below), from 242 MB
   with Comano's part (2026-12-09; 246 MB standing in Comano, after a teleport that alone holds about
   3 MB, 236 MB at Passo del Lagastrello and 221 MB on Monte Alto), 230 MB with Bagnone's part
   (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara), 209 MB with Sarzana's
