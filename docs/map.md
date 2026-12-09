@@ -2618,12 +2618,14 @@ the pieces where tracks meet (`rail-graph.ts`).
   (−21000.4, 23949.6), where the protected bed's cell, lowered under the deck, ends. A strip 1 m wide along the track now
   continues the bridge (the CTR's or an underpass's) to where the track stands `half` (w/2 + margin, 8.66 m) off the whole
   line, up to four times that, continuing a CTR bridge's square from where it ends and an underpass's from the crossing.
-- **A vertex a road shares with a rail bridge is no level crossing** (`level` in `rail-levels.ts`): OSM's bridge 695968769 (three
-  nodes, layer 1) at Villafranca-Bagnone shares its middle vertex with the service road 1164836137, which runs on the ground
-  under it (the 2023 orthophoto shows the track on its embankment over the road, beside the Torrente Bagnone). The build made
-  a level crossing of it, a box on a bridge (crossing 13: the road 0.0 m under the deck, its panel and stop lines over a
-  carriageway at the rail's own level). A level crossing is a vertex a road shares with at-grade rail; with a bridge or a
-  tunnel the road passes under or over, and keeps the clearance an underpass has.
+- **A vertex a road shares with a rail bridge is the road's own** (`underRail` in `rail-crossings.ts`): OSM's bridge 695968769
+  (three nodes, layer 1) at Villafranca-Bagnone shares its middle vertex with the service road 1164836137, which runs on the
+  ground under it (the 2023 orthophoto shows the track on its embankment over the road, beside the Torrente Bagnone). The road
+  took the rail's level there, a bump of 8 m in its profile (120.2, 128.5 and 122.7 m: 0.0 m under the deck), and the build
+  made a level crossing of it, a box on a bridge (crossing 13, its panel and stop lines over a carriageway at the rail's own
+  level). The roads at grade holding such a vertex now keep it between them under another id (`under:<id>`), and the rail
+  shares none: the road passes under the deck and keeps the clearance an underpass has. A road bridge or tunnel holding it joins
+  the deck, and it stays shared.
 - **A road OSM lays under the track** (`underRail` in `rail-crossings.ts`, before the conflation):
   a road on a lower `layer` than at-grade track it crosses with no node in common runs under it in a
   tunnel, though OSM tags none, and is then an underpass like any other. One does: the farm track
