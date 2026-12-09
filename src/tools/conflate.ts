@@ -598,14 +598,15 @@ export const conflateRail = (
     ...r,
     pts: roadPts[k]!.map((v) => (v.id === undefined ? v : (moves.get(v.id) ?? v))),
   }))
-  // A road OSM draws along the track keeps its lanes clear of it (`clearRoadsOfTrack`).
+  // A road OSM draws along the track keeps its lanes clear of it (`clearRoadsOfTrack`), but for the
+  // vertices the rail or a stream shares with it: the stream's line was placed above.
   const railIds = new Set(
     tracks.flatMap((t) => t.pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))),
   )
   const clear = clearRoadsOfTrack(
     placed,
     tracks.filter((t) => t.bridge !== true && t.tunnel !== true).map((t) => t.pts),
-    (id) => railIds.has(id),
+    (id) => railIds.has(id) || waterIds.has(id),
     moves,
   )
   const roads = placed.map((r, k) => ({ ...r, pts: clear[k]! }))
