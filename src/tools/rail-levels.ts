@@ -151,13 +151,23 @@ export const railLevels = ({ allRail, roads, water, wp, ground, zAt }: LevelsInp
   /**
    * The levels each road's fit keeps from the rail, by road, once the rail is profiled: what a
    * junction on a road not yet fitted keeps within reach of (`Graded.limits` in junction-reach.ts).
-   * A road under a rail bridge, or in a tunnel under the rail, keeps its clearance at the crossing.
+   * A road under a rail bridge, or in a tunnel under the rail, keeps its clearance at the crossing;
+   * a road bridge over the rail keeps UNDER_ROAD over it at both its ends, where its fit holds the
+   * bound (`Bound` in profiles.ts) and the deck runs straight between them. Without them, a junction
+   * a road fitted before the bridge set at the ground there was a pin the bridge's own fit could not
+   * raise: a oneway fitted before it by Pontremoli's station set the west end of Via Ai Cappuccini's
+   * bridge 285979342 at 236.9 m on the bank of the tracks' cutting, and the deck stood 3.42 m over
+   * the rail.
    */
   const roadLimits = (): Map<Linear, Array<Limit>> => {
     const out = new Map<Linear, Array<Limit>>()
     const add = (rd: Linear, limit: Limit) => out.set(rd, [...(out.get(rd) ?? []), limit])
     for (const { rl, rd, c, clear } of railRoad)
       add(rd, { s: c.sb, z: zAt(rl, c.sa) - clear, kind: "max" })
+    for (const { rl, rd, c } of roadRail) {
+      const z = zAt(rl, c.sa) + UNDER_ROAD
+      for (const s of [0, arcLengths(rd.pts).at(-1)!]) add(rd, { s, z, kind: "min" })
+    }
     return out
   }
   return { railRoad, roadRail, levels, roadBounds, railBounds, roadLimits }
