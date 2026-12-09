@@ -9,8 +9,9 @@ the largest 0.56 MB; see [Map files](#map-files)) and, beside the tiles, the ful
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
 compressed bytes; the overview's pixels are the same everywhere, its compressed bytes likewise with
-the same zlib), takes about 490 s and peaks at 2.91 GB resident with Comano's part
-([Pipeline](#pipeline); 385 s and 2.61–2.64 GB with Bagnone's, 260 s and stages ending at up to 2.23
+the same zlib), takes 824–886 s at a load average of 30–80 from other work and peaks at
+2.70–2.78 GB resident and 2.75 GB of footprint with the coast's part ([Pipeline](#pipeline); 490
+s and 2.91 GB with Comano's, 385 s and 2.61–2.64 GB with Bagnone's, 260 s and stages ending at up to 2.23
 GB with Sarzana's, 325 s and 2.59 GB with Aulla's, 125 s and 2.68 GB before it). V8's `Math.sin`,
 `cos`, `tan`, their inverses, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `atanh`, `exp`, `expm1`,
 `log`, `log1p`, `log10` and `**` (but squaring) return other last bits on arm64 than on x64 (Node
@@ -487,6 +488,15 @@ so its peak is one phase's working set plus what that phase hands on:
 | world | `build-world.ts` | 9–12 | the clearance indexes the spawns and the graph's dead ends are checked against |
 | output | `build-output.ts`, `tile-map.ts`, `tile-vectors.ts`, `bake-landings.ts`, `bake.ts` | the map put together, its land cover, the cut, the bake, the files | the sources, the terrain and the world, once the map is put together, before the cut |
 | overview | `overview.ts`, `paint-raster.ts`, `png.ts` | the full map's picture, from the built map's vectors ([The overview](#the-overview)) | its pixels |
+
+A phase that has gone out of scope is still garbage until V8 collects it, and with the heap's slow
+growth that came after the next phase had begun to fill the resident set: `collect()` (`collect.ts`)
+runs a full collection at each seam in `build-map.ts` (after the sources, the profiles, the terrain
+and the world), in `build-world.ts` (after the walls, the trees and the verges), before the DTM's
+cells are filled, after the tile pass and the catchments' flood, and between the trees' scatter and
+their merge; the build's maximum resident set size fell from 2.74–3.14 GB to 2.70–2.78 GB and its
+peak footprint from 2.95–3.02 to 2.75 GB, with the same bytes (build standards:
+[docs/standards/map.md](standards/map.md)).
 
 The DTM is the one input two phases read (the sources take the water's widths from it), so
 `build-map.ts` hands it from one to the other in a function of its own (`sourcesAndProfiles`) that
@@ -2817,8 +2827,10 @@ play area the map's nodes run from −2.5 m (the bed of a flooded quarry's lake 
 water at 0.5 m, at (−13928, −7904), tile −7_−4, in Sarzana's part) to 1900.1 m (Monte Alto, at
 (4496, 17720), tile 2_8, in Comano's part; Monte Sillara's 1858.8 m, at (−5340, 22840), tile
 −3_11, in Bagnone's part, was the top before it, and Cima Belfiore's 1856.4 m, at (9224, 12616),
-tile 4_6, before that), and over the listed tiles from −11.0 m, the Gulf of La Spezia's floor at
-(−22856, −8500) beyond the play area (2026-11-21; from 18.1 m on the Magra plain at (−11500, −5920),
+tile 4_6, before that), and over the listed tiles from −16.0 m, the sea floor off Lerici at (−15248, −15000)
+in the coast's tiles (2026-12-09; 293,204 listed nodes stand under −15 m, all in x −16000…−12160 by
+y −15000…−12372, whole decimetres, the survey's own 15–18 m isobaths; −11.0 m, the Gulf of La
+Spezia's floor at (−22856, −8500) beyond the play area, before) (2026-11-21; from 18.1 m on the Magra plain at (−11500, −5920),
 tile −6_−3, in play with Aulla's part) to 2018.3 m, the Alpe di Succiso at (5244, 19000) in tile
 2_9, in Emilia-Romagna beyond the play area (2026-12-09; 1894.9 m, the summit of Monte La Nuda at
 (8588, 13284) in tile 4_6, before Comano's part, and 1856.4 m before Bagnone's, whose box took the
@@ -5492,9 +5504,9 @@ held 206 tests in 72 files, 201 passing and the 3x's 5 skipped.
 in `src/tools/map-file.ts` joins its tiles back into one heightmap, wall list, tree list, land cover
 and list of each layer of vectors, every feature once, in the whole map's order, each road its
 attributes and its line), as `rail.map-test.ts`, `railway.map-test.ts` and `clearance.map-test.ts`
-read it: heightmap coverage (every listed node over −15 m and under 1900 m, whole decimetres: the
-lowest the Gulf of La Spezia's floor in Sarzana's box, beyond its play area, −11.0 m at (−22856,
-−8500), none as low as the −71.8 m junk Emilia-Romagna's DTM gives outside its region; over 10 m
+read it: heightmap coverage (every listed node over −20 m and under 2030 m, whole decimetres: the
+lowest the sea floor off Lerici in the coast's tiles, −16.0 m at (−15248, −15000), the Gulf of La
+Spezia's in Sarzana's box, beyond its play area, −11.0 m at (−22856, −8500), none as low as the −71.8 m junk Emilia-Romagna's DTM gives outside its region; over 10 m
 before Sarzana's part), spawns clear of walls and off traffic lanes (a spot's walls read on its
 ground's level, as the build's clearance and the game's bodies meet them: Aulla's spot by Via Chiosi
 (−13593.1, 4595.9) lies under the A15's twin viaducts 136414829 and 311245878, between their
@@ -5839,9 +5851,13 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
 - `src/tools/__tests__/terrain-seams.map-test.ts`: the seams between the terrain's sources (issue
   #10), read from the DTM fetch-rt wrote (the tiles' files with each cell's source, or a test
   region's `dtm-src.bin`) on the build's own 4 m grid (`dtmDem`'s nodes, each the mean of a 5 m
-  square), over Lunigiana's listed tiles (the 9 pairs of sources that meet there: Liguria's DTM's
+  square), over Lunigiana's listed tiles (the 10 pairs of sources that meet there: Liguria's DTM's
   with the LiDAR and the 10 m DTM since Fosdinovo's part, and with the sea since Sarzana's, at the
-  Gulf of La Spezia's corner of its tiles, beyond its play area), Monte Sillara's summit there (the
+  Gulf of La Spezia's corner of its tiles, beyond its play area; and the 10 m DTM's with the sea
+  since the coast's part, where Massa-Carrara's 10 m DTM meets it at 0 m east of the Parmignola:
+  2,437 seams, the worst 0.04 m over the steps round it, 2026-12-09, on the build of
+  9154d95cb7d7a56b, which no step over 1 m except the two scarps below leaves, the 10 m DTM by the
+  surface model 0.70 m, by Liguria's DTM 0.44 m and the LiDAR by Liguria's 0.61 m at most), Monte Sillara's summit there (the
   highest node within 100 m of (−5336, 22825) within 5 m of its 1861 m; on the retired test region's
   terrain it stood at 1859.4 m, on Lunigiana's at 1858.8 m, on the bent 10 m DTM), and the coast
   test region ([Test regions](#test-regions)); the Sarzana test region's seam, the LiDAR's 0.34 km²
