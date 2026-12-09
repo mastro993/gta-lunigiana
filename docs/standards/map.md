@@ -318,7 +318,10 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   5 land-cover cells; and Comano's, 3,437 of the 42,531,546 nodes of the play area before it, up to
   37.8 m and 8.99 m RMS, 2,555 of them in Bagnone's part, 720 in Fivizzano's and 162 in Aulla's,
   2,066 within 100 m of a seam and the rest on the chains its seams made whole, with 3 land-cover
-  cells). Keep that list true when a part shows more, and treat any other move as a bug, since a
+  cells; and Pontremoli's, 11,180 of the 47,582,060 nodes of the play area before it, up to 11.2 m
+  and 0.790 m RMS, 7,998 in Bagnone's part (x −13500…−12316), 1,565 in Aulla's and 1,617 in
+  Sarzana's, 2,642 within 100 m of a new seam, with 503 land-cover cells, 494 of them in Bagnone's
+  part). Keep that list true when a part shows more, and treat any other move as a bug, since a
   part's data reaches the earlier parts only across the seams and through the z of the lines it
   makes whole. A line's core width never moves the ground: each piece is cored at its own width
   (`Spec.w` in `profiles.ts`), not its chain's widest, so a part that joins a wider piece onto a
@@ -377,16 +380,16 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   Lunigiana and fails where two of different sources (by the id's slot, `survey-ids.ts`), or an
   old-schema ruin ring and an `AE_a` unit of its own sheet, share half the smaller one's area or
   more (331 such pairs stood side by side with Fosdinovo's part, #18, and 442 with Aulla's, #19; 553
-  stand with Sarzana's, #20, 588 with Bagnone's, #22, of 83,647 buildings, and 600 with Comano's,
-  #23, of 86,458). The build drops a
+  stand with Sarzana's, #20, 588 with Bagnone's, #22, of 83,647 buildings, 600 with Comano's,
+  #23, of 86,458, and 748 with Pontremoli's, #24, of 102,667). The build drops a
   later source's copy by that share (`apartFrom` in `overlap.ts`): a centroid test had kept the
   later copy of any building lying outside its own source's mapped area, and 70 pairs failed before
   it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
-- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.56 MB, Lunigiana's
-  −7_−3 by Sarzana, 562,801 B (2026-12-09; 562,885 B before Comano's part, 561,642 B before
-  Bagnone's), where before Sarzana's
+- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.58 MB, Lunigiana's
+  −7_−3 by Sarzana, 584,450 B (2026-12-09; 562,801 B before Pontremoli's part, 562,885 B before
+  Comano's, 561,642 B before Bagnone's), where before Sarzana's
   part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
   fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
   `src/sim/map/format/tile-file.ts`), never on its line: with them on it (format version 6) the
@@ -395,61 +398,66 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the
   line with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed
   section after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-  Lunigiana's line is 2,082,088 B with Comano's part (2026-12-09; 2,001,735 B with Bagnone's,
-  2026-12-08, 1,850,520 B with Sarzana's, 2026-11-21, and 892,288 B with Aulla's) and
-  Cesena's 340,523 B; with the parked spots, the farms, their centres and the lamps still on it
-  (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's part and
-  the graph, the lanes and the residents too (format version 5) 8,319,700 B.
+  Lunigiana's line is 2,427,812 B with Pontremoli's part (2026-12-09; 2,082,088 B with Comano's,
+  2,001,735 B with Bagnone's, 2026-12-08, 1,850,520 B with Sarzana's, 2026-11-21, and 892,288 B with
+  Aulla's) and Cesena's 340,524 B; with the parked spots, the farms, their centres and the lamps
+  still on it (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's
+  part and the graph, the lanes and the residents too (format version 5) 8,319,700 B.
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.91 GB resident with Comano's part (2026-12-09,
-  `/usr/bin/time -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the
-  end of the railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns
-  (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB),
-  from 3.14 and 3.29 GB at the
-  end of the water stage on the part's first build, whose box grew by three fifths for a sixth more
-  data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB (2026-11-21,
-  three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the grid's nodes
-  works on the listed tiles' and leaves the box's others alone (the catchments' flood holds no node
-  outside the listed tiles but those beside one: pushing every one took 0.7 GB with Bagnone's box),
-  and the DTM holds each row's span of the tiles' cells, not the box's. What grows with the box is
-  held in typed arrays at the fewest bytes that keep its values bit for bit (the finished grid in
-  decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each in one byte), by
-  the phase that reads it and no longer: macOS's allocator keeps large freed arrays resident for
-  reuse (0.4–0.6 GB of them through the build, the walls' four of 73 MB among them before they
-  shared a byte a cell). The allocator keeps the last 64 or so blocks it freed of 1 MB or more, up
-  to 0.7 GB (`MallocLargeCache=0` shows the live peak), so an array of 1 MB or more that a phase
-  lets go is made with `unmapped` (`unmapped.ts`: over a WebAssembly memory, which V8 unmaps when it
-  collects the array, and never one whose `buffer` is read whole): the DTM and its source codes, the
-  uncarved grid, the catchments' arrays, the walls' blocked cells, the platforms' masks and depths,
-  the indexes' buckets and their grown copies. A pass over the tiles' windows reuses one buffer for
-  them (`windowBuffer`), and `lap` in `build-map.ts` collects the heap at each stage's end, so the
-  memory of what a stage let go is back before the next one's arrays. A running function holds
-  everything it declares until it returns: the ground over the finished terrain is declared in a
-  function of its own (`solid`, which builds the walls, the trees and the graph), and the catchments'
-  routing in one, so each node's owner is made after it. The trees stay in a part for each tile
-  (merged they were held twice over), and the DTM is the first thing read, so its source codes go
-  before the heap fills. What a phase hands on to one that reads it later is held deflated (the
-  cut's tiles, through the bake and the write); a stage's indexes hold what its queries reach
+  footprint is pnpm's own): Lunigiana's peaked at 2.74 and 2.76 GB resident (2.67 and 2.58 GB of
+  footprint) with Pontremoli's part (2026-12-09, two builds of 72f898643b9ef21f in 703.9 and 787.8
+  s, `/usr/bin/time -l node --heap-growing-percent=20 src/tools/build-map.ts`, the prints peaking at
+  2,441 MB at the end of the rail stage and at 2,563 MB at the end of the spawns), from 3.00 and
+  3.19 GB on the part's first build (258 tiles listed, before the memory work below and before
+  Comano's part was merged in), at 2.91 GB resident with Comano's part (2026-12-09, `/usr/bin/time
+  -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the end of the
+  railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns (2026-12-08, two
+  builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB), from 3.14 and 3.29 GB
+  at the end of the water stage on the part's first build, whose box grew by three fifths for a
+  sixth more data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB
+  (2026-11-21, three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the
+  grid's nodes works on the listed tiles' and leaves the box's others alone (the catchments' flood
+  holds no node outside the listed tiles but those beside one: pushing every one took 0.7 GB with
+  Bagnone's box), and the DTM holds each row's span of the tiles' cells, not the box's. What grows
+  with the box is held in typed arrays at the fewest bytes that keep its values bit for bit (the
+  finished grid in decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each
+  in one byte), by the phase that reads it and no longer: macOS's allocator keeps large freed arrays
+  resident for reuse (0.4–0.6 GB of them through the build, the walls' four of 73 MB among them
+  before they shared a byte a cell). The allocator keeps the last 64 or so blocks it freed of 1 MB
+  or more, up to 0.7 GB (`MallocLargeCache=0` shows the live peak), so an array of 1 MB or more that
+  a phase lets go is made with `unmapped` (`unmapped.ts`: over a WebAssembly memory, which V8 unmaps
+  when it collects the array, and never one whose `buffer` is read whole): the DTM and its source
+  codes, the uncarved grid, the catchments' arrays, the walls' blocked cells, the platforms' masks
+  and depths, the indexes' buckets and their grown copies. A pass over the tiles' windows reuses one
+  buffer for them (`windowBuffer`), and `lap` in `build-map.ts` collects the heap at each stage's
+  end, so the memory of what a stage let go is back before the next one's arrays. A running function
+  holds everything it declares until it returns: the ground over the finished terrain is declared in
+  a function of its own (`solid`, which builds the walls, the trees and the graph), and the
+  catchments' routing in one, so each node's owner is made after it. The trees stay in a part for
+  each tile (merged they were held twice over), and the DTM is the first thing read, so its source
+  codes go before the heap fills. What a phase hands on to one that reads it later is held deflated
+  (the cut's tiles, through the bake and the write); a stage's indexes hold what its queries reach
   (`nearBoxes`), and a deck's fields the nodes within reach of its segments (`bandOf`); a bake whose
   items read the tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles
   decoded; and no `TypedArray.from` maps a grid, which lists every node first. `pnpm map` gives node
   `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
   it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is 242 MB at `?seed=1` with Comano's part
+  on a production build, three runs): Lunigiana's was 242 MB at `?seed=1` with Comano's part
   (2026-12-09; 246 MB standing in Comano, after a teleport that alone holds about 3 MB, 236 MB at
-  Passo del Lagastrello and 221 MB on Monte Alto), from 230 MB with Bagnone's part (2026-12-08;
-  232–233 MB standing at Bagnone and 214 MB at Monte Sillara), from 209 MB with
-  Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). What the game builds at load from the
-  whole map grows with every part: the road graph, the lookups over it and the static grids over the
-  whole map's box. So a new table per node or per edge goes in a typed array, and a set of edges is
-  a byte per edge (`isTrafficEdge`), never a `Set`; a lookup works out from `graph.nodes` what it
-  can, with nothing built per edge, rather than store it; and a build lets go of its scratch before
-  a closure keeps it. `graph.nodes` and `graph.edges` are still an object per node and per edge, and
-  `graph.adjacency` an array per node, the next cuts to make. The cuts that took the start from 216
-  to 160–161 MB, with Aulla's part, are in [architecture.md](../architecture.md#start-up).
+  Passo del Lagastrello and 221 MB on Monte Alto; not yet measured with Pontremoli's part), from 230
+  MB with Bagnone's part (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara),
+  from 209 MB with Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). What the game builds at
+  load from the whole map grows with every part: the road graph, the lookups over it and the static
+  grids over the whole map's box. So a new table per node or per edge goes in a typed array, and a
+  set of edges is a byte per edge (`isTrafficEdge`), never a `Set`; a lookup works out from
+  `graph.nodes` what it can, with nothing built per edge, rather than store it; and a build lets go
+  of its scratch before a closure keeps it. `graph.nodes` and `graph.edges` are still an object per
+  node and per edge, and `graph.adjacency` an array per node, the next cuts to make. The cuts that
+  took the start from 216 to 160–161 MB, with Aulla's part, are in
+  [architecture.md](../architecture.md#start-up).
 - A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
   lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
   tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
