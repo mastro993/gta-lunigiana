@@ -50,17 +50,31 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // layer -1 under Cattognana's houses (1162993762). Of their ends 4 are mouths, the SS665's 2
   // portals and 2 housed; the rest end on another way in the bore (tunnels 400 -> 406, passages 149 -> 153, metres 10640 -> 10718, walls 30408 -> 30560, mouths 457
   // -> 461, portals 42 -> 44, housed 124 -> 126).
+  // The coast's part (issue #21) brought 46 tunnels, 619 m (drawn and looked at in the browser, 2026-12-09:
+  // the head walls at (-11152, -10020) and (-8005, -11980) square on the A12's embankment, the crowded
+  // mouth at (-9368, -9428), the low one at Luni's subway (-9083, -9689), a house-covered one at
+  // (-5126, -9517)): 26 building passages (20 footways and
+  // paths, 6 service roads: Castelnuovo Magra's (-9000, -7000), Ortonovo's (-5100, -9500),
+  // Montemarcello's (-13100, -12860) and Luni Mare's) and 20 others, the roads and tracks under the
+  // embankments of the A12 and the Genova-Pisa (the Luni subway 316839392 and the footway under Via
+  // Palmiro Togliatti 757275375 among them). Of their 40 mouths 14 are head walls, on 9 roads (the
+  // tracks 204103253, 204103255, 204103645 and 281573092, the service road 204103382, the
+  // unclassified 126255580, 135653677 and 205932312 and the residential 204102651), and 26 open: 8
+  // under a house, 14 under too low a bank and 4 crowded; no portal. The terrain the part moved
+  // changes two earlier mouths: a portal is a head wall, 1364364910's at (-18099, -1036), where the
+  // ground over it moved by up to 1.05 m (portals 44 -> 43, heads 44 + 14 + 1), and an open one
+  // went from low to crowded (low 225 + 14 - 1, crowded 20 + 4 + 1). The walls grow by 1287 triangles.
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 406,
-    passages: 153,
-    metres: 10718,
-    walls: 30560,
-    mouths: 461,
-    portals: 44,
-    heads: 44,
+    tunnels: 452,
+    passages: 179,
+    metres: 11337,
+    walls: 31847,
+    mouths: 501,
+    portals: 43,
+    heads: 59,
     buried: 2,
-    housed: 126,
-    low: 225,
-    crowded: 20,
+    housed: 134,
+    low: 238,
+    crowded: 25,
   })
 })
