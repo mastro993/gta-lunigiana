@@ -402,7 +402,7 @@ export const checkLevels = ({ lines, boxes, holds }: RailwayPart): void => {
 
 /**
  * Each of `boxes`: stop lines 3.5–4 m from the nearest track, arms on the right spanning the road,
- * a foot crossing armless; each traffic step into one (at least `least`) leading in.
+ * a foot crossing and a box over track no line runs armless; each traffic step into one (at least `least`) leading in.
  */
 export const checkBoxes = (boxes: ReadonlyArray<number>, least: number): void => {
   const near = (x: number, y: number) => {
@@ -418,6 +418,9 @@ export const checkBoxes = (boxes: ReadonlyArray<number>, least: number): void =>
   for (const i of boxes) {
     const c = CROSSINGS[i]!,
       width = MAP.roads[c.road]!.w
+    // A road over track no line runs (a yard's siding or loop: the record names no line) has nothing to close it: armless, like a foot crossing.
+    if (MAP.railway.crossings[i]!.line < 0)
+      assert.ok(c.walk, `box ${i}: no line runs there, yet it has arms`)
     if (c.walk) {
       assert.deepEqual(c.approaches, [])
       continue
@@ -487,7 +490,7 @@ export const checkPairs = (boxes: ReadonlyArray<number>): void => {
         )
         if (back >= 20 && on) {
           const { x, y } = graph.nodes[node]!
-          return [[real, { road: real.road, nodes: [node], x, y, line: -1, s: -1 }]]
+          return [[real, { road: real.road, nodes: [node], x, y, line: real.line, s: real.s }]]
         }
       }
     }
