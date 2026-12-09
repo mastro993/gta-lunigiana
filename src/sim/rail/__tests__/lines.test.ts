@@ -106,7 +106,8 @@ test("lines: past a terminal a line runs its stored run-out out to the run-out's
     [pointAt(bore, bore.start).x, pointAt(bore, bore.start + 1).tunnel],
     [bore.start, true],
   )
-  assert.deepEqual(bore.tunnels, [{ from: bore.start, to: 1000 }])
+  // The track straight on past its end stays in the bore.
+  assert.deepEqual(bore.tunnels, [{ from: bore.start, to: bore.end }])
 })
 
 // Regression: the Pontremolese's lines leave the north edge (−22145.6, 26000) in a tunnel, the hill 48.9 m over the bed, with no
@@ -160,7 +161,8 @@ test("lines: a point's place, heading over 5 m, grade and what it runs on; the c
     tunnel = pointAt(line, 200)
   assert.deepEqual([bridge.x, bridge.y, bridge.bridge, tunnel.tunnel], [100, 25, true, true])
   assert.ok(Math.abs(bridge.angle - Math.PI / 2) < 1e-9)
-  assert.deepEqual(line.tunnels, [{ from: 150, to: 250 }])
+  // It ends in its tunnel, and the track runs on in it.
+  assert.deepEqual(line.tunnels, [{ from: 150, to: line.end }])
   // Clamped at the run-outs' ends.
   assert.deepEqual(pointAt(line, -5000).x, line.start)
   // A 300 m curve, sampled every 2 m.

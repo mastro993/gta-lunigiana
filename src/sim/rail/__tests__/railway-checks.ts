@@ -195,7 +195,13 @@ export const checkTerminals = (lines: ReadonlyArray<number>): void => {
       assert.ok(Math.abs(Ops.hypot(far.x - x, far.y - y) - (need - d)) < 1e-6)
       if (need - d > 2 * CHORD) assert.ok(Math.abs(far.angle - half.angle) < 1e-9)
       assert.equal(far.z, z)
-      assert.ok(!far.bridge && !far.tunnel && !half.bridge && !half.tunnel)
+      // At grade, but in the bore where the track it runs on from is one (the north terminals leave in a tunnel).
+      const last =
+        MAP.railway.lines[line.index]!.runOuts[which].at(-1) ??
+        MAP.rail[(which === 0 ? pieces[0]! : pieces.at(-1)!).rail]!
+      assert.ok(!far.bridge && !half.bridge)
+      assert.equal(far.tunnel, last.tunnel === true)
+      assert.equal(half.tunnel, last.tunnel === true)
     }
   }
 }

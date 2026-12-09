@@ -177,10 +177,26 @@ export const makeLine = (
     end = length + after
   speeds[0] = { ...speeds[0]!, from: start }
   speeds[speeds.length - 1] = { ...speeds.at(-1)!, to: end }
-  const head = runOn(xs, ys, zs[0]!, outs[0], before, CHORD),
+  const head = runOn(
+      xs,
+      ys,
+      zs[0]!,
+      outs[0],
+      before,
+      CHORD,
+      levelOf(pieces[0] ?? { pts: [], z: [] }),
+    ),
     tail = terminus
       ? { x: [], y: [], z: [], d: [], level: [] }
-      : runOn(xs.toReversed(), ys.toReversed(), zs.at(-1)!, outs[1], after, CHORD)
+      : runOn(
+          xs.toReversed(),
+          ys.toReversed(),
+          zs.at(-1)!,
+          outs[1],
+          after,
+          CHORD,
+          levelOf(pieces.at(-1) ?? { pts: [], z: [] }),
+        )
   const m = head.x.length,
     n = m + xs.length + tail.x.length
   const s = new Float64Array(n),
