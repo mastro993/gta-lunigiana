@@ -3068,11 +3068,13 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   17534), the Orsara 9.5 at (−24700, 17090) and the Betigna 7.5 at (−24700, 24115); over the north
   edge at y 26000 the Fiume Magra 54.1 at (−19538), whose source stands at (−16580, 29042) and whose
   ridge's water east of it comes down the valley, the Torrente Verde 47.5 at (−22000), the Magriola
-  22.8 at (−19920) and the Pilaca's two arms 3.0 at (−23296) and 2.0 at (−24014). Under 1 km² and
+  22.8 at (−19920) and the Pilaca 3.0 at (−23296). Under 1 km² and
   left out: the Fosso di Cambertano's 0.91 and the Torrente Dorgia's 0.93 at x −24000, the Canale
   dei Boschi's 0.75 and the Mangiola's 0.72, and the Caprio's 0.8 at y 26000. The Torrente
-  Cappelletto's 1.30 at (−24000, −4770) and an unnamed stream's 5.2 that comes back in at (−24000,
-  9530) have no piece in the play area, as the Dorgia's before them. The Torrente Taverone brought
+  Cappelletto's 1.30 at (−24000, −4770), an unnamed stream's 5.2 that comes back in at (−24000,
+  9530) and the Pilaca's second arm's 2.0 at (−24014, 26000) have no piece in the play area to
+  carry them, as the Dorgia's before them (the arm's only piece, OSM way 788274864, runs 82 m along
+  y 26000 and reads 0.04 km²). The Torrente Taverone brought
   55.2 at (−2435, 14000), the last of five crossings by which it winds along y 14000 from x −2033:
   33.7 its own, and what meets it east of x −4500: its upper branch (OSM's "Torrente Taverone" too,
   13.1 across x −4000 at y 15884), the Torrente Taponecco (4.8 at y 18439), the Rio di Monselvano
@@ -5935,7 +5937,10 @@ km² the Autorità di bacino gives it; the Vara's 556.6 where the outline cuts i
 edge) and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,633.0 ± 5 leaving at y
 −8500,
 under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` lists in play
-and reading its area, at least what it brings, on some piece (the Torrente Dorgia's entry, whose
+and reading its area, at least what it brings, on the piece that starts within 10 m of its point
+(an entry beyond the outline has none, and stands alone under its name; the name's largest area
+let the Pilaca's second arm, whose one piece reads 0.04 km², hide behind the first's 3.0 until
+issue #24's review; the Torrente Dorgia's entry, whose
 water all runs down La Spezia's side outside the mask, failed it, where the build had added its 1.8
 km² nowhere, and so did the Magra's, the Taverone's and the Rosaro's at y 13000 once Bagnone's part
 grew the grid past them, the last two entries gone with Comano's part, and the Vara's, the Durasca's
@@ -8948,7 +8953,7 @@ longer lucido:
   part (the box and the notch it filled moved the old entries inside the grid, where the Magra's
   418.2, the Torrente Bagnone's 58.7 among them, and the Vara's, the Durasca's, the Cambertano's and
   the Gorda's came in nowhere) over the north edge at y 26000 the Magra 54.1, the Verde 47.5, the
-  Magriola 22.8 and the Pilaca's two arms 3.0 and 2.0, and over the west edge the Vara 552.6, the
+  Magriola 22.8 and the Pilaca 3.0, and over the west edge the Vara 552.6, the
   Gordana 37.6, the Teglia 13.3, the Orsara 9.5, the Betigna 7.5 and the Durasca 7.2; the Taverone's
   55.2 and the Rosaro's 9.5 came in across the notch north of y 14000 until Comano's part (issue
   #23) made it ground, and the Taverone and the Rosaro are the grid's own now. The Magra comes into
@@ -8965,8 +8970,8 @@ longer lucido:
   y 3900. The Vara and the streams over the west edge (issue #20, remeasured with issue #24 at x
   −24000 and −24700 on Liguria's DTM averaged to 10 m, the Toscana 10 m DTM and OSM's water burned
   in) leave out the streams under 1 km² (the Fosso di Cambertano's 0.91, the Torrente Dorgia's 0.93
-  and the Caprio's 0.8), the Torrente Cappelletto's 1.30 and an unnamed stream's 5.2 that have no
-  piece in the play area, the 3.7 km² over the south edge and the 0.6 over the tiles' south edge
+  and the Caprio's 0.8), the Torrente Cappelletto's 1.30, an unnamed stream's 5.2 and the Pilaca's
+  second arm's 2.0 that have no piece in the play area to carry them, the 3.7 km² over the south edge and the 0.6 over the tiles' south edge
   east of x −10000 ([section
   6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
 - **Fivizzano's permanent edges cut the Serchio side.** Its edges in Minucciano and Sillano

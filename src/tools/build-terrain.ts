@@ -70,11 +70,13 @@ import {
  * x −53130), the Durasca 7.2, the Torrente Gordana 37.6 (its last crossing, after two that lose it
  * again), the Teglia 13.3, the Orsara 9.5 and the Betigna 7.5; over the north edge, y 26000, the
  * Magra 54.1 (down from its source at (−16580, 29042) and the ridge east of it), the Torrente Verde
- * 47.5, the Magriola 22.8 and the Pilaca's two arms 3.0 and 2.0. Left out: streams under 1 km²
+ * 47.5, the Magriola 22.8 and the Pilaca 3.0. Left out: streams under 1 km²
  * (the Fosso di Cambertano's 0.91 and the Torrente Dorgia's 0.93 at x −24000, the Caprio's 0.8,
- * the Canale dei Boschi's 0.75, the Mangiola's 0.72), and the Torrente Cappelletto's 1.30 and a
- * stream OSM leaves unnamed that comes back in at (−24000, 9530) with 5.2, neither with a piece in
- * the play area (as the Torrente Dorgia's before them).
+ * the Canale dei Boschi's 0.75, the Mangiola's 0.72), and the Torrente Cappelletto's 1.30, a
+ * stream OSM leaves unnamed that comes back in at (−24000, 9530) with 5.2 and the Pilaca's second
+ * arm's 2.0 at (−24014, 26000), none with a piece in the play area to carry it (as the Torrente
+ * Dorgia's before them): the only piece there, OSM way 788274864, runs 82 m along y 26000 and
+ * reads 0.04 km².
  * Comano's part (issue #23) filled the notch from x −4000 to 10000 up to y 24000, so the Torrente
  * Taverone's 55.2 at (−2435, 14000) and the Torrente Rosaro's 9.5 at (4879, 14000), which came in
  * across it, are the grid's own ground now and their entries are gone (an entry off the grid's edge
@@ -107,7 +109,6 @@ export const OFF_MAP: ReadonlyArray<{
   { name: "Torrente Verde", at: [-22000, 26000], km2: 47.5 },
   { name: "Torrente Magriola", at: [-19920, 26000], km2: 22.8 },
   { name: "Torrente Pilaca", at: [-23296, 26000], km2: 3.0 },
-  { name: "Torrente Pilaca", at: [-24014, 26000], km2: 2.0 },
 ]
 
 /** The finished terrain and what is read from it. */

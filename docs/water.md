@@ -144,12 +144,13 @@ follow from the discharge per km², q.
   mouth. Their flows per km² are the Aulella's at Soliera too. Over the west edge (x −24000 below y
   10000, x −24700 above) come in, besides the Vara, the Durasca with 7.2, the Torrente Gordana 37.6,
   the Teglia 13.3, the Orsara 9.5 and the Betigna 7.5, and over the north edge (y 26000) the Magra's
-  54.1, the Torrente Verde 47.5, the Magriola 22.8 and the Pilaca's 3.0 and 2.0, each at its own
+  54.1, the Torrente Verde 47.5, the Magriola 22.8 and the Pilaca's 3.0, each at its own
   crossing; the streams under 1 km² (the Fosso di Cambertano's 0.91, the Torrente Dorgia's 0.93, the
-  Caprio's 0.8) are left out, and so are the Torrente Cappelletto's 1.30 and an unnamed stream's
-  5.2, which have no piece in the play area, as the Dorgia's 1.8 before them: listed, they were
-  added to no water and nothing failed, and `water.map-test.ts` checks that every stream `OFF_MAP`
-  brings in is in play and reads its area. The 3.7 km² that come in over the south edge (y −8500)
+  Caprio's 0.8) are left out, and so are the Torrente Cappelletto's 1.30, an unnamed stream's 5.2
+  and the Pilaca's second arm's 2.0 at (−24014, 26000), which have no piece in the play area to
+  carry them (the arm's one piece reads 0.04 km²), as the Dorgia's 1.8 before them: listed, they
+  were added to no water and nothing failed, and `water.map-test.ts` checks that every stream
+  `OFF_MAP` brings in is in play and reads its area at the piece that starts at its point. The 3.7 km² that come in over the south edge (y −8500)
   come down no stream over 1 km² that OSM maps, and are left out too.
 - **The channel** (`channelOf`, `channel.ts`): as wide as the water (`Water.w`), its bed the terrain
   drawn under the centreline (except under an at-grade road, where it stays `depth`/2 under the
