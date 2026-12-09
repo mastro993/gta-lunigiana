@@ -2541,8 +2541,8 @@ the pieces where tracks meet (`rail-graph.ts`).
   stay), the stretch round it, 250 m either side or up to the nearest vertex the survey holds, is replaced by `smoothGap`'s
   spline at 215 m with a fit 100 times as stiff (`fit` 10⁻²: the plain fit spread the bend to 230 m but lay 2.9 m off OSM, this
   one 0.6 m), and left as OSM drew it where the spline would stray more than 1.5 m (`ROUND_OFF`): a 20° kink between 500 m
-  straights stays for `roundCorners`' arc. The Pontremolese's tightest bend there is now 209.6 m (lines 1 and 2) and 211.5 m
-  (lines 3 and 4), the Lucca–Aulla line's 212.2 m, the CTR's own, unchanged.
+  straights stays for `roundCorners`' arc. The Pontremolese's tightest bend there is now 209.6 m (lines 1 and 2), 211.9 m
+  (line 3) and 211.5 m (line 4), the Lucca–Aulla line's 212.2 m, the CTR's own, unchanged.
 - **Bridges keep what they span** (`rail-spans.ts`): moving a bridge sideways by d slides each
   crossing along it by d·cot θ. A river or road that was under a bridge stays under it, and the
   bridge reaches past it as far as the cells the at-grade track beyond cannot take: a wide stream's
