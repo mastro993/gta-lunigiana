@@ -44,17 +44,27 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // 400, passages 140 -> 149, metres 10295 -> 10640, walls 29768 -> 30408, mouths 427 -> 457,
   // housed 105 -> 124, low 214 -> 225; walls were 30450 on the part's build before its streams'
   // widths and the lakes' fix moved the ground over some bores).
+  // Pontremoli's part (issue #24) brought 97 tunnels, 42 of them passages, 2570 m and 102 mouths: 32
+  // portals more, 7 head walls, 1 buried, 10 housed, 47 low and 5 crowded (looked at drawn in the
+  // browser at 8 texels a metre): head walls under the A15's embankment for a secondary road's bore at
+  // (-18868, 21492) and Via Casello's at (-17415, 19770); portals on the paths' tunnels by Cavezzana
+  // Gordana (x -23800...-23000, y 22800...22900) and on a track's at (-20757, 23095); the SS62's three
+  // ways under the station's tracks, about 220 m, whose ends meet inside the bore (no mouth at the
+  // joints), crowded at the north mouth (-19621, 24416) and open at the south one (-19673, 24212),
+  // where an unclassified road at grade stands 8 m over the bore 3 m past its face; and the passages
+  // under the old towns' houses. The A15's tunnels that end on the box's north edge, y 26000, have no
+  // mouth there (a line runs on past the play area's edge).
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 400,
-    passages: 149,
-    metres: 10640,
-    walls: 30408,
-    mouths: 457,
-    portals: 42,
-    heads: 44,
-    buried: 2,
-    housed: 124,
-    low: 225,
-    crowded: 20,
+    tunnels: 497,
+    passages: 191,
+    metres: 13210,
+    walls: 37843,
+    mouths: 559,
+    portals: 74,
+    heads: 51,
+    buried: 3,
+    housed: 134,
+    low: 272,
+    crowded: 25,
   })
 })
