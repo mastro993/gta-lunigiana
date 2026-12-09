@@ -391,17 +391,7 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     })
     return [...crossed, ...level]
   }
-  /** The roads a bridge rises over from their natural level though they are fitted after it (`rise`). */
   const risen = new Set<Linear>()
-  /**
-   * The chains of one pass (`chains`, in the order `rank` gives: the order they were fitted in)
-   * that a bridge of a chain fitted before them stands short over: the crossing's fit left the
-   * bridge short of its clearance by more than UNMET. A way fitted second dips under the deck, and
-   * cannot where junctions pin it: the A12's carriageways, fitted before the A15's once the coast
-   * made them the longest chains, left their deck 84164887 24.4 m over the A15 at its 23.4 m ground,
-   * which the A15 meets only at 19.0 m, 5.3 m under it, 0.2 m short; the other carriageway's deck
-   * 27044892, over it too, had pushed it down 4.4 m before.
-   */
   const unmet = <C extends Chain>(
     chains: ReadonlyArray<C>,
     rank: (chain: C) => number,
@@ -419,11 +409,6 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     }
     return [...short]
   }
-  /**
-   * Makes the bridges over the roads of `chain` rise over them from their natural level (`bounds`),
-   * as over a road fitted after them in a later pass, though they are fitted after the bridges:
-   * what a pass fitted again does for a chain `unmet` found short under them.
-   */
   const rise = (chain: Chain) => {
     for (const { item } of chain) risen.add(item)
   }

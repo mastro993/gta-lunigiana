@@ -57,9 +57,7 @@ export interface EdgeQueries {
  * grid's cells, counted from the region's anchor, then `edges`' order), in an array reused by the
  * next call: Populate picks from it, so a part joining far off must not reorder it. `where(keep)`
  * gives the same queries over the edges `keep` holds, in the same order and with the same answers
- * as an index of those edges alone, on this grid: a grid is a cell index of 2.4-4.6 MB over the
- * map's box, so a subset of the traffic or walk edges asks the whole set's for its own queries
- * (six grids of them kept 22 MB of the heap on Lunigiana).
+ * as an index of those edges alone, on this grid.
  */
 export const edgeIndex = (
   edges: ReadonlyArray<number>,
@@ -117,6 +115,7 @@ export const edgeIndex = (
   return { ...queries(), where: queries }
 }
 
-/** Lookups on the whole traffic and walk networks. */
+/** Lookups on the whole traffic network. */
 export const trafficIndex = edgeIndex(graph.trafficEdges)
+/** Lookups on the whole walk network. */
 export const walkIndex = edgeIndex(graph.walkEdges)

@@ -340,11 +340,7 @@ export const AREA_STEP = 0.1
  * AREA_STEP or more, those `near` the track (which `bedOf` lowers the bed at), the two either side
  * of where the line crosses a river polygon's outline (`inside`: the flow width `Water.span` is read
  * at the vertices, and a vertex far from the edge would stretch the polygon's width over the way
- * to it), and the sample each is. A stream starting 7 m from the canal it takes its water from (OSM leaves them unjoined)
- * read 0 km² at its third vertex and 1.89 at its mouth 540 m on, where the D8 had brought the
- * canal's water in 20 m from its head: lines between vertices spread the step over the segment. A
- * 5 m ditch by Luni station with one vertex 5.0 m from the rail and the next 5.6 m kept the bed
- * between them over the rail bed, 0.17 m under the water of a flood.
+ * to it), and the sample each is.
  */
 export const waterLine = (
   pts: ReadonlyArray<V>,

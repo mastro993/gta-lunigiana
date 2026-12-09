@@ -14,8 +14,6 @@ const AT = { x: -11500, y: -11500 }
 
 test("canals: the surface and the bed of the water on the plain by Fiumaretta never rise downstream, but where a road or the rail explains it", () => {
   const { vectors } = placeAt(AT.x, AT.y)
-  // The beds as `bedOf` works them out now, not as the shipped map baked them (bake.map-test.ts
-  // checks those are current).
   const plain = vectors.water.items
     .filter((w) => w.z.some((z) => z < PLAIN))
     .map((w) => ({ ...w, floor: bedOf(w) }))

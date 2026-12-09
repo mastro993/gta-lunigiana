@@ -80,13 +80,13 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     terrain: ground.terrainZ,
   })
   lap("walls")
-  collect() // the walls' scratch: their cell masks, loops and indexes
+  collect()
   const trees = scatterTrees(
     { areas, roads, buildings, water, rail: allRail, beyond: src.beyond },
     REGION,
   )
   lap("trees")
-  collect() // the tiles' parts, which the merge has let go
+  collect()
   // Spawns and traffic's dead ends keep off the water as well. They stand on the ground, but a dead
   // end on its road's surface (a deck's, where its parapets stand).
   const levelled = (levels: ReadonlyArray<number>) => ({ levels, ground: at })
@@ -130,7 +130,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     })),
     platforms: platforms.map((p) => p.rings),
   })
-  collect() // the verges' scratch, before the spawns' indexes
+  collect()
   const lunigiana = REGION.id === "lunigiana"
   const station = regionPoi(pois, lunigiana ? 1813987803 : 827592490, REGION),
     carabinieri = regionPoi(pois, lunigiana ? 14183344901 : 806564311, REGION)

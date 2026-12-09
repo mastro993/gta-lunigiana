@@ -95,7 +95,7 @@ const FACE = Math.max(PATH_PASS.grade, ...ROAD_PASSES.map((p) => p.grade))
  */
 export const RAIL_PASS = { rank: 2, grade: 0.025, half: 100, faces: true } as const
 
-/** How far past a deck a hump refits the profile, m: the fit's relaxation reach (RELAX_REACH) and the road's climb back to the ground, over the 60 m a link may take. */
+/** How far past a deck a hump refits the profile, m. */
 const HUMP_REACH = 150
 
 /** How many times a class's grade limit the map check lets a road climb over 8 m (`map.map-test.ts`). */
@@ -266,7 +266,6 @@ export const makeProfiler = (
     const first: Array<number> = []
     for (let i = 0, v = 0; i < runs.length; v += runs[i]!.length - 1, i++) first.push(v)
     const p = resample(pts, 4, ground)
-    /** The ground along the chain, as the profile starts from it. */
     const ground0 = Float64Array.from(p.z)
     if (spec.start !== undefined) p.z[0] = spec.start
     const laid = laidOut(
@@ -340,12 +339,6 @@ export const makeProfiler = (
     // end along the slope before the fit it held that end too (the A15's road-levels twin bounds at a
     // deck's ends, each from its twin's level there, would have bound each end twice).
     const natural = Float64Array.from(p.z)
-    /**
-     * The pins the fit holds, and the `here` bounds inside a straight deck, by the deck's first
-     * piece (what `bent` reads). With `humps`, a `min` bound a bridge's deck would carry to both its
-     * ends (`Bound.tilt`) holds at its own sample instead: the deck bends there. `carried`: some
-     * bound was carried to a deck's ends: those ends' samples.
-     */
     const place = (humps: boolean) => {
       const all = [...pins],
         held = new Map(strictest),
@@ -389,7 +382,7 @@ export const makeProfiler = (
      * How far the steepest stretch at grade of 8 m (the check's window) within RELAX_REACH of the
      * samples `ends` stands past the grade `map.map-test.ts` accepts of a road, CHECKED times its
      * pass's grade plus the 0.1 m rounding of an elevation over 8 m, and past the climb of the
-     * ground there (a stretch the survey reads steeper than that is the ground's); 0 when none does.
+     * ground there; 0 when none does.
      */
     const excess = (ends: ReadonlyArray<number>) => {
       let worst = 0
@@ -415,15 +408,6 @@ export const makeProfiler = (
     }
     let placed = place(false)
     fitProfile(p, spec.grade, placed.pins, spec.relax)
-    // A bound a straight deck carries to both its ends lifts them as much as it must, over the ground
-    // the road meeting each climbs from: the A12's overpass 160009179 at Carrara, 187 m straight over
-    // the motorway 109 m along, stood its far end 9 m over the ground, and the 59.5 m link on to the
-    // roundabout climbed 18.8% (a tertiary road's 10% relaxed to 15%). Where the fit leaves a road
-    // past its grade so, the bound holds at its own sample instead and the deck humps over it,
-    // each side straight at its own grade; kept only where that leaves the road less steep. Only the
-    // stretch within HUMP_REACH of the decks is fitted again, between the levels of the first fit:
-    // a fit is one chain long, and the A15's, refitted whole for a deck at Sarzana, moved its
-    // viaducts at Aulla, 10 km on, up to 7.7 m.
     if (excess(placed.carried) > 0) {
       const ends = placed.carried,
         s0 = Math.min(...ends.map((k) => p.s[k]!)) - HUMP_REACH,
@@ -632,7 +616,6 @@ export const makeProfiler = (
       ? along(arcLengths(l.pts), zOf.get(l)!, s)
       : along(arcLengths(d.pts), d.z, s)
   }
-  /** What the profiles fitted so far hold, to go back to (`restore`): a pass fitted again in another order. */
   const save = () => ({
     nodeZ: new Map(nodeZ),
     zOf: new Map(zOf),
@@ -640,7 +623,6 @@ export const makeProfiler = (
     claims: [...claims],
     mouthClaims,
   })
-  /** Puts the profiles back as `save` held them. */
   const restore = (saved: ReturnType<typeof save>) => {
     nodeZ.clear()
     nodeZ.order.length = 0

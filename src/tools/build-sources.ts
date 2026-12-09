@@ -83,7 +83,6 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const { survey, ctr2019 } = lunigiana
     ? readSurveys(join(root, "data/raw/rt"), lig)
     : { survey: NO_SURVEY, ctr2019: NO_SURVEY }
-  // The OSM and the surveys parsed: what their reading left goes before the DTM's cells are filled.
   collect()
   const dem = lunigiana
     ? loadDtm(join(root, dtmDir(REGION)), REGION)
@@ -225,7 +224,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     districts,
     /** The ground raised under the piers' decks and the breakwaters (shore.ts). */
     raised: shore.raised,
-    /** Every sand and pebble area, the beaches' and the land cover's: the ground under them is held to the waterline and the beach's top (`floorBeaches`). */
+    /** Every sand and pebble area, the beaches' and the land cover's. */
     beaches: areas.flatMap((a) =>
       a.kind === "sand" || a.kind === "pebble" ? [{ rings: a.rings, sand: a.kind === "sand" }] : [],
     ),

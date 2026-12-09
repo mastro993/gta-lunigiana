@@ -130,7 +130,7 @@ export type Terrain = ReturnType<typeof finishTerrain>
 /** Everything of the terrain that reads the DTM: the profiles, the lines on them and the uncarved grid. */
 export type Profiled = ReturnType<typeof profileTerrain>
 
-/** The most times a road pass is fitted again in another order (`unmet`): the chains it makes wait may leave others short in turn. */
+/** The most times a road pass is fitted again in another order (`unmet`). */
 const MAX_REFITS = 3
 
 /** Whether a node lies beyond the play area, off its outline: where a run-out may write the grid. */
@@ -256,8 +256,6 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   for (const { classes, rank, grade, half, relax } of ROAD_PASSES) {
     const chains = chainsOf(ofClass(classes)),
       before = save()
-    // The longest chain first (`grown`); where that leaves a bridge short over a road fitted after
-    // it (`unmet`), the pass is fitted again from where it began, the bridges rising over that road.
     for (let round = 0; ; round++) {
       const order = new Map<ReadonlyArray<Link<RoadF>>, number>()
       for (const ch of grown(chains)) {
@@ -430,7 +428,6 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
 export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: string) => void) => {
   const { water, roads } = src
   const { uncarved, input, crossed } = profiled
-  // Each river polygon's width where its waterways run in it (`flowWidths`), by waterway.
   const inPolygons = new Map<
     number,
     Array<{ rings: Area["rings"]; width: (x: number, y: number) => number }>
@@ -445,7 +442,7 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     profiled.railLines.map(({ r, pts }) => ({ pts, tunnel: r.tunnel === true })),
   )
   lap("grid")
-  collect() // the tile pass's windows and scratch, before the catchments' arrays
+  collect()
   const drained = catchments(
     uncarved,
     input.wp0,

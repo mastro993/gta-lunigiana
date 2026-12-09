@@ -120,27 +120,19 @@ const zAlong = (s: Float64Array, z: ArrayLike<number>, at: number): number => {
  * the water's surface (the carve's own gravel stands at most `depth`/4 over it: a road's fill over
  * the channel, or the bank the 4 m grid reads under a narrow stream's line, 9 of Lunigiana's 1,164
  * such vertices lying 13–506 m from any road or track), and under the track no higher than that
- * nor the deeper of `depth` and the record flood's (`FLOOD`, and the 0.3 m the bed's edge stands under its centreline) under the rail bed. It reads the
- * terrain along the whole water, so the build bakes it into the map (`Water.floor`), which
- * `channelOf` reads; `bake.map-test.ts` checks it is current. A stream beside a road on the plain
- * below Arcola (373093516) ran under the road's fill, its bed that fill 1.2–2.5 m over its surface,
- * and a spate stood on the verge of the 6 m bridge 373320292 over it. A ditch by Luni station
- * (503040141) drains 4.4 km², 2 m wide: its record flood stands 1.87 m deep, 0.5 m over its culvert
- * `depth` (1 m) under the rail bed, and stood on the track.
- * On the plain (`PLAIN`) the 4 m grid holds a narrow channel up to 0.8 m off its surface, so a bed
- * read off it rose downstream by up to 0.5 m: where the surface falls (a dip under a road or a
- * bridge, and the way back up, are left as they are) no bed stands over the one upstream of it,
- * and the water falls to the sea in a spate as at the mean flow, where its level is the bed's
- * plus the depth.
+ * nor the deeper of `depth` and the record flood's (`FLOOD`, and the 0.3 m the bed's edge stands
+ * under its centreline) under the rail bed. It reads the terrain along the whole water, so the
+ * build bakes it into the map (`Water.floor`), which `channelOf` reads; `bake.map-test.ts` checks
+ * it is current. A stream beside a road on the plain below Arcola (373093516) ran under the road's
+ * fill, its bed that fill 1.2–2.5 m over its surface, and a spate stood on the verge of the bridge
+ * 373320292. On the plain (`PLAIN`), where the surface falls (a dip under a road or a bridge, and
+ * the way back up, are left as they are), no bed stands over the one upstream of it.
  */
 export const bedOf = (water: Water | Omit<Water, "floor">): Array<number> => {
   const { pts, z } = water,
     // A vertex this near a track's centreline holds water out onto its rail bed.
     nearTrack = TRACK + reachOf(water),
     { stage } = stagesOf(water)
-  // The vertices whose bed is the terrain's, where the surface is not in a dip: a bed set by a
-  // culvert under a road or a deck, or by the rail, is theirs, and so is a dip's, where the surface
-  // stands over a later vertex's: the least bed upstream is not.
   const free = z.map(() => true)
   let highest = -Infinity
   for (let i = z.length - 1; i >= 0; i--) {
@@ -170,7 +162,6 @@ export const bedOf = (water: Water | Omit<Water, "floor">): Array<number> => {
   return bed
 }
 
-/** The grade (the surface's fall over ±GRADE_WINDOW m, as a share) and the depth at 1 m³/s per km² (`stage` × q^STAGE) of `water` per vertex, over its flow width: `Water.span`, else `w`. */
 const stagesOf = ({ pts, z, w, area, span }: Omit<Water, "floor">) => {
   const n = pts.length / 2
   const s = new Float64Array(n)

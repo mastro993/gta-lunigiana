@@ -748,9 +748,8 @@ const edgeWitnesses = (): Array<readonly [number, number]> => {
 }
 
 test("storm: near the play area's edge bolts strike only inside it and none lie on its edge; flashes in the cloud stay where they were drawn, outside it too", () => {
-  // Since the coast's part (issue #21) the old witnesses at Gragnola, Monzone and Equi were 7.5 km and
-  // more from the edge, so whether a cloud flash fell outside the play area was chance: the witnesses
-  // stand by its extremes now, where the cloud, drifting 16 km in 180 s, always crosses the edge.
+  // The witnesses stand by the play area's extremes, where the cloud, drifting 16 km in 180 s,
+  // always crosses the edge.
   for (const [x, y] of edgeWitnesses()) {
     const witness = { x, y, ...screenAxes(0) },
       list: Array<LightningValue> = []

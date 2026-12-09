@@ -585,10 +585,8 @@ export const PARTS: ReadonlyArray<Part> = [
     // the 29 loops the critic finds on that mask within 150 m (+0.11 km²). The loops those bends
     // cross (Marina di Carrara's streets, Viale Galileo Galilei, Via Battilana) stay cut, as do the
     // loops reaching more than 150 m out (Via Moneta 805 m, Via Monteverde 790 m, Lerici's tracks up
-    // to 629 m), and no bend goes round a cluster of buildings: bending again round each round's new
-    // loops took 24 rounds and ran 1.9 km into Marina di Carrara's grid, 1.83 km² and 3,977
-    // buildings of Carrara. Two thin rectangles hold the bends over x −15000 (the SP28 at Zanego and
-    // three tracks) and x −4600 (Via Nuova di Fontia).
+    // to 629 m). Two thin rectangles hold the bends over x −15000 (the SP28 at Zanego and three
+    // tracks) and x −4600 (Via Nuova di Fontia).
     mask: [
       -15000, -15000, -10314.5, -15000, -9503.4, -13870.3, -9303.7, -13967.7, -9163.4, -14013.2,
       -8993.3, -14039.4, -8845.7, -14038.4, -8676, -14009.9, -8528.9, -13959.9, -8374.8, -13877.9,

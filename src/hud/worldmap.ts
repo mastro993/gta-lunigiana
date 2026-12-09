@@ -60,11 +60,7 @@ const VILLAGE = rankOf("place=village"),
  * The places the user asked the full map to name. The hamlets and peaks among them are placed with
  * the towns and the villages (as majors, `placeLabels`), ranked between the towns and the villages,
  * and may take the corners round their dots as a village's name does, so a map crowded by a taller
- * box still names them (the user's choice on issue #21). Bagnone's part made the map 34.5 km tall, from 21.5, and placed
- * among the other hamlets Colognola and Campiglione found no free side at 1920 × 1080; on issue
- * #22 they went before the other hamlets. The coast's part made it 41 km, and Colognola's four sides
- * went to the villages round it, Mezzana, Casciana, Equi Terme and Monzone, so they now go before
- * the villages, which leaves one more village to the zoom (16 of 75 at 1920 × 1080, from 15).
+ * box still names them (the user's choice on issue #21).
  */
 export const ASKED: ReadonlySet<string> = new Set([
   "Monzone",

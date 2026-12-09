@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 // Map check (pnpm test:map), on the shipped map's coast: the lookups read the tiles they ask for
-// from disk. It was the coast test region's until it retired with part 5 (#21).
+// from disk.
 const kit = {
   ...(await import("./skidding.ts")),
   ...(await import("../../sim/map/ground.ts")),

@@ -4,8 +4,7 @@ import { test } from "node:test"
 import { COAST } from "../../tools/__tests__/coast-map.ts"
 
 // Map check (pnpm test:map), on the shipped map's coast (`COAST`, tools/__tests__/coast-map.ts): the
-// lookups read the tiles they ask for from disk. It was the coast test region's until it
-// retired with part 5 (#21).
+// lookups read the tiles they ask for from disk.
 const kit = {
   ...(await import("./face-colours.ts")),
   ...(await import("../chunks.ts")),
@@ -18,8 +17,7 @@ const kit = {
 
 /**
  * The beach by the Parmignola's mouth (Marina di Carrara's, 200 m round it holding the most wet
- * cells of the coast, 30; Marinella di Sarzana's beach, the retired test region's patch at (−9330,
- * −12745), holds none now: its first sand row's middle stands 0.17–0.23 m, round the 0.2 m).
+ * cells of the coast, 30).
  */
 const PATCH = { x: -9006, y: -12930 }
 

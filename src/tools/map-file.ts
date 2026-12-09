@@ -1,9 +1,8 @@
 // Reads a map from disk whole (Node only): its global file and every tile it lists, joined back
 // into one heightmap, wall list, tree list, land-cover raster and list of each layer of vectors
 // (`joinTiles`, the cut of tile-map.ts undone). The tools that draw or compare a whole map and the
-// map tests read it this way; a map test that checks one place reads only the tiles round it
-// (`readMapWindow`, `joinWindow`). A region's map as built, a test region's too, is handed to the
-// sim with `useDiskMap(builtMapUrl(region))` (src/sim/map/source.ts).
+// map tests read it this way. A region's map as built, a test region's too, is handed to the sim
+// with `useDiskMap(builtMapUrl(region))` (src/sim/map/source.ts).
 
 import {
   type Layer,
@@ -49,7 +48,6 @@ export interface JoinedMap extends Omit<
   readonly cover: ArrayLike<number>
 }
 
-/** The nodes the joined heightmap holds, row-major (`cols` × `rows`), from its south-west node at (`x0`, `y0`); the land cover has one fewer column and row. */
 interface Grid {
   readonly x0: number
   readonly y0: number
@@ -104,11 +102,6 @@ export const joinWindow = (global: MonzoneMap, tiles: ReadonlyArray<TileData>): 
   return joined(global, tiles, { ...global.heightmap, ...grid }, false)
 }
 
-/**
- * The map `global` back from `listed` tiles, over the heightmap grid `grid` of `global`'s cell size
- * (`whole`: every tile of the map, the walls by their index in the whole map's lists, each layer of
- * vectors complete; else the window's).
- */
 const joined = (
   global: MonzoneMap,
   listed: ReadonlyArray<TileData>,
@@ -127,7 +120,6 @@ const joined = (
       )
   const data = new Int16Array(cols * rows),
     cover = new Uint8Array((cols - 1) * (rows - 1))
-  /** The walls of `kind`: in the whole map's order for the whole map, else the tiles' in theirs. */
   const flat = (kind: "walk" | "shore" | "drive") => {
     const out = new Float64Array(listed.reduce((sum, t) => sum + t.walls[kind].length, 0))
     if (whole)
@@ -197,10 +189,8 @@ const joined = (
 }
 
 /**
- * Each layer of vectors back, in the whole map's order, from the tiles holding its features (the
- * first that holds one: every copy is the same), each road its global attributes with its line.
- * The whole map's layers are complete (a feature in no tile throws); a window's hold the features
- * of its tiles alone, and `roadIds` says which roads they are.
+ * Each layer of vectors back in the whole map's order from the tiles holding its features (the first
+ * that holds one: every copy is the same), each road its global attributes with its line.
  */
 const joinVectors = (
   global: MonzoneMap,
@@ -247,11 +237,7 @@ export const readWholeMap = (url: URL): JoinedMap => {
   )
 }
 
-/**
- * The tiles of the map at `url` whose keys are `keys`, joined (`joinWindow`): only those files are
- * read. A map test of one place names the tiles round it, as `residentAround` does for the game's
- * lookups.
- */
+/** The tiles of the map at `url` whose keys are `keys`, joined (`joinWindow`): only those files are read. */
 export const readMapWindow = (url: URL, keys: ReadonlyArray<string>): MapWindow => {
   const { global, decodeTile } = decodeUpgraded(readMapFile(url))
   return joinWindow(

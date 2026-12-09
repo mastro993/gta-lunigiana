@@ -98,7 +98,8 @@ const FADE = 30 // m over which a pin pulls the profile before the grade fit
 const CAP = 4 // m a fitted profile may stray from the smoothed ground before its grade limit is relaxed there
 /** Largest factor a fit raises a grade limit by, unless its pass sets its own (tertiary 15%, rail 3.75%). */
 export const RELAX = 1.5
-export const RELAX_REACH = 60 // m around a stray sample whose segments get relaxed
+/** How far around a stray sample its segments get relaxed, m. */
+export const RELAX_REACH = 60
 
 /** Envelope of z within the grade budget `t` (cumulative grade x arc length): `dir` = 1 the highest profile at or below z, -1 the lowest at or above. */
 const envelope = (t: Float64Array, z: Float64Array, dir: 1 | -1): Float64Array => {

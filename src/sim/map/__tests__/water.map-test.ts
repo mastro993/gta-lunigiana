@@ -303,7 +303,6 @@ test("water: the Magra's estuary is 124-340 m across its polygon, its line the r
       const x = ax + ux * (next - along),
         y = ay + uy * (next - along)
       if (y > -8183) continue
-      // The run of water across the line, from the point of the polygon nearest the line within 30 m.
       const at = (t: number) => inside(x - uy * t, y + ux * t)
       let near: number | undefined
       for (let d = 0; d <= 30 && near === undefined; d += 0.5)
@@ -357,10 +356,8 @@ test("water: the Magra's spate in the estuary stands under 1.5 m a.s.l., 1.5-2.8
   )
 })
 
-// The flow width (`Water.span`) is the build's rule for every river polygon alike: a table per
-// vertex, never under the line's `w`, wider only at a vertex in a river polygon of the piece, and
-// where wider the polygon's width there (`polygonWidth`, to 0.1 m), read here on every 5th vertex
-// of the pieces and every vertex of the Magra's.
+// The flow width (`Water.span`) is read here on every 5th vertex of the pieces and every vertex of
+// the Magra's.
 test("water: a vertex's flow width is its line's w, or its river polygon's width where that is wider", () => {
   let checked = 0,
     widened = 0
@@ -677,7 +674,7 @@ const fornola = () => {
 }
 
 // Issue #20: the Vara comes in from beyond the box's west edge (build-terrain.ts's OFF_MAP) and
-// meets the Magra at Fornola. Issue #21: the coast's part carries the Magra on to the sea.
+// meets the Magra at Fornola.
 test("water: the Vara brings its 552 km² over the west edge and meets the Magra with 603; the Magra reaches the sea with 1,691 of its 1,700", () => {
   // The Vara's first piece starts where the play area's outline cuts it, inside the box: the
   // 552.4 km² a D8 on Liguria's DTM gives it at the box's edge, and the ground in between.
@@ -689,7 +686,6 @@ test("water: the Vara brings its 552 km² over the west edge and meets the Magra
   const { mouth, into, k } = fornola()
   const varaIn = mouth.area.at(-1)!
   assert.ok(Math.abs(varaIn - 605.6) < 5, `the Vara meets the Magra with ${varaIn} km²`)
-  // The D8 brings the Vara's water in 6 m past the vertex, where `waterLine` keeps the step.
   const below = into.area.slice(k + 1).find((a) => a > into.area[k - 1]! + 1)
   assert.ok(
     below !== undefined && Math.abs(below - (into.area[k - 1]! + varaIn)) < 1,

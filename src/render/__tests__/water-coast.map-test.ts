@@ -6,8 +6,7 @@ import { Ops } from "@typeonce/ritmo-math"
 import { COAST_SPOTS, inCoast } from "../../tools/__tests__/coast-map.ts"
 
 // Map check (pnpm test:map), on the shipped map's coast (`COAST`, tools/__tests__/coast-map.ts): the
-// lookups read the tiles they ask for from disk. It was the coast test region's until it
-// retired with part 5 (#21).
+// lookups read the tiles they ask for from disk.
 const kit = {
   ...(await import("./pools.ts")),
   ...(await import("../animals.ts")),
@@ -103,7 +102,6 @@ test("poolWater, the coast: the Magra's polygon at its mouth is drawn where wate
         if (c.stage === 0) continue
         const x = k.MAP.heightmap.x0 + c.i * k.MAP.heightmap.cell,
           y = k.MAP.heightmap.y0 + c.j * k.MAP.heightmap.cell
-        // The polygon runs up past Sarzana: the mouth's nodes are the coast's tiles'.
         if (!inCoast({ x, y }) || !k.holds(pool.rings, x, y)) continue
         nodes.add(`${c.i},${c.j}`)
         if (c.held > 0) held.add(`${c.i},${c.j}`)

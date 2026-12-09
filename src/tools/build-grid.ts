@@ -45,9 +45,8 @@ import { carveAll } from "./water.ts"
 /**
  * A tile window's first carving: the water areas (the sea to its floor: `carveAreas`), the beaches
  * lifted to the waterline (`floorBeaches`), the piers' decks and the breakwaters raised over them,
- * then the beds under the water as first settled, none
- * through what was raised (the Parmignola's line cut a jetty at its mouth 1.8 m, to −0.3 m); the
- * nodes raised, by their index in `win.z`.
+ * then the beds under the water as first settled, none through what was raised; the nodes raised,
+ * by their index in `win.z`.
  */
 export const firstCarving = (
   win: Grid,
@@ -226,8 +225,6 @@ export const tileByTile = (
     for (let k = 0; k < win.z.length; k++) win.z[k] = Math.round(win.z[k]! * 10) / 10
     // A road's core (ROAD_RANKS) and a wide stream's bed keep their level; the rail's and the extra
     // tracks' cells and open ground may be raised.
-    // A path's or steps' approach cut under a deck (a footway through the rail's embankment) keeps
-    // its level too: the cell the track's at-grade stretch clips at a deck's end reaches under it.
     const { i0, j0, cols } = win.span ?? { i0: 0, j0: 0, cols: win.cols }
     const keep = (k: number) =>
       protect[k] === 1 ||

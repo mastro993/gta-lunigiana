@@ -103,7 +103,6 @@ export const plainRises = (
         `${b.id} ${what} rises ${up.toFixed(2)} → ${down.toFixed(2)} at (${x.toFixed(1)}, ${y.toFixed(1)})`,
       )
   }
-  // Each coordinate's vertices, to join a water's last vertex to the one it flows into.
   const byPoint = new Map<string, Array<readonly [Piece, number]>>()
   for (const w of waters)
     w.z.forEach((_, k) => {

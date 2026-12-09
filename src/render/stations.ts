@@ -341,7 +341,6 @@ export const platformLamps = (): Array<{
       [u0, u1] = spanOf(p),
       middle = (u0 + u1) / 2
     const count = Math.max(1, Math.floor((u1 - u0 - 6) / LAMP.every) + 1)
-    /** Where the pole at `u` stands on the platform: `LAMP.back` m in from its edge, moved toward the middle while that is off it. */
     const spotOn = (u: number) => {
       const step = u > middle ? -LAMP.step : LAMP.step
       for (let at = u; at === u || (at - middle) * (u - middle) > 0; at += step) {
@@ -361,7 +360,6 @@ export const platformLamps = (): Array<{
       const spot = spotOn(u)
       return spot === undefined ? [] : [{ ...spot, moved: spot.at !== u }]
     })
-    // The poles in their places keep them; one moved in stands where no other is within half the spacing.
     const kept = spots.filter((spot) => !spot.moved)
     for (const spot of spots)
       if (spot.moved && kept.every((o) => Math.abs(o.at - spot.at) >= LAMP.every / 2))

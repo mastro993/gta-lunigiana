@@ -2,9 +2,7 @@
 // `COAST`, coast-map.ts) as built: the beaches free of walk walls, the piers walked from the beach
 // or the quay, the breakwaters and groynes walled for vehicles but not for walkers, no parked car or
 // tree on the sand or in the sea, and the coast's places named, read through the game's own
-// lookups. They were the coast test region's until it retired with part 5 (#21); its outline's
-// check (walls end to end along a rectangle's edges, a walker's flood) has no counterpart on the
-// shipped map, whose outline is the part's mask.
+// lookups.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -71,7 +69,7 @@ test("beaches: no walk wall stands on the sand but a house's or a wall's, so not
       `the walk wall ${ax}, ${ay} to ${bx}, ${by} stands on the sand`,
     )
   }
-  // 909 walls over sand cells (921 on the retired test region; measured 2026-12-09)
+  // 909 walls over sand cells (measured 2026-12-09)
   assert.ok(over > 500, `${over} walls over the sand`)
 })
 
@@ -95,7 +93,7 @@ const SHORT = 1
 /**
  * The piers a walker cannot walk onto, by OSM id (issue #21; each must still fail, so a fix drops
  * it from here). 1382979303, a 1.5 m pontoon off Ameglia's quay in the Magra (x −12679…−12644, y
- * −11038…−10934, north of the retired test region's box): OSM draws its landward end 2 m short of
+ * −11038…−10934): OSM draws its landward end 2 m short of
  * the bank, in 0.35 m of water, and the river polygon runs 5 m over the bank, so `pierDeck` (which
  * reads the polygon's water level 0.5 m past the end) stands the deck's end 1 m over the water. The
  * walker starts on the dry ground 2 m past that end (the landward test reads the game's water where
@@ -178,9 +176,6 @@ test("piers: from the dry ground at each pier's landward end (on the beach or th
     water(q.x, q.y) && waterAt(q.x, q.y, footZ(q.x, q.y), MEAN) !== undefined
   const walked = new Set<Pier>()
   let landward = 0
-  // First the ends whose ground past them lies out of every water polygon; then, for the piers no
-  // walker reached that way, those whose ground the game keeps dry past a polygon's overrun (the
-  // Magra's, over the first 5 m of the bank by Ameglia's pontoon 1382979303).
   for (const strict of [true, false])
     for (const p of piers) {
       if (!strict && walked.has(p)) continue
@@ -253,7 +248,7 @@ test("piers: from the dry ground at each pier's landward end (on the beach or th
     [],
     "piers no walker reaches",
   )
-  // 15 piers' decks (14 on the retired test region) and 14 landward ends, Ameglia's pontoon the one
+  // 15 piers' decks and 14 landward ends, Ameglia's pontoon the one
   // known limit (measured 2026-12-09)
   assert.ok(piers.length >= 10 && landward >= 8, `${piers.length} piers, ${landward} landward ends`)
 })
@@ -305,8 +300,7 @@ test("breakwaters and groynes: a drive wall all along their outline keeps vehicl
         }
       }
     }
-  // 20 outlines, 846 places along them, none stopped by a tree or a house (2 on the retired test
-  // region; measured 2026-12-09)
+  // 20 outlines, 846 places along them, none stopped by a tree or a house (measured 2026-12-09)
   assert.ok(
     outlines.length >= 15 && samples > 600,
     `${outlines.length} outlines, ${samples} places`,
@@ -348,8 +342,7 @@ test("no parked car stands on the sand or in the water, and no tree in a sand or
       `the tree at ${x}, ${y} stands in the sand or the sea`,
     )
   }
-  // 1,044 parked spots and 103,193 trees in the nine tiles (538 and 91,376 on the retired test
-  // region's box; measured 2026-12-09)
+  // 1,044 parked spots and 103,193 trees in the nine tiles (measured 2026-12-09)
   assert.ok(parked.length > 400 && checked > 80_000, `${parked.length} spots, ${checked} trees`)
 })
 

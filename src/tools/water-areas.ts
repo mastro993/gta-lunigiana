@@ -530,10 +530,8 @@ const FACE = { top: 0.6, reach: 7.5 }
  * (`seaNodes`): in the window `g`, each node a cell of a sand or pebble area of `beaches` touches is
  * lifted to the beach face's height at its distance from the shore (`shoreDistance`: the distance
  * to the shore, m, or the cap given when it is farther; 0 m at the waterline, 0.6 m from 7.5 m in,
- * within BEACH_REACH of it), whatever the terrain sources read there (the MS 10 m DTM, bent onto
- * the 2021 surface model, reads Marina di Carrara's beach down to −1.0 m, and a flat lift to 0 m
- * made a 36 m wet plateau of it), and each of a sand area's within reach of the shore, and no more than CREST over BEACH_TOP, is
- * lowered to BEACH_TOP. Nothing is kept: a stream's bed across a beach is carved after.
+ * within BEACH_REACH of it), whatever the terrain sources read there, and each of a sand area's
+ * within reach of the shore, and no more than CREST over BEACH_TOP, is lowered to BEACH_TOP. Nothing is kept: a stream's bed across a beach is carved after.
  */
 export const floorBeaches = (
   g: Grid,

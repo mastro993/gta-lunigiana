@@ -263,7 +263,7 @@ export const catchments = (
   // Lunigiana's grid with Bagnone's part).
   const inflow = new Uint8Array(cols * rows)
   flood(z, cols, rows, outside, inflow)
-  collect() // the flood's heap, before the routing's arrays
+  collect()
   inflow.fill(0)
   // D8: each inner node drains to its steepest lower neighbour (`to`: its direction, the index of
   // (di, dj) in the 3 × 3 block, row by row; −1 for none); edge nodes and those beyond the grid

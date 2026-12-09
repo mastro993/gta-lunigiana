@@ -215,11 +215,9 @@ test("joinWindow joins the tiles it is given alone: their grid, their vectors by
   )
   assert.deepEqual(east.roadIds, [0, 1])
   assert.deepEqual(east.roads, whole.roads)
-  // The south-west tile alone holds no road, the first building and its own wall.
   const west = joinWindow(stamped.global, [decoded.get("-1_-1")!])
   assert.deepEqual(west.roadIds, [])
   assert.deepEqual(west.buildings, [whole.buildings[0]])
-  // Its walls: those the tile holds, whole-map walls each once, and none from the others.
   assert.deepEqual(Array.from(west.walls.walk), [-10, -10, -8, -9])
   assert.throws(
     () => joinWindow(stamped.global, [{ ...decoded.get("0_0")!, i: 9 }]),

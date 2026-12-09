@@ -123,8 +123,6 @@ export const buildGraph = (
   const nodes = xy.length / 2,
     all = Array.from({ length: edges.length / 3 }, (_, e) => e)
   const road = (e: number) => roads[edges[3 * e + 2]!]!
-  // A car keeps clear of the walls along its edge (`clear`, every metre of its chord): a junction
-  // 0.17 m inside the outline, where the walls stand, is no traffic's.
   const free = (e: number) => {
     const ax = xy[2 * edges[3 * e]!]!,
       ay = xy[2 * edges[3 * e]! + 1]!,

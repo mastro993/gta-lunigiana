@@ -1,8 +1,7 @@
 // Issue #13's checks of the sea on the shipped map's coast (part 5, `coast`: the nine tiles of
 // `COAST`, coast-map.ts) as built: the sea's floor under 0 m and on Regione Liguria's survey, the
 // beaches over it, the Magra and every stream meeting it at 0 m, and the catchments draining into
-// it, read through the game's own lookups. They were the coast test region's until it
-// retired with part 5 (#21), and read the same coast, whole, from the built Lunigiana map.
+// it, read through the game's own lookups.
 // The survey's isobaths are fetch-lig's (data/raw/lig/coast), which `pnpm fetch-raw` restores.
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
@@ -30,8 +29,7 @@ const ISOBATHS = join(ROOT, ligDir(PARTS.find((part) => part.key === "coast")!),
 
 test("the sea: every node of its areas stands under 0 m, but at the coastline (no cut along a tile's side or the map's bounds), where the beach face rounds to 0 m, and where a breakwater, a groyne or a pier's area raises it to its top (the islets are holes in it)", () => {
   const { nodes, atCoast, tops } = checkSeaUnderZero(WHOLE)
-  // 695,905 sea nodes, 281 at the coastline, 333 raised (measured 2026-12-09: the sea of the nine
-  // tiles is the retired test region's to the node, as measured on 2026-11-17)
+  // 695,905 sea nodes, 281 at the coastline, 333 raised (measured 2026-12-09)
   assert.ok(nodes > 600_000, `${nodes} sea nodes`)
   assert.ok(tops > 300 && atCoast <= 300, `${tops} raised, ${atCoast} at the coastline`)
 })
@@ -42,7 +40,7 @@ test("the sea's floor: at every vertex of the survey's isobaths in the sea the g
   const errors = floorErrors(WHOLE, heightAt, [ISOBATHS])
   const median = errors[errors.length >> 1]!,
     within = errors.filter((e) => Math.abs(e) <= 0.25).length / errors.length
-  // 16,234 vertices (the tiles hold more of the survey's sea than the test region did): median 0.00
+  // 16,234 vertices: median 0.00
   // m, 97.4 % within 0.25 m, p1 −0.31 and p99 +0.27, the extremes −1.45 and +1.18 (measured 2026-12-09)
   assert.ok(errors.length > 15_000, `${errors.length} vertices`)
   assert.ok(Math.abs(median) <= 0.02, `the median vertex stands ${median.toFixed(3)} m off`)
@@ -99,8 +97,7 @@ test("sand beaches: every sand cell stands 0–3 m over the sea at its centre, b
       else if (why === "bed") beds++
       else roads++
     }
-  // 12,377 sand cells (16,581 on the retired test region, whose box held the beaches of Marinella
-  // and Luni Mare alone), none dipping into the sea (the beach face rule lifts them: 277 stood under
+  // 12,377 sand cells, none dipping into the sea (the beach face rule lifts them: 277 stood under
   // 0 m and 209 over 3 m on the sources' ground), 2 in a stream's bed and 25 by a road's claim
   // (measured 2026-12-09)
   assert.ok(cells > 10_000, `${cells} sand cells`)
@@ -177,8 +174,6 @@ test("the Magra meets the sea at 0 m: its line ends at 0 m at its mouth, where t
   assert.equal(z.at(-1), 0, "its line's last vertex")
   // Under the deepest floor, so the level is the water's wherever it stands.
   assert.equal(waterAt(mouth.x, mouth.y, -100, MEAN)?.level, 0, "at the mean flow")
-  // With the 6 km² of its basin the map holds (the rest past the map: #21), a spate's stage stays
-  // under the sea's level and the sea holds it at 0 m too.
   assert.ok(waterAt(mouth.x, mouth.y, -100, SPATE)!.level >= 0, "in a spate")
   const sea = pastEnd(pts, 20)
   for (const q of [MEAN, SPATE]) assert.equal(waterAt(sea.x, sea.y, -100, q)?.level, 0, "the sea")
@@ -206,8 +201,7 @@ test("catchments: the sea drains the land, the Magra reaching it with the 1,691 
     )
   const leaves = (name: string) =>
     Math.max(...water.filter((w) => w.name === name).map((w) => w.area.at(-1)!))
-  // As measured on the shipped coast (2026-12-09); the 6.06 km² the retired test region's
-  // ground gave the Magra are its 1,700 now, the Parmignola's 1.0 its 24.9 (the Carrara wedge's
+  // As measured on the shipped coast (2026-12-09): the Parmignola's 24.9 (the Carrara wedge's
   // catchments reach the sea there).
   const magra = leaves("Fiume Magra"),
     parmignola = leaves("Torrente Parmignola")

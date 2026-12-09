@@ -54,7 +54,7 @@ const lap = (label: string) =>
  */
 const sourcesAndProfiles = async () => {
   const { dem, terrainSources: sources, ...src } = await readSources(ROOT, lap)
-  collect() // the inputs' text and the parsed OSM, which `readSources` has let go
+  collect()
   return { src, profiled: profileTerrain(src, dem, lap), sources }
 }
 
@@ -64,7 +64,7 @@ const sourcesAndProfiles = async () => {
  */
 const sourcesAndTerrain = async () => {
   const { src, profiled, sources } = await sourcesAndProfiles()
-  collect() // the DTM, which `sourcesAndProfiles` has let go
+  collect()
   return { src, terrain: finishTerrain(src, profiled, lap), sources }
 }
 
@@ -76,7 +76,7 @@ const sourcesAndTerrain = async () => {
  */
 const assembled = async () => {
   const { src, terrain, sources } = await sourcesAndTerrain()
-  collect() // the profiles and the uncarved grid, which `sourcesAndTerrain` has let go
+  collect()
   const world = buildWorld(src, terrain, lap)
   const built = assembleMap(src, terrain, world)
   lap("map")
@@ -104,7 +104,7 @@ const assembled = async () => {
 /** The map cut into tiles, the vectors the overview paints, and what the report prints about the build; every other intermediate is gone once it returns. */
 const cutBuilt = async () => {
   const { built, report } = await assembled()
-  collect() // the sources, the terrain and the world, which `assembled` has let go
+  collect()
   const cut = cutMap(built, REGION.file)
   lap("cut")
   return {

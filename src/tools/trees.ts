@@ -334,10 +334,6 @@ export const mergeTrees = <A extends Float64Array | Int32Array>(
   return { trees, ids }
 }
 
-/**
- * The trees of each tile of `region`, scattered on its own (`treeScatter`) in the order of its tiles;
- * the scatter's indexes and masks are unreachable once this returns.
- */
 const tileParts = (
   features: TreeFeatures,
   region: Pick<Region, "anchor" | "bounds" | "tiles">,
@@ -348,10 +344,7 @@ const tileParts = (
   )
 }
 
-/**
- * The trees of every tile of `region` (`tileParts`), merged in id order (`TreeList`). The scatter's
- * indexes and masks are collected before the merge, which holds the parts beside the merged list.
- */
+/** The trees of every tile of `region` (`tileParts`), merged in id order (`TreeList`). */
 export const scatterTrees = (
   features: TreeFeatures,
   region: Pick<Region, "anchor" | "bounds" | "tiles">,

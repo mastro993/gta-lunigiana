@@ -397,8 +397,7 @@ export const checkTunnels = (
     for (let k = 2; k < road.pts.length; k += 2)
       metres += Math.hypot(road.pts[k]! - road.pts[k - 2]!, road.pts[k + 1]! - road.pts[k - 1]!)
   }
-  // Every mouth the build baked is one, and every one is baked, in the roads' order: of the roads
-  // `whole` holds, which are the map's all or a window's.
+  // Every mouth the build baked is one, and every one is baked, in the roads' order.
   const held = new Set(tunnels.map(([, id]) => id)),
     found = mouthsOf(roads).filter(({ road }) => held.has(road)),
     baked = MAP.derived.mouths.filter(({ road }) => held.has(road))

@@ -28,11 +28,9 @@ test("clearRoadsOfTrack pushes a road's vertices and stretches off the track unt
   const moved = new Map<string, V>()
   const [out] = clearRoadsOfTrack([luni], track, none, moved)
   assert.ok(lane(luni, out!) >= RAIL_CLEAR, `lane ${lane(luni, out!)} m from the track`)
-  // The ends stay, so does a vertex already clear, and the moved ones are reported.
   assert.deepEqual([out![0], out!.at(-1)], [luni.pts[0], luni.pts[4]])
   assert.deepEqual([...moved.keys()], ["c"])
   assert.ok(moved.get("c")!.y > 2.3 && moved.get("c")!.y < 5)
-  // Each stretch between two vertices stays clear too, to the metre.
   for (let i = 1; i < out!.length; i++)
     for (let k = 0; k <= 4; k++) {
       const y = out![i - 1]!.y + ((out![i]!.y - out![i - 1]!.y) * k) / 4
@@ -68,7 +66,6 @@ test("clearRoadsOfTrack pushes a wide road whose middle lies past RAIL_CLEAR plu
   })
   assert.ok(lane(wide, wide.pts) < RAIL_CLEAR)
   const [out] = clearRoadsOfTrack([wide], track, none)
-  // Its ends stay; every other point of it, the stretches between its vertices too, is clear.
   const inner = out!.slice(1, -1)
   assert.ok(inner.length > 3 && lane(wide, inner) >= RAIL_CLEAR, `lane ${lane(wide, inner)} m`)
 })
@@ -94,6 +91,5 @@ test("clearRoadsOfTrack leaves a clear road, a bridge, a crossing road, a path, 
   assert.deepEqual(e, path.pts)
   assert.deepEqual(f, tip.pts)
   assert.deepEqual(g, short.pts)
-  // The held vertex stays where it is.
   assert.ok(d!.some((p) => p.x === 100 && p.y === 2.3))
 })

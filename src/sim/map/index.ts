@@ -444,8 +444,7 @@ export const heightAt = (x: number, y: number): number => {
 
 /**
  * Road network for AI steering, in typed arrays: a node and an edge are indices into them, with
- * no object each (the objects, the edges' and the nodes' and an array of incident edges per node,
- * kept 40 MB of the heap on Lunigiana). Junctions come from shared OSM nodes; long edges are split
+ * no object each. Junctions come from shared OSM nodes; long edges are split
  * so none exceeds ~25 m. An edge a -> b follows the vertex order of the road's line (`roadLineAt`;
  * the OSM way direction), so a `oneway` road may only be driven from a to b. Where a road leaves
  * the play area its dead end sits 8 m back from the outline, beyond the road-exit caps: treat
@@ -483,8 +482,6 @@ const buildGraph = (): RoadGraph => {
   const nodeCount = xy.length / 2,
     edgeCount = flat.length / 3
   const lengths = new Float64Array(edgeCount)
-  // The edges incident to each node, as in `start`'s runs of `incident`: counted, then filled in
-  // edge order.
   const start = new Int32Array(nodeCount + 1),
     incident = new Int32Array(2 * edgeCount)
   for (let e = 0; e < edgeCount; e++) {
