@@ -666,15 +666,15 @@ the lane helpers in `src/sim/route.ts`.
   one 6.5 m onto its deck at 11.7 m/s; rolled there, it stops 6.1–6.4 m short. With a lane's slope
   for the pitch, that reading lost such a car at 30 of Lunigiana's 463 joints between a road and a
   bridge or a tunnel, 7 of Cesena's 105 and 8 of the L's 63 before #18 (541 and 67 joints now,
-  2026-11-07); rolled, at none but three of Sarzana's part, which the user chose after three rounds
-  of fixes to list as known limits (issue #20, [map.md](map.md#known-data-limitations)): the service
-  road 378584357 crosses over Via Alta's bore (106907873 to 107843275) at grade 2.5 m behind its
-  south mouth, its carriageway over the approach's last 2 m, and the ground blends the two; the SS62
+  2026-11-07); rolled, at none but two of Sarzana's part, which the user chose after three rounds
+  of fixes to list as known limits (issue #20, [map.md](map.md#known-data-limitations)): the SS62
   (308956561 to 301036802) meets a junction pinned at the ground before its deck's clearance was
   fitted; and 1352409569 runs into its mouth beside the yard's tracks, whose core holds the cells
   under it at the rail's level (`joints.map-test.ts`, which fails on any other misread and on these
-  once they read on their level). The mouth of Pieve San Lorenzo's underpass, the one listed
-  before, reads on its level now. Rolled to the obstacle's
+  once they read on their level). The mouth of Pieve San Lorenzo's underpass, listed before, reads
+  on its level now, and so does Via Alta's bore (106907873 to 107843275), under the service road
+  378584357 at grade 2.5 m behind its south mouth, since the ground rule at a tunnel's approach
+  (below, issue #24). Rolled to the obstacle's
   middle, a train's car passing under a road bridge may lie off the deck: a car on the SR445's deck
   over the railway, 340 m east of the dip, then changed its way for a train passing under it at 16
   of 26 timings (from 60 m before the deck to 60 m past it every 10 m, both ways), and now goes on
@@ -1793,6 +1793,23 @@ what people and animals run from ([Reactions](#reactions), [Animals](#animals)) 
   carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
   junction pinned at the ground before their clearance was fitted; and four dead-end stub decks no
   road leads onto in line, which the check sets out onto from the ground straight on.
+- **Over a tunnel's approach.** In front of a tunnel's mouth, abeam the last segment of the road at
+  grade running into it, a road at grade that meets that segment at neither end (no junction with
+  it) stands on the cutting's bank or over the bore, on another level: a body there keeps whichever
+  of the two surfaces lies nearer its last level, as it keeps a deck, and only with no last level
+  to go by do the two blend (`approachUnder` in `ground-buckets.ts`, issue #24). The unclassified
+  81987566 runs along the top of the SS62's cutting by Pontremoli 7 m over it and crosses over its
+  5.2 m bore 697287834 3 m past the mouth at (−19673, 24212): its 8.4 m carriageway reached over the
+  10.4 m approach's last 15 m, the blend lifted the ground on the approach's east lane from 236.8 to
+  240.6 m at the mouth, and a driver read a car 2 m into the bore off its level
+  (`joints.map-test.ts`); the lane now falls with the approach to 235.3 m. The same rule cleared
+  Sarzana's Via Alta's bore 106907873, under the service road 378584357. Held only as far as the
+  grid's hold round a mouth (5.66 m), the lane stepped down 1.6 m there; cut whatever the caller's
+  level, a car on a street over a footway's underpass ramp would sink into the ramp at its
+  carriageway's edge. On Lunigiana 169 approaches have such a road reaching over them (211 road
+  and approach pairs, 2026-12-09); the walls under the decks, traced on the ground at the terrain's
+  level, moved by it only by a deck at (−13478, −5327) by Sarzana, and nothing on Cesena, the L or
+  the coast.
 - **At a fork and at a widening.** Where several decks are within `ON_DECK` of the level a body
   was on (one viaduct forking in two, the joint of two spans), their surfaces blend, each weighted
   by the square of how far inside its reach the body stands, as a share of that reach, and by how

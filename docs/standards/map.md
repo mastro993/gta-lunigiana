@@ -109,7 +109,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   asserts that it still fails, so a fix fails the check until the item is dropped; every other
   failure still fails the check. Each is listed in the part's PR and in [Known data
   limitations](../map.md#known-data-limitations). Sarzana's part lists 8 crossings
-  (`levels.map-test.ts`), 3 joints (`joints.map-test.ts`), 3 links past their class grade and the
+  (`levels.map-test.ts`), 2 joints (`joints.map-test.ts`; a third reads on its level since issue #24), 3 links past their class grade and the
   shortfall of the `track`-class bridge 99473194 over the A12
   (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131 and the
   walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the flooded

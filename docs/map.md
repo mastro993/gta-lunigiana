@@ -3491,7 +3491,19 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   at 7 places, 157 in Aulla's at 6, by up to 2.2 m, and 66 in Fivizzano's at 3, by up to 1.0 m;
   18 roads, the floors of 4 buildings by 0.1–0.3 m, the outline of a platform at (5076, 3632) and a
   paved area by it, 5 parked spots, 2 lamps, and the open mouth of a road tunnel at (−9737.8,
-  4790.1), 1.1 m lower (2026-11-21). The rail keeps its own grade: the roads meet it at level
+  4790.1), 1.1 m lower (2026-11-21). A road bridge over the rail keeps its clearance there too,
+  UNDER_ROAD (5.5 m) over the rail at both its ends, where its fit holds the bound and the deck runs
+  straight between them (`roadLimits` in `rail-levels.ts`, issue #24): by Pontremoli's station a
+  oneway fitted before Via Ai Cappuccini's bridge 285979342 set the bridge's west end, the junction
+  of the two oneways 215519481 and 542097006, at 236.9 m on the bank of the tracks' cutting, 5 m
+  from the rail, a pin the bridge's own fit could not raise, and the deck stood 3.42 m over the rail
+  54568025; the junction stands at 240.3 m now, and the deck 5.82 m over the rail and 5.95 m over
+  its twin 417607892. On Lunigiana the rule moved that junction alone: the three roads, 4 terrain
+  nodes by up to 0.5 m (0.3 m RMS) at x −19592…−19560, y 23884…23904, and the walls by the bridge's
+  west end; on Cesena the junctions at the ends of the Viadotto John Fitzgerald Kennedy and Via
+  Cavalcavia over its station's tracks, 20 roads (the viaduct's 23348360 by up to 4.4 m) and 405
+  terrain nodes by up to 4.6 m (1.25 m RMS) at x −284…1140, y 512…1200, with the walls there; the L
+  and the coast not at all (2026-12-09). The rail keeps its own grade: the roads meet it at level
   crossings.
 - The profile is then fitted to a grade limit through hard pins: elevations already set at shared
   nodes by earlier chains, and the rail's, the overpasses' and the junctions' bounds. The fit is the
@@ -5836,10 +5848,15 @@ sheds counted), where the share of every building fell to 79.5% with Fosdinovo's
 huts, and would be 79.6% with Sarzana's part's; CTR street names cased like "Via XX Settembre"
 and "Via Castel dell'Aquila"). It also checks, on Lunigiana, Cesena and, when built, the L and the
 coast (in CI always), that no two buildings share an id but the pieces of one footprint: pieces
-alike in kind, name, style, ruins and tint, and a survey's each within 6 m of another piece of its
-id (`clipBuildings` cuts a road's corridor through a footprint: its pieces lie 4.11 m apart at most
-on Lunigiana), an OSM multipolygon's outer rings any distance apart (Cesena's relations 1083815 and
-2026837). Lunigiana holds 82 such ids (2026-11-21), 81 a survey's road clips, 78 of 2 pieces, 2 of
+alike in kind, name, style, ruins and tint, a survey's each parted from the nearest other piece of
+its id only across the corridors `clipBuildings` cut out of the footprint (every point of the gap
+between them, every 0.25 m, within `corridorHalf` and 0.5 m, `CUT_SLACK`, a raster cell and the
+trace's tolerance either side, of a road that clips), an OSM multipolygon's outer rings any
+distance apart (Cesena's relations 1083815 and 2026837). A corridor parts the pieces across its
+width or, along a footprint's edge, along its length: a fixed 6 m, set when the widest gap on
+Lunigiana was 4.11 m (Via San Rocco's 2.4 m corridor along a house by Viano), failed the A15's toll
+canopy by Pontremoli (−661966131222167), which its 7 m ramp 1416343424, a motor road's corridor its
+whole width, parts 6.98 m wide (issue #24). Lunigiana holds 82 such ids (2026-11-21), 81 a survey's road clips, 78 of 2 pieces, 2 of
 3 and one of 4 (21 of them the NC5's, 60 the 2019 CTR's), and OSM's building 700764113 in 2 (60
 with Aulla's part, 37 with Fosdinovo's, 19 before it; lucido alone 5, all a survey's), Cesena 6 of
 OSM and the L 1; a far house given another's id, in a scratch copy, failed it 7,471 m off. On the
@@ -6632,15 +6649,16 @@ roads' 16 m/s, which starts braking for a car standing 27.1 m ahead. It checks 2
 and 8,393 at 63 before #18). Read as before, nearest the driver's ground carried along its
 lane's slope, the check failed at 30 joints on Lunigiana before #18 (among them the SR445 coming
 down 15% onto its viaduct from the east), 7 on Cesena and 8 on the L; rolled, on Lunigiana only
-at Sarzana's part's three joints no rule clears, which it lists by the user's choice after three
+at Sarzana's part's two joints no rule clears, which it lists by the user's choice after three
 rounds of fixes (issue #20), each of which must still fail, so a fix drops it ([Known data
-limitations](#known-data-limitations)): Via Alta's bore 106907873 into 107843275, where the service
-road 378584357 crosses over the bore at grade 2.5 m behind its south mouth, its carriageway over the
-approach's last 2 m, and the ground blends the two; the SS62's 308956561 onto 301036802, at a
-junction pinned at the ground before its deck's clearance was fitted; and 1352409569 onto
-1352409570, where it runs into its mouth beside the yard's tracks, whose core holds the cells
-under it at the rail's level. Pieve San Lorenzo's underpass (756577583), which it listed till then,
-reads on its level since that round. `src/sim/map/__tests__/clearance.map-test.ts` checks the
+limitations](#known-data-limitations)): the SS62's 308956561 onto 301036802, at a junction pinned
+at the ground before its deck's clearance was fitted; and 1352409569 onto 1352409570, where it runs
+into its mouth beside the yard's tracks, whose core holds the cells under it at the rail's level.
+Pieve San Lorenzo's underpass (756577583), which it listed till then, reads on its level since that
+round, and Via Alta's bore 106907873 into 107843275, under the service road 378584357 at grade
+2.5 m behind its south mouth, since a road at grade over a tunnel's approach with no junction with
+it is another level (issue #24, [Footing](gameplay.md#footing)): the rule that cleared the SS62's
+approach 607889306 into its bore 697287834 by Pontremoli, under the unclassified 81987566. `src/sim/map/__tests__/clearance.map-test.ts` checks the
 clearance rule on the verges people walk
 (`walkSide`) and the lanes cars drive (`laneSide`), and that no parked car stands within 20 m of a
 crossing node; on a map built without the narrowed verges and the parking rule, both fail (Piazza
@@ -8320,12 +8338,11 @@ longer lucido:
     by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
     and bores no fit can part; and the footbridge 93746169 −0.50 m over the path 1423036800 inside
     Via Aurelia's carriageway, where it leaves the primary at its level.
-  - Three joints read a car past them off its level (`joints.map-test.ts`): Via Alta's bore
-    106907873 into 107843275, where the service road 378584357 crosses over the bore at grade 2.5 m
-    behind its south mouth, its carriageway over the approach's last 2 m, and the ground blends the
-    two; the SS62's 308956561 onto 301036802, at a junction pinned at the ground before its deck's
-    clearance was fitted; and 1352409569 onto 1352409570, where it runs into its mouth beside the
-    yard's tracks, whose core holds the cells under it at the rail's level.
+  - Two joints read a car past them off its level (`joints.map-test.ts`): the SS62's 308956561
+    onto 301036802, at a junction pinned at the ground before its deck's clearance was fitted; and
+    1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core
+    holds the cells under it at the rail's level. Via Alta's bore 106907873 into 107843275, listed
+    with them, reads on its level since issue #24's ground rule at tunnels' approaches.
   - Three links climb past their class grade (`map.map-test.ts`), drawn straight between two
     junctions they cannot meet within it, over ground the survey reads gentler: Via Emiliana
     135711072 at 59.1% and 205932313 at 53.5%, each between a junction pinned at the ground and a
