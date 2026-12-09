@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { RailF, RoadF } from "../features.ts"
 import type { V } from "../geometry.ts"
-import { slideCrossing, underRail } from "../rail-crossings.ts"
+import { checkCrossings, slideCrossing, underRail } from "../rail-crossings.ts"
 
 const v = (x: number, y: number, id?: string): V => (id === undefined ? { x, y } : { x, y, id })
 const road = (id: number, pts: ReadonlyArray<V>, more: Partial<RoadF> = {}): RoadF => ({
@@ -83,5 +83,30 @@ test("underRail puts a road OSM lays under at-grade track it crosses with no nod
       underRail([roads[0]!], cut)[0]!.tunnel,
     ],
     [true, undefined],
+  )
+})
+
+// Regression: the CTR of 2019 maps a level crossing (AGE 0122, sheet 25C34) at Filattiera's station,
+// where OSM lays the road under the Pontremolese (way 86019862, tunnel=yes): no node to hold.
+test("checkCrossings takes a CTR crossing a road passes under or over as no level crossing, and throws on an empty one", () => {
+  const rail: Array<RailF> = [{ id: 1, pts: [v(0, 0), v(100, 0)] }]
+  const box = { src: "X", rings: [[45, -5, 55, -5, 55, 5, 45, 5]] }
+  const across = (more: Partial<RoadF>) => [road(10, [v(50, -20), v(50, 20)], more)]
+  assert.doesNotThrow(() => checkCrossings(rail, across({ tunnel: true }), [box]))
+  assert.doesNotThrow(() => checkCrossings(rail, across({ bridge: true }), [box]))
+  assert.doesNotThrow(() => checkCrossings([{ ...rail[0]!, bridge: true }], across({}), [box]))
+  // A road at grade crossing the track with no node in common, or no road at all: a lost crossing.
+  assert.throws(
+    () => checkCrossings(rail, across({}), [box]),
+    /CTR level crossing X holds no level-crossing node/,
+  )
+  assert.throws(
+    () => checkCrossings(rail, [], [box]),
+    /CTR level crossing X holds no level-crossing node/,
+  )
+  // A tunnel crossing the track outside the polygon excuses nothing.
+  assert.throws(
+    () => checkCrossings(rail, [road(10, [v(80, -20), v(80, 20)], { tunnel: true })], [box]),
+    /CTR level crossing X holds no level-crossing node/,
   )
 })
