@@ -46,7 +46,7 @@ const COVERED = 0.8
 const TRACK_REACH = 100
 
 /** A platform with its area's rings (outer, then holes), from the copy the map keeps (`MAP.derived.platforms`). */
-type Placed = Platform & { readonly rings: ReadonlyArray<ReadonlyArray<number>> }
+export type Placed = Platform & { readonly rings: ReadonlyArray<ReadonlyArray<number>> }
 
 /** Whether (x, y) and the four points `MARGIN` m round it lie on platform `p` (inside its rim, outside its holes). */
 const onPlatform = (p: Placed, x: number, y: number): boolean => {
@@ -132,7 +132,7 @@ const platforms = (): Array<Placed & { readonly name: string }> =>
   )
 
 /** A platform's name board: as near its middle as fits, `BOARD.back` m back from the track-side edge, along the track. */
-const boardOf = (p: Placed & { readonly name: string }): Board | undefined => {
+export const boardOf = (p: Placed & { readonly name: string }): Board | undefined => {
   const words = p.name.split(/[\s-]+/).filter((w) => w.length > 0)
   const length = Math.min(BOARD.longest, Math.max(BOARD.shortest, 0.6 + BOARD.char * p.name.length))
   const [u0, u1] = spanOf(p)
@@ -322,52 +322,56 @@ const canopies = (): Array<Canopy> =>
 let canopyList: ReadonlyArray<Canopy> | undefined
 const allCanopies = (): ReadonlyArray<Canopy> => (canopyList ??= canopies())
 
-/**
- * Where each platform's lamp poles stand: every `LAMP.every` m along it, `LAMP.back` m in from its track-side edge, on the
- * platform, clear of its name board and out from under the canopies; the lantern `LAMP.up` m over the top, its bracket
- * reaching toward the track. render/sky/lamps hangs the lanterns and draws the poles.
- */
-export const platformLamps = (): Array<{
+/** Where platform `p`'s lamp poles stand, clear of its name board and out from under the canopies. */
+export const lampsOf = (
+  p: Placed & { readonly name: string },
+): Array<{
   readonly x: number
   readonly y: number
   readonly h: number
   readonly nx: number
   readonly ny: number
-}> =>
-  platforms().flatMap((p) => {
-    const board = boardOf(p),
-      [u0, u1] = spanOf(p)
-    const count = Math.max(1, Math.floor((u1 - u0 - 6) / LAMP.every) + 1)
-    return Array.from(
-      { length: count },
-      (_, i) => (u0 + u1) / 2 + (i - (count - 1) / 2) * LAMP.every,
-    ).flatMap((u) => {
-      const frame = frameAt(p, u),
-        edge = edgeOf(p, frame)
-      if (edge === undefined) return []
-      const x = frame.x + frame.ox * (edge + LAMP.back),
-        y = frame.y + frame.oy * (edge + LAMP.back)
-      const nearBoard =
-        board !== undefined && Math.hypot(x - board.x, y - board.y) < board.length / 2 + LAMP.board
-      const covered = allCanopies().some(({ ring }) => {
-        if (pointInRing(x, y, ring)) return true
-        for (let k = 0; k < ring.length; k += 2) {
-          const { d2 } = segDist2(
-            x,
-            y,
-            ring[k]!,
-            ring[k + 1]!,
-            ring[(k + 2) % ring.length]!,
-            ring[(k + 3) % ring.length]!,
-          )
-          if (d2 < LAMP.canopy ** 2) return true
-        }
-        return false
-      })
-      if (!onPlatform(p, x, y) || nearBoard || covered) return []
-      return [{ x, y, h: topOf(p, x, y) + LAMP.up, nx: -frame.ox, ny: -frame.oy }]
+}> => {
+  const board = boardOf(p),
+    [u0, u1] = spanOf(p)
+  const count = Math.max(1, Math.floor((u1 - u0 - 6) / LAMP.every) + 1)
+  return Array.from(
+    { length: count },
+    (_, i) => (u0 + u1) / 2 + (i - (count - 1) / 2) * LAMP.every,
+  ).flatMap((u) => {
+    const frame = frameAt(p, u),
+      edge = edgeOf(p, frame)
+    if (edge === undefined) return []
+    const x = frame.x + frame.ox * (edge + LAMP.back),
+      y = frame.y + frame.oy * (edge + LAMP.back)
+    const nearBoard =
+      board !== undefined && Math.hypot(x - board.x, y - board.y) < board.length / 2 + LAMP.board
+    const covered = allCanopies().some(({ ring }) => {
+      if (pointInRing(x, y, ring)) return true
+      for (let k = 0; k < ring.length; k += 2) {
+        const { d2 } = segDist2(
+          x,
+          y,
+          ring[k]!,
+          ring[k + 1]!,
+          ring[(k + 2) % ring.length]!,
+          ring[(k + 3) % ring.length]!,
+        )
+        if (d2 < LAMP.canopy ** 2) return true
+      }
+      return false
     })
+    if (!onPlatform(p, x, y) || nearBoard || covered) return []
+    return [{ x, y, h: topOf(p, x, y) + LAMP.up, nx: -frame.ox, ny: -frame.oy }]
   })
+}
+
+/**
+ * Where each platform's lamp poles stand: every `LAMP.every` m along it, `LAMP.back` m in from its track-side edge, on the
+ * platform, clear of its name board and out from under the canopies; the lantern `LAMP.up` m over the top, its bracket
+ * reaching toward the track. render/sky/lamps hangs the lanterns and draws the poles.
+ */
+export const platformLamps = (): ReturnType<typeof lampsOf> => platforms().flatMap(lampsOf)
 
 /** Every station piece of the map: the platforms and walkways, their name boards and the canopies. */
 export const stationPieces = (): Array<Piece> => [
