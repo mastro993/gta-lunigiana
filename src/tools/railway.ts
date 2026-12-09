@@ -211,10 +211,16 @@ export const stationsOf = (
             [s0, s1] = [Math.min(s0, f.s), Math.max(s1, f.s)]
         }
         const big = ps.reduce((a, b) => (b.area > a.area ? b : a))
+        // Its side: where its edge nearest the line lies. The middle of its ring is across the line for a long platform on the
+        // outside of a bend (Pontremoli's, 307 m beside a line that bows 20 m).
         const ring = big.rings[0]!
-        const cx =
-            ring.filter((_, k) => k % 2 === 0).reduce((a, b) => a + b, 0) / (ring.length / 2),
-          cy = ring.filter((_, k) => k % 2 === 1).reduce((a, b) => a + b, 0) / (ring.length / 2)
+        let cx = ring[0]!,
+          cy = ring[1]!,
+          best = Number.MAX_VALUE
+        for (let k = 0; k < ring.length; k += 2) {
+          const { d } = footOnLine(line.pts, ring[k]!, ring[k + 1]!)
+          if (d < best) [best, cx, cy] = [d, ring[k]!, ring[k + 1]!]
+        }
         const f = footOnLine(line.pts, cx, cy)
         const tx = line.pts[2 * f.k + 2]! - line.pts[2 * f.k]!,
           ty = line.pts[2 * f.k + 3]! - line.pts[2 * f.k + 1]!
