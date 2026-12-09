@@ -80,8 +80,9 @@ test("two places of one name far apart are two places on the full map: Sarzana's
     PLACES.filter((p) => p.name === name)
       .map((p) => [Math.round(p.x), Math.round(p.y), p.major] as const)
       .sort((a, b) => a[0] - b[0])
-  // OSM place nodes 6822457806 (village), 6780646610 (hamlet) and 2598570856 (Comano's hamlet, 10
-  // km east of Bagnone's), 22 km apart at the farthest; Groppo's 1445480636 and Bagnone's hamlet. OSM's two Argigliano nodes, 198 m apart, stay one place.
+  // OSM place nodes 6822457806 (village), 6780646610 (hamlet) and 2598570856 (Comano's hamlet, 11.4
+  // km from Bagnone's), 26.2 km apart at the farthest (the village's and Comano's); Groppo's
+  // 1445480636 and Bagnone's hamlet. OSM's two Argigliano nodes, 198 m apart, stay one place.
   assert.deepEqual(at("Castello"), [
     [-22178, 2585, true],
     [-9688, 19615, false],
