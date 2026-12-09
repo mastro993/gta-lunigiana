@@ -80,6 +80,22 @@ _Avoid_: Surface (that is the material underfoot), floor, height
 The land as its mesh is drawn, each 4 m cell split along its south-west to north-east diagonal.
 _Avoid_: DEM, heightmap (those are its sources), ground
 
+**Canopy**:
+The height of what grows over the terrain, in 2 m cells, from a region's best canopy source (a surface model less the terrain, or the woods' polygons as a flat canopy where none covers it): it decides where trees stand and how tall they are ([ADR 0004](docs/adr/0004-trees-from-canopy-height.md)).
+_Avoid_: Tree cover (a land cover class, such as WorldCover's), CHM, woods (the land cover's polygons)
+
+**Pinned canopy**:
+The canopy the `fetch-*` tools build from a region's canopy sources, best first (a surface model less the terrain), cut per terrain tile and pinned in `data/raw` beside the DTM crops.
+_Avoid_: Canopy raster, CHM
+
+**Flat canopy**:
+The canopy the map build fills where no source covers a cell: the woods at one height and the olive groves at another, from the build's own areas. It holds no treetops.
+_Avoid_: Fallback canopy, default woods
+
+**Treetop**:
+A cell of the pinned canopy, 3 m or more, where a tree may stand, that none of its eight neighbours tops: where the scatter gives a lone tree or a hedgerow's crown its own tree when the lattice puts none near it.
+_Avoid_: Peak, local maximum (its definition, not its name)
+
 **At grade**:
 On the level of the terrain: a road that is neither a bridge nor a tunnel, or the ground with no deck or tunnel taken into account.
 _Avoid_: Ground level, flat
