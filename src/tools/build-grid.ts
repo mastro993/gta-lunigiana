@@ -94,6 +94,41 @@ export const uncarvedGrid = (dem: Dem): Grid => {
   return uncarved
 }
 
+/**
+ * Whether the ground at (x, y) is the water's, which the roads' and the rail's claims never write: roads may claim river banks
+ * but never the water itself: a wide stream's anywhere, and a narrow one's under a road bridge's deck, between its ends, where
+ * no road stands on the ground (at grade it runs in the road's culvert; under the rail the channel dips under the bed,
+ * channel.ts). An approach road's core reaches its full width past its end, under the bridge: at Pognana the SP41's filled a 2 m
+ * stream's bed under its 12 m bridge to the deck, and the spate stood on it.
+ */
+export const wetOf = (
+  water: ReadonlyArray<Pick<WaterF, "w" | "pts">>,
+  decks: GridInput["decks"],
+  _cell: number,
+): ((x: number, y: number) => boolean) => {
+  const wet = segIndex<null>(),
+    narrow = segIndex<null>(),
+    under = segIndex<{ readonly first: boolean; readonly last: boolean }>()
+  for (const w of water)
+    if (w.w >= 4) wet.addLine(w.pts, w.w / 2 + 1, null)
+    else narrow.addLine(w.pts, w.w / 2 + 1, null)
+  for (const { pts, half } of decks)
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i]!,
+        b = pts[i + 1]!
+      under.add(a.x, a.y, b.x, b.y, half, { first: i === 0, last: i + 2 === pts.length })
+    }
+  /** Under a deck, not past either of its ends (a segment's t is clamped there). */
+  const underDeck = (x: number, y: number) => {
+    let hit = false
+    under.within(x, y, (s, _, t) => {
+      if ((t > 0 || !s.data.first) && (t < 1 || !s.data.last)) hit = true
+    })
+    return hit
+  }
+  return (x, y) => wet.covers(x, y) || (narrow.covers(x, y) && underDeck(x, y))
+}
+
 /** A listed node (`tileByTile`'s `listed`): on land, or the sea's. */
 const LAND = 1,
   SEA = 2
@@ -118,33 +153,7 @@ export const tileByTile = (
   // Which nodes are listed and which of them the sea's, in one byte a node, not an array each (73 MB
   // apiece on Lunigiana's grid with Bagnone's part).
   const listed = new Uint8Array(size)
-  // Roads may claim river banks but never the water itself: a wide stream's anywhere, and a narrow
-  // one's under a road bridge's deck, between its ends, where no road stands on the ground (at grade
-  // it runs in the road's culvert; under the rail the channel dips under the bed, channel.ts). An
-  // approach road's core reaches its full width past its end, under the bridge: at Pognana the
-  // SP41's filled a 2 m stream's bed under its 12 m bridge to the deck, and the spate stood on it.
-  const wet = segIndex<null>(),
-    narrow = segIndex<null>(),
-    under = segIndex<{ readonly first: boolean; readonly last: boolean }>()
-  for (const w of water)
-    if (w.w >= 4) wet.addLine(w.pts, w.w / 2 + 1, null)
-    else narrow.addLine(w.pts, w.w / 2 + 1, null)
-  for (const { pts, half } of decks)
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const a = pts[i]!,
-        b = pts[i + 1]!
-      under.add(a.x, a.y, b.x, b.y, half, { first: i === 0, last: i + 2 === pts.length })
-    }
-  /** Under a deck, not past either of its ends (a segment's t is clamped there). */
-  const underDeck = (x: number, y: number) => {
-    let hit = false
-    under.within(x, y, (s, _, t) => {
-      if ((t > 0 || !s.data.first) && (t < 1 || !s.data.last)) hit = true
-    })
-    return hit
-  }
-  const isWet = (x: number, y: number) =>
-    wet.covers(x, y) || (narrow.covers(x, y) && underDeck(x, y))
+  const isWet = wetOf(water, decks, lattice.cell)
   const limits = bedLimits(lattice, rail, levels)
   const moved = new Map<number, number>()
   // The nodes round the decks, and those of them a road's or the rail's core holds behind a deck's
