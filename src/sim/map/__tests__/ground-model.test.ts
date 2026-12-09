@@ -106,6 +106,28 @@ test("a road at grade meeting a deck's end reaches no farther under the deck: pa
   assert.equal(turn.atGrade(-2, 1), 106 + LIFT, "beside the deck's end")
 })
 
+// Regression (#24): the SS62's approach 607889306 runs 10.4 m wide into its 5.2 m tunnel 697287834
+// at (−19673, 24212), and the unclassified 81987566 crosses over the bore at grade 8 m higher, 3 m
+// past the mouth: its carriageway reached over the approach's last metres, the ground there blended
+// the two, and a driver's level beside the bore crept from 235.8 to 239.6 m, onto the road over it.
+test("over a tunnel's approach in front of its mouth, a road at grade that meets the approach at neither end of its last segment stops: the ground there is the approach's", () => {
+  // A cutting along x = 0 up to the mouth at (0, 0), 8 m deep; the approach 10 m wide in it, the
+  // bore 5 m wide on from the mouth, and a road at grade 8.4 m wide over it along y = 2.
+  const terrain = (x: number, y: number) => (y <= 0 && Math.abs(x) <= 6 ? 100 : 108)
+  const approach = road({ w: 10, from: [0, -40], to: [0, 0], z: [100, 100] }),
+    bore = road({ w: 5, from: [0, 0], to: [0, 40], z: [100, 100], tunnel: true }),
+    over = road({ w: 8.4, from: [-40, 2], to: [40, 2], z: [108, 108] })
+  const { groundZ, atGrade } = scene({ terrain, roads: [approach, bore, over] })
+  assert.equal(atGrade(2.5, -2), 100 + LIFT, "in the approach's carriageway, its own surface")
+  assert.equal(groundZ(2.5, -1.5, 100 + LIFT), 100 + LIFT, "beside the bore's end, on its level")
+  assert.equal(atGrade(8, 0), 108 + LIFT, "beside the cutting, on the bank: the road over it")
+  // A road meeting the approach where its last segment starts blends with it there, a junction's.
+  const bent = { ...approach, pts: [0, -40, 0, -4, 0, 0], z: [100, 100, 100] },
+    side = road({ from: [0, -4], to: [40, -4], z: [101, 101] })
+  const joined = scene({ terrain, roads: [bent, bore, over, side] }).atGrade(2.5, -3)
+  assert.ok(joined > 100 + LIFT && joined < 101 + LIFT, `${joined} at the junction: a blend`)
+})
+
 // Regression (#20): the A15's toll plaza 520616095 (lanes=6, 24 m) starts where the two-lane
 // 287552094 (10 m) ends, and its round end reached 12.3 m back round that joint, over the ramp of the
 // service road 100468086 climbing beside it to its bridge over the plaza at (−18205, −1690): the
