@@ -384,6 +384,111 @@ const VILLAGES = {
   "Via della Stazione": { x: -11933.2, y: 16540.4 }, // 1003630363
   "Vico Valle": { x: -10459.1, y: 20551.5 }, // 1003626846
   "Villa di Panicale": { x: -8100.1, y: 13027.2 }, // 996977792
+  // Pontremoli's part (#24), each toLocal of its OSM place node to 0.1 m: the issue's ten but
+  // Castevoli, then every other village and hamlet in its play area that the traffic graph reaches.
+  // Left out: Castevoli (the one spot within 400 m of it falls to Foce's rim), Il Posticcio and
+  // Terceretoli (no spot within 350 m), La Costa and Montale (their spots fall to Canossa's rim),
+  // Percangiola (to Sogaglia's and Pieve's), and nine that traffic reaches no nearer than 80 m (OSM's
+  // tracks and paths only): Ara del Cerro (1.5 km), Campodone (509 m), Il Cargedo (404 m), Cologna
+  // (277 m), Canciola (270 m), Gigliola (198 m), Rottigliana di Sotto (180 m), Ca' del Prato (149
+  // m) and Serla (104 m), all but Ara del Cerro, Rottigliana and Serla without a spot too. Where a
+  // name is another part's already, the key says so and `district` gives the disc's name. Campoli
+  // and Popetto, Aulla's, stand in the overlap at y 11900...13000.
+  Pontremoli: { x: -19757.7, y: 23937.7 }, // 61753599
+  "Villafranca in Lunigiana": { x: -14425.4, y: 14769.5 }, // 61753595
+  Filattiera: { x: -15611, y: 18783.9 }, // 61753610
+  Mulazzo: { x: -19227, y: 17131.3 }, // 61753597
+  Groppoli: { x: -16322.6, y: 15966.9 }, // 6516798611
+  Montereggio: { x: -22934.8, y: 14818.1 }, // 613738004
+  Arzelato: { x: -22537.1, y: 19948.6 }, // 601254516
+  Caprio: { x: -15413, y: 21846.6 }, // 897948547
+  Filetto: { x: -13541.1, y: 15502.7 }, // 886967248
+  Ara: { x: -16942.5, y: 13471.5 }, // 7568650749
+  "Arionzo-Cravilla": { x: -17299.5, y: 16799.7 }, // 1003622014
+  Arnuzzolo: { x: -16802.5, y: 23698.5 }, // 897932786
+  "Arpiola-Pianfurcano": { x: -17856.6, y: 17772.3 }, // 1003621999
+  Arzengio: { x: -18185.9, y: 25313 }, // 602047945
+  Bassone: { x: -22807.7, y: 24979.2 }, // 3461571610
+  Belvedere: { x: -22828.9, y: 25259.9 }, // 1003601998
+  Bergondola: { x: -15910, y: 14607.4 }, // 7856861119
+  Borgo: { x: -17765.6, y: 14331.1 }, // 1003621996
+  Busatica: { x: -19587.8, y: 18693.7 }, // 601254520
+  "Ca' Grande": { x: -16469.9, y: 16927.1 }, // 7857104886
+  "Ca' Rapetti": { x: -14450.8, y: 13685.4 }, // 1003621983
+  Calizzana: { x: -17928.6, y: 23912.8 }, // 1003555139
+  Canà: { x: -21968.4, y: 25572.1 }, // 1003601991
+  "Canale (Pontremoli)": { x: -16836.3, y: 20992.7, district: "Canale" }, // 1003551377
+  "Canale Scuro": { x: -19062.1, y: 22110.1 }, // 1003551320
+  Canossa: { x: -16211.8, y: 13428.9 }, // 1003621992
+  "Cantiere-Ponticello": { x: -17209.2, y: 20339.6 }, // 1003551324
+  Careola: { x: -21029.8, y: 19962.4 }, // 601254515
+  "Casa di Loia": { x: -22159.9, y: 13916 }, // 1003621990
+  "Casa Rossa": { x: -15910.9, y: 16121.6 }, // 7857084766
+  Caschiola: { x: -22472.1, y: 17004.6 }, // 1272574793
+  "Case Corvi": { x: -21336.3, y: 24841.7 }, // 577505140
+  Cassana: { x: -19547, y: 18349.5 }, // 601254519
+  Castagnetoli: { x: -20237.1, y: 19418.6 }, // 577504991
+  Cavallana: { x: -14592.7, y: 21711 }, // 1003551365
+  "Cavezzana Gordana": { x: -22137, y: 22590.8 }, // 3461562564
+  Ceretoli: { x: -17660.1, y: 25076 }, // 1003626858
+  Codolo: { x: -23974.1, y: 23241.1 }, // 687046515
+  Costa: { x: -22661, y: 24778.9 }, // 3461571609
+  "Costa d'Arzola": { x: -16386.6, y: 14996 }, // 1003621976
+  Crocetta: { x: -21475.9, y: 17596.2 }, // 1003621971
+  Dozzano: { x: -21729.1, y: 23149.7 }, // 2418973834
+  Foce: { x: -18253.9, y: 13387.8 }, // 1003621975
+  Fontanasacqui: { x: -17259.6, y: 14460.1 }, // 7568650751
+  Gavedo: { x: -17876.1, y: 15751.3 }, // 1003621993
+  Gigliana: { x: -13721.5, y: 21142.6 }, // 897948532
+  "Il Piano (Pontremoli)": { x: -16405.7, y: 15842.6, district: "Il Piano" }, // 7857084763
+  "Irola di Sotto": { x: -13614.3, y: 19867 }, // 1003551368
+  "La Cantina": { x: -16009.6, y: 15264.7 }, // 7857084759
+  "La Vigna": { x: -13911.6, y: 14128.8 }, // 1003622007
+  Macerie: { x: -16659.9, y: 23024.6 }, // 897950720
+  Migliarina: { x: -17240.1, y: 19615.7 }, // 1003551314
+  Mignegno: { x: -19725.5, y: 25477.4 }, // 1003602003
+  Mocrone: { x: -13636.9, y: 17035.9 }, // 1003630395
+  "Monti (Pontremoli)": { x: -16502.7, y: 23911.5, district: "Monti" }, // 1003555148
+  "Morana di Sotto": { x: -22197.5, y: 25753.5 }, // 9215928798
+  Novoleto: { x: -18574.8, y: 20745.3 }, // 1003555150
+  Oppilo: { x: -20150.2, y: 20570.3 }, // 601254514
+  Pala: { x: -18042.7, y: 21407.7 }, // 1003551354
+  Parana: { x: -21529.8, y: 13373.2 }, // 1003622004
+  "Pietra Piccata": { x: -23309.6, y: 19636.4 }, // 1003622017
+  "Pieve (Pontremoli)": { x: -17998.2, y: 13066.2, district: "Pieve" }, // 1003630447
+  "Pieve di Saliceto": { x: -18999.8, y: 21848.1 }, // 3461610881
+  "Poggio d'Arzola": { x: -16643.5, y: 14806.1 }, // 7857084760
+  "Ponte Magra": { x: -15078.3, y: 14491.4 }, // 1003622016
+  "Ponte Teglia": { x: -18314.8, y: 19478 }, // 1003551357
+  Ponticello: { x: -16488.1, y: 20705.2 }, // 2402394787
+  Pozzo: { x: -20047.9, y: 17677.3 }, // 1003621989
+  Pradaccio: { x: -14360.3, y: 16846.9 }, // 1003621995
+  Pradola: { x: -16891.2, y: 13563.9 }, // 7568650748
+  Rivazzo: { x: -16935.1, y: 13711.8 }, // 1003621985
+  "Rocca Sigillina": { x: -13991, y: 22708.7 }, // 897945243
+  "Saliceto Belvedere": { x: -18659.9, y: 21481.5 }, // 1003551297
+  "Santa Giustina": { x: -18482.7, y: 22032.7 }, // 1003551339
+  "Santissima Annunziata": { x: -19380.9, y: 22526.1 }, // 2402399013
+  Scorano: { x: -21972.4, y: 24262.9 }, // 2419092541
+  "Scorano Alto": { x: -22354.3, y: 23971.4 }, // 2419092540
+  "Scorcetoli-Monteluscio": { x: -17444.7, y: 21147 }, // 1003551342
+  Selva: { x: -13722.3, y: 15912.3 }, // 1003621987
+  Sergola: { x: -22861.6, y: 24878.1 }, // 583336393
+  Serravalle: { x: -15439.6, y: 22878 }, // 897945236
+  Sogaglia: { x: -17780.5, y: 12986.7 }, // 7568650750
+  Soglio: { x: -23820.3, y: 19659.1 }, // 1003621980
+  Stallone: { x: -16065.2, y: 15635.7 }, // 7857084762
+  "Stallone-Talavorno": { x: -16381.7, y: 16535 }, // 1003621979
+  Talavorno: { x: -16922.4, y: 16991.2 }, // 7857104898
+  Tarasco: { x: -16543.2, y: 24514 }, // 897932776
+  Teglia: { x: -19097.2, y: 19715.8 }, // 601254521
+  Torrano: { x: -22561.5, y: 21560.4 }, // 601254517
+  Torretta: { x: -15757.7, y: 15711.5 }, // 7857084764
+  Traverde: { x: -20433, y: 25782.6 }, // 1003601993
+  "Val di Stola": { x: -17258.9, y: 15177 }, // 7857104903
+  "Valle (Pontremoli)": { x: -22664.1, y: 21808.7, district: "Valle" }, // 601254518
+  Vignola: { x: -21865.1, y: 25184 }, // 3461533780
+  "Villa Ghelfi": { x: -18409, y: 19272.4 }, // 1003551376
 }
 
 test("bounds and heightmap cover the play area", () => {
