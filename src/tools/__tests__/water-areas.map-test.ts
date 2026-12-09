@@ -411,9 +411,11 @@ for (const [name, map, dry] of MAPS) {
 test("the sea beyond the play area, Lunigiana: every node of its areas stands under 0 m but where the shore holds it, and no isobath of the survey lies in it", () => {
   const lunigiana = MAPS[0]![1]
   const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana, shoreEdges(REGION))
-  // 276,387 sea nodes, 683 at the coastline, 45 raised (measured 2026-11-21)
+  // 413,391 sea nodes, 979 at the coastline, 969 raised (measured 2026-12-09; 276,387, 683 and 45
+  // on 2026-11-21): Pontremoli's part grows the box 1.6 km west, over La Spezia's harbour, whose
+  // breakwaters and piers raise 924 of them, each to its top inside its area as checked above
   assert.ok(
-    nodes > 250_000 && atCoast <= 800 && tops <= 100,
+    nodes > 400_000 && atCoast <= 1100 && tops <= 1100,
     `${nodes} sea nodes, ${atCoast} at the coastline, ${tops} raised`,
   )
   const files = PARTS.map((part) => join(ROOT, ligDir(part), "isobaths.json.gz")).filter((f) =>
