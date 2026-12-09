@@ -19,28 +19,31 @@ import { VEHICLE_MODELS, type VehicleModel } from "./vehicles.ts"
 export { distanceToEdge, edgeIndex, isTrafficEdge, isWalkEdge } from "./edges.ts"
 export { type Lane, laneOf, lanePoint, roadOf, type Step, stepKey } from "./lanes.ts"
 
+for (const model of VEHICLE_MODELS)
+  if (MAP.lanes[model].length !== 2 * graph.trafficEdges.length)
+    throw new Error(
+      `map: ${model} lanes hold ${MAP.lanes[model].length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
+    )
+
 /**
- * Per model, the lane offset of each traffic edge and direction (by `stepKey`), baked into the map
+ * Each edge's place among the traffic edges (`graph.trafficEdges`), −1 for none: where its lanes
+ * stand in `MAP.lanes`. One table for every model: a table of offsets per model over every edge
+ * took 5.1 MB a model with Pontremoli's part.
+ */
+const trafficSlot = new Int32Array(graph.edges.length).fill(-1)
+graph.trafficEdges.forEach((edge, k) => (trafficSlot[edge] = k))
+
+/**
+ * `model`'s lane offset on the edge and direction `key` (`stepKey`), baked into the map
  * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset, shrunk toward the centreline until the
  * body clears every wall along the lane; −1 where it does not fit even on the centreline, two cars
- * could not pass between the walls, its class is off limits, or the edge is cut off from the rest
- * (trucks keep to the loops of their network).
+ * could not pass between the walls, its class is off limits, the edge is cut off from the rest
+ * (trucks keep to the loops of their network) or carries no traffic.
  */
-const laneSides = Object.fromEntries(
-  VEHICLE_MODELS.map((model) => {
-    const sides = new Float64Array(graph.edges.length * 2).fill(-1),
-      baked = MAP.lanes[model]
-    if (baked.length !== 2 * graph.trafficEdges.length)
-      throw new Error(
-        `map: ${model} lanes hold ${baked.length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
-      )
-    graph.trafficEdges.forEach((edge, k) => {
-      sides[edge * 2] = baked[2 * k]!
-      sides[edge * 2 + 1] = baked[2 * k + 1]!
-    })
-    return [model, sides]
-  }),
-) as Record<VehicleModel, Float64Array>
+const sideOf = (model: VehicleModel, key: number): number => {
+  const k = trafficSlot[key >> 1]!
+  return k < 0 ? -1 : MAP.lanes[model][2 * k + (key & 1)]!
+}
 
 /** How far (x, y) has come along the lane (projection, unclamped). */
 export const alongLane = (lane: Lane, x: number, y: number): number =>
@@ -80,12 +83,12 @@ const leaving = (node: number, edge: number): Step => ({
 
 /** Drive on the right: the lane offset of `model` on `step` (nominal, or less where walls crowd the road). */
 export const laneSide = (step: Step, model: VehicleModel): number =>
-  Math.max(0, laneSides[model][stepKey(step)]!)
+  Math.max(0, sideOf(model, stepKey(step)))
 
 /** Whether AI `model` may drive `edge`: where the body fits between the walls, trucks only on the loops of the wide roads. */
 export const allowsModel = (edge: number, model: VehicleModel): boolean =>
-  laneSides[model][stepKey({ edge, forward: true })]! >= 0 &&
-  laneSides[model][stepKey({ edge, forward: false })]! >= 0
+  sideOf(model, stepKey({ edge, forward: true })) >= 0 &&
+  sideOf(model, stepKey({ edge, forward: false })) >= 0
 
 /** Per model, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
 const deadEnds = {
