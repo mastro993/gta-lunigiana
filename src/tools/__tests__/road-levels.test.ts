@@ -356,3 +356,38 @@ test("roadLevels: a tunnel over a fitted way's tunnel rises its clearance over i
   assert.deepEqual(bores("path", "path"), ["min 94.0"])
   assert.deepEqual(bores("residential", "residential"), ["min 95.5"])
 })
+
+// Regression (#21): once the coast made the A12's carriageways the longest chains of the motorway
+// pass, they were fitted before the A15's, and its junctions, pinned, kept it from dipping under their
+// deck 84164887 by more than 4.4 m: 5.28 m under it, over the 5.5 m a motorway bridge keeps.
+test("roadLevels: the chain under a bridge of a chain fitted before it, short of its clearance, is found, and the bridges then rise over it from its natural level", () => {
+  // Two carriageways' bridges along y ±10 over a motorway along x 100, all of one pass.
+  const east = road(50, "motorway", [v(0, -10), v(200, -10)], { bridge: true, w: 10 })
+  const west = road(51, "motorway", [v(0, 10), v(200, 10)], { bridge: true, w: 10 })
+  const under = road(52, "motorway", [v(100, -100), v(100, 100)], { w: 10 })
+  const chains = [[{ item: east }], [{ item: west }], [{ item: under }]]
+  const levels = (gap: number, fitted: ReadonlyArray<RoadF>) =>
+    roadLevels({
+      roads: [east, west, under],
+      ground: () => 100,
+      fitted: (l: Linear) => fitted.includes(l as RoadF),
+      zAt: (l: Linear) => (l === under ? 100 : 100 + gap),
+    })
+  const order = (rank: ReadonlyArray<number>) => (c: (typeof chains)[number]) =>
+    rank[chains.indexOf(c)]!
+  // The bridges fitted first and 0.2 m short of the 5.5 m: the road under them is found.
+  const all = [east, west, under]
+  assert.deepEqual(levels(5.3, all).unmet(chains, order([0, 1, 2])), [chains[2]])
+  // Clear of it, or the road fitted before them: none.
+  assert.deepEqual(levels(5.45, all).unmet(chains, order([0, 1, 2])), [])
+  assert.deepEqual(levels(5.3, all).unmet(chains, order([1, 2, 0])), [])
+  // A bridge fitted before a road of its pass is bound by nothing; once it rises over that road, from
+  // its natural level and 0.3 m of slack, both carriageways' bridges do.
+  const refit = levels(5.3, [])
+  assert.deepEqual(refit.bounds([{ item: east }]), [])
+  refit.rise(chains[2]!)
+  for (const deck of [east, west]) {
+    const zs = refit.bounds([{ item: deck }]).map((b) => b.z)
+    assert.ok(zs.length > 0 && zs.every((z) => Math.abs(z - (100 + 0.3 + 5.5)) < 1e-9), `${zs}`)
+  }
+})

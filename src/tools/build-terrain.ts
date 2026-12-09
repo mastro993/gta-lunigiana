@@ -11,10 +11,11 @@ import { tileByTile, uncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import { catchments } from "./catchment.ts"
-import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
+import { chainsOf, insideNodes, lifted, type Linear, type Link } from "./chains.ts"
 import { collect } from "./collect.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
+import type { RoadF } from "./features.ts"
 import {
   along,
   arcLengths,
@@ -129,6 +130,9 @@ export type Terrain = ReturnType<typeof finishTerrain>
 /** Everything of the terrain that reads the DTM: the profiles, the lines on them and the uncarved grid. */
 export type Profiled = ReturnType<typeof profileTerrain>
 
+/** The most times a road pass is fitted again in another order (`unmet`): the chains it makes wait may leave others short in turn. */
+const MAX_REFITS = 3
+
 /** Whether a node lies beyond the play area, off its outline: where a run-out may write the grid. */
 const beyond = (x: number, y: number) => !inPlay(x, y)
 
@@ -176,7 +180,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
     boreEnds(roads, new Set(ROAD_PASSES.flatMap(({ classes }) => classes))),
     footwaysNear(roads),
   )
-  const { profile, claim, claims, grown, nodeZ, zOf, denseOf, zAt } = profiler
+  const { profile, claim, claims, grown, nodeZ, zOf, denseOf, zAt, save, restore } = profiler
 
   const { railRoad, levels, roadBounds, railBounds } = railLevels({
     allRail,
@@ -249,12 +253,26 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
       ...(railUnder.get(rd) ?? []),
       { s: c.sb, z: zAt(rl, c.sa) - clear, kind: "max" },
     ])
-  for (const { classes, rank, grade, half, relax } of ROAD_PASSES)
-    for (const ch of grown(chainsOf(ofClass(classes))))
-      profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
-        ...roadBounds(ch),
-        ...overpasses.bounds(ch),
-      ])
+  for (const { classes, rank, grade, half, relax } of ROAD_PASSES) {
+    const chains = chainsOf(ofClass(classes)),
+      before = save()
+    // The longest chain first (`grown`); where that leaves a bridge short over a road fitted after
+    // it (`unmet`), the pass is fitted again from where it began, the bridges rising over that road.
+    for (let round = 0; ; round++) {
+      const order = new Map<ReadonlyArray<Link<RoadF>>, number>()
+      for (const ch of grown(chains)) {
+        order.set(ch, order.size)
+        profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
+          ...roadBounds(ch),
+          ...overpasses.bounds(ch),
+        ])
+      }
+      const short = overpasses.unmet(chains, (ch) => order.get(ch)!)
+      if (short.length === 0 || round === MAX_REFITS) break
+      for (const ch of short) overpasses.rise(ch)
+      restore(before)
+    }
+  }
   // The paths' and steps' bridges and tunnels and the piers, after every road, and the paths and
   // steps at grade leading from them (path-pass.ts).
   const levelAt = waterLevel(wet.carved, water, wp0)

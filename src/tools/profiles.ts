@@ -632,5 +632,26 @@ export const makeProfiler = (
       ? along(arcLengths(l.pts), zOf.get(l)!, s)
       : along(arcLengths(d.pts), d.z, s)
   }
-  return { profile, claim, mouth, claims, grown, nodeZ, zOf, denseOf, zAt }
+  /** What the profiles fitted so far hold, to go back to (`restore`): a pass fitted again in another order. */
+  const save = () => ({
+    nodeZ: new Map(nodeZ),
+    zOf: new Map(zOf),
+    denseOf: new Map(denseOf),
+    claims: [...claims],
+    mouthClaims,
+  })
+  /** Puts the profiles back as `save` held them. */
+  const restore = (saved: ReturnType<typeof save>) => {
+    nodeZ.clear()
+    nodeZ.order.length = 0
+    for (const [id, z] of saved.nodeZ) nodeZ.set(id, z)
+    zOf.clear()
+    for (const [l, z] of saved.zOf) zOf.set(l, z)
+    denseOf.clear()
+    for (const [l, d] of saved.denseOf) denseOf.set(l, d)
+    claims.length = 0
+    for (const c of saved.claims) claims.push(c)
+    mouthClaims = saved.mouthClaims
+  }
+  return { profile, claim, mouth, claims, grown, nodeZ, zOf, denseOf, zAt, save, restore }
 }

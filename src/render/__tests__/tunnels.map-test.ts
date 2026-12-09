@@ -61,17 +61,18 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // tracks 204103253, 204103255, 204103645 and 281573092, the service road 204103382, the
   // unclassified 126255580, 135653677 and 205932312 and the residential 204102651), and 26 open: 8
   // under a house, 14 under too low a bank and 4 crowded; no portal. The terrain the part moved
-  // changes two earlier mouths: a portal is a head wall, 1364364910's at (-18099, -1036), where the
-  // ground over it moved by up to 1.05 m (portals 44 -> 43, heads 44 + 14 + 1), and an open one
-  // went from low to crowded (low 225 + 14 - 1, crowded 20 + 4 + 1). The walls grow by 1287 triangles.
+  // changes an earlier open mouth from low to crowded (low 225 + 14 - 1, crowded 20 + 4 + 1); the
+  // portal of 1364364910 at (-18099, -1036), a head wall for a while once the A12's deck 84164887
+  // over the A15 stood 5.6 m low (the motorway pass fitted the longer A12 first, road-levels.ts's
+  // `unmet`), is a portal as before the part (portals 44, heads 44 + 14). The walls grow by 1287 triangles.
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 452,
     passages: 179,
     metres: 11337,
     walls: 31847,
     mouths: 501,
-    portals: 43,
-    heads: 59,
+    portals: 44,
+    heads: 58,
     buried: 2,
     housed: 134,
     low: 238,

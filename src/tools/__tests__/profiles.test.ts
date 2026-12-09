@@ -1054,6 +1054,17 @@ test("profile humps a deck over a bound whose carrying to its ends leaves the ro
   assert.equal(long.dense.pts.length, 2)
 })
 
+test("restore puts the fitted profiles back as save held them", () => {
+  const a = { id: 1, pts: [v(0, 0), v(300, 0)] }
+  const chain = [{ item: a, rev: false }]
+  const { profile, save, restore, zOf, denseOf, nodeZ } = makeProfiler(() => 100)
+  const before = save()
+  profile(chain, SPEC)
+  assert.ok(zOf.has(a) && denseOf.has(a))
+  restore(before)
+  assert.ok(!zOf.has(a) && !denseOf.has(a) && nodeZ.size === 0)
+})
+
 // Regression (#21): a footbridge under a rail bridge (the Sarzana path bridge 93746169 under the rail
 // 86258947) dipped to 18.1 m; filled between its humps it stood 19.9 m, 3.8 m under the rail.
 test("profile with ramps keeps a bridge's dip under a way over it: a `max` bound inside the deck is no hump to fill between", () => {
