@@ -1,7 +1,7 @@
 // The checks tunnels.test.ts (the SR445's tunnel by Groppoli, the 196 m track east of Equi Terme,
 // the 87 m path under the line at Equi Terme, Pieve San Lorenzo's underpass and Via Casola's
-// building passage) and the tunnels map tests (every road tunnel of Lunigiana, Cesena, the L and
-// the coast) share: a road in a tunnel drawn at its floor, its bore's dark walls under the hill
+// building passage) and the tunnels map tests (every road tunnel of Lunigiana, Cesena and the L,
+// and tunnels-coast.map-test.ts's coast) share: a road in a tunnel drawn at its floor, its bore's dark walls under the hill
 // along both its sides, a portal or a head wall clear of every other road at every mouth the hill
 // stands over, or a reason for none (where they stand: src/render/mouths/__tests__/mouth-checks.ts;
 // as drawn: portal-checks.ts), a passage's road on under its house.
@@ -374,12 +374,18 @@ const chunksOver = (minX: number, minY: number, maxX: number, maxY: number): Arr
  * their painted lines over them (`checkLaid`: the ground behind a mouth is held at the bore's floor,
  * as much as 7 m under the roads over a shallow bore); and the chunks over each road in a tunnel, 60
  * m round, built from the pieces of the map's tiles, keep exactly their cut of a whole-map build.
- * Returns the counts.
+ * Returns the counts. Only the tunnels of `whole` that lie wholly where `keep` says (a window's
+ * edge cuts the chunks the whole build is compared with) are checked.
  */
-export const checkTunnels = (whole: Vectors): TunnelCounts => {
+export const checkTunnels = (
+  whole: Vectors,
+  keep: (x: number, y: number) => boolean = () => true,
+): TunnelCounts => {
   const { roads } = whole,
     tunnels = roads.items.flatMap((road, k) =>
-      road.tunnel === true ? [[road, roads.ids[k]!] as const] : [],
+      road.tunnel === true && road.pts.every((v, q) => q % 2 === 1 || keep(v, road.pts[q + 1]!))
+        ? [[road, roads.ids[k]!] as const]
+        : [],
     )
   let metres = 0,
     walls = 0
@@ -391,9 +397,11 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
     for (let k = 2; k < road.pts.length; k += 2)
       metres += Math.hypot(road.pts[k]! - road.pts[k - 2]!, road.pts[k + 1]! - road.pts[k - 1]!)
   }
-  // Every mouth the build baked is one, and every one is baked, in the roads' order.
-  const found = mouthsOf(roads),
-    baked = MAP.derived.mouths
+  // Every mouth the build baked is one, and every one is baked, in the roads' order: of the roads
+  // `whole` holds, which are the map's all or a window's.
+  const held = new Set(tunnels.map(([, id]) => id)),
+    found = mouthsOf(roads).filter(({ road }) => held.has(road)),
+    baked = MAP.derived.mouths.filter(({ road }) => held.has(road))
   assert.deepEqual(
     baked.map(({ road }) => road),
     found.map(({ road }) => road),

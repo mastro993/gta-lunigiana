@@ -6,9 +6,10 @@
 //   a lattice from a corner fixed for good (`anchor`, trees.ts).
 // - Test regions (issue #7): other shapes and sizes built from Lunigiana's inputs, in its frame and
 //   on its anchor, into `test-maps/` (gitignored), to check the build; the game never loads them.
-//   Two far from lucido have terrain of their own (`ownTerrain`, issues #10 and #13), one
-//   buildings of its own (`ownBuildings`, issue #11) and one OSM of its own (`ownOsm`, issue #13);
-//   a part's Regione Liguria sources are its own anyway (`ligDir`, issue #12).
+//   One far from lucido has buildings of its own (`ownBuildings`, issue #11); a test region may
+//   have terrain (`ownTerrain`, issues #10 and #13) or OSM of its own (`ownOsm`, issue #13), as
+//   the retired ones did, and a part's Regione Liguria sources are its own anyway (`ligDir`, issue
+//   #12).
 // - Parts (issue #3): the Lunigiana map grows one part at a time, each a key, a title and its
 //   rectangles in local metres, on 100 m multiples, and optionally a mask inside them. Today's map
 //   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone` and `comano`. The
@@ -650,13 +651,6 @@ const lucido = PARTS[0]!.rects[0]!
  *   (lat 44.370–44.384, lon 9.872–9.890 rounded out to 100 m), with buildings of its own and nothing
  *   else: the DBT 1:2000 of 2010 and OSM's buildings, so it checks the DBT's adapter (issue #11)
  *   before part 8 (#24) exists.
- * - `magra-coast`: 6 × 4 km of the coast, x −14000…−8000 by y −15000…−11000, Liguria's but for
- *   Carrara's wedge east of the Parmignola: Punta Bianca and the cliffs under Montemarcello, the
- *   Magra's mouth between Bocca di Magra and Fiumaretta, and the sand of Marinella and Luni Mare,
- *   with the sea 0.7–2.2 km out to its south edge. Its terrain (Liguria's DTM, Massa-Carrara's
- *   10 m DTM in that wedge, the sea filled in), its OSM and Regione Liguria's sources are its own,
- *   so it builds a map of its own, which CI builds: it checks the sea, the beaches, the piers and
- *   the Magra's mouth (issue #13) before part 5 (#21) exists.
  */
 const TEST_REGIONS: ReadonlyArray<Region> = [
   regionOf(
@@ -707,25 +701,6 @@ const TEST_REGIONS: ReadonlyArray<Region> = [
         key: "pontremoli-town",
         title: "Pontremoli's town",
         rects: [[-20700, 23100, -19100, 24700]],
-      },
-    ],
-    LUNIGIANA_ANCHOR,
-  ),
-  regionOf(
-    {
-      key: "magra-coast",
-      id: "lunigiana",
-      file: "magra-coast",
-      test: true,
-      ownTerrain: true,
-      ownOsm: true,
-    },
-    LUNIGIANA_ORIGIN,
-    [
-      {
-        key: "magra-coast",
-        title: "The coast from Punta Bianca to Luni Mare",
-        rects: [[-14000, -15000, -8000, -11000]],
       },
     ],
     LUNIGIANA_ANCHOR,

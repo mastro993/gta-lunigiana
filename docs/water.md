@@ -222,7 +222,7 @@ follow from the discharge per km², q.
   1.5 m deep in its middle, the Bozzetti pond 0.5 m, Lago Fario 2.98 m.
 - **In the sea** (`Area.level` 0, `SEA_LEVEL` in `channel.ts`): still water at 0 m, as a lake is,
   over the sea floor the map build carves from Regione Liguria's survey of it, 9.60 m deep at the
-  median of the coast test region's sea cells and 16.0 m at most
+  median of the retired coast test region's sea cells and 16.0 m at most
   ([map.md](map.md#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)), its edge
   OSM's coastline ([map.md](map.md#3-features-featurests)). The build cuts it into a piece per
   tile, each the tile's square cut to the map's bounds, so a piece's ring runs along tile lines and
@@ -238,13 +238,13 @@ follow from the discharge per km², q.
   goes on into the river there: 20, 60 and 120 m out from the middle of the Magra's closure a
   swimmer headed north across it into the river, whose bank sent it back out to sea, and slid
   along the mouth between the two; it now heads west, for the shore and the jetty west of the
-  mouth (banks (−0.92, −0.40), (−0.99, −0.13) and (−0.97, 0.24)). On the coast test region, of the
+  mouth (banks (−0.92, −0.40), (−0.99, −0.13) and (−0.97, 0.24)). On the retired coast test region, of the
   17,919 points of a 25 m lattice (on the multiples of 25 m) over its sea, every one heads for the
   whole map's nearest coast, its closures left out (within 0.5°), the 207 more than 2 km out too;
   92 of them had the Magra's closure nearest (2026-11-17). Before the cuts were told from the
   shore, 3,823 of the 17,749 points of a like lattice (21.5 %) headed for the nearest coast, and
   some swam straight away from it, for a cut 12.5 m off. A tile that holds a sea piece but not the
-  river polygon past its mouth keeps the closure as coast: the coast test region's 3 southern
+  river polygon past its mouth keeps the closure as coast: the retired coast test region's 3 southern
   tiles and −5_−7 keep the Magra's 2 edges, the nearest coast of no point of the lattice there.
 - **Where a river meets the sea** no river stands under the sea's level: its level is the larger of
   its bed plus its depth (stage × q^0.353) and 0 m, so at its mouth the sea holds it up at 0 m at
@@ -255,7 +255,7 @@ follow from the discharge per km², q.
   side of it, and on a 2 m lattice over its lakes and river polygons, at five flows (0 to 3.3 m³/s
   per km²) and both floors, 36,998,350 of them, answered to the bit as before the rule, as did
   Cesena's 1,743,660 (2026-11-17); Sarzana's part brought in the Vara's and the Magra's plain,
-  down to 4.8 km above the Magra's mouth (not counted again). On the coast test region the
+  down to 4.8 km above the Magra's mouth (not counted again). On the retired coast test region the
   Magra's bed lies 3.2 m under the sea's level at its mouth (its last vertex's baked bed, the sea
   floor there, −3.225 m), and the canals of the coastal plain, beds under 0 m too, stand at 0 m.
 
@@ -312,7 +312,7 @@ feet, and takes it away on dry ground.
   species' speed (a dog 0.9, a cat 0.4, a cow 0.6, a pig 0.5 m/s, estimates). The down and the
   dead float where the current takes them.
 - **Never drowning.** Swept far, the player swims out wherever he heads; there is no breath or
-  stamina. Put in the sea south of Marinella's beach on the coast test region, at (−9072, −14600),
+  stamina. Put in the sea south of Marinella's beach on the retired coast test region, at (−9072, −14600),
   1,349 m from the coastline over 9.4 m of water, and heading north, the player swims 1,626 m in
   1,807 s (0.9 m/s), finds his feet 1.06 m deep, wades the last 39 m in 99 s and walks out at
   1,906 s, 32 minutes of play (2026-11-17, the map 4c1568c7a21b5b71; the build since,
@@ -435,7 +435,7 @@ runs beside them, and a parked car off a beach's sand.
   sea holds it (each vertex's `sea`, the sea's own 1: `seaShare` in `render/sky/water-shader.ts`),
   so the Magra's mouth reads as one water with the sea (the user's choice, 2026-11-17). The share
   grows smoothly with how far the bed lies under the sea, none to 0.5 m and whole from 1.2 m (TUNED
-  by eye and to the coast test region's beds): it follows the bed down a reach, so no seam crosses
+  by eye and to the retired coast test region's beds): it follows the bed down a reach, so no seam crosses
   the river where its bed sinks under the sea, and the plain's ditches, their beds 0.07–0.50 m under
   the sea for kilometres inland (the Fossa Maestra, the Fosso Acque Medie and the Fosso della Casina
   among them), keep the river's look whole down to the sea; the Parmignola, its bed 0.2–1.2 m under
@@ -444,7 +444,7 @@ runs beside them, and a parked car off a beach's sand.
   on to the sea), not by the nearest reach as its level does: a stream joining it would split its
   water where its reach comes nearest, as the Fosso Acque Medie's did the Magra's by Fiumaretta, a
   straight edge across the estuary. The Magra's polygon takes the whole of it but within 128 m of
-  the coast test region's north edge, where its bed rises to 1.0 m under the sea (0.80 there). Held
+  the retired coast test region's north edge, where its bed rises to 1.0 m under the sea (0.80 there). Held
   river water never foams: the foam is the surf on the sea's own shore.
 - **The current**: streaks 1.6 m long and 0.3 m wide carried downstream at the water's speed
   (`uRiverSpeed` = q^0.453), two phases 2 s apart dissolving into each other cell by cell; 2 % of
@@ -494,7 +494,7 @@ papers' ([weather.md](weather.md#the-climate-sources-record)); none of their dat
 | `src/sim/water/__tests__/rivers.test.ts` | over a synthetic river polygon with an island and a lake a stream runs through (`waterIndex`): the river's level and current across the polygon, the island dry, the river's own bed beyond it; the bank square to the reach either side of the seam between two polygons of one river; the lake still at its level, its bank the nearest shore, winning over the stream; a water area's surface as the render draws it; a river polygon holding the river's water 14 m from a ditch's course outside it, and the ditch's own on its course inside (red with the nearest reach read on the whole course); over a sea cut into pieces along a tile line and the map's bound, the bank toward the coast across the cuts, from a piece with no coast of its own too, an islet's shore a shore, and the nearest edge from a piece alone; an edge closing a river polygon across its mouth no coast, a swimmer off the mouth heading for the beach beside it (red with the closure a coast); a stream with its bed under the sea's level standing at 0 m, slower by the depth the sea holds it at, and running as any river once a spate lifts it over |
 | `src/sim/__tests__/water.test.ts` (the lakes) | the player swimming in the lake by the Solco di Equi and out; a Panda afloat there, drifting under 1 m with no current; in Lago Fario's 2.94 m, the swimming player's feet 0.7 of his height under the surface and his getting into a Panda afloat beside him, its wheels' ground more than 2 m over the bed |
 | `src/render/__tests__/water.test.ts`, `water-cesena.test.ts` | the Bozzetti pond one quad a cell at its level with its `still` depth; neighbouring chunks sharing their nodes (over the smallest lake by it across two chunks, found by its cells, and the Aulella's polygon); on Cesena, whose Savio's polygon reaches its map's north edge, the polygon carried on over the apron north of the map; `inPool` by cell; a ribbon's quad left out only under the water on all four corners, the Aulella's ribbons stopping over its polygon; a river's ribbon over a bed falling from 0.5 m over the sea to 1.5 m under it, each vertex carrying `heldBySea` of its bed and `seaShare` of that, never drawn under 0 m at the mean flow (red with the two left off the ribbon, or `held` taken from the drawn height rather than the bed) |
-| `src/render/__tests__/water-coast.map-test.ts` (`pnpm test:map`, on the coast test region) | off Marinella, the sea one quad a cell 0.05 m over 0 m in its shallows' colour, the sea's whole, as deep as it stands over each node; the sea carried on over the apron south of the map at the edge nodes' depth; the Magra's polygon at its mouth drawn where `waterAt` has its level at the mean flow and in a spate, the sea holding it up; the polygon meeting the sea flush at every node they share, wholly the sea's look there (red on the sea drawn at 0 m); the polygon's share of the sea's look at least 0.75, never stepping 0.2 between two neighbouring nodes (red with the share taken from the nearest reach: 0 where the Fosso Acque Medie's comes nearest); the ribbons of the 27 pieces whose bed dips under 0 m, 41,160 vertices, 24,975 of them on 26 pieces held up by the sea, none drawn under 0 m at the mean flow or in a spate, each in `seaShare` of its hold (red with the hold left off the ribbons); a cat swimming under the pier off Bocca di Magra, 1.66 m deep, floating in the water under its deck (red with the node floated over the ground on its footing's level: on the deck, 0.91 m) |
+| `src/render/__tests__/water-coast.map-test.ts` (`pnpm test:map`, on the shipped map's coast) | off Marinella, the sea one quad a cell 0.05 m over 0 m in its shallows' colour, the sea's whole, as deep as it stands over each node; the sea carried on over the apron south of the map at the edge nodes' depth; the Magra's polygon at its mouth drawn where `waterAt` has its level at the mean flow and in a spate, the sea holding it up; the polygon meeting the sea flush at every node they share, wholly the sea's look there (red on the sea drawn at 0 m); the polygon's share of the sea's look at least 0.75, never stepping 0.2 between two neighbouring nodes (red with the share taken from the nearest reach: 0 where the Fosso Acque Medie's comes nearest); the ribbons of the 27 pieces whose bed dips under 0 m, 41,160 vertices, 24,975 of them on 26 pieces held up by the sea, none drawn under 0 m at the mean flow or in a spate, each in `seaShare` of its hold (red with the hold left off the ribbons); a cat swimming under the pier off Bocca di Magra, 1.66 m deep, floating in the water under its deck (red with the node floated over the ground on its footing's level: on the deck, 0.91 m) |
 | `src/render/sky/__tests__/water-shader.test.ts` | the water variant's lift (the flow's, at least the sea's hold, the streaks slower in the held water); the sea's colour ramp and its crisp foam under 0.3 m, on the sea's own water alone; the river's and the lake's look under each vertex's share of the sea's, the lakes' as before; `seaShare` none to 0.5 m, whole from 1.2 m, growing with no step between |
 | `src/tools/__tests__/water-areas.test.ts`, `water-areas.map-test.ts` (`pnpm test:map`) | the lakes and river polygons carved ([map.md](map.md#checks-and-tools)); on both maps, the lakes' beds, levels and shores (the sea left out: its floor is its own), the dry ones, a pool all of whose nodes are its edge at its spill as the tile pass carves the lines past it (red with the lines carved once), a ring holding a cell where a cell's centre lies in it, in a listed tile (`holdsCell`), a river polygon carved to its waterways where they run in it, not a ditch's course on the terrace beside it (red with the whole course read), a river polygon's surface falling through it and its outer edge left over its waterways' bed inside it but where a road under that bed claims it, no tree, parked car or spawn in the water; Lunigiana's sea beyond the play area under 0 m but at its coastline and where the shore raises it, with no isobath of the survey in it (`sea-checks.ts`, the coast's checks) |
 | `src/sim/__tests__/water.map-test.ts` (`pnpm test:map`) | every verge over the water of every bridge of the map on the deck in a spate, but Sarzana's closed footbridge 93746068 ([Known limits](#known-limits)), which must still flood, so a fix drops it |
@@ -550,4 +550,4 @@ papers' ([weather.md](weather.md#the-climate-sources-record)); none of their dat
 - **Far out to sea.** A swimmer heads for the nearest coast of the sea pieces its tile holds
   (those within 32 m of it); more than a tile's width out, where none of them has any coast, it
   heads for the nearest edge of its own piece, a cut, and finds the coast from the next tile. The
-  coast test region has no such water.
+  retired coast test region had no such water.

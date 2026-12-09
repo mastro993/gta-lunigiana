@@ -197,8 +197,7 @@ const RADIUS = { min: 80, max: 600 }
 
 /**
  * MONZONE, then a disc per OSM place outside it, in node id order, then LANDMARKS, those two lists
- * where the region's inputs reach (the box round its input parts: a test region of the coast holds
- * none of the mountains', Lunigiana none of the coast's). Each building outside MONZONE goes to the
+ * where the region's inputs reach (the box round its input parts: the L holds none of the coast's). Each building outside MONZONE goes to the
  * nearest place node within its reach (REACH, a town's TOWN_REACH); the disc covers FIT of them
  * (plus 10 m), clamped to RADIUS (a town's to its minimum alone) and rounded to 10 m.
  */

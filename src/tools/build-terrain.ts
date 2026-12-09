@@ -335,6 +335,8 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
       wp,
       areas: wet.carved,
       raised: src.raised.map((r) => ({ ...r, box: ringBox(r.rings[0]!) })),
+      beaches: src.beaches.map((b) => ({ ...b, box: ringBox(b.rings[0]!) })),
+      shoreDistance: src.shoreDistance,
       claims,
       approaches: new Set([...approaches.claims, ...approaches.mouths]),
       // Under a deck: its carriageway and a metre either side.
