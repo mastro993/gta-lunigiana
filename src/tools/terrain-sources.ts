@@ -398,7 +398,10 @@ const PASSES = 2
  * cells within FRINGE m of one (a crown's edge). The pastures of the Apennine ridge carry scattered trees and
  * shrubs, UCS's 1:10 000 polygons take in the edge of the woods round them, and the image matching
  * the model comes from fails here and there in pits tens of metres deep. It runs PASSES times, each
- * over the ground the one before left.
+ * over the ground the one before left. A cell it cannot measure, where `ground` or `dsm` has no
+ * data, is cleared too: past a province's 10 m DTM nothing tells its canopy from its ground (on
+ * Comano's ridge by (1796, 20708) a beech wood's edge 6–10 m over the meadow, 38 m short of the
+ * regional border).
  */
 export const clearCanopy = (
   open: Uint8Array,
@@ -411,9 +414,12 @@ export const clearCanopy = (
     h = r1 - r0 + 1,
     rise = new Float32Array(w * h).fill(Number.NaN)
   for (let r = 0; r < h; r++)
-    for (let c = 0; c < w; c++)
-      if (open[(r0 + r) * crop.cols + c0 + c] === 1)
-        rise[r * w + c] = dsm.at(c0 + c, r0 + r) - ground.at(c0 + c, r0 + r)
+    for (let c = 0; c < w; c++) {
+      const k = (r0 + r) * crop.cols + c0 + c
+      if (open[k] !== 1) continue
+      rise[r * w + c] = dsm.at(c0 + c, r0 + r) - ground.at(c0 + c, r0 + r)
+      if (Number.isNaN(rise[r * w + c]!)) open[k] = 0
+    }
   for (let pass = 0; pass < PASSES; pass++) {
     const opened = extreme(extreme(rise, w, h, Math.min), w, h, Math.max),
       closed = extreme(extreme(rise, w, h, Math.max), w, h, Math.min)

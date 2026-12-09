@@ -133,6 +133,24 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Passo Compione", x: -4559.2, y: 22071.8, r: 190 }, // saddle 388404897 (1794 m): the 60 m is out in 95-1330 m, median 190
   { name: "Valico di Collesino", x: -6144.5, y: 17093.3, r: 180 }, // saddle 402377446 (775 m): the pass of the tertiary road; the 60 m is out in 110-555 m, median 183
   { name: "Passo della Colletta", x: -11392.9, y: 22973.1, r: 320 }, // saddle 1011214347 (826 m): the pass of the forest track; the 60 m is out in 160-940 m, median 318
+  // Comano's part (#23): on their OSM nodes, each peak's and pass's radius the median, to 10 m, over
+  // 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m above
+  // or below the node, as Bagnone's; but a radius that would name a village's own buildings or
+  // parked spots (inside its disc) is cut to the largest 5 m that names none, as Passo dei
+  // Carpinelli's. Where the radius names buildings no village's disc holds, the nearest rim named
+  // them before and now names them by the closer one: the Cerreto's 28 (the pass's hotels and
+  // houses, Crocetta's and Sassalbo's rims before), the Giogo's 18 (the NATO base on Monte del
+  // Giogo, 1 km off, Lagastrello's rim before) and La Nuda's 2 (Cima Belfiore's before).
+  { name: "Passo del Lagastrello", x: -18.4, y: 19835.5, r: 45 }, // saddle 1922556207 (terrain 1197.3 m): the 60 m is out in 195-2348 m, median 809, but 810 m would name 46 buildings and 17 parked spots of Lagastrello (8 and 4 inside its disc, the rest by its rim), whose houses line the SS665 from the saddle; 45 m is the largest 5 m naming none (50 m takes a spot): the saddle and its road, inside the hamlet's disc
+  { name: "Passo del Cerreto", x: 6969.3, y: 15815.5, r: 530 }, // saddle 262464234 (1252.6 m): the 60 m is out in 273-1330 m, median 534; the pass's hotels and houses (25 buildings, 5 parked spots) belong to no village, Crocetta's rim 900 m off named them
+  { name: "Passo dell'Ospedalaccio", x: 5803, y: 16555.5, r: 480 }, // saddle 575728664 (1284.8 m): the 60 m is out in 245-1407 m, median 480
+  { name: "Passo del Giogo", x: 330, y: 18414.6, r: 470 }, // saddle 558561046 (1280.9 m): the 60 m is out in 245-1114 m, median 470; its rim names 18 buildings and 6 parked spots, most of them the NATO base's on Monte del Giogo, 1 km off
+  { name: "Foce di Torsana", x: 1604.6, y: 19066.1, r: 360 }, // saddle 388405563 (1334.1 m): the 60 m is out in 198-1293 m, median 359
+  { name: "Monte Alto", x: 4496.7, y: 17703.6, r: 110 }, // peak 1297068142 (1902 m; the terrain 1899): the 60 m is out in 58-312 m, median 109
+  { name: "Monte La Nuda", x: 8587.3, y: 13289.6, r: 130 }, // peak 1780176158 (1895 m; the terrain 1894): the 60 m is out in 85-231 m, median 125; the summit's own building
+  { name: "Punta Buffanaro", x: 3465, y: 18358.7, r: 90 }, // peak 2452170908 (the terrain 1866.5 m): the 60 m is out in 68-218 m, median 88
+  { name: "Lago Paduli", x: 634.5, y: 20364, r: 620 }, // relation 1363347, the Lagastrello reservoir (1149.7 m): the smallest disc holding its ring's 371 vertices (the box's centre, (662, 20365), holds them in 631 m); its south shore overlaps Lagastrello's disc, the nodes 545 m apart, and names 11 buildings and 4 parked spots no village's disc holds (the dam's and the shore's, Lagastrello's rim before), none of the hamlet's
+  { name: "Castello di Comano", x: 731.9, y: 15019.5, r: 130 }, // ruins 10693962691, OSM's only element: it maps no historic=castle, and the issue's (792, 15179) is the hamlet Castello's node, 171 m north; the ring of walls on its own knoll (out to 51 m on the 2023 orthophoto) with its round tower, inside Castello's disc (300 m) and Croce's (340 m from its node, 560 m), as the Brunella in Aulla's. districtAt names a point by its distance over each disc's radius, so the radius is the smallest 10 m at which every point 51 m out scores under both hamlets', not the ring's own: toward Castello's node 51/130 = 0.39 against 120/300 = 0.40 (128 m the least), toward Croce's 0.39 against 289/560 = 0.52 (at 60 m only the inner 29-43 m named it). It names the hill, the round tower, the ruin and the ring's three wall towers (5 buildings), the hamlet keeping its houses, the nearest 66 m off (no house moves up to 180 m)
   // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
   // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
   { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west

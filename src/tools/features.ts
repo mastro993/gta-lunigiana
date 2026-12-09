@@ -33,7 +33,7 @@ import { apartFrom } from "./overlap.ts"
 import { clipPieces, inPlay, OUTLINE, type Piece } from "./play-area.ts"
 import { REGION } from "./region.ts"
 import { STONE_CORES } from "./stone-cores.ts"
-import { waterSize } from "./water-sizes.ts"
+import { upstreamKm, waterSize } from "./water-sizes.ts"
 
 export interface RoadF {
   readonly id: number
@@ -266,9 +266,10 @@ const mappedRiverWidth = (
 const WATERCOURSES: ReadonlySet<string> = new Set(["river", "stream", "canal", "ditch", "drain"])
 
 /**
- * The waterways, cut by `clip`, sized by `ground` under each piece. A culvert is dropped, as a stream
- * crossing a road at grade dips under it (water.ts), but where `open` says it runs in the open: under
- * a bridge the surveys map (`openCulvert` in build-sources.ts).
+ * The waterways, cut by `clip`, sized by `ground` under each piece and the watercourse draining into
+ * each way (`waterSize`, `upstreamKm`). A culvert is dropped, as a stream crossing a road at grade
+ * dips under it (water.ts), but where `open` says it runs in the open: under a bridge the surveys map
+ * (`openCulvert` in build-sources.ts).
  */
 export const extractWater = (
   osm: Osm,
@@ -289,29 +290,30 @@ export const extractWater = (
             ),
         ]
       : []
-  return [...osm.ways.values()]
-    .filter((w) => WATERCOURSES.has(w.tags.waterway ?? ""))
-    .flatMap((w) => {
-      const t = w.tags
-      const kind = t.waterway === "river" ? "river" : "stream"
-      const line = lineVertices(osm, w.nds)
-      if (t.tunnel === "culvert" && !open(line)) return []
-      return clip(line).map(({ pts, from }): WaterF => {
-        const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
-        const size = waterSize(t.name, kind, z)
-        const measured =
-          kind === "river" && REGION.id === "cesena" ? mappedRiverWidth(pts, banks) : undefined
-        return {
-          id: +w.id,
-          kind,
-          ...(t.name ? { name: t.name } : {}),
-          ...size,
-          ...(measured === undefined ? {} : { w: measured, bed: measured / 2 + 1 }),
-          pts,
-          from,
-        }
-      })
+  const watercourses = [...osm.ways.values()].filter((w) => WATERCOURSES.has(w.tags.waterway ?? ""))
+  const drained = upstreamKm(osm, watercourses)
+  return watercourses.flatMap((w) => {
+    const t = w.tags
+    const kind = t.waterway === "river" ? "river" : "stream"
+    const line = lineVertices(osm, w.nds)
+    if (t.tunnel === "culvert" && !open(line)) return []
+    const upstream = drained(w)
+    return clip(line).map(({ pts, from }): WaterF => {
+      const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
+      const size = waterSize(t.name, kind, z, upstream)
+      const measured =
+        kind === "river" && REGION.id === "cesena" ? mappedRiverWidth(pts, banks) : undefined
+      return {
+        id: +w.id,
+        kind,
+        ...(t.name ? { name: t.name } : {}),
+        ...size,
+        ...(measured === undefined ? {} : { w: measured, bed: measured / 2 + 1 }),
+        pts,
+        from,
+      }
     })
+  })
 }
 
 /** `railway=rail` ways cut by `clip`, with their bridge, tunnel, speed-limit and layer tags. */
