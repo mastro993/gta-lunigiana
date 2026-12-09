@@ -233,7 +233,7 @@ for (const [name, map, dry] of MAPS) {
   // The lake's rules below are not the sea's: it is carved to its floor (sea-floor.ts), and a piece
   // the build cuts at a tile's side or the box's edge with no shore of its own (Lunigiana's at
   // (−23100, −8500), in the Gulf of La Spezia beyond the play area) stands over every node of it.
-  // coast-sea.map-test.ts checks the sea on the coast test region.
+  // coast-sea.map-test.ts checks the sea on the coast's tiles.
   const areas = map.areas.filter((a) => isWaterArea(a.kind))
   const nodes = areaNodes(map, areas)
 

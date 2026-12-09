@@ -673,7 +673,7 @@ const ringGap = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
 /** Road clip pieces of one surveyed footprint lie at most this far apart, m (`clipBuildings` cuts a road's corridor through it: 4.11 m at most on Lunigiana). */
 const PIECE_GAP = 6
 
-test("buildings: no two share an id unless they are pieces of one footprint, nor an outline, and none of OSM stands on a DBT unit, on Lunigiana, Cesena, the L and the coast", (t) => {
+test("buildings: no two share an id unless they are pieces of one footprint, nor an outline, and none of OSM stands on a DBT unit, on Lunigiana, Cesena and the L", (t) => {
   // The test regions are built into test-maps/ by `pnpm maps`; CI, which sets CI=true, always builds them.
   const maps: ReadonlyArray<readonly [string, JoinedMap]> = [
     ["Lunigiana", WHOLE],

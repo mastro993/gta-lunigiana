@@ -56,7 +56,7 @@ const astray = (map: JoinedMap): { readonly olives: number; readonly astray: Arr
   return { olives, astray: out }
 }
 
-test("olive groves: Lunigiana's grow olives, and every olive of Lunigiana, Cesena, the L and the coast stands in one", (t) => {
+test("olive groves: Lunigiana's grow olives, and every olive of Lunigiana, Cesena and the L stands in one", (t) => {
   // The test regions are built into test-maps/ by `pnpm maps`; CI, which sets CI=true, always builds them.
   const maps: ReadonlyArray<readonly [string, JoinedMap]> = [
     ["Lunigiana", wholeMap()],

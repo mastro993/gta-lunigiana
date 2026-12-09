@@ -23,7 +23,7 @@ never compares a change's map with the map before it, so these runs are yours.
   version before that: no build of it is left to compare. Today it reads version 6 as one of 7, and
   version 7's move of the parked spots, the farms, their centres and the lamps into the global
   file's sections, and of the tiles' vector coordinates into a section of their own, diffed as no
-  difference on Lunigiana, Cesena, the L and the coast. A change to the shape of a baked table's
+  difference on Lunigiana, Cesena and the L. A change to the shape of a baked table's
   entry (a mouth's new kind, or a field added, renamed or removed) is such a change, since a build
   before it would be read wrong; a change to which entries the bake gives, in the same shape, is a
   rebuild (`pnpm maps`) alone (the user's answer to issue #111's seventh question). The parked
@@ -32,9 +32,9 @@ never compares a change's map with the map before it, so these runs are yours.
   `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on
   a parked spot with a key `PARKED_FIELDS` lacks, which the file would drop.
 - Run `pnpm test:map` (or `pnpm check`) on the rebuilt map: the checks over every tile and feature
-  of the map live there, not in `pnpm test`, and so do the test regions' (the L and the coast:
-  `pnpm maps` builds them into `test-maps/`; without one its checks are skipped, but fail in CI,
-  which builds them).
+  of the map live there, not in `pnpm test`, and so does the test region's (the L:
+  `pnpm maps` builds it into `test-maps/`; without it its checks are skipped, but fail in CI,
+  which builds it).
 - Draw the changed area with `node src/tools/preview-map.ts` (a top-down PNG in `.research/`) and
   look at it.
 - A rebuilt map shifts pinned positions: test coordinates, bot waypoints and screenshot spots.
@@ -116,7 +116,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   verge of the footbridge 93746068 (`src/sim/__tests__/water.map-test.ts`) and 8 bridge passes
   (`src/render/__tests__/ground.map-test.ts`).
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
-  rail deck of Lunigiana, Cesena, the L and the coast, and fails where the terrain stands within the
+  rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
   the bridge is none), or more than 0.05 m over its profile nearer them, but at its abutments
   ([Ground under the
@@ -126,7 +126,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   fix that for every deck alike, never with an exception for one bridge or one part but a known
   limit (above).
 - Every bridge's parapets hold on its deck's level and only there: `parapets.map-test.ts` reads
-  every drivable bridge of Lunigiana, Cesena, the L and the coast, and fails where a car on the deck
+  every drivable bridge of Lunigiana, Cesena and the L, and fails where a car on the deck
   meets no wall and no road on the deck's level (within 2 m of its top) reaches the parapet, where a
   car on a drivable road reaching it meets a parapet (a junction on the deck closed, a road under it
   walled off by a parapet's wrong level), or where a wall with no level stands on the parapet over a
@@ -136,8 +136,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   failure on a new part is the data's (a bridge's or a road's profile, a junction's roads at odds by
   2 m or more, a barrier drawn along a deck's edge) or the build's: fix that for every bridge alike,
   never with an exception for one bridge or one part but a known limit (above).
-- Nobody comes up onto a bridge's deck from under it: `under-decks.map-test.ts` and its Cesena, L
-  and coast twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
+- Nobody comes up onto a bridge's deck from under it: `under-decks.map-test.ts` and its Cesena and L
+  twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
   there is room to stand (2.7 m under its top) toward the ground near its top, drive a Panda
   (`groundZ`, `moveCar`) the same way under every drivable one, from where there is room for the
   tallest vehicle, and walk every road meeting its ends onto it, on its centreline and its verges,
@@ -155,21 +155,20 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   known limit (above).
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
-  node in common on Lunigiana, Cesena, the L and the coast (a road, path or rail bridge over a road,
+  node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,
   a path, steps or the rail; a road, a path or the rail over a tunnel; rail over rail left out), and
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
   margin) over the one below between points of the two within 3.99 m of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana and one on the
-  coast test region, each of which must still fall short, and at a crossing on a path's or steps'
+  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana, each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
   grade it crosses free between the vertices it shares with another way (micro-mapped crossings too
   short from their ends, left out by rule: [Known data
   limitations](../map.md#known-data-limitations)). The level rule (`onOneLevel`) is code, so a
   failure on a new part is the data's (a deck too low over what it crosses, a crossing a fit could
   clear) or the profiles' pass's: fix that for every crossing alike, never by listing a new part's
-  crossing but a known limit (above; the coast is a test region, not a shipped part: part 5, #21,
-  which brings it into the shipped map, takes its 1 as its own failure, [Checks and
+  crossing but a known limit (above; the coast's one, 463589363 over 326011444, is a Lunigiana crossing now that
+  part 5, #21, brought the coast into the shipped map: [Checks and
   tools](../map.md#checks-and-tools)).
 - A motorway keeps its grade, its carriageways and tracks their twins' level, every way its
   class's grade and every deck its clearance:
@@ -195,7 +194,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   a known limit (above).
 - A driver reads its way on its level onto and off every bridge and tunnel:
   `src/sim/map/__tests__/joints.map-test.ts`, `joints-cesena.map-test.ts`, `joints-l.map-test.ts`
-  and `joints-coast.map-test.ts` stand a driver on its lane up to 40 m before every joint where a
+  stand a driver on its lane up to 40 m before every joint where a
   Panda drives from a road onto or off a bridge or a tunnel, or from one bridge way onto the next,
   with no junction and no turn of 30° or more, and fail where it reads a Panda standing in its lane
   past the joint off its level (`onPathLevel`, `joint-checks.ts`), but at the joints the Lunigiana
@@ -205,7 +204,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (a joint whose two profiles meet a step apart, a deck whose start stands off its approach): fix
   that for every joint alike, never by listing a new part's joint but a known limit (above).
 - Every road tunnel is drawn at its floor under the hill, and no road runs into a bank:
-  `src/render/__tests__/tunnels.map-test.ts` and its Cesena, L and coast twins check every road in a
+  `src/render/__tests__/tunnels.map-test.ts` and its Cesena and L twins, and `tunnels-coast.map-test.ts` on the coast's nine tiles, check every road in a
   tunnel drawn at its floor along its whole line (every 0.5 m, 2 cm or less off it: a sharp bend's
   mitre tilted a covered alley of Fosdinovo's 10.3 cm off its floor between 2 m samples), its
   bore's dark walls under the hill along both its sides (none in a building passage), its mouths

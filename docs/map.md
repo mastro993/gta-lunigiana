@@ -138,6 +138,20 @@ the mosaic's 2 m cells it kept 45% of the pastures (0.52 of 1.17 km²) and 22% o
 (0.32 of 1.44 km²), whose relief of 1–3 m it takes as it takes a tree (one pass cleared 1.64 km² and
 kept 52% and 28%).
 
+The coast test region (`magra-coast`, issues #13 and #21: 6 × 4 km from Punta Bianca to Luni Mare,
+x −14000…−8000 by y −15000…−11000, 9 tiles, with terrain, OSM and Regione Liguria's sources of its
+own; it built in 8.5–9.4 s and 729–733 MB on 2026-11-17) was retired with part `coast` (issue #21),
+whose rectangle covers it: its manifest, its 21 pinned files (the NC5, the DTM crops, the land use,
+the beaches and the isobaths from `fetch-lig`, its OSM extract and its terrain mosaic) and `pnpm
+maps`' fourth build are gone. Its checks of issue #13 read the shipped map's coast now, the nine
+tiles x −14000…−8000 by y −16000…−10000 (`COAST` in `coast-map.ts`: `readMapWindow` joins them,
+the game's lookups read the tiles they ask for) and run in `pnpm test:map`: `coast-sea.map-test.ts`
+and `coast-shore.map-test.ts`, and the render checks `water-coast`, `terrain-coast`, `effects-coast`
+and `tunnels-coast` ([Checks and tools](#checks-and-tools)). Its twins of the ground, joints and
+decks' checks went, as Lunigiana's own read the coast now, its sea included. The terrain chain's
+own-terrain and own-OSM machinery (`ownTerrain`, `ownOsm`: the mosaic fetch, `readDtm`) stays,
+with no region using it, for the next far test region.
+
 - **`lunigiana-l`**: two rectangles of lucido in an L, x −2400…0 by y 0…3900 (Monzone, its station,
   the Carabinieri and the start, Gragnola's rail layout to lucido's north edge) and x 0…2400 by y
   0…1400 (Equi Terme and its station), 6 tiles; the notch, x 0…2400 by y 1400…3900 round Fazzano,
@@ -269,130 +283,6 @@ kept 52% and 28%).
   Without the files it fails at load, saying that `pnpm fetch-raw` restores them, as
   `terrain-seams.map-test.ts` does without the ridge's terrain: CI restores `data/raw` for the map
   tests ([Pinned inputs and CI](#pinned-inputs-and-ci)).
-- **`magra-coast`**: 6 × 4 km of the coast, x −14000…−8000 by y −15000…−11000 (part
-  `magra-coast`, 9 tiles, the 3 northern ones all land), from Punta Bianca and the cliffs under
-  Montemarcello past the Magra's mouth between Bocca di Magra and Fiumaretta to the sand of
-  Marinella di Sarzana and Luni Mare, with the sea 0.7–2.2 km out from the coastline to its south
-  edge. Its terrain, its OSM and Regione Liguria's sources are its own (`ownTerrain`, `ownOsm`), so
-  it builds a map of its own, the one region with sea: it checks issue #13's sea, beaches, piers
-  and the Magra's mouth before part 5 (#21) exists, and `pnpm maps` builds it after the L, so CI
-  builds, caches and hashes it with the others ([Pinned inputs and CI](#pinned-inputs-and-ci)).
-  Its inputs come in three runs, in this order, as each reads the one before
-  ([Adding a part](#adding-a-part)): `pnpm fetch-lig magra-coast` writes the NC5 (2,061
-  buildings, 816 minor buildings, 578 carriageways, 1 mapped area), 10 DTM crops, the land use's
-  66 polygons, Spiagge's 39 beaches and the sea floor's 2,004 isobaths into
-  `data/raw/lig/magra-coast/` ([section
-  1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts));
-  `pnpm fetch-osm magra-coast` OSM's whole extract over its rectangle plus 100 m into
-  `data/raw/osm/magra-coast.osm.gz` (46,393 nodes, 5,659 ways and 99 relations, 1,065,445 B,
-  2026-11-16), the coastline among them; and `pnpm fetch-rt --region magra-coast` its terrain from
-  `data/parts/magra-coast.json` into `data/raw/rt/magra-coast/`, with no LiDAR or CTR: the 10 m
-  DTM, Liguria's DTM, then the sea step, which reads the coastline in the part's extract. Its
-  south-east corner, east of the Parmignola (x ≳ −8870 at the shore), is Tuscany's, in Carrara,
-  where Liguria's DTM stops at the regional border, so the manifest lists Massa-Carrara's 10 m DTM:
-  without it Emilia-Romagna's DTM 5x5 filled those cells with junk ([section
-  1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). Its mosaic, 3,061 × 2,068
-  cells of 2 m over the rectangle plus 32 m, holds Liguria's DTM on 11.993 km², the sea on 11.675
-  and the 10 m DTM on 1.652 (`dtm.bin` 702,434 B, `dtm-src.bin` 13,186 B, `dtm.json` 402 B; 7.3 s
-  and 782 MB, 2026-11-16), and the play area, as the build prints it, Liguria's DTM on 11.46 km²,
-  the sea on 11.08 and the 10 m DTM on 1.46. Its ground runs from the sea floor's −16.0 m at its
-  south-west corner to 359.5 m on the hills north-west of Montemarcello (−13856, −11864). Its
-  build (map 2a653db1f28d317e, 2026-11-17) takes 8.5–9.4 s and peaks at 729–733 MB resident
-  (`/usr/bin/time -l`, two runs; the end of its overview at 8.4–9.1 s, 729–732 MB then, the
-  build's own print) and writes 9 tiles of 1,356,427 B, the largest 364,664 B, and an overview of
-  2,011 KB: 973 roads (21 of them piers), 3,589 buildings, 37 waters, 1,169 areas (7 sea, 72 sand,
-  51 rock, 6 pebble), 56 barriers (20 breakwaters), 91,376 trees and 538 parked spots. Its map
-  tests (`pnpm test:map`; without the build each is skipped, but in CI, which builds it, it fails
-  instead, as the L's do: `skipUnbuilt` and `builtTestMaps` in `src/tools/__tests__/test-maps.ts`,
-  which the L's checks share) check issue #13's acceptance through the game's own lookups,
-  measured on its build `2a653db1f28d317e` (2026-11-17).
-  `src/tools/__tests__/coast-sea.map-test.ts` (6 tests, 0.17–0.19 s; it reads
-  `data/raw/lig/magra-coast/isobaths.json.gz`, which CI's raw input supplies):
-  - every node of the sea's areas stands under 0 m, but at the coastline and on the raised tops: of
-    its 695,905 nodes 281 stand at 0.0 m, all within 0.624 m of the coastline (the sea's edges but
-    the cuts along a tile's side or the map's bounds, where the sea goes on: a tile line's nodes
-    left at 0 m by a carving that skipped them would lie on a cut, and the check measured to every
-    edge passed 300 of them on x −12000), where the beach face's 8 % gives 0.05 m at 0.625 m and
-    the rings' rounding 0.1 m more (0 m is allowed within 0.725 m, on 300 nodes at most), and 333
-    are raised, 332 to 1.5 m and 1 to 1.0 m, allowed within a cell's diagonal of a rock or paved
-    area (the islets are holes in it);
-  - the floor against the survey: at the 10,642 vertices of the kept isobaths (lines 50 m long or
-    more) inside the sea, the ground stands at their depth within 0.000 m at the median, 96.67 %
-    within 0.25 m and 99.14 % within 0.5 m (p1 −0.378 m, p99 +0.303 m, the extremes −1.45 and
-    +1.18 m); the test asks a median within 0.02 m and 95 % within 0.25 m;
-  - every sand cell stands 0–3 m over the sea at its centre on the drawn mesh (`terrainZ`; its
-    16,581 cells at 0.70 m at the median, −0.10 to 2.45 m), but where the beach face dips into the
-    sea, a sea node among its corners (23 cells), or a stream's bed crosses it and the game finds
-    its water there (2, in stream 311359630's): a structural rule rather than a flat −0.1 m
-    tolerance;
-  - the pebble beaches, the 6 pebble areas meeting the sea (a vertex within two cells of the
-    coastline: the coves under Montemarcello and Punta Bianca and Bocca di Magra's beach), hold
-    670 cells, counted once where two overlap; every one stands 0 m or more over the sea at its
-    centre, and the 55 within 2 m of the coastline 3 m or less, with sand's exceptions (44 cells
-    dip into the sea, none lies in a bed); further in the ground is Liguria's DTM, ramping up to
-    the cliffs ([Known data limitations](#known-data-limitations)), so the check pins its share
-    over 3 m, 283 of the 615 cells (46.0 %), at 47 % at most, and its highest, 8.70 m, at 9 m.
-    With a 1 m terrace laid over them in memory the check fails at a cell at 3.40 m by Bocca di
-    Magra, where the sand check alone passed;
-  - the Magra's line ends at 0 m at its mouth, where `waterAt` holds its water at 0 m at q 0, 0.005,
-    0.041 (the mean), 0.6 (a spate) and 2, and the sea 20–100 m past it stands at 0 m; no water
-    vertex of the coast, nor `waterAt`'s level at q 0, the mean or a spate, lies under 0 m, and each
-    of the 6 pieces ending in the sea (found as 1 m past their last vertex lying in it, `intoSea` in
-    `coast-map.ts`) ends at 0 m;
-  - the catchments: the sea's nodes drain the land, the Magra reaching it with the 6.06 km² of its
-    basin the map holds (± 0.2) and the Parmignola with 1.0 (± 0.05), every water's area growing
-    downstream with no jump at its mouth (it guards against large errors: the build before the
-    sea's nodes were outlets read 6.14 km² and passes too).
-
-  `coast-shore.map-test.ts` (6 tests, 1.05 s):
-  - no walk wall stands on the sand but a house's or a wall's: 921 walls touch sand cells, 915 of
-    them beach houses' and 6 a garden wall's (`barrier=wall`), none from a slope or the sea's edge;
-  - every pier, found by geometry (a path on a bridge with a segment's middle in a water area), is
-    walked from the dry ground at its landward end, the point 2 m past it (an end counts as
-    landward when both the point 0.5 m past it, the build's `PAST_END`, and 2 m past it lie outside
-    every water area; an end the outline cuts is started 1 m in, on the deck), onto its deck and to
-    its far end with no wall between, and on along every pier that meets it: 14 decks, 10 landward
-    ends and 2 the outline cuts, about 900 m in all, three pontoons reached through the pier they
-    share a vertex with;
-  - a drive wall runs all along every breakwater's and groyne's outline, and a walker crosses it
-    but where a tree or a house stands on it: 20 outlines checked at 846 places, crossed at all but
-    2, where a trunk and a house stop the walker;
-  - no parked spot stands on the sand or in the water (538 spots), and no tree lies farther inside
-    a sand or sea area than 2.12 m, its mask's 2 m pixel and the metre's rounding, as the olives'
-    check allows (91,376 trees);
-  - the coast's places name their own districts: its five villages (found by their POIs' kind) and
-    Punta Bianca (its locality POI), and the Magra's mouth, found as the end of the Magra's piece in
-    the sea, is the Foce del Magra;
-  - the outline's walls, walk and drive, run end to end along every edge, the sea's too, and a
-    walker's flood from the start, over 4 m cells (2 m would take about 5 s), never leaves the play
-    area and reaches every edge and 23.0 km² of the 24, in 0.6–1.2 s (the L's outline checks and
-    flood, moved into `outline-checks.ts`, which both share).
-
-  On the build before the isobaths, 5 of the two files' 11 tests then failed: a sea node at 0.1 m,
-  the floor 6.40 m off the survey at the median, a sand cell at 3.20 m, the Magra's last vertex at
-  −1.1 m and the Magra's mouth in no district of its own. Two pier ends lie at the coastline itself,
-  which no walker steps onto from the shore beside them, as the walls under their decks stop it
-  there: 1382979298's south end, 0.5 m inside the sea and 1 m from the coast, its deck 1.06 m over
-  the 0.44 m shore 2 m past it, and 1382979299, which runs along the coastline 0.2 m out to sea, its
-  north end 1.06 m over a 0.3 m bank; both are walked from their other end.
-
-  In `src/render/__tests__`, `water-coast.map-test.ts` checks the sea's quads off Marinella, 0.05 m
-  over 0 m, as deep as it stands over each node; the sea carried on over the apron south of the
-  map; the Magra's polygon drawn where `waterAt` has its level at the mean flow and in a spate,
-  meeting the sea flush at the 98 nodes they share and wholly in the sea's look there, its share
-  of that look at least 0.75 and never stepping 0.2 between neighbouring nodes, and the ribbons of
-  the 27 rivers whose bed dips under 0 m never drawn under it, at the mean flow or in a spate
-  ([water.md](water.md#how-it-looks)), and a cat swimming under the pier off Bocca di Magra
-  drawn in the water, not on the deck over it; `effects-coast.map-test.ts` a tyre spinning on the sand
-  under the sea off Marinella throwing up no dust; and `terrain-coast.map-test.ts` the faces round
-  Marinella's beach in their cells' look, its sand wet only under 0.2 m, and the coast's beaches wet
-  under a tenth of their cells, the band's inner edge a median two cells or less from the sea: 546 of
-  16,581 cells, 4 m ([architecture.md](architecture.md#rendering)). Its twins of the checks the
-  maps and the L have are listed in [Checks and tools](#checks-and-tools): the ground, surface and
-  water lookups, the walls under the decks, the joints, the tunnels, the levels, the decks'
-  ground, the parapets, the buildings' ids, the olives, the overview and the files' sizes.
-  `terrain-seams.map-test.ts` checks its seams, the 10 m DTM's with Liguria's DTM and the
-  sea, and Liguria's DTM's with the sea, as it checks the others'.
 
 Issue #3's scale checks on the 3x, measured on 2026-10-31 (arm64, Node 24.14.1, `/usr/bin/time -l`,
 three runs each, a load average of 5–6 from other work), before and after the build's per-tile
@@ -938,9 +828,10 @@ with no copy of the walls.
   (lucido's 37 MB, Cesena's 60 MB) until the map was written. OSM gives the road network and its
   names, water, rail, land use, barriers, POIs and place names, and on the coast the coastline, the
   beaches, the piers and the breakwaters ([section 3](#3-features-featurests)). `pnpm fetch-osm
-  pontremoli-town` writes OSM's buildings alone over that test region's part, and `pnpm fetch-osm
-  magra-coast` the coast test region's whole extract over its rectangle plus 100 m, one `/map` box
-  ([Test regions](#test-regions)). Its coastline (`natural=coastline`, the land on each way's left,
+  pontremoli-town` writes OSM's buildings alone over that test region's part, and for a test region with OSM of its own it would write the whole
+  extract (`ownOsm`, none today; the
+  retired coast test region's was one `/map` box over its rectangle plus 100 m)
+  ([Test regions](#test-regions)). That region's coastline (`natural=coastline`, the land on each way's left,
   OSM's rule) is one chain of 9 ways, 1,240 points from west of Punta Bianca past the Magra's mouth,
   which it closes across between the jetties' heads (ways 1379669802 and 1379669801), to the Tuscan
   beach past the region's east edge, and 2 islets, Scoglio Muginara (441983432) and Scoglio
@@ -1297,7 +1188,7 @@ with no copy of the walls.
      cell of Lunigiana or Cesena: 0 m on the 1 m cells seaward of OSM's coastline (the build's
      `seaAreas` over the crop's local box, [section 3](#3-features-featurests)), and on the cells
      still empty that it reaches from there through empty cells (8-connected steps) within
-     `SEA_REACH`, 150 m. Liguria's DTM has no data over the sea, and on the magra-coast test region
+     `SEA_REACH`, 150 m. Liguria's DTM has no data over the sea, and on the retired coast test region
      it stops short of OSM's coastline by up to 60 m on the beaches and leaves the Magra's last
      138 m between its jetties, which the coastline closes at their heads, empty as sea: the reach
      takes the widest of those. An empty pocket inland the sea does not reach stays empty and
@@ -1420,7 +1311,7 @@ with no copy of the walls.
   for 0_10 and 1_10 (0.5 m) by 0.1 m at most: Emilia-Romagna's DTM fills one hole across the
   part's tiles, so its bend's lattice moves wherever its rim does.
 
-  On the magra-coast test region's mosaic (`fetch-rt --region magra-coast`, 2026-11-16; [Test
+  On the retired coast test region's mosaic (`fetch-rt --region the retired coast test region`, 2026-11-16; [Test
   regions](#test-regions)) Massa-Carrara's 10 m DTM fills 1,653,175 m², Carrara's wedge east of
   the Parmignola; Liguria's DTM 11,988,641 m², its whole metres smoothed in 146 sweeps, bent onto
   the 10 m DTM at a rim of 2,856 cells, its residual from −3.9 to +2.3 m; the sea 11,682,912 m²,
@@ -1480,7 +1371,7 @@ with no copy of the walls.
   the Sarzana test region's file of 2026-11-03, fetched before the woods, the olive groves and the
   vineyards were kept, held the basins and the quarries alone. In the lower Val di Magra its
   sand (331) is the coast's beaches, whose material Spiagge gives (below): a Liguria 331 polygon
-  that shares ground with a Spiagge polygon is dropped (`offBeaches` in `shore.ts`; the magra-coast
+  that shares ground with a Spiagge polygon is dropped (`offBeaches` in `shore.ts`; the retired coast
   test region's 3: the beach strip from Fiumaretta to Marinella, 31907, 0.17 km² on Spiagge's
   sand; Bocca di Magra's beach on the Magra's west bank, 31904, on Spiagge's pebbles and fill; and
   a cove under Montemarcello by Punta Corvo, 22828, on Spiagge's pebbles), and one on no beach
@@ -1501,7 +1392,7 @@ with no copy of the walls.
   photo-interpreted on AGEA's 2022 orthophoto, on WFS `M1219`, layer `L3118`, in EPSG:25832: each
   polygon's physical character (`cod_caratt_fis`), 102 sand (spiaggia sabbiosa), 103 pebbles
   (spiaggia ciottolosa), 104 rocky shore (battigia rocciosa), 106 fill (terrapieno: promenades,
-  boatyards), 301 and 302 a river's course. Of the 75 `natural=beach` in the magra-coast test
+  boatyards), 301 and 302 a river's course. Of the 75 `natural=beach` in the retired coast test
   region's extract (72 polygons: 70 closed ways and 2 multipolygons; 3 more are nodes) OSM tags 25
   with a `surface` (23 sand, 1 rocky, 1 unpaved), and it maps a beach on few of the coves and, of
   the rocky shore under Montemarcello and Punta Bianca, only a 2,000 m² piece by Punta Bianca's tip
@@ -1515,7 +1406,7 @@ with no copy of the walls.
   multibeam surveys of 2010–2019 (a 1 m model of the floor from 1.5 to 30 m deep; its ambiti
   16–18 approved by D.C.R. n. 2 of 21/02/2023). It stops at Liguria's sea
   border by the Parmignola, so the Tuscan sea past it takes the shoreface profile ([section
-  6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)). On the magra-coast test
+  6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)). On the retired coast test
   region it holds 2,004 lines (1,636 open, 368 rings), 28,658 points, 2–25 m deep; the build reads
   the 192 of 50 m or more, 2–16 m deep.
 - **EMODnet, for constants only**: issue #13's reading of EMODnet's depth samples off Marinella, 13
@@ -1615,9 +1506,9 @@ Fosdinovo's). It holds the mosaic in 1 m cells of float decimetres, so a LiDAR c
 decimetre and a 2 m mean of four LiDAR cells is what it was before the chain. A test region with
 terrain of its own writes one mosaic over its rectangles plus 32 m instead: `dtm.bin` (the heights,
 int16 decimetres, each row delta-coded, deflated), `dtm-src.bin` (each cell's source, deflated) and
-`dtm.json` (the cells and the sources' names). With `--region magra-coast` it writes that test
-region's terrain alone ([Test regions](#test-regions)) from `data/parts/magra-coast.json` into
-`data/raw/rt/magra-coast/`, and with `--region pontremoli-town` that test region's surveys alone,
+`dtm.json` (the cells and the sources' names). With `--region <key>` for a test region with terrain of its own (`ownTerrain`: none today, the
+retired coast test region was one, [Test regions](#test-regions)) it writes that region's terrain
+alone from its manifest into `data/raw/rt/<key>/`, and with `--region pontremoli-town` that test region's surveys alone,
 from its manifest into `data/raw/rt/pontremoli-town/` (`surveyDir` in `region.ts`), then stops with
 no terrain or land cover; it refuses a test region with nothing of its own and a stage for one with
 something of its own (`fetch-rt.test.ts`). From the archive cache lucido took 22.7 s and peaked at
@@ -1712,7 +1603,7 @@ and land use byte-identical. For `aulla` on 2026-11-16, for its Ligurian west co
 it wrote 22 files (1,252,290 B): the NC5's four (160,861 B), 17 DTM crops (1,017,759 B: the tiles
 −12_1…−8_1, −12_2…−8_2, −12_3…−11_3, −12_4…−11_4, −12_5…−11_5 and −12_6) and the land use's 81
 polygons (73,670 B); that run came before the coast's isobaths (#13), so its folder holds no
-`isobaths.json.gz`. For `magra-coast` (2026-11-16, the isobaths 2026-11-17, every other file
+`isobaths.json.gz`. For the retired coast test region (2026-11-16, the isobaths 2026-11-17, every other file
 byte-identical on the second run) it wrote 17 files, 889,920 B: the NC5's four (381,807 B), 10 DTM
 crops (285,357 B), the land use's 66 polygons (53,885 B), Spiagge's 39 (10,771 B) and 2,004 isobaths
 (158,100 B, asked over E 574983…584042, N 4873787…4880859). For `sarzana` (2026-11-21) it wrote the
@@ -2467,7 +2358,7 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
 - **The sea and the shore** (issue #13; `coast.ts`, `shore.ts`): the sea from OSM's coastline, the
   beaches by their material, the piers and the breakwaters. No extract of Lunigiana or Cesena holds
   a coastline or a beach way (Fosdinovo's one `natural=beach` is a node), so their maps are as
-  before to the byte; the magra-coast test region holds them all ([Test regions](#test-regions)).
+  before to the byte; the retired coast test region holds them all ([Test regions](#test-regions)).
   - **The sea** (`sea`, cover byte 27, a water area at level 0: `isWaterArea`): OSM's
     `natural=coastline` ways chained by their shared end nodes into lines (`coastLines`, which
     throws where the coastline branches or a node is missing), clipped to each listed tile's square
@@ -2483,13 +2374,13 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
     (`isCut`) and the render fills each piece's cells (`poolWater`), so the maps fill the sea's
     pieces as one path (`paintLayers`): filled one by one, each piece's antialiased edge let the
     grass through on a tile line inside a pixel, a seam across the sea (6,573 px of the coast's
-    overview, along its row 2048 and columns 1365 and 2730). On magra-coast 7 sea areas, 1,146
+    overview, along its row 2048 and columns 1365 and 2730). On the retired coast test region 7 sea areas, 1,146
     vertices, cover 11.1165 km² of its 9 tiles (the 3 northern ones all land), closed in 9.2 ms;
     tile −7_−7 holds 2, the corner east of Punta Bianca's tip (0.015 km²) one of them. A raised
     area wholly in the sea (a breakwater off the beach, which the coastline leaves out) is cut out
     of it as a hole (`holedSea`), dry rock with no sea painted, carved, drawn or swum over it: the
     reef at (−10106, −12503), 1,050 m². A water body of the land cover that overlaps the sea is
-    dropped, as one OSM draws is (none on magra-coast).
+    dropped, as one OSM draws is (none on the retired coast test region).
   - **The beaches**: OSM's `natural=beach`, `sand` and `dune` closed ways and multipolygons (no
     building, no `area=no`) are `sand` (cover byte 28, and the surface `sand`:
     [gameplay.md](gameplay.md#the-body)), `pebble` or `rock` (`beachKind`): Spiagge's material where
@@ -2503,7 +2394,7 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
     pebble (103) and rocky shore (104) polygons are areas too, an OSM beach over one or not: the
     rocky shore and the coves under Montemarcello and Punta Bianca, most of which OSM maps no beach
     on; its fill (106) and river courses (301, 302) are none. On
-    magra-coast OSM's 72 beaches are 69 sand, 2 pebble and 1 rock, Spiagge adds 33 of its 39
+    the retired coast test region OSM's 72 beaches are 69 sand, 2 pebble and 1 rock, Spiagge adds 33 of its 39
     polygons (26 rocky shore, 16,076 m²; 4 pebble, 7,030 m²; 3 sand, 201,389 m²), and the map
     holds 72 sand, 6 pebble and 51 rock areas (20 of them the breakwaters).
   - **The piers**: a `man_made=pier` open way with no `highway` tag (with one it is that road) is a
@@ -2524,7 +2415,7 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
     the decks dug 388 nodes up to 2.1 m deep under three piers OSM draws over dry ground (the 347 m
     boardwalk 1382979300, and 1382979301 and 1382979302 round a basin the map holds no water in) and
     sank a building's base to −0.3 m. A closed pier (`area=yes`) is a `paved` area raised to 1 m. On
-    magra-coast 16 open piers, 17 pieces where the region's edge cuts them, make 21 roads, 14 decks
+    the retired coast test region 16 open piers, 17 pieces where the region's edge cuts them, make 21 roads, 14 decks
     and 7 paths at grade: the estuary marinas' decks stand 1.0–1.3 m over water at 0–0.3 m, the sea
     marina's at 1.0 m, and the 4 jetties off the beach at Bocca di Magra rise from their beach end
     to 1 m; the closed one is 685310267 by Punta Bianca, 96 m².
@@ -2534,17 +2425,17 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
     under them ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)),
     walkable but walled for vehicles along each ring (a `breakwater` barrier, [section
     10](#10-collision-walls-wallsts-parapetsts-deck-wallsts)): rocks too steep to drive up. On
-    magra-coast 10 closed breakwaters, 1 multipolygon and 9 groynes (the Molo di Fiumaretta,
+    the retired coast test region 10 closed breakwaters, 1 multipolygon and 9 groynes (the Molo di Fiumaretta,
     681229214, among them) make 20 rock areas of 15,556 m², 19 on the land side of OSM's
     coastline, which runs round them, and the reef a hole in the sea.
   - **The fill** (`FILL`): `sand` comes after the open ground (grassland, scrub, sparse ground,
     scree) but before `rock` and every cover after it, so a beach's outline drawn over a groyne, a
     breakwater, a rocky shore, a promenade or a car park leaves them theirs: drawn over them, OSM's
-    and Spiagge's beaches took 125 of magra-coast's groyne and breakwater cells, and 277 paved, 145
+    and Spiagge's beaches took 125 of the retired coast test region's groyne and breakwater cells, and 277 paved, 145
     car park and 65 residential ones. The rivers, the lakes and a river's gravel bars come after
     it, and the sea last, over every beach that reaches into it, so the shore drawn is OSM's
     coastline; a river line's gravel bank paints over no water area, the sea's included. On
-    magra-coast 694,775 cells are sea and 16,581 sand, 25 of them under 0 m at their centre, by
+    the retired coast test region 694,775 cells are sea and 16,581 sand, 25 of them under 0 m at their centre, by
     0.10 m at most (23 by the waterline, a sea node under 0 m among their four, and 2 in a
     stream's bed), and none over 3 m.
 - **Barriers**: `barrier=wall`, `barrier=guard_rail` and `natural=cliff` lines, and the
@@ -2823,7 +2714,7 @@ tile −6_−3, in play with Aulla's part) to 2018.3 m, the Alpe di Succiso at (
 2_9, in Emilia-Romagna beyond the play area (2026-12-09; 1894.9 m, the summit of Monte La Nuda at
 (8588, 13284) in tile 4_6, before Comano's part, and 1856.4 m before Bagnone's, whose box took the
 terrain north of y 13000 from the last row copied over to the sources'); lucido's from 147 m (the
-Aulella below Gragnola) to 1799 m (the north-west ridge of Monte Grondilice). On the magra-coast
+Aulella below Gragnola) to 1799 m (the north-west ridge of Monte Grondilice). On the retired coast
 test region the grid reads the sea step's 0 m over the sea ([section
 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)), which the carving takes down
 to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)):
@@ -2853,7 +2744,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   cap and the perched check), and a piece that reaches the sea (the point 1 m on past its last
   vertex lies in it) meets it at 0 m as a tributary meets the water it joins, its tail lowered with
   the same fade (`waterProfiles` in `water.ts`): a river stands at the sea's level where it meets
-  it, not under it. On the magra-coast test region six pieces end in the sea: the Magra, the
+  it, not under it. On the retired coast test region six pieces end in the sea: the Magra, the
   Parmignola, the Fossa Maestra (674036058), the stream 311359630 across the beach at (−10100,
   −12370) and two streams down Montemarcello's cliffs, from 122.9 and 74.7 m to 0. The Magra reads
   0.3 m at its north end and 0 m from its third vertex to the mouth, where it read −0.75 to −1.15 m
@@ -2868,7 +2759,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   as no ground beyond the edge does (`catchment.test.ts` checks that a notch's ground, however high,
   changes nothing, and that it gives the fill and areas of a pit there the box's edge drains). So
   is every node of the sea, carved to its floor (`sea` of the tile pass, issue #13), so the rivers
-  and the canals that reach the sea drain into it: on the magra-coast test region the Magra reads
+  and the canals that reach the sea drain into it: on the retired coast test region the Magra reads
   6.06 km² at its mouth, the region's own ground alone (its basin of about 1,700 km² comes in only
   with an `OFF_MAP` entry, [Known data limitations](#known-data-limitations)), and the Parmignola
   1.0 km². Each
@@ -3129,7 +3020,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   0 m sill, and foam, across the mouth; and taken at 0 m rather than the profile's depth, the shore
   line held the floor off the Tuscan beach at 0.00 m from 29 to 273 m out. The others are each
   depth's nearest isobath within `REACH`, 1,500 m, of the lines 50 m long or more (`SHORT`): the
-  1,497 shorter open lines and 315 rings of magra-coast's file are the survey's broken bits, every
+  1,497 shorter open lines and 315 rings of the retired coast test region's file are the survey's broken bits, every
   line of 17–25 m among them, stacked a metre of depth apart within a few metres where its rasters
   meet or end (82 line ends along N 4877234.7, and at Liguria's sea border by the Parmignola, E
   581513.3: a wall of water no sea floor holds, so the "10–21 m scour hole" by the Parmignola's
@@ -3142,7 +3033,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   `TRUST`, 1 km, of an isobath the floor is the survey's, from `REACH` on the profile's, and between
   them the one fades into the other: a short band raised the floor where the survey's deep edge
   stops, from 15 to 6.5 m south of Punta Bianca and from 13 to 8.1 m south of the mouth, while
-  within 1 km lies all of magra-coast's sea but its south-east: the Tuscan sea south of y −13700, up
+  within 1 km lies all of the retired coast test region's sea but its south-east: the Tuscan sea south of y −13700, up
   to 1.76 km from the survey at the region's south-east corner, and a strip of Liguria's along the
   region's south edge south of Marinella (x −9800…−9050, y −15000…−14850), up to 1.17 km, where the
   floor starts fading to the profile (on a 50 m lattice of the built sea, to the 192 kept lines).
@@ -3155,7 +3046,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   where it reads 6.4 and 9.7. The floor is a function of the point alone, in + − × ÷ and sqrt
   (`sea-floor.test.ts` checks it against a read of every segment, which found an off-by-one in the
   bucket search, and that two tiles read the same bits at their seam). Built (2026-11-17), at the
-  10,642 isobath vertices in magra-coast's sea away from the river lines and the raised rock it
+  10,642 isobath vertices in the retired coast test region's sea away from the river lines and the raised rock it
   reads its line's depth to 0.00 m at the median, 96.7 % within 0.25 m (p1 −0.38, p99 +0.30 m), and
   every line a transect crosses to 0.1 m:
 
@@ -3169,14 +3060,14 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   | the islet at (−11810, −13624) | 0.4 m 2 m south of it, 5.3 m 20 m south |
 
   Off Marinella, x −9072, the floor lies 1.5 m deep 49 m from the coastline, 4.4 m at 215 m, 6.8 m
-  at 470 m, 8.7 m at 900 m and 10.0 m at the region's south edge, 1,550 m out; magra-coast's sea
+  at 470 m, 8.7 m at 900 m and 10.0 m at the region's south edge, 1,550 m out; the retired coast test region's sea
   cells are 9.60 m deep at the median and 16.0 m at most. The floor costs the tile pass 1.06 s
-  over magra-coast's 695,649 sea nodes, 132 candidate segments a node on average (the build 8.88 s
+  over the retired coast test region's 695,649 sea nodes, 132 candidate segments a node on average (the build 8.88 s
   against about 7.7 s on the shelf before). Once the sea is carved, the ground under the piers'
   areas and the breakwaters is raised to max(z, their top) at every node a cell of theirs touches
   (`raiseAreas`, `firstCarving` in `build-grid.ts`), and no river line carves a raised node after:
   the Parmignola's line cut a jetty at its mouth 1.8 m, to −0.3 m at (−8767, −13111). All 1,502
-  of magra-coast's raised nodes stand at their top.
+  of the retired coast test region's raised nodes stand at their top.
 
 ### 7. Road and rail profiles (`profiles.ts`, `profile-fit.ts`, `chains.ts`, `lifted-runs.ts`, `grid-claims.ts`, `terrain.ts`, `rail-levels.ts`, `road-levels.ts`, `junction-reach.ts`, `path-pass.ts`)
 
@@ -3966,7 +3857,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
 - Every bridge and tunnel is profiled, the paths' and steps' last (above), but a pier, which the
   path pass leaves out: its deck is set vertex by vertex, at its water's level and 1 m
   (`pierDeck`, [section 3](#3-features-featurests)); the ground under it is lowered as under any
-  deck (on magra-coast, under its piers and bridges together, 361 nodes, 3 m at most, before the
+  deck (on the retired coast test region, under its piers and bridges together, 361 nodes, 3 m at most, before the
   paths' decks were fitted; 261 and 2.9 m now).
 
 ### 8. Water under decks (`water.ts`)
@@ -4348,7 +4239,7 @@ walls held them before, and stores neither of those.
 - **The sea's cells** (issue #13) are the shore's as a lake's are, but where the ground at a cell's
   centre (on the SW–NE diagonal the terrain splits it along) stands over the sea's 0 m: a
   breakwater or a pier's area raised in the sea, or a shore cell's dry half, is dry land, so a
-  breakwater the coastline runs across holds no shore wall on its rock. On magra-coast 1,283 of the
+  breakwater the coastline runs across holds no shore wall on its rock. On the retired coast test region 1,283 of the
   694,775 sea cells are dry so, and the shore's blocked cells go from 41,019 without the sea to
   733,868; it holds 6,137 shore walls, 32,214 walk and 37,773 drive walls (6,114, 32,096 and 37,498
   on the shelf floor before the survey's). A breakwater's or a groyne's outline (`breakwater`,
@@ -4606,7 +4497,7 @@ matching coordinates.
   lucido, 1,655 of them in the UCS gravel, mostly by the Aulella, 31 in the lakes and the river
   polygon and 39 at their edges, where the 2 m masks reach past the outlines; and so are the sea
   and the beaches, so no tree stands on the sand or in the sea (`trees.test.ts`; on the
-  magra-coast test region 91,376 trees, 56 fewer than with neither). The UCS's woods add
+  retired coast test region 91,376 trees, 56 fewer than with neither). The UCS's woods add
   43,294 lattice trees, and 256 bank trees standing in them give way: 43,038 more in all. The olive
   groves grow olives on a lattice of their own, a tree every 7 m (204 a hectare: the groves round
   Gragnola hold 150–280 on the 2023 orthophoto, the tended ones about 6 m apart, the old ones 7–8
@@ -4659,7 +4550,7 @@ matching coordinates.
   carriageways and ramps), at least 12 m from junctions and 9 m from each other, with two or more
   buildings within 40 m, off every carriageway (tunnels included), clear of walls, its box's centre
   and corners out of the lakes, the river polygons and the sea (whose shore walls open on the roads
-  beside them) and off a beach's sand (on magra-coast 538 spots, the beaches taking 8),
+  beside them) and off a beach's sand (on the retired coast test region 538 spots, the beaches taking 8),
   with the car's box at least 2.8 m from at-grade running track (the clearance rule) and 1.94 m from
   a loop or siding (a train's half-width, 1.44 m, plus 0.5 m: a spot by OSM's Gragnola loop stood
   1.4 m from it; measured from the car's centre, the rule kept a spot at (−1645.2, 3301.1) whose
@@ -4740,7 +4631,7 @@ matching coordinates.
   it and its rocky beach (way 176721000) out to 134 m west; Bocca di Magra, Fiumaretta, Marinella di
   Sarzana, Montemarcello and Luni Mare are OSM villages. Monzone's discs and the landmarks are kept
   only where the region's inputs reach, in the box round its input parts' rectangles, so Lunigiana
-  holds none of the coast's and the magra-coast test region none of the mountains' (or Monzone's):
+  holds none of the coast's and the retired coast test region none of the mountains' (or Monzone's):
   its 10 discs are its 8 OSM places, each at the 400 m cap before issue #20 raised it and 470–580 m
   since, and the coast's two. Foce del Magra's overlaps Bocca di Magra's and names the mouth all the
   same, as `districtAt` picks the disc a point is relatively closest to (below). On Lunigiana eight
@@ -5443,7 +5334,7 @@ rail, the roads by class, narrowest first and at least `OVERVIEW_MIN` px wide, a
   7,721,099 B before Comano's part; 4096 × 2613 px at 0.12 px/m with Sarzana's part, 6,939,570 B;
   4096 × 2392 px at 0.13 px/m with Aulla's part, 5,175,289 B, 4096 × 3540 px at 0.19 px/m before it,
   3410 × 4096 px before Fosdinovo's; lucido's alone 3195 × 4096 px at 0.41 px/m), Cesena's 4000 ×
-  4000 px at 1 px/m, the L test region's 4096 × 3328 px at 0.85 px/m, the coast test region's 4096 ×
+  4000 px at 1 px/m, the L test region's 4096 × 3328 px at 0.85 px/m, the retired coast test region's 4096 ×
   2731 px at 0.68 px/m (2,060,529 B, the sea in `seaDeep` and the beaches in `sand`, `AREA_HEX`) and
   the 3x's 4096 × 1750 px at 0.18 px/m.
 - **Look**: `OVERVIEW_RATIO` is 5, so its lines are as wide as on a map 4096 / 5 ≈ 820 px on its
@@ -5485,7 +5376,7 @@ buildings' ids and the 2009 sheets' buildings below, Pontremoli's town in [Test
 regions](#test-regions)), it held 142 tests in 43 files, all passing with the 3x built, in 10.5 s.
 On 2026-11-07, with Fosdinovo's part, it held 176 tests in 61 files, 171 passing and the 3x's 5
 skipped, in 38.7 s within `pnpm check`, and with the review's fixes 181 in 64 files, all passing
-with the 3x built, in 40.3 s. On 2026-11-17, with the coast test region's checks (issue #13), it
+with the 3x built, in 40.3 s. On 2026-11-17, with the retired coast test region's checks (issue #13), it
 held 206 tests in 72 files, 201 passing and the 3x's 5 skipped.
 
 `src/sim/map/__tests__/map.map-test.ts` checks the built map in 4.4 s alone, read whole (`wholeMap`
@@ -5579,8 +5470,8 @@ in a settlement, those with 10 or more others within 150 m, sheds counted neithe
 district disc (84.2% on Lunigiana, 41,083 of 48,807, 2026-11-21; 83.5% before Sarzana's part,
 sheds counted), where the share of every building fell to 79.5% with Fosdinovo's farmhouses and
 huts, and would be 79.6% with Sarzana's part's; CTR street names cased like "Via XX Settembre"
-and "Via Castel dell'Aquila"). It also checks, on Lunigiana, Cesena and, when built, the L and the
-coast (in CI always), that no two buildings share an id but the pieces of one footprint: pieces
+and "Via Castel dell'Aquila"). It also checks, on Lunigiana, Cesena and, when built, the L (in CI
+always), that no two buildings share an id but the pieces of one footprint: pieces
 alike in kind, name, style, ruins and tint, and a survey's each within 6 m of another piece of its
 id (`clipBuildings` cuts a road's corridor through a footprint: its pieces lie 4.11 m apart at most
 on Lunigiana), an OSM multipolygon's outer rings any distance apart (Cesena's relations 1083815 and
@@ -5657,7 +5548,7 @@ stopped relaxing its grade the A15's Parma carriageway at Calcinara sagged 8.1 m
 climbed 6.7% over 100 m out of the sag; today its steepest is 5.89%.
 `src/sim/map/__tests__/approaches.map-test.ts` checks, on Lunigiana, Cesena and each built test
 region (`regions.ts`), that every joint of a path or steps at grade with a path's or steps' bridge
-or tunnel (189 on Lunigiana, 110 on Cesena, 7 on the L, 28 on the coast), and with another path or
+or tunnel (189 on Lunigiana before part 5, 110 on Cesena, 7 on the L, 28 on the retired coast test region), and with another path or
 steps at grade (1,452, 911, 22 and 278), ships both ways at one level, within half the 0.1 m
 rounding (Cesena's Sottopasso del Mare known, by OSM id; a known joint that meets its deck fails
 until it is dropped): a path fitted once, before a later approach lifted a vertex it shares, stood
@@ -5672,7 +5563,7 @@ from its flat hilltop at 279.5 m 1.6 m down the hill's south face, to a corner t
 passes 2.3 m off, and 20 m on out from that corner, past the footway's reach, the hill stands at
 275.1 m. The rule still finds Cesena's station lowered the 4.8 m it once stood under its plaza,
 which its own test checks. And it checks that no path's or steps' bridge dips more than 1 m between
-two higher points of it (35 on Lunigiana, 19 on Cesena, 2 on the L, 24 on the coast): the coast's
+two higher points of it (35 on Lunigiana before part 5, 19 on Cesena, 2 on the L, 24 on the retired coast test region): the coast's
 cycle footbridge 522153380 sagged 4.3 m. Fitted at the terrain's level, Aulla Lunigiana station's
 steps stood 4.1–5.8 m over its underpass at their joints, the sidewalk and the footway off two
 footbridges stood on the SS62's deck 7.7 and 9.9 m under them, and paths off footbridges over
@@ -5755,12 +5646,12 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   (seeded ones, half by the seams, every road and river vertex and every 16 m bucket of road; 13.8 s
   on 2026-11-07 at the 1,142,308 of #18's build before its review, against 658,633 points and 8.2 s
   on the map before Fosdinovo's part, one run each); `ground-cesena.map-test.ts` does the same on
-  Cesena, `ground-l.map-test.ts` on the L and `ground-coast.map-test.ts` on the coast, over its sea
-  too (2.0 s; [Test regions](#test-regions)). `ground.test.ts` checks round Monzone station's tile
+  Cesena, `ground-l.map-test.ts` on the L; `ground.map-test.ts` adds 4,000 seeded points over the coast's
+  nine tiles, its sea included, whose pieces the tiles cut ([Test regions](#test-regions)). `ground.test.ts` checks round Monzone station's tile
   corner (0, 0) that they answer the same whatever tiles are in memory and in whichever order they
   came, and that a road's level is its surface's within the halo and none farther off.
-- `src/tools/__tests__/deck-ground.map-test.ts`: on Lunigiana, Cesena, the L and the coast (its 48
-  decks), the ground keeps out of every road and rail deck's slab (its 0.9 m under the deck's top)
+- `src/tools/__tests__/deck-ground.map-test.ts`: on Lunigiana, Cesena and the L (the retired coast test region's 48
+  decks among them), the ground keeps out of every road and rail deck's slab (its 0.9 m under the deck's top)
   more than 4 m in from its outer ends (the issue's measure, its own constant, not the pass's end
   runs; a joint with the next piece of the bridge is no end, `jointsOf`), and nearer them stays at
   most 0.05 m over its profile, read every 0.5 m along and across the slab on the drawn mesh; where
@@ -5769,7 +5660,7 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   Lunigiana's 219 decks, 49 of Cesena's 56 and 32 of the L's 57 built on `main`, without the pass,
   and on 115, 45 and 30 with the pass's first end runs, as long as the slab took to stand clear; it
   takes 1.1 s.
-- `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena, the L and the coast, every
+- `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena and the L, every
   drivable bridge's parapets read every 0.25 m along both sides of each deck segment
   (`parapetFaults` in `parapets.ts` beside it): a car on the deck meets a wall wherever no road on
   the deck's level (its surface as the game reads it, `roadLevel`, within 2 m of the deck's top,
@@ -5785,8 +5676,8 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   walls had levels (none of the L's), and on 4 and 14 with the levels dropped from today's build;
   1.3 s alone before the coast, most of it reading the three maps.
 - `src/sim/__tests__/under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and
-  `under-decks-l.map-test.ts` and `under-decks-coast.map-test.ts` (the test regions' skipped without
-  their builds, failing in CI): on every road bridge, the game's own walking and driving
+  `under-decks-l.map-test.ts` (the L's skipped without its build, failing in CI; the coast's piers
+  and bridges are Lunigiana's now): on every road bridge, the game's own walking and driving
   (`under-decks.ts`). From every point under its slab, every metre along and across it, where
   someone stands clear on the ground (not on another deck) with room to stand (2.7 m under the
   deck's top) next to one with less, a walker heads straight for the nearest ground under the slab
@@ -5806,8 +5697,7 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   without the walls under the decks it fails on 7 of Lunigiana's 167 road decks on foot and 7 by
   car, 1 of Cesena's 50 on foot and 2 and 2 of the L's 23 (the ground the pass lowers keeps most
   decks out of reach), and on the build before the verges' openings round the ends (and the ground
-  past 4 m) on 18 Lunigiana deck ends, 7 Cesena and 2 on the L. It takes 2.3, 0.3 and 0.3 s, and
-  0.33 s on the coast. On Lunigiana it lists what no rule clears, each item of which must still
+  past 4 m) on 18 Lunigiana deck ends, 7 Cesena and 2 on the L. It takes 2.3, 0.3 and 0.3 s (0.33 s on the retired coast test region). On Lunigiana it lists what no rule clears, each item of which must still
   fail, so a fix drops it, while any other failure fails it ([Known data
   limitations](#known-data-limitations)): the steps' bridge 717897184's last end, in a
   micro-mapped knot by Aulla; and Sarzana's, by the user's choice after three rounds of fixes
@@ -5923,12 +5813,12 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
     `MAX_SWEEPS` (relaxed in 32 bits, the raised one ran all 2,000 sweeps).
 
 The overview's checks: `src/tools/__tests__/overview.map-test.ts` fails when a built overview (both
-maps' and, built or in CI, the L's and the coast's) is not the image its whole map paints now,
+maps' and, built or in CI, the L's) is not the image its whole map paints now,
 so a change to the look, the palette or the vectors needs `pnpm maps` again, as a stale bake does;
 `overview.test.ts` checks its size (3195 × 4096 px for lucido's bounds, 4000 × 4000 for Cesena's),
 the look on an L-shaped map (grass on the play area alone, the areas, the water, the roads by class
 narrowest first, a tunnel dashed, no paths, the buildings on top, transparent in the notch), that
-three sea pieces meeting on tile lines inside a pixel, at the coast's 0.68 px/m, paint the sea's
+three sea pieces meeting on tile lines inside a pixel, at the retired coast test region's 0.68 px/m, paint the sea's
 colour along them with no seam, and that two paints give the same bytes, which `pngData` gives back
 as the pixels; `paint-raster.test.ts`
 checks that a fill covers the pixels inside and a pixel half inside by half by either rule, that a
@@ -6282,7 +6172,7 @@ over lucido's seam with fivizzano at Gragnola, between stations, within 2.5% ove
 Monzone's platform tops fall 0.23 m along them, the LiDAR ground 0.35 m (`station-checks.ts` fails
 past 0.15 m against it: they rose 0.51 m while the rail kept a deck a piece).
 `src/sim/map/__tests__/levels.map-test.ts` checks what the level rule (`onOneLevel`, 2 m, in
-`src/sim/one-level.ts`) rests on, on Lunigiana, Cesena and, when built, the L and the coast (in CI
+`src/sim/one-level.ts`) rests on, on Lunigiana, Cesena and, when built, the L (in CI
 always): wherever two ways cross on two levels with no node in common, but a crossing on a path's or
 steps' bridge or tunnel no fit of the path pass could clear from its ends at grade ([Known data
 limitations](#known-data-limitations)) (a road, path or rail bridge over a road, a path, steps or
@@ -6306,7 +6196,7 @@ paths count since people step apart only on one level. The 0.5 m over `ONE_LEVEL
 surfaces' lifts over their profiles (0.06–0.24 m), the 0.1 m rounding and a truck's wheels rolled
 25° (0.16 m). It visits 660 crossings on Lunigiana (16 of them a path or steps over a path or
 steps; 163 with Aulla's part, 5 of them the micro-mapped knots by Aulla), 161 on Cesena, 18 on the
-L and 18 on the coast (2026-11-21; in 5.9 s with Aulla's part); outside the crossings it lists or
+L and 18 on the retired coast test region (2026-11-21; in 5.9 s with Aulla's part); outside the crossings it lists or
 leaves out the least is 2.52 m on Lunigiana (the track 99473194 over the A12's carriageway
 311538487 at (−15385, −4710)), 2.79 m before Sarzana's part (the track 140773011 over the rail at
 (−11811, 5263), 2.49 m on its profile since the rail laid the Lucca–Aulla line's bridge and tunnel
@@ -6315,15 +6205,15 @@ ground; a rail tunnel bound under the natural level of a road at grade over it, 
 is, took it to 5.61 m but bent the line 4.1% over 20 m, past `railway.map-test.ts`'s 4%, so the rail
 has no such bound), 3.61 m on Cesena (the service road 699071310 over the path 166880968 at (1462,
 320); 2.97 m before issue #20, the path 22776463 over the Secante at (760, 626)), 4.52 m on the L
-(the rail over the path 1133296350) and 3.48 m on the coast (the road 381510717 over the footway
+(the rail over the path 1133296350) and 3.48 m on the retired coast test region (the road 381510717 over the footway
 tunnel 757275375; 3.45 m before issue #20, Via Palmiro Togliatti over it); of a road over a road or
 a path, or a path over a road, the least is the same 2.52 m on Lunigiana (3.38 m before Sarzana's
 part, the path 1452661254 over the service road 1452661267), 3.61 m on Cesena (2.97 m before issue
-#20), 5.58 m on the L (5.49 m) and 3.48 m on the coast (3.45 m). Cesena's and the coast's crossings
+#20), 5.58 m on the L (5.49 m) and 3.48 m on the retired coast test region (3.45 m). Cesena's and that region's crossings
 that keep less are listed by OSM id ([Known data limitations](#known-data-limitations)), and each
 must still fall short, so a fix drops it from the list: Cesena's one, Via Piazzale Sanguinetti
 (55016697) and its car park ramp 68296970, went when the ramp's bore came to dip under the street
-(issue #20), and Cesena lists none now; the coast's one (`KNOWN["the coast"]`), a limit of the
+(issue #20), and Cesena lists none now; that region's one (`KNOWN["the coast"]`, dropped with it), a limit of the
 build, is Via Bassagrande's bridge (463589363), 1.93 m over the path along the Fossa Maestra's bank
 (326011444), which the canal beside it keeps from dipping under the deck (issue #20, [section
 7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
@@ -6347,9 +6237,8 @@ Ligure's subway 1419380923 (1.02 m), paths, stubs and bores no fit can part.
 The A12's foot and cycle bridge at
 Luni (ways 522153379, 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro
 Togliatti (381510717), straight between their ends at the terrain's level until the path pass
-fitted them, now clear what they cross. The coast is a test region, not a part, so its crossing
-is listed as Cesena's was; part 5 (#21), which brings the coast into the shipped map, must fix
-it, as a part's crossings are listed only where the user chooses it once the rounds of fixes have
+fitted them, now clear what they cross. The coast was a test region then, so its crossing was listed as Cesena's was; part 5 (#21)
+brought it into the shipped map, where it is Lunigiana's to fix, as a part's crossings are listed only where the user chooses it once the rounds of fixes have
 left them, as for Sarzana's ([standards/map.md](standards/map.md)). With the
 SR445's viaduct west of Gragnola
 lowered 4 m in memory, it falls short at 1.94 m over the residential road under it.
@@ -6358,9 +6247,9 @@ way's carriageway in plan without crossing it and the two stand 2.5 m apart or l
 the deck there, within 25 m of a node they share, or else joins its approach within three joints and
 comes within 4.8 m of its end (10 ways on Lunigiana, 3 of them on the L, none on Cesena): on its
 level there. `src/sim/map/__tests__/joints.map-test.ts`, `joints-cesena.map-test.ts`,
-`joints-l.map-test.ts` and `joints-coast.map-test.ts` (each region in its own process, the test
-regions skipped without their builds but required in CI; the coast's 6,721 places at 58 joints, its
-floor 5,000) check what a driver's level rests on where its way meets a bridge's deck or a tunnel's
+and `joints-l.map-test.ts` (each region in its own process, the test region skipped without its
+build but required in CI; the retired coast test region's 6,721 places at 58 joints, its floor
+5,000, are Lunigiana's now) check what a driver's level rests on where its way meets a bridge's deck or a tunnel's
 floor: at every joint where a Panda may drive from a road onto or off a bridge or a tunnel, or from
 one bridge way onto the next, with no junction and no turn of 30° or more, a driver standing on its
 lane up to 40 m before the joint reads a Panda standing in its lane past it, together up to 40 m
@@ -6412,7 +6301,7 @@ them on synthetic grids, and `pick-lidar`'s mask against `tileCrop`'s seeded cro
 its tile's file holds it), the earlier parts' tiles before the candidates and a cell out of the
 replay never counted, each proven red; `rt-index-file.test.ts` the index's box (lucido's its
 rectangles' to the metre, Fivizzano's rectangles' reaching their tiles' cells, a test region's with
-terrain of its own its rectangles', the coast's since the Sarzana test region went) and an index a
+terrain of its own its rectangles', the coast's until it retired) and an index a
 metre short of it on any side refused; `dtm-tiles.test.ts` a part's tiles and their cells
 (`partTiles`, an L's notch tile none) and the
 tile files a folder holds (`tileKeys`); `fetch-dtm.test.ts` the seeded crop (`tileCrop`: a held
@@ -6596,7 +6485,7 @@ the sea's cells and the shore Liguria's DTM leaves empty fall through to Emilia-
 which fills them with junk rather than failing ([Known data
 limitations](#known-data-limitations)). Its sea floor comes from the isobaths `fetch-lig` writes
 (every Liguria part's fetch writes the file, empty inland), its beaches' material from Spiagge,
-and a coastal corner past Liguria's border (the magra-coast test region's Carrara wedge) needs
+and a coastal corner past Liguria's border (the retired coast test region's Carrara wedge) needs
 its province's 10 m DTM in the manifest. The tools below scope a part
 and check it. `rt-index`, `coverage` and `footprint-check` write their scratch in
 `.research/<part>/` (gitignored), `ortho` in `.research/ortho/` unless given a file, `playtest` in
@@ -7234,7 +7123,7 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
 Each part's inputs are its own files since #17 (Fivizzano, the first part after lucido), so a part
 adds files and cells and moves none (`--region cesena` builds the separate Cesena map instead, and
 the part tools refuse it; a [test region](#test-regions) builds from Lunigiana's inputs and fetches
-none, but `pontremoli-town`'s buildings and `magra-coast`'s terrain, OSM and Liguria sources). `pnpm
+none, but `pontremoli-town`'s buildings). `pnpm
 fetch-osm <part>` writes the part's own extract, `data/raw/osm/<part>.osm.gz`, over the ground of
 its tiles that the earlier parts' leave it and the ground its grown box adds to their tiles
 (`partGround`), so their extracts stay as pinned, as their cells do when `fetch-rt` adds to their
@@ -8597,7 +8486,7 @@ longer lucido:
 - **Emilia-Romagna's DTM answers outside Emilia-Romagna.** Its WCS gives 0 m over the sea and a
   smooth surface of its own over Liguria and Tuscany, not no-data, so the terrain chain's last
   step fills any cell a part's sources leave empty, anywhere, and its error for a cell no source
-  covers never fires there: on the magra-coast test region's first fetch it filled 1,374,110 m²,
+  covers never fires there: on the retired coast test region's first fetch it filled 1,374,110 m²,
   down to −71.8 m, a pit 38 m deep ([section
   1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). A part's manifest must list
   its province's 10 m DTM where Liguria's stops, and a coastal part fetch its OSM extract before
@@ -8613,7 +8502,7 @@ longer lucido:
   whose next line lies nearer than the shore line it dips up to 0.11 m (a synthetic case); and faint
   creases show in the south-east at 9–13 m deep. The sea stands still at 0 m, with no tide or
   waves ([water.md](water.md#known-limits)).
-- **The Magra drains only the map's own ground on the coast.** On the magra-coast test region it
+- **The Magra drains only the map's own ground on the coast.** On the retired coast test region it
   reads 6.06 km² at its mouth, its basin of about 1,700 km² lying almost all beyond the map, so its
   flow there is a stream's ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts));
   its part (#21) brings the rest in with an `OFF_MAP` entry, as Aulla's part brings in its heads.

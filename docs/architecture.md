@@ -1210,7 +1210,7 @@ its dead leaves, as the season the game starts in says, `crownsOn` in `src/rende
 water, glow and tree meshes exist only where the chunk has some. A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
-depth: 10.0 m at x −9072 on the coast test region's south edge; past the apron the clear colour,
+depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear colour,
 dark forest green, shows where the sea would go on, as the user chose on 2026-11-17); inside
 it, past an inner edge of a play area of parts in an L, the notch's unlisted tiles draw the ground
 and cover the nearest listed tiles extend into it, with no trees, and the lines stop at the outline
@@ -1224,7 +1224,7 @@ dry grass bare in a 2.5 m strip along each terrace's edge, every 3 m of rise (a 
 lies within half a strip of one, by its height and slope), so the strips follow the contours; a
 beach's sand wet (`sandWet`) where a cell's middle lies under 0.2 m a.s.l., the user's choice
 (2026-11-17), as the 2023 orthophoto shows the sand wet only in a band about 6 m wide along the
-water: 546 of the coast test region's 16,581 sand cells (3.3 %), the band's inner edge a median 2.4
+water: 546 of the retired coast test region's 16,581 sand cells (3.3 %), the band's inner edge a median 2.4
 m from the coastline (one cell, 4 m, from the nearest sea cell's centre;
 `terrain-coast.map-test.ts`), where issue #13's 0.8 m wet 9,556 (57.6 %) and put it 30 m in (0.4 m
 7.6 % and 2.9 m, 0.6 m 43.5 % and 24 m, measured on the cells' middles as the terrain shades them);
@@ -2215,7 +2215,7 @@ never recompiles a shader.
   deep, a crisp edge ([water.md](water.md#how-it-looks)). The two attributes cost nothing
   measurable: on Lunigiana at the start (seed 7, dev server) the JS heap after GC is 191 MB with
   them and without, the chunks within 640 m of Monzone station build in 174 ms (177 without, Node,
-  the third pass); on the coast test region 110 m off Marinella's beach, where the chunks within 640
+  the third pass); on the retired coast test region 110 m off Marinella's beach, where the chunks within 640
   m hold 802,944 water vertices, 78–79 MB (77 without) and 212 ms (202), and both hold 60 fps with
   no frame over 16.8 ms (2026-11-17).
 - Cost: +0.015 ms a render at Monzone with snow, wet, clouds and wind on (0.25–0.27 ms against
@@ -3119,7 +3119,7 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     cat appearing there on it too, and one walking the bridge
     on its deck at its verge; driving, the camera and the cut on the road with the car after a jump
     under each.
-  - `src/render/__tests__/effects.test.ts` and, on the coast test region, `effects-coast.map-test.ts`
+  - `src/render/__tests__/effects.test.ts` and, on the shipped map's coast, `effects-coast.map-test.ts`
     (`pnpm test:map`; both through `skidding.ts`): `DrawEffects` lays a tyre sliding on gravel
     under the Lucido's mean flow, and on the sand under the sea off Marinella, as a mark with no
     dust, and on the dry gravel of the Lucido's bank and Marinella's dry beach as a mark and dust
@@ -3321,18 +3321,18 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     polygon it holds, and `buildingsIn` answering as one 64 m broad phase over the whole map's
     buildings (the same buildings, in the same order, over 1,500 boxes 1–600 m across, half of them
     within 80 m of a seam, the rest within 300 m of a building) with its lattice on their lowest
-    corner; `joints.map-test.ts`, `joints-cesena.map-test.ts`, `joints-l.map-test.ts` and
-    `joints-coast.map-test.ts` (the test regions skipped without their builds): a driver coming onto
+    corner; `joints.map-test.ts`, `joints-cesena.map-test.ts` and `joints-l.map-test.ts` (the test region
+    skipped without its build): a driver coming onto
     or off a bridge or a tunnel reads a car standing
     in its lane past the joint on its level (`joint-checks.ts`, see
     [map.md](map.md#checks-and-tools)); `ground.map-test.ts`,
-    `ground-cesena.map-test.ts`, `ground-l.map-test.ts` and `ground-coast.map-test.ts` (the test
-    regions, skipped without their builds): the ground, the surface and the water read from the
+    `ground-cesena.map-test.ts` and `ground-l.map-test.ts` (the test region skipped without its
+    build): the ground, the surface and the water read from the
     tiles answering to the bit as the
     whole map's do (`ground-oracle.ts`: the ground model over the whole map's roads and platforms,
     `wholeGround`, and the old broad phases of the surface and the water), so the tiling stays
     unobservable, at 6,000 seeded points (half of them within
-    40 m of a seam), every road and river vertex and every 16 m bucket of road;
+    40 m of a seam) and 4,000 more over the coast's nine tiles, every road and river vertex and every 16 m bucket of road;
     `src/sim/population/__tests__/density.map-test.ts` and `farms.map-test.ts`: the residents round
     6,000 points at four reaches, and the farms' ground checks and buildings near 20,000 points and
     every farm (half of the random points within 40 m of a seam), as one 64 m broad phase over the
@@ -3347,14 +3347,14 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     answering exactly as one broad phase over the whole map (the same items in the same order, over
     1,500 boxes 1–60 m across, half of them within 40 m of a seam; the trees' on the region's fixed
     corner, which need not be their lowest); `olives.map-test.ts`: Lunigiana's olive groves growing
-    olives, and every olive of Lunigiana, Cesena, the L and the coast (12,572 there) within 2.1 m
+    olives, and every olive of Lunigiana, Cesena and the L within 2.1 m
     of an olive grove (the scatter's 2 m mask pixel and the metre's rounding).
   - `src/sim/__tests__/route.map-test.ts`: every dead end flagged one way, every lane AI traffic
     may drive clear of the walls, and `edgeIndex.nearest` the nearest edge by brute force over the
     map and 300 m outside it; `walls.map-test.ts`: a box touching only a corner of a trunk's square
     returning its four edges, for every tenth tree and every one within a metre of a seam;
-    `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts`, `under-decks-l.map-test.ts` and
-    `under-decks-coast.map-test.ts` (the test regions' skipped without their builds): on every road
+    `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and `under-decks-l.map-test.ts` (the
+    test region's skipped without its build): on every road
     bridge of each, a walker from where there
     is room to stand under the deck, and a Panda from where there is room for the tallest vehicle,
     never come up onto it, and the roads meeting its ends still lead onto it on foot, on their
@@ -3388,8 +3388,9 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     its own: on Cesena and the L, `checkTerminals` (`lines.test.ts`'s run-out checks) and
     `checkDrawnRuns` (1,536 and 768 points); `stations.map-test.ts`: `stations.test.ts`'s over every
     platform and station; `tunnels.map-test.ts`, `tunnels-cesena.map-test.ts`,
-    `tunnels-l.map-test.ts` and `tunnels-coast.map-test.ts`, each in a process of its own
-    (`tunnel-checks.ts`): over every road in a tunnel of Lunigiana, Cesena, the L and the coast, its
+    `tunnels-l.map-test.ts` and `tunnels-coast.map-test.ts` (the coast's nine tiles), each in a
+    process of its own (`tunnel-checks.ts`): over every road in a tunnel of Lunigiana, Cesena, the L and
+    the coast's tiles, its
     ribbon at its floor every 0.5 m (a bend's mitre skews a ribbon within about a metre of its
     vertex, which 2 m samples passed over), its bore's walls as `tunnels.test.ts` checks the SR445's
     (none through a building passage), the baked mouths exactly the tunnels' mouths found again from
@@ -3450,8 +3451,8 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     after a change to the look, the palette or the vectors, wants `pnpm maps`);
     `playtest-drive.map-test.ts`: the playtest bot's default drive, the SP59 from Monzone to Vinca
     across the x = 0, y = 0, y = −2000 and x = 2000 seams, chained from the whole map's road lines;
-    `src/__tests__/maps.map-test.ts`: every tile of both maps and, built or in CI, of both test
-    regions (the L and the coast) at its URL, at most 0.7 MB, and each map's global JSON line at
+    `src/__tests__/maps.map-test.ts`: every tile of both maps and, built or in CI, of the test
+    region (the L) at its URL, at most 0.7 MB, and each map's global JSON line at
     most 8,000,000 B (Lunigiana's was 8,319,700 B before format version 6 moved the graph, the lanes
     and the residents off it, and 4,560,301 B before version 7 moved the parked spots, the farms,
     their centres and the lamps off it: 892,288 B, and 1,850,520 B with Sarzana's part, 2026-11-21);
@@ -3466,13 +3467,13 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     road, river, rail or barrier of it repeats a vertex in a row where the outline cuts it (road
     1002673816 repeated (0, 1912.5) at its notch's side until a cut on a vertex's 0.1 m point took
     its place; [map.md](map.md#test-regions));
-    `coast-sea.map-test.ts` and `coast-shore.map-test.ts`: the coast test region `magra-coast` as
-    built in `test-maps/` (skipped and failed as the L's): the sea's nodes under 0 m but at the
+    `coast-sea.map-test.ts` and `coast-shore.map-test.ts`: the shipped map's coast, its nine tiles
+    x −14000…−8000 by y −16000…−10000 (`readMapWindow`, `coast-map.ts`): the sea's nodes under 0 m but at the
     coastline, its floor on the survey's isobaths, the sand beaches at 0–3 m, the pebble beaches at
     0–3 m by the sea and to their recorded limit further in, the Magra and every piece ending in
     the sea at 0 m, the catchments' outlets, no walk wall on the sand from a slope or the sea, every
     pier walked from its landward end, the breakwaters walled for vehicles and crossed on foot, no
-    parked car or tree on the sand or in the sea, the coast's districts, its outline walls and flood
+    parked car or tree on the sand or in the sea, the coast's districts
     ([map.md](map.md#test-regions));
     `x3-region.map-test.ts`: on the 3x test region against lucido alone (`lunigiana-lucido`, as
     the shipped map is no longer lucido), every terrain node in lucido's rectangle is lucido's, its
