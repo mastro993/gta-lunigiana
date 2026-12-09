@@ -152,7 +152,7 @@ follow from the discharge per km², q.
   streams the Overpass API maps across them (2026-12-09) only the Torrente Carrione comes in, at
   (−4000, −10596), and it meets the sea at (−5128, −12379), 1.07 km from the play area's outline at
   its nearest: it reaches no play, and the other 9 flow out, so `OFF_MAP` has no entry for the coast.
-- **The channel** (`channelOf`, `channel.ts`): as wide as the water (`Water.w`), its bed the terrain
+- **The channel** (`channelOf`, `channel.ts`): as wide as the water (`Water.w`, or a vertex's flow width where a river polygon draws it wider: below), its bed the terrain
   drawn under the centreline (except under an at-grade road, where it stays `depth`/2 under the
   culvert's dip, so the road stays dry until a flood overtops it; under ground standing more than
   `depth`/2 over the water's own surface (the build's carve leaves its gravel at most `depth`/4 over
