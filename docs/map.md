@@ -2243,7 +2243,7 @@ before Bagnone's part, 452.6 before Sarzana's):
     each, Vico's old houses (its outline's 55 m grown to 75 m, 57 of its 110 buildings) and
     Corlaga's lower houses and its row up the lane to the church: 602 buildings turn stone, all
     inside those villages (the commit that traced the discs said 506). The ruin of Treschietto's
-    castle, 370 m west of its borgo, has no house near it, and gets no disc. Pontremoli's 42 (issue
+    castle, 370 m west of its borgo, has no house near it, and gets no disc. Pontremoli's 41 (issue
     #24), traced as Fivizzano's (on the 2010 flight's crops at 4-6 px a metre, checked on 2023's):
     the old town in six discs between the Magra and the Verde, along Via Garibaldi, Via del
     Piagnaro, the Duomo and Piazza della Repubblica down to Via Cavour, the Castello del Piagnaro's
@@ -2257,14 +2257,14 @@ before Bagnone's part, 452.6 before Sarzana's):
     three, whose east side lies past the x -13500 seam, in Bagnone's part. 1,198 buildings turn
     stone, in Pontremoli (505), Mulazzo (187), Filattiera (157), Villafranca and its hamlets Ca'
     Rapetti and La Vigna (169), Montereggio (82), Filetto (65) and Borgo (33), counted on the build
-    against the one before the discs. The issue's Castevoli and Groppoli get two more, Borgo's and Groppoli's.
-    Castevoli's OSM node stands in closed woods, 300 m from the nearest house, so its old core is
+    against the one before the discs. Of the issue's Castevoli and Groppoli, Borgo's disc stands
+    for the one and none for the other. Castevoli's OSM node stands in closed woods, 300 m from the nearest house, so its old core is
     the castle borgo at Borgo (the castello di Borgo, OSM node 1466763310, 15 m from Borgo's place
     node 1003621996): one 35 m disc holds 24 of the outline's 25 buildings and turns the cluster's
     33 stone. Groppoli's old nucleus, two terrace rows and the blocks round their courtyard (8
-    houses, 3 other small buildings in the disc), takes the smallest disc that holds it alone, 30
-    m, and turns none stone: the 64-building roadside cluster it stands in takes its plaster
-    majority, and it takes 80 m of disc to turn the cluster stone, 59 newer houses with it. The
+    houses), gets none: the smallest disc that holds it alone, 30 m, turns none stone, as the
+    64-building roadside cluster it stands in takes its plaster majority, and it takes 80 m of disc
+    to turn the cluster stone, 59 newer houses with it. The
     newer houses along the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) are
     plaster.
   - Plaster and stone buildings within 25 m of each other form a hamlet; a hamlet of up to 200

@@ -225,11 +225,10 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   // terrace chain need its whole length traced, down to the bridge. The cores hold the DBT 2010
   // units in the town and the CTR 10k 2010's elsewhere. Castevoli's OSM node stands in closed
   // woods, 300 m from the nearest house; its old core is the castle borgo at Borgo (the castle's
-  // node 1466763310, Borgo's place node 1003621996), traced here. Groppoli's old nucleus is the
-  // two terrace rows and the blocks round their courtyard (8 houses), traced as the smallest disc
-  // that holds them alone: it turns none stone, as the 64-building roadside cluster they stand in
-  // takes its plaster majority (HAMLET); it takes 80 m of disc to turn the cluster stone, which
-  // would turn 59 others stone.
+  // node 1466763310, Borgo's place node 1003621996), traced here. Groppoli gets no disc: its old
+  // nucleus, two terrace rows and the blocks round their courtyard (8 houses), stands in a
+  // 64-building roadside cluster whose plaster majority (HAMLET) the smallest disc holding it, 30
+  // m, would not turn; it takes 80 m of disc to turn the cluster stone, 59 newer houses with it.
   [-19805, 24260, 55], // Pontremoli, the old town's north end on Via Garibaldi under the Piagnaro, between the Magra and the Verde (its outline's 314 buildings in 6 slices)
   [-19815, 24140, 80], // Pontremoli, Via del Piagnaro's blocks and the terraces down to the Verde
   [-19795, 24050, 75], // Pontremoli, the blocks round Santa Maria del Popolo and San Geminiano
@@ -271,7 +270,6 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-13525, 15505, 70], // Filetto, the blocks and the convent on Piazza Fatebenefratelli's south-east
   [-13540, 15460, 25], // Filetto, the south end's houses by the Oratorio dei Santi Filippo e Giacomo
   [-17775, 14325, 35], // Borgo, the castle borgo on its spur: the castello di Borgo's corner tower and the houses round its courtyard and down the lane (its outline's 25 buildings in one slice, 24 held; the cluster's 33 turn stone)
-  [-16425, 16015, 30], // Groppoli, the old nucleus: two terrace rows and the blocks round their courtyard (its outline's 8 houses in one disc, with 3 other small buildings); it turns none stone: the 64-building cluster outvotes it
   // The fortresses OSM maps where a survey keeps none among its buildings, built from OSM since
   // issue #20, each one footprint centred on its centroid, as Castello dell'Aquila's.
   [-12700, -5170, 40], // the Fortezza di Sarzanello (way 89665866, 1,839 m², 37.3 m to its farthest corner)
