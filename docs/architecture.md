@@ -704,11 +704,16 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 Lunigiana holds 4 of its 293 tiles at the start, so the vectors of the other 289 stay on the server,
 and the start's four hardly change as parts join (2.08 MB before Fosdinovo's part, 2.10 MB since in
 format version 6; 1.75 MB with Aulla's part in version 7, 1.76 MB with Sarzana's and Bagnone's).
-What grows with the map at the start is what the game holds whole: the global file, which gunzips to 18,530,349 B with Pontremoli's part, its JSON line 2,427,812 B (the build prints the roads' attributes at 1,464 KB of it and the POIs at 498 KB; 15,912,546 B and 2,082,088 B with Comano's part, whose roads' attributes were 1,283 KB and POIs 432 KB; 15,145,031 B and 2,001,735 B with Bagnone's part, whose
-line held the roads' attributes 1.26 MB, the POIs 0.43 MB, the rail 0.14 MB and `MAP.derived` 0.09
-MB; 13,621,198 B and 1,850,520 B with Sarzana's part), and the chunk plan, 76,167 chunks (279 × 273 over the box and its apron; 72,891 (267 × 273) before Pontremoli's part widened the box west, 45,657 with Sarzana's part, and with Fosdinovo's part in format version
-6, 6,214,128 B, its line 2,639,642 B, the spawns 1.12 MB of it, the farms 0.46 MB, `MAP.derived`
-0.31 MB, the roads' attributes 0.29 MB and the lamps 0.28 MB, and 26,928 chunks, 19,584 before it;
+What grows with the map at the start is what the game holds whole: the global file, which gunzips to
+18,530,349 B with Pontremoli's part, its JSON line 2,427,812 B (the build prints the roads'
+attributes at 1,464 KB of it and the POIs at 498 KB; 15,912,546 B and 2,082,088 B with Comano's
+part, whose roads' attributes were 1,283 KB and POIs 432 KB; 15,145,031 B and 2,001,735 B with
+Bagnone's part, whose line held the roads' attributes 1.26 MB, the POIs 0.43 MB, the rail 0.14 MB
+and `MAP.derived` 0.09 MB; 13,621,198 B and 1,850,520 B with Sarzana's part), and the chunk plan,
+76,167 chunks (279 × 273 over the box and its apron; 72,891 (267 × 273) before Pontremoli's part
+widened the box west, 45,657 with Sarzana's part, and with Fosdinovo's part in format version 6,
+6,214,128 B, its line 2,639,642 B, the spawns 1.12 MB of it, the farms 0.46 MB, `MAP.derived` 0.31
+MB, the roads' attributes 0.29 MB and the lamps 0.28 MB, and 26,928 chunks, 19,584 before it;
 [Rendering](#rendering)). Fosdinovo's part took the file to 8,633,042 B gunzipped and its line to
 8,319,700 B (from 5,765,402 and 5,539,651 B; the graph 3.49 MB of the line, the lanes 1.52 MB), past
 the 8 MB issue #5 set for the map's JSON, which the game parses at load, so the graph, the lanes and
@@ -723,13 +728,14 @@ sections after the line and each tile's vector coordinates into a section after 
 Aulla's part the line was 892,288 B, the global file 7,690,080 B gunzipped (from 10,227,101 B) and
 the largest tile, −8_2, 499,103 B, and with Sarzana's the line is 1,850,520 B, the global file
 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B (2026-11-21), with Bagnone's 2,001,735
-B, 15,145,031 B and 562,885 B (2026-12-08), with Comano's 2,082,088 B, 15,912,546 B and 562,801 B, and with Pontremoli's 2,427,812 B, 18,530,349 B and 584,443 B (2026-12-09; [map.md](map.md#a-tile)). Cesena's 4 tiles are the whole map, all in memory at once,
-so moving the vectors into them saves nothing and copies every feature into each tile it comes
-within 32 m of (a large area into all four): its download grows from 2.10 MB to 2.28 MB, and its
-heap by 5 MB. The production JS is 1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's
-part; 1,255,961 B on 2026-11-07, 1,237,029 B on 2026-11-04 with Fivizzano's part, 1,226,792 B before
-it, 1,224,715 B before the trees' species, 1,212,397 B with the vectors in the global file, about
-1.19 MB before the tiles).
+B, 15,145,031 B and 562,885 B (2026-12-08), with Comano's 2,082,088 B, 15,912,546 B and 562,801 B,
+and with Pontremoli's 2,427,812 B, 18,530,349 B and 584,450 B (2026-12-09; [map.md](map.md#a-tile)).
+Cesena's 4 tiles are the whole map, all in memory at once, so moving the vectors into them saves
+nothing and copies every feature into each tile it comes within 32 m of (a large area into all
+four): its download grows from 2.10 MB to 2.28 MB, and its heap by 5 MB. The production JS is
+1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's part; 1,255,961 B on 2026-11-07,
+1,237,029 B on 2026-11-04 with Fivizzano's part, 1,226,792 B before it, 1,224,715 B before the
+trees' species, 1,212,397 B with the vectors in the global file, about 1.19 MB before the tiles).
 
 What the game builds at load from the whole map grows with every part as well: the road graph
 (250,830 nodes and 255,177 edges on Lunigiana with Bagnone's part, 223,264 and 227,447 with
