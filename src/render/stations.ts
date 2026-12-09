@@ -27,8 +27,8 @@ const BOARD = {
 } as const
 /** Where a board may move along its platform from the middle to fit, m. */
 const SHIFTS = [0, -4, 4, -8, 8, -12, 12] as const
-/** Pole lamps: apart along a platform, their poles in from the track-side edge, lanterns over the top and the room kept from a board and a canopy, m. */
-const LAMP = { every: 18, back: 1, up: 4, board: 1.5, canopy: 1.5 } as const
+/** Pole lamps: apart along a platform, their poles in from the track-side edge, the bracket reaching toward the track, lanterns over the top and the room kept from a board and a canopy, m. */
+const LAMP = { every: 18, back: 1, arm: 0.6, up: 4, board: 1.5, canopy: 1.5 } as const
 /** Points tested inside a platform stand this far in from its rim, m. */
 const MARGIN = 0.3
 /**
@@ -345,9 +345,11 @@ export const lampsOf = (
     const frame = frameAt(p, u),
       edge = edgeOf(p, frame)
     if (edge === undefined) return []
-    // `LAMP.back` in, but on a narrow platform as far in as `MARGIN` from its far side: the lantern hangs 0.6 m toward the track
-    // on its bracket, and the platform's 1.55 m from the track keeps it out of a train's width only past that.
+    // `LAMP.back` in, but on a narrow platform as far in as `MARGIN` from its far side. The lantern hangs `LAMP.arm` toward the
+    // track on its bracket (render/sky/lamps' `ARM`): where that leaves it less than 0.1 m inside the edge, which stands 1.55 m
+    // from the track, it would be in a train's width and margin (1.59 m), and the platform is too narrow for a pole.
     const back = Math.min(LAMP.back, widthOf(p, frame, edge) - MARGIN)
+    if (back < LAMP.arm + 0.1) return []
     const x = frame.x + frame.ox * (edge + back),
       y = frame.y + frame.oy * (edge + back)
     const nearBoard =

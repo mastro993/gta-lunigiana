@@ -445,10 +445,8 @@ export const easeBends = (
       while (i > 0 && s[i - 1]! >= d) i--
       return i
     }
-  // A vertex the survey holds, or a corner (`roundCorners` rounds those: the bend there is the corner's), stays: no window runs past it.
-  const held = (i: number) =>
-    !free(pts[i]!) ||
-    (i > 0 && i + 1 < pts.length && turnOf(pts[i - 1]!, pts[i]!, pts[i + 1]!) > ROUND_TURN)
+  // A vertex the survey holds stays: no window runs past it.
+  const held = (i: number) => !free(pts[i]!)
   // The windows round the tight bends, merged where they meet: by item index.
   const windows: Array<[number, number]> = []
   for (let d = EASE.chord; d <= total - EASE.chord; d += EASE.step) {
@@ -473,7 +471,20 @@ export const easeBends = (
     if (last !== undefined && lo <= last[1]) last[1] = Math.max(last[1], hi)
     else windows.push([lo, hi])
   }
-  // From the last, so the items before are where they were.
-  for (const [lo, hi] of windows.toReversed())
-    smoothGap(items, items[lo]!.key, items[hi]!.key, moves, keep, EASE.to, EASE.fit)
+  // From the last, so the items before are where they were. A stretch the spline would move more than ROUND_OFF off OSM's line
+  // (a 20° kink between 500 m straights, which only an arc inside the corner, `roundCorners`, keeps within OSM's accuracy) is
+  // left as it is.
+  for (const [lo, hi] of windows.toReversed()) {
+    const trial = items.map((it) => ({ ...it })),
+      tried = new Map(moves)
+    const from = items.slice(lo, hi + 1).map((it): P => [it.v.x, it.v.y])
+    smoothGap(trial, items[lo]!.key, items[hi]!.key, tried, keep, EASE.to, EASE.fit)
+    const osm = lineOf(from)
+    const near = trial
+      .slice(lo, trial.length - (items.length - hi - 1))
+      .every((it) => footOn(osm, it.v.x, it.v.y).d <= ROUND_OFF)
+    if (!near) continue
+    items.splice(0, items.length, ...trial)
+    for (const [id, v] of tried) moves.set(id, v)
+  }
 }
