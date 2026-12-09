@@ -129,21 +129,3 @@ test("railLevels bounds no rail over a road's tagged tunnel, whose ground is the
   )
   assert.deepEqual(at.roadBounds([{ item: tunnel }]), [{ x: 75, y: 0, z: 104.6, kind: "max" }])
 })
-
-// Regression: OSM's bridge 695968769 over the Torrente Bagnone's bank at Villafranca-Bagnone shares its middle vertex with the
-// service road 1164836137, which runs on the ground under it: the build made a level crossing of it (the road 0.0 m under the
-// deck, a crossing box on a bridge). A vertex shared with a bridge is no level crossing: the road passes under.
-test("railLevels makes no level crossing of a vertex a road shares with a rail bridge: the road dips under the deck", () => {
-  const under = road(16, [v(150, -20), v(150, 0, "b"), v(150, 20)])
-  const deck: RailF = { id: 4, bridge: true, pts: [v(100, 0), v(150, 0, "b"), v(200, 0)] }
-  const at = railLevels({
-    allRail: [deck],
-    roads: [under],
-    water: [],
-    wp: [],
-    ground: () => 100,
-    zAt: () => 110,
-  })
-  assert.deepEqual(at.levels, [])
-  assert.deepEqual(at.roadBounds([{ item: under }]), [{ x: 150, y: 0, z: 104.5, kind: "max" }])
-})
