@@ -133,38 +133,43 @@ test("railLevels bounds no rail over a road's tagged tunnel, whose ground is the
 
 // Regression: the junction at the west end of Via Ai Cappuccini's bridge 285979342 over the
 // Pontremolese by Pontremoli's station, set at 236.9 m on the ground by the oneway fitted before the
-// bridge, held the deck, straight from it, 3.42 m over the rail where its clearance asked 5.5 m.
-test("railLevels keeps a junction fitted before a road bridge over the rail within the bridge's clearance", () => {
-  // The rail at grade along x 30 at 96 m in a cutting 4 m deep; a lane at grade from x −40 to the
-  // bridge's west end J at x 0, the 40 m bridge over the rail, and the road on from its east end.
-  const track: RailF = { id: 1, pts: [v(30, -50), v(30, 50)] }
-  const lane = road(30, [v(-40, 0, "S"), v(0, 0, "J")])
-  const deck = road(31, [v(0, 0, "J"), v(40, 0, "K")], { bridge: true })
-  const on = road(32, [v(40, 0, "K"), v(80, 0)])
-  const ground = (x: number) => (Math.abs(x - 30) < 6 ? 96 : 100)
-  const levels = railLevels({
-    allRail: [track],
-    roads: [lane, deck, on],
-    water: [],
-    wp: [],
-    ground,
-    zAt: () => 96,
-  })
-  const limits = levels.roadLimits()
-  const { profile, zOf } = makeProfiler(
-    ground,
-    [lane, deck, on].map((piece) => ({
-      piece,
-      grade: 0.225,
-      limits: () => limits.get(piece) ?? [],
-    })),
-  )
-  const spec = { w: 6, rank: 3, grade: 0.15, half: 20, reach: true } as const
-  // The lane first: its fit sets J.
-  profile([{ item: lane, rev: false }], spec, levels.roadBounds([{ item: lane }]))
-  const chain = [deck, on].map((item) => ({ item, rev: false }))
-  profile(chain, spec, levels.roadBounds(chain))
-  const [west, east] = zOf.get(deck)!
-  const over = west! + (east! - west!) * 0.75 - 96
-  assert.ok(over >= 5.5 - 1e-6, `the deck ${over.toFixed(2)} m over the rail`)
+// 16.9 m bridge, 4.9 m from the rail, held the deck, straight from it, 3.42 m over the rail where its
+// clearance asked 5.5 m. Held at the clearance at both its ends, every bridge's end over the rail
+// rose, and Cesena's Viadotto John Fitzgerald Kennedy, which cleared it, rose 4.4 m.
+test("railLevels keeps a junction fitted before a road bridge over the rail no lower than the clearance less the deck's fall to it at its class's grade", () => {
+  /** The level a lane at grade fitted first sets at the west end J of a deck `length` m long over the rail `cross` m from J. */
+  const westEnd = (length: number, cross: number) => {
+    // The rail at grade at 96 m in a cutting 4 m deep, the ground 100 m west of it and 103 m east.
+    const track: RailF = { id: 1, pts: [v(cross, -50), v(cross, 50)] }
+    const lane = road(30, [v(-40, 0, "S"), v(0, 0, "J")])
+    const deck = road(31, [v(0, 0, "J"), v(length, 0, "K")], { bridge: true })
+    const on = road(32, [v(length, 0, "K"), v(length + 40, 0)])
+    const ground = (x: number) => (Math.abs(x - cross) < 3 ? 96 : x < cross ? 100 : 103)
+    const levels = railLevels({
+      allRail: [track],
+      roads: [lane, deck, on],
+      water: [],
+      wp: [],
+      ground,
+      zAt: () => 96,
+    })
+    const limits = levels.roadLimits()
+    const { profile, zOf } = makeProfiler(
+      ground,
+      [lane, deck, on].map((piece) => ({
+        piece,
+        grade: 0.225,
+        limits: () => limits.get(piece) ?? [],
+      })),
+    )
+    const spec = { w: 6, rank: 3, grade: 0.15, half: 20, reach: true } as const
+    profile([{ item: lane, rev: false }], spec, levels.roadBounds([{ item: lane }]))
+    return zOf.get(lane)!.at(-1)!
+  }
+  // A residential deck may fall 15% a metre (ROAD_PASSES): 5 m from the rail, J at least 101.5 −
+  // 0.75 m; 30 m from it, the deck clears with J on its ground, which it keeps.
+  const short = westEnd(16, 5),
+    long = westEnd(40, 30)
+  assert.ok(short >= 100.75 - 1e-6, `the short deck's end at ${short.toFixed(2)} m`)
+  assert.ok(Math.abs(long - 100) < 0.05, `the long deck's end at ${long.toFixed(2)} m`)
 })
