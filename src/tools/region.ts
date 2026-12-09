@@ -443,7 +443,7 @@ export const PARTS: ReadonlyArray<Part> = [
     // districts.ts) the edge drops its vertices within 30 m and bulges out 20 m beyond the node, 20 m
     // either side along the border, so each plays with 20 m round it (the user's choice, as
     // Belfiore's bend, #17). The east edge stays at x −4500 (the user's choice): Tavernelle,
-    // Taponecco and Varano, 100–180 m east of it, are #23's.
+    // Taponecco and Varano, 100–180 m east of it, are Comano's (#23), which joins it there.
     mask: [
       -13500, 13000, -4500, 13000, -4500, 22007.1, -4531.5, 22077.7, -4565.1, 22099.5, -4749.9,
       22201, -4806.6, 22250.5, -4814.6, 22303.8, -4853.6, 22313, -4890.8, 22303.6, -5029.6, 22389.1,

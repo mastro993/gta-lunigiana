@@ -220,7 +220,7 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   // buildings (cut along the outline's long axis), but where a comment says it was grown so the
   // borgo carries its hamlet's one style (HAMLET): more than half of a hamlet's buildings must stand
   // in a disc.
-  [-105, 14425, 160], // Comano, San Giorgio and the row west of it on the road: its outline's 35 m at (-90, 14330) (17 buildings) grown to carry the hamlet (98 of its 189 buildings)
+  [-105, 14425, 160], // Comano, San Giorgio and the row west of it on the road: its outline's 35 m at (-90, 14330) (17 buildings) grown to carry the hamlet (98 of its 189 buildings, most of them newer than 1978: the user's choice, issue #23)
   [-2260, 13985, 30], // Crespiano, the borgo round Santa Maria Assunta in the Taverone's bend
   [3240, 15680, 80], // Camporaghena, the whole village on its slope (129 buildings: the old fabric is all of it)
   [2600, 16710, 50], // Torsana, the village round San Giacomo (45 buildings)
