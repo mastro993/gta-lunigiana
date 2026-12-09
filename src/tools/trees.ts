@@ -11,6 +11,7 @@
 import type { Area } from "../sim/map/index.ts"
 import { isWood, OLIVE_TREES, TILE } from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
+import { collect } from "./collect.ts"
 import type { BuildingF, RailF, RoadF, WaterF } from "./features.ts"
 import { arcLengths, fillPolygon, hash01, pointAt, ringBox } from "./geometry.ts"
 import type { Rect, Region } from "./region.ts"
@@ -334,18 +335,30 @@ export const mergeTrees = <A extends Float64Array | Int32Array>(
 }
 
 /**
- * The trees of every tile of `region` (each scattered on its own, `treeScatter`), merged in id
- * order (`TreeList`).
+ * The trees of each tile of `region`, scattered on its own (`treeScatter`) in the order of its tiles;
+ * the scatter's indexes and masks are unreachable once this returns.
+ */
+const tileParts = (
+  features: TreeFeatures,
+  region: Pick<Region, "anchor" | "bounds" | "tiles">,
+): Array<TreeList> => {
+  const scatter = treeScatter(features, region)
+  return region.tiles.map(({ i, j }) =>
+    scatter([TILE * i, TILE * j, TILE * (i + 1), TILE * (j + 1)]),
+  )
+}
+
+/**
+ * The trees of every tile of `region` (`tileParts`), merged in id order (`TreeList`). The scatter's
+ * indexes and masks are collected before the merge, which holds the parts beside the merged list.
  */
 export const scatterTrees = (
   features: TreeFeatures,
   region: Pick<Region, "anchor" | "bounds" | "tiles">,
 ): TreeList => {
-  const scatter = treeScatter(features, region)
-  return mergeTrees(
-    region.tiles.map(({ i, j }) => scatter([TILE * i, TILE * j, TILE * (i + 1), TILE * (j + 1)])),
-    (n) => new Int32Array(n),
-  )
+  const parts = tileParts(features, region)
+  collect()
+  return mergeTrees(parts, (n) => new Int32Array(n))
 }
 
 /**

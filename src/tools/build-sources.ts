@@ -11,6 +11,7 @@ import type { Area, Barrier, District } from "../sim/map/index.ts"
 import { isWaterArea, TILE } from "../sim/map/kinds.ts"
 import { nameFromAddresses } from "./addresses.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
+import { collect } from "./collect.ts"
 import { conflateRail } from "./conflate.ts"
 import { readCtrRail, splitIn } from "./ctr-rail.ts"
 import { fitRoads } from "./ctr.ts"
@@ -82,6 +83,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const { survey, ctr2019 } = lunigiana
     ? readSurveys(join(root, "data/raw/rt"), lig)
     : { survey: NO_SURVEY, ctr2019: NO_SURVEY }
+  // The OSM and the surveys parsed: what their reading left goes before the DTM's cells are filled.
+  collect()
   const dem = lunigiana
     ? loadDtm(join(root, dtmDir(REGION)), REGION)
     : await loadGeoDtm(join(root, "data/raw/cesena/dtm.tif"))

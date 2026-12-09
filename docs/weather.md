@@ -705,8 +705,8 @@ and how snow-covered the ground is there, each 0 to 1.
   degree-day melt of 1 m per game hour for each °C above 0 at the line, twice that under rain
   (`MELTING`), and once 408 m over the map's top (`SNOW_REACH`: the steepest face that holds snow,
   at the edge's highest reach) no snow is left. It never falls below the map's lowest ground less 50
-  m (−61 m on the shipped map, whose lowest node is −11.0 m, the sea's floor in the Gulf of La
-  Spezia in tile −12_−5), so all the map can lie white. The rates are design values fitted to
+  m (−66 m on the shipped map, whose lowest node is −16.0 m, the sea's floor off Lerici in the
+  coast's tiles, −11.0 m in the Gulf of La Spezia in tile −12_−5 before them), so all the map can lie white. The rates are design values fitted to
   Capozzi et al.'s snow-cover days ([Snow](#snow)).
 - **Aspect and slope.** The line stands 440 m lower (`SNOW_ASPECT`) for each unit of the ground's
   normal that points north, higher on a south face: a 30° north face (its normal 0.5 north) holds

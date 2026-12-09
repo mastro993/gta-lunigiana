@@ -7,6 +7,7 @@ import { gridGround, levelOn } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
 import { lifted } from "./chains.ts"
+import { collect } from "./collect.ts"
 import { deckWalls } from "./deck-walls.ts"
 import { floorsOf } from "./floors.ts"
 import { flatLine, r1, toLocal } from "./geometry.ts"
@@ -77,11 +78,13 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     terrain: ground.terrainZ,
   })
   lap("walls")
+  collect() // the walls' scratch: their cell masks, loops and indexes
   const trees = scatterTrees(
     { areas, roads, buildings, water, rail: allRail, beyond: src.beyond },
     REGION,
   )
   lap("trees")
+  collect() // the tiles' parts, which the merge has let go
   // Spawns and traffic's dead ends keep off the water as well. They stand on the ground, but a dead
   // end on its road's surface (a deck's, where its parapets stand).
   const levelled = (levels: ReadonlyArray<number>) => ({ levels, ground: at })
@@ -124,6 +127,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     })),
     platforms: platforms.map((p) => p.rings),
   })
+  collect() // the verges' scratch, before the spawns' indexes
   const lunigiana = REGION.id === "lunigiana"
   const station = regionPoi(pois, lunigiana ? 1813987803 : 827592490, REGION),
     carabinieri = regionPoi(pois, lunigiana ? 14183344901 : 806564311, REGION)
