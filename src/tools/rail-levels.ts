@@ -7,6 +7,7 @@ import { UNDERPASS } from "../sim/map/kinds.ts"
 import type { Linear } from "./chains.ts"
 import type { RailF, RoadF, WaterF } from "./features.ts"
 import { along, arcLengths, boxesMeet, crossings, lineBox, type V } from "./geometry.ts"
+import type { Limit } from "./junction-reach.ts"
 import type { Profile } from "./profile-fit.ts"
 import type { Bound } from "./profiles.ts"
 import { DECK, naturalAt } from "./road-levels.ts"
@@ -147,5 +148,17 @@ export const railLevels = ({ allRail, roads, water, wp, ground, zAt }: LevelsInp
         ),
       ),
   ]
-  return { railRoad, roadRail, levels, roadBounds, railBounds }
+  /**
+   * The levels each road's fit keeps from the rail, by road, once the rail is profiled: what a
+   * junction on a road not yet fitted keeps within reach of (`Graded.limits` in junction-reach.ts).
+   * A road under a rail bridge, or in a tunnel under the rail, keeps its clearance at the crossing.
+   */
+  const roadLimits = (): Map<Linear, Array<Limit>> => {
+    const out = new Map<Linear, Array<Limit>>()
+    const add = (rd: Linear, limit: Limit) => out.set(rd, [...(out.get(rd) ?? []), limit])
+    for (const { rl, rd, c, clear } of railRoad)
+      add(rd, { s: c.sb, z: zAt(rl, c.sa) - clear, kind: "max" })
+    return out
+  }
+  return { railRoad, roadRail, levels, roadBounds, railBounds, roadLimits }
 }

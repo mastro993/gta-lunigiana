@@ -165,7 +165,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   )
   const { profile, claim, claims, grown, nodeZ, zOf, denseOf, zAt } = profiler
 
-  const { railRoad, levels, roadBounds, railBounds } = railLevels({
+  const { railRoad, levels, roadBounds, railBounds, roadLimits } = railLevels({
     allRail,
     roads,
     water,
@@ -231,11 +231,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   )
   // A road crossing another on two levels keeps the clearance under it (road-levels.ts).
   const overpasses = roadLevels({ roads, ground, fitted: (l) => zOf.has(l), zAt })
-  for (const { rl, rd, c, clear } of railRoad)
-    railUnder.set(rd, [
-      ...(railUnder.get(rd) ?? []),
-      { s: c.sb, z: zAt(rl, c.sa) - clear, kind: "max" },
-    ])
+  for (const [rd, limits] of roadLimits()) railUnder.set(rd, limits)
   for (const { classes, rank, grade, half, relax } of ROAD_PASSES)
     for (const ch of grown(chainsOf(ofClass(classes))))
       profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
