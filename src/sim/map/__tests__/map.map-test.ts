@@ -9,6 +9,7 @@ import { LANDMARKS } from "../../../tools/districts.ts"
 import { type Dem, loadDtm } from "../../../tools/dtm.ts"
 import { centroid as ringCentre, pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
 import { listedNodes } from "../../../tools/grid-tiles.ts"
+import { clips, corridorHalf, CUT_SLACK } from "../../../tools/house-walls.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../../../tools/map-file.ts"
 import { ROAD_PASSES } from "../../../tools/profiles.ts"
 import { dtmDir, inRects, PARTS, regionFromArgs } from "../../../tools/region.ts"
@@ -16,7 +17,7 @@ import { STONE_CORES } from "../../../tools/stone-cores.ts"
 import { sheet2k, SOURCES } from "../../../tools/survey-ids.ts"
 import { PERCH } from "../../../tools/water.ts"
 import { meets } from "../../body.ts"
-import { moveCircles, segmentDistance, staticGrid } from "../../collide.ts"
+import { moveCircles, segmentDistance, segT, staticGrid } from "../../collide.ts"
 import { roadLevel } from "../ground.ts"
 import {
   BUILDING_STYLES,
@@ -766,18 +767,50 @@ test("building interiors are closed: walking or driving in from the nearest road
   }
 })
 
-/** The least distance between two flat outer rings, m: from each one's vertices to the other's edges. */
+/**
+ * The nearest points of two flat outer rings: from each one's vertices to the other's edges, the
+ * distance between them, m, and the two points.
+ */
 const ringGap = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
-  const toward = (p: ReadonlyArray<number>, q: ReadonlyArray<number>) => {
-    let d = Infinity
+  let gap = { d: Number.MAX_VALUE, x0: 0, y0: 0, x1: 0, y1: 0 }
+  for (const [p, q] of [
+    [a, b],
+    [b, a],
+  ] as const)
     for (let i = 0; i < p.length; i += 2)
-      for (const s of segsOf(q, true)) d = Math.min(d, segmentDistance(s, p[i]!, p[i + 1]!))
-    return d
-  }
-  return Math.min(toward(a, b), toward(b, a))
+      for (const s of segsOf(q, true)) {
+        const x = p[i]!,
+          y = p[i + 1]!,
+          t = segT(x, y, s.ax, s.ay, s.bx, s.by),
+          nx = s.ax + (s.bx - s.ax) * t,
+          ny = s.ay + (s.by - s.ay) * t,
+          d = hypot(nx - x, ny - y)
+        if (d < gap.d) gap = { d, x0: x, y0: y, x1: nx, y1: ny }
+      }
+  return gap
 }
-/** Road clip pieces of one surveyed footprint lie at most this far apart, m (`clipBuildings` cuts a road's corridor through it: 4.11 m at most on Lunigiana). */
-const PIECE_GAP = 6
+/**
+ * Whether the gap from (x0, y0) to (x1, y1) between two road clip pieces of one surveyed footprint
+ * lies in the corridors `clipBuildings` cut out of it: every point of it, every 0.25 m, within the
+ * half-width (`corridorHalf`) and the cut's slack (`CUT_SLACK`) of a road that clips (`clips`). A
+ * corridor parts the pieces across its width or, a road along the footprint's edge, along its
+ * length: a fixed 6 m, set when the widest gap on Lunigiana was 4.11 m (Via San Rocco's 2.4 m
+ * corridor along a house by Viano, −284056255555745), failed the A15's toll canopy by Pontremoli
+ * (−661966131222167), which its 7 m ramp 1416343424, a motor road cut whole, parts 6.98 m wide.
+ */
+const acrossCorridors = (
+  { x0, y0, x1, y1 }: { x0: number; y0: number; x1: number; y1: number },
+  roads: ReadonlyArray<{ readonly half: number; readonly line: ReadonlyArray<Segment> }>,
+) => {
+  const n = Math.max(1, Math.ceil(hypot(x1 - x0, y1 - y0) / 0.25))
+  for (let k = 0; k <= n; k++) {
+    const x = x0 + ((x1 - x0) * k) / n,
+      y = y0 + ((y1 - y0) * k) / n
+    if (!roads.some((r) => r.line.some((s) => segmentDistance(s, x, y) <= r.half + CUT_SLACK)))
+      return false
+  }
+  return true
+}
 
 test("buildings: no two share an id unless they are pieces of one footprint, nor an outline, and none of OSM stands on a DBT unit, on Lunigiana, Cesena, the L and the coast", (t) => {
   // The test regions are built into test-maps/ by `pnpm maps`; CI, which sets CI=true, always builds them.
@@ -786,7 +819,10 @@ test("buildings: no two share an id unless they are pieces of one footprint, nor
     ["Cesena", wholeMap("cesena")],
     ...builtTestMaps(t).map(([name, url]) => [name, readWholeMap(url)] as const),
   ]
-  for (const [name, { buildings }] of maps) {
+  for (const [name, { buildings, roads }] of maps) {
+    const clipping = roads
+      .filter(clips)
+      .map((r) => ({ half: corridorHalf(r), line: segsOf(r.pts), box: ringBox(r.pts) }))
     const byId = Map.groupBy(buildings, (b) => b.id)
     for (const [id, pieces] of byId) {
       if (pieces.length < 2) continue
@@ -800,11 +836,22 @@ test("buildings: no two share an id unless they are pieces of one footprint, nor
           `${name}: building ${id}`,
         )
       if (id > 0) continue
+      const [bx0, by0, bx1, by1] = ringBox(pieces.flatMap((p) => p.outer))
+      const near = clipping.filter(
+        ({ half, box }) =>
+          box[0] <= bx1 + half &&
+          box[2] >= bx0 - half &&
+          box[1] <= by1 + half &&
+          box[3] >= by0 - half,
+      )
       for (const p of pieces) {
-        const gap = Math.min(...pieces.filter((q) => q !== p).map((q) => ringGap(p.outer, q.outer)))
+        const gap = pieces
+          .filter((q) => q !== p)
+          .map((q) => ringGap(p.outer, q.outer))
+          .reduce((a, b) => (b.d < a.d ? b : a))
         assert.ok(
-          gap <= PIECE_GAP,
-          `${name}: building ${id} has a piece ${gap.toFixed(2)} m from the others`,
+          acrossCorridors(gap, near),
+          `${name}: building ${id} has a piece ${gap.d.toFixed(2)} m from the others, across no road's corridor at (${gap.x0.toFixed(1)}, ${gap.y0.toFixed(1)})`,
         )
       }
     }
