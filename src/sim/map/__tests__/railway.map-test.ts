@@ -7,8 +7,9 @@ import { wholeMap } from "../../../tools/map-file.ts"
 import { PARTS } from "../../../tools/region.ts"
 import { pointInRing, segDist2 } from "../../collide.ts"
 import { groundZ, platformTop, terrainZ } from "../ground.ts"
-import { graph, isDrivable, MAP, outlineDistance, type RailLine } from "../index.ts"
+import { isDrivable, MAP, outlineDistance, type RailLine } from "../index.ts"
 import { RAIL_LIFT } from "../kinds.ts"
+import { nodeAt, nodeIndexAt } from "./graph-at.ts"
 
 const { hypot } = Ops
 const { railway } = MAP
@@ -311,17 +312,17 @@ test("railway: each level-crossing box holds the vertices its road shares with t
     const road = WHOLE.roads[c.road]!
     roadNames.push(road.name ?? road.cls)
     for (const n of c.nodes) {
-      const { x, y } = graph.nodes[n]!
+      const { x, y } = nodeAt(n)
       assert.ok(vertexOf(road.pts, x, y) >= 0, `node ${n} is a vertex of road ${road.id}`)
       assert.ok(
         MAP.rail.some((r) => r.bridge !== true && r.tunnel !== true && vertexOf(r.pts, x, y) >= 0),
         `node ${n} is a rail vertex`,
       )
       for (const m of c.nodes)
-        assert.ok(hypot(graph.nodes[m]!.x - x, graph.nodes[m]!.y - y) <= 10, "nodes within 10 m")
+        assert.ok(hypot(nodeAt(m).x - x, nodeAt(m).y - y) <= 10, "nodes within 10 m")
     }
-    const mx = c.nodes.reduce((a, n) => a + graph.nodes[n]!.x, 0) / c.nodes.length,
-      my = c.nodes.reduce((a, n) => a + graph.nodes[n]!.y, 0) / c.nodes.length
+    const mx = c.nodes.reduce((a, n) => a + nodeAt(n).x, 0) / c.nodes.length,
+      my = c.nodes.reduce((a, n) => a + nodeAt(n).y, 0) / c.nodes.length
     assert.ok(hypot(c.x - mx, c.y - my) < 0.08, "x, y is the nodes' mean")
     // A box over a loop or siding alone names no line (−1): Pieve San Lorenzo's foot crossing of its loop.
     if (c.line < 0) {
@@ -330,7 +331,7 @@ test("railway: each level-crossing box holds the vertices its road shares with t
     }
     const p = pointAt(lines[c.line]!, c.s)
     assert.ok(
-      c.nodes.some((n) => hypot(graph.nodes[n]!.x - p.x, graph.nodes[n]!.y - p.y) < 0.1),
+      c.nodes.some((n) => hypot(nodeAt(n).x - p.x, nodeAt(n).y - p.y) < 0.1),
       `${road.name}: the line at s ${c.s} is on a node`,
     )
   }
@@ -374,7 +375,7 @@ test("railway: each level-crossing box holds the vertices its road shares with t
       if (road.bridge === true || road.tunnel === true) continue
       for (let k = 0; k < road.pts.length; k += 2) {
         if (vertexOf(r.pts, road.pts[k]!, road.pts[k + 1]!) < 0) continue
-        const n = graph.nodes.findIndex((g) => g.x === road.pts[k] && g.y === road.pts[k + 1])
+        const n = nodeIndexAt(road.pts[k]!, road.pts[k + 1]!)
         const at = roadsAt.get(`${road.pts[k]},${road.pts[k + 1]}`)!
         if (at.length === 1 && at[0]!.end) {
           assert.ok(

@@ -468,11 +468,13 @@ walk, sorts it first:
   (64 m) anywhere, for the hosts' reads far from the player (sound paths and their ground, the shadow
   fit, lightning); the sim never reads them.
 - `edgeIndex` (`src/sim/edges.ts`, re-exported by `src/sim/route.ts`), with its instances
-  `trafficIndex` and `walkIndex` (`src/sim/route.ts`) and `peopledIndex`, answers nearest-edge and
-  spawn-band lookups without scanning the whole graph. It reads each edge's chord and midpoint from
-  the edge's two nodes in `graph.nodes` when asked, building nothing per edge (`distanceToEdge`
-  goes through `distanceToSegment`), and `isTrafficEdge` and `isWalkEdge` say which networks an
-  edge is in from a byte per edge ([Start-up](#start-up) has what they save).
+  `trafficIndex` and `walkIndex` and, through `where`, `peopledIndex` and each model's
+  `usableByModel`, answers nearest-edge and spawn-band lookups without scanning the whole graph. It
+  reads each edge's chord and midpoint from the edge's two nodes (`graph.nodeX`, `graph.nodeY`)
+  when asked, building nothing per edge (`distanceToEdge` goes through `distanceToSegment`), and
+  `isTrafficEdge` and `isWalkEdge` say which networks an edge is in from a byte per edge. A subset
+  of an index's edges asks the index's grid for its queries (`where(keep)`) and builds none of its
+  own ([Start-up](#start-up) has what they save).
 - `waterAt` (`src/sim/water/rivers.ts`) finds the lake, sea piece or river polygon a point lies in
   (still water first), else the nearest reach of a river or stream within its bed in 32 m buckets,
   all from the tile holding the point (`placeAt`), each reach with its two vertices' bed, depth and
@@ -686,6 +688,8 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 
 | Map | First frame | Slowest frame, p99 | JS heap after GC |
 |---|---|---|---|
+| Lunigiana, as the coast branch's map built it (bc9e8376, 276 tiles), with the graph and grid cuts below | 0.75–0.78 s | 16.8 ms, 16.8 ms | 206–207 MB |
+| The same map and build before those cuts | 0.82–0.86 s | 16.8 ms, 16.8 ms | 270–271 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone and Comano, 255 tiles | 0.61–0.65 s | 16.8 ms, 16.8 ms | 242 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana and Bagnone, 220 tiles | 0.60–0.65 s | p99 16.8 ms | 230 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla and Sarzana, 190 tiles | 0.56–0.58 s | 16.8 ms, 16.8 ms | 209 MB |
@@ -733,7 +737,8 @@ it, 1,224,715 B before the trees' species, 1,212,397 B with the vectors in the g
 1.19 MB before the tiles).
 
 What the game builds at load from the whole map grows with every part as well: the road graph
-(250,830 nodes and 255,177 edges on Lunigiana with Bagnone's part, 223,264 and 227,447 with
+(307,390 nodes and 312,809 edges on Lunigiana with the coast's part, 250,830 and 255,177 with
+Bagnone's part, 223,264 and 227,447 with
 Sarzana's, 137,905 and 139,684 with Aulla's) and the lookups over it, and the static grids over the
 whole map's box (an edge grid's cell index over 1,054 × 672 cells of 32 m is 2.83 MB with Sarzana's
 part, over 1,022 × 597 2.44 MB with Aulla's). Four cuts keep it compact, each answering exactly as
@@ -763,6 +768,32 @@ with no frame over 30 ms, where main's build had one of 50 ms about 100 s in, of
 both; the heap at its end was 186 MB against 243–244 MB. Standing in Aulla (`--at=-12975,5867`, dev
 build, two runs each) it is 185–186 MB against 242 MB. Sarzana's part, on top of them, takes the
 heap at the start to 209 MB (the table's second row), under the 216 MB of main's build without them.
+
+Two more cuts, for the coast's part (issue #21), when the start read 270–271 MB on its map
+(production build, `?seed=1`, three runs, 2026-12-09, the 245 MB check over by 25 MB; the table's
+first two rows), each on top of the one before, three runs interleaved with the build before it:
+
+- `graph` holds the road graph in typed arrays and builds no object per node or per edge. A node
+  is an index into `MAP.graph.xy` (`graph.nodeX`, `graph.nodeY`), an edge one into `MAP.graph.edges`
+  (`graph.edgeA`, `edgeB`, `edgeRoad`) and a `Float64Array` of its length (`edgeLength`, the sum of
+  the squares' root as before), and the edges at a node come from two `Int32Array`s, each node's
+  run of edge indices in edge order (`graph.edgesAt`, which hands back an array of its own). The
+  objects (`{x, y}` per node, `{a, b, road, length}` per edge, an array of incident edges per
+  node) kept 34 MB of the heap on its 307,390 nodes and 312,809 edges: 270–271 → 236–237 MB.
+- `edgeIndex(...).where(keep)` gives the queries over the edges `keep` holds on the grid of the
+  set they come from, in its order and with the answers an index of the subset alone gave: the four
+  models' `usableByModel` ask `trafficIndex`, and `peopledIndex` asks `walkIndex`. A grid is a cell
+  index over the whole map's box (one `Int32Array` of 4–5 MB with the coast, one more per item)
+  however few edges it holds, and five of the eight of them went: 236–237 → 206–207 MB.
+
+Together 64 MB, run by run (first frame 0.75–0.78 s against 0.82–0.86 s). Two ways of saving more
+held more: a dead end's set of steps (`deadEnds` in `src/sim/route.ts`) as a byte per direction
+read 237 MB against 236–237 MB with the `Set`s, and `edgeIndex` copying the edges it is given into
+an `Int32Array` 238–239 MB: a typed array counts in the heap this check reads (it did in the cuts
+above, where a grid's second cursor took 24 MB), and a plain array of small integers is four bytes
+an entry as it is, so only a set's or an object's overhead goes. The saves of seeds 1, 7 and 42 after
+3,600 steps hash the same with them and without (SHA-256 of the save's JSON every 600 steps), and
+`pnpm test:long`, whose joyrides and replays play the game for minutes, passes as before.
 
 ## Host loop
 

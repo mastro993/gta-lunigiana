@@ -417,18 +417,27 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
   it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is 242 MB at `?seed=1` with Comano's part
-  (2026-12-09; 246 MB standing in Comano, after a teleport that alone holds about 3 MB, 236 MB at
-  Passo del Lagastrello and 221 MB on Monte Alto), from 230 MB with Bagnone's part (2026-12-08;
-  232–233 MB standing at Bagnone and 214 MB at Monte Sillara), from 209 MB with
-  Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). What the game builds at load from the
-  whole map grows with every part: the road graph, the lookups over it and the static grids over the
-  whole map's box. So a new table per node or per edge goes in a typed array, and a set of edges is
-  a byte per edge (`isTrafficEdge`), never a `Set`; a lookup works out from `graph.nodes` what it
-  can, with nothing built per edge, rather than store it; and a build lets go of its scratch before
-  a closure keeps it. `graph.nodes` and `graph.edges` are still an object per node and per edge, and
-  `graph.adjacency` an array per node, the next cuts to make. The cuts that took the start from 216
-  to 160–161 MB, with Aulla's part, are in [architecture.md](../architecture.md#start-up).
+  on a production build, three runs): Lunigiana's is 206–207 MB at `?seed=1` with the coast's part
+  (2026-12-09; 270–271 MB on the same map before the graph's and the grids' cuts below), from 242 MB
+  with Comano's part (2026-12-09; 246 MB standing in Comano, after a teleport that alone holds about
+  3 MB, 236 MB at Passo del Lagastrello and 221 MB on Monte Alto), 230 MB with Bagnone's part
+  (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara), 209 MB with Sarzana's
+  and 160–161 MB with Aulla's (both 2026-11-21). What the game builds at load from the whole map
+  grows with every part: the road graph, the lookups over it and the static grids over the whole
+  map's box. So a new table per node or per edge goes in a typed array, and a set of edges is a
+  byte per edge (`isTrafficEdge`), never a `Set`; a lookup works out from `graph.nodeX`, `nodeY`
+  and `edgeA`, `edgeB` what it can, with nothing built per edge, rather than store it; a subset of
+  an edge index's edges asks the index's grid (`where`), never a grid of its own (a grid is a 4–5
+  MB cell index over the whole map's box however few edges it holds); and a build lets go of its
+  scratch before a closure keeps it. `graph` is typed arrays, no object per node or per edge and no
+  array of edges per node. The heap this check reads counts typed arrays, so one saves the objects'
+  and the arrays' overhead and no more: a plain array of small integers is four bytes an entry as
+  it is, and a typed copy of one measured 1.5 MB more. What is left per node and per edge is the
+  decoded `MAP.graph` (`xy` 8 B a coordinate, `edges` 4 B an entry, `traffic` and `walk`), the
+  four models' baked `MAP.lanes` (8 B a value) and the typed tables built from them
+  (`laneSides`, 8 B a value over every edge). The cuts that took the start from 216 to 160–161 MB,
+  with Aulla's part, and from 270–271 to 206–207 MB, with the coast's, are in
+  [architecture.md](../architecture.md#start-up).
 - A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
   lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
   tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and

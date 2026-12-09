@@ -70,7 +70,7 @@ const BRIDGES = (() => {
       along = (at.x - lane.x) * lane.dx + (at.y - lane.y) * lane.dy
     const under = lanePoint(lane, along, 0)
     if (along < 0 || along > lane.length || Ops.hypot(under.x - at.x, under.y - at.y) > 3) continue
-    if (at.z - roadLevel(graph.edges[edge]!.road, at.x, at.y)! < 4) continue
+    if (at.z - roadLevel(graph.edgeRoad(edge), at.x, at.y)! < 4) continue
     const far = Ops.hypot(at.x - start.x, at.y - start.y)
     if (far < (best.get(edge)?.far ?? Number.MAX_VALUE)) best.set(edge, { s, edge, along, far })
   }

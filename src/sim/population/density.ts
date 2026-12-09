@@ -8,7 +8,7 @@
  *
  * @module population/density
  */
-import { edgeIndex, midpointOf } from "../edges.ts"
+import { midpointOf, walkIndex } from "../edges.ts"
 import { type Building, byTile, graph, MAP } from "../map/index.ts"
 import { buildingsIn } from "../map/vectors.ts"
 
@@ -98,9 +98,10 @@ export const bakeResidents = (): Array<number> => {
   return out
 }
 
-const edgeResidents = new Float32Array(graph.edges.length)
-graph.walkEdges.forEach((e, k) => (edgeResidents[e] = MAP.derived.residents[k] ?? 0))
+const edgeResidents = new Float32Array(graph.edgeCount)
+for (let k = 0; k < graph.walkEdges.length; k++)
+  edgeResidents[graph.walkEdges[k]!] = MAP.derived.residents[k] ?? 0
 /** Residents within `EDGE_REACH` m of the midpoint of walk edge `edge` (0 for any other edge). */
 export const residentsAlong = (edge: number): number => edgeResidents[edge] ?? 0
 /** Lookups over the walk edges people walk: those with at least `PEOPLED` residents nearby. */
-export const peopledIndex = edgeIndex(graph.walkEdges.filter((e) => edgeResidents[e]! >= PEOPLED))
+export const peopledIndex = walkIndex.where((e) => edgeResidents[e]! >= PEOPLED)
