@@ -14,6 +14,7 @@
 // its vectors into `<file>/overview.png` beside the tiles (overview.ts).
 import { join } from "node:path"
 import { setFlagsFromString } from "node:v8"
+import { runInNewContext } from "node:vm"
 
 import { assembleMap, writeMap } from "./build-output.ts"
 import { readSources } from "./build-sources.ts"
@@ -35,12 +36,19 @@ if (REGION.ownTerrain && !REGION.ownOsm)
 // `pnpm map` and `pnpm maps` give it on node's command line, V8's supported way; set here too for a
 // build run as `node src/tools/build-map.ts`, though V8 may ignore a flag set once it has started.
 setFlagsFromString("--heap-growing-percent=20")
+// A full collection where a stage's arrays die (and at each stage's end, `lap`): the DTM's and the
+// uncarved grid's memory (WebAssembly's, `unmapped.ts`) goes back to the system when V8 collects
+// them, which it did when the heap next grew by a fifth, with the next stage's arrays beside them.
+setFlagsFromString("--expose-gc")
+const collect = runInNewContext("gc") as () => void
 const t0 = performance.now()
 // Each stage's end: seconds from the start and the process's resident memory then.
-const lap = (label: string) =>
+const lap = (label: string) => {
   console.log(
     `${label.padEnd(10)} ${((performance.now() - t0) / 1000).toFixed(2).padStart(6)} s ${(process.memoryUsage.rss() / 1e6).toFixed(0).padStart(5)} MB`,
   )
+  collect()
+}
 
 /**
  * The sources and the terrain's profiles on them. The DTM (`dem`), which only these two read, lives
@@ -58,6 +66,7 @@ const sourcesAndProfiles = async () => {
  */
 const sourcesAndTerrain = async () => {
   const { src, profiled, sources } = await sourcesAndProfiles()
+  collect() // the DTM
   return { src, terrain: finishTerrain(src, profiled, lap), sources }
 }
 
@@ -97,6 +106,7 @@ const assembled = async () => {
 /** The map cut into tiles, the vectors the overview paints, and what the report prints about the build; every other intermediate is gone once it returns. */
 const cutBuilt = async () => {
   const { built, report } = await assembled()
+  collect() // the sources, the terrain and the world
   const cut = cutMap(built, REGION.file)
   lap("cut")
   return {
