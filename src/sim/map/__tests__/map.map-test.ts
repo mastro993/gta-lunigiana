@@ -613,14 +613,6 @@ test("walls: none on a road; only buildings and barriers come inside w/2", () =>
       barriers(x, y).some((b) => segsOf(b.pts).some((q) => segmentDistance(q, x, y) < BARRIER_TOL))
     return on(s.ax, s.ay) && on(s.bx, s.by)
   }
-  // The coast's part's (issue #21) residential road 45482721 by Ortonovo, 4.5 m wide, at its end on
-  // the bridge 928481024's start (−6404.8, −7576.2), 108.7 m: the ground the game reads it on rises
-  // 1.6 m over its profile 8 m before the end (109.2 m at its vertex 18 against 107.6 m), and a wall
-  // of the low space round the deck's end, level 106.4 m, stays shut across the last 1.1 m of its
-  // carriageway: at the sample at (−6402.4, −7571.7) the road's surface at the wall's nearest end is
-  // 108.36 m, 1.96 m over the wall's level, within the 2 m a body meets it. Must still fail, so a
-  // fix drops it.
-  const wallKnown = new Map<number, boolean>([[45482721, false]])
   WHOLE.roads.forEach((r, i) => {
     if (r.tunnel === true) return
     for (const { x, y } of samples(r.pts, 2)) {
@@ -636,15 +628,11 @@ test("walls: none on a road; only buildings and barriers come inside w/2", () =>
         for (const s of wallsNear(kind, x - h, y - h, x + h, y + h)) {
           if (segmentDistance(s, x, y) >= h) continue
           const on = s.level === undefined ? undefined : levelAt(i, s, x, y)
-          if ((on === undefined || meets(s, on)) && !fixed(s) && wallKnown.has(r.id))
-            wallKnown.set(r.id, true)
-          else if (on === undefined || meets(s, on))
+          if (on === undefined || meets(s, on))
             assert.ok(fixed(s), `terrain/trunk ${kind} wall inside w/2 of ${where}`)
         }
     }
   })
-  for (const [id, shut] of wallKnown)
-    assert.ok(shut, `${id} keeps its walls off its carriageway now: drop it from wallKnown`)
 })
 
 test("building interiors are closed: walking or driving in from the nearest road stops at the outline", () => {

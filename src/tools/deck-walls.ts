@@ -365,16 +365,21 @@ const wallsOf = (
       if (through) return true
       ways.within(x, y, ({ data: { road, seg } }, d2, t) => {
         if (mine.has(road) || under.has(road) || Math.sqrt(d2) >= roads[road]!.w / 2) return
-        const z = (a: number) => {
-          const at = Math.max(0, Math.min(seg.len, t * seg.len + a))
+        // Read on the road's line, where a car's middle stands, and where a body at the wall stands
+        // (its ground, a bank beside the road rising over its profile), each along the road from
+        // there: a wall opens where a body at either meets it. On its line alone, the surface read
+        // 0.04 m under the level a body at the wall reads, and shut 1.1 m of a carriageway.
+        const z = (a: number, onLine: boolean) => {
+          const at = Math.max(0, Math.min(seg.len, t * seg.len + a)),
+            along = at - t * seg.len
           return surfaceOn(
             road,
             seg.za + ((seg.zb - seg.za) * at) / seg.len,
-            seg.ax + seg.ux * at,
-            seg.ay + seg.uy * at,
+            onLine ? seg.ax + seg.ux * at : x + seg.ux * along,
+            onLine ? seg.ay + seg.uy * at : y + seg.uy * along,
           )
         }
-        const zs = [z(-LONGEST / 2), z(0), z(LONGEST / 2)]
+        const zs = [-LONGEST / 2, 0, LONGEST / 2].flatMap((a) => [z(a, true), z(a, false)])
         if (Math.max(...zs) > level - ONE_LEVEL && Math.min(...zs) < level + ONE_LEVEL)
           through = true
       })
