@@ -171,7 +171,8 @@ const boxOf = (crossing: LevelCrossing) => {
     line = lineOf(crossing.road),
     arc = arcOf(line)
   const nodes = crossing.nodes.map((n) => {
-    const { x, y } = graph.nodes[n]!,
+    const x = graph.nodeX(n),
+      y = graph.nodeY(n),
       u = roadAlong(line, arc, x, y)
     const a = roadAt(line, arc, u - CHORD / 2),
       b = roadAt(line, arc, u + CHORD / 2),
@@ -206,7 +207,8 @@ const boxOf = (crossing: LevelCrossing) => {
         const node = side === 0 ? first : last,
           sign = side === 0 ? 1 : -1
         // Straight on from the node along the road's heading there: a stop line can lie past the road's end, in a junction.
-        const { x, y } = graph.nodes[node.node]!,
+        const x = graph.nodeX(node.node),
+          y = graph.nodeY(node.node),
           out = (u: number) => ({
             x: x + node.along.x * (u - node.u),
             y: y + node.along.y * (u - node.u),
@@ -256,7 +258,7 @@ export const CROSSINGS_ON: ReadonlyArray<
   ).sort((a, b) => a.at.s - b.at.s),
 )
 
-const trafficDegree = (node: number) => graph.adjacency[node]!.filter(isTrafficEdge).length
+const trafficDegree = (node: number) => graph.edgesAt(node).filter(isTrafficEdge).length
 
 /** The traffic steps leading into each of `boxes` (built by `boxOf`): see `approachesOf`. */
 const approachesFrom = (
@@ -281,18 +283,22 @@ const approachesFrom = (
       const seen = new Set<number>([node])
       for (;;) {
         // Out of the box along its road on the approach's side, then on along the chain.
-        const edge = graph.adjacency[node]!.find((e) => {
-          const { a, b, road: on } = graph.edges[e]!
+        const edge = graph.edgesAt(node).find((e) => {
+          const a = graph.edgeA(e),
+            b = graph.edgeB(e)
           const other = a === node ? b : a
           if (!isTrafficEdge(e) || seen.has(other) || inside.has(other)) return false
           if (node !== near.node) return true
-          const { x, y } = graph.nodes[other]!
-          return on === crossing.road && (roadAlong(road, arc, x, y) - near.u) * sign < 0
+          return (
+            graph.edgeRoad(e) === crossing.road &&
+            (roadAlong(road, arc, graph.nodeX(other), graph.nodeY(other)) - near.u) * sign < 0
+          )
         })
         if (edge === undefined) break
-        const { a, b, length } = graph.edges[edge]!
+        const a = graph.edgeA(edge),
+          b = graph.edgeB(edge)
         const from = a === node ? b : a
-        back += length
+        back += graph.edgeLength(edge)
         table.set(stepKey({ edge, forward: a === from }), {
           box,
           approach,
@@ -308,14 +314,15 @@ const approachesFrom = (
     }
     // Between the box's own nodes: already past the stop line and the entry, short of the far side.
     for (const n of inside)
-      for (const edge of graph.adjacency[n]!) {
-        const { a, b } = graph.edges[edge]!
+      for (const edge of graph.edgesAt(n)) {
+        const a = graph.edgeA(edge),
+          b = graph.edgeB(edge)
         if (!isTrafficEdge(edge) || !inside.has(a) || !inside.has(b)) continue
         for (const forward of [true, false]) {
-          const from = graph.nodes[forward ? a : b]!,
-            to = graph.nodes[forward ? b : a]!
-          const u = roadAlong(road, arc, from.x, from.y),
-            approach = roadAlong(road, arc, to.x, to.y) > u ? 0 : 1,
+          const from = forward ? a : b,
+            to = forward ? b : a
+          const u = roadAlong(road, arc, graph.nodeX(from), graph.nodeY(from)),
+            approach = roadAlong(road, arc, graph.nodeX(to), graph.nodeY(to)) > u ? 0 : 1,
             sign = approach === 0 ? 1 : -1
           table.set(stepKey({ edge, forward }), {
             box,
