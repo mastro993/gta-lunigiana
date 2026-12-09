@@ -155,11 +155,11 @@ test("clearOfTrack cuts a stream's dead end back off at-grade track: a wide one'
   const joined = stream(3, 4, v(100, -20), v(100, -1, "j")),
     into = stream(4, 2, v(100, -1, "j"), v(120, -20)),
     clear = stream(5, 4, v(150, -30), v(150, -9))
-  // A stub within reach all along keeps its line: nothing of it is clear.
+  // A stub within reach all along is dropped: nothing of it is clear.
   const stub = stream(7, 4, v(180, -1), v(180, -4))
   const report = empty()
   clearOfTrack([wide, narrow, joined, into, clear, stub], track, report)
-  assert.deepEqual(stub.pts, [v(180, -1), v(180, -4)])
+  assert.deepEqual(stub.pts, [])
   const end = wide.pts.at(-1)!
   assert.ok(end.x === 50 && end.y <= -(3 + corner) && end.y > -(3.5 + corner), `${end.y}`)
   assert.deepEqual(wide.pts, [v(50, -30, "a"), v(50, -10), { x: 50, y: end.y }])
@@ -173,6 +173,34 @@ test("clearOfTrack cuts a stream's dead end back off at-grade track: a wide one'
   // A stream running along the track, inside its reach, is no culvert's end: the build stops there.
   const along = stream(6, 4, v(10, -40), v(10, -5), v(90, -5))
   assert.throws(() => clearOfTrack([along], track, empty()), /water 6: its end runs/)
+})
+
+// Regression: OSM ends the Canale del Pratello at Filattiera with a 0.6 m way (1263508741) 4.5 m off the Pontremolese's switch at
+// (−16202, 19231), joined to the stream (1263508739) at its far end. The stub was kept and, its joint no dead end, so was the stream's
+// end beside it: the carved bed under the track stood 1.2 m under the rail head.
+test("clearOfTrack drops a stub within reach all along and cuts back the line it joined", () => {
+  const corner = 4 * Math.SQRT2,
+    track = [[v(0, 0), v(200, 0)]]
+  const stream = (id: number, ...pts: Array<V>): Crossed => ({
+    what: `water ${id}`,
+    w: 4,
+    margin: 1 + corner,
+    osm: pts,
+    pts: [...pts],
+    water: true,
+  })
+  const stub = stream(1, v(100, -4.5), v(100, -5.1, "j")),
+    stream2 = stream(2, v(100, -40), v(100, -5.1, "j"))
+  const report = empty()
+  clearOfTrack([stub, stream2], track, report)
+  assert.deepEqual(stub.pts, [])
+  const end = stream2.pts.at(-1)!
+  assert.ok(end.x === 100 && end.y <= -(3 + corner) && end.y > -(3.5 + corner), `${end.y}`)
+  assert.equal(end.id, undefined)
+  assert.deepEqual(
+    report.ends.map((e) => e.water),
+    ["water 2"],
+  )
 })
 
 // Regression: the CTR maps the ballast on a bridge over the Fosso di Rubiana where
