@@ -152,6 +152,49 @@ test("extractWater, extractRoads: two nodes in a row on one 0.1 m point are one 
   assert.deepEqual(ids(extractRoads(osm, whole)), [["r0", "r1"]])
 })
 
+// Regression (issue #23's review): the Taverone's river class went by a way's mean ground, under
+// 720 m, which gave it to the whole east branch above the Torrente Luscignano's mouth at Comano,
+// 3.9–6.3 km² under closed canopy, as the branches' ground parts nothing; it goes by the length of
+// the waterways OSM maps draining into the way, a braid's water above its two arms counted once.
+test("extractWater: a Torrente Taverone way runs in the river's bed from 32 km of watercourse draining into it", () => {
+  const osm: Osm = { nodes: new Map(), ways: new Map(), relations: new Map() }
+  for (const [id, x, y] of [
+    ["a", 0, 0],
+    ["b", 100, 0],
+    ["c", 0, -16000],
+    ["d", 0, 16000],
+    ["e", 1000, 0],
+    ["f", 1100, 0],
+    ["g", 1000, -10000],
+    ["h", 1000, -21000],
+  ] as const) {
+    const [lat, lon] = fromLocal(x, y)
+    osm.nodes.set(id, { id, lat, lon, tags: {} })
+  }
+  const stream: Tags = { waterway: "stream" },
+    taverone: Tags = { waterway: "stream", name: "Torrente Taverone" }
+  const way = (id: string, nds: ReadonlyArray<string>, tags = stream) =>
+    osm.ways.set(id, { id, nds, tags })
+  // 0.1 km, with 16 km from each side: 32.1 km.
+  way("1", ["a", "b"], taverone)
+  way("2", ["c", "a"])
+  way("3", ["d", "a"])
+  // 0.1 km, with a braid's two 10 km arms and the 11 km above them once: 31.1 km.
+  way("4", ["e", "f"], taverone)
+  way("5", ["g", "e"])
+  way("6", ["g", "e"])
+  way("7", ["h", "g"])
+  assert.deepEqual(
+    extractWater(osm, () => 0, whole)
+      .filter((w) => w.name === "Torrente Taverone")
+      .map((w) => [w.id, w.w, w.bed, w.depth]),
+    [
+      [1, 7, 7, 2.5],
+      [4, 4, 3, 1],
+    ],
+  )
+})
+
 // Regression: OSM maps the Canale di Campiglia's pass under the line by Gassano as a culvert (way
 // 865496237), where the CTR surveys a 6.7 m rail bridge and the orthophotos show its channel open
 // under the span; dropped, the stream's two ends dug the bank beside the bridge, under the track.
