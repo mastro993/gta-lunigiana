@@ -80,6 +80,10 @@ _Avoid_: Surface (that is the material underfoot), floor, height
 The land as its mesh is drawn, each 4 m cell split along its south-west to north-east diagonal.
 _Avoid_: DEM, heightmap (those are its sources), ground
 
+**Canopy**:
+The height of what grows over the terrain, in 2 m cells, from a region's best canopy source (a surface model less the terrain, or the woods' polygons as a flat canopy where none covers it): it decides where trees stand and how tall they are ([ADR 0004](docs/adr/0004-trees-from-canopy-height.md)).
+_Avoid_: Tree cover (a land cover class, such as WorldCover's), CHM, woods (the land cover's polygons)
+
 **At grade**:
 On the level of the terrain: a road that is neither a bridge nor a tunnel, or the ground with no deck or tunnel taken into account.
 _Avoid_: Ground level, flat

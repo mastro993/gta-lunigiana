@@ -1424,6 +1424,16 @@ with no copy of the walls.
   a cove under Montemarcello by Punta Corvo, 22828, on Spiagge's pebbles), and one on no beach
   stays a river's gravel. The Magra's bed is a river bed (5111, with its channel), which no kept
   class takes.
+- **Tree cover, not used**: ESA WorldCover 2021 (10 m, CC BY 4.0) draws the valley floors' open
+  ground as tree. On a 730 × 420 m crop of Monzone's floor (local x −342…387, y 60…477; LiDAR
+  sheet 23d36, 2026-12-09) it calls 84.7% of the cells tree, where Regione Toscana's 2021 surface
+  model less the LiDAR terrain stands 3 m or more on 53.3% (roofs included), and only 57.8% of its
+  tree cells hold such a canopy: the meadows, the gardens, the road and the gravel the 2023
+  orthophoto shows open.
+  The LiDAR's own surface model (first return, beside each DTM tile, Regione Toscana's, CC BY 4.0)
+  is not used for the trees either: on that sheet the 2021 surface model's canopy is tree on 15.9%
+  of the cells where 2010's was not, the woods grown since, and the 2021 one covers the crests the
+  LiDAR misses ([ADR 0004](adr/0004-trees-from-canopy-height.md)).
 - **Liguria's beaches**: Regione Liguria's Spiagge (Geoportale id 1219, 2022, CC BY 4.0 in its ISO
   metadata; its coast information system's, drawn with the Università di Genova's Dip.Ter.Is.),
   photo-interpreted on AGEA's 2022 orthophoto, on WFS `M1219`, layer `L3118`, in EPSG:25832: each
