@@ -503,8 +503,8 @@ walk, sorts it first:
   as the track 173044034 does at its 78° joint with the bridge 697036175: `underCut`; where a road
   at grade goes on in line (a turn under 30°) from a narrower one, no third road at the joint, it
   reaches behind the joint no farther than the narrower one, `behind`, so a widening starts at its
-  joint; in front of a tunnel's mouth a road at grade over the approach's last segment with no
-  junction with it is another level, and a caller keeps the surface nearer its level,
+  joint; in front of a tunnel's mouth or a deck's end a road at grade over the approach's last
+  segment with no junction with it is another level, and a caller keeps the surface nearer its level,
   `approachUnder`; all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
   model reads),
   and bridge decks

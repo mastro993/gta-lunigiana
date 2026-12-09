@@ -1793,23 +1793,32 @@ what people and animals run from ([Reactions](#reactions), [Animals](#animals)) 
   carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
   junction pinned at the ground before their clearance was fitted; and four dead-end stub decks no
   road leads onto in line, which the check sets out onto from the ground straight on.
-- **Over a tunnel's approach.** In front of a tunnel's mouth, abeam the last segment of the road at
-  grade running into it, a road at grade that meets that segment at neither end (no junction with
-  it) stands on the cutting's bank or over the bore, on another level: a body there keeps whichever
-  of the two surfaces lies nearer its last level, as it keeps a deck, and only with no last level
-  to go by do the two blend (`approachUnder` in `ground-buckets.ts`, issue #24). The unclassified
-  81987566 runs along the top of the SS62's cutting by Pontremoli 7 m over it and crosses over its
-  5.2 m bore 697287834 3 m past the mouth at (−19673, 24212): its 8.4 m carriageway reached over the
-  10.4 m approach's last 15 m, the blend lifted the ground on the approach's east lane from 236.8 to
-  240.6 m at the mouth, and a driver read a car 2 m into the bore off its level
-  (`joints.map-test.ts`); the lane now falls with the approach to 235.3 m. The same rule cleared
-  Sarzana's Via Alta's bore 106907873, under the service road 378584357. Held only as far as the
-  grid's hold round a mouth (5.66 m), the lane stepped down 1.6 m there; cut whatever the caller's
-  level, a car on a street over a footway's underpass ramp would sink into the ramp at its
-  carriageway's edge. On Lunigiana 169 approaches have such a road reaching over them (211 road
-  and approach pairs, 2026-12-09); the walls under the decks, traced on the ground at the terrain's
-  level, moved by it only by a deck at (−13478, −5327) by Sarzana, and nothing on Cesena, the L or
-  the coast.
+- **Over a tunnel's or a deck's approach.** In front of a tunnel's mouth or a deck's end, abeam the
+  last segment of the road at grade running onto it, a road at grade that meets that segment at
+  neither end (no junction with it) runs on another level (on the cutting's bank, over the bore,
+  beside the ramp): a body there keeps whichever of the two surfaces lies nearer its last level, as
+  it keeps a deck, and only with no last level to go by do the two blend (`approachUnder` in
+  `ground-buckets.ts`, issue #24). The unclassified 81987566 runs along the top of the SS62's
+  cutting by Pontremoli 7 m over it and crosses over its 5.2 m bore 697287834 3 m past the mouth at
+  (−19673, 24212): its 8.4 m carriageway reached over the 10.4 m approach's last 15 m, the blend
+  lifted the ground on the approach's east lane from 236.8 to 240.6 m at the mouth, and a driver
+  read a car 2 m into the bore off its level (`joints.map-test.ts`); the lane now falls with the
+  approach to 235.3 m. The same rule cleared Sarzana's Via Alta's bore 106907873, under the service
+  road 378584357. By the station the oneways 215519481 and 542097006 climb beside the SS62 (12 m
+  wide, 2 m lower) onto Via Ai Cappuccini's bridge 285979342, whose west end lies inside its
+  carriageway: the blend kept a car's wheels 0.89 m under the deck's top as they came onto it
+  (`ground.map-test.ts`). The rule reaches no farther than `HALO` (32 m) from the deck's end or the
+  mouth, where every tile reading it holds that deck or tunnel: past it, the A12's twin
+  carriageways' 64 and 80 m last segments onto their decks at (−17560, −2030) reached into the tile
+  north of y −2000, which holds one deck's end and not the other's, and the tiles' ground differed
+  from the whole map's there. Held only as far as the grid's hold round a mouth (5.66 m), the lane
+  stepped down 1.6 m there; cut whatever the caller's level, a car on a street over a footway's
+  underpass ramp would sink into the ramp at its carriageway's edge. On Lunigiana 600
+  approaches, 169 of them a tunnel's, have such a road reaching over them (726 road and approach
+  pairs, 211 at tunnels; 2026-12-09). The walls under the decks, traced on the ground at the
+  terrain's level, moved by the tunnels' rule only under a deck at (−13478, −5327) by Sarzana, and
+  by the decks' at 31 drive segments for 24 at x −19613…−13410; on Cesena, the L and the coast
+  nothing.
 - **At a fork and at a widening.** Where several decks are within `ON_DECK` of the level a body
   was on (one viaduct forking in two, the joint of two spans), their surfaces blend, each weighted
   by the square of how far inside its reach the body stands, as a share of that reach, and by how

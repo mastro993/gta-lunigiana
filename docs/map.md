@@ -3491,20 +3491,22 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   at 7 places, 157 in Aulla's at 6, by up to 2.2 m, and 66 in Fivizzano's at 3, by up to 1.0 m;
   18 roads, the floors of 4 buildings by 0.1–0.3 m, the outline of a platform at (5076, 3632) and a
   paved area by it, 5 parked spots, 2 lamps, and the open mouth of a road tunnel at (−9737.8,
-  4790.1), 1.1 m lower (2026-11-21). A road bridge over the rail keeps its clearance there too,
-  UNDER_ROAD (5.5 m) over the rail at both its ends, where its fit holds the bound and the deck runs
-  straight between them (`roadLimits` in `rail-levels.ts`, issue #24): by Pontremoli's station a
-  oneway fitted before Via Ai Cappuccini's bridge 285979342 set the bridge's west end, the junction
-  of the two oneways 215519481 and 542097006, at 236.9 m on the bank of the tracks' cutting, 5 m
-  from the rail, a pin the bridge's own fit could not raise, and the deck stood 3.42 m over the rail
-  54568025; the junction stands at 240.3 m now, and the deck 5.82 m over the rail and 5.95 m over
-  its twin 417607892. On Lunigiana the rule moved that junction alone: the three roads, 4 terrain
-  nodes by up to 0.5 m (0.3 m RMS) at x −19592…−19560, y 23884…23904, and the walls by the bridge's
-  west end; on Cesena the junctions at the ends of the Viadotto John Fitzgerald Kennedy and Via
-  Cavalcavia over its station's tracks, 20 roads (the viaduct's 23348360 by up to 4.4 m) and 405
-  terrain nodes by up to 4.6 m (1.25 m RMS) at x −284…1140, y 512…1200, with the walls there; the L
-  and the coast not at all (2026-12-09). The rail keeps its own grade: the roads meet it at level
-  crossings.
+  4790.1), 1.1 m lower (2026-11-21). A road bridge over the rail keeps its clearance there too:
+  each of its ends at least UNDER_ROAD (5.5 m) over the rail less what the deck may fall from the
+  crossing to that end at its class's grade (`ROAD_PASSES`), so an end rises only where the deck
+  could not clear the rail from it (`roadLimits` in `rail-levels.ts`, issue #24). By Pontremoli's
+  station a oneway fitted before Via Ai Cappuccini's 16.9 m bridge 285979342 set the bridge's west
+  end, the junction of the two oneways 215519481 and 542097006 4.9 m from the rail, at 236.9 m on
+  the bank of the tracks' cutting, a pin the bridge's own fit could not raise, and the deck stood
+  3.42 m over the rail 54568025. The junction stands at 239.5 m now, the deck 5.25 m over 54568025
+  and 5.58 m over its twin 417607892: clear of the levels check's 2.5 m, short of the profiles
+  check's 5.4 m, as the straight deck rises only 10% from there to its east end (241.2 m). Held at
+  the full clearance at both ends, the junction stood at 240.3 m and the deck 5.82 m over the rail,
+  but every bridge's end rose: Cesena's Viadotto John Fitzgerald Kennedy and Via Cavalcavia, which
+  cleared the rail, by up to 4.4 m, with 405 terrain nodes. On Lunigiana the rule moved that
+  junction alone: the three roads, 3 terrain nodes by up to 0.4 m at x −19592…−19560, y
+  23884…23900, and the walls by the bridge's west end; Cesena not at all (2026-12-09). The rail
+  keeps its own grade: the roads meet it at level crossings.
 - The profile is then fitted to a grade limit through hard pins: elevations already set at shared
   nodes by earlier chains, and the rail's, the overpasses' and the junctions' bounds. The fit is the
   midpoint of the two grade envelopes, so cut and fill split evenly. A bound the fit breaks (a road
