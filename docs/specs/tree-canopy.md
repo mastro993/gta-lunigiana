@@ -170,8 +170,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   trees,spawns,graph` exits 0, and the PR names the spawn spots, parked spots and dead ends that
   moved to keep clear of the new trunks.
 - `pnpm test:map`: no tree stands where the canopy at its point is under 3 m, but an olive in a
-  grove; every treetop has a tree within 4 m or a higher treetop within 6 m (so a lone tree's
-  or a hedgerow's highest crown always holds a tree); no tree stands inside a clearance of decision 3.
+  grove; every treetop has a tree within 4 m, or within 6 m a higher treetop or one as high with a
+  lower id (so a lone tree's or a hedgerow's highest crown always holds a tree); no tree stands inside a clearance of decision 3.
 - On the probe's crop of Monzone's valley floor (local x −342…387, y 60…477, from the LiDAR sheet
   23d36), no tree stands on the meadows the 2023 orthophoto shows open, and the village's gardens
   hold trees.
