@@ -241,18 +241,16 @@ export const underpasses = (
  * Where track crosses a line inside one of the CTR's bridges (`bridged`), a square about the crossing reaching `half` m across
  * the line's centreline either way, for `cutAtBridges` to take the bridge out past the cells under it the at-grade track
  * cannot take (a wide stream's protected bed, a main road's core, and a cell's diagonal), as `keepSpans` slides OSM's bridges'
- * ends; where the line runs on beside the track, any bridge (`over`: the CTR's, or the track's over a road's tunnel) reaches on
- * with it (`runningOn`). OSM's culvert under the CTR's 6.7 m bridge over the Canale di Campiglia by Gassano crosses the track 1.3 m from its
+ * ends. OSM's culvert under the CTR's 6.7 m bridge over the Canale di Campiglia by Gassano crosses the track 1.3 m from its
  * east end; the stream's protected bed, 3 m either side, left the track there 1.2 m over the ground.
  */
 export const spanned = (
   lines: ReadonlyArray<ReadonlyArray<V>>,
   crossed: ReadonlyArray<{ readonly pts: ReadonlyArray<V>; readonly half: number }>,
   bridged: (x: number, y: number) => boolean,
-  over: (x: number, y: number) => boolean = bridged,
 ): Array<Polygon> => [
   ...squaresWhere(lines, crossed, (c) => bridged(c.x, c.y)),
-  ...runningOn(lines, crossed, over),
+  ...runningOn(lines, crossed, bridged),
 ]
 
 /** How far along a line the bridge over a crossing reaches on at most, in units of the crossed line's `half`. */
