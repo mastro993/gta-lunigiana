@@ -50,8 +50,9 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
   }
   const lunigiana = regionFromArgs([])
   assert.equal(lunigiana.parts, PARTS)
-  // Sarzana's rectangle to the west and south, Bagnone's to the north, Magliano's to the east
-  assert.deepEqual(lunigiana.bounds, { minX: -23100, minY: -8500, maxX: 10600, maxY: 26000 })
+  // Pontremoli's rectangle to the west, Sarzana's to the south, Bagnone's and Pontremoli's to the
+  // north, Magliano's to the east
+  assert.deepEqual(lunigiana.bounds, { minX: -24700, minY: -8500, maxX: 10600, maxY: 26000 })
   // One notch: ground in the box no part's rectangle holds, south of lucido and Fosdinovo and east
   // of lucido (Sarzana's part filled the one west of Fosdinovo)
   const rects = PARTS.flatMap((p) => p.rects)
@@ -61,16 +62,18 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
 
 test("a region's tiles are those its parts' rectangles meet, and its tree anchor is its first part's south-west corner", () => {
   const keys = (id: string) => regionFromArgs(["--region", id]).tiles.map(({ i, j }) => `${i}_${j}`)
-  // Lunigiana's 220 of the box's 324 (i −12…5, j −5…12), south to north, then west to east:
+  // Lunigiana's 258 of the box's 342 (i −13…5, j −5…12), south to north, then west to east:
   // Sarzana's i −12…−6 from j −5, then Fosdinovo's i −6…−3 and lucido's i −2…2 from j −4, then the
-  // whole rows j 1…6, Aulla's rectangle's i −12…−3 and Fivizzano's i −3…5 from y 3900, where they
-  // meet Sarzana's, Fosdinovo's and lucido's, then Bagnone's i −7…−3 for j 7…12. Its notches, the
-  // 104 tiles no rectangle meets: i −5…5 for j −5, south of Fosdinovo and lucido, i 3…5 for j −4…0,
-  // east of lucido, and i −12…−8 and −2…5 for j 7…12, either side of Bagnone.
+  // rows j 1…4 from i −12, Aulla's rectangle's i −12…−3 and Fivizzano's i −3…5 from y 3900, where
+  // they meet Sarzana's, Fosdinovo's and lucido's, the whole rows j 5 and 6, where Pontremoli's
+  // rectangle from y 11900 adds i −13, then Pontremoli's i −13…−7 and Bagnone's i −7…−3 for j
+  // 7…12. Its notches, the 84 tiles no rectangle meets: i −13 for j −5…4, west of Sarzana and
+  // Aulla, i −5…5 for j −5, south of Fosdinovo and lucido, i 3…5 for j −4…0, east of lucido, and
+  // i −2…5 for j 7…12, east of Bagnone.
   const lunigiana = keys("lunigiana")
   const { i0, i1, j0, j1 } = tileRange(regionFromArgs([]).bounds)
-  assert.deepEqual([i0, i1, j0, j1], [-12, 5, -5, 12])
-  assert.equal(lunigiana.length, 220)
+  assert.deepEqual([i0, i1, j0, j1], [-13, 5, -5, 12])
+  assert.equal(lunigiana.length, 258)
   assert.deepEqual(lunigiana.slice(0, 8), [
     "-12_-5",
     "-11_-5",
@@ -87,7 +90,7 @@ test("a region's tiles are those its parts' rectangles meet, and its tree anchor
     for (let i = i0; i <= i1; i++)
       assert.equal(
         lunigiana.includes(`${i}_${j}`),
-        j >= 7 ? i >= -7 && i <= -3 : j >= 1 || (j >= -4 && i <= 2) || i <= -6,
+        j >= 7 ? i <= -3 : j >= 5 || (i >= -12 && (j >= 1 || (j >= -4 && i <= 2) || i <= -6)),
         `${i}_${j}`,
       )
   assert.deepEqual(keys("cesena"), ["-1_-1", "0_-1", "-1_0", "0_0"])
