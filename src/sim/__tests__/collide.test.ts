@@ -94,6 +94,45 @@ test("fillPolygon fills a block with the pixels a fill of a block round it sets 
   }
 })
 
+test("staticGrid visits each item whose cells a box overlaps once, cells south to north and west to east, each cell's by index", () => {
+  // Boxes scattered over 2 × 1 km with wide gaps (most cells empty), some spanning many cells.
+  let seed = 7
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const boxes = Array.from({ length: 400 }, () => {
+    const x = 2000 * random() - 500,
+      y = 1000 * random() + 30,
+      w = random() < 0.1 ? 300 * random() : 20 * random()
+    return [x, y, x + w, y + 0.5 * w] as const
+  })
+  const cell = 32,
+    at = [-700, 0] as const
+  const grid = staticGrid(boxes.length, (k) => boxes[k]!, cell, at)
+  const of = (v: number, o: number) => Math.floor((v - o) / cell)
+  for (let q = 0; q < 300; q++) {
+    const x = 2600 * random() - 900,
+      y = 1400 * random() - 200,
+      w = 400 * random(),
+      h = 400 * random()
+    const got: Array<number> = []
+    grid(x, y, x + w, y + h, (k) => got.push(k))
+    // The same walk over every cell of the box, from the items' own boxes.
+    const want: Array<number> = []
+    for (let r = of(y, at[1]); r <= of(y + h, at[1]); r++)
+      for (let c = of(x, at[0]); c <= of(x + w, at[0]); c++)
+        boxes.forEach((b, k) => {
+          if (want.includes(k)) return
+          if (
+            of(b[0], at[0]) <= c &&
+            c <= of(b[2], at[0]) &&
+            of(b[1], at[1]) <= r &&
+            r <= of(b[3], at[1])
+          )
+            want.push(k)
+        })
+    assert.deepEqual(got, want, `query ${q}`)
+  }
+})
+
 // Regression: a grid's cells counted from its items' lowest corner, so an item far off south-west
 // (a map part joining) moved every cell and reordered what a query hands back by Monzone: the
 // traffic edges Populate picks from, and so every draw on the shared Rng after it.

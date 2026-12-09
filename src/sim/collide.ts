@@ -264,16 +264,7 @@ export const staticGrid = (
     for (let r = row(box[k + 1]!), r1 = row(box[k + 3]!); r <= r1; r++)
       for (let c = col(box[k]!), c1 = col(box[k + 2]!); c <= c1; c++) each(r * cols + c)
   }
-  // Cell k's items are items[starts[k] .. starts[k + 1]): count them, sum, then fill.
-  const starts = new Int32Array(cols * rows + 1)
-  for (let i = 0; i < count; i++) cells(boxes, i, (k) => starts[k + 1]!++)
-  for (let k = 0; k < cols * rows; k++) starts[k + 1]! += starts[k]!
-  const items = new Int32Array(starts[cols * rows]!)
-  // The fill's cursor, let go once filled: its arrow captures it in the scope the query below keeps
-  // alive (2.4 MB per edge grid over Lunigiana's box, 24-25 MB of the heap in all).
-  let next = starts.slice(0, -1)
-  for (let i = 0; i < count; i++) cells(boxes, i, (k) => (items[next[k]!++] = i))
-  next = new Int32Array(0)
+  const { held, before, starts, items } = cellIndex(count, cols * rows, boxes, cells)
   // seen[item] === query marks an item already visited by this query (items spanning several cells).
   const seen = new Int32Array(count)
   let query = 0
@@ -291,16 +282,67 @@ export const staticGrid = (
     query++
     const c0 = Math.max(0, col(minX)),
       c1 = Math.min(cols - 1, col(maxX))
-    for (let r = Math.max(0, row(minY)), r1 = Math.min(rows - 1, row(maxY)); r <= r1; r++)
-      for (let c = c0; c <= c1; c++) {
-        for (let j = starts[r * cols + c]!, end = starts[r * cols + c + 1]!; j < end; j++) {
+    for (let r = Math.max(0, row(minY)), r1 = Math.min(rows - 1, row(maxY)); r <= r1; r++) {
+      // The row's first held cell's list comes after those of every held cell before it.
+      let k = r * cols + c0,
+        list = before[k >>> 5]! + heldBelow(held[k >>> 5]!, k & 31)
+      for (const last = k + c1 - c0; k <= last; k++) {
+        if ((held[k >>> 5]! & (1 << (k & 31))) === 0) continue
+        for (let j = starts[list]!, end = starts[list + 1]!; j < end; j++) {
           const item = items[j]!
           if (seen[item] === query) continue
           seen[item] = query
           visit(item)
         }
+        list++
       }
+    }
   }
+}
+
+/** How many of the `bit` low bits of `word` are set. */
+const heldBelow = (word: number, bit: number): number => {
+  let v = word & ((1 << bit) - 1)
+  v -= (v >>> 1) & 0x55555555
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333)
+  return Math.imul((v + (v >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24
+}
+
+/**
+ * `staticGrid`'s cells as a compact index of `count` items over `cellCount` cells (`cells` calls
+ * `each` with every cell item `i`'s box covers): a bit per cell, set when it holds an item (`held`,
+ * 32 cells a word), per word the held cells before it (`before`), and the held cells' lists alone, in
+ * cell order: the n-th held cell's items are `items[starts[n]] … items[starts[n + 1] − 1]`, by index.
+ * A list start for every cell, empty or not, took 4 bytes a cell: 4.8 MB a grid over Lunigiana's box
+ * at 32 m cells, most of them empty, 54 MB over the game's grids with Pontremoli's part.
+ */
+const cellIndex = (
+  count: number,
+  cellCount: number,
+  boxes: Float64Array,
+  cells: (box: Float64Array, item: number, each: (cell: number) => void) => void,
+) => {
+  // Cell k's count at k + 1, then summed: where its list starts, then the fill's cursor.
+  const at = new Int32Array(cellCount + 1)
+  for (let i = 0; i < count; i++) cells(boxes, i, (k) => at[k + 1]!++)
+  const held = new Int32Array((cellCount + 31) >>> 5),
+    before = new Int32Array(held.length)
+  let lists = 0
+  for (let k = 0; k < cellCount; k++) {
+    if ((k & 31) === 0) before[k >>> 5] = lists
+    if (at[k + 1]! > 0) {
+      held[k >>> 5]! |= 1 << (k & 31)
+      lists++
+    }
+  }
+  const starts = new Int32Array(lists + 1)
+  for (let k = 0, n = 0; k < cellCount; k++) {
+    at[k + 1]! += at[k]!
+    if (at[k + 1]! > at[k]!) starts[++n] = at[k + 1]!
+  }
+  const items = new Int32Array(at[cellCount]!)
+  for (let i = 0; i < count; i++) cells(boxes, i, (k) => (items[at[k]!++] = i))
+  return { held, before, starts, items }
 }
 
 /** Whether (x, y) is inside a flat ring [x0, y0, x1, y1, ...] (even-odd). */
