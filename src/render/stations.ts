@@ -48,21 +48,21 @@ const TRACK_REACH = 100
 /** A platform with its area's rings (outer, then holes), from the copy the map keeps (`MAP.derived.platforms`). */
 export type Placed = Platform & { readonly rings: ReadonlyArray<ReadonlyArray<number>> }
 
-/** Whether (x, y) and the four points `MARGIN` m round it lie on platform `p` (inside its rim, outside its holes). */
-const onPlatform = (p: Placed, x: number, y: number): boolean => {
+/** Whether (x, y) lies on platform `p`: inside its rim, outside its holes. */
+const inside = (p: Placed, x: number, y: number): boolean => {
   const [outer, ...holes] = p.rings
-  return [
+  return pointInRing(x, y, outer!) && !holes.some((hole) => pointInRing(x, y, hole))
+}
+
+/** Whether (x, y) and the four points `MARGIN` m round it lie on platform `p` (inside its rim, outside its holes). */
+const onPlatform = (p: Placed, x: number, y: number): boolean =>
+  [
     [0, 0],
     [MARGIN, 0],
     [-MARGIN, 0],
     [0, MARGIN],
     [0, -MARGIN],
-  ].every(
-    ([dx, dy]) =>
-      pointInRing(x + dx!, y + dy!, outer!) &&
-      !holes.some((hole) => pointInRing(x + dx!, y + dy!, hole)),
-  )
-}
+  ].every(([dx, dy]) => inside(p, x + dx!, y + dy!))
 
 /** A frame along a platform at `u` m along its axis direction: the axis point there, the track's direction and the unit across it toward the platform. */
 const frameAt = (p: Placed, u: number) => {
@@ -78,14 +78,12 @@ const frameAt = (p: Placed, u: number) => {
     l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
   const tx = (b[0] - a[0]) / l,
     ty = (b[1] - a[1]) / l
-  // The platform's side of its axis: where the middle of its rim lies.
-  const outer = p.rings[0]!
-  let cx = 0,
-    cy = 0
-  for (let i = 0; i < outer.length; i += 2) [cx, cy] = [cx + outer[i]!, cy + outer[i + 1]!]
-  cx /= outer.length / 2
-  cy /= outer.length / 2
-  const side = tx * (cy - y) - ty * (cx - x) >= 0 ? 1 : -1
+  // The platform's side of its axis there: where it first lies out from it. Where the middle of its rim lies is not it: a
+  // long platform on the outside of a bend has that across the axis.
+  let side = 0
+  for (let d = 0; side === 0 && d < EDGE_REACH; d += 0.05)
+    for (const s of [1, -1]) if (side === 0 && inside(p, x - ty * s * d, y + tx * s * d)) side = s
+  if (side === 0) side = 1
   return { x, y, tx, ty, ox: -ty * side, oy: tx * side }
 }
 
@@ -97,13 +95,16 @@ const EDGE_REACH = 25
 
 /** How far out from the axis point of `frame` the platform begins (its track-side edge), m; undefined when none lies within EDGE_REACH. */
 const edgeOf = (p: Placed, frame: ReturnType<typeof frameAt>): number | undefined => {
-  const [outer, ...holes] = p.rings
-  for (let d = 0; d < EDGE_REACH; d += 0.05) {
-    const x = frame.x + frame.ox * d,
-      y = frame.y + frame.oy * d
-    if (pointInRing(x, y, outer!) && !holes.some((hole) => pointInRing(x, y, hole))) return d
-  }
+  for (let d = 0; d < EDGE_REACH; d += 0.05)
+    if (inside(p, frame.x + frame.ox * d, frame.y + frame.oy * d)) return d
   return undefined
+}
+
+/** How wide platform `p` is across `frame`, from its track-side edge `edge` out, m: where it ends or `EDGE_REACH`. */
+const widthOf = (p: Placed, frame: ReturnType<typeof frameAt>, edge: number): number => {
+  let d = edge
+  while (d < EDGE_REACH && inside(p, frame.x + frame.ox * d, frame.y + frame.oy * d)) d += 0.05
+  return d - edge
 }
 
 /** The range of a platform's rim along its axis direction, m. */
@@ -140,7 +141,9 @@ export const boardOf = (p: Placed & { readonly name: string }): Board | undefine
     const frame = frameAt(p, (u0 + u1) / 2 + shift),
       edge = edgeOf(p, frame)
     if (edge === undefined) continue
-    for (const back of BOARD.back) {
+    // Back from the edge, but no more than the middle of a platform narrower than twice that.
+    const half = widthOf(p, frame, edge) / 2
+    for (const back of new Set(BOARD.back.map((b) => Math.min(b, half)))) {
       const x = frame.x + frame.ox * (edge + back),
         y = frame.y + frame.oy * (edge + back)
       const ends = [-1, 1].map(
@@ -342,8 +345,9 @@ export const lampsOf = (
     const frame = frameAt(p, u),
       edge = edgeOf(p, frame)
     if (edge === undefined) return []
-    const x = frame.x + frame.ox * (edge + LAMP.back),
-      y = frame.y + frame.oy * (edge + LAMP.back)
+    const back = Math.min(LAMP.back, widthOf(p, frame, edge) / 2)
+    const x = frame.x + frame.ox * (edge + back),
+      y = frame.y + frame.oy * (edge + back)
     const nearBoard =
       board !== undefined && Math.hypot(x - board.x, y - board.y) < board.length / 2 + LAMP.board
     const covered = allCanopies().some(({ ring }) => {
