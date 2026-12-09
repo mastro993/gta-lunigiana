@@ -188,7 +188,7 @@ for (const r of MAP.rail) {
 for (const p of MAP.railway.platforms)
   fill(areas[p.area]!.rings, p.walkway === true ? [200, 180, 120] : [230, 230, 220], 0.9)
 for (const c of MAP.railway.crossings)
-  for (const n of c.nodes) dot(graph.nodes[n]!.x, graph.nodes[n]!.y, 1, [255, 255, 255])
+  for (const n of c.nodes) dot(graph.nodeX(n), graph.nodeY(n), 1, [255, 255, 255])
 const STYLE = {
   plaster: [235, 190, 140],
   stone: [170, 160, 145],
@@ -211,15 +211,9 @@ const segs = (flat: ArrayLike<number>, c: RGB) => {
 segs(walls.drive, [255, 150, 0])
 segs(walls.walk, [220, 0, 0])
 for (const e of graph.trafficEdges) {
-  const { a, b } = graph.edges[e]!
-  line(
-    graph.nodes[a]!.x,
-    graph.nodes[a]!.y,
-    graph.nodes[b]!.x,
-    graph.nodes[b]!.y,
-    0.3,
-    [200, 0, 200],
-  )
+  const a = graph.edgeA(e),
+    b = graph.edgeB(e)
+  line(graph.nodeX(a), graph.nodeY(a), graph.nodeX(b), graph.nodeY(b), 0.3, [200, 0, 200])
 }
 for (const p of MAP.spawns.parked) {
   const c = Math.cos(p.angle),
