@@ -8,7 +8,6 @@ import {
   type Rect,
   checkMask,
   dtmDir,
-  surveyDir,
   inRects,
   ligDir,
   mapDir,
@@ -164,20 +163,9 @@ test("ligDir is a part's folder under data/raw/lig: Sarzana's, the part with mos
   assert.equal(ligDir(partOf("lucido")), "data/raw/lig/lucido")
 })
 
-test("pontremoli-town: one part, 1.6 × 1.6 km round Pontremoli's town, the one region with buildings of its own", () => {
-  const town = regionFromArgs(["--region", "pontremoli-town"])
-  assert.ok(town.ownBuildings && !town.ownTerrain && town.test)
-  assert.deepEqual(
-    town.parts.map((p) => [p.key, p.rects, p.mask]),
-    [["pontremoli-town", [[-20700, 23100, -19100, 24700]], undefined]],
-  )
-  for (const key of ["lunigiana", "cesena", "lunigiana-l", "lunigiana-3x", "magra-coast"])
-    assert.ok(!regionFromArgs(["--region", key]).ownBuildings, key)
-})
-
 test("magra-coast: one part, 6 × 4 km of the coast on 9 tiles, with terrain, OSM and Liguria's sources of its own, and no Tuscan land cover", () => {
   const coast = regionFromArgs(["--region", "magra-coast"])
-  assert.ok(coast.ownTerrain && coast.ownOsm && !coast.ownBuildings && coast.test)
+  assert.ok(coast.ownTerrain && coast.ownOsm && coast.test)
   assert.deepEqual(
     coast.parts.map((p) => [p.key, p.rects, p.mask]),
     [["magra-coast", [[-14000, -15000, -8000, -11000]], undefined]],
@@ -191,7 +179,7 @@ test("magra-coast: one part, 6 × 4 km of the coast on 9 tiles, with terrain, OS
   assert.equal(ligDir(coast.parts[0]!), "data/raw/lig/magra-coast")
   assert.deepEqual(osmFiles(coast), ["data/raw/osm/magra-coast.osm.gz"])
   assert.deepEqual(ucsParts(coast), [])
-  for (const key of ["lunigiana", "cesena", "lunigiana-l", "pontremoli-town"])
+  for (const key of ["lunigiana", "cesena", "lunigiana-l"])
     assert.ok(!regionFromArgs(["--region", key]).ownOsm, key)
   for (const key of ["lunigiana", "cesena", "lunigiana-l", "lunigiana-3x"])
     assert.ok(!regionFromArgs(["--region", key]).ownTerrain, key)
@@ -201,15 +189,6 @@ test("ucsParts: the parts whose Tuscan land cover a build reads, none for a regi
   assert.deepEqual(ucsParts(regionFromArgs([])), PARTS)
   assert.deepEqual(ucsParts(regionFromArgs(["--region", "lunigiana-l"])), PARTS)
   assert.deepEqual(ucsParts(regionFromArgs(["--region", "magra-coast"])), [])
-})
-
-test("surveyDir is a region's own folder when it has buildings of its own, else Lunigiana's", () => {
-  assert.equal(
-    surveyDir(regionFromArgs(["--region", "pontremoli-town"])),
-    "data/raw/rt/pontremoli-town",
-  )
-  for (const key of ["lunigiana", "lunigiana-l", "magra-coast"])
-    assert.equal(surveyDir(regionFromArgs(["--region", key])), "data/raw/rt", key)
 })
 
 test("dtmDir is a region's own folder when it has terrain of its own, else Lunigiana's", () => {
@@ -228,12 +207,13 @@ test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every ext
     "data/raw/osm/aulla.osm.gz",
     "data/raw/osm/sarzana.osm.gz",
     "data/raw/osm/bagnone.osm.gz",
+    "data/raw/osm/pontremoli.osm.gz",
   ])
-  // A test region is built from Lunigiana's inputs, its OSM included, but for its own buildings or OSM.
+  // A test region is built from Lunigiana's inputs, its OSM included, but for its own OSM.
   for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
     assert.deepEqual(osmFiles(regionFromArgs(["--region", key])), lunigiana, key)
-  assert.deepEqual(osmFiles(regionFromArgs(["--region", "pontremoli-town"])), [
-    "data/raw/osm/pontremoli-town.osm.gz",
+  assert.deepEqual(osmFiles(regionFromArgs(["--region", "magra-coast"])), [
+    "data/raw/osm/magra-coast.osm.gz",
   ])
   assert.deepEqual(osmFiles(regionFromArgs(["--region", "cesena"])), ["data/raw/osm/cesena.osm.gz"])
 })

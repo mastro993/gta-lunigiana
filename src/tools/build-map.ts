@@ -29,10 +29,6 @@ if (REGION.ownTerrain && !REGION.ownOsm)
   throw new Error(
     `--region ${REGION.key} has terrain of its own and no OSM, and builds no map: its map tests read its inputs (terrain-seams.map-test.ts, and sarzana.map-test.ts Liguria's)`,
   )
-if (REGION.ownBuildings)
-  throw new Error(
-    `--region ${REGION.key} has buildings alone and builds no map: pontremoli.map-test.ts reads them`,
-  )
 // The JS heap grows by a fifth of what a full collection leaves before the next one, not by V8's
 // own factor (up to fourfold): the garbage of a stage's short-lived indexes and fields took the
 // heap, and the resident set with it, 0.6-0.9 GB past what was live (docs/map.md, "Pipeline").

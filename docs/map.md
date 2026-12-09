@@ -113,8 +113,8 @@ map cannot: `region.ts` defines them beside the regions, and `node src/tools/bui
 overview, gitignored; the game never loads them and nothing ships them. Each reads Lunigiana's
 inputs on its origin and tree anchor (a tree stands where it does on the shipped map, with the same
 id), its OSM every Lunigiana part's extract (`osmFiles`), and `fetch-osm` refuses its part
-(`partToFetch`: no build would read the file) but one with buildings or OSM of its own
-(`ownBuildings`, `ownOsm`), whose own part's extract (`osmFile`) is what it reads; one with OSM and
+(`partToFetch`: no build would read the file) but one with OSM of its own
+(`ownOsm`), whose own part's extract (`osmFile`) is what it reads; one with OSM and
 terrain of its own reads its own inputs alone (`inputParts`, and no Regione Toscana land cover,
 `ucsParts`), so it builds where no Lunigiana part reaches yet. `useDiskMap(builtMapUrl(region))`
 (`src/sim/map/source.ts`, `src/tools/map-file.ts`) hands one to the sim in a process of its own;
@@ -229,43 +229,34 @@ kept 52% and 28%).
   (2026-11-04); on #17's final code, built beside `pnpm test`, it reached its overview at 27.1 s,
   its resident memory up to 1.76 GB at a stage's end. `x3-region.map-test.ts`'s 5 checks pass on
   the 2026-11-07 builds of both.
-- **`pontremoli-town`**: 1.6 × 1.6 km round Pontremoli's town, x −20700…−19100 by y 23100…24700
-  (part `pontremoli-town`: lat 44.370–44.384, lon 9.872–9.890 rounded out to 100 m), with buildings
-  of its own (`ownBuildings`) and nothing else, so no map is built for it (`build-map.ts` refuses
-  it). It checks the DBT 1:2000's adapter (issue #11) before part 8 (#24) exists: the 2019 CTR maps
-  1% of the comune and none of the town, the DBT of 2010 all of it. `pnpm fetch-rt --region
-  pontremoli-town` writes the DBT's layers into `data/raw/rt/pontremoli-town/dbt2k/` from
-  `data/parts/pontremoli-town.json` (Pontremoli's archive of 2010, 52,357,541 B; 11.99 s with the
-  download and a 308 MB peak, 0.21 s from the cache, 2026-11-03), cut to the records whose box meets
-  the region's EPSG:3003 box + 500 m (1568924,4912816,1571536,4915434): 2,719 of the comune's 11,614
-  units, 29 of 153 artefacts, 167 of 703 road areas, 599 of 1,991 carriageways, 99 of 653 dirt
-  tracks and 2 of 45 zones, 12 files of 554,741 B. Over the rectangle, `readDbt` reads the same from
-  the cut as from the whole comune: 2,020 buildings, all with a surveyed eave (house 1,357, shed
-  312, garage 229, church 39, industrial 37, tower 14, barn 9, substation 9, station 6, ruins 5,
-  silo 3), 518 road surfaces (439 carriageways, the road areas of 25 roads with none and 54 dirt
-  tracks; 458 paved, 367 named) and 2 mapped zones. `pnpm fetch-osm pontremoli-town` writes OSM's
-  buildings over the region's part plus 100 m into
-  `data/raw/osm/pontremoli-town.osm.gz`: one `/map` call and the 40 building multipolygons'
-  `/relation/<id>/full`, 41 requests in 5.3 s, of which it keeps what the check reads
-  (`buildingsOnly`: the ways tagged `building`, the building multipolygons, their member ways and
-  the nodes those ways use; 14,161 nodes, 2,320 ways and 40 relations of the answer's 22,180 nodes
-  and 3,066 ways), in the API's own XML, 272,337 B. `src/tools/__tests__/pontremoli.map-test.ts`
-  (`pnpm test:map`, 0.3 s) reads both through the build's own readers (`readDbt`, `readOsms`) and
-  checks issue #11's targets and the ids:
-  - at least 90% of OSM's building centroids in the rectangle lie in a DBT building, outside its
-    holes (OSM's outlines as `osmBuildings` builds them, `building=no` and `building=roof` none:
+- **`pontremoli-town`** (retired): 1.6 × 1.6 km round Pontremoli's town, x −20700…−19100 by y
+  23100…24700 (lat 44.370–44.384, lon 9.872–9.890 rounded out to 100 m), with buildings of its
+  own and nothing else, so no map was built for it. It checked the DBT 1:2000's adapter (issue #11)
+  before part `pontremoli` (issue #24) existed: the 2019 CTR maps 1% of the comune and none of the
+  town, the DBT of 2010 all of it. Part `pontremoli` retired it, as its rectangle covers the town:
+  its manifest, its 12 DBT files, its OSM buildings extract and their lock entries are gone, and
+  the checks moved to `src/tools/__tests__/pontremoli.map-test.ts` (`pnpm test:map`, 1.2 s), which
+  reads the part's own inputs through the build's readers: Pontremoli's DBT as `fetch-rt
+  pontremoli` writes it (the files of ISTAT code 045014 in `data/raw/rt/dbt2k`, read by `readDbt`
+  clipped to the town's box, which stays the test's notion of "the town") and OSM's buildings from
+  the part's whole extract (`data/raw/osm/pontremoli.osm.gz`). Over the town `readDbt` reads 2,020
+  buildings, all with a surveyed eave (house 1,357, shed 312, garage 229, church 39, industrial 37,
+  tower 14, barn 9, substation 9, station 6, ruins 5, silo 3), the same as from the retired
+  region's cut of the comune. The test checks issue #11's targets and the ids:
+  - at least 90% of OSM's building centroids in the town lie in a DBT building, outside its holes
+    (OSM's outlines as `osmBuildings` builds them, `building=no` and `building=roof` none:
     `isBuilding`): 1,883 of 2,044, 92.1% (1,884 of 2,049 with those). OSM's outlines lie about 1 m
     west of the DBT's: moved 1 m east 93.2% of the 2,049 centroids fall in, 2 m 88.9%;
-  - at least 90% of the units standing on the ground, by their centroid in it, are 1.5–45 m tall
-    (`un_vol_av`): 2,002 of 2,002;
+  - at least 90% of the units standing on the ground, by their centroid in the town, are 1.5–45 m
+    tall (`un_vol_av`): 2,002 of 2,002;
   - every building's id is its own, a safe integer, in Pontremoli's DBT slot (`SOURCES.dbt2k` ×
     2¹⁶ + `comune("045014")`, [section 3](#3-features-featurests));
   - every building's kind and style is one a CTR building code gives, and the town holds a church,
     a tower and a station.
 
   Without the files it fails at load, saying that `pnpm fetch-raw` restores them, as
-  `terrain-seams.map-test.ts` does without the ridge's terrain: CI restores `data/raw` for the map
-  tests ([Pinned inputs and CI](#pinned-inputs-and-ci)).
+  `terrain-seams.map-test.ts` does without the terrain: CI restores `data/raw` for the map tests
+  ([Pinned inputs and CI](#pinned-inputs-and-ci)).
 - **`magra-coast`**: 6 × 4 km of the coast, x −14000…−8000 by y −15000…−11000 (part
   `magra-coast`, 9 tiles, the 3 northern ones all land), from Punta Bianca and the cliffs under
   Montemarcello past the Magra's mouth between Bocca di Magra and Fiumaretta to the sand of
@@ -910,9 +901,8 @@ with no copy of the walls.
   (lucido's 37 MB, Cesena's 60 MB) until the map was written. OSM gives the road network and its
   names, water, rail, land use, barriers, POIs and place names, and on the coast the coastline, the
   beaches, the piers and the breakwaters ([section 3](#3-features-featurests)). `pnpm fetch-osm
-  pontremoli-town` writes OSM's buildings alone over that test region's part, and `pnpm fetch-osm
-  magra-coast` the coast test region's whole extract over its rectangle plus 100 m, one `/map` box
-  ([Test regions](#test-regions)). Its coastline (`natural=coastline`, the land on each way's left,
+  magra-coast` writes the coast test region's whole extract over its rectangle plus 100 m, one
+  `/map` box ([Test regions](#test-regions)). Its coastline (`natural=coastline`, the land on each way's left,
   OSM's rule) is one chain of 9 ways, 1,240 points from west of Punta Bianca past the Magra's mouth,
   which it closes across between the jetties' heads (ways 1379669802 and 1379669801), to the Tuscan
   beach past the region's east edge, and 2 islets, Scoglio Muginara (441983432) and Scoglio
@@ -1547,10 +1537,8 @@ test region with terrain of its own writes one mosaic over its rectangles plus 3
 `dtm.bin` (the heights, int16 decimetres, each row delta-coded, deflated), `dtm-src.bin` (each
 cell's source, deflated) and `dtm.json` (the cells and the sources' names). With `--region
 magra-coast` it writes that test region's terrain alone ([Test regions](#test-regions)) from
-`data/parts/magra-coast.json` into `data/raw/rt/magra-coast/`, and with `--region pontremoli-town`
-that test region's surveys alone, from its manifest into `data/raw/rt/pontremoli-town/` (`surveyDir`
-in `region.ts`), then stops with no terrain or land cover; it refuses a test region with nothing of
-its own and a stage for one with something of its own (`fetch-rt.test.ts`). From the archive cache
+`data/parts/magra-coast.json` into `data/raw/rt/magra-coast/`, and it refuses a test region with
+nothing of its own and a stage for the coast's (`fetch-rt.test.ts`). From the archive cache
 lucido took 22.7 s and peaked at 1.80 GB resident (the LiDAR's text grids) on its own mosaic, and
 the Bagnone ridge test region's 13.5 s and 1.31 GB (2026-11-01); on 2026-11-04 lucido's completion
 (its tiles' cells the grown box added) took 69 s and 1.77 GB and added 5,683,663 cells to 15 of
@@ -4616,9 +4604,8 @@ change an input.
   asset is named after the path the file was pinned at: a file moved since keeps its entry's fields
   under its new path, and `fetch-raw` downloads it by the asset's name to that path, so a move
   uploads nothing. The OSM extracts moved into `osm/`, one a part, that way: `osm/lucido.osm.gz` is
-  still `raw-20261030/lunigiana.osm.gz`, `osm/cesena.osm.gz` `raw-20261030/cesena.osm.gz` and
-  `osm/pontremoli-town.osm.gz` `raw-20261103/pontremoli-town.osm.gz`. A fetched one, written by a
-  fetch tool and not uploaded yet, holds the same without `asset` or `from`: its digest is of the
+  still `raw-20261030/lunigiana.osm.gz` and `osm/cesena.osm.gz` `raw-20261030/cesena.osm.gz`. A
+  fetched one, written by a fetch tool and not uploaded yet, holds the same without `asset` or `from`: its digest is of the
   bytes the tool wrote, so `pin-raw` uploads those bytes and no others. `readLock` (Valibot) rejects
   any other shape, a path with a part that starts with a dot (`..`, `.DS_Store`), an asset outside a
   `raw-` release, a fork that is not `owner/repo` and an index its file does not hold. On disk the
@@ -4690,8 +4677,8 @@ change an input.
   25 s on 2026-10-30); on a second run, none. A `data/raw` from before a move still holds the file
   at its old path, which `fetch-raw` reports as unlisted after downloading it to the new one, and
   which `pin-raw` refuses: move it there first (`mkdir -p data/raw/osm; mv
-  data/raw/lunigiana.osm.gz data/raw/osm/lucido.osm.gz`, and `cesena.osm.gz` and
-  `pontremoli-town.osm.gz` under their own names), or delete it.
+  data/raw/lunigiana.osm.gz data/raw/osm/lucido.osm.gz` and `cesena.osm.gz` under its own
+  name), or delete it.
 - **`pnpm pin-raw`** (`pin-raw.ts`) pins to `REPO` when the signed-in account can push to it
   (`.permissions.push` of `gh api repos/<REPO>`), else to that account's fork,
   `<login>/gta-lunigiana`, which must exist and name `REPO` as its parent (`pinRepo`); each entry it
@@ -4740,7 +4727,8 @@ change an input.
   brings back every file `vite build` and the map tests read but the raw inputs: the check job
   sets the action's `raw`, so on a hit too it restores `data/raw` and runs `pnpm fetch-raw`, for
   `terrain-seams.map-test.ts`, which reads the terrain fetch-rt wrote, `pontremoli.map-test.ts`,
-  which reads the DBT and the OSM extract fetch-rt and fetch-osm wrote, and `sarzana.map-test.ts`,
+  which reads Pontremoli's DBT and the part's OSM extract fetch-rt and fetch-osm wrote, and
+  `sarzana.map-test.ts`,
   which reads Sarzana's part's NC5, land use and DTM crops fetch-lig wrote and the terrain tiles
   fetch-rt wrote from them (Pages leaves it unset). `map-key.ts` hashes the raw lock,
   `package.json`, `pnpm-lock.yaml` and every file `build-map.ts` imports, followed from import to
@@ -6164,10 +6152,10 @@ remark (a server timeout) but not from a tag named `remark`, and `net.long-test.
 test:long`) the retry of a 5xx after 2 s; `manifest.test.ts` pins `lucido`'s 25 sheets, 85 tiles
 (its rectangle's 66, 47 of 2010 before 19 of 2012, then the 19 its tiles needed once Fivizzano grew
 the box, 17 before 2), one 10 m DTM, three surface-model elements and the 12 sheets of 2009, with
-no CTR 1:10 000 or DBT, and `pontremoli-town`'s one DBT, reads a manifest
+no CTR 1:10 000 or DBT, and reads a manifest
 written before the newer lists as listing none of them, and refuses one listing Minucciano's two
 DBT surveys but reads one of them alone; `fetch-rt.test.ts` runs `fetch-rt` and checks that it
-refuses a stage for a test region with buildings of its own and any test region with
+refuses a stage for the coast test region and any test region with
 nothing of its own, before any request; `pick-sheets.test.ts`, `pick-lidar.test.ts` and
 `pick-diff.test.ts` check the area rule, first wins, the holes and the surface model's elements over
 them on synthetic grids, and `pick-lidar`'s mask against `tileCrop`'s seeded crop on an L's tiles
@@ -6231,16 +6219,14 @@ query box (unresolved) and a mistyped flag; `footprint-report.test.ts` lucido's 
 unmasked parts' as they were before masks were judged, a road out and back through a neighbour,
 and a masked part's findings on its slanted edge; `fetch-osm.test.ts` the split on HTTP 400 with a
 fake server, the part its arguments name (`partToFetch`: a Lunigiana part, Cesena's one part, a
-missing or unknown key), the refusal of a test region's part (before any request) but one with
-buildings of its own, the boxes it asks for (`partBoxes`: each rectangle of a part's tiles cut to
-its box plus 100 m, lucido's and Pontremoli's the boxes their pinned extracts' sources name, the
+missing or unknown key), the refusal of a test region's part (before any request) but the coast's,
+the boxes it asks for (`partBoxes`: each rectangle of a part's tiles cut to
+its box plus 100 m, lucido's the box its pinned extract's source names, the
 L's six tiles two boxes, not its notch's two), the ground it asks for (`partGround`: a part's own
 tiles cut to the grown box, then the strip the box adds to an earlier part's tiles, a tile no
 rectangle meets in neither), that the extracts the lock records hold the ground of every listed
-tile in Lunigiana's box (red on Fivizzano's extract over its rectangles alone: 2,790 hm² in none),
-and `buildingsOnly` (a road, a `building:part`, a land-use multipolygon and a `type=building`
-relation left out, each element's XML as the API wrote it, and the rings `assembleRings` rebuilds
-from `osmXml`'s file); `osm.test.ts` the merge of a region's parts' extracts (`mergeOsm`,
+tile in Lunigiana's box (red on Fivizzano's extract over its rectangles alone: 2,790 hm² in none);
+`osm.test.ts` the merge of a region's parts' extracts (`mergeOsm`,
 `readOsms`: the first part's element of a duplicate id kept, each kind ordered by numeric id, not as
 strings, and one extract read back in its own order); `coverage-grid.test.ts` and `coverage.test.ts`
 first wins, the tally, ring assembly, no picks, a WFS error answer never cached, a mask's play area,
@@ -6271,11 +6257,10 @@ conifer and mixed woods growing a forest's trees, an open area over one keeping 
 olive groves' own 7 m lattice (ids from `OLIVE_TREES`, each olive 2, 3 or 4 m into its cell, olives
 over a wood or a field and none under a park, the same olives as the box grows and across the tiles,
 the last olive cell's id an int32 and a cell further throwing); `region.test.ts` the regions' parts,
-bounds, tiles and tree anchors, `pontremoli-town` the one region with buildings of its own and
-`surveyDir`, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part with most of its
-ground in Liguria), Lunigiana's 220 tiles of its box's 324 (three notches), the OSM extracts each
+bounds, tiles and tree anchors, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the
+part with most of its ground in Liguria), Lunigiana's 220 tiles of its box's 324 (three notches), the OSM extracts each
 region's build merges (`osmFile`, `osmFiles`: a test region Lunigiana's parts', but
-`pontremoli-town` its own), and `checkMask` on a diagonal mask in an L and on each fault (too few
+`magra-coast` its own), and `checkMask` on a diagonal mask in an L and on each fault (too few
 vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a vertex or an edge outside
 the rectangles, a mask round a gap in a donut of rectangles); `play-area.test.ts` the outline of one
 rectangle (south, east, north, west), an L of two, overlapping rectangles, rectangles sharing a
@@ -6473,8 +6458,8 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   Fivizzano 1993–2000, Fosdinovo 2000, Massa 2000), 15 DSM elements, all archives named and
   answering 200, every section and DBT block CC BY 4.0, in 1,451.7 s and 135.8 MB, as the server
   answered its GetFeatureInfo 503 after about 67 s that day (14 s on 2026-10-29: the run takes the
-  server's time). `pontremoli-town`: 6 CTR frames, all of 1993, section 233030 of 2010
-  (5,513,771 B), Pontremoli's DBT of 2010 (52,357,541 B), 18 LiDAR tiles and 4 DSM elements, in
+  server's time). `pontremoli-town`, the test region retired by #24: 6 CTR frames, all of 1993,
+  section 233030 of 2010 (5,513,771 B), Pontremoli's DBT of 2010 (52,357,541 B), 18 LiDAR tiles and 4 DSM elements, in
   234.3 s. `fivizzano` on 2026-11-04, over 1584412, 4888033 to 1601445, 4904126: 200 CTR frames (87
   of 2019, none of 2009), 35 CTR 1:10 000 frames (the 2010 edition of 13 sections), 222 LiDAR tiles
   (163 of lot 004, 8 of 005, 1 of 003 and 4 of 010, RT's, and 45 of MATTM's 006 and one 006 tile,
@@ -6917,7 +6902,7 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
 Each part's inputs are its own files since #17 (Fivizzano, the first part after lucido), so a part
 adds files and cells and moves none (`--region cesena` builds the separate Cesena map instead, and
 the part tools refuse it; a [test region](#test-regions) builds from Lunigiana's inputs and fetches
-none, but `pontremoli-town`'s buildings and `magra-coast`'s terrain, OSM and Liguria sources). `pnpm
+none, but `magra-coast`'s terrain, OSM and Liguria sources). `pnpm
 fetch-osm <part>` writes the part's own extract, `data/raw/osm/<part>.osm.gz`, over the ground of
 its tiles that the earlier parts' leave it and the ground its grown box adds to their tiles
 (`partGround`), so their extracts stay as pinned, as their cells do when `fetch-rt` adds to their

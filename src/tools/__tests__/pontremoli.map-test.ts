@@ -1,13 +1,16 @@
-// Issue #11's check of the DBT 1:2000 (adapter (c), dbt.ts) on the Pontremoli test region
-// (`pontremoli-town`, region.ts), over its raw inputs alone, as no map is built for it: the DBT's
-// buildings hold at least 90% of OSM's building centroids in the town, and at least 90% of its units
-// standing on the ground are 1.5–45 m tall. `fetch-rt --region pontremoli-town` wrote the DBT's
-// layers (data/raw/rt/pontremoli-town/dbt2k), `fetch-osm pontremoli-town` OSM's buildings
-// (data/raw/osm/pontremoli-town.osm.gz), and `pnpm fetch-raw` restores both, as it does the Bagnone
-// ridge's terrain for terrain-seams.map-test.ts. A map test: it walks every building of both.
+// Issue #11's check of the DBT 1:2000 (adapter (c), dbt.ts) on Pontremoli's own inputs (part
+// `pontremoli`, issue #24), as no map is read: the DBT's buildings hold at least 90% of OSM's
+// building centroids in the town, and at least 90% of its units standing on the ground are 1.5–45 m
+// tall. The town is the box x −20700…−19100 by y 23100…24700, round Pontremoli's old centre. The DBT
+// is the files of ISTAT code 045014 in data/raw/rt/dbt2k, which `fetch-rt pontremoli` wrote, and
+// OSM's buildings are the part's extract (data/raw/osm/pontremoli.osm.gz), from `fetch-osm
+// pontremoli`; `pnpm fetch-raw` restores both. A map test: it walks every building of both. It
+// replaces the `pontremoli-town` test region, which held these checks until part 8 existed.
 import assert from "node:assert/strict"
+import { mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join, relative } from "node:path"
-import { type TestContext, test } from "node:test"
+import { after, type TestContext, test } from "node:test"
 
 import { staticGrid } from "../../sim/collide.ts"
 import { DBT_RESIDUAL, gaussBoagaToLatLon } from "../crs.ts"
@@ -16,17 +19,28 @@ import { readDbt } from "../dbt.ts"
 import { isBuilding } from "../features.ts"
 import { centroid, type P, pointInRing, ringBox, toLocal } from "../geometry.ts"
 import { assembleRings, readOsms } from "../osm.ts"
-import { inRects, osmFiles, type Rect, rectsBox, regionFromArgs, surveyDir } from "../region.ts"
+import { inRects, osmFile, partOf, type Rect } from "../region.ts"
 import { comune, SOURCES } from "../survey-ids.ts"
 
 const ROOT = join(import.meta.dirname, "../../..")
-const REGION = regionFromArgs(["--region", "pontremoli-town"])
-const RECTS = REGION.parts.flatMap((p) => p.rects)
-const DIR = join(ROOT, surveyDir(REGION), "dbt2k")
-/** The DBT's buildings, clipped to the region: this process's REGION is Lunigiana, whose box is not. */
-const DBT = readDbt(DIR, rectsBox(RECTS)).buildings
+/** The town: x −20700…−19100 by y 23100…24700, as the box and the one rectangle `inRects` takes. */
+const TOWN: Rect = [-20700, 23100, -19100, 24700]
+const RECTS = [TOWN]
+const RAW = join(ROOT, "data/raw/rt/dbt2k")
+/**
+ * Pontremoli's DBT alone: `fetch-rt` writes every comune's layers into one folder, so the files of
+ * its ISTAT code are linked into a folder of their own, which `readDbt` and `ctrRecords` read whole.
+ */
+const DIR = mkdtempSync(join(tmpdir(), "pontremoli-dbt-"))
+after(() => rmSync(DIR, { recursive: true }))
+for (const f of readdirSync(RAW).filter((name) => name.startsWith("045014_")))
+  symlinkSync(join(RAW, f), join(DIR, f))
+/** The DBT's buildings, clipped to the town: this process's REGION is Lunigiana, whose box is not. */
+const DBT = readDbt(DIR, TOWN).buildings
 if (DBT.length === 0)
-  throw new Error(`no DBT buildings under ${relative(ROOT, DIR)}: pnpm fetch-raw restores them`)
+  throw new Error(
+    `no DBT buildings of 045014 under ${relative(ROOT, RAW)}: pnpm fetch-raw restores them`,
+  )
 
 /** Asserts that `hit` of `all` is at least the share `min`, and prints it. */
 const atLeast = (t: TestContext, what: string, hit: number, all: number, min: number): void => {
@@ -39,7 +53,7 @@ const atLeast = (t: TestContext, what: string, hit: number, all: number, min: nu
  * closed building ways in no building multipolygon, and each multipolygon's outer rings.
  */
 const osmOutlines = (): Array<Array<number>> => {
-  const osm = readOsms(osmFiles(REGION).map((file) => join(ROOT, file)))
+  const osm = readOsms([join(ROOT, osmFile(partOf("pontremoli")))])
   const ring = (nds: ReadonlyArray<string>) =>
     nds.slice(0, -1).flatMap((id) => {
       const node = osm.nodes.get(id)
