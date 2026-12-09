@@ -35,6 +35,7 @@ import {
   wallsNear,
 } from "../index.ts"
 import { UNDERPASS } from "../kinds.ts"
+import { allNodes, edgeAt, nodeAt } from "./graph-at.ts"
 import { overpassShortfalls } from "./overpass-checks.ts"
 
 const { hypot } = Ops
@@ -494,12 +495,12 @@ test("player spawn and parked cars are inside the play area, clear of walls and 
     "two parked spots by the Carabinieri",
   )
   const lanes = graph.trafficEdges.map((e) => {
-    const { a, b, road } = graph.edges[e]!
+    const { a, b, road } = edgeAt(e)
     return {
-      ax: graph.nodes[a]!.x,
-      ay: graph.nodes[a]!.y,
-      bx: graph.nodes[b]!.x,
-      by: graph.nodes[b]!.y,
+      ax: nodeAt(a).x,
+      ay: nodeAt(a).y,
+      bx: nodeAt(b).x,
+      by: nodeAt(b).y,
       half: WHOLE.roads[road]!.w / 2,
     }
   })
@@ -736,12 +737,12 @@ test("buildings: no two share an id unless they are pieces of one footprint, nor
 
 test("traffic graph: one component reaching the station, Monzone Alto and the villages, edges clear of walls, exits inside the caps", () => {
   const chord = (e: number): Segment => {
-    const { a, b } = graph.edges[e]!
+    const { a, b } = edgeAt(e)
     return {
-      ax: graph.nodes[a]!.x,
-      ay: graph.nodes[a]!.y,
-      bx: graph.nodes[b]!.x,
-      by: graph.nodes[b]!.y,
+      ax: nodeAt(a).x,
+      ay: nodeAt(a).y,
+      bx: nodeAt(b).x,
+      by: nodeAt(b).y,
     }
   }
   const near = (p: { x: number; y: number }, r: number) =>
@@ -760,40 +761,42 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   for (const [name, p] of Object.entries(VILLAGES))
     assert.ok(near(p, reach[name] ?? 80), `no traffic near ${name}`)
   const traffic = new Set(graph.trafficEdges)
-  const seen = new Set([graph.edges[graph.trafficEdges[0]!]!.a])
+  const seen = new Set([graph.edgeA(graph.trafficEdges[0]!)])
   for (const stack = [...seen]; stack.length > 0;)
-    for (const e of graph.adjacency[stack.pop()!]!) {
+    for (const e of graph.edgesAt(stack.pop()!)) {
       if (!traffic.has(e)) continue
-      for (const n of [graph.edges[e]!.a, graph.edges[e]!.b])
+      for (const n of [graph.edgeA(e), graph.edgeB(e)])
         if (!seen.has(n)) {
           seen.add(n)
           stack.push(n)
         }
     }
   assert.ok(
-    graph.trafficEdges.every((e) => seen.has(graph.edges[e]!.a) && seen.has(graph.edges[e]!.b)),
+    graph.trafficEdges.every((e) => seen.has(graph.edgeA(e)) && seen.has(graph.edgeB(e))),
     "traffic is connected",
   )
   assert.ok(
-    graph.edges.every((e) => e.length > 0 && e.length <= 25.5 && e.road < WHOLE.roads.length),
+    Array.from({ length: graph.edgeCount }, (_, e) => edgeAt(e)).every(
+      (e) => e.length > 0 && e.length <= 25.5 && e.road < WHOLE.roads.length,
+    ),
   )
   assert.ok(graph.walkEdges.length > graph.trafficEdges.length)
   assert.ok(
-    graph.walkEdges.every((e) => !isMotorRoad(WHOLE.roads[graph.edges[e]!.road]!)),
+    graph.walkEdges.every((e) => !isMotorRoad(WHOLE.roads[graph.edgeRoad(e)]!)),
     "a walk edge on a motor road",
   )
   // On each edge's road's level: a bridge's parapets over it stand on the deck's.
   for (const e of graph.trafficEdges)
     for (const { x, y } of samples([chord(e).ax, chord(e).ay, chord(e).bx, chord(e).by], 1))
       assert.ok(
-        clear("drive", x, y, 1, () => roadLevel(graph.edges[e]!.road, x, y)),
+        clear("drive", x, y, 1, () => roadLevel(graph.edgeRoad(e), x, y)),
         `traffic edge ${e} within 1 m of a drive wall at ${x.toFixed(1)},${y.toFixed(1)}`,
       )
-  graph.nodes.forEach((n, i) => {
-    const edges = graph.adjacency[i]!.filter((e) => traffic.has(e))
+  allNodes().forEach((n, i) => {
+    const edges = graph.edgesAt(i).filter((e) => traffic.has(e))
     assert.ok(
       edges.length !== 1 ||
-        clear("drive", n.x, n.y, 2.3, () => roadLevel(graph.edges[edges[0]!]!.road, n.x, n.y)),
+        clear("drive", n.x, n.y, 2.3, () => roadLevel(graph.edgeRoad(edges[0]!), n.x, n.y)),
       `a car at traffic dead end ${i} (${n.x},${n.y}) touches a wall`,
     )
   })
