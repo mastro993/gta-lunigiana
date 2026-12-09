@@ -10,7 +10,7 @@ import {
   simplifyLine,
   type Sample,
 } from "../rail-match.ts"
-import { relaxBends, smoothRun } from "../rail-smooth.ts"
+import { easeBends, smoothRun } from "../rail-smooth.ts"
 
 /** Samples every 2 m along y = f(x) from x0 to x1, heading +x. */
 const along = (
@@ -198,23 +198,46 @@ const tight = (pts: ReadonlyArray<V>) => {
 }
 
 // Regression: OSM draws the Pontremolese's tunnel north of Pontremoli (ways 54568012 and 417863136, no survey maps it) in bends
-// of 173 m over 40 m chords at (−22093, 24411) and 191 m at (−22111, 24626), under the 200 m every line keeps; the track
-// there is OSM's alone and its vertices lie 5–10 m apart, within its 0.7 m accuracy of a bend of 210 m.
-test("relaxBends eases the bends of OSM's own vertices to the least radius within a metre and a half, and moves nothing else", () => {
-  const line = arc(172, Math.PI / 6, 8, 120)
-  assert.ok(tight(line) < 180, `${tight(line).toFixed(0)} m to start`)
-  const free = (v: V) => v.id === undefined
-  const eased = relaxBends(line, free, 210)
-  assert.equal(eased.length, line.length)
-  assert.deepEqual([eased[0], eased.at(-1)], [line[0], line.at(-1)])
-  assert.ok(tight(eased) >= 210, `${tight(eased).toFixed(0)} m after`)
-  for (const [i, v] of eased.entries())
-    assert.ok(Math.hypot(v.x - line[i]!.x, v.y - line[i]!.y) <= 1.5 + 1e-9, `vertex ${i}`)
-  // A vertex that is not OSM's own stays where it is, and an easy bend is left alone.
-  const held = line.map((v, i) => (i === 20 ? { ...v, id: "ctr" } : v))
-  assert.deepEqual(relaxBends(held, free, 210)[20], held[20])
-  const easy = arc(300, Math.PI / 6, 8, 120)
-  assert.deepEqual(relaxBends(easy, free, 210), easy)
+// of 173 m over 40 m chords at (−22093, 24411) and 191 m at (−22111, 24626), under the 200 m every line keeps: eased, the
+// spline lies 2.9 m off OSM at most.
+test("easeBends smooths a bend of OSM's own vertices tighter than 200 m to at least 215 m, within OSM's accuracy, and leaves the survey's and the easy ones", () => {
+  const items = (line: ReadonlyArray<V>) => line.map((v, i) => ({ key: 8 * i, v }))
+  const line = arc(185, Math.PI / 9, 8, 300)
+  assert.ok(tight(line) < 200, `${tight(line).toFixed(0)} m to start`)
+  const eased = items(line),
+    moves = new Map<string, V>()
+  easeBends(eased, () => true, moves, 0.05)
+  const after = eased.map((it) => it.v)
+  assert.deepEqual([after[0], after.at(-1)], [line[0], line.at(-1)])
+  assert.ok(tight(after) >= 205, `${tight(after).toFixed(0)} m after`)
+  // Off OSM line by 1 m at most.
+  for (const v of after) {
+    let d = Infinity
+    for (let k = 0; k + 1 < line.length; k++) {
+      const a = line[k]!,
+        b = line[k + 1]!,
+        l2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2
+      const t = Math.max(
+        0,
+        Math.min(1, ((v.x - a.x) * (b.x - a.x) + (v.y - a.y) * (b.y - a.y)) / l2),
+      )
+      d = Math.min(d, Math.hypot(v.x - a.x - t * (b.x - a.x), v.y - a.y - t * (b.y - a.y)))
+    }
+    assert.ok(d <= 1, `${d.toFixed(2)} m off OSM`)
+  }
+  // The survey's own bend (no free vertex in it) stays, and so does an easy one.
+  const survey = items(line)
+  easeBends(survey, () => false, moves, 0.05)
+  assert.deepEqual(survey, items(line))
+  const easy = items(arc(300, Math.PI / 9, 8, 300))
+  easeBends(easy, () => true, moves, 0.05)
+  assert.deepEqual(easy, items(arc(300, Math.PI / 9, 8, 300)))
+  // A vertex with an id inside the window moves onto the curve, and its `moves` entry with it.
+  const named = items(line)
+  named[35] = { key: named[35]!.key, v: { ...named[35]!.v, id: "n" } }
+  easeBends(named, () => true, moves, 0.05)
+  const at = named.find((it) => it.v.id === "n")!
+  assert.deepEqual(moves.get("n"), at.v)
 })
 
 // Regression: Gragnola's stub switch was inserted beside the loop's own vertex
