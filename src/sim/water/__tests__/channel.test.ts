@@ -4,21 +4,12 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { SPATE } from "../../__tests__/flows.ts"
-import { segDist2 } from "../../collide.ts"
 import { atGrade, terrainZ } from "../../map/ground.ts"
-import { MAP, type Water } from "../../map/index.ts"
 import { eachTile } from "../../map/tiles.ts"
 import { bedOf, channelOf, STAGE } from "../channel.ts"
 import { waterIndex } from "../rivers.ts"
 import { checkBedDry } from "./rail-bed.ts"
-
-/** Monzone station. */
-const STATION = { x: -493.8, y: 436.9 }
-
-/** The track with a point within 4 km of Monzone station; channel.map-test.ts checks all of the map's. */
-const HERE = MAP.rail.filter(({ pts }) =>
-  pts.some((_, k) => k % 2 === 0 && Ops.hypot(pts[k]! - STATION.x, pts[k + 1]! - STATION.y) < 4000),
-)
+import { HERE, STATION } from "./station.ts"
 
 // Regression: the bed under the track was the rail bed the map build lays across a stream and the bank it raises beside it,
 // so the water stood on the track, and on the bed's edge beside two of its culverts even at the mean flow.
@@ -64,43 +55,6 @@ test("channel: a stream whose surface runs 2 m under the ground by Monzone stati
     dry++
   }
   assert.ok(dry > 20, `${dry} vertices`)
-})
-
-// Regression (issue #21): the culvert under the track was `depth` under the rail bed, but a ditch by
-// Luni station (503040141) drains 4.4 km² in 2 m: its record flood stood 1.87 m deep, 0.5 m over a
-// culvert 1 m under the rail bed, and the water stood on the track at 1.72 m³/s per km².
-test("channel: a stream of 4.4 km² in 2 m crossing the track by Monzone station runs under it in a culvert as deep as its record flood: the rail bed stays dry at 1.72 m³/s per km²", () => {
-  const streams: Array<Water> = []
-  eachTile(STATION.x - 2000, STATION.y - 2000, STATION.x + 2000, STATION.y + 2000, ({ vectors }) =>
-    vectors.water.items.forEach((w) => {
-      if (w.w <= 2 && !streams.some((o) => o.id === w.id)) streams.push(w)
-    }),
-  )
-  let crossings = 0
-  for (const piece of streams) {
-    const fill = { ...piece, w: 2, depth: 1, area: piece.area.map(() => 4.4) }
-    const floor = bedOf(fill)
-    const index = waterIndex([{ ...fill, floor }], [])
-    for (let k = 0; k < fill.z.length; k++) {
-      const x = fill.pts[2 * k]!,
-        y = fill.pts[2 * k + 1]!
-      const onTrack = HERE.some(({ pts, tunnel, bridge }) =>
-        tunnel !== true && bridge !== true
-          ? Array.from({ length: pts.length / 2 - 1 }, (_, i) =>
-              segDist2(x, y, pts[2 * i]!, pts[2 * i + 1]!, pts[2 * i + 2]!, pts[2 * i + 3]!),
-            ).some(({ d2 }) => d2 < 2 * 2)
-          : false,
-      )
-      if (!onTrack) continue
-      crossings++
-      assert.equal(
-        index.at(x, y, atGrade(x, y), 1.72),
-        undefined,
-        `water on the rail bed at (${x}, ${y})`,
-      )
-    }
-  }
-  assert.ok(crossings >= 2, `${crossings} crossings`)
 })
 
 // Regression (issue #21): the Magra is one OSM way of 25 m carrying 1,664 km² into a polygon 170 m
