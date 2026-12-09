@@ -86,6 +86,7 @@ const assembled = async () => {
       lines: world.lines,
       platforms: world.platforms,
       clear: world.clearReport,
+      offTrack: src.offTrack,
       blockedCells: world.blockedCells,
       shoreWalls: built.walls.shore.length / 4,
       trees: built.trees.length / 3,
@@ -172,6 +173,10 @@ console.log({
     roadName: (i) => map.roads[i]!.name ?? String(map.roads[i]!.id),
     roadId: (i) => map.roads[i]!.id,
   }),
+  // the roads moved off the track beside them (road-off-track.ts): OSM id, how far and where it stood
+  offTrack: report.offTrack.map(
+    (m) => `${m.road}: ${m.moved.toFixed(2)} m from (${m.at.map((v) => v.toFixed(0)).join(", ")})`,
+  ),
   // the terrain lowered under the bridges' decks (deck-ground.ts): nodes, and the deepest cut, m
   decks: { nodes: report.decks.nodes, deepest: +report.decks.deepest.toFixed(2) },
   // the bridges' parapets (parapets.ts): their walls, and the bridges whose parapets close over a road on another level

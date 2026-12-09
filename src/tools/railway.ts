@@ -85,6 +85,26 @@ export const terminiOf = (
   return out
 }
 
+/**
+ * Whether each rail piece runs a line (`findLines`): running track, not a loop or siding. The same
+ * answer `layRailway` gives (`kindsOf`) from the pieces' vertices alone, before their profiles.
+ */
+export const onLine = (
+  rail: ReadonlyArray<{ readonly r: RailF; readonly pts: ReadonlyArray<number> }>,
+  terminal: (x: number, y: number) => boolean,
+  ends: ReadonlyArray<RouteEnd>,
+  routes: ReadonlyArray<ReadonlyArray<number>>,
+): Array<boolean> => {
+  const shipped = rail.map(({ r, pts }) => ({
+    pts,
+    z: Array.from({ length: pts.length / 2 }, () => 0),
+    way: r.id,
+  }))
+  return kindsOf(shipped, findLines(shipped, terminal, terminiOf(rail, ends), routes)).map(
+    (k) => k === undefined,
+  )
+}
+
 /** Where line l's vertex `vertex` of rail piece `piece` lies along it, or undefined off it. */
 const lineS = (
   lines: ReadonlyArray<LineOut>,

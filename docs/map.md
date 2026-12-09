@@ -2568,6 +2568,30 @@ the pieces where tracks meet (`rail-graph.ts`).
   tunnel, though OSM tags none, and is then an underpass like any other. One does: the farm track
   205932314, 17.7 m at layer −1 under the Genova–Pisa's bank east of the Magra, which the build drew
   across both tracks at grade between their vertices, with no level crossing.
+- **A road OSM draws too near the track** (`moveOffTrack` in `road-off-track.ts`, in `readSources`
+  once the roads' widths, the platforms and the conflated rail are final, before the buildings are
+  cut by the roads and before any profile: the ground then follows the moved line). Each traffic
+  road's lanes (`laneOffset` either side, sampled every 0.5 m along each segment) that come within
+  2.8 m (`RAIL_CLEAR`) of at-grade running track (the pieces on a line, not a loop or siding;
+  `onLine` in `railway.ts` gives `layRailway`'s answer from the vertices) move away from the nearest
+  track point, square to the track, by the shortfall to 3.0 m (`MARGIN` 0.2 m: the shipped
+  coordinates are rounded to 0.1 m), both ends of the segment by its greatest shortfall; a vertex
+  two roads share moves with both (up to 8 rounds; the clearance rule's throw guards what is
+  left). What the clearance rule and the graph leave alone
+  stays: paths, tracks and private roads; a lane on a platform; a lane over 2 m (`LEVELS`) above or
+  under the track's ground on the DTM (a bridge over a cutting); a level crossing's box (15 m
+  from its nodes, on its road or within its verges) and a road meeting the rail, at a node or
+  across it over a tunnel or under a bridge, within 15 m of the meeting (its vertices there stay);
+  and the tip of a dead end within 2.8 m of the track, which the graph drops. A bridge or tunnel
+  is checked only within 2 m of its ends (`RAMP`), where the deck has not climbed a level; there its
+  end vertex alone moves. Plan data cannot tell which of those the profile leaves low: three
+  bridge ends whose lanes the clearance rule passes (it sees the deck 2 m or more above the track)
+  move 0.5–2.1 m too, 81523377, 85857553 and 169450417. On Lunigiana it moves 14 roads: the 5 with
+  an offending lane, 3 that share a vertex with them and the 3 bridge ends with the road each
+  shares a vertex with (table in [section
+  9](#9-the-railway-railwayts-platformsts-rail-clearts)); Cesena's build is unchanged
+  (`47be6034e12458cf`). The build prints them as `offTrack`: the OSM id, how far the farthest
+  vertex went and where it stood.
 - **No short segments**: a vertex no other line or piece shares (OSM's other
   vertices only carried its drawing) is dropped where it lies under 2 m from a kept neighbour,
   unless that moves the line more than 0.25 m. On the 0.1 m grid a short segment's heading is
@@ -4110,7 +4134,28 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   for its 44 m, Via Riolo's 0.12 m for its 182 m and a service road's by Gassano 0.15 m for its 153
   m.
 
-  | Road | Nearest its verge came | Verge (was) |
+  A lane the rule would stop the build for is first moved off the track, before the roads are
+  profiled and cored into the terrain (`moveOffTrack` in `road-off-track.ts`, run by `readSources`
+  once the platforms are read; [section 4](#4-the-rail-on-the-ctr) has its steps). It exists for
+  Pontremoli's part, where OSM draws the SS62 (way 61544012, primary, 2 lanes) 2.5–5 m beside the
+  Parma–La Spezia line for 100 m at the station, behind a wall: Regione Toscana's 2023 orthophoto
+  puts its middle 8–10 m from the first track, so OSM's line sits 3–4 m too far east, and no CTR
+  2019 sheet maps the town to move the rail instead. In the part's build 11 lanes of 5 roads came
+  within 1.6–2.75 m of the track (the SS62 at (−19497, 23714)–(−19520, 23753); 697287835, 81987566
+  and 964421686, the Viale dei Mille and its service road, at (−19644, 24142)–(−19670, 24224); and
+  the start of the bridge 285979342 at (−19571, 23880)), and a verge came within 0.3 m of its
+  road's middle; the build threw on the first.
+
+  | Road | Moved | Where |
+  |---|---|---|
+  | SS62 (61544012) | 1.47 m | (−19503, 23722), the station's 100 m |
+  | 697287835 and 81987566, and 964421686 | 1.53 and 1.32 m | (−19660, 24191), (−19670, 24216) |
+  | the junction at the start of bridge 285979342, with 215519481 and 542097006 | 1.67 m | (−19573, 23881) |
+  | 693895184, which shares a vertex with the SS62 | 1.47 m | (−19531, 23766) |
+  | three bridge ends at grade that the clearance rule passes (below): 81523377 with 81523459, 85857553 with 85857577, 169450417 with 169450421 | 2.10, 0.48 and 1.63 m | (−17424, 20704), (−14594, 15007), (−14626, 15233) |
+
+  Verges follow the lanes: the SS62's (1.23 m before) is 2.62 m, Viale dei Mille's 2.44 m.
+
   |---|---|---|
   | Piazza della Liberazione (700763267, service, 7 m), beside Monzone station | 1.92 m | 3.37 m (4.30) |
   | Via Riolo (183923158, tertiary, 4.8 m), along the line from its level crossing | 1.94 m | 2.28 m (3.20) |
@@ -4469,7 +4514,7 @@ matching coordinates.
   buildings within 40 m, off every carriageway (tunnels included), clear of walls, its box's centre
   and corners out of the lakes, the river polygons and the sea (whose shore walls open on the roads
   beside them) and off a beach's sand (on magra-coast 538 spots, the beaches taking 8),
-  with the car's box at least 2.8 m from at-grade running track (the clearance rule) and 1.94 m from
+  with the car's box at least 2.8 m from at-grade running track (the clearance rule, which `moveOffTrack` meets first for the lanes) and 1.94 m from
   a loop or siding (a train's half-width, 1.44 m, plus 0.5 m: a spot by OSM's Gragnola loop stood
   1.4 m from it; measured from the car's centre, the rule kept a spot at (−1645.2, 3301.1) whose
   side stood 2.02 m from Gragnola's through track), and none within 20 m (in a straight line, so
@@ -6002,7 +6047,7 @@ guards) ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catch
 close tracks, a narrow one and one no edge of which comes within 2.2 m of a track walkways, and
 leaves out the ground far under a platform's top; `railway.test.ts` checks the speed limits,
 crossing boxes and stations; `rail-clear.test.ts` narrows a verge beside a track, leaves one at
-another level, in a box or on a platform alone, and throws for a lane.
+another level, in a box or on a platform alone, and throws for a lane; `road-off-track.test.ts` moves a road out to the clearance and leaves one clear, on a platform, over a tunnel, at another level, at a level crossing, a path or a dead end's tip on the track alone, and moves a bridge's end at grade but not its deck.
 `src/sim/map/__tests__/railway.map-test.ts` checks `MAP.railway`, per line: each line runs terminal
 to terminal or to its terminus, its pieces sharing their end vertices bit-identically, every running
 piece on one (today the seven: Lucca–Aulla from the outline at Pieve San Lorenzo to its terminus at
