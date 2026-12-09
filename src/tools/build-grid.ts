@@ -96,22 +96,29 @@ export const uncarvedGrid = (dem: Dem): Grid => {
 
 /**
  * Whether the ground at (x, y) is the water's, which the roads' and the rail's claims never write: roads may claim river banks
- * but never the water itself: a wide stream's anywhere, and a narrow one's under a road bridge's deck, between its ends, where
- * no road stands on the ground (at grade it runs in the road's culvert; under the rail the channel dips under the bed,
- * channel.ts). An approach road's core reaches its full width past its end, under the bridge: at Pognana the SP41's filled a 2 m
+ * but never the water itself: a wide stream's anywhere but at its culvert under at-grade track, and a narrow one's under a
+ * road bridge's deck, between its ends, where no road stands on the ground (at grade it runs in the road's culvert; under the
+ * rail the channel dips under the bed, channel.ts). An approach road's core reaches its full width past its end, under the bridge: at Pognana the SP41's filled a 2 m
  * stream's bed under its 12 m bridge to the deck, and the spate stood on it.
  */
 export const wetOf = (
   water: ReadonlyArray<Pick<WaterF, "w" | "pts">>,
   decks: GridInput["decks"],
-  _cell: number,
+  cell: number,
 ): ((x: number, y: number) => boolean) => {
   const wet = segIndex<null>(),
     narrow = segIndex<null>(),
+    culverts = segIndex<null>(),
     under = segIndex<{ readonly first: boolean; readonly last: boolean }>()
-  for (const w of water)
+  // Where at-grade track crosses a stream (they share a `culvert:` vertex), the rail bed holds the ground out to the corners of
+  // the cells the track runs through: its half width and a cell's diagonal.
+  for (const w of water) {
     if (w.w >= 4) wet.addLine(w.pts, w.w / 2 + 1, null)
     else narrow.addLine(w.pts, w.w / 2 + 1, null)
+    for (const v of w.pts)
+      if (v.id?.startsWith("culvert:") === true)
+        culverts.add(v.x, v.y, v.x, v.y, 2 + cell * Math.SQRT2, null)
+  }
   for (const { pts, half } of decks)
     for (let i = 0; i + 1 < pts.length; i++) {
       const a = pts[i]!,
@@ -126,7 +133,8 @@ export const wetOf = (
     })
     return hit
   }
-  return (x, y) => wet.covers(x, y) || (narrow.covers(x, y) && underDeck(x, y))
+  return (x, y) =>
+    !culverts.covers(x, y) && (wet.covers(x, y) || (narrow.covers(x, y) && underDeck(x, y)))
 }
 
 /** A listed node (`tileByTile`'s `listed`): on land, or the sea's. */
