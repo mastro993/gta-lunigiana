@@ -1,16 +1,14 @@
 // Issue #11's check of the DBT 1:2000 (adapter (c), dbt.ts) on Pontremoli's own inputs (part
 // `pontremoli`, issue #24), as no map is read: the DBT's buildings hold at least 90% of OSM's
 // building centroids in the town, and at least 90% of its units standing on the ground are 1.5–45 m
-// tall. The town is the box x −20700…−19100 by y 23100…24700, round Pontremoli's old centre. The DBT
-// is the files of ISTAT code 045014 in data/raw/rt/dbt2k, which `fetch-rt pontremoli` wrote, and
-// OSM's buildings are the part's extract (data/raw/osm/pontremoli.osm.gz), from `fetch-osm
-// pontremoli`; `pnpm fetch-raw` restores both. A map test: it walks every building of both. It
-// replaces the `pontremoli-town` test region, which held these checks until part 8 existed.
+// tall. The town is the box x −20700…−19100 by y 23100…24700, round Pontremoli's old centre. The
+// DBT is Pontremoli's layers (ISTAT code 045014) in data/raw/rt/dbt2k, which `fetch-rt pontremoli`
+// wrote, and OSM's buildings are the part's extract (data/raw/osm/pontremoli.osm.gz), from
+// `fetch-osm pontremoli`; `pnpm fetch-raw` restores both. A map test: it walks every building of
+// both. It replaces the `pontremoli-town` test region, which held these checks until part 8 existed.
 import assert from "node:assert/strict"
-import { mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs"
-import { tmpdir } from "node:os"
 import { join, relative } from "node:path"
-import { after, type TestContext, test } from "node:test"
+import { type TestContext, test } from "node:test"
 
 import { staticGrid } from "../../sim/collide.ts"
 import { DBT_RESIDUAL, gaussBoagaToLatLon } from "../crs.ts"
@@ -26,21 +24,15 @@ const ROOT = join(import.meta.dirname, "../../..")
 /** The town: x −20700…−19100 by y 23100…24700, as the box and the one rectangle `inRects` takes. */
 const TOWN: Rect = [-20700, 23100, -19100, 24700]
 const RECTS = [TOWN]
-const RAW = join(ROOT, "data/raw/rt/dbt2k")
+const DIR = join(ROOT, "data/raw/rt/dbt2k")
 /**
- * Pontremoli's DBT alone: `fetch-rt` writes every comune's layers into one folder, so the files of
- * its ISTAT code are linked into a folder of their own, which `readDbt` and `ctrRecords` read whole.
+ * The DBT's buildings in the town: `fetch-rt` writes every listed comune's layers into one folder,
+ * and only Pontremoli's (ISTAT 045014) reach the town; this process's REGION is Lunigiana, whose
+ * box is not the town.
  */
-const DIR = mkdtempSync(join(tmpdir(), "pontremoli-dbt-"))
-after(() => rmSync(DIR, { recursive: true }))
-for (const f of readdirSync(RAW).filter((name) => name.startsWith("045014_")))
-  symlinkSync(join(RAW, f), join(DIR, f))
-/** The DBT's buildings, clipped to the town: this process's REGION is Lunigiana, whose box is not. */
 const DBT = readDbt(DIR, TOWN).buildings
 if (DBT.length === 0)
-  throw new Error(
-    `no DBT buildings of 045014 under ${relative(ROOT, RAW)}: pnpm fetch-raw restores them`,
-  )
+  throw new Error(`no DBT buildings under ${relative(ROOT, DIR)}: pnpm fetch-raw restores them`)
 
 /** Asserts that `hit` of `all` is at least the share `min`, and prints it. */
 const atLeast = (t: TestContext, what: string, hit: number, all: number, min: number): void => {
