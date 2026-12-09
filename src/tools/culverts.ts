@@ -1,5 +1,5 @@
-import { type Clip, lineVertices, toPlay, WATERCOURSES, type WaterF } from "./features.ts"
 // The culverts `extractWater` drops, found again for the catchments to burn (issue #24).
+import { type Clip, lineVertices, toPlay, WATERCOURSES, type WaterF } from "./features.ts"
 import type { V } from "./geometry.ts"
 import { type Osm } from "./osm.ts"
 import { clipBeyond } from "./play-area.ts"
