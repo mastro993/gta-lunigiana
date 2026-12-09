@@ -215,9 +215,10 @@ test("water: the Bagnone, the Redivalle and the Acquetta take their measured wid
   )
 })
 
-// Issue #23: the Taverone runs in the river's bed up to 720 m of mean ground and is a named stream's
-// above; the Rosaro's streams are wooded torrents up to 1,026 m and named streams' above. Each pair
-// is the two ways either side of a threshold of water-sizes.ts, with its mean ground.
+// Issue #23: the Taverone runs in the river's bed from 32 km of watercourse draining into it and is
+// a named stream's above; the Rosaro's streams are wooded torrents up to 1,026 m of mean ground and
+// named streams' above. Each pair is the two ways either side of a threshold of water-sizes.ts,
+// with what the threshold reads: the Taverone's km of watercourse, the Rosaro's mean ground.
 test("water: the Taverone and the Rosaro above Bagnone's seam and y 13000 take their measured widths by reach", () => {
   const size = (id: number) => {
     const o = WHOLE.water.find((v) => v.id === id)
@@ -226,14 +227,16 @@ test("water: the Taverone and the Rosaro above Bagnone's seam and y 13000 take t
   const river = [7, 7, 2.5],
     wooded = [6, 4, 1.5],
     named = [4, 3, 1]
-  // Taverone: 790836628 (706.8 m, 7.0 km²) above the road's boulder bed, 790836648 (734.4 m, 6.3 km²).
+  // Taverone: 790836628 (34.3 km, 7.0 km²) above the road's boulder bed, 790836648 (29.6 km, 6.3 km²)
+  // above the Canale Ferneda's mouth, the ways nearest the threshold either side.
   assert.deepEqual([size(790836628), size(790836648)], [river, named])
-  // Taverone, the east branch: 790837480 (706.4 m, 3.9 km²), 790837481 (745.8 m, 3.4 km²).
-  assert.deepEqual([size(790837480), size(790837481)], [river, named])
-  // Taverone: its gravel reach 790837385 (447.4 m, 21.6 km²), the branch 790836434 (389.4 m, 16.7 km²
-  // under canopy, a limit: the mean ground parts no branch from the other), a head 790836854 (1,119 m).
+  // Taverone, its east branch at Comano: 790837413 (68.2 km, 15.7–16.4 km²) below the Torrente
+  // Luscignano's mouth, 790837435 (26.7 km, 6.2–6.3 km²) above it, under closed canopy.
+  assert.deepEqual([size(790837413), size(790837435)], [river, named])
+  // Taverone: its gravel reach 790837385 (88.6 km, 21.6 km²), the branch 790836434 (62.3 km, 16.7
+  // km² under canopy, a limit: it drains as much as 790837413's open bed), a head 790836854 (6.6 km).
   assert.deepEqual([size(790837385), size(790836434), size(790836854)], [river, river, named])
-  // Rosaro: 790403970 (1,006.2 m, 5.4 km²) wooded, 790403977 (1,046.6 m, 3.4 km²) a named stream's.
+  // Rosaro: 790403970 (1,006.2 m, 5.4 km²) wooded, 790403977 (1,046.6 m, 1.7 km²) a named stream's.
   assert.deepEqual([size(790403970), size(790403977)], [wooded, named])
   // Rosaro: 790403888 (716.7 m, 12.8 km²) wooded, the head 790403967 (1,097.7 m).
   assert.deepEqual([size(790403888), size(790403967)], [wooded, named])
@@ -384,7 +387,7 @@ test("water: the Magra and the Taverone bring their heads: the Magra comes into 
       (_, k) => k > 0 && main.pts[2 * k - 2]! > -4500 && main.pts[2 * k]! <= -4500,
     ),
   )
-  assert.ok(Math.abs(taverone - 67.9) < 1.5, `the Taverone crosses x -4500 with ${taverone} km²`)
+  assert.ok(Math.abs(taverone - 67.9) < 0.5, `the Taverone crosses x -4500 with ${taverone} km²`)
   // It rises in play: its head is a rivulet under 0.1 km², not an entry, and no piece of it starts
   // on the outline's cut with an area.
   const heads = named("Torrente Taverone").filter((w) => w.area[0]! < 0.1)
@@ -395,10 +398,7 @@ test("water: the Magra and the Taverone bring their heads: the Magra comes into 
   // 82.5 while the map's 4 m grid drained 3.4 km² of the land by its entry out across the box's
   // edge, which OFF_MAP's entries left out before Bagnone's part.
   const end = main.area.at(-1)!
-  assert.ok(
-    Math.abs(end - 86.7) < 2 && end < 87.2 + 2,
-    `the Taverone drains ${end} km² 1.3 km above its mouth`,
-  )
+  assert.ok(Math.abs(end - 86.7) < 2, `the Taverone drains ${end} km² 1.3 km above its mouth`)
   // The 10 m DTM's D8 gives 930.5 km² at y 3900, where the Magra left the play area before
   // Sarzana's part made it a seam (issue #20; the gauge at Calamazza, a little downstream, 932 by
   // sources not checked). It read 918.0 while OFF_MAP left out the ground the grid's edge drains out

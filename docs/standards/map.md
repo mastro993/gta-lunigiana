@@ -42,10 +42,11 @@ never compares a change's map with the map before it, so these runs are yours.
 - Place hand-made tables (`STONE_CORES`, `LANDMARKS`, stream widths, district discs) on
   orthophotos and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's
   mean ground (the Bardine's, the Bardinello's, the Osca's, the Penolo's and the Amola's in
-  `water-sizes.ts`), takes the ways either side of its threshold into a widths test of
-  `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a rebuild that
-  moves a way's mean ground across it (the Bardinello's gorge pair sits 1.3 and 1.7 m from its
-  267 m).
+  `water-sizes.ts`) or on the km of watercourse draining into it (the Taverone's, where a mean
+  ground parts no branch from the other), takes the ways either side of its threshold, the nearest
+  on each branch it cuts, into a widths test of `src/sim/map/__tests__/water.map-test.ts`: nothing
+  else shows a typo in it, or a rebuild or a new extract that moves a way across it (the
+  Bardinello's gorge pair sits 1.3 and 1.7 m from its 267 m).
 - `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it. Fetch again
   (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to change the
   inputs on purpose: OSM returns current edits, so the map moves. Then run `pnpm pin-raw` and
