@@ -1909,7 +1909,8 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   the street lamps (`streetLamps()`), so the glow and the light pool read one list: 241 on this
   map, 67 at Aulla Lunigiana, 60 at Santo Stefano di Magra, 45 at Vezzano Ligure, 22 at Sarzana, 10
   at Minucciano-Pieve-Casola, 8 at each of Monzone, Equi Terme and Gragnola, 6 at
-  Fivizzano-Gassano, 4 at Arcola and 3 at Fivizzano-Rometta-Soliera (2026-11-22, each counted at
+  Fivizzano-Gassano, 4 at Arcola and 3 at Fivizzano-Rometta-Soliera (2026-11-22; with Pontremoli's part 333, 43 of
+  them at Pontremoli, 21 at Villafranca-Bagnone and 14 at Filattiera, 2026-12-09; each counted at
   its nearest station; 40 on 2026-11-07, with Fosdinovo's part, all at the five from
   Minucciano-Pieve-Casola to Fivizzano-Gassano, as many each as now; 24 on lucido alone).
 - **Near the chunk only.** A chunk's tests ask only what is near them: the boxes are bucketed by
