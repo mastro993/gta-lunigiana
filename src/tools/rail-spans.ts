@@ -7,7 +7,7 @@
 // streams) gets a vertex both share, so every crossing at grade is a shared vertex (rail.map-test.ts),
 // and a stream OSM ends at the track, where its culvert under it begins, stops clear of the track.
 import { inPolygon, splitIn, type Polygon } from "./ctr-rail.ts"
-import { arcLengths, crossings, pointAt, type V } from "./geometry.ts"
+import { arcLengths, crossings, pointAt, pointInRing, type V } from "./geometry.ts"
 import { insertOn } from "./rail-match.ts"
 import { segIndex } from "./spatial-index.ts"
 
@@ -248,7 +248,79 @@ export const spanned = (
   lines: ReadonlyArray<ReadonlyArray<V>>,
   crossed: ReadonlyArray<{ readonly pts: ReadonlyArray<V>; readonly half: number }>,
   bridged: (x: number, y: number) => boolean,
-): Array<Polygon> => squaresWhere(lines, crossed, (c) => bridged(c.x, c.y))
+): Array<Polygon> => [
+  ...squaresWhere(lines, crossed, (c) => bridged(c.x, c.y)),
+  ...runningOn(lines, crossed, bridged),
+]
+
+/** How far along a line the bridge over a crossing reaches on at most, in units of the crossed line's `half`. */
+const RUN_ON = 4
+/** Where `runningOn` measures how far the track stands off the line, m along the track. */
+const RUN_STEP = 0.1
+/** A strip `runningOn` adds is this wide, m, and reaches this far back into the square it continues, m. */
+const STRIP = 1,
+  OVERLAP = 0.5
+
+/**
+ * Where the line a CTR bridge spans runs on beside the track after it crosses (the Fosso dell'Ardoglia crosses the Pontremolese's
+ * bridge at 58° at (−21008, 23950) and then runs 1.8 m south of the track), a strip along the track from where the crossing's
+ * square (`squaresWhere`) ends to where the track stands `half` m off the whole line: the square reached 6.9 m on, and the
+ * track beyond it stood 1.0 m over the protected bed's cell. The strip stops at RUN_ON times `half`, and only continues
+ * a square it outruns by 0.25 m or more.
+ */
+const runningOn = (
+  lines: ReadonlyArray<ReadonlyArray<V>>,
+  crossed: ReadonlyArray<{ readonly pts: ReadonlyArray<V>; readonly half: number }>,
+  bridged: (x: number, y: number) => boolean,
+): Array<Polygon> =>
+  crossed.flatMap(({ pts, half }) => {
+    const near = segIndex<null>()
+    near.addLine(pts, half, null)
+    const s = arcLengths(pts)
+    return lines.flatMap((line) => {
+      const ls = arcLengths(line)
+      return crossings(line, pts).flatMap((c) => {
+        if (!bridged(c.x, c.y)) return []
+        const { tx, ty } = pointAt(pts, s, c.sb)
+        const square = [
+          [-2 * half, -half],
+          [2 * half, -half],
+          [2 * half, half],
+          [-2 * half, half],
+        ].flatMap(([a, b]) => [c.x + tx * a! - ty * b!, c.y + ty * a! + tx * b!])
+        const strips: Array<Polygon> = []
+        for (const way of [1, -1]) {
+          let inSquare = true,
+            out = 0,
+            d = 0
+          for (
+            ;
+            d < RUN_ON * half && c.sa + way * d >= 0 && c.sa + way * d <= ls.at(-1)!;
+            d += RUN_STEP
+          ) {
+            const p = pointAt(line, ls, c.sa + way * d)
+            if (inSquare && !pointInRing(p.x, p.y, square)) [inSquare, out] = [false, d]
+            if (!near.covers(p.x, p.y)) break
+          }
+          // d: where the track clears the line; out: where it left the square.
+          if (inSquare || d < out + 0.25) continue
+          // The strip: the track's points from a little inside the square to where it clears the line, STRIP wide.
+          const left: Array<[number, number]> = [],
+            right: Array<[number, number]> = []
+          const stops = [out - OVERLAP]
+          while (stops.at(-1)! + 2 < d) stops.push(stops.at(-1)! + 2)
+          stops.push(d)
+          for (const at of stops) {
+            const p = pointAt(line, ls, c.sa + way * Math.max(0, at))
+            left.push([p.x - (p.ty * STRIP) / 2, p.y + (p.tx * STRIP) / 2])
+            right.push([p.x + (p.ty * STRIP) / 2, p.y - (p.tx * STRIP) / 2])
+          }
+          strips.push([[...left, ...right.toReversed()].flat()])
+        }
+        return strips
+      })
+    })
+  })
 
 /** A square about each crossing of `lines` with each of `crossed` that `keep` says, reaching `half` across it (twice that along it). */
 const squaresWhere = (

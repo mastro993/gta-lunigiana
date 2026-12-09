@@ -209,13 +209,13 @@ test("clearOfTrack drops a stub within reach all along and cuts back the line it
 test("spanned: a CTR bridge reaches on until the track is `half` m off the whole line it spans, where that runs on beside it", () => {
   const track = [v(0, 0), v(100, 0)]
   const ctr = (x: number, y: number) => x >= 40 && x <= 50 && Math.abs(y) < 3
-  const polygons = spanned([track], [{ pts: [v(45, 20), v(45, -1.8), v(80, -3)], half: 8.66 }], ctr)
+  const polygons = spanned([track], [{ pts: [v(45, 20), v(45, -1.8), v(60, -3)], half: 8.66 }], ctr)
   const line = [...track]
   cutAtBridges(line, [{ id: 1, bridge: false, tunnel: false }], polygons, none, empty())
   const ends = line.filter((p) => p.id?.startsWith("afe:") === true).map((p) => p.x)
-  // West of the crossing the square's reach, east of it where the track clears the stream's end (80, −3) by 8.66 m.
+  // West of the crossing the square's reach, east of it where the track clears the stream's end (60, −3) by 8.66 m.
   assert.ok(Math.abs(ends[0]! - 36.5) < 0.6, `${ends[0]}`)
-  assert.ok(Math.abs(ends[1]! - (80 + Math.sqrt(8.66 ** 2 - 9))) < 0.1, `${ends[1]}`)
+  assert.ok(Math.abs(ends[1]! - (60 + Math.sqrt(8.66 ** 2 - 9))) < 0.1, `${ends[1]}`)
 })
 
 // Regression: the CTR maps the ballast on a bridge over the Fosso di Rubiana where
