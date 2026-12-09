@@ -1,7 +1,8 @@
 /**
  * Each river and stream as a channel: per vertex its bed, its grade and the two coefficients that
  * turn the catchment's discharge per km² (`specificDischarge`) into the water's depth and mean
- * speed there. The channel is as wide as the water (`Water.w`); its bed is the terrain drawn under
+ * speed there. The channel is as wide as the water (`Water.w`), and where a river polygon draws it
+ * wider (`Water.span`, per vertex) the depth and the speed read that width; its bed is the terrain drawn under
  * its centreline, which the map build carves `depth`/2 under the built surface `z` (the 4 m terrain
  * lies up to 0.8 m off that under the narrow streams), except under an at-grade road, where it
  * stays `depth`/2 under the culvert's dip, and under the track, out to the water's own reach past
@@ -169,8 +170,8 @@ export const bedOf = (water: Water | Omit<Water, "floor">): Array<number> => {
   return bed
 }
 
-/** The grade (the surface's fall over ±GRADE_WINDOW m, as a share) and the depth at 1 m³/s per km² (`stage` × q^STAGE) of `water` per vertex. */
-const stagesOf = ({ pts, z, w, area }: Omit<Water, "floor">) => {
+/** The grade (the surface's fall over ±GRADE_WINDOW m, as a share) and the depth at 1 m³/s per km² (`stage` × q^STAGE) of `water` per vertex, over its flow width: `Water.span`, else `w`. */
+const stagesOf = ({ pts, z, w, area, span }: Omit<Water, "floor">) => {
   const n = pts.length / 2
   const s = new Float64Array(n)
   for (let i = 1; i < n; i++)
@@ -183,7 +184,7 @@ const stagesOf = ({ pts, z, w, area }: Omit<Water, "floor">) => {
   })
   const stage = Float64Array.from(grade, (g, i) => {
     const held = Math.min(GRADES.max, Math.max(GRADES.min, g))
-    return Ops.pow((ROUGH * area[i]!) / (w * Ops.pow(held, GRADE)), STAGE)
+    return Ops.pow((ROUGH * area[i]!) / ((span?.[i] ?? w) * Ops.pow(held, GRADE)), STAGE)
   })
   return { grade, stage }
 }
@@ -195,6 +196,8 @@ export const channelOf = (water: Water): Channel => {
     grade,
     bed: Float64Array.from(water.floor),
     stage,
-    speed: Float64Array.from(stage, (k, i) => (k > 0 ? water.area[i]! / (water.w * k) : 0)),
+    speed: Float64Array.from(stage, (k, i) =>
+      k > 0 ? water.area[i]! / ((water.span?.[i] ?? water.w) * k) : 0,
+    ),
   }
 }

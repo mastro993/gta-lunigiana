@@ -194,6 +194,12 @@ export interface Water {
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
   readonly area: ReadonlyArray<number>
+  /**
+   * The width the water spreads over per vertex (m), where a river polygon draws it wider than `w`
+   * (the build's `flowWidths`); none when no vertex is widened, and `w` is the flow width. The
+   * depth and the current read it, the carve and the reach `w`.
+   */
+  readonly span?: ReadonlyArray<number>
   /** The bed's elevation per vertex (m a.s.l.), baked by the build from the terrain under it (`bedOf` in src/sim/water/channel.ts). */
   readonly floor: ReadonlyArray<number>
 }

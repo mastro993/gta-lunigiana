@@ -9,11 +9,12 @@ import { OFF_MAP } from "../../../tools/build-terrain.ts"
 import { pointInRing as inRing } from "../../../tools/geometry.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
 import { PARTS } from "../../../tools/region.ts"
+import { polygonWidth } from "../../../tools/water-span.ts"
 import { PERCH } from "../../../tools/water.ts"
-import { MEAN } from "../../__tests__/flows.ts"
+import { MEAN, SPATE } from "../../__tests__/flows.ts"
 import { meets } from "../../body.ts"
 import { fillPolygon, inRings, segDist2, segmentDistance } from "../../collide.ts"
-import { SEA_LEVEL, STAGE } from "../../water/channel.ts"
+import { channelOf, SEA_LEVEL, STAGE } from "../../water/channel.ts"
 import { waterIndex } from "../../water/rivers.ts"
 import { terrainZ } from "../ground.ts"
 import { MAP, outlineDistance, wallsNear } from "../index.ts"
@@ -276,10 +277,12 @@ test("water: the Torrente Parmignola and the Luni plain's canals take their meas
 
 // Issue #21: the Magra's estuary (OSM relation 21151807, water=river) is wide water across its
 // polygon: 24 sections 250 m apart along the Magra's line below y −8183, square to the line, read
-// 124-340 m (median 170 m) from the polygon's edges. The line keeps the Magra's 25 m (`w` is one
-// number a way, and the Magra is one way from Aulla to the sea): the polygon carries the water across
-// it at the line's level, as it does the Vara's and the Magra's on the plain above.
-test("water: the Magra's estuary is 124-340 m across its polygon, its line the river's 25 m", () => {
+// 124-340 m (median 170 m) from the polygon's edges. The line keeps the Magra's 25 m for its carve
+// and its reach (`w` is one number a way, and the Magra is one way from Aulla to the sea), while
+// the water's depth and current read the flow width its vertices in the polygon carry (`Water.span`,
+// src/tools/water-span.ts): the widest circle of the polygon that holds the vertex, less its
+// islands.
+test("water: the Magra's estuary is 124-340 m across its polygon, its line the river's 25 m, its vertices' flow width the polygon's", () => {
   const magra = WHOLE.water.find((w) => w.id === 23497642)!
   const index = WHOLE.water.indexOf(magra)
   const polygons = WHOLE.areas.filter((a) => a.kind === "river" && a.waters?.includes(index))
@@ -318,6 +321,81 @@ test("water: the Magra's estuary is 124-340 m across its polygon, its line the r
   assert.ok(widths.length >= 20, `${widths.length} sections`)
   assert.ok(Math.min(...widths) > 100 && Math.max(...widths) < 360, `${widths} m`)
   assert.ok(median > 150 && median < 200, `median ${median} m`)
+  // The flow width of the Magra's vertices where it drains 1,640 km² and over, the estuary's: 47
+  // vertices, 131-343 m, 221 m at the median (the polygon's 170 m chord and its islands' share), never
+  // under the line's 25 m.
+  const spans = magra.area.flatMap((area, k) =>
+    area >= 1640 && (magra.span?.[k] ?? magra.w) > magra.w ? [magra.span![k]!] : [],
+  )
+  const spanMedian = [...spans].sort((p, q) => p - q)[Math.floor(spans.length / 2)]!
+  assert.ok(spans.length >= 40, `${spans.length} vertices in the estuary`)
+  assert.ok(spanMedian > 200 && spanMedian < 240, `median flow width ${spanMedian} m`)
+  assert.ok(Math.min(...spans) > 100, `narrowest flow width ${Math.min(...spans)} m`)
+})
+
+// Regression (issue #21): in a 25 m line the Magra's spate (0.6 m³/s per km²) stood 6.76 m deep
+// where it drains 1,664 km², 5.46 m over its bed of −1.3 m at the Ponte della Colombiera, over the
+// decks of the bridges across the estuary (1.0-2.6 m). In its polygon's width it stands 1.6-2.7 m
+// deep (2.05 m at the median): 0.3-1.4 m a.s.l. (0.75 m at the median), under the decks of the
+// estuary's bridges.
+test("water: the Magra's spate in the estuary stands under 1.5 m a.s.l., 1.5-2.8 m deep, where it drains 1,640 km² and over", () => {
+  const magra = WHOLE.water.find((w) => w.id === 23497642)!
+  const ch = channelOf(magra)
+  const levels: Array<number> = [],
+    depths: Array<number> = []
+  magra.area.forEach((area, k) => {
+    if (area < 1640 || (magra.span?.[k] ?? magra.w) <= magra.w) return
+    const depth = ch.stage[k]! * Ops.pow(SPATE, STAGE)
+    depths.push(depth)
+    levels.push(Math.max(ch.bed[k]! + depth, SEA_LEVEL))
+  })
+  assert.ok(levels.length >= 20, `${levels.length} vertices`)
+  assert.ok(Math.max(...levels) < 1.5, `the spate stands ${Math.max(...levels)} m a.s.l.`)
+  assert.ok(
+    Math.min(...depths) > 1.5 && Math.max(...depths) < 2.8,
+    `${Math.min(...depths)}-${Math.max(...depths)} m deep`,
+  )
+})
+
+// The flow width (`Water.span`) is the build's rule for every river polygon alike: a table per
+// vertex, never under the line's `w`, wider only at a vertex in a river polygon of the piece, and
+// where wider the polygon's width there (`polygonWidth`, to 0.1 m), read here on every 5th vertex
+// of the pieces and every vertex of the Magra's.
+test("water: a vertex's flow width is its line's w, or its river polygon's width where that is wider", () => {
+  let checked = 0,
+    widened = 0
+  const polygons = new Map<
+    number,
+    Array<{ rings: ReadonlyArray<ReadonlyArray<number>>; width: (x: number, y: number) => number }>
+  >()
+  WHOLE.areas.forEach((a) => {
+    if (a.kind !== "river" || a.waters === undefined) return
+    const polygon = { rings: a.rings, width: polygonWidth(a.rings) }
+    for (const i of a.waters) polygons.set(i, [...(polygons.get(i) ?? []), polygon])
+  })
+  WHOLE.water.forEach((w, i) => {
+    const mine = polygons.get(i) ?? []
+    if (w.span === undefined) return
+    assert.equal(w.span.length, w.pts.length / 2, `water ${w.id}: a width per vertex`)
+    w.span.forEach((s, k) => {
+      const x = w.pts[2 * k]!,
+        y = w.pts[2 * k + 1]!
+      assert.ok(s >= w.w, `water ${w.id} vertex ${k}: ${s} m under its line's ${w.w} m`)
+      const among = mine.filter((p) => inRings(p.rings, x, y))
+      if (s > w.w) widened++
+      if (s > w.w)
+        assert.ok(among.length > 0, `water ${w.id} vertex ${k} widened outside its polygons`)
+      if (k % 5 !== 0 && w.id !== 23497642) return
+      checked++
+      const widest = Math.max(w.w, ...among.map((p) => p.width(x, y)))
+      assert.ok(
+        Math.abs(s - widest) <= 0.05 + 1e-9,
+        `water ${w.id} vertex ${k}: ${s} m, its polygon's ${widest} m`,
+      )
+    })
+  })
+  assert.ok(widened > 2000, `${widened} vertices widened`)
+  assert.ok(checked > 500, `${checked} vertices checked`)
 })
 
 test("water: catchments grow downstream; the Lucido drains 47 km² where it meets the Aulella, the Rosaro crosses y 13000 with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {

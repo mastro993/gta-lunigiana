@@ -2005,8 +2005,9 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   across its polygon (median 170 m, 24 sections 250 m apart along the Magra's line below y −8183,
   `water.map-test.ts`), but the Magra is one OSM way from Aulla to the sea and `w` one number a way,
   and a reach of 85 m across would pass the tile's halo (`HALO`, 32 m, which a river lies whole in,
-  [water.md](water.md#depth-and-current)), so the line keeps the Magra's 25 m and the polygon carries
-  the water across it at the line's level, as it does above Fornola.
+  [water.md](water.md#depth-and-current)), so the line keeps the Magra's 25 m for its carve and its
+  reach, and the width of its water in the polygon is a table per vertex of its own
+  (`Water.span`, [section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
 
   A way's class comes from its mean LiDAR ground over its vertices (over each piece's, where the
   play area's outline cuts it: before Aulla's part, of the ways sized by their ground, only the
@@ -3046,6 +3047,42 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   reads the river where it runs in it and the lower floor wins, and 2 of the coast's by 3.0 m at
   (−12004, −11800); the L has no river polygon. The map file keeps a lake's `level` and a river
   polygon's `waters`.
+- **The flow width of a river polygon's waterways** (`water-span.ts`, issue #21): the depth and the
+  current of the game's water read, at each vertex of a waterway inside a river polygon, the
+  polygon's width there where it exceeds `w` (`Water.span`, to 0.1 m, none for a piece with no
+  vertex widened), so the Magra, one OSM way of 25 m from Aulla to the sea, carries 1,691 km² into
+  its estuary at the polygon's width and not the line's: a spate (0.6 m³/s per km²) stood 5.46 m
+  deep over a bed of −1.3 m at the Ponte della Colombiera, flooding it (deck 1.5–2.6 m), the
+  service bridge 205066208 and 19 boardwalks over the estuary marsh (decks 1.0–2.2 m), and
+  Sarzana's footbridge 93746068 by 0.11 m; at 221 m (the median of the Magra's 47 vertices there,
+  131–343 m) it stands 2.05 m deep, 0.75 m a.s.l. (1.6–2.7 m deep, 0.3–1.4 m a.s.l.) The carve and the reach keep `w`, since a reach across a polygon would pass
+  the tile's halo (32 m) and `w` carves the channel the polygon's own bed already holds. The width
+  at a point of the polygon is the diameter of the widest circle inside its outer ring that holds
+  it, less the share of that circle that is island (a hole, counted on a 32 × 32 lattice), the
+  circle found by moving its centre uphill on its distance to the ring in steps of 1 to 32 m
+  and back, in 16 directions built from square roots, so every machine gives the same bits. A
+  chord square to the line, the estuary's own 170 m, measured a stream that runs into a polygon from
+  the side as the river's length (450–1,100 m on the Magra's polygon at Aulla), and a circle
+  kept out of the islands took the estuary at 171 m, a spate 1.09 m a.s.l., 0.09–0.11 m over four
+  boardwalks' 1.0 m decks: the water across an island's two channels is the section. A polygon
+  narrower than the line never deepens it (OSM drawing short of the water). The line's output keeps
+  the two samples either side of every crossing of a polygon's outline (`waterLine`), so the width
+  steps at the edge and not over the next segment. The vertices' widths use every river polygon
+  whose waterways include the piece, the widest where two overlap. On Lunigiana 138 of 8,885 pieces
+  carry a table, 9,939 vertices, 2,801 widened, in 16 of the 18 polygons with waterways: the
+  estuary 184 m at the median, the Magra's polygon on the plain 137 m (480 m at the Vara's
+  mouth), the Vara's 141 m, the Aulella's and the Bardine's 76 m, the Taverone's at its mouth 146
+  m, the Calcandola's 14–32 m, the Tassonaro's 19 m; the depth of the water in them falls to
+  0.20–0.57 of the line's at each polygon's median (0.91 in the Canale Lunense's). The change moved
+  no terrain, wall or road: `pnpm map-diff` against the build before it (the integration branch's
+  45e3b1fc) reads 142 water pieces changed, 138 with a table of flow widths and 103 with 167 more
+  vertices at the polygons' edges (4 on the Magra), the surfaces, beds and areas of the rest
+  untouched, and one land-cover cell of 86,356,250, at (−15940, −4808), scrub to pebble (a river
+  line's pebble bed is painted along its vertices, and one rounded to 0.1 m a cell over); Cesena's
+  two Savio pieces change the same way (a table each, 1 more vertex on one), the L none. Lunigiana's build
+  hash is bab0f7b32075ce8f twice, Cesena's 2e887d82a9865b60, the L's 3eac8fd83b2979f9 as before. It clears the 21 bridges of the coast's list but the canal's
+  (`water.map-test.ts`, [Known data limitations](#known-data-limitations)), and Sarzana's
+  footbridge.
 - **The sea beyond the play area** (issues #20 and #21): Sarzana's part grows Lunigiana's box over
   the Gulf of La Spezia, which its mask leaves out of the play area, and the coast's part (#21)
   brings the sea off Marinella and the Magra's mouth, kept in play west of the perpendicular to the
@@ -5295,7 +5332,7 @@ list, ascending, and the feature, whole:
 |---|---|
 | `roads` | the road's line (`RoadLine`): `pts` and `z` (surface elevation per vertex); its attributes are `MAP.roads[id]` |
 | `buildings` | `id` (OSM id, or negative for a survey's: `survey-ids.ts`, [section 3](#3-features-featurests)), `kind`, `name?`, `h` (wall height above `z0`), `z0` (lowest ground under the footprint: the grid at its rings' vertices, as it stood before the paths' approaches, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)), `style`, `ruins?`, `tint`, `outer`, `holes?` |
-| `water` | `id`, `kind` (`river` or `stream`), `name?`, `w` (the water's width), `bed` (the gravel bed's half-width), `depth` (the bed is carved `depth`/2 under `z`), `pts`, `z` (the built water surface per vertex), `area` (the catchment upstream of each vertex, km²), `floor` (baked: the bed under the centreline per vertex, m a.s.l.) |
+| `water` | `id`, `kind` (`river` or `stream`), `name?`, `w` (the water's width), `bed` (the gravel bed's half-width), `depth` (the bed is carved `depth`/2 under `z`), `pts`, `z` (the built water surface per vertex), `area` (the catchment upstream of each vertex, km²), `span?` (the flow width per vertex, m, where a river polygon draws the water wider than `w`: [section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts); none when no vertex is wider), `floor` (baked: the bed under the centreline per vertex, m a.s.l.) |
 | `areas` | `kind` (one of `AREA_KINDS`), `name?`, `rings` (outer first, then holes), a water area's still `level?` (m) or its river's `waters?` (indices into the whole map's water; [section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)), whose pieces lie in every tile the area does; the platforms (`platform`) and walkways (`paved`) are the whole map's last |
 | `barriers` | `kind` (`wall`, `guard_rail`, `cliff`), `pts` |
 
@@ -8217,22 +8254,23 @@ longer lucido:
     −5592), short of the 2 m that would make it a ditch, and meets the wall 4.3 m before the end;
     the left verge of the service road 1149354825 meets the 19 m bridge 1149354824's, 0.6 m under
     its top, 5 m before its end at (−13108, −6415).
-  - The verge of the footbridge 93746068 floods in a spate (`src/sim/__tests__/water.map-test.ts`):
-    closed in OSM (`access=no`, "chiuso", fenced and blocked at its entrances), it runs 305 m
-    straight from Via Aurelia's junction, which the rail's fit holds at 18.1 m, down to the south
-    bank, and stands 0.11 m under the spate at (−17922.5, −2696.9), as the path pass fits the
-    decks before the catchments give the spate's level.
-  - The verges of 21 bridges of the coast's part flood in a spate (the same test; issue #21), after
-    three rounds: the Ponte della Colombiera 162856704 (deck 1.5-2.6 m) and 19 boardwalks and paths
-    over the Magra's estuary marsh (decks 1.0-2.2 m, x −13407…−12130), where the Magra drains
-    1,637-1,664 km² in its 25 m line and a spate (0.6 m³/s per km²) stands 6.76 m deep, at 5.46 m
-    over a bed of −1.3 m; and the service bridge 205066208 (deck 0.6-0.7 m) over the 18 km² canal
-    135653587 by its mouth in the Magra, whose spate stands 1.05 m over a bed of −0.5 m in 4 m, where
-    the NC5 draws its last 300 m 8-24 m across. Round 1, the canals' measured widths, cleared the
-    bridge 108369902 over the same canal; round 2, the estuary polygon's width (median 170 m) for the
-    Magra's line, brings the spate to 1.07 m and clears the Colombiera, not the boardwalks, and a
-    reach of 85 m is past the tile's halo (32 m); round 3, 64 m, the most the halo holds, leaves the
-    Colombiera at 2.74 m over its deck. A fix would split the Magra's one OSM way at the estuary.
+  - The verge of the service bridge 205066208 floods in a spate
+    (`src/sim/__tests__/water.map-test.ts`; issue #21), after three rounds: its deck (0.6–0.7 m)
+    stands over the 18 km² canal 135653587, 120 m above its mouth in the Magra's estuary polygon,
+    whose spate stands 1.05 m over a bed of −0.5 m in the canal's 4 m line, 0.42 m over the deck,
+    where the NC5 draws its last 300 m 8–24 m across (7.1 m would clear it). Round 1, the canals'
+    measured widths (4 m), cleared the bridge 108369902 over the same canal 160 m up; round 2, the
+    estuary polygon's width (median 170 m) for the Magra's line, brought the spate to 1.07 m a.s.l.
+    and cleared the Colombiera 162856704, but a reach of 85 m is past the tile's halo (32 m) and
+    `w` is one number a way; round 3, the flow width of every river polygon's waterways
+    (`Water.span`, [section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)),
+    cleared the Colombiera, the 19 boardwalks and paths over the estuary marsh (decks 1.0–2.2 m, x
+    −13407…−12130; with a width that kept the circle out of the polygon's islands, the spate stood
+    1.09 m a.s.l., 0.09–0.11 m over four decks of 1.0 m; with the islands' share taken off the
+    circle, none) and Sarzana's closed footbridge 93746068 (0.11 m under the spate
+    at (−17922.5, −2696.9) before), and gives the canal's two vertices in the polygon 247 and 280 m,
+    120 m below the bridge, which it does not reach. No rule of the OSM data or the polygons does,
+    and the NC5's channels are not among the raw inputs.
   - Eight passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
     and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
     decks fork off the A12's and the SS1's at a shared vertex and leave their level while the

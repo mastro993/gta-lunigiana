@@ -3348,7 +3348,7 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
   99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
   its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
-  flooded verge of the closed footbridge 93746068; and in `src/render/__tests__`,
+  flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21); and in `src/render/__tests__`,
   `ground.map-test.ts`'s eight passes off their decks:
   - `src/sim/map/__tests__/map.map-test.ts`, `water.map-test.ts`, `rail.map-test.ts`,
     `railway.map-test.ts`, `clearance.map-test.ts`, `levels.map-test.ts`, `carriageways.map-test.ts`

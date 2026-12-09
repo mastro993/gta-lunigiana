@@ -488,3 +488,21 @@ test("waterLine: the samples within reach of the track are kept, and trackNear f
     [0, 46, 48, 50, 52, 54, 100],
   )
 })
+
+// A river polygon's width is read at the vertices inside it (`Water.span`), the line's `w` outside:
+// the samples either side of its edge are kept, or a vertex far from the edge would stretch the
+// polygon's width over the stream's way to it.
+test("waterLine: the samples either side of a river polygon's edge are kept", () => {
+  const [p] = waterProfiles([STREAM], () => 100)
+  const n = p!.x.length
+  const polygon = across(41, 79, { waters: [0] })
+  const inside = (x: number, y: number) => x > 41 && x < 79 && y > -10 && y < 10
+  assert.ok(n > 40)
+  const line = waterLine(STREAM.pts, p!, [], () => false, inside)
+  assert.deepEqual(
+    line.keep.map((k) => p!.x[k]!),
+    [0, 40, 42, 78, 80, 100],
+  )
+  assert.equal(polygon.rings.length, 1)
+  assert.deepEqual(waterLine(STREAM.pts, p!).keep, [0, n - 1])
+})

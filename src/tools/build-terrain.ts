@@ -4,7 +4,8 @@
 // returns, and the DTM when the function in build-map.ts that holds it returns. `finishTerrain`: the
 // grid built tile by tile (build-grid.ts), the paths on it, the catchments on the uncarved grid and
 // the perched water dropped.
-import type { Water } from "../sim/map/index.ts"
+import { inRings } from "../sim/collide.ts"
+import type { Area, Water } from "../sim/map/index.ts"
 import { reachOf, TRACK } from "../sim/map/kinds.ts"
 import { tileByTile, uncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
@@ -40,6 +41,7 @@ import { railTwins, twinBounds } from "./rail-twins.ts"
 import { roadLevels } from "./road-levels.ts"
 import { PIER_DECK } from "./shore.ts"
 import { inAreas, stillLevel, waterAreas, waterLevel } from "./water-areas.ts"
+import { flowWidths, polygonWidth } from "./water-span.ts"
 import {
   BRIDGE_CLEAR,
   capUnderDecks,
@@ -410,6 +412,16 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
 export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: string) => void) => {
   const { water, roads } = src
   const { uncarved, input, crossed } = profiled
+  // Each river polygon's width where its waterways run in it (`flowWidths`), by waterway.
+  const inPolygons = new Map<
+    number,
+    Array<{ rings: Area["rings"]; width: (x: number, y: number) => number }>
+  >()
+  for (const a of src.areas) {
+    if (a.kind !== "river" || a.waters === undefined) continue
+    const polygon = { rings: a.rings, width: polygonWidth(a.rings) }
+    for (const i of a.waters) inPolygons.set(i, [...(inPolygons.get(i) ?? []), polygon])
+  }
   const grid = tileByTile(uncarved, input)
   const nearTrack = trackNear(
     profiled.railLines.map(({ r, pts }) => ({ pts, tunnel: r.tunnel === true })),
@@ -450,9 +462,16 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     decks: grid.decks,
     levels: profiled.levels,
     water: water.map((w, i): Omit<Water, "floor"> => {
-      const line = waterLine(w.pts, input.wp[i]!, drained[i], (x, y) =>
-        nearTrack(x, y, TRACK + reachOf(w)),
+      const polygons = inPolygons.get(i) ?? []
+      const line = waterLine(
+        w.pts,
+        input.wp[i]!,
+        drained[i],
+        (x, y) => nearTrack(x, y, TRACK + reachOf(w)),
+        (x, y) => polygons.some((p) => inRings(p.rings, x, y)),
       )
+      const pts = flatLine(line.pts),
+        span = flowWidths(pts, w.w, polygons)
       return {
         id: w.id,
         kind: w.kind,
@@ -460,9 +479,10 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
         w: w.w,
         bed: w.bed,
         depth: w.depth,
-        pts: flatLine(line.pts),
+        pts,
         z: line.z.map(r1),
         area: line.keep.map((k) => Math.round(drained[i]![k]! * 100) / 100),
+        ...(span === undefined ? {} : { span }),
       }
     }),
   }
