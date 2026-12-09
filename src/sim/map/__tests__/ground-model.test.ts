@@ -110,7 +110,7 @@ test("a road at grade meeting a deck's end reaches no farther under the deck: pa
 // at (−19673, 24212), and the unclassified 81987566 crosses over the bore at grade 8 m higher, 3 m
 // past the mouth: its carriageway reached over the approach's last metres, the ground there blended
 // the two, and a driver's level beside the bore crept from 235.8 to 239.6 m, onto the road over it.
-test("over a tunnel's approach in front of its mouth, a road at grade that meets the approach at neither end of its last segment stops: the ground there is the approach's", () => {
+test("over a tunnel's approach in front of its mouth, a road at grade that meets the approach at neither end of its last segment is another level: a caller nearer the approach's keeps to it", () => {
   // A cutting along x = 0 up to the mouth at (0, 0), 8 m deep; the approach 10 m wide in it, the
   // bore 5 m wide on from the mouth, and a road at grade 8.4 m wide over it along y = 2.
   const terrain = (x: number, y: number) => (y <= 0 && Math.abs(x) <= 6 ? 100 : 108)
@@ -121,6 +121,12 @@ test("over a tunnel's approach in front of its mouth, a road at grade that meets
   assert.equal(atGrade(2.5, -2), 100 + LIFT, "in the approach's carriageway, its own surface")
   assert.equal(groundZ(2.5, -1.5, 100 + LIFT), 100 + LIFT, "beside the bore's end, on its level")
   assert.equal(atGrade(8, 0), 108 + LIFT, "beside the cutting, on the bank: the road over it")
+  const high = groundZ(2.5, -0.5, 108 + LIFT)
+  assert.ok(high > 102 + LIFT, `${high}: on the road over it, its surface still blends`)
+  // A road along the cutting's top, its carriageway over the approach's edge, all along its last segment.
+  const top = road({ w: 8.4, from: [7.5, -40], to: [7.5, 0], z: [108, 108] })
+  const along = scene({ terrain, roads: [approach, bore, top] }).atGrade
+  assert.equal(along(3.5, -30), 100 + LIFT, "30 m before the mouth, on the approach's edge")
   // A road meeting the approach where its last segment starts blends with it there, a junction's.
   const bent = { ...approach, pts: [0, -40, 0, -4, 0, 0], z: [100, 100, 100] },
     side = road({ from: [0, -4], to: [40, -4], z: [101, 101] })
