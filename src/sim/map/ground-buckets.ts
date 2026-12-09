@@ -38,8 +38,8 @@ interface Joint {
 }
 
 /**
- * A tunnel's mouth (x, y) where a road at grade runs into it, and the approach's last segment in
- * front of it, in the mouth's cutting: its way out of the bore (ux, uy, a unit), its length, its
+ * A tunnel's mouth or a deck's end (x, y) where a road at grade runs onto it, and that approach's
+ * last segment in front of it: its way out (ux, uy, a unit), its length, its
  * half-width to its surface's edge (its half and ROAD_PAD), its other end (px, py), its profile at
  * the mouth and at that end (za, zb) and its surface's lift over it.
  */
@@ -161,14 +161,17 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
   /** Whether a bridge's deck ends at road `road`'s vertex `k`. */
   const deckEnd = (road: GroundRoad, k: number) =>
     vertexAt(road.pts, k)!.ends.some((e) => e.road.bridge === true)
-  // Where a road at grade ends at a tunnel's end, its mouth: the approach's last segment, in front of
-  // it (`approachUnder`), in buckets by the box it covers.
+  // Where a road at grade ends at a tunnel's or a deck's end: the approach's last segment, in front
+  // of it (`approachUnder`), in buckets by the box it covers.
   const holds = emptyBuckets<Hold>(BUCKET)
   for (const road of roads) {
     if (road.bridge === true || road.tunnel === true) continue
     const n = road.z.length - 1
     for (const k of [0, n]) {
-      if (!vertexAt(road.pts, k)!.ends.some((e) => e.road.tunnel === true)) continue
+      if (
+        !vertexAt(road.pts, k)!.ends.some((e) => e.road.tunnel === true || e.road.bridge === true)
+      )
+        continue
       const x = road.pts[2 * k]!,
         y = road.pts[2 * k + 1]!,
         next = k === 0 ? 1 : n - 1,
@@ -300,16 +303,19 @@ export const behind = (s: RoadSegment, x: number, y: number): boolean => {
 }
 
 /**
- * The profile of the tunnel's approach in front of its mouth, abeam its last segment (`Hold`), that
- * road at grade `s` reaches over at (x, y) meeting it at neither end of that segment, m a.s.l., and
- * its surface's lift; else undefined. Such a road stands on the cutting's bank or over the bore, on
- * another level than the approach, and the ground model keeps whichever of the two lies nearer a
- * caller's level, as it keeps a deck (`groundZ`): the unclassified 81987566 runs along the top of
- * the SS62's cutting 7 m over it and crosses over its 5.2 m bore 697287834 3 m past its mouth at
- * (−19673, 24212); its carriageway reached over the 10.4 m approach's last 15 m, the ground there
- * blended the two, and a driver's level beside the bore crept from 235.8 to 239.6 m, onto the road
- * over it. Held only as far as the grid's hold round the mouth (`MOUTH`, 5.66 m, in
- * src/tools/grid-claims.ts), it stepped down 1.6 m there.
+ * The profile of the approach to a tunnel's mouth or a deck's end, abeam its last segment (`Hold`),
+ * that road at grade `s` reaches over at (x, y) meeting it at neither end of that segment, m a.s.l.,
+ * and its surface's lift; else undefined. Such a road runs on another level than the approach (on a
+ * cutting's bank, over a bore, beside a ramp onto a deck), and the ground model keeps whichever of
+ * the two lies nearer a caller's level, as it keeps a deck (`groundZ`). The unclassified 81987566
+ * runs along the top of the SS62's cutting 7 m over it and crosses over its 5.2 m bore 697287834 3 m
+ * past its mouth at (−19673, 24212): its carriageway reached over the 10.4 m approach's last 15 m,
+ * the ground there blended the two, and a driver's level beside the bore crept from 235.8 to 239.6
+ * m, onto the road over it. Held only as far as the grid's hold round the mouth (`MOUTH`, 5.66 m, in
+ * src/tools/grid-claims.ts), it stepped down 1.6 m there. By Pontremoli's station the oneways
+ * 215519481 and 542097006 climb beside the SS62 (12 m wide, 2 m lower) onto Via Ai Cappuccini's
+ * bridge 285979342, whose west end lies inside its carriageway: the blend kept a car's wheels 0.89 m
+ * under the deck's top as they came onto it.
  */
 export const approachUnder = (
   s: RoadSegment,
