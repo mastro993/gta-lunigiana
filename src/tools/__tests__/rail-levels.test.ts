@@ -4,6 +4,7 @@ import { test } from "node:test"
 import type { RailF, RoadF, WaterF } from "../features.ts"
 import type { V } from "../geometry.ts"
 import type { Profile } from "../profile-fit.ts"
+import { makeProfiler } from "../profiles.ts"
 import { railLevels } from "../rail-levels.ts"
 
 const v = (x: number, y: number, id?: string): V => (id === undefined ? { x, y } : { x, y, id })
@@ -128,4 +129,42 @@ test("railLevels bounds no rail over a road's tagged tunnel, whose ground is the
     [],
   )
   assert.deepEqual(at.roadBounds([{ item: tunnel }]), [{ x: 75, y: 0, z: 104.6, kind: "max" }])
+})
+
+// Regression: the junction at the west end of Via Ai Cappuccini's bridge 285979342 over the
+// Pontremolese by Pontremoli's station, set at 236.9 m on the ground by the oneway fitted before the
+// bridge, held the deck, straight from it, 3.42 m over the rail where its clearance asked 5.5 m.
+test("railLevels keeps a junction fitted before a road bridge over the rail within the bridge's clearance", () => {
+  // The rail at grade along x 30 at 96 m in a cutting 4 m deep; a lane at grade from x −40 to the
+  // bridge's west end J at x 0, the 40 m bridge over the rail, and the road on from its east end.
+  const track: RailF = { id: 1, pts: [v(30, -50), v(30, 50)] }
+  const lane = road(30, [v(-40, 0, "S"), v(0, 0, "J")])
+  const deck = road(31, [v(0, 0, "J"), v(40, 0, "K")], { bridge: true })
+  const on = road(32, [v(40, 0, "K"), v(80, 0)])
+  const ground = (x: number) => (Math.abs(x - 30) < 6 ? 96 : 100)
+  const levels = railLevels({
+    allRail: [track],
+    roads: [lane, deck, on],
+    water: [],
+    wp: [],
+    ground,
+    zAt: () => 96,
+  })
+  const limits = levels.roadLimits()
+  const { profile, zOf } = makeProfiler(
+    ground,
+    [lane, deck, on].map((piece) => ({
+      piece,
+      grade: 0.225,
+      limits: () => limits.get(piece) ?? [],
+    })),
+  )
+  const spec = { w: 6, rank: 3, grade: 0.15, half: 20, reach: true } as const
+  // The lane first: its fit sets J.
+  profile([{ item: lane, rev: false }], spec, levels.roadBounds([{ item: lane }]))
+  const chain = [deck, on].map((item) => ({ item, rev: false }))
+  profile(chain, spec, levels.roadBounds(chain))
+  const [west, east] = zOf.get(deck)!
+  const over = west! + (east! - west!) * 0.75 - 96
+  assert.ok(over >= 5.5 - 1e-6, `the deck ${over.toFixed(2)} m over the rail`)
 })
