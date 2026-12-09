@@ -92,8 +92,9 @@ const place = (
  * out), then the peaks the HUD names (inside a landmark district of the same name: Sarzana's Monte
  * Grosso, not Fivizzano's, one of five peaks of that name, issue #20), once per place: two of one
  * name within SAME_PLACE are one (OSM has two Argigliano nodes, 198 m apart, and two Monte Borla
- * summits), farther apart two (Sarzana's village Castello and Bagnone's hamlet, 22 km apart, since
- * issue #22: once per name, the hamlet's lower OSM id had taken the village's label).
+ * summits), farther apart two (Sarzana's village Castello and Bagnone's hamlet, 21.1 km apart, since
+ * issue #22: once per name, the hamlet's lower OSM id had taken the village's label; Comano's hamlet
+ * Castello, 11.4 km east of Bagnone's, since issue #23).
  */
 /** How far apart two places of one name may lie and be one, m. */
 const SAME_PLACE = 1000

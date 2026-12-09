@@ -44,6 +44,12 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // 400, passages 140 -> 149, metres 10295 -> 10640, walls 29768 -> 30408, mouths 427 -> 457,
   // housed 105 -> 124, low 214 -> 225; walls were 30450 on the part's build before its streams'
   // widths and the lakes' fix moved the ground over some bores).
+  // Comano's part brought 6 tunnels (none before moved): the SS665's 36 m bore under the spur at
+  // (-2122, 18198) (way 80936380), the only road tunnel; 4 building passages, two of Prota's
+  // (699089029, 699089032), Crespiano's (700792671) and Castello's path (1154306776); and a path at
+  // layer -1 under Cattognana's houses (1162993762). Of their ends 4 are mouths, the SS665's 2
+  // portals and 2 housed; the rest end on another way in the bore (on Bagnone's totals: tunnels 400 -> 406, passages 149 -> 153, metres 10640 -> 10718, walls
+  // 30408 -> 30560, mouths 457 -> 461, portals 42 -> 44, housed 124 -> 126).
   // Pontremoli's part (issue #24) brought 97 tunnels, 42 of them passages, 2570 m and 102 mouths: 32
   // portals more, 7 head walls, 1 buried, 10 housed, 47 low and 5 crowded (looked at drawn in the
   // browser at 8 texels a metre): head walls under the A15's embankment for a secondary road's bore at
@@ -55,15 +61,15 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // under the old towns' houses. The A15's tunnels that end on the box's north edge, y 26000, have no
   // mouth there (a line runs on past the play area's edge).
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 497,
-    passages: 191,
-    metres: 13210,
-    walls: 37843,
-    mouths: 559,
-    portals: 74,
+    tunnels: 503,
+    passages: 195,
+    metres: 13287,
+    walls: 37995,
+    mouths: 563,
+    portals: 76,
     heads: 51,
     buried: 3,
-    housed: 134,
+    housed: 136,
     low: 272,
     crowded: 25,
   })

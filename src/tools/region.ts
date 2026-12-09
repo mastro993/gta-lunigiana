@@ -10,7 +10,8 @@
 //   #13) of its own; a part's Regione Liguria sources are its own anyway (`ligDir`, issue #12).
 // - Parts (issue #3): the Lunigiana map grows one part at a time, each a key, a title and its
 //   rectangles in local metres, on 100 m multiples, and optionally a mask inside them. Today's map
-//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone` and `pontremoli`. The part tools (`rt-index`,
+//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano` and
+//   `pontremoli`. The part tools (`rt-index`,
 //   `pick-sheets`, `pick-lidar`, `coverage`, `footprint-check`), `fetch-rt`, `fetch-lig` and
 //   `fetch-osm` take parts from here, and each part
 //   has an OSM extract of its own (`osmFile`), which the build merges with its region's others'.
@@ -118,12 +119,15 @@ const meet = ([ax, ay, bx, by]: Rect, [cx, cy, dx, dy]: Rect): boolean => {
   )
 }
 
+/** The narrowest strip of play, or of ground beyond it, a mask may leave between two edges, m. */
+const NARROWEST = 2.5
+
 /**
  * Throws, naming the part and the fault, unless its mask (if any) is one simple counter-clockwise
  * ring on 0.1 m lying in its rectangles: at least three vertices, no edge meeting another but at
- * the vertex they share, every stretch of every edge in a rectangle, and no ground outside the
- * rectangles inside it (a gap they leave). Checked on whole
- * decimetres, so the predicates are exact.
+ * the vertex they share, no strip narrower than `NARROWEST` between two edges, every stretch of
+ * every edge in a rectangle, and no ground outside the rectangles inside it (a gap they leave).
+ * Checked on whole decimetres, so the predicates are exact (a strip's width to float precision).
  */
 export const checkMask = ({ key, rects, mask }: Part): void => {
   if (mask === undefined) return
@@ -158,6 +162,26 @@ export const checkMask = ({ key, rects, mask }: Part): void => {
       fail(`folds back at vertex ${(i + 1) % n}`)
     for (let j = i + 2; j < n; j++)
       if ((j + 1) % n !== i && meet(edge(i), edge(j))) fail(`crosses itself: edges ${i} and ${j}`)
+  }
+  // No strip of play, or of the ground beyond it, narrower than the widest vehicle (the truck's
+  // 2.45 m, vehicles.ts) between two edges: the outline walls both its sides, so a needle of
+  // outside in a yard is an invisible wall there (Comano's Cerreto bend, review #16). Two edges
+  // that share no vertex are nearest at an end of one, so each vertex against each edge it does
+  // not end finds them, bar the vertex's own edge, however short, met at the neighbour vertex.
+  for (let k = 0; k < n; k++) {
+    const vx = dm[2 * k]! / 10,
+      vy = dm[2 * k + 1]! / 10
+    for (let j = 0; j < n; j++) {
+      if (j === k || (j + 1) % n === k) continue
+      const [ax, ay, bx, by] = edge(j).map((v) => v / 10) as [number, number, number, number]
+      const dx = bx - ax,
+        dy = by - ay
+      const t = Math.max(0, Math.min(1, ((vx - ax) * dx + (vy - ay) * dy) / (dx * dx + dy * dy)))
+      if ((t === 0 && j === (k + 1) % n) || (t === 1 && (j + 2) % n === k)) continue
+      const d = Math.hypot(ax + t * dx - vx, ay + t * dy - vy)
+      if (d < NARROWEST)
+        fail(`leaves a strip ${d.toFixed(1)} m wide between vertex ${k} and edge ${j}`)
+    }
   }
   for (let i = 0; i < n; i++)
     if (!inRects(rects, mask[2 * i]!, mask[2 * i + 1]!))
@@ -431,7 +455,7 @@ export const PARTS: ReadonlyArray<Part> = [
     // districts.ts) the edge drops its vertices within 30 m and bulges out 20 m beyond the node, 20 m
     // either side along the border, so each plays with 20 m round it (the user's choice, as
     // Belfiore's bend, #17). The east edge stays at x −4500 (the user's choice): Tavernelle,
-    // Taponecco and Varano, 100–180 m east of it, are #23's.
+    // Taponecco and Varano, 100–180 m east of it, are Comano's (#23), which joins it there.
     mask: [
       -13500, 13000, -4500, 13000, -4500, 22007.1, -4531.5, 22077.7, -4565.1, 22099.5, -4749.9,
       22201, -4806.6, 22250.5, -4814.6, 22303.8, -4853.6, 22313, -4890.8, 22303.6, -5029.6, 22389.1,
@@ -457,6 +481,72 @@ export const PARTS: ReadonlyArray<Part> = [
       -9930.1, 25739.8, -10039.2, 25760.9, -10077.4, 25749.3, -10202.8, 25801.8, -10224.1, 25794.8,
       -10241.2, 25816.5, -10243.9, 25847.2, -10260.1, 25849.2, -10279.1, 25880.7, -10321.1, 25905.1,
       -10335.8, 25905.6, -10403.2, 25977.7, -10476, 26000, -13500, 26000,
+    ],
+  },
+  {
+    key: "comano",
+    title: "Comano, the Lagastrello and the Cerreto",
+    rects: [[-4500, 13000, 9000, 22400]],
+    // The rectangle less Emilia-Romagna beyond the ridge (issue #23): Regione Toscana's regional
+    // border as OSM maps it (the admin_level 4 ways 783873499, 847730657, 783879478, 783879481,
+    // 783897858 and 866778403 in the rectangle, of relations 41977 and 42611, fetched 2026-12-08),
+    // in the local frame, simplified to 5 m, from Bagnone's seam vertex (-4500, 22007.1) to
+    // Fivizzano's (8939.6, 13000): a ring of 135 vertices, bent at the landmarks and the Cerreto.
+    // Each bend is that ring's union with its shapes: round each landmark on the border (Monte La
+    // Nuda 0.7 m beyond it, Monte Alto 3.6 m and Punta Buffanaro 2.7 m inside, `LANDMARKS` in
+    // districts.ts) a 20 m disc round its node, so it plays with 20 m round it and the edge
+    // otherwise follows the border, as Bagnone's bends (#22; bends set along the nearest stretch of
+    // border cut Tuscany beside the two summits that stand in a V of it). At Passo del Cerreto the
+    // border runs along the roads: the SS63 leaves Toscana at the pass's node, the SP58 to Crocetta
+    // runs up to 65 m into Emilia for 669 m, and 3 of the pass's 8 buildings stand past it. There
+    // the shapes are the pass's disc, the SS63 to its service ways' join, those ways and the SP58
+    // from the pass to the track to Crocetta (each centreline buffered by half its class's width +
+    // 12 m) and the pass's buildings (buffered 12 m), so the roads drive whole (the user's choice,
+    // issue #23). Each union is closed (dilated, then eroded, by 3 m), so it fills every gap
+    // narrower than 6 m between its shapes (the Cerreto's buffers left a needle of Emilia 1.7 m
+    // wide between the pass's house and shed, which the outline walled in their yard), traced on a
+    // 0.25 m raster and simplified to 0.5 m, the discs padded by the simplification and half a
+    // cell's diagonal: each summit's node lies 20.3–20.4 m inside the edge, the bends take in 880,
+    // 339 and 212 m² round La Nuda, Monte Alto and Punta Buffanaro and 0.0384 km² of Emilia at the
+    // Cerreto, whose node lies 43.9 m inside the edge, and the ring has 201 vertices.
+    mask: [
+      -4500, 13000, 8939.6, 13000, 8822.4, 13034, 8719.3, 13106.8, 8599.6, 13271.7, 8599.9, 13273.1,
+      8604.9, 13278.6, 8607.7, 13285.6, 8607.7, 13293.6, 8604.9, 13300.6, 8600.1, 13306, 8593.3,
+      13309.5, 8584.8, 13310.2, 8579.3, 13308.7, 8577.3, 13309.2, 8373.9, 13711, 7991.8, 14925.3,
+      7709.8, 15383.9, 7638.8, 15380.2, 7620.9, 15391.4, 7589.9, 15424.5, 7563.4, 15501.5, 7556.1,
+      15514, 7547, 15523.9, 7488.8, 15572.4, 7475.4, 15588, 7396.9, 15710.5, 7318, 15802.9, 7305,
+      15812.6, 7289.8, 15821.4, 7244.3, 15836.4, 7141.3, 15873.9, 7127.5, 15875.4, 7112.5, 15874.9,
+      7071.3, 15862.4, 7067.8, 15863.7, 7050.3, 15858.1, 7047.9, 15859.8, 7042.9, 15871.8, 7038.8,
+      15875.4, 7035, 15876.6, 7028.5, 15875.9, 7019.3, 15872.1, 7013.8, 15866.6, 7012.3, 15866.1,
+      7009.6, 15867.8, 7007.1, 15876.3, 7005.1, 15880, 7002, 15882.9, 6997.5, 15884.6, 6992.5,
+      15884.4, 6978.8, 15880.4, 6975.3, 15878.4, 6971.8, 15874.4, 6970.3, 15873.9, 6961.8, 15878.9,
+      6955.3, 15879.4, 6952.3, 15878.6, 6947.8, 15876.1, 6943.4, 15871.5, 6929.1, 15847.5, 6926.6,
+      15840.5, 6922.4, 15836.5, 6920.6, 15833.5, 6919.6, 15829.8, 6919.9, 15825.3, 6921.6, 15821,
+      6925.4, 15816.5, 6924.8, 15813.6, 6622.7, 15705.9, 6576.7, 15678.1, 6568.1, 15658.5, 6482.1,
+      15621.5, 6445.7, 15574.3, 6381.6, 15564.5, 6251.6, 15612.1, 6229.8, 15649.8, 6213.5, 15796.1,
+      6075.9, 16201.2, 5717.5, 16819.3, 5874.4, 17505.2, 5869.9, 17524.1, 5793.4, 17572.5, 5692.1,
+      17575.3, 5620.7, 17597.7, 5592.8, 17625.4, 5125, 17834.3, 4822.3, 17959.6, 4727.7, 17900.3,
+      4631.2, 17773.5, 4608, 17766.5, 4586.3, 17772.5, 4511.5, 17719, 4502.7, 17723.5, 4494.2,
+      17724.2, 4489.2, 17723, 4480.7, 17717.7, 4455.5, 17732.7, 4371.6, 17703.7, 4309.9, 17730,
+      4270, 17722.7, 4205, 17780.6, 4074.9, 17840.8, 4036.7, 17849.5, 3972.5, 17911.4, 3960.3,
+      18004.7, 3967.5, 18126.6, 3922.3, 18183.5, 3877.7, 18205, 3833.5, 18253.8, 3749.5, 18318.7,
+      3692.4, 18375.9, 3639.4, 18410.8, 3590.5, 18384.1, 3545, 18381.1, 3520.7, 18392, 3482.3,
+      18371.6, 3481, 18371.8, 3476, 18376.3, 3471, 18378.6, 3465.5, 18379.6, 3464.1, 18380.7,
+      3462.8, 18388.1, 3439.6, 18417.2, 3419.5, 18476.8, 3384.1, 18497.4, 3253.8, 18541.1, 3141.2,
+      18591.1, 3101.7, 18617.1, 3058.9, 18677.9, 3007.8, 18772.3, 2998.4, 18819.3, 3011.4, 18865.4,
+      2962.1, 18965.4, 2983.9, 19018.2, 2981.7, 19037.2, 2945.1, 19048.5, 2852.5, 19103.8, 2834,
+      19132.7, 2800.4, 19145.2, 2777.7, 19178.8, 2733.5, 19196.6, 2710.4, 19253.7, 2669.6, 19295.3,
+      2684.2, 19333.2, 2673.4, 19386.8, 2657, 19420.2, 2627.1, 19440.9, 2593.1, 19450.8, 2643.7,
+      19543.7, 2655.4, 19584.3, 2758.9, 19738.8, 2575.8, 20123.9, 1108.7, 21295.5, 955.4, 21337.6,
+      767.3, 21334.2, 735, 21324.8, 699.6, 21329.2, 661.7, 21302.2, 649.1, 21301.3, 439.1, 21381,
+      -79.8, 21321.6, -206, 21340.9, -273.9, 21313.4, -350.8, 21266.5, -415.4, 21248.1, -594,
+      21260.3, -639, 21274.8, -748.5, 21287.3, -2078.2, 20811.3, -2251.6, 20759.9, -2255.8, 20707.3,
+      -2360.8, 20643.4, -2381, 20533, -2489.3, 20476.5, -2618.9, 20527.5, -2736.1, 20630.3, -2843,
+      20835.2, -2893, 20853.9, -2944, 21004.1, -2994.2, 21057.3, -3032.9, 21085.7, -3111.3, 21213.9,
+      -3175.4, 21269.8, -3335.5, 21309.9, -3385.2, 21330.2, -3423.5, 21357.1, -3475.3, 21409.2,
+      -3488.5, 21448.3, -3598.5, 21537.5, -3665.2, 21560, -3750, 21575.1, -3981, 21696.6, -3997.5,
+      21699.9, -4173.1, 21664.5, -4274.2, 21729.8, -4348.5, 21797.3, -4380.1, 21816.3, -4407.9,
+      21851.4, -4407.9, 21872.8, -4500, 22007.1,
     ],
   },
   {

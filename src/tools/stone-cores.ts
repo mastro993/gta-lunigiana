@@ -214,6 +214,21 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-10280, 19795, 75], // Vico, the old houses at the valley's head: its outline's 55 m grown to carry the hamlet (57 of its 110 buildings)
   [-10770, 18795, 35], // Corlaga, the lower houses round the junction
   [-10760, 18855, 40], // Corlaga, the row of houses up the lane to the church
+  // Comano's part (#23), traced as Fivizzano's, but on rt_ofc.5k23.32bit (CC BY 4.0) alone: no
+  // earlier flight of Regione Toscana's 1:2000 series reaches it, and 1978's (rt_ofc.10k78, CC BY)
+  // shows which fabric is old. Each disc the smallest, to 5 m, holding its slice of the outline's
+  // buildings (cut along the outline's long axis), but where a comment says it was grown so the
+  // borgo carries its hamlet's one style (HAMLET): more than half of a hamlet's buildings must stand
+  // in a disc.
+  [-105, 14425, 160], // Comano, San Giorgio and the row west of it on the road: its outline's 35 m at (-90, 14330) (17 buildings) grown to carry the hamlet (98 of its 189 buildings, most of them newer than 1978: the user's choice, issue #23)
+  [-2260, 13985, 30], // Crespiano, the borgo round Santa Maria Assunta in the Taverone's bend
+  [3240, 15680, 80], // Camporaghena, the whole village on its slope (129 buildings: the old fabric is all of it)
+  [2600, 16710, 50], // Torsana, the village round San Giacomo (45 buildings)
+  [4955, 14075, 55], // Sassalbo, the borgo's west end above the Rosaro
+  [5010, 14095, 85], // Sassalbo, the church (5053, 14127) and the blocks round it
+  [5065, 14075, 75], // Sassalbo, the dense blocks along the lanes below the church
+  [5150, 14075, 60], // Sassalbo, the borgo's eastern blocks
+  [5210, 14075, 30], // Sassalbo, the east end's last rows
   // Pontremoli's part (#24), traced as Fivizzano's: an outline on rt_ofc.2k10 crops at 4-6 px a
   // metre (checked on rt_ofc.5k23.32bit, CC BY 4.0, where the fabric is the same) with the built
   // buildings over them, each disc the smallest, to 5 m, holding its slice of the outline's
