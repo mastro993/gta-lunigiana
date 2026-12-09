@@ -184,15 +184,14 @@ export const mapLabels = (
       const w = measure(text, look.size),
         h = look.size,
         d = look.dot
-      // The name's box centred at (x, y), slid across to stay between x0 and x1.
+      // The name's box centred at (x, y), slid across to stay between x0 and x1: a slid box takes
+      // the edge itself, as a centre taken back off it can land a hair outside (Ara del Cerro's,
+      // by the frame's west edge, 5.7e-14 px at 1920 × 1080).
       const box = (x: number, y: number): Box => {
-        const cx = Math.min(x1 - w / 2 - PAD, Math.max(x0 + w / 2 + PAD, x))
-        return {
-          x0: cx - w / 2 - PAD,
-          x1: cx + w / 2 + PAD,
-          y0: y - h / 2 - PAD,
-          y1: y + h / 2 + PAD,
-        }
+        const across = w + 2 * PAD,
+          left = Math.max(x0, x - across / 2),
+          [bx0, bx1] = left + across > x1 ? [x1 - across, x1] : [left, left + across]
+        return { x0: bx0, x1: bx1, y0: y - h / 2 - PAD, y1: y + h / 2 + PAD }
       }
       const above = dotY - d - h / 2,
         below = dotY + d + h / 2,
