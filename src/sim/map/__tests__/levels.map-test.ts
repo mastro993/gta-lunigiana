@@ -7,9 +7,9 @@
 // animals run from (`Perceive`, `Animals`), and what a train meets. The rule is code, so a new map
 // can break it only through its data: a deck too low over what it crosses. Where both are the rail,
 // nothing meets across them and they are left out. A way at grade is read where the game stands on
-// it, never under the terrain's mesh (`roadZ` in ground-model.ts). The test regions' builds (the L, the coast) live
-// in test-maps/ (`pnpm maps`): without one its check is skipped, but in CI, which builds them, a
-// missing build fails.
+// it, never under the terrain's mesh (`roadZ` in ground-model.ts). The test region's build (the L) lives in
+// test-maps/ (`pnpm maps`): without it its check is skipped, but in CI, which builds it, a missing
+// build fails.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -254,10 +254,8 @@ const shortfalls = (
 
 /**
  * Crossings a region's build keeps too low, by the OSM ids of the way above and the one below
- * (docs/map.md, "Known data limitations"): the coast test region's Via Bassagrande's bridge over
- * the Fossa Maestra, 1.93 m over the path along its bank, which the canal beside it keeps from
- * dipping under the deck (path-pass.ts). Each must still fall short, so a fix drops it from here:
- * Lunigiana's micro-mapped knot of approaches by Via Cospedo at Aulla, the footway 1311831119 0.4 m
+ * (docs/map.md, "Known data limitations"). Each must still fall short, so a fix drops it from
+ * here: Lunigiana's micro-mapped knot of approaches by Via Cospedo at Aulla, the footway 1311831119 0.4 m
  * over the footway tunnel 1311831121 it leads out of 0.7 m on, clears it by 4.0 m since a path or
  * steps at grade crossing a deck or a bore is fitted from its clearance there, before the
  * approaches (path-approaches.ts, issue #20). Cesena's car park ramp 68296970, which its square's
@@ -282,7 +280,12 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
   // bridge level with the bank, which would dip into the canal; two micro-mapped knots of paths,
   // stubs and bores no fit can part, by Vezzano Ligure's station and, in Aulla's part, at (−16497,
   // 5329); and the footbridge 93746169 leaving Via Aurelia at its level over the path inside the
-  // primary's carriageway.
+  // primary's carriageway. And the coast's part's (issue #21): Luni's footway 677363075 under the
+  // Genova–Pisa's two 12 m bridges 126256406 and 236531210, one for each track, on the rail's
+  // embankment: the decks stand 6.9–7.2 m over the path's 1.6 m profile (the 5.5 m the path pass
+  // gives under the rail), but the terrain mesh the game stands the path on is the embankment's
+  // flank along the crossing, 2.9 m at (−7029, −11229), 4.15 m at (−7030, −11231) and 6.83 m at
+  // (−7033, −11232), which leaves the decks 2.02 and 2.01 m over it within the check's reach.
   lunigiana: [
     [374756512, 374756566],
     [99473194, 300940651],
@@ -292,8 +295,9 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
     [1419380935, 1419380923],
     [717088457, 717088463],
     [93746169, 1423036800],
+    [126256406, 677363075],
+    [236531210, 677363075],
   ],
-  "the coast": [[463589363, 326011444]],
 }
 
 for (const [region, read, skip] of REGIONS)

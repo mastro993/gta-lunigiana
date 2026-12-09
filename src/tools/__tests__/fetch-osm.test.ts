@@ -123,10 +123,6 @@ test("fetch-osm refuses a test region's part, built from Lunigiana's parts' OSM,
   const town = partToFetch(["pontremoli-town"])
   assert.equal(town.region.key, "pontremoli-town")
   assert.ok(town.region.ownBuildings)
-  // Its whole extract: what the build of a region with OSM of its own reads.
-  const coast = partToFetch(["magra-coast"])
-  assert.equal(coast.region.key, "magra-coast")
-  assert.ok(coast.region.ownOsm && !coast.region.ownBuildings)
 })
 
 test("fetch-osm asks for each rectangle of a part's tiles cut to its box plus 100 m, never an L's notch", () => {

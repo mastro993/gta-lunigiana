@@ -4,24 +4,18 @@
 // left dry, the surface a river polygon is carved under falling downstream, its outer edge left as
 // the ground was, and no tree, parked car or player spawn in the water.
 import assert from "node:assert/strict"
-import { existsSync } from "node:fs"
-import { join } from "node:path"
 import { test } from "node:test"
 
 import { fillPolygon, insideSpans } from "../../sim/collide.ts"
 import type { Area, Water } from "../../sim/map/index.ts"
-import { heightAt } from "../../sim/map/index.ts"
 import { anchorOf, IN_POLYGON, isWaterArea, reachOf } from "../../sim/map/kinds.ts"
 import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { BLEND, coreHalf } from "../grid-claims.ts"
 import { listedNodes } from "../grid-tiles.ts"
 import { type JoinedMap, wholeMap } from "../map-file.ts"
-import { inRects, ligDir, PARTS } from "../region.ts"
+import { inRects, PARTS } from "../region.ts"
 import { LINE_TOL } from "../water.ts"
-import { checkSeaUnderZero, floorErrors } from "./sea-checks.ts"
-
-/** The repository's root, which the raw inputs' paths are read from. */
-const ROOT = join(import.meta.dirname, "../../..")
+import { checkSeaUnderZero } from "./sea-checks.ts"
 
 /**
  * Each map, and the lakes in it the terrain reads no hollow under (a point inside each). A lake every
@@ -233,7 +227,7 @@ for (const [name, map, dry] of MAPS) {
   // The lake's rules below are not the sea's: it is carved to its floor (sea-floor.ts), and a piece
   // the build cuts at a tile's side or the box's edge with no shore of its own (Lunigiana's at
   // (−23100, −8500), in the Gulf of La Spezia beyond the play area) stands over every node of it.
-  // coast-sea.map-test.ts checks the sea on the coast test region.
+  // coast-sea.map-test.ts checks the sea on the coast's tiles.
   const areas = map.areas.filter((a) => isWaterArea(a.kind))
   const nodes = areaNodes(map, areas)
 
@@ -409,24 +403,21 @@ for (const [name, map, dry] of MAPS) {
   })
 }
 
-// Sarzana's part (issue #20) grows Lunigiana's box over the Gulf of La Spezia beyond the play area,
-// so the shipped map holds the sea the coast test region checks (coast-sea.map-test.ts): the same
-// rules on it here. No isobath of Regione Liguria's survey lies in it (the nearest vertex 455 m south
-// of the box), so the floor is the shoreface profile's, blended to the survey's within 1 km of it
-// (sea-floor.ts): the survey check has nothing to read, and the day the survey reaches it, the check
-// below says so.
-test("the sea beyond the play area, Lunigiana: every node of its areas stands under 0 m but where the shore holds it, and no isobath of the survey lies in it", () => {
+// The sea of the whole shipped map: Sarzana's part (issue #20) grows Lunigiana's box over the Gulf
+// of La Spezia beyond the play area, and the coast's (issue #21) brings the sea off Marinella and
+// the Magra's mouth, so the shipped map holds the sea coast-sea.map-test.ts checks on the coast's
+// nine tiles, and these rules run on all of it. The Gulf's corner has no isobath of Regione
+// Liguria's survey (the nearest vertex 455 m south of the box), so its floor is the shoreface
+// profile's, blended to the survey's within 1 km of it (sea-floor.ts); the coast's survey is read
+// by coast-sea.map-test.ts, which holds its floor on the isobaths.
+test("the sea, Lunigiana: every node of its areas stands under 0 m but where the shore holds it", () => {
   const lunigiana = MAPS[0]![1]
   const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana)
-  // 276,387 sea nodes, 683 at the coastline, 45 raised (measured 2026-11-21)
+  // 1,876,357 sea nodes, 1,518 at the coastline, 1,565 raised (measured 2026-12-09): the Gulf's
+  // corner had 276,387, 683 and 45 (2026-11-21), the coast's nine tiles have 695,905, 281 and 333,
+  // and the rest is the sea of the coast's part beyond them.
   assert.ok(
-    nodes > 250_000 && atCoast <= 800 && tops <= 100,
+    nodes > 1_800_000 && atCoast <= 1600 && tops <= 1700,
     `${nodes} sea nodes, ${atCoast} at the coastline, ${tops} raised`,
   )
-  const files = PARTS.map((part) => join(ROOT, ligDir(part), "isobaths.json.gz")).filter((f) =>
-    existsSync(f),
-  )
-  assert.ok(files.length > 0, "Regione Liguria's isobaths: pnpm fetch-raw restores them")
-  const errors = floorErrors(lunigiana, heightAt, files)
-  assert.equal(errors.length, 0, "isobath vertices in Lunigiana's sea: check its floor on them")
 })

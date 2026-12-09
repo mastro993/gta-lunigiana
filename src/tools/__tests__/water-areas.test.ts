@@ -19,6 +19,7 @@ import { seaFloor } from "../sea-floor.ts"
 import { gridLattice, makeGrid, type Grid, type Span } from "../terrain.ts"
 import {
   carveAreas,
+  floorBeaches,
   holdsCell,
   raiseAreas,
   seaNodes,
@@ -682,4 +683,56 @@ test("water areas: a breakwater raised in the sea stands at its top over the flo
   }
   // Its cells, centred at x 154…166 and y 10, touch 5 × 2 nodes.
   assert.equal(raised, 5 * 2)
+})
+
+// Regression: the MS 10 m DTM, bent onto the 2021 surface model, read Marina di Carrara's beach down
+// to −1.0 m and up to 3.6 m, 277 and 209 of the coast's sand cells outside the issue's 0–3 m.
+test("water areas: a beach's ground rises from the waterline to 0.6 m in 7.5 m and stands at 3 m at most within 200 m of the shore, the sea's nodes and sand far from the shore left", () => {
+  const SAND = [20, 31, 200, 31, 200, 120, 20, 120]
+  const shore = coastIndex([
+    {
+      pts: [
+        [-100, 31],
+        [500, 31],
+      ],
+      closed: false,
+    },
+  ])
+  const beaches = [{ rings: [SAND], box: ringBox(SAND), sand: true }]
+  const lifted = (dem: Dem, distance = shore.distance) => {
+    const g = dem.grid(WHOLE)
+    carveAreas(g, sea.carved, [], [], false)
+    floorBeaches(g, beaches, sea.carved, distance)
+    return { g }
+  }
+  // On the beach rising 5 % from 0.2 m under the waterline: 0.08 m a metre of the face up to 0.6 m.
+  const { g } = lifted(beach)
+  assert.equal(at(g, 100, 32), 0.08, "1 m from the shore")
+  assert.equal(at(g, 100, 36), 0.4, "5 m")
+  assert.equal(at(g, 100, 44), 0.6, "13 m, past the face, the ground under it")
+  assert.equal(at(g, 100, 80), at(beachBare, 100, 80), "49 m, the ground over it left")
+  assert.equal(at(g, 100, 24), at(seaFirst, 100, 24), "the sea's node")
+  assert.equal(at(g, 12, 36), at(beachBare, 12, 36), "off the beach")
+  // A dune of 3.5 m is held to 3 m within 200 m of the shore, a slope of 6 m the sand polygon
+  // overruns is left, and so is a dune where the shore is farther.
+  const dune = demOf((_x, y) => (y < 31 ? 0 : 3.5))
+  assert.equal(at(lifted(dune).g, 100, 100), 3, "a dune in reach")
+  assert.equal(at(lifted(demOf((_x, y) => (y < 31 ? 0 : 6))).g, 100, 100), 6, "a slope")
+  assert.equal(
+    at(lifted(dune, (_x, _y, cap) => cap ?? Infinity).g, 100, 100),
+    3.5,
+    "a dune out of it",
+  )
+  assert.equal(
+    at(
+      lifted(
+        demOf(() => -0.7),
+        (_x, _y, cap) => cap ?? Infinity,
+      ).g,
+      100,
+      100,
+    ),
+    0,
+    "a hollow out of reach, to the waterline",
+  )
 })

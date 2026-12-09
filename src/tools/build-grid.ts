@@ -32,12 +32,20 @@ import {
   type Grid,
   type Span,
 } from "./terrain.ts"
-import { carveAreas, raiseAreas, seaNodes, waterNodes, type CarvedArea } from "./water-areas.ts"
+import {
+  carveAreas,
+  floorBeaches,
+  raiseAreas,
+  seaNodes,
+  waterNodes,
+  type CarvedArea,
+} from "./water-areas.ts"
 import { carveAll } from "./water.ts"
 
 /**
- * A tile window's first carving: the water areas (the sea to its floor: `carveAreas`), the piers'
- * decks and the breakwaters raised over them, then the beds under the water as first settled, none
+ * A tile window's first carving: the water areas (the sea to its floor: `carveAreas`), the beaches
+ * lifted to the waterline (`floorBeaches`), the piers' decks and the breakwaters raised over them,
+ * then the beds under the water as first settled, none
  * through what was raised (the Parmignola's line cut a jetty at its mouth 1.8 m, to −0.3 m); the
  * nodes raised, by their index in `win.z`.
  */
@@ -47,8 +55,11 @@ export const firstCarving = (
   raised: Parameters<typeof raiseAreas>[1],
   water: ReadonlyArray<WaterF>,
   wp0: ReadonlyArray<Profile>,
+  beaches: Parameters<typeof floorBeaches>[1] = [],
+  shoreDistance: Parameters<typeof floorBeaches>[3] = () => Infinity,
 ): Uint8Array => {
   carveAreas(win, areas, water, wp0, false)
+  floorBeaches(win, beaches, areas, shoreDistance)
   const rock = raiseAreas(win, raised)
   carveAll(win, water, wp0, (k) => rock[k] === 1)
   return rock
@@ -64,6 +75,10 @@ interface GridInput {
   readonly areas: ReadonlyArray<CarvedArea>
   /** The ground raised under the piers' decks and the breakwaters (shore.ts), each with its box. */
   readonly raised: Parameters<typeof raiseAreas>[1]
+  /** The beaches (shore.ts), each with its box: their ground stands at the waterline at least. */
+  readonly beaches: Parameters<typeof floorBeaches>[1]
+  /** The distance from the shore (src/tools/coast.ts), which `floorBeaches` reads. */
+  readonly shoreDistance: Parameters<typeof floorBeaches>[3]
   /** The road and rail profiles' claims, in the order they were made. */
   readonly claims: ReadonlyArray<Claim>
   /** Those of them the paths' approaches made (path-approaches.ts), which the buildings' floors never read. */
@@ -110,7 +125,21 @@ const LAND = 1,
  */
 export const tileByTile = (
   uncarved: Grid,
-  { water, wp0, wp, areas, raised, claims, approaches, decks, slabs, rail, levels }: GridInput,
+  {
+    water,
+    wp0,
+    wp,
+    areas,
+    raised,
+    beaches,
+    shoreDistance,
+    claims,
+    approaches,
+    decks,
+    slabs,
+    rail,
+    levels,
+  }: GridInput,
 ) => {
   const lattice = gridLattice()
   const size = lattice.cols * lattice.rows
@@ -175,7 +204,7 @@ export const tileByTile = (
       const n = (j0 + r) * lattice.cols + i0
       win.z.set(uncarved.z.subarray(n, n + cols), r * cols)
     }
-    const rock = firstCarving(win, areas, raised, water, wp0)
+    const rock = firstCarving(win, areas, raised, water, wp0, beaches, shoreDistance)
     const protect = waterNodes(win, areas),
       owner = new Uint8Array(cols * rows).fill(255)
     for (let k = 0; k < protect.length; k++)

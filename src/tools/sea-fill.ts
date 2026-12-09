@@ -1,7 +1,7 @@
 // The terrain chain's sea step (issue #13): the 1 m cells of a crop seaward of OSM's coastline
 // (`coast.ts`, the part's own extract), and the shore between it and the land the sources before
 // have data for, filled at 0 m as the source `sea`. Liguria's DTM has no data over the sea, and its
-// bilinear none beside a cell without any (`sample`); on the magra-coast test region it stops short
+// bilinear none beside a cell without any (`sample`); on the coast's first build (the test region it was written on) it stops short
 // of OSM's coastline on the beaches, by up to 60 m, and leaves the Magra's last 140 m between its
 // jetties, which OSM's coastline closes at their heads, empty as sea. The chain's bend (`fillStep`,
 // faded over SEA_FADE m) carries the land's height at its rim down to the sea's 0 across that shore.
@@ -15,8 +15,8 @@ import { codeOf } from "./terrain-sources.ts"
 
 /**
  * How far past the coastline the sea fills the cells still empty that it reaches through empty
- * cells, m (8-connected steps): the widest shore Liguria's DTM leaves empty on the magra-coast test
- * region is the Magra's mouth, 138 m in from OSM's closure across it, and its beaches' up to 60 m.
+ * cells, m (8-connected steps): the widest shore Liguria's DTM leaves empty on the coast's first
+ * build is the Magra's mouth, 138 m in from OSM's closure across it, and its beaches' up to 60 m.
  */
 export const SEA_REACH = 150
 /**

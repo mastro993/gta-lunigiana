@@ -57,11 +57,14 @@ const VILLAGE = rankOf("place=village"),
   HAMLET = rankOf("place=hamlet")
 
 /**
- * The places the user asked the full map to name. The hamlets and peaks among them are placed
- * before the other hamlets (a rank between the villages' and the hamlets', the user's choice on
- * issue #22), so a map crowded by a taller box (Bagnone's part made it 34.5 km, from 21.5) still
- * names them: in OSM's order with the other hamlets, Colognola and Campiglione found no free side
- * at 1920 × 1080.
+ * The places the user asked the full map to name. The hamlets and peaks among them are placed with
+ * the towns and the villages (as majors, `placeLabels`), ranked between the towns and the villages,
+ * and may take the corners round their dots as a village's name does, so a map crowded by a taller
+ * box still names them (the user's choice on issue #21). Bagnone's part made the map 34.5 km tall, from 21.5, and placed
+ * among the other hamlets Colognola and Campiglione found no free side at 1920 × 1080; on issue
+ * #22 they went before the other hamlets. The coast's part made it 41 km, and Colognola's four sides
+ * went to the villages round it, Mezzana, Casciana, Equi Terme and Monzone, so they now go before
+ * the villages, which leaves one more village to the zoom (16 of 75 at 1920 × 1080, from 15).
  */
 export const ASKED: ReadonlySet<string> = new Set([
   "Monzone",
@@ -207,21 +210,22 @@ export const mapLabels = (
           look,
           dotX,
           dotY,
-          rank: p.name === first ? -1 : !p.major && ASKED.has(p.name) ? HAMLET - 0.5 : p.rank,
-          major,
+          rank: p.name === first ? -1 : !p.major && ASKED.has(p.name) ? VILLAGE - 0.5 : p.rank,
+          major: major || ASKED.has(p.name),
           first: p.name === first || p.rank < VILLAGE,
           // The dot's box leaves out its 1 px outline: the names' 2 px padding keeps them clear.
           dot: { x0: dotX - d / 2, x1: dotX + d / 2, y0: dotY - d / 2, y1: dotY + d / 2 },
-          // A town's or a village's name may also take the corners round its dot, which the dense
-          // villages of the plains need to be named together. A hamlet's or a peak's keeps the four
-          // sides: with the corners too, more hamlets are named, but round Monzone they take each
-          // other's room, and Campiglione, which the user asked for, was left out at 1920 × 1080.
+          // A town's or a village's name, and an asked place's, may also take the corners round its
+          // dot, which the dense villages of the plains need to be named together. Another hamlet's
+          // or peak's keeps the four sides: with the corners too, more hamlets are named, but round
+          // Monzone they take each other's room, and Campiglione, which the user asked for, was left
+          // out at 1920 × 1080.
           sides: [
             box(dotX, above),
             box(dotX, below),
             box(right, dotY),
             box(left, dotY),
-            ...(p.major
+            ...(p.major || ASKED.has(p.name)
               ? [box(right, above), box(left, above), box(right, below), box(left, below)]
               : []),
           ],

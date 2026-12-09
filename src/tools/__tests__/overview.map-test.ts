@@ -1,7 +1,7 @@
 // Map check (pnpm test:map): each built map's overview (`<map>/overview.png` beside its tiles: the
-// two shipped maps', and the test regions' in test-maps/, the L's and the coast's) is the image its
-// whole map paints now, so a stale one fails as a stale bake does. Without a test region's build its
-// check is skipped, but in CI, which builds them with the maps (`pnpm maps`), a missing build fails.
+// two shipped maps', and the test region's in test-maps/, the L's) is the image its whole map
+// paints now, so a stale one fails as a stale bake does. Without the test region's build its check
+// is skipped, but in CI, which builds it with the maps (`pnpm maps`), a missing build fails.
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
 import { test } from "node:test"
