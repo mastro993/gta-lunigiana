@@ -101,9 +101,13 @@ const SHORT = 1
  * walker starts on the dry ground 2 m past that end (the landward test reads the game's water where
  * a polygon overruns the ground, the first round) and wades to the deck's end, where the walls
  * under the deck's end (level −1.5 m, 1.4 m under its footing, inside the level rule's 2 m) stop it.
- * A longer PAST_END does nothing here (the polygon holds the first 5 m past the end), and a dry
- * test that reads the ground against the polygon's level would stand this end on the bank: not
- * tried, since it moves every pier end of the map and needs a rebuild to check on one pontoon.
+ * A longer PAST_END does nothing here (the polygon holds the first 5 m past the end). The third
+ * round, a dry test in `pierDeck` that reads the ground against the polygon's level (the end dry
+ * where the DTM stands at or over the water 0.5 m past it), made it worse: Liguria's DTM reads the
+ * estuary at the quay's height, 2.0 m at this end against the 0.43 m the carved ground stands at, so
+ * the end went from 1.0 to 2.0 m, 1.6 m over the ground the walker reads, and the walls under the
+ * deck's end (levels -0.5 to -1.0 m) stayed; it reverted (measured on a
+ * rebuild, 2026-12-09), the pier a known limit after its three rounds.
  */
 const KNOWN_PIERS: ReadonlySet<number> = new Set([1382979303])
 
