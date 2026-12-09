@@ -13,7 +13,7 @@
 import { MAP, type Water } from "../../sim/map/index.ts"
 import { WATER_VERTICES } from "../../sim/map/kinds.ts"
 import { cellBox, type CellGrid, cellGrid, queryCells } from "../../sim/map/lattice.ts"
-import { derived, residentTile, type Tile, tilesOver } from "../../sim/map/tiles.ts"
+import { derived, residentTile, type Tile, tileRegion, tilesOver } from "../../sim/map/tiles.ts"
 import { channelOf } from "../../sim/water/channel.ts"
 import { segDist2 } from "../../tools/geometry.ts"
 import { lineLevel, NIGHT_DB, spreading, type LineSegment } from "../acoustics.ts"
@@ -110,13 +110,32 @@ interface Reaches {
   readonly grid: CellGrid
 }
 
-/** The reaches of every water piece a tile holds (whole: the grade reads the piece end to end), gridded on first use. */
+/** The widest box `reachesIn` takes, m: a `FARTHEST` disc's, with a cell's room for its rounding. */
+const ACROSS = 2 * FARTHEST + CELL
+
+/**
+ * How far past a tile's region (`tileRegion`) a query that reads the tile asks for cells, m: its
+ * box, at most `ACROSS` wide, meets the region, its cells take up to a cell more on each side, and
+ * a cell more for rounding.
+ */
+const ASKED = ACROSS + 3 * CELL
+
+/**
+ * The reaches of every water piece a tile holds (whole: the grade reads the piece end to end) that
+ * a query reading the tile may ask for (`ASKED`), gridded on first use. A tile holds whole every
+ * river whose river polygon comes near it: round Pontremoli the Magra, the Vara and their
+ * tributaries 34 km down to the sea, 4.2 MB of reaches and grid a tile where its own came to 0.2 MB.
+ */
 const reachesOfTile = derived((tile: Tile): Reaches => {
   const { ids, items } = tile.vectors.water,
+    [x0, y0, x1, y1] = tileRegion(tile),
     reaches: Array<Reach> = [],
     keys: Array<number> = []
   items.forEach((water, k) => {
     reachesOf(water).forEach((reach, i) => {
+      const { ax, ay, bx, by } = reach
+      if (Math.max(ax, bx) < x0 - ASKED || Math.min(ax, bx) > x1 + ASKED) return
+      if (Math.max(ay, by) < y0 - ASKED || Math.min(ay, by) > y1 + ASKED) return
       reaches.push(reach)
       keys.push(ids[k]! * WATER_VERTICES + i)
     })
@@ -139,7 +158,8 @@ const held: Array<Reaches> = [],
  * Host only: calls `visit` with the id and the reach of every reach whose box may overlap the
  * query box (run the exact test), in the whole map's order (32 m cells south to north, west to
  * east, each cell's reaches by id), each once, though every tile round it holds its piece. Visits
- * none and answers false when a tile the query reads is not in memory: none is ever read.
+ * none and answers false when a tile the query reads is not in memory: none is ever read. The box
+ * spans at most `ACROSS` m each way: a tile grids only the reaches such a box may ask for.
  */
 export const reachesIn = (
   minX: number,
@@ -148,6 +168,8 @@ export const reachesIn = (
   maxY: number,
   visit: (id: number, reach: Reach) => void,
 ): boolean => {
+  if (maxX - minX > ACROSS || maxY - minY > ACROSS)
+    throw new Error(`reachesIn: (${minX}, ${minY}, ${maxX}, ${maxY}) spans over ${ACROSS} m`)
   const at = MAP.vectors.lattice.water
   held.length = 0
   grids.length = 0
