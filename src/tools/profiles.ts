@@ -339,11 +339,13 @@ export const makeProfiler = (
     // end along the slope before the fit it held that end too (the A15's road-levels twin bounds at a
     // deck's ends, each from its twin's level there, would have bound each end twice).
     const natural = Float64Array.from(p.z)
-    const place = (humps: boolean) => {
+    // `humps` are the decks (their first piece) whose bounds hold at their own sample, humping the
+    // deck; `carried` maps each other deck a tilted `min` bound is carried across to its two ends.
+    const place = (humps: ReadonlySet<number>) => {
       const all = [...pins],
         held = new Map(strictest),
         heres: Array<Here> = []
-      const carried: Array<number> = []
+      const carried = new Map<number, ReadonlyArray<number>>()
       for (const b of bounds) {
         // The samples it may take: its own piece's, from its first vertex to its last.
         const on = b.on === undefined ? -1 : chain.findIndex((m) => m.item === b.on)
@@ -356,7 +358,12 @@ export const makeProfiler = (
           if (e < d2) [best, d2] = [k, e]
         }
         const i = pieceOfSample(Math.min(best, p.z.length - 2))
-        const hump = humps && b.tilt === true && b.kind === "min" && isLifted(i) && !isTunnel(i),
+        const hump =
+            b.tilt === true &&
+            b.kind === "min" &&
+            isLifted(i) &&
+            !isTunnel(i) &&
+            humps.has(deckOf(i)[0]),
           own = b.here === true || hump
         const ends =
           isLifted(i) && spec.ramps !== true && !own
@@ -364,7 +371,7 @@ export const makeProfiler = (
             : [best]
         const at = ends.includes(best) ? [best] : ends
         if (at.length > 1 && b.tilt === true && b.kind === "min" && !isTunnel(i))
-          carried.push(...at)
+          carried.set(deckOf(i)[0], at)
         const [k0, k1] = [at[0]!, at.at(-1)!],
           t = k1 === k0 ? 0 : (p.s[best]! - p.s[k0]!) / (p.s[k1]! - p.s[k0]!),
           deck = p.z[k0]! + (p.z[k1]! - p.z[k0]!) * t
@@ -406,19 +413,41 @@ export const makeProfiler = (
       }
       return worst
     }
-    let placed = place(false)
+    let placed = place(new Set())
     fitProfile(p, spec.grade, placed.pins, spec.relax)
-    if (excess(placed.carried) > 0) {
-      const ends = placed.carried,
-        s0 = Math.min(...ends.map((k) => p.s[k]!)) - HUMP_REACH,
-        s1 = Math.max(...ends.map((k) => p.s[k]!)) + HUMP_REACH
+    // Only the decks whose neighbourhood stands in excess hump, and only the stretch within
+    // HUMP_REACH of them is fitted again (decks whose stretches meet, as one): a chain is one fit,
+    // and refitting a far deck that needed none moved it.
+    const stands = [...placed.carried]
+      .filter(([, ends]) => excess(ends) > 0)
+      .map(([deck, ends]) => {
+        const at = ends.map((k) => p.s[k]!)
+        return {
+          decks: [deck],
+          ends: [...ends],
+          s0: Math.min(...at) - HUMP_REACH,
+          s1: Math.max(...at) + HUMP_REACH,
+        }
+      })
+      .sort((x, y) => x.s0 - y.s0)
+    const clusters: Array<(typeof stands)[number]> = []
+    for (const c of stands) {
+      const last = clusters.at(-1)
+      if (last !== undefined && c.s0 <= last.s1) {
+        last.decks.push(...c.decks)
+        last.ends.push(...c.ends)
+        last.s1 = Math.max(last.s1, c.s1)
+      } else clusters.push(c)
+    }
+    const humped = new Set<number>()
+    for (const { decks, ends, s0, s1 } of clusters) {
       let a = 0,
         b = p.z.length - 1
       while (p.s[a]! < s0) a++
       while (p.s[b]! > s1) b--
       const flat = Float64Array.from(p.z),
         was = excess(ends),
-        humped = place(true)
+        candidate = place(new Set([...humped, ...decks]))
       const window: Profile = {
         x: p.x.slice(a, b + 1),
         y: p.y.slice(a, b + 1),
@@ -426,7 +455,7 @@ export const makeProfiler = (
         z: natural.slice(a, b + 1),
         vertexSample: [],
       }
-      const held = humped.pins
+      const held = candidate.pins
         .filter((q) => q.k >= a && q.k <= b)
         .map((q) => ({ ...q, k: q.k - a }))
       for (const k of [a, b])
@@ -434,9 +463,10 @@ export const makeProfiler = (
           held.push({ k: k - a, z: flat[k]! })
       fitProfile(window, spec.grade, held, spec.relax)
       p.z.set(window.z, a)
-      if (excess(ends) < was) placed = humped
+      if (excess(ends) < was) for (const d of decks) humped.add(d)
       else p.z.set(flat)
     }
+    if (humped.size > 0) placed = place(humped)
     const { heres } = placed
     // A deck ships straight between its ends, but bent where that line breaks a `here` bound inside
     // it (`deckKnots`).

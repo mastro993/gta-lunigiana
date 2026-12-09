@@ -1054,6 +1054,47 @@ test("profile humps a deck over a bound whose carrying to its ends leaves the ro
   assert.equal(long.dense.pts.length, 2)
 })
 
+// Review of #21: the window refitted from the first to the last carried deck end, and humped every
+// deck on it, so a hump at one deck refitted and humped a second deck 3 km on that needed none.
+test("profile humps only the decks whose road the carried bound leaves past its grade", () => {
+  const ground = () => 100
+  const run = (far: boolean) => {
+    // A bridge from x 300 to 500 and a road 60 m on to a junction pinned at the ground (its bound
+    // of 110 m humps it, as above), then 3 km on a bridge from x 3560 to 3760 with a bound of 104 m
+    // its straight deck carries to both ends: the road round it falls 4%, within its 10%.
+    const deck = { id: 2, bridge: true as const, pts: [v(300, 0, "b0"), v(500, 0, "b1")] }
+    const deck2 = { id: 4, bridge: true as const, pts: [v(3560, 0, "c0"), v(3760, 0, "c1")] }
+    const chain = [
+      { id: 1, pts: [v(0, 0), v(300, 0, "b0")] },
+      deck,
+      { id: 3, pts: [v(500, 0, "b1"), v(560, 0, "far"), v(3560, 0, "c0")] },
+      deck2,
+      { id: 5, pts: [v(3760, 0, "c1"), v(4160, 0)] },
+    ].map((item) => ({ item, rev: false }))
+    const { profile, denseOf, nodeZ } = makeProfiler(ground)
+    nodeZ.set("far", 100)
+    profile(chain, { w: 10, rank: 1, grade: 0.1, half: 20, relax: 1.5 }, [
+      { x: 400, y: 0, z: 110, kind: "min", tilt: true, on: deck },
+      ...(far
+        ? [{ x: 3660, y: 0, z: 104, kind: "min" as const, tilt: true as const, on: deck2 }]
+        : []),
+    ])
+    return { near: denseOf.get(deck)!, far: denseOf.get(deck2)! }
+  }
+  const alone = run(false),
+    both = run(true)
+  assert.ok(both.near.pts.length > 2, "the near deck humps")
+  assert.ok(both.near.z.reduce((a, z) => Math.max(a, z), 0) >= 110 - 1e-6)
+  // The far deck stays straight at 104 m: a hump would drop its ends to the ground.
+  assert.equal(both.far.pts.length, 2, "the far deck stays straight")
+  assert.ok(
+    both.far.z.every((z) => Math.abs(z - 104) < 1e-6),
+    `the far deck's ends stand at ${both.far.z.join(", ")}`,
+  )
+  // The near deck is as without the far one.
+  assert.deepEqual(both.near.z, alone.near.z)
+})
+
 test("restore puts the fitted profiles back as save held them", () => {
   const a = { id: 1, pts: [v(0, 0), v(300, 0)] }
   const chain = [{ item: a, rev: false }]

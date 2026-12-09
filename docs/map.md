@@ -3884,9 +3884,11 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   crossings under one deck). A bridge's `min` bound that the deck so carries to its ends holds at
   its own sample instead, the deck humping over it (`deckKnots`), where the fit leaves a road
   within 60 m of the ends past 1.5 times its pass's grade plus 0.0125 and past the ground's own
-  climb over 8 m (the map check's bound): only the stretch within 150 m of the decks is fitted
-  again, between the first fit's levels (a chain is one fit, and the A15's, refitted whole for a
-  deck at Sarzana, moved its viaducts at Aulla 10 km on up to 7.7 m). The A12's overpass 160009179 at
+  climb over 8 m (the map check's bound): only the decks that leave it so hump, and only the
+  stretch within 150 m of them is fitted again, between the first fit's levels (a chain is one fit,
+  and the A15's, refitted whole for a deck at Sarzana, moved its viaducts at Aulla 10 km on up to
+  7.7 m; a window from the first such deck to the last would refit and hump a deck 3 km on that
+  needed none). The A12's overpass 160009179 at
   Carrara, 187 m straight over the motorway 109 m along, stood its north-east end 9 m over the
   ground and the 59.5 m tertiary 1022894442 on to the roundabout climbed 18.8% (a tertiary road's
   10% relaxed to 15%); humped, the deck climbs from 4.4 m at its south-west end to 14.2–14.9 m over
