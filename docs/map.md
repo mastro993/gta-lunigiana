@@ -2054,20 +2054,23 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   | Fiume Magra, its whole course on the map (issue #19): 18–37 m of water (median 25) on both flights from Barbarasco to below the Aulella's mouth, in a gravel bed of 29–282 m that the OSM river polygon draws and carves, so its line takes the water alone; Fiume Vara, its whole course on the map (issue #20): 12–139 m across its channels (median 34) on the NC5's watercourses at 17 sections from the play area's north edge to Fornola, in a gravel bed of 100–290 m that its OSM river polygon draws and carves all its course | 25 m | 13.5 m | 2.5 m |
   | Torrente Lucido, river part (Monzone to Gragnola) | 14 m | 11 m | 2.5 m |
   | Torrente Bagnone from the Torrente Redivalle's mouth to the Magra (ways averaging under 288 m, `BAGNONE_VALLEY_BELOW`, issue #22): a 13–26 m gravel bed on the 2010 orthophoto (median 17, 9 sections), 19 m on the LiDAR floor 1 m over its thalweg (median, 40 stations), round 2–4 m of water (median 3) | 4 m | 9 m | 2.5 m |
-  | Torrente Rosaro, river part (Fivizzano to its mouth in the Aulella at Soliera): a 10–28 m gravel bed, median 13–15 m, its water 2–8 m; Torrente Bardine from the Bardinello's mouth to the Lombardello's (ways averaging 85–145 m, `BARDINE_BED_BELOW`, x −5366…−9482) and Torrente Bardinello below the Pesciola's mouth (under 154 m, `BARDINELLO_BED_BELOW`): a 6–32 m gravel bed, median 15 m, its water 2.5–12 m, median 5, upper quartile 7; Torrente Taverone, from the Magra up to 720 m of mean ground (`TAVERONE_BED_BELOW`, issue #19; up the Comano part's 21–30 km² reach and its 6–17 km² above to x 4323, issue #23): a 6–55 m gravel bed, median 17 m, its water 4–10 m, median 5, and on the 2023 orthophoto 12–25 m of gravel (median 22, 4 of 6 sections open) below 450 m and 7–25 m (median 14, 5 of 6) above it; its top 1.5 km, a wooded 6–11 m rocky bed above (−12205, 7165), is of its one way 700556145 and takes its class | 7 m | 7 m | 2.5 m |
+  | Torrente Rosaro, river part (Fivizzano to its mouth in the Aulella at Soliera): a 10–28 m gravel bed, median 13–15 m, its water 2–8 m; Torrente Bardine from the Bardinello's mouth to the Lombardello's (ways averaging 85–145 m, `BARDINE_BED_BELOW`, x −5366…−9482) and Torrente Bardinello below the Pesciola's mouth (under 154 m, `BARDINELLO_BED_BELOW`): a 6–32 m gravel bed, median 15 m, its water 2.5–12 m, median 5, upper quartile 7; Torrente Taverone, from the Magra up to where 32 km of watercourse drain into it (`TAVERONE_BED_NETWORK`, issue #19; up the Comano part's 21–30 km² reach and above it to 15.7 km² below the Torrente Luscignano's mouth at Comano, x 1476, and to 7.0 km² below the Canale Ferneda's on its north branch, issue #23): a 6–55 m gravel bed, median 17 m, its water 4–10 m, median 5, and on the 2023 orthophoto 12–25 m of gravel (median 22, 4 of 6 sections open) below 450 m and 7–25 m (median 14, 5 of 6) above it; its top 1.5 km, a wooded 6–11 m rocky bed above (−12205, 7165), is of its one way 700556145 and takes its class | 7 m | 7 m | 2.5 m |
   | Torrente Osca below 110 m (`OSCA_FAN_BELOW`) and Torrente Penolo below 93 m (`PENOLO_FAN_BELOW`), on their open fans to the Magra (issue #19): 8–47 m of gravel (median 28–32) round little water, the Osca's 2.5–4.5 m, the Penolo's dry on both flights but at the head of its fan, where the 2010 one shows a 12 m pool and a 7–14 m channel at (−15329, 8657) and (−15226, 8552): a named stream's water in the valley bed's gravel (`fan`); Torrente Amola, ways averaging 22–77 m (`AMOLA_CHANNEL_BELOW`, `AMOLA_FAN_BELOW`), across the plain from the foot of its hills (issue #20): a riverbed of 15–30 m on the NC5 (median 20) round a 5.8–24 m channel (median 8), 18–25 m of bright gravel on the 1978 flight | 4 m | 13 m | 1.5 m |
   | Torrente Lucido (Vinca branch) and Torrente Caldanella (from Equi), ways averaging under 500 m of ground | 8 m | 5 m | 1.5 m |
   | the wooded torrents of 9–49 km²: the Aulella's gorge above the Tassonaro's mouth (ways averaging 288–350 m, `AULELLA_GORGE_BELOW`, x 3402…4099), the Rosaro's streams above Fivizzano and up to 1,026 m of mean ground in Comano's part (`ROSARO_WOODED_BELOW`, issue #23: 6–8 m of bed, median 8, in the canopy's gaps at 3 of 7 sections and a 28 m gravel bar at a fourth, over a LiDAR floor of 15 m, median of 21 stations), the Torrente Mommio below 775 m (`MOMMIO_GORGE_BELOW`, from the Rosaro to x 6786), the Torrente Bardinello from the Canale Caldia's mouth to the Pesciola's (154–267 m, `BARDINELLO_GORGE_BELOW`, x −3655…−5402) and the Torrente Pesciola for its whole course (its 21 ways, 797860953 down to 797861233 at the Bardinello's mouth, x −6598…−5402, draining 8.9–18.0 km²); the Torrente Osca from its fan up to 261 m (`OSCA_GORGE_BELOW`), below the Canale di Borra Grande's mouth, and the Torrente Penolo up to 202 m (`PENOLO_GORGE_BELOW`), where its LiDAR floor narrows to a headwater's; the Durasca for its whole course in play (issue #20: 11.0 km² across the play area's west edge, 13.5 at the Vara), a 4.3–12.8 m channel between its banks on the NC5 (median 8) down to x −21085 and a 10.5–18 m one (median 15) below, over a LiDAR floor of 12–21 m; and, in Bagnone's part (issue #22), the Torrente Bagnone from 288 up to 870 m (`BAGNONE_WOODED_BELOW`, the Canale di Paitino's mouth, 9.6–45 km²) and the Torrente Redivalle from its open bed up to 763 m (`REDIVALLE_WOODED_BELOW`) and the Torrente Acquetta up to 648 m (`ACQUETTA_WOODED_BELOW`), where the 10 m DTM that fills the LiDAR's end shows no channel: 2–10 m of bed in the canopy's gaps over LiDAR floors 1 m over the thalweg of 11, 12 and 13 m (medians of 43, 15 and 25 stations) | 6 m | 4 m | 1.5 m |
   | Torrente Redivalle below the Torrente Fiumenta's mouth (ways averaging under 434 m, `REDIVALLE_OPEN_BELOW`, 7.9–16.5 km²; issue #22): an open gravel bed of 7–15 m on the 2010 orthophoto (median 10, 6 sections), 14 m on the LiDAR floor (median, 19 stations), round 1–3 m of water | 3 m | 5 m | 1.5 m |
   | Canale Lunense (issue #20): a lined channel 3.3–6.3 m between its walls on the NC5 (median 5.3, 80 sections; OSM tags its Sarzana stretches `width=8`), 4–7 m of water on the 2010 orthophoto by Albiano | 5 m | 3.5 m | 1 m |
-  | other named streams, the Lucido above Vinca, the Aulella and the Mommio above their gorges, the Bardine above the Bardinello's mouth, the Bardinello above the Canale Caldia's, the Osca and the Penolo above their woods, the Amola in its hills and below 22 m, the Calcandola, and in Bagnone's part (issue #22) the Torrente Bagnone above the Canale di Paitino's mouth, the Redivalle and the Acquetta above the 10 m DTM's reach, and the Bagnone's other tributaries (the Mangiola, the Bagnolecchia and the Tanagorda), and in Comano's part (issue #23) the Torrente Taverone above 720 m, 0.1–4 km² (3–8 m of rocky bed, median 4, at 5 of 12 sections of the 2023 orthophoto, the rest under closed canopy) and the Torrente Rosaro above 1,026 m, 1.4–3.4 km² (5 m at one of 5 sections) | 4 m | 3 m | 1 m |
+  | other named streams, the Lucido above Vinca, the Aulella and the Mommio above their gorges, the Bardine above the Bardinello's mouth, the Bardinello above the Canale Caldia's, the Osca and the Penolo above their woods, the Amola in its hills and below 22 m, the Calcandola, and in Bagnone's part (issue #22) the Torrente Bagnone above the Canale di Paitino's mouth, the Redivalle and the Acquetta above the 10 m DTM's reach, and the Bagnone's other tributaries (the Mangiola, the Bagnolecchia and the Tanagorda), and in Comano's part (issue #23) the Torrente Taverone above its threshold: its heads, 0.1–6.3 km² (3–8 m of rocky bed, median 4, at 5 of 12 sections of the 2023 orthophoto, the rest under closed canopy), and its east branch above the Luscignano's mouth, 3.4–6.3 km² (closed canopy at 29 of 30 sections 100 m apart on the 2023 orthophoto; 3–6 m of rocky bed, median 4, at 10 of them on the 2010 one) and the Torrente Rosaro above 1,026 m, 1.4–3.4 km² (5 m at one of 5 sections) | 4 m | 3 m | 1 m |
   | unnamed streams | 2 m | 3 m | 1 m |
 
   A way's class comes from its mean LiDAR ground over its vertices (over each piece's, where the
   play area's outline cuts it: before Aulla's part, of the ways sized by their ground, only the
   Aulella's 172808472, cut at Fivizzano's west edge, and the Bardine's 790365369, cut at
   Fosdinovo's north edge, both in the 12 m class either way; both edges are seams now), so water is
-  extracted once the terrain is loaded. The Vinca branch shows 6–11 m of open marble gravel below
+  extracted once the terrain is loaded. The Taverone's comes from the km of watercourse OSM maps
+  draining into the way instead (`upstreamKm`: the way, every way ending on one of its nodes but its
+  last, and theirs, each once), a measure of its basin the build has before the catchments, which
+  read the carved water. The Vinca branch shows 6–11 m of open marble gravel below
   250 m and 4–6 m up to 400 m; from 500 m its bed is under closed canopy. Its way from the source
   under the Garnerone down to Vinca (mean 826 m) is a beech-wood gully with 3–6 m windows of bed,
   so it gets 4 m. The Caldanella runs 15–16 m between walls at Equi and 5–9 m of boulders down to
@@ -2119,18 +2122,25 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   canopy hides it above (3–6 m of bed in the gaps of 4 sections); the Redivalle runs 7–15 m of open
   gravel below the Fiumenta's mouth (6 sections) and shows 3–10 m of bed in the gaps of its wooded
   reach, read on the 2023 orthophoto (6 sections). Comano's part (issue #23) adds two thresholds
-  (`TAVERONE_BED_BELOW`, `ROSARO_WOODED_BELOW`), read on the 2023 orthophoto (rt_ofc.5k23.32bit, 20
-  cm; the 2010 flight, rt_ofc.2k10, is blank on the lake by Comano, so the 2023 flight is the
-  part's, and the 2010 one a second look at the Taverone's 6–17 km² reach, 5–28 m of gravel, median
-  18, at 5 of 6 sections) at 30 sections of the Taverone and 12 of the Rosaro, 5 m ticks across the
-  line, about 2 m a reading: the Taverone's 720 m lies halfway between 790836628 (706.8 m, 7.0 km²) and
-  790836648 (734.4 m, 6.3 km²), and its heads' 3–8 m of rocky bed (5 of 12 sections, the rest under
-  closed canopy) take a named stream's 4 m; the Rosaro's 1,026 m halfway between 790403970
-  (1,006.2 m, 5.4 km²) and 790403977 (1,046.6 m, 1.7–3.4 km²). A mean ground cannot part the
-  Taverone's two branches: the east one's 790837480 (706.4 m) drains 3.9 km² and takes the river's
-  class, and the north one's 790836434…790836518 (389–520 m, 15–17 km², bed hidden at 3 of 6
-  sections, 5–6 m at 2) the same, over a LiDAR floor like the main stem's (11 m, median of 12
-  stations below 460 m; 13 m of 43 between 460 and 700 m). Each section is read with a metre ruler across
+  (`TAVERONE_BED_NETWORK`, `ROSARO_WOODED_BELOW`), read on the 2023 orthophoto (rt_ofc.5k23.32bit,
+  20 cm; the 2010 flight, rt_ofc.2k10, is blank on the lake by Comano, so the 2023 flight is the
+  part's, and the 2010 one a second look at the Taverone's reach above 450 m, 5–28 m of gravel,
+  median 18, at 5 of 6 sections) at 30 sections of the Taverone and 12 of the Rosaro, 5 m ticks
+  across the line, about 2 m a reading. The Taverone's 32 km of watercourse lie halfway between
+  790836628 (34.3 km, 7.0 km²) and 790836648 (29.6 km, 6.3 km²), the first above the Canale
+  Ferneda's mouth, and its heads' 3–8 m of rocky bed (5 of 12 sections, the rest under closed
+  canopy) take a named stream's 4 m; so does its east branch above the Torrente Luscignano's mouth
+  at Comano, from 790837435 (26.7 km, 6.3 km²) up, against 790837413 (68.2 km, 15.7–16.4 km²) below
+  it: closed canopy at 29 of 30 sections 100 m apart (6.3 down to 3.4 km²) on the 2023 flight, a
+  3–4 m glimpse of rock at the 30th (790837447), and 3–6 m of rocky bed (median 4) at 10 of them on
+  the 2010 flight, the rest hidden. The branch's ways of 3.9–6.3 km² lie at 526–706 m of mean
+  ground, no higher than the north branch's 790836628 of 7.0 km² (707 m), so a threshold on mean
+  ground (720 m, until issue #23's review) gave all 2.3 km of them the river's class. The Rosaro's
+  1,026 m lies halfway between 790403970 (1,006.2 m, 5.4 km²) and 790403977 (1,046.6 m, 1.7–3.4 km²). The
+  Taverone's north branch, 790836434…790836518 (389–520 m, 15–17 km², 53.6–62.3 km of watercourse,
+  bed hidden at 3 of 6 sections, 5–6 m at 2), takes the river's class over a LiDAR floor like the
+  main stem's (11 m, median of 12 stations below 460 m; 13 m of 43 between 460 and 700 m), as it
+  drains as much as the main stem's open bed at Comano. Each section is read with a metre ruler across
   the stream, and the LiDAR floor is the uncarved DTM's width 1 m over the thalweg, found within 6
   m of OSM's line, at stations 150 m apart. In Liguria, where Regione Toscana's recent photos
   stop, the widths are read on the NC5's watercourses (Area bagnata di corso d'acqua and Alveo,
@@ -5551,7 +5561,7 @@ stone, but its churches (#17's acceptance).
 `map.map-test.ts` held before issue #19: the rivers' widths by reach (the Lucido's, and the ways
 either side of each threshold of the Aulella's, the Rosaro's, the Mommio's, the Bardine's, the
 Bardinello's, whose gorge's pair lies within 2 m of its 267 m, the Osca's and the Penolo's, the
-Taverone's and the Magra's, the Taverone's (720 m) and the Rosaro's (1,026 m) above Comano's part's
+Taverone's and the Magra's, the Taverone's (32 km of watercourse) and the Rosaro's (1,026 m) above Comano's part's
 seam, and the Pesciola's head and last way at 6 m: with the gorge's threshold
 at 270 m the rebuilt map gave 797860907 6 m, and the check fails; the sizes come from
 `water-sizes.ts`), catchments growing downstream with no tributary's mouth taking the area of the
@@ -8330,13 +8340,15 @@ longer lucido:
   its protected bed, 3 m either side, takes its CTR bridge out to 17.5 m (the bridge is 6.7 m).
   On Bagnone's part the Bagnone's, the Redivalle's and the Acquetta's widths were measured, and the
   Mangiola's and the Caprio's were not.
-- **Comano's widths are the 2023 flight's, by mean ground, and its lake by the embankment is dry.**
+- **Comano's widths are the 2023 flight's, and its lake by the embankment is dry.**
   The Taverone's and the Rosaro's classes above Bagnone's seam and y 13000 (issue #23) are read on
   the 2023 orthophoto at 42 sections, most of the heads under closed canopy (5 of 12 sections of
   the Taverone's show a bed, 1 of 5 of the Rosaro's), so the heads' 4 m is the named streams' rule,
-  not a measure; a mean ground cannot part the Taverone's two branches, so its north branch's 6
-  ways at 389–520 m (15–17 km², 5–6 m of bed at 2 of 6 sections) take the river's 7 m and 7 m of
-  bed half-width, and the east branch's 790837483 and 790837480 (4.2 and 3.9 km²) too. Lago Paduli
+  not a measure; the Taverone's east branch above the Luscignano's mouth shows its bed on the 2010
+  flight alone (3–6 m at 10 of 30 sections). The Taverone's class goes by the km of watercourse OSM
+  maps draining into a way, which follows how densely OSM maps each valley's rivulets: its north
+  branch, 15–17 km² at 389–520 m with 5–6 m of bed at 2 of 6 sections, drains as much as the main
+  stem's open bed at Comano and takes the river's 7 m and 7 m of bed half-width. Lago Paduli
   stands at 1,149.7 m, its spill and the surface model's flat 1,150.2 m, where Wikipedia gives its
   altitude as about 1,157 m and its area as 38.6 ha (OSM's ring holds 28.3, a quarter of its nodes
   banks over the level); and the embanked lake by Comano (OSM 93725288) is dry for the 10 m DTM's
