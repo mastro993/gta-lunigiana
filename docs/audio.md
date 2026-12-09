@@ -1163,10 +1163,13 @@ crash plays) a play took 2 ms (median; 4.6 for nine in ten, 8.8 at most) and no 
 within a second of one. ponytail: the render runs on the main thread; move it to a Worker if the
 browser shows long tasks.
 
-The bells are the tallest church or tower of each district (the district its box's centre lies in;
-the first of the tallest), 256 in all (27 on lucido alone, 84 before Fosdinovo's part, 109 before
-Aulla's, 241 before Comano's), found by the build over the whole map's buildings (`bellsOf` in `src/tools/bells.ts`) and
-kept in the map (`MAP.derived.bells`). A tower of 10 m or less rings an 800 Hz prime; taller towers
+The bells are the tallest church or tower of each district (the district disc its box's centre
+lies in; the first of the tallest), 262 in all (27 on lucido alone, 84 before Fosdinovo's part, 109
+before Aulla's, 241 before Comano's), found by the build over the whole map's buildings (`bellsOf`
+in `src/tools/bells.ts`) and kept in the map (`MAP.derived.bells`). Each disc rings its own, though
+hamlets share names: kept one per name, Argigliano, Magliano and Canneto had fallen silent before
+Comano's part, whose Castello and Montale then silenced Bagnone's hamlet Castello, which had rung,
+and its own Montale (issue #23); per disc all five ring. A tower of 10 m or less rings an 800 Hz prime; taller towers
 ring lower, down to 400 Hz at 30 m. Each starts the hour up to 6 s late (`TOWER_LAG` in
 `src/audio/director/world.ts`) by a seed hashed from its building's id (`Bell.seed` in
 `src/audio/places.ts`), not from its place in the list. The build lists the towers in the whole

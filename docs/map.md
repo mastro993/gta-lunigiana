@@ -575,7 +575,8 @@ moved into the tiles). It is handed the whole map's roads, buildings and water (
 the game holds only near the player, for the tables that read them all: the farms (`bakeFarms`,
 given the buildings as one layer with their indices) and each farm's building centre, the lamps
 (`bakeLamps`, the roads), the water's floors (`bedOf`, each piece) and the bells (`bellsOf` in
-`src/tools/bells.ts`: the tallest church or tower of every district that has one). The bakes whose
+`src/tools/bells.ts`: the tallest church or tower of every district disc that has one, two discs of
+one name each ringing their own). The bakes whose
 items each read the tiles round them work through the items in the order of their tiles (`byTile`
 in `src/sim/map/kinds.ts`: south to north, then west to east), so the store holds the tiles a run
 of them reads: the walkers' residents (`bakeResidents`) by their walk edges' midpoints (the bake
@@ -7796,8 +7797,9 @@ The rules the part brought apply to every map, each described where it acts:
 - **The Cerreto's bend**: the mask bends out round the SS63, the SP58 to Crocetta and the pass's
   buildings, the user's choice, so those roads drive whole ([section
   2](#2-projection-and-play-area-geometryts-play-areats)).
-- **The bells** are seeded from their building's whole id, so no two towers strike together: 256
-  bells, every tower's lag moved once, by 0.01–5.61 s ([audio.md](audio.md)).
+- **The bells** are seeded from their building's whole id, so no two towers strike together: 262
+  bells, one per district disc (Comano's Castello and Montale silenced two by name before the build
+  kept one per disc), every tower's lag moved once, by 0.01–5.61 s ([audio.md](audio.md)).
 
 `pnpm map-diff` compared main's builds (at 135be4ba) with #23's final ones (2026-12-09): Lunigiana
 4e96b6967cfb1b01 → 28508ed48aeeb242 (two builds identical), Cesena and the coast unchanged
