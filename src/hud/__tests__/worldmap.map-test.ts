@@ -3,107 +3,96 @@ import { test } from "node:test"
 
 import { districtAt, MAP } from "../../sim/map/index.ts"
 import { fitMap } from "../map-view.ts"
-import { mapLabels, PLACES } from "../worldmap.ts"
+import { ASKED, mapLabels, PLACES } from "../worldmap.ts"
 
 // Map check (pnpm test:map): the names the full map draws over the whole map's places, which crowd
 // as the map grows; worldmap.test.ts checks how labels are placed on made-up ones.
 
-/** The villages, hamlets and peaks the user asked the full map to name. */
-const ASKED = [
-  "Monzone",
-  "Equi Terme",
-  "Gragnola",
-  "Colognola",
-  "Campiglione",
-  "Viano",
-  "Vinca",
-  "Ugliancaldo",
-  "Tenerano",
-  "Monte Sagro",
-  "Pizzo d'Uccello",
-]
+/** Courier New, the labels' font, advances 1229/2048 em a character: Chrome measures the names so. */
+const measure = (text: string, size: number) => (text.length * 1229 * size) / 2048
 
 /**
- * The names drawn on a `width` × `height` px screen for a player in the district `here`. Courier
- * New, the labels' font, advances 1229/2048 em a character: Chrome measures the names so, and lays
- * them out as here.
+ * The names drawn on a `width` × `height` px screen for a player in the district `here`, the whole
+ * map fitted, or zoomed `zoom` times on (x, y) as the wheel zooms it.
  */
-const named = (width: number, height: number, here: string) =>
+const named = (
+  width: number,
+  height: number,
+  here: string,
+  at?: { readonly zoom: number; readonly x: number; readonly y: number },
+) =>
   new Set(
-    mapLabels(
-      fitMap({ bounds: MAP.bounds, width, height }),
-      (text, size) => (text.length * 1229 * size) / 2048,
-      here,
-    ).map((l) => l.name),
+    mapLabels(fitMap({ bounds: MAP.bounds, width, height }, at), measure, here).map((l) => l.name),
   )
 
 const majors = PLACES.filter((p) => p.major).map((p) => p.name)
+/** The player at the start, in a district (Monzone's station) that names no place, so no name goes first. */
+const START = districtAt(MAP.spawns.player.x, MAP.spawns.player.y).name
 
-test("the full map names every town and village at 1920 × 1080 and 1280 × 720, all but one at 1280 × 800, and all but 23 on a phone, Monzone and Gragnola among them", () => {
-  // The player at the start, in a district (Monzone's station) that names no place, so no name
-  // goes first.
-  const start = districtAt(MAP.spawns.player.x, MAP.spawns.player.y).name
-  // At 1280 × 720 Colognola and Campiglione, 631 m apart, vie for the same room, and a fraction of
-  // a pixel picks which is named (at a flat 0.6 em, Campiglione), so neither is asked for there.
-  // The villages a phone leaves out are the ones docs/architecture.md lists: 16 of them among the
-  // lower Val di Magra's 28 towns and villages (Sarzana's part, west of x -14 km), whose dots lie
-  // in a strip 104 px wide there, and 7 elsewhere; towns go first when not all fit, so it names
-  // all five. At 1280 × 800, a larger map than 1280 × 720's, the names placed one by one leave
-  // Ponzano Superiore no free side; before a village left out alone kept the rest named together,
-  // they went rank by rank there and left out Ponte di Arcola, Ponzano Magra and Ceparana.
-  const crowded = new Set(["Colognola", "Campiglione"])
-  for (const [width, height, asked, unnamed] of [
-    [1920, 1080, ASKED, []],
-    [1280, 720, ASKED.filter((name) => !crowded.has(name)), []],
-    [1280, 800, ASKED, ["Ponzano Superiore"]],
-    [
-      844,
-      390,
-      ["Monzone", "Equi Terme", "Gragnola", "Vinca", "Monte Sagro"],
-      [
-        "Casola in Lunigiana",
-        "Ponte di Arcola",
-        "Ponzano Magra",
-        "Piana Battolla",
-        "Piano di Follo",
-        "Romito Magra",
-        "Ponzano Superiore",
-        "Vigneta",
-        "Caprigliola",
-        "Monti di Licciana",
-        "Trebiano",
-        "Cerri",
-        "Baccano",
-        "Falcinello",
-        "Terrarossa",
-        "Ressora",
-        "Ceparana",
-        "Mezzana",
-        "Piano di Valeriano",
-        "Caniparola",
-        "La Serra",
-        "Buonviaggio",
-        "Vezzano Superiore",
-      ],
-    ],
+test("the whole map fitted names every town on every screen, and every village and asked-for place at 1920 × 1080", () => {
+  // Bagnone's part (issue #22) made the map 34.5 km tall, from 21.5: fitted on a smaller screen it
+  // no longer names every village (the lower Val di Magra's strip by its west edge first), and the
+  // user chose that the names come with the zoom (the next test) rather than smaller labels.
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+    [1280, 800],
+    [844, 390],
   ] as const) {
-    const drawn = named(width, height, start)
-    assert.deepEqual(
-      majors.filter((name) => !drawn.has(name)),
-      unnamed,
-      `villages left out at ${width}x${height}`,
-    )
-    for (const name of asked) assert.ok(drawn.has(name), `${name} at ${width}x${height}`)
+    const drawn = named(width, height, START)
+    for (const p of PLACES)
+      if (p.rank === 0) assert.ok(drawn.has(p.name), `${p.name} at ${width}x${height}`)
+  }
+  const drawn = named(1920, 1080, START)
+  for (const name of new Set([...majors, ...ASKED]))
+    assert.ok(drawn.has(name), `${name} at 1920x1080`)
+})
+
+test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: twice the fit at 1280 × 720 and 1280 × 800, six times on a phone", () => {
+  for (const [width, height, zoom] of [
+    [1280, 720, 2],
+    [1280, 800, 2],
+    [844, 390, 6],
+  ] as const) {
+    const fitted = named(width, height, START)
+    const out = PLACES.filter((p) => (p.major || ASKED.has(p.name)) && !fitted.has(p.name))
+    assert.ok(out.length > 0, `none left out at ${width}x${height}: the test checks nothing`)
+    for (const p of out)
+      assert.ok(
+        named(width, height, START, { zoom, x: p.x, y: p.y }).has(p.name),
+        `${p.name} at ${width}x${height}, zoomed ${zoom} times on it`,
+      )
   }
 })
 
-test("at 1920 × 1080 the full map names every place inside its frame, none reaching into the margins", () => {
-  // Only where the frame alone leaves out a town or a village (1280 × 720) do their names reach
-  // past it; at 1920 × 1080 it names them all.
+test("at 1920 × 1080 every name the full map draws stays inside the room within the margins", () => {
+  // Where the frame alone leaves out a town or a village, their names may slide out of the frame to
+  // the room's sides (labels.ts); at 1920 × 1080 eight of the lower Val di Magra's do since
+  // Bagnone's part, none past the room.
   const fit = fitMap({ bounds: MAP.bounds, width: 1920, height: 1080 }),
-    { frame } = fit
-  for (const l of mapLabels(fit, (text, size) => (text.length * 1229 * size) / 2048))
-    assert.ok(l.box.x0 >= frame.x0 && l.box.x1 <= frame.x1, l.name)
+    { room } = fit
+  for (const l of mapLabels(fit, measure))
+    assert.ok(l.box.x0 >= room.x0 && l.box.x1 <= room.x1, l.name)
+})
+
+test("two places of one name far apart are two places on the full map: Sarzana's village Castello, Bagnone's hamlet and Comano's, Aulla's Groppo and Bagnone's", () => {
+  const at = (name: string) =>
+    PLACES.filter((p) => p.name === name)
+      .map((p) => [Math.round(p.x), Math.round(p.y), p.major] as const)
+      .sort((a, b) => a[0] - b[0])
+  // OSM place nodes 6822457806 (village), 6780646610 (hamlet) and 2598570856 (Comano's hamlet, 11.4
+  // km from Bagnone's), 26.2 km apart at the farthest (the village's and Comano's); Groppo's
+  // 1445480636 and Bagnone's hamlet. OSM's two Argigliano nodes, 198 m apart, stay one place.
+  assert.deepEqual(at("Castello"), [
+    [-22178, 2585, true],
+    [-9688, 19615, false],
+    [792, 15179, false],
+  ])
+  assert.deepEqual(at("Groppo"), [
+    [-17878, 8550, false],
+    [-10299, 15672, false],
+  ])
+  assert.equal(at("Argigliano").length, 1)
 })
 
 test("a player in a village's or an asked-for place's district finds it named on the full map, even on a phone", () => {

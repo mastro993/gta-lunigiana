@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, join } from "node:path"
 
-import { digestOf, type Lock, writeLock } from "../raw-lock.ts"
+import { digestOf, type Lock, REPO, writeLock } from "../raw-lock.ts"
 
 /** The scratch directories made, for each test file's `after` to remove. */
 export const dirs: Array<string> = []
@@ -28,25 +28,63 @@ export const scratch = (files: Record<string, string>, lock: Lock) => {
 }
 
 /**
- * A fake GitHub CLI whose releases have the tags `taken`: it answers `release list` and records
- * each `release create` with its assets' names and texts, read when it is called.
+ * A fake GitHub CLI whose releases have the tags `taken`, in `REPO`, and `forkTaken`, in any other
+ * repository: it answers `release list`, and records each release `release create` makes (as a
+ * draft, its flags), the assets each `release upload` adds (their names and texts, read when it is
+ * called; `uploads` keeps each call's count), whether `release edit --draft=false` published it, and
+ * deletes it on `release delete`. The first `refuse` uploads throw, as GitHub's rate limit does.
  */
-export const fakeGh = (taken: ReadonlyArray<string> = []) => {
-  const created: Array<{ tag: string; assets: Record<string, string>; flags: Array<string> }> = []
+export const fakeGh = (
+  taken: ReadonlyArray<string> = [],
+  forkTaken: ReadonlyArray<string> = [],
+  refuse = 0,
+) => {
+  const created: Array<{
+    repo: string
+    tag: string
+    assets: Record<string, string>
+    flags: Array<string>
+    published: boolean
+  }> = []
+  const uploads: Array<number> = []
+  let refused = 0
+  const release = (repo: string, tag: string) => {
+    const r = created.find((c) => c.repo === repo && c.tag === tag)
+    assert.ok(r, `no release ${tag} in ${repo}`)
+    return r
+  }
   const run = (args: ReadonlyArray<string>): string => {
-    if (args[1] === "list") return taken.map((tag) => `${tag}\n`).join("")
-    assert.deepEqual(args.slice(0, 2), ["release", "create"])
-    const flag = args.indexOf("--title")
-    created.push({
-      tag: args[2]!,
-      assets: Object.fromEntries(
-        args.slice(3, flag).map((file) => [basename(file), readFileSync(file, "utf8")]),
-      ),
-      flags: args.slice(flag).filter((arg) => arg.startsWith("--")),
-    })
+    const repo = args[args.indexOf("--repo") + 1]!
+    assert.equal(args[0], "release")
+    if (args[1] === "list")
+      return (repo === REPO ? taken : forkTaken).map((tag) => `${tag}\n`).join("")
+    if (args[1] === "create") {
+      const flag = args.indexOf("--title")
+      assert.equal(flag, 3, "a release is created with no files: they are uploaded after")
+      created.push({
+        repo,
+        tag: args[2]!,
+        assets: {},
+        flags: args.slice(flag).filter((arg) => arg.startsWith("--")),
+        published: false,
+      })
+    } else if (args[1] === "upload") {
+      if (refused < refuse) {
+        refused++
+        throw new Error("HTTP 403: You have exceeded a secondary rate limit.")
+      }
+      const r = release(repo, args[2]!),
+        files = args.slice(3, args.indexOf("--repo")).filter((arg) => !arg.startsWith("--"))
+      for (const file of files) r.assets[basename(file)] = readFileSync(file, "utf8")
+      uploads.push(files.length)
+    } else if (args[1] === "edit") {
+      assert.ok(args.includes("--draft=false"))
+      release(repo, args[2]!).published = true
+    } else if (args[1] === "delete") created.splice(created.indexOf(release(repo, args[2]!)), 1)
+    else assert.fail(`unexpected gh ${args.join(" ")}`)
     return ""
   }
-  return { run, created }
+  return { run, created, uploads }
 }
 
 /** A log that says nothing. */

@@ -1,10 +1,13 @@
-// Pins data/raw. Run: node src/tools/pin-raw.ts  (pnpm pin-raw), with the GitHub CLI signed in to an
-// account that can publish releases. Every file a fetch tool wrote since the last pin (its lock
-// entry fetched: a digest and a source, no asset; `recordSource`) goes, if data/raw still holds
-// those bytes, to a new prerelease, `raw-YYYYMMDD` (today, UTC), or `raw-YYYYMMDD-2`, `-3`… when
-// that tag is taken or a release would pass GitHub's 1000 assets. `gh release create` makes it a
-// draft, uploads, then publishes. Each file's asset then goes into data/raw.lock.json; nothing else
-// changes. Assets are never replaced, so an old lock
+// Pins data/raw. Run: node src/tools/pin-raw.ts  (pnpm pin-raw), with the GitHub CLI signed in.
+// Every file a fetch tool wrote since the last pin (its lock entry fetched: a digest and a source, no
+// asset; `recordSource`) goes, if data/raw still holds those bytes, to a new prerelease of `REPO`,
+// or, for an account that cannot publish `REPO`'s releases, of its fork, which the entries then
+// name (`from`) until `mirror-raw` copies them on merge (`pinRepo`). The tag is `raw-YYYYMMDD`
+// (today, UTC), or `raw-YYYYMMDD-2`, `-3`… when either repository has it or a release would pass
+// GitHub's 1000 assets. `gh release create` makes it a draft with no files, `gh release upload` sends
+// them UPLOAD_BATCH at a time (a batch GitHub refuses again after RETRY_WAITS; the draft is deleted
+// when one never goes), and `gh release edit` publishes it. Each file's asset then goes into
+// data/raw.lock.json; nothing else changes. Assets are never replaced, so an old lock
 // still fetches what it pinned. It uploads nothing while data/raw and the lock disagree in a way only
 // a person can settle (`planPin`).
 
@@ -25,11 +28,38 @@ import {
   type Lock,
   RAW_DIR,
   readLock,
+  REPO,
   writeLock,
 } from "./raw-lock.ts"
 
 /** GitHub's limit on a release's assets. */
 export const MAX_ASSETS = 1000
+/**
+ * How many files one `gh release upload` sends, and the pause after each batch, ms: about 60 a
+ * minute, under GitHub's secondary rate limit on content creation. On 2026-12-08 a single
+ * `gh release create` of 352 files met it (HTTP 403) four times running.
+ */
+export const UPLOAD_BATCH = 20
+export const UPLOAD_PAUSE = 20_000
+/** How long to wait before sending a refused batch again, ms, each time in turn. */
+export const RETRY_WAITS: ReadonlyArray<number> = [60_000, 180_000, 600_000]
+
+/** Blocks for `ms` milliseconds: `gh` runs synchronously, and so does the pin. */
+const sleep = (ms: number): void => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/** Runs `send`, and again after each of RETRY_WAITS while it throws; throws the last error. */
+const withRetries = (send: () => void, wait: (ms: number) => void): void => {
+  for (let k = 0; ; k++)
+    try {
+      send()
+      return
+    } catch (error) {
+      if (k >= RETRY_WAITS.length) throw error
+      wait(RETRY_WAITS[k]!)
+    }
+}
 
 /**
  * The release notes: what the release holds, that it is changed from its sources, and the credits
@@ -94,15 +124,55 @@ export const freeTags = (day: string, taken: ReadonlySet<string>, count: number)
 }
 
 /**
- * Uploads what `planPin` finds in `raw` through `run` to releases for `day` (YYYYMMDD) and writes
- * the lock at `lockPath` after each release. Throws, uploading nothing, on any problem.
+ * The repository to pin to: `REPO` when the signed-in account can publish its releases, else that
+ * account's fork of it, `<login>/<REPO's name>`. Throws when there is no such fork.
+ */
+export const pinRepo = (run: Gh): string => {
+  if (run(["api", `repos/${REPO}`, "--jq", ".permissions.push"]).trim() === "true") return REPO
+  const fork = `${run(["api", "user", "--jq", ".login"]).trim()}/${REPO.split("/")[1]}`
+  let parent = ""
+  try {
+    parent = run(["api", `repos/${fork}`, "--jq", ".parent.full_name"]).trim()
+  } catch {
+    // No such repository: the message below says how to make it.
+  }
+  if (parent !== REPO)
+    throw new Error(
+      `pin-raw: this account cannot publish ${REPO}'s releases and ${fork} is not its fork; make one with gh repo fork ${REPO} --clone=false`,
+    )
+  return fork
+}
+
+/** The tags of `repo`'s releases. */
+const tagsOf = (repo: string, run: Gh): Array<string> =>
+  run([
+    "release",
+    "list",
+    "--repo",
+    repo,
+    "--limit",
+    "1000",
+    "--json",
+    "tagName",
+    "--jq",
+    ".[].tagName",
+  ])
+    .split("\n")
+    .filter((tag) => tag !== "")
+
+/**
+ * Uploads what `planPin` finds in `raw` through `run` to releases of `repo` (`REPO` or its fork,
+ * `pinRepo`) for `day` (YYYYMMDD) and writes the lock at `lockPath` after each release, `wait`
+ * pausing between batches and before a retry. Throws, uploading nothing, on any problem.
  */
 export const pinRaw = (
   raw: string,
   lockPath: string,
   run: Gh,
   day: string,
+  repo: string,
   log: (line: string) => void = console.log,
+  wait: (ms: number) => void = sleep,
 ): void => {
   let lock = readLock(lockPath)
   const local = digests(raw)
@@ -122,11 +192,8 @@ export const pinRaw = (
     if (other !== undefined) throw new Error(`pin-raw: ${other} and ${path} are both asset ${name}`)
     names.set(name, path)
   }
-  const taken = new Set(
-    run(["release", "list", "--limit", "1000", "--json", "tagName", "--jq", ".[].tagName"])
-      .split("\n")
-      .filter((tag) => tag !== ""),
-  )
+  // A fork's tag must be free in `REPO` too, where `mirror-raw` makes it.
+  const taken = new Set([...tagsOf(REPO, run), ...(repo === REPO ? [] : tagsOf(repo, run))])
   const chunks: Array<Array<string>> = []
   for (let i = 0; i < upload.length; i += MAX_ASSETS) chunks.push(upload.slice(i, i + MAX_ASSETS))
   const tags = freeTags(day, taken, chunks.length)
@@ -145,22 +212,58 @@ export const pinRaw = (
         "release",
         "create",
         tag,
-        ...files,
         "--title",
         tag,
         "--notes",
         NOTES,
+        "--draft",
         "--prerelease",
         "--latest=false",
+        "--repo",
+        repo,
       ])
+      try {
+        for (let i = 0; i < files.length; i += UPLOAD_BATCH) {
+          if (i > 0) wait(UPLOAD_PAUSE)
+          const batch = files.slice(i, i + UPLOAD_BATCH)
+          // A retry replaces what a refused batch got through: the draft is no one's yet.
+          let first = true
+          withRetries(
+            () => {
+              run([
+                "release",
+                "upload",
+                tag,
+                ...batch,
+                ...(first ? [] : ["--clobber"]),
+                "--repo",
+                repo,
+              ])
+              first = false
+            },
+            (ms) => {
+              first = false
+              wait(ms)
+            },
+          )
+        }
+        run(["release", "edit", tag, "--draft=false", "--repo", repo])
+      } catch (error) {
+        run(["release", "delete", tag, "--yes", "--repo", repo])
+        throw error
+      }
       const pinned: Record<string, Entry> = {}
       for (const path of chunk) {
-        const { sha256, bytes, source } = lock[path]!
-        pinned[path] = { sha256, bytes, asset: `${tag}/${assetName(path)}`, source }
+        const { sha256, bytes, source } = lock[path]!,
+          asset = `${tag}/${assetName(path)}`
+        pinned[path] =
+          repo === REPO
+            ? { sha256, bytes, asset, source }
+            : { sha256, bytes, asset, from: repo, source }
       }
       lock = { ...lock, ...pinned }
       writeLock(lock, lockPath)
-      log(`pinned ${chunk.length} files in release ${tag}`)
+      log(`pinned ${chunk.length} files in ${repo}'s release ${tag}`)
     })
   } finally {
     rmSync(stage, { recursive: true, force: true })
@@ -168,4 +271,10 @@ export const pinRaw = (
 }
 
 if (import.meta.main)
-  pinRaw(RAW_DIR, LOCK_PATH, gh, new Date().toISOString().slice(0, 10).replaceAll("-", ""))
+  pinRaw(
+    RAW_DIR,
+    LOCK_PATH,
+    gh,
+    new Date().toISOString().slice(0, 10).replaceAll("-", ""),
+    pinRepo(gh),
+  )

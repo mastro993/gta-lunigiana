@@ -6,6 +6,8 @@ import { arcLengths, pointAt, r1, type V } from "./geometry.ts"
 const MAX_EDGE = 25
 /** Dead ends on the play area's outline stop this far (m) back along the road: past the road-exit caps (4 m in) with room for a car's nose. */
 const EXIT = 8
+/** Two points this close (m) can round to one 0.1 m node (a cell's diagonal is 0.14 m): a node is never made so near a vertex. */
+const CELL = 0.15
 
 /** The polyline with each end on the outline (a clip point: no id) pulled EXIT m back along it. */
 const trimExits = (pts: ReadonlyArray<V>): ReadonlyArray<V> => {
@@ -15,7 +17,8 @@ const trimExits = (pts: ReadonlyArray<V>): ReadonlyArray<V> => {
     const p = pointAt(q, s, EXIT)
     let i = 1
     while (s[i]! <= EXIT) i++
-    return [{ x: p.x, y: p.y }, ...q.slice(i)]
+    // A trim that ends this close before the next vertex ends at it, else its node would be that vertex's twin.
+    return s[i]! - EXIT < CELL ? q.slice(i) : [{ x: p.x, y: p.y }, ...q.slice(i)]
   }
   return head(head(pts).reverse()).reverse()
 }

@@ -9,12 +9,11 @@ import { reachOf } from "../sim/map/kinds.ts"
 import { tileByTile, uncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
-import { catchments, type Inflow } from "./catchment.ts"
+import { catchments } from "./catchment.ts"
 import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
 import {
-  BOUNDS,
   along,
   arcLengths,
   boxesMeet,
@@ -30,7 +29,7 @@ import { boreEnds, footwaysNear } from "./grid-claims.ts"
 import type { Limit } from "./junction-reach.ts"
 import { pathPass, waterTopOf } from "./path-pass.ts"
 import { inPlay, onOutline } from "./play-area.ts"
-import { type Profile, resample } from "./profile-fit.ts"
+import { resample } from "./profile-fit.ts"
 import { EXTRA_RANK, makeProfiler, RAIL_PASS, ROAD_PASSES } from "./profiles.ts"
 import { extraLevels, RAIL_TOL } from "./rail-bed.ts"
 import { HEADING_SPAN, MAX_TURN } from "./rail-graph.ts"
@@ -50,19 +49,36 @@ import {
 } from "./water.ts"
 
 /**
- * Catchments beyond the map's box that drain into it, km², each at the point on the box's edge where
- * its stream comes in (OSM's crossing): the ground beyond the edge whose flow crosses it there, by a
- * D8. North of the north edge (y 13000), on the MS 10 m DTM: of the 522.0 km² that come in, the
- * Torrente Aulella's heads under the Cerreto pass are 14.7, all of which reach the Torrente Rosaro
- * above Fivizzano, 13.1 down the Rosaro's own head and 1.6 down rivulets west of it, so the Rosaro
- * brings them all. The Fiume Magra brings 420.9 of its upper valley and the Torrente Taverone 69.1,
- * each at its own crossing, 15 and 8 m from OSM's; the Torrente Civiglia, which joins the Taverone
- * 84 m above its mouth, 4.5, and the Canale Torchio di Bacco and the Canale della Ghiaia, which join
- * the Civiglia, 3.8 and 3.0. Each crosses the edge 3.7 to 5.6 km west of the Taverone, and D8 sends
- * each node across it at one point alone, so none of the three is in the Taverone's 69.1. The Canale
- * Cravareccia, which joins the Taverone 113 m down its line, brings 1.1. The other 4.9 km² come down
- * rivulets under 1 km² each (the Fosso della Predella's 0.7 the most) and are left out. The 10 m
- * DTM's D8 gives the Magra 930.5 km² at y 3900, where it left the play area before Sarzana's part.
+ * Catchments beyond the map's grid that drain into it, km², each at the point on the grid's edge
+ * (the box's, or a notch's: tiles no part lists) where its stream comes in (OSM's crossing): what a
+ * D8 brings across the edge down the stream and the streams that join it before the play area, the
+ * grid's own ground that leaves it across an edge and comes back included, as the map's catchments
+ * drain that ground out and add none of it back (catchment.ts). A stream over 1 km² is listed.
+ * Across the notch north of y 14000 beyond Bagnone's tiles (x −14000…−4000, issue #22) and the notch
+ * east of x 6000 south of y 2000, on the MS 10 m DTM, every stream OSM maps that reaches the play
+ * area so: the Fiume Magra 418.2, 120 m from OSM's crossing, with the Torrente Bagnone, which
+ * leaves the play area at x −13500 and meets it in the notch at (−14849, 14198), so its 58.7 km²
+ * leave the grid at x −14000 and come back with the Magra. The Fosso Carpineto 1.7: 1.0 at its
+ * crossing and the Fosso dei Panni's 0.4 and rivulets' 0.3, which join it before the play area's
+ * edge at x 5700. Comano's part (issue #23) fills the notch from x −4000 to 10000 up to y 24000, so
+ * the Torrente Taverone's 55.2 at (−2435, 14000) and the Torrente Rosaro's 9.5 at (4879, 14000),
+ * which came in across it, are the grid's own ground now and their entries are gone (an entry off
+ * the grid's edge adds nothing, so a stale one would claim area the map's own ground holds). The part's new
+ * edges, y 24000 for x −4000…10000 and x 10000 for y 14000…24000, bring in no stream over 1 km²:
+ * 10 streams OSM maps cross them and all 10 flow out (the Torrente Liocca, the Rio dei Frasconi,
+ * the Torrente Enza, the Torrente Cedra, the Andrella, the Secchia, the Torrente Biola, the Rio
+ * Torbido, the Rio de Vinduri and an unnamed one: they run down the Po's side of the ridge, which
+ * is Toscana's border), and a D8 on the ground of the tiles and of Emilia-Romagna's DTM 5x5 beyond
+ * them (3 km north, 2.8 km east), the streams burned 10 m, brings at most 0.40 km² across them, at
+ * (10005, 17565), against the 1 km² listed; the same D8 gathers the Taverone's 33.8 and the
+ * Rosaro's 7.1 at their own crossings of y 14000, as the entries' 33.7 and 7.1. Everything else
+ * that comes in leaves the grid again (the Fosso di Cuccarello winds across x −14000 at y
+ * 22940…24068, the Fosso dei Bovi's 1.4 at x −19299 joins the Torrente Geriola, which goes back
+ * across y 14000) or reaches the play area down rivulets under 1 km² (the Torrente Caprio's 0.8
+ * across the box's north edge at y 26000, the most): all are left out. A D8 on the same DTM gives
+ * the Magra 422.4 km² where it comes into the play area at y 13000 (Bagnone's seam), the
+ * Rosaro 14.5 at y 13000, the Carpineto 2.3 at x 5700, the Taverone 86.7 at (−12205, 7165) and the
+ * Magra 930.5 at y 3900, where it left the play area before Sarzana's part.
  * West of the west edge (x −23100, Sarzana's part, issue #20), on Liguria's DTM ed. 2023 averaged
  * from 5 to 10 m (the MS 10 m DTM over the Vara's 9.6–11.2 km² in Zeri), OSM's rivers and streams
  * burned 10 m into it, two D8s on grids 5 m apart agreeing to 0.1 km²: of the 566.4 km² that come in,
@@ -76,67 +92,24 @@ import {
  * OSM's, which climbs a 13 m hump) and the Gorda 1.1 (within 5 m). The Torrente Dorgia's 1.8,
  * across the edge at y −3396, never reach the play area (it runs down La Spezia's side to the
  * gulf), and the other 2.5 km² come down rivulets under 1 km² each (the Fosso dei Gatti's 0.8, which
- * leaves again across the north edge, the most): all are left out. Across the south edge (y −8500) 3.7 km² come in, none down a
- * stream over 1 km² that OSM maps (1.4 at x −17201 meets no OSM water in its first 1.7 km, 1.0 at
- * x −13647 meets the Magra 208 m inside, the Canale dei Sardi brings 0.3), and across the tiles'
- * south edge at y −8000 east of x −10000 0.6 km², 0.4 at most at a point, every stream OSM maps
- * there flowing out; all are left out.
+ * leaves again across the north edge, the most): all are left out. Across the south edge (y −8500)
+ * 3.7 km² come in, none down a stream over 1 km² that OSM maps (1.4 at x −17201 meets no OSM water
+ * in its first 1.7 km, 1.0 at x −13647 meets the Magra 208 m inside, the Canale dei Sardi brings
+ * 0.3), and across the tiles' south edge at y −8000 east of x −10000 0.6 km², 0.4 at most at a
+ * point, every stream OSM maps there flowing out; all are left out.
  */
 export const OFF_MAP: ReadonlyArray<{
   readonly name: string
   readonly at: readonly [number, number]
   readonly km2: number
 }> = [
-  { name: "Torrente Rosaro", at: [3528, 13000], km2: 14.7 },
-  { name: "Fiume Magra", at: [-14312, 13000], km2: 420.9 },
-  { name: "Torrente Taverone", at: [-5548, 13000], km2: 69.1 },
-  { name: "Torrente Civiglia", at: [-9205, 13000], km2: 4.5 },
-  { name: "Canale Torchio di Bacco", at: [-10417, 13000], km2: 3.8 },
-  { name: "Canale della Ghiaia", at: [-11105, 13000], km2: 3.0 },
-  { name: "Canale Cravareccia", at: [-5874, 13000], km2: 1.1 },
+  { name: "Fiume Magra", at: [-14776, 14000], km2: 418.2 },
+  { name: "Fosso Carpineto", at: [6000, 1062], km2: 1.7 },
   { name: "Fiume Vara", at: [-23100, 4103], km2: 552.4 },
   { name: "Durasca", at: [-23100, -1360], km2: 11.0 },
   { name: "Fosso di Cambertano", at: [-23100, 3261], km2: 2.3 },
   { name: "Gorda", at: [-23100, 1430], km2: 1.1 },
 ]
-
-/**
- * Where each OFF_MAP stream's area comes in: the sample of its water nearest its point, at least
- * INSET m inside the box (D8 drains no edge node), none where the map holds no such water or the
- * point is not on the box's edge (another region's box: the coast's holds the Magra's mouth, which
- * took the 420.9 km² of its upper valley at its first sample past the coast box's north edge).
- */
-const inflowsOf = (
-  water: ReadonlyArray<{ readonly name?: string }>,
-  wp: ReadonlyArray<Profile>,
-  box: {
-    readonly minX: number
-    readonly minY: number
-    readonly maxX: number
-    readonly maxY: number
-  },
-): Array<Inflow> =>
-  OFF_MAP.flatMap(({ name, at: [ax, ay], km2 }) => {
-    const inside = ax >= box.minX && ax <= box.maxX && ay >= box.minY && ay <= box.maxY
-    if (!inside || Math.min(ax - box.minX, box.maxX - ax, ay - box.minY, box.maxY - ay) > 0)
-      return []
-    let best: Inflow | undefined,
-      least = Infinity
-    water.forEach((w, i) => {
-      if (w.name !== name) return
-      const p = wp[i]!
-      for (let k = 0; k < p.x.length; k++) {
-        const x = p.x[k]!,
-          y = p.y[k]!
-        if (Math.min(x - box.minX, box.maxX - x, y - box.minY, box.maxY - y) < INSET) continue
-        const d = Math.hypot(x - ax, y - ay)
-        if (d < least) [best, least] = [{ x, y, km2 }, d]
-      }
-    })
-    return best === undefined ? [] : [best]
-  })
-/** How far inside the box an inflow's node lies, m: past the edge nodes, which drain off the grid. */
-const INSET = 12
 
 /** The finished terrain and what is read from it. */
 export type Terrain = ReturnType<typeof finishTerrain>
@@ -348,6 +321,11 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   const pieceOf = new Map(allRail.map((r, i) => [r, i])),
     roadOf = new Map(roads.map((r, i) => [r, i]))
   const uncarved = uncarvedGrid(dem)
+  // The water beyond the play area runs on from where its outline cuts the play area's: burned,
+  // never read. Unsettled: the running minimum would carry a notch's drawn-on edge downstream.
+  const beyondWater = src.beyond.water.map((w) =>
+    resample(w.pts, 2, (x, y) => ground(x, y) - w.depth / 2),
+  )
   return {
     uncarved,
     /** What the tile pass reads besides the uncarved grid (build-grid.ts). */
@@ -382,10 +360,17 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
     },
     crossed,
     still: stillLevel(wet.carved),
-    inflows: inflowsOf(water, wp0, BOUNDS),
-    // The water beyond the play area runs on from where its outline cuts the play area's: burned,
-    // never read. Unsettled: the running minimum would carry a notch's drawn-on edge downstream.
-    beyond: src.beyond.water.map((w) => resample(w.pts, 2, (x, y) => ground(x, y) - w.depth / 2)),
+    // Each stream OFF_MAP brings in comes in down its water, in play or beyond it.
+    inflows: OFF_MAP.map(({ name, at: [x, y], km2 }) => ({
+      x,
+      y,
+      km2,
+      along: [
+        ...wp0.filter((_, i) => water[i]!.name === name),
+        ...beyondWater.filter((_, i) => src.beyond.water[i]!.name === name),
+      ],
+    })),
+    beyond: beyondWater,
     railLines,
     /** Each terminal's run-out by its point (`x,y` as shipped), walked away from it. */
     runOuts: new Map(runOuts.map((o) => [o.at, o.pieces])),
@@ -415,16 +400,12 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
   const { uncarved, input, crossed } = profiled
   const grid = tileByTile(uncarved, input)
   lap("grid")
-  // The sea's nodes are outlets, as a notch's are: the rivers and the canals drain into it. In a
-  // loop: `Uint8Array.from` with a mapping function lists every node first, 1.1 GB of the JS heap
-  // for Lunigiana's 45 million.
-  const land = new Uint8Array(grid.listed.length)
-  for (let n = 0; n < land.length; n++) land[n] = grid.sea[n] === 1 ? 0 : grid.listed[n]!
   const drained = catchments(
     uncarved,
     input.wp0,
     water.map((w) => w.pts.map((v) => v.id)),
-    land,
+    // The sea's nodes are outlets, as a notch's are: the rivers and the canals drain into it.
+    grid.listed,
     profiled.inflows,
     profiled.beyond,
   )

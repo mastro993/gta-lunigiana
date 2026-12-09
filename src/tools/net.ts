@@ -97,8 +97,9 @@ const OVERPASS_WAIT = 240_000
 
 /**
  * The answer to an Overpass `query` (XML or JSON, as it asks) from the first of `bases` (instances,
- * best first) that gives a complete one: a network error, a non-2xx answer and a 200 with a remark
- * (a server timeout or out of memory, the result partial) move on to the next. Throws with the last
+ * best first) that gives a complete one: a network error, a non-2xx answer, a 200 with a remark
+ * (a server timeout or out of memory, the result partial) and a 200 with an HTML error page (a
+ * broken instance) move on to the next. Throws with the last
  * instance's reason.
  */
 export const overpass = async (
@@ -115,9 +116,13 @@ export const overpass = async (
         OVERPASS_WAIT,
       )
       const text = await res.text()
+      // An instance whose database is down answers 200 with an HTML page (OSM3S Response), which is
+      // neither OSM XML nor JSON.
+      const page = /<html[\s>]/i.test(text.slice(0, 1000))
       // XML puts the remark in its own element, JSON as a top-level key (2 spaces in; tags sit deeper).
-      if (res.ok && !text.includes("<remark>") && !/\n {2}"remark"\s*:/.test(text)) return text
-      why = res.ok ? "an incomplete answer" : `HTTP ${res.status}`
+      if (res.ok && !page && !text.includes("<remark>") && !/\n {2}"remark"\s*:/.test(text))
+        return text
+      why = res.ok ? (page ? "an error page" : "an incomplete answer") : `HTTP ${res.status}`
     } catch (error) {
       why = String(error)
     }

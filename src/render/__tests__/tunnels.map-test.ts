@@ -34,17 +34,33 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // sink under the stairs over them, their mouths buried (buried 0 -> 2), and the ground round three
   // mouths moves: one gets a portal, two are no longer crowded (portals 41 -> 42, crowded 22 -> 20,
   // low 215 -> 214, walls 29764 -> 29768).
+  // Bagnone's part brought 26 tunnels (none of the 374 before moved), every one an OSM way of its
+  // extract tagged tunnel=yes or tunnel=building_passage: 9 building passages (Bagnone's Via Ponte
+  // Vecchio, Via Antonio Noceti, Via Casamenti and Località San Rocco among them, Via delle
+  // Fontane at (-12634, 15017)) and 17 footways, paths and two minor roads at layer -1 (the
+  // Porticato 1508798366, the Scaléri 61506871, Via Santa Maria, a path at (-13150, 22217)), about
+  // 343 m together, under the houses and arcades of Bagnone's old town and a few villages. Their 30
+  // mouths are 19 housed and 11 low, none a portal, head wall, buried or crowded (tunnels 374 ->
+  // 400, passages 140 -> 149, metres 10295 -> 10640, walls 29768 -> 30408, mouths 427 -> 457,
+  // housed 105 -> 124, low 214 -> 225; walls were 30450 on the part's build before its streams'
+  // widths and the lakes' fix moved the ground over some bores).
+  // Comano's part brought 6 tunnels (none before moved): the SS665's 36 m bore under the spur at
+  // (-2122, 18198) (way 80936380), the only road tunnel; 4 building passages, two of Prota's
+  // (699089029, 699089032), Crespiano's (700792671) and Castello's path (1154306776); and a path at
+  // layer -1 under Cattognana's houses (1162993762). Of their ends 4 are mouths, the SS665's 2
+  // portals and 2 housed; the rest end on another way in the bore (tunnels 400 -> 406, passages 149 -> 153, metres 10640 -> 10718, walls 30408 -> 30560, mouths 457
+  // -> 461, portals 42 -> 44, housed 124 -> 126).
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 374,
-    passages: 140,
-    metres: 10295,
-    walls: 29768,
-    mouths: 427,
-    portals: 42,
+    tunnels: 406,
+    passages: 153,
+    metres: 10718,
+    walls: 30560,
+    mouths: 461,
+    portals: 44,
     heads: 44,
     buried: 2,
-    housed: 105,
-    low: 214,
+    housed: 126,
+    low: 225,
     crowded: 20,
   })
 })

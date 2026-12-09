@@ -3,6 +3,8 @@
 // what each tile's vectors are, and the global facts about them (the counts, the broad phases'
 // lattice corners).
 
+import { inflateRawSync } from "node:zlib"
+
 import {
   relineTile,
   type TileVectors,
@@ -177,7 +179,7 @@ export const vectorFacts = (map: Vectors): MonzoneMap["vectors"] => {
 }
 
 /**
- * Each tile's file (`files`, its dense layers packed, by key) with its vectors: those slot
+ * Each tile's file (`files`, its dense layers packed and deflated, by key) with its vectors: those slot
  * `slots.get(key)` holds of `whole` (`members`), the water's floors from the bakes. Made apart from
  * `cutMap` (tile-map.ts), so the closures hold the vectors alone and not the dense layers the cut
  * read.
@@ -188,8 +190,9 @@ export const tilesOf = (
   whole: Pick<BuiltMap, VectorLayer>,
   members: Readonly<Record<VectorLayer, ReadonlyArray<ReadonlyArray<number>>>>,
 ): Pick<MapCut, "tile" | "tiles"> => {
+  const dense = (key: string) => inflateRawSync(files.get(key)!)
   const tile = (key: string, { floors = [] }: Partial<Bakes> = {}): Uint8Array =>
-    relineTile(files.get(key)!, {
+    relineTile(dense(key), {
       vectors: tileVectors(whole, members, slots.get(key)!, floors),
     })
   return {
@@ -207,7 +210,7 @@ export const tilesOf = (
         const vectors = tileVectors(whole, members, slots.get(key)!, floors)
         const bytes = vectorSizes(vectors)
         for (const name of VECTOR_LAYERS) sizes[name] += bytes[name]
-        out.set(key, relineTile(files.get(key)!, { vectors }))
+        out.set(key, relineTile(dense(key), { vectors }))
       }
       return { files: out, sizes }
     },

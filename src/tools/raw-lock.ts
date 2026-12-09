@@ -1,9 +1,11 @@
 // The pin of the map's raw inputs (issue #6). `data/raw/` is gitignored: git cannot delta its
 // deflated files, so each rebuilt input added a whole copy to the pack. `data/raw.lock.json`
 // (tracked) maps each file in it, by its path under `data/raw`, to its SHA-256, its size, the release
-// asset that holds it (`raw-YYYYMMDD/<path with / as .>`) and where it came from. The fetch tools
+// asset that holds it (`raw-YYYYMMDD/<path with / as .>`, in `REPO`'s releases, or first in a
+// contributor's fork's, `from`, until `mirror-raw` copies it) and where it came from. The fetch tools
 // record each file they write (`recordSource`): its digest and source with no asset, fetched but not
 // pinned, until `pnpm pin-raw` uploads those bytes; `pnpm fetch-raw` downloads what the lock pins.
+// On disk the lock keeps under 1 MB (the tracked-file limit) as parts grow it: see `FileSchema`.
 
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
@@ -18,6 +20,8 @@ const ROOT = join(import.meta.dirname, "../..")
 export const RAW_DIR = join(ROOT, "data/raw")
 /** The lock, tracked. */
 export const LOCK_PATH = join(ROOT, "data/raw.lock.json")
+/** The repository whose releases hold the pinned inputs, named so a fork's clone fetches them too. */
+export const REPO = "mastro993/gta-lunigiana"
 
 /**
  * A file's path under `data/raw`, `/`-separated. Each part keeps to the characters GitHub keeps in
@@ -28,20 +32,58 @@ const PATH = /^[\w-][\w.-]*(?:\/[\w-][\w.-]*)*$/
 /** A release asset: the tag (`raw-` and the UTC day, `-2`, `-3`… past the first) and the name. */
 const ASSET = /^(raw-\d{8}(?:-\d+)?)\/([\w-][\w.-]*)$/
 
+/** Where a source breaks into steps: before each `; then`, so the steps that sources share are alike. */
+const STEP = /(?=; then)/
+
 const Fields = {
   sha256: v.pipe(v.string(), v.regex(/^[\da-f]{64}$/)),
   bytes: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   source: v.pipe(v.string(), v.nonEmpty()),
 }
-// Strict, so a pinned entry with a broken asset fails instead of reading as fetched.
-const PinnedSchema = v.strictObject({ ...Fields, asset: v.pipe(v.string(), v.regex(ASSET)) })
+// Strict, so a pinned entry with a broken asset fails instead of reading as fetched. `from` is the
+// fork (`owner/repo`) a contributor without write access pinned it to.
+const PinnedSchema = v.strictObject({
+  ...Fields,
+  asset: v.pipe(v.string(), v.regex(ASSET)),
+  from: v.optional(v.pipe(v.string(), v.regex(/^[A-Za-z\d][A-Za-z\d-]*\/[\w-][\w.-]*$/))),
+})
 const FetchedSchema = v.strictObject(Fields)
 const LockSchema = v.record(
   v.pipe(v.string(), v.regex(PATH)),
   v.union([PinnedSchema, FetchedSchema]),
 )
 
-/** A pinned file: its bytes' SHA-256 and count, the asset holding them, and where they came from. */
+/** A table index in a lock file. */
+const Index = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+/**
+ * The lock as `data/raw.lock.json` holds it, which keeps the file small (1.13 MB as one object of
+ * entries per file, 0.37 MB so; a part adds 0.05–0.1 MB):
+ * - `segments` and `sources`: a source is a chain of steps, each beginning `; then`, and the chains
+ *   of the DTM tiles (up to 9 KB each) share most of their steps, so each distinct step is held
+ *   once and a source is the list of its steps' indices in `segments`; each distinct source once;
+ * - `tags`: the releases the assets lie under, each its tag, in `REPO`, or `owner/repo/` and the
+ *   tag in a fork a contributor pinned to (an entry's `from`, which two forks can share a tag in);
+ * - `files`: a file's `[sha256, bytes, source]`, a pinned one's `[…, tag]` or, for an asset not
+ *   named after its path (`assetName`), `[…, tag, name]`, the indices into `sources` and `tags`.
+ */
+const FileSchema = v.strictObject({
+  segments: v.array(v.string()),
+  sources: v.array(v.pipe(v.array(Index), v.nonEmpty())),
+  tags: v.array(v.string()),
+  files: v.record(
+    v.string(),
+    v.union([
+      v.strictTuple([v.string(), v.number(), Index]),
+      v.strictTuple([v.string(), v.number(), Index, Index]),
+      v.strictTuple([v.string(), v.number(), Index, Index, v.string()]),
+    ]),
+  ),
+})
+
+/**
+ * A pinned file: its bytes' SHA-256 and count, the asset holding them, the fork it was pinned to
+ * when not `REPO`, and where they came from.
+ */
 export type Pinned = v.InferOutput<typeof PinnedSchema>
 /** A file a fetch tool wrote and `pin-raw` has not uploaded: the digest of the bytes it wrote, and their source. */
 export type Fetched = v.InferOutput<typeof FetchedSchema>
@@ -65,31 +107,87 @@ export const digestOf = (bytes: Buffer): Digest => ({
   bytes: bytes.length,
 })
 
-/** The lock at `path`; an empty one when there is none yet. Throws on an entry it cannot read. */
-export const readLock = (path = LOCK_PATH): Lock =>
-  existsSync(path) ? v.parse(LockSchema, JSON.parse(readFileSync(path, "utf8"))) : {}
+/** `list[index]`, or a lock file without it fails. */
+const held = <T>(list: ReadonlyArray<T>, index: number, what: string): T => {
+  if (index >= list.length) throw new Error(`the lock names ${what} ${index} of ${list.length}`)
+  return list[index]!
+}
 
-/** Writes `lock` to `path`: entries sorted by path, fields in a fixed order, one per line. */
-export const writeLock = (lock: Lock, path = LOCK_PATH): void => {
-  const sorted = Object.fromEntries(
-    Object.keys(lock)
-      .sort()
-      .map((file) => {
-        const entry = lock[file]!
+/** A pinned entry's asset and fork, from its release in `tags` and its asset `name`, if not its path's. */
+const pinnedAt = (release: string, name: string | undefined, file: string) => {
+  const at = release.lastIndexOf("/"),
+    asset = `${release.slice(at + 1)}/${name ?? assetName(file)}`
+  return at < 0 ? { asset } : { asset, from: release.slice(0, at) }
+}
+
+/** The lock at `path`; an empty one when there is none yet. Throws on an entry it cannot read. */
+export const readLock = (path = LOCK_PATH): Lock => {
+  if (!existsSync(path)) return {}
+  const { segments, sources, tags, files } = v.parse(
+    FileSchema,
+    JSON.parse(readFileSync(path, "utf8")),
+  )
+  const text = sources.map((steps) => steps.map((i) => held(segments, i, "segment")).join(""))
+  return v.parse(
+    LockSchema,
+    Object.fromEntries(
+      Object.entries(files).map(([file, [sha256, bytes, source, tag, name]]) => {
+        const fetched = { sha256, bytes, source: held(text, source, "source") }
         return [
           file,
-          isPinned(entry)
-            ? {
-                sha256: entry.sha256,
-                bytes: entry.bytes,
-                asset: entry.asset,
-                source: entry.source,
-              }
-            : { sha256: entry.sha256, bytes: entry.bytes, source: entry.source },
+          tag === undefined
+            ? fetched
+            : { ...fetched, ...pinnedAt(held(tags, tag, "tag"), name, file) },
         ]
       }),
+    ),
   )
-  writeFileSync(path, `${JSON.stringify(sorted, null, 2)}\n`)
+}
+
+/** The index of `item` in `list`, which `item` joins when it is not there. */
+const indexIn = <T>(list: Array<T>, item: T): number => {
+  const at = list.indexOf(item)
+  return at >= 0 ? at : list.push(item) - 1
+}
+
+/** A lock file's block: `items` one to a line, between `open` and `close`, as the value of `key`. */
+const block = (key: string, open: string, items: ReadonlyArray<string>, close: string): string =>
+  items.length === 0
+    ? `  "${key}": ${open}${close}`
+    : `  "${key}": ${open}\n${items.map((item) => `    ${item}`).join(",\n")}\n  ${close}`
+
+/** Writes `lock` to `path`: entries sorted by path, one to a line, in the form `FileSchema` describes. */
+export const writeLock = (lock: Lock, path = LOCK_PATH): void => {
+  const segments: Array<string> = [],
+    sources: Array<string> = [],
+    tags: Array<string> = []
+  const files = Object.keys(lock)
+    .sort()
+    .map((file) => {
+      const entry = lock[file]!,
+        steps = entry.source.split(STEP).map((step) => indexIn(segments, step))
+      const row: Array<string | number> = [
+        entry.sha256,
+        entry.bytes,
+        indexIn(sources, JSON.stringify(steps)),
+      ]
+      if (isPinned(entry)) {
+        const { tag, name } = splitAsset(entry.asset)
+        row.push(indexIn(tags, entry.from === undefined ? tag : `${entry.from}/${tag}`))
+        if (name !== assetName(file)) row.push(name)
+      }
+      return `${JSON.stringify(file)}: ${JSON.stringify(row)}`
+    })
+  const json = (item: string) => JSON.stringify(item)
+  writeFileSync(
+    path,
+    `{\n${[
+      block("segments", "[", segments.map(json), "]"),
+      block("sources", "[", sources, "]"),
+      block("tags", "[", tags.map(json), "]"),
+      block("files", "{", files, "}"),
+    ].join(",\n")}\n}\n`,
+  )
 }
 
 /** Runs the GitHub CLI with `args` and returns what it prints. */
@@ -98,6 +196,57 @@ export type Gh = (args: ReadonlyArray<string>) => string
 /** The GitHub CLI on the PATH (signed in, or GH_TOKEN set); its errors and progress go to stderr. */
 export const gh: Gh = (args) =>
   execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+
+/**
+ * An asset of one of `REPO`'s releases: its digest, and whether anyone can download it (its upload
+ * finished, in a published release).
+ */
+export interface Held extends Digest {
+  readonly uploaded: boolean
+}
+
+/** One of `REPO`'s releases: whether it is a draft (a `gh release create` cut short), and its assets. */
+export interface Release {
+  readonly draft: boolean
+  readonly assets: ReadonlyMap<string, Held>
+}
+
+/** Whether `held`, an asset of `REPO`, can be downloaded and holds the bytes `pin` pins. */
+export const holds = (held: Held | undefined, pin: Digest): boolean =>
+  held !== undefined && held.uploaded && held.sha256 === pin.sha256 && held.bytes === pin.bytes
+
+/** `REPO`'s releases among `tags` that exist, by tag. */
+export const releaseAssets = (tags: Iterable<string>, run: Gh): Map<string, Release> => {
+  const wanted = new Set(tags),
+    releases = new Map<string, Release>()
+  if (wanted.size === 0) return releases
+  const list = ["release", "list", "--repo", REPO, "--limit", "1000", "--json", "tagName"]
+  for (const tag of run([...list, "--jq", ".[].tagName"]).split("\n")) {
+    if (!wanted.has(tag)) continue
+    const [draft, ...lines] = run([
+      "release",
+      "view",
+      tag,
+      "--repo",
+      REPO,
+      "--json",
+      "isDraft,assets",
+      "--jq",
+      '(.isDraft | tostring), (.assets[] | "\\(.name) \\(.size) \\(.digest) \\(.state)")',
+    ]).split("\n")
+    const assets = new Map<string, Held>()
+    for (const line of lines.filter((l) => l !== "")) {
+      const [name, size, digest, state] = line.split(" ")
+      assets.set(name!, {
+        sha256: digest!.replace(/^sha256:/, ""),
+        bytes: Number(size),
+        uploaded: state === "uploaded" && draft !== "true",
+      })
+    }
+    releases.set(tag, { draft: draft === "true", assets })
+  }
+  return releases
+}
 
 /** The asset name of the file at `path` under `data/raw`: its path with `/` as `.`. */
 export const assetName = (path: string): string => path.replaceAll("/", ".")

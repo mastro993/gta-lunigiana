@@ -7,7 +7,7 @@ import { Ops } from "@typeonce/ritmo-math"
 import { builtTestMaps } from "../../../tools/__tests__/test-maps.ts"
 import { LANDMARKS } from "../../../tools/districts.ts"
 import { type Dem, loadDtm } from "../../../tools/dtm.ts"
-import { pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
+import { centroid as ringCentre, pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
 import { listedNodes } from "../../../tools/grid-tiles.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../../../tools/map-file.ts"
 import { ROAD_PASSES } from "../../../tools/profiles.ts"
@@ -337,6 +337,82 @@ const VILLAGES = {
   Tirolo: { x: -17769.6, y: 2181 }, // 1445480436
   Trebiano: { x: -16534.3, y: -6562.7 }, // 1193262135
   Villa: { x: -19057.5, y: 1930.1 }, // 1445480571
+  // Bagnone's part (#22), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
+  // other village and hamlet in its play area that the traffic graph reaches. Where a name is
+  // another part's already, the key says so and `district` gives the disc's name.
+  Bagnone: { x: -10825.9, y: 16999.5 }, // 61753579, 0.5 m from the issue's (-10826, 16999)
+  "Castiglione del Terziere": { x: -11065.3, y: 14737.7 }, // 1003630458, 46.1 m from the issue's (-11081, 14781)
+  Malgrate: { x: -12712.4, y: 16922.4 }, // 1003630483, 5.8 m from the issue's (-12714, 16928)
+  Virgoletta: { x: -12697.1, y: 15051 }, // 767528216, 176.8 m from the issue's (-12538, 15128)
+  Treschietto: { x: -9428.3, y: 19631.7 }, // 1003626833, 371.3 m from the issue's (-9796, 19580)
+  Vico: { x: -10161.5, y: 19718.1 }, // 305797946, 0.5 m from the issue's (-10162, 19718)
+  Corlaga: { x: -10750.6, y: 18877.5 }, // 1003626835, 0.6 m from the issue's (-10751, 18877)
+  Gabbiana: { x: -9299.4, y: 14020.2 }, // 996610603, 0.4 m from the issue's (-9299, 14020)
+  Lusana: { x: -8517.4, y: 14254.2 }, // 996611308, 0.4 m from the issue's (-8517, 14254)
+  Agnetta: { x: -11321.9, y: 18715.9 }, // 1003626841
+  Apella: { x: -5091, y: 17367.5 }, // 575098696
+  Baratti: { x: -9422.5, y: 13674.5 }, // 996611389
+  Canale: { x: -11825.2, y: 18767.9 }, // 3824025761
+  Canaletto: { x: -12468.5, y: 16582.3 }, // 1003630420
+  Canneto: { x: -10082.4, y: 20028.3 }, // 1003626855
+  Cassolana: { x: -9438.1, y: 13227.8 }, // 996611241
+  "Castello (Bagnone)": { x: -9687.6, y: 19614.8, district: "Castello" }, // 6780646610
+  Collesino: { x: -6877.8, y: 17345.7 }, // 1003630489
+  Compione: { x: -6663.1, y: 18727.7 }, // 1080443964
+  Corvarola: { x: -10527.6, y: 14083.4 }, // 996611101
+  Greciola: { x: -9485.4, y: 14395.1 }, // 996611327
+  "Groppo (Bagnone)": { x: -10299.3, y: 15671.7, district: "Groppo" }, // 996610816
+  Iera: { x: -7734.7, y: 18980.6 }, // 1080442412
+  "Il Piano": { x: -12952.7, y: 14399.2 }, // 1003630453
+  "La Montata": { x: -12991.7, y: 16807.1 }, // 1003630362
+  Leugio: { x: -11058.9, y: 18125.2 }, // 1003630449
+  "Località Ca' Giampietri": { x: -10398.6, y: 20440 }, // 5992632402
+  "Maestà dei Saldi": { x: -4825.6, y: 13529.5 }, // 1005310967
+  "Mochignano di Sopra": { x: -9953, y: 18276.6 }, // 1003630354
+  "Mochignano di Sotto": { x: -10120.4, y: 17852 }, // 1003630378
+  "Montale (Bagnone)": { x: -10335.3, y: 20544.9, district: "Montale" }, // 5986566730
+  Monterole: { x: -9850.5, y: 20408.6 }, // 1003626850
+  Nezzana: { x: -11446.5, y: 17093.8 }, // 1003630437
+  Orturano: { x: -11689.9, y: 17736.9 }, // 1003630457
+  Palestro: { x: -9121, y: 19580.4 }, // 6780646611
+  Pastina: { x: -9774.9, y: 17050.5 }, // 1003630425
+  Pieve: { x: -9617, y: 15419 }, // 1003630476
+  Querceta: { x: -9478.3, y: 19767.2 }, // 6779954516
+  Stazzone: { x: -10759.1, y: 19344.8 }, // 1003626845
+  "Valle (Bagnone)": { x: -9106.6, y: 19417.5, district: "Valle" }, // 6780646613
+  Vespeno: { x: -10280.6, y: 14905.9 }, // 1003630428
+  "Via della Stazione": { x: -11933.2, y: 16540.4 }, // 1003630363
+  "Vico Valle": { x: -10459.1, y: 20551.5 }, // 1003626846
+  "Villa di Panicale": { x: -8100.1, y: 13027.2 }, // 996977792
+  // Comano's part (#23), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
+  // other village and hamlet in its play area that the traffic graph reaches, with a kerbside spot.
+  // Where a name is another part's already, the key says so and `district` gives the disc's name.
+  // Left out: Crocetta (4868480428) stands 144 m from the nearest traffic (Via Provinciale; a track
+  // passes at 18 m) and holds no spot, Capugnano (6564800485) 112 m (paths pass at 8 m; Via Prota),
+  // Cattognana (10710061333) 122 m and no spot, and Cassettana (10710043253) is reached (17 m) by a
+  // service road, which holds no kerbside spot (`docs/map.md`, Known data limitations).
+  Comano: { x: 42.1, y: 14591.6 }, // 61753609, 0.4 m from the issue's (42, 14592)
+  Crespiano: { x: -2543.8, y: 14088.2 }, // 2598570842, 0.3 m from the issue's (-2544, 14088)
+  Camporaghena: { x: 3208.8, y: 15668.8 }, // 708696715, 0.3 m from the issue's (3209, 15669)
+  Torsana: { x: 2602, y: 16734.6 }, // 708696690, 0.4 m from the issue's (2602, 16735)
+  Bottignana: { x: 2949.1, y: 13225.2 }, // 3445093163, 0.2 m from the issue's (2949, 13225)
+  Sassalbo: { x: 5360.7, y: 14065.9 }, // 1471987743, 0.3 m from the issue's (5361, 14066)
+  Tavernelle: { x: -4399.2, y: 15646.6 }, // 575008084, 0.4 m from the issue's (-4399, 15647)
+  Taponecco: { x: -4396.3, y: 16802.6 }, // 575098705, 0.5 m from the issue's (-4396, 16803)
+  Varano: { x: -4323.9, y: 13952.8 }, // 4453902687, 0.2 m from the issue's (-4324, 13953)
+  Lagastrello: { x: 288.2, y: 19943.1 }, // 316053195
+  "Castello di Camporaghena": { x: 2948.1, y: 15896.2 }, // 1932388294
+  "Bottignana di Sopra": { x: 2611.4, y: 13462.2 }, // 2598570807
+  Immocomano: { x: -150.2, y: 14185.7 }, // 2598570830
+  Prota: { x: -2542.1, y: 14587.1 }, // 2598570835
+  "Castello (Comano)": { x: 791.6, y: 15179.4, district: "Castello" }, // 2598570856
+  Canola: { x: -531.7, y: 14696.3 }, // 2598570867
+  Scanderaruola: { x: 1884.4, y: 14735 }, // 3445093130
+  "Casa Giannino": { x: 5448, y: 13373 }, // 4868402677
+  Croce: { x: 393.5, y: 15055.1 }, // 10694794620
+  "Montale (Comano)": { x: -4071.2, y: 14837.8, district: "Montale" }, // 10710037026
+  Felegara: { x: -96.7, y: 14530.9 }, // 11059989052
+  "Groppo San Pietro": { x: -1467.6, y: 15200.7 }, // 12556595970
 }
 
 test("bounds and heightmap cover the play area", () => {
@@ -350,14 +426,15 @@ test("bounds and heightmap cover the play area", () => {
   assert.ok(hm.x0 <= MAP.bounds.minX && hm.x0 + (hm.cols - 1) * hm.cell >= MAP.bounds.maxX)
   assert.ok(hm.y0 <= MAP.bounds.minY && hm.y0 + (hm.rows - 1) * hm.cell >= MAP.bounds.maxY)
   // The listed tiles' nodes, from the floor of the Gulf of La Spezia in Sarzana's box, past its play
-  // area (−11.0 m at (−22856, −8500), issue #20), to the Emilian ridge by Cima Belfiore (1856 m),
-  // none as low as the junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's,
-  // which no tile holds, are 0 in the joined map.
+  // area (−11.0 m at (−22856, −8500), issue #20), to the Alpe di Succiso beyond the Emilian border in
+  // Comano's tiles (2018.3 m at (5244, 19000), issue #23; 2016 m on its OSM node), none as low as the
+  // junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's, which no tile holds,
+  // are 0 in the joined map.
   const listed = listedNodes(hm, MAP.tiles)
   for (let k = 0; k < data.length; k++) {
     const v = data[k]!
     assert.ok(
-      listed[k] === 1 ? Number.isInteger(v) && v > -150 && v < 19000 : v === 0,
+      listed[k] === 1 ? Number.isInteger(v) && v > -150 && v < 20300 : v === 0,
       `node ${k}: ${v}`,
     )
   }
@@ -672,8 +749,14 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   assert.ok(near(STATION, 30) && near(ALTO, 60))
   // Sarzana's and Arcola's town nodes stand in their pedestrian centres (OSM highway=pedestrian,
   // walked as paths): Via Circonvallazione passes 106.1 m north of Sarzana's, a residential street
-  // (way 1116520102) 87.5 m west-south-west of Arcola's.
-  const reach: Readonly<Record<string, number>> = { Sarzana: 110, Arcola: 90 }
+  // (way 1116520102) 87.5 m west-south-west of Arcola's. Castiglione del Terziere's lanes are paths
+  // too (OSM ways 462517204 and 1204961998): the road, Via Chiappucci (way 66745286), ends 133.5 m
+  // north-north-east of its node.
+  const reach: Readonly<Record<string, number>> = {
+    Sarzana: 110,
+    Arcola: 90,
+    "Castiglione del Terziere": 140,
+  }
   for (const [name, p] of Object.entries(VILLAGES))
     assert.ok(near(p, reach[name] ?? 80), `no traffic near ${name}`)
   const traffic = new Set(graph.trafficEdges)
@@ -986,7 +1069,8 @@ test("road names, classes, styles, area kinds and districts", () => {
   )
   assert.equal(districtAt(STATION.x, STATION.y).name, "Monzone (Stazione)")
   assert.equal(districtAt(ALTO.x, ALTO.y).name, "Monzone Alto")
-  for (const [name, p] of Object.entries(VILLAGES)) assert.equal(districtAt(p.x, p.y).name, name)
+  for (const [name, p] of Object.entries(VILLAGES))
+    assert.equal(districtAt(p.x, p.y).name, "district" in p ? p.district : name)
   assert.ok(MAP.districts.includes(districtAt(MAP.bounds.maxX, MAP.bounds.minY))) // far corner: nearest rim
   // Regression: by the nearest rim, the HUD named Vinca on the summits above it; a wide Balzone disc then took Vinca's hairpins.
   for (const name of [
@@ -1046,6 +1130,70 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.ok(p !== undefined, `${name}'s OSM node`)
     assert.equal(districtAt(p.x, p.y).name, name)
   }
+  // Issue #22: the ridge's four peaks and five passes name their own districts, found by their OSM
+  // nodes (Monte Sillara and Passo di Badignana the issue's acceptance).
+  for (const [id, name] of [
+    [26863972, "Monte Sillara"],
+    [1453565765, "Nuda di Iera"],
+    [279599290, "Monte Matto"],
+    [279303239, "Monte Brusà"],
+    [388404621, "Passo di Badignana"],
+    [388404497, "Passo delle Guadine"],
+    [388404897, "Passo Compione"],
+    [402377446, "Valico di Collesino"],
+    [1011214347, "Passo della Colletta"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM node`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+  }
+  // Issue #23: the passes, peaks, lake and castle of the Lagastrello and the Cerreto name their own
+  // districts, found by their OSM elements (the issue's acceptance: the Lagastrello and the Cerreto),
+  // the castle on its ruins 10693962691, inside the hamlet Castello's disc.
+  for (const [id, name] of [
+    [1922556207, "Passo del Lagastrello"],
+    [262464234, "Passo del Cerreto"],
+    [575728664, "Passo dell'Ospedalaccio"],
+    [558561046, "Passo del Giogo"],
+    [388405563, "Foce di Torsana"],
+    [1297068142, "Monte Alto"],
+    [1780176158, "Monte La Nuda"],
+    [2452170908, "Punta Buffanaro"],
+    [10693962691, "Castello di Comano"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM element`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+  }
+  // Regression (issue #23): at 60 m the castle's disc named only the inner 29-43 m of its ruins, the
+  // hamlets' larger discs round it winning on districtAt's distance over radius, so its wall ring
+  // (out to 51 m) read Castello or Croce. The ring 45 m out names the castle all round, and every
+  // building it names stands on the ring, the hamlet keeping its houses (the nearest 66 m off).
+  const ruins = MAP.pois.find((q) => q.id === 10693962691)!
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4
+    const [x, y] = [ruins.x + 45 * Ops.cos(a), ruins.y + 45 * Ops.sin(a)]
+    assert.equal(districtAt(x, y).name, "Castello di Comano", `the ring at (${x}, ${y})`)
+  }
+  for (const c of centres.filter((c) => districtAt(c.x, c.y).name === "Castello di Comano"))
+    assert.ok(
+      hypot(c.x - ruins.x, c.y - ruins.y) < 60,
+      `(${c.x}, ${c.y}) named the castle off its ring`,
+    )
+  // The Lagastrello reservoir (relation 1363347): its district holds the middle of its water.
+  const paduli = WHOLE.areas.find((a) => a.kind === "lake" && a.name === "Lago Paduli")!
+  assert.ok(
+    paduli.rings.some((ring) => inRing(662, 20365, ring)),
+    "the issue's point is on the lake",
+  )
+  assert.equal(districtAt(662, 20365).name, "Lago Paduli")
+  // The issue's acceptance: the built terrain at the Lagastrello's saddle (OSM node 1922556207, 1200
+  // m on the SS665's sign) reads within 3 m of 1200 m.
+  const saddle = MAP.pois.find((q) => q.id === 1922556207)!
+  assert.ok(
+    Math.abs(heightAt(saddle.x, saddle.y) - 1200) < 3,
+    `the Lagastrello's saddle ${heightAt(saddle.x, saddle.y).toFixed(1)} m`,
+  )
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
@@ -1059,8 +1207,9 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.equal(districtAt(pass.x, pass.y).name, name)
   }
   // A landmark's disc holds its own ground against the villages round it (districts.ts's LANDMARKS):
-  // only these overlap a village's, the passes and fortresses inside their villages' discs and the
-  // three the 600 m cap brought within a village's rim (issue #20).
+  // only these overlap a village's, the passes and fortresses inside their villages' discs, the
+  // three the 600 m cap brought within a village's rim (issue #20) and Comano's part's (#23): the
+  // saddle on Lagastrello's road, the reservoir by its houses and the castle among the hamlets'.
   const landmark = (d: (typeof MAP.districts)[number]) =>
     LANDMARKS.some((l) => l.name === d.name && l.x === d.x && l.y === d.y)
   assert.deepEqual(
@@ -1078,6 +1227,10 @@ test("road names, classes, styles, area kinds and districts", () => {
       "Castello di Bigliolo over Fertigliana",
       "Fortezza di Sarzanello over Sarzana",
       "Fortezza di Sarzanello over Bradia",
+      "Passo del Lagastrello over Lagastrello",
+      "Lago Paduli over Lagastrello",
+      "Castello di Comano over Castello",
+      "Castello di Comano over Croce",
     ],
   )
   // The Fortezza della Verrucola is the hamlet's, by the castle rule: its own disc holds it.
@@ -1140,6 +1293,22 @@ test("Fivizzano's walled centre is stone: every building in its cores but the ch
     assert.equal(b.style, b.kind === "church" ? "church" : "stone", `${b.kind} ${b.id}`)
   }
   assert.ok(inside > 150, `${inside} buildings in Fivizzano's cores`)
+})
+
+test("Comano's part's cores are stone: no plaster in the five villages' discs", () => {
+  // Issue #23. Each core a disc on the 2023 orthophoto (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. Comano's 160 m disc carries its hamlet's 189 buildings
+  // (more than half in it: HAMLET, features.ts), so a rebuild that flipped four would lose it.
+  const cores = STONE_CORES.filter(([x, y]) => x > -4500 && x < 9000 && y > 13000 && y < 22400)
+  assert.equal(cores.length, 9)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 500, `${inside} buildings in Comano's part's cores`)
 })
 
 // Regression: OSM centrelines ran up to 3.5 m inside CTR houses; the walls opened a corridor the house drawn did not show.

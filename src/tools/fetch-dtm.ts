@@ -180,7 +180,7 @@ export const fillCrop = async (
             const before = bare()
             clearCanopy(open, dsm, await dtm10(inputs.dtm10, box), crop, box)
             console.log(
-              `dsm2021: ${before} m² of open ground without LiDAR, ${before - bare()} m² of it canopy, pits or scraps`,
+              `dsm2021: ${before} m² of open ground without LiDAR, ${before - bare()} m² of it canopy, pits, scraps or unmeasured (past the 10 m DTMs)`,
             )
             return {
               filler: { ...dsm, where: (k: number) => open[k] === 1 },

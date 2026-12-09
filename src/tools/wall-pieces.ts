@@ -126,14 +126,15 @@ export const append = (out: Array<number>, walls: ReadonlyArray<number>): void =
   for (const v of walls) out.push(v)
 }
 
-/** Walls around the blocked cells: traced loops, simplified within `tol` m, split into <= RUN m segments, into every list in `outs`. */
+/** Walls around the cells `blocked` marks with `bit`: traced loops, simplified within `tol` m, split into <= RUN m segments, into every list in `outs`. */
 export const boundary = (
   g: Pick<DmGrid, "cell" | "cols" | "rows" | "x0" | "y0">,
   blocked: Uint8Array,
   outs: ReadonlyArray<Array<number>>,
   tol: number,
+  bit = 1,
 ): void => {
-  for (const loop of traceLoops(g, blocked)) {
+  for (const loop of traceLoops(g, blocked, bit)) {
     const pts = simplifyLoop(loop, tol)
     for (let i = 0; i + 1 < pts.length; i++)
       for (const out of outs) pushSplit(out, pts[i]![0], pts[i]![1], pts[i + 1]![0], pts[i + 1]![1])

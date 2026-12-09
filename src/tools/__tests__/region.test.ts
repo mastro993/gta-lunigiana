@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { tileRange } from "../../sim/map/kinds.ts"
+import { LANDMARKS } from "../districts.ts"
+import { pointInRing, segD2 } from "../geometry.ts"
 import {
   PARTS,
   type Part,
@@ -50,9 +52,8 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
   }
   const lunigiana = regionFromArgs([])
   assert.equal(lunigiana.parts, PARTS)
-  // Sarzana's rectangle to the west and south, its and Fivizzano's to the north, Magliano's to the
-  // east
-  assert.deepEqual(lunigiana.bounds, { minX: -23100, minY: -8500, maxX: 10600, maxY: 13000 })
+  // Sarzana's rectangle to the west and south, Bagnone's to the north, Magliano's to the east
+  assert.deepEqual(lunigiana.bounds, { minX: -23100, minY: -8500, maxX: 10600, maxY: 26000 })
   // One notch: ground in the box no part's rectangle holds, south of lucido and Fosdinovo and east
   // of lucido (Sarzana's part filled the one west of Fosdinovo)
   const rects = PARTS.flatMap((p) => p.rects)
@@ -62,15 +63,17 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
 
 test("a region's tiles are those its parts' rectangles meet, and its tree anchor is its first part's south-west corner", () => {
   const keys = (id: string) => regionFromArgs(["--region", id]).tiles.map(({ i, j }) => `${i}_${j}`)
-  // Lunigiana's 190 of the box's 216 (i −12…5, j −5…6), south to north, then west to east:
+  // Lunigiana's 255 of the box's 324 (i −12…5, j −5…12), south to north, then west to east:
   // Sarzana's i −12…−6 from j −5, then Fosdinovo's i −6…−3 and lucido's i −2…2 from j −4, then the
   // whole rows j 1…6, Aulla's rectangle's i −12…−3 and Fivizzano's i −3…5 from y 3900, where they
-  // meet Sarzana's, Fosdinovo's and lucido's. Its notch, the 26 tiles no rectangle meets: i −5…5 for
-  // j −5, south of Fosdinovo and lucido, and i 3…5 for j −4…0, east of lucido.
+  // meet Sarzana's, Fosdinovo's and lucido's, then Bagnone's i −7…−3 for j 7…12 and Comano's i
+  // −2…4 for j 7…11. Its notches, the 69 tiles no rectangle meets: i −5…5 for j −5, south of
+  // Fosdinovo and lucido, i 3…5 for j −4…0, east of lucido, i −12…−8 for j 7…12, west of Bagnone,
+  // i 5 for j 7…11, east of Comano, and i −2…5 for j 12, north of it.
   const lunigiana = keys("lunigiana")
   const { i0, i1, j0, j1 } = tileRange(regionFromArgs([]).bounds)
-  assert.deepEqual([i0, i1, j0, j1], [-12, 5, -5, 6])
-  assert.equal(lunigiana.length, 190)
+  assert.deepEqual([i0, i1, j0, j1], [-12, 5, -5, 12])
+  assert.equal(lunigiana.length, 255)
   assert.deepEqual(lunigiana.slice(0, 8), [
     "-12_-5",
     "-11_-5",
@@ -82,12 +85,14 @@ test("a region's tiles are those its parts' rectangles meet, and its tree anchor
     "-12_-4",
   ])
   assert.deepEqual(lunigiana.slice(81, 84), ["2_0", "-12_1", "-11_1"])
-  assert.equal(lunigiana.at(-1), "5_6")
+  assert.equal(lunigiana.at(-1), "-3_12")
   for (let j = j0; j <= j1; j++)
     for (let i = i0; i <= i1; i++)
       assert.equal(
         lunigiana.includes(`${i}_${j}`),
-        j >= 1 || (j >= -4 && i <= 2) || i <= -6,
+        j >= 7
+          ? (i >= -7 && i <= -3) || (j <= 11 && i >= -2 && i <= 4)
+          : j >= 1 || (j >= -4 && i <= 2) || i <= -6,
         `${i}_${j}`,
       )
   const cesena = regionFromArgs(["--region", "cesena"])
@@ -98,7 +103,7 @@ test("a region's tiles are those its parts' rectangles meet, and its tree anchor
 })
 
 test("--region=<key> selects a region as --region <key> does", () => {
-  assert.equal(regionFromArgs(["--region=bagnone-ridge"]).key, "bagnone-ridge")
+  assert.equal(regionFromArgs(["--region=magra-coast"]).key, "magra-coast")
   assert.equal(regionFromArgs(["ctr", "--region=cesena"]).key, "cesena")
   assert.throws(() => regionFromArgs(["--region="]), /Unknown or missing region/)
 })
@@ -108,11 +113,11 @@ test("unknown regions and incomplete arguments fail before a fetch or build, nam
   assert.throws(() => regionFromArgs(["--region"]), /region/)
 })
 
-const TESTS = ["lunigiana-l", "lunigiana-3x", "bagnone-ridge", "magra-coast"] as const
+const TESTS = ["lunigiana-l", "lunigiana-3x", "magra-coast"] as const
 const lucido = partOf("lucido").rects[0]!
 const area = ([x0, y0, x1, y1]: Rect) => (x1 - x0) * (y1 - y0)
 
-test("the test regions take Lunigiana's origin and tree anchor and their files' place in test-maps (bagnone-ridge its terrain alone); the shipped maps go into src/sim/map", () => {
+test("the test regions take Lunigiana's origin and tree anchor and their files' place in test-maps; the shipped maps go into src/sim/map", () => {
   const lunigiana = regionFromArgs([])
   for (const key of TESTS) {
     const region = regionFromArgs(["--region", key])
@@ -160,21 +165,6 @@ test("lunigiana-3x: lucido between terrain-only rectangles, 3 times its built te
   assert.equal(x3.tiles.length, 78)
 })
 
-test("bagnone-ridge: one part, sillara, 4 × 4 km round Monte Sillara on 4 tiles, with terrain of its own", () => {
-  const ridge = regionFromArgs(["--region", "bagnone-ridge"])
-  assert.ok(ridge.ownTerrain)
-  assert.deepEqual(
-    ridge.parts.map((p) => [p.key, p.rects, p.mask]),
-    [["sillara", [[-8000, 20000, -4000, 24000]], undefined]],
-  )
-  assert.deepEqual(
-    ridge.tiles.map(({ i, j }) => `${i}_${j}`),
-    ["-4_10", "-3_10", "-4_11", "-3_11"],
-  )
-  for (const key of ["lunigiana", "cesena", "lunigiana-l", "lunigiana-3x"])
-    assert.ok(!regionFromArgs(["--region", key]).ownTerrain, key)
-})
-
 test("ligDir is a part's folder under data/raw/lig: Sarzana's, the part with most of its ground in Liguria", () => {
   assert.equal(ligDir(partOf("sarzana")), "data/raw/lig/sarzana")
   assert.equal(ligDir(partOf("lucido")), "data/raw/lig/lucido")
@@ -187,14 +177,7 @@ test("pontremoli-town: one part, 1.6 × 1.6 km round Pontremoli's town, the one 
     town.parts.map((p) => [p.key, p.rects, p.mask]),
     [["pontremoli-town", [[-20700, 23100, -19100, 24700]], undefined]],
   )
-  for (const key of [
-    "lunigiana",
-    "cesena",
-    "lunigiana-l",
-    "lunigiana-3x",
-    "bagnone-ridge",
-    "magra-coast",
-  ])
+  for (const key of ["lunigiana", "cesena", "lunigiana-l", "lunigiana-3x", "magra-coast"])
     assert.ok(!regionFromArgs(["--region", key]).ownBuildings, key)
 })
 
@@ -216,13 +199,14 @@ test("magra-coast: one part, 6 × 4 km of the coast on 9 tiles, with terrain, OS
   assert.deepEqual(ucsParts(coast), [])
   for (const key of ["lunigiana", "cesena", "lunigiana-l", "pontremoli-town"])
     assert.ok(!regionFromArgs(["--region", key]).ownOsm, key)
+  for (const key of ["lunigiana", "cesena", "lunigiana-l", "lunigiana-3x"])
+    assert.ok(!regionFromArgs(["--region", key]).ownTerrain, key)
 })
 
 test("ucsParts: the parts whose Tuscan land cover a build reads, none for a region with terrain of its own", () => {
   assert.deepEqual(ucsParts(regionFromArgs([])), PARTS)
   assert.deepEqual(ucsParts(regionFromArgs(["--region", "lunigiana-l"])), PARTS)
-  for (const key of ["bagnone-ridge", "magra-coast"])
-    assert.deepEqual(ucsParts(regionFromArgs(["--region", key])), [], key)
+  assert.deepEqual(ucsParts(regionFromArgs(["--region", "magra-coast"])), [])
 })
 
 test("surveyDir is a region's own folder when it has buildings of its own, else Lunigiana's", () => {
@@ -230,12 +214,12 @@ test("surveyDir is a region's own folder when it has buildings of its own, else 
     surveyDir(regionFromArgs(["--region", "pontremoli-town"])),
     "data/raw/rt/pontremoli-town",
   )
-  for (const key of ["lunigiana", "lunigiana-l", "bagnone-ridge"])
+  for (const key of ["lunigiana", "lunigiana-l", "magra-coast"])
     assert.equal(surveyDir(regionFromArgs(["--region", key])), "data/raw/rt", key)
 })
 
 test("dtmDir is a region's own folder when it has terrain of its own, else Lunigiana's", () => {
-  assert.equal(dtmDir(regionFromArgs(["--region", "bagnone-ridge"])), "data/raw/rt/bagnone-ridge")
+  assert.equal(dtmDir(regionFromArgs(["--region", "magra-coast"])), "data/raw/rt/magra-coast")
   for (const key of ["lunigiana", "lunigiana-l"])
     assert.equal(dtmDir(regionFromArgs(["--region", key])), "data/raw/rt", key)
 })
@@ -249,9 +233,11 @@ test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every ext
     "data/raw/osm/fosdinovo.osm.gz",
     "data/raw/osm/aulla.osm.gz",
     "data/raw/osm/sarzana.osm.gz",
+    "data/raw/osm/bagnone.osm.gz",
+    "data/raw/osm/comano.osm.gz",
   ])
   // A test region is built from Lunigiana's inputs, its OSM included, but for its own buildings or OSM.
-  for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x", "bagnone-ridge"])
+  for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
     assert.deepEqual(osmFiles(regionFromArgs(["--region", key])), lunigiana, key)
   assert.deepEqual(osmFiles(regionFromArgs(["--region", "pontremoli-town"])), [
     "data/raw/osm/pontremoli-town.osm.gz",
@@ -260,9 +246,7 @@ test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every ext
 })
 
 test("partOf finds a test region's part too, and regionOfPart gives the region it belongs to", () => {
-  assert.equal(partOf("sillara"), regionFromArgs(["--region", "bagnone-ridge"]).parts[0])
   assert.equal(partOf("lucido-l"), regionFromArgs(["--region", "lunigiana-l"]).parts[0])
-  assert.equal(regionOfPart(partOf("sillara")).key, "bagnone-ridge")
   assert.equal(regionOfPart(partOf("lucido-l")).key, "lunigiana-l")
   assert.equal(regionOfPart(partOf("lucido")).key, "lunigiana")
 })
@@ -369,9 +353,61 @@ test("checkMask throws, naming the part and the fault, for any other mask", () =
     [[0, 0, 200, 0, 200, 100, 150, 200, 0, 100], /vertex 3 outside/],
     // every vertex in the L, the edge from the foot's far corner to the leg's top across the notch
     [[0, 0, 200, 0, 200, 100, 100, 300, 0, 300], /leaves its rectangles on edge 2/],
+    // a slit 1 m wide cut 100 m down into the leg from its top: a needle of outside, walled along
+    [
+      [
+        0, 0, 200, 0, 200, 100, 100, 100, 100, 300, 50.5, 300, 50.5, 200, 49.5, 200, 49.5, 300, 0,
+        300,
+      ],
+      /leaves a strip 1\.0 m wide between vertex 5 and edge 7/,
+    ],
+    // the foot's east half left out but a spur of play 2 m wide along it
+    [
+      [0, 0, 100, 0, 100, 49, 200, 49, 200, 51, 100, 51, 100, 300, 0, 300],
+      /leaves a strip 2\.0 m wide between vertex 2 and edge 4/,
+    ],
   ] as const)
     assert.throws(
       () => checkMask(masked(mask)),
       (error: Error) => error.message.startsWith("part l's mask ") && fault.test(error.message),
     )
+})
+
+// Review finding #3 (issue #23): round each landmark on Comano's border the mask plays with 20 m
+// round its node and otherwise follows the border. The bends once turned with the border's nearest
+// arm, so at Monte Alto and Punta Buffanaro, apexes of a V in the border, an edge cut into Tuscany
+// beside the summit: the crest path 517878083's nodes east of Punta Buffanaro and Monte Alto's east
+// arm, 12.5 m inside the border, lay out of play.
+test("Comano's mask plays with 20 m round each landmark on its border and keeps the Tuscan crest beside it", () => {
+  const mask = partOf("comano").mask!
+  for (const name of ["Monte La Nuda", "Monte Alto", "Punta Buffanaro"]) {
+    const { x, y } = LANDMARKS.find((l) => l.name === name)!
+    assert.ok(pointInRing(x, y, mask), `${name} in play`)
+    let edge = Infinity
+    for (let i = 0; i < mask.length; i += 2) {
+      const j = (i + 2) % mask.length
+      edge = Math.min(edge, Math.sqrt(segD2(x, y, mask[i]!, mask[i + 1]!, mask[j]!, mask[j + 1]!)))
+    }
+    assert.ok(edge >= 20, `${name} ${edge.toFixed(2)} m from the edge`)
+  }
+  for (const [x, y] of [
+    [3517.1, 18387.2],
+    [3513, 18387.5],
+    [3509, 18384.4],
+    [4524.3, 17715],
+  ] as const)
+    assert.ok(pointInRing(x, y, mask), `(${x}, ${y}) in play`)
+})
+
+// Review finding #16 (issue #23): the Cerreto bend's buffers round the pass's house
+// (-284279596754952) and shed (-284279596754953) left a needle of Emilia 1.7 m wide between them,
+// which the outline walled in their yard; the union is closed before it is traced.
+test("Comano's mask leaves the yard between the Passo del Cerreto's house and shed in play", () => {
+  const mask = partOf("comano").mask!
+  for (const [x, y] of [
+    [7012, 15855],
+    [7012.3, 15860],
+    [7012, 15865],
+  ] as const)
+    assert.ok(pointInRing(x, y, mask), `(${x}, ${y}) in play`)
 })

@@ -3,8 +3,17 @@ import { readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { after, test } from "node:test"
 
-import { freeTags, NOTES, pinRaw, planPin } from "../pin-raw.ts"
-import { type Digest, digestOf, type Lock, readLock } from "../raw-lock.ts"
+import {
+  freeTags,
+  NOTES,
+  pinRaw,
+  pinRepo,
+  planPin,
+  RETRY_WAITS,
+  UPLOAD_BATCH,
+  UPLOAD_PAUSE,
+} from "../pin-raw.ts"
+import { type Digest, digestOf, isPinned, type Lock, readLock, REPO } from "../raw-lock.ts"
 import { dirs, fakeGh, fetched, quiet, scratch } from "./pin-fakes.ts"
 
 after(() => {
@@ -72,12 +81,14 @@ test("pinRaw uploads only the fetched files, under their flattened names, and pi
     },
   )
   const gh = fakeGh(["raw-20261030"])
-  pinRaw(raw, lockPath, gh.run, "20261030", quiet)
+  pinRaw(raw, lockPath, gh.run, "20261030", REPO, quiet)
   assert.deepEqual(gh.created, [
     {
+      repo: REPO,
       tag: "raw-20261030-2",
       assets: { "rt.ctr.23D11_AED.shp.gz": "aed", "rt.dtm.bin": "dtm" },
-      flags: ["--title", "--notes", "--prerelease", "--latest=false"],
+      flags: ["--title", "--notes", "--draft", "--prerelease", "--latest=false", "--repo"],
+      published: true,
     },
   ])
   assert.deepEqual(readLock(lockPath), {
@@ -88,9 +99,50 @@ test("pinRaw uploads only the fetched files, under their flattened names, and pi
 
   // Pinned, nothing is left to upload, and the lock stays as it is.
   const lock = readFileSync(lockPath, "utf8")
-  pinRaw(raw, lockPath, gh.run, "20261031", quiet)
+  pinRaw(raw, lockPath, gh.run, "20261031", REPO, quiet)
   assert.equal(gh.created.length, 1)
   assert.equal(readFileSync(lockPath, "utf8"), lock)
+})
+
+test("pinRaw uploads a release's files in batches, pausing between them, then publishes it", () => {
+  const files = Object.fromEntries(
+    Array.from({ length: UPLOAD_BATCH * 2 + 1 }, (_, i) => [`ctr/${i}.gz`, `${i}`]),
+  )
+  const { raw, lockPath } = scratch(
+    files,
+    Object.fromEntries(Object.entries(files).map(([path, text]) => [path, fetched(text)])),
+  )
+  const gh = fakeGh(),
+    waits: Array<number> = []
+  pinRaw(raw, lockPath, gh.run, "20261030", REPO, quiet, (ms) => waits.push(ms))
+  // On 2026-12-08 one `gh release create` of 352 files met GitHub's secondary rate limit (HTTP 403)
+  // four times running, at every attempt.
+  assert.deepEqual(gh.uploads, [UPLOAD_BATCH, UPLOAD_BATCH, 1])
+  assert.deepEqual(waits, [UPLOAD_PAUSE, UPLOAD_PAUSE])
+  assert.equal(gh.created.length, 1)
+  assert.equal(Object.keys(gh.created[0]!.assets).length, UPLOAD_BATCH * 2 + 1)
+  assert.ok(gh.created[0]!.published)
+  assert.ok(Object.values(readLock(lockPath)).every(isPinned))
+})
+
+test("a batch GitHub refuses is sent again after a wait; when it never goes, the draft is deleted and nothing pinned", () => {
+  const lock = { "rt/dtm.bin": fetched("dtm", "mosaic") }
+  const one = scratch({ "rt/dtm.bin": "dtm" }, lock)
+  const twice = fakeGh([], [], 2),
+    waits: Array<number> = []
+  pinRaw(one.raw, one.lockPath, twice.run, "20261030", REPO, quiet, (ms) => waits.push(ms))
+  assert.deepEqual(waits, RETRY_WAITS.slice(0, 2))
+  assert.ok(twice.created[0]!.published)
+  assert.ok(isPinned(readLock(one.lockPath)["rt/dtm.bin"]!))
+
+  const other = scratch({ "rt/dtm.bin": "dtm" }, lock)
+  const never = fakeGh([], [], Infinity)
+  assert.throws(
+    () => pinRaw(other.raw, other.lockPath, never.run, "20261030", REPO, quiet, () => {}),
+    /secondary rate limit/,
+  )
+  assert.deepEqual(never.created, [])
+  assert.deepEqual(readLock(other.lockPath), lock)
 })
 
 test("pinRaw uploads nothing while data/raw and the lock disagree", () => {
@@ -100,7 +152,7 @@ test("pinRaw uploads nothing while data/raw and the lock disagree", () => {
   )
   const gh = fakeGh()
   assert.throws(
-    () => pinRaw(raw, lockPath, gh.run, "20261030", quiet),
+    () => pinRaw(raw, lockPath, gh.run, "20261030", REPO, quiet),
     /disagree; nothing uploaded\nstray\.bin: no source recorded/,
   )
   assert.deepEqual(gh.created, [])
@@ -113,7 +165,7 @@ test("two files that flatten to one asset name are refused", () => {
     { "a/b.gz": fetched("1"), "a.b.gz": fetched("2") },
   )
   assert.throws(
-    () => pinRaw(raw, lockPath, fakeGh().run, "20261030", quiet),
+    () => pinRaw(raw, lockPath, fakeGh().run, "20261030", REPO, quiet),
     /a\.b\.gz and a\/b\.gz are both asset a\.b\.gz/,
   )
 })
@@ -138,4 +190,39 @@ test("the release notes credit every source as the README does, with its licence
     assert.ok(NOTES.includes(text), text)
     assert.ok(text.startsWith("The files") || readFileSync(README, "utf8").includes(text), text)
   }
+})
+
+test("pinRaw to a fork takes a tag neither repository has and names the fork in each entry", () => {
+  const fork = "contributor/gta-lunigiana"
+  const { raw, lockPath } = scratch(
+    { "rt/dtm.bin": "dtm" },
+    { "rt/dtm.bin": fetched("dtm", "mosaic") },
+  )
+  const gh = fakeGh(["raw-20261030"], ["raw-20261030-2"])
+  pinRaw(raw, lockPath, gh.run, "20261030", fork, quiet)
+  assert.deepEqual(
+    gh.created.map(({ repo, tag }) => [repo, tag]),
+    [[fork, "raw-20261030-3"]],
+  )
+  assert.deepEqual(readLock(lockPath), {
+    "rt/dtm.bin": { ...pinOf("dtm", "raw-20261030-3/rt.dtm.bin", "mosaic"), from: fork },
+  })
+})
+
+test("pinRepo pins to the repository when the account can publish it, else to the account's fork", () => {
+  const answers =
+    (push: boolean, parent: string | undefined) =>
+    (args: ReadonlyArray<string>): string => {
+      if (args[1] === `repos/${REPO}`) return `${push}\n`
+      if (args[1] === "user") return "contributor\n"
+      if (parent === undefined) throw new Error("HTTP 404")
+      return `${parent}\n`
+    }
+  assert.equal(pinRepo(answers(true, undefined)), REPO)
+  assert.equal(pinRepo(answers(false, REPO)), "contributor/gta-lunigiana")
+  for (const parent of [undefined, "someone/else"])
+    assert.throws(
+      () => pinRepo(answers(false, parent)),
+      /contributor\/gta-lunigiana is not its fork; make one with gh repo fork mastro993\/gta-lunigiana/,
+    )
 })

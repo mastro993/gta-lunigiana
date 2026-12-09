@@ -3,7 +3,7 @@ import { rmSync } from "node:fs"
 import { after, test } from "node:test"
 
 import { MAX_ASSETS, pinRaw } from "../pin-raw.ts"
-import { isPinned, readLock } from "../raw-lock.ts"
+import { isPinned, readLock, REPO } from "../raw-lock.ts"
 import { dirs, fakeGh, fetched, quiet, scratch } from "./pin-fakes.ts"
 
 after(() => {
@@ -22,7 +22,7 @@ test("pinRaw splits an upload over GitHub's 1000 assets a release", () => {
     Object.fromEntries(Object.entries(files).map(([path, text]) => [path, fetched(text)])),
   )
   const gh = fakeGh()
-  pinRaw(raw, lockPath, gh.run, "20261030", quiet)
+  pinRaw(raw, lockPath, gh.run, "20261030", REPO, quiet, () => {})
   assert.deepEqual(
     gh.created.map(({ tag, assets }) => [tag, Object.keys(assets).length]),
     [

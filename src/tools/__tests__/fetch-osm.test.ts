@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
@@ -20,6 +20,7 @@ import {
 } from "../fetch-osm.ts"
 import { fromLocal, toLocal } from "../geometry.ts"
 import { assembleRings, readOsm } from "../osm.ts"
+import { readLock } from "../raw-lock.ts"
 import { osmFile, partOf, regionFromArgs } from "../region.ts"
 
 /** A fake `/map`: nodes on a 0.01° grid, 400 for a box holding more than `limit` of them. */
@@ -114,7 +115,6 @@ test("fetch-osm refuses a test region's part, built from Lunigiana's parts' OSM,
   for (const [key, region] of [
     ["lucido-l", "lunigiana-l"],
     ["lucido-3x", "lunigiana-3x"],
-    ["sillara", "bagnone-ridge"],
   ] as const)
     assert.throws(
       () => partToFetch([key]),
@@ -172,9 +172,7 @@ test("partGround: a part's own tiles cut to the grown box, and the ground the bo
 test("the extracts the lock records hold the ground of every listed tile in Lunigiana's box", () => {
   // Lunigiana alone: Cesena's one part's extract is its box, and its local frame is another
   // process's (geometry.ts reads the region from the command line).
-  const lock = JSON.parse(
-    readFileSync(join(import.meta.dirname, "../../../data/raw.lock.json"), "utf8"),
-  ) as Record<string, { readonly source: string }>
+  const lock = readLock()
   const region = regionFromArgs([])
   const boxes = region.parts.flatMap((p) =>
     [...(lock[osmFile(p).slice("data/raw/".length)]?.source ?? "").matchAll(/bbox=([\d.,]+)/g)].map(
