@@ -103,17 +103,24 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   surface model of its own was found; Meta and WRI's CHMv2 (CC BY 4.0 on its AWS registry page)
   only if it passes slice 3's gate.
 - **Placement** (`trees.ts`): the anchored lattice stays, with its ids, so no tree moves as parts
-  are added; a lattice point holds a tree where the canopy there is 3 m or more. Then each
-  **treetop** gets a tree of its own when no lattice tree stands within 4 m of it and no higher
-  treetop does (equal heights: the lower id wins), with at most one per 4 m cell (the highest). A
-  treetop is a cell of 3 m or more that no neighbour of its 3 × 3 tops (a tie goes to the cell
-  first in id order), so the flat canopy has none. The test reads only the canopy and the lattice
-  within 4 m, and each window reads the canopy 9 m beyond its edges, so any cut into windows gives
-  the same trees. A treetop tree's id is its 4 m cell's number in the range the bank trees held
-  (`BANKS`, 2²⁸ to 2²⁸ + 2³⁰ − 1, 65.5 km each way), which their pass frees. The trees stop keeping
-  out of the other areas (fields, residential land); they keep the clearances of decision 3, plus
-  the water areas, the sand and the sea. A canopy cell on a building or within 2 m of one is no
-  treetop: the surface model holds the roofs too.
+  are added; a lattice point holds a tree where the canopy there is 3 m or more. Then the
+  treetops:
+  - a **treetop** is a cell of the pinned canopy, 3 m or more, where a tree may stand (outside
+    every clearance of decision 3, the water areas, the sand and the sea, and not on a building
+    or within 2 m of one, since the surface model holds the roofs too), that no neighbour of its
+    3 × 3 tops (a tie goes to the cell first in id order). The flat canopy has none, so a region
+    without a source keeps its lattice trees alone;
+  - a treetop with no lattice tree within 4 m is a candidate, and a candidate gets a tree when no
+    higher candidate lies within 6 m of it (equal heights: the lower id wins). 6 m spans a 4 m
+    cell's diagonal, so a cell holds one such tree at most;
+  - the test reads only the canopy, the clearances and the lattice, so each window reads the
+    canopy and the lattice 12 m beyond its edges (6 m to the rival candidates, 4 m on to their
+    lattice trees, a cell for the 3 × 3), and any cut into windows gives the same trees;
+  - a treetop tree's id is its 4 m cell's number in the range the bank trees held (`BANKS`, 2²⁸ to
+    2²⁸ + 2³⁰ − 1, 65.5 km each way), which their pass frees.
+
+  The trees stop keeping out of the other areas (fields, residential land); they keep the
+  clearances of decision 3, plus the water areas, the sand and the sea.
 - **Height and crown**: a tree's height is the canopy's highest within 2 m of its point (dm); its
   crown radius is the distance at which the canopy round it falls below half that height, but at
   most half the distance to the nearest tree, clamped to 1.5–8 m (dm). On the flat canopy the
@@ -123,7 +130,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   standards), which reads a scale s as a height of 10 × s m and a crown of 3.5 m. Every reader of
   the third value moves to it: the build (`trees.ts`, `walls.ts`, `spawns.ts`, `tile-map.ts`), the
   tiles and the broad phase (`sim/map/tiles.ts`, `sim/map/walls.ts`, `sim/collide.ts`), the
-  renderer (`render/trees.ts` and its callers) and `map-diff`.
+  renderer (`render/trees.ts` and its callers), `preview-map.ts` (each tree's dot) and `map-diff`.
 - **Species and colour**: the kind still comes from the land cover, the elevation and the aspect
   (`speciesAt` in `src/render/trees.ts`); a tree outside the woods is a broadleaf, as today. The
   kinds whose colour was not measured (broadleaf, oak, conifer) are measured on `rt_ofc.5k23` as
@@ -163,7 +170,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   trees,spawns,graph` exits 0, and the PR names the spawn spots, parked spots and dead ends that
   moved to keep clear of the new trunks.
 - `pnpm test:map`: no tree stands where the canopy at its point is under 3 m, but an olive in a
-  grove; every treetop gets a tree within 4 m; no tree stands inside a clearance of decision 3.
+  grove; every treetop has a tree within 4 m or a higher treetop within 6 m (so a lone tree's
+  or a hedgerow's highest crown always holds a tree); no tree stands inside a clearance of decision 3.
 - On the probe's crop of Monzone's valley floor (local x −342…387, y 60…477, from the LiDAR sheet
   23d36), no tree stands on the meadows the 2023 orthophoto shows open, and the village's gardens
   hold trees.
