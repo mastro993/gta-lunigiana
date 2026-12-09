@@ -20,7 +20,7 @@ import { type V } from "./geometry.ts"
 import { type Claim, replayClaims } from "./grid-claims.ts"
 import { cellTile, extendEdges, gridTiles } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
-import { ROAD_RANKS } from "./profiles.ts"
+import { PATH_PASS, ROAD_RANKS } from "./profiles.ts"
 import { type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
 import { segIndex } from "./spatial-index.ts"
 import {
@@ -179,6 +179,7 @@ export const tileByTile = (
   // The nodes round the decks, and those of them a road's or the rail's core holds behind a deck's
   // ends: an approach keeps its level.
   const round = slabNodes(lattice, slabs),
+    underDecks = new Set(round.map(([n]) => n)),
     cores = new Set<number>()
   // Each water sample is read in the tile whose own cells hold its cell.
   const tileOf = cellTile(lattice)
@@ -225,7 +226,14 @@ export const tileByTile = (
     for (let k = 0; k < win.z.length; k++) win.z[k] = Math.round(win.z[k]! * 10) / 10
     // A road's core (ROAD_RANKS) and a wide stream's bed keep their level; the rail's and the extra
     // tracks' cells and open ground may be raised.
-    const keep = (k: number) => protect[k] === 1 || ROAD_RANKS.has(owner[k]!)
+    // A path's or steps' approach cut under a deck (a footway through the rail's embankment) keeps
+    // its level too: the cell the track's at-grade stretch clips at a deck's end reaches under it.
+    const { i0, j0, cols } = win.span ?? { i0: 0, j0: 0, cols: win.cols }
+    const keep = (k: number) =>
+      protect[k] === 1 ||
+      ROAD_RANKS.has(owner[k]!) ||
+      (owner[k] === PATH_PASS.rank &&
+        underDecks.has((j0 + Math.floor(k / cols)) * lattice.cols + i0 + (k % cols)))
     return railBed(win, limits, keep)
   }
   // The nodes the approaches' claims reach, carved again without them: the buildings' floors read

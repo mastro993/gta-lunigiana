@@ -280,12 +280,7 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
   // bridge level with the bank, which would dip into the canal; two micro-mapped knots of paths,
   // stubs and bores no fit can part, by Vezzano Ligure's station and, in Aulla's part, at (−16497,
   // 5329); and the footbridge 93746169 leaving Via Aurelia at its level over the path inside the
-  // primary's carriageway. And the coast's part's (issue #21): Luni's footway 677363075 under the
-  // Genova–Pisa's two 12 m bridges 126256406 and 236531210, one for each track, on the rail's
-  // embankment: the decks stand 6.9–7.2 m over the path's 1.6 m profile (the 5.5 m the path pass
-  // gives under the rail), but the terrain mesh the game stands the path on is the embankment's
-  // flank along the crossing, 2.9 m at (−7029, −11229), 4.15 m at (−7030, −11231) and 6.83 m at
-  // (−7033, −11232), which leaves the decks 2.02 and 2.01 m over it within the check's reach.
+  // primary's carriageway.
   lunigiana: [
     [374756512, 374756566],
     [99473194, 300940651],
@@ -295,8 +290,6 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
     [1419380935, 1419380923],
     [717088457, 717088463],
     [93746169, 1423036800],
-    [126256406, 677363075],
-    [236531210, 677363075],
   ],
 }
 
