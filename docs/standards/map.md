@@ -114,10 +114,12 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131 and the
   walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the flooded
   verge of the service bridge 205066208 over the canal by the Magra's mouth (`src/sim/__tests__/water.map-test.ts`) and 8 bridge passes
-  (`src/render/__tests__/ground.map-test.ts`). The coast's part (#21) lists 2 more crossings, 2
-  more bridge passes, 1 link past its grade, a road's wall (`walls: none on a road`), an outline
-  junction (the traffic graph) and Luni's short station (`railway.map-test.ts`), each by OSM id or
-  name (docs/map.md, Known data limitations).
+  (`src/render/__tests__/ground.map-test.ts`). The coast's part (#21) lists 2 more bridge passes, Ameglia's pontoon
+  (`coast-shore.map-test.ts`) and Luni's short station (`railway.map-test.ts`), each by OSM id or
+  name (docs/map.md, Known data limitations); the road bridges' order, humps, the rail bed's hold of a
+  footway's cut, the walls' opening and the traffic graph's clearance cleared the crossing, the
+  road's wall, the outline junction and the steep link it first listed ([Known data
+  limitations](../map.md#known-data-limitations)).
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
   rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
@@ -317,7 +319,13 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   5 land-cover cells; and Comano's, 3,437 of the 42,531,546 nodes of the play area before it, up to
   37.8 m and 8.99 m RMS, 2,555 of them in Bagnone's part, 720 in Fivizzano's and 162 in Aulla's,
   2,066 within 100 m of a seam and the rest on the chains its seams made whole, with 3 land-cover
-  cells). Keep that list true when a part shows more, and treat any other move as a bug, since a
+  cells; the coast's, along the A12 it makes whole into the A12/A15 junction at (−18152, −996), 931
+  nodes of the earlier parts' tile −10_−1, up to 1.6 m (1,377 and 5.1 m before the motorway pass was
+  fitted again when a bridge stood short over a road fitted after it, which kept the A15 at its
+  level under the A12's deck 84164887: [section
+  7](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
+  and 2 nodes, 0.6 m, and a land-cover cell at (−13564, −5884) by the rail bed's hold of a steps'
+  approach under a deck). Keep that list true when a part shows more, and treat any other move as a bug, since a
   part's data reaches the earlier parts only across the seams and through the z of the lines it
   makes whole. A line's core width never moves the ground: each piece is cored at its own width
   (`Spec.w` in `profiles.ts`), not its chain's widest, so a part that joins a wider piece onto a

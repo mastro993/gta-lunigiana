@@ -3267,7 +3267,19 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
 - Within each pass, the next chain profiled is the longest one that touches a node an earlier
   chain already set, else the longest left. Elevations spread along the network from where it is
   pinned, so a short link is not pinned at both ends by chains fitted apart (a lane in Codiponte
-  between two levels got a 93% straight line that way).
+  between two levels got a 93% straight line that way). Where a pass leaves a bridge short of its
+  clearance over a road a chain fitted after it holds (`unmet` in `road-levels.ts`, 0.1 m under it),
+  the pass is fitted again from where it began (`save` and `restore` in `profiles.ts`), the bridges
+  now rising over that road from its natural level, as over a road of a later pass: up to 3 times,
+  none on any pass of the earlier parts. The coast's A12 joined the carriageways across the seam
+  (16.0 km to 22.5 km), longer than the A15's (17.6 km), so the A12's were fitted first, and the
+  A15, pinned by its junctions, dipped only 4.4 m under the deck 84164887 where it needed 5.5 m: the
+  deck stood 5.28 m over it (the other carriageway's, 27044892, had pushed it down first). Refit,
+  the decks stand 30.0–30.4 m (6.6 m) over the A15 at its 23.4–23.8 m ground, the levels of the
+  earlier parts' build (29.0–29.3 m), and the A15's viaducts at Aulla, 10 km on, keep theirs: a
+  rule that raises every bridge over a road fitted after it moved the SS63's bridge at Comano
+  1.4 m, over the lane check's bound, and one that put the road under every bridge first moved the
+  A15's twin viaducts at Aulla up to 8 m.
 - The rail's chains run on through its switches (`chainsOf` with `through`): at a node where three
   or more tracks end, the two leaving it most nearly opposite, turning 60° or less as a line's walk
   does (`MAX_TURN`, headings over `HEADING_SPAN`'s 5 m, `rail-graph.ts`), are one track, so a switch
@@ -3869,7 +3881,17 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   (2 m either way), as one at the nearest sample left 0.1–0.2 m short between samples. Inside a
   bridge or tunnel it holds at both ends along the deck's slope (`tilt` in `profiles.ts`), so a
   climbing tunnel's far portal keeps its level, and bounds on one sample keep the strictest (several
-  crossings under one deck). In the Lucido valley the rule dropped the residential 328463362 1.2 m
+  crossings under one deck). A bridge's `min` bound that the deck so carries to its ends holds at
+  its own sample instead, the deck humping over it (`deckKnots`), where the fit leaves a road
+  within 60 m of the ends past 1.5 times its pass's grade plus 0.0125 and past the ground's own
+  climb over 8 m (the map check's bound): only the stretch within 150 m of the decks is fitted
+  again, between the first fit's levels (a chain is one fit, and the A15's, refitted whole for a
+  deck at Sarzana, moved its viaducts at Aulla 10 km on up to 7.7 m). The A12's overpass 160009179 at
+  Carrara, 187 m straight over the motorway 109 m along, stood its north-east end 9 m over the
+  ground and the 59.5 m tertiary 1022894442 on to the roundabout climbed 18.8% (a tertiary road's
+  10% relaxed to 15%); humped, the deck climbs from 4.4 m at its south-west end to 14.2–14.9 m over
+  the A12 and falls to 8.8 m, and the link falls 6% from there to 5.2 m. In the Lucido valley the
+  rule dropped the residential 328463362 1.2 m
   under the bridge 328463361 at (1643, 3286), from 4.36 to 5.52 m below its deck, and Via Gioco di
   Sopra in its tunnel under the tertiary 1001748732 at (−1661, 3550), from 5.27 to 5.57 m. In Cesena
   the least clearance under a road bridge went from 1.25 m to 5.50 m (3.92 m under the Ponte Europa
@@ -3895,7 +3917,13 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   centreline inside a cell caps that cell's four corners at the stretch's lower rail elevation
   plus 0.05 m, floored to 0.1 m, so no interpolation of the cell (bilinear, or the drawn mesh's
   triangles) stands more than 0.05 m over the rail, and raises them to its higher rail elevation
-  less 0.5 m, unless a road's core (`ROAD_RANKS`) or a wide stream's protected bed holds them.
+  less 0.5 m, unless a road's core (`ROAD_RANKS`), a wide stream's protected bed, or the core of a
+  path's or steps' approach round a deck's slab holds them: the cell the track's at-grade stretch
+  clips at the end of a rail bridge reaches under it, and raised the footway 677363075's cut 1.6 m
+  under the Genova–Pisa's bridges 126256406 and 236531210 at Luni to the rail's 6.7 m on its flank
+  (nodes (−7032, −11232) at 6.7 m and (−7036, −11232) at 7.2 m beside cut nodes at 1.6 m), 2.02
+  m under the decks; the terrain the game stands it on is its 1.6 m cut under them now, 5.4–5.6 m
+  under the decks.
   Within 6 m of a level crossing the road decides. The terrain stood up to 0.84 m over the rail by
   Via Riolo, where two tertiary roads (rank 1) keep the cells beside the line; a corner of a cell
   the line clips lies up to 5.7 m off it, outside the profile's 4.3 m core, and one stood 7 m
@@ -4565,7 +4593,12 @@ deck only from its level, along the road at its ends.
   ground, and past that a bank stays in the low space (issue #19: the walls stood up to 0.9 m inside
   the tracks 137475085 and 754019191 and the SP20 275161288 beside the A15's approaches at Aulla).
   Any other road opens a wall across its carriageway where its surface, as far along it either way
-  as half the longest vehicle (3.8 m), comes within 2 m of the wall's level: a road carrying on from
+  as half the longest vehicle (3.8 m), comes within 2 m of the wall's level, read on its line,
+  where a car's middle stands, and where a body at the wall stands, over the ground there (a bank
+  beside it rising over its profile; read on its line alone, the residential road 45482721 by
+  Ortonovo at the start of the bridge 928481024 stood 108.36 m at the wall by its deck's end and
+  left 1.1 m of its carriageway walled, 1.96 m over the wall's 106.4 m; read at the wall alone a
+  lane of Sarzana's at (−18903, −3424) was walled, which a car's middle meets): a road carrying on from
   a deck's end, leaving it at an angle (the path 1240691428 off the end of 140780504 by Equi Terme),
   or passing through. No wall stands on a road on its level.
 - **The verges at a deck's end**: pedestrians walk a road's verges (`walkSide`), off its
@@ -4608,7 +4641,10 @@ split to at most 25 m. Where a road leaves the play area, its end is pulled back
 cap, or to the vertex it would stop within 0.15 m of (a cell's diagonal: a node there would round to
 the vertex's own, and an edge of no length would join them; Bagnone's path 542096989 stopped within
 0.15 m of its last vertex). `traffic` is the largest connected component of the `motorway` to
-`service` edges (`isTraffic`: living streets and links included), minus private roads, dead-end
+`service` edges (`isTraffic`: living streets and links included), minus private roads, edges a
+drive wall stands within 1 m of along their chord (the check's bound: the junction of the tertiary
+roads 159555354 and 596454748 at (−6728.8, −11508.5) lies 0.17 m inside the outline, whose 0.2 m
+stub of the road leaving it has no exit cap, and a car on either touched the wall), dead-end
 tunnel spurs, and dead-end tips with no room for a car to turn (a 2.3 m circle clear of trunks and
 of the drive walls on the road's level, at its surface there: lanes that end between houses); tracks
 are drivable by the player but get no AI traffic. `walk` is the largest connected component of every
@@ -5615,9 +5651,8 @@ the station, Monzone Alto and each of those villages, grades within 1.5× the cl
 shortcut pinned at both ends by the bends of one quarry road may only be the straight line between
 them, and so may any road's stretch between two junctions where the uncarved DTM between them climbs
 steeper than that itself: Sercognano's Via Vittorio Emanuele at 29%, the lane down from Posara at
-43%, a track at Pieve San Lorenzo at 37%; Sarzana's three links that climb past it and the coast's
-tertiary 1022894442, 18.8%, are listed as known limits, each of which must still climb past its limit, so a fix drops it, while any other
-fails: [Known data limitations](#known-data-limitations)), bridge and underpass clearances (a road
+43%, a track at Pieve San Lorenzo at 37%; Sarzana's three links that climb past it are listed as known
+limits, each of which must still climb past its limit, so a fix drops it, while any other fails: [Known data limitations](#known-data-limitations)), bridge and underpass clearances (a road
 bridge 5.4 m or more over the rail's bed; the rail over a road the road's `maxheight` plus 0.6 m,
 4.6 m untagged (`UNDERPASS`, 4 m), as a sign gives a lower clearance under Sarzana's tracks: Via
 Ghiarettolo's and Via Madonna dei Mari's underpasses are signed 2 m, Via Caduti del Lavoro's and
@@ -6190,7 +6225,9 @@ build `ecb2c09e60cd7b87` (2026-12-09; the tiles' sea is the region's to the node
   bank, in 0.35 m of water, under a river polygon that runs 5 m over the bank, so `pierDeck`
   stands the end 1 m over the water, and the wading walker is stopped by the walls under the
   deck's end (level −1.5 m, inside the level rule's 2 m of its footing); the third round, a dry
-  test in `pierDeck` that reads the ground against the polygon's level, is not tried. A drive
+  test in `pierDeck` that reads the ground against the polygon's level, made it worse (the DTM reads
+  the estuary at the quay's height: the end stood 2.0 m, 1.6 m over the ground the walker reads) and
+  was reverted. A drive
   wall runs all along every breakwater's and groyne's outline and a walker crosses it but where a
   tree or a house stands on it (20 outlines, 846 places, none stopped [2]); no parked spot stands
   on the sand or in the water (1,044 spots [538]), and no tree lies farther inside a sand or sea
@@ -6507,11 +6544,7 @@ its carriageway's edge, more than the 4 m grid holds (4.00 m on their profile,
 the footbridge 93746169 −0.50 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano
-Ligure's subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The coast's part
-(issue #21) adds Luni's footway 677363075 under the Genova–Pisa's two bridges 126256406 and
-236531210, 2.02 and 2.01 m under them on the embankment's flank the game stands it on
-(`KNOWN.lunigiana`, [Known data limitations](#known-data-limitations)).
-The A12's foot and cycle bridge at
+Ligure's subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The A12's foot and cycle bridge at
 Luni (ways 522153379, 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro
 Togliatti (381510717), straight between their ends at the terrain's level until the path pass
 fitted them, now clear what they cross. The coast was a test region then, so its crossing was listed as Cesena's was; part 5 (#21)
@@ -8283,37 +8316,36 @@ longer lucido:
   Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
   (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
   that round.
-- **The coast's part lists the failures of its road, rail and structure checks that no rule clears**
-  (issue #21). Each check names them by OSM id, each of which must still fail, so a fix drops it,
-  while any other failure still fails the check ([Checks and tools](#checks-and-tools)). The
-  roots were measured on the part's build (2026-12-09); no rule of one part clears them, as each
-  needs a pass that re-fits every deck or the mask.
-  - One crossing stands within the level rule's reach (`levels.map-test.ts`'s `KNOWN`): Luni's
-    footway 677363075 under the Genova–Pisa's two 12 m bridges 126256406 and 236531210, one for
-    each track, on the rail's embankment. The decks stand 6.9–7.2 m over the path's 1.6 m profile
-    (the 5.5 m the path pass gives under the rail), but the terrain mesh the game stands the path
-    on is the embankment's flank along the crossing (2.9 m at (−7029, −11229), 4.15 m at (−7030,
-    −11231), 6.83 m at (−7033, −11232)), 2.02 and 2.01 m under the decks within the check's reach.
+- **The coast's part lists the failures of its road, rail and structure checks that three rounds of
+  rules left** (issue #21). Each check names them by OSM id, each of which must still fail, so a
+  fix drops it, while any other failure still fails the check ([Checks and
+  tools](#checks-and-tools)). The part's first build listed four more, which rules for every feature
+  alike cleared, each measured on a rebuild (2026-12-09): the footway 677363075 under the
+  Genova–Pisa's two bridges 126256406 and 236531210 (the rail bed's hold of a path's cut under a
+  deck), the residential road 45482721's wall (the opening of a deck's walls), the outline junction
+  of 159555354 and 596454748 (the traffic graph's clearance) and the tertiary 1022894442 (a deck's
+  hump over what it crosses), each described where its rule is, [section
+  7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
+  [Walls under the decks](#walls-under-the-decks) and [section
+  11](#11-road-graph-graphts).
   - Two dead-end stub decks no road leads onto in line, which the check sets out onto from the
     ground straight on, join Sarzana's four (`ground.map-test.ts`): the track bridge 519322932 b → a,
     flat at 0.9–1.0 m over a ditch whose far bank stands at 0.2 m, the wheels at 0.13 m at its end
     (−10280.2, −11910.7); and the service bridge 928481023 b → a by Ortonovo at 106.5–106.8 m, 1.7
     m over the ground at its end (−6257.7, −7465.8), the wheels 0.75 m under it.
-  - The residential road 45482721 by Ortonovo (`map.map-test.ts`'s walls check), at its end on the
-    bridge 928481024's start (−6404.8, −7576.2), 108.7 m: the ground it is read on rises 1.6 m over
-    its profile 8 m before the end (109.2 m against 107.6 m), and a wall of the low space round the
-    deck's end, level 106.4 m, stays shut across the last 1.1 m of its carriageway, where the
-    road's surface, 108.36 m at the wall's nearest end, is 1.96 m over the wall's level.
-  - The junction of the tertiary roads 159555354 and 596454748 at (−6728.8, −11508.5) (the traffic
-    graph check): the play area's outline, bent round the road 1291368518 leaving there, passes
-    0.17 m from it, and the 0.2 m stub of that road the outline leaves has no road-exit cap, so the
-    outline's wall stands within 1 m of both roads' edges leaving the junction.
-  - One link climbs past its class grade (`map.map-test.ts`'s profiles check): the tertiary
-    1022894442, 59.5 m of 12 m road between the A12's overpass 160009179 and the roundabout at
-    (−7299.9, −12212.5), 18.8% down from the deck's end at 16.4 m to 5.2 m, where the survey reads
-    7.5 m falling to 5.5 m. The deck is straight between its ends (187 m, 12.2 m at the south-west
-    one), and clearing the A12's 8.63 m by 5.5 m 109 m along lifts its north-east end 9 m over the
-    ground; only a deck that humps over what it crosses would let the link meet the ground.
+  - Ameglia's 1.5 m pontoon 1382979303 (x −12679…−12644, y −11038…−10934) cannot be walked onto
+    (`coast-shore.map-test.ts`'s `KNOWN_PIERS`), after three rounds. OSM draws its landward end 2 m
+    short of the bank, in 0.35 m of water, under a river polygon that runs 5 m over the bank, so
+    `pierDeck` stands the end 1 m over the water, and the walker, set down on the dry ground 2 m past
+    it, wades to the deck's end, where the walls under it (level −1.5 m, 1.4 m under its footing,
+    inside the level rule's 2 m) stop it. Round 1 had the check read the game's water where a
+    polygon overruns the ground, so the walker starts on the dry bank; round 2, a longer `PAST_END`,
+    does nothing (the polygon holds the first 5 m past the end); round 3, a dry test in `pierDeck`
+    that reads the ground against the polygon's level, made it worse: Liguria's DTM reads the
+    estuary at the quay's height, 2.0 m at this end where the carved ground stands at 0.43 m, so the
+    end rose to 2.0 m, 1.6 m over the ground the walker reads, and the walls under it stayed (it was
+    reverted). A rule would have to read the ground the tile pass carves, which comes after the
+    pier's level is set.
   - Luni's station is 45.7 m long, shorter than a train, the ATR 220's 55.6 m (`railway.map-test.ts`'s `SHORT`), and its
     eastbound platform is a walkway ([section 9](#9-the-railway-railwayts-platformsts-rail-clearts)), so only the westbound lines call there. OSM draws the
     platform 88 m long (way 1426257733, and 1426257737 on the other side, 109 m), but the steps
