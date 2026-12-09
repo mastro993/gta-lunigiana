@@ -222,8 +222,14 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     districts,
     /** The ground raised under the piers' decks and the breakwaters (shore.ts). */
     raised: shore.raised,
+    /** Every sand and pebble area, the beaches' and the land cover's: the ground under them is held to the waterline and the beach's top (`floorBeaches`). */
+    beaches: areas.flatMap((a) =>
+      a.kind === "sand" || a.kind === "pebble" ? [{ rings: a.rings, sand: a.kind === "sand" }] : [],
+    ),
     /** The sea's floor at a point (sea-floor.ts). */
     seaFloor: floor,
+    /** How far (x, y) lies from the shore, m, or `cap` when farther (`CoastIndex.distance`). */
+    shoreDistance: shoreline.distance,
     /** The roads, water, rail and buildings beyond the play area, for the trees, and its water for the catchments. */
     beyond,
   }
