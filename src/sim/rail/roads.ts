@@ -101,7 +101,7 @@ interface BoxAhead {
 
 /** How far short of a junction's node a car arriving on `from` toward `to` holds, m: the widest other road's half-width and JUNCTION_CLEAR; undefined where the node is no junction (it only carries the road on). */
 const holdShort = (node: number, from: number, to: number): number | undefined => {
-  const others = graph.adjacency[node]!.filter((e) => isTrafficEdge(e) && e !== from && e !== to)
+  const others = graph.edgesAt(node).filter((e) => isTrafficEdge(e) && e !== from && e !== to)
   if (others.length === 0) return undefined
   return Math.max(...others.map((e) => roadOf(e).w / 2)) + JUNCTION_CLEAR
 }

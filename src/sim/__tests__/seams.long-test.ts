@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
+import { edgeAt, nodeAt } from "../map/__tests__/graph-at.ts"
 import { graph, MAP } from "../map/index.ts"
 import { tileKey } from "../map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../map/source.ts"
@@ -17,18 +18,18 @@ const AROUND = tilesOver(-2000, -2000, 2000, 2000)
 const across = (axis: "x" | "y") => {
   const other = axis === "x" ? "y" : "x"
   const edge = graph.trafficEdges.find((e) => {
-    const { a, b, road } = graph.edges[e]!
-    const p = graph.nodes[a]!,
-      q = graph.nodes[b]!
+    const { a, b, road } = edgeAt(e)
+    const p = nodeAt(a),
+      q = nodeAt(b)
     return (
       MAP.roads[road]!.name === "Via Borgo Monzone" &&
       Math.sign(p[axis]) !== Math.sign(q[axis]) &&
       Math.abs(p[other]) < 50
     )
   })!
-  const { a, b } = graph.edges[edge]!
-  const p = graph.nodes[a]!,
-    q = graph.nodes[b]!
+  const { a, b } = edgeAt(edge)
+  const p = nodeAt(a),
+    q = nodeAt(b)
   const angle = Ops.atan2(q.y - p.y, q.x - p.x)
   // 6 m short of the seam along the edge, heading for it.
   const t = p[axis] / (p[axis] - q[axis]),
