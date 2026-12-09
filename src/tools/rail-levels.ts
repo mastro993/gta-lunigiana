@@ -32,8 +32,14 @@ export const railLevels = ({ allRail, roads, water, wp, ground, zAt }: LevelsInp
   // 4 m is the build's guess where it measured none (`waterSize` in features.ts): the Canale di
   // Campiglia's channel, open under a 6.7 m bridge by Gassano 1.5 m under the line, lifted it 1.9 m.
   const RIVER = 4
-  /** A level crossing: rail and road share a vertex where they cross. */
+  /**
+   * A level crossing: rail at grade and road share a vertex where they cross. A vertex a road shares with a rail bridge or
+   * tunnel is OSM's slip (the service road 1164836137 under the bridge 695968769 at Villafranca-Bagnone): the road passes
+   * under, or over.
+   */
   const level = (rl: RailF, rd: RoadF, c: V) =>
+    rl.bridge !== true &&
+    rl.tunnel !== true &&
     rl.pts.some(
       (v) =>
         v.id !== undefined &&
@@ -98,6 +104,7 @@ export const railLevels = ({ allRail, roads, water, wp, ground, zAt }: LevelsInp
   const levels = (() => {
     const piecesAt = new Map<string, Set<number>>()
     allRail.forEach((rl, li) => {
+      if (rl.bridge === true || rl.tunnel === true) return
       for (const u of rl.pts)
         if (u.id !== undefined) piecesAt.set(u.id, (piecesAt.get(u.id) ?? new Set()).add(li))
     })
