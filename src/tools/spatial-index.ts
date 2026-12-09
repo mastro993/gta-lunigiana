@@ -180,15 +180,16 @@ export const staticSegs = (parts: ReadonlyArray<ArrayLike<number>>, r: number, b
   const cols = count === 0 ? 0 : i1 - i0 + 1,
     rows = count === 0 ? 0 : j1 - j0 + 1
   // Bucket q's segments are items[starts[q] .. starts[q + 1]): count them, sum, then fill.
-  const starts = new Int32Array(cols * rows + 1)
+  const starts = unmapped(Int32Array, cols * rows + 1)
   const each = (k: number, f: (q: number) => void) => {
     const [a, b, c, d] = span(k)
     for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) f((j - j0) * cols + i - i0)
   }
   for (let k = 0; k < count; k++) each(k, (q) => starts[q + 1]!++)
   for (let q = 0; q < cols * rows; q++) starts[q + 1]! += starts[q]!
-  const items = new Int32Array(starts[cols * rows]!)
-  const next = starts.slice(0, -1)
+  const items = unmapped(Int32Array, starts[cols * rows]!)
+  const next = unmapped(Int32Array, cols * rows)
+  next.set(starts.subarray(0, cols * rows))
   for (let k = 0; k < count; k++) each(k, (q) => (items[next[q]!++] = k))
   return (
     x: number,
@@ -234,11 +235,12 @@ export const staticPoints = (xy: ArrayLike<number>, stride: number, cellSize: nu
     row = (y: number) => Math.floor((y - y0) / cellSize)
   const cellOf = (i: number) => row(xy[stride * i + 1]!) * cols + col(xy[stride * i]!)
   // Cell k's points are items[starts[k] .. starts[k + 1]): count them, sum, then fill.
-  const starts = new Int32Array(cols * rows + 1)
+  const starts = unmapped(Int32Array, cols * rows + 1)
   for (let i = 0; i < count; i++) starts[cellOf(i) + 1]!++
   for (let k = 0; k < cols * rows; k++) starts[k + 1]! += starts[k]!
-  const items = new Int32Array(count)
-  const next = starts.slice(0, -1)
+  const items = unmapped(Int32Array, count)
+  const next = unmapped(Int32Array, cols * rows)
+  next.set(starts.subarray(0, cols * rows))
   for (let i = 0; i < count; i++) items[next[cellOf(i)]!++] = i
   return (
     minX: number,
