@@ -414,7 +414,19 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each in one byte), by
   the phase that reads it and no longer: macOS's allocator keeps large freed arrays resident for
   reuse (0.4–0.6 GB of them through the build, the walls' four of 73 MB among them before they
-  shared a byte a cell). What a phase hands on to one that reads it later is held deflated (the
+  shared a byte a cell). The allocator keeps the last 64 or so blocks it freed of 1 MB or more, up
+  to 0.7 GB (`MallocLargeCache=0` shows the live peak), so an array of 1 MB or more that a phase
+  lets go is made with `unmapped` (`unmapped.ts`: over a WebAssembly memory, which V8 unmaps when it
+  collects the array, and never one whose `buffer` is read whole): the DTM and its source codes, the
+  uncarved grid, the catchments' arrays, the walls' blocked cells, the platforms' masks and depths,
+  the indexes' buckets and their grown copies. A pass over the tiles' windows reuses one buffer for
+  them (`windowBuffer`), and `lap` in `build-map.ts` collects the heap at each stage's end, so the
+  memory of what a stage let go is back before the next one's arrays. A running function holds
+  everything it declares until it returns: the ground over the finished terrain is declared in a
+  function of its own (`solid`, which builds the walls, the trees and the graph), and the catchments'
+  routing in one, so each node's owner is made after it. The trees stay in a part for each tile
+  (merged they were held twice over), and the DTM is the first thing read, so its source codes go
+  before the heap fills. What a phase hands on to one that reads it later is held deflated (the
   cut's tiles, through the bake and the write); a stage's indexes hold what its queries reach
   (`nearBoxes`), and a deck's fields the nodes within reach of its segments (`bandOf`); a bake whose
   items read the tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles

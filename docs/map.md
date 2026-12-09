@@ -512,9 +512,12 @@ is, with no copy: 91 MB for Lunigiana's 8426 × 5376 nodes, against 362 MB from 
 map put together and 91 MB more for its copy in decimetres before (a node rounded to −0, 10,031 of
 Lunigiana's and 336 of the coast's, reads +0, as the game reads it, and moves no byte of any
 region's build). The trees are held as `Int32Array` triples, (x, y) on whole metres and the scale in
-decimetres (`TreeList` in `trees.ts`), which the cut turns back into metres for the tile file:
-Lunigiana's 8,937,478 took 214 MB as `Float64Array`, twice over while the tiles' scatters were
-merged, and take 107 MB.
+decimetres (`TreeList` in `trees.ts`), which the cut turns back into metres for the tile file, in a
+part for each tile as the scatter makes them (`scatterTrees`): Lunigiana's 8,937,478 took 214 MB as
+`Float64Array`, twice over while the tiles' scatters were merged, and take 107 MB; the 13,073,798
+with Pontremoli's part, 157 MB and their ids 52 MB, are never merged (the cut sends each tile the
+trees of every part that fall in it, `mergeTrees`, and the clearance's trunk index is a point index
+on each part).
 
 The output cuts the map into its tiles once ([Map files](#map-files)), one at a time, each packed
 with an empty hash as soon as it is cut and held deflated at level 1 until the bake or the write
@@ -862,6 +865,72 @@ cuts, in the order they would pay: sample the uncarved grid tile by tile from th
 so the whole DTM is never held beside it; merge the trees without holding every tile's scatter
 beside the merged list; and count the sources' areas tile by tile, so their codes are never held
 whole.
+What still grows with the map's box (72,682,676 nodes of 4 m with Bagnone's part, 51,388,926 of
+them listed): the uncarved grid, 581 MB of `Float64Array` from the profiles' end, where it is
+sampled beside the DTM, through the catchments; the catchments' arrays, 4 bytes a node, and the
+tile pass's listed nodes, a byte; the finished grid, 145 MB; the walls' blocked cells, a byte a
+cell; and the buckets of the spawns' clearance indexes over the walls' and the trees' box. The DTM
+grows with the tiles' rows' spans (443 MB of heights, and 222 MB of sources while the sources are
+read). What grows with the data and peaks at the spawns: the trees, 134 MB and their ids 45 MB
+(11,148,585 of them), which woods grow most, and the clearance indexes over them and the walls.
+The next cuts, in the order they would pay: sample the uncarved grid tile by tile from the DTM's
+tile files, so the whole DTM is never held beside it (the DTM's 519 MB and the uncarved grid's
+0.4 GB at the profiles' end are what the build then peaks at); and count the sources' areas tile by
+tile, so their codes are never held whole.
+
+With Pontremoli's part (issue #24), 258 tiles over a box of 76 million nodes (the DTM 519 MB of
+heights and 260 MB of sources, the uncarved grid 609 MB, the trees 13,073,798), the build peaked at
+3.00 and 3.19 GB resident at the end of the spawns on the part's first build (`/usr/bin/time -l node
+--heap-growing-percent=20 src/tools/build-map.ts`, 2026-12-09, hash 4205c86d25ad352c, the `spawns`
+stage printing 2,864 MB), from 2.61–2.66 GB with Bagnone's. Sampling the resident set every second,
+`vmmap --summary` through a stage and a sampling heap profile after a full collection found that
+what the stages held was not what they needed: at the spawns 1.0 GB of the heap, 0.7 GB of typed
+arrays and 0.3 GB of the binary were live, against 2.5–2.9 GB resident. The rest was blocks the
+allocator kept once freed (`MALLOC_LARGE (empty)`: macOS caches the last 64 or so freed blocks of
+1 MB or more, up to 0.7 GB on a machine with 32 GB of RAM or more, and `MallocLargeCache=0` frees
+them at once, which was how a stage's live peak was read): the DTM's 519 MB through the profiles
+and the tile pass, the uncarved grid's through the world phase, 43 platform depth arrays of up to
+132 MB at the railway, the walls' 76 MB of blocked cells, the indexes' grown copies and 8 MB a tile
+for the tile windows; and the trees, 209 MB twice over while the tiles' scatters were merged, then
+209 MB of parts the allocator kept. Seven changes, none moving a byte of the build's output (the
+build before and after printed the same hash on the same inputs every time, and their gunzipped
+files have one `shasum`, 6aac80dbdc8b443d28346c4166bedf166018affc):
+
+- the trees stay in a part for each tile: the cut sends each tile the trees of every part that fall
+  in it, and the clearance's trunk index is one point index per part;
+- `unmapped` (`unmapped.ts`) makes the arrays of 1 MB or more that a stage lets go over a
+  WebAssembly memory, which V8 unmaps when it collects the array: the DTM and its codes, the
+  uncarved grid, the catchments' arrays, the walls' blocked cells, the platforms' masks and depths,
+  the segment and point indexes' buckets and their grown copies (V8 reserves address space for each
+  memory, 10 GB of it, and takes it back with them; 137 GB at the most through the build);
+- the tile passes over the windows reuse one buffer for each (`windowBuffer`) rather than 8 MB a
+  tile;
+- the walls, the trees and the graph are built in a function of their own, so the ground over the
+  finished terrain (108 MB of heap) goes before the verges and the spawns;
+- the catchments' routing is a function of its own and each node's owner (152 MB) is made after it,
+  from the nodes each water burned as (node, water) pairs;
+- the DTM is the first thing read, and the terrain sources' areas worked out as it is, so its
+  source codes (260 MB) go before the OSM extracts and the surveys fill the heap (the stage's
+  first line moves from 26 to 64 s, the areas being its 38 s);
+- `lap` collects the heap (`--expose-gc` set at the start, `runInNewContext("gc")`), as does the
+  build after the profiles and after the world: a wasm memory is freed only when V8 collects its
+  array.
+
+On the final code (`/usr/bin/time -l`, 2026-12-09) the builds peaked at 2.61 GB (2.38 GB of
+footprint) at the end of the profiles, where the uncarved grid is sampled beside the DTM, and at
+2.63 GB (2.44 GB) at the end of the spawns (the `spawns` stage printing 2,520 MB), both at
+bea8c9d6, and at 2.51 GB at 55b78698 (a load average of 35–60, whose compression the peak does not
+count), against 2.59, 2.59, 2.72 and 3.05 GB (2.67–2.76 GB of footprint) for the code before, on
+the same inputs. Beside each other, at the same load, the builds before and after peaked at 2.72
+and 2.61 GB, and, with the changes but the collections (37ded841), at 3.05 and 2.90 GB, the
+`spawns` stage printing 2,514 and 2,255 MB, then 2,903 and 2,546 MB. The peak moved from the
+spawns and the water stage to the profiles' end, where the DTM (519 MB) beside the uncarved grid
+(0.4 GB resident) keeps it near 2.4 GB. The shared `data/raw` the builds read was changed that
+afternoon (Comano's inputs were fetched into it): the code before printed 4205c86d25ad352c and a
+largest tile of 584,536 B until then, and cd52012e2a0225fe and 584,542 B after, so the builds of
+the first hash are the first ones: 2.83 GB before (the `spawns` stage printing 2,705 MB) and 2.68 GB
+with the changes but the collections. The build takes about 600 s as before (599 s before, 590 and
+600 s after, at a load average of 10–20; the terrain sources' areas moved to the sources' start).
 
 On lucido alone, resident memory climbs most in the spawns, by 108 MB (the clearance indexes of
 every wall and trunk), in the bake, by 188 MB (the game decoding the global file and the tiles it
@@ -4814,8 +4883,10 @@ matching coordinates.
   it on the anchor's pixels, the pixels one raster of the whole map has there. A tree belongs to the
   tile of its rounded point, so two lattice points that round onto one spot, even from either side
   of a seam, meet in one tile, where a bit a metre keeps the first (the lattice's, then the bank
-  trees', then the olives'). The tiles' trees are merged by id (`mergeTrees` in `trees.ts`), as
-  32-bit integers with the scale in decimetres ([Pipeline](#pipeline)). The scatter took 0.7 s for lucido's 30 tiles (the trees stage takes 4.2 s for Lunigiana's 102, 3.0 s
+  trees', then the olives'). The scatter gives a part of trees for each tile, in id order, as
+  32-bit integers with the scale in decimetres ([Pipeline](#pipeline)); the cut merges by id the
+  trees of every part that fall in a tile (`mergeTrees` in `trees.ts`, one part in the build), and
+  a reader joining the tiles back merges them all. The scatter took 0.7 s for lucido's 30 tiles (the trees stage takes 4.2 s for Lunigiana's 102, 3.0 s
   for its 79 before Fosdinovo's part and 2.7 s before the olives) and holds one tile's five masks,
   5 MB, at a time.
 - **Player spawn**: the Via Cesare Battisti sidewalk nearest the Carabinieri station, with 1.3 m
@@ -6141,7 +6212,8 @@ lamps, the bells and the residents are worked out map-wide, so only the map chec
 to them.
 `src/tools/__tests__/tile-map.test.ts` cuts a 24 m map into its four
 tiles and joins them back as they were (walls in order, trees with sparse ids merged back in id
-order, which is not their tiles' order) and the walls' levels, with the region's tree corner;
+order, which is not their tiles' order) and the walls' levels, with the region's tree corner; gives a
+tile the trees of every part of trees that fall in it, merged by id;
 puts each vector whole, with its index and the water's baked floor, in every tile it comes within
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
