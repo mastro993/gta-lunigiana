@@ -9,7 +9,7 @@
  */
 import { segD2 } from "../collide.ts"
 import { addToBuckets, bucketItems, type Buckets, emptyBuckets } from "./buckets.ts"
-import { footReach, ROAD_LIFT, ROAD_PAD, roadClassOf } from "./kinds.ts"
+import { footReach, HALO, ROAD_LIFT, ROAD_PAD, roadClassOf } from "./kinds.ts"
 
 /** A road as the ground reads it: its index in the map's road list, its line (flat points, its profile per vertex) and what its class, width and kind make of it. */
 export interface GroundRoad {
@@ -315,7 +315,10 @@ export const behind = (s: RoadSegment, x: number, y: number): boolean => {
  * src/tools/grid-claims.ts), it stepped down 1.6 m there. By Pontremoli's station the oneways
  * 215519481 and 542097006 climb beside the SS62 (12 m wide, 2 m lower) onto Via Ai Cappuccini's
  * bridge 285979342, whose west end lies inside its carriageway: the blend kept a car's wheels 0.89 m
- * under the deck's top as they came onto it.
+ * under the deck's top as they came onto it. Only within HALO of the deck's end or the mouth: a
+ * tile holds the bridge or the tunnel there, so the game's tiles read the rule as the whole map does
+ * (the A12's twin carriageways' 64 m and 80 m last segments onto their decks at (−17560, −2030)
+ * reach into the tile north of y −2000, which holds one deck's end and not the other's).
  */
 export const approachUnder = (
   s: RoadSegment,
@@ -326,7 +329,12 @@ export const approachUnder = (
     const dx = x - h.x,
       dy = y - h.y,
       along = dx * h.ux + dy * h.uy
-    if (along >= 0 && along <= h.len && Math.abs(dx * h.uy - dy * h.ux) <= h.half)
+    if (
+      along >= 0 &&
+      along <= h.len &&
+      Math.abs(dx * h.uy - dy * h.ux) <= h.half &&
+      dx * dx + dy * dy <= HALO * HALO
+    )
       return { z: h.za + ((h.zb - h.za) * along) / h.len, lift: h.lift }
   }
   return undefined
