@@ -124,7 +124,8 @@ const ASKED = ACROSS + 3 * CELL
  * The reaches of every water piece a tile holds (whole: the grade reads the piece end to end) that
  * a query reading the tile may ask for (`ASKED`), gridded on first use. A tile holds whole every
  * river whose river polygon comes near it: round Pontremoli the Magra, the Vara and their
- * tributaries 34 km down to the sea, 4.2 MB of reaches and grid a tile where its own came to 0.2 MB.
+ * tributaries 34 km down to the sea: about 4 MB of reaches and grid a tile, 0.6–0.8 MB without
+ * those no query asks for.
  */
 const reachesOfTile = derived((tile: Tile): Reaches => {
   const { ids, items } = tile.vectors.water,

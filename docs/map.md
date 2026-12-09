@@ -5309,7 +5309,11 @@ global file 1,247,151 B; 4.32 MB while the global file's line held the graph, th
 residents, before format version 6, and 3.62 MB before Fosdinovo's part; 2.31 MB on lucido alone,
 whose global file is 0.31 MB, 311,589 B, 0.55 MB before version 6; 2.40 MB before the UCS's woods,
 2.50 MB before its olive groves), where on lucido they were 3.10 MB with the vectors in the global
-file, and a production build's JS heap after a forced GC is 242 MB with Comano's part (2026-12-09,
+file, and a production build's JS heap after a forced GC is 206–207 MB with Pontremoli's part
+(2026-12-09, `?seed=1`, three runs, first frame 0.73–0.79 s and p99 16.8 ms; 232–233 MB standing at
+Pontremoli, (−19758, 23938), and 210–211 MB at Villafranca, (−14425, 14769), on a production build
+with `gta` exposed in a copy of the bundle; 274, 321–323 and 285 MB before the cuts in
+[architecture.md](architecture.md#start-up)), 242 MB with Comano's part (2026-12-09,
 `?seed=1`, three runs, first frame 0.61–0.65 s and p99 16.8 ms; 246 MB standing in Comano, (42,
 14592), 236 MB at Passo del Lagastrello and 221 MB on Monte Alto, on a production build with `gta`
 exposed in a copy of the bundle, which reads 245 MB after a teleport back onto the start's spot),

@@ -190,7 +190,12 @@ follow from the discharge per km², q.
   tile under a point holds every reach whose bed reaches it, every lake and river polygon over it,
   and each such polygon's waterways (the cut puts them in every tile the polygon lies in). A tile's reaches go into 32 m buckets
   on its first use, each built from the whole piece the tile holds (`channelOf` over the whole
-  polyline and its baked floor), and go with the tile when it is dropped. Of equally near reaches
+  polyline and its baked floor), and go with the tile when it is dropped. Only the reaches that
+  reach a bucket over the points that read the tile (`placeRegion`: its square, out to infinity
+  past the map's side) go in: round Pontremoli a tile holds the Magra, the Vara and their
+  tributaries whole down to the sea (34 km, 10.7k reaches), and bucketing them all, with a river
+  polygon's surface keeping every reach and edge of the tile, took 5.4–5.8 MB a tile in Node
+  against 1.9–2.1 MB now (`waterIndex` takes the region; a test's covers everything). Of equally near reaches
   the first in (piece, vertex) order wins, as in the one grid over the whole map's water the game
   had before the tiles, so `waterAt`, `waterUnder` and `walkDry` answer the same whichever tiles
   are in memory.
