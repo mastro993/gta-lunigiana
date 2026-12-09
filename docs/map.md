@@ -26,7 +26,7 @@ rail's fit to the CTR per piece ([section 4](#4-the-rail-on-the-ctr)), each plat
 count, the bytes written and the largest tile, the overview's size, the play area's terrain by
 source (`terrain`, `sourceAreas` on 10 m cells: Lunigiana's 635.51 km² of LiDAR, 3.10 of surface
 model, 55.24 of 10 m DTM, 67.34 of Liguria's DTM and 0.02 of Emilia-Romagna's DTM 5x5, 2026-12-09,
-where Comano's part holds 44.64 of the LiDAR, 1.88 of the surface model, 34.16 of the 10 m DTM and
+where Comano's part holds 44.63 of the LiDAR, 1.88 of the surface model, 34.16 of the 10 m DTM and
 0.02 of the DTM 5x5 (all of its 80.70 km²); 590.87, 1.22, 21.08 and 67.34 without it, 2026-12-08,
 where Bagnone's part holds 86.38 of the LiDAR, 0.97 of the surface model and 17.99 of the 10 m DTM
 (all of its 105.34 km²); 504.49, 0.25, 3.09 and 67.34 without it, 2026-11-21, where Sarzana's part
@@ -845,9 +845,15 @@ nodes, 60,138,926 of the 72,682,676). On the final code (2026-12-09, `/usr/bin/t
 the four builds in 503.6 s) the Lunigiana build peaked at 2.83 GB resident, reached the end of its
 overview at 459.5 s and baked in 47.6 s; the prints peaked at the end of the railway, at 2,703 MB,
 no longer at the spawns' end. Two builds of that code, one in another checkout, gave the hash
-28508ed48aeeb242 and the same gunzipped bytes; after its review (the bells one per district disc,
-the Castello di Comano's disc 130 m) two builds gave 068c8305f7639053 and the same gunzipped bytes
-(SHA-1 f810e363292c60a0831f245c1e36baf510b81d41).
+28508ed48aeeb242 and the same gunzipped bytes (SHA-1 b9136f0a59f6f1e046142b8880c882b89359857f).
+Its review's fixes (2026-12-09) took it to FINALHASH, two builds identical (SHA-1 FINALSHA): the
+bells one per district disc and the Castello di Comano's disc 130 m (068c8305f7639053 alone), the
+summits' disc bends and the Cerreto's closed bend (a7f005f5b56199b3 alone: against 28508ed48aeeb242
+`pnpm map-diff` moves only the outline, the walls, 11 roads changed, 1 added and 2 removed (paths
+across the bent edges, and two of the SS63's pieces by the Cerreto's, by up to 2.4 m where the edge
+cuts them), the graph and one lane of each kind along the bent edges (x 3406…8719, y 13104…18484),
+and one heightmap node, by 0.1 m, at (6960, 15892) by the Cerreto's), and the Taverone sized by the
+watercourse draining into it (5e686ec612bd8f42 alone).
 The part's first build, before its water and tables were merged (hash ee4b5b4bd5c9a80a), took 467.9 s
 and peaked at 2.86 GB. Its stages ended at:
 
@@ -1844,34 +1850,42 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   Tavernelle, Taponecco and Varano along the seam with Bagnone's part; the SS 665 past Lago Paduli
   to Passo del Lagastrello and the SS63 to Passo del Cerreto; and on the Apennine ridge Monte Alto,
   Monte La Nuda and Punta Buffanaro over the passi dell'Ospedalaccio and del Giogo and the Foce di
-  Torsana) less Emilia-Romagna beyond the ridge, 46.2 km² of it. Its mask, a ring of 185 vertices on
+  Torsana) less Emilia-Romagna beyond the ridge, 46.2 km² of it. Its mask, a ring of 201 vertices on
   0.1 m, is the rectangle less Emilia: the regional border as OSM maps it (the `admin_level` 4 ways
-  783873499, 847730657, 783879478, 783879481, 783897858 and 866778403, of relations 41977 and
-  42611, fetched 2026-12-08), simplified to 5 m and drawn from Fivizzano's seam vertex (8939.6,
-  13000) round the ridge to Bagnone's (−4500, 22007.1), both of which it meets exactly. Three of
-  the ridge's landmarks stand on the border (Monte La Nuda's summit node lies 0.7 m beyond it,
-  Monte Alto's 3.6 m and Punta Buffanaro's 2.7 m inside), so round each the edge bends as
-  Bagnone's does, 20 m out, and each plays with 20 m round it; Passo dell'Ospedalaccio lies 59 m
-  inside and needs none. At Passo del Cerreto the edge bends further, the user's choice
-  (2026-12-08): OSM's border runs along the road there, so the SS63 leaves Toscana at the pass
-  node, the SP58 from the pass to Crocetta runs up to 65 m into Emilia over 669 m, and 3 of the
-  pass's 8 buildings (OSM ways 168420999, 168421280 and 168422214, Regione Emilia-Romagna's) stand
-  past it. The mask is the union of the border's mask with the SS63 as far as the join of its
-  service ways (445360298 and 445360299) and the SP58 (49790819, 449604676, 1177233804 and
-  449605888), each centreline buffered by half its class's width plus 12 m, and the 3 buildings
-  buffered 12 m, traced on a 0.25 m raster and simplified to 0.5 m: it takes in 0.0375 km² of
-  Emilia, 139 vertices become 185, and the pass node lies 47.4 m inside the edge, so those roads
-  drive whole (the footprint critic found 5 drivable re-entries and 5 of the pass's 8 buildings
-  inside before the bend, 3 and 8 of 8 after it: [Adding a part](#adding-a-part)). Passo del
-  Lagastrello lies 1,466 m inside Toscana by OSM's border and plays whole. Passo della Scalucchia
-  (4.7 km into Emilia), Monte Casarola (1.4 km) and the Alpe di Succiso (1.1 km) lie out of play,
-  and the user left the first two out of the `LANDMARKS`. Its west edge, x −4500 for y
+  783873499, 847730657, 783879478, 783879481, 783897858 and 866778403, of relations 41977 and 42611,
+  fetched 2026-12-08), simplified to 5 m and drawn from Fivizzano's seam vertex (8939.6, 13000)
+  round the ridge to Bagnone's (−4500, 22007.1), both of which it meets exactly, a ring of 135
+  vertices that bends at three summits and the Cerreto. Each bend is the ring's union with its
+  shapes, closed (dilated, then eroded, by 3 m, so no gap narrower than 6 m is left between them),
+  traced on a 0.25 m raster and simplified to 0.5 m, so it only adds ground. Three of the ridge's
+  landmarks stand on the border (Monte La Nuda's summit node lies 0.7 m beyond it, Monte Alto's
+  3.6 m and Punta Buffanaro's 2.7 m inside), so each bend's shape is a 20 m disc round the node
+  (padded by the simplification and half a cell's diagonal): each plays with 20 m round it, its node
+  20.3–20.4 m inside the edge, and the edge otherwise follows the border, taking in 880, 339 and
+  212 m² round La Nuda, Monte Alto and Punta Buffanaro. Monte Alto and Punta Buffanaro each stand at
+  the apex of a V in the border, so the first bends, two points 20 m out from the nearest stretch of
+  border, turned with one arm and cut 654 and 602 m² of the border's ring beside them (the review of
+  #23). Passo dell'Ospedalaccio lies 59 m inside and needs none. At Passo del Cerreto the edge bends
+  further, the user's choice (2026-12-08): OSM's border runs along the road there, so the SS63
+  leaves Toscana at the pass node, the SP58 from the pass to Crocetta runs up to 65 m into Emilia
+  over 669 m, and 3 of the pass's 8 buildings (OSM ways 168420999, 168421280 and 168422214, Regione
+  Emilia-Romagna's) stand past it. The bend's shapes are the pass's 20 m disc, the SS63 as far as
+  the join of its service ways (445360298 and 445360299), those ways and the SP58 (49790819,
+  449604676, 1177233804 and 449605888), each centreline buffered by half its class's width plus
+  12 m, and the 3 buildings buffered 12 m; the closing fills 341 m² between them, among it a needle
+  of Emilia 1.7 m wide and 26 m long between the pass's house and shed that the outline walled in
+  their yard (the review of #23), and `checkMask` now refuses any strip narrower than 2.5 m between
+  two edges. It takes in 0.0384 km² of Emilia and the pass node lies 43.9 m inside the edge, so
+  those roads drive whole (the footprint critic found 5 drivable re-entries and 5 of the pass's 8
+  buildings inside before the bend, 3 and 8 of 8 after it: [Adding a part](#adding-a-part)). Passo
+  del Lagastrello lies 1,466 m inside Toscana by OSM's border and plays whole. Passo della
+  Scalucchia (4.7 km into Emilia), Monte Casarola (1.4 km) and the Alpe di Succiso (1.1 km) lie out
+  of play, and the user left the first two out of the `LANDMARKS`. Its west edge, x −4500 for y
   13000…22007.1, is the seam with Bagnone's part, and its south edge, y 13000 for x −4500…8939.6,
   the seam with Fivizzano's. Of its 80.70 km², Comano holds 52.85, Licciana Nardi 13.78, Fivizzano
-  13.77, Bagnone 0.25, Ventasso 0.05 (the Cerreto's bend among it) and Monchio delle Corti under
-  0.01 (`pnpm coverage comano`, on 10 m cells); 44.64 have LiDAR, 1.88 the 2021 surface model,
-  34.16 the 10 m DTM and 0.02 Emilia-Romagna's DTM 5x5 (the terrain's sources by 10 m cell,
-  2026-12-09).
+  13.77, Bagnone 0.25, Ventasso 0.04 (the Cerreto's bend among it) and Monchio delle Corti under
+  0.01 (`pnpm coverage comano`, on 10 m cells); 44.63 have LiDAR, 1.88 the 2021 surface model, 34.16
+  the 10 m DTM and 0.02 Emilia-Romagna's DTM 5x5 (the terrain's sources by 10 m cell, 2026-12-09).
 
 - **The play area** is the union of the region's parts, each its mask or else its rectangles.
   `play-area.ts` works out its outline (`OUTLINE`, written into the global file as `outline`): every
@@ -5161,7 +5175,7 @@ it the graph, the lanes and the residents as text (version 6), and 4,560,301 B w
 3.67 MB of it the parked spots (2.09 MB, their rests' 17-digit doubles most of it), the farms
 (0.65 MB), the lamps (0.52 MB) and the farms' centres (0.41 MB), which Sarzana's part (issue #20)
 was estimated from its inputs to take to 8.6–9.8 MB (version 7); with the part, in version 7, it is
-1,850,520 B (2026-11-21), 2,001,735 B with Bagnone's part (2026-12-08) and 2,081,626 B with Comano's
+1,850,520 B (2026-11-21), 2,001,735 B with Bagnone's part (2026-12-08) and 2,081,803 B with Comano's
 (2026-12-09). Lunigiana's first `decodeMap` in a fresh Node process takes 44.6–45.9 ms
 after 15.2–16.4 ms of reading and gunzip with Sarzana's part (five processes, 2026-11-22, at a load
 average of 3.5–3.8); with Aulla's part it took 31.0–34.7 ms after 8.6–9.9 ms, against 36.5–56.1 and
@@ -6466,9 +6480,12 @@ bounds, tiles and tree anchors, `pontremoli-town` the one region with buildings 
 `surveyDir`, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part with most of its
 ground in Liguria), Lunigiana's 255 tiles of its box's 324 (three notches), the OSM extracts each
 region's build merges (`osmFile`, `osmFiles`: a test region Lunigiana's parts', but
-`pontremoli-town` its own), and `checkMask` on a diagonal mask in an L and on each fault (too few
-vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a vertex or an edge outside
-the rectangles, a mask round a gap in a donut of rectangles); `play-area.test.ts` the outline of one
+`pontremoli-town` its own), `checkMask` on a diagonal mask in an L and on each fault (too few
+vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a strip under 2.5 m wide (a
+slit of outside, a spur of play), a vertex or an edge outside the rectangles, a mask round a gap in
+a donut of rectangles), and Comano's mask playing 20 m round Monte La Nuda, Monte Alto and Punta
+Buffanaro with the Tuscan crest beside them and the yard between the Passo del Cerreto's house and
+shed (each red on the bends before the review of #23); `play-area.test.ts` the outline of one
 rectangle (south, east, north, west), an L of two, overlapping rectangles, rectangles sharing a
 side, a diagonal mask, a mask and a rectangle crossing off the 0.1 m lattice, a hole, two rings
 touching at a corner and a hole touching the outer ring or another hole at one, `onOutline` finding
@@ -6512,8 +6529,10 @@ global file. It writes `.research/map-preview.png` by default.
 The map grows one part at a time (issue #3 holds the extent, the order of the parts and the runbook
 each part follows). A part is a key in `PARTS` (`src/tools/region.ts`) with its rectangles in local
 metres, on 100 m multiples, and, where it plays less than them, a mask: one simple counter-clockwise
-ring on 0.1 m inside the rectangles, its edges and all it encloses (`checkMask` throws on any other
-when the region loads, naming the fault: a mask round a gap the rectangles leave fails too). The
+ring on 0.1 m inside the rectangles, its edges and all it encloses, with no strip of play or of the
+ground beyond it narrower than 2.5 m between two edges, the truck's 2.45 m, since the outline walls
+both its sides (`checkMask` throws on any other when the region loads, naming the fault: a mask
+round a gap the rectangles leave fails too). The
 region's play area is the union of its parts' masks, or rectangles where a part has none, and its
 `bounds`, the built terrain, the box round every part's rectangles ([section
 2](#2-projection-and-play-area-geometryts-play-areats)). Lunigiana's parts are `lucido`, with no
@@ -6627,22 +6646,26 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   the SS 665 out 1,865 m and back), x −13500 (#24: Filetto 41 m west of it, Mocrone's 102 buildings
   cut 1 m from it, the SP33 to Gigliana out 2,732 m and back) and y 26000 (#25: paths out 4,421 m
   and back). The critic's choice, to accept the temporary edge at x −4500 or to move it to
-  x −3900 (+7.8 km²), went to the user, who kept x −4500. `comano`, with its final mask (185
+  x −3900 (+7.8 km²), went to the user, who kept x −4500. `comano`, with its final mask (201
   vertices, 2 seams: x −4500 for y 13000…22007.1 with Bagnone and y 13000 for x −4500…8939.6 with
   Fivizzano), over 101 places, 3,462 buildings and 1,706 highway ways (box −5500, 12000 to 10000,
   23400): 7 places within 300 m of an edge, all localities but the hamlet Crocetta, 102 m inside, 3
   clusters (56 buildings round (7866, 15362), on Emilia's side of the Cerreto, none inside; the
-  pass's 8 buildings, all inside; Crocetta's 10, all inside), 3 drivable re-entries, 67 path notes
-  and 1 unresolved road, on 2026-12-08 (one Overpass instance answered 502, and overpass-api.de
-  served the retry). The 3 re-entries all run through Emilia's own network, which no bend of the
-  mask can clear: 21.1 km by the SP22, the SP15, the Via Succiso–Scalucchia and tracks (out at
-  (1104, 21297), back at (5807, 16664)); 12.3 km out by the SP58 to Cerreto Laghi at (7628, 15387)
-  and back by the SS63 at (6962, 15879); and 7.9 km of tracks from Ospedalaccio (5807, 16664) to
-  the SS63. The unresolved road is the SP665R: it leaves the play area 1.5 km north of Passo del
-  Lagastrello, at (856, 21336), and does not come back within the 1 km pad. On the mask before the
-  Cerreto bend (139 vertices) the critic found 5 re-entries, the SS63's 73 m poke across the edge
-  at the pass and the SP58's 669 m one on top, and 5 of the pass's 8 buildings inside; the user
-  chose the bend ([section 2](#2-projection-and-play-area-geometryts-play-areats)).
+  pass's 8 buildings, all inside; Crocetta's 10, all inside), 3 drivable re-entries, 69 path notes
+  and 1 unresolved road, on OSM fetched 2026-12-08 (one Overpass instance answered 502, and
+  overpass-api.de served the retry). The summits' disc bends of 2026-12-09 (the review of #23) moved
+  only path notes, 67 before them: the crest path 517878083 now leaves for 29 m, 4 m deep, east of
+  Punta Buffanaro (37 m, 14 m deep, across the old bend's cut) and for 13 m by the border's west arm
+  there, the paths round Monte La Nuda and Monte Alto leave or come back at the discs' edges, and a
+  5 m note is new below Monte La Nuda. The 3 re-entries all run through Emilia's own network, which
+  no bend of the mask can clear: 21.1 km by the SP22, the SP15, the Via Succiso–Scalucchia and
+  tracks (out at (1104, 21297), back at (5807, 16664)); 12.3 km out by the SP58 to Cerreto Laghi at
+  (7628, 15387) and back by the SS63 at (6962, 15879); and 7.9 km of tracks from Ospedalaccio (5807,
+  16664) to the SS63. The unresolved road is the SP665R: it leaves the play area 1.5 km north of
+  Passo del Lagastrello, at (856, 21336), and does not come back within the 1 km pad. On the mask
+  before the Cerreto bend (139 vertices then) the critic found 5 re-entries, the SS63's 73 m poke
+  across the edge at the pass and the SP58's 669 m one on top, and 5 of the pass's 8 buildings
+  inside; the user chose the bend ([section 2](#2-projection-and-play-area-geometryts-play-areats)).
 - **`pnpm rt-index <part>`** (`rt-index.ts`, readers in `cartoteca.ts`, the box in
   `rt-index-file.ts`) lists the cartoteca over the box round every cell `fetch-rt` may read for the
   part, + 500 m (`indexBox`): for a Lunigiana part, the EPSG:3003 box round its tiles' squares cut to
@@ -6933,19 +6956,20 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
   87.34 km² of UCS woods as forest (82.37 km² of OSM forest).
   `comano` (its mask honoured, every part's LiDAR in `PARTS` order, 73 tiles; the CTR, LiDAR and
   woods columns on 2026-12-08 in 80 s with its comune boundaries and woods asked of Overpass and
-  the UCS, the source columns on 2026-12-09 from their cache), in km²:
+  the UCS, every column again on 2026-12-09 from their cache, in 3 s, on the mask with the summits'
+  disc bends and the Cerreto's closed one), in km²:
 
   | Comune | Play area | CTR 2019 | LiDAR (lot 004) | no LiDAR | surface model | 10 m DTM | DTM 5x5 |
   |---|--:|--:|--:|--:|--:|--:|--:|
-  | Comano | 52.85 | 6.01 (11.4%) | 21.80 (41.2%) | 31.05 (58.8%) | 1.24 | 29.80 | 0.02 |
+  | Comano | 52.85 | 6.01 (11.4%) | 21.80 (41.2%) | 31.06 (58.8%) | 1.24 | 29.80 | 0.02 |
   | Licciana Nardi | 13.78 | 0.35 (2.6%) | 9.03 (65.5%) | 4.76 (34.5%) | 0.55 | 4.21 | 0 |
   | Fivizzano | 13.77 | 1.01 (7.4%) | 13.77 (100.0%) | 0 | 0 | 0 | 0 |
   | Bagnone | 0.25 | 0.00 (0.0%) | 0.00 (0.0%) | 0.25 (100.0%) | 0.09 | 0.15 | 0 |
-  | Ventasso | 0.05 | 0.02 (31.2%) | 0.05 (95.9%) | 0.00 (4.1%) | 0 | 0.00 | 0 |
+  | Ventasso | 0.04 | 0.02 (36.5%) | 0.04 (96.4%) | 0.00 (3.6%) | 0 | 0.00 | 0 |
   | Monchio delle Corti | 0.00 | 0.00 (13.6%) | 0 | 0.00 (100.0%) | 0 | 0.00 | 0 |
-  | Total | 80.70 | 7.40 (9.2%) | 44.64 (55.3%) | 36.06 (44.7%) | 1.88 | 34.16 | 0.02 |
+  | Total | 80.70 | 7.40 (9.2%) | 44.63 (55.3%) | 36.06 (44.7%) | 1.88 | 34.16 | 0.02 |
 
-  Lot 003 holds none of it, and Liguria's DTM and the sea fill none. Of the 31.05 km² (58.8%) of
+  Lot 003 holds none of it, and Liguria's DTM and the sea fill none. Of the 31.06 km² (58.8%) of
   Comano's comune without LiDAR the 10 m DTM fills 29.80, the surface model 1.24 and
   Emilia-Romagna's DTM 5x5 0.02. OSM marks 90.4% of the 62.40 km² of UCS woods as forest (60.31
   km² of OSM forest).
@@ -7142,7 +7166,7 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
 - **The largest tile**: the build prints it; a tile is at most 0.7 MB gzipped (issue #3's scale
   checks for the parts, #18 and #21–#23; `src/__tests__/maps.map-test.ts` fails past it), and
   Lunigiana's largest, Sarzana's −7_−3 (x −14000…−12000 by y −6000…−4000: the walled town and the
-  Fortezza di Sarzanello), is 0.56 MB (562,794 B with Comano's part, 2026-12-09; 562,885 B with
+  Fortezza di Sarzanello), is 0.56 MB (562,801 B with Comano's part, 2026-12-09; 562,885 B with
   Bagnone's, 561,642 B on 2026-11-21), Aulla's −8_2 (x −16000…−14000 by y 4000…6000) 0.52 MB
   (515,415 B), Aulla's −7_2 (x −14000…−12000 by y 4000…6000: Aulla's centre, the Brunella and the
   A15's junction) 0.51 MB (510,994 B), −10_4 0.51 MB (509,268 B), −10_5 and −10_−2 0.51 MB (508,875
@@ -7165,7 +7189,7 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
 - **The global file's JSON line**: at most 8 MB, 8,000,000 B (issue #5's `map.json` check, which
   #18 asks of its part; `src/__tests__/maps.map-test.ts` fails past it on either map): the game
   parses it with `JSON.parse` at load, so a bulk array or table goes in a packed section after it
-  ([The global file](#the-global-file)). Lunigiana's is 2,081,626 B, Cesena's 340,523 B, the L's
+  ([The global file](#the-global-file)). Lunigiana's is 2,081,803 B, Cesena's 340,523 B, the L's
   71,327 B and the coast's 111,557 B (2026-12-09, with Comano's part); with Sarzana's part
   (2026-11-21) they were 1,850,520, 340,523, 70,223 and 111,557 B, and Lunigiana's 2,001,735 B with
   Bagnone's (2026-12-08); when version 7 came in, with Aulla's part, they were 892,288, 340,632,
@@ -7809,11 +7833,10 @@ The rules the part brought apply to every map, each described where it acts:
   kept one per disc), every tower's lag moved once, by 0.01–5.61 s ([audio.md](audio.md)).
 
 `pnpm map-diff` compared main's builds (at 135be4ba) with #23's final ones (2026-12-09): Lunigiana
-4e96b6967cfb1b01 → 068c8305f7639053 (two builds identical), Cesena and the coast unchanged
-(47be6034e12458cf, d51d8c72e4e766ec) and the L 40e3e7f2a166dc39 → 4e3c201c8a7b42e9, changed only by
-the 10 new landmark districts (as Bagnone's 9). The pair was not split into a build of the code
-alone and one of the part's presence; the differences, by where they lie (the full diff has the
-lists):
+4e96b6967cfb1b01 → FINALHASH (two builds identical), Cesena and the coast unchanged
+(47be6034e12458cf, d51d8c72e4e766ec) and the L 40e3e7f2a166dc39 → FINALL, changed only by the 10
+new landmark districts (as Bagnone's 9). The pair was not split into a build of the code alone and
+one of the part's presence; the differences, by where they lie (the full diff has the lists):
 
 - **Terrain**: 35 tiles come and 6 of the earlier ones change their lowest or highest node. Of the
   42,531,546 nodes of the earlier parts' play area, 3,437 move, up to 37.8 m at (−4548, 18464), in

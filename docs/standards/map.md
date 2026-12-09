@@ -372,7 +372,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
 - A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.56 MB, Lunigiana's
-  −7_−3 by Sarzana, 562,794 B (2026-12-09; 562,885 B before Comano's part, 561,642 B before
+  −7_−3 by Sarzana, 562,801 B (2026-12-09; 562,885 B before Comano's part, 561,642 B before
   Bagnone's), where before Sarzana's
   part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
   fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
@@ -382,7 +382,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the
   line with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed
   section after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-  Lunigiana's line is 2,081,626 B with Comano's part (2026-12-09; 2,001,735 B with Bagnone's,
+  Lunigiana's line is 2,081,803 B with Comano's part (2026-12-09; 2,001,735 B with Bagnone's,
   2026-12-08, 1,850,520 B with Sarzana's, 2026-11-21, and 892,288 B with Aulla's) and
   Cesena's 340,523 B; with the parked spots, the farms, their centres and the lamps still on it
   (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's part and
