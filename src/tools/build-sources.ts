@@ -34,6 +34,7 @@ import { platformLines } from "./platform-lines.ts"
 import { clipBeyond, heldInPlay, inPlay } from "./play-area.ts"
 import { underRail } from "./rail-crossings.ts"
 import { routeEnds, trainRoutes } from "./rail-routes.ts"
+import { readReach } from "./reach.ts"
 import { REGION, dtmDir, osmFiles, type Rect, ucsFile, ucsParts } from "./region.ts"
 import { seaFloor } from "./sea-floor.ts"
 import { extractShore, holedSea, offBeaches, splitPiers } from "./shore.ts"
@@ -80,7 +81,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const coast = coastLines(osm),
     sea = holedSea(seaAreas(coast, tileBoxes()), shore.raised)
   const { survey, ctr2019 } = lunigiana
-    ? readSurveys(join(root, "data/raw/rt"), lig)
+    ? readSurveys(join(root, "data/raw/rt"), lig, undefined, readReach())
     : { survey: NO_SURVEY, ctr2019: NO_SURVEY }
   const dem = lunigiana
     ? loadDtm(join(root, dtmDir(REGION)), REGION)

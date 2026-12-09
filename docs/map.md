@@ -985,7 +985,10 @@ with no copy of the walls.
   - **The CTR 1:10 000 of 2010** (adapter (b) too): the same old schema and layers, one archive per
     section (`249020`), whose `AC_a` is the whole section; CC BY 4.0, as the 2010 edition's
     GetFeatureInfo and its `licenza_ccby_40.pdf` state. It maps all of Tuscany, so it is read only
-    where a manifest lists a section (`ctr10k`), and lucido lists none: its outlines are coarser
+    where a manifest lists a section (`ctr10k`), and only on the ground the listing part adds (the
+    part's rectangles less every earlier part's; the section's buildings stand where their
+    outline's centroid does, its road surfaces and mapped area are clipped to it: `readOldCtr`'s
+    `reach`), so it never replaces an earlier part's OSM buildings. Lucido lists none: its outlines are coarser
     (inside the 2019 sheets' area 63.1% of the 2019 buildings' centroids fall in one, as it merges a
     terrace into one unit, and the matched centroids lie 1.88 m apart at the median), and its
     mapped area would drop every OSM building of a section, the huts the map keeps. Its road
@@ -6334,7 +6337,11 @@ and the older surveys from `rt-index`'s lists: `ctr2009` the 2009 sheets whose o
 `dbt2k` each section or comune by its archive's name with the MD5 and no extension, as `rt-index`
 found it (`S_249020_2010_6707_a797…`, `DBT2K_045014_PONTREMOLI_2010_2010_3003_21f4…`). List a
 1:10 000 section only where nothing finer maps the part's buildings: its mapped area drops every OSM
-building in it. A comune with two DBT surveys, one of 2010–2013 and one of 1988–2006 (the
+building in it, but only on the ground the listing part adds (its rectangles less every earlier
+part's, in `PARTS` order; `sectionReach` in `reach.ts`), never on an earlier part's: a section
+covers up to 40 km² of the parts beside it, and their OSM buildings stay (the user's choice on
+issue #24, for Pontremoli's sections 233040, 233080, 233110 and 233120, which also cover Aulla's
+and Bagnone's ground). A comune with two DBT surveys, one of 2010–2013 and one of 1988–2006 (the
 cartoteca's `dbt.2k` index over Lunigiana and round it lists 20 on 2026-11-03, all in the province
 of Lucca, Minucciano, Piazza al Serchio, Sillano, Camporgiano, San Romano in Garfagnana and Vagli
 Sotto among them), lists the one that maps the part: `fetch-rt` pins a comune's layers by its ISTAT

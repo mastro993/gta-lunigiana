@@ -16,6 +16,7 @@ import { type P, clipRing, signedArea, toLocal } from "./geometry.ts"
 import { manifestPath, readManifest, updateManifest } from "./manifest.ts"
 import { pool } from "./net.ts"
 import { diffLines, diffList } from "./pick-diff.ts"
+import { minus } from "./rects.ts"
 import { type Rect, partOf } from "./region.ts"
 import { fetchZip, mustFind } from "./rt-cache.ts"
 import { readIndex } from "./rt-index-file.ts"
@@ -23,20 +24,6 @@ import { parseShp } from "./shp.ts"
 
 /** How far beyond the play area a sheet's frame is still downloaded, m. */
 const GATE = 10
-
-/** `p` less `q`: up to four rectangles, `p` itself when they do not overlap. */
-const minus = (p: Rect, q: Rect): Array<Rect> => {
-  if (q[0] >= p[2] || q[2] <= p[0] || q[1] >= p[3] || q[3] <= p[1]) return [p]
-  const mx0 = Math.max(p[0], q[0]),
-    mx1 = Math.min(p[2], q[2])
-  const pieces: Array<Rect> = [
-    [p[0], p[1], q[0], p[3]],
-    [q[2], p[1], p[2], p[3]],
-    [mx0, p[1], mx1, q[1]],
-    [mx0, q[3], mx1, p[3]],
-  ]
-  return pieces.filter((r) => r[2] > r[0] && r[3] > r[1])
-}
 
 /** The rectangles' union as disjoint rectangles (each less the ones before it), so no area counts twice. */
 export const disjointRects = (rects: ReadonlyArray<Rect>): Array<Rect> => {

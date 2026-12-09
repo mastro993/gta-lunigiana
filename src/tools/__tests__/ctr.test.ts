@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 
 import { readCtr, readOldCtr, streetName, type Survey } from "../ctr.ts"
-import { centroid, pointInRing, signedArea, type P } from "../geometry.ts"
+import { centroid, pointInRing, ringBox, signedArea, type P } from "../geometry.ts"
 import { partOf, type Rect } from "../region.ts"
 import { shapefile } from "./shapefile.ts"
 
@@ -239,4 +239,38 @@ test("streetName title-cases street names, articles and elisions lower-case, Rom
     cases.map(([toponym]) => [toponym, streetName(toponym)]),
     cases,
   )
+})
+
+test("readOldCtr with a reach keeps a CTR 10k section's buildings whole where their centroid lies in it and clips its road surfaces and mapped area to it", () => {
+  const dir = fixture("ctr10k"),
+    whole = readOldCtr(dir, "ctr10k")
+  const rect: Rect = [-100, -400, 100, 200]
+  const ctr = readOldCtr(dir, "ctr10k", ANYWHERE, new Map([["249020", [rect]]]))
+  // The units and the ruin whose centroid is inside; -6 reaches past the rectangle's edge and stays whole.
+  const inside = [-4, -6, -7, -5000000]
+  assert.deepEqual(
+    ctr.buildings.map((b) => b.id | 0),
+    inside,
+  )
+  assert.deepEqual(
+    ctr.buildings,
+    whole.buildings.filter((b) => inside.includes(b.id | 0)),
+  )
+  assert.ok(ringBox(ctr.buildings[1]!.outer)[0] < rect[0])
+  // The road surface across the edge is cut at it, the ones outside are gone, and the frame is the rectangle.
+  assert.equal(ctr.roadAreas.length, 1)
+  const [x0, y0, x1, y1] = ringBox(ctr.roadAreas[0]!.rings[0]!)
+  assert.equal(x0, rect[0])
+  assert.ok(x1 > rect[0] && x1 < -60)
+  assert.ok(y0 >= rect[1] && y1 <= rect[3])
+  assert.deepEqual(
+    ctr.mapped.map((m) => ringBox(m)),
+    [[...rect]],
+  )
+  // A section the reach lacks applies nowhere.
+  assert.deepEqual(readOldCtr(dir, "ctr10k", ANYWHERE, new Map()), {
+    buildings: [],
+    roadAreas: [],
+    mapped: [],
+  })
 })
