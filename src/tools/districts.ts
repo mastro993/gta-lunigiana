@@ -33,7 +33,9 @@ const MONZONE: ReadonlyArray<District> = [
  * localities and ridges centred by hand on the slope they name. None overlaps a village disc but
  * Passo dei Carpinelli, inside Casone Carpinelli's, kept small enough to take none of its
  * buildings: the pass names its own district (issue #17); the Fortezza della Brunella, inside
- * Aulla's town disc (issue #19), and the Fortezza di Sarzanello, inside Sarzana's (issue #20); and
+ * Aulla's town disc (issue #19), the Fortezza di Sarzanello, inside Sarzana's (issue #20), and the
+ * Pieve di Sorano and the Castello di Rocca Sigillina, inside Filattiera's and the hamlet's
+ * (issue #24); and
  * three the villages' larger discs reach since their cap went from 400 to 600 m (the user's choice,
  * issue #20), the overlap named by the nearest rim: Foce del Cucco's by Monte Carboli's 63 m,
  * Castello di Bigliolo's by Fertigliana's 89 m and Sarzanello's by Bradia's 68 m (map.map-test.ts
@@ -133,16 +135,18 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Passo Compione", x: -4559.2, y: 22071.8, r: 190 }, // saddle 388404897 (1794 m): the 60 m is out in 95-1330 m, median 190
   { name: "Valico di Collesino", x: -6144.5, y: 17093.3, r: 180 }, // saddle 402377446 (775 m): the pass of the tertiary road; the 60 m is out in 110-555 m, median 183
   { name: "Passo della Colletta", x: -11392.9, y: 22973.1, r: 320 }, // saddle 1011214347 (826 m): the pass of the forest track; the 60 m is out in 160-940 m, median 318
-  // Pontremoli's part (#24): on their OSM nodes, each radius the median, to 10 m, over 16 rays (every
-  // 22.5 degrees) of the distance out to where the built terrain stands 60 m above or below the
-  // node, as Bagnone's. Neither reaches a village's disc: their nearest, Ara del Cerro's and
-  // Soglio's, end 786 and 809 m off their rims. The issue's two others are left to their villages:
-  // the Pieve di Sorano (OSM's Pieve di Santo Stefano, way 699298865, at (-16024, 18962)) stands
-  // 90 m inside Filattiera's 540 m disc, 457 m from its node, and the Castello di Rocca Sigillina
-  // (way 699299994, at (-13899, 22798)) 192 m inside the hamlet Rocca Sigillina's 320 m one, as the
-  // Castello del Piagnaro stands in Pontremoli's.
+  // Pontremoli's part (#24): the two peaks on their OSM nodes, each radius the median, to 10 m, over
+  // 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m above or
+  // below the node, as Bagnone's; neither reaches a village's disc, their nearest, Ara del Cerro's
+  // and Soglio's, ending 786 and 809 m off their rims. The Pieve di Sorano and the Castello di Rocca
+  // Sigillina stand inside their villages' discs and name their own sites (the user's choice, issue
+  // #24), as the Fortezza di Sarzanello does in Sarzana's: each disc is centred on its monument's
+  // grounds and holds them with 5 m to spare, and by `districtAt`'s relative distance names what
+  // stands within it, leaving the village the rest.
   { name: "Costa Ali", x: -24195.9, y: 12497.2, r: 150 }, // peak 9516586063 (1163 m; the terrain 1160): the 60 m is out in 95-305 m, median 148
   { name: "Monte Burello", x: -24142.3, y: 20876.6, r: 170 }, // peak 2570238458 (1102 m; the terrain 1090): the 60 m is out in 90-505 m, median 168
+  { name: "Pieve di Sorano", x: -16014.8, y: 18959.2, r: 50 }, // OSM's Pieve di Santo Stefano (way 699298865, in the issue at (-16031, 18965)) and its walled churchyard, on the centre of the cemetery 255005833: the church's west end 30 m out, the walls 38-44 m; 90 m inside Filattiera's rim, 457 m from its node, so its rim names the pieve and the graves, and the museum 58 m off stays the village's
+  { name: "Castello di Rocca Sigillina", x: -13904.5, y: 22791.8, r: 30 }, // the centre of the box of way 699299994 (the castle's unroofed walls, in the issue at (-13898, 22798)) and the ruin on its knoll (way -284275296537662), their corners 25.1 m out; 192 m inside the hamlet Rocca Sigillina's rim, 123 m from its node, the nearest house 42 m off stays the hamlet's
   // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
   // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
   { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west
