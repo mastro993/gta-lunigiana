@@ -391,8 +391,25 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.91 GB resident with Comano's part (2026-12-09,
-  `/usr/bin/time -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the
+  footprint is pnpm's own): Lunigiana's peaked at 2.70 and 2.78 GB resident, 2.76 and 2.75 GB of
+  footprint, with the coast's part (2026-12-09, two builds of 9154d95cb7d7a56b in 824 and 886 s at
+  a load average of 30–80, byte-identical, the gunzipped files' `shasum` 4a55bf6e…), from 2.74–3.14
+  GB resident and 2.95–3.02 GB of footprint on the part's first code (bc9e8376, three builds, and
+  3.18 GB under `pnpm maps` in the coast's worktree). Nothing one array holds limited it: the
+  resident set stood near 2.5 GB through every stage and reached 2.9–3.1 GB at the end of five of
+  them at once (the sources' reading, the catchments, the walls, the trees' merge to the spawns,
+  and the cut's start), each by what the phase before had left uncollected: the OSM and the
+  surveys parsed (0.8 GB of heap), the DTM (555 MB of heights, 278 MB of sources), the uncarved
+  grid (691 MB), the flood's heap, the scatter's indexes (0.25 GB) and the tiles' tree lists
+  beside the merged one (216 MB). V8 collects them only as the heap grows, and with
+  `--heap-growing-percent=20` that is late: so `collect()` (`src/tools/collect.ts`, `gc` exposed at
+  run time, so `node src/tools/build-map.ts` needs no flag) runs at each seam where a phase's
+  values have gone out of scope: before the DTM is filled, after the sources, the profiles, the
+  terrain and the world, after the tile pass and the catchments' flood, after the walls, the trees
+  and the verges, and between the scatter and the merge of the trees (`scatterTrees`). A seam
+  helps only where the values are unreachable, so a phase's function returns them before it is
+  called (the `scatter` of `scatterTrees` lives in `tileParts`). Before the coast, Lunigiana's
+  peaked at 2.91 GB resident with Comano's part (2026-12-09, `/usr/bin/time -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the
   end of the railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns
   (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB),
   from 3.14 and 3.29 GB at the
