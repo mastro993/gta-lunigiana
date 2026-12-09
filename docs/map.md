@@ -2610,14 +2610,6 @@ the pieces where tracks meet (`rail-graph.ts`).
   within the road's core and a cell's diagonal of either end, as a drivable road's are, those three
   got bridges too, and the decks' ground, lowered under their slabs, left one of Aulla Lunigiana's
   platforms without its name board and lamps.
-- **A bridge reaches on with a stream that runs on beside the track** (`runningOn` in `rail-spans.ts`): the square about a
-  crossing (`spanned`) stops where the track leaves the crossing's perpendicular reach, but a stream may bend along the track
-  after it crosses. The Fosso dell'Ardoglia (a named stream, sized 4 m) crosses the Pontremolese's two tracks at (−21008, 23950)
-  at 58° and runs on 1.8 m south of them: the bridge over the track road 210633854's tunnel (its underpass square, 21.3 m)
-  ended 6.9 m east of the crossing, 6.3 m from the stream, and the at-grade track beyond stood 1.0 m over the ground at
-  (−21000.4, 23949.6), where the protected bed's cell, lowered under the deck, ends. A strip 1 m wide along the track now
-  continues the bridge (the CTR's or an underpass's) to where the track stands `half` (w/2 + margin, 8.66 m) off the whole
-  line, up to four times that, continuing a CTR bridge's square from where it ends and an underpass's from the crossing. The bridge's east end is now at x −20996.8, 4.1 m on, and the track beyond stands on the ground.
 - **A vertex a road shares with a rail bridge is the road's own** (`underRail` in `rail-crossings.ts`): OSM's bridge 695968769
   (three nodes, layer 1) at Villafranca-Bagnone shares its middle vertex with the service road 1164836137, which runs on the
   ground under it (the 2023 orthophoto shows the track on its embankment over the road, beside the Torrente Bagnone). The road
