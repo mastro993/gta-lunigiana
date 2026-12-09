@@ -215,6 +215,74 @@ test("water: the Bagnone, the Redivalle and the Acquetta take their measured wid
   )
 })
 
+// Issue #24: the Gordana runs in its open gravel bed up to its loop west of Pontremoli; the Verde in
+// the Rosaro's all its course; the Caprio at its mouth, then a wooded torrent; the Teglia is a
+// wooded torrent to the Bacino della Rocchetta's tail; the Monia and the Magriola keep a named
+// stream's 4 m; the Magra's line takes its 25 m of water. Each pair is the two ways either side of a
+// threshold of water-sizes.ts, with its mean ground.
+test("water: the Gordana, the Verde, the Caprio, the Teglia, the Monia, the Magriola and the Magra take their measured widths by reach", () => {
+  const size = (id: number) => {
+    const o = WHOLE.water.find((v) => v.id === id)
+    return [o?.w, o?.bed, o?.depth]
+  }
+  // Gordana: 788274457 (275.3 m) its last way with a bed, 788274458 (277.9 m) its first under canopy.
+  assert.deepEqual(
+    [size(788274457), size(788274458)],
+    [
+      [7, 7, 2.5],
+      [4, 3, 1],
+    ],
+  )
+  // Gordana: its mouth way 788274362 (214.0 m) and the loop's 788274416 (261.7 m).
+  assert.deepEqual(
+    [size(788274362), size(788274416)],
+    [
+      [7, 7, 2.5],
+      [7, 7, 2.5],
+    ],
+  )
+  // Verde: 788545653 (232.0 m) from the Magra's side, 788545685 (296.2 m) to the part's north edge.
+  assert.deepEqual(
+    [size(788545653), size(788545685)],
+    [
+      [7, 7, 2.5],
+      [7, 7, 2.5],
+    ],
+  )
+  // Caprio: 791685039 (173.5 m) at its mouth in the river polygon, 791685031 (203.7 m) its first
+  // wooded way, 791685260 (368.9 m) its last.
+  assert.deepEqual(
+    [size(791685039), size(791685031), size(791685260)],
+    [
+      [7, 7, 2.5],
+      [6, 4, 1.5],
+      [6, 4, 1.5],
+    ],
+  )
+  // Teglia: 793968829 (180.4 m) at its mouth, 793968760 (331.9 m) the wooded last, 793968752
+  // (350.7 m) the first named stream, 793968742 (353.0 m) above it.
+  assert.deepEqual(
+    [size(793968829), size(793968760), size(793968752), size(793968742)],
+    [
+      [6, 4, 1.5],
+      [6, 4, 1.5],
+      [4, 3, 1],
+      [4, 3, 1],
+    ],
+  )
+  // Monia: 791684907 (143.2 m) and its head 791685064 (316.6 m); Magriola's 788545699 (266.0 m).
+  assert.deepEqual(
+    [size(791684907), size(791685064), size(788545699)],
+    [
+      [4, 3, 1],
+      [4, 3, 1],
+      [4, 3, 1],
+    ],
+  )
+  // The Magra's one way across the part, its bed the OSM river polygon's.
+  assert.deepEqual(size(86161807), [25, 13.5, 2.5])
+})
+
 test("water: catchments grow downstream; the Lucido drains 47 km² where it meets the Aulella, the Rosaro comes into play with 14.5, the Aulella drains 202 at Fivizzano's west edge and 318 at its mouth, the Bardine 65 at its", () => {
   for (const w of WHOLE.water)
     w.area.forEach((a, k) =>
