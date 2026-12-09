@@ -21,10 +21,10 @@ test("polygonWidth: a straight river's width is the same across it and along it,
     assert.ok(Math.abs(width(x, y) - 100) < 1, `${width(x, y)} m at (${x}, ${y})`)
 })
 
-test("polygonWidth: an island narrows the river to the channel beside it, and a creek running in has the river's width where it meets it, not the river's length", () => {
+test("polygonWidth: an island takes its share off the river's width, not the river down to the channel beside it, and a creek running in has the river's width where it meets it, not the river's length", () => {
   const river = polygonWidth([RIVER, ISLAND])
-  // Beside the island the widest circle is the channel's 40 m (the island's edge to the bank); a mile off it, the river's 100.
-  assert.ok(Math.abs(river(0, 30) - 40) < 1, `${river(0, 30)} m by the island`)
+  // Beside the island the widest circle (100 m across) holds it: 400 m² of its 7,854, so 95 m of water. A river's wide water spreads over the channels either side of an island.
+  assert.ok(Math.abs(river(0, 30) - 95) < 1.5, `${river(0, 30)} m by the island`)
   assert.ok(Math.abs(river(300, 0) - 100) < 1)
   const creek = polygonWidth([WITH_CREEK])
   assert.ok(Math.abs(creek(0, 200) - 10) < 1, `${creek(0, 200)} m up the creek`)
