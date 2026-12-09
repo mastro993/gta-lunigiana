@@ -9100,9 +9100,10 @@ longer lucido:
   Percangiola's to Sogaglia's and Pieve's. Ca' del Prato (149 m), Campodone (509 m), Canciola
   (270 m), Cologna (277 m), Gigliola (198 m) and Il Cargedo (404 m) are reached by tracks and paths
   only and have no spot either; Ara del Cerro (1.5 km), Rottigliana di Sotto (180 m) and Serla
-  (104 m) have spots and no traffic within the check's 80 m. All 15 are left out of
-  `map.map-test.ts`'s `VILLAGES`, as are Campoli and Popetto, Aulla's, in the overlap at y
-  11900...13000. The Castello del Piagnaro gets no landmark, inside Pontremoli's disc.
+  (104 m) have spots and no traffic within the check's 80 m. All 14 are left out of
+  `map.map-test.ts`'s `VILLAGES`, as are Castevoli (the bullet above, the 15th of Pontremoli's
+  left out) and Campoli and Popetto, Aulla's, in the overlap at y 11900...13000. The Castello del
+  Piagnaro gets no landmark, inside Pontremoli's disc.
 - **The Magra above Pontremoli is one 25 m stream.** The Fiume Magra is one way across Pontremoli's
   part, so one mean ground and one pair of widths: its 25 m of water stands as below the part, and
   its bed is the OSM river polygon's, which ends at y 24709, 1.3 km short of the north edge. The
