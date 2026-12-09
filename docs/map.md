@@ -2617,14 +2617,14 @@ the pieces where tracks meet (`rail-graph.ts`).
   ended 6.9 m east of the crossing, 6.3 m from the stream, and the at-grade track beyond stood 1.0 m over the ground at
   (−21000.4, 23949.6), where the protected bed's cell, lowered under the deck, ends. A strip 1 m wide along the track now
   continues the bridge (the CTR's or an underpass's) to where the track stands `half` (w/2 + margin, 8.66 m) off the whole
-  line, up to four times that, continuing a CTR bridge's square from where it ends and an underpass's from the crossing.
+  line, up to four times that, continuing a CTR bridge's square from where it ends and an underpass's from the crossing. The bridge's east end is now at x −20996.8, 4.1 m on, and the track beyond stands on the ground.
 - **A vertex a road shares with a rail bridge is the road's own** (`underRail` in `rail-crossings.ts`): OSM's bridge 695968769
   (three nodes, layer 1) at Villafranca-Bagnone shares its middle vertex with the service road 1164836137, which runs on the
   ground under it (the 2023 orthophoto shows the track on its embankment over the road, beside the Torrente Bagnone). The road
   took the rail's level there, a bump of 8 m in its profile (120.2, 128.5 and 122.7 m: 0.0 m under the deck), and the build
   made a level crossing of it, a box on a bridge (crossing 13, its panel and stop lines over a carriageway at the rail's own
   level). The roads at grade holding such a vertex now keep it between them under another id (`under:<id>`), and the rail
-  shares none: the road passes under the deck and keeps the clearance an underpass has. A road bridge or tunnel holding it joins
+  shares none: the road passes under the deck, 9.7 m under it (118.8 m at the vertex under the rail's 128.5 m), and keeps the clearance an underpass has. A road bridge or tunnel holding it joins
   the deck, and it stays shared.
 - **A road OSM lays under the track** (`underRail` in `rail-crossings.ts`, before the conflation):
   a road on a lower `layer` than at-grade track it crosses with no node in common runs under it in a
@@ -3359,7 +3359,8 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   `culvert:` vertex with the stream (the culvert a crossing at grade gets, `keepSpans`): within the rail bed's half width and a
   cell's diagonal (7.66 m) of it the bed is the track's, which holds the ground across (the Pontremolese's two tracks, 3 m
   apart, cross the Fosso della Righetta, a named stream sized 4 m, on a 4 m embankment with the stream's bed 7 m under the rail
-  head: the track hung over a notch 7.4 m deep at (−20164, 24432), and water stood on the bed at 0.6 m³/s per km²): no road
+  head: the track hung over a notch 7.4 m deep at (−20164, 24432), and water stood on the bed at 0.6 m³/s per km²; the ground there is
+  now 252.3 m, the track's): no road
   writes them; so are a
   narrower stream's (within w/2 + 1 m of its line) under a road bridge's deck (its carriageway and
   1 m either side, between the deck's ends), where no road stands on the ground: an approach road's
