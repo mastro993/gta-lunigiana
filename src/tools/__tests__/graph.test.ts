@@ -78,3 +78,45 @@ test("buildGraph's dead end on the edge stops at the vertex it would stop within
   )
   assert.deepEqual(apart.xy, [0, 0, 0, 20, 0, 20.2])
 })
+
+// Regression (#21): a junction of two tertiary roads 0.17 m inside the play area's outline, where
+// its walls stand, which the 0.2 m stub of the road leaving it did not cap: a car on either road
+// touched the wall within its first metre.
+test("buildGraph leaves an edge a wall stands within a metre of to no traffic, and walkers keep it", () => {
+  // A loop of four 20 m roads, one of which runs along a wall (y < 1, x 5–15), and a 20 m road off it.
+  const roads = [
+    road(1, [
+      [0, 0, "a"],
+      [20, 0, "b"],
+    ]),
+    road(2, [
+      [20, 0, "b"],
+      [20, 20, "c"],
+    ]),
+    road(3, [
+      [20, 20, "c"],
+      [0, 20, "d"],
+    ]),
+    road(4, [
+      [0, 20, "d"],
+      [0, 0, "a"],
+    ]),
+    road(5, [
+      [20, 20, "c"],
+      [20, 40, "e"],
+    ]),
+  ]
+  const roadsOf = (g: ReturnType<typeof buildGraph>, ids: ReadonlyArray<number>) =>
+    new Set(ids.map((e) => roads[g.edges[3 * e + 2]!]!.id))
+  const open = buildGraph(roads, () => true)
+  assert.deepEqual(roadsOf(open, open.traffic), new Set([1, 2, 3, 4, 5]))
+  const walled = buildGraph(
+    roads,
+    () => true,
+    () => false,
+    (x, y) => !(y < 1 && x > 5 && x < 15),
+  )
+  // The edge along y 0 is no traffic's; the road off the loop at its far corner is.
+  assert.deepEqual(roadsOf(walled, walled.traffic), new Set([2, 3, 4, 5]))
+  assert.deepEqual(roadsOf(walled, walled.walk), new Set([1, 2, 3, 4, 5]))
+})

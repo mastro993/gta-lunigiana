@@ -837,30 +837,15 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
     graph.walkEdges.every((e) => !isMotorRoad(WHOLE.roads[graph.edgeRoad(e)]!)),
     "a walk edge on a motor road",
   )
-  // The coast's part's (issue #21) junction of the tertiary roads 159555354 and 596454748 at
-  // (−6728.8, −11508.5): the play area's outline, bent round the road 1291368518 leaving it there,
-  // passes 0.17 m from it, and the 0.2 m stub the outline leaves of that road has no cap, so the
-  // outline's wall stands within 1 m of the edges leaving the junction. Each must still, so a fix
-  // drops it.
-  const edgeKnown = new Map<number, boolean>([
-    [159555354, false],
-    [596454748, false],
-  ])
   // On each edge's road's level: a bridge's parapets over it stand on the deck's.
   for (const e of graph.trafficEdges)
     for (const { x, y } of samples([chord(e).ax, chord(e).ay, chord(e).bx, chord(e).by], 1)) {
-      const road = graph.edgeRoad(e),
-        ok = clear("drive", x, y, 1, () => roadLevel(road, x, y)),
-        osm = WHOLE.roads[road]!.id
-      if (!ok && edgeKnown.has(osm)) edgeKnown.set(osm, true)
-      else
-        assert.ok(
-          ok,
-          `traffic edge ${e} within 1 m of a drive wall at ${x.toFixed(1)},${y.toFixed(1)}`,
-        )
+      const road = graph.edgeRoad(e)
+      assert.ok(
+        clear("drive", x, y, 1, () => roadLevel(road, x, y)),
+        `traffic edge ${e} within 1 m of a drive wall at ${x.toFixed(1)},${y.toFixed(1)}`,
+      )
     }
-  for (const [id, shut] of edgeKnown)
-    assert.ok(shut, `${id} keeps 1 m off the walls now: drop it from edgeKnown`)
   allNodes().forEach((n, i) => {
     const edges = graph.edgesAt(i).filter((e) => traffic.has(e))
     assert.ok(

@@ -33,6 +33,8 @@ import { inWater } from "./water-areas.ts"
 
 /** Room for a car to stop and turn (map.map-test.ts asks the same of every traffic dead end). */
 const TURN = 2.3
+/** How far from a traffic edge's line a drive wall may stand, m: the check's (`map.map-test.ts`). */
+const CAR_REACH = 1
 
 /** The railway, walls, trees, graph and spawns on `terrain`; `lap` marks the end of each stage. */
 export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) => void) => {
@@ -100,6 +102,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     roads,
     (x, y, road) => driveClear.circle(x, y, TURN, level(road, x, y)),
     (x, y, road) => standsOnTrack(x, y, level(road, x, y)),
+    (x, y, road) => driveClear.circle(x, y, CAR_REACH, level(road, x, y)),
   )
   // Level crossings: boxes of crossing nodes on one road; then no verge or lane beside the running track.
   const crossingNodes = levels.map(({ road, piece, v, vertex }) => ({
