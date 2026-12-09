@@ -252,7 +252,7 @@ export const spanned = (
   over: (x: number, y: number) => boolean = bridged,
 ): Array<Polygon> => [
   ...squaresWhere(lines, crossed, (c) => bridged(c.x, c.y)),
-  ...runningOn(lines, crossed, over),
+  ...runningOn(lines, crossed, bridged, over),
 ]
 
 /** How far along a line the bridge over a crossing reaches on at most, in units of the crossed line's `half`. */
@@ -273,7 +273,8 @@ const STRIP = 1,
 const runningOn = (
   lines: ReadonlyArray<ReadonlyArray<V>>,
   crossed: ReadonlyArray<{ readonly pts: ReadonlyArray<V>; readonly half: number }>,
-  bridged: (x: number, y: number) => boolean,
+  squared: (x: number, y: number) => boolean,
+  over: (x: number, y: number) => boolean,
 ): Array<Polygon> =>
   crossed.flatMap(({ pts, half }) => {
     const near = segIndex<null>()
@@ -282,7 +283,7 @@ const runningOn = (
     return lines.flatMap((line) => {
       const ls = arcLengths(line)
       return crossings(line, pts).flatMap((c) => {
-        if (!bridged(c.x, c.y)) return []
+        if (!over(c.x, c.y)) return []
         const { tx, ty } = pointAt(pts, s, c.sb)
         const square = [
           [-2 * half, -half],
@@ -292,7 +293,8 @@ const runningOn = (
         ].flatMap(([a, b]) => [c.x + tx * a! - ty * b!, c.y + ty * a! + tx * b!])
         const strips: Array<Polygon> = []
         for (const way of [1, -1]) {
-          let inSquare = true,
+          // Past the crossing's square where it has one (a CTR bridge's), else from the crossing: the bridge over it is another's.
+          let inSquare = squared(c.x, c.y),
             out = 0,
             d = 0
           for (
