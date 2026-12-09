@@ -113,7 +113,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   shortfall of the `track`-class bridge 99473194 over the A12
   (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131 and the
   walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the flooded
-  verge of the footbridge 93746068 (`src/sim/__tests__/water.map-test.ts`) and 8 bridge passes
+  verge of the service bridge 205066208 over the canal by the Magra's mouth (`src/sim/__tests__/water.map-test.ts`) and 8 bridge passes
   (`src/render/__tests__/ground.map-test.ts`). The coast's part (#21) lists 2 more crossings, 2
   more bridge passes, 1 link past its grade, a road's wall (`walls: none on a road`), an outline
   junction (the traffic graph) and Luni's short station (`railway.map-test.ts`), each by OSM id or
