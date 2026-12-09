@@ -86,9 +86,11 @@ export const laneSide = (step: Step, model: VehicleModel): number =>
   Math.max(0, sideOf(model, stepKey(step)))
 
 /** Whether AI `model` may drive `edge`: where the body fits between the walls, trucks only on the loops of the wide roads. */
-export const allowsModel = (edge: number, model: VehicleModel): boolean =>
-  sideOf(model, stepKey({ edge, forward: true })) >= 0 &&
-  sideOf(model, stepKey({ edge, forward: false })) >= 0
+export const allowsModel = (edge: number, model: VehicleModel): boolean => {
+  const k = trafficSlot[edge]!,
+    sides = MAP.lanes[model]
+  return k >= 0 && sides[2 * k]! >= 0 && sides[2 * k + 1]! >= 0
+}
 
 /** Per model, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
 const deadEnds = {

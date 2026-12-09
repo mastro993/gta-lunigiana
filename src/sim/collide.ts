@@ -327,19 +327,27 @@ const cellIndex = (
   for (let i = 0; i < count; i++) cells(boxes, i, (k) => at[k + 1]!++)
   const held = new Int32Array((cellCount + 31) >>> 5),
     before = new Int32Array(held.length)
-  let lists = 0
-  for (let k = 0; k < cellCount; k++) {
-    if ((k & 31) === 0) before[k >>> 5] = lists
-    if (at[k + 1]! > 0) {
-      held[k >>> 5]! |= 1 << (k & 31)
-      lists++
+  let lists = 0,
+    sum = 0
+  for (let w = 0; w < held.length; w++) {
+    before[w] = lists
+    let bits = 0
+    for (let b = 0, k = 32 * w, end = Math.min(32, cellCount - k); b < end; b++, k++) {
+      // 1 for a cell that holds any, without a branch.
+      const count = at[k + 1]!,
+        any = (count | -count) >>> 31
+      bits |= any << b
+      lists += any
+      sum += count
+      at[k + 1] = sum
     }
+    held[w] = bits
   }
+  // The held cells' starts, word by word: most words hold none.
   const starts = new Int32Array(lists + 1)
-  for (let k = 0, n = 0; k < cellCount; k++) {
-    at[k + 1]! += at[k]!
-    if (at[k + 1]! > at[k]!) starts[++n] = at[k + 1]!
-  }
+  for (let w = 0, n = 0; w < held.length; w++)
+    for (let bits = held[w]!; bits !== 0; bits &= bits - 1)
+      starts[++n] = at[32 * w + 31 - Math.clz32(bits & -bits) + 1]!
   const items = new Int32Array(at[cellCount]!)
   for (let i = 0; i < count; i++) cells(boxes, i, (k) => (items[at[k]!++] = i))
   return { held, before, starts, items }
