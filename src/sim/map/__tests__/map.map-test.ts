@@ -1165,6 +1165,21 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.ok(p !== undefined, `${name}'s OSM element`)
     assert.equal(districtAt(p.x, p.y).name, name)
   }
+  // Regression (issue #23): at 60 m the castle's disc named only the inner 29-43 m of its ruins, the
+  // hamlets' larger discs round it winning on districtAt's distance over radius, so its wall ring
+  // (out to 51 m) read Castello or Croce. The ring 45 m out names the castle all round, and every
+  // building it names stands on the ring, the hamlet keeping its houses (the nearest 66 m off).
+  const ruins = MAP.pois.find((q) => q.id === 10693962691)!
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4
+    const [x, y] = [ruins.x + 45 * Ops.cos(a), ruins.y + 45 * Ops.sin(a)]
+    assert.equal(districtAt(x, y).name, "Castello di Comano", `the ring at (${x}, ${y})`)
+  }
+  for (const c of centres.filter((c) => districtAt(c.x, c.y).name === "Castello di Comano"))
+    assert.ok(
+      hypot(c.x - ruins.x, c.y - ruins.y) < 60,
+      `(${c.x}, ${c.y}) named the castle off its ring`,
+    )
   // The Lagastrello reservoir (relation 1363347): its district holds the middle of its water.
   const paduli = WHOLE.areas.find((a) => a.kind === "lake" && a.name === "Lago Paduli")!
   assert.ok(

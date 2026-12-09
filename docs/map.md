@@ -845,7 +845,9 @@ nodes, 60,138,926 of the 72,682,676). On the final code (2026-12-09, `/usr/bin/t
 the four builds in 503.6 s) the Lunigiana build peaked at 2.83 GB resident, reached the end of its
 overview at 459.5 s and baked in 47.6 s; the prints peaked at the end of the railway, at 2,703 MB,
 no longer at the spawns' end. Two builds of that code, one in another checkout, gave the hash
-28508ed48aeeb242 and the same gunzipped bytes (SHA-1 b9136f0a59f6f1e046142b8880c882b89359857f).
+28508ed48aeeb242 and the same gunzipped bytes; after its review (the bells one per district disc,
+the Castello di Comano's disc 130 m) two builds gave 068c8305f7639053 and the same gunzipped bytes
+(SHA-1 f810e363292c60a0831f245c1e36baf510b81d41).
 The part's first build, before its water and tables were merged (hash ee4b5b4bd5c9a80a), took 467.9 s
 and peaked at 2.86 GB. Its stages ended at:
 
@@ -4662,13 +4664,13 @@ matching coordinates.
   Cerreto (6969.3, 15815.5, 530 m), Passo dell'Ospedalaccio (5803, 16555.5, 480 m), Passo del Giogo
   (330, 18414.6, 470 m), Foce di Torsana (1604.6, 19066.1, 360 m), Monte Alto (4496.7, 17703.6, 110
   m), Monte La Nuda (8587.3, 13289.6, 130 m), Punta Buffanaro (3465, 18358.7, 90 m), Lago Paduli
-  (634.5, 20364, 620 m) and the Castello di Comano (731.9, 15019.5, 60 m), the peaks' and passes'
+  (634.5, 20364, 620 m) and the Castello di Comano (731.9, 15019.5, 130 m), the peaks' and passes'
   radii by that rule but the Lagastrello's (the rule gives 810 m, which would name 46 buildings and
   17 parked spots of Lagastrello, 8 and 4 of them inside its disc: 45 m is the largest 5 m that
   names none), the lake the smallest disc holding the 371 vertices of its relation 1363347's ring,
   the castle on OSM's `historic=ruins` node, since OSM maps no `historic=castle` (the issue's point
-  is the hamlet Castello's node, 171 m north), its radius the wall ring's on the 2023 orthophoto,
-  out to 51 m; the issue's Passo della Scalucchia and Monte Casarola, 4.7 and 1.4 km inside
+  is the hamlet Castello's node, 171 m north), its radius sized by `districtAt`'s score (below) so
+  that its whole wall ring on the 2023 orthophoto, out to 51 m, names it; the issue's Passo della Scalucchia and Monte Casarola, 4.7 and 1.4 km inside
   Emilia-Romagna and out of play, get none (the user's choice); the earlier parts' radii fitted on the 2023 orthophoto with the built terrain's
   contours over it, and in Liguria, where of Regione Toscana's traceable flights only 1954's and
   1978's reach, and those at Sarzanello alone, on the contours over OSM's and the NC5's footprints):
@@ -4709,10 +4711,15 @@ matching coordinates.
   45 m, 325 m from Lagastrello's node inside its 420 m disc, which names the saddle and its road
   and no house; Lago Paduli's, whose south shore lies 545 m from Lagastrello's node and which names
   the 11 buildings and 4 parked spots at the dam and along the shore that no village's disc held
-  (Lagastrello's rim named them before); and the Castello di Comano's 60 m, 171 m from the hamlet
-  Castello's node (300 m disc) and 339 m from Croce's (560 m), on the castle's knoll: it names its
-  hill, its tower and one house (2 buildings, one of Castello's disc and one of Croce's), the
-  hamlet keeping its houses, the nearest 66 m off. The Cerreto's 530 m names the 28 buildings and 5
+  (Lagastrello's rim named them before); and the Castello di Comano's 130 m, 171 m from the hamlet
+  Castello's node (300 m disc) and 340 m from Croce's (560 m), on the castle's knoll. As
+  `districtAt` names a point by its distance over each disc's radius, a radius of the ring's own 51
+  m (60 m at first) named only the inner 29–43 m of the ruins, the ring itself reading Castello or
+  Croce; 130 m is the smallest 10 m at which every point 51 m out scores under both hamlets' discs
+  (toward Castello's node 51/130 = 0.39 against 120/300 = 0.40; 128 m the least). It names its
+  hill, its round tower, the ruin and the ring's three wall towers (5 buildings, two of them
+  Castello's before and one Croce's), the hamlet keeping its houses, the nearest 66 m off: up to
+  180 m no house moves. The Cerreto's 530 m names the 28 buildings and 5
   parked spots of the pass's hotels and houses that no disc holds (Crocetta's rim, 900 m off, and
   Sassalbo's named them), the Giogo's 470 m 18 buildings and 6 spots, most of them the NATO base's
   on Monte del Giogo, 1 km off (Lagastrello's rim named them), and Monte La Nuda's 130 m the
@@ -7797,13 +7804,13 @@ The rules the part brought apply to every map, each described where it acts:
 - **The Cerreto's bend**: the mask bends out round the SS63, the SP58 to Crocetta and the pass's
   buildings, the user's choice, so those roads drive whole ([section
   2](#2-projection-and-play-area-geometryts-play-areats)).
-- **The bells** are seeded from their building's whole id, so no two towers strike together: 262
+- **The bells** are seeded from their building's whole id, so no two towers strike together: 261
   bells, one per district disc (Comano's Castello and Montale silenced two by name before the build
   kept one per disc), every tower's lag moved once, by 0.01–5.61 s ([audio.md](audio.md)).
 
 `pnpm map-diff` compared main's builds (at 135be4ba) with #23's final ones (2026-12-09): Lunigiana
-4e96b6967cfb1b01 → 28508ed48aeeb242 (two builds identical), Cesena and the coast unchanged
-(47be6034e12458cf, d51d8c72e4e766ec) and the L 40e3e7f2a166dc39 → 852b8096ab6c33c0, changed only by
+4e96b6967cfb1b01 → 068c8305f7639053 (two builds identical), Cesena and the coast unchanged
+(47be6034e12458cf, d51d8c72e4e766ec) and the L 40e3e7f2a166dc39 → 4e3c201c8a7b42e9, changed only by
 the 10 new landmark districts (as Bagnone's 9). The pair was not split into a build of the code
 alone and one of the part's presence; the differences, by where they lie (the full diff has the
 lists):
