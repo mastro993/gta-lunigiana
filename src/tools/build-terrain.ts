@@ -105,9 +105,10 @@ import {
  * The coast's part (issue #21) adds the grid's east edge, x −4000 for y −16000…−8000 (the tiles past
  * its rectangle at x −4600, none listed), and its west edge, x −16000 for y −16000…−10000, and
  * brings the Magra across the old south edge: the Overpass API (2026-12-09) maps 5 streams across
- * the east edge, one coming in, the Torrente Carrione at (−4000, −10596), which meets the sea at
- * (−5128, −12379), 1.07 km from the play area's outline at its nearest, where it crosses the edge:
- * it enters no play, as the Torrente Dorgia's, and the 3 unnamed streams and the Fosso di Valenza
+ * the east edge, one coming in, the Torrente Carrione at (−4000, −10596), which goes into a tunnel
+ * at (−5128, −12379) and meets the sea at (−6238, −14403) (way 86258980's end, on the coastline),
+ * 1.07 km from the play area's outline at its nearest, where it crosses the edge (1.71 and 1.93 km
+ * at the tunnel and the sea): it enters no play, as the Torrente Dorgia's, and the 3 unnamed streams and the Fosso di Valenza
  * flow out (y −8967, −9052, −9317 and −8512); and 5 across the west edge, all flowing out
  * (y −10164, −10335 and the tunnels at −10987, −11161, −11485). None brings a km² into play.
  */

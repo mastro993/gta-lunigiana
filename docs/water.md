@@ -150,8 +150,10 @@ follow from the discharge per km², q.
   the grid's ground. Its own edges are the grid's east edge, x −4000 for y −16000…−8000, and west
   edge, x −16000 for y −16000…−10000 (the tiles past the part's rectangle, none listed): of the 10
   streams the Overpass API maps across them (2026-12-09) only the Torrente Carrione comes in, at
-  (−4000, −10596), and it meets the sea at (−5128, −12379), 1.07 km from the play area's outline at
-  its nearest: it reaches no play, and the other 9 flow out, so `OFF_MAP` has no entry for the coast.
+  (−4000, −10596), and it goes into a tunnel at (−5128, −12379) and meets the sea at
+  (−6238, −14403) (way 86258980's end, on the coastline), 1.07 km from the play area's outline at its
+  nearest, where it crosses the edge (1.71 and 1.93 km at the tunnel and the sea): it reaches no
+  play, and the other 9 flow out, so `OFF_MAP` has no entry for the coast.
 - **The channel** (`channelOf`, `channel.ts`): as wide as the water (`Water.w`, or a vertex's flow width where a river polygon draws it wider: below), its bed the terrain
   drawn under the centreline (except under an at-grade road, where it stays `depth`/2 under the
   culvert's dip, so the road stays dry until a flood overtops it; under ground standing more than
