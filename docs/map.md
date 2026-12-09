@@ -5470,7 +5470,7 @@ held 206 tests in 72 files, 201 passing and the 3x's 5 skipped.
 in `src/tools/map-file.ts` joins its tiles back into one heightmap, wall list, tree list, land cover
 and list of each layer of vectors, every feature once, in the whole map's order, each road its
 attributes and its line), as `rail.map-test.ts`, `railway.map-test.ts` and `clearance.map-test.ts`
-read it: heightmap coverage (every listed node over −20 m and under 2030 m, whole decimetres: the
+read it: heightmap coverage (every listed node over −17 m and under 2030 m, whole decimetres: the
 lowest the sea floor off Lerici in the coast's tiles, −16.0 m at (−15248, −15000), the Gulf of La
 Spezia's in Sarzana's box, beyond its play area, −11.0 m at (−22856, −8500), none as low as the −71.8 m junk Emilia-Romagna's DTM gives outside its region; over 10 m
 before Sarzana's part), spawns clear of walls and off traffic lanes (a spot's walls read on its
@@ -5826,9 +5826,10 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   with the LiDAR and the 10 m DTM since Fosdinovo's part, and with the sea since Sarzana's, at the
   Gulf of La Spezia's corner of its tiles, beyond its play area; and the 10 m DTM's with the sea
   since the coast's part, where Massa-Carrara's 10 m DTM meets it at 0 m east of the Parmignola:
-  2,437 seams, the worst 0.04 m over the steps round it, 2026-12-09, on the build of
-  9154d95cb7d7a56b, which no step over 1 m except the two scarps below leaves, the 10 m DTM by the
-  surface model 0.70 m, by Liguria's DTM 0.44 m and the LiDAR by Liguria's 0.61 m at most), Monte Sillara's summit there (the
+  2,437 seams, the worst 0.04 m over the steps round it; 2026-12-09, build 9154d95cb7d7a56b). Of
+  the pairs, only the 10 m DTM's with the LiDAR steps over 1 m more than the terrain round it, at
+  the two scarps below (0.95 m at most elsewhere; the surface model by the 10 m DTM 0.70 m, Liguria's
+  DTM by the 10 m DTM 0.44 m and by the LiDAR 0.61 m), Monte Sillara's summit there (the
   highest node within 100 m of (−5336, 22825) within 5 m of its 1861 m; on the retired test region's
   terrain it stood at 1859.4 m, on Lunigiana's at 1858.8 m, on the bent 10 m DTM), and the coast
   test region ([Test regions](#test-regions)); the Sarzana test region's seam, the LiDAR's 0.34 km²
