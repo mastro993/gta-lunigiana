@@ -4662,9 +4662,9 @@ matching coordinates.
   #18), and the Castello di Bigliolo's under Fertigliana's by 89 m (11 m short at 400 m), the
   overlap named by the nearest rim; and, in Pontremoli's part (issue #24, the user's choice), the
   Pieve di Sorano's, which holds OSM's Pieve di Santo Stefano and its walled churchyard (the
-  cemetery's centre, 50 m: the church's west end 30 m out, the walls 38–44 m), 90 m inside
+  cemetery's centre, 50 m: the church's west end 30 m out, the walls 38–44 m), 100 m inside
   Filattiera's rim, and the Castello di Rocca Sigillina's, on the centre of the box of the castle's
-  unroofed walls and the ruin on its knoll (30 m, the corners 25.1 m out), 192 m inside the hamlet
+  unroofed walls and the ruin on its knoll (30 m, the corners 25.1 m out), 200 m inside the hamlet
   Rocca Sigillina's rim: each names the buildings of its monument by `districtAt`'s relative
   distance and leaves the village the rest, the museum 58 m off the pieve and the nearest house 42
   m off the castle among them. Forte Bastia's rim names the houses on its hill's roads, 196
