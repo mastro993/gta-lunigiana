@@ -22,7 +22,7 @@ const tiles = new Map(KEYS.map((key) => [key, decodeTile(tileFromDisk(key))]))
 /** The bounds' tile range (`tileRange`): the listed tiles and the notch's of an L. */
 const RANGE = tileRange(MAP.bounds)
 
-test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file (Lunigiana's 220 of the bounds' 324: three notches)", () => {
+test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file (Lunigiana's 258 of the bounds' 342: three notches)", () => {
   const box: Array<string> = []
   for (let j = RANGE.j0; j <= RANGE.j1; j++)
     for (let i = RANGE.i0; i <= RANGE.i1; i++) box.push(tileKey(i, j))
@@ -34,8 +34,11 @@ test("the tiles are the region's, those its parts' rectangles meet, listed south
   )
   // Bagnone's rectangle (i −7…−3 by j 7…12) lists 30 tiles above the 190 of the five parts before
   // it, and lifts the box's top from j 6 to j 12: 18 columns by 18 rows, of which three notches
-  // (j 7…12 west of i −7 and east of i −3, and the 26 tiles south-east) leave 104 unlisted
-  assert.deepEqual([KEYS.length, box.length], [220, 324], "today's Lunigiana")
+  // (j 7…12 west of i −7 and east of i −3, and the 26 tiles south-east) leave 104 unlisted. Pontremoli's
+  // (x −24700…−13500, y 11900…26000: i −13…−7 by j 5…12) widens the rows j 7…12 to i −13…−3 (36 more
+  // tiles) and lists i −13 at j 5 and 6 (2 more): 258 listed, and the box's west edge moves from i −12
+  // to −13, 19 columns by 18 rows, so that 84 stay unlisted
+  assert.deepEqual([KEYS.length, box.length], [258, 342], "today's Lunigiana")
   // the notches' tiles have no file
   for (const key of box)
     assert.equal(
