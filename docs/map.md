@@ -2998,6 +2998,25 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   mouth (1,698.5 in the Piano stralcio's Relazione generale). The coast's edges (issue #21) bring in
   no stream over 1 km² that reaches play, so `OFF_MAP` has no entry for it
   ([water.md](water.md#depth-and-current)).
+- **A deck's clearance over water** (`map.map-test.ts`, "profiles"): 2.4 m over the water under it,
+  which the build keeps by lowering the water (`capUnderDecks`, BRIDGE_CLEAR 2.5 m) but never under
+  the sea's level, so where the sea holds the water at 0 m (`SEA_LEVEL`) the check asks only that
+  the deck stand over it. The coast's plain has 24 such decks (issue #21): the Ponte della
+  Colombiera 162856704 at 2.0 m over the Magra's estuary, and 23 over canals and ditches at 0.5–2.2
+  m (0.65 m the least, the service bridge 205066208), standing where the ground does.
+- **The shipped water line** (`waterLine` in `water.ts`, issue #21): every OSM vertex, the samples
+  that keep the dips under decks and culverts within `LINE_TOL`, the two samples either side of a
+  step of the catchment area of 0.1 km² or more (`AREA_STEP`), and every 2 m sample within
+  `TRACK` + the water's reach of the track (`trackNear`). Lines between vertices spread an area
+  step over the segment: the Fosso degli Stagni (311359627) starts 7 m from the canal it takes its
+  water from (OSM leaves them unjoined), and the D8 brings the canal's 1.89 km² in 20 m from its
+  head, so it read 0 km² at its third vertex and 1.89 at its mouth 540 m on, which the check of a
+  tributary's mouth reads as the fault of a mouth taking the water it joins; and a 5 m ditch by
+  Luni station (503040141) had one vertex 5.0 m from the rail and the next 5.6 m, which left 0.17 m
+  of flood on the rail bed between them. On the earlier parts (y over −6100) 361 of the 8,634 pieces
+  gain 1,486 vertices and 24 of their vertices' beds or areas move (the plain's 7 and the rail's
+  deeper culverts); the coast's Magra goes from 213 vertices to 355 (the Vara's step at Fornola
+  comes 6 m after its vertex now, not at the next one).
 - **The water beyond the play area** (issue #18), in the box (`beyond` in `build-sources.ts`, which
   the trees keep off too), is burned with the play area's, owning no node and never read: each 2 m
   sample at its ground less depth/2, the lowest so far along each stretch on listed nodes. It is not
