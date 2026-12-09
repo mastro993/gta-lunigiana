@@ -16,9 +16,9 @@ import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { BLEND, coreHalf } from "../grid-claims.ts"
 import { listedNodes } from "../grid-tiles.ts"
 import { type JoinedMap, wholeMap } from "../map-file.ts"
-import { inRects, ligDir, PARTS } from "../region.ts"
+import { inRects, ligDir, PARTS, REGION } from "../region.ts"
 import { LINE_TOL } from "../water.ts"
-import { checkSeaUnderZero, floorErrors } from "./sea-checks.ts"
+import { checkSeaUnderZero, floorErrors, shoreEdges } from "./sea-checks.ts"
 
 /** The repository's root, which the raw inputs' paths are read from. */
 const ROOT = join(import.meta.dirname, "../../..")
@@ -410,7 +410,7 @@ for (const [name, map, dry] of MAPS) {
 // below says so.
 test("the sea beyond the play area, Lunigiana: every node of its areas stands under 0 m but where the shore holds it, and no isobath of the survey lies in it", () => {
   const lunigiana = MAPS[0]![1]
-  const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana)
+  const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana, shoreEdges(REGION))
   // 276,387 sea nodes, 683 at the coastline, 45 raised (measured 2026-11-21)
   assert.ok(
     nodes > 250_000 && atCoast <= 800 && tops <= 100,
