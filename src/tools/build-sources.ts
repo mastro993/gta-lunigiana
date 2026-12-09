@@ -68,9 +68,27 @@ const tileBoxes = (): Array<Rect> => {
 /** The features every later phase reads (the DTM apart: only the terrain reads it; and the report's terrain sources). */
 export type Sources = Omit<Awaited<ReturnType<typeof readSources>>, "dem" | "terrainSources">
 
+/**
+ * The uncarved terrain without the source of its cells, and each source's share of the play area
+ * (`sourceAreas`), which is all the codes are read for: it is the first thing read, so the codes
+ * (260 MB of Lunigiana's with Pontremoli's part, a byte a cell) are gone before the OSM extracts
+ * and the surveys fill the heap, not beside them.
+ */
+const readTerrain = async (root: string, lunigiana: boolean) => {
+  const dem = lunigiana
+    ? loadDtm(join(root, dtmDir(REGION)), REGION)
+    : await loadGeoDtm(join(root, "data/raw/cesena/dtm.tif"))
+  return {
+    dem: { at: dem.at, grid: dem.grid } satisfies Dem,
+    terrainSources:
+      dem.source === undefined ? undefined : sourceAreas(dem.source, REGION.bounds, inPlay),
+  }
+}
+
 /** Reads the region's inputs under `root` into features; `lap` marks the end of each stage. */
 export const readSources = async (root: string, lap: (label: string) => void) => {
   const lunigiana = REGION.id === "lunigiana"
+  const { dem, terrainSources } = await readTerrain(root, lunigiana)
   /** Each part's Regione Liguria sources (fetch-lig), where it has some. */
   const lig = ligFolders(root, REGION.parts)
   // Every part's extract, merged by id (fetch-osm writes one a part).
@@ -87,9 +105,6 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const { survey, ctr2019 } = lunigiana
     ? readSurveys(join(root, "data/raw/rt"), lig, undefined, readReach())
     : { survey: NO_SURVEY, ctr2019: NO_SURVEY }
-  const dem = lunigiana
-    ? loadDtm(join(root, dtmDir(REGION)), REGION)
-    : await loadGeoDtm(join(root, "data/raw/cesena/dtm.tif"))
   const ctrRail = lunigiana
     ? readCtrRail(join(root, "data/raw/rt/ctr"))
     : { tracks: [], bridges: [], tunnels: [], platforms: [], crossings: [] }
@@ -219,15 +234,10 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const culverts = extractCulverts(osm, dem.at, openCulvert)
   lap("features")
   return {
-    /**
-     * The uncarved terrain (the LiDAR DTM, or Cesena's GeoTIFF), without the source of its cells,
-     * which only `terrainSources` reads: they go when this returns, before the terrain (202 MB of
-     * Lunigiana's).
-     */
-    dem: { at: dem.at, grid: dem.grid } satisfies Dem,
+    /** The uncarved terrain (the LiDAR DTM, or Cesena's GeoTIFF), without the source of its cells. */
+    dem,
     /** Each terrain source's share of the play area, km² (`sourceAreas`), where the DTM says. */
-    terrainSources:
-      dem.source === undefined ? undefined : sourceAreas(dem.source, REGION.bounds, inPlay),
+    terrainSources,
     rail,
     extra,
     allRail,
