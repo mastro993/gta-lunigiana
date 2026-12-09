@@ -8,7 +8,7 @@ import { assertDeadEnds, assertLanesClear, assertNearest } from "./route-checks.
 
 // Map checks (pnpm test:map): every node, lane and edge of the map; route.test.ts checks those by Monzone.
 test("dead ends: driving into a dead-end node is flagged, driving out of it is not, all over the map", () => {
-  assert.ok(assertDeadEnds(graph.nodes.keys()) > 0)
+  assert.ok(assertDeadEnds(Array.from({ length: graph.nodeCount }, (_, node) => node)) > 0)
 })
 
 // Regression: lanes a quarter of the road right of centre ran through houses that crowd the road (traffic wedged for minutes).

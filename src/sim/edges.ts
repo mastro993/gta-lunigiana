@@ -13,23 +13,21 @@ import { ANCHOR, graph } from "./map/index.ts"
 
 /** Distance from (x, y) to the centreline of `edge`. */
 export const distanceToEdge = (edge: number, x: number, y: number): number => {
-  const e = graph.edges[edge]!,
-    a = graph.nodes[e.a]!,
-    b = graph.nodes[e.b]!
-  return distanceToSegment(a.x, a.y, b.x, b.y, x, y)
+  const a = graph.edgeA(edge),
+    b = graph.edgeB(edge)
+  return distanceToSegment(graph.nodeX(a), graph.nodeY(a), graph.nodeX(b), graph.nodeY(b), x, y)
 }
 
 /** The midpoint of `edge`'s centreline. */
 export const midpointOf = (edge: number): { readonly x: number; readonly y: number } => {
-  const e = graph.edges[edge]!,
-    a = graph.nodes[e.a]!,
-    b = graph.nodes[e.b]!
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  const a = graph.edgeA(edge),
+    b = graph.edgeB(edge)
+  return { x: (graph.nodeX(a) + graph.nodeX(b)) / 2, y: (graph.nodeY(a) + graph.nodeY(b)) / 2 }
 }
 
 /** Per graph edge, 1 where `edges` holds it: a set of edges at a byte each (three `Set`s of them kept 4-5 MB of the heap on Lunigiana). */
 const flagsOf = (edges: ReadonlyArray<number>): Uint8Array => {
-  const flags = new Uint8Array(graph.edges.length)
+  const flags = new Uint8Array(graph.edgeCount)
   for (const e of edges) flags[e] = 1
   return flags
 }
@@ -44,56 +42,81 @@ export const isWalkEdge = (edge: number): boolean => walkFlags[edge] === 1
 /** Grid cell of `edgeIndex`, m (edges are at most ~25 m). */
 const EDGE_CELL = 32
 
+/** The queries over a set of graph edges (`edgeIndex`). */
+export interface EdgeQueries {
+  /** The edge whose centreline is nearest (x, y). */
+  nearest(x: number, y: number): number
+  /** The edges whose midpoint is `min` to `max` m from (x, y), in an array reused by the next call. */
+  around(x: number, y: number, range: readonly [min: number, max: number]): ReadonlyArray<number>
+}
+
 /**
  * Lookups over a fixed set of graph edges through a grid of their chords, so that no query scans
  * the whole map. `nearest`: the edge whose centreline is nearest (x, y), the first of `edges` on a
  * tie. `around`: the edges whose midpoint is `min` to `max` m from (x, y), in a fixed order (the
  * grid's cells, counted from the region's anchor, then `edges`' order), in an array reused by the
- * next call: Populate picks from it, so a part joining far off must not reorder it.
+ * next call: Populate picks from it, so a part joining far off must not reorder it. `where(keep)`
+ * gives the same queries over the edges `keep` holds, in the same order and with the same answers
+ * as an index of those edges alone, on this grid: a grid is a cell index of 2.4-4.6 MB over the
+ * map's box, so a subset of the traffic or walk edges asks the whole set's for its own queries
+ * (six grids of them kept 22 MB of the heap on Lunigiana).
  */
-export const edgeIndex = (edges: ReadonlyArray<number>) => {
+export const edgeIndex = (
+  edges: ReadonlyArray<number>,
+): EdgeQueries & {
+  readonly where: (keep: (edge: number) => boolean) => EdgeQueries
+} => {
   const grid = staticGrid(
     edges.length,
     (k) => {
-      const e = graph.edges[edges[k]!]!,
-        a = graph.nodes[e.a]!,
-        b = graph.nodes[e.b]!
-      return [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)]
+      const a = graph.edgeA(edges[k]!),
+        b = graph.edgeB(edges[k]!),
+        ax = graph.nodeX(a),
+        ay = graph.nodeY(a),
+        bx = graph.nodeX(b),
+        by = graph.nodeY(b)
+      return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)]
     },
     EDGE_CELL,
     ANCHOR,
   )
-  const found: Array<number> = []
-  return {
-    nearest: (x: number, y: number): number => {
-      let best = 0,
-        distance = Number.MAX_VALUE
-      const visit = (k: number) => {
-        const d = distanceToEdge(edges[k]!, x, y)
-        if (d < distance || (d === distance && k < best)) [best, distance] = [k, d]
-      }
-      // An edge outside the box is farther than r: once one inside is within r, it is the nearest.
-      for (let r = EDGE_CELL; r < 1e6; r *= 2) {
-        grid(x - r, y - r, x + r, y + r, visit)
-        if (distance <= r) break
-      }
-      return edges[best]!
-    },
-    around: (
-      x: number,
-      y: number,
-      [min, max]: readonly [number, number],
-    ): ReadonlyArray<number> => {
-      found.length = 0
-      grid(x - max, y - max, x + max, y + max, (k) => {
-        // `midpointOf`'s arithmetic, with no point built per edge.
-        const e = graph.edges[edges[k]!]!,
-          a = graph.nodes[e.a]!,
-          b = graph.nodes[e.b]!,
-          d2 = ((a.x + b.x) / 2 - x) ** 2 + ((a.y + b.y) / 2 - y) ** 2
-        if (d2 >= min * min && d2 <= max * max) found.push(edges[k]!)
-      })
-      return found
-    },
+  const queries = (keep?: (edge: number) => boolean): EdgeQueries => {
+    const found: Array<number> = []
+    return {
+      nearest: (x, y) => {
+        let best = 0,
+          distance = Number.MAX_VALUE
+        const visit = (k: number) => {
+          if (keep !== undefined && !keep(edges[k]!)) return
+          const d = distanceToEdge(edges[k]!, x, y)
+          if (d < distance || (d === distance && k < best)) [best, distance] = [k, d]
+        }
+        // An edge outside the box is farther than r: once one inside is within r, it is the nearest.
+        for (let r = EDGE_CELL; r < 1e6; r *= 2) {
+          grid(x - r, y - r, x + r, y + r, visit)
+          if (distance <= r) break
+        }
+        return edges[best]!
+      },
+      around: (x, y, [min, max]) => {
+        found.length = 0
+        grid(x - max, y - max, x + max, y + max, (k) => {
+          if (keep !== undefined && !keep(edges[k]!)) return
+          // `midpointOf`'s arithmetic, with no point built per edge.
+          const a = graph.edgeA(edges[k]!),
+            b = graph.edgeB(edges[k]!),
+            d2 =
+              ((graph.nodeX(a) + graph.nodeX(b)) / 2 - x) ** 2 +
+              ((graph.nodeY(a) + graph.nodeY(b)) / 2 - y) ** 2
+          if (d2 >= min * min && d2 <= max * max) found.push(edges[k]!)
+        })
+        return found
+      },
+    }
   }
+  return { ...queries(), where: queries }
 }
+
+/** Lookups on the whole traffic and walk networks. */
+export const trafficIndex = edgeIndex(graph.trafficEdges)
+export const walkIndex = edgeIndex(graph.walkEdges)
