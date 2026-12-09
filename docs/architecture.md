@@ -735,7 +735,7 @@ Aulla's part the line was 892,288 B, the global file 7,690,080 B gunzipped (from
 the largest tile, −8_2, 499,103 B, and with Sarzana's the line is 1,850,520 B, the global file
 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B (2026-11-21), with Bagnone's 2,001,735
 B, 15,145,031 B and 562,885 B (2026-12-08), with Comano's 2,082,088 B, 15,912,546 B and 562,801 B,
-and with Pontremoli's 2,427,812 B, 18,530,349 B and 584,450 B (2026-12-09; [map.md](map.md#a-tile)).
+and with Pontremoli's 2,427,812 B, 18,530,349 B and 584,448 B (2026-12-09; [map.md](map.md#a-tile)).
 Cesena's 4 tiles are the whole map, all in memory at once, so moving the vectors into them saves
 nothing and copies every feature into each tile it comes within 32 m of (a large area into all
 four): its download grows from 2.10 MB to 2.28 MB, and its heap by 5 MB. The production JS is

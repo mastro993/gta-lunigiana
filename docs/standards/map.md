@@ -395,7 +395,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
 - A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.58 MB, Lunigiana's
-  −7_−3 by Sarzana, 584,450 B (2026-12-09; 562,801 B before Pontremoli's part, 562,885 B before
+  −7_−3 by Sarzana, 584,448 B (2026-12-09; 562,801 B before Pontremoli's part, 562,885 B before
   Comano's, 561,642 B before Bagnone's), where before Sarzana's
   part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
   fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
@@ -413,8 +413,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.74 and 2.76 GB resident (2.67 and 2.58 GB of
-  footprint) with Pontremoli's part (2026-12-09, two builds of 72f898643b9ef21f in 703.9 and 787.8
+  footprint is pnpm's own): Lunigiana's peaked at 2.81 and 2.73 GB resident (2.57 and 2.58 GB of
+  footprint) with Pontremoli's part (2026-12-09, two builds of the final e416603b754494af in 639.8
+  and 693.9 s; 2.74 and 2.76 GB for 72f898643b9ef21f, before the review's fixes, in 703.9 and 787.8
   s, `/usr/bin/time -l node --heap-growing-percent=20 src/tools/build-map.ts`, the prints peaking at
   2,441 MB at the end of the rail stage and at 2,563 MB at the end of the spawns), from 3.00 and
   3.19 GB on the part's first build (258 tiles listed, before the memory work below and before

@@ -9,7 +9,7 @@ the largest 0.58 MB; see [Map files](#map-files)) and, beside the tiles, the ful
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
 compressed bytes; the overview's pixels are the same everywhere, its compressed bytes likewise with
-the same zlib), takes about 700–790 s and peaks at 2.74–2.76 GB resident with Pontremoli's part
+the same zlib), takes about 640–790 s and peaks at 2.73–2.81 GB resident with Pontremoli's part
 ([Pipeline](#pipeline); 490 s and 2.91 GB with Comano's, 385 s and 2.61–2.64 GB with Bagnone's, 260
 s and stages ending at up to 2.23 GB with Sarzana's, 325 s and 2.59 GB with Aulla's, 125 s and 2.68
 GB before it). V8's `Math.sin`, `cos`, `tan`, their inverses, `atan2`, `sinh`, `cosh`, `tanh`,
@@ -918,8 +918,11 @@ With Comano's part merged in (2026-12-09), the final code, `/usr/bin/time -l nod
 --heap-growing-percent=20 src/tools/build-map.ts` twice, both builds of 72f898643b9ef21f, peaked at
 2.74 and 2.76 GB resident (2.67 and 2.58 GB of footprint), reached the end of their overviews at
 703.0 and 787.1 s (703.9 and 787.8 s real) and baked in 67.4 and 129.4 s; the prints peaked at 2,441
-MB at the end of the rail stage in the first and at 2,563 MB at the end of the spawns in the second
-(the first build's stages ended at, in s from the start and the resident MB the build prints then):
+MB at the end of the rail stage in the first and at 2,563 MB at the end of the spawns in the second;
+after the review's fixes, which dropped one stream's off-map head (the Torrente Pilaca's second arm),
+two builds of the final e416603b754494af peaked at 2.81 and 2.73 GB (2.57 and 2.58 GB of footprint)
+and reached the end of their overviews at 639.3 and 693.1 s (the first build of 72f898643b9ef21f
+ended its stages at, in s from the start and the resident MB the build prints then):
 
 | | rail | features | roads | decks | grid | water | railway | walls | trees | spawns | map | cut | bake | write | overview |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -7606,7 +7609,7 @@ on 2026-10-29, on `fivizzano`, issue #17's part, on 2026-11-04, on `fosdinovo`, 
 - **The largest tile**: the build prints it; a tile is at most 0.7 MB gzipped (issue #3's scale
   checks for the parts, #18 and #21–#23; `src/__tests__/maps.map-test.ts` fails past it), and
   Lunigiana's largest, Sarzana's −7_−3 (x −14000…−12000 by y −6000…−4000: the walled town and the
-  Fortezza di Sarzanello), is 0.58 MB (584,450 B with Pontremoli's part, 562,801 B with Comano's,
+  Fortezza di Sarzanello), is 0.58 MB (584,448 B with Pontremoli's part, 562,801 B with Comano's,
   2026-12-09; 562,885 B with Bagnone's, 561,642 B on 2026-11-21), Aulla's −8_2 (x −16000…−14000 by y
   4000…6000) 0.54 MB (536,967 B), Pontremoli's −10_12 (x −20000…−18000 by y 24000…26000) 0.53 MB
   (533,881 B), Aulla's −7_2 (x −14000…−12000 by y 4000…6000: Aulla's centre, the Brunella and the
@@ -8373,7 +8376,9 @@ The rules the part brought apply to every map, each described where it acts:
 
 `pnpm map-diff` compared main's builds (at 02dfccb7) with #24's final ones (2026-12-09): Lunigiana
 de66651bc61d5955 → 72f898643b9ef21f (two builds identical, SHA-1
-013d80c7ff73533be98f308ec87d31deff6e2167 gunzipped), Cesena 47be6034e12458cf → cfaa2a93e1a58aec, the
+013d80c7ff73533be98f308ec87d31deff6e2167 gunzipped; the final e416603b754494af, two builds identical,
+SHA-1 18c81730da1c6613a931b45e25835017f26aff27, differs from it by the Torrente Pilaca's areas
+alone, the review's dropped off-map head), Cesena 47be6034e12458cf → cfaa2a93e1a58aec, the
 coast d51d8c72e4e766ec → ab91d73a2d24e1b5 and the L 4e3c201c8a7b42e9 → c02f6c36a8ebb2fb. Cesena
 moves by 129 of its 1,002,001 nodes (up to 2.4 m, at x 28…164, y −1688…−532), 11 roads' heights (up
 to 1.8 m), 215 walk and 63 drive walls added and 213 and 73 removed, a building's height by 0.1 m,
