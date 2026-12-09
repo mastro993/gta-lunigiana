@@ -601,7 +601,8 @@ export const conflateRail = (
   return {
     rail: splitAtJunctions(out, tracks),
     extra: splitAtJunctions(extra.pieces, tracks),
-    water: osmWater.map((w, k) => ({ ...w, pts: waterPts[k]! })),
+    // A stub the track cut to nothing (`clearOfTrack`) is no water.
+    water: osmWater.map((w, k) => ({ ...w, pts: waterPts[k]! })).filter((w) => w.pts.length > 0),
     roads,
     moves,
     report: {
