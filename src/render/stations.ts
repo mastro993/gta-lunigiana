@@ -345,7 +345,9 @@ export const lampsOf = (
     const frame = frameAt(p, u),
       edge = edgeOf(p, frame)
     if (edge === undefined) return []
-    const back = Math.min(LAMP.back, widthOf(p, frame, edge) / 2)
+    // `LAMP.back` in, but on a narrow platform as far in as `MARGIN` from its far side: the lantern hangs 0.6 m toward the track
+    // on its bracket, and the platform's 1.55 m from the track keeps it out of a train's width only past that.
+    const back = Math.min(LAMP.back, widthOf(p, frame, edge) - MARGIN)
     const x = frame.x + frame.ox * (edge + back),
       y = frame.y + frame.oy * (edge + back)
     const nearBoard =
