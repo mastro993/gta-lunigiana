@@ -6040,7 +6040,7 @@ them by their index in the whole map's lists (`roadIds` for the roads, which `ro
 and the walls and trees each tile holds, once; the game's lookups read the tiles they ask for from
 disk, as `residentAround` does for the host. They are the coast test region's checks, which read
 its whole build until it retired (the retired region's numbers in brackets), measured on the
-build `2a5ab9f9a30fe3b8` (2026-12-09; the tiles' sea is the region's to the node):
+build `ecb2c09e60cd7b87` (2026-12-09; the tiles' sea is the region's to the node):
 - `src/tools/__tests__/coast-sea.map-test.ts` (7 tests; it reads
   `data/raw/lig/coast/isobaths.json.gz`, which CI's raw input supplies):
   - every node of the sea's areas stands under 0 m, but at the coastline, where the beach face's

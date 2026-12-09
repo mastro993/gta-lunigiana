@@ -464,8 +464,8 @@ test("bounds and heightmap cover the play area", () => {
   assert.equal(data.length, hm.cols * hm.rows)
   assert.ok(hm.x0 <= MAP.bounds.minX && hm.x0 + (hm.cols - 1) * hm.cell >= MAP.bounds.maxX)
   assert.ok(hm.y0 <= MAP.bounds.minY && hm.y0 + (hm.rows - 1) * hm.cell >= MAP.bounds.maxY)
-  // The listed tiles' nodes, from the floor of the Gulf of La Spezia in Sarzana's box, past its play
-  // area (−11.0 m at (−22856, −8500), issue #20), to the Alpe di Succiso beyond the Emilian border in
+  // The listed tiles' nodes, from the floor of the sea off the coast's south-west corner (−16.0 m at
+  // (−15248, −15000), issue #21; −11.0 m in the Gulf of La Spezia in Sarzana's box, issue #20), to the Alpe di Succiso beyond the Emilian border in
   // Comano's tiles (2018.3 m at (5244, 19000), issue #23; 2016 m on its OSM node), none as low as the
   // junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's, which no tile holds,
   // are 0 in the joined map.
@@ -473,7 +473,7 @@ test("bounds and heightmap cover the play area", () => {
   for (let k = 0; k < data.length; k++) {
     const v = data[k]!
     assert.ok(
-      listed[k] === 1 ? Number.isInteger(v) && v > -150 && v < 20300 : v === 0,
+      listed[k] === 1 ? Number.isInteger(v) && v > -170 && v < 20300 : v === 0,
       `node ${k}: ${v}`,
     )
   }
