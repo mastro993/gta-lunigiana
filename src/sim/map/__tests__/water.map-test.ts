@@ -236,7 +236,7 @@ test("water: the Taverone and the Rosaro above Bagnone's seam and y 13000 take t
   // Taverone: its gravel reach 790837385 (88.6 km, 21.6 km²), the branch 790836434 (62.3 km, 16.7
   // km² under canopy, a limit: it drains as much as 790837413's open bed), a head 790836854 (6.6 km).
   assert.deepEqual([size(790837385), size(790836434), size(790836854)], [river, river, named])
-  // Rosaro: 790403970 (1,006.2 m, 5.4 km²) wooded, 790403977 (1,046.6 m, 3.4 km²) a named stream's.
+  // Rosaro: 790403970 (1,006.2 m, 5.4 km²) wooded, 790403977 (1,046.6 m, 1.7 km²) a named stream's.
   assert.deepEqual([size(790403970), size(790403977)], [wooded, named])
   // Rosaro: 790403888 (716.7 m, 12.8 km²) wooded, the head 790403967 (1,097.7 m).
   assert.deepEqual([size(790403888), size(790403967)], [wooded, named])
@@ -387,7 +387,7 @@ test("water: the Magra and the Taverone bring their heads: the Magra comes into 
       (_, k) => k > 0 && main.pts[2 * k - 2]! > -4500 && main.pts[2 * k]! <= -4500,
     ),
   )
-  assert.ok(Math.abs(taverone - 67.9) < 1.5, `the Taverone crosses x -4500 with ${taverone} km²`)
+  assert.ok(Math.abs(taverone - 67.9) < 0.5, `the Taverone crosses x -4500 with ${taverone} km²`)
   // It rises in play: its head is a rivulet under 0.1 km², not an entry, and no piece of it starts
   // on the outline's cut with an area.
   const heads = named("Torrente Taverone").filter((w) => w.area[0]! < 0.1)
@@ -398,10 +398,7 @@ test("water: the Magra and the Taverone bring their heads: the Magra comes into 
   // 82.5 while the map's 4 m grid drained 3.4 km² of the land by its entry out across the box's
   // edge, which OFF_MAP's entries left out before Bagnone's part.
   const end = main.area.at(-1)!
-  assert.ok(
-    Math.abs(end - 86.7) < 2 && end < 87.2 + 2,
-    `the Taverone drains ${end} km² 1.3 km above its mouth`,
-  )
+  assert.ok(Math.abs(end - 86.7) < 2, `the Taverone drains ${end} km² 1.3 km above its mouth`)
   // The 10 m DTM's D8 gives 930.5 km² at y 3900, where the Magra left the play area before
   // Sarzana's part made it a seam (issue #20; the gauge at Calamazza, a little downstream, 932 by
   // sources not checked). It read 918.0 while OFF_MAP left out the ground the grid's edge drains out

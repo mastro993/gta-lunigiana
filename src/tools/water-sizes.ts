@@ -125,7 +125,7 @@ const TAVERONE_BED_NETWORK = 32
 /**
  * Mean ground (m) below which a Torrente Rosaro stream way is a wooded torrent: halfway between
  * 790403970 (1,006.2 m, 5.4 km²), the last way over 5 km² of the two heads' meeting, and 790403977
- * (1,046.6 m, 1.7-3.4 km²), the first way of the heads above it (issue #23): under closed canopy,
+ * (1,046.6 m, 1.7 km²), the first way of the heads above it (issue #23): under closed canopy,
  * with a rocky bed of 5 m in the gap at 790403967 (6235, 14968).
  */
 const ROSARO_WOODED_BELOW = 1026

@@ -2136,7 +2136,8 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
   the 2010 flight, the rest hidden. The branch's ways of 3.9–6.3 km² lie at 526–706 m of mean
   ground, no higher than the north branch's 790836628 of 7.0 km² (707 m), so a threshold on mean
   ground (720 m, until issue #23's review) gave all 2.3 km of them the river's class. The Rosaro's
-  1,026 m lies halfway between 790403970 (1,006.2 m, 5.4 km²) and 790403977 (1,046.6 m, 1.7–3.4 km²). The
+  1,026 m lies halfway between 790403970 (1,006.2 m, 5.4 km²) and 790403977 (1,046.6 m, 1.7 km²;
+  the D8 brings the 3.4 km² of 790403967, the way above it, down another line to 790403970). The
   Taverone's north branch, 790836434…790836518 (389–520 m, 15–17 km², 53.6–62.3 km of watercourse,
   bed hidden at 3 of 6 sections, 5–6 m at 2), takes the river's class over a LiDAR floor like the
   main stem's (11 m, median of 12 stations below 460 m; 13 m of 43 between 460 and 700 m), as it
@@ -5575,7 +5576,7 @@ at Fivizzano's west edge, x −5300, and 318.5 ± 3 at its mouth, the 10 m DTM's
 at the Soliera gauge's sample (the map's 199.91, under ARPAL's 208 and over its 0.95), with the
 Rosaro's 83 ± 3 at its mouth in it; the Bardine's
 65.3 ± 2 at its mouth (63.0 before Sarzana's part made ground of the notch beside its heads); the
-Magra's 422.4 where it comes into the play area and the Taverone's 67.9 ± 1.5 where it crosses x −4500
+Magra's 422.4 where it comes into the play area and the Taverone's 67.9 ± 0.5 where it crosses x −4500
 (the Taverone rises in play with 3 heads under 0.1 km²), the Taverone's 86.7 ± 2 at the end of 700556145 and the Magra's 930.5 ± 5 at y 3900, where it left the play area before
 Sarzana's part, each a D8 on the 10 m DTM; the Torrente Bagnone's 55.4 ± 2 where it leaves the play
 area at x −13500, of the 59 km² the Autorità di bacino gives it; the Vara's 552.4 over the west edge
