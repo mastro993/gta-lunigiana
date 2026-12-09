@@ -11,6 +11,7 @@ import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import { catchments } from "./catchment.ts"
 import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
+import { collect } from "./collect.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
 import {
@@ -414,6 +415,7 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     profiled.railLines.map(({ r, pts }) => ({ pts, tunnel: r.tunnel === true })),
   )
   lap("grid")
+  collect() // the tile pass's windows and scratch, before the catchments' arrays
   const drained = catchments(
     uncarved,
     input.wp0,
