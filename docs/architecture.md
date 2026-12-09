@@ -702,7 +702,7 @@ Lunigiana holds 4 of its 255 tiles at the start, so the vectors of the other 251
 and the start's four hardly change as parts join (2.08 MB before Fosdinovo's part, 2.10 MB since in
 format version 6; 1.75 MB with Aulla's part in version 7, 1.76 MB with Sarzana's and Bagnone's).
 What grows with the map at the start is what the game holds whole: the global file, which gunzips to
-15,912,262 B with Comano's part, its JSON line 2,081,803 B (the build prints the roads' attributes
+15,912,546 B with Comano's part, its JSON line 2,082,088 B (the build prints the roads' attributes
 at 1,283 KB of it and the POIs at 432 KB; 15,145,031 B and 2,001,735 B with Bagnone's part, whose
 line held the roads' attributes 1.26 MB, the POIs 0.43 MB, the rail 0.14 MB and `MAP.derived` 0.09
 MB; 13,621,198 B and 1,850,520 B with Sarzana's part), and the chunk plan, 72,891 chunks (267 × 273
@@ -723,7 +723,7 @@ sections after the line and each tile's vector coordinates into a section after 
 Aulla's part the line was 892,288 B, the global file 7,690,080 B gunzipped (from 10,227,101 B) and
 the largest tile, −8_2, 499,103 B, and with Sarzana's the line is 1,850,520 B, the global file
 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B (2026-11-21), with Bagnone's 2,001,735
-B, 15,145,031 B and 562,885 B (2026-12-08), and with Comano's 2,081,803 B, 15,912,262 B and 562,801
+B, 15,145,031 B and 562,885 B (2026-12-08), and with Comano's 2,082,088 B, 15,912,546 B and 562,801
 B (2026-12-09; [map.md](map.md#a-tile)). Cesena's 4 tiles are the whole map, all in memory at once,
 so moving the vectors into them saves nothing and copies every feature into each tile it comes
 within 32 m of (a large area into all four): its download grows from 2.10 MB to 2.28 MB, and its
@@ -2540,9 +2540,11 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   the OSM towns, villages and hamlets (`place=*` POIs, localities left out), then the peaks inside a
   HUD landmark district of their name (Monte Sagro, Pizzo d'Uccello...), once per place: two of one
   name within 1 km (`SAME_PLACE`) are one (OSM's two Argigliano nodes, 198 m apart), farther apart
-  two (Sarzana's village Castello and Bagnone's hamlet, 22 km apart, and Aulla's Groppo and
+  two (Sarzana's village Castello, Bagnone's hamlet 21.1 km from it and Comano's 11.4 km east of
+  Bagnone's, and Aulla's Groppo and
   Bagnone's: once per name, the hamlet's lower OSM id had taken the village's label). Lunigiana's
-  383, 5 towns, 50 villages, 307 hamlets and 21 peaks (322, 5, 49, 251 and 17 before Bagnone's part;
+  412, 5 towns, 50 villages, 333 hamlets and 24 peaks (383, 5, 50, 307 and 21 before Comano's part;
+  322, 5, 49, 251 and 17 before Bagnone's;
   257, 2, 25, 215 and 15 before Sarzana's; 156, 1, 16, 125 and 14 before Aulla's; 116, 1, 11, 93 and
   11 before Fosdinovo's). A peak is named only inside its own landmark's disc (`PLACES` in
   `worldmap.ts`): OSM names five peaks Monte Grosso, and read by the landmark's name alone,
@@ -3335,8 +3337,8 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     6,000 points at four reaches, and the farms' ground checks and buildings near 20,000 points and
     every farm (half of the random points within 40 m of a seam), as one 64 m broad phase over the
     whole map's buildings gives them, and each farm's building read at its baked centre the one its
-    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 220 of its box's 324, i −12…5
-    and j −5…12, south to north then west to east, each with a file and the notches' 104 with none)
+    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 255 of its box's 324, i −12…5
+    and j −5…12, south to north then west to east, each with a file and the notches' 69 with none)
     and its lowest and highest nodes, each wall and tree in its tile and no wall reaching past
     `walls.reach`, `heightAt`, `terrainZ` and `coverAt` bit for bit as the whole heightmap and land
     cover give them (in a notch the nearest listed node and cell; at points read in every tile of
@@ -3362,7 +3364,8 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
     `src/sim/sky/__tests__/place.map-test.ts`: the place fitted again over every node of the
-    listed tiles;
+    listed tiles; `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
+    15 January or 1 March and bare on 15 July (issue #23);
     `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and
     `crossings.test.ts`'s checks over every line, its run-outs included, station and level
     crossing; `roads.map-test.ts`:
@@ -3403,8 +3406,8 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     ribbon's triangles meet (`checkLaid`: [Roads at grade](#roads-at-grade)), and the chunks within
     60 m of every road in a tunnel built from the tiles' pieces as a whole-map build cuts them; each
     pins its counts (roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls
-    and the open mouths buried, under a house, under too low a bank and with no room: Lunigiana 400,
-    149, 10,640 m, 30,408, 457, 42, 44, 2, 124, 225, 20; Cesena 64, 22, 5,264 m, 18,480, 76, 6, 4,
+    and the open mouths buried, under a house, under too low a bank and with no room: Lunigiana 406,
+    153, 10,718 m, 30,560, 461, 44, 44, 2, 126, 225, 20; Cesena 64, 22, 5,264 m, 18,480, 76, 6, 4,
     2, 46, 14, 4; the L 7, 1, 194 m, 645, 12, 3, 0, 0, 1, 8, 0; the coast 6, 4, 83 m, 226, 4, 0, 1,
     0, 0, 2, 1), so a new part's tunnels show, and so does a change to the ground by their mouths
     (the wall triangles were 3,459 and 633 while each road was cored at its chain's widest piece).

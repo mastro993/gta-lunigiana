@@ -22,7 +22,7 @@ const at8 = (month: number, day: number, utcHour: number) =>
 // whitens Monte Alto's north face from about 26 October to 28 April; on `DEFAULT_START`'s 22 October
 // it stands at 2222 m, over Monte Alto's 1899 m, so the user chose to check the season rather than
 // the default start (2026-12-08). The face is every 4 m node within 500 m north of the summit's
-// OSM node, a share of it holding more than half a cover: 22,097 of 24,664 on 15 January and 22,081
+// OSM node, a share of it holding more than half a cover: 22,107 of 24,664 on 15 January and 22,083
 // on 1 March, none on 15 July (the build of 2026-12-09).
 test("season snow: a new game in the snow season whitens Monte Alto's north face, a summer one leaves it bare", () => {
   const peak = MAP.pois.find((p) => p.kind === "natural=peak" && p.name === "Monte Alto")

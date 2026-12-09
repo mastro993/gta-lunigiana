@@ -9,7 +9,7 @@ the largest 0.56 MB; see [Map files](#map-files)) and, beside the tiles, the ful
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
 compressed bytes; the overview's pixels are the same everywhere, its compressed bytes likewise with
-the same zlib), takes about 460 s and peaks at 2.83 GB resident with Comano's part
+the same zlib), takes about 490 s and peaks at 2.91 GB resident with Comano's part
 ([Pipeline](#pipeline); 385 s and 2.61–2.64 GB with Bagnone's, 260 s and stages ending at up to 2.23
 GB with Sarzana's, 325 s and 2.59 GB with Aulla's, 125 s and 2.68 GB before it). V8's `Math.sin`,
 `cos`, `tan`, their inverses, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `atanh`, `exp`, `expm1`,
@@ -842,11 +842,11 @@ peaked at 2.64 and 2.61 GB resident, at the end of the spawns, reached the end o
 With Comano's part (issue #23) the box stays as Bagnone's grew it (x −23100…10600 by y −8500…26000,
 324 tiles) and 35 more tiles are listed, i −2…4 in rows j 7…11, 255 in all (8,750,000 more listed
 nodes, 60,138,926 of the 72,682,676). On the final code (2026-12-09, `/usr/bin/time -l pnpm maps`,
-the four builds in 503.6 s) the Lunigiana build peaked at 2.83 GB resident, reached the end of its
-overview at 459.5 s and baked in 47.6 s; the prints peaked at the end of the railway, at 2,703 MB,
-no longer at the spawns' end. Two builds of that code, one in another checkout, gave the hash
-28508ed48aeeb242 and the same gunzipped bytes (SHA-1 b9136f0a59f6f1e046142b8880c882b89359857f).
-Its review's fixes (2026-12-09) took it to FINALHASH, two builds identical (SHA-1 FINALSHA): the
+the four builds in 540.7 s) the Lunigiana build peaked at 2.91 GB resident, reached the end of its
+overview at 493.9 s and baked in 51.5 s; the prints peaked at the end of the railway, at 2,800 MB,
+no longer at the spawns' end. Two builds of the code before its review, one in another checkout,
+gave the hash 28508ed48aeeb242 and the same gunzipped bytes (SHA-1 b9136f0a59f6f1e046142b8880c882b89359857f).
+Its review's fixes (2026-12-09) took it to de66651bc61d5955, two builds identical (SHA-1 fa2d9afa06f005f63367269c99ffc9590bb95f63): the
 bells one per district disc and the Castello di Comano's disc 130 m (068c8305f7639053 alone), the
 summits' disc bends and the Cerreto's closed bend (a7f005f5b56199b3 alone: against 28508ed48aeeb242
 `pnpm map-diff` moves only the outline, the walls, 11 roads changed, 1 added and 2 removed (paths
@@ -3633,8 +3633,12 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   under Vezzano Ligure's four tracks, rising to 5.02 m over its floor only 14.5 m in from its east
   mouth, past the 14 m its box reaches, is open on too low a bank); else the mouth is open. A way
   leading out of a mouth crowds it where it passes between the wall's foot (`wallFoot`: 0.5 m under
-  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 400
-  roads in tunnels, 149 passages, 10,640 m and 30,408 wall triangles (30,450 on the part's build
+  the lower of the road's surface and the ground at the face's ends) and its top. On Lunigiana 406
+  roads in tunnels, 153 passages, 10,718 m and 30,560 wall triangles (Comano's part, issue #23,
+  brought 6 tunnels: the SS665's 36 m bore at (−2122, 18198), way 80936380, the only road tunnel,
+  whose 2 mouths are portals, 4 building passages in Prota, Crespiano and Castello and a path under
+  Cattognana's houses, 2 more mouths under a house; before it 400, 149, 10,640 m and 30,408, as
+  Bagnone's part left them, 30,450 on that part's build
   before its streams' widths and the lakes' fix moved the ground over some bores; Bagnone's part,
   issue #22, brought 26 tunnels, 9 of them building passages, 343 m and 30 mouths, 19 under a house
   and 11 under too low a bank, every one an OSM way of the part's extract tagged `tunnel=yes` or
@@ -4974,7 +4978,7 @@ The tiles hold the dense layers (terrain, walls, trees and land cover) and the v
 every road line, river, barrier, building and area, each whole in every tile it comes near. So the
 game downloads and decodes the vectors only near the player, as it does the dense layers: on
 Lunigiana the global file and the 4 tiles within 1 km of the start (−1_−1, 0_−1, −1_0 and 0_0) are
-5.77 MB to download (5,767,666 B: the global file 4,012,161 B, the tiles 1,755,505 B, 2026-12-09;
+5.77 MB to download (5,767,804 B: the global file 4,012,314 B, the tiles 1,755,490 B, 2026-12-09;
 5.60 MB with Bagnone's part, 5,595,153 B: 3,839,583 and 1,755,570 B, 2026-12-08; 5.29 MB with
 Sarzana's part, 5,289,122 B: 3,533,654 and 1,755,468 B, 2026-11-21; 3.57 MB with
 Aulla's part, 3,568,415 B: 1,822,535 and 1,745,880 B; 4.23 MB before format version 7
@@ -5186,7 +5190,7 @@ it the graph, the lanes and the residents as text (version 6), and 4,560,301 B w
 3.67 MB of it the parked spots (2.09 MB, their rests' 17-digit doubles most of it), the farms
 (0.65 MB), the lamps (0.52 MB) and the farms' centres (0.41 MB), which Sarzana's part (issue #20)
 was estimated from its inputs to take to 8.6–9.8 MB (version 7); with the part, in version 7, it is
-1,850,520 B (2026-11-21), 2,001,735 B with Bagnone's part (2026-12-08) and 2,081,803 B with Comano's
+1,850,520 B (2026-11-21), 2,001,735 B with Bagnone's part (2026-12-08) and 2,082,088 B with Comano's
 (2026-12-09). Lunigiana's first `decodeMap` in a fresh Node process takes 44.6–45.9 ms
 after 15.2–16.4 ms of reading and gunzip with Sarzana's part (five processes, 2026-11-22, at a load
 average of 3.5–3.8); with Aulla's part it took 31.0–34.7 ms after 8.6–9.9 ms, against 36.5–56.1 and
@@ -5417,7 +5421,7 @@ rail, the roads by class, narrowest first and at least `OVERVIEW_MIN` px wide, a
 
 - **Size**: 4096 px on its long side (`OVERVIEW_SIDE`), or fewer where that would pass 16 MP,
   under Safari's 16.7 MP canvas limit; whole pixels across and down, so the bounds span it exactly.
-  Lunigiana's is 3953 × 4047 px at 0.12 px/m (8,498,525 B, 2026-12-09, 16 MP, about 64 MB decoded;
+  Lunigiana's is 3953 × 4047 px at 0.12 px/m (8,498,210 B, 2026-12-09, 16 MP, about 64 MB decoded;
   7,721,099 B before Comano's part; 4096 × 2613 px at 0.12 px/m with Sarzana's part, 6,939,570 B;
   4096 × 2392 px at 0.13 px/m with Aulla's part, 5,175,289 B, 4096 × 3540 px at 0.19 px/m before it,
   3410 × 4096 px before Fosdinovo's; lucido's alone 3195 × 4096 px at 0.41 px/m), Cesena's 4000 ×
@@ -5681,7 +5685,7 @@ and checks that `heightAt`, `terrainZ` and `coverAt` answer to the bit as on Lun
 by `lookups.ts` in a process of its own) at 440 points round Monzone station; measuring from the
 first node instead, as before the anchor, it fails on all three.
 `src/sim/map/__tests__/tiles.map-test.ts` checks the cut: the listed tiles are the region's
-(Lunigiana's 220 of its bounds' 324, south to north then west to east), each with a file and the
+(Lunigiana's 255 of its bounds' 324, south to north then west to east), each with a file and the
 notches' none, with their lowest and highest nodes (the nodes two tiles share are
 `seams.map-test.ts`'s, below), each wall lives in the tile of its midpoint and each tree in the tile
 of its point and no wall reaches farther than `walls.reach`, `heightAt`, `terrainZ` and `coverAt`
@@ -7200,7 +7204,7 @@ issue #17's part, on 2026-11-04, on `fosdinovo`, issue #18's, on 2026-11-07, on 
 - **The global file's JSON line**: at most 8 MB, 8,000,000 B (issue #5's `map.json` check, which
   #18 asks of its part; `src/__tests__/maps.map-test.ts` fails past it on either map): the game
   parses it with `JSON.parse` at load, so a bulk array or table goes in a packed section after it
-  ([The global file](#the-global-file)). Lunigiana's is 2,081,803 B, Cesena's 340,523 B, the L's
+  ([The global file](#the-global-file)). Lunigiana's is 2,082,088 B, Cesena's 340,523 B, the L's
   71,327 B and the coast's 111,557 B (2026-12-09, with Comano's part); with Sarzana's part
   (2026-11-21) they were 1,850,520, 340,523, 70,223 and 111,557 B, and Lunigiana's 2,001,735 B with
   Bagnone's (2026-12-08); when version 7 came in, with Aulla's part, they were 892,288, 340,632,
@@ -7844,8 +7848,8 @@ The rules the part brought apply to every map, each described where it acts:
   kept one per disc), every tower's lag moved once, by 0.01–5.61 s ([audio.md](audio.md)).
 
 `pnpm map-diff` compared main's builds (at 135be4ba) with #23's final ones (2026-12-09): Lunigiana
-4e96b6967cfb1b01 → FINALHASH (two builds identical), Cesena and the coast unchanged
-(47be6034e12458cf, d51d8c72e4e766ec) and the L 40e3e7f2a166dc39 → FINALL, changed only by the 10
+4e96b6967cfb1b01 → de66651bc61d5955 (two builds identical), Cesena and the coast unchanged
+(47be6034e12458cf, d51d8c72e4e766ec) and the L 40e3e7f2a166dc39 → 4e3c201c8a7b42e9, changed only by the 10
 new landmark districts (as Bagnone's 9). The pair was not split into a build of the code alone and
 one of the part's presence; the differences, by where they lie (the full diff has the lists):
 

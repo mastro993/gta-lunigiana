@@ -383,7 +383,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the
   line with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed
   section after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-  Lunigiana's line is 2,081,803 B with Comano's part (2026-12-09; 2,001,735 B with Bagnone's,
+  Lunigiana's line is 2,082,088 B with Comano's part (2026-12-09; 2,001,735 B with Bagnone's,
   2026-12-08, 1,850,520 B with Sarzana's, 2026-11-21, and 892,288 B with Aulla's) and
   Cesena's 340,523 B; with the parked spots, the farms, their centres and the lamps still on it
   (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's part and
@@ -391,8 +391,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.83 GB resident with Comano's part (2026-12-09,
-  `/usr/bin/time -l pnpm maps`, the four builds in 503.6 s, the prints peaking at 2,703 MB at the
+  footprint is pnpm's own): Lunigiana's peaked at 2.91 GB resident with Comano's part (2026-12-09,
+  `/usr/bin/time -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the
   end of the railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns
   (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB),
   from 3.14 and 3.29 GB at the

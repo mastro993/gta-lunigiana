@@ -1121,6 +1121,11 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   the map is decoded; `place.map-test.ts` (`pnpm test:map`): the place fitted again over every node
   of the map's listed tiles; `place.test.ts`: the fit over the listed nodes alone, a notch holding 0
   moving neither the floor nor the slope.
+- `season-snow.map-test.ts` (`pnpm test:map`): a new game started in the snow season whitens Monte
+  Alto's north face (15 January and 1 March, over 80% of the 4 m nodes within 500 m north of its
+  summit) and a summer one (15 July) leaves it bare: issue #23's acceptance, which the user chose to
+  check over the season rather than on `DEFAULT_START`'s 22 October, when the line stands at 2222 m
+  and Monte Alto is bare.
 - `src/sim/__tests__/sky.test.ts`: the clock and the weather in a runtime, requests applied before
   the first update, a forced storm's lightning, the weather seed kept and replayed, the seed alone
   planning the days (`sky.long-test.ts`), `WeatherRng` kept apart from `Rng`, and a longer braking
