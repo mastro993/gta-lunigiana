@@ -1080,14 +1080,25 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   )
   // A road bridge over the rail clears the ATR 220 (4.185 m over the rail head, 0.12 m over the
   // bed) under its 0.9 m deck, with 0.3 m to spare (rail-levels.ts; the Equi Terme overpass left
-  // the roof 0.46 m in the deck).
+  // the roof 0.46 m in the deck). Pontremoli's part's one crossing no rule clears (issue #24; the
+  // user's choice, after three rounds of fixes, to list it as a known limit): Via Ai Cappuccini's
+  // bridge 285979342 over the rail 54568025 by Pontremoli's station, 5.25 m, a straight 16.9 m deck
+  // from the junction the oneways pin on the cutting's bank to its east end at 241.2 m, which the
+  // junction-reach limit (the rail and 5.5 m, less the class's grade back to the end) leaves 0.15 m
+  // short; over its twin 417607892 it clears (5.58 m). It must still fall short, so a fix drops it.
+  const railKnown = new Map([["285979342/54568025", false]])
   for (const rl of MAP.rail)
     for (const rd of WHOLE.roads)
       if (rd.bridge === true && rl.tunnel !== true && rl.bridge !== true)
         for (const c of crossings(rl.pts, rd.pts)) {
-          const gap = zAt(rd.z, c.j, c.u) - zAt(rl.z, c.i, c.t)
-          assert.ok(gap >= 5.4, `road ${rd.id} only ${gap.toFixed(2)} m over rail ${rl.id}`)
+          const gap = zAt(rd.z, c.j, c.u) - zAt(rl.z, c.i, c.t),
+            pair = `${rd.id}/${rl.id}`
+          if (railKnown.has(pair)) {
+            if (gap < 5.4) railKnown.set(pair, true)
+          } else assert.ok(gap >= 5.4, `road ${rd.id} only ${gap.toFixed(2)} m over rail ${rl.id}`)
         }
+  for (const [pair, short] of railKnown)
+    assert.ok(short, `${pair} clears now: drop it from the known shortfalls over the rail`)
   const channels = bucketed(
     WHOLE.water.flatMap((o) => segsOf(o.pts).map((s) => ({ ...s, w: o.w }))),
     (s) => [s.ax, s.ay, s.bx, s.by],

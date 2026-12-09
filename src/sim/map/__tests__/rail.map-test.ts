@@ -268,8 +268,20 @@ test("rail: no terrain stands over at-grade track more than 6 m from a level cro
 // last MOUTH m runs along the line as a lower road would. By Aulla station the Lucca–Aulla line runs
 // 5.8 m past the north mouth of Via Roberto Accorsi's underpass (92904277), whose bore runs at 24°
 // to it and whose approach turns off at 30.5°: the mouth's cells hold 70.9–71.5 m, the line 77.9 m.
+/**
+ * Pontremoli's part's one place no rule clears (issue #24; the user's choice, after three rounds of
+ * fixes, to list it as a known limit), within 2 m of which the track must still stand over the
+ * ground, so a fix drops it: the rail 417863522 0.5 m past the east end of its bridge over the track
+ * 210633854's bore, where the Fosso dell'Ardoglia (788274659, sized 4 m) runs under the bridge at
+ * 58° and its bed node (−21004, 23948), 2.2 m off its line, which no claim writes, is a corner of the
+ * 4 m cell the at-grade track enters, the cell's triangle 1.0 m under the rail; the 2023 orthophoto
+ * shows an embankment unbroken past the bridge.
+ */
+const KNOWN_OVER = [{ id: 417863522, x: -21000.4, y: 23949.6 }]
+
 test("rail: at-grade track stands on the ground, but beside a lower road running along it", () => {
   const roads = WHOLE.roads.filter((r) => r.bridge !== true)
+  const over = new Set<(typeof KNOWN_OVER)[number]>()
   // A tunnel's mouths: its pieces' ends no other tunnel piece shares.
   const tunnelEnds = new Map<string, number>()
   for (const r of roads)
@@ -323,12 +335,17 @@ test("rail: at-grade track stands on the ground, but beside a lower road running
           z = r.z[k]! + (r.z[k + 1]! - r.z[k]!) * t
         if (z - terrainZ(x, y) <= 1 || levelCrossings.some((c) => hypot(c.x - x, c.y - y) <= 6))
           continue
+        if (alongside(x, y, z, (bx - ax) / l, (by - ay) / l)) continue
+        const known = KNOWN_OVER.find((o) => o.id === r.id && hypot(o.x - x, o.y - y) <= 2)
         assert.ok(
-          alongside(x, y, z, (bx - ax) / l, (by - ay) / l),
+          known !== undefined,
           `rail ${r.id} ${(z - terrainZ(x, y)).toFixed(1)} m over the ground at (${x.toFixed(1)}, ${y.toFixed(1)})`,
         )
+        over.add(known)
       }
     }
+  for (const o of KNOWN_OVER)
+    assert.ok(over.has(o), `rail ${o.id} stands on the ground now: drop it from the known limits`)
 })
 
 // The CTR draws curves with a vertex every 12–21 m turning 2–5.5°, so chords shorter than 40 m see

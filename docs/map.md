@@ -8383,6 +8383,28 @@ longer lucido:
   Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
   (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
   that round.
+- **Pontremoli's part keeps the failures three rounds of fixes left, listed** (issue #24). As for
+  Sarzana's part (above), the user chose to list what no rule clears after three rounds of general
+  fixes: each check names them by OSM id, each must still fail, so a fix drops it.
+  - Via Ai Cappuccini's bridge 285979342 by Pontremoli's station stands 5.25 m over the rail
+    54568025 at (−19569, 23882), where `map.map-test.ts` asks 5.4 m: a straight 16.9 m deck from
+    the junction the oneways 215519481 and 542097006 pin on the bank of the tracks' cutting, 4.9 m
+    from the rail, to its east end at 241.2 m, which the junction-reach limit (the rail and 5.5 m,
+    less the class's grade back to the end, [section
+    7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts))
+    leaves 0.15 m short; over its twin 417607892 it clears (5.58 m). Held at the full clearance at
+    both ends of every bridge over the rail, it cleared, but Cesena's viaducts over its tracks rose
+    up to 4.4 m.
+  - The track bridge 1244970950 "Ponte Antico" (`layer` 1, its two nodes on no other way, mapped
+    in the changeset that retagged the SP32's wooden bridge 96833269) starts 1.9 m off that deck's
+    centreline at (−22364.6, 14551.7), inside its 7.4 m carriageway and 4.3 m under its top: a
+    dead-end stub deck no road leads onto, so `ground.map-test.ts` sets out from the SP32 straight
+    on and stays on its deck (`1244970950 a → b`). The 2023 orthophoto shows the one bridge.
+  - The rail 417863522 stands 1.0 m over the ground at (−21000.4, 23949.6), 0.5 m past the east
+    end of its bridge over the track 210633854's bore (`rail.map-test.ts`): the Fosso dell'Ardoglia
+    (788274659, sized 4 m) runs under the bridge at 58°, and its bed node (−21004, 23948), 2.2 m
+    off its line, which no claim writes, is a corner of the 4 m cell the at-grade track enters.
+    The 2023 orthophoto shows an embankment unbroken past the bridge.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto (2026-11-07) many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:
