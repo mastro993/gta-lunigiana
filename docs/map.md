@@ -2386,7 +2386,27 @@ before Comano's part, 575.2 before Bagnone's, 452.6 before Sarzana's):
     Crespiano's borgo round Santa Maria Assunta in the Taverone's bend, Camporaghena's whole village
     on its slope (129 buildings) and Torsana's (45) in one disc each, and Sassalbo's dense borgo in
     five discs, a cluster of 407 buildings that keeps its core split. 644 buildings turn stone
-    (`pnpm map-diff`, 2026-12-08). The newer houses along
+    (`pnpm map-diff`, 2026-12-08).
+    The coast's 16 (issue #21), each core an outline traced on the NC5's footprints with OSM's
+    walls, churches and castles over them, in Castelnuovo Magra on the 2010 flight
+    (`rt_ofc.2k10`, CC BY), in Fontia on 2009's (`rt_ofc.2k09`) with 1978's (`rt_ofc.10k78`), in
+    Ortonovo and Nicola on 1978's, in Ameglia on 1954's (`rt_ofc.10k54`, IGM-RT, CC BY), whose
+    flight shows the ring of the castle hill, and in Montemarcello on the footprints alone,
+    since that flight stops 50 m north of its lanes; Regione Liguria's AGEA photos carry no
+    licence and were not used. Each disc is the smallest, to 5 m, holding its slice of the
+    outline's buildings cut along its long axis (a disc is tested on a building's centroid):
+    Montemarcello's grid of lanes in two discs (97 buildings in the outline), Ameglia's ring
+    borgo and the terrace row up to the road's bend in three (77), Castelnuovo Magra's long
+    borgo between its ring roads in four (82), Ortonovo's ring in two (43), Nicola's ellipse in
+    three (29) and Fontia's in two (61), but where an outline's slices would not carry their
+    block: the pipeline gives a style to each group of up to 200 buildings within 25 m of each
+    other, and each terrace block within 6 m takes its majority, so Ameglia's ring (86 stone
+    houses against the 101 plaster ones its lanes join it to) and Ortonovo's (44 against 49)
+    came out plaster whole (simulated over the built map's buildings). Ameglia's west disc grew
+    from 55 to 75 m and Ortonovo's ring from 45 to 60 m, the least that flips each block, and
+    189 and 93 buildings turn stone with them. 644 buildings turn stone in all, 127 in
+    Montemarcello, 189 in Ameglia, 117 in Castelnuovo Magra, 93 in Ortonovo, 37 in Nicola and 81
+    in Fontia, and no plaster stands in a disc (`pnpm map-diff`, 2026-12-09). The newer houses along
     the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) are plaster.
   - Plaster and stone buildings within 25 m of each other form a hamlet; a hamlet of up to 200
     buildings takes its majority style, so it never splits at a core radius. Bigger clusters
@@ -4691,8 +4711,8 @@ matching coordinates.
   Stefano di Magra the towns; 244 before Sarzana's part). A town's neighbourhoods, suburbs and
   quarters are villages here since issue #20 (the user's choice): OSM tags Albiano Magra (1,907
   people) and Sarzana's quarters so, and without them the HUD named Albiano after Santo Stefano di
-  Magra across the Magra, and Sarzana's east after Caniparola, a village of Fosdinovo's. Then 74
-  hand-placed landmark discs for the unpopulated mountains (lucido's 35: Monte Sagro, Pizzo
+  Magra across the Magra, and Sarzana's east after Caniparola, a village of Fosdinovo's. Then 78
+  hand-placed landmark discs for the unpopulated mountains and the coast (lucido's 35: Monte Sagro, Pizzo
   d'Uccello, Foce di Vinca, Cava Cattani, Capanna Garnerone..., and the quarries of the Carrara
   side; Fivizzano's 7: Passo dei Carpinelli, Passo di Tea, Passo del Romito, Cima Belfiore, Monte
   Tondo, Monte Cucu and Monte Chiaro; Fosdinovo's 4: Foce del Cucco, La Pizza, Monte La Pianaccia
@@ -4718,7 +4738,14 @@ matching coordinates.
   the castle on OSM's `historic=ruins` node, since OSM maps no `historic=castle` (the issue's point
   is the hamlet Castello's node, 171 m north), its radius sized by `districtAt`'s score (below) so
   that its whole wall ring on the 2023 orthophoto, out to 51 m, names it; the issue's Passo della Scalucchia and Monte Casarola, 4.7 and 1.4 km inside
-  Emilia-Romagna and out of play, get none (the user's choice); the earlier parts' radii fitted on the 2023 orthophoto with the built terrain's
+  Emilia-Romagna and out of play, get none (the user's choice); the coast's 4 (issue #21): the Foce
+  del Magra on node 1038351330, the Magra's last on the coastline (−11279.5, −12779.5, 160 m), Punta
+  Bianca on its locality node (−12162.7, −13987.1, 150 m), the Roman city of Luni on the centre of
+  its site relation 1174832 (−8968, −10864, 250 m), named "Antica Città Romana di Luni" after the
+  relation, since "Luni" is the comune's town 3.1 km north-east and Luni Mare is next door, and
+  Monte Bandita on its peak node 3203018097 (−4698.7, −7601.9, 160 m), the radius by Bagnone's
+  rule; the Roman villa, the Torre di Montemarcello and the Castello dei Vescovi di Luni stand in
+  the discs of Bocca di Magra, Montemarcello and Castelnuovo Magra and get none; the earlier parts' radii fitted on the 2023 orthophoto with the built terrain's
   contours over it, and in Liguria, where of Regione Toscana's traceable flights only 1954's and
   1978's reach, and those at Sarzanello alone, on the contours over OSM's and the NC5's footprints):
   peaks, saddles, huts and castles on their OSM elements (Monte Chiaro on its castle's node, on the
@@ -4728,23 +4755,30 @@ matching coordinates.
   Wikipedia article and its own site name it, where OSM's Sarzanello is the neighbourhood 1.8 km
   south-east; Forte Bastia on its castle 980696353), quarries on their pits, localities and ridges
   centred by hand on the slope they name; 385 discs in all (2026-11-21: 14 Monzone's, 316 places'
-  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's), and 484 with Bagnone's and Comano's parts
-  (2026-12-08: 14 Monzone's, 396 places' and 74 landmarks'). The castles of Trebiano and
+  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's), 484 with Bagnone's and Comano's parts
+  (2026-12-08: 14 Monzone's, 396 places' and 74 landmarks') and 521 with the coast's (2026-12-09: 14
+  Monzone's, 429 places' and 78 landmarks'). The castles of Trebiano and
   Bibola, 105 and 18 m from their villages' nodes, and Canarbino's fort are left to their villages'
   discs, and the Castello della Brina and Monte Zecchino get none: at 150 m their rims would name
   432 buildings of the Magra plain below the one and 57 on Bolano's ridge road by the other. The
-  coast's two landmarks (issue #13) are Foce del Magra, at (−11297.7, −12785.1) with 160 m, the
+  coast's landmarks (issues #13 and #21) are the Foce del Magra, whose disc (160 m) stood at the
   middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801) between
-  the jetties' heads, Bocca di Magra's node 321 m west, and Punta Bianca, on its locality node
-  3200895827 at (−12162.7, −13987.1) with 150 m, the headland's tip, the sea 35 m east and south of
-  it and its rocky beach (way 176721000) out to 134 m west; Bocca di Magra, Fiumaretta, Marinella di
-  Sarzana, Montemarcello and Luni Mare are OSM villages. Monzone's discs and the landmarks are kept
-  only where the region's inputs reach, in the box round its input parts' rectangles, so Lunigiana
-  holds none of the coast's and the magra-coast test region none of the mountains' (or Monzone's):
-  its 10 discs are its 8 OSM places, each at the 400 m cap before issue #20 raised it and 470–580 m
-  since, and the coast's two. Foce del Magra's overlaps Bocca di Magra's and names the mouth all the
-  same, as `districtAt` picks the disc a point is relatively closest to (below). On Lunigiana eight
-  landmark discs overlap a village's, ten overlaps in all, which `map.map-test.ts` lists: Passo dei
+  the jetties' heads, (−11297.7, −12785.1), and since issue #21 stands on the Magra's last node on the
+  coastline, 339 m from Bocca di Magra's node, inside its 520 m disc, naming no building or spot
+  (the nearest building is 245 m off); Punta Bianca, on its locality node 3200895827, with its
+  rocky beach (way 176721000) out to 134 m west of it and the sea 35 m east and south; the Roman
+  city of Luni, whose 250 m names the Capitolium, the forum, the museum and the theatre, with 87
+  buildings and 11 parked spots that Provasco's (40), Portonetti's (34), Luni Mare's (12) and
+  Tenuta di Marinella's (1) rims named before, the Anfiteatro 389 m out staying Portonetti's, whose
+  rim is 334 m off; and Monte Bandita, 18 m inside the play area's edge, with no building or spot
+  within 200 m. Bocca di Magra, Fiumaretta, Marinella di Sarzana, Montemarcello and Luni Mare are
+  OSM villages. Monzone's discs and the landmarks are kept only where the region's inputs reach, in
+  the box round its input parts' rectangles, so Lunigiana holds the coast's four since its part
+  (issue #21) and the magra-coast test region none of the mountains' (or Monzone's): its 10 discs
+  are its 8 OSM places, each at the 400 m cap before issue #20 raised it and 470–580 m since, and
+  the coast's two. Foce del Magra's overlaps Bocca di Magra's and names the mouth all the same, as
+  `districtAt` picks the disc a point is relatively closest to (below). On Lunigiana nine landmark
+  discs overlap a village's, eleven overlaps in all, which `map.map-test.ts` lists: Passo dei
   Carpinelli's, 70 m, inside Casone Carpinelli's and small enough to take none of its buildings or
   spots, so the pass names its own district (issue #17); the Fortezza della Brunella's, inside
   Aulla's town disc, 761 m from its node (issue #19): it names its hill alone, 21 buildings standing
@@ -4770,7 +4804,7 @@ matching coordinates.
   parked spots of the pass's hotels and houses that no disc holds (Crocetta's rim, 900 m off, and
   Sassalbo's named them), the Giogo's 470 m 18 buildings and 6 spots, most of them the NATO base's
   on Monte del Giogo, 1 km off (Lagastrello's rim named them), and Monte La Nuda's 130 m the
-  summit's building and one more (Cima Belfiore's rim named them). Forte Bastia's rim names the houses on its hill's roads, 196
+  summit's building and one more (Cima Belfiore's rim named them). And the coast's one (issue #21): the Foce del Magra's 160 m, inside Bocca di Magra's 520 m disc, which names no building or spot. Forte Bastia's rim names the houses on its hill's roads, 196
   buildings and 21 parked spots out to 731 m along Via Bastia, the road OSM names Forte Bastia and
   the SP16, which the user kept (issue #20). The Fortezza della Verrucola is left to Verrucola's
   disc, the Castello Malaspina to Fosdinovo's, the Pieve di Santa Maria di Venelia, 194 m inside
@@ -5541,8 +5575,14 @@ Torsana, Bottignana, Sassalbo, Tavernelle, Taponecco and Varano, each on its OSM
 0.5 m from the issue's point, then every other village and hamlet in its play area the traffic
 graph reaches with a kerbside spot, Lagastrello among them; Castello and Montale are keyed with
 their district's name apart, as Bagnone's; Crocetta, Capugnano, Cassettana and Cattognana are left
-out: [Known data limitations](#known-data-limitations)), no walls on roads (read on the road's level, `roadLevel`: a
-bridge's parapets over one stand on the deck's; a barrier's walls within 0.075 m of its line,
+out: [Known data limitations](#known-data-limitations)), and the coast's 33: the issue's eleven
+first, Bocca di Magra, Fiumaretta, Montemarcello, Ameglia, Marinella di Sarzana, Luni Mare,
+Castelnuovo Magra, Molicciara, Ortonovo, Nicola and Isola, each on its OSM place node, 0.0 to 0.6 m
+from the issue's point, then every other village, hamlet, suburb and neighbourhood in its play area
+the traffic graph reaches with a kerbside spot, Luni, the comune's town, among them; Isola is keyed
+`Isola (Luni)` and Cafaggio's hamlet `Cafaggio (hamlet)`, their district's name apart; Tenuta di
+Marinella, 233 m from traffic, is left out ([Known data limitations](#known-data-limitations)), no walls on roads
+(read on the road's level, `roadLevel`: a bridge's parapets over one stand on the deck's; a barrier's walls within 0.075 m of its line,
 `BARRIER_TOL`, as its walls are its edges cut into pieces of 16 m at most, each end rounded to
 0.1 m, up to 0.071 m off it: at 0.05 m a guard rail along the deck of the Ponte "Magra"
 (1512164527), opened 1.2 m each side of the track 121716422 under it, read as a terrain wall on
@@ -8542,6 +8582,24 @@ longer lucido:
   stand on primary to residential roads). All four are left out of `map.map-test.ts`'s `VILLAGES`,
   as Bagnone's Salano and Fenale were. The other 22 of the part's villages and hamlets meet the
   check at its 80 m, Camporaghena at 60 m.
+- **The coast's part leaves Tenuta di Marinella out of the traffic's reach, takes Cà della Vacca's
+  spot from it, and crowds Colognola off the fitted full map** (issue #21). Tenuta di Marinella
+  (OSM 1200249176) stands 233 m from the nearest traffic and is left out of `map.map-test.ts`'s
+  `VILLAGES`; the part's 33 others meet its 80 m.
+  Cà della Vacca (616625011, Fosdinovo's part's) has one kerbside spot, (−9181.1, −5934.1), 401 m
+  from its node inside its 440 m disc, which the district of Castelnuovo Magra now names: the town's
+  node came into play 1.3 km south and its 1,170 m disc, fitted to its buildings out to
+  `TOWN_REACH`, holds the spot at 0.85 of its radius against the hamlet's 0.91. Three rounds on the
+  fit (`districts.ts`) did not clear it without pulling every town's disc in: `TOWN_REACH` 1000 m
+  names the spot the hamlet's but takes Sarzana's disc from 1,090 to 830 m and Aulla's from 1,030 to
+  840 m, which the user's 1200 m gave back (issue #19), a village cap of 500 m changes neither disc,
+  and a town cap of 1100 m leaves the spot the town's (0.909 against 0.911) while 1000 m cuts
+  Sarzana's and Aulla's to 1,000 m; the check lists it and asserts it still has none. On the full map
+  fitted at 1920 × 1080 Colognola (a place the user asked the map to name) has no side free of the
+  villages round it, and the villages come with the zoom (3 times at 1280 × 720, 7 on a phone,
+  against 2 and 6 before the part): `worldmap.map-test.ts` asserts it still unnamed. Placing the
+  asked places before the villages with the villages' corners names it but leaves one more village
+  out (16 of 75 against 15) and overrides the user's rank (issue #22).
 - **Some of Bagnone's villages are out of the traffic's reach, or have no spot.** Salano and Fenale,
   which traffic reaches, are left out of `map.map-test.ts`'s `VILLAGES`: Salano's lanes are tracks,
   which hold no kerbside spot, and Fenale's 90 m disc stands between Treschietto's and Querceta's,
