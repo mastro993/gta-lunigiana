@@ -2884,8 +2884,8 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   meets the Magra 208 m inside, the Canale dei Sardi brings 0.3), and the 0.6 km² across the
   tiles' south edge at y −8000 east of x −10000, 0.4 at most at a point, every stream OSM maps
   there flowing out. On the map the Vara reaches Fornola within 5 km² of the D8's 605.6, and the
-  Magra, which meets it there with 956.7 (959.8 with Bagnone's part, 945.8 before it), leaves the play area at y
-  −8500, 4.8 km above its mouth, with 1,617.1 (1,632.8 with Bagnone's part, 1,618.8 before it), under the 1,700 the Autorità di bacino
+  Magra, which meets it there with 956.7 (959.8 before Pontremoli's part, 945.8 before Bagnone's), leaves the play area at y
+  −8500, 4.8 km above its mouth, with 1,632.8 (1,618.8 before Bagnone's part), under the 1,700 the Autorità di bacino
   gives it at its mouth (1,698.5 in the Piano stralcio's Relazione generale).
 - **The water beyond the play area** (issue #18), in the box (`beyond` in `build-sources.ts`, which
   the trees keep off too), is burned with the play area's, owning no node and never read: each 2 m
@@ -2922,9 +2922,13 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   no outlet for the water it joins. With both, 65 km of the play area's water (in 2 m samples,
   155 km without them) still lay in fill lakes more than 1 m deep, all but those 0.75 km behind
   places where its mapped water stops (culverts the build drops, [section
-  3](#3-features-featurests)). Those are burned too since Pontremoli's part (issue #24,
-  `extractCulverts`), owning no node like the water beyond the play area, so the water goes on
-  through them: the Torrente Teglia runs 80 m under Pontremoli's ridge in one (OSM's
+  3](#3-features-featurests)). The culverts under ground more than 10 m over their upstream end
+  (`CULVERT_SILL`: six of Lunigiana's 1,092 by the finished terrain, the Teglia's 31 m the highest) are burned too since
+  Pontremoli's part (issue #24, `extractCulverts`), owning no node like the water beyond the play
+  area, so the water goes on through them; the others sit under embankments, where the pit fills a
+  few metres and spills over, as the water does. Burned too, all 1,092 moved the catchments that
+  lie by their ditches: the Magra left the play area with 1,617.1 km², 13.8 under what it reads,
+  and the coast test region's Parmignola 0.4, not 1.0. The Torrente Teglia runs 80 m under Pontremoli's ridge in one (OSM's
   tunnel=culvert, between (−22546, 18225) and (−22484, 18277)), and its trench, a pit at its
   upstream end, had filled the whole valley to the ridge's 380.3 m sill, 1.5 km of it, so that D8
   ran its 26.5 km² across the lake into the trench of its tributary the Canale della Madonna
@@ -3008,6 +3012,15 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   (`sea-checks.ts`, shared with `coast-sea.map-test.ts`): every node of it under 0 m but 683 at the
   coastline, where the beach face rounds to 0 m, and 45 a breakwater's or a pier's area raises; and
   no isobath vertex in it, so the survey check has nothing to read until the survey reaches it.
+  Pontremoli's part (issue #24) grew the box to x −24000 there (the harbour of La Spezia, with its
+  breakwaters and piers): 137,004 more sea nodes, 296 of them at the coastline and 924 raised, 413,391
+  in all, which the counts the check pins (`water-areas.map-test.ts`) did not expect. The check
+  measures the distance from the coastline on OSM's whole coastline (`shoreEdges`), not on the sea
+  rings, which the tiles cut: the node (−24000, −6840) on the last tile's side stands 0.8 m from the
+  crossing along the side and 0.6 m from the line that goes on beyond it, and rounds to 0 m. The
+  coast of the strip is OSM's whole: `fetch-rt sarzana` read it from Sarzana's own extract, which
+  holds the same 1,912-point line as every part's extracts merged, so the strip's sea cells (source
+  `sea`, 0 m) are right.
 - They are carved node by node, each node from its own position and the vectors alone, so a tile's
   window needs no halo. A node is the area's when one of its four cells is (the cell's centre inside,
   filled from the anchor as the land cover is), and on the water's edge when one of its cells is in
@@ -5543,7 +5556,7 @@ Magra's 54.1 (at y 26000, with Pontremoli's part; 422.4 at y 13000 before it) an
 the Magra's 930.5 ± 5 at y 3900, where it left the play area before Sarzana's part, each a D8 on the
 10 m DTM; the Torrente Bagnone's 59.9 ± 2 where it meets the Magra (it left the play area at x
 −13500 with 55.4 before Pontremoli's part), of the 59 km² the Autorità di bacino gives it; the
-Vara's 556.6 where the outline cuts it (552.6 over the west edge) and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,617.1 ± 5 leaving at y −8500,
+Vara's 556.6 where the outline cuts it (552.6 over the west edge) and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,632.8 ± 5 leaving at y −8500,
 under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` lists in play
 and reading its area, at least what it brings, on some piece (the Torrente Dorgia's entry, whose
 water all runs down La Spezia's side outside the mask, failed it, where the build had added its 1.8
@@ -8172,7 +8185,7 @@ longer lucido:
   59.9 (the Autorità di bacino del Magra gives 59), and the Taverone comes in with 68.0, reads
   86.62 at the end of 700556145 (the DTM's 86.7, the Autorità's 87.2) and meets the Magra with
   122.09 ([water.md](water.md#depth-and-current)). The Magra meets the Vara at Fornola with 956.7
-  and leaves the play area at y −8500, 4.8 km above its mouth, with 1,617.12, where the Autorità
+  and leaves the play area at y −8500, 4.8 km above its mouth, with 1,630.95, where the Autorità
   di bacino del Magra gives its basin about 1,700 at the mouth. Before Bagnone's part the heads
   came in over y 13000 with what a D8 gave the ground north of it alone, and the map's 4 m D8
   drained 6.8 km² of land by that edge out across it, which on the 10 m DTM came back in with the

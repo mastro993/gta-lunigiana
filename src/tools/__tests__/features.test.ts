@@ -183,21 +183,25 @@ test("extractWater: a culvert is dropped but where `open` says it runs in the op
 // and D8 ran the Teglia's 26 km2 across the lake into its tributary's trench, which read them as its
 // own at its mouth (issue #24). The culverts the build drops are burned in the catchments, so the
 // water goes on through them.
-test("extractCulverts: the culverts extractWater drops, but those `open` says run in the open", () => {
+test("extractCulverts: the culverts extractWater drops under ground 10 m over their upstream end, but those `open` says run in the open", () => {
   const osm = osmOf([
     { waterway: "stream", tunnel: "culvert" },
     { waterway: "stream", tunnel: "culvert", name: "Canale di Campiglia" },
     { waterway: "stream" },
     { waterway: "river", tunnel: "culvert", name: "Fiume" },
+    { waterway: "stream", tunnel: "culvert", name: "Rio" },
   ])
   const open = (pts: ReadonlyArray<V>) => pts[0]!.y > 5 && pts[0]!.y < 15
-  const culverts = extractCulverts(osm, () => 0, open, [(pts) => [{ pts: [...pts], from: 0 }]])
+  // The ground rises 20 m along every way but the river's (y 30), and 9 m along the Rio's (y 40): an
+  // embankment, not a hill.
+  const ground = (x: number, y: number) => {
+    const way = Math.round(y / 10)
+    return way === 3 ? 0 : x > 25 ? (way === 4 ? 9 : 20) : 0
+  }
+  const culverts = extractCulverts(osm, ground, open, [(pts) => [{ pts: [...pts], from: 0 }]])
   assert.deepEqual(
     culverts.map((c) => [c.id, c.kind]),
-    [
-      [1, "stream"],
-      [4, "river"],
-    ],
+    [[1, "stream"]],
   )
   assert.deepEqual(
     extractWater(osm, () => 0, whole, open).map((w) => w.id),

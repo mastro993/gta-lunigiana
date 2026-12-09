@@ -138,7 +138,7 @@ follow from the discharge per km², q.
   the play area's outline cuts it, inside the box; it meets the Magra at Fornola
   with 604.5 (the Autorità di bacino del Magra's PGRA gives it about 600 there, the D8 605.6), the
   Magra reading 956.7 above it and 1,561.6 below. The Magra leaves the play area at y −8500, 4.8 km
-  above its mouth, with 1,617.1 of the about 1,700 km² the Autorità di bacino gives its basin at
+  above its mouth, with 1,630.95 of the about 1,700 km² the Autorità di bacino gives its basin at
   the mouth. Their flows per km² are the Aulella's at Soliera too. Over the west edge (x −24000
   below y 10000, x −24700 above) come in, besides the Vara, the Durasca with 7.2, the Torrente
   Gordana 37.6, the Teglia 13.3, the Orsara 9.5 and the Betigna 7.5, and over the north edge

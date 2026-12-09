@@ -469,7 +469,7 @@ const fornola = () => {
 // Issue #20: the Vara comes in from beyond the box's west edge (build-terrain.ts's OFF_MAP) and
 // meets the Magra at Fornola, which leaves the play area across the box's south edge at y −8500,
 // 4.8 km above its mouth, where it left the box at y 3900 before.
-test("water: the Vara brings its 552 km² over the west edge and meets the Magra with 603; the Magra leaves the play area at y −8500 with 1,617 of its 1,700", () => {
+test("water: the Vara brings its 552 km² over the west edge and meets the Magra with 603; the Magra leaves the play area at y −8500 with 1,633 of its 1,700", () => {
   // The Vara's first piece starts where the play area's outline cuts it, inside the box: the
   // 552.6 km² a D8 on Liguria's DTM and the MS 10 m DTM gives it where it crosses the box's west
   // edge (x −24000, Pontremoli's part, issue #24; 552.4 at x −23100 before it), and the 4.0 km² of
@@ -492,14 +492,10 @@ test("water: the Vara brings its 552 km² over the west edge and meets the Magra
   // own ground below y −11000 brings 6.06 km² to it there: the map reads 3.6 % under the basin, as it
   // reads the Vara 0.4 % under its D8 at Fornola and leaves out the rivulets beyond the grid's edges.
   // It read 1,618.8 before Bagnone's part, when OFF_MAP left out the ground the grid's edge drains
-  // out and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22). With
-  // Pontremoli's part it reads 1,617.1 (4.9 % under): the culverts the build drops are burned in the
-  // catchments now (`extractCulverts`), which moved 13.8 km² of the lower valley's streams, among them
-  // the Canale Lunense's chain of culverts by Santo Stefano di Magra, from the Magra to their own
-  // courses (1,630.95 before, with the heads at the new edges).
+  // out and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22).
   const out = crossing("Fiume Magra", MAP.bounds.minY)
   assert.ok(
-    Math.abs(out - 1617.1) < 5 && out < 1700,
+    Math.abs(out - 1632.8) < 5 && out < 1700,
     `the Magra leaves the play area with ${out} km²`,
   )
 })
