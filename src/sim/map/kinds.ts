@@ -359,6 +359,16 @@ export const isWood = (kind: string): kind is Wood => woods.has(kind)
 export const isWaterArea = (kind: string): kind is "river" | "lake" | "sea" =>
   kind === "river" || kind === "lake" || kind === "sea"
 
+/**
+ * The ground (m a.s.l.) under which a coast's plain lies (the Luni plain's 0-5 m, issue #21): a
+ * `waterway=canal` on it is a plain canal (`waterSize`, 4 m), and the beds of the water on it fall
+ * to the sea (`bedOf`).
+ */
+export const PLAIN = 5
+
+/** Half the rail bed's width, m (the map build profiles the track 4 m wide): water this near its centreline would stand on it. */
+export const TRACK = 2
+
 /** How far across its centreline `water` holds water, m: out to its gravel bed's half-width (`Water.bed`), or its own where wider. */
 export const reachOf = (water: { readonly bed: number; readonly w: number }): number =>
   Math.max(water.bed, water.w / 2)

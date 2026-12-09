@@ -219,6 +219,38 @@ test("extractWater: a culvert is dropped but where `open` says it runs in the op
   )
 })
 
+// Issue #21: the Luni plain's canals are 4 m between their banks on the NC5 (a mountain stream's
+// is 2 m), under 5 m of mean ground; the Torrente Parmignola is 5 m along its whole course.
+test("extractWater: a canal on the plain is 4 m, a ditch there and a canal above it 2 m, the Torrente Parmignola 5 m", () => {
+  const tags: ReadonlyArray<Tags> = [
+    { waterway: "canal" },
+    { waterway: "ditch" },
+    { waterway: "drain" },
+    { waterway: "canal", name: "Canale Lunense" },
+    { waterway: "canal", name: "Canale Fossa Maestra" },
+    { waterway: "river", name: "Torrente Parmignola" },
+    { waterway: "stream", name: "Parmignola" },
+  ]
+  const sizes = (ground: number) =>
+    extractWater(osmOf(tags), () => ground, whole).map((w) => [w.w, w.bed, w.depth])
+  assert.deepEqual(sizes(4.9), [
+    [4, 3, 1],
+    [2, 3, 1],
+    [2, 3, 1],
+    [5, 3.5, 1],
+    [4, 3, 1],
+    [5, 3.5, 2.5],
+    [5, 3.5, 1],
+  ])
+  assert.deepEqual(sizes(5.1).slice(0, 5), [
+    [2, 3, 1],
+    [2, 3, 1],
+    [2, 3, 1],
+    [5, 3.5, 1],
+    [4, 3, 1],
+  ])
+})
+
 // Regression: the crest lines of a weir across the Taverone (way 1161664525) and of Fivizzano's dam
 // (172651758) were carved as 2 m streams along the crest, and burned into the catchments.
 test("extractWater: a watercourse is water, a weir's or a dam's crest across it and a riverbank's outline are not", () => {
