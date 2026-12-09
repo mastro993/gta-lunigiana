@@ -451,29 +451,31 @@ export const conflateRail = (
       for (const v of r.pts) if (v.id !== undefined) bores.set(v.id, (bores.get(v.id) ?? 0) + 1)
   const mouthAt = (v: V) => v.id !== undefined && bores.get(v.id) === 1
   const ctrBridges = ctr.bridges.map((b) => b.rings)
+  const underRoads = underpasses(
+    chains.map((c) => c.line),
+    osmRoads.flatMap((r) => {
+      if (r.tunnel !== true) return []
+      const tunnel = { pts: moved(r.pts, moves), half: coreHalf(r.w, GRID_CELL) + corner }
+      return isDrivable(r.cls)
+        ? [tunnel]
+        : [
+            {
+              ...tunnel,
+              reach: corner,
+              mouths: [mouthAt(r.pts[0]!), mouthAt(r.pts.at(-1)!)] as const,
+            },
+          ]
+    }),
+  )
   const bridges = [
     ...ctrBridges,
     ...spanned(
       chains.map((c) => c.line),
       crossed.flatMap((f) => (f.margin > 0 ? [{ pts: f.pts, half: f.w / 2 + f.margin }] : [])),
       (x, y) => ctrBridges.some((poly) => inPolygon(x, y, poly)),
+      (x, y) => [...ctrBridges, ...underRoads].some((poly) => inPolygon(x, y, poly)),
     ),
-    ...underpasses(
-      chains.map((c) => c.line),
-      osmRoads.flatMap((r) => {
-        if (r.tunnel !== true) return []
-        const tunnel = { pts: moved(r.pts, moves), half: coreHalf(r.w, GRID_CELL) + corner }
-        return isDrivable(r.cls)
-          ? [tunnel]
-          : [
-              {
-                ...tunnel,
-                reach: corner,
-                mouths: [mouthAt(r.pts[0]!), mouthAt(r.pts.at(-1)!)] as const,
-              },
-            ]
-      }),
-    ),
+    ...underRoads,
   ]
   const bridged = (x: number, y: number) => bridges.some((poly) => inPolygon(x, y, poly))
   // How many rail bridges hold each node: a bridge's end that another bridge holds too (a
