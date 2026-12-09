@@ -68,8 +68,8 @@ new map needs no weather data of its own.
 | Field | What it is | On the shipped map |
 |---|---|---|
 | `lat`, `lon` | the map's origin (`MAP.origin`, degrees north and east): the sun and the moon are worked out for it, and the latitude picks the climate | 44.16175 N, 10.13 E |
-| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 27.8 m |
-| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.477 (toward the south-west, 38.1° south of west) |
+| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 3.6 m |
+| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.464 (toward the south-west, 38.8° south of west) |
 
 - **Baked at build time.** The fit reads every height node the map's listed tiles hold
   (`listedNodes`): on the shipped map 60.1 of the 72.7 million in its box, the rest lying in its 69
@@ -83,14 +83,14 @@ new map needs no weather data of its own.
   0 ([map.md](map.md#pipeline)). `src/sim/map/global.ts` calls `providePlace({ ...MAP.origin,
   ...MAP.place })` right after decoding, as the host hands the map file to `provideMap`.
 - **Without a map** (the audio lab, the HUD and sky unit tests) `place()` is the reference site,
-  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 27.8 m, downslope −2.48, the shipped map's own
-  place rounded (the floor to the decimetre: 27.8 m lies 0.2 m from 28, but Bagnone's 23.5 m lay
+  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 3.6 m, downslope −2.46, the shipped map's own
+  place rounded (the floor to the decimetre: 3.6 m lies 0.4 m from 4, but Bagnone's 23.5 m lay
   half a metre from both 23 and 24, outside the test's bound), so a map-free page hears and shows what the game does. `mapfree.test.ts`
   asserts that the sky modules decode no map, and that once the map is decoded `place()` is the
   map's origin and the floor and plane fit the build baked, within 0.5 m and 0.005 rad of the
   reference (the slope's direction compared round the circle, modulo 2π: Aulla's part turned it to
   −3.130 rad, 0.011 rad short of ±π, where a later part may tip its sign while hardly turning it,
-  Sarzana's back to −2.911, Bagnone's to −2.519 and Comano's to −2.477); `place.map-test.ts` (`pnpm test:map`) fits
+  Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477 and the coast's to −2.464); `place.map-test.ts` (`pnpm test:map`) fits
   them again over the listed tiles' nodes of the heightmap joined from the tiles, the floor their
   5th-percentile
   height, and `place.test.ts` checks that a notch holding 0 moves neither the floor nor the slope.
@@ -174,6 +174,11 @@ new map needs no weather data of its own.
   October to 9 May (21 October to 2 May under the 1856 m top before Bagnone's part). Level ground
   at 1100 m holds snow 57.5 days a year (57.6 before) and 122.9 at 1750 m (123), and 52.0 days of
   snowfall a year fall on the top (47.8 on 1894.9 m; seed 1, 2026-12-09).
+  The coast's part (issue #21) brought the sea at 0 m and the plain at 0–5 m under Luni and
+  Marinella, so the 5th percentile of the listed nodes fell from 27.8 to 3.6 m and the plane turned
+  from −2.477 to −2.464 rad (38.8° south of west): the normals at the floor warm by 0.1–0.2 °C
+  (the table below). The snowfall days a year on the floor, counted at 27.8 m below, are not
+  counted again at 3.6 m.
 
 ## The sun and the moon
 
@@ -241,12 +246,12 @@ two nearest mid-month values.
 anchor latitude, held beyond them, the lapse rate and the range's fit. The normals on the 15th,
 before any weather (°C, maximum / minimum as the mean ± half the range):
 
-| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 27.8 m | 1000 m | 1800 m |
+| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 3.6 m | 1000 m | 1800 m |
 |---|---|---|---|---|---|---|
-| January | 14.4 / 8.3 | 12.3 / 5.1 | 8.1 / 0.0 | 9.7 / 2.0 | 5.6 / −1.7 | 2.3 / −4.8 |
-| April | 19.9 / 11.6 | 19.5 / 9.9 | 19.1 / 8.2 | 18.9 / 8.5 | 12.9 / 3.5 | 8.0 / −0.6 |
-| July | 31.5 / 21.7 | 31.4 / 20.3 | 30.4 / 18.1 | 30.5 / 18.7 | 24.5 / 13.5 | 19.5 / 9.2 |
-| October | 24.4 / 16.5 | 22.4 / 13.7 | 19.6 / 10.1 | 20.5 / 11.4 | 15.2 / 6.9 | 10.8 / 3.2 |
+| January | 14.4 / 8.3 | 12.3 / 5.1 | 8.1 / 0.0 | 9.8 / 2.1 | 5.6 / −1.7 | 2.3 / −4.8 |
+| April | 19.9 / 11.6 | 19.5 / 9.9 | 19.1 / 8.2 | 19.1 / 8.6 | 12.9 / 3.5 | 8.0 / −0.6 |
+| July | 31.5 / 21.7 | 31.4 / 20.3 | 30.4 / 18.1 | 30.7 / 18.9 | 24.5 / 13.5 | 19.5 / 9.2 |
+| October | 24.4 / 16.5 | 22.4 / 13.7 | 19.6 / 10.1 | 20.6 / 11.5 | 15.2 / 6.9 | 10.8 / 3.2 |
 
 ### The day's cycle
 
@@ -600,7 +605,8 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
   test holds it there so it gets no worse ([Known limits](#known-limits)).
 - **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
   from June to September.
-- **The shipped map** (seed 1): snowfall 5.3 days a year on its floor (27.8 m; 5.2 at the 23.5 m one
+- **The shipped map** (seed 1): snowfall 5.3 days a year on its floor (27.8 m, counted before the
+  coast's part and not again at its 3.6 m; 5.2 at the 23.5 m one
   before Comano's part and the 18.5 m one before Bagnone's, 5.7 at the 98 m floor before Sarzana's
   part, 6.0 at the 162 m one before Aulla's and 6.3 at the 214 m one before Fosdinovo's), 10.5 at
   600 m, 18.1 at 1000 m, 29.8 at 1400 m and 52.0 on its top (2018.3 m; 47.8 at the 1894.9 m one
