@@ -29,25 +29,12 @@ const majors = PLACES.filter((p) => p.major).map((p) => p.name)
 /** The player at the start, in a district (Monzone's station) that names no place, so no name goes first. */
 const START = districtAt(MAP.spawns.player.x, MAP.spawns.player.y).name
 
-/**
- * The asked-for places the whole map fitted at 1920 × 1080 leaves out, a known limit (issue #21): the
- * coast's part made the map 41 km tall, from 34.5, and Colognola's four sides are taken by the
- * villages Mezzana, Casciana, Equi Terme and Monzone round it, which name themselves first, and by
- * Campiglione and Viano, asked for too. Three rounds tried, measured on the map: the asked hamlets
- * placed before the villages (still left out); the asked places taking the corners round their dots
- * as a village's name does (still left out; Pizzo d'Uccello gains at 1280 × 720); both together
- * (Colognola named, but another village, 16 of 75 left out against 15, and the rank the user chose
- * on issue #22, between the villages' and the hamlets', overridden: the user's call, not made). The
- * zoom names it (the next test).
- */
-const LEFT_OUT: ReadonlySet<string> = new Set(["Colognola"])
-
-test("the whole map fitted names every town on every screen, and the asked-for places but one at 1920 × 1080", () => {
+test("the whole map fitted names every town on every screen, and every asked-for place and most villages at 1920 × 1080", () => {
   // Bagnone's part (issue #22) made the map 34.5 km tall, from 21.5: fitted on a smaller screen it
   // no longer names every village (the lower Val di Magra's strip by its west edge first), and the
   // user chose that the names come with the zoom (the next test) rather than smaller labels. The
-  // coast's part made it 41 km: at 1920 × 1080 too the villages come with the zoom (60 of 75 towns
-  // and villages are named), and the asked-for places stay named first (LEFT_OUT).
+  // coast's part made it 41 km: at 1920 × 1080 too some villages come with the zoom, and the
+  // asked-for places go before the villages, so every one stays named (the user's choice, #21).
   for (const [width, height] of [
     [1920, 1080],
     [1280, 720],
@@ -60,8 +47,7 @@ test("the whole map fitted names every town on every screen, and the asked-for p
   }
   const drawn = named(1920, 1080, START)
   assert.ok(majors.filter((name) => drawn.has(name)).length > majors.length / 2, "most villages")
-  for (const name of ASKED)
-    assert.equal(drawn.has(name), !LEFT_OUT.has(name), `${name} at 1920x1080`)
+  for (const name of ASKED) assert.ok(drawn.has(name), `${name} at 1920x1080`)
 })
 
 test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: three times the fit at 1280 × 720 and 1280 × 800, seven times on a phone", () => {

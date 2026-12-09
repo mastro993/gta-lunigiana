@@ -8582,8 +8582,8 @@ longer lucido:
   stand on primary to residential roads). All four are left out of `map.map-test.ts`'s `VILLAGES`,
   as Bagnone's Salano and Fenale were. The other 22 of the part's villages and hamlets meet the
   check at its 80 m, Camporaghena at 60 m.
-- **The coast's part leaves Tenuta di Marinella out of the traffic's reach, takes Cà della Vacca's
-  spot from it, and crowds Colognola off the fitted full map** (issue #21). Tenuta di Marinella
+- **The coast's part leaves Tenuta di Marinella out of the traffic's reach, and takes Cà della
+  Vacca's spot from it** (issue #21). Tenuta di Marinella
   (OSM 1200249176) stands 233 m from the nearest traffic and is left out of `map.map-test.ts`'s
   `VILLAGES`; the part's 33 others meet its 80 m.
   Cà della Vacca (616625011, Fosdinovo's part's) has one kerbside spot, (−9181.1, −5934.1), 401 m
@@ -8595,11 +8595,10 @@ longer lucido:
   840 m, which the user's 1200 m gave back (issue #19), a village cap of 500 m changes neither disc,
   and a town cap of 1100 m leaves the spot the town's (0.909 against 0.911) while 1000 m cuts
   Sarzana's and Aulla's to 1,000 m; the check lists it and asserts it still has none. On the full map
-  fitted at 1920 × 1080 Colognola (a place the user asked the map to name) has no side free of the
-  villages round it, and the villages come with the zoom (3 times at 1280 × 720, 7 on a phone,
-  against 2 and 6 before the part): `worldmap.map-test.ts` asserts it still unnamed. Placing the
-  asked places before the villages with the villages' corners names it but leaves one more village
-  out (16 of 75 against 15) and overrides the user's rank (issue #22).
+  fitted at 1920 × 1080, 16 of the 75 towns and villages now come with the zoom (3 times at 1280 ×
+  720, 7 on a phone, against 2 and 6 before the part), and the places the user asked the map to
+  name are placed before the villages so that each stays named (the user's choice, issue #21:
+  placed after them, Colognola found no free side; [HUD](architecture.md#hud)).
 - **Some of Bagnone's villages are out of the traffic's reach, or have no spot.** Salano and Fenale,
   which traffic reaches, are left out of `map.map-test.ts`'s `VILLAGES`: Salano's lanes are tracks,
   which hold no kerbside spot, and Fenale's 90 m disc stands between Treschietto's and Querceta's,

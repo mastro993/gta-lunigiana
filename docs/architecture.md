@@ -2602,13 +2602,16 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   them into the margins too, the phone drew Monte Borra Grande, Cima Belfiore and Monte Tondo wholly
   outside it). Zoomed in, the frame fills the room across. The places the user asked the map to name
   (`ASKED` in `worldmap.ts`: Monzone, Equi Terme, Gragnola, Colognola, Campiglione, Viano, Vinca,
-  Ugliancaldo, Tenerano, Monte Sagro and Pizzo d'Uccello) rank between the villages and the hamlets
-  (`HAMLET − 0.5`, the user's choice on issue #22), so a hamlet or a peak among them is placed
-  before the other hamlets: Bagnone's part made the box 34.5 km tall, from 21.5, and in OSM's order
-  with the other hamlets Colognola and Campiglione found no free side at 1920 × 1080. The majors
-  among them keep their own ranks. A small screen names the rest of the places with the zoom, not
-  with smaller labels (the user's choice): the whole map fitted names every town on every screen,
-  and every village and asked-for place at 1920 × 1080 only (below). The placement lives in
+  Ugliancaldo, Tenerano, Monte Sagro and Pizzo d'Uccello) are placed with the majors, ranked
+  between the towns and the villages (`VILLAGE − 0.5`), and a hamlet's or a peak's name among them
+  may take the corners round its dot as a village's does (the user's choice on issue #21): the
+  coast's part made the box 41 km tall, and placed after the villages (`HAMLET − 0.5`, issue #22's
+  rank, when Bagnone's part made it 34.5 km, from 21.5) Colognola found no side free of the
+  villages round it at 1920 × 1080. The majors among them keep their own ranks. A small screen
+  names the rest of the places with the zoom, not with smaller labels (the user's choice): the
+  whole map fitted names every town on every screen, and every asked-for place and most villages
+  at 1920 × 1080, where 16 of the 75 towns and villages wait for the zoom since the coast's part
+  (below). The placement lives in
   `src/hud/labels.ts`, which reads no map: `worldmap.ts` hands it each place as a `Label`, its rank
   (the order labels are placed in, the player's place first), whether it is a major (the player's
   place, a town or a village) and whether it is a first (`first`: the player's place or a town), its
@@ -2640,7 +2643,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   14 villages left out and, of the asked-for places, Ugliancaldo, Campiglione and Colognola), 45 at
   1280 × 800 (119; 10 villages and the same three) and 19 on an 844 × 390 phone (25 names; 36
   villages and 9 asked-for places, Gragnola and Equi Terme among them). Zoomed on a place the fitted
-  map leaves out, 2 times at 1280 × 720 and 1280 × 800 and 6 times on the phone, the frame names it,
+  map leaves out, 3 times at 1280 × 720 and 1280 × 800 and 7 times on the phone (2 and 6 before the
+  coast's part, issue #21), the frame names it,
   each of them (`worldmap.map-test.ts` checks both, and that some are left out, so it checks
   something); headless Chrome's counts were not taken again with Bagnone's part. With Sarzana's part
   every town and village was named at 1920 × 1080 (286 names) and 1280 × 720 (190), 1280 × 800 (219)
