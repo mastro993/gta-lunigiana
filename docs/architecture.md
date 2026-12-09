@@ -702,7 +702,7 @@ Lunigiana holds 4 of its 255 tiles at the start, so the vectors of the other 251
 and the start's four hardly change as parts join (2.08 MB before Fosdinovo's part, 2.10 MB since in
 format version 6; 1.75 MB with Aulla's part in version 7, 1.76 MB with Sarzana's and Bagnone's).
 What grows with the map at the start is what the game holds whole: the global file, which gunzips to
-15,912,597 B with Comano's part, its JSON line 2,081,626 B (the build prints the roads' attributes
+15,912,262 B with Comano's part, its JSON line 2,081,803 B (the build prints the roads' attributes
 at 1,283 KB of it and the POIs at 432 KB; 15,145,031 B and 2,001,735 B with Bagnone's part, whose
 line held the roads' attributes 1.26 MB, the POIs 0.43 MB, the rail 0.14 MB and `MAP.derived` 0.09
 MB; 13,621,198 B and 1,850,520 B with Sarzana's part), and the chunk plan, 72,891 chunks (267 × 273
@@ -723,7 +723,7 @@ sections after the line and each tile's vector coordinates into a section after 
 Aulla's part the line was 892,288 B, the global file 7,690,080 B gunzipped (from 10,227,101 B) and
 the largest tile, −8_2, 499,103 B, and with Sarzana's the line is 1,850,520 B, the global file
 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B (2026-11-21), with Bagnone's 2,001,735
-B, 15,145,031 B and 562,885 B (2026-12-08), and with Comano's 2,081,626 B, 15,912,597 B and 562,794
+B, 15,145,031 B and 562,885 B (2026-12-08), and with Comano's 2,081,803 B, 15,912,262 B and 562,801
 B (2026-12-09; [map.md](map.md#a-tile)). Cesena's 4 tiles are the whole map, all in memory at once,
 so moving the vectors into them saves nothing and copies every feature into each tile it comes
 within 32 m of (a large area into all four): its download grows from 2.10 MB to 2.28 MB, and its
