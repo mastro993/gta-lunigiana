@@ -2678,6 +2678,10 @@ the pieces where tracks meet (`rail-graph.ts`).
   line's 1501392820's ends by 4.8 and 3.2 m off the service road 1501392819 at (−3269, 4488) (35
   nodes, up to 4.8 m), and in Sarzana's part the bridges over Via Ghiarettolo (186705708, 551694340)
   and Viale Amendola (377807396, 372738047). No bridge end of Cesena's or the coast's slides.
+  A bridge end the play area's outline cuts stays where it is, as a cut has no id and nothing of the
+  track lies past it in play (`keepSpans`): the coast part's mask cuts the Genova–Pisa's bridge
+  86258969 5.9 m from its end, where the SP2's road passes under it at (−6689, −11443), and the
+  bridge spans the road up to the outline (issue #21).
 - **The CTR's bridges**: where the CTR maps the ballast on a bridge (`AFE` `Sede`
   063) and OSM draws the track at grade, the piece is cut at the polygon's edges (vertices
   `afe:<way>:<n>`; a stretch under 2 m joins its neighbour) and the stretch inside is a bridge: 31
@@ -4287,7 +4291,11 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   traffic lane comes within 2.8 m of an at-grade running-track centreline at its level (within 2 m
   of the rail's bed): the ATR 220's half-width, a person's radius (0.35 m) and 1 m between them. A
   road whose verge would is given a narrower one (`verge`, both sides, 0.05 m clear); a lane that
-  would stops the build (none does). Lunigiana narrows 13 verges (5 before Aulla's part, below; the
+  would stops the build, so the conflation first pushes the vertices of a road drawn along the
+  track (not a bridge, a tunnel or a road crossing a track; never its ends or a vertex another line
+  shares) straight off it to 2.8 m + its lane offset + 0.2 m, with a vertex added where a stretch
+  between two comes nearer (`rail-roads.ts`): the Luni road 311357972 (issue #21), 640 m along the
+  Genova–Pisa 2.3–8 m from it, its lane 0.84 m from the rails at the nearest, moves up to 2 m. Lunigiana narrows 13 verges (5 before Aulla's part, below; the
   build prints them as `verges`). Three of the first five narrowed verges lie inside their
   carriageway, along the whole road: Piazza della Liberazione's walkers go 0.13 m inside its edge
   for its 44 m, Via Riolo's 0.12 m for its 182 m and a service road's by Gassano 0.15 m for its 153

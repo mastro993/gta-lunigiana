@@ -29,6 +29,7 @@ import {
   type Line,
   type Sample,
 } from "./rail-match.ts"
+import { clearRoadsOfTrack } from "./rail-roads.ts"
 import { roundCorners, smoothGap } from "./rail-smooth.ts"
 import {
   clearOfTrack,
@@ -593,10 +594,21 @@ export const conflateRail = (
     tracks.filter((t) => t.bridge !== true && t.tunnel !== true).map((t) => t.pts),
     spanReport,
   )
-  const roads = osmRoads.map((r, k) => ({
+  const placed = osmRoads.map((r, k) => ({
     ...r,
     pts: roadPts[k]!.map((v) => (v.id === undefined ? v : (moves.get(v.id) ?? v))),
   }))
+  // A road OSM draws along the track keeps its lanes clear of it (`clearRoadsOfTrack`).
+  const railIds = new Set(
+    tracks.flatMap((t) => t.pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))),
+  )
+  const clear = clearRoadsOfTrack(
+    placed,
+    tracks.filter((t) => t.bridge !== true && t.tunnel !== true).map((t) => t.pts),
+    (id) => railIds.has(id),
+    moves,
+  )
+  const roads = placed.map((r, k) => ({ ...r, pts: clear[k]! }))
   checkCrossings(tracks, roads, ctr.crossings)
   return {
     rail: splitAtJunctions(out, tracks),

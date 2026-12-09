@@ -59,7 +59,7 @@ const RAIL: ReadonlyArray<RailF> = [
 const ROADS = [
   road(10, v(500, -20, "r0"), v(500, 1, "lc"), v(500, 20, "r1")), // a level crossing on the line
   road(11, v(620, -30, "s0"), v(620, -6, "s1"), v(621, -2, "s2")), // crosses the siding 1 m from its own vertex s1
-  road(12, v(520, -30, "t0"), v(520, -8, "t1"), v(540, -8, "t2")), // a road ending short of the siding
+  road(12, v(520, -30, "t0"), v(520, -12, "t1"), v(540, -12, "t2")), // a road ending short of the siding, clear of its lane (rail-roads.ts)
   // Crosses the siding 4.2 m from its vertex u2: too far to move it there, so a new vertex is shared.
   road(13, v(470, -30, "u0"), v(470, -12, "u1"), v(480, -2, "u2"), v(485, -1.5, "u3")),
 ]
