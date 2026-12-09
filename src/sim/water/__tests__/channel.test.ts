@@ -8,7 +8,7 @@ import { segDist2 } from "../../collide.ts"
 import { atGrade, terrainZ } from "../../map/ground.ts"
 import { MAP, type Water } from "../../map/index.ts"
 import { eachTile } from "../../map/tiles.ts"
-import { bedOf } from "../channel.ts"
+import { bedOf, channelOf, STAGE } from "../channel.ts"
 import { waterIndex } from "../rivers.ts"
 import { checkBedDry } from "./rail-bed.ts"
 
@@ -101,4 +101,29 @@ test("channel: a stream of 4.4 km² in 2 m crossing the track by Monzone station
     }
   }
   assert.ok(crossings >= 2, `${crossings} crossings`)
+})
+
+// Regression (issue #21): the Magra is one OSM way of 25 m carrying 1,664 km² into a polygon 170 m
+// across, where a spate stood 5.46 m deep and flooded the Ponte della Colombiera.
+test("channel: a river's depth and speed read its flow width (`span`) where a polygon draws it wider than `w`, never its line's", () => {
+  const river = {
+    id: 1,
+    kind: "river",
+    w: 25,
+    bed: 13.5,
+    depth: 2,
+    pts: [0, 0, 100, 0, 200, 0],
+    z: [10, 9.9, 9.8],
+    area: [1000, 1000, 1000],
+    floor: [8, 7.9, 7.8],
+  }
+  const line = channelOf(river),
+    wide = channelOf({ ...river, span: [25, 170, 170] })
+  assert.equal(wide.stage[0], line.stage[0])
+  // Depth goes as (1/width)^STAGE, the speed as the discharge over width and depth: the same flow.
+  assert.ok(Math.abs(wide.stage[1]! / line.stage[1]! - Ops.pow(25 / 170, STAGE)) < 1e-9)
+  assert.ok(
+    Math.abs(wide.speed[1]! * 170 * wide.stage[1]! - line.speed[1]! * 25 * line.stage[1]!) < 1e-9,
+  )
+  assert.deepEqual(Array.from(wide.bed), Array.from(line.bed))
 })

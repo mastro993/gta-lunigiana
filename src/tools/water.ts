@@ -337,8 +337,10 @@ export const AREA_STEP = 0.1
 /**
  * Output polyline of a water profile: every OSM vertex plus the samples that keep the dips under
  * decks and culverts, the two either side of a step of the catchment area `area` (per sample) of
- * AREA_STEP or more, and those `near` the track (which `bedOf` lowers the bed at), and the sample
- * each is. A stream starting 7 m from the canal it takes its water from (OSM leaves them unjoined)
+ * AREA_STEP or more, those `near` the track (which `bedOf` lowers the bed at), the two either side
+ * of where the line crosses a river polygon's outline (`inside`: the flow width `Water.span` is read
+ * at the vertices, and a vertex far from the edge would stretch the polygon's width over the way
+ * to it), and the sample each is. A stream starting 7 m from the canal it takes its water from (OSM leaves them unjoined)
  * read 0 km² at its third vertex and 1.89 at its mouth 540 m on, where the D8 had brought the
  * canal's water in 20 m from its head: lines between vertices spread the step over the segment. A
  * 5 m ditch by Luni station with one vertex 5.0 m from the rail and the next 5.6 m kept the bed
@@ -349,6 +351,7 @@ export const waterLine = (
   p: Profile,
   area: ArrayLike<number> = [],
   near: (x: number, y: number) => boolean = () => false,
+  inside: (x: number, y: number) => boolean = () => false,
 ): { pts: Array<V>; z: Array<number>; keep: Array<number> } => {
   const vertexAt = new Map(p.vertexSample.map((k, v) => [k, pts[v]!]))
   const keep = new Set(keepSamples(p, p.vertexSample, LINE_TOL))
@@ -358,6 +361,11 @@ export const waterLine = (
       keep.add(k)
     }
   for (let k = 0; k < p.x.length; k++) if (near(p.x[k]!, p.y[k]!)) keep.add(k)
+  for (let k = 1; k < p.x.length; k++)
+    if (inside(p.x[k - 1]!, p.y[k - 1]!) !== inside(p.x[k]!, p.y[k]!)) {
+      keep.add(k - 1)
+      keep.add(k)
+    }
   const kept = [...keep].sort((a, b) => a - b)
   return {
     pts: kept.map((k) => vertexAt.get(k) ?? { x: p.x[k]!, y: p.y[k]! }),
