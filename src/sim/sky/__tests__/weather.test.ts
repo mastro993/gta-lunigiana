@@ -103,8 +103,8 @@ test("a new game: clear and calm at the clear regime's targets with its weather 
   assert.deepEqual(october.plan, calmPlan(OCTOBER))
   // The season's line, none where it stands SNOW_REACH or more over the map's top: no face of the map holds snow there. On
   // 1 October it stands far over any; on 22 October (2222 m) it stands within reach of the top since Fivizzano's crest (1856 m)
-  // joined lucido's (1799 m), and the top is now Monte La Nuda's 1894.9 m, beyond the play area (Bagnone's part), whose
-  // steepest north faces may hold some.
+  // joined lucido's (1799 m), and the top is now the Alpe di Succiso's 2018.3 m, beyond the play area in Emilia (Comano's
+  // part, issue #23), whose steepest north faces hold some.
   const top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10,
     season = (t: number) => (seasonSnowLine(t) >= top + SNOW_REACH ? NO_SNOW : seasonSnowLine(t))
   const first = utc(2026, 10, 1, 6)
@@ -487,8 +487,9 @@ test("local: snow lies lower on north faces and higher on south ones, and none o
 
 test("ground: the season's snow on the map's highest north faces lasts while its line stands within SNOW_REACH over the top, and goes past it", () => {
   // The last morning of the autumn the season's line stands over the map's top, and so still within reach of its steepest snowy
-  // north faces: 1 November over 1856 m until Bagnone's part, whose strip beyond the border gives the top Monte La Nuda's 1894.9 m
-  // (at (8588, 13284), in tile 4_6) and puts that morning on 31 October. The line falls 34 m a day then.
+  // north faces: 1 November over 1856 m until Bagnone's part, whose strip beyond the border gave the top Monte La Nuda's 1894.9 m
+  // (at (8588, 13284), in tile 4_6) and put that morning on 31 October; Comano's part's tiles beyond the border give it the Alpe
+  // di Succiso's 2018.3 m (at (5244, 19000)) and put it on 28 October (2019.6 m that morning). The line falls 34 m a day then.
   const top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10
   let t = utc(2026, 10, 1, 7)
   while (fresh(t + DAY).snowLine > top) t += DAY
