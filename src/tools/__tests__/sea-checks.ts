@@ -1,6 +1,6 @@
-// The checks of the sea a built map holds, on its joined whole, which the coast test region's
-// (coast-sea.map-test.ts, issue #13) and Lunigiana's, the Gulf of La Spezia beyond Sarzana's part
-// (water-areas.map-test.ts, issue #20), share: every node of its areas under 0 m but where the shore
+// The checks of the sea a built map holds, on its joined whole or window, which the coast's
+// (coast-sea.map-test.ts, issue #13) and Lunigiana's whole sea's (water-areas.map-test.ts, issues
+// #20 and #21) share: every node of its areas under 0 m but where the shore
 // holds it, and its floor on Regione Liguria's survey of it.
 import assert from "node:assert/strict"
 
