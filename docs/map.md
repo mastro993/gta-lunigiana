@@ -1,11 +1,11 @@
 # The map
 
 `pnpm map` runs `src/tools/build-map.ts`. It turns the pinned inputs in `data/raw` into the default
-Lunigiana map of its seven parts, lucido, fivizzano, fosdinovo, aulla, sarzana, bagnone and comano
-([section 2](#2-projection-and-play-area-geometryts-play-areats)): the global file
-`src/sim/map/monzone.bin` (4.01 MB), 255 tiles of 2 km in `src/sim/map/monzone/` (92.2 MB in all,
+Lunigiana map of its eight parts, lucido, fivizzano, fosdinovo, aulla, sarzana, bagnone, comano and
+coast ([section 2](#2-projection-and-play-area-geometryts-play-areats)): the global file
+`src/sim/map/monzone.bin` (4.90 MB), 276 tiles of 2 km in `src/sim/map/monzone/` (98.1 MB in all,
 the largest 0.56 MB; see [Map files](#map-files)) and, beside the tiles, the full map's picture
-`overview.png` (8.50 MB; [The overview](#the-overview)). The build is deterministic (gunzipped, its
+`overview.png` (7.51 MB; [The overview](#the-overview)). The build is deterministic (gunzipped, its
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
 compressed bytes; the overview's pixels are the same everywhere, its compressed bytes likewise with
@@ -6038,8 +6038,10 @@ build `2a5ab9f9a30fe3b8` (2026-12-09; the tiles' sea is the region's to the node
 - the shore's ground: `floorBeaches` (`water-areas.ts`, in the tile pass's first carving, after
   the sea is carved and before the beds) lifts every node a sand or pebble area's cells touch,
   but the sea's, to the beach face's height at its distance from the shore, 0 m at the waterline to
-  0.6 m 7.5 m in (the mirror of the sea's shoreface), and holds the ground of a sand area within
-  200 m of the shore to 3 m; `water-areas.test.ts` checks it on a synthetic beach and a dune, red
+  0.6 m 7.5 m in (the mirror of the sea's shoreface), and trims the ground of a sand area within
+  200 m of the shore to 3 m where it stands at most 1 m over that (a dune's crest; steeper ground
+  under a sand polygon, such as the coves round Lerici, where the first build, without the 1 m,
+  moved 60 nodes 2–9 m, is a slope the polygon overruns and keeps its height); `water-areas.test.ts` checks it on a synthetic beach and a dune, red
   with the lift removed. Beyond 200 m of the shore the lift is 0 m, which no inland sand or gravel lies under, and
   the cap does not reach it.
 
@@ -8160,8 +8162,8 @@ longer lucido:
   down to −1.05 m and the dunes and the bathing establishments' terraces 40–150 m back up to 3.6 m
   (277 of the beaches' 12,377 sand cells under 0 m and 209 over 3 m before `floorBeaches`:
   [Checks and tools](#checks-and-tools)). The build lifts the ground under every sand and pebble
-  area to the beach face (0 m at the waterline to 0.6 m 7.5 m in) and holds sand within 200 m of
-  the shore to 3 m: the wet band at the 4 m grid is one cell wide (95 sand cells wet in 12,377, 0.8
+  area to the beach face (0 m at the waterline to 0.6 m 7.5 m in) and trims sand within 200 m of
+  the shore to 3 m where it stands under 4 m: the wet band at the 4 m grid is one cell wide (95 sand cells wet in 12,377, 0.8
   % against 3.3 % on the test region), and the road claims over the beach keep 25 cells at
   3.05–3.25 m, which the check excuses. Ameglia's pontoon 1382979303 cannot be walked onto (its
   end stands 2 m short of the bank, [Checks and tools](#checks-and-tools)).
