@@ -323,7 +323,14 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   Sarzana's, 2,642 within 100 m of a new seam, with 503 land-cover cells, 494 of them in Bagnone's
   part). Keep that list true when a part shows more, and treat any other move as a bug, since a
   part's data reaches the earlier parts only across the seams and through the z of the lines it
-  makes whole. A line's core width never moves the ground: each piece is cored at its own width
+  makes whole, and through the order the profiles fit their chains in: `grown()` in `profiles.ts`
+  fits the longest chain touching a node an earlier one set, so a line made whole (Pontremoli's A15,
+  SS62, SP di Tresana and Pontremolese) fits earlier and moves the junction z of chains it never
+  touches, Sarzana's at Santo Stefano di Magra and Vezzano 9–15 km south (1,531 of Sarzana's and
+  1,728 of Aulla's nodes moved by the part's presence, up to 2.7 m but 13 single nodes at a core's
+  edge at 7.4 m; the rest by rules every map shares: `easeBends` 86 nodes by 0.2 m, the walker's
+  reach of `deckUnder` 13; traced on 2026-12-09 by comparing the two builds' fit order). A line's
+  core width never moves the ground: each piece is cored at its own width
   (`Spec.w` in `profiles.ts`), not its chain's widest, so a part that joins a wider piece onto a
   chain leaves the ground along the rest of it as it was. Cored at the widest, Fosdinovo's 8.4 m
   519669896 widened the Strada comunale per Campo Cecina's core from 5.55 to 6.5 m a side as far
