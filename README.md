@@ -123,6 +123,14 @@ Comano's part runs from the Taverone's valley north of Fivizzano's part and east
 - **The torrents**: the Taverone from its heads, and the Rosaro's
 - **The roads**: the SS 665 up to the Lagastrello, with its tunnel, the SS63 to the Cerreto and the SP58 to Crocetta; no railway
 
+The coast's part (issue #21) runs from Punta Bianca round the Magra's mouth to Luni's hills, south of Fosdinovo's and Sarzana's parts. It includes:
+
+- **The mouth of the Magra**: Bocca di Magra with the Roman villa, Fiumaretta, and the Foce del Magra between the jetties' heads
+- **The headland**: Montemarcello's lanes in stone with the Torre di Montemarcello, Ameglia's ring borgo on its castle hill, Cafaggio and Zanego, and Punta Bianca at its tip
+- **The beaches**: Marinella di Sarzana and Luni Mare
+- **Roman Luni**: the Capitolium, the forum, the museum and the theatre, a landmark of its own beside Portonetti, Provasco and Dogana
+- **The hills**: Castelnuovo Magra's long borgo and the Castello dei Vescovi di Luni, Molicciara, Ortonovo's ring on its hilltop, Nicola, Isola and Fontia, with Monte Bandita, 572 m, on the Carrara ridge
+
 Roads, rivers, woods and place names come from OpenStreetMap, and so does the railway, moved onto the surveyed track centrelines of Regione Toscana’s 1:2000 technical map (2019). That map also gives the buildings (with their surveyed eave heights), road widths and surfaces, the station platforms, and the old sidings and Gragnola’s loop as they lie, where its sheets map the ground (OpenStreetMap’s buildings fill in elsewhere); its 2009 edition gives the buildings and road surfaces of the Carrara side, Castelpoggio's included, Regione Toscana’s 1:2000 topographic database (2011) those of Minucciano and Giuncugnano, and Regione Liguria's 1:5000 topographic database (NC5) those of Liguria: Sarzana, Santo Stefano di Magra, Vezzano Ligure, Arcola, Bolano and Castelnuovo Magra, and the edges of Follo, Lerici, Luni, La Spezia and Calice al Cornoviglio. The terrain comes from Regione Toscana’s 1 m LiDAR surveys (2010, 2012, and from Aulla down the Magra the flight of 28 October 2011, three days after the flood, before 2010's), and where no flight covers it from its 2021 surface model on open ground, the 10 m terrain models of Massa-Carrara and Lucca and, in Liguria, Regione Liguria's 5 m terrain model (2023), over half of Sarzana's part, bent to meet them, and the bare rock, pastures and quarries from its land-cover map (2019) and, in Liguria, Regione Liguria's land-use map (2025), which also give the woods' types (broadleaf, conifer, mixed), the woods OpenStreetMap lacks, and the olive groves and vineyards on the hills. Each tree's species (chestnut, oak, beech, conifer or pine) is drawn from its wood's type, its height and the way its slope faces, by the shares of Regione Toscana's forest inventory; the olive groves grow olives in rows.
 
 ## Screenshots of the Valle del Lucido
