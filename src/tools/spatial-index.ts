@@ -6,6 +6,7 @@
 
 import { segD2, segT } from "../sim/collide.ts"
 import type { V } from "./geometry.ts"
+import { unmapped } from "./unmapped.ts"
 
 interface Buffered<T> {
   readonly ax: number
@@ -19,14 +20,14 @@ interface Buffered<T> {
 /** `a` with room for `n` values, its values kept: itself, or a copy twice as long or more. */
 const roomF64 = (a: Float64Array<ArrayBuffer>, n: number): Float64Array<ArrayBuffer> => {
   if (n <= a.length) return a
-  const b = new Float64Array(Math.max(n, 2 * a.length))
+  const b = unmapped(Float64Array, Math.max(n, 2 * a.length))
   b.set(a)
   return b
 }
 /** `roomF64` for an Int32Array. */
 const roomI32 = (a: Int32Array<ArrayBuffer>, n: number): Int32Array<ArrayBuffer> => {
   if (n <= a.length) return a
-  const b = new Int32Array(Math.max(n, 2 * a.length))
+  const b = unmapped(Int32Array, Math.max(n, 2 * a.length))
   b.set(a)
   return b
 }

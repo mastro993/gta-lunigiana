@@ -31,7 +31,9 @@ import {
   slotOf,
   type Grid,
   type Span,
+  windowBuffer,
 } from "./terrain.ts"
+import { unmapped } from "./unmapped.ts"
 import { carveAreas, raiseAreas, seaNodes, waterNodes, type CarvedArea } from "./water-areas.ts"
 import { carveAll } from "./water.ts"
 
@@ -84,10 +86,11 @@ interface GridInput {
  */
 export const uncarvedGrid = (dem: Dem): Grid => {
   const lattice = gridLattice()
-  const uncarved: Grid = { ...lattice, z: new Float64Array(lattice.cols * lattice.rows) }
+  const uncarved: Grid = { ...lattice, z: unmapped(Float64Array, lattice.cols * lattice.rows) }
+  const buffer = windowBuffer()
   for (const { span } of gridTiles(lattice)) {
     const { i0, j0, cols, rows } = span
-    const win = dem.grid(span)
+    const win = dem.grid(span, buffer(cols * rows))
     for (let r = 0; r < rows; r++)
       uncarved.z.set(win.z.subarray(r * cols, (r + 1) * cols), (j0 + r) * lattice.cols + i0)
   }
@@ -160,7 +163,7 @@ export const tileByTile = (
   const grid: DmGrid = { ...lattice, dm: new Int16Array(size) }
   // Which nodes are listed and which of them the sea's, in one byte a node, not an array each (73 MB
   // apiece on Lunigiana's grid with Bagnone's part).
-  const listed = new Uint8Array(size)
+  const listed = unmapped(Uint8Array, size)
   const isWet = wetOf(water, decks, lattice.cell)
   const limits = bedLimits(lattice, rail, levels)
   const moved = new Map<number, number>()
@@ -180,14 +183,21 @@ export const tileByTile = (
     }
   })
   const perched = wp.map((p) => new Float64Array(p.x.length))
+  // The windows' nodes: one buffer for the tile's and one for a claim's box, which are held at once.
+  const tileBuffer = windowBuffer(),
+    boxBuffer = windowBuffer()
   /**
    * The window `span` of the grid carved and `written` claimed: the water areas, what is raised and
    * the beds first (`firstCarving`), the claims (never on the water), then the water areas and the
    * beds again under the water kept below the decks.
    */
-  const carved = (span: Span, written: ReadonlyArray<Claim>) => {
+  const carved = (
+    span: Span,
+    written: ReadonlyArray<Claim>,
+    buffer: (n: number) => Float64Array,
+  ) => {
     const { i0, j0, cols, rows } = span
-    const win: Grid = { ...lattice, z: new Float64Array(cols * rows), span }
+    const win: Grid = { ...lattice, z: buffer(cols * rows), span }
     for (let r = 0; r < rows; r++) {
       const n = (j0 + r) * lattice.cols + i0
       win.z.set(uncarved.z.subarray(n, n + cols), r * cols)
@@ -223,7 +233,7 @@ export const tileByTile = (
   const floors = new Map<number, number>()
   for (const tile of gridTiles(lattice)) {
     const { i0, j0, cols, rows } = tile.span
-    const { win, owner, protect } = carved(tile.span, claims),
+    const { win, owner, protect } = carved(tile.span, claims, tileBuffer),
       wet = seaNodes(win, areas)
     const own = samples.get(tile.key) ?? []
     for (let m = 0; m < own.length; m += 2) {
@@ -240,7 +250,7 @@ export const tileByTile = (
         jb = Math.min(j0 + rows - 1, Math.floor((y1 - lattice.y0) / lattice.cell))
       if (ia > ib || ja > jb) continue
       const span = { i0: ia, j0: ja, cols: ib - ia + 1, rows: jb - ja + 1 },
-        without = carved(span, others)
+        without = carved(span, others, boxBuffer)
       finished(without.win, without.owner, without.protect)
       for (let j = ja; j <= jb; j++)
         for (let i = ia; i <= ib; i++) {
