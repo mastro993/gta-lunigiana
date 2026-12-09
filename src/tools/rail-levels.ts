@@ -9,7 +9,7 @@ import type { RailF, RoadF, WaterF } from "./features.ts"
 import { along, arcLengths, boxesMeet, crossings, lineBox, type V } from "./geometry.ts"
 import type { Limit } from "./junction-reach.ts"
 import type { Profile } from "./profile-fit.ts"
-import type { Bound } from "./profiles.ts"
+import { type Bound, ROAD_PASSES } from "./profiles.ts"
 import { DECK, naturalAt } from "./road-levels.ts"
 
 /** What the bounds are read from: the rail, the roads, the water with its surface profiles, the uncarved ground, and each profiled line's z at arc length s. */
@@ -152,12 +152,14 @@ export const railLevels = ({ allRail, roads, water, wp, ground, zAt }: LevelsInp
    * The levels each road's fit keeps from the rail, by road, once the rail is profiled: what a
    * junction on a road not yet fitted keeps within reach of (`Graded.limits` in junction-reach.ts).
    * A road under a rail bridge, or in a tunnel under the rail, keeps its clearance at the crossing;
-   * a road bridge over the rail keeps UNDER_ROAD over it at both its ends, where its fit holds the
-   * bound (`Bound` in profiles.ts) and the deck runs straight between them. Without them, a junction
-   * a road fitted before the bridge set at the ground there was a pin the bridge's own fit could not
-   * raise: a oneway fitted before it by Pontremoli's station set the west end of Via Ai Cappuccini's
-   * bridge 285979342 at 236.9 m on the bank of the tracks' cutting, and the deck stood 3.42 m over
-   * the rail.
+   * a road bridge over the rail, at each of its ends, UNDER_ROAD over the rail less what the deck may
+   * fall from the crossing to that end at its class's grade (ROAD_PASSES), so an end rises only where
+   * the deck could not clear the rail from it. Without them, a junction a road fitted before the
+   * bridge set at the ground there was a pin the bridge's own fit could not raise: a oneway fitted
+   * before it by Pontremoli's station set the west end of Via Ai Cappuccini's 16.9 m bridge
+   * 285979342, 4.9 m from the rail, at 236.9 m on the bank of the tracks' cutting, and the deck stood
+   * 3.42 m over the rail. Held at the full clearance at both ends, Cesena's Viadotto John Fitzgerald
+   * Kennedy, which cleared the rail, rose 4.4 m.
    */
   const roadLimits = (): Map<Linear, Array<Limit>> => {
     const out = new Map<Linear, Array<Limit>>()
@@ -165,8 +167,11 @@ export const railLevels = ({ allRail, roads, water, wp, ground, zAt }: LevelsInp
     for (const { rl, rd, c, clear } of railRoad)
       add(rd, { s: c.sb, z: zAt(rl, c.sa) - clear, kind: "max" })
     for (const { rl, rd, c } of roadRail) {
-      const z = zAt(rl, c.sa) + UNDER_ROAD
-      for (const s of [0, arcLengths(rd.pts).at(-1)!]) add(rd, { s, z, kind: "min" })
+      const z = zAt(rl, c.sa) + UNDER_ROAD,
+        grade = ROAD_PASSES.find((p) => (p.classes as ReadonlyArray<string>).includes(rd.cls))
+      if (grade === undefined) continue
+      for (const s of [0, arcLengths(rd.pts).at(-1)!])
+        add(rd, { s, z: z - grade.grade * Math.abs(s - c.sb), kind: "min" })
     }
     return out
   }
