@@ -9,7 +9,16 @@ import { ringBox } from "../geometry.ts"
 import { resample } from "../profile-fit.ts"
 import { PIER_DECK, pierDeck } from "../shore.ts"
 import { type CarvedArea, stillLevel } from "../water-areas.ts"
-import { BRIDGE_CLEAR, capUnderDecks, dropPerched, PERCH, waterProfiles } from "../water.ts"
+import {
+  AREA_STEP,
+  BRIDGE_CLEAR,
+  capUnderDecks,
+  dropPerched,
+  PERCH,
+  trackNear,
+  waterLine,
+  waterProfiles,
+} from "../water.ts"
 
 /** A stream east along y = 0 for 100 m, its surface 99.75 m over ground carved down to 90 m. */
 const STREAM: WaterF = {
@@ -440,4 +449,42 @@ test("capUnderDecks: a pier's deck keeps the water under it at the level the dec
   bridge.s.forEach((s, k) => {
     if (s >= 97) assert.equal(bridge.z[k], 99.25, `under a bridge and ${s} m down the river`)
   })
+})
+
+// Regression (issue #21): the coast's Fosso degli Stagni starts 7 m from the canal it takes its water
+// from, which OSM leaves unjoined: it read 0 km² at its third vertex and 1.89 at its mouth 540 m on,
+// where the D8 had brought the canal's water in 20 m from its head.
+test("waterLine: the samples either side of a step of the catchment area are kept, the rest of a straight line is not", () => {
+  const [p] = waterProfiles([STREAM], () => 100)
+  const n = p!.x.length
+  // 0.01 km² from the head, 1.89 from the 11th sample on.
+  const area = Float64Array.from({ length: n }, (_, k) => (k < 10 ? 0.01 : 1.89))
+  assert.ok(1.88 >= AREA_STEP)
+  const line = waterLine(STREAM.pts, p!, area)
+  assert.deepEqual(line.keep, [0, 9, 10, n - 1])
+  assert.deepEqual(waterLine(STREAM.pts, p!).keep, [0, n - 1])
+  assert.deepEqual(
+    waterLine(
+      STREAM.pts,
+      p!,
+      Float64Array.from({ length: n }, (_, k) => 0.01 + 0.001 * k),
+    ).keep,
+    [0, n - 1],
+  )
+})
+
+test("waterLine: the samples within reach of the track are kept, and trackNear finds the track on the ground or a bridge, not a tunnel", () => {
+  const [p] = waterProfiles([STREAM], () => 100)
+  const near = trackNear([
+    { pts: [50, -20, 50, 20], tunnel: false },
+    { pts: [10, -20, 10, 20], tunnel: true },
+  ])
+  assert.equal(near(53, 0, 5), true)
+  assert.equal(near(56, 0, 5), false)
+  assert.equal(near(12, 0, 5), false)
+  const line = waterLine(STREAM.pts, p!, [], (x, y) => near(x, y, 5))
+  assert.deepEqual(
+    line.keep.map((k) => p!.x[k]!),
+    [0, 46, 48, 50, 52, 54, 100],
+  )
 })

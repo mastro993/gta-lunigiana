@@ -19,7 +19,7 @@ import { Ops } from "@typeonce/ritmo-math"
 import { segDist2, staticGrid } from "../collide.ts"
 import { atGrade, terrainZ } from "../map/ground.ts"
 import { MAP, type Water } from "../map/index.ts"
-import { reachOf } from "../map/kinds.ts"
+import { PLAIN, reachOf, TRACK } from "../map/kinds.ts"
 
 /** Jarrett's n = 0.39 S^0.38 R^−0.16 folded into Manning's V = R^(2/3) S^(1/2) / n: V = R^DEPTH S^GRADE / ROUGH. */
 const ROUGH = 0.39,
@@ -31,8 +31,10 @@ const GRADES = { min: 0.002, max: 0.052 } as const
 const ON_ROAD = 0.03
 /** Half-width of the grade window along the water, m: bridge caps and culvert dips are local. */
 const GRADE_WINDOW = 40
-/** Half the rail bed's width, m (the map build profiles the track 4 m wide): water this near its centreline would stand on it. */
-const TRACK = 2
+/** The 30 years' highest flow of the model's weather, m³/s per km² (357 m³/s at the Soliera gauge, 208 km²): the track's culverts carry it. */
+const FLOOD = 1.72
+/** How far under the rail's centreline its bed's edge, 2 m off it, stands at most, m (the 99th percentile of the track on the ground: 0.31 m). */
+const SHOULDER = 0.3
 
 /** Every segment of track on the ground or on a bridge (`MAP.rail`; a tunnel's runs deep under the stream), flat (ax, ay, bx, by, its bed's z at a, at b). */
 const track = MAP.rail.flatMap((piece) =>
@@ -117,30 +119,59 @@ const zAlong = (s: Float64Array, z: ArrayLike<number>, at: number): number => {
  * the water's surface (the carve's own gravel stands at most `depth`/4 over it: a road's fill over
  * the channel, or the bank the 4 m grid reads under a narrow stream's line, 9 of Lunigiana's 1,164
  * such vertices lying 13–506 m from any road or track), and under the track no higher than that
- * nor `depth` under the rail bed. It reads the terrain along the whole water, so the build bakes it
- * into the map (`Water.floor`), which `channelOf` reads; `bake.map-test.ts` checks it is current.
- * A stream beside a road on the plain below Arcola (373093516) ran under the road's fill, its bed
- * that fill 1.2–2.5 m over its surface, and a spate stood on the verge of the bridge 373320292.
+ * nor the deeper of `depth` and the record flood's (`FLOOD`, and the 0.3 m the bed's edge stands under its centreline) under the rail bed. It reads the
+ * terrain along the whole water, so the build bakes it into the map (`Water.floor`), which
+ * `channelOf` reads; `bake.map-test.ts` checks it is current. A stream beside a road on the plain
+ * below Arcola (373093516) ran under the road's fill, its bed that fill 1.2–2.5 m over its surface,
+ * and a spate stood on the verge of the 6 m bridge 373320292 over it. A ditch by Luni station
+ * (503040141) drains 4.4 km², 2 m wide: its record flood stands 1.87 m deep, 0.5 m over its culvert
+ * `depth` (1 m) under the rail bed, and stood on the track.
+ * On the plain (`PLAIN`) the 4 m grid holds a narrow channel up to 0.8 m off its surface, so a bed
+ * read off it rose downstream by up to 0.5 m: where the surface falls (a dip under a road or a
+ * bridge, and the way back up, are left as they are) no bed stands over the one upstream of it,
+ * and the water falls to the sea in a spate as at the mean flow, where its level is the bed's
+ * plus the depth.
  */
 export const bedOf = (water: Water | Omit<Water, "floor">): Array<number> => {
   const { pts, z } = water,
     // A vertex this near a track's centreline holds water out onto its rail bed.
-    nearTrack = TRACK + reachOf(water)
-  return Array.from(z, (zi, i) => {
+    nearTrack = TRACK + reachOf(water),
+    { stage } = stagesOf(water)
+  // The vertices whose bed is the terrain's, where the surface is not in a dip: a bed set by a
+  // culvert under a road or a deck, or by the rail, is theirs, and so is a dip's, where the surface
+  // stands over a later vertex's: the least bed upstream is not.
+  const free = z.map(() => true)
+  let highest = -Infinity
+  for (let i = z.length - 1; i >= 0; i--) {
+    free[i] = highest <= z[i]!
+    highest = Math.max(highest, z[i]!)
+  }
+  const bed = Array.from(z, (zi, i) => {
     const x = pts[2 * i]!,
       y = pts[2 * i + 1]!,
       under = terrainZ(x, y)
-    const bed =
-      atGrade(x, y) > under + ON_ROAD || under > zi + water.depth / 2 ? zi - water.depth / 2 : under
+    const culvert = atGrade(x, y) > under + ON_ROAD || under > zi + water.depth / 2
     const rail = railBedNear(x, y, nearTrack)
-    return rail === undefined ? bed : Math.min(bed, zi - water.depth / 2, rail - water.depth)
+    if (culvert || rail !== undefined) free[i] = false
+    const bed = culvert ? zi - water.depth / 2 : under
+    return rail === undefined
+      ? bed
+      : Math.min(
+          bed,
+          zi - water.depth / 2,
+          rail - Math.max(water.depth, stage[i]! * Ops.pow(FLOOD, STAGE) + SHOULDER),
+        )
   })
+  let least = Infinity
+  z.forEach((zi, i) => {
+    if (zi < PLAIN && free[i]) bed[i] = least = Math.min(bed[i]!, least)
+  })
+  return bed
 }
 
-/** The channel of `water`: grades over ±GRADE_WINDOW m of its surface, its bed (baked: `bedOf`), and its depth and speed per unit discharge. */
-export const channelOf = (water: Water): Channel => {
-  const { pts, z, w, area } = water,
-    n = pts.length / 2
+/** The grade (the surface's fall over ±GRADE_WINDOW m, as a share) and the depth at 1 m³/s per km² (`stage` × q^STAGE) of `water` per vertex. */
+const stagesOf = ({ pts, z, w, area }: Omit<Water, "floor">) => {
+  const n = pts.length / 2
   const s = new Float64Array(n)
   for (let i = 1; i < n; i++)
     s[i] = s[i - 1]! + Ops.hypot(pts[2 * i]! - pts[2 * i - 2]!, pts[2 * i + 1]! - pts[2 * i - 1]!)
@@ -154,10 +185,16 @@ export const channelOf = (water: Water): Channel => {
     const held = Math.min(GRADES.max, Math.max(GRADES.min, g))
     return Ops.pow((ROUGH * area[i]!) / (w * Ops.pow(held, GRADE)), STAGE)
   })
+  return { grade, stage }
+}
+
+/** The channel of `water`: grades over ±GRADE_WINDOW m of its surface, its bed (baked: `bedOf`), and its depth and speed per unit discharge. */
+export const channelOf = (water: Water): Channel => {
+  const { grade, stage } = stagesOf(water)
   return {
     grade,
     bed: Float64Array.from(water.floor),
     stage,
-    speed: Float64Array.from(stage, (k, i) => (k > 0 ? area[i]! / (w * k) : 0)),
+    speed: Float64Array.from(stage, (k, i) => (k > 0 ? water.area[i]! / (water.w * k) : 0)),
   }
 }
