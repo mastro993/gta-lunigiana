@@ -2867,9 +2867,11 @@ the pieces where tracks meet (`rail-graph.ts`).
   `onLine` in `railway.ts` gives `layRailway`'s answer from the vertices) move away from the nearest
   track point, square to the track, by the shortfall to 3.0 m (`MARGIN` 0.2 m: the shipped
   coordinates are rounded to 0.1 m), both ends of the segment by its greatest shortfall; a vertex
-  two roads share moves with both (up to 8 rounds; the clearance rule's throw guards what is
+  two roads share moves with both, whatever the other's class (a path, track or private road
+  holding the vertex follows it: the graph and the profile chains join by the vertex, so a road left
+  at the old spot would split its node; up to 8 rounds; the clearance rule's throw guards what is
   left). What the clearance rule and the graph leave alone
-  stays: paths, tracks and private roads; a lane on a platform; a lane over 2 m (`LEVELS`) above or
+  stays: paths, tracks and private roads (never moved on their own); a lane on a platform; a lane over 2 m (`LEVELS`) above or
   under the track's ground on the DTM (a bridge over a cutting); a level crossing's box (15 m
   from its nodes, on its road or within its verges) and a road meeting the rail, at a node or
   across it over a tunnel or under a bridge, within 15 m of the meeting (its vertices there stay);
@@ -6560,7 +6562,7 @@ guards) ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catch
 close tracks, a narrow one and one no edge of which comes within 2.2 m of a track walkways, and
 leaves out the ground far under a platform's top; `railway.test.ts` checks the speed limits,
 crossing boxes and stations; `rail-clear.test.ts` narrows a verge beside a track, leaves one at
-another level, in a box or on a platform alone, and throws for a lane; `road-off-track.test.ts` moves a road out to the clearance and leaves one clear, on a platform, over a tunnel, at another level, at a level crossing, a path or a dead end's tip on the track alone, and moves a bridge's end at grade but not its deck.
+another level, in a box or on a platform alone, and throws for a lane; `road-off-track.test.ts` moves a road out to the clearance, takes every road sharing its vertices along (a footway and a private road too), and leaves one clear, on a platform, over a tunnel, at another level, at a level crossing, a path or a dead end's tip on the track alone, and moves a bridge's end at grade but not its deck.
 `src/sim/map/__tests__/railway.map-test.ts` checks `MAP.railway`, per line: each line runs terminal
 to terminal or to its terminus, its pieces sharing their end vertices bit-identically, every running
 piece on one (today the seven: Lucca–Aulla from the outline at Pieve San Lorenzo to its terminus at

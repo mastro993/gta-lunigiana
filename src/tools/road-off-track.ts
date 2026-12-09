@@ -71,10 +71,11 @@ const meetsRail = (
  * or in a tunnel, and `ground` the terrain's height, which stands in for the levels the profiles
  * settle later. A lane too near moves its segment's two vertices away from the track by the
  * segment's greatest shortfall (and MARGIN), along the line from the nearest track point to the
- * road's middle; vertices two roads share move together. What the clearance rule and the graph
- * leave alone stays: roads that are no traffic's (paths, tracks, private roads), a lane on a
- * platform (`platforms`: rings, outer first), a lane over LEVELS above or under the track's
- * ground, a dead end's tip on the track (the graph drops it), a level crossing's box, and a road
+ * road's middle; vertices two roads share move together, whatever the other's class (a path, track
+ * or private road holding a moved vertex follows it). What the clearance rule and the graph leave
+ * alone stays: roads that are no traffic's (paths, tracks, private roads: never moved on their
+ * own), a lane on a platform (`platforms`: rings, outer first), a lane over LEVELS above or under
+ * the track's ground, a dead end's tip on the track (the graph drops it), a level crossing's box, and a road
  * meeting the rail within BOX_REACH of the meeting (its vertices there stay put). A bridge or
  * tunnel is checked within RAMP of its ends alone, and only its end vertex moves. Returns the
  * roads it moved.
@@ -240,9 +241,10 @@ export const moveOffTrack = (
       }
       return moved
     }
-    for (const i of candidates)
-      if (roads[i]!.pts.some((v) => shifts.has(keyOf(v))))
-        roads[i] = { ...roads[i]!, pts: roads[i]!.pts.map(placed) }
+    // Every road holding a shifted vertex follows it, whatever its class: the graph and the profile
+    // chains join roads by the vertex's id, and a road left at the old spot would split the node.
+    for (const [i, r] of roads.entries())
+      if (r.pts.some((v) => shifts.has(keyOf(v)))) roads[i] = { ...r, pts: r.pts.map(placed) }
   }
   return roads.flatMap((r, i) => {
     if (r.pts === original[i]) return []
