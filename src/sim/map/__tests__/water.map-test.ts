@@ -575,11 +575,26 @@ test("water: Lago Paduli, Lago Padule, Lago Lungo and Lago Squincio stand at one
 // Regression: the Torrente Dorgia's 1.8 km² came in over the west edge in OFF_MAP, though no piece
 // of it is in play (it runs down La Spezia's side to the gulf), so the build added it nowhere and
 // nothing failed (issue #20). Then Bagnone's part grew the grid past the north edge's entries, and
-// the check passed them by as off the box's edge (issue #22).
+// the check passed them by as off the box's edge (issue #22). Pontremoli's part listed the Torrente
+// Pilaca twice, and the check read the larger entry's area off the name's maximum: the second entry
+// reached no water in play, and nothing failed (issue #24). Each entry is read at the piece that
+// starts within 10 m of its point, where its area comes in; an entry beyond the outline has none,
+// and stands alone under its name (the Fosso Carpineto, the Vara and the Durasca).
 test("water: every stream OFF_MAP brings in is in play, and reads its area", () => {
-  for (const { name, km2 } of OFF_MAP) {
-    const most = Math.max(...named(name).flatMap((w) => w.area))
-    assert.ok(most >= km2, `${name} reads ${most} km² in play, under the ${km2} it brings`)
+  for (const { name, at, km2 } of OFF_MAP) {
+    const pieces = named(name),
+      starting = pieces.filter((w) => Ops.hypot(w.pts[0]! - at[0], w.pts[1]! - at[1]) <= 10)
+    if (starting.length === 0)
+      assert.equal(
+        OFF_MAP.filter((entry) => entry.name === name).length,
+        1,
+        `${name} at (${at}) starts no piece, so it must be the only entry under its name`,
+      )
+    const most = Math.max(...(starting.length > 0 ? starting : pieces).flatMap((w) => w.area))
+    assert.ok(
+      most >= km2,
+      `${name} at (${at}) reads ${most} km² in play, under the ${km2} it brings`,
+    )
   }
 })
 
