@@ -10,7 +10,7 @@ import {
   simplifyLine,
   type Sample,
 } from "../rail-match.ts"
-import { smoothRun } from "../rail-smooth.ts"
+import { relaxBends, smoothRun } from "../rail-smooth.ts"
 
 /** Samples every 2 m along y = f(x) from x0 to x1, heading +x. */
 const along = (
@@ -151,6 +151,70 @@ test("smoothRun keeps a run's ends and the headings beyond them, and spreads a b
   ])
   assert.deepEqual([smooth[0], smooth.at(-1)], run)
   assert.ok(tightest(smooth, 8) >= 250, `${tightest(smooth, 8).toFixed(0)} m over 40 m chords`)
+})
+
+/** A polyline along an arc of radius `r` m turning `turn` rad, a vertex every `step` m, from the origin heading +x, with straights `lead` m long either side. */
+const arc = (r: number, turn: number, step: number, lead: number): Array<V> => {
+  const out: Array<V> = []
+  for (let d = -lead; d < 0; d += step) out.push({ x: d, y: 0 })
+  const n = Math.ceil((r * turn) / step)
+  for (let k = 0; k <= n; k++) {
+    const a = (turn * k) / n
+    out.push({ x: r * Math.sin(a), y: r - r * Math.cos(a) })
+  }
+  const end = out.at(-1)!
+  for (let d = step; d <= lead; d += step)
+    out.push({ x: end.x + d * Math.cos(turn), y: end.y + d * Math.sin(turn) })
+  return out
+}
+/** The tightest radius over 40 m chords of the polyline, as `rail.map-test.ts` measures it. */
+const tight = (pts: ReadonlyArray<V>) => {
+  const s = [0]
+  for (let i = 1; i < pts.length; i++)
+    s.push(s[i - 1]! + Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y))
+  const at = (d: number): P => {
+    let i = 1
+    while (i < s.length - 1 && s[i]! < d) i++
+    const t = (d - s[i - 1]!) / (s[i]! - s[i - 1]!)
+    return [
+      pts[i - 1]!.x + (pts[i]!.x - pts[i - 1]!.x) * t,
+      pts[i - 1]!.y + (pts[i]!.y - pts[i - 1]!.y) * t,
+    ]
+  }
+  let r = Infinity
+  for (let d = 40; d <= s.at(-1)! - 40; d += 2) {
+    const [a, b, c] = [at(d - 40), at(d), at(d + 40)]
+    const area2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+    if (area2 > 1e-9)
+      r = Math.min(
+        r,
+        (Math.hypot(b[0] - a[0], b[1] - a[1]) *
+          Math.hypot(c[0] - b[0], c[1] - b[1]) *
+          Math.hypot(c[0] - a[0], c[1] - a[1])) /
+          (2 * area2),
+      )
+  }
+  return r
+}
+
+// Regression: OSM draws the Pontremolese's tunnel north of Pontremoli (ways 54568012 and 417863136, no survey maps it) in bends
+// of 173 m over 40 m chords at (−22093, 24411) and 191 m at (−22111, 24626), under the 200 m every line keeps; the track
+// there is OSM's alone and its vertices lie 5–10 m apart, within its 0.7 m accuracy of a bend of 210 m.
+test("relaxBends eases the bends of OSM's own vertices to the least radius within a metre and a half, and moves nothing else", () => {
+  const line = arc(172, Math.PI / 6, 8, 120)
+  assert.ok(tight(line) < 180, `${tight(line).toFixed(0)} m to start`)
+  const free = (v: V) => v.id === undefined
+  const eased = relaxBends(line, free, 210)
+  assert.equal(eased.length, line.length)
+  assert.deepEqual([eased[0], eased.at(-1)], [line[0], line.at(-1)])
+  assert.ok(tight(eased) >= 210, `${tight(eased).toFixed(0)} m after`)
+  for (const [i, v] of eased.entries())
+    assert.ok(Math.hypot(v.x - line[i]!.x, v.y - line[i]!.y) <= 1.5 + 1e-9, `vertex ${i}`)
+  // A vertex that is not OSM's own stays where it is, and an easy bend is left alone.
+  const held = line.map((v, i) => (i === 20 ? { ...v, id: "ctr" } : v))
+  assert.deepEqual(relaxBends(held, free, 210)[20], held[20])
+  const easy = arc(300, Math.PI / 6, 8, 120)
+  assert.deepEqual(relaxBends(easy, free, 210), easy)
 })
 
 // Regression: Gragnola's stub switch was inserted beside the loop's own vertex

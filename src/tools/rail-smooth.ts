@@ -389,3 +389,12 @@ const roundThrough = (
     return { line, slid }
   }
 }
+
+/**
+ * `pts` with the vertices `free` allows moved so that no bend is tighter than `min` m over 40 m chords (a stub).
+ */
+export const relaxBends = (
+  pts: ReadonlyArray<V>,
+  _free: (v: V) => boolean,
+  _min: number,
+): Array<V> => pts.map((v) => ({ ...v }))
