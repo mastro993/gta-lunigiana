@@ -158,7 +158,7 @@ export const underRail = (
   rail: ReadonlyArray<RailF>,
 ): Array<RoadF> => {
   const track = rail.filter((r) => r.bridge !== true && r.tunnel !== true)
-  return roads.map((r) => {
+  const tunnelled = roads.map((r): RoadF => {
     if (r.bridge === true || r.tunnel === true) return r
     const ids = new Set(r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id])))
     const under = track.some(
@@ -173,4 +173,26 @@ export const underRail = (
     )
     return under ? { ...r, tunnel: true } : r
   })
+  // A vertex a road at grade shares with a rail bridge is OSM's slip: the road runs on the ground under the deck (the service
+  // road 1164836137 under the bridge 695968769 at Villafranca-Bagnone), and took the rail's level there, a bump of 8 m in its
+  // profile. The roads at grade holding it keep it between them under another id, and the rail no longer shares it. A road
+  // bridge or tunnel holding it joins the deck (a ramp), and it stays.
+  const onDeck = new Set(
+    rail.flatMap((r) =>
+      r.bridge === true ? r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id])) : [],
+    ),
+  )
+  const joined = new Set(
+    tunnelled.flatMap((r) =>
+      r.bridge === true || r.tunnel === true
+        ? r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))
+        : [],
+    ),
+  )
+  const slipped = (id: string | undefined) => id !== undefined && onDeck.has(id) && !joined.has(id)
+  return tunnelled.map((r) =>
+    r.pts.some((v) => slipped(v.id))
+      ? { ...r, pts: r.pts.map((v) => (slipped(v.id) ? { ...v, id: `under:${v.id}` } : v)) }
+      : r,
+  )
 }
