@@ -502,8 +502,21 @@ test("rail: a drivable road tunnel under the track opens at both mouths, the ter
       MAP.rail.some((rail) => rail.tunnel !== true && cross(r.pts, rail.pts)),
   )
   assert.ok(under.length >= 3, `${under.length} tunnels under the track`)
+  // A tunnel's mouths are the ends of its chain of ways: where another tunnel way carries on (the
+  // SS62's three ways under Pontremoli's station, 175 m in all) the end is a joint inside the bore.
+  const joint = (road: Road, k: number) =>
+    WHOLE.roads.some(
+      (o) =>
+        o !== road &&
+        o.tunnel === true &&
+        isDrivable(o.cls) &&
+        [0, o.z.length - 1].some(
+          (e) => o.pts[2 * e] === road.pts[2 * k] && o.pts[2 * e + 1] === road.pts[2 * k + 1],
+        ),
+    )
   for (const road of under)
     for (const k of [0, road.z.length - 1]) {
+      if (joint(road, k)) continue
       const bank = heightAt(road.pts[2 * k]!, road.pts[2 * k + 1]!) - road.z[k]!
       // Within a cell of the floor: the 4 m grid holds Pieve San Lorenzo's north mouth 0.9 m over
       // it, a cell from Via Bugliatico's carriageway.
