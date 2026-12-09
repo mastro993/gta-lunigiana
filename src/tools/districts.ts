@@ -133,6 +133,16 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Passo Compione", x: -4559.2, y: 22071.8, r: 190 }, // saddle 388404897 (1794 m): the 60 m is out in 95-1330 m, median 190
   { name: "Valico di Collesino", x: -6144.5, y: 17093.3, r: 180 }, // saddle 402377446 (775 m): the pass of the tertiary road; the 60 m is out in 110-555 m, median 183
   { name: "Passo della Colletta", x: -11392.9, y: 22973.1, r: 320 }, // saddle 1011214347 (826 m): the pass of the forest track; the 60 m is out in 160-940 m, median 318
+  // Pontremoli's part (#24): on their OSM nodes, each radius the median, to 10 m, over 16 rays (every
+  // 22.5 degrees) of the distance out to where the built terrain stands 60 m above or below the
+  // node, as Bagnone's. Neither reaches a village's disc: their nearest, Ara del Cerro's and
+  // Soglio's, end 786 and 809 m off their rims. The issue's two others are left to their villages:
+  // the Pieve di Sorano (OSM's Pieve di Santo Stefano, way 699298865, at (-16024, 18962)) stands
+  // 90 m inside Filattiera's 540 m disc, 457 m from its node, and the Castello di Rocca Sigillina
+  // (way 699299994, at (-13899, 22798)) 192 m inside the hamlet Rocca Sigillina's 320 m one, as the
+  // Castello del Piagnaro stands in Pontremoli's.
+  { name: "Costa Ali", x: -24195.9, y: 12497.2, r: 150 }, // peak 9516586063 (1163 m; the terrain 1160): the 60 m is out in 95-305 m, median 148
+  { name: "Monte Burello", x: -24142.3, y: 20876.6, r: 170 }, // peak 2570238458 (1102 m; the terrain 1090): the 60 m is out in 90-505 m, median 168
   // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
   // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
   { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west
