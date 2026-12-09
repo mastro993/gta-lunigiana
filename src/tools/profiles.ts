@@ -11,6 +11,7 @@ import {
   fitProfile,
   keepSamples,
   RELAX,
+  RELAX_REACH,
   resample,
   smooth,
   type Pin,
@@ -93,6 +94,12 @@ const FACE = Math.max(PATH_PASS.grade, ...ROAD_PASSES.map((p) => p.grade))
  * hill's face (`Spec.faces`).
  */
 export const RAIL_PASS = { rank: 2, grade: 0.025, half: 100, faces: true } as const
+
+/** How far past a deck a hump refits the profile, m: the fit's relaxation reach (RELAX_REACH) and the road's climb back to the ground, over the 60 m a link may take. */
+const HUMP_REACH = 150
+
+/** How many times a class's grade limit the map check lets a road climb over 8 m (`map.map-test.ts`). */
+const CHECKED = 1.5
 
 /** Rank of the tracks only the CTR has: written after every road, into the cells no road took. */
 export const EXTRA_RANK = 5
@@ -259,6 +266,8 @@ export const makeProfiler = (
     const first: Array<number> = []
     for (let i = 0, v = 0; i < runs.length; v += runs[i]!.length - 1, i++) first.push(v)
     const p = resample(pts, 4, ground)
+    /** The ground along the chain, as the profile starts from it. */
+    const ground0 = Float64Array.from(p.z)
     if (spec.start !== undefined) p.z[0] = spec.start
     const laid = laidOut(
       p,
@@ -304,11 +313,11 @@ export const makeProfiler = (
     // Bounds of a kind on one sample (a deck's end, under several crossings) keep the strictest: the
     // fit enforces one bound per sample.
     const strictest = new Map<string, Pin>()
-    const keep = (k: number, z: number, kind: "min" | "max") => {
+    const keep = (held: Map<string, Pin>, k: number, z: number, kind: "min" | "max") => {
       const key = `${kind}:${k}`,
-        was = strictest.get(key)
+        was = held.get(key)
       if (was === undefined || (kind === "min" ? z > was.z : z < was.z))
-        strictest.set(key, { k, z, kind })
+        held.set(key, { k, z, kind })
     }
     // A junction this fit sets keeps within reach of those set before, along the roads fitted after
     // it, at its own vertex.
@@ -321,8 +330,8 @@ export const makeProfiler = (
             ? undefined
             : junctions(v.id, (n) => nodeZ.get(n), open)
         if (r === undefined) return
-        keep(p.vertexSample[i]!, r[0], "min")
-        keep(p.vertexSample[i]!, r[1], "max")
+        keep(strictest, p.vertexSample[i]!, r[0], "min")
+        keep(strictest, p.vertexSample[i]!, r[1], "max")
       })
     }
     // A bound inside a bridge or tunnel holds at both ends of its deck, straight between them (a
@@ -330,38 +339,121 @@ export const makeProfiler = (
     // A bound at a deck's end holds there alone: the straight deck keeps it, and carried to the other
     // end along the slope before the fit it held that end too (the A15's road-levels twin bounds at a
     // deck's ends, each from its twin's level there, would have bound each end twice).
-    /** The `here` bounds inside a straight deck, by the deck's first piece: what `bent` reads. */
-    const heres: Array<Here> = []
-    for (const b of bounds) {
-      // The samples it may take: its own piece's, from its first vertex to its last.
-      const on = b.on === undefined ? -1 : chain.findIndex((m) => m.item === b.on)
-      const from = on < 0 ? 0 : p.vertexSample[first[on]!]!,
-        to = on < 0 ? p.z.length - 1 : p.vertexSample[first[on]! + runs[on]!.length - 1]!
-      let best = from,
-        d2 = Number.MAX_VALUE
-      for (let k = from; k <= to; k++) {
-        const e = (p.x[k]! - b.x) ** 2 + (p.y[k]! - b.y) ** 2
-        if (e < d2) [best, d2] = [k, e]
+    const natural = Float64Array.from(p.z)
+    /**
+     * The pins the fit holds, and the `here` bounds inside a straight deck, by the deck's first
+     * piece (what `bent` reads). With `humps`, a `min` bound a bridge's deck would carry to both its
+     * ends (`Bound.tilt`) holds at its own sample instead: the deck bends there. `carried`: some
+     * bound was carried to a deck's ends: those ends' samples.
+     */
+    const place = (humps: boolean) => {
+      const all = [...pins],
+        held = new Map(strictest),
+        heres: Array<Here> = []
+      const carried: Array<number> = []
+      for (const b of bounds) {
+        // The samples it may take: its own piece's, from its first vertex to its last.
+        const on = b.on === undefined ? -1 : chain.findIndex((m) => m.item === b.on)
+        const from = on < 0 ? 0 : p.vertexSample[first[on]!]!,
+          to = on < 0 ? p.z.length - 1 : p.vertexSample[first[on]! + runs[on]!.length - 1]!
+        let best = from,
+          d2 = Number.MAX_VALUE
+        for (let k = from; k <= to; k++) {
+          const e = (p.x[k]! - b.x) ** 2 + (p.y[k]! - b.y) ** 2
+          if (e < d2) [best, d2] = [k, e]
+        }
+        const i = pieceOfSample(Math.min(best, p.z.length - 2))
+        const hump = humps && b.tilt === true && b.kind === "min" && isLifted(i) && !isTunnel(i),
+          own = b.here === true || hump
+        const ends =
+          isLifted(i) && spec.ramps !== true && !own
+            ? deckEnds(deckOf(i)).map((v) => p.vertexSample[v]!)
+            : [best]
+        const at = ends.includes(best) ? [best] : ends
+        if (at.length > 1 && b.tilt === true && b.kind === "min" && !isTunnel(i))
+          carried.push(...at)
+        const [k0, k1] = [at[0]!, at.at(-1)!],
+          t = k1 === k0 ? 0 : (p.s[best]! - p.s[k0]!) / (p.s[k1]! - p.s[k0]!),
+          deck = p.z[k0]! + (p.z[k1]! - p.z[k0]!) * t
+        for (const k of at) {
+          const z = b.tilt === true ? b.z + p.z[k]! - deck : b.z
+          if (b.kind === undefined) all.push({ k, z })
+          else keep(held, k, z, b.kind)
+        }
+        if (own && isLifted(i) && spec.ramps !== true)
+          heres.push({ deck: deckOf(i)[0], pin: { k: best, z: b.z, kind: b.kind } })
       }
-      const i = pieceOfSample(Math.min(best, p.z.length - 2))
-      const ends =
-        isLifted(i) && spec.ramps !== true && b.here !== true
-          ? deckEnds(deckOf(i)).map((v) => p.vertexSample[v]!)
-          : [best]
-      const at = ends.includes(best) ? [best] : ends
-      const [k0, k1] = [at[0]!, at.at(-1)!],
-        t = k1 === k0 ? 0 : (p.s[best]! - p.s[k0]!) / (p.s[k1]! - p.s[k0]!),
-        deck = p.z[k0]! + (p.z[k1]! - p.z[k0]!) * t
-      for (const k of at) {
-        const z = b.tilt === true ? b.z + p.z[k]! - deck : b.z
-        if (b.kind === undefined) pins.push({ k, z })
-        else keep(k, z, b.kind)
-      }
-      if (b.here === true && isLifted(i) && spec.ramps !== true)
-        heres.push({ deck: deckOf(i)[0], pin: { k: best, z: b.z, kind: b.kind } })
+      return { pins: [...all, ...held.values()], heres, carried }
     }
-    pins.push(...strictest.values())
-    fitProfile(p, spec.grade, pins, spec.relax)
+    /**
+     * How far the steepest stretch at grade of 8 m (the check's window) within RELAX_REACH of the
+     * samples `ends` stands past the grade `map.map-test.ts` accepts of a road, CHECKED times its
+     * pass's grade plus the 0.1 m rounding of an elevation over 8 m, and past the climb of the
+     * ground there (a stretch the survey reads steeper than that is the ground's); 0 when none does.
+     */
+    const excess = (ends: ReadonlyArray<number>) => {
+      let worst = 0
+      for (let k = 0, j = 0; k + 1 < p.z.length; k++) {
+        while (j + 1 < p.z.length && p.s[j]! - p.s[k]! < 8) j++
+        const run = p.s[j]! - p.s[k]!
+        if (
+          run > 0 &&
+          !isLifted(pieceOfSample(k)) &&
+          !isLifted(pieceOfSample(Math.min(j, p.z.length - 2))) &&
+          ends.some(
+            (e) =>
+              Math.min(Math.abs(p.s[k]! - p.s[e]!), Math.abs(p.s[j]! - p.s[e]!)) <= RELAX_REACH,
+          )
+        )
+          worst = Math.max(
+            worst,
+            Math.abs(p.z[j]! - p.z[k]!) / run -
+              Math.max(CHECKED * spec.grade + 0.0125, Math.abs(ground0[j]! - ground0[k]!) / run),
+          )
+      }
+      return worst
+    }
+    let placed = place(false)
+    fitProfile(p, spec.grade, placed.pins, spec.relax)
+    // A bound a straight deck carries to both its ends lifts them as much as it must, over the ground
+    // the road meeting each climbs from: the A12's overpass 160009179 at Carrara, 187 m straight over
+    // the motorway 109 m along, stood its far end 9 m over the ground, and the 59.5 m link on to the
+    // roundabout climbed 18.8% (a tertiary road's 10% relaxed to 15%). Where the fit leaves a road
+    // past its grade so, the bound holds at its own sample instead and the deck humps over it,
+    // each side straight at its own grade; kept only where that leaves the road less steep. Only the
+    // stretch within HUMP_REACH of the decks is fitted again, between the levels of the first fit:
+    // a fit is one chain long, and the A15's, refitted whole for a deck at Sarzana, moved its
+    // viaducts at Aulla, 10 km on, up to 7.7 m.
+    if (excess(placed.carried) > 0) {
+      const ends = placed.carried,
+        s0 = Math.min(...ends.map((k) => p.s[k]!)) - HUMP_REACH,
+        s1 = Math.max(...ends.map((k) => p.s[k]!)) + HUMP_REACH
+      let a = 0,
+        b = p.z.length - 1
+      while (p.s[a]! < s0) a++
+      while (p.s[b]! > s1) b--
+      const flat = Float64Array.from(p.z),
+        was = excess(ends),
+        humped = place(true)
+      const window: Profile = {
+        x: p.x.slice(a, b + 1),
+        y: p.y.slice(a, b + 1),
+        s: p.s.slice(a, b + 1),
+        z: natural.slice(a, b + 1),
+        vertexSample: [],
+      }
+      const held = humped.pins
+        .filter((q) => q.k >= a && q.k <= b)
+        .map((q) => ({ ...q, k: q.k - a }))
+      for (const k of [a, b])
+        if (!held.some((q) => q.k === k - a && q.kind === undefined))
+          held.push({ k: k - a, z: flat[k]! })
+      fitProfile(window, spec.grade, held, spec.relax)
+      p.z.set(window.z, a)
+      if (excess(ends) < was) placed = humped
+      else p.z.set(flat)
+    }
+    const { heres } = placed
     // A deck ships straight between its ends, but bent where that line breaks a `here` bound inside
     // it (`deckKnots`).
     const knots = deckKnots(laid, heres, spec.tol ?? 0)
@@ -377,7 +469,8 @@ export const makeProfiler = (
         const [i0, i1] = deckOf(i)
         i = i1
         const [k0, k1] = deckEnds([i0, i1]).map((v) => p.vertexSample[v]!) as [number, number]
-        if (isTunnel(i0) || pins.some((q) => q.kind === "max" && q.k > k0 && q.k < k1)) continue
+        if (isTunnel(i0) || placed.pins.some((q) => q.kind === "max" && q.k > k0 && q.k < k1))
+          continue
         const after = Float64Array.from({ length: k1 - k0 + 1 }, (_, o) => p.z[k0 + o]!)
         for (let o = after.length - 2; o >= 0; o--) after[o] = Math.max(after[o]!, after[o + 1]!)
         for (let k = k0 + 1, before = p.z[k0]!; k < k1; k++) {

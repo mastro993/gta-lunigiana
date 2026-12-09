@@ -936,16 +936,10 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   // and the 16 m secondary 1571048638 in a junction's knot at (−22214, −911), 21.1% where the
   // survey climbs 15.6%, the road it leaves (42178953) ending 1.65 m under the ground. Each must
   // still climb past its limit, so a fix drops it from here.
-  // And the coast's part's tertiary 1022894442 (issue #21), 59.5 m of 12 m road between the A12's
-  // overpass 160009179 and the roundabout at (−7299.9, −12212.5), 18.8% down from the deck's end at
-  // 16.4 m to 5.2 m where the survey reads 7.5 m falling to 5.5 m: the deck is straight between its
-  // ends (187 m, 12.2 m at the south-west one), so clearing the A12's 8.63 m by 5.5 m at 109 m along
-  // lifts its north-east end 9 m over the ground.
   const steepKnown = new Map<number, boolean>([
     [135711072, false],
     [205932313, false],
     [1571048638, false],
-    [1022894442, false],
   ])
   const steep: string[] = []
   for (const r of [...WHOLE.roads, ...MAP.rail.map((q) => ({ ...q, cls: "rail" }))]) {
