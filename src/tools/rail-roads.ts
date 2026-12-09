@@ -11,8 +11,6 @@ import { segIndex } from "./spatial-index.ts"
 
 /** A pushed road's lane clears the rule's limit by this much, m: the 0.1 m lattice the shipped lines are rounded to moves a lane by up to 0.07 m. */
 const SPARE = 0.2
-/** The track is looked for this far (m) from a road: past RAIL_CLEAR and the widest lane offset (a primary road's 1.95 m). */
-const REACH = RAIL_CLEAR + 2.5
 /** Samples along a road between its vertices, m. */
 const STEP = 1
 /** A road runs along the track when this much of it (m) has a lane too near it: a driveway's tip does not. */
@@ -49,7 +47,7 @@ const isEnd = (road: Beside, id: string): boolean =>
  * (an id several roads share) moves once for all of them, to the widest lane's distance. A road that
  * is a bridge, a tunnel, private, not for traffic or crosses a track (a level crossing, an
  * underpass: the crossing's own rules) never moves, and nor does a junction it meets, the ids
- * `held` (a rail's: a level crossing's node) and a lone road's dead end (a driveway's tip:
+ * `held` (a rail's: a level crossing's node, or a stream's: a ford) and a lone road's dead end (a driveway's tip:
  * `buildGraph`'s `onRail` drops it). `moved` gets each vertex with an id that moved. The lines come
  * back in the roads' order.
  */
@@ -59,8 +57,10 @@ export const clearRoadsOfTrack = (
   held: (id: string) => boolean,
   moved: Map<string, V> = new Map(),
 ): Array<Array<V>> => {
+  // The track is looked for as far (m) from a road as a pushed lane clears it: past RAIL_CLEAR, the widest lane offset and SPARE.
+  const reach = RAIL_CLEAR + Math.max(0, ...roads.map(laneOffset)) + SPARE
   const near = segIndex<number>()
-  for (const t of tracks) near.addLine(t, REACH, 0)
+  for (const t of tracks) near.addLine(t, reach, 0)
   /** `p` pushed out to `clear` m from the nearest point of the track, or undefined where it is clear. */
   const pushed = (p: Pt, clear: number): Pt | undefined => {
     let best = clear * clear,

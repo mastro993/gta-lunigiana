@@ -114,7 +114,10 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131 and the
   walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the flooded
   verge of the footbridge 93746068 (`src/sim/__tests__/water.map-test.ts`) and 8 bridge passes
-  (`src/render/__tests__/ground.map-test.ts`).
+  (`src/render/__tests__/ground.map-test.ts`). The coast's part (#21) lists 2 more crossings, 2
+  more bridge passes, 1 link past its grade, a road's wall (`walls: none on a road`), an outline
+  junction (the traffic graph) and Luni's short station (`railway.map-test.ts`), each by OSM id or
+  name (docs/map.md, Known data limitations).
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
   rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
@@ -160,7 +163,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
   margin) over the one below between points of the two within 3.99 m of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana, each of which must still fall short, and at a crossing on a path's or steps'
+  at the crossings it lists by OSM id, Sarzana's and the coast's known limits (above) on Lunigiana,
+  each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
   grade it crosses free between the vertices it shares with another way (micro-mapped crossings too
   short from their ends, left out by rule: [Known data

@@ -28,7 +28,7 @@ const BOARD = {
 /** Where a board may move along its platform from the middle to fit, m. */
 const SHIFTS = [0, -4, 4, -8, 8, -12, 12] as const
 /** Pole lamps: apart along a platform, their poles in from the track-side edge, lanterns over the top and the room kept from a board and a canopy, m. */
-const LAMP = { every: 18, back: 1, up: 4, board: 1.5, canopy: 1.5 } as const
+const LAMP = { every: 18, back: 1, up: 4, board: 1.5, canopy: 1.5, step: 0.25 } as const
 /** Points tested inside a platform stand this far in from its rim, m. */
 const MARGIN = 0.3
 /**
@@ -325,7 +325,9 @@ const allCanopies = (): ReadonlyArray<Canopy> => (canopyList ??= canopies())
 /**
  * Where each platform's lamp poles stand: every `LAMP.every` m along it, `LAMP.back` m in from its track-side edge, on the
  * platform, clear of its name board and out from under the canopies; the lantern `LAMP.up` m over the top, its bracket
- * reaching toward the track. render/sky/lamps hangs the lanterns and draws the poles.
+ * reaching toward the track. A pole that would stand past the platform's end (the rim of a platform a stair or a
+ * road cut short, or one that bends away from its axis) stands at its last place on it. render/sky/lamps hangs the
+ * lanterns and draws the poles.
  */
 export const platformLamps = (): Array<{
   readonly x: number
@@ -336,37 +338,58 @@ export const platformLamps = (): Array<{
 }> =>
   platforms().flatMap((p) => {
     const board = boardOf(p),
-      [u0, u1] = spanOf(p)
+      [u0, u1] = spanOf(p),
+      middle = (u0 + u1) / 2
     const count = Math.max(1, Math.floor((u1 - u0 - 6) / LAMP.every) + 1)
-    return Array.from(
+    /** Where the pole at `u` stands on the platform: `LAMP.back` m in from its edge, moved toward the middle while that is off it. */
+    const spotOn = (u: number) => {
+      const step = u > middle ? -LAMP.step : LAMP.step
+      for (let at = u; at === u || (at - middle) * (u - middle) > 0; at += step) {
+        const frame = frameAt(p, at),
+          edge = edgeOf(p, frame)
+        if (edge === undefined) continue
+        const x = frame.x + frame.ox * (edge + LAMP.back),
+          y = frame.y + frame.oy * (edge + LAMP.back)
+        if (onPlatform(p, x, y)) return { at, frame, x, y }
+      }
+      return undefined
+    }
+    const spots = Array.from(
       { length: count },
-      (_, i) => (u0 + u1) / 2 + (i - (count - 1) / 2) * LAMP.every,
+      (_, i) => middle + (i - (count - 1) / 2) * LAMP.every,
     ).flatMap((u) => {
-      const frame = frameAt(p, u),
-        edge = edgeOf(p, frame)
-      if (edge === undefined) return []
-      const x = frame.x + frame.ox * (edge + LAMP.back),
-        y = frame.y + frame.oy * (edge + LAMP.back)
-      const nearBoard =
-        board !== undefined && Math.hypot(x - board.x, y - board.y) < board.length / 2 + LAMP.board
-      const covered = allCanopies().some(({ ring }) => {
-        if (pointInRing(x, y, ring)) return true
-        for (let k = 0; k < ring.length; k += 2) {
-          const { d2 } = segDist2(
-            x,
-            y,
-            ring[k]!,
-            ring[k + 1]!,
-            ring[(k + 2) % ring.length]!,
-            ring[(k + 3) % ring.length]!,
-          )
-          if (d2 < LAMP.canopy ** 2) return true
-        }
-        return false
-      })
-      if (!onPlatform(p, x, y) || nearBoard || covered) return []
-      return [{ x, y, h: topOf(p, x, y) + LAMP.up, nx: -frame.ox, ny: -frame.oy }]
+      const spot = spotOn(u)
+      return spot === undefined ? [] : [{ ...spot, moved: spot.at !== u }]
     })
+    // The poles in their places keep them; one moved in stands where no other is within half the spacing.
+    const kept = spots.filter((spot) => !spot.moved)
+    for (const spot of spots)
+      if (spot.moved && kept.every((o) => Math.abs(o.at - spot.at) >= LAMP.every / 2))
+        kept.push(spot)
+    return spots
+      .filter((spot) => kept.includes(spot))
+      .flatMap(({ frame, x, y }) => {
+        const nearBoard =
+          board !== undefined &&
+          Math.hypot(x - board.x, y - board.y) < board.length / 2 + LAMP.board
+        const covered = allCanopies().some(({ ring }) => {
+          if (pointInRing(x, y, ring)) return true
+          for (let k = 0; k < ring.length; k += 2) {
+            const { d2 } = segDist2(
+              x,
+              y,
+              ring[k]!,
+              ring[k + 1]!,
+              ring[(k + 2) % ring.length]!,
+              ring[(k + 3) % ring.length]!,
+            )
+            if (d2 < LAMP.canopy ** 2) return true
+          }
+          return false
+        })
+        if (nearBoard || covered) return []
+        return [{ x, y, h: topOf(p, x, y) + LAMP.up, nx: -frame.ox, ny: -frame.oy }]
+      })
   })
 
 /** Every station piece of the map: the platforms and walkways, their name boards and the canopies. */

@@ -1937,12 +1937,16 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   from Monzone's building), but the map keeps no canopy yet (`ctr.ts`).
 - **Platform lamps** (`platformLamps`): a grey pole every 18 m along each platform people wait on,
   1 m in from its track-side edge, clear of its name board and 1.5 m from a canopy, the lantern
-  4 m over the top on the same 0.6 m bracket as a wall lamp, reaching toward the track. They join
-  the street lamps (`streetLamps()`), so the glow and the light pool read one list: 241 on this
+  4 m over the top on the same 0.6 m bracket as a wall lamp, reaching toward the track. A pole
+  that would stand past the platform's end (the rim of a platform a stair cut short, or one that
+  bends away from its axis: Luni's, whose third pole fell off it, leaving one) moves in to its last
+  place on the platform, unless another stands within 9 m. They join
+  the street lamps (`streetLamps()`), so the glow and the light pool read one list: 244 on this
   map, 67 at Aulla Lunigiana, 60 at Santo Stefano di Magra, 45 at Vezzano Ligure, 22 at Sarzana, 10
   at Minucciano-Pieve-Casola, 8 at each of Monzone, Equi Terme and Gragnola, 6 at
-  Fivizzano-Gassano, 4 at Arcola and 3 at Fivizzano-Rometta-Soliera (2026-11-22, each counted at
-  its nearest station; 40 on 2026-11-07, with Fosdinovo's part, all at the five from
+  Fivizzano-Gassano, 4 at Arcola and at Fivizzano-Rometta-Soliera and 2 at Luni (2026-12-09, each
+  counted at its nearest station; 241 on 2026-11-22, Rometta's fourth and Luni's second are the
+  end rule's; 40 on 2026-11-07, with Fosdinovo's part, all at the five from
   Minucciano-Pieve-Casola to Fivizzano-Gassano, as many each as now; 24 on lucido alone).
 - **Near the chunk only.** A chunk's tests ask only what is near them: the boxes are bucketed by
   their reach (`boxAt`) and the track's segments in a grid (`trackNear`, which the platforms'
@@ -2603,13 +2607,16 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   them into the margins too, the phone drew Monte Borra Grande, Cima Belfiore and Monte Tondo wholly
   outside it). Zoomed in, the frame fills the room across. The places the user asked the map to name
   (`ASKED` in `worldmap.ts`: Monzone, Equi Terme, Gragnola, Colognola, Campiglione, Viano, Vinca,
-  Ugliancaldo, Tenerano, Monte Sagro and Pizzo d'Uccello) rank between the villages and the hamlets
-  (`HAMLET − 0.5`, the user's choice on issue #22), so a hamlet or a peak among them is placed
-  before the other hamlets: Bagnone's part made the box 34.5 km tall, from 21.5, and in OSM's order
-  with the other hamlets Colognola and Campiglione found no free side at 1920 × 1080. The majors
-  among them keep their own ranks. A small screen names the rest of the places with the zoom, not
-  with smaller labels (the user's choice): the whole map fitted names every town on every screen,
-  and every village and asked-for place at 1920 × 1080 only (below). The placement lives in
+  Ugliancaldo, Tenerano, Monte Sagro and Pizzo d'Uccello) are placed with the majors, ranked
+  between the towns and the villages (`VILLAGE − 0.5`), and a hamlet's or a peak's name among them
+  may take the corners round its dot as a village's does (the user's choice on issue #21): the
+  coast's part made the box 41 km tall, and placed after the villages (`HAMLET − 0.5`, issue #22's
+  rank, when Bagnone's part made it 34.5 km, from 21.5) Colognola found no side free of the
+  villages round it at 1920 × 1080. The majors among them keep their own ranks. A small screen
+  names the rest of the places with the zoom, not with smaller labels (the user's choice): the
+  whole map fitted names every town on every screen, and every asked-for place and most villages
+  at 1920 × 1080, where 16 of the 75 towns and villages wait for the zoom since the coast's part
+  (below). The placement lives in
   `src/hud/labels.ts`, which reads no map: `worldmap.ts` hands it each place as a `Label`, its rank
   (the order labels are placed in, the player's place first), whether it is a major (the player's
   place, a town or a village) and whether it is a first (`first`: the player's place or a town), its
@@ -2641,7 +2648,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   14 villages left out and, of the asked-for places, Ugliancaldo, Campiglione and Colognola), 45 at
   1280 × 800 (119; 10 villages and the same three) and 19 on an 844 × 390 phone (25 names; 36
   villages and 9 asked-for places, Gragnola and Equi Terme among them). Zoomed on a place the fitted
-  map leaves out, 2 times at 1280 × 720 and 1280 × 800 and 6 times on the phone, the frame names it,
+  map leaves out, 3 times at 1280 × 720 and 1280 × 800 and 7 times on the phone (2 and 6 before the
+  coast's part, issue #21), the frame names it,
   each of them (`worldmap.map-test.ts` checks both, and that some are left out, so it checks
   something); headless Chrome's counts were not taken again with Bagnone's part. With Sarzana's part
   every town and village was named at 1920 × 1080 (286 names) and 1280 × 720 (190), 1280 × 800 (219)
@@ -3439,8 +3447,8 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     ribbon's triangles meet (`checkLaid`: [Roads at grade](#roads-at-grade)), and the chunks within
     60 m of every road in a tunnel built from the tiles' pieces as a whole-map build cuts them; each
     pins its counts (roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls
-    and the open mouths buried, under a house, under too low a bank and with no room: Lunigiana 406,
-    153, 10,718 m, 30,560, 461, 44, 44, 2, 126, 225, 20; Cesena 64, 22, 5,264 m, 18,480, 76, 6, 4,
+    and the open mouths buried, under a house, under too low a bank and with no room: Lunigiana 452,
+    179, 11,337 m, 31,847, 501, 43, 59, 2, 134, 238, 25; Cesena 64, 22, 5,264 m, 18,480, 76, 6, 4,
     2, 46, 14, 4; the L 7, 1, 194 m, 645, 12, 3, 0, 0, 1, 8, 0; the coast 6, 4, 83 m, 226, 4, 0, 1,
     0, 0, 2, 1), so a new part's tunnels show, and so does a change to the ground by their mouths
     (the wall triangles were 3,459 and 633 while each road was cored at its chain's widest piece).

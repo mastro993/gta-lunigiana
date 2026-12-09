@@ -38,7 +38,7 @@ const MONZONE: ReadonlyArray<District> = [
  * issue #20), the overlap named by the nearest rim: Foce del Cucco's by Monte Carboli's 63 m,
  * Castello di Bigliolo's by Fertigliana's 89 m and Sarzanello's by Bradia's 68 m (map.map-test.ts
  * lists them). The Carrara and Massa sides of the ridge are in the rectangle too.
- * And the coast's: the Magra's mouth and the headland of Punta Bianca, which no village names.
+ * And the coast's: the Magra's mouth, the headland of Punta Bianca, Roman Luni and Monte Bandita.
  */
 export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Torre di Monzone", x: 300, y: -2560, r: 380 },
@@ -151,10 +151,15 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Punta Buffanaro", x: 3465, y: 18358.7, r: 90 }, // peak 2452170908 (the terrain 1866.5 m): the 60 m is out in 68-218 m, median 88
   { name: "Lago Paduli", x: 634.5, y: 20364, r: 620 }, // relation 1363347, the Lagastrello reservoir (1149.7 m): the smallest disc holding its ring's 371 vertices (the box's centre, (662, 20365), holds them in 631 m); its south shore overlaps Lagastrello's disc, the nodes 545 m apart, and names 11 buildings and 4 parked spots no village's disc holds (the dam's and the shore's, Lagastrello's rim before), none of the hamlet's
   { name: "Castello di Comano", x: 731.9, y: 15019.5, r: 130 }, // ruins 10693962691, OSM's only element: it maps no historic=castle, and the issue's (792, 15179) is the hamlet Castello's node, 171 m north; the ring of walls on its own knoll (out to 51 m on the 2023 orthophoto) with its round tower, inside Castello's disc (300 m) and Croce's (340 m from its node, 560 m), as the Brunella in Aulla's. districtAt names a point by its distance over each disc's radius, so the radius is the smallest 10 m at which every point 51 m out scores under both hamlets', not the ring's own: toward Castello's node 51/130 = 0.39 against 120/300 = 0.40 (128 m the least), toward Croce's 0.39 against 289/560 = 0.52 (at 60 m only the inner 29-43 m named it). It names the hill, the round tower, the ruin and the ring's three wall towers (5 buildings), the hamlet keeping its houses, the nearest 66 m off (no house moves up to 180 m)
-  // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
-  // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
-  { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west
+  // The coast (#13, #21): the Magra's mouth and the headland of Punta Bianca, which no village names,
+  // the Roman city of Luni and Monte Bandita. Bocca di Magra, Fiumaretta, Marinella di Sarzana,
+  // Montemarcello and Luni Mare are OSM villages, with discs of their own, and the Roman villa, the
+  // Torre di Montemarcello and the Castello dei Vescovi di Luni stand inside those of Bocca di
+  // Magra, Montemarcello and Castelnuovo Magra, left to them.
+  { name: "Foce del Magra", x: -11279.5, y: -12779.5, r: 160 }, // node 1038351330, the Magra's last on the coastline (way 23497642; OSM names no element): the mouth between the jetties' heads, whose closure (ways 1379669802 and 1379669801) is 322 m; 339 m from Bocca di Magra's node, inside its 520 m disc, and it names no building or spot (the nearest building is 245 m off)
   { name: "Punta Bianca", x: -12162.7, y: -13987.1, r: 150 }, // locality 3200895827: the headland's tip, the sea 35 m east and south of it, its rocky beach (way 176721000) out to 134 m west
+  { name: "Antica Città Romana di Luni", x: -8968, y: -10864, r: 250 }, // the centre of site relation 1174832 (OSM's name for it: "Luni" is the comune's town, 3.1 km north-east, and Luni Mare's), the relation's box (800 × 576 m) centred to 0.5 m: the Capitolium, the forum, the Casa dei Mosaici, the Domus degli affreschi, the national museum, the Grande Tempio (200 m) and the Teatro romano (214 m); the Anfiteatro, 389 m out, stays Portonetti's, whose rim is 334 m off. It names 87 buildings and 11 parked spots no village's disc holds (Provasco's 40, Portonetti's 34, Luni Mare's 12 and Tenuta di Marinella's 1 by their rims before)
+  { name: "Monte Bandita", x: -4698.7, y: -7601.9, r: 160 }, // peak 3203018097 (572 m; the terrain 565.6): the 60 m is out in 110-445 m over 16 rays, median 160, as Bagnone's; 18 m inside the play area's edge on the Luni and Carrara ridge, so part of its disc lies past it; no building or spot within 200 m
 ]
 
 /**
