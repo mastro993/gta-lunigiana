@@ -53,57 +53,56 @@ import {
  * (the box's, or a notch's: tiles no part lists) where its stream comes in (OSM's crossing): what a
  * D8 brings across the edge down the stream and the streams that join it before the play area, the
  * grid's own ground that leaves it across an edge and comes back included, as the map's catchments
- * drain that ground out and add none of it back (catchment.ts). A stream over 1 km² is listed.
- * Across the notch north of y 14000 (the tiles beyond Bagnone's, x −14000…−4000, issue #22) and
- * the notch east of x 6000 south of y 2000, on the MS 10 m DTM, every stream OSM maps that reaches
- * the play area so: the Fiume Magra 418.2, 120 m from OSM's crossing, with the Torrente Bagnone,
- * which leaves the play area at x −13500 and meets it in the notch at (−14849, 14198), so its
- * 58.7 km² leave the grid at x −14000 and come back with the Magra. The Torrente Taverone 55.2:
- * 33.7 at its own crossing, which it winds across five times between x −2033 and −2435 (its last),
- * and what meets it east of x −4500, beyond the play area: its upper branch (13.1 across x −4000 at
- * y 15884, OSM's "Torrente Taverone" too), the Torrente Taponecco (4.8 at y 18439), the Rio di
- * Monselvano (1.2 at y 14861) and rivulets (2.3). The Torrente Rosaro 9.5: 7.1 at its crossing, 46 m
- * from OSM's, the Canale del Lamaro's 1.2 and rivulets' 1.2. The Fosso Carpineto 1.7: 1.0 at its
- * crossing and the Fosso dei Panni's 0.4 and rivulets' 0.3, which join it before the play area's
- * edge at x 5700. Everything else that comes in leaves the grid again (the Fosso di Cuccarello
- * winds across x −14000 at y 22940…24068, the Fosso dei Bovi's 1.4 at x −19299 joins the Torrente
- * Geriola, which goes back across y 14000) or reaches the play area down rivulets under 1 km² (the
- * Torrente Caprio's 0.8 across the box's north edge at y 26000, the most): all are left out. A D8 on
- * the same DTM gives the Magra 422.4 km² where it comes into the play area at y 13000, the Taverone
- * 67.9 at x −4500, the Rosaro 14.5 at y 13000, the Carpineto 2.3 at x 5700, the Taverone 86.7 at
- * (−12205, 7165) and the Magra 930.5 at y 3900, where it left the play area before Sarzana's part.
- * West of the west edge (x −23100, Sarzana's part, issue #20), on Liguria's DTM ed. 2023 averaged
- * from 5 to 10 m (the MS 10 m DTM over the Vara's 9.6–11.2 km² in Zeri), OSM's rivers and streams
- * burned 10 m into it, two D8s on grids 5 m apart agreeing to 0.1 km²: of the 566.4 km² that come in,
- * the Fiume Vara brings 547.6 at its crossing, 2–3 m from OSM's, and 552.4 with the 4.7 km² of the
- * box's own ground west of the divide above Calice al Cornoviglio, which leave the box across the
- * edge at y 6100–10700 and come back down the Vara (the Autorità di bacino del Magra's PGRA, 2016,
- * gives the Vara about 600 km² at the Magra; the D8 605.6). The Durasca brings 9.3, and a stream OSM
- * does not map, crossing at y −29 and joining it 1.5 km inside, 1.7, so the Durasca brings both;
- * its D8 crossing lies 204 m north of OSM's, where OSM's line leaves the valley floor (69 m on the
- * edge) for its south side (110 m). The Fosso di Cambertano brings 2.3 (its D8 crossing 45 m north of
- * OSM's, which climbs a 13 m hump) and the Gorda 1.1 (within 5 m). The Torrente Dorgia's 1.8,
- * across the edge at y −3396, never reach the play area (it runs down La Spezia's side to the
- * gulf), and the other 2.5 km² come down rivulets under 1 km² each (the Fosso dei Gatti's 0.8, which
- * leaves again across the north edge, the most): all are left out. Across the south edge (y −8500)
- * 3.7 km² come in, none down a stream over 1 km² that OSM maps (1.4 at x −17201 meets no OSM water
- * in its first 1.7 km, 1.0 at x −13647 meets the Magra 208 m inside, the Canale dei Sardi brings
- * 0.3), and across the tiles' south edge at y −8000 east of x −10000 0.6 km², 0.4 at most at a
- * point, every stream OSM maps there flowing out; all are left out.
+ * drain that ground out and add none of it back (catchment.ts). A stream over 1 km² is listed, and
+ * reaches the play area.
+ *
+ * Measured on a 10 m DEM in the local frame (2026-12-09): Regione Toscana's Massa-Carrara 10 m
+ * DTM, and Regione Liguria's DTM ed. 2023 (5 m cells) where it has none, 6,500 × 4,900 cells over
+ * x −66000…−1000, y −9000…40000, OSM's rivers and streams burned 10 m into it, by the build's own
+ * priority flood and D8 (the steps of `catchments`): the Taverone's 33.76 at its crossing, the
+ * Rosaro's 7.13 and the Canale del Lamaro's 1.25 agree with the 33.7, 7.1 and 1.2 of the part
+ * before (issue #22), and the Vara reads 553.6 at x −23100 where that part's D8 gave 552.4.
+ * Pontremoli's part (issue #24) grew the grid west to x −24700 (y 10000…26000; x −24000 below) and
+ * filled the notch north of y 14000 west of x −13500, so the Magra's, the Torrente Bagnone's and
+ * the Vara's heads, the Durasca's, the Fosso di Cambertano's and the Gorda's no longer lie on an
+ * edge: they are the grid's ground. What comes in over the new edges with over 1 km²: over the
+ * west edge the Vara (552.6 at (−24000, 3995), the basin's 553 km² in Liguria and Zeri up to
+ * x −53130), the Durasca 7.2, the Torrente Gordana 37.6 (its last crossing, after two that lose it
+ * again), the Teglia 13.3, the Orsara 9.5 and the Betigna 7.5; over the north edge, y 26000, the
+ * Magra 54.1 (down from its source at (−16580, 29042) and the ridge east of it), the Torrente Verde
+ * 47.5, the Magriola 22.8 and the Pilaca's two arms 3.0 and 2.0. Left out: streams under 1 km²
+ * (the Fosso di Cambertano's 0.91 and the Torrente Dorgia's 0.93 at x −24000, the Caprio's 0.8,
+ * the Canale dei Boschi's 0.75, the Mangiola's 0.72), and the Torrente Cappelletto's 1.30 and a
+ * stream OSM leaves unnamed that comes back in at (−24000, 9530) with 5.2, neither with a piece in
+ * the play area (as the Torrente Dorgia's before them).
+ * Over the notch east of x −4000 north of y 14000 (the tiles beyond Bagnone's) and the notch east
+ * of x 6000 south of y 2000 the edges are as before (issue #22): the Torrente Taverone 55.2: 33.7
+ * at its own crossing, which it winds across five times between x −2033 and −2435 (its last), and
+ * what meets it east of x −4500, beyond the play area: its upper branch (13.1 across x −4000 at y
+ * 15884, OSM's "Torrente Taverone" too), the Torrente Taponecco (4.8 at y 18439), the Rio di
+ * Monselvano (1.2 at y 14861) and rivulets (2.3). The Torrente Rosaro 9.5: 7.1 at its crossing, the
+ * Canale del Lamaro's 1.2 and rivulets' 1.2. The Fosso Carpineto 1.7: 1.0 at its crossing and the
+ * Fosso dei Panni's 0.4 and rivulets' 0.3, which join it before the play area's edge at x 5700.
  */
 export const OFF_MAP: ReadonlyArray<{
   readonly name: string
   readonly at: readonly [number, number]
   readonly km2: number
 }> = [
-  { name: "Fiume Magra", at: [-14776, 14000], km2: 418.2 },
   { name: "Torrente Taverone", at: [-2435, 14000], km2: 55.2 },
   { name: "Torrente Rosaro", at: [4879, 14000], km2: 9.5 },
   { name: "Fosso Carpineto", at: [6000, 1062], km2: 1.7 },
-  { name: "Fiume Vara", at: [-23100, 4103], km2: 552.4 },
-  { name: "Durasca", at: [-23100, -1360], km2: 11.0 },
-  { name: "Fosso di Cambertano", at: [-23100, 3261], km2: 2.3 },
-  { name: "Gorda", at: [-23100, 1430], km2: 1.1 },
+  { name: "Fiume Vara", at: [-24000, 3995], km2: 552.6 },
+  { name: "Durasca", at: [-24000, -1331], km2: 7.2 },
+  { name: "Torrente Gordana", at: [-24700, 22314], km2: 37.6 },
+  { name: "Torrente Teglia", at: [-24700, 17534], km2: 13.3 },
+  { name: "Torrente Orsara", at: [-24700, 17090], km2: 9.5 },
+  { name: "Torrente Betigna", at: [-24700, 24115], km2: 7.5 },
+  { name: "Fiume Magra", at: [-19538, 26000], km2: 54.1 },
+  { name: "Torrente Verde", at: [-22000, 26000], km2: 47.5 },
+  { name: "Torrente Magriola", at: [-19920, 26000], km2: 22.8 },
+  { name: "Torrente Pilaca", at: [-23296, 26000], km2: 3.0 },
+  { name: "Torrente Pilaca", at: [-24014, 26000], km2: 2.0 },
 ]
 
 /** The finished terrain and what is read from it. */

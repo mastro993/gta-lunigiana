@@ -2793,7 +2793,28 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   (−14776, 14000), 120 m from its D8 crossing, with the Torrente Bagnone's basin: the Bagnone leaves
   the play area at x −13500 and the grid at x −14000 with 58.7 km² by the D8 and meets the Magra in
   the notch at (−14849, 14198), so its water drains out of the grid and comes back with the Magra.
-  The Torrente Taverone brings 55.2 at (−2435, 14000), the last of five crossings by which it winds
+  Pontremoli's part (issue #24) filled that notch west of x −13500 and grew the grid west to
+  x −24700 (y 10000…26000; x −24000 below), so the Magra's, the Bagnone's, the Vara's, the
+  Durasca's, the Fosso di Cambertano's and the Gorda's entries lay on no edge and came in nowhere
+  (the Vara read 44.7 km² in play, not 552, the Magra 4.3 at y 26000). Measured again at the new
+  edges by the steps of `catchment.ts` (priority flood, D8, accumulation) on a 10 m DEM: the
+  Regione Toscana's Massa-Carrara DTM, and Liguria's DTM ed. 2023 (5 m cells, fetched from its WCS
+  beyond the grid) where the province has none, 6,500 × 4,900 cells over x −66000…−1000 by y
+  −9000…40000, OSM's water burned 10 m in. It reads the Taverone's 33.76 at its crossing, the Rosaro's 7.13 and the
+  Lamaro's 1.25 as the part before did, 33.7, 7.1 and 1.2, and the Vara's 553.6 at x −23100 for the
+  552.4 of its D8 on Liguria's DTM): over the west edge the Fiume Vara brings 552.6 at (−24000,
+  3995) (the basin's 553 km², reaching x −53130 in Liguria and Zeri, 4.0 km² short of where the
+  play area's outline cuts it, 556.56 there), the Durasca 7.2 at (−24000, −1331), the Torrente
+  Gordana 37.6 at (−24700, 22314), the last of three crossings (two lose it again), the Teglia 13.3
+  at (−24700, 17534), the Orsara 9.5 at (−24700, 17090) and the Betigna 7.5 at (−24700, 24115);
+  over the north edge at y 26000 the Fiume Magra 54.1 at (−19538), whose source stands at (−16580,
+  29042) and whose ridge's water east of it comes down the valley, the Torrente Verde 47.5 at
+  (−22000), the Magriola 22.8 at (−19920) and the Pilaca's two arms 3.0 at (−23296) and 2.0 at
+  (−24014). Under 1 km² and left out: the Fosso di Cambertano's 0.91 and the Torrente Dorgia's 0.93
+  at x −24000, the Canale dei Boschi's 0.75 and the Mangiola's 0.72, and the Caprio's 0.8 at y
+  26000. The Torrente Cappelletto's 1.30 at (−24000, −4770) and an unnamed stream's 5.2 that comes
+  back in at (−24000, 9530) have no piece in the play area, as the Dorgia's before them. The
+  Torrente Taverone brings 55.2 at (−2435, 14000), the last of five crossings by which it winds
   along y 14000 from x −2033: 33.7 its own, and what meets it east of x −4500, beyond the play area:
   its upper branch (OSM's "Torrente Taverone" too, 13.1 across x −4000 at y 15884), the Torrente
   Taponecco (4.8 at y 18439), the Rio di Monselvano (1.2 at y 14861) and 2.3 of rivulets. The
@@ -2805,8 +2826,9 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   22940…24068; the Fosso dei Bovi's 1.4 across y 14000 at x −19299 join the Torrente Geriola, which
   goes back across it) or reaches the play area down rivulets under 1 km² each (the Torrente
   Caprio's 0.8 across the box's north edge at y 26000, the most), and is left out. On the map the
-  Magra comes into the play area at y 13000 with 422.47 km² (the D8's 422.4) and crosses y 3900 with
-  931.98 (the D8's 930.5; 918.0 before Bagnone's part, when the heads came in with what a D8 gave
+  Magra comes into the play area at y 26000 with 54.1 km² (the D8's 54.13), reads 354.4 above the
+  Torrente Bagnone's mouth and 414.4 below it (the D8's 361.8 and 421.7: the map's 4 m grid reads 2 % under it) and
+  crosses y 3900 with 928.92 (the D8's 930.5; 931.98 with the entry at y 13000, 918.0 before Bagnone's part, when the heads came in with what a D8 gave
   them over y 13000 alone, and the map's 4 m D8 drained 6.8 km² of the land by that edge out across
   it, which on the 10 m DTM came back in with the rivers: 3.4 by the Taverone, 1.5 by the Magra and
   1.35 by the Rosaro; 412.55 while the heads came in with nothing, issue #19). The Taverone comes in
@@ -2816,7 +2838,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   and the Aulella 317.6), and 122.09 at its mouth, the Civiglia joining it 84 m above its mouth with
   34.7 (the Canale Torchio di Bacco, 5.21, and the Canale della Ghiaia, 4.94, join the Civiglia; the
   Canale Cravareccia, 1.15, the Taverone), their heads the grid's ground since Bagnone's part. The
-  Torrente Bagnone leaves the play area at x −13500 with 55.35 km², 4% under the D8's 57.8 there.
+  Torrente Bagnone meets the Magra with 59.9 km² (the D8's 59.9, the Autorità's 59).
   The Rosaro comes in at y 13000 with 14.58 (the D8's 14.5), reads 15.69 at (3434, 12596) and 83.03
   at its mouth, and the Aulella 199.86 at the gauge's sample (−5119, 4715), not ARPAL's 208: the
   gauge's own delineation is larger than the DTMs' (the 10 m DTM's D8 gives 200.73 km² there), and
@@ -2837,7 +2859,10 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   (1 byte, the flood's mark before) a node, and the accumulation walks down from each node with
   nothing above it, last first, with no stack (the order a stack of them gave, so the same sums).
 - **The Vara and the streams over the west edge** (issue #20) come in as the Magra's heads do
-  (`OFF_MAP`), measured west of x −23100 on Liguria's DTM ed. 2023 averaged from 5 to 10 m
+  (`OFF_MAP`). Pontremoli's part (issue #24) grew the box to x −24000 (x −24700 north of y 10000),
+  so these entries moved to the new edge with the numbers above (the Vara's 552.6 at (−23995,
+  3995), the Durasca's 7.2); what follows is Sarzana's measurement at x −23100, west of which,
+  measured on Liguria's DTM ed. 2023 averaged from 5 to 10 m
   (Massa-Carrara's 10 m DTM over the Vara's 9.6–11.2 km² in Zeri), OSM's rivers and streams burned
   10 m into it, by two D8s on grids 5 m apart that agree to 0.1 km². Of the 566.4 km² that come
   in, the Fiume Vara brings 547.6 at its crossing (−23100, 4103), 2–3 m from OSM's, and 552.4 with
@@ -5506,16 +5531,17 @@ its mouth: 46.4; the Rosaro's 14.5 ± 0.5 where it comes into the play area, nea
 carried when its heads were sized as the gauge's 208 km² less the map's D8; the Aulella's 202.5 ± 3
 at Fivizzano's west edge, x −5300, and 318.5 ± 3 at its mouth, the 10 m DTM's 319.3; the Bardine's
 65.3 ± 2 at its mouth (63.0 before Sarzana's part made ground of the notch beside its heads); the
-Magra's 422.4 and the Taverone's 67.9 ± 1.5 where they come into the play area, the Taverone's 86.7
-± 2 at the end of 700556145 and the Magra's 930.5 ± 5 at y 3900, where it left the play area before
-Sarzana's part, each a D8 on the 10 m DTM; the Torrente Bagnone's 55.4 ± 2 where it leaves the play
-area at x −13500, of the 59 km² the Autorità di bacino gives it; the Vara's 552.4 over the west edge
-and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,632.8 ± 5 leaving at y −8500,
+Magra's 54.1 (at y 26000, with Pontremoli's part; 422.4 at y 13000 before it) and the Taverone's
+67.9 ± 1.5 where they come into the play area, the Taverone's 86.7 ± 2 at the end of 700556145 and
+the Magra's 930.5 ± 5 at y 3900, where it left the play area before Sarzana's part, each a D8 on the
+10 m DTM; the Torrente Bagnone's 59.9 ± 2 where it meets the Magra (it left the play area at x
+−13500 with 55.4 before Pontremoli's part), of the 59 km² the Autorità di bacino gives it; the
+Vara's 556.6 where the outline cuts it (552.6 over the west edge) and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,632.8 ± 5 leaving at y −8500,
 under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` lists in play
 and reading its area, at least what it brings, on some piece (the Torrente Dorgia's entry, whose
 water all runs down La Spezia's side outside the mask, failed it, where the build had added its 1.8
 km² nowhere, and so did the Magra's, the Taverone's and the Rosaro's at y 13000 once Bagnone's part
-grew the grid past them: [section
+grew the grid past them, and the Vara's, the Durasca's and the Magra's once Pontremoli's did: [section
 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); and none of the three a fill
 lake's D8 ran a river down before the water beyond the play area was burned, the side stream
 140780331 by Soliera under 1 km², Il Canalaccio under 6 and the Canale del Torchio under 5, 4.39
@@ -8124,31 +8150,32 @@ longer lucido:
   2.5 m deep there, as lucido added the 161 km² beyond its edge at Gragnola, the Rosaro's catchment
   among them, which joins only at Soliera.
 - **The streams from beyond the grid come in at one point each** (`OFF_MAP` in
-  `build-terrain.ts`, issues #19 and #22): what a D8 on the 10 m DTM brings across the grid's edge
-  down each, and down the streams that join it before the play area, enters at one water sample of
-  it 12 m inside the edge, so those tributaries carry only their own area in the map until they
-  join it: the Magra 418.2 km² over the notch's edge at y 14000, the Torrente Bagnone's basin among
-  them (its 55.35 km² leave the play area at x −13500 and drain out of the grid into the notch,
-  where it meets the Magra), the Taverone 55.2 and the Rosaro 9.5 there, and the Fosso Carpineto 1.7
-  over the notch's edge at x 6000. The Magra comes into the play area with 422.47 km² and crosses y
-  3900 with 931.98 (the 10 m DTM's 930.5; the gauge at Calamazza is quoted at 932, not verified),
-  and the Taverone comes in with 68.0, reads 86.62 at the end of 700556145 (the DTM's 86.7, the
-  Autorità di bacino del Magra's 87.2) and meets the Magra with 122.09
-  ([water.md](water.md#depth-and-current)). The Magra meets the Vara at Fornola with 959.8 and
-  leaves the play area at y −8500, 4.8 km above its mouth, with 1,632.8, where the Autorità di
-  bacino del Magra gives its basin about 1,700 at the mouth. Before Bagnone's part the heads came in
-  over y 13000 with what a D8 gave the ground north of it alone, and the map's 4 m D8 drained
-  6.8 km² of land by that edge out across it, which on the 10 m DTM came back in with the rivers
-  (3.4 by the Taverone, 1.5 by the Magra, 1.35 by the Rosaro): the Taverone read 82.5 and the Magra
-  918.0 at y 3900.
-- **The Vara and the streams over the west edge come in where they cross it** (issue #20,
-  `OFF_MAP`), measured on Liguria's DTM averaged to 10 m with OSM's water burned in: the Vara
-  552.4 km² (4.7 of them the box's own ground west of the divide above Calice al Cornoviglio, which
-  leaves the box and comes back down the Vara), the Durasca 11.0 with a stream OSM does not map
-  that joins it inside, the Fosso di Cambertano 2.3 and the Gorda 1.1, each at one water sample.
-  The Torrente Dorgia's 1.8 km² drain to the gulf outside the play area, and the 2.5 km² of
-  rivulets over the west edge, the 3.7 over the south edge and the 0.6 over the tiles' south edge
-  east of x −10000 are left out ([section
+  `build-terrain.ts`, issues #19, #22 and #24): what a D8 on a 10 m DEM brings across the grid's
+  edge down each, and down the streams that join it before the play area, enters at one water
+  sample of it 12 m inside the edge, so those tributaries carry only their own area in the map
+  until they join it: the Taverone 55.2 km² and the Rosaro 9.5 over the notch's edge at y 14000
+  east of x −4000, the Fosso Carpineto 1.7 over the notch's edge at x 6000, and since Pontremoli's
+  part (the box and the notch it filled moved the old entries inside the grid, where the Magra's
+  418.2, the Torrente Bagnone's 58.7 among them, and the Vara's, the Durasca's, the Cambertano's
+  and the Gorda's came in nowhere) over the north edge at y 26000 the Magra 54.1, the Verde 47.5,
+  the Magriola 22.8 and the Pilaca's two arms 3.0 and 2.0, and over the west edge the Vara 552.6,
+  the Gordana 37.6, the Teglia 13.3, the Orsara 9.5, the Betigna 7.5 and the Durasca 7.2. The
+  Magra comes into the play area with 54.1 km² and crosses y 3900 with 928.92 (the 10 m DTM's
+  930.5; the gauge at Calamazza is quoted at 932, not verified), the Torrente Bagnone meets it with
+  59.9 (the Autorità di bacino del Magra gives 59), and the Taverone comes in with 68.0, reads
+  86.62 at the end of 700556145 (the DTM's 86.7, the Autorità's 87.2) and meets the Magra with
+  122.09 ([water.md](water.md#depth-and-current)). The Magra meets the Vara at Fornola with 959.8
+  and leaves the play area at y −8500, 4.8 km above its mouth, with 1,630.95, where the Autorità
+  di bacino del Magra gives its basin about 1,700 at the mouth. Before Bagnone's part the heads
+  came in over y 13000 with what a D8 gave the ground north of it alone, and the map's 4 m D8
+  drained 6.8 km² of land by that edge out across it, which on the 10 m DTM came back in with the
+  rivers (3.4 by the Taverone, 1.5 by the Magra, 1.35 by the Rosaro): the Taverone read 82.5 and
+  the Magra 918.0 at y 3900. The Vara and the streams over the west edge (issue #20, remeasured
+  with issue #24 at x −24000 and −24700 on Liguria's DTM averaged to 10 m, the Toscana 10 m DTM
+  and OSM's water burned in) leave out the streams under 1 km² (the Fosso di Cambertano's 0.91, the
+  Torrente Dorgia's 0.93 and the Caprio's 0.8), the Torrente Cappelletto's 1.30 and an unnamed
+  stream's 5.2 that have no piece in the play area, the 3.7 km² over the south edge and the 0.6
+  over the tiles' south edge east of x −10000 ([section
   6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
 - **Fivizzano's permanent edges cut the Serchio side.** Its edges in Minucciano and Sillano
   Giuncugnano face the Garfagnana, which no part of Lunigiana takes, and the roads there belong to

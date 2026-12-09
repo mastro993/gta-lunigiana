@@ -368,6 +368,12 @@ test("water: catchments grow downstream; the Lucido drains 47 km² where it meet
   assert.ok(most((w) => w.name === "Canale del Torchio") < 5, "the Canale del Torchio")
 })
 
+type Piece = (typeof WHOLE.water)[number]
+
+/** The vertex of `w` at (x, y), −1 where none is. */
+const vertexAt = (w: Piece, x: number, y: number) =>
+  w.z.findIndex((_, k) => w.pts[2 * k] === x && w.pts[2 * k + 1] === y)
+
 /** The pieces of the water named `name`. */
 const named = (name: string) => WHOLE.water.filter((w) => w.name === name)
 
@@ -379,26 +385,31 @@ const crossing = (name: string, y: number) =>
     ),
   )
 
-/** What the piece of `name` that starts on the play area's outline within 50 m of (x, y) reads there, km². */
+/**
+ * What the piece of `name` that starts on the play area's outline within 50 m of (x, y) brings in,
+ * km²: its first sample, or the next where the catchments' entry sits (12 m inside the grid's edge).
+ */
 const intoPlay = (name: string, x: number, y: number) => {
   const w = named(name).find(
     (o) =>
       outlineDistance(o.pts[0]!, o.pts[1]!) < 1 && Ops.hypot(o.pts[0]! - x, o.pts[1]! - y) < 50,
   )
   assert.ok(w !== undefined, `${name} comes into the play area by (${x}, ${y})`)
-  return w.area[0]!
+  return Math.max(w.area[0]!, w.area[1]!)
 }
 
 // Regression: the Magra and the Taverone came in over the box's north edge with nothing, so the
 // Magra left the play area with 412.6 km² and the Taverone met it with 33.9 (issue #19). Then
 // Bagnone's part grew the grid past y 13000, OFF_MAP's points there lay inside it, and they came in
 // nowhere again: the Magra came into the play area with 4.27 km² and the Taverone with 12.8 (#22).
-test("water: the Magra and the Taverone bring their heads from beyond the grid: the Magra comes into play with 422 km², the Taverone with 68, 87 1.3 km above its mouth; the Magra 930 at y 3900", () => {
-  // A D8 on the MS 10 m DTM gives the Magra 422.4 km² where it comes into the play area at y 13000,
-  // and the Taverone 67.9 where it does at x −4500 (build-terrain.ts's OFF_MAP).
-  const magra = intoPlay("Fiume Magra", -14312, 13000),
+// Pontremoli's part (#24) filled the notch the Magra's entry lay on (−14776, 14000, 418.2 km²), and
+// the Magra now comes in over the north edge at y 26000, where its source's ground drains to it.
+test("water: the Magra and the Taverone bring their heads from beyond the grid: the Magra comes into play with 54 km², the Taverone with 68, 87 1.3 km above its mouth; the Magra 929 at y 3900", () => {
+  // A D8 on a 10 m DEM (the MS 10 m DTM) gives the Magra 54.13 km² where it comes into the play
+  // area at y 26000, and the Taverone 67.9 where it does at x −4500 (build-terrain.ts's OFF_MAP).
+  const magra = intoPlay("Fiume Magra", -19538, 26000),
     taverone = intoPlay("Torrente Taverone", -4500, 13418)
-  assert.ok(Math.abs(magra - 422.4) < 0.5, `the Magra comes into play with ${magra} km²`)
+  assert.ok(Math.abs(magra - 54.1) < 0.5, `the Magra comes into play with ${magra} km²`)
   assert.ok(Math.abs(taverone - 67.9) < 0.5, `the Taverone comes into play with ${taverone} km²`)
   // The 10 m DTM's D8 gives 86.7 km² where its way from the edge ends, and the Autorità di bacino del
   // Magra 87.2 to the Taverone (Piano stralcio "Assetto idrogeologico", Relazione generale, D.C.I.
@@ -410,24 +421,26 @@ test("water: the Magra and the Taverone bring their heads from beyond the grid: 
   // The 10 m DTM's D8 gives 930.5 km² at y 3900, where the Magra left the play area before
   // Sarzana's part made it a seam (issue #20; the gauge at Calamazza, a little downstream, 932 by
   // sources not checked). It read 918.0 while OFF_MAP left out the ground the grid's edge drains out
-  // and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22).
+  // and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22), and
+  // 928.9 with Pontremoli's part, whose grid holds the heads and takes the Magra in at y 26000.
   const seam = crossing("Fiume Magra", 3900)
   assert.ok(Math.abs(seam - 930.5) < 5, `the Magra crosses y 3900 with ${seam} km²`)
 })
 
-// Issue #22: the Torrente Bagnone leaves Bagnone's part at x −13500 and meets the Magra in the notch
-// beyond x −14000, whose water comes back into the grid with the Magra (OFF_MAP).
-test("water: the Torrente Bagnone leaves the play area with 55 km² of its 59", () => {
+// Issue #24: the Torrente Bagnone no longer leaves the play area at x −13500: it runs on in
+// Pontremoli's part and meets the Magra at (−14849, 14198), where the Magra's pieces end on it.
+test("water: the Torrente Bagnone meets the Magra with 60 km² of its 59", () => {
   // The Autorità di bacino del Magra gives the Bagnone 59 km² (Piano stralcio "Assetto
-  // idrogeologico", Relazione generale, D.C.I. n. 3 of 29/06/2016, p. 27), and a D8 on the MS 10 m
-  // DTM 57.8 where it leaves the play area and 58.7 where it leaves the grid at x −14000: the map's
-  // 4 m grid reads 4 % under the 10 m DTM there.
-  const out = Math.max(
-    ...named("Torrente Bagnone")
-      .filter((w) => outlineDistance(w.pts.at(-2)!, w.pts.at(-1)!) < 1 && w.pts.at(-2)! < -13400)
-      .map((w) => w.area.at(-1)!),
+  // idrogeologico", Relazione generale, D.C.I. n. 3 of 29/06/2016, p. 27), and a D8 on a 10 m DEM
+  // (the MS 10 m DTM) 59.9 above its mouth: the map reads the same, its 4 m grid and the entry's
+  // 12 m inset cancelling here.
+  const mouths = named("Torrente Bagnone").flatMap((b) =>
+    named("Fiume Magra").flatMap((m) =>
+      vertexAt(m, b.pts.at(-2)!, b.pts.at(-1)!) > 0 ? [b.area.at(-1)!] : [],
+    ),
   )
-  assert.ok(Math.abs(out - 55.4) < 2, `the Bagnone leaves the play area with ${out} km²`)
+  assert.equal(mouths.length, 1, "the Bagnone meets the Magra once")
+  assert.ok(Math.abs(mouths[0]! - 59.9) < 2, `the Bagnone meets the Magra with ${mouths[0]} km²`)
 })
 
 // Regression: the Torrente Dorgia's 1.8 km² came in over the west edge in OFF_MAP, though no piece
@@ -440,12 +453,6 @@ test("water: every stream OFF_MAP brings in is in play, and reads its area", () 
     assert.ok(most >= km2, `${name} reads ${most} km² in play, under the ${km2} it brings`)
   }
 })
-
-type Piece = (typeof WHOLE.water)[number]
-
-/** The vertex of `w` at (x, y), −1 where none is. */
-const vertexAt = (w: Piece, x: number, y: number) =>
-  w.z.findIndex((_, k) => w.pts[2 * k] === x && w.pts[2 * k + 1] === y)
 
 /** Where the Vara meets the Magra at Fornola: its last piece, ending on vertex `k` of the Magra's `into`. */
 const fornola = () => {
@@ -464,10 +471,12 @@ const fornola = () => {
 // 4.8 km above its mouth, where it left the box at y 3900 before.
 test("water: the Vara brings its 552 km² over the west edge and meets the Magra with 603; the Magra leaves the play area at y −8500 with 1,633 of its 1,700", () => {
   // The Vara's first piece starts where the play area's outline cuts it, inside the box: the
-  // 552.4 km² a D8 on Liguria's DTM gives it at the box's edge, and the ground in between.
+  // 552.6 km² a D8 on Liguria's DTM and the MS 10 m DTM gives it where it crosses the box's west
+  // edge (x −24000, Pontremoli's part, issue #24; 552.4 at x −23100 before it), and the 4.0 km² of
+  // the grid's own ground in between.
   const first = named("Fiume Vara").find((w) => outlineDistance(w.pts[0]!, w.pts[1]!) < 1)
   assert.ok(first !== undefined, "a piece of the Vara starts on the play area's outline")
-  assert.ok(Math.abs(first.area[0]! - 552.4) < 2, `the Vara brings ${first.area[0]} km²`)
+  assert.ok(Math.abs(first.area[0]! - 556.6) < 2, `the Vara brings ${first.area[0]} km²`)
   // The Autorità di bacino del Magra's PGRA gives the Vara about 600 km² at the Magra, and the
   // D8 on Liguria's DTM 605.6: its last piece ends on a vertex of the Magra's, which adds it.
   const { mouth, into, k } = fornola()
