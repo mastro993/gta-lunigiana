@@ -5,6 +5,7 @@ import type { SurveyBuilding } from "../ctr.ts"
 import {
   extractAreas,
   extractBuildings,
+  extractCulverts,
   extractPois,
   extractRoads,
   extractWater,
@@ -173,6 +174,34 @@ test("extractWater: a culvert is dropped but where `open` says it runs in the op
       [2, 4],
       [3, 2],
     ],
+  )
+})
+
+// Regression: the Torrente Teglia runs under Pontremoli's ridge in a culvert OSM maps as its own way
+// (tunnel=culvert), which `extractWater` drops. The catchments burned the stream's two ends, the
+// upstream one a pit 100 m deep: the priority flood filled the whole valley to the ridge's sill, 380 m,
+// and D8 ran the Teglia's 26 km2 across the lake into its tributary's trench, which read them as its
+// own at its mouth (issue #24). The culverts the build drops are burned in the catchments, so the
+// water goes on through them.
+test("extractCulverts: the culverts extractWater drops, but those `open` says run in the open", () => {
+  const osm = osmOf([
+    { waterway: "stream", tunnel: "culvert" },
+    { waterway: "stream", tunnel: "culvert", name: "Canale di Campiglia" },
+    { waterway: "stream" },
+    { waterway: "river", tunnel: "culvert", name: "Fiume" },
+  ])
+  const open = (pts: ReadonlyArray<V>) => pts[0]!.y > 5 && pts[0]!.y < 15
+  const culverts = extractCulverts(osm, () => 0, open, [(pts) => [{ pts: [...pts], from: 0 }]])
+  assert.deepEqual(
+    culverts.map((c) => [c.id, c.kind]),
+    [
+      [1, "stream"],
+      [4, "river"],
+    ],
+  )
+  assert.deepEqual(
+    extractWater(osm, () => 0, whole, open).map((w) => w.id),
+    [2, 3],
   )
 })
 

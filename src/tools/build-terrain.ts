@@ -320,6 +320,11 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   const beyondWater = src.beyond.water.map((w) =>
     resample(w.pts, 2, (x, y) => ground(x, y) - w.depth / 2),
   )
+  // The culverts the water leaves out are burned as well, in the play area and beyond it: the water
+  // goes on through them (`extractCulverts`).
+  const culvertWater = src.culverts.map((w) =>
+    resample(w.pts, 2, (x, y) => ground(x, y) - w.depth / 2),
+  )
   return {
     uncarved,
     /** What the tile pass reads besides the uncarved grid (build-grid.ts). */
@@ -364,7 +369,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
         ...beyondWater.filter((_, i) => src.beyond.water[i]!.name === name),
       ],
     })),
-    beyond: beyondWater,
+    beyond: [...beyondWater, ...culvertWater],
     railLines,
     /** Each terminal's run-out by its point (`x,y` as shipped), walked away from it. */
     runOuts: new Map(runOuts.map((o) => [o.at, o.pieces])),

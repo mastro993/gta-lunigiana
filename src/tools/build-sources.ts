@@ -25,6 +25,7 @@ import {
   extractPois,
   extractRail,
   extractRoads,
+  extractCulverts,
   extractWater,
 } from "./features.ts"
 import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
@@ -214,6 +215,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     buildings: buildingsBeyond,
   }
   fitRoads(beyond.roads, survey.roadAreas, survey.mapped)
+  // The culverts left out of the water, which the catchments burn all the same.
+  const culverts = extractCulverts(osm, dem.at, openCulvert)
   lap("features")
   return {
     /**
@@ -250,5 +253,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     seaFloor: floor,
     /** The roads, water, rail and buildings beyond the play area, for the trees, and its water for the catchments. */
     beyond,
+    /** The culverts the water leaves out, for the catchments alone (`extractCulverts`). */
+    culverts,
   }
 }

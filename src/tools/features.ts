@@ -30,7 +30,7 @@ import {
 } from "./geometry.ts"
 import { assembleRings, type Osm, type OsmWay, type Tags } from "./osm.ts"
 import { apartFrom } from "./overlap.ts"
-import { clipPieces, inPlay, OUTLINE, type Piece } from "./play-area.ts"
+import { clipBeyond, clipPieces, inPlay, OUTLINE, type Piece } from "./play-area.ts"
 import { REGION } from "./region.ts"
 import { STONE_CORES } from "./stone-cores.ts"
 import { waterSize } from "./water-sizes.ts"
@@ -313,6 +313,42 @@ export const extractWater = (
       })
     })
 }
+
+/**
+ * The culverts `extractWater` drops (a `tunnel=culvert` way no survey shows in the open), cut by each
+ * of `clips` (the play area's and what lies beyond it, by default). They are no water the game draws,
+ * but the catchments burn them like the rest, owning no node: a stream that goes under a hill or a
+ * town in one would end in a pit its upstream end, which the priority flood fills to the lowest
+ * rim round it, and D8 runs the stream across the lake into whatever lies by that rim (the Torrente
+ * Teglia's 26 km² under Pontremoli's ridge ran into a tributary's trench).
+ */
+export const extractCulverts = (
+  osm: Osm,
+  ground: (x: number, y: number) => number,
+  open: (pts: ReadonlyArray<V>) => boolean = () => false,
+  clips: ReadonlyArray<Clip> = [toPlay, clipBeyond],
+): Array<WaterF> =>
+  [...osm.ways.values()]
+    .filter((w) => WATERCOURSES.has(w.tags.waterway ?? "") && w.tags.tunnel === "culvert")
+    .flatMap((w) => {
+      const t = w.tags,
+        kind = t.waterway === "river" ? "river" : "stream",
+        line = lineVertices(osm, w.nds)
+      if (open(line)) return []
+      return clips
+        .flatMap((clip) => clip(line))
+        .map(({ pts, from }): WaterF => {
+          const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
+          return {
+            id: +w.id,
+            kind,
+            ...(t.name ? { name: t.name } : {}),
+            ...waterSize(t.name, kind, z),
+            pts,
+            from,
+          }
+        })
+    })
 
 /** `railway=rail` ways cut by `clip`, with their bridge, tunnel, speed-limit and layer tags. */
 export const extractRail = (osm: Osm, clip: Clip = toPlay): Array<RailF> =>
