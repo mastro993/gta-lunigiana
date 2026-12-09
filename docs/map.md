@@ -3482,7 +3482,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   from there to the junction an earlier fit set climbed 53% where the ground climbs 18%; it now
   climbs 22%. A 55 m residential link at Giuncugnano went from 24.7% to its ground's 23.0%, and
   Sercognano's Via Vittorio Emanuele from 32–34% to its ground's 28–29%. So too of each level such
-  a road keeps on the way there, at its grade: the rail's clearance over it (`limits`, `railUnder`
+  a road keeps on the way there, at its grade: the rail's clearance over it (`limits`, `railLimits`
   in `build-terrain.ts`, issue #20). The junction 295750004 of the primaries 188216040 and
   1295717961, 3.4 m from the Pontremolese's bridge 617064928 over the primary 1295717964 by
   Vezzano Ligure, stood at 22.0 m, set by the primary fitted before it, and the road, dipping to its

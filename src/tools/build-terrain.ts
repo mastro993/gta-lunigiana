@@ -142,13 +142,13 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   const wet = waterAreas(src.areas, water, wp0, dem, src.seaFloor)
   wet.areas.forEach((a, i) => (src.areas[i] = a))
   // Every road a pass profiles, at the steepest grade its fit draws: a junction keeps within reach
-  // of the junctions set before along the roads not yet fitted, and of the rail's clearance over
-  // them (`railUnder`, set once the rail's levels are; junction-reach.ts).
-  const railUnder = new Map<Linear, Array<Limit>>()
+  // of the junctions set before along the roads not yet fitted, and of their clearances from the
+  // rail (`railLimits`, set once the rail's levels are; junction-reach.ts).
+  const railLimits = new Map<Linear, Array<Limit>>()
   const links = ROAD_PASSES.flatMap(({ classes, grade, relax }) =>
     roads
       .filter((r) => (classes as ReadonlyArray<string>).includes(r.cls))
-      .map((piece) => ({ piece, grade: relax * grade, limits: () => railUnder.get(piece) ?? [] })),
+      .map((piece) => ({ piece, grade: relax * grade, limits: () => railLimits.get(piece) ?? [] })),
   )
   // Where each road and rail bridge's deck ends: a line meeting it there runs on under it.
   const bridgeEnds = new Set(
@@ -231,7 +231,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   )
   // A road crossing another on two levels keeps the clearance under it (road-levels.ts).
   const overpasses = roadLevels({ roads, ground, fitted: (l) => zOf.has(l), zAt })
-  for (const [rd, limits] of roadLimits()) railUnder.set(rd, limits)
+  for (const [rd, limits] of roadLimits()) railLimits.set(rd, limits)
   for (const { classes, rank, grade, half, relax } of ROAD_PASSES)
     for (const ch of grown(chainsOf(ofClass(classes))))
       profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
