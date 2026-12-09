@@ -478,7 +478,7 @@ so its peak is one phase's working set plus what that phase hands on:
 | sources | `build-sources.ts` | 1–4, and the districts (12) | the OSM, the surveys |
 | terrain | `build-terrain.ts`, `build-grid.ts` | 5–8, the rail bed and the ground under the decks | the DTM, the profiles, the catchments' grid |
 | world | `build-world.ts` | 9–12 | the clearance indexes the spawns and the graph's dead ends are checked against |
-| output | `build-output.ts`, `tile-map.ts`, `tile-vectors.ts`, `bake-landings.ts`, `bake.ts` | the map put together, its land cover, the cut, the bake, the files | the sources, the terrain and the world, once the map is put together, before the cut |
+| output | `build-output.ts`, `tile-map.ts`, `stamp-map.ts`, `tile-vectors.ts`, `bake-landings.ts`, `bake.ts` | the map put together, its land cover, the cut, the bake, the files | the sources, the terrain and the world, once the map is put together, before the cut |
 | overview | `overview.ts`, `paint-raster.ts`, `png.ts` | the full map's picture, from the built map's vectors ([The overview](#the-overview)) | its pixels |
 
 The DTM is the one input two phases read (the sources take the water's widths from it), so
@@ -3200,7 +3200,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   places where its mapped water stops (culverts the build drops, [section
   3](#3-features-featurests)). The culverts under ground more than 10 m over their upstream end
   (`CULVERT_SILL`: six of Lunigiana's 1,092 by the finished terrain, the Teglia's 31 m the highest) are burned too since
-  Pontremoli's part (issue #24, `extractCulverts`), owning no node like the water beyond the play
+  Pontremoli's part (issue #24, `extractCulverts` in `culverts.ts`), owning no node like the water beyond the play
   area, so the water goes on through them; the others sit under embankments, where the pit fills a
   few metres and spills over, as the water does. Burned too, all 1,092 moved the catchments that
   lie by their ditches: the Magra left the play area with 1,617.1 km², 13.8 under what it reads,

@@ -5,7 +5,6 @@ import type { SurveyBuilding } from "../ctr.ts"
 import {
   extractAreas,
   extractBuildings,
-  extractCulverts,
   extractPois,
   extractRoads,
   extractWater,
@@ -13,20 +12,8 @@ import {
 import { fromLocal, hash01, type V } from "../geometry.ts"
 import type { Osm, Tags } from "../osm.ts"
 import { localOf, sheet2k, surveyId } from "../survey-ids.ts"
+import { osmOf, whole } from "./osm-fixture.ts"
 
-/** An OSM extract with one two-node way per tag set, along y = 10 · its index. */
-const osmOf = (ways: ReadonlyArray<Tags>): Osm => {
-  const nodes: Osm["nodes"] = new Map(),
-    out: Osm["ways"] = new Map()
-  ways.forEach((tags, k) => {
-    for (const end of [0, 1]) {
-      const [lat, lon] = fromLocal(end * 50, k * 10)
-      nodes.set(`${k}:${end}`, { id: `${k}:${end}`, lat, lon, tags: {} })
-    }
-    out.set(`${k + 1}`, { id: `${k + 1}`, nds: [`${k}:0`, `${k}:1`], tags })
-  })
-  return { nodes, ways: out, relations: new Map() }
-}
 /**
  * An empty OSM extract and `square`, which adds a closed way round the `side` m square from
  * (x, y), counter-clockwise, with `tags`, and returns its id.
@@ -51,9 +38,6 @@ const areaOsm = () => {
   }
   return { osm, square }
 }
-/** No clip: each way whole. */
-const whole = (pts: ReadonlyArray<V>) => [{ pts: [...pts], from: 0 }]
-
 test("extractRoads: each link folds into the class below and keeps its oneway; a main road's lanes give its width", () => {
   const roads = extractRoads(
     osmOf([
@@ -217,38 +201,6 @@ test("extractWater: a culvert is dropped but where `open` says it runs in the op
       [2, 4],
       [3, 2],
     ],
-  )
-})
-
-// Regression: the Torrente Teglia runs under Pontremoli's ridge in a culvert OSM maps as its own way
-// (tunnel=culvert), which `extractWater` drops. The catchments burned the stream's two ends, the
-// upstream one a pit 100 m deep: the priority flood filled the whole valley to the ridge's sill, 380 m,
-// and D8 ran the Teglia's 26 km2 across the lake into its tributary's trench, which read them as its
-// own at its mouth (issue #24). The culverts the build drops are burned in the catchments, so the
-// water goes on through them.
-test("extractCulverts: the culverts extractWater drops under ground 10 m over their upstream end, but those `open` says run in the open", () => {
-  const osm = osmOf([
-    { waterway: "stream", tunnel: "culvert" },
-    { waterway: "stream", tunnel: "culvert", name: "Canale di Campiglia" },
-    { waterway: "stream" },
-    { waterway: "river", tunnel: "culvert", name: "Fiume" },
-    { waterway: "stream", tunnel: "culvert", name: "Rio" },
-  ])
-  const open = (pts: ReadonlyArray<V>) => pts[0]!.y > 5 && pts[0]!.y < 15
-  // The ground rises 20 m along every way but the river's (y 30), and 9 m along the Rio's (y 40): an
-  // embankment, not a hill.
-  const ground = (x: number, y: number) => {
-    const way = Math.round(y / 10)
-    return way === 3 ? 0 : x > 25 ? (way === 4 ? 9 : 20) : 0
-  }
-  const culverts = extractCulverts(osm, ground, open, [(pts) => [{ pts: [...pts], from: 0 }]])
-  assert.deepEqual(
-    culverts.map((c) => [c.id, c.kind]),
-    [[1, "stream"]],
-  )
-  assert.deepEqual(
-    extractWater(osm, () => 0, whole, open).map((w) => w.id),
-    [2, 3],
   )
 })
 

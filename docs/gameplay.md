@@ -2161,7 +2161,8 @@ speed along the contact.
 | `src/sim/parking.ts` | `TILT_LIMIT`, the steepest tilt a parked car stands at; baked into the map, so run `pnpm map` after a change |
 | `src/sim/map/tiles.ts` | `FROZEN_BEYOND` (how far from the player a vehicle still steps), `STEP_REACH` (the square of tiles the host keeps for a step) |
 | `src/sim/rail/models.ts` | `TRAINS`: the ATR 220's cars, bogies, mass, power, resistance, brakes and engines; `MOVING`, the speed over which a train counts as moving |
-| `src/sim/rail/lines.ts` | `DRAWN_RUN`, `runOut`, `DEFAULT_SPEED`, `CHORD`, `STOP_REACH` |
+| `src/sim/rail/lines.ts` | `DRAWN_RUN`, `runOut`, `CHORD`, `STOP_REACH` |
+| `src/sim/rail/speeds.ts` | `DEFAULT_SPEED`, the line speed on a stretch OSM gives no limit |
 | `src/sim/rail/service.ts` | `DWELL`, `KEEP_BEHIND`, `FALL_BACK` (dropping back to it), `LONG_TUNNEL`, `WHISTLE_LEAD`, `AGAINST` (another train against an AI train) |
 | `src/sim/rail/dispatch.ts` | `LAYOVER`, `entryClear`; a stolen train left goes beyond `VIEW_REACH` (`src/sim/view.ts`) |
 | `src/sim/rail/boarding.ts` | `BOARD_SPEED`; the crew doors are `TRAINS`' `door` |

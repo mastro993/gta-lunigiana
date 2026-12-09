@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { decodeMap } from "../../sim/map/format/global-file.ts"
 import { decodeTile, encodeTile } from "../../sim/map/format/tile-file.ts"
 import { joinTiles } from "../map-file.ts"
-import { type BuiltMap, cutMap, stampMap } from "../tile-map.ts"
+import { stampMap } from "../stamp-map.ts"
+import { type BuiltMap, cutMap } from "../tile-map.ts"
 import { built, cover, data, withVectors } from "./built-map.ts"
 
 /** `built`'s trees as the files hold them: their scales in metres. */

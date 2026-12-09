@@ -8,7 +8,6 @@ import { strikeIn } from "../barriers.ts"
 import { buffersOf } from "../collisions.ts"
 import {
   curvatureAt,
-  DEFAULT_SPEED,
   DRAWN_RUN,
   linesNear,
   LINES,
@@ -21,6 +20,7 @@ import {
   type TrackPiece,
 } from "../lines.ts"
 import { trainLength } from "../models.ts"
+import { DEFAULT_SPEED } from "../speeds.ts"
 import { MONZONE } from "../testing.ts"
 import {
   checkAtTheirS,

@@ -15,6 +15,7 @@ import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
 import { conflateRail } from "./conflate.ts"
 import { readCtrRail, splitIn } from "./ctr-rail.ts"
 import { fitRoads } from "./ctr.ts"
+import { extractCulverts } from "./culverts.ts"
 import { fitDistricts } from "./districts.ts"
 import { type Dem, loadDtm, loadGeoDtm, sourceAreas } from "./dtm.ts"
 import {
@@ -25,7 +26,6 @@ import {
   extractPois,
   extractRail,
   extractRoads,
-  extractCulverts,
   extractWater,
 } from "./features.ts"
 import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"

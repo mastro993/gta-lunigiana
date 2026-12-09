@@ -16,17 +16,10 @@ import { onOutline } from "./play-area.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
 import { crossingBoxes, layRailway, toRailLines } from "./railway.ts"
 import { REGION } from "./region.ts"
-import {
-  clearance,
-  KERB_SHARE,
-  parkedSpots,
-  playerSpawn,
-  regionPoi,
-  startNear,
-  trunkIndex,
-} from "./spawns.ts"
+import { clearance, KERB_SHARE, parkedSpots, playerSpawn, regionPoi, startNear } from "./spawns.ts"
 import { sampleGrid } from "./terrain.ts"
 import { scatterTrees } from "./trees.ts"
+import { trunkIndex } from "./trunk-index.ts"
 import { buildWalls } from "./walls.ts"
 import { inWater } from "./water-areas.ts"
 

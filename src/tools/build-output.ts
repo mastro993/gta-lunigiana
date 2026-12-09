@@ -19,7 +19,8 @@ import type { RoadF } from "./features.ts"
 import { BOUNDS, M_PER_DEG, ORIGIN, r1 } from "./geometry.ts"
 import { OUTLINE } from "./play-area.ts"
 import { REGION } from "./region.ts"
-import { type BuiltMap, type MapCut, stampMap } from "./tile-map.ts"
+import { stampMap } from "./stamp-map.ts"
+import { type BuiltMap, type MapCut } from "./tile-map.ts"
 import { treeCorner } from "./trees.ts"
 
 /** Surveyed eave over a building's lowest ground, m, outside which the eave is a survey slip and the default height stands. */

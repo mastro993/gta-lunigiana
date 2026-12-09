@@ -3,14 +3,11 @@
 // a time, and stamps them with the build hash. The cut is exact: joining the tiles back (`joinTiles`
 // in map-file.ts, for the tools that read a whole map) gives back every node, wall, tree, cover cell
 // and vector, in order (the trees in id order: merged by id, `mergeTrees` in trees.ts).
-import { createHash } from "node:crypto"
 import { deflateRawSync } from "node:zlib"
 
 import type { PixelBlock } from "../sim/collide.ts"
-import { encodeMap } from "../sim/map/format/global-file.ts"
 import {
   encodeTile,
-  relineTile,
   TILE_CELLS,
   TILE_NODES,
   type VectorLayer,
@@ -478,26 +475,3 @@ const globalOf =
       copies,
       bakes,
     )
-
-/**
- * The build hash of `global` and its unstamped `tiles` (16 hex digits of SHA-256 over the global
- * file, then each tile's, all unstamped and in order), the global map and its file stamped with it,
- * and `tile`, which stamps a tile's file.
- */
-export const stampMap = (
-  global: Omit<MonzoneMap, "hash">,
-  tiles: Iterable<Uint8Array>,
-): {
-  readonly global: MonzoneMap
-  readonly file: Uint8Array
-  readonly sizes: Readonly<Record<string, number>>
-  readonly tile: (file: Uint8Array) => Uint8Array
-} => {
-  const sha = createHash("sha256")
-  sha.update(encodeMap({ ...global, hash: "" }).file)
-  for (const file of tiles) sha.update(file)
-  const hash = sha.digest("hex").slice(0, 16)
-  const stamped: MonzoneMap = { ...global, hash }
-  const { file, sizes } = encodeMap(stamped)
-  return { global: stamped, file, sizes, tile: (tile) => relineTile(tile, { hash }) }
-}
