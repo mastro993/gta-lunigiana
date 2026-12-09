@@ -203,6 +203,21 @@ test("clearOfTrack drops a stub within reach all along and cuts back the line it
   )
 })
 
+// Regression: the Fosso dell'Ardoglia (a named stream, sized 4 m) crosses the Pontremolese's CTR bridge at (−21008, 23950) at 58° and
+// then runs on 1.8 m south of the track: the square about the crossing took the bridge's east end 6.9 m on, and the track beyond
+// stood 1.0 m over the protected bed's cell, which the end of the deck's ground fell into (−21000.4, 23949.6).
+test("spanned: a CTR bridge reaches on until the track is `half` m off the whole line it spans, where that runs on beside it", () => {
+  const track = [v(0, 0), v(100, 0)]
+  const ctr = (x: number, y: number) => x >= 40 && x <= 50 && Math.abs(y) < 3
+  const polygons = spanned([track], [{ pts: [v(45, 20), v(45, -1.8), v(80, -3)], half: 8.66 }], ctr)
+  const line = [...track]
+  cutAtBridges(line, [{ id: 1, bridge: false, tunnel: false }], polygons, none, empty())
+  const ends = line.filter((p) => p.id?.startsWith("afe:") === true).map((p) => p.x)
+  // West of the crossing the square's reach, east of it where the track clears the stream's end (80, −3) by 8.66 m.
+  assert.ok(Math.abs(ends[0]! - 36.5) < 0.6, `${ends[0]}`)
+  assert.ok(Math.abs(ends[1]! - (80 + Math.sqrt(8.66 ** 2 - 9))) < 0.1, `${ends[1]}`)
+})
+
 // Regression: the CTR maps the ballast on a bridge over the Fosso di Rubiana where
 // OSM draws 42 m of the track at grade, 12 m over the stream.
 test("cutAtBridges cuts at-grade track where the CTR maps a bridge, and keeps level crossings off it", () => {
