@@ -5,7 +5,7 @@
 // grid built tile by tile (build-grid.ts), the paths on it, the catchments on the uncarved grid and
 // the perched water dropped.
 import type { Water } from "../sim/map/index.ts"
-import { reachOf } from "../sim/map/kinds.ts"
+import { reachOf, TRACK } from "../sim/map/kinds.ts"
 import { tileByTile, uncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
@@ -43,6 +43,7 @@ import {
   BRIDGE_CLEAR,
   capUnderDecks,
   dropPerched,
+  trackNear,
   waterLine,
   waterProfiles,
   type Crossed,
@@ -97,6 +98,14 @@ import {
  * in its first 1.7 km, 1.0 at x −13647 meets the Magra 208 m inside, the Canale dei Sardi brings
  * 0.3), and across the tiles' south edge at y −8000 east of x −10000 0.6 km², 0.4 at most at a
  * point, every stream OSM maps there flowing out; all are left out.
+ * The coast's part (issue #21) adds the grid's east edge, x −4000 for y −16000…−8000 (the tiles past
+ * its rectangle at x −4600, none listed), and its west edge, x −16000 for y −16000…−10000, and
+ * brings the Magra across the old south edge: the Overpass API (2026-12-09) maps 5 streams across
+ * the east edge, one coming in, the Torrente Carrione at (−4000, −10596), which meets the sea at
+ * (−5128, −12379), 1.07 km from the play area's outline at its nearest, where it crosses the edge:
+ * it enters no play, as the Torrente Dorgia's, and the 3 unnamed streams and the Fosso di Valenza
+ * flow out (y −8967, −9052, −9317 and −8512); and 5 across the west edge, all flowing out
+ * (y −10164, −10335 and the tunnels at −10987, −11161, −11485). None brings a km² into play.
  */
 export const OFF_MAP: ReadonlyArray<{
   readonly name: string
@@ -399,6 +408,9 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
   const { water, roads } = src
   const { uncarved, input, crossed } = profiled
   const grid = tileByTile(uncarved, input)
+  const nearTrack = trackNear(
+    profiled.railLines.map(({ r, pts }) => ({ pts, tunnel: r.tunnel === true })),
+  )
   lap("grid")
   const drained = catchments(
     uncarved,
@@ -434,7 +446,9 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     decks: grid.decks,
     levels: profiled.levels,
     water: water.map((w, i): Omit<Water, "floor"> => {
-      const line = waterLine(w.pts, input.wp[i]!)
+      const line = waterLine(w.pts, input.wp[i]!, drained[i], (x, y) =>
+        nearTrack(x, y, TRACK + reachOf(w)),
+      )
       return {
         id: w.id,
         kind: w.kind,
