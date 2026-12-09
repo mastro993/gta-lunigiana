@@ -14,6 +14,7 @@
 // its vectors into `<file>/overview.png` beside the tiles (overview.ts).
 import { join } from "node:path"
 import { setFlagsFromString } from "node:v8"
+import { runInNewContext } from "node:vm"
 
 import { assembleMap, writeMap } from "./build-output.ts"
 import { readSources } from "./build-sources.ts"
@@ -29,22 +30,25 @@ if (REGION.ownTerrain && !REGION.ownOsm)
   throw new Error(
     `--region ${REGION.key} has terrain of its own and no OSM, and builds no map: its map tests read its inputs (terrain-seams.map-test.ts, and sarzana.map-test.ts Liguria's)`,
   )
-if (REGION.ownBuildings)
-  throw new Error(
-    `--region ${REGION.key} has buildings alone and builds no map: pontremoli.map-test.ts reads them`,
-  )
 // The JS heap grows by a fifth of what a full collection leaves before the next one, not by V8's
 // own factor (up to fourfold): the garbage of a stage's short-lived indexes and fields took the
 // heap, and the resident set with it, 0.6-0.9 GB past what was live (docs/map.md, "Pipeline").
 // `pnpm map` and `pnpm maps` give it on node's command line, V8's supported way; set here too for a
 // build run as `node src/tools/build-map.ts`, though V8 may ignore a flag set once it has started.
 setFlagsFromString("--heap-growing-percent=20")
+// A full collection where a stage's arrays die (and at each stage's end, `lap`): the DTM's and the
+// uncarved grid's memory (WebAssembly's, `unmapped.ts`) goes back to the system when V8 collects
+// them, which it did when the heap next grew by a fifth, with the next stage's arrays beside them.
+setFlagsFromString("--expose-gc")
+const collect = runInNewContext("gc") as () => void
 const t0 = performance.now()
 // Each stage's end: seconds from the start and the process's resident memory then.
-const lap = (label: string) =>
+const lap = (label: string) => {
   console.log(
     `${label.padEnd(10)} ${((performance.now() - t0) / 1000).toFixed(2).padStart(6)} s ${(process.memoryUsage.rss() / 1e6).toFixed(0).padStart(5)} MB`,
   )
+  collect()
+}
 
 /**
  * The sources and the terrain's profiles on them. The DTM (`dem`), which only these two read, lives
@@ -62,6 +66,7 @@ const sourcesAndProfiles = async () => {
  */
 const sourcesAndTerrain = async () => {
   const { src, profiled, sources } = await sourcesAndProfiles()
+  collect() // the DTM
   return { src, terrain: finishTerrain(src, profiled, lap), sources }
 }
 
@@ -90,9 +95,10 @@ const assembled = async () => {
       lines: world.lines,
       platforms: world.platforms,
       clear: world.clearReport,
+      offTrack: src.offTrack,
       blockedCells: world.blockedCells,
       shoreWalls: built.walls.shore.length / 4,
-      trees: built.trees.length / 3,
+      trees: built.trees.reduce((n, part) => n + part.ids.length, 0),
     },
   }
 }
@@ -100,6 +106,7 @@ const assembled = async () => {
 /** The map cut into tiles, the vectors the overview paints, and what the report prints about the build; every other intermediate is gone once it returns. */
 const cutBuilt = async () => {
   const { built, report } = await assembled()
+  collect() // the sources, the terrain and the world
   const cut = cutMap(built, REGION.file)
   lap("cut")
   return {
@@ -176,6 +183,10 @@ console.log({
     roadName: (i) => map.roads[i]!.name ?? String(map.roads[i]!.id),
     roadId: (i) => map.roads[i]!.id,
   }),
+  // the roads moved off the track beside them (road-off-track.ts): OSM id, how far and where it stood
+  offTrack: report.offTrack.map(
+    (m) => `${m.road}: ${m.moved.toFixed(2)} m from (${m.at.map((v) => v.toFixed(0)).join(", ")})`,
+  ),
   // the terrain lowered under the bridges' decks (deck-ground.ts): nodes, and the deepest cut, m
   decks: { nodes: report.decks.nodes, deepest: +report.decks.deepest.toFixed(2) },
   // the bridges' parapets (parapets.ts): their walls, and the bridges whose parapets close over a road on another level

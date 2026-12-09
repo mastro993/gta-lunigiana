@@ -5,9 +5,7 @@
 // its land cover alone. What it downloads comes from the part's manifest, data/parts/<part>.json
 // (`manifest.ts`); the terrain mosaics every Lunigiana part's in order. With `--region <key>` of a
 // test region with terrain of its own (`ownTerrain`, issue #10) it writes that region's terrain
-// alone, to data/raw/rt/<key>; of one with buildings of its own (`ownBuildings`, issue #11), the
-// surveys its manifest lists alone, to data/raw/rt/<key> (`surveyDir`). Needs `unzip` on the PATH,
-// and `bsdtar` for the DBT. The archives are cached in the OS temp directory (`rt-cache.ts`). A file
+// alone, to data/raw/rt/<key>. Needs `unzip` on the PATH, and `bsdtar` for the DBT. The archives are cached in the OS temp directory (`rt-cache.ts`). A file
 // whose unpacked bytes equal the new ones is not rewritten, so another zlib never churns a pinned
 // file. Either way, a file whose bytes the lock does not hold is recorded there with its source,
 // for `pnpm pin-raw` (`raw-lock.ts`).
@@ -79,7 +77,7 @@ import { manifestPath, readManifest } from "./manifest.ts"
 import { getText } from "./net.ts"
 import { readOsm } from "./osm.ts"
 import { fetchedToday, writeRaw } from "./raw-lock.ts"
-import { REGION, dtmDir, ligDir, osmFile, surveyDir, ucsFile } from "./region.ts"
+import { REGION, dtmDir, ligDir, osmFile, ucsFile } from "./region.ts"
 import { fetch7z, fetchZip, findFile, mustFind } from "./rt-cache.ts"
 import { subsetShp } from "./shp.ts"
 import { UCS_CODES, readUcsFile } from "./ucs.ts"
@@ -91,29 +89,26 @@ const { positionals } = parseArgs({
   strict: true,
 })
 if (REGION.id !== "lunigiana") throw new Error(`fetch-rt fetches for Lunigiana, not ${REGION.key}`)
-if (REGION.test && !REGION.ownTerrain && !REGION.ownBuildings)
+if (REGION.test && !REGION.ownTerrain)
   throw new Error(`--region ${REGION.key} is built from Lunigiana's inputs: fetch none for it`)
-/** What a test region has of its own, which is all fetch-rt writes for it. */
-const own = REGION.ownTerrain ? "terrain" : REGION.ownBuildings ? "buildings" : undefined
-if (own !== undefined && positionals.length > 0)
-  throw new Error(`--region ${REGION.key} has ${own} alone: run fetch-rt without a stage`)
+if (REGION.ownTerrain && positionals.length > 0)
+  throw new Error(`--region ${REGION.key} has terrain alone: run fetch-rt without a stage`)
 /** The part fetched for: a Lunigiana part named first, or a test region's own one. */
-const PART =
-  own === undefined
-    ? REGION.parts.find((p) => p.key === positionals[0])
-    : REGION.parts.length === 1
-      ? REGION.parts[0]
-      : undefined
+const PART = REGION.ownTerrain
+  ? REGION.parts.length === 1
+    ? REGION.parts[0]
+    : undefined
+  : REGION.parts.find((p) => p.key === positionals[0])
 if (PART === undefined)
   throw new Error(
     `usage: fetch-rt <part> [ctr | ucs], the part one of ${REGION.parts.map((p) => p.key).join(", ")}`,
   )
 /** `ctr` fetches the surveys alone, `ucs` the land cover alone; none fetches everything. */
-const stage = own === undefined ? positionals[1] : undefined
+const stage = REGION.ownTerrain ? undefined : positionals[1]
 if (positionals.length > 2 || (stage !== undefined && stage !== "ctr" && stage !== "ucs"))
   throw new Error(`unknown stage ${positionals.slice(1).join(" ")}: use ctr, ucs or none`)
 const OUT = join(ROOT, dtmDir(REGION)),
-  SURVEYS = join(ROOT, surveyDir(REGION))
+  SURVEYS = join(ROOT, "data/raw/rt")
 if (!existsSync(manifestPath(PART.key)))
   throw new Error(`no data/parts/${PART.key}.json: run pick-sheets and pick-lidar with --write`)
 const manifest = readManifest(PART.key)
@@ -229,7 +224,7 @@ for (const name of surveys.dbt2k) {
       throw new Error(`${name}: no mapped zone meets EPSG:3003 ${dbtBox.join(",")}`)
   }
 }
-if (stage === "ctr" || REGION.ownBuildings) process.exit(0)
+if (stage === "ctr") process.exit(0)
 
 // The terrain's crop. A Lunigiana part's: the 2 m cells its tiles must hold (each tile's square cut
 // to the region's box, HALO round it), as 1 m cells seeded from what every tile file holds

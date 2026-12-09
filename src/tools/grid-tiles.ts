@@ -8,6 +8,7 @@ import { TILE, tileKey, tileRange, tilesRound } from "../sim/map/kinds.ts"
 import { BOUNDS } from "./geometry.ts"
 import { REGION, type Region } from "./region.ts"
 import { anchorNode, cellOf, type Grid, type Span } from "./terrain.ts"
+import { unmapped } from "./unmapped.ts"
 
 /** The whole grid's lattice: its cell, size and south-west node. */
 type Lattice = Pick<Grid, "cell" | "cols" | "rows" | "x0" | "y0">
@@ -47,7 +48,7 @@ export const gridTiles = (g: Lattice, tiles: Region["tiles"] = REGION.tiles): Ar
 
 /** Per node of the grid, row-major, 1 where one of `tiles`' windows holds it (`gridTiles`), else 0: an L's notch's nodes, but its sides'. */
 export const listedNodes = (g: Lattice, tiles: Region["tiles"]): Uint8Array => {
-  const listed = new Uint8Array(g.cols * g.rows)
+  const listed = unmapped(Uint8Array, g.cols * g.rows)
   for (const { span } of gridTiles(g, tiles))
     for (let r = 0; r < span.rows; r++) {
       const k = (span.j0 + r) * g.cols + span.i0

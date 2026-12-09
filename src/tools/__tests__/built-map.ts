@@ -40,8 +40,11 @@ export const built = (data: ReadonlyArray<number>): BuiltMap => ({
   },
   // Sparse ids, as the scatter numbers trees (lattice cells, bank trees past 2^28): in id order the
   // trees are not in their tiles' order (0_0's comes before 0_-1's). Their scales in decimetres.
-  trees: [-5, -5, 12, 0, 0, 9, 7, -3, 10],
-  treeIds: [12, 40_000, 2 ** 28 + 5],
+  // Two parts, each in id order: the first tile's and the second's trees.
+  trees: [
+    { trees: [-5, -5, 12, 7, -3, 10], ids: [12, 2 ** 28 + 5] },
+    { trees: [0, 0, 9], ids: [40_000] },
+  ],
   treeCorner: [-11, -11],
   cover: (b) =>
     Array.from({ length: b.cols * b.rows }, (_, k) => {

@@ -16,17 +16,10 @@ import { onOutline } from "./play-area.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
 import { crossingBoxes, layRailway, toRailLines } from "./railway.ts"
 import { REGION } from "./region.ts"
-import {
-  clearance,
-  KERB_SHARE,
-  parkedSpots,
-  playerSpawn,
-  regionPoi,
-  startNear,
-  trunkIndex,
-} from "./spawns.ts"
+import { clearance, KERB_SHARE, parkedSpots, playerSpawn, regionPoi, startNear } from "./spawns.ts"
 import { sampleGrid } from "./terrain.ts"
 import { scatterTrees } from "./trees.ts"
+import { trunkIndex } from "./trunk-index.ts"
 import { buildWalls } from "./walls.ts"
 import { inWater } from "./water-areas.ts"
 
@@ -62,42 +55,63 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
   })
   lap("railway")
 
-  // ---- collision, graph, trees, spawns ----
-  // The game's ground over the finished terrain, the shipped roads and the platforms just laid.
-  const ground = gridGround(grid, roads, roadLines, platforms),
-    level = levelOn(ground)
-  const decks = parapets(roads, level),
-    under = deckWalls(ground, roads, roadLines)
-  // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
-  // bore opens a house's walls only where it passes the house at its level.
-  const floors = floorsOf(grid, terrain.floors, buildings)
-  const walls = buildWalls(grid, roads, water, buildings, barriers, areas, decks, under, {
-    floors,
-    level,
-    terrain: ground.terrainZ,
-  })
-  lap("walls")
-  const trees = scatterTrees(
-    { areas, roads, buildings, water, rail: allRail, beyond: src.beyond },
-    REGION,
-  )
-  lap("trees")
+  // ---- collision, trees, graph ----
   // Spawns and traffic's dead ends keep off the water as well. They stand on the ground, but a dead
   // end on its road's surface (a deck's, where its parapets stand).
   const levelled = (levels: ReadonlyArray<number>) => ({ levels, ground: at })
-  const trunks = trunkIndex(trees.trees)
-  const walkClear = clearance([walls.walk, walls.shore], trunks, levelled(walls.levels.walk)),
-    driveClear = clearance([walls.drive, walls.driveShore], trunks, levelled(walls.levels.drive))
-  // At-grade running track: no dead end of the graph on it, nor a lane or verge beside it.
-  const track = railLines.flatMap(({ r, pts, z }, i) =>
-    kinds[i] === undefined && !lifted(r) ? [{ pts, z }] : [],
-  )
-  const standsOnTrack = onTrack(track)
-  const graph = buildGraph(
-    roads,
-    (x, y, road) => driveClear.circle(x, y, TURN, level(road, x, y)),
-    (x, y, road) => standsOnTrack(x, y, level(road, x, y)),
-  )
+  /**
+   * The walls, trees and graph, in a function of their own: the ground over the finished terrain
+   * (108 MB of the build's heap with the roads' segments in buckets, which a running function holds
+   * until it returns), what the decks' parapets and walls lie on, goes when this returns, before the
+   * verges and the spawns.
+   */
+  const solid = () => {
+    // The game's ground over the finished terrain, the shipped roads and the platforms just laid.
+    const ground = gridGround(grid, roads, roadLines, platforms),
+      level = levelOn(ground)
+    const decks = parapets(roads, level),
+      under = deckWalls(ground, roads, roadLines)
+    // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
+    // bore opens a house's walls only where it passes the house at its level.
+    const floors = floorsOf(grid, terrain.floors, buildings)
+    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, decks, under, {
+      floors,
+      level,
+      terrain: ground.terrainZ,
+    })
+    lap("walls")
+    const trees = scatterTrees(
+      { areas, roads, buildings, water, rail: allRail, beyond: src.beyond },
+      REGION,
+    )
+    lap("trees")
+    const trunks = trunkIndex(trees.map((part) => part.trees))
+    const walkClear = clearance([walls.walk, walls.shore], trunks, levelled(walls.levels.walk)),
+      driveClear = clearance([walls.drive, walls.driveShore], trunks, levelled(walls.levels.drive))
+    // At-grade running track: no dead end of the graph on it, nor a lane or verge beside it.
+    const track = railLines.flatMap(({ r, pts, z }, i) =>
+      kinds[i] === undefined && !lifted(r) ? [{ pts, z }] : [],
+    )
+    const standsOnTrack = onTrack(track)
+    const graph = buildGraph(
+      roads,
+      (x, y, road) => driveClear.circle(x, y, TURN, level(road, x, y)),
+      (x, y, road) => standsOnTrack(x, y, level(road, x, y)),
+    )
+    return {
+      walls,
+      trees,
+      floors,
+      walkClear,
+      driveClear,
+      track,
+      graph,
+      parapetsReport: { walls: decks.levels.length, over: decks.over },
+      underReport: under.report,
+    }
+  }
+  const { walls, trees, floors, walkClear, driveClear, track, graph, parapetsReport, underReport } =
+    solid()
   // Level crossings: boxes of crossing nodes on one road; then no verge or lane beside the running track.
   const crossingNodes = levels.map(({ road, piece, v, vertex }) => ({
     road,
@@ -186,9 +200,9 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       })),
     },
     /** The parapets' walls, and the bridges whose parapets close over a road on another level, for the build's report. */
-    parapets: { walls: decks.levels.length, over: decks.over },
+    parapets: parapetsReport,
     /** The walls under the decks, walk and drive, and the decks they wall, for the build's report. */
-    underDecks: under.report,
+    underDecks: underReport,
     /** Each building's floor (`floorsOf`). */
     floors,
     /** Each rail piece's kind (none on a line). */

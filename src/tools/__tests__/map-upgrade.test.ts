@@ -6,7 +6,8 @@ import { relined } from "../../sim/map/format/sections.ts"
 import { decodeTile } from "../../sim/map/format/tile-file.ts"
 import { joinTiles } from "../map-file.ts"
 import { decodeUpgraded } from "../map-upgrade.ts"
-import { cutMap, stampMap } from "../tile-map.ts"
+import { stampMap } from "../stamp-map.ts"
+import { cutMap } from "../tile-map.ts"
 import { built, data, withVectors } from "./built-map.ts"
 
 /** A file's JSON line. */

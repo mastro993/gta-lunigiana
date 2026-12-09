@@ -9,6 +9,7 @@ import { LANDMARKS } from "../../../tools/districts.ts"
 import { type Dem, loadDtm } from "../../../tools/dtm.ts"
 import { centroid as ringCentre, pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
 import { listedNodes } from "../../../tools/grid-tiles.ts"
+import { clips, corridorHalf, CUT_SLACK } from "../../../tools/house-walls.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../../../tools/map-file.ts"
 import { ROAD_PASSES } from "../../../tools/profiles.ts"
 import { dtmDir, inRects, PARTS, regionFromArgs } from "../../../tools/region.ts"
@@ -16,7 +17,7 @@ import { STONE_CORES } from "../../../tools/stone-cores.ts"
 import { sheet2k, SOURCES } from "../../../tools/survey-ids.ts"
 import { PERCH } from "../../../tools/water.ts"
 import { meets } from "../../body.ts"
-import { moveCircles, segmentDistance, staticGrid } from "../../collide.ts"
+import { moveCircles, segmentDistance, segT, staticGrid } from "../../collide.ts"
 import { roadLevel } from "../ground.ts"
 import {
   BUILDING_STYLES,
@@ -413,6 +414,112 @@ const VILLAGES = {
   "Montale (Comano)": { x: -4071.2, y: 14837.8, district: "Montale" }, // 10710037026
   Felegara: { x: -96.7, y: 14530.9 }, // 11059989052
   "Groppo San Pietro": { x: -1467.6, y: 15200.7 }, // 12556595970
+  // Pontremoli's part (#24), each toLocal of its OSM place node to 0.1 m: the issue's ten but
+  // Castevoli, then every other village and hamlet in its play area that the traffic graph reaches.
+  // Left out: Castevoli, a known limit (its node 6534473242 names the frazione, in woods about 300 m
+  // from any house, between its hamlets Borgo and Pieve, whose discs take its houses: the one spot
+  // within 400 m of it falls to Foce's rim), Il Posticcio and Terceretoli (no spot within 350 m), La Costa and Montale (their spots fall to Canossa's rim),
+  // Percangiola (to Sogaglia's and Pieve's), and nine that traffic reaches no nearer than 80 m (OSM's
+  // tracks and paths only): Ara del Cerro (1.5 km), Campodone (509 m), Il Cargedo (404 m), Cologna
+  // (277 m), Canciola (270 m), Gigliola (198 m), Rottigliana di Sotto (180 m), Ca' del Prato (149
+  // m) and Serla (104 m), all but Ara del Cerro, Rottigliana and Serla without a spot too. Where a
+  // name is another part's already, the key says so and `district` gives the disc's name. Campoli
+  // and Popetto, Aulla's, stand in the overlap at y 11900...13000.
+  Pontremoli: { x: -19757.7, y: 23937.7 }, // 61753599
+  "Villafranca in Lunigiana": { x: -14425.4, y: 14769.5 }, // 61753595
+  Filattiera: { x: -15611, y: 18783.9 }, // 61753610
+  Mulazzo: { x: -19227, y: 17131.3 }, // 61753597
+  Groppoli: { x: -16322.6, y: 15966.9 }, // 6516798611
+  Montereggio: { x: -22934.8, y: 14818.1 }, // 613738004
+  Arzelato: { x: -22537.1, y: 19948.6 }, // 601254516
+  Caprio: { x: -15413, y: 21846.6 }, // 897948547
+  Filetto: { x: -13541.1, y: 15502.7 }, // 886967248
+  Ara: { x: -16942.5, y: 13471.5 }, // 7568650749
+  "Arionzo-Cravilla": { x: -17299.5, y: 16799.7 }, // 1003622014
+  Arnuzzolo: { x: -16802.5, y: 23698.5 }, // 897932786
+  "Arpiola-Pianfurcano": { x: -17856.6, y: 17772.3 }, // 1003621999
+  Arzengio: { x: -18185.9, y: 25313 }, // 602047945
+  Bassone: { x: -22807.7, y: 24979.2 }, // 3461571610
+  Belvedere: { x: -22828.9, y: 25259.9 }, // 1003601998
+  Bergondola: { x: -15910, y: 14607.4 }, // 7856861119
+  Borgo: { x: -17765.6, y: 14331.1 }, // 1003621996
+  Busatica: { x: -19587.8, y: 18693.7 }, // 601254520
+  "Ca' Grande": { x: -16469.9, y: 16927.1 }, // 7857104886
+  "Ca' Rapetti": { x: -14450.8, y: 13685.4 }, // 1003621983
+  Calizzana: { x: -17928.6, y: 23912.8 }, // 1003555139
+  Canà: { x: -21968.4, y: 25572.1 }, // 1003601991
+  "Canale (Pontremoli)": { x: -16836.3, y: 20992.7, district: "Canale" }, // 1003551377
+  "Canale Scuro": { x: -19062.1, y: 22110.1 }, // 1003551320
+  Canossa: { x: -16211.8, y: 13428.9 }, // 1003621992
+  "Cantiere-Ponticello": { x: -17209.2, y: 20339.6 }, // 1003551324
+  Careola: { x: -21029.8, y: 19962.4 }, // 601254515
+  "Casa di Loia": { x: -22159.9, y: 13916 }, // 1003621990
+  "Casa Rossa": { x: -15910.9, y: 16121.6 }, // 7857084766
+  Caschiola: { x: -22472.1, y: 17004.6 }, // 1272574793
+  "Case Corvi": { x: -21336.3, y: 24841.7 }, // 577505140
+  Cassana: { x: -19547, y: 18349.5 }, // 601254519
+  Castagnetoli: { x: -20237.1, y: 19418.6 }, // 577504991
+  Cavallana: { x: -14592.7, y: 21711 }, // 1003551365
+  "Cavezzana Gordana": { x: -22137, y: 22590.8 }, // 3461562564
+  Ceretoli: { x: -17660.1, y: 25076 }, // 1003626858
+  Codolo: { x: -23974.1, y: 23241.1 }, // 687046515
+  Costa: { x: -22661, y: 24778.9 }, // 3461571609
+  "Costa d'Arzola": { x: -16386.6, y: 14996 }, // 1003621976
+  Crocetta: { x: -21475.9, y: 17596.2 }, // 1003621971
+  Dozzano: { x: -21729.1, y: 23149.7 }, // 2418973834
+  Foce: { x: -18253.9, y: 13387.8 }, // 1003621975
+  Fontanasacqui: { x: -17259.6, y: 14460.1 }, // 7568650751
+  Gavedo: { x: -17876.1, y: 15751.3 }, // 1003621993
+  Gigliana: { x: -13721.5, y: 21142.6 }, // 897948532
+  "Il Piano (Pontremoli)": { x: -16405.7, y: 15842.6, district: "Il Piano" }, // 7857084763
+  "Irola di Sotto": { x: -13614.3, y: 19867 }, // 1003551368
+  "La Cantina": { x: -16009.6, y: 15264.7 }, // 7857084759
+  "La Vigna": { x: -13911.6, y: 14128.8 }, // 1003622007
+  Macerie: { x: -16659.9, y: 23024.6 }, // 897950720
+  Migliarina: { x: -17240.1, y: 19615.7 }, // 1003551314
+  Mignegno: { x: -19725.5, y: 25477.4 }, // 1003602003
+  Mocrone: { x: -13636.9, y: 17035.9 }, // 1003630395
+  "Monti (Pontremoli)": { x: -16502.7, y: 23911.5, district: "Monti" }, // 1003555148
+  "Morana di Sotto": { x: -22197.5, y: 25753.5 }, // 9215928798
+  Novoleto: { x: -18574.8, y: 20745.3 }, // 1003555150
+  Oppilo: { x: -20150.2, y: 20570.3 }, // 601254514
+  Pala: { x: -18042.7, y: 21407.7 }, // 1003551354
+  Parana: { x: -21529.8, y: 13373.2 }, // 1003622004
+  "Pietra Piccata": { x: -23309.6, y: 19636.4 }, // 1003622017
+  "Pieve (Pontremoli)": { x: -17998.2, y: 13066.2, district: "Pieve" }, // 1003630447
+  "Pieve di Saliceto": { x: -18999.8, y: 21848.1 }, // 3461610881
+  "Poggio d'Arzola": { x: -16643.5, y: 14806.1 }, // 7857084760
+  "Ponte Magra": { x: -15078.3, y: 14491.4 }, // 1003622016
+  "Ponte Teglia": { x: -18314.8, y: 19478 }, // 1003551357
+  Ponticello: { x: -16488.1, y: 20705.2 }, // 2402394787
+  Pozzo: { x: -20047.9, y: 17677.3 }, // 1003621989
+  Pradaccio: { x: -14360.3, y: 16846.9 }, // 1003621995
+  Pradola: { x: -16891.2, y: 13563.9 }, // 7568650748
+  Rivazzo: { x: -16935.1, y: 13711.8 }, // 1003621985
+  "Rocca Sigillina": { x: -13991, y: 22708.7 }, // 897945243
+  "Saliceto Belvedere": { x: -18659.9, y: 21481.5 }, // 1003551297
+  "Santa Giustina": { x: -18482.7, y: 22032.7 }, // 1003551339
+  "Santissima Annunziata": { x: -19380.9, y: 22526.1 }, // 2402399013
+  Scorano: { x: -21972.4, y: 24262.9 }, // 2419092541
+  "Scorano Alto": { x: -22354.3, y: 23971.4 }, // 2419092540
+  "Scorcetoli-Monteluscio": { x: -17444.7, y: 21147 }, // 1003551342
+  Selva: { x: -13722.3, y: 15912.3 }, // 1003621987
+  Sergola: { x: -22861.6, y: 24878.1 }, // 583336393
+  Serravalle: { x: -15439.6, y: 22878 }, // 897945236
+  Sogaglia: { x: -17780.5, y: 12986.7 }, // 7568650750
+  Soglio: { x: -23820.3, y: 19659.1 }, // 1003621980
+  Stallone: { x: -16065.2, y: 15635.7 }, // 7857084762
+  "Stallone-Talavorno": { x: -16381.7, y: 16535 }, // 1003621979
+  Talavorno: { x: -16922.4, y: 16991.2 }, // 7857104898
+  Tarasco: { x: -16543.2, y: 24514 }, // 897932776
+  Teglia: { x: -19097.2, y: 19715.8 }, // 601254521
+  Torrano: { x: -22561.5, y: 21560.4 }, // 601254517
+  Torretta: { x: -15757.7, y: 15711.5 }, // 7857084764
+  Traverde: { x: -20433, y: 25782.6 }, // 1003601993
+  "Val di Stola": { x: -17258.9, y: 15177 }, // 7857104903
+  "Valle (Pontremoli)": { x: -22664.1, y: 21808.7, district: "Valle" }, // 601254518
+  Vignola: { x: -21865.1, y: 25184 }, // 3461533780
+  "Villa Ghelfi": { x: -18409, y: 19272.4 }, // 1003551376
 }
 
 test("bounds and heightmap cover the play area", () => {
@@ -660,18 +767,50 @@ test("building interiors are closed: walking or driving in from the nearest road
   }
 })
 
-/** The least distance between two flat outer rings, m: from each one's vertices to the other's edges. */
+/**
+ * The nearest points of two flat outer rings: from each one's vertices to the other's edges, the
+ * distance between them, m, and the two points.
+ */
 const ringGap = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
-  const toward = (p: ReadonlyArray<number>, q: ReadonlyArray<number>) => {
-    let d = Infinity
+  let gap = { d: Number.MAX_VALUE, x0: 0, y0: 0, x1: 0, y1: 0 }
+  for (const [p, q] of [
+    [a, b],
+    [b, a],
+  ] as const)
     for (let i = 0; i < p.length; i += 2)
-      for (const s of segsOf(q, true)) d = Math.min(d, segmentDistance(s, p[i]!, p[i + 1]!))
-    return d
-  }
-  return Math.min(toward(a, b), toward(b, a))
+      for (const s of segsOf(q, true)) {
+        const x = p[i]!,
+          y = p[i + 1]!,
+          t = segT(x, y, s.ax, s.ay, s.bx, s.by),
+          nx = s.ax + (s.bx - s.ax) * t,
+          ny = s.ay + (s.by - s.ay) * t,
+          d = hypot(nx - x, ny - y)
+        if (d < gap.d) gap = { d, x0: x, y0: y, x1: nx, y1: ny }
+      }
+  return gap
 }
-/** Road clip pieces of one surveyed footprint lie at most this far apart, m (`clipBuildings` cuts a road's corridor through it: 4.11 m at most on Lunigiana). */
-const PIECE_GAP = 6
+/**
+ * Whether the gap from (x0, y0) to (x1, y1) between two road clip pieces of one surveyed footprint
+ * lies in the corridors `clipBuildings` cut out of it: every point of it, every 0.25 m, within the
+ * half-width (`corridorHalf`) and the cut's slack (`CUT_SLACK`) of a road that clips (`clips`). A
+ * corridor parts the pieces across its width or, a road along the footprint's edge, along its
+ * length: a fixed 6 m, set when the widest gap on Lunigiana was 4.11 m (Via San Rocco's 2.4 m
+ * corridor along a house by Viano, −284056255555745), failed the A15's toll canopy by Pontremoli
+ * (−661966131222167), which its 7 m ramp 1416343424, a motor road cut whole, parts 6.98 m wide.
+ */
+const acrossCorridors = (
+  { x0, y0, x1, y1 }: { x0: number; y0: number; x1: number; y1: number },
+  roads: ReadonlyArray<{ readonly half: number; readonly line: ReadonlyArray<Segment> }>,
+) => {
+  const n = Math.max(1, Math.ceil(hypot(x1 - x0, y1 - y0) / 0.25))
+  for (let k = 0; k <= n; k++) {
+    const x = x0 + ((x1 - x0) * k) / n,
+      y = y0 + ((y1 - y0) * k) / n
+    if (!roads.some((r) => r.line.some((s) => segmentDistance(s, x, y) <= r.half + CUT_SLACK)))
+      return false
+  }
+  return true
+}
 
 test("buildings: no two share an id unless they are pieces of one footprint, nor an outline, and none of OSM stands on a DBT unit, on Lunigiana, Cesena, the L and the coast", (t) => {
   // The test regions are built into test-maps/ by `pnpm maps`; CI, which sets CI=true, always builds them.
@@ -680,7 +819,10 @@ test("buildings: no two share an id unless they are pieces of one footprint, nor
     ["Cesena", wholeMap("cesena")],
     ...builtTestMaps(t).map(([name, url]) => [name, readWholeMap(url)] as const),
   ]
-  for (const [name, { buildings }] of maps) {
+  for (const [name, { buildings, roads }] of maps) {
+    const clipping = roads
+      .filter(clips)
+      .map((r) => ({ half: corridorHalf(r), line: segsOf(r.pts), box: ringBox(r.pts) }))
     const byId = Map.groupBy(buildings, (b) => b.id)
     for (const [id, pieces] of byId) {
       if (pieces.length < 2) continue
@@ -694,11 +836,22 @@ test("buildings: no two share an id unless they are pieces of one footprint, nor
           `${name}: building ${id}`,
         )
       if (id > 0) continue
+      const [bx0, by0, bx1, by1] = ringBox(pieces.flatMap((p) => p.outer))
+      const near = clipping.filter(
+        ({ half, box }) =>
+          box[0] <= bx1 + half &&
+          box[2] >= bx0 - half &&
+          box[1] <= by1 + half &&
+          box[3] >= by0 - half,
+      )
       for (const p of pieces) {
-        const gap = Math.min(...pieces.filter((q) => q !== p).map((q) => ringGap(p.outer, q.outer)))
+        const gap = pieces
+          .filter((q) => q !== p)
+          .map((q) => ringGap(p.outer, q.outer))
+          .reduce((a, b) => (b.d < a.d ? b : a))
         assert.ok(
-          gap <= PIECE_GAP,
-          `${name}: building ${id} has a piece ${gap.toFixed(2)} m from the others`,
+          acrossCorridors(gap, near),
+          `${name}: building ${id} has a piece ${gap.d.toFixed(2)} m from the others, across no road's corridor at (${gap.x0.toFixed(1)}, ${gap.y0.toFixed(1)})`,
         )
       }
     }
@@ -927,14 +1080,25 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
   )
   // A road bridge over the rail clears the ATR 220 (4.185 m over the rail head, 0.12 m over the
   // bed) under its 0.9 m deck, with 0.3 m to spare (rail-levels.ts; the Equi Terme overpass left
-  // the roof 0.46 m in the deck).
+  // the roof 0.46 m in the deck). Pontremoli's part's one crossing no rule clears (issue #24; the
+  // user's choice, after three rounds of fixes, to list it as a known limit): Via Ai Cappuccini's
+  // bridge 285979342 over the rail 54568025 by Pontremoli's station, 5.25 m, a straight 16.9 m deck
+  // from the junction the oneways pin on the cutting's bank to its east end at 241.2 m, which the
+  // junction-reach limit (the rail and 5.5 m, less the class's grade back to the end) leaves 0.15 m
+  // short; over its twin 417607892 it clears (5.58 m). It must still fall short, so a fix drops it.
+  const railKnown = new Map([["285979342/54568025", false]])
   for (const rl of MAP.rail)
     for (const rd of WHOLE.roads)
       if (rd.bridge === true && rl.tunnel !== true && rl.bridge !== true)
         for (const c of crossings(rl.pts, rd.pts)) {
-          const gap = zAt(rd.z, c.j, c.u) - zAt(rl.z, c.i, c.t)
-          assert.ok(gap >= 5.4, `road ${rd.id} only ${gap.toFixed(2)} m over rail ${rl.id}`)
+          const gap = zAt(rd.z, c.j, c.u) - zAt(rl.z, c.i, c.t),
+            pair = `${rd.id}/${rl.id}`
+          if (railKnown.has(pair)) {
+            if (gap < 5.4) railKnown.set(pair, true)
+          } else assert.ok(gap >= 5.4, `road ${rd.id} only ${gap.toFixed(2)} m over rail ${rl.id}`)
         }
+  for (const [pair, short] of railKnown)
+    assert.ok(short, `${pair} clears now: drop it from the known shortfalls over the rail`)
   const channels = bucketed(
     WHOLE.water.flatMap((o) => segsOf(o.pts).map((s) => ({ ...s, w: o.w }))),
     (s) => [s.ax, s.ay, s.bx, s.by],
@@ -1194,6 +1358,32 @@ test("road names, classes, styles, area kinds and districts", () => {
     Math.abs(heightAt(saddle.x, saddle.y) - 1200) < 3,
     `the Lagastrello's saddle ${heightAt(saddle.x, saddle.y).toFixed(1)} m`,
   )
+  // Issue #24: the Pieve di Sorano and the Castello di Rocca Sigillina name their own sites inside
+  // Filattiera's and the hamlet's discs, found by their OSM ways, and every building of the pieve
+  // and the castle stands in them.
+  for (const [id, name] of [
+    [699298865, "Pieve di Sorano"],
+    [699299994, "Castello di Rocca Sigillina"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM way`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+  }
+  for (const b of WHOLE.buildings.filter(
+    (q) => q.name === "Pieve di Santo Stefano" || q.name === "Castello di Rocca Sigillina",
+  )) {
+    let x = 0,
+      y = 0
+    for (let k = 0; k < b.outer.length; k += 2) {
+      x += b.outer[k]!
+      y += b.outer[k + 1]!
+    }
+    assert.equal(
+      districtAt(x / (b.outer.length / 2), y / (b.outer.length / 2)).name,
+      b.name === "Pieve di Santo Stefano" ? "Pieve di Sorano" : b.name,
+      `${b.name} ${b.id}`,
+    )
+  }
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
@@ -1207,7 +1397,8 @@ test("road names, classes, styles, area kinds and districts", () => {
     assert.equal(districtAt(pass.x, pass.y).name, name)
   }
   // A landmark's disc holds its own ground against the villages round it (districts.ts's LANDMARKS):
-  // only these overlap a village's, the passes and fortresses inside their villages' discs, the
+  // only these overlap a village's, the passes, fortresses and pieve inside their villages' discs
+  // (the user's choice for the Pieve di Sorano and the Castello di Rocca Sigillina, issue #24), the
   // three the 600 m cap brought within a village's rim (issue #20) and Comano's part's (#23): the
   // saddle on Lagastrello's road, the reservoir by its houses and the castle among the hamlets'.
   const landmark = (d: (typeof MAP.districts)[number]) =>
@@ -1231,6 +1422,8 @@ test("road names, classes, styles, area kinds and districts", () => {
       "Lago Paduli over Lagastrello",
       "Castello di Comano over Castello",
       "Castello di Comano over Croce",
+      "Pieve di Sorano over Filattiera",
+      "Castello di Rocca Sigillina over Rocca Sigillina",
     ],
   )
   // The Fortezza della Verrucola is the hamlet's, by the castle rule: its own disc holds it.

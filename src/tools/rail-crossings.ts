@@ -3,7 +3,7 @@
 // where the sheets map one.
 import { inPolygon, type CtrArea } from "./ctr-rail.ts"
 import type { RailF, RoadF } from "./features.ts"
-import { crossings, segDist2, type V } from "./geometry.ts"
+import { boxesMeet, crossings, lineBox, ringBox, segDist2, type V } from "./geometry.ts"
 import { hitsOn, insertOn } from "./rail-match.ts"
 
 /** A crossing node's new place: its id, the OSM road it is on, how far it slid along it (m), where it is. */
@@ -98,7 +98,10 @@ export const slideCrossing = (
 
 /**
  * Throws unless every CTR level-crossing polygon holds a level-crossing node (a vertex a road and a
- * track share) and every node near one lies inside it.
+ * track share) or a road crossing a track on another level in it (one of the two a bridge or a
+ * tunnel), and every node near one lies inside it. A grade-separated crossing is OSM's, newer than
+ * the CTR's 2019 flight: the CTR's sheet 25C34 maps a level crossing at Filattiera's station where
+ * OSM lays the road under the Pontremolese (way 86019862, tunnel=yes).
  */
 export const checkCrossings = (
   rail: ReadonlyArray<RailF>,
@@ -117,8 +120,23 @@ export const checkCrossings = (
         d2 = Math.min(d2, segDist2(v.x, v.y, ring[j]!, ring[j + 1]!, ring[i]!, ring[i + 1]!).d2)
     return Math.sqrt(d2)
   }
+  /** Whether a road and a track cross on two levels in `c` (one of them a bridge or a tunnel). */
+  const apartIn = (c: CtrArea) => {
+    const box = ringBox(c.rings[0]!),
+      near = (pts: ReadonlyArray<V>) => boxesMeet(lineBox(pts), box)
+    return rail.some(
+      (t) =>
+        near(t.pts) &&
+        roads.some(
+          (r) =>
+            (t.bridge ?? t.tunnel ?? r.bridge ?? r.tunnel) === true &&
+            near(r.pts) &&
+            crossings(r.pts, t.pts).some((p) => inPolygon(p.x, p.y, c.rings)),
+        ),
+    )
+  }
   for (const c of polygons)
-    if (!nodes.some((v) => gap(v, c.rings) === 0))
+    if (!nodes.some((v) => gap(v, c.rings) === 0) && !apartIn(c))
       throw new Error(`CTR level crossing ${c.src} holds no level-crossing node`)
   for (const v of nodes)
     for (const c of polygons) {
@@ -140,7 +158,7 @@ export const underRail = (
   rail: ReadonlyArray<RailF>,
 ): Array<RoadF> => {
   const track = rail.filter((r) => r.bridge !== true && r.tunnel !== true)
-  return roads.map((r) => {
+  const tunnelled = roads.map((r): RoadF => {
     if (r.bridge === true || r.tunnel === true) return r
     const ids = new Set(r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id])))
     const under = track.some(
@@ -155,4 +173,26 @@ export const underRail = (
     )
     return under ? { ...r, tunnel: true } : r
   })
+  // A vertex a road at grade shares with a rail bridge is OSM's slip: the road runs on the ground under the deck (the service
+  // road 1164836137 under the bridge 695968769 at Villafranca-Bagnone), and took the rail's level there, a bump of 8 m in its
+  // profile. The roads at grade holding it keep it between them under another id, and the rail no longer shares it. A road
+  // bridge or tunnel holding it joins the deck (a ramp), and it stays.
+  const onDeck = new Set(
+    rail.flatMap((r) =>
+      r.bridge === true ? r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id])) : [],
+    ),
+  )
+  const joined = new Set(
+    tunnelled.flatMap((r) =>
+      r.bridge === true || r.tunnel === true
+        ? r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))
+        : [],
+    ),
+  )
+  const slipped = (id: string | undefined) => id !== undefined && onDeck.has(id) && !joined.has(id)
+  return tunnelled.map((r) =>
+    r.pts.some((v) => slipped(v.id))
+      ? { ...r, pts: r.pts.map((v) => (slipped(v.id) ? { ...v, id: `under:${v.id}` } : v)) }
+      : r,
+  )
 }

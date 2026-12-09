@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { RailF, RoadF } from "../features.ts"
 import type { V } from "../geometry.ts"
-import { slideCrossing, underRail } from "../rail-crossings.ts"
+import { checkCrossings, slideCrossing, underRail } from "../rail-crossings.ts"
 
 const v = (x: number, y: number, id?: string): V => (id === undefined ? { x, y } : { x, y, id })
 const road = (id: number, pts: ReadonlyArray<V>, more: Partial<RoadF> = {}): RoadF => ({
@@ -83,5 +83,61 @@ test("underRail puts a road OSM lays under at-grade track it crosses with no nod
       underRail([roads[0]!], cut)[0]!.tunnel,
     ],
     [true, undefined],
+  )
+})
+
+// Regression: OSM's bridge 695968769 at Villafranca-Bagnone shares its middle vertex with the service road 1164836137, which runs on
+// the ground under it: the road took the rail's level there (a bump of 8 m in its profile, 0.0 m under the deck) and the build made a
+// level crossing of it. A vertex shared with a rail bridge is the road's own: the roads at grade holding it keep it between them.
+test("underRail unshares a vertex a road at grade holds with a rail bridge, for every road at grade holding it, and no other", () => {
+  const rail: Array<RailF> = [
+    { id: 1, pts: [v(0, 0), v(50, 0, "lc"), v(100, 0)] },
+    { id: 2, bridge: true, pts: [v(100, 0), v(150, 0, "b"), v(200, 0, "e")] },
+  ]
+  const roads = [
+    road(10, [v(150, -20), v(150, 0, "b"), v(150, 20)]), // under the bridge, with a vertex on it
+    road(11, [v(150, 0, "b"), v(170, 40)]), // another road at grade meeting it there: a junction they keep
+    road(12, [v(50, -10), v(50, 0, "lc"), v(50, 10)]), // a level crossing on at-grade rail
+    road(13, [v(200, 0, "e"), v(220, 10)], { bridge: true }), // a road bridge joining the deck's end
+  ]
+  const out = underRail(roads, rail)
+  assert.deepEqual(
+    out.map((r) => r.pts.map((p) => p.id)),
+    [
+      [undefined, "under:b", undefined],
+      ["under:b", undefined],
+      [undefined, "lc", undefined],
+      ["e", undefined],
+    ],
+  )
+  // Only the id changes.
+  assert.deepEqual(
+    out[0]!.pts.map((p) => [p.x, p.y]),
+    roads[0]!.pts.map((p) => [p.x, p.y]),
+  )
+})
+
+// Regression: the CTR of 2019 maps a level crossing (AGE 0122, sheet 25C34) at Filattiera's station,
+// where OSM lays the road under the Pontremolese (way 86019862, tunnel=yes): no node to hold.
+test("checkCrossings takes a CTR crossing a road passes under or over as no level crossing, and throws on an empty one", () => {
+  const rail: Array<RailF> = [{ id: 1, pts: [v(0, 0), v(100, 0)] }]
+  const box = { src: "X", rings: [[45, -5, 55, -5, 55, 5, 45, 5]] }
+  const across = (more: Partial<RoadF>) => [road(10, [v(50, -20), v(50, 20)], more)]
+  assert.doesNotThrow(() => checkCrossings(rail, across({ tunnel: true }), [box]))
+  assert.doesNotThrow(() => checkCrossings(rail, across({ bridge: true }), [box]))
+  assert.doesNotThrow(() => checkCrossings([{ ...rail[0]!, bridge: true }], across({}), [box]))
+  // A road at grade crossing the track with no node in common, or no road at all: a lost crossing.
+  assert.throws(
+    () => checkCrossings(rail, across({}), [box]),
+    /CTR level crossing X holds no level-crossing node/,
+  )
+  assert.throws(
+    () => checkCrossings(rail, [], [box]),
+    /CTR level crossing X holds no level-crossing node/,
+  )
+  // A tunnel crossing the track outside the polygon excuses nothing.
+  assert.throws(
+    () => checkCrossings(rail, [road(10, [v(80, -20), v(80, 20)], { tunnel: true })], [box]),
+    /CTR level crossing X holds no level-crossing node/,
   )
 })

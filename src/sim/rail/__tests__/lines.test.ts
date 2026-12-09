@@ -8,7 +8,6 @@ import { strikeIn } from "../barriers.ts"
 import { buffersOf } from "../collisions.ts"
 import {
   curvatureAt,
-  DEFAULT_SPEED,
   DRAWN_RUN,
   linesNear,
   LINES,
@@ -21,6 +20,7 @@ import {
   type TrackPiece,
 } from "../lines.ts"
 import { trainLength } from "../models.ts"
+import { DEFAULT_SPEED } from "../speeds.ts"
 import { MONZONE } from "../testing.ts"
 import {
   checkAtTheirS,
@@ -106,7 +106,33 @@ test("lines: past a terminal a line runs its stored run-out out to the run-out's
     [pointAt(bore, bore.start).x, pointAt(bore, bore.start + 1).tunnel],
     [bore.start, true],
   )
-  assert.deepEqual(bore.tunnels, [{ from: bore.start, to: 1000 }])
+  // The track straight on past its end stays in the bore.
+  assert.deepEqual(bore.tunnels, [{ from: bore.start, to: bore.end }])
+})
+
+// Regression: the Pontremolese's lines leave the north edge (−22145.6, 26000) in a tunnel, the hill 48.9 m over the bed, with no
+// run-out stored (the box ends there): the track straight on past it ran at grade into the hillside.
+test("lines: past a terminal in a tunnel the track runs on straight in it, where its stored run-out ends short too", () => {
+  const need = runOut(DEFAULT_SPEED)
+  const bore = makeLine(0, [{ pts: [0, 0, 1000, 0], z: [10, 10], tunnel: true }])
+  assert.deepEqual(bore.tunnels, [{ from: -need, to: 1000 + need }])
+  const at = (line: typeof bore, s: number) => pointAt(line, s)
+  for (const s of [-need, -1, 1, 999, 1001, 1000 + need / 2, 1000 + need])
+    assert.equal(at(bore, s).tunnel, true, `in the bore at ${s}`)
+  // A stored run-out that ends short in the bore, the track straight on past it.
+  const short = makeLine(
+    0,
+    [{ pts: [0, 0, 1000, 0], z: [10, 10], tunnel: true }],
+    [],
+    [],
+    [[], [{ pts: [1000, 0, 1100, 0], z: [10, 10], tunnel: true }]],
+  )
+  assert.equal(at(short, 1050).tunnel, true)
+  assert.equal(at(short, 1000 + need - 1).tunnel, true)
+  // A stretch at grade is not carried into one: a terminal at grade runs on at grade.
+  const open = makeLine(0, [{ pts: [0, 0, 1000, 0], z: [10, 10] }])
+  assert.equal(at(open, 1000 + need - 1).tunnel, false)
+  assert.deepEqual(open.tunnels, [])
 })
 
 test("lines, by Monzone station: the crossings and stations lie at their s, the rail head RAIL_LIFT over the bed, and a box's road meets the rail at its level", () => {
@@ -135,7 +161,8 @@ test("lines: a point's place, heading over 5 m, grade and what it runs on; the c
     tunnel = pointAt(line, 200)
   assert.deepEqual([bridge.x, bridge.y, bridge.bridge, tunnel.tunnel], [100, 25, true, true])
   assert.ok(Math.abs(bridge.angle - Math.PI / 2) < 1e-9)
-  assert.deepEqual(line.tunnels, [{ from: 150, to: 250 }])
+  // It ends in its tunnel, and the track runs on in it.
+  assert.deepEqual(line.tunnels, [{ from: 150, to: line.end }])
   // Clamped at the run-outs' ends.
   assert.deepEqual(pointAt(line, -5000).x, line.start)
   // A 300 m curve, sampled every 2 m.

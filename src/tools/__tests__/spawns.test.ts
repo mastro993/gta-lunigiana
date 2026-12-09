@@ -3,7 +3,8 @@ import { test } from "node:test"
 
 import type { Area, Poi, Spawn } from "../../sim/map/index.ts"
 import type { BuildingF, RoadF } from "../features.ts"
-import { clearance, parkedSpots, playerSpawn, regionPoi, startNear, trunkIndex } from "../spawns.ts"
+import { clearance, parkedSpots, playerSpawn, regionPoi, startNear } from "../spawns.ts"
+import { trunkIndex } from "../trunk-index.ts"
 import { inAreas, inWater } from "../water-areas.ts"
 
 // A street along y 0 (5 m wide, so the right kerb's spots stand at y −3.5) with 80 houses north of

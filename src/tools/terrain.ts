@@ -103,12 +103,31 @@ export const anchorNode = (g: Omit<Grid, "z" | "span">): readonly [number, numbe
   (g.ay - g.y0) / g.cell,
 ]
 
-/** The window of the whole grid's nodes `span` holds, each the mean of `dem` over a (2 BOX + 1) m square. */
-export const makeGrid = (dem: (x: number, y: number) => number, span: Span): Grid => {
+/**
+ * A buffer of `n` doubles that every call reuses, grown when a window is larger, for a pass over
+ * the tiles' windows (which it holds as the pass leaves them: each window is written whole before
+ * it is read). Each window's own array of 8 MB went to the allocator's cache of freed blocks
+ * (macOS keeps the last 64 of 1 MB or more resident): 0.5 GB past what the pass held.
+ */
+export const windowBuffer = () => {
+  let buffer = new Float64Array(0)
+  return (n: number): Float64Array =>
+    buffer.length >= n ? buffer.subarray(0, n) : (buffer = new Float64Array(n))
+}
+
+/**
+ * The window of the whole grid's nodes `span` holds, each the mean of `dem` over a (2 BOX + 1) m
+ * square, in `into` (`span.cols * span.rows` doubles) when given.
+ */
+export const makeGrid = (
+  dem: (x: number, y: number) => number,
+  span: Span,
+  into?: Float64Array,
+): Grid => {
   const lattice = gridLattice(),
     { cell, x0, y0 } = lattice
   const { i0, j0, cols: w, rows: h } = span
-  const z = new Float64Array(w * h)
+  const z = into ?? new Float64Array(w * h)
   for (let j = j0; j < j0 + h; j++)
     for (let i = i0; i < i0 + w; i++) {
       let s = 0

@@ -13,6 +13,7 @@ import { ARCH, houseArches, houseWalls, KERB, type Level, levelled } from "./hou
 import { inPlay, OUTLINE } from "./play-area.ts"
 import { segIndex } from "./spatial-index.ts"
 import { anchorNode, cellSlope, type DmGrid } from "./terrain.ts"
+import { unmapped } from "./unmapped.ts"
 import {
   append,
   boundary,
@@ -233,7 +234,7 @@ export const buildWalls = (
   // Each cell's blocked kinds, a bit each (WALK, SHORE, DRIVE, DRIVE_SHORE): a byte a cell for all
   // four, not one for each (on Lunigiana's grid with Bagnone's part a byte a cell is 73 MB, which
   // macOS's allocator keeps resident once freed, through the trees, the spawns and the cut).
-  const blocked = new Uint8Array(cw * ch)
+  const blocked = unmapped(Uint8Array, cw * ch)
   // Tile by tile: a tile's cells, and the ring of cells around them that the majority filter reads.
   // The listed tiles alone: an unlisted one's cells lie outside the play area, where none is
   // blocked, and its nodes, which the ring and the slopes beside it read, are the edge's

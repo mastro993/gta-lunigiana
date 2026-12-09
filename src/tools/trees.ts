@@ -334,17 +334,19 @@ export const mergeTrees = <A extends Float64Array | Int32Array>(
 }
 
 /**
- * The trees of every tile of `region` (each scattered on its own, `treeScatter`), merged in id
- * order (`TreeList`).
+ * The trees of every tile of `region`, each scattered on its own (`treeScatter`): a part for each
+ * tile, in the region's order, each in id order. The build keeps them apart: merged in id order
+ * (`mergeTrees`) they were held twice over at the merge, 0.2 GB on Lunigiana's 13 million, which
+ * macOS's allocator kept resident once the parts were freed, and the cut sends each tile its
+ * part's trees as they are.
  */
 export const scatterTrees = (
   features: TreeFeatures,
   region: Pick<Region, "anchor" | "bounds" | "tiles">,
-): TreeList => {
+): ReadonlyArray<TreeList> => {
   const scatter = treeScatter(features, region)
-  return mergeTrees(
-    region.tiles.map(({ i, j }) => scatter([TILE * i, TILE * j, TILE * (i + 1), TILE * (j + 1)])),
-    (n) => new Int32Array(n),
+  return region.tiles.map(({ i, j }) =>
+    scatter([TILE * i, TILE * j, TILE * (i + 1), TILE * (j + 1)]),
   )
 }
 

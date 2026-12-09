@@ -3,10 +3,14 @@
 // (water-areas.map-test.ts, issue #20), share: every node of its areas under 0 m but where the shore
 // holds it, and its floor on Regione Liguria's survey of it.
 import assert from "node:assert/strict"
+import { join } from "node:path"
 
 import { TILE } from "../../sim/map/kinds.ts"
+import { coastLines } from "../coast.ts"
 import { fillPolygon, segDist2 } from "../geometry.ts"
 import type { JoinedMap } from "../map-file.ts"
+import { readOsms } from "../osm.ts"
+import { osmFiles, type Region } from "../region.ts"
 import { BREAKWATER_TOP, PIER_DECK } from "../shore.ts"
 import { readIsobaths } from "../ucs.ts"
 import { inAreas } from "../water-areas.ts"
@@ -64,6 +68,19 @@ export const coastline = (whole: JoinedMap): Array<number> => {
   return out
 }
 
+/**
+ * OSM's coastline over `region`'s extracts (the ones its build merges) as edges (flat, as `edgesOf`
+ * gives them), whole: the sea areas' rings are cut at every tile's side, so a node on the side of
+ * the last tile built, with no tile beyond it, lies nearer the coastline that goes on beyond the
+ * side than the ring's edges say (Pontremoli's part gave Lunigiana's grid the side x −24000, where
+ * the coastline crosses at y −6840.8, and the node (−24000, −6840) 0.8 m from that crossing along
+ * the side stands 0.6 m from the line, as the build's shore reads it).
+ */
+export const shoreEdges = (region: Region): Array<number> =>
+  coastLines(readOsms(osmFiles(region).map((file) => join(import.meta.dirname, "../../..", file))))
+    .flatMap(({ pts }) => pts.slice(1).map(([bx, by], k) => [pts[k]![0], pts[k]![1], bx, by]))
+    .flat()
+
 /** Whether each node of the heightmap (row-major from its south-west node) lies in the sea: the nodes the build carves to its floor. */
 export const seaNodes = (whole: JoinedMap): Uint8Array => {
   const { cell, cols, rows, x0, y0 } = whole.heightmap
@@ -84,15 +101,14 @@ export const seaNodes = (whole: JoinedMap): Uint8Array => {
 export const AT_COAST = 0.05 / (0.6 / 7.5) + 0.1
 
 /**
- * Asserts that every node of `whole`'s sea areas stands under 0 m, but at the coastline (no cut along
- * a tile's side or the map's bounds), where the beach face rounds to 0 m, and where a breakwater, a
- * groyne or a pier's area raises it to its top (the islets are holes in it); returns how many nodes
- * the sea holds, how many stand at the coastline and how many at a top.
+ * Asserts that every node of `whole`'s sea areas stands under 0 m, but at the coastline (`shore`,
+ * `shoreEdges`), where the beach face rounds to 0 m, and where a breakwater, a groyne or a pier's
+ * area raises it to its top (the islets are holes in it); returns how many nodes the sea holds, how
+ * many stand at the coastline and how many at a top.
  */
-export const checkSeaUnderZero = (whole: JoinedMap) => {
+export const checkSeaUnderZero = (whole: JoinedMap, shore: ReadonlyArray<number>) => {
   const { cell, cols, data, x0, y0 } = whole.heightmap
-  const sea = seaNodes(whole),
-    coast = coastline(whole)
+  const sea = seaNodes(whole)
   // The areas the shore raises over the sea: the breakwaters and groynes, and a pier's.
   const isRaised = (kind: string) => kind === "rock" || kind === "paved",
     raised = edgesOf(whole.areas.filter((a) => isRaised(a.kind))),
@@ -107,7 +123,7 @@ export const checkSeaUnderZero = (whole: JoinedMap) => {
     if (z < 0) continue
     const x = x0 + (k % cols) * cell,
       y = y0 + Math.floor(k / cols) * cell
-    if (z === 0 && distanceTo(coast, x, y) < AT_COAST) {
+    if (z === 0 && distanceTo(shore, x, y) < AT_COAST) {
       atCoast++
       continue
     }
