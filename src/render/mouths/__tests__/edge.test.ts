@@ -36,7 +36,7 @@ test("a tunnel ending on the play area's edge has no portal there, every other m
   const stand = standing().map(({ x, y }) => [x, y] as const)
   assert.ok(stand.length >= 4, `${stand.length} portals`)
   // an end within 0.5 m of the outline, the cut's and any line's the box's edge clips (the A15's
-  // and the railway's tunnels at Lunigiana's north edge, y 26000), is where a line runs on past it
+  // Valico della Cisa and the railway's Borgallo tunnels at the Emilia border), is where a line runs on past it
   assert.deepEqual(
     stand,
     mouths.filter(([x, y]) => outlineDistance(x, y) > 0.5),

@@ -3,7 +3,7 @@
 // edge (y 26000, once the box's, now the Cisa part's seam with it), the overlap with Aulla's part
 // (y 11900…13000) and the seam with Bagnone's at x −13500 (issue #24's acceptance). A line is a
 // chain of pieces that share a vertex; one chain must hold every place the line leaves the play
-// area, reach south of the overlap and cross each seam where it does, with no piece of the line
+// area at the Emilia border, reach south of the overlap and cross each seam where it does, with no piece of the line
 // north of y 11900 left out of it.
 import assert from "node:assert/strict"
 import { test } from "node:test"
@@ -101,7 +101,7 @@ const chainsOf = (pieces: ReadonlyArray<Piece>): Array<Chain> => {
 
 /**
  * What fails of a line's `pieces`: one chain must hold every one of the places it leaves the play
- * area (`ends`, each on the outline), reach south of the overlap and cross y `CISA_SOUTH`, both
+ * area at the Emilia border (`ends`, each on the outline), reach south of the overlap and cross y `CISA_SOUTH`, both
  * ends of the overlap and the seam at x `SEAM_X`; no other chain of the line's own pieces may have
  * a vertex north of the overlap's south end. One line each.
  */

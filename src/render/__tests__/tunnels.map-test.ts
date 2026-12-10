@@ -58,8 +58,8 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // ways under the station's tracks, about 220 m, whose ends meet inside the bore (no mouth at the
   // joints), crowded at the north mouth (-19621, 24416) and open at the south one (-19673, 24212),
   // where an unclassified road at grade stands 8 m over the bore 3 m past its face; and the passages
-  // under the old towns' houses. The A15's tunnels that end on the box's north edge, y 26000, have no
-  // mouth there (a line runs on past the play area's edge).
+  // under the old towns' houses. Their A15 tunnels ended on the box's north edge, y 26000, with no
+  // mouth there (a line runs on past the play area's edge); none does now, that edge is a seam.
   // The Cisa part (issue #25) brought 24 tunnels, 10 of them building passages, 8264 m and 24
   // mouths; none of the 563 before moved, and the bores' walls grew from 37995 to 68551 triangles.
   // 20 of the mouths are portals, on the A15's tunnels: the Valico della Cisa's south mouths at

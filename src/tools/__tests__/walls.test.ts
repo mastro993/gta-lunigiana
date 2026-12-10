@@ -221,7 +221,7 @@ test("a deck's carriageway clips a footprint under it or beside it its whole w/2
 })
 
 // Regression: a house of the CTR 10k in the Valdantena (−1140807738327325) had a corner 0.98 m from
-// the centreline of Toplecca's road (72223040), inside its 1.2 m corridor but with no cell centre in
+// the centreline of Toplecca's road (72223040) as shipped, 0.9965 m from the unrounded road below, inside its 1.2 m corridor but with no cell centre in
 // it: left whole, its wall stood inside the 1 m `map.map-test.ts` keeps
 // every drive wall off a drivable road's centreline.
 test("a footprint a drivable road's corridor reaches by less than a cell, with no cell centre inside it, is clipped too", () => {
@@ -262,6 +262,7 @@ test("a footprint a drivable road's corridor reaches by less than a cell, with n
       ),
     ),
   )
+  assert.ok(nearest.length >= 13, `${nearest.length} vertices left: the house stays`)
   assert.ok(Math.min(...nearest) >= 1.2, `${Math.min(...nearest)} m from the centreline`)
 })
 
