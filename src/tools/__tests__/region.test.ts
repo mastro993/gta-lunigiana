@@ -397,3 +397,98 @@ test("Comano's mask leaves the yard between the Passo del Cerreto's house and sh
   ] as const)
     assert.ok(pointInRing(x, y, mask), `(${x}, ${y}) in play`)
 })
+
+// The Cisa's mask (issue #25) is the rectangle less Emilia-Romagna with three kinds of bend, each
+// the user's choice, and nothing else shows a rebuilt mask dropping one: the pass's houses and the
+// farm tracks stand out of Tuscany, so a mask that is only the border puts them out of play.
+// Round each landmark on the border it plays with 20 m round its node (Bagnone's and Comano's rule).
+test("the Cisa's mask plays with 20 m round each landmark on its border", () => {
+  const mask = partOf("cisa").mask!
+  for (const name of [
+    "Passo della Cisa",
+    "Santuario della Madonna della Guardia",
+    "Monte Orsaro",
+    "Passo di Cirone",
+    "Monte Marmagna",
+  ]) {
+    const { x, y } = LANDMARKS.find((l) => l.name === name)!
+    assert.ok(pointInRing(x, y, mask), `${name} in play`)
+    let edge = Infinity
+    for (let i = 0; i < mask.length; i += 2) {
+      const j = (i + 2) % mask.length
+      edge = Math.min(edge, Math.sqrt(segD2(x, y, mask[i]!, mask[i + 1]!, mask[j]!, mask[j + 1]!)))
+    }
+    assert.ok(edge >= 20, `${name} ${edge.toFixed(2)} m from the edge`)
+  }
+})
+
+// At the Passo della Cisa the pass's houses stand in Emilia (Berceto), and the pass plays as a place
+// to stop: the footprints (OSM ways, corners to 0.1 m) of its 11 buildings out of Tuscany, the
+// Santuario's church 180288931 and its neighbour 180293309 among them, and the SS62 from the pass
+// to its last house.
+test("the Cisa's mask plays the Passo della Cisa's houses, the Santuario and the SS62 between them", () => {
+  const mask = partOf("cisa").mask!
+  const footprints = {
+    180288931: [
+      -16213.3, 34434.1, -16213.1, 34439.6, -16209.4, 34442, -16198.5, 34441.2, -16198.8, 34438.4,
+      -16196.2, 34438.2, -16196.6, 34433.3, -16199.5, 34433.5, -16199.9, 34429.6, -16210.3, 34430.6,
+    ],
+    180293309: [-16219.2, 34439.7, -16219.1, 34443.5, -16213.8, 34443.3, -16213.9, 34439.6],
+    180290745: [-16131.5, 34457.4, -16132.9, 34460.9, -16129, 34462.4, -16127.7, 34458.9],
+    180297222: [
+      -16139.2, 34437.9, -16136.5, 34442, -16133.7, 34440.2, -16131.8, 34439, -16134.5, 34434.9,
+    ],
+    180293757: [-16116.1, 34460.5, -16103.5, 34464.5, -16096.7, 34443.3, -16109.3, 34439.3],
+    699290589: [
+      -16113.9, 34422.6, -16110.6, 34424.6, -16068.1, 34449.9, -16062.3, 34440.2, -16088.5, 34424.5,
+      -16081.2, 34412.5, -16079.6, 34409.8, -16087.9, 34404.9, -16091.6, 34411.1, -16095.9, 34418.2,
+      -16098.2, 34416.8, -16107.1, 34411.5,
+    ],
+    180291768: [-16028.3, 34460.7, -16021.5, 34464.5, -16018.8, 34459.9, -16025.6, 34456],
+    180293038: [-16031.2, 34465.9, -16024.4, 34469.7, -16021.5, 34464.5, -16028.3, 34460.7],
+    180291012: [-16024.4, 34469.7, -16022.9, 34470.6, -16019.9, 34465.4, -16021.5, 34464.5],
+    180296602: [
+      -16018.5, 34470.6, -16008.7, 34471.9, -16008.2, 34468.7, -15999.2, 34470, -15998.4, 34464.4,
+      -16017.3, 34461.7,
+    ],
+    1491289143: [-15987, 34488.2, -15983.4, 34489.3, -15982.1, 34485.3, -15985.7, 34484.2],
+  }
+  assert.equal(Object.keys(footprints).length, 11)
+  for (const [id, corners] of Object.entries(footprints))
+    for (let i = 0; i < corners.length; i += 2)
+      assert.ok(pointInRing(corners[i]!, corners[i + 1]!, mask), `building ${id} corner ${i / 2}`)
+  // The SS62's vertices from the pass (-16117.4, 34426.7) to the last house, 144 m.
+  for (const [x, y] of [
+    [-16117.4, 34426.7],
+    [-16078.3, 34449.5],
+    [-16054.1, 34465.3],
+    [-16042.9, 34474.1],
+    [-16021.1, 34485.1],
+    [-15995, 34502.5],
+  ] as const)
+    assert.ok(pointInRing(x, y, mask), `SS62 (${x}, ${y}) in play`)
+})
+
+// The 13 drivable loops of the runbook's critic (issue #3, step 1) that leave across Emilia's border
+// and come back within 150 m of it, all farm tracks: each is bent round, so the track drives whole.
+// A point on each at its farthest from the border (the critic's `far`), 5-100 m out of Tuscany; the
+// tracks are OSM ways 144468383, 45419975, 136311928, 145527569, 145554682, 167177451 and 71340791.
+test("the Cisa's mask plays the 13 farm-track loops that leave across the Emilia border and come back", () => {
+  const mask = partOf("cisa").mask!
+  for (const [x, y] of [
+    [-12738, 32604],
+    [-24475, 33995],
+    [-24088, 34048],
+    [-23856, 34093],
+    [-11896, 31555],
+    [-11615, 31526],
+    [-23587, 34212],
+    [-23268, 34121],
+    [-11402, 31528],
+    [-12551, 32088],
+    [-12355, 31916],
+    [-12648, 32396],
+    [-12861, 33039],
+  ] as const)
+    assert.ok(pointInRing(x, y, mask), `(${x}, ${y}) in play`)
+})
