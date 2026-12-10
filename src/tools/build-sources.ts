@@ -30,8 +30,10 @@ import {
 } from "./features.ts"
 import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
 import { clipBuildings } from "./house-walls.ts"
+import { builtNear, extractLifts } from "./lifts.ts"
 import { ligFolders } from "./liguria.ts"
 import { readOsms } from "./osm.ts"
+import { extractPistes } from "./pistes.ts"
 import { platformLines } from "./platform-lines.ts"
 import { clipBeyond, heldInPlay, inPlay, onOutline } from "./play-area.ts"
 import { underRail } from "./rail-crossings.ts"
@@ -138,7 +140,11 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // water is read against it.
   const drawable = (a: Area) => !isWaterArea(a.kind) || holdsCell(a.rings)
   // Lunigiana's orchards with no trees tag are olive groves low down (`extractAreas`).
-  const osmAreas = extractAreas(osm, lunigiana ? dem.at : undefined).filter(drawable),
+  const osmAreas = [
+      ...extractAreas(osm, lunigiana ? dem.at : undefined),
+      // The ski pistes, each downhill way widened to its cut (`extractPistes`).
+      ...extractPistes(osm),
+    ].filter(drawable),
     drawnWater = [...osmAreas, ...sea].filter((a) => isWaterArea(a.kind))
   // The sea's floor rises to the shore, the coastline less where it closes a river or a lake across
   // its mouth, from Liguria's survey of it (its isobaths, where a part's sources hold them).
@@ -219,6 +225,11 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
       const to = p.kind.startsWith("area:") ? undefined : moves.get(String(p.id))
       return to === undefined ? p : { ...p, x: r1(to.x), y: r1(to.y) }
     })
+  // The aerialways, those with both ends in play, a station left off where a building stands by it.
+  const lifts = extractLifts(osm, {
+    inside: (x, y) => inPlay(x, y),
+    built: builtNear(buildings.map((b) => b.outer)),
+  })
   const districts: Array<District> = fitDistricts(osm, buildings)
   // What the map leaves out beyond the play area, in the built terrain's box: the trees keep off its
   // roads (as wide as the surveys map them), water, rail and buildings there as they do in play, and
@@ -249,6 +260,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     buildings,
     barriers,
     pois,
+    lifts,
     areas,
     platforms,
     railCrossings: crossings.map((c) => c.rings),

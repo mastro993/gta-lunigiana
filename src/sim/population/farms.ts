@@ -25,13 +25,14 @@ const PEN_KINDS: ReadonlySet<string> = new Set(["barn", "shed", "farm_auxiliary"
 const OPEN: ReadonlySet<Cover> = new Set([
   "meadow",
   "grassland",
+  "piste",
   "farmland",
   "farmyard",
   "vineyard",
   "olive",
 ])
 /** Where cows graze: open land but the farmyard, the vineyards and the olive groves. */
-const PASTURE: ReadonlySet<Cover> = new Set(["meadow", "grassland", "farmland"])
+const PASTURE: ReadonlySet<Cover> = new Set(["meadow", "grassland", "piste", "farmland"])
 /** A place with fewer residents than this within `RURAL_REACH` m is rural: cows and pigs are kept only there (TUNED). */
 export const RURAL = 60
 /** The reach of the residents count that tells rural from village, m. */
