@@ -394,7 +394,7 @@ Town, village or countryside, by the residents round a point: round the player f
 _Avoid_: area (an OSM area kind), zone, location
 
 **Kind of day**:
-Working day, Saturday or holiday (Sunday and Italy's national holidays), which picks the day's traffic profile and the truck ban.
+Working day, Saturday or holiday (Sunday and Italy's national holidays, 4 October included from 2026), which picks the day's traffic profile and the truck ban.
 _Avoid_: day type, weekday (the calendar's day of the week)
 
 **Traffic demand**:

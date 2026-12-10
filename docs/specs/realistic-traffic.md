@@ -64,32 +64,44 @@ How many and which, the rules the tables below hold:
   ranges. Fivizzano's centre (406) is a town; Gragnola (195), Monzone (97) and Equi Terme (97) are
   villages; the SR445 at (−279, 3736) (0) is countryside. Sarzana's centre is expected a town; slice
   1 measures it.
-- **The road round the player** sets a floor under that peak, since the residents miss the roads
-  that carry the through traffic (the motorway's edges have no residents: `residentsAlong` covers
-  walk edges only): within 150 m of a motorway or trunk edge the peak is at least 14, of a primary
-  edge at least 10.
+- **The road round the player** adds a second target, since the residents miss the roads that
+  carry the through traffic (the motorway's edges have no residents: `residentsAlong` covers walk
+  edges only): its floor is 14 within 150 m of a motorway or trunk edge and 10 within 150 m of a
+  primary edge, fading linearly to 0 at 300 m, times the kind of day's own row (through traffic
+  keeps the commute's peaks). The count is the larger of the two targets.
 - **The setting of a road** for the mix is its traffic edge's residents within 60 m
   (`residentsAlong`; for an edge with none, 0): a town edge from 45, a village edge from 6 (the
   `PEOPLED` threshold), else countryside. A motorway or trunk edge reads its own column, whatever
   its residents.
 - **The kind of day**: working day (Monday–Friday), Saturday, or holiday (Sunday and Italy's
   national holidays: 1 and 6 January, Easter Monday, 25 April, 1 May, 2 June, 15 August,
+  4 October (San Francesco, a national holiday again from 2026 by law 151 of 8 October 2025),
   1 November, 8, 25 and 26 December).
-- **The count** is the peak × the hour's share for the kind of day, rounded, read linearly between
-  whole hours (the share at hh:00 below). Countryside's peak reads the rural row on every kind of
-  day: one daytime hump, no peaks.
+- **The count** is the larger of the setting's target and the road's, rounded. The setting's
+  target is the peak × the hour's share, read linearly between whole hours (the share at hh:00
+  below). The share blends the rural row (one daytime hump, no peaks) into the kind of day's row
+  as the residents go from 0 to 30: share = rural × (1 − t) + day × t, t = residents / 30 capped at
+  1, so no residents' threshold steps the count. The rural row is scaled by the kind of day's
+  weight (working day 1, Saturday 0.8, holiday 0.6), so a holiday's countryside is no busier than
+  its villages.
 
   | Hour | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
   | Working day | .15 | .08 | .05 | .05 | .07 | .15 | .40 | .85 | 1 | .80 | .70 | .70 | .75 | .70 | .70 | .75 | .85 | 1 | .95 | .70 | .45 | .35 | .25 | .20 |
   | Saturday | .20 | .12 | .08 | .05 | .05 | .08 | .20 | .40 | .60 | .75 | .80 | .80 | .75 | .65 | .60 | .65 | .70 | .75 | .70 | .60 | .45 | .40 | .35 | .25 |
   | Holiday | .25 | .15 | .10 | .07 | .05 | .05 | .10 | .20 | .30 | .40 | .50 | .55 | .55 | .45 | .45 | .55 | .60 | .60 | .55 | .45 | .35 | .30 | .25 | .20 |
-  | Rural (any day) | .05 | .05 | .05 | .05 | .05 | .10 | .25 | .50 | .70 | .80 | .85 | .90 | .90 | .85 | .85 | .90 | 1 | .95 | .80 | .55 | .35 | .25 | .15 | .10 |
+  | Rural (× the day's weight) | .05 | .05 | .05 | .05 | .05 | .10 | .25 | .50 | .70 | .80 | .85 | .90 | .90 | .85 | .85 | .90 | 1 | .95 | .80 | .55 | .35 | .25 | .15 | .10 |
 
   The shapes are estimates (no Italian hourly table was found): the urban two-peak and rural
   one-hump shapes from FHWA's *Traffic Monitoring Guide* (2022, appendix J), the morning peak's
-  hours (07:00–09:30) from Telepass's notes. Fivizzano at 08:00 on a working day: 20 × 1 = 20; at
-  03:00: 20 × .05 = 1.
+  hours (07:00–09:30) from Telepass's notes. Worked targets:
+
+  | Spot | Working day 08:00 | Working day 03:00 | Holiday 12:00 |
+  |---|---|---|---|
+  | Fivizzano's centre (406 residents) | 20 × 1 = 20 | 20 × .05 = 1 | 20 × .55 = 11 |
+  | The SR445 at (−279, 3736) (0 residents, on a primary road) | road: 10 × 1 = 10 | road: 10 × .05 = 1 (0.5 rounds up) | road: 10 × .55 = 6 (5.5 rounds up) |
+  | The A15 (0 residents, on a motorway) | road: 14 × 1 = 14 | road: 14 × .05 = 1 | road: 14 × .55 = 8 |
+  | A countryside road over 300 m from any main road (0 residents) | 6 × .70 = 4 | 6 × .05 = 0 | 6 × .90 × .6 = 3 |
 - **Too many**: when the count falls (evening, leaving a town), no car is removed in view; while
   the count is over the target, a traffic car beyond 90 m (out of view) goes, the farthest first.
 - **The mix** is drawn per spawn on the edge picked, as kind then model:
@@ -194,11 +206,11 @@ See [ADR 0007](../adr/0007-lanes-per-lane-class.md) and [ADR 0008](../adr/0008-t
 
 ## Acceptance
 
-1. `traffic-demand.test.ts` (demand): the target is 20 at Fivizzano's centre (−526, 8474) at 08:00
-   on a working day, at most 2 there at 03:00, at most 6 on the SR445 at (−279, 3736) at any hour,
-   at least 14 on the A15 at 08:00; it changes by at most 1 per 10 m walked out of Fivizzano's
-   centre; 25 December and Easter Monday 2027 (29 March) read as holidays, 24 December as a
-   working day.
+1. `traffic-demand.test.ts` (demand): every cell of the worked targets' table above, with the
+   countryside spot the test names (a tertiary or unclassified road over 300 m from any motorway,
+   trunk or primary edge); the target changes by at most 1 per 10 m walked out of Fivizzano's
+   centre, and per 10 m walked away from the SR445 across its 150–300 m fade; 25 December, Easter
+   Monday 2027 (29 March) and 4 October 2027 read as holidays, 24 December as a working day.
 2. `traffic-demand.test.ts` (mix): over 10,000 draws per column, each kind's share is within 1
    point of the table; no truck is drawn on a holiday at 12:00; no tractor off a farm edge or at
    22:00; no ape and no tractor on a motor road; a kind with no model draws a car.
@@ -209,8 +221,8 @@ See [ADR 0007](../adr/0007-lanes-per-lane-class.md) and [ADR 0008](../adr/0008-t
    Above that, the cap drops until it holds.
 4. **Counts in play.** With the clock held, standing 3 real minutes at Fivizzano's centre, Monzone
    and the SR445, at 08:00 and 03:00 on a working day and at 12:00 on a Sunday, `pnpm playtest`
-   counts the traffic round the player within ±2 of the target, and no marble truck at 12:00 on
-   the Sunday.
+   counts the traffic round the player within ±2 of the target (the worked targets' table: on the
+   SR445 10, 1 and 6), and no marble truck at 12:00 on the Sunday.
 5. **Too many.** A test runtime with 20 traffic cars round the player, its clock moved to 03:00,
    removes none within 90 m and leaves at most the target after the out-of-view ones go.
 6. **Physics.** Every new model has its row in `physics.test.ts`: 0–100 km/h (or the van's, bus's
