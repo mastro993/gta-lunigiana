@@ -502,6 +502,51 @@ const VILLAGES = {
   "Borghetto-Melara": { x: -11022.7, y: -6794.4 }, // 1411140981
   Sarzanello: { x: -11308.2, y: -6329.9 }, // 7652552974, place=neighbourhood
   Crociata: { x: -13383.4, y: -6211.1 }, // 7652552972, place=neighbourhood
+  // The Cisa's part (#25), each toLocal of its OSM place node to 0.1 m: the issue's nine (its
+  // Montelungo and Guinadi are OSM's Montelungo Terme and Guinadi San Rocco), then every other
+  // village and hamlet in its play area that the traffic graph reaches, with a kerbside spot. Where a
+  // name is another part's already, the key says so and `district` gives the disc's name.
+  // Left out: Arbioli (9215890796), Lagoscuro (7984390851), Ceresola (9215890805), Ravunello
+  // (577582646) and Succisa (3461593088), which traffic reaches no nearer than 1,749, 420, 446, 1,117
+  // and 295 m (OSM's tracks and paths only, the nearest track 35, 36, 10, 15 and 10 m off), and La
+  // Piagna (5558590498), 21 m from the Toplecca road but holding no kerbside spot (the nearest, 386 m
+  // off, falls to Toplecca di Sopra's rim: `docs/map.md`, Known data limitations).
+  "Montelungo Terme": { x: -17750.4, y: 31703 }, // 992037984, 0.4 m from the issue's Montelungo (-17750, 31703)
+  "Gravagna San Rocco": { x: -15502.2, y: 32298 }, // 992050013, 0.2 m from the issue's (-15502, 32298)
+  "Cavezzana d'Antena": { x: -16363.4, y: 30511.9 }, // 577576490, 0.4 m from the issue's (-16363, 30512)
+  Groppodalosio: { x: -14975.9, y: 29029 }, // 767202660, 0.1 m from the issue's (-14976, 29029)
+  Previdè: { x: -15934.6, y: 29010 }, // 767202659, 0.4 m from the issue's (-15935, 29010)
+  "Guinadi San Rocco": { x: -23519, y: 29738.6 }, // 577508497, 0.4 m from the issue's Guinadi (-23519, 29739)
+  Grondola: { x: -22128.5, y: 28585.8 }, // 570688058, 0.5 m from the issue's (-22128, 28586)
+  Cervara: { x: -24910.2, y: 28575.6 }, // 602060102, 0.4 m from the issue's (-24910, 28576)
+  Bratto: { x: -22537.8, y: 32436.4 }, // 1003601987, 0.4 m from the issue's (-22538, 32436)
+  Barca: { x: -23713.1, y: 28295 }, // 577582640
+  Baselica: { x: -24196.9, y: 29737.1 }, // 925807232
+  Borgallo: { x: -23168.6, y: 29256.1 }, // 7965832122
+  Braia: { x: -22781.1, y: 31427.6 }, // 1003601994
+  "Cargalla Inferiore": { x: -17379.8, y: 28997.5 }, // 1003601988
+  "Cargalla Superiore": { x: -17420, y: 29261.1 }, // 1003601989
+  Casalina: { x: -15378.3, y: 28549.8 }, // 1003601995
+  "Gravagna Montale": { x: -15058.8, y: 32104.6 }, // 992050167
+  "Groppoli (Cisa)": { x: -15950.9, y: 29783.7, district: "Groppoli" }, // 577576487
+  "La Colla": { x: -19454.6, y: 29542.4 }, // 577511677
+  Molinello: { x: -16645.7, y: 29158.7 }, // 577577486
+  "Montelungo inferiore": { x: -17553.4, y: 31334.4 }, // 9215953699
+  "Monti (Cisa)": { x: -24866.7, y: 29674.6, district: "Monti" }, // 925807321
+  Navola: { x: -25016.8, y: 29900.8 }, // 925807053
+  "Pian di Valle": { x: -24878.7, y: 30013.3 }, // 1003601990
+  Poderi: { x: -19168.8, y: 29140.7 }, // 1003601992
+  Polina: { x: -19063.3, y: 30451.5 }, // 577511676
+  Pracchiola: { x: -13453.7, y: 29527 }, // 1003602009
+  "Prà del Prete": { x: -23449.4, y: 28047.4 }, // 577582634
+  "San Lorenzo": { x: -24389.9, y: 30013.7 }, // 7965832123
+  Serra: { x: -25062.8, y: 29635 }, // 9215890804
+  "Toplecca di Sopra": { x: -16477, y: 27577.8 }, // 1003602001
+  "Toplecca di Sotto": { x: -16673.1, y: 27810.8 }, // 1003602011
+  Vallingasco: { x: -15476.4, y: 33424.1 }, // 9216097434
+  Versola: { x: -16429.3, y: 28251.1 }, // 1003601996
+  Veserada: { x: -24598.9, y: 29784.4 }, // 1003601999
+  "Villa Vecchia": { x: -19962.6, y: 29528.7 }, // 577511678
 }
 
 test("bounds and heightmap cover the play area", () => {
@@ -531,15 +576,19 @@ test("bounds and heightmap cover the play area", () => {
 
 // Regression: rounded to the metre, neighbouring lattice trees could land on one spot (drawn and collided twice).
 test("trees: inside the bounds, at most one per spot", () => {
-  const spots = new Set<number>()
+  // 18,207,421 trees today, more than a JS Set holds (2^24 = 16,777,216): each spot as one number
+  // in a typed array, sorted, repeats nowhere when no neighbours are equal.
   const { trees } = WHOLE
+  const spots = new Float64Array(trees.length / 3)
   for (let i = 0; i < trees.length; i += 3) {
     const x = trees[i]!,
       y = trees[i + 1]!
     assert.ok(inside(x, y), `tree at ${x},${y}`)
-    spots.add(x * 65536 + y)
+    spots[i / 3] = x * 65536 + y
   }
-  assert.equal(spots.size, trees.length / 3)
+  spots.sort()
+  for (let k = 1; k < spots.length; k++)
+    if (spots[k] === spots[k - 1]) assert.fail(`two trees on spot ${spots[k]}`)
 })
 
 test("heightAt: station on the valley floor, Monzone Alto on its spur", () => {
@@ -1226,6 +1275,33 @@ test("road names, classes, styles, area kinds and districts", () => {
   }
   const foce = LANDMARKS.find((l) => l.name === "Foce del Magra")!
   assert.equal(districtAt(foce.x, foce.y).name, "Foce del Magra")
+  // Issue #25: the Cisa's part's passes and peaks name their own districts at their OSM nodes (the
+  // Passo della Cisa and Monte Orsaro among them), all inside the play area, and the Santuario della
+  // Madonna della Guardia (OSM way 180288931) names its church's two units inside the Cisa's disc.
+  for (const [kind, name] of [
+    ["natural=saddle", "Passo della Cisa"],
+    ["natural=saddle", "Passo del Righetto"],
+    ["natural=saddle", "Passo di Cirone"],
+    ["natural=saddle", "Passo del Brattello"],
+    ["natural=peak", "Monte Marmagna"], // a peak with a summit cross, man_made=cross too
+    ["natural=peak", "Monte Orsaro"],
+    ["natural=peak", "Monte Molinatico"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.kind === kind && q.name === name)
+    assert.ok(p !== undefined, `${name}'s OSM node`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+    const d = MAP.districts.find((q) => q.name === name)!
+    assert.ok(inPlay(d.x, d.y), `${name}'s disc is centred in the play area`)
+  }
+  const santuario = MAP.pois.find((q) => q.id === 180288931)
+  assert.ok(santuario !== undefined, "the Santuario's OSM way")
+  assert.equal(districtAt(santuario.x, santuario.y).name, "Santuario della Madonna della Guardia")
+  const church = WHOLE.buildings.filter((b) => b.name === "Santuario della Madonna della Guardia")
+  assert.equal(church.length, 2, "the church's units")
+  for (const b of church) {
+    const [x, y] = ringCentre(b.outer)
+    assert.equal(districtAt(x, y).name, "Santuario della Madonna della Guardia", `unit ${b.id}`)
+  }
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
@@ -1366,6 +1442,23 @@ test("the coast's part's cores are stone: no plaster in the six villages' discs"
     assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
   }
   assert.ok(inside > 350, `${inside} buildings in the coast's part's cores`) // 400 (2026-12-09)
+})
+
+test("the Cisa's part's cores are stone: no plaster in the seven villages' discs", () => {
+  // Issue #25. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. A cluster of buildings 25 m apart takes its majority's
+  // style (HAMLET, features.ts), so a rebuild that took Guinadi's block disc (the one that lifts its
+  // cluster of 83 from 39 held to the 44 of 42 needed) would turn the village plaster.
+  const cores = STONE_CORES.filter(([x, y]) => x < -14000 && y > 28000 && y < 33000)
+  assert.equal(cores.length, 21)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 200, `${inside} buildings in the Cisa's part's cores`)
 })
 
 // Regression: OSM centrelines ran up to 3.5 m inside CTR houses; the walls opened a corridor the house drawn did not show.

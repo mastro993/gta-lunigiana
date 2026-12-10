@@ -724,15 +724,22 @@ const POI_KEYS = [
   "highway",
 ]
 
+/**
+ * The map's points of interest: each node by the first of `POI_KEYS` its tags carry, but a peak is a
+ * peak whatever else it carries (Monte Marmagna's summit cross, Il Poggio's viewpoint: issue #25),
+ * then each named closed way at its centroid.
+ */
 export const extractPois = (osm: Osm): Array<Poi> => {
   const pois: Array<Poi> = []
   for (const n of osm.nodes.values()) {
-    const k = POI_KEYS.find((key) => n.tags[key] !== undefined)
+    const peak = n.tags.natural === "peak"
+    const k = peak ? "natural" : POI_KEYS.find((key) => n.tags[key] !== undefined)
     if (
       k === undefined ||
-      n.tags.tourism === "information" ||
-      n.tags.railway === "level_crossing" ||
-      n.tags.amenity === "bench"
+      (!peak &&
+        (n.tags.tourism === "information" ||
+          n.tags.railway === "level_crossing" ||
+          n.tags.amenity === "bench"))
     )
       continue
     if (k === "highway" && n.tags.highway !== "trailhead") continue // crossings, stops, street lamps

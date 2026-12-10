@@ -12,6 +12,7 @@ import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import { catchments } from "./catchment.ts"
 import { chainsOf, insideNodes, lifted, type Linear, type Link } from "./chains.ts"
+import { collect } from "./collect.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
 import type { RoadF } from "./features.ts"
@@ -381,6 +382,9 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     profiled.inflows,
     profiled.beyond,
   )
+  // What the catchments left (the owner's table, the routing's bytes) goes back to the system
+  // before `dropPerched`'s garbage grows the heap beside it: the water stage held the build's peak.
+  collect()
   dropPerched(water, input.wp, crossed, grid.perched, profiled.still)
   lap("water")
   // A path or steps at grade follows the terrain as the game draws it, each cell split along its

@@ -58,8 +58,16 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // ways under the station's tracks, about 220 m, whose ends meet inside the bore (no mouth at the
   // joints), crowded at the north mouth (-19621, 24416) and open at the south one (-19673, 24212),
   // where an unclassified road at grade stands 8 m over the bore 3 m past its face; and the passages
-  // under the old towns' houses. The A15's tunnels that end on the box's north edge, y 26000, have no
-  // mouth there (a line runs on past the play area's edge).
+  // under the old towns' houses. The Cisa part (issue #25) brought 24 tunnels, 10 of them building
+  // passages, 8264 m and 24 mouths. 20 of the mouths are portals, on the A15's tunnels: the Valico della Cisa's south mouths at
+  // (-15870.3, 33502.5) and (-15897, 33512.3) (its bores run on under Emilia, with no mouth at
+  // the border), Cucchero's, Polina's, Montelungo's and Punta Monte's twin bores (the A15's tunnels
+  // 39887758, 39887769, 122617258, 39887722, 39888037, 85489556, 85489569, 39888132, 85526644),
+  // and a service road's at (-20754, 27961) and (-20720, 27945) (85526654); they stand beside Pontremoli's Galleria
+  // Morana's in the browser (shots at 3 to 10 texels a metre: the same cut into the hill and
+  // portal face). The 4 open mouths are the two ends of two short tunnels at layer -1, a tertiary
+  // road's 10 m under the rail at (-22425, 27220) (607875348) and a track's 13 m at (-16364, 30544)
+  // (755443812): 2 housed and 2 low, no head wall, buried or crowded.
   // The coast's part (issue #21) brought 46 tunnels, 619 m (drawn and looked at in the browser, 2026-12-09:
   // the head walls at (-11152, -10020) and (-8005, -11980) square on the A12's embankment, the crowded
   // mouth at (-9368, -9428), the low one at Luni's subway (-9083, -9689), a house-covered one at
@@ -75,17 +83,19 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // portal of 1364364910 at (-18099, -1036), a head wall for a while once the A12's deck 84164887
   // over the A15 stood 5.6 m low (the motorway pass fitted the longer A12 first, road-levels.ts's
   // `unmet`), is a portal as before the part (portals 44, heads 44 + 14). The walls grow by 1287 triangles.
+  // Both parts together (measured on the merged build, 2026-12-10) give the sums of what each
+  // brought, every count and the walls to the triangle; the metres, each part's rounded, 1 under.
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 549,
-    passages: 221,
-    metres: 13906,
-    walls: 39282,
-    mouths: 603,
-    portals: 76,
+    tunnels: 573,
+    passages: 231,
+    metres: 22169,
+    walls: 69838,
+    mouths: 627,
+    portals: 96,
     heads: 65,
     buried: 3,
-    housed: 144,
-    low: 285,
+    housed: 146,
+    low: 287,
     crowded: 30,
   })
 })

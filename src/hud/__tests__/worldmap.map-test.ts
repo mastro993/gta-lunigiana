@@ -35,6 +35,9 @@ test("the whole map fitted names every town on every screen, and every asked-for
   // user chose that the names come with the zoom (the next test) rather than smaller labels. The
   // coast's part made it 41 km: at 1920 × 1080 too some villages come with the zoom, and the
   // asked-for places go before the villages, so every one stays named (the user's choice, #21).
+  // With the Cisa's part too the map is 50 km tall: at 1920 × 1080 25 of the 87 towns and villages
+  // come with the zoom (measured on the merged build, 2026-12-10), the lower Val di Magra's and the
+  // coast plain's, and every asked-for place stays named.
   for (const [width, height] of [
     [1920, 1080],
     [1280, 720],
@@ -46,18 +49,47 @@ test("the whole map fitted names every town on every screen, and every asked-for
       if (p.rank === 0) assert.ok(drawn.has(p.name), `${p.name} at ${width}x${height}`)
   }
   const drawn = named(1920, 1080, START)
-  assert.ok(majors.filter((name) => drawn.has(name)).length > majors.length / 2, "most villages")
+  assert.deepEqual(majors.filter((name) => !drawn.has(name)).toSorted(), [
+    "Borghetto-Melara",
+    "Caniparola",
+    "Caprigliola",
+    "Casano",
+    "Casciana",
+    "Ceparana",
+    "Falcinello",
+    "Fiumaretta",
+    "Guercio",
+    "La Serra",
+    "Mezzana",
+    "Molicciara",
+    "Molino del Piano",
+    "Ortonovo",
+    "Palvotrisia",
+    "Piano di Follo",
+    "Ponte di Arcola",
+    "Ponzano Superiore",
+    "Portonetti",
+    "Prati di Vezzano",
+    "Ressora",
+    "Romito Magra",
+    "San Lazzaro",
+    "Vezzano Inferiore",
+    "Vezzano Superiore",
+  ])
   for (const name of ASKED) assert.ok(drawn.has(name), `${name} at 1920x1080`)
 })
 
-test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: three times the fit at 1280 × 720 and 1280 × 800, eight times on a phone", () => {
+test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: four times the fit at 1280 × 720, three at 1280 × 800, eight times on a phone", () => {
   // Measured with the coast's part (issue #21): two times the fit left San Lazzaro, Molicciara and
   // Palvotrisia (1280 × 720) or the first two (1280 × 800) unnamed, six times on a phone left
   // Bastremoli, Borghetto-Melara and Casano, villages of the plain the part's own villages crowd.
   // With Pontremoli's part too (issue #24, the map 41.0 km tall and 35.3 km wide), seven times on a
-  // phone left Ponte di Arcola unnamed (2026-12-10).
+  // phone left Ponte di Arcola unnamed (2026-12-10). With the Cisa's part too (issue #25, the map
+  // 50 km tall and 39.4 km wide), three times at 1280 × 720 leaves Molicciara unnamed, and seven on
+  // a phone Ponte di Arcola, Valeriano, Piano di Valeriano and Molicciara (the merged build,
+  // 2026-12-10).
   for (const [width, height, zoom] of [
-    [1280, 720, 3],
+    [1280, 720, 4],
     [1280, 800, 3],
     [844, 390, 8],
   ] as const) {
