@@ -78,17 +78,16 @@ const commonEnds = (
 
 /**
  * Two lists of `na` and `nb` items compared as multisets of their keys: equal items pair up
- * wherever they stand. The common head and tail (`same` item by item) are skipped without keys,
+ * wherever they stand. The common head and tail (equal keys item by item) are skipped without keys,
  * so a few changes in long, equally ordered lists cost one pass.
  */
-export const bagDiff = (
+const bagDiff = (
   na: number,
   nb: number,
   keyA: (i: number) => string,
   keyB: (j: number) => string,
-  same: (i: number, j: number) => boolean = (i, j) => keyA(i) === keyB(j),
 ): Bag => {
-  const [head, tail] = commonEnds(na, nb, same)
+  const [head, tail] = commonEnds(na, nb, (i, j) => keyA(i) === keyB(j))
   const left = new Map<string, Array<number>>()
   for (let i = head; i < na - tail; i++) {
     const key = keyA(i),

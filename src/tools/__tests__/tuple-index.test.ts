@@ -34,7 +34,7 @@ test("the index groups tuples by their first numbers, the highest first and the 
 
 test("many tuples that collide still group right: the diff of shuffled lists with copies added and removed", () => {
   const next = rng(7)
-  // 3000 tuples out of 200 distinct ones, so most have copies
+  // 6000 tuples out of at most 30 distinct ones, so most have copies
   const a = Array.from({ length: 6000 }, () => next(15)).flatMap((x, k) => [x, k % 7 === 0 ? 0 : 1])
   const b = a.slice()
   for (let n = 0; n < 400; n++) {
