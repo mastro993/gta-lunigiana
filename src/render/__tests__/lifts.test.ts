@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Lift } from "../../sim/map/index.ts"
+import { type Lift, MAP } from "../../sim/map/index.ts"
 import { CHUNKS, chunkOf } from "../chunks.ts"
 import { emptySink, type Sink, type Triangles } from "../geometry.ts"
 import { groundY } from "../ground.ts"
@@ -188,6 +188,14 @@ test("a span running along a chunk's edge keeps both its ropes", () => {
   assert.equal(rope, whole.buried.position.length)
 })
 
-test("a map with no lifts has no lift pieces", () => {
-  assert.deepEqual(liftPieces(), [])
+test("the map's lifts are one piece each: Zum Zeri's platter, chair lift and magic carpet", () => {
+  assert.deepEqual(
+    (MAP.lifts ?? []).map((l) => [l.id, l.kind]),
+    [
+      [49049395, "platter"],
+      [49049396, "chair_lift"],
+      [325060822, "magic_carpet"],
+    ],
+  )
+  assert.equal(liftPieces().length, 3)
 })
