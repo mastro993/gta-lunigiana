@@ -5382,8 +5382,8 @@ change an input.
   #20) drops `raw-20261103-2`'s 16 files, the Sarzana test region's, with that region. From an
   empty `data/raw`, `pnpm fetch-raw` downloaded the 356 files of 29.3 MB the lock held on
   2026-11-03 in 41.8 s. Bagnone's part (issue #22) takes the lock to 2,375 files, 352 of them
-  fetched and not yet pinned; the Cisa's part (issue #25) takes it to 3,136 files, 310.7 MB, 126
-  of them, 44.80 MB, fetched and not yet pinned: its 117 new files (36.78 MB: 56 CTR 1:10 000
+  fetched and not yet pinned; the Cisa's part (issue #25) takes it to 3,136 files, 310.7 MB, and
+  pins 126 of them, 44.80 MB, in `raw-20261210-2` (2026-12-10, 205.9 s): its 117 new files (36.78 MB: 56 CTR 1:10 000
   files, 55 terrain tiles, `osm/cisa.osm.gz`, `ucs/cisa.json.gz` and 4 crops of Liguria's DTM
   under `lig/pontremoli`, which its grown tiles reach) and 9 of Pontremoli's, changed (8.02 MB;
   4.80 MB before): the 8 terrain tiles of column −13 for j 5…12 and its land cover. The 348
