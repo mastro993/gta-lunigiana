@@ -110,8 +110,8 @@ test("lines: past a terminal a line runs its stored run-out out to the run-out's
   assert.deepEqual(bore.tunnels, [{ from: bore.start, to: bore.end }])
 })
 
-// Regression: the Pontremolese's lines leave the north edge (−22145.6, 26000) in a tunnel, the hill 48.9 m over the bed, with no
-// run-out stored (the box ends there): the track straight on past it ran at grade into the hillside.
+// Regression (issue #24): the Pontremolese's lines left Pontremoli's north edge (−22145.6, 26000) in a tunnel, the hill 48.9 m over
+// the bed, with no run-out stored (the box ended there): the track straight on past it ran at grade into the hillside.
 test("lines: past a terminal in a tunnel the track runs on straight in it, where its stored run-out ends short too", () => {
   const need = runOut(DEFAULT_SPEED)
   const bore = makeLine(0, [{ pts: [0, 0, 1000, 0], z: [10, 10], tunnel: true }])
