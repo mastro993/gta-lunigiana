@@ -64,19 +64,39 @@ import {
  * before (issue #22), and the Vara reads 553.6 at x −23100 where that part's D8 gave 552.4.
  * Pontremoli's part (issue #24) grew the grid west to x −24700 (y 10000…26000; x −24000 below) and
  * filled the notch north of y 14000 west of x −13500, so the Magra's, the Torrente Bagnone's and
- * the Vara's heads, the Durasca's, the Fosso di Cambertano's and the Gorda's no longer lie on an
- * edge: they are the grid's ground. What comes in over the new edges with over 1 km²: over the
- * west edge the Vara (552.6 at (−24000, 3995), the basin's 553 km² in Liguria and Zeri up to
- * x −53130), the Durasca 7.2, the Torrente Gordana 37.6 (its last crossing, after two that lose it
- * again), the Teglia 13.3, the Orsara 9.5 and the Betigna 7.5; over the north edge, y 26000, the
- * Magra 54.1 (down from its source at (−16580, 29042) and the ridge east of it), the Torrente Verde
- * 47.5, the Magriola 22.8 and the Pilaca 3.0. Left out: streams under 1 km²
- * (the Fosso di Cambertano's 0.91 and the Torrente Dorgia's 0.93 at x −24000, the Caprio's 0.8,
- * the Canale dei Boschi's 0.75, the Mangiola's 0.72), and the Torrente Cappelletto's 1.30, a
- * stream OSM leaves unnamed that comes back in at (−24000, 9530) with 5.2 and the Pilaca's second
- * arm's 2.0 at (−24014, 26000), none with a piece in the play area to carry it (as the Torrente
- * Dorgia's before them): the only piece there, OSM way 788274864, runs 82 m along y 26000 and
- * reads 0.04 km².
+ * the Vara's heads, the Durasca's, the Fosso di Cambertano's and the Gorda's no longer lay on an
+ * edge. What came in over its new edges with over 1 km²: over the west edge the Vara (552.6 at
+ * (−24000, 3995), the basin's 553 km² in Liguria and Zeri up to x −53130), the Durasca 7.2, and at
+ * x −24700 the Torrente Gordana 37.6 (its last crossing, after two that lose it again), the Teglia
+ * 13.3, the Orsara 9.5 and the Betigna 7.5; over the north edge, y 26000, the Magra 54.1, the
+ * Torrente Verde 47.5, the Magriola 22.8 and the Pilaca 3.0. Left out: streams under 1 km² (the
+ * Fosso di Cambertano's 0.91 and the Torrente Dorgia's 0.93 at x −24000, the Caprio's 0.8, the
+ * Canale dei Boschi's 0.75, the Mangiola's 0.72), and the Torrente Cappelletto's 1.30, a stream OSM
+ * leaves unnamed that comes back in at (−24000, 9530) with 5.2 and the Pilaca's second arm's 2.0
+ * at (−24014, 26000), none with a piece in the play area to carry it (as the Torrente Dorgia's
+ * before them): the only piece there, OSM way 788274864, runs 82 m along y 26000 and reads 0.04 km².
+ * Only the Vara's, the Durasca's and the Carpineto's edges are as they were.
+ * The Cisa part (issue #25) grew the box to x −28800 and y 35000 and listed column −13's tiles
+ * whole, so its grid reaches x −26000 (y 10000…26000): the y 26000 heads (the Magra, the Verde,
+ * the Magriola, the Pilaca: their sources now lie in the grid, which gathers them) and the x
+ * −24700 ones lay inside it and came in nowhere, and the Magra left the play area with 1,580.7 km²
+ * of its 1,633. Measured again by a D8 over x −58000…−4000, y 8000…48000 (2026-12-10): the build's
+ * own terrain tiles over the grid and Massa-Carrara's 10 m DTM beyond it, unburned (nodata, past
+ * the regional border, is an outlet; no basin below reaches it). It gives the heads of the part
+ * before as they were measured: the Magra's 54.11 at y 26000, the Verde's 47.66, the Magriola's
+ * 22.84, the Gordana's 37.2, the Teglia's 13.3, the Orsara's 9.6, and 421.5 for the Magra at
+ * (−14776, 14000) against 418.2. A D8 burned with the extracts' water read 0.1 km² along the
+ * trenches, OSM's lines lying tens of metres off the 10 m valleys. The new edges (x −26000 for y
+ * 10000…26000, y 10000 for x −26000…−24000, y 26000 for x −28800…−26000, x −28800, y 35000, and
+ * x −8000 for y 26000…35000) take what the ground beyond them drains across: over x −26000 the
+ * Torrente Gordana 31.3 at OSM's crossing (−26000, 21126), the Teglia 10.3 (9.04 at (−26000,
+ * 17590) and the Fosso dell'Ardotta's 1.21 at y 18235, which joins it before the play area), the
+ * Betigna 4.6 at (−26000, 23975) and the Orsara 3.3 (the Canale del Bosco's, at (−26000, 16575),
+ * which joins it before the play area); over x −28800 the Torrente Verde 1.9 at (−28800, 27009).
+ * Under 1 km² and left out: the Torrente Serra's 0.65 and the Torrente Darnia's 0.53 at y 26000,
+ * the Fosso del Baione's 0.94 and rivulets of 0.25–0.65 along x −26000. Every OSM stream over the y
+ * 35000 and x −8000 edges leaves the grid (the Baganza, the Parma's streams, the Tarodine), and the
+ * D8 drains no ground in across them.
  * Comano's part (issue #23) filled the notch from x −4000 to 10000 up to y 24000, so the Torrente
  * Taverone's 55.2 at (−2435, 14000) and the Torrente Rosaro's 9.5 at (4879, 14000), which came in
  * across it, are the grid's own ground now and their entries are gone (an entry off the grid's edge
@@ -101,14 +121,11 @@ export const OFF_MAP: ReadonlyArray<{
   { name: "Fosso Carpineto", at: [6000, 1062], km2: 1.7 },
   { name: "Fiume Vara", at: [-24000, 3995], km2: 552.6 },
   { name: "Durasca", at: [-24000, -1331], km2: 7.2 },
-  { name: "Torrente Gordana", at: [-24700, 22314], km2: 37.6 },
-  { name: "Torrente Teglia", at: [-24700, 17534], km2: 13.3 },
-  { name: "Torrente Orsara", at: [-24700, 17090], km2: 9.5 },
-  { name: "Torrente Betigna", at: [-24700, 24115], km2: 7.5 },
-  { name: "Fiume Magra", at: [-19538, 26000], km2: 54.1 },
-  { name: "Torrente Verde", at: [-22000, 26000], km2: 47.5 },
-  { name: "Torrente Magriola", at: [-19920, 26000], km2: 22.8 },
-  { name: "Torrente Pilaca", at: [-23296, 26000], km2: 3.0 },
+  { name: "Torrente Gordana", at: [-26000, 21126], km2: 31.3 },
+  { name: "Torrente Teglia", at: [-26000, 17590], km2: 10.3 },
+  { name: "Torrente Orsara", at: [-26000, 16575], km2: 3.3 },
+  { name: "Torrente Betigna", at: [-26000, 23975], km2: 4.6 },
+  { name: "Torrente Verde", at: [-28800, 27009], km2: 1.9 },
 ]
 
 /** The finished terrain and what is read from it. */
