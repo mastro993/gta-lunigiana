@@ -149,6 +149,53 @@ const topAt = (pts: ReadonlyArray<number>, v: number, shape: "ropeway" | "tow"):
   return [x, groundY(x, y) + (end ? LOOK[shape].station : LOOK[shape].mast), -y]
 }
 
+/** What a rope's height reads: a lift of a rope shape (not a carpet) and the span `k`, with the rope's side (-1 and 1 for a ropeway's two, 0 for a tow's one). */
+export interface RopeSpan {
+  readonly lift: Lift
+  readonly k: number
+  readonly side: number
+}
+
+/** The point (three space) at share `t` of span `k`'s rope on `side`: straight between its two mast arms, hanging the sag's parabola under that line. */
+export const ropeAt = ({ lift, k, side }: RopeSpan, t: number): P3 => {
+  const { pts } = lift,
+    shape = LIFT_SHAPES[lift.kind] === "tow" ? "tow" : "ropeway",
+    look = LOOK[shape],
+    a = topAt(pts, k, shape),
+    b = topAt(pts, k + 1, shape),
+    len = Math.hypot(b[0] - a[0], b[2] - a[2]),
+    [ax, az] = directionAt(pts, k),
+    [bx, bz] = directionAt(pts, k + 1),
+    from: P3 = [a[0] - az * side * look.arm, a[1], a[2] + ax * side * look.arm],
+    to: P3 = [b[0] - bz * side * look.arm, b[1], b[2] + bx * side * look.arm],
+    drop = 4 * look.sag * len * t * (1 - t)
+  return [
+    from[0] + (to[0] - from[0]) * t,
+    from[1] + (to[1] - from[1]) * t - drop,
+    from[2] + (to[2] - from[2]) * t,
+  ]
+}
+
+/** The least height (m) of any rope of `lift` over the ground under it, sampled every metre along each span; Infinity for a carpet, which has no rope. */
+export const ropeClearance = (lift: Lift): number => {
+  if (LIFT_SHAPES[lift.kind] === "carpet") return Infinity
+  const sides = LIFT_SHAPES[lift.kind] === "tow" ? [0] : [-1, 1]
+  let least = Infinity
+  for (let k = 0; k < lift.pts.length / 2 - 1; k++) {
+    const span = Math.hypot(
+        lift.pts[2 * k + 2]! - lift.pts[2 * k]!,
+        lift.pts[2 * k + 3]! - lift.pts[2 * k + 1]!,
+      ),
+      steps = Math.ceil(span)
+    for (const side of sides)
+      for (let i = 0; i <= steps; i++) {
+        const [x, y, z] = ropeAt({ lift, k, side }, i / steps)
+        least = Math.min(least, y - groundY(x, -z))
+      }
+  }
+  return least
+}
+
 /** Draws span `k` of a ropeway or a tow: its rope or ropes with their sag, and the mast or the station at its start (and the last span's end station). */
 const drawSpan = (at: (x: number, y: number) => Sink, lift: Lift, k: number): void => {
   const { pts, stations } = lift,
@@ -183,44 +230,21 @@ const drawSpan = (at: (x: number, y: number) => Sink, lift: Lift, k: number): vo
   if (k === n - 2) structure(n - 1)
   const a = topAt(pts, k, shape),
     b = topAt(pts, k + 1, shape),
-    [ax, az] = directionAt(pts, k),
-    [bx, bz] = directionAt(pts, k + 1),
-    len = Math.hypot(b[0] - a[0], b[2] - a[2]),
-    count = Math.max(1, Math.ceil(len / SUB)),
-    sag = look.sag * len
+    count = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / SUB))
   // a ropeway's two ropes hang either side of the line, a tow's one on it; each end of a rope on its vertex's arm
-  for (const side of shape === "ropeway" ? [-1, 1] : [0]) {
-    const end = (p: P3, ux: number, uz: number): P3 => [
-      p[0] - uz * side * look.arm,
-      p[1],
-      p[2] + ux * side * look.arm,
-    ]
-    const from = end(a, ax, az),
-      to = end(b, bx, bz)
-    const along = (i: number): P3 => {
-      const t = i / count,
-        drop = 4 * sag * t * (1 - t)
-      return [
-        from[0] + (to[0] - from[0]) * t,
-        from[1] + (to[1] - from[1]) * t - drop,
-        from[2] + (to[2] - from[2]) * t,
-      ]
-    }
+  for (const side of shape === "ropeway" ? [-1, 1] : [0])
     for (let i = 0; i < count; i++) {
-      const p = along(i),
-        q = along(i + 1),
-        // the chunk holding the middle of the beam on the line, not of the rope 2.2 m off it: a chunk
-        // draws a span only when its centreline reaches it
-        t = (i + 0.5) / count
+      // the chunk holding the middle of the beam on the line, not of the rope 2.2 m off it: a chunk
+      // draws a span only when its centreline reaches it
+      const t = (i + 0.5) / count
       beam(
         at(a[0] + (b[0] - a[0]) * t, -(a[2] + (b[2] - a[2]) * t)).buried,
-        p,
-        q,
+        ropeAt({ lift, k, side }, i / count),
+        ropeAt({ lift, k, side }, (i + 1) / count),
         ROPE,
         PALETTE.railSteel,
       )
     }
-  }
 }
 
 /** Draws the carpet's segment `k`: its belt, flat stretches `BELT.step` m long lying on the ground, and its housings at the ends. */
