@@ -349,9 +349,9 @@ jobs:
         with:
           path: dist
 
-  # The `pages` artifact on GitHub Pages. deploy-pages finds the artifact only from a job after the
-  # one that uploaded it: in the same job, on 2026-12-10, it found none half a second after the
-  # upload finished.
+  # The `pages` artifact on GitHub Pages, from a job of its own after the upload, as GitHub's Pages
+  # workflows do: on 2026-12-10 deploy-pages in the uploading job listed no artifact half a second
+  # after the upload finished, likely the run's artifact list lagging a fresh upload.
   deploy:
     needs: pages
     if: ${{ !cancelled() && needs.pages.result == 'success' }}

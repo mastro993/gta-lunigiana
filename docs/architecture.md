@@ -3739,7 +3739,8 @@ against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
   the new maps, and on a pull request it uploads an artifact named `tested-<tree>`.
 - `pages` and `deploy`, on `main` after `check`: `pages` runs `pnpm build --base=./` with the maps
   from `main`'s cache and uploads the site, and `deploy` publishes it on GitHub Pages from a job of
-  its own (in `pages`'s job, deploy-pages found no artifact half a second after the upload). When
+  its own (on 2026-12-10, deploy-pages in the uploading job listed no artifact half a second after
+  the upload). When
   `plan` found the merged pull request's run for this tree, `main` skips the
   raw inputs, the builds and the tests: `check` copies that run's maps and raw inputs into `main`'s caches, and
   the deploy goes out minutes after the merge with the maps that run tested. The squash merge and
