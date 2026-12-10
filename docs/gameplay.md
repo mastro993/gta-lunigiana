@@ -1360,11 +1360,14 @@ code:
     8493.3–8597.0, Gragnola at 11911.6–12057.8, the Fivizzano-Gassano halt at 14454.2–14550.9,
     Fivizzano-Rometta-Soliera at 17205.9–17295.4 and Aulla Lunigiana at 25659.4–25880.1 (16,854.7 m
     to Fivizzano's west edge by Rometta before Aulla's part);
-  - **the Pontremolese's**, from the north edge (on the box's edge: past it they run straight on,
-    1,409.1 m) through Aulla Lunigiana and Santo Stefano di Magra: the Parma–La Spezia's on its down
-    track through Vezzano Ligure to the west edge (21,430.6 m) and the La Spezia–Parma's on its up
-    track (21,265.9 m), and the Milano–Livorno's and Livorno–Milano's over the link at Santo Stefano
-    to the Genova–Pisa and through Sarzana to the south-east edge (27,789.1 and 27,795.3 m; the
+  - **the Pontremolese's**, from the north edge (the Borgallo tunnel's border end, where the track
+    runs on under Emilia: past it they run on 1,941.0 m) through Pontremoli, Filattiera,
+    Villafranca-Bagnone, Aulla Lunigiana and Santo Stefano di Magra: the Parma–La Spezia's on its
+    down track through Vezzano Ligure to the west edge (47,662.3 m; 39,988.1 m before the Cisa's
+    part and 21,430.6 m before Pontremoli's) and the La Spezia–Parma's on its up track (47,495.0 m;
+    39,821.1 and 21,265.9 m), and the Milano–Livorno's and Livorno–Milano's over the link at Santo
+    Stefano to the Genova–Pisa and through Sarzana to the south-east edge (54,018.5 and 54,026.1 m;
+    46,344.4 and 46,352.2 m before the Cisa's part, 27,789.1 and 27,795.3 m before Pontremoli's; the
     Livorno–Milano's, on the westbound track, calls at Arcola's halt too), the four sharing the
     single track north of P.P. Chiesaccia. At the link the Milano–Livorno's leave the down track,
     shared with the Parma–La Spezia's, for the Genova–Pisa's eastbound track, shared east of it with
@@ -1374,7 +1377,8 @@ code:
   - **the Genova–Pisa's two tracks**, the Pietrasanta–La Spezia's and the La Spezia–Pietrasanta's
     (11,010.6 and 10,946.0 m), from the south-east edge through Sarzana, Arcola's halt (the
     westbound) and Vezzano Ligure to the west edge. Past their ends there the run-outs follow OSM's
-    line 1,438–1,447 m to the box's south edge and 3,748–3,828 m to its west edge. Before Sarzana's
+    line 1,438–1,447 m to the box's south edge and 5,735–5,828 m to its west edge (3,748–3,828 m with
+    the box's west edge at x −23100). Before Sarzana's
     part the Pontremolese ran two lines, one a track, from the north edge to the south edge at y
     3900 (9,715.8 and 9,715.4 m).
 - **At a terminus** the train dwells as at any station, its driver changing ends as the dwell starts
