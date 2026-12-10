@@ -433,33 +433,26 @@ const crossing = (name: string, y: number) =>
     ),
   )
 
-/**
- * What the piece of `name` that starts on the play area's outline within 50 m of (x, y) brings in,
- * km²: its first sample, or the next where the catchments' entry sits (12 m inside the grid's edge).
- */
-const intoPlay = (name: string, x: number, y: number) => {
-  const w = named(name).find(
-    (o) =>
-      outlineDistance(o.pts[0]!, o.pts[1]!) < 1 && Ops.hypot(o.pts[0]! - x, o.pts[1]! - y) < 50,
-  )
-  assert.ok(w !== undefined, `${name} comes into the play area by (${x}, ${y})`)
-  return Math.max(w.area[0]!, w.area[1]!)
-}
-
 // Regression: the Magra and the Taverone came in over the box's north edge with nothing, so the
 // Magra left the play area with 412.6 km² and the Taverone met it with 33.9 (issue #19). Then
 // Bagnone's part grew the grid past y 13000, OFF_MAP's points there lay inside it, and they came in
 // nowhere again: the Magra came into the play area with 4.27 km² and the Taverone with 12.8 (#22).
 // Pontremoli's part (#24) filled the notch the Magra's entry lay on (−14776, 14000, 418.2 km²), and
-// the Magra now comes in over the north edge at y 26000, where its source's ground drains to it.
+// the Magra came in over the north edge at y 26000. The Cisa part (#25) grew the grid to y 35000: the
+// Magra rises in the grid and its source's ground drains to it (no entry brings it: it is the
+// Canale di Ronco's and the Fosso del Morasco's, which meet at (−12757, 30369)); the old entry at
+// (−19538, 26000) lay inside the grid and came in nowhere, and the Magra left the play area with
+// 1,580.7 km², 52 under its basin, until the heads over the grid's new edges were measured again.
 // Comano's part (issue #23) fills the grid up to y 24000 east of x −4000: the Taverone rises in play
 // and no entry of OFF_MAP brings it, so its area is the grid's ground along its whole course.
-test("water: the Magra and the Taverone bring their heads: the Magra comes into play with 54 km², the Taverone crosses x −4500 with 68, 87 1.3 km above its mouth; the Magra 929 at y 3900", () => {
-  // A D8 on a 10 m DEM (the MS 10 m DTM) gives the Magra 54.13 km² where it comes into the play
-  // area at y 26000 (build-terrain.ts's OFF_MAP), and the Taverone 67.9 where it crosses x −4500,
-  // Bagnone's east edge before Comano's part, the 68.2 the map's ground alone gathers there now.
-  const magra = intoPlay("Fiume Magra", -19538, 26000)
-  assert.ok(Math.abs(magra - 54.1) < 0.5, `the Magra comes into play with ${magra} km²`)
+test("water: the Magra and the Taverone bring their heads: the Magra crosses y 26000 with 54 km², the Taverone crosses x −4500 with 68, 87 1.3 km above its mouth; the Magra 929 at y 3900", () => {
+  // A D8 on a 10 m DEM (the build's tiles and the MS 10 m DTM) gives the Magra 54.13 km² where it
+  // crosses y 26000, as it gave it as an entry there (build-terrain.ts's OFF_MAP) before the Cisa
+  // part grew the grid past it: the map's own ground gathers 53.96 there now. It gives the Taverone
+  // 67.9 where it crosses x -4500, Bagnone's east edge before Comano's part, the 68.2 the map's
+  // ground alone gathers there now.
+  const magra = crossing("Fiume Magra", 26000)
+  assert.ok(Math.abs(magra - 54.1) < 0.5, `the Magra crosses y 26000 with ${magra} km²`)
   const main = WHOLE.water.find((w) => w.id === 700556145)!
   const taverone = Math.max(
     ...main.area.filter(
@@ -577,9 +570,14 @@ test("water: Lago Paduli, Lago Padule, Lago Lungo and Lago Squincio stand at one
 // nothing failed (issue #20). Then Bagnone's part grew the grid past the north edge's entries, and
 // the check passed them by as off the box's edge (issue #22). Pontremoli's part listed the Torrente
 // Pilaca twice, and the check read the larger entry's area off the name's maximum: the second entry
-// reached no water in play, and nothing failed (issue #24). Each entry is read at the piece that
-// starts within 10 m of its point, where its area comes in; an entry beyond the outline has none,
-// and stands alone under its name (the Fosso Carpineto, the Vara and the Durasca).
+// reached no water in play, and nothing failed (issue #24). Then the Cisa part moved the Gordana's,
+// the Teglia's, the Orsara's and the Betigna's entries from x −24700 to x −26000, 1.3 km beyond the
+// play area: a piece of the name a long way down read the area whatever became of the entry on its
+// way, so an entry no piece starts at is read where its stream reaches the play area, at the piece
+// whose first sample is nearest it. Each entry is read at the piece that starts within 10 m of its
+// point, where its area comes in; an entry beyond the outline has none, and stands alone under its
+// name (the Fosso Carpineto, the Vara, the Durasca, the Gordana, the Teglia, the Orsara and the
+// Betigna).
 test("water: every stream OFF_MAP brings in is in play, and reads its area", () => {
   for (const { name, at, km2 } of OFF_MAP) {
     const pieces = named(name),
@@ -590,7 +588,13 @@ test("water: every stream OFF_MAP brings in is in play, and reads its area", () 
         1,
         `${name} at (${at}) starts no piece, so it must be the only entry under its name`,
       )
-    const most = Math.max(...(starting.length > 0 ? starting : pieces).flatMap((w) => w.area))
+    const nearest = pieces.reduce((a, b) =>
+      Ops.hypot(b.pts[0]! - at[0], b.pts[1]! - at[1]) <
+      Ops.hypot(a.pts[0]! - at[0], a.pts[1]! - at[1])
+        ? b
+        : a,
+    )
+    const most = Math.max(...(starting.length > 0 ? starting : [nearest]).flatMap((w) => w.area))
     assert.ok(
       most >= km2,
       `${name} at (${at}) reads ${most} km² in play, under the ${km2} it brings`,
@@ -617,7 +621,7 @@ test("water: the Vara brings its 552 km² over the west edge and meets the Magra
   // The Vara's first piece starts where the play area's outline cuts it, inside the box: the
   // 552.6 km² a D8 on Liguria's DTM and the MS 10 m DTM gives it where it crosses the box's west
   // edge (x −24000, Pontremoli's part, issue #24; 552.4 at x −23100 before it), and the 4.0 km² of
-  // the grid's own ground in between.
+  // the grid's own ground in between; that edge is the Cisa part's too, so the entry stands.
   const first = named("Fiume Vara").find((w) => outlineDistance(w.pts[0]!, w.pts[1]!) < 1)
   assert.ok(first !== undefined, "a piece of the Vara starts on the play area's outline")
   assert.ok(Math.abs(first.area[0]! - 556.6) < 2, `the Vara brings ${first.area[0]} km²`)
@@ -636,7 +640,10 @@ test("water: the Vara brings its 552 km² over the west edge and meets the Magra
   // own ground below y −11000 brings 6.06 km² to it there: the map reads 3.6 % under the basin, as it
   // reads the Vara 0.4 % under its D8 at Fornola and leaves out the rivulets beyond the grid's edges.
   // It read 1,618.8 before Bagnone's part, when OFF_MAP left out the ground the grid's edge drains
-  // out and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22).
+  // out and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22), and
+  // 1,580.7 on the Cisa part's first build, when the heads at y 26000 and x −24700 lay inside the
+  // grid and came in nowhere; its entries at x −26000 and −28800 give 1,632.1 (the D8's basin
+  // there less the rivulets under 1 km² each, as before).
   const out = crossing("Fiume Magra", MAP.bounds.minY)
   assert.ok(
     Math.abs(out - 1632.8) < 5 && out < 1700,
