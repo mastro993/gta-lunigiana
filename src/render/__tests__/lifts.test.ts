@@ -165,6 +165,29 @@ test("cut into chunks, a lift's triangles are drawn once each: none twice, none 
   assert.equal(rope, whole.buried.position.length)
 })
 
+// Regression: each rope beam went to the chunk holding its own middle, 2.2 m off the line, but a
+// chunk draws a span only when the span's centreline reaches it, so a span running 1 m under a
+// chunk's edge lost the rope on the far side of that edge.
+test("a span running along a chunk's edge keeps both its ropes", () => {
+  // the first chunk edge north of Monzone station, to 0.25 m
+  let y = HERE.y
+  while (chunkOf(-450, y) === chunkOf(-450, y + 0.25)) y += 0.25
+  y += 0.25
+  const l = lift("gondola", [-600, y - 1, -300, y - 0.5])
+  const piece = liftPiece(l)
+  const whole = drawn(l)
+  let rope = 0
+  bucketPieces([piece]).forEach((entries, key) => {
+    if (entries.length === 0) return
+    const sink = emptySink(),
+      elsewhere = emptySink()
+    const at = (x: number, py: number): Sink => (chunkOf(x, py) === key ? sink : elsewhere)
+    for (let n = 0; n < entries.length; n += 3) piece.draw(at, entries[n + 1]!, entries[n + 2]!)
+    rope += sink.buried.position.length
+  })
+  assert.equal(rope, whole.buried.position.length)
+})
+
 test("a map with no lifts has no lift pieces", () => {
   assert.deepEqual(liftPieces(), [])
 })

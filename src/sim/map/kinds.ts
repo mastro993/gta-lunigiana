@@ -370,7 +370,7 @@ export const LIFT_SHAPES = {
 export type LiftKind = keyof typeof LIFT_SHAPES
 
 const liftKinds: ReadonlySet<string> = new Set(Object.keys(LIFT_SHAPES))
-/** Whether `kind` is one of `LIFT_SHAPES`'. */
+/** Whether `kind` is one of `LIFT_SHAPES`. */
 export const isLiftKind = (kind: string): kind is LiftKind => liftKinds.has(kind)
 
 /** The woods, where the trees grow: broadleaf (`forest`, OSM's and the UCS's), and the UCS's conifer and mixed woods. */

@@ -4,7 +4,7 @@
 import type { Lift } from "../sim/map/index.ts"
 import { isLiftKind, LIFT_SHAPES } from "../sim/map/kinds.ts"
 import { lineVertices } from "./features.ts"
-import { flatLine, ringBox, segDist2, type V } from "./geometry.ts"
+import { flatLine, pointInRing, ringBox, segDist2, type V } from "./geometry.ts"
 import type { Osm } from "./osm.ts"
 
 /**
@@ -94,5 +94,5 @@ export const builtNear =
         )
           return true
       }
-      return false
+      return pointInRing(x, y, ring)
     })

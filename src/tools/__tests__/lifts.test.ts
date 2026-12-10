@@ -146,4 +146,6 @@ test("builtNear: a building's outline within the room of a point, or the point i
   assert.ok(built(110 + STATION_ROOM - 0.5, 104), "just within the room")
   assert.ok(!built(110 + STATION_ROOM + 0.5, 104), "just beyond it")
   assert.ok(!built(0, 0))
+  // deep inside a big one, farther than the room from every wall
+  assert.ok(builtNear([[0, 0, 60, 0, 60, 60, 0, 60]])(30, 30))
 })

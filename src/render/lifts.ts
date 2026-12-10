@@ -6,7 +6,7 @@
  * between two motor housings, with no rope or pole. A lift is one `Piece` of the global map: its
  * anchor is its pylons' polyline, `draw` puts span k (rope, and the mast or the station at its
  * start, the last span's end too) in the chunks its triangles lie in, each primitive in the chunk
- * holding its middle, so a long span is cut into `SUB` m beams. It reads the ground at the pylons
+ * holding its middle (a rope's, its middle on the line), so a long span is cut into `SUB` m beams. It reads the ground at the pylons
  * (a carpet along its belt) alone, all within its segments' box, and only when drawn.
  *
  * @module render/lifts
@@ -83,7 +83,7 @@ const beam = (tris: Triangles, a: P3, b: P3, half: number, hex: number): void =>
   }
 }
 
-/** The unit direction, east and −north, of lift `k`'s line at vertex `v`: the mean of its two spans'. */
+/** The unit direction, east and −north, of a lift's line at vertex `v`: along the chord from the vertex before it to the one after (an end's, along its span). */
 const directionAt = (pts: ReadonlyArray<number>, v: number): readonly [number, number] => {
   const n = pts.length / 2,
     a = Math.max(0, v - 1),
@@ -140,7 +140,7 @@ const drawHousing = (sink: Sink, x: number, z: number, ux: number, uz: number): 
   block(sink.solid, x, groundY(x, -z) + up, z, ux, uz, out, up, side, PALETTE.canopyGrey)
 }
 
-/** Each pylon's top (three space) and the ground under it, by vertex; the stations' rope height is `LOOK.station`. */
+/** The top of vertex `v`'s mast (three space), where its ropes pass: `LOOK.mast` over the ground at an inner vertex, `LOOK.station` at an end. */
 const topAt = (pts: ReadonlyArray<number>, v: number, shape: "ropeway" | "tow"): P3 => {
   const n = pts.length / 2,
     x = pts[2 * v]!,
@@ -208,8 +208,17 @@ const drawSpan = (at: (x: number, y: number) => Sink, lift: Lift, k: number): vo
     }
     for (let i = 0; i < count; i++) {
       const p = along(i),
-        q = along(i + 1)
-      beam(at((p[0] + q[0]) / 2, -(p[2] + q[2]) / 2).buried, p, q, ROPE, PALETTE.railSteel)
+        q = along(i + 1),
+        // the chunk holding the middle of the beam on the line, not of the rope 2.2 m off it: a chunk
+        // draws a span only when its centreline reaches it
+        t = (i + 0.5) / count
+      beam(
+        at(a[0] + (b[0] - a[0]) * t, -(a[2] + (b[2] - a[2]) * t)).buried,
+        p,
+        q,
+        ROPE,
+        PALETTE.railSteel,
+      )
     }
   }
 }
