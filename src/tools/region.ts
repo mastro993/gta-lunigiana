@@ -13,10 +13,10 @@
 // - Parts (issue #3): the Lunigiana map grows one part at a time, each a key, a title and its
 //   rectangles in local metres, on 100 m multiples, and optionally a mask inside them. Today's map
 //   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano`,
-//   `pontremoli`, `coast` and `cisa`. The part tools (`rt-index`, `pick-sheets`, `pick-lidar`,
-//   `coverage`, `footprint-check`), `fetch-rt`, `fetch-lig` and `fetch-osm` take parts from here,
-//   and each part has an OSM extract of its own (`osmFile`), which the build merges with its
-//   region's others'.
+//   `pontremoli`, `coast`, `cisa` and `zeri`. The part tools (`rt-index`, `pick-sheets`,
+//   `pick-lidar`, `coverage`, `footprint-check`), `fetch-rt`, `fetch-lig` and `fetch-osm` take parts
+//   from here, and each part has an OSM extract of its own (`osmFile`), which the build merges with
+//   its region's others'.
 
 // The game loads this module (through geometry.ts), so it imports no Node built-in
 // (`src/__tests__/browser.test.ts`).
@@ -31,6 +31,7 @@ import {
   FIVIZZANO_MASK,
   FOSDINOVO_MASK,
   SARZANA_MASK,
+  ZERI_MASK,
 } from "./part-masks.ts"
 
 /** A rectangle [minX, minY, maxX, maxY] in local metres. */
@@ -465,6 +466,48 @@ export const PARTS: ReadonlyArray<Part> = [
     // The union is closed (dilated, then eroded, by 3 m, mitred), clipped to the rectangle and
     // simplified to 0.5 m: 487 vertices, 130.38 km², 0.13 km² of them Emilia's.
     mask: CISA_MASK,
+  },
+  {
+    key: "zeri",
+    title: "Zeri, the Gordana and Teglia valleys, the Rossano plateau and the Passo dei Due Santi",
+    rects: [
+      [-36300, 13400, -24700, 28200],
+      [-26000, 13300, -25800, 13400],
+    ],
+    // The rectangle (issue #26) ∩ the extent's comuni + 1 km, less Emilia-Romagna beyond the
+    // ridge: Zeri, Pontremoli and Mulazzo as their OSM admin_level 8 relations (43014, 43060,
+    // 43005) draw them, buffered 1 km, on this side of the border with Emilia-Romagna as OSM maps
+    // it (the admin_level 4 ways 27975327, 27975140, 783873488, 783873487 and 783892645), both
+    // fetched 2026-12-10, in the local frame, simplified to 5 m: 96.66 km². The rectangle's corner
+    // x −28800…−24700, y 26000…28200 is cisa's mask's, so the part meets cisa at y 26000 and at
+    // x −28800 up to the border's crossing, cisa's vertex (−28800, 28133.5), and pontremoli at
+    // x −24700, straight seams. That is unioned with:
+    // - round each landmark on the border (Monte Gottero 14.9 m beyond it, Fabei 0.9 m beyond, Foce
+    //   dei Tre Confini 1.0 m and the Passo dei Due Santi 42.0 m inside, `LANDMARKS` in
+    //   districts.ts) a 20.6 m disc round its node (Bagnone's, Comano's and the Cisa's bends);
+    // - at the Passo dei Due Santi, whose chapel (179875038) and its neighbour (1574261767) stand
+    //   1.4 and 8.7 m into Emilia (Albareto), the Cerreto's bend (#23): each + 12 m, and the track
+    //   from the pass to the last of them, 50.5 m (half its class's width + 12 m);
+    // - the same rule round the Zum Zeri ski area, whose piste 49049392 runs 88.1 m beyond the
+    //   border, up to 5.8 m: the OSM ski area (landuse=winter_sports 334551085, up to 39.4 m
+    //   beyond) and every piste and lift line + 12 m, 0.025 km² of Emilia, so every piste and lift
+    //   has 11.8 m or more of play round its line;
+    // - one round of bends round the 4 drivable loops the runbook's critic (issue #3, step 1) found
+    //   leaving and coming back within 150 m (the coast's rule, #21): the tracks north of the pass
+    //   (449233122, 44367523, 1306105845; 107 m out), Il Pirolo's road (295027010, 335357101;
+    //   138 m), track 364110305 with 364114526 (46 m) and track 77388187 (3 m) below y 13400, which
+    //   the second, thin rectangle holds; each loop's stretch outside, buffered by half its class's
+    //   width + 12 m, the pockets between it and the edge filled.
+    // The union is closed (dilated, then eroded, by 3 m, mitred), clipped to the rectangles and
+    // simplified to 0.5 m: 338 vertices, 96.72 km² (Zeri 69.66, Pontremoli 10.60, Mulazzo 1.43,
+    // Liguria 14.99, Emilia 0.05). The SP5 over the Passo del Rastrello leaves the play area once and
+    // Rossano's road to Zeri (Via Rossano, the SP36) lies wholly in it. Known limits, the 15 loops
+    // one round leaves: the SP32's dips below y 13400 (267–779 m out, the extent's edge), the road
+    // past Il Pirolo's bend (328 m), Case Castellaro's roads (364125270 177 m, 229339733 422 m),
+    // Torpiana's tracks and streets (191–991 m, one the SP5 with track 1209190954), the SP25 by
+    // Airola (589 m), the SP5's tracks by Valgiuncata (1409 m) and Albareto's tracks from the
+    // Passo dei Due Santi (1527 m).
+    mask: ZERI_MASK,
   },
 ]
 
