@@ -68,33 +68,36 @@ new map needs no weather data of its own.
 | Field | What it is | On the shipped map |
 |---|---|---|
 | `lat`, `lon` | the map's origin (`MAP.origin`, degrees north and east): the sun and the moon are worked out for it, and the latitude picks the climate | 44.16175 N, 10.13 E |
-| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 30.4 m |
-| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.471 (toward the south-west, 38.4° south of west) |
+| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 40.8 m |
+| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.329 (toward the south-west, 46.6° south of west) |
 
 - **Baked at build time.** The fit reads every height node the map's listed tiles hold
-  (`listedNodes`): on the shipped map 69.6 of the 76.1 million in its box (69,604,951 of
-  76,133,076), the rest lying in its 49 unlisted tiles, three notches: 26 in an L, the 11 along the
-  box's south edge east of Sarzana's part (x −10000…10600, y −8500…−8000) and the 15 east of
-  lucido's south half, the 10 of column i −13 for j −5…4 west of Sarzana's and Aulla's parts, and 13
-  in an L east and north of Comano's (i 5 for j 7…11, and row j 12 from i −2 to 5). The game holds
-  them only in the tiles near the player, so the build runs `placeFrom` over the heightmap
+  (`listedNodes`): on the shipped map 82.6 of the 107.1 million in its box (82,608,226 of
+  107,139,476; 69.6 of 76.1 million before the Cisa's part), the rest lying in its 135 unlisted
+  tiles, three notches: 26 in an L, the 11 along the box's south edge east of Sarzana's part (x
+  −10000…10600, y −8500…−8000) and the 15 east of lucido's south half, the 46 of the west, i
+  −15…−13 for j −5…4 and i −15…−14 for j 5…12, west of Sarzana's, Aulla's and Pontremoli's parts,
+  and 63 in an L east and north of Comano's and the Cisa's parts (i −4…5 for j 13…17, i 5 for j
+  7…11, and row j 12 from i −2 to 5). The game holds them only in the tiles near the player, so the
+  build runs `placeFrom` over the heightmap
   (src/tools/tile-map.ts) and writes `floor` and `downslope` into the global file (`MAP.place`). A
   region whose parts leave tiles of its box unlisted, an L's notch, has no ground there, and its
   heightmap joined from the tiles holds
   0 ([map.md](map.md#pipeline)). `src/sim/map/global.ts` calls `providePlace({ ...MAP.origin,
   ...MAP.place })` right after decoding, as the host hands the map file to `provideMap`.
 - **Without a map** (the audio lab, the HUD and sky unit tests) `place()` is the reference site,
-  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 30.4 m, downslope −2.47, the shipped map's own
+  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 40.8 m, downslope −2.33, the shipped map's own
   place rounded (the floor to the decimetre, the grid's own unit: Bagnone's 23.5 m lay half a metre
   from both 23 and 24, outside the test's bound), so a map-free page hears and shows what the game
   does. `mapfree.test.ts` asserts that the sky modules decode no map, and that once the map is
   decoded `place()` is the map's origin and the floor and plane fit the build baked, within 0.5 m
   and 0.005 rad of the reference (the slope's direction compared round the circle, modulo 2π:
   Aulla's part turned it to −3.130 rad, 0.011 rad short of ±π, where a later part may tip its sign
-  while hardly turning it, Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477 and
-  Pontremoli's to −2.471); `place.map-test.ts` (`pnpm test:map`) fits them again over the listed
-  tiles' nodes of the heightmap joined from the tiles, the floor their 5th-percentile height, and
-  `place.test.ts` checks that a notch holding 0 moves neither the floor nor the slope.
+  while hardly turning it, Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477,
+  Pontremoli's to −2.471 and the Cisa's to −2.329); `place.map-test.ts` (`pnpm test:map`) fits
+  them again over the listed tiles' nodes of the heightmap joined from the tiles, the floor their
+  5th-percentile height, and `place.test.ts` checks that a notch holding 0 moves neither the floor
+  nor the slope.
 - **Absolute or over the floor.** Temperature, precipitation, snow and the wind's growth with
   height follow the height above sea level, so a high map is colder, snowier and windier. What
   relief sets counts from the floor instead, and still moves when a part moves the floor: the
@@ -182,6 +185,16 @@ new map needs no weather data of its own.
   floor (230.3 − 30.4). The map's lowest listed node (−11.0 m, in tile −12_−5) and its top (2018.3
   m, in 2_9) do not move, so the snow line's floor and the snow on the top are as they were; the
   snowfall and snow-cover days below were not measured again at the new floor.
+  The Cisa's part (issue #25) brought the upper Pontremolese and the source of the Magra: its 55
+  tiles hold 11,708,451 of the
+  82,608,226 nodes now listed (69,604,951 before), and the 5th percentile rose from 30.4 to 40.8 m
+  and the plane turned from −2.471 to −2.329 rad: the ground still falls south-west, 46.6° south of
+  west instead of 38.4° (2026-12-10). On lucido the fog and the cloud base now count from 189.5 m
+  under its own floor (230.3 − 40.8). The map's lowest listed node (−11.0 m, at (−22856, −8500), in
+  tile −12_−5) and its top (2018.3 m at (5244, 19000), in 2_9) do not move, so the snow line's floor
+  and the snow on the top are as they were; the highest ground the part adds is 1851.4 m at
+  (−10684, 26136), Monte Marmagna's summit, and the snowfall and snow-cover days below were not
+  measured again at the new floor.
 
 ## The sun and the moon
 
@@ -249,12 +262,12 @@ two nearest mid-month values.
 anchor latitude, held beyond them, the lapse rate and the range's fit. The normals on the 15th,
 before any weather (°C, maximum / minimum as the mean ± half the range):
 
-| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 30.4 m | 1000 m | 1800 m |
+| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 40.8 m | 1000 m | 1800 m |
 |---|---|---|---|---|---|---|
 | January | 14.4 / 8.3 | 12.3 / 5.1 | 8.1 / 0.0 | 9.7 / 2.0 | 5.6 / −1.7 | 2.3 / −4.8 |
 | April | 19.9 / 11.6 | 19.5 / 9.9 | 19.1 / 8.2 | 18.9 / 8.5 | 12.9 / 3.5 | 8.0 / −0.6 |
 | July | 31.5 / 21.7 | 31.4 / 20.3 | 30.4 / 18.1 | 30.5 / 18.7 | 24.5 / 13.5 | 19.5 / 9.2 |
-| October | 24.4 / 16.5 | 22.4 / 13.7 | 19.6 / 10.1 | 20.5 / 11.3 | 15.2 / 6.9 | 10.8 / 3.2 |
+| October | 24.4 / 16.5 | 22.4 / 13.7 | 19.6 / 10.1 | 20.4 / 11.3 | 15.2 / 6.9 | 10.8 / 3.2 |
 
 ### The day's cycle
 
@@ -609,8 +622,8 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
 - **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
   from June to September.
 - **The shipped map** (seed 1): snowfall 5.3 days a year on its floor (27.8 m before Pontremoli's
-  part, not measured at its 30.4 m; 5.2 at the 23.5 m one before Comano's part and the 18.5 m one
-  before Bagnone's, 5.7 at the 98 m floor before Sarzana's part, 6.0 at the 162 m one before Aulla's
+  part, not measured at its 30.4 m nor at its 40.8 m since the Cisa's part; 5.2 at the 23.5 m one
+  before Comano's part and the 18.5 m one before Bagnone's, 5.7 at the 98 m floor before Sarzana's part, 6.0 at the 162 m one before Aulla's
   and 6.3 at the 214 m one before Fosdinovo's), 10.5 at 600 m, 18.1 at 1000 m, 29.8 at 1400 m and
   52.0 on its top (2018.3 m; 47.8 at the 1894.9 m one before Comano's part, 46.7 at the 1856 m one
   before Bagnone's); snow lies on level ground 57.5 days a year at 1100 m and 122.9 at 1750 m
@@ -800,7 +813,7 @@ floor; `fogAt(z)` blends each in over 50 m of height.
   gone by 0.55) and the air calm (wind under 2 m/s, gone by 3.5): it forms from 01:00, is thickest
   from 05:00 and burns off from 09:00 to 11:00. Which mornings bring it follows the weather seed,
   so another game has fog on other days. On a fog morning it stands 23 m over the floor at density
-  0.16 at 02:00, 75 m at 0.5 at 03:00, 150 m at 1 from 05:00 to 09:00 (177.8 m on the shipped map),
+  0.16 at 02:00, 75 m at 0.5 at 03:00, 150 m at 1 from 05:00 to 09:00 (190.8 m on the shipped map),
   75 m at 0.5 at 10:00, and is gone at 11:00.
 - **The fog regime** is a low stratus: the low ground's fog reaches 450 × fog m over the floor,
   405 m at its 0.9.
@@ -812,15 +825,15 @@ floor; `fogAt(z)` blends each in over 50 m of height.
 
   | Regime | Cloud base over the floor (m) | On the shipped map (m) | Density |
   |---|---|---|---|
-  | clear | 2325 | 2352.8 | 0 |
-  | fair | 1950 | 1977.8 | 0 |
-  | cloudy | 1425 | 1452.8 | 0.19 |
-  | overcast | 975 | 1002.8 | 0.60 |
-  | fog | 350 | 377.8 | 1.00 |
-  | rain | 900 | 927.8 | 0.60 |
-  | storm | 1150 | 1177.8 | 0.60 |
-  | windy | 2100 | 2127.8 | 0 |
-  | snow | 848 | 875.9 | 0.63 |
+  | clear | 2325 | 2365.8 | 0 |
+  | fair | 1950 | 1990.8 | 0 |
+  | cloudy | 1425 | 1465.8 | 0.19 |
+  | overcast | 975 | 1015.8 | 0.60 |
+  | fog | 350 | 390.8 | 1.00 |
+  | rain | 900 | 940.8 | 0.60 |
+  | storm | 1150 | 1190.8 | 0.60 |
+  | windy | 2100 | 2140.8 | 0 |
+  | snow | 848 | 888.9 | 0.63 |
 
 ## Wind
 
