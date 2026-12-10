@@ -648,7 +648,7 @@ const crossing = (name: string, y: number) =>
 // brings it, it is the Canale di Ronco's and the Fosso del Morasco's, which meet at (−12757, 30369).
 // Comano's part (issue #23) fills the grid up to y 24000 east of x −4000: the Taverone rises in play
 // and no entry of OFF_MAP brings it, so its area is the grid's ground along its whole course.
-test("water: the Magra and the Taverone bring their heads: the Magra crosses y 26000 with 54 km², the Taverone crosses x −4500 with 68, 87 1.3 km above its mouth; the Magra 929 at y 3900", () => {
+test("water: the Magra and the Taverone bring their heads: the Magra crosses y 26000 with 54 km², the Taverone crosses x −4500 with 68, 87 1.3 km above its mouth; the Magra 937 at y 3900", () => {
   // A D8 on a 10 m DEM (the build's tiles and the MS 10 m DTM) gives the Magra 54.13 km² where it
   // crosses y 26000, as it gave it as an entry there (off-map.ts's OFF_MAP) before the Cisa
   // part grew the grid past it: the map's own ground gathers 53.96 there now. It gives the Taverone
@@ -674,13 +674,18 @@ test("water: the Magra and the Taverone bring their heads: the Magra crosses y 2
   // edge, which OFF_MAP's entries left out before Bagnone's part.
   const end = main.area.at(-1)!
   assert.ok(Math.abs(end - 86.7) < 2, `the Taverone drains ${end} km² 1.3 km above its mouth`)
-  // The 10 m DTM's D8 gives 930.5 km² at y 3900, where the Magra left the play area before
+  // A D8 on a 10 m DEM (the build's tiles over the grid, the MS 10 m DTM beyond it, 2026-12-10, the
+  // Zeri part's grid) gives 937.55 km² at (−14430, 3900), where the Magra left the play area before
   // Sarzana's part made it a seam (issue #20; the gauge at Calamazza, a little downstream, 932 by
-  // sources not checked). It read 918.0 while OFF_MAP left out the ground the grid's edge drains out
-  // and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22), and
-  // 928.9 with Pontremoli's part, whose grid holds the heads and takes the Magra in at y 26000.
+  // sources not checked), and the map reads 936.03, 0.16 % under it. With the part before it read
+  // 930.06 against the D8's 930.5 on a DEM that took Zeri from the MS 10 m DTM: the Gordana, the
+  // Teglia, the Orsara and the Betigna came in as heads (off-map.ts) and now the grid holds their
+  // basins, so the Magra at (−14776, 14000) reads 421.39 (the D8's 421.82) where it read 414.4. It
+  // read 918.0 while OFF_MAP left out the ground the grid's edge drains out and the rivulets that
+  // join the Taverone and the Rosaro beyond the play area (issue #22), and 928.9 with Pontremoli's
+  // part, whose grid holds the heads and takes the Magra in at y 26000.
   const seam = crossing("Fiume Magra", 3900)
-  assert.ok(Math.abs(seam - 930.5) < 5, `the Magra crosses y 3900 with ${seam} km²`)
+  assert.ok(Math.abs(seam - 937.5) < 5, `the Magra crosses y 3900 with ${seam} km²`)
 })
 
 // Issue #24: the Torrente Bagnone no longer leaves the play area at x −13500: it runs on in
@@ -779,8 +784,9 @@ test("water: Lago Paduli, Lago Padule, Lago Lungo and Lago Squincio stand at one
 // way, so an entry no piece starts at is read where its stream reaches the play area, at the piece
 // whose first sample is nearest it. Each entry is read at the piece that starts within 10 m of its
 // point, where its area comes in; an entry beyond the outline has none, and stands alone under its
-// name (the Fosso Carpineto, the Vara, the Durasca, the Gordana, the Teglia, the Orsara and the
-// Betigna).
+// name (the Fosso Carpineto, the Vara and the Durasca). The Zeri part (#26) grew the grid over the
+// Gordana's, the Teglia's, the Orsara's, the Betigna's and the Verde's entries, which add nothing
+// there and are gone (off-map.test.ts checks every entry lies on an edge of the grid).
 test("water: every stream OFF_MAP brings in is in play, and reads its area", () => {
   for (const { name, at, km2 } of OFF_MAP) {
     const pieces = named(name),
@@ -819,7 +825,7 @@ const fornola = () => {
 
 // Issue #20: the Vara comes in from beyond the box's west edge (off-map.ts's OFF_MAP) and
 // meets the Magra at Fornola.
-test("water: the Vara brings its 552 km² over the west edge and meets the Magra with 603; the Magra reaches the sea with 1,691 of its 1,700", () => {
+test("water: the Vara brings its 552 km² over the west edge and meets the Magra with 603; the Magra reaches the sea with 1,696 of its 1,700", () => {
   // The Vara's first piece starts where the play area's outline cuts it, inside the box: the
   // 552.6 km² a D8 on Liguria's DTM and the MS 10 m DTM gives it where it crosses the box's west
   // edge (x −24000, Pontremoli's part, issue #24; 552.4 at x −23100 before it), and the 4.0 km² of
@@ -839,20 +845,20 @@ test("water: the Vara brings its 552 km² over the west edge and meets the Magra
   )
   // The Autorità di bacino gives the Magra about 1,700 km² at its mouth, 1,000 of them Tuscan and
   // 700 Ligurian (1,698.5 in the Piano stralcio's Relazione generale, 2016). It left the play area
-  // at y −8500, 4.8 km above its mouth, with 1,632.8 before the coast's part (issue #21); it now
-  // crosses that line with 1,637.0 and reaches the sea at (−11280, −12780) with 1,691.2, 0.4 % under
-  // the basin (7.3 km²: the rivulets beyond the grid's edges, which OFF_MAP leaves out, and the D8's
-  // 0.4 % under the Vara's at Fornola). The Cisa's part's entries at x −26000 and −28800 (the D8's
-  // basin there less the rivulets under 1 km² each) bring 0.7 km² less than the heads at y 26000
-  // and x −24700 did: with both parts it crosses y −8500 with 1,636.2 and reaches the sea with
-  // 1,690.3 (the merged build, 2026-12-10).
+  // at y −8500, 4.8 km above its mouth, with 1,632.8 before the coast's part (issue #21). A D8 on a
+  // 10 m DEM (the build's tiles over the grid, the MS 10 m DTM beyond it; Liguria's Vara beyond the
+  // tiles is nodata, an outlet) gives the Magra without the Vara 1,088.28 km² at (−13400, −8650),
+  // and the Vara brings the 556.6 above: 1,644.9. The map crosses y −8500 with 1,642.24 (0.16 %
+  // under) and reaches the sea at (−11280, −12780) with 1,696.42, 0.12 % under the basin: the part
+  // before read 1,637.0 and 1,691.2, 0.4 % under, with the Gordana, the Teglia, the Orsara and the
+  // Betigna coming in as heads and the Zeri part's grid (issue #26) holding their basins now.
   const mouthArea = Math.max(...named("Fiume Magra").map((w) => w.area.at(-1)!))
   assert.ok(
-    Math.abs(mouthArea - 1691.2) < 5 && mouthArea < 1698.5,
+    Math.abs(mouthArea - 1698.5) < 5 && mouthArea < 1698.5,
     `the Magra reaches the sea with ${mouthArea} km²`,
   )
   const through = crossing("Fiume Magra", -8500)
-  assert.ok(Math.abs(through - 1637) < 5, `the Magra crosses y −8500 with ${through} km²`)
+  assert.ok(Math.abs(through - 1644.9) < 5, `the Magra crosses y −8500 with ${through} km²`)
 })
 
 /** How far round Fornola the confluence's water is read, m: the plain from Ceparana to Santo Stefano di Magra and Arcola. */

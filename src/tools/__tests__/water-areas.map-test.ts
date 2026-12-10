@@ -49,6 +49,12 @@ const MAPS: ReadonlyArray<readonly [string, JoinedMap, ReadonlyArray<readonly [n
         // A 10 × 13 m pool 1 km east of Lago Squincio (issue #23): 11 nodes, 10 of
         // them its edge, the one inside it a bank over its level, which is its spill, 1,239.3 m.
         [1671, 21137],
+        // A 627 m² pond in Zeri (issue #26), Regione Toscana's land cover of 2019 (UCS 512, id 9937;
+        // OSM maps nothing there): the 2010 LiDAR, the terrain there, reads a slope of 12 %, its 42
+        // inner nodes 868.2–872.3 m (median 870.4) over the 867.7 m of its lowest edge node, which is
+        // its spill. The part's other ponds and lakes (Lago degli Aracci, the Villaggio Aracci's pond,
+        // Lago Peloso, Lago Grande and the UCS's two more) hold water.
+        [-31680, 20152],
       ],
     ],
     ["Cesena", wholeMap("cesena"), []],
