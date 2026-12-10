@@ -1,6 +1,7 @@
+import { landBits } from "./catchment.ts"
 // The terrain grid, built one listed 2 km tile at a time: each tile's window of nodes starts from
-// the uncarved grid (`uncarvedGrid`, the LiDAR averaged round each node, sampled whole first so the
-// DTM can go before this pass), the lakes, river polygons and the sea are carved (water-areas.ts),
+// the uncarved grid (`uncarvedGrid`, the LiDAR averaged round each node, sampled whole first, into a
+// file, so the DTM can go before this pass), the lakes, river polygons and the sea are carved (water-areas.ts),
 // the piers' decks and the breakwaters raised over them (shore.ts) and the beds under the water as
 // first settled (none through a breakwater), the road and rail claims written in the build's order
 // (never on the water), the river polygons (their gravel bars raised now) and the beds (outside the
@@ -14,6 +15,7 @@
 // ground under the decks is lowered on the whole grid (deck-ground.ts): where a deck stands clear of
 // the ground reads the ground along it, across the tiles.
 import { deckGround, deckReport, type Slab, slabNodes } from "./deck-ground.ts"
+import { doubleFile } from "./double-file.ts"
 import type { Dem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
 import { type V } from "./geometry.ts"
@@ -66,7 +68,7 @@ export const firstCarving = (
 }
 
 /** What the tile pass reads besides the uncarved grid. */
-interface GridInput {
+export interface GridInput {
   readonly water: ReadonlyArray<WaterF>
   /** The water's surfaces as first settled, and as kept under the decks (`capUnderDecks`). */
   readonly wp0: ReadonlyArray<Profile>
@@ -93,21 +95,40 @@ interface GridInput {
 }
 
 /**
+ * The uncarved grid, held in a file rather than in memory (`uncarvedGrid`): the tile pass reads its
+ * rows (`read`) and the catchments take it whole (`whole`).
+ */
+export interface UncarvedGrid {
+  /** The `into.length` nodes from whole-grid node `n` on, row-major, in `into`. */
+  readonly read: (n: number, into: Float64Array) => void
+  /** The whole grid in memory, a node no listed tile holds (an L's notch) 0. */
+  readonly whole: () => Grid
+  /** Deletes the file. */
+  readonly close: () => void
+}
+
+/**
  * The uncarved grid: each listed tile's window of nodes from `dem`, each node the mean of the LiDAR
  * round it (`Dem.grid`), a node two tiles share written alike by both; a node no listed tile holds
- * (an L's notch) is 0, which the catchments leave out.
+ * (an L's notch) is 0, which the catchments leave out. Written to a file, row by row at the nodes'
+ * places in the whole grid, as it is sampled: the DTM goes before the grid is ever in memory (the
+ * two stood side by side at the profiles' end), and the tile pass reads its windows from the file.
  */
-export const uncarvedGrid = (dem: Dem): Grid => {
+export const uncarvedGrid = (dem: Dem): UncarvedGrid => {
   const lattice = gridLattice()
-  const uncarved: Grid = { ...lattice, z: new Float64Array(lattice.cols * lattice.rows) }
+  const file = doubleFile("uncarved")
   const buffer = windowBuffer()
   for (const { span } of gridTiles(lattice)) {
     const { i0, j0, cols, rows } = span
     const win = dem.grid(span, buffer(cols * rows))
     for (let r = 0; r < rows; r++)
-      uncarved.z.set(win.z.subarray(r * cols, (r + 1) * cols), (j0 + r) * lattice.cols + i0)
+      file.write((j0 + r) * lattice.cols + i0, win.z.subarray(r * cols, (r + 1) * cols))
   }
-  return uncarved
+  return {
+    read: file.read,
+    whole: () => ({ ...lattice, z: file.whole(lattice.cols * lattice.rows) }),
+    close: file.close,
+  }
 }
 
 /**
@@ -160,15 +181,15 @@ const LAND = 1,
 /**
  * The finished grid on `uncarved` (`uncarvedGrid`, which it leaves as it is), in the decimetres the
  * file ships (`DmGrid`: each tile's window is worked in metres, rounded to 0.1 m, then written to
- * it), the nodes the listed tiles hold (`listed`: as `listedNodes` in grid-tiles.ts, but SEA, not
- * LAND, for the sea's, carved to its floor: the catchments' outlets), the carved grid before its
+ * it), the land the listed tiles hold (`land`, as bits: the nodes the tiles hold but the sea's,
+ * carved to its floor, which are the catchments' outlets, as in `listedNodes` in grid-tiles.ts), the carved grid before its
  * rounding under every water sample (`perched[i][k]`, for `dropPerched`), and what the rail bed and
  * the ground under the decks moved. A node no listed tile holds (an L's notch) is, in the finished grid, the
  * listed node the game reads there (`extendEdges`), so the walls' slopes, the buildings' floors and
  * the water on the play area's inner edge read the edge extended, not a cliff down to 0 m.
  */
 export const tileByTile = (
-  uncarved: Grid,
+  uncarved: UncarvedGrid,
   {
     water,
     wp0,
@@ -226,10 +247,8 @@ export const tileByTile = (
   ) => {
     const { i0, j0, cols, rows } = span
     const win: Grid = { ...lattice, z: buffer(cols * rows), span }
-    for (let r = 0; r < rows; r++) {
-      const n = (j0 + r) * lattice.cols + i0
-      win.z.set(uncarved.z.subarray(n, n + cols), r * cols)
-    }
+    for (let r = 0; r < rows; r++)
+      uncarved.read((j0 + r) * lattice.cols + i0, win.z.subarray(r * cols, (r + 1) * cols))
     const rock = firstCarving(win, areas, raised, water, wp0, beaches, shoreDistance)
     const protect = waterNodes(win, areas),
       owner = new Uint8Array(cols * rows).fill(255)
@@ -338,7 +357,7 @@ export const tileByTile = (
     grid,
     /** The nodes the approaches' claims moved, by index, at their level without them: what the buildings' floors read there. */
     floors,
-    listed,
+    land: landBits(listed),
     perched,
     bed: bedReport(moved),
     decks: deckReport(lowered),

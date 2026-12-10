@@ -7,7 +7,7 @@
 import { inRings } from "../sim/collide.ts"
 import type { Area, Water } from "../sim/map/index.ts"
 import { reachOf, TRACK } from "../sim/map/kinds.ts"
-import { tileByTile, uncarvedGrid } from "./build-grid.ts"
+import { type GridInput, tileByTile, uncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import { catchments } from "./catchment.ts"
@@ -31,6 +31,7 @@ import {
 import { boreEnds, footwaysNear } from "./grid-claims.ts"
 import type { Limit } from "./junction-reach.ts"
 import { OFF_MAP } from "./off-map.ts"
+import { packGrid, unpackGrid } from "./packed-grid.ts"
 import { pathPass, waterTopOf } from "./path-pass.ts"
 import { inPlay, onOutline } from "./play-area.ts"
 import { resample } from "./profile-fit.ts"
@@ -59,6 +60,16 @@ export type Terrain = ReturnType<typeof finishTerrain>
 
 /** Everything of the terrain that reads the DTM: the profiles, the lines on them and the uncarved grid. */
 export type Profiled = ReturnType<typeof profileTerrain>
+
+/** The tile pass's input in a holder `finishTerrain` empties once the pass has read it (`takeTile`). */
+const holder = (tile: GridInput): { tile: GridInput | undefined } => ({ tile })
+
+/** The tile pass's input, which `held` no longer holds: the claims, slabs and rail bed it keeps go with the pass. */
+const takeTile = (held: { tile: GridInput | undefined }): GridInput => {
+  const { tile } = held
+  held.tile = undefined
+  return tile!
+}
 
 /** The most times a road pass is fitted again in another order (`unmet`). */
 const MAX_REFITS = 3
@@ -287,8 +298,15 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   )
   return {
     uncarved,
-    /** What the tile pass reads besides the uncarved grid (build-grid.ts). */
-    input: {
+    /** The water's surfaces as first settled and as kept under the decks, which the catchments and the water lines read. */
+    wp0,
+    wp,
+    /**
+     * What the tile pass reads besides the uncarved grid (build-grid.ts), which only the tile pass
+     * reads: `finishTerrain` takes it (`takeTile`), so what it holds (the claims, the slabs, the rail
+     * bed) goes before the catchments.
+     */
+    held: holder({
       water,
       wp0,
       wp,
@@ -318,7 +336,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
         ),
       ],
       levels: levels.map(({ v }) => [v.x, v.y] as const),
-    },
+    }),
     crossed,
     still: stillLevel(wet.carved),
     // Each stream OFF_MAP brings in comes in down its water, in play or beyond it.
@@ -358,7 +376,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
  */
 export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: string) => void) => {
   const { water, roads } = src
-  const { uncarved, input, crossed } = profiled
+  const { uncarved, wp0, wp, crossed } = profiled
   const inPolygons = new Map<
     number,
     Array<{ rings: Area["rings"]; width: (x: number, y: number) => number }>
@@ -368,24 +386,31 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     const polygon = { rings: a.rings, width: polygonWidth(a.rings) }
     for (const i of a.waters) inPolygons.set(i, [...(inPolygons.get(i) ?? []), polygon])
   }
-  const grid = tileByTile(uncarved, input)
+  const grid = tileByTile(uncarved, takeTile(profiled.held))
   const nearTrack = trackNear(
     profiled.railLines.map(({ r, pts }) => ({ pts, tunnel: r.tunnel === true })),
   )
+  // The finished grid is held deflated while the catchments run: its 246 MB stood beside the
+  // uncarved grid, the routing's marks and the heap, at the build's peak.
+  const packed = packGrid(grid.grid.dm)
+  Object.assign(grid.grid, { dm: new Int16Array(0) })
   lap("grid")
   const drained = catchments(
-    uncarved,
-    input.wp0,
+    uncarved.whole(),
+    wp0,
     water.map((w) => w.pts.map((v) => v.id)),
     // The sea's nodes are outlets, as a notch's are: the rivers and the canals drain into it.
-    grid.listed,
+    grid.land,
     profiled.inflows,
     profiled.beyond,
   )
-  // What the catchments left (the owner's table, the routing's bytes) goes back to the system
-  // before `dropPerched`'s garbage grows the heap beside it: the water stage held the build's peak.
+  uncarved.close()
+  // What the catchments left (the uncarved grid, the owner's table, the routing's bytes) goes back to
+  // the system before the finished grid is unpacked and `dropPerched`'s garbage grows the heap beside
+  // it: the water stage held the build's peak.
   collect()
-  dropPerched(water, input.wp, crossed, grid.perched, profiled.still)
+  Object.assign(grid.grid, { dm: unpackGrid(packed) })
+  dropPerched(water, wp, crossed, grid.perched, profiled.still)
   lap("water")
   // A path or steps at grade follows the terrain as the game draws it, each cell split along its
   // south-west to north-east diagonal (`terrainZ`): read bilinearly, a vertex in a cell with a node
@@ -413,7 +438,7 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
       const polygons = inPolygons.get(i) ?? []
       const line = waterLine(
         w.pts,
-        input.wp[i]!,
+        wp[i]!,
         drained[i],
         (x, y) => nearTrack(x, y, TRACK + reachOf(w)),
         (x, y) => polygons.some((p) => inRings(p.rings, x, y)),
