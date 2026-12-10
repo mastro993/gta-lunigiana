@@ -77,9 +77,11 @@ Rules that follow:
 - Riverside trees are the canopy's: the hashed bank trees go, on every map.
 - Where no canopy source covers the ground, the woods and the olive groves stand as a flat canopy:
   trees in today's woods and groves at one height, and no bank trees.
-- A tree's variant and variations come from its seed alone, so it looks the same from any tile, in
-  any session, on any machine; its season and its weather come from the game's date, its height,
-  its aspect and the weather, never from when its chunk was built.
+- A tree's look comes from its seed, the ground under it and the trees round it (its site), and
+  its season and weather from the game's date, its height, its aspect and the weather; never from
+  which tile brought it or when its chunk was built. So it looks the same from any tile, in any
+  session, on any machine. A mirror reads all of these at its tree's point, back across the edge
+  (as `kindsOf` does), and its leans are mirrored with it.
 - Where the canopy gives a tree's height, age shows in its trunk's girth and its crown's form, never
   in a height the canopy does not hold; on the flat canopy the age class sets the height too.
 - A snag has no crown: no leaves, no season, no blossom, and it hides nothing from the sight lines.
@@ -165,7 +167,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - **Models and variations** (`render/trees.ts`, slice 5): each kind's 3–4 variants are low-poly
   geometries built once and shared by every chunk, as the shapes are today (one blob, two or three
   lobes, a lopsided crown, a forked trunk; the conifers' cones in tiers or slender), each with its
-  bare twin: the trunk and 3–5 forked branches, the twigs a sparse mass in the bare-crown colour.
+  bare twin: the trunk and 3–5 forked branches (a design value), the twigs a sparse mass in the
+  bare-crown colour.
   The variant is `hash01(seed, k)` over the kind's variants, with the mirrors keeping their tree's.
   A chunk draws one `InstancedMesh` per variant it holds, as one per shape today, with per-tree
   `InstancedBufferAttribute`s for what the shader needs (below); `BatchedMesh` (one draw call for
@@ -177,7 +180,11 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   (slender, a narrow crown) and an old tree (thick trunk, broad lobed crown) at shares set in the
   slice, a snag at a share the Italian forest inventory's standing dead trees give (facts only),
   only inside the woods. `inCrown` (the sight lines) tests each variant's hull (its lobes' union, or
-  its cone), and a snag none.
+  its cone) as the tree draws it, with its lean, offset and slice 6's site shapes, and a snag none.
+- **Vertex weights**: three per-vertex attributes, each with one job. `canopy` stays the crown flag
+  (1 on the leaves and the twigs, 0 on the trunk and the branches) that holds snow
+  (`CANOPY_SNOW`); `leaf` (1 on the leafy crown alone) is what the season shrinks away; `bend` (0 at
+  the trunk's base, 1 at the tree's top) is what the wind moves.
 - **Through the year** (`render/leaves.ts`, `render/sky/surface.ts`, slice 6): a deciduous tree
   carries, as per-instance attributes built with its chunk, the days of its leaf-out, its colouring
   and its leaf fall at its height (`crownsOn`'s model, kept per tree rather than per session), its
@@ -194,25 +201,29 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   values checked on photographs (facts only), unless a licensed source of them is found. The woods'
   rustle and the rain on leaves follow the leaves in (`src/audio`), so a bare wood stops rustling.
 - **Environment** (`render/sky/surface.ts`, `render/trees.ts`, slice 6):
-  - **Wind**: each vertex's offset grows with its height in the tree (the `canopy` attribute becomes
-    that weight, 0 at the trunk's base, 1 at the crown's top) and snaps to whole texels, so a crown
+  - **Wind**: each vertex's offset grows with its height in the tree (its `bend` weight) and snaps
+    to whole texels, so a crown
     shears in texel steps and the settled pixel look stays; the gusts' phase runs with the position
     downwind, so a gust rolls across the woods; a conifer bends less than a broadleaf, a bare tree's
     branches more; a storm bends harder than today's 0.12 m cap (`SWAY`), to a cap set in the slice.
   - **Site**: from the ground under the tree, read as `kindAt` reads its aspect: within the top of the
     beech's belt near the local treeline and on exposed crests (the ground's curvature on its `SLOPE`
     square), crowns flatter and wider for their height (lower only on the flat canopy, whose heights
-    are not the real ones) and leaning downwind; on slopes steeper than 30% a lean downhill
-    that grows with the slope, within the 4°; at a wood's edge (no tree within 8 m on one side, read
-    from the trees of the tiles in memory, a chunk's `reads` box widened by 8 m) a lean out to the
-    open.
+    are not the real ones) and leaning downwind; on slopes steeper than 30% (a design value) a
+    lean downhill that grows with the slope, within the 4°; at a wood's edge (no tree within 8 m on
+    one side, a design value, read from the trees of the tiles in memory, a chunk's `reads` box
+    widened by 8 m) a lean out to the open. The site's shapes move `inCrown`'s hull with them.
   - **Snow by tree**: each crown holds snow by its own height and aspect, as the ground under it does
     (`groundAt`'s rule), from a per-tree attribute, instead of the level snow line; heavy snow bows a
     conifer's tiers.
-  - **Drought**: the water model's soil store (`src/sim/water/flow.ts`, its share of capacity) at the
-    focus drives a dryness uniform; in leaf from May to September, a tree's crown fades toward a dry
-    olive-brown as the store empties, most on low south faces and for lone trees, and greens again
-    as rain refills it.
+  - **Drought**: the water model (`src/sim/water/flow.ts`) has one soil store for the whole map, at
+    the catchments' mean height (the Soliera gauge's, 667 m), not a local one: its share of
+    capacity drives one dryness uniform, and each tree's own exposure (low, south-facing, lone)
+    sets how much of it the tree shows. A drought is the store below the share that the model's
+    June–September days stay above nine years in ten under 30 years of the game's own weather (as
+    `flow.test.ts` runs it), set in the slice and recorded; above it no crown browns, so an ordinary
+    summer stays green. In leaf (May to September, a design value), a crown fades toward a dry
+    olive-brown as the store falls under that share, and greens again as rain refills it.
 
 ## Assumptions
 
@@ -287,7 +298,10 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - A crown on a south face under the snow line holds no snow while a north-facing crown at the same
   height does, where the ground under them does the same.
 - With the soil store empty a low south-facing crown in leaf is browner than a north-facing one,
-  and both are green with it full (a pure function's test).
+  and both are green with it full, and at the June–September median of the 30-year run no crown
+  browns (pure functions' tests).
+- `inCrown` holds every point of each crown as slice 6's site shapes draw it (lean, flattening,
+  edge lean), and a mirror's crown as its tree's, mirrored.
 - [docs/weather.md](../weather.md)'s known limits lose the leaves fixed for the session, the missing
   autumn colours, the crowns on the level snow line and the bare woods' rustle, and its section on
   the woods' leaves says how they turn.
