@@ -773,6 +773,29 @@ test("water: Lago Paduli, Lago Padule, Lago Lungo and Lago Squincio stand at one
   assert.ok(Math.max(...ys) - Math.min(...ys) > 1000, "Lago Paduli's ring is 1.1 km long")
 })
 
+// Issue #26: Lago degli Aracci and Lago Peloso by the Zum Zeri ski area, Lago Grande by Monte Gottero
+// and the Villaggio's artificial pond are OSM water=pond polygons, and each stands at the level of
+// the water the LiDAR (Zeri's, 2010) reads flat over it. OSM's `ele` is 1,168 m on the Aracci
+// (2.4 m under the LiDAR's 1,170.4, not taken), 1,244 m on Peloso (3.8 m over its 1,240.2, over
+// every node the lake holds: it stood there, its shore raised round a pond at 1,240) and 1,550 m on
+// Lago Grande (27 m over its 1,522.3).
+test("water: Lago degli Aracci, the Villaggio's pond, Lago Peloso and Lago Grande stand at the water the LiDAR reads over them, their shores not raised over it", () => {
+  for (const [name, real, tolerance] of [
+    ["Lago degli Aracci", 1170.6, 0.5],
+    ["Laghetto artificiale del Villaggio Aracci", 1193.5, 0.5],
+    ["Lago Peloso", 1240.2, 0.5],
+    ["Lago Grande", 1522.3, 1.5],
+  ] as const) {
+    const { level, heights } = lakeNamed(name)
+    assert.ok(Math.abs(level - real) <= tolerance, `${name} stands at ${level} m, not ${real}`)
+    // No shore raised more than a metre over the LiDAR's water: the edge's nodes are the level, the
+    // ground beside it the LiDAR's.
+    assert.ok(Math.max(...heights) <= real + 4, `${name}: a node at ${Math.max(...heights)} m`)
+    const wet = heights.filter((z) => z <= level + ROUND).length / heights.length
+    assert.ok(wet > 0.6, `${name}: ${(100 * wet).toFixed(0)} % of its ring's nodes hold water`)
+  }
+})
+
 // Regression: the Torrente Dorgia's 1.8 km² came in over the west edge in OFF_MAP, though no piece
 // of it is in play (it runs down La Spezia's side to the gulf), so the build added it nowhere and
 // nothing failed (issue #20). Then Bagnone's part grew the grid past the north edge's entries, and
