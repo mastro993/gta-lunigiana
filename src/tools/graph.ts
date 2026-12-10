@@ -52,19 +52,28 @@ const largest = (
   return ids.filter((e) => find(edges[3 * e]!) === root)
 }
 
-/** Drops edges hanging off a dead end (`end` is its dead-end node) while `drop` says so, repeatedly. */
+/**
+ * Drops edges hanging off a dead end (`end` is its dead-end node) while `drop` says so, repeatedly.
+ * Each pass counts the nodes' degrees in one array the passes share, not a `Map` for each: a spur
+ * many edges long takes as many passes, and Lunigiana's 307,390 nodes in a map each, garbage until
+ * V8 next collects, left the heap 70 MB fuller at the end of the graph's stage.
+ */
 const pruneSpurs = (
+  nodes: number,
   edges: ReadonlyArray<number>,
   ids: ReadonlyArray<number>,
   drop: (e: number, end: number) => boolean,
 ): Array<number> => {
   let kept = [...ids]
+  const deg = new Int32Array(nodes)
   for (;;) {
-    const deg = new Map<number, number>()
-    for (const e of kept)
-      for (const n of [edges[3 * e]!, edges[3 * e + 1]!]) deg.set(n, (deg.get(n) ?? 0) + 1)
+    deg.fill(0)
+    for (const e of kept) {
+      deg[edges[3 * e]!]!++
+      deg[edges[3 * e + 1]!]!++
+    }
     const next = kept.filter(
-      (e) => ![edges[3 * e]!, edges[3 * e + 1]!].some((n) => deg.get(n) === 1 && drop(e, n)),
+      (e) => ![edges[3 * e]!, edges[3 * e + 1]!].some((n) => deg[n] === 1 && drop(e, n)),
     )
     if (next.length === kept.length) return kept
     kept = next
@@ -140,6 +149,7 @@ export const buildGraph = (
     nodes,
     edges,
     pruneSpurs(
+      nodes,
       edges,
       drivable,
       (e, n) =>
@@ -152,6 +162,7 @@ export const buildGraph = (
     nodes,
     edges,
     pruneSpurs(
+      nodes,
       edges,
       all.filter((e) => road(e).tunnel !== true && !isMotorRoad(road(e))),
       railed,

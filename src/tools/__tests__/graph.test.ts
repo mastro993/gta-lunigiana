@@ -120,3 +120,38 @@ test("buildGraph leaves an edge a wall stands within a metre of to no traffic, a
   assert.deepEqual(roadsOf(walled, walled.traffic), new Set([2, 3, 4, 5]))
   assert.deepEqual(roadsOf(walled, walled.walk), new Set([1, 2, 3, 4, 5]))
 })
+
+test("buildGraph drops a spur edge by edge back to the first node with room for a car to turn", () => {
+  // A square loop of four 20 m roads, and a spur of five 20 m roads off it, each ending at x 40…120:
+  // a car turns at x 60 or nearer, so the three roads past it go, tip first, and the walkers keep all.
+  const loop: Array<RoadF> = [
+    road(1, [
+      [0, 0, "a"],
+      [20, 0, "b"],
+    ]),
+    road(2, [
+      [20, 0, "b"],
+      [20, 20, "c"],
+    ]),
+    road(3, [
+      [20, 20, "c"],
+      [0, 20, "d"],
+    ]),
+    road(4, [
+      [0, 20, "d"],
+      [0, 0, "a"],
+    ]),
+  ]
+  const spur = [40, 60, 80, 100, 120].map((x, k) =>
+    road(5 + k, [
+      [x - 20, 0, x === 40 ? "b" : `s${x - 20}`],
+      [x, 0, `s${x}`],
+    ]),
+  )
+  const roads = [...loop, ...spur]
+  const g = buildGraph(roads, (x) => x <= 60)
+  const roadsOf = (ids: ReadonlyArray<number>) =>
+    new Set(ids.map((e) => roads[g.edges[3 * e + 2]!]!.id))
+  assert.deepEqual(roadsOf(g.traffic), new Set([1, 2, 3, 4, 5, 6]))
+  assert.deepEqual(roadsOf(g.walk), new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]))
+})
