@@ -98,9 +98,9 @@ with only "inferred" has no source of its own.
 | Historic homes | `borgo` (casa di borgo) | inferred: old, in a stone core or a dated-1954 footprint |
 | | `tower-house` (casa-torre) | inferred: old, 4+ storeys, at most 80 m², near-square |
 | | `palazzo` | inferred: old, 3+ storeys, 250 m² or more |
-| | `villa` | DBT type 04; OSM `building=villa`; inferred: detached, 250 m² or more, 2–3 storeys, in its own grounds |
-| Modern homes | `villetta` | OSM `house`/`detached`; inferred: new, detached, 1–2 storeys, 50–300 m² |
-| | `row-house` (villette a schiera) | DBT type 05; OSM `terrace`; inferred: new, shared walls, 2–3 storeys, under 150 m² |
+| | `villa` | DBT type 04; OSM `building=villa`; inferred: detached, 250 m² or more, 2–3 storeys, in its own grounds (no other building but its annexes within 15 m) |
+| Modern homes | `villetta` | inferred: new, detached, 1–2 storeys, 50–300 m² (OSM's `house` and `detached` are generic: rule 3 reads them as hints of form) |
+| | `row-house` (villette a schiera) | DBT type 05; inferred: new, shared walls, 2–3 storeys, under 150 m² (OSM's `terrace` is a hint of form) |
 | | `palazzina` | inferred: new, 3–4 storeys |
 | | `condominio` | OSM `apartments`; inferred: new, 5+ storeys, or 3+ storeys over 400 m² |
 | Public | `town-hall` | OSM `amenity=townhall` |
@@ -121,7 +121,8 @@ with only "inferred" has no source of its own.
 | | `metato` | inferred: a generic minor building (CTR 0207, a DBT/NC5 hut) of 10–60 m² in a broadleaf wood (UCS 311), 30 m or more from a road |
 | Industry | `industrial` (capannone) | CTR 0202 and use 104; DBT type 08, use 08; OSM `industrial`, `warehouse` |
 | | `silo`, `substation`, `greenhouse` | their CTR codes and DBT artefacts; OSM `silo`, `power`, `greenhouse` |
-| Minor | `shed`, `garage` | CTR 0207, 0244; DBT/NC5 minor buildings; OSM `shed`, `garage`, `garages` |
+| Minor | `shed` | inferred: a generic minor building (CTR 0207, a DBT/NC5 hut, OSM `shed`) that rule 3 makes no `metato` |
+| | `garage` | CTR 0244; DBT/NC5 minor type 07; OSM `garage`, `garages` |
 | Other | `ruin`, `construction` | CTR 0205, 0204; DBT/NC5 state 02, 01; OSM `ruins`, `construction` |
 
 Besides its type a building may carry:
@@ -138,26 +139,31 @@ Besides its type a building may carry:
    use (a town hall, a school, a hospital, the police or Carabinieri, a church, a bell tower, a
    castle, a station: OSM's tags and points of interest, the DBT's and NC5's detailed uses and
    types), a class (the CTR's social, administrative, commercial, mixed, industrial and farm codes,
-   OSM's `industrial`, `commercial`, `farm_auxiliary`), and generic (residential, `yes`, `house`). A
-   higher level beats a lower one whatever its source, so OSM's Carabinieri beat the NC5's
-   industrial code in Sarzana and OSM's town halls the CTR's social 102; within one level the
-   survey's beats OSM's. A survey building inside an OSM footprint reads that footprint's tags and
-   points of interest, as it takes its name today. A footprint the build cuts into pieces (103 ids
-   on Lunigiana today) is typed once, before the cut, so its pieces share one type and look.
+   OSM's `industrial`, `commercial`, `farm_auxiliary`), and generic. Generic evidence (the CTR's
+   0201, 101 and 0207, the DBT's and NC5's generic units and huts, OSM's `yes`, `house`, `detached`,
+   `terrace`, `residential`, `shed`) sets no type: such a building goes to rule 3, which reads the
+   tag as a hint of form. A higher level beats a lower one whatever its source, so OSM's Carabinieri
+   beat the NC5's industrial code in Sarzana and OSM's town halls the CTR's social 102; within one
+   level the survey's beats OSM's. A survey building inside an OSM footprint reads that footprint's
+   tags and points of interest, as it takes its name today. A footprint the build cuts into pieces
+   (103 ids on Lunigiana today) is typed once: its pieces share its id, and the classifier reads
+   their union, so they share one type and look.
 2. **Old or new.** A building is **old** where Regione Toscana's dated footprints (slice 7) show it
    standing in 1954. Where they do not reach, it is old when it stands in a stone core or in a
    hamlet or terrace block whose majority does (today's unification, `unifyStyles`, which keeps a
    hamlet from splitting at a core's radius: 1,964 of today's stone buildings stand outside every
    disc); else new.
-3. **Inference**, after the evidence, first match: a generic minor building in a broadleaf wood far
-   from roads → `metato`; a generic home on open cover 150 m or more from any place's disc →
-   `farmhouse`; an old home → `tower-house`, `palazzo` or `borgo` by the table; a new home →
-   `condominio`, `palazzina`, `row-house`, `villetta`; `beach-club` by the beach. Homes are 57% of
-   buildings: the surveys' generic residential units and OSM's `yes`, `house`, `residential`.
-   Storeys are the wall height over the type's storey height. A building with no surveyed or tagged
-   height (every one of Cesena's, and 1,483 of Lunigiana's 5,739 OSM-only ones) takes OSM's
-   `building:levels` when tagged, else is classified by footprint and place alone and takes its
-   type's typical storeys as its height, in place of today's flat 6 m.
+3. **Inference**, for the buildings whose evidence is generic, first match, by the table's
+   thresholds: a generic minor building → `metato` in a broadleaf wood far from roads, else `shed`;
+   a home on open cover 150 m or more from any place's disc → `farmhouse`; a one-storey building by
+   a beach → `beach-club`; an old home → `tower-house`, then `villa` outside the stone cores, then
+   `palazzo`, then `borgo`; a new home → `villa`, `condominio`, `palazzina`, `row-house`,
+   `villetta`. Homes are 57% of buildings: the surveys' generic residential units and OSM's `yes`,
+   `house`, `detached`, `terrace`, `residential`. Storeys are the wall height over the type's storey
+   height. A building with no surveyed or tagged height (every one of Cesena's, and 1,483 of
+   Lunigiana's 5,739 OSM-only ones) takes OSM's `building:levels` when tagged, else is classified by
+   footprint and place alone and takes its type's typical storeys as its height, in place of today's
+   flat 6 m.
 4. **Inferred shop fronts.** A `palazzo`, `palazzina`, `condominio` or `borgo` house whose front
    faces a tertiary or bigger road, or a named street, inside the district disc of an OSM
    `place=town` takes a `shopfront` with a chance set by its id (the probe found OSM's shops thin:
@@ -222,8 +228,9 @@ flowchart LR
   by hand-made cases. It runs in `assembleMap` (`build-output.ts`), where each building's wall
   height is final (after the terrain's floors), and reads the areas (land cover), the roads, the
   stone cores and the districts, which `fitDistricts` fits from the outlines alone, each with its
-  OSM place's class. It types a footprint before the cut into pieces, and bakes what needs the
-  neighbours: the shared edges, the front, the annex link.
+  OSM place's class. The cut into pieces (`clipBuildings`, in `build-sources.ts`) runs before it, so
+  it classifies the union of the pieces sharing an id once, and bakes what needs the neighbours: the
+  shared edges, the front, the annex link.
 - **The map file**, format version 8: a building carries `type`, optional `sign`, `disused`,
   `shared` (its outer ring's edge indices), `front` (an edge index) and `annexOf` (the main unit's
   id; the pieces of one footprint share an id and its type, so the link names them all). They

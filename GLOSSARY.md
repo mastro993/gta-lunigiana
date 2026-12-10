@@ -344,7 +344,7 @@ What a building is, from a closed list (`BUILDING_TYPES`: `borgo`, `villetta`, `
 _Avoid_: Style, kind (the fields it replaced), category, archetype
 
 **Evidence**:
-What a source says a building is: a survey's use, type or state (the CTR's `Dest_uso`, the DBT's and NC5's `edifc_*`), OSM's building tags, an OSM point of interest inside its footprint or within 10 m. A named use beats a class and a class beats generic, whatever the source; within one level a survey's beats OSM's.
+What a source says a building is: a survey's use, type or state (the CTR's `Dest_uso`, the DBT's and NC5's `edifc_*`), OSM's building tags, an OSM point of interest inside its footprint or within 10 m. A named use beats a class whatever the source, and within one level a survey's beats OSM's; generic evidence (residential, `yes`, `house`, a hut) sets no type, and the type is inferred.
 _Avoid_: Tags (OSM's alone), metadata
 
 **Recipe**:
