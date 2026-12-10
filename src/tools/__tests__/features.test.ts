@@ -341,6 +341,29 @@ test("extractPois: a named pond is an area:lake, a named river polygon an area:r
   )
 })
 
+// Regression (issue #25): Monte Marmagna's node (279303167) is a peak with a summit cross on it,
+// `natural=peak` and `man_made=cross`, and Il Poggio's (2458245990) a peak that is a viewpoint; the
+// first POI key OSM's tags carry made them a cross and a viewpoint, so the full map, which names
+// the peaks the landmarks hold, left Marmagna out.
+test("extractPois: a node tagged natural=peak is a peak, whatever else it carries", () => {
+  const { osm } = areaOsm()
+  const node = (id: string, x: number, tags: Tags) => {
+    const [lat, lon] = fromLocal(x, 100)
+    osm.nodes.set(id, { id, lat, lon, tags })
+  }
+  node("1", 100, { natural: "peak", man_made: "cross", name: "Monte Marmagna" })
+  node("2", 200, { natural: "peak", tourism: "viewpoint", name: "Il Poggio" })
+  node("3", 300, { man_made: "cross", name: "Croce" })
+  assert.deepEqual(
+    extractPois(osm).map((p) => [p.kind, p.name]),
+    [
+      ["natural=peak", "Monte Marmagna"],
+      ["natural=peak", "Il Poggio"],
+      ["man_made=cross", "Croce"],
+    ],
+  )
+})
+
 // Regression (issue #20): the lower Calcandola (way 814811500, natural=water with no water=*, the
 // stream of its name through it) was a lake held at its lowest edge node, 3.1 m by the Magra, 17 m
 // under the stream's ground upstream, so the stream ran dry for 568 m. Untagged water a watercourse

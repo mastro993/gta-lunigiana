@@ -1441,7 +1441,7 @@ test("road names, classes, styles, area kinds and districts", () => {
     ["natural=saddle", "Passo del Righetto"],
     ["natural=saddle", "Passo di Cirone"],
     ["natural=saddle", "Passo del Brattello"],
-    ["man_made=cross", "Monte Marmagna"], // OSM tags its summit cross man_made=cross
+    ["natural=peak", "Monte Marmagna"], // a peak with a summit cross, man_made=cross too
     ["natural=peak", "Monte Orsaro"],
     ["natural=peak", "Monte Molinatico"],
   ] as const) {
