@@ -4106,7 +4106,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   Sopra in its tunnel under the tertiary 1001748732 at (−1661, 3550), from 5.27 to 5.57 m. In Cesena
   the least clearance under a road bridge went from 1.25 m to 5.50 m (3.92 m under the Ponte Europa
   Unita, over a road tagged `maxheight` 2.4), and the Secante's tunnels run 5.41 m or more under its
-  streets. Both maps' checks (`map.map-test.ts`, `cesena.map-test.ts`) read every road bridge. One
+  streets. Both maps' checks (`profiles.map-test.ts`, `cesena.map-test.ts`) read every road bridge. One
   Cesena tunnel keeps less: Via Giovanni Spadolini's 166880964 runs 5.1 m under two service roads,
   its ends pinned by junctions. A bound holds across the other
   road's carriageway, not only on its centreline: every 2 m while within the other road's w/2 of
@@ -8602,14 +8602,14 @@ longer lucido:
     1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core
     holds the cells under it at the rail's level. Via Alta's bore 106907873 into 107843275, listed
     with them, reads on its level since issue #24's ground rule at tunnels' approaches.
-  - Three links climb past their class grade (`map.map-test.ts`), drawn straight between two
+  - Three links climb past their class grade (`profiles.map-test.ts`), drawn straight between two
     junctions they cannot meet within it, over ground the survey reads gentler: Via Emiliana
     135711072 at 59.1% and 205932313 at 53.5%, each between a junction pinned at the ground and a
     deck's end whose clearance was fitted later, and the 16 m secondary 1571048638 in a junction's
     knot at (−22214, −911), 21.1% where the survey climbs 15.6%, the road it leaves (42178953)
     ending 1.65 m under the ground.
   - The track bridge 99473194 by Santo Stefano di Magra stands short over the A12's two
-    carriageways (300940651, 311538487) at (−15376, −4706) (`map.map-test.ts`'s overpass check:
+    carriageways (300940651, 311538487) at (−15376, −4706) (`profiles.map-test.ts`'s overpass check:
     only 2.21 and 2.83 m over them, where it asks their `maxheight`, 4 m untagged, plus the 1.5 m
     deck), its end pinned at the ground by a road fitted in an earlier pass, as at the crossings
     above.
@@ -8644,7 +8644,7 @@ longer lucido:
   Sarzana's part (above), the user chose to list what no rule clears after three rounds of general
   fixes: each check names them by OSM id, each must still fail, so a fix drops it.
   - Via Ai Cappuccini's bridge 285979342 by Pontremoli's station stands 5.25 m over the rail
-    54568025 at (−19569, 23882), where `map.map-test.ts` asks 5.4 m: a straight 16.9 m deck from
+    54568025 at (−19569, 23882), where `profiles.map-test.ts` asks 5.4 m: a straight 16.9 m deck from
     the junction the oneways 215519481 and 542097006 pin on the bank of the tracks' cutting, 4.9 m
     from the rail, to its east end at 241.2 m, which the junction-reach limit (the rail and 5.5 m,
     less the class's grade back to the end, [section
@@ -9170,7 +9170,7 @@ longer lucido:
   count, 90.7% (2026-11-21, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
 - **The SP57's hairpin below Ponzanello is the steepest secondary road.** Way 706390974 climbs 16.7%
   over 4 m (the build's summary) and 15.9% over 8 m at (−10485, 217), within the 1.5 × 10% the fit
-  may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `map.map-test.ts`), while
+  may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `profiles.map-test.ts`), while
   the LiDAR's ground between its vertices 8 m apart there climbs 62%. The SP72's hairpins, issue
   #18's measure, stay within 11.7% (way 706146404 at (−8400, −1596)), under the 15% a primary road
   may reach.

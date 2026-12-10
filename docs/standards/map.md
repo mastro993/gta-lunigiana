@@ -111,12 +111,12 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   limitations](../map.md#known-data-limitations). Sarzana's part lists 8 crossings
   (`levels.map-test.ts`), 2 joints (`joints.map-test.ts`; a third reads on its level since issue
   #24), 3 links past their class grade and the shortfall of the `track`-class bridge 99473194 over
-  the A12 (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131
+  the A12 (`src/sim/map/__tests__/profiles.map-test.ts`), the climb beside the A15's viaduct 156568131
   and the walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the
   flooded verge of the footbridge 93746068 (`src/sim/__tests__/water.map-test.ts`) and 8 bridge
   passes (`src/render/__tests__/ground.map-test.ts`). Pontremoli's part (issue #24) lists 3: the
   shortfall of Via Ai Cappuccini's bridge 285979342 over the rail 54568025
-  (`src/sim/map/__tests__/map.map-test.ts`), the bridge pass of the stub deck 1244970950
+  (`src/sim/map/__tests__/profiles.map-test.ts`), the bridge pass of the stub deck 1244970950
   (`src/render/__tests__/ground.map-test.ts`) and the rail 417863522 over the ground past its
   bridge's end (`src/sim/map/__tests__/rail.map-test.ts`).
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
@@ -181,7 +181,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   on every built region and fails where one climbs or falls more than the motorway pass's 6% over
   any 100 m, plus the 0.1 m rounding; `rail.map-test.ts` fails where two tracks side by side within
   6 m stand more than 0.3 m apart in level; `approaches.map-test.ts` where a path or steps at
-  grade meets its path's deck off its level; and `src/sim/map/__tests__/map.map-test.ts` where a
+  grade meets its path's deck off its level; and `src/sim/map/__tests__/profiles.map-test.ts` where a
   road climbs more than 1.5 times its pass's grade over 8 m, plus the 0.1 m rounding (the rail
   4.25%), but on a stretch drawn straight between two junctions over ground the survey reads
   steeper, and where a deck stands short of its clearance: 2.4 m over water, a road bridge 5.4 m

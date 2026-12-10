@@ -3357,13 +3357,15 @@ or builds them from the pinned inputs and checks a second build on another runne
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
   failure and on a listed one that passes, so a fix drops it from the list. They are, in
   `src/sim/map/__tests__`, `levels.map-test.ts`'s eight crossings, `joints.map-test.ts`'s three
-  joints and `map.map-test.ts`'s three links past their class's grade and the track bridge
+  joints and `profiles.map-test.ts`'s three links past their class's grade and the track bridge
   99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
   its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
   flooded verge of the closed footbridge 93746068; and in `src/render/__tests__`,
   `ground.map-test.ts`'s eight passes off their decks:
-  - `src/sim/map/__tests__/map.map-test.ts`, `water.map-test.ts`, `rail.map-test.ts`,
+  - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
+    underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in
+    `map-checks.ts`), `water.map-test.ts`, `rail.map-test.ts`,
     `railway.map-test.ts`, `clearance.map-test.ts`, `levels.map-test.ts`, `carriageways.map-test.ts`
     (every region's motorways within their grade) and `approaches.map-test.ts` (every path at
     grade meeting its path deck at its level): the generated map's invariants, read whole,
