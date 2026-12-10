@@ -88,8 +88,8 @@ test("groundY stands on an at-grade road when arriving from the terrain beside i
   )
 })
 
-// Regression (issue #25): ground.ts keyed its buckets bx * 4096 + by, which alias from y 32.8 km:
-// the Cisa part's y reaches 35 km, and the SS62 at the Passo della Cisa read another bucket's roads.
+// The Cisa part's y reaches 35 km, past 32.8 km where the buckets' key once aliased (buckets.test.ts
+// pins the key): the SS62 at the Passo della Cisa still reads its own roads.
 test("groundY on the SS62 at the Passo della Cisa (y 34.4 km) is the road surface, above the terrain", () => {
   const PASS = { x: -16117, y: 34427 }
   const { roads } = vectorsAround([PASS], 100)
