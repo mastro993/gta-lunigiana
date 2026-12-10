@@ -669,41 +669,47 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 With the map in tiles (production build served by `vite preview`, headless Chrome on an M-series
-Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each, the merged map with the coast's and
-the Cisa's parts not measured in the browser; the first row with the coast's and Pontremoli's parts,
-before the Cisa's, at `?seed=1` (2026-12-10); the second on 2026-12-10 with the Cisa's and
+Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each: the first row the merged map with the
+coast's, Pontremoli's and the Cisa's parts (build de4352c9e5564637, 2026-12-10, load average 3–5 from
+a map build beside it) at `?seed=1`, standing at Pontremoli (`--at=-19758,23938`) 211 MB, at Montelungo
+(`--at=-17750,31703`) 181 MB, at the Passo della Cisa (`--at=-16117,34427`) 165–166 MB and at Marinella
+(`--at=-11800,-13600`, and `-9071,-12606`) 159–162 MB, all slowest frames and p99 16.8 ms, on a
+production build with `gta` turned on in a copy of `main.ts` (the start reads 179 MB there as on the
+production build itself, 179–181 MB, 0.80–0.84 s), the JS 1,324,426 B in all and 1,083,947 B in its
+largest chunk; the second row with the coast's and Pontremoli's parts,
+before the Cisa's, at `?seed=1` (2026-12-10); the third on 2026-12-10 with the Cisa's and
 Pontremoli's parts,
 before the coast's and its cuts below, with the Cisa's own cut of the graph below at `?seed=1` (five
 more runs of the start read 205–206 MB and 0.82–0.88 s), standing at Pontremoli
 (`--at=-19758,23938`) 234 MB, at Montelungo (`--at=-17750,31703`) 207 MB and at the Passo della Cisa
 (`--at=-16117,34427`) 190 MB, on a production build with `gta` turned on in a copy of `main.ts`
-(Chrome 158, its first frame under a load average of 7–9); the third on 2026-12-09 with Pontremoli's
+(Chrome 158, its first frame under a load average of 7–9); the fourth on 2026-12-09 with Pontremoli's
 part and the cuts below at `?seed=1`, standing at Pontremoli (`--at=-19758,23938`)
 232–233 MB and at Villafranca (`--at=-14425,14769`) 210–211 MB, on a production build with `gta`
 turned on in a copy of the snapshot, its first frame under a load average of 7–9, interleaved with
-the part's build before the cuts at 0.70–0.76 s and 273–276 MB; the fourth on 2026-12-09 with the
-coast's part at `?seed=1`, interleaved with main's build (the sixth row: 0.65–0.76 s and 242–243
+the part's build before the cuts at 0.70–0.76 s and 273–276 MB; the fifth on 2026-12-09 with the
+coast's part at `?seed=1`, interleaved with main's build (the seventh row: 0.65–0.76 s and 242–243
 MB in the same three runs), standing at Marinella 187 MB and at Luni 194 MB on a production build
-with `gta` turned on in a copy of the snapshot, whose start reads 206 MB, the fifth the build before
-the graph's and the grids' cuts below (bc9e8376, 2026-12-09, three runs); the sixth on 2026-12-09
+with `gta` turned on in a copy of the snapshot, whose start reads 206 MB, the sixth the build before
+the graph's and the grids' cuts below (bc9e8376, 2026-12-09, three runs); the seventh on 2026-12-09
 with Comano's part at `?seed=1`, standing in Comano (`--at=42,14592`) 246 MB in two runs, at
 Passo del Lagastrello 236 MB and on Monte Alto 221 MB, on a production build with `gta` turned on in a copy
 of the snapshot, whose start reads 242–243 MB and 245 MB after a teleport back onto the start's own
 spot (a teleport holds about 3 MB more): the start holds the 245 MB check by 3 MB, and Comano stands
-1 MB over it; the seventh on 2026-12-08 with
+1 MB over it; the eighth on 2026-12-08 with
 Bagnone's part at `?seed=1`, standing at Bagnone (`--at=-10826,16999`) 232–233 MB and at Monte
 Sillara 214 MB, both on a production build with `gta` turned on in a copy of the snapshot, as
-Aulla's, within the 245 MB issue #22 allows; the eighth on 2026-11-21 with Sarzana's part at
+Aulla's, within the 245 MB issue #22 allows; the ninth on 2026-11-21 with Sarzana's part at
 `?seed=1`, 1,293,301 B of JS, interleaved with main's build, which has Aulla's
 part and neither the start's heap cuts below nor format version 7, at 0.46–0.48 s and 216 MB, and
 standing in Sarzana (`--at=-13599,-5397`, a production build with `gta` turned on in a copy of
-`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the ninth on
+`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the tenth on
 2026-11-21 with Aulla's part and the start's heap cuts below, interleaved with main's build before
 them, 0.52–0.55 s and 217 MB (format version 7, measured apart on main's code with `?seed=1`, five
 runs in turn against version 6, held the heap: 216–217 MB against 216 MB, first frame 0.50–0.55 s
-against 0.50–0.53 s); the tenth on 2026-11-07 with Fosdinovo's part and the global file in format
+against 0.50–0.53 s); the eleventh on 2026-11-07 with Fosdinovo's part and the global file in format
 version 6 (an earlier build of it, its line still holding the graph, the lanes and the residents,
-measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the eleventh on
+measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the twelfth on
 2026-11-07 with the olive groves, against 0.39–0.40 s and 130–132 MB on the build before in turn
 (0.41 s and 130–131 MB on 2026-11-04 with Fivizzano's part, against 0.33–0.36 s and 89–90 MB for
 lucido alone); the lucido rows with the vectors in the tiles and in the global file measured in
@@ -712,6 +718,7 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 
 | Map | First frame | Slowest frame, p99 | JS heap after GC |
 |---|---|---|---|
+| Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano, Pontremoli, the coast and the Cisa, 369 tiles (build de4352c9e5564637) | 0.80–0.84 s | 16.8 ms, 16.8 ms | 179–181 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano, Pontremoli and the coast, 314 tiles (build 580e76cfd06a70d0) | 0.72–0.74 s | 16.8 ms, 16.8 ms | 172–173 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano, Pontremoli and the Cisa, 348 tiles, before the coast's cuts | 0.82–0.90 s | 16.8 ms, 16.8 ms | 205–206 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano and Pontremoli, 293 tiles | 0.73–0.79 s | 16.8 ms, 16.8 ms | 206–207 MB |
@@ -876,7 +883,7 @@ an entry as it is, so only a set's or an object's overhead goes. The saves of se
 The two parts' cuts are on different data, so the merged map holds all five of them; of the two
 cuts of the lane offsets, Pontremoli's one table over the traffic edges (`trafficSlot`) replaced
 the coast's tables of each model's offsets over `graph.edgeCount`. With both parts the start reads
-172–173 MB (`?seed=1`, three runs, 2026-12-10; the table's first row), 34 MB under either part's
+172–173 MB (`?seed=1`, three runs, 2026-12-10; the table's second row), 34 MB under either part's
 alone: each part grew the start by about 30 MB (Comano's 242 MB to 270–274) and each side's cuts
 took off about 65.
 
@@ -894,7 +901,7 @@ map), and the four decoders of the global file's float tables `slice()` their ar
 length, as `fromWords` already did. Together they took the heap after GC in Node, after importing
 `src/sim/map/index.ts` and `route.ts`, from 153.4 to 122.5 MB, and in Chrome from 217 to 205–206 MB
 at the start, from 246–248 to 234 MB at Pontremoli, from 219 to 207 MB at Montelungo and from
-201–202 to 190 MB at the Passo della Cisa (the table's second row; the slowest and p99 frame were
+201–202 to 190 MB at the Passo della Cisa (the table's third row; the slowest and p99 frame were
 16.8 ms in every run). The saves and the map files are the same to the byte. The first frame did not
 move: six runs each in turn (`?seed=1`, load average 8–9) read 1.7 s (cold), 0.87, 0.83, 0.85, 0.84
 and 0.84 s without the cut, and 0.98, 0.84, 0.83, 0.86, 0.86 and 1.06 s with it. The part itself
@@ -902,6 +909,14 @@ costs about 0.05–0.1 s over Pontremoli's 0.73–0.79 s, as its global file gun
 against 18,530,349 B: eight runs of the start read 0.82–0.90 s, at the 0.9 s check at most, and a
 loaded machine (load average 13–16) reached 0.98–1.07 s in single runs. On the Cisa's part's build
 the start held 39 MB under the 245 MB check.
+
+With the Cisa's part on the merged map, the coast's cuts and its own both in (369 tiles, build
+de4352c9e5564637, 2026-12-10, the table's first row), the start reads 179–181 MB (66 MB under the
+check) and 0.80–0.84 s, and standing at Pontremoli 211 MB, at Montelungo 181 MB, at the Passo della
+Cisa 165–166 MB and at Marinella 159–162 MB (three runs each, a production build with `gta` turned
+on in a copy of `main.ts`, load average 3–5; the slowest and p99 frame 16.8 ms in every run): 7–8 MB
+over the coast's and Pontremoli's parts' 172–173 MB at the start, and 23 MB under the 234 MB
+Pontremoli's town read on the Cisa's part's own build.
 
 ## Host loop
 

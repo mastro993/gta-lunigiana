@@ -471,10 +471,12 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2,931,310,592–3,023,929,344 B (2.93–3.02 GB) with the coast's,
-  Pontremoli's and the Cisa's parts (two builds of de4352c9e5564637, byte-identical, 2026-12-10),
-  over the check in one of them, and 3.14–3.18 GB in three builds before a `collect()` between the
-  catchments and `dropPerched`. Its box is the
+  footprint is pnpm's own): Lunigiana's peaked at 2,608,988,160–2,669,772,800 B (2.61–2.67 GB) with
+  the coast's, Pontremoli's and the Cisa's parts (three builds of de4352c9e5564637, byte-identical:
+  the gunzipped files' `shasum` ac9250a5…, 2026-12-10, at load averages of 2.4–11.8; the Cesena and L
+  test regions' hashes unchanged), from
+  3.06 GB before `collect()` was V8's last-resort collection (below), 2.93–3.02 GB with a
+  `collect()` between the catchments and `dropPerched` and 3.14–3.18 GB without it. Its box is the
   largest yet, the union of the parts' (x
   −28800…10600 by y −15000…35000, 123,147,351 nodes of 4 m, 88,422,351 of them listed, against
   90,475,326 with the coast's and Pontremoli's parts, 107,139,476 with the
@@ -555,13 +557,18 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   fifths for a sixth more data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at
   2.32–2.36 GB (2026-11-21, three builds at eacc0a79), from 4.20–4.27 GB before the memory work. The
   rules the cuts followed: `collect()` (`src/tools/collect.ts`, `gc` exposed at run time, so `node
-  src/tools/build-map.ts` needs no flag) runs at each stage's end (`lap` in `build-map.ts`) and at
+  src/tools/build-map.ts` needs no flag, in V8's last-resort flavour, which also returns the pages it
+  frees to the system: after an ordinary full collection a heap emptied of its objects stayed
+  resident, and the three-part build's peak fell from 3.06 to 2.61–2.67 GB with that call alone,
+  stage ends at 1.4–2.7 GB rather than 2.0–3.0) runs at each stage's end (`lap` in `build-map.ts`) and at
   each seam where a phase's values have gone out of scope (after the sources, the profiles, the
   terrain and the world, after the catchments' flood, after the verges, and after each OSM file),
   since V8 collects them only as the heap grows; a seam helps only where the values are
   unreachable, so a phase's function returns them before it is called, and a running function holds
   everything it declares until it returns (`solid`). The next cut is the profiles' end: sample the
-  uncarved grid tile by tile from the DTM's tile files, so the whole DTM is never held beside it. A
+  uncarved grid tile by tile from the DTM's tile files, so the whole DTM is never held beside it
+  (written to a file as it is sampled it took the grid and water stages from 2.5 and 2.4 GB to 1.7
+  and 1.5 GB, byte-identical, and left the peak where it was, at the sources' end: not kept). A
   pass over the grid's nodes works on the listed tiles' and leaves the box's others alone (the
   catchments' flood holds no node outside the listed tiles but those beside one: pushing every one
   took 0.7 GB with Bagnone's box), and the DTM holds each row's span of the tiles' cells, not the
@@ -576,8 +583,11 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   every node first. `--heap-growing-percent=20` took 0.2 GB off the peak (2.57 GB without it at
   eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's was 172–173 MB at `?seed=1` with the coast's and
-  Pontremoli's parts, before the Cisa's (2026-12-10, first frame 0.72–0.74 s); 205–206
+  on a production build, three runs): Lunigiana's was 179–181 MB at `?seed=1` with the coast's,
+  Pontremoli's and the Cisa's parts (2026-12-10, first frame 0.80–0.84 s; 211 MB standing at
+  Pontremoli, 181 MB at Montelungo, 165–166 MB at the Passo della Cisa and 159–162 MB at Marinella,
+  the JS 1,324,426 B), 172–173 MB with the coast's and Pontremoli's parts, before the Cisa's
+  (2026-12-10, first frame 0.72–0.74 s); 205–206
   MB with the Cisa's and Pontremoli's (2026-12-10; 234 MB standing at Pontremoli, 207 MB at
   Montelungo and 190 MB at the Passo della Cisa; 217, 246–248, 219 and 201–202 MB before its cuts);
   206–207 MB with the coast's part alone (2026-12-09, first frame 0.66–0.79 s; 187 MB standing at

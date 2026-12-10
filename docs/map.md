@@ -10,9 +10,11 @@ The build is deterministic (gunzipped, its
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
 compressed bytes; the overview's pixels are the same everywhere, its compressed bytes likewise with
-the same zlib), takes about 1,050 s (1,063 and 1,046 s, 2026-12-10) and peaks at 2.93–3.02 GB
-resident, over the 3 GB check (3.14–3.18 GB before the catchments' leftovers were collected ahead of
-`dropPerched`), with the coast's, Pontremoli's and the Cisa's
+the same zlib), takes about 1,090 s (1,090 and 1,134 s, 2026-12-10) and peaks at 2.61–2.67 GB
+resident, within the 3 GB check (2,608,988,160, 2,651,324,416 and 2,669,772,800 B in three builds,
+at load averages of 2.4–11.8; 3.06 GB before `collect()` returned the pages it frees to the system,
+2.93–3.02 GB with the catchments' leftovers collected ahead of `dropPerched` and 3.14–3.18 GB
+without), with the coast's, Pontremoli's and the Cisa's
 parts ([Pipeline](#pipeline); 733 s and 2.85–2.90 GB with the coast's and Pontremoli's; 940–950 s
 and 2.96–2.97 GB with the Cisa's and Pontremoli's, five builds running at once on the machine, 14
 cores and 48 GB; with the coast's part alone 824–886 s at a load average of 30–80 from other work,
@@ -388,7 +390,9 @@ so its peak is one phase's working set plus what that phase hands on:
 
 A phase that has gone out of scope is still garbage until V8 collects it, and with the heap's slow
 growth that came after the next phase had begun to fill the resident set: `collect()` (`collect.ts`)
-runs a full collection at each seam in `build-map.ts` (after the sources, the profiles, the terrain
+runs a full collection, V8's last-resort flavour, which also returns the pages it frees to the
+system (after an ordinary one a heap emptied of 680 MB of objects still held 719 MB resident, after
+this one 71 MB), at each seam in `build-map.ts` (after the sources, the profiles, the terrain
 and the world), in `build-world.ts` (after the walls, the trees and the verges), before the DTM's
 cells are filled, after the tile pass and the catchments' flood, after each OSM file (`readOsms`)
 and between the trees' scatter and their merge; the build's maximum resident set size fell from
@@ -896,9 +900,10 @@ length, until the stage's collection, so it prints 2.47–2.90 GB by where V8's 
 Two builds before those three peaked at 2,804,219,904 B, at the end of the walls (the stage printing
 2,804 MB), and 2,887,188,480 B, between two of the second's samples at the profiles' end, where the
 uncarved grid is sampled beside the DTM (sampled each second 2.70 GB there, 2.63 GB at the
-catchments and 2.62 GB at the trees and the spawns). The profiles' end is the peak the next cut
-takes down: sample the uncarved grid tile by tile from the DTM's tile files, so the whole DTM is
-never held beside it.
+catchments and 2.62 GB at the trees and the spawns). The profiles' end is a peak a cut can take
+down: sample the uncarved grid tile by tile from the DTM's tile files, so the whole DTM is never
+held beside it (written to a file as it is sampled it took the stages after it down 0.8–1.1 GB, and
+not the peak: below).
 
 With the Cisa's part on Pontremoli's (issue #25, 2026-12-10, before the coast's part was merged in)
 the grid had 107,139,476 nodes of 4 m (9851 × 10876), 82,608,226 of them listed, and the map's trees
@@ -972,9 +977,21 @@ another, at 3,150,397,440 B: over the 3 GB check. A sampler of the resident set 
 water stage, after the catchments, where what they leave (the owner's table, the routing's bytes)
 stood beside `dropPerched`'s garbage: a `collect()` between the two (build-terrain.ts) took the
 peak to 3,023,929,344 B side by side with the build without it and 2,931,310,592 B under the load
-of `pnpm check` (3.02 and 2.93 GB), the files byte-identical. It is still over 3 GB in one of the
-two, a known limit of the merge: the build's margin is the coast's follow-up (the walls straight
-into typed buffers, the uncarved grid sampled tile by tile).
+of `pnpm check` (3.02 and 2.93 GB), the files byte-identical. It was still over 3 GB in one of the
+two. The walls went into 4 MB chunks of `Float64Array` (`FloatList`: 3,023 MB at the end of the walls
+before, 2,322–2,423 MB after, the maximum unmoved at 3.04–3.06 GB, in the water stage), and then
+`collect()` became V8's last-resort collection, which returns the pages a stage frees: the stages
+ended at 1.38–2.67 GB (the grid's at 2,495–2,670 MB and the water's at 2,437–2,634 MB, against
+2,847 and 3,026 MB; the walls' at 1,798–1,976 MB, against 3,023 MB), and three builds of the same
+hash peaked at 2,608,988,160, 2,651,324,416 and 2,669,772,800 B (2.61–2.67 GB; 2026-12-10, `pnpm
+map`, `pnpm maps` and `node` directly, load averages 2.4–11.8), the Cesena and L test regions'
+hashes (c9626f064c510d66, c9102a5ecf14885d) unchanged. Three cuts more, each byte-identical, left the
+peak inside the spread of the same code (2.55–2.59 GB in four builds at once, the grid and water
+stages at 1.3–1.7 GB, the peak at the sources' end, 2.4–2.5 GB), so they are not in the tree: the
+uncarved grid written to a file as it is sampled, so the DTM goes before it is ever in memory, the
+catchments' mask of the sea's and the notch's nodes as bits, and the finished grid held deflated
+while the catchments run. The first is the one to take when a part brings the grid stage back over
+the sources' end.
 
 What still grows with the map's box (123,147,351 nodes of 4 m with the three parts, 88,422,351 of
 them listed; 90,475,326 and 75,419,076 with the coast's and
@@ -5828,8 +5845,13 @@ global file 1,247,151 B; 4.32 MB while the global file's line held the graph, th
 residents, before format version 6, and 3.62 MB before Fosdinovo's part; 2.31 MB on lucido alone,
 whose global file is 0.31 MB, 311,589 B, 0.55 MB before version 6; 2.40 MB before the UCS's woods,
 2.50 MB before its olive groves), where on lucido they were 3.10 MB with the vectors in the global
-file, and a production build's JS heap after a forced GC was 172–173 MB with the coast's and
-Pontremoli's parts, before the Cisa's (2026-12-10, `?seed=1`, three runs, first frame 0.72–0.74 s);
+file, and a production build's JS heap after a forced GC was 179–181 MB with the coast's,
+Pontremoli's and the Cisa's parts (2026-12-10, `?seed=1`, three runs, first frame 0.80–0.84 s and
+p99 16.8 ms; 211 MB standing at Pontremoli, (−19758, 23938), 181 MB at Montelungo, (−17750, 31703),
+165–166 MB at the Passo della Cisa, (−16117, 34427), and 159–162 MB at Marinella, (−11800, −13600)
+and (−9071, −12606), on a production build with `gta` exposed in a copy of `main.ts`; the JS 1,324,426
+B in all, the largest chunk 1,083,947 B); 172–173 MB with the coast's and Pontremoli's parts,
+before the Cisa's (2026-12-10, `?seed=1`, three runs, first frame 0.72–0.74 s);
 205–206 MB with the Cisa's and
 Pontremoli's (2026-12-10, `?seed=1`, three runs, first frame 0.82–0.90 s and p99 16.8 ms; 234 MB
 standing at Pontremoli, (−19758, 23938), 207 MB at Montelungo, (−17750, 31703), and 190 MB at the
