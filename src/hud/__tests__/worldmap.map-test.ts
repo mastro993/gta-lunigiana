@@ -48,7 +48,17 @@ test("the whole map fitted names every town on every screen, and every asked-for
       if (p.rank === 0) assert.ok(drawn.has(p.name), `${p.name} at ${width}x${height}`)
   }
   const drawn = named(1920, 1080, START)
-  assert.ok(majors.filter((name) => drawn.has(name)).length > majors.length / 2, "most villages")
+  assert.deepEqual(majors.filter((name) => !drawn.has(name)).toSorted(), [
+    "Baccano",
+    "Caprigliola",
+    "Ceparana",
+    "La Serra",
+    "Mezzana",
+    "Piano di Follo",
+    "Piano di Valeriano",
+    "Ponte di Arcola",
+    "Vezzano Superiore",
+  ])
   for (const name of ASKED) assert.ok(drawn.has(name), `${name} at 1920x1080`)
 })
 

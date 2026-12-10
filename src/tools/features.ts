@@ -732,13 +732,14 @@ const POI_KEYS = [
 export const extractPois = (osm: Osm): Array<Poi> => {
   const pois: Array<Poi> = []
   for (const n of osm.nodes.values()) {
-    const k =
-      n.tags.natural === "peak" ? "natural" : POI_KEYS.find((key) => n.tags[key] !== undefined)
+    const peak = n.tags.natural === "peak"
+    const k = peak ? "natural" : POI_KEYS.find((key) => n.tags[key] !== undefined)
     if (
       k === undefined ||
-      n.tags.tourism === "information" ||
-      n.tags.railway === "level_crossing" ||
-      n.tags.amenity === "bench"
+      (!peak &&
+        (n.tags.tourism === "information" ||
+          n.tags.railway === "level_crossing" ||
+          n.tags.amenity === "bench"))
     )
       continue
     if (k === "highway" && n.tags.highway !== "trailhead") continue // crossings, stops, street lamps

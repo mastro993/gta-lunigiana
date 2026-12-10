@@ -353,12 +353,15 @@ test("extractPois: a node tagged natural=peak is a peak, whatever else it carrie
   }
   node("1", 100, { natural: "peak", man_made: "cross", name: "Monte Marmagna" })
   node("2", 200, { natural: "peak", tourism: "viewpoint", name: "Il Poggio" })
-  node("3", 300, { man_made: "cross", name: "Croce" })
+  node("3", 300, { natural: "peak", tourism: "information", name: "Monte Fosco" })
+  node("4", 400, { man_made: "cross", name: "Croce" })
+  node("5", 500, { tourism: "information", name: "Bacheca" })
   assert.deepEqual(
     extractPois(osm).map((p) => [p.kind, p.name]),
     [
       ["natural=peak", "Monte Marmagna"],
       ["natural=peak", "Il Poggio"],
+      ["natural=peak", "Monte Fosco"],
       ["man_made=cross", "Croce"],
     ],
   )
