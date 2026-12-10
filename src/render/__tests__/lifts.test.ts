@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Lift } from "../../sim/map/index.ts"
+import { type Lift, MAP } from "../../sim/map/index.ts"
 import { CHUNKS, chunkOf } from "../chunks.ts"
 import { emptySink, type Sink, type Triangles } from "../geometry.ts"
 import { groundY } from "../ground.ts"
-import { liftPiece, liftPieces } from "../lifts.ts"
+import { liftPiece, liftPieces, ropeClearance } from "../lifts.ts"
 import { bucketPieces } from "../pieces.ts"
 import { residentAround } from "../testing.ts"
 
@@ -188,6 +188,12 @@ test("a span running along a chunk's edge keeps both its ropes", () => {
   assert.equal(rope, whole.buried.position.length)
 })
 
-test("a map with no lifts has no lift pieces", () => {
-  assert.deepEqual(liftPieces(), [])
+test("the map's lifts are one global piece each, a map with none has none", () => {
+  assert.equal(liftPieces().length, (MAP.lifts ?? []).length)
+})
+
+test("a rope's clearance is its least height over the ground under it: negative where a rise crosses the line", () => {
+  // a span of the Monzone valley's hillside: the straight rope between two station tops runs 40 m under the rise between them
+  assert.ok(ropeClearance(lift("chair_lift", [-700, 100, -700, 250])) < -10)
+  assert.equal(ropeClearance(lift("magic_carpet", [-600, 330, -520, 340])), Infinity)
 })
