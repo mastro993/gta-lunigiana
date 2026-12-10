@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { test } from "node:test"
 
-import { catchments, type Inflow } from "../catchment.ts"
+import { burned, catchments, type Inflow } from "../catchment.ts"
 import type { Profile } from "../profile-fit.ts"
 import type { Grid } from "../terrain.ts"
 
@@ -342,4 +342,17 @@ test("catchments: the sea's nodes left out are outlets: its ground is never read
   // its trench by the shore, burned 100 m deep, a lake that drains up it, the whole plain out there.
   const lake = run(2.5)
   assert.ok(lake[0]! > 0.046, `${lake[0]} km² at the head`)
+})
+
+test("burned gives each node its water, −2 where two burned it and −1 where none did, through its table's growth", () => {
+  const owner = burned()
+  // 100,000 nodes, far more than its first 65,536 slots hold at half full, scattered over 86 million.
+  const node = (k: number) => (k * 861) % 86_000_000
+  for (let k = 0; k < 100_000; k++) owner.burn(node(k), k % 4987)
+  for (let k = 0; k < 100_000; k += 7) owner.burn(node(k), k % 4987) // the same water again
+  for (let k = 0; k < 100_000; k += 5) owner.burn(node(k), (k + 1) % 4987) // another one
+  for (let k = 0; k < 100_000; k++)
+    assert.equal(owner.get(node(k)), k % 5 === 0 ? -2 : k % 4987, `node ${node(k)}`)
+  assert.equal(owner.get(1), -1)
+  assert.equal(owner.get(85_999_999), -1)
 })

@@ -287,6 +287,33 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-17775, 14325, 35], // Borgo, the castle borgo on its spur: the castello di Borgo's corner tower and the houses round its courtyard and down the lane (its outline's 25 buildings in one slice, 24 held; the cluster's 33 turn stone)
   // The fortresses OSM maps where a survey keeps none among its buildings, built from OSM since
   // issue #20, each one footprint centred on its centroid, as Castello dell'Aquila's.
+  // The coast's part (#21): each core an outline traced on the built buildings (Regione Liguria's NC5)
+  // with OSM's walls, churches and castles over them, each disc the smallest, to 5 m, holding its
+  // slice of the outline's buildings (cut along the outline's long axis), but where a comment says
+  // it was grown so the borgo carries its block (BLOCK_LINK: the 6 m-linked terraces take one style
+  // by their majority, and a borgo's lanes join it to the plaster houses round it). Castelnuovo
+  // Magra's outline is traced on rt_ofc.2k10 (CC BY); Fontia's on rt_ofc.2k09 (CC BY) beside
+  // rt_ofc.10k78 (1978, CC BY), Ortonovo's and Nicola's on 10k78, which shows each borgo as it stood
+  // then, and Ameglia's on rt_ofc.10k54 (1954, IGM-RT, CC BY), whose flight shows the ring of the
+  // castle hill. Montemarcello's lies in the white of that flight's edge (it stops 50 m north of the
+  // lanes): its outline is the NC5's and OSM's alone. Regione Liguria's AGEA photos carry no
+  // licence: none was used.
+  [-13145, -12840, 55], // Montemarcello, the lanes' north half, up to the village's north arc
+  [-13135, -12880, 55], // Montemarcello, the lanes' south half, down to the village's south edge
+  [-13850, -10625, 75], // Ameglia, the terrace row from the road's bend to the castle hill's west: its outline's 55 m grown 20 m to carry the block (the ring's 86 stone against the village's 101 plaster houses)
+  [-13810, -10655, 60], // Ameglia, the ring borgo on the castle hill, from the Pieve di San Vincenzo Martire round OSM's Castello di Ameglia (castle 223085281)
+  [-13785, -10695, 50], // Ameglia, the ring's south-east arc down the hill
+  [-9050, -6835, 60], // Castelnuovo Magra, the borgo's north end below the Castello dei Vescovi di Luni
+  [-9025, -6900, 60], // Castelnuovo Magra, the borgo's three long blocks between its ring roads
+  [-9005, -6990, 45], // Castelnuovo Magra, the long blocks' south end above the churches
+  [-8975, -7065, 75], // Castelnuovo Magra, the churches' square and the south end's blocks round the hairpin
+  [-6110, -8030, 60], // Ortonovo, the ring on the hilltop: its outline's 45 m grown 15 m to carry the block (the ring's 44 against the 49 houses linked to it)
+  [-6120, -7990, 45], // Ortonovo, the ring's north arc
+  [-7220, -9245, 30], // Nicola, the borgo's south end by the road's bend
+  [-7190, -9200, 45], // Nicola, the borgo's middle round its lanes
+  [-7170, -9160, 30], // Nicola, the borgo's north end round its church
+  [-5135, -9535, 30], // Fontia, the old village's west half
+  [-5095, -9555, 30], // Fontia, the old village's east half on the road's bend
   [-12700, -5170, 40], // the Fortezza di Sarzanello (way 89665866, 1,839 m², 37.3 m to its farthest corner)
   [-12550, 5235, 35], // the Fortezza della Brunella, Aulla (relation 9701877's outer way 698125674, 1,588 m², 33.3 m)
 ]

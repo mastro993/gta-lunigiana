@@ -46,6 +46,9 @@ const SLACK = 0.3
  */
 export const TWINS = ONE_LEVEL - 0.5
 
+/** How far under its clearance a crossing's fit may leave a bridge over a road before the pass is fitted in another order, m: the profiles' 0.1 m rounding. */
+const UNMET = 0.1
+
 /** Mean of `ground` along `l` within 35 m (arc length) of `s`: a line's natural level before it is profiled. */
 export const naturalAt = (
   ground: (x: number, y: number) => number,
@@ -382,11 +385,32 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
       if (up.bridge !== true && !(up.tunnel === true && fitted(down))) return []
       if (!pathDeck(up) && !lifted(down) && !isDrivable(down.cls)) return []
       if (fitted(down)) return across(up, c.sa, down, (at) => zAt(down, at) + clear, "min")
-      if (!later(down, up) || pathDeck(down)) return []
+      if (!(later(down, up) || risen.has(down)) || pathDeck(down)) return []
       const below = naturalAt(ground, down, c.sb) + SLACK
       return across(up, c.sa, down, () => below + clear, "min")
     })
     return [...crossed, ...level]
+  }
+  const risen = new Set<Linear>()
+  const unmet = <C extends Chain>(
+    chains: ReadonlyArray<C>,
+    rank: (chain: C) => number,
+  ): Array<C> => {
+    const chainOf = new Map<Linear, C>()
+    for (const chain of chains) for (const { item } of chain) chainOf.set(item, chain)
+    const short = new Set<C>()
+    for (const { up, down, c, clear } of over) {
+      const above = chainOf.get(up),
+        below = chainOf.get(down)
+      if (up.bridge !== true || above === undefined || below === undefined || above === below)
+        continue
+      if (rank(above) < rank(below) && zAt(up, c.sa) - zAt(down, c.sb) < clear - UNMET)
+        short.add(below)
+    }
+    return [...short]
+  }
+  const rise = (chain: Chain) => {
+    for (const { item } of chain) risen.add(item)
   }
   /**
    * The clearances each path or steps at grade keeps where it crosses a fitted way on another level
@@ -444,5 +468,5 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     })
     return level
   }
-  return { over, bounds, clearances, deckUnder }
+  return { over, bounds, unmet, rise, clearances, deckUnder }
 }

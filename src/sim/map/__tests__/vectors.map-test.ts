@@ -125,8 +125,9 @@ test("buildingsIn answers exactly as one broad phase over the whole map does: th
     found += got.length
   }
   assert.ok(found > 10_000, `${found} buildings found`)
+  // Folded, not spread: the map's buildings outnumber the arguments a call may take.
   assert.deepEqual(MAP.vectors.lattice.buildings, [
-    Math.min(...boxes.map((b) => b[0])),
-    Math.min(...boxes.map((b) => b[1])),
+    boxes.reduce((m, b) => Math.min(m, b[0]), Infinity),
+    boxes.reduce((m, b) => Math.min(m, b[1]), Infinity),
   ])
 })

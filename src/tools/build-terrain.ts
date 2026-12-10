@@ -4,15 +4,17 @@
 // returns, and the DTM when the function in build-map.ts that holds it returns. `finishTerrain`: the
 // grid built tile by tile (build-grid.ts), the paths on it, the catchments on the uncarved grid and
 // the perched water dropped.
-import type { Water } from "../sim/map/index.ts"
-import { reachOf } from "../sim/map/kinds.ts"
+import { inRings } from "../sim/collide.ts"
+import type { Area, Water } from "../sim/map/index.ts"
+import { reachOf, TRACK } from "../sim/map/kinds.ts"
 import { tileByTile, uncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import { catchments } from "./catchment.ts"
-import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
+import { chainsOf, insideNodes, lifted, type Linear, type Link } from "./chains.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
+import type { RoadF } from "./features.ts"
 import {
   along,
   arcLengths,
@@ -27,6 +29,7 @@ import {
 } from "./geometry.ts"
 import { boreEnds, footwaysNear } from "./grid-claims.ts"
 import type { Limit } from "./junction-reach.ts"
+import { OFF_MAP } from "./off-map.ts"
 import { pathPass, waterTopOf } from "./path-pass.ts"
 import { inPlay, onOutline } from "./play-area.ts"
 import { resample } from "./profile-fit.ts"
@@ -39,83 +42,25 @@ import { railTwins, twinBounds } from "./rail-twins.ts"
 import { roadLevels } from "./road-levels.ts"
 import { PIER_DECK } from "./shore.ts"
 import { inAreas, stillLevel, waterAreas, waterLevel } from "./water-areas.ts"
+import { flowWidths, polygonWidth } from "./water-span.ts"
 import {
   BRIDGE_CLEAR,
   capUnderDecks,
   dropPerched,
+  trackNear,
   waterLine,
   waterProfiles,
   type Crossed,
 } from "./water.ts"
-
-/**
- * Catchments beyond the map's grid that drain into it, km², each at the point on the grid's edge
- * (the box's, or a notch's: tiles no part lists) where its stream comes in (OSM's crossing): what a
- * D8 brings across the edge down the stream and the streams that join it before the play area, the
- * grid's own ground that leaves it across an edge and comes back included, as the map's catchments
- * drain that ground out and add none of it back (catchment.ts). A stream over 1 km² is listed, and
- * reaches the play area.
- *
- * Measured on a 10 m DEM in the local frame (2026-12-09): Regione Toscana's Massa-Carrara 10 m
- * DTM, and Regione Liguria's DTM ed. 2023 (5 m cells) where it has none, 6,500 × 4,900 cells over
- * x −66000…−1000, y −9000…40000, OSM's rivers and streams burned 10 m into it, by the build's own
- * priority flood and D8 (the steps of `catchments`): the Taverone's 33.76 at its crossing, the
- * Rosaro's 7.13 and the Canale del Lamaro's 1.25 agree with the 33.7, 7.1 and 1.2 of the part
- * before (issue #22), and the Vara reads 553.6 at x −23100 where that part's D8 gave 552.4.
- * Pontremoli's part (issue #24) grew the grid west to x −24700 (y 10000…26000; x −24000 below) and
- * filled the notch north of y 14000 west of x −13500, so the Magra's, the Torrente Bagnone's and
- * the Vara's heads, the Durasca's, the Fosso di Cambertano's and the Gorda's no longer lie on an
- * edge: they are the grid's ground. What comes in over the new edges with over 1 km²: over the
- * west edge the Vara (552.6 at (−24000, 3995), the basin's 553 km² in Liguria and Zeri up to
- * x −53130), the Durasca 7.2, the Torrente Gordana 37.6 (its last crossing, after two that lose it
- * again), the Teglia 13.3, the Orsara 9.5 and the Betigna 7.5; over the north edge, y 26000, the
- * Magra 54.1 (down from its source at (−16580, 29042) and the ridge east of it), the Torrente Verde
- * 47.5, the Magriola 22.8 and the Pilaca 3.0. Left out: streams under 1 km²
- * (the Fosso di Cambertano's 0.91 and the Torrente Dorgia's 0.93 at x −24000, the Caprio's 0.8,
- * the Canale dei Boschi's 0.75, the Mangiola's 0.72), and the Torrente Cappelletto's 1.30, a
- * stream OSM leaves unnamed that comes back in at (−24000, 9530) with 5.2 and the Pilaca's second
- * arm's 2.0 at (−24014, 26000), none with a piece in the play area to carry it (as the Torrente
- * Dorgia's before them): the only piece there, OSM way 788274864, runs 82 m along y 26000 and
- * reads 0.04 km².
- * Comano's part (issue #23) filled the notch from x −4000 to 10000 up to y 24000, so the Torrente
- * Taverone's 55.2 at (−2435, 14000) and the Torrente Rosaro's 9.5 at (4879, 14000), which came in
- * across it, are the grid's own ground now and their entries are gone (an entry off the grid's edge
- * adds nothing, so a stale one would claim area the map's own ground holds). The part's new edges,
- * y 24000 for x −4000…10000 and x 10000 for y 14000…24000, bring in no stream over 1 km²: 10
- * streams OSM maps cross them and all 10 flow out (the Torrente Liocca, the Rio dei Frasconi, the
- * Torrente Enza, the Torrente Cedra, the Andrella, the Secchia, the Torrente Biola, the Rio
- * Torbido, the Rio de Vinduri and an unnamed one: they run down the Po's side of the ridge, which
- * is Toscana's border), and a D8 on the ground of the tiles and of Emilia-Romagna's DTM 5x5 beyond
- * them (3 km north, 2.8 km east), the streams burned 10 m, brings at most 0.40 km² across them, at
- * (10005, 17565), against the 1 km² listed; the same D8 gathers the Taverone's 33.8 and the
- * Rosaro's 7.1 at their own crossings of y 14000, as the entries' 33.7 and 7.1 were. Over the notch
- * east of x 6000 south of y 2000 the edge is as before (issue #22): the Fosso Carpineto 1.7: 1.0
- * at its crossing and the Fosso dei Panni's 0.4 and rivulets' 0.3, which join it before the play
- * area's edge at x 5700.
- */
-export const OFF_MAP: ReadonlyArray<{
-  readonly name: string
-  readonly at: readonly [number, number]
-  readonly km2: number
-}> = [
-  { name: "Fosso Carpineto", at: [6000, 1062], km2: 1.7 },
-  { name: "Fiume Vara", at: [-24000, 3995], km2: 552.6 },
-  { name: "Durasca", at: [-24000, -1331], km2: 7.2 },
-  { name: "Torrente Gordana", at: [-24700, 22314], km2: 37.6 },
-  { name: "Torrente Teglia", at: [-24700, 17534], km2: 13.3 },
-  { name: "Torrente Orsara", at: [-24700, 17090], km2: 9.5 },
-  { name: "Torrente Betigna", at: [-24700, 24115], km2: 7.5 },
-  { name: "Fiume Magra", at: [-19538, 26000], km2: 54.1 },
-  { name: "Torrente Verde", at: [-22000, 26000], km2: 47.5 },
-  { name: "Torrente Magriola", at: [-19920, 26000], km2: 22.8 },
-  { name: "Torrente Pilaca", at: [-23296, 26000], km2: 3.0 },
-]
 
 /** The finished terrain and what is read from it. */
 export type Terrain = ReturnType<typeof finishTerrain>
 
 /** Everything of the terrain that reads the DTM: the profiles, the lines on them and the uncarved grid. */
 export type Profiled = ReturnType<typeof profileTerrain>
+
+/** The most times a road pass is fitted again in another order (`unmet`). */
+const MAX_REFITS = 3
 
 /** Whether a node lies beyond the play area, off its outline: where a run-out may write the grid. */
 const beyond = (x: number, y: number) => !inPlay(x, y)
@@ -164,7 +109,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
     boreEnds(roads, new Set(ROAD_PASSES.flatMap(({ classes }) => classes))),
     footwaysNear(roads),
   )
-  const { profile, claim, claims, grown, nodeZ, zOf, denseOf, zAt } = profiler
+  const { profile, claim, claims, grown, nodeZ, zOf, denseOf, zAt, save, restore } = profiler
 
   const { railRoad, levels, roadBounds, railBounds, roadLimits } = railLevels({
     allRail,
@@ -233,12 +178,24 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   // A road crossing another on two levels keeps the clearance under it (road-levels.ts).
   const overpasses = roadLevels({ roads, ground, fitted: (l) => zOf.has(l), zAt })
   for (const [rd, limits] of roadLimits()) railLimits.set(rd, limits)
-  for (const { classes, rank, grade, half, relax } of ROAD_PASSES)
-    for (const ch of grown(chainsOf(ofClass(classes))))
-      profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
-        ...roadBounds(ch),
-        ...overpasses.bounds(ch),
-      ])
+  for (const { classes, rank, grade, half, relax } of ROAD_PASSES) {
+    const chains = chainsOf(ofClass(classes)),
+      before = save()
+    for (let round = 0; ; round++) {
+      const order = new Map<ReadonlyArray<Link<RoadF>>, number>()
+      for (const ch of grown(chains)) {
+        order.set(ch, order.size)
+        profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
+          ...roadBounds(ch),
+          ...overpasses.bounds(ch),
+        ])
+      }
+      const short = overpasses.unmet(chains, (ch) => order.get(ch)!)
+      if (short.length === 0 || round === MAX_REFITS) break
+      for (const ch of short) overpasses.rise(ch)
+      restore(before)
+    }
+  }
   // The paths' and steps' bridges and tunnels and the piers, after every road, and the paths and
   // steps at grade leading from them (path-pass.ts).
   const levelAt = waterLevel(wet.carved, water, wp0)
@@ -336,6 +293,8 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
       wp,
       areas: wet.carved,
       raised: src.raised.map((r) => ({ ...r, box: ringBox(r.rings[0]!) })),
+      beaches: src.beaches.map((b) => ({ ...b, box: ringBox(b.rings[0]!) })),
+      shoreDistance: src.shoreDistance,
       claims,
       approaches: new Set([...approaches.claims, ...approaches.mouths]),
       // Under a deck: its carriageway and a metre either side.
@@ -399,7 +358,19 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
 export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: string) => void) => {
   const { water, roads } = src
   const { uncarved, input, crossed } = profiled
+  const inPolygons = new Map<
+    number,
+    Array<{ rings: Area["rings"]; width: (x: number, y: number) => number }>
+  >()
+  for (const a of src.areas) {
+    if (a.kind !== "river" || a.waters === undefined) continue
+    const polygon = { rings: a.rings, width: polygonWidth(a.rings) }
+    for (const i of a.waters) inPolygons.set(i, [...(inPolygons.get(i) ?? []), polygon])
+  }
   const grid = tileByTile(uncarved, input)
+  const nearTrack = trackNear(
+    profiled.railLines.map(({ r, pts }) => ({ pts, tunnel: r.tunnel === true })),
+  )
   lap("grid")
   const drained = catchments(
     uncarved,
@@ -435,7 +406,16 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     decks: grid.decks,
     levels: profiled.levels,
     water: water.map((w, i): Omit<Water, "floor"> => {
-      const line = waterLine(w.pts, input.wp[i]!)
+      const polygons = inPolygons.get(i) ?? []
+      const line = waterLine(
+        w.pts,
+        input.wp[i]!,
+        drained[i],
+        (x, y) => nearTrack(x, y, TRACK + reachOf(w)),
+        (x, y) => polygons.some((p) => inRings(p.rings, x, y)),
+      )
+      const pts = flatLine(line.pts),
+        span = flowWidths(pts, w.w, polygons)
       return {
         id: w.id,
         kind: w.kind,
@@ -443,9 +423,10 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
         w: w.w,
         bed: w.bed,
         depth: w.depth,
-        pts: flatLine(line.pts),
+        pts,
         z: line.z.map(r1),
         area: line.keep.map((k) => Math.round(drained[i]![k]! * 100) / 100),
+        ...(span === undefined ? {} : { span }),
       }
     }),
   }

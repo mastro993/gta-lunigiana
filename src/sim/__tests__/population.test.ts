@@ -15,6 +15,7 @@ import {
   Pose,
   setup,
 } from "../index.ts"
+import { edgeAt, nodeAt } from "../map/__tests__/graph-at.ts"
 import { graph, MAP } from "../map/index.ts"
 import { PEOPLED, peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
 import { FEMALE, lookOf } from "../population/looks.ts"
@@ -236,8 +237,8 @@ test("walk choice: walkers keep to the streets people live on, and some still wa
   const walks = new Set(graph.walkEdges)
   const anyWay = (node: number, arrived: number, random: Random.Random) => {
     const edge =
-      random.pick(graph.adjacency[node]!.filter((e) => e !== arrived && walks.has(e))) ?? arrived
-    return { edge, forward: graph.edges[edge]!.a === node }
+      random.pick(graph.edgesAt(node).filter((e) => e !== arrived && walks.has(e))) ?? arrived
+    return { edge, forward: graph.edgeA(edge) === node }
   }
   // 200 walkers from the centre, 1.5 km each: the share of the way on peopled streets, and how many end 300 m or more away.
   const stroll = (from: Vec2.Vec2, choose: typeof nextWalkEdge) => {
@@ -252,12 +253,12 @@ test("walk choice: walkers keep to the streets people live on, and some still wa
         gone < 1500;
         step = choose(endNode(step.edge, step.forward), step.edge, random)
       ) {
-        const length = graph.edges[step.edge]!.length
+        const length = graph.edgeLength(step.edge)
         gone += length
         all += length
         if (residentsAlong(step.edge) >= PEOPLED) peopled += length
       }
-      if (Vec2.distance(graph.nodes[endNode(step.edge, step.forward)]!, from) > 300) away++
+      if (Vec2.distance(nodeAt(endNode(step.edge, step.forward)), from) > 300) away++
     }
     return { peopled: peopled / all, away: away / 200 }
   }
@@ -274,13 +275,13 @@ test("walk choice: walkers keep to the streets people live on, and some still wa
 
 test("walk choice: a walker turns back only at a dead end", () => {
   const end = graph.walkEdges
-    .map((e) => graph.edges[e]!)
+    .map((e) => edgeAt(e))
     .flatMap((e) => [e.a, e.b])
-    .find((n) => graph.adjacency[n]!.filter((e) => graph.walkEdges.includes(e)).length === 1)!
-  const only = graph.adjacency[end]!.find((e) => graph.walkEdges.includes(e))
+    .find((n) => graph.edgesAt(n).filter((e) => graph.walkEdges.includes(e)).length === 1)!
+  const only = graph.edgesAt(end).find((e) => graph.walkEdges.includes(e))
   const step = nextWalkEdge(end, only!, Random.make(1))
   assert.equal(step.edge, only)
-  assert.equal(step.forward, graph.edges[only!]!.a === end, "back out of the dead end")
+  assert.equal(step.forward, graph.edgeA(only!) === end, "back out of the dead end")
 })
 
 test("first fill: at the start the village is already peopled, in view as well as out of it, and its cats are out", () => {
