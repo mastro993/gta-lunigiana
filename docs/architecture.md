@@ -3347,8 +3347,8 @@ or builds them from the pinned inputs and checks a second build on another runne
   Monzone station. The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
   a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint
   rule above), and their shared checks in helper modules there (`route-checks.ts`,
-  `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
-  `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`, `bridges.ts`,
+  `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`,
+  `chunk-cut.ts`, `slices.ts`, `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`, `bridges.ts`,
   `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`, `parapets.ts`,
   `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`, `ground-slices.ts`, `ground-oracle.ts`,
   `ground-scenes.ts`, `vectors-near.ts`,
@@ -3426,9 +3426,11 @@ or builds them from the pinned inputs and checks a second build on another runne
   - `src/render/__tests__/chunk-tiles.map-test.ts`: a chunk's base holding its terrain's tiles and
     one tile planning each chunk with its box round the chunk's, every chunk's build reading its
     base and some chunk reading past its square (a crossing's chunk the ground under its road
-    ribbons), and with only some tiles in every chunk that builds reading only those and building as
-    with every tile in, at every level crossing, platform, tunnel mouth, road tunnel portal and head
-    wall, and corner of the map; `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
+    ribbons); `chunk-tiles-slice-1.map-test.ts` to `chunk-tiles-slice-4.map-test.ts`: with only some
+    tiles in every chunk that builds reading only those and building as with every tile in, at every
+    level crossing, platform, tunnel mouth, road tunnel portal and head wall, and corner of the map
+    (the 244 spots of `chunk-tile-spots.ts`, spot k in slice k mod 4; the one test took 184 s in one
+    file); `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
     their checks over every chunk (`trees.map-test.ts` also the beech's share of the woods' trees in
     each band of height within 10 points of the forest inventory's,
     [map.md](map.md#known-data-limitations)), `rail.map-test.ts`'s every one of the 76,167 chunks (279 × 273 over the box and its apron; 72,891 before Pontremoli's part, 45,657 with Sarzana's part, 39,627 before it) built from the pieces of all 293 tiles, handed in reverse key order, against its cut of the whole build of
