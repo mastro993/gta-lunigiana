@@ -99,7 +99,7 @@ test("the lifts travel in the line where a map has any, and leave a map with non
   assert.ok(!("lifts" in line(map)))
   const withLifts = { ...map, lifts }
   assert.deepEqual(line(withLifts).lifts, lifts)
-  assert.deepEqual(plain(decodeMap(encodeMap(withLifts).file)).lifts, plain(lifts))
+  assert.deepEqual(plain(decodeMap(encodeMap(withLifts).file)), plain(withLifts))
 })
 
 /** `map`'s graph, lanes and residents as the build bakes them: coordinates on decimetres, lanes with the fit's float noise, residents float32. */
