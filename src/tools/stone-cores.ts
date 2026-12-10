@@ -285,6 +285,35 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-13525, 15505, 70], // Filetto, the blocks and the convent on Piazza Fatebenefratelli's south-east
   [-13540, 15460, 25], // Filetto, the south end's houses by the Oratorio dei Santi Filippo e Giacomo
   [-17775, 14325, 35], // Borgo, the castle borgo on its spur: the castello di Borgo's corner tower and the houses round its courtyard and down the lane (its outline's 25 buildings in one slice, 24 held; the cluster's 33 turn stone)
+  // The Cisa's part (#25), traced as Pontremoli's: an outline on rt_ofc.2k10 crops at 2-4 px a
+  // metre with the built buildings over them, each disc the smallest, to 5 m, holding its slice of
+  // the outline's generic buildings (cut along the outline's long axis, at most 80 m a disc), and
+  // grown where a comment says so, the cluster of buildings 25 m apart taking its majority (HAMLET:
+  // none of the seven reaches 200). The buildings are the CTR 10k 2010's and OSM's. OSM's place nodes
+  // name Montelungo Terme and Guinadi San Rocco for the issue's Montelungo and Guinadi. Montelungo
+  // inferiore, Gravagna and the other hamlets get no disc: their houses lie scattered over meadows
+  // with no dense block of blank-walled stone.
+  [-17748, 31705, 70], // Montelungo Terme, the old core: the interlocked blocks on both sides of the SS62 between its hairpins (its outline's 18 buildings in one slice; the cluster's 21 turn stone)
+  [-15117, 29147, 45], // Groppodalosio, the upper block: the dense houses round the bend of the lane above the village (its outline's 21 buildings in 2 slices)
+  [-15065, 29077, 50], // Groppodalosio, the upper block's south end down the lane
+  [-15158, 28950, 15], // Groppodalosio, the lower row's west end, on its own outline (3 buildings)
+  [-15020, 28940, 25], // Groppodalosio, the lower row's blocks above the Magra, on its own outline (4 buildings); the two discs hold 8 of the lower row's cluster of 15 (the outline's 7 and one more), a one-building margin over the majority HAMLET needs
+  [-16363, 30493, 50], // Cavezzana d'Antena, the hamlet's one nucleus round its courtyard (6 buildings in one slice; the cluster of 6 is held whole)
+  [-23584, 29736, 75], // Guinadi San Rocco, the dense blocks along the lane west of the village node (its outline's 33 buildings in 3 slices)
+  [-23517, 29741, 60], // Guinadi San Rocco, the blocks round the node
+  [-23436, 29701, 55], // Guinadi San Rocco, the east blocks by the lane's end
+  [-23687, 29781, 30], // Guinadi San Rocco, the interlocked block west of the stream, where the lane bends (5 buildings): the disc that carries the cluster of 83, whose three core discs hold 39, 3 short of the majority HAMLET needs (42), and this one makes it 44
+  [-22199, 28621, 50], // Grondola, the north nucleus's west blocks (its two outlines' 46 buildings in 4 slices)
+  [-22121, 28605, 45], // Grondola, the north nucleus's east blocks above the road
+  [-22102, 28507, 45], // Grondola, the ribbon's north end down the lane
+  [-22141, 28395, 75], // Grondola, the ribbon's south end: the terraced houses to the last bend
+  [-24946, 28710, 80], // Cervara, the village's north-west blocks (its outline's 94 buildings in 4 slices)
+  [-24870, 28679, 70], // Cervara, the north-east blocks
+  [-24979, 28596, 75], // Cervara, the west blocks along the lane
+  [-24915, 28552, 80], // Cervara, the south blocks, to the church's lane
+  [-22534, 32482, 70], // Bratto, the north row along the lane (its two outlines' 21 buildings in 3 slices)
+  [-22536, 32415, 65], // Bratto, the east blocks
+  [-22616, 32391, 45], // Bratto, the dense south-west block
   // The fortresses OSM maps where a survey keeps none among its buildings, built from OSM since
   // issue #20, each one footprint centred on its centroid, as Castello dell'Aquila's.
   // The coast's part (#21): each core an outline traced on the built buildings (Regione Liguria's NC5)

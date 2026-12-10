@@ -154,6 +154,49 @@ const CAPRIO_MOUTH_BELOW = 188.6
 const TEGLIA_WOODED_BELOW = 341.3
 
 /**
+ * Mean ground (m) from which a Torrente Verde way is a headwater under closed canopy, a named
+ * stream (issue #25): halfway between cisa's 788545908 (989.6 m, its first with an open boulder bed
+ * of 10 m) and 788545899 (1,017.1 m, 1.5 km² there), the last of the four above it, which run under
+ * the beech and fir (5 of the 6 sections the 2010 photo shows are under canopy, the sixth a 5 m gap).
+ */
+const VERDE_HEAD_ABOVE = 1003
+/**
+ * Mean ground (m) from which a Torrente Verde way runs in the wide boulder bed of Grondola's and
+ * Guinadi's valley (issue #25), and below which it keeps Pontremoli's: halfway between pontremoli's
+ * 788545716 (303.7 m, the way over the seam, sized there) and cisa's 788545732 (312.1 m), the first
+ * wholly on this side.
+ */
+const VERDE_WIDE_ABOVE = 308
+/**
+ * Mean ground (m) from which a Fiume Magra way is the upper river's wooded torrent (issue #25):
+ * halfway between pontremoli's way 86161807 (180.0 m), which runs 28 km from Previdè to Aulla's
+ * Magra as one piece with one mean ground and keeps the river's 25 m, and cisa's 789857904
+ * (381.6 m), the last of the 40 ways of its headwaters.
+ */
+const MAGRA_WOODED_ABOVE = 281
+/**
+ * Mean ground (m) below which a Torrente Magriola way is a wooded torrent and above which a named
+ * stream (issue #25): halfway between cisa's 788546523 (636.5 m, 6.4 km²), the last way under
+ * closed canopy, and 788546406 (585.8 m, 7.9 km²), the first where the canopy opens, as the Teglia's
+ * wooded 7-16 km² over its named heads.
+ */
+const MAGRIOLA_WOODED_BELOW = 611
+/**
+ * Mean ground (m) below which a Torrente Magriola way runs in an open gravel bed: halfway between
+ * cisa's 788546038 (391.1 m, 14.1 km²) and 788546033 (379.4 m), the first below the tributary that
+ * takes it to 18.5 km².
+ */
+const MAGRIOLA_BED_BELOW = 385
+/**
+ * Mean ground (m) from which that gravel bed is the Magriola's own, and below which it runs on the
+ * Magra's gravel and keeps pontremoli's named stream's 4 m: halfway between 788545725 (276.5 m) and
+ * 788545700 (271.6 m), the first of the two last ways above the Magra.
+ */
+const MAGRIOLA_OWN_BED_ABOVE = 274
+/** A wooded torrent's size (`wooded` below), for a river kind that would otherwise take a river's depth. */
+const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
+
+/**
  * Water width, gravel-bed half-width and depth, m, from the way's name, kind, mean ground `z`
  * (LiDAR, over its vertices) and the km of watercourse draining into it, `upstream` (`upstreamKm`;
  * the Taverone's alone reads it). The rivers are measured on the 2010 orthophoto: the Aulella runs in
@@ -239,6 +282,25 @@ const TEGLIA_WOODED_BELOW = 341.3
  * ground and one pair: its 25 m of water stands as before and its bed is the OSM river polygon's,
  * which stops at y 24709, 1.3 km short of the part's north edge; the orthophoto's gravel is 10-15
  * m wide at Pontremoli's old town and over 100 m from Groppoli to Villafranca (17 sections).
+ * In the Cisa's part (issue #25) the same 2010 orthophoto is read at 4 px a metre in sections
+ * 80 m across (the gravel's span, the water inside it where it shows), 100 m or more apart along
+ * each stream's built line. The Torrente Verde runs a boulder bed of 8-60 m
+ * (median 20, 22 sections at 308-1,003 m of mean ground, 2 more hidden) round 2-8 m of water
+ * (median 4.5) from Guinadi's valley down to the seam, wider than its 7 m bed of Pontremoli's
+ * part (median 13): the bed's half-width is 10 m there; its four heads above 1,003 m, 0.2-1.5 km²
+ * under closed canopy, show a 5 m gap at one of 6 sections (3 more lie past the photo's edge): a
+ * named stream's. The Fiume Magra is a wooded torrent from its source (7-21 km²) to Previdè,
+ * its 22 sections at 392-696 m showing 5-10 m of rocky bed (median 6) at 6, the others under
+ * canopy: the Pesciola's class; its last way, 789857904, opens to 15-25 m of gravel round 4-5 m of
+ * water at the bridge of Previdè (3 sections), and from there the one way 86161807 runs a rocky
+ * bed of 8-15 m (10, 12, 10 and 8 m at 4 of its 5 sections over its first 5 km in this part, one
+ * under canopy), but it is one piece with one mean ground, so it keeps the river's 25 m. The Torrente Magriola is closed canopy over its
+ * heads (8 sections at 611-880 m, a 4 m gap at one): a named stream's; a wooded torrent from 7.9
+ * km² down to the tributary at (-19494, 28381) (13 sections at 385-611 m, 6-10 m of bed, median 8,
+ * at 5); and a gravel bed below it, to the Magra's own gravel at its last two ways, of 15-25 m at
+ * 9 of 17 sections at 274-385 m (median 20, the others hidden) round 3-6 m of water (median 4), but
+ * of 5-17 m at 8 of 19 more, an independent re-measure's (median 12): the bed varies along the
+ * reach, so it takes the 7 m half-width between the two medians, the lower Verde's class.
  */
 export const waterSize = (
   name: string | undefined,
@@ -254,12 +316,17 @@ export const waterSize = (
     return { w: 12, bed: 13, depth: 2.5 }
   if (name === "Torrente Bagnone" && z < BAGNONE_VALLEY_BELOW) return { w: 4, bed: 9, depth: 2.5 }
   if (name === "Torrente Redivalle" && z < REDIVALLE_OPEN_BELOW) return { w: 3, bed: 5, depth: 1.5 }
-  if (name === "Fiume Magra" || name === "Fiume Vara") return { w: 25, bed: 13.5, depth: 2.5 }
+  if ((name === "Fiume Magra" && z < MAGRA_WOODED_ABOVE) || name === "Fiume Vara")
+    return { w: 25, bed: 13.5, depth: 2.5 }
+  if (name === "Fiume Magra") return WOODED_TORRENT
   if (name === "Torrente Lucido" && kind === "river") return { w: 14, bed: 11, depth: 2.5 }
+  if (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_HEAD_ABOVE)
+    return { w: 7, bed: 10, depth: 2.5 }
   if (
     (name === "Torrente Rosaro" && kind === "river") ||
     (name === "Torrente Taverone" && upstream >= TAVERONE_BED_NETWORK) ||
-    name === "Torrente Verde" ||
+    (name === "Torrente Verde" && z < VERDE_HEAD_ABOVE) ||
+    (name === "Torrente Magriola" && z >= MAGRIOLA_OWN_BED_ABOVE && z < MAGRIOLA_BED_BELOW) ||
     (name === "Torrente Gordana" && z < GORDANA_BED_BELOW) ||
     (name === "Torrente Caprio" && z < CAPRIO_MOUTH_BELOW) ||
     (name === "Torrente Bardine" && z < BARDINE_BED_BELOW) ||
@@ -285,7 +352,8 @@ export const waterSize = (
     (name === "Torrente Redivalle" && z < REDIVALLE_WOODED_BELOW) ||
     (name === "Torrente Acquetta" && z < ACQUETTA_WOODED_BELOW) ||
     (name === "Torrente Teglia" && z < TEGLIA_WOODED_BELOW) ||
-    name === "Torrente Caprio"
+    name === "Torrente Caprio" ||
+    (name === "Torrente Magriola" && z >= MAGRIOLA_BED_BELOW && z < MAGRIOLA_WOODED_BELOW)
   // A `waterway=canal` on the plain (PLAIN, the Luni plain's 0-5 m, issue #21) is 4 m between its
   // banks on the NC5 (median of 360 sections along 37 ways, 2.8-7.2 m between the 10th and the 90th
   // percentile), where a ditch there, whose channel the NC5 draws at half its sections, keeps the

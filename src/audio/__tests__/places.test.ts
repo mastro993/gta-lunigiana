@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { pointInRing } from "../../sim/collide.ts"
+import { pointInRing, segDist2 } from "../../sim/collide.ts"
 import { coverAt } from "../../sim/map/cover.ts"
 import { decodeTile } from "../../sim/map/format/tile-file.ts"
 import { type Barrier, type Building, heightAt, MAP, treesIn } from "../../sim/map/index.ts"
@@ -110,8 +110,30 @@ test("walls: a tree trunk, buildings by kind and style, the guard rail, the ston
     ["industrial", "industrial", "sheet"],
     ["substation", "industrial", "sheet"],
   ] as const
+  /**
+   * Whether no building but `own` comes within 0.5 m of `at`: a neighbour 0.3 m off ties with it and
+   * the broad phase's order decides, which the buildings' lattice (counted from the lowest building's
+   * corner, so a part that adds buildings far off moves it) turns either way: with the Cisa's it
+   * stands at x −28424.8, and the cell line at x 56.1 now parts the first substation, 22125, from the
+   * garage 54246 sharing its longest edge, which comes first.
+   */
+  const alone = (own: Building, at: { readonly x: number; readonly y: number }) =>
+    BUILDINGS.every(
+      (b) =>
+        b === own ||
+        [b.outer, ...(b.holes ?? [])].every((ring) => {
+          for (let i = 0, n = ring.length, j = n - 2; i < n; j = i, i += 2)
+            if (segDist2(at.x, at.y, ring[j]!, ring[j + 1]!, ring[i]!, ring[i + 1]!).d2 < 0.25)
+              return false
+          return true
+        }),
+    )
   for (const [kind, style, expected] of buildings) {
-    const at = beside(BUILDINGS.find((b) => b.kind === kind && b.style === style)!.outer, true)
+    const b = BUILDINGS.find(
+      (c) => c.kind === kind && c.style === style && alone(c, beside(c.outer, true)),
+    )
+    assert.ok(b !== undefined, `a ${kind}/${style} building standing alone`)
+    const at = beside(b.outer, true)
     assert.equal(wallAt(at.x, at.y), expected, `${kind}/${style}`)
   }
   for (const [kind, expected] of [

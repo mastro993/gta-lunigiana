@@ -7,7 +7,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { fillPolygon, insideSpans } from "../../sim/collide.ts"
-import type { Area, Water } from "../../sim/map/index.ts"
+import { type Area, heightAt, type Water } from "../../sim/map/index.ts"
 import { anchorOf, IN_POLYGON, isWaterArea, reachOf } from "../../sim/map/kinds.ts"
 import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { BLEND, coreHalf } from "../grid-claims.ts"
@@ -221,6 +221,24 @@ test("water areas: lucido's 8 OSM water polygons as 7 lakes with their levels an
     map.areas.some((a) => a.kind === "pebble" && inRings(a.rings, -1337, 1967)),
     "UCS gravel on the Lucido at Pian del Molino",
   )
+})
+
+// Issue #25: OSM's two lakes in the Cisa's part, Lago Verde (way 47251615, 6,598 m²) and Lago di
+// Screvarezza (701 m²), stand at their water's level, the ground carved under it at their centre
+// (3.0 m under Lago Verde's 1,044.7, 0.2 m under Screvarezza's). Comano's Lago Verde shares the
+// first's name.
+test("water areas: the Cisa's Lago Verde and Lago di Screvarezza are lakes at their water's level", () => {
+  const [, map] = MAPS[0]!
+  for (const [name, x, y, level] of [
+    ["Lago Verde", -26662, 27492, 1044.7],
+    ["Lago di Screvarezza", -17984, 33846, 1221.1],
+  ] as const) {
+    const lake = map.areas.find((a) => a.kind === "lake" && inRings(a.rings, x, y))
+    assert.equal(lake?.name, name)
+    assert.ok(Math.abs(lake.level! - level) < 0.5, `${name} at ${lake.level} m`)
+    const under = level - heightAt(x, y)
+    assert.ok(under > 0 && under <= 5, `${name}: the ground ${under.toFixed(1)} m under it`)
+  }
 })
 
 for (const [name, map, dry] of MAPS) {

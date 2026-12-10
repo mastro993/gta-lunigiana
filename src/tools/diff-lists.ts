@@ -2,6 +2,7 @@
 // the order of the items two lists share, items equal but for their id, items matched by a key that
 // may repeat, what changed between two versions of an item, the box round the changes, and the
 // report's counts of them.
+import { tupleIndex } from "./tuple-index.ts"
 
 /** A box [minX, minY, maxX, maxY], m; empty while minX > maxX. */
 export type Box = [number, number, number, number]
@@ -77,17 +78,16 @@ const commonEnds = (
 
 /**
  * Two lists of `na` and `nb` items compared as multisets of their keys: equal items pair up
- * wherever they stand. The common head and tail (`same` item by item) are skipped without keys,
+ * wherever they stand. The common head and tail (equal keys item by item) are skipped without keys,
  * so a few changes in long, equally ordered lists cost one pass.
  */
-export const bagDiff = (
+const bagDiff = (
   na: number,
   nb: number,
   keyA: (i: number) => string,
   keyB: (j: number) => string,
-  same: (i: number, j: number) => boolean = (i, j) => keyA(i) === keyB(j),
 ): Bag => {
-  const [head, tail] = commonEnds(na, nb, same)
+  const [head, tail] = commonEnds(na, nb, (i, j) => keyA(i) === keyB(j))
   const left = new Map<string, Array<number>>()
   for (let i = head; i < na - tail; i++) {
     const key = keyA(i),
@@ -113,13 +113,6 @@ export const bagOf = (a: ReadonlyArray<unknown>, b: ReadonlyArray<unknown>): Bag
   )
 }
 
-/** Tuple `i` of a flat list of `stride`-number tuples as a key. */
-const tupleKey = (v: ArrayLike<number>, i: number, stride: number): string => {
-  let s = ""
-  for (let k = 0; k < stride; k++) s += `${v[i * stride + k]},`
-  return s
-}
-
 /** Whether tuple `i` of `a` and tuple `j` of `b` hold the same numbers. */
 const sameTuple = (
   a: ArrayLike<number>,
@@ -132,15 +125,66 @@ const sameTuple = (
   return true
 }
 
-/** `bagDiff` over flat tuples of `stride` numbers (wall segments, trees, graph nodes); the indices count tuples. */
-export const flatDiff = (a: ArrayLike<number>, b: ArrayLike<number>, stride: number): Bag =>
-  bagDiff(
-    a.length / stride,
-    b.length / stride,
-    (i) => tupleKey(a, i, stride),
-    (j) => tupleKey(b, j, stride),
-    (i, j) => sameTuple(a, i, b, j, stride),
-  )
+/** A flat multiset diff (`flatDiff`): the added and removed tuples, and the tuples both lists hold in a's order. */
+export interface Paired extends Bag {
+  /** The tuples of `a` that `b` holds as many copies of, ascending, but for the common head and tail. */
+  readonly kept: Int32Array
+  /** Where each `kept` tuple stands in `b`; the copies of a tuple pair up in their order. */
+  readonly at: Int32Array
+}
+
+/**
+ * `bagDiff` over flat tuples of `stride` numbers (wall segments, trees, graph nodes), the indices
+ * counting tuples, in typed arrays so that lists of over 2^24 tuples compare (a JS Map holds no
+ * more). Equal tuples pair up wherever they stand, the copies of one in their order; the common
+ * head and tail are skipped. A tuple with a copy added or removed is left out of `kept`, as which
+ * copy went is unknown (a wrong guess would shift all between the copies).
+ */
+export const flatDiff = (a: ArrayLike<number>, b: ArrayLike<number>, stride: number): Paired => {
+  const na = a.length / stride,
+    nb = b.length / stride
+  const [head, tail] = commonEnds(na, nb, (i, j) => sameTuple(a, i, b, j, stride))
+  const endA = na - tail,
+    endB = nb - tail
+  const index = tupleIndex(a, stride, stride, head, endA)
+  // a's copy of each tuple still unpaired, by the group's highest index (-2 until it is touched)
+  const next = new Int32Array(na).fill(-2),
+    partner = new Int32Array(na).fill(-1),
+    unsure = new Uint8Array(na)
+  // a group, by its highest index, with a copy added or removed: every copy of it is left out
+  const leave = (top: number) => {
+    if (unsure[top] === 0) for (let i = top; i >= 0; i = index.before[i]!) unsure[i] = 1
+  }
+  const added: Array<number> = [],
+    removed: Array<number> = []
+  // from the last copy back, so the copies of a tuple pair up in their order
+  for (let j = endB - 1; j >= head; j--) {
+    const top = index.latest(b, j, stride)
+    const i = top < 0 ? -1 : next[top] === -2 ? top : next[top]!
+    if (i >= 0) {
+      partner[i] = j
+      next[top] = index.before[i]!
+    } else {
+      added.push(j)
+      if (top >= 0) leave(top)
+    }
+  }
+  added.reverse()
+  for (let i = head; i < endA; i++)
+    if (partner[i]! < 0) {
+      removed.push(i)
+      leave(index.latest(a, i, stride))
+    }
+  const kept = new Int32Array(endA - head),
+    at = new Int32Array(endA - head)
+  let n = 0
+  for (let i = head; i < endA; i++)
+    if (partner[i]! >= 0 && unsure[i] === 0) {
+      kept[n] = i
+      at[n++] = partner[i]!
+    }
+  return { removed, added, kept: kept.subarray(0, n), at: at.subarray(0, n) }
+}
 
 /** The counts of a multiset diff of flat tuples and the box round the first `coords` numbers of each changed tuple. */
 export const flatLine = (
@@ -158,15 +202,16 @@ export const flatLine = (
 }
 
 /** For each of `v`'s values, whether it is on one longest strictly increasing run through them (patience sorting). */
-const onLongestRun = (v: ReadonlyArray<number>): Uint8Array => {
+const onLongestRun = (v: ArrayLike<number>): Uint8Array => {
   // ends[k]: the index of the least value ending a run of k + 1 values so far; before[n]: the index
   // of the value before n on its run, -1 for none
-  const ends: Array<number> = [],
+  const ends = new Int32Array(v.length),
     before = new Int32Array(v.length),
     on = new Uint8Array(v.length)
+  let length = 0
   for (let n = 0; n < v.length; n++) {
     let lo = 0,
-      hi = ends.length
+      hi = length
     while (lo < hi) {
       const mid = (lo + hi) >> 1
       if (v[ends[mid]!]! < v[n]!) lo = mid + 1
@@ -174,51 +219,21 @@ const onLongestRun = (v: ReadonlyArray<number>): Uint8Array => {
     }
     before[n] = lo > 0 ? ends[lo - 1]! : -1
     ends[lo] = n
+    if (lo === length) length++
   }
-  for (let n = ends.at(-1) ?? -1; n >= 0; n = before[n]!) on[n] = 1
+  for (let n = length > 0 ? ends[length - 1]! : -1; n >= 0; n = before[n]!) on[n] = 1
   return on
 }
 
 /**
- * The fewest items of two flat lists of `stride`-number tuples that must move to put the items both
- * hold in one order, as indices into `a`, ascending; none when they keep their order. `bag` is
- * their multiset diff (`flatDiff`). Every copy of an item with a copy added or removed is left out,
- * as which copy went is unknown (a wrong guess would shift all between the copies); the other copies
- * pair up in their order, and those off a longest run that keeps its order in both lists moved.
+ * The fewest items of two flat lists that must move to put the items both hold in one order, as
+ * indices into `a`, ascending; none when they keep their order. `pairs` is their diff (`flatDiff`):
+ * the items it keeps pair up in their order, and those off a longest run that keeps its order in
+ * both lists moved.
  */
-export const outOfOrder = (
-  a: ArrayLike<number>,
-  b: ArrayLike<number>,
-  stride: number,
-  bag: Bag,
-): Array<number> => {
-  const na = a.length / stride,
-    nb = b.length / stride
-  // the common head and tail keep their order, and every other shared item stands between them
-  const [head, tail] = commonEnds(na, nb, (i, j) => sameTuple(a, i, b, j, stride))
-  const changed = new Set([
-    ...bag.removed.map((i) => tupleKey(a, i, stride)),
-    ...bag.added.map((j) => tupleKey(b, j, stride)),
-  ])
-  // b's places of each unchanged item, last first, so pop gives the copies in their order
-  const places = new Map<string, Array<number>>()
-  for (let j = nb - tail - 1; j >= head; j--) {
-    const key = tupleKey(b, j, stride)
-    if (changed.has(key)) continue
-    const list = places.get(key)
-    if (list === undefined) places.set(key, [j])
-    else list.push(j)
-  }
-  const items: Array<number> = [],
-    at: Array<number> = []
-  for (let i = head; i < na - tail; i++) {
-    const j = places.get(tupleKey(a, i, stride))?.pop()
-    if (j === undefined) continue
-    items.push(i)
-    at.push(j)
-  }
+export const outOfOrder = ({ kept, at }: Paired): Array<number> => {
   const on = onLongestRun(at)
-  return items.filter((_, n) => on[n] === 0)
+  return Array.from(kept.filter((_, n) => on[n] === 0))
 }
 
 /** Pairs of items two lists hold equal in every field but a differing `id`, and how many of a's items the other holds equal, the id aside. */

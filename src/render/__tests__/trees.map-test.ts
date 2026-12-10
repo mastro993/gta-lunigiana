@@ -18,8 +18,18 @@ test("trees: each tile's ids ascend, and no two trees of the map share one (a lo
       `${key}: ids in the whole map's order`,
     )
   }
-  const ids = KEYS.flatMap((key) => Array.from(tileTrees(key).ids))
-  assert.equal(new Set(ids).size, ids.length)
+  // 18,207,421 trees today, more than a JS Set holds (2^24 = 16,777,216): the ids, sorted in one
+  // typed array, repeat nowhere when no neighbours are equal.
+  const tiles = KEYS.map((key) => tileTrees(key).ids)
+  const all = new Int32Array(tiles.reduce((n, ids) => n + ids.length, 0))
+  let at = 0
+  for (const ids of tiles) {
+    all.set(ids, at)
+    at += ids.length
+  }
+  all.sort()
+  for (let k = 1; k < all.length; k++)
+    if (all[k] === all[k - 1]) assert.fail(`two trees share the id ${all[k]}`)
 })
 
 test("trees: each chunk's from the tiles it reads are the whole map's bucket for it, apron mirrors and order included", () => {
