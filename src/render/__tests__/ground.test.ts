@@ -88,6 +88,36 @@ test("groundY stands on an at-grade road when arriving from the terrain beside i
   )
 })
 
+// Regression (issue #25): ground.ts keyed its buckets bx * 4096 + by, which alias from y 32.8 km:
+// the Cisa part's y reaches 35 km, and the SS62 at the Passo della Cisa read another bucket's roads.
+test("groundY on the SS62 at the Passo della Cisa (y 34.4 km) is the road surface, above the terrain", () => {
+  const PASS = { x: -16117, y: 34427 }
+  const { roads } = vectorsAround([PASS], 100)
+  const near = roads.items.filter(
+    (r) =>
+      r.ref === "SS62" &&
+      r.pts.some(
+        (_, k) => k % 2 === 0 && Math.hypot(r.pts[k]! - PASS.x, r.pts[k + 1]! - PASS.y) < 100,
+      ),
+  )
+  assert.ok(near.length >= 3, `${near.length} SS62 pieces by the pass`)
+  let read = 0
+  for (const r of near)
+    for (let k = 0; k + 3 < r.pts.length; k += 2) {
+      const x = (r.pts[k]! + r.pts[k + 2]!) / 2,
+        y = (r.pts[k + 1]! + r.pts[k + 3]!) / 2
+      if (Math.hypot(x - PASS.x, y - PASS.y) > 100) continue
+      const surface = yOf((r.z[k / 2]! + r.z[k / 2 + 1]!) / 2) + ROAD_LIFT.primary
+      assert.ok(
+        Math.abs(groundY(x, y) - surface) < 0.5,
+        `SS62 ${r.id} at (${x.toFixed(1)}, ${y.toFixed(1)}): ${groundY(x, y).toFixed(2)}, not its surface ${surface.toFixed(2)}`,
+      )
+      assert.ok(groundY(x, y) > terrainY(x, y), "the surface floats above the terrain")
+      read++
+    }
+  assert.ok(read >= 10, `${read} segments read`)
+})
+
 // Regression: on the steep little bridge on Via Provinciale near Colognola (OSM 810591030) the gully below stayed
 // nearer than the climbing deck, so the car (and walkers) dropped 1.9 m under it (ground.map-test.ts crosses every bridge
 // of the map).

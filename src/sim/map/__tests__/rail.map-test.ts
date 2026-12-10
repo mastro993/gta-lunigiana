@@ -5,6 +5,7 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import { MOUTH } from "../../../tools/grid-claims.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
+import { RAIL_PASS } from "../../../tools/profiles.ts"
 import { segDist2 } from "../../collide.ts"
 import { terrainZ } from "../ground.ts"
 import { heightAt, MAP, outlineDistance, RAIL_KINDS, type Rail, type Road } from "../index.ts"
@@ -441,6 +442,44 @@ test("rail: two tracks side by side within 6 m stand within 0.3 m of each other 
     }),
   )
   assert.deepEqual(bad, [])
+})
+
+// Issue #25's acceptance: the Pontremolese climbs the Cisa part's valleys to the 8 km Borgallo
+// tunnel near Grondola, which runs on under Emilia, within the rail pass's 2.5%.
+test("rail: every line climbs or falls at most the rail pass's 2.5% over any 100 m, plus the rounding, up to the Borgallo tunnel at the Emilia border", () => {
+  const limit = RAIL_PASS.grade + 0.1 / RAIL_PASS.half
+  const out: Array<string> = []
+  let north = -Infinity
+  for (const { pieces } of MAP.railway.lines) {
+    const p: Array<readonly [number, number, number]> = []
+    for (const { rail, rev } of pieces) {
+      const r = MAP.rail[rail]!,
+        n = r.z.length
+      for (let k = p.length === 0 ? 0 : 1; k < n; k++) {
+        const j = rev ? n - 1 - k : k
+        p.push([r.pts[2 * j]!, r.pts[2 * j + 1]!, r.z[j]!])
+      }
+    }
+    const s = [0]
+    for (let i = 1; i < p.length; i++)
+      s.push(s[i - 1]! + hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]))
+    north = Math.max(north, ...p.map(([, y]) => y))
+    let worst = 0,
+      at = 0
+    for (let i = 0, j = 0; i < p.length; i++) {
+      while (j < p.length && s[j]! - s[i]! < RAIL_PASS.half) j++
+      if (j === p.length) break
+      const g = Math.abs(p[j]![2] - p[i]![2]) / (s[j]! - s[i]!)
+      if (g > worst) [worst, at] = [g, i]
+    }
+    if (worst > limit)
+      out.push(
+        `${(worst * 100).toFixed(2)}% at ${p[at]![0]},${p[at]![1]} (${pieces.length} pieces)`,
+      )
+  }
+  assert.deepEqual(out, [])
+  // The line's tracks run into the Borgallo tunnel (479012114, 419207030) up to the border.
+  assert.ok(north > 32100, `the lines reach y ${north}, not the Borgallo tunnel's end`)
 })
 
 // Regression: parked spot 408 stood 2.2 m from OSM's Gragnola loop, its car in a train's way; on
