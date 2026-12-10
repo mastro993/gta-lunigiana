@@ -1,87 +1,28 @@
-# Puts the built maps and their overviews in src/sim/map, and the test region pnpm test:map checks
-# (the L) in test-maps, for the steps after it: from the cache when their inputs are
-# unchanged, else built from the raw inputs data/raw.lock.json pins, which come through a cache of
-# their own. With `raw` set, it puts the raw inputs in data/raw on a cache hit too, for the checks
-# that read them (terrain-seams.map-test.ts the terrains fetch-rt wrote, pontremoli.map-test.ts the
-# DBT and OSM extract, sarzana.map-test.ts Liguria's sources fetch-lig wrote, coast-sea.map-test.ts
-# the coast's isobaths). The test region is built from the same inputs and code (pnpm maps), so
-# it shares the maps' key and is cached with them: a hit needs no raw inputs. It never saves the
-# maps: ci.yml's reproducible job does, once a second build matches.
-# Runs after Node, pnpm and the dependencies are installed (ci.yml, pages.yml).
+# Builds the maps, their overviews and the test region pnpm test:map checks (the L) from the raw
+# inputs the run's `raw` job fetched, and hashes them. ci.yml runs it on x64 (the `maps` job)
+# and on arm64 (`reproducible`) whenever the maps' key misses the cache, and its `check` job caches
+# the maps only once the two hashes match, so every new set of inputs is built and compared once.
+# Runs after the checkout and the setup action.
 name: Maps
-description: Restore the built maps from the cache, or fetch the pinned raw inputs and build them
-inputs:
-  restore:
-    description: '"false" builds the maps even when the cache holds them'
-    default: "true"
-  raw:
-    description: '"true" puts the raw inputs in data/raw even when the maps come from the cache'
-    default: "false"
+description: Build the maps from the run's raw inputs and hash them
 outputs:
-  key:
-    description: The maps' cache key
-    value: ${{ steps.key.outputs.key }}
   hash:
-    description: SHA-256 of the built map files gunzipped and their overviews' image data, in path order; empty when they came from the cache
+    description: SHA-256 of the built map files gunzipped and their overviews' image data, in path order
     value: ${{ steps.hash.outputs.hash }}
 runs:
   using: composite
   steps:
-    # A hash of everything the build reads: the raw lock, the package files and every source file
-    # build-map.ts imports (src/tools/map-key.ts). The Node version is in it too, so a new one is
-    # built and checked again; every job reads it from .node-version, so the x64 check job and Pages
-    # look up the key the arm64 reproducible job saved. The architecture is not: the build gives the
-    # same bytes on arm64 and x64 (docs/map.md). Each is assigned on its own line, so a failure
-    # fails the step instead of leaving a part of the key empty.
-    - id: key
-      shell: bash
-      run: |
-        key=$(node src/tools/map-key.ts)
-        node=$(node --version)
-        echo "key=maps-${{ runner.os }}-$node-$key" >> "$GITHUB_OUTPUT"
-
-    - id: maps
-      if: inputs.restore == 'true'
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        path: |
-          src/sim/map/*.bin
-          src/sim/map/*/*.bin
-          src/sim/map/*/overview.png
-          test-maps/*.bin
-          test-maps/*/*.bin
-          test-maps/*/overview.png
-        key: ${{ steps.key.outputs.key }}
-
-    - id: raw
-      if: steps.maps.outputs.cache-hit != 'true' || inputs.raw == 'true'
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
+        name: raw
         path: data/raw
-        key: raw-${{ hashFiles('data/raw.lock.json') }}
 
-    # Downloads only what the cache lacks, and checks every file's SHA-256 either way.
-    - if: steps.maps.outputs.cache-hit != 'true' || inputs.raw == 'true'
-      shell: bash
-      run: pnpm fetch-raw
-      env:
-        GH_TOKEN: ${{ github.token }}
-
-    # Every file was just checked against the lock, so the raw cache is safe to save here.
-    - if: (steps.maps.outputs.cache-hit != 'true' || inputs.raw == 'true') && steps.raw.outputs.cache-hit != 'true'
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: data/raw
-        key: ${{ steps.raw.outputs.cache-primary-key }}
-
-    - if: steps.maps.outputs.cache-hit != 'true'
-      shell: bash
+    - shell: bash
       run: pnpm maps
 
     # The map files gunzipped and the overviews' image data inflated (src/tools/png.ts), so the hash
     # is the same wherever the build ran (another zlib compresses differently).
     - id: hash
-      if: steps.maps.outputs.cache-hit != 'true'
       shell: bash
       run: |
         hash=$({

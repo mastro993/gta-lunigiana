@@ -106,6 +106,14 @@ _Avoid_: Fallback canopy, default woods
 A cell of the pinned canopy, 3 m or more, where a tree may stand, that none of its eight neighbours tops: where the scatter gives a lone tree or a hedgerow's crown its own tree when the lattice puts none near it.
 _Avoid_: Peak, local maximum (its definition, not its name)
 
+**Variant**:
+One of a tree kind's low-poly models, picked by the tree's seed; each deciduous variant has a bare twin with its branches ([tree spec](docs/specs/tree-canopy.md)).
+_Avoid_: Model (the whole tree as drawn), shape (the crowns before variants)
+
+**Snag**:
+A dead standing tree in the woods: a trunk and broken branches, no crown, no season.
+_Avoid_: Dead tree (an oak holding its dead leaves is alive)
+
 **At grade**:
 On the level of the terrain: a road that is neither a bridge nor a tunnel, or the ground with no deck or tunnel taken into account.
 _Avoid_: Ground level, flat

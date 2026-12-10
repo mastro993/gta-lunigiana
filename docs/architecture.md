@@ -2907,10 +2907,10 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 ## Checks
 
 `pnpm check` runs the format, type, lint, test, long-test and map-test gates in that order; CI runs
-each as its own step, and git hooks run the first three before a commit or push. The lint and the
-tests read the
-built maps, which are not in git: CI restores them from its cache, or builds them from the pinned
-inputs and checks a second build on another runner matches ([map.md](map.md#pinned-inputs-and-ci)).
+them as jobs side by side ([CI](#ci)), and git hooks run the first three before a commit or push.
+The lint and the tests read the built maps, which are not in git: CI restores them from its cache,
+or builds them from the pinned inputs and checks a second build on another runner matches
+([map.md](map.md#pinned-inputs-and-ci)).
 
 - `oxfmt --check` (`.oxfmtrc.json`): no semicolons, double quotes, 100 columns, sorted imports,
   over the code, JSON, YAML, HTML and CSS. Markdown is skipped: oxfmt pads every table cell to
@@ -3713,3 +3713,34 @@ none; found as the kit loaded, they cost each of those processes about 75 ms. `s
 holds the
 reaction tests' scenes on Via Cesare Battisti and a `start` on a seed of the test's choosing, so a
 rule that rolls dice is checked over several rolls.
+
+### CI
+
+`.github/workflows/ci.yml` runs every gate of `pnpm check` on each pull request, as jobs side by
+side, and deploys `main` to GitHub Pages once they pass. A pull request merges minutes after CI
+turns green, so CI's wall time is what it waits on; `pnpm ci-times` measures it, and every deploy
+against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
+
+- `plan`: the maps' cache key and whether the cache holds it, and `src/tools/ci-plan.ts`'s
+  outputs: the tree the run checks out; `markdown`, a pull request that changes only Markdown or
+  files under `docs/`; and, on `main`, `promoted`, the merged pull request's last successful run
+  when it tested this very tree.
+- `format and types` (`pnpm format:check`, `pnpm typecheck`), from the start.
+- `raw inputs`: `data/raw`, fetched once for the run ([map.md](map.md#pinned-inputs-and-ci)).
+- `maps`, and `reproducible` when the key misses the cache: the x64 and arm64 builds side by
+  side.
+- `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests
+  1/4` to `4/4` (`node --test --test-shard=<i>/4` over the `*.map-test.ts` files, every fourth file
+  a runner), once the maps are in. A Markdown-only pull request skips the long and the map tests,
+  which read no Markdown, and keeps lint and `pnpm test`, two of whose tests read README.md
+  (`pin-raw.test.ts`, `title.test.ts`).
+- `check`, the job the ruleset requires: it fails when a job before it failed or was cancelled,
+  when a job the change needs was skipped, or when the two builds' hashes differ. Then it caches
+  the new maps, and on a pull request it uploads an artifact named `tested-<tree>`.
+- `deploy`, on `main` after `check`: `pnpm build --base=./` with the maps from `main`'s cache, on
+  GitHub Pages. When `plan` found the merged pull request's run for this tree, `main` skips the
+  raw inputs, the builds and the tests: `check` copies that run's maps and raw inputs into `main`'s caches, and
+  the deploy goes out minutes after the merge with the maps that run tested. The squash merge and
+  the ruleset's "up to date" rule give `main` the tree the run tested; a push that bypassed them
+  finds no such run, and `main` runs every job first. Before this (to 2026-12-10), Pages deployed
+  on every push without waiting for CI, and built or restored the maps on its own.
