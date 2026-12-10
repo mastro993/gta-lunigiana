@@ -294,8 +294,10 @@ const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
  * one mean ground, so it keeps the river's 25 m. The Torrente Magriola is closed canopy over its
  * heads (8 sections at 611-880 m, a 4 m gap at one): a named stream's; a wooded torrent from 7.9
  * km² down to the tributary at (-19494, 28381) (13 sections at 385-611 m, 6-10 m of bed, median 8,
- * at 5); and a gravel bed of 15-25 m (median 20, 9 of 17 sections at 274-385 m, the others hidden)
- * round 3-6 m of water (median 4) below it, to the Magra's own gravel at its last two ways.
+ * at 5); and a gravel bed below it, to the Magra's own gravel at its last two ways, of 15-25 m at
+ * 9 of 17 sections at 274-385 m (median 20, the others hidden) round 3-6 m of water (median 4), but
+ * of 5-17 m at 8 of 19 more, an independent re-measure's (median 12): the bed varies along the
+ * reach, so it takes the 7 m half-width between the two medians, the lower Verde's class.
  */
 export const waterSize = (
   name: string | undefined,
@@ -314,15 +316,13 @@ export const waterSize = (
     return { w: 25, bed: 13.5, depth: 2.5 }
   if (name === "Fiume Magra") return WOODED_TORRENT
   if (name === "Torrente Lucido" && kind === "river") return { w: 14, bed: 11, depth: 2.5 }
-  if (
-    (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_HEAD_ABOVE) ||
-    (name === "Torrente Magriola" && z >= MAGRIOLA_OWN_BED_ABOVE && z < MAGRIOLA_BED_BELOW)
-  )
+  if (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_HEAD_ABOVE)
     return { w: 7, bed: 10, depth: 2.5 }
   if (
     (name === "Torrente Rosaro" && kind === "river") ||
     (name === "Torrente Taverone" && upstream >= TAVERONE_BED_NETWORK) ||
     (name === "Torrente Verde" && z < VERDE_HEAD_ABOVE) ||
+    (name === "Torrente Magriola" && z >= MAGRIOLA_OWN_BED_ABOVE && z < MAGRIOLA_BED_BELOW) ||
     (name === "Torrente Gordana" && z < GORDANA_BED_BELOW) ||
     (name === "Torrente Caprio" && z < CAPRIO_MOUTH_BELOW) ||
     (name === "Torrente Bardine" && z < BARDINE_BED_BELOW) ||

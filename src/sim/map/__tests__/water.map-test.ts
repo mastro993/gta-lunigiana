@@ -329,8 +329,8 @@ test("water: the Verde, the Magra and the Magriola above y 26000 take their meas
       [4, 3, 1],
       [6, 4, 1.5],
       [6, 4, 1.5],
-      [7, 10, 2.5],
-      [7, 10, 2.5],
+      [7, 7, 2.5],
+      [7, 7, 2.5],
       [4, 3, 1],
     ],
   )
