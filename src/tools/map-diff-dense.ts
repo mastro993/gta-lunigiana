@@ -14,6 +14,7 @@ import {
   outOfOrder,
 } from "./diff-lists.ts"
 import type { JoinedMap } from "./map-file.ts"
+import { tupleIndex } from "./tuple-index.ts"
 
 type Heightmap = JoinedMap["heightmap"]
 
@@ -152,7 +153,7 @@ export const orderedLines = (
 ): Array<string> => {
   const bag = flatDiff(a, b, stride),
     line = flatLine(a, b, stride, coords, bag),
-    moved = outOfOrder(a, b, stride, bag),
+    moved = outOfOrder(bag),
     out = line === undefined ? [] : [label === "" ? line : `${label}: ${line}`]
   if (moved.length > 0) {
     const box = emptyBox()
@@ -164,21 +165,20 @@ export const orderedLines = (
   return out
 }
 
-/** The trees on a spot both maps plant (one tree a spot) whose id differs there, and their box. */
-export const idLines = (a: JoinedMap, b: JoinedMap): Array<string> => {
-  // Whole metres well inside ±2^20 m: a spot's key is exact.
-  const spot = (flat: ArrayLike<number>, k: number) =>
-    (flat[3 * k]! + 2 ** 20) * 2 ** 21 + flat[3 * k + 1]! + 2 ** 20
-  const idAt = new Map<number, number>()
-  for (let k = 0; k < a.treeIds.length; k++) idAt.set(spot(a.trees, k), a.treeIds[k]!)
+/** The trees on a spot both maps plant (one tree a spot; the last of two on a spot counts) whose id differs there, and their box. */
+export const idLines = (
+  a: Pick<JoinedMap, "trees" | "treeIds">,
+  b: Pick<JoinedMap, "trees" | "treeIds">,
+): Array<string> => {
+  const spots = tupleIndex(a.trees, 3, 2, 0, a.treeIds.length)
   let shared = 0,
     renumbered = 0
   const box = emptyBox()
   for (let k = 0; k < b.treeIds.length; k++) {
-    const id = idAt.get(spot(b.trees, k))
-    if (id === undefined) continue
+    const at = spots.latest(b.trees, k, 3)
+    if (at < 0) continue
     shared++
-    if (id === b.treeIds[k]) continue
+    if (a.treeIds[at] === b.treeIds[k]) continue
     renumbered++
     addFlat(box, b.trees, 3 * k, 3 * k + 2)
   }
