@@ -18,7 +18,7 @@ test("trees: each tile's ids ascend, and no two trees of the map share one (a lo
       `${key}: ids in the whole map's order`,
     )
   }
-  // 18,207,636 trees today, more than a JS Set holds (2^24 = 16,777,216): the ids, sorted in one
+  // 18,207,421 trees today, more than a JS Set holds (2^24 = 16,777,216): the ids, sorted in one
   // typed array, repeat nowhere when no neighbours are equal.
   const tiles = KEYS.map((key) => tileTrees(key).ids)
   const all = new Int32Array(tiles.reduce((n, ids) => n + ids.length, 0))

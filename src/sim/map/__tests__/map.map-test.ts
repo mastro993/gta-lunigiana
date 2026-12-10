@@ -594,7 +594,7 @@ test("bounds and heightmap cover the play area", () => {
 
 // Regression: rounded to the metre, neighbouring lattice trees could land on one spot (drawn and collided twice).
 test("trees: inside the bounds, at most one per spot", () => {
-  // 18,207,636 trees today, more than a JS Set holds (2^24 = 16,777,216): each spot as one number
+  // 18,207,421 trees today, more than a JS Set holds (2^24 = 16,777,216): each spot as one number
   // in a typed array, sorted, repeats nowhere when no neighbours are equal.
   const { trees } = WHOLE
   const spots = new Float64Array(trees.length / 3)

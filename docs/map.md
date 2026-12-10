@@ -524,11 +524,10 @@ Lunigiana's and 336 of the coast's, reads +0, as the game reads it, and moves no
 region's build). The trees are held as `Int32Array` triples, (x, y) on whole metres and the scale in
 decimetres (`TreeList` in `trees.ts`), which the cut turns back into metres for the tile file, in a
 part for each tile as the scatter makes them (`scatterTrees`): Lunigiana's 8,937,478 took 214 MB as
-`Float64Array`, twice over while the tiles' scatters were merged, and take 107 MB; the 18,207,636
-with the Cisa's part, 218 MB and their ids 73 MB (13,073,798, 157 and 52 MB with Pontremoli's),
-are never merged (the cut sends each tile the
-trees of every part that fall in it, `mergeTrees`, and the clearance's trunk index is a point index
-on each part).
+`Float64Array`, twice over while the tiles' scatters were merged, and take 107 MB; the 18,207,421
+with the Cisa's part, 218 MB and their ids 73 MB (14,964,413, 180 and 60 MB with Pontremoli's, the
+last part before it), are never merged (the cut sends each tile the trees of every part that fall in
+it, `mergeTrees`, and the clearance's trunk index is a point index on each part).
 
 The output cuts the map into its tiles once ([Map files](#map-files)), one at a time, each packed
 with an empty hash as soon as it is cut and held deflated at level 1 until the bake or the write
@@ -936,7 +935,7 @@ ended its stages at, in s from the start and the resident MB the build prints th
 | MB | 2,441 | 2,180 | 2,137 | 2,107 | 1,665 | 1,986 | 1,370 | 1,906 | 1,903 | 2,115 | 1,915 | 1,974 | 1,541 | 2,004 | 1,918 |
 
 With the Cisa's part (issue #25, 2026-12-10) the grid has 107,139,476 nodes of 4 m (9851 × 10876),
-82,608,226 of them listed, and the map's trees 18,207,636. The part's first build (6ab6e11e01e567f9,
+82,608,226 of them listed, and the map's trees 18,207,421. The part's first build (6ab6e11e01e567f9,
 before its water, walls and tables were final) peaked at 3.30 GB resident. The final code's two
 builds of 974d52c5bef3d08f (`/usr/bin/time -l node --heap-growing-percent=20
 --max-semi-space-size=16 src/tools/build-map.ts` with `MallocLargeCache=0`, which shows the live
@@ -1022,10 +1021,9 @@ through the catchments; the catchments' arrays, 4 bytes a node, and the tile pas
 byte; the finished grid, 152 MB; the walls' blocked cells, a byte a cell; and the buckets of the
 spawns' clearance indexes over the walls' and the trees' box. The DTM grows with the tiles' rows'
 spans (519 MB of heights, and 260 MB of sources while the sources are read). What grows with the
-data and peaks at the spawns: the trees, 218 MB and their ids 73 MB (18,207,636 of them, 12 and 4
-bytes each; 13,073,798 with Pontremoli's part), which woods grow most, held in a part for each tile,
-and the clearance indexes over
-them and the walls. The next cut: sample the uncarved grid tile by tile from the DTM's tile files,
+data and peaks at the spawns: the trees, 218 MB and their ids 73 MB (18,207,421 of them, 12 and 4
+bytes each; 14,964,413 with Pontremoli's part, the last before it), which woods grow most, held in
+a part for each tile, and the clearance indexes over them and the walls. The next cut: sample the uncarved grid tile by tile from the DTM's tile files,
 so the whole DTM is never held beside it (the DTM's 519 MB and the uncarved grid's 0.4 GB at the
 profiles' end are what the build then peaks at).
 
@@ -8008,7 +8006,7 @@ on 2026-10-29, on `fivizzano`, issue #17's part, on 2026-11-04, on `fosdinovo`, 
   checks). It compares maps of any size: the flat lists (walls, trees, graph nodes, edges, traffic
   and walk sets) and the trees' ids on a spot go through a hash index in typed arrays
   (`tuple-index.ts`), not a JS `Map`, which holds 2²⁴ = 16,777,216 entries at most and made it exit
-  2 ("Map maximum size exceeded") on the 18,207,636 trees of Lunigiana with the Cisa's part (issue
+  2 ("Map maximum size exceeded") on the 18,207,421 trees of Lunigiana with the Cisa's part (issue
   #25; output, categories and exit codes unchanged, 21 s for two Lunigiana maps). Order counts
   only for the walls of each kind and the
   trees: beside their multiset change it prints the fewest of the items both maps hold that must
@@ -8899,7 +8897,7 @@ The rules the part brought apply to every map, each described where it acts:
   2](#2-projection-and-play-area-geometryts-play-areats)).
 - **`pnpm map-diff`** compares maps of any size: it kept the trees' multiset in a JS `Map`, which
   holds 2²⁴ = 16,777,216 entries at most, and exited 2 ("Map maximum size exceeded") on the
-  18,207,636 trees of this map; the flat lists (walls, trees, graph nodes, edges, traffic and walk
+  18,207,421 trees of this map; the flat lists (walls, trees, graph nodes, edges, traffic and walk
   sets) and the trees' ids on a spot now compare through a hash index in typed arrays
   (`src/tools/tuple-index.ts`), with the same output, categories and exit codes
   (`map-diff-dense.long-test.ts`, 2²⁴ + 2,000 trees, about 8 s, and `tuple-index.test.ts`; of

@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { idLines, orderedLines } from "../map-diff-dense.ts"
 
-// A JS Map or Set holds at most 2^24 entries, and the Cisa-sized Lunigiana map holds 18,207,636
+// A JS Map or Set holds at most 2^24 entries, and the Cisa-sized Lunigiana map holds 18,207,421
 // trees, each on a spot of its own: a diff that keeps one entry per tree throws "Map maximum size
 // exceeded". These run the diff of two such lists, so they take seconds: the logic they prove
 // (counts, boxes, the order, the ids) is tested small in map-diff.test.ts.

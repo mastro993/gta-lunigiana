@@ -17,7 +17,7 @@ never compares a change's map with the map before it, so these runs are yours.
   compares maps of any size: the flat lists (walls, trees, graph nodes and edges, traffic and walk
   sets) and the trees' ids on a spot go through a hash index in typed arrays
   (`src/tools/tuple-index.ts`), where a JS `Map` held at most 2^24 = 16,777,216 entries and `pnpm
-  map-diff` exited 2 ("Map maximum size exceeded") on the Cisa's part's 18,207,636 trees; it now
+  map-diff` exited 2 ("Map maximum size exceeded") on the Cisa's part's 18,207,421 trees; it now
   takes 21 s for a map against the build before it (`map-diff-dense.long-test.ts` holds 2^24 + 2000
   trees).
   Buildings that differ only in their id print as one `ids:` line under buildings, and a farm on

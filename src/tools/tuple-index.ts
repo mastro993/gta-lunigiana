@@ -1,6 +1,6 @@
 // A hash index over the tuples of a flat list, for diff-lists.ts and map-diff-dense.ts. It lives in
 // typed arrays because a JS Map or Set holds at most 2^24 entries, and the Cisa-sized Lunigiana
-// map holds 18,207,636 trees, one tuple each.
+// map holds 18,207,421 trees, one tuple each.
 
 const scratch = new Float64Array(1),
   words = new Uint32Array(scratch.buffer)
