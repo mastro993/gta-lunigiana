@@ -237,13 +237,15 @@ flowchart LR
   The upgrader reads version 7 as 8 with the type from `style` and `kind` and no shared edges or
   front, so `pnpm map-diff` still compares across it.
 - **Recipes at render time**, in `src/render/buildings/` (replacing `buildings.ts` and `roof.ts`):
-  `recipes.ts` (the table by type: roof forms and weights, materials, wall palettes, storey height,
-  window rhythm, details), `roofs.ts` (hip, gable, shed, pyramid, flat with parapet, the right-angle
-  split), `facades.ts` (one layout of openings per edge, which the lamps read too, as they read
-  `windowCount` today), `details.ts`. A retune of roofs, colours and details is a reload; a change
-  to where the openings stand is a rebake (`pnpm maps`), since the lamps bake (`bakeLamps`) hangs
-  the wall lanterns between them, as the map standards require of any baked table's code. `topOf`
-  and `eaveOf` stay exported and follow every roof, for the sight line and the lamps.
+  `recipes.ts` (the shared palettes and the lookup by type), one module per family holding its
+  types' recipes and details (`historic.ts`, `public.ts`, `homes.ts`, `rural.ts`: roof forms and
+  weights, materials, wall palettes, storey height, window rhythm, details), so slices 3–6 touch
+  disjoint files; `roofs.ts` (hip, gable, shed, pyramid, flat with parapet, the right-angle split),
+  `facades.ts` (one layout of openings per edge, which the lamps read too, as they read
+  `windowCount` today). A retune of roofs, colours and details is a reload; a change to where the
+  openings stand is a rebake (`pnpm maps`), since the lamps bake (`bakeLamps`) hangs the wall
+  lanterns between them, as the map standards require of any baked table's code. `topOf` and
+  `eaveOf` stay exported and follow every roof, for the sight line and the lamps.
 - **No new material.** Everything draws into the chunk's `solid` and `glow` meshes in vertex
   colours: no texture, no weather variant, no stand-in to add (render standards).
 - **Colours.** Roof colours are measured as palette.ts's are, as orthophoto medians (Regione
