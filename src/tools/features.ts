@@ -178,8 +178,8 @@ const classOf = (t: Tags): RoadClass | undefined => {
  * How the extractors cut a line into pieces: to the play area, for the map (the default), or to
  * what lies beyond it in the built terrain's box (`clipBeyond`), for the trees to keep off.
  */
-type Clip = (pts: ReadonlyArray<V>) => Array<Piece>
-const toPlay: Clip = (pts) => clipPieces(OUTLINE, pts)
+export type Clip = (pts: ReadonlyArray<V>) => Array<Piece>
+export const toPlay: Clip = (pts) => clipPieces(OUTLINE, pts)
 
 /** The highways, cut by `clip`, each piece keeping its way's id and tags. */
 export const extractRoads = (osm: Osm, clip: Clip = toPlay): Array<RoadF> =>
@@ -263,7 +263,13 @@ const mappedRiverWidth = (
  * back up at its middle, and Fivizzano's dam 172651758 ran 24 m along its crest 6.2 m down into the
  * gorge and 1.8 m back up.
  */
-const WATERCOURSES: ReadonlySet<string> = new Set(["river", "stream", "canal", "ditch", "drain"])
+export const WATERCOURSES: ReadonlySet<string> = new Set([
+  "river",
+  "stream",
+  "canal",
+  "ditch",
+  "drain",
+])
 
 /**
  * The waterways, cut by `clip`, sized by `ground` under each piece and the watercourse draining into

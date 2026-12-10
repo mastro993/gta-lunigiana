@@ -24,7 +24,7 @@ import type { Layer } from "../map/format/tile-file.ts"
 import { atGrade, deckNear, groundZ } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, reachOf } from "../map/kinds.ts"
-import { derived, eachTile, type Place, placeAt } from "../map/tiles.ts"
+import { derived, eachTile, type Place, placeAt, placeRegion, type Region } from "../map/tiles.ts"
 import { coastOf, edgesOf, shoreward } from "./banks.ts"
 import { channelOf, SEA_LEVEL, SPEED, STAGE } from "./channel.ts"
 
@@ -189,6 +189,25 @@ const insideOf = (
 }
 
 /**
+ * `Pool.surface` of still water at `level`, or of a river polygon with its waterways' `reaches`:
+ * made here, apart from `poolsOf`, whose scope it would keep alive with every reach and edge of the
+ * tile (2 MB a tile round Pontremoli).
+ */
+const surfaceOf =
+  (level: number | undefined, reaches: ReadonlyArray<Reach>) =>
+  (x: number, y: number): PoolSurface => {
+    if (level !== undefined) return { bed: level, stage: 0, ux: 1, uy: 0, speed: 0 }
+    const { reach: r, t } = nearestOf(reaches, x, y)
+    return {
+      bed: r.bedA + (r.bedB - r.bedA) * t,
+      stage: r.stageA + (r.stageB - r.stageA) * t,
+      ux: r.ux,
+      uy: r.uy,
+      speed: r.speedA + (r.speedB - r.speedA) * t,
+    }
+  }
+
+/**
  * The lakes, the sea pieces and the river polygons of `a`, still water first, each kind by index,
  * with their waterways' reaches among `reaches`. Still water heads for the nearest of its banks: a
  * lake's shore, and the coast of every sea piece `a` holds, as the pieces are one water cut along
@@ -238,17 +257,7 @@ const poolsOf = (a: Layer<Area>, reaches: ReadonlyArray<Reach>): Array<Pool> => 
           ...(level === undefined ? {} : { level }),
           banks: shore.length > 0 ? shore : (own?.all ?? []),
           reaches: ownReaches,
-          surface: (x, y) => {
-            if (level !== undefined) return { bed: level, stage: 0, ux: 1, uy: 0, speed: 0 }
-            const { reach: r, t } = nearestOf(ownReaches, x, y)
-            return {
-              bed: r.bedA + (r.bedB - r.bedA) * t,
-              stage: r.stageA + (r.stageB - r.stageA) * t,
-              ux: r.ux,
-              uy: r.uy,
-              speed: r.speedA + (r.speedB - r.speedA) * t,
-            }
-          },
+          surface: surfaceOf(level, ownReaches),
         },
       ]
     })
@@ -304,22 +313,30 @@ const waterOf = (
  * The water of `water` (rivers and streams) and of the water areas of `areas`, each with its index
  * in the whole map's list (ascending; a plain list, a test's or the whole map's, counts from 0), as
  * lookups at a point: the game's over a tile's (`waterAt`, `waterUnder`), a test's over its own.
+ * The points looked up lie in `within` (anywhere when not given): the buckets hold only the reaches
+ * that reach a bucket over it. A tile holds whole every river whose river polygon comes near it:
+ * round Pontremoli the Magra, the Vara and their tributaries 34 km down to the sea.
  */
 export const waterIndex = (
   water: Layer<Water> | ReadonlyArray<Water>,
   areas: Layer<Area> | ReadonlyArray<Area>,
+  within: Region = [-Infinity, -Infinity, Infinity, Infinity],
 ) => {
   const reaches = reachesOf(whole(water)),
     near = emptyBuckets<Reach>(CELL)
-  for (const r of reaches)
-    addToBuckets(
-      near,
-      r,
-      Math.min(r.ax, r.bx) - r.reach,
-      Math.min(r.ay, r.by) - r.reach,
-      Math.max(r.ax, r.bx) + r.reach,
-      Math.max(r.ay, r.by) + r.reach,
-    )
+  // The buckets' edges round `within`: a reach that reaches none of its buckets is never asked for.
+  const x0 = CELL * Math.floor(within[0] / CELL),
+    y0 = CELL * Math.floor(within[1] / CELL),
+    x1 = CELL * (Math.floor(within[2] / CELL) + 1),
+    y1 = CELL * (Math.floor(within[3] / CELL) + 1)
+  for (const r of reaches) {
+    const minX = Math.min(r.ax, r.bx) - r.reach,
+      minY = Math.min(r.ay, r.by) - r.reach,
+      maxX = Math.max(r.ax, r.bx) + r.reach,
+      maxY = Math.max(r.ay, r.by) + r.reach
+    if (maxX < x0 || minX > x1 || maxY < y0 || minY > y1) continue
+    addToBuckets(near, r, minX, minY, maxX, maxY)
+  }
   // Still water first: where a stream runs through a lake, the water is the lake's.
   const pools = poolsOf(whole(areas), reaches)
 
@@ -359,7 +376,9 @@ export const waterIndex = (
 }
 
 /** Each place's water, built on its first use from the water and the areas it holds. */
-const placeWater = derived((place: Place) => waterIndex(place.vectors.water, place.vectors.areas))
+const placeWater = derived((place: Place) =>
+  waterIndex(place.vectors.water, place.vectors.areas, placeRegion(place)),
+)
 
 /**
  * The water at (x, y) over a floor at `floor` m a.s.l. (the ground a body stands on, or a car's

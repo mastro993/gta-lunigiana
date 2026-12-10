@@ -15,7 +15,14 @@ import { readWholeMap } from "../map-file.ts"
 import { ligDir, regionFromArgs } from "../region.ts"
 import { inAreas } from "../water-areas.ts"
 import { intoSea, pastEnd } from "./coast-map.ts"
-import { checkSeaUnderZero, coastline, distanceTo, floorErrors, seaNodes } from "./sea-checks.ts"
+import {
+  checkSeaUnderZero,
+  coastline,
+  distanceTo,
+  floorErrors,
+  seaNodes,
+  shoreEdges,
+} from "./sea-checks.ts"
 import { skipUnbuilt, TEST_MAPS } from "./test-maps.ts"
 
 const [NAME, URL_COAST] = TEST_MAPS.find(([name]) => name === "the coast")!
@@ -39,7 +46,10 @@ test(
   "the sea: every node of its areas stands under 0 m, but at the coastline (no cut along a tile's side or the map's bounds), where the beach face rounds to 0 m, and where a breakwater, a groyne or a pier's area raises it to its top (the islets are holes in it)",
   { skip },
   () => {
-    const { nodes, atCoast, tops } = checkSeaUnderZero(WHOLE!)
+    const { nodes, atCoast, tops } = checkSeaUnderZero(
+      WHOLE!,
+      shoreEdges(regionFromArgs(["--region", "magra-coast"])),
+    )
     // 695,905 sea nodes, 281 at the coastline, 333 raised (measured 2026-11-17)
     assert.ok(nodes > 600_000, `${nodes} sea nodes`)
     assert.ok(tops > 300 && atCoast <= 300, `${tops} raised, ${atCoast} at the coastline`)

@@ -22,16 +22,18 @@ In every map whose region has a canopy source, trees stand where real trees stan
 wide as they are, as thick as the woods are; a region without one yet keeps trees in its woods and
 groves until slice 3 or a later source covers it. We know it when the checks under Acceptance pass
 and the game's view of Monzone's valley floor, beside the 2023 orthophoto, shows the same woods,
-edges, hedgerows and lone trees.
+edges, hedgerows and lone trees. No two neighbouring trees look alike, and the woods change with
+the game's seasons and weather as the real ones do.
 
 ## Scope
 
 In: where trees stand, their density, height and crown width, on every map (Lunigiana, Cesena, the
 test regions and every future part); the colours of the kinds not yet measured on the orthophoto;
-more species.
+more species; the tree models, their variants and each tree's variations; how trees change through
+the year and react to the wind, the snow, the drought and the ground they grow on.
 
-Out: shrubs and scrub under 3 m; leaves, seasons and wind (unchanged); the woods' polygons as land
-cover (they still colour the ground and pick the species).
+Out: shrubs and scrub under 3 m; trees broken or felled (by storms, fire or vehicles); the woods'
+polygons as land cover (they still colour the ground and pick the species).
 
 ## Behavior
 
@@ -47,6 +49,20 @@ Decisions (the user's, 2026-12-09):
 4. The look follows the canopy too: each tree's crown width from it; each kind's colour measured
    on the 2023 orthophoto; more species than today's six, from a species source of their own.
 
+Decisions (the user's, 2026-12-10):
+
+5. **Models.** Each kind gets 3–4 low-poly models (variants), and each tree its own variations: a
+   lean and a crown off its trunk's axis, a colour of its own from a smooth range, a trunk as long
+   and thick as its height and age give, age classes (saplings and old trees) and dead standing
+   trees (snags). A bare tree shows its trunk and forked low-poly branches, not its crown's shape
+   in grey-brown. Part of slice 5, with the species.
+6. **Seasons.** Autumn colours, the fresh green of spring, the chestnut's blossom, and leaves that
+   turn, fall and come out as the game's days pass, not fixed at the session's start.
+7. **Environment.** Crowns bend in the wind rather than shift whole; the ground a tree grows on
+   shapes it (stunted and wind-bent at the treeline and on the ridges, leaning on steep slopes and
+   out of a wood's edge); each crown holds snow by its own height and aspect; a dry summer browns
+   the exposed trees. Seasons and environment are their own slice, 6.
+
 Rules that follow:
 
 - A tree stands where the canopy is 3 m or more, and nowhere else but an olive grove.
@@ -61,6 +77,17 @@ Rules that follow:
 - Riverside trees are the canopy's: the hashed bank trees go, on every map.
 - Where no canopy source covers the ground, the woods and the olive groves stand as a flat canopy:
   trees in today's woods and groves at one height, and no bank trees.
+- A tree's look comes from its seed, the ground under it and the trees round it (its site), and
+  its season and weather from the game's date, its height, its aspect and the weather; never from
+  which tile brought it or when its chunk was built. So it looks the same from any tile, in any
+  session, on any machine. A mirror reads all of these at its tree's point, back across the edge
+  (as `kindsOf` does), and its leans are mirrored with it.
+- Where the canopy gives a tree's height, age shows in its trunk's girth and its crown's form, never
+  in a height the canopy does not hold; on the flat canopy the age class sets the height too.
+- A snag has no crown: no leaves, no season, no blossom, and it hides nothing from the sight lines.
+- An evergreen (conifer, pine, olive) keeps its crown all year, browns in a drought and bends under
+  heavy snow; a deciduous tree runs the year's colours, a marcescent oak holding its dead leaves
+  through the winter as today.
 
 ## UX
 
@@ -137,6 +164,66 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   beech, pine and olive were (`PALETTE`). More species come from rules on the map's own data
   (riparian kinds by the wider streams) and from a species source found and licence-checked in
   slice 5.
+- **Models and variations** (`render/trees.ts`, slice 5): each kind's 3–4 variants are low-poly
+  geometries built once and shared by every chunk, as the shapes are today (one blob, two or three
+  lobes, a lopsided crown, a forked trunk; the conifers' cones in tiers or slender), each with its
+  bare twin: the trunk and 3–5 forked branches (a design value), the twigs a sparse mass in the
+  bare-crown colour.
+  The variant is `hash01(seed, k)` over the kind's variants, with the mirrors keeping their tree's.
+  A chunk draws one `InstancedMesh` per variant it holds, as one per shape today, with per-tree
+  `InstancedBufferAttribute`s for what the shader needs (below); `BatchedMesh` (one draw call for
+  many geometries) is the fallback only if the draw calls fail the frame budget, since it takes no
+  custom per-instance attribute but through a data texture. The variations: a lean of up to 4° and a
+  crown up to 10% of its radius off the axis (design values), a colour drawn smoothly over today's
+  three tints' range (`TINTS`, 0.75–1.35) rather than one of them, a trunk whose visible length and
+  girth grow with the tree's height and age class, and the age class drawn from the seed: a sapling
+  (slender, a narrow crown) and an old tree (thick trunk, broad lobed crown) at shares set in the
+  slice, a snag at a share the Italian forest inventory's standing dead trees give (facts only),
+  only inside the woods. `inCrown` (the sight lines) tests each variant's hull (its lobes' union, or
+  its cone) as the tree draws it, with its lean, offset and slice 6's site shapes, and a snag none.
+- **Vertex weights**: three per-vertex attributes, each with one job. `canopy` stays the crown flag
+  (1 on the leaves and the twigs, 0 on the trunk and the branches) that holds snow
+  (`CANOPY_SNOW`); `leaf` (1 on the leafy crown alone) is what the season shrinks away; `bend` (0 at
+  the trunk's base, 1 at the tree's top) is what the wind moves.
+- **Through the year** (`render/leaves.ts`, `render/sky/surface.ts`, slice 6): a deciduous tree
+  carries, as per-instance attributes built with its chunk, the days of its leaf-out, its colouring
+  and its leaf fall at its height (`crownsOn`'s model, kept per tree rather than per session), its
+  seed's draw and its aspect; the shader reads the game's day of year from a uniform, so the leaves
+  turn, fall and come out as days pass and when the dev clock moves, with no chunk built again. The
+  crown is fresh green for the first weeks after leaf-out, darkening to the kind's measured summer
+  green; from the colouring day it turns to the kind's autumn colour (the chestnut and hop-hornbeam
+  yellow, the beech copper, the oaks brown) and from leaf fall it is bare: the grey-brown crown until
+  slice 5's branches land, then the leafy crown shrinks away and leaves the branches it holds inside
+  it all year. A marcescent oak's crown turns tan at leaf fall and stays until the next leaf-out.
+  The chestnut blossoms cream over its crown for the weeks of its flowering, by height. The colouring
+  and flowering days come from MeteoSwiss's phenology network (CC BY 4.0, already accepted and
+  credited) fitted as the leaf-out and leaf fall were; the autumn and blossom colours are design
+  values checked on photographs (facts only), unless a licensed source of them is found. The woods'
+  rustle and the rain on leaves follow the leaves in (`src/audio`), so a bare wood stops rustling.
+- **Environment** (`render/sky/surface.ts`, `render/trees.ts`, slice 6):
+  - **Wind**: each vertex's offset grows with its height in the tree (its `bend` weight) and snaps
+    to whole texels, so a crown
+    shears in texel steps and the settled pixel look stays; the gusts' phase runs with the position
+    downwind, so a gust rolls across the woods; a conifer bends less than a broadleaf, a bare tree's
+    branches more; a storm bends harder than today's 0.12 m cap (`SWAY`), to a cap set in the slice.
+  - **Site**: from the ground under the tree, read as `kindAt` reads its aspect: within the top of the
+    beech's belt near the local treeline and on exposed crests (the ground's curvature on its `SLOPE`
+    square), crowns flatter and wider for their height (lower only on the flat canopy, whose heights
+    are not the real ones) and leaning downwind; on slopes steeper than 30% (a design value) a
+    lean downhill that grows with the slope, within the 4°; at a wood's edge (no tree within 8 m on
+    one side, a design value, read from the trees of the tiles in memory, a chunk's `reads` box
+    widened by 8 m) a lean out to the open. The site's shapes move `inCrown`'s hull with them.
+  - **Snow by tree**: each crown holds snow by its own height and aspect, as the ground under it does
+    (`groundAt`'s rule), from a per-tree attribute, instead of the level snow line; heavy snow bows a
+    conifer's tiers.
+  - **Drought**: the water model (`src/sim/water/flow.ts`) has one soil store for the whole map, at
+    the catchments' mean height (the Soliera gauge's, 667 m), not a local one: its share of
+    capacity drives one dryness uniform, and each tree's own exposure (low, south-facing, lone)
+    sets how much of it the tree shows. A drought is the store below the share that the model's
+    June–September days stay above nine years in ten under 30 years of the game's own weather (as
+    `flow.test.ts` runs it), set in the slice and recorded; above it no crown browns, so an ordinary
+    summer stays green. In leaf (May to September, a design value), a crown fades toward a dry
+    olive-brown as the store falls under that share, and greens again as rain refills it.
 
 ## Assumptions
 
@@ -153,6 +240,17 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - **No cap on the count**: the trees may grow in number (villages, hedgerows). A failed budget (tile
   size, build memory, first frame, heap) is engine work first, as the map standards say.
 - **The flat canopy's 12 m and 4 m, and the upgrader's 10 m per unit of scale**, are design values.
+- **Variants fit the frame budget**: up to about four times today's tree meshes a chunk and two to
+  four times the faces a tree. Each slice measures first frame, heap, chunk build times and 60 fps
+  with no frame over 30 ms (render standards) and cuts the variants' faces before their count.
+- **Leaves need no chunk rebuild**: every seasonal change is a colour or a vertex move in the shader
+  from per-tree attributes and the day's uniforms. If the bare branches cannot hide inside the leafy
+  crown, the leafy and bare models swap at a chunk build, and the leaves move only as chunks stream.
+- **MeteoSwiss holds the colouring and flowering phases** for the beech and the chestnut; slice 6
+  checks its station files first, and if a phase is missing it is a design value tied to the leaf
+  fall, recorded as one.
+- **Orchards**: no map source tells a fruit orchard from an olive grove, so the blossom is the
+  chestnut's alone; fruit trees' blossom waits for such a source.
 
 ## Costs
 
@@ -163,6 +261,9 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   canopy.
 - **Map format**: version 8, with every reader of the trees' third value moved, and every map
   rebuilt.
+- **Render**: more meshes, faces and per-tree attributes a chunk (slices 5 and 6); no map format
+  change and no rebuild, since every variant, variation and season comes from the seed, the ground
+  and the date.
 
 ## Acceptance
 
@@ -184,6 +285,26 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - The map checks' budgets pass (tile size, build memory, first frame, heap), and the PR gives the
   tree count before and after.
 - The PR's screenshots show the crop in game beside the orthophoto.
+- Each kind draws 3–4 variants and each deciduous variant its bare twin; a tree's variant and
+  variations are the same whichever tile or chunk brings it, and its mirror's are its own
+  (`trees.test.ts`); `inCrown` holds every point of each variant's drawn crown and no point of a
+  snag.
+- On a series of `pnpm playtest shots --date` (mid-April, May, mid-June, mid-October, early
+  November, January) over the same woods, the crowns go fresh green, summer green, blossom (the
+  chestnut, in June), autumn colours climbing down the slopes, bare; moving the dev clock across a
+  season changes them with no chunk built again (counted in a test).
+- Each colouring and flowering day matches its fit within the days the fit's own spread gives, by
+  height, in `leaves.test.ts`.
+- A crown on a south face under the snow line holds no snow while a north-facing crown at the same
+  height does, where the ground under them does the same.
+- With the soil store empty a low south-facing crown in leaf is browner than a north-facing one,
+  and both are green with it full, and at the June–September median of the 30-year run no crown
+  browns (pure functions' tests).
+- `inCrown` holds every point of each crown as slice 6's site shapes draw it (lean, flattening,
+  edge lean), and a mirror's crown as its tree's, mirrored.
+- [docs/weather.md](../weather.md)'s known limits lose the leaves fixed for the session, the missing
+  autumn colours, the crowns on the level snow line and the bare woods' rustle, and its section on
+  the woods' leaves says how they turn.
 
 ## Slices
 
@@ -203,8 +324,15 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    credit blocks of `index.html` and `pin-raw`'s `NOTES`. Depends on 1.
 4. **Colours.** Broadleaf, oak and conifer measured on `rt_ofc.5k23`; the colour check;
    screenshots. Independent.
-5. **More species.** Riparian kinds by the wider streams; a species source (Regione Toscana's
-   forest types or inventory) found, licence-checked and read; the species check. Depends on 2.
+5. **More species, models and variations.** Riparian kinds by the wider streams; a species source
+   (Regione Toscana's forest types or inventory) found, licence-checked and read; 3–4 variants per
+   kind, each tree's variations, the age classes and snags, the bare trees' branches; the species,
+   variant and sight-line checks; screenshots before and after. Depends on 2.
+6. **Trees through the year.** Leaves by the game's date in the shader (fresh green, summer,
+   blossom, autumn colours, bare), the colouring and flowering fits, crowns bending in the wind,
+   the site's shapes, snow by tree, the drought's browning, the rustle following the leaves; the
+   season, snow and drought checks; a `--date` series of screenshots. Independent: render and audio
+   only, on today's shapes until slice 5's branches land.
 
 ## Open questions
 

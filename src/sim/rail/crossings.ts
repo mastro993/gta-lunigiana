@@ -56,7 +56,7 @@ export interface CrossingBox {
   readonly y: number
   /** Every line crossing the road here at grade, by line (none where only a loop or siding is): a box on track lines share, or over two lines' tracks, closes for each. */
   readonly on: ReadonlyArray<CrossedLine>
-  /** A foot crossing: no arms, light or bell. */
+  /** A foot crossing, or one where no line runs (a yard's siding or loop alone): no arms, light or bell. */
   readonly walk: boolean
   /** In from the road's start (along its vertices), and in from its end; none for a foot crossing. */
   readonly approaches: ReadonlyArray<Approach>
@@ -198,7 +198,9 @@ const boxOf = (crossing: LevelCrossing) => {
           half: road.w / 2 / node.sin,
           reach: strikeIn(speedAt(LINES[line]!, s)),
         })
-  const walk = !isDrivable(road.cls)
+  // A foot crossing, or a road over track no line runs (a yard's siding or loop: the record names no line): nothing closes it,
+  // so it has no arms or stop lines.
+  const walk = !isDrivable(road.cls) || crossing.line < 0
   const arm = ARMS.find((length) => length >= road.w + POST_OFF - 0.3) ?? ARMS.at(-1)!
   const approaches = walk
     ? []

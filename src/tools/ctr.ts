@@ -13,6 +13,7 @@ import type { BuildingStyle } from "../sim/map/kinds.ts"
 import { utm32ToLatLon } from "./crs.ts"
 import {
   arcLengths,
+  centroid,
   clipRing,
   flatRing,
   pointAt,
@@ -25,6 +26,7 @@ import {
   type V,
 } from "./geometry.ts"
 import { apartFrom } from "./overlap.ts"
+import type { Reach } from "./reach.ts"
 import { type DbfEncoding, readShp, type ShpRecord } from "./shp.ts"
 import { localOf, section10k, sheet2k, type SurveySource, surveyId } from "./survey-ids.ts"
 
@@ -288,13 +290,34 @@ const closed = (line: ReadonlyArray<readonly [number, number]>): boolean =>
  * footprint; but a ring sharing half the smaller one's area with a unit of its sheet, which then
  * draws one building twice: `apartFrom`), road surfaces (`AV_a`, 0101 asphalt and 0102 dirt,
  * `Toponimo`, none in a tunnel) and the mapped area (`AC_a`), clipped to `box`. The schema has no
- * garage code (0244).
+ * garage code (0244). With a `reach`, a section (the file's name) applies only inside its
+ * rectangles: a building is kept whole where its outline's centroid lies in one, a road surface
+ * and the mapped area are clipped to them, and a section the reach lacks applies nowhere.
  */
 export const readOldCtr = (
   dir: string,
   source: Extract<SurveySource, "ctr2009" | "ctr10k">,
   box = TERRAIN_BOX,
+  reach?: Reach,
 ): Survey => {
+  /** The polygons of a record of `section` clipped to `box` and, with a reach, to the section's rectangles. */
+  const clipped = (section: string, rec: ShpRecord) =>
+    reach === undefined
+      ? polygonsOf(rec, local, box)
+      : (reach.get(section) ?? []).flatMap((r) =>
+          polygonsOf(rec, local, [
+            Math.max(box[0], r[0]),
+            Math.max(box[1], r[1]),
+            Math.min(box[2], r[2]),
+            Math.min(box[3], r[3]),
+          ]),
+        )
+  /** Whether a building stands in its section's reach: its outline's centroid lies in a rectangle. */
+  const inReach = (section: string, b: SurveyBuilding) => {
+    if (reach === undefined) return true
+    const [x, y] = centroid(b.outer)
+    return (reach.get(section) ?? []).some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])
+  }
   /** Record `index` of layer `layer` (AE_a 0, ML_l 1) of `key`: its section and local number. */
   const unitOf = (key: string, layer: 0 | 1, index: number) => {
     if (source === "ctr10k") {
@@ -340,20 +363,22 @@ export const readOldCtr = (
       : [],
   )
   const buildings = [
-    ...[...units.values()].flat(),
-    ...[...ruins].flatMap(([sheet, rings]) => apartFrom(units.get(sheet) ?? [], rings)),
+    ...[...units].flatMap(([sheet, list]) => list.filter((b) => inReach(sheet, b))),
+    ...[...ruins].flatMap(([sheet, rings]) =>
+      apartFrom(units.get(sheet) ?? [], rings).filter((b) => inReach(sheet, b)),
+    ),
   ]
-  const roadAreas = ctrRecords(dir, "AV_a").flatMap(({ rec }) => {
+  const roadAreas = ctrRecords(dir, "AV_a").flatMap(({ sheet, rec }) => {
     if (!OLD_ROAD_CODES.has(rec.attrs.Codice!) || rec.attrs.Sede === IN_TUNNEL) return []
     const name = streetName(rec.attrs.Toponimo ?? "")
-    return polygonsOf(rec, local, box).map((rings) => ({
+    return clipped(sheet, rec).map((rings) => ({
       ...(name === undefined ? {} : { name }),
       paved: rec.attrs.Codice === "0101",
       rings,
     }))
   })
-  const mapped = ctrRecords(dir, "AC_a").flatMap(({ rec }) =>
-    polygonsOf(rec, local, box).map((rings) => rings[0]!),
+  const mapped = ctrRecords(dir, "AC_a").flatMap(({ sheet, rec }) =>
+    clipped(sheet, rec).map((rings) => rings[0]!),
   )
   return { buildings, roadAreas, mapped }
 }

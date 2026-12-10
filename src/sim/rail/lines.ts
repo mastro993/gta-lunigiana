@@ -19,11 +19,10 @@ import { MAP, RAIL_LIFT, type RailLine, type RunOutPiece, type Station } from ".
 import { strikeIn } from "./barriers.ts"
 import { TRAIN_MODELS, trainLength } from "./models.ts"
 import { levelOf, runOn } from "./run-on.ts"
+import { type SpeedSpan, speedSpans } from "./speeds.ts"
 
 /** How far past a terminal the track is drawn, m: as far as the render's apron reaches beyond the map's bounds (`APRON` × the heightmap's cell, src/render/chunks.ts, whose test holds them equal; a driven train's buffer stop). */
 export const DRAWN_RUN = 192
-/** Line speed on a stretch OSM gives no limit, m/s: 80 km/h, rank B on a secondary line such as Lucca–Aulla. */
-export const DEFAULT_SPEED = 80 / 3.6
 /** Headings are taken over this chord, m: a 2 m segment on the map's 0.1 m grid can turn 3° on its own. */
 export const CHORD = 5
 /** Curvature is the heading's change over this chord, m. */
@@ -37,13 +36,6 @@ const LONGEST = Math.max(...TRAIN_MODELS.map(trainLength))
  * even a box at the map's edge is down before the train would brake for it. 1129 m at 85 km/h.
  */
 export const runOut = (v: number): number => Math.max(DRAWN_RUN, strikeIn(v)) + LONGEST
-
-/** A stretch of line speed: from s to s (m), at `v` m/s. */
-export interface SpeedSpan {
-  readonly from: number
-  readonly to: number
-  readonly v: number
-}
 
 /**
  * A stretch of a line on one piece of track, from s to s: `key` names the track (a `MAP.rail` index, or
@@ -106,29 +98,6 @@ export interface TrackPiece {
   readonly rev?: boolean
 }
 
-/** The line speed over [start, end] from OSM's limits (km/h): a gap takes the lower of its neighbours, a line with none `DEFAULT_SPEED`. */
-const speedSpans = (
-  maxspeed: RailLine["maxspeed"],
-  start: number,
-  end: number,
-): Array<SpeedSpan> => {
-  if (maxspeed.length === 0) return [{ from: start, to: end, v: DEFAULT_SPEED }]
-  const spans: Array<SpeedSpan> = []
-  let at = start
-  for (const [i, [from, to, kmh]] of maxspeed.entries()) {
-    const v = kmh / 3.6
-    if (from > at) {
-      const before = i === 0 ? v : Math.min(v, spans.at(-1)!.v)
-      spans.push({ from: at, to: from, v: before })
-    }
-    spans.push({ from: Math.max(at, from), to, v })
-    at = to
-  }
-  if (at < end) spans.push({ from: at, to: end, v: spans.at(-1)!.v })
-  spans[0] = { ...spans[0]!, from: start }
-  return spans
-}
-
 /**
  * A line from its pieces in running order (consecutive pieces share their end vertex), run on past
  * both ends by the `runOut` at the line speed there, but past its last end when that is a `terminus`:
@@ -177,10 +146,18 @@ export const makeLine = (
     end = length + after
   speeds[0] = { ...speeds[0]!, from: start }
   speeds[speeds.length - 1] = { ...speeds.at(-1)!, to: end }
-  const head = runOn(xs, ys, zs[0]!, outs[0], before, CHORD),
+  const head = runOn(xs, ys, zs[0]!, outs[0], before, CHORD, levelOf(pieces[0]!)),
     tail = terminus
       ? { x: [], y: [], z: [], d: [], level: [] }
-      : runOn(xs.toReversed(), ys.toReversed(), zs.at(-1)!, outs[1], after, CHORD)
+      : runOn(
+          xs.toReversed(),
+          ys.toReversed(),
+          zs.at(-1)!,
+          outs[1],
+          after,
+          CHORD,
+          levelOf(pieces.at(-1)!),
+        )
   const m = head.x.length,
     n = m + xs.length + tail.x.length
   const s = new Float64Array(n),

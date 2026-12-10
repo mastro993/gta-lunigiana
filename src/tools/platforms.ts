@@ -15,6 +15,7 @@ import {
   signedArea,
 } from "./geometry.ts"
 import { simplifyLoop, traceLoops } from "./loops.ts"
+import { unmapped } from "./unmapped.ts"
 
 /** Kept this far (m) from every track centreline: the ATR 220's half-width (2.883 m wide) plus 0.16 m. */
 export const PLATFORM_CLEAR = 1.6
@@ -195,7 +196,7 @@ const slice = (line: Track, s0: number, s1: number) => {
 
 /** Cell distances to the nearest cell outside the pieces (chamfer 1 and √2, in m), for their widths. */
 const depthOf = (kept: Uint8Array, cw: number, ch: number): Float64Array => {
-  const depth = new Float64Array(cw * ch)
+  const depth = unmapped(Float64Array, cw * ch)
   for (let k = 0; k < depth.length; k++) depth[k] = kept[k] === 1 ? Number.MAX_VALUE : 0
   const diag = RES * Math.SQRT2
   const relax = (k: number, i: number, j: number, d: number) => {
@@ -227,7 +228,7 @@ const depthOf = (kept: Uint8Array, cw: number, ch: number): Float64Array => {
 
 /** 4-connected pieces of the kept cells, as cell lists. */
 const piecesOfMask = (kept: Uint8Array, cw: number, ch: number): Array<Array<number>> => {
-  const seen = new Uint8Array(cw * ch)
+  const seen = unmapped(Uint8Array, cw * ch)
   const pieces: Array<Array<number>> = []
   for (let k0 = 0; k0 < kept.length; k0++) {
     if (kept[k0] === 0 || seen[k0] === 1) continue
@@ -333,7 +334,7 @@ const piecesOf = (
     obstacles.every(([ax, ay, bx, by, c]) => segDist2(x, y, ax, ay, bx, by).d2 >= c * c) &&
     !leftOut(x, y)
   // Each obstacle blocks the cells within its clearance plus MARGIN; the polygon keeps the rest.
-  const blocked = new Uint8Array(cw * ch)
+  const blocked = unmapped(Uint8Array, cw * ch)
   for (const [ax, ay, bx, by, c] of obstacles) {
     const r = c + MARGIN
     const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - gx) / RES)),
@@ -345,7 +346,7 @@ const piecesOf = (
         if (segDist2(gx + (i + 0.5) * RES, gy + (j + 0.5) * RES, ax, ay, bx, by).d2 < r * r)
           blocked[j * cw + i] = 1
   }
-  const kept = new Uint8Array(cw * ch)
+  const kept = unmapped(Uint8Array, cw * ch)
   fillPolygon(rings, gx, gy, RES, { c0: 0, r0: 0, cols: cw, rows: ch }, (k) => {
     const x = gx + ((k % cw) + 0.5) * RES,
       y = gy + (Math.floor(k / cw) + 0.5) * RES
@@ -394,7 +395,7 @@ const piecesOf = (
     }
     const share = sampled === 0 ? 0 : between / sampled
     // Traced and simplified, then each vertex rounded to the nearest 0.1 m grid point that keeps every clearance.
-    const mask = new Uint8Array(cw * ch)
+    const mask = unmapped(Uint8Array, cw * ch)
     for (const k of cells) mask[k] = 1
     const round = ([x, y]: readonly [number, number]): readonly [number, number] => {
       const options: Array<readonly [number, number]> = []

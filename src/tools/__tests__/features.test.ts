@@ -12,20 +12,8 @@ import {
 import { fromLocal, hash01, type V } from "../geometry.ts"
 import type { Osm, Tags } from "../osm.ts"
 import { localOf, sheet2k, surveyId } from "../survey-ids.ts"
+import { osmOf, whole } from "./osm-fixture.ts"
 
-/** An OSM extract with one two-node way per tag set, along y = 10 · its index. */
-const osmOf = (ways: ReadonlyArray<Tags>): Osm => {
-  const nodes: Osm["nodes"] = new Map(),
-    out: Osm["ways"] = new Map()
-  ways.forEach((tags, k) => {
-    for (const end of [0, 1]) {
-      const [lat, lon] = fromLocal(end * 50, k * 10)
-      nodes.set(`${k}:${end}`, { id: `${k}:${end}`, lat, lon, tags: {} })
-    }
-    out.set(`${k + 1}`, { id: `${k + 1}`, nds: [`${k}:0`, `${k}:1`], tags })
-  })
-  return { nodes, ways: out, relations: new Map() }
-}
 /**
  * An empty OSM extract and `square`, which adds a closed way round the `side` m square from
  * (x, y), counter-clockwise, with `tags`, and returns its id.
@@ -50,9 +38,6 @@ const areaOsm = () => {
   }
   return { osm, square }
 }
-/** No clip: each way whole. */
-const whole = (pts: ReadonlyArray<V>) => [{ pts: [...pts], from: 0 }]
-
 test("extractRoads: each link folds into the class below and keeps its oneway; a main road's lanes give its width", () => {
   const roads = extractRoads(
     osmOf([

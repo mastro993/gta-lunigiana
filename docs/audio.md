@@ -370,7 +370,12 @@ Each class of sound behaves differently:
   one grid over the whole map's reaches had), each with the id piece index × 65536
   (`WATER_VERTICES`) + its first vertex. A query walks the cells south to north, west to east, each
   cell's reaches by id, and gives each reach once, though every tile round a seam holds it: the
-  whole map's order, so the levels sum in the order they always did. While a tile under the query's
+  whole map's order, so the levels sum in the order they always did. A tile grids only the reaches
+  a query that reads it can ask for: within 2 × 400 m + 4 cells of its region (`tileRegion`: its
+  square and those of the unlisted ones that read it), as a query's box spans at most a 400 m
+  disc's and a cell (`reachesIn` throws past that). A tile holds whole every river whose river
+  polygon comes near it, round Pontremoli the Magra and the Vara down to the sea, whose 17 × 34 km
+  of 32 m cells took 2.4 MB a tile. While a tile under the query's
   cells is not in memory, `reachesIn` reads none and answers false, and only the fountains and the
   Cascata are heard; within 600 m of the player that never happens, since the 400 m disc's cells
   reach at most 432 m out. A fountain stands on the ground `terrainAt` gives

@@ -407,8 +407,9 @@ spots, water beds and farms round Monzone and Cesena's start. The land cover is 
 (`coverAt` and `coverIndexAt` in `src/sim/map/cover.ts`: each tile holds its 500 × 500 cells,
 rasterised for that tile at build time), and `surfaceAt` (`src/sim/map/surface.ts`) buckets each
 tile's roads in 32 m cells the first time a query reaches it. The lookups are compact static grids
-(`staticGrid` in `src/sim/collide.ts`, item indices packed into one `Int32Array`, the fill's
-cursor let go once filled), the walls, trees
+(`staticGrid` in `src/sim/collide.ts`, item indices packed into one `Int32Array`, a bit per cell
+for whether it holds any and the lists of those that do, the fill's scratch let go once filled),
+the walls, trees
 and buildings one per tile on the whole map's lattice (`src/sim/map/lattice.ts`). A grid counts its
 cells from its items' lowest corner, but a lookup whose order the game draws on counts them from the
 region's anchor (`ANCHOR` in `src/sim/map/index.ts`): the traffic and walk edges round a point
@@ -503,7 +504,10 @@ walk, sorts it first:
   as the track 173044034 does at its 78° joint with the bridge 697036175: `underCut`; where a road
   at grade goes on in line (a turn under 30°) from a narrower one, no third road at the joint, it
   reaches behind the joint no farther than the narrower one, `behind`, so a widening starts at its
-  joint; both in `src/sim/map/ground-buckets.ts`, which builds the road segments the model reads),
+  joint; in front of a tunnel's mouth or a deck's end a road at grade over the approach's last
+  segment with no junction with it is another level, and a caller keeps the surface nearer its level,
+  `approachUnder`; all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
+  model reads),
   and bridge decks
   and tunnels kept to the level nearest the caller's previous height (with `verges`, a deck or a
   tunnel reaching out to its walkers' verges alongside it, and past its ends no farther along it
@@ -660,24 +664,28 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 
 With the map in tiles (production build served by `vite preview`, headless Chrome on an M-series
 Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each; the first row on 2026-12-09 with
+Pontremoli's part and the cuts below at `?seed=1`, standing at Pontremoli (`--at=-19758,23938`)
+232–233 MB and at Villafranca (`--at=-14425,14769`) 210–211 MB, on a production build with `gta`
+turned on in a copy of the snapshot, its first frame under a load average of 7–9, interleaved with
+the part's build before the cuts at 0.70–0.76 s and 273–276 MB; the second on 2026-12-09 with
 Comano's part at `?seed=1`, standing in Comano (`--at=42,14592`) 246 MB in two runs, at Passo del
 Lagastrello 236 MB and on Monte Alto 221 MB, on a production build with `gta` turned on in a copy
 of the snapshot, whose start reads 242–243 MB and 245 MB after a teleport back onto the start's own
 spot (a teleport holds about 3 MB more): the start holds the 245 MB check by 3 MB, and Comano stands
-1 MB over it; the second on 2026-12-08 with
+1 MB over it; the third on 2026-12-08 with
 Bagnone's part at `?seed=1`, standing at Bagnone (`--at=-10826,16999`) 232–233 MB and at Monte
 Sillara 214 MB, both on a production build with `gta` turned on in a copy of the snapshot, as
-Aulla's, within the 245 MB issue #22 allows; the second on 2026-11-21 with Sarzana's part at
+Aulla's, within the 245 MB issue #22 allows; the fourth on 2026-11-21 with Sarzana's part at
 `?seed=1`, 1,293,301 B of JS, interleaved with main's build, which has Aulla's
 part and neither the start's heap cuts below nor format version 7, at 0.46–0.48 s and 216 MB, and
 standing in Sarzana (`--at=-13599,-5397`, a production build with `gta` turned on in a copy of
-`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the third on
+`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the fifth on
 2026-11-21 with Aulla's part and the start's heap cuts below, interleaved with main's build before
 them, 0.52–0.55 s and 217 MB (format version 7, measured apart on main's code with `?seed=1`, five
 runs in turn against version 6, held the heap: 216–217 MB against 216 MB, first frame 0.50–0.55 s
-against 0.50–0.53 s); the fourth on 2026-11-07 with Fosdinovo's part and the global file in format
+against 0.50–0.53 s); the sixth on 2026-11-07 with Fosdinovo's part and the global file in format
 version 6 (an earlier build of it, its line still holding the graph, the lanes and the residents,
-measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the fifth on
+measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the seventh on
 2026-11-07 with the olive groves, against 0.39–0.40 s and 130–132 MB on the build before in turn
 (0.41 s and 130–131 MB on 2026-11-04 with Fivizzano's part, against 0.33–0.36 s and 89–90 MB for
 lucido alone); the lucido rows with the vectors in the tiles and in the global file measured in
@@ -686,6 +694,7 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 
 | Map | First frame | Slowest frame, p99 | JS heap after GC |
 |---|---|---|---|
+| Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano and Pontremoli, 293 tiles | 0.73–0.79 s | 16.8 ms, 16.8 ms | 206–207 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone and Comano, 255 tiles | 0.61–0.65 s | 16.8 ms, 16.8 ms | 242 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana and Bagnone, 220 tiles | 0.60–0.65 s | p99 16.8 ms | 230 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla and Sarzana, 190 tiles | 0.56–0.58 s | 16.8 ms, 16.8 ms | 209 MB |
@@ -698,17 +707,19 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 | Cesena, the vectors in the tiles | 0.35–0.37 s | 16.8 ms, 16.8 ms | 99–100 MB |
 | Cesena, the vectors in the global file | 0.36–0.37 s | 16.8 ms, 16.8 ms | 94–95 MB |
 
-Lunigiana holds 4 of its 255 tiles at the start, so the vectors of the other 251 stay on the server,
+Lunigiana holds 4 of its 293 tiles at the start, so the vectors of the other 289 stay on the server,
 and the start's four hardly change as parts join (2.08 MB before Fosdinovo's part, 2.10 MB since in
 format version 6; 1.75 MB with Aulla's part in version 7, 1.76 MB with Sarzana's and Bagnone's).
 What grows with the map at the start is what the game holds whole: the global file, which gunzips to
-15,912,546 B with Comano's part, its JSON line 2,082,088 B (the build prints the roads' attributes
-at 1,283 KB of it and the POIs at 432 KB; 15,145,031 B and 2,001,735 B with Bagnone's part, whose
-line held the roads' attributes 1.26 MB, the POIs 0.43 MB, the rail 0.14 MB and `MAP.derived` 0.09
-MB; 13,621,198 B and 1,850,520 B with Sarzana's part), and the chunk plan, 72,891 chunks (267 × 273
-over the box and its apron; 45,657 with Sarzana's part, and with Fosdinovo's part in format version
-6, 6,214,128 B, its line 2,639,642 B, the spawns 1.12 MB of it, the farms 0.46 MB, `MAP.derived`
-0.31 MB, the roads' attributes 0.29 MB and the lamps 0.28 MB, and 26,928 chunks, 19,584 before it;
+18,530,349 B with Pontremoli's part, its JSON line 2,427,812 B (the build prints the roads'
+attributes at 1,464 KB of it and the POIs at 498 KB; 15,912,546 B and 2,082,088 B with Comano's
+part, whose roads' attributes were 1,283 KB and POIs 432 KB; 15,145,031 B and 2,001,735 B with
+Bagnone's part, whose line held the roads' attributes 1.26 MB, the POIs 0.43 MB, the rail 0.14 MB
+and `MAP.derived` 0.09 MB; 13,621,198 B and 1,850,520 B with Sarzana's part), and the chunk plan,
+76,167 chunks (279 × 273 over the box and its apron; 72,891 (267 × 273) before Pontremoli's part
+widened the box west, 45,657 with Sarzana's part, and with Fosdinovo's part in format version 6,
+6,214,128 B, its line 2,639,642 B, the spawns 1.12 MB of it, the farms 0.46 MB, `MAP.derived` 0.31
+MB, the roads' attributes 0.29 MB and the lamps 0.28 MB, and 26,928 chunks, 19,584 before it;
 [Rendering](#rendering)). Fosdinovo's part took the file to 8,633,042 B gunzipped and its line to
 8,319,700 B (from 5,765,402 and 5,539,651 B; the graph 3.49 MB of the line, the lanes 1.52 MB), past
 the 8 MB issue #5 set for the map's JSON, which the game parses at load, so the graph, the lanes and
@@ -723,11 +734,12 @@ sections after the line and each tile's vector coordinates into a section after 
 Aulla's part the line was 892,288 B, the global file 7,690,080 B gunzipped (from 10,227,101 B) and
 the largest tile, −8_2, 499,103 B, and with Sarzana's the line is 1,850,520 B, the global file
 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B (2026-11-21), with Bagnone's 2,001,735
-B, 15,145,031 B and 562,885 B (2026-12-08), and with Comano's 2,082,088 B, 15,912,546 B and 562,801
-B (2026-12-09; [map.md](map.md#a-tile)). Cesena's 255 tiles cover its region and stream around the player, so its vectors are stored with the tiles and loaded only near the player. The production JS is 1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's
-part; 1,255,961 B on 2026-11-07, 1,237,029 B on 2026-11-04 with Fivizzano's part, 1,226,792 B before
-it, 1,224,715 B before the trees' species, 1,212,397 B with the vectors in the global file, about
-1.19 MB before the tiles).
+B, 15,145,031 B and 562,885 B (2026-12-08), with Comano's 2,082,088 B, 15,912,546 B and 562,801 B,
+and with Pontremoli's 2,427,812 B, 18,530,349 B and 584,448 B (2026-12-09; [map.md](map.md#a-tile)).
+Cesena's 255 tiles cover its region and stream around the player, so its vectors are stored with the tiles and loaded only near the player. The production JS is
+1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's part; 1,255,961 B on 2026-11-07,
+1,237,029 B on 2026-11-04 with Fivizzano's part, 1,226,792 B before it, 1,224,715 B before the
+trees' species, 1,212,397 B with the vectors in the global file, about 1.19 MB before the tiles).
 
 What the game builds at load from the whole map grows with every part as well: the road graph
 (250,830 nodes and 255,177 edges on Lunigiana with Bagnone's part, 223,264 and 227,447 with
@@ -759,7 +771,37 @@ them is the build before to the byte. On the dev server the 40 m/s drive along t
 with no frame over 30 ms, where main's build had one of 50 ms about 100 s in, off the seams, in
 both; the heap at its end was 186 MB against 243–244 MB. Standing in Aulla (`--at=-12975,5867`, dev
 build, two runs each) it is 185–186 MB against 242 MB. Sarzana's part, on top of them, takes the
-heap at the start to 209 MB (the table's second row), under the 216 MB of main's build without them.
+heap at the start to 209 MB (the table's fourth row), under the 216 MB of main's build without them.
+
+Pontremoli's part (issue #24) took the heap after GC to 274 MB at the start, 321–323 MB standing at
+Pontremoli and 285 MB at Villafranca (`?seed=1`, three runs each on 2026-12-09, a production build
+with `gta` turned on), past the 245 MB check everywhere. Heap snapshots put the start's growth in
+the whole map's grids and tables, and Pontremoli's 47 MB over it in the water its tiles hold whole.
+Three cuts, each answering exactly as before, took it to the table's first row:
+
+- `staticGrid` keeps a bit per cell for whether it holds any item and the lists of those that do,
+  where it kept a list start per cell: 4.8 MB a grid over Lunigiana's box at 32 m cells, 54 MB over
+  the game's grids, most of their cells empty. The bits, a count of held cells per 32 and the held
+  cells' starts give each query the same items in the same order: 274 → 226 MB at the start, 322 →
+  274 MB at Pontremoli, 285 → 237 MB at Villafranca.
+- A tile holds whole every river whose river polygon comes near it, so each of Pontremoli's holds
+  the Magra, the Vara and their tributaries 34 km down to the sea (10.7k reaches). The sound gridded
+  them all over their 17 × 34 km box (2.4 MB of cells a tile, [audio.md](audio.md)), and the water's
+  lookups bucketed them all, with a river polygon's surface keeping every reach and edge of the
+  tile alive ([water.md](water.md)). Each now keeps only what a lookup reading the tile can ask
+  for (`tileRegion`, `placeRegion` in `src/sim/map/tiles.ts`): 274 → 251 MB at Pontremoli, 237 →
+  228 MB at Villafranca.
+- `route.ts` copied each model's baked lane offsets into a table over every edge and direction, 5.1
+  MB a model, while `MAP.lanes` kept them too; one table from edge to its place among the traffic
+  edges reads them from `MAP.lanes` for every model: 225 → 206 MB at the start, 251 → 232 MB at
+  Pontremoli, 228 → 210 MB at Villafranca.
+
+On the dev server (`pnpm exec vite`, the same three spots, three runs each) the heap went from 294,
+341–343 and 304–306 MB to 223, 249–250 and 227 MB. The first frame came 0.02–0.03 s later
+(interleaved runs; CPU profiles of four loads put 15–30 ms more in building and asking the grids
+and the lane table), after `cellIndex` built the held cells a word at a time and `allowsModel` read
+an edge's slot once; the map build's files are the same to the byte. `graph.nodes` and `graph.edges`, still an object
+per node and per edge, and `graph.adjacency`, an array per node, hold 41 MB of the rest.
 
 ## Host loop
 
@@ -910,16 +952,19 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   vectors merged), so `tilesOver` names those for a box over it, and `isResidentAt` there answers
   whether they are all in memory. The coarse grid holds the same ground and cover there, so a host
   that falls back to it while they are not finds what the tiles give. Cesena lists every tile of its
-  box. Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone and Comano,
-  lists 255 of its box's 324 (i −12…5, j −5…12), with three notches of 69 tiles: 26 in an L, the 11
-  at i −5…5 for j −5, along the box's south edge east of Sarzana's part, and the 15 at i 3…5 for j
-  −4…0, east of lucido's south half and south of Fivizzano's part, 30 in the block of rows j 7…12
-  west of Bagnone's part, i −12…−8, and 13 in an L east and north of Comano's part, i 5 for j 7…11
-  and row j 12 for i −2…5 (220 of 324 before Comano's part, whose third notch was i −2…5 for j 7…12,
-  104 tiles in all; 190 of 216 before Bagnone's part, whose rectangle took the box's top from y
-  13000 to 26000; 153 of 198 before Sarzana's part, whose rectangle fills the old south-west notch,
-  i −12…−7 for j −4…0, and adds the row j −5 west of i −5; 102 of 132 before Aulla's part, whose
-  rectangle fills the old north-west notch, i −6…−4 for j 2…6).
+  box. Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano and
+  Pontremoli, lists 293 of its box's 342 (i −13…5, j −5…12), with five notches of 49 tiles: the 10
+  at i −13 for j −5…4, west of Sarzana's and Aulla's parts, 26 in an L (the 11 at i −5…5 for j −5,
+  along the box's south edge east of Sarzana's part, and the 15 at i 3…5 for j −4…0, east of
+  lucido's south half and south of Fivizzano's part) and 13 in an L east and north of Comano's part,
+  i 5 for j 7…11 and row j 12 for i −2…5 (255 of 324 before Pontremoli's part, whose rectangle (x
+  −24700…−13500, y 11900…26000) filled the block of rows j 7…12 west of Bagnone's part, i −12…−8, 30
+  tiles, added i −13 for j 5…12 and moved the box's west edge from i −12 to −13; 220 of 324 before
+  Comano's part, whose third notch was i −2…5 for j 7…12, 104 tiles in all; 190 of 216 before
+  Bagnone's part, whose rectangle took the box's top from y 13000 to 26000; 153 of 198 before
+  Sarzana's part, whose rectangle fills the old south-west notch, i −12…−7 for j −4…0, and adds the
+  row j −5 west of i −5; 102 of 132 before Aulla's part, whose rectangle fills the old north-west
+  notch, i −6…−4 for j 2…6).
 - **`ready(player, extra)`**: whether every listed tile a step reads round the player, and round
   `extra` when given, is in memory; `main.ts` pauses the game while it is not ([Host
   loop](#host-loop)).
@@ -1852,7 +1897,8 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   stand its white barrier housing (the TD96/2's 0.6 m box) on the traffic's side of the arm's
   plane, the arm hinged on its face, the road light's black back plate between the arm and the
   lens with a hood over it, on a grey pole, and one grey equipment cabinet per box; all 1.59 m or
-  more off every track centreline. A foot crossing gets the panel and rails only.
+  more off every track centreline. A foot crossing, and a box over track no line runs (a yard's siding
+  or loop alone: the record names no line), gets the panel and rails only.
 - **Tunnel portals**, at each end of a tunnel piece that no other tunnel piece carries on and that
   is not within 0.5 m of the play area's edge, where the line runs on past it (`outlineDistance`;
   8 on this map): a stone face wall 10 m wide and 7.5 m over the rail head with a cornice, the
@@ -1884,7 +1930,12 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   middle, 2.1–2.6 m up. The track-side edge is found along the normal from the platform's axis (the
   line its top follows), within 25 m of it (`EDGE_REACH` in `src/render/stations.ts`), across a
   station's other tracks: Santo Stefano di Magra's platform by its loop stands 17–20 m from that
-  line, and got neither board nor lamps while the search stopped at 15 m.
+  line, and got neither board nor lamps while the search stopped at 15 m. The platform's side of
+  its axis is where it first lies out from it at that point (a long platform on the outside of a bend
+  has the middle of its rim across the axis: Pontremoli's 307 m platform, 5.9 m wide beside a line
+  that bows 20 m, got neither board nor lamps), and a board stands no more than half the platform's
+  width back from the edge, so Villafranca-Bagnone's west strip (329 m², 1.15 m wide on average)
+  has one.
 - **Canopies** come from the map alone: a station's building (the first station-style building of
   its name, which the global file keeps a copy of: `MAP.derived.stations`) gets a flat grey metal
   canopy like Gragnola's along its wall facing the track where a
@@ -1901,12 +1952,15 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   is not drawn: the CTR maps canopies (code 0208, 653 over the sheets, one 7.5 m
   from Monzone's building), but the map keeps no canopy yet (`ctr.ts`).
 - **Platform lamps** (`platformLamps`): a grey pole every 18 m along each platform people wait on,
-  1 m in from its track-side edge, clear of its name board and 1.5 m from a canopy, the lantern
+  1 m in from its track-side edge (as far in as 0.3 m from its far side on a platform under 1.3 m wide, and none under
+  1.0 m: the bracket would hang the lantern into a train's width; Villafranca-Bagnone's west strip is 1.15 m wide on
+  average), clear of its name board and 1.5 m from a canopy, the lantern
   4 m over the top on the same 0.6 m bracket as a wall lamp, reaching toward the track. They join
   the street lamps (`streetLamps()`), so the glow and the light pool read one list: 241 on this
   map, 67 at Aulla Lunigiana, 60 at Santo Stefano di Magra, 45 at Vezzano Ligure, 22 at Sarzana, 10
   at Minucciano-Pieve-Casola, 8 at each of Monzone, Equi Terme and Gragnola, 6 at
-  Fivizzano-Gassano, 4 at Arcola and 3 at Fivizzano-Rometta-Soliera (2026-11-22, each counted at
+  Fivizzano-Gassano, 4 at Arcola and 3 at Fivizzano-Rometta-Soliera (2026-11-22; with Pontremoli's part 333, 43 of
+  them at Pontremoli, 21 at Villafranca-Bagnone and 14 at Filattiera, 2026-12-09; each counted at
   its nearest station; 40 on 2026-11-07, with Fosdinovo's part, all at the five from
   Minucciano-Pieve-Casola to Fivizzano-Gassano, as many each as now; 24 on lucido alone).
 - **Near the chunk only.** A chunk's tests ask only what is near them: the boxes are bucketed by
@@ -2515,22 +2569,23 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   wide by class (`OVERVIEW_MIN`: 3 motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the
   network reads; both paint the roads narrowest class first, so the main roads lie on top at
   junctions and overpasses. Its look is that of a map about 820 CSS px on its long side, painted at
-  5 overview pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`; 3953 × 4047 px for
-  Lunigiana, 8.50 MB (7.72 MB before Comano's part), its long side north to south again with
-  Bagnone's part (4096 × 2613 px, 6.94
-  MB, east to west, before it; 4096 × 2392 px, 5.18 MB, before Sarzana's; 4096 × 3540 px, 5.56 MB,
-  before Aulla's; 3410 × 4096 px, 4.65 MB, before Fosdinovo's), and 4000 × 4000 px for Cesena, 4.76
-  MB), and it is drawn scaled to the fit and smoothed (`imageSmoothingQuality` "high"). So its lines
-  are as wide as the live paint drew them before the overview on a map that long, and scale with the
-  map elsewhere: 0.73 times as wide in a 1280 × 720 window (the map 586 px wide and 600 px tall;
+  5 overview pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`; 4046 × 3954 px for
+  Lunigiana, 9.85 MB (3953 × 4047 px and 8.50 MB before Pontremoli's part, 7.72 MB before Comano's),
+  its long side east to west again with Pontremoli's part, north to south from Bagnone's to
+  Pontremoli's, Bagnone's (4096 × 2613 px, 6.94 MB, east to west, before it; 4096 × 2392 px, 5.18
+  MB, before Sarzana's; 4096 × 3540 px, 5.56 MB, before Aulla's; 3410 × 4096 px, 4.65 MB, before
+  Fosdinovo's), and 4000 × 4000 px for Cesena, 4.76 MB), and it is drawn scaled to the fit and
+  smoothed (`imageSmoothingQuality` "high"). So its lines are as wide as the live paint drew them
+  before the overview on a map that long, and scale with the map elsewhere: 0.76 times as wide in a
+  1280 × 720 window (the map 614 px wide and 600 px tall; 0.73 and 586 px before Pontremoli's part,
   1.15 times and 941 px wide with Sarzana's part, 1.25 and 1,027 px before it, 0.85 and 694 px
-  before Aulla's), 1.17 times in a 1920 × 1080 one (938 × 960 px; 1.84 and 1,505 px wide with
-  Sarzana's part, 2.00 and 1,644 px before it) and 0.33 times on an 844 × 390 phone (264 × 270 px;
-  0.52 and 423 px, then 0.56 and 462 px), antialiased where the live paint drew them crisp at screen
+  before Aulla's), 1.21 times in a 1920 × 1080 one (982 × 960 px; 1.17 and 938 px before
+  Pontremoli's part, 1.84 and 1,505 px wide with Sarzana's part, 2.00 and 1,644 px before it) and
+  0.34 times on an 844 × 390 phone (276 × 270 px; 0.33 and 264 px before Pontremoli's part, 0.52 and
+  423 px, then 0.56 and 462 px), antialiased where the live paint drew them crisp at screen
   resolution. The overview downloads the first time M opens (a failed download is tried again at the
   next opening), is decoded with `createImageBitmap` at each opening and released when the map
-  closes (`overviewBitmap`): decoded, Lunigiana's holds about 64 MB (3953 × 4047 × 4 B; 43 MB with
-  Sarzana's part) and Cesena's 64 MB. In headless Chrome with Metal on an M-series Mac, lucido's
+  closes (`overviewBitmap`): decoded, Lunigiana's holds about 64 MB (4046 × 3954 × 4 B, as 3953 × 4047 × 4 B before Pontremoli's part; 43 MB with Sarzana's part) and Cesena's 64 MB. In headless Chrome with Metal on an M-series Mac, lucido's
   alone (3195 × 4096 px, 3.06 MB) took about 10 ms to fetch from a local server, 57–64 ms to decode
   (Cesena's 90 ms) and 18–29 ms to draw scaled (71 ms the first time). The frame, the labels, the
   north arrow, the scale bar and the player are painted live at screen resolution over it. It names
@@ -2539,8 +2594,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   name within 1 km (`SAME_PLACE`) are one (OSM's two Argigliano nodes, 198 m apart), farther apart
   two (Sarzana's village Castello, Bagnone's hamlet 21.1 km from it and Comano's 11.4 km east of
   Bagnone's, and Aulla's Groppo and
-  Bagnone's: once per name, the hamlet's lower OSM id had taken the village's label). Lunigiana's
-  412, 5 towns, 50 villages, 333 hamlets and 24 peaks (383, 5, 50, 307 and 21 before Comano's part;
+  Bagnone's: once per name, the hamlet's lower OSM id had taken the village's label). Lunigiana's 520, 6 towns, 58 villages, 430 hamlets and 26 peaks (412, 5, 50, 333 and 24 before Pontremoli's part; 383, 5, 50, 307 and 21 before Comano's;
   322, 5, 49, 251 and 17 before Bagnone's;
   257, 2, 25, 215 and 15 before Sarzana's; 156, 1, 16, 125 and 14 before Aulla's; 116, 1, 11, 93 and
   11 before Fosdinovo's). A peak is named only inside its own landmark's disc (`PLACES` in
@@ -3334,8 +3388,7 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     6,000 points at four reaches, and the farms' ground checks and buildings near 20,000 points and
     every farm (half of the random points within 40 m of a seam), as one 64 m broad phase over the
     whole map's buildings gives them, and each farm's building read at its baked centre the one its
-    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 255 of its box's 324, i −12…5
-    and j −5…12, south to north then west to east, each with a file and the notches' 69 with none)
+    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 293 of its box's 342, i −13…5 and j −5…12, south to north then west to east, each with a file and the notches' 49 with none)
     and its lowest and highest nodes, each wall and tree in its tile and no wall reaching past
     `walls.reach`, `heightAt`, `terrainZ` and `coverAt` bit for bit as the whole heightmap and land
     cover give them (in a notch the nearest listed node and cell; at points read in every tile of
@@ -3375,9 +3428,7 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     wall, and corner of the map; `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
     their checks over every chunk (`trees.map-test.ts` also the beech's share of the woods' trees in
     each band of height within 10 points of the forest inventory's,
-    [map.md](map.md#known-data-limitations)), `rail.map-test.ts`'s every one of the 72,891 chunks
-    (267 × 273 over the box and its apron; 45,657 with Sarzana's part, 39,627 before it) built from
-    the pieces of all 255 tiles, handed in reverse key order, against its cut of the whole build of
+    [map.md](map.md#known-data-limitations)), `rail.map-test.ts`'s every one of the 76,167 chunks (279 × 273 over the box and its apron; 72,891 before Pontremoli's part, 45,657 with Sarzana's part, 39,627 before it) built from the pieces of all 293 tiles, handed in reverse key order, against its cut of the whole build of
     every tile's vectors joined (`chunk-cut.ts`), `rail.test.ts`'s checks over every crossing and
     tunnel mouth, and both rails drawn every metre of every drawn run out of a tunnel, where the
     trains ride (`checkDrawnRuns` in `rail-checks.ts`, 3,196 points: it failed on all three maps

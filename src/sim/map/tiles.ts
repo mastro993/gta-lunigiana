@@ -95,6 +95,8 @@ export interface Tile {
   readonly vectors: TileVectors
 }
 const tiles: Array<Tile | undefined> = Array.from({ length: slots })
+/** The slot each place stands for: a tile's own, an unlisted one's for the vectors merged round it (`placeAt`). */
+const slotOfPlace = new WeakMap<Pick<Tile, "vectors">, number>()
 
 /** Throws for tile `key` stamped with build hash `hash` when that is not the map's. */
 const ofThisBuild = (key: string, hash: string): void => {
@@ -111,7 +113,10 @@ export const provideTile = (file: Uint8Array): void => {
     s = slotOf(data.i, data.j)
   ofThisBuild(key, data.hash)
   if (s < 0 || listed[s] !== 1) throw new Error(`map tile ${key} is not on this map`)
-  tiles[s] ??= { data, vectors: data.vectors }
+  if (tiles[s] !== undefined) return
+  const tile = { data, vectors: data.vectors }
+  slotOfPlace.set(tile, s)
+  tiles[s] = tile
 }
 
 /**
@@ -320,6 +325,50 @@ around.forEach((list, s) => {
   for (const t of list) reading[t]!.push(s)
 })
 
+/** A box [minX, minY, maxX, maxY], m, its sides ±Infinity where it reaches out past the listed range's. */
+export type Region = readonly [number, number, number, number]
+
+/** Slot `s`'s square, reaching out past the range's sides: a lookup out there reads the slot at the side (`indexOf`). */
+const squareOf = (s: number): Region => {
+  const i = iOf(s),
+    j = jOf(s)
+  return [
+    i === range.i0 ? -Infinity : i * TILE,
+    j === range.j0 ? -Infinity : j * TILE,
+    i === range.i1 ? Infinity : (i + 1) * TILE,
+    j === range.j1 ? Infinity : (j + 1) * TILE,
+  ]
+}
+
+/** The slot `place` stands for (`slotOfPlace`); a place no lookup here gave throws. */
+const placeSlot = (place: Place): number => {
+  const s = slotOfPlace.get(place)
+  if (s === undefined) throw new Error("map: a place no tile lookup gave")
+  return s
+}
+
+/**
+ * Where the lookups at a point read `place` (`placeAt`): its tile's square, or the unlisted one's
+ * it merges the vectors round; past the range's sides, out to infinity. What a lookup builds from a
+ * place (`derived`) need hold nothing a point there cannot reach.
+ */
+export const placeRegion = (place: Place): Region => squareOf(placeSlot(place))
+
+/**
+ * Where the lookups over a box read `tile` (`tilesOver`, `eachTile`): the box of its square and
+ * those of the unlisted ones that read it (`around`), past the range's sides out to infinity. A
+ * box that reads the tile meets it.
+ */
+export const tileRegion = (tile: Tile): Region => {
+  const s = placeSlot(tile)
+  let [x0, y0, x1, y1] = squareOf(s)
+  for (const t of reading[s]!) {
+    const [a, b, c, d] = squareOf(t)
+    ;[x0, y0, x1, y1] = [Math.min(x0, a), Math.min(y0, b), Math.max(x1, c), Math.max(y1, d)]
+  }
+  return [x0, y0, x1, y1]
+}
+
 /** The features of `layers` (any order) as one layer: each once, in the whole map's order. */
 const mergedLayer = <T>(layers: ReadonlyArray<Layer<T>>): Layer<T> => {
   const byId = new Map<number, T>()
@@ -337,8 +386,10 @@ const mergedLayer = <T>(layers: ReadonlyArray<Layer<T>>): Layer<T> => {
 export const placeAt = (x: number, y: number): Place => {
   const s = slotOf(indexOf(x / cell, range.i0, range.i1), indexOf(y / cell, range.j0, range.j1))
   if (listed[s] === 1) return tileAt(iOf(s), jOf(s))
+  const here = notches[s]
+  if (here !== undefined) return here
   const near = around[s]!.map((t) => tileAt(iOf(t), jOf(t)).vectors)
-  return (notches[s] ??= {
+  const place: Place = {
     vectors: {
       roads: mergedLayer(near.map((v) => v.roads)),
       buildings: mergedLayer(near.map((v) => v.buildings)),
@@ -346,7 +397,9 @@ export const placeAt = (x: number, y: number): Place => {
       areas: mergedLayer(near.map((v) => v.areas)),
       barriers: mergedLayer(near.map((v) => v.barriers)),
     },
-  })
+  }
+  slotOfPlace.set(place, s)
+  return (notches[s] = place)
 }
 
 /** Scratch for `eachTile`: the slots it visited for the unlisted ones in the box. */

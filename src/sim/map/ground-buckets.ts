@@ -1,14 +1,15 @@
 /**
  * The ground model's roads (`./ground-model.ts`): each road's segments with what its class, width and
  * kind make of them, in 16 m buckets, and the rules of where a road at grade's surface stops short of
- * its round ends (under a deck's end, behind a joint where it widens). The model builds them from the
+ * its round ends (under a deck's end, behind a joint where it widens) and where it stops over another
+ * (a tunnel's approach in front of its mouth). The model builds them from the
  * roads an adapter hands it, so every adapter blends the same segments in the same order.
  *
  * @module map/ground-buckets
  */
 import { segD2 } from "../collide.ts"
-import { addToBuckets, type Buckets, emptyBuckets } from "./buckets.ts"
-import { footReach, ROAD_LIFT, ROAD_PAD, roadClassOf } from "./kinds.ts"
+import { addToBuckets, bucketItems, type Buckets, emptyBuckets } from "./buckets.ts"
+import { footReach, HALO, ROAD_LIFT, ROAD_PAD, roadClassOf } from "./kinds.ts"
 
 /** A road as the ground reads it: its index in the map's road list, its line (flat points, its profile per vertex) and what its class, width and kind make of it. */
 export interface GroundRoad {
@@ -36,6 +37,26 @@ interface Joint {
   readonly reach: number
 }
 
+/**
+ * A tunnel's mouth or a deck's end (x, y) where a road at grade runs onto it, and that approach's
+ * last segment in front of it: its way out (ux, uy, a unit), its length, its
+ * half-width to its surface's edge (its half and ROAD_PAD), its other end (px, py), its profile at
+ * the mouth and at that end (za, zb) and its surface's lift over it.
+ */
+interface Hold {
+  readonly x: number
+  readonly y: number
+  readonly ux: number
+  readonly uy: number
+  readonly len: number
+  readonly half: number
+  readonly px: number
+  readonly py: number
+  readonly za: number
+  readonly zb: number
+  readonly lift: number
+}
+
 /** A road's segment as the ground reads it (`groundBuckets`). */
 export interface RoadSegment {
   readonly ax: number
@@ -59,6 +80,8 @@ export interface RoadSegment {
   readonly cut: number
   /** The joints of a road at grade where it widens within `half` of this segment (`behind`); none for most. */
   readonly joints: ReadonlyArray<Joint>
+  /** The tunnels' approaches in front of their mouths this road at grade may stand over on another level (`approachUnder`); none for most. */
+  readonly holds: ReadonlyArray<Hold>
 }
 
 /** Road segments in the ground model's buckets, made by `groundBuckets` only. */
@@ -79,6 +102,9 @@ interface Vertex {
 
 /** No joints: a segment's `joints` but near a widening. */
 const NONE: ReadonlyArray<Joint> = []
+
+/** No holds: a segment's `holds` but near a tunnel's mouth. */
+const UNHELD: ReadonlyArray<Hold> = []
 
 /**
  * Roads' segments in 16 m buckets by their carriageway's box, or a bridge's or tunnel's out to its
@@ -135,6 +161,69 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
   /** Whether a bridge's deck ends at road `road`'s vertex `k`. */
   const deckEnd = (road: GroundRoad, k: number) =>
     vertexAt(road.pts, k)!.ends.some((e) => e.road.bridge === true)
+  // Where a road at grade ends at a tunnel's or a deck's end: the approach's last segment, in front
+  // of it (`approachUnder`), in buckets by the box it covers.
+  const holds = emptyBuckets<Hold>(BUCKET)
+  for (const road of roads) {
+    if (road.bridge === true || road.tunnel === true) continue
+    const n = road.z.length - 1
+    for (const k of [0, n]) {
+      if (
+        !vertexAt(road.pts, k)!.ends.some((e) => e.road.tunnel === true || e.road.bridge === true)
+      )
+        continue
+      const x = road.pts[2 * k]!,
+        y = road.pts[2 * k + 1]!,
+        next = k === 0 ? 1 : n - 1,
+        px = road.pts[2 * next]!,
+        py = road.pts[2 * next + 1]!,
+        l = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y))
+      if (l === 0) continue
+      const hold = {
+        x,
+        y,
+        ux: (px - x) / l,
+        uy: (py - y) / l,
+        len: l,
+        half: road.w / 2 + ROAD_PAD,
+        px,
+        py,
+        za: road.z[k]!,
+        zb: road.z[next]!,
+        lift: ROAD_LIFT[roadClassOf(road)],
+      }
+      const ex = x + hold.ux * hold.len,
+        ey = y + hold.uy * hold.len
+      addToBuckets(
+        holds,
+        hold,
+        Math.min(x, ex) - hold.half,
+        Math.min(y, ey) - hold.half,
+        Math.max(x, ex) + hold.half,
+        Math.max(y, ey) + hold.half,
+      )
+    }
+  }
+  /** Whether road `road` has a vertex at (x, y). */
+  const through = ({ pts }: GroundRoad, x: number, y: number) => {
+    for (let k = 0; k + 1 < pts.length; k += 2) if (pts[k] === x && pts[k + 1] === y) return true
+    return false
+  }
+  /**
+   * The holds whose approach road at grade `road`'s segment with box (x0, y0, x1, y1) may reach
+   * over, where it meets the approach at neither end of its last segment: a road crossing over the
+   * bore at grade, or along the cutting's top (`approachUnder`).
+   */
+  const holdsOver = (road: GroundRoad, x0: number, y0: number, x1: number, y1: number) => {
+    if (holds.lists.size === 0) return UNHELD
+    let out: Array<Hold> | undefined
+    for (let bx = Math.floor(x0 / BUCKET); bx <= Math.floor(x1 / BUCKET); bx++)
+      for (let by = Math.floor(y0 / BUCKET); by <= Math.floor(y1 / BUCKET); by++)
+        for (const h of bucketItems(holds, bx, by))
+          if (out?.includes(h) !== true && !through(road, h.x, h.y) && !through(road, h.px, h.py))
+            (out ??= []).push(h)
+    return out ?? UNHELD
+  }
   let last = -1
   for (const road of roads) {
     if (road.index <= last) throw new Error(`ground: road ${road.index} after ${last}`)
@@ -171,6 +260,15 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
         foot: lifted ? verge : 0,
         cut: (k === 0 ? cut & 1 : 0) | (k + 1 === n ? cut & 2 : 0),
         joints: joints.length === 0 ? NONE : joints,
+        holds: lifted
+          ? UNHELD
+          : holdsOver(
+              road,
+              Math.min(ax, bx) - half,
+              Math.min(ay, by) - half,
+              Math.max(ax, bx) + half,
+              Math.max(ay, by) + half,
+            ),
       }
       const reach = Math.max(s.half, s.foot)
       addToBuckets(
@@ -202,6 +300,44 @@ export const behind = (s: RoadSegment, x: number, y: number): boolean => {
     if (dx * j.ux + dy * j.uy < 0 && dx * dx + dy * dy > j.reach * j.reach) return true
   }
   return false
+}
+
+/**
+ * The profile of the approach to a tunnel's mouth or a deck's end, abeam its last segment (`Hold`),
+ * that road at grade `s` reaches over at (x, y) meeting it at neither end of that segment, m a.s.l.,
+ * and its surface's lift; else undefined. Such a road runs on another level than the approach (on a
+ * cutting's bank, over a bore, beside a ramp onto a deck), and the ground model keeps whichever of
+ * the two lies nearer a caller's level, as it keeps a deck (`groundZ`). The unclassified 81987566
+ * runs along the top of the SS62's cutting 7 m over it and crosses over its 5.2 m bore 697287834 3 m
+ * past its mouth at (−19673, 24212): its carriageway reached over the 10.4 m approach's last 15 m,
+ * the ground there blended the two, and a driver's level beside the bore crept from 235.8 to 239.6
+ * m, onto the road over it. Held only as far as the grid's hold round the mouth (`MOUTH`, 5.66 m, in
+ * src/tools/grid-claims.ts), it stepped down 1.6 m there. By Pontremoli's station the oneways
+ * 215519481 and 542097006 climb beside the SS62 (12 m wide, 2 m lower) onto Via Ai Cappuccini's
+ * bridge 285979342, whose west end lies inside its carriageway: the blend kept a car's wheels 0.89 m
+ * under the deck's top as they came onto it. Only within HALO of the deck's end or the mouth: a
+ * tile holds the bridge or the tunnel there, so the game's tiles read the rule as the whole map does
+ * (the A12's twin carriageways' 64 m and 80 m last segments onto their decks at (−17560, −2030)
+ * reach into the tile north of y −2000, which holds one deck's end and not the other's).
+ */
+export const approachUnder = (
+  s: RoadSegment,
+  x: number,
+  y: number,
+): { readonly z: number; readonly lift: number } | undefined => {
+  for (const h of s.holds) {
+    const dx = x - h.x,
+      dy = y - h.y,
+      along = dx * h.ux + dy * h.uy
+    if (
+      along >= 0 &&
+      along <= h.len &&
+      Math.abs(dx * h.uy - dy * h.ux) <= h.half &&
+      dx * dx + dy * dy <= HALO * HALO
+    )
+      return { z: h.za + ((h.zb - h.za) * along) / h.len, lift: h.lift }
+  }
+  return undefined
 }
 
 /** Whether (x, y) lies abeam segment `s`, at most `reach` m off it: between its ends, never round them. */

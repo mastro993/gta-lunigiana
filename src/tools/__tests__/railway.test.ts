@@ -111,6 +111,35 @@ test("stationsOf spans a station's platforms beside the line and its stop nodes,
   ])
 })
 
+// Regression: Pontremoli's 307 m platform, 5.9 m wide beside a line that bows 20 m, got the side across the line: its station's side
+// was where the middle of its ring lies, which for a long platform on the outside of a bend is across the line.
+test("stationsOf puts a long platform on the outside of a bend on the side it lies", () => {
+  const ys = [0, 50, 100, 150, 200, 250, 300]
+  const bow = (y: number) => 20 * (1 - ((y - 150) / 150) ** 2)
+  const bent = findLines([piece(ys.flatMap((y) => [bow(y), y]))], () => true)
+  // East of a line running north is its right: side 1.
+  const stations = stationsOf(
+    bent,
+    [
+      {
+        rings: [
+          [
+            ...ys.flatMap((y) => [bow(y) + 2, y]),
+            ...ys.toReversed().flatMap((y) => [bow(y) + 7.7, y]),
+          ],
+        ],
+        name: "Pontremoli",
+        area: 1700,
+      },
+    ],
+    [],
+  )
+  assert.deepEqual(
+    stations.map((s) => s.side),
+    [1],
+  )
+})
+
 test("terminiOf keys a route's end by its shipped point, on the pieces of the way it comes in on that end there", () => {
   const v = (x: number, y: number, id?: string) => (id === undefined ? { x, y } : { x, y, id })
   // Way 7 ends at stop "t" (its second piece runs on from it); way 8 runs through "u" inside a piece.

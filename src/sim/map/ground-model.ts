@@ -18,6 +18,7 @@ import {
   BUCKET,
   type GroundRoad,
   groundBuckets,
+  approachUnder,
   type RoadBuckets,
   type RoadSegment,
   underCut,
@@ -177,8 +178,10 @@ export const groundModel = (data: GroundData) => {
    * Where an actor at (x, y) stands, m a.s.l. On a platform the ground is its top (`platformTop`), or
    * the terrain where that stands higher (the back of Monzone's north platform rises to the street);
    * elsewhere the terrain. At-grade roads are part of the ground (one ending where its line carries
-   * on as a bridge's deck stops there under the deck, `underCut`, and one widening at a joint in line
-   * with a narrower one reaches behind the joint only as far as the narrower one does, `behind`):
+   * on as a bridge's deck stops there under the deck, `underCut`, one widening at a joint in line
+   * with a narrower one reaches behind the joint only as far as the narrower one does, `behind`, and
+   * one reaching over a tunnel's approach in front of its mouth on another level, with no junction
+   * with it, stops there where the approach's surface lies nearer `near`, `approachUnder`):
    * where several overlap (a junction), their surfaces blend, each weighted by the square of how deep
    * inside its carriageway the point is, so the ground stays continuous where their profiles disagree
    * (by up to a few metres); then the higher of that and the platform or terrain. Bridge decks and
@@ -204,9 +207,15 @@ export const groundModel = (data: GroundData) => {
       if (s.lifted) continue
       const { d2, t } = segDist2(x, y, s.ax, s.ay, s.bx, s.by)
       if (d2 > s.half * s.half || behind(s, x, y) || underCut(s, x, y, segments)) continue
+      const h = roadZ(s.za + (s.zb - s.za) * t, x, y, s.lift, false)
+      const under = near === undefined ? undefined : approachUnder(s, x, y)
+      if (under !== undefined && near !== undefined) {
+        const own = roadZ(under.z, x, y, under.lift, false)
+        if (Math.abs(own - near) < Math.abs(h - near)) continue
+      }
       const depth = s.half - Math.sqrt(d2),
         weight = depth * depth + 1e-9
-      sum += weight * roadZ(s.za + (s.zb - s.za) * t, x, y, s.lift, false)
+      sum += weight * h
       weights += weight
     }
     if (weights > 0) best = Math.max(best, sum / weights)

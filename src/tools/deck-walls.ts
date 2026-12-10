@@ -196,16 +196,15 @@ const wallsOf = (
     const first = d.segs[0],
       last = d.segs.at(-1)
     if (first === undefined || last === undefined) continue
-    ends.set(`${first.ax},${first.ay}`, {
-      x: first.ax,
-      y: first.ay,
-      top: first.za,
-      ux: first.ux,
-      uy: first.uy,
-    })
-    const bx = lines[d.road]!.pts.at(-2)!,
-      by = lines[d.road]!.pts.at(-1)!
-    ends.set(`${bx},${by}`, { x: bx, y: by, top: last.zb, ux: -last.ux, uy: -last.uy })
+    // Decks ending at one node (a road bridge and the sidewalks' bridges drawn beside it, 0.7 m
+    // higher): the end is the lowest's, as every body that walks onto any of them from the road
+    // meets the walls under it.
+    const end = (x: number, y: number, top: number, ux: number, uy: number) => {
+      const key = `${x},${y}`
+      if ((ends.get(key)?.top ?? Infinity) > top) ends.set(key, { x, y, top, ux, uy })
+    }
+    end(first.ax, first.ay, first.za, first.ux, first.uy)
+    end(lines[d.road]!.pts.at(-2)!, lines[d.road]!.pts.at(-1)!, last.zb, -last.ux, -last.uy)
   }
   const meeting = segIndex<{ readonly road: number; readonly end: End }>()
   roads.forEach((r, i) => {
@@ -269,6 +268,7 @@ const wallsOf = (
     if (nodesUnder(low).length === 0) continue
     // The cluster's deck nearest (x, y), and the top of the lowest one whose walls reach it (else
     // the nearest's), m a.s.l.: a wall there stands under it, so nobody on any deck over it meets it.
+    // A wall within a meeting road's walkers' reach of a deck's end stands under that end's top as well (`levelled`).
     const nearest = (x: number, y: number) => {
       let best = Infinity,
         top = Infinity,
@@ -305,8 +305,14 @@ const wallsOf = (
         band = false
       for (let q = 0; q <= n; q++) {
         const x = ax + ((bx - ax) * q) / n,
-          y = ay + ((by - ay) * q) / n,
-          t = nearest(x, y).top
+          y = ay + ((by - ay) * q) / n
+        let t = nearest(x, y).top
+        // Where a road meets a deck's end, its walkers keep to its verges as far out as `onto` reaches
+        // (as `open` reads): a wall there stands under that end's top too, though the deck whose
+        // walls it outlines is another (a sidewalk's bridge beside the road's, 0.7 m higher).
+        meeting.within(x, y, ({ data: { end } }) => {
+          t = Math.min(t, end.top)
+        })
         top = Math.min(top, t)
         for (const out of OUTSIDE) {
           const ox = x + nx * out,

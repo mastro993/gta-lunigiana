@@ -8,11 +8,11 @@ import { PLATFORM_CLEAR } from "./platforms.ts"
 import { segIndex } from "./spatial-index.ts"
 
 /** The ATR 220's half-width (1.44 m), a person's radius (0.35 m) and 1 m between them, m. */
-const RAIL_CLEAR = 2.8
+export const RAIL_CLEAR = 2.8
 /** A crossing box reaches this far (m) from its nodes: the crossing road's verges and lanes come within RAIL_CLEAR of the track up to 12.4 m away (Viale 20 Settembre, crossed at a slant). */
-const BOX_REACH = 15
+export const BOX_REACH = 15
 /** Road and rail further apart in height than this (m) are on two levels (a bridge, a cutting): no clearance applies. */
-const LEVELS = 2
+export const LEVELS = 2
 /** Samples along each graph edge, m. */
 const STEP = 0.5
 /** A narrowed verge clears RAIL_CLEAR by this much, m. */
