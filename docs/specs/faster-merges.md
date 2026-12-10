@@ -14,8 +14,9 @@ Measured on 2026-12-10 over the 80 newest merged pull requests and the 100 newes
 - The user merges minutes after CI turns green. A pull request waits 1.6 h from open to merge at
   the median and 11.2 h at the 90th percentile, and CI runs 1 to 6 times on each, so CI's wall
   time is the critical path.
-- A run takes about 22 min when it restores the maps from the cache and 50 to 100 min when it
-  builds them.
+- Over the 100 newest runs of every kind, a run took 21.7 min at the median and 65.2 min at the
+  90th percentile. Of the 20 newest successful pull request runs, the 3 that restored the maps from
+  the cache took 26.6 min at the median, and the 17 that built them 50.0 min, the slowest 100.1.
 - #148's run took 100 min: the map build 28 min (Lunigiana 26, the other three regions under a
   minute each), `pnpm test:map` 37 min, `pnpm test:long` 5, `pnpm test` 3.4, all in one job, then
   the arm64 build 25 min in the `reproducible` job, which waits for `check` though it reads nothing
@@ -24,8 +25,8 @@ Measured on 2026-12-10 over the 80 newest merged pull requests and the 100 newes
   its 249 tests take 99 CPU-minutes on the runner's 4 cores. One alone takes 23.5 min ("the ground,
   the surface and the water read from the tiles answer as the whole map's broad phases did"), the
   four slowest 50 min.
-- Pages deploys on every push to `main` without waiting for CI on that commit: 02dfccb7 deployed at
-  12:11 and its CI passed at 12:52.
+- Pages deploys on every push to `main` without waiting for CI on that commit: on 2026-12-09,
+  02dfccb7's Pages run finished at 12:11 UTC and its CI at 12:52 UTC.
 - A run on `main` cannot restore the caches a pull request's run saved (GitHub scopes them to
   `refs/pull/N/merge`), so `main`'s CI and Pages each fetch the raw inputs and build the maps again
   after every merge that changes them. On the merges of #140 (d8c469c0) and #148 (c848af61) both
@@ -34,10 +35,12 @@ Measured on 2026-12-10 over the 80 newest merged pull requests and the 100 newes
 
 ## Done-check
 
-`pnpm ci-times` (`src/tools/ci-times.ts`) passes: the median successful pull request run takes at
-most 12 min when it restores the maps and at most 40 min when it builds them, and no github-pages
-deployment went out before a passing `check` on its commit. Each unit runs it with `--since` set to
-the day it merged.
+`pnpm ci-times` (`src/tools/ci-times.ts`) passes: over at least 3 successful pull request runs of
+each kind, the median takes at most 12 min when it restores the maps and at most 40 min when it
+builds them; at least one github-pages deployment served; and none went out before a passing
+`check` on its commit. Runs that checked Markdown alone (every map test skipped) stay out of both
+medians. After a change lands, run it with `--since` set to the day it merged, once enough pull
+requests have run since: a kind with fewer than 3 runs fails.
 
 Baseline, 2026-12-10, exit 1:
 
@@ -51,11 +54,13 @@ deployments before a passing check: 02dfccb7, 135be4ba, 25b0ddd1, 58a5bba2, bc5d
 
 All reversible; none breaks anything outside the repository.
 
-1. **Production reuses the pull request's tested maps** (the user's choice, 2026-12-10). After a
-   merge, `main`'s run compares its tree with the tree the pull request's last run tested, which
-   squash merges and the ruleset's "up to date" rule make equal, and when they match downloads that
-   run's maps and deploys them. When they differ (a deploy key's push, say), `main` runs the whole
-   CI first.
+1. **Production reuses the pull request's tested maps** (the user's choice, 2026-12-10). A pull
+   request's run that passes uploads `tested-<tree>`. After a merge, `main`'s run finds the merged
+   pull request's last successful run (`src/tools/ci-plan.ts`) and, when that run tested `main`'s
+   tree, which squash merges and the ruleset's "up to date" rule make so, copies its maps and raw
+   inputs into `main`'s caches and deploys them. When it tested another tree (a deploy key's push,
+   say), `main` runs the whole CI first. Looking the run up through the merged pull request's head
+   commit, never by the artifact's name alone, keeps another pull request's run from posing as it.
 2. **The required check keeps its name.** The last job of the new graph is called `check` and
    fails when any job before it failed or was cancelled, so the ruleset stays as it is.
 3. **The map checks start in 4 shards** (`node --test --test-shard=i/4`), one runner each.
@@ -75,10 +80,11 @@ Rejected:
 
 ## Units
 
-In order. Each is one draft pull request, and builds its check first.
+Units 1 to 5 land together in one pull request, on the user's ask (2026-12-10); unit 6 waits on
+`pnpm ci-times` after them.
 
-1. **Parallel CI.** `ci.yml` runs side by side: the format, type and lint checks; the raw inputs;
-   the x64 maps; the arm64 maps (`reproducible`, only when the maps' key misses the cache);
+1. **Parallel CI.** `ci.yml` runs side by side: the format and type checks; the raw inputs; the
+   x64 maps; the arm64 maps (`reproducible`, only when the maps' key misses the cache); lint and
    `pnpm test`; `pnpm test:long`; and the 4 map shards, which read the x64 maps as an artifact. The
    last job, `check`, needs them all and compares the two builds' hashes. Check: a commit that
    breaks one map test turns `check` red and its revert turns it green, and `pnpm ci-times --since`
@@ -87,8 +93,8 @@ In order. Each is one draft pull request, and builds its check first.
 2. **Deploy only what CI tested.** The Pages deploy moves into `ci.yml` as a job after `check` on
    `main`, by decision 1, and `main` saves the maps and raw caches in its own scope, so the next
    pull requests restore them. Check: `pnpm ci-times --since` reports no deployment before a
-   passing check; the first deploy after a merge goes out within 10 min of it, with the same maps
-   hash the pull request's run logged.
+   passing check; the first deploy after a merge goes out within 10 min of it, its `plan` job
+   naming the pull request's run whose maps it deploys.
 3. **Fetch only what the cache lacks.** The raw cache restores the newest raw cache when the lock's
    key misses (`restore-keys`), deletes the files the lock no longer lists, and `pnpm fetch-raw`
    downloads the rest. Check: on a pull request that pins a new part, the log shows only that part's
@@ -97,9 +103,9 @@ In order. Each is one draft pull request, and builds its check first.
    a runner, with every assertion kept: the test count and what each test checks stay the same or
    grow. Check: unit 1's per-shard times, before and after, and `pnpm ci-times --since` passing the
    12 min target.
-5. **Markdown-only pull requests** skip the maps and the tests; `check` still reports. Check: such
-   a pull request's `check` passes within 3 min, and one that also touches a `.ts` file runs
-   everything.
+5. **Markdown-only pull requests** skip the long and the map tests; lint and `pnpm test` still
+   run, since two tests read README.md, and `check` still reports. Check: such a pull request's
+   `check` passes within 8 min, and one that also touches a `.ts` file runs everything.
 6. **A parallel map build**, only when `pnpm ci-times` still misses the 40 min target after units
    1 to 4: Lunigiana's tiles built on the runner's 4 cores, the same bytes on arm64 and x64. Check:
    the `reproducible` job's hashes match and the build takes at most half its 26 min.

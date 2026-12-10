@@ -1,99 +1,359 @@
 name: CI
 
+# Every check of `pnpm check` runs on each pull request, split into jobs that run side by side, and
+# `check`, the job the ruleset requires, passes only when all of them did. On main the run deploys
+# to GitHub Pages after `check`: the maps the merged pull request's run tested when main holds the
+# tree it tested (src/tools/ci-plan.ts), else every check runs here first (docs/architecture.md,
+# "CI").
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
+# `actions: read` lets main download the artifacts of a pull request's run, and `pull-requests:
+# read` lets it find the pull request a commit merged.
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
+# A newer push to a pull request cancels its older run; a run on main finishes, as it deploys.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The built maps and the test regions pnpm test:map checks. Every cache step names this list: the
+  # paths are part of a cache's version.
+  MAP_FILES: |
+    src/sim/map/*.bin
+    src/sim/map/*/*.bin
+    src/sim/map/*/overview.png
+    test-maps/*.bin
+    test-maps/*/*.bin
+    test-maps/*/overview.png
+  NODE_COMPILE_CACHE: node_modules/.cache/node-compile
 
 jobs:
-  check:
+  # The maps' cache key and whether the cache holds it, and what this run needs (ci-plan.ts).
+  plan:
     runs-on: ubuntu-latest
     outputs:
-      # Set only when this job built the maps, for the reproducible job to compare against.
-      maps-hash: ${{ steps.maps.outputs.hash }}
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.lookup.outputs.cache-hit }}
+      tree: ${{ steps.plan.outputs.tree }}
+      markdown: ${{ steps.plan.outputs.markdown }}
+      promoted: ${{ steps.plan.outputs.promoted }}
+    steps:
+      # The merge commit and its parents: the first is the base a pull request is diffed against.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - uses: ./.github/actions/setup
+
+      # A hash of everything the build reads (src/tools/map-key.ts), and the Node version, so a new
+      # one is built and checked again. The architecture is not in it: the build gives the same
+      # bytes on arm64 and x64 (docs/map.md).
+      - id: key
+        run: |
+          key=$(node src/tools/map-key.ts)
+          node=$(node --version)
+          echo "key=maps-${{ runner.os }}-$node-$key" >> "$GITHUB_OUTPUT"
+
+      - id: lookup
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MAP_FILES }}
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HIT: ${{ steps.lookup.outputs.cache-hit }}
+        run: node src/tools/ci-plan.ts >> "$GITHUB_OUTPUT"
+
+  static:
+    name: format and types
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Reads the pnpm version from `packageManager` in package.json.
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      # The steps of `pnpm check`, one per step so a failure names its gate; lint and the tests read
-      # the built maps. `pnpm test:long` runs the long joyrides, replays and render statistics;
-      # `pnpm test:map` the checks whose cost grows with the map, and those of the L and the coast
-      # test regions, which the maps action builds (or restores) with the maps, and of the test
-      # regions with inputs of their own (the terrain's source seams, Pontremoli's DBT, Sarzana's
-      # Liguria sources, the coast's survey of the sea floor), which read data/raw: so the action
-      # puts it there on a cache hit too (`raw`).
+      - uses: ./.github/actions/setup
       - run: pnpm format:check
       - run: pnpm typecheck
-      - id: maps
-        uses: ./.github/actions/maps
-        with:
-          raw: "true"
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm test:long
-      - run: pnpm test:map
 
-  # When the check job built the maps (their inputs changed), build them again on an arm64 runner
-  # (the check job's is x64): the two builds must gunzip (the overviews inflate) to the same bytes.
-  # Only then are the maps cached, so every new set of inputs is checked once, however often its run
-  # is re-run.
-  reproducible:
-    needs: check
-    if: ${{ !cancelled() && needs.check.outputs.maps-hash != '' }}
-    runs-on: ubuntu-24.04-arm
+  # The raw inputs, fetched once for every job of the run that reads them: the map builds and the
+  # map tests that read data/raw (terrain-seams, pontremoli, sarzana and coast-sea .map-test.ts).
+  raw:
+    name: raw inputs
+    needs: plan
+    if: needs.plan.outputs.promoted == '' && !(needs.plan.outputs.markdown == 'true' && needs.plan.outputs.hit == 'true')
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
 
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # The lock's own cache, else the newest raw cache this run can read (its pull request's, then
+      # main's), pruned to the lock: fetch-raw then downloads only the files the lock adds, and
+      # checks every file's SHA-256 either way.
+      - id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version-file: .node-version
-          cache: pnpm
+          path: data/raw
+          key: raw-${{ hashFiles('data/raw.lock.json') }}
+          restore-keys: raw-
 
-      - run: pnpm install --frozen-lockfile
-
-      - id: maps
-        uses: ./.github/actions/maps
-        with:
-          restore: "false"
-
-      - name: Compare with the check job's build
+      - run: pnpm fetch-raw --prune
         env:
-          FIRST: ${{ needs.check.outputs.maps-hash }}
-          SECOND: ${{ steps.maps.outputs.hash }}
+          GH_TOKEN: ${{ github.token }}
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: raw
+          path: data/raw
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  # The maps for the tests: from the cache when their key hits it, else built here on x64.
+  maps:
+    needs: [plan, raw]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.promoted == '' && contains(fromJSON('["success", "skipped"]'), needs.raw.result) }}
+    runs-on: ubuntu-latest
+    outputs:
+      # Set only when this job built the maps, for `check` to compare with the arm64 build.
+      hash: ${{ steps.build.outputs.hash }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      - if: needs.plan.outputs.hit == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MAP_FILES }}
+          key: ${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+
+      - id: build
+        if: needs.plan.outputs.hit != 'true'
+        uses: ./.github/actions/maps
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maps
+          path: ${{ env.MAP_FILES }}
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  # When the maps' key misses the cache, the same build on an arm64 runner, beside the x64 one:
+  # `check` fails unless the two gunzip (the overviews inflate) to the same bytes.
+  reproducible:
+    needs: [plan, raw]
+    if: ${{ !cancelled() && needs.plan.outputs.hit != 'true' && needs.raw.result == 'success' }}
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      hash: ${{ steps.build.outputs.hash }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - id: build
+        uses: ./.github/actions/maps
+
+  # Lint and the quick tests read the built maps; two of the tests read README.md, so they run on a
+  # Markdown-only pull request too.
+  test:
+    name: lint and tests
+    needs: maps
+    if: ${{ !cancelled() && needs.maps.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maps
+      - run: pnpm lint
+      - run: pnpm test
+
+  long:
+    name: long tests
+    needs: [plan, maps]
+    if: ${{ !cancelled() && needs.maps.result == 'success' && needs.plan.outputs.markdown != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maps
+      - run: pnpm test:long
+
+  # pnpm test:map in four shards, each a runner: node gives each shard every fourth test file.
+  map-tests:
+    name: map tests ${{ matrix.shard }}/4
+    needs: [plan, raw, maps]
+    if: ${{ !cancelled() && needs.maps.result == 'success' && needs.raw.result == 'success' && needs.plan.outputs.markdown != 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maps
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: raw
+          path: data/raw
+      - run: node --test --test-shard=${{ matrix.shard }}/4 "src/**/*.map-test.ts"
+
+  # The check the ruleset requires. It passes only when every job before it passed or was skipped as
+  # the plan says, and the two builds of new maps match; then it caches what this run checked.
+  check:
+    needs: [plan, static, raw, maps, reproducible, test, long, map-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        env:
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          echo "check job (x64):  $FIRST"
-          echo "this job (arm64): $SECOND"
-          if [ "$FIRST" != "$SECOND" ]; then
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          exit 1
+
+      # A skip the plan did not ask for fails too, so a broken condition can never pass on nothing.
+      - name: Every check the change needs ran
+        env:
+          PROMOTED: ${{ needs.plan.outputs.promoted }}
+          MARKDOWN: ${{ needs.plan.outputs.markdown }}
+          STATIC: ${{ needs.static.result }}
+          TEST: ${{ needs.test.result }}
+          LONG: ${{ needs.long.result }}
+          MAP_TESTS: ${{ needs.map-tests.result }}
+        run: |
+          if [ -n "$PROMOTED" ]; then echo "main deploys run $PROMOTED's tested maps"; exit 0; fi
+          test "$STATIC" = success
+          test "$TEST" = success
+          if [ "$MARKDOWN" != true ]; then
+            test "$LONG" = success
+            test "$MAP_TESTS" = success
+          fi
+
+      - name: Compare the x64 and arm64 builds
+        if: needs.reproducible.result == 'success'
+        env:
+          FIRST: ${{ needs.maps.outputs.hash }}
+          SECOND: ${{ needs.reproducible.outputs.hash }}
+        run: |
+          echo "x64:   $FIRST"
+          echo "arm64: $SECOND"
+          if [ -z "$FIRST" ] || [ "$FIRST" != "$SECOND" ]; then
             echo "::error::The x64 and arm64 builds of the maps differ: the map build is not deterministic"
             exit 1
           fi
 
-      # The same paths the maps action restores: another list is another cache version.
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: needs.reproducible.result == 'success' || (needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # New maps that both builds agree on: cached in this run's scope (a pull request's, or main's
+      # when main ran every check).
+      - if: needs.reproducible.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: |
-            src/sim/map/*.bin
-            src/sim/map/*/*.bin
-            src/sim/map/*/overview.png
-            test-maps/*.bin
-            test-maps/*/*.bin
-            test-maps/*/overview.png
-          key: ${{ steps.maps.outputs.key }}
+          name: maps
+
+      # Main deploying what a pull request's run tested, which main's cache lacks: that run's maps
+      # and raw inputs go into main's caches, which every later pull request can read.
+      - if: needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maps
+          run-id: ${{ needs.plan.outputs.promoted }}
+          github-token: ${{ github.token }}
+
+      - if: needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: raw
+          path: data/raw
+          run-id: ${{ needs.plan.outputs.promoted }}
+          github-token: ${{ github.token }}
+
+      - if: needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw
+          key: raw-${{ hashFiles('data/raw.lock.json') }}
+
+      - if: needs.reproducible.result == 'success' || (needs.plan.outputs.promoted != '' && needs.plan.outputs.hit != 'true')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MAP_FILES }}
+          key: ${{ needs.plan.outputs.key }}
+
+      # The tree this pull request's run tested, which main looks for when it merges (ci-plan.ts).
+      - if: github.event_name == 'pull_request'
+        run: echo "${{ needs.plan.outputs.tree }}" > tested.txt
+
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ needs.plan.outputs.tree }}
+          path: tested.txt
+          retention-days: 7
+
+  # Main only, once `check` passed: the game built with the maps `check` vouched for, which main's
+  # cache now holds, on GitHub Pages.
+  deploy:
+    needs: [plan, check]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deploy at a time; a newer one waits instead of cancelling a deploy mid-flight.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MAP_FILES }}
+          key: ${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+
+      # Relative asset URLs, so the build works under the /<repo>/ project path.
+      - run: pnpm build --base=./
+
+      # Pages derives each file's ETag from its mtime, which a fresh checkout resets on every deploy.
+      # Hashed asset names only repeat for identical content, so pin their mtime: returning players
+      # then revalidate the unchanged map (304) instead of downloading it again.
+      - run: find dist/assets -type f -exec touch -d '2000-01-01T00:00:00Z' {} +
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
