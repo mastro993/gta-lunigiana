@@ -59,9 +59,8 @@ const VILLAGE = rankOf("place=village"),
 /**
  * The places the user asked the full map to name. The hamlets and peaks among them are placed with
  * the towns and the villages (as majors, `placeLabels`), ranked between the towns and the villages,
- * so a map crowded by a taller box still names them: Colognola and Campiglione found no free side
- * at 1920 × 1080 among the other hamlets, nor, at the map's 43.5 km, among the villages' own rank.
- * It leaves 9 of the 61 villages to the zoom at 1920 × 1080 (8 without it).
+ * and may take the corners round their dots as a village's name does, so a map crowded by a taller
+ * box still names them (the user's choice on issue #21).
  */
 export const ASKED: ReadonlySet<string> = new Set([
   "Monzone",
@@ -211,16 +210,17 @@ export const mapLabels = (
           first: p.name === first || p.rank < VILLAGE,
           // The dot's box leaves out its 1 px outline: the names' 2 px padding keeps them clear.
           dot: { x0: dotX - d / 2, x1: dotX + d / 2, y0: dotY - d / 2, y1: dotY + d / 2 },
-          // A town's or a village's name may also take the corners round its dot, which the dense
-          // villages of the plains need to be named together. A hamlet's or a peak's keeps the four
-          // sides: with the corners too, more hamlets are named, but round Monzone they take each
-          // other's room, and Campiglione, which the user asked for, was left out at 1920 × 1080.
+          // A town's or a village's name, and an asked place's, may also take the corners round its
+          // dot, which the dense villages of the plains need to be named together. Another hamlet's
+          // or peak's keeps the four sides: with the corners too, more hamlets are named, but round
+          // Monzone they take each other's room, and Campiglione, which the user asked for, was left
+          // out at 1920 × 1080.
           sides: [
             box(dotX, above),
             box(dotX, below),
             box(right, dotY),
             box(left, dotY),
-            ...(p.major
+            ...(p.major || ASKED.has(p.name)
               ? [box(right, above), box(left, above), box(right, below), box(left, below)]
               : []),
           ],

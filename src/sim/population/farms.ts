@@ -89,7 +89,9 @@ const build = () => {
   )
   // Roads in tunnels run under the fields: they keep no herd off.
   const roads = edgeIndex(
-    graph.edges.flatMap((e, k) => (MAP.roads[e.road]!.tunnel === true ? [] : [k])),
+    Array.from({ length: graph.edgeCount }, (_, k) => k).filter(
+      (k) => MAP.roads[graph.edgeRoad(k)]!.tunnel !== true,
+    ),
   )
   return { list, grid, roads }
 }
@@ -172,7 +174,7 @@ export const pasture = (x: number, y: number): boolean => {
   )
     return false
   const road = data().roads.nearest(x, y)
-  if (distanceToEdge(road, x, y) - MAP.roads[graph.edges[road]!.road]!.w / 2 < PASTURE_ROOM.road)
+  if (distanceToEdge(road, x, y) - MAP.roads[graph.edgeRoad(road)]!.w / 2 < PASTURE_ROOM.road)
     return false
   return farmsNear(x, y, PASTURE_ROOM.farm).some((f) => f.rural)
 }

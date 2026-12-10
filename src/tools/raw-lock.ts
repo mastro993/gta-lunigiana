@@ -197,6 +197,34 @@ export type Gh = (args: ReadonlyArray<string>) => string
 export const gh: Gh = (args) =>
   execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
 
+/** Blocks for `ms` milliseconds: `gh` runs synchronously, and so do the tools that call it. */
+export const sleep = (ms: number): void => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/** Runs `send`, and again after each of `waits` (ms, through `wait`) while it throws; throws the last error. */
+export const withRetries = (
+  send: () => void,
+  waits: ReadonlyArray<number>,
+  wait: (ms: number) => void,
+): void => {
+  for (let k = 0; ; k++)
+    try {
+      send()
+      return
+    } catch (error) {
+      if (k >= waits.length) throw error
+      wait(waits[k]!)
+    }
+}
+
+/** The GitHub CLI's JSON reply to `args` through `run`, parsed by `schema`. */
+export const ghJson = <S extends v.GenericSchema>(
+  run: Gh,
+  schema: S,
+  args: ReadonlyArray<string>,
+): v.InferOutput<S> => v.parse(schema, JSON.parse(run(args)))
+
 /**
  * An asset of one of `REPO`'s releases: its digest, and whether anyone can download it (its upload
  * finished, in a published release).

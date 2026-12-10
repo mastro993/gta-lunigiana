@@ -103,7 +103,7 @@ test("fetch-osm fetches the Lunigiana part its argument names, or another map's 
   assert.throws(() => partToFetch(["lucido"], cesena), /usage: fetch-osm --region cesena/)
 })
 
-test("fetch-osm refuses a test region's part, built from Lunigiana's parts' OSM, but one with OSM of its own", () => {
+test("fetch-osm refuses a test region's part, built from Lunigiana's parts' OSM", () => {
   for (const [key, region] of [
     ["lucido-l", "lunigiana-l"],
     ["lucido-3x", "lunigiana-3x"],
@@ -112,10 +112,6 @@ test("fetch-osm refuses a test region's part, built from Lunigiana's parts' OSM,
       () => partToFetch([key]),
       new RegExp(`part ${key} is test region ${region}'s, built from Lunigiana's parts' OSM`),
     )
-  // Its whole extract: what the build of a region with OSM of its own reads.
-  const coast = partToFetch(["magra-coast"])
-  assert.equal(coast.region.key, "magra-coast")
-  assert.ok(coast.region.ownOsm)
 })
 
 test("fetch-osm asks for each rectangle of a part's tiles cut to its box plus 100 m, never an L's notch", () => {

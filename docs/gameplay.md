@@ -1366,21 +1366,27 @@ code:
     down track through Vezzano Ligure to the west edge (47,662.3 m; 39,988.1 m before the Cisa's
     part and 21,430.6 m before Pontremoli's) and the La Spezia–Parma's on its up track (47,495.0 m;
     39,821.1 and 21,265.9 m), and the Milano–Livorno's and Livorno–Milano's over the link at Santo
-    Stefano to the Genova–Pisa and through Sarzana to the south-east edge (54,018.5 and 54,026.1 m;
-    46,344.4 and 46,352.2 m before the Cisa's part, 27,789.1 and 27,795.3 m before Pontremoli's; the
-    Livorno–Milano's, on the westbound track, calls at Arcola's halt too), the four sharing the
+    Stefano to the Genova–Pisa and through Sarzana to the south-east terminal at the coast's outline
+    (60,239.4 and 60,242.2 m; 52,565.2 and 52,568.3 m with the coast's and Pontremoli's parts,
+    before the Cisa's, 54,018.5
+    and 54,026.1 m to the south-east edge with the Cisa's and Pontremoli's, before the coast's,
+    34,009.9 and 34,011.3 m to the terminal with the coast's part alone, 46,344.4 and 46,352.2 m to
+    the edge before both, 27,789.1 and 27,795.3 m before Pontremoli's; the Livorno–Milano's, on the
+    westbound track, calls at Luni's and Arcola's halts too), the four sharing the
     single track north of P.P. Chiesaccia. At the link the Milano–Livorno's leave the down track,
     shared with the Parma–La Spezia's, for the Genova–Pisa's eastbound track, shared east of it with
     the La Spezia–Pietrasanta's, and the Livorno–Milano's leave the westbound track, shared with the
     Pietrasanta–La Spezia's, for the up track, shared with the La Spezia–Parma's
     ([map.md](map.md#9-the-railway-railwayts-platformsts-rail-clearts));
   - **the Genova–Pisa's two tracks**, the Pietrasanta–La Spezia's and the La Spezia–Pietrasanta's
-    (11,010.6 and 10,946.0 m), from the south-east edge through Sarzana, Arcola's halt (the
+    (17,226.7 and 17,166.9 m), from the south-east terminal through Luni's halt (the westbound; the
+    eastbound platform stands 3.17 m off its track, a walkway), Sarzana, Arcola's halt (the
     westbound) and Vezzano Ligure to the west edge. Past their ends there the run-outs follow OSM's
-    line 1,438–1,447 m to the box's south edge and 5,735–5,828 m to its west edge (3,748–3,828 m with
-    the box's west edge at x −23100). Before Sarzana's
-    part the Pontremolese ran two lines, one a track, from the north edge to the south edge at y
-    3900 (9,715.8 and 9,715.4 m).
+    line 3,634–3,638 m past the south-east terminal and 5,735–5,828 m to the west edge (3,748–3,828
+    m with the box's west edge at x −23100). Before the coast's part they ended at the south-east
+    edge (11,010.6 and 10,946.0 m, run-outs 1,438–1,447 m), and before Sarzana's part the
+    Pontremolese ran two lines, one a track, from the north edge to the south edge at y 3900
+    (9,715.8 and 9,715.4 m).
 - **At a terminus** the train dwells as at any station, its driver changing ends as the dwell starts
   (`Dispatch` turns it round: its motion faces the other way and it is boarded at its far cab), and
   then runs back down the line, calling at every station again. It never leaves by the terminus:

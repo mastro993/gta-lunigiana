@@ -1,6 +1,7 @@
 // The OSM waterways' sizes by name and reach, measured on the 2010 orthophoto and the LiDAR: the
 // thresholds on a way's mean ground (and the Taverone's on the watercourse draining into it) where a
 // stream's bed changes, and the sizes they pick (`extractWater` in features.ts reads them).
+import { PLAIN } from "../sim/map/kinds.ts"
 import { toLocal } from "./geometry.ts"
 import type { Osm, OsmWay } from "./osm.ts"
 
@@ -129,6 +130,8 @@ const TAVERONE_BED_NETWORK = 32
  * with a rocky bed of 5 m in the gap at 790403967 (6235, 14968).
  */
 const ROSARO_WOODED_BELOW = 1026
+/** The Torrente Parmignola's names in OSM: the regional border, a 5 m channel between its banks on the NC5 along its whole course (median of 146 sections, 4.6-5.5 m by reach). */
+const PARMIGNOLA: ReadonlySet<string | undefined> = new Set(["Torrente Parmignola", "Parmignola"])
 
 /**
  * Mean ground (m) below which a Torrente Gordana way runs in its open gravel bed: halfway between
@@ -304,6 +307,7 @@ export const waterSize = (
   kind: "river" | "stream",
   z: number,
   upstream: number,
+  waterway?: string,
 ): { readonly w: number; readonly bed: number; readonly depth: number } => {
   if (
     (name === "Torrente Aulella" && z < AULELLA_VALLEY_BELOW) ||
@@ -350,7 +354,20 @@ export const waterSize = (
     (name === "Torrente Teglia" && z < TEGLIA_WOODED_BELOW) ||
     name === "Torrente Caprio" ||
     (name === "Torrente Magriola" && z >= MAGRIOLA_BED_BELOW && z < MAGRIOLA_WOODED_BELOW)
-  const w = main ? 8 : wooded ? 6 : name === "Canale Lunense" ? 5 : name === undefined ? 2 : 4
+  // A `waterway=canal` on the plain (PLAIN, the Luni plain's 0-5 m, issue #21) is 4 m between its
+  // banks on the NC5 (median of 360 sections along 37 ways, 2.8-7.2 m between the 10th and the 90th
+  // percentile), where a ditch there, whose channel the NC5 draws at half its sections, keeps the
+  // 2 m of the streams in the hills.
+  const plainCanal = waterway === "canal" && z < PLAIN
+  const w = main
+    ? 8
+    : wooded
+      ? 6
+      : name === "Canale Lunense" || PARMIGNOLA.has(name)
+        ? 5
+        : name === undefined && !plainCanal
+          ? 2
+          : 4
   return {
     w,
     bed: Math.max(w / 2 + 1, 3),

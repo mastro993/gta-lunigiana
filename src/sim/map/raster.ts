@@ -64,7 +64,7 @@ const WATER_COVERS: ReadonlySet<number> = new Set(
  * them (a farm's yard, smaller than the land cover's half hectare), then the parks, squares and the
  * like; a beach's sand over the open ground but under the rock and all after it (a beach's outline
  * drawn over a groyne, a breakwater, a rocky shore, a promenade or a car park leaves them theirs:
- * OSM's and Spiagge's beaches held 125 cells of magra-coast's groynes and breakwaters), then the
+ * OSM's and Spiagge's beaches held 125 cells of the coast's groynes and breakwaters), then the
  * rivers and lakes and a river's gravel bars over them, and the sea last, over every beach that
  * reaches into it, so the shore drawn is OSM's coastline.
  */

@@ -4,6 +4,8 @@
 import { readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 
+import { collect } from "./collect.ts"
+
 export type Tags = Record<string, string>
 interface OsmNode {
   readonly id: string
@@ -121,10 +123,20 @@ export const mergeOsm = (osms: Iterable<Osm>): Osm => {
 
 /**
  * Reads the OSM files at `paths` (`osmFiles` in region.ts) into one (`mergeOsm`), a file at a time,
- * so the merge and one file's parse are all it holds at once.
+ * so the merge and one file's parse are all it holds at once, and collects after each: a file's
+ * inflated bytes, its text and the parse's slices (100 MB and more for the coast's) were garbage
+ * the resident set kept until V8 next collected. Lunigiana's sources stood at 1,340 MB resident
+ * after the read rather than 1,748 MB, and peaked at 2.62 GB rather than 2.78 GB (one build each,
+ * to the end of the sources' stage).
  */
 export const readOsms = (paths: ReadonlyArray<string>): Osm =>
-  mergeOsm(paths.values().map((path) => readOsm(path)))
+  mergeOsm(
+    paths.values().map((path) => {
+      const osm = readOsm(path)
+      collect()
+      return osm
+    }),
+  )
 
 /** Joins a relation's member ways with `role` into closed rings of node ids (first id repeated last). Unclosed chains are dropped. */
 export const assembleRings = (osm: Osm, rel: OsmRelation, role: string): Array<Array<string>> => {

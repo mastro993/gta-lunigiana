@@ -4,6 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { edgeIndex, midpointOf } from "../edges.ts"
+import { allNodes } from "../map/__tests__/graph-at.ts"
 import { graph } from "../map/index.ts"
 import {
   allowsModel,
@@ -27,7 +28,7 @@ test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzo
   const traffic = new Set(graph.trafficEdges),
     walk = new Set(graph.walkEdges)
   // Within 1.5 km, so that the tracks east of the station off both networks are in.
-  const edges = graph.nodes.flatMap((n, i) =>
+  const edges = allNodes().flatMap((n, i) =>
     Ops.hypot(n.x - STATION.x, n.y - STATION.y) < 1500 ? graph.edgesAt(i) : [],
   )
   // Every mix: the motor roads and tunnels carry traffic alone, the paths walkers alone, and the
@@ -46,11 +47,11 @@ test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzo
     edges.filter((e) => isTrafficEdge(e) !== traffic.has(e) || isWalkEdge(e) !== walk.has(e)),
     [],
   )
-  assert.ok(!isTrafficEdge(graph.edges.length) && !isWalkEdge(graph.edges.length))
+  assert.ok(!isTrafficEdge(graph.edgeCount) && !isWalkEdge(graph.edgeCount))
 })
 
 test("dead ends: driving into a dead-end node is flagged, driving out of it is not, by Monzone", () => {
-  const nodes = graph.nodes.flatMap((n, i) => (near(n) ? [i] : []))
+  const nodes = allNodes().flatMap((n, i) => (near(n) ? [i] : []))
   assert.ok(assertDeadEnds(nodes) > 5)
 })
 

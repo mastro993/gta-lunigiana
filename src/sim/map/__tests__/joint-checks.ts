@@ -15,6 +15,7 @@ import { allowsModel, laneOf, lanePoint, laneSide, roadOf } from "../../route.ts
 import { onPathLevel } from "../../systems/traffic.ts"
 import { roadLevel } from "../ground.ts"
 import { graph, MAP } from "../index.ts"
+import { edgeAt } from "./graph-at.ts"
 
 /**
  * How far apart (m, along their lanes) the driver and the car it judges stand at most: a Panda at the primary roads' 16 m/s starts
@@ -44,13 +45,13 @@ const chain = (run: Run, back: boolean): Array<Run> => {
   let length = laneOf(run.edge, run.forward).length
   while (length < REACH) {
     const last = out.at(-1)!,
-      e = graph.edges[last.edge]!,
+      e = edgeAt(last.edge),
       node = back === last.forward ? e.a : e.b,
       on = graph.edgesAt(node).filter((f) => f !== last.edge && traffic.has(f))
     if (on.length !== 1) break
     const next = {
       edge: on[0]!,
-      forward: back ? graph.edges[on[0]!]!.b === node : graph.edges[on[0]!]!.a === node,
+      forward: back ? graph.edgeB(on[0]!) === node : graph.edgeA(on[0]!) === node,
     }
     const a = laneOf(last.edge, last.forward),
       b = laneOf(next.edge, next.forward)
@@ -68,7 +69,7 @@ const along = (runs: ReadonlyArray<Run>, s: number, back: boolean) => {
     const lane = laneOf(run.edge, run.forward)
     if (left <= lane.length) {
       const p = lanePoint(lane, back ? lane.length - left : left, laneSide(run, "panda"))
-      return { ...p, lane, road: graph.edges[run.edge]!.road }
+      return { ...p, lane, road: graph.edgeRoad(run.edge) }
     }
     left -= lane.length
   }
@@ -114,14 +115,14 @@ const jointMisreads = () => {
   const out: Array<Misread> = []
   let joints = 0,
     pairs = 0
-  for (let node = 0; node < graph.nodes.length; node++) {
+  for (let node = 0; node < graph.nodeCount; node++) {
     const here = graph.edgesAt(node).filter((e) => traffic.has(e))
     for (const i of here)
       for (const o of here) {
-        const into = { edge: i, forward: graph.edges[i]!.b === node },
-          past = { edge: o, forward: graph.edges[o]!.a === node }
-        const ri = graph.edges[i]!.road,
-          ro = graph.edges[o]!.road
+        const into = { edge: i, forward: graph.edgeB(i) === node },
+          past = { edge: o, forward: graph.edgeA(o) === node }
+        const ri = graph.edgeRoad(i),
+          ro = graph.edgeRoad(o)
         if (i === o || ri === ro || (!lifted(i) && !lifted(o))) continue
         if (!drivable(i, into.forward) || !drivable(o, past.forward)) continue
         const a = laneOf(i, into.forward),

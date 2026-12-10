@@ -213,12 +213,11 @@ export const wayInto = (box: number, approach: number) => {
     .reduce((a, b) => (b[1].stop > a[1].stop ? b : a))
   const step: Step = { edge: key >> 1, forward: (key & 1) === 1 },
     lane = laneOf(step.edge, step.forward),
-    { a, b } = graph.edges[step.edge]!,
-    from = step.forward ? a : b
+    from = step.forward ? graph.edgeA(step.edge) : graph.edgeB(step.edge)
   const before = graph
     .edgesAt(from)
     .filter((e) => e !== step.edge && isTrafficEdge(e))
-    .map((e): Step => ({ edge: e, forward: graph.edges[e]!.b === from }))
+    .map((e): Step => ({ edge: e, forward: graph.edgeB(e) === from }))
     .reduce((p, q) => {
       const lp = laneOf(p.edge, p.forward),
         lq = laneOf(q.edge, q.forward)

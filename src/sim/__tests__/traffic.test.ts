@@ -64,16 +64,13 @@ test("AI turning round: never on a bridge or in a tunnel, nor on an edge next to
   const tunnel = graph.trafficEdges.find((e) => roadOf(e).tunnel === true)!
   const beside = graph.trafficEdges.find(
     (e) =>
-      !lifted(e) &&
-      [graph.edges[e]!.a, graph.edges[e]!.b].some((n) => graph.edgesAt(n).some(lifted)),
+      !lifted(e) && [graph.edgeA(e), graph.edgeB(e)].some((n) => graph.edgesAt(n).some(lifted)),
   )!
   assert.equal(roomToTurn(tunnel), false)
   assert.equal(roomToTurn(beside), false)
   assert.equal(roomToTurn(BATTISTI.edge), true)
   // Short edges of ordinary streets keep their U-turns (a 12 m minimum once excluded 31% of them).
-  const short = graph.trafficEdges.filter(
-    (e) => graph.edges[e]!.length < 12 && roomToTurn(e),
-  ).length
+  const short = graph.trafficEdges.filter((e) => graph.edgeLength(e) < 12 && roomToTurn(e)).length
   assert.ok(short > 1000, `${short} short edges allow a turn`)
 })
 

@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { decodeMap } from "../../sim/map/format/global-file.ts"
 import { decodeTile, encodeTile } from "../../sim/map/format/tile-file.ts"
-import { joinTiles } from "../map-file.ts"
+import { joinTiles, joinWindow } from "../map-file.ts"
 import { stampMap } from "../stamp-map.ts"
 import { type BuiltMap, cutMap } from "../tile-map.ts"
 import { built, cover, data, withVectors } from "./built-map.ts"
@@ -213,5 +213,34 @@ test("cutMap refuses a road whose verge reaches past the halo", () => {
         "test",
       ),
     /road 9 reaches 36.3 m off its centreline, past the 32 m halo/,
+  )
+})
+
+test("joinWindow joins the tiles it is given alone: their grid, their vectors by their index in the whole map, each once", () => {
+  const map = withVectors(built(data))
+  const cut = cutMap(map, "test")
+  const { files } = cut.tiles()
+  const stamped = stampMap(cut.global(), files.values())
+  const decoded = new Map([...files].map(([key, f]) => [key, decodeTile(stamped.tile(f))]))
+  const whole = joinTiles(stamped.global, [...decoded.values()])
+  // The two tiles east of x 0: the grid's columns 3…6 (x 0…12), all its rows.
+  const east = joinWindow(stamped.global, [decoded.get("0_-1")!, decoded.get("0_0")!])
+  const { cols, rows, x0, y0 } = east.heightmap
+  assert.deepEqual([cols, rows, x0, y0], [4, 7, 0, -12])
+  assert.deepEqual(
+    Array.from(east.heightmap.data),
+    Array.from({ length: 7 }, (_, r) =>
+      Array.from(whole.heightmap.data).slice(7 * r + 3, 7 * r + 7),
+    ).flat(),
+  )
+  assert.deepEqual(east.roadIds, [0, 1])
+  assert.deepEqual(east.roads, whole.roads)
+  const west = joinWindow(stamped.global, [decoded.get("-1_-1")!])
+  assert.deepEqual(west.roadIds, [])
+  assert.deepEqual(west.buildings, [whole.buildings[0]])
+  assert.deepEqual(Array.from(west.walls.walk), [-10, -10, -8, -9])
+  assert.throws(
+    () => joinWindow(stamped.global, [{ ...decoded.get("0_0")!, i: 9 }]),
+    /tile 9_0 is not in the map/,
   )
 })

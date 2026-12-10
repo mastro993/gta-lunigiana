@@ -20,7 +20,7 @@ import { type V } from "./geometry.ts"
 import { type Claim, replayClaims } from "./grid-claims.ts"
 import { cellTile, extendEdges, gridTiles } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
-import { ROAD_RANKS } from "./profiles.ts"
+import { PATH_PASS, ROAD_RANKS } from "./profiles.ts"
 import { type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
 import { segIndex } from "./spatial-index.ts"
 import {
@@ -33,15 +33,21 @@ import {
   type Span,
   windowBuffer,
 } from "./terrain.ts"
-import { unmapped } from "./unmapped.ts"
-import { carveAreas, raiseAreas, seaNodes, waterNodes, type CarvedArea } from "./water-areas.ts"
+import {
+  carveAreas,
+  floorBeaches,
+  raiseAreas,
+  seaNodes,
+  waterNodes,
+  type CarvedArea,
+} from "./water-areas.ts"
 import { carveAll } from "./water.ts"
 
 /**
- * A tile window's first carving: the water areas (the sea to its floor: `carveAreas`), the piers'
- * decks and the breakwaters raised over them, then the beds under the water as first settled, none
- * through what was raised (the Parmignola's line cut a jetty at its mouth 1.8 m, to −0.3 m); the
- * nodes raised, by their index in `win.z`.
+ * A tile window's first carving: the water areas (the sea to its floor: `carveAreas`), the beaches
+ * lifted to the waterline (`floorBeaches`), the piers' decks and the breakwaters raised over them,
+ * then the beds under the water as first settled, none through what was raised; the nodes raised,
+ * by their index in `win.z`.
  */
 export const firstCarving = (
   win: Grid,
@@ -49,8 +55,11 @@ export const firstCarving = (
   raised: Parameters<typeof raiseAreas>[1],
   water: ReadonlyArray<WaterF>,
   wp0: ReadonlyArray<Profile>,
+  beaches: Parameters<typeof floorBeaches>[1] = [],
+  shoreDistance: Parameters<typeof floorBeaches>[3] = () => Infinity,
 ): Uint8Array => {
   carveAreas(win, areas, water, wp0, false)
+  floorBeaches(win, beaches, areas, shoreDistance)
   const rock = raiseAreas(win, raised)
   carveAll(win, water, wp0, (k) => rock[k] === 1)
   return rock
@@ -66,6 +75,10 @@ interface GridInput {
   readonly areas: ReadonlyArray<CarvedArea>
   /** The ground raised under the piers' decks and the breakwaters (shore.ts), each with its box. */
   readonly raised: Parameters<typeof raiseAreas>[1]
+  /** The beaches (shore.ts), each with its box: their ground stands at the waterline at least. */
+  readonly beaches: Parameters<typeof floorBeaches>[1]
+  /** The distance from the shore (src/tools/coast.ts), which `floorBeaches` reads. */
+  readonly shoreDistance: Parameters<typeof floorBeaches>[3]
   /** The road and rail profiles' claims, in the order they were made. */
   readonly claims: ReadonlyArray<Claim>
   /** Those of them the paths' approaches made (path-approaches.ts), which the buildings' floors never read. */
@@ -86,7 +99,7 @@ interface GridInput {
  */
 export const uncarvedGrid = (dem: Dem): Grid => {
   const lattice = gridLattice()
-  const uncarved: Grid = { ...lattice, z: unmapped(Float64Array, lattice.cols * lattice.rows) }
+  const uncarved: Grid = { ...lattice, z: new Float64Array(lattice.cols * lattice.rows) }
   const buffer = windowBuffer()
   for (const { span } of gridTiles(lattice)) {
     const { i0, j0, cols, rows } = span
@@ -156,20 +169,35 @@ const LAND = 1,
  */
 export const tileByTile = (
   uncarved: Grid,
-  { water, wp0, wp, areas, raised, claims, approaches, decks, slabs, rail, levels }: GridInput,
+  {
+    water,
+    wp0,
+    wp,
+    areas,
+    raised,
+    beaches,
+    shoreDistance,
+    claims,
+    approaches,
+    decks,
+    slabs,
+    rail,
+    levels,
+  }: GridInput,
 ) => {
   const lattice = gridLattice()
   const size = lattice.cols * lattice.rows
   const grid: DmGrid = { ...lattice, dm: new Int16Array(size) }
   // Which nodes are listed and which of them the sea's, in one byte a node, not an array each (73 MB
   // apiece on Lunigiana's grid with Bagnone's part).
-  const listed = unmapped(Uint8Array, size)
+  const listed = new Uint8Array(size)
   const isWet = wetOf(water, decks, lattice.cell)
   const limits = bedLimits(lattice, rail, levels)
   const moved = new Map<number, number>()
   // The nodes round the decks, and those of them a road's or the rail's core holds behind a deck's
   // ends: an approach keeps its level.
   const round = slabNodes(lattice, slabs),
+    underDecks = new Set(round.map(([n]) => n)),
     cores = new Set<number>()
   // Each water sample is read in the tile whose own cells hold its cell.
   const tileOf = cellTile(lattice)
@@ -202,7 +230,7 @@ export const tileByTile = (
       const n = (j0 + r) * lattice.cols + i0
       win.z.set(uncarved.z.subarray(n, n + cols), r * cols)
     }
-    const rock = firstCarving(win, areas, raised, water, wp0)
+    const rock = firstCarving(win, areas, raised, water, wp0, beaches, shoreDistance)
     const protect = waterNodes(win, areas),
       owner = new Uint8Array(cols * rows).fill(255)
     for (let k = 0; k < protect.length; k++)
@@ -222,8 +250,17 @@ export const tileByTile = (
   const finished = (win: Grid, owner: Uint8Array, protect: Uint8Array) => {
     for (let k = 0; k < win.z.length; k++) win.z[k] = Math.round(win.z[k]! * 10) / 10
     // A road's core (ROAD_RANKS) and a wide stream's bed keep their level; the rail's and the extra
-    // tracks' cells and open ground may be raised.
-    const keep = (k: number) => protect[k] === 1 || ROAD_RANKS.has(owner[k]!)
+    // tracks' cells and open ground may be raised. A path's or steps' approach cut under a deck (a
+    // footway through the rail's embankment) keeps its level too, but not where the mesh under the
+    // track reads it (`mesh`): that ground is the track's bed. The cell the track's at-grade stretch
+    // clips at a deck's end reaches under the deck, and the stretch's own triangle may not.
+    const { i0, j0, cols } = win.span ?? { i0: 0, j0: 0, cols: win.cols }
+    const keep = (k: number, mesh: boolean) =>
+      protect[k] === 1 ||
+      ROAD_RANKS.has(owner[k]!) ||
+      (!mesh &&
+        owner[k] === PATH_PASS.rank &&
+        underDecks.has((j0 + Math.floor(k / cols)) * lattice.cols + i0 + (k % cols)))
     return railBed(win, limits, keep)
   }
   // The nodes the approaches' claims reach, carved again without them: the buildings' floors read

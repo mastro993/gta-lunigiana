@@ -76,7 +76,9 @@ const indices = (pts: ReadonlyArray<V>, span: Span): [number, number] => [
  * Throws when the conflated at-grade track crosses water OSM's did not, or when a bridge end to
  * slide is shared with another line (`shared`) or ends its chain. An end on another track's bridge
  * (`carried`: a crossover's switch on the Pontremolese's two decks over the Aulella's bank road
- * north of Aulla) stays: that deck spans what lies past it.
+ * north of Aulla) stays: that deck spans what lies past it. So does an end the play area's outline
+ * cuts (a cut has no id, `clipPieces`): nothing of the track lies past it in play, and the bridge
+ * spans the crossed line up to the outline.
  */
 export const keepSpans = (
   osm: ReadonlyArray<V>,
@@ -121,7 +123,7 @@ export const keepSpans = (
       ["to", span.to, need1, b1, bridge.at(-1)!],
     ] as const) {
       if (Math.abs(need - at) < 1e-6) continue
-      if (vertex.id !== undefined && carried(vertex.id)) continue
+      if (vertex.id === undefined || carried(vertex.id)) continue
       if (id === undefined || shared(id))
         throw new Error(
           `bridge ${span.id}: its ${end} end must slide but is ${id ?? "a chain end"}`,

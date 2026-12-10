@@ -18,6 +18,7 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import { segDist2 } from "../collide.ts"
 import { type Animal, Footing, Game, Player, type PoseValue, type RouteValue } from "../index.ts"
+import { edgeAt, nodeAt } from "../map/__tests__/graph-at.ts"
 import { atGrade, groundZ, roadLevel } from "../map/ground.ts"
 import { graph, MAP } from "../map/index.ts"
 import { ONE_LEVEL } from "../map/kinds.ts"
@@ -40,7 +41,7 @@ const VIADUCT = roadById(552592654),
 
 /** About where the road under it passes under the deck's westbound lane. */
 const SPOT = { x: -2674.3, y: 4584.0 }
-const edge = edgeIndex(graph.trafficEdges.filter((e) => graph.edges[e]!.road === VIADUCT)).nearest(
+const edge = edgeIndex(graph.trafficEdges.filter((e) => graph.edgeRoad(e) === VIADUCT)).nearest(
   SPOT.x,
   SPOT.y,
 )
@@ -72,7 +73,7 @@ assert.ok(
 
 /** The road below's traffic edge nearest OVER, travelled a -> b (northward): it runs under the deck there. */
 export const BELOW = edgeIndex(
-  graph.trafficEdges.filter((e) => graph.edges[e]!.road === UNDER),
+  graph.trafficEdges.filter((e) => graph.edgeRoad(e) === UNDER),
 ).nearest(OVER.x, OVER.y)
 
 /** The point of its lane nearest OVER, at a Panda's side, heading along it: 0.64 m off OVER in plan. */
@@ -103,8 +104,8 @@ export const CENTRELINE = (() => {
   }
   const [ax, ay, bx, by] = [pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!],
     len = Ops.hypot(bx - ax, by - ay)
-  const p = graph.nodes[graph.edges[BELOW]!.a]!,
-    q = graph.nodes[graph.edges[BELOW]!.b]!
+  const p = nodeAt(graph.edgeA(BELOW)),
+    q = nodeAt(graph.edgeB(BELOW))
   const t =
     ((ax - p.x) * (by - ay) - (ay - p.y) * (bx - ax)) /
     ((q.x - p.x) * (by - ay) - (q.y - p.y) * (bx - ax))
@@ -128,10 +129,10 @@ const traffic = new Set(graph.trafficEdges)
 export const lanesThrough = (edge: number, back: number, ahead: number): Array<number> => {
   const chain = [edge]
   const step = (from: number, before: boolean) => {
-    const node = before ? graph.edges[from]!.a : graph.edges[from]!.b,
+    const node = before ? graph.edgeA(from) : graph.edgeB(from),
       on = graph.edgesAt(node).filter((f) => f !== from && traffic.has(f))
     assert.ok(
-      on.length === 1 && (before ? graph.edges[on[0]!]!.b : graph.edges[on[0]!]!.a) === node,
+      on.length === 1 && (before ? graph.edgeB(on[0]!) : graph.edgeA(on[0]!)) === node,
       `one way on from edge ${from} at node ${node}, travelled a -> b`,
     )
     return on[0]!
@@ -182,12 +183,12 @@ export const onto = (approach: number, deck: number) => {
   const up = roadById(approach),
     on = roadById(deck)
   const first = graph.trafficEdges.find((e) => {
-    const { road, a } = graph.edges[e]!
+    const { road, a } = edgeAt(e)
     return (
       road === on &&
       graph
         .edgesAt(a)
-        .some((f) => traffic.has(f) && graph.edges[f]!.road === up && graph.edges[f]!.b === a)
+        .some((f) => traffic.has(f) && graph.edgeRoad(f) === up && graph.edgeB(f) === a)
     )
   })
   assert.ok(first !== undefined, `OSM way ${approach} comes onto ${deck}, a -> b`)
@@ -281,7 +282,7 @@ export const overDeck = () =>
  */
 export const STEEP = (() => {
   const road = roadById(337406860),
-    edge = edgeIndex(graph.trafficEdges.filter((e) => graph.edges[e]!.road === road)).nearest(
+    edge = edgeIndex(graph.trafficEdges.filter((e) => graph.edgeRoad(e) === road)).nearest(
       3160,
       8920,
     ),

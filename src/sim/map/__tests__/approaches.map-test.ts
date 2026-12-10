@@ -1,6 +1,6 @@
 // The paths and steps at grade that lead onto a path's or steps' bridge or into its tunnel, their
 // approaches (src/tools/path-approaches.ts), on every built region (regions.ts: Lunigiana, Cesena,
-// the L and the coast): each meets the deck at its level, so a walker comes onto the deck or into
+// and the L): each meets the deck at its level, so a walker comes onto the deck or into
 // the bore from it (under-decks.ts walks onto the bridges), and so does every other path at grade
 // meeting it; and a building an approach runs on keeps its floor on the ground beside it. Fitted at
 // the terrain's level, Aulla Lunigiana station's steps stood 4.1–5.8 m over its underpass at their

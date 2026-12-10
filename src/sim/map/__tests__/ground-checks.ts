@@ -37,9 +37,18 @@ const same = (got: unknown, want: unknown, what: () => string): void => {
 
 /**
  * Asserts that every lookup answers at seeded points over `whole` (the loaded map, joined back
- * from its tiles) as the old whole-map lookups do; returns how many points it checked.
+ * from its tiles) as the old whole-map lookups do, and at `focus.points` more inside the box
+ * `focus.box` (a part's ground a whole map's points would barely reach, as the coast's sea); returns
+ * how many points it checked.
  */
-export const assertGroundAsBefore = (whole: JoinedMap, seed: number): number => {
+export const assertGroundAsBefore = (
+  whole: JoinedMap,
+  seed: number,
+  focus?: {
+    readonly box: { minX: number; minY: number; maxX: number; maxY: number }
+    readonly points: number
+  },
+): number => {
   const old = oracle(whole)
   let state = seed
   const next = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
@@ -116,6 +125,11 @@ export const assertGroundAsBefore = (whole: JoinedMap, seed: number): number => 
         ? TILE * (j0 + Math.floor(next() * (j1 - j0 + 2))) + (next() - 0.5) * 80
         : minY - 50 + next() * (maxY - minY + 100)
     check(x, y)
+  }
+  if (focus !== undefined) {
+    const { box, points: n } = focus
+    for (let k = 0; k < n; k++)
+      check(box.minX + next() * (box.maxX - box.minX), box.minY + next() * (box.maxY - box.minY))
   }
   // Every road vertex and segment midpoint, and a bridge's or tunnel's walkers' verges either side of it.
   whole.roads.forEach((road, index) => {

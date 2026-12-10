@@ -38,17 +38,18 @@ export interface Lane {
 }
 
 /** The attributes of the road an edge belongs to (its line is in the tiles: `roadLineAt`). */
-export const roadOf = (edge: number): RoadInfo => MAP.roads[graph.edges[edge]!.road]!
+export const roadOf = (edge: number): RoadInfo => MAP.roads[graph.edgeRoad(edge)]!
 
 /** Edge `edge` travelled a -> b when `forward`, else b -> a. */
 export const laneOf = (edge: number, forward: boolean): Lane => {
-  const e = graph.edges[edge]!
-  const from = graph.nodes[forward ? e.a : e.b]!,
-    to = graph.nodes[forward ? e.b : e.a]!
-  const length = Math.max(e.length, 1e-6)
-  const dx = (to.x - from.x) / length,
-    dy = (to.y - from.y) / length
-  return { x: from.x, y: from.y, dx, dy, length, rx: dy, ry: -dx }
+  const from = forward ? graph.edgeA(edge) : graph.edgeB(edge),
+    to = forward ? graph.edgeB(edge) : graph.edgeA(edge)
+  const length = Math.max(graph.edgeLength(edge), 1e-6)
+  const x = graph.nodeX(from),
+    y = graph.nodeY(from)
+  const dx = (graph.nodeX(to) - x) / length,
+    dy = (graph.nodeY(to) - y) / length
+  return { x, y, dx, dy, length, rx: dy, ry: -dx }
 }
 
 /** The point `along` metres down the lane, `side` metres to its right. */
@@ -88,7 +89,10 @@ export const stepKey = (step: Step) => step.edge * 2 + (step.forward ? 1 : 0)
  * its direction toward the node it was peeled at (into a dead end).
  */
 export const peel = (usable: (edge: number) => boolean) => {
-  const degree = graph.nodes.map((_, node) => graph.edgesAt(node).filter(usable).length)
+  const degree = Array.from(
+    { length: graph.nodeCount },
+    (_, node) => graph.edgesAt(node).filter(usable).length,
+  )
   const removed = new Set<number>()
   const toward = new Set<number>()
   const leaves = degree.flatMap((d, node) => (d === 1 ? [node] : []))
@@ -96,9 +100,8 @@ export const peel = (usable: (edge: number) => boolean) => {
     const edge = graph.edgesAt(leaf).find((e) => usable(e) && !removed.has(e))
     if (edge === undefined) continue
     removed.add(edge)
-    const e = graph.edges[edge]!
-    const other = e.a === leaf ? e.b : e.a
-    toward.add(stepKey({ edge, forward: e.b === leaf }))
+    const other = graph.edgeA(edge) === leaf ? graph.edgeB(edge) : graph.edgeA(edge)
+    toward.add(stepKey({ edge, forward: graph.edgeB(edge) === leaf }))
     if (--degree[other]! === 1) leaves.push(other)
   }
   return { removed, toward }
@@ -126,16 +129,15 @@ const PASS_REACH = 3
  * sample they answer as they would over a query per sample and side step, at a fraction of the cost.
  */
 const wallsBeside = (edge: number, ab: Lane, pad: number): ReadonlyArray<Wall> => {
-  const { a, b } = graph.edges[edge]!,
-    p = graph.nodes[a]!,
-    q = graph.nodes[b]!
+  const a = graph.edgeA(edge),
+    b = graph.edgeB(edge)
   const across = (x: number, y: number) => (x - ab.x) * ab.rx + (y - ab.y) * ab.ry
   return wallsNear(
     "traffic",
-    Math.min(p.x, q.x) - pad,
-    Math.min(p.y, q.y) - pad,
-    Math.max(p.x, q.x) + pad,
-    Math.max(p.y, q.y) + pad,
+    Math.min(graph.nodeX(a), graph.nodeX(b)) - pad,
+    Math.min(graph.nodeY(a), graph.nodeY(b)) - pad,
+    Math.max(graph.nodeX(a), graph.nodeX(b)) + pad,
+    Math.max(graph.nodeY(a), graph.nodeY(b)) + pad,
   )
     .filter(
       (s) =>
@@ -153,7 +155,7 @@ const metAt = (
   y: number,
 ): ReadonlyArray<Wall> => {
   if (walls.every((s) => s.level === undefined)) return walls
-  const z = roadLevel(graph.edges[edge]!.road, x, y) ?? atGrade(x, y)
+  const z = roadLevel(graph.edgeRoad(edge), x, y) ?? atGrade(x, y)
   return walls.filter((s) => meets(s, z))
 }
 
@@ -199,10 +201,10 @@ const freeWidth = (walls: ReadonlyArray<Segment>, lane: Lane, along: number): nu
  */
 const largestPart = (sides: Float64Array): Float64Array => {
   const usable = (edge: number) => sides[edge * 2]! >= 0 && sides[edge * 2 + 1]! >= 0
-  const part = new Int32Array(graph.nodes.length).fill(-1)
+  const part = new Int32Array(graph.nodeCount).fill(-1)
   const sizes: Array<number> = []
-  graph.nodes.forEach((_, seed) => {
-    if (part[seed]! >= 0 || !graph.edgesAt(seed).some(usable)) return
+  for (let seed = 0; seed < graph.nodeCount; seed++) {
+    if (part[seed]! >= 0 || !graph.edgesAt(seed).some(usable)) continue
     const id = sizes.length
     const open = [seed]
     part[seed] = id
@@ -211,8 +213,7 @@ const largestPart = (sides: Float64Array): Float64Array => {
       size++
       for (const edge of graph.edgesAt(node)) {
         if (!usable(edge)) continue
-        const e = graph.edges[edge]!
-        const other = e.a === node ? e.b : e.a
+        const other = graph.edgeA(edge) === node ? graph.edgeB(edge) : graph.edgeA(edge)
         if (part[other]! < 0) {
           part[other] = id
           open.push(other)
@@ -220,11 +221,10 @@ const largestPart = (sides: Float64Array): Float64Array => {
       }
     }
     sizes.push(size)
-  })
+  }
   const main = sizes.indexOf(Math.max(...sizes))
-  graph.edges.forEach((e, edge) => {
-    if (usable(edge) && part[e.a] !== main) sides.fill(-1, edge * 2, edge * 2 + 2)
-  })
+  for (let edge = 0; edge < graph.edgeCount; edge++)
+    if (usable(edge) && part[graph.edgeA(edge)] !== main) sides.fill(-1, edge * 2, edge * 2 + 2)
   return sides
 }
 
@@ -241,7 +241,7 @@ const fitLanes = (model: VehicleModel, edge: number, sides: Float64Array): void 
     r = carRadius(model)
   const passing = width + VEHICLES.panda.width + PASS_MARGIN
   // Samples every LANE_SAMPLE m over the middle 80%: the same points travelled either way.
-  const samples = Math.max(2, Math.ceil((graph.edges[edge]!.length * 0.8) / LANE_SAMPLE))
+  const samples = Math.max(2, Math.ceil((graph.edgeLength(edge) * 0.8) / LANE_SAMPLE))
   const at = (lane: Lane, i: number) => lane.length * (0.1 + (0.8 * i) / samples)
   const nominal = laneOffset(roadOf(edge))
   const ab = laneOf(edge, true)
@@ -285,7 +285,7 @@ const fitLanes = (model: VehicleModel, edge: number, sides: Float64Array): void 
  */
 export const bakeLanes = (): Record<VehicleModel, Array<number>> => {
   const { trafficEdges } = graph
-  const sides = VEHICLE_MODELS.map(() => new Float64Array(graph.edges.length * 2).fill(-1))
+  const sides = VEHICLE_MODELS.map(() => new Float64Array(graph.edgeCount * 2).fill(-1))
   for (const k of byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!)))
     VEHICLE_MODELS.forEach((model, m) => fitLanes(model, trafficEdges[k]!, sides[m]!))
   return Object.fromEntries(

@@ -121,7 +121,7 @@ test("trains: no car drives onto Via Riolo's track with its arms down, nor onto 
   const arms = graph
     .edgesAt(se.from)
     .filter((e) => e !== se.step.edge && graph.trafficEdges.includes(e))
-    .map((edge) => ({ edge, forward: graph.edges[edge]!.b === se.from }))
+    .map((edge) => ({ edge, forward: graph.edgeB(edge) === se.from }))
   /** The nearest a car of `model` at `speed`, 20 m (or its arm's length) short of the junction, comes to the track in 20 s (stuck, it backs up and tries again). */
   const nearest = (
     model: VehicleModel,

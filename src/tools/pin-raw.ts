@@ -29,6 +29,8 @@ import {
   RAW_DIR,
   readLock,
   REPO,
+  sleep,
+  withRetries,
   writeLock,
 } from "./raw-lock.ts"
 
@@ -43,23 +45,6 @@ export const UPLOAD_BATCH = 20
 export const UPLOAD_PAUSE = 20_000
 /** How long to wait before sending a refused batch again, ms, each time in turn. */
 export const RETRY_WAITS: ReadonlyArray<number> = [60_000, 180_000, 600_000]
-
-/** Blocks for `ms` milliseconds: `gh` runs synchronously, and so does the pin. */
-const sleep = (ms: number): void => {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
-
-/** Runs `send`, and again after each of RETRY_WAITS while it throws; throws the last error. */
-const withRetries = (send: () => void, wait: (ms: number) => void): void => {
-  for (let k = 0; ; k++)
-    try {
-      send()
-      return
-    } catch (error) {
-      if (k >= RETRY_WAITS.length) throw error
-      wait(RETRY_WAITS[k]!)
-    }
-}
 
 /**
  * The release notes: what the release holds, that it is changed from its sources, and the credits
@@ -241,6 +226,7 @@ export const pinRaw = (
               ])
               first = false
             },
+            RETRY_WAITS,
             (ms) => {
               first = false
               wait(ms)

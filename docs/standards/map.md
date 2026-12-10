@@ -29,7 +29,7 @@ never compares a change's map with the map before it, so these runs are yours.
   version before that: no build of it is left to compare. Today it reads version 6 as one of 7, and
   version 7's move of the parked spots, the farms, their centres and the lamps into the global
   file's sections, and of the tiles' vector coordinates into a section of their own, diffed as no
-  difference on Lunigiana, Cesena, the L and the coast. A change to the shape of a baked table's
+  difference on Lunigiana, Cesena and the L. A change to the shape of a baked table's
   entry (a mouth's new kind, or a field added, renamed or removed) is such a change, since a build
   before it would be read wrong; a change to which entries the bake gives, in the same shape, is a
   rebuild (`pnpm maps`) alone (the user's answer to issue #111's seventh question). The parked
@@ -38,9 +38,9 @@ never compares a change's map with the map before it, so these runs are yours.
   `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on
   a parked spot with a key `PARKED_FIELDS` lacks, which the file would drop.
 - Run `pnpm test:map` (or `pnpm check`) on the rebuilt map: the checks over every tile and feature
-  of the map live there, not in `pnpm test`, and so do the test regions' (the L and the coast:
-  `pnpm maps` builds them into `test-maps/`; without one its checks are skipped, but fail in CI,
-  which builds them).
+  of the map live there, not in `pnpm test`, and so does the test region's (the L:
+  `pnpm maps` builds it into `test-maps/`; without it its checks are skipped, but fail in CI,
+  which builds it).
 - Draw the changed area with `node src/tools/preview-map.ts` (a top-down PNG in `.research/`) and
   look at it.
 - A rebuilt map shifts pinned positions: test coordinates, bot waypoints and screenshot spots.
@@ -122,25 +122,39 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (`levels.map-test.ts`), 2 joints (`joints.map-test.ts`; a third reads on its level since issue
   #24), 3 links past their class grade and the shortfall of the `track`-class bridge 99473194 over
   the A12 (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131
-  and the walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the
-  flooded verge of the footbridge 93746068 (`src/sim/__tests__/water.map-test.ts`) and 8 bridge
-  passes (`src/render/__tests__/ground.map-test.ts`). Pontremoli's part (issue #24) lists 3: the
-  shortfall of Via Ai Cappuccini's bridge 285979342 over the rail 54568025
+  and the walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`) and 8
+  bridge passes (`src/render/__tests__/ground.map-test.ts`); the flooded verge of the footbridge
+  93746068 it listed is cleared by the coast's flow widths. The coast's part (#21) lists nine, each
+  with its reason in [Known data limitations](../map.md#known-data-limitations): in the checks, Cà
+  della Vacca's parking spot (`map.map-test.ts`'s `NO_PARKING`), Tenuta di Marinella's absence from
+  `VILLAGES`, Ameglia's pontoon 1382979303 (`coast-shore.map-test.ts`), the flooded verge of the
+  service bridge 205066208 over the canal by the Magra's mouth
+  (`src/sim/__tests__/water.map-test.ts`), the 2 bridge passes of the stub decks 519322932 and
+  928481023 (`ground.map-test.ts`), and Luni's short station (`railway.map-test.ts`); and, in the
+  footprint critic and the playtest, the road loops the mask's 1 km line cuts through Marina di
+  Carrara (37 loops: 19 within 150 m that the bends cross, 18 longer), Zanego's cluster of houses at
+  x −15000 and the 60 s frame hitch. The road bridges' order, humps, the rail bed's hold of a
+  footway's cut, the walls' opening and the traffic graph's clearance cleared the crossing, the
+  road's wall, the outline junction and the steep link it first listed. Pontremoli's part (issue
+  #24) lists 3: the shortfall of Via Ai Cappuccini's bridge 285979342 over the rail 54568025
   (`src/sim/map/__tests__/map.map-test.ts`), the bridge pass of the stub deck 1244970950
   (`src/render/__tests__/ground.map-test.ts`) and the rail 417863522 over the ground past its
-  bridge's end (`src/sim/map/__tests__/rail.map-test.ts`). The Cisa's part (issue #25) lists none.
+  bridge's end (`src/sim/map/__tests__/rail.map-test.ts`). The rail bed's hold of a footway's cut
+  keeps only the nodes the mesh under a track does not read, since its first form, which kept one
+  the rail 171462124's first metre past its bridge stood on, left the track 1.5 m over the ground.
+  The Cisa's part (issue #25) lists none.
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
-  rail deck of Lunigiana, Cesena, the L and the coast, and fails where the terrain stands within the
+  rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
   the bridge is none), or more than 0.05 m over its profile nearer them, but at its abutments
   ([Ground under the
-  decks](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
+  decks](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   The build lowers the ground (`deck-ground.ts`) for every deck from the shipped lines alone, so a
   failure on a new part is the data's (a bridge's ends or profile, two decks at odds) or the pass's:
   fix that for every deck alike, never with an exception for one bridge or one part but a known
   limit (above).
 - Every bridge's parapets hold on its deck's level and only there: `parapets.map-test.ts` reads
-  every drivable bridge of Lunigiana, Cesena, the L and the coast, and fails where a car on the deck
+  every drivable bridge of Lunigiana, Cesena and the L, and fails where a car on the deck
   meets no wall and no road on the deck's level (within 2 m of its top) reaches the parapet, where a
   car on a drivable road reaching it meets a parapet (a junction on the deck closed, a road under it
   walled off by a parapet's wrong level), or where a wall with no level stands on the parapet over a
@@ -150,8 +164,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   failure on a new part is the data's (a bridge's or a road's profile, a junction's roads at odds by
   2 m or more, a barrier drawn along a deck's edge) or the build's: fix that for every bridge alike,
   never with an exception for one bridge or one part but a known limit (above).
-- Nobody comes up onto a bridge's deck from under it: `under-decks.map-test.ts` and its Cesena, L
-  and coast twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
+- Nobody comes up onto a bridge's deck from under it: `under-decks.map-test.ts` and its Cesena and L
+  twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
   there is room to stand (2.7 m under its top) toward the ground near its top, drive a Panda
   (`groundZ`, `moveCar`) the same way under every drivable one, from where there is room for the
   tallest vehicle, and walk every road meeting its ends onto it, on its centreline and its verges,
@@ -169,21 +183,22 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   known limit (above).
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
-  node in common on Lunigiana, Cesena, the L and the coast (a road, path or rail bridge over a road,
+  node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,
   a path, steps or the rail; a road, a path or the rail over a tunnel; rail over rail left out), and
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
   margin) over the one below between points of the two within 3.99 m of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana and one on the
-  coast test region, each of which must still fall short, and at a crossing on a path's or steps'
+  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana,
+  each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
   grade it crosses free between the vertices it shares with another way (micro-mapped crossings too
   short from their ends, left out by rule: [Known data
   limitations](../map.md#known-data-limitations)). The level rule (`onOneLevel`) is code, so a
   failure on a new part is the data's (a deck too low over what it crosses, a crossing a fit could
   clear) or the profiles' pass's: fix that for every crossing alike, never by listing a new part's
-  crossing but a known limit (above; the coast is a test region, not a shipped part: part 5, #21,
-  which brings it into the shipped map, takes its 1 as its own failure, [Checks and
+  crossing but a known limit (above; the coast's crossing on the test region, 463589363 over
+  326011444, cleared when part 5, #21, brought the coast into the shipped map, and `KNOWN` lists
+  none of the coast's: [Checks and
   tools](../map.md#checks-and-tools)).
 - A motorway keeps its grade, its carriageways and tracks their twins' level, every way its
   class's grade and every deck its clearance:
@@ -209,7 +224,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   a known limit (above).
 - A driver reads its way on its level onto and off every bridge and tunnel:
   `src/sim/map/__tests__/joints.map-test.ts`, `joints-cesena.map-test.ts`, `joints-l.map-test.ts`
-  and `joints-coast.map-test.ts` stand a driver on its lane up to 40 m before every joint where a
+  stand a driver on its lane up to 40 m before every joint where a
   Panda drives from a road onto or off a bridge or a tunnel, or from one bridge way onto the next,
   with no junction and no turn of 30° or more, and fail where it reads a Panda standing in its lane
   past the joint off its level (`onPathLevel`, `joint-checks.ts`), but at the joints the Lunigiana
@@ -219,7 +234,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (a joint whose two profiles meet a step apart, a deck whose start stands off its approach): fix
   that for every joint alike, never by listing a new part's joint but a known limit (above).
 - Every road tunnel is drawn at its floor under the hill, and no road runs into a bank:
-  `src/render/__tests__/tunnels.map-test.ts` and its Cesena, L and coast twins check every road in a
+  `src/render/__tests__/tunnels.map-test.ts` and its Cesena and L twins, and `tunnels-coast.map-test.ts` on the coast's nine tiles, check every road in a
   tunnel drawn at its floor along its whole line (every 0.5 m, 2 cm or less off it: a sharp bend's
   mitre tilted a covered alley of Fosdinovo's 10.3 cm off its floor between 2 m samples), its
   bore's dark walls under the hill along both its sides (none in a building passage), its mouths
@@ -237,7 +252,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   counts (roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls and open
   mouths by reason)
   ([Road and rail
-  profiles](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
+  profiles](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   A new part changes the counts: look at its tunnels drawn (its new head walls and open mouths
   in the browser too), then pin the new counts. A failure of the checks themselves is the data's (a
   tunnel's profile over the hill, a mouth's road, a ramp the ground does not hold) or the build's
@@ -327,23 +342,31 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   the 45,298,176 shared nodes, up to 11.1 m and 0.959 m RMS, with 5 land-cover cells; and Comano's,
   3,437 of the 42,531,546 nodes of the play area before it, up to 37.8 m and 8.99 m RMS, 2,555 of
   them in Bagnone's part, 720 in Fivizzano's and 162 in Aulla's, 2,066 within 100 m of a seam and
-  the rest on the chains its seams made whole, with 3 land-cover cells; and Pontremoli's, 11,180 of
-  the 47,582,060 nodes of the play area before it, up to 11.2 m and 0.790 m RMS, 7,998 in Bagnone's
-  part (x −13500…−12316), 1,565 in Aulla's and 1,617 in Sarzana's, 2,642 within 100 m of a new seam,
-  with 503 land-cover cells, 494 of them in Bagnone's part; and the Cisa's, 3,659 of the 76,133,076
-  nodes the two grids share, up to 6.6 m and 0.829 m RMS, all in x −24648…−10856, y 24772…26000
-  along its seam, with 19 land-cover cells). Keep that list true when a part shows more, and treat
-  any other move as a bug, since a part's data reaches the earlier parts only across the seams and
-  through the z of the lines it makes whole, and through the order the profiles fit their chains in:
-  `grown()` in `profiles.ts` fits the longest chain touching a node an earlier one set, so a line
-  made whole (Pontremoli's A15, SS62, SP di Tresana and Pontremolese) fits earlier and moves the
-  junction z of chains it never touches, Sarzana's at Santo Stefano di Magra and Vezzano 9–15 km
-  south (1,531 of Sarzana's and 1,728 of Aulla's nodes moved by the part's presence, up to 2.7 m but
-  13 single nodes at a core's edge at 7.4 m; the rest by rules every map shares: `easeBends` 86
-  nodes by 0.2 m, the walker's reach of `deckUnder` 13; traced on 2026-12-09 by comparing the two
-  builds' fit order). A line's core width never moves the ground: each piece is cored at its own
-  width (`Spec.w` in `profiles.ts`), not its chain's widest, so a part that joins a wider piece onto
-  a chain leaves the ground along the rest of it as it was. Cored at the widest, Fosdinovo's 8.4 m
+  the rest on the chains its seams made whole, with 3 land-cover cells; Pontremoli's, 11,180 of the
+  47,582,060 nodes of the play area before it, up to 11.2 m and 0.790 m RMS, 7,998 in Bagnone's part
+  (x −13500…−12316), 1,565 in Aulla's and 1,617 in Sarzana's, 2,642 within 100 m of a new seam, with
+  503 land-cover cells, 494 of them in Bagnone's part; and the coast's, 9,958 of the 47,576,688
+  nodes of the play area before it, up to 7.8 m and 0.53 m RMS (2,188 within 100 m of a seam, 3,180
+  farther than 3.2 km), with 841 land-cover cells: the A12 it makes whole and the roads it makes
+  whole across y −6100 and x −11500, the Parmignola's width and the plain canals', and the A15 under
+  the A12's deck 84164887 refitted at Sarzana's junction ([What growing a region
+  changes](../map.md#coast-issue-21) counts each); with Pontremoli's part in, the coast moves 6,847
+  of the 56,335,263 nodes of the other parts' play area, up to 7.8 m and 0.51 m RMS, 3,533 in
+  Fosdinovo's part, 3,312 in Sarzana's and 2 in Pontremoli's, with 158 land-cover cells; and the
+  Cisa's, against Pontremoli's build, 3,659 of the 76,133,076 nodes the two grids share, up to 6.6 m
+  and 0.829 m RMS, all in x −24648…−10856, y 24772…26000 along its seam, with 19 land-cover cells).
+  Keep that list true when a part shows more, and treat any other move as a bug, since a
+  part's data reaches the earlier parts only across the seams and through the z of the lines it
+  makes whole, and through the order the profiles fit their chains in: `grownChains` in
+  `chain-order.ts` fits the longest chain touching a node an earlier one set, so a line made whole
+  (Pontremoli's A15, SS62, SP di Tresana and Pontremolese) fits earlier and moves the junction z of
+  chains it never touches, Sarzana's at Santo Stefano di Magra and Vezzano 9–15 km south (1,531 of
+  Sarzana's and 1,728 of Aulla's nodes moved by the part's presence, up to 2.7 m but 13 single nodes
+  at a core's edge at 7.4 m; the rest by rules every map shares: `easeBends` 86 nodes by 0.2 m, the
+  walker's reach of `deckUnder` 13; traced on 2026-12-09 by comparing the two builds' fit order). A
+  line's core width never moves the ground: each piece is cored at its own width (`Spec.w` in
+  `profiles.ts`), not its chain's widest, so a part that joins a wider piece onto a chain leaves the
+  ground along the rest of it as it was. Cored at the widest, Fosdinovo's 8.4 m
   519669896 widened the Strada comunale per Campo Cecina's core from 5.55 to 6.5 m a side as far
   east as x −592, and moved 4,878 of lucido's nodes 4–16 m off a road whose line and z held.
 - Every river leaves the play area down its own course, wherever the outline cuts it: the catchments
@@ -358,7 +381,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   rivers: read the area each one leaves with against its basin, and the most any unnamed stream
   reads (788514626's 11.41 km² today, 11.33 before Bagnone's part; Sarzana's own largest, 135653663,
   reads 9.43 at the box's south edge, and Bagnone's, 1485034916, 3.77). A part lists in `OFF_MAP`
-  (`build-terrain.ts`) every stream OSM maps that brings more than 1 km² in over the grid's edge,
+  (`off-map.ts`) every stream OSM maps that brings more than 1 km² in over the grid's edge,
   the box's or a notch's (tiles no part lists), and reaches the play area: at OSM's crossing, with
   what a D8 on the ground beyond brings down it, the streams that join it before the play area and
   the grid's own ground that leaves across an edge and comes back included, as the catchments add
@@ -382,16 +405,18 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   came in again at the new edges: over the west edge the Vara's 552.6, the Gordana's 37.6, the
   Teglia's 13.3, the Orsara's 9.5, the Betigna's 7.5 and the Durasca's 7.2, over the north edge the
   Magra's 54.1, the Verde's 47.5, the Magriola's 22.8 and the Pilaca's two arms' 3.0 and 2.0 (the
-  Cappelletto's 1.30 and a stream OSM leaves unnamed, 5.2, have no piece in play); the Cisa's (issue
-  #25) grew it to x −28800 and y 35000 and listed column −13's tiles whole, so that the grid's west
-  side is x −26000 for y 10000…26000 and its ground reaches y 35000: the Gordana's, the Teglia's,
-  the Orsara's and the Betigna's entries (x −24700) and the north edge's four (y 26000) lay inside
-  it, and the Magra left the play area with 1,580.7 km² of its 1,633. It measured them again on a D8
-  over x −58000…−4000, y 8000…48000, with no water burned in (OSM's lines lie tens of metres off
-  the 10 m valleys, and a burned D8 read 0.1 km² along them), which reproduces the part before's
-  heads; and the heads came in
-  at the new edges: over x −26000 the Gordana's 31.3, the Teglia's 10.3, the Betigna's 4.6 and the
-  Orsara's 3.3, over x −28800 the Verde's 1.9; the Magra rises in the grid and the Vara's, the
+  Cappelletto's 1.30 and a stream OSM leaves unnamed, 5.2, have no piece in play); the coast's
+  (issue #21) runs the Magra on to the sea with 1,689.4 of the basin's 1,698.5 before the Cisa's
+  part, its edges, the grid's x −4000 and x −16000, bringing in no stream over 1 km² that reaches
+  play: `OFF_MAP` has no entry for it; and the Cisa's (issue #25) grew it to x −28800 and y 35000
+  and listed column −13's tiles whole, so that the grid's west side is x −26000 for y 10000…26000
+  and its ground reaches y 35000: the Gordana's, the Teglia's, the Orsara's and the Betigna's
+  entries (x −24700) and the north edge's four (y 26000) lay inside it, and the Magra left the play
+  area with 1,580.7 km² of its 1,633. It measured them again on a D8 over x −58000…−4000, y
+  8000…48000, with no water burned in (OSM's lines lie tens of metres off the 10 m valleys, and a
+  burned D8 read 0.1 km² along them), which reproduces the part before's heads; and the heads came
+  in at the new edges: over x −26000 the Gordana's 31.3, the Teglia's 10.3, the Betigna's 4.6 and
+  the Orsara's 3.3, over x −28800 the Verde's 1.9; the Magra rises in the grid and the Vara's, the
   Durasca's and the Carpineto's edges stand. A check that read the most any piece of an entry's name
   brought passed a lost entry (the Gordana read 3.96 at x −24700, and 48 further down the stream):
   an entry no piece starts at is read at the piece whose first sample is nearest it, and the check
@@ -401,13 +426,13 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   its mouth, the Magra's 54 where it crosses y 26000 (53.96) and the Taverone's 67.9 where it
   crosses x −4500, the Taverone's 86.7 by its mouth (87.2 by the Autorità di bacino del Magra), the
   Torrente Bagnone's 59.9 where it meets the Magra (59 by the Autorità), the Magra's 930.5 at y
-  3900, the Vara's 556.6 in and 605.6 at the Magra, the Magra's 1,633.0 leaving at y −8500, and the
-  streams by them, and that every stream `OFF_MAP` lists is in play and reads its area (at the piece
-  whose first sample is nearest its entry where none starts there; the Torrente Dorgia's 1.8 km²
-  were listed, but no piece of the Dorgia is in play: it runs down La Spezia's side to the gulf, so
-  the build added its area nowhere and nothing failed), and `catchment.test.ts` the rules; a failure
-  is the catchments' code, so fix it for every river alike, never with an exception for one river or
-  one part.
+  3900, the Vara's 556.6 in and 605.6 at the Magra, the Magra's 1,637.0 at y −8500 and 1,691.2 at
+  the sea, and the streams by them, and that every stream `OFF_MAP` lists is in play and reads its
+  area (at the piece whose first sample is nearest its entry where none starts there; the Torrente
+  Dorgia's 1.8 km² were listed, but no piece of the Dorgia is in play: it runs down La Spezia's side
+  to the gulf, so the build added its area nowhere and nothing failed), and `catchment.test.ts` the
+  rules; a failure is the catchments' code, so fix it for every river alike, never with an exception
+  for one river or one part.
 - No building stands twice: `src/tools/__tests__/overlap.map-test.ts` reads every building of
   Lunigiana and fails where two of different sources (by the id's slot, `survey-ids.ts`), or an
   old-schema ruin ring and an `AE_a` unit of its own sheet, share half the smaller one's area or
@@ -420,9 +445,12 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
-- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.59 MB, Lunigiana's
-  −7_−3 by Sarzana, 586,611 B (2026-12-10; 584,448 B before the Cisa's part, 562,801 B before
-  Pontremoli's, 562,885 B before Comano's, 561,642 B before Bagnone's), where before Sarzana's
+- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.60 MB, Lunigiana's
+  −7_−3 by Sarzana, 600,658 B with the coast's, Pontremoli's and the Cisa's parts (2026-12-10;
+  595,433 B with the coast's and Pontremoli's and 586,611 B with the Cisa's and Pontremoli's,
+  2026-12-10; 584,448 B with Pontremoli's part alone and 570,943 B with the coast's alone,
+  2026-12-09; 562,801 B before both, 562,885 B before Comano's, 561,642 B before Bagnone's), where
+  before Sarzana's
   part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
   fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
   `src/sim/map/format/tile-file.ts`), never on its line: with them on it (format version 6) the
@@ -431,103 +459,157 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the line
   with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed section
   after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line. Lunigiana's
-  line is 2,564,764 B with the Cisa's part (2026-12-10; 2,427,812 B with Pontremoli's, 2026-12-09,
-  2,082,088 B with Comano's, 2,001,735 B with Bagnone's, 2026-12-08, 1,850,520 B with Sarzana's,
-  2026-11-21, and 892,288 B with Aulla's) and Cesena's 340,524 B; with the parked spots, the farms,
-  their centres and the lamps still on it (format version 6) Lunigiana's was 4,560,301 B with
-  Aulla's part, and with Fosdinovo's part and the graph, the lanes and the residents too (format
-  version 5) 8,319,700 B.
+  line is 2,952,268 B with the coast's, Pontremoli's and the
+  Cisa's parts (2026-12-10; 2,815,338 B with the coast's and Pontremoli's and 2,564,764 B with the
+  Cisa's and
+  Pontremoli's, 2026-12-10; 2,469,725 B with the coast's alone and 2,427,812 B with Pontremoli's
+  alone, 2026-12-09; 2,082,088 B with Comano's, 2,001,735 B with Bagnone's, 2026-12-08, 1,850,520 B
+  with Sarzana's, 2026-11-21, and 892,288 B with Aulla's) and Cesena's 340,524 B; with the parked
+  spots, the farms, their centres and the lamps still on it (format version 6) Lunigiana's was
+  4,560,301 B with Aulla's part, and with Fosdinovo's part and the graph, the lanes and the
+  residents too (format version 5) 8,319,700 B.
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.97 and 2.96 GB resident (2,972,925,952 and
-  2,958,032,896 B; 2.61 GB of footprint) with the Cisa's part (2026-12-10, two builds of 88226156
-  run with `MallocLargeCache=0` and `--max-semi-space-size=16` on node's command line, in 950 and
-  941 s with five builds running at once; the prints peaking at 2,696 MB at the end of the spawns),
-  and at 2.75 GB resident (2.51 GB of footprint, 915 s, 2026-12-10, one build of 6ab6e11e01e567f9
-  with the same flags and the two `collect()` calls below, `MallocLargeCache=0 /usr/bin/time -l
-  node --heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts`, at a load
-  average of 5–8), from 3.30 GB on the part's first build, which had neither the flags nor the
-  calls (873 s), 2.81 and 2.73 GB resident (2.57 and 2.58
-  GB of footprint) with Pontremoli's (2026-12-09, two builds of the final e416603b754494af in 639.8
-  and 693.9 s; 2.74 and 2.76 GB for 72f898643b9ef21f, before the review's fixes, in 703.9 and 787.8
-  s, `/usr/bin/time -l node --heap-growing-percent=20 src/tools/build-map.ts`, the prints peaking at
-  2,441 MB at the end of the rail stage and at 2,563 MB at the end of the spawns), from 3.00 and
-  3.19 GB on the part's first build (258 tiles listed, before the memory work below and before
-  Comano's part was merged in), at 2.91 GB resident with Comano's part (2026-12-09, `/usr/bin/time
-  -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the end of the
-  railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns (2026-12-08, two
-  builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB), from 3.14 and 3.29 GB
-  at the end of the water stage on the part's first build, whose box grew by three fifths for a
-  sixth more data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB
-  (2026-11-21, three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the
-  grid's nodes works on the listed tiles' and leaves the box's others alone (the catchments' flood
-  holds no node outside the listed tiles but those beside one: pushing every one took 0.7 GB with
-  Bagnone's box), and the DTM holds each row's span of the tiles' cells, not the box's. What grows
-  with the box is held in typed arrays at the fewest bytes that keep its values bit for bit (the
-  finished grid in decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each
-  in one byte), by the phase that reads it and no longer: macOS's allocator keeps large freed arrays
-  resident for reuse (0.4–0.6 GB of them through the build, the walls' four of 73 MB among them
-  before they shared a byte a cell). The allocator keeps the last 64 or so blocks it freed of 1 MB
-  or more, up to 0.7 GB (`MallocLargeCache=0` shows the live peak), so an array of 1 MB or more that
-  a phase lets go is made with `unmapped` (`unmapped.ts`: over a WebAssembly memory, which V8 unmaps
-  when it collects the array, and never one whose `buffer` is read whole): the DTM and its source
-  codes, the uncarved grid, the catchments' arrays, the walls' blocked cells, the platforms' masks
-  and depths, the indexes' buckets and their grown copies. A pass over the tiles' windows reuses one
-  buffer for them (`windowBuffer`), and `lap` in `build-map.ts` collects the heap at each stage's
-  end, so the memory of what a stage let go is back before the next one's arrays. `collect()`
-  (`unmapped.ts`) is two full collections, as one frees an `unmapped` array's memory beside the
-  work after it (a 64 MB one was still in `process.memoryUsage().external` 20 ms later) and the
-  second waits for it, and it runs where an array dies inside a stage too: in the catchments,
-  between the routing and the owner array, as the routing's `to` and `inflow` (2 bytes a node, 152
-  MB on the Cisa's grid) stood mapped beside it, which was the water stage's 2,907 MB of resident
-  set in a diagnostic build, and in `finishTerrain`, between `catchments()` and `dropPerched`,
-  whose garbage (64 MB of heap) grew beside the dead owner array (2,813 MB). The build's peak then
-  stands at the tile pass (2,641 MB, the profiles' end, where the uncarved grid sits beside the
-  DTM) and the end of the spawns (2,684 MB in the stage print). A running function
-  holds everything it declares until it returns: the ground over the finished terrain is declared in
-  a function of its own (`solid`, which builds the walls, the trees and the graph), and the
-  catchments' routing in one, so each node's owner is made after it. The trees stay in a part for
-  each tile (merged they were held twice over), and the DTM is the first thing read, so its source
-  codes go before the heap fills. What a phase hands on to one that reads it later is held deflated
-  (the cut's tiles, through the bake and the write); a stage's indexes hold what its queries reach
-  (`nearBoxes`), and a deck's fields the nodes within reach of its segments (`bandOf`); a bake whose
-  items read the tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles
-  decoded; and no `TypedArray.from` maps a grid, which lists every node first. `pnpm map` gives node
-  `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
-  it at eacc0a79; 3.04 GB at e5f7a67e, over the check), and with it, since the Cisa's part,
-  `--max-semi-space-size=16` (V8's young generation, 134 MB resident at its default) and, for
-  macOS, `MallocLargeCache=0` (its allocator keeps the last 64 or so freed blocks of 1 MB or more
-  resident): the two new ones alone took the part's first build from 3.30 to 2.97–2.98 GB (22–29
-  MB under 3 GB, 0.32 GB off where the coast's build lost 0.5 GB), and the two `collect()` calls
-  with the heap cut below to 2.75 GB.
+  footprint is pnpm's own): Lunigiana's peaked at 2,931,310,592–3,023,929,344 B (2.93–3.02 GB) with the coast's,
+  Pontremoli's and the Cisa's parts (two builds of de4352c9e5564637, byte-identical, 2026-12-10),
+  over the check in one of them, and 3.14–3.18 GB in three builds before a `collect()` between the
+  catchments and `dropPerched`. Its box is the
+  largest yet, the union of the parts' (x
+  −28800…10600 by y −15000…35000, 123,147,351 nodes of 4 m, 88,422,351 of them listed, against
+  90,475,326 with the coast's and Pontremoli's parts, 107,139,476 with the
+  Cisa's and Pontremoli's, 86,374,926 with the coast's part alone and 76,133,076 with Pontremoli's
+  alone). With the coast's and Pontremoli's parts it peaked at 2,852,585,472, 2,897,870,848 and
+  2,879,684,608 B (2.85–2.90 GB; 2026-12-10, three builds of 580e76cfd06a70d0 in 732.8–733.5 s at a
+  load average of 2.4–4.1, two of them at the end of the walls, which holds the pushed walls beside
+  their exact copies until the stage's collection), and two builds of that merge, before the three
+  above, peaked at 2,804,219,904 B, at the end of the walls (the stage printing 2,804 MB), and
+  2,887,188,480 B, between two of the second's samples at the profiles' end, where the uncarved grid
+  is sampled beside the DTM (sampled each second: 2.70 GB there, 2.63 GB at the catchments, 2.62 GB
+  at the trees and the spawns). With the Cisa's and Pontremoli's parts, before the coast's, it
+  peaked at 2.97 and 2.96 GB resident (2,972,925,952 and 2,958,032,896 B; 2.61 GB of footprint;
+  2026-12-10, two builds of 88226156 with the two flags below, in 950 and 941 s with five builds
+  running at once, the prints peaking at 2,696 MB at the end of the spawns), from 3.30 GB on that
+  part's first build, without them (873 s), and at 2.75 GB (2.51 GB of footprint, 915 s, one build
+  of 6ab6e11e01e567f9 at a load average of 5–8) with two collections of its own inside the water
+  stage, which the merge leaves to `collect()` at each seam (below).
+  With the coast's part alone it peaked at 2,546,417,664,
+  2,537,439,232 and 2,523,594,752 B (2.52–2.55 GB; 2026-12-10, three builds of 297c0cc43bf6cf66 in
+  585–588 s, one after another at a load average of 2.2–3.7 from other work, byte-identical: the
+  gunzipped files' `shasum` 90d4de8c…), from 3,021,291,520 and 3,092,758,528 B in two builds on the
+  same maps before (0e59bfe2, node run directly, 2026-12-09) and 3,153,674,240 B in a third at a
+  load average of 2.4–4.3 (the 2.70–2.78 GB the coast's part measured under a load average of 30–80
+  had memory compression in it, which takes a build's pages out of its resident set); with
+  Pontremoli's part alone at 2.81 and 2.73 GB resident (2.57 and 2.58 GB of footprint; 2026-12-09,
+  two builds of e416603b754494af in 639.8 and 693.9 s, `/usr/bin/time -l node
+  --heap-growing-percent=20 src/tools/build-map.ts`, the prints peaking at 2,441 MB at the end of the
+  rail stage and at 2,563 MB at the end of the spawns), from 3.00 and 3.19 GB on that part's first
+  build. With the coast's part alone the peak landed in the spawns' stage (the clearance indexes,
+  the graph and the kerbside spots over the walls, the trees and the roads): sampled each second it
+  was 2.96 GB, then 2.42–2.48 GB, with the catchments' stage at 2.28 GB (2.8 before) and the sources'
+  at 2.16 GB (2.72 before): three stages stood over 2.7 GB, and none of them held that much: at the
+  graph's end (3.0–3.1 GB resident) `vmmap` found V8 1.3 GB, the allocator's live large blocks 0.62
+  GB and its freed ones 0.62 GB (`MALLOC_LARGE (empty)` 0.24, `MALLOC_SMALL (empty)` 0.37, resident,
+  kept for reuse), and a heap snapshot after the verges' collection counted 0.64 GB of array buffers
+  (the finished grid 173 MB, the trees 162 and their ids 54, the clearance indexes 0.22 GB) and 0.5
+  GB of JS arrays, 0.3 GB of them the walls (JS arrays of doubles, 97 MB of room for the walk walls'
+  69). The earlier lead that the catchments' flood heap holds 100 MB or more was wrong: it peaks at
+  410,270 nodes (12 bytes each). What cut the peak, each cut byte-identical (same hash and
+  `shasum`):
+  - the walls held as `Float64Array`s of exactly their length and their levels as one each
+    (`buildWalls`: 0.29 GB less of JS heap at the trees' stage, 0.22 GB more of array buffers);
+  - `staticSegs` keeps no fill cursors (a closure's scope keeps every variable any closure of it
+    reads: 21.6 MB each, two indexes), and `pruneSpurs` counts degrees in one array, not a `Map` a
+    pass (the heap 70 MB lower at the graph's end);
+  - the OSM files collected one by one (`readOsms`): 1,340 MB resident after the read rather than
+    1,748 MB, and 2.62 GB at the sources' peak rather than 2.78 GB;
+  - the catchments' owner in a table of the nodes a water burned (691,375 of 86,374,926, 12.6 MB for
+    173 MB), and the D8 direction and the inflow count in one byte, a nibble each (86 MB less):
+    their stage's peak fell from 2.76 to 2.52–2.54 GB (one build each, the allocator's cache off);
+  - on Pontremoli's part: the trees kept in a part for each tile (merged they were held twice over),
+    the walls, the trees and the graph built in a function of their own (`solid`), so the ground
+    over the finished terrain (108 MB of heap) goes before the verges and the spawns, the DTM read
+    first, so its source codes (260 MB) go before the OSM extracts and the surveys fill the heap,
+    and a pass over the tiles' windows reusing one buffer for them (`windowBuffer`) rather than 8 MB
+    a tile.
+  None of them lowered the peak while macOS's allocator kept what they freed: with every cut and no
+  flag a build peaked at 3.06 GB (one build, against 3.02–3.15 GB). The allocator keeps the last 64
+  or so freed blocks of a megabyte or more resident whatever their size (up to 0.7 GB), so a block a
+  stage frees is only another that the next stage's larger arrays cannot take, and V8's young
+  generation stood at 134 MB resident. So `pnpm map` and `pnpm maps` run node with
+  `MallocLargeCache=0` (the allocator hands those blocks back; the prefix is the one `pnpm test`
+  already uses, `NODE_COMPILE_CACHE=…`, and is ignored off macOS) and `--max-semi-space-size=16`
+  (the young generation 34 MB), beside `--heap-growing-percent=20`: 3.06 GB with the cuts and no
+  flag, 2.69 GB with the cache off (one build each; `MallocSpaceEfficient=1`, 2.73 GB, was no
+  better), 2.54 GB with the semi-space too. Pontremoli's part met the same cache with `unmapped`
+  (its big arrays over WebAssembly memories, which V8 unmaps when it collects them); the merge keeps
+  the flag, which hands back every freed block, not only the arrays one wraps, and drops
+  `unmapped`. Judge a cut with the cache off: with it on a build moves 0.1–0.3 GB from run to run
+  with the allocator's luck (a semi-space of 4, 8, 16 and 32 MB, in six builds to the sources' end,
+  put their peak between 2.47 and 2.68 GB with no trend, 2.56–2.62 GB at the default). Before the
+  coast and Pontremoli, Lunigiana's peaked at 2.91 GB resident with Comano's part (2026-12-09,
+  `/usr/bin/time -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the
+  end of the railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns
+  (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB), from
+  3.14 and 3.29 GB at the end of the water stage on the part's first build, whose box grew by three
+  fifths for a sixth more data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at
+  2.32–2.36 GB (2026-11-21, three builds at eacc0a79), from 4.20–4.27 GB before the memory work. The
+  rules the cuts followed: `collect()` (`src/tools/collect.ts`, `gc` exposed at run time, so `node
+  src/tools/build-map.ts` needs no flag) runs at each stage's end (`lap` in `build-map.ts`) and at
+  each seam where a phase's values have gone out of scope (after the sources, the profiles, the
+  terrain and the world, after the catchments' flood, after the verges, and after each OSM file),
+  since V8 collects them only as the heap grows; a seam helps only where the values are
+  unreachable, so a phase's function returns them before it is called, and a running function holds
+  everything it declares until it returns (`solid`). The next cut is the profiles' end: sample the
+  uncarved grid tile by tile from the DTM's tile files, so the whole DTM is never held beside it. A
+  pass over the grid's nodes works on the listed tiles' and leaves the box's others alone (the
+  catchments' flood holds no node outside the listed tiles but those beside one: pushing every one
+  took 0.7 GB with Bagnone's box), and the DTM holds each row's span of the tiles' cells, not the
+  box's. What grows with the box is held in typed arrays at the fewest bytes that keep its values
+  bit for bit (the finished grid in decimetres, the trees in 32-bit integers, a node's or a cell's
+  flags a bit each in one byte, the walls in exact `Float64Array`s, what few nodes of a grid a stage
+  marks in a table), by the phase that reads it and no longer. What a phase hands on to one that
+  reads it later is held deflated (the cut's tiles, through the bake and the write); a stage's
+  indexes hold what its queries reach (`nearBoxes`), and a deck's fields the nodes within reach of
+  its segments (`bandOf`); a bake whose items read the tiles round them takes them tile by tile
+  (`byTile`), as the build keeps 16 tiles decoded; and no `TypedArray.from` maps a grid, which lists
+  every node first. `--heap-growing-percent=20` took 0.2 GB off the peak (2.57 GB without it at
+  eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is 205–206 MB at `?seed=1` with the Cisa's part
-  (2026-12-10; 234 MB standing at Pontremoli, 207 MB at Montelungo and 190 MB at the Passo della
-  Cisa), from 217, 246–248, 219 and 201–202 MB before the heap cut below; 206–207 MB with
-  Pontremoli's part (2026-12-09; 232–233 MB standing at Pontremoli, after a teleport that alone
-  holds about 3 MB, and 210–211 MB at Villafranca), from 242 MB with Comano's part (2026-12-09; 246
-  MB standing in Comano, 236 MB at Passo del Lagastrello and 221 MB on Monte Alto), 230 MB with
-  Bagnone's part
-  (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara), 209 MB with
-  Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). Measure standing in the part's towns
-  too, as a tile's lookups grow with what it holds. What the game builds at load from the
-  whole map grows with every part: the road graph, the lookups over it and the static grids over the
-  whole map's box. So a new table per node or per edge goes in a typed array, and a set of edges is
-  a byte per edge (`isTrafficEdge`), never a `Set`; a table over every edge holds what every edge
-  has (a traffic edge's lanes stand in `MAP.lanes`, found through one edge table); a lookup works
-  out from `graph.nodes` what it can, with nothing built per edge, rather than store it; a grid over
-  the whole box keeps its empty cells as bits (`staticGrid`); what a lookup builds from a tile holds
-  only what a point or box that reads the tile can ask for (`placeRegion`, `tileRegion`), as a tile
-  holds whole every river whose polygon comes near it; and a build lets go of its scratch before a
-  closure keeps it; an array a decoder grows by pushes is `slice()`d to its length, as it keeps up
-  to half its length again spare (30 MB over `listOf`, `offGrid` and the global file's float
-  decoders); and a node's edges are read with `graph.edgesAt(node)` from two typed arrays, never
-  kept as an array per node (11 MB). `graph.nodes` and `graph.edges` are still an object per node
-  and per edge (about 33 MB with the Cisa's part), the next cut to make: typed arrays, about 100
-  call sites. The cuts that took the start from 216 to 160–161 MB, with Aulla's part, from 274 to
-  206 MB, with Pontremoli's, and from 217 to 205–206 MB, with the Cisa's, are in
-  [architecture.md](../architecture.md#start-up).
+  on a production build, three runs): Lunigiana's was 172–173 MB at `?seed=1` with the coast's and
+  Pontremoli's parts, before the Cisa's (2026-12-10, first frame 0.72–0.74 s); 205–206
+  MB with the Cisa's and Pontremoli's (2026-12-10; 234 MB standing at Pontremoli, 207 MB at
+  Montelungo and 190 MB at the Passo della Cisa; 217, 246–248, 219 and 201–202 MB before its cuts);
+  206–207 MB with the coast's part alone (2026-12-09, first frame 0.66–0.79 s; 187 MB standing at
+  Marinella and 194 MB at Luni; 270–271 MB on the same map before the graph's and the grids' cuts
+  below) and 206–207 MB with Pontremoli's alone (2026-12-09; 232–233 MB standing at Pontremoli,
+  after a teleport that alone holds about 3 MB, and 210–211 MB at Villafranca; 274 MB before its
+  cuts), from 242 MB with Comano's part (2026-12-09; 246 MB standing in Comano, 236 MB at Passo del
+  Lagastrello and 221 MB on Monte Alto), 230 MB with Bagnone's part (2026-12-08; 232–233 MB standing
+  at Bagnone and 214 MB at Monte Sillara), 209 MB with Sarzana's and 160–161 MB with Aulla's (both
+  2026-11-21). Measure standing in the part's towns too, as a tile's lookups grow with what it
+  holds. What the game builds at load from the whole map grows with every part: the road graph, the
+  lookups over it and the static grids over the whole map's box. So a new table per node or per edge
+  goes in a typed array, and a set of edges is a byte per edge (`isTrafficEdge`), never a `Set`; a
+  table over every edge holds what every edge has (a traffic edge's lanes stand in `MAP.lanes`,
+  found through one edge table, `trafficSlot`); a lookup works out from `graph.nodeX`, `nodeY` and
+  `edgeA`, `edgeB` what it can, with nothing built per edge, rather than store it; a subset of an
+  edge index's edges asks the index's grid (`where`), never a grid of its own (a grid is a 4–5 MB
+  cell index over the whole map's box however few edges it holds); a grid over the whole box keeps
+  its empty cells as bits (`staticGrid`); what a lookup builds from a tile holds only what a point
+  or box that reads the tile can ask for (`placeRegion`, `tileRegion`), as a tile holds whole every
+  river whose polygon comes near it; a build lets go of its scratch before a closure keeps it; and
+  an array a decoder grows by pushes is `slice()`d to its length, as it keeps up to half its length
+  again spare (30 MB over `listOf`, `offGrid` and the global file's float decoders with the Cisa's
+  part). `graph` is typed arrays, no object per node or per edge and no array of edges per node. The
+  heap this check reads counts typed arrays, so one saves the objects' and the arrays' overhead and
+  no more: a plain array of small integers is four bytes an entry as it is, and a typed copy of one
+  measured 1.5 MB more. What is left per node and per edge is the decoded `MAP.graph` (`xy` 8 B a
+  coordinate, `edges` 4 B an entry, `traffic` and `walk`), the four models' baked `MAP.lanes` (8 B a
+  value) and the table of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge).
+  The cuts that took the start from 216 to 160–161 MB, with Aulla's part, from 270–271 to 206–207
+  MB, with the coast's, from 274 to 206 MB, with Pontremoli's, and from 217 to 205–206 MB, with the
+  Cisa's, are in [architecture.md](../architecture.md#start-up).
 - A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
   lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
   tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and

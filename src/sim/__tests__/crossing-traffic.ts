@@ -6,6 +6,7 @@
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius } from "../body.ts"
+import { nodeAt } from "../map/__tests__/graph-at.ts"
 import { graph } from "../map/index.ts"
 import { CLEARANCE } from "../rail/bodies.ts"
 import { linesNear } from "../rail/lines.ts"
@@ -28,7 +29,7 @@ export const SIDE = ([0, 1] as const).find((k) => wayInto(RIOLO, k).stop > 0)!
 export const way = wayInto(RIOLO, SIDE)
 
 /** The junction the way in starts at, and the half-width of the widest road crossing the way there. */
-export const JUNCTION = graph.nodes[way.from]!,
+export const JUNCTION = nodeAt(way.from),
   CROSSING_ROAD = Math.max(
     ...graph
       .edgesAt(way.from)

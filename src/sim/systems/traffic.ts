@@ -16,7 +16,7 @@ import {
   alongLane,
   cruiseSpeed,
   distanceToEdge,
-  edgeIndex,
+  type EdgeQueries,
   endNode,
   facesForward,
   type Lane,
@@ -26,6 +26,7 @@ import {
   leadsToDeadEnd,
   nextTrafficEdge,
   roadOf,
+  trafficIndex,
   walkSide,
 } from "../route.ts"
 import {
@@ -136,15 +137,14 @@ const ARRIVE = 4
 /** Farther than this from its edge, a car finds the nearest road again, m. */
 export const LOST = 12
 
-const usable = (model: VehicleModel) =>
-  edgeIndex(graph.trafficEdges.filter((e) => allowsModel(e, model)))
+const usable = (model: VehicleModel) => trafficIndex.where((e) => allowsModel(e, model))
 /** Per model, the traffic edges it may drive, for finding the road again. */
 const usableByModel = {
   panda: usable("panda"),
   ape: usable("ape"),
   truck: usable("truck"),
   carabinieri: usable("carabinieri"),
-} satisfies Record<VehicleModel, ReturnType<typeof edgeIndex>>
+} satisfies Record<VehicleModel, EdgeQueries>
 
 /**
  * The fastest an AI driver takes the curve it steers with `steer` at `speed` (m/s): its sideways acceleration within comfort. The
@@ -266,7 +266,7 @@ const lifted = (edge: number): boolean =>
 export const roomToTurn = (edge: number): boolean =>
   !lifted(edge) &&
   !nearTrack(edge) &&
-  [graph.edges[edge]!.a, graph.edges[edge]!.b].every((node) => !graph.edgesAt(node).some(lifted))
+  [graph.edgeA(edge), graph.edgeB(edge)].every((node) => !graph.edgesAt(node).some(lifted))
 
 /** Throttle (or brake) toward a wanted speed. */
 const throttleFor = (want: number, speed: number): number =>

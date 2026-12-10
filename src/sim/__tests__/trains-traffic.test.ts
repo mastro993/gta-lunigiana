@@ -221,7 +221,7 @@ test("trains: a car stuck in the queue past Via Riolo while its arms are down ba
   const then = graph
     .edgesAt(node)
     .filter((e) => e !== out.edge && graph.trafficEdges.includes(e))
-    .map((e): Step => ({ edge: e, forward: graph.edges[e]!.a === node }))
+    .map((e): Step => ({ edge: e, forward: graph.edgeA(e) === node }))
     .reduce((p, q) => {
       const lp = laneOf(p.edge, p.forward),
         lq = laneOf(q.edge, q.forward)

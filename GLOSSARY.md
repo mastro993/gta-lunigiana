@@ -16,6 +16,16 @@ _Avoid_: target, destination, slot
 The map as cut, with every bake still empty, handed to the game's code during the build so the bakes can run on it.
 _Avoid_: draft map, unbaked map, partial map
 
+## Parts
+
+**Seam**:
+An edge of one part's rectangle or mask that another part's play area joins, so it is no edge of the outline: roads, water and houses run across it. Until the later part joins, the edge is outline, and each road that crosses it is capped there.
+_Avoid_: Border (a comune's or a region's), join, edge (any side of a rectangle or a mask)
+
+**Bend**:
+A stretch of a part's mask pushed out round a drivable road loop or a cluster of houses that the footprint critic found cut: the road's centreline buffered by half its class width and 12 m, united with the mask and simplified to 5 m again. It only adds ground.
+_Avoid_: Detour, bulge, notch (a run of unlisted tiles)
+
 ## Map access
 
 **Listed tile**:
@@ -96,6 +106,14 @@ _Avoid_: Fallback canopy, default woods
 A cell of the pinned canopy, 3 m or more, where a tree may stand, that none of its eight neighbours tops: where the scatter gives a lone tree or a hedgerow's crown its own tree when the lattice puts none near it.
 _Avoid_: Peak, local maximum (its definition, not its name)
 
+**Variant**:
+One of a tree kind's low-poly models, picked by the tree's seed; each deciduous variant has a bare twin with its branches ([tree spec](docs/specs/tree-canopy.md)).
+_Avoid_: Model (the whole tree as drawn), shape (the crowns before variants)
+
+**Snag**:
+A dead standing tree in the woods: a trunk and broken branches, no crown, no season.
+_Avoid_: Dead tree (an oak holding its dead leaves is alive)
+
 **At grade**:
 On the level of the terrain: a road that is neither a bridge nor a tunnel, or the ground with no deck or tunnel taken into account.
 _Avoid_: Ground level, flat
@@ -103,6 +121,14 @@ _Avoid_: Ground level, flat
 **Deck**:
 The level a bridge carries, its road's or its track's top.
 _Avoid_: Bridge (the whole structure), span
+
+**Hump**:
+A bridge deck's profile rising over the sample where a clearance bound that the deck carries to its ends is held, instead of the whole deck lying on a straight line between its ends (`deckKnots`): the fit humps a deck where the road beside it would climb past its class's grade.
+_Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
+
+**Stub deck**:
+A bridge deck that no road leads onto in line at one end, so a car or a walker meets it from the ground straight on: what `ground.map-test.ts` sets out onto the deck from.
+_Avoid_: Dead-end bridge, spur
 
 **Tunnel floor**:
 The level a tunnel carries, under the terrain.
@@ -265,6 +291,10 @@ _Avoid_: Depth line, contour
 The sea floor's depth by the distance from the shore line, read where no isobath is near (`PROFILE` in `sea-floor.ts`), and as the shore line's own depth.
 _Avoid_: Shelf (the issue's EMODnet constants, the profile's far end), beach profile
 
+**Beach face**:
+The height of the ground under a beach by its distance from the waterline: 0 m at the waterline to 0.6 m 7.5 m in, the mirror of the sea's shoreface profile (`floorBeaches`). The build lifts the ground under every sand and pebble area to it.
+_Avoid_: Beach profile (the sea floor's), beach slope
+
 **Beach material**:
 What a beach is drawn and driven as: `sand`, `pebble` or `rock`, by Liguria's Spiagge where it covers half the beach, else by OSM's `surface`, else sand (`beachKind`).
 _Avoid_: Beach type, surface (that is OSM's tag, or what a foot or a tyre is on)
@@ -284,6 +314,10 @@ _Avoid_: Backwater, tide
 **Sea share**:
 How much of the sea's look a water vertex takes (`sea`, `seaShare`): the sea's whole; a river held by the sea by how far the sea holds its own waterway's bed, none to 0.5 m and whole from 1.2 m; a lake or an inland river none.
 _Avoid_: Salinity, estuary blend, sea flag
+
+**Flow width**:
+The width a waterway's water spreads over at a vertex (`Water.span`, `flowWidths`): the line's `w`, or where the vertex lies in a river polygon the polygon's width there (the widest circle inside its outer ring that holds the vertex, less its islands' share, `polygonWidth`) when that is wider. The depth and the current read it; the carve and the reach read `w`.
+_Avoid_: Channel width (the line's `w`), span (the field's name), polygon width alone (a number for a point of the polygon, not for a vertex of a line)
 
 ## Railway
 

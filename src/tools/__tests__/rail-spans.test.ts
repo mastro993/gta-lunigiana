@@ -90,6 +90,27 @@ test("keepSpans leaves a bridge's end on another track's deck, and refuses one i
   )
 })
 
+// Regression: the coast's play area (issue #21) cuts the Genova–Pisa's bridge 86258969 5.9 m from
+// its end, where the SP2's road passes under it: the cut has no id and nothing lies past it in play,
+// so the bridge ends at the outline, where it spans the road's margin, and the build goes on.
+test("keepSpans leaves a bridge end the play area's outline cuts", () => {
+  const cut = [v(100, 0), v(160, 20, "s1")]
+  const spans: ReadonlyArray<Span> = [{ id: 9, bridge: true, tunnel: false }]
+  const road: Crossed = {
+    what: "road 5",
+    w: 5,
+    margin: 8,
+    osm: [v(106, -10), v(106, 10)],
+    pts: [v(106, -10), v(106, 10)],
+    water: false,
+  }
+  const line = [...cut],
+    report = empty()
+  keepSpans(cut, line, spans, [road], none, none, none, report)
+  assert.deepEqual(line, cut)
+  assert.deepEqual(report.slid, [])
+})
+
 test("keepSpans gives a stream at grade a culvert vertex both lines share, and refuses new crossings", () => {
   const stream: Crossed = {
     what: "water 8",

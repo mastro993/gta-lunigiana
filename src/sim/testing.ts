@@ -559,7 +559,7 @@ export const straightOn = (step: Step): Step => {
   const options = graph
     .edgesAt(node)
     .filter((e) => e !== step.edge && isTrafficEdge(e))
-    .map((e) => ({ edge: e, forward: graph.edges[e]!.a === node }))
+    .map((e) => ({ edge: e, forward: graph.edgeA(e) === node }))
   return options.reduce((best, next) => (along(next) > along(best) ? next : best))
 }
 
