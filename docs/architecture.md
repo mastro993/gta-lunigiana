@@ -1603,6 +1603,24 @@ The pixel pipeline (`src/render/pipeline.ts`):
   (2026-11-07).
 - The far plane is 3 km from the camera (2.5 km past the focus): from the Apuan summits the
   deepest ground in view is ≈ 2.45 km from the camera, past the 1 km the plane used to stop at.
+  With the Cisa's part (issue #25, step 3; Node, 2026-12-10) the plane still holds, with 132 m to
+  spare: `shadowFit`'s rays over the part's 31,789 coarse nodes (64 m apart, y ≥ 26000, in play),
+  each at 8 yaws on a 1920 × 1080 screen at the widest zoom (5 texels/m), found the deepest ground
+  in view 2,868 m from the camera, 1,153 m under the focus on Monte Marmagna's south flank (−10688,
+  26112); the plane lies 1,250 m under the focus along the view's centre ray and 1,219 m along its
+  top edge's. No ray that started above the ground missed it (21,895 of the 6.4 million started
+  inside a hill behind the focus, as on the Apuan, and cross no ground). The shadow box's casters
+  stand up to 1.5 km along the light past the ground shown (`CASTERS`): 513 m above it at the 20°
+  sun floor, 1.4 km off. Against the part's relief (Monte Orsaro 1,830 m and Monte Marmagna 1,852 m
+  over the Valdantena at about 400 m, the part's lowest coarse node 267 m by the Magra) a crest's
+  shadow is in the box only on the ground within 1.4 km of it, and not where a low sun throws it
+  farther (Orsaro's reaches 3.9 km at 20°), as on the Apuan's larger relief; the box was not
+  changed. The map check's three spots (`shadow-box.map-test.ts`: the steepest fall, 579 m over 192
+  m at (3904, −2240), the deepest gully, 163 m at (640, −2944), and the flattest ground, 1.0 m of
+  relief at (−22784, −7872)) are where they were before the part, and change the box as many times a
+  turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, at 8 and 6 texels/m, to the left and the
+  right): the part's own steepest fall is 240 m over 192 m (−11136, 26048), its deepest gully 99.6 m
+  (−14592, 32064) and its flattest ground 36.6 m of relief.
 
 ### Roads at grade
 
