@@ -266,7 +266,7 @@ const lifted = (edge: number): boolean =>
 export const roomToTurn = (edge: number): boolean =>
   !lifted(edge) &&
   !nearTrack(edge) &&
-  [graph.edges[edge]!.a, graph.edges[edge]!.b].every((node) => !graph.adjacency[node]!.some(lifted))
+  [graph.edges[edge]!.a, graph.edges[edge]!.b].every((node) => !graph.edgesAt(node).some(lifted))
 
 /** Throttle (or brake) toward a wanted speed. */
 const throttleFor = (want: number, speed: number): number =>

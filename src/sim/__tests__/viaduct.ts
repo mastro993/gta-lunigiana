@@ -129,7 +129,7 @@ export const lanesThrough = (edge: number, back: number, ahead: number): Array<n
   const chain = [edge]
   const step = (from: number, before: boolean) => {
     const node = before ? graph.edges[from]!.a : graph.edges[from]!.b,
-      on = graph.adjacency[node]!.filter((f) => f !== from && traffic.has(f))
+      on = graph.edgesAt(node).filter((f) => f !== from && traffic.has(f))
     assert.ok(
       on.length === 1 && (before ? graph.edges[on[0]!]!.b : graph.edges[on[0]!]!.a) === node,
       `one way on from edge ${from} at node ${node}, travelled a -> b`,
@@ -185,9 +185,9 @@ export const onto = (approach: number, deck: number) => {
     const { road, a } = graph.edges[e]!
     return (
       road === on &&
-      graph.adjacency[a]!.some(
-        (f) => traffic.has(f) && graph.edges[f]!.road === up && graph.edges[f]!.b === a,
-      )
+      graph
+        .edgesAt(a)
+        .some((f) => traffic.has(f) && graph.edges[f]!.road === up && graph.edges[f]!.b === a)
     )
   })
   assert.ok(first !== undefined, `OSM way ${approach} comes onto ${deck}, a -> b`)

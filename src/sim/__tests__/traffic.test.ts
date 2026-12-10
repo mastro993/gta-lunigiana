@@ -65,7 +65,7 @@ test("AI turning round: never on a bridge or in a tunnel, nor on an edge next to
   const beside = graph.trafficEdges.find(
     (e) =>
       !lifted(e) &&
-      [graph.edges[e]!.a, graph.edges[e]!.b].some((n) => graph.adjacency[n]!.some(lifted)),
+      [graph.edges[e]!.a, graph.edges[e]!.b].some((n) => graph.edgesAt(n).some(lifted)),
   )!
   assert.equal(roomToTurn(tunnel), false)
   assert.equal(roomToTurn(beside), false)

@@ -119,12 +119,15 @@ export const nextTrafficEdge = (
   model: VehicleModel,
   random: Random.Random,
 ): Step => {
-  const options = graph.adjacency[node]!.filter(
-    (e) =>
-      e !== arrived &&
-      allowsModel(e, model) &&
-      (roadOf(e).oneway !== true || graph.edges[e]!.a === node),
-  ).map((e) => leaving(node, e))
+  const options = graph
+    .edgesAt(node)
+    .filter(
+      (e) =>
+        e !== arrived &&
+        allowsModel(e, model) &&
+        (roadOf(e).oneway !== true || graph.edges[e]!.a === node),
+    )
+    .map((e) => leaving(node, e))
   const into = laneOf(arrived, graph.edges[arrived]!.b === node)
   const gentle = (step: Step) => {
     const out = laneOf(step.edge, step.forward)
@@ -159,7 +162,7 @@ const wayAhead = (step: Step): number => {
     const { step: s, gone } = queue[i]!
     const node = endNode(s.edge, s.forward)
     const on =
-      gone < WALK_AHEAD ? graph.adjacency[node]!.filter((e) => isWalkEdge(e) && !seen.has(e)) : []
+      gone < WALK_AHEAD ? graph.edgesAt(node).filter((e) => isWalkEdge(e) && !seen.has(e)) : []
     if (on.length === 0) most = Math.max(most, residentsAlong(s.edge))
     for (const e of on) {
       seen.add(e)
@@ -177,9 +180,10 @@ const WALK_FLOOR = 0.5
 
 /** The walk edge to take after arriving at `node` along `arrived`: weighted by the residents the way leads to, turning back only at dead ends. */
 export const nextWalkEdge = (node: number, arrived: number, random: Random.Random): Step => {
-  const options = graph.adjacency[node]!.filter((e) => e !== arrived && isWalkEdge(e)).map((e) =>
-    leaving(node, e),
-  )
+  const options = graph
+    .edgesAt(node)
+    .filter((e) => e !== arrived && isWalkEdge(e))
+    .map((e) => leaving(node, e))
   return random.weighted(options, (step) => wayAhead(step) + WALK_FLOOR) ?? leaving(node, arrived)
 }
 

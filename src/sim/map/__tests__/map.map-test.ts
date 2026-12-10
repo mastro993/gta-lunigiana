@@ -915,7 +915,7 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   const traffic = new Set(graph.trafficEdges)
   const seen = new Set([graph.edges[graph.trafficEdges[0]!]!.a])
   for (const stack = [...seen]; stack.length > 0;)
-    for (const e of graph.adjacency[stack.pop()!]!) {
+    for (const e of graph.edgesAt(stack.pop()!)) {
       if (!traffic.has(e)) continue
       for (const n of [graph.edges[e]!.a, graph.edges[e]!.b])
         if (!seen.has(n)) {
@@ -943,7 +943,7 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
         `traffic edge ${e} within 1 m of a drive wall at ${x.toFixed(1)},${y.toFixed(1)}`,
       )
   graph.nodes.forEach((n, i) => {
-    const edges = graph.adjacency[i]!.filter((e) => traffic.has(e))
+    const edges = graph.edgesAt(i).filter((e) => traffic.has(e))
     assert.ok(
       edges.length !== 1 ||
         clear("drive", n.x, n.y, 2.3, () => roadLevel(graph.edges[edges[0]!]!.road, n.x, n.y)),

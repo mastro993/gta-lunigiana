@@ -457,8 +457,11 @@ interface GraphEdge {
 interface RoadGraph {
   readonly nodes: ReadonlyArray<{ readonly x: number; readonly y: number }>
   readonly edges: ReadonlyArray<GraphEdge>
-  /** node -> incident edge indices */
-  readonly adjacency: ReadonlyArray<ReadonlyArray<number>>
+  /**
+   * The edges incident to `node`, as a fresh array, in edge order (an edge from a node to itself
+   * twice). They are held in two typed arrays: an array per node took 11 MB of the heap.
+   */
+  readonly edgesAt: (node: number) => Array<number>
   /**
    * Edges AI cars may use: motorway..service, public, one connected component. Where a lane
    * crosses a footprint the house is clipped to ~2.4 m around it, so keep vehicles wider than
@@ -473,23 +476,36 @@ const buildGraph = (): RoadGraph => {
   const { xy, edges: flat, traffic, walk } = MAP.graph
   const nodes: Array<{ readonly x: number; readonly y: number }> = []
   for (let i = 0; i + 1 < xy.length; i += 2) nodes.push({ x: xy[i]!, y: xy[i + 1]! })
-  const adjacency: Array<Array<number>> = nodes.map(() => [])
   const edges: Array<GraphEdge> = []
+  // Each node's incident edges in one list, from `first[node]` to `first[node + 1]`, each edge
+  // listed at its a then at its b.
+  const first = new Int32Array(nodes.length + 1)
   for (let i = 0; i + 2 < flat.length; i += 3) {
     const a = flat[i]!,
       b = flat[i + 1]!
     const dx = nodes[b]!.x - nodes[a]!.x,
       dy = nodes[b]!.y - nodes[a]!.y
-    adjacency[a]!.push(edges.length)
-    adjacency[b]!.push(edges.length)
+    first[a + 1] = first[a + 1]! + 1
+    first[b + 1] = first[b + 1]! + 1
     edges.push({ a, b, road: flat[i + 2]!, length: Math.sqrt(dx * dx + dy * dy) })
   }
-  // Each node's edges copied to an array of their own length, in push order: one grown by pushes
-  // keeps room for 17 (8-9 MB more of the heap over Lunigiana's 137,905 nodes).
+  for (let n = 0; n < nodes.length; n++) first[n + 1] = first[n + 1]! + first[n]!
+  const incident = new Int32Array(first[nodes.length]!),
+    next = first.slice(0, nodes.length)
+  edges.forEach(({ a, b }, e) => {
+    incident[next[a]!] = e
+    next[a] = next[a]! + 1
+    incident[next[b]!] = e
+    next[b] = next[b]! + 1
+  })
   return {
     nodes,
     edges,
-    adjacency: adjacency.map((incident) => incident.slice()),
+    edgesAt: (node) => {
+      const out: Array<number> = []
+      for (let k = first[node]!; k < first[node + 1]!; k++) out.push(incident[k]!)
+      return out
+    },
     trafficEdges: traffic,
     walkEdges: walk,
   }
