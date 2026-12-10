@@ -445,8 +445,13 @@ test("rail: two tracks side by side within 6 m stand within 0.3 m of each other 
 })
 
 // Issue #25's acceptance: the Pontremolese climbs the Cisa part's valleys to the 8 km Borgallo
-// tunnel near Grondola, which runs on under Emilia, within the rail pass's 2.5%.
-test("rail: every line climbs or falls at most the rail pass's 2.5% over any 100 m, plus the rounding, up to the Borgallo tunnel at the Emilia border", () => {
+// tunnel near Grondola, which runs on under Emilia, within the rail pass's 2.5%: every window that
+// starts north of Pontremoli's south edge, where the climb up the Magra begins. The lines run on
+// south over other parts' track, which the rail's 4.25% check reads (`map.map-test.ts`): the
+// Genova–Pisa line humps 3.5% at Luni over the road under its bridges (77287956 and 237130900,
+// the coast's part, #21), outside this criterion.
+const CLIMB_FROM = 11900
+test("rail: every line climbs or falls at most the rail pass's 2.5% over any 100 m, plus the rounding, from Pontremoli's part up to the Borgallo tunnel at the Emilia border", () => {
   const limit = RAIL_PASS.grade + 0.1 / RAIL_PASS.half
   const out: Array<string> = []
   let north = -Infinity
@@ -469,6 +474,7 @@ test("rail: every line climbs or falls at most the rail pass's 2.5% over any 100
     for (let i = 0, j = 0; i < p.length; i++) {
       while (j < p.length && s[j]! - s[i]! < RAIL_PASS.half) j++
       if (j === p.length) break
+      if (p[i]![1] < CLIMB_FROM) continue
       const g = Math.abs(p[j]![2] - p[i]![2]) / (s[j]! - s[i]!)
       if (g > worst) [worst, at] = [g, i]
     }
