@@ -3144,8 +3144,12 @@ inputs and checks a second build on another runner matches ([map.md](map.md#pinn
     the water the same whatever tiles are in memory and in whichever order they came, round the
     tile corner (0, 0), and a road's level its surface's within the halo of it and none farther off;
     `src/render/__tests__/ground.test.ts` also reads `groundY` on every SS62 segment within 100 m of
-    the Passo della Cisa (y 34.4 km), within 0.5 m of the road's surface and over the terrain (the
-    buckets once keyed `bx * 4096 + by` aliased from y 32.8 km).
+    the Passo della Cisa (y 34.4 km), within 0.5 m of the road's surface and over the terrain;
+    `buckets.test.ts`: buckets 4096 apart north and one west hold their own items (the key was
+    once `bx * 4096 + by`, which aliased them from y 32.8 km at 8 m); `graph.test.ts` and
+    `graph.map-test.ts`: `graph.edgesAt` lists each edge at both its ends in edge order, for the
+    nodes within 1.5 km of Monzone station and for every node (the map has no self-loop to list
+    twice).
     `src/sim/population/__tests__/density.test.ts` and `farms.test.ts`: round Monzone station (625
     points every 50 m and 2,401 every 25 m, out to 600 m, across the x = 0 and y = 0 seams), the
     residents round a point, the farms' ground checks, the buildings near a point, the farms'
