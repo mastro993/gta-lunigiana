@@ -197,6 +197,13 @@ export type Gh = (args: ReadonlyArray<string>) => string
 export const gh: Gh = (args) =>
   execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
 
+/** The GitHub CLI's JSON reply to `args` through `run`, parsed by `schema`. */
+export const ghJson = <S extends v.GenericSchema>(
+  run: Gh,
+  schema: S,
+  args: ReadonlyArray<string>,
+): v.InferOutput<S> => v.parse(schema, JSON.parse(run(args)))
+
 /**
  * An asset of one of `REPO`'s releases: its digest, and whether anyone can download it (its upload
  * finished, in a published release).

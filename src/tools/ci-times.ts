@@ -13,7 +13,7 @@ import { parseArgs } from "node:util"
 
 import * as v from "valibot"
 
-import { type Gh, gh, REPO } from "./raw-lock.ts"
+import { type Gh, gh, ghJson, REPO } from "./raw-lock.ts"
 
 /** The minutes a pull request's CI run may take at the median when it restores the maps. */
 const RESTORED_TARGET = 12
@@ -53,13 +53,6 @@ const CheckRuns = v.object({
   ),
 })
 
-/** The GitHub CLI's JSON reply to `args`, parsed by `schema`. */
-const ask = <S extends v.GenericSchema>(
-  run: Gh,
-  schema: S,
-  args: ReadonlyArray<string>,
-): v.InferOutput<S> => v.parse(schema, JSON.parse(run(args)))
-
 /** `minutes` slowest first with their median, NaN for none. */
 const runsOf = (minutes: Array<number>): Runs => {
   const sorted = minutes.toSorted((a, b) => b - a),
@@ -78,7 +71,7 @@ const within = (runs: Runs, target: number): boolean =>
 /** The newest `count` pull request runs and deployments since `since` (a date, or "" for any). */
 export const report = (run: Gh, count: number, since: string): Report => {
   const created = since === "" ? [] : ["--created", `>=${since}`]
-  const prRuns = ask(run, RunList, [
+  const prRuns = ghJson(run, RunList, [
     "run",
     "list",
     "--repo",
@@ -99,7 +92,7 @@ export const report = (run: Gh, count: number, since: string): Report => {
     built: Array<number> = []
   let markdown = 0
   for (const { databaseId, startedAt, updatedAt } of prRuns) {
-    const { jobs } = ask(run, RunJobs, [
+    const { jobs } = ghJson(run, RunJobs, [
       "run",
       "view",
       String(databaseId),
@@ -108,7 +101,7 @@ export const report = (run: Gh, count: number, since: string): Report => {
       "--json",
       "jobs",
     ])
-    const mapTests = jobs.filter((job) => job.name.startsWith("map tests"))
+    const mapTests = jobs.filter((job) => /^map[ -]tests/.test(job.name))
     if (mapTests.length > 0 && mapTests.every((job) => job.conclusion === "skipped")) {
       markdown++
       continue
@@ -119,19 +112,19 @@ export const report = (run: Gh, count: number, since: string): Report => {
   }
   const unchecked: Array<string> = []
   let served = 0
-  const deployments = ask(run, Deployments, [
+  const deployments = ghJson(run, Deployments, [
     "api",
     `repos/${REPO}/deployments?environment=github-pages&per_page=${Math.min(count, 100)}`,
   ]).filter((deployment) => since === "" || deployment.created_at >= since)
   for (const { id, sha, created_at } of deployments) {
     // A deployment served once it reached success; GitHub marks it inactive when the next one does.
-    const statuses = ask(run, Statuses, [
+    const statuses = ghJson(run, Statuses, [
       "api",
       `repos/${REPO}/deployments/${id}/statuses?per_page=100`,
     ])
     if (!statuses.some((status) => status.state === "success")) continue
     served++
-    const { check_runs } = ask(run, CheckRuns, [
+    const { check_runs } = ghJson(run, CheckRuns, [
       "api",
       `repos/${REPO}/commits/${sha}/check-runs?check_name=check`,
     ])
