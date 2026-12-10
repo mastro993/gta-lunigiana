@@ -352,7 +352,7 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-27920, 18326, 55], // the hamlet 340 m south-west of Valle's node (Valle's district, no OSM place of its own): its borgo (47 of the cluster of 52)
   [-32814, 21334, 40], // Tosi, the borgo (22 of the cluster of 25)
   [-33157, 20989, 40], // Orneto, the borgo on its lane (23 of the cluster of 35)
-  [-32812, 21639, 45], // Case Biagi, the hamlet's one nucleus (28 of the cluster of 29)
+  [-32812, 21639, 45], // Case Biagi, the nucleus grown to carry the hamlet: the traced nucleus is 13 of the cluster of 29 (a second tracing's 30 m disc holds the same 13) and 15 are needed; this disc holds 28
   // The fortresses OSM maps where a survey keeps none among its buildings, built from OSM since
   // issue #20, each one footprint centred on its centroid, as Castello dell'Aquila's.
   // The coast's part (#21): each core an outline traced on the built buildings (Regione Liguria's NC5)

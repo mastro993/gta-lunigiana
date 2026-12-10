@@ -322,7 +322,7 @@ test("water: the Verde, the Magra and the Magriola above y 26000 take their meas
     return [o?.w, o?.bed, o?.depth]
   }
   // Verde: 788545899 (1,017.1 m) the last head under canopy, 788545908 (989.6 m) the first with a
-  // boulder bed, narrow since issue #26 (788546018, 807.4 m, the first of the narrow bed, 788546026,
+  // boulder bed, open since issue #26 (788546018, 807.4 m, the first of the open bed, 788546026,
   // 792.6 m, the last of the wide one); 788545716 (303.7 m) over the seam, 788545732 (312.1 m) the
   // first wholly above it.
   assert.deepEqual(
@@ -336,8 +336,8 @@ test("water: the Verde, the Magra and the Magriola above y 26000 take their meas
     ],
     [
       [4, 3, 1],
-      [4, 5.5, 1.5],
-      [4, 5.5, 1.5],
+      [7, 7, 2.5],
+      [7, 7, 2.5],
       [7, 10, 2.5],
       [7, 7, 2.5],
       [7, 10, 2.5],

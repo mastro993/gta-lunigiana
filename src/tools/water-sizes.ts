@@ -168,11 +168,12 @@ const TEGLIA_WOODED_BELOW = 341.3
  */
 const VERDE_HEAD_ABOVE = 1003
 /**
- * Mean ground (m) from which a Torrente Verde way runs the narrow rocky bed of Zeri's part (issue
- * #26) and below which it keeps the wide boulder bed of Grondola's valley: halfway between 788546026
- * (792.6 m), the last way of the wide bed (15 and 20 m on two readings), and 788546018 (807.4 m, 8 m).
+ * Mean ground (m) from which a Torrente Verde way runs the open boulder bed of Zeri's part (issue
+ * #26), the Rosaro's class, and below which it keeps the wide boulder bed of Grondola's valley:
+ * halfway between 788546026 (792.6 m), the last way of the wide bed (15 and 20 m on two readings),
+ * and 788546018 (807.4 m, 8 m).
  */
-const VERDE_NARROW_ABOVE = 800
+const VERDE_OPEN_ABOVE = 800
 /**
  * Mean ground (m) from which a Torrente Verde way runs in the wide boulder bed of Grondola's and
  * Guinadi's valley (issue #25), and below which it keeps Pontremoli's: halfway between pontremoli's
@@ -206,8 +207,6 @@ const MAGRIOLA_BED_BELOW = 385
  * 788545700 (271.6 m), the first of the two last ways above the Magra.
  */
 const MAGRIOLA_OWN_BED_ABOVE = 274
-/** The Verde's narrow rocky bed between the wide one and its heads (`VERDE_NARROW_ABOVE`): 4 m of water, 11 m of gravel. */
-const VERDE_ROCKY = { w: 4, bed: 5.5, depth: 1.5 } as const
 /** A wooded torrent's size (`wooded` below), for a river kind that would otherwise take a river's depth. */
 const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
 
@@ -324,9 +323,10 @@ const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
  * 12, the other 3 hidden) round 3-5 m of water: the open bed's class, 7/7/2.5. The Torrente
  * Teglia's 9 sections at 445-575 m (4-13 km²) show 4-6 m of rock at 4 (median 5), the rest hidden:
  * a named stream's, so its class is unchanged. The Torrente Verde's boulder bed narrows above 800 m
- * of mean ground, where 8 sections at 807-988 m (zeri's) and 3 of the Cisa's part's at 885-990 m
- * read 8-28 m (median 11, 11 sections) round 2-5 m of water, against the 20 m median of its wide
- * bed below: 4 m of water over 5.5 m of bed half-width. Its heads above 1,003 m show one 8 m gap, a
+ * of mean ground, where 8 sections at 807-988 m read 8-28 m (median 13) and 6 of them, read again
+ * by a second reader, 8-22 m (median 16), round 3-6 m of water, against the 20 m median of its wide
+ * bed below: the open bed's class, 7/7/2.5, as its lower course in Pontremoli's part. Its heads
+ * above 1,003 m show one 8 m gap, a
  * fall's rock, at 8 sections (1,056-1,398 m), the others under canopy: a named stream's.
  */
 export const waterSize = (
@@ -347,9 +347,7 @@ export const waterSize = (
     return { w: 25, bed: 13.5, depth: 2.5 }
   if (name === "Fiume Magra") return WOODED_TORRENT
   if (name === "Torrente Lucido" && kind === "river") return { w: 14, bed: 11, depth: 2.5 }
-  if (name === "Torrente Verde" && z >= VERDE_NARROW_ABOVE && z < VERDE_HEAD_ABOVE)
-    return VERDE_ROCKY
-  if (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_NARROW_ABOVE)
+  if (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_OPEN_ABOVE)
     return { w: 7, bed: 10, depth: 2.5 }
   if (
     (name === "Torrente Rosaro" && kind === "river") ||
