@@ -378,3 +378,32 @@ _Avoid_: Label, logo, POI (where it comes from)
 **Piagne**:
 Lunigiana's roofs of grey sandstone slabs, on a share of the old houses and metati that rises up the valley.
 _Avoid_: Slate, stone tiles
+
+## Traffic
+
+**Lane class**:
+A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes and parked rests for; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md)).
+_Code_: `VEHICLES[model].laneClass` · _Avoid_: model (the vehicle as built, looked and heard), size
+
+**Kind**:
+What a traffic vehicle is for the mix: car, van, ape, truck, bus or tractor; the mix draws a kind, then a model of it.
+_Code_: `VEHICLES[model].kind` · _Avoid_: type, category
+
+**Setting**:
+Town, village or countryside, by the residents round a point: round the player for the count (read smoothly between them), along a traffic edge for the mix.
+_Avoid_: area (an OSM area kind), zone, location
+
+**Kind of day**:
+Working day, Saturday or holiday (Sunday and Italy's national holidays, 4 October included from 2026), which picks the day's traffic profile and the truck ban.
+_Avoid_: day type, weekday (the calendar's day of the week)
+
+**Traffic demand**:
+How many traffic vehicles the player should have round them and the kind weights on an edge, from the setting, the hour and the kind of day ([ADR 0008](docs/adr/0008-traffic-demand.md)).
+_Code_: `src/sim/population/traffic-demand.ts` · _Avoid_: density, budget
+
+**Farm edge**:
+A paved traffic edge within 100 m of farmland, an orchard, a vineyard or an olive grove; the only edges a tractor spawns on.
+
+**Bus stop**:
+An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.
+_Avoid_: Stop (a level crossing's stop line, a train's station stop)
