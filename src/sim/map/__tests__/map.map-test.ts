@@ -549,15 +549,19 @@ test("bounds and heightmap cover the play area", () => {
 
 // Regression: rounded to the metre, neighbouring lattice trees could land on one spot (drawn and collided twice).
 test("trees: inside the bounds, at most one per spot", () => {
-  const spots = new Set<number>()
+  // 18,207,636 trees today, more than a JS Set holds (2^24 = 16,777,216): each spot as one number
+  // in a typed array, sorted, repeats nowhere when no neighbours are equal.
   const { trees } = WHOLE
+  const spots = new Float64Array(trees.length / 3)
   for (let i = 0; i < trees.length; i += 3) {
     const x = trees[i]!,
       y = trees[i + 1]!
     assert.ok(inside(x, y), `tree at ${x},${y}`)
-    spots.add(x * 65536 + y)
+    spots[i / 3] = x * 65536 + y
   }
-  assert.equal(spots.size, trees.length / 3)
+  spots.sort()
+  for (let k = 1; k < spots.length; k++)
+    if (spots[k] === spots[k - 1]) assert.fail(`two trees on spot ${spots[k]}`)
 })
 
 test("heightAt: station on the valley floor, Monzone Alto on its spur", () => {
