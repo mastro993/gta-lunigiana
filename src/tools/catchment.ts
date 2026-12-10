@@ -124,6 +124,56 @@ const flood = (
 }
 
 /**
+ * The water that burned each node it burned: its index, −2 where more than one did (where waters
+ * meet), −1 for a node none burned. An open-addressing table of the burned nodes alone: an Int16
+ * for each of Lunigiana's 86,374,926 nodes took 173 MB, and its 8,885 waters burn 691,375 of them
+ * (0.8 %), which this holds in 2,097,152 slots, 12.6 MB.
+ */
+export const burned = () => {
+  let bits = 16,
+    keys = new Int32Array(1 << bits).fill(-1),
+    values = new Int16Array(1 << bits),
+    count = 0
+  /** The slot of node `n` in `keys`: where it is held, or the empty one it would take. */
+  const slotOf = (n: number): number => {
+    const mask = keys.length - 1
+    let s = Math.imul(n, 0x9e3779b1) >>> (32 - bits)
+    while (keys[s] !== -1 && keys[s] !== n) s = (s + 1) & mask
+    return s
+  }
+  const grow = () => {
+    const [old, oldValues] = [keys, values]
+    bits++
+    keys = new Int32Array(1 << bits).fill(-1)
+    values = new Int16Array(1 << bits)
+    old.forEach((n, k) => {
+      if (n === -1) return
+      const s = slotOf(n)
+      keys[s] = n
+      values[s] = oldValues[k]!
+    })
+  }
+  return {
+    /** The water that burned node `n`, −2 for several, −1 for none. */
+    get: (n: number): number => {
+      const s = slotOf(n)
+      return keys[s] === n ? values[s]! : -1
+    },
+    /** Records that water `w` burned node `n`: it owns the node alone, or no one does (−2). */
+    burn: (n: number, w: number): void => {
+      const s = slotOf(n)
+      if (keys[s] === n) {
+        if (values[s] !== w) values[s] = -2
+        return
+      }
+      keys[s] = n
+      values[s] = w
+      if (++count * 2 > keys.length) grow()
+    },
+  }
+}
+
+/**
  * Area flowing in from beyond the grid, km²: where its stream crosses the grid's edge or a notch's
  * (x, y), and the stream's profiles (`along`: its water in play and beyond it), the sample of which
  * nearest the crossing, INSET m inside the grid, takes it.
@@ -254,27 +304,27 @@ export const catchments = (
     }
   }
   // Which water burned each node (-1 none, -2 more than one: where waters meet).
-  // Two bytes a node, 78 MB less than four on Lunigiana's grid: its 4,988 waters' indices fit.
   if (wp.length > 0x7fff) throw new Error(`${wp.length} waters: their indices overflow an Int16`)
-  const owner = new Int16Array(cols * rows).fill(-1)
-  wp.forEach((p, w) => burn(p, (n) => (owner[n] = owner[n] === -1 || owner[n] === w ? w : -2)))
+  const owner = burned()
+  wp.forEach((p, w) => burn(p, (n) => owner.burn(n, w)))
   for (const p of beyond) burn(p)
-  // The routing's inflow counts are the flood's marks first: a byte a node once, not twice (73 MB on
-  // Lunigiana's grid with Bagnone's part).
-  const inflow = new Uint8Array(cols * rows)
-  flood(z, cols, rows, outside, inflow)
+  // One byte a node holds both what the routing needs of it, where it took two arrays: the high
+  // nibble is the direction the node drains in plus one (0 for none), the low one the number of
+  // nodes draining into it (at most 8), or DONE once every one of them is counted. The flood's marks
+  // come first in the same bytes. That is 86 MB less on Lunigiana's 86 million nodes.
+  const flow = new Uint8Array(cols * rows)
+  flood(z, cols, rows, outside, flow)
   collect()
-  inflow.fill(0)
-  // D8: each inner node drains to its steepest lower neighbour (`to`: its direction, the index of
-  // (di, dj) in the 3 × 3 block, row by row; −1 for none); edge nodes and those beyond the grid
-  // leave it.
+  flow.fill(0)
+  // D8: each inner node drains to its steepest lower neighbour (its direction, the index of
+  // (di, dj) in the 3 × 3 block, row by row); edge nodes and those beyond the grid leave it.
   const step = [-cols - 1, -cols, -cols + 1, -1, 0, 1, cols - 1, cols, cols + 1]
-  const to = new Int8Array(cols * rows).fill(-1)
   for (let j = 1; j < rows - 1; j++)
     for (let i = 1; i < cols - 1; i++) {
       const n = j * cols + i
       if (outside(n)) continue
-      let best = 0
+      let best = 0,
+        dir = -1
       for (let dj = -1; dj <= 1; dj++)
         for (let di = -1; di <= 1; di++) {
           if (di === 0 && dj === 0) continue
@@ -282,26 +332,29 @@ export const catchments = (
             drop = (z[n]! - z[m]!) / (di !== 0 && dj !== 0 ? Math.SQRT2 : 1)
           if (drop > best) {
             best = drop
-            to[n] = 3 * (dj + 1) + di + 1
+            dir = 3 * (dj + 1) + di + 1
           }
         }
-      if (to[n]! >= 0) inflow[n + step[to[n]!]!]!++
+      if (dir >= 0) {
+        flow[n]! |= (dir + 1) << 4
+        flow[n + step[dir]!]!++
+      }
     }
   // Accumulate from the ridges down, in Kahn's order: each node with nothing above it, last first,
   // then on down its path while every node above the next is counted (marked DONE, so it is not
   // taken for a ridge again). A stack of the ridges gave the same order, and the same sums.
-  const DONE = 255
+  const DONE = 15
   // The routing read the last of the ground: each node's area takes its place (the 312 MB of
   // Lunigiana's 39 million nodes a grid of their own took).
   const area = z.fill((cell * cell) / 1e6)
   for (const { n, km2 } of entries) area[n]! += km2
   for (let top = area.length - 1; top >= 0; top--) {
-    if (inflow[top] !== 0) continue
-    for (let n = top; to[n]! >= 0;) {
-      const m = n + step[to[n]!]!
+    if ((flow[top]! & 15) !== 0) continue
+    for (let n = top; flow[n]! >> 4 !== 0;) {
+      const m = n + step[(flow[n]! >> 4) - 1]!
       area[m] = area[m]! + area[n]!
-      if (--inflow[m]! !== 0) break
-      inflow[m] = DONE
+      if ((--flow[m]! & 15) !== 0) break
+      flow[m]! |= DONE
       n = m
     }
   }
@@ -315,7 +368,7 @@ export const catchments = (
         const i = ci + di,
           j = cj + dj
         if (i < 0 || j < 0 || i >= cols || j >= rows) continue
-        const o = owner[j * cols + i]!
+        const o = owner.get(j * cols + i)
         if (o !== -1 && o !== w) return false
       }
     return true
@@ -360,7 +413,7 @@ export const catchments = (
               j = cj + dj
             if (i < 0 || j < 0 || i >= cols || j >= rows) continue
             const n = j * cols + i
-            if (owner[n] === w && clear(n, w)) most = Math.max(most, area[n]!)
+            if (owner.get(n) === w && clear(n, w)) most = Math.max(most, area[n]!)
           }
       }
       result[k] = most
