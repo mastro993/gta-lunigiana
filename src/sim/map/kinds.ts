@@ -307,8 +307,8 @@ export type BuildingStyle = (typeof BUILDING_STYLES)[number]
 
 /**
  * Land-use kinds the build emits: land covers (the woods among them, `WOODS`, and the olive groves,
- * `olive`), a river's gravel (`pebble`) and its water (`river`, `lake`), the sea (`sea`, at 0 m) and a
- * beach's sand (`sand`).
+ * `olive`), a river's gravel (`pebble`) and its water (`river`, `lake`), the sea (`sea`, at 0 m), a
+ * beach's sand (`sand`) and a ski piste's cut (`piste`, grass with no trees).
  */
 export const AREA_KINDS = [
   "forest",
@@ -339,6 +339,7 @@ export const AREA_KINDS = [
   "olive",
   "sea",
   "sand",
+  "piste",
 ] as const
 export type AreaKind = (typeof AREA_KINDS)[number]
 

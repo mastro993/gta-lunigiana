@@ -41,6 +41,23 @@ test("areas fill even-odd (holes stay meadow) and later kinds draw over forest",
   assert.equal(at(raster, 22, 22), "parking")
 })
 
+test("a piste clears the woods under it and leaves a road's paving, a house's and a field's theirs", () => {
+  const raster = coverBlocks({
+    ...bare,
+    heightmap,
+    water: [],
+    areas: [
+      { kind: "forest", rings: [[0, 0, 40, 0, 40, 40, 0, 40]] },
+      { kind: "farmland", rings: [[0, 28, 40, 28, 40, 36, 0, 36]] },
+      // drawn after both, as the build lists the pistes after OSM's areas
+      { kind: "piste", rings: [[0, 8, 40, 8, 40, 32, 0, 32]] },
+    ],
+  })(WHOLE)
+  assert.equal(at(raster, 20, 2), "forest")
+  assert.equal(at(raster, 20, 20), "piste")
+  assert.equal(at(raster, 20, 30), "farmland")
+})
+
 test("wide water gets a pebble bed, narrow streams none", () => {
   const raster = coverBlocks({
     ...bare,
@@ -234,9 +251,9 @@ test("the cover is the same on two heightmaps round one anchor where an edge gra
   assert.deepEqual(cells(-10700), cells(-2900))
 })
 
-test("a cover keeps its byte: the old covers in their order, then river and lake, then the conifer and mixed woods, then the olive groves, then the sea and the sand", () => {
+test("a cover keeps its byte: the old covers in their order, then river and lake, then the conifer and mixed woods, then the olive groves, then the sea and the sand, then the piste", () => {
   assert.deepEqual(
-    Array.from({ length: 30 }, (_, v) => coverName(v)),
+    Array.from({ length: 31 }, (_, v) => coverName(v)),
     [
       "meadow",
       "forest",
@@ -267,6 +284,7 @@ test("a cover keeps its byte: the old covers in their order, then river and lake
       "olive",
       "sea",
       "sand",
+      "piste",
       "meadow", // past the list
     ],
   )

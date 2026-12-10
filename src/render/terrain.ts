@@ -46,6 +46,8 @@ export const COVER_LOOK = {
   meadow: { base: PALETTE.grass, alt: PALETTE.grassDry, share: 0.3 },
   forest: { base: PALETTE.forestDark, alt: PALETTE.forest, share: 0.35 },
   grassland: { base: PALETTE.grassDry, alt: PALETTE.grass, share: 0.35 },
+  // A ski piste is the grass of the cut through the woods: it looks as the grassland does.
+  piste: { base: PALETTE.grassDry, alt: PALETTE.grass, share: 0.35 },
   scrub: { base: PALETTE.forestLight, alt: PALETTE.grassDry, share: 0.4 },
   sparse: { base: PALETTE.grassDry, alt: PALETTE.limestone, share: 0.45 },
   scree: { base: PALETTE.stoneLight, alt: PALETTE.limestone, share: 0.45 },

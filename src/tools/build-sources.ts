@@ -32,6 +32,7 @@ import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
 import { clipBuildings } from "./house-walls.ts"
 import { ligFolders } from "./liguria.ts"
 import { readOsms } from "./osm.ts"
+import { extractPistes } from "./pistes.ts"
 import { platformLines } from "./platform-lines.ts"
 import { clipBeyond, heldInPlay, inPlay, onOutline } from "./play-area.ts"
 import { underRail } from "./rail-crossings.ts"
@@ -138,7 +139,11 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // water is read against it.
   const drawable = (a: Area) => !isWaterArea(a.kind) || holdsCell(a.rings)
   // Lunigiana's orchards with no trees tag are olive groves low down (`extractAreas`).
-  const osmAreas = extractAreas(osm, lunigiana ? dem.at : undefined).filter(drawable),
+  const osmAreas = [
+      ...extractAreas(osm, lunigiana ? dem.at : undefined),
+      // The ski pistes, each downhill way widened to its cut (`extractPistes`).
+      ...extractPistes(osm),
+    ].filter(drawable),
     drawnWater = [...osmAreas, ...sea].filter((a) => isWaterArea(a.kind))
   // The sea's floor rises to the shore, the coastline less where it closes a river or a lake across
   // its mouth, from Liguria's survey of it (its isobaths, where a part's sources hold them).
