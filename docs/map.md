@@ -4261,7 +4261,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   Sopra in its tunnel under the tertiary 1001748732 at (−1661, 3550), from 5.27 to 5.57 m. In Cesena
   the least clearance under a road bridge went from 1.25 m to 5.50 m (3.92 m under the Ponte Europa
   Unita, over a road tagged `maxheight` 2.4), and the Secante's tunnels run 5.41 m or more under its
-  streets. Both maps' checks (`map.map-test.ts`, `cesena.map-test.ts`) read every road bridge. One
+  streets. Both maps' checks (`profiles.map-test.ts`, `cesena.map-test.ts`) read every road bridge. One
   Cesena tunnel keeps less: Via Giovanni Spadolini's 166880964 runs 5.1 m under two service roads,
   its ends pinned by junctions. A bound holds across the other
   road's carriageway, not only on its centreline: every 2 m while within the other road's w/2 of
@@ -6054,7 +6054,8 @@ piece north of y 11900 stands outside them), and each crosses the seams, found b
 build of 2026-12-09 (hash e416603b754494af) the A15's carriageways read 91 and 92 pieces to y
 −1805 and −1810, and the running track one chain of 427 pieces to y −7542.
 
-`src/sim/map/__tests__/map.map-test.ts` checks the built map in 4.4 s alone, read whole (`wholeMap`
+`src/sim/map/__tests__/map.map-test.ts` (78 s alone on 2026-12-10, its profiles checks in
+`profiles.map-test.ts`, 44 s) checks the built map, read whole (`wholeMap`
 in `src/tools/map-file.ts` joins its tiles back into one heightmap, wall list, tree list, land cover
 and list of each layer of vectors, every feature once, in the whole map's order, each road its
 attributes and its line), as `rail.map-test.ts`, `railway.map-test.ts` and `clearance.map-test.ts`
@@ -6130,7 +6131,8 @@ the road's level, `roadLevel`: a bridge's parapets over one stand on the deck's;
 the track at (−19137.7, −213.4)), no drivable road inside a footprint, closed building interiors (a
 body starts on the nearest road where it stands clear of the walls: one already in two is pushed out
 in the order the broad phase hands them, which a grown region moves), one traffic component reaching
-the station, Monzone Alto and each of those villages, grades within 1.5× the class limits, plus the
+the station, Monzone Alto and each of those villages; `profiles.map-test.ts` holds the checks from
+here to no perched water: grades within 1.5× the class limits, plus the
 0.1 m elevations' rounding over the 8 m measured (every class but paths and steps has one; a track
 shortcut pinned at both ends by the bends of one quarry road may only be the straight line between
 them, and so may any road's stretch between two junctions where the uncarved DTM between them climbs
@@ -6350,15 +6352,20 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   building once though the tiles round a seam all hold it; that a lookup reads its point's tile
   alone (`placeAt`, `roadLineAt`, none for a road 6.6 km off, a throw for a tile not in memory); and
   that `buildingAt` finds a building by its index near it while `buildingsInMemory` reads no tile.
-- `src/sim/map/__tests__/ground.map-test.ts`: the ground, surface and water lookups read from the
-  tiles answer to the bit as the whole map's (`ground-oracle.ts`: the ground model over the whole
-  map's data, `wholeGround`, and the old surface and water broad phases, a river polygon's water
-  read on its waterways where they run in it since issue #20), at 1,142,302 points on Lunigiana
-  (seeded ones, half by the seams, every road and river vertex and every 16 m bucket of road; 13.8 s
-  on 2026-11-07 at the 1,142,308 of #18's build before its review, against 658,633 points and 8.2 s
-  on the map before Fosdinovo's part, one run each); `ground-cesena.map-test.ts` does the same on
-  Cesena, `ground-l.map-test.ts` on the L; `ground.map-test.ts` adds 4,000 seeded points over the coast's
-  nine tiles, its sea included, whose pieces the tiles cut ([Test regions](#test-regions)). `ground.test.ts` checks round Monzone station's tile
+- `src/sim/map/__tests__/ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`: the ground,
+  surface and water lookups read from the tiles answer to the bit as the whole map's
+  (`ground-oracle.ts`: the ground model over the whole map's data, `wholeGround`, and the old
+  surface and water broad phases, a river polygon's water read on its waterways where they run in
+  it since issue #20), at 21,257,558 points on Lunigiana before the coast's part (seeded ones, half by the seams, every
+  road and river vertex, every 4 m over each lake's and river polygon's box and every 16 m bucket of
+  road). One file took 611 s alone on 2026-12-10, longer than a CI shard can spare, so the check
+  runs in 16 slices (`ground-slices.ts`, 45 s alone for the first, one run): each file walks every
+  point and draws its random values in the order the whole check does, so each point's inputs are
+  the whole check's, and compares 256 consecutive points in turn (`inSlice`), so each point is one
+  slice's; `ground-slices.test.ts` checks that the files are exactly 1 to 16.
+  `ground-cesena.map-test.ts` does the same on Cesena and `ground-l.map-test.ts` on the L; the
+  slices add 4,000 seeded points over the coast's nine tiles, its sea included, whose pieces the
+  tiles cut ([Test regions](#test-regions)). `ground.test.ts` checks round Monzone station's tile
   corner (0, 0) that they answer the same whatever tiles are in memory and in whichever order they
   came, and that a road's level is its surface's within the halo and none farther off.
 - `src/tools/__tests__/deck-ground.map-test.ts`: on Lunigiana, Cesena and the L (the retired coast test region's 48
@@ -9135,14 +9142,14 @@ longer lucido:
     1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core
     holds the cells under it at the rail's level. Via Alta's bore 106907873 into 107843275, listed
     with them, reads on its level since issue #24's ground rule at tunnels' approaches.
-  - Three links climb past their class grade (`map.map-test.ts`), drawn straight between two
+  - Three links climb past their class grade (`profiles.map-test.ts`), drawn straight between two
     junctions they cannot meet within it, over ground the survey reads gentler: Via Emiliana
     135711072 at 59.1% and 205932313 at 53.5%, each between a junction pinned at the ground and a
     deck's end whose clearance was fitted later, and the 16 m secondary 1571048638 in a junction's
     knot at (−22214, −911), 21.1% where the survey climbs 15.6%, the road it leaves (42178953)
     ending 1.65 m under the ground.
   - The track bridge 99473194 by Santo Stefano di Magra stands short over the A12's two
-    carriageways (300940651, 311538487) at (−15376, −4706) (`map.map-test.ts`'s overpass check:
+    carriageways (300940651, 311538487) at (−15376, −4706) (`profiles.map-test.ts`'s overpass check:
     only 2.21 and 2.83 m over them, where it asks their `maxheight`, 4 m untagged, plus the 1.5 m
     deck), its end pinned at the ground by a road fitted in an earlier pass, as at the crossings
     above.
@@ -9172,7 +9179,7 @@ longer lucido:
   Sarzana's part (above), the user chose to list what no rule clears after three rounds of general
   fixes: each check names them by OSM id, each must still fail, so a fix drops it.
   - Via Ai Cappuccini's bridge 285979342 by Pontremoli's station stands 5.25 m over the rail
-    54568025 at (−19569, 23882), where `map.map-test.ts` asks 5.4 m: a straight 16.9 m deck from
+    54568025 at (−19569, 23882), where `profiles.map-test.ts` asks 5.4 m: a straight 16.9 m deck from
     the junction the oneways 215519481 and 542097006 pin on the bank of the tracks' cutting, 4.9 m
     from the rail, to its east end at 241.2 m, which the junction-reach limit (the rail and 5.5 m,
     less the class's grade back to the end, [section
@@ -9804,7 +9811,7 @@ longer lucido:
   count, 90.7% (2026-11-21, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
 - **The SP57's hairpin below Ponzanello is the steepest secondary road.** Way 706390974 climbs 16.7%
   over 4 m (the build's summary) and 15.9% over 8 m at (−10485, 217), within the 1.5 × 10% the fit
-  may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `map.map-test.ts`), while
+  may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `profiles.map-test.ts`), while
   the LiDAR's ground between its vertices 8 m apart there climbs 62%. The SP72's hairpins, issue
   #18's measure, stay within 11.7% (way 706146404 at (−8400, −1596)), under the 15% a primary road
   may reach.

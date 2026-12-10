@@ -1,15 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { MAP } from "../../sim/map/index.ts"
 import { tileVectors } from "../../sim/map/tiles.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { CHUNKS } from "../chunks.ts"
 import { Pieces } from "../pieces.ts"
-import { buildsWithSomeTiles, checkPlan } from "./chunk-tile-checks.ts"
+import { checkPlan } from "./chunk-tile-checks.ts"
 
-// Map checks (pnpm test:map): every chunk and every spot of the map where a chunk's build reads
-// past its square; chunk-tiles.test.ts checks a few near Monzone.
+// Map checks (pnpm test:map): every chunk of the map; chunk-tiles-slice-N.map-test.ts check every
+// spot of it where a chunk's build reads past its square, and chunk-tiles.test.ts a few near Monzone.
 const count = CHUNKS.x * CHUNKS.y
 const plan = chunkTiles()
 
@@ -32,24 +31,4 @@ test("chunk tiles: a chunk's build reads its base, and a crossing's chunk the gr
     if (needs.length > plan.base[key]!.length) past++
   }
   assert.ok(past > 0, "some chunk reads past its square")
-})
-
-/** Map points round which a chunk's build reads past its square or across a tile seam. */
-const SPOTS: ReadonlyArray<readonly [number, number]> = [
-  [0, 0],
-  ...MAP.railway.crossings.map(({ x, y }) => [x, y] as const),
-  ...MAP.railway.platforms.map(({ axis }) => [axis[0]!, axis[1]!] as const),
-  ...MAP.rail.flatMap((rail) =>
-    rail.tunnel === true ? [[rail.pts[0]!, rail.pts[1]!] as const] : [],
-  ),
-  ...MAP.derived.mouths.flatMap((mouth) => ("open" in mouth ? [] : [[mouth.x, mouth.y] as const])),
-  [MAP.bounds.minX, MAP.bounds.minY],
-  [MAP.bounds.maxX, MAP.bounds.maxY],
-  [MAP.bounds.minX, 0],
-  [0, MAP.bounds.maxY],
-]
-
-test("chunk tiles: with only some of the tiles in, every chunk that builds reads only those and builds as with every tile in, at every crossing, platform, tunnel mouth, road tunnel portal and head wall, and corner", () => {
-  const built = buildsWithSomeTiles(SPOTS)
-  assert.ok(built > 100, `${built} chunks built with some tiles out`)
 })

@@ -197,16 +197,18 @@ jobs:
           name: maps
       - run: pnpm test:long
 
-  # pnpm test:map in four shards, each a runner: node gives each shard every fourth test file.
+  # pnpm test:map in six shards, each a runner: node gives each shard every sixth test file. Six
+  # keep the slowest shard near 7 min (docs/specs/faster-merges.md), and two runs' jobs under the
+  # 20 a free account runs at once.
   map-tests:
-    name: map tests ${{ matrix.shard }}/4
+    name: map tests ${{ matrix.shard }}/6
     needs: [plan, raw, maps]
     if: ${{ !cancelled() && needs.maps.result == 'success' && needs.raw.result == 'success' && needs.plan.outputs.markdown != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -217,7 +219,7 @@ jobs:
         with:
           name: raw
           path: data/raw
-      - run: node --test --test-shard=${{ matrix.shard }}/4 "src/**/*.map-test.ts"
+      - run: node --test --test-shard=${{ matrix.shard }}/6 "src/**/*.map-test.ts"
 
   # The check the ruleset requires. It passes only when every job before it passed or was skipped as
   # the plan says, and the two builds of new maps match; then it caches what this run checked.

@@ -1,7 +1,8 @@
-// The check ground.map-test.ts runs on each built map: the ground, surface and water lookups, which
+// The check the ground map tests run on each built map: the ground, surface and water lookups, which
 // read the roads and rivers from the tiles, answer to the bit as the old ones over the whole map did
 // (`oracle`), over seeded points (half of them by the tiles' seams), every road and river vertex and
-// every 16 m bucket of road. Import it once the map is loaded.
+// every 16 m bucket of road. Import it once the map is loaded. Lunigiana's takes minutes, so it runs
+// in slices (ground-slices.ts), each file comparing its own blocks of the points.
 import assert from "node:assert/strict"
 import { isDeepStrictEqual } from "node:util"
 
@@ -35,28 +36,63 @@ const same = (got: unknown, want: unknown, what: () => string): void => {
     assert.fail(`${what()}: ${JSON.stringify(got)}, was ${JSON.stringify(want)}`)
 }
 
+/** How many consecutive points a slice takes at a time: more than the 2-cycle of the seeded points' seam and open ground. */
+export const BLOCK = 256
+
+/** Whether slice `index` of `of` compares the point numbered `n`: each block of `BLOCK` points is one slice's, in turn. */
+export const inSlice = (n: number, index: number, of: number): boolean =>
+  Math.floor(n / BLOCK) % of === index
+
+/** A slice that is the whole check. */
+const ALL: Slice = { index: 0, of: 1 }
+
+/** Slice `index` (from 0) of `of`. */
+interface Slice {
+  readonly index: number
+  readonly of: number
+}
+
+/** What `assertGroundAsBefore` walked: the points a slice compared, and every point there is. */
+export interface GroundChecked {
+  readonly checked: number
+  readonly points: number
+}
+
 /**
  * Asserts that every lookup answers at seeded points over `whole` (the loaded map, joined back
  * from its tiles) as the old whole-map lookups do, and at `focus.points` more inside the box
- * `focus.box` (a part's ground a whole map's points would barely reach, as the coast's sea); returns
- * how many points it checked.
+ * `focus.box` (a part's ground a whole map's points would barely reach, as the coast's sea). A slice
+ * (`index` of `of`) walks every point and draws every random value in the order the whole check
+ * does, so each point's inputs are the whole check's, but compares only its own blocks of them.
  */
 export const assertGroundAsBefore = (
   whole: JoinedMap,
   seed: number,
+  slice = ALL,
   focus?: {
     readonly box: { minX: number; minY: number; maxX: number; maxY: number }
     readonly points: number
   },
-): number => {
+): GroundChecked => {
   const old = oracle(whole)
   let state = seed
   const next = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
-  let points = 0
+  let points = 0,
+    checked = 0
 
   /** Every lookup at (x, y), with levels round the ground there and road `road` (index), if given. */
   const check = (x: number, y: number, road?: number) => {
-    points++
+    // Every random value this point takes, drawn whether or not this slice compares it: the walk's
+    // later points depend on how many were drawn.
+    const nearU = next(),
+      padU = next(),
+      flowU = next(),
+      floorU = next(),
+      roadU = road === undefined ? undefined : ([next(), next()] as const),
+      { ids } = placeAt(x, y).vectors.roads,
+      pickU = ids.length > 0 ? ([next(), next()] as const) : []
+    if (!inSlice(points++, slice.index, slice.of)) return
+    checked++
     const at = () => `(${x}, ${y})`
     const ground = old.groundZ(x, y),
       terrain = terrainZ(x, y)
@@ -64,7 +100,7 @@ export const assertGroundAsBefore = (
     same(footZ(x, y), old.footZ(x, y), () => `footZ ${at()}`)
     same(atGrade(x, y), old.atGrade(x, y), () => `atGrade ${at()}`)
     same(platformTop(x, y), old.platformTop(x, y), () => `platformTop ${at()}`)
-    for (const near of [terrain, ground + 0.3, terrain + (next() - 0.5) * 16]) {
+    for (const near of [terrain, ground + 0.3, terrain + (nearU - 0.5) * 16]) {
       same(groundZ(x, y, near), old.groundZ(x, y, near), () => `groundZ ${at()} near ${near}`)
       same(
         groundZ(x, y, near, true),
@@ -74,12 +110,12 @@ export const assertGroundAsBefore = (
       same(footZ(x, y, near), old.footZ(x, y, near), () => `footZ ${at()} near ${near}`)
       same(drawnZ(x, y, near), old.drawnZ(x, y, near), () => `drawnZ ${at()} over ${near}`)
     }
-    for (const pad of [1, next() * 24])
+    for (const pad of [1, padU * 24])
       same(deckNear(x, y, pad), old.deckNear(x, y, pad), () => `deckNear ${at()} pad ${pad}`)
     for (const level of [undefined, ground, terrain, terrain + 30])
       same(surfaceAt(x, y, level), old.surfaceAt(x, y, level), () => `surfaceAt ${at()} ${level}`)
-    const q = FLOWS[Math.floor(next() * FLOWS.length)]!,
-      floor = ground - next() * 2
+    const q = FLOWS[Math.floor(flowU * FLOWS.length)]!,
+      floor = ground - floorU * 2
     same(
       waterAt(x, y, floor, q),
       old.waterAt(x, y, floor, q),
@@ -91,14 +127,12 @@ export const assertGroundAsBefore = (
         old.waterUnder(x, y, inWater, q),
         () => `waterUnder ${at()} ${inWater} q ${q}`,
       )
-    if (road !== undefined) {
+    if (road !== undefined && roadU !== undefined) {
       levelOf(road, x, y)
-      levelOf(road, x + (next() - 0.5) * 80, y + (next() - 0.5) * 80)
+      levelOf(road, x + (roadU[0] - 0.5) * 80, y + (roadU[1] - 0.5) * 80)
     }
     // and two roads of the point's tile, wherever they run in it
-    const { ids } = placeAt(x, y).vectors.roads
-    for (let k = 0; k < 2 && ids.length > 0; k++)
-      levelOf(ids[Math.floor(next() * ids.length)]!, x, y)
+    for (const u of pickU) levelOf(ids[Math.floor(u * ids.length)]!, x, y)
   }
   /** Road `road`'s level at (x, y) is the old one within `HALO` of it, and none farther off. */
   const levelOf = (road: number, x: number, y: number) => {
@@ -187,5 +221,5 @@ export const assertGroundAsBefore = (
       by = (key % 65536) - 32768
     check(16 * (bx + next()), 16 * (by + next()))
   }
-  return points
+  return { checked, points }
 }
