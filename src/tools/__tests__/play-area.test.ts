@@ -27,7 +27,7 @@ const part = (rects: ReadonlyArray<Rect>, mask?: ReadonlyArray<number>): Part =>
 const L = [part([[0, 0, 200, 100]]), part([[0, 100, 100, 300]])]
 const L_RING = [0, 0, 200, 0, 200, 100, 100, 100, 100, 300, 0, 300]
 
-/** Lucido's rectangle, the region's first part, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks and Pontremoli's rectangle, the parts round it. */
+/** Lucido's rectangle, the region's first part, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's, Comano's and the Cisa's masks and Pontremoli's rectangle, the parts round it. */
 const LUCIDO = partOf("lucido"),
   FIVIZZANO = partOf("fivizzano"),
   FOSDINOVO = partOf("fosdinovo"),
@@ -35,7 +35,8 @@ const LUCIDO = partOf("lucido"),
   SARZANA = partOf("sarzana"),
   BAGNONE = partOf("bagnone"),
   COMANO = partOf("comano"),
-  PONTREMOLI = partOf("pontremoli")
+  PONTREMOLI = partOf("pontremoli"),
+  CISA = partOf("cisa")
 const [LX0, LY0, LX1, LY1] = LUCIDO.rects[0]!
 
 /** A flat ring's area, positive counter-clockwise. */
@@ -50,7 +51,7 @@ test("one rectangle's outline runs S, E, N, W from its south-west corner: lucido
   assert.deepEqual(outlineOf([LUCIDO]), [[LX0, LY0, LX1, LY0, LX1, LY1, LX0, LY1]])
 })
 
-test("the region's outline is one ring round lucido's rectangle, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks and Pontremoli's rectangle, from Sarzana's lowest south-west vertex", () => {
+test("the region's outline is one ring round lucido's rectangle, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's, Comano's and the Cisa's masks and Pontremoli's rectangle, from Sarzana's lowest south-west vertex", () => {
   assert.deepEqual(OUTLINE, outlineOf(PARTS))
   assert.equal(OUTLINE.length, 1)
   const ring = OUTLINE[0]!
@@ -61,7 +62,9 @@ test("the region's outline is one ring round lucido's rectangle, Fivizzano's, Fo
   // The parts meet along their seams alone, but Pontremoli's rectangle overlaps Aulla's mask at
   // y 11900…13000, so the union's area is theirs summed less that overlap (9.46 km²): within 2 m²,
   // as the outline puts the points where Aulla's mask crosses y 11900 on 0.1 m and the clip does
-  // not (1.05 m² between them).
+  // not (1.05 m² between them). The Cisa's mask (130.38 km²) meets Pontremoli's rectangle along
+  // y 26000 and overlaps no other part (measured: 0 m² against each of the eight), and adds its
+  // whole area to the union.
   const pairs: Array<P> = []
   for (let i = 0; i < AULLA.mask!.length; i += 2) pairs.push([AULLA.mask![i]!, AULLA.mask![i + 1]!])
   const overlap = clipRing(pairs, PONTREMOLI.rects[0]!).flat()
@@ -76,6 +79,7 @@ test("the region's outline is one ring round lucido's rectangle, Fivizzano's, Fo
         areaOf(SARZANA.mask!) -
         areaOf(BAGNONE.mask!) -
         areaOf(COMANO.mask!) -
+        areaOf(CISA.mask!) -
         areaOf(rectRing(PONTREMOLI.rects[0]!)) +
         areaOf(overlap),
     ) < 2,

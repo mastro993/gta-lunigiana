@@ -22,7 +22,7 @@ const tiles = new Map(KEYS.map((key) => [key, decodeTile(tileFromDisk(key))]))
 /** The bounds' tile range (`tileRange`): the listed tiles and the notch's of an L. */
 const RANGE = tileRange(MAP.bounds)
 
-test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file (Lunigiana's 293 of the bounds' 342: five notches)", () => {
+test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file (Lunigiana's 348 of the bounds' 483: 135 notches)", () => {
   const box: Array<string> = []
   for (let j = RANGE.j0; j <= RANGE.j1; j++)
     for (let i = RANGE.i0; i <= RANGE.i1; i++) box.push(tileKey(i, j))
@@ -36,10 +36,12 @@ test("the tiles are the region's, those its parts' rectangles meet, listed south
   // it, and lifts the box's top from j 6 to j 12: 18 columns by 18 rows. Comano's (i −2…4 by j
   // 7…11) lists 35 more, and Pontremoli's (x −24700…−13500, y 11900…26000: i −13…−7 by j 5…12)
   // widens the rows j 7…12 to i −13…−3 (36 more tiles) and lists i −13 at j 5 and 6 (2 more): 293
-  // listed, and the box's west edge moves from i −12 to −13, 19 columns by 18 rows, so that 49 stay
-  // unlisted: i −13 for j −5…4, south of fosdinovo and lucido, east of lucido, east of Comano (i 5
-  // for j 7…11) and north of it (j 12)
-  assert.deepEqual([KEYS.length, box.length], [293, 342], "today's Lunigiana")
+  // listed. The Cisa's rectangle (x −28800…−9000, y 26000…35000: i −15…−5 by j 13…17) lists 11
+  // columns by 5 rows, 55 more and none already listed (Pontremoli's top edge is the Cisa's south edge, y 26000):
+  // 348 listed. It moves the box's west edge from i −13 to −15 and its top from j 12 to 17, 21
+  // columns by 23 rows, so that 135 stay unlisted, by row: j −5 14, j −4…0 6 each, j 1…4 3 each,
+  // j 5 and 6 2 each, j 7…11 3 each, j 12 10, j 13…17 10 each
+  assert.deepEqual([KEYS.length, box.length], [348, 483], "today's Lunigiana")
   // the notches' tiles have no file
   for (const key of box)
     assert.equal(
