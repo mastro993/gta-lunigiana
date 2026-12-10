@@ -336,3 +336,45 @@ _Avoid_: Terminal (on the outline), dead end, head station
 **Buffer stop**:
 The beam and red board across the track at a terminus, where a driven train stops dead; the drawn run's end past a terminal holds an unseen one.
 _Avoid_: Bumper, end block
+
+## Buildings
+
+**Building type**:
+What a building is, from a closed list (`BUILDING_TYPES`: `borgo`, `villetta`, `condominio`, `school`, `church`, `barn`, `industrial`…), which the map build gives it from its evidence first and infers from its place and form where the evidence is silent ([spec](docs/specs/building-types.md)). It decides how the building is drawn and who lives in it.
+_Avoid_: Style, kind (the fields it replaced), category, archetype
+
+**Evidence**:
+What a source says a building is: a survey's use, type or state (the CTR's `Dest_uso`, the DBT's and NC5's `edifc_*`), OSM's building tags, an OSM point of interest inside its footprint or within 10 m. A named use beats a class and a class beats generic, whatever the source; within one level a survey's beats OSM's.
+_Avoid_: Tags (OSM's alone), metadata
+
+**Recipe**:
+How the renderer draws a building type: its roof forms and materials, wall colours, storey height, window rhythm and details, each building varied inside it by its id.
+_Avoid_: Style, template, preset
+
+**Stone core**:
+A hand-traced disc round a village's historic centre (`STONE_CORES`): where no dated footprint reaches, a home in one, or in a hamlet or terrace block mostly in one, is old.
+_Avoid_: Old town, centro storico (a place's name for it), borgo (a building type)
+
+**Old**:
+A building standing by 1954: in Tuscany by Regione Toscana's dated footprints, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
+_Avoid_: Historic, pre-war
+
+**Annex**:
+A unit touching a bigger one of the same family along a shared wall and lower than it, which takes that unit's look (`annexOf`): the CTR cuts one house into units at each change of height. Units the DBT or the NC5 give one building record share its look without the rule.
+_Avoid_: Extension, outbuilding (a `shed` or `barn` of its own)
+
+**Shared wall**:
+An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it.
+_Avoid_: Party wall (the legal term), blind wall
+
+**Front**:
+The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front.
+_Avoid_: Facade (any wall), entrance
+
+**Sign**:
+A tenant's mark on a building, drawn as blocks of colour with no text and lit at night: `post`, `pharmacy`, `bank`, `bar`, `shop`, `hotel`, `tobacco`, or a `shopfront` with no sign.
+_Avoid_: Label, logo, POI (where it comes from)
+
+**Piagne**:
+Lunigiana's roofs of grey sandstone slabs, on a share of the old houses and metati that rises up the valley.
+_Avoid_: Slate, stone tiles
