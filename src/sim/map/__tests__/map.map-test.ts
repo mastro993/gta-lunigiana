@@ -520,6 +520,51 @@ const VILLAGES = {
   "Valle (Pontremoli)": { x: -22664.1, y: 21808.7, district: "Valle" }, // 601254518
   Vignola: { x: -21865.1, y: 25184 }, // 3461533780
   "Villa Ghelfi": { x: -18409, y: 19272.4 }, // 1003551376
+  // The Cisa's part (#25), each toLocal of its OSM place node to 0.1 m: the issue's nine (its
+  // Montelungo and Guinadi are OSM's Montelungo Terme and Guinadi San Rocco), then every other
+  // village and hamlet in its play area that the traffic graph reaches, with a kerbside spot. Where a
+  // name is another part's already, the key says so and `district` gives the disc's name.
+  // Left out: Arbioli (9215890796), Lagoscuro (7984390851), Ceresola (9215890805), Ravunello
+  // (577582646) and Succisa (3461593088), which traffic reaches no nearer than 1,749, 420, 446, 1,117
+  // and 295 m (OSM's tracks and paths only, the nearest track 35, 36, 10, 15 and 10 m off), and La
+  // Piagna (5558590498), 21 m from the Toplecca road but holding no kerbside spot (the nearest, 386 m
+  // off, falls to Toplecca di Sopra's rim: `docs/map.md`, Known data limitations).
+  "Montelungo Terme": { x: -17750.4, y: 31703 }, // 992037984, 0.4 m from the issue's Montelungo (-17750, 31703)
+  "Gravagna San Rocco": { x: -15502.2, y: 32298 }, // 992050013, 0.2 m from the issue's (-15502, 32298)
+  "Cavezzana d'Antena": { x: -16363.4, y: 30511.9 }, // 577576490, 0.4 m from the issue's (-16363, 30512)
+  Groppodalosio: { x: -14975.9, y: 29029 }, // 767202660, 0.1 m from the issue's (-14976, 29029)
+  Previdè: { x: -15934.6, y: 29010 }, // 767202659, 0.4 m from the issue's (-15935, 29010)
+  "Guinadi San Rocco": { x: -23519, y: 29738.6 }, // 577508497, 0.4 m from the issue's Guinadi (-23519, 29739)
+  Grondola: { x: -22128.5, y: 28585.8 }, // 570688058, 0.5 m from the issue's (-22128, 28586)
+  Cervara: { x: -24910.2, y: 28575.6 }, // 602060102, 0.4 m from the issue's (-24910, 28576)
+  Bratto: { x: -22537.8, y: 32436.4 }, // 1003601987, 0.4 m from the issue's (-22538, 32436)
+  Barca: { x: -23713.1, y: 28295 }, // 577582640
+  Baselica: { x: -24196.9, y: 29737.1 }, // 925807232
+  Borgallo: { x: -23168.6, y: 29256.1 }, // 7965832122
+  Braia: { x: -22781.1, y: 31427.6 }, // 1003601994
+  "Cargalla Inferiore": { x: -17379.8, y: 28997.5 }, // 1003601988
+  "Cargalla Superiore": { x: -17420, y: 29261.1 }, // 1003601989
+  Casalina: { x: -15378.3, y: 28549.8 }, // 1003601995
+  "Gravagna Montale": { x: -15058.8, y: 32104.6 }, // 992050167
+  "Groppoli (Cisa)": { x: -15950.9, y: 29783.7, district: "Groppoli" }, // 577576487
+  "La Colla": { x: -19454.6, y: 29542.4 }, // 577511677
+  Molinello: { x: -16645.7, y: 29158.7 }, // 577577486
+  "Montelungo inferiore": { x: -17553.4, y: 31334.4 }, // 9215953699
+  "Monti (Cisa)": { x: -24866.7, y: 29674.6, district: "Monti" }, // 925807321
+  Navola: { x: -25016.8, y: 29900.8 }, // 925807053
+  "Pian di Valle": { x: -24878.7, y: 30013.3 }, // 1003601990
+  Poderi: { x: -19168.8, y: 29140.7 }, // 1003601992
+  Polina: { x: -19063.3, y: 30451.5 }, // 577511676
+  Pracchiola: { x: -13453.7, y: 29527 }, // 1003602009
+  "Prà del Prete": { x: -23449.4, y: 28047.4 }, // 577582634
+  "San Lorenzo": { x: -24389.9, y: 30013.7 }, // 7965832123
+  Serra: { x: -25062.8, y: 29635 }, // 9215890804
+  "Toplecca di Sopra": { x: -16477, y: 27577.8 }, // 1003602001
+  "Toplecca di Sotto": { x: -16673.1, y: 27810.8 }, // 1003602011
+  Vallingasco: { x: -15476.4, y: 33424.1 }, // 9216097434
+  Versola: { x: -16429.3, y: 28251.1 }, // 1003601996
+  Veserada: { x: -24598.9, y: 29784.4 }, // 1003601999
+  "Villa Vecchia": { x: -19962.6, y: 29528.7 }, // 577511678
 }
 
 test("bounds and heightmap cover the play area", () => {

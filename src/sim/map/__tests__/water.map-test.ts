@@ -283,6 +283,59 @@ test("water: the Gordana, the Verde, the Caprio, the Teglia, the Monia, the Magr
   assert.deepEqual(size(86161807), [25, 13.5, 2.5])
 })
 
+// Issue #25: each pair is the two ways either side of a threshold of water-sizes.ts, with the mean
+// ground it reads: the Verde's heads (1,003 m) and its wide boulder bed (308 m, over Pontremoli's
+// seam), the Magra's wooded headwaters (281 m), the Magriola's named heads (611 m), wooded reach
+// (385 m) and own gravel bed (274 m, above the Magra's).
+test("water: the Verde, the Magra and the Magriola above y 26000 take their measured widths by reach", () => {
+  const size = (id: number) => {
+    const o = WHOLE.water.find((v) => v.id === id)
+    return [o?.w, o?.bed, o?.depth]
+  }
+  // Verde: 788545899 (1,017.1 m) the last head under canopy, 788545908 (989.6 m) the first with a
+  // boulder bed; 788545716 (303.7 m) over the seam, 788545732 (312.1 m) the first wholly above it.
+  assert.deepEqual(
+    [size(788545899), size(788545908), size(788545716), size(788545732)],
+    [
+      [4, 3, 1],
+      [7, 10, 2.5],
+      [7, 7, 2.5],
+      [7, 10, 2.5],
+    ],
+  )
+  // Magra: 789858145 (696.1 m) its source way, 789857904 (381.6 m) the last of its headwaters,
+  // 86161807 (180.0 m) the one way from Previdè on.
+  assert.deepEqual(
+    [size(789858145), size(789857904), size(86161807)],
+    [
+      [6, 4, 1.5],
+      [6, 4, 1.5],
+      [25, 13.5, 2.5],
+    ],
+  )
+  // Magriola: 788546523 (636.5 m) the last named way, 788546406 (585.8 m) the first wooded;
+  // 788546038 (391.1 m) the last wooded, 788546033 (379.4 m) the first in gravel; 788545725
+  // (276.5 m) the last in its own gravel, 788545700 (271.6 m) the first on the Magra's.
+  assert.deepEqual(
+    [
+      size(788546523),
+      size(788546406),
+      size(788546038),
+      size(788546033),
+      size(788545725),
+      size(788545700),
+    ],
+    [
+      [4, 3, 1],
+      [6, 4, 1.5],
+      [6, 4, 1.5],
+      [7, 10, 2.5],
+      [7, 10, 2.5],
+      [4, 3, 1],
+    ],
+  )
+})
+
 // Issue #23: the Taverone runs in the river's bed from 32 km of watercourse draining into it and is
 // a named stream's above; the Rosaro's streams are wooded torrents up to 1,026 m of mean ground and
 // named streams' above. Each pair is the two ways either side of a threshold of water-sizes.ts,
