@@ -253,6 +253,28 @@ _Avoid_: Sunken mouth, underground portal
 A stretch of a tunnel by its mouth under a house standing at the road's level, which leaves that mouth open.
 _Avoid_: Arcade, building passage (that is a tunnel through a house)
 
+## Ski area
+
+**Piste**:
+A downhill ski run: an OSM `piste:type=downhill` way widened to its piste width and drawn as a `piste` area, grass with no trees, over the woods and under every other cover; snow lies on it as on all ground. Uphill, nordic and sled tracks are no pistes.
+_Avoid_: Slope (the ground's), run, trail, winter-sports area (`landuse=winter_sports`, the whole polygon, which the map leaves out)
+
+**Piste width**:
+How wide a piste is drawn, m: the width of the tree-free cut the way runs along, measured on the summer orthophotos and kept per OSM way (`PISTE_WIDTHS`), or the table's median (`PISTE_WIDTH`) for a way not in it.
+_Avoid_: Piste size
+
+**Lift**:
+An aerialway of a drawn kind (`LIFT_SHAPES`), static: a chair lift, gondola or cable car (ropeway) is two ropes on masts, a drag lift, T-bar or platter (tow) one rope on low poles, a magic carpet (carpet) a belt on the ground, each with a lift station at its ends. A lift is a `Lift` of the global map, in no tile.
+_Avoid_: Cableway, ski lift, aerialway (OSM's key), barrier (the map's walls)
+
+**Pylon**:
+A mast or pole a lift's ropes run over: OSM's `aerialway=pylon` nodes on the way where it has them, else spaced along it (`PYLON_SPACING`).
+_Avoid_: Tower, pole
+
+**Lift station**:
+The low-poly building at an end of a ropeway or tow, which the lift's `stations` flag draws unless a building stands within `STATION_ROOM` of that end (OSM maps Zum Zeri's stations as buildings).
+_Avoid_: Terminal, railway station (a stop on the line)
+
 ## Water
 
 **Sea**:
