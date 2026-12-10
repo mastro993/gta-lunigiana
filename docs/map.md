@@ -5194,6 +5194,9 @@ change an input.
   holds the asset finished, published and with the pinned bytes (`holds`), else from the fork, so
   a contributor's pull request builds in CI and in a reviewer's checkout before it merges, and an
   upload `mirror-raw` cut short never breaks `main`.
+  A release's download that fails (on 2026-12-10 one in CI met `read: connection reset by peer`)
+  goes again after 10 s, then 60 s (`FETCH_WAITS`), with `--skip-existing`, once each file
+  half written is deleted, so it fetches only what it lacks.
   It checks each download against its SHA-256 and size and moves them into place only
   when all match, so a mismatch fails the run with `data/raw` unchanged. It reports the fetched
   files and the files the lock does not list, and leaves them, or with `--prune` (CI's way) deletes

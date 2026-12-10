@@ -3,8 +3,10 @@
 // comes from its release asset through the GitHub CLI (`gh release download`: signed in, or with
 // GH_TOKEN set), so a second run downloads nothing. The asset comes from `REPO`'s releases, or, for a
 // pin a contributor made to their fork (`from`) that `mirror-raw` has not copied yet, from the
-// fork's: so a pull request's CI, and its reviewer, fetch it before it merges. All downloads are checked against their SHA-256
-// and size before any replaces a file: one that differs fails the run with data/raw unchanged.
+// fork's: so a pull request's CI, and its reviewer, fetch it before it merges. A release's download
+// that fails (a connection reset) goes again after each of FETCH_WAITS, keeping the files it got
+// whole. All downloads are checked against their SHA-256 and size before any replaces a file: one
+// that differs fails the run with data/raw unchanged.
 // A file a fetch tool wrote and `pin-raw` has not uploaded is left as it is, and fails the run if
 // data/raw no longer holds the bytes the tool wrote; files the lock does not list are reported and
 // left alone, or with --prune deleted, as CI does to a raw cache restored from an older lock.
@@ -27,8 +29,13 @@ import {
   readLock,
   releaseAssets,
   REPO,
+  sleep,
   splitAsset,
+  withRetries,
 } from "./raw-lock.ts"
+
+/** How long to wait before downloading a release again after a download failed (a connection reset), ms, each time in turn. */
+export const FETCH_WAITS: ReadonlyArray<number> = [10_000, 60_000]
 
 /** What `fetch-raw` does with the lock, given data/raw's files. */
 export interface FetchPlan {
@@ -74,7 +81,10 @@ export const fetchRaw = (
   raw: string,
   run: Gh,
   log: (line: string) => void = console.log,
-  { prune = false }: { readonly prune?: boolean } = {},
+  {
+    prune = false,
+    wait = sleep,
+  }: { readonly prune?: boolean; readonly wait?: (ms: number) => void } = {},
 ): void => {
   const plan = planFetch(lock, digests(raw))
   if (!prune)
@@ -115,17 +125,34 @@ export const fetchRaw = (
   mkdirSync(raw, { recursive: true })
   const tmp = mkdtempSync(join(raw, ".fetch-"))
   try {
+    const byName = new Map([...pins.values()].map((pin) => [splitAsset(pin.asset).name, pin]))
     for (const { repo, tag, names } of byRelease.values())
-      run([
-        "release",
-        "download",
-        tag,
-        "--repo",
-        repo,
-        "--dir",
-        tmp,
-        ...names.flatMap((n) => ["--pattern", n]),
-      ])
+      withRetries(
+        () => {
+          // A download cut short can leave a file half written: delete each that does not check,
+          // so the retry fetches it again and skips the ones that do.
+          for (const name of names) {
+            const file = join(tmp, name)
+            if (!existsSync(file)) continue
+            const got = digestOf(readFileSync(file)),
+              pin = byName.get(name)!
+            if (got.sha256 !== pin.sha256 || got.bytes !== pin.bytes) rmSync(file)
+          }
+          run([
+            "release",
+            "download",
+            tag,
+            "--repo",
+            repo,
+            "--dir",
+            tmp,
+            ...names.flatMap((n) => ["--pattern", n]),
+            "--skip-existing",
+          ])
+        },
+        FETCH_WAITS,
+        wait,
+      )
     const bad: Array<string> = []
     for (const [path, pin] of pins) {
       const file = join(tmp, splitAsset(pin.asset).name)
