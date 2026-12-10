@@ -80,7 +80,7 @@ export const COVER_LOOK = {
   // The sea's cells are drawn under its water; a shore cell's part above the waterline is wet sand.
   sea: { base: PALETTE.sandWet, alt: PALETTE.sandWet, share: 0 },
   // Wet under 0.2 m a.s.l., the user's choice (2026-11-17), as the 2023 orthophoto shows the sand
-  // wet only in a band about 6 m wide along the water: on magra-coast 3.3 % of the beaches' cells,
+  // wet only in a band about 6 m wide along the water: on the first coast build 3.3 % of the beaches' cells,
   // the 0.2 m contour a median 2.4 m from the coastline, where issue #13's 0.8 m wet 57.6 % of
   // them and put it 30 m in.
   sand: {

@@ -60,14 +60,19 @@ export interface GroundChecked {
 
 /**
  * Asserts that every lookup answers at seeded points over `whole` (the loaded map, joined back
- * from its tiles) as the old whole-map lookups do. A slice (`index` of `of`) walks every point and
- * draws every random value in the order the whole check does, so each point's inputs are the whole
- * check's, but compares only its own blocks of them.
+ * from its tiles) as the old whole-map lookups do, and at `focus.points` more inside the box
+ * `focus.box` (a part's ground a whole map's points would barely reach, as the coast's sea). A slice
+ * (`index` of `of`) walks every point and draws every random value in the order the whole check
+ * does, so each point's inputs are the whole check's, but compares only its own blocks of them.
  */
 export const assertGroundAsBefore = (
   whole: JoinedMap,
   seed: number,
   slice = ALL,
+  focus?: {
+    readonly box: { minX: number; minY: number; maxX: number; maxY: number }
+    readonly points: number
+  },
 ): GroundChecked => {
   const old = oracle(whole)
   let state = seed
@@ -154,6 +159,11 @@ export const assertGroundAsBefore = (
         ? TILE * (j0 + Math.floor(next() * (j1 - j0 + 2))) + (next() - 0.5) * 80
         : minY - 50 + next() * (maxY - minY + 100)
     check(x, y)
+  }
+  if (focus !== undefined) {
+    const { box, points: n } = focus
+    for (let k = 0; k < n; k++)
+      check(box.minX + next() * (box.maxX - box.minX), box.minY + next() * (box.maxY - box.minY))
   }
   // Every road vertex and segment midpoint, and a bridge's or tunnel's walkers' verges either side of it.
   whole.roads.forEach((road, index) => {

@@ -10,6 +10,7 @@ import { ROAD_PASSES } from "../../../tools/profiles.ts"
 import { dtmDir, regionFromArgs } from "../../../tools/region.ts"
 import { PERCH } from "../../../tools/water.ts"
 import { segmentDistance } from "../../collide.ts"
+import { SEA_LEVEL } from "../../water/channel.ts"
 import { heightAt, MAP, ROAD_CLASSES, type Road } from "../index.ts"
 import { UNDERPASS } from "../kinds.ts"
 import { bucketed, segsOf, WHOLE } from "./map-checks.ts"
@@ -136,7 +137,15 @@ test("profiles: class grades (1.5x relaxed at most), deck and underpass clearanc
     for (const d of decks)
       for (const c of crossings(w.pts, d.pts)) {
         const gap = zAt(d.z, c.j, c.u) - zAt(w.z, c.i, c.t)
-        assert.ok(gap >= 2.4, `bridge ${d.id} only ${gap.toFixed(1)} m over water ${w.id}`)
+        // The build keeps the clearance by lowering the water under the deck (`capUnderDecks`), but
+        // none under the sea's level (`aboveSea`): the 24 decks of the coast's plain over a canal or
+        // the Magra's estuary held at 0 m (the Ponte della Colombiera 162856704 at 2.0 m, the
+        // Luni plain's bridges at 0.5-2.2 m, 0.65 m the least) stand where the ground does, over the water.
+        const held = zAt(w.z, c.i, c.t) <= SEA_LEVEL
+        assert.ok(
+          held ? gap > 0 : gap >= 2.4,
+          `bridge ${d.id} only ${gap.toFixed(1)} m over water ${w.id}`,
+        )
       }
   // A road under the rail keeps its maxheight (UNDERPASS untagged) plus 0.6 m: a sign gives a lower
   // clearance under Sarzana's tracks (Via Ghiarettolo's and Via Madonna dei Mari's underpasses at

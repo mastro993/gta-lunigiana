@@ -100,7 +100,7 @@ test("the overview is the same bytes every time, and its PNG holds exactly its p
 // each was filled on its own, so on a tile line between two pixels each piece's antialiased edge let
 // the grass under them through: a seam across the sea at every tile line.
 test("the sea's pieces paint as one sea: no seam on the tile lines between them, inside a pixel or not", () => {
-  // The coast test region's box and scale (0.68 px/m): the tile lines x 2000 and y 2000 fall inside a pixel.
+  // The retired coast test region's box and scale (0.68 px/m): the tile lines x 2000 and y 2000 fall inside a pixel.
   const sea = (x0: number, y0: number, x1: number, y1: number) => ({
     kind: "sea",
     rings: [[x0, y0, x1, y0, x1, y1, x0, y1]],

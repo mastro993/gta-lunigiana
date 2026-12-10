@@ -6,6 +6,7 @@ import assert from "node:assert/strict"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { segDist2 } from "../../collide.ts"
+import { edgeAt, nodeAt } from "../../map/__tests__/graph-at.ts"
 import { terrainZ } from "../../map/ground.ts"
 import { graph, type LevelCrossing, MAP, outlineDistance, RAIL_LIFT } from "../../map/index.ts"
 import { PLATFORM_EDGE } from "../../map/kinds.ts"
@@ -212,7 +213,7 @@ export const checkAtTheirS = ({ boxes, stations }: RailwayPart): void => {
     const crossing = MAP.railway.crossings[b]!,
       at = pointAt(LINES[crossing.line]!, crossing.s)
     const node = crossing.nodes
-      .map((n) => graph.nodes[n]!)
+      .map((n) => nodeAt(n))
       .find((n) => Ops.hypot(n.x - at.x, n.y - at.y) < 0.05)
     assert.ok(node !== undefined, `a node of the box at s ${crossing.s}`)
     assert.ok(!at.bridge && !at.tunnel, "at grade")
@@ -347,7 +348,7 @@ export const checkBoxLines = (boxes: ReadonlyArray<number>): void => {
         const { pts } = MAP.rail[rail]!
         return record.nodes.some((n) => {
           for (let k = 0; k < pts.length; k += 2)
-            if (pts[k] === graph.nodes[n]!.x && pts[k + 1] === graph.nodes[n]!.y) return true
+            if (pts[k] === nodeAt(n).x && pts[k + 1] === nodeAt(n).y) return true
           return false
         })
       })
@@ -362,9 +363,7 @@ export const checkBoxLines = (boxes: ReadonlyArray<number>): void => {
     for (const at of box.on) {
       const p = pointAt(LINES[at.line]!, at.s)
       assert.ok(
-        record.nodes.some(
-          (n) => Ops.hypot(graph.nodes[n]!.x - p.x, graph.nodes[n]!.y - p.y) < 0.06,
-        ),
+        record.nodes.some((n) => Ops.hypot(nodeAt(n).x - p.x, nodeAt(n).y - p.y) < 0.06),
         `box ${i}: line ${at.line} at s ${at.s} on a node`,
       )
       if (at.line === record.line)
@@ -386,8 +385,8 @@ export const checkLevels = ({ lines, boxes, holds }: RailwayPart): void => {
       const mid = { x: (line.x[k]! + line.x[k + 1]!) / 2, y: (line.y[k]! + line.y[k + 1]!) / 2 }
       if (!holds(mid.x, mid.y)) continue
       const road = graph.trafficEdges.find((e) => {
-        const p = graph.nodes[graph.edges[e]!.a]!,
-          q = graph.nodes[graph.edges[e]!.b]!
+        const p = nodeAt(graph.edgeA(e)),
+          q = nodeAt(graph.edgeB(e))
         return segDist2(mid.x, mid.y, p.x, p.y, q.x, q.y).d2 < 1
       })
       if (road !== undefined) under = { line: line.index, ...mid }
@@ -401,7 +400,7 @@ export const checkLevels = ({ lines, boxes, holds }: RailwayPart): void => {
     for (const at of CROSSINGS[i]!.on)
       assert.ok(
         MAP.railway.crossings[i]!.nodes.some((n) =>
-          linesAtGrade(graph.nodes[n]!.x, graph.nodes[n]!.y).some((g) => g.line === at.line),
+          linesAtGrade(nodeAt(n).x, nodeAt(n).y).some((g) => g.line === at.line),
         ),
       )
 }
@@ -455,10 +454,10 @@ export const checkBoxes = (boxes: ReadonlyArray<number>, least: number): void =>
     steps++
     const edge = key >> 1,
       forward = (key & 1) === 1
-    const { a, b } = graph.edges[edge]!,
+    const { a, b } = edgeAt(edge),
       start = forward ? a : b,
-      from = graph.nodes[start]!,
-      to = graph.nodes[endNode(edge, forward)]!
+      from = nodeAt(start),
+      to = nodeAt(endNode(edge, forward))
     const c = CROSSINGS[step.box]!
     assert.ok(step.stop < step.entry && step.entry < step.exit)
     // Between a box's own nodes a step is inside it already; any other comes from outside toward it.
@@ -471,7 +470,7 @@ export const checkBoxes = (boxes: ReadonlyArray<number>, least: number): void =>
 /** Where one of `boxes` has a plain node 20–60 m along its road, each traffic step with both leads into the box it reaches first. */
 export const checkPairs = (boxes: ReadonlyArray<number>): void => {
   const traffic = new Set(graph.trafficEdges)
-  const degree = (n: number) => graph.adjacency[n]!.filter((e) => traffic.has(e)).length
+  const degree = (n: number) => graph.edgesAt(n).filter((e) => traffic.has(e)).length
   // A second box on a road box's own road, 20–60 m on along a chain of plain nodes, the chain going on beyond it.
   const pair = boxes.flatMap((i): Array<[LevelCrossing, LevelCrossing]> => {
     const real = MAP.railway.crossings[i]!
@@ -481,21 +480,21 @@ export const checkPairs = (boxes: ReadonlyArray<number>): void => {
         back = 0
       const seen = new Set(real.nodes)
       for (;;) {
-        const edge = graph.adjacency[node]!.find((e) => {
-          const { a, b, road } = graph.edges[e]!
+        const edge = graph.edgesAt(node).find((e) => {
+          const { a, b, road } = edgeAt(e)
           return traffic.has(e) && road === real.road && !seen.has(a === node ? b : a)
         })
         if (edge === undefined) break
-        const { a, b, length } = graph.edges[edge]!
+        const { a, b, length } = edgeAt(edge)
         node = a === node ? b : a
         back += length
         seen.add(node)
         if (back > 60 || degree(node) !== 2) break
-        const on = graph.adjacency[node]!.some(
-          (e) => e !== edge && traffic.has(e) && graph.edges[e]!.road === real.road,
-        )
+        const on = graph
+          .edgesAt(node)
+          .some((e) => e !== edge && traffic.has(e) && graph.edgeRoad(e) === real.road)
         if (back >= 20 && on) {
-          const { x, y } = graph.nodes[node]!
+          const { x, y } = nodeAt(node)
           return [[real, { road: real.road, nodes: [node], x, y, line: real.line, s: real.s }]]
         }
       }

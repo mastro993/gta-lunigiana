@@ -7,6 +7,7 @@ import { gridGround, levelOn } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
 import { lifted } from "./chains.ts"
+import { collect } from "./collect.ts"
 import { deckWalls } from "./deck-walls.ts"
 import { floorsOf } from "./floors.ts"
 import { flatLine, r1, toLocal } from "./geometry.ts"
@@ -25,6 +26,8 @@ import { inWater } from "./water-areas.ts"
 
 /** Room for a car to stop and turn (map.map-test.ts asks the same of every traffic dead end). */
 const TURN = 2.3
+/** How far from a traffic edge's line a drive wall may stand, m: the check's (`map.map-test.ts`). */
+const CAR_REACH = 1
 
 /** The railway, walls, trees, graph and spawns on `terrain`; `lap` marks the end of each stage. */
 export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) => void) => {
@@ -58,7 +61,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
   // ---- collision, trees, graph ----
   // Spawns and traffic's dead ends keep off the water as well. They stand on the ground, but a dead
   // end on its road's surface (a deck's, where its parapets stand).
-  const levelled = (levels: ReadonlyArray<number>) => ({ levels, ground: at })
+  const levelled = (levels: ArrayLike<number>) => ({ levels, ground: at })
   /**
    * The walls, trees and graph, in a function of their own: the ground over the finished terrain
    * (108 MB of the build's heap with the roads' segments in buckets, which a running function holds
@@ -97,6 +100,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       roads,
       (x, y, road) => driveClear.circle(x, y, TURN, level(road, x, y)),
       (x, y, road) => standsOnTrack(x, y, level(road, x, y)),
+      (x, y, road) => driveClear.circle(x, y, CAR_REACH, level(road, x, y)),
     )
     return {
       walls,
@@ -138,6 +142,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     })),
     platforms: platforms.map((p) => p.rings),
   })
+  collect()
   const lunigiana = REGION.id === "lunigiana"
   const station = regionPoi(pois, lunigiana ? 1813987803 : 827592490, REGION),
     carabinieri = regionPoi(pois, lunigiana ? 14183344901 : 806564311, REGION)

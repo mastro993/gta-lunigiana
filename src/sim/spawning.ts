@@ -99,7 +99,7 @@ export const trafficCar = (
     [CarInput, { throttle: 0, steer: 0, handbrake: false }],
     [
       Chassis,
-      rollingChassis(model, pose, speed, roadLevel(graph.edges[route.edge]!.road, pose.x, pose.y)),
+      rollingChassis(model, pose, speed, roadLevel(graph.edgeRoad(route.edge), pose.x, pose.y)),
     ],
     [Damage, UNDAMAGED],
     [Traffic, {}],

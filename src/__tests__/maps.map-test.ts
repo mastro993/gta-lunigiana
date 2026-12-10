@@ -18,7 +18,7 @@ interface Built {
 /** The two shipped maps, as the game finds their files. */
 const SHIPPED: ReadonlyArray<Built> = [mapForSearch("?map=lunigiana"), mapForSearch("?map=cesena")]
 
-/** The test regions `pnpm maps` builds into test-maps/ (the L, the coast), each tile in the directory named after the map beside its global file. */
+/** The test regions `pnpm maps` builds into test-maps/ (the L), each tile in the directory named after the map beside its global file. */
 const testMaps = (t: Parameters<typeof builtTestMaps>[0]): Array<Built> =>
   builtTestMaps(t).map(([id, url]) => {
     const { name } = decodeMap(readMapFile(url))

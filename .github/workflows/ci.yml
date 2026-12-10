@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # The built maps and the test regions pnpm test:map checks. Every cache step names this list: the
+  # The built maps and the test region pnpm test:map checks. Every cache step names this list: the
   # paths are part of a cache's version.
   MAP_FILES: |
     src/sim/map/*.bin

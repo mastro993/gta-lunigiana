@@ -99,17 +99,20 @@ export interface BedLine {
  * plus BED, floored to the grid's 0.1 m, so any interpolation of the cell (bilinear, or the drawn
  * mesh's triangles) stays under the rail, and floors them at the higher one less BANK. `lines` are
  * the shipped (rounded) polylines and elevations; a line with `writes` limits only the nodes where it
- * holds (a run-out's, beyond the play area). Returns [node, cap, floor] by whole-grid node index,
- * ascending; it reads only the grid's lattice, so it holds for any window of it.
+ * holds (a run-out's, beyond the play area). Returns [node, cap, floor, mesh] by whole-grid node
+ * index, ascending, `mesh` whether the node is a corner of a triangle of the drawn mesh (each cell
+ * split along its south-west to north-east diagonal, `terrainZ`) a stretch lies in, the corners that
+ * set the ground under the track; it reads only the grid's lattice, so it holds for any window of it.
  */
 export const bedLimits = (
   g: Omit<Grid, "z" | "span">,
   lines: ReadonlyArray<BedLine>,
   levelCrossings: ReadonlyArray<readonly [number, number]>,
-): Array<readonly [number, number, number]> => {
+): Array<readonly [number, number, number, boolean]> => {
   const [oi, oj] = anchorNode(g)
   const cap = new Map<number, number>(),
-    floor = new Map<number, number>()
+    floor = new Map<number, number>(),
+    mesh = new Set<number>()
   const clear = (x: number, y: number) =>
     levelCrossings.every(([cx, cy]) => Math.hypot(x - cx, y - cy) > BED_CLEAR)
   for (const { pts, z, writes } of lines)
@@ -144,6 +147,13 @@ export const bedLimits = (
           zb = z[k]! + (z[k + 1]! - z[k]!) * t1
         const top = Math.floor((Math.min(za, zb) + BED) * 10 + 1e-6) / 10,
           bottom = Math.ceil((Math.max(za, zb) - BANK) * 10 - 1e-6) / 10
+        // The stretch's ends against the cell's diagonal (u − v, from its south-west corner): `terrainZ`
+        // reads the south-east triangle where it is 0 or more and the north-west one where it is 0 or
+        // less, so a stretch on the diagonal reads both.
+        const d0 = (x0 - g.x0 - (y0 - g.y0)) / g.cell - i + j,
+          d1 = (x1 - g.x0 - (y1 - g.y0)) / g.cell - i + j
+        const south = Math.max(d0, d1) >= -1e-9,
+          north = Math.min(d0, d1) <= 1e-9
         for (const [di, dj] of [
           [0, 0],
           [1, 0],
@@ -156,25 +166,30 @@ export const bedLimits = (
           const n = jj * g.cols + ii
           cap.set(n, Math.min(cap.get(n) ?? Number.MAX_VALUE, top))
           floor.set(n, Math.max(floor.get(n) ?? -Number.MAX_VALUE, bottom))
+          // The diagonal's two corners belong to both triangles, the others to one each.
+          if (di === dj || (di === 1 ? south : north)) mesh.add(n)
         }
       }
     }
-  return [...cap].sort((a, b) => a[0] - b[0]).map(([n, top]) => [n, top, floor.get(n)!] as const)
+  return [...cap]
+    .sort((a, b) => a[0] - b[0])
+    .map(([n, top]) => [n, top, floor.get(n)!, mesh.has(n)] as const)
 }
 
 /**
  * Moves the nodes `g` holds into their `limits` (`bedLimits`): down to the cap, and up to the
  * floor (never over the cap) unless `keep` holds them by their index in `g.z` (a road's core, a
- * river's bed). Returns each node moved, by whole-grid index, with how far (negative: lowered).
+ * river's bed), and by whether the mesh under the track reads them (`bedLimits`' `mesh`). Returns
+ * each node moved, by whole-grid index, with how far (negative: lowered).
  */
 export const railBed = (
   g: Grid,
-  limits: ReadonlyArray<readonly [number, number, number]>,
-  keep: (k: number) => boolean = () => false,
+  limits: ReadonlyArray<readonly [number, number, number, boolean]>,
+  keep: (k: number, mesh: boolean) => boolean = () => false,
 ): Array<readonly [number, number]> => {
   const moved: Array<readonly [number, number]> = []
   const { i0, j0, cols, rows } = g.span ?? { i0: 0, j0: 0, cols: g.cols, rows: g.rows }
-  for (const [n, top, floor] of limits) {
+  for (const [n, top, floor, mesh] of limits) {
     const i = n % g.cols,
       j = (n - i) / g.cols
     if (i < i0 || j < j0 || i >= i0 + cols || j >= j0 + rows) continue
@@ -185,7 +200,7 @@ export const railBed = (
     }
     // Never over the cap: a node two stretches share keeps under the lower rail.
     const bottom = Math.min(floor, top)
-    if (g.z[k]! < bottom - 1e-9 && !keep(k)) {
+    if (g.z[k]! < bottom - 1e-9 && !keep(k, mesh)) {
       moved.push([n, bottom - g.z[k]!])
       g.z[k] = bottom
     }

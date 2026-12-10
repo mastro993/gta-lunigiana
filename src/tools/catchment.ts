@@ -1,9 +1,9 @@
 // Upstream catchment areas for the map build: the 4 m grid with the water burned in, filled
 // (priority-flood + epsilon, Barnes et al. 2014), routed D8 and accumulated, read at every sample
 // of each water profile.
+import { collect } from "./collect.ts"
 import type { Profile } from "./profile-fit.ts"
 import { anchorNode, type Grid } from "./terrain.ts"
-import { unmapped } from "./unmapped.ts"
 
 /** How far (m) the water's samples are burned under the terrain, so D8 follows the mapped water, not the 4 m grid's guess. */
 const BURN = 100
@@ -120,6 +120,56 @@ const flood = (
         if (z[m]! <= z[n]!) z[m] = z[n]! + EPSILON
         open.push(m)
       }
+  }
+}
+
+/**
+ * The water that burned each node it burned: its index, −2 where more than one did (where waters
+ * meet), −1 for a node none burned. An open-addressing table of the burned nodes alone: an Int16
+ * for each of Lunigiana's 86,374,926 nodes took 173 MB, and its 8,885 waters burn 691,375 of them
+ * (0.8 %), which this holds in 2,097,152 slots, 12.6 MB.
+ */
+export const burned = () => {
+  let bits = 16,
+    keys = new Int32Array(1 << bits).fill(-1),
+    values = new Int16Array(1 << bits),
+    count = 0
+  /** The slot of node `n` in `keys`: where it is held, or the empty one it would take. */
+  const slotOf = (n: number): number => {
+    const mask = keys.length - 1
+    let s = Math.imul(n, 0x9e3779b1) >>> (32 - bits)
+    while (keys[s] !== -1 && keys[s] !== n) s = (s + 1) & mask
+    return s
+  }
+  const grow = () => {
+    const [old, oldValues] = [keys, values]
+    bits++
+    keys = new Int32Array(1 << bits).fill(-1)
+    values = new Int16Array(1 << bits)
+    old.forEach((n, k) => {
+      if (n === -1) return
+      const s = slotOf(n)
+      keys[s] = n
+      values[s] = oldValues[k]!
+    })
+  }
+  return {
+    /** The water that burned node `n`, −2 for several, −1 for none. */
+    get: (n: number): number => {
+      const s = slotOf(n)
+      return keys[s] === n ? values[s]! : -1
+    },
+    /** Records that water `w` burned node `n`: it owns the node alone, or no one does (−2). */
+    burn: (n: number, w: number): void => {
+      const s = slotOf(n)
+      if (keys[s] === n) {
+        if (values[s] !== w) values[s] = -2
+        return
+      }
+      keys[s] = n
+      values[s] = w
+      if (++count * 2 > keys.length) grow()
+    },
   }
 }
 
@@ -253,86 +303,60 @@ export const catchments = (
       own?.(n)
     }
   }
-  // The nodes each water burned, in order, as (node, water) pairs. The owner of each node (below) is
-  // made once the routing is done: the routing holds three arrays of a node each (the flood's
-  // marks, the inflow counts and the directions), and the owner's two bytes a node came on top of
-  // them, 152 MB at the peak of Lunigiana's grid with Pontremoli's part.
+  // Which water burned each node (-1 none, -2 more than one: where waters meet).
   if (wp.length > 0x7fff) throw new Error(`${wp.length} waters: their indices overflow an Int16`)
-  let burnedNode = new Int32Array(1 << 20),
-    burnedBy = new Int16Array(1 << 20),
-    burned = 0
-  wp.forEach((p, w) =>
-    burn(p, (n) => {
-      if (burned === burnedNode.length) {
-        const nodes = new Int32Array(2 * burned),
-          by = new Int16Array(2 * burned)
-        nodes.set(burnedNode)
-        by.set(burnedBy)
-        ;[burnedNode, burnedBy] = [nodes, by]
-      }
-      burnedNode[burned] = n
-      burnedBy[burned++] = w
-    }),
-  )
+  const owner = burned()
+  wp.forEach((p, w) => burn(p, (n) => owner.burn(n, w)))
   for (const p of beyond) burn(p)
-  // The routing, in a function of its own: its arrays go before the owner's is made. It leaves each
-  // node's upstream area, km², in `z`.
-  const route = () => {
-    // The routing's inflow counts are the flood's marks first: a byte a node once, not twice (73 MB on
-    // Lunigiana's grid with Bagnone's part).
-    const inflow = unmapped(Uint8Array, cols * rows)
-    flood(z, cols, rows, outside, inflow)
-    inflow.fill(0)
-    // D8: each inner node drains to its steepest lower neighbour (`to`: its direction, the index of
-    // (di, dj) in the 3 × 3 block, row by row; −1 for none); edge nodes and those beyond the grid
-    // leave it.
-    const step = [-cols - 1, -cols, -cols + 1, -1, 0, 1, cols - 1, cols, cols + 1]
-    const to = unmapped(Int8Array, cols * rows).fill(-1)
-    for (let j = 1; j < rows - 1; j++)
-      for (let i = 1; i < cols - 1; i++) {
-        const n = j * cols + i
-        if (outside(n)) continue
-        let best = 0
-        for (let dj = -1; dj <= 1; dj++)
-          for (let di = -1; di <= 1; di++) {
-            if (di === 0 && dj === 0) continue
-            const m = n + dj * cols + di,
-              drop = (z[n]! - z[m]!) / (di !== 0 && dj !== 0 ? Math.SQRT2 : 1)
-            if (drop > best) {
-              best = drop
-              to[n] = 3 * (dj + 1) + di + 1
-            }
+  // One byte a node holds both what the routing needs of it, where it took two arrays: the high
+  // nibble is the direction the node drains in plus one (0 for none), the low one the number of
+  // nodes draining into it (at most 8), or DONE once every one of them is counted. The flood's marks
+  // come first in the same bytes. That is 86 MB less on Lunigiana's 86 million nodes.
+  const flow = new Uint8Array(cols * rows)
+  flood(z, cols, rows, outside, flow)
+  collect()
+  flow.fill(0)
+  // D8: each inner node drains to its steepest lower neighbour (its direction, the index of
+  // (di, dj) in the 3 × 3 block, row by row); edge nodes and those beyond the grid leave it.
+  const step = [-cols - 1, -cols, -cols + 1, -1, 0, 1, cols - 1, cols, cols + 1]
+  for (let j = 1; j < rows - 1; j++)
+    for (let i = 1; i < cols - 1; i++) {
+      const n = j * cols + i
+      if (outside(n)) continue
+      let best = 0,
+        dir = -1
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          if (di === 0 && dj === 0) continue
+          const m = n + dj * cols + di,
+            drop = (z[n]! - z[m]!) / (di !== 0 && dj !== 0 ? Math.SQRT2 : 1)
+          if (drop > best) {
+            best = drop
+            dir = 3 * (dj + 1) + di + 1
           }
-        if (to[n]! >= 0) inflow[n + step[to[n]!]!]!++
-      }
-    // Accumulate from the ridges down, in Kahn's order: each node with nothing above it, last first,
-    // then on down its path while every node above the next is counted (marked DONE, so it is not
-    // taken for a ridge again). A stack of the ridges gave the same order, and the same sums.
-    const DONE = 255
-    // The routing read the last of the ground: each node's area takes its place (the 312 MB of
-    // Lunigiana's 39 million nodes a grid of their own took).
-    z.fill((cell * cell) / 1e6)
-    for (const { n, km2 } of entries) z[n]! += km2
-    for (let top = z.length - 1; top >= 0; top--) {
-      if (inflow[top] !== 0) continue
-      for (let n = top; to[n]! >= 0;) {
-        const m = n + step[to[n]!]!
-        z[m] = z[m]! + z[n]!
-        if (--inflow[m]! !== 0) break
-        inflow[m] = DONE
-        n = m
+        }
+      if (dir >= 0) {
+        flow[n]! |= (dir + 1) << 4
+        flow[n + step[dir]!]!++
       }
     }
-  }
-  route()
-  const area = z
-  // Which water burned each node (-1 none, -2 more than one: where waters meet).
-  // Two bytes a node, 78 MB less than four on Lunigiana's grid: its 4,988 waters' indices fit.
-  const owner = unmapped(Int16Array, cols * rows).fill(-1)
-  for (let k = 0; k < burned; k++) {
-    const n = burnedNode[k]!,
-      w = burnedBy[k]!
-    owner[n] = owner[n] === -1 || owner[n] === w ? w : -2
+  // Accumulate from the ridges down, in Kahn's order: each node with nothing above it, last first,
+  // then on down its path while every node above the next is counted (marked DONE, so it is not
+  // taken for a ridge again). A stack of the ridges gave the same order, and the same sums.
+  const DONE = 15
+  // The routing read the last of the ground: each node's area takes its place (the 312 MB of
+  // Lunigiana's 39 million nodes a grid of their own took).
+  const area = z.fill((cell * cell) / 1e6)
+  for (const { n, km2 } of entries) area[n]! += km2
+  for (let top = area.length - 1; top >= 0; top--) {
+    if ((flow[top]! & 15) !== 0) continue
+    for (let n = top; flow[n]! >> 4 !== 0;) {
+      const m = n + step[(flow[n]! >> 4) - 1]!
+      area[m] = area[m]! + area[n]!
+      if ((--flow[m]! & 15) !== 0) break
+      flow[m]! |= DONE
+      n = m
+    }
   }
   // Near another water D8 may route its flow through this one's nodes (a tail running beside the
   // river it joins): only nodes clear of every other water by two nodes count.
@@ -344,7 +368,7 @@ export const catchments = (
         const i = ci + di,
           j = cj + dj
         if (i < 0 || j < 0 || i >= cols || j >= rows) continue
-        const o = owner[j * cols + i]!
+        const o = owner.get(j * cols + i)
         if (o !== -1 && o !== w) return false
       }
     return true
@@ -389,7 +413,7 @@ export const catchments = (
               j = cj + dj
             if (i < 0 || j < 0 || i >= cols || j >= rows) continue
             const n = j * cols + i
-            if (owner[n] === w && clear(n, w)) most = Math.max(most, area[n]!)
+            if (owner.get(n) === w && clear(n, w)) most = Math.max(most, area[n]!)
           }
       }
       result[k] = most

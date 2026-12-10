@@ -7,8 +7,9 @@
 // and the sea at 0 m Liguria's DTM at the Gulf of La Spezia's corner of Sarzana's tiles, beyond its
 // play area, and Bagnone's ridge (issue #22) and Comano's (issue #23), where the LiDAR stops below
 // the crest and the 2021 surface model, the 10 m DTM and Emilia-Romagna's DTM 5x5 fill the rest;
-// and the Magra coast test region's, where the sea at 0 m meets Liguria's DTM and, past the Tuscan
-// border, Massa-Carrara's 10 m DTM, which meets Liguria's along it (issue #13).
+// and the coast's (part 5, issue #21), where the sea at 0 m meets Liguria's DTM and, past the
+// Tuscan border, Massa-Carrara's 10 m DTM, which meets Liguria's along it (issue #13); the test
+// region that checked them alone retired with the part.
 // A map test: it walks every node of each.
 import assert from "node:assert/strict"
 import { join } from "node:path"
@@ -93,12 +94,12 @@ for (const [key, pairs] of [
       "dtm10-lidar",
       "dtm10-lig",
       "dtm10-rer",
+      "dtm10-sea",
       "lidar-lig",
       "lidar-rer",
       "lig-sea",
     ],
   ],
-  ["magra-coast", ["dtm10-lig", "dtm10-sea", "lig-sea"]],
 ] as const)
   test(`${key}: no seam between terrain sources steps over 1 m more than the terrain round it`, () => {
     const { g, z, src } = terrainOf(key)
