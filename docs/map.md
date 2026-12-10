@@ -6326,9 +6326,10 @@ stopped relaxing its grade the A15's Parma carriageway at Calcinara sagged 8.1 m
 climbed 6.7% over 100 m out of the sag; today its steepest is 5.89%. With the Cisa's part (issue
 #25) it covers the A15's lines over the part too, 123 pieces and 45.6 km (y −1,805 to 34,331), 112
 pieces and 43.1 km, and a 3-piece Parma bore line of 1.28 km, all within the 100 m window, and
-`map.map-test.ts`'s deck check reads every road bridge: the A15's 21 deck pieces north of y 26000
-cross 19 roads at grade, the tightest 1.61 m over the clearance needed (91436973 over the track
-91442815, 7.1 m against 5.5 m).
+`map.map-test.ts`'s deck check reads every road bridge: 13 of the A15's 21 deck pieces reaching
+north of y 26000 cross 9 roads at grade, in 17 crossings there, the tightest 1.40 m over the clearance needed
+(695968758 over the unclassified 45013606 at (−19488, 29590), 6.9 m against 5.5 m; the check
+allows 0.1 m of rounding under it).
 `src/sim/map/__tests__/approaches.map-test.ts` checks, on Lunigiana, Cesena and each built test
 region (`regions.ts`), that every joint of a path or steps at grade with a path's or steps' bridge
 or tunnel (189 on Lunigiana, 110 on Cesena, 7 on the L, 28 on the coast), and with another path or
