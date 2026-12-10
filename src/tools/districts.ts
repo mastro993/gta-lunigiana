@@ -169,9 +169,9 @@ export const LANDMARKS: ReadonlyArray<District> = [
   // over 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m
   // above or below the node, as Bagnone's; the Santuario's disc is its church's. None overlaps a
   // village's disc: the nearest, Montelungo Terme's, ends 107 m short of the Righetto's, and the
-  // Cisa's and the Santuario's nearest, Vallingasco's, 920 m from the Cisa's node to its rim. The border ones are inside the play
-  // area by their 20 m disc of the mask (their nodes stand 16-23 m from its edge; the Santuario's
-  // church 8 m), the discs reaching on into Emilia. Where a radius names buildings no village's disc
+  // Cisa's and the Santuario's nearest, Vallingasco's, 920 m from the Cisa's node to its rim. The
+  // border ones are inside the play area by their 20 m disc of the mask (their nodes stand 16-23 m
+  // from its edge; the Santuario's church 8 m), the discs reaching on into Emilia. Where a radius names buildings no village's disc
   // holds, the nearest rim named them before and now names them by the closer one.
   { name: "Passo della Cisa", x: -16117.4, y: 34426.7, r: 340 }, // saddle 767152113 (1041 m; the terrain 1040): the 60 m is out in 150-1135 m, median 335; its rim names the pass's houses, the Santuario's (by its own disc) and the SS62's down to the Casa cantoniera at km 55 (Vallingasco's rim, 920 m off, before)
   { name: "Santuario della Madonna della Guardia", x: -16204.5, y: 34435.9, r: 85 }, // OSM's church (way 180288931, in the issue at (-16205, 34436)) and its second unit, on the mean of the way's nodes: 16.8 m to the farthest corner, which at 85 m scores 0.198 against the Passo della Cisa's 0.210 (71.6 m of its 340 m; the pass's node is 88 m off), and 85 m is the smallest 5 m at which every corner wins by 0.01, so it names the church and the ground within about 25 m of it and leaves the pass's houses (the nearest, 70 m east) to the pass, as the Pieve di Sorano's

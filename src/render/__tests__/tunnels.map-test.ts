@@ -58,11 +58,8 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // ways under the station's tracks, about 220 m, whose ends meet inside the bore (no mouth at the
   // joints), crowded at the north mouth (-19621, 24416) and open at the south one (-19673, 24212),
   // where an unclassified road at grade stands 8 m over the bore 3 m past its face; and the passages
-  // under the old towns' houses. Their A15 tunnels ended on the box's north edge, y 26000, with no
-  // mouth there (a line runs on past the play area's edge); none does now, that edge is a seam.
-  // The Cisa part (issue #25) brought 24 tunnels, 10 of them building passages, 8264 m and 24
-  // mouths; none of the 563 before moved, and the bores' walls grew from 37995 to 68551 triangles.
-  // 20 of the mouths are portals, on the A15's tunnels: the Valico della Cisa's south mouths at
+  // under the old towns' houses. The Cisa part (issue #25) brought 24 tunnels, 10 of them building
+  // passages, 8264 m and 24 mouths. 20 of the mouths are portals, on the A15's tunnels: the Valico della Cisa's south mouths at
   // (-15870.3, 33502.5) and (-15897, 33512.3) (its bores run on under Emilia, with no mouth at
   // the border), Cucchero's, Polina's, Montelungo's and Punta Monte's twin bores (the A15's tunnels
   // 39887758, 39887769, 122617258, 39887722, 39888037, 85489556, 85489569, 39888132, 85526644),
@@ -70,9 +67,7 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // Morana's in the browser (shots at 3 to 10 texels a metre: the same cut into the hill and
   // portal face). The 4 open mouths are the two ends of two short tunnels at layer -1, a tertiary
   // road's 10 m under the rail at (-22425, 27220) (607875348) and a track's 13 m at (-16364, 30544)
-  // (755443812): 2 housed and 2 low, no head wall, buried or crowded (tunnels 503 -> 527, passages
-  // 195 -> 205, metres 13287 -> 21551, mouths 563 -> 587, portals 76 -> 96, housed 136 -> 138, low
-  // 272 -> 274).
+  // (755443812): 2 housed and 2 low, no head wall, buried or crowded.
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 527,
     passages: 205,

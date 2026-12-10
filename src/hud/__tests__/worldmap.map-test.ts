@@ -58,8 +58,6 @@ test("zoomed in on it, the full map names every village and asked-for place the 
     [1280, 800, 3],
     [844, 390, 6],
   ] as const) {
-    // Twice the fit left Piano di Valeriano unnamed at 1280 × 720 and Ponzano Superiore at 1280 × 800
-    // since the Cisa's part (43.5 km tall); three times names every one.
     const fitted = named(width, height, START)
     const out = PLACES.filter((p) => (p.major || ASKED.has(p.name)) && !fitted.has(p.name))
     assert.ok(out.length > 0, `none left out at ${width}x${height}: the test checks nothing`)

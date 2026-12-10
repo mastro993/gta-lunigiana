@@ -491,11 +491,8 @@ const crossing = (name: string, y: number) =>
 // Bagnone's part grew the grid past y 13000, OFF_MAP's points there lay inside it, and they came in
 // nowhere again: the Magra came into the play area with 4.27 km² and the Taverone with 12.8 (#22).
 // Pontremoli's part (#24) filled the notch the Magra's entry lay on (−14776, 14000, 418.2 km²), and
-// the Magra came in over the north edge at y 26000. The Cisa part (#25) grew the grid to y 35000: the
-// Magra rises in the grid and its source's ground drains to it (no entry brings it: it is the
-// Canale di Ronco's and the Fosso del Morasco's, which meet at (−12757, 30369)); the old entry at
-// (−19538, 26000) lay inside the grid and came in nowhere, and the Magra left the play area with
-// 1,580.7 km², 52 under its basin, until the heads over the grid's new edges were measured again.
+// the Magra rises in the grid (the Cisa part's, #25) and its source's ground drains to it: no entry
+// brings it, it is the Canale di Ronco's and the Fosso del Morasco's, which meet at (−12757, 30369).
 // Comano's part (issue #23) fills the grid up to y 24000 east of x −4000: the Taverone rises in play
 // and no entry of OFF_MAP brings it, so its area is the grid's ground along its whole course.
 test("water: the Magra and the Taverone bring their heads: the Magra crosses y 26000 with 54 km², the Taverone crosses x −4500 with 68, 87 1.3 km above its mouth; the Magra 929 at y 3900", () => {
@@ -694,9 +691,8 @@ test("water: the Vara brings its 552 km² over the west edge and meets the Magra
   // reads the Vara 0.4 % under its D8 at Fornola and leaves out the rivulets beyond the grid's edges.
   // It read 1,618.8 before Bagnone's part, when OFF_MAP left out the ground the grid's edge drains
   // out and the rivulets that join the Taverone and the Rosaro beyond the play area (issue #22), and
-  // 1,580.7 on the Cisa part's first build, when the heads at y 26000 and x −24700 lay inside the
-  // grid and came in nowhere; its entries at x −26000 and −28800 give 1,632.1 (the D8's basin
-  // there less the rivulets under 1 km² each, as before).
+  // the Cisa part's entries at x −26000 and −28800 give 1,632.1 (the D8's basin there less the
+  // rivulets under 1 km² each, as before).
   const out = crossing("Fiume Magra", MAP.bounds.minY)
   assert.ok(
     Math.abs(out - 1632.8) < 5 && out < 1700,
