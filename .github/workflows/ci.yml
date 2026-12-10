@@ -239,7 +239,9 @@ jobs:
         env:
           PROMOTED: ${{ needs.plan.outputs.promoted }}
           MARKDOWN: ${{ needs.plan.outputs.markdown }}
+          HIT: ${{ needs.plan.outputs.hit }}
           STATIC: ${{ needs.static.result }}
+          REPRODUCIBLE: ${{ needs.reproducible.result }}
           TEST: ${{ needs.test.result }}
           LONG: ${{ needs.long.result }}
           MAP_TESTS: ${{ needs.map-tests.result }}
@@ -247,6 +249,7 @@ jobs:
           if [ -n "$PROMOTED" ]; then echo "main deploys run $PROMOTED's tested maps"; exit 0; fi
           test "$STATIC" = success
           test "$TEST" = success
+          if [ "$HIT" != true ]; then test "$REPRODUCIBLE" = success; fi
           if [ "$MARKDOWN" != true ]; then
             test "$LONG" = success
             test "$MAP_TESTS" = success

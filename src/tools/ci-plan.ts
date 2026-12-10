@@ -3,8 +3,9 @@
 // set and the checkout's parent commits fetched. It prints:
 // - `tree`: the tree the run checks out. A pull request's run that passes uploads `tested-<tree>`.
 // - `markdown`: on a pull request, true when every file it changes is Markdown or under docs/ (the
-//   merge commit against its first parent, the base), so the run skips the long and the map tests,
-//   which read neither. Lint and `pnpm test` still run: two tests read README.md.
+//   merge commit against its first parent, the base; a file moved counts at both its paths), so the
+//   run skips the long and the map tests, which read neither. Lint and `pnpm test` still run: two
+//   tests read README.md.
 // - `promoted`: on main, the merged pull request's last successful run when it tested this very
 //   tree and holds the maps and raw inputs (or the cache holds the maps already), so main deploys
 //   what that run tested instead of building and testing it again. Squash merges and the ruleset's
@@ -78,7 +79,8 @@ const git = (...args: ReadonlyArray<string>): string =>
 if (import.meta.main) {
   const event = process.env["GITHUB_EVENT_NAME"],
     tree = git("rev-parse", "HEAD^{tree}")
-  const changed = event === "pull_request" ? git("diff", "--name-only", "HEAD^1", "HEAD") : ""
+  const changed =
+    event === "pull_request" ? git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD") : ""
   const promoted =
     event !== "pull_request" && process.env["GITHUB_REF"] === "refs/heads/main"
       ? testedRun(gh, git("rev-parse", "HEAD"), tree, process.env["HIT"] === "true")
