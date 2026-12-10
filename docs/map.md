@@ -6089,15 +6089,19 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   building once though the tiles round a seam all hold it; that a lookup reads its point's tile
   alone (`placeAt`, `roadLineAt`, none for a road 6.6 km off, a throw for a tile not in memory); and
   that `buildingAt` finds a building by its index near it while `buildingsInMemory` reads no tile.
-- `src/sim/map/__tests__/ground.map-test.ts`: the ground, surface and water lookups read from the
-  tiles answer to the bit as the whole map's (`ground-oracle.ts`: the ground model over the whole
-  map's data, `wholeGround`, and the old surface and water broad phases, a river polygon's water
-  read on its waterways where they run in it since issue #20), at 1,142,302 points on Lunigiana
-  (seeded ones, half by the seams, every road and river vertex and every 16 m bucket of road; 13.8 s
-  on 2026-11-07 at the 1,142,308 of #18's build before its review, against 658,633 points and 8.2 s
-  on the map before Fosdinovo's part, one run each); `ground-cesena.map-test.ts` does the same on
-  Cesena, `ground-l.map-test.ts` on the L and `ground-coast.map-test.ts` on the coast, over its sea
-  too (2.0 s; [Test regions](#test-regions)). `ground.test.ts` checks round Monzone station's tile
+- `src/sim/map/__tests__/ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`: the ground,
+  surface and water lookups read from the tiles answer to the bit as the whole map's
+  (`ground-oracle.ts`: the ground model over the whole map's data, `wholeGround`, and the old
+  surface and water broad phases, a river polygon's water read on its waterways where they run in
+  it since issue #20), at 21,257,558 points on Lunigiana (seeded ones, half by the seams, every
+  road and river vertex, every 4 m over each lake's and river polygon's box and every 16 m bucket of
+  road). One file took 611 s alone on 2026-12-10, longer than a CI shard can spare, so the check
+  runs in 16 slices (`ground-slices.ts`, 45 s alone for the first, one run): each file walks every
+  point and draws its random values in the order the whole check does, so each point's inputs are
+  the whole check's, and compares 256 consecutive points in turn (`inSlice`), so each point is one
+  slice's; `ground-slices.test.ts` checks that the files are exactly 1 to 16.
+  `ground-cesena.map-test.ts` does the same on Cesena, `ground-l.map-test.ts` on the L and
+  `ground-coast.map-test.ts` on the coast, over its sea too (2.0 s; [Test regions](#test-regions)). `ground.test.ts` checks round Monzone station's tile
   corner (0, 0) that they answer the same whatever tiles are in memory and in whichever order they
   came, and that a road's level is its surface's within the halo and none farther off.
 - `src/tools/__tests__/deck-ground.map-test.ts`: on Lunigiana, Cesena, the L and the coast (its 48

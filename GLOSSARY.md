@@ -70,6 +70,10 @@ _Avoid_: migration, converter
 A new part's failure of a map check left after three rounds of fixes, each a rule for every feature alike, which the user accepted (issue #20): the check lists it by OSM id with the reason no rule clears it and asserts that it still fails, so a fix fails the check until the item is dropped; every other failure still fails.
 _Avoid_: exception, exemption, allowlist, known misread; left out (a kind of feature a check's rule passes over, never one feature named by id)
 
+**Slice**:
+One of the files a map check too slow for one file is cut into (`ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`): each walks the whole check's points and compares its own blocks of them, so together the slices compare every point exactly once, to the inputs the whole check had, and a test in `pnpm test` fails when a slice file is missing.
+_Avoid_: part (a part is a piece of the map), chunk, shard (CI's own split of the map checks across runners)
+
 ## Ground
 
 **Ground**:

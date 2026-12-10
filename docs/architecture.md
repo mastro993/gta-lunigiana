@@ -523,8 +523,8 @@ walk, sorts it first:
   segments go into 16 m buckets on the origin's lattice, built from a tile's roads the first time a
   query reaches it and dropped with it, and each bucket is read from the tile holding its middle, so
   a pad across a seam reads each bucket from its own tile and the answers are the whole map's to the
-  bit, junction blends included (`ground.map-test.ts`); the model builds the buckets, by road then
-  vertex, the order the blend sums in. `groundZ`, `footZ`, `drawnZ`, `atGrade`,
+  bit, junction blends included (`ground-slice-N.map-test.ts`); the model builds the buckets, by
+  road then vertex, the order the blend sums in. `groundZ`, `footZ`, `drawnZ`, `atGrade`,
   `deckNear` and `surfaceAt` read the tile under the point (a box, each bucket's), which the host
   keeps in memory round the player. `roadLevel(road, x, y)`, a road's level where a vehicle or
   walker on it stands, reads the road's line from the tile under the point, so it
@@ -899,8 +899,8 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   tile (a building broad phase, road and river buckets) it builds from that tile alone, on first
   use, and drops with it, so residency stays unobservable: `vectors.map-test.ts` checks that each
   tile holds exactly the features within the halo of it and that `buildingsIn` answers as one broad
-  phase over the whole map did, and `ground.map-test.ts` that the ground, the surface and the water
-  answer as the whole map's lookups did. On Lunigiana with Fosdinovo's part a road lay in at most 5
+  phase over the whole map did, and `ground-slice-N.map-test.ts` that the ground, the surface and
+  the water answer as the whole map's lookups did. On Lunigiana with Fosdinovo's part a road lay in at most 5
   tiles, a river in 6 and a forest in 56 of the 102: summed over the 102 tiles, the vectors' JSON
   was 1.60 times the map's for the roads' lines, 1.45 for the water, 1.08 for the buildings and 2.96
   for the areas (by each tile's JSON against the whole map's, 2026-11-07, before format version 7
@@ -3350,8 +3350,8 @@ or builds them from the pinned inputs and checks a second build on another runne
   `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
   `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`, `bridges.ts`,
   `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`, `parapets.ts`,
-  `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`, `ground-oracle.ts`, `ground-scenes.ts`,
-  `vectors-near.ts`,
+  `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`, `ground-slices.ts`, `ground-oracle.ts`,
+  `ground-scenes.ts`, `vectors-near.ts`,
   `road-oracle.ts`, `shadow-turns.ts`, `joint-checks.ts`). A few name the failures Sarzana's part
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
@@ -3378,9 +3378,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     `joints-coast.map-test.ts` (the test regions skipped without their builds): a driver coming onto
     or off a bridge or a tunnel reads a car standing
     in its lane past the joint on its level (`joint-checks.ts`, see
-    [map.md](map.md#checks-and-tools)); `ground.map-test.ts`,
-    `ground-cesena.map-test.ts`, `ground-l.map-test.ts` and `ground-coast.map-test.ts` (the test
-    regions, skipped without their builds): the ground, the surface and the water read from the
+    [map.md](map.md#checks-and-tools)); `ground-slice-1.map-test.ts` to
+    `ground-slice-16.map-test.ts`, `ground-cesena.map-test.ts`,
+    `ground-l.map-test.ts` and `ground-coast.map-test.ts` (the test regions, skipped without
+    their builds): the ground, the surface and the water read from the
     tiles answering to the bit as the
     whole map's do (`ground-oracle.ts`: the ground model over the whole map's roads and platforms,
     `wholeGround`, and the old broad phases of the surface and the water), so the tiling stays
