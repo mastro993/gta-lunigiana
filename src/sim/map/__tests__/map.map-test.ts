@@ -1429,6 +1429,33 @@ test("road names, classes, styles, area kinds and districts", () => {
       `${b.name} ${b.id}`,
     )
   }
+  // Issue #25: the Cisa's part's passes and peaks name their own districts at their OSM nodes (the
+  // Passo della Cisa and Monte Orsaro among them), all inside the play area, and the Santuario della
+  // Madonna della Guardia (OSM way 180288931) names its church's two units inside the Cisa's disc.
+  for (const [kind, name] of [
+    ["natural=saddle", "Passo della Cisa"],
+    ["natural=saddle", "Passo del Righetto"],
+    ["natural=saddle", "Passo di Cirone"],
+    ["natural=saddle", "Passo del Brattello"],
+    ["natural=peak", "Monte Marmagna"],
+    ["natural=peak", "Monte Orsaro"],
+    ["natural=peak", "Monte Molinatico"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.kind === kind && q.name === name)
+    assert.ok(p !== undefined, `${name}'s OSM node`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+    const d = MAP.districts.find((q) => q.name === name)!
+    assert.ok(inPlay(d.x, d.y), `${name}'s disc is centred in the play area`)
+  }
+  const santuario = MAP.pois.find((q) => q.id === 180288931)
+  assert.ok(santuario !== undefined, "the Santuario's OSM way")
+  assert.equal(districtAt(santuario.x, santuario.y).name, "Santuario della Madonna della Guardia")
+  const church = WHOLE.buildings.filter((b) => b.name === "Santuario della Madonna della Guardia")
+  assert.equal(church.length, 2, "the church's units")
+  for (const b of church) {
+    const [x, y] = ringCentre(b.outer)
+    assert.equal(districtAt(x, y).name, "Santuario della Madonna della Guardia", `unit ${b.id}`)
+  }
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
