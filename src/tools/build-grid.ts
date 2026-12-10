@@ -250,12 +250,16 @@ export const tileByTile = (
   const finished = (win: Grid, owner: Uint8Array, protect: Uint8Array) => {
     for (let k = 0; k < win.z.length; k++) win.z[k] = Math.round(win.z[k]! * 10) / 10
     // A road's core (ROAD_RANKS) and a wide stream's bed keep their level; the rail's and the extra
-    // tracks' cells and open ground may be raised.
+    // tracks' cells and open ground may be raised. A path's or steps' approach cut under a deck (a
+    // footway through the rail's embankment) keeps its level too, but not where the mesh under the
+    // track reads it (`mesh`): that ground is the track's bed. The cell the track's at-grade stretch
+    // clips at a deck's end reaches under the deck, and the stretch's own triangle may not.
     const { i0, j0, cols } = win.span ?? { i0: 0, j0: 0, cols: win.cols }
-    const keep = (k: number) =>
+    const keep = (k: number, mesh: boolean) =>
       protect[k] === 1 ||
       ROAD_RANKS.has(owner[k]!) ||
-      (owner[k] === PATH_PASS.rank &&
+      (!mesh &&
+        owner[k] === PATH_PASS.rank &&
         underDecks.has((j0 + Math.floor(k / cols)) * lattice.cols + i0 + (k % cols)))
     return railBed(win, limits, keep)
   }

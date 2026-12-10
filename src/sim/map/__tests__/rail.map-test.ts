@@ -276,19 +276,8 @@ test("rail: no terrain stands over at-grade track more than 6 m from a level cro
  * 58° and its bed node (−21004, 23948), 2.2 m off its line, which no claim writes, is a corner of the
  * 4 m cell the at-grade track enters, the cell's triangle 1.0 m under the rail; the 2023 orthophoto
  * shows an embankment unbroken past the bridge.
- *
- * And one the merge of the coast's part (issue #21) with Pontremoli's left: the rail 171462124 at
- * the west end of its 5.7 m bridge over the path 215212848, which crosses under the bridge's last
- * metres at 66°. The coast's rule that keeps a path's approach cut round a deck's slab at its level
- * against the rail bed (build-grid.ts, for the footway 677363075 under the Genova–Pisa's decks at
- * Luni) keeps the path's node (−18716, 22507) at 213.5 m, a corner of the 4 m cell the at-grade
- * track enters, whose triangle stands 1.5 m under the rail; the rail bed raised it to 219.9 m before.
- * The two rules want one node two ways, and Luni's footway is the coast part's acceptance.
  */
-const KNOWN_OVER = [
-  { id: 417863522, x: -21000.4, y: 23949.6 },
-  { id: 171462124, x: -18716.1, y: 22511.0 },
-]
+const KNOWN_OVER = [{ id: 417863522, x: -21000.4, y: 23949.6 }]
 
 test("rail: at-grade track stands on the ground, but beside a lower road running along it", () => {
   const roads = WHOLE.roads.filter((r) => r.bridge !== true)
