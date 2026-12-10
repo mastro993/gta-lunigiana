@@ -165,6 +165,22 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Monte Burello", x: -24142.3, y: 20876.6, r: 170 }, // peak 2570238458 (1102 m; the terrain 1090): the 60 m is out in 87-503 m, median 166
   { name: "Pieve di Sorano", x: -16014.8, y: 18959.2, r: 50 }, // OSM's Pieve di Santo Stefano (way 699298865, in the issue at (-16031, 18965)) and its walled churchyard, on the centre of the cemetery 255005833: the church's west end 30 m out, the walls 38-44 m; 100 m inside Filattiera's rim, 440 m from its node, so its rim names the pieve and the graves, and the museum 58 m off stays the village's
   { name: "Castello di Rocca Sigillina", x: -13904.5, y: 22791.8, r: 30 }, // the centre of the box of way 699299994 (the castle's unroofed walls, in the issue at (-13898, 22798)) and the ruin on its knoll (way -284275296537662), their corners 25.1 m out; 200 m inside the hamlet Rocca Sigillina's rim, 120 m from its node, the nearest house 42 m off stays the hamlet's
+  // The Cisa's part (#25): the three passes' and three peaks' nodes, each radius the median, to 10 m,
+  // over 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m
+  // above or below the node, as Bagnone's; the Santuario's disc is its church's. None overlaps a
+  // village's disc: the nearest, Montelungo Terme's, ends 107 m short of the Righetto's, and the
+  // Cisa's and the Santuario's nearest, Vallingasco's, 920 m from the Cisa's node to its rim. The border ones are inside the play
+  // area by their 20 m disc of the mask (their nodes stand 16-23 m from its edge; the Santuario's
+  // church 8 m), the discs reaching on into Emilia. Where a radius names buildings no village's disc
+  // holds, the nearest rim named them before and now names them by the closer one.
+  { name: "Passo della Cisa", x: -16117.4, y: 34426.7, r: 340 }, // saddle 767152113 (1041 m; the terrain 1040): the 60 m is out in 150-1135 m, median 335; its rim names the pass's houses, the Santuario's (by its own disc) and the SS62's down to the Casa cantoniera at km 55 (Vallingasco's rim, 920 m off, before)
+  { name: "Santuario della Madonna della Guardia", x: -16204.5, y: 34435.9, r: 85 }, // OSM's church (way 180288931, in the issue at (-16205, 34436)) and its second unit, on the mean of the way's nodes: 16.8 m to the farthest corner, which at 85 m scores 0.198 against the Passo della Cisa's 0.210 (71.6 m of its 340 m; the pass's node is 88 m off), and 85 m is the smallest 5 m at which every corner wins by 0.01, so it names the church and the ground within about 25 m of it and leaves the pass's houses (the nearest, 70 m east) to the pass, as the Pieve di Sorano's
+  { name: "Passo del Righetto", x: -16889.3, y: 32298.4, r: 420 }, // saddle 281422923 (972 m; the terrain 980; OSM's alt_name Passo del Righedo): the 60 m is out in 270-2115 m, median 423; ends 107 m short of Montelungo Terme's disc; names 7 buildings and 2 parked spots on the SS62 and its lanes no disc holds (Vallingasco's rim 6, Montelungo Terme's 2, Gravagna San Rocco's 1)
+  { name: "Passo di Cirone", x: -10142.2, y: 30785.4, r: 480 }, // saddle 587068753 (1266 m; the terrain 1267): the 60 m is out in 205-2395 m, median 475; names 9 ruins and 1 parked spot of the Parma side's track (Pracchiola's rim 3 km off before)
+  { name: "Passo del Brattello", x: -24415.8, y: 32947.2, r: 500 }, // saddle 577509293 (950 m; the terrain 947): the 60 m is out in 185-1500 m, median 498; names the pass's houses and barns and the SP39's (31 buildings, 2 parked spots: Bratto's rim 29, Braia's 4)
+  { name: "Monte Marmagna", x: -10684.3, y: 26133.9, r: 160 }, // peak 279303167 (1852 m; the terrain 1851): the 60 m is out in 70-370 m, median 160; the summit cross
+  { name: "Monte Orsaro", x: -11042.1, y: 27588.5, r: 140 }, // peak 4254283121 (1830 m): the 60 m is out in 95-265 m, median 143
+  { name: "Monte Molinatico", x: -21256.8, y: 34355.8, r: 240 }, // peak 577510663 (1550 m; the terrain 1544): the 60 m is out in 105-630 m, median 235; names 4 buildings (2 houses and 2 sheds on its flank, Bratto's rim before)
   // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
   // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
   { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west
