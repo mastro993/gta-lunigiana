@@ -440,11 +440,14 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at ⟦PEAK⟧ with the coast's and Pontremoli's parts
-  (2026-12-10, ⟦TIME⟧). Its box is the largest yet, the union of the two parts' (x −24700…10600 by
-  y −15000…26000, 90,475,326 nodes of 4 m, 75,419,076 of them listed, against 86,374,926 with the
-  coast's part alone and 76,133,076 with Pontremoli's alone), and two builds of the merge, before
-  the three above, peaked at 2,804,219,904 B, at the end of the walls (the stage printing 2,804 MB),
+  footprint is pnpm's own): Lunigiana's peaked at 2,852,585,472, 2,897,870,848 and 2,879,684,608 B
+  (2.85–2.90 GB) with the coast's and Pontremoli's parts (2026-12-10, three builds of
+  580e76cfd06a70d0 in 732.8–733.5 s at a load average of 2.4–4.1, two of them at the end of the
+  walls, which holds the pushed walls beside their exact copies until the stage's collection). Its
+  box is the largest yet, the union of the two parts' (x −24700…10600 by y −15000…26000, 90,475,326
+  nodes of 4 m, 75,419,076 of them listed, against 86,374,926 with the coast's part alone and
+  76,133,076 with Pontremoli's alone), and two builds of the merge, before the three above, peaked
+  at 2,804,219,904 B, at the end of the walls (the stage printing 2,804 MB),
   and 2,887,188,480 B, between two of the second's samples at the profiles' end, where the uncarved
   grid is sampled beside the DTM (sampled each second: 2.70 GB there, 2.63 GB at the catchments, 2.62
   GB at the trees and the spawns). With the coast's part alone it peaked at 2,546,417,664,
@@ -530,8 +533,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   every node first. `--heap-growing-percent=20` took 0.2 GB off the peak (2.57 GB without it at
   eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is ⟦HEAP⟧ at `?seed=1` with the coast's and
-  Pontremoli's parts (2026-12-10, first frame ⟦FRAME⟧); 206–207 MB with the coast's part alone
+  on a production build, three runs): Lunigiana's is 172–173 MB at `?seed=1` with the coast's and
+  Pontremoli's parts (2026-12-10, first frame 0.72–0.74 s); 206–207 MB with the coast's part alone
   (2026-12-09, first frame 0.66–0.79 s; 187 MB standing at Marinella and 194 MB at Luni; 270–271 MB
   on the same map before the graph's and the grids' cuts below) and 206–207 MB with Pontremoli's
   alone (2026-12-09; 232–233 MB standing at Pontremoli, after a teleport that alone holds about 3

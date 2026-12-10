@@ -702,7 +702,7 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 
 | Map | First frame | Slowest frame, p99 | JS heap after GC |
 |---|---|---|---|
-| Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano, Pontremoli and the coast, 314 tiles (build 580e76cfd06a70d0) | ⟦FRAME⟧ | ⟦P99⟧ | ⟦HEAP⟧ |
+| Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano, Pontremoli and the coast, 314 tiles (build 580e76cfd06a70d0) | 0.72–0.74 s | 16.8 ms, 16.8 ms | 172–173 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano and Pontremoli, 293 tiles | 0.73–0.79 s | 16.8 ms, 16.8 ms | 206–207 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano and the coast, 276 tiles (build 297c0cc43bf6cf66), with the graph and grid cuts below | 0.66–0.79 s | 16.8 ms, 16.8 ms | 206–207 MB |
 | The same map on the build before those cuts (bc9e8376) | 0.82–0.86 s | 16.8 ms, 16.8 ms | 270–271 MB |
@@ -853,7 +853,9 @@ an entry as it is, so only a set's or an object's overhead goes. The saves of se
 The two parts' cuts are on different data, so the merged map holds all five of them; of the two
 cuts of the lane offsets, Pontremoli's one table over the traffic edges (`trafficSlot`) replaced
 the coast's tables of each model's offsets over `graph.edgeCount`. With both parts the start reads
-⟦HEAP⟧ (`?seed=1`, three runs, 2026-12-10; the table's first row).
+172–173 MB (`?seed=1`, three runs, 2026-12-10; the table's first row), 34 MB under either part's
+alone: each part grew the start by about 30 MB (Comano's 242 MB to 270–274) and each side's cuts
+took off about 65.
 
 ## Host loop
 

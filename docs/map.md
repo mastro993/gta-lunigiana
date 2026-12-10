@@ -9,7 +9,7 @@ all, the largest 0.60 MB; see [Map files](#map-files)) and, beside the tiles, th
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
 compressed bytes; the overview's pixels are the same everywhere, its compressed bytes likewise with
-the same zlib), takes ⟦TIME⟧ and peaks at ⟦PEAK⟧ resident with the coast's and Pontremoli's parts
+the same zlib), takes about 733 s and peaks at 2.85–2.90 GB resident with the coast's and Pontremoli's parts
 ([Pipeline](#pipeline); with the coast's part alone 824–886 s at a load average of 30–80 from other
 work, 585–588 s at 2–4, and 2.52–2.55 GB resident and 2.13 GB of footprint; with Pontremoli's alone
 640–790 s and 2.73–2.81 GB; 490 s and 2.91 GB with Comano's, 385 s and 2.61–2.64 GB with Bagnone's,
@@ -876,11 +876,17 @@ of 4 m, 75,419,076 of them listed, and the build keeps each side's cuts but wher
 problem: `MallocLargeCache=0` and `--max-semi-space-size=16` in place of `unmapped`, the coast's
 catchment owner table in place of the (node, water) pairs, Pontremoli's trees in a part a tile in
 place of the coast's collection before their merge, and `lap` collecting at every stage's end
-through `collect.ts`. Its builds peaked at ⟦PEAK⟧ (`/usr/bin/time -l pnpm map`, three runs, ⟦TIME⟧);
-two builds before those three peaked at 2,804,219,904 B, at the end of the walls (the stage
-printing 2,804 MB), and 2,887,188,480 B, between two of the second's samples at the profiles' end,
-where the uncarved grid is sampled beside the DTM (sampled each second 2.70 GB there, 2.63 GB at
-the catchments and 2.62 GB at the trees and the spawns). The profiles' end is the peak the next cut
+through `collect.ts`. Its builds peaked at 2,852,585,472, 2,897,870,848 and 2,879,684,608 B
+(2.85–2.90 GB) (`/usr/bin/time -l pnpm map`, three runs of 580e76cfd06a70d0 on 2026-12-10, 733.5,
+733.1 and 732.8 s, one after another at a load average of 2.4–4.1, the same hash each), at the end
+of the walls in the first two (the stage printing 2,853 and 2,898 MB) and, in the third, in under a
+quarter second no sample caught (every 0.25 s it read 2.69 GB at most, at the catchments). The
+walls' end holds the walls twice, the pushed arrays and their `Float64Array` copies of exactly their
+length, until the stage's collection, so it prints 2.47–2.90 GB by where V8's last collection fell.
+Two builds before those three peaked at 2,804,219,904 B, at the end of the walls (the stage printing
+2,804 MB), and 2,887,188,480 B, between two of the second's samples at the profiles' end, where the
+uncarved grid is sampled beside the DTM (sampled each second 2.70 GB there, 2.63 GB at the
+catchments and 2.62 GB at the trees and the spawns). The profiles' end is the peak the next cut
 takes down: sample the uncarved grid tile by tile from the DTM's tile files, so the whole DTM is
 never held beside it.
 
@@ -5521,8 +5527,8 @@ global file 1,247,151 B; 4.32 MB while the global file's line held the graph, th
 residents, before format version 6, and 3.62 MB before Fosdinovo's part; 2.31 MB on lucido alone,
 whose global file is 0.31 MB, 311,589 B, 0.55 MB before version 6; 2.40 MB before the UCS's woods,
 2.50 MB before its olive groves), where on lucido they were 3.10 MB with the vectors in the global
-file, and a production build's JS heap after a forced GC is ⟦HEAP⟧ with the coast's and
-Pontremoli's parts (2026-12-10, `?seed=1`, three runs, first frame ⟦FRAME⟧); 206–207 MB with the
+file, and a production build's JS heap after a forced GC is 172–173 MB with the coast's and
+Pontremoli's parts (2026-12-10, `?seed=1`, three runs, first frame 0.72–0.74 s); 206–207 MB with the
 coast's part alone (2026-12-09, `?seed=1`, three runs, first frame 0.66–0.79 s and p99 16.8 ms; 187
 MB standing at Marinella and 194 MB at Luni, on a production build with `gta` exposed in a copy of
 the bundle, which reads 206 MB at the start; the build before the graph's and the grids' cuts read
