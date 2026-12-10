@@ -40,7 +40,7 @@ const MONZONE: ReadonlyArray<District> = [
  * issue #20), the overlap named by the nearest rim: Foce del Cucco's by Monte Carboli's 63 m,
  * Castello di Bigliolo's by Fertigliana's 89 m and Sarzanello's by Bradia's 68 m (map.map-test.ts
  * lists them). The Carrara and Massa sides of the ridge are in the rectangle too.
- * And the coast's: the Magra's mouth and the headland of Punta Bianca, which no village names.
+ * And the coast's: the Magra's mouth, the headland of Punta Bianca, Roman Luni and Monte Bandita.
  */
 export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Torre di Monzone", x: 300, y: -2560, r: 380 },
@@ -165,10 +165,15 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Monte Burello", x: -24142.3, y: 20876.6, r: 170 }, // peak 2570238458 (1102 m; the terrain 1090): the 60 m is out in 87-503 m, median 166
   { name: "Pieve di Sorano", x: -16014.8, y: 18959.2, r: 50 }, // OSM's Pieve di Santo Stefano (way 699298865, in the issue at (-16031, 18965)) and its walled churchyard, on the centre of the cemetery 255005833: the church's west end 30 m out, the walls 38-44 m; 100 m inside Filattiera's rim, 440 m from its node, so its rim names the pieve and the graves, and the museum 58 m off stays the village's
   { name: "Castello di Rocca Sigillina", x: -13904.5, y: 22791.8, r: 30 }, // the centre of the box of way 699299994 (the castle's unroofed walls, in the issue at (-13898, 22798)) and the ruin on its knoll (way -284275296537662), their corners 25.1 m out; 200 m inside the hamlet Rocca Sigillina's rim, 120 m from its node, the nearest house 42 m off stays the hamlet's
-  // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
-  // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
-  { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west
+  // The coast (#13, #21): the Magra's mouth and the headland of Punta Bianca, which no village names,
+  // the Roman city of Luni and Monte Bandita. Bocca di Magra, Fiumaretta, Marinella di Sarzana,
+  // Montemarcello and Luni Mare are OSM villages, with discs of their own, and the Roman villa, the
+  // Torre di Montemarcello and the Castello dei Vescovi di Luni stand inside those of Bocca di
+  // Magra, Montemarcello and Castelnuovo Magra, left to them.
+  { name: "Foce del Magra", x: -11279.5, y: -12779.5, r: 160 }, // node 1038351330, the Magra's last on the coastline (way 23497642; OSM names no element): the mouth between the jetties' heads, whose closure (ways 1379669802 and 1379669801) is 322 m; 339 m from Bocca di Magra's node, inside its 520 m disc, and it names no building or spot (the nearest building is 245 m off)
   { name: "Punta Bianca", x: -12162.7, y: -13987.1, r: 150 }, // locality 3200895827: the headland's tip, the sea 35 m east and south of it, its rocky beach (way 176721000) out to 134 m west
+  { name: "Antica Città Romana di Luni", x: -8968, y: -10864, r: 250 }, // the centre of site relation 1174832 (OSM's name for it: "Luni" is the comune's town, 3.1 km north-east, and Luni Mare's), the relation's box (800 × 576 m) centred to 0.5 m: the Capitolium, the forum, the Casa dei Mosaici, the Domus degli affreschi, the national museum, the Grande Tempio (200 m) and the Teatro romano (214 m); the Anfiteatro, 389 m out, stays Portonetti's, whose rim is 334 m off. It names 87 buildings and 11 parked spots no village's disc holds (Provasco's 40, Portonetti's 34, Luni Mare's 12 and Tenuta di Marinella's 1 by their rims before)
+  { name: "Monte Bandita", x: -4698.7, y: -7601.9, r: 160 }, // peak 3203018097 (572 m; the terrain 565.6): the 60 m is out in 110-445 m over 16 rays, median 160, as Bagnone's; 98.7 m inside the mask's edge (x −4600) on the Luni and Carrara ridge, so part of its disc lies past it; no building or spot within 200 m
 ]
 
 /**
@@ -206,8 +211,7 @@ const RADIUS = { min: 80, max: 600 }
 
 /**
  * MONZONE, then a disc per OSM place outside it, in node id order, then LANDMARKS, those two lists
- * where the region's inputs reach (the box round its input parts: a test region of the coast holds
- * none of the mountains', Lunigiana none of the coast's). Each building outside MONZONE goes to the
+ * where the region's inputs reach (the box round its input parts: the L holds none of the coast's). Each building outside MONZONE goes to the
  * nearest place node within its reach (REACH, a town's TOWN_REACH); the disc covers FIT of them
  * (plus 10 m), clamped to RADIUS (a town's to its minimum alone) and rounded to 10 m.
  */

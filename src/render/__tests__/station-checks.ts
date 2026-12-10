@@ -295,6 +295,13 @@ export const checkCanopies = ({ all, stations }: Stations): void => {
   )
 }
 
+/** Whether `code` names station `name`: the whole name, so a longer word holding it ("Lunigiana" for Luni) is no mention. */
+export const namesStation = (code: string, name: string): boolean =>
+  new RegExp(
+    `(?<![\\p{L}\\p{N}])${name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}(?![\\p{L}\\p{N}])`,
+    "u",
+  ).test(code)
+
 /** No render code names any of its stations: each is drawn from the map's data alone. */
 export const checkNoStationNamed = ({ stations }: Stations): void => {
   const root = join(import.meta.dirname, "..")
@@ -305,6 +312,6 @@ export const checkNoStationNamed = ({ stations }: Stations): void => {
     // The code alone: comments may say where a choice was measured.
     const code = readFileSync(join(root, file), "utf8").replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")
     for (const { name } of stations.map((s) => MAP.railway.stations[s]!))
-      assert.ok(!code.includes(`"${name}`) && !code.includes(`${name}:`), `${file} names ${name}`)
+      assert.ok(!namesStation(code, name), `${file} names ${name}`)
   }
 }

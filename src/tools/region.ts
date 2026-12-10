@@ -6,12 +6,14 @@
 //   a lattice from a corner fixed for good (`anchor`, trees.ts).
 // - Test regions (issue #7): other shapes and sizes built from Lunigiana's inputs, in its frame and
 //   on its anchor, into `test-maps/` (gitignored), to check the build; the game never loads them.
-//   One far from lucido has terrain (`ownTerrain`, issues #10 and #13) and OSM (`ownOsm`, issue
-//   #13) of its own; a part's Regione Liguria sources are its own anyway (`ligDir`, issue #12).
+//   None has buildings of its own today (`ownBuildings` went with `pontremoli-town`); a test
+//   region may have terrain (`ownTerrain`, issues #10 and #13) or OSM of its own (`ownOsm`, issue
+//   #13), as the retired `magra-coast` did, and a part's Regione Liguria sources are its own anyway
+//   (`ligDir`, issue #12).
 // - Parts (issue #3): the Lunigiana map grows one part at a time, each a key, a title and its
 //   rectangles in local metres, on 100 m multiples, and optionally a mask inside them. Today's map
-//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano` and
-//   `pontremoli`. The part tools (`rt-index`,
+//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano`,
+//   `pontremoli` and `coast`. The part tools (`rt-index`,
 //   `pick-sheets`, `pick-lidar`, `coverage`, `footprint-check`), `fetch-rt`, `fetch-lig` and
 //   `fetch-osm` take parts from here, and each part
 //   has an OSM extract of its own (`osmFile`), which the build merges with its region's others'.
@@ -554,6 +556,62 @@ export const PARTS: ReadonlyArray<Part> = [
     title: "The middle Magra: Villafranca, Filattiera, Mulazzo and Pontremoli",
     rects: [[-24700, 11900, -13500, 26000]],
   },
+  {
+    key: "coast",
+    title: "The coast: Bocca di Magra, Marinella, Luni and Montemarcello",
+    rects: [
+      [-15000, -15000, -4600, -6100],
+      [-15300, -11700, -15000, -10800],
+      [-4600, -9300, -4500, -9100],
+    ],
+    // The rectangle (issue #21) ∩ the extent's comuni + 1 km, with the sea west of the coast's
+    // perpendicular at the Parmignola's mouth, bent out once round the drivable road loops within 150 m
+    // (the user's choice, 2026-12-09, over the comune border, which drops Carrara's Avenza whole).
+    // The extent's comuni in the rectangle (Sarzana, Ameglia, Luni, Castelnuovo Magra, Arcola,
+    // Fosdinovo), as their OSM admin_level 8 relations draw them (fetched 2026-12-09 from the OSM
+    // API), buffered 1 km, and Sarzana's overlap (x −15000…−11500, y −8500…−6100) whole; the sea
+    // is what OSM's natural=coastline (Overpass, 2026-12-09) leaves on its right, kept west of the
+    // line from the Parmignola's mouth (−8888.8, −13014.4), where Regione Toscana's admin_level 4
+    // way 784022736 ends on the coast, perpendicular to it to (−10314.5, −15000). Simplified to 5
+    // m. Where a drivable road leaves the play area and comes back within 150 m of the edge (the
+    // runbook's critic, issue #3, step 1), the edge bends out round it: the mask united with the
+    // road's centreline outside it, buffered by half its class width + 12 m (as Via San Venerio's
+    // and the Cerreto's bends), then simplified to 5 m again. One round only, by the user's choice:
+    // the 29 loops the critic finds on that mask within 150 m (+0.11 km²). The loops those bends
+    // cross (Marina di Carrara's streets, Viale Galileo Galilei, Via Battilana) stay cut, as do the
+    // loops reaching more than 150 m out (Via Moneta 805 m, Via Monteverde 790 m, Lerici's tracks up
+    // to 629 m). Two thin rectangles hold the bends over x −15000 (the SP28 at Zanego and three
+    // tracks) and x −4600 (Via Nuova di Fontia).
+    mask: [
+      -15000, -15000, -10314.5, -15000, -9503.4, -13870.3, -9303.7, -13967.7, -9163.4, -14013.2,
+      -8993.3, -14039.4, -8845.7, -14038.4, -8676, -14009.9, -8528.9, -13959.9, -8374.8, -13877.9,
+      -8246.2, -13780.5, -8108.5, -13639.7, -8013.3, -13497.4, -7987.9, -13538.9, -7969.5, -13539.4,
+      -7931.9, -13426.4, -7937.1, -13415.9, -7969.6, -13397.6, -7938.6, -13326.8, -7915.2, -13337.4,
+      -7900.1, -13329.6, -7889.7, -13289.3, -7916.1, -13275.3, -7902.5, -13244.1, -7884.4, -13250,
+      -7872.4, -13242.1, -7859.6, -13202, -7862.9, -13190.7, -7876.5, -13184.4, -7866.4, -13161.3,
+      -7814.6, -13178.4, -7799.1, -13169.4, -7801.1, -13153.7, -7844.5, -13111.2, -7755.4, -12928.9,
+      -7669.7, -12962.1, -7653.9, -12953.2, -7590.1, -12758.1, -7596.8, -12746, -7627.3, -12734.2,
+      -7625, -12716.1, -7641.8, -12705.7, -7634.2, -12690.8, -7620.1, -12694.5, -7609.9, -12686.5,
+      -7603.7, -12665.2, -7615.1, -12653.1, -7523.5, -12473.2, -7507.2, -12471.9, -7492.7, -12458.3,
+      -7464.3, -12415.8, -7400.4, -12352.9, -7398.4, -12338.1, -7381.4, -12321, -7363.6, -12333.4,
+      -7345.1, -12329.9, -7285.1, -12238.8, -7257.9, -12221.3, -7166.8, -12120.9, -7173.9, -12089.5,
+      -7238.5, -12055.1, -7255.3, -12058, -7273.5, -12083.8, -7314.5, -12062.4, -7257.9, -11951.2,
+      -7198.3, -11960, -7167.5, -11916.9, -7170.6, -11901.8, -7217.4, -11871.5, -7192.7, -11823,
+      -7033.1, -11745.6, -7009.2, -11750.3, -6974.2, -11735.8, -6969.5, -11720.4, -6981.1, -11709.4,
+      -6904.2, -11656, -6741.4, -11500.4, -6727.6, -11509.5, -6713.8, -11505.6, -6687.8, -11468.5,
+      -6690.9, -11452.1, -6644.9, -11408.2, -6614.4, -11408.5, -6608.7, -11395.1, -6617.9, -11382.3,
+      -6227.2, -11008.9, -6119.9, -10968.3, -6030.4, -10923.1, -5945.9, -10869.1, -5862.7, -10802.9,
+      -5728.5, -10659.5, -5699.5, -10663.2, -5668.2, -10653.6, -5647.9, -10610.2, -5676, -10583.8,
+      -5617.8, -10478.9, -5504.5, -10393.2, -5386.2, -10273.2, -5313.7, -10177.4, -5260.9, -10088.3,
+      -5040.3, -9982, -4955.9, -9927.8, -4906.9, -9936.8, -4823.5, -9912.2, -4819.9, -9896.3,
+      -4827.8, -9879.9, -4867.5, -9858.7, -4735.3, -9717.3, -4666.8, -9615.6, -4600, -9478.9, -4600,
+      -9254.7, -4553.5, -9286.1, -4536, -9280.2, -4529.8, -9266, -4583, -9196.3, -4600, -9186.3,
+      -4600, -6100, -15000, -6100, -15000, -10810.5, -15064.4, -10864.6, -15052.9, -10881.9, -15000,
+      -10915.3, -15000, -11454.2, -15027.3, -11479.4, -15051.3, -11541.9, -15029.4, -11560.8,
+      -15000, -11564.9, -15057.6, -11607.4, -15109.6, -11604.1, -15122.1, -11618.9, -15115.5,
+      -11631.7, -15056.3, -11667.8, -15000, -11670.8,
+    ],
+  },
 ]
 
 const LUNIGIANA_ORIGIN = { lat: 44.16175, lon: 10.13 }
@@ -582,13 +640,6 @@ const lucido = PARTS[0]!.rects[0]!
  *   terrain is the tile files' where Lunigiana's grown box filled them (x ≈ −4050…6050, and north
  *   of y ≈ 1950 from x ≈ −5350 to 10650) and their edge drawn on elsewhere (`loadDtm`), for the
  *   build's memory and time and the cars round Monzone (docs/map.md, "Test regions").
- * - `magra-coast`: 6 × 4 km of the coast, x −14000…−8000 by y −15000…−11000, Liguria's but for
- *   Carrara's wedge east of the Parmignola: Punta Bianca and the cliffs under Montemarcello, the
- *   Magra's mouth between Bocca di Magra and Fiumaretta, and the sand of Marinella and Luni Mare,
- *   with the sea 0.7–2.2 km out to its south edge. Its terrain (Liguria's DTM, Massa-Carrara's
- *   10 m DTM in that wedge, the sea filled in), its OSM and Regione Liguria's sources are its own,
- *   so it builds a map of its own, which CI builds: it checks the sea, the beaches, the piers and
- *   the Magra's mouth (issue #13) before part 5 (#21) exists.
  */
 const TEST_REGIONS: ReadonlyArray<Region> = [
   regionOf(
@@ -621,25 +672,6 @@ const TEST_REGIONS: ReadonlyArray<Region> = [
         title: "Valle del Lucido between two of terrain only",
         rects: [[-10700, -6100, -2900, 3900], lucido, [4900, -6100, 12700, 3900]],
         mask: rectRing(lucido),
-      },
-    ],
-    LUNIGIANA_ANCHOR,
-  ),
-  regionOf(
-    {
-      key: "magra-coast",
-      id: "lunigiana",
-      file: "magra-coast",
-      test: true,
-      ownTerrain: true,
-      ownOsm: true,
-    },
-    LUNIGIANA_ORIGIN,
-    [
-      {
-        key: "magra-coast",
-        title: "The coast from Punta Bianca to Luni Mare",
-        rects: [[-14000, -15000, -8000, -11000]],
       },
     ],
     LUNIGIANA_ANCHOR,

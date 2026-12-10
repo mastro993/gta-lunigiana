@@ -306,7 +306,7 @@ export const extractWater = (
     const upstream = drained(w)
     return clip(line).map(({ pts, from }): WaterF => {
       const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
-      const size = waterSize(t.name, kind, z, upstream)
+      const size = waterSize(t.name, kind, z, upstream, t.waterway)
       const measured =
         kind === "river" && REGION.id === "cesena" ? mappedRiverWidth(pts, banks) : undefined
       return {

@@ -288,7 +288,7 @@ test("traffic: a car backing up on the SR445's viaduct reads no ground past the 
  */
 const DIP = (() => {
   const road = roadById(552592649),
-    near = edgeIndex(graph.trafficEdges.filter((e) => graph.edges[e]!.road === road)).nearest(
+    near = edgeIndex(graph.trafficEdges.filter((e) => graph.edgeRoad(e) === road)).nearest(
       -2228,
       4362,
     ),
@@ -311,7 +311,7 @@ const DIP = (() => {
   }
   const z = (s: number) => {
     const p = point(s, true)
-    return roadLevel(graph.edges[p.step.edge]!.road, p.x, p.y)!
+    return roadLevel(graph.edgeRoad(p.step.edge), p.x, p.y)!
   }
   let low = starts[1]!
   for (let s = low; s < starts.at(-1)!; s += 0.5) if (z(s) < z(low)) low = s
@@ -344,7 +344,7 @@ test("traffic: through the SR445's dip a car at 16 m/s stops for a Panda standin
   ] as const) {
     const a = DIP.at(from, west),
       b = DIP.at(from + 40, west),
-      level = (p: typeof a) => roadLevel(graph.edges[p.step.edge]!.road, p.x, p.y)!,
+      level = (p: typeof a) => roadLevel(graph.edgeRoad(p.step.edge), p.x, p.y)!,
       mine = standingOn("panda", a, level(a)),
       its = standingOn("panda", b, level(b))
     const ahead = (b.x - a.x) * Ops.cos(a.angle) + (b.y - a.y) * Ops.sin(a.angle),
@@ -420,7 +420,7 @@ test("traffic: coming down through a sag onto a bridge, a car stops for a Panda 
 const OVERPASS = (() => {
   const road = roadById(552592643),
     [best] = graph.trafficEdges
-      .filter((e) => graph.edges[e]!.road === road)
+      .filter((e) => graph.edgeRoad(e) === road)
       .flatMap((edge) => {
         const lane = laneOf(edge, true),
           middle = lanePoint(lane, lane.length / 2, 0)
@@ -437,7 +437,7 @@ const OVERPASS = (() => {
 // its way for a train passing under it at 16 of 26 timings (60 m before the deck to 60 m past it every 10 m, both ways).
 test("traffic: a car on the SR445's deck over the railway goes on as if no train passed under it", () => {
   const under = pointAt(line, OVERPASS.s),
-    deck = roadLevel(graph.edges[OVERPASS.edge]!.road, under.x, under.y)!,
+    deck = roadLevel(graph.edgeRoad(OVERPASS.edge), under.x, under.y)!,
     player = { x: under.x + 40, y: under.y + 40, angle: 0 }
   assert.ok(
     deck - under.z > 2 * ONE_LEVEL,

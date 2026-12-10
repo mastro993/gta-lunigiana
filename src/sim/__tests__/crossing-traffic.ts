@@ -6,6 +6,7 @@
 import { Ops, type Vec2 } from "@typeonce/ritmo-math"
 
 import { carCircles, carRadius } from "../body.ts"
+import { nodeAt } from "../map/__tests__/graph-at.ts"
 import { graph } from "../map/index.ts"
 import { CLEARANCE } from "../rail/bodies.ts"
 import { linesNear } from "../rail/lines.ts"
@@ -28,11 +29,12 @@ export const SIDE = ([0, 1] as const).find((k) => wayInto(RIOLO, k).stop > 0)!
 export const way = wayInto(RIOLO, SIDE)
 
 /** The junction the way in starts at, and the half-width of the widest road crossing the way there. */
-export const JUNCTION = graph.nodes[way.from]!,
+export const JUNCTION = nodeAt(way.from),
   CROSSING_ROAD = Math.max(
-    ...graph.adjacency[way.from]!.filter(
-      (e) => e !== way.step.edge && e !== way.before.edge && graph.trafficEdges.includes(e),
-    ).map((e) => roadOf(e).w / 2),
+    ...graph
+      .edgesAt(way.from)
+      .filter((e) => e !== way.step.edge && e !== way.before.edge && graph.trafficEdges.includes(e))
+      .map((e) => roadOf(e).w / 2),
   )
 
 /** Far from the box: the player watches from 85 m off, on the first corner of a square round it dry in a spate (the Torrente Lucido runs by). */

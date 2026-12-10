@@ -51,7 +51,7 @@ test("a village's disc covers 90% of its buildings within 600 m, clamped to 600 
   assert.equal(disc("neighbourhood").r, 600)
 })
 
-test("a region's district discs hold the landmarks its inputs reach: Lunigiana's the mountains', none of the coast's", () => {
+test("a region's district discs hold the landmarks its inputs reach: Lunigiana's the mountains' and, since the coast's part (issue #21), the coast's", () => {
   const names = new Set(
     fitDistricts({ nodes: new Map(), ways: new Map(), relations: new Map() }, []).map(
       (d) => d.name,
@@ -59,5 +59,11 @@ test("a region's district discs hold the landmarks its inputs reach: Lunigiana's
   )
   for (const name of ["Monzone Alto", "Monte Sagro", "Cima Belfiore", "Monte Grugola"])
     assert.ok(names.has(name), name)
-  for (const name of ["Foce del Magra", "Punta Bianca"]) assert.ok(!names.has(name), name)
+  for (const name of [
+    "Foce del Magra",
+    "Punta Bianca",
+    "Antica Città Romana di Luni",
+    "Monte Bandita",
+  ])
+    assert.ok(names.has(name), name)
 })

@@ -48,33 +48,105 @@ export interface JoinedMap extends Omit<
   readonly cover: ArrayLike<number>
 }
 
+interface Grid {
+  readonly x0: number
+  readonly y0: number
+  readonly cols: number
+  readonly rows: number
+}
+
 /** The whole map back from the global map and its decoded tiles: what the tools and the map tests read. */
 export const joinTiles = (global: MonzoneMap, tiles: ReadonlyArray<TileData>): JoinedMap => {
-  const { cell, cols, rows, x0, y0 } = global.heightmap
-  const n = TILE / cell,
-    cx = Math.round(x0 / cell),
-    cy = Math.round(y0 / cell)
-  const data = new Int16Array(cols * rows),
-    cover = new Uint8Array((cols - 1) * (rows - 1))
   const byKey = new Map(tiles.map((t) => [tileKey(t.i, t.j), t]))
   const listed = global.tiles.map(({ i, j }) => {
     const t = byKey.get(tileKey(i, j))
     if (t === undefined) throw new Error(`join: tile ${tileKey(i, j)} missing`)
-    if (t.hash !== global.hash)
-      throw new Error(
-        `join: tile ${tileKey(i, j)} is from another build (${t.hash}, not ${global.hash})`,
-      )
     return t
   })
+  const { roadIds: _, ...map } = joined(global, listed, global.heightmap, true)
+  return map
+}
+
+/** A window of a map: the tiles' share of it joined back, its roads each with its index in the whole map's list (`roadIds`). */
+export interface MapWindow extends JoinedMap {
+  /** Each road's index in the whole map's list of roads (what `roadLevel` and the road lookups take), ascending. */
+  readonly roadIds: ReadonlyArray<number>
+}
+
+/**
+ * The part of the map the tiles `tiles` hold, which must be listed in `global`, joined back as
+ * `joinTiles` does, for a test of one place that reads only the tiles round it: the heightmap and
+ * land cover are the grid those tiles span (clipped to the map's), the vectors the features in
+ * any of them, each once, in the whole map's order, the walls and trees those tiles hold, each once,
+ * in the tiles' order.
+ */
+export const joinWindow = (global: MonzoneMap, tiles: ReadonlyArray<TileData>): MapWindow => {
+  const { cell, cols, rows, x0, y0 } = global.heightmap,
+    n = TILE / cell
+  for (const t of tiles)
+    if (!global.tiles.some(({ i, j }) => i === t.i && j === t.j))
+      throw new Error(`join: tile ${tileKey(t.i, t.j)} is not in the map`)
+  const first = Math.max(Math.round(x0 / cell), n * Math.min(...tiles.map((t) => t.i))),
+    firstRow = Math.max(Math.round(y0 / cell), n * Math.min(...tiles.map((t) => t.j))),
+    last = Math.min(Math.round(x0 / cell) + cols - 1, n * (1 + Math.max(...tiles.map((t) => t.i)))),
+    lastRow = Math.min(
+      Math.round(y0 / cell) + rows - 1,
+      n * (1 + Math.max(...tiles.map((t) => t.j))),
+    )
+  const grid = {
+    x0: first * cell,
+    y0: firstRow * cell,
+    cols: last - first + 1,
+    rows: lastRow - firstRow + 1,
+  }
+  return joined(global, tiles, { ...global.heightmap, ...grid }, false)
+}
+
+const joined = (
+  global: MonzoneMap,
+  listed: ReadonlyArray<TileData>,
+  grid: Grid & { readonly cell: number },
+  whole: boolean,
+): MapWindow => {
+  const { cell } = grid,
+    { cols, rows } = grid
+  const n = TILE / cell,
+    cx = Math.round(grid.x0 / cell),
+    cy = Math.round(grid.y0 / cell)
+  for (const t of listed)
+    if (t.hash !== global.hash)
+      throw new Error(
+        `join: tile ${tileKey(t.i, t.j)} is from another build (${t.hash}, not ${global.hash})`,
+      )
+  const data = new Int16Array(cols * rows),
+    cover = new Uint8Array((cols - 1) * (rows - 1))
   const flat = (kind: "walk" | "shore" | "drive") => {
     const out = new Float64Array(listed.reduce((sum, t) => sum + t.walls[kind].length, 0))
-    for (const t of listed)
-      t.wallIds[kind].forEach((id, k) => out.set(t.walls[kind].subarray(4 * k, 4 * k + 4), 4 * id))
+    if (whole)
+      for (const t of listed)
+        t.wallIds[kind].forEach((id, k) =>
+          out.set(t.walls[kind].subarray(4 * k, 4 * k + 4), 4 * id),
+        )
+    else {
+      let at = 0
+      for (const t of listed) {
+        out.set(t.walls[kind], at)
+        at += t.walls[kind].length
+      }
+    }
     return out
   }
   const levels = (kind: "walk" | "drive") => {
     const out = new Float64Array(listed.reduce((sum, t) => sum + t.wallIds[kind].length, 0))
-    for (const t of listed) t.wallIds[kind].forEach((id, k) => (out[id] = t.wallLevels[kind][k]!))
+    if (whole)
+      for (const t of listed) t.wallIds[kind].forEach((id, k) => (out[id] = t.wallLevels[kind][k]!))
+    else {
+      let at = 0
+      for (const t of listed) {
+        out.set(t.wallLevels[kind], at)
+        at += t.wallLevels[kind].length
+      }
+    }
     return out
   }
   for (const t of listed) {
@@ -96,10 +168,13 @@ export const joinTiles = (global: MonzoneMap, tiles: ReadonlyArray<TileData>): J
   }
   const { trees, ids } = mergeTrees(listed, (n) => new Float64Array(n))
   const { heightmap, vectors: _, derived: __, ...rest } = global
+  const { roads, roadIds, ...layers } = joinVectors(global, listed, whole)
   return {
     ...rest,
-    ...joinVectors(global, listed),
-    heightmap: { ...heightmap, data },
+    ...layers,
+    roads,
+    roadIds,
+    heightmap: { ...heightmap, ...grid, data },
     walls: {
       ...global.walls,
       walk: flat("walk"),
@@ -120,24 +195,30 @@ export const joinTiles = (global: MonzoneMap, tiles: ReadonlyArray<TileData>): J
 const joinVectors = (
   global: MonzoneMap,
   listed: ReadonlyArray<TileData>,
-): Pick<JoinedMap, VectorLayer> => {
-  const layer = <T>(name: VectorLayer, of: (v: TileVectors) => Layer<T>): Array<T> => {
-    const out: Array<T | undefined> = Array.from({ length: global.vectors.counts[name] })
+  whole: boolean,
+): Pick<JoinedMap, VectorLayer> & { readonly roadIds: ReadonlyArray<number> } => {
+  const layer = <T>(name: VectorLayer, of: (v: TileVectors) => Layer<T>) => {
+    const byId = new Map<number, T>()
     for (const t of listed) {
       const { ids, items } = of(t.vectors)
-      ids.forEach((id, k) => (out[id] ??= items[k]))
+      ids.forEach((id, k) => {
+        if (!byId.has(id)) byId.set(id, items[k]!)
+      })
     }
-    return out.map((item, k) => {
-      if (item === undefined) throw new Error(`join: ${name} ${k} is in no tile`)
-      return item
-    })
+    const ids = [...byId.keys()].sort((a, b) => a - b)
+    if (whole)
+      for (let k = 0; k < global.vectors.counts[name]; k++)
+        if (ids[k] !== k) throw new Error(`join: ${name} ${k} is in no tile`)
+    return { ids, items: ids.map((id) => byId.get(id)!) }
   }
+  const roads = layer("roads", (v) => v.roads)
   return {
-    roads: layer("roads", (v) => v.roads).map((line, k) => ({ ...global.roads[k]!, ...line })),
-    buildings: layer("buildings", (v) => v.buildings),
-    water: layer("water", (v) => v.water),
-    areas: layer("areas", (v) => v.areas),
-    barriers: layer("barriers", (v) => v.barriers),
+    roads: roads.items.map((line, k) => ({ ...global.roads[roads.ids[k]!]!, ...line })),
+    roadIds: roads.ids,
+    buildings: layer("buildings", (v) => v.buildings).items,
+    water: layer("water", (v) => v.water).items,
+    areas: layer("areas", (v) => v.areas).items,
+    barriers: layer("barriers", (v) => v.barriers).items,
   }
 }
 
@@ -153,6 +234,15 @@ export const readWholeMap = (url: URL): JoinedMap => {
     global.tiles.map(({ i, j }) =>
       decodeTile(readMapFile(new URL(`${global.name}/${tileKey(i, j)}.bin`, url))),
     ),
+  )
+}
+
+/** The tiles of the map at `url` whose keys are `keys`, joined (`joinWindow`): only those files are read. */
+export const readMapWindow = (url: URL, keys: ReadonlyArray<string>): MapWindow => {
+  const { global, decodeTile } = decodeUpgraded(readMapFile(url))
+  return joinWindow(
+    global,
+    keys.map((key) => decodeTile(readMapFile(new URL(`${global.name}/${key}.bin`, url)))),
   )
 }
 

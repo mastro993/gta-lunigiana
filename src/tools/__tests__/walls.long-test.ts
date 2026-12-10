@@ -14,7 +14,7 @@ const NO_PARAPETS = { walls: [], levels: [] },
   NO_HEIGHTS = { floors: [], level: () => Number.NaN, terrain: () => 0 }
 
 /** Points every metre or less along each of the walls' segments. */
-const samples = (flat: ReadonlyArray<number>) =>
+const samples = (flat: ArrayLike<number>) =>
   segments(flat).flatMap(([ax, ay, bx, by]) => {
     const n = Math.max(1, Math.ceil(Math.hypot(bx! - ax!, by! - ay!)))
     return Array.from(
@@ -114,7 +114,7 @@ const pondAndBend = () => (built ??= walled())
 test("buildWalls rings a lake with shore walls along its outline, and no walk or drive wall in it", () => {
   const { both } = pondAndBend()
   // What lies within 100 m of its outline: the whole lake, about 90 m across, and round it.
-  const byLake = (flat: ReadonlyArray<number>) =>
+  const byLake = (flat: ArrayLike<number>) =>
     samples(flat).filter(([x, y]) => toOutline(LAKE, x, y) < 100)
   // Its shore: the walls traced round the cells whose centre it holds, simplified by SLACK.
   const near = CELL + SLACK
@@ -141,7 +141,7 @@ test("buildWalls rings a lake with shore walls along its outline, and no walk or
 
 test("buildWalls keeps a river polygon's carved banks open: no walk or drive wall within 2 cells of its outline, where the same carve unmarked is walled", () => {
   const { both, lakeOnly } = pondAndBend()
-  const nearBend = (flat: ReadonlyArray<number>) =>
+  const nearBend = (flat: ArrayLike<number>) =>
     samples(flat).filter(([x, y]) => toOutline(RIVER, x, y) < 2 * CELL)
   assert.ok(nearBend(lakeOnly.walk).length > 0, "a 10 m step unmarked is too steep to walk")
   assert.ok(nearBend(lakeOnly.drive).length > 0, "and to drive")
@@ -154,7 +154,7 @@ test("buildWalls keeps a river polygon's carved banks open: no walk or drive wal
 // shelves as a lake's does, lost the walls of the steep slopes round it.
 test("buildWalls walls the steep banks round a river polygon whose river the map does not hold, as round a lake", () => {
   const { still, lakeOnly } = pondAndBend()
-  const nearBend = (flat: ReadonlyArray<number>) =>
+  const nearBend = (flat: ArrayLike<number>) =>
     samples(flat).filter(([x, y]) => toOutline(RIVER, x, y) < 2 * CELL)
   assert.deepEqual(nearBend(still.walk), nearBend(lakeOnly.walk))
   assert.deepEqual(nearBend(still.drive), nearBend(lakeOnly.drive))
@@ -192,7 +192,7 @@ test("buildWalls rings the sea with shore walls and its raised breakwater too, d
     NO_HEIGHTS,
   )
   const near = CELL + SLACK
-  const bySea = (flat: ReadonlyArray<number>) =>
+  const bySea = (flat: ArrayLike<number>) =>
     samples(flat).filter(([x, y]) => toOutline(SEA, x, y) < 150)
   const shore = bySea(walls.shore)
   // Along the sea's outline, and round the breakwater: round its raised nodes and the cells round
@@ -232,9 +232,9 @@ test("buildWalls appends 50,000 parapets and as many walls under the decks, each
     { walk: many, drive: many },
     NO_HEIGHTS,
   )
-  assert.deepEqual(walls.walk.slice(-many.walls.length), many.walls)
-  assert.deepEqual(walls.drive.slice(-many.walls.length), many.walls)
-  assert.deepEqual(walls.levels.walk.slice(-many.levels.length), many.levels)
+  assert.deepEqual(Array.from(walls.walk.slice(-many.walls.length)), many.walls)
+  assert.deepEqual(Array.from(walls.drive.slice(-many.walls.length)), many.walls)
+  assert.deepEqual(Array.from(walls.levels.walk.slice(-many.levels.length)), many.levels)
   assert.equal(walls.levels.drive.length * 4, walls.drive.length)
   assert.equal(walls.levels.drive.filter((l) => !Number.isNaN(l)).length, 2 * many.levels.length)
 })
@@ -301,7 +301,7 @@ test("buildWalls keeps a house's walls out of the middle w/2 of a path that reac
   FOOTWAYS.forEach(({ pts }, f) => {
     // The house's walls: nothing else stands within 30 m on the flat grid, far from the outline.
     const [cx, cy] = pts[1]
-    const near = (flat: ReadonlyArray<number>) =>
+    const near = (flat: ArrayLike<number>) =>
       segments(flat).filter(([ax, ay]) => Math.hypot(ax! - cx, ay! - cy) < 30)
     assert.ok(near(walk).length > 0, `house ${f} is walled`)
     assert.deepEqual(near(drive), near(walk))

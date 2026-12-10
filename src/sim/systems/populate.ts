@@ -366,7 +366,7 @@ export const Populate = Game.System(
           angle: Ops.atan2(lane.dy, lane.dx),
         }
         // On its road's level, as `trafficCar` stands it (a deck, or at grade).
-        const level = roadLevel(graph.edges[edge]!.road, pose.x, pose.y) ?? atGrade(pose.x, pose.y)
+        const level = roadLevel(graph.edgeRoad(edge), pose.x, pose.y) ?? atGrade(pose.x, pose.y)
         if (!roomFor(model, pose, level, taken)) continue
         const next = nextTrafficEdge(endNode(edge, forward), edge, model, random)
         commands.spawn(

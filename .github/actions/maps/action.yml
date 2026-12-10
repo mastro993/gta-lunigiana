@@ -1,5 +1,5 @@
-# Builds the maps, their overviews and the test regions pnpm test:map checks (the L, the coast) from
-# the raw inputs the run's `raw` job fetched, and hashes them. ci.yml runs it on x64 (the `maps` job)
+# Builds the maps, their overviews and the test region pnpm test:map checks (the L) from the raw
+# inputs the run's `raw` job fetched, and hashes them. ci.yml runs it on x64 (the `maps` job)
 # and on arm64 (`reproducible`) whenever the maps' key misses the cache, and its `check` job caches
 # the maps only once the two hashes match, so every new set of inputs is built and compared once.
 # Runs after the checkout and the setup action.

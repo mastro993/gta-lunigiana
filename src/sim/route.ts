@@ -8,7 +8,7 @@
  */
 import { Ops, type Random } from "@typeonce/ritmo-math"
 
-import { edgeIndex, isWalkEdge } from "./edges.ts"
+import { isWalkEdge } from "./edges.ts"
 import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
 import { residentsAlong } from "./population/density.ts"
@@ -16,7 +16,15 @@ import { VEHICLE_MODELS, type VehicleModel } from "./vehicles.ts"
 
 // The edge lookups live in ./edges.ts (density reads them without a cycle) and the lane geometry in
 // ./lanes.ts (the build bakes the lane tables with it); route stays their public home.
-export { distanceToEdge, edgeIndex, isTrafficEdge, isWalkEdge } from "./edges.ts"
+export {
+  distanceToEdge,
+  type EdgeQueries,
+  edgeIndex,
+  isTrafficEdge,
+  isWalkEdge,
+  trafficIndex,
+  walkIndex,
+} from "./edges.ts"
 export { type Lane, laneOf, lanePoint, roadOf, type Step, stepKey } from "./lanes.ts"
 
 for (const model of VEHICLE_MODELS)
@@ -30,7 +38,7 @@ for (const model of VEHICLE_MODELS)
  * stand in `MAP.lanes`. One table for every model: a table of offsets per model over every edge
  * took 5.1 MB a model with Pontremoli's part.
  */
-const trafficSlot = new Int32Array(graph.edges.length).fill(-1)
+const trafficSlot = new Int32Array(graph.edgeCount).fill(-1)
 graph.trafficEdges.forEach((edge, k) => (trafficSlot[edge] = k))
 
 /**
@@ -51,7 +59,7 @@ export const alongLane = (lane: Lane, x: number, y: number): number =>
 
 /** The node a lane ends at. */
 export const endNode = (edge: number, forward: boolean): number =>
-  forward ? graph.edges[edge]!.b : graph.edges[edge]!.a
+  forward ? graph.edgeB(edge) : graph.edgeA(edge)
 
 /** Pedestrians keep to the verge of roads and to the middle of paths, steps and tracks, or where the road's `verge` says (off the railway). */
 export const walkSide = (road: RoadInfo): number => road.verge ?? vergeOf(roadClassOf(road), road.w)
@@ -78,7 +86,7 @@ export const facesForward = (edge: number, angle: number): boolean => {
 
 const leaving = (node: number, edge: number): Step => ({
   edge,
-  forward: graph.edges[edge]!.a === node,
+  forward: graph.edgeA(edge) === node,
 })
 
 /** Drive on the right: the lane offset of `model` on `step` (nominal, or less where walls crowd the road). */
@@ -119,13 +127,16 @@ export const nextTrafficEdge = (
   model: VehicleModel,
   random: Random.Random,
 ): Step => {
-  const options = graph.adjacency[node]!.filter(
-    (e) =>
-      e !== arrived &&
-      allowsModel(e, model) &&
-      (roadOf(e).oneway !== true || graph.edges[e]!.a === node),
-  ).map((e) => leaving(node, e))
-  const into = laneOf(arrived, graph.edges[arrived]!.b === node)
+  const options = graph
+    .edgesAt(node)
+    .filter(
+      (e) =>
+        e !== arrived &&
+        allowsModel(e, model) &&
+        (roadOf(e).oneway !== true || graph.edgeA(e) === node),
+    )
+    .map((e) => leaving(node, e))
+  const into = laneOf(arrived, graph.edgeB(arrived) === node)
   const gentle = (step: Step) => {
     const out = laneOf(step.edge, step.forward)
     return into.dx * out.dx + into.dy * out.dy > HAIRPIN
@@ -142,7 +153,7 @@ export const nextTrafficEdge = (
  */
 const WALK_AHEAD = 120
 /** `wayAhead` of every step (by `key`), filled in on first use: -1 until then. */
-const ahead = new Float32Array(graph.edges.length * 2).fill(-1)
+const ahead = new Float32Array(graph.edgeCount * 2).fill(-1)
 /**
  * The residents along the most lived-in walk edge `WALK_AHEAD` m down `step` (or at a dead end before that): where the way
  * leads. A breadth-first search over the walk edges, each edge visited once.
@@ -153,17 +164,17 @@ const wayAhead = (step: Step): number => {
   let most = 0
   const seen = new Set([step.edge])
   const queue: Array<{ readonly step: Step; readonly gone: number }> = [
-    { step, gone: graph.edges[step.edge]!.length },
+    { step, gone: graph.edgeLength(step.edge) },
   ]
   for (let i = 0; i < queue.length; i++) {
     const { step: s, gone } = queue[i]!
     const node = endNode(s.edge, s.forward)
     const on =
-      gone < WALK_AHEAD ? graph.adjacency[node]!.filter((e) => isWalkEdge(e) && !seen.has(e)) : []
+      gone < WALK_AHEAD ? graph.edgesAt(node).filter((e) => isWalkEdge(e) && !seen.has(e)) : []
     if (on.length === 0) most = Math.max(most, residentsAlong(s.edge))
     for (const e of on) {
       seen.add(e)
-      queue.push({ step: leaving(node, e), gone: gone + graph.edges[e]!.length })
+      queue.push({ step: leaving(node, e), gone: gone + graph.edgeLength(e) })
     }
   }
   return (ahead[k] = most)
@@ -177,12 +188,9 @@ const WALK_FLOOR = 0.5
 
 /** The walk edge to take after arriving at `node` along `arrived`: weighted by the residents the way leads to, turning back only at dead ends. */
 export const nextWalkEdge = (node: number, arrived: number, random: Random.Random): Step => {
-  const options = graph.adjacency[node]!.filter((e) => e !== arrived && isWalkEdge(e)).map((e) =>
-    leaving(node, e),
-  )
+  const options = graph
+    .edgesAt(node)
+    .filter((e) => e !== arrived && isWalkEdge(e))
+    .map((e) => leaving(node, e))
   return random.weighted(options, (step) => wayAhead(step) + WALK_FLOOR) ?? leaving(node, arrived)
 }
-
-/** Lookups on the whole traffic and walk networks. */
-export const trafficIndex = edgeIndex(graph.trafficEdges)
-export const walkIndex = edgeIndex(graph.walkEdges)

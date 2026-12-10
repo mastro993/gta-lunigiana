@@ -194,6 +194,12 @@ export interface Water {
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
   readonly area: ReadonlyArray<number>
+  /**
+   * The width the water spreads over per vertex (m), where a river polygon draws it wider than `w`
+   * (the build's `flowWidths`); none when no vertex is widened, and `w` is the flow width. The
+   * depth and the current read it, the carve and the reach `w`.
+   */
+  readonly span?: ReadonlyArray<number>
   /** The bed's elevation per vertex (m a.s.l.), baked by the build from the terrain under it (`bedOf` in src/sim/water/channel.ts). */
   readonly floor: ReadonlyArray<number>
 }
@@ -437,28 +443,30 @@ export const heightAt = (x: number, y: number): number => {
 }
 
 /**
- * A straight graph edge. a -> b follows the vertex order of the road's line (`roadLineAt`; the OSM way
- * direction), so a `oneway` road may only be driven from a to b.
- */
-interface GraphEdge {
-  readonly a: number
-  readonly b: number
-  /** Index into `MAP.roads`. */
-  readonly road: number
-  /** Straight length a-b, m (edges are at most ~25 m). */
-  readonly length: number
-}
-
-/**
- * Road network for AI steering. Junctions come from shared OSM nodes; long edges are split so
- * none exceeds ~25 m. Where a road leaves the play area its dead end sits 8 m back from the
- * outline, beyond the road-exit caps: treat those degree-1 nodes as exits (despawn or U-turn).
+ * Road network for AI steering, in typed arrays: a node and an edge are indices into them, with
+ * no object each. Junctions come from shared OSM nodes; long edges are split
+ * so none exceeds ~25 m. An edge a -> b follows the vertex order of the road's line (`roadLineAt`;
+ * the OSM way direction), so a `oneway` road may only be driven from a to b. Where a road leaves
+ * the play area its dead end sits 8 m back from the outline, beyond the road-exit caps: treat
+ * those degree-1 nodes as exits (despawn or U-turn).
  */
 interface RoadGraph {
-  readonly nodes: ReadonlyArray<{ readonly x: number; readonly y: number }>
-  readonly edges: ReadonlyArray<GraphEdge>
-  /** node -> incident edge indices */
-  readonly adjacency: ReadonlyArray<ReadonlyArray<number>>
+  readonly nodeCount: number
+  readonly edgeCount: number
+  /** Node `node`'s x, m. */
+  nodeX(node: number): number
+  /** Node `node`'s y, m. */
+  nodeY(node: number): number
+  /** The node `edge` starts from. */
+  edgeA(edge: number): number
+  /** The node `edge` ends at. */
+  edgeB(edge: number): number
+  /** `edge`'s index into `MAP.roads`. */
+  edgeRoad(edge: number): number
+  /** Straight length a-b of `edge`, m (edges are at most ~25 m). */
+  edgeLength(edge: number): number
+  /** The edges incident to `node`, in edge order, in an array of their own. */
+  edgesAt(node: number): Array<number>
   /**
    * Edges AI cars may use: motorway..service, public, one connected component. Where a lane
    * crosses a footprint the house is clipped to ~2.4 m around it, so keep vehicles wider than
@@ -471,25 +479,40 @@ interface RoadGraph {
 
 const buildGraph = (): RoadGraph => {
   const { xy, edges: flat, traffic, walk } = MAP.graph
-  const nodes: Array<{ readonly x: number; readonly y: number }> = []
-  for (let i = 0; i + 1 < xy.length; i += 2) nodes.push({ x: xy[i]!, y: xy[i + 1]! })
-  const adjacency: Array<Array<number>> = nodes.map(() => [])
-  const edges: Array<GraphEdge> = []
-  for (let i = 0; i + 2 < flat.length; i += 3) {
-    const a = flat[i]!,
-      b = flat[i + 1]!
-    const dx = nodes[b]!.x - nodes[a]!.x,
-      dy = nodes[b]!.y - nodes[a]!.y
-    adjacency[a]!.push(edges.length)
-    adjacency[b]!.push(edges.length)
-    edges.push({ a, b, road: flat[i + 2]!, length: Math.sqrt(dx * dx + dy * dy) })
+  const nodeCount = xy.length / 2,
+    edgeCount = flat.length / 3
+  const lengths = new Float64Array(edgeCount)
+  const start = new Int32Array(nodeCount + 1),
+    incident = new Int32Array(2 * edgeCount)
+  for (let e = 0; e < edgeCount; e++) {
+    const a = flat[3 * e]!,
+      b = flat[3 * e + 1]!,
+      dx = xy[2 * b]! - xy[2 * a]!,
+      dy = xy[2 * b + 1]! - xy[2 * a + 1]!
+    lengths[e] = Math.sqrt(dx * dx + dy * dy)
+    start[a + 1]!++
+    start[b + 1]!++
   }
-  // Each node's edges copied to an array of their own length, in push order: one grown by pushes
-  // keeps room for 17 (8-9 MB more of the heap over Lunigiana's 137,905 nodes).
+  for (let n = 0; n < nodeCount; n++) start[n + 1]! += start[n]!
+  const filled = start.slice(0, nodeCount)
+  for (let e = 0; e < edgeCount; e++) {
+    incident[filled[flat[3 * e]!]!++] = e
+    incident[filled[flat[3 * e + 1]!]!++] = e
+  }
   return {
-    nodes,
-    edges,
-    adjacency: adjacency.map((incident) => incident.slice()),
+    nodeCount,
+    edgeCount,
+    nodeX: (node) => xy[2 * node]!,
+    nodeY: (node) => xy[2 * node + 1]!,
+    edgeA: (edge) => flat[3 * edge]!,
+    edgeB: (edge) => flat[3 * edge + 1]!,
+    edgeRoad: (edge) => flat[3 * edge + 2]!,
+    edgeLength: (edge) => lengths[edge]!,
+    edgesAt: (node) => {
+      const edges: Array<number> = []
+      for (let k = start[node]!; k < start[node + 1]!; k++) edges.push(incident[k]!)
+      return edges
+    },
     trafficEdges: traffic,
     walkEdges: walk,
   }

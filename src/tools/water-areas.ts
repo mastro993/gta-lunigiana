@@ -507,6 +507,52 @@ export const raiseAreas = (
   return out
 }
 
+/** A beach's ground stands at most this high, m a.s.l. (issue #21: beach cells at 0–3 m), within BEACH_REACH of the shore. */
+const BEACH_TOP = 3
+/**
+ * How far from the shore a sand area's ground is held to BEACH_TOP, m: the beaches of Marina di
+ * Carrara run 150 m back from the waterline over the dunes and the bathing establishments' terraces
+ * the 10 m DTM reads up to 3.6 m, and a sand area further in (a river's bar, a dune in the hills)
+ * keeps its ground.
+ */
+const BEACH_REACH = 200
+/**
+ * How far over BEACH_TOP a dune's crest may stand to be trimmed, m: ground higher still under a sand
+ * area is a slope the polygon overruns (the Gulf's coves round Lerici, 2–9 m down), not a beach, and
+ * keeps its height.
+ */
+const CREST = 1
+/** The beach face on the land side, as the sea's shoreface (`PROFILE` in sea-floor.ts) mirrors it: the ground rises 8 % from the waterline to 0.6 m, 7.5 m in. */
+const FACE = { top: 0.6, reach: 7.5 }
+
+/**
+ * Holds the ground under the beaches inside the beach face and BEACH_TOP, but the sea's own nodes
+ * (`seaNodes`): in the window `g`, each node a cell of a sand or pebble area of `beaches` touches is
+ * lifted to the beach face's height at its distance from the shore (`shoreDistance`: the distance
+ * to the shore, m, or the cap given when it is farther; 0 m at the waterline, 0.6 m from 7.5 m in,
+ * within BEACH_REACH of it), whatever the terrain sources read there, and each of a sand area's
+ * within reach of the shore, and no more than CREST over BEACH_TOP, is lowered to BEACH_TOP. Nothing is kept: a stream's bed across a beach is carved after.
+ */
+export const floorBeaches = (
+  g: Grid,
+  beaches: ReadonlyArray<Ringed & { readonly sand: boolean }>,
+  areas: ReadonlyArray<CarvedArea>,
+  shoreDistance: (x: number, y: number, cap?: number) => number,
+): void => {
+  const sea = seaNodes(g, areas)
+  const span = g.span ?? { i0: 0, j0: 0, cols: g.cols, rows: g.rows }
+  for (const { rings, sand } of inWindow(g, beaches))
+    nodesOf(g, rings, (k) => {
+      if (sea[k] === 1) return
+      const x = g.x0 + (span.i0 + (k % span.cols)) * g.cell,
+        y = g.y0 + (span.j0 + Math.floor(k / span.cols)) * g.cell,
+        d = shoreDistance(x, y, BEACH_REACH)
+      const face = d >= BEACH_REACH ? 0 : Math.min(FACE.top, (FACE.top * d) / FACE.reach)
+      const z = Math.max(g.z[k]!, face)
+      g.z[k] = sand && d < BEACH_REACH && z <= BEACH_TOP + CREST ? Math.min(z, BEACH_TOP) : z
+    })
+}
+
 /** An area's rings and the box of its outer one. */
 interface Ringed {
   readonly rings: CarvedArea["rings"]

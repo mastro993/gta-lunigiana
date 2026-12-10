@@ -556,9 +556,10 @@ export const straightOn = (step: Step): Step => {
     const there = laneOf(next.edge, next.forward)
     return here.dx * there.dx + here.dy * there.dy
   }
-  const options = graph.adjacency[node]!.filter((e) => e !== step.edge && isTrafficEdge(e)).map(
-    (e) => ({ edge: e, forward: graph.edges[e]!.a === node }),
-  )
+  const options = graph
+    .edgesAt(node)
+    .filter((e) => e !== step.edge && isTrafficEdge(e))
+    .map((e) => ({ edge: e, forward: graph.edgeA(e) === node }))
   return options.reduce((best, next) => (along(next) > along(best) ? next : best))
 }
 

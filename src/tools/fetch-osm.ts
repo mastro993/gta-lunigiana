@@ -2,7 +2,8 @@
 // merges with its region's other parts' (`osmFiles`, `readOsms` in osm.ts). Run: node
 // src/tools/fetch-osm.ts <part>  (pnpm fetch-osm <part>) for a Lunigiana part (`region.ts`), or
 // `--region cesena` for Cesena's one part. A test region's part is refused, as the region is built
-// from Lunigiana's parts' extracts, but for one with OSM of its own (`ownOsm`, `magra-coast`).
+// from Lunigiana's parts' extracts, but for one with OSM of its own (`ownOsm`, none today), which
+// gets its whole extract.
 // The extract covers the ground of the region's listed tiles in its box that the parts before it
 // leave to it (`partGround`): the trees cover that ground, beyond the play area too, and keep off
 // OSM's roads, buildings, water and rail there. The OSM API 0.6 `/map` call answers HTTP 400 for a
