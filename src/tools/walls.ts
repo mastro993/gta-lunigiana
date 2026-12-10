@@ -148,19 +148,19 @@ export const barrierWalls = (
 
 interface Walls {
   /** What stops anyone on foot: buildings, steep ground, barriers, the play area's outline. */
-  readonly walk: Array<number>
+  readonly walk: Float64Array
   /** The water's edge (the lines' beds, the lakes, river polygons and the sea), which people and animals keep to by choice (none where a road crosses). */
-  readonly shore: Array<number>
+  readonly shore: Float64Array
   /** What stops a vehicle: `walk`'s plus slopes over 25°, guard rails, breakwaters, parapets and road-exit caps; water is no wall. */
-  readonly drive: Array<number>
+  readonly drive: Float64Array
   /** The water's edge for `drive` (open where a drivable road crosses): kept clear by traffic's dead ends and the spawns, never stored. */
-  readonly driveShore: Array<number>
+  readonly driveShore: Float64Array
   /**
    * Each walk and drive wall's level, m a.s.l.: a parapet's is its deck's top, a wall under a deck's
    * and a house's or a barrier's over a bore deep under it the ground's there, and it stops only a body whose
    * ground stands within ONE_LEVEL of it; NaN for every other wall, which stops anyone.
    */
-  readonly levels: { readonly walk: Array<number>; readonly drive: Array<number> }
+  readonly levels: { readonly walk: Float64Array; readonly drive: Float64Array }
   readonly walkCells: number
   readonly shoreCells: number
   readonly driveCells: number
@@ -171,6 +171,14 @@ const WALK = 1,
   SHORE = 2,
   DRIVE = 4,
   DRIVE_SHORE = 8
+
+/** The levels of `n` walls (`at` gives each one's) and then of those `after` them, in one array. */
+const levelsOf = (n: number, at: (w: number) => number, after: ReadonlyArray<number>) => {
+  const out = new Float64Array(n + after.length)
+  for (let w = 0; w < n; w++) out[w] = at(w)
+  out.set(after, n)
+  return out
+}
 
 /** Walls with a level: flat (ax, ay, bx, by) pieces and each one's level, m a.s.l. */
 export interface Levelled {
@@ -381,25 +389,22 @@ export const buildWalls = (
   // The parapets' levels, and the walls under the decks' after every other; every other wall
   // stands at every level.
   const levels = {
-    walk: [
-      ...Array.from({ length: walk.length / 4 }, (_, w) => walkLevels.get(w) ?? NaN),
-      ...under.walk.levels,
-    ],
-    drive: [
-      ...Array.from(
-        { length: drive.length / 4 },
-        (_, w) => parapets.levels[w - first] ?? driveLevels.get(w) ?? NaN,
-      ),
-      ...under.drive.levels,
-    ],
+    walk: levelsOf(walk.length / 4, (w) => walkLevels.get(w) ?? NaN, under.walk.levels),
+    drive: levelsOf(
+      drive.length / 4,
+      (w) => parapets.levels[w - first] ?? driveLevels.get(w) ?? NaN,
+      under.drive.levels,
+    ),
   }
   append(walk, under.walk.walls)
   append(drive, under.drive.walls)
+  // Held at exactly their length: a pushed array keeps the room its last growth left (97 MB for
+  // the 69 MB of Lunigiana's walk walls).
   return {
-    walk,
-    shore,
-    drive,
-    driveShore,
+    walk: new Float64Array(walk),
+    shore: new Float64Array(shore),
+    drive: new Float64Array(drive),
+    driveShore: new Float64Array(driveShore),
     levels,
     walkCells: blocked.reduce((s, v) => s + (v & WALK), 0),
     shoreCells: blocked.reduce((s, v) => s + ((v & SHORE) >> 1), 0),
