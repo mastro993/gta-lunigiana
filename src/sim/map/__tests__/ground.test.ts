@@ -18,7 +18,7 @@ import { setTileSource, tileFromDisk } from "../source.ts"
 import { surfaceAt } from "../surface.ts"
 import { dropTile, placeAt, provideTile, residentTiles } from "../tiles.ts"
 
-// ground.map-test.ts checks these lookups against the whole map's over every tile, and
+// ground-slice-N.map-test.ts checks these lookups against the whole map's over every tile, and
 // ground-model.test.ts their rules on hand-made scenes; this reads only the tiles round Monzone
 // station, whose corner (0, 0) lies 650 m east of it.
 const KEYS = MAP.tiles.map(({ i, j }) => tileKey(i, j))

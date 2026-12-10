@@ -381,9 +381,17 @@ for (const [name, map, dry] of MAPS) {
   })
 
   test(`water areas, ${name}: no tree, parked car or player spawn stands in the water`, () => {
+    // Each area's box over all its rings: a point outside it is outside every ring (the ray
+    // `inRings` casts crosses none or an even number of a closed ring's sides), so the box only
+    // spares the walk of the rings, which a tree far from every lake never needs.
+    const boxes = areas.map((a) => {
+      const [x0, y0, x1, y1] = ringBox(a.rings.flat())
+      return { x0, y0, x1, y1 }
+    })
     const inWater = (x: number, y: number) =>
-      areas.some((a) => {
-        if (!inRings(a.rings, x, y)) return false
+      areas.some((a, i) => {
+        const { x0, y0, x1, y1 } = boxes[i]!
+        if (x < x0 || x > x1 || y < y0 || y > y1 || !inRings(a.rings, x, y)) return false
         // A tree's mask is 2 m pixels and its spot a whole metre: one may stand that near the edge.
         for (const ring of a.rings)
           for (let k = 0, n = ring.length; k < n; k += 2)

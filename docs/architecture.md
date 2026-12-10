@@ -525,8 +525,8 @@ walk, sorts it first:
   segments go into 16 m buckets on the origin's lattice, built from a tile's roads the first time a
   query reaches it and dropped with it, and each bucket is read from the tile holding its middle, so
   a pad across a seam reads each bucket from its own tile and the answers are the whole map's to the
-  bit, junction blends included (`ground.map-test.ts`); the model builds the buckets, by road then
-  vertex, the order the blend sums in. `groundZ`, `footZ`, `drawnZ`, `atGrade`,
+  bit, junction blends included (`ground-slice-N.map-test.ts`); the model builds the buckets, by
+  road then vertex, the order the blend sums in. `groundZ`, `footZ`, `drawnZ`, `atGrade`,
   `deckNear` and `surfaceAt` read the tile under the point (a box, each bucket's), which the host
   keeps in memory round the player. `roadLevel(road, x, y)`, a road's level where a vehicle or
   walker on it stands, reads the road's line from the tile under the point, so it
@@ -951,8 +951,8 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   tile (a building broad phase, road and river buckets) it builds from that tile alone, on first
   use, and drops with it, so residency stays unobservable: `vectors.map-test.ts` checks that each
   tile holds exactly the features within the halo of it and that `buildingsIn` answers as one broad
-  phase over the whole map did, and `ground.map-test.ts` that the ground, the surface and the water
-  answer as the whole map's lookups did. On Lunigiana with Fosdinovo's part a road lay in at most 5
+  phase over the whole map did, and `ground-slice-N.map-test.ts` that the ground, the surface and
+  the water answer as the whole map's lookups did. On Lunigiana with Fosdinovo's part a road lay in at most 5
   tiles, a river in 6 and a forest in 56 of the 102: summed over the 102 tiles, the vectors' JSON
   was 1.60 times the map's for the roads' lines, 1.45 for the water, 1.08 for the buildings and 2.96
   for the areas (by each tile's JSON against the whole map's, 2026-11-07, before format version 7
@@ -3422,23 +3422,25 @@ or builds them from the pinned inputs and checks a second build on another runne
   Monzone station. The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
   a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint
   rule above), and their shared checks in helper modules there (`route-checks.ts`,
-  `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
-  `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`, `bridges.ts`,
-  `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`, `parapets.ts`,
-  `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`, `ground-oracle.ts`, `ground-scenes.ts`,
-  `vectors-near.ts`,
+  `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`,
+  `chunk-cut.ts`, `slices.ts`, `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`,
+  `rail-bed.ts`, `bridges.ts`, `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`, `parapets.ts`,
+  `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`, `ground-slices.ts`, `ground-oracle.ts`,
+  `ground-scenes.ts`, `vectors-near.ts`,
   `road-oracle.ts`, `shadow-turns.ts`, `joint-checks.ts`). A few name the failures Sarzana's part
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
   failure and on a listed one that passes, so a fix drops it from the list. They are, in
   `src/sim/map/__tests__`, `levels.map-test.ts`'s eight crossings, `joints.map-test.ts`'s three
-  joints and `map.map-test.ts`'s three links past their class's grade and the track bridge
+  joints and `profiles.map-test.ts`'s three links past their class's grade and the track bridge
   99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
   its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
   flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21); and in `src/render/__tests__`,
   `ground.map-test.ts`'s eight passes off their decks:
-  - `src/sim/map/__tests__/map.map-test.ts`, `water.map-test.ts`, `rail.map-test.ts`,
+  - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
+    underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in
+    `map-checks.ts`), `water.map-test.ts`, `rail.map-test.ts`,
     `railway.map-test.ts`, `clearance.map-test.ts`, `levels.map-test.ts`, `carriageways.map-test.ts`
     (every region's motorways within their grade) and `approaches.map-test.ts` (every path at
     grade meeting its path deck at its level): the generated map's invariants, read whole,
@@ -3453,9 +3455,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     skipped without its build): a driver coming onto
     or off a bridge or a tunnel reads a car standing
     in its lane past the joint on its level (`joint-checks.ts`, see
-    [map.md](map.md#checks-and-tools)); `ground.map-test.ts`,
-    `ground-cesena.map-test.ts` and `ground-l.map-test.ts` (the test region skipped without its
-    build): the ground, the surface and the water read from the
+    [map.md](map.md#checks-and-tools)); `ground-slice-1.map-test.ts` to
+    `ground-slice-16.map-test.ts`, `ground-cesena.map-test.ts` and `ground-l.map-test.ts` (the test
+    region skipped without its build): the ground, the surface and the water read from the
     tiles answering to the bit as the
     whole map's do (`ground-oracle.ts`: the ground model over the whole map's roads and platforms,
     `wholeGround`, and the old broad phases of the surface and the water), so the tiling stays
@@ -3501,9 +3503,11 @@ or builds them from the pinned inputs and checks a second build on another runne
   - `src/render/__tests__/chunk-tiles.map-test.ts`: a chunk's base holding its terrain's tiles and
     one tile planning each chunk with its box round the chunk's, every chunk's build reading its
     base and some chunk reading past its square (a crossing's chunk the ground under its road
-    ribbons), and with only some tiles in every chunk that builds reading only those and building as
-    with every tile in, at every level crossing, platform, tunnel mouth, road tunnel portal and head
-    wall, and corner of the map; `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
+    ribbons); `chunk-tiles-slice-1.map-test.ts` to `chunk-tiles-slice-4.map-test.ts`: with only some
+    tiles in every chunk that builds reading only those and building as with every tile in, at every
+    level crossing, platform, tunnel mouth, road tunnel portal and head wall, and corner of the map
+    (the 244 spots of `chunk-tile-spots.ts`, spot k in slice file (k mod 4) + 1; the one test took 184 s in one
+    file); `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
     their checks over every chunk (`trees.map-test.ts` also the beech's share of the woods' trees in
     each band of height within 10 points of the forest inventory's,
     [map.md](map.md#known-data-limitations)), `rail.map-test.ts`'s every one of the 90,396 chunks
@@ -3730,8 +3734,9 @@ against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
 - `maps`, and `reproducible` when the key misses the cache: the x64 and arm64 builds side by
   side.
 - `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests
-  1/4` to `4/4` (`node --test --test-shard=<i>/4` over the `*.map-test.ts` files, every fourth file
-  a runner), once the maps are in. A Markdown-only pull request skips the long and the map tests,
+  1/6` to `6/6` (`node --test --test-shard=<i>/6` over the `*.map-test.ts` files, every sixth file
+  a runner), once the maps are in. A shard waits for its slowest file, so a map check that takes
+  over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull request skips the long and the map tests,
   which read no Markdown, and keeps lint and `pnpm test`, two of whose tests read README.md
   (`pin-raw.test.ts`, `title.test.ts`).
 - `check`, the job the ruleset requires: it fails when a job before it failed or was cancelled,

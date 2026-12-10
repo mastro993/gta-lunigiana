@@ -1,7 +1,7 @@
 // The ground, surface and water lookups over the whole map, as they were before the vectors left the
 // global file (issue #63): one broad phase over the whole map's roads, platforms, rivers and water
 // areas, built here from the map joined back from its tiles (`wholeMap`); the ground is the ground
-// model over the whole data (`wholeGround`). ground.map-test.ts holds the tiled lookups to them, to
+// model over the whole data (`wholeGround`). ground-slice-N.map-test.ts holds the tiled lookups to them, to
 // the bit: the tiling, not the rules, is what it checks.
 
 import type { JoinedMap } from "../../../tools/map-file.ts"
