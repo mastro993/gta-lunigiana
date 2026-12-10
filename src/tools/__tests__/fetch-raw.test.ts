@@ -231,3 +231,23 @@ test("fetched and unlisted files are reported and left alone", () => {
   ])
   assert.equal(contents(raw)["rt/ucs.json.gz"], "new ucs")
 })
+
+test("--prune deletes the files the lock does not list, after the lost check and before any download", () => {
+  const lock: Lock = {
+    "rt/dtm.bin": pin("rt/dtm.bin", "dtm"),
+    "osm/a.osm.gz": pin("osm/a.osm.gz", "a"),
+  }
+  const raw = rawWith({ "rt/dtm.bin": "dtm", "rt/old.bin": "stale", "osm/gone.osm.gz": "gone" })
+  const gh = fakeGh({ "raw-20261030": { "osm.a.osm.gz": "a" } })
+  const lines: Array<string> = []
+  fetchRaw(lock, raw, gh.run, (line) => lines.push(line), { prune: true })
+  assert.deepEqual(contents(raw), { "rt/dtm.bin": "dtm", "osm/a.osm.gz": "a" })
+  assert.deepEqual(lines.slice(0, 2), [
+    "not in the lock, deleted (--prune): osm/gone.osm.gz",
+    "not in the lock, deleted (--prune): rt/old.bin",
+  ])
+  const lost: Lock = { ...lock, "rt/ucs.json.gz": fetched("ucs") }
+  const kept = rawWith({ "rt/old.bin": "stale" })
+  assert.throws(() => fetchRaw(lost, kept, gh.run, quiet, { prune: true }), /no longer holds/)
+  assert.deepEqual(contents(kept), { "rt/old.bin": "stale" })
+})

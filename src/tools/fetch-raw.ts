@@ -7,10 +7,11 @@
 // and size before any replaces a file: one that differs fails the run with data/raw unchanged.
 // A file a fetch tool wrote and `pin-raw` has not uploaded is left as it is, and fails the run if
 // data/raw no longer holds the bytes the tool wrote; files the lock does not list are reported and
-// left alone.
+// left alone, or with --prune deleted, as CI does to a raw cache restored from an older lock.
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs"
 import { dirname, join } from "node:path"
+import { parseArgs } from "node:util"
 
 import {
   type Digest,
@@ -65,22 +66,30 @@ export const planFetch = (lock: Lock, local: ReadonlyMap<string, Digest>): Fetch
 /**
  * Brings `raw` in line with `lock` (`planFetch`), downloading through `gh` into a folder inside
  * `raw` (a rename never crosses file systems) and moving the files into place once all of them
- * check. Throws, `raw` unchanged, on a lost file or a download that differs from its pin.
+ * check; with `prune`, it first deletes the files the lock does not list. Throws, `raw` unchanged,
+ * on a lost file or a download that differs from its pin.
  */
 export const fetchRaw = (
   lock: Lock,
   raw: string,
   run: Gh,
   log: (line: string) => void = console.log,
+  { prune = false }: { readonly prune?: boolean } = {},
 ): void => {
   const plan = planFetch(lock, digests(raw))
-  for (const path of plan.extra)
-    log(`not in the lock, left as it is (the build may read it): ${path}`)
+  if (!prune)
+    for (const path of plan.extra)
+      log(`not in the lock, left as it is (the build may read it): ${path}`)
   for (const path of plan.fetched) log(`fetched, not pinned yet (pnpm pin-raw): ${path}`)
   if (plan.lost.length > 0)
     throw new Error(
       `fetch-raw: a fetch tool wrote these files and pin-raw never uploaded them, and data/raw no longer holds the bytes the lock records: fetch them again with their tool and run pnpm pin-raw\n${plan.lost.join("\n")}`,
     )
+  if (prune)
+    for (const path of plan.extra) {
+      rmSync(join(raw, path))
+      log(`not in the lock, deleted (--prune): ${path}`)
+    }
   const pinned = Object.keys(lock).length - plan.fetched.length
   if (plan.download.length === 0) {
     log(`data/raw matches the lock: ${pinned} files`)
@@ -148,4 +157,7 @@ export const fetchRaw = (
   for (const path of plan.replace) log(`replaced: ${path}`)
 }
 
-if (import.meta.main) fetchRaw(readLock(), RAW_DIR, gh)
+if (import.meta.main) {
+  const { values } = parseArgs({ options: { prune: { type: "boolean" } }, strict: true })
+  fetchRaw(readLock(), RAW_DIR, gh, console.log, { prune: values.prune === true })
+}
