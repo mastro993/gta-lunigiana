@@ -1437,7 +1437,7 @@ test("road names, classes, styles, area kinds and districts", () => {
     ["natural=saddle", "Passo del Righetto"],
     ["natural=saddle", "Passo di Cirone"],
     ["natural=saddle", "Passo del Brattello"],
-    ["natural=peak", "Monte Marmagna"],
+    ["man_made=cross", "Monte Marmagna"], // OSM tags its summit cross man_made=cross
     ["natural=peak", "Monte Orsaro"],
     ["natural=peak", "Monte Molinatico"],
   ] as const) {
@@ -1574,6 +1574,23 @@ test("Comano's part's cores are stone: no plaster in the five villages' discs", 
     assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
   }
   assert.ok(inside > 500, `${inside} buildings in Comano's part's cores`)
+})
+
+test("the Cisa's part's cores are stone: no plaster in the seven villages' discs", () => {
+  // Issue #25. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. A cluster of buildings 25 m apart takes its majority's
+  // style (HAMLET, features.ts), so a rebuild that took Guinadi's block disc (the one that lifts its
+  // cluster of 83 from 39 held to the 44 of 42 needed) would turn the village plaster.
+  const cores = STONE_CORES.filter(([x, y]) => x < -14000 && y > 28000 && y < 33000)
+  assert.equal(cores.length, 21)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 200, `${inside} buildings in the Cisa's part's cores`)
 })
 
 // Regression: OSM centrelines ran up to 3.5 m inside CTR houses; the walls opened a corridor the house drawn did not show.
