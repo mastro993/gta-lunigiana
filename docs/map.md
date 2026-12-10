@@ -7209,7 +7209,10 @@ off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a strip under 2.5 m
 outside, a spur of play), a vertex or an edge outside the rectangles, a mask round a gap in a donut
 of rectangles), and Comano's mask playing 20 m round Monte La Nuda, Monte Alto and Punta Buffanaro
 with the Tuscan crest beside them and the yard between the Passo del Cerreto's house and shed (each
-red on the bends before the review of #23); `play-area.test.ts` the outline of one
+red on the bends before the review of #23), and the Cisa's mask playing 20 m round its five border
+landmarks, the Passo della Cisa's 11 houses and the SS62 to the last of them, and the far point of
+each of the 13 farm-track loops it bends round (each red on the mask without its bends);
+`play-area.test.ts` the outline of one
 rectangle (south, east, north, west), an L of two, overlapping rectangles, rectangles sharing a
 side, a diagonal mask, a mask and a rectangle crossing off the 0.1 m lattice, a hole, two rings
 touching at a corner and a hole touching the outer ring or another hole at one, `onOutline` finding
