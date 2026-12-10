@@ -14,7 +14,6 @@
 // its vectors into `<file>/overview.png` beside the tiles (overview.ts).
 import { join } from "node:path"
 import { setFlagsFromString } from "node:v8"
-import { runInNewContext } from "node:vm"
 
 import { assembleMap, writeMap } from "./build-output.ts"
 import { readSources } from "./build-sources.ts"
@@ -24,6 +23,7 @@ import { writeOverview } from "./overview.ts"
 import { printRail, railSummary } from "./rail-report.ts"
 import { mapDir, REGION } from "./region.ts"
 import { cutMap } from "./tile-map.ts"
+import { collect } from "./unmapped.ts"
 
 const ROOT = join(import.meta.dirname, "../..")
 if (REGION.ownTerrain && !REGION.ownOsm)
@@ -42,8 +42,6 @@ setFlagsFromString("--heap-growing-percent=20")
 // A full collection where a stage's arrays die (and at each stage's end, `lap`): the DTM's and the
 // uncarved grid's memory (WebAssembly's, `unmapped.ts`) goes back to the system when V8 collects
 // them, which it did when the heap next grew by a fifth, with the next stage's arrays beside them.
-setFlagsFromString("--expose-gc")
-const collect = runInNewContext("gc") as () => void
 const t0 = performance.now()
 // Each stage's end: seconds from the start and the process's resident memory then.
 const lap = (label: string) => {
