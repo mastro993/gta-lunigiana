@@ -900,7 +900,8 @@ same inputs every time, and their gunzipped files have one `shasum`,
   first line moves from 26 to 64 s, the areas being its 38 s);
 - `lap` collects the heap (`--expose-gc` set at the start, `runInNewContext("gc")`), as does the
   build after the profiles and after the world: a wasm memory is freed only when V8 collects its
-  array.
+  array (`collect()` in `unmapped.ts` since the Cisa's part: two collections, and two more calls
+  inside the water stage, below).
 
 On the final code before Comano's part was merged in (`/usr/bin/time -l`, 2026-12-09) the builds
 peaked at 2.61 GB (2.38 GB of footprint) at the end of the profiles, where the uncarved grid is
@@ -953,6 +954,65 @@ and the prints peak at the spawns, 2,696 MB):
 The gunzipped files of the two builds are the same bytes. Cesena (7a86b0c6595089b5), the L
 (ffa2c26c87713f06) and the coast (aa38379c6fa40111) built in 25, 22 and 12 s, peaking at 0.71, 1.31
 and 0.43 GB.
+
+Three changes that followed (branch `cisa/scale`, from the part's first build's code, d81474cc)
+moved no byte of the map: every build below prints 6ab6e11e01e567f9 and 348 tiles, and its
+`monzone.bin` is the first build's to the byte (4,958,779 B gzipped, md5
+`1422174ff1db8ad5de1ae019ce2ec61c`; 20,104,171 B gunzipped, 764 B under the final code's 20,104,935
+B).
+
+- `pnpm map` and `pnpm maps` give node `MallocLargeCache=0` and `--max-semi-space-size=16` on its
+  command line, as the coast part's build (issue #21, PR #149) did (`maps` keeps the coast's build).
+- The heap cut of the start ([architecture.md](architecture.md#start-up)): `graph.edgesAt(node)`
+  over two typed arrays for the graph's array per node, and the global file's four float decoders
+  slicing to length. It touches no build stage.
+- `collect()` (`unmapped.ts`: two full collections, as one frees an `unmapped` array's memory
+  beside the work after it and the second waits for it, `unmapped.test.ts`) between the catchments'
+  routing and the owner array, and between `catchments()` and `dropPerched` in `finishTerrain`;
+  `lap` and the build's three explicit collections use it too. The collection's own time was not
+  measured: the builds with it took 915–1,132 s under a load average of 5–21, against 962–1,073 s
+  for the flags-only builds a and b.
+
+The peak is the maximum resident set size of `/usr/bin/time -l pnpm map` on a 14-core, 48 GB Mac
+with four other builds running (build h: `MallocLargeCache=0 /usr/bin/time -l node
+--heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts`, whose footprint line is
+node's, where under `pnpm map` it is pnpm's); the load average is `uptime`'s 1-minute figure at the
+build's start and end:
+
+| build | code | peak resident, B | real s | load average |
+|---|---|---|---|---|
+| first | d81474cc, no flags | 3,296,608,256 | 872.7 | not recorded |
+| a | with the flags | 2,978,267,136 | 1072.6 | 6.26 → 11.59 |
+| b | with the flags | 2,970,959,872 | 961.8 | 9.71 → not recorded |
+| c | and the heap cut | 2,883,338,240 | 1437.8 | 9.78 → 53.88 |
+| d | and `collect()` before the owner array | 2,744,991,744 | 1086.9 | 20.84 → 7.64 |
+| e | as d | 2,886,123,520 | 940.8 | 7.41 → 7.80 |
+| f | with the second `collect()` too | 2,424,913,920 | 1014.2 | 5.33 → 7.82 |
+| g | as f | 2,722,332,672 | 1132.3 | 7.03 → 5.46 |
+| h | as f, `node` run directly | 2,747,891,712 (footprint 2,512,125,280) | 915.2 | 4.96 → 8.09 |
+
+The flags alone left the build 22–29 MB under 3 GB (a and b, 2.98 and 2.97 GB: 0.32 GB off the
+first build, where the coast's build lost 0.5 GB). Build c, the flags and the heap cut (which
+touches no stage), read 2.88 GB under a load average of 50, so some of its drop from a and b is
+memory compression. Builds f and g ran while the machine compressed memory (their `lap` prints read
+1,006 and 658 MB at the `decks` and `grid` stages, against 1,870–1,890 and 2,360–2,520 MB in every
+other build), so their peaks are lower than the build's own. Build h, whose stage prints are normal
+and whose footprint counts compressed pages, is the figure to quote: 2.75 GB resident, 2.51 GB of
+footprint. Its stages ended at (s from the start, the resident MB the build prints then):
+
+| | rail | features | roads | decks | grid | water | railway | walls | trees | spawns | map | cut | bake | write | overview |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| s | 148.36 | 196.40 | 217.32 | 222.34 | 416.54 | 439.11 | 454.72 | 763.03 | 784.05 | 793.81 | 793.95 | 821.14 | 894.63 | 907.31 | 914.20 |
+| MB | 1,921 | 2,058 | 1,909 | 1,872 | 2,500 | 2,613 | 1,711 | 2,195 | 2,422 | 2,684 | 2,460 | 2,469 | 1,865 | 2,336 | 2,015 |
+
+Where the peak stood, from `process.resourceUsage().maxRSS` printed at each stage's end in a
+diagnostic build (not committed): 2,641 MB at the tile pass (the profiles' end, the uncarved grid
+beside the DTM), then 2,907 MB inside the water stage, where the routing's `to` and `inflow` arrays
+(WebAssembly memories, 2 bytes a node, 152 MB on this grid) were still mapped when the catchments'
+owner array (2 bytes a node) was filled. With a full collection between them the water stage's own
+peak read 2,679 MB, and `dropPerched`, whose heap garbage (64 MB) grew beside the dead owner array,
+2,813 MB: the second collection, after `catchments()`, takes that out. What stays is the tile
+pass's 2.64 GB and the spawns' end, 2.68 GB in the stage print.
 
 What still grows with the map's box (76,133,076 nodes of 4 m, 69,604,951 of them listed with
 Pontremoli's part; 107,139,476 and 82,608,226 with the Cisa's, whose parts of it were not
@@ -5534,7 +5594,13 @@ global file 1,247,151 B; 4.32 MB while the global file's line held the graph, th
 residents, before format version 6, and 3.62 MB before Fosdinovo's part; 2.31 MB on lucido alone,
 whose global file is 0.31 MB, 311,589 B, 0.55 MB before version 6; 2.40 MB before the UCS's woods,
 2.50 MB before its olive groves), where on lucido they were 3.10 MB with the vectors in the global
-file, and a production build's JS heap after a forced GC is 206–207 MB with Pontremoli's part
+file, and a production build's JS heap after a forced GC is 205–206 MB with the Cisa's part
+(2026-12-10, `?seed=1`, three runs, first frame 0.82–0.90 s and p99 16.8 ms; 234 MB standing at
+Pontremoli, (−19758, 23938), 207 MB at Montelungo, (−17750, 31703), and 190 MB at the Passo della
+Cisa, (−16117, 34427), on a production build with `gta` exposed in a copy of `main.ts`; 217,
+246–248, 219 and 201–202 MB before the graph's cut in [architecture.md](architecture.md#start-up), on the
+part's first build's map, 6ab6e11e01e567f9, 764 B under the final code's global file when
+gunzipped), 206–207 MB with Pontremoli's part
 (2026-12-09, `?seed=1`, three runs, first frame 0.73–0.79 s and p99 16.8 ms; 232–233 MB standing at
 Pontremoli, (−19758, 23938), and 210–211 MB at Villafranca, (−14425, 14769), on a production build
 with `gta` exposed in a copy of the bundle; 274, 321–323 and 285 MB before the cuts in
@@ -7850,9 +7916,20 @@ on 2026-10-29, on `fivizzano`, issue #17's part, on 2026-11-04, on `fosdinovo`, 
   245 MB issue #23 allows; standing in Comano (`--at=42,14592`) 246 MB in two runs, 1 MB over it,
   at Passo del Lagastrello (`--at=-18,19835`) 236 MB and on Monte Alto (`--at=4497,17704`) 221 MB, on a
   production build with `gta` turned on in a copy of the bundle, whose start reads 242–243 MB and
-  245 MB after a teleport back onto the start's own spot: a teleport holds about 3 MB more. The
-  next part has no room left at the start: the graph's object per node and per edge (below) is the
-  cut to make first.
+  245 MB after a teleport back onto the start's own spot: a teleport holds about 3 MB more. With
+  the Cisa (2026-12-10, production build of 1,320.5 kB of JS in all, its largest chunk 1,081.7 kB,
+  `?seed=1`, Chrome 158 under a load average of 7–9, three runs each): first frame 0.82–0.90 s
+  (0.82–0.88 s in five more runs of the start), slowest and p99 frame 16.8 ms in every run, heap
+  205–206 MB, 39 MB under the 245 MB issue #25 allows; standing at Pontremoli 234 MB (246–248 MB
+  before the graph's cut, over the check), at Montelungo (`--at=-17750,31703`) 207 MB and at the
+  Passo della Cisa (`--at=-16117,34427`) 190 MB, on a production build with `gta` turned on in a
+  copy of `main.ts`, the playtest waiting 1 s for the tiles to hold still. The first frame's margin
+  to the 0.9 s check is 0 to 0.08 s: a loaded machine (load average 13–16) read 0.98–1.07 s in
+  single runs, and the graph's cut moved nothing (six runs each in turn: after a cold 1.7 s,
+  0.83–0.87 s without it; 0.83–0.86 s with it, besides one run each of 0.98 and 1.06 s). The next
+  part's cut to make
+  first is `graph.nodes` and `graph.edges`, an object per node and per edge, as typed arrays (about
+  33 MB, about 100 call sites).
 - **`pnpm playtest drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,…]`** (dev
   builds only: it needs `gta.player`, `gta.teleport` and `gta.tiles`) runs the tile streaming at
   speed. It dismisses the title card, teleports the player to the route's start and waits until the

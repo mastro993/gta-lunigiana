@@ -443,8 +443,12 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   footprint is pnpm's own): Lunigiana's peaked at 2.97 and 2.96 GB resident (2,972,925,952 and
   2,958,032,896 B; 2.61 GB of footprint) with the Cisa's part (2026-12-10, two builds of 88226156
   run with `MallocLargeCache=0` and `--max-semi-space-size=16` on node's command line, in 950 and
-  941 s with five builds running at once; not measured without them; the prints peaking at 2,696 MB
-  at the end of the spawns), 2.81 and 2.73 GB resident (2.57 and 2.58
+  941 s with five builds running at once; the prints peaking at 2,696 MB at the end of the spawns),
+  and at 2.75 GB resident (2.51 GB of footprint, 915 s, 2026-12-10, one build of 6ab6e11e01e567f9
+  with the same flags and the two `collect()` calls below, `MallocLargeCache=0 /usr/bin/time -l
+  node --heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts`, at a load
+  average of 5–8), from 3.30 GB on the part's first build, which had neither the flags nor the
+  calls (873 s), 2.81 and 2.73 GB resident (2.57 and 2.58
   GB of footprint) with Pontremoli's (2026-12-09, two builds of the final e416603b754494af in 639.8
   and 693.9 s; 2.74 and 2.76 GB for 72f898643b9ef21f, before the review's fixes, in 703.9 and 787.8
   s, `/usr/bin/time -l node --heap-growing-percent=20 src/tools/build-map.ts`, the prints peaking at
@@ -471,7 +475,16 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   codes, the uncarved grid, the catchments' arrays, the walls' blocked cells, the platforms' masks
   and depths, the indexes' buckets and their grown copies. A pass over the tiles' windows reuses one
   buffer for them (`windowBuffer`), and `lap` in `build-map.ts` collects the heap at each stage's
-  end, so the memory of what a stage let go is back before the next one's arrays. A running function
+  end, so the memory of what a stage let go is back before the next one's arrays. `collect()`
+  (`unmapped.ts`) is two full collections, as one frees an `unmapped` array's memory beside the
+  work after it (a 64 MB one was still in `process.memoryUsage().external` 20 ms later) and the
+  second waits for it, and it runs where an array dies inside a stage too: in the catchments,
+  between the routing and the owner array, as the routing's `to` and `inflow` (2 bytes a node, 152
+  MB on the Cisa's grid) stood mapped beside it, which was the water stage's 2,907 MB of resident
+  set in a diagnostic build, and in `finishTerrain`, between `catchments()` and `dropPerched`,
+  whose garbage (64 MB of heap) grew beside the dead owner array (2,813 MB). The build's peak then
+  stands at the tile pass (2,641 MB, the profiles' end, where the uncarved grid sits beside the
+  DTM) and the end of the spawns (2,684 MB in the stage print). A running function
   holds everything it declares until it returns: the ground over the finished terrain is declared in
   a function of its own (`solid`, which builds the walls, the trees and the graph), and the
   catchments' routing in one, so each node's owner is made after it. The trees stay in a part for
@@ -482,12 +495,20 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   items read the tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles
   decoded; and no `TypedArray.from` maps a grid, which lists every node first. `pnpm map` gives node
   `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
-  it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
+  it at eacc0a79; 3.04 GB at e5f7a67e, over the check), and with it, since the Cisa's part,
+  `--max-semi-space-size=16` (V8's young generation, 134 MB resident at its default) and, for
+  macOS, `MallocLargeCache=0` (its allocator keeps the last 64 or so freed blocks of 1 MB or more
+  resident): the two new ones alone took the part's first build from 3.30 to 2.97–2.98 GB (22–29
+  MB under 3 GB, 0.32 GB off where the coast's build lost 0.5 GB), and the two `collect()` calls
+  with the heap cut below to 2.75 GB.
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is 206–207 MB at `?seed=1` with Pontremoli's
-  part (2026-12-09; 232–233 MB standing at Pontremoli, after a teleport that alone holds about 3
-  MB, and 210–211 MB at Villafranca), from 242 MB with Comano's part (2026-12-09; 246 MB standing
-  in Comano, 236 MB at Passo del Lagastrello and 221 MB on Monte Alto), 230 MB with Bagnone's part
+  on a production build, three runs): Lunigiana's is 205–206 MB at `?seed=1` with the Cisa's part
+  (2026-12-10; 234 MB standing at Pontremoli, 207 MB at Montelungo and 190 MB at the Passo della
+  Cisa), from 217, 246–248, 219 and 201–202 MB before the heap cut below; 206–207 MB with
+  Pontremoli's part (2026-12-09; 232–233 MB standing at Pontremoli, after a teleport that alone
+  holds about 3 MB, and 210–211 MB at Villafranca), from 242 MB with Comano's part (2026-12-09; 246
+  MB standing in Comano, 236 MB at Passo del Lagastrello and 221 MB on Monte Alto), 230 MB with
+  Bagnone's part
   (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara), 209 MB with
   Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). Measure standing in the part's towns
   too, as a tile's lookups grow with what it holds. What the game builds at load from the
@@ -499,10 +520,14 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   the whole box keeps its empty cells as bits (`staticGrid`); what a lookup builds from a tile holds
   only what a point or box that reads the tile can ask for (`placeRegion`, `tileRegion`), as a tile
   holds whole every river whose polygon comes near it; and a build lets go of its scratch before a
-  closure keeps it. `graph.nodes` and `graph.edges` are still an object per node and per edge, and
-  `graph.adjacency` an array per node (41 MB with Pontremoli's part), the next cuts to make. The
-  cuts that took the start from 216 to 160–161 MB, with Aulla's part, and from 274 to 206 MB, with
-  Pontremoli's, are in [architecture.md](../architecture.md#start-up).
+  closure keeps it; an array a decoder grows by pushes is `slice()`d to its length, as it keeps up
+  to half its length again spare (30 MB over `listOf`, `offGrid` and the global file's float
+  decoders); and a node's edges are read with `graph.edgesAt(node)` from two typed arrays, never
+  kept as an array per node (11 MB). `graph.nodes` and `graph.edges` are still an object per node
+  and per edge (about 33 MB with the Cisa's part), the next cut to make: typed arrays, about 100
+  call sites. The cuts that took the start from 216 to 160–161 MB, with Aulla's part, from 274 to
+  206 MB, with Pontremoli's, and from 217 to 205–206 MB, with the Cisa's, are in
+  [architecture.md](../architecture.md#start-up).
 - A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
   lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
   tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and

@@ -665,29 +665,34 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 With the map in tiles (production build served by `vite preview`, headless Chrome on an M-series
-Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each; the first row on 2026-12-09 with
-Pontremoli's part and the cuts below at `?seed=1`, standing at Pontremoli (`--at=-19758,23938`)
+Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each; the first row on 2026-12-10 with
+the Cisa's part and the graph's cut below at `?seed=1` (five more runs of the start read 205–206 MB
+and 0.82–0.88 s), standing at Pontremoli (`--at=-19758,23938`) 234 MB, at Montelungo
+(`--at=-17750,31703`) 207 MB and at the Passo della Cisa (`--at=-16117,34427`) 190 MB, on a
+production build with `gta` turned on in a copy of `main.ts` (Chrome 158, its first frame under a
+load average of 7–9); the second on 2026-12-09 with Pontremoli's part and the cuts below at
+`?seed=1`, standing at Pontremoli (`--at=-19758,23938`)
 232–233 MB and at Villafranca (`--at=-14425,14769`) 210–211 MB, on a production build with `gta`
 turned on in a copy of the snapshot, its first frame under a load average of 7–9, interleaved with
-the part's build before the cuts at 0.70–0.76 s and 273–276 MB; the second on 2026-12-09 with
+the part's build before the cuts at 0.70–0.76 s and 273–276 MB; the third on 2026-12-09 with
 Comano's part at `?seed=1`, standing in Comano (`--at=42,14592`) 246 MB in two runs, at Passo del
 Lagastrello 236 MB and on Monte Alto 221 MB, on a production build with `gta` turned on in a copy
 of the snapshot, whose start reads 242–243 MB and 245 MB after a teleport back onto the start's own
 spot (a teleport holds about 3 MB more): the start holds the 245 MB check by 3 MB, and Comano stands
-1 MB over it; the third on 2026-12-08 with
+1 MB over it; the fourth on 2026-12-08 with
 Bagnone's part at `?seed=1`, standing at Bagnone (`--at=-10826,16999`) 232–233 MB and at Monte
 Sillara 214 MB, both on a production build with `gta` turned on in a copy of the snapshot, as
-Aulla's, within the 245 MB issue #22 allows; the fourth on 2026-11-21 with Sarzana's part at
+Aulla's, within the 245 MB issue #22 allows; the fifth on 2026-11-21 with Sarzana's part at
 `?seed=1`, 1,293,301 B of JS, interleaved with main's build, which has Aulla's
 part and neither the start's heap cuts below nor format version 7, at 0.46–0.48 s and 216 MB, and
 standing in Sarzana (`--at=-13599,-5397`, a production build with `gta` turned on in a copy of
-`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the fifth on
+`main.ts`, three runs) 0.55–0.60 s and 222 MB, within the 245 MB issue #20 allows; the sixth on
 2026-11-21 with Aulla's part and the start's heap cuts below, interleaved with main's build before
 them, 0.52–0.55 s and 217 MB (format version 7, measured apart on main's code with `?seed=1`, five
 runs in turn against version 6, held the heap: 216–217 MB against 216 MB, first frame 0.50–0.55 s
-against 0.50–0.53 s); the sixth on 2026-11-07 with Fosdinovo's part and the global file in format
+against 0.50–0.53 s); the seventh on 2026-11-07 with Fosdinovo's part and the global file in format
 version 6 (an earlier build of it, its line still holding the graph, the lanes and the residents,
-measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the seventh on
+measured 0.41–0.47 s and 161 MB, against 130–131 MB on the build before it in turn); the eighth on
 2026-11-07 with the olive groves, against 0.39–0.40 s and 130–132 MB on the build before in turn
 (0.41 s and 130–131 MB on 2026-11-04 with Fivizzano's part, against 0.33–0.36 s and 89–90 MB for
 lucido alone); the lucido rows with the vectors in the tiles and in the global file measured in
@@ -696,6 +701,7 @@ species, against 0.34–0.38 s and 89 MB on the build before):
 
 | Map | First frame | Slowest frame, p99 | JS heap after GC |
 |---|---|---|---|
+| Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano, Pontremoli and the Cisa, 348 tiles | 0.82–0.90 s | 16.8 ms, 16.8 ms | 205–206 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone, Comano and Pontremoli, 293 tiles | 0.73–0.79 s | 16.8 ms, 16.8 ms | 206–207 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana, Bagnone and Comano, 255 tiles | 0.61–0.65 s | 16.8 ms, 16.8 ms | 242 MB |
 | Lunigiana, lucido and the parts of Fivizzano, Fosdinovo, Aulla, Sarzana and Bagnone, 220 tiles | 0.60–0.65 s | p99 16.8 ms | 230 MB |
@@ -744,12 +750,14 @@ with Pontremoli's 2,427,812 B, 18,530,349 B and 584,448 B (2026-12-09), and with
 Cesena's 4 tiles are the whole map, all in memory at once, so moving the vectors into them saves
 nothing and copies every feature into each tile it comes within 32 m of (a large area into all
 four): its download grows from 2.10 MB to 2.28 MB, and its heap by 5 MB. The production JS is
-1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's part; 1,255,961 B on 2026-11-07,
+1,320,539 B (`dist/assets/*.js` on 2026-12-10 with the Cisa's part, its largest chunk 1,081,665 B;
+1,293,301 B on 2026-11-21 with Sarzana's part; 1,255,961 B on 2026-11-07,
 1,237,029 B on 2026-11-04 with Fivizzano's part, 1,226,792 B before it, 1,224,715 B before the
 trees' species, 1,212,397 B with the vectors in the global file, about 1.19 MB before the tiles).
 
 What the game builds at load from the whole map grows with every part as well: the road graph
-(250,830 nodes and 255,177 edges on Lunigiana with Bagnone's part, 223,264 and 227,447 with
+(343,282 nodes and 348,472 edges on Lunigiana with the Cisa's part, 250,830 nodes and 255,177
+edges with Bagnone's part, 223,264 and 227,447 with
 Sarzana's, 137,905 and 139,684 with Aulla's) and the lookups over it, and the static grids over the
 whole map's box (an edge grid's cell index over 1,054 × 672 cells of 32 m is 2.83 MB with Sarzana's
 part, over 1,022 × 597 2.44 MB with Aulla's). Four cuts keep it compact, each answering exactly as
@@ -760,8 +768,9 @@ together interleaved with main's build, which read 216–217 MB in nine runs):
 - `staticGrid` lets go of its fill's cursor once filled. The fill's arrow captured it in the scope
   the returned query closes over, so every grid kept a second cell-sized `Int32Array` alive: 216 →
   192 MB.
-- `buildGraph` copies each node's edges to an array of their own length, in push order: an array
+- `buildGraph` copied each node's edges to an array of their own length, in push order: an array
   grown by pushes from empty keeps room for 17, and 130,039 of the nodes have 2 edges: → 183 MB.
+  The Cisa's part's `graph.edgesAt(node)` (below) replaced these arrays.
 - `src/sim/edges.ts` reads each edge's chord and midpoint from its two nodes when asked, with the
   same arithmetic on the same doubles, instead of keeping an object of each per edge: → 165 MB.
   The queries build nothing per edge, as they run every step; in Node, 20,000 pairs of traffic and
@@ -778,13 +787,13 @@ them is the build before to the byte. On the dev server the 40 m/s drive along t
 with no frame over 30 ms, where main's build had one of 50 ms about 100 s in, off the seams, in
 both; the heap at its end was 186 MB against 243–244 MB. Standing in Aulla (`--at=-12975,5867`, dev
 build, two runs each) it is 185–186 MB against 242 MB. Sarzana's part, on top of them, takes the
-heap at the start to 209 MB (the table's fourth row), under the 216 MB of main's build without them.
+heap at the start to 209 MB (the table's fifth row), under the 216 MB of main's build without them.
 
 Pontremoli's part (issue #24) took the heap after GC to 274 MB at the start, 321–323 MB standing at
 Pontremoli and 285 MB at Villafranca (`?seed=1`, three runs each on 2026-12-09, a production build
 with `gta` turned on), past the 245 MB check everywhere. Heap snapshots put the start's growth in
 the whole map's grids and tables, and Pontremoli's 47 MB over it in the water its tiles hold whole.
-Three cuts, each answering exactly as before, took it to the table's first row:
+Three cuts, each answering exactly as before, took it to the table's second row:
 
 - `staticGrid` keeps a bit per cell for whether it holds any item and the lists of those that do,
   where it kept a list start per cell: 4.8 MB a grid over Lunigiana's box at 32 m cells, 54 MB over
@@ -807,8 +816,36 @@ On the dev server (`pnpm exec vite`, the same three spots, three runs each) the 
 341–343 and 304–306 MB to 223, 249–250 and 227 MB. The first frame came 0.02–0.03 s later
 (interleaved runs; CPU profiles of four loads put 15–30 ms more in building and asking the grids
 and the lane table), after `cellIndex` built the held cells a word at a time and `allowsModel` read
-an edge's slot once; the map build's files are the same to the byte. `graph.nodes` and `graph.edges`, still an object
-per node and per edge, and `graph.adjacency`, an array per node, hold 41 MB of the rest.
+an edge's slot once; the map build's files are the same to the byte.
+
+The Cisa's part (issue #25) took the heap after GC to 217 MB at the start, 246–248 MB standing at
+Pontremoli (past the 245 MB check), 219 MB at Montelungo and 201–202 MB at the Passo della Cisa
+(2026-12-10, `?seed=1`, three runs each, a production build with `gta` turned on, on the build of
+d81474cc, whose map is 6ab6e11e01e567f9: a global file of 20,104,171 B gunzipped, 764 B under the
+final code's). A sampling heap profile (`HeapProfiler.startSampling`, live objects after a forced
+GC, dev server) put `buildGraph` at 32.5 MB of the 123.6 MB it sampled, 10.9 MB of that the
+adjacency copies, and `listOf`, `offGrid` and the global file's float decoders another 30 MB of
+arrays grown by pushes, which keep up to half their length again spare. Two cuts, each answering
+exactly as before:
+
+- The array of incident edges the graph kept per node (343,282 nodes and 348,472 edges with the
+  part) is now `graph.edgesAt(node)`: a fresh array of the same edges in the same order, read from
+  one `Int32Array` of edges and one of each node's first edge (32 call sites, tests included).
+- The four decoders of the global file's float tables `slice()` their arrays to their length, as
+  `fromWords` already did.
+
+Together they took the heap after GC in Node, after importing `src/sim/map/index.ts` and
+`route.ts`, from 153.4 to 122.5 MB, and in Chrome from 217 to 205–206 MB at the start, from 246–248
+to 234 MB at Pontremoli, from 219 to 207 MB at Montelungo and from 201–202 to 190 MB at the Passo
+della Cisa (the table's first row; the slowest and p99 frame were 16.8 ms in every run). The saves
+and the map files are the same to the byte. The first frame did not move: six runs each in turn
+(`?seed=1`, load average 8–9) read 1.7 s (cold), 0.87, 0.83, 0.85, 0.84 and 0.84 s without the cut,
+and 0.98, 0.84, 0.83, 0.86, 0.86 and 1.06 s with it. The part itself costs about 0.05–0.1 s over
+Pontremoli's 0.73–0.79 s, as its global file gunzips to 20,104,171 B against 18,530,349 B: eight
+runs of the start read 0.82–0.90 s, at the 0.9 s check at most, and a loaded machine (load average
+13–16) reached 0.98–1.07 s in single runs. The start holds 39 MB under the 245 MB check. The next
+cut, when a part needs it, is `graph.nodes` and `graph.edges` as typed arrays (about 33 MB at this
+size, about 100 call sites): they are still an object per node and per edge.
 
 ## Host loop
 
