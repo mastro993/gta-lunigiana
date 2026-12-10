@@ -2699,7 +2699,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   `worldmap.map-test.ts` asserts as exactly the villages left out, so losing any other fails. The
   majors among them keep their own ranks. A small screen names the rest of the places with the
   zoom, not with smaller labels (the user's choice): the whole map fitted names every town on every screen,
-  and every village and asked-for place at 1920 × 1080 only (below). The placement lives in
+  and, at 1920 × 1080 only, every asked-for place and 52 of the 61 villages (below). The
+  placement lives in
   `src/hud/labels.ts`, which reads no map: `worldmap.ts` hands it each place as a `Label`, its rank
   (the order labels are placed in, the player's place first), whether it is a major (the player's
   place, a town or a village) and whether it is a first (`first`: the player's place or a town), its
