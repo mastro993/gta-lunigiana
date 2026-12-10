@@ -24,7 +24,13 @@ import type { VehicleModel } from "../vehicles.ts"
 import type { Derived } from "./derived.ts"
 import type { VectorLayer } from "./format/tile-file.ts"
 import { MAP } from "./global.ts"
-import { anchorOf, BUILDING_STYLES, type BuildingStyle, type RailKind } from "./kinds.ts"
+import {
+  anchorOf,
+  BUILDING_STYLES,
+  type BuildingStyle,
+  type LiftKind,
+  type RailKind,
+} from "./kinds.ts"
 import { insideRings, ringsDistance } from "./outline.ts"
 import type { Railway } from "./railway.ts"
 import { cellNodes } from "./tiles.ts"
@@ -41,11 +47,14 @@ export {
   DECK_SLAB,
   isAreaKind,
   isDrivable,
+  isLiftKind,
   isMotorRoad,
   isWaterArea,
   isWood,
   LANE,
   laneOffset,
+  LIFT_SHAPES,
+  type LiftKind,
   OLIVE_TREES,
   RAIL_KINDS,
   RAIL_LIFT,
@@ -243,6 +252,24 @@ export interface Barrier {
   readonly pts: ReadonlyArray<number>
 }
 
+/**
+ * An aerialway (OSM `aerialway=*` on a way), drawn as cables on pylons with a station at each end, or,
+ * for a magic carpet, a conveyor belt (`LIFT_SHAPES`): `pts` runs flat (x, y) from its start through
+ * its pylons (OSM's `aerialway=pylon` nodes where the way has them, else spaced along it:
+ * src/tools/lifts.ts) to its end; a carpet has its two ends alone. `stations` says whether a
+ * station is drawn at the start and at the end: not where a building stands by it (OSM maps the
+ * stations of Zum Zeri's lifts as buildings). The lift is in the global file when it has any
+ * (`MonzoneMap.lifts`); a lift with an end outside the play area is left out.
+ */
+export interface Lift {
+  /** The OSM way's id. */
+  readonly id: number
+  readonly kind: LiftKind
+  readonly name?: string
+  readonly pts: ReadonlyArray<number>
+  readonly stations: readonly [start: boolean, end: boolean]
+}
+
 /** Point of interest; `kind` is `key=value` of the OSM tag (or `area:<kind>` for named polygons). */
 export interface Poi {
   readonly id: number
@@ -326,6 +353,8 @@ export interface MonzoneMap {
   readonly rail: ReadonlyArray<Rail>
   readonly railway: Railway
   readonly pois: ReadonlyArray<Poi>
+  /** The map's aerialways; the key is there only where the map has any (an older build, or a map with none, has no `lifts`). */
+  readonly lifts?: ReadonlyArray<Lift>
   readonly districts: ReadonlyArray<District>
   /** Road graph: `xy` node coords, `edges` flat (a, b, roadIndex) triples, `traffic`/`walk` edge indices. Use `graph` instead. */
   readonly graph: {

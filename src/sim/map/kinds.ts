@@ -347,6 +347,32 @@ const areaKinds: ReadonlySet<string> = new Set(AREA_KINDS)
 /** Whether `kind` is one of AREA_KINDS. */
 export const isAreaKind = (kind: string): kind is AreaKind => areaKinds.has(kind)
 
+/**
+ * The aerialway kinds the map draws (OSM `aerialway=*` on a way), by how: a `ropeway` is a chair
+ * lift, gondola or cable car (a cable loop on towers high over the ground), a `tow` a surface lift
+ * (a haul rope on low poles: drag lift, T-bar, J-bar, platter, rope tow), and a `carpet` a magic
+ * carpet, a conveyor belt on the ground with no cable or pylon. Any other value (a zip line, a goods
+ * lift, an untyped `yes`) is not drawn.
+ */
+export const LIFT_SHAPES = {
+  chair_lift: "ropeway",
+  gondola: "ropeway",
+  cable_car: "ropeway",
+  mixed_lift: "ropeway",
+  drag_lift: "tow",
+  "t-bar": "tow",
+  "j-bar": "tow",
+  platter: "tow",
+  rope_tow: "tow",
+  magic_carpet: "carpet",
+} as const
+/** An aerialway kind the map draws. */
+export type LiftKind = keyof typeof LIFT_SHAPES
+
+const liftKinds: ReadonlySet<string> = new Set(Object.keys(LIFT_SHAPES))
+/** Whether `kind` is one of `LIFT_SHAPES`'. */
+export const isLiftKind = (kind: string): kind is LiftKind => liftKinds.has(kind)
+
 /** The woods, where the trees grow: broadleaf (`forest`, OSM's and the UCS's), and the UCS's conifer and mixed woods. */
 export const WOODS = ["forest", "conifer", "mixed"] as const satisfies ReadonlyArray<AreaKind>
 /** A kind of wood. */
