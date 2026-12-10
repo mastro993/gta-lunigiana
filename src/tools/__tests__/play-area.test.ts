@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { hash01, r1, type V } from "../geometry.ts"
+import { clipRing, hash01, type P, r1, type V } from "../geometry.ts"
 import {
   OUTLINE,
   clipBeyond,
@@ -27,7 +27,7 @@ const part = (rects: ReadonlyArray<Rect>, mask?: ReadonlyArray<number>): Part =>
 const L = [part([[0, 0, 200, 100]]), part([[0, 100, 100, 300]])]
 const L_RING = [0, 0, 200, 0, 200, 100, 100, 100, 100, 300, 0, 300]
 
-/** Lucido's rectangle, the region's first part, and Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's, Comano's and the coast's masks, the parts round it. */
+/** Lucido's rectangle, the region's first part, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks, Pontremoli's rectangle and the coast's mask, the parts round it. */
 const LUCIDO = partOf("lucido"),
   FIVIZZANO = partOf("fivizzano"),
   FOSDINOVO = partOf("fosdinovo"),
@@ -35,6 +35,7 @@ const LUCIDO = partOf("lucido"),
   SARZANA = partOf("sarzana"),
   BAGNONE = partOf("bagnone"),
   COMANO = partOf("comano"),
+  PONTREMOLI = partOf("pontremoli"),
   COAST = partOf("coast")
 const [LX0, LY0, LX1, LY1] = LUCIDO.rects[0]!
 
@@ -50,7 +51,7 @@ test("one rectangle's outline runs S, E, N, W from its south-west corner: lucido
   assert.deepEqual(outlineOf([LUCIDO]), [[LX0, LY0, LX1, LY0, LX1, LY1, LX0, LY1]])
 })
 
-test("the region's outline is one ring round lucido's rectangle and Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's, Comano's and the coast's masks, from the coast's south-west corner", () => {
+test("the region's outline is one ring round lucido's rectangle, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks, Pontremoli's rectangle and the coast's mask, from the coast's south-west corner", () => {
   assert.deepEqual(OUTLINE, outlineOf(PARTS))
   assert.equal(OUTLINE.length, 1)
   const ring = OUTLINE[0]!
@@ -58,9 +59,15 @@ test("the region's outline is one ring round lucido's rectangle and Fivizzano's,
   // up the Parmignola's perpendicular (−10314.5, −15000), the lowest and westernmost vertex of all.
   const [cx0, cy0] = COAST.rects[0]!
   assert.deepEqual(ring.slice(0, 4), [cx0, cy0, -10314.5, cy0])
-  // The parts meet along their seams alone but for the coast's rectangle over Sarzana's, x
-  // −15000…−11500 by y −8500…−6100 (3.5 × 2.4 km, both masks hold it whole), counted in both: the
-  // union's area is theirs summed less it (838.84 − 8.40 = 830.44 km²).
+  // The parts meet along their seams alone but for two overlaps, counted in both: the coast's
+  // rectangle over Sarzana's, x −15000…−11500 by y −8500…−6100 (3.5 × 2.4 km, both masks hold it
+  // whole), and Pontremoli's rectangle over Aulla's mask at y 11900…13000 (9.46 km²). The union's
+  // area is theirs summed less both: within 2 m², as the outline puts the points where Aulla's mask
+  // crosses y 11900 on 0.1 m and the clip does not (1.05 m² between them).
+  const pairs: Array<P> = []
+  for (let i = 0; i < AULLA.mask!.length; i += 2) pairs.push([AULLA.mask![i]!, AULLA.mask![i + 1]!])
+  const overlap = clipRing(pairs, PONTREMOLI.rects[0]!).flat()
+  assert.ok(areaOf(overlap) > 9e6, "Aulla's mask and Pontremoli's rectangle overlap")
   assert.ok(
     Math.abs(
       areaOf(ring) -
@@ -71,9 +78,11 @@ test("the region's outline is one ring round lucido's rectangle and Fivizzano's,
         areaOf(SARZANA.mask!) -
         areaOf(BAGNONE.mask!) -
         areaOf(COMANO.mask!) -
+        areaOf(rectRing(PONTREMOLI.rects[0]!)) -
         areaOf(COAST.mask!) +
+        areaOf(overlap) +
         3500 * 2400,
-    ) < 1,
+    ) < 2,
   )
 })
 

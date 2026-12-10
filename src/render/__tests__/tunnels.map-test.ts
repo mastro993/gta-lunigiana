@@ -48,8 +48,18 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // (-2122, 18198) (way 80936380), the only road tunnel; 4 building passages, two of Prota's
   // (699089029, 699089032), Crespiano's (700792671) and Castello's path (1154306776); and a path at
   // layer -1 under Cattognana's houses (1162993762). Of their ends 4 are mouths, the SS665's 2
-  // portals and 2 housed; the rest end on another way in the bore (tunnels 400 -> 406, passages 149 -> 153, metres 10640 -> 10718, walls 30408 -> 30560, mouths 457
-  // -> 461, portals 42 -> 44, housed 124 -> 126).
+  // portals and 2 housed; the rest end on another way in the bore (on Bagnone's totals: tunnels 400 -> 406, passages 149 -> 153, metres 10640 -> 10718, walls
+  // 30408 -> 30560, mouths 457 -> 461, portals 42 -> 44, housed 124 -> 126).
+  // Pontremoli's part (issue #24) brought 97 tunnels, 42 of them passages, 2570 m and 102 mouths: 32
+  // portals more, 7 head walls, 1 buried, 10 housed, 47 low and 5 crowded (looked at drawn in the
+  // browser at 8 texels a metre): head walls under the A15's embankment for a secondary road's bore at
+  // (-18868, 21492) and Via Casello's at (-17415, 19770); portals on the paths' tunnels by Cavezzana
+  // Gordana (x -23800...-23000, y 22800...22900) and on a track's at (-20757, 23095); the SS62's three
+  // ways under the station's tracks, about 220 m, whose ends meet inside the bore (no mouth at the
+  // joints), crowded at the north mouth (-19621, 24416) and open at the south one (-19673, 24212),
+  // where an unclassified road at grade stands 8 m over the bore 3 m past its face; and the passages
+  // under the old towns' houses. The A15's tunnels that end on the box's north edge, y 26000, have no
+  // mouth there (a line runs on past the play area's edge).
   // The coast's part (issue #21) brought 46 tunnels, 619 m (drawn and looked at in the browser, 2026-12-09:
   // the head walls at (-11152, -10020) and (-8005, -11980) square on the A12's embankment, the crowded
   // mouth at (-9368, -9428), the low one at Luni's subway (-9083, -9689), a house-covered one at
@@ -66,16 +76,16 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // over the A15 stood 5.6 m low (the motorway pass fitted the longer A12 first, road-levels.ts's
   // `unmet`), is a portal as before the part (portals 44, heads 44 + 14). The walls grow by 1287 triangles.
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 452,
-    passages: 179,
-    metres: 11337,
-    walls: 31847,
-    mouths: 501,
-    portals: 44,
-    heads: 58,
-    buried: 2,
-    housed: 134,
-    low: 238,
-    crowded: 25,
+    tunnels: 549,
+    passages: 221,
+    metres: 13906,
+    walls: 39282,
+    mouths: 603,
+    portals: 76,
+    heads: 65,
+    buried: 3,
+    housed: 144,
+    low: 285,
+    crowded: 30,
   })
 })

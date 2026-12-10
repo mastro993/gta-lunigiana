@@ -206,6 +206,25 @@ test("roadLevels: a path's bridge ending on a road's deck of its OSM level takes
   assert.equal(deckUnder(sidewalk.pts[0]!, { ...sidewalk, layer: 2 }, true), 110)
 })
 
+// Regression: Pontremoli's footbridge 697178905 runs along the 5.2 m bridge 81988655 over the Magra,
+// 3.2 m off its centreline, its west end 0.2 m before the deck's start and its east end 3.5 m off it,
+// a few centimetres past the sum of their half-widths (3.35 m): both ends took the ground of the
+// bank, 4 to 6 m under the deck, and the footway leading on from its east end climbed 74%.
+test("roadLevels: a sidewalk drawn as its own bridge ends on its road's deck where it stands within a walker's reach of it, flush with the deck's end or not", () => {
+  const deck = road(32, "tertiary", [v(0, 0), v(100, 0)], { bridge: true, w: 5.2 })
+  const flush = road(33, "path", [v(-0.2, 3.2), v(40, 3.5)], { bridge: true, w: 1.5 })
+  const apart = road(34, "path", [v(-0.2, 5.2), v(40, 5.2)], { bridge: true, w: 1.5 })
+  const { deckUnder } = roadLevels({
+    roads: [deck, flush, apart],
+    ground: () => 100,
+    fitted: (l: Linear) => l === deck,
+    zAt: () => 110,
+  })
+  assert.equal(deckUnder(flush.pts[0]!, flush), 110, "0.2 m before the deck's start")
+  assert.equal(deckUnder(flush.pts[1]!, flush), 110, "3.5 m off the deck's line")
+  assert.equal(deckUnder(apart.pts[0]!, apart), undefined, "5.2 m off it: a footbridge of its own")
+})
+
 // Regression: the SR445's loop at Gassano runs under its own bridge 13.6 m from where it leaves it;
 // one chain held both, so neither was bound and the bridge stood 0.85 m over the loop.
 test("roadLevels: a chain over itself is bound from one natural level, the bridge clear over the road below it", () => {

@@ -308,7 +308,9 @@ const ALONG = 2
  * Pontremolese at (−14178, 11509), held the ground under the line 4.54 m down in its bed, and the
  * Canale del Piccardo, ended 0.45 m off it at (−13423, 9190), stood 0.22 m deep on the rail bed in
  * the 30 years' highest flood. The end's id goes with it: no other line joins there. Throws where
- * the cut runs on past ALONG times the reach: that stream runs along the track, a data error.
+ * the cut runs on past ALONG times the reach: that stream runs along the track, a data error. A stub within reach all along
+ * is dropped (its points emptied), and the line it joined is cut back in its turn: OSM ends the Canale del Pratello at
+ * Filattiera with a 0.6 m way 4.5 m off the track, joined to the stream, which stood 1.2 m under the rail head.
  */
 export const clearOfTrack = (
   water: ReadonlyArray<Crossed>,
@@ -324,27 +326,37 @@ export const clearOfTrack = (
     near.within(p.x, p.y, (_, e2) => (d2 = Math.min(d2, e2)))
     return d2 >= reach * reach
   }
-  const lines = new Map<string, number>()
-  for (const { pts } of water)
-    for (const id of new Set(pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))))
-      lines.set(id, (lines.get(id) ?? 0) + 1)
-  for (const f of water) {
-    const reach = reachOf(f),
-      { pts } = f
-    for (const last of [false, true]) {
-      const end = last ? pts.at(-1)! : pts[0]!
-      if ((end.id !== undefined && lines.get(end.id)! > 1) || clear(end, reach)) continue
-      const line = last ? [...pts].reverse() : [...pts],
-        s = arcLengths(line)
-      let at = STEP_BACK
-      while (at < s.at(-1)! && !clear(pointAt(line, s, at), reach)) at += STEP_BACK
-      if (at > ALONG * reach)
-        throw new Error(`${f.what}: its end runs ${at.toFixed(1)} m along at-grade track`)
-      if (at >= s.at(-1)!) continue // a stub within reach all along: nothing of it is left clear
-      const p = pointAt(line, s, at)
-      const kept = [{ x: p.x, y: p.y }, ...line.slice(s.findIndex((d) => d > at))]
-      pts.splice(0, pts.length, ...(last ? kept.reverse() : kept))
-      report.ends.push({ water: f.what, m: at })
+  // A line cut to nothing leaves its joint a dead end of the line it joined: again, until none is dropped.
+  for (let dropped = true; dropped;) {
+    dropped = false
+    const lines = new Map<string, number>()
+    for (const { pts } of water)
+      for (const id of new Set(pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))))
+        lines.set(id, (lines.get(id) ?? 0) + 1)
+    for (const f of water) {
+      const reach = reachOf(f),
+        { pts } = f
+      for (const last of [false, true]) {
+        if (pts.length === 0) break
+        const end = last ? pts.at(-1)! : pts[0]!
+        if ((end.id !== undefined && lines.get(end.id)! > 1) || clear(end, reach)) continue
+        const line = last ? [...pts].reverse() : [...pts],
+          s = arcLengths(line)
+        let at = STEP_BACK
+        while (at < s.at(-1)! && !clear(pointAt(line, s, at), reach)) at += STEP_BACK
+        if (at > ALONG * reach)
+          throw new Error(`${f.what}: its end runs ${at.toFixed(1)} m along at-grade track`)
+        if (at >= s.at(-1)!) {
+          // A stub within reach all along: nothing of it is left clear, so it goes.
+          pts.length = 0
+          dropped = true
+          continue
+        }
+        const p = pointAt(line, s, at)
+        const kept = [{ x: p.x, y: p.y }, ...line.slice(s.findIndex((d) => d > at))]
+        pts.splice(0, pts.length, ...(last ? kept.reverse() : kept))
+        report.ends.push({ water: f.what, m: at })
+      }
     }
   }
 }

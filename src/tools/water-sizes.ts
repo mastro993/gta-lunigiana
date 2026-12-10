@@ -134,6 +134,26 @@ const ROSARO_WOODED_BELOW = 1026
 const PARMIGNOLA: ReadonlySet<string | undefined> = new Set(["Torrente Parmignola", "Parmignola"])
 
 /**
+ * Mean ground (m) below which a Torrente Gordana way runs in its open gravel bed: halfway between
+ * pontremoli's 788274457 (275.3 m), the last way of its loop with a bed (stations of 15.8, 6.8
+ * and 6.5 m), and 788274458 (277.9 m), the first closed by canopy (3.5 km² there).
+ */
+const GORDANA_BED_BELOW = 276.6
+/**
+ * Mean ground (m) below which a Torrente Caprio way runs in its open gravel bed at its mouth, in
+ * the OSM river polygon there: halfway between pontremoli's 791685039 (173.5 m, 36 km²) and
+ * 791685031 (203.7 m, 31.5 km²), the first of its wooded course.
+ */
+const CAPRIO_MOUTH_BELOW = 188.6
+/**
+ * Mean ground (m) below which a Torrente Teglia way is a wooded torrent (7-16 km²): halfway between
+ * pontremoli's 793968760 (331.9 m), where its stem turns up towards the Bacino della Rocchetta, and
+ * 793968752 (350.7 m, 55 m long), its last way before the lake's tail (352.9 m); above, in the
+ * lake's own water and the head's 0.5-3.6 km², it is a named stream.
+ */
+const TEGLIA_WOODED_BELOW = 341.3
+
+/**
  * Water width, gravel-bed half-width and depth, m, from the way's name, kind, mean ground `z`
  * (LiDAR, over its vertices) and the km of watercourse draining into it, `upstream` (`upstreamKm`;
  * the Taverone's alone reads it). The rivers are measured on the 2010 orthophoto: the Aulella runs in
@@ -204,6 +224,21 @@ const PARMIGNOLA: ReadonlySet<string | undefined> = new Set(["Torrente Parmignol
  * 5-13 km² show 6-8 m of bed (median 8) in the canopy's gaps at 3 of 7 sections and a 28 m gravel
  * bar at a fourth, over a LiDAR floor of 15 m (median, 21 stations at 700-1,000 m); its heads of
  * 1.4-3.4 km² above show 5 m at one of 5 sections over a floor of 10 m (13): a named stream's.
+ * In Pontremoli's part (issue #24) the 2010 orthophoto is read in sections across each line (the
+ * gravel's span, 90 m across at most, the water inside it where it shows): the Gordana's open bed is
+ * 5.5-26 m (median 13, 18 of 20 sections; the 2 others lie under canopy) from the Magra up to its
+ * loop west of Pontremoli (x -22900...-22400), the Rosaro's class; the Verde's is 1.8-47 m beside
+ * one of 80 m at (-21393, 25260) (median 13, 19 of 21 sections) all its course on the map, the same;
+ * the Caprio's at its mouth, in its river polygon, 15 and 21 m (2 of 3 sections), the same. The
+ * Caprio above it (10-31 km²) and the Teglia (7-16 km² to the Bacino della Rocchetta) are wooded
+ * torrents as the Pesciola's: of the Teglia's 27 sections 6 stand in a canopy gap, showing 1.8-12.5
+ * m of gravel (median 5.7), and of the Caprio's 16 one shows 3.8 m. The Monia (2.6-11.5 km²) keeps
+ * a named stream's 4 m: of 21 sections one shows a bed, on the Magra's gravel at its mouth; the
+ * Magriola's one way, 193 m at the part's north edge, runs on the Magra's own gravel (8-31 m of it,
+ * 3 sections) and keeps it too. The Fiume Magra is one way across the whole part, so one mean
+ * ground and one pair: its 25 m of water stands as before and its bed is the OSM river polygon's,
+ * which stops at y 24709, 1.3 km short of the part's north edge; the orthophoto's gravel is 10-15
+ * m wide at Pontremoli's old town and over 100 m from Groppoli to Villafranca (17 sections).
  */
 export const waterSize = (
   name: string | undefined,
@@ -224,6 +259,9 @@ export const waterSize = (
   if (
     (name === "Torrente Rosaro" && kind === "river") ||
     (name === "Torrente Taverone" && upstream >= TAVERONE_BED_NETWORK) ||
+    name === "Torrente Verde" ||
+    (name === "Torrente Gordana" && z < GORDANA_BED_BELOW) ||
+    (name === "Torrente Caprio" && z < CAPRIO_MOUTH_BELOW) ||
     (name === "Torrente Bardine" && z < BARDINE_BED_BELOW) ||
     (name === "Torrente Bardinello" && z < BARDINELLO_BED_BELOW)
   )
@@ -245,7 +283,9 @@ export const waterSize = (
     name === "Durasca" ||
     (name === "Torrente Bagnone" && z < BAGNONE_WOODED_BELOW) ||
     (name === "Torrente Redivalle" && z < REDIVALLE_WOODED_BELOW) ||
-    (name === "Torrente Acquetta" && z < ACQUETTA_WOODED_BELOW)
+    (name === "Torrente Acquetta" && z < ACQUETTA_WOODED_BELOW) ||
+    (name === "Torrente Teglia" && z < TEGLIA_WOODED_BELOW) ||
+    name === "Torrente Caprio"
   // A `waterway=canal` on the plain (PLAIN, the Luni plain's 0-5 m, issue #21) is 4 m between its
   // banks on the NC5 (median of 360 sections along 37 ways, 2.8-7.2 m between the 10th and the 90th
   // percentile), where a ditch there, whose channel the NC5 draws at half its sections, keeps the

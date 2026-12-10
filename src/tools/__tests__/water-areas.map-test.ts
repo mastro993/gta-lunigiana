@@ -13,9 +13,9 @@ import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { BLEND, coreHalf } from "../grid-claims.ts"
 import { listedNodes } from "../grid-tiles.ts"
 import { type JoinedMap, wholeMap } from "../map-file.ts"
-import { inRects, PARTS } from "../region.ts"
+import { inRects, PARTS, REGION } from "../region.ts"
 import { LINE_TOL } from "../water.ts"
-import { checkSeaUnderZero } from "./sea-checks.ts"
+import { checkSeaUnderZero, shoreEdges } from "./sea-checks.ts"
 
 /**
  * Each map, and the lakes in it the terrain reads no hollow under (a point inside each). A lake every
@@ -412,12 +412,15 @@ for (const [name, map, dry] of MAPS) {
 // by coast-sea.map-test.ts, which holds its floor on the isobaths.
 test("the sea, Lunigiana: every node of its areas stands under 0 m but where the shore holds it", () => {
   const lunigiana = MAPS[0]![1]
-  const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana)
-  // 1,876,357 sea nodes, 1,518 at the coastline, 1,565 raised (measured 2026-12-09): the Gulf's
-  // corner had 276,387, 683 and 45 (2026-11-21), the coast's nine tiles have 695,905, 281 and 333,
-  // and the rest is the sea of the coast's part beyond them.
+  const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana, shoreEdges(REGION))
+  // 2,082,674 sea nodes, 1,939 at the coastline, 2,995 raised (measured 2026-12-10): the Gulf's
+  // corner had 276,387, 683 and 45 (2026-11-21); Pontremoli's part grows the box 1.6 km west, over La
+  // Spezia's harbour, whose breakwaters and piers raise 924 of them, each to its top inside its area
+  // as checked above, and 506 more where the coast's extract holds the harbour's strip of Sarzana's
+  // tile −12_−5 south of y −8500; the coast's nine tiles have 695,905, 281 and 333, and the rest is
+  // the sea of the coast's part beyond them.
   assert.ok(
-    nodes > 1_800_000 && atCoast <= 1600 && tops <= 1700,
+    nodes > 2_000_000 && atCoast <= 2100 && tops <= 3100,
     `${nodes} sea nodes, ${atCoast} at the coastline, ${tops} raised`,
   )
 })

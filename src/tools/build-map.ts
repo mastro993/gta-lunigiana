@@ -30,10 +30,6 @@ if (REGION.ownTerrain && !REGION.ownOsm)
   throw new Error(
     `--region ${REGION.key} has terrain of its own and no OSM, and builds no map: its map tests read its inputs (terrain-seams.map-test.ts, and sarzana.map-test.ts Liguria's)`,
   )
-if (REGION.ownBuildings)
-  throw new Error(
-    `--region ${REGION.key} has buildings alone and builds no map: pontremoli.map-test.ts reads them`,
-  )
 // The JS heap grows by a fifth of what a full collection leaves before the next one, not by V8's
 // own factor (up to fourfold): the garbage of a stage's short-lived indexes and fields took the
 // heap, and the resident set with it, 0.6-0.9 GB past what was live (docs/map.md, "Pipeline").
@@ -44,11 +40,15 @@ if (REGION.ownBuildings)
 // keeps the last 64 or so freed blocks of a megabyte or more resident): 0.5 GB of the peak (docs/map.md).
 setFlagsFromString("--heap-growing-percent=20")
 const t0 = performance.now()
-// Each stage's end: seconds from the start and the process's resident memory then.
-const lap = (label: string) =>
+// Each stage's end: seconds from the start and the process's resident memory then, and a full
+// collection (`collect`): the stage's arrays go back to the system before the next stage's stand
+// beside them, not when the heap next grows by a fifth.
+const lap = (label: string) => {
   console.log(
     `${label.padEnd(10)} ${((performance.now() - t0) / 1000).toFixed(2).padStart(6)} s ${(process.memoryUsage.rss() / 1e6).toFixed(0).padStart(5)} MB`,
   )
+  collect()
+}
 
 /**
  * The sources and the terrain's profiles on them. The DTM (`dem`), which only these two read, lives
@@ -97,9 +97,10 @@ const assembled = async () => {
       lines: world.lines,
       platforms: world.platforms,
       clear: world.clearReport,
+      offTrack: src.offTrack,
       blockedCells: world.blockedCells,
       shoreWalls: built.walls.shore.length / 4,
-      trees: built.trees.length / 3,
+      trees: built.trees.reduce((n, part) => n + part.ids.length, 0),
     },
   }
 }
@@ -184,6 +185,10 @@ console.log({
     roadName: (i) => map.roads[i]!.name ?? String(map.roads[i]!.id),
     roadId: (i) => map.roads[i]!.id,
   }),
+  // the roads moved off the track beside them (road-off-track.ts): OSM id, how far and where it stood
+  offTrack: report.offTrack.map(
+    (m) => `${m.road}: ${m.moved.toFixed(2)} m from (${m.at.map((v) => v.toFixed(0)).join(", ")})`,
+  ),
   // the terrain lowered under the bridges' decks (deck-ground.ts): nodes, and the deepest cut, m
   decks: { nodes: report.decks.nodes, deepest: +report.decks.deepest.toFixed(2) },
   // the bridges' parapets (parapets.ts): their walls, and the bridges whose parapets close over a road on another level

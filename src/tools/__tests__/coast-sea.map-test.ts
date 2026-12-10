@@ -28,7 +28,7 @@ const ROOT = join(import.meta.dirname, "../../..")
 const ISOBATHS = join(ROOT, ligDir(PARTS.find((part) => part.key === "coast")!), "isobaths.json.gz")
 
 test("the sea: every node of its areas stands under 0 m, but at the coastline (no cut along a tile's side or the map's bounds), where the beach face rounds to 0 m, and where a breakwater, a groyne or a pier's area raises it to its top (the islets are holes in it)", () => {
-  const { nodes, atCoast, tops } = checkSeaUnderZero(WHOLE)
+  const { nodes, atCoast, tops } = checkSeaUnderZero(WHOLE, coastline(WHOLE))
   // 695,905 sea nodes, 281 at the coastline, 333 raised (measured 2026-12-09)
   assert.ok(nodes > 600_000, `${nodes} sea nodes`)
   assert.ok(tops > 300 && atCoast <= 300, `${tops} raised, ${atCoast} at the coastline`)

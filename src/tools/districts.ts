@@ -33,7 +33,9 @@ const MONZONE: ReadonlyArray<District> = [
  * localities and ridges centred by hand on the slope they name. None overlaps a village disc but
  * Passo dei Carpinelli, inside Casone Carpinelli's, kept small enough to take none of its
  * buildings: the pass names its own district (issue #17); the Fortezza della Brunella, inside
- * Aulla's town disc (issue #19), and the Fortezza di Sarzanello, inside Sarzana's (issue #20); and
+ * Aulla's town disc (issue #19), the Fortezza di Sarzanello, inside Sarzana's (issue #20), and the
+ * Pieve di Sorano and the Castello di Rocca Sigillina, inside Filattiera's and the hamlet's
+ * (issue #24); and
  * three the villages' larger discs reach since their cap went from 400 to 600 m (the user's choice,
  * issue #20), the overlap named by the nearest rim: Foce del Cucco's by Monte Carboli's 63 m,
  * Castello di Bigliolo's by Fertigliana's 89 m and Sarzanello's by Bradia's 68 m (map.map-test.ts
@@ -151,6 +153,18 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Punta Buffanaro", x: 3465, y: 18358.7, r: 90 }, // peak 2452170908 (the terrain 1866.5 m): the 60 m is out in 68-218 m, median 88
   { name: "Lago Paduli", x: 634.5, y: 20364, r: 620 }, // relation 1363347, the Lagastrello reservoir (1149.7 m): the smallest disc holding its ring's 371 vertices (the box's centre, (662, 20365), holds them in 631 m); its south shore overlaps Lagastrello's disc, the nodes 545 m apart, and names 11 buildings and 4 parked spots no village's disc holds (the dam's and the shore's, Lagastrello's rim before), none of the hamlet's
   { name: "Castello di Comano", x: 731.9, y: 15019.5, r: 130 }, // ruins 10693962691, OSM's only element: it maps no historic=castle, and the issue's (792, 15179) is the hamlet Castello's node, 171 m north; the ring of walls on its own knoll (out to 51 m on the 2023 orthophoto) with its round tower, inside Castello's disc (300 m) and Croce's (340 m from its node, 560 m), as the Brunella in Aulla's. districtAt names a point by its distance over each disc's radius, so the radius is the smallest 10 m at which every point 51 m out scores under both hamlets', not the ring's own: toward Castello's node 51/130 = 0.39 against 120/300 = 0.40 (128 m the least), toward Croce's 0.39 against 289/560 = 0.52 (at 60 m only the inner 29-43 m named it). It names the hill, the round tower, the ruin and the ring's three wall towers (5 buildings), the hamlet keeping its houses, the nearest 66 m off (no house moves up to 180 m)
+  // Pontremoli's part (#24): the two peaks on their OSM nodes, each radius the median, to 10 m, over
+  // 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m above or
+  // below the node, as Bagnone's; neither reaches a village's disc, their nearest, Ara del Cerro's
+  // and Soglio's, ending 786 and 809 m off their rims. The Pieve di Sorano and the Castello di Rocca
+  // Sigillina stand inside their villages' discs and name their own sites (the user's choice, issue
+  // #24), as the Fortezza di Sarzanello does in Sarzana's: each disc is centred on its monument's
+  // grounds and holds them with 5 m to spare, and by `districtAt`'s relative distance names what
+  // stands within it, leaving the village the rest.
+  { name: "Costa Ali", x: -24195.9, y: 12497.2, r: 150 }, // peak 9516586063 (1163 m; the terrain 1160): the 60 m is out in 95-305 m, median 148
+  { name: "Monte Burello", x: -24142.3, y: 20876.6, r: 170 }, // peak 2570238458 (1102 m; the terrain 1090): the 60 m is out in 87-503 m, median 166
+  { name: "Pieve di Sorano", x: -16014.8, y: 18959.2, r: 50 }, // OSM's Pieve di Santo Stefano (way 699298865, in the issue at (-16031, 18965)) and its walled churchyard, on the centre of the cemetery 255005833: the church's west end 30 m out, the walls 38-44 m; 100 m inside Filattiera's rim, 440 m from its node, so its rim names the pieve and the graves, and the museum 58 m off stays the village's
+  { name: "Castello di Rocca Sigillina", x: -13904.5, y: 22791.8, r: 30 }, // the centre of the box of way 699299994 (the castle's unroofed walls, in the issue at (-13898, 22798)) and the ruin on its knoll (way -284275296537662), their corners 25.1 m out; 200 m inside the hamlet Rocca Sigillina's rim, 120 m from its node, the nearest house 42 m off stays the hamlet's
   // The coast (#13, #21): the Magra's mouth and the headland of Punta Bianca, which no village names,
   // the Roman city of Luni and Monte Bandita. Bocca di Magra, Fiumaretta, Marinella di Sarzana,
   // Montemarcello and Luni Mare are OSM villages, with discs of their own, and the Roman villa, the

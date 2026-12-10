@@ -14,6 +14,11 @@ export const ARCH = 1.2
 const FOOTPRINT_RES = 0.2
 /** How far a traced footprint's outline may stray from its raster, m (`simplifyLoop`'s tolerance). */
 const TRACE_TOL = 0.15
+/**
+ * How much farther apart than the corridor cut between them two pieces of a clipped footprint may
+ * lie, m: a raster cell, and the trace's tolerance on either side.
+ */
+export const CUT_SLACK = FOOTPRINT_RES + 2 * TRACE_TOL
 /** Smallest piece of a clipped footprint kept, m². */
 const MIN_PIECE = 4
 /** The kerb either side of a bore's carriageway, m, as its walls are drawn (`boreOf` in src/render/bores.ts). */
@@ -26,12 +31,30 @@ const SPAN = 2 * ONE_LEVEL - 1
 /** How far apart the ground is read along such a wall, m. */
 const ALONG = 0.5
 
+/** A road as its corridor reads it: the build's or the shipped map's. */
+interface CorridorRoad {
+  readonly cls: string
+  readonly w: number
+  readonly ramp?: boolean
+  readonly bridge?: boolean
+  readonly tunnel?: boolean
+}
+
 /**
  * Roads that clip the footprints they cross (`clipBuildings`): drivable, not tunnels. OSM and the
  * CTR disagree by a metre or two, and none of these is tagged as a passage, so the house gives way.
  * The rest (tunnels, paths and steps under arches) only open a corridor in the walls.
  */
-const clips = (r: RoadF) => isDrivable(r.cls) && r.tunnel !== true
+export const clips = (r: CorridorRoad): boolean => isDrivable(r.cls) && r.tunnel !== true
+
+/**
+ * Half-width of road `r`'s corridor (`corridors`), m: min(w/2, ARCH), but a motor road's whole w/2,
+ * as no arch spans a motorway's or trunk road's tunnel, and a deck's that clips (`clips`), as no
+ * house stands on a bridge: a footprint reaching into its carriageway stands under it or beside it,
+ * and gives way as at grade.
+ */
+export const corridorHalf = (r: CorridorRoad): number =>
+  isMotorRoad(r) || (r.bridge === true && clips(r)) ? r.w / 2 : Math.min(r.w / 2, ARCH)
 
 /**
  * A centreline segment (ax, ay, bx, by), its corridor half-width, and for a road tunnel's bore (no
@@ -41,10 +64,8 @@ const clips = (r: RoadF) => isDrivable(r.cls) && r.tunnel !== true
 type Cut = readonly [number, number, number, number, number, number, number]
 
 /**
- * The corridor of every centreline segment of the `roads` that `keep`, min(w/2, ARCH) m half-width,
- * indexed by its box: a motor road's whole w/2, as no arch spans a motorway's or trunk road's
- * tunnel, and a deck's that clips (`clips`), as no house stands on a bridge: a footprint reaching
- * into its carriageway stands under it or beside it, and gives way as at grade. With `bores`, a
+ * The corridor of every centreline segment of the `roads` that `keep`, `corridorHalf` m half-width,
+ * indexed by its box. With `bores`, a
  * tunnel's, but a building passage's, carries its road's index and clear height (its `maxheight`,
  * else UNDERPASS), which `byLevel` reads.
  */
@@ -59,7 +80,7 @@ const corridors = (roads: ReadonlyArray<RoadF>, keep: (r: RoadF) => boolean, bor
         r.pts[k]!.y,
         r.pts[k + 1]!.x,
         r.pts[k + 1]!.y,
-        isMotorRoad(r) || (r.bridge === true && clips(r)) ? r.w / 2 : Math.min(r.w / 2, ARCH),
+        corridorHalf(r),
         bore ? i : -1,
         bore ? (r.maxheight ?? UNDERPASS) : Number.NaN,
       ])

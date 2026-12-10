@@ -10,7 +10,6 @@ import {
   type Rect,
   checkMask,
   dtmDir,
-  surveyDir,
   inRects,
   ligDir,
   mapDir,
@@ -53,9 +52,9 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
   }
   const lunigiana = regionFromArgs([])
   assert.equal(lunigiana.parts, PARTS)
-  // Sarzana's rectangle to the west, the coast's to the south (its sea down to y −15000, 6.5 km
-  // below Sarzana's), Bagnone's to the north, Magliano's to the east
-  assert.deepEqual(lunigiana.bounds, { minX: -23100, minY: -15000, maxX: 10600, maxY: 26000 })
+  // Pontremoli's rectangle to the west, the coast's to the south (its sea down to y −15000, 6.5 km
+  // below Sarzana's), Bagnone's and Pontremoli's to the north, Magliano's to the east
+  assert.deepEqual(lunigiana.bounds, { minX: -24700, minY: -15000, maxX: 10600, maxY: 26000 })
   // One notch: ground in the box no part's rectangle holds, south of lucido and Fosdinovo and east
   // of lucido (Sarzana's part filled the one west of Fosdinovo, the coast's the one south of it)
   const rects = PARTS.flatMap((p) => p.rects)
@@ -66,20 +65,20 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
 
 test("a region's tiles are those its parts' rectangles meet, and its tree anchor is its first part's south-west corner", () => {
   const keys = (id: string) => regionFromArgs(["--region", id]).tiles.map(({ i, j }) => `${i}_${j}`)
-  // Lunigiana's 276 of the box's 378 (i −12…5, j −8…12), south to north, then west to east: the
+  // Lunigiana's 314 of the box's 399 (i −13…5, j −8…12), south to north, then west to east: the
   // coast's i −8…−3 for j −8…−6 (18 tiles: the sea and the shore south of Sarzana's), then
   // Sarzana's i −12…−6 from j −5 with the coast's i −5…−3 on j −5, then Fosdinovo's i −6…−3 and
-  // lucido's i −2…2 from j −4, then the whole rows j 1…6, Aulla's rectangle's i −12…−3 and
-  // Fivizzano's i −3…5 from y 3900, where they meet Sarzana's, Fosdinovo's and lucido's, then
-  // Bagnone's i −7…−3 for j 7…12 and Comano's i −2…4 for j 7…11. Its notches, the 102 tiles no
-  // rectangle meets: i −12…−9 for j −8…−6, west of the coast, i −5…5 for j −5 less the coast's
-  // i −5…−3 and i −2…5 on j −5 (south of Fosdinovo and lucido), i 3…5 for j −8…0, east of the
-  // coast and lucido, i −12…−8 for j 7…12, west of Bagnone, i 5 for j 7…11, east of Comano, and i
-  // −2…5 for j 12, north of it.
+  // lucido's i −2…2 from j −4, then the rows j 1…4 from i −12, Aulla's rectangle's i −12…−3 and
+  // Fivizzano's i −3…5 from y 3900, where they meet Sarzana's, Fosdinovo's and lucido's, the whole
+  // rows j 5 and 6, where Pontremoli's rectangle from y 11900 adds i −13, then Pontremoli's i −13…−7
+  // and Bagnone's i −7…−3 for j 7…12 and Comano's i −2…4 for j 7…11. Its notches, the 85 tiles no
+  // rectangle meets: i −13…−9 for j −8…−6, west of the coast, i −13 for j −5…4, west of Sarzana and
+  // Aulla, i −2…5 for j −8…−5, east of the coast and south of Fosdinovo and lucido, i 3…5 for j
+  // −4…0, east of lucido, i 5 for j 7…11, east of Comano, and i −2…5 for j 12, north of it.
   const lunigiana = keys("lunigiana")
   const { i0, i1, j0, j1 } = tileRange(regionFromArgs([]).bounds)
-  assert.deepEqual([i0, i1, j0, j1], [-12, 5, -8, 12])
-  assert.equal(lunigiana.length, 276)
+  assert.deepEqual([i0, i1, j0, j1], [-13, 5, -8, 12])
+  assert.equal(lunigiana.length, 314)
   assert.deepEqual(lunigiana.slice(0, 8), [
     "-8_-8",
     "-7_-8",
@@ -98,11 +97,13 @@ test("a region's tiles are those its parts' rectangles meet, and its tree anchor
       assert.equal(
         lunigiana.includes(`${i}_${j}`),
         j >= 7
-          ? (i >= -7 && i <= -3) || (j <= 11 && i >= -2 && i <= 4)
-          : j >= 1 ||
-              (j >= -4 && i <= 2) ||
-              (j >= -5 && i <= -3) ||
-              (j <= -6 && i >= -8 && i <= -3),
+          ? i <= -3 || (j <= 11 && i >= -2 && i <= 4)
+          : j >= 5 ||
+              (i >= -12 &&
+                (j >= 1 ||
+                  (j >= -4 && i <= 2) ||
+                  (j >= -5 && i <= -3) ||
+                  (j <= -6 && i >= -8 && i <= -3))),
         `${i}_${j}`,
       )
   assert.deepEqual(keys("cesena"), ["-1_-1", "0_-1", "-1_0", "0_0"])
@@ -178,33 +179,13 @@ test("ligDir is a part's folder under data/raw/lig: Sarzana's, the part with mos
   assert.equal(ligDir(partOf("lucido")), "data/raw/lig/lucido")
 })
 
-test("pontremoli-town: one part, 1.6 × 1.6 km round Pontremoli's town, the one region with buildings of its own", () => {
-  const town = regionFromArgs(["--region", "pontremoli-town"])
-  assert.ok(town.ownBuildings && !town.ownTerrain && town.test)
-  assert.deepEqual(
-    town.parts.map((p) => [p.key, p.rects, p.mask]),
-    [["pontremoli-town", [[-20700, 23100, -19100, 24700]], undefined]],
-  )
-  for (const key of ["lunigiana", "cesena", "lunigiana-l", "lunigiana-3x"])
-    assert.ok(!regionFromArgs(["--region", key]).ownBuildings, key)
-})
-
 test("ucsParts: the parts whose Tuscan land cover a build reads: Lunigiana's, for the test regions built from its inputs", () => {
   assert.deepEqual(ucsParts(regionFromArgs([])), PARTS)
   assert.deepEqual(ucsParts(regionFromArgs(["--region", "lunigiana-l"])), PARTS)
 })
 
-test("surveyDir is a region's own folder when it has buildings of its own, else Lunigiana's", () => {
-  assert.equal(
-    surveyDir(regionFromArgs(["--region", "pontremoli-town"])),
-    "data/raw/rt/pontremoli-town",
-  )
-  for (const key of ["lunigiana", "lunigiana-l"])
-    assert.equal(surveyDir(regionFromArgs(["--region", key])), "data/raw/rt", key)
-})
-
 test("dtmDir is Lunigiana's folder for every region today: none has terrain of its own", () => {
-  for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x", "pontremoli-town"])
+  for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
     assert.equal(dtmDir(regionFromArgs(["--region", key])), "data/raw/rt", key)
 })
 
@@ -219,14 +200,12 @@ test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every ext
     "data/raw/osm/sarzana.osm.gz",
     "data/raw/osm/bagnone.osm.gz",
     "data/raw/osm/comano.osm.gz",
+    "data/raw/osm/pontremoli.osm.gz",
     "data/raw/osm/coast.osm.gz",
   ])
-  // A test region is built from Lunigiana's inputs, its OSM included, but for its own buildings.
+  // A test region is built from Lunigiana's inputs, its OSM included, but for OSM of its own (`ownOsm`).
   for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
     assert.deepEqual(osmFiles(regionFromArgs(["--region", key])), lunigiana, key)
-  assert.deepEqual(osmFiles(regionFromArgs(["--region", "pontremoli-town"])), [
-    "data/raw/osm/pontremoli-town.osm.gz",
-  ])
   assert.deepEqual(osmFiles(regionFromArgs(["--region", "cesena"])), ["data/raw/osm/cesena.osm.gz"])
 })
 

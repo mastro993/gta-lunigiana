@@ -448,9 +448,10 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
   }
   /**
    * The level of a fitted road's bridge of `piece`'s OSM level (of any, with `anyLevel`) that `v`,
-   * an end of `piece` (a path's or steps' bridge), stands on: abeam of its deck, their carriageways
-   * overlapping; undefined where none. A sidewalk drawn as its own bridge beside its road's ends on
-   * the road's deck.
+   * an end of `piece` (a path's or steps' bridge), stands on: within a walker's reach of its deck
+   * (`footReach`) and the path's half-width, its end included, as a sidewalk drawn flush with its
+   * road's bridge ends a few centimetres short of it or past it; undefined where none. A sidewalk
+   * drawn as its own bridge beside its road's ends on the road's deck.
    */
   const deckUnder = (v: V, piece: RoadF, anyLevel = false): number | undefined => {
     let level: number | undefined,
@@ -458,12 +459,12 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     roads.forEach((r, i) => {
       if (r === piece || r.bridge !== true || !fitted(r)) return
       if (!anyLevel && levelOf(r) !== levelOf(piece)) return
-      const reach = (r.w + piece.w) / 2,
+      const reach = footReach(r.cls, r.w) + piece.w / 2,
         [x0, y0, x1, y1] = box[i]!
       if (v.x < x0 - reach || v.x > x1 + reach || v.y < y0 - reach || v.y > y1 + reach) return
       const arc = arcLengths(r.pts),
         { d, s } = nearest(r.pts, arc, v.x, v.y)
-      if (d < reach && d < least && s > 0 && s < arc.at(-1)!) [level, least] = [zAt(r, s), d]
+      if (d < reach && d < least) [level, least] = [zAt(r, s), d]
     })
     return level
   }

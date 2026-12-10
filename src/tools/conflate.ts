@@ -29,8 +29,7 @@ import {
   type Line,
   type Sample,
 } from "./rail-match.ts"
-import { clearRoadsOfTrack } from "./rail-roads.ts"
-import { roundCorners, smoothGap } from "./rail-smooth.ts"
+import { easeBends, roundCorners, smoothGap } from "./rail-smooth.ts"
 import {
   clearOfTrack,
   cutAtBridges,
@@ -374,6 +373,8 @@ export const conflateRail = (
       if (k > 0 && b < samples.length) smoothGap(items, (k - 1) * h, b * h, moves, KEEP)
       k = b
     }
+    // OSM's own vertices no survey guides, bent tighter than the lines allow (a tunnel the sheets leave out), are eased.
+    easeBends(items, (v) => free.has(v), moves, KEEP)
     let line: Array<V> = items.map((it) => it.v)
     const ided = line.filter((v) => v.id !== undefined)
     line = line.filter(
@@ -594,25 +595,16 @@ export const conflateRail = (
     tracks.filter((t) => t.bridge !== true && t.tunnel !== true).map((t) => t.pts),
     spanReport,
   )
-  const placed = osmRoads.map((r, k) => ({
+  const roads = osmRoads.map((r, k) => ({
     ...r,
     pts: roadPts[k]!.map((v) => (v.id === undefined ? v : (moves.get(v.id) ?? v))),
   }))
-  const railIds = new Set(
-    tracks.flatMap((t) => t.pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))),
-  )
-  const clear = clearRoadsOfTrack(
-    placed,
-    tracks.filter((t) => t.bridge !== true && t.tunnel !== true).map((t) => t.pts),
-    (id) => railIds.has(id) || waterIds.has(id),
-    moves,
-  )
-  const roads = placed.map((r, k) => ({ ...r, pts: clear[k]! }))
   checkCrossings(tracks, roads, ctr.crossings)
   return {
     rail: splitAtJunctions(out, tracks),
     extra: splitAtJunctions(extra.pieces, tracks),
-    water: osmWater.map((w, k) => ({ ...w, pts: waterPts[k]! })),
+    // A stub the track cut to nothing (`clearOfTrack`) is no water.
+    water: osmWater.map((w, k) => ({ ...w, pts: waterPts[k]! })).filter((w) => w.pts.length > 0),
     roads,
     moves,
     report: {

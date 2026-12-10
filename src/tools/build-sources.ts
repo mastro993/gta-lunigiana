@@ -10,11 +10,12 @@ import { join } from "node:path"
 import type { Area, Barrier, District } from "../sim/map/index.ts"
 import { isWaterArea, TILE } from "../sim/map/kinds.ts"
 import { nameFromAddresses } from "./addresses.ts"
+import { lifted } from "./chains.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
-import { collect } from "./collect.ts"
 import { conflateRail } from "./conflate.ts"
 import { readCtrRail, splitIn } from "./ctr-rail.ts"
 import { fitRoads } from "./ctr.ts"
+import { extractCulverts } from "./culverts.ts"
 import { fitDistricts } from "./districts.ts"
 import { type Dem, loadDtm, loadGeoDtm, sourceAreas } from "./dtm.ts"
 import {
@@ -27,15 +28,18 @@ import {
   extractRoads,
   extractWater,
 } from "./features.ts"
-import { centroid, pointInRing, r1, type V } from "./geometry.ts"
+import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
 import { clipBuildings } from "./house-walls.ts"
 import { ligFolders } from "./liguria.ts"
 import { readOsms } from "./osm.ts"
 import { platformLines } from "./platform-lines.ts"
-import { clipBeyond, heldInPlay, inPlay } from "./play-area.ts"
+import { clipBeyond, heldInPlay, inPlay, onOutline } from "./play-area.ts"
 import { underRail } from "./rail-crossings.ts"
 import { routeEnds, trainRoutes } from "./rail-routes.ts"
+import { onLine } from "./railway.ts"
+import { readReach } from "./reach.ts"
 import { REGION, dtmDir, osmFiles, type Rect, ucsFile, ucsParts } from "./region.ts"
+import { moveOffTrack } from "./road-off-track.ts"
 import { seaFloor } from "./sea-floor.ts"
 import { extractShore, holedSea, offBeaches, splitPiers } from "./shore.ts"
 import { NO_SURVEY, readSurveys } from "./surveys.ts"
@@ -64,9 +68,27 @@ const tileBoxes = (): Array<Rect> => {
 /** The features every later phase reads (the DTM apart: only the terrain reads it; and the report's terrain sources). */
 export type Sources = Omit<Awaited<ReturnType<typeof readSources>>, "dem" | "terrainSources">
 
+/**
+ * The uncarved terrain without the source of its cells, and each source's share of the play area
+ * (`sourceAreas`), which is all the codes are read for: it is the first thing read, so the codes
+ * (260 MB of Lunigiana's with Pontremoli's part, a byte a cell) are gone before the OSM extracts
+ * and the surveys fill the heap, not beside them.
+ */
+const readTerrain = async (root: string, lunigiana: boolean) => {
+  const dem = lunigiana
+    ? loadDtm(join(root, dtmDir(REGION)), REGION)
+    : await loadGeoDtm(join(root, "data/raw/cesena/dtm.tif"))
+  return {
+    dem: { at: dem.at, grid: dem.grid } satisfies Dem,
+    terrainSources:
+      dem.source === undefined ? undefined : sourceAreas(dem.source, REGION.bounds, inPlay),
+  }
+}
+
 /** Reads the region's inputs under `root` into features; `lap` marks the end of each stage. */
 export const readSources = async (root: string, lap: (label: string) => void) => {
   const lunigiana = REGION.id === "lunigiana"
+  const { dem, terrainSources } = await readTerrain(root, lunigiana)
   /** Each part's Regione Liguria sources (fetch-lig), where it has some. */
   const lig = ligFolders(root, REGION.parts)
   // Every part's extract, merged by id (fetch-osm writes one a part).
@@ -81,12 +103,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   const coast = coastLines(osm),
     sea = holedSea(seaAreas(coast, tileBoxes()), shore.raised)
   const { survey, ctr2019 } = lunigiana
-    ? readSurveys(join(root, "data/raw/rt"), lig)
+    ? readSurveys(join(root, "data/raw/rt"), lig, undefined, readReach())
     : { survey: NO_SURVEY, ctr2019: NO_SURVEY }
-  collect()
-  const dem = lunigiana
-    ? loadDtm(join(root, dtmDir(REGION)), REGION)
-    : await loadGeoDtm(join(root, "data/raw/cesena/dtm.tif"))
   const ctrRail = lunigiana
     ? readCtrRail(join(root, "data/raw/rt/ctr"))
     : { tracks: [], bridges: [], tunnels: [], platforms: [], crossings: [] }
@@ -156,14 +174,6 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
       areas.filter((a) => isWaterArea(a.kind)),
     ),
   )
-  const { held, beyond: buildingsBeyond } = extractBuildings(osm, survey)
-  const buildings = clipBuildings(held, roads),
-    barriers: Array<Barrier> = openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
-    // Stops and the Equi foot crossing stand where the rail took their nodes.
-    pois = extractPois(osm).map((p) => {
-      const to = p.kind.startsWith("area:") ? undefined : moves.get(String(p.id))
-      return to === undefined ? p : { ...p, x: r1(to.x), y: r1(to.y) }
-    })
   // The platforms: the 2019 CTR's where its sheets map the ground (the only survey whose rail is
   // read), OSM's elsewhere, cut cell by cell at the sheets' edges (Aulla Lunigiana's run 330 m on
   // south of 24C60's, where no 2019 sheet maps the ground); those the play area holds, as one
@@ -183,6 +193,32 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
       leftTo: ctr2019.mapped,
     })),
   ])
+  // A road OSM draws too near the track beside it for a car to pass a train is moved off it, before
+  // anything stands on the road or its terrain is cored (`moveOffTrack`).
+  const allRail = [...rail, ...extra],
+    ends = routeEnds(osm),
+    routes = trainRoutes(osm),
+    running = onLine(
+      allRail.map((r) => ({ r, pts: flatLine(r.pts) })),
+      (x, y) => onOutline(x, y),
+      ends,
+      routes,
+    )
+  const offTrack = moveOffTrack(
+    roads,
+    allRail.filter((r, i) => running[i]! && !lifted(r)),
+    allRail.filter(lifted),
+    platforms.map((p) => p.rings),
+    dem.at,
+  )
+  const { held, beyond: buildingsBeyond } = extractBuildings(osm, survey)
+  const buildings = clipBuildings(held, roads),
+    barriers: Array<Barrier> = openBarriers([...extractBarriers(osm), ...shore.barriers], roads),
+    // Stops and the Equi foot crossing stand where the rail took their nodes.
+    pois = extractPois(osm).map((p) => {
+      const to = p.kind.startsWith("area:") ? undefined : moves.get(String(p.id))
+      return to === undefined ? p : { ...p, x: r1(to.x), y: r1(to.y) }
+    })
   const districts: Array<District> = fitDistricts(osm, buildings)
   // What the map leaves out beyond the play area, in the built terrain's box: the trees keep off its
   // roads (as wide as the surveys map them), water, rail and buildings there as they do in play, and
@@ -194,23 +230,22 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     buildings: buildingsBeyond,
   }
   fitRoads(beyond.roads, survey.roadAreas, survey.mapped)
+  // The culverts left out of the water, which the catchments burn all the same.
+  const culverts = extractCulverts(osm, dem.at, openCulvert)
   lap("features")
   return {
-    /**
-     * The uncarved terrain (the LiDAR DTM, or Cesena's GeoTIFF), without the source of its cells,
-     * which only `terrainSources` reads: they go when this returns, before the terrain (202 MB of
-     * Lunigiana's).
-     */
-    dem: { at: dem.at, grid: dem.grid } satisfies Dem,
+    /** The uncarved terrain (the LiDAR DTM, or Cesena's GeoTIFF), without the source of its cells. */
+    dem,
     /** Each terrain source's share of the play area, km² (`sourceAreas`), where the DTM says. */
-    terrainSources:
-      dem.source === undefined ? undefined : sourceAreas(dem.source, REGION.bounds, inPlay),
+    terrainSources,
     rail,
     extra,
-    allRail: [...rail, ...extra],
+    allRail,
     roads,
     water,
     railReport: report,
+    /** The roads moved off the track beside them (`moveOffTrack`). */
+    offTrack,
     buildings,
     barriers,
     pois,
@@ -218,9 +253,9 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     platforms,
     railCrossings: crossings.map((c) => c.rings),
     /** Where OSM's train routes end, and the ways they reach those stops along (`routeEnds`): the lines' termini in play. */
-    routeEnds: routeEnds(osm),
+    routeEnds: ends,
     /** The ways each of OSM's train routes runs, in its running order (`trainRoutes`): the lines in play run them. */
-    trainRoutes: trainRoutes(osm),
+    trainRoutes: routes,
     districts,
     /** The ground raised under the piers' decks and the breakwaters (shore.ts). */
     raised: shore.raised,
@@ -234,5 +269,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
     shoreDistance: shoreline.distance,
     /** The roads, water, rail and buildings beyond the play area, for the trees, and its water for the catchments. */
     beyond,
+    /** The culverts the water leaves out, for the catchments alone (`extractCulverts`). */
+    culverts,
   }
 }

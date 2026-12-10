@@ -6,7 +6,7 @@
 // OSM's accuracy, by an arc inside the corner (`roundCorners`).
 import { Ops } from "@typeonce/ritmo-math"
 
-import type { P, V } from "./geometry.ts"
+import { arcLengths, type P, pointAt as pointOnLine, type V } from "./geometry.ts"
 import { footOn, lineOf, pointOn, simplifyLine } from "./rail-match.ts"
 
 /**
@@ -47,6 +47,8 @@ export const smoothRun = (
   pts: ReadonlyArray<P>,
   before: ReadonlyArray<P>,
   after: ReadonlyArray<P>,
+  radius = SMOOTH.radius,
+  fit = SMOOTH.fit,
 ): Array<P> => {
   const line = lineOf(pts),
     len = line.s.at(-1)!
@@ -65,14 +67,14 @@ export const smoothRun = (
     col = (k: number) => k - first - 1
   const weight = new Float64Array(seq.length).fill(1)
   const h = len / n,
-    bend = (h * h) / SMOOTH.radius
+    bend = (h * h) / radius
   for (let round = 0; round < SMOOTH.rounds; round++) {
     for (const axis of [0, 1] as const) {
       const a = Array.from({ length: m }, () => new Float64Array(5))
       const b = new Float64Array(m)
       for (let k = first + 1; k < last; k++) {
-        a[col(k)]![2] = a[col(k)]![2]! + SMOOTH.fit
-        b[col(k)] = b[col(k)]! + SMOOTH.fit * target[k - first]![axis]
+        a[col(k)]![2] = a[col(k)]![2]! + fit
+        b[col(k)] = b[col(k)]! + fit * target[k - first]![axis]
       }
       // Each second difference z[j−1] − 2 z[j] + z[j+1] adds its weighted square to the energy.
       for (let j = 1; j + 1 < seq.length; j++) {
@@ -120,6 +122,8 @@ export const smoothGap = (
   hi: number,
   moves: Map<string, V>,
   keep: number,
+  radius = SMOOTH.radius,
+  fit = SMOOTH.fit,
 ): void => {
   const i0 = items.findIndex((it) => it.key >= lo - 1e-9)
   let i1 = items.length - 1
@@ -139,7 +143,7 @@ export const smoothGap = (
       ? []
       : [pointOn(l, SMOOTH.anchor), pointOn(l, 2 * SMOOTH.anchor)]
   }
-  const curve = simplifyLine(smoothRun(run, anchors(i0, -1), anchors(i1, 1)), keep)
+  const curve = simplifyLine(smoothRun(run, anchors(i0, -1), anchors(i1, 1), radius, fit), keep)
   const shape = lineOf(curve),
     k0 = items[i0]!.key,
     k1 = items[i1]!.key
@@ -387,5 +391,100 @@ const roundThrough = (
       line.push(...inner.map((it) => it.v), run.at(-1)!)
     }
     return { line, slid }
+  }
+}
+
+/**
+ * The bends `easeBends` finds: tighter than `below` m over 40 m chords, as the lines' curvature check measures them
+ * (`rail.map-test.ts`), eased to a spline bending `to` m at least, over `reach` m of the line either side of them, its fit 100
+ * times `smoothGap`'s so it keeps to OSM's line: OSM draws the Pontremolese's tunnel north of Pontremoli, which no survey maps, in
+ * bends of 173 m and 191 m; eased to 215 m the spline lies 0.6 m off OSM at most over a 600 m stretch (OSM lies 0.68 m from the
+ * CTR at the median), where `smoothGap`'s own fit, spreading the bend to 230 m, lay 2.9 m off.
+ */
+const EASE = { below: 205, to: 215, fit: 1e-2, reach: 250, chord: 40, step: 2 } as const
+
+/** The radius of the circle through three points, m (Infinity on a straight). */
+const circumradius = (a: P, b: P, c: P): number => {
+  const area2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+  return area2 < 1e-9
+    ? Infinity
+    : (Math.hypot(b[0] - a[0], b[1] - a[1]) *
+        Math.hypot(c[0] - b[0], c[1] - b[1]) *
+        Math.hypot(c[0] - a[0], c[1] - a[1])) /
+        (2 * area2)
+}
+
+/**
+ * Smooths the sorted `items` (as `smoothGap` has them) where a bend of OSM's own vertices (`free`: no survey guides them)
+ * is tighter than the 200 m every line keeps, as `smoothGap` does between two matched runs: the stretch round it, `EASE.reach` m
+ * either side or up to the nearest vertex `free` refuses, is replaced by a spline of at least `EASE.to` m bends, holding the
+ * line's heading at both ends and the ids it carries on the curve (`moves` follow). A bend among vertices `free` refuses is
+ * the survey's, and stays.
+ */
+export const easeBends = (
+  items: Array<{ key: number; v: V }>,
+  free: (v: V) => boolean,
+  moves: Map<string, V>,
+  keep: number,
+): void => {
+  const pts = items.map((it) => it.v),
+    s = arcLengths(pts),
+    total = s.at(-1)!
+  const at = (d: number): P => {
+    const p = pointOnLine(pts, s, d)
+    return [p.x, p.y]
+  }
+  /** The last vertex at or before arc length d, and the first at or after it (the line's ends beyond it). */
+  const before = (d: number) => {
+      let i = 0
+      while (i + 1 < s.length && s[i + 1]! <= d) i++
+      return i
+    },
+    after = (d: number) => {
+      let i = s.length - 1
+      while (i > 0 && s[i - 1]! >= d) i--
+      return i
+    }
+  // A vertex the survey holds stays: no window runs past it.
+  const held = (i: number) => !free(pts[i]!)
+  // The windows round the tight bends, merged where they meet: by item index.
+  const windows: Array<[number, number]> = []
+  for (let d = EASE.chord; d <= total - EASE.chord; d += EASE.step) {
+    if (circumradius(at(d - EASE.chord), at(d), at(d + EASE.chord)) >= EASE.below) continue
+    let lo = before(d - EASE.reach),
+      hi = after(d + EASE.reach)
+    // A bend with a held vertex within a chord of it is theirs.
+    if (s.some((x, i) => Math.abs(x - d) <= EASE.chord && held(i))) continue
+    for (let i = before(d); i > lo; i--)
+      if (held(i)) {
+        lo = i
+        break
+      }
+    for (let i = after(d); i < hi; i++)
+      if (held(i)) {
+        hi = i
+        break
+      }
+    // No free vertex between the ends the survey holds: its bend stays.
+    if (hi - lo < 2) continue
+    const last = windows.at(-1)
+    if (last !== undefined && lo <= last[1]) last[1] = Math.max(last[1], hi)
+    else windows.push([lo, hi])
+  }
+  // From the last, so the items before are where they were. A stretch the spline would move more than ROUND_OFF off OSM's line
+  // (a 20° kink between 500 m straights, which only an arc inside the corner, `roundCorners`, keeps within OSM's accuracy) is
+  // left as it is.
+  for (const [lo, hi] of windows.toReversed()) {
+    const trial = items.map((it) => ({ ...it })),
+      tried = new Map(moves)
+    const from = items.slice(lo, hi + 1).map((it): P => [it.v.x, it.v.y])
+    smoothGap(trial, items[lo]!.key, items[hi]!.key, tried, keep, EASE.to, EASE.fit)
+    const osm = lineOf(from)
+    const near = trial
+      .slice(lo, trial.length - (items.length - hi - 1))
+      .every((it) => footOn(osm, it.v.x, it.v.y).d <= ROUND_OFF)
+    if (!near) continue
+    items.splice(0, items.length, ...trial)
+    for (const [id, v] of tried) moves.set(id, v)
   }
 }

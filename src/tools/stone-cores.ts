@@ -229,6 +229,62 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [5065, 14075, 75], // Sassalbo, the dense blocks along the lanes below the church
   [5150, 14075, 60], // Sassalbo, the borgo's eastern blocks
   [5210, 14075, 30], // Sassalbo, the east end's last rows
+  // Pontremoli's part (#24), traced as Fivizzano's: an outline on rt_ofc.2k10 crops at 4-6 px a
+  // metre (checked on rt_ofc.5k23.32bit, CC BY 4.0, where the fabric is the same) with the built
+  // buildings over them, each disc the smallest, to 5 m, holding its slice of the outline's
+  // buildings (cut along the outline's long axis), but where a comment says it was grown so the
+  // village carries its one style (HAMLET): a cluster of at most 200 buildings 25 m apart takes
+  // its majority, so Villafranca's 169 needed over half of them in a disc. Pontremoli's cluster
+  // (354 within reach of the discs) and Filetto's (925) are over the cap and keep the discs, but
+  // a terrace block (6 m apart) takes its majority too: the 127 buildings of the east bank's
+  // terrace chain need its whole length traced, down to the bridge. The cores hold the DBT 2010
+  // units in the town and the CTR 10k 2010's elsewhere. Castevoli's OSM node stands in closed
+  // woods, 300 m from the nearest house; its old core is the castle borgo at Borgo (the castle's
+  // node 1466763310, Borgo's place node 1003621996), traced here. Groppoli gets no disc: its old
+  // nucleus, two terrace rows and the blocks round their courtyard (8 houses), stands in a
+  // 64-building roadside cluster whose plaster majority (HAMLET) the smallest disc holding it, 30
+  // m, would not turn; it takes 80 m of disc to turn the cluster stone, 59 newer houses with it.
+  [-19805, 24260, 55], // Pontremoli, the old town's north end on Via Garibaldi under the Piagnaro, between the Magra and the Verde (its outline's 314 buildings in 6 slices)
+  [-19815, 24140, 80], // Pontremoli, Via del Piagnaro's blocks and the terraces down to the Verde
+  [-19795, 24050, 75], // Pontremoli, the blocks round Santa Maria del Popolo and San Geminiano
+  [-19750, 23940, 65], // Pontremoli, the Duomo and the blocks round Piazza della Repubblica
+  [-19705, 23860, 65], // Pontremoli, the blocks either side of Via Cairoli over the Verde
+  [-19665, 23760, 55], // Pontremoli, the old town's south tip at the Magra and the Verde's meeting, on Via Cavour by the Ponte Cesare Battisti
+  [-19870, 24275, 40], // Pontremoli, the Castello del Piagnaro with the statue-stele museum and its courtyard buildings (9 units)
+  [-19575, 23730, 45], // Pontremoli, Oltremagra, the east bank's north end by the round church at the Magra's bridge (its outlines' 135 buildings in 9 slices)
+  [-19570, 23655, 45], // Pontremoli, Oltremagra, the blocks round the courtyard north of the Fosso della Carpanella
+  [-19535, 23610, 50], // Pontremoli, Oltremagra, the L-shaped block and the street's west side
+  [-19510, 23535, 40], // Pontremoli, Oltremagra, the street's blocks above the gardens
+  [-19500, 23465, 50], // Pontremoli, Oltremagra, the blocks either side of the street towards the station
+  [-19485, 23415, 35], // Pontremoli, Oltremagra, the street's houses at the station's car park
+  [-19470, 23360, 35], // Pontremoli, Oltremagra, the cloister block and the houses west of it
+  [-19475, 23300, 35], // Pontremoli, Oltremagra, the cloister block's south wing and the lane's houses
+  [-19475, 23245, 45], // Pontremoli, Oltremagra, the south end's blocks up from the bridge
+  [-14510, 14235, 75], // Villafranca in Lunigiana, the borgo's south-west end by Piazza San Nicolò on the SS62: its outline's 50 m grown to carry the village (the outline's 64 of its hamlet's 169 buildings, 95 of them inside a disc)
+  [-14450, 14270, 65], // Villafranca in Lunigiana, Via Borgo's blocks: its outline's 40 m grown to carry the village
+  [-14390, 14310, 70], // Villafranca in Lunigiana, the borgo's middle by Piazza della Repubblica: its outline's 45 m grown to carry the village
+  [-14335, 14355, 65], // Villafranca in Lunigiana, the borgo's north end round San Giovanni Battista and the ethnographic museum by the Bagnone's bridge: its outline's 40 m grown to carry the village
+  [-15415, 18765, 70], // Filattiera, the hill borgo's south end on Borgo Santa Maria (its outline's 142 buildings in 4 slices; the borgo stands 200 m east of the OSM node, on its hill)
+  [-15410, 18800, 75], // Filattiera, the borgo's south-centre round Santa Maria
+  [-15405, 18845, 75], // Filattiera, the borgo's north-centre along Via Pierino Volpi
+  [-15400, 18885, 55], // Filattiera, the borgo's north end by Via Piazza Castello
+  [-19310, 17115, 50], // Mulazzo, the ridge borgo's west end on Via Franceschino Malaspina (its three outlines' 123 buildings in 9 slices)
+  [-19265, 17130, 40], // Mulazzo, the borgo's middle on Via Pompeo Signorini
+  [-19240, 17130, 30], // Mulazzo, the blocks by the Casa di Dante and the Malaspina archive museum
+  [-19185, 17125, 25], // Mulazzo, the row south-west of the hexagonal pavilion
+  [-19200, 17190, 30], // Mulazzo, the houses north of the car park on Via Spino Secco
+  [-19145, 17175, 30], // Mulazzo, the houses east of the pavilion
+  [-19090, 17125, 25], // Mulazzo, Via Costigliolo's first houses down the lane
+  [-19070, 17090, 30], // Mulazzo, Via Costigliolo's terraces
+  [-19055, 17050, 20], // Mulazzo, Via Costigliolo's last houses
+  [-22995, 15040, 45], // Montereggio, the ridge village's north end (its outline's 72 buildings in 4 slices)
+  [-22965, 14975, 35], // Montereggio, the upper street
+  [-22965, 14900, 40], // Montereggio, the street's middle
+  [-22940, 14840, 40], // Montereggio, the south end round San Francesco and Piazzale Micco
+  [-13540, 15540, 55], // Filetto, the blocks round Piazza Immacolata on Borgo di Mezzo (its outline's 61 buildings in 3 slices; the east side lies past the x -13500 seam, in Bagnone's part)
+  [-13525, 15505, 70], // Filetto, the blocks and the convent on Piazza Fatebenefratelli's south-east
+  [-13540, 15460, 25], // Filetto, the south end's houses by the Oratorio dei Santi Filippo e Giacomo
+  [-17775, 14325, 35], // Borgo, the castle borgo on its spur: the castello di Borgo's corner tower and the houses round its courtyard and down the lane (its outline's 25 buildings in one slice, 24 held; the cluster's 33 turn stone)
   // The fortresses OSM maps where a survey keeps none among its buildings, built from OSM since
   // issue #20, each one footprint centred on its centroid, as Castello dell'Aquila's.
   // The coast's part (#21): each core an outline traced on the built buildings (Regione Liguria's NC5)

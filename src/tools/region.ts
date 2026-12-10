@@ -6,14 +6,14 @@
 //   a lattice from a corner fixed for good (`anchor`, trees.ts).
 // - Test regions (issue #7): other shapes and sizes built from Lunigiana's inputs, in its frame and
 //   on its anchor, into `test-maps/` (gitignored), to check the build; the game never loads them.
-//   One far from lucido has buildings of its own (`ownBuildings`, issue #11); a test region may
-//   have terrain (`ownTerrain`, issues #10 and #13) or OSM of its own (`ownOsm`, issue #13), as
-//   the retired ones did, and a part's Regione Liguria sources are its own anyway (`ligDir`, issue
-//   #12).
+//   None has buildings of its own today (`ownBuildings` went with `pontremoli-town`); a test
+//   region may have terrain (`ownTerrain`, issues #10 and #13) or OSM of its own (`ownOsm`, issue
+//   #13), as the retired `magra-coast` did, and a part's Regione Liguria sources are its own anyway
+//   (`ligDir`, issue #12).
 // - Parts (issue #3): the Lunigiana map grows one part at a time, each a key, a title and its
 //   rectangles in local metres, on 100 m multiples, and optionally a mask inside them. Today's map
-//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano` and `coast`. The
-//   part tools (`rt-index`,
+//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano`,
+//   `pontremoli` and `coast`. The part tools (`rt-index`,
 //   `pick-sheets`, `pick-lidar`, `coverage`, `footprint-check`), `fetch-rt`, `fetch-lig` and
 //   `fetch-osm` take parts from here, and each part
 //   has an OSM extract of its own (`osmFile`), which the build merges with its region's others'.
@@ -54,13 +54,6 @@ export interface Region {
    * manifest into `data/raw/rt/<key>` (`dtmDir`), which the build reads instead of Lunigiana's.
    */
   readonly ownTerrain: boolean
-  /**
-   * A test region with surveyed buildings of its own (issue #11): `fetch-rt --region <key>` writes
-   * the surveys its part's manifest lists into data/raw/rt/<key> (`surveyDir`), clipped to its box,
-   * and `fetch-osm <part>` OSM's buildings over its part into data/raw/osm/<part>.osm.gz (`osmFile`);
-   * no map is built for it.
-   */
-  readonly ownBuildings: boolean
   /**
    * A test region with OpenStreetMap of its own (issue #13): `fetch-osm <part>` writes OSM's whole
    * extract over its part into data/raw/osm/<part>.osm.gz (`osmFile`), which the build reads instead
@@ -264,11 +257,9 @@ const regionOf = (
     file,
     test,
     ownTerrain = false,
-    ownBuildings = false,
     ownOsm = false,
   }: Pick<Region, "key" | "id" | "file" | "test"> & {
     readonly ownTerrain?: boolean
-    readonly ownBuildings?: boolean
     readonly ownOsm?: boolean
   },
   origin: Region["origin"],
@@ -284,7 +275,6 @@ const regionOf = (
     file,
     test,
     ownTerrain,
-    ownBuildings,
     ownOsm,
     origin,
     parts,
@@ -562,6 +552,11 @@ export const PARTS: ReadonlyArray<Part> = [
     ],
   },
   {
+    key: "pontremoli",
+    title: "The middle Magra: Villafranca, Filattiera, Mulazzo and Pontremoli",
+    rects: [[-24700, 11900, -13500, 26000]],
+  },
+  {
     key: "coast",
     title: "The coast: Bocca di Magra, Marinella, Luni and Montemarcello",
     rects: [
@@ -645,10 +640,6 @@ const lucido = PARTS[0]!.rects[0]!
  *   terrain is the tile files' where Lunigiana's grown box filled them (x ≈ −4050…6050, and north
  *   of y ≈ 1950 from x ≈ −5350 to 10650) and their edge drawn on elsewhere (`loadDtm`), for the
  *   build's memory and time and the cars round Monzone (docs/map.md, "Test regions").
- * - `pontremoli-town`: 1.6 × 1.6 km round Pontremoli's town, x −20700…−19100 by y 23100…24700
- *   (lat 44.370–44.384, lon 9.872–9.890 rounded out to 100 m), with buildings of its own and nothing
- *   else: the DBT 1:2000 of 2010 and OSM's buildings, so it checks the DBT's adapter (issue #11)
- *   before part 8 (#24) exists.
  */
 const TEST_REGIONS: ReadonlyArray<Region> = [
   regionOf(
@@ -681,24 +672,6 @@ const TEST_REGIONS: ReadonlyArray<Region> = [
         title: "Valle del Lucido between two of terrain only",
         rects: [[-10700, -6100, -2900, 3900], lucido, [4900, -6100, 12700, 3900]],
         mask: rectRing(lucido),
-      },
-    ],
-    LUNIGIANA_ANCHOR,
-  ),
-  regionOf(
-    {
-      key: "pontremoli-town",
-      id: "lunigiana",
-      file: "pontremoli-town",
-      test: true,
-      ownBuildings: true,
-    },
-    LUNIGIANA_ORIGIN,
-    [
-      {
-        key: "pontremoli-town",
-        title: "Pontremoli's town",
-        rects: [[-20700, 23100, -19100, 24700]],
       },
     ],
     LUNIGIANA_ANCHOR,
@@ -741,10 +714,6 @@ export const mapDir = (region: Region): string => (region.test ? "test-maps" : "
 export const dtmDir = (region: Region): string =>
   region.ownTerrain ? `data/raw/rt/${region.key}` : "data/raw/rt"
 
-/** Where `fetch-rt` writes the surveys `region` is built on (`readSurveys`), from the repository root: its own folder, or Lunigiana's. */
-export const surveyDir = (region: Region): string =>
-  region.ownBuildings ? `data/raw/rt/${region.key}` : "data/raw/rt"
-
 /** Where `fetch-rt` writes a Lunigiana part's land cover (the UCS 2019), from the repository root (issue #17). */
 export const ucsFile = (part: Pick<Part, "key">): string => `data/raw/rt/ucs/${part.key}.json.gz`
 
@@ -759,7 +728,7 @@ export const osmFile = (part: Pick<Part, "key">): string => `data/raw/osm/${part
  * test region's built from Lunigiana's inputs, Lunigiana's.
  */
 export const inputParts = (region: Region): ReadonlyArray<Part> =>
-  region.test && !region.ownBuildings && !region.ownOsm ? PARTS : region.parts
+  region.test && !region.ownOsm ? PARTS : region.parts
 
 /**
  * The parts whose Regione Toscana land cover (`ucsFile`) the build of `region` reads: its input
@@ -771,8 +740,7 @@ export const ucsParts = (region: Region): ReadonlyArray<Part> =>
 /**
  * The OSM extracts the build of `region` merges, in this order (`readOsms`), from the repository
  * root: its parts'. A test region, built from Lunigiana's inputs, reads Lunigiana's parts' (`PARTS`)
- * instead, but for one with buildings of its own (its own part's extract is what its map test
- * checks the surveys against) or OSM of its own.
+ * instead, but for one with OSM of its own.
  */
 export const osmFiles = (region: Region): Array<string> =>
   inputParts(region).map((part) => osmFile(part))

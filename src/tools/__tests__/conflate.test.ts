@@ -59,7 +59,7 @@ const RAIL: ReadonlyArray<RailF> = [
 const ROADS = [
   road(10, v(500, -20, "r0"), v(500, 1, "lc"), v(500, 20, "r1")), // a level crossing on the line
   road(11, v(620, -30, "s0"), v(620, -6, "s1"), v(621, -2, "s2")), // crosses the siding 1 m from its own vertex s1
-  road(12, v(520, -30, "t0"), v(520, -12, "t1"), v(540, -12, "t2")), // a road ending short of the siding, clear of its lane (rail-roads.ts)
+  road(12, v(520, -30, "t0"), v(520, -8, "t1"), v(540, -8, "t2")), // a road ending short of the siding
   // Crosses the siding 4.2 m from its vertex u2: too far to move it there, so a new vertex is shared.
   road(13, v(470, -30, "u0"), v(470, -12, "u1"), v(480, -2, "u2"), v(485, -1.5, "u3")),
 ]
@@ -135,41 +135,6 @@ test("conflateRail puts OSM's line on the CTR, its crossing nodes on the road wh
   assert.ok(Math.abs(shared.y + 5) < 1e-9 && siding!.pts.some((p) => p.id === shared.id))
   assert.equal(c.roads[2]!.pts.length, 3)
   assert.deepEqual(c.moves.get("lc"), { x: 500, y: 0, id: "lc" })
-})
-
-test("conflateRail pushes a road drawn along the track off it, but leaves a vertex a stream shares and the rail's where they are", () => {
-  // A road 2.3 m from the line over 100 m, its lane 1.1 m from the rails; its vertex "f" is a ford
-  // the stream crosses it at, whose own line (conflated before the road) keeps it.
-  const along = road(10, v(0, -2.3, "a0"), v(50, -2.3, "f"), v(100, -2.3, "a1"))
-  const ford: WaterF = {
-    id: 21,
-    kind: "stream",
-    w: 2,
-    bed: 3,
-    depth: 1,
-    pts: [v(50, -30, "g0"), v(50, -2.3, "f")],
-    from: 0,
-  }
-  const c = conflateRail(
-    [{ id: 1, pts: [v(-100, 0, "a"), v(200, 0, "b")] }],
-    [along],
-    [ford],
-    ctr([track("23D01 VLI#0.0", [-100, 0], [200, 0])]),
-    NONE,
-  )
-  const pts = c.roads[0]!.pts
-  assert.deepEqual(
-    pts.find((p) => p.id === "f"),
-    { x: 50, y: -2.3, id: "f" },
-  )
-  assert.ok(
-    pts.some((p) => p.id === "a0" || p.x === 0),
-    "the road's ends are still there",
-  )
-  assert.ok(
-    pts.filter((p) => p.id !== "f" && p.x > 0 && p.x < 100).every((p) => p.y < -4),
-    "the rest of the road stands clear of the track",
-  )
 })
 
 test("conflateRail throws when a crossing node would slide past half of its road segment", () => {

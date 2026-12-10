@@ -40,7 +40,7 @@ const PROJ_STEP = 50
  */
 export interface Dem {
   readonly at: (x: number, y: number) => number
-  readonly grid: (span: Span) => Grid
+  readonly grid: (span: Span, into?: Float64Array) => Grid
   readonly source?: (x: number, y: number) => string
 }
 
@@ -90,7 +90,7 @@ export const loadGeoDtm = async (file: string): Promise<Dem> => {
       (samples[k + cols]! * (1 - tx) + samples[k + cols + 1]! * tx) * ty
     )
   }
-  return { at, grid: (span) => makeGrid(at, span) }
+  return { at, grid: (span, into) => makeGrid(at, span, into) }
 }
 
 /**
@@ -319,7 +319,7 @@ export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
       r = Math.min(drows - 1, Math.max(0, Math.round((n - n0) / dc)))
     return [c, r] as const
   }
-  const grid = (span: Span): Grid => {
+  const grid = (span: Span, into?: Float64Array): Grid => {
     const g = gridLattice(ground),
       side = 2 * BOX + 1
     const { i0, j0, cols: w, rows: h } = span
@@ -346,7 +346,7 @@ export const dtmDem = (dtm: DtmData, ground: Ground = REGION): Dem => {
       nb = new Float64Array(m)
     let row = -1
     const sums = new Float64Array(w),
-      out = new Float64Array(w * h)
+      out = into ?? new Float64Array(w * h)
     for (let j = j0; j < j0 + h; j++) {
       sums.fill(0)
       for (let dy = -BOX; dy <= BOX; dy++) {

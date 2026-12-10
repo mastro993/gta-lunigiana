@@ -19,21 +19,12 @@ import {
 } from "./geometry.ts"
 import { inPlay } from "./play-area.ts"
 import type { Region } from "./region.ts"
-import { segIndex, staticPoints, staticSegs } from "./spatial-index.ts"
+import { segIndex, staticSegs } from "./spatial-index.ts"
+import type { trunkIndex } from "./trunk-index.ts"
 import { inAreas } from "./water-areas.ts"
 
 /** Segments farther than this from a clearance query are ignored, m (every caller asks less). */
 const REACH = 3
-
-/**
- * The trees of flat (x, y, scale) `trees` indexed as points, which the clearance checks make their
- * TRUNK squares round on query, as `wallsNear` does in the game: a segment per trunk edge would take
- * gigabytes at a million trees. One index serves every clearance (its query is never nested).
- */
-export const trunkIndex = (trees: ArrayLike<number>) => ({
-  trees,
-  near: staticPoints(trees, 3, 16),
-})
 
 /**
  * Clearance checks against the flat (ax, ay, bx, by) walls of `walls`' arrays, one after another,
@@ -43,7 +34,7 @@ export const trunkIndex = (trees: ArrayLike<number>) => ({
  */
 export const clearance = (
   walls: ReadonlyArray<ArrayLike<number>>,
-  { trees, near: treesIn }: ReturnType<typeof trunkIndex>,
+  { near: treesIn }: ReturnType<typeof trunkIndex>,
   levelled?: {
     readonly levels: ArrayLike<number>
     readonly ground: (x: number, y: number) => number
@@ -71,9 +62,9 @@ export const clearance = (
       }
     })
     const r = REACH + TRUNK
-    treesIn(x - r, y - r, x + r, y + r, (i) => {
+    treesIn(x - r, y - r, x + r, y + r, (tx, ty) => {
       trunk.length = 0
-      pushTrunk(trunk, trees[3 * i]!, trees[3 * i + 1]!)
+      pushTrunk(trunk, tx, ty)
       for (let k = 0; k < trunk.length; k += 4) {
         ;[edge.ax, edge.ay, edge.bx, edge.by] = [
           trunk[k]!,

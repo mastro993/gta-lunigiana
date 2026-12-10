@@ -50,14 +50,16 @@ test("the whole map fitted names every town on every screen, and every asked-for
   for (const name of ASKED) assert.ok(drawn.has(name), `${name} at 1920x1080`)
 })
 
-test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: three times the fit at 1280 × 720 and 1280 × 800, seven times on a phone", () => {
+test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: three times the fit at 1280 × 720 and 1280 × 800, eight times on a phone", () => {
   // Measured with the coast's part (issue #21): two times the fit left San Lazzaro, Molicciara and
   // Palvotrisia (1280 × 720) or the first two (1280 × 800) unnamed, six times on a phone left
   // Bastremoli, Borghetto-Melara and Casano, villages of the plain the part's own villages crowd.
+  // With Pontremoli's part too (issue #24, the map 41.0 km tall and 35.3 km wide), seven times on a
+  // phone left Ponte di Arcola unnamed (2026-12-10).
   for (const [width, height, zoom] of [
     [1280, 720, 3],
     [1280, 800, 3],
-    [844, 390, 7],
+    [844, 390, 8],
   ] as const) {
     const fitted = named(width, height, START)
     const out = PLACES.filter((p) => (p.major || ASKED.has(p.name)) && !fitted.has(p.name))

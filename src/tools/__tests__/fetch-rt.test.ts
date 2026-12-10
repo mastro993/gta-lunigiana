@@ -9,13 +9,7 @@ const fetchRt = (args: ReadonlyArray<string>) =>
     encoding: "utf8",
   })
 
-test("fetch-rt refuses a stage for a test region with buildings of its own, and any test region with nothing of its own, before it asks for anything", () => {
-  const stage = fetchRt(["--region", "pontremoli-town", "ctr"])
-  assert.notEqual(stage.status, 0)
-  assert.match(
-    stage.stderr,
-    /--region pontremoli-town has buildings alone: run fetch-rt without a stage/,
-  )
+test("fetch-rt refuses a test region with no terrain of its own before it asks for anything", () => {
   const borrowed = fetchRt(["--region", "lunigiana-l"])
   assert.notEqual(borrowed.status, 0)
   assert.match(

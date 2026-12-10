@@ -229,6 +229,8 @@ test("railway: each line calls at each station along its platforms, on their sid
   // renumbers the lines (by their first piece): 3 is now the eastbound La Spezia–Pietrasanta, 4 the westbound Livorno–Milano
   // (it called at Sarzana, Arcola, Santo Stefano di Magra and Aulla Lunigiana as 3), 5 the Pietrasanta–La Spezia and 6 the
   // La Spezia–Parma. Luni's calls are the westbound lines' alone, 4 and 5: OSM draws its eastbound platform 3.17 m from the track.
+  // Pontremoli's part (issue #24) runs the Pontremolese's lines on north through Villafranca-Bagnone, Filattiera and
+  // Pontremoli: 1 and 2 from the north edge call there first, 4 and 6 last.
   assert.deepEqual(
     railway.stations.map((st) => [st.name, st.line]),
     [
@@ -239,9 +241,15 @@ test("railway: each line calls at each station along its platforms, on their sid
       ["Fivizzano-Gassano", 0],
       ["Fivizzano-Rometta-Soliera", 0],
       ["Aulla Lunigiana", 0],
+      ["Pontremoli", 1],
+      ["Filattiera", 1],
+      ["Villafranca-Bagnone", 1],
       ["Aulla Lunigiana", 1],
       ["Santo Stefano di Magra", 1],
       ["Sarzana", 1],
+      ["Pontremoli", 2],
+      ["Filattiera", 2],
+      ["Villafranca-Bagnone", 2],
       ["Aulla Lunigiana", 2],
       ["Santo Stefano di Magra", 2],
       ["Vezzano Ligure", 2],
@@ -252,6 +260,9 @@ test("railway: each line calls at each station along its platforms, on their sid
       ["Arcola", 4],
       ["Santo Stefano di Magra", 4],
       ["Aulla Lunigiana", 4],
+      ["Villafranca-Bagnone", 4],
+      ["Filattiera", 4],
+      ["Pontremoli", 4],
       ["Luni", 5],
       ["Sarzana", 5],
       ["Arcola", 5],
@@ -259,6 +270,9 @@ test("railway: each line calls at each station along its platforms, on their sid
       ["Vezzano Ligure", 6],
       ["Santo Stefano di Magra", 6],
       ["Aulla Lunigiana", 6],
+      ["Villafranca-Bagnone", 6],
+      ["Filattiera", 6],
+      ["Pontremoli", 6],
     ],
   )
   const ringNear = (ring: ReadonlyArray<number>, x: number, y: number) => {
@@ -340,6 +354,7 @@ test("railway: each level-crossing box holds the vertices its road shares with t
   // an unnamed tertiary road with half barriers, and a track with none) and two foot crossings, Equi Terme's and Pieve San
   // Lorenzo's.
   assert.deepEqual(roadNames.sort(), [
+    "Strada Provinciale 35 Caprio",
     "Strada Provinciale 57 Ponzanello",
     "Via Castel dell'Aquila",
     "Via Filippo Turati",
@@ -349,7 +364,11 @@ test("railway: each level-crossing box holds the vertices its road shares with t
     "Viale 20 Settembre",
     "path",
     "path",
+    "path",
+    "path",
     "primary",
+    "service",
+    "service",
     "tertiary",
     "track",
     "unclassified",
@@ -514,9 +533,17 @@ test("railway: platforms stand 1.55 m clear of every track and 0.5 m off the car
       ["Equi Terme", false],
       ["Monzone-Monte dei Bianchi-Isolano", false],
       ["Monzone-Monte dei Bianchi-Isolano", false],
+      ["Villafranca-Bagnone", false],
+      ["Villafranca-Bagnone", false],
       ["Aulla Lunigiana", false],
       ["Aulla Lunigiana", false],
       ["Aulla Lunigiana", false],
+      [undefined, false],
+      ["Filattiera", false],
+      ["Filattiera", true],
+      ["Filattiera", true],
+      ["Filattiera", false],
+      ["Filattiera", false],
       ["Sarzana", false],
       ["Vezzano Ligure", false],
       ["Vezzano Ligure", false],
@@ -525,6 +552,10 @@ test("railway: platforms stand 1.55 m clear of every track and 0.5 m off the car
       ["Santo Stefano di Magra", false],
       ["Santo Stefano di Magra", false],
       ["Santo Stefano di Magra", false],
+      ["Pontremoli", false],
+      ["Pontremoli", false],
+      ["Pontremoli", false],
+      ["Pontremoli", false],
       ["Aulla Lunigiana", false],
       ["Aulla Lunigiana", false],
       ["Aulla Lunigiana", false],

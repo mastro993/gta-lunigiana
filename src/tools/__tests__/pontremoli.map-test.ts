@@ -1,10 +1,11 @@
-// Issue #11's check of the DBT 1:2000 (adapter (c), dbt.ts) on the Pontremoli test region
-// (`pontremoli-town`, region.ts), over its raw inputs alone, as no map is built for it: the DBT's
-// buildings hold at least 90% of OSM's building centroids in the town, and at least 90% of its units
-// standing on the ground are 1.5–45 m tall. `fetch-rt --region pontremoli-town` wrote the DBT's
-// layers (data/raw/rt/pontremoli-town/dbt2k), `fetch-osm pontremoli-town` OSM's buildings
-// (data/raw/osm/pontremoli-town.osm.gz), and `pnpm fetch-raw` restores both, as it does the Bagnone
-// ridge's terrain for terrain-seams.map-test.ts. A map test: it walks every building of both.
+// Issue #11's check of the DBT 1:2000 (adapter (c), dbt.ts) on Pontremoli's own inputs (part
+// `pontremoli`, issue #24), as no map is read: the DBT's buildings hold at least 90% of OSM's
+// building centroids in the town, and at least 90% of its units standing on the ground are 1.5–45 m
+// tall. The town is the box x −20700…−19100 by y 23100…24700, round Pontremoli's old centre. The
+// DBT is Pontremoli's layers (ISTAT code 045014) in data/raw/rt/dbt2k, which `fetch-rt pontremoli`
+// wrote, and OSM's buildings are the part's extract (data/raw/osm/pontremoli.osm.gz), from
+// `fetch-osm pontremoli`; `pnpm fetch-raw` restores both. A map test: it walks every building of
+// both. It replaces the `pontremoli-town` test region, which held these checks until part 8 existed.
 import assert from "node:assert/strict"
 import { join, relative } from "node:path"
 import { type TestContext, test } from "node:test"
@@ -16,15 +17,20 @@ import { readDbt } from "../dbt.ts"
 import { isBuilding } from "../features.ts"
 import { centroid, type P, pointInRing, ringBox, toLocal } from "../geometry.ts"
 import { assembleRings, readOsms } from "../osm.ts"
-import { inRects, osmFiles, type Rect, rectsBox, regionFromArgs, surveyDir } from "../region.ts"
+import { inRects, osmFile, partOf, type Rect } from "../region.ts"
 import { comune, SOURCES } from "../survey-ids.ts"
 
 const ROOT = join(import.meta.dirname, "../../..")
-const REGION = regionFromArgs(["--region", "pontremoli-town"])
-const RECTS = REGION.parts.flatMap((p) => p.rects)
-const DIR = join(ROOT, surveyDir(REGION), "dbt2k")
-/** The DBT's buildings, clipped to the region: this process's REGION is Lunigiana, whose box is not. */
-const DBT = readDbt(DIR, rectsBox(RECTS)).buildings
+/** The town: x −20700…−19100 by y 23100…24700, as the box and the one rectangle `inRects` takes. */
+const TOWN: Rect = [-20700, 23100, -19100, 24700]
+const RECTS = [TOWN]
+const DIR = join(ROOT, "data/raw/rt/dbt2k")
+/**
+ * The DBT's buildings in the town: `fetch-rt` writes every listed comune's layers into one folder,
+ * and only Pontremoli's (ISTAT 045014) reach the town; this process's REGION is Lunigiana, whose
+ * box is not the town.
+ */
+const DBT = readDbt(DIR, TOWN).buildings
 if (DBT.length === 0)
   throw new Error(`no DBT buildings under ${relative(ROOT, DIR)}: pnpm fetch-raw restores them`)
 
@@ -39,7 +45,7 @@ const atLeast = (t: TestContext, what: string, hit: number, all: number, min: nu
  * closed building ways in no building multipolygon, and each multipolygon's outer rings.
  */
 const osmOutlines = (): Array<Array<number>> => {
-  const osm = readOsms(osmFiles(REGION).map((file) => join(ROOT, file)))
+  const osm = readOsms([join(ROOT, osmFile(partOf("pontremoli")))])
   const ring = (nds: ReadonlyArray<string>) =>
     nds.slice(0, -1).flatMap((id) => {
       const node = osm.nodes.get(id)

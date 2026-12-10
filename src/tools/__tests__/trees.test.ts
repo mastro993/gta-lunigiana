@@ -175,10 +175,10 @@ test("scatterTrees covers the region's tiles: a stream's banks in every tile it 
   ]
   const tiles = [-4, -3, -2, -1, 0, 1].map((j) => ({ i: 0, j }))
   const rowsOf = (listed: ReadonlyArray<{ readonly i: number; readonly j: number }>) => {
-    const { trees } = scatterTrees({ ...FEATURES, water }, { ...LUCIDO, tiles: listed })
     const rows = new Set<number>()
-    for (let k = 0; k < trees.length; k += 3)
-      if (Math.abs(trees[k]! - 100) <= 4 + 2 + 3 + 1) rows.add(Math.floor(trees[k + 1]! / TILE))
+    for (const { trees } of scatterTrees({ ...FEATURES, water }, { ...LUCIDO, tiles: listed }))
+      for (let k = 0; k < trees.length; k += 3)
+        if (Math.abs(trees[k]! - 100) <= 4 + 2 + 3 + 1) rows.add(Math.floor(trees[k + 1]! / TILE))
     return [...rows].sort((a, b) => a - b)
   }
   assert.deepEqual(rowsOf(tiles), [-4, -3, -2, -1, 0, 1])

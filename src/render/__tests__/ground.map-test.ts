@@ -16,6 +16,11 @@ import { assertBridgesCarry } from "./bridges.ts"
 // walker at 0.20 m at its end, −10280.2, −11910.7), and the service bridge 928481023 by Ortonovo at
 // 106.5–106.8 m, 1.7 m over the ground at its end (−6257.7, −7465.8), the wheels 0.75 m under it. Each
 // must still leave its deck, so a fix drops it.
+// Pontremoli's part's one (issue #24, likewise after three rounds): the track bridge 1244970950
+// "Ponte Antico" (layer 1, its two nodes on no other way, mapped in the changeset that retagged the
+// SP32's wooden bridge 96833269) starts 1.9 m off that deck's centreline, inside its 7.4 m
+// carriageway and 4.3 m under its top, a dead-end stub deck no road leads onto, so the check sets
+// out from the SP32 straight on and stays on its deck; the 2023 orthophoto shows the one bridge.
 const KNOWN = [
   "182148403 a -> b",
   "225715149 b -> a",
@@ -27,6 +32,7 @@ const KNOWN = [
   "1455968359 b -> a",
   "519322932 b -> a",
   "928481023 b -> a",
+  "1244970950 a -> b",
 ]
 
 test("a car's wheels and a walker crossing every drivable bridge, both ways, from 12 m before it, stay on the deck", () => {
