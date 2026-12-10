@@ -3431,7 +3431,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     ribbons); `chunk-tiles-slice-1.map-test.ts` to `chunk-tiles-slice-4.map-test.ts`: with only some
     tiles in every chunk that builds reading only those and building as with every tile in, at every
     level crossing, platform, tunnel mouth, road tunnel portal and head wall, and corner of the map
-    (the 244 spots of `chunk-tile-spots.ts`, spot k in slice k mod 4; the one test took 184 s in one
+    (the 244 spots of `chunk-tile-spots.ts`, spot k in slice file (k mod 4) + 1; the one test took 184 s in one
     file); `trees.map-test.ts`, `chunks.map-test.ts` and `rail.map-test.ts`:
     their checks over every chunk (`trees.map-test.ts` also the beech's share of the woods' trees in
     each band of height within 10 points of the forest inventory's,

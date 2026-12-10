@@ -71,7 +71,7 @@ A new part's failure of a map check left after three rounds of fixes, each a rul
 _Avoid_: exception, exemption, allowlist, known misread; left out (a kind of feature a check's rule passes over, never one feature named by id)
 
 **Slice**:
-One of the files a map check too slow for one file is cut into (`ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`): each takes its own share of the check's items (the ground slices walk all the points and compare their own blocks of them, to the inputs the whole check had; the chunk tiles' slice s takes the spots k with k mod 4 = s), so together the slices cover every item exactly once, and a test in `pnpm test` fails when a slice file is missing.
+One of the files a map check too slow for one file is cut into (`ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`): each takes its own share of the check's items (the ground slices walk all the points and compare their own blocks of them, to the inputs the whole check had; the chunk tiles' slice file K takes the spots k with k mod 4 = K − 1), so together the slices cover every item exactly once, and a test in `pnpm test` fails when a slice file is missing.
 _Avoid_: part (a part is a piece of the map), chunk, shard (CI's own split of the map checks across runners)
 
 ## Ground
