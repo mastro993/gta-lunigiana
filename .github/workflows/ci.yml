@@ -319,26 +319,14 @@ jobs:
           retention-days: 7
 
   # Main only, once `check` passed: the game built with the maps `check` vouched for, which main's
-  # cache now holds, on GitHub Pages.
-  deploy:
+  # cache now holds, as the Pages artifact `deploy` publishes.
+  pages:
     needs: [plan, check]
     # The default success() fails when any job before `check` was skipped, as every job that builds
     # or tests the maps is when main deploys a pull request's tested run: the condition names
     # check's result.
     if: ${{ !cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    # One deploy at a time; a newer one waits instead of cancelling a deploy mid-flight.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -361,5 +349,23 @@ jobs:
         with:
           path: dist
 
+  # The `pages` artifact on GitHub Pages. deploy-pages finds the artifact only from a job after the
+  # one that uploaded it: in the same job, on 2026-12-10, it found none half a second after the
+  # upload finished.
+  deploy:
+    needs: pages
+    if: ${{ !cancelled() && needs.pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deploy at a time; a newer one waits instead of cancelling a deploy mid-flight.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
