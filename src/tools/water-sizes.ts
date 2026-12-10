@@ -281,7 +281,7 @@ const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
  * m wide at Pontremoli's old town and over 100 m from Groppoli to Villafranca (17 sections).
  * In the Cisa's part (issue #25) the same 2010 orthophoto is read at 4 px a metre in sections
  * 80 m across (the gravel's span, the water inside it where it shows), 100 m or more apart along
- * each stream's built line (`.research/cisa/`). The Torrente Verde runs a boulder bed of 8-60 m
+ * each stream's built line. The Torrente Verde runs a boulder bed of 8-60 m
  * (median 20, 22 sections at 308-1,003 m of mean ground, 2 more hidden) round 2-8 m of water
  * (median 4.5) from Guinadi's valley down to the seam, wider than its 7 m bed of Pontremoli's
  * part (median 13): the bed's half-width is 10 m there; its four heads above 1,003 m, 0.2-1.5 km²
@@ -290,8 +290,8 @@ const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
  * its 22 sections at 392-696 m showing 5-10 m of rocky bed (median 6) at 6, the others under
  * canopy: the Pesciola's class; its last way, 789857904, opens to 15-25 m of gravel round 4-5 m of
  * water at the bridge of Previdè (3 sections), and from there the one way 86161807 runs a rocky
- * bed of 8-15 m (5 of its 7 sections over its first 5 km in this part), but it is one piece with
- * one mean ground, so it keeps the river's 25 m. The Torrente Magriola is closed canopy over its
+ * bed of 8-15 m (10, 12, 10 and 8 m at 4 of its 5 sections over its first 5 km in this part, one
+ * under canopy), but it is one piece with one mean ground, so it keeps the river's 25 m. The Torrente Magriola is closed canopy over its
  * heads (8 sections at 611-880 m, a 4 m gap at one): a named stream's; a wooded torrent from 7.9
  * km² down to the tributary at (-19494, 28381) (13 sections at 385-611 m, 6-10 m of bed, median 8,
  * at 5); and a gravel bed below it, to the Magra's own gravel at its last two ways, of 15-25 m at
