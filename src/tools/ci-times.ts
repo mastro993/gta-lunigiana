@@ -1,20 +1,28 @@
 // Reports how long CI keeps a pull request waiting, and whether production only ever served a
 // commit whose CI passed first. Run: node src/tools/ci-times.ts [--since YYYY-MM-DD] [--runs N]
 // (pnpm ci-times), with the GitHub CLI signed in. It reads the newest N successful pull request runs
-// of ci.yml (20 by default), each a run that built the maps when its `reproducible` job ran, else one
-// that restored them, and the newest N deployments to github-pages that served. It exits 1 when the
-// median run of either kind takes longer than its target, or when a deployment went out before a
-// `check` run on its commit had passed: the done-check of docs/specs/faster-merges.md.
+// of ci.yml (20 by default): a run built the maps when its `reproducible` job ran, restored them
+// when it did not, and checked Markdown alone when it skipped every `map tests` job, which leaves it
+// out. It reads the newest N deployments to github-pages too, and counts those that served. It
+// exits 1 when either kind has fewer than 3 runs or a median over its target, when no deployment
+// served, or when one went out before a `check` run on its commit had passed (`check` is the job
+// every other job of ci.yml feeds, and the deploy waits for it): the done-check of
+// docs/specs/faster-merges.md.
+
+import { parseArgs } from "node:util"
 
 import * as v from "valibot"
 
 import { type Gh, gh, REPO } from "./raw-lock.ts"
 
 /** The minutes a pull request's CI run may take at the median when it restores the maps. */
-export const RESTORED_TARGET = 12
+const RESTORED_TARGET = 12
 
 /** The minutes a pull request's CI run may take at the median when it builds the maps. */
-export const BUILT_TARGET = 40
+const BUILT_TARGET = 40
+
+/** The fewest runs of a kind whose median the targets are checked against. */
+const MIN_RUNS = 3
 
 /** The pull request runs of one kind: their wall times in minutes, slowest first, and their median. */
 export interface Runs {
@@ -22,10 +30,13 @@ export interface Runs {
   readonly median: number
 }
 
-/** What `report` found: the runs by kind, the deployed commits with no passing check before them. */
+/** What `report` found: the runs by kind, and the deployments that served and went out unchecked. */
 export interface Report {
   readonly restored: Runs
   readonly built: Runs
+  /** The runs that checked Markdown alone, left out of both kinds. */
+  readonly markdown: number
+  readonly served: number
   readonly unchecked: ReadonlyArray<string>
   readonly ok: boolean
 }
@@ -60,8 +71,9 @@ const runsOf = (minutes: Array<number>): Runs => {
   }
 }
 
-/** Whether `runs` exist and their median is within `target` minutes (NaN, for none, is not). */
-const within = (runs: Runs, target: number): boolean => runs.median <= target
+/** Whether `runs` hold enough runs and their median is within `target` minutes. */
+const within = (runs: Runs, target: number): boolean =>
+  runs.minutes.length >= MIN_RUNS && runs.median <= target
 
 /** The newest `count` pull request runs and deployments since `since` (a date, or "" for any). */
 export const report = (run: Gh, count: number, since: string): Report => {
@@ -85,6 +97,7 @@ export const report = (run: Gh, count: number, since: string): Report => {
   ])
   const restored: Array<number> = [],
     built: Array<number> = []
+  let markdown = 0
   for (const { databaseId, startedAt, updatedAt } of prRuns) {
     const { jobs } = ask(run, RunJobs, [
       "run",
@@ -95,14 +108,20 @@ export const report = (run: Gh, count: number, since: string): Report => {
       "--json",
       "jobs",
     ])
+    const mapTests = jobs.filter((job) => job.name.startsWith("map tests"))
+    if (mapTests.length > 0 && mapTests.every((job) => job.conclusion === "skipped")) {
+      markdown++
+      continue
+    }
     const minutes = (Date.parse(updatedAt) - Date.parse(startedAt)) / 60_000
     const rebuilt = jobs.some((job) => job.name === "reproducible" && job.conclusion !== "skipped")
     ;(rebuilt ? built : restored).push(minutes)
   }
   const unchecked: Array<string> = []
+  let served = 0
   const deployments = ask(run, Deployments, [
     "api",
-    `repos/${REPO}/deployments?environment=github-pages&per_page=${count}`,
+    `repos/${REPO}/deployments?environment=github-pages&per_page=${Math.min(count, 100)}`,
   ]).filter((deployment) => since === "" || deployment.created_at >= since)
   for (const { id, sha, created_at } of deployments) {
     // A deployment served once it reached success; GitHub marks it inactive when the next one does.
@@ -111,6 +130,7 @@ export const report = (run: Gh, count: number, since: string): Report => {
       `repos/${REPO}/deployments/${id}/statuses?per_page=100`,
     ])
     if (!statuses.some((status) => status.state === "success")) continue
+    served++
     const { check_runs } = ask(run, CheckRuns, [
       "api",
       `repos/${REPO}/commits/${sha}/check-runs?check_name=check`,
@@ -128,36 +148,56 @@ export const report = (run: Gh, count: number, since: string): Report => {
   return {
     restored: restoredRuns,
     built: builtRuns,
+    markdown,
+    served,
     unchecked,
     ok:
       within(restoredRuns, RESTORED_TARGET) &&
       within(builtRuns, BUILT_TARGET) &&
+      served > 0 &&
       unchecked.length === 0,
   }
 }
 
 /** One line on `runs` against `target`. */
 const line = (kind: string, runs: Runs, target: number): string =>
-  runs.minutes.length === 0
-    ? `${kind}: no runs (target ${target} min): FAIL`
+  runs.minutes.length < MIN_RUNS
+    ? `${kind}: ${runs.minutes.length} runs, fewer than ${MIN_RUNS} (target ${target} min): FAIL`
     : `${kind}: median ${runs.median.toFixed(1)} min over ${runs.minutes.length} runs, slowest ${runs.minutes[0]!.toFixed(1)} (target ${target}): ${within(runs, target) ? "ok" : "FAIL"}`
 
-if (import.meta.main) {
-  const args = process.argv.slice(2),
-    flag = (name: string): string | undefined => args[args.indexOf(name) + 1]
-  const count = args.includes("--runs") ? Number(flag("--runs")) : 20,
-    since = args.includes("--since") ? (flag("--since") ?? "") : ""
+/** The flags of the command line, checked: the run count and the first day, or "". */
+export const flags = (argv: Array<string>): { count: number; since: string } => {
+  const { values } = parseArgs({
+    args: argv,
+    options: { runs: { type: "string" }, since: { type: "string" } },
+    strict: true,
+    allowPositionals: false,
+  })
+  const count = Number(values.runs ?? "20"),
+    since = values.since,
+    day = Date.parse(`${since}T00:00:00Z`)
   if (!Number.isInteger(count) || count < 1)
     throw new Error(`--runs takes a whole number: ${count}`)
-  if (since !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(since))
+  if (
+    since !== undefined &&
+    (Number.isNaN(day) || new Date(day).toISOString().slice(0, 10) !== since)
+  )
     throw new Error(`--since takes a date, YYYY-MM-DD: ${since}`)
+  return { count, since: since ?? "" }
+}
+
+if (import.meta.main) {
+  const { count, since } = flags(process.argv.slice(2))
   const found = report(gh, count, since)
   console.log(line("maps restored", found.restored, RESTORED_TARGET))
   console.log(line("maps built", found.built, BUILT_TARGET))
+  if (found.markdown > 0) console.log(`Markdown alone: ${found.markdown} runs, left out`)
   console.log(
-    found.unchecked.length === 0
-      ? "deployments: each went out after a passing check on its commit: ok"
-      : `deployments before a passing check: ${found.unchecked.map((sha) => sha.slice(0, 8)).join(", ")}: FAIL`,
+    found.served === 0
+      ? "deployments: none served: FAIL"
+      : found.unchecked.length === 0
+        ? `deployments: each of ${found.served} went out after a passing check on its commit: ok`
+        : `deployments before a passing check: ${found.unchecked.map((sha) => sha.slice(0, 8)).join(", ")}: FAIL`,
   )
   process.exitCode = found.ok ? 0 : 1
 }
