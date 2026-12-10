@@ -3655,8 +3655,9 @@ against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
 - `maps`, and `reproducible` when the key misses the cache: the x64 and arm64 builds side by
   side.
 - `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests
-  1/4` to `4/4` (`node --test --test-shard=<i>/4` over the `*.map-test.ts` files, every fourth file
-  a runner), once the maps are in. A Markdown-only pull request skips the long and the map tests,
+  1/6` to `6/6` (`node --test --test-shard=<i>/6` over the `*.map-test.ts` files, every sixth file
+  a runner), once the maps are in. A shard waits for its slowest file, so a map check that takes
+  over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull request skips the long and the map tests,
   which read no Markdown, and keeps lint and `pnpm test`, two of whose tests read README.md
   (`pin-raw.test.ts`, `title.test.ts`).
 - `check`, the job the ruleset requires: it fails when a job before it failed or was cancelled,
