@@ -19,6 +19,8 @@ const TRACE_TOL = 0.15
  * lie, m: a raster cell, and the trace's tolerance on either side.
  */
 export const CUT_SLACK = FOOTPRINT_RES + 2 * TRACE_TOL
+/** How far a corridor that only reaches a footprint is grown to carve it: half a raster cell and the trace's tolerance, m. */
+const REACH_PAD = FOOTPRINT_RES / 2 + TRACE_TOL
 /** Smallest piece of a clipped footprint kept, m². */
 const MIN_PIECE = 4
 /** The kerb either side of a bore's carriageway, m, as its walls are drawn (`boreOf` in src/render/bores.ts). */
@@ -231,7 +233,12 @@ const carved = (b: BuildingF, roads: Arches, pad = 0) => {
 /**
  * Buildings with every corridor of a road that `clips` cut out of the footprint: one building per
  * piece left (same id, style and height; slivers under MIN_PIECE m² dropped), traced like the
- * walls, so the house drawn and the house collided with are one outline.
+ * walls, so the house drawn and the house collided with are one outline. A footprint the corridor
+ * reaches by less than a cell, with no cell centre inside it, is carved padded (`REACH_PAD`), as the
+ * arches' are (`houseWalls`): left whole, its corner stood 0.9965 m from Toplecca's centreline
+ * (72223040) in the Valdantena, inside the 1 m the map checks keep every drive wall off a drivable
+ * road's centreline; a footprint the corridor does cut stays unpadded (docs/map.md, "Known data
+ * limitations").
  */
 export const clipBuildings = (
   buildings: ReadonlyArray<BuildingF>,
@@ -239,7 +246,7 @@ export const clipBuildings = (
 ): Array<BuildingF> => {
   const clipping = corridors(roads, clips)
   return buildings.flatMap((b) => {
-    const c = carved(b, clipping)
+    const c = carved(b, clipping) ?? carved(b, clipping, REACH_PAD)
     if (c === undefined) return [b]
     const rings = Array.from(traceLoops(c.grid, c.blocked), (loop) =>
       simplifyLoop(loop, TRACE_TOL).slice(0, -1),
@@ -313,7 +320,7 @@ export const houseWalls = (
 ): { readonly walls: Array<number>; readonly levels: Array<number> } => {
   const { at, under } = byLevel(arches, b, floor, level)
   const traced: Array<number> = []
-  const c = carved(b, at, FOOTPRINT_RES / 2 + TRACE_TOL)
+  const c = carved(b, at, REACH_PAD)
   if (c === undefined)
     for (const ring of [b.outer, ...(b.holes ?? [])]) pushPolyline(traced, ring, true)
   else boundary(c.grid, c.blocked, [traced], TRACE_TOL)
