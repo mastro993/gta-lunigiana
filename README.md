@@ -135,13 +135,13 @@ Roads, rivers, woods and place names come from OpenStreetMap, and so does the ra
 
 ## Screenshots of the Valle del Lucido
 
-The screenshots date from 2026-10-20 and the full map’s from 2026-12-09, with the coast’s part:
+The screenshots date from 2026-10-20 and the full map’s from 2026-12-10, with the coast’s and Pontremoli’s parts:
 
 | | |
 |---|---|
 | ![On foot beside the Carabinieri’s Alfa Romeo Giulia on Via Cesare Battisti, Monzone](docs/screenshots/monzone-carabinieri.png) | ![Driving the stolen Carabinieri car over the Via delle Cave bridge across the Lucido, beside the railway](docs/screenshots/driving.png) |
 | On foot in Monzone, next to the Carabinieri’s car | Over the Lucido in the stolen Giulia |
-| ![The full map, opened with M at 1280 × 720: the whole playable map from the Apennine crest above Bagnone and Comano down the Magra and its valleys to the coast, with the Valle del Lucido, Fivizzano, Aulla and Sarzana on the way, Luni, Marinella di Sarzana and Bocca di Magra on the sea at its foot, and the villages named](docs/screenshots/full-map.png) | ![Gragnola’s old town on the Lucido and the Via Borgo Lucido bridge](docs/screenshots/gragnola.png) |
+| ![The full map, opened with M at 1280 × 720: the whole playable map from Pontremoli and the Apennine crest above Bagnone and Comano down the Magra and its valleys to the coast, with Villafranca, the Valle del Lucido, Fivizzano, Aulla and Sarzana on the way, Luni, Marinella di Sarzana and Bocca di Magra on the sea at its foot, and the villages named](docs/screenshots/full-map.png) | ![Gragnola’s old town on the Lucido and the Via Borgo Lucido bridge](docs/screenshots/gragnola.png) |
 | The full map (M) | Gragnola, on the Lucido |
 | ![Equi Terme around Piazza delle Terme](docs/screenshots/equi-terme.png) | ![Monzone Alto with the church of San Prospero and its bell tower](docs/screenshots/monzone-alto.png) |
 | Equi Terme | Monzone Alto and San Prospero |
