@@ -406,6 +406,29 @@ test("the Cisa's mask plays with 20 m round each landmark on its border", () => 
   }
 })
 
+// Zeri's mask (issue #26) plays with 20 m round each landmark on or beside the border with Liguria
+// and Emilia-Romagna (Bagnone's, Comano's and the Cisa's rule), so the HUD's discs of Monte Gottero,
+// the Foce dei Tre Confini, Fabei and the Passo dei Due Santi name ground in play.
+test("Zeri's mask plays with 20 m round each landmark on its border", () => {
+  const mask = partOf("zeri").mask!
+  for (const name of [
+    "Monte Gottero",
+    "Foce dei Tre Confini",
+    "Fabei",
+    "Passo dei Due Santi",
+    "Monte Colombo",
+  ]) {
+    const { x, y } = LANDMARKS.find((l) => l.name === name)!
+    assert.ok(pointInRing(x, y, mask), `${name} in play`)
+    let edge = Infinity
+    for (let i = 0; i < mask.length; i += 2) {
+      const j = (i + 2) % mask.length
+      edge = Math.min(edge, Math.sqrt(segD2(x, y, mask[i]!, mask[i + 1]!, mask[j]!, mask[j + 1]!)))
+    }
+    assert.ok(edge >= 20, `${name} ${edge.toFixed(2)} m from the edge`)
+  }
+})
+
 // At the Passo della Cisa the pass's houses stand in Emilia (Berceto), and the pass plays as a place
 // to stop: the footprints (OSM ways, corners to 0.1 m) of its 11 buildings out of Tuscany, the
 // Santuario's church 180288931 and its neighbour 180293309 among them, and the SS62 from the pass
