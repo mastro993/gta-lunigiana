@@ -248,7 +248,7 @@ follow from the discharge per km², q.
   run through, stay lakes.
 - **In a lake** (`Area.level`): still water at its level, whatever the rivers carry, with no
   current; the way to the bank is toward its nearest shore. The Cisa's part has two, Lago Verde at
-  (−26705, 27530), level 1,475.9 m, and Lago di Screvarezza at (−17995, 33832), 1,221.1 m. A lake
+  (−26662, 27492), level 1,044.7 m, and Lago di Screvarezza at (−17984, 33846), 1,221.1 m. A lake
   wins over a stream through it. Its bed shelves 0.1 m a metre from the shore, 3 m deep at most: the
   lake by the Solco di Equi is 1.5 m deep in its middle, the Bozzetti pond 0.5 m, Lago Fario 2.98 m.
 - **In the sea** (`Area.level` 0, `SEA_LEVEL` in `channel.ts`): still water at 0 m, as a lake is,

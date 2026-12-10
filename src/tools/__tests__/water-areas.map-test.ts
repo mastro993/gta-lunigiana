@@ -229,6 +229,24 @@ test("water areas: lucido's 8 OSM water polygons as 7 lakes with their levels an
   )
 })
 
+// Issue #25: OSM's two lakes in the Cisa's part, Lago Verde (way 47251615, 6,598 m²) and Lago di
+// Screvarezza (701 m²), stand at their water's level, the ground carved under it at their centre
+// (3.0 m under Lago Verde's 1,044.7, 0.2 m under Screvarezza's). Comano's Lago Verde shares the
+// first's name.
+test("water areas: the Cisa's Lago Verde and Lago di Screvarezza are lakes at their water's level", () => {
+  const [, map] = MAPS[0]!
+  for (const [name, x, y, level] of [
+    ["Lago Verde", -26662, 27492, 1044.7],
+    ["Lago di Screvarezza", -17984, 33846, 1221.1],
+  ] as const) {
+    const lake = map.areas.find((a) => a.kind === "lake" && inRings(a.rings, x, y))
+    assert.equal(lake?.name, name)
+    assert.ok(Math.abs(lake.level! - level) < 0.5, `${name} at ${lake.level} m`)
+    const under = level - heightAt(x, y)
+    assert.ok(under > 0 && under <= 5, `${name}: the ground ${under.toFixed(1)} m under it`)
+  }
+})
+
 for (const [name, map, dry] of MAPS) {
   // The lake's rules below are not the sea's: it is carved to its floor (sea-floor.ts), and a piece
   // the build cuts at a tile's side or the box's edge with no shore of its own (Lunigiana's at

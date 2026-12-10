@@ -6318,8 +6318,8 @@ of its ring's nodes carved under it and 25 % a bank over it, only its edge's nod
 Lago Padule (93986030, 1,166.7 m) and Lago Lungo (145113816, 1,182.7 m), flat on the LiDAR; and Lago
 Squincio (46848921), whose ring the build keeps whole, 11 of its 24 vertices in play and the rest
 beyond the outline, at 1,241.5 m, the 10 m DTM's 1,242.1 at the median less its spill; and the
-Cisa's part's two (issue #25): Lago Verde at (−26705, 27530), 1,475.9 m, and Lago di Screvarezza
-at (−17995, 33832), 1,221.1 m, both drawn as lake areas.
+Cisa's part's two (issue #25): Lago Verde at (−26662, 27492), 1,044.7 m, and Lago di Screvarezza
+at (−17984, 33846), 1,221.1 m, both drawn as lake areas.
 `src/sim/map/__tests__/carriageways.map-test.ts` joins every motorway's pieces end to start into
 carriageways, on Lunigiana, Cesena and each built test region (`regions.ts` beside it, which the
 levels and approaches checks read too), and checks that each climbs or falls at most the motorway
