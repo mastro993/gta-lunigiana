@@ -52,9 +52,8 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
   }
   const lunigiana = regionFromArgs([])
   assert.equal(lunigiana.parts, PARTS)
-  // Pontremoli's rectangle to the west, Sarzana's to the south, Bagnone's and Pontremoli's to the
-  // north, Magliano's to the east
-  assert.deepEqual(lunigiana.bounds, { minX: -24700, minY: -8500, maxX: 10600, maxY: 26000 })
+  // The Cisa's rectangle to the west and the north, Sarzana's to the south, Magliano's to the east
+  assert.deepEqual(lunigiana.bounds, { minX: -28800, minY: -8500, maxX: 10600, maxY: 35000 })
   // One notch: ground in the box no part's rectangle holds, south of lucido and Fosdinovo and east
   // of lucido (Sarzana's part filled the one west of Fosdinovo)
   const rects = PARTS.flatMap((p) => p.rects)
@@ -64,18 +63,20 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
 
 test("a region's tiles are those its parts' rectangles meet, and its tree anchor is its first part's south-west corner", () => {
   const keys = (id: string) => regionFromArgs(["--region", id]).tiles.map(({ i, j }) => `${i}_${j}`)
-  // Lunigiana's 293 of the box's 342 (i −13…5, j −5…12), south to north, then west to east:
+  // Lunigiana's 348 of the box's 483 (i −15…5, j −5…17), south to north, then west to east:
   // Sarzana's i −12…−6 from j −5, then Fosdinovo's i −6…−3 and lucido's i −2…2 from j −4, then the
   // rows j 1…4 from i −12, Aulla's rectangle's i −12…−3 and Fivizzano's i −3…5 from y 3900, where
-  // they meet Sarzana's, Fosdinovo's and lucido's, the whole rows j 5 and 6, where Pontremoli's
+  // they meet Sarzana's, Fosdinovo's and lucido's, the rows j 5 and 6 from i −13, where Pontremoli's
   // rectangle from y 11900 adds i −13, then Pontremoli's i −13…−7 and Bagnone's i −7…−3 for j
-  // 7…12 and Comano's i −2…4 for j 7…11. Its notches, the 49 tiles no rectangle meets: i −13 for j
-  // −5…4, west of Sarzana and Aulla, i −5…5 for j −5, south of Fosdinovo and lucido, i 3…5 for j
-  // −4…0, east of lucido, i 5 for j 7…11, east of Comano, and i −2…5 for j 12, north of it.
+  // 7…12 and Comano's i −2…4 for j 7…11, then the Cisa's i −15…−5 for j 13…17. Its notches, the
+  // 135 tiles no rectangle meets: i −15 and −14 for j −5…12, west of Pontremoli, i −13 for j −5…4,
+  // west of Sarzana and Aulla, i −5…5 for j −5, south of Fosdinovo and lucido, i 3…5 for j −4…0,
+  // east of lucido, i 5 for j 7…11, east of Comano, i −2…5 for j 12, north of it, and i −4…5 for
+  // j 13…17, east of the Cisa.
   const lunigiana = keys("lunigiana")
   const { i0, i1, j0, j1 } = tileRange(regionFromArgs([]).bounds)
-  assert.deepEqual([i0, i1, j0, j1], [-13, 5, -5, 12])
-  assert.equal(lunigiana.length, 293)
+  assert.deepEqual([i0, i1, j0, j1], [-15, 5, -5, 17])
+  assert.equal(lunigiana.length, 348)
   assert.deepEqual(lunigiana.slice(0, 8), [
     "-12_-5",
     "-11_-5",
@@ -87,14 +88,17 @@ test("a region's tiles are those its parts' rectangles meet, and its tree anchor
     "-12_-4",
   ])
   assert.deepEqual(lunigiana.slice(81, 84), ["2_0", "-12_1", "-11_1"])
-  assert.equal(lunigiana.at(-1), "-3_12")
+  assert.equal(lunigiana.at(-1), "-5_17")
   for (let j = j0; j <= j1; j++)
     for (let i = i0; i <= i1; i++)
       assert.equal(
         lunigiana.includes(`${i}_${j}`),
-        j >= 7
-          ? i <= -3 || (j <= 11 && i >= -2 && i <= 4)
-          : j >= 5 || (i >= -12 && (j >= 1 || (j >= -4 && i <= 2) || i <= -6)),
+        j >= 13
+          ? i <= -5
+          : i >= -13 &&
+              (j >= 7
+                ? i <= -3 || (j <= 11 && i >= -2 && i <= 4)
+                : j >= 5 || (i >= -12 && (j >= 1 || (j >= -4 && i <= 2) || i <= -6))),
         `${i}_${j}`,
       )
   assert.deepEqual(keys("cesena"), ["-1_-1", "0_-1", "-1_0", "0_0"])
@@ -216,6 +220,7 @@ test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every ext
     "data/raw/osm/bagnone.osm.gz",
     "data/raw/osm/comano.osm.gz",
     "data/raw/osm/pontremoli.osm.gz",
+    "data/raw/osm/cisa.osm.gz",
   ])
   // A test region is built from Lunigiana's inputs, its OSM included, but for its own OSM.
   for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
