@@ -4283,12 +4283,20 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   plus 0.05 m, floored to 0.1 m, so no interpolation of the cell (bilinear, or the drawn mesh's
   triangles) stands more than 0.05 m over the rail, and raises them to its higher rail elevation
   less 0.5 m, unless a road's core (`ROAD_RANKS`), a wide stream's protected bed, or the core of a
-  path's or steps' approach round a deck's slab holds them: the cell the track's at-grade stretch
-  clips at the end of a rail bridge reaches under it, and raised the footway 677363075's cut 1.6 m
-  under the Genova–Pisa's bridges 126256406 and 236531210 at Luni to the rail's 6.7 m on its flank
-  (nodes (−7032, −11232) at 6.7 m and (−7036, −11232) at 7.2 m beside cut nodes at 1.6 m), 2.02
-  m under the decks; the terrain the game stands it on is its 1.6 m cut under them now, 5.4–5.6 m
-  under the decks.
+  path's or steps' approach round a deck's slab holds them, the last only where the drawn mesh
+  under the track does not read them: `bedLimits` flags each corner of a triangle a stretch lies in
+  (each cell split along its south-west to north-east diagonal, as `terrainZ` splits it; the
+  diagonal's two corners belong to both triangles), and the bed raises a flagged corner whoever
+  holds it. The cell the track's at-grade stretch clips at the end of a rail bridge reaches under
+  it, and raised the footway 677363075's cut 1.6 m under the Genova–Pisa's bridges 126256406 and
+  236531210 at Luni to the rail's 6.7 m on its flank (nodes (−7032, −11232) at 6.7 m and (−7036,
+  −11232) at 7.2 m beside cut nodes at 1.6 m), 2.02 m under the decks; the stretch stands on the
+  triangle that leaves the cut node (−7032, −11232) out, so the terrain the game stands the path on
+  is its 1.6 m cut, 5.4–5.6 m under the decks. A hold of the whole cell's corners (the hold's first
+  form, which the coast's part shipped) kept the path 215212848's node (−18716, 22508) at 213.5 m
+  under the west end of the rail bridge 171462124 where the first metre of track stands on the
+  triangle that reads it, 6.4 m under the rail, and the track stood 1.5 m over the ground there;
+  the bed raises it to 219.9 m again.
   Within 6 m of a level crossing the road decides. The terrain stood up to 0.84 m over the rail by
   Via Riolo, where two tertiary roads (rank 1) keep the cells beside the line; a corner of a cell
   the line clips lies up to 5.7 m off it, outside the profile's 4.3 m core, and one stood 7 m
@@ -8921,18 +8929,26 @@ has the lists):
 
 The coast's part was merged with Pontremoli's (issue #24) on 2026-12-10, the coast last in `PARTS`.
 `pnpm map-diff` against main's build with Pontremoli's part (c848af61), and the terrain and land
-cover read over every part's play area but the coast's mask: the coast moves 6,847 of the
+cover read over every part's play area but the coast's mask: the coast moves 6,843 of the
 56,335,263 nodes of the other parts' play area, up to 7.80 m at (−5612, −5832) in Fosdinovo's part
-and 0.512 m RMS, 1,228 of them within 100 m of the coast's edge and 2,274 farther than 3.2 km:
-3,533 in Fosdinovo's part, 3,312 in Sarzana's and 2 in Pontremoli's, and 158 land-cover cells (144
-in Fosdinovo's part, 4 in Sarzana's, 4 in lucido's, 3 in Pontremoli's, 2 in Aulla's and 1 in
-Fivizzano's). One of Pontremoli's two nodes is the path 215212848's at (−18716, 22507), under the
-west end of the rail bridge 171462124: the coast's rule that keeps a path's cut round a deck at its
-level against the rail bed (for the footway 677363075 under the Genova–Pisa at Luni) keeps it at
-213.5 m where the rail bed raised it to 219.9 m, and the at-grade track's first metre past the
-bridge stands 1.5 m over the ground, a known limit of `rail.map-test.ts` ([Known data
-limitations](#known-data-limitations)). The whole maps differ besides in the place (floor 30.4 →
-4.3 m, downslope −2.471 → −2.458), 29 tiles added and 8 whose lowest or highest node changed, 159
+and 0.51 m RMS, 1,228 of them within 100 m of the coast's edge and 2,272 farther than 3.2 km:
+3,533 in Fosdinovo's part and 3,310 in Sarzana's, none in Pontremoli's, and 157 land-cover cells
+(144 in Fosdinovo's part, 3 in Sarzana's, 4 in lucido's, 3 in Pontremoli's, 2 in Aulla's and 1 in
+Fivizzano's). The merge's first build moved 4 nodes more of them (6,847: 2 in Pontremoli's and 2
+in Sarzana's) and a cell more (158), the path 215212848's node (−18716, 22508) under the west end
+of the rail bridge 171462124 among them: the coast's rule that keeps a path's cut round a deck at
+its level against the rail bed (for the footway 677363075 under the Genova–Pisa at Luni) kept it
+at 213.5 m where the rail bed raised it to 219.9 m, and the at-grade track's first metre past the
+bridge stood 1.5 m over the ground, which `rail.map-test.ts` listed as a known limit. The rule
+holds a node only where the mesh under the track does not read it now ([section
+7](#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
+and `pnpm map-diff` between the two builds moves 5 nodes and 1 land-cover cell (2026-12-10): the
+path's node to 219.9 m and the one at (−15764, 18872) from 161.1 to 162.7 m, both main's again,
+the two at (−13564, −5884) and (−13560, −5880) the rule's commit had moved by 0.6 m, and the
+platform ring's node at (−9100, −9700) from 13.3 to 14.4 m. Luni's footway stays cut 5.4–5.6 m
+under its decks, the build hash went from 580e76cfd06a70d0 to 58fb3da47d0e28ab, and no
+measurement below moves with it. The whole maps differ besides in the place (floor 30.4 →
+4.3 m, downslope −2.471 → −2.458), 29 tiles added and 8 whose lowest or highest node changed, 157
 roads changed, 3,685 added and 2 removed, 38 buildings changed and 22,796 added, and 639 waters
 changed and 210 added, most of them the coast's own or crossing its edge. The coast's OSM extract
 was fetched again for the merge (371,781 nodes, 55,634 ways and 431 relations, 2026-12-10), as
@@ -9254,15 +9270,6 @@ longer lucido:
     7 frames over 30 ms in a 442.5 s drive at 40 m/s, at t = 58.5, 118.5 … 418.5 s, the slowest 83.3
     ms at (−12598, −6870); none within 1 s of a tile seam, each seam's slowest frame 16.8 ms).
     Sarzana's drive drew the same at 33–67 ms (2026-11-22), wherever the player was: it falls off the tile seams, and its cause is not traced.
-- **The merge of the coast's and Pontremoli's parts keeps one limit more** (2026-12-10): the rail
-  171462124 stands 1.5 m over the ground at (−18716.1, 22511.0), the west end of its 5.7 m bridge
-  over the path 215212848, which crosses under the bridge's last metres at 66°. The coast's rule
-  that keeps a path's approach cut round a deck's slab at its level against the rail bed (for the
-  footway 677363075 under the Genova–Pisa's decks at Luni) keeps the path's node (−18716, 22507) at
-  213.5 m, a corner of the 4 m cell the at-grade track enters, where the rail bed raised it to
-  219.9 m before; the two rules want one node two ways, and a narrower hold (only the nodes under a
-  slab) would raise Luni's node (−7036, −11232), 2.17 m off its deck's axis against a 2.0 m
-  half-width. `rail.map-test.ts` lists it with Pontremoli's 417863522 (`KNOWN_OVER`).
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto (2026-11-07) many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:

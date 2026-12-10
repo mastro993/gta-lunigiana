@@ -129,10 +129,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   #24) lists 3: the shortfall of Via Ai Cappuccini's bridge 285979342 over the rail 54568025
   (`src/sim/map/__tests__/map.map-test.ts`), the bridge pass of the stub deck 1244970950
   (`src/render/__tests__/ground.map-test.ts`) and the rail 417863522 over the ground past its
-  bridge's end (`src/sim/map/__tests__/rail.map-test.ts`). The two parts together list one more,
-  where their rules want one node two ways: the rail 171462124 1.5 m over the ground at the end of
-  its bridge over the path 215212848 (`rail.map-test.ts`), whose cut the coast's hold of a
-  footway's cut under a deck keeps against the rail bed.
+  bridge's end (`src/sim/map/__tests__/rail.map-test.ts`). The rail bed's hold of a footway's cut
+  keeps only the nodes the mesh under a track does not read, since its first form, which kept one
+  the rail 171462124's first metre past its bridge stood on, left the track 1.5 m over the ground.
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
   rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
