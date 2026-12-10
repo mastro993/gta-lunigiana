@@ -322,7 +322,10 @@ jobs:
   # cache now holds, on GitHub Pages.
   deploy:
     needs: [plan, check]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # The default success() fails when any job before `check` was skipped, as every job that builds
+    # or tests the maps is when main deploys a pull request's tested run: the condition names
+    # check's result.
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
