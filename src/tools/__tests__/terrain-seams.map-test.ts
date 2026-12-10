@@ -9,7 +9,8 @@
 // the crest and the 2021 surface model, the 10 m DTM and Emilia-Romagna's DTM 5x5 fill the rest;
 // and the coast's (part 5, issue #21), where the sea at 0 m meets Liguria's DTM and, past the
 // Tuscan border, Massa-Carrara's 10 m DTM, which meets Liguria's along it (issue #13); the test
-// region that checked them alone retired with the part.
+// region that checked them alone retired with the part; and the Zeri's (part 10, issue #26), where
+// Liguria's DTM meets Emilia-Romagna's DTM 5x5 along the Gottero's crest.
 // A map test: it walks every node of each.
 import assert from "node:assert/strict"
 import { join } from "node:path"
@@ -103,6 +104,7 @@ for (const [key, pairs] of [
       "dtm10-sea",
       "lidar-lig",
       "lidar-rer",
+      "lig-rer",
       "lig-sea",
     ],
   ],
