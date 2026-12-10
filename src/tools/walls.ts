@@ -5,8 +5,10 @@
 import { fillPolygon } from "../sim/collide.ts"
 import type { Area, Barrier } from "../sim/map/index.ts"
 import { isDrivable, isWaterArea, UNDERPASS } from "../sim/map/kinds.ts"
+import { collect } from "./collect.ts"
 import { exitCaps } from "./exit-caps.ts"
 import type { BuildingF, RoadF, WaterF } from "./features.ts"
+import { FloatList } from "./float-list.ts"
 import { ringBox } from "./geometry.ts"
 import { gridTiles } from "./grid-tiles.ts"
 import { ARCH, houseArches, houseWalls, KERB, type Level, levelled } from "./house-walls.ts"
@@ -335,14 +337,19 @@ export const buildWalls = (
           (water && !driveCrossing && !driveCell ? DRIVE_SHORE : 0)
       }
   }
-  const walk: Array<number> = [],
-    shore: Array<number> = [],
-    drive: Array<number> = [],
-    driveShore: Array<number> = []
+  // Lists of chunks (`FloatList`): 30 million values as pushed arrays took 0.45 GB of heap, and
+  // another 0.24 GB beside them while they were copied into the typed arrays the walls ship as.
+  const walk = new FloatList(),
+    shore = new FloatList(),
+    drive = new FloatList(),
+    driveShore = new FloatList()
   boundary(g, blocked, [walk], SLACK, WALK)
   boundary(g, blocked, [shore], SLACK, SHORE)
   boundary(g, blocked, [drive], SLACK, DRIVE)
   boundary(g, blocked, [driveShore], SLACK, DRIVE_SHORE)
+  // Nothing more is added to the water's edges: their lists go to their arrays now.
+  const shoreWalls = shore.toFloat64Array(),
+    driveShoreWalls = driveShore.toFloat64Array()
   // The houses' walls, and the levels of those over a bore deep under them, by wall.
   const arches = houseArches(roads)
   const walkLevels = new Map<number, number>(),
@@ -398,13 +405,16 @@ export const buildWalls = (
   }
   append(walk, under.walk.walls)
   append(drive, under.drive.walls)
-  // Held at exactly their length: a pushed array keeps the room its last growth left (97 MB for
-  // the 69 MB of Lunigiana's walk walls).
+  // Each list's chunks go before the next's array is made: they are what the collection frees.
+  const walkWalls = walk.toFloat64Array()
+  collect()
+  const driveWalls = drive.toFloat64Array()
+  collect()
   return {
-    walk: new Float64Array(walk),
-    shore: new Float64Array(shore),
-    drive: new Float64Array(drive),
-    driveShore: new Float64Array(driveShore),
+    walk: walkWalls,
+    shore: shoreWalls,
+    drive: driveWalls,
+    driveShore: driveShoreWalls,
     levels,
     walkCells: blocked.reduce((s, v) => s + (v & WALK), 0),
     shoreCells: blocked.reduce((s, v) => s + ((v & SHORE) >> 1), 0),
