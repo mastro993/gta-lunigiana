@@ -35,6 +35,9 @@ if (REGION.ownTerrain && !REGION.ownOsm)
 // heap, and the resident set with it, 0.6-0.9 GB past what was live (docs/map.md, "Pipeline").
 // `pnpm map` and `pnpm maps` give it on node's command line, V8's supported way; set here too for a
 // build run as `node src/tools/build-map.ts`, though V8 may ignore a flag set once it has started.
+// They give two more the same way, which no code here can set: `--max-semi-space-size=16` (V8's young
+// generation, 134 MB resident at its default) and, for macOS, `MallocLargeCache=0` (its allocator
+// keeps the last 64 or so freed blocks of a megabyte or more resident): 0.5 GB of the peak (docs/map.md).
 setFlagsFromString("--heap-growing-percent=20")
 // A full collection where a stage's arrays die (and at each stage's end, `lap`): the DTM's and the
 // uncarved grid's memory (WebAssembly's, `unmapped.ts`) goes back to the system when V8 collects
