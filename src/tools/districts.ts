@@ -168,8 +168,8 @@ export const LANDMARKS: ReadonlyArray<District> = [
   // The Cisa's part (#25): the three passes' and three peaks' nodes, each radius the median, to 10 m,
   // over 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m
   // above or below the node, as Bagnone's; the Santuario's disc is its church's. None overlaps a
-  // village's disc: the nearest, Montelungo Terme's, ends 107 m past the Righetto's, and the
-  // Cisa's and the Santuario's nearest, Vallingasco's, 920 m. The border ones are inside the play
+  // village's disc: the nearest, Montelungo Terme's, ends 107 m short of the Righetto's, and the
+  // Cisa's and the Santuario's nearest, Vallingasco's, 920 m from the Cisa's node to its rim. The border ones are inside the play
   // area by their 20 m disc of the mask (their nodes stand 16-23 m from its edge; the Santuario's
   // church 8 m), the discs reaching on into Emilia. Where a radius names buildings no village's disc
   // holds, the nearest rim named them before and now names them by the closer one.

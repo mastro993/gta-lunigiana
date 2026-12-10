@@ -296,14 +296,13 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-17748, 31705, 70], // Montelungo Terme, the old core: the interlocked blocks on both sides of the SS62 between its hairpins (its outline's 18 buildings in one slice; the cluster's 21 turn stone)
   [-15117, 29147, 45], // Groppodalosio, the upper block: the dense houses round the bend of the lane above the village (its outline's 21 buildings in 2 slices)
   [-15065, 29077, 50], // Groppodalosio, the upper block's south end down the lane
-  [-15158, 28950, 15], // Groppodalosio, the lower row's west end (3 buildings)
-  [-15020, 28940, 25], // Groppodalosio, the lower row's blocks above the Magra (4 buildings); with the lower row's other 8 these turn the cluster of 15 stone at 8 held
+  [-15158, 28950, 15], // Groppodalosio, the lower row's west end, on its own outline (3 buildings)
+  [-15020, 28940, 25], // Groppodalosio, the lower row's blocks above the Magra, on its own outline (4 buildings); the two discs hold 8 of the lower row's cluster of 15 (the outline's 7 and one more), a one-building margin over the majority HAMLET needs
   [-16363, 30493, 50], // Cavezzana d'Antena, the hamlet's one nucleus round its courtyard (6 buildings in one slice; the cluster of 6 is held whole)
   [-23584, 29736, 75], // Guinadi San Rocco, the dense blocks along the lane west of the village node (its outline's 33 buildings in 3 slices)
   [-23517, 29741, 60], // Guinadi San Rocco, the blocks round the node
   [-23436, 29701, 55], // Guinadi San Rocco, the east blocks by the lane's end
-  [-23687, 29781, 30], // Guinadi San Rocco, the interlocked block west of the stream, where the lane bends (5 buildings)
-  [-23783, 29776, 40], // Guinadi's west end, 12 houses (newer scatter) held so the cluster of 83 carries its one style: the core's three discs hold 39 of the 83, 3 short of the majority HAMLET needs, and the two west discs make it 57
+  [-23687, 29781, 30], // Guinadi San Rocco, the interlocked block west of the stream, where the lane bends (5 buildings): the disc that carries the cluster of 83, whose three core discs hold 39, 3 short of the majority HAMLET needs (42), and this one makes it 44
   [-22199, 28621, 50], // Grondola, the north nucleus's west blocks (its two outlines' 46 buildings in 4 slices)
   [-22121, 28605, 45], // Grondola, the north nucleus's east blocks above the road
   [-22102, 28507, 45], // Grondola, the ribbon's north end down the lane
