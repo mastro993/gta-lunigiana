@@ -16,6 +16,7 @@
     "fetch-raw": "node src/tools/fetch-raw.ts",
     "pin-raw": "node src/tools/pin-raw.ts",
     "mirror-raw": "node src/tools/mirror-raw.ts",
+    "ci-times": "node src/tools/ci-times.ts",
     "fetch-osm": "node src/tools/fetch-osm.ts",
     "fetch-rt": "node src/tools/fetch-rt.ts",
     "fetch-rer": "node src/tools/fetch-rer.ts",
