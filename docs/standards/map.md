@@ -344,7 +344,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   RMS, 3,533 in Fosdinovo's part, 3,312 in Sarzana's and 2 in Pontremoli's, with 158 land-cover
   cells). Keep that list true when a part shows more, and treat any other move as a bug, since a
   part's data reaches the earlier parts only across the seams and through the z of the lines it
-  makes whole, and through the order the profiles fit their chains in: `grown()` in `profiles.ts`
+  makes whole, and through the order the profiles fit their chains in: `grownChains` in `chain-order.ts`
   fits the longest chain touching a node an earlier one set, so a line made whole (Pontremoli's A15,
   SS62, SP di Tresana and Pontremolese) fits earlier and moves the junction z of chains it never
   touches, Sarzana's at Santo Stefano di Magra and Vezzano 9–15 km south (1,531 of Sarzana's and
@@ -368,7 +368,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   rivers: read the area each one leaves with against its basin, and the most any unnamed stream
   reads (788514626's 11.41 km² today, 11.33 before Bagnone's part; Sarzana's own largest, 135653663,
   reads 9.43 at the box's south edge, and Bagnone's, 1485034916, 3.77). A part lists in `OFF_MAP`
-  (`build-terrain.ts`) every stream OSM maps that brings more than 1 km² in over the grid's edge,
+  (`off-map.ts`) every stream OSM maps that brings more than 1 km² in over the grid's edge,
   the box's or a notch's (tiles no part lists), and reaches the play area: at OSM's crossing, with
   what a D8 on the ground beyond brings down it, the streams that join it before the play area and
   the grid's own ground that leaves across an edge and comes back included, as the catchments add

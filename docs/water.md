@@ -100,7 +100,7 @@ follow from the discharge per km², q.
   ([map.md](map.md#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)). The Torrente
   Lucido drains 46.4 km² where it meets the Aulella at Gragnola; the Aulella brings 61.3 km² there,
   the Fosso Carpineto's 1.7 from beyond the notch east of x 6000 among them (`OFF_MAP` in
-  `src/tools/build-terrain.ts`), and drains 107.7 below the mouth. The grid holds the whole basin
+  `src/tools/off-map.ts`), and drains 107.7 below the mouth. The grid holds the whole basin
   above the Soliera gauge, the Rosaro's heads under the Cerreto pass included since Comano's part
   (issue #23; before it they came down from north of y 14000, beyond the tiles Bagnone's part lists,
   as an `OFF_MAP` entry of 9.5 km², a D8 on Massa-Carrara's 10 m DTM's, brought in at the Rosaro's

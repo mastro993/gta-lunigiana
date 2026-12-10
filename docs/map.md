@@ -354,7 +354,7 @@ kept for them, no car park by the station gets spots (`parkedSpots`), `spawns.po
 and the player starts as on Cesena, at the traffic node nearest the origin (`startNear`), each
 checked in `spawns.test.ts`; Gragnola's layout swaps no node the play area leaves out
 (`conflate.ts`, `conflate.test.ts`). The streams from beyond the map (`OFF_MAP` in
-`build-terrain.ts`) come in only where a region's grid has an edge at their point, and the stone
+`off-map.ts`) come in only where a region's grid has an edge at their point, and the stone
 cores are
 Lunigiana's places: a test region's river flows are not calibrated (the L's Aulella carries its own
 D8 area alone). Scratch regions without Gragnola, without Monzone and without the rail (x −1000…4900
@@ -3100,7 +3100,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   Comano's part (issue #23; they came in as an `OFF_MAP` entry across the notch Bagnone's tiles left,
   issue #22); D8 gave 181.8 km² just below the Rosaro's mouth on the box's ground alone while its
   north edge was y 13000.
-- **Streams from beyond the grid** come in as `OFF_MAP` (`build-terrain.ts`) lists them: each at
+- **Streams from beyond the grid** come in as `OFF_MAP` (`off-map.ts`) lists them: each at
   OSM's crossing of the grid's edge, the box's or a notch's, with what a D8 on the ground beyond
   brings down it, the streams that join it before the play area and the grid's own ground that
   leaves across an edge and comes back included, as the map's catchments drain that ground out and
@@ -3512,7 +3512,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   the Parmignola's line cut a jetty at its mouth 1.8 m, to −0.3 m at (−8767, −13111). All 1,502
   of the retired coast test region's raised nodes stand at their top.
 
-### 7. Road and rail profiles (`profiles.ts`, `profile-fit.ts`, `chains.ts`, `lifted-runs.ts`, `grid-claims.ts`, `terrain.ts`, `rail-levels.ts`, `road-levels.ts`, `junction-reach.ts`, `path-pass.ts`)
+### 7. Road and rail profiles (`profiles.ts`, `profile-fit.ts`, `deck-humps.ts`, `chain-order.ts`, `chains.ts`, `lifted-runs.ts`, `grid-claims.ts`, `terrain.ts`, `rail-levels.ts`, `road-levels.ts`, `junction-reach.ts`, `path-pass.ts`)
 
 - Pieces are chained through nodes where exactly two ends meet, and the rail's on through its
   switches too (below; `chainsOf` in `chains.ts`). Each chain is resampled every 4 m from the ground
@@ -4247,7 +4247,7 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   crossings under one deck). A bridge's `min` bound that the deck so carries to its ends holds at
   its own sample instead, the deck humping over it (`deckKnots`), where the fit leaves a road
   within 60 m of the ends past 1.5 times its pass's grade plus 0.0125 and past the ground's own
-  climb over 8 m (the map check's bound): only the decks that leave it so hump, and only the
+  climb over 8 m (the map check's bound): only the decks that leave it so hump (`fitHumped` in `deck-humps.ts`), and only the
   stretch within 150 m of them is fitted again, between the first fit's levels (a chain is one fit,
   and the A15's, refitted whole for a deck at Sarzana, moved its viaducts at Aulla 10 km on up to
   7.7 m; a window from the first such deck to the last would refit and hump a deck 3 km on that
@@ -9599,7 +9599,7 @@ longer lucido:
   2.5 m deep there, as lucido added the 161 km² beyond its edge at Gragnola, the Rosaro's catchment
   among them, which joins only at Soliera.
 - **The streams from beyond the grid come in at one point each** (`OFF_MAP` in
-  `build-terrain.ts`, issues #19, #22, #23 and #24): what a D8 on a 10 m DEM brings across the
+  `off-map.ts`, issues #19, #22, #23 and #24): what a D8 on a 10 m DEM brings across the
   grid's edge down each, and down the streams that join it before the play area, enters at one water
   sample of it 12 m inside the edge, so those tributaries carry only their own area in the map until
   they join it: the Fosso Carpineto 1.7 km² over the notch's edge at x 6000, and since Pontremoli's

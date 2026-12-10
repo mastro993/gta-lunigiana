@@ -5,9 +5,9 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
-import { OFF_MAP } from "../../../tools/build-terrain.ts"
 import { pointInRing as inRing } from "../../../tools/geometry.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
+import { OFF_MAP } from "../../../tools/off-map.ts"
 import { PARTS } from "../../../tools/region.ts"
 import { polygonWidth } from "../../../tools/water-span.ts"
 import { PERCH } from "../../../tools/water.ts"
@@ -616,7 +616,7 @@ const intoPlay = (name: string, x: number, y: number) => {
 // and no entry of OFF_MAP brings it, so its area is the grid's ground along its whole course.
 test("water: the Magra and the Taverone bring their heads: the Magra comes into play with 54 km², the Taverone crosses x −4500 with 68, 87 1.3 km above its mouth; the Magra 929 at y 3900", () => {
   // A D8 on a 10 m DEM (the MS 10 m DTM) gives the Magra 54.13 km² where it comes into the play
-  // area at y 26000 (build-terrain.ts's OFF_MAP), and the Taverone 67.9 where it crosses x −4500,
+  // area at y 26000 (off-map.ts's OFF_MAP), and the Taverone 67.9 where it crosses x −4500,
   // Bagnone's east edge before Comano's part, the 68.2 the map's ground alone gathers there now.
   const magra = intoPlay("Fiume Magra", -19538, 26000)
   assert.ok(Math.abs(magra - 54.1) < 0.5, `the Magra comes into play with ${magra} km²`)
@@ -770,7 +770,7 @@ const fornola = () => {
   return ends[0]!
 }
 
-// Issue #20: the Vara comes in from beyond the box's west edge (build-terrain.ts's OFF_MAP) and
+// Issue #20: the Vara comes in from beyond the box's west edge (off-map.ts's OFF_MAP) and
 // meets the Magra at Fornola.
 test("water: the Vara brings its 552 km² over the west edge and meets the Magra with 603; the Magra reaches the sea with 1,691 of its 1,700", () => {
   // The Vara's first piece starts where the play area's outline cuts it, inside the box: the
