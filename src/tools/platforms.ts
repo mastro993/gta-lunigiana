@@ -18,7 +18,7 @@ import { simplifyLoop, traceLoops } from "./loops.ts"
 import { unmapped } from "./unmapped.ts"
 
 /** Kept this far (m) from every track centreline: the ATR 220's half-width (2.883 m wide) plus 0.16 m. */
-const PLATFORM_CLEAR = 1.6
+export const PLATFORM_CLEAR = 1.6
 /** Kept this far (m) past a carriageway's edge (w/2 from the centreline). */
 const OFF_ROAD = 0.5
 /** Narrower than this (m) after the clipping, a piece is a walkway. */

@@ -651,7 +651,13 @@ const regions: ReadonlyArray<Region> = [
   regionOf(
     { key: "cesena", id: "cesena", file: "cesena", test: false },
     { lat: 44.1391, lon: 12.2429 },
-    [{ key: "cesena", title: "Cesena", rects: [[-2000, -2000, 2000, 2000]] }],
+    [
+      {
+        key: "cesena",
+        title: "Adriatic coast to Mercato Saraceno",
+        rects: [[-10_000, -24_000, 19_000, 10_000]],
+      },
+    ],
     { x: -2000, y: -2000 },
   ),
   ...TEST_REGIONS,

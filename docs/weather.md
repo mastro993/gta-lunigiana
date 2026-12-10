@@ -880,7 +880,7 @@ storms.
   121 bolts (36 %), Monzone 345 and 130 (38 %), and 48 %, 41 % and 16 % of the three spots' cloud
   flashes lay off the map; on lucido alone, before Fivizzano's play area joined north and east of
   it, Gragnola, 540 m inside its north edge, saw 321 flashes and 105 bolts (33 %), 78 % of its
-  cloud flashes off the map; and Cesena's is 4 × 4 km.
+  cloud flashes off the map; and Cesena's is 29 × 34 km.
 - **The event.** Each flash is a `Lightning` event: where, whether it is a bolt, its `power`
   (0.3–1), a `seed` for the bolt's shape and the thunder, and the step. The renderer draws it
   ([What it looks like](#what-it-looks-like)) and the audio thunders it

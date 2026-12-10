@@ -736,9 +736,7 @@ the largest tile, −8_2, 499,103 B, and with Sarzana's the line is 1,850,520 B,
 13,621,198 B gunzipped and the largest tile, −7_−3, 561,642 B (2026-11-21), with Bagnone's 2,001,735
 B, 15,145,031 B and 562,885 B (2026-12-08), with Comano's 2,082,088 B, 15,912,546 B and 562,801 B,
 and with Pontremoli's 2,427,812 B, 18,530,349 B and 584,448 B (2026-12-09; [map.md](map.md#a-tile)).
-Cesena's 4 tiles are the whole map, all in memory at once, so moving the vectors into them saves
-nothing and copies every feature into each tile it comes within 32 m of (a large area into all
-four): its download grows from 2.10 MB to 2.28 MB, and its heap by 5 MB. The production JS is
+Cesena's 255 tiles cover its region and stream around the player, so its vectors are stored with the tiles and loaded only near the player. The production JS is
 1,293,301 B (`dist/assets/*.js` on 2026-11-21 with Sarzana's part; 1,255,961 B on 2026-11-07,
 1,237,029 B on 2026-11-04 with Fivizzano's part, 1,226,792 B before it, 1,224,715 B before the
 trees' species, 1,212,397 B with the vectors in the global file, about 1.19 MB before the tiles).
@@ -3486,7 +3484,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each village's or
     asked-for place's district finding it named at all three sizes, but Monzone, whose dot lies in
     Monzone Alto, one of the start's districts that name no place (the first check finds it named
-    there); `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and its dogs
+    there); `worldmap-cesena.map-test.ts`: the Cesena city appears at 1920 × 1080, 1280 × 720 and
+    844 × 390; `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and its dogs
     and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and switches along
     every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over 1,500 boxes (half
     of them within 80 m of a seam), as one 32 m broad phase over every reach of the whole map's

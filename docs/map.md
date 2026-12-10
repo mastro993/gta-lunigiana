@@ -56,27 +56,29 @@ it before the map exists.
 
 ## Cesena
 
-Cesena is a separate experimental city-centre map; it loads instead of Lunigiana, not alongside it.
+Cesena is a separate experimental regional map; it loads instead of Lunigiana, not alongside it.
 The pipeline below describes Lunigiana unless a Cesena difference is noted here.
 
 - **Selection**: the title card links to `?map=cesena`; an omitted `map` selects Lunigiana.
   `src/maps.ts` validates the name before download, and the boot host updates the title and credits.
   Switching maps reloads the page and starts a fresh world. The links preserve an explicit seed.
 - **Extent**: `region.ts` centres Cesena at latitude 44.1391, longitude 12.2429, with one part,
-  `cesena`: the local square −2000 to 2000 m on both axes, played whole. This covers a 4 by 4 km
-  city-centre area, not the whole comune.
+  `cesena`: the local rectangle −10000 to 19000 m east-west and −24000 to 10000 m south-north,
+  played whole. Its 29 by 34 km continuous area runs from the Adriatic coast through Cesena and
+  Cesenatico to Mercato Saraceno.
 - **Accepted sources**: OpenStreetMap (ODbL) supplies roads, buildings, water, land use and names.
   `pnpm fetch-osm --region cesena` pins its one part's extract, `data/raw/osm/cesena.osm.gz`, with
   the same API fetcher, which splits a box the API refuses as too large. Regione Emilia-Romagna's
   [DTM 5x5 - ultima edizione](https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-2)
   is accepted under the catalogue's CC BY 4.0 licence. `pnpm fetch-rer --region cesena` checks that
-  licence and requests WCS coverage `DTM5X5_RDN32_RMD` as an EPSG:4326 GeoTIFF. The pinned
-  `data/raw/cesena/source.json` records the request and raster SHA-256. `loadGeoDtm` rejects
+  licence and requests WCS coverage `DTM5X5_RDN32_RMD` in bounded EPSG:4326 GeoTIFF tiles, which it
+  mosaics into the terrain raster. The pinned `data/raw/cesena/source.json` records each request
+  and the raster SHA-256. `loadGeoDtm` rejects
   incorrect CRS, incomplete coverage and invalid or missing heights instead of inventing terrain.
 - **Excluded sources**: the Tuscany CTR, LiDAR and UCS inputs do not cover Cesena and are not
   reused there. No other terrain, building or imagery source is included for Cesena.
-- **Build**: `pnpm map --region cesena` writes only `src/sim/map/cesena.bin` and its 4 tiles and
-  overview in `src/sim/map/cesena/` (bounds on the seams: tiles −1…0 both ways), using the same
+- **Build**: `pnpm map --region cesena` writes only `src/sim/map/cesena.bin` and its 255 tiles and
+  overview in `src/sim/map/cesena/` (tile indices i −5…9, j −12…4), using the same
   profiles, collision, road graph, parking and packed format as Lunigiana. The source terrain has
   5 m cells; resampling onto the game's 4 m grid does not make it a finer survey.
 - **Rail**: the shared railway pipeline uses Cesena's OSM tracks and platforms, with no Tuscany
@@ -102,12 +104,12 @@ The pipeline below describes Lunigiana unless a Cesena difference is noted here.
   road lines from the tile round the start, near Ponte Vecchio, and fails when it reads none, so its
   checks cannot pass on nothing. `cesena.map-test.ts`
   (`pnpm test:map`) reads Cesena whole (`wholeMap("cesena")`, the vectors joined from the tiles) and
-  checks that every road has its line (2 vertices or more, a z per vertex), that every piece of the
-  Savio is over 8 m and at most 120 m wide (its two are 13.8 and 14 m), the clearance under every
-  road bridge (of its 50; it fails with none to check), and the Secante and its slip roads: trunk
+  checks that every road has its line (2 vertices or more, a z per vertex), that the traffic graph
+  reaches Cesena, Cesenatico and Mercato Saraceno, that every piece of the Savio is over 8 m and at
+  most 120 m wide, the clearance under every road bridge, and the Secante and its slip roads: trunk
   and ramps, in the traffic graph but no Ape's lanes, off the walk graph and with no parked car by
   them. Run `pnpm check` after a build. Preview the map with
-  `node src/tools/preview-map.ts 0.3 -2000,-2000,2000,2000 .research/cesena-preview.png --region cesena`.
+  `node src/tools/preview-map.ts 0.04 -10000,-24000,19000,10000 .research/cesena-preview.png --region cesena`.
   Repeat builds must have identical decompressed hashes, as for Lunigiana.
 
 ## Test regions
@@ -539,16 +541,8 @@ majority filter of a tile's cells read one cell past it, from the grid, into one
 the whole map, a bit per kind (walk, shore, drive and the drive's shore: an array of 73 MB each with
 Bagnone's part, which macOS's allocator kept resident once freed, through the trees, the spawns and
 the cut), each kind traced as one (the loops in the order of their lowest crossing, each simplified
-and split as it is traced, so only the loop at hand is held). The cut also places the vectors: each
-road line, river, barrier, building and area goes, whole, into every listed tile one of its
-segments' boxes (a building's or an area's outer ring's box) comes within `HALO` (32 m) of, the tile
-indices clamped to the list as a lookup's are (`vectorMembers` in `tile-vectors.ts`; [Map
-files](#map-files)). It throws where a road's carriageway or verge, or a river's bed, reaches past
-the halo off its line (the most today is 13 m, the Aulella's bed), since a lookup at a point reads
-that point's tile alone, and on a water piece of more than `WATER_VERTICES` (65,536) vertices, since
-the rivers' sound keys a reach by its piece and vertex. The global file keeps the roads' attributes
-and, for readers far from the player, copies of what the railway points at: each level crossing's
-road line, each platform's rings and each station's building (`derived`).
+and split as it is traced, so only the loop at hand is held). The cut also places the vectors: each road line, river, barrier, building and area goes, whole, into every listed tile one of its segments' boxes (a building's or an area's outer ring's box) comes within `HALO` (32 m) of, except water segments, which use the greatest of `HALO`, their bed reach and half their water width, the tile indices clamped to the list as a lookup's are (`vectorMembers` in `tile-vectors.ts`; [Map
+files](#map-files)). It throws where a road's carriageway or verge reaches past the halo off its line, since a lookup at a point reads that point's tile alone, and on a water piece of more than `WATER_VERTICES` (65,536) vertices, since the rivers' sound keys a reach by its piece and vertex. The global file keeps the roads' attributes and, for readers far from the player, copies of what the railway points at: each level crossing's road line, each platform's rings and each station's building (`derived`).
 
 The bakes are one registry, one entry per bake (`lanes`, `parked`, `floors`, `bells`, `residents`,
 `farms`, `lamps`, `mouths`). `BAKES` in `src/tools/bake-landings.ts` names where each lands, a path
@@ -4560,7 +4554,11 @@ rail, so the game finds the same arc lengths in `MAP.rail` (`MAP.railway`).
   build prints them as `verges`). Three of the first five narrowed verges lie inside their
   carriageway, along the whole road: Piazza della Liberazione's walkers go 0.13 m inside its edge
   for its 44 m, Via Riolo's 0.12 m for its 182 m and a service road's by Gassano 0.15 m for its 153
-  m.
+  m. A mapped path inside a platform footprint may use the platform's 1.6 m track clearance where
+  the generated platform surface is clipped off an overlapping road; this exception applies only
+  to paths, never traffic lanes. At Savignano sul Rubicone, OSM's footway 1238264580 meets the
+  permit service road 1238264570 inside the platform polygon, so the road clips the platform
+  surface at the footway while the footway remains on the mapped platform.
 
   A lane the rule would stop the build for is first moved off the track, before the roads are
   profiled and cored into the terrain (`moveOffTrack` in `road-off-track.ts`, run by `readSources`
@@ -5356,8 +5354,7 @@ and lucido's i −2…2 in rows j −4…0, then rows j 1…4 from i −12, then
 whose third notch was i −2…5 for j 7…12, 104 tiles in all; 190 of 216 before Bagnone's part, whose
 rectangle took the box's top from y 13000 to 26000; 153 of 198 before Sarzana's part, with a
 second notch i −12…−7 for j −4…0, west of Fosdinovo's part, now Sarzana's; 102 of 132 before
-Aulla's part, the north-west notch i −6…−4 for j 2…6); Cesena's 4 are
-−1…0 both ways, the whole box round its one rectangle (`tileRange`). The render's 192 m apron past
+Aulla's part, the north-west notch i −6…−4 for j 2…6); Cesena's 255 cover i −5…9 and j −12…4, the whole box round its one rectangle (`tileRange`). The render's 192 m apron past
 the bounds has no tiles of its own: it extends the edge nodes, as before. The game takes the box of
 tile indices from the listed tiles, not from the bounds, and a region whose parts make an L lists no
 tile in the notch the parts leave in the box round them: there a terrain or land-cover lookup reads
@@ -5665,8 +5662,10 @@ What goes in which tile:
 - **Vectors**: every road's line, river, barrier, building and area with a segment's box (a
   building's or an area's outer ring's box) within `HALO` (32 m, `src/sim/map/kinds.ts`) of the
   tile's square, whole, with its index in the whole map's list, in that order (`TileVectors` in
-  `src/sim/map/format/tile-file.ts`, cut by `tile-vectors.ts`). The tile indices are clamped to the
-  box of the listed tiles, so an edge tile holds what lies past the bounds by it too, and a feature
+  `src/sim/map/format/tile-file.ts`, cut by `tile-vectors.ts`). All features extend by `HALO`,
+  except water segments, which extend by the greatest of `HALO`, their bed reach and half their
+  water width, so tile lookups can find the full reach. The tile indices are clamped to the box of
+  the listed tiles, so an edge tile holds what lies past the bounds by it too, and a feature
   near an unlisted tile goes to all the listed tiles round it (`tilesRound`). A feature thus lies in
   every tile it comes near: on Lunigiana 13,504 of the 15,782 roads and 71,605 of the 77,427
   buildings lie in one tile, a road in up to 6, the 79 buildings by a tile corner in 4, the forest
@@ -5675,8 +5674,8 @@ What goes in which tile:
   the 24,331 buildings in one, a road in up to 5, a water piece in up to 6, the 30 buildings by a
   tile corner in 4 and the forest area 879 in 56; on lucido alone 821 of 1,039 roads and 5,870 of
   6,388 buildings in one, and a forest whose box spans the bounds in all 30). The halo is more
-  than any carriageway, walkers' verge or river bed reaches off its line (13 m, the Aulella's bed;
-  the build throws past it), so a lookup at a point reads the point's tile alone (`placeAt` in
+  than any carriageway or walkers' verge reaches off its line, so a lookup at a point reads the
+  point's tile alone (`placeAt` in
   `src/sim/map/tiles.ts`), and more than the minimap's margin round a tile (23.3 m), so a tile's
   canvas paints from that tile alone.
 
@@ -6593,7 +6592,7 @@ guards) ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catch
 close tracks, a narrow one and one no edge of which comes within 2.2 m of a track walkways, and
 leaves out the ground far under a platform's top; `railway.test.ts` checks the speed limits,
 crossing boxes and stations; `rail-clear.test.ts` narrows a verge beside a track, leaves one at
-another level, in a box or on a platform alone, and throws for a lane; `road-off-track.test.ts` moves a road out to the clearance, takes every road sharing its vertices along (a footway and a private road too), and leaves one clear, on a platform, over a tunnel, at another level, at a level crossing, a path or a dead end's tip on the track alone, and moves a bridge's end at grade but not its deck.
+another level, in a box or on a platform alone, lets a path use its mapped platform at the platform's track clearance, and throws for a lane; `road-off-track.test.ts` moves a road out to the clearance, takes every road sharing its vertices along (a footway and a private road too), and leaves one clear, on a platform, over a tunnel, at another level, at a level crossing, a path or a dead end's tip on the track alone, and moves a bridge's end at grade but not its deck.
 `src/sim/map/__tests__/railway.map-test.ts` checks `MAP.railway`, per line: each line runs terminal
 to terminal or to its terminus, its pieces sharing their end vertices bit-identically, every running
 piece on one (today the seven: Lucca–Aulla from the outline at Pieve San Lorenzo to its terminus at

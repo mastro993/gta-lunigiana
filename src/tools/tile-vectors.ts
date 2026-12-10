@@ -1,7 +1,7 @@
 // The vectors' part of the cut (tile-map.ts): which tiles hold each road line, river, barrier,
-// building and area (every listed tile it comes within HALO of, whole, with its index in the whole
-// map's list), what each tile's vectors are, and the global facts about them (the counts, the
-// broad phases' lattice corners).
+// building and area (every listed tile it reaches, whole, with its index in the whole map's list),
+// what each tile's vectors are, and the global facts about them (the counts, the broad phases'
+// lattice corners).
 
 import { inflateRawSync } from "node:zlib"
 
@@ -70,10 +70,9 @@ const checkRoad = (road: Road): void => {
 
 /**
  * Per slot of `slots`, the features of each layer it holds, in the whole map's order: every slot
- * `over` names for a box of the feature (a segment's, or an outer ring's) grown by HALO, and the
- * waterways of every river polygon a slot holds. Throws
- * where a road or a river reaches past the halo off its line (src/sim/water/rivers.ts reads a
- * river's bed at a point from that point's tile too).
+ * `over` names for a box of the feature (a segment's, or an outer ring's) grown by HALO, or for a
+ * water segment grown by its bed or half-width when either exceeds HALO, and the waterways of
+ * every river polygon a slot holds.
  */
 export const vectorMembers = (
   map: Vectors,
@@ -81,25 +80,22 @@ export const vectorMembers = (
   over: (x0: number, y0: number, x1: number, y1: number, add: (slot: number) => void) => void,
 ): Readonly<Record<VectorLayer, ReadonlyArray<ReadonlyArray<number>>>> => {
   map.roads.forEach(checkRoad)
-  for (const w of map.water)
-    if (Math.max(w.bed, w.w / 2) > HALO)
-      throw new Error(
-        `water ${w.id} reaches ${Math.max(w.bed, w.w / 2)} m off its centreline, past the ${HALO} m halo`,
-      )
   const layer = (
     count: number,
     boxes: (item: number, box: (x0: number, y0: number, x1: number, y1: number) => void) => void,
+    padding: (item: number) => number = () => HALO,
   ) => {
     const lists = Array.from({ length: slots }, (): Array<number> => []),
       last = new Int32Array(slots).fill(-1)
     for (let item = 0; item < count; item++)
-      boxes(item, (x0, y0, x1, y1) =>
-        over(x0 - HALO, y0 - HALO, x1 + HALO, y1 + HALO, (s) => {
+      boxes(item, (x0, y0, x1, y1) => {
+        const reach = padding(item)
+        over(x0 - reach, y0 - reach, x1 + reach, y1 + reach, (s) => {
           if (last[s] === item) return
           last[s] = item
           lists[s]!.push(item)
-        }),
-      )
+        })
+      })
     return lists
   }
   const ring = (
@@ -108,12 +104,14 @@ export const vectorMembers = (
   ) => box(...boxOf(flat))
   const areas = layer(map.areas.length, (k, box) => ring(map.areas[k]!.rings[0] ?? [], box))
   // A river polygon's water is its waterways' (src/sim/water/rivers.ts): they lie in each tile it does.
-  const water = layer(map.water.length, (k, box) => segmentBoxes(map.water[k]!.pts, box)).map(
-    (list, s) => {
-      const ways = areas[s]!.flatMap((k) => map.areas[k]!.waters ?? [])
-      return ways.length === 0 ? list : [...new Set([...list, ...ways])].sort((a, b) => a - b)
-    },
-  )
+  const water = layer(
+    map.water.length,
+    (k, box) => segmentBoxes(map.water[k]!.pts, box),
+    (k) => Math.max(HALO, map.water[k]!.bed, map.water[k]!.w / 2),
+  ).map((list, s) => {
+    const ways = areas[s]!.flatMap((k) => map.areas[k]!.waters ?? [])
+    return ways.length === 0 ? list : [...new Set([...list, ...ways])].sort((a, b) => a - b)
+  })
   return {
     roads: layer(map.roads.length, (k, box) => segmentBoxes(map.roads[k]!.pts, box)),
     buildings: layer(map.buildings.length, (k, box) => ring(map.buildings[k]!.outer, box)),
