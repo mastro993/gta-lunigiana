@@ -30,7 +30,6 @@ export interface Report {
   readonly ok: boolean
 }
 
-// The fields this reads of the GitHub CLI's replies (`gh run list`, `gh run view`, `gh api`).
 const RunList = v.array(
   v.object({ databaseId: v.number(), startedAt: v.string(), updatedAt: v.string() }),
 )
