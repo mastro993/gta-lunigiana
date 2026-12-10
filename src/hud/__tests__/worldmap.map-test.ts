@@ -63,6 +63,9 @@ test("the whole map fitted names every town on every screen, and every asked-for
 })
 
 test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: three times the fit at 1280 × 720 and 1280 × 800, six times on a phone", () => {
+  // The Cisa's part made the map 43.5 km tall: twice the fit still misses Piano di Valeriano at
+  // 1280 × 720 and Ponzano Superiore at 1280 × 800, so the zoom is three times, the factor the user
+  // accepted for the coast's part (issue #21); the phone's six names them all.
   for (const [width, height, zoom] of [
     [1280, 720, 3],
     [1280, 800, 3],
