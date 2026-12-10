@@ -404,45 +404,72 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
   map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.70 and 2.78 GB resident, 2.76 and 2.75 GB of
-  footprint, with the coast's part (2026-12-09, two builds of 9154d95cb7d7a56b in 824 and 886 s at
-  a load average of 30–80, byte-identical, the gunzipped files' `shasum` 4a55bf6e…), from 2.74–3.14
-  GB resident and 2.95–3.02 GB of footprint on the part's first code (bc9e8376, three builds, and
-  3.18 GB under `pnpm maps` in the coast's worktree). Nothing one array holds limited it: the
-  resident set stood near 2.5 GB through every stage and reached 2.9–3.1 GB at the end of five of
-  them at once (the sources' reading, the catchments, the walls, the trees' merge to the spawns,
-  and the cut's start), each by what the phase before had left uncollected: the OSM and the
-  surveys parsed (0.8 GB of heap), the DTM (555 MB of heights, 278 MB of sources), the uncarved
-  grid (691 MB), the flood's heap, the scatter's indexes (0.25 GB) and the tiles' tree lists
-  beside the merged one (216 MB). V8 collects them only as the heap grows, and with
-  `--heap-growing-percent=20` that is late: so `collect()` (`src/tools/collect.ts`, `gc` exposed at
-  run time, so `node src/tools/build-map.ts` needs no flag) runs at each seam where a phase's
-  values have gone out of scope: before the DTM is filled, after the sources, the profiles, the
-  terrain and the world, after the tile pass and the catchments' flood, after the walls, the trees
-  and the verges, and between the scatter and the merge of the trees (`scatterTrees`). A seam
-  helps only where the values are unreachable, so a phase's function returns them before it is
-  called (the `scatter` of `scatterTrees` lives in `tileParts`). Before the coast, Lunigiana's
-  peaked at 2.91 GB resident with Comano's part (2026-12-09, `/usr/bin/time -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the
-  end of the railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns
-  (2026-12-08, two builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB),
-  from 3.14 and 3.29 GB at the
-  end of the water stage on the part's first build, whose box grew by three fifths for a sixth more
-  data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB (2026-11-21,
-  three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the grid's nodes
-  works on the listed tiles' and leaves the box's others alone (the catchments' flood holds no node
-  outside the listed tiles but those beside one: pushing every one took 0.7 GB with Bagnone's box),
-  and the DTM holds each row's span of the tiles' cells, not the box's. What grows with the box is
-  held in typed arrays at the fewest bytes that keep its values bit for bit (the finished grid in
-  decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each in one byte), by
-  the phase that reads it and no longer: macOS's allocator keeps large freed arrays resident for
-  reuse (0.4–0.6 GB of them through the build, the walls' four of 73 MB among them before they
-  shared a byte a cell). What a phase hands on to one that reads it later is held deflated (the
-  cut's tiles, through the bake and the write); a stage's indexes hold what its queries reach
-  (`nearBoxes`), and a deck's fields the nodes within reach of its segments (`bandOf`); a bake whose
-  items read the tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles
-  decoded; and no `TypedArray.from` maps a grid, which lists every node first. `pnpm map` gives node
-  `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
-  it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
+  footprint is pnpm's own): Lunigiana's peaked at 2,546,417,664, 2,537,439,232 and 2,523,594,752 B
+  (2.52–2.55 GB) with the coast's part (2026-12-10, three builds of 297c0cc43bf6cf66 in 585–588 s,
+  one after another at a load average of 2.2–3.7 from other work, byte-identical: the gunzipped
+  files' `shasum` 90d4de8c…), from 3,021,291,520 and 3,092,758,528 B in two builds on the same maps
+  before (0e59bfe2, node run directly, 2026-12-09) and 3,153,674,240 B in a third at a load average
+  of 2.4–4.3 (the 2.70–2.78 GB the coast's part measured under a load average of 30–80 had memory
+  compression in it, which takes a build's pages out of its resident set). The peak lands in the
+  spawns' stage both times (the clearance indexes, the graph and the kerbside spots over the walls,
+  the trees and the roads): sampled each second it was 2.96 GB, now 2.42–2.48 GB, with the
+  catchments' stage at 2.28 GB (2.8 before) and the sources' at 2.16 GB (2.72 before): three stages
+  stood over 2.7 GB, and none of them held that much: at the graph's end (3.0–3.1 GB resident)
+  `vmmap` found V8 1.3 GB, the allocator's live large blocks 0.62 GB and its freed ones 0.62 GB
+  (`MALLOC_LARGE (empty)` 0.24, `MALLOC_SMALL (empty)` 0.37, resident, kept for reuse), and a heap
+  snapshot after the verges' collection counted 0.64 GB of array buffers (the finished grid 173 MB,
+  the trees 162 and their ids 54, the clearance indexes 0.22 GB) and 0.5 GB of JS arrays, 0.3 GB of
+  them the walls (JS arrays of doubles, 97 MB of room for the walk walls' 69). The earlier lead that
+  the catchments' flood heap holds 100 MB or more was wrong: it peaks at 410,270 nodes (12 bytes
+  each). What cut the peak, each cut byte-identical (same hash and `shasum`):
+  - the walls held as `Float64Array`s of exactly their length and their levels as one each
+    (`buildWalls`: 0.29 GB less of JS heap at the trees' stage, 0.22 GB more of array buffers);
+  - `staticSegs` keeps no fill cursors (a closure's scope keeps every variable any closure of it
+    reads: 21.6 MB each, two indexes), and `pruneSpurs` counts degrees in one array, not a `Map` a
+    pass (the heap 70 MB lower at the graph's end);
+  - the OSM files collected one by one (`readOsms`): 1,340 MB resident after the read rather than
+    1,748 MB, and 2.62 GB at the sources' peak rather than 2.78 GB;
+  - the catchments' owner in a table of the nodes a water burned (691,375 of 86,374,926, 12.6 MB for
+    173 MB), and the D8 direction and the inflow count in one byte, a nibble each (86 MB less):
+    their stage's peak fell from 2.76 to 2.52–2.54 GB (one build each, the allocator's cache off).
+  None of them lowered the peak while macOS's allocator kept what they freed: with every cut and no
+  flag a build peaked at 3.06 GB (one build, against 3.02–3.15 GB). The allocator keeps the last 64
+  or so freed blocks of a megabyte or more resident whatever their size, so a block a stage frees is
+  only another that the next stage's larger arrays cannot take, and V8's young generation stood at
+  134 MB resident. So `pnpm map` and `pnpm maps` run node with `MallocLargeCache=0` (the allocator
+  hands those blocks back; the prefix is the one `pnpm test` already uses, `NODE_COMPILE_CACHE=…`,
+  and is ignored off macOS) and `--max-semi-space-size=16` (the young generation 34 MB), beside
+  `--heap-growing-percent=20`: 3.06 GB with the cuts and no flag, 2.69 GB with the cache off (one
+  build each; `MallocSpaceEfficient=1`, 2.73 GB, was no better), 2.54 GB with the semi-space too.
+  Judge a cut with the cache off: with it on a build moves 0.1–0.3 GB from run to run with the
+  allocator's luck (a semi-space of 4, 8, 16 and 32 MB, in six builds to the sources' end, put their
+  peak between 2.47 and 2.68 GB with no trend, 2.56–2.62 GB at the default). Before the coast,
+  Lunigiana's peaked at 2.91 GB resident with Comano's part (2026-12-09, `/usr/bin/time -l pnpm
+  maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the end of the railway), at
+  2.64 and 2.61 GB with Bagnone's part, at the end of the spawns (2026-12-08, two builds of
+  4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB), from 3.14 and 3.29 GB at the end
+  of the water stage on the part's first build, whose box grew by three fifths for a sixth more data
+  ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB (2026-11-21, three
+  builds at eacc0a79), from 4.20–4.27 GB before the memory work. The rules the cuts followed:
+  `collect()` (`src/tools/collect.ts`, `gc` exposed at run time, so `node src/tools/build-map.ts`
+  needs no flag) runs at each seam where a phase's values have gone out of scope (before the DTM is
+  filled, after the sources, the profiles, the terrain and the world, after the tile pass and the
+  catchments' flood, after the walls, the trees and the verges, between the scatter and the merge of
+  the trees, and after each OSM file), since V8 collects them only as the heap grows; a seam helps
+  only where the values are unreachable, so a phase's function returns them before it is called (the
+  `scatter` of `scatterTrees` lives in `tileParts`). A pass over the grid's nodes works on the
+  listed tiles' and leaves the box's others alone (the catchments' flood holds no node outside the
+  listed tiles but those beside one: pushing every one took 0.7 GB with Bagnone's box), and the DTM
+  holds each row's span of the tiles' cells, not the box's. What grows with the box is held in typed
+  arrays at the fewest bytes that keep its values bit for bit (the finished grid in decimetres, the
+  trees in 32-bit integers, a node's or a cell's flags a bit each in one byte, the walls in exact
+  `Float64Array`s, what few nodes of a grid a stage marks in a table), by the phase that reads it
+  and no longer. What a phase hands on to one that reads it later is held deflated (the cut's tiles,
+  through the bake and the write); a stage's indexes hold what its queries reach (`nearBoxes`), and
+  a deck's fields the nodes within reach of its segments (`bandOf`); a bake whose items read the
+  tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles decoded; and no
+  `TypedArray.from` maps a grid, which lists every node first. `--heap-growing-percent=20` took 0.2
+  GB off the peak (2.57 GB without it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
   on a production build, three runs): Lunigiana's is 206–207 MB at `?seed=1` with the coast's part
   (2026-12-09; 270–271 MB on the same map before the graph's and the grids' cuts below), from 242 MB
