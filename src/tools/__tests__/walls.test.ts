@@ -221,8 +221,8 @@ test("a deck's carriageway clips a footprint under it or beside it its whole w/2
 })
 
 // Regression: a house of the CTR 10k in the Valdantena (−1140807738327325) had a corner 0.98 m from
-// the centreline of Toplecca's road (72223040) at (−16498.6, 27540.3), inside its 1.2 m corridor
-// but with no cell centre in it: left whole, its wall stood inside the 1 m `map.map-test.ts` keeps
+// the centreline of Toplecca's road (72223040), inside its 1.2 m corridor but with no cell centre in
+// it: left whole, its wall stood inside the 1 m `map.map-test.ts` keeps
 // every drive wall off a drivable road's centreline.
 test("a footprint a drivable road's corridor reaches by less than a cell, with no cell centre inside it, is clipped too", () => {
   const road: RoadF = {
@@ -262,7 +262,7 @@ test("a footprint a drivable road's corridor reaches by less than a cell, with n
       ),
     ),
   )
-  assert.ok(Math.min(...nearest) >= 1, `${Math.min(...nearest)} m from the centreline`)
+  assert.ok(Math.min(...nearest) >= 1.2, `${Math.min(...nearest)} m from the centreline`)
 })
 
 test("a breakwater's outline opens only where a drivable road's middle crosses it, as a guard rail does: a path onto it leaves it whole", () => {

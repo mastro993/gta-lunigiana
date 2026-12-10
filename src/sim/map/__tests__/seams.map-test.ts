@@ -159,21 +159,41 @@ const driven = (pieces: ReadonlyArray<Piece>, from: At, back = false): Array<At>
   return [...seen].map((k) => k.split(",").map(Number) as unknown as At)
 }
 
-/** The A15's own pieces, and its slip roads. */
-const a15Pieces = (links: boolean): Array<Piece & { readonly link?: true }> =>
-  WHOLE.roads.flatMap((r) =>
-    r.cls === "motorway" && r.ref === "A15"
-      ? [r]
-      : r.ramp === true
-        ? [links ? { pts: r.pts, link: true as const } : r]
-        : [],
+/**
+ * The A15's own pieces and the slip roads that start and end on them (the Cisa's two crossovers):
+ * as links that only join pieces, or as pieces a car drives. A junction's ramp to another road is
+ * left out, so no chain or drive goes round a break through one.
+ */
+const a15Pieces = (links: boolean): Array<Piece> => {
+  const own = WHOLE.roads.filter((r) => r.cls === "motorway" && r.ref === "A15"),
+    vertices = new Set(
+      own.flatMap((r) => [`${r.pts[0]},${r.pts[1]}`, `${r.pts.at(-2)},${r.pts.at(-1)}`]),
+    )
+  const crossovers = WHOLE.roads.filter(
+    (r) =>
+      r.ramp === true &&
+      vertices.has(`${r.pts[0]},${r.pts[1]}`) &&
+      vertices.has(`${r.pts.at(-2)},${r.pts.at(-1)}`),
   )
+  return [...own, ...crossovers.map((r) => (links ? { pts: r.pts, link: true as const } : r))]
+}
 
 test("seams: the A15 is one chain from the Valico tunnel's two bores at the Emilia border to south of the overlap, across every seam", () => {
   // The Cisa's two crossovers (ways 1306211673 and 1306211675, `motorway_link`, the works'
   // contraflow, the carriageway between them mapped as a closed `service` road) join its two
   // carriageways, so the A15 is one chain from the border down once its slip roads link its pieces.
   assert.deepEqual(broken(a15Pieces(true), A15_ENDS), [])
+})
+
+test("seams: the A15's two-way pieces are the Cisa works' contraflow and the Diramazione's, so no carriageway is driven the wrong way round a break", () => {
+  const twoWay = WHOLE.roads
+    .filter((r) => r.cls === "motorway" && r.ref === "A15" && r.oneway !== true)
+    .map((r) => r.id)
+    .sort((a, b) => a - b)
+  assert.deepEqual(
+    twoWay,
+    [72603680, 91436259, 91436943, 122617264, 157169363, 237655814, 608037494],
+  )
 })
 
 test("seams: a car drives each A15 carriageway all its way: from the La Spezia bore at the border to south of the overlap and east of Bagnone's seam, and from there up to the Parma bore", () => {
