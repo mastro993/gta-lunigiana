@@ -159,7 +159,7 @@ You need:
 
 ## Play in the browser
 
-Every push to `main` publishes the game to GitHub Pages at <https://gta-lunigiana.fedemas.dev/> once CI's `check` passes on it: the `deploy` job of `.github/workflows/ci.yml`, with the maps the merged pull request's run tested ([Checks](docs/architecture.md#checks)).
+Every push to `main` publishes the game to GitHub Pages at <https://gta-lunigiana.fedemas.dev/> once CI's `check` passes on it: the `pages` and `deploy` jobs of `.github/workflows/ci.yml`, with the maps the merged pull request's run tested ([Checks](docs/architecture.md#checks)).
 
 ## Run the game locally
 
@@ -234,7 +234,7 @@ Every script runs with `pnpm`:
 | Script | What it does |
 |---|---|
 | `pnpm dev` | Vite dev server on port 5173, open to the local network (`--host`) |
-| `pnpm build` | production build into `dist/` (CI's `deploy` job adds `--base=./`) |
+| `pnpm build` | production build into `dist/` (CI's `pages` job adds `--base=./`) |
 | `pnpm preview` | serves `dist/` on port 4173 |
 | `pnpm check` | `format:check`, then `typecheck`, then `lint`, then `test`, then `test:long`, then `test:map` |
 | `pnpm format` | `oxfmt`: formats the code, JSON, YAML, HTML and CSS in place |
