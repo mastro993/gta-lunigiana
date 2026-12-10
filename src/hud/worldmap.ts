@@ -57,11 +57,13 @@ const VILLAGE = rankOf("place=village"),
   HAMLET = rankOf("place=hamlet")
 
 /**
- * The places the user asked the full map to name. The hamlets and peaks among them are placed
- * before the other hamlets (a rank between the villages' and the hamlets', the user's choice on
- * issue #22), so a map crowded by a taller box (Bagnone's part made it 34.5 km, from 21.5) still
- * names them: in OSM's order with the other hamlets, Colognola and Campiglione found no free side
- * at 1920 × 1080.
+ * The places the user asked the full map to name. The hamlets and peaks among them are placed with
+ * the towns and the villages (as majors, `placeLabels`), ranked between the towns and the villages,
+ * so a map crowded by a taller box still names them. Bagnone's part made the map 34.5 km tall, from
+ * 21.5, and placed among the other hamlets Colognola and Campiglione found no free side at
+ * 1920 × 1080; on issue #22 they went before the other hamlets. The Cisa's part made it 43.5 km, and
+ * they found none again, so they go before the villages, which leaves 9 of the 61 villages to the
+ * zoom at 1920 × 1080 (8 without it; the same choice as the coast's part, issue #21).
  */
 export const ASKED: ReadonlySet<string> = new Set([
   "Monzone",
@@ -206,8 +208,8 @@ export const mapLabels = (
           look,
           dotX,
           dotY,
-          rank: p.name === first ? -1 : !p.major && ASKED.has(p.name) ? HAMLET - 0.5 : p.rank,
-          major,
+          rank: p.name === first ? -1 : !p.major && ASKED.has(p.name) ? VILLAGE - 0.5 : p.rank,
+          major: major || ASKED.has(p.name),
           first: p.name === first || p.rank < VILLAGE,
           // The dot's box leaves out its 1 px outline: the names' 2 px padding keeps them clear.
           dot: { x0: dotX - d / 2, x1: dotX + d / 2, y0: dotY - d / 2, y1: dotY + d / 2 },

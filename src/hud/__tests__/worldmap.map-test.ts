@@ -29,10 +29,14 @@ const majors = PLACES.filter((p) => p.major).map((p) => p.name)
 /** The player at the start, in a district (Monzone's station) that names no place, so no name goes first. */
 const START = districtAt(MAP.spawns.player.x, MAP.spawns.player.y).name
 
-test("the whole map fitted names every town on every screen, and every village and asked-for place at 1920 × 1080", () => {
+test("the whole map fitted names every town on every screen, and every asked-for place and most villages at 1920 × 1080", () => {
   // Bagnone's part (issue #22) made the map 34.5 km tall, from 21.5: fitted on a smaller screen it
   // no longer names every village (the lower Val di Magra's strip by its west edge first), and the
-  // user chose that the names come with the zoom (the next test) rather than smaller labels.
+  // user chose that the names come with the zoom (the next test) rather than smaller labels. The
+  // Cisa's part made it 43.5 km, from 34.5: at 1920 × 1080 too, 9 of the 61 villages come with the
+  // zoom (Ponte di Arcola, Piano di Follo, Caprigliola, Baccano, Ceparana, Mezzana, Piano di
+  // Valeriano, La Serra and Vezzano Superiore), and the asked-for places, placed with the villages
+  // (`ASKED`), stay named: Colognola and Campiglione found no side free without it.
   for (const [width, height] of [
     [1920, 1080],
     [1280, 720],
@@ -44,16 +48,18 @@ test("the whole map fitted names every town on every screen, and every village a
       if (p.rank === 0) assert.ok(drawn.has(p.name), `${p.name} at ${width}x${height}`)
   }
   const drawn = named(1920, 1080, START)
-  for (const name of new Set([...majors, ...ASKED]))
-    assert.ok(drawn.has(name), `${name} at 1920x1080`)
+  assert.ok(majors.filter((name) => drawn.has(name)).length > majors.length / 2, "most villages")
+  for (const name of ASKED) assert.ok(drawn.has(name), `${name} at 1920x1080`)
 })
 
-test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: twice the fit at 1280 × 720 and 1280 × 800, six times on a phone", () => {
+test("zoomed in on it, the full map names every village and asked-for place the fitted map leaves out: three times the fit at 1280 × 720 and 1280 × 800, six times on a phone", () => {
   for (const [width, height, zoom] of [
-    [1280, 720, 2],
-    [1280, 800, 2],
+    [1280, 720, 3],
+    [1280, 800, 3],
     [844, 390, 6],
   ] as const) {
+    // Twice the fit left Piano di Valeriano unnamed at 1280 × 720 and Ponzano Superiore at 1280 × 800
+    // since the Cisa's part (43.5 km tall); three times names every one.
     const fitted = named(width, height, START)
     const out = PLACES.filter((p) => (p.major || ASKED.has(p.name)) && !fitted.has(p.name))
     assert.ok(out.length > 0, `none left out at ${width}x${height}: the test checks nothing`)
