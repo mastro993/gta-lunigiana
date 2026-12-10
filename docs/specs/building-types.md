@@ -98,7 +98,7 @@ with only "inferred" has no source of its own.
 | Historic homes | `borgo` (casa di borgo) | inferred: old, in a stone core or a dated-1954 footprint |
 | | `tower-house` (casa-torre) | inferred: old, 4+ storeys, at most 80 m², near-square |
 | | `palazzo` | inferred: old, 3+ storeys, 250 m² or more |
-| | `villa` | DBT type 04; OSM `building=villa`; inferred: detached, 250 m² or more, 2–3 storeys, in its own grounds (no other building but its annexes within 15 m) |
+| | `villa` | DBT type 04; OSM `building=villa`; inferred: detached, 250 m² or more, in its own grounds (no other building but its annexes within 15 m), 2–3 storeys when old, 1–2 when new (a new 3-storey block is a `palazzina`) |
 | Modern homes | `villetta` | inferred: new, detached, 1–2 storeys, 50–300 m² (OSM's `house` and `detached` are generic: rule 3 reads them as hints of form) |
 | | `row-house` (villette a schiera) | DBT type 05; inferred: new, shared walls, 2–3 storeys, under 150 m² (OSM's `terrace` is a hint of form) |
 | | `palazzina` | inferred: new, 3–4 storeys |
@@ -118,7 +118,7 @@ with only "inferred" has no source of its own.
 | | `beach-club` (stabilimento) | inferred: one storey, its front within 40 m of a beach's sand |
 | Rural | `farmhouse` (casale) | OSM `farm`, `farmhouse`; inferred: a home on open cover, 150 m or more from any place's disc |
 | | `barn` (stalla, fienile) | CTR 0216; DBT type 09 and use 09xx; OSM `barn`, `farm_auxiliary`, `stable`, `cowshed` |
-| | `metato` | inferred: a generic minor building (CTR 0207, a DBT/NC5 hut) of 10–60 m² in a broadleaf wood (UCS 311), 30 m or more from a road |
+| | `metato` | inferred: a generic minor building (CTR 0207, a DBT/NC5 hut, OSM `shed`) of 10–60 m² in a broadleaf wood (UCS 311), 30 m or more from a road |
 | Industry | `industrial` (capannone) | CTR 0202 and use 104; DBT type 08, use 08; OSM `industrial`, `warehouse` |
 | | `silo`, `substation`, `greenhouse` | their CTR codes and DBT artefacts; OSM `silo`, `power`, `greenhouse` |
 | Minor | `shed` | inferred: a generic minor building (CTR 0207, a DBT/NC5 hut, OSM `shed`) that rule 3 makes no `metato` |
@@ -313,8 +313,8 @@ and two roof forms (hip and flat).
   `commercial`. Inferred: Vinca's house at (2282.4, −2628.0) `borgo`; the houses at (−14322.8,
   −4565.5) and (−12668.0, 6523.3) `villetta`; Sarzana's block at (−13805.4, −5708.6) `condominio`;
   Fivizzano's at (−555.1, 8422.4) `palazzo`. Slice 1 moves a point that falls outside its building
-  (Pontremoli's DBT school does today) onto it, by geometry, and adds a `farmhouse` and a `metato`
-  found on the orthophoto.
+  (Pontremoli's DBT school does today) onto it, by geometry, and adds a `farmhouse`, a `metato` and
+  a new 3-storey block standing alone (`palazzina`, not `villa`), found on the orthophoto.
 - **Every building has a type** from `BUILDING_TYPES`, on every region (`map.map-test.ts`). Where no
   dated footprints reach (every map until slice 7, then Liguria and Emilia-Romagna), at least 85% of
   the homes within the stone cores are `borgo`, `tower-house` or `palazzo` and at most 5% of those
