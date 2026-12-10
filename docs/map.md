@@ -5194,9 +5194,13 @@ change an input.
   holds the asset finished, published and with the pinned bytes (`holds`), else from the fork, so
   a contributor's pull request builds in CI and in a reviewer's checkout before it merges, and an
   upload `mirror-raw` cut short never breaks `main`.
+  A release's download that fails (on 2026-12-10 one in CI met `read: connection reset by peer`)
+  goes again after 10 s, then 60 s (`FETCH_WAITS`), with `--skip-existing`, once each file
+  half written is deleted, so it fetches only what it lacks.
   It checks each download against its SHA-256 and size and moves them into place only
   when all match, so a mismatch fails the run with `data/raw` unchanged. It reports the fetched
-  files and the files the lock does not list, and leaves them; a fetched file whose bytes `data/raw`
+  files and the files the lock does not list, and leaves them, or with `--prune` (CI's way) deletes
+  the unlisted ones before it downloads, so `data/raw` ends as the lock lists it; a fetched file whose bytes `data/raw`
   no longer holds fails the run. From an empty folder: the 245 files before #11's in 44 s (241 in
   25 s on 2026-10-30); on a second run, none. A `data/raw` from before a move still holds the file
   at its old path, which `fetch-raw` reports as unlisted after downloading it to the new one, and
@@ -5238,36 +5242,42 @@ change an input.
   harmless while their names differ (one name is one path, which the lock merge settles). On
   2026-12-08 the lock at PR #137's head (`cd19d23`, Cesena's expansion) held 2,043 pinned assets,
   all in the 7 tags of `REPO` it names, and 3 fetched files, the ones this flow lets its author pin.
-- **CI** (`.github/workflows/ci.yml`, `.github/actions/maps/action.yml`): the check job restores
-  the maps from the cache under `maps-<os>-<node version>-<key>`, so a new Node is built and
-  checked again. Every job reads the version from `.node-version`: the runner images update their
-  Node 24 on their own schedules, and the x64 jobs must look up the key the arm64 job saved. On a
-  miss it restores `data/raw` from the cache under the lock's hash, runs `pnpm fetch-raw` (saving
-  `data/raw` once it checks) and `pnpm maps`, which builds the L and the coast test regions too
-  (`test-maps/`, cached and hashed with the maps: [Test regions](#test-regions)). The cache's
-  paths are the
-  global files, the tiles and the overviews (`src/sim/map/*/overview.png`,
-  `test-maps/*/overview.png`), the same in the restore and the reproducible job's save, so a hit
-  brings back every file `vite build` and the map tests read but the raw inputs: the check job
-  sets the action's `raw`, so on a hit too it restores `data/raw` and runs `pnpm fetch-raw`, for
-  `terrain-seams.map-test.ts`, which reads the terrain fetch-rt wrote, `pontremoli.map-test.ts`,
-  which reads Pontremoli's DBT and the part's OSM extract fetch-rt and fetch-osm wrote, and
-  `sarzana.map-test.ts`,
-  which reads Sarzana's part's NC5, land use and DTM crops fetch-lig wrote and the terrain tiles
-  fetch-rt wrote from them (Pages leaves it unset). `map-key.ts` hashes the raw lock,
+- **CI** (`.github/workflows/ci.yml`, its jobs in [architecture.md](architecture.md#ci)): the
+  `plan` job looks the maps up in the cache under `maps-<os>-<node version>-<key>`, so a new Node
+  is built and checked again. Every job reads the version from `.node-version`: the runner images
+  update their Node 24 on their own schedules, and x64 and arm64 must agree on the key. The `raw`
+  job fetches the raw inputs once a run, for the map builds and the map tests that read
+  `data/raw`: `terrain-seams.map-test.ts` (the terrain fetch-rt wrote), `pontremoli.map-test.ts`
+  (Pontremoli's DBT and the part's OSM extract), `sarzana.map-test.ts` (Sarzana's NC5, land use
+  and DTM crops fetch-lig wrote, and the terrain tiles fetch-rt wrote from them) and
+  `coast-sea.map-test.ts` (the coast's isobaths). It restores the cache under the lock's hash, or
+  else the newest raw cache the run can read (its pull request's, then main's), runs
+  `pnpm fetch-raw --prune`, which deletes what the lock no longer lists and downloads only what
+  it adds, saves the cache under the lock's hash on a miss, and hands `data/raw` to the other jobs
+  as an artifact. Before this (to 2026-12-10), each job and Pages fetched every file on a cache
+  miss, and on the merges of #140 and #148 `main`'s fetch failed on GitHub's API rate limit
+  (`HTTP 403: API rate limit exceeded for installation`). The `maps` job restores the maps on a
+  hit, or on a miss builds them on x64 (`.github/actions/maps/action.yml`, `pnpm maps`, which
+  builds the L and the coast test regions too: `test-maps/`, cached and hashed with the maps,
+  [Test regions](#test-regions)) while the `reproducible` job builds them on an arm64 runner
+  (`ubuntu-24.04-arm`) beside it. The cache's paths are the global files, the tiles and the
+  overviews (`src/sim/map/*/overview.png`, `test-maps/*/overview.png`), one list (`MAP_FILES`) in
+  every cache step, so a hit brings back every file `vite build` and the map tests read but the
+  raw inputs. `map-key.ts` hashes the raw lock,
   `package.json`, `pnpm-lock.yaml` and every file `build-map.ts` imports, followed from import to
   import (162 files on 2026-11-21, in `src/tools`, `src/sim`, `src/render`
   and `src/maps.ts`, through the bakes and the overview's look, `src/render/map-style.ts`), so a
   change anywhere else reuses the cached maps, and a change to the full map's look builds a new
   overview. It fails rather than miss a file: on a specifier that names no file, an `import(`
-  without a string literal and any `require(`. When the check job built the maps, the
-  `reproducible` job builds them again on an arm64 runner (`ubuntu-24.04-arm`; the check job's is
-  x64); the SHA-256s of the two builds must match, and only then does it save the maps to the cache,
-  so a re-run checks a new key again. The hash is taken over the map files gunzipped, then the
+  without a string literal and any `require(`. The `check` job compares the SHA-256s of the two
+  builds, and only when they match does it save the maps to the cache, so a re-run checks a new
+  key again. The hash is taken over the map files gunzipped, then the
   overviews' image data inflated (`node src/tools/png.ts <file>…` writes each PNG's IDAT chunks
   inflated to stdout), each in path order: another zlib compresses the same bytes differently, so
-  the compressed files would not match. The x64 check job and Pages restore what it saved.
-  Pages (`pages.yml`) runs the same action before `vite build` and saves nothing.
+  the compressed files would not match. A pull request's caches are its own (GitHub scopes them to
+  `refs/pull/<n>/merge`), so `main` cannot read them: when `main` deploys a pull request's tested
+  maps, its `check` job copies that run's maps and raw inputs into `main`'s caches, which every
+  later pull request reads.
 - **Tests**: `raw-lock.test.ts` checks the lock's form (that the lock in git is written back byte
   for byte, which each step, source and tag appears once in, and each way it fails to read),
   `recordSource`, `writeRaw` leaving a
