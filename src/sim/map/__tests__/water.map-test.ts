@@ -678,9 +678,9 @@ test("water: the Magra and the Taverone bring their heads: the Magra crosses y 2
   // Zeri part's grid) gives 937.55 km² at (−14430, 3900), where the Magra left the play area before
   // Sarzana's part made it a seam (issue #20; the gauge at Calamazza, a little downstream, 932 by
   // sources not checked), and the map reads 936.03, 0.16 % under it. With the part before it read
-  // 930.06 against the D8's 930.5 on a DEM that took Zeri from the MS 10 m DTM: the Gordana, the
-  // Teglia, the Orsara and the Betigna came in as heads (off-map.ts) and now the grid holds their
-  // basins, so the Magra at (−14776, 14000) reads 421.39 (the D8's 421.82) where it read 414.4. It
+  // 930.06 (the D8 of that part gave 930.5): the Gordana, the Teglia, the Orsara and the Betigna came
+  // in as heads (off-map.ts) and now the grid holds their basins, so the Magra at (−14776, 14000)
+  // reads 421.39 (the D8's 421.82) where it read 414.4. It
   // read 918.0 while OFF_MAP left out the ground the grid's edge drains out and the rivulets that
   // join the Taverone and the Rosaro beyond the play area (issue #22), and 928.9 with Pontremoli's
   // part, whose grid holds the heads and takes the Magra in at y 26000.
