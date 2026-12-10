@@ -10,7 +10,7 @@ import { ON_DECK, ROAD_LIFT } from "../kinds.ts"
 import { LIFT, road, scene } from "./ground-scenes.ts"
 
 // The ground model's rules on hand-made scenes, with no map loaded: ground.test.ts and
-// ground.map-test.ts check that the game's tiled data answers as the whole map's does.
+// ground-slice-N.map-test.ts check that the game's tiled data answers as the whole map's does.
 
 /** A deck 6 m wide along y = 0 from x = −50 to 50, its top at `top` m a.s.l., over ground at 100 m. */
 const deckAt = (top: number) =>

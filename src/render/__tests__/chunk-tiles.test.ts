@@ -8,8 +8,8 @@ import type { Piece } from "../geometry.ts"
 import { bucketPieces } from "../pieces.ts"
 import { checkPlan } from "./chunk-tile-checks.ts"
 
-// chunk-tiles.map-test.ts (pnpm test:map) checks every tile, chunk and spot of the map; these, the
-// tiles and spots round Monzone.
+// chunk-tiles.map-test.ts and chunk-tiles-slice-N.map-test.ts (pnpm test:map) check every tile,
+// chunk and spot of the map; these, the tiles and spots round Monzone.
 const plan = chunkTiles()
 /** The tiles chunk `key` reads drawing its part of `piece` alone. */
 const needsWith = (key: number, piece: Piece) =>

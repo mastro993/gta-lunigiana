@@ -197,16 +197,18 @@ jobs:
           name: maps
       - run: pnpm test:long
 
-  # pnpm test:map in four shards, each a runner: node gives each shard every fourth test file.
+  # pnpm test:map in six shards, each a runner: node gives each shard every sixth test file. Six
+  # keep the slowest shard near 7 min (docs/specs/faster-merges.md), and two runs' jobs under the
+  # 20 a free account runs at once.
   map-tests:
-    name: map tests ${{ matrix.shard }}/4
+    name: map tests ${{ matrix.shard }}/6
     needs: [plan, raw, maps]
     if: ${{ !cancelled() && needs.maps.result == 'success' && needs.raw.result == 'success' && needs.plan.outputs.markdown != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -217,7 +219,7 @@ jobs:
         with:
           name: raw
           path: data/raw
-      - run: node --test --test-shard=${{ matrix.shard }}/4 "src/**/*.map-test.ts"
+      - run: node --test --test-shard=${{ matrix.shard }}/6 "src/**/*.map-test.ts"
 
   # The check the ruleset requires. It passes only when every job before it passed or was skipped as
   # the plan says, and the two builds of new maps match; then it caches what this run checked.
@@ -319,23 +321,14 @@ jobs:
           retention-days: 7
 
   # Main only, once `check` passed: the game built with the maps `check` vouched for, which main's
-  # cache now holds, on GitHub Pages.
-  deploy:
+  # cache now holds, as the Pages artifact `deploy` publishes.
+  pages:
     needs: [plan, check]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # The default success() fails when any job before `check` was skipped, as every job that builds
+    # or tests the maps is when main deploys a pull request's tested run: the condition names
+    # check's result.
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    # One deploy at a time; a newer one waits instead of cancelling a deploy mid-flight.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -358,5 +351,23 @@ jobs:
         with:
           path: dist
 
+  # The `pages` artifact on GitHub Pages, from a job of its own after the upload, as GitHub's Pages
+  # workflows do: on 2026-12-10 deploy-pages in the uploading job listed no artifact half a second
+  # after the upload finished, likely the run's artifact list lagging a fresh upload.
+  deploy:
+    needs: pages
+    if: ${{ !cancelled() && needs.pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deploy at a time; a newer one waits instead of cancelling a deploy mid-flight.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

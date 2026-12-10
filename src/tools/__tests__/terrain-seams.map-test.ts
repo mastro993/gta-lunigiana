@@ -30,7 +30,7 @@ const UNLISTED = "unlisted"
  * A region's terrain on its whole 4 m grid: heights and each node's source, UNLISTED where no
  * listed tile holds it: the build reads no terrain there, and the DTM draws its edge on into it.
  */
-const terrainOf = (key: string) => {
+const readTerrain = (key: string) => {
   const region = regionFromArgs(["--region", key])
   const dem = loadDtm(join(ROOT, dtmDir(region)), region)
   const g = gridLattice(region)
@@ -43,6 +43,16 @@ const terrainOf = (key: string) => {
         listed[j * g.cols + i] === 1 ? dem.source!(g.x0 + i * g.cell, g.y0 + j * g.cell) : UNLISTED,
       )
   return { g, z, src }
+}
+
+/** The regions' terrain read so far: Lunigiana's takes most of the file's time, and two tests read it. */
+const terrains = new Map<string, ReturnType<typeof readTerrain>>()
+
+/** `key`'s terrain, read once. */
+const terrainOf = (key: string) => {
+  let terrain = terrains.get(key)
+  if (terrain === undefined) terrains.set(key, (terrain = readTerrain(key)))
+  return terrain
 }
 
 /** How far round a scarp's place its seams are its own, m: two nodes. */

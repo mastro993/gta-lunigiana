@@ -63,7 +63,10 @@ All reversible; none breaks anything outside the repository.
    commit, never by the artifact's name alone, keeps another pull request's run from posing as it.
 2. **The required check keeps its name.** The last job of the new graph is called `check` and
    fails when any job before it failed or was cancelled, so the ruleset stays as it is.
-3. **The map checks start in 4 shards** (`node --test --test-shard=i/4`), one runner each.
+3. **The map checks run in 6 shards** (`node --test --test-shard=i/6`), one runner each. #152 ran
+   4; after unit 4, the files' times alone on a Mac (2.4 times faster than a runner on #152's runs)
+   put the slowest shard near 10.5 min with 4, 7.4 with 6 and 5.5 with 8, and 8 would let two
+   runs' jobs pass the 20 a free account runs at once.
 4. **One job fetches the raw inputs per run** and hands them to both map builds, so running the two
    builds side by side does not double the calls that hit the rate limit.
 5. **Auto-merge stays off.** The user can turn it on to merge on green; an agent never arms it
@@ -80,12 +83,14 @@ Rejected:
 
 ## Units
 
-Units 1 to 5 land together in one pull request, on the user's ask (2026-12-10); unit 6 waits on
-`pnpm ci-times` after them.
+Units 1 to 3 and 5 landed in #152 (2026-12-10), on the user's ask; unit 4 lands in its own pull
+request, as it touches the tests rather than CI; unit 6 waits on `pnpm ci-times` after them. On
+#152's runs a run that built the maps took about 41 min (from 50.0 at the median before) and one
+that restored them 16.6 and 22.9 min (from 26.6), the 4 shards taking 4 to 21 min each.
 
 1. **Parallel CI.** `ci.yml` runs side by side: the format and type checks; the raw inputs; the
    x64 maps; the arm64 maps (`reproducible`, only when the maps' key misses the cache); lint and
-   `pnpm test`; `pnpm test:long`; and the 4 map shards, which read the x64 maps as an artifact. The
+   `pnpm test`; `pnpm test:long`; and the map shards, which read the x64 maps as an artifact. The
    last job, `check`, needs them all and compares the two builds' hashes. Check: a commit that
    breaks one map test turns `check` red and its revert turns it green, and `pnpm ci-times --since`
    shows the built median down by the arm64 build's 20 to 25 min. It also measures each shard and
@@ -101,7 +106,10 @@ Units 1 to 5 land together in one pull request, on the user's ask (2026-12-10); 
    files downloaded, and `data/raw` holds no file the lock does not list.
 4. **Faster map checks.** Split or speed up the slowest map tests until no shard runs past 8 min on
    a runner, with every assertion kept: the test count and what each test checks stay the same or
-   grow. Check: unit 1's per-shard times, before and after, and `pnpm ci-times --since` passing the
+   grow. The ground check runs in 16 slices and the chunk tiles' spot check in 4, and the water
+   areas, terrain seams and tunnels checks do the same comparisons with less repeated work: the
+   slowest file alone on a Mac went from 611 s to 98 s, and `pnpm test:map` from 768 s to 376 s,
+   249 tests to 267. Check: unit 1's per-shard times, before and after, and `pnpm ci-times --since` passing the
    12 min target.
 5. **Markdown-only pull requests** skip the long and the map tests; lint and `pnpm test` still
    run, since two tests read README.md, and `check` still reports. Check: such a pull request's
