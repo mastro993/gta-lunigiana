@@ -21,7 +21,7 @@ import {
 export const assertDeadEnds = (nodes: Iterable<number>): number => {
   let checked = 0
   for (const node of nodes) {
-    const own = graph.adjacency[node]!.filter((e) => allowsModel(e, "panda"))
+    const own = graph.edgesAt(node).filter((e) => allowsModel(e, "panda"))
     if (own.length !== 1) continue
     const into = { edge: own[0]!, forward: graph.edges[own[0]!]!.b === node }
     assert.ok(leadsToDeadEnd(into, "panda"))

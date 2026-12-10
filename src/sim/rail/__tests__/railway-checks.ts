@@ -471,7 +471,7 @@ export const checkBoxes = (boxes: ReadonlyArray<number>, least: number): void =>
 /** Where one of `boxes` has a plain node 20–60 m along its road, each traffic step with both leads into the box it reaches first. */
 export const checkPairs = (boxes: ReadonlyArray<number>): void => {
   const traffic = new Set(graph.trafficEdges)
-  const degree = (n: number) => graph.adjacency[n]!.filter((e) => traffic.has(e)).length
+  const degree = (n: number) => graph.edgesAt(n).filter((e) => traffic.has(e)).length
   // A second box on a road box's own road, 20–60 m on along a chain of plain nodes, the chain going on beyond it.
   const pair = boxes.flatMap((i): Array<[LevelCrossing, LevelCrossing]> => {
     const real = MAP.railway.crossings[i]!
@@ -481,7 +481,7 @@ export const checkPairs = (boxes: ReadonlyArray<number>): void => {
         back = 0
       const seen = new Set(real.nodes)
       for (;;) {
-        const edge = graph.adjacency[node]!.find((e) => {
+        const edge = graph.edgesAt(node).find((e) => {
           const { a, b, road } = graph.edges[e]!
           return traffic.has(e) && road === real.road && !seen.has(a === node ? b : a)
         })
@@ -491,9 +491,9 @@ export const checkPairs = (boxes: ReadonlyArray<number>): void => {
         back += length
         seen.add(node)
         if (back > 60 || degree(node) !== 2) break
-        const on = graph.adjacency[node]!.some(
-          (e) => e !== edge && traffic.has(e) && graph.edges[e]!.road === real.road,
-        )
+        const on = graph
+          .edgesAt(node)
+          .some((e) => e !== edge && traffic.has(e) && graph.edges[e]!.road === real.road)
         if (back >= 20 && on) {
           const { x, y } = graph.nodes[node]!
           return [[real, { road: real.road, nodes: [node], x, y, line: real.line, s: real.s }]]

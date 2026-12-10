@@ -28,7 +28,7 @@ test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzo
     walk = new Set(graph.walkEdges)
   // Within 1.5 km, so that the tracks east of the station off both networks are in.
   const edges = graph.nodes.flatMap((n, i) =>
-    Ops.hypot(n.x - STATION.x, n.y - STATION.y) < 1500 ? graph.adjacency[i]! : [],
+    Ops.hypot(n.x - STATION.x, n.y - STATION.y) < 1500 ? graph.edgesAt(i) : [],
   )
   // Every mix: the motor roads and tunnels carry traffic alone, the paths walkers alone, and the
   // tracks cut off from both networks neither.

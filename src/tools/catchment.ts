@@ -3,7 +3,7 @@
 // of each water profile.
 import type { Profile } from "./profile-fit.ts"
 import { anchorNode, type Grid } from "./terrain.ts"
-import { unmapped } from "./unmapped.ts"
+import { collect, unmapped } from "./unmapped.ts"
 
 /** How far (m) the water's samples are burned under the terrain, so D8 follows the mapped water, not the 4 m grid's guess. */
 const BURN = 100
@@ -325,6 +325,10 @@ export const catchments = (
     }
   }
   route()
+  // The routing's direction and inflow bytes (2 bytes a node, WebAssembly memories) go back to the
+  // system only when V8 collects them: without this they stood beside the owner's two bytes a node
+  // as the build's peak (0.15 GB on Lunigiana's grid with the Cisa part).
+  collect()
   const area = z
   // Which water burned each node (-1 none, -2 more than one: where waters meet).
   // Two bytes a node, 78 MB less than four on Lunigiana's grid: its 4,988 waters' indices fit.

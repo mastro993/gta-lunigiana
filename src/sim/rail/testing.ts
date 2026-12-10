@@ -215,7 +215,9 @@ export const wayInto = (box: number, approach: number) => {
     lane = laneOf(step.edge, step.forward),
     { a, b } = graph.edges[step.edge]!,
     from = step.forward ? a : b
-  const before = graph.adjacency[from]!.filter((e) => e !== step.edge && isTrafficEdge(e))
+  const before = graph
+    .edgesAt(from)
+    .filter((e) => e !== step.edge && isTrafficEdge(e))
     .map((e): Step => ({ edge: e, forward: graph.edges[e]!.b === from }))
     .reduce((p, q) => {
       const lp = laneOf(p.edge, p.forward),

@@ -5,7 +5,10 @@
 // blocks, so a stage's big arrays were still resident through the stages after them: the DTM and its
 // source codes (0.75 GB) through the profiles, the uncarved grid (0.4 GB) through the world phase,
 // where the build peaks. WebAssembly memories are mapped pages of their own, which V8 unmaps when
-// the array over them is collected, and at the speed of a typed array's own.
+// the array over them is collected, and at the speed of a typed array's own. `collect` is that
+// collection, made where a stage's arrays die rather than when the heap next grows by a fifth.
+import { setFlagsFromString } from "node:v8"
+import { runInNewContext } from "node:vm"
 
 /** The size from which the allocator caches a freed block, bytes. */
 const CACHED = 1 << 20
@@ -24,4 +27,17 @@ export const unmapped = <T extends Typed>(
   const bytes = length * Type.BYTES_PER_ELEMENT
   if (bytes < CACHED) return new Type(new ArrayBuffer(bytes), 0, length)
   return new Type(new WebAssembly.Memory({ initial: Math.ceil(bytes / 65_536) }).buffer, 0, length)
+}
+
+setFlagsFromString("--expose-gc")
+const gc = runInNewContext("gc") as () => void
+/**
+ * Two full collections: the memory of every `unmapped` array nothing reaches goes back to the
+ * system. One frees it beside the work after it (a 64 MB array was still counted 20 ms and 0.2 s
+ * on, in `process.memoryUsage().external`), where the next stage's arrays may already be filled;
+ * the second waits for it.
+ */
+export const collect = (): void => {
+  gc()
+  gc()
 }

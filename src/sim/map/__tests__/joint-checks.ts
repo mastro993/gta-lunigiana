@@ -46,7 +46,7 @@ const chain = (run: Run, back: boolean): Array<Run> => {
     const last = out.at(-1)!,
       e = graph.edges[last.edge]!,
       node = back === last.forward ? e.a : e.b,
-      on = graph.adjacency[node]!.filter((f) => f !== last.edge && traffic.has(f))
+      on = graph.edgesAt(node).filter((f) => f !== last.edge && traffic.has(f))
     if (on.length !== 1) break
     const next = {
       edge: on[0]!,
@@ -115,7 +115,7 @@ const jointMisreads = () => {
   let joints = 0,
     pairs = 0
   for (let node = 0; node < graph.nodes.length; node++) {
-    const here = graph.adjacency[node]!.filter((e) => traffic.has(e))
+    const here = graph.edgesAt(node).filter((e) => traffic.has(e))
     for (const i of here)
       for (const o of here) {
         const into = { edge: i, forward: graph.edges[i]!.b === node },

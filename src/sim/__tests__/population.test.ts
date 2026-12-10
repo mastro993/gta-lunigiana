@@ -236,7 +236,7 @@ test("walk choice: walkers keep to the streets people live on, and some still wa
   const walks = new Set(graph.walkEdges)
   const anyWay = (node: number, arrived: number, random: Random.Random) => {
     const edge =
-      random.pick(graph.adjacency[node]!.filter((e) => e !== arrived && walks.has(e))) ?? arrived
+      random.pick(graph.edgesAt(node).filter((e) => e !== arrived && walks.has(e))) ?? arrived
     return { edge, forward: graph.edges[edge]!.a === node }
   }
   // 200 walkers from the centre, 1.5 km each: the share of the way on peopled streets, and how many end 300 m or more away.
@@ -276,8 +276,8 @@ test("walk choice: a walker turns back only at a dead end", () => {
   const end = graph.walkEdges
     .map((e) => graph.edges[e]!)
     .flatMap((e) => [e.a, e.b])
-    .find((n) => graph.adjacency[n]!.filter((e) => graph.walkEdges.includes(e)).length === 1)!
-  const only = graph.adjacency[end]!.find((e) => graph.walkEdges.includes(e))
+    .find((n) => graph.edgesAt(n).filter((e) => graph.walkEdges.includes(e)).length === 1)!
+  const only = graph.edgesAt(end).find((e) => graph.walkEdges.includes(e))
   const step = nextWalkEdge(end, only!, Random.make(1))
   assert.equal(step.edge, only)
   assert.equal(step.forward, graph.edges[only!]!.a === end, "back out of the dead end")

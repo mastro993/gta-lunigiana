@@ -88,12 +88,12 @@ export const stepKey = (step: Step) => step.edge * 2 + (step.forward ? 1 : 0)
  * its direction toward the node it was peeled at (into a dead end).
  */
 export const peel = (usable: (edge: number) => boolean) => {
-  const degree = graph.adjacency.map((edges) => edges.filter(usable).length)
+  const degree = graph.nodes.map((_, node) => graph.edgesAt(node).filter(usable).length)
   const removed = new Set<number>()
   const toward = new Set<number>()
   const leaves = degree.flatMap((d, node) => (d === 1 ? [node] : []))
   for (let leaf = leaves.pop(); leaf !== undefined; leaf = leaves.pop()) {
-    const edge = graph.adjacency[leaf]!.find((e) => usable(e) && !removed.has(e))
+    const edge = graph.edgesAt(leaf).find((e) => usable(e) && !removed.has(e))
     if (edge === undefined) continue
     removed.add(edge)
     const e = graph.edges[edge]!
@@ -202,14 +202,14 @@ const largestPart = (sides: Float64Array): Float64Array => {
   const part = new Int32Array(graph.nodes.length).fill(-1)
   const sizes: Array<number> = []
   graph.nodes.forEach((_, seed) => {
-    if (part[seed]! >= 0 || !graph.adjacency[seed]!.some(usable)) return
+    if (part[seed]! >= 0 || !graph.edgesAt(seed).some(usable)) return
     const id = sizes.length
     const open = [seed]
     part[seed] = id
     let size = 0
     for (let node = open.pop(); node !== undefined; node = open.pop()) {
       size++
-      for (const edge of graph.adjacency[node]!) {
+      for (const edge of graph.edgesAt(node)) {
         if (!usable(edge)) continue
         const e = graph.edges[edge]!
         const other = e.a === node ? e.b : e.a

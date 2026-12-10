@@ -258,7 +258,7 @@ export const CROSSINGS_ON: ReadonlyArray<
   ).sort((a, b) => a.at.s - b.at.s),
 )
 
-const trafficDegree = (node: number) => graph.adjacency[node]!.filter(isTrafficEdge).length
+const trafficDegree = (node: number) => graph.edgesAt(node).filter(isTrafficEdge).length
 
 /** The traffic steps leading into each of `boxes` (built by `boxOf`): see `approachesOf`. */
 const approachesFrom = (
@@ -283,7 +283,7 @@ const approachesFrom = (
       const seen = new Set<number>([node])
       for (;;) {
         // Out of the box along its road on the approach's side, then on along the chain.
-        const edge = graph.adjacency[node]!.find((e) => {
+        const edge = graph.edgesAt(node).find((e) => {
           const { a, b, road: on } = graph.edges[e]!
           const other = a === node ? b : a
           if (!isTrafficEdge(e) || seen.has(other) || inside.has(other)) return false
@@ -310,7 +310,7 @@ const approachesFrom = (
     }
     // Between the box's own nodes: already past the stop line and the entry, short of the far side.
     for (const n of inside)
-      for (const edge of graph.adjacency[n]!) {
+      for (const edge of graph.edgesAt(n)) {
         const { a, b } = graph.edges[edge]!
         if (!isTrafficEdge(edge) || !inside.has(a) || !inside.has(b)) continue
         for (const forward of [true, false]) {

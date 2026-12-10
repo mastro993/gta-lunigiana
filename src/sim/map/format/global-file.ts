@@ -93,11 +93,11 @@ const laneTable = (lanes: MonzoneMap["lanes"]): Array<number> => {
   return table
 }
 
-/** A section's integers as a plain array (a loop: a third of `Array.from`'s time). */
+/** A section's integers as a plain array of their length (a loop: a third of `Array.from`'s time; a pushed array keeps up to half its length again spare, which `slice` drops). */
 const listOf = (values: Int32Array): Array<number> => {
   const out: Array<number> = []
   for (let k = 0; k < values.length; k++) out.push(values[k]!)
-  return out
+  return out.slice()
 }
 
 /** A graph array's section: its integers as they are, ascending or (a, b, road) per edge. */
@@ -178,7 +178,7 @@ const GLOBAL_LAYOUT = {
       for (const [model, n] of Object.entries(counts) as Array<[VehicleModel, number]>) {
         const of: Array<number> = []
         for (const stop = at + n; at < stop; at++) of.push(table[indices[at]!]!)
-        lanes[model] = of
+        lanes[model] = of.slice()
       }
       return lanes as MonzoneMap["lanes"]
     },
@@ -201,7 +201,7 @@ const GLOBAL_LAYOUT = {
       const f32 = new Float32Array(bits.buffer, bits.byteOffset, bits.length),
         out: Array<number> = []
       for (let k = 0; k < f32.length; k++) out.push(f32[k]!)
-      return out
+      return out.slice()
     },
   },
   /** Each parked spot's (x, y) in decimetres (the build rounds them to 0.1 m), each from the previous x or y; a spot's key not in `PARKED_FIELDS` throws. */

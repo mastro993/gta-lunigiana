@@ -240,5 +240,5 @@ export const onGrid = (
 export const offGrid = (values: Int32Array, scale: number): Array<number> => {
   const out: Array<number> = []
   for (let k = 0; k < values.length; k++) out.push(values[k]! / scale)
-  return out
+  return out.slice()
 }

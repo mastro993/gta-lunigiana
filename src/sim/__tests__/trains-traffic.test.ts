@@ -218,9 +218,9 @@ test("trains: a car stuck in the queue past Via Riolo while its arms are down ba
     .reduce((p, q) => (off(q) < off(p) ? q : p))
   const lane = laneOf(out.edge, out.forward),
     node = endNode(out.edge, out.forward)
-  const then = graph.adjacency[node]!.filter(
-    (e) => e !== out.edge && graph.trafficEdges.includes(e),
-  )
+  const then = graph
+    .edgesAt(node)
+    .filter((e) => e !== out.edge && graph.trafficEdges.includes(e))
     .map((e): Step => ({ edge: e, forward: graph.edges[e]!.a === node }))
     .reduce((p, q) => {
       const lp = laneOf(p.edge, p.forward),

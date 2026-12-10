@@ -38,6 +38,7 @@ import { continuations } from "./rail-runouts.ts"
 import { railTwins, twinBounds } from "./rail-twins.ts"
 import { roadLevels } from "./road-levels.ts"
 import { PIER_DECK } from "./shore.ts"
+import { collect } from "./unmapped.ts"
 import { inAreas, stillLevel, waterAreas, waterLevel } from "./water-areas.ts"
 import {
   BRIDGE_CLEAR,
@@ -427,6 +428,10 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
     profiled.inflows,
     profiled.beyond,
   )
+  // The catchments' owner array (2 bytes a node) is dead, and goes back to the system only when V8
+  // collects it: not while `dropPerched`'s garbage grows the heap beside it, which took the build's
+  // peak 68 MB over the catchments' own end.
+  collect()
   dropPerched(water, input.wp, crossed, grid.perched, profiled.still)
   lap("water")
   // A path or steps at grade follows the terrain as the game draws it, each cell split along its

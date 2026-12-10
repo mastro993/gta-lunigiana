@@ -30,9 +30,10 @@ export const way = wayInto(RIOLO, SIDE)
 /** The junction the way in starts at, and the half-width of the widest road crossing the way there. */
 export const JUNCTION = graph.nodes[way.from]!,
   CROSSING_ROAD = Math.max(
-    ...graph.adjacency[way.from]!.filter(
-      (e) => e !== way.step.edge && e !== way.before.edge && graph.trafficEdges.includes(e),
-    ).map((e) => roadOf(e).w / 2),
+    ...graph
+      .edgesAt(way.from)
+      .filter((e) => e !== way.step.edge && e !== way.before.edge && graph.trafficEdges.includes(e))
+      .map((e) => roadOf(e).w / 2),
   )
 
 /** Far from the box: the player watches from 85 m off, on the first corner of a square round it dry in a spate (the Torrente Lucido runs by). */
