@@ -101,7 +101,7 @@ export const report = (run: Gh, count: number, since: string): Report => {
       "--json",
       "jobs",
     ])
-    const mapTests = jobs.filter((job) => /^map[ -]tests/.test(job.name))
+    const mapTests = jobs.filter((job) => job.name.startsWith("map tests"))
     if (mapTests.length > 0 && mapTests.every((job) => job.conclusion === "skipped")) {
       markdown++
       continue

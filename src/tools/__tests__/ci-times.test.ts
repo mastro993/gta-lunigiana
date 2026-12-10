@@ -48,9 +48,9 @@ const fakeGh = (
       return JSON.stringify({
         jobs: [
           { name: "reproducible", conclusion: run.built === true ? "success" : "skipped" },
-          // A matrix job skipped whole may show as one job, under its id.
+          // A matrix job skipped whole shows as one job, its name unexpanded (seen on 2026-12-10).
           ...(run.markdown === true
-            ? [{ name: "map-tests", conclusion: "skipped" }]
+            ? [{ name: "map tests ${{ matrix.shard }}/4", conclusion: "skipped" }]
             : [1, 2].map((shard) => ({ name: `map tests ${shard}/2`, conclusion: "success" }))),
           { name: "check", conclusion: "success" },
         ],
