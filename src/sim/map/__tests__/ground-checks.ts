@@ -44,7 +44,7 @@ export const inSlice = (n: number, index: number, of: number): boolean =>
   Math.floor(n / BLOCK) % of === index
 
 /** A slice that is the whole check. */
-const WHOLE: Slice = { index: 0, of: 1 }
+const ALL: Slice = { index: 0, of: 1 }
 
 /** Slice `index` (from 0) of `of`. */
 interface Slice {
@@ -67,7 +67,7 @@ export interface GroundChecked {
 export const assertGroundAsBefore = (
   whole: JoinedMap,
   seed: number,
-  slice = WHOLE,
+  slice = ALL,
 ): GroundChecked => {
   const old = oracle(whole)
   let state = seed

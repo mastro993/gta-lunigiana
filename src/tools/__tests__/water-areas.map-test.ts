@@ -395,8 +395,8 @@ for (const [name, map, dry] of MAPS) {
       return { x0, y0, x1, y1 }
     })
     const inWater = (x: number, y: number) =>
-      areas.some((a, n) => {
-        const { x0, y0, x1, y1 } = boxes[n]!
+      areas.some((a, i) => {
+        const { x0, y0, x1, y1 } = boxes[i]!
         if (x < x0 || x > x1 || y < y0 || y > y1 || !inRings(a.rings, x, y)) return false
         // A tree's mask is 2 m pixels and its spot a whole metre: one may stand that near the edge.
         for (const ring of a.rings)

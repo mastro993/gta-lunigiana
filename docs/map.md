@@ -5808,7 +5808,8 @@ piece north of y 11900 stands outside them), and each crosses the seams, found b
 build of 2026-12-09 (hash e416603b754494af) the A15's carriageways read 91 and 92 pieces to y
 −1805 and −1810, and the running track one chain of 427 pieces to y −7542.
 
-`src/sim/map/__tests__/map.map-test.ts` checks the built map in 4.4 s alone, read whole (`wholeMap`
+`src/sim/map/__tests__/map.map-test.ts` (78 s alone on 2026-12-10, its profiles checks in
+`profiles.map-test.ts`, 44 s) checks the built map, read whole (`wholeMap`
 in `src/tools/map-file.ts` joins its tiles back into one heightmap, wall list, tree list, land cover
 and list of each layer of vectors, every feature once, in the whole map's order, each road its
 attributes and its line), as `rail.map-test.ts`, `railway.map-test.ts` and `clearance.map-test.ts`
@@ -5878,7 +5879,8 @@ bridge's parapets over one stand on the deck's; a barrier's walls within 0.075 m
 the track at (−19137.7, −213.4)), no drivable road inside a footprint, closed building interiors (a
 body starts on the nearest road where it stands clear of the walls: one already in two is pushed out
 in the order the broad phase hands them, which a grown region moves), one traffic component reaching
-the station, Monzone Alto and each of those villages, grades within 1.5× the class limits, plus the
+the station, Monzone Alto and each of those villages; `profiles.map-test.ts` holds the checks from
+here to no perched water: grades within 1.5× the class limits, plus the
 0.1 m elevations' rounding over the 8 m measured (every class but paths and steps has one; a track
 shortcut pinned at both ends by the bends of one quarry road may only be the straight line between
 them, and so may any road's stretch between two junctions where the uncarved DTM between them climbs

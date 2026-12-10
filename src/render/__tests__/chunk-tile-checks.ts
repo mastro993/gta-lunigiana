@@ -1,8 +1,7 @@
 // The checks chunk-tiles.test.ts (the tiles and spots round Monzone), chunk-tiles.map-test.ts
 // (every tile and chunk) and chunk-tiles-slice-N.map-test.ts (every spot on the map where a build
-// reads past its square) share: the
-// streaming plan's tiles and chunks, and with only some of the tiles a world wants in memory,
-// every chunk that builds reading only those, its vectors too.
+// reads past its square) share: the streaming plan's tiles and chunks, and with only some of the
+// tiles a world wants in memory, every chunk that builds reading only those, its vectors too.
 import assert from "node:assert/strict"
 
 import { Group, InstancedMesh, type Mesh, Vector3 } from "three"
