@@ -9,9 +9,9 @@ the largest 0.57 MB; see [Map files](#map-files)) and, beside the tiles, the ful
 files are the same bytes on every machine, arm64 and x64 alike, and it prints the same build hash;
 gzipped, they are byte-identical with the same Node build, while another zlib or OS writes other
 compressed bytes; the overview's pixels are the same everywhere, its compressed bytes likewise with
-the same zlib), takes 824–886 s at a load average of 30–80 from other work and peaks at
-2.70–2.78 GB resident and 2.75 GB of footprint with the coast's part ([Pipeline](#pipeline); 490
-s and 2.91 GB with Comano's, 385 s and 2.61–2.64 GB with Bagnone's, 260 s and stages ending at up to 2.23
+the same zlib), takes 824–886 s at a load average of 30–80 from other work (585–588 s at 2–4) and
+peaks at 2.52–2.55 GB resident and 2.13 GB of footprint with the coast's part
+([Pipeline](#pipeline); 490 s and 2.91 GB with Comano's, 385 s and 2.61–2.64 GB with Bagnone's, 260 s and stages ending at up to 2.23
 GB with Sarzana's, 325 s and 2.59 GB with Aulla's, 125 s and 2.68 GB before it). V8's `Math.sin`,
 `cos`, `tan`, their inverses, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `atanh`, `exp`, `expm1`,
 `log`, `log1p`, `log10` and `**` (but squaring) return other last bits on arm64 than on x64 (Node
@@ -387,10 +387,11 @@ A phase that has gone out of scope is still garbage until V8 collects it, and wi
 growth that came after the next phase had begun to fill the resident set: `collect()` (`collect.ts`)
 runs a full collection at each seam in `build-map.ts` (after the sources, the profiles, the terrain
 and the world), in `build-world.ts` (after the walls, the trees and the verges), before the DTM's
-cells are filled, after the tile pass and the catchments' flood, and between the trees' scatter and
-their merge; the build's maximum resident set size fell from 2.74–3.14 GB to 2.70–2.78 GB and its
-peak footprint from 2.95–3.02 to 2.75 GB, with the same bytes (build standards:
-[docs/standards/map.md](standards/map.md)).
+cells are filled, after the tile pass and the catchments' flood, after each OSM file (`readOsms`)
+and between the trees' scatter and their merge; the build's maximum resident set size fell from
+2.74–3.14 GB to 2.70–2.78 GB and its peak footprint from 2.95–3.02 to 2.75 GB, with the same bytes
+(build standards: [docs/standards/map.md](standards/map.md)), and the cuts of the coast's part
+below with the allocator's flags took it to 2.52–2.55 GB and 2.13 GB.
 
 The DTM is the one input two phases read (the sources take the water's widths from it), so
 `build-map.ts` hands it from one to the other in a function of its own (`sourcesAndProfiles`) that
@@ -766,10 +767,45 @@ and peaked at 2.86 GB. Its stages ended at:
 | s | 21.27 | 46.53 | 103.19 | 105.35 | 206.43 | 218.43 | 228.95 | 363.95 | 376.10 | 380.73 | 380.79 | 396.97 | 444.52 | 453.46 | 459.52 |
 | MB | 2,205 | 2,110 | 2,072 | 2,072 | 2,039 | 2,418 | 2,703 | 1,920 | 2,365 | 2,555 | 2,558 | 2,540 | 1,521 | 1,986 | 1,969 |
 
+With the coast's part (issue #21) the grid is 86,374,926 nodes of 4 m, and Lunigiana's build on the
+code before this round (0e59bfe2, node run directly, 2026-12-09) peaked at 3,021,291,520,
+3,092,758,528 and 3,153,674,240 B resident (hash 297c0cc43bf6cf66, the gunzipped files' `shasum`
+90d4de8c7e01a43d37bb9c3926f1d4792f68ebaa), in the spawns' stage, 3.0–3.1 GB, with the catchments' at
+2.8 and the sources' at 2.7 (each second's sample of the build's resident set). On the final code
+(2026-12-10, `/usr/bin/time -l pnpm map`, three builds one after another at a load average of
+2.2–3.7 from other work, the same hash and `shasum` each) it peaked at 2,546,417,664, 2,537,439,232
+and 2,523,594,752 B reaching the end of the overview in 585.5, 587.4 and 583.7 s (the bake 54.7,
+56.2 and 54.7 s), the peak again in the spawns' stage, 2.42–2.48 GB sampled each second, with the
+catchments' at 2.28 GB and the sources' at 2.16 GB; run directly (`/usr/bin/time -l env
+MallocLargeCache=0 node --heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts`,
+a fourth build) it peaked at 2,526,183,424 B resident and 2,133,685,416 B of footprint. Its stages
+ended at (the first build):
+
+| | rail | features | roads | decks | grid | water | railway | walls | trees | spawns | map | cut | bake | write | overview |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| s | 29.24 | 64.47 | 146.06 | 148.73 | 271.48 | 285.03 | 302.18 | 473.67 | 488.12 | 495.38 | 495.45 | 515.24 | 569.93 | 580.16 | 585.53 |
+| MB | 2,130 | 2,209 | 1,749 | 1,750 | 2,195 | 2,311 | 1,541 | 2,270 | 2,082 | 2,504 | 2,506 | 2,141 | 1,533 | 2,003 | 1,798 |
+
+What limited the peak was not what the stages hold. At the graph's end, 3.0–3.1 GB resident, a heap
+snapshot counted 1.4 GB (array buffers 637 MB, JS arrays' elements 495 MB, 1.18 million objects 86
+MB, 4.3 million boxed doubles 68 MB) and `vmmap` found the rest in V8's heap and young generation
+(1.3 GB; the young generation alone 134 MB, measured at the roads' stage) and in blocks macOS's
+allocator had freed and kept resident (0.62 GB). The cuts, each byte-identical on the map: the walls
+held as `Float64Array`s of exactly their length (the JS arrays kept 97 MB for 69 MB of walk walls),
+the clearance index's fill cursors dropped when it is built (21.6 MB an index), the road graph's
+spurs pruned with one array of degrees (the heap 70 MB lower), each OSM file collected as it is read
+(1,340 MB resident after the OSM, 1,748 MB before), and the catchments' owner in a table of the
+691,375 nodes a water burned (12.6 MB, against 173 MB for an `Int16` a node) with the D8 direction
+and the inflow count in the two nibbles of one byte (86 MB). With macOS's allocator keeping what
+they freed they did not lower the peak (3.06 GB, one build); with its cache of large blocks off
+(`MallocLargeCache=0`, which `pnpm map` and `pnpm maps` set) 2.69 GB, and with V8's young generation
+cut to 34 MB (`--max-semi-space-size=16`) 2.54 GB (one build each; build standards:
+[docs/standards/map.md](standards/map.md)).
+
 What still grows with the map's box (72,682,676 nodes of 4 m, 60,138,926 of them listed with
 Comano's part, 51,388,926 with Bagnone's): the uncarved grid, 581 MB of `Float64Array` from the
-profiles' end, where it is sampled beside the DTM, through the catchments; the catchments' arrays, 4
-bytes a node, and the tile pass's listed nodes, a byte; the finished grid, 145 MB; the walls'
+profiles' end, where it is sampled beside the DTM, through the catchments; the catchments' flow
+bytes, a byte a node, and the tile pass's listed nodes, a byte; the finished grid, 145 MB; the walls'
 blocked cells, a byte a cell; and the buckets of the spawns' clearance indexes over the walls' and
 the trees' box. The DTM grows with the tiles' rows' spans (443 MB of heights, and 222 MB of sources
 while the sources are read, with Bagnone's part). What grows with the data and peaks at the spawns:
@@ -787,10 +823,11 @@ the bake reads, 46.5 MB with their vectors, and the whole map's vectors), and in
 108 MB (its pixels, 3195 × 4096 × 4 bytes, 52 MB a copy, painted, made straight and filtered for the
 PNG); it peaks in the overview. The grid stays whole (2 bytes a node in decimetres since 2026-11-21,
 8 before, 39 MB there) for the walls' slope test, the railway's platforms, the paths' and buildings'
-heights and the cut, and so do the catchments (4 bytes a node beside the uncarved grid they fill:
-the owner, an `Int16`, the D8 direction and the inflow count, a byte each, the flood marking its
-nodes in the inflow counts' bytes before they count, and the flood's heap; 15 bytes before issue
-#19), the walls' blocked cells (a byte a cell, a bit per kind) and their trace (a bit a crossing,
+heights and the cut, and so do the catchments (a byte a node beside the uncarved grid they fill: the D8
+direction and the inflow count in a nibble each, the flood marking its nodes in the same bytes
+before they count, a table of the nodes a water burned for the owner (0.8 % of them on Lunigiana),
+and the flood's heap; 4 bytes a node, with an `Int16` owner, until the coast's part, and 15 bytes
+before issue #19), the walls' blocked cells (a byte a cell, a bit per kind) and their trace (a bit a crossing,
 not a map of every crossing), which are the parts that still grow with the area: 9 MB a tile on the
 3x test region ([Test regions](#test-regions)). The spawns' clearance indexes are packed `Int32`
 buckets (`staticSegs`) and one trunk point index the walk and drive checks share (`staticPoints`),

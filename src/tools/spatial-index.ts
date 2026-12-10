@@ -186,9 +186,15 @@ export const staticSegs = (parts: ReadonlyArray<ArrayLike<number>>, r: number, b
   }
   for (let k = 0; k < count; k++) each(k, (q) => starts[q + 1]!++)
   for (let q = 0; q < cols * rows; q++) starts[q + 1]! += starts[q]!
-  const items = new Int32Array(starts[cols * rows]!)
-  const next = starts.slice(0, -1)
-  for (let k = 0; k < count; k++) each(k, (q) => (items[next[q]!++] = k))
+  // The fill cursors live in `pack` alone: a variable a closure here reads stays with every closure
+  // of this scope, `visit`'s among them, which would hold `next` (21.6 MB on Lunigiana's walls) for good.
+  const pack = (): Int32Array => {
+    const packed = new Int32Array(starts[cols * rows]!),
+      next = starts.slice(0, -1)
+    for (let k = 0; k < count; k++) each(k, (q) => (packed[next[q]!++] = k))
+    return packed
+  }
+  const items = pack()
   return (
     x: number,
     y: number,

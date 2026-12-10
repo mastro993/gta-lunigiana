@@ -42,7 +42,7 @@ export const trunkIndex = (trees: ArrayLike<number>) => ({
  * on `ground` at its point, as a body meets it in the game; without, every wall counts.
  */
 export const clearance = (
-  walls: ReadonlyArray<ReadonlyArray<number>>,
+  walls: ReadonlyArray<ArrayLike<number>>,
   { trees, near: treesIn }: ReturnType<typeof trunkIndex>,
   levelled?: {
     readonly levels: ArrayLike<number>

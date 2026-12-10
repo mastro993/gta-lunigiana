@@ -89,7 +89,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
   collect()
   // Spawns and traffic's dead ends keep off the water as well. They stand on the ground, but a dead
   // end on its road's surface (a deck's, where its parapets stand).
-  const levelled = (levels: ReadonlyArray<number>) => ({ levels, ground: at })
+  const levelled = (levels: ArrayLike<number>) => ({ levels, ground: at })
   const trunks = trunkIndex(trees.trees)
   const walkClear = clearance([walls.walk, walls.shore], trunks, levelled(walls.levels.walk)),
     driveClear = clearance([walls.drive, walls.driveShore], trunks, levelled(walls.levels.drive))
