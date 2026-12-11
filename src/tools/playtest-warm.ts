@@ -9,8 +9,9 @@ import type { Session, Tab } from "./cdp.ts"
 /** The longest the first visit's files take to reach Cache Storage after the first frame (ms). */
 const KEPT_TIMEOUT_MS = 60_000
 
-/** Forgets everything the browser stored for `url`'s origin (service workers, Cache Storage, HTTP cache): the next load is a first visit. */
+/** Forgets everything the browser stored for `url`'s origin (service workers, Cache Storage) and its HTTP cache: the next load is a first visit. */
 export const forgetOrigin = async (tab: Tab, url: string): Promise<void> => {
+  await tab.send("Network.clearBrowserCache")
   await tab.send("Storage.clearDataForOrigin", {
     origin: new URL(url).origin,
     storageTypes: "all",
@@ -49,7 +50,11 @@ export interface WorkerFetch {
   readonly endedAt: number
 }
 
-/** Starts logging the worker's own network requests; returns what has ended so far. */
+/**
+ * Starts logging the worker's own network requests, with the HTTP cache off for them (the page's
+ * `Network.setCacheDisabled` does not reach the worker's target): a worker that missed its cache
+ * would then show the bytes it fetched. Returns what has ended so far.
+ */
 export const watchWorker = async (worker: Session): Promise<() => ReadonlyArray<WorkerFetch>> => {
   const started = new Map<string, { readonly wall: number; readonly timestamp: number }>()
   const ended: Array<WorkerFetch> = []
@@ -68,6 +73,7 @@ export const watchWorker = async (worker: Session): Promise<() => ReadonlyArray<
     })
   })
   await worker.send("Network.enable")
+  await worker.send("Network.setCacheDisabled", { cacheDisabled: true })
   return () => ended
 }
 

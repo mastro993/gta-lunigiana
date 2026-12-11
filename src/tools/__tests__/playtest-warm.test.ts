@@ -27,7 +27,7 @@ test("watchWorker: logs a request's size and end time from its start's wall time
     close: () => Promise.resolve(),
   }
   const ended = await watchWorker(worker)
-  assert.deepEqual(sent, ["Network.enable"])
+  assert.deepEqual(sent, ["Network.enable", "Network.setCacheDisabled"])
   handlers.get("Network.requestWillBeSent")!({ requestId: "1", wallTime: 1000, timestamp: 50 })
   handlers.get("Network.loadingFinished")!({
     requestId: "1",
