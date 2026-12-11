@@ -979,8 +979,9 @@ MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio o
 desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
 player stands still at the spawn: a real phone is the only check of the frame rate while driving
 (#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is issue
-#180's 5.0 MB (4.3 MB since format version 8, 8.0 MB before it; the Zeri's part took 8.3 MB of the 8.5 MB
-the budget was then); a frame is due every 16.7 ms at 60 Hz, and the page should never
+#180's 5.0 MB (4.9 MB since format version 8, with the Zeri's part: the phone read 4.9 MB in three
+runs, 2026-12-11, first frame 6.18–6.28 s, longest task 621–645 ms, heap 148 MB; 8.3 MB before it,
+the Zeri's part having taken 8.3 MB of the 8.5 MB the budget was then); a frame is due every 16.7 ms at 60 Hz, and the page should never
 freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
 response ended before the first frame (Resource Timing's `transferSize`, headers included).
 
