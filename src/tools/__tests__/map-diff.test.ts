@@ -2,11 +2,20 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { MAP_VERSION } from "../../sim/map/format/sections.ts"
+import { packLanes } from "../../sim/map/lane-table.ts"
 import { exitCodeOf, parseArgs } from "../map-diff-args.ts"
 import { diffMaps, formatDiff } from "../map-diff.ts"
 import type { JoinedMap } from "../map-file.ts"
 
 type MonzoneMap = JoinedMap
+
+/** Each model's lane offsets per traffic edge, b → a then a → b. */
+const LANES = {
+  panda: [1.5, 1.5, -1, -1],
+  ape: [1, 1, 0.5, 0.5],
+  truck: [-1, -1, -1, -1],
+  carabinieri: [1.5, 1.25, -1, -1],
+}
 
 const MAP: MonzoneMap = {
   version: MAP_VERSION,
@@ -108,12 +117,7 @@ const MAP: MonzoneMap = {
     player: { x: 1, y: 2, angle: 0 },
     parked: [{ x: 3, y: 4, angle: 1, rest: { panda: [100.5, 0, 0.01] } }],
   },
-  lanes: {
-    panda: [1.5, 1.5, -1, -1],
-    ape: [1, 1, 0.5, 0.5],
-    truck: [-1, -1, -1, -1],
-    carabinieri: [1.5, 1.25, -1, -1],
-  },
+  lanes: packLanes(LANES),
   farms: [{ building: 0, rural: true, pen: false }],
   lamps: [{ x: 1, y: 2, z: 104.5, nx: 0, ny: 1, kind: "wall" }],
 }
@@ -290,7 +294,11 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     { cover: [0, 4] },
     /^cells: 1 of 2 shared cells differ, in x -46\.\.-46, y -22\.\.-22$/,
   ],
-  ["lanes", { lanes: { ...MAP.lanes, ape: [1, 1, 0.25, 0.5] } }, /^ape: 1 added, 1 removed$/],
+  [
+    "lanes",
+    { lanes: packLanes({ ...LANES, ape: [1, 1, 0.25, 0.5] }) },
+    /^ape: 1 added, 1 removed$/,
+  ],
   ["farms", { farms: [{ building: 0, rural: false, pen: false }] }, /^1 added, 1 removed/],
   ["walls", { walls: { ...MAP.walls, reach: 4 } }, /^reach: 3 -> 4$/],
   ["walls", { walls: { ...MAP.walls, counts: { walk: 2, drive: 2 } } }, /^counts: drive 1 -> 2$/],
@@ -594,12 +602,12 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
     graph: { ...MAP.graph, edges: [1, 2, 0, 0, 3, 1], traffic: [0], walk: [0, 1] },
     railway: { ...MAP.railway, crossings: [{ ...MAP.railway.crossings[0]!, road: 1 }] },
     // the lanes of the traffic edge left
-    lanes: {
-      panda: MAP.lanes.panda.slice(2),
-      ape: MAP.lanes.ape.slice(2),
-      truck: MAP.lanes.truck.slice(2),
-      carabinieri: MAP.lanes.carabinieri.slice(2),
-    },
+    lanes: packLanes({
+      panda: LANES.panda.slice(2),
+      ape: LANES.ape.slice(2),
+      truck: LANES.truck.slice(2),
+      carabinieri: LANES.carabinieri.slice(2),
+    }),
   }
   assert.deepEqual(diffMaps(MAP, removed), [
     { category: "roads", lines: ["1 removed, in x 0..10, y 0..0", "  removed road 7"] },

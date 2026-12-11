@@ -33,6 +33,8 @@
 //   the cells both share.
 import { pathToFileURL } from "node:url"
 
+import { offsetAt } from "../sim/map/lane-table.ts"
+import type { VehicleModel } from "../sim/vehicles.ts"
 import {
   addFlat,
   type Bag,
@@ -341,9 +343,15 @@ const bakedParts = (
   const traffic = m.graph.traffic.map((_, k) => edges.slice(5 * k, 5 * k + 5))
   return {
     lanes: Object.fromEntries(
-      Object.entries(m.lanes).map(([model, sides]) => [
+      Object.keys(m.lanes.slots).map((model) => [
         model,
-        traffic.map((edge, k) => ({ edge, sides: [sides[2 * k], sides[2 * k + 1]] })),
+        traffic.map((edge, k) => ({
+          edge,
+          sides: [
+            offsetAt(m.lanes, model as VehicleModel, 2 * k),
+            offsetAt(m.lanes, model as VehicleModel, 2 * k + 1),
+          ],
+        })),
       ]),
     ),
     farms: m.farms.map((f) => {
