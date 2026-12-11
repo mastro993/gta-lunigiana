@@ -11,6 +11,7 @@ import { Ops, type Random } from "@typeonce/ritmo-math"
 import { isWalkEdge } from "./edges.ts"
 import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
+import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
 import { VEHICLE_MODELS, type VehicleModel } from "./vehicles.ts"
 
@@ -28,9 +29,9 @@ export {
 export { type Lane, laneOf, lanePoint, roadOf, type Step, stepKey } from "./lanes.ts"
 
 for (const model of VEHICLE_MODELS)
-  if (MAP.lanes[model].length !== 2 * graph.trafficEdges.length)
+  if (MAP.lanes.slots[model].length !== 2 * graph.trafficEdges.length)
     throw new Error(
-      `map: ${model} lanes hold ${MAP.lanes[model].length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
+      `map: ${model} lanes hold ${MAP.lanes.slots[model].length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
     )
 
 /**
@@ -50,7 +51,7 @@ graph.trafficEdges.forEach((edge, k) => (trafficSlot[edge] = k))
  */
 const sideOf = (model: VehicleModel, key: number): number => {
   const k = trafficSlot[key >> 1]!
-  return k < 0 ? -1 : MAP.lanes[model][2 * k + (key & 1)]!
+  return k < 0 ? -1 : offsetAt(MAP.lanes, model, 2 * k + (key & 1))
 }
 
 /** How far (x, y) has come along the lane (projection, unclamped). */
@@ -95,9 +96,10 @@ export const laneSide = (step: Step, model: VehicleModel): number =>
 
 /** Whether AI `model` may drive `edge`: where the body fits between the walls, trucks only on the loops of the wide roads. */
 export const allowsModel = (edge: number, model: VehicleModel): boolean => {
-  const k = trafficSlot[edge]!,
-    sides = MAP.lanes[model]
-  return k >= 0 && sides[2 * k]! >= 0 && sides[2 * k + 1]! >= 0
+  const k = trafficSlot[edge]!
+  return (
+    k >= 0 && offsetAt(MAP.lanes, model, 2 * k) >= 0 && offsetAt(MAP.lanes, model, 2 * k + 1) >= 0
+  )
 }
 
 /** Per model, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { MonzoneMap } from "../../index.ts"
+import { packLanes } from "../../lane-table.ts"
 import { decodeMap, encodeMap } from "../global-file.ts"
 import { MAP_VERSION } from "../sections.ts"
 import { plain } from "./plain.ts"
@@ -53,7 +54,12 @@ const map: MonzoneMap = {
     parked: [{ x: 3, y: 4, angle: 1, level: 0b1001, truck: true }],
     carabinieri: [{ spot: 0, rest: [301.2, 0.01, -0.02] }],
   },
-  lanes: { panda: [1.8, -1], ape: [1.6, 1.6], truck: [-1, -1], carabinieri: [1.5, 0] },
+  lanes: packLanes({
+    panda: [1.8, -1],
+    ape: [1.6, 1.6],
+    truck: [-1, -1],
+    carabinieri: [1.5, 0],
+  }),
   derived: {
     crossings: [],
     platforms: [],
@@ -86,12 +92,12 @@ const tables = {
     walk: [0, 1, 2],
   },
   // models out of their usual order, which the decoded record keeps; a model with no lanes yet
-  lanes: {
+  lanes: packLanes({
     ape: [2.0500000000000003, 2.05, -1, 0.1 + 0.2],
     panda: [],
     truck: [-1, -1, -1, -1],
     carabinieri: [0, 1.8, 1.8, 0],
-  },
+  }),
 }
 
 test("the graph and the lanes travel as sections after the JSON line, which holds their counts, and come back to the bit", () => {
@@ -99,7 +105,8 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
   const file = encodeMap({ ...map, graph, lanes }).file
   const decoded = decodeMap(file)
   assert.deepEqual(decoded.graph, graph)
-  assert.deepEqual(Object.entries(decoded.lanes), Object.entries(lanes))
+  assert.deepEqual(plain(decoded.lanes), plain(lanes))
+  assert.deepEqual(Object.keys(decoded.lanes.slots), Object.keys(lanes.slots))
   const line = JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as {
     readonly graph: unknown
     readonly lanes: unknown
@@ -110,6 +117,25 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
     table: [-1, 0, 0.30000000000000004, 1.8, 2.05, 2.0500000000000003],
     counts: { ape: 4, panda: 0, truck: 4, carabinieri: 4 },
   })
+})
+
+test("the lanes decode as one byte each for 256 offsets or fewer, two past that, and keep every offset", () => {
+  const offsets = (n: number) => Array.from({ length: n }, (_, k) => k / 8 - 1)
+  for (const [n, width] of [
+    [256, 1],
+    [257, 2],
+  ] as const) {
+    const lanes = { panda: offsets(n), ape: offsets(n).reverse(), truck: [-1, -1], carabinieri: [] }
+    const decoded = decodeMap(encodeMap({ ...map, lanes: packLanes(lanes) }).file).lanes
+    assert.equal(decoded.table.length, n)
+    for (const model of Object.keys(lanes) as Array<keyof typeof lanes>) {
+      assert.equal(decoded.slots[model].BYTES_PER_ELEMENT, width, `${model} at ${n} offsets`)
+      assert.deepEqual(
+        Array.from(decoded.slots[model], (slot) => decoded.table[slot]),
+        lanes[model],
+      )
+    }
+  }
 })
 
 /** `map`'s parked spots as the build bakes them: positions on decimetres, angles on milliradians, a `level` bit per model. */
@@ -180,7 +206,11 @@ test("encodeMap throws on a graph coordinate off the decimetre and lanes of more
   // with the other models' -1, 0, 1.5 and 1.6, one past what the indices hold
   const many = Array.from({ length: 32_765 }, (_, k) => k + 0.25)
   assert.throws(
-    () => encodeMap({ ...map, lanes: { ...map.lanes, panda: many } }),
+    () =>
+      encodeMap({
+        ...map,
+        lanes: packLanes({ panda: many, ape: [1.6], truck: [-1], carabinieri: [0, 1.5] }),
+      }),
     /lanes: 32769 distinct values, past the 32768 their 2-byte indices hold/,
   )
 })
