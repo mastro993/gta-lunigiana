@@ -83,15 +83,15 @@ try {
     y + NEAR,
   )
   const downloading = download(start.map(map.tileUrl), "Downloading terrain", GLOBAL, DOWNLOAD)
-  // Rejected later than it fails when the rest is slower: awaited below, where it throws.
-  downloading.catch(() => undefined)
+  // Rejected later than it fails when the rest is slower: awaited below, where it throws. When the bytes are in and the
+  // work that waits for them is not, the card names that.
+  downloading.then(() => loading(document, "Planning traffic", DOWNLOAD)).catch(() => undefined)
   provideDecodedMap(await drive(decodeMapSteps(global!, head)))
   // Each import evaluates only what the earlier ones left: the map and its tile store first. Then, while the tiles round
   // the start download, everything that reads the map but no tile: each module is a task of its own when its file comes, and
   // the game's own (`main.ts`) too, which waits at its first tile (`handedOver`).
   await import("./sim/map/index.ts")
   const { provideTile } = await import("./sim/map/tiles.ts")
-  await step(document, "Planning traffic", GLOBAL)
   const modules = Promise.all([
     import("./sim/edges.ts"),
     import("./sim/route.ts"),

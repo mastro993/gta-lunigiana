@@ -47,7 +47,8 @@ export const loading = (document: Document, step: string, done: number, detail =
   set(element(document, "title-step"), step)
   set(element(document, "title-detail"), detail)
   const bar = element(document, "title-bar") as HTMLProgressElement
-  bar.value = done
+  // Never backwards: the start tiles' bytes come while later steps run.
+  bar.value = Math.max(bar.value, done)
 }
 
 /** `loading` a new step, then `paint`: call before each long piece of start-up work. */

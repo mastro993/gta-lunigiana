@@ -460,3 +460,11 @@ _Avoid_: target (where a fix aims, below the budget), limit, threshold
 **Phone profile**:
 The device `pnpm perf` measures a cold start as by default: the CPU slowed 4×, 1.5 MB/s down at a 100 ms round trip, an 844×390 screen at a pixel ratio of 3, with touch. It never slows the GPU.
 _Avoid_: mobile mode (the game's touch layout, on any device with a coarse pointer), low-end device
+
+**Slice**:
+A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. The phone profile allows a task 200 ms.
+_Avoid_: chunk (a square of the streamed world), step (a start-up step named on the title card, or a 1/60 s step of the sim)
+
+**Hand-over** (the start's):
+The point where `boot.ts` has put the start tiles and the chunk plan in the map's stores and lets `main.ts`, imported while they downloaded, go on (`handedOver` in `src/handover.ts`).
+_Avoid_: the map's hand-over (`provideMap`, `provideDecodedMap`: the global file)

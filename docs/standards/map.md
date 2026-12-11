@@ -84,7 +84,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   part](../map-parts.md#adding-a-part)): `footprint-check`, `rt-index`, `pick-sheets`, `pick-lidar`,
   `coverage`, `ortho`, `playtest.ts` and `map-diff`. `region.ts` holds the regions (Lunigiana,
   Cesena), their parts' rectangles and the comment on how each mask was drawn (`checkMask` throws on
-  a bad one), `part-masks.ts` the mask rings themselves (`<KEY>_MASK`, one export a masked part:
+  a bad one when a tool loads the region, and the game, which loads this file too, does not check), `part-masks.ts` the mask rings themselves (`<KEY>_MASK`, one export a masked part:
   with the Zeri's, `region.ts` passed the lint's `max-lines` of 700), and `play-area.ts` the outline
   of their union, which the map is clipped to and walled along (issue #7). A part's mask
   comes with the part's own issue (#17 on), and may grow an earlier part's where it plays a comune

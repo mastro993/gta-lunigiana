@@ -65,10 +65,10 @@ and `Input` (idle keys).
 2. `applyDeferred`
 3. `FillPeople` (`systems/populate.ts`): the first fill, as many people out around the player's
    start as `Populate` keeps, from 4 m to 120 m ([gameplay.md](gameplay.md#the-first-fill)).
-4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there. It
-   builds the pastures' road index first (every road outside a tunnel, about 50 ms on the whole
-   map), whatever the start, so no step of play pays for it, and the farm lists of the tiles round
-   the start are worked out by its first count of the farms there.
+4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there. The
+   farm lists of the tiles round the start are worked out by its first count of the farms there.
+   The pastures' road index (every road outside a tunnel) is built ahead by the browser host
+   (`readyPastures`, [Start-up](#start-up)), so that no step of play pays for it, not by a step.
 5. `FillTrains` (`rail/dispatch.ts`): each line's first train, dwelling at its station nearest the
    player's start that no train placed already stands on, facing the way past the line's point
    nearest the start, never toward a train placed ahead on shared track that faces it
@@ -611,17 +611,39 @@ once the first frame is drawn.
 2. `boot.ts` validates `?map=` and fetches the selected global file, a hashed asset: `monzone.bin`
    by default, or `cesena.bin` for `?map=cesena` ("Downloading map"). It counts the bytes against
    `Content-Length` (the bar's first 22%, with "x / y MB"), gunzips with `DecompressionStream`
-   while the file arrives, then hands the bytes to `provideMap`, which throws once the map is
-   decoded (one map per process, [ADR 0002](adr/0002-one-map-per-process.md)). The files are
-   named `.bin`, not `.gz`: Vite's server would label a `.gz` as `Content-Encoding: gzip`, and the
-   browser would then gunzip it first.
+   while the file arrives, then decodes it itself (step 3) and hands the map to
+   `provideDecodedMap`, which throws once the map is decoded (one map per process, [ADR
+   0002](adr/0002-one-map-per-process.md); a host with no decode of its own hands the bytes to
+   `provideMap`). The files are named `.bin`, not `.gz`: Vite's server would label a `.gz` as
+   `Content-Encoding: gzip`, and the browser would then gunzip it first.
 3. It imports the game in parts, with a paint between them, because each import evaluates only the
-   modules the earlier ones left. "Decoding map" imports `src/sim/map/index.ts` (the global file
-   decoded: its JSON line parsed, then its packed sections, [Where state lives](#where-state-lives))
-   and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles, and while their bytes
-   come `src/sim/route.ts` evaluates ("Planning traffic": each vehicle model's lanes and dead ends,
-   from the global file's baked tables, which read no tile; on the phone profile this took the first
-   frame from 9.24–9.40 s to 8.50–8.70 s, four runs each in turn, 2026-12-11). The start tiles are
+   modules the earlier ones left, and so that no piece of work holds the page for long: a task over
+   50 ms is a long one, and the phone profile allows 200 ms ([Start-up budgets](#start-up-budgets)).
+   Work that would run longer runs in slices: a generator that yields at its seams, driven by
+   `drive` (`src/slices.ts`), which pauses on a message (`yielded`: a timer in a background tab
+   waits about a second) whenever 50 ms have passed since the last pause. "Decoding map" reads the
+   global file's line (`globalHeadOf`: its JSON, 3 MB, parsed once), names the start tiles from it
+   (`tileIndex` in `src/sim/map/tile-index.ts`, which `src/sim/map/tiles.ts` is built on: the
+   listed tiles and their notches from the line's tile list alone) and starts their download at
+   once, then decodes its packed sections in slices, a section at a time (`decodeMapSteps`: 166 ms
+   as one task on the phone profile, none over 110 ms in slices, [Where state
+   lives](#where-state-lives)). It imports `src/sim/map/index.ts`, which takes that map
+   (`takeDecodedMap`), and `src/sim/map/tiles.ts`. While the start tiles' bytes come ("Downloading
+   terrain", and "Planning traffic" once they are in and the work is not) everything that reads the
+   map but no tile is imported or built, each piece in a task of its own: `src/sim/edges.ts`'s indexes,
+   `src/sim/route.ts` with each vehicle model's dead ends (`readyDeadEnds`, a peel a step), the rail
+   lines, the crossings and `src/sim/rail/roads.ts` (the traffic edges beside a track, found by a
+   box test first, not a sample every 4 m along each edge), the pastures' road index
+   (`readyPastures`, `src/sim/population/farms.ts`), and which tiles each chunk of the world reads
+   (`chunkTilesSteps` in `src/render/chunk-tiles.ts`, 64 chunks a step, handed to the `World` by
+   `providePlan`). The modules come as `import()`s started together, so their files download at
+   once (a request a module cost a round trip when each waited for the one before), and `main.ts` is
+   imported too: its imports evaluate and it makes the renderer and the sky host, then waits at
+   `handedOver` (`src/handover.ts`) for the plan and the tiles. Planning the traffic's lanes while
+   the tiles downloaded took the first frame from 9.24–9.40 s to 8.50–8.70 s on the phone profile
+   (four runs each in turn, 2026-12-11), and this took the longest task from 610–648 ms to 178–198
+   and the first frame from 6.48–6.58 s to 5.77–5.97 s ([Start-up budgets](#start-up-budgets)).
+   The start tiles are
    every listed tile over
    [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
    1,767,441 B gzipped: with the global file's 2,681,641 B, 4.45 MB before the first frame
@@ -652,19 +674,25 @@ once the first frame is drawn.
    of 7–9; 4.3–4.6 ms at the median over the 102 before Aulla's part and 5.5–5.9 ms for the largest,
    2_1, in ten fresh processes on 2026-11-07 under a load average of 4–5, against 4.2–4.4 and
    5.7–7.2 ms over the 79 before Fosdinovo's part in six more, run in turn; over lucido's 30, its
-   largest 0_0, 3.1–3.2 and 4.1–4.9 ms in three on 2026-11-04). Then comes `main.ts` ("Loading the
-   game").
-4. `main.ts` first makes the sky host, every light and weather mesh in it, so they exist before
-   any shader compiles. It then builds the rest in steps with top-level `await`, each named on the
-   card: the world ("Planting trees": `new World`, which reads no tile, then `tileProvided` for each
-   tile `boot.ts` handed over, bucketing its trees and making its buildings, roads and rivers into
-   pieces) and the tile stream, then the HUD, the runtime, `setup` (about 24 ms in Node: the farm
-   list and the first fill), the clock's hold and the first audio tick, then every chunk of the
-   first view. Every tile the first steps read is in memory already: `boot.ts` handed over every
-   tile within 1 km of the start, more than the 600 m round the player a step reads.
+   largest 0_0, 3.1–3.2 and 4.1–4.9 ms in three on 2026-11-04). Then it lets `main.ts` go on
+   (`handOver`, "Loading the game").
+4. `main.ts` first makes the renderer and the sky host, every light and weather mesh in it, so they
+   exist before any shader compiles; this runs while the start tiles download (step 3). Once
+   `boot.ts` has handed over the tiles and the plan it builds the rest in steps with top-level
+   `await`, each named on the card and each task short (`yielded`, [Start-up
+   budgets](#start-up-budgets)): the world ("Planting trees": `new World`, which reads no tile and
+   takes the chunk plan `boot.ts` made, then `tileProvided` for each tile `boot.ts` handed over, a
+   task apiece, bucketing its trees and making its buildings, roads and rivers into pieces) and the
+   tile stream, then the HUD, the runtime (its making and `setup`, about 24 ms in Node: the farm
+   list and the first fill, each a task of its own), the clock's hold and the first audio tick,
+   then every chunk of the first view, built 40 ms at a time nearest first (`World.update`'s
+   budget, as one pass would build them). Every tile the first steps read is in memory already:
+   `boot.ts` handed over every tile within 1 km of the start, more than the 600 m round the player
+   a step reads.
 5. `main.ts` compiles every program the game draws (`view.compile` with the stand-ins, see
-   [Rendering](#rendering)) and draws the first frame itself: a throw there fails start-up on the
-   card with the step's name (step 6), not inside the loop ([Host loop](#host-loop)).
+   [Rendering](#rendering)), runs the render schedule once (it makes a node for every actor in
+   view) and draws the first frame itself, each a task: a throw there fails start-up on the card
+   with the step's name (step 6), not inside the loop ([Host loop](#host-loop)).
    It then drops the presses of keys hit while loading (held keys stay held, as `pausable` does),
    starts the loop, arms M and calls `titleReady`. The card swaps the bar for "Press any key"
    ("Tap to play" in mobile mode) and hides on the next key, click or tap, which runs the game
@@ -679,7 +707,7 @@ once the first frame is drawn.
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
 one a second, so there each step yields on a `MessageChannel` message instead (the seven steps would
-otherwise add ≈ 7 s).
+otherwise add ≈ 7 s), as every pause between slices does (`yielded`).
 
 Measured with the production build in headless Chrome on an M4 Pro, 1280×720, before the day
 cycle (its dev-server numbers are under [Measured](#measured)):
