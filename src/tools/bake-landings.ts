@@ -39,7 +39,15 @@ const inGlobal = <const P extends Readonly<Record<string, Path>>>(
  */
 export const BAKES = {
   lanes: inGlobal({ lanes: ["lanes"] }, () => ({
-    lanes: { panda: [], ape: [], truck: [], carabinieri: [] },
+    lanes: {
+      table: [],
+      slots: {
+        panda: new Uint8Array(0),
+        ape: new Uint8Array(0),
+        truck: new Uint8Array(0),
+        carabinieri: new Uint8Array(0),
+      },
+    },
   })),
   parked: inGlobal({ parked: ["spawns", "parked"] }, (spots) => ({
     parked: spots.map((s) => ({ ...s, rest: {} })),
