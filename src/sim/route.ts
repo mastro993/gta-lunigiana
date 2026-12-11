@@ -153,7 +153,7 @@ export const nextTrafficEdge = (
  * `EDGE_REACH` (60 m) of each walk edge, so the edges meeting at a junction all count about the same houses: a way is weighed
  * by where it leads instead, so that a lane out of the village counts the fields it runs into, not the houses at its corner.
  */
-const WALK_AHEAD = 120
+export const WALK_AHEAD = 120
 /** `wayAhead` of every step (by `key`), filled in on first use: -1 until then. */
 const ahead = new Float32Array(graph.edgeCount * 2).fill(-1)
 /**

@@ -13,7 +13,8 @@ import { wrapAngle } from "../body.ts"
 import { resting } from "../chassis.ts"
 import { staticGrid } from "../collide.ts"
 import { mix } from "../hash.ts"
-import { ANCHOR, MAP, type ParkedSpot } from "../map/index.ts"
+import { ANCHOR, MAP, type ParkedSpot, type Rest } from "../map/index.ts"
+import { restOn } from "../parking.ts"
 import { roadOf, trafficIndex } from "../route.ts"
 import { type DamageValue, Game, Parked, type PoseValue } from "../schema.ts"
 import { parkedCar, randomColor } from "../spawning.ts"
@@ -49,7 +50,7 @@ const ON_SPOT = { off: 0.5, turned: 0.1 } as const
 const CARABINIERI_BLUE = 0x1d2b4f
 
 const SPOTS = MAP.spawns.parked
-/** Whether `model` stands level enough on `spot` to park there (the build baked its rest: src/sim/parking.ts). */
+/** Whether `model` stands level enough on `spot` to park there (the build baked a bit per model: src/sim/parking.ts, which `restOn` agrees with). */
 const level = (model: VehicleModel, spot: ParkedSpot): boolean => spot.rest[model] !== undefined
 /** The kerbs a marble truck parks by: the main roads with parked spots (spawns.ts parks none by a motorway or trunk road). */
 const TRUCK_KERBS: ReadonlySet<string> = new Set(["primary", "secondary", "tertiary"])
@@ -126,22 +127,22 @@ export const spotsWithin = (at: Vec2.Vec2, r: number): Array<number> => {
   return found
 }
 
-/** `model` in `color` at rest on `spot`, as the build settled it: its Pose the spot's alone, not the bakes beside it. */
-const atRest = (model: VehicleModel, color: number, spot: ParkedSpot) => {
-  const [z, pitch, roll] = spot.rest[model]!
-  return parkedCar(
-    model,
-    color,
-    { x: spot.x, y: spot.y, angle: spot.angle },
-    resting(z, pitch, roll),
-  )
+/** `model` in `color` at rest on `spot` with `rest`: its Pose the spot's alone, not the bakes beside it. */
+const atRest = (model: VehicleModel, color: number, spot: ParkedSpot, [z, pitch, roll]: Rest) =>
+  parkedCar(model, color, { x: spot.x, y: spot.y, angle: spot.angle }, resting(z, pitch, roll))
+/** A Carabinieri car at rest on spot `index`, as the build baked it (the station's ground is not in memory wherever the player is): no `Parked`, so it stays wherever the player goes. */
+export const carabinieriOn = (index: number) => {
+  const spot = SPOTS[index]!
+  return atRest("carabinieri", CARABINIERI_BLUE, spot, spot.rest.carabinieri!)
 }
-/** A Carabinieri car at rest on spot `index`: no `Parked`, so it stays wherever the player goes. */
-export const carabinieriOn = (index: number) =>
-  atRest("carabinieri", CARABINIERI_BLUE, SPOTS[index]!)
-/** `car` at rest on spot `index`, the spot's (`Parked`). */
-export const parkedOn = (index: number, car: ParkedLook) =>
-  Game.Command.extend(atRest(car.model, car.color, SPOTS[index]!), [Parked, { spot: index }])
+/** `car` at rest on spot `index`, the spot's (`Parked`), settled on the ground there (`restOn`: the tiles round the player are in memory). */
+export const parkedOn = (index: number, car: ParkedLook) => {
+  const spot = SPOTS[index]!
+  const rest = restOn(car.model, spot)
+  if (rest === undefined)
+    throw new Error(`a ${car.model} does not stand level on parked spot ${index}`)
+  return Game.Command.extend(atRest(car.model, car.color, spot, rest), [Parked, { spot: index }])
+}
 
 /** Whether a car parked on spot `index` is still as it was parked: undamaged, and at `pose` on its spot. */
 export const pristine = (index: number, pose: PoseValue, damage: DamageValue): boolean => {

@@ -130,14 +130,14 @@ the parked cars come from `Parking.seed`, so the fill replays with the seed.
 | 26 | `TrainPhysics` | `rail/systems.ts` | every train moves along its line from its lever: traction, brakes, running resistance, grade and curves, on rail the weather leaves wet or under snow (`TrainMotion`); the player's under SCMT to the buffer stops `buffersOf` places (`rail/collisions.ts`): at the drawn run past each terminal, or at the line's end at a terminus; any other to its run-outs' ends, which at a terminus is the terminus; trains on one track that meet go on at their common speed; a buffer struck is a `wall` `Impact`, a train struck a `train` one |
 | 27 | `Contacts` | `systems/contacts.ts` | car–car, car–person, car–animal, person and animal contacts on one level (`onOneLevel`: a vehicle's level read where they touch, a body's `Footing`), knockdowns and deaths (`Down`, `Dead`); car–car hits, knockdowns, kills, a cow struck and a car stopped against a wall by a pinned person or animal (faster than `KNOCK_SPEED`) are `Impact` events; a vehicle beyond the player's reach (`inReach`) touches nothing |
 | 28 | `TrainContacts` | `rail/strikes.ts` | trains strike what touches their cars on their level, shoved by nothing: vehicles shoved clear or dragged along their wall, wrecked faster than 14 m/s or dragged against a wall faster than 3 m/s (a `train` `Impact` as a contact begins, against `PrevPose` and `TrainMotion.prev`, and the wrecking blow); people and animals on their `Footing` pushed aside, or knocked down by the train's own speed into them and maybe killed by the train's death curve, the player too (`Impact` with the train as its `car`); a vehicle beyond the player's reach (`inReach`) is passed through |
-| 29 | `CrashDamage` | `systems/damage.ts` | this step's `Impact` events wear the vehicles they struck (`Damage`), a train's as a wall's; a traffic car destroyed is abandoned, its driver fleeing |
+| 29 | `CrashDamage` | `systems/damage.ts` | this step's `Impact` events wear the vehicles they struck (`Damage`), a train's as a wall's; a traffic car destroyed is abandoned, its driver fleeing (none beyond `PEOPLE_BEYOND` of the player: `LeaveBehind` would take him) |
 | 30 | `RideAlong` | `systems/drive.ts` | the driving player takes the car's pose and motion, or the pose of a train's active cab and the train's motion |
 | 31 | `FindFooting` | `systems/footing.ts` | after the last move, settles every `Footing` where its body now is (`footing.ts`): a body on foot keeps to the level it was on (the ground nearest its last, decks and tunnels out to their verges), one swimming hangs its feet 0.7 of its height under the surface (`feetAfloat` in `water/swim.ts`), the player driving stands on the ground under the car on its wheels' ground, or on the rail head under the train's active cab |
 | 32 | `Recover` | `systems/contacts.ts` | knocked-down people and animals get up, never the dead; pedestrians then flee, animals bolt |
 | 33 | `Perceive` | `systems/perceive.ts` | pedestrians take in this step's hits, crashes, horns and whistles, the vehicles on their level (the cars of trains among them), bodies and people around them and the level crossings closing (`rail/senses.ts`; held there as patiently as a driver), and set their moods; cries are `Cry` events; marks `Witness`es, lets go of a leader gone or dead |
 | 34 | `Startle` | `systems/fright.ts` | cats and pigs run from this step's crashes and struck bodies (`Cry`) |
 | 35 | `Respawn` | `systems/explosions.ts` | the dead player comes back on foot at the start after 4 s, on the ground there (`Footing`) |
-| 36 | `LeaveBehind` | `systems/reach.ts` | the people (the dead too) and animals farther than `FROZEN_BEYOND` (500 m) from the player along either axis go, at the `applyDeferred` after `PopulateAnimals`: only a jump of the player (`Respawn`, `SetPlayer`) leaves anyone there, since `Populate` and `PopulateAnimals` despawn them beyond 140–180 m every 0.5 s |
+| 36 | `LeaveBehind` | `systems/reach.ts` | the people (the dead too) farther than `PEOPLE_BEYOND` (250 m) and the animals farther than `FROZEN_BEYOND` (500 m) from the player along either axis go, at the `applyDeferred` after `PopulateAnimals`: only a jump of the player (`Respawn`, `SetPlayer`) leaves anyone there, since `Populate` and `PopulateAnimals` despawn them beyond 140–180 m every 0.5 s, and a traffic wreck beyond `PEOPLE_BEYOND` is abandoned with no fleeing driver (`CrashDamage`), whom this system would take a step after `Pedestrians` had moved him; a walker's choice of its next edge reads the residents of edges up to about 300 m past its node, so people left 250–500 m out would read past the tiles in memory |
 | 37 | `Dispatch` | `rail/dispatch.ts` | removes AI trains run past their line's drawn run and makes that line's next train due after a layover, drawn from `RailRng`; turns round an AI train dwelling at its line's terminus with no call left ahead (writes its `TrainMotion` to face the other way and inserts its `TrainRun` with the new direction, its driver changing ends); removes a stolen train the player has left once all of it is out of view (`VIEW_REACH`), its line's next train then due after a layover; sends a due train in at the run-out's end once its braking distance ahead (`entryClear`) and its run-out are free of any train (another line's entering that step included) and no AI train of another line would run track they share the other way from it, on it or still ahead (`headOn`, a terminus line's train counting its whole run back) |
 | 38 | `Populate` | `systems/populate.ts` | every 0.5 s spawns (never within 15 m of a level crossing, nor while 210 vehicles stand) and despawns traffic and parties of people (the dead beyond 140 m, like the living), and removes destroyed vehicles once out of view (`VIEW_REACH`), parked cars' left to `PopulateParked` |
 | 39 | `PopulateAnimals` | `systems/populate-animals.ts` | every 0.5 s spawns and despawns the free animals |
@@ -393,13 +393,15 @@ heights (the tiles' lowest and highest nodes, `MAP.tiles`) and the bounds. `ORIG
 The tables a load would otherwise work out from the tiles' layers, which the game holds only near
 the player, are baked into the map files by the game's own code at build time
 ([map.md](map.md#the-global-file)): the lanes (`MAP.lanes`), the parked cars' rests
-(`MAP.spawns.parked`), the water's beds (`Water.floor`, in the tiles with their water), the farms
+(`MAP.spawns.parked`; the game reads each spot's level bits and the Carabinieri's rests, and works
+the other rests out where a car is parked, see below), the water's beds (`Water.floor`, in the tiles with their water), the farms
 (`MAP.farms`) and the street lamps (`MAP.lamps`), each by its owner module's code
 (`src/tools/bake.ts` calls it, handing over the whole map's vectors joined from the tiles), and the
 place. So are what readers far from the player need of the vectors (`MAP.derived`): each level
 crossing's road line, each platform's rings and each station's building, which the railway and the
 trains' look-out read anywhere; the bells the audio hears all over the map (`bellsOf` in
-`src/tools/bells.ts`); the residents within 60 m of each walk edge; and each farm's centre.
+`src/tools/bells.ts`); and each farm's centre (the residents within 60 m of each walk edge are also
+baked, though the game works them out itself).
 Each bake is one entry of a registry: its landing in the map and its empty value in `BAKES`
 (`src/tools/bake-landings.ts`), its run under the same name in `bake.ts`
 ([map.md](map.md#pipeline)).
@@ -538,9 +540,12 @@ walk, sorts it first:
   (`src/render/ground.ts`).
 
 The population's tables are static data too, pure functions of the map shared by every runtime: the
-residents within 60 m of each walk edge, baked (`MAP.derived.residents`, since they read buildings
-all over the map), and the walk edges people live along (`residentsAlong`, `peopledIndex` in
-`src/sim/population/density.ts`), built at load from them; the 10,539 farms in a 64 m grid (2,434
+residents within 60 m of each walk edge and the walk edges people live along (`residentsAlong`,
+`peopledIndex` in `src/sim/population/density.ts`), each edge's sum **worked out when read** on its
+first use from the buildings of the tiles round it and kept in a memo per edge (the file still
+holds them, `MAP.derived.residents`, which the build bakes through the same code, so
+`bake.map-test.ts` proves them equal, to the bit, to what the game works out); a parked car's rest is worked out the same way
+where the car is parked (`restOn` in `src/sim/parking.ts`, called by `parkedOn`); the 10,539 farms in a 64 m grid (2,434
 on lucido alone; `farmsNear` in `src/sim/population/farms.ts`), indexed on first use from the farms
 and their centres the map file holds (`MAP.farms`, `MAP.derived.farms`), which `setup` makes
 (8.2–8.9 ms in Node, five fresh processes; [Schedules and system
@@ -1046,9 +1051,12 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   order](#schedules-and-system-order)) and the walls round them (a wall query reads the tiles up to
   `walls.reach`, 33 m, past its box), traffic within 320 m, people within 140 m and animals within
   180 m of the player, and the spawn checks, at most 265 m out (the parked cars' fill, out to 300 m,
-  reads no tile: their rests are baked). Before sending `SetPlayer` the host
+  settles each car on the ground at its spot, `restOn`). Before sending `SetPlayer` the host
   brings in the target's square too. After the step that applies a jump the old place's tiles may
-  go: `LeaveBehind` has taken its people and animals, and its vehicles are frozen. They go at the
+  go: `LeaveBehind` has taken its people beyond 250 m (`PEOPLE_BEYOND`) and its animals beyond 500 m,
+  and its vehicles are frozen (a walker's next-edge choice reads up to about 300 m past its node,
+  within `STEP_REACH` from 250 m but not from 500 m; the people it leaves within 250 m are taken by
+  `Populate` at its next half second, having read only tiles in memory). They go at the
   next frame's update, not the jump's: that frame's render and audio still read the ground and the
   walls where its earlier steps left events (a skid's mark, a crash's material).
 - **The vectors in the tiles** (`src/sim/map/vectors.ts`): every road line, river, barrier, building
@@ -3284,8 +3292,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     everywhere with no player); a car rolling at 5 m/s and a parked car touching its tail about
     5.7 km from the start, their tiles dropped and no tile source, keeping their state bit for bit
     for 120 steps and moving again once `SetPlayer` brings the player within reach; a destroyed
-    traffic car there abandoned only then, reading no tile before; a jump leaving
-    no one behind, and 60 steps run with only the target's tiles in memory; `SetPlayer` on foot and
+    traffic car there abandoned only then, reading no tile before, its driver fleeing only when the player
+    comes within `PEOPLE_BEYOND` of it; a jump leaving
+    no one behind, and 60 steps run with only the target's tiles in memory; a walker 0.32 m short
+    of the end of its lane at a node 300–500 m from a far parked spot (found by geometry, one that
+    reads a way ahead past the spot's step reach) gone after a jump to the spot, and 20 steps run
+    with only the spot's step-reach tiles and no tile source (reading "map tile i_j not loaded"
+    with the bound at 500 m); `SetPlayer` on foot and
     driving, and its bad requests dropped. `src/sim/__tests__/seams.long-test.ts`: two cars driven
     across
     the x = 0 and y = 0 seams on Via Borgo Monzone by the station, every frame's world and the final
@@ -3324,6 +3337,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     `graph.map-test.ts`: `graph.edgesAt` lists each edge at both its ends in edge order, for the
     nodes within 1.5 km of Monzone station and for every node (the map has no self-loop to list
     twice).
+    `src/sim/population/__tests__/worked-out.test.ts`: the residents of the walk edges within 150 m
+    of the start equal what `residentsAlong` works out, to the bit, and an edge nobody walks has none
+    (the parked rests and the rest of the residents are `bake.map-test.ts`'s: the bake goes through
+    `restOn` and `sumAround`).
     `src/sim/population/__tests__/density.test.ts` and `farms.test.ts`: round Monzone station (625
     points every 50 m and 2,401 every 25 m, out to 600 m, across the x = 0 and y = 0 seams), the
     residents round a point, the farms' ground checks, the buildings near a point, the farms'
