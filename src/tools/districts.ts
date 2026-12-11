@@ -188,16 +188,19 @@ export const LANDMARKS: ReadonlyArray<District> = [
   // km from the pass's rim. The border ones are inside the play area by their 20 m disc of the mask
   // (Monte Gottero's node stands 20.1 m from its edge, the Foce dei Tre Confini's 20.1, Fabei's 37.8
   // and the pass's 56.1 m), the discs reaching on into Liguria and Emilia. The issue's Zum Zeri
-  // (-28790, 24263) is the node of OSM's Villaggio degli Aracci, the ski village: left to its disc,
-  // as the Zum Zeri locality (node 402497309, 49 m from the pass) to the pass's. Where a radius
-  // names buildings no village's disc holds, the nearest rim named them before and now names them
-  // by the closer one.
-  { name: "Passo dei Due Santi", x: -30176.3, y: 25208.3, r: 370 }, // saddle 563870587 (1392 m; the terrain 1392.5; OSM's loc_name Zum Zeri): the 60 m is out in 205-2380 m, median 370; names 22 buildings (9 houses, 7 sheds, 4 garages, a substation and the chapel 47 m north) and 1 parked spot that Villaggio degli Aracci's rim named before
+  // (-28790, 24263) is the node of OSM's Villaggio degli Aracci, the ski village, left to its disc;
+  // the ski area, OSM's "Area Scistica Zum Zeri", is the landmark Zum Zeri (the user's choice,
+  // 2026-12-11), on its polygon. Fabei's and the pass's discs, which its pistes and lifts cross, are
+  // cut to the largest 5 m radius at which no point of them names the peak or the pass. Where a
+  // radius names buildings no village's disc holds, the nearest rim named them before and now names
+  // them by the closer one.
+  { name: "Passo dei Due Santi", x: -30176.3, y: 25208.3, r: 60 }, // saddle 563870587 (1392 m; the terrain 1392.5; OSM's loc_name Zum Zeri): the 60 m is out in 205-2380 m, median 370, but its rim is cut to the largest 5 m at which no point of the ski area names the pass (see Zum Zeri below: 65 m takes 10 of the pistes' and lifts' points, 60 m none), so Zum Zeri names the 18 of the 22 buildings (9 houses, 7 sheds, 4 garages, a substation and the chapel) and the parked spot the 370 m disc named, those left to the pass being within 60 m
   { name: "Foce dei Tre Confini", x: -35451.3, y: 22681, r: 310 }, // saddle 563722945 (1408 m; the terrain 1413.3): the 60 m is out in 145-920 m, median 312.5; no building or spot within 1.5 km
-  { name: "Fabei", x: -30918.3, y: 24856.3, r: 210 }, // peak 622125792 (1590 m; the terrain 1590.0): the 60 m is out in 160-725 m, median 205; names 3 sheds (Villaggio degli Aracci's rim before)
+  { name: "Fabei", x: -30918.3, y: 24856.3, r: 20 }, // peak 622125792 (1590 m; the terrain 1590.0): the 60 m is out in 160-725 m, median 205, but the summit stands inside the ski area (see Zum Zeri below), 40 m from the chair lift's top end, so its rim is cut to the largest 5 m at which no point of the ski area names it (25 m takes 2 vertices of the pistes' bands, 20 m none): the summit, naming none of the 3 sheds its 210 m disc named (the lift's top buildings, now Zum Zeri's)
   { name: "Monte Colombo", x: -29351.3, y: 25388.6, r: 270 }, // peak 563887961 (1562 m; the terrain 1567.1): the 60 m is out in 140-745 m, median 272.5; no building or spot within 600 m
   { name: "Monte Gottero", x: -36120.6, y: 22395.3, r: 150 }, // peak 26863874 (1639 m; the terrain 1629.5): the 60 m is out in 85-4000 m (one ray over 4 km along the ridge), median 152.5; no building or spot within 1.9 km
   { name: "Lago degli Aracci", x: -28818.5, y: 24068.2, r: 75 }, // OSM's pond 136034709 (1168 m; the built lake 1170.4 m, 74 × 58 m), the box's centre: 75 m is the smallest 5 m at which every vertex and every 3 m point of the lake scores under Villaggio degli Aracci's disc (196 m off, 340 m) by 0.02 or more (70 m by -0.015), so it names the lake and its shore and no building or spot
+  { name: "Zum Zeri", x: -30504, y: 24890, r: 470 }, // landuse=winter_sports way 334551085 "Area Scistica Zum Zeri" (the user's choice, 2026-12-11: the HUD names the pistes Zum Zeri): the smallest circle holding its 18 vertices is (-30504, 24890) and 464.9 m, taken to 470 m. Its disc names every vertex of the pistes' bands and the lifts' lines and every 5 m of the polygon's edge (map.map-test.ts), the Fabei's and the pass's discs cut to hold none of them; the pass's node stands 457 m from its centre and the summit's 416 m, each naming itself. It overlaps no village's disc (Villaggio degli Aracci's rim is 1.1 km off) and names 18 buildings of the pass's 22 (Passo dei Due Santi's rim before), the 3 sheds of the Fabei's and 1 of Villaggio degli Aracci's by its rim
   // The coast (#13, #21): the Magra's mouth and the headland of Punta Bianca, which no village names,
   // the Roman city of Luni and Monte Bandita. Bocca di Magra, Fiumaretta, Marinella di Sarzana,
   // Montemarcello and Luni Mare are OSM villages, with discs of their own, and the Roman villa, the
