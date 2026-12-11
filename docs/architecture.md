@@ -3302,8 +3302,9 @@ telling the agent to start the build with `run_in_background` or wait on a condi
 Monitor tool. Such loops held each session blocked until the build ended, up to the Bash tool's
 10-minute cap per call, about 19 h over the parts #19–#26; the same loop with `run_in_background`
 passes, as does a short `sleep` outside a loop (`sleep 2 && curl …`). It reads only the command's
-text, so a loop quoted inside another command's argument (JSON, `bash -c '…'`) counts too. `pnpm
-test` runs its tests (`.claude/hooks/__tests__/`), and `pnpm typecheck` and `pnpm lint` cover it.
+text, so a quoted argument that opens on a loop (`bash -c 'until …'`, a JSON fixture's
+`"command":"until …"`) counts too: put such text in a file. `pnpm test` runs its tests
+(`.claude/hooks/__tests__/`), and `pnpm typecheck` and `pnpm lint` cover it.
 
 `src/sim/testing.ts` is the headless test kit:
 `start(timeline, staging, { alone, trains, keys, seed })` makes a runtime of the game's `seed` (1 by
