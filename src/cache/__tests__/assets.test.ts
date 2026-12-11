@@ -58,6 +58,28 @@ test("a hashed file of this deploy is fetched once, then answered from the cache
   assert.equal(fetched.length, 1)
 })
 
+test("a request that reloads skips the stored copy and replaces it with the network's", async () => {
+  for (const cache of ["reload", "no-store", "no-cache"] as const) {
+    const { cached, fetched, request, respond } = fake([MAP])
+    cached.set(url(MAP), "bad bytes")
+    const response = await respond(request(MAP, { cache }))
+    assert.equal(await response!.text(), `body of ${url(MAP)}`, cache)
+    assert.equal(cached.get(url(MAP)), `body of ${url(MAP)}`, cache)
+    assert.deepEqual(fetched, [`${url(MAP)} ${cache}`])
+    assert.equal(await (await respond(request(MAP)))!.text(), `body of ${url(MAP)}`)
+    assert.equal(fetched.length, 1, "the next plain request is a hit again")
+  }
+})
+
+test("a reload that the network answers with an error leaves the stored copy", async () => {
+  const { cached, request, respond } = fake([MAP], {
+    fetch: () => Promise.resolve(new Response("x", { status: 500 })),
+  })
+  cached.set(url(MAP), "kept")
+  assert.equal((await respond(request(MAP, { cache: "reload" })))!.status, 500)
+  assert.equal(cached.get(url(MAP)), "kept")
+})
+
 test("a request the cache does not own is left to the browser", async () => {
   const { fetched, request, respond } = fake([MAP])
   assert.equal(await respond(request("index.html")), undefined)
