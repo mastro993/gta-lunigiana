@@ -59,15 +59,24 @@ test("a hashed file of this deploy is fetched once, then answered from the cache
 })
 
 test("a request that reloads skips the stored copy and replaces it with the network's", async () => {
-  for (const cache of ["reload", "no-store", "no-cache"] as const) {
+  const { cached, fetched, request, respond } = fake([MAP])
+  cached.set(url(MAP), "bad bytes")
+  const response = await respond(request(MAP, { cache: "reload" }))
+  assert.equal(await response!.text(), `body of ${url(MAP)}`)
+  assert.equal(cached.get(url(MAP)), `body of ${url(MAP)}`)
+  assert.deepEqual(fetched, [`${url(MAP)} reload`])
+  assert.equal(await (await respond(request(MAP)))!.text(), `body of ${url(MAP)}`)
+  assert.equal(fetched.length, 1, "the next plain request is a hit again")
+})
+
+// Chrome gives every request cache: "no-store" while DevTools disables the cache, as `pnpm perf`
+// does: bypassing the stored copy then would make a warm start read the network.
+test("a request with another cache mode than reload is still answered from the stored copy", async () => {
+  for (const cache of ["no-store", "no-cache", "force-cache", "default"] as const) {
     const { cached, fetched, request, respond } = fake([MAP])
-    cached.set(url(MAP), "bad bytes")
-    const response = await respond(request(MAP, { cache }))
-    assert.equal(await response!.text(), `body of ${url(MAP)}`, cache)
-    assert.equal(cached.get(url(MAP)), `body of ${url(MAP)}`, cache)
-    assert.deepEqual(fetched, [`${url(MAP)} ${cache}`])
-    assert.equal(await (await respond(request(MAP)))!.text(), `body of ${url(MAP)}`)
-    assert.equal(fetched.length, 1, "the next plain request is a hit again")
+    cached.set(url(MAP), "stored")
+    assert.equal(await (await respond(request(MAP, { cache })))!.text(), "stored", cache)
+    assert.deepEqual(fetched, [])
   }
 })
 
