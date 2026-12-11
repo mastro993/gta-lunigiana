@@ -6123,7 +6123,8 @@ change an input.
   MB, and the 369 terrain tiles 217.7 MB. The Zeri's part (issue #26) takes `pnpm fetch-raw`'s check
   to 3,245 files that match the lock and 144 fetched and not yet pinned (`lig/zeri` 46, `osm/zeri`
   1, `rt/ctr10k` 16, `rt/dbt2k` 24, `rt/dtm` 55, `rt/ucs` 2: the Cisa's and Zeri's), which `pnpm
-  pin-raw` pins once the user agrees; the 419 terrain tiles hold 243.2 MB.
+  pin-raw` pinned in `raw-20261211` (2026-12-11, 144 assets, 38.68 MB): the lock holds 3,389
+  files, 360.7 MB, and the 419 terrain tiles 243.2 MB.
 - **Sources**: each fetch tool calls `recordSource` for every file it writes (`fetch-rt` also for
   each file it finds unchanged). `fetch-rt` gives the archive URL of the CTR sheet or section a file
   came from, and of a DBT layer's comune with the EPSG:3003 box its records were cut to
