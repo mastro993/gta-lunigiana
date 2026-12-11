@@ -150,14 +150,14 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   clearances of decision 3, plus the water areas, the sand and the sea.
 - **Height and crown**: a tree's height is the canopy's highest within 2 m of its point (dm); its
   crown radius is the distance at which the canopy round it falls below half that height, but at
-  most half the distance to the nearest tree, clamped to 1.5–8 m (dm). On the flat canopy the
-  crown is half the way to the next lattice tree, about 3.5 m. The two pack into the tree's third
-  value (height × 128 + crown), which held the scale, so the tiles keep their triples. The
-  meaning changes, so `MAP_VERSION` goes from 7 to 8 with the upgrader of version 7 (map
+  most half the distance to the nearest tree, clamped to 1.5–8 m (dm). On the flat canopy the crown
+  is half the way to the next lattice tree, about 3.5 m. The two pack into the tree's third value
+  (height × 128 + crown), which held the scale, so the tiles keep their triples. The meaning
+  changes, so `MAP_VERSION` goes up by one with the upgrader of the version it replaces (map
   standards), which reads a scale s as a height of 10 × s m and a crown of 3.5 m. Every reader of
   the third value moves to it: the build (`trees.ts`, `walls.ts`, `spawns.ts`, `tile-map.ts`), the
-  tiles and the broad phase (`sim/map/tiles.ts`, `sim/map/walls.ts`, `sim/collide.ts`), the
-  renderer (`render/trees.ts` and its callers), `preview-map.ts` (each tree's dot) and `map-diff`.
+  tiles and the broad phase (`sim/map/tiles.ts`, `sim/map/walls.ts`, `sim/collide.ts`), the renderer
+  (`render/trees.ts` and its callers), `preview-map.ts` (each tree's dot) and `map-diff`.
 - **Species and colour**: the kind still comes from the land cover, the elevation and the aspect
   (`speciesAt` in `src/render/trees.ts`); a tree outside the woods is a broadleaf, as today. The
   kinds whose colour was not measured (broadleaf, oak, conifer) are measured on `rt_ofc.5k23` as

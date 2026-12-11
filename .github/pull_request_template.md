@@ -18,7 +18,7 @@ Map changes only: fill in the line below from this branch's map; for any other c
 Under 10% headroom on any figure, or a phone number within 10% of a budget main holds, the next part waits for an engine issue (docs/standards/map.md, "New map part or biome").
 -->
 
-Headroom after this change (map changes): build peak __ of 3 GB, start heap __ of 245 MB, largest tile __ of 0.7 MB; phone first frame __ of 6 s, __ of 8.5 MB before it, longest task __ of 200 ms, p95 frame __ of 17.5 ms (main: __, __, __, __).
+Headroom after this change (map changes): build peak __ of 3 GB, start heap __ of 245 MB, largest tile __ of 0.7 MB; phone first frame __ of 6 s, __ of 5.0 MB before it, longest task __ of 200 ms, p95 frame __ of 17.5 ms (main: __, __, __, __).
 
 ## Proposed changes
 
