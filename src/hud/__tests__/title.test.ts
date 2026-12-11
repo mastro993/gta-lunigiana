@@ -156,7 +156,7 @@ test("the opening warning only says the game is in early development", () => {
 })
 
 // Regression: a stored file with wrong bytes failed every start, Retry's reload included, as the service worker served it again.
-test("a failed start runs the recovery before Retry can reload, and shows the error even when the recovery fails", async () => {
+test("a failed start shows the error and runs the recovery once, and a recovery that fails leaves Retry on the card", async () => {
   const { window, node } = page()
   const silent = console.error
   console.error = () => undefined
@@ -166,7 +166,9 @@ test("a failed start runs the recovery before Retry can reload, and shows the er
       dropped.push(node("title-error").textContent)
       return Promise.reject(new Error("storage refused"))
     })
-    await new Promise((done) => setTimeout(done))
+    await new Promise<void>((done) => {
+      setTimeout(done)
+    })
     assert.deepEqual(
       [dropped, node("title-error").textContent, node("title-retry").hidden],
       [["Failed to start: Failed to fetch"], "Failed to start: Failed to fetch", false],

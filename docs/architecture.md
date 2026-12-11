@@ -659,10 +659,11 @@ once the first frame is drawn.
    that keeps the downloaded files for the next visit ([Repeat visits](#repeat-visits)).
 6. If any step throws (the download, a missing WebGL), the card keeps the step's name, shows the
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
-   until a reload. Retry stops Enter and Space from reaching the game's keyboard, which cancels
-   them at the window. When the scripts themselves fail to load (a network error, or an
-   `index.html` cached from before a deploy asking for removed assets), a small inline script in
-   `index.html` shows the same error and Retry.
+   until a reload. A failure also drops the service worker's cache (`dropAssets`,
+   [Repeat visits](#repeat-visits)), so the reload reads the network. Retry stops Enter and Space
+   from reaching the game's keyboard, which cancels them at the window. When the scripts
+   themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
+   for removed assets), a small inline script in `index.html` shows the same error and Retry.
 
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
@@ -1007,6 +1008,17 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   which the HTTP cache answers when it holds the file (it has just downloaded it): in the common
   case no byte is downloaded twice. Where it does not (a browser that keeps nothing in its HTTP
   cache), the files come over the wire once more after the first frame.
+- **A bad stored file.** The worker never checks a stored file, so one with wrong bytes (a
+  truncated or garbled map, a corrupted disk) would be served on every visit and every Retry until a
+  deploy renamed it, and a tile keeps its hash across many deploys. So a failed start (`boot.ts`'s
+  catch, the step's error on the card) deletes the worker's whole cache with `dropAssets`
+  (`src/cache/drop.ts`: `caches.delete`, never throwing where the storage is missing, blocked or
+  refuses) once the card shows the error. The worker opens the cache on each request, so it needs no
+  restart or unregistering: the reload (Retry, or the player's own) misses, reads the network and
+  stores the files again behind the answers, and the start's `keepAssets` fills the rest. A bad
+  entry thus costs one failed start; any other failed start (a dropped connection) also clears the
+  cache, and the files come over the wire once more. A failure of the scripts themselves (the inline
+  script in `index.html`) does not drop it.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { mock, test } from "node:test"
 
 import { CACHE } from "../assets.ts"
 import { dropAssets } from "../drop.ts"
@@ -16,7 +16,9 @@ test("dropAssets deletes the worker's cache, so the next load reads the network"
   assert.deepEqual(deleted, [CACHE])
 })
 
-test("dropAssets goes on where the storage is missing, blocked or refuses", async () => {
+test("dropAssets goes on where the storage is missing, blocked or refuses", async (t) => {
+  const warn = mock.method(console, "warn", () => undefined)
+  t.after(() => warn.mock.restore())
   await dropAssets(undefined)
   await dropAssets({
     delete: () => Promise.reject(new DOMException("denied", "SecurityError")),
@@ -26,4 +28,5 @@ test("dropAssets goes on where the storage is missing, blocked or refuses", asyn
       throw new DOMException("denied", "SecurityError")
     },
   })
+  assert.equal(warn.mock.callCount(), 2, "a refusal is logged, a missing storage is not")
 })

@@ -5,10 +5,12 @@
  * time so the bar moves between the heavy ones. `main.ts` builds the rest and opens the card once
  * the first frame is drawn, and then the service worker (`src/cache/`) is registered, so the next
  * visit starts from its cache; from then on `src/stream.ts` brings the tiles in as the player moves.
- * Any failure stays on the card with a retry.
+ * Any failure stays on the card with a retry, and drops the service worker's cache so the retry
+ * reads the network (`src/cache/drop.ts`).
  *
  * @module boot
  */
+import { dropAssets } from "./cache/drop.ts"
 import { keepAssets } from "./cache/register.ts"
 import { loadFailed, loading, step } from "./hud/title.ts"
 import { mapForSearch } from "./maps.ts"
@@ -92,5 +94,6 @@ try {
   // The card is up, the first frame drawn: the service worker (production builds only) comes now, off the start's path.
   if (import.meta.env.PROD) void keepAssets()
 } catch (error) {
-  loadFailed(document, error)
+  // A stored file with wrong bytes would fail the reload too: the worker's cache goes, the network answers next time.
+  loadFailed(document, error, dropAssets)
 }
