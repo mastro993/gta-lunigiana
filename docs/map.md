@@ -998,7 +998,7 @@ memory, the catchments' mask of the sea's and the notch's nodes as bits, and the
 deflated while the catchments run. The Zeri's part took them (below).
 
 With the Zeri's part (issue #26) the box is x −36300…10600 by y −15000…35000, 46.9 × 50.0 km: the
-grid is 11,725 × 12,500 = 146,562,500 nodes of 4 m, over what a plain JS array holds (about 134
+grid is 11,726 × 12,501 = 146,586,726 nodes of 4 m, over what a plain JS array holds (about 134
 million), so the two map-test readers that built it as an array (`place.map-test.ts`,
 `terrain-seams.map-test.ts`) threw `RangeError: Invalid array length` and read typed arrays now. The
 first complete build (e00b3394, hash ac0181ac3349ed51, 419 tiles, before the cuts) peaked at 2.95 GB
@@ -1039,7 +1039,7 @@ set. The file is deleted by `close()` and when the process exits, so only a buil
 `SIGKILL` leaves one, `gta-lunigiana-uncarved-<pid>.f64`, in the OS's temporary directory (up to
 1.17 GB): delete it by hand.
 
-What still grows with the map's box (146,562,500 nodes of 4 m with the Zeri's part; 123,147,351 and
+What still grows with the map's box (146,586,726 nodes of 4 m with the Zeri's part; 123,147,351 and
 88,422,351 of them listed with the coast's, Pontremoli's and the Cisa's; 90,475,326 and 75,419,076
 with the coast's and Pontremoli's; 107,139,476 and 82,608,226 with the Cisa's and Pontremoli's;
 86,374,926 with the coast's alone; 76,133,076 and 69,604,951 with Pontremoli's alone): the uncarved
@@ -3706,8 +3706,8 @@ its finished nodes run from −16.0 m, the floor at its south-west corner, to 35
   Betigna's basins, where the entries brought the D8's less rivulets under 1 km²), at y 3900
   936.03 (the D8's 937.55 at (−14430, 3900), a row's maximum: the two DEMs differ there and the
   difference is not traced; 930.06 before), at y −8500 1,642.24 (the D8's 1,088.28 without the
-  Vara, whose basin lies in Liguria beyond the DEM, and the Vara's 556.6: 1,644.9; 1,637.0 before)
-  and at the sea 1,696.42, 0.12 % under the Autorità di bacino's 1,698.5 (1,691.2 before). Below the
+  Vara, whose basin lies in Liguria beyond the DEM, and the Vara's 556.6: 1,644.9; 1,636.2 before)
+  and at the sea 1,696.42, 0.12 % under the Autorità di bacino's 1,698.5 (1,690.3 before). Below the
   Gordana's mouth the Magra reads 204.3, on the map and on the D8 at (−19389, 22357). The Gordana
   reads 53.78 at its mouth, the Teglia 9.04 at its piece 71 m from the old entry (9.14 on the D8),
   the Betigna 4.56 at 33 m from it, the Verde 1.82 at 194 m from its entry (2.16) and the Orsara
@@ -6959,8 +6959,8 @@ meets the Magra (it left the play area at x −13500 with 55.4 before Pontremoli
 km² the Autorità di bacino gives it; the Vara's 556.6 where the outline cuts it (552.6 over the west
 edge) and 605.6 ± 5 at Fornola, which the Magra adds, and the Magra's 1,644.9 ± 5 at y
 −8500 (the D8's 1,088.28 without the Vara and the Vara's 556.6; 1,642.24 on the map) and 1,698.5 ±
-5 at the sea, under that (1,696.42; the coast's part, issue #21, read 1,637.0 and 1,691.2),
-under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` lists in play
+5 at the sea, under that (1,696.42; the check's constants were 1,637.0 and 1,691.2 until the
+Zeri's part), under the 1,700 the Autorità di bacino gives it at its mouth; every stream `OFF_MAP` lists in play
 and reading its area, at least what it brings, on the piece that starts within 10 m of its point,
 or, where no piece starts there, on the piece whose first sample is nearest it (an entry beyond
 the outline has none, and stands alone under its name; the name's largest area let the Gordana's
@@ -10028,7 +10028,7 @@ categories differ; the full diff has the lists):
 #### Zeri (issue #26)
 
 The Zeri's code and presence moved the earlier parts' map by these. The part grows the box 7,500 m
-west, to x −36300 (11,725 × 12,500 nodes of 4 m, 650 tiles over the box, from 546), and lists 50
+west, to x −36300 (11,726 × 12,501 nodes of 4 m, 650 tiles over the box, from 546), and lists 50
 more tiles, i −19…−13 for j 6…14, 419 in all, which leaves 231 unlisted in four notches ([section
 2](#2-projection-and-play-area-geometryts-play-areats)). Its mask is the comuni of Zeri, Pontremoli
 and Mulazzo + 1 km and the regional border, with bends, 338 vertices, 96.72 km² of play, and it
@@ -10942,7 +10942,7 @@ longer lucido:
   (9215890796) is the Cisa's, left out there; the Liguria and Emilia hamlets (Sesta Godano,
   Godano, Antessio and the rest) lie outside the play area.
 - **Two boardwalks of the Magra's estuary flood in a spate.** The Zeri part's catchments bring the
-  Magra to 1,642.24 km² at y −8500, 0.32 % over the 1,637.0 of the part before (the D8 gives
+  Magra to 1,642.24 km² at y −8500, 0.37 % over the 1,636.2 of the part before (the D8 gives
   1,644.9), so a spate (0.6 m³/s per km²) stands 1.0613–1.0638 m over the marsh's bed of −1.3 m
   (depth goes with area^0.547, `STAGE`): 4 mm more water, which floods the 1.5 m wide boardwalks
   203887802 (3 vertices at 2.2, 1.0 and 1.0 m, at (−13398, −8745)) and 203887804 (three at 1.0
@@ -11083,7 +11083,7 @@ longer lucido:
   creases show in the south-east at 9–13 m deep. The sea stands still at 0 m, with no tide or
   waves ([water.md](water.md#known-limits)).
 - **The Magra reaches the sea 0.12 % under its basin, and the coast's edges bring in no stream.**
-  The Magra meets the sea with 1,696.42 km² (1,691.2 before the Zeri's part, 0.4 % under), where the
+  The Magra meets the sea with 1,696.42 km² (1,690.3 before the Zeri's part, 0.5 % under), where the
   Autorità di bacino gives its basin about 1,698.5 at the mouth ([section
   6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)): the retired coast test
   region read 6.06 km², its own ground alone, and the shipped map's catchments carry the whole basin

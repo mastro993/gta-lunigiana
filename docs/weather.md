@@ -68,26 +68,28 @@ new map needs no weather data of its own.
 | Field | What it is | On the shipped map |
 |---|---|---|
 | `lat`, `lon` | the map's origin (`MAP.origin`, degrees north and east): the sun and the moon are worked out for it, and the latitude picks the climate | 44.16175 N, 10.13 E |
-| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 6.7 m |
-| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.326 (toward the south-west, 46.7° south of west) |
+| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 10.1 m |
+| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.073 (toward the south-west, 61.2° south of west) |
 
 - **Baked at build time.** The fit reads every height node the map's listed tiles hold
-  (`listedNodes`): on the shipped map 88.4 of the 123.1 million in its box (88,422,351 of
-  123,147,351; 75.4 of 90.5 million with the coast's and Pontremoli's parts, 82.6 of
+  (`listedNodes`): on the shipped map 99.7 of the 146.6 million in its box (99,686,726 of
+  146,586,726; 88.4 of 123.1 million (88,422,351 of 123,147,351) before the Zeri's part, 75.4 of
+  90.5 million with the coast's and Pontremoli's parts, 82.6 of
   107.1 with the Cisa's and Pontremoli's, 69.6 of 76.1 million with Pontremoli's part alone, 65.9 of
-  86.4 with the coast's alone, 60.1 of 72.7 before both), the rest lying in its 177 unlisted tiles,
-  three notches: 67 in the west (i −15…−14 for j −8…12, i −13…−9 for j −8…−6, and i −13 for j −5…4,
-  west of the coast's, Sarzana's, Aulla's and Pontremoli's parts), 47 in an L south and east of
-  lucido and the coast's part (i −2…5 for j −8…−5 and i 3…5 for j −4…0, east of lucido's south
-  half), and 63 in an L east and north of Comano's and the Cisa's parts (i −4…5 for j 13…17, i 5 for
-  j 7…11, and row j 12 from i −2 to 5). The game holds them only in the tiles near the player, so
+  86.4 with the coast's alone, 60.1 of 72.7 before both), the rest lying in its 231 unlisted tiles,
+  four notches: 109 in the west (i −19…−14 for j 5, i −19…−13 for j −5…4 and i −19…−9 for j −8…−6,
+  west of Pontremoli's rectangle and of the coast's, Sarzana's and Aulla's parts), 47 in an L south
+  and east of lucido and the coast's part (i −2…5 for j −8…−5 and i 3…5 for j −4…0, east of
+  lucido's south half), 63 in an L east and north of Comano's and the Cisa's parts (i −4…5 for j
+  13…17, i 5 for j 7…11, and row j 12 from i −2 to 5) and 12 north of Zeri's part and west of the
+  Cisa's (i −19…−16 for j 15…17). The game holds them only in the tiles near the player, so
   the build runs `placeFrom` over the heightmap (src/tools/tile-map.ts) and writes `floor` and
   `downslope` into the global file (`MAP.place`). A region whose parts leave tiles of its box
   unlisted, an L's notch, has no ground there, and its heightmap joined from the tiles holds 0
   ([map.md](map.md#pipeline)). `src/sim/map/global.ts` calls `providePlace({ ...MAP.origin,
   ...MAP.place })` right after decoding, as the host hands the map file to `provideMap`.
 - **Without a map** (the audio lab, the HUD and sky unit tests) `place()` is the reference site,
-  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 6.7 m, downslope −2.33, the shipped map's own
+  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 10.1 m, downslope −2.07, the shipped map's own
   place rounded (the floor to the decimetre, the grid's own unit: Bagnone's 23.5 m lay half a metre
   from both 23 and 24, outside the test's bound), so a map-free page hears and shows what the game
   does. `mapfree.test.ts` asserts that the sky modules decode no map, and that once the map is
@@ -96,7 +98,9 @@ new map needs no weather data of its own.
   Aulla's part turned it to −3.130 rad, 0.011 rad short of ±π, where a later part may tip its sign
   while hardly turning it, Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477,
   Pontremoli's to −2.471, the coast's, with it, to −2.458, the Cisa's, with it but not the coast's,
-  to −2.329, and the three together to −2.326); `place.map-test.ts` (`pnpm test:map`) fits them
+  to −2.329, and the three together to −2.326, Zeri's, with them all, to −2.073 and the floor up to
+  10.1 m from 6.7, its high ground, 260 to 1,590 m, raising the 5th-percentile height and turning
+  the plane); `place.map-test.ts` (`pnpm test:map`) fits them
   again over the listed tiles' nodes of the
   heightmap joined from the tiles, the floor their 5th-percentile height, and `place.test.ts` checks
   that a notch holding 0 moves neither the floor nor the slope.
@@ -799,6 +803,13 @@ aspect fit `groundAt` and the renderer apply.
   −112 and +18 in March; in April only the north classes still hold snow, too few to fit. The same
   images give issue #16's table (the lowest 100 m band on the line by region and aspect class) to
   the band.
+- **The pistes** (issue #26). `groundAt` reads the height, the aspect and the slope and no land
+  cover, so the Zum Zeri pistes ([map.md](map.md#3-features-featurests): grass cleared of its
+  woods, at 1,354.5–1,585.9 m, at about 9.75 E and 44.39 N, inside the window the snow was
+  measured over) whiten with the line as the ground round them does, and the renderer draws them
+  white by the same shader. A new game on 15 January 2027 at 07:00 UTC has the line at 951.8 m and
+  99.4 % of the 4,710 cells 3 m inside the pistes white; on 15 July 2027 the line stands at 6000 m
+  and none is; and the default start (22 October) leaves them bare too.
 - **Elsewhere in Italy.** This is the climate model's one table fitted to a place. A map at another
   latitude gets the line moved by as much as its 0 °C line (where the day's mean normal is 0 °C)
   stands above the one at 44.24 N, the window's middle: on the shipped map 28 m higher in
@@ -1150,6 +1161,9 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   summit) and a summer one (15 July) leaves it bare: issue #23's acceptance, which the user chose to
   check over the season rather than on `DEFAULT_START`'s 22 October, when the line stands at 2222 m
   and Monte Alto is bare.
+- `zum-zeri.map-test.ts` (`pnpm test:map`): issue #26's snow criterion, as Comano's: a new game
+  started on 15 January 2027 whitens over 98 % of the Zum Zeri pistes' 4,710 cells (99.4 %), 15 July
+  none, and `DEFAULT_START`, 22 October, none either, which Comano's check did not assert.
 - `src/sim/__tests__/sky.test.ts`: the clock and the weather in a runtime, requests applied before
   the first update, a forced storm's lightning, the weather seed kept and replayed, the seed alone
   planning the days (`sky.long-test.ts`), `WeatherRng` kept apart from `Rng`, and a longer braking

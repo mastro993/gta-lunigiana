@@ -432,7 +432,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   the largest stream flowing in over the edge reads 0.39 km². The grid holding the Gordana's, the
   Teglia's, the Orsara's and the Betigna's basins brought the Magra to 421.39 km² at (−14776,
   14000) against the D8's 421.82 (414.4 before), 936.03 at y 3900 (930.06 before) and 1,696.42 at
-  the sea (1,691.2 before). A check that read the most any piece of an entry's name
+  the sea (1,690.3 before). A check that read the most any piece of an entry's name
   brought passed a lost entry (the Gordana read 3.96 at x −24700, and 48 further down the stream):
   an entry no piece starts at is read at the piece whose first sample is nearest it, and the check
   wants at least what the entry brings. `src/sim/map/__tests__/water.map-test.ts` checks the
@@ -490,7 +490,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   gunzipped files are byte for byte those of the build without them), from 2.95 GB on the part's
   first complete build, in its water stage, where the uncarved grid stood beside the finished one
   (the first build, before its pistes, peaked at 2.85 GB). Its box is the largest yet, the union
-  of the parts' (x −36300…10600 by y −15000…35000, 146,562,500 nodes of 4 m, 11,725 × 12,500,
+  of the parts' (x −36300…10600 by y −15000…35000, 146,586,726 nodes of 4 m, 11,726 × 12,501,
   against 123,147,351 with the Cisa's part, 90,475,326 with the coast's and Pontremoli's,
   107,139,476 with the Cisa's and Pontremoli's, 86,374,926 with the coast's part alone and
   76,133,076 with Pontremoli's alone). Before the Zeri's, with the coast's, Pontremoli's and the
