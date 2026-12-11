@@ -51,7 +51,9 @@ export const mapInputs = (root = ROOT): Array<string> => {
   const parts = join(root, "data/parts")
   return [
     ...INPUTS,
-    ...(existsSync(parts) ? readdirSync(parts).sort() : []).map((name) => `data/parts/${name}`),
+    ...(existsSync(parts) ? readdirSync(parts).sort() : [])
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => `data/parts/${name}`),
     ...importClosure("src/tools/build-map.ts", root),
   ]
 }
