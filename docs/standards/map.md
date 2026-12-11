@@ -55,8 +55,10 @@ never compares a change's map with the map before it, so these runs are yours.
 - `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it. Fetch again
   (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to change the
   inputs on purpose: OSM returns current edits, so the map moves. Then run `pnpm pin-raw` and
-  commit the lock, or CI's `pnpm fetch-raw` fails. Ask the user before each `pnpm pin-raw`: it
-  publishes the files as release assets of the public repository. A contributor without write
+  commit the lock, or CI's `pnpm fetch-raw` fails. `pnpm pin-raw` publishes the files as release
+  assets of the public repository. So ask the user once per part, in the opening round, whether to
+  pin its inputs when they are final. Ask once at the start of any other change of the inputs. That
+  answer covers each `pnpm pin-raw` the part or change runs. A contributor without write
   access runs the same `pnpm pin-raw`, which pins to their fork; the Mirror raw inputs workflow
   copies those files into this repository's releases on merge (`pnpm mirror-raw`).
 - Docs state rules, limits and their reasons. A figure measured on one build (a size, count, peak,
@@ -81,6 +83,11 @@ never compares a change's map with the map before it, so these runs are yours.
 Follow issue #3 (the extent, the order of parts and the runbook), plus the checklist and
 acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 
+- First, read the part's (or biome's) issue against the decisions settled since it was written: this file,
+  [docs/adr/](../adr/) and the issue's comments. Then ask the user every open product question in
+  one round, the opening round, before the first fetch. The round includes whether to pin the
+  part's inputs when they are final ([Every map change](#every-map-change)). A part issue can
+  predate a decision that overrides it, so ask about each conflict in the same round.
 - The runbook's tools are in `src/tools` and `package.json` ([Adding a
   part](../map.md#adding-a-part)): `footprint-check`, `rt-index`, `pick-sheets`, `pick-lidar`,
   `coverage`, `ortho`, `playtest.ts` and `map-diff`. `region.ts` holds the regions (Lunigiana,

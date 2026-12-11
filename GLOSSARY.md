@@ -26,6 +26,10 @@ _Avoid_: Border (a comune's or a region's), join, edge (any side of a rectangle 
 A stretch of a part's mask pushed out round a drivable road loop or a cluster of houses that the footprint critic found cut: the road's centreline buffered by half its class width and 12 m, united with the mask and simplified to 5 m again. It only adds ground.
 _Avoid_: Detour, bulge, notch (a run of unlisted tiles)
 
+**Opening round**:
+The one round of questions to the user that starts a map part or biome, before its first fetch: every open product question its issue leaves after a read against the settled decisions, and whether to pin its inputs when they are final. That answer covers each `pnpm pin-raw` of the part.
+_Avoid_: kickoff questions, check-in (a question asked mid-run)
+
 ## Map access
 
 **Listed tile**:
