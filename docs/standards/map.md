@@ -287,7 +287,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   projection lattice, every terrain and cover lookup, the terrain's colour patches, the owls'
   squares and the ambience blocks count from the anchor too, and so do the game's lookups whose
   order it draws on (`ANCHOR`: the traffic and walk edges round a point, the parked spots and the
-  farms near one). The buildings' and the walls' lattices do not yet: they count from the lowest
+  farms near one), and a bell's seed comes from its tower's id: `far-part.long-test.ts` grows
+  Lunigiana by a synthetic part beyond its south-west corner and finds them all as they were round
+  Monzone. The buildings' and the walls' lattices do not yet: they count from the lowest
   corner of their items (`MAP.vectors.lattice.buildings`, `MAP.walls.lattice`), so a part reaching
   farther south or west reorders the houses a cat picks from and the walls a body meets, and a
   seeded game round the earlier parts plays out anew ([Where state

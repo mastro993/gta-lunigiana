@@ -240,6 +240,13 @@ side is 4096 px whatever the map's size, so it costs nothing a tile.
   from the edge and the lamps, water beds and parked spots' rests it bakes are those of lucido alone
   (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`); the place, the catchments, what
   lucido's edge cuts and the walkers' residents near it differ ([Adding a part](#adding-a-part)).
+- **Lookups round the earlier parts** (`src/tools/__tests__/far-part.long-test.ts`, `pnpm
+  test:long`): Lunigiana's global file grown by a synthetic part 10.2 km west and 6.3 km south of
+  its box, with parked spots, farms and bells of its own listed before the map's and a road after
+  them, against Lunigiana as built, read in a process of its own (`far-part-lookups.ts`): at 100
+  points round Monzone station the traffic and walk edges, the parked spots and the farms round
+  each in order, the owls, the ambience and the seeds of the bells within 5 km are the same. Each
+  fails it counted from the box's corner, its items' lowest corner or its place in the list.
 
 The build's Lunigiana-only constants hold in a test region: the station and Carabinieri POIs may be
 out of play (`regionPoi` in `spawns.ts`; a shipped map without them throws), and then no spots are
