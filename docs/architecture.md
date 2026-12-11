@@ -606,8 +606,9 @@ once the first frame is drawn.
    decoded: its JSON line parsed, then its packed sections, [Where state lives](#where-state-lives))
    and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles: every listed tile over
    [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
-   1,756,955 B gzipped: with the global file's 5,849,399 B, 7.61 MB before the first frame
-   (2026-12-10; 7.34 MB with the coast's and Pontremoli's parts, 1,756,922 and 5,579,951 B; 6.71 MB
+   1,756,885 B gzipped: with the global file's 6,098,372 B, 7.86 MB before the first frame
+   (2026-12-11, with the Zeri's part; 7.61 MB without it, 1,756,955 and 5,849,399 B, 2026-12-10;
+   7.34 MB with the coast's and Pontremoli's parts, 1,756,922 and 5,579,951 B; 6.71 MB
    with the Cisa's and Pontremoli's, 1,755,523 and 4,959,416 B, 2026-12-10; 6.45 MB with
    Pontremoli's, 1,755,454 and 4,693,356 B,
    2026-12-09; 5.77 MB with Comano's, 1,755,490 and 4,012,314 B; 5.60 MB with Bagnone's, 1,755,570
@@ -961,10 +962,12 @@ The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse
 MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
 desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
 player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is today's
-8.0 MB with room for one more part; a frame is due every 16.7 ms at 60 Hz, and the page should never
-freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
-response ended before the first frame (Resource Timing's `transferSize`, headers included).
+(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is main's
+8.0 MB with room for one more part, which the Zeri's part took (8.3 MB, 0.2 MB under the budget, its
+global file 0.25 MB larger than main's: the next part starts there); a frame is due every 16.7 ms at
+60 Hz, and the page should never freeze for longer than 200 ms while it loads. The bytes count the
+document and every file whose response ended before the first frame (Resource Timing's
+`transferSize`, headers included).
 
 Main fails the phone's first frame and longest task (production build served by `vite preview`,
 headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
@@ -973,9 +976,26 @@ work on the machine): first frame 9.87–10.18 s, 8.0 MB, longest task 691–713
 8.0 MB and 597–619 ms: about 5.3 s of the first frame is the download, at 1.5 MB/s, and 2.5 s the
 tasks over 50 ms, the map's decode on the main thread. On the desktop profile the same build read
 2.03–4.85 s under that load (a probe beside those runs, at a load average of 31, read 1.1–1.4 s
-with the cache off and 1.3–1.7 s with it on: the load, not the cache, moved it), so its first frame's budget is only
-meaningful under a load average below about 5, as the earlier rows above were measured; its
-bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176 tracks the fixes.
+with the cache off and 1.3–1.7 s with it on: the load, not the cache, moved it), so its first
+frame's budget is only meaningful under a load average below about 5, as the earlier rows above
+were measured; its bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176
+tracks the fixes.
+
+With the Zeri's part (issue #26, 419 tiles, build `831fc6076d92a895`, the global file 6,098,372 B
+gzipped and 24,511,679 B gunzipped against main's 5,849,399 and 23,085,841 B, the start's tiles
+1,756,885 B, 7.86 MB before the first frame against main's 7.61 MB; same method, 2026-12-11, load
+average 5–6 before each phone run, 7–12 before each desktop one) the phone reads first frame
+9.66–9.86 s, 8.3 MB, longest task 637–691 ms, p95 16.7–16.8 ms and heap 189–190 MB in three runs.
+It breaks no budget main holds: the bytes (8.5 MB), the frames (17.5 ms) and the heap (245 MB) hold,
+and the first frame and the longest task, which main already fails, stay in main's range (9.87–10.18
+s, 691–713 ms). Runs of main's and the part's builds side by side, alternating, at a load average
+of 6–16, read the phone's first frame 9.39–9.45 s against 9.78–9.92 s, the longest task 659–663 ms
+against 709–735 ms and the heap 182–183 MB against 189–191 MB (+0.4 s, +50–70 ms, +7–8 MB), and the
+desktop's first frame 0.85–0.91 s against 0.92–0.93 s, its heap 179–180 MB against 186–187 MB and
+its longest task 152–162 ms against 165–169 ms: the part costs the desktop about 0.03–0.07 s of
+its 0.9 s, at the budget's edge as main is. The six runs on the part's build alone read the desktop's
+first frame 1.16–1.20 s at a load average of 7–21 (main's budget is only meaningful below about 5),
+its bytes 8.3 MB, heap 187–188 MB and frames 60 fps, slowest 16.8–33.3 ms.
 
 ## Host loop
 
