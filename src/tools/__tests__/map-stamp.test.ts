@@ -12,7 +12,15 @@ import {
   stampNow,
   writeStamp,
 } from "../map-stamp.ts"
+import { digestOf, writeLock } from "../raw-lock.ts"
 import { commit, mapRepo, tempDir, write } from "./git-repo.ts"
+
+/** Writes into the lock of the checkout at `root` one entry, `a.bin`, pinning the bytes `text`. */
+const pin = (root: string, text: string) =>
+  writeLock(
+    { "a.bin": { ...digestOf(Buffer.from(text)), source: "s" } },
+    join(root, "data/raw.lock.json"),
+  )
 
 test("a build in a clean checkout is stamped with its HEAD and no uncommitted change", () => {
   const { root, first } = mapRepo()
@@ -25,14 +33,35 @@ test("a build is stamped dirty by an uncommitted change to a map input, and by n
   assert.equal(stampNow(root).dirty, false)
   const changes: ReadonlyArray<Record<string, string>> = [
     { "src/tools/terrain.ts": "export const CELL = 2" },
-    { "data/raw.lock.json": '{"a.bin":{"source":"s"}}' },
     { "data/parts/cisa.json": "{}" },
+    { "src/tools/new-stage.ts": "export const STAGE = 1" },
   ]
   for (const change of changes) {
     const { root } = mapRepo()
     write(root, change)
+    if ("src/tools/new-stage.ts" in change)
+      write(root, { "src/tools/build-map.ts": `import "./terrain.ts"\nimport "./new-stage.ts"` })
     assert.equal(stampNow(root).dirty, true, JSON.stringify(change))
   }
+  // the lock edited, data/raw holding what it pins
+  const locked = mapRepo().root
+  write(locked, { "data/raw/a.bin": "a" })
+  pin(locked, "a")
+  assert.equal(stampNow(locked).dirty, true)
+})
+
+test("a build is stamped dirty when data/raw does not hold what the lock pins", () => {
+  const { root } = mapRepo()
+  pin(root, "a")
+  commit(root, "a.bin pinned")
+  write(root, { "data/raw/a.bin": "a" })
+  assert.equal(stampNow(root).dirty, false)
+  for (const bytes of ["b", "ab"]) {
+    write(root, { "data/raw/a.bin": bytes })
+    assert.equal(stampNow(root).dirty, true, bytes)
+  }
+  rmSync(join(root, "data/raw/a.bin"))
+  assert.equal(stampNow(root).dirty, true, "missing")
 })
 
 test("a build is stamped dirty by an input edited or a commit made while it ran", () => {
@@ -65,7 +94,7 @@ test("a map's stamp line names its file, its commit, whether its inputs were dir
   writeStamp(join(dir, "monzone"), { head, dirty: true, hash: "h" })
   assert.equal(
     stampLine(bin),
-    `${bin}: built from 0123456789ab with uncommitted changes to its map inputs, build hash h`,
+    `${bin}: built from 0123456789ab with map inputs that differ from its commit's, build hash h`,
   )
 })
 

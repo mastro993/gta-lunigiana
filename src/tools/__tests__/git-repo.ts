@@ -4,6 +4,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after } from "node:test"
 
+import { writeLock } from "../raw-lock.ts"
+
 const dirs: Array<string> = []
 after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
@@ -51,20 +53,25 @@ export const commit = (root: string, message: string): string => {
 
 let template: { readonly root: string; readonly first: string } | undefined
 
-/** A repository of its own with one commit of a build and its inputs; returns its root and that commit. */
+/**
+ * A repository of its own with one commit of a build and its inputs, and an empty lock; returns its
+ * root and that commit. Its own config hides untracked files from `git status`, as a user's can, so
+ * the code under test must not rely on git's defaults.
+ */
 export const mapRepo = (): { readonly root: string; readonly first: string } => {
   if (template === undefined) {
     const root = tempDir("map-repo-")
     git(root, "init", "--quiet")
+    git(root, "config", "status.showUntrackedFiles", "no")
     write(root, {
       "src/tools/build-map.ts": `import "./terrain.ts"`,
       "src/tools/terrain.ts": "export const CELL = 4",
-      "data/raw.lock.json": "{}",
       "data/parts/lucido.json": "{}",
       "package.json": "{}",
       "pnpm-lock.yaml": "",
       "README.md": "a map",
     })
+    writeLock({}, join(root, "data/raw.lock.json"))
     template = { root, first: commit(root, "first") }
   }
   const root = tempDir("map-repo-")
