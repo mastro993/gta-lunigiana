@@ -12,6 +12,14 @@ _Avoid_: derived (the global file's table for readers far from the player, which
 Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`), or, for the water's floors alone, the water pieces in the tiles. The provisional map holds each landing's empty value.
 _Avoid_: target, destination, slot
 
+**Map inputs**:
+The files whose change can move a built map: the raw lock, the parts' manifests, the package manifest and lock, and every file the build imports (`mapInputs` in `src/tools/map-key.ts`). CI's map cache key hashes them; the map stamp asks git whether they changed.
+_Avoid_: map sources (the surveys and OSM in `data/raw`), dependencies
+
+**Map stamp**:
+The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether any map input had uncommitted changes then, and the build hash. It says whether a kept or copied map is the one a commit builds.
+_Avoid_: BUILT_FROM, build info, map version (the format version)
+
 **Provisional map**:
 The map as cut, with every bake still empty, handed to the game's code during the build so the bakes can run on it.
 _Avoid_: draft map, unbaked map, partial map
@@ -29,6 +37,10 @@ _Avoid_: Detour, bulge, notch (a run of unlisted tiles)
 **Opening round**:
 The one round of questions to the user that starts a map part or biome, before its first fetch: every open product question its issue leaves after a read against the settled decisions, and whether to pin its inputs when they are final. That answer covers each `pnpm pin-raw` of the part.
 _Avoid_: kickoff questions, check-in (a question asked mid-run)
+
+**Stream**:
+One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm stream-setup` sets up its worktree.
+_Avoid_: lane, track, job (CI's)
 
 ## Map access
 

@@ -4103,12 +4103,15 @@ change an input.
   (`ubuntu-24.04-arm`) beside it. The cache's paths are the global files, the tiles and the
   overviews (`src/sim/map/*/overview.png`, `test-maps/*/overview.png`), one list (`MAP_FILES`) in
   every cache step, so a hit brings back every file `vite build` and the map tests read but the
-  raw inputs. `map-key.ts` hashes the raw lock,
-  `package.json`, `pnpm-lock.yaml` and every file `build-map.ts` imports, followed from import to
-  import (in `src/tools`, `src/sim`, `src/render` and `src/maps.ts`, through the bakes and the overview's look, `src/render/map-style.ts`), so a
-  change anywhere else reuses the cached maps, and a change to the full map's look builds a new
-  overview. It fails rather than miss a file: on a specifier that names no file, an `import(`
-  without a string literal and any `require(`. The `check` job compares the SHA-256s of the two
+  raw inputs. `map-key.ts` hashes the map inputs (`mapInputs`): the raw lock, the parts' manifests
+  (`data/parts`, which the build reads for the 1:10 000 sections' reach), `package.json`,
+  `pnpm-lock.yaml` and every file `build-map.ts` imports, followed from import to import (in
+  `src/tools`, `src/sim`, `src/render` and `src/maps.ts`, through the bakes and the overview's look,
+  `src/render/map-style.ts`), so a change anywhere else reuses the cached maps, and a change to the
+  full map's look builds a new overview. It fails rather than miss a file: on a specifier that
+  names no file, an `import(` without a string literal and any `require(`. The build imports
+  `map-key.ts` itself, for its map stamp, so the file names those forms in its comments only in
+  words. The `check` job compares the SHA-256s of the two
   builds, and only when they match does it save the maps to the cache, so a re-run checks a new
   key again. The hash is taken over the map files gunzipped, then the
   overviews' image data inflated (`node src/tools/png.ts <file>…` writes each PNG's IDAT chunks
@@ -4212,7 +4215,13 @@ first line), and a lookup in a tile not in memory reads that tile from disk besi
 The build hash (`hash`, 16 hex digits of SHA-256 over every `.bin` file unstamped) is in the
 global file and in every tile: `provideTile` refuses a tile from another build ("map tile i_j is
 from another build"). The overview carries no hash: `overview.map-test.ts` checks it is the
-picture its map paints ([Checks and tools](#checks-and-tools)). The files are not in git:
+picture its map paints ([Checks and tools](#checks-and-tools)). Last, the build writes the map
+stamp, `stamp.json` beside the tiles (`map-stamp.ts`): the commit it started on, whether any map
+input (`mapInputs` in `map-key.ts`: the raw lock, the parts' manifests, the package manifest and
+lock, and every file the build imports) then differed from it, and the build hash. A copy of the
+tiles' directory carries it, and a build that stops leaves none, as writing the tiles empties
+their directory first; the game never reads it, and CI's map cache leaves it out. The files are
+not in git:
 `pnpm maps` builds both maps and the L test region from the pinned inputs, and CI
 caches them ([Pinned inputs and CI](#pinned-inputs-and-ci)).
 
@@ -5595,7 +5604,9 @@ segment left out), a tree on a spot both maps plant with another id there, build
 their id as one `ids:` line (a farm on one no difference, `--except buildings` accepting it; one
 that also changed removed and added; pieces sharing an id and identical copies paired one to one in
 order), a wall that only took a level as another wall, a map from before the outline and
-`--except`, and `map-diff-args.test.ts` its command line; `tuple-index.test.ts` the hash index
+`--except`, and `map-diff-args.test.ts` its command line; `map-stamp.test.ts` the stamp's commit,
+its dirty flag (an uncommitted change to a map input and to no other file), its line and the map
+inputs two commits differ in; `tuple-index.test.ts` the hash index
 (`pnpm test`) and `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and one
 tree more (`pnpm test:long`; `node --test` on a bare directory of tests does not work on
 Node 24, "Cannot find module": give it the glob `"src/tools/__tests__/*.test.ts"`);
@@ -5852,10 +5863,24 @@ a file, `playtest` in the folder it is given; every request names only the proje
   route whose straight legs leave the play area holds the bot at the outline, which teleports
   toward a goal past it each frame and draws slow frames there that a player standing still does
   not.
+- **`pnpm stream-setup <worktree> [--from <checkout>]`** (`stream-setup.ts`) sets up a stream's
+  worktree. In it, it runs `pnpm install --frozen-lockfile`; clones `data/raw` from the checkout
+  `--from` names when the worktree has none, copy-on-write where the disk can (`cp -c` on macOS),
+  never as a symlink, which the raw-lock test refuses; and runs `pnpm fetch-raw`, which brings it to
+  the worktree's lock and downloads nothing when it matches. Then, for each map the checkout has
+  built (`src/sim/map/*.bin`, `test-maps/*.bin`), it keeps the worktree's own where its stamp is
+  clean and its map inputs equal the HEAD's (`git diff <stamp's commit> HEAD -- <map inputs>`), or
+  else copies the checkout's, global file and tiles' directory as files of their own, when that
+  map's stamp passes the same test, or prints `rebuild needed` and why: no stamp, uncommitted
+  changes to its inputs, a commit the worktree does not have, or the inputs that changed since.
+  A second run changes nothing. `stream-setup.test.ts` checks each case on a small repository.
 - **`pnpm map-diff <a.bin> <b.bin> [--except <category,...>]`** (`map-diff.ts`, `map-diff-args.ts`,
   `map-diff-dense.ts`, `diff-lists.ts`) prints, category by category, what differs between two
   built maps, each a global file with its tiles in the directory of its name beside it (keep a
-  build with `cp -R src/sim/map/monzone.bin src/sim/map/monzone /tmp/before/`). It joins each map
+  build with `cp -R src/sim/map/monzone.bin src/sim/map/monzone .research/before/`). Its first two
+  lines are each map's stamp (`stampLine` in `map-stamp.ts`): the commit it was built from, whether
+  its map inputs had uncommitted changes, and its build hash, or that it has none, so a before
+  built from another commit shows; it compares them all the same. It joins each map
   whole (`readWholeMap` in `map-file.ts`) and compares the heightmap's grid (with the anchor its
   lookups count from where either map names one: a map grown round lucido's anchor shows only its
   grid moved) and its nodes (count, largest and RMS difference, their box), the land cover's cells,

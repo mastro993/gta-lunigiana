@@ -11,9 +11,13 @@ never compares a change's map with the map before it, so these runs are yours.
   and its `check` job compares the two builds' hashes. Build twice locally only for a change to
   ordering: a `Map` or `Set` walk, a sort's ties, parallel work. Then the two builds print the same
   build hash, and the gunzipped files are byte-identical (`for f in src/sim/map/monzone.bin
-  src/sim/map/monzone/*.bin; do gunzip -c $f; done | shasum`). Keep the build before (`cp -R
-  src/sim/map/monzone.bin src/sim/map/monzone /tmp/before/`): `pnpm map-diff /tmp/before/monzone.bin src/sim/map/monzone.bin` says what a change
-  moved. When a change may move only some categories, name them: `pnpm map-diff … --except trees`
+  src/sim/map/monzone/*.bin; do gunzip -c $f; done | shasum`). Keep the build before in your own
+  worktree, not a folder other streams share (`cp -R src/sim/map/monzone.bin src/sim/map/monzone
+  .research/before/`, its map stamp `monzone/stamp.json` with it): `pnpm map-diff
+  .research/before/monzone.bin src/sim/map/monzone.bin` says what a change moved. Its first two
+  lines are the two maps' stamps: the before's names your base commit with no uncommitted change, or
+  the diff also counts what other commits moved (parts #19–#21 lost hours to such a before). When
+  a change may move only some categories, name them: `pnpm map-diff … --except trees`
   still prints the trees' differences but exits 0 only when nothing else differs (a reorder of the
   walls or the trees counts as a difference: the physics resolves contacts in wall order). It
   compares maps of any size: the flat lists (walls, trees, graph nodes and edges, traffic and walk
@@ -103,6 +107,10 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   whose tiles reach the sea `fetch-osm` between them, as the chain's sea step reads the coastline in
   the part's own extract (#13: without it Emilia-Romagna's DTM fills the sea with junk and nothing
   fails). When one is missing, name the issue that adds it and ask the user before building it.
+- Set up each stream's worktree with `pnpm stream-setup <worktree> --from <checkout>`, the checkout
+  a stream already works in ([Checks and tools](../map.md#checks-and-tools)): it installs, clones
+  `data/raw` and copies the built maps where their map stamp says they are the worktree HEAD's, and
+  names each map that needs `pnpm maps` and why.
 - The pick tools only print by default: run `--write` to change a manifest on purpose, then
   `pnpm fetch-rt <part>`, `pnpm map`, and `pnpm map-diff` against the map before; `pnpm pin-raw`
   then pins the part's new inputs. A part's older surveys (`ctr2009`, `ctr10k`, `dbt2k`) go into
