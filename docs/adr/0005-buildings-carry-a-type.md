@@ -35,9 +35,9 @@ often than a classification, and a reload is cheaper than a map rebuild.
 
 ## Consequences
 
-- The map format's version 8, its upgrader from 7, and every reader of the four fields moved: the
-  residents, the farms bake, the dogs' kennels, the audio's wall material, the bells, the stations
-  table, the lamps and `preview-map`.
+- The map format's next version, its upgrader from the one before, and every reader of the four
+  fields moved: the residents, the farms bake, the dogs' kennels, the audio's wall material, the
+  bells, the stations table, the lamps and `preview-map`.
 - The lamps bake hangs wall lanterns between the openings, so a change to where a recipe puts its
   openings is a rebake; a change to roofs, colours and details is not.
 - A new source of evidence (Regione Toscana's dated footprints, later others) adds a rule and

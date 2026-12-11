@@ -281,10 +281,8 @@ relation that lacks a member way or one of its nodes.
   buildings` accepts, not every building removed and added and their farms with them.
   A building whose id and another field both changed is still removed and added. Every copy of an
   item with a copy added or removed is left out of the order, as which copy went is unknown. It
-  compares two builds of the format version the decoders read, or a
-  build of the version before (6: the parked spots, the farms, their centres and the lamps on the
-  global file's line and the vectors' coordinates on the tiles') with one of today, and it
-  exits 0 for "no
+  compares two builds of the format version the decoders read, or a build of the version before
+  ([the format's `version`](map.md#the-global-file)) with one of today, and it exits 0 for "no
   differences", 1 when they differ and 2 on bad arguments, an unknown category among them, or a file
   it cannot read. `--except trees,walls` accepts those categories (the names its blocks print:
   `unhandled keys`, `top level`, `outline`, `tiles`, `heightmap`, `cover`, `walls`, `coarse`,

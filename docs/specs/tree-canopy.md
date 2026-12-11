@@ -259,8 +259,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - **Pinned inputs**: about 0.15 MB a km² (measured on the 2010 LiDAR canopy, 2 m, zlib), so about
   130 MB for the Tuscan tiles, beside the 208 MB pinned today. Slice 1 measures it on the 2021
   canopy.
-- **Map format**: version 8, with every reader of the trees' third value moved, and every map
-  rebuilt.
+- **Map format**: the next format version, with every reader of the trees' third value moved, and
+  every map rebuilt.
 - **Render**: more meshes, faces and per-tree attributes a chunk (slices 5 and 6); no map format
   change and no rebuild, since every variant, variation and season comes from the seed, the ground
   and the date.
@@ -312,7 +312,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    the flat canopy elsewhere, the new placement, the bank trees deleted; scale still random.
    Checks: the first three of Acceptance, the budgets, the count. Needs `pnpm pin-raw`, asked
    first.
-2. **How tall and how wide.** Height and crown per tree, the format version 8 and its upgrader,
+2. **How tall and how wide.** Height and crown per tree, the next format version and its upgrader,
    every reader of the third value, the renderer sized by them. Checks: the height and crown
    check, `map-diff` across the versions, the screenshots. Depends on 1.
 3. **Beyond Tuscany.** Emilia-Romagna's DSM for Cesena and the Apennine ridge, after its licence

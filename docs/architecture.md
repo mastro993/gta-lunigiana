@@ -83,10 +83,11 @@ run, however many render frames tick first: Ritmo keeps a sent event for a reade
 yet (since 0.14).
 
 In Node, setup runs with the start's four tiles in memory, as `boot.ts` hands them over first. It
-indexes the farm list from the farms and their centres the map file holds, so its cost grows with
-the map's farms. A Node test reads each tile from disk the first time a lookup needs it, read,
-gunzipped and decoded. The people and animals' fill draws from the world's `Rng`, `FillTrains` from
-`RailRng`, and the parked cars come from `Parking.seed`, so the fill replays with the seed.
+works out the farm lists of the start's tiles alone (`farmsNear`, on `FillAnimals`' first count), so
+its cost does not grow with the map's farms. A Node test reads each tile from disk the first time a
+lookup needs it, read, gunzipped and decoded. The people and animals' fill draws from the world's
+`Rng`, `FillTrains` from `RailRng`, and the parked cars come from `Parking.seed`, so the fill
+replays with the seed.
 
 `update` is one fixed step (`STEP = Clock.hz(60)`):
 
@@ -705,9 +706,8 @@ entry as it is, so only a set's or an object's overhead goes. To find what grows
 snapshots at the start and standing in the part's towns, or a sampling heap profile
 (`HeapProfiler.startSampling`, live objects after a forced GC) on the dev server.
 
-The Zeri's part (issue #26) needed no engine cut: the start stays under the 245 MB check, and the
-first frame at the 0.9 s check's edge, its cost the global file's gunzip and decode, which grow with
-every part. The next part that pushes the first frame past 0.9 s starts there.
+The desktop's first frame is mostly the global file's gunzip and decode, which grow with every
+part, so the next part that pushes it past the 0.9 s budget starts there.
 
 ### Start-up budgets
 
@@ -735,29 +735,14 @@ due every 16.7 ms at 60 Hz, and the page should never freeze for longer than 200
 The bytes count the document and every file whose response ended before the first frame (Resource
 Timing's `transferSize`, headers included).
 
-Main fails the phone's first frame and longest task (production build served by `vite preview`,
-headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
-work on the machine): first frame 9.87–10.18 s, 8.0 MB, longest task 691–713 ms, p95 16.8 ms, heap
-182–183 MB. The live site, under the same profile earlier that day, read 9.2–9.4 s,
-8.0 MB and 597–619 ms: about 5.3 s of the first frame is the download, at 1.5 MB/s, and 2.5 s the
-tasks over 50 ms, the map's decode on the main thread. On the desktop profile the same build read
-2.03–4.85 s under that load (a probe beside those runs, at a load average of 31, read 1.1–1.4 s
-with the cache off and 1.3–1.7 s with it on: the load, not the cache, moved it), so its first
-frame's budget is only meaningful under a load average below about 5, as the earlier rows above
-were measured; its bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176
-tracks the fixes.
-
-The Zeri's part breaks no budget main holds: the first frame and the longest task, which main
-already fails, stay in main's range, and the desktop's first frame stays at the budget's edge, as
-main's does.
-
-Evaluating the traffic lanes while the start tiles download, and peeling each model's dead ends
-over typed arrays (`peel` in `src/sim/lanes.ts`, the same sets in the same order), took the phone's
-first frame from 9.24–9.40 s to 8.50–8.70 s and its longest task from 598–662 ms to 568–603 ms
-(four runs each in turn, load average 5–6, 2026-12-11). The long tasks left are each start step's
-own work, 0.25–0.6 s apiece on the phone profile: the global file's decode, `main.ts`'s first
-evaluation (the renderer and the sky), planting the trees, `setup` and the first view's chunks
-with their programs.
+Main fails the phone's first frame and longest task; issue #176 tracks the fixes. The phone's
+first frame is the download, at 1.5 MB/s, and the tasks over 50 ms. The desktop profile's
+first-frame budget is only meaningful under a load average below about 5: the machine's other work
+moves it, not the cache. The traffic lanes are evaluated while the start tiles download, which
+keeps them off the critical path, and each model's dead ends are peeled over typed arrays (`peel` in
+`src/sim/lanes.ts`, the same sets in the same order). The long tasks left are each start step's own
+work: the global file's decode, `main.ts`'s first evaluation (the renderer and the sky), planting
+the trees, `setup` and the first view's chunks with their programs.
 
 ## Host loop
 
@@ -1702,8 +1687,9 @@ only its road, under its house. Where each mouth is and what stands there is dec
 The aerialways of the Zum Zeri ski area (`MAP.lifts`, built in `src/tools/lifts.ts`,
 [map.md](map.md#3-features-featurests)) are static: ropes on masts with a station at each end (a
 mast where the lift's `stations` flag is off, because a building stands there, so the ropes end on
-something), no chairs, and a magic carpet a belt on the ground. `liftPieces` (`src/render/lifts.ts`) makes one
-global piece for each, after the lamps in `globalPieces` (`pieces.ts`), so a chunk draws it in the
+something), no chairs, and a magic carpet a belt on the ground. `liftPieces`
+(`src/render/lifts.ts`) makes one global piece for each, last in `globalPieces` (`pieces.ts`, after
+the stations' pieces; the tiles' lamps draw after every global piece), so a chunk draws it in the
 whole map's order with the very triangles a whole-map build sends it. A span's primitives go in the
 chunk that holds their middle: a rope is cut into beams of at most 12 m (`SUB`), and the mast and
 the station at a span's start belong to that span alone, so none is drawn twice (`lifts.test.ts`
@@ -3372,7 +3358,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     `x3-region.map-test.ts`: on the 3x test region against lucido alone (`lunigiana-lucido`, as
     the shipped map is no longer lucido), every terrain node in lucido's rectangle is lucido's, its
     land cover more than 50 m inside lucido's edge, and the lamps, water beds and parked spots'
-    rests it bakes, every platform lies in its play area, and after a 60 s stand at the start, on
+    levels it bakes, every platform lies in its play area, and after a 60 s stand at the start, on
     seeds 1–6, the parked cars within 300 m of it are the dice's and the same on both maps, spot,
     model and paint (`stand.ts`, a process each; skipped without both builds, which only a hand
     builds; [map.md](map.md#test-regions));
