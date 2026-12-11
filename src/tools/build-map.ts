@@ -13,7 +13,8 @@
 // cut into tiles, baked and written (build-output.ts), the full map's overview painted from its
 // vectors into `<file>/overview.png` beside the tiles (overview.ts), and last the map stamp,
 // `<file>/stamp.json`: the commit the build started on, whether its map inputs had uncommitted
-// changes at its start or end or HEAD moved between them, and the build hash (map-stamp.ts).
+// changes at its start or end or a commit made between them moved one, and the build hash
+// (map-stamp.ts).
 import { join } from "node:path"
 import { setFlagsFromString } from "node:v8"
 
@@ -144,7 +145,7 @@ const overviewBytes = writeOverview(
   overview.bounds,
 )
 lap("overview")
-writeStamp(join(dir, REGION.file), { ...stampAcross(start, stampNow(ROOT)), hash: map.hash })
+writeStamp(join(dir, REGION.file), { ...stampAcross(ROOT, start, stampNow(ROOT)), hash: map.hash })
 
 printRail(report.rail, report.platforms)
 

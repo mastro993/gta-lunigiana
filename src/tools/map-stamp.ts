@@ -51,19 +51,6 @@ export const stampNow = (root: string): Omit<Stamp, "hash"> => ({
 })
 
 /**
- * The stamp of a build that took `start` as it began and `end` as it ended: the build reads code
- * (the bake's, imported when the bake starts) and inputs all the way through, so an input edited or
- * a commit made while it ran marks it dirty, on the commit it started on.
- */
-export const stampAcross = (
-  start: Omit<Stamp, "hash">,
-  end: Omit<Stamp, "hash">,
-): Omit<Stamp, "hash"> => ({
-  head: start.head,
-  dirty: start.dirty || end.dirty || end.head !== start.head,
-})
-
-/**
  * The map inputs of the checkout at `root` that differ between commits `a` and `b`; throws when the
  * checkout has either commit missing.
  */
@@ -71,6 +58,22 @@ export const inputsMoved = (root: string, a: string, b: string): Array<string> =
   git(root, ["diff", "--name-only", a, b, "--", ...inputSpecs(root)])
     .split("\n")
     .filter((path) => path !== "")
+
+/**
+ * The stamp of a build in the checkout at `root` that took `start` as it began and `end` as it
+ * ended: the build reads code (the bake's, imported when the bake starts) and inputs all the way
+ * through, so a map input edited while it ran, committed or not, marks it dirty, on the commit it
+ * started on. A commit that moves no map input leaves it clean, so a docs or test commit made
+ * during a long build does not send its map to a rebuild.
+ */
+export const stampAcross = (
+  root: string,
+  start: Omit<Stamp, "hash">,
+  end: Omit<Stamp, "hash">,
+): Omit<Stamp, "hash"> => ({
+  head: start.head,
+  dirty: start.dirty || end.dirty || inputsMoved(root, start.head, end.head).length > 0,
+})
 
 const stampFile = (tiles: string) => join(tiles, "stamp.json")
 
