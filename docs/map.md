@@ -5885,7 +5885,7 @@ spots and residents grew with it, and 225 MB standing in Aulla, under the 245 MB
 fixes, against 130–131 MB for main's build beside them, and under the 245 MB issue #18 allows;
 132–133 MB measured earlier that day with the olive groves, 130–132 MB before them; 89–90 MB on
 lucido alone, 88–89 MB before the woods) where lucido's was 123–124 MB with the vectors in the
-global file (`pnpm playtest heap`, three runs each, 2026-10-31, before and after main's water
+global file (the bot's heap mode, now `pnpm perf --desktop`, three runs each, 2026-10-31, before and after main's water
 areas, #73; 2026-11-03 with the woods).
 
 A tile is the square x 2000i … 2000(i + 1), y 2000j … 2000(j + 1) on the local origin, keyed `i_j`
@@ -8275,14 +8275,17 @@ on 2026-10-29, on `fivizzano`, issue #17's part, on 2026-11-04, on `fosdinovo`, 
   record (`10k88`, `2k06`, `5k12`) are look only, never traced, and so is any layer the table does
   not list (only band variants such as `.nir` or `.grey.rt` take their flight's row); the tool warns
   and marks the image.
-- **`pnpm playtest shots|heap|drive`** (`playtest.ts`, its command line in `playtest-cli.ts`, its
-  CDP client in `cdp.ts`, the drive's route, page script and report in `playtest-drive.ts`) drives
+- **`pnpm playtest shots|perf|drive`** (`playtest.ts`, its command line in `playtest-cli.ts`, its
+  CDP client in `cdp.ts`, the drive's route, page script and report in `playtest-drive.ts`, the
+  start-up budgets in `playtest-perf.ts`; `pnpm perf` runs its `perf`) drives
   a headless Chrome already running ([docs/standards/playtest.md](standards/playtest.md)) in a tab
   of its own: `shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map]` pins the view on each spot
-  (dev builds only: it needs `window.gta`) and writes a PNG each, `map` the full map; `heap <url>`
-  prints the first frame (the card's "Press any key"), the slowest and p99 frame and the JS heap
-  after a forced GC, with `--at x,y` (dev builds) standing at that point once its tiles are in
-  memory. Every mode fails, exit 1
+  (dev builds only: it needs `window.gta`) and writes a PNG each, `map` the full map; `perf <url>`
+  loads the page on a cold cache as a phone (`--desktop`: as a desktop) and prints the first frame
+  (the card's "Press any key"), the MB downloaded and the longest task before it, the frame rate,
+  the p95, p99 and slowest frame and the JS heap after a forced GC, failing (exit 1, after the
+  report) when one breaks its profile's budget ([Start-up budgets](architecture.md#start-up-budgets)),
+  with `--at x,y` (dev builds) standing at that point once its tiles are in memory. Every mode fails, exit 1
   with no report, once the game stops: at once when the page logs "game stopped" (`haltOf`: the
   game's loop catches what a frame throws, so no exception reaches the CDP), else at the end when
   the Stopped card is up (`STOPPED_SCRIPT`: a tile that will never come logs nothing), the halt's
