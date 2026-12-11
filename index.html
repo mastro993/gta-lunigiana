@@ -193,16 +193,23 @@
     </div>
     <script>
       // boot.ts reports every failure from its first line on; this covers the scripts themselves not
-      // loading (a network error, or a page cached from before a deploy asking for removed assets).
+      // loading (a network error, or a page cached from before a deploy asking for removed assets) or,
+      // before the game is ready, not parsing (a bad stored copy). Either drops the service worker's
+      // stored files (src/cache/drop.ts), so Retry reads the network.
       addEventListener(
         "error",
         (event) => {
-          if (!(event.target instanceof HTMLScriptElement)) return
+          const unparsed =
+            event instanceof ErrorEvent &&
+            event.error instanceof SyntaxError &&
+            document.getElementById("title-go").hidden
+          if (!(event.target instanceof HTMLScriptElement) && !unparsed) return
           const message = document.getElementById("title-error"),
             retry = document.getElementById("title-retry")
           message.textContent = "Failed to start: the game's scripts did not load"
           message.hidden = retry.hidden = false
           retry.onclick = () => location.reload()
+          if (typeof caches === "object") caches.delete("gta-assets").catch(() => undefined)
         },
         true,
       )

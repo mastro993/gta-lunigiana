@@ -1017,8 +1017,10 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   restart or unregistering: the reload (Retry, or the player's own) misses, reads the network and
   stores the files again behind the answers, and the start's `keepAssets` fills the rest. A bad
   entry thus costs one failed start; any other failed start (a dropped connection) also clears the
-  cache, and the files come over the wire once more. A failure of the scripts themselves (the inline
-  script in `index.html`) does not drop it.
+  cache, and the files come over the wire once more. A failure of the scripts themselves, before
+  `boot.ts` runs, drops it too: the inline script in `index.html` takes a script that did not load
+  and, until the card is ready, an uncaught `SyntaxError` (a stored script whose bytes do not
+  parse), shows the error with Retry and deletes the same cache (`src/__tests__/fallback.test.ts`).
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
