@@ -267,7 +267,7 @@ two nearest mid-month values.
 anchor latitude, held beyond them, the lapse rate and the range's fit. The normals on the 15th,
 before any weather (°C, maximum / minimum as the mean ± half the range):
 
-| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 6.7 m | 1000 m | 1800 m |
+| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 10.1 m | 1000 m | 1800 m |
 |---|---|---|---|---|---|---|
 | January | 14.4 / 8.3 | 12.3 / 5.1 | 8.1 / 0.0 | 9.8 / 2.1 | 5.6 / −1.7 | 2.3 / −4.8 |
 | April | 19.9 / 11.6 | 19.5 / 9.9 | 19.1 / 8.2 | 19.1 / 8.6 | 12.9 / 3.5 | 8.0 / −0.6 |

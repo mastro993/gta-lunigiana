@@ -278,7 +278,7 @@ _Avoid_: Cableway, ski lift, aerialway (OSM's key), barrier (the map's walls)
 
 **Pylon**:
 A mast or pole a lift's ropes run over: OSM's `aerialway=pylon` nodes on the way where it has them, else spaced along it (`PYLON_SPACING`).
-_Avoid_: Tower, pole
+_Avoid_: Tower
 
 **Lift station**:
 The low-poly building at an end of a ropeway or tow, which the lift's `stations` flag draws unless a building stands within `STATION_ROOM` of that end (OSM maps Zum Zeri's stations as buildings); an end without one has a mast, where the ropes end.

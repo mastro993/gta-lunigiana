@@ -1,4 +1,3 @@
-import { landBits } from "./catchment.ts"
 // The terrain grid, built one listed 2 km tile at a time: each tile's window of nodes starts from
 // the uncarved grid (`uncarvedGrid`, the LiDAR averaged round each node, sampled whole first, into a
 // file, so the DTM can go before this pass), the lakes, river polygons and the sea are carved (water-areas.ts),
@@ -14,6 +13,7 @@ import { landBits } from "./catchment.ts"
 // list (an L's notch) is never worked: no terrain is read there. Once every tile is written, the
 // ground under the decks is lowered on the whole grid (deck-ground.ts): where a deck stands clear of
 // the ground reads the ground along it, across the tiles.
+import { landBits } from "./catchment.ts"
 import { deckGround, deckReport, type Slab, slabNodes } from "./deck-ground.ts"
 import { doubleFile } from "./double-file.ts"
 import type { Dem } from "./dtm.ts"

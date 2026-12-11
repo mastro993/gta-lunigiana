@@ -349,7 +349,7 @@ export const isAreaKind = (kind: string): kind is AreaKind => areaKinds.has(kind
 
 /**
  * The aerialway kinds the map draws (OSM `aerialway=*` on a way), by how: a `ropeway` is a chair
- * lift, gondola or cable car (a cable loop on towers high over the ground), a `tow` a surface lift
+ * lift, gondola or cable car (a cable loop on pylons high over the ground), a `tow` a surface lift
  * (a haul rope on low poles: drag lift, T-bar, J-bar, platter, rope tow), and a `carpet` a magic
  * carpet, a conveyor belt on the ground with no cable or pylon. Any other value (a zip line, a goods
  * lift, an untyped `yes`) is not drawn.

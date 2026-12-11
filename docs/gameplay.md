@@ -67,7 +67,8 @@ back once it rests on a seat.
   ground and snow slow only tyres, not feet.
 - The body is a circle of radius 0.35 m. It slides along the walk walls it meets on its footing's
   level and never passes through them (`walkBy` in `src/sim/body.ts`). Velocity is what actually
-  happened, so a wall stops it. Water is no wall.
+  happened, so a wall stops it. Water is no wall. A ski lift's pylons, ropes and stations raise no
+  wall, as a street lamp's pole raises none: the player walks and drives through them.
 - **Under a bridge** (issue #87) walls stand round the space where the deck's underside, 0.9 m under
   the road, is less than a person's height (1.8 m, `PERSON_HEIGHT`) over the ground, and round the
   ground that comes up to within 0.5 m of the deck, where the deck would take the footing: going up

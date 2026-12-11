@@ -10,7 +10,7 @@ import { cutAlong } from "./pistes.ts"
 
 /**
  * The farthest apart (m) pylons are spaced along a lift that has no `aerialway=pylon` node, by its
- * shape: a chair lift's towers stand 60 to 130 m apart on Zum Zeri's Fabei (10 pylons along 845 m,
+ * shape: a chair lift's pylons stand 60 to 130 m apart on Zum Zeri's Fabei (10 pylons along 845 m,
  * OSM's nodes), a surface lift's poles closer, as its haul rope sags under its own weight; a carpet
  * has none.
  */

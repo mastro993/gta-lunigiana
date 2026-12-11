@@ -3689,8 +3689,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     6,000 points at four reaches, and the farms' ground checks and buildings near 20,000 points and
     every farm (half of the random points within 40 m of a seam), as one 64 m broad phase over the
     whole map's buildings gives them, and each farm's building read at its baked centre the one its
-    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 369 of its box's 546, i −15…5 and j
-    −8…17, south to north then west to east, each with a file and the notches' 177 with none)
+    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 419 of its box's 650, i −19…5 and j
+    −8…17, south to north then west to east, each with a file and the notches' 231 with none)
     and its lowest and highest nodes, each wall and tree in its tile and no wall reaching past
     `walls.reach`, `heightAt`, `terrainZ` and `coverAt` bit for bit as the whole heightmap and land
     cover give them (in a notch the nearest listed node and cell; at points read in every tile of
