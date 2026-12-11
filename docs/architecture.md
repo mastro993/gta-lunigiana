@@ -952,7 +952,8 @@ work on the machine): first frame 9.87–10.18 s, 8.0 MB, longest task 691–713
 182–183 MB. The live site, under the same profile earlier that day, read 9.2–9.4 s,
 8.0 MB and 597–619 ms: about 5.3 s of the first frame is the download, at 1.5 MB/s, and 2.5 s the
 tasks over 50 ms, the map's decode on the main thread. On the desktop profile the same build read
-2.03–4.85 s (with the cache on, 1.3–1.7 s) under that load, so its first frame's budget is only
+2.03–4.85 s under that load (a probe beside those runs, at a load average of 31, read 1.1–1.4 s
+with the cache off and 1.3–1.7 s with it on: the load, not the cache, moved it), so its first frame's budget is only
 meaningful under a load average below about 5, as the earlier rows above were measured; its
 bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176 tracks the fixes.
 

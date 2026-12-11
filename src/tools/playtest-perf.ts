@@ -66,8 +66,9 @@ type Measured = "firstFrameS" | "downloadMB" | "longestLoadTaskMs" | "p95FrameMs
  * stays within one frame. The phone waits at most 6 s for the first frame and its page never
  * freezes for more than 200 ms while loading. The desktop's is the 0.9 s docs/specs/building-types.md
  * allows, set when the bot's former heap mode, the cache on, read 0.80–0.84 s on a local server
- * under a load average of 3–5 (2026-12-10); the cache off took 1.1–1.4 s against 1.3–1.7 s with it on
- * a machine at a load average of 31 (2026-12-11), so a run needs an idle machine.
+ * under a load average of 3–5 (2026-12-10). On a busy machine (load average 20–31, 2026-12-11) the
+ * cache off read 1.1–4.85 s across runs, against 1.3–1.7 s with it on in a probe beside them: the
+ * load, not the cache, moves the first frame, so a run needs an idle machine.
  */
 export const BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured, number>>>>> = {
   phone: {
