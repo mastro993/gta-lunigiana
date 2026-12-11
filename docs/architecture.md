@@ -65,10 +65,8 @@ and `Input` (idle keys).
 2. `applyDeferred`
 3. `FillPeople` (`systems/populate.ts`): the first fill, as many people out around the player's
    start as `Populate` keeps, from 4 m to 120 m ([gameplay.md](gameplay.md#the-first-fill)).
-4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there. It
-   builds the pastures' road index first (every road outside a tunnel, about 50 ms on the whole
-   map), whatever the start, so no step of play pays for it, and the farm lists of the tiles round
-   the start are worked out by its first count of the farms there.
+4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there. The
+   farm lists of the tiles round the start are worked out by its first count of the farms there.
 5. `FillTrains` (`rail/dispatch.ts`): each line's first train, dwelling at its station nearest the
    player's start that no train placed already stands on, facing the way past the line's point
    nearest the start, never toward a train placed ahead on shared track that faces it
@@ -478,14 +476,18 @@ walk, sorts it first:
 - `coarseHeightAt` and `coarseCoverAt` (`src/sim/map/coarse.ts`) read the global file's coarse grid
   (64 m) anywhere, for the hosts' reads far from the player (sound paths and their ground, the shadow
   fit, lightning); the sim never reads them.
-- `edgeIndex` (`src/sim/edges.ts`, re-exported by `src/sim/route.ts`), with its instances
-  `trafficIndex` and `walkIndex` and, through `where`, `peopledIndex` and each model's
-  `usableByModel`, answers nearest-edge and spawn-band lookups without scanning the whole graph. It
-  reads each edge's chord and midpoint from the edge's two nodes (`graph.nodeX`, `graph.nodeY`)
-  when asked, building nothing per edge (`distanceToEdge` goes through `distanceToSegment`), and
-  `isTrafficEdge` and `isWalkEdge` say which networks an edge is in from a byte per edge. A subset
-  of an index's edges asks the index's grid for its queries (`where(keep)`) and builds none of its
-  own ([Start-up](#start-up) has what they save).
+- `edgeIndex` (`src/sim/edges.ts`, re-exported by `src/sim/route.ts`) answers nearest-edge and
+  spawn-band lookups without scanning the whole graph. One grid stands over every edge
+  (`everyEdge`), and each network is a view of it: `trafficIndex` and `walkIndex` (`view`, with
+  `isTrafficEdge` and `isWalkEdge`, a byte per edge, as the test), pasture's roads out of a tunnel,
+  and through `where` the `peopledIndex` and each model's `usableByModel`. A view gives the
+  answers, in the order, of an index of its edges alone, which `route.test.ts` and
+  `route.map-test.ts` check against `edgeIndex(edges)`. It reads each edge's chord and midpoint from
+  the edge's two nodes (`graph.nodeX`, `graph.nodeY`) when asked, building nothing per edge
+  (`distanceToEdge` goes through `distanceToSegment`). A view's `member` test is asked of every edge
+  the grid visits, so it is cheap; a `where`'s `keep` may work something out, so it is asked last,
+  of the edges in range only. A view asks the grid more edges than a grid of its own would
+  ([Start-up](#start-up) has what they save and cost).
 - `waterAt` (`src/sim/water/rivers.ts`) finds the lake, sea piece or river polygon a point lies in
   (still water first), else the nearest reach of a river or stream within its bed in 32 m buckets,
   all from the tile holding the point (`placeAt`), each reach with its two vertices' bed, depth and

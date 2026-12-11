@@ -633,8 +633,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   goes in a typed array, and a set of edges is a byte per edge (`isTrafficEdge`), never a `Set`; a
   table over every edge holds what every edge has (a traffic edge's lanes stand in `MAP.lanes`,
   found through one edge table, `trafficSlot`); a lookup works out from `graph.nodeX`, `nodeY` and
-  `edgeA`, `edgeB` what it can, with nothing built per edge, rather than store it; a subset of an
-  edge index's edges asks the index's grid (`where`), never a grid of its own (a grid is a 4–5 MB
+  `edgeA`, `edgeB` what it can, with nothing built per edge, rather than store it; a subset of the
+  edges is a view of the one grid of every edge (`everyEdge.view`, `where`), never a grid of its own (a grid is a 4–5 MB
   cell index over the whole map's box however few edges it holds); a grid over the whole box keeps
   its empty cells as bits (`staticGrid`); what a lookup builds from a tile holds only what a point
   or box that reads the tile can ask for (`placeRegion`, `tileRegion`), as a tile holds whole every

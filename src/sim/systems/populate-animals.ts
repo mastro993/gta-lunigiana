@@ -14,7 +14,6 @@ import {
   offWall,
   openGround,
   pasture,
-  readyPastures,
   RURAL,
   RURAL_REACH,
 } from "../population/farms.ts"
@@ -347,7 +346,6 @@ export const FillAnimals = Game.System(
     const at = found.value.data.pose.get()
     const random = Random.draw(resources.rng)
     const now = resources.time.get().step
-    readyPastures()
     const want = wanted(at)
     const cats: readonly [number, number] = [FILL_NEAR, SPAWN.cat[1]],
       farms: readonly [number, number] = [FILL_NEAR, SPAWN.farm[1]]
