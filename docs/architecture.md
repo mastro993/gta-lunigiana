@@ -2723,10 +2723,10 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   wide by class (`OVERVIEW_MIN`: 3 motorway and trunk, 2.5 primary and secondary, 2 tertiary) so the
   network reads; both paint the roads narrowest class first, so the main roads lie on top at
   junctions and overpasses. Its look is that of a map about 820 CSS px on its long side, painted at
-  5 overview pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`; 3228 × 4096 px for
-  Lunigiana, 7.42 MB (3527 × 4096 px and 8.83 MB with the
-  coast's part, before the Cisa's, 3710 × 4096 px and 8.45 MB with the Cisa's, before the coast's,
-  3367 × 4096 px and 7.51 MB with the coast's part alone, 4046 × 3954 px and 9.85 MB with
+  5 overview pixels a CSS pixel (`OVERVIEW_RATIO` 5 in `src/tools/overview.ts`; 3842 × 4096 px for
+  Lunigiana, 8.03 MB (3228 × 4096 px and 7.42 MB before the Zeri's part, 3527 × 4096 px and 8.83 MB
+  with the coast's part, before the Cisa's, 3710 × 4096 px and 8.45 MB with the Cisa's, before the
+  coast's, 3367 × 4096 px and 7.51 MB with the coast's part alone, 4046 × 3954 px and 9.85 MB with
   Pontremoli's alone, 3953 × 4047 px and 8.50 MB before both, 7.72 MB before Comano's), its long
   side north to south again with the coast's part and with the Cisa's, east to west with
   Pontremoli's alone, north to south from Bagnone's, Bagnone's (4096 × 2613 px, 6.94 MB, east to
@@ -2735,23 +2735,24 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   and it is drawn scaled to the fit and
   smoothed (`imageSmoothingQuality` "high"). So its lines are as wide as the live paint drew them
   before the overview on a map that long, and scale with the map elsewhere: 0.73 times as wide in a
-  1280 × 720 window (the map 473 px wide and 600 px tall; 517 px with the coast's part, before the
-  Cisa's, 543 px with the Cisa's, before the coast's, 0.73 and 493 px with the coast's part alone,
-  0.76 and 614 px with Pontremoli's alone, 0.73 and 586 px before both, 1.15 times and 941 px wide
-  with Sarzana's part, 1.25 and 1,027 px before it, 0.85 and 694 px before Aulla's), 1.17 times in a
-  1920 × 1080 one (756 × 960 px; 827 px wide with the coast's part, before the Cisa's, 870 px with
-  the Cisa's, before the coast's, 789 px with the coast's part alone, 1.21 and 982 px with
-  Pontremoli's alone, 1.17 and 938 px before both, 1.84 and 1,505 px wide with Sarzana's part, 2.00
-  and 1,644 px before it) and 0.33 times on an 844 × 390 phone (213 × 270 px; 232 px with the
-  coast's part, before the Cisa's, 245 px with the Cisa's, before the coast's, 222 px with the
-  coast's alone, 0.34 and 276 px with Pontremoli's alone, 0.33 and 264 px before both, 0.52 and 423
-  px, then 0.56 and 462 px), antialiased where the live paint drew them crisp at screen
-  resolution. The overview downloads the first time M opens (a failed download is tried again at the
-  next opening), is decoded with `createImageBitmap` at each opening and released when the map
-  closes (`overviewBitmap`): decoded, Lunigiana's holds about 53 MB (3228 × 4096 × 4 B; 58 MB with
-  the coast's part, before the Cisa's, 61 MB with the Cisa's, before the coast's, 55 MB with the
-  coast's part alone, 64 MB with Pontremoli's alone and before both, 43 MB with Sarzana's) and
-  Cesena's 64 MB. In headless Chrome with Metal on an M-series Mac, lucido's
+  1280 × 720 window (the map 563 px wide and 600 px tall; 473 px before the Zeri's part, 517 px with
+  the coast's part, before the Cisa's, 543 px with the Cisa's, before the coast's, 0.73 and 493 px
+  with the coast's part alone, 0.76 and 614 px with Pontremoli's alone, 0.73 and 586 px before both,
+  1.15 times and 941 px wide with Sarzana's part, 1.25 and 1,027 px before it, 0.85 and 694 px
+  before Aulla's), 1.17 times in a 1920 × 1080 one (900 × 960 px; 756 px wide before the Zeri's
+  part, 827 px with the coast's part, before the Cisa's, 870 px with the Cisa's, before the coast's,
+  789 px with the coast's part alone, 1.21 and 982 px with Pontremoli's alone, 1.17 and 938 px
+  before both, 1.84 and 1,505 px wide with Sarzana's part, 2.00 and 1,644 px before it) and 0.33
+  times on an 844 × 390 phone (253 × 270 px; 213 px before the Zeri's part, 232 px with the coast's
+  part, before the Cisa's, 245 px with the Cisa's, before the coast's, 222 px with the coast's
+  alone, 0.34 and 276 px with Pontremoli's alone, 0.33 and 264 px before both, 0.52 and 423 px, then
+  0.56 and 462 px), antialiased where the live paint drew them crisp at screen resolution. The
+  overview downloads the first time M opens (a failed download is tried again at the next opening),
+  is decoded with `createImageBitmap` at each opening and released when the map closes
+  (`overviewBitmap`): decoded, Lunigiana's holds about 63 MB (3842 × 4096 × 4 B; 53 MB before the
+  Zeri's part, 58 MB with the coast's part, before the Cisa's, 61 MB with the Cisa's, before the
+  coast's, 55 MB with the coast's part alone, 64 MB with Pontremoli's alone and before both, 43 MB
+  with Sarzana's) and Cesena's 64 MB. In headless Chrome with Metal on an M-series Mac, lucido's
   alone (3195 × 4096 px, 3.06 MB) took about 10 ms to fetch from a local server, 57–64 ms to decode
   (Cesena's 90 ms) and 18–29 ms to draw scaled (71 ms the first time). The frame, the labels, the
   north arrow, the scale bar and the player are painted live at screen resolution over it. It names
@@ -2759,13 +2760,12 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   HUD landmark district of their name (Monte Sagro, Pizzo d'Uccello...), once per place: two of one
   name within 1 km (`SAME_PLACE`) are one (OSM's two Argigliano nodes, 198 m apart), farther apart
   two (Sarzana's village Castello, Bagnone's hamlet 21.1 km from it and Comano's 11.4 km east of
-  Bagnone's, and Aulla's Groppo and
-  Bagnone's: once per name, the hamlet's lower OSM id had taken the village's label). Lunigiana's
-  595, 8 towns, 79 villages, 478 hamlets and 30 peaks (550, 8, 76, 439 and 27 with the coast's part,
-  before the Cisa's; 565, 6, 61, 469 and 29 with the Cisa's, before the coast's; 442, 7, 68, 342 and
-  25 with the coast's part alone; 520, 6, 58, 430 and 26 with Pontremoli's alone; 412, 5, 50, 333
-  and 24 before both; 383, 5, 50, 307 and 21 before Comano's; 322, 5, 49, 251 and 17 before
-  Bagnone's;
+  Bagnone's, and Aulla's Groppo and Bagnone's: once per name, the hamlet's lower OSM id had taken
+  the village's label). Lunigiana's 595, 8 towns, 79 villages, 478 hamlets and 30 peaks (550, 8, 76,
+  439 and 27 with the coast's part, before the Cisa's; 565, 6, 61, 469 and 29 with the Cisa's,
+  before the coast's; 442, 7, 68, 342 and 25 with the coast's part alone; 520, 6, 58, 430 and 26
+  with Pontremoli's alone; 412, 5, 50, 333 and 24 before both; 383, 5, 50, 307 and 21 before
+  Comano's; 322, 5, 49, 251 and 17 before Bagnone's;
   257, 2, 25, 215 and 15 before Sarzana's; 156, 1, 16, 125 and 14 before Aulla's; 116, 1, 11, 93 and
   11 before Fosdinovo's). A peak is named only inside its own landmark's disc (`PLACES` in
   `worldmap.ts`): OSM names five peaks Monte Grosso, and read by the landmark's name alone,
