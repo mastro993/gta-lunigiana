@@ -4,7 +4,14 @@ import { mkdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 
-import { inputsMoved, readStamp, stampLine, stampNow, writeStamp } from "../map-stamp.ts"
+import {
+  inputsMoved,
+  readStamp,
+  stampAcross,
+  stampLine,
+  stampNow,
+  writeStamp,
+} from "../map-stamp.ts"
 import { commit, mapRepo, tempDir, write } from "./git-repo.ts"
 
 test("a build in a clean checkout is stamped with its HEAD and no uncommitted change", () => {
@@ -27,6 +34,18 @@ test("a build is stamped dirty by an uncommitted change to a map input, and by n
     write(root, change)
     assert.equal(stampNow(root).dirty, true, JSON.stringify(change))
   }
+})
+
+test("a build is stamped dirty by an input edited or a commit made while it ran", () => {
+  const { root, first } = mapRepo()
+  const start = stampNow(root)
+  assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: false })
+  // the bake's code, read when the bake starts, edited after the stamp at the build's start
+  write(root, { "src/tools/terrain.ts": "export const CELL = 2" })
+  assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: true })
+  // the same edit committed: clean again, but on another commit than the one the build started on
+  commit(root, "terrain")
+  assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: true })
 })
 
 test("a stamp written beside a map's tiles reads back; a map without one reads none", () => {

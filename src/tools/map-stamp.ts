@@ -37,6 +37,11 @@ export const stampNow = (root: string): Omit<Stamp, "hash"> => ({
   dirty: git(root, ["status", "--porcelain", "--", ...inputSpecs(root)]) !== "",
 })
 
+export const stampAcross = (
+  start: Omit<Stamp, "hash">,
+  _end: Omit<Stamp, "hash">,
+): Omit<Stamp, "hash"> => start
+
 /** The map inputs of the checkout at `root` that differ between commits `a` and `b`; throws when the checkout has either commit missing. */
 export const inputsMoved = (root: string, a: string, b: string): Array<string> =>
   git(root, ["diff", "--name-only", a, b, "--", ...inputSpecs(root)])
