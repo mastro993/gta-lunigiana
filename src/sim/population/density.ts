@@ -85,6 +85,12 @@ export const EDGE_REACH = 60
  */
 export const PEOPLED = 6
 
+/** The residents within `EDGE_REACH` m of the midpoint of `edge`, as float32: what the build bakes and `residentsAlong` keeps. */
+const sumAround = (edge: number): number => {
+  const m = midpointOf(edge)
+  return Math.fround(residentsNear(m.x, m.y, EDGE_REACH))
+}
+
 /**
  * Per walk edge (`graph.walkEdges` order), the residents within `EDGE_REACH` m of its midpoint, as
  * float32, for the build to bake (`MAP.derived.residents`): what `residentsAlong` works out when asked.
@@ -92,10 +98,8 @@ export const PEOPLED = 6
 export const bakeResidents = (): Array<number> => {
   const out: Array<number> = Array.from({ length: graph.walkEdges.length })
   // Tile by tile (each edge's sum is its own): the build keeps only a few tiles in memory.
-  for (const k of byTile(out.length, (k) => midpointOf(graph.walkEdges[k]!))) {
-    const m = midpointOf(graph.walkEdges[k]!)
-    out[k] = Math.fround(residentsNear(m.x, m.y, EDGE_REACH))
-  }
+  for (const k of byTile(out.length, (k) => midpointOf(graph.walkEdges[k]!)))
+    out[k] = sumAround(graph.walkEdges[k]!)
   return out
 }
 
@@ -108,10 +112,7 @@ const edgeResidents = new Float32Array(graph.edgeCount).fill(-1)
  */
 export const residentsAlong = (edge: number): number => {
   if (!isWalkEdge(edge)) return 0
-  if (edgeResidents[edge]! < 0) {
-    const m = midpointOf(edge)
-    edgeResidents[edge] = residentsNear(m.x, m.y, EDGE_REACH)
-  }
+  if (edgeResidents[edge]! < 0) edgeResidents[edge] = sumAround(edge)
   return edgeResidents[edge]!
 }
 /** Lookups over the walk edges people walk: those with at least `PEOPLED` residents nearby. */

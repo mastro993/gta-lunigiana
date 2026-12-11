@@ -3,7 +3,7 @@
  * enough, and where a truck fits. It reads the terrain and the walls at the spot, so the build bakes
  * it into the spots for the whole map (`bakeParked`, `MAP.spawns.parked`), and `population/parked.ts`
  * works a parked car's rest out where it parks it, near the player (`restOn`); `bake.map-test.ts`
- * checks the baked ones are current (`bake.test.ts` those by Monzone) and `parked-rests.map-test.ts`
+ * checks the baked ones are current (`bake.test.ts` those by Monzone) and `population/__tests__/worked-out.map-test.ts`
  * that they equal `restOn`.
  *
  * @module parking

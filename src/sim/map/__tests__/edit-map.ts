@@ -74,7 +74,7 @@ export const notchMap = (): void =>
       outline: [L],
       spawns: {
         ...map.spawns,
-        parked: map.spawns.parked.filter(({ x, y }) => x <= 2000 || y <= 0),
+        parked: map.spawns.parked.filter(({ x, y }) => x < 2000 || y < 0),
       },
     }
   })

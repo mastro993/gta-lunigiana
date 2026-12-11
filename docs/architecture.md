@@ -137,7 +137,7 @@ the parked cars come from `Parking.seed`, so the fill replays with the seed.
 | 33 | `Perceive` | `systems/perceive.ts` | pedestrians take in this step's hits, crashes, horns and whistles, the vehicles on their level (the cars of trains among them), bodies and people around them and the level crossings closing (`rail/senses.ts`; held there as patiently as a driver), and set their moods; cries are `Cry` events; marks `Witness`es, lets go of a leader gone or dead |
 | 34 | `Startle` | `systems/fright.ts` | cats and pigs run from this step's crashes and struck bodies (`Cry`) |
 | 35 | `Respawn` | `systems/explosions.ts` | the dead player comes back on foot at the start after 4 s, on the ground there (`Footing`) |
-| 36 | `LeaveBehind` | `systems/reach.ts` | the people (the dead too) farther than `PEOPLE_BEYOND` (250 m) and the animals farther than `FROZEN_BEYOND` (500 m) from the player along either axis go, at the `applyDeferred` after `PopulateAnimals`: only a jump of the player (`Respawn`, `SetPlayer`) leaves anyone there, since `Populate` and `PopulateAnimals` despawn them beyond 140–180 m every 0.5 s; a walker's choice of its next edge reads the residents of edges up to about 300 m past its node, so people left 250–500 m out would read past the tiles in memory |
+| 36 | `LeaveBehind` | `systems/reach.ts` | the people (the dead too) farther than `PEOPLE_BEYOND` (250 m) and the animals farther than `FROZEN_BEYOND` (500 m) from the player along either axis go, at the `applyDeferred` after `PopulateAnimals`: only a jump of the player (`Respawn`, `SetPlayer`) leaves anyone there, bar the driver of a traffic wreck 250–320 m out, who goes on the step the wreck is abandoned, since `Populate` and `PopulateAnimals` despawn them beyond 140–180 m every 0.5 s; a walker's choice of its next edge reads the residents of edges up to about 300 m past its node, so people left 250–500 m out would read past the tiles in memory |
 | 37 | `Dispatch` | `rail/dispatch.ts` | removes AI trains run past their line's drawn run and makes that line's next train due after a layover, drawn from `RailRng`; turns round an AI train dwelling at its line's terminus with no call left ahead (writes its `TrainMotion` to face the other way and inserts its `TrainRun` with the new direction, its driver changing ends); removes a stolen train the player has left once all of it is out of view (`VIEW_REACH`), its line's next train then due after a layover; sends a due train in at the run-out's end once its braking distance ahead (`entryClear`) and its run-out are free of any train (another line's entering that step included) and no AI train of another line would run track they share the other way from it, on it or still ahead (`headOn`, a terminus line's train counting its whole run back) |
 | 38 | `Populate` | `systems/populate.ts` | every 0.5 s spawns (never within 15 m of a level crossing, nor while 210 vehicles stand) and despawns traffic and parties of people (the dead beyond 140 m, like the living), and removes destroyed vehicles once out of view (`VIEW_REACH`), parked cars' left to `PopulateParked` |
 | 39 | `PopulateAnimals` | `systems/populate-animals.ts` | every 0.5 s spawns and despawns the free animals |
@@ -390,14 +390,15 @@ heights (the tiles' lowest and highest nodes, `MAP.tiles`) and the bounds. `ORIG
 The tables a load would otherwise work out from the tiles' layers, which the game holds only near
 the player, are baked into the map files by the game's own code at build time
 ([map.md](map.md#the-global-file)): the lanes (`MAP.lanes`), the parked cars' rests
-(`MAP.spawns.parked`; the game reads only the Carabinieri's, and works the others out where a car
-is parked, see below), the water's beds (`Water.floor`, in the tiles with their water), the farms
+(`MAP.spawns.parked`; the game reads each spot's level bits and the Carabinieri's rests, and works
+the other rests out where a car is parked, see below), the water's beds (`Water.floor`, in the tiles with their water), the farms
 (`MAP.farms`) and the street lamps (`MAP.lamps`), each by its owner module's code
 (`src/tools/bake.ts` calls it, handing over the whole map's vectors joined from the tiles), and the
 place. So are what readers far from the player need of the vectors (`MAP.derived`): each level
 crossing's road line, each platform's rings and each station's building, which the railway and the
 trains' look-out read anywhere; the bells the audio hears all over the map (`bellsOf` in
-`src/tools/bells.ts`); the residents within 60 m of each walk edge; and each farm's centre.
+`src/tools/bells.ts`); and each farm's centre (the residents within 60 m of each walk edge are also
+baked, though the game works them out itself).
 Each bake is one entry of a registry: its landing in the map and its empty value in `BAKES`
 (`src/tools/bake-landings.ts`), its run under the same name in `bake.ts`
 ([map.md](map.md#pipeline)).

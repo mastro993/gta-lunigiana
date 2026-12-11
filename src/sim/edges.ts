@@ -85,9 +85,13 @@ export const edgeIndex = (
         let best = 0,
           distance = Number.MAX_VALUE
         const visit = (k: number) => {
-          if (keep !== undefined && !keep(edges[k]!)) return
           const d = distanceToEdge(edges[k]!, x, y)
-          if (d < distance || (d === distance && k < best)) [best, distance] = [k, d]
+          // `keep` last: it may work something out (`peopledIndex`), so only a nearer edge asks it.
+          if (
+            (d < distance || (d === distance && k < best)) &&
+            (keep === undefined || keep(edges[k]!))
+          )
+            [best, distance] = [k, d]
         }
         // An edge outside the box is farther than r: once one inside is within r, it is the nearest.
         for (let r = EDGE_CELL; r < 1e6; r *= 2) {

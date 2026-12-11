@@ -21,7 +21,9 @@ import {
   lanePoint,
   laneSide,
   nextTrafficEdge,
+  nextWalkEdge,
   roadOf,
+  WALK_AHEAD,
   walkSide,
 } from "../route.ts"
 import { Chassis, Time } from "../schema.ts"
@@ -186,8 +188,6 @@ test("a jump: the people and animals left beyond reach go at once, and nothing r
   }
 })
 
-/** How far down each way a walker at a junction looks, m (`WALK_AHEAD` in route.ts). */
-const WALK_AHEAD = 120
 /** How far from `a` along either axis `b` lies, m. */
 const apart = (a: Vec2.Vec2, b: Vec2.Vec2) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 /** The end of `edge` a walker leaves it by going `forward` or back. */
@@ -200,7 +200,7 @@ const endOf = (edge: number, forward: boolean) => (forward ? graph.edgeB(edge) :
  * (`wayAhead` in route.ts: the edges within `WALK_AHEAD` m of path, each read within `EDGE_REACH` m of its midpoint) reads a tile
  * that is not over the spot's step reach.
  */
-const stranded = (() => {
+const findStranded = () => {
   const reads = (edge: number, node: number, held: ReadonlySet<string>) => {
     const queue = [{ edge, from: node, gone: graph.edgeLength(edge) }],
       seen = new Set([edge])
@@ -242,7 +242,7 @@ const stranded = (() => {
       }
   }
   throw new Error("no walk node 300 to 500 m from a parked spot reads past its step reach")
-})()
+}
 
 /** Each step's number, as the clock counts it. */
 const StepNow = Game.Inspector(
@@ -254,7 +254,7 @@ const StepNow = Game.Inspector(
 // Regression: people left 250 to 500 m behind by a jump kept stepping, and a walker arriving at a node weighed the ways on
 // by the residents up to 300 m farther out, past the 600 m the host keeps in memory: "map tile i_j not loaded".
 test("a jump: a walker left 300 to 500 m behind, about to choose its next way, goes at once, so no tile past the step reach is read", () => {
-  const { spot, edge, forward, held } = stranded
+  const { spot, edge, forward, held } = findStranded()
   const lane = laneOf(edge, forward)
   // 0.32 m short of the lane's end: it arrives (within 0.3 m, `alongRoute`) a few steps after the jump's own, as it picks up its pace.
   const at = {
@@ -268,7 +268,7 @@ test("a jump: a walker left 300 to 500 m behind, about to choose its next way, g
     { mood: "walk", until: 0, fx: 0, fy: 0 },
   )
   const game = start([], [at, { peds: [walker] }], { alone: true })
-  // Populate's half-second sweep, which would take a walker this far out, is 30 steps off: the walker turns before it.
+  // Populate's half-second sweep (which would take a walker this far out, and spawns people round the player) is 30 steps off, and the memos are cold.
   assert.ok(game.runtime.inspect(StepNow) < 10)
   // The host holds the target's square and the old place's tiles for the jump's step, and lets the old ones go after it.
   game.runtime.send(SetPlayer, spot)
@@ -277,6 +277,11 @@ test("a jump: a walker left 300 to 500 m behind, about to choose its next way, g
     for (const { i, j } of MAP.tiles) if (!held.has(tileKey(i, j))) dropTile(tileKey(i, j))
     setTileSource(undefined)
     game.run(20)
+    // The geometry holds: choosing there reads past the tiles in memory (a throw keeps nothing in the memos, so they were cold).
+    assert.throws(
+      () => nextWalkEdge(endOf(edge, forward), edge, Random.make(1)),
+      /map tile .* not loaded/,
+    )
   } finally {
     setTileSource(tileFromDisk)
   }
