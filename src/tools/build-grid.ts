@@ -162,7 +162,7 @@ const spans = (wet: ReturnType<typeof segIndex<null>>, pts: ReadonlyArray<V>): b
  * but never the water itself: a wide stream's anywhere but at its culvert under at-grade track, and a narrow one's under a
  * road bridge's deck, between its ends, where no road stands on the ground (at grade it runs in the road's culvert; under the
  * rail the channel dips under the bed, channel.ts). An approach road's core reaches its full width past its end, under the bridge: at Pognana the SP41's filled a 2 m
- * stream's bed under its 12 m bridge to the deck, and the spate stood on it. But the ground past the end of a deck that
+ * stream's bed under its 12 m bridge to the deck, and the spate stood on it. But the ground a cell past the end of a deck that
  * spans a wide stream is the bank (`bankOf`): a deck shorter than its stream's band (the Gordana's 7 m, 4.5 m either side
  * of its line, under the track bridge 291684961 by Zeri, 8.5 m, one end 2 m off the line) stands on land at its ends,
  * where the approach's holds and cores write the deck's level, not the stream's.
@@ -191,9 +191,9 @@ export const wetOf = (
         b = pts[i + 1]!
       under.add(a.x, a.y, b.x, b.y, half, { first: i === 0, last: i + 2 === pts.length })
     }
-  // The ground past each end of a deck that spans a wide stream, a cell and the deck's half width round the end, on the side
-  // away from the deck.
-  const banks = segIndex<{ readonly ux: number; readonly uy: number }>()
+  // The ground past each end of a deck that spans a wide stream, a cell deep and a cell's half past the deck's edges: the
+  // apron its approach's holds and cores write at the deck's level. Further along the channel the water keeps its bed.
+  const banks = segIndex<{ readonly ux: number; readonly uy: number; readonly across: number }>()
   for (const { pts, half } of decks) {
     if (!spans(wet, pts)) continue
     for (const [end, next] of [
@@ -205,14 +205,17 @@ export const wetOf = (
         banks.add(end.x, end.y, end.x, end.y, half + cell, {
           ux: (end.x - next.x) / d,
           uy: (end.y - next.y) / d,
+          across: half + cell / 2,
         })
     }
   }
-  /** Past a spanning deck's end, on the bank. */
+  /** On the apron past a spanning deck's end. */
   const bankOf = (x: number, y: number) => {
     let hit = false
-    banks.within(x, y, ({ ax, ay, data }) => {
-      if ((x - ax) * data.ux + (y - ay) * data.uy >= 0) hit = true
+    banks.within(x, y, ({ ax, ay, data: { ux, uy, across } }) => {
+      const along = (x - ax) * ux + (y - ay) * uy
+      if (along >= 0 && along <= cell && Math.abs((y - ay) * ux - (x - ax) * uy) <= across)
+        hit = true
     })
     return hit
   }

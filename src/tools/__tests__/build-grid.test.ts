@@ -126,7 +126,8 @@ test("a wide stream's band yields past the ends of a deck spanning it, and nowhe
   ]
   const wet = wetOf([gordana], decks, 4)
   assert.equal(wet(0, -4), false, "past the end 2 m off the line, on the bank")
-  assert.equal(wet(1, -6), false, "within a cell of the end")
+  assert.equal(wet(1, -5.5), false, "within a cell of the end")
+  assert.equal(wet(8, -3), true, "the channel beside the end keeps its bed, past the deck's apron")
   assert.equal(wet(0, 1), true, "under the deck the bed is kept")
   assert.equal(wet(0, 4), true, "inside the band, still under the deck")
   assert.equal(wet(0, 8), false, "off the water")
