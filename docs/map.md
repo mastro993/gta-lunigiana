@@ -1115,13 +1115,13 @@ for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
   in Minucciano, the station and the rail to the Galleria del Lupacino), and two rectangles of
   Lucca's land the runbook's footprint critic added ([step 2](standards/map.md#2-scope)) so that no
   permanent edge cuts a village, the user's choice: x 5700…6700, y 2900…3900, so Pieve San Lorenzo,
-  Novella and Renzano stand whole, and x 10100…10600, y 4600…7800, so Magliano, Varliano and Montale do. Its
-  mask, a ring on 0.1 m, is the rectangles less Emilia-Romagna, which lies into them north-east of
-  Cima Belfiore: the regional border as OSM maps it (ways 783897858, 866778403 and 443598856,
-  `admin_level` 4) from (10100, 11909.4) on the east
-  side to (8939.6, 13000) on the north. Round the summit, whose peak node (577763720, at (9705.5,
-  12014.0)) OSM puts 3.6 m beyond the border, in Ventasso (the landmark point (9706, 12014), the
-  node to the metre, 4.1 m), the mask bends out to (9726, 12014), so the summit plays.
+  Novella and Renzano stand whole, and x 10100…10600, y 4600…7800, so Magliano, Varliano and Montale
+  do. Its mask, a ring on 0.1 m, is the rectangles less Emilia-Romagna, which lies into them
+  north-east of Cima Belfiore: the regional border as OSM maps it (ways 783897858, 866778403 and
+  443598856, `admin_level` 4) from (10100, 11909.4) on the east side to (8939.6, 13000) on the
+  north. Round the summit, whose peak node (577763720, at (9705.5, 12014.0)) OSM puts 3.6 m beyond
+  the border, in Ventasso (the landmark point (9706, 12014), the node to the metre, 4.1 m), the mask
+  bends out to (9726, 12014), so the summit plays.
 - **`fosdinovo`** ("Fosdinovo, the Bardine valley and the Apuan foothills", issue #18), west of
   lucido and south of Fivizzano's part (lat 44.1069–44.1968, lon 9.9862–10.0937): the
   rectangle x −11500…−2900, y −6100…3900 (8.6 × 10 km: Fosdinovo and its Castello Malaspina on
@@ -1132,12 +1132,12 @@ for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
   to (−4000, −5025.3), then east along the line 1 km beyond the extent's comuni to (−2900,
   −5324.9): their OSM boundaries (`admin_level` 8 relations Carrara 42819, Fosdinovo 42880,
   Castelnuovo Magra 42852, Luni 42833, Sarzana 42821, Fivizzano 42886, Aulla 42922 and Massa 42813),
-  buffered 1 km and simplified to 2 m. On that line alone,
-  the issue's mask, the runbook's footprint critic ([step 2](standards/map.md#2-scope)) found
-  Castelpoggio 89 m past the edge and the SP73 out 1,985 m and back, so the mask bends out east of
-  x −4000, the user's choice: Castelpoggio (node 579493397, 1.29 km into Carrara) plays whole and the SP73 leaves the
-  play area once, toward Gragnana. Castelnuovo Magra, Sarzana and Luni, in Liguria, play, as #12 has
-  landed (the user's choice).
+  buffered 1 km and simplified to 2 m. On that line alone, the issue's mask, the runbook's footprint
+  critic ([step 2](standards/map.md#2-scope)) found Castelpoggio 89 m past the edge and the SP73 out
+  1,985 m and back, so the mask bends out east of x −4000, the user's choice: Castelpoggio (node
+  579493397, 1.29 km into Carrara) plays whole and the SP73 leaves the play area once, toward
+  Gragnana. Castelnuovo Magra, Sarzana and Luni, in Liguria, play, as #12 has landed (the user's
+  choice).
 - **`aulla`** ("Aulla and the Magra–Aulella–Taverone confluence", issue #19), west of Fivizzano's
   part and north of Fosdinovo's and Sarzana's (lat 44.1968–44.2787, lon 9.8537–10.0637):
   the rectangle x −22100…−5300, y 3900…13000 (16.8 × 9.1 km: Aulla, rebuilt after the
@@ -5697,33 +5697,34 @@ global file. It writes `.research/map-preview.png` by default.
 The map grows one part at a time: issue #3 holds the extent and the order of the parts, and [the
 runbook](standards/map.md#new-map-part-or-biome) the steps each part follows. This section holds
 what those steps rest on and the tools they run. A part is a key in `PARTS` (`src/tools/region.ts`)
-with its rectangles in local metres, on 100 m multiples, and, where it plays less than them, a mask: one simple counter-clockwise
-ring on 0.1 m inside the rectangles, its edges and all it encloses, with no strip of play or of the
-ground beyond it narrower than 2.5 m between two edges, the truck's 2.45 m, since the outline walls
-both its sides (`checkMask` throws on any other when the region loads, naming the fault: a mask
-round a gap the rectangles leave fails too). The region's play area is the union of its parts'
-masks, or rectangles where a part has none, and its `bounds`, the built terrain, the box round every
-part's rectangles ([section 2](#2-projection-and-play-area-geometryts-play-areats)). Lunigiana's
-parts are `lucido`, with no mask, `fivizzano`, masked off Emilia-Romagna, `fosdinovo`, masked off
-Carrara's corner, `aulla`, masked off Liguria's Calice al Cornoviglio and Follo, `sarzana`, masked
-off La Spezia's and Lerici's suburbs and the Gulf of La Spezia, `bagnone`, masked off Emilia-Romagna
-beyond the ridge, `comano`, masked off Emilia-Romagna beyond the ridge too, with its bend at the
-Cerreto, `pontremoli`, with no mask, `coast`, masked to 1 km round its comuni with its sea, bent out
-once round the road loops within 150 m of its edge, and `cisa`, last in `PARTS`, masked off
-Emilia-Romagna beyond the ridge with its bends round the landmarks on the border, the Passo della
-Cisa's houses and its farm-track loops. Its sources are its manifest, `data/parts/<part>.json`:
-`pick-sheets` writes `ctr`, `pick-lidar` `lidar` and `dsm2021`, and the rest are written by hand,
-`dtm10` from the provinces the LiDAR's holes lie in and the older surveys from `rt-index`'s lists:
-`ctr2009` the 2009 sheets whose own mapped area (`AC_a`) meets the part, among the frames
-`pick-sheets` lists with no 2019 sheet, and `ctr10k` and `dbt2k` each section or comune by its
-archive's name with the MD5 and no extension, as `rt-index` found it (`S_249020_2010_6707_a797…`,
-`DBT2K_045014_PONTREMOLI_2010_2010_3003_21f4…`). List a 1:10 000 section only where nothing finer
-maps the part's buildings: its mapped area drops every OSM building in it, but only on the ground
-the listing part adds (its rectangles less every earlier part's, in `PARTS` order; `sectionReach` in
-`reach.ts`), never on an earlier part's: a section covers up to 40 km² of the parts beside it, and
-their OSM buildings stay (the user's choice on issue #24). A comune with two DBT surveys, one of
-2010–2013 and one of 1988–2006, lists the one that maps the part: `fetch-rt` pins a comune's layers
-by its ISTAT code alone, and `readManifest` refuses two of one comune.
+with its rectangles in local metres, on 100 m multiples, and, where it plays less than them, a mask:
+one simple counter-clockwise ring on 0.1 m inside the rectangles, its edges and all it encloses,
+with no strip of play or of the ground beyond it narrower than 2.5 m between two edges, the truck's
+2.45 m, since the outline walls both its sides (`checkMask` throws on any other when the region
+loads, naming the fault: a mask round a gap the rectangles leave fails too). The region's play area
+is the union of its parts' masks, or rectangles where a part has none, and its `bounds`, the built
+terrain, the box round every part's rectangles ([section
+2](#2-projection-and-play-area-geometryts-play-areats)). Lunigiana's parts are `lucido`, with no
+mask, `fivizzano`, masked off Emilia-Romagna, `fosdinovo`, masked off Carrara's corner, `aulla`,
+masked off Liguria's Calice al Cornoviglio and Follo, `sarzana`, masked off La Spezia's and Lerici's
+suburbs and the Gulf of La Spezia, `bagnone`, masked off Emilia-Romagna beyond the ridge, `comano`,
+masked off Emilia-Romagna beyond the ridge too, with its bend at the Cerreto, `pontremoli`, with no
+mask, `coast`, masked to 1 km round its comuni with its sea, bent out once round the road loops
+within 150 m of its edge, and `cisa`, last in `PARTS`, masked off Emilia-Romagna beyond the ridge
+with its bends round the landmarks on the border, the Passo della Cisa's houses and its farm-track
+loops. Its sources are its manifest, `data/parts/<part>.json`: `pick-sheets` writes `ctr`,
+`pick-lidar` `lidar` and `dsm2021`, and the rest are written by hand, `dtm10` from the provinces the
+LiDAR's holes lie in and the older surveys from `rt-index`'s lists: `ctr2009` the 2009 sheets whose
+own mapped area (`AC_a`) meets the part, among the frames `pick-sheets` lists with no 2019 sheet,
+and `ctr10k` and `dbt2k` each section or comune by its archive's name with the MD5 and no extension,
+as `rt-index` found it (`S_249020_2010_6707_a797…`, `DBT2K_045014_PONTREMOLI_2010_2010_3003_21f4…`).
+List a 1:10 000 section only where nothing finer maps the part's buildings: its mapped area drops
+every OSM building in it, but only on the ground the listing part adds (its rectangles less every
+earlier part's, in `PARTS` order; `sectionReach` in `reach.ts`), never on an earlier part's: a
+section covers up to 40 km² of the parts beside it, and their OSM buildings stay (the user's choice
+on issue #24). A comune with two DBT surveys, one of 2010–2013 and one of 1988–2006, lists the one
+that maps the part: `fetch-rt` pins a comune's layers by its ISTAT code alone, and `readManifest`
+refuses two of one comune.
 
 The runbook fetches a part's inputs in the order `fetch-lig`, `fetch-osm`, `fetch-rt` ([its step
 3](standards/map.md#3-data-coverage)), as `fetch-rt` reads what the other two write. Liguria's
@@ -5983,13 +5984,14 @@ harmless. `pnpm fetch-rt <part>` adds the cells the part's tiles need to a file 
 `rt/ucs/<part>.json.gz`. A part that grows the region's box grows the cells the earlier parts' tiles
 need too: each earlier part whose tiles it reaches takes the tiles they add in its manifest, and its
 fetches write those cells alone ([the runbook's step 3](standards/map.md#3-data-coverage)). The
-build names a tile whose file lacks a cell the box needs, so a fetch left out fails it. The part tools above work on those cells: `rt-index` asks over the box
-round them, `pick-lidar` replays the mosaic on them after the cells held and the earlier parts'
-tiles, and `coverage` reads the chain's sources from the part's tiles' files. The build works a tile
-at a time since issue #7 ([Pipeline](#pipeline)). Regione Liguria's inputs are a part's already
-(`data/raw/lig/<part>/`, `fetch-lig <part>`), its DTM cropped a tile at a time round the cells the
-part's tiles need in the region's box (`dtmTiles`, issue #20), never round the part's rectangles,
-whose crop leaves the cells past its tiles' edges to Emilia-Romagna's junk ([section
+build names a tile whose file lacks a cell the box needs, so a fetch left out fails it. The part
+tools above work on those cells: `rt-index` asks over the box round them, `pick-lidar` replays the
+mosaic on them after the cells held and the earlier parts' tiles, and `coverage` reads the chain's
+sources from the part's tiles' files. The build works a tile at a time since issue #7
+([Pipeline](#pipeline)). Regione Liguria's inputs are a part's already (`data/raw/lig/<part>/`,
+`fetch-lig <part>`), its DTM cropped a tile at a time round the cells the part's tiles need in the
+region's box (`dtmTiles`, issue #20), never round the part's rectangles, whose crop leaves the cells
+past its tiles' edges to Emilia-Romagna's junk ([section
 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)).
 
 A part's new inputs are pinned like any other, by `pnpm pin-raw` once they are final, and the lock
