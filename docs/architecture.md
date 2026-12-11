@@ -320,9 +320,11 @@ only where the map has any: Lunigiana's three, Zum Zeri's), the tile list, the c
 tables baked from the tiles' layers ([map.md](map.md#map-files)), and no vector geometry. Its JSON
 line holds all but the bulk arrays and tables, which follow it as packed sections of whole numbers:
 the coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and
-walk sets, the lanes (indices into the line's table of their distinct values), the walk edges'
-residents (their float32 bits), and the parked spots (decimetres, milliradians, flags and their
-rests' doubles as int32 words), the farms, their centres and the lamps. `decodeMap`
+walk sets, the lanes (indices into the line's table of their distinct values) and the parked
+spots (decimetres, milliradians and flags: the models each spot stands level for, and a truck's).
+The farms and the lamps are in the tiles that hold them ([A tile](map.md#a-tile)); the walk
+edges' residents, the parked cars' rests and the farms' centres are in no file, as the game works
+them out where it reads them. `decodeMap`
 (`src/sim/map/format/global-file.ts`) hands them back as plain arrays and objects, every value the
 double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), the lanes
 apart: they stay the indices the file holds, a `Uint8Array` per model (a `Uint16Array` past 256

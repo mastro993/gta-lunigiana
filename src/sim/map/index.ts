@@ -401,7 +401,7 @@ export interface MonzoneMap {
     readonly parked: ReadonlyArray<ParkedSpot>
     /**
      * The two spots nearest the Carabinieri station where a Carabinieri car stands level, with their
-     * rests, as the parked bake chose them (`pickCarabinieri` in ./carabinieri.ts): their cars are
+     * rests, as the parked bake chose them (`pickCarabinieri` in ./parked-spots.ts): their cars are
      * placed at setup and park nowhere else. None where the play area leaves the station out.
      */
     readonly carabinieri: ReadonlyArray<CarabinieriSpot>

@@ -359,7 +359,7 @@ stages were sped up (lucido's files the same, byte for byte), and that evening, 
   and once with all the others added before it, and both listings of a spot round the start hold the
   same car on seeds 1–6.
 - **What else moves**: in lucido's rectangle the 3x's terrain, its land cover more than 50 m in
-  from the edge and the lamps, water beds and parked spots' rests it bakes are those of lucido alone
+  from the edge and the lamps, water beds and parked spots' levels it bakes are those of lucido alone
   (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`); the place, the catchments, what
   lucido's edge cuts and the walkers' residents near it differ ([What growing a region
   changes](map-parts.md#what-growing-a-region-changes)).
@@ -6504,13 +6504,13 @@ tile](#a-tile)):
 A section with no stride holds each value itself, zigzag-coded. The graph's integers take 4 bytes:
 on Lunigiana neighbouring coordinates lie up to 212,969 dm apart, too far for 2. A zigzag-coded
 byte holds lane indices below 128 only, so they take 2 bytes (0.8 KB more gzipped than 1 on
-Lunigiana), and a stride on the residents could overflow on negative values. A double that is no
-whole number of a unit (a rest, a farm's centre, a lamp's numbers) travels as its two int32 words,
+Lunigiana), and a stride on a section of values of either sign could overflow. A double that is no
+whole number of a unit (a lamp's numbers) travels as its two int32 words,
 big-endian, every value's high word and then every value's low word, so like bytes sit together,
 with no stride, which would overflow across a change of sign; −0 is written as 0, as JSON wrote
 it. Decoding gives plain arrays and objects, as `JSON.parse` did, each value the same double (a
 coordinate's decimetres over 10, a parked spot's angle its milliradians over 1000, a lane its
-table's double, a resident its float32, a double its words) and each object's keys in the bake's
+table's double, a double its words) and each object's keys in the bake's
 order, every array of its own length (a pushed one keeps up to half its length again spare). So
 nothing the sim reads moved: every value decoded from the version-7 build is the version-6
 build's to the bit, keys in the same order, on Lunigiana, Cesena, the L and the coast, global file
@@ -6641,7 +6641,7 @@ build hash rewrites the line alone. Every vector coordinate the build writes is 
 decimetres (all 8,619,730 of Lunigiana's, Cesena's, the L's and the coast's tiles on 2026-11-21,
 `pts`, rings and the water's alike), so each decodes as the double JSON gave, and the build
 throws on one that is not. They take 4 bytes, from the same point as the walls: a feature lies
-whole in every tile it comes near, so a forest's rings reach kilometres past it. The farms' and the lamps' numbers are doubles that are no whole number of a unit, so they travel as their two int32 words (`toWords`, `fromWords` in `baked-tables.ts`), big-endian, every value's high word and then every value's low word, so like bytes sit together, with no stride, which would overflow across a change of sign; −0 is written as 0, as JSON wrote it. As text they were
+whole in every tile it comes near, so a forest's rings reach kilometres past it. The lamps' numbers are doubles that are no whole number of a unit (a farm is its building's index, an int32, and a flags byte), so they travel as their two int32 words (`toWords`, `fromWords` in `baked-tables.ts`), big-endian, every value's high word and then every value's low word, so like bytes sit together, with no stride, which would overflow across a change of sign; −0 is written as 0, as JSON wrote it. As text they were
 most of each line: on Lunigiana the move took the tiles from 63.6 to 52.0 MB gzipped (−18 %), the
 largest from −7_2's 648,583 B to −8_2's 499,103 B (−7_2 488,678 B), the four start tiles from
 2,101,479 to 1,745,880 B and the longest line from −7_2's 1,128,944 B to −10_4's 332,048 B;
@@ -7112,21 +7112,20 @@ approach's deck end shut to the ground beside it, but for the steps' bridge 7178
 
 `global-file.test.ts` in `src/sim/map/format/__tests__/` round-trips a small global file through
 `encodeMap` and `decodeMap` (a newline inside a name, the coarse grid, and the graph, the lanes,
-their float noise and their models' order kept and a model with no lanes, and the residents, to the
-bit, the line holding their counts and the lanes' table; the parked spots, a spot with no rest and
-a truck's among them, the farms, their centres and the lamps to the bit, −0 read back as 0, keys in
-the bake's order, and a spot's flags read against the models the line lists, in whatever order),
-and `tile-file.test.ts` a tile through `encodeTile` and `decodeTile` (negative values, the widest
-deltas, an empty section, walls with and without a level, the vectors' keys in their order, a
-building's holes and an area's rings kilometres past the tile, the line holding each xy array's
-vertex count), `decodeTileVectors` over the line and the coordinates alone, and `relineTile`
+their float noise and their models' order kept and a model with no lanes, to the bit, the line
+holding their counts and the lanes' table; the parked spots, a truck's among them, to the bit, keys
+in the bake's order, the Carabinieri's cars staying on the line, and a spot's flags read against
+the models the line lists, in whatever order), and `tile-file.test.ts` a tile through `encodeTile`
+and `decodeTile` (negative values, the widest deltas, an empty section, walls with and without a
+level, the vectors' keys in their order, a building's holes and an area's rings kilometres past
+the tile, the line holding each xy array's vertex count, the farms and the lamps with their ids to
+the bit, keys in the bake's order), `decodeTileVectors` over the line and the coordinates alone, and `relineTile`
 setting the vectors (its line and coordinates written again) or the hash alone as `encodeTile`
 packs them; they check that a file of another version, a value too far for its section, a level
 for every wall but one, a wall or tree id short of its count, a tile whose sections do not end
 with the file, a graph, parked spot or vector coordinate off the decimetre, an xy array of an odd
-length, a parked spot's angle off the milliradian, a rest out of the models' order, a rest, farm
-centre or lamp value that is not finite, a lamp of another kind, a resident that is not a float32
-or more than 32,768 lane values throws; `stale-map.test.ts` that the game refuses a global file
+length, a parked spot's angle off the milliradian, a level bit no model has, a lamp value that is
+not finite, a lamp of another kind or more than 32,768 lane values throws; `stale-map.test.ts` that the game refuses a global file
 without the play area's outline. `anchor.test.ts` rewrites Lunigiana's
 global file to start its heightmap a tile east and north of its anchor, which the file then names,
 and checks that `heightAt`, `terrainZ` and `coverAt` answer to the bit as on Lunigiana itself (read

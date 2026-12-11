@@ -310,7 +310,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   from and the walls a body meets, and a seeded game round the earlier parts plays out anew
   ([Where state lives](../architecture.md#where-state-lives)).
   `x3-region.map-test.ts` checks the terrain, the land cover, and the lamps, water beds and parked
-  spots' rests on the 3x test region against lucido alone (`lunigiana-lucido`, as the shipped map
+  spots' levels on the 3x test region against lucido alone (`lunigiana-lucido`, as the shipped map
   is no longer lucido). What the grown box alone does change (the place, the catchments, the
   tiles' `zmin` and `zmax`, the walls near the old edge, the buildings, areas and farms across it,
   and the residents of the walk edges near it: on the 3x, 13 of lucido's, their midpoints up to
@@ -319,7 +319,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - A part's own data moves more, near it, since roads, rail and rivers are carved and fitted whole:
   the place and the catchments; terrain nodes within a few hundred metres of the seams, and along a
   line the seams no longer cut only where its refitted z moves (the line made whole is profiled
-  again, and the ground its core holds follows its new z), with the lamps and parked spots' rests
+  again, and the ground its core holds follows its new z), with the lamps and parked spots' levels
   there; land-cover cells, parked spots, their flags and the lanes by the seams; the district discs
   of the villages by the seams, as each building goes to the nearest place node in play within 600 m
   (`REACH` in `districts.ts`), a town's within 1200 m (`TOWN_REACH`: Aulla's disc renamed 643
