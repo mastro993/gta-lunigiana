@@ -16,9 +16,11 @@ Carabinieri cars. The spots within 300 m of the start get the cars the spots' ha
 ([Parked cars](#parked-cars)), with a Panda reserved within 25 m of the Cesena start:
 9 cars for seed 1 in Lunigiana, in view as well as out of it, which the title card hides coming.
 Each car stands settled on its springs with the ground's slope. Settling reads the terrain at the
-spot, and a truck's clearance the walls, so the build works both out for every model on every spot
-(`bakeParked` in `src/sim/parking.ts`) and the map file keeps, per spot, each model's rest where it
-stands level and whether a truck fits (`MAP.spawns.parked`), which `SpawnWorld` reads. Then the first
+spot (`restOn` in `src/sim/parking.ts`, run where the car is parked, the tiles round the player
+being in memory), and a truck's clearance the walls, so the build works out for every model on
+every spot where it stands level and whether a truck fits (`bakeParked`) and the map file keeps
+them (`MAP.spawns.parked`); `SpawnWorld` reads the Carabinieri's rests from it, whose ground is not
+in memory wherever the player is, and works the others out. Then the first
 fill puts the people and animals around the start out at once ([The first fill](#the-first-fill)),
 and each line's first train stands at its station nearest the start ([Trains](#trains)). The world's
 `Rng` makes every other choice but the trains' (`RailRng`), so `?seed=N` replays the same start. The
@@ -312,8 +314,9 @@ game reads the map only round the player, where the browser keeps its tiles
 - **Trains** are never frozen: their lines are global data, so they run their whole line wherever
   the player is.
 - **People and animals** never get that far: `Populate` and `PopulateAnimals` despawn them beyond
-  140–180 m. After a jump (coming back at the start, a dev teleport) those left more than 500 m away
-  go at once (`LeaveBehind`).
+  140–180 m. After a jump (coming back at the start, a dev teleport) the people left more than 250 m
+  away and the animals left more than 500 m away go at once (`LeaveBehind`): a walker that far out
+  would choose its next edge by the residents up to 300 m past it, past the tiles in memory.
 
 ### Handling
 
@@ -1115,8 +1118,9 @@ points of its centre round (−8910, −3090) (2026-11-07).
   `EDGE_REACH` = 60 m) never gets one: a lone house or two, the woods and the fields stay empty.
   53,475 of the map's 218,613 walk edges are peopled with Sarzana's part (2026-11-22; 23,664 of
   135,674 with Aulla's, 11,337 of 87,868 with Fosdinovo's, 7,877 of 61,091 before it).
-  Those sums read buildings all over the map, so the build works them out (`bakeResidents`) and
-  the map keeps one per walk edge (`MAP.derived.residents`).
+  A sum reads the buildings round the edge, so the game works it out the first time the edge is
+  asked and keeps it (`residentsAlong`); the build still bakes one per walk edge
+  (`MAP.derived.residents`) and a map check proves the two equal.
 - The leader stands on a verge at a random point along the edge, never inside a building (where a
   verge runs into houses that crowd the road) and clear of walk walls and the water's edge; 4
   spots are tried a party.
@@ -2168,7 +2172,8 @@ speed along the contact.
 | `src/sim/systems/populate-animals.ts` | `ANIMALS` (each kind's share, reach, cap and despawn), the spawn bands and spots |
 | `src/sim/population/parked.ts` | the most vehicles that are not traffic (`PARKED`), the parked cars' bands (`PARKING`: fill 90–300 m, gone beyond 400 m), each map's share of spots with a car (`SHARE`), the truck and Ape rolls (`TRUCK`, `APE`), how far a car may stand off its spot and still be as parked (`ON_SPOT`) |
 | `src/sim/systems/populate-parked.ts` | `ROOM`, how near a person or an animal a car is not brought out |
-| `src/sim/parking.ts` | `TILT_LIMIT`, the steepest tilt a parked car stands at; baked into the map, so run `pnpm map` after a change |
+| `src/sim/parking.ts` | `TILT_LIMIT`, the steepest tilt a parked car stands at; baked into the map for the level bits and the Carabinieri's rests, so run `pnpm map` after a change |
+| `src/sim/systems/reach.ts` | `PEOPLE_BEYOND` (how far from the player a jump leaves people: 250 m) |
 | `src/sim/map/tiles.ts` | `FROZEN_BEYOND` (how far from the player a vehicle still steps), `STEP_REACH` (the square of tiles the host keeps for a step) |
 | `src/sim/rail/models.ts` | `TRAINS`: the ATR 220's cars, bogies, mass, power, resistance, brakes and engines; `MOVING`, the speed over which a train counts as moving |
 | `src/sim/rail/lines.ts` | `DRAWN_RUN`, `runOut`, `CHORD`, `STOP_REACH` |
