@@ -21,7 +21,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
 1. **Opening round.**
    1. Read the part's issue with its comments: `gh issue view <N> --comments`. Done when you have read the body and every comment.
    2. Read each item against the decisions settled since the issue was written: [docs/standards/map.md](../../../docs/standards/map.md), [docs/adr/](../../../docs/adr/) and [docs/map.md](../../../docs/map.md). A part issue can predate a decision that overrides it. Done when each item is marked as standing or as overridden, with the decision that overrides it.
-   3. Ask the user every open product question in one round, before the first fetch. Name each conflict step 1.2 found. Ask map-change's step 3 questions in the same round: leave to commit locally on the part's branch and its streams' branches as each change is ready, and whether to run `pnpm pin-raw` once the part's inputs are final. If the part needs a tool that is missing, name the issue that adds it and ask before you build it. Done when the user has answered every question.
+   3. Ask the user every open product question in one round, before the first fetch. Name each conflict step 1.2 found. Ask map-change's step 3 questions in the same round: leave to commit locally on the part's branch and its streams' branches as each change is ready, and whether to run `pnpm pin-raw` once the part's inputs are final. A part needs that leave: its streams branch from a commit, step 10.1 brings in `origin/main`, and only a clean stamp shows step 10.2 whether that update moved a map input. If the user declines it, stop the part and tell them why. If the part needs a tool that is missing, name the issue that adds it and ask before you build it. Done when the user has answered every question and given the leave to commit.
    4. Keep the before, as map-change's step 2 says, before step 2.1 edits `PARTS`. Done when that step is done.
    5. Shoot the before at each seam the issue draws and at the issue's spots, on the dev server, as [playtest.md](../../../docs/standards/playtest.md) says: `pnpm playtest shots <url> .research/<part>/shots-before <name>:<x>,<y> … map`. Done when the folder holds a shot of each spot and of the full map.
 
@@ -40,7 +40,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
    7. Fetch the part's inputs in the order [Adding a part](../../../docs/map-parts.md#adding-a-part) gives and explains: `pnpm fetch-lig <part>` when its tiles hold Liguria's ground, then `pnpm fetch-osm <part>`, then `pnpm fetch-rt <part>`. Done when each has exited 0.
    8. Run `pnpm coverage <part>`. Done when it writes `.research/<part>/coverage.md`, the PR's table.
 
-4. **Streams.** If the part splits into streams, set them up as [streams.md](streams.md) says. Streams branch from a commit, so they need step 1.3's leave to commit. Done when each stream's worktree is ready, or the part runs as one stream.
+4. **Streams.** If the part splits into streams, set them up as [streams.md](streams.md) says. Done when each stream's worktree is ready, or the part runs as one stream.
 
 5. **Implement.** Make each change through map-change's steps 4 to 8: commit, build each map once, diff, look and check.
    1. In map-change's step 6, the moves the part means are the ones [its own data makes](../../../docs/standards/map.md#map-checks-for-a-part), and those of a rule fixed in step 5.2, on the maps the part leaves alone too ([Map checks for a part](../../../docs/standards/map.md#map-checks-for-a-part)). Done when each move `pnpm map-diff` prints is one of them, or a bug you have fixed.
@@ -62,7 +62,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
 
 10. **PR.**
     1. Bring the branch up to `origin/main`: rebase it before its first push, and merge `origin/main` into it after. Done when `git rev-list --count HEAD..origin/main` prints 0 after `git fetch origin`.
-    2. Run map-change's step 2 check. If it prints `inputs moved` for a map, the update moved a map input: build and check again through map-change's steps 5 and 8, then measure again as step 7.2 says. Done when the check prints `good` for each map, or `dirty` without step 1.3's leave to commit, and `pnpm check` has exited 0 on those builds.
+    2. Run map-change's step 2 check. If it prints `inputs moved` for a map, the update moved a map input: build and check again through map-change's steps 5 and 8, then measure again as step 7.2 says. Done when the check prints `good` for each map and `pnpm check` has exited 0 on those builds.
     3. Run map-change's step 9: pin the inputs as the user agreed in step 1.3, and fill in the headroom line. Done as that step says.
     4. When the user asks for the PR, open it from `.github/pull_request_template.md` with what the [PR](../../../docs/standards/map.md#new-map-part-or-biome) rule lists. Done when the body holds each item of the rule.
     5. Read the Pullfrog bot's review on the PR, and fix each finding that holds. Done when CI is green and each finding that holds is fixed.
