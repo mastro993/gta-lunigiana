@@ -20,6 +20,10 @@ _Avoid_: target, destination, slot
 The files whose change can move a built map: the raw lock, the parts' manifests, the package manifest and lock, and every file the build imports (`mapInputs` in `src/tools/map-key.ts`). CI's map cache key hashes them; the map stamp asks git whether they changed.
 _Avoid_: map sources (the surveys and OSM in `data/raw`), dependencies
 
+**Map change**:
+A change to a map input, which can move what a built map holds. Its rules are in [Every map change](docs/standards/map.md#every-map-change), its steps in the `map-change` skill ([.claude/skills/map-change/SKILL.md](.claude/skills/map-change/SKILL.md)).
+_Avoid_: map update, map edit (the built files are never edited by hand)
+
 **Map stamp**:
 The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes, untracked files included, or `data/raw` did not hold what the lock pins, at the build's start or end, or HEAD moved while it ran), and the build hash. It says whether a kept or copied map is the one a commit builds.
 _Avoid_: BUILT_FROM, build info, map version (the format version); not the build hash stamped into each `.bin` file (`stampMap` in `stamp-map.ts`)

@@ -7,84 +7,52 @@ never compares a change's map with the map before it, so these runs are yours.
 
 ## Every map change
 
-- Run `pnpm map` once. CI builds the maps on x64 and again on arm64 (the `reproducible` job),
-  and its `check` job compares the two builds' hashes. Build twice locally only for a change to
-  ordering: a `Map` or `Set` walk, a sort's ties, parallel work. Then the two builds print the same
-  build hash, and the gunzipped files are byte-identical (`for f in src/sim/map/monzone.bin
-  src/sim/map/monzone/*.bin; do gunzip -c $f; done | shasum`). Keep the build before in your own
-  worktree, not a folder other streams share (`mkdir -p .research/before && cp -R
-  src/sim/map/monzone.bin src/sim/map/monzone .research/before/`, its map stamp
-  `monzone/stamp.json` with it), before you change any map input: a build after that is stamped
-  dirty, or on a commit of yours. `pnpm map-diff .research/before/monzone.bin
-  src/sim/map/monzone.bin` says what a change moved. Its first two lines are the two maps' stamps:
-  the before's names your base commit with inputs that match it, or the diff also counts what
-  other commits moved (parts #19–#21 lost hours to such a before). When a change may move only
-  some categories, name them: `pnpm map-diff … --except trees` still prints the trees'
-  differences but exits 0 only when nothing else differs (a reorder of the walls or the trees
-  counts as a difference: the physics resolves contacts in wall order). It
-  compares maps of any size: the flat lists (walls, trees, graph nodes and edges, traffic and walk
-  sets) and the trees' ids on a spot go through a hash index in typed arrays
-  (`src/tools/tuple-index.ts`), as a JS `Map` holds at most 2^24 = 16,777,216 entries, fewer than
-  Lunigiana's trees (`map-diff-dense.long-test.ts` holds 2^24 + 2000 trees).
-  Buildings that differ only in their id print as one `ids:` line under buildings, and a farm on
-  one is no difference: a survey's ids encode its source and section (`survey-ids.ts`), so a change
-  to that encoding shows as that line alone, which `--except buildings` accepts. A change to the
-  file format (`MAP_VERSION` in `src/sim/map/format/sections.ts`) rewrites the reader of the version
-  before (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
+The rules a change to a map input meets. The map inputs follow the build's imports (`mapInputs` in
+`src/tools/map-key.ts`), so the bakes' code in `src/sim` and `src/render` and the full map's look
+(`src/render/map-style.ts`) are map inputs too. The [map-change
+skill](../../.claude/skills/map-change/SKILL.md) holds the steps: the build before, one build of
+each map, `pnpm map-diff`, the checks and the PR's headroom line.
+
+- **Determinism**: one local build of each map is enough, as CI's `reproducible` job builds the
+  maps again on arm64 and its `check` job compares the two builds' hashes. A change to ordering (a
+  `Map` or `Set` walk, a sort's ties, parallel work) also shows two local builds byte-identical.
+- **Format version**: a change to the file format (`MAP_VERSION` in
+  `src/sim/map/format/sections.ts`) rewrites the reader of the version before
+  (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
   version before that: no build of it is left to compare. Today it reads version 6 as one of 7. A
-  change to the shape of a baked table's
-  entry (a mouth's new kind, or a field added, renamed or removed) is such a change, since a build
-  before it would be read wrong; a change to which entries the bake gives, in the same shape, is a
-  rebuild (`pnpm maps`) alone (the user's answer to issue #111's seventh question). The parked
-  spots, the farms and the lamps travel field by field in the global file's sections, so a field
-  added to one is such a change too: it fails to compile until `PARKED_FIELDS`, `FARM_FLAGS` or
-  `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on
-  a parked spot with a key `PARKED_FIELDS` lacks, which the file would drop.
-- Run `pnpm test:map` (or `pnpm check`) on the rebuilt map: the checks over every tile and feature
-  of the map live there, not in `pnpm test`, and so does the test region's (the L:
-  `pnpm maps` builds it into `test-maps/`; without it its checks are skipped, but fail in CI,
-  which builds it).
-- Draw the changed area with `node src/tools/preview-map.ts` (a top-down PNG in `.research/`) and
-  look at it.
-- A rebuilt map shifts pinned positions: test coordinates, bot waypoints and screenshot spots.
-  Find them again by geometry. A test reads what a new part changes (the tiles, the box, the
-  outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out) from `PARTS`
-  and the region's geometry, or asserts the rule it guards, never a literal a part must re-pin; a
-  literal stays only where a part's change is to be looked at first (the tunnels' counts).
-- Place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths, district discs) on
-  orthophotos and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's
-  mean ground (the Bardine's, the Bardinello's, the Osca's, the Penolo's, the Amola's and, above y
-  26000, the Verde's, the Magra's and the Magriola's in `water-sizes.ts`) or on the km of
-  watercourse draining into it (the Taverone's, where a mean ground parts no branch from the other),
-  takes the ways either side of its threshold, the nearest on each branch it cuts, into a widths
-  test of `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a rebuild
-  or a new extract that moves a way across it (the Bardinello's gorge pair sits 1.3 and 1.7 m from
-  its 267 m).
-- `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it. Fetch again
-  (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to change the
-  inputs on purpose: OSM returns current edits, so the map moves. Then run `pnpm pin-raw` and
-  commit the lock, or CI's `pnpm fetch-raw` fails. `pnpm pin-raw` publishes the files as release
-  assets of the public repository. So ask the user once per part, in the opening round, whether to
-  pin its inputs when they are final. Ask once at the start of any other change of the inputs. That
-  answer covers each `pnpm pin-raw` the part or change runs. A contributor without write
-  access runs the same `pnpm pin-raw`, which pins to their fork; the Mirror raw inputs workflow
-  copies those files into this repository's releases on merge (`pnpm mirror-raw`).
-- A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
-  lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
-  tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
-  `cesena-bake.map-test.ts` (`pnpm test:map`) fail until each is baked again, and `bake.test.ts`
-  and `cesena-bake.test.ts` (`pnpm test`) already for the parked spots, water beds and farms within
-  1 km of Monzone station and of Cesena's start. Some of that code is render code: the mouths'
-  portals and head walls take their shape from `src/render/mouths/shapes.ts`, their room from
-  `src/render/mouths/clear.ts`, the tunnels' lines and the houses over them from
-  `src/render/mouths/tunnel-lines.ts` and the bore's size from `src/render/bores.ts`
-  (`src/render/mouths/__tests__/mouths.test.ts` bakes four tunnels' mouths again in
-  `pnpm test`). A change to the full map's look
-  (`src/render/map-style.ts`, the palette, `src/tools/overview.ts`) likewise needs the maps built
-  again: `overview.map-test.ts` fails on a stale overview.
-- Docs state rules, limits and their reasons. A figure measured on one build (a size, count, peak,
-  time or hash) goes in the PR body; a limit's own check holds its number.
+  change to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or
+  removed) is such a change, since a build before it would be read wrong; a change to which entries
+  the bake gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
+  #111's seventh question). The parked spots, the farms and the lamps travel field by field in the
+  global file's sections, so a field added to one is such a change too: it fails to compile until
+  `PARKED_FIELDS`, `FARM_FLAGS` or `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it
+  its place, and the build throws on a parked spot with a key `PARKED_FIELDS` lacks, which the file
+  would drop.
+- **Pinned positions**: a rebuilt map shifts pinned positions: test coordinates, bot waypoints and
+  screenshot spots. Find them again by geometry. A test reads what a new part changes (the tiles,
+  the box, the outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out)
+  from `PARTS` and the region's geometry, or asserts the rule it guards, never a literal a part must
+  re-pin; a literal stays only where a part's change is to be looked at first (the tunnels' counts).
+- **Hand tables**: place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths,
+  district discs) on orthophotos and OSM nodes, with a comment saying how. A width by reach, a
+  threshold on a way's mean ground (the Bardine's, the Bardinello's, the Osca's, the Penolo's, the
+  Amola's and, above y 26000, the Verde's, the Magra's and the Magriola's in `water-sizes.ts`) or on
+  the km of watercourse draining into it (the Taverone's, where a mean ground parts no branch from
+  the other), takes the ways either side of its threshold, the nearest on each branch it cuts, into
+  a widths test of `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a
+  rebuild or a new extract that moves a way across it (the Bardinello's gorge pair sits 1.3 and 1.7
+  m from its 267 m).
+- **Raw inputs**: `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it.
+  Fetch again (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to
+  change the inputs on purpose: OSM returns current edits, so the map moves. `pnpm pin-raw`
+  publishes the files as release assets of the public repository, so ask the user once per part, in
+  the opening round, whether to pin its inputs when they are final. Ask once at the start of any
+  other change of the inputs. That answer covers each `pnpm pin-raw` the part or change runs. The
+  README's [Rebuilding the map](../../README.md#rebuilding-the-map) gives the steps to change an
+  input, a contributor's pin to their fork among them.
+- **Figures**: docs state rules, limits and their reasons. A figure measured on one build (a size,
+  count, peak, time or hash) goes in the PR body; a limit's own check holds its number.
 
 ## Data sources and requests
 
