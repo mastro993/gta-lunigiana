@@ -143,6 +143,10 @@ How many and which, the rules the tables below hold:
 ## Design
 
 See [ADR 0007](../adr/0007-lanes-per-lane-class.md) and [ADR 0008](../adr/0008-traffic-demand.md).
+[ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md) amends the parked rests
+below: the map stores none, a parked model stands on its own `settle`, and the build keeps per
+parkable class only whether it stands level on a spot, so the rests' map test (check 7's second
+half) is not needed.
 
 - **Lane classes.** A model's lanes come from its **lane class**: a footprint and the road policy
   that goes with it (which road classes it may use, whether it keeps to loops because it never
