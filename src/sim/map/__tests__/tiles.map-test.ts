@@ -22,7 +22,7 @@ const tiles = new Map(KEYS.map((key) => [key, decodeTile(tileFromDisk(key))]))
 /** The bounds' tile range (`tileRange`): the listed tiles and the notch's of an L. */
 const RANGE = tileRange(MAP.bounds)
 
-test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file (Lunigiana's 369 of the bounds' 546: 177 notches)", () => {
+test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file (Lunigiana's 419 of the bounds' 650: 231 notches)", () => {
   const box: Array<string> = []
   for (let j = RANGE.j0; j <= RANGE.j1; j++)
     for (let i = RANGE.i0; i <= RANGE.i1; i++) box.push(tileKey(i, j))
@@ -40,10 +40,12 @@ test("the tiles are the region's, those its parts' rectangles meet, listed south
   // j −5 tiles i −5…−3 and the three rows below) lowers the box's bottom from j −5 to j −8: 314
   // listed. The Cisa's rectangle (x −28800…−9000, y 26000…35000: i −15…−5 by j 13…17) lists 11
   // columns by 5 rows, 55 more and none already listed (Pontremoli's top edge is the Cisa's south
-  // edge, y 26000): 369 listed. It moves the box's west edge from i −13 to −15 and its top from j 12
-  // to 17, 21 columns by 26 rows, so that 177 stay unlisted, by row: j −8…−6 15 each, j −5 11,
-  // j −4…0 6 each, j 1…4 3 each, j 5 and 6 2 each, j 7…11 3 each, j 12 10, j 13…17 10 each
-  assert.deepEqual([KEYS.length, box.length], [369, 546], "today's Lunigiana")
+  // edge, y 26000): 369 listed. Zeri's rectangle (x −36300…−24700, y 13400…28200: i −19…−13 by j
+  // 6…14, 7 columns by 9 rows, 63 tiles) lists 50 more: the 13 it shares with Pontremoli's (i −13
+  // by j 6…12, 7) and the Cisa's (i −15…−13 by j 13 and 14, 6): 419 listed. It moves the box's
+  // west edge from i −15 to −19, 25 columns by 26 rows, so that 231 stay unlisted, by row: j −8…−6 19 each, j −5 15, j −4…0 10 each, j 1…4 7
+  // each, j 5 6, j 6 none, j 7…11 1 each, j 12 8, j 13 and 14 10 each, j 15…17 14 each
+  assert.deepEqual([KEYS.length, box.length], [419, 650], "today's Lunigiana")
   // the notches' tiles have no file
   for (const key of box)
     assert.equal(

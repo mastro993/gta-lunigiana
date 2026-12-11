@@ -253,6 +253,11 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     /^ {2}changed poi 11 "Bar": name "Bar" -> "Caffè"$/,
   ],
   [
+    "lifts",
+    { lifts: [{ id: 7, kind: "chair_lift", pts: [0, 0, 100, 0], stations: [true, true] }] },
+    /^ {2}added lift 7$/,
+  ],
+  [
     "districts",
     { districts: [{ ...MAP.districts[0]!, r: 40 }] },
     /^ {2}changed district "Monzone": r 30 -> 40$/,

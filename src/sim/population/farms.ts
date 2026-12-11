@@ -25,13 +25,14 @@ const PEN_KINDS: ReadonlySet<string> = new Set(["barn", "shed", "farm_auxiliary"
 const OPEN: ReadonlySet<Cover> = new Set([
   "meadow",
   "grassland",
+  "piste",
   "farmland",
   "farmyard",
   "vineyard",
   "olive",
 ])
 /** Where cows graze: open land but the farmyard, the vineyards and the olive groves. */
-const PASTURE: ReadonlySet<Cover> = new Set(["meadow", "grassland", "farmland"])
+const PASTURE: ReadonlySet<Cover> = new Set(["meadow", "grassland", "piste", "farmland"])
 /** A place with fewer residents than this within `RURAL_REACH` m is rural: cows and pigs are kept only there (TUNED). */
 export const RURAL = 60
 /** The reach of the residents count that tells rural from village, m. */
@@ -163,7 +164,7 @@ export const openGround = (x: number, y: number): boolean =>
   OPEN.has(coverAt(x, y)) && slopeAt(x, y) <= STEEPEST && !indoors(x, y)
 
 /**
- * Whether (x, y) is a pasture for a herd: meadow, grassland or farmland, not too steep, `PASTURE_ROOM` clear of buildings
+ * Whether (x, y) is a pasture for a herd: meadow, grassland, a ski piste or farmland, not too steep, `PASTURE_ROOM` clear of buildings
  * and roads, near a rural farm.
  */
 export const pasture = (x: number, y: number): boolean => {

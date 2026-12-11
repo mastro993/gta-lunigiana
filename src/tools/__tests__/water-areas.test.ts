@@ -245,6 +245,15 @@ test("water areas: a lake takes the median of the LiDAR inside it, no higher tha
   // 1,602 m, 4.1 m under the LiDAR's flat surface, issue #22).
   const under = waterAreas([{ kind: "lake", rings: [LAKE], level: 90 }], [], [], dem)
   assert.equal(under.areas[0]!.level, 94, "OSM's ele under its spill")
+  // Regression: an `ele` over every node of the lake raised its shore to it round water the LiDAR
+  // reads flat far under it (Lago Peloso's 1,244 m over the 1,240.2 m it reads, Lago Grande's 1,550
+  // m over its 1,522.3 m, issue #26). The island's 99 m is the highest node inside the lake: an `ele`
+  // up to it stands, over it the terrain's level does.
+  const over = (level: number) =>
+    waterAreas([{ kind: "lake", rings: [LAKE], level }], [], [], dem).areas[0]!.level
+  assert.equal(over(99), 99, "OSM's ele at the highest node inside the lake")
+  assert.equal(over(99.1), 94, "OSM's ele over every node inside the lake")
+  assert.equal(over(130), 94, "OSM's ele a long way over them")
   assert.deepEqual(
     areas.map((a) => [a.kind, a.level, a.waters]),
     [

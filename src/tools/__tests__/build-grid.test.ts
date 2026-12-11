@@ -89,3 +89,50 @@ test("a wide stream's bed is kept from the claims but at its culvert under at-gr
   // Any other shared vertex (a junction) leaves the bed kept.
   assert.equal(wetOf([stream("7401235721")], [], 4)(50, 0), true)
 })
+
+// Regression: the track bridge 291684961 by Zeri (8.5 m) spans the Torrente Gordana, which the build sizes 7 m (a band of
+// 4.5 m either side of its line), so its south end stands inside the wet band, 2 m off the line. The band kept the
+// claims off the ground its path's mouth hold and its approach hold at the deck's level, and the wheels of a car set out
+// onto the deck fell 4 m down the bank. The ground past the end of a deck that spans a wide stream is the bank, not the water.
+test("a wide stream's band yields past the ends of a deck spanning it, and nowhere else", () => {
+  const gordana: WaterF = {
+    id: 3,
+    kind: "stream",
+    w: 7,
+    bed: 7,
+    depth: 2.5,
+    pts: [
+      { x: -100, y: 0 },
+      { x: 100, y: 0 },
+    ],
+    from: 0,
+  }
+  // A deck along x = 0 from y = -2 to y = 6.5 over it; and one along y = 3 beside it, not crossing, from x = 20 to x = 60.
+  const decks = [
+    {
+      pts: [
+        { x: 0, y: -2 },
+        { x: 0, y: 6.5 },
+      ],
+      half: 2.5,
+    },
+    {
+      pts: [
+        { x: 20, y: 3 },
+        { x: 60, y: 3 },
+      ],
+      half: 2.5,
+    },
+  ]
+  const wet = wetOf([gordana], decks, 4)
+  assert.equal(wet(0, -4), false, "past the end 2 m off the line, on the bank")
+  assert.equal(wet(1, -5.5), false, "within a cell of the end")
+  assert.equal(wet(8, -3), true, "the channel beside the end keeps its bed, past the deck's apron")
+  assert.equal(wet(0, 1), true, "under the deck the bed is kept")
+  assert.equal(wet(0, 4), true, "inside the band, still under the deck")
+  assert.equal(wet(0, 8), false, "off the water")
+  assert.equal(wet(30, -3), true, "the band beside the deck")
+  assert.equal(wet(-30, 0), true, "far from it")
+  assert.equal(wet(18, 3), true, "past the end of a deck running beside the stream, not across it")
+  assert.equal(wet(62, 3), true)
+})
