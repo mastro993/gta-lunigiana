@@ -188,8 +188,16 @@ test("a span running along a chunk's edge keeps both its ropes", () => {
   assert.equal(rope, whole.buried.position.length)
 })
 
-test("the map's lifts are one global piece each, a map with none has none", () => {
-  assert.equal(liftPieces().length, (MAP.lifts ?? []).length)
+test("the map's lifts are one piece each: Zum Zeri's platter, chair lift and magic carpet", () => {
+  assert.deepEqual(
+    (MAP.lifts ?? []).map((l) => [l.id, l.kind]),
+    [
+      [49049395, "platter"],
+      [49049396, "chair_lift"],
+      [325060822, "magic_carpet"],
+    ],
+  )
+  assert.equal(liftPieces().length, 3)
 })
 
 test("a rope's clearance is its least height over the ground under it: negative where a rise crosses the line", () => {
