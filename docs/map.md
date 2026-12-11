@@ -549,7 +549,11 @@ grid held deflated while the catchments run.
     unmapped. A sheet with no garages or road
     surfaces has no `AGE` or `AVI` layer, and one that maps no building has no `AED`: 24E41, whose
     mapped area is a 0.16 km² square of Fivizzano's mountains (x 7751…8158, y 8612…9018), where the
-    map holds no building of any source.
+    map holds no building of any source. The build reads every sheet in `data/raw/rt/ctr`, whatever
+    parts the region lists (`ctrRecords`), each cut to the terrain's box (`TERRAIN_BOX`). So the
+    sheets another part fetched there add their asphalt road surfaces as `paved` areas beyond the
+    play area: a region built without a part whose sheets lie in the folder still holds that part's
+    road surfaces inside its box.
   - **The CTR 1:2000 of 2009** (adapter (b), `readOldCtr`), flown in August 2009 for the Carrara and
     Massa side: the old schema, `AE_a` (buildings, `Codice` the same codes as 2019's, `Quota_gr` the
     eave), `ML_l` (man-made lines, among them the ruins, code 0205), `AV_a` (road surfaces: 0101
@@ -3026,7 +3030,7 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   passes under everything: the 3.2 km of the line's tunnel from Equi Terme to Argigliano run under
   the streams on the hillside. The rail's output keeps the profile samples where its elevation
   bends by more than 0.03 m (roads: 0.25 m), so the line drawn and driven follows the grid it was
-  written into: 823 vertices, 19.0 KB of the JSON line (223 vertices before the CTR).
+  written into.
 - **Twin tracks** (`rail-twins.ts`, issue #19): two tracks side by side stand on one formation. The
   rail is profiled a chain at a time, each track of a double line its own chain, so each was fitted
   apart from the other: north of Aulla the Pontremolese's two, 3.9–5.6 m apart, stood 1.5 m apart in
@@ -4271,7 +4275,7 @@ counter-clockwise, holes clockwise.
 | `districts` | `name`, `x`, `y`, `r` |
 | `graph` | how many values each of `xy`, `edges`, `traffic` and `walk` holds; the node coordinates (flat x, y), the edges (flat `a, b, roadIndex` triples) and the traffic and walk edge indices are sections (below) |
 | `walls` | `reach` (how far any wall sticks out of its midpoint along either axis, 33 m: the 64 m outline walls), `lattice` (each wall kind's and the trees' broad-phase corner, below) and `counts` (`walk`, `drive`) |
-| `vectors` | how the vectors are cut into the tiles: `halo` (32 m, `HALO`: each feature lies whole in every tile it comes that near), `counts` (how many roads, buildings, water pieces, areas and barriers the whole map has, which a feature's index runs up to: 15,782, 77,427, 5,527, 35,629 and 498 on Lunigiana, 2026-11-21) and `lattice`, the corners of the broad phases that answer a box query over the tiles in the whole map's order, where the whole map's broad phase put them: the buildings' (the lowest corner of any building's box) and the rivers' sound's (the lowest water vertex) |
+| `vectors` | how the vectors are cut into the tiles: `halo` (32 m, `HALO`: each feature lies whole in every tile it comes that near), `counts` (how many roads, buildings, water pieces, areas and barriers the whole map has, which a feature's index runs up to) and `lattice`, the corners of the broad phases that answer a box query over the tiles in the whole map's order, where the whole map's broad phase put them: the buildings' (the lowest corner of any building's box) and the rivers' sound's (the lowest water vertex) |
 | `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, rest, truck? }` decoded, `rest` per vehicle model that stands within 15° of level there its settled `[z, pitch, roll]`, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, rests, models }`: how many spots and rests there are and the vehicle models a spot's flags name bit by bit, in the order its `rest` lists them (`VEHICLE_MODELS` when it was built, so the file does not depend on that list's order); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311), whose two nearest level spots the game parks their cars on |
 | `lanes` | baked: per vehicle model, each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the model may not drive it; the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each model's lanes in the order the decoded map lists the models; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per model, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
 | `farms` | baked: `{ building, rural, pen }` per farm decoded (`building` indexes the whole map's buildings, the index the tiles' buildings carry; its centre is in `derived.farms`), which sections hold; the line holds how many there are |
@@ -5534,8 +5538,7 @@ after 2 s; `manifest.test.ts` pins `lucido`'s sheets, LiDAR tiles
 or DBT, and reads a manifest
 written before the newer lists as listing none of them, and refuses one listing Minucciano's two
 DBT surveys but reads one of them alone; `fetch-rt.test.ts` runs `fetch-rt` and checks that it
-refuses a stage for the coast test region and any test region with
-nothing of its own, before any request; `pick-sheets.test.ts`, `pick-lidar.test.ts` and
+refuses a test region with no terrain of its own, the L, before any request; `pick-sheets.test.ts`, `pick-lidar.test.ts` and
 `pick-diff.test.ts` check the area rule, first wins, the holes and the surface model's elements over
 them on synthetic grids, and `pick-lidar`'s mask against `tileCrop`'s seeded crop on an L's tiles
 (a cell is left to the replay exactly where the crop leaves it to the LiDAR, the notch out though
