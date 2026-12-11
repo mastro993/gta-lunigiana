@@ -10,7 +10,8 @@
  */
 import { loadFailed, loading, step } from "./hud/title.ts"
 import { mapForSearch } from "./maps.ts"
-import { provideMap } from "./sim/map/source.ts"
+import { provideDecodedMap } from "./sim/map/source.ts"
+import { drive, yielded } from "./slices.ts"
 import { fetchFile, gunzipped, NEAR } from "./stream.ts"
 
 /**
@@ -50,6 +51,21 @@ const download = async (
   return Promise.all(responses.map((response) => gunzipped(response, count)))
 }
 
+/** What the game builds from the global file alone, evaluated or built before the tiles are in (in this order). */
+const untiled: ReadonlyArray<() => Promise<unknown>> = [
+  () => import("./sim/edges.ts"),
+  () => import("./sim/route.ts"),
+  () => import("./sim/rail/lines.ts"),
+  () => import("./sim/rail/crossings.ts"),
+  () => import("./sim/rail/roads.ts"),
+  async () => (await import("./sim/population/farms.ts")).readyPastures(),
+  // Which tiles each chunk of the world reads, planned in slices for the `World` main.ts makes.
+  async () => {
+    const { chunkTilesSteps, providePlan } = await import("./render/chunk-tiles.ts")
+    providePlan(await drive(chunkTilesSteps()))
+  },
+]
+
 try {
   const map = mapForSearch(location.search)
   document.title = `Grand Theft Auto: ${map.name}`
@@ -68,11 +84,13 @@ try {
   }
   loading(document, "Downloading map", 0)
   const [global] = await download([map.url], "Downloading map", 0, GLOBAL)
-  provideMap(global!)
+  // The global file decodes in slices, a section at a time, before anything imports the map.
+  await step(document, "Decoding map", GLOBAL)
+  const { decodeMapSteps } = await import("./sim/map/format/global-file.ts")
+  provideDecodedMap(await drive(decodeMapSteps(global!)))
   // Each import evaluates only what the earlier ones left: the global map, then the traffic lanes
   // every vehicle model can use while the tiles round the start download (the lanes read no tile),
   // then those tiles (every one the first steps and the first view read), then the rest of the game.
-  await step(document, "Decoding map", GLOBAL)
   const { MAP } = await import("./sim/map/index.ts")
   const { provideTile, tilesOver } = await import("./sim/map/tiles.ts")
   const { x, y } = MAP.spawns.player
@@ -81,7 +99,11 @@ try {
   // Rejected later than it fails when the lanes are slower: awaited below, where it throws.
   downloading.catch(() => undefined)
   await step(document, "Planning traffic", GLOBAL)
-  await import("./sim/route.ts")
+  // What reads no tile is built while they download, each in a task of its own.
+  for (const build of untiled) {
+    await build()
+    await yielded()
+  }
   const tiles = await downloading
   await step(document, "Decoding terrain", DOWNLOAD)
   for (const tile of tiles) provideTile(tile)

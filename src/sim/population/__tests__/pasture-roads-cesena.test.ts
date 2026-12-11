@@ -7,7 +7,7 @@ import { Keyboard } from "@typeonce/ritmo-browser"
 import { makeRuntime, setup } from "../../index.ts"
 import { graph, MAP } from "../../map/index.ts"
 import { bindings, Game, KeyboardInput } from "../../schema.ts"
-import { pasture } from "../farms.ts"
+import { pasture, readyPastures } from "../farms.ts"
 
 // This process loads Cesena, picked on its first line.
 
@@ -24,7 +24,7 @@ const nodeReads = (run: () => void): number => {
   return reads
 }
 
-test("a start that is not rural builds the pastures' road index in setup, not in the first rural step of play", () => {
+test("the host's `readyPastures` builds the pastures' road index, so the first rural step of play does not", () => {
   const made = makeRuntime({
     seed: 1,
     services: Game.Runtime.services(
@@ -33,12 +33,13 @@ test("a start that is not rural builds the pastures' road index in setup, not in
   })
   assert.ok(made.ok)
   assert.ok(made.value.tick(setup).ok)
+  readyPastures()
   const { x, y } = MAP.spawns.player
   const ask = () => {
     for (let dx = -1500; dx <= 1500; dx += 25)
       for (let dy = -1500; dy <= 1500; dy += 25) pasture(x + dx, y + dy)
   }
-  // The same asks twice: the first pays for the index too if setup left it out, the second cannot.
+  // The same asks twice: the first pays for the index too if `readyPastures` left it out, the second cannot.
   const first = nodeReads(ask),
     second = nodeReads(ask)
   assert.ok(second > 0, "the asks reach the road index")

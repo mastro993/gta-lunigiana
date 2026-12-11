@@ -121,7 +121,7 @@ const roads = () =>
     ),
   ))
 
-/** Builds the road index `pasture` reads now, so that no step of play pays for it: `FillAnimals` calls it in setup, whatever the start. */
+/** Builds the road index `pasture` reads now, so that no step of play pays for it: the browser host calls it while the start's tiles download (`src/boot.ts`). */
 export const readyPastures = (): void => {
   roads()
 }

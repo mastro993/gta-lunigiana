@@ -258,13 +258,17 @@ export const staticGrid = (
     row = (y: number) => Math.floor((y - oy) / cellSize) - r0
   const cols = col(x1) + 1,
     rows = row(y1) + 1
-  // `boxes` is passed, not captured: the query below shares this scope, and would keep it alive.
-  const cells = (box: Float64Array, item: number, each: (cell: number) => void) => {
-    const k = 4 * item
-    for (let r = row(box[k + 1]!), r1 = row(box[k + 3]!); r <= r1; r++)
-      for (let c = col(box[k]!), c1 = col(box[k + 2]!); c <= c1; c++) each(r * cols + c)
-  }
-  const { held, before, starts, items } = cellIndex(count, cols * rows, boxes, cells)
+  const { held, before, starts, items } = cellIndex(
+    count,
+    cols,
+    rows,
+    boxes,
+    ox,
+    oy,
+    cellSize,
+    c0,
+    r0,
+  )
   // seen[item] === query marks an item already visited by this query (items spanning several cells).
   const seen = new Int32Array(count)
   let query = 0
@@ -309,22 +313,36 @@ const heldBelow = (word: number, bit: number): number => {
 }
 
 /**
- * `staticGrid`'s cells as a compact index of `count` items over `cellCount` cells (`cells` calls
- * `each` with every cell item `i`'s box covers): a bit per cell, set when it holds an item (`held`,
- * 32 cells a word), per word the held cells before it (`before`), and the held cells' lists alone, in
- * cell order: the n-th held cell's items are `items[starts[n]] … items[starts[n + 1] − 1]`, by index.
- * A list start for every cell, empty or not, took 4 bytes a cell: 4.8 MB a grid over Lunigiana's box
- * at 32 m cells, most of them empty, 54 MB over the game's grids with Pontremoli's part.
+ * `staticGrid`'s cells as a compact index of `count` items over `cols` × `rows` cells (item `i`'s box, at `boxes[4i]`, covers the
+ * cells from its lowest corner's to its highest's on the lattice at (`ox`, `oy`) of `cellSize` m cells, counted from cell
+ * (`c0`, `r0`)): a bit per cell, set when it holds an item (`held`, 32 cells a word), per word the held cells before it
+ * (`before`), and the held cells' lists alone, in cell order: the n-th held cell's items are `items[starts[n]] … items[starts[n +
+ * 1] − 1]`, by index. A list start for every cell, empty or not, took 4 bytes a cell: 4.8 MB a grid over Lunigiana's box at 32 m
+ * cells, most of them empty, 54 MB over the game's grids with Pontremoli's part. The cell loops are written out in both passes,
+ * not a callback per cell: a call a cell, in code not yet compiled (the browser's start), cost half of a grid's build.
  */
 const cellIndex = (
   count: number,
-  cellCount: number,
+  cols: number,
+  rows: number,
   boxes: Float64Array,
-  cells: (box: Float64Array, item: number, each: (cell: number) => void) => void,
+  ox: number,
+  oy: number,
+  cellSize: number,
+  c0: number,
+  r0: number,
 ) => {
+  const cellCount = cols * rows
   // Cell k's count at k + 1, then summed: where its list starts, then the fill's cursor.
   const at = new Int32Array(cellCount + 1)
-  for (let i = 0; i < count; i++) cells(boxes, i, (k) => at[k + 1]!++)
+  for (let i = 0; i < count; i++) {
+    const k = 4 * i,
+      cLo = Math.floor((boxes[k]! - ox) / cellSize) - c0,
+      cHi = Math.floor((boxes[k + 2]! - ox) / cellSize) - c0,
+      rHi = Math.floor((boxes[k + 3]! - oy) / cellSize) - r0
+    for (let r = Math.floor((boxes[k + 1]! - oy) / cellSize) - r0; r <= rHi; r++)
+      for (let c = cLo; c <= cHi; c++) at[r * cols + c + 1]!++
+  }
   const held = new Int32Array((cellCount + 31) >>> 5),
     before = new Int32Array(held.length)
   let lists = 0,
@@ -349,7 +367,14 @@ const cellIndex = (
     for (let bits = held[w]!; bits !== 0; bits &= bits - 1)
       starts[++n] = at[32 * w + 31 - Math.clz32(bits & -bits) + 1]!
   const items = new Int32Array(at[cellCount]!)
-  for (let i = 0; i < count; i++) cells(boxes, i, (k) => (items[at[k]!++] = i))
+  for (let i = 0; i < count; i++) {
+    const k = 4 * i,
+      cLo = Math.floor((boxes[k]! - ox) / cellSize) - c0,
+      cHi = Math.floor((boxes[k + 2]! - ox) / cellSize) - c0,
+      rHi = Math.floor((boxes[k + 3]! - oy) / cellSize) - r0
+    for (let r = Math.floor((boxes[k + 1]! - oy) / cellSize) - r0; r <= rHi; r++)
+      for (let c = cLo; c <= cHi; c++) items[at[r * cols + c]!++] = i
+  }
   return { held, before, starts, items }
 }
 

@@ -89,6 +89,7 @@ import {
 } from "./sim/map/tiles.ts"
 import { DAY, daysFromCivil, utcFromRome } from "./sim/sky/calendar.ts"
 import { LOOK_AHEAD, QUARTER } from "./sim/view.ts"
+import { yielded } from "./slices.ts"
 import { makeTileStream } from "./stream.ts"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")
@@ -115,7 +116,10 @@ const start = utcFromRome(
 )
 const world = new World(scene, crownsOn(start))
 // The tiles boot.ts handed over cover the start; from here on the stream brings them in round the player and the view.
-for (const key of residentTiles()) world.tileProvided(key)
+for (const key of residentTiles()) {
+  world.tileProvided(key)
+  await yielded()
+}
 const stream = makeTileStream({
   url: mapForSearch(location.search).tileUrl,
   over: tilesOver,
@@ -135,6 +139,8 @@ const view = new PixelView(renderer)
 const reach = () => Math.hypot(view.view.x, view.view.y) / 2 / WIDEST_ZOOM
 /** Milliseconds per frame spent building chunks (at least one chunk is built when any is missing). */
 const STREAM_BUDGET_MS = 4
+/** Milliseconds of chunks built between two pauses while the first view is made (the start's tasks stay short). */
+const FIRST_VIEW_SLICE_MS = 40
 // The page's box, not the window: a phone held upright lays the page out sideways (hud.css).
 const resize = () =>
   view.resize(document.body.clientWidth, document.body.clientHeight, devicePixelRatio)
@@ -156,6 +162,8 @@ const onDpr = () => {
 }
 dpr.addEventListener("change", onDpr, { once: true })
 
+// Each piece of the start below is a task of its own: the runtime's making and setup are over 100 ms apiece on a phone.
+await yielded()
 const keyboard = Keyboard.actions(window, bindings)
 const pad = document.documentElement.classList.contains("touch")
   ? makeTouchControls(document, canvas)
@@ -173,6 +181,7 @@ const speaker = makeSpeaker(
   { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots,
 )
 const director = makeDirector(speaker)
+await yielded()
 const made = makeRuntime({
   // `?seed=123` replays a world; otherwise every load is a new one.
   seed:
@@ -197,6 +206,7 @@ const made = makeRuntime({
 })
 if (!made.ok) throw new Error(`runtime: ${JSON.stringify(made.error)}`)
 const runtime = made.value
+await yielded()
 const ready = runtime.tick(setup)
 if (!ready.ok) throw new Error(`setup: ${JSON.stringify(ready.error)}`)
 // The game clock stands still behind the title card (the traffic and the people move on), so the game starts at 08:00 when the
@@ -233,13 +243,11 @@ if (!listening.ok) throw new Error(`audio: ${JSON.stringify(listening.error)}`)
 await step(document, "Building the first view", 0.97)
 // Build everything the first frame shows now, so nothing pops in at the start.
 const spawn = runtime.inspect(PlayerView)
-if (spawn !== undefined)
-  world.update(
-    new Vector3(spawn.pose.x, yOf(spawn.z), -spawn.pose.y),
-    spawn.turns * QUARTER,
-    reach(),
-    Infinity,
-  )
+if (spawn !== undefined) {
+  const at = new Vector3(spawn.pose.x, yOf(spawn.z), -spawn.pose.y)
+  // A slice of chunks at a time, nearest first as one pass would, until none is missing.
+  while (world.update(at, spawn.turns * QUARTER, reach(), FIRST_VIEW_SLICE_MS) > 0) await yielded()
+}
 
 const camera = { x: 0, y: 0, elevation: 0, placed: false, zoom: 8 }
 /** The camera trails the player by at most about 26 m (its lead and its easing); farther than this (m) the player jumped. */
@@ -298,7 +306,13 @@ const draw = (frame: FixedLoop.Frame, player: PlayerViewModel | undefined): void
 const warm = standIns()
 view.compile(scene, warm.group)
 warm.dispose()
-draw({ elapsedSeconds: 0, fixedSteps: 0, alpha: 0, droppedSeconds: 0 }, runtime.inspect(PlayerView))
+// The render schedule's first run makes a node for every actor in view: a task of its own, before the frame it belongs to.
+await yielded()
+const first = { elapsedSeconds: 0, fixedSteps: 0, alpha: 0, droppedSeconds: 0 }
+const rendered = runtime.tick(render, audio)
+if (!rendered.ok) throw new Error(`render: ${JSON.stringify(rendered.error)}`)
+await yielded()
+draw(first, runtime.inspect(PlayerView))
 // Keys pressed while loading arrive during the steps: drop their presses (held keys stay held).
 controls.snapshot()
 /**

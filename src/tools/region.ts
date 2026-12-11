@@ -260,7 +260,7 @@ export const tilesOf = (rects: ReadonlyArray<Rect>): Region["tiles"] => {
   return tiles.sort((a, b) => a.j - b.j || a.i - b.i)
 }
 
-/** A region of `parts` with its tree lattice at `anchor`, each mask checked, its bounds the box round every rectangle. */
+/** A region of `parts` with its tree lattice at `anchor`, its bounds the box round every rectangle. The masks are checked where one is built (`REGION`, and the test of every region's). */
 const regionOf = (
   {
     key,
@@ -277,7 +277,6 @@ const regionOf = (
   parts: ReadonlyArray<Part>,
   anchor: Region["anchor"],
 ): Region => {
-  for (const part of parts) checkMask(part)
   const rects = parts.flatMap((p) => p.rects)
   const [minX, minY, maxX, maxY] = rectsBox(rects)
   return {
@@ -644,6 +643,8 @@ export const osmFiles = (region: Region): Array<string> =>
 
 /** Build region for this Node invocation, fixed before the geometry modules load. */
 export const REGION = regionFromArgs(globalThis.process?.argv?.slice(2) ?? [])
+// A tool fails here on a bad mask. The game (no `process`) takes the masks as data: checking them cost the phone 215 ms of every load.
+if (globalThis.process !== undefined) for (const part of REGION.parts) checkMask(part)
 
 /** Every part in Lunigiana's frame, each once (`lunigiana-lucido` shares lucido): its own, then its test regions'. */
 const LUNIGIANA_PARTS = [...new Set([...PARTS, ...TEST_REGIONS.flatMap((r) => r.parts)])]

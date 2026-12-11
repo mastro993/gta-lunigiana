@@ -10,6 +10,7 @@
  *
  * @module render/chunk-tiles
  */
+import { finished } from "../sim/map/format/sections.ts"
 import { MAP } from "../sim/map/index.ts"
 import { tileKey } from "../sim/map/kinds.ts"
 import { tilesOver } from "../sim/map/tiles.ts"
@@ -25,7 +26,7 @@ import { boxOver, type Piece } from "./geometry.ts"
 const REACH = 50
 
 /** Every chunk's and every tile's part in the streaming plan (`chunkTiles`); tiles are indices into `MAP.tiles`. */
-interface ChunkTiles {
+export interface ChunkTiles {
   /** Each tile's key, by index. */
   readonly keys: ReadonlyArray<string>
   /** Each tile's index, by key. */
@@ -91,8 +92,14 @@ const needsBox = (
   return box
 }
 
-/** The part every chunk and tile plays in streaming the static world; it reads no tile. */
-export const chunkTiles = (): ChunkTiles => {
+/** How many chunks `chunkTilesSteps` plans between two of its yields. */
+const PLANNED_PER_STEP = 64
+
+/**
+ * The part every chunk and tile plays in streaming the static world; it reads no tile. It yields every `PLANNED_PER_STEP` chunks,
+ * so that the browser host can plan it in slices while the start's tiles download (`providePlan`).
+ */
+export function* chunkTilesSteps(): Generator<void, ChunkTiles> {
   const keys = MAP.tiles.map(({ i, j }) => tileKey(i, j)),
     index = new Map(keys.map((key, t) => [key, t]))
   // Most chunks read the same few lists: one array per distinct list.
@@ -124,6 +131,7 @@ export const chunkTiles = (): ChunkTiles => {
       key,
       terrain[key]!.map((t) => MAP.tiles[t]!),
     )
+    if (key % PLANNED_PER_STEP === PLANNED_PER_STEP - 1) yield
   }
   const tileBoxes = new Float32Array(keys.length * 6)
   for (const [t, chunks] of owned.entries()) {
@@ -144,4 +152,22 @@ export const chunkTiles = (): ChunkTiles => {
     tileBoxes,
     needs: (key, entries, piece) => over(...needsBox(key, entries, piece)),
   }
+}
+
+/** The part every chunk and tile plays in streaming the static world, planned in one go; it reads no tile. */
+export const chunkTiles = (): ChunkTiles => finished(chunkTilesSteps())
+
+/** The plan the host made in slices, until `World` takes it. */
+let provided: ChunkTiles | undefined
+
+/** Hands over a plan (`chunkTilesSteps` run to its end) for the next `World` to use in place of planning its own. */
+export const providePlan = (plan: ChunkTiles): void => {
+  provided = plan
+}
+
+/** The plan the host handed over, for the one `World` that takes it (released here), else a plan of its own. */
+export const takePlan = (): ChunkTiles => {
+  const plan = provided ?? chunkTiles()
+  provided = undefined
+  return plan
 }

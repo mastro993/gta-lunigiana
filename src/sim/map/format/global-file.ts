@@ -17,8 +17,9 @@ import type { Coarse, MonzoneMap } from "../index.ts"
 import { type LaneSlots, newSlots } from "../lane-table.ts"
 import { flagsOf, PARKED_FIELDS, parkedOf } from "./baked-tables.ts"
 import {
-  decodeFile,
+  decodeFileSteps,
   encodeFile,
+  finished,
   fromRowDeltas,
   type Layout,
   MAP_VERSION,
@@ -247,12 +248,15 @@ export const mapFrom = (line: MonzoneMapJson, values: GlobalValues): MonzoneMap 
   },
 })
 
-/** The global map from its gunzipped file. */
-export const decodeMap = (file: Uint8Array): MonzoneMap => {
-  const { line, values } = decodeFile<MonzoneMapJson, typeof GLOBAL_LAYOUT>(
+/** The global map from its gunzipped file, yielding after its line and after each section (`decodeFileSteps`), the last step building the map. */
+export function* decodeMapSteps(file: Uint8Array): Generator<void, MonzoneMap> {
+  const { line, values } = yield* decodeFileSteps<MonzoneMapJson, typeof GLOBAL_LAYOUT>(
     file,
     GLOBAL_LAYOUT,
     "the global map file",
   )
   return mapFrom(line, values)
 }
+
+/** The global map from its gunzipped file. */
+export const decodeMap = (file: Uint8Array): MonzoneMap => finished(decodeMapSteps(file))
