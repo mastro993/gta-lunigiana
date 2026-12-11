@@ -3036,7 +3036,7 @@ Bagnone's, 452.6 before Sarzana's):
 
     | OSM way | stations | 2021, m | 2023, m | kept, m |
     |---|--:|--:|--:|--:|
-    | 49049390 | 142 | 8.7 | 10.2 | 9 |
+    | 49049390 | 142 | 8.7 | 10.2 | 8 (legs below) |
     | 49049391 | 80 | 12.0 | 17.4 | 15 |
     | 49049392 | 77 | 18.3 | 19.8 | 19 |
     | 49049661 | 45 | 18.0 | 18.6 | 18 |
@@ -3050,12 +3050,25 @@ Bagnone's, 452.6 before Sarzana's):
     | 957148713 | 46 | 38.7 | 43.8 | 41 |
     | 49049394 | 6 | 49.2 | 4.8 | 18 (default) |
 
+    A way whose cut changes along it has legs besides (`PISTE_LEGS`: from one of its nodes to a
+    later one, a width of its own, and a 12-gon disc at the node where two widths meet closes the
+    bend's wedge): 49049390 (1,302 m) is the one, and measured by the same transects, its stations
+    split at the nodes 622380870 (69 m along it, the chair lift's second pylon) and 622380888
+    (1,222 m):
+
+    | 49049390's leg | stations | 2021, m | 2023, m | kept, m |
+    |---|--:|--:|--:|--:|
+    | 622380868 to 622380870 (69 m, the ski area) | 8 | 19.1 | 20.3 | 20 |
+    | 622380870 to 622380888 (1,152 m, a forest track) | 118 and 122 | 8.0 | 8.7 | 8 (the way's) |
+    | 622380888 to 622380890 (80 m, the Passo dei Due Santi's meadow) | 9 | 63.9 | 76.5 | 70 |
+
     The link 49049394, 46 m long at the base, has 6 stations and the two flights disagree, so it
-    takes the default. 49049390 is 9 m because 600 of its 1,302 m run on a forest track south of the
-    ski area, 6–10 m wide, where the cut is a track; in the ski area it measures 20–30 m, and one
-    width a way is the user's choice, so that leg is a few metres wider than its track. 49049669 and
-    957148713 run along the open summit meadows, where the cut reaches the ±60 m of the transect (15
-    to 43 % of their stations): their width is a floor of the open ground. The polygons, drawn over
+    takes the default. 49049390's whole-way median, 9 m, is its forest track's, 6–10 m wide (1,152
+    of its 1,302 m); one width for the way would clear two fifths of its ski-area leg, 20 m (the
+    review of 2026-12-11), so the table takes a stretch of a way by two of its nodes. The meadow
+    leg's 70 m is a floor, the transects reaching ±60 m, as 49049669's and 957148713's: they run
+    along the open summit meadows, where the cut reaches the ±60 m of the transect (15 to 43 % of
+    their stations), so their width is a floor of the open ground. The polygons, drawn over
     the 2023 orthophoto, follow the cuts with no hole and no gap on the bends.
   - **A `Lift`** (`MonzoneMap.lifts`, in the global file, not in the tiles), made by `lifts.ts` from
     each OSM way tagged `aerialway=<kind>` of a drawn kind (`LIFT_SHAPES`): `chair_lift`, `gondola`,

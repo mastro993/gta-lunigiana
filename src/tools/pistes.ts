@@ -42,7 +42,7 @@ export const PISTE_WIDTHS: Readonly<Record<string, number>> = {
  * later one (their ids), the width (m) of the tree-free cut there, measured as `PISTE_WIDTHS` is
  * (the same transects, the median of the stations in the stretch of each flight, the two
  * averaged); the rest of the way takes its `PISTE_WIDTHS` entry. 49049390 (1,302 m) starts in the
- * ski area, 69 m of a cut 20 m wide (19.2 m in 2021, 21.6 m in 2023, 9 stations each, down to the
+ * ski area, 69 m of a cut 20 m wide (19.1 m in 2021, 20.3 m in 2023, 8 stations each, down to the
  * chair lift's second pylon), runs 1,152 m on a forest track 6 to 10 m wide south of it (8.0 and
  * 8.7 m, 118 and 122 stations) and ends in the meadow of the Passo dei Due Santi, 80 m of open
  * ground 70 m wide (63.9 and 76.5 m, 9 stations each: a floor, the transect reaches ±60 m). One
