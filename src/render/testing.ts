@@ -6,9 +6,16 @@
 import { Mesh, type Object3D, type Vector3 } from "three"
 
 import { type Layer } from "../sim/map/format/tile-file.ts"
-import { type Area, type Building, type Road, wholeRoad, type Water } from "../sim/map/index.ts"
+import {
+  type Area,
+  type Building,
+  type Lamp,
+  type Road,
+  wholeRoad,
+  type Water,
+} from "../sim/map/index.ts"
 import { tileFromDisk } from "../sim/map/source.ts"
-import { isResident, provideTile, tilesOver, tileVectors } from "../sim/map/tiles.ts"
+import { isResident, provideTile, tileLamps, tilesOver, tileVectors } from "../sim/map/tiles.ts"
 import { DRAW_ORDER } from "./order.ts"
 import type { World } from "./world.ts"
 
@@ -53,12 +60,13 @@ export const residentAround = (
       if (!isResident(key)) provideTile(tileFromDisk(key))
 }
 
-/** Some of the whole map's roads (their attributes and lines), buildings and rivers: each by its index in the whole map's list, ascending. */
+/** Some of the whole map's roads (their attributes and lines), buildings, rivers, areas and lamps: each by its index in the whole map's list, ascending. */
 export interface Vectors {
   readonly roads: Layer<Road>
   readonly buildings: Layer<Building>
   readonly water: Layer<Water>
   readonly areas: Layer<Area>
+  readonly lamps: Layer<Lamp>
 }
 
 /** The features of `layers`, each once, by index (`ids`) ascending. */
@@ -70,7 +78,7 @@ const merged = <T>(layers: ReadonlyArray<Layer<T>>): Layer<T> => {
 }
 
 /**
- * The roads, buildings, rivers and areas the tiles within `reach` m (along either axis) of any of `spots`
+ * The roads, buildings, rivers, areas and lamps the tiles within `reach` m (along either axis) of any of `spots`
  * hold (in Node read from disk), each once, in the whole map's order: among them every one with a
  * segment, or a building's box, that near, so a search of them for the first that fits there finds
  * the whole map's first. Never the whole map, so a test's cost does not grow with it.
@@ -89,5 +97,6 @@ export const vectorsAround = (
     buildings: merged(tiles.map((v) => v.buildings)),
     water: merged(tiles.map((v) => v.water)),
     areas: merged(tiles.map((v) => v.areas)),
+    lamps: merged([...keys].map(tileLamps)),
   }
 }

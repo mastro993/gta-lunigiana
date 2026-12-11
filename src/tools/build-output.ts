@@ -174,7 +174,7 @@ export const writeMap = async (
   setTileSource(undefined)
   for (const key of resident) dropTile(key)
   lap("bake")
-  const { files, sizes: vectorSizes } = cut.tiles(bakes)
+  const { files, sizes: vectorSizes, placed } = cut.tiles(bakes)
   const stamped = stampMap(cut.global(bakes), files.values())
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
@@ -192,7 +192,8 @@ export const writeMap = async (
     })(),
   )
   lap("write")
-  // the cut packed the dense layers with no vectors: the coordinates are what the files hold past them and the lines
+  // the cut packed the dense layers with no vectors and no farms or lamps: the coordinates are what the files hold past them and the lines
+  const placedBytes = Object.values(placed).reduce((sum, n) => sum + n, 0)
   const dense = Object.entries(cut.sizes).reduce(
     (sum, [part, n]) => sum + (part === "json" ? 0 : n),
     0,
@@ -200,8 +201,10 @@ export const writeMap = async (
   const sizes: Record<string, number> = {}
   for (const [part, n] of Object.entries(stamped.sizes)) sizes[`global ${part}`] = n
   for (const [part, n] of Object.entries(cut.sizes))
-    sizes[`tile ${part}`] = part === "json" ? json : part === "coordinates" ? all - json - dense : n
+    sizes[`tile ${part}`] =
+      part === "json" ? json : part === "coordinates" ? all - json - dense - placedBytes : n
   for (const [layer, n] of Object.entries(vectorSizes)) sizes[`tile ${layer}`] = n
+  for (const [section, n] of Object.entries(placed)) sizes[`tile ${section}`] = n
   return {
     global: stamped.global,
     tiles: files.size,

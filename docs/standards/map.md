@@ -26,15 +26,14 @@ never compares a change's map with the map before it, so these runs are yours.
   file format (`MAP_VERSION` in `src/sim/map/format/sections.ts`) rewrites the reader of the version
   before (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 6 as one of 7, and
-  version 7's move of the parked spots, the farms, their centres and the lamps into the global
-  file's sections, and of the tiles' vector coordinates into a section of their own, diffed as no
-  difference on Lunigiana, Cesena and the L. A change to the shape of a baked table's
+  version before that: no build of it is left to compare. Today it reads version 7 as one of 8, and
+  version 8's drop of the parked rests, the residents and the farms' centres, and move of the farms
+  and the lamps into the tiles, diffed as no difference on Lunigiana, Cesena and the L. A change to the shape of a baked table's
   entry (a mouth's new kind, or a field added, renamed or removed) is such a change, since a build
   before it would be read wrong; a change to which entries the bake gives, in the same shape, is a
   rebuild (`pnpm maps`) alone (the user's answer to issue #111's seventh question). The parked
-  spots, the farms and the lamps travel field by field in the global file's sections, so a field
-  added to one is such a change too: it fails to compile until `PARKED_FIELDS`, `FARM_FLAGS` or
+  spots travel field by field in the global file's sections, the farms and the lamps in the tiles',
+  so a field added to one is such a change too: it fails to compile until `PARKED_FIELDS`, `FARM_FLAGS` or
   `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on
   a parked spot with a key `PARKED_FIELDS` lacks, which the file would drop.
 - Run `pnpm test:map` (or `pnpm check`) on the rebuilt map: the checks over every tile and feature
@@ -311,7 +310,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   from and the walls a body meets, and a seeded game round the earlier parts plays out anew
   ([Where state lives](../architecture.md#where-state-lives)).
   `x3-region.map-test.ts` checks the terrain, the land cover, and the lamps, water beds and parked
-  spots' rests on the 3x test region against lucido alone (`lunigiana-lucido`, as the shipped map
+  spots' levels on the 3x test region against lucido alone (`lunigiana-lucido`, as the shipped map
   is no longer lucido). What the grown box alone does change (the place, the catchments, the
   tiles' `zmin` and `zmax`, the walls near the old edge, the buildings, areas and farms across it,
   and the residents of the walk edges near it: on the 3x, 13 of lucido's, their midpoints up to
@@ -320,7 +319,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - A part's own data moves more, near it, since roads, rail and rivers are carved and fitted whole:
   the place and the catchments; terrain nodes within a few hundred metres of the seams, and along a
   line the seams no longer cut only where its refitted z moves (the line made whole is profiled
-  again, and the ground its core holds follows its new z), with the lamps and parked spots' rests
+  again, and the ground its core holds follows its new z), with the lamps and parked spots' levels
   there; land-cover cells, parked spots, their flags and the lanes by the seams; the district discs
   of the villages by the seams, as each building goes to the nearest place node in play within 600 m
   (`REACH` in `districts.ts`), a town's within 1200 m (`TOWN_REACH`: Aulla's disc renamed 643
@@ -460,15 +459,18 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
-- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.60 MB, Lunigiana's
-  −7_−3 by Sarzana, 600,925 B with the Zeri's part (2026-12-10/11), 600,658 B with the coast's,
-  Pontremoli's and the Cisa's parts (2026-12-10; 595,433 B with the coast's and Pontremoli's and
-  586,611 B with the Cisa's and Pontremoli's, 2026-12-10; 584,448 B with Pontremoli's part alone and
-  570,943 B with the coast's alone, 2026-12-09; 562,801 B before both, 562,885 B before Comano's,
-  561,642 B before Bagnone's), where before Sarzana's part it was −8_2 by Aulla, 499,103 B; the
-  build prints it, and `src/__tests__/maps.map-test.ts` fails past it). A tile's vector coordinates
-  go in its first packed section (`TILE_LAYOUT` in `src/sim/map/format/tile-file.ts`), never on its
-  line: with them on it (format version 6) the largest was −7_2's 648,583 B, with Aulla's part.
+- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.62 MB, Lunigiana's
+  −7_−3 by Sarzana, 620,696 B in format version 8, which put the farms and the lamps in the tiles
+  (2026-12-11, with the Zeri's part; 620,516 B without it; 600,925 B with the Zeri's part in version 7;
+  600,658 B with the coast's, Pontremoli's and the Cisa's parts, 2026-12-10;
+  595,433 B with the coast's and Pontremoli's and 586,611 B with the Cisa's and Pontremoli's,
+  2026-12-10; 584,448 B with Pontremoli's part alone and 570,943 B with the coast's alone,
+  2026-12-09; 562,801 B before both, 562,885 B before Comano's, 561,642 B before Bagnone's), where
+  before Sarzana's
+  part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
+  fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
+  `src/sim/map/format/tile-file.ts`), never on its line: with them on it (format version 6) the
+  largest was −7_2's 648,583 B, with Aulla's part.
 - The global file's JSON line is at most 8 MB, 8,000,000 B (issue #5's map.json scale check, which
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the line
   with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed section
@@ -651,9 +653,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
   build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows
   the global file each start downloads and decodes whole. The PR gives each number against main's.
-- A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
-  lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
-  tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
+- A change to the code that bakes the map files' tables (lanes, parking, the Carabinieri's cars, water beds, farms,
+  lamps, and in `derived` the bells and the road tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
   `cesena-bake.map-test.ts` (`pnpm test:map`) fail until each is baked again, and `bake.test.ts`
   and `cesena-bake.test.ts` (`pnpm test`) already for the parked spots, water beds and farms within
   1 km of Monzone station and of Cesena's start. Some of that code is render code: the mouths'

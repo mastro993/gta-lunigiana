@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { PointLight, Scene, SpotLight, Vector3 } from "three"
 
 import { MAP } from "../../../sim/map/index.ts"
-import { streetLamps } from "../lamps.ts"
+import { residentAround, vectorsAround } from "../../testing.ts"
+import { streetLampOf } from "../lamps.ts"
 import { K_POINT, K_SPOT, type LitCar, NightLights, SlotPool } from "../night-lights.ts"
 import { NOON } from "../testing.ts"
 
@@ -126,6 +127,7 @@ test("night lights: the first beam follows the player's car, the street-lamp lig
     lights = new NightLights(scene)
   const { x, y } = MAP.spawns.player,
     focus = new Vector3(x, 0, -y)
+  residentAround([{ x, y }], 200)
   const car: LitCar = { id: 9, x, y, z: 120, angle: Math.PI / 2, driven: true }
   for (let f = 0; f <= 30; f++) lights.update({ ...NIGHT, now: f / 60 }, focus, [car])
   const beam = lights.spots[0]!
@@ -138,10 +140,11 @@ test("night lights: the first beam follows the player's car, the street-lamp lig
   for (const spot of lights.spots.slice(1))
     assert.equal(spot.intensity, 0, "no traffic: the other beams stay dark")
   const lit = lights.points.filter((p) => p.intensity > 0)
-  const around = streetLamps().filter((l) => Math.hypot(l.x - x, l.y - y) <= 60).length
+  const lamps = vectorsAround([{ x, y }], 200).lamps.items.map(streetLampOf)
+  const around = lamps.filter((l) => Math.hypot(l.x - x, l.y - y) <= 60).length
   assert.equal(lit.length, Math.min(K_POINT, around), `${around} lamps within 60 m`)
   for (const p of lit) {
-    const lamp = streetLamps().find((l) => Math.hypot(l.x - p.position.x, l.y + p.position.z) < 0.5)
+    const lamp = lamps.find((l) => Math.hypot(l.x - p.position.x, l.y + p.position.z) < 0.5)
     assert.ok(lamp !== undefined && p.position.y < lamp.h, "just out from a lantern and under it")
   }
 })

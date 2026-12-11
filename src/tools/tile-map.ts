@@ -13,10 +13,11 @@ import {
   type VectorLayer,
 } from "../sim/map/format/tile-file.ts"
 import type { Area, Barrier, Building, MonzoneMap, Road, Spawn, Water } from "../sim/map/index.ts"
-import { TILE, tileKey, tileRange, tilesRound } from "../sim/map/kinds.ts"
+import { TILE, tileKey } from "../sim/map/kinds.ts"
 import { placeFrom } from "../sim/sky/place.ts"
 import { type Bakes, landBakes } from "./bake-landings.ts"
 import { listedNodes } from "./grid-tiles.ts"
+import { placement } from "./placement.ts"
 import { NO_VECTORS, tilesOf, vectorFacts, vectorMembers } from "./tile-vectors.ts"
 import { mergeTrees } from "./trees.ts"
 
@@ -35,8 +36,6 @@ export interface BuiltMap extends Omit<
   | "roads"
   | "spawns"
   | "lanes"
-  | "farms"
-  | "lamps"
 > {
   /** Every road, its attributes and its line (the cut keeps the attributes in the global file and puts the lines in the tiles). */
   readonly roads: ReadonlyArray<Road>
@@ -73,7 +72,9 @@ export interface BuiltMap extends Omit<
   /** The land cover of a block of the heightmap's `(cols − 1) × (rows − 1)` cells (`coverBlocks`), row-major. */
   readonly cover: (block: PixelBlock) => ArrayLike<number>
   readonly water: ReadonlyArray<Omit<Water, "floor">>
-  readonly spawns: Omit<MonzoneMap["spawns"], "parked"> & { readonly parked: ReadonlyArray<Spawn> }
+  readonly spawns: Omit<MonzoneMap["spawns"], "parked" | "carabinieri"> & {
+    readonly parked: ReadonlyArray<Spawn>
+  }
 }
 
 /** Lattice step of the coarse grid (`MonzoneMap.coarse`), m. */
@@ -106,12 +107,14 @@ export interface MapCut {
   /** Tile `key`'s gunzipped file with `bakes`, as `tiles` makes it: one at a time, for the bake to read. */
   readonly tile: (key: string, bakes?: Partial<Bakes>) => Uint8Array
   /**
-   * Each tile's gunzipped file with `bakes` (the water's floors) and an empty hash, by key, south to
+   * Each tile's gunzipped file with `bakes` (the water's floors, the farms and the lamps) and an empty hash, by key, south to
    * north then west to east, and the bytes of each layer of vectors in them, summed.
    */
   readonly tiles: (bakes?: Partial<Bakes>) => {
     readonly files: ReadonlyMap<string, Uint8Array>
     readonly sizes: Readonly<Record<VectorLayer, number>>
+    /** The bytes of each of the farms' and lamps' sections in them, summed. */
+    readonly placed: Readonly<Record<string, number>>
   }
   /** The global map with `bakes`, before its hash. */
   readonly global: (bakes?: Partial<Bakes>) => Omit<MonzoneMap, "hash">
@@ -140,40 +143,9 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
     cy = Math.round(y0 / cell)
   if (n !== TILE_CELLS || cx * cell !== x0 || cy * cell !== y0)
     throw new Error(`the ${cell} m heightmap at (${x0}, ${y0}) does not line up with the tiles`)
-  const range = tileRange(map.bounds),
-    across = range.i1 - range.i0 + 1,
-    slots = across * (range.j1 - range.j0 + 1)
+  const { range, slots, slotOf, listed, around, slotAt } = placement(map.bounds, map.tiles, cell)
   const node = (gi: number, gj: number) =>
     data[Math.min(rows - 1, Math.max(0, gj)) * cols + Math.min(cols - 1, Math.max(0, gi))]!
-  const slotOf = (i: number, j: number) => (j - range.j0) * across + i - range.i0
-  const listed = new Uint8Array(slots)
-  for (const { i, j } of map.tiles) listed[slotOf(i, j)] = 1
-  const isListed = (i: number, j: number) =>
-    i >= range.i0 && i <= range.i1 && j >= range.j0 && j <= range.j1 && listed[slotOf(i, j)] === 1
-  /** Per unlisted slot, the listed tiles round it (`tilesRound`); none for a listed one. */
-  const around = Array.from({ length: slots }, (_, s) =>
-    listed[s] === 1
-      ? []
-      : tilesRound(range.i0 + (s % across), range.j0 + Math.floor(s / across), isListed),
-  )
-  const cellSlot = (x: number, y: number) =>
-    slotOf(indexOf(x / cell, range.i0, range.i1, n), indexOf(y / cell, range.j0, range.j1, n))
-  /**
-   * The tile a wall or tree at (x, y) goes to: the one holding it, or in an unlisted one the listed
-   * tile round it nearest (x, y), the first in key order on a tie (so its coordinates pack as the
-   * tile's own do: it lies within a wall's reach of the play area).
-   */
-  const slotAt = (x: number, y: number) => {
-    const s = cellSlot(x, y)
-    let best = s,
-      least = Infinity
-    for (const [i, j] of around[s]!) {
-      const dx = Math.max(TILE * i - x, 0, x - TILE * (i + 1)),
-        dy = Math.max(TILE * j - y, 0, y - TILE * (j + 1))
-      if (dx * dx + dy * dy < least) [best, least] = [slotOf(i, j), dx * dx + dy * dy]
-    }
-    return best
-  }
   // Each wall in the tile of its midpoint, and each kind's lattice corner: the lowest corner of any
   // of its walls, where the whole map's broad phase put it.
   let reach = 0
@@ -337,6 +309,8 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         ids: trees.ids,
         cover,
         vectors: NO_VECTORS,
+        farms: [],
+        lamps: { ids: [], items: [] },
       })
       files.set(tileKey(i, j), deflateRawSync(tile.file, { level: 1 }))
       for (const [part, bytes] of Object.entries(tile.sizes))
@@ -397,7 +371,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
   )
   const { water, barriers } = map
   return {
-    ...tilesOf(files, slotsOf, { roads, buildings, water, areas, barriers }, members),
+    ...tilesOf(files, slotsOf, { roads, buildings, water, areas, barriers }, members, slotAt),
     sizes,
     whole: { roads, buildings, water },
     global: globalOf(

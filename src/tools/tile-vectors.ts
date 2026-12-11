@@ -5,7 +5,9 @@
 
 import { inflateRawSync } from "node:zlib"
 
+import { buildingCentre } from "../sim/map/building-centre.ts"
 import {
+  placedSizes,
   relineTile,
   type TileVectors,
   VECTOR_LAYERS,
@@ -15,6 +17,7 @@ import {
 import type { MonzoneMap, Road } from "../sim/map/index.ts"
 import { HALO, vergeOf, WATER_VERTICES } from "../sim/map/kinds.ts"
 import type { Bakes } from "./bake-landings.ts"
+import { bySlot } from "./placement.ts"
 import type { BuiltMap, MapCut } from "./tile-map.ts"
 
 /** No vectors: a tile's before the cut adds them. */
@@ -182,25 +185,49 @@ export const vectorFacts = (map: Vectors): MonzoneMap["vectors"] => {
 
 /**
  * Each tile's file (`files`, its dense layers packed and deflated, by key) with its vectors: those slot
- * `slots.get(key)` holds of `whole` (`members`), the water's floors from the bakes. Made apart from
- * `cutMap` (tile-map.ts), so the closures hold the vectors alone and not the dense layers the cut
- * read.
+ * `slots.get(key)` holds of `whole` (`members`), the water's floors from the bakes, and the farms and
+ * lamps of the bakes that stand in it (`slotAt`, the slot that holds a point: as for the trees, the
+ * nearest listed tile's for a point in an unlisted one; a farm's point is its building's centre),
+ * each lamp with its index in the whole map's list. Made apart from `cutMap` (tile-map.ts), so the closures hold the vectors alone and not the
+ * dense layers the cut read.
  */
 export const tilesOf = (
   files: ReadonlyMap<string, Uint8Array>,
   slots: ReadonlyMap<string, number>,
   whole: Pick<BuiltMap, VectorLayer>,
   members: Readonly<Record<VectorLayer, ReadonlyArray<ReadonlyArray<number>>>>,
+  slotAt: (x: number, y: number) => number,
 ): Pick<MapCut, "tile" | "tiles"> => {
   const dense = (key: string) => inflateRawSync(files.get(key)!)
-  const tile = (key: string, { floors = [] }: Partial<Bakes> = {}): Uint8Array =>
-    relineTile(dense(key), {
-      vectors: tileVectors(whole, members, slots.get(key)!, floors),
-    })
+  /** What a tile of `key` holds that the bakes make: its vectors with the water's floors, and its farms and lamps. */
+  const contents = ({ floors = [], farms = [], lamps = [] }: Partial<Bakes> = {}) => {
+    const farmsAt = bySlot(
+        farms.map((f) => buildingCentre(whole.buildings[f.building]!)),
+        slotAt,
+      ),
+      lampsAt = bySlot(lamps, slotAt)
+    return (key: string) => {
+      const slot = slots.get(key)!,
+        farmsHere = farmsAt.get(slot) ?? [],
+        lampsHere = lampsAt.get(slot) ?? []
+      return {
+        vectors: tileVectors(whole, members, slot, floors),
+        farms: farmsHere.map((k) => ({
+          building: farms[k]!.building,
+          rural: farms[k]!.rural,
+          pen: farms[k]!.pen,
+        })),
+        lamps: { ids: lampsHere, items: lampsHere.map((k) => lamps[k]!) },
+      }
+    }
+  }
+  const tile = (key: string, bakes: Partial<Bakes> = {}): Uint8Array =>
+    relineTile(dense(key), contents(bakes)(key))
   return {
     tile,
-    tiles: ({ floors = [] } = {}) => {
+    tiles: (bakes = {}) => {
       const out = new Map<string, Uint8Array>(),
+        placed: Record<string, number> = {},
         sizes: Record<VectorLayer, number> = {
           roads: 0,
           buildings: 0,
@@ -208,13 +235,16 @@ export const tilesOf = (
           areas: 0,
           barriers: 0,
         }
+      const of = contents(bakes)
       for (const key of files.keys()) {
-        const vectors = tileVectors(whole, members, slots.get(key)!, floors)
-        const bytes = vectorSizes(vectors)
+        const here = of(key)
+        const bytes = vectorSizes(here.vectors)
         for (const name of VECTOR_LAYERS) sizes[name] += bytes[name]
-        out.set(key, relineTile(dense(key), { vectors }))
+        for (const [name, n] of Object.entries(placedSizes(here)))
+          placed[name] = (placed[name] ?? 0) + n
+        out.set(key, relineTile(dense(key), here))
       }
-      return { files: out, sizes }
+      return { files: out, sizes, placed }
     },
   }
 }

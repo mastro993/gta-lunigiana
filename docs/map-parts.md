@@ -2049,7 +2049,7 @@ map-diff test-maps/lunigiana-lucido.bin test-maps/lunigiana-3x.bin`, as the ship
 longer lucido:
 
 - **The same to the bit**: every terrain node in lucido's rectangle, the land cover more than 50 m
-  in from its edge, the lamps, water beds and parked spots' rests the bake makes
+  in from its edge, the lamps, water beds and parked spots' levels the bake makes
   (`x3-region.map-test.ts` checks these), and the roads, rail, railway (its platforms all in play,
   `x3-region.map-test.ts`) but its line's run-out, POIs, graph, lanes, lucido's trees (each with
   its id) but 2 and the coarse grid's nodes in lucido's box. Lucido's east terminal (4900, 3609.4),

@@ -75,7 +75,7 @@ test(
   },
 )
 
-test("the 3x bakes lucido's lamps, water beds and parked spots' rests", { skip }, () => {
+test("the 3x bakes lucido's lamps, water beds and parked spots' levels", { skip }, () => {
   const { lucido, x3 } = maps()
   const key = (o: object) => JSON.stringify(o)
   assert.equal(x3.lamps.length, lucido.lamps.length)
@@ -93,7 +93,7 @@ test("the 3x bakes lucido's lamps, water beds and parked spots' rests", { skip }
       ),
     )
   })
-  // Every spot the 3x keeps is lucido's, rest and all, and it keeps every other: a kerbside spot is
+  // Every spot the 3x keeps is lucido's, level and all, and it keeps every other: a kerbside spot is
   // kept by its own place's hash and those near it (`KERB_SHARE`), so only one by a building it
   // drops across lucido's edge may go (none does today: both keep the same 807).
   const spots = new Set(lucido.spawns.parked.map(key)),
