@@ -5771,11 +5771,10 @@ on issue #24). A comune with two DBT surveys, one of 2010–2013 and one of 1988
 that maps the part: `fetch-rt` pins a comune's layers by its ISTAT code alone, and `readManifest`
 refuses two of one comune.
 
-A part's inputs are fetched in the order `fetch-lig`, `fetch-osm`, `fetch-rt` (step 3.7 of the
-[map-part skill](../.claude/skills/map-part/SKILL.md)), as `fetch-rt` reads what the other two
-write. Liguria's comuni have no CTR or land cover of Regione Toscana's: the build reads each of a
-region's parts' NC5 and land use from `data/raw/lig/<part>/`, and `fetch-rt`'s chain fills the cells
-its LiDAR leaves from the part's DTM crops there ([section
+A part's inputs are fetched in the order `fetch-lig`, `fetch-osm`, `fetch-rt`, as `fetch-rt` reads
+what the other two write. Liguria's comuni have no CTR or land cover of Regione Toscana's: the build
+reads each of a region's parts' NC5 and land use from `data/raw/lig/<part>/`, and `fetch-rt`'s chain
+fills the cells its LiDAR leaves from the part's DTM crops there ([section
 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). On the coast (#21) the chain's
 sea step reads the coastline in the part's own extract, and without it the sea's cells and the shore
 Liguria's DTM leaves empty fall through to Emilia-Romagna's DTM, which fills them with junk rather
@@ -5784,8 +5783,8 @@ from the isobaths `fetch-lig` writes (every Liguria part's fetch writes the file
 beaches' material from Spiagge, and a coastal corner past Liguria's border needs its province's 10 m
 DTM in the manifest. A part that moves the box's edge makes the earlier parts' tiles there longer,
 so their ground is fetched again before its own (the map-part skill's
-[grown-box.md](../.claude/skills/map-part/grown-box.md)). Pontremoli's (issue #24), for one,
-moved the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which
+[grown-box.md](../.claude/skills/map-part/grown-box.md)). Pontremoli's (issue #24), for one, moved
+the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which
 `fetch-rt` had cut at x −23100, ran on to their own edge and took a strip of Liguria's ground.
 
 A part grows the built terrain's box, and a box grown west or south of the region's anchor moves the
@@ -6049,7 +6048,7 @@ round the part's rectangles, whose crop leaves the cells past its tiles' edges t
 junk ([section 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)).
 
 A part's new inputs are pinned like any other, by `pnpm pin-raw` once they are final, and the lock
-goes into the part's PR ([Pinned inputs and CI](#pinned-inputs-and-ci), step 9 of the [map-change
+goes into the part's PR ([Pinned inputs and CI](#pinned-inputs-and-ci), the [map-change
 skill](../.claude/skills/map-change/SKILL.md)).
 
 ## Known data limitations

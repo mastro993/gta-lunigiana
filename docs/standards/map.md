@@ -102,7 +102,7 @@ Issue #3 holds the extent and the order of the parts; the part's issue (#17–#2
 
 ## Map checks for a part
 
-The map checks a new part's build must pass, and what a part may move (step 5 of the [map-part
+The map checks a new part's build must pass, and what a part may move (the [map-part
 skill](../../.claude/skills/map-part/SKILL.md) runs them).
 
 - A new part's failures of the map checks are fixed by a rule for every feature alike, as each check
