@@ -8,6 +8,10 @@ An open-world crime action game in the style of Grand Theft Auto, set on a real 
 A table the map build works out by running the game's own code on the provisional map, because it reads what the game holds only near the player; the provisional map leaves it empty. A bake reads the provisional map and the whole map's vectors, never another bake (the farms' building centres are part of the farms bake).
 _Avoid_: derived (the global file's table for readers far from the player, which also holds copies that are not bakes), precompute, cache
 
+**Worked out when read**:
+A per-place answer the game computes where it reads it, near the player, with the code the build would bake it with (a parked car's rest by `restOn`, a walk edge's residents by `residentsAlong`, kept in a memo per edge), instead of reading a table of the global file. It reads only resident tiles, and equals the baked value to the bit.
+_Avoid_: lazy, on-demand, computed live
+
 **Landing**:
 Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`), or, for the water's floors alone, the water pieces in the tiles. The provisional map holds each landing's empty value.
 _Avoid_: target, destination, slot

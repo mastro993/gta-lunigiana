@@ -55,7 +55,7 @@ export interface Derived {
   readonly stations: ReadonlyArray<Building | null>
   /** The tallest church or tower of every district that has one: heard all over the map. */
   readonly bells: ReadonlyArray<BellEntry>
-  /** Per walk edge (`graph.walk` order), the residents of the homes round its midpoint (`residentsAlong` in src/sim/population/density.ts). */
+  /** Per walk edge (`graph.walk` order), the residents of the homes round its midpoint (what `residentsAlong` in src/sim/population/density.ts works out on first use; the game no longer reads this table, and it goes with the next format). */
   readonly residents: ReadonlyArray<number>
   /** Per farm (`farms` order), its building's centre, flat x, y (`buildingCentre`). */
   readonly farms: ReadonlyArray<number>
