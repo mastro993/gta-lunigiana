@@ -40,7 +40,7 @@ _Avoid_: kickoff questions, check-in (a question asked mid-run)
 
 **Stream**:
 One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm stream-setup` sets up its worktree.
-_Avoid_: lane, track, job (CI's)
+_Avoid_: lane, track, job (CI's). Not a watercourse's stream, nor the tiles' streaming (`src/stream.ts`).
 
 ## Map access
 

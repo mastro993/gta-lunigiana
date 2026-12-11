@@ -5607,7 +5607,7 @@ that also changed removed and added; pieces sharing an id and identical copies p
 order), a wall that only took a level as another wall, a map from before the outline and
 `--except`, and `map-diff-args.test.ts` its command line; `map-stamp.test.ts` the stamp's commit,
 its dirty flag (an uncommitted change to a map input and to no other file), its line and the map
-inputs two commits differ in; `tuple-index.test.ts` the hash index
+inputs two commits differ in (a part's manifest deleted included); `tuple-index.test.ts` the hash index
 (`pnpm test`) and `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and one
 tree more (`pnpm test:long`; `node --test` on a bare directory of tests does not work on
 Node 24, "Cannot find module": give it the glob `"src/tools/__tests__/*.test.ts"`);
@@ -5878,7 +5878,8 @@ a file, `playtest` in the folder it is given; every request names only the proje
 - **`pnpm map-diff <a.bin> <b.bin> [--except <category,...>]`** (`map-diff.ts`, `map-diff-args.ts`,
   `map-diff-dense.ts`, `diff-lists.ts`) prints, category by category, what differs between two
   built maps, each a global file with its tiles in the directory of its name beside it (keep a
-  build with `cp -R src/sim/map/monzone.bin src/sim/map/monzone .research/before/`). Its first two
+  build with `mkdir -p .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone
+  .research/before/`). Its first two
   lines are each map's stamp (`stampLine` in `map-stamp.ts`): the commit it was built from, whether
   its map inputs had uncommitted changes, and its build hash, or that it has none, so a before
   built from another commit shows; it compares them all the same. It joins each map

@@ -12,8 +12,8 @@ never compares a change's map with the map before it, so these runs are yours.
   ordering: a `Map` or `Set` walk, a sort's ties, parallel work. Then the two builds print the same
   build hash, and the gunzipped files are byte-identical (`for f in src/sim/map/monzone.bin
   src/sim/map/monzone/*.bin; do gunzip -c $f; done | shasum`). Keep the build before in your own
-  worktree, not a folder other streams share (`cp -R src/sim/map/monzone.bin src/sim/map/monzone
-  .research/before/`, its map stamp `monzone/stamp.json` with it): `pnpm map-diff
+  worktree, not a folder other streams share (`mkdir -p .research/before && cp -R
+  src/sim/map/monzone.bin src/sim/map/monzone .research/before/`, its map stamp `monzone/stamp.json` with it): `pnpm map-diff
   .research/before/monzone.bin src/sim/map/monzone.bin` says what a change moved. Its first two
   lines are the two maps' stamps: the before's names your base commit with no uncommitted change, or
   the diff also counts what other commits moved (parts #19–#21 lost hours to such a before). When

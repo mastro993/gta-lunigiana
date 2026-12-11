@@ -1,11 +1,11 @@
 // The differences between two built maps, category by category, for checking that a pipeline
 // change moves only what it should. Run: node src/tools/map-diff.ts <a.bin> <b.bin> [--except
 // <category,...>]  (pnpm map-diff …). Reads two global map files (monzone.bin), each with its tiles
-// in the directory named after the map beside it (copy both to keep a build: `cp -R
-// src/sim/map/monzone.bin src/sim/map/monzone .research/before/`), prints each one's map stamp
-// (map-stamp.ts: the commit it was built from), joins each whole (map-file.ts; the decoders throw
-// on another format version) and prints one block per category that differs, or "no
-// differences". Exits 0 when the maps are the same or differ only in the categories `--except`
+// in the directory named after the map beside it (copy both to keep a build: `mkdir -p
+// .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone .research/before/`), prints
+// each one's map stamp (map-stamp.ts: the commit it was built from), joins each whole
+// (map-file.ts; the decoders throw on another format version) and prints one block per category
+// that differs, or "no differences". Exits 0 when the maps are the same or differ only in the categories `--except`
 // accepts (still printed, and named as accepted), 1 when any other category differs, 2 on bad
 // arguments (a category it does not know among them) or a file it cannot read. The build hash is
 // not compared (it changes with anything else); the baked tables are.
