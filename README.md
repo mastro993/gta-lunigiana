@@ -249,7 +249,7 @@ Every script runs with `pnpm`:
 | `pnpm format` | `oxfmt`: formats the code, JSON, YAML, HTML and CSS in place |
 | `pnpm format:check` | `oxfmt --check`: fails on any unformatted file |
 | `pnpm typecheck` | `tsc` (no emit) |
-| `pnpm lint` | type-aware `oxlint` with the Ritmo plugin and the project's own (`lint/`), warnings failing, then `ritmo-devtools lint src/lint.ts` |
+| `pnpm lint` | type-aware `oxlint` with the Ritmo plugin and the project's own (`lint/`), warnings failing, then `ritmo-devtools lint src/lint.ts`, then `knip --exports` for exports nothing imports |
 | `pnpm test` | `node --test` over `src/**/*.test.ts`, `lint/**/*.test.ts` and `.claude/hooks/**/*.test.ts`, each in a `__tests__` folder beside the module it tests; none of them checks every tile or feature of the map or takes 0.4 s or more alone, so it runs in about 18 s on a 14-core Mac (2026-11-22) |
 | `pnpm test:long` | `node --test` over `src/**/*.long-test.ts`: the long checks (joyrides and replays, statistics over many seeds or renders, the weather calibration), each about 0.4 s or more alone |
 | `pnpm test:map` | `node --test` over `src/**/*.map-test.ts`: the map checks, over every tile, chunk and feature of the built maps (run it after `pnpm map`) |
@@ -306,7 +306,7 @@ The simulation, the browser hosts and the map tools live in separate folders:
 | `docs/` | architecture, map pipeline, gameplay, weather, water and audio notes; `docs/standards/` holds the checks for each part of the game |
 | `.github/` | the workflows (CI, which deploys to GitHub Pages, and Mirror raw inputs for a contributor's pinned inputs) and the actions CI's jobs share: `actions/setup/` (pnpm, Node and the dependencies) and `actions/maps/` (build and hash the maps) |
 | `.node-version` | the exact Node version CI and Pages install, so every job keys the maps cache alike |
-| `.oxlintrc.json`, `.oxfmtrc.json`, `lefthook.yml` | lint rules, formatter settings, and the git hooks that format and lint each commit and check each push |
+| `.oxlintrc.json`, `knip.jsonc`, `.oxfmtrc.json`, `lefthook.yml` | lint rules, the entry points the unused-export check starts from, formatter settings, and the git hooks that format and lint each commit and check each push |
 | `.claude/settings.json`, `.claude/hooks/` | the Claude Code project settings and their Bash hook, which refuses an agent's foreground polling loop ([Checks](docs/architecture.md#checks)) |
 | `lint/` | the project's own oxlint plugins, one file each named after the plugin (`test-files.ts`: each test and map check in a `__tests__` folder) |
 

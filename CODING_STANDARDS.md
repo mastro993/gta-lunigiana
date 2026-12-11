@@ -30,6 +30,6 @@ Every change follows these principles and steps; step 2 routes it to the checks 
 4. Make the change and work through every item of each standards file you read.
 5. Run `pnpm check` and read its exit code: `pnpm check > /tmp/check.log 2>&1; echo $?`. Piping it into `tail` hides a failure.
 6. Update every doc that describes the changed behaviour: the markdown under `docs/`, the README's controls, scripts and layout tables, and the system-order and state tables in architecture.md. Measure every number you write, with its unit, run every command, and put the reason beside the rule. Headings name what their section holds, and each section opens with a summary line. Markdown under `docs/` wraps at about 100 columns; root markdown files stay unwrapped.
-7. Sweep the touched files and their callers: delete dead code, unused exports and tests that only cover deleted code.
+7. Sweep the touched files and their callers: delete dead code, unused exports (`pnpm lint` names each export nothing imports) and tests that only cover deleted code.
 
 Done when `pnpm check` exits 0, each item of every standards file you read is done or does not apply, the touched files and their callers hold no dead code, and a search of every tracked `*.md` (`git grep`) for each name, key and number you changed finds only the new behaviour.

@@ -2576,6 +2576,11 @@ or builds them from the pinned inputs and checks a second build on another runne
   `SetTrains` and `SetPlayer` host events (`hostEvents`), since only the host sends them; undeclared
   they would be `event-never-written`. It also fails if a module the sim loads is not covered by the
   oxlint simulation override.
+- `knip --exports` (`knip.jsonc`): fails on an export, type or enum member that no other module
+  imports, starting from the entry points the config lists (the two pages, `src/lint.ts`, every
+  test tier and each script run with `node`). Such an export is deleted, or loses its `export` when
+  its own module uses it; a new script run with `node` joins the entry list, or the exports only it
+  imports read as unused.
 - `node --test` over every `*.test.ts` in `src`, `lint` and `.claude/hooks`. A test lives in a
   `__tests__` folder beside the module it tests (`src/sim/route.ts` is tested by
   `src/sim/__tests__/route.test.ts`; `test-files/in-tests-folder` enforces it). Beside the unit
