@@ -1,15 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // `pnpm lint` runs `knip --exports`: an export nothing imports fails it (CODING_STANDARDS.md step 7).
   "entry": [
-    // The pages (index.html, lab.html) and the Ritmo lint target.
     "src/boot.ts",
     "src/audio/lab.ts",
     "src/lint.ts",
     ".claude/hooks/no-poll.ts",
-    // Every test tier `pnpm test`, `test:long` and `test:map` run.
     "{src,lint,.claude/hooks}/**/__tests__/**/*.{test,long-test,map-test}.ts",
-    // Scripts run with `node <file>` from package.json, CI and the docs; add a new CLI here.
     "src/sim/map/__tests__/lookups.ts",
     "src/tools/__tests__/stand.ts",
     "src/tools/{build-map,ci-plan,ci-times,coverage,fetch-lig,fetch-osm,fetch-raw,fetch-rer,fetch-rt,footprint-check,map-diff,map-key,mirror-raw,ortho,pick-lidar,pick-sheets,pin-raw,playtest,png,preview-map,rt-index,stream-setup}.ts",

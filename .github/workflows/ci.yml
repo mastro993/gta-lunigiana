@@ -168,8 +168,6 @@ jobs:
       - id: build
         uses: ./.github/actions/maps
 
-  # Lint and the quick tests read the built maps; the quick tests check every Markdown link and
-  # anchor, and two of them read README.md, so they run on a Markdown-only pull request too.
   test:
     name: lint and tests
     needs: maps
