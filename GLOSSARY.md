@@ -25,7 +25,7 @@ A change to a map input, which can move what a built map holds. Its rules are in
 _Avoid_: map update, map edit (the built files are never edited by hand)
 
 **Map stamp**:
-The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes, untracked files included, or `data/raw` did not hold what the lock pins, at the build's start or end, or HEAD moved while it ran), and the build hash. It says whether a kept or copied map is the one a commit builds.
+The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes, untracked files included, or `data/raw` did not hold what the lock pins, at the build's start or end, or a commit made while it ran moved a map input), and the build hash. It says whether a kept or copied map is the one a commit builds.
 _Avoid_: BUILT_FROM, build info, map version (the format version); not the build hash stamped into each `.bin` file (`stampMap` in `stamp-map.ts`)
 
 **Provisional map**:

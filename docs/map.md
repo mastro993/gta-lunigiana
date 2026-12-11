@@ -4559,16 +4559,17 @@ stamp, `stamp.json` beside the tiles (`map-stamp.ts`): the commit it started on,
 dirty, and the build hash. It is dirty when any map input (`mapInputs` in `map-key.ts`: the raw
 lock, the parts' manifests, the package manifest and lock, and every file the build imports)
 differed from HEAD at the build's start or at its end, untracked files included whatever the
-user's git config hides, or when HEAD moved between the two: the build imports the bake's code only
-when the bake starts, a quarter of an hour in, so an edit or a commit made while it runs can be in
-the map. It is dirty too when `data/raw` does not hold every file the lock pins, byte for byte (a
-checkout or rebase with no `pnpm fetch-raw` after it), as git ignores `data/raw`: the stamp checks
-each file's size and SHA-256 against the lock. A copy of the tiles' directory carries it, and a
-build that stops leaves none, as writing the tiles empties their directory first. The game never
-reads it; CI's map cache carries it, so `tiles.map-test.ts` checks that the build wrote it, with a
-commit and the map's own build hash. The files are not in git: `pnpm maps` builds both maps and the
-L test region from the pinned inputs, and CI caches them ([Pinned inputs and
-CI](#pinned-inputs-and-ci)).
+user's git config hides, or when a commit made between the two moved a map input (`inputsMoved`):
+the build imports the bake's code only when the bake starts, a quarter of an hour in, so an input
+edited while it runs, committed or not, can be in the map. A commit that moves no map input, such
+as a docs or test commit, leaves it clean. It is dirty too when `data/raw` does not hold every file
+the lock pins, byte for byte (a checkout or rebase with no `pnpm fetch-raw` after it), as git
+ignores `data/raw`: the stamp checks each file's size and SHA-256 against the lock. A copy of the
+tiles' directory carries it, and a build that stops leaves none, as writing the tiles empties their
+directory first. The game never reads it; CI's map cache carries it, so `tiles.map-test.ts` checks
+that the build wrote it, with a commit and the map's own build hash. The files are not in git:
+`pnpm maps` builds both maps and the L test region from the pinned inputs, and CI caches them
+([Pinned inputs and CI](#pinned-inputs-and-ci)).
 
 ### The global file
 
@@ -5997,8 +5998,9 @@ order), a wall that only took a level as another wall, a map from before the out
 `--except`, and its run on a stamp it cannot read; `map-diff-args.test.ts` its command line;
 `map-stamp.test.ts` the stamp's commit, its dirty flag (an uncommitted change to a map input and to
 no other file, an untracked one included under a config that hides them, a `data/raw` file missing
-or off its lock, and an input edited or a commit made while the build ran), its line and the map
-inputs two commits differ in (a part's manifest deleted included); `tuple-index.test.ts` the hash
+or off its lock, and an input edited while the build ran, committed or not, but no other commit),
+its line and the map inputs two commits differ in (a part's manifest deleted included);
+`tuple-index.test.ts` the hash
 index (`pnpm test`) and `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and
 one tree more (`pnpm test:long`; `node --test` on a bare directory of tests does not work on Node
 24, "Cannot find module": give it the glob `"src/tools/__tests__/*.test.ts"`); `geometry.test.ts`
