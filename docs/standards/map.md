@@ -50,8 +50,8 @@ never compares a change's map with the map before it, so these runs are yours.
   outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out) from `PARTS`
   and the region's geometry, or asserts the rule it guards, never a literal a part must re-pin; a
   literal stays only where a part's change is to be looked at first (the tunnels' counts).
-- Place hand-made tables (`STONE_CORES`, `LANDMARKS`, stream widths, district discs) on orthophotos
-  and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's mean ground
+- Place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths, district discs)
+  on orthophotos and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's mean ground
   (the Bardine's, the Bardinello's, the Osca's, the Penolo's, the Amola's and, above y 26000, the
   Verde's, the Magra's and the Magriola's in `water-sizes.ts`) or on the km of watercourse draining
   into it (the Taverone's, where a mean ground parts no branch from the other), takes the ways
@@ -155,7 +155,7 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
    `ctr10k` and `dbt2k` from `rt-index`'s lists. List a CTR 1:10 000 section only where no finer
    survey maps the part's buildings: its mapped area drops every OSM building in it.
 5. Check each source's licence against [Data sources and requests](#data-sources-and-requests).
-6. If the part grows the region's box, redo steps 1 and 3 for each earlier part whose tiles the
+6. If the part grows the region's box, redo steps 3.1 and 3.3 for each earlier part whose tiles the
    grown box reaches. Then run its `pnpm fetch-lig` and `pnpm fetch-rt`, before the part's own
    fetches. Never run `pnpm fetch-osm` for an earlier part. Its extract stays as pinned, and the new
    part's extract holds the ground the box adds to its tiles (`partGround`).
@@ -194,15 +194,18 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
 
 1. Place the part's entries in each hand table on orthophotos and OSM nodes, with a comment saying
    how: `STONE_CORES` (`stone-cores.ts`), `LANDMARKS` (`districts.ts`), the stream widths
-   (`water-sizes.ts`) and the district discs. `pnpm ortho <x0>,<y0>,<x1>,<y1>` draws a crop with
-   the built map's buildings, discs and stream widths over it.
+   (`water-sizes.ts`), the district discs, and in `VILLAGES` (`__tests__/map.map-test.ts`) each
+   village and hamlet the part's traffic reaches, at its OSM place node to 0.1 m. The checks of
+   traffic, parking and district names cover only the villages it lists. `pnpm ortho
+   <x0>,<y0>,<x1>,<y1>` draws a crop with the built map's buildings, discs and stream widths over it.
 2. Have an independent verifier re-measure three random entries of each table. Done when its
    measures match, or each entry it disputes is fixed.
 
 ### 7. Verify
 
 1. Run `pnpm maps`. Compare each region the part leaves alone with its build before: `pnpm
-   map-diff .research/before/cesena.bin src/sim/map/cesena.bin`. Done when it exits 0.
+   map-diff .research/before/cesena.bin src/sim/map/cesena.bin`. Done when it exits 0, or each
+   move it prints comes from a rule fixed in step 5.4.
 2. Run `pnpm check > .research/<part>/check.log 2>&1; echo $?`. Done when it prints 0.
 3. Shoot the after at the spots of step 5.2 with `pnpm playtest shots <url>
    .research/<part>/shots <name>:<x>,<y> … map` on the dev server, as
@@ -211,6 +214,10 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
 5. Measure the start with `pnpm playtest heap <url>` on a production build, three runs, and
    standing in the part's towns too ([Adding a part](../map.md#adding-a-part)). Done when the first
    frame is within 0.9 s and every figure is within its [scale limit](#scale-limits).
+6. If the part adds relief, check the far plane (`FAR` in `src/render/pipeline.ts`) and the shadow
+   casters (`CASTERS`) against it, as [Rendering](../architecture.md#rendering) does for the Cisa's
+   part (#25). No test checks them. Done when the deepest ground in view lies inside the far plane,
+   and the shots of step 7.3 show no clear colour past the play area.
 
 ### 8. Review
 

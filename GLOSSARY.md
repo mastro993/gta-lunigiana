@@ -35,7 +35,7 @@ A stretch of a part's mask pushed out round a drivable road loop or a cluster of
 _Avoid_: Detour, bulge, notch (a run of unlisted tiles)
 
 **Runbook**:
-The numbered steps a new map part, region or biome follows, from its headroom to its PR, each with its done-check: [docs/standards/map.md](docs/standards/map.md#new-map-part-or-biome). Issue #3 keeps the extent and the order of the parts.
+The numbered steps a new map part, region or biome follows, from its headroom to its PR, each a command or action, most with a done-check: [docs/standards/map.md](docs/standards/map.md#new-map-part-or-biome). Issue #3 keeps the extent and the order of the parts.
 _Avoid_: playbook, checklist (a part issue's acceptance list)
 
 **Opening round**:
