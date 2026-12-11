@@ -4228,11 +4228,12 @@ picture its map paints ([Checks and tools](#checks-and-tools)). Last, the build 
 stamp, `stamp.json` beside the tiles (`map-stamp.ts`): the commit it started on, whether it is
 dirty, and the build hash. It is dirty when any map input (`mapInputs` in `map-key.ts`: the raw
 lock, the parts' manifests, the package manifest and lock, and every file the build imports)
-differed from HEAD at the build's start or at its end, or when HEAD moved between the two: the
-build imports the bake's code only when the bake starts, a quarter of an hour in, so an edit or a
-commit made while it runs can be in the map. Git sees only tracked files: a `data/raw` that does
-not match the lock (a checkout or rebase with no `pnpm fetch-raw` after it) still builds a clean
-stamp. A copy of the tiles' directory carries it, and a build that stops leaves none, as writing
+differed from HEAD at the build's start or at its end, untracked files included whatever the
+user's git config hides, or when HEAD moved between the two: the build imports the bake's code only
+when the bake starts, a quarter of an hour in, so an edit or a commit made while it runs can be in
+the map. It is dirty too when `data/raw` does not hold every file the lock pins, byte for byte (a
+checkout or rebase with no `pnpm fetch-raw` after it), as git ignores `data/raw`: the stamp checks
+each file's size and SHA-256 against the lock. A copy of the tiles' directory carries it, and a build that stops leaves none, as writing
 the tiles empties their directory first; the game never reads it, and CI's map cache leaves it
 out. The files are not in git: `pnpm maps` builds both maps and the L test region from the pinned
 inputs, and CI caches them ([Pinned inputs and CI](#pinned-inputs-and-ci)).
@@ -5627,8 +5628,9 @@ their id as one `ids:` line (a farm on one no difference, `--except buildings` a
 that also changed removed and added; pieces sharing an id and identical copies paired one to one in
 order), a wall that only took a level as another wall, a map from before the outline and
 `--except`, and `map-diff-args.test.ts` its command line; `map-stamp.test.ts` the stamp's commit,
-its dirty flag (an uncommitted change to a map input and to no other file, and an input edited or
-a commit made while the build ran), its line and the map inputs two commits differ in (a part's
+its dirty flag (an uncommitted change to a map input and to no other file, an untracked one
+included under a config that hides them, a `data/raw` file missing or off its lock, and an input
+edited or a commit made while the build ran), its line and the map inputs two commits differ in (a part's
 manifest deleted included); `tuple-index.test.ts` the hash index (`pnpm test`) and `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and one
 tree more (`pnpm test:long`; `node --test` on a bare directory of tests does not work on
 Node 24, "Cannot find module": give it the glob `"src/tools/__tests__/*.test.ts"`);
@@ -5927,7 +5929,7 @@ relation that lacks a member way or one of its nodes.
   build with `mkdir -p .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone
   .research/before/`). Its first two
   lines are each map's stamp (`stampLine` in `map-stamp.ts`): the commit it was built from, whether
-  its map inputs had uncommitted changes, and its build hash, or that it has none, so a before
+  its map inputs differed from the commit's, and its build hash, or that it has none, so a before
   built from another commit shows; it compares them all the same. It joins each map
   whole (`readWholeMap` in `map-file.ts`) and compares the heightmap's grid (with the anchor its
   lookups count from where either map names one: a map grown round lucido's anchor shows only its

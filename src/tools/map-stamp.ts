@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import * as v from "valibot"
 
 import { mapInputs } from "./map-key.ts"
+import { digestOf, readLock } from "./raw-lock.ts"
 
 const StampSchema = v.strictObject({
   head: v.pipe(v.string(), v.regex(/^[\da-f]{40,64}$/)),
@@ -12,7 +13,7 @@ const StampSchema = v.strictObject({
   hash: v.string(),
 })
 
-/** Where a built map came from: the commit, whether its map inputs had uncommitted changes, and its build hash. */
+/** Where a built map came from: the commit, whether its inputs differed from the commit's, and its build hash. */
 export type Stamp = v.InferOutput<typeof StampSchema>
 
 const git = (root: string, args: ReadonlyArray<string>): string =>
@@ -23,10 +24,27 @@ const inputSpecs = (root: string): Array<string> => [
   ":(glob)data/parts/*.json",
 ]
 
-/** The stamp of a build starting now in the checkout at `root`, but its hash: HEAD, and whether any map input differs from it. */
+/** Whether data/raw in the checkout at `root` holds every file its lock pins, byte for byte. */
+const rawOnLock = (root: string): boolean =>
+  Object.entries(readLock(join(root, "data/raw.lock.json"))).every(([path, { bytes, sha256 }]) => {
+    const file = join(root, "data/raw", path)
+    return (
+      existsSync(file) &&
+      statSync(file).size === bytes &&
+      digestOf(readFileSync(file)).sha256 === sha256
+    )
+  })
+
+/**
+ * The stamp of a build starting now in the checkout at `root`, but its hash: HEAD, and whether any
+ * map input differs from it, untracked ones included whatever the user's git config, or data/raw
+ * differs from the lock.
+ */
 export const stampNow = (root: string): Omit<Stamp, "hash"> => ({
   head: git(root, ["rev-parse", "HEAD"]).trim(),
-  dirty: git(root, ["status", "--porcelain", "--", ...inputSpecs(root)]) !== "",
+  dirty:
+    git(root, ["status", "--porcelain", "--untracked-files=all", "--", ...inputSpecs(root)]) !==
+      "" || !rawOnLock(root),
 })
 
 /**
@@ -60,10 +78,13 @@ export const readStamp = (tiles: string): Stamp | undefined =>
     ? v.parse(StampSchema, JSON.parse(readFileSync(stampFile(tiles), "utf8")))
     : undefined
 
+/** What `stamp` says a map was built from: its commit, and whether its inputs differed from the commit's. */
+export const builtFrom = (stamp: Stamp): string =>
+  `built from ${stamp.head.slice(0, 12)}${stamp.dirty ? " with map inputs that differ from its commit's" : ""}`
+
 /** One line naming the map whose global file is `bin` (its tiles beside it) and what its stamp says. */
 export const stampLine = (bin: string): string => {
   const stamp = readStamp(bin.replace(/\.bin$/, ""))
   if (stamp === undefined) return `${bin}: no map stamp (built before stamps, or its build stopped)`
-  const dirty = stamp.dirty ? " with uncommitted changes to its map inputs" : ""
-  return `${bin}: built from ${stamp.head.slice(0, 12)}${dirty}, build hash ${stamp.hash}`
+  return `${bin}: ${builtFrom(stamp)}, build hash ${stamp.hash}`
 }

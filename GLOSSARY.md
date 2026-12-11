@@ -21,7 +21,7 @@ The files whose change can move a built map: the raw lock, the parts' manifests,
 _Avoid_: map sources (the surveys and OSM in `data/raw`), dependencies
 
 **Map stamp**:
-The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes at the build's start or end, or HEAD moved while it ran), and the build hash. It says whether a kept or copied map is the one a commit builds.
+The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes, untracked files included, or `data/raw` did not hold what the lock pins, at the build's start or end, or HEAD moved while it ran), and the build hash. It says whether a kept or copied map is the one a commit builds.
 _Avoid_: BUILT_FROM, build info, map version (the format version); not the build hash stamped into each `.bin` file (`stampMap` in `stamp-map.ts`)
 
 **Provisional map**:
