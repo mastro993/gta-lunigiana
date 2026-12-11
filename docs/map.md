@@ -1163,21 +1163,20 @@ for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
   Amola and the Durasca; the A12 and the A15 with their junction, the SS1 Aurelia, the SS62 and
   the SS330; and the Genova–Pisa and Parma–La Spezia lines through Sarzana's, Santo Stefano's,
   Vezzano's and Arcola's stations), less La Spezia's and Lerici's suburbs and the Gulf of La
-  Spezia. Its mask, a ring on 0.1 m (mask R′, the user's choice), is the extent's
-  comuni whole (Sarzana, Santo Stefano di Magra, Vezzano Ligure, Arcola, Aulla, Fosdinovo and
-  Podenzana), Bolano whole, Follo and Calice al Cornoviglio within 1 km of the extent and the SP10
-  between Piano di Follo and Piana Battolla within 80 m, and Lerici east of x −17000, as their OSM
-  `admin_level` 8 relations draw them, simplified to
-  5 m; La Spezia and the rest of Lerici stop at the comune border on the ridge, and no sea of the
-  gulf lies within 1 km of the extent. Where an edge cut a
-  cluster of buildings the runbook's footprint critic ([step 2](standards/map.md#2-scope)) found,
-  the edge bends round it, out where most of the cluster lay inside and in where most lay outside,
-  never into the extent's comuni: so La Spezia's ground at Carozzo plays. Where La Spezia's border runs down
+  Spezia. Its mask, a ring on 0.1 m (mask R′, the user's choice), is the extent's comuni whole
+  (Sarzana, Santo Stefano di Magra, Vezzano Ligure, Arcola, Aulla, Fosdinovo and Podenzana), Bolano
+  whole, Follo and Calice al Cornoviglio within 1 km of the extent and the SP10 between Piano di
+  Follo and Piana Battolla within 80 m, and Lerici east of x −17000, as their OSM `admin_level` 8
+  relations draw them, simplified to 5 m; La Spezia and the rest of Lerici stop at the comune border
+  on the ridge, and no sea of the gulf lies within 1 km of the extent. Where an edge cut a cluster
+  of buildings the runbook's footprint critic ([step 2](standards/map.md#2-scope)) found, the edge
+  bends round it, out where most of the cluster lay inside and in where most lay outside, never into
+  the extent's comuni: so La Spezia's ground at Carozzo plays. Where La Spezia's border runs down
   Via San Venerio's centreline (x −22062…−22006), the edge runs 12 m west of it, so the road plays
-  whole: on the border its traffic edge stood under a metre from the outline's wall. Most of it
-  lies in Liguria. The user chose it over the rectangle less everything past 1 km of the extent
-  (which played much of La Spezia and left Bolano's village in a hole) and over R′ bent round the
-  Termo ribbon too, which stays cut.
+  whole: on the border its traffic edge stood under a metre from the outline's wall. Most of it lies
+  in Liguria. The user chose it over the rectangle less everything past 1 km of the extent (which
+  played much of La Spezia and left Bolano's village in a hole) and over R′ bent round the Termo
+  ribbon too, which stays cut.
 - **`bagnone`** ("Bagnone and its valley up to the Sillara–Matto–Marmagna ridge", issue #22), north
   of Aulla's and Fivizzano's parts (lat 44.2787–44.3957, lon 9.9612–10.0737): the
   rectangle x −13500…−4500, y 13000…26000 (9.0 × 13.0 km: the Torrente Bagnone from the
@@ -1300,10 +1299,11 @@ for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
     from the pass to its last house (3.5 + 12 m), so the pass plays as a place to stop;
   - one round of bends round the drivable loops the runbook's footprint critic ([step
     2](standards/map.md#2-scope)) found leaving across the border and coming back within 150 m of
-    it, all farm tracks: each loop's stretch beyond the simplified border, buffered by half its class's width + 12 m, and the pocket
-    between it and the border filled, so the tracks drive whole, as the coast's ([Adding a
-    part](#adding-a-part)). The loops these bends cross and the longer ones (the SP39's past
-    Brattello, the SP108's at Cirone and longer tracks) stay cut, known limits at the edge.
+    it, all farm tracks: each loop's stretch beyond the simplified border, buffered by half its
+    class's width + 12 m, and the pocket between it and the border filled, so the tracks drive
+    whole, as the coast's ([Adding a part](#adding-a-part)). The loops these bends cross and the
+    longer ones (the SP39's past Brattello, the SP108's at Cirone and longer tracks) stay cut, known
+    limits at the edge.
 
   Its south edge, y 26000, is a seam with
   Pontremoli's part for x −24700…−13500 and with Bagnone's for x −13500…−10476; x −28800…−24700
@@ -5739,8 +5739,8 @@ from the isobaths `fetch-lig` writes (every Liguria part's fetch writes the file
 beaches' material from Spiagge, and a coastal corner past Liguria's border needs its province's 10 m
 DTM in the manifest. A part that moves the box's edge makes the earlier parts' tiles there longer,
 so their ground is fetched again before its own (the same step). Pontremoli's (issue #24), for one,
-moved the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which `fetch-rt`
-had cut at x −23100, ran on to their own edge and took a strip of Liguria's ground.
+moved the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which
+`fetch-rt` had cut at x −23100, ran on to their own edge and took a strip of Liguria's ground.
 
 A part grows the built terrain's box, and a box grown west or south of the region's anchor moves the
 grid's first node. What the build and the game count from the anchor keeps its bits: the grid

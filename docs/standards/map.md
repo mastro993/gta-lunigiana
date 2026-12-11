@@ -50,15 +50,15 @@ never compares a change's map with the map before it, so these runs are yours.
   outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out) from `PARTS`
   and the region's geometry, or asserts the rule it guards, never a literal a part must re-pin; a
   literal stays only where a part's change is to be looked at first (the tunnels' counts).
-- Place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths, district discs)
-  on orthophotos and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's mean ground
-  (the Bardine's, the Bardinello's, the Osca's, the Penolo's, the Amola's and, above y 26000, the
-  Verde's, the Magra's and the Magriola's in `water-sizes.ts`) or on the km of watercourse draining
-  into it (the Taverone's, where a mean ground parts no branch from the other), takes the ways
-  either side of its threshold, the nearest on each branch it cuts, into a widths test of
-  `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a rebuild or a new
-  extract that moves a way across it (the Bardinello's gorge pair sits 1.3 and 1.7 m from its 267
-  m).
+- Place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths, district discs) on
+  orthophotos and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's
+  mean ground (the Bardine's, the Bardinello's, the Osca's, the Penolo's, the Amola's and, above y
+  26000, the Verde's, the Magra's and the Magriola's in `water-sizes.ts`) or on the km of
+  watercourse draining into it (the Taverone's, where a mean ground parts no branch from the other),
+  takes the ways either side of its threshold, the nearest on each branch it cuts, into a widths
+  test of `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a rebuild
+  or a new extract that moves a way across it (the Bardinello's gorge pair sits 1.3 and 1.7 m from
+  its 267 m).
 - `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it. Fetch again
   (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to change the
   inputs on purpose: OSM returns current edits, so the map moves. Then run `pnpm pin-raw` and
@@ -194,10 +194,11 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
 
 1. Place the part's entries in each hand table on orthophotos and OSM nodes, with a comment saying
    how: `STONE_CORES` (`stone-cores.ts`), `LANDMARKS` (`districts.ts`), the stream widths
-   (`water-sizes.ts`), the district discs, and in `VILLAGES` (`__tests__/map.map-test.ts`) each
-   village and hamlet the part's traffic reaches, at its OSM place node to 0.1 m. The checks of
-   traffic, parking and district names cover only the villages it lists. `pnpm ortho
-   <x0>,<y0>,<x1>,<y1>` draws a crop with the built map's buildings, discs and stream widths over it.
+   (`water-sizes.ts`), the district discs, and in `VILLAGES`
+   (`src/sim/map/__tests__/map.map-test.ts`) each village and hamlet the part's traffic reaches, at
+   its OSM place node to 0.1 m. The checks of traffic, parking and district names cover only the
+   villages it lists. `pnpm ortho <x0>,<y0>,<x1>,<y1>` draws a crop with the built map's buildings,
+   discs and stream widths over it.
 2. Have an independent verifier re-measure three random entries of each table. Done when its
    measures match, or each entry it disputes is fixed.
 
@@ -207,17 +208,16 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
    map-diff .research/before/cesena.bin src/sim/map/cesena.bin`. Done when it exits 0, or each
    move it prints comes from a rule fixed in step 5.4.
 2. Run `pnpm check > .research/<part>/check.log 2>&1; echo $?`. Done when it prints 0.
-3. Shoot the after at the spots of step 5.2 with `pnpm playtest shots <url>
-   .research/<part>/shots <name>:<x>,<y> … map` on the dev server, as
-   [playtest.md](playtest.md) says.
+3. Shoot the after at the spots of step 5.2 with `pnpm playtest shots <url> .research/<part>/shots
+   <name>:<x>,<y> … map` on the dev server, as [playtest.md](playtest.md) says.
 4. Measure the build's peak with `/usr/bin/time -l pnpm map`: its maximum resident set size.
-5. Measure the start with `pnpm playtest heap <url>` on a production build, three runs, and
-   standing in the part's towns too ([Adding a part](../map.md#adding-a-part)). Done when the first
-   frame is within 0.9 s and every figure is within its [scale limit](#scale-limits).
+5. Measure the start with `pnpm playtest heap <url>` on a production build, three runs, and standing
+   in the part's towns too, with `--at x,y` and `gta` turned on in a copy of `main.ts`. Done when
+   the first frame is within 0.9 s and every figure is within its [scale limit](#scale-limits).
 6. If the part adds relief, check the far plane (`FAR` in `src/render/pipeline.ts`) and the shadow
-   casters (`CASTERS`) against it, as [Rendering](../architecture.md#rendering) does for the Cisa's
-   part (#25). No test checks them. Done when the deepest ground in view lies inside the far plane,
-   and the shots of step 7.3 show no clear colour past the play area.
+   casters (`CASTERS` in `src/render/shadow-box.ts`) against it; no test checks them. Done when the
+   deepest ground in view lies inside the far plane and step 7.3's shots show no clear colour past
+   the play area. [Rendering](../architecture.md#rendering) shows how for the Cisa's part (#25).
 
 ### 8. Review
 
