@@ -5920,9 +5920,11 @@ relation that lacks a member way or one of its nodes.
   built (`src/sim/map/*.bin`, `test-maps/*.bin`), it keeps the worktree's own where its stamp is
   clean and its map inputs equal the HEAD's (`git diff <stamp's commit> HEAD -- <map inputs>`), or
   else copies the checkout's, global file and tiles' directory as files of their own, when that
-  map's stamp passes the same test, or prints `rebuild needed` and why: no stamp, uncommitted
-  changes to its inputs, a commit the worktree does not have, or the inputs that changed since.
-  A second run changes nothing. `stream-setup.test.ts` checks each case on a small repository.
+  map's stamp passes the same test, or prints `rebuild needed` and why: no stamp, inputs that
+  differ from its commit's, a commit the worktree does not have, or the inputs that changed since.
+  It leaves every map alone in a worktree whose own map inputs differ from its HEAD's, and never
+  replaces a map the worktree built from such inputs: either may hold the stream's own work, which
+  only `pnpm maps` there rebuilds. A second run changes nothing. `stream-setup.test.ts` checks each case on a small repository.
 - **`pnpm map-diff <a.bin> <b.bin> [--except <category,...>]`** (`map-diff.ts`, `map-diff-args.ts`,
   `map-diff-dense.ts`, `diff-lists.ts`) prints, category by category, what differs between two
   built maps, each a global file with its tiles in the directory of its name beside it (keep a

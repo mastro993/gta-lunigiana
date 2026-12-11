@@ -4,15 +4,16 @@
 // (copy-on-write where the disk can, by `cp -c` on macOS) when the worktree has none, then runs
 // `pnpm fetch-raw`, which brings it to the worktree's lock and downloads nothing when it already
 // matches. Then it copies each map the source has built, as files of its own, but only one its map
-// stamp (map-stamp.ts) says was built with no uncommitted change from a commit whose map inputs
-// equal the worktree HEAD's; for any other it prints that a rebuild is needed and why. A second run
-// changes nothing.
+// stamp (map-stamp.ts) says was built, inputs clean, from a commit whose map inputs equal the
+// worktree HEAD's; for any other it prints that a rebuild is needed and why. It never touches a map
+// of a worktree whose own map inputs differ from its HEAD's, nor one the worktree built from such
+// inputs: both may hold work the source's maps lack. A second run changes nothing.
 import { execFileSync } from "node:child_process"
 import { constants, cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { inputsMoved, readStamp, type Stamp } from "./map-stamp.ts"
+import { builtFrom, inputsMoved, readStamp, type Stamp, stampNow } from "./map-stamp.ts"
 import { mapDir } from "./region.ts"
 
 const MAP_DIRS = [mapDir({ test: false }), mapDir({ test: true })]
@@ -40,8 +41,7 @@ export const fillRaw = (from: string | undefined, to: string): string => {
 }
 
 const staleness = (stamp: Stamp, root: string, head: string): string | undefined => {
-  if (stamp.dirty)
-    return `built from ${short(stamp.head)} with uncommitted changes to its map inputs`
+  if (stamp.dirty) return builtFrom(stamp)
   let moved: Array<string>
   try {
     moved = inputsMoved(root, stamp.head, head)
@@ -55,6 +55,7 @@ const staleness = (stamp: Stamp, root: string, head: string): string | undefined
 
 const copyMap = (from: string, to: string, head: string, dir: string, file: string): string => {
   const own = readStamp(join(to, dir, file))
+  if (own?.dirty) return `rebuild needed: its own map, ${builtFrom(own)}, is left as it is`
   if (own !== undefined && staleness(own, to, head) === undefined)
     return `up to date (built from ${short(own.head)})`
   const stamp = readStamp(join(from, dir, file))
@@ -70,14 +71,17 @@ const copyMap = (from: string, to: string, head: string, dir: string, file: stri
 
 /** Copies each map checkout `from` has built into the worktree `to` where its stamp allows; one line a map. */
 export const copyMaps = (from: string, to: string): Array<string> => {
-  const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: to, encoding: "utf8" }).trim()
+  const { head, dirty } = stampNow(to)
   return MAP_DIRS.flatMap((dir) =>
     (existsSync(join(from, dir)) ? readdirSync(join(from, dir)) : [])
       .filter((name) => name.endsWith(".bin"))
       .sort()
       .map((name) => {
         const file = name.slice(0, -".bin".length)
-        return `${dir}/${file}: ${copyMap(from, to, head, dir, file)}`
+        const line = dirty
+          ? "rebuild needed: the worktree's map inputs differ from its HEAD's, so its map is left as it is"
+          : copyMap(from, to, head, dir, file)
+        return `${dir}/${file}: ${line}`
       }),
   )
 }
