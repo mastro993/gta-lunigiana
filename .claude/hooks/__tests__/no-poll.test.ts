@@ -9,6 +9,8 @@ test("a foreground until or while loop that sleeps is refused, however short the
   assert.equal(polls({ command: 'until grep -q "^exit" x.log; do sleep 10; done' }), true)
   assert.equal(polls({ command: "while ! pgrep -f build-map.ts; do sleep 30; done" }), true)
   assert.equal(polls({ command: "while true; do tail -1 b.log; sleep 1; done" }), true)
+  assert.equal(polls({ command: "while sleep 10; do grep -q exit x.log && break; done" }), true)
+  assert.equal(polls({ command: "until sleep 1; grep -q exit x.log; do :; done" }), true)
   assert.equal(
     polls({ command: "pnpm maps > b.log 2>&1 &\nuntil test -f done; do sleep 2; done" }),
     true,
@@ -23,6 +25,12 @@ test("a foreground for loop is refused from a 5 s sleep up, allowed below it", (
     false,
   )
   assert.equal(polls({ command: "for i in 1 2 3; do sleep 0.5; done" }), false)
+})
+
+test("a loop word alone in quotes is text, not a loop's start or end", () => {
+  assert.equal(polls({ command: 'for i in 1 2 3; do echo "done"; sleep 10; done' }), true)
+  assert.equal(polls({ command: 'grep -rn "while" src | head; sleep 2' }), false)
+  assert.equal(polls({ command: "bash -c 'until test -f x; do sleep 3; done'" }), true)
 })
 
 test("the same loop is allowed when it runs in the background", () => {

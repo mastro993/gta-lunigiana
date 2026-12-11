@@ -23,10 +23,11 @@ const UNIT_S: Record<string, number> = { "": 1, s: 1, m: 60, h: 3600, d: 86_400 
 /**
  * A loop keyword, `done` or `sleep` (with its first argument) where a command starts: at the
  * start, after `;`, `&`, `|`, `(`, `{`, a newline, a quote (`bash -c '…'`) or `do`, `then`,
- * `else`. A word inside a sentence (`-m "wait until it ends"`) is not one.
+ * `else`, `while`, `until` (`while sleep 10; do …`). A word inside a sentence
+ * (`-m "wait until it ends"`) is not one, nor a word alone in quotes (`echo "done"`).
  */
 const WORD =
-  /(?:^|[;&|({\n'"]|\b(?:do|then|else)\b)\s*(for|while|until|done|sleep)\b(?:[ \t]+([^\s;&|)]+))?/g
+  /(?<=(?:^|[;&|({\n'"]|\b(?:do|then|else|while|until)\b)\s*)(?!(?<=['"])\w+['"])(?:(for|while|until|done)\b|sleep\b(?:[ \t]+([^\s;&|)]+))?)/g
 
 /** The seconds a `sleep` argument stands for: `10`, `0.5`, `1m`; 0 when it is not a literal. */
 const seconds = (arg: string | undefined): number => {
@@ -40,7 +41,7 @@ export const polls = (input: BashInput): boolean => {
   const open: string[] = []
   for (const [, word, arg] of (input.command ?? "").matchAll(WORD)) {
     if (word === "done") open.pop()
-    else if (word !== "sleep") open.push(word ?? "")
+    else if (word) open.push(word)
     else if (open.some((loop) => loop !== "for" || seconds(arg) >= FOR_SLEEP_LIMIT_S)) return true
   }
   return false

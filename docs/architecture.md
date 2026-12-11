@@ -3297,13 +3297,16 @@ CI. `git commit --no-verify` skips the hooks, never CI.
 
 Agents get one Claude Code hook, from `.claude/settings.json`: before every Bash call it runs
 `.claude/hooks/no-poll.ts`, which refuses a foreground polling loop (an `until` or `while` loop
-round a `sleep`, or a `for` loop round a `sleep` of 5 s or more) with exit code 2 and a message
+round a `sleep` or on one, `while sleep 10; do …`, or a `for` loop round a `sleep` of 5 s or
+more) with exit code 2 and a message
 telling the agent to start the build with `run_in_background` or wait on a condition with the
 Monitor tool. Such loops held each session blocked until the build ended, up to the Bash tool's
 10-minute cap per call, about 19 h over the parts #19–#26; the same loop with `run_in_background`
 passes, as does a short `sleep` outside a loop (`sleep 2 && curl …`). It reads only the command's
-text, so a quoted argument that opens on a loop (`bash -c 'until …'`, a JSON fixture's
-`"command":"until …"`) counts too: put such text in a file. `pnpm test` runs its tests
+text, so a quoted argument or heredoc that opens on a loop (`bash -c 'until …'`, a JSON fixture's
+`"command":"until …"`) counts too: put such text in a file. A loop word alone in quotes
+(`echo "done"`, `grep "while"`) is text, but a longer quoted phrase that starts with one
+(`grep "while true"`) still counts. `pnpm test` runs its tests
 (`.claude/hooks/__tests__/`), and `pnpm typecheck` and `pnpm lint` cover it.
 
 `src/sim/testing.ts` is the headless test kit:
