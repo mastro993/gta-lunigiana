@@ -9,7 +9,7 @@ import { outlineOf } from "./play-area.ts"
 import { type Part, type Rect, inRects } from "./region.ts"
 
 /** A compass point: the way an edge faces out of the play area. */
-export type Side = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW"
+type Side = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW"
 
 /**
  * A straight piece of a part's play area's outline, local m, its ends in (x, y) order: `side` is

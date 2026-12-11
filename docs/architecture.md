@@ -367,8 +367,7 @@ So the sky
 modules the schema and the HUD import (`regimes`, `clock`, `calendar`, `astro`, `place`, `day`,
 `climate`, `odds`, `plan`, `local`, `readout`) decode no map, and every Italian map gets its own sun
 and climate (`sky/__tests__/mapfree.test.ts` asserts both); `sky/weather.ts` decodes it, for the
-heights (the tiles' lowest and highest nodes, `MAP.tiles`) and the bounds. `ORIGIN` in
-`src/sim/map/kinds.ts` now serves only the build.
+heights (the tiles' lowest and highest nodes, `MAP.tiles`) and the bounds.
 
 The tables a load would otherwise work out from the tiles' layers, which the game holds only near
 the player, are baked into the map files by the game's own code at build time

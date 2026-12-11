@@ -1083,10 +1083,10 @@ files. Aulla's folder, fetched before the coast's isobaths (#13), holds no `isob
 The map is projected onto a plane, and everything in it is clipped either to the play area, the
 union of the region's parts, or to the built terrain, the box round them.
 
-Equirectangular around `ORIGIN` (lat 44.16175, lon 10.13; defined in `src/sim/map/kinds.ts` and
-written into the map file as `MAP.origin`, which the sky reads through `place()`), with
-`M_PER_DEG` = 111115.37 m per degree of latitude and 79987.94 m per degree of longitude. x = east,
-y = north, in metres, rounded to 0.1 m. Lunigiana's play area is ten parts (`PARTS` in `region.ts`,
+Equirectangular around the region's origin (lat 44.16175, lon 10.13; `LUNIGIANA_ORIGIN` in
+`src/tools/region.ts`, written into the map file as `MAP.origin`, which the sky reads through
+`place()`), with `M_PER_DEG` = 111115.37 m per degree of latitude and 79987.94 m per degree of
+longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play area is ten parts (`PARTS` in `region.ts`,
 for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
 
 - **`lucido`**, the rectangle x −2900…4900 m, y −6100…3900 m (7.8 × 10 km; lat 44.1069–44.1968, lon

@@ -42,7 +42,7 @@ export interface EngineSpec {
 }
 
 /** An automatic (or automated) gearbox: forward ratios lowest first, reverse, final drive. */
-export interface GearboxSpec {
+interface GearboxSpec {
   readonly ratios: ReadonlyArray<number>
   readonly reverse: number
   readonly final: number

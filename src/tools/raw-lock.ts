@@ -86,7 +86,7 @@ const FileSchema = v.strictObject({
  */
 export type Pinned = v.InferOutput<typeof PinnedSchema>
 /** A file a fetch tool wrote and `pin-raw` has not uploaded: the digest of the bytes it wrote, and their source. */
-export type Fetched = v.InferOutput<typeof FetchedSchema>
+type Fetched = v.InferOutput<typeof FetchedSchema>
 /** A lock entry: pinned, or fetched and waiting for `pin-raw`. */
 export type Entry = Pinned | Fetched
 /** The lock: an entry per file, by its path under `data/raw`. */

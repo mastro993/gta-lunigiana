@@ -9,9 +9,6 @@
  * @module map/kinds
  */
 
-/** The map's origin, degrees (north, east): x and y count metres east and north of it. The build projects with it and writes it as `MAP.origin`. */
-export const ORIGIN = { lat: 44.16175, lon: 10.13 } as const
-
 /** Side of a map tile, m: tile (i, j) is the square x 2000i … 2000(i + 1), y 2000j … 2000(j + 1) on the local origin. */
 export const TILE = 2000
 

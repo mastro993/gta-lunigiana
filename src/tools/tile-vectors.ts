@@ -124,7 +124,7 @@ export const vectorMembers = (
 }
 
 /** The vectors slot `slot` holds (`members`, from `vectorMembers`), each whole, the water's floors `floors` (baked: by water index). */
-export const tileVectors = (
+const tileVectors = (
   map: Vectors,
   members: Readonly<Record<VectorLayer, ReadonlyArray<ReadonlyArray<number>>>>,
   slot: number,

@@ -7,7 +7,7 @@ import type { Water } from "../index.ts"
 import { PLAIN } from "../kinds.ts"
 
 /** A road or the rail this near (m) explains a rise: a culvert's dip under an at-grade road or a bridge's cap, and the way back up to the water's level (`cap` in src/tools/water.ts, `bedOf` in src/sim/water/channel.ts). */
-export const SPAN = 25
+const SPAN = 25
 
 /** The lines (flat x, y, …) of the roads and the rail, as the check reads them. */
 export interface Lines {
