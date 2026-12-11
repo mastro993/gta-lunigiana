@@ -37,7 +37,7 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
 
    Done when the check prints `good` for each map and `.research/before/` holds the three copies.
 
-3. **Fetched inputs.** If the change fetches `data/raw` again, ask the user once whether to run `pnpm pin-raw` when the inputs are final ([Raw inputs](../../../docs/standards/map.md#every-map-change)). Then fetch as step 1 of "To change the inputs" in the README's [Rebuilding the map](../../../README.md#rebuilding-the-map) says. Done when the user has answered and the fetch tool has written the files.
+3. **Fetched inputs.** If the change fetches `data/raw` again, ask the user once whether to run `pnpm pin-raw` when the inputs are final ([Raw inputs](../../../docs/standards/map.md#every-map-change)). A map part asks it in the `map-part` skill's opening round. Then fetch as step 1 of "To change the inputs" in the README's [Rebuilding the map](../../../README.md#rebuilding-the-map) says. Done when the user has answered and the fetch tool has written the files.
 
 4. **Change and commit.** Make the change, meeting each rule of [Every map change](../../../docs/standards/map.md#every-map-change) it touches: a format version, pinned positions, a hand table. Commit it: a build over uncommitted map inputs is stamped dirty. Done when `git status --porcelain` lists no map input.
 

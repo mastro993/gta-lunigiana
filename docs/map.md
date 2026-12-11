@@ -1122,12 +1122,12 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   Verrucola, and the SS63 up to Passo del Romito; Mommio, Cima Belfiore and Monte Tondo on the
   Apennine ridge) and its leg x 4900…5700, y −900…3900 along lucido's east side (Pieve San Lorenzo
   in Minucciano, the station and the rail to the Galleria del Lupacino), and two rectangles of
-  Lucca's land the runbook's footprint critic added ([step 2](standards/map.md#2-scope)) so that no
-  permanent edge cuts a village, the user's choice: x 5700…6700, y 2900…3900, so Pieve San Lorenzo,
-  Novella and Renzano stand whole, and x 10100…10600, y 4600…7800, so Magliano, Varliano and Montale
-  do. Its mask, a ring on 0.1 m, is the rectangles less Emilia-Romagna, which lies into them
-  north-east of Cima Belfiore: the regional border as OSM maps it (ways 783897858, 866778403 and
-  443598856, `admin_level` 4) from (10100, 11909.4) on the east side to (8939.6, 13000) on the
+  Lucca's land the footprint critic added ([Footprint](standards/map.md#new-map-part-or-biome)) so
+  that no permanent edge cuts a village, the user's choice: x 5700…6700, y 2900…3900, so Pieve San
+  Lorenzo, Novella and Renzano stand whole, and x 10100…10600, y 4600…7800, so Magliano, Varliano
+  and Montale do. Its mask, a ring on 0.1 m, is the rectangles less Emilia-Romagna, which lies into
+  them north-east of Cima Belfiore: the regional border as OSM maps it (ways 783897858, 866778403
+  and 443598856, `admin_level` 4) from (10100, 11909.4) on the east side to (8939.6, 13000) on the
   north. Round the summit, whose peak node (577763720, at (9705.5, 12014.0)) OSM puts 3.6 m beyond
   the border, in Ventasso (the landmark point (9706, 12014), the node to the metre, 4.1 m), the mask
   bends out to (9726, 12014), so the summit plays.
@@ -1142,11 +1142,12 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   −5025.3), then east along the line 1 km beyond the extent's comuni to (−2900, −5324.9): their OSM
   boundaries (`admin_level` 8 relations Carrara 42819, Fosdinovo 42880, Castelnuovo Magra 42852,
   Luni 42833, Sarzana 42821, Fivizzano 42886, Aulla 42922 and Massa 42813), buffered 1 km and
-  simplified to 2 m. On that line alone, the issue's mask, the runbook's footprint critic ([step
-  2](standards/map.md#2-scope)) found Castelpoggio 89 m past the edge and the SP73 out 1,985 m and
-  back, so the mask bends out east of x −4000, the user's choice: Castelpoggio (node 579493397, 1.29
-  km into Carrara) plays whole and the SP73 leaves the play area once, toward Gragnana. Castelnuovo
-  Magra, Sarzana and Luni, in Liguria, play, as #12 has landed (the user's choice).
+  simplified to 2 m. On that line alone, the issue's mask, the footprint critic
+  ([Footprint](standards/map.md#new-map-part-or-biome)) found Castelpoggio 89 m past the edge and
+  the SP73 out 1,985 m and back, so the mask bends out east of x −4000, the user's choice:
+  Castelpoggio (node 579493397, 1.29 km into Carrara) plays whole and the SP73 leaves the play area
+  once, toward Gragnana. Castelnuovo Magra, Sarzana and Luni, in Liguria, play, as #12 has landed
+  (the user's choice).
 - **`aulla`** ("Aulla and the Magra–Aulella–Taverone confluence", issue #19), west of Fivizzano's
   part and north of Fosdinovo's and Sarzana's (lat 44.1968–44.2787, lon 9.8537–10.0637):
   the rectangle x −22100…−5300, y 3900…13000 (16.8 × 9.1 km: Aulla, rebuilt after the
@@ -1180,14 +1181,14 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   Follo and Piana Battolla within 80 m, and Lerici east of x −17000, as their OSM `admin_level` 8
   relations draw them, simplified to 5 m; La Spezia and the rest of Lerici stop at the comune border
   on the ridge, and no sea of the gulf lies within 1 km of the extent. Where an edge cut a cluster
-  of buildings the runbook's footprint critic ([step 2](standards/map.md#2-scope)) found, the edge
-  bends round it, out where most of the cluster lay inside and in where most lay outside, never into
-  the extent's comuni: so La Spezia's ground at Carozzo plays. Where La Spezia's border runs down
-  Via San Venerio's centreline (x −22062…−22006), the edge runs 12 m west of it, so the road plays
-  whole: on the border its traffic edge stood under a metre from the outline's wall. Most of it lies
-  in Liguria. The user chose it over the rectangle less everything past 1 km of the extent (which
-  played much of La Spezia and left Bolano's village in a hole) and over R′ bent round the Termo
-  ribbon too, which stays cut.
+  of buildings the footprint critic ([Footprint](standards/map.md#new-map-part-or-biome)) found, the
+  edge bends round it, out where most of the cluster lay inside and in where most lay outside, never
+  into the extent's comuni: so La Spezia's ground at Carozzo plays. Where La Spezia's border runs
+  down Via San Venerio's centreline (x −22062…−22006), the edge runs 12 m west of it, so the road
+  plays whole: on the border its traffic edge stood under a metre from the outline's wall. Most of
+  it lies in Liguria. The user chose it over the rectangle less everything past 1 km of the extent
+  (which played much of La Spezia and left Bolano's village in a hole) and over R′ bent round the
+  Termo ribbon too, which stays cut.
 - **`bagnone`** ("Bagnone and its valley up to the Sillara–Matto–Marmagna ridge", issue #22), north
   of Aulla's and Fivizzano's parts (lat 44.2787–44.3957, lon 9.9612–10.0737): the
   rectangle x −13500…−4500, y 13000…26000 (9.0 × 13.0 km: the Torrente Bagnone from the
@@ -1312,13 +1313,13 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     (Comano's part): the pass's two clusters and the Santuario with its neighbour (11 buildings,
     each buffered 12 m), its steps and their landing (half their class's width + 12 m) and the SS62
     from the pass to its last house (3.5 + 12 m), so the pass plays as a place to stop;
-  - one round of bends round the drivable loops the runbook's footprint critic ([step
-    2](standards/map.md#2-scope)) found leaving across the border and coming back within 150 m of
-    it, all farm tracks: each loop's stretch beyond the simplified border, buffered by half its
-    class's width + 12 m, and the pocket between it and the border filled, so the tracks drive
-    whole, as the coast's ([Adding a part](#adding-a-part)). The loops these bends cross and the
-    longer ones (the SP39's past Brattello, the SP108's at Cirone and longer tracks) stay cut, known
-    limits at the edge.
+  - one round of bends round the drivable loops the footprint critic
+    ([Footprint](standards/map.md#new-map-part-or-biome)) found leaving across the border and coming
+    back within 150 m of it, all farm tracks: each loop's stretch beyond the simplified border,
+    buffered by half its class's width + 12 m, and the pocket between it and the border filled, so
+    the tracks drive whole, as the coast's ([Adding a part](#adding-a-part)). The loops these bends
+    cross and the longer ones (the SP39's past Brattello, the SP108's at Cirone and longer tracks)
+    stay cut, known limits at the edge.
 
   Its south edge, y 26000, is a seam with
   Pontremoli's part for x −24700…−13500 and with Bagnone's for x −13500…−10476; x −28800…−24700
@@ -4233,7 +4234,7 @@ tiles give (`l-region.map-test.ts` checks every node against the tiles).
 From every road the camera's view stays inside the render's 192 m apron, at the widest zoom and
 any heading (`APRON` in `src/render/chunks.ts`). On foot the clear colour
 shows past the apron where the ground falls away from a ridge by the edge (the far plane's check,
-[runbook step 7.6](standards/map.md#7-verify)). Read on the camera's geometry (30°, 500 m back, 8
+[Relief](standards/map.md#new-map-part-or-biome)). Read on the camera's geometry (30°, 500 m back, 8
 texels a metre, the four seats), view rays from the play area near an edge pass over the apron's
 last ground, and past its mirrored tree crowns, where no part joins that edge yet.
 
@@ -5737,16 +5738,17 @@ global file. It writes `.research/map-preview.png` by default.
 
 ## Adding a part
 
-The map grows one part at a time: issue #3 holds the extent and the order of the parts, and [the
-runbook](standards/map.md#new-map-part-or-biome) the steps each part follows. This section holds
-what those steps rest on and the tools they run. A part is a key in `PARTS` (`src/tools/region.ts`)
-with its rectangles in local metres, on 100 m multiples, and, where it plays less than them, a mask:
-one simple counter-clockwise ring on 0.1 m inside the rectangles, its edges and all it encloses,
-with no strip of play or of the ground beyond it narrower than 2.5 m between two edges, the truck's
-2.45 m, since the outline walls both its sides (`checkMask` throws on any other when the region
-loads, naming the fault: a mask round a gap the rectangles leave fails too). The region's play area
-is the union of its parts' masks, or rectangles where a part has none, and its `bounds`, the built
-terrain, the box round every part's rectangles ([section
+The map grows one part at a time: issue #3 holds the extent and the order of the parts, the
+[map-part skill](../.claude/skills/map-part/SKILL.md) the steps each part follows, and [New map part
+or biome](standards/map.md#new-map-part-or-biome) their rules. This section holds what those steps
+rest on and the tools they run. A part is a key in `PARTS` (`src/tools/region.ts`) with its
+rectangles in local metres, on 100 m multiples, and, where it plays less than them, a mask: one
+simple counter-clockwise ring on 0.1 m inside the rectangles, its edges and all it encloses, with no
+strip of play or of the ground beyond it narrower than 2.5 m between two edges, the truck's 2.45 m,
+since the outline walls both its sides (`checkMask` throws on any other when the region loads,
+naming the fault: a mask round a gap the rectangles leave fails too). The region's play area is the
+union of its parts' masks, or rectangles where a part has none, and its `bounds`, the built terrain,
+the box round every part's rectangles ([section
 2](#2-projection-and-play-area-geometryts-play-areats)). Lunigiana's parts are `lucido`, with no
 mask, `fivizzano`, masked off Emilia-Romagna, `fosdinovo`, masked off Carrara's corner, `aulla`,
 masked off Liguria's Calice al Cornoviglio and Follo, `sarzana`, masked off La Spezia's and Lerici's
@@ -5769,11 +5771,11 @@ on issue #24). A comune with two DBT surveys, one of 2010–2013 and one of 1988
 that maps the part: `fetch-rt` pins a comune's layers by its ISTAT code alone, and `readManifest`
 refuses two of one comune.
 
-The runbook fetches a part's inputs in the order `fetch-lig`, `fetch-osm`, `fetch-rt` ([its step
-3](standards/map.md#3-data-coverage)), as `fetch-rt` reads what the other two write. Liguria's
-comuni have no CTR or land cover of Regione Toscana's: the build reads each of a region's parts' NC5
-and land use from `data/raw/lig/<part>/`, and `fetch-rt`'s chain fills the cells its LiDAR leaves
-from the part's DTM crops there ([section
+A part's inputs are fetched in the order `fetch-lig`, `fetch-osm`, `fetch-rt` (step 3.7 of the
+[map-part skill](../.claude/skills/map-part/SKILL.md)), as `fetch-rt` reads what the other two
+write. Liguria's comuni have no CTR or land cover of Regione Toscana's: the build reads each of a
+region's parts' NC5 and land use from `data/raw/lig/<part>/`, and `fetch-rt`'s chain fills the cells
+its LiDAR leaves from the part's DTM crops there ([section
 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). On the coast (#21) the chain's
 sea step reads the coastline in the part's own extract, and without it the sea's cells and the shore
 Liguria's DTM leaves empty fall through to Emilia-Romagna's DTM, which fills them with junk rather
@@ -6034,20 +6036,20 @@ harmless. `pnpm fetch-rt <part>` adds the cells the part's tiles need to a file 
 (`rt/dtm/<i>_<j>.bin`), keeping every cell another part's fetch wrote, and its land cover to
 `rt/ucs/<part>.json.gz`. A part that grows the region's box grows the cells the earlier parts' tiles
 need too: each earlier part whose tiles it reaches takes the tiles they add in its manifest, and its
-fetches write those cells alone ([the runbook's step 3](standards/map.md#3-data-coverage)). The
-build names a tile whose file lacks a cell the box needs, so a fetch left out fails it. The part
-tools above work on those cells: `rt-index` asks over the box round them, `pick-lidar` replays the
-mosaic on them after the cells held and the earlier parts' tiles, and `coverage` reads the chain's
-sources from the part's tiles' files. The build works a tile at a time since issue #7
-([Pipeline](#pipeline)). Regione Liguria's inputs are a part's already (`data/raw/lig/<part>/`,
-`fetch-lig <part>`), its DTM cropped a tile at a time round the cells the part's tiles need in the
-region's box (`dtmTiles`, issue #20), never round the part's rectangles, whose crop leaves the cells
-past its tiles' edges to Emilia-Romagna's junk ([section
-1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)).
+fetches write those cells alone (the map-part skill's
+[grown-box.md](../.claude/skills/map-part/grown-box.md)). The build names a tile whose file lacks a
+cell the box needs, so a fetch left out fails it. The part tools above work on those cells:
+`rt-index` asks over the box round them, `pick-lidar` replays the mosaic on them after the cells
+held and the earlier parts' tiles, and `coverage` reads the chain's sources from the part's tiles'
+files. The build works a tile at a time since issue #7 ([Pipeline](#pipeline)). Regione Liguria's
+inputs are a part's already (`data/raw/lig/<part>/`, `fetch-lig <part>`), its DTM cropped a tile at
+a time round the cells the part's tiles need in the region's box (`dtmTiles`, issue #20), never
+round the part's rectangles, whose crop leaves the cells past its tiles' edges to Emilia-Romagna's
+junk ([section 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)).
 
 A part's new inputs are pinned like any other, by `pnpm pin-raw` once they are final, and the lock
-goes into the part's PR ([Pinned inputs and CI](#pinned-inputs-and-ci), [the runbook's step
-10](standards/map.md#10-pr)).
+goes into the part's PR ([Pinned inputs and CI](#pinned-inputs-and-ci), step 9 of the [map-change
+skill](../.claude/skills/map-change/SKILL.md)).
 
 ## Known data limitations
 
