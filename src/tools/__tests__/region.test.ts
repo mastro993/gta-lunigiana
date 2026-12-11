@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { TILE, tileRange } from "../../sim/map/kinds.ts"
+import { TILE } from "../../sim/map/kinds.ts"
 import { LANDMARKS } from "../districts.ts"
 import { pointInRing, segD2 } from "../geometry.ts"
 import {
@@ -63,10 +63,12 @@ test("a region's tiles are those its parts' rectangles meet, south to north, the
   const region = regionFromArgs([]),
     rects = PARTS.flatMap((p) => p.rects),
     keys = region.tiles.map(({ i, j }) => `${i}_${j}`),
-    { i0, i1, j0, j1 } = tileRange(region.bounds),
+    { minX, minY, maxX, maxY } = region.bounds,
     want: Array<string> = []
-  for (let j = j0; j <= j1; j++)
-    for (let i = i0; i <= i1; i++) if (rects.some((r) => meets(r, i, j))) want.push(`${i}_${j}`)
+  // A tile past the box on every side too, which no rectangle meets.
+  for (let j = Math.floor(minY / TILE) - 1; j <= Math.ceil(maxY / TILE); j++)
+    for (let i = Math.floor(minX / TILE) - 1; i <= Math.ceil(maxX / TILE); i++)
+      if (rects.some((r) => meets(r, i, j))) want.push(`${i}_${j}`)
   assert.deepEqual(keys, want)
   // A rectangle's sides on tiles' edges take no tile past them: Cesena's 4 km square on the origin
   // takes 4 tiles.

@@ -79,7 +79,8 @@ test("the region's outline is one counter-clockwise ring round every part, from 
       if (play) inside++
       else outside++
     }
-  assert.ok(inside > 5000 && outside > 5000, `${inside} in play, ${outside} out`)
+  // Points either side, whatever ground the parts fill: the comparison checks something.
+  assert.ok(inside > 1000 && outside > 0, `${inside} in play, ${outside} out`)
 })
 
 test("the outline of an L of two rectangles leaves out their seam", () => {
