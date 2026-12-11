@@ -5,7 +5,7 @@
  * counts the line holds in their place, so the line that `JSON.parse` reads at load stays short
  * (issue #5's 8 MB). Decoding is exact: a graph coordinate or a parked spot's is an integer number
  * of decimetres divided by 10 and a spot's angle of milliradians divided by 1000, the same double
- * JSON would give for a one-decimal or three-decimal number, a lane is its table's double, a
+ * JSON would give for a one-decimal or three-decimal number, a lane is its index in the table of doubles, a
  * resident its float32, and a rest, a farm's centre and a lamp's numbers come back to the bit from
  * their doubles' two int32 words. The sections decode as the plain arrays and objects the line gave
  * before them, keys in the same order, so the game reads the same values. The parked spots', the
@@ -17,6 +17,7 @@
 import { VEHICLE_MODELS, type VehicleModel } from "../../vehicles.ts"
 import type { Derived } from "../derived.ts"
 import type { Coarse, MonzoneMap } from "../index.ts"
+import { type LaneSlots, newSlots } from "../lane-table.ts"
 import {
   FARM_FLAGS,
   farmsOf,
@@ -83,9 +84,8 @@ export interface MonzoneMapJson extends Omit<
 /** How many distinct lane offsets the table holds at most: an index fits 2 bytes zigzag-coded. */
 const LANE_TABLE = 0x8000
 
-/** Every distinct lane offset, ascending. */
-const laneTable = (lanes: MonzoneMap["lanes"]): Array<number> => {
-  const table = [...new Set(Object.values(lanes).flat())].sort((a, b) => a - b)
+/** The lanes' table of offsets: no more than their 2-byte indices hold. */
+const laneTable = ({ table }: MonzoneMap["lanes"]): ReadonlyArray<number> => {
   if (table.length > LANE_TABLE)
     throw new Error(
       `lanes: ${table.length} distinct values, past the ${LANE_TABLE} their 2-byte indices hold`,
@@ -165,22 +165,18 @@ const GLOBAL_LAYOUT = {
     bytes: 2,
     stride: null,
     count: (line) => Object.values(line.lanes.counts).reduce((sum, n) => sum + n, 0),
-    encode: (map, line) => {
-      const index = new Map(line.lanes.table.map((v, k) => [v, k]))
-      return Object.values(map.lanes)
-        .flat()
-        .map((v) => index.get(v)!)
-    },
+    encode: (map) => Object.values(map.lanes.slots).flatMap((slots) => Array.from(slots)),
     decode: (indices, line): MonzoneMap["lanes"] => {
       const { table, counts } = line.lanes,
-        lanes: Partial<Record<VehicleModel, ReadonlyArray<number>>> = {}
+        slots: Partial<Record<VehicleModel, LaneSlots>> = {}
       let at = 0
       for (const [model, n] of Object.entries(counts) as Array<[VehicleModel, number]>) {
-        const of: Array<number> = []
-        for (const stop = at + n; at < stop; at++) of.push(table[indices[at]!]!)
-        lanes[model] = of.slice()
+        const of = newSlots(table, n)
+        of.set(indices.subarray(at, at + n))
+        slots[model] = of
+        at += n
       }
-      return lanes as MonzoneMap["lanes"]
+      return { table, slots: slots as MonzoneMap["lanes"]["slots"] }
     },
   },
   /** Per walk edge, its resident count's float32 bit pattern (`derived.residents`), so each comes back to the bit. */
@@ -345,7 +341,7 @@ export const encodeMap = (
     lanes: {
       table: laneTable(lanes),
       counts: Object.fromEntries(
-        Object.entries(lanes).map(([model, sides]) => [model, sides.length]),
+        Object.entries(lanes.slots).map(([model, slots]) => [model, slots.length]),
       ) as MonzoneMapJson["lanes"]["counts"],
     },
     spawns: {

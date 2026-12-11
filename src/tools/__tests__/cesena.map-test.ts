@@ -7,6 +7,7 @@ import { test } from "node:test"
 
 import { overpassShortfalls } from "../../sim/map/__tests__/overpass-checks.ts"
 import { isMotorRoad } from "../../sim/map/kinds.ts"
+import { offsetAt } from "../../sim/map/lane-table.ts"
 import { segDist2 } from "../geometry.ts"
 import { wholeMap } from "../map-file.ts"
 
@@ -45,7 +46,7 @@ test("Cesena: the Secante (SS726) is trunk and its slip roads ramps; traffic dri
   map.graph.traffic.forEach((e, k) => {
     if (isMotorRoad(roadOf(e)))
       assert.ok(
-        map.lanes.ape[2 * k]! < 0 && map.lanes.ape[2 * k + 1]! < 0,
+        offsetAt(map.lanes, "ape", 2 * k) < 0 && offsetAt(map.lanes, "ape", 2 * k + 1) < 0,
         `an Ape lane on edge ${e}`,
       )
   })

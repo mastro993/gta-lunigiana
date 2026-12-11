@@ -322,7 +322,11 @@ walk sets, the lanes (indices into the line's table of their distinct values), t
 residents (their float32 bits), and the parked spots (decimetres, milliradians, flags and their
 rests' doubles as int32 words), the farms, their centres and the lamps. `decodeMap`
 (`src/sim/map/format/global-file.ts`) hands them back as plain arrays and objects, every value the
-double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), so the line
+double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), the lanes
+apart: they stay the indices the file holds, a `Uint8Array` per model (a `Uint16Array` past 256
+distinct offsets) beside the table of offsets (`MAP.lanes`, `LaneTable` in
+`src/sim/map/lane-table.ts`; as a double each they took 12.2 MB on Pontremoli's part, 1.5 MB as
+indices), so the line
 the game parses at load stays within the 8 MB issue #5 set: as text the graph, the lanes and the
 residents were 5.66 MB of Lunigiana's 8,319,700 B line, and the parked spots, the farms, their
 centres and the lamps 3.67 MB of its 4,560,301 B with Aulla's part
@@ -336,7 +340,7 @@ observable: every lookup gives the same answer, in the same order, whichever til
 whatever order they came (`tiles.test.ts`, `tiles.long-test.ts`, `vectors.test.ts`,
 `ground.test.ts`, `tiles.map-test.ts`, `vectors.map-test.ts`, `seams.long-test.ts`), so a save
 holds nothing of them and the tiles in memory are shared by every runtime. The edge lookups, the
-per-model lane tables in `src/sim/route.ts` (read from the baked `MAP.lanes`) and the per-model
+per-model lane tables in `src/sim/route.ts` (read from the baked `MAP.lanes`, as indices into its table of offsets, `offsetAt`) and the per-model
 rigs in `src/sim/chassis.ts` (`RIGS`: static wheel
 loads, springs, inertias, steering lock, tipping threshold) are built once at load, and what a
 lookup builds from a tile (its walls', trees' and buildings' broad phases, its road and river
