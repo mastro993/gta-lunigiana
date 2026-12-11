@@ -3365,12 +3365,14 @@ stages the result, with any unstaged edits to them held aside, then `oxlint` che
 push, `pnpm format:check`, `pnpm typecheck` and `pnpm lint` run in parallel; the tests are left to
 CI. `git commit --no-verify` skips the hooks, never CI.
 
-Agents get one Claude Code hook, from `.claude/settings.json`: before every Bash call it runs
-`.claude/hooks/no-poll.ts`, which refuses a foreground polling loop (an `until` or `while` loop
-round a `sleep` or on one, `while sleep 10; do …`, or a `for` loop round a `sleep` of 5 s or
-more) with exit code 2 and a message
-telling the agent to start the build with `run_in_background` or wait on a condition with the
-Monitor tool. Such loops held each session blocked until the build ended, up to the Bash tool's
+Agents get one Claude Code hook, from `.claude/settings.json`: before every Bash or Monitor call
+it runs `.claude/hooks/no-poll.ts`, which refuses a foreground polling loop (an `until` or `while`
+loop round a `sleep` or on one, `while sleep 10; do …`, or a `for` loop round a `sleep` of 5 s or
+more) with exit code 2 and a message telling the agent to start the build with
+`run_in_background` or wait on a condition with the Monitor tool. The hook's matcher is
+`Bash|Monitor`, and it passes every Monitor call: with `Bash` alone, Claude Code would run it on
+each Monitor call as a Bash call, a foreground loop to the hook, and refuse the wait its message
+asks for. Such loops held each session blocked until the build ended, up to the Bash tool's
 10-minute cap per call, about 19 h over the parts #19–#26; the same loop with `run_in_background`
 passes, as does a short `sleep` outside a loop (`sleep 2 && curl …`). It reads the command's text
 less what no shell runs: a heredoc's lines (a script written with `cat > x.sh <<'EOF'`, a commit

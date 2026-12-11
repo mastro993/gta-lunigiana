@@ -1,8 +1,10 @@
 /**
  * The Claude Code `PreToolUse` hook on Bash that refuses a foreground polling loop: an `until` or
  * `while` loop that sleeps, or a `for` loop that sleeps 5 s or more, outside heredocs and quotes
- * but a shell's own script. `.claude/settings.json` runs it before every Bash call; exit code 2
- * blocks the call and hands stderr back to the agent.
+ * but a shell's own script. `.claude/settings.json` runs it before every Bash and Monitor call;
+ * exit code 2 blocks the call and hands stderr back to the agent. A Monitor call always passes: it
+ * waits beside the session, not in it. The matcher names Monitor because with `Bash` alone Claude
+ * Code hands the hook a Monitor call as a Bash call, which looks like a foreground loop.
  *
  * @module .claude/hooks/no-poll
  */
@@ -84,8 +86,11 @@ const REFUSAL =
   "Monitor tool and a description."
 
 if (import.meta.main) {
-  const hook = JSON.parse(await text(process.stdin)) as { tool_input?: BashInput }
-  if (polls(hook.tool_input ?? {})) {
+  const hook = JSON.parse(await text(process.stdin)) as {
+    tool_name?: string
+    tool_input?: BashInput
+  }
+  if (hook.tool_name === "Bash" && polls(hook.tool_input ?? {})) {
     process.stderr.write(`${REFUSAL}\n`)
     process.exitCode = 2
   }
