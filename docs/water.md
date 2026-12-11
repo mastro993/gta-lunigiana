@@ -651,8 +651,9 @@ papers' ([weather.md](weather.md#the-climate-sources-record)); none of their dat
   the Magra to 1,642.24 km² at y −8500, 0.37 % over the 1,636.2 before (depth goes with
   area^0.547, `STAGE`), 4 mm more water, where they were dry by 1–3 mm. The new area is the truer
   (the D8's 1,644.9), and no rule of the data lifts a deck whose vertices Liguria's DTM sets at 1.0
-  m, or lowers the Magra's flow under its basin's. Known limits, listed with the next in
-  `water.map-test.ts`, which must still flood ([map.md](map.md#known-data-limitations)).
+  m, or lowers the Magra's flow under its basin's. Known limits the user accepted (2026-12-11),
+  listed with the next in `water.map-test.ts`, which must still flood
+  ([map.md](map.md#known-data-limitations)).
 - **A canal's mouth in a spate.** The service bridge 205066208 (deck 0.6–0.7 m) over the 18 km²
   canal 135653587, 120 m above its mouth in the Magra's estuary polygon, stands 0.42 m under a
   spate (the canal's 4 m line, 1.05 m over a bed of −0.5 m): the NC5 draws its last 300 m 8–24 m

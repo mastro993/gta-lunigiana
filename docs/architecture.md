@@ -3653,7 +3653,9 @@ or builds them from the pinned inputs and checks a second build on another runne
   99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
   its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
-  flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21); and in `src/render/__tests__`,
+  flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
+  of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
+  2026-12-11); and in `src/render/__tests__`,
   `ground.map-test.ts`'s eight passes off their decks:
   - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
     underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in

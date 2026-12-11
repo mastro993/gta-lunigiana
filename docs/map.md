@@ -10972,8 +10972,9 @@ longer lucido:
   m, at (−13406, −8710)) by 1.3–3.8 mm over a walker's footing (117 of the first's 207 verge
   points over water, 132 of the second's 240); they were dry by 1–3 mm. The new area is the truer,
   and no rule of the data lifts a deck whose vertices Liguria's DTM sets at 1.0 m or lowers the
-  Magra's flow under its basin's, so both are listed with the service bridge 205066208 in
-  `src/sim/__tests__/water.map-test.ts` and must still flood ([water.md](water.md#known-limits)).
+  Magra's flow under its basin's, so the user accepted both as known limits (2026-12-11) and they
+  are listed with the service bridge 205066208 in `src/sim/__tests__/water.map-test.ts`, where they
+  must still flood ([water.md](water.md#known-limits)).
 - **The steep tracks' profile fit departs from the LiDAR, by up to 44 m on Apella's.** A road or
   track is profiled to its class's grade ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
