@@ -137,9 +137,17 @@ export const assertBakesCurrentNear = (
     `Water.floor (src/sim/water/channel.ts): ${hint}`,
   )
   const farmsRound = new Map<number, TileData["farms"][number]>()
-  eachTile(at.x - reach, at.y - reach, at.x + reach, at.y + reach, ({ data }) => {
-    for (const farm of data.farms) farmsRound.set(farm.building, farm)
-  })
+  // a farm lies in the tile that holds its building's centre, which a building starting within `reach` may leave: read the tiles a building's size farther
+  const size = 500
+  eachTile(
+    at.x - reach - size,
+    at.y - reach - size,
+    at.x + reach + size,
+    at.y + reach + size,
+    ({ data }) => {
+      for (const farm of data.farms) farmsRound.set(farm.building, farm)
+    },
+  )
   const round = layerRound(eachTile, at, reach, (v) => v.buildings),
     kept = round.items.flatMap(({ outer }, k) => (near(outer[0]!, outer[1]!) ? [k] : []))
   const buildings = {

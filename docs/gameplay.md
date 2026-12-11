@@ -1292,9 +1292,9 @@ A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` 
 whose centre lies on meadow, grassland, farmland, farmyard, vineyard or olive grove cover (a house in
 its olive grove is a farm, as it was when the grove was meadow). It is rural when fewer than 60
 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is a barn, shed or
-`farm_auxiliary`, or stands on a farmyard. The map has 10,539 farms, 8,005 of them rural, 3,524
-pens and 3,028 rural pens (6,604, 5,479, 2,256 and 2,006 before Fosdinovo's part; 2,434, 1,747,
-804 and 659 on lucido alone). Finding them reads the land cover
+`farm_auxiliary`, or stands on a farmyard. The map has 65,647 farms, 45,121 of them rural, 26,934
+pens and 21,076 rural pens (2026-12-11; 10,539, 8,005, 3,524 and 3,028 with Sarzana's part, 6,604,
+5,479, 2,256 and 2,006 before Fosdinovo's part; 2,434, 1,747, 804 and 659 on lucido alone). Finding them reads the land cover
 under every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
 building's centre it holds (`TileData.farms`, each with its building's index in the whole map's
 buildings); a farm's centre is worked out from its building where its tile's farms are first
@@ -1309,7 +1309,7 @@ pigs come out only where the player is out in the country, with fewer than 60 re
 | Kind | How many | At most | Where they come out | Despawned beyond |
 |---|---|---|---|---|
 | Cats | 0.02 × the residents within 140 m (Italy keeps about 0.2 pet cats a resident, 11.9 M cats for 59 M people, Assalco–Zoomark 2025; about one in ten out on the street at a time is an estimate) | 5 | 90–120 m out, on a peopled walk edge's verge 0.3–1.2 m past the walkers' line, or 1–3 m off the wall of a house along it | 140 m |
-| Free dogs | 0.15 × the farms within 140 m (TUNED: about one farm in seven has its dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch has its building on a tile off the list), on open ground | 140 m |
+| Free dogs | 0.15 × the farms within 140 m (TUNED: about one farm in seven has its dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch is not in the play area), on open ground | 140 m |
 | Cows | 0.15 × the rural farms within 250 m (TUNED) | 8 | a herd of 2–5 around a middle 90–140 m out on pasture, each within 8 m of it on grass inside the play area (`inPlay`), 2.5 m apart | 180 m: a herd grazes up to 35 m from where it came out |
 | Pigs | 0.15 × the rural pens within 140 m (TUNED) | 5 | 1–3 by a pen in the play area, 5–15 m off it on open ground | 140 m |
 

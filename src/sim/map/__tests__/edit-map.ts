@@ -16,7 +16,7 @@ import { partOf } from "../../../tools/region.ts"
 import { buildingCentre } from "../building-centre.ts"
 import { decodeMap, encodeMap } from "../format/global-file.ts"
 import { decodeTile, relineTile, type TileVectors } from "../format/tile-file.ts"
-import type { FarmEntry, MonzoneMap } from "../index.ts"
+import type { FarmEntry, Lamp, MonzoneMap } from "../index.ts"
 import { tileKey, tileRange } from "../kinds.ts"
 import { MAP_URL, provideMap, readMapFile } from "../source.ts"
 
@@ -52,14 +52,17 @@ export const L: ReadonlyArray<number> = [
 /** The listed tiles round the notch: those a lookup in its corner tiles reads. */
 export const AROUND: ReadonlyArray<string> = ["0_-1", "1_-1", "2_-1", "0_0", "0_1"]
 
+/** The version of the directory `rehomed` makes: a directory of another version is not reused. */
+const REHOME = 2
+
 /**
- * The directory of the notch map's tiles under `dir`: links to Lunigiana's own for every listed tile
+ * The directory of the notch map's tiles: links to Lunigiana's own for every listed tile
  * that gains nothing, and for each that does, a copy with the farms of the notch's tiles whose centre
  * is nearest it, each with its building in the tile's vectors, as the cut (`cutMap`) places them. A
  * directory is made once per build (named after its hash), beside the others in the temp folder.
  */
 const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap["tiles"]): URL => {
-  const root = join(tmpdir(), `gta-notch-${map.hash}`),
+  const root = join(tmpdir(), `gta-notch-${REHOME}-${map.hash}`),
     home = join(root, "monzone.bin")
   if (existsSync(join(root, "done"))) return pathToFileURL(home)
   const at = pathToFileURL(MAP_URL.pathname.replace(/monzone\.bin$/, "monzone/"))
@@ -72,7 +75,15 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
         where.range.i0 + (slot % (where.range.i1 - where.range.i0 + 1)),
         where.range.j0 + Math.floor(slot / (where.range.i1 - where.range.i0 + 1)),
       )
-  const gained = new Map<string, { farms: Array<FarmEntry>; buildings: Array<number> }>()
+  const gained = new Map<
+    string,
+    { farms: Array<FarmEntry>; buildings: Array<number>; lamps: Array<[number, Lamp]> }
+  >()
+  const mineOf = (key: string) => {
+    let mine = gained.get(key)
+    if (mine === undefined) gained.set(key, (mine = { farms: [], buildings: [], lamps: [] }))
+    return mine
+  }
   const vectorsOf = new Map<number, TileVectors["buildings"]["items"][number]>()
   for (const { i, j } of notch) {
     const tile = decodeTile(readMapFile(new URL(`${tileKey(i, j)}.bin`, at)))
@@ -80,13 +91,15 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
     for (const farm of tile.farms) {
       const k = ids.indexOf(farm.building),
         centre = buildingCentre(items[k]!),
-        key = keyOf(where.slotAt(centre.x, centre.y)),
-        mine = gained.get(key) ?? { farms: [], buildings: [] }
+        mine = mineOf(keyOf(where.slotAt(centre.x, centre.y)))
       mine.farms.push(farm)
       mine.buildings.push(farm.building)
       vectorsOf.set(farm.building, items[k]!)
-      gained.set(key, mine)
     }
+    tile.lamps.ids.forEach((id, k) => {
+      const lamp = tile.lamps.items[k]!
+      mineOf(keyOf(where.slotAt(lamp.x, lamp.y))).lamps.push([id, lamp])
+    })
   }
   for (const { i, j } of listed) {
     const key = tileKey(i, j),
@@ -109,7 +122,17 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
           relineTile(readMapFile(file), {
             vectors: { ...tile.vectors, buildings: { ids, items: ids.map((id) => byId.get(id)!) } },
             farms: [...farms.values()].sort((a, b) => a.building - b.building),
-            lamps: tile.lamps,
+            lamps: {
+              ids: [...tile.lamps.ids, ...mine.lamps.map(([id]) => id)].sort((a, b) => a - b),
+              items: [
+                ...new Map([
+                  ...tile.lamps.ids.map((id, k) => [id, tile.lamps.items[k]!] as const),
+                  ...mine.lamps,
+                ]),
+              ]
+                .sort(([a], [b]) => a - b)
+                .map(([, lamp]) => lamp),
+            },
           }),
         ),
       )
@@ -118,9 +141,10 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
   writeFileSync(join(make, "done"), "")
   try {
     renameSync(make, root)
-  } catch {
-    // another process made it first
+  } catch (error) {
     rmSync(make, { recursive: true, force: true })
+    // another process made it first, or it did not get made
+    if (!existsSync(join(root, "done"))) throw error
   }
   return pathToFileURL(home)
 }
@@ -132,9 +156,9 @@ const rehomed = (map: MonzoneMap, listed: MonzoneMap["tiles"], notch: MonzoneMap
  * them, as a region of parts in an L gives, with its notch in the same place however the region
  * grows. Every runtime user of the map's tiles and play area must answer there, reading only
  * listed tiles. The parked spots in the notch go too, as the build leaves none there (a car is
- * settled on the ground where it parks, which the notch has not), and each farm of the notch's
- * tiles goes into the listed tile round it nearest its centre, with its building, as the cut puts
- * it (`rehomed`).
+ * settled on the ground where it parks, which the notch has not), and each farm and lamp of the
+ * notch's tiles goes into the listed tile round it nearest its point, a farm with its building, as
+ * the cut puts them (`rehomed`).
  */
 export const notchMap = (): void => {
   const map = decodeMap(readMapFile(MAP_URL)),

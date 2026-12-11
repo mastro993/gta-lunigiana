@@ -157,7 +157,7 @@ const dogSpot = (
   at: Vec2.Vec2,
   band: readonly [number, number],
 ): Vec2.Vec2 | undefined => {
-  // A farm off the play area (one an L's notch leaves) has its building on a tile off the list.
+  // A farm off the play area (one in an L's notch) keeps no animal: they stay in the play area.
   const out = farmsNear(at.x, at.y, ANIMALS.dog.reach).filter(
     (f) => inPlay(f.x, f.y) && !within(at, f, band[0]),
   )

@@ -230,7 +230,7 @@ export const encodeMap = (
 }
 
 /** What each section of the global file decodes to, by name. */
-export type GlobalValues = {
+type GlobalValues = {
   readonly [K in keyof typeof GLOBAL_LAYOUT]: ReturnType<(typeof GLOBAL_LAYOUT)[K]["decode"]>
 }
 

@@ -172,7 +172,7 @@ export interface TileData {
 }
 
 /** What a tile file is packed from: a decoded tile, its dense layers as any arrays of numbers. */
-export type TileInput = Omit<TileData, "heights" | "cover" | "wallLevels"> & {
+type TileInput = Omit<TileData, "heights" | "cover" | "wallLevels"> & {
   readonly heights: ArrayLike<number>
   readonly cover: ArrayLike<number>
   readonly wallLevels: { readonly walk: ArrayLike<number>; readonly drive: ArrayLike<number> }
@@ -469,17 +469,22 @@ export const decodeTileVectors = (
   return { hash: line.hash, i: line.i, j: line.j, vectors: values.coordinates }
 }
 
-/** Each of the farms' and lamps' sections' bytes in a tile file before gzip, by section name. */
-export const placedSizes = (tile: Pick<TileData, "farms" | "lamps">): Record<string, number> => {
-  const line = { farms: tile.farms.length, lamps: tile.lamps.items.length } as TileJson
-  return Object.fromEntries(
-    Object.entries(PLACED).map(([name, section]) => [name, section.bytes * section.count(line)]),
+/** The bytes of each section `PLACED` lays out in a file with `line`, by section name. */
+const placedByName = (line: Pick<TileJson, "farms" | "lamps">): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(PLACED).map(([name, section]) => [
+      name,
+      section.bytes * section.count(line as TileJson),
+    ]),
   )
-}
+
+/** Each of the farms' and lamps' sections' bytes in a tile file before gzip, by section name. */
+export const placedSizes = (tile: Pick<TileData, "farms" | "lamps">): Record<string, number> =>
+  placedByName({ farms: tile.farms.length, lamps: tile.lamps.items.length })
 
 /** The bytes of the sections `PLACED` lays out in a file with `line`. */
 const placedBytes = (line: TileJson): number =>
-  Object.values(PLACED).reduce((sum, section) => sum + section.bytes * section.count(line), 0)
+  Object.values(placedByName(line)).reduce((sum, n) => sum + n, 0)
 
 /**
  * A tile file with its build hash, its vectors, or its farms and lamps (together) set, its dense

@@ -2168,7 +2168,7 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   toward the track. A pole that would stand past the platform's end, or where it is too narrow (the
   rim of a platform a stair cut short, or one that bends away from its axis: Luni's, whose third
   pole fell off it, leaving one) moves in toward the platform's middle to its first place on it,
-  unless another stands within 9 m. They join the street lamps (`streetLamps()`), so the glow and
+  unless another stands within 9 m. They join the street lamps (`bakeLamps`, each in the tile that holds it), so the glow and
   the light pool read one list: 339 on this map (2026-12-10: 44 of them at Pontremoli, 24 at
   Villafranca-Bagnone, 12 at Filattiera and 2 at Luni, each counted at its nearest platform; 333
   with Pontremoli's part alone and 244 with the coast's alone, 2026-12-09), 241 on the
@@ -3342,8 +3342,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     nodes within 1.5 km of Monzone station and for every node (the map has no self-loop to list
     twice).
     `src/sim/population/__tests__/worked-out.test.ts`: the residents of the walk edges within 150 m
-    of the start are the float32 of the homes' residents round their midpoints, and an edge nobody
-    walks has none (no map file holds them).
+    of the start are float32 counts, the same on every ask, and an edge nobody walks has none (no
+    map file holds them).
     `src/sim/population/__tests__/density.test.ts` and `farms.test.ts`: round Monzone station (625
     points every 50 m and 2,401 every 25 m, out to 600 m, across the x = 0 and y = 0 seams), the
     residents round a point, the farms' ground checks, the buildings near a point, the farms'

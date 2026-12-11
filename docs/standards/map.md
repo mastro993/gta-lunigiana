@@ -32,8 +32,8 @@ never compares a change's map with the map before it, so these runs are yours.
   entry (a mouth's new kind, or a field added, renamed or removed) is such a change, since a build
   before it would be read wrong; a change to which entries the bake gives, in the same shape, is a
   rebuild (`pnpm maps`) alone (the user's answer to issue #111's seventh question). The parked
-  spots, the farms and the lamps travel field by field in the global file's sections, so a field
-  added to one is such a change too: it fails to compile until `PARKED_FIELDS`, `FARM_FLAGS` or
+  spots travel field by field in the global file's sections, the farms and the lamps in the tiles',
+  so a field added to one is such a change too: it fails to compile until `PARKED_FIELDS`, `FARM_FLAGS` or
   `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on
   a parked spot with a key `PARKED_FIELDS` lacks, which the file would drop.
 - Run `pnpm test:map` (or `pnpm check`) on the rebuilt map: the checks over every tile and feature
