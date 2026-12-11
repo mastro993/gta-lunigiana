@@ -3372,12 +3372,13 @@ more) with exit code 2 and a message
 telling the agent to start the build with `run_in_background` or wait on a condition with the
 Monitor tool. Such loops held each session blocked until the build ended, up to the Bash tool's
 10-minute cap per call, about 19 h over the parts #19–#26; the same loop with `run_in_background`
-passes, as does a short `sleep` outside a loop (`sleep 2 && curl …`). It reads only the command's
-text, so a quoted argument or heredoc that opens on a loop (`bash -c 'until …'`, a JSON fixture's
-`"command":"until …"`) counts too: put such text in a file. A loop word alone in quotes
-(`echo "done"`, `grep "while"`) is text, but a longer quoted phrase that starts with one
-(`grep "while true"`) still counts. `pnpm test` runs its tests
-(`.claude/hooks/__tests__/`), and `pnpm typecheck` and `pnpm lint` cover it.
+passes, as does a short `sleep` outside a loop (`sleep 2 && curl …`). It reads the command's text
+less what no shell runs: a heredoc's lines (a script written with `cat > x.sh <<'EOF'`, a commit
+message through `git commit -F - <<EOF`) and every quoted span (`grep -E "(until|while)"`) are
+text, but a shell's own script still counts, the span after `bash -c` or `sh -c` and the heredoc
+fed to `bash`, `sh` or `zsh`. `pnpm test` runs its tests (`.claude/hooks/__tests__/`), one of them
+the hook itself fed a call's JSON on stdin, as Claude Code runs it, and `pnpm typecheck` and
+`pnpm lint` cover it.
 
 `src/sim/testing.ts` is the headless test kit:
 `start(timeline, staging, { alone, trains, keys, seed })` makes a runtime of the game's `seed` (1 by
