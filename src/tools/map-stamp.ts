@@ -1,8 +1,9 @@
 // The map stamp: where a built map came from. The build writes `stamp.json` into the map's tiles
 // directory (`src/sim/map/monzone/stamp.json`), gitignored like the maps: the commit it was built
-// from, whether the map inputs (`mapInputs` in map-key.ts) had uncommitted changes then, and the
-// build hash it printed. In the tiles' directory, a copy of a build (`cp -R`) carries its stamp,
-// and a build that stops leaves none, as writing the tiles empties that directory first.
+// from, whether the map inputs (`mapInputs` in map-key.ts) had uncommitted changes at its start or
+// end or HEAD moved between the two, and the build hash it printed. In the tiles' directory, a copy
+// of a build (`cp -R`) carries its stamp, and a build that stops leaves none, as writing the tiles
+// empties that directory first.
 // `pnpm map-diff` prints both maps' stamps, and `pnpm stream-setup` copies a map only when its
 // stamp says it is the one the target commit builds.
 import { execFileSync } from "node:child_process"
@@ -37,10 +38,18 @@ export const stampNow = (root: string): Omit<Stamp, "hash"> => ({
   dirty: git(root, ["status", "--porcelain", "--", ...inputSpecs(root)]) !== "",
 })
 
+/**
+ * The stamp of a build that took `start` as it began and `end` as it ended: the build reads code
+ * (the bake's, imported when the bake starts) and inputs all the way through, so an input edited or
+ * a commit made while it ran marks it dirty, on the commit it started on.
+ */
 export const stampAcross = (
   start: Omit<Stamp, "hash">,
-  _end: Omit<Stamp, "hash">,
-): Omit<Stamp, "hash"> => start
+  end: Omit<Stamp, "hash">,
+): Omit<Stamp, "hash"> => ({
+  head: start.head,
+  dirty: start.dirty || end.dirty || end.head !== start.head,
+})
 
 /** The map inputs of the checkout at `root` that differ between commits `a` and `b`; throws when the checkout has either commit missing. */
 export const inputsMoved = (root: string, a: string, b: string): Array<string> =>

@@ -4217,14 +4217,17 @@ The build hash (`hash`, 16 hex digits of SHA-256 over every `.bin` file unstampe
 global file and in every tile: `provideTile` refuses a tile from another build ("map tile i_j is
 from another build"). The overview carries no hash: `overview.map-test.ts` checks it is the
 picture its map paints ([Checks and tools](#checks-and-tools)). Last, the build writes the map
-stamp, `stamp.json` beside the tiles (`map-stamp.ts`): the commit it started on, whether any map
-input (`mapInputs` in `map-key.ts`: the raw lock, the parts' manifests, the package manifest and
-lock, and every file the build imports) then differed from it, and the build hash. A copy of the
-tiles' directory carries it, and a build that stops leaves none, as writing the tiles empties
-their directory first; the game never reads it, and CI's map cache leaves it out. The files are
-not in git:
-`pnpm maps` builds both maps and the L test region from the pinned inputs, and CI
-caches them ([Pinned inputs and CI](#pinned-inputs-and-ci)).
+stamp, `stamp.json` beside the tiles (`map-stamp.ts`): the commit it started on, whether it is
+dirty, and the build hash. It is dirty when any map input (`mapInputs` in `map-key.ts`: the raw
+lock, the parts' manifests, the package manifest and lock, and every file the build imports)
+differed from HEAD at the build's start or at its end, or when HEAD moved between the two: the
+build imports the bake's code only when the bake starts, a quarter of an hour in, so an edit or a
+commit made while it runs can be in the map. Git sees only tracked files: a `data/raw` that does
+not match the lock (a checkout or rebase with no `pnpm fetch-raw` after it) still builds a clean
+stamp. A copy of the tiles' directory carries it, and a build that stops leaves none, as writing
+the tiles empties their directory first; the game never reads it, and CI's map cache leaves it
+out. The files are not in git: `pnpm maps` builds both maps and the L test region from the pinned
+inputs, and CI caches them ([Pinned inputs and CI](#pinned-inputs-and-ci)).
 
 ### The global file
 
@@ -5606,9 +5609,9 @@ their id as one `ids:` line (a farm on one no difference, `--except buildings` a
 that also changed removed and added; pieces sharing an id and identical copies paired one to one in
 order), a wall that only took a level as another wall, a map from before the outline and
 `--except`, and `map-diff-args.test.ts` its command line; `map-stamp.test.ts` the stamp's commit,
-its dirty flag (an uncommitted change to a map input and to no other file), its line and the map
-inputs two commits differ in (a part's manifest deleted included); `tuple-index.test.ts` the hash index
-(`pnpm test`) and `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and one
+its dirty flag (an uncommitted change to a map input and to no other file, and an input edited or
+a commit made while the build ran), its line and the map inputs two commits differ in (a part's
+manifest deleted included); `tuple-index.test.ts` the hash index (`pnpm test`) and `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and one
 tree more (`pnpm test:long`; `node --test` on a bare directory of tests does not work on
 Node 24, "Cannot find module": give it the glob `"src/tools/__tests__/*.test.ts"`);
 `geometry.test.ts` `clipRing` to a box and `endsUnder`, the ends of a line under a deck between its

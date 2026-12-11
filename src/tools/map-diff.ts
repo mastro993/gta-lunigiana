@@ -5,10 +5,10 @@
 // .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone .research/before/`), prints
 // each one's map stamp (map-stamp.ts: the commit it was built from), joins each whole
 // (map-file.ts; the decoders throw on another format version) and prints one block per category
-// that differs, or "no differences". Exits 0 when the maps are the same or differ only in the categories `--except`
-// accepts (still printed, and named as accepted), 1 when any other category differs, 2 on bad
-// arguments (a category it does not know among them) or a file it cannot read. The build hash is
-// not compared (it changes with anything else); the baked tables are.
+// that differs, or "no differences". Exits 0 when the maps are the same or differ only in the
+// categories `--except` accepts (still printed, and named as accepted), 1 when any other category
+// differs, 2 on bad arguments (a category it does not know among them) or a file it cannot read.
+// The build hash is not compared (it changes with anything else); the baked tables are.
 // - A key it does not compare, at the top level or inside a part it reads key by key (heightmap,
 //   graph, walls, railway, spawns, place), is listed under "unhandled keys" whether or not it differs, so
 //   a key a later map adds is never passed over as "no differences".

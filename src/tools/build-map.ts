@@ -13,7 +13,7 @@
 // cut into tiles, baked and written (build-output.ts), the full map's overview painted from its
 // vectors into `<file>/overview.png` beside the tiles (overview.ts), and last the map stamp,
 // `<file>/stamp.json`: the commit the build started on, whether its map inputs had uncommitted
-// changes then, and the build hash (map-stamp.ts).
+// changes at its start or end or HEAD moved between them, and the build hash (map-stamp.ts).
 import { join } from "node:path"
 import { setFlagsFromString } from "node:v8"
 
@@ -22,7 +22,7 @@ import { readSources } from "./build-sources.ts"
 import { finishTerrain, profileTerrain } from "./build-terrain.ts"
 import { buildWorld } from "./build-world.ts"
 import { collect } from "./collect.ts"
-import { stampNow, writeStamp } from "./map-stamp.ts"
+import { stampAcross, stampNow, writeStamp } from "./map-stamp.ts"
 import { writeOverview } from "./overview.ts"
 import { printRail, railSummary } from "./rail-report.ts"
 import { mapDir, REGION } from "./region.ts"
@@ -42,8 +42,9 @@ if (REGION.ownTerrain && !REGION.ownOsm)
 // generation, 134 MB resident at its default) and, for macOS, `MallocLargeCache=0` (its allocator
 // keeps the last 64 or so freed blocks of a megabyte or more resident): 0.5 GB of the peak (docs/map.md).
 setFlagsFromString("--heap-growing-percent=20")
-// Taken before any input is read: an edit made while the build runs is not in this map.
-const stamp = stampNow(ROOT)
+// The stamp's commit and first look at the map inputs. The build reads code (the bake's, imported
+// when the bake starts) and inputs until it ends, so it looks again before writing the stamp.
+const start = stampNow(ROOT)
 const t0 = performance.now()
 // Each stage's end: seconds from the start and the process's resident memory then, and a full
 // collection (`collect`): the stage's arrays go back to the system before the next stage's stand
@@ -144,8 +145,9 @@ const overviewBytes = writeOverview(
   overview.bounds,
 )
 lap("overview")
-// Last, so a build that stops before it leaves no stamp (writing the tiles emptied their directory).
-writeStamp(join(dir, REGION.file), { ...stamp, hash: map.hash })
+// Last, so a build that stops before it leaves no stamp (writing the tiles emptied their
+// directory), and dirty when a map input was edited or a commit made while it ran.
+writeStamp(join(dir, REGION.file), { ...stampAcross(start, stampNow(ROOT)), hash: map.hash })
 
 printRail(report.rail, report.platforms)
 

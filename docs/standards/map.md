@@ -13,12 +13,12 @@ never compares a change's map with the map before it, so these runs are yours.
   build hash, and the gunzipped files are byte-identical (`for f in src/sim/map/monzone.bin
   src/sim/map/monzone/*.bin; do gunzip -c $f; done | shasum`). Keep the build before in your own
   worktree, not a folder other streams share (`mkdir -p .research/before && cp -R
-  src/sim/map/monzone.bin src/sim/map/monzone .research/before/`, its map stamp `monzone/stamp.json` with it): `pnpm map-diff
-  .research/before/monzone.bin src/sim/map/monzone.bin` says what a change moved. Its first two
-  lines are the two maps' stamps: the before's names your base commit with no uncommitted change, or
-  the diff also counts what other commits moved (parts #19–#21 lost hours to such a before). When
-  a change may move only some categories, name them: `pnpm map-diff … --except trees`
-  still prints the trees' differences but exits 0 only when nothing else differs (a reorder of the
+  src/sim/map/monzone.bin src/sim/map/monzone .research/before/`, its map stamp
+  `monzone/stamp.json` with it): `pnpm map-diff .research/before/monzone.bin
+  src/sim/map/monzone.bin` says what a change moved. Its first two lines are the two maps' stamps:
+  the before's names your base commit with no uncommitted change, or the diff also counts what
+  other commits moved (parts #19–#21 lost hours to such a before). When a change may move only
+  some categories, name them: `pnpm map-diff … --except trees` still prints the trees' differences but exits 0 only when nothing else differs (a reorder of the
   walls or the trees counts as a difference: the physics resolves contacts in wall order). It
   compares maps of any size: the flat lists (walls, trees, graph nodes and edges, traffic and walk
   sets) and the trees' ids on a spot go through a hash index in typed arrays
