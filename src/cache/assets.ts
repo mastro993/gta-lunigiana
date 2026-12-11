@@ -12,6 +12,9 @@
 /** The name of the Cache Storage cache holding the files: one for every deploy, as a hashed name repeats only for the same bytes. */
 export const CACHE = "gta-assets"
 
+/** The request header with which the page marks a retry (`fetchFile` in `src/stream.ts`): the stored copy may be what failed. */
+export const RETRY_HEADER = "x-retry"
+
 /** The part of a `Cache` the worker uses. */
 export interface CacheLike {
   readonly match: (key: string) => Promise<Response | undefined>

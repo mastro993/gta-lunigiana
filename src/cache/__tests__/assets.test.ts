@@ -1,12 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { type AssetCacheHost, makeAssetCache } from "../assets.ts"
+import { type AssetCacheHost, makeAssetCache, RETRY_HEADER } from "../assets.ts"
 
 const SCOPE = "https://example.test/gta/"
 const MAP = "assets/monzone-AAAA.bin"
 const TILE = "assets/0_0-BBBB.bin"
 const url = (file: string) => `${SCOPE}${file}`
+/** The headers of a retry. */
+const RETRY = { [RETRY_HEADER]: "1" }
 
 /** Opening the storage fails, as in a private window. */
 const denied = () => Promise.reject(new DOMException("denied", "SecurityError"))
@@ -58,10 +60,10 @@ test("a hashed file of this deploy is fetched once, then answered from the cache
   assert.equal(fetched.length, 1)
 })
 
-test("a request that reloads skips the stored copy and replaces it with the network's", async () => {
+test("a retry skips the stored copy and replaces it with the network's", async () => {
   const { cached, fetched, request, respond } = fake([MAP])
   cached.set(url(MAP), "bad bytes")
-  const response = await respond(request(MAP, { cache: "reload" }))
+  const response = await respond(request(MAP, { cache: "reload", headers: RETRY }))
   assert.equal(await response!.text(), `body of ${url(MAP)}`)
   assert.equal(cached.get(url(MAP)), `body of ${url(MAP)}`)
   assert.deepEqual(fetched, [`${url(MAP)} reload`])
@@ -69,10 +71,10 @@ test("a request that reloads skips the stored copy and replaces it with the netw
   assert.equal(fetched.length, 1, "the next plain request is a hit again")
 })
 
-// Chrome gives every request cache: "no-store" while DevTools disables the cache, as `pnpm perf`
-// does: bypassing the stored copy then would make a warm start read the network.
-test("a request with another cache mode than reload is still answered from the stored copy", async () => {
-  for (const cache of ["no-store", "no-cache", "force-cache", "default"] as const) {
+// Chrome gives every request cache: "reload" while DevTools disables the cache, as `pnpm perf` does:
+// bypassing the stored copy for that alone would make a warm start read the network.
+test("a request that only has a cache mode is still answered from the stored copy", async () => {
+  for (const cache of ["reload", "no-store", "no-cache", "force-cache", "default"] as const) {
     const { cached, fetched, request, respond } = fake([MAP])
     cached.set(url(MAP), "stored")
     assert.equal(await (await respond(request(MAP, { cache })))!.text(), "stored", cache)
@@ -85,7 +87,7 @@ test("a reload that the network answers with an error leaves the stored copy", a
     fetch: () => Promise.resolve(new Response("x", { status: 500 })),
   })
   cached.set(url(MAP), "kept")
-  assert.equal((await respond(request(MAP, { cache: "reload" })))!.status, 500)
+  assert.equal((await respond(request(MAP, { cache: "reload", headers: RETRY })))!.status, 500)
   assert.equal(cached.get(url(MAP)), "kept")
 })
 

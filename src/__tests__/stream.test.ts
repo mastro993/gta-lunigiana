@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { gzipSync } from "node:zlib"
 
+import { RETRY_HEADER } from "../cache/assets.ts"
 import { STEP_REACH, tilesOver } from "../sim/map/tiles.ts"
 import {
   fetchFile,
@@ -293,7 +294,7 @@ test("tile files arrive gunzipped, their compressed bytes counted as they come",
   assert.equal(counted, zipped.length)
 })
 
-test("a fetch that reloads asks the network and the worker to skip their stored copy", async (t) => {
+test("a fetch that reloads asks the network and marks itself a retry for the worker", async (t) => {
   const seen: Array<RequestInit | undefined> = []
   t.mock.method(globalThis, "fetch", (_url: URL, init?: RequestInit) => {
     seen.push(init)
@@ -303,7 +304,9 @@ test("a fetch that reloads asks the network and the worker to skip their stored 
   await fetchFile(url)
   await fetchFile(url, undefined, true)
   assert.equal(seen[0]?.cache, undefined)
+  assert.equal(seen[0]?.headers, undefined)
   assert.equal(seen[1]?.cache, "reload")
+  assert.deepEqual(seen[1]?.headers, { [RETRY_HEADER]: "1" })
 })
 
 test("a download that fails names the file and the status", async (t) => {
