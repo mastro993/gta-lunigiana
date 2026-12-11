@@ -89,15 +89,22 @@ export const stepKey = (step: Step) => step.edge * 2 + (step.forward ? 1 : 0)
  * its direction toward the node it was peeled at (into a dead end).
  */
 export const peel = (usable: (edge: number) => boolean) => {
-  const degree = Array.from(
-    { length: graph.nodeCount },
-    (_, node) => graph.edgesAt(node).filter(usable).length,
-  )
+  // Each edge asked once, its ends counted from the edge (a loop counts twice at its node, as `edgesAt` lists it twice): the
+  // route's four peels at load took 0.6 s on a 4× slowed CPU when every node filtered its own edges.
+  const open = new Uint8Array(graph.edgeCount)
+  const degree = new Int32Array(graph.nodeCount)
+  for (let e = 0; e < graph.edgeCount; e++)
+    if (usable(e)) {
+      open[e] = 1
+      degree[graph.edgeA(e)]!++
+      degree[graph.edgeB(e)]!++
+    }
   const removed = new Set<number>()
   const toward = new Set<number>()
-  const leaves = degree.flatMap((d, node) => (d === 1 ? [node] : []))
+  const leaves: Array<number> = []
+  for (let node = 0; node < graph.nodeCount; node++) if (degree[node] === 1) leaves.push(node)
   for (let leaf = leaves.pop(); leaf !== undefined; leaf = leaves.pop()) {
-    const edge = graph.edgesAt(leaf).find((e) => usable(e) && !removed.has(e))
+    const edge = graph.edgesAt(leaf).find((e) => open[e] === 1 && !removed.has(e))
     if (edge === undefined) continue
     removed.add(edge)
     const other = graph.edgeA(edge) === leaf ? graph.edgeB(edge) : graph.edgeA(edge)
