@@ -66,8 +66,9 @@ and `Input` (idle keys).
 3. `FillPeople` (`systems/populate.ts`): the first fill, as many people out around the player's
    start as `Populate` keeps, from 4 m to 120 m ([gameplay.md](gameplay.md#the-first-fill)).
 4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there. It
-   asks for the farms first, so the farm list is built here, behind the title card, not in a step
-   of play.
+   builds the pastures' road index first (every road outside a tunnel, about 50 ms on the whole
+   map), whatever the start, so no step of play pays for it, and the farm lists of the tiles round
+   the start are worked out by its first count of the farms there.
 5. `FillTrains` (`rail/dispatch.ts`): each line's first train, dwelling at its station nearest the
    player's start that no train placed already stands on, facing the way past the line's point
    nearest the start, never toward a train placed ahead on shared track that faces it

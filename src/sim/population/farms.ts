@@ -112,7 +112,7 @@ const farmsOf = derived((tile: Tile): TileFarms => {
   }
 })
 
-/** The edges farms keep no herd off: roads in tunnels run under the fields, so they are left out. Built on first use, in `setup`'s first fill. */
+/** The edges farms keep no herd off: roads in tunnels run under the fields, so they are left out. Built on first use. */
 let roadsBuilt: ReturnType<typeof edgeIndex> | undefined
 const roads = () =>
   (roadsBuilt ??= edgeIndex(
@@ -120,6 +120,11 @@ const roads = () =>
       (k) => MAP.roads[graph.edgeRoad(k)]!.tunnel !== true,
     ),
   ))
+
+/** Builds the road index `pasture` reads now, so that no step of play pays for it: `FillAnimals` calls it in setup, whatever the start. */
+export const readyPastures = (): void => {
+  roads()
+}
 
 /**
  * The farms whose centre is within `r` m of (x, y), in a fixed order: the cells of the lattice
