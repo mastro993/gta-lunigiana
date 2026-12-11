@@ -4108,8 +4108,9 @@ change an input.
   hit, or on a miss builds them on x64 (`.github/actions/maps/action.yml`, `pnpm maps`, which
   builds the L test region too: `test-maps/`, cached and hashed with the maps,
   [Test regions](#test-regions)) while the `reproducible` job builds them on an arm64 runner
-  (`ubuntu-24.04-arm`) beside it. The cache's paths are the global files, the tiles and the
-  overviews (`src/sim/map/*/overview.png`, `test-maps/*/overview.png`), one list (`MAP_FILES`) in
+  (`ubuntu-24.04-arm`) beside it. The cache's paths are the global files, the tiles, the
+  overviews (`src/sim/map/*/overview.png`, `test-maps/*/overview.png`) and the map stamps
+  (`stamp.json` beside them, which `tiles.map-test.ts` reads), one list (`MAP_FILES`) in
   every cache step, so a hit brings back every file `vite build` and the map tests read but the
   raw inputs. `map-key.ts` hashes the map inputs (`mapInputs`): the raw lock, the parts' manifests
   (`data/parts`, which the build reads for the 1:10 000 sections' reach), `package.json`,
@@ -4234,8 +4235,9 @@ when the bake starts, a quarter of an hour in, so an edit or a commit made while
 the map. It is dirty too when `data/raw` does not hold every file the lock pins, byte for byte (a
 checkout or rebase with no `pnpm fetch-raw` after it), as git ignores `data/raw`: the stamp checks
 each file's size and SHA-256 against the lock. A copy of the tiles' directory carries it, and a build that stops leaves none, as writing
-the tiles empties their directory first; the game never reads it, and CI's map cache leaves it
-out. The files are not in git: `pnpm maps` builds both maps and the L test region from the pinned
+the tiles empties their directory first. The game never reads it; CI's map cache carries it, so
+`tiles.map-test.ts` checks that the build wrote it, with a commit and the map's own build hash.
+The files are not in git: `pnpm maps` builds both maps and the L test region from the pinned
 inputs, and CI caches them ([Pinned inputs and CI](#pinned-inputs-and-ci)).
 
 ### The global file
@@ -4798,7 +4800,7 @@ by `lookups.ts` in a process of its own) at 440 points round Monzone station; me
 first node instead, as before the anchor, it fails on all three.
 `src/sim/map/__tests__/tiles.map-test.ts` checks the cut: the listed tiles are the region's
 (south to north then west to east), each with a file and the
-notches' none, with their lowest and highest nodes (the nodes two tiles share are
+notches' none, the map stamp beside them (its commit and the map's build hash), with their lowest and highest nodes (the nodes two tiles share are
 `seams.map-test.ts`'s, below), each wall lives in the tile of its midpoint and each tree in the tile
 of its point and no wall reaches farther than `walls.reach`, `heightAt`, `terrainZ` and `coverAt`
 read the tiles bit for bit as the whole heightmap and land cover give them, a point's cell counted

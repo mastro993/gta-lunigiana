@@ -1,9 +1,11 @@
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import { test } from "node:test"
+import { fileURLToPath } from "node:url"
 
 import { latticeGround } from "../../../tools/build-ground.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
+import { readStamp } from "../../../tools/map-stamp.ts"
 import { regionFromArgs } from "../../../tools/region.ts"
 import { staticGrid } from "../../collide.ts"
 import { coverAt, coverName } from "../cover.ts"
@@ -50,6 +52,14 @@ test("the tiles are the region's, those its parts' rectangles meet, listed south
       t.zmax,
     )
   }
+})
+
+test("the build stamped the map beside its tiles with a commit and the map's own build hash", () => {
+  // stream-setup and map-diff read this stamp; CI's map cache and artifacts carry it.
+  const stamp = readStamp(fileURLToPath(new URL(MAP.name, MAP_URL)))
+  assert.ok(stamp !== undefined, `no stamp.json in ${MAP.name}/`)
+  assert.match(stamp.head, /^[\da-f]{40}$/)
+  assert.equal(stamp.hash, MAP.hash)
 })
 
 test("each wall lives in the tile of its midpoint and each tree in the tile of its point (clamped to the list); no wall reaches farther than MAP.walls.reach", () => {
