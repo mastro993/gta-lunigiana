@@ -26,6 +26,10 @@ _Avoid_: Border (a comune's or a region's), join, edge (any side of a rectangle 
 A stretch of a part's mask pushed out round a drivable road loop or a cluster of houses that the footprint critic found cut: the road's centreline buffered by half its class width and 12 m, united with the mask and simplified to 5 m again. It only adds ground.
 _Avoid_: Detour, bulge, notch (a run of unlisted tiles)
 
+**Survey reach**:
+The ground a survey applies on: for each CTR 1:10 000 section and each DBT comune the parts' manifests list, the listing part's rectangles less every earlier part's, joined over the parts that list it (`sectionReach`, `comuneReach` in `reach.ts`). A survey's mapped zones drop the later sources' buildings only there.
+_Avoid_: Coverage (what `pnpm coverage` tallies), extent
+
 ## Map access
 
 **Listed tile**:
@@ -144,8 +148,9 @@ A station platform or rail-level walkway whose top is ground.
 A road's or a track's elevation along its line, one value per vertex.
 _Avoid_: Z, elevation line
 
-**Lift**:
-How far a road's surface stands over its profile, by road class.
+**Road lift**:
+How far a road's surface stands over its profile, by road class (`ROAD_LIFT`).
+_Avoid_: Lift (a ski area's aerialway)
 
 **Drape**:
 How a road's ribbon at grade is drawn on its road's surface where the terrain would stand through it between its corners: cut along the terrain's folds, each piece on the surface (`drape`); a painted line lies on its ribbon as drawn the same way (`layOver`).

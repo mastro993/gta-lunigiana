@@ -412,10 +412,11 @@ in the build's own function it stayed through the world phase and the cut (lucid
 terrain phase and two full collections: 121 MB of array buffers, 39 MB, the grid alone, once it
 goes). Since issue #19 the terrain phase has two steps: `profileTerrain` does everything that reads
 the DTM (the profiles, the lines, the water beyond the play area and the whole uncarved grid,
-sampled by `uncarvedGrid`), so the DTM goes before the tile pass and the catchments; then
-`finishTerrain` does the tile pass from the uncarved grid, the paths' heights on the finished grid,
-the catchments and the perched drop, in a function of its own too (`sourcesAndTerrain`), which holds
-the profiles and the uncarved grid through the catchments alone. `readSources` works out the
+sampled by `uncarvedGrid` into a file), so the DTM goes before the tile pass and the catchments;
+then `finishTerrain` does the tile pass from the uncarved grid, the paths' heights on the finished
+grid, the catchments and the perched drop, in a function of its own too (`sourcesAndTerrain`), which
+holds the profiles and the uncarved grid, in its file, through the catchments, which take it whole.
+`readSources` works out the
 report's terrain-source areas itself and hands on the heights alone, so the sources' codes (a byte a
 cell, 222 MB on Lunigiana with Bagnone's part) go when it returns; and the DTM holds its heights in
 decimetres in an `Int16Array` (443 MB), read as `fround(dm / 10)`, bit for bit the metres it held as
@@ -537,8 +538,9 @@ and the vectors), so a window needs no halo. The perched check reads the 4 nodes
 the tile that owns the cell, and the walls' slope test, which reads 3 nodes around a cell, reads the
 grid the tiles put together. A node two tiles share is worked out in both, and the pass fails the
 build if the two differ. Each tile's window is copied from the uncarved grid `uncarvedGrid`
-sampled before the pass, rather than averaged from the LiDAR during it, and the catchments then run
-on that grid, accumulating their areas in its buffer. Once
+sampled before the pass into a file, which the pass reads a window at a time, rather than averaged
+from the LiDAR during it, and the catchments then take the grid whole and run on it, accumulating
+their areas in its buffer. Once
 every tile is written, the ground under the decks is lowered on the whole grid (`deck-ground.ts`,
 [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)):
 where a deck stands clear of the ground is read along it, across the tiles' seams, so it is no
@@ -2110,8 +2112,9 @@ Bagnone's, 452.6 before Sarzana's):
   peaks Costa Ali and Monte Burello). Its east edge, x −13500 for y 11900…13000, and its south edge
   east of x −22056.2, y 11900, are seams with Aulla's part, and its east edge for y 13000…26000 the
   seam with Bagnone's, and its north edge, y 26000 for x −24700…−13500, the seam with the Cisa's;
-  its west edge (x −24700) and its south edge west of x −22056.2, facing Liguria's Calice al
-  Cornoviglio, are outline, the west edge where #26 is to join. Of its rectangle's 157.92 km²,
+  its west edge, x −24700 for y 13400…26000, is the seam with Zeri's (issue #26), and the same
+  edge for y 11900…13400 and its south edge west of x −22056.2, facing Liguria's Calice al
+  Cornoviglio, are outline. Of its rectangle's 157.92 km²,
   Mulazzo holds 59.95, Pontremoli 45.33, Filattiera 32.72, Villafranca in Lunigiana 9.75, Zeri 4.15, Tresana 4.10, Calice al Cornoviglio 1.92 and
   Rocchetta di Vara 0.01 (`pnpm coverage pontremoli`, on 10 m cells); of its own 148.45 km², 148.37
   have LiDAR, 0.06 the 10 m DTM and 0.02 Liguria's DTM (the terrain's sources by 10 m cell,
@@ -2908,7 +2911,10 @@ Bagnone's, 452.6 before Sarzana's):
     nucleus of 7 beside the cemetery's cluster of 13), La Dolce (10 in a cluster of 28), Frandalini
     (26), Calzavitello (15 and 13), Case Bornia (18 and 13), Casa da Madalena (20), the scatter
     north of Zeri at (−29866, 21924) (82 buildings, none dense) and Villaggio degli Aracci's and del
-    Rastrello's chalets, which are newer plaster; Patigno is the cluster of Zeri's capoluogo.
+    Rastrello's chalets, which are newer plaster; Patigno is the cluster of Zeri's capoluogo. A
+    second reader, blind, traced a draw of three discs afresh (Orneto's, Valle's and Case Biagi's)
+    and agreed within 5 m of centre and radius, but for Case Biagi's, where the traced nucleus alone
+    (13 of the cluster of 29) leaves the hamlet plaster and the disc turns it stone from 40 m.
     `map.map-test.ts` checks that no plaster stands 5 m or more inside a disc's rim and that
     more than 600 buildings stand there. The newer houses along the main
     roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) are plaster.
@@ -3099,14 +3105,14 @@ Bagnone's, 452.6 before Sarzana's):
     into chunks and counts the triangles). Each reads the ground at its pylons, and a carpet along
     its belt, inside the piece's segments' box + 50 m. The see-through cut and the sightline ignore
     masts and stations, and a rope more than 50 m over a chunk's terrain would appear late
-    (`HEADROOM`; the Zum Zeri spans are 70–130 m at 9 m). The rope runs straight, with its sag,
-    between mast tops, so a crest between two masts could clip it: `ropeClearance` reads the least
-    height of any rope over the ground under it, every metre of each span and both ropes of a
-    ropeway, and `lifts.map-test.ts` demands 2 m (a person's 1.8 m and a little more): the Fabei
-    chair lift reads 3.26 m and the Cippo 15 platter 2.75 m, so no rope dips under a crest, and
-    with the masts 4 m high in place of 9 the check fails ("chair_lift 49049396: 1.23 m over the
-    ground"). At the game's zooms, 5 to 8, a rope is a 1 px dark line; at zoom 3 and under it
-    breaks into dashes (0.16 m is under a texel there), outside what the game shows.
+    (`HEADROOM` in `chunks.ts`; the Zum Zeri spans are 70–130 m at 9 m). The rope runs straight,
+    with its sag, between mast tops, so a crest between two masts could clip it: `ropeClearance`
+    reads the least height of any rope over the ground under it, every metre of each span and both
+    ropes of a ropeway, and `lifts.map-test.ts` demands 2 m (a person's 1.8 m and a little more):
+    the Fabei chair lift reads 3.26 m and the Cippo 15 platter 2.75 m, so no rope dips under a
+    crest, and with the masts 4 m high in place of 9 the check fails ("chair_lift 49049396: 1.23 m
+    over the ground"). At the game's zooms, 5 to 8, a rope is a 1 px dark line; at zoom 3 and under
+    it breaks into dashes (0.16 m is under a texel there), outside what the game shows.
 - **The sea and the shore** (issue #13; `coast.ts`, `shore.ts`): the sea from OSM's coastline, the
   beaches by their material, the piers and the breakwaters. No extract of Lunigiana or Cesena holds
   a coastline or a beach way (Fosdinovo's one `natural=beach` is a node), so their maps are as
@@ -8032,7 +8038,8 @@ of rectangles), and Comano's mask playing 20 m round Monte La Nuda, Monte Alto a
 with the Tuscan crest beside them and the yard between the Passo del Cerreto's house and shed (each
 red on the bends before the review of #23), and the Cisa's mask playing 20 m round its five border
 landmarks, the Passo della Cisa's 11 houses and the SS62 to the last of them, and the far point of
-each of the 13 farm-track loops it bends round (each red on the mask without its bends);
+each of the 13 farm-track loops it bends round (each red on the mask without its bends), and
+Zeri's mask playing 20 m round each of its four border landmarks and Monte Colombo;
 `play-area.test.ts` the outline of one
 rectangle (south, east, north, west), an L of two, overlapping rectangles, rectangles sharing a
 side, a diagonal mask, a mask and a rectangle crossing off the 0.1 m lattice, a hole, two rings
@@ -8044,8 +8051,12 @@ beside it taking that vertex's place (leaving, entering, a dip into the play are
 pieces beyond it), so that no piece, rounded as the map ships it, repeats a vertex, Lunigiana's
 outline one ring round lucido's rectangle and Fivizzano's, Fosdinovo's, Aulla's and Sarzana's
 masks from where Sarzana's mask meets its south edge (−16893.4, −8500), its seams inside it, the
-union's area the parts' summed, and clipping to one rectangle against Liang–Barsky on
-4000 random lines and lines through its corners;
+union's area the parts' summed (the eleven parts' 1,223,864,639.03 m² less the two overlaps',
+Aulla's mask over Pontremoli's rectangle 9,459,281.29 m² and the coast's rectangle over Sarzana's
+8,400,000 m², is 1,206,005,357.74 m², and the ring's area is 1,206,005,356.69, 1.05 m² between
+them as for the earlier parts; Zeri's mask, 96,723,303 m², overlaps no other part, and its
+rectangle holds 9,017,949 m² of the Cisa's, which it leaves to the Cisa's), and clipping to one
+rectangle against Liang–Barsky on 4000 random lines and lines through its corners;
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
 clockwise hole, and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
 closing the L and a rectangle's running south, east, north, west, and a guard rail kept whole along
@@ -8114,7 +8125,13 @@ round every part that lists it (the union of their rectangles + 500 m, `dbtRects
 `manifest.ts`), so a zone cut at that box's edge maps ground whose units the file does not hold.
 Pontremoli's zone #28 met the box's north edge and mapped Groppodalosio, Casalina and Previdè, in
 the Cisa's part, where the DBT holds no unit: 24 OSM and 1:10 000 buildings went and Groppodalosio's
-district lost its parked spots, until the DBT applied only on the ground of the parts that list it.
+district lost its parked spots (one house stood within 450 m of the village's node, and Casalina's 7
+spots took its parked cars), until the DBT applied only on the ground of the parts that list it:
+the district holds 15 spots with the rule. The box round Pontremoli's and Zeri's parts holds 1,079
+of Pontremoli's units north of y 26000, up to y 28708, most of them in the Cisa's corner that
+Zeri's rectangle covers and the Cisa's part plays (x −28800…−24700, y 26000…28200), so the units
+reach beyond the listing parts' play areas, as the 500 m pad always reached 500 m into the
+neighbours of Pontremoli's part.
 A comune with two DBT surveys, one of 2010–2013 and one of 1988–2006 (the cartoteca's `dbt.2k` index
 over Lunigiana and round it lists 20 on 2026-11-03, all in the province of Lucca, Minucciano, Piazza
 al Serchio, Sillano, Camporgiano, San Romano in Garfagnana and Vagli Sotto among them), lists the
@@ -8958,11 +8975,12 @@ on 2026-10-29, on `fivizzano`, issue #17's part, on 2026-11-04, on `fosdinovo`, 
   it cannot read. `--except trees,walls` accepts those categories (the names its blocks print:
   `unhandled keys`, `top level`, `outline`, `tiles`, `heightmap`, `cover`, `walls`, `coarse`,
   `trees`, `roads`, `buildings`, `water`, `rail`, `railway`, `areas`, `barriers`, `pois`,
-  `districts`, `spawns`, `graph`, `lanes`, `farms`, `lamps`): their differences are still printed,
-  the last line names them as accepted, and the exit code is 0 unless another category differs.
-  The shipped map against itself (two builds are byte-identical): no differences, 1.1 s; against
-  main's build from before #63, joined from its global file and tiles: no differences either, so
-  the cut moved every vector into the tiles unchanged (on Lunigiana, Cesena and the L test region).
+  `lifts`, `districts`, `spawns`, `graph`, `lanes`, `farms`, `lamps`): their differences are still
+  printed, the last line names them as accepted, and the exit code is 0 unless another category
+  differs. The shipped map against itself (two builds are byte-identical): no differences, 1.1 s;
+  against main's build from before #63, joined from its global file and tiles: no differences
+  either, so the cut moved every vector into the tiles unchanged (on Lunigiana, Cesena and the L
+  test region).
 - **The largest tile**: the build prints it; a tile is at most 0.7 MB gzipped (issue #3's scale
   checks for the parts, #18 and #21–#23; `src/__tests__/maps.map-test.ts` fails past it), and
   Lunigiana's largest, Sarzana's −7_−3 (x −14000…−12000 by y −6000…−4000: the walled town and the

@@ -1430,7 +1430,8 @@ a cell, paving where open ground lies within 3 m of both a wall and a road's edg
 sidewalks, alleys), and pebble beds along the wide streams outside the lakes, the river polygons and
 the sea. A cover's byte in the tiles is its place in `COVERS` (`src/sim/map/raster.ts`; new kinds go
 at the end), and the order the areas are filled in is its own (`FILL`: a river's gravel bars over
-its water, a wood under every other area, an olive grove over a wood, grassland, farmland and
+its water, a wood under every other area, a ski piste's cut over the woods and under every other
+cover (grass, `COVER_LOOK` as grassland), an olive grove over a wood, grassland, farmland and
 residential land, a beach's sand over the open ground and under rock and every cover after it, and
 the sea last, so the shore drawn is OSM's coastline: [map.md](map.md#3-features-featurests)).
 
@@ -2033,20 +2034,20 @@ chunk that holds their middle: a rope is cut into beams of at most 12 m (`SUB`),
 the station at a span's start belong to that span alone, so none is drawn twice (`lifts.test.ts`
 cuts a lift into chunks and counts the triangles). A piece reads the ground only at its pylons, or
 along a carpet's belt, inside its segments' box + 50 m, and only when a chunk draws it; a rope more
-than 50 m over a chunk's terrain (`HEADROOM`) would appear late, which the Zum Zeri spans (70–130 m
-at 9 m) do not reach. The masts and stations go in the solid layer through `solidMaterial`, with its
-weather variant and stand-in, and the ropes in the buried one (`sink.buried`), the same material
-that casts no shadow: a rope is 0.16 m thick, about a texel on foot, so it draws as a line, and the
-shadow map's texel is 0.3 m at its widest, where a rope's shadow would flicker. So lifts add no mesh
-kind, material, program or light, and nothing glows at night ([Render
-standard](standards/render.md): the crisp texel look stays). The see-through cut and the sightline
-ignore masts and stations. The line keeps a tree-free corridor of `TODO(corridor-width)` m, so no
-tree grows under a rope. A rope reads as a dark line 1 px wide at the game's zooms, 5 to 8, and
-breaks into dashes at zoom 3 and under, outside what the game shows. `lifts.map-test.ts` reads the
-least height of any rope over the ground under it on the shipped map: 3.26 m on the Fabei chair lift
-and 2.75 m on the Cippo 15 platter, against the 2 m it demands (so no rope dips under a crest). The
-heap standing at the Passo dei Due Santi, by the lifts, is 180 MB ([Start-up](#start-up)). The chunk
-build times near the lifts were not measured.
+than 50 m over a chunk's terrain (`HEADROOM` in `chunks.ts`) would appear late, which the Zum Zeri
+spans (70–130 m at 9 m) do not reach. The masts and stations go in the solid layer through
+`solidMaterial`, with its weather variant and stand-in, and the ropes in the buried one
+(`sink.buried`), the same material that casts no shadow: a rope is 0.16 m thick, about a texel on
+foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest, where a rope's
+shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
+night ([Render standard](standards/render.md): the crisp texel look stays). The see-through cut and
+the sightline ignore masts and stations. The line keeps a tree-free corridor of
+`TODO(corridor-width)` m, so no tree grows under a rope. A rope reads as a dark line 1 px wide at
+the game's zooms, 5 to 8, and breaks into dashes at zoom 3 and under, outside what the game shows.
+`lifts.map-test.ts` reads the least height of any rope over the ground under it on the shipped map:
+3.26 m on the Fabei chair lift and 2.75 m on the Cippo 15 platter, against the 2 m it demands (so no
+rope dips under a crest). The heap standing at the Passo dei Due Santi, by the lifts, is 180 MB
+([Start-up](#start-up)). The chunk build times near the lifts were not measured.
 
 ### Track and stations
 
