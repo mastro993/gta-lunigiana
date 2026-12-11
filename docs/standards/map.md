@@ -68,6 +68,19 @@ never compares a change's map with the map before it, so these runs are yours.
   answer covers each `pnpm pin-raw` the part or change runs. A contributor without write
   access runs the same `pnpm pin-raw`, which pins to their fork; the Mirror raw inputs workflow
   copies those files into this repository's releases on merge (`pnpm mirror-raw`).
+- A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
+  lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
+  tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
+  `cesena-bake.map-test.ts` (`pnpm test:map`) fail until each is baked again, and `bake.test.ts`
+  and `cesena-bake.test.ts` (`pnpm test`) already for the parked spots, water beds and farms within
+  1 km of Monzone station and of Cesena's start. Some of that code is render code: the mouths'
+  portals and head walls take their shape from `src/render/mouths/shapes.ts`, their room from
+  `src/render/mouths/clear.ts`, the tunnels' lines and the houses over them from
+  `src/render/mouths/tunnel-lines.ts` and the bore's size from `src/render/bores.ts`
+  (`src/render/mouths/__tests__/mouths.test.ts` bakes four tunnels' mouths again in
+  `pnpm test`). A change to the full map's look
+  (`src/render/map-style.ts`, the palette, `src/tools/overview.ts`) likewise needs the maps built
+  again: `overview.map-test.ts` fails on a stale overview.
 - Docs state rules, limits and their reasons. A figure measured on one build (a size, count, peak,
   time or hash) goes in the PR body; a limit's own check holds its number.
 
@@ -88,53 +101,152 @@ never compares a change's map with the map before it, so these runs are yours.
 
 ## New map part or biome
 
-Follow issue #3 (the extent, the order of parts and the runbook), plus the checklist and
-acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
+The runbook for a new part of a region, a test region or a biome: run its steps in order, each to
+its done-check. Issue #3 holds the extent and the order of the parts. The part's issue (#17–#26) or
+the biome's (#13–#16) holds its checklist and acceptance criteria. `<part>` is the part's key in
+`PARTS` (`src/tools/region.ts`), and its scratch goes in `.research/<part>/` (gitignored). Every
+request names only the project in its `User-Agent`, as `src/tools/net.ts` sends it.
 
-- Before anything else, read the headroom line in the last part's PR body
-  (`.github/pull_request_template.md`): the build's peak, the start heap and the largest tile,
-  each against its scale limit below. If the last part's headroom is under 10% on any of those
-  lines, file an engine issue; the part starts after it lands. Under 10% is a peak over 2.7 GB, a
-  heap over 220 MB or a tile over 0.63 MB.
-- Then read the part's (or biome's) issue against the decisions settled since it was written: this file,
-  [docs/adr/](../adr/) and the issue's comments. Then ask the user every open product question in
-  one round, the opening round, before the first fetch. The round includes whether to pin the
-  part's inputs when they are final ([Every map change](#every-map-change)). A part issue can
-  predate a decision that overrides it, so ask about each conflict in the same round.
-- The runbook's tools are in `src/tools` and `package.json` ([Adding a
-  part](../map.md#adding-a-part)): `footprint-check`, `rt-index`, `pick-sheets`, `pick-lidar`,
-  `coverage`, `ortho`, `playtest.ts` and `map-diff`. `region.ts` holds the regions (Lunigiana,
-  Cesena), their parts' rectangles and masks (`checkMask` throws on a bad one), and `play-area.ts`
-  the outline of their union, which the map is clipped to and walled along (issue #7). A part's mask
-  comes with the part's own issue (#17 on), and may grow an earlier part's where it plays a comune
-  whole across their seam (Sarzana's part, #20, plays Bolano whole, so Aulla's mask took Bolano's
-  land north of y 3900: the user's choice), and bends round the drivable loops that leave across
-  a border and come back within 150 m, one round only (the user's choice on #21 and #25; loops
-  those bends cross and longer ones stay cut, known limits of its edge: `footprint-check` lists
-  them). A part with Liguria's ground in its tiles, in play or beyond it, runs `fetch-lig` (#12)
-  before `fetch-rt`, whose fallback chain reads Liguria's DTM crops where no LiDAR flew, and a part
-  whose tiles reach the sea `fetch-osm` between them, as the chain's sea step reads the coastline in
-  the part's own extract (#13: without it Emilia-Romagna's DTM fills the sea with junk and nothing
-  fails). When one is missing, name the issue that adds it and ask the user before building it.
-- Set up each stream's worktree with `pnpm stream-setup <worktree> --from <checkout>`, the checkout
-  a stream already works in ([Checks and tools](../map.md#checks-and-tools)): it installs, clones
-  `data/raw` and copies the built maps where their map stamp says they are the worktree HEAD's, and
-  names each map that needs `pnpm maps` and why.
-- The pick tools only print by default: run `--write` to change a manifest on purpose, then
-  `pnpm fetch-rt <part>`, `pnpm map`, and `pnpm map-diff` against the map before; `pnpm pin-raw`
-  then pins the part's new inputs. A part's older surveys (`ctr2009`, `ctr10k`, `dbt2k`) go into
-  its manifest by hand from `rt-index`'s lists ([Adding a part](../map.md#adding-a-part)); list a
-  CTR 1:10 000 section only where no finer survey maps the part's buildings, since its mapped area
-  drops every OSM building in it.
-- A part's OSM extract (`pnpm fetch-osm <part>`) holds the ground of its tiles and the ground its
-  box adds to the earlier parts' tiles (`partGround`), as `fetch-rt` completes their terrain tiles:
-  the trees cover every listed tile in the box, and keep off OSM's roads, buildings, water and rail
-  only where some extract holds them. The earlier parts' extracts stay as pinned, since fetching
-  one again brings OSM's current edits into its play area; `fetch-osm.test.ts` checks that the
-  lock's extracts hold every listed tile's ground in the box.
-- A failed scale check (tile size, build memory, first frame, heap) is engine work first. The
-  engine work goes in its own PR, which lands before the part's, as for headroom under 10% (the
-  first step above).
+### 0. Headroom
+
+1. Read the headroom line in the last map PR's body: `gh pr view <PR> --json body --jq .body`. It
+   gives the build's peak, the start heap and the largest tile, each against its [scale
+   limit](#scale-limits).
+2. If a figure has under 10% headroom, file an engine issue. Under 10% is a peak over 2.7 GB, a
+   heap over 220 MB or a tile over 0.63 MB. Done when each figure has 10% headroom, or that issue's
+   PR has landed.
+
+### 1. Opening round
+
+1. Read the part's issue with its comments: `gh issue view <N> --comments`.
+2. Read each item against the decisions settled since the issue was written: this file,
+   [docs/adr/](../adr/) and [docs/map.md](../map.md). A part issue can predate a decision that
+   overrides it.
+3. Ask the user every open product question in one round, before the first fetch. The round names
+   each conflict step 2 found, and asks whether to run `pnpm pin-raw` once the part's inputs are
+   final ([Every map change](#every-map-change)). If a tool the part needs is missing, name the
+   issue that adds it and ask before you build it. Done when the user has answered every question.
+   The pin answer covers each `pnpm pin-raw` of the part.
+
+### 2. Scope
+
+1. Add the part to `PARTS` in `src/tools/region.ts`: its rectangles on 100 m multiples, and the
+   mask its issue asks for. `checkMask` throws on a bad mask when the region loads. A mask may grow
+   an earlier part's where it plays a comune whole across their seam. Sarzana's part (#20) plays
+   Bolano whole, so Aulla's mask took Bolano's land north of y 3900, the user's choice.
+2. Run `pnpm footprint-check <part>`. It reports the places and building clusters within 300 m of
+   an edge that is no seam, and the roads that leave the play area and come back.
+3. Have a critic, an agent other than the one that drew the part, read the report. Move an edge in
+   100 m steps, or bend the mask round each drivable loop that leaves across a border and comes back
+   within 150 m. Run one round of bends only, the user's choice on #21 and #25. The loops those
+   bends cross, and longer ones, stay cut. Done when the critic agrees, and each finding left on a
+   permanent edge is in [Known data limitations](../map.md#known-data-limitations).
+
+### 3. Data coverage
+
+1. Run `pnpm rt-index <part>`. Done when it writes `.research/<part>/index.json`.
+2. Run `pnpm pick-sheets <part> --write`. It stores in the manifest, `data/parts/<part>.json`, the
+   2019 CTR sheets whose mapped area meets the part.
+3. Before the part's first `fetch-rt`, run `pnpm pick-lidar <part> --lots <lots> --write`, with
+   the lots in the order the part's issue gives (`004,005` by default). Done when it reports the
+   holes left for the terrain chain.
+4. Write the rest of the manifest by hand, each list by its rule in [Adding a
+   part](../map.md#adding-a-part): `dtm10` from the provinces the holes lie in, and `ctr2009`,
+   `ctr10k` and `dbt2k` from `rt-index`'s lists. List a CTR 1:10 000 section only where no finer
+   survey maps the part's buildings: its mapped area drops every OSM building in it.
+5. Check each source's licence against [Data sources and requests](#data-sources-and-requests).
+6. If the part grows the region's box, redo steps 1 and 3 for each earlier part whose tiles the
+   grown box reaches. Then run its `pnpm fetch-lig` and `pnpm fetch-rt`, before the part's own
+   fetches. Never run `pnpm fetch-osm` for an earlier part. Its extract stays as pinned, and the new
+   part's extract holds the ground the box adds to its tiles (`partGround`).
+7. Fetch the part's inputs in this order: `pnpm fetch-lig <part>` when its tiles hold Liguria's
+   ground, then `pnpm fetch-osm <part>`, then `pnpm fetch-rt <part>`. Without the first two,
+   `fetch-rt` fills Liguria's cells and the sea from Emilia-Romagna's DTM, and nothing fails.
+8. Run `pnpm coverage <part>`. Done when it writes `.research/<part>/coverage.md`, the PR's table.
+
+### 4. Streams
+
+1. Write the plan of the part's streams in `.research/<part>/streams.md`: each stream's files (its
+   fence), its setup and the shape of its report.
+2. For each stream, run `pnpm stream-setup <worktree> --from <checkout>`. Done when it prints no
+   `rebuild needed`, or `pnpm maps` has rebuilt each map it names.
+3. Keep each stream's scratch in its own worktree's `.research/`, never in `/tmp`.
+4. Start each `pnpm map`, `pnpm maps`, `pnpm test:map` and `pnpm check` with `run_in_background`.
+   Never wait on one in a polling loop ([AGENTS.md](../../AGENTS.md)).
+5. Merge the streams into the part's branch one at a time.
+
+### 5. Implement
+
+1. Keep the maps before the change: `mkdir -p .research/before && cp -R src/sim/map/monzone.bin
+   src/sim/map/monzone src/sim/map/cesena.bin src/sim/map/cesena test-maps .research/before/`.
+   Done when `.research/before/monzone/stamp.json` names the base commit with no uncommitted change.
+2. Shoot the before at each seam, on the full map and at the issue's spots (step 7.3 says how).
+3. Run `pnpm map` once per change. Build twice only for a change to ordering ([Every map
+   change](#every-map-change)).
+4. Run `pnpm test:map`. Fix each failure at its root cause by a rule for every feature alike, never
+   by an exception for one feature or one part ([Map checks for a part](#map-checks-for-a-part)).
+5. Stop after three rounds of such fixes. Make each failure left a known limit: its check lists it
+   by OSM id with its reason and asserts that it still fails.
+6. Run `pnpm map-diff .research/before/monzone.bin src/sim/map/monzone.bin`. Done when each move it
+   prints is one that [a part's own data makes](#map-checks-for-a-part), or a bug you have fixed.
+
+### 6. Hand tables
+
+1. Place the part's entries in each hand table on orthophotos and OSM nodes, with a comment saying
+   how: `STONE_CORES` (`stone-cores.ts`), `LANDMARKS` (`districts.ts`), the stream widths
+   (`water-sizes.ts`) and the district discs. `pnpm ortho <x0>,<y0>,<x1>,<y1>` draws a crop with
+   the built map's buildings, discs and stream widths over it.
+2. Have an independent verifier re-measure three random entries of each table. Done when its
+   measures match, or each entry it disputes is fixed.
+
+### 7. Verify
+
+1. Run `pnpm maps`. Compare each region the part leaves alone with its build before: `pnpm
+   map-diff .research/before/cesena.bin src/sim/map/cesena.bin`. Done when it exits 0.
+2. Run `pnpm check > .research/<part>/check.log 2>&1; echo $?`. Done when it prints 0.
+3. Shoot the after at the spots of step 5.2 with `pnpm playtest shots <url>
+   .research/<part>/shots <name>:<x>,<y> … map` on the dev server, as
+   [playtest.md](playtest.md) says.
+4. Measure the build's peak with `/usr/bin/time -l pnpm map`: its maximum resident set size.
+5. Measure the start with `pnpm playtest heap <url>` on a production build, three runs, and
+   standing in the part's towns too ([Adding a part](../map.md#adding-a-part)). Done when the first
+   frame is within 0.9 s and every figure is within its [scale limit](#scale-limits).
+
+### 8. Review
+
+1. Before the PR, review the branch through four lenses, each by its own agent: pipeline
+   correctness, data fidelity against the real place, tests and docs, and runtime and render
+   ([commits-and-prs.md](commits-and-prs.md)).
+2. Have a skeptic agent try to refute each finding. Fix the findings it confirms, each bug fix
+   with its test proved red first ([CODING_STANDARDS.md](../../CODING_STANDARDS.md)).
+3. Once the PR is open, read the Pullfrog bot's review on it, and fix each finding that holds.
+
+### 9. Docs
+
+1. Write the docs once, against the part's last build: its region, sources and rules in
+   [docs/map.md](../map.md), the README's coverage and credits, and each new source's credits
+   ([Data sources and requests](#data-sources-and-requests)).
+2. Write rules, limits and their reasons. Put each figure measured on one build in the PR body.
+3. Add each known limit to [Known data limitations](../map.md#known-data-limitations), with the
+   check that lists it. Done when `pnpm test` passes its link check, and `git grep` finds each
+   name you changed only in its new sense.
+
+### 10. PR
+
+1. Bring the branch up to `origin/main`: rebase it before its first push, and merge `origin/main`
+   into it after.
+2. Run `pnpm pin-raw` once the inputs are final, as the user approved in step 1.3, and commit
+   `data/raw.lock.json`. Done when `git status --short data/raw.lock.json` prints nothing.
+3. When the user asks for the PR, open it from `.github/pull_request_template.md`, with `Closes
+   #<issue>`, the coverage table, the known limits, the headroom line and the before and after
+   shots.
+4. Keep CI green, and work through the Pullfrog bot's review (step 8.3).
+
+## Map checks for a part
+
+The map checks a new part's build must pass, and what a part may move ([step 5 of the
+runbook](#5-implement) runs them).
+
 - A new part's failures of the map checks are fixed by a rule for every feature alike, as each check
   below says; the failures three rounds of such fixes leave are its known limits, the one exception
   to each check's "never" below (the user's choice, issue #20, after the third round on Sarzana's
@@ -364,6 +476,14 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   two 2019 CTR houses at the Liguria border with the NC5's copies among them. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
+
+## Scale limits
+
+The limits every map stays under, each with the check that holds its number. A failed scale check
+(tile size, build memory, first frame, heap) is engine work first. The engine work goes in its own
+PR, which lands before the part's, as for headroom under 10% ([step 0 of the
+runbook](#0-headroom)).
+
 - A tile is at most 0.7 MB gzipped (issue #3's scale checks; the build prints the largest, and
   `src/__tests__/maps.map-test.ts` fails past it). A tile's vector coordinates go in its first
   packed section (`TILE_LAYOUT` in `src/sim/map/format/tile-file.ts`), never on its line: as text
@@ -424,16 +544,3 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   baked `MAP.lanes` (8 B a value) and the table of each edge's place among the traffic edges
   (`trafficSlot`, 4 B an edge). The cuts that took the start under the limit are in
   [architecture.md](../architecture.md#start-up).
-- A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
-  lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
-  tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
-  `cesena-bake.map-test.ts` (`pnpm test:map`) fail until each is baked again, and `bake.test.ts`
-  and `cesena-bake.test.ts` (`pnpm test`) already for the parked spots, water beds and farms within
-  1 km of Monzone station and of Cesena's start. Some of that code is render code: the mouths'
-  portals and head walls take their shape from `src/render/mouths/shapes.ts`, their room from
-  `src/render/mouths/clear.ts`, the tunnels' lines and the houses over them from
-  `src/render/mouths/tunnel-lines.ts` and the bore's size from `src/render/bores.ts`
-  (`src/render/mouths/__tests__/mouths.test.ts` bakes four tunnels' mouths again in
-  `pnpm test`). A change to the full map's look
-  (`src/render/map-style.ts`, the palette, `src/tools/overview.ts`) likewise needs the maps built
-  again: `overview.map-test.ts` fails on a stale overview.
