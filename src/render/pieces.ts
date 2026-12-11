@@ -2,12 +2,13 @@
  * The static world's pieces (`Piece` in render/geometry) and the part of each every chunk draws.
  * The buildings, roads and rivers come with the map tiles (`provide`, as the host hands each tile
  * to the world), each whole in every tile it comes within the tiles' halo of: a piece is made once,
- * however many of the tiles in hold it, and goes with the last of them (`drop`). The railway and the
- * stations come from the global map, made with the world, reading no tile; each lamp comes with the one tile that
- * holds it, after the global pieces in the draw order, by its index in the whole map's list. Every
- * piece has a key in the whole map's draw order (the buildings, each road's ribbons then its deck or
- * bore, the rivers, then the track, the crossings, the portals, the platforms, the name boards, the
- * canopies and the lamps, each by its index), and a chunk draws its pieces in that order
+ * however many of the tiles in hold it, and goes with the last of them (`drop`). The railway, the
+ * stations and the lifts come from the global map, made with the world, reading no tile; each lamp
+ * comes with the one tile that holds it, after the global pieces in the draw order, by its index in
+ * the whole map's list. Every piece has a key in the whole map's draw order (the buildings, each
+ * road's ribbons then its deck or bore, the rivers, then the track, the crossings, the portals, the
+ * platforms, the name boards, the canopies and the lifts, each by its index, then the lamps, each by
+ * its index in the whole map's list), and a chunk draws its pieces in that order
  * (`entries`), so it gets the very triangles, in the very order, a whole-map build sends it.
  *
  * @module render/pieces
@@ -19,6 +20,7 @@ import { tilesOver } from "../sim/map/tiles.ts"
 import { buildingPiece } from "./buildings.ts"
 import { CHUNKS, chunkOf } from "./chunks.ts"
 import type { Piece } from "./geometry.ts"
+import { liftPieces } from "./lifts.ts"
 import { roadPieces, twoPieces, waterPiece } from "./lines.ts"
 import { railPieces, type RoadsNear } from "./rail.ts"
 import { lampPiece, streetLampOf } from "./sky/lamps.ts"
@@ -71,8 +73,12 @@ const waterKey = (w: number): number => BUILDINGS + 2 * ROADS + w
 /** The key of the first global piece (`Pieces.global`): every tile's piece comes before it. */
 const GLOBAL = BUILDINGS + 2 * ROADS + WATER
 
-/** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives) and the stations. */
-const globalPieces = (roads: RoadsNear): Array<Piece> => [...railPieces(roads), ...stationPieces()]
+/** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives), the stations and the lifts. */
+const globalPieces = (roads: RoadsNear): Array<Piece> => [
+  ...railPieces(roads),
+  ...stationPieces(),
+  ...liftPieces(),
+]
 
 /** A piece made from the tiles: what it draws, the chunks it reaches (`rangesOf`) and how many tiles in hold it. */
 interface Made {

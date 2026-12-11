@@ -24,6 +24,7 @@ const COVER_SURFACE = {
   meadow: "grass",
   forest: "leaves",
   grassland: "grass",
+  piste: "grass",
   scrub: "leaves",
   sparse: "gravel",
   scree: "gravel",

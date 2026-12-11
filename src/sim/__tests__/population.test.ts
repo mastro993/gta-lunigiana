@@ -223,7 +223,7 @@ test("density: as many people are out as live nearby, and nobody on a country ro
   // Gragnola, Vinca, Monzone Alto, Monzone's start, Equi Terme, the SR445.
   assert.deepEqual(
     spots.map(([x, y]) => peopleOut(x, y)),
-    [18, 15, 10, 9, 9, 0],
+    [17, 15, 10, 9, 9, 0],
   )
   assert.ok(residentsNear(ISOLATED.x, ISOLATED.y, 140) > 5, "people live by the isolated lane")
   assert.equal(

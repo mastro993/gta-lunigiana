@@ -1,7 +1,8 @@
-// The paths and steps at grade that lead onto a path's or steps' bridge or into its tunnel, their
+// The paths and steps at grade that lead onto a bridge's end or into a path's or steps' tunnel, their
 // approaches (src/tools/path-approaches.ts), on every built region (regions.ts: Lunigiana, Cesena,
-// and the L): each meets the deck at its level, so a walker comes onto the deck or into
-// the bore from it (under-decks.ts walks onto the bridges), and so does every other path at grade
+// and the L): each meets the deck at its level, whatever the deck's class (the track bridge
+// 291684961 by Zeri stands 2.5 m over the ground at its end, over a stream, where the path 291684761
+// ended at the ground), so a walker comes onto the deck or into the bore from it (under-decks.ts walks onto the bridges), and so does every other path at grade
 // meeting it; and a building an approach runs on keeps its floor on the ground beside it. Fitted at
 // the terrain's level, Aulla Lunigiana station's steps stood 4.1–5.8 m over its underpass at their
 // joints, the sidewalk and the footway off two footbridges standing on the SS62's deck 7.7 and 9.9 m
@@ -45,8 +46,9 @@ const isPath = (r: Road) => r.cls === "path" || r.cls === "steps"
 const lifted = (r: Road) => r.bridge === true || r.tunnel === true
 
 /**
- * Every vertex a path or steps at grade of `map` shares with a path's or steps' deck (`decks`) or
- * with another path or steps at grade (`paths`), where the two stand more than ROUNDING apart.
+ * Every vertex a path or steps at grade of `map` shares with a path's or steps' deck, a road's or
+ * rail's bridge's end (`decks`) or with another path or steps at grade (`paths`), where the two
+ * stand more than ROUNDING apart.
  */
 const steps = (
   map: JoinedMap,
@@ -55,12 +57,15 @@ const steps = (
   readonly paths: { readonly joints: number; readonly steps: Array<Step> }
 } => {
   const at = new Map<string, Array<{ readonly r: Road; readonly z: number }>>()
-  for (const r of map.roads)
-    if (isPath(r))
-      for (let k = 0; k < r.z.length; k++) {
-        const key = `${r.pts[2 * k]},${r.pts[2 * k + 1]}`
-        at.set(key, [...(at.get(key) ?? []), { r, z: r.z[k]! }])
-      }
+  for (const r of map.roads) {
+    // A path's or steps' way all along; a road's bridge at its two ends alone.
+    if (!isPath(r) && r.bridge !== true) continue
+    for (let k = 0; k < r.z.length; k++) {
+      if (!isPath(r) && k !== 0 && k !== r.z.length - 1) continue
+      const key = `${r.pts[2 * k]},${r.pts[2 * k + 1]}`
+      at.set(key, [...(at.get(key) ?? []), { r, z: r.z[k]! }])
+    }
+  }
   const out = {
     decks: { joints: 0, steps: [] as Array<Step> },
     paths: { joints: 0, steps: [] as Array<Step> },
@@ -96,7 +101,7 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
 
 for (const [region, read, skip] of REGIONS)
   test(
-    `approaches: on ${region}, every path or steps at grade meets a path's or steps' bridge or tunnel, and every other path or steps at grade, at its level`,
+    `approaches: on ${region}, every path or steps at grade meets a bridge's end or a path's or steps' tunnel, and every other path or steps at grade, at its level`,
     { skip },
     () => {
       const { decks, paths } = steps(read()),

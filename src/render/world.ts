@@ -6,7 +6,7 @@
  * (window panes and lantern glass, lit at night) and an InstancedMesh per tree kind; empty layers
  * make no mesh. As each map tile comes into memory (`tileProvided`) its buildings, roads and rivers
  * become pieces and its trees are bucketed per chunk (render/pieces, render/trees), so a build reads
- * only its own; the railway, stations and lamps are pieces from the start. Streaming has two levels:
+ * only its own; the railway, stations, lamps and lifts are pieces from the start. Streaming has two levels:
  * the tiles are planned first, by the screen distance of their boxes, then the chunks of the tiles
  * in reach, so a frame's cost does not grow with the map. A chunk builds once every tile its build
  * reads is in, which it knows once the tiles its pieces come from are (render/chunk-tiles).

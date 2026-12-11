@@ -1,6 +1,6 @@
 // The terrain grid, built one listed 2 km tile at a time: each tile's window of nodes starts from
-// the uncarved grid (`uncarvedGrid`, the LiDAR averaged round each node, sampled whole first so the
-// DTM can go before this pass), the lakes, river polygons and the sea are carved (water-areas.ts),
+// the uncarved grid (`uncarvedGrid`, the LiDAR averaged round each node, sampled whole first, into a
+// file, so the DTM can go before this pass), the lakes, river polygons and the sea are carved (water-areas.ts),
 // the piers' decks and the breakwaters raised over them (shore.ts) and the beds under the water as
 // first settled (none through a breakwater), the road and rail claims written in the build's order
 // (never on the water), the river polygons (their gravel bars raised now) and the beds (outside the
@@ -13,10 +13,12 @@
 // list (an L's notch) is never worked: no terrain is read there. Once every tile is written, the
 // ground under the decks is lowered on the whole grid (deck-ground.ts): where a deck stands clear of
 // the ground reads the ground along it, across the tiles.
+import { landBits } from "./catchment.ts"
 import { deckGround, deckReport, type Slab, slabNodes } from "./deck-ground.ts"
+import { doubleFile } from "./double-file.ts"
 import type { Dem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
-import { type V } from "./geometry.ts"
+import { crossings, type V } from "./geometry.ts"
 import { type Claim, replayClaims } from "./grid-claims.ts"
 import { cellTile, extendEdges, gridTiles } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
@@ -66,7 +68,7 @@ export const firstCarving = (
 }
 
 /** What the tile pass reads besides the uncarved grid. */
-interface GridInput {
+export interface GridInput {
   readonly water: ReadonlyArray<WaterF>
   /** The water's surfaces as first settled, and as kept under the decks (`capUnderDecks`). */
   readonly wp0: ReadonlyArray<Profile>
@@ -93,21 +95,66 @@ interface GridInput {
 }
 
 /**
+ * The uncarved grid, held in a file rather than in memory (`uncarvedGrid`): the tile pass reads its
+ * rows (`read`) and the catchments take it whole (`whole`).
+ */
+export interface UncarvedGrid {
+  /** The `into.length` nodes from whole-grid node `n` on, row-major, in `into`. */
+  readonly read: (n: number, into: Float64Array) => void
+  /** The whole grid in memory, a node no listed tile holds (an L's notch) 0. */
+  readonly whole: () => Grid
+  /** Deletes the file. */
+  readonly close: () => void
+}
+
+/**
  * The uncarved grid: each listed tile's window of nodes from `dem`, each node the mean of the LiDAR
  * round it (`Dem.grid`), a node two tiles share written alike by both; a node no listed tile holds
- * (an L's notch) is 0, which the catchments leave out.
+ * (an L's notch) is 0, which the catchments leave out. Written to a file, row by row at the nodes'
+ * places in the whole grid, as it is sampled: the DTM goes before the grid is ever in memory (the
+ * two stood side by side at the profiles' end), and the tile pass reads its windows from the file.
  */
-export const uncarvedGrid = (dem: Dem): Grid => {
+export const uncarvedGrid = (dem: Dem): UncarvedGrid => {
   const lattice = gridLattice()
-  const uncarved: Grid = { ...lattice, z: new Float64Array(lattice.cols * lattice.rows) }
+  const file = doubleFile("uncarved")
   const buffer = windowBuffer()
   for (const { span } of gridTiles(lattice)) {
     const { i0, j0, cols, rows } = span
     const win = dem.grid(span, buffer(cols * rows))
     for (let r = 0; r < rows; r++)
-      uncarved.z.set(win.z.subarray(r * cols, (r + 1) * cols), (j0 + r) * lattice.cols + i0)
+      file.write((j0 + r) * lattice.cols + i0, win.z.subarray(r * cols, (r + 1) * cols))
   }
-  return uncarved
+  return {
+    read: file.read,
+    whole: () => ({ ...lattice, z: file.whole(lattice.cols * lattice.rows) }),
+    close: file.close,
+  }
+}
+
+/** Whether the deck along `pts` crosses a line of the stream bands in `wet` (a sample every 2 m of it, the line within a band's radius). */
+const spans = (wet: ReturnType<typeof segIndex<null>>, pts: ReadonlyArray<V>): boolean => {
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i]!,
+      b = pts[i + 1]!,
+      len = Math.hypot(b.x - a.x, b.y - a.y)
+    for (let s = 0; s <= len; s += 2) {
+      let crossed = false
+      wet.within(a.x + ((b.x - a.x) * s) / len, a.y + ((b.y - a.y) * s) / len, (w) => {
+        if (
+          crossings(
+            [a, b],
+            [
+              { x: w.ax, y: w.ay },
+              { x: w.bx, y: w.by },
+            ],
+          ).length > 0
+        )
+          crossed = true
+      })
+      if (crossed) return true
+    }
+  }
+  return false
 }
 
 /**
@@ -115,7 +162,10 @@ export const uncarvedGrid = (dem: Dem): Grid => {
  * but never the water itself: a wide stream's anywhere but at its culvert under at-grade track, and a narrow one's under a
  * road bridge's deck, between its ends, where no road stands on the ground (at grade it runs in the road's culvert; under the
  * rail the channel dips under the bed, channel.ts). An approach road's core reaches its full width past its end, under the bridge: at Pognana the SP41's filled a 2 m
- * stream's bed under its 12 m bridge to the deck, and the spate stood on it.
+ * stream's bed under its 12 m bridge to the deck, and the spate stood on it. But the ground a cell past the end of a deck that
+ * spans a wide stream is the bank (`bankOf`): a deck shorter than its stream's band (the Gordana's 7 m, 4.5 m either side
+ * of its line, under the track bridge 291684961 by Zeri, 8.5 m, one end 2 m off the line) stands on land at its ends,
+ * where the approach's holds and cores write the deck's level, not the stream's.
  */
 export const wetOf = (
   water: ReadonlyArray<Pick<WaterF, "w" | "pts">>,
@@ -141,6 +191,34 @@ export const wetOf = (
         b = pts[i + 1]!
       under.add(a.x, a.y, b.x, b.y, half, { first: i === 0, last: i + 2 === pts.length })
     }
+  // The ground past each end of a deck that spans a wide stream, a cell deep and a cell's half past the deck's edges: the
+  // apron its approach's holds and cores write at the deck's level. Further along the channel the water keeps its bed.
+  const banks = segIndex<{ readonly ux: number; readonly uy: number; readonly across: number }>()
+  for (const { pts, half } of decks) {
+    if (!spans(wet, pts)) continue
+    for (const [end, next] of [
+      [pts[0]!, pts[1]!],
+      [pts.at(-1)!, pts.at(-2)!],
+    ] as const) {
+      const d = Math.hypot(end.x - next.x, end.y - next.y)
+      if (d > 0)
+        banks.add(end.x, end.y, end.x, end.y, half + cell, {
+          ux: (end.x - next.x) / d,
+          uy: (end.y - next.y) / d,
+          across: half + cell / 2,
+        })
+    }
+  }
+  /** On the apron past a spanning deck's end. */
+  const bankOf = (x: number, y: number) => {
+    let hit = false
+    banks.within(x, y, ({ ax, ay, data: { ux, uy, across } }) => {
+      const along = (x - ax) * ux + (y - ay) * uy
+      if (along >= 0 && along <= cell && Math.abs((y - ay) * ux - (x - ax) * uy) <= across)
+        hit = true
+    })
+    return hit
+  }
   /** Under a deck, not past either of its ends (a segment's t is clamped there). */
   const underDeck = (x: number, y: number) => {
     let hit = false
@@ -150,7 +228,8 @@ export const wetOf = (
     return hit
   }
   return (x, y) =>
-    !culverts.covers(x, y) && (wet.covers(x, y) || (narrow.covers(x, y) && underDeck(x, y)))
+    !culverts.covers(x, y) &&
+    ((wet.covers(x, y) && !bankOf(x, y)) || (narrow.covers(x, y) && underDeck(x, y)))
 }
 
 /** A listed node (`tileByTile`'s `listed`): on land, or the sea's. */
@@ -160,15 +239,15 @@ const LAND = 1,
 /**
  * The finished grid on `uncarved` (`uncarvedGrid`, which it leaves as it is), in the decimetres the
  * file ships (`DmGrid`: each tile's window is worked in metres, rounded to 0.1 m, then written to
- * it), the nodes the listed tiles hold (`listed`: as `listedNodes` in grid-tiles.ts, but SEA, not
- * LAND, for the sea's, carved to its floor: the catchments' outlets), the carved grid before its
+ * it), the land the listed tiles hold (`land`, as bits: the nodes the tiles hold but the sea's,
+ * carved to its floor, which are the catchments' outlets, as in `listedNodes` in grid-tiles.ts), the carved grid before its
  * rounding under every water sample (`perched[i][k]`, for `dropPerched`), and what the rail bed and
  * the ground under the decks moved. A node no listed tile holds (an L's notch) is, in the finished grid, the
  * listed node the game reads there (`extendEdges`), so the walls' slopes, the buildings' floors and
  * the water on the play area's inner edge read the edge extended, not a cliff down to 0 m.
  */
 export const tileByTile = (
-  uncarved: Grid,
+  uncarved: UncarvedGrid,
   {
     water,
     wp0,
@@ -226,10 +305,8 @@ export const tileByTile = (
   ) => {
     const { i0, j0, cols, rows } = span
     const win: Grid = { ...lattice, z: buffer(cols * rows), span }
-    for (let r = 0; r < rows; r++) {
-      const n = (j0 + r) * lattice.cols + i0
-      win.z.set(uncarved.z.subarray(n, n + cols), r * cols)
-    }
+    for (let r = 0; r < rows; r++)
+      uncarved.read((j0 + r) * lattice.cols + i0, win.z.subarray(r * cols, (r + 1) * cols))
     const rock = firstCarving(win, areas, raised, water, wp0, beaches, shoreDistance)
     const protect = waterNodes(win, areas),
       owner = new Uint8Array(cols * rows).fill(255)
@@ -338,7 +415,7 @@ export const tileByTile = (
     grid,
     /** The nodes the approaches' claims moved, by index, at their level without them: what the buildings' floors read there. */
     floors,
-    listed,
+    land: landBits(listed),
     perched,
     bed: bedReport(moved),
     decks: deckReport(lowered),

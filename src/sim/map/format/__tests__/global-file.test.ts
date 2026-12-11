@@ -82,6 +82,29 @@ test("encodeMap and decodeMap round-trip the global file (a newline inside a nam
   )
 })
 
+// The lifts are a key of the line only where a map has any, so a map with none (every map before
+// the Zum Zeri pistes' part) keeps the bytes, and the hash, it had: no format version for them.
+test("the lifts travel in the line where a map has any, and leave a map with none its file", () => {
+  const lifts = [
+    {
+      id: 49049396,
+      kind: "chair_lift",
+      name: "Fabei",
+      pts: [0, 0, 70.5, 10, 400, 40.1],
+      stations: [true, false],
+    },
+  ] as const
+  const line = (m: MonzoneMap) =>
+    JSON.parse(new TextDecoder().decode(encodeMap(m).file).split("\n")[0]!) as Record<
+      string,
+      unknown
+    >
+  assert.ok(!("lifts" in line(map)))
+  const withLifts = { ...map, lifts }
+  assert.deepEqual(line(withLifts).lifts, lifts)
+  assert.deepEqual(plain(decodeMap(encodeMap(withLifts).file)), plain(withLifts))
+})
+
 /** `map`'s graph and lanes as the build bakes them: coordinates on decimetres, lanes with the fit's float noise. */
 const tables = {
   graph: {

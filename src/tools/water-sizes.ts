@@ -140,6 +140,13 @@ const PARMIGNOLA: ReadonlySet<string | undefined> = new Set(["Torrente Parmignol
  */
 const GORDANA_BED_BELOW = 276.6
 /**
+ * Mean ground (m) from which a Torrente Gordana way runs in its open gravel bed again, in Zeri's
+ * valley (issue #26): halfway between zeri's 788274091 (488.6 m, 33 km²), the last way of the gorge
+ * under closed canopy, and 788274102 (508.6 m), the first where the 2023 orthophoto shows a bed.
+ * The gorge's ways below it keep a named stream's 4 m.
+ */
+const GORDANA_OPEN_ABOVE = 498.6
+/**
  * Mean ground (m) below which a Torrente Caprio way runs in its open gravel bed at its mouth, in
  * the OSM river polygon there: halfway between pontremoli's 791685039 (173.5 m, 36 km²) and
  * 791685031 (203.7 m, 31.5 km²), the first of its wooded course.
@@ -160,6 +167,13 @@ const TEGLIA_WOODED_BELOW = 341.3
  * the beech and fir (5 of the 6 sections the 2010 photo shows are under canopy, the sixth a 5 m gap).
  */
 const VERDE_HEAD_ABOVE = 1003
+/**
+ * Mean ground (m) from which a Torrente Verde way runs the open boulder bed of Zeri's part (issue
+ * #26), the Rosaro's class, and below which it keeps the wide boulder bed of Grondola's valley:
+ * halfway between 788546026 (792.6 m), the last way of the wide bed (15 and 20 m on two readings),
+ * and 788546018 (807.4 m, 8 m).
+ */
+const VERDE_OPEN_ABOVE = 800
 /**
  * Mean ground (m) from which a Torrente Verde way runs in the wide boulder bed of Grondola's and
  * Guinadi's valley (issue #25), and below which it keeps Pontremoli's: halfway between pontremoli's
@@ -301,6 +315,19 @@ const WOODED_TORRENT = { w: 6, bed: 4, depth: 1.5 } as const
  * 9 of 17 sections at 274-385 m (median 20, the others hidden) round 3-6 m of water (median 4), but
  * of 5-17 m at 8 of 19 more, an independent re-measure's (median 12): the bed varies along the
  * reach, so it takes the 7 m half-width between the two medians, the lower Verde's class.
+ * In Zeri's part (issue #26) the 2023 orthophoto (20 cm, rt_ofc.5k23.32bit) is read at 4 px a metre
+ * in sections 80 m across, the gravel's span and the water inside it where it shows. The Torrente
+ * Gordana's 9 sections at 376-489 m of mean ground, its gorge under 33-44 km², lie under closed
+ * canopy at 8, a 5 m rocky gap at the ninth: a named stream's, as in Pontremoli's part; from 508.6
+ * m up, in the valley below Zeri, 13 of its 16 sections show 6-20 m of boulders and gravel (median
+ * 12, the other 3 hidden) round 3-5 m of water: the open bed's class, 7/7/2.5. The Torrente
+ * Teglia's 9 sections at 445-575 m (4-13 km²) show 4-6 m of rock at 4 (median 5), the rest hidden:
+ * a named stream's, so its class is unchanged. The Torrente Verde's boulder bed narrows above 800 m
+ * of mean ground, where 8 sections at 807-988 m read 8-28 m (median 13) and 6 of them, read again
+ * by a second reader, 8-22 m (median 16), round 3-6 m of water, against the 20 m median of its wide
+ * bed below: the open bed's class, 7/7/2.5, as its lower course in Pontremoli's part. Its heads
+ * above 1,003 m show one 8 m gap, a
+ * fall's rock, at 8 sections (1,056-1,398 m), the others under canopy: a named stream's.
  */
 export const waterSize = (
   name: string | undefined,
@@ -320,14 +347,14 @@ export const waterSize = (
     return { w: 25, bed: 13.5, depth: 2.5 }
   if (name === "Fiume Magra") return WOODED_TORRENT
   if (name === "Torrente Lucido" && kind === "river") return { w: 14, bed: 11, depth: 2.5 }
-  if (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_HEAD_ABOVE)
+  if (name === "Torrente Verde" && z >= VERDE_WIDE_ABOVE && z < VERDE_OPEN_ABOVE)
     return { w: 7, bed: 10, depth: 2.5 }
   if (
     (name === "Torrente Rosaro" && kind === "river") ||
     (name === "Torrente Taverone" && upstream >= TAVERONE_BED_NETWORK) ||
     (name === "Torrente Verde" && z < VERDE_HEAD_ABOVE) ||
     (name === "Torrente Magriola" && z >= MAGRIOLA_OWN_BED_ABOVE && z < MAGRIOLA_BED_BELOW) ||
-    (name === "Torrente Gordana" && z < GORDANA_BED_BELOW) ||
+    (name === "Torrente Gordana" && (z < GORDANA_BED_BELOW || z >= GORDANA_OPEN_ABOVE)) ||
     (name === "Torrente Caprio" && z < CAPRIO_MOUTH_BELOW) ||
     (name === "Torrente Bardine" && z < BARDINE_BED_BELOW) ||
     (name === "Torrente Bardinello" && z < BARDINELLO_BED_BELOW)

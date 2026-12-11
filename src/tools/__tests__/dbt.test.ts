@@ -24,7 +24,7 @@ import { gzipSync } from "node:zlib"
 import { DBT_RESIDUAL, gaussBoagaToLatLon } from "../crs.ts"
 import { ctrRecords } from "../ctr.ts"
 import { kindOf, readDbt, serialOf } from "../dbt.ts"
-import { type P, r1, signedArea, toLocal } from "../geometry.ts"
+import { centroid, type P, r1, ringBox, signedArea, toLocal } from "../geometry.ts"
 import { partOf, type Rect } from "../region.ts"
 import { shapefile } from "./shapefile.ts"
 
@@ -194,6 +194,47 @@ test("readDbt reads a record two comuni's archives both hold once, under the fir
   assert.deepEqual(twice.roadAreas, once.roadAreas)
   // The zones are all read: their union, the mapped area, is the same.
   assert.deepEqual(twice.mapped, [...once.mapped, ...once.mapped])
+})
+
+// Regression: Pontremoli's and Zeri's DBT is pinned once, cut to the boxes round both parts, and a
+// zone of it (454 vertices, 3 km wide) straddling that box's north edge mapped the Cisa part's
+// Groppodalosio, Casalina and Previdè, where the DBT holds no unit: their OSM and 1:10 000 buildings
+// were dropped and the villages lost their parked cars.
+test("readDbt with a reach keeps a comune's units whole where their centroid lies in it, and clips its road surfaces and zone to it", () => {
+  const whole = readDbt(DIR, ANYWHERE)
+  // The part's ground by the town, and a slice of the zone's frame (x −25117…−24711, y 27226…27630).
+  const town: Rect = [-20300, 23000, -19540, 24300],
+    slice: Rect = [-25000, 27300, -24800, 27500]
+  const dbt = readDbt(DIR, ANYWHERE, new Map([["045014", [town, slice]]]))
+  const inside = whole.buildings.filter((b) => {
+    const [x, y] = centroid(b.outer)
+    return x >= town[0] && x <= town[2] && y >= town[1] && y <= town[3]
+  })
+  assert.ok(inside.length > 5 && inside.length < whole.buildings.length)
+  assert.deepEqual(dbt.buildings, inside)
+  // The road areas across the town's east edge are cut at it, those outside it are gone.
+  const roads = dbt.roadAreas.map((a) => ringBox(a.rings[0]!))
+  assert.ok(roads.length > 0 && roads.length < whole.roadAreas.length)
+  for (const [x0, y0, x1, y1] of roads)
+    assert.ok(
+      x0 >= town[0] && x1 <= town[2] && y0 >= town[1] && y1 <= town[3],
+      `${[x0, y0, x1, y1]}`,
+    )
+  assert.ok(
+    roads.some(([, , x1]) => x1 === town[2]),
+    "one is cut at the edge",
+  )
+  // The zone is the slice of it the reach holds, and no more.
+  assert.deepEqual(
+    dbt.mapped.map((m) => ringBox(m)),
+    [[...slice]],
+  )
+  // A comune the reach lacks applies nowhere.
+  assert.deepEqual(readDbt(DIR, ANYWHERE, new Map([["045999", [town]]])), {
+    buildings: [],
+    roadAreas: [],
+    mapped: [],
+  })
 })
 
 // Regression: each archive cuts its copy of a record at its own edge, and the copy read first, the

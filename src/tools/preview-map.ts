@@ -101,6 +101,7 @@ const AREA = {
   school: [240, 220, 120],
   ruins: [160, 120, 90],
   grassland: [170, 210, 120],
+  piste: [190, 225, 140],
   paved: [140, 140, 135],
   quarry: [250, 250, 245],
   rock: [215, 210, 195],
@@ -204,6 +205,11 @@ for (const b of buildings) {
     polyline([...ring, ring[0]!, ring[1]!], 0.25, [60, 40, 30])
 }
 for (const b of barriers) polyline(b.pts, 0.6, b.kind === "cliff" ? [90, 60, 60] : [100, 100, 100])
+// the lifts: a magenta line, a dot at each pylon
+for (const l of MAP.lifts ?? []) {
+  polyline(l.pts, 0.8, [200, 40, 200])
+  for (let k = 0; k < l.pts.length; k += 2) dot(l.pts[k]!, l.pts[k + 1]!, 3, [120, 0, 120])
+}
 const segs = (flat: ArrayLike<number>, c: RGB) => {
   for (let i = 0; i + 3 < flat.length; i += 4)
     line(flat[i]!, flat[i + 1]!, flat[i + 2]!, flat[i + 3]!, 0.15, c)

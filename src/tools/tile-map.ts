@@ -361,7 +361,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
       cover: coarseCover,
     },
   }
-  const { roads, buildings, rail, railway, areas, pois, districts, graph, spawns } = map
+  const { roads, buildings, rail, railway, areas, pois, lifts, districts, graph, spawns } = map
   const vectors = vectorFacts(map)
   const slotsOf = new Map(
     [...files.keys()].map((key) => {
@@ -385,6 +385,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
         rail,
         railway,
         pois,
+        lifts,
         districts,
         graph,
         walls,
@@ -427,7 +428,7 @@ const globalOf =
     header: Header,
     v: Pick<
       MonzoneMap,
-      "roads" | "rail" | "railway" | "pois" | "districts" | "graph" | "walls" | "vectors"
+      "roads" | "rail" | "railway" | "pois" | "lifts" | "districts" | "graph" | "walls" | "vectors"
     >,
     copies: Pick<MonzoneMap["derived"], "crossings" | "platforms" | "stations">,
     { player, parked, police }: BuiltMap["spawns"],
@@ -440,6 +441,8 @@ const globalOf =
         rail: v.rail,
         railway: v.railway,
         pois: v.pois,
+        // only where the map has aerialways, so a map with none writes the file it always did
+        ...(v.lifts === undefined || v.lifts.length === 0 ? {} : { lifts: v.lifts }),
         districts: v.districts,
         graph: v.graph,
         walls: v.walls,

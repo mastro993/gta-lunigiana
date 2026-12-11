@@ -20,6 +20,7 @@ const COVER_SURFACE: Record<string, Surface> = {
   meadow: "grass",
   forest: "leaves",
   grassland: "grass",
+  piste: "grass",
   scrub: "leaves",
   sparse: "gravel",
   scree: "gravel",

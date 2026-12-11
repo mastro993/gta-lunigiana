@@ -24,6 +24,7 @@ import { PALETTE } from "./palette.ts"
  */
 const AREA_HEX = {
   grassland: PALETTE.grass,
+  piste: PALETTE.grass,
   residential: PALETTE.grass,
   forest: PALETTE.forest,
   conifer: PALETTE.conifer,

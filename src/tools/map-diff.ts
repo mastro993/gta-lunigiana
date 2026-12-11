@@ -117,6 +117,7 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
         "areas",
         "barriers",
         "pois",
+        "lifts",
         "districts",
         "spawns",
         "graph",
@@ -448,6 +449,7 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
     { category: "areas", lines: kindLines(a.areas, b.areas) },
     { category: "barriers", lines: kindLines(a.barriers, b.barriers) },
     { category: "pois", lines: keyedLines("poi", a.pois, b.pois, (p) => p.id) },
+    { category: "lifts", lines: keyedLines("lift", a.lifts ?? [], b.lifts ?? [], (l) => l.id) },
     {
       category: "districts",
       lines: keyedLines("district", a.districts, b.districts, (d) => d.name),

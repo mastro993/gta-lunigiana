@@ -62,8 +62,9 @@ const sourcesAndProfiles = async () => {
 }
 
 /**
- * The sources and the finished terrain. The profiles and the uncarved grid (which the catchments
- * fill) live in this function's frame alone, so they go when it returns, before the world phase.
+ * The sources and the finished terrain. The profiles and the uncarved grid (a file the tile pass
+ * reads and the catchments take whole and fill) live in this function's frame alone, so they go when
+ * it returns, before the world phase.
  */
 const sourcesAndTerrain = async () => {
   const { src, profiled, sources } = await sourcesAndProfiles()

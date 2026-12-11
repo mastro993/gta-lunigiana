@@ -6,6 +6,7 @@ import { MAP } from "../../sim/map/index.ts"
 import { buildingPiece } from "../buildings.ts"
 import { chunkRect, chunkOf } from "../chunks.ts"
 import { boxOver, emptySink, type Piece, type Sink } from "../geometry.ts"
+import { liftPieces } from "../lifts.ts"
 import { roadPieces, waterPiece } from "../lines.ts"
 import type { Pieces } from "../pieces.ts"
 import { railPieces } from "../rail.ts"
@@ -35,7 +36,7 @@ export const linesOf = ({ roads, water }: Vectors): Array<Piece> => [
 /**
  * Every piece of `vectors` (all of the map's, or all of them round a spot) in the whole map's draw order, as a whole-map
  * build makes them: the buildings, each road's ribbons and deck or bore, the rivers, then the railway (its crossings laid over
- * every road ribbon of `vectors`), the stations and the lamps (`vectors.lamps`).
+ * every road ribbon of `vectors`), the stations, the lifts and the lamps (`vectors.lamps`, after the global pieces).
  */
 export const wholeBuild = (vectors: Vectors): Array<Piece> => {
   const lines = linesOf(vectors)
@@ -44,6 +45,7 @@ export const wholeBuild = (vectors: Vectors): Array<Piece> => {
     ...lines,
     ...railPieces(() => lines),
     ...stationPieces(),
+    ...liftPieces(),
     ...vectors.lamps.items.map((lamp) => lampPiece(streetLampOf(lamp))),
   ]
 }

@@ -21,7 +21,7 @@ import {
 // rail.test.ts checks those by Monzone station.
 const ALL = railwayNear()
 
-test("buildings, roads and rivers, rail, stations and lamps: every chunk built from the pieces of the tiles under it keeps exactly its cut of the whole-map build", () => {
+test("buildings, roads and rivers, rail, stations, lamps and lifts: every chunk built from the pieces of the tiles under it keeps exactly its cut of the whole-map build", () => {
   const plan = chunkTiles(),
     pieces = new Pieces(plan),
     whole = wholeBuild(wholeVectors())
