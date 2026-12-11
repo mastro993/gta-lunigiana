@@ -72,20 +72,13 @@ new map needs no weather data of its own.
 | `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.326 (toward the south-west, 46.7° south of west) |
 
 - **Baked at build time.** The fit reads every height node the map's listed tiles hold
-  (`listedNodes`): on the shipped map 88.4 of the 123.1 million in its box (88,422,351 of
-  123,147,351; 75.4 of 90.5 million with the coast's and Pontremoli's parts, 82.6 of
-  107.1 with the Cisa's and Pontremoli's, 69.6 of 76.1 million with Pontremoli's part alone, 65.9 of
-  86.4 with the coast's alone, 60.1 of 72.7 before both), the rest lying in its 177 unlisted tiles,
-  three notches: 67 in the west (i −15…−14 for j −8…12, i −13…−9 for j −8…−6, and i −13 for j −5…4,
-  west of the coast's, Sarzana's, Aulla's and Pontremoli's parts), 47 in an L south and east of
-  lucido and the coast's part (i −2…5 for j −8…−5 and i 3…5 for j −4…0, east of lucido's south
-  half), and 63 in an L east and north of Comano's and the Cisa's parts (i −4…5 for j 13…17, i 5 for
-  j 7…11, and row j 12 from i −2 to 5). The game holds them only in the tiles near the player, so
-  the build runs `placeFrom` over the heightmap (src/tools/tile-map.ts) and writes `floor` and
-  `downslope` into the global file (`MAP.place`). A region whose parts leave tiles of its box
-  unlisted, an L's notch, has no ground there, and its heightmap joined from the tiles holds 0
-  ([map.md](map.md#pipeline)). `src/sim/map/global.ts` calls `providePlace({ ...MAP.origin,
-  ...MAP.place })` right after decoding, as the host hands the map file to `provideMap`.
+  (`listedNodes`), not the nodes of the unlisted tiles in its box's notches. The game holds them
+  only in the tiles near the player, so the build runs `placeFrom` over the heightmap
+  (src/tools/tile-map.ts) and writes `floor` and `downslope` into the global file (`MAP.place`). A
+  region whose parts leave tiles of its box unlisted, an L's notch, has no ground there, and its
+  heightmap joined from the tiles holds 0 ([map.md](map.md#pipeline)). `src/sim/map/global.ts` calls
+  `providePlace({ ...MAP.origin, ...MAP.place })` right after decoding, as the host hands the map
+  file to `provideMap`.
 - **Without a map** (the audio lab, the HUD and sky unit tests) `place()` is the reference site,
   `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 6.7 m, downslope −2.33, the shipped map's own
   place rounded (the floor to the decimetre, the grid's own unit: Bagnone's 23.5 m lay half a metre
@@ -549,14 +542,9 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
   test holds it there so it gets no worse ([Known limits](#known-limits)).
 - **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
   from June to September.
-- **The shipped map** (seed 1): snowfall 5.3 days a year on its floor (27.8 m, counted before the
-  coast's, Pontremoli's and the Cisa's parts and not again at their 6.7 m; 5.2 at the 23.5 m one
-  before Comano's part and the 18.5 m one
-  before Bagnone's, 5.7 at the 98 m floor before Sarzana's part, 6.0 at the 162 m one before Aulla's
-  and 6.3 at the 214 m one before Fosdinovo's), 10.5 at 600 m, 18.1 at 1000 m, 29.8 at 1400 m and
-  52.0 on its top (2018.3 m; 47.8 at the 1894.9 m one before Comano's part, 46.7 at the 1856 m one
-  before Bagnone's); snow lies on level ground 57.5 days a year at 1100 m and 122.9 at 1750 m
-  (asserted 25–70 and 90–170).
+- **The shipped map** (seed 1): snowfall 5.3 days a year on its floor, 10.5 at 600 m, 18.1 at 1000
+  m, 29.8 at 1400 m and 52.0 on its top; snow lies on level ground 57.5 days a year at 1100 m and
+  122.9 at 1750 m (asserted 25–70 and 90–170).
 
 ## The climate sources record
 
@@ -817,12 +805,7 @@ storms.
   spot (2026-11-07): Gragnola (−1751, 3360), Monzone (−412, 438) and Equi Terme (1700, 800) each
   350 flashes, 136 of them bolts (39 %), 0.24 flashes a real second, with no bolt dropped off the
   play area; 1 %, 6 % and 6 % of their cloud flashes lie off it. The cell is placed by the player,
-  not the map, so a smaller map drops more bolts off its edges: before Fosdinovo's part joined west
-  of them, with Gragnola 1.15 km inside the play area's west edge, Gragnola saw 337 flashes and
-  121 bolts (36 %), Monzone 345 and 130 (38 %), and 48 %, 41 % and 16 % of the three spots' cloud
-  flashes lay off the map; on lucido alone, before Fivizzano's play area joined north and east of
-  it, Gragnola, 540 m inside its north edge, saw 321 flashes and 105 bolts (33 %), 78 % of its
-  cloud flashes off the map; and Cesena's is 4 × 4 km.
+  not the map, so a smaller map drops more bolts off its edges (Cesena's is 4 × 4 km).
 - **The event.** Each flash is a `Lightning` event: where, whether it is a bolt, its `power`
   (0.3–1), a `seed` for the bolt's shape and the thunder, and the step. The renderer draws it
   ([What it looks like](#what-it-looks-like)) and the audio thunders it
