@@ -91,7 +91,12 @@ never compares a change's map with the map before it, so these runs are yours.
 Follow issue #3 (the extent, the order of parts and the runbook), plus the checklist and
 acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 
-- First, read the part's (or biome's) issue against the decisions settled since it was written: this file,
+- Before anything else, read the headroom line in the last part's PR body
+  (`.github/pull_request_template.md`): the build's peak, the start heap and the largest tile,
+  each against its scale limit below. If the last part's headroom is under 10% on any of those
+  lines, file an engine issue; the part starts after it lands. Under 10% is a peak over 2.7 GB, a
+  heap over 220 MB or a tile over 0.63 MB.
+- Then read the part's (or biome's) issue against the decisions settled since it was written: this file,
   [docs/adr/](../adr/) and the issue's comments. Then ask the user every open product question in
   one round, the opening round, before the first fetch. The round includes whether to pin the
   part's inputs when they are final ([Every map change](#every-map-change)). A part issue can
@@ -127,7 +132,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   only where some extract holds them. The earlier parts' extracts stay as pinned, since fetching
   one again brings OSM's current edits into its play area; `fetch-osm.test.ts` checks that the
   lock's extracts hold every listed tile's ground in the box.
-- A failed scale check (tile size, build memory, first frame, heap) is engine work first.
+- A failed scale check (tile size, build memory, first frame, heap) is engine work first. The
+  engine work goes in its own PR, which lands before the part's, as for headroom under 10% (the
+  first step above).
 - A new part's failures of the map checks are fixed by a rule for every feature alike, as each check
   below says; the failures three rounds of such fixes leave are its known limits, the one exception
   to each check's "never" below (the user's choice, issue #20, after the third round on Sarzana's

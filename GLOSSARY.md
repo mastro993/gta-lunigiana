@@ -38,6 +38,10 @@ _Avoid_: Detour, bulge, notch (a run of unlisted tiles)
 The one round of questions to the user that starts a map part or biome, before its first fetch: every open product question its issue leaves after a read against the settled decisions, and whether to pin its inputs when they are final. That answer covers each `pnpm pin-raw` of the part.
 _Avoid_: kickoff questions, check-in (a question asked mid-run)
 
+**Headroom**:
+How far a map stands under its scale limits after a change, as a share of each: the build's peak against 3 GB, the start heap against 245 MB and the largest tile against 0.7 MB. Each map PR states it; under 10% on any of the three, the next part waits for an engine issue to land.
+_Avoid_: margin, slack, budget. Not the clearance under a bridge's deck or a tunnel's arch (`deck-walls.ts`, `bores.ts`).
+
 **Stream**:
 One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm stream-setup` sets up its worktree.
 _Avoid_: lane, track, job (CI's). Not a watercourse's stream, nor the tiles' streaming (`src/stream.ts`).
