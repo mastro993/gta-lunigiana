@@ -505,7 +505,8 @@ The limits every map stays under, each with the check that holds its number. A f
 PR, which lands before the part's, as for headroom under 10% ([step 0 of the
 runbook](#0-headroom)).
 
-- A tile is at most 0.7 MB gzipped (issue #3's scale checks; the build prints the largest, and
+- A tile is at most 0.7 MB gzipped (issue #3's engine scale check until 2026-12-11; the build
+  prints the largest, and
   `src/__tests__/maps.map-test.ts` fails past it). A tile's vector coordinates go in its first
   packed section (`TILE_LAYOUT` in `src/sim/map/format/tile-file.ts`), never on its line: as text
   they took Sarzana's densest tile past the limit.
@@ -513,8 +514,8 @@ runbook](#0-headroom)).
   #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the line
   with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed section
   after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-- The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
-  map`, its maximum resident set size, and its peak memory footprint beside it, which memory
+- The build peaks under 3 GB resident (issue #3's engine scale check until 2026-12-11, for CI's
+  runners; `/usr/bin/time -l pnpm map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
   footprint is pnpm's own). `pnpm map` and `pnpm maps` run node with `MallocLargeCache=0`,
   `--max-semi-space-size=16` and `--heap-growing-percent=20`, each for its reason in [The build's

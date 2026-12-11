@@ -1,7 +1,8 @@
-// The historic stone cores' discs (runbook step 5 in issue #3), which `genericStyle` in features.ts
-// makes stone: hand-traced on Regione Toscana's orthophotos with the built buildings over them
-// (`pnpm ortho`), and in Liguria, where no recent Regione Toscana flight reaches, on the built
-// buildings (Regione Liguria's NC5) with OSM's walls, gates and castles (Sarzana's part, issue #20).
+// The historic stone cores' discs (step 6.1 of the runbook in docs/standards/map.md), which
+// `genericStyle` in features.ts makes stone: hand-traced on Regione Toscana's orthophotos with the
+// built buildings over them (`pnpm ortho`), and in Liguria, where no recent Regione Toscana flight
+// reaches, on the built buildings (Regione Liguria's NC5) with OSM's walls, gates and castles
+// (Sarzana's part, issue #20).
 
 /**
  * Historic stone cores (x, y, r), traced on the 2010 orthophoto (dense irregular blocks around the

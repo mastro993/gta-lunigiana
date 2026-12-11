@@ -214,8 +214,9 @@ tools](#checks-and-tools)). The terrain chain's own-terrain and own-OSM machiner
   `terrain-seams.map-test.ts` does without the terrain: CI restores `data/raw` for the map tests
   ([Pinned inputs and CI](#pinned-inputs-and-ci)).
 
-Issue #3's scale checks on the 3x hold the build under 3 GB for a 3× region and under 0.3 s a tile
-more than lucido alone. The grid (twice, carved and uncarved), the catchments' arrays, the walls'
+The [scale limits](standards/map.md#scale-limits), issue #3's engine scale check until
+2026-12-11, held on the 3x, keep the build under 3 GB for a 3× region and under 0.3 s a tile more
+than lucido alone. The grid (twice, carved and uncarved), the catchments' arrays, the walls'
 blocked cells and the cut tiles still grow with the area ([Pipeline](#pipeline)); the overview's long
 side is 4096 px whatever the map's size, so it costs nothing a tile.
 
@@ -432,7 +433,7 @@ their boxes, which along a long diagonal deck grow with the square of its length
 ### The build's memory
 
 The build stays under 3 GB resident (`/usr/bin/time -l pnpm map`'s maximum resident set size), the
-check issue #3 sets for every map change ([docs/standards/map.md](standards/map.md)). `pnpm map`
+[scale limit](standards/map.md#scale-limits) every map change keeps. `pnpm map`
 and `pnpm maps` run node with three settings, each for a reason measured on a build over the
 check:
 
@@ -4204,7 +4205,8 @@ tiles give (`l-region.map-test.ts` checks every node against the tiles).
 
 From every road the camera's view stays inside the render's 192 m apron, at the widest zoom and
 any heading (`APRON` in `src/render/chunks.ts`). On foot the clear colour
-shows past the apron where the ground falls away from a ridge by the edge (issue #3, step 3). Read on the camera's geometry (30°, 500 m back, 8 texels a metre, the four seats), view rays from
+shows past the apron where the ground falls away from a ridge by the edge (the far plane's check,
+[runbook step 7.6](standards/map.md#7-verify)). Read on the camera's geometry (30°, 500 m back, 8 texels a metre, the four seats), view rays from
 the play area near an edge pass over the apron's last ground, and past its mirrored tree crowns,
 where no part joins that edge yet.
 
@@ -5979,8 +5981,9 @@ relation that lacks a member way or one of its nodes.
   `trees`, `roads`, `buildings`, `water`, `rail`, `railway`, `areas`, `barriers`, `pois`,
   `districts`, `spawns`, `graph`, `lanes`, `farms`, `lamps`): their differences are still printed,
   the last line names them as accepted, and the exit code is 0 unless another category differs.
-- **The largest tile**: the build prints it; a tile is at most 0.7 MB gzipped (issue #3's scale
-  checks for the parts, #18 and #21–#23; `src/__tests__/maps.map-test.ts` fails past it).
+- **The largest tile**: the build prints it; a tile is at most 0.7 MB gzipped (a [scale
+  limit](standards/map.md#scale-limits), which #18 and #21–#23 ask of their parts;
+  `src/__tests__/maps.map-test.ts` fails past it).
 - **The global file's JSON line**: at most 8 MB, 8,000,000 B (issue #5's `map.json` check, which #18
   asks of its part; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses
   it with `JSON.parse` at load, so a bulk array or table goes in a packed section after it ([The

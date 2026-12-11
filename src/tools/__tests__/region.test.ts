@@ -400,7 +400,7 @@ test("the Cisa's mask plays the Passo della Cisa's houses, the Santuario and the
     assert.ok(pointInRing(x, y, mask), `SS62 (${x}, ${y}) in play`)
 })
 
-// The 13 drivable loops of the runbook's critic (issue #3, step 1) that leave across Emilia's border
+// The 13 drivable loops of the runbook's critic (step 2.3) that leave across Emilia's border
 // and come back within 150 m of it, all farm tracks: each is bent round, so the track drives whole.
 // A point on each at its farthest from the border (the critic's `far`), 5-100 m out of Tuscany; the
 // tracks are OSM ways 144468383, 45419975, 136311928, 145527569, 145554682, 167177451 and 71340791.

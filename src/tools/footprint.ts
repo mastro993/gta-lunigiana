@@ -1,7 +1,7 @@
-// The geometry behind `footprint-check` (issue #3, runbook step 1): a part's play area (its mask, or
-// else its rectangles' union) as labelled edges with its seams, the built parts' play area a road
-// leaves, single-linkage clusters, and the stretches of a line that leave that area and come back,
-// or run to the edge of the box the lines were fetched over.
+// The geometry behind `footprint-check` (step 2.3 of the runbook in docs/standards/map.md): a
+// part's play area (its mask, or else its rectangles' union) as labelled edges with its seams, the
+// built parts' play area a road leaves, single-linkage clusters, and the stretches of a line that
+// leave that area and come back, or run to the edge of the box the lines were fetched over.
 
 import { type Rings, insideRings, ringsDistance } from "../sim/map/outline.ts"
 import { type P, r1, segDist2 } from "./geometry.ts"
