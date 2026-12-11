@@ -9,7 +9,8 @@
 // the crest and the 2021 surface model, the 10 m DTM and Emilia-Romagna's DTM 5x5 fill the rest;
 // and the coast's (part 5, issue #21), where the sea at 0 m meets Liguria's DTM and, past the
 // Tuscan border, Massa-Carrara's 10 m DTM, which meets Liguria's along it (issue #13); the test
-// region that checked them alone retired with the part.
+// region that checked them alone retired with the part; and the Zeri's (part 10, issue #26), where
+// Liguria's DTM meets Emilia-Romagna's DTM 5x5 along the Gottero's crest.
 // A map test: it walks every node of each.
 import assert from "node:assert/strict"
 import { join } from "node:path"
@@ -27,8 +28,9 @@ const ROOT = join(import.meta.dirname, "../../..")
 const UNLISTED = "unlisted"
 
 /**
- * A region's terrain on its whole 4 m grid: heights and each node's source, UNLISTED where no
- * listed tile holds it: the build reads no terrain there, and the DTM draws its edge on into it.
+ * A region's terrain on its whole 4 m grid: heights and each node's source (an index into `names`,
+ * UNLISTED where no listed tile holds the node: the build reads no terrain there, and the DTM draws
+ * its edge on into it). Typed arrays: Lunigiana's grid is 146 million nodes, past what a plain array holds.
  */
 const readTerrain = (key: string) => {
   const region = regionFromArgs(["--region", key])
@@ -36,13 +38,18 @@ const readTerrain = (key: string) => {
   const g = gridLattice(region)
   const z = dem.grid({ i0: 0, j0: 0, cols: g.cols, rows: g.rows }).z
   const listed = listedNodes(g, region.tiles)
-  const src: Array<string> = []
+  const names = [UNLISTED]
+  const src = new Uint8Array(g.cols * g.rows)
   for (let j = 0; j < g.rows; j++)
-    for (let i = 0; i < g.cols; i++)
-      src.push(
-        listed[j * g.cols + i] === 1 ? dem.source!(g.x0 + i * g.cell, g.y0 + j * g.cell) : UNLISTED,
-      )
-  return { g, z, src }
+    for (let i = 0; i < g.cols; i++) {
+      const k = j * g.cols + i
+      if (listed[k] !== 1) continue
+      const name = dem.source!(g.x0 + i * g.cell, g.y0 + j * g.cell)
+      let code = names.indexOf(name)
+      if (code < 0) code = names.push(name) - 1
+      src[k] = code
+    }
+  return { g, z, src, names }
 }
 
 /** The regions' terrain read so far: Lunigiana's takes most of the file's time, and two tests read it. */
@@ -97,13 +104,14 @@ for (const [key, pairs] of [
       "dtm10-sea",
       "lidar-lig",
       "lidar-rer",
+      "lig-rer",
       "lig-sea",
     ],
   ],
 ] as const)
   test(`${key}: no seam between terrain sources steps over 1 m more than the terrain round it`, () => {
-    const { g, z, src } = terrainOf(key)
-    const all = seamSteps(g.cols, g.rows, z, src).filter((s) => !s.pair.includes(UNLISTED))
+    const { g, z, src, names } = terrainOf(key)
+    const all = seamSteps(g.cols, g.rows, z, src, names).filter((s) => !s.pair.includes(UNLISTED))
     assert.deepEqual([...new Set(all.map((s) => s.pair))].sort(), pairs)
     /** Whether node k lies within SCARP_REACH of (x, y). */
     const near = (k: number, x: number, y: number) =>
@@ -117,9 +125,10 @@ for (const [key, pairs] of [
         `no ${pair} seam within ${SCARP_REACH} m of the scarp at (${x}, ${y})`,
       )
       let face = 0
+      const lidar = names.indexOf("lidar")
       for (let k = 0; k < z.length; k++)
         for (const q of [k + 1, k + g.cols])
-          if (src[k] === "lidar" && src[q] === "lidar" && near(k, x, y) && near(q, x, y))
+          if (src[k] === lidar && src[q] === lidar && near(k, x, y) && near(q, x, y))
             face = Math.max(face, Math.abs(z[q]! - z[k]!))
       for (const s of own) {
         assert.ok(
