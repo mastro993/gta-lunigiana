@@ -4140,7 +4140,8 @@ change an input.
   short and publishes its draft, and copies every fork release whose files match before failing
   on the others.
   `map-key.test.ts` checks every import form it follows, that it throws on the ones it
-  cannot, that the key moves with the lock and the imported code and with nothing else, and that
+  cannot, that the key moves with the lock, the parts' manifests and the imported code and with
+  nothing else (a file in `data/parts` that is no `.json` manifest included), and that
   no imported file calls a `Math` function or `**` that rounds differently on arm64 and x64.
 
 ## Map files
