@@ -102,17 +102,25 @@ export const allowsModel = (edge: number, model: VehicleModel): boolean => {
   )
 }
 
-/** Per model, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
-const deadEnds = {
-  panda: peel((e) => allowsModel(e, "panda")).toward,
-  ape: peel((e) => allowsModel(e, "ape")).toward,
-  truck: peel((e) => allowsModel(e, "truck")).toward,
-  carabinieri: peel((e) => allowsModel(e, "carabinieri")).toward,
-} satisfies Record<VehicleModel, ReadonlySet<number>>
+/** Per model once worked out, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
+const deadEnds: Partial<Record<VehicleModel, ReadonlySet<number>>> = {}
+const deadEndsOf = (model: VehicleModel): ReadonlySet<number> =>
+  (deadEnds[model] ??= peel((e) => allowsModel(e, model)).toward)
 
 /** Whether travelling `edge` this way only leads `model` into a dead end. */
 export const leadsToDeadEnd = (step: Step, model: VehicleModel): boolean =>
-  deadEnds[model].has(stepKey(step))
+  deadEndsOf(model).has(stepKey(step))
+
+/**
+ * Works out every model's dead ends now, yielding after each (a peel takes 30 ms of a phone's CPU): the browser host does it in
+ * slices while the start's tiles download, so that no step of play pays for one. The answers are the same worked out later.
+ */
+export function* readyDeadEnds(): Generator<void> {
+  for (const model of VEHICLE_MODELS) {
+    deadEndsOf(model)
+    yield
+  }
+}
 
 /** Turns sharper than this (cosine between the directions in and out) are hairpins a car cannot follow. */
 const HAIRPIN = -0.5

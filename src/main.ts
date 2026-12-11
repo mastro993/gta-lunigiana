@@ -26,6 +26,7 @@ import { makeSpeaker } from "./audio/speaker.ts"
 import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./audio/synth/vehicles.ts"
 import { WORLD_SHOTS, WORLD_VOICES } from "./audio/synth/world.ts"
 import type { Shots, Voices } from "./audio/types.ts"
+import { handedOver } from "./handover.ts"
 import { makeHandlingStore } from "./hud/handling.ts"
 import { makeHud, pausable, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
 import { makeSettings } from "./hud/settings.ts"
@@ -108,6 +109,8 @@ const scene = new Scene()
 // The sun (the moon at night) on its real arc, fixed in the sky, the sky light, the weather and the night lights: every light
 // and weather mesh is made here, before the first frame compiles the shaders (the clear colour too is the sky's, each frame).
 const skyHost = new SkyHost(scene, { reduced: () => reduceMotion.matches })
+// boot.ts imported this module while the start's tiles downloaded: the rest reads them, and the plan of their chunks.
+await handedOver
 await step(document, "Planting trees", 0.86)
 // A new game starts today (the browser's local date) at 08:00 in Rome; the woods wear that day's leaves all session.
 const today = new Date()

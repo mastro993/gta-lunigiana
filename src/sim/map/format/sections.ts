@@ -133,7 +133,7 @@ export const encodeFile = <E, L>(
 }
 
 /** A file's JSON line, which must be of today's version (`what` names the file in the error), and the byte its sections start at. */
-const lineAt = (
+export const lineAt = (
   file: Uint8Array,
   what: string,
 ): { readonly line: unknown; readonly at: number } => {
@@ -159,9 +159,9 @@ function* readSteps<L, S extends Layout<never, L>>(
   file: Uint8Array,
   layout: S,
   what: string,
+  read: { readonly line: unknown; readonly at: number } = lineAt(file, what),
 ): Generator<void, { readonly line: L; readonly values: Decoded<S>; readonly at: number }> {
-  const read = lineAt(file, what),
-    line = read.line as L,
+  const line = read.line as L,
     values: Record<string, unknown> = {}
   let at = read.at
   yield
@@ -190,14 +190,15 @@ export const finished = <T>(steps: Generator<unknown, T>): T => {
 
 /**
  * A file's JSON line, of type `L`, and the value of each section of `layout`, which must end with the file; yields after the line
- * and after each section (`readSteps`).
+ * and after each section (`readSteps`). `read` is the file's line already read (`lineAt`), for a host that needed it before.
  */
 export function* decodeFileSteps<L, S extends Layout<never, L>>(
   file: Uint8Array,
   layout: S,
   what: string,
+  read?: { readonly line: unknown; readonly at: number },
 ): Generator<void, { readonly line: L; readonly values: Decoded<S> }> {
-  const { line, values, at } = yield* readSteps<L, S>(file, layout, what)
+  const { line, values, at } = yield* readSteps<L, S>(file, layout, what, read)
   if (at !== file.length)
     throw new Error(
       `map: ${what}'s sections end at byte ${at} of ${file.length}; the file and this decoder disagree`,

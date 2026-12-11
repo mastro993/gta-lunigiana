@@ -1,3 +1,4 @@
+import { handOver } from "./handover.ts"
 /**
  * Browser entry: turns the title card into a loading screen, downloads the map's global file with
  * byte progress (gunzipping it as it arrives), hands it to the sim, then downloads the tiles round
@@ -51,21 +52,6 @@ const download = async (
   return Promise.all(responses.map((response) => gunzipped(response, count)))
 }
 
-/** What the game builds from the global file alone, evaluated or built before the tiles are in (in this order). */
-const untiled: ReadonlyArray<() => Promise<unknown>> = [
-  () => import("./sim/edges.ts"),
-  () => import("./sim/route.ts"),
-  () => import("./sim/rail/lines.ts"),
-  () => import("./sim/rail/crossings.ts"),
-  () => import("./sim/rail/roads.ts"),
-  async () => (await import("./sim/population/farms.ts")).readyPastures(),
-  // Which tiles each chunk of the world reads, planned in slices for the `World` main.ts makes.
-  async () => {
-    const { chunkTilesSteps, providePlan } = await import("./render/chunk-tiles.ts")
-    providePlan(await drive(chunkTilesSteps()))
-  },
-]
-
 try {
   const map = mapForSearch(location.search)
   document.title = `Grand Theft Auto: ${map.name}`
@@ -84,31 +70,53 @@ try {
   }
   loading(document, "Downloading map", 0)
   const [global] = await download([map.url], "Downloading map", 0, GLOBAL)
-  // The global file decodes in slices, a section at a time, before anything imports the map.
+  // The tiles round the start are named by the global file's line, so they download while the rest of it decodes, in slices.
   await step(document, "Decoding map", GLOBAL)
-  const { decodeMapSteps } = await import("./sim/map/format/global-file.ts")
-  provideDecodedMap(await drive(decodeMapSteps(global!)))
-  // Each import evaluates only what the earlier ones left: the global map, then the traffic lanes
-  // every vehicle model can use while the tiles round the start download (the lanes read no tile),
-  // then those tiles (every one the first steps and the first view read), then the rest of the game.
-  const { MAP } = await import("./sim/map/index.ts")
-  const { provideTile, tilesOver } = await import("./sim/map/tiles.ts")
-  const { x, y } = MAP.spawns.player
-  const start = tilesOver(x - NEAR, y - NEAR, x + NEAR, y + NEAR)
+  const { decodeMapSteps, globalHeadOf } = await import("./sim/map/format/global-file.ts")
+  const { tileIndex } = await import("./sim/map/tile-index.ts")
+  const head = globalHeadOf(global!)
+  const { x, y } = head.line.spawns.player
+  const start = tileIndex(head.line.tiles, head.line.heightmap.cell).tilesOver(
+    x - NEAR,
+    y - NEAR,
+    x + NEAR,
+    y + NEAR,
+  )
   const downloading = download(start.map(map.tileUrl), "Downloading terrain", GLOBAL, DOWNLOAD)
-  // Rejected later than it fails when the lanes are slower: awaited below, where it throws.
+  // Rejected later than it fails when the rest is slower: awaited below, where it throws.
   downloading.catch(() => undefined)
+  provideDecodedMap(await drive(decodeMapSteps(global!, head)))
+  // Each import evaluates only what the earlier ones left: the map and its tile store first. Then, while the tiles round
+  // the start download, everything that reads the map but no tile: each module is a task of its own when its file comes, and
+  // the game's own (`main.ts`) too, which waits at its first tile (`handedOver`).
+  await import("./sim/map/index.ts")
+  const { provideTile } = await import("./sim/map/tiles.ts")
   await step(document, "Planning traffic", GLOBAL)
-  // What reads no tile is built while they download, each in a task of its own.
-  for (const build of untiled) {
-    await build()
-    await yielded()
-  }
+  const modules = Promise.all([
+    import("./sim/edges.ts"),
+    import("./sim/route.ts"),
+    import("./sim/rail/lines.ts"),
+    import("./sim/rail/crossings.ts"),
+    import("./sim/rail/roads.ts"),
+    import("./sim/population/farms.ts"),
+    import("./render/chunk-tiles.ts"),
+  ])
+  const game = import("./main.ts")
+  // Rejected before it is awaited below when a module of the game fails: awaited there, where it throws.
+  game.catch(() => undefined)
+  const [, route, , , , farms, chunks] = await modules
+  // The slices of work they leave, one task apiece: the dead ends of each vehicle model, the pastures' road index, and the plan
+  // of which tiles each chunk of the world reads (for the `World` main.ts makes).
+  await drive(route.readyDeadEnds())
+  farms.readyPastures()
+  await yielded()
+  chunks.providePlan(await drive(chunks.chunkTilesSteps()))
   const tiles = await downloading
   await step(document, "Decoding terrain", DOWNLOAD)
   for (const tile of tiles) provideTile(tile)
   await step(document, "Loading the game", 0.74)
-  await import("./main.ts")
+  handOver()
+  await game
 } catch (error) {
   loadFailed(document, error)
 }
