@@ -5838,9 +5838,11 @@ relation that lacks a member way or one of its nodes.
   held, each tile's area, the holes left for the terrain chain, and the surface model's elements
   whose index footprint meets a hole (`elementsOverHoles`), and without `--write` the difference
   from the manifest's `lidar` and `dsm2021`; `--write` stores both. Run it before the part's first
-  `fetch-rt`: after that its own cells are held too, so a run keeps only the tiles a fetch would
-  still take (where a grown box adds cells) and `--write` drops the rest; to pick a fetched part
-  again from the start, delete its tiles' files first, as to fetch it again. The `dtm10` list is
+  `fetch-rt`: after that its own cells are held too, so a run picks only the tiles a fetch would
+  still take (where a grown box adds cells), and `--write` keeps every tile and element the manifest
+  lists and adds after them only the picks it lacks (`keptAndPicked`). To pick a fetched part again
+  from the start, empty its `lidar` and `dsm2021` and delete its tiles' files first, as to fetch it
+  again. The `dtm10` list is
   written by hand, from the provinces the holes lie in (the 10 m DTMs have no index layer); Emilia's
   side of a hole takes Regione Emilia-Romagna's DTM 5x5 in `fetch-rt`'s chain, as #10 settled.
 - **`pnpm coverage <part> [--refresh]`** (`coverage.ts`, raster in `coverage-grid.ts`) tallies, per
@@ -6378,10 +6380,11 @@ goes into the part's PR ([Pinned inputs and CI](#pinned-inputs-and-ci), [the run
   at its level, and the render draws the rails where the trains ride: Cesena's at most 0.7 m over
   that ground, the L's 8.1 m under it 180 m past Equi Terme's end of the foot, (2400, 988.1), 10.3°
   off square along its hillside, and 8.8 m over it past the leg's north end, (−1859.5, 3900). A
-  run-out is profiled on its own, so the line in play keeps its profile: by Rometta the grade turns
-  from −6.1‰ to −24.8‰ at the terminal (the ground beyond falls 2.4 m in its first 100 m), OSM's
-  line beyond meets the CTR's 0.7 m off, a 4.1° turn there, and over the drawn run OSM's polyline
-  kinks 4–7° every 30–60 m, its tightest 20 m chord a curve of 152 m. Nothing lowers the ground under a run-out's bridge
+  run-out is profiled on its own, so the line in play keeps its profile: on Rometta's terminal,
+  before Aulla's part carried the line on in play, the grade turned from −6.1‰ to −24.8‰ at the
+  terminal (the ground beyond fell 2.4 m in its first 100 m), OSM's line beyond met the CTR's 0.7 m
+  off, a 4.1° turn there, and over the drawn run OSM's polyline kinked 4–7° every 30–60 m, its
+  tightest 20 m chord a curve of 152 m. Nothing lowers the ground under a run-out's bridge
   or draws a portal at a run-out's bore within the drawn run (`DRAWN_RUN`, 192 m): Lunigiana's
   run-outs cross their bridges 831 m or more past their terminals, but the westbound track's past
   the west edge (−19751.5, −4562.6), lines 2's and 5's, comes out of its bore 161 m on, inside the
@@ -6743,10 +6746,13 @@ goes into the part's PR ([Pinned inputs and CI](#pinned-inputs-and-ci), [the run
   whose next line lies nearer than the shore line it dips up to 0.11 m (a synthetic case); and faint
   creases show in the south-east at 9–13 m deep. The sea stands still at 0 m, with no tide or
   waves ([water.md](water.md#known-limits)).
-- **The Magra reaches the sea a little under its basin, and the coast's edges bring in no
-  stream.** The Magra meets the sea within 5 km² of the 1,698.5 km² the Autorità di bacino gives its
-  basin at the mouth ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)),
-  as the shipped map's catchments carry the whole basin down from Aulla's heads. The grid's open edges by the coast, x −4000 for y
+- **The Magra reaches the sea 0.4 % under its basin, and the coast's edges bring in no
+  stream.** The Magra meets the sea about 0.4 %, some 7 km², under the 1,698.5 km² the Autorità di
+  bacino gives its basin at the mouth
+  ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)), as the shipped
+  map's catchments carry the whole basin down from Aulla's heads but not the rivulets beyond the
+  grid's edges: `water.map-test.ts` holds the mouth within 5 km² of the D8's 1,691.2 and under the
+  basin's 1,698.5. The grid's open edges by the coast, x −4000 for y
   −16000…−8000 and x −16000 for y −14000…−10000, are crossed by 10 streams OSM maps; only the
   Torrente Carrione comes in, at (−4000, −10596), and it meets the sea at (−5128, −12379), 2.2 km
   outside the play area, and the other 9 flow out, so `OFF_MAP` has no entry for the coast.
