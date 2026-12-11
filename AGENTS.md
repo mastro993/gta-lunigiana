@@ -7,6 +7,7 @@ Grand Theft Auto: Lunigiana is a Ritmo ECS simulation (`src/sim`), the browser h
 - **Branching**, committing or opening a PR: first read [docs/standards/commits-and-prs.md](docs/standards/commits-and-prs.md).
 - **Restructuring** code (extracting, moving or merging modules, in a change or a review's suggestion): first read [docs/adr/](docs/adr/), which records the restructures already rejected and when to revisit them.
 - **Proposing** a change to the look, the camera or the controls: first read the user's Settled design in [docs/standards/render.md](docs/standards/render.md).
+- **Adding** a map part, region or biome: follow the runbook in [docs/standards/map.md](docs/standards/map.md#new-map-part-or-biome).
 - **Evaluating** a data source: apply the licence rules in [docs/standards/map.md](docs/standards/map.md#data-sources-and-requests) before recommending it.
 - **Sending** anything off this machine (request headers, issue and PR text, screenshots): it carries no local paths, personal names or e-mail addresses, and a request names only the project in its `User-Agent`, as `src/tools/net.ts` does for every downloader (its `request`, `getText` and `getBytes`). A subagent once sent the user's e-mail to Overpass.
 - **Long runs** (map builds, playtests, background agents): start `pnpm map`, `pnpm maps`, `pnpm test:map` and `pnpm check` with run_in_background, and post a one-line status every few minutes while you wait; the Bash hook in `.claude/settings.json` refuses foreground polling loops.
