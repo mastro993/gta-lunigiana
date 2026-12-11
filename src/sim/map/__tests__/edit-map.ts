@@ -49,7 +49,8 @@ export const AROUND: ReadonlyArray<string> = ["0_-1", "1_-1", "2_-1", "0_0", "0_
  * 3900) and the `L` round the rest its outline: a map whose listed tiles do not fill the box round
  * them, as a region of parts in an L gives, with its notch in the same place however the region
  * grows. Every runtime user of the map's tiles and play area must answer there, reading only
- * listed tiles.
+ * listed tiles. The parked spots in the notch go too, as the build leaves none there (their rests were
+ * baked on the ground the notch has not, and a car is settled on the ground where it parks).
  */
 export const notchMap = (): void =>
   editMap((map) => {
@@ -71,5 +72,9 @@ export const notchMap = (): void =>
         ({ i, j }) => i >= i0 && i <= i1 && j >= j0 && j <= j1 && !(i >= 1 && j >= 0),
       ),
       outline: [L],
+      spawns: {
+        ...map.spawns,
+        parked: map.spawns.parked.filter(({ x, y }) => x <= 2000 || y <= 0),
+      },
     }
   })

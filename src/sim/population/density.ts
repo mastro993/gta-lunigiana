@@ -2,14 +2,15 @@
  * How many people live where, from the map's buildings: each home's residents from its floor area,
  * summed around a point (how many people are out near the player) and around each walk edge (where
  * they walk). A sum reads the buildings of the tiles round it (`buildingsIn`) and adds them in the
- * whole map's order, so its bits never depend on which tiles are in memory; the walk edges' sums
- * read buildings all over the map, so the build bakes them (`MAP.derived.residents`). Static data
+ * whole map's order, so its bits never depend on which tiles are in memory: a walk edge's sum is
+ * worked out on first use, where the edge is read near the player (`residentsAlong`), and kept in a
+ * memo. The build still bakes them (`MAP.derived.residents`) until the file drops them. Static data
  * shared by every runtime.
  *
  * @module population/density
  */
-import { midpointOf, walkIndex } from "../edges.ts"
-import { type Building, byTile, graph, MAP } from "../map/index.ts"
+import { isWalkEdge, midpointOf, walkIndex } from "../edges.ts"
+import { type Building, byTile, graph } from "../map/index.ts"
 import { buildingsIn } from "../map/vectors.ts"
 
 /** Building kinds people live in: the surveys' houses (kind `house`) and the OSM tags for homes ("yes" is an untagged OSM building, nearly always a house). */
@@ -86,7 +87,7 @@ export const PEOPLED = 6
 
 /**
  * Per walk edge (`graph.walkEdges` order), the residents within `EDGE_REACH` m of its midpoint, as
- * float32: they read buildings all over the map, so the build bakes them (`MAP.derived.residents`).
+ * float32, for the build to bake (`MAP.derived.residents`): what `residentsAlong` works out when asked.
  */
 export const bakeResidents = (): Array<number> => {
   const out: Array<number> = Array.from({ length: graph.walkEdges.length })
@@ -98,10 +99,20 @@ export const bakeResidents = (): Array<number> => {
   return out
 }
 
-const edgeResidents = new Float32Array(graph.edgeCount)
-for (let k = 0; k < graph.walkEdges.length; k++)
-  edgeResidents[graph.walkEdges[k]!] = MAP.derived.residents[k] ?? 0
-/** Residents within `EDGE_REACH` m of the midpoint of walk edge `edge` (0 for any other edge). */
-export const residentsAlong = (edge: number): number => edgeResidents[edge] ?? 0
+/** `residentsAlong` of every edge, filled in on first use: -1 until then (a count is never negative). */
+const edgeResidents = new Float32Array(graph.edgeCount).fill(-1)
+/**
+ * Residents within `EDGE_REACH` m of the midpoint of walk edge `edge` (0 for any other edge), worked out
+ * on first use from the buildings of the tiles round it, as the build bakes them (float32), and kept.
+ * A read where those tiles are not in memory throws and keeps nothing.
+ */
+export const residentsAlong = (edge: number): number => {
+  if (!isWalkEdge(edge)) return 0
+  if (edgeResidents[edge]! < 0) {
+    const m = midpointOf(edge)
+    edgeResidents[edge] = residentsNear(m.x, m.y, EDGE_REACH)
+  }
+  return edgeResidents[edge]!
+}
 /** Lookups over the walk edges people walk: those with at least `PEOPLED` residents nearby. */
-export const peopledIndex = walkIndex.where((e) => edgeResidents[e]! >= PEOPLED)
+export const peopledIndex = walkIndex.where((e) => residentsAlong(e) >= PEOPLED)

@@ -99,14 +99,15 @@ export const edgeIndex = (
       around: (x, y, [min, max]) => {
         found.length = 0
         grid(x - max, y - max, x + max, y + max, (k) => {
-          if (keep !== undefined && !keep(edges[k]!)) return
           // `midpointOf`'s arithmetic, with no point built per edge.
           const a = graph.edgeA(edges[k]!),
             b = graph.edgeB(edges[k]!),
             d2 =
               ((graph.nodeX(a) + graph.nodeX(b)) / 2 - x) ** 2 +
               ((graph.nodeY(a) + graph.nodeY(b)) / 2 - y) ** 2
-          if (d2 >= min * min && d2 <= max * max) found.push(edges[k]!)
+          // `keep` last: it may work something out (`peopledIndex`), so only the edges in the band ask it.
+          if (d2 >= min * min && d2 <= max * max && (keep === undefined || keep(edges[k]!)))
+            found.push(edges[k]!)
         })
         return found
       },
