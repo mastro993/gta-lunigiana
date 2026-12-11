@@ -244,9 +244,10 @@ relation that lacks a member way or one of its nodes.
   clean and its map inputs equal the HEAD's (`git diff <stamp's commit> HEAD -- <map inputs>`), or
   else copies the checkout's, global file and tiles' directory as files of their own, when that
   map's stamp passes the same test, or prints `rebuild needed` and why: no stamp, a stamp it cannot
-  read (and why), inputs that differ from its commit's, a commit the worktree does not have, or the
-  inputs that changed since; it goes on to the other maps. A worktree map whose own stamp it cannot
-  read it leaves as it is. It leaves every map alone in a worktree whose own map inputs differ from its HEAD's, and never
+  read (with the reason; a worktree map whose own stamp it cannot read it leaves as it is), inputs
+  that differ from its commit's, a commit the worktree does not have, or the inputs that changed
+  since, and goes on to the next map. It leaves every map alone in a worktree whose own map inputs
+  differ from its HEAD's, and never
   replaces a map the worktree built from such inputs: either may hold the stream's own work, which
   only `pnpm maps` there rebuilds. A second run changes nothing. `stream-setup.test.ts` checks each
   case on a small repository.
