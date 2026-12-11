@@ -1,0 +1,110 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { runInNewContext } from "node:vm"
+
+import {
+  type BUDGETS,
+  BYTES_BEFORE_FIRST_FRAME,
+  longestBefore,
+  type Measures,
+  perfReport,
+} from "../playtest-perf.ts"
+
+/** 600 frames at 60 Hz, ten of them doubled: 10.1 s. */
+const SMOOTH = [
+  ...Array.from({ length: 590 }, () => 16.7),
+  ...Array.from({ length: 10 }, () => 33.4),
+]
+
+/** Main's phone-profile start on 2026-12-11 (the live site, three runs): over on the first frame and the longest task. */
+const MAIN_PHONE: Measures = {
+  firstFrameS: 9.31,
+  downloadMB: 8.04,
+  longestLoadTaskMs: 614.2,
+  frames: SMOOTH,
+  heapMB: 182.6,
+}
+
+test("perfReport: today's phone start breaks the first frame's and the longest task's budgets, and nothing else", () => {
+  const { numbers, over } = perfReport("phone", MAIN_PHONE)
+  assert.deepEqual(over, ["firstFrameS 9.31 > 6", "longestLoadTaskMs 614 > 200"])
+  assert.deepEqual(numbers, {
+    firstFrameS: 9.31,
+    downloadMB: 8,
+    longestLoadTaskMs: 614,
+    p95FrameMs: 16.7,
+    heapMB: 183,
+    fps: 58.9,
+    p99FrameMs: 33.4,
+    slowestFrameMs: 33.4,
+  })
+})
+
+test("perfReport: a start within every budget breaks none; each budget fails alone once past its ceiling", () => {
+  const within: Measures = {
+    firstFrameS: 5.9,
+    downloadMB: 5,
+    longestLoadTaskMs: 150,
+    frames: SMOOTH,
+    heapMB: 150,
+  }
+  assert.deepEqual(perfReport("phone", within).over, [])
+  const past: ReadonlyArray<[keyof typeof BUDGETS.phone, Partial<Measures>]> = [
+    ["firstFrameS", { firstFrameS: 6.01 }],
+    ["downloadMB", { downloadMB: 8.6 }],
+    ["longestLoadTaskMs", { longestLoadTaskMs: 201 }],
+    ["p95FrameMs", { frames: Array.from({ length: 100 }, (_, k) => (k < 90 ? 16.7 : 33.4)) }],
+    ["heapMB", { heapMB: 246 }],
+  ]
+  for (const [name, change] of past) {
+    const { over } = perfReport("phone", { ...within, ...change })
+    assert.equal(over.length, 1, name)
+    assert.ok(over[0]!.startsWith(`${name} `), `${name}: ${over[0]}`)
+  }
+})
+
+test("perfReport: the desktop has no long-task budget and a first frame budget of its own", () => {
+  const start: Measures = {
+    firstFrameS: 0.82,
+    downloadMB: 8,
+    longestLoadTaskMs: 400,
+    frames: SMOOTH,
+    heapMB: 181,
+  }
+  assert.deepEqual(perfReport("desktop", start).over, [])
+  assert.deepEqual(perfReport("desktop", { ...start, firstFrameS: 1.2 }).over, [
+    "firstFrameS 1.2 > 0.9",
+  ])
+})
+
+test("perfReport: no frames read as none, not as a fault", () => {
+  const { numbers } = perfReport("phone", { ...MAIN_PHONE, frames: [] })
+  assert.equal(numbers["fps"], 0)
+  assert.equal(numbers["p95FrameMs"], 0)
+})
+
+test("longestBefore: only tasks that began before the first frame count", () => {
+  const tasks: ReadonlyArray<readonly [number, number]> = [
+    [100, 80],
+    [900, 600],
+    [2000, 700],
+  ]
+  assert.equal(longestBefore(tasks, 1500), 600)
+  assert.equal(longestBefore(tasks, 50), 0)
+})
+
+test("BYTES_BEFORE_FIRST_FRAME: the document and every file that ended by the first frame, a file ending after it left out", () => {
+  const entries = {
+    navigation: [{ responseEnd: 40, transferSize: 3_000 }],
+    resource: [
+      { responseEnd: 300, transferSize: 5_849_699 }, // the global file
+      { responseEnd: 900, transferSize: 450_000 }, // a start tile, ending as the card shows
+      { responseEnd: 900.5, transferSize: 470_000 }, // a tile streamed for play
+    ],
+  }
+  const bytes = runInNewContext(BYTES_BEFORE_FIRST_FRAME, {
+    performance: { getEntriesByType: (type: keyof typeof entries) => entries[type] },
+    window: { __firstFrame: 900 },
+  }) as number
+  assert.equal(bytes, 3_000 + 5_849_699 + 450_000)
+})

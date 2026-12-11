@@ -582,8 +582,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (`byTile`), as the build keeps 16 tiles decoded; and no `TypedArray.from` maps a grid, which lists
   every node first. `--heap-growing-percent=20` took 0.2 GB off the peak (2.57 GB without it at
   eacc0a79; 3.04 GB at e5f7a67e, over the check).
-- The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's was 179–181 MB at `?seed=1` with the coast's,
+- The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm perf
+  --desktop`, until 2026-12-11 the bot's heap mode with the cache on, on a production build, three
+  runs): Lunigiana's was 179–181 MB at `?seed=1` with the coast's,
   Pontremoli's and the Cisa's parts (2026-12-10, first frame 0.80–0.84 s; 211 MB standing at
   Pontremoli, 181 MB at Montelungo, 165–166 MB at the Passo della Cisa and 159–162 MB at Marinella,
   the JS 1,324,426 B), 172–173 MB with the coast's and Pontremoli's parts, before the Cisa's
@@ -620,6 +621,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   The cuts that took the start from 216 to 160–161 MB, with Aulla's part, from 270–271 to 206–207
   MB, with the coast's, from 274 to 206 MB, with Pontremoli's, and from 217 to 205–206 MB, with the
   Cisa's, are in [architecture.md](../architecture.md#start-up).
+- A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
+  build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows
+  the global file each start downloads and decodes whole. The PR gives each number against main's.
 - A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
   lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
   tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
