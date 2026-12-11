@@ -132,12 +132,22 @@ test("a magic carpet is a belt on the ground, with no mast or rope", () => {
   assert.ok(sink.solid.position.length > 0)
 })
 
-test("no station is drawn at an end its flag turns off (a building stands by it)", () => {
-  const without = drawn(lift("chair_lift", PTS, [false, true]))
-  const x = PTS[0]!,
-    y = PTS[1]!
-  assert.equal(near(without.solid, x, y, 4).length, 0)
-  assert.ok(near(without.solid, PTS[8]!, PTS[9]!, 4).length > 0)
+test("an end its flag turns off (a building stands by it) has a post, not a station, under the ropes' ends", () => {
+  for (const [kind, station, reach] of [
+    ["chair_lift", 4.4, 2.5],
+    ["platter", 3.2, 0.9],
+  ] as const) {
+    const without = drawn(lift(kind, PTS, [false, true])),
+      x = PTS[0]!,
+      y = PTS[1]!,
+      ground = groundY(x, y),
+      post = near(without.solid, x, y, 4)
+    // the post reaches the height where the ropes end, and is no wider than its cross arm
+    assert.ok(Math.abs(highest(post) - (ground + station)) < 0.01, `${kind}: the post's top`)
+    assert.ok(Math.abs(lowest(post) - (ground - 0.3)) < 0.01, `${kind}: the post's foot`)
+    assert.ok(post.length > 0 && near(without.solid, x, y, reach + 0.05).length === post.length)
+    assert.ok(near(without.solid, PTS[8]!, PTS[9]!, 4).length > 0)
+  }
 })
 
 // Regression guard for the chunk cut: a chunk draws the segments of the piece that reach it, each
