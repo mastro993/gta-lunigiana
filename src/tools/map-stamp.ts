@@ -25,15 +25,21 @@ export type Stamp = v.InferOutput<typeof StampSchema>
 const git = (root: string, args: ReadonlyArray<string>): string =>
   execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
 
+/** The map inputs of the checkout at `root` as git pathspecs: the parts' manifests by glob, so one deleted counts too. */
+const inputSpecs = (root: string): Array<string> => [
+  ...mapInputs(root).filter((path) => !path.startsWith("data/parts/")),
+  ":(glob)data/parts/*.json",
+]
+
 /** The stamp of a build starting now in the checkout at `root`, but its hash: HEAD, and whether any map input differs from it. */
 export const stampNow = (root: string): Omit<Stamp, "hash"> => ({
   head: git(root, ["rev-parse", "HEAD"]).trim(),
-  dirty: git(root, ["status", "--porcelain", "--", ...mapInputs(root)]) !== "",
+  dirty: git(root, ["status", "--porcelain", "--", ...inputSpecs(root)]) !== "",
 })
 
 /** The map inputs of the checkout at `root` that differ between commits `a` and `b`; throws when the checkout has either commit missing. */
 export const inputsMoved = (root: string, a: string, b: string): Array<string> =>
-  git(root, ["diff", "--name-only", a, b, "--", ...mapInputs(root)])
+  git(root, ["diff", "--name-only", a, b, "--", ...inputSpecs(root)])
     .split("\n")
     .filter((path) => path !== "")
 
