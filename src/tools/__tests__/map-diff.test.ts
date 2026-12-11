@@ -1,4 +1,7 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { test } from "node:test"
 
 import { MAP_VERSION } from "../../sim/map/format/sections.ts"
@@ -6,6 +9,7 @@ import { packLanes } from "../../sim/map/lane-table.ts"
 import { exitCodeOf, parseArgs } from "../map-diff-args.ts"
 import { diffMaps, formatDiff } from "../map-diff.ts"
 import type { JoinedMap } from "../map-file.ts"
+import { tempDir } from "./git-repo.ts"
 
 type MonzoneMap = JoinedMap
 
@@ -712,4 +716,23 @@ test("the report lists each block's lines, at most 10 per kind of change, then t
       "2 categories differ: trees, pois",
     ].join("\n"),
   )
+})
+
+test("a stamp map-diff cannot read is named unreadable, and map-diff goes on to read the maps", () => {
+  const dir = tempDir("map-diff-stamp-"),
+    a = join(dir, "a.bin"),
+    b = join(dir, "b.bin")
+  mkdirSync(join(dir, "a"))
+  writeFileSync(join(dir, "a", "stamp.json"), '{"head": "x"')
+  mkdirSync(join(dir, "b"))
+  writeFileSync(join(dir, "b", "stamp.json"), '{"head": "x", "dirty": false, "hash": "h"}')
+  const run = spawnSync(process.execPath, [join(import.meta.dirname, "../map-diff.ts"), a, b], {
+    encoding: "utf8",
+  })
+  const lines = run.stdout.split("\n")
+  for (const [i, bin] of [a, b].entries())
+    assert.ok(lines[i]?.startsWith(`${bin}: unreadable map stamp (`), run.stdout)
+  // neither map's global file exists, so the read that follows the stamps fails on a's
+  assert.equal(run.status, 2)
+  assert.ok(run.stderr.startsWith(`map-diff: ${a}: `), run.stderr)
 })
