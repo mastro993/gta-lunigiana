@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { toWords } from "../baked-tables.ts"
 import {
   decodeTile,
   decodeTileVectors,
@@ -37,6 +38,19 @@ const tile = {
   trees: Float64Array.from([-2100, -100, 0.8, 30667, 1999, 1.3]),
   ids: Int32Array.from([5, 1_000_000]),
   cover: Uint8Array.from({ length: TILE_CELLS * TILE_CELLS }, (_, k) => (k * 13) % 22),
+  // the farms' buildings ascend, up to the widest int32; −0 is no lamp's number (JSON would write 0)
+  farms: [
+    { building: 0, rural: true, pen: false },
+    { building: 4948, rural: false, pen: true },
+    { building: 2_147_483_647, rural: true, pen: true },
+  ],
+  lamps: {
+    ids: [3, 90_000],
+    items: [
+      { x: -1999.0000000000002, y: 2.5, nx: 0, ny: 1, kind: "wall" as const, z: 304.53 },
+      { x: 11.5, y: -3.25, nx: Math.SQRT1_2, ny: -Math.SQRT1_2, kind: "pole" as const, z: 87.1 },
+    ],
+  },
   // full-precision doubles (a baked floor) come back exact
   vectors: {
     roads: {
@@ -262,4 +276,49 @@ test("relineTile sets a tile's vectors, its line and its coordinates written aga
     relineTile(encodeTile(tile).file, { vectors: fewer }),
     encodeTile({ ...tile, vectors: fewer }).file,
   )
+})
+
+test("relineTile sets a tile's farms and lamps together, its line and its last sections written again, as encodeTile packs them, in whatever order the other layers were set", () => {
+  const none = { farms: [], lamps: { ids: [], items: [] } },
+    empty = { ids: [], items: [] },
+    bare = {
+      ...tile,
+      ...none,
+      hash: "",
+      vectors: { roads: empty, buildings: empty, water: empty, areas: empty, barriers: empty },
+    }
+  const placed = relineTile(encodeTile(bare).file, { farms: tile.farms, lamps: tile.lamps })
+  const full = relineTile(placed, { vectors: tile.vectors })
+  assert.deepEqual(full, encodeTile({ ...tile, hash: "" }).file)
+  assert.deepEqual(relineTile(full, { hash: tile.hash }), encodeTile(tile).file)
+  // fewer farms and lamps over more: the old sections go, the vectors stay
+  assert.deepEqual(relineTile(encodeTile(tile).file, none), encodeTile({ ...tile, ...none }).file)
+  assert.throws(
+    () => relineTile(full, { farms: tile.farms }),
+    /the farms and the lamps are set together/,
+  )
+  const line = lineOf(encodeTile(tile).file)
+  assert.equal(line.farms, 3)
+  assert.equal(line.lamps, 2)
+})
+
+test("a tile's farms and lamps come back to the bit, the lamps with their ids; a lamp of no kind it knows throws", () => {
+  const decoded = decodeTile(encodeTile(tile).file)
+  assert.deepEqual(decoded.farms, tile.farms)
+  assert.deepEqual(decoded.lamps, tile.lamps)
+  assert.equal(
+    JSON.stringify(decoded.lamps.items),
+    JSON.stringify(tile.lamps.items),
+    "keys in the bake's order",
+  )
+  const lamp = tile.lamps.items[0]!
+  assert.throws(
+    () =>
+      encodeTile({
+        ...tile,
+        lamps: { ids: [1, 2], items: [lamp, { ...lamp, kind: "torch" as typeof lamp.kind }] },
+      }),
+    /lamp kinds: torch at 1 is not wall or pole/,
+  )
+  assert.throws(() => toWords([1, Infinity], "lamps"), /lamps: Infinity at 1 is not finite/)
 })

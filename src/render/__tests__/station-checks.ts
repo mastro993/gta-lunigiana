@@ -10,11 +10,13 @@ import { groundZ, platformTop } from "../../sim/map/ground.ts"
 import { MAP, RAIL_LIFT } from "../../sim/map/index.ts"
 import { PLATFORM_EDGE } from "../../sim/map/kinds.ts"
 import { TRAINS } from "../../sim/rail/models.ts"
+import { wholeMap } from "../../tools/map-file.ts"
 import { boxOver, emptySink, linear, type Sink, type Triangles } from "../geometry.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
-import { lampPieces, streetLamps } from "../sky/lamps.ts"
+import { lampPiece, type StreetLamp, streetLampOf } from "../sky/lamps.ts"
 import { platformLamps, stationPieces } from "../stations.ts"
+import { vectorsAround } from "../testing.ts"
 
 /** How much farther than its platforms a part of the stations draws its pieces and lamps, m (its track reaches twice as far): past every board, lamp and canopy of theirs. */
 const MARGIN = 100
@@ -29,6 +31,8 @@ export interface Stations {
   readonly stations: ReadonlyArray<number>
   /** The track within twice `MARGIN` of it: indices into `MAP.rail`. */
   readonly rail: ReadonlyArray<number>
+  /** The lamps of the tiles within `MARGIN` of it (all of the map's with no spot). */
+  readonly lamps: ReadonlyArray<StreetLamp>
   /** Whether a lamp at (x, y) is its. */
   readonly holds: (x: number, y: number) => boolean
 }
@@ -58,9 +62,13 @@ export const stationsNear = (
   const all = emptySink()
   for (const piece of stationPieces().filter((p) => within(MARGIN)(p.pts)))
     piece.draw(() => all, 0, Math.max(0, piece.pts.length / 2 - 2))
-  const lamps = lampPieces()
-  for (const [i, lamp] of streetLamps().entries())
-    if (lamp.kind === "pole" && within(MARGIN)([lamp.x, lamp.y])) lamps[i]!.draw(() => all, 0, 0)
+  const lamps =
+    spot === undefined
+      ? wholeMap().lamps.map(streetLampOf)
+      : vectorsAround([spot], reach + 2 * MARGIN).lamps.items.map(streetLampOf)
+  for (const lamp of lamps)
+    if (lamp.kind === "pole" && within(MARGIN)([lamp.x, lamp.y]))
+      lampPiece(lamp).draw(() => all, 0, 0)
   const platforms = [...MAP.railway.platforms.keys()].filter((p) => {
     const { axis } = MAP.railway.platforms[p]!
     return holds(axis[0]!, axis[1]!)
@@ -72,6 +80,7 @@ export const stationsNear = (
       platforms.some((p) => MAP.railway.platforms[p]!.name === MAP.railway.stations[s]!.name),
     ),
     rail: [...MAP.rail.keys()].filter((i) => within(2 * MARGIN)(MAP.rail[i]!.pts)),
+    lamps,
     holds,
   }
 }
@@ -213,6 +222,7 @@ export const checkBoards = (part: Stations): void => {
 
 /** Lamp poles on each of its platforms people wait on, every one lit, Equi Terme's too (no street lamp within 60 m of it). */
 export const checkPlatformLamps = (part: Stations): void => {
+  const { lamps } = part
   const spots = platformLamps()
   for (const i of waitedOf(part.platforms)) {
     const [outer, ...holes] = ringsOf(i)
@@ -222,14 +232,13 @@ export const checkPlatformLamps = (part: Stations): void => {
     assert.ok(on.length >= 2, `${MAP.railway.platforms[i]!.name}: ${on.length} lamps`)
   }
   assert.equal(
-    streetLamps().filter((lamp) => lamp.kind === "pole" && part.holds(lamp.x, lamp.y)).length,
+    lamps.filter((lamp) => lamp.kind === "pole" && part.holds(lamp.x, lamp.y)).length,
     spots.filter(({ x, y }) => part.holds(x, y)).length,
     "every pole lamp is a street lamp",
   )
   const equi = MAP.pois.find((poi) => poi.kind === "railway=station" && poi.name === "Equi Terme")!
   const near = (kind: string) =>
-    streetLamps().filter((l) => l.kind === kind && Math.hypot(l.x - equi.x, l.y - equi.y) < 60)
-      .length
+    lamps.filter((l) => l.kind === kind && Math.hypot(l.x - equi.x, l.y - equi.y) < 60).length
   assert.equal(near("wall"), 0)
   assert.ok(near("pole") >= 4, `${near("pole")} platform lamps at Equi Terme`)
 }

@@ -1,7 +1,6 @@
 // What `worked-out.test.ts` (round Monzone station) and `worked-out-cesena.test.ts` (round Cesena's start) share: the game works a
-// walk edge's residents out where it reads them, and they equal what the build baked into the map file. The whole map's baked
-// tables are checked by `assertBakesCurrent` (src/tools/__tests__/bakes.ts), since the bake goes through the same code (`sumAround`).
-// The check goes when the file drops the table (issue #188).
+// walk edge's residents out where it reads them (no map file holds them): a float32 count, kept once asked, and none
+// for an edge people do not walk.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
@@ -11,21 +10,20 @@ import { residentsAlong } from "../density.ts"
 
 /** Registers the checks round the start of the map this process loaded: the walk edges within 150 m. */
 export const checksRoundStart = (): void => {
-  test("the residents of the walk edges within 150 m of the start are what residentsAlong works out on first use", () => {
-    const slot = new Map(graph.walkEdges.map((e, k) => [e, k]))
-    const near = [...walkIndex.around(MAP.spawns.player.x, MAP.spawns.player.y, [0, 150])].map(
-      (e) => slot.get(e)!,
-    )
+  test("the residents of the walk edges within 150 m of the start are float32 counts, the same on every ask", () => {
+    const near = [...walkIndex.around(MAP.spawns.player.x, MAP.spawns.player.y, [0, 150])]
     assert.ok(near.length > 50, `${near.length} walk edges`)
-    for (const k of near) {
-      const worked = residentsAlong(graph.walkEdges[k]!),
-        stored = MAP.derived.residents[k]!
-      assert.ok(Object.is(worked, stored), `walk edge ${k}: ${worked}, baked ${stored}`)
+    let people = 0
+    for (const edge of near) {
+      const worked = residentsAlong(edge)
+      assert.ok(
+        Object.is(worked, Math.fround(worked)),
+        `walk edge ${edge}: ${worked} is no float32`,
+      )
+      assert.ok(Object.is(residentsAlong(edge), worked), "the same on the second ask")
+      if (worked > 0) people++
     }
-    assert.ok(
-      near.some((k) => MAP.derived.residents[k]! > 0),
-      "people live there",
-    )
+    assert.ok(people > 0, "people live there")
   })
 
   test("an edge people do not walk has no residents", () => {

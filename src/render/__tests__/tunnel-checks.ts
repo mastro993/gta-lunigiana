@@ -10,7 +10,7 @@ import assert from "node:assert/strict"
 import { segDist2 } from "../../sim/collide.ts"
 import { ROAD_LIFT } from "../../sim/map/ground.ts"
 import { MAP, type Road, roadClassOf } from "../../sim/map/index.ts"
-import { tileVectors } from "../../sim/map/tiles.ts"
+import { tileLamps, tileVectors } from "../../sim/map/tiles.ts"
 import { boreOf, isBored } from "../bores.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { CHUNKS, chunkOf } from "../chunks.ts"
@@ -458,7 +458,7 @@ export const checkTunnels = (
   const plan = chunkTiles(),
     pieces = new Pieces(plan),
     build = wholeBuild(whole)
-  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key))
+  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key), tileLamps(key))
   // Each chunk once, by the tile that plans it: a call draws the whole build's pieces near its
   // chunks whole (a long river's, for every tunnel along it), so the tunnels' chunks go a tile's
   // at a time rather than a tunnel's.

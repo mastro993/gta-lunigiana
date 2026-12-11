@@ -143,10 +143,10 @@ How many and which, the rules the tables below hold:
 ## Design
 
 See [ADR 0007](../adr/0007-lanes-per-lane-class.md) and [ADR 0008](../adr/0008-traffic-demand.md).
-[ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md) amends the parked rests
-below: the map stores none, a parked model stands on its own `settle`, and the build keeps per
-parkable class only whether it stands level on a spot, so the rests' map test (check 7's second
-half) is not needed.
+[ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md) replaces the parked rests
+below: since format version 8 the map stores none, a parked model stands on its own `settle`, and
+the build keeps per parkable class only whether it stands level on a spot (the spots' `level`
+bits), so no class rest and no map test of it is needed.
 
 - **Lane classes.** A model's lanes come from its **lane class**: a footprint and the road policy
   that goes with it (which road classes it may use, whether it keeps to loops because it never
@@ -156,13 +156,12 @@ half) is not needed.
   SW the Giulia's, so they need no rebake. The van, the bus (never turns round, loops only, like
   the truck) and the tractor (barred from motor roads, like the Ape) are new classes, one rebake
   each. A test checks each model's length and width against its class's.
-- **Parked rests per parkable class.** The build bakes rests only for the classes that park
-  (`panda`, `ape`, `giulia`, `truck`, `van`: five, under `TRUCK`'s bit), not the bus or the
-  tractor. A rest is the ground plane under the class's wheels; a model standing on another
-  model's rest takes its height from the class rest less the class's ride height on flat ground
-  plus its own (`settle` on flat ground), with the rest's pitch and roll: the Giulia (cg 0.5 m,
-  wheels 0.33 m) and a Punto differ by a few centimetres. A map test checks each parkable model's
-  rest so made against its own `settle` on a sample of spots (2 cm, 0.5°).
+- **Parked level bits per parkable class.** The build bakes a `level` bit only for the classes that
+  park (`panda`, `ape`, `giulia`, `truck`, `van`: five, under `TRUCK`'s bit), not the bus or the
+  tractor: whether the class stands within 15° of level on a spot. A model's rest is worked out
+  where it is parked, on its own `settle` (`restOn` in `src/sim/parking.ts`), so a model of a
+  class stands on its own wheels and ride height, and a new model needs no rest and no test of
+  one; it takes its class's bit.
 - **One record per model.** `VEHICLES` (`src/sim/vehicles.ts`) gains each model's `laneClass` and
   its `kind` (car, van, ape, truck, bus, tractor). Adding a model fails to compile until it has its
   data, its durability, its mesh and fire anchor (`src/render/actors.ts`) and its trim in the
@@ -175,7 +174,7 @@ half) is not needed.
   instead of reading `TRAFFIC.max` and `pickModel`. Its tables are the ones above, in one place.
 - **Map format.** Each slice that changes a file adds a format version and its upgrader one
   version back (`docs/standards/map.md`), so `pnpm map-diff` compares across it: slice 2 (lanes
-  and rests keyed by class), slice 4 (the van's class), slice 5 (the tractor's class and the farm
+  and the level bits keyed by class), slice 4 (the van's class), slice 5 (the tractor's class and the farm
   edges), slice 6 (the bus's class and the bus stops).
 - **Bus stops** are a new list in the global file: the build extracts them from OSM and snaps each
   to a traffic edge, a direction and an offset along it. `TrafficAI` gives a bus a stop target on
@@ -233,8 +232,7 @@ half) is not needed.
    and tractor's 0–50), top speed and the stop from 100 km/h (from 40 for the tractor) within 10%
    of its reference's published figures; its cornering and tip-over within the bands the test
    keeps for its kind.
-7. **Fit.** A test checks each model's length and width against its lane class's; the map test
-   above checks the parked rests.
+7. **Fit.** A test checks each model's length and width against its lane class's.
 8. **Tractor.** A staged tractor on the SR445 cruises at most 8 m/s; a Panda staged 30 m behind it
    follows it at its speed and keeps the 2 m gap (`traffic.test.ts`).
 9. **Bus.** A bus passing a bus stop on its lane stops within 2 m of it, waits 15–20 s and moves
@@ -254,7 +252,7 @@ half) is not needed.
    and its holidays, the count by setting, road and hour, the kind mix (kinds with no model give
    their share to cars), the truck ban, the out-of-view cull, the cap at 20 after check 3.
    Checks 1, 2, 3, 4, 5. Depends on nothing.
-2. **Lane classes**: lanes keyed by class, rests by parkable class; the four classes as today's
+2. **Lane classes**: lanes keyed by class, the level bits by parkable class; the four classes as today's
    four models; a format version and its upgrader; `pnpm map-diff` shows the maps identical but
    the keys. Checks: `pnpm test`, the map checks, map-diff, 7 (today's models). Depends on
    nothing; before 3.

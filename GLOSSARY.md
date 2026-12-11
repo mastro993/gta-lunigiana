@@ -5,15 +5,15 @@ An open-world crime action game in the style of Grand Theft Auto, set on a real 
 ## Map build
 
 **Bake**:
-A table the map build works out by running the game's own code on the provisional map, because it reads what the game holds only near the player; the provisional map leaves it empty. A bake reads the provisional map and the whole map's vectors, never another bake (the farms' building centres are part of the farms bake).
+A table the map build works out by running the game's own code on the provisional map, because it reads what the game holds only near the player; the provisional map leaves it empty. A bake reads the provisional map and the whole map's vectors, never another bake. A table the game can work out where it reads it (a parked car's rest, a walk edge's residents, a farm's centre) is no bake: the map keeps none.
 _Avoid_: derived (the global file's table for readers far from the player, which also holds copies that are not bakes), precompute, cache
 
 **Worked out when read**:
-A per-place answer the game computes where it reads it, near the player, with the code the build would bake it with (a parked car's rest by `restOn`, a walk edge's residents by `residentsAlong`, kept in a memo per edge), instead of reading a table of the global file. It reads only resident tiles, and equals the baked value to the bit.
+A per-place answer the game computes where it reads it, near the player, with the code the build would bake it with (a parked car's rest by `restOn`, a walk edge's residents by `residentsAlong`, kept in a memo per edge, a farm's centre by `buildingCentre`), instead of reading a table of a map file: the map keeps none. It reads only resident tiles.
 _Avoid_: lazy, on-demand, computed live
 
 **Landing**:
-Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`), or, for the water's floors alone, the water pieces in the tiles. The provisional map holds each landing's empty value.
+Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`, `spawns.carabinieri`), or in the tiles: the water's floors on the water pieces, and the farms and the lamps, each in the tile that holds its point with its index in the whole map's list, as the trees lie. The provisional map holds each landing's empty value.
 _Avoid_: target, destination, slot
 
 **Provisional map**:
@@ -63,11 +63,11 @@ One of the files a built map ships as: the global file or a tile file.
 _Avoid_: bin, map blob
 
 **Global file**:
-The map file holding everything sparse and topological (roads' attributes, the graph, the railway, the tile list, the baked tables) and the coarse grid, read once at load.
+The map file holding everything sparse and topological (roads' attributes, the graph and its lanes, the parked spots, the railway, the tile list, the baked tables that readers far from the player need) and the coarse grid, read once at load. It grows by the graph, the roads' attributes, the spots and the POIs: no per-place table that the game works out where it reads it, or that lies in the tiles, is in it.
 _Avoid_: main file, index file
 
 **Tile file**:
-The map file of one tile: its square's dense layers and the vectors round it, read as the player nears it.
+The map file of one tile: its square's dense layers, the vectors round it and the farms and lamps that stand in it, read as the player nears it.
 _Avoid_: tile (alone, when the file and not the square is meant), chunk
 
 **Line**:

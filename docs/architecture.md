@@ -66,8 +66,9 @@ and `Input` (idle keys).
 3. `FillPeople` (`systems/populate.ts`): the first fill, as many people out around the player's
    start as `Populate` keeps, from 4 m to 120 m ([gameplay.md](gameplay.md#the-first-fill)).
 4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there. It
-   asks for the farms first, so the farm list is built here, behind the title card, not in a step
-   of play.
+   builds the pastures' road index first (every road outside a tunnel, about 50 ms on the whole
+   map), whatever the start, so no step of play pays for it, and the farm lists of the tiles round
+   the start are worked out by its first count of the farms there.
 5. `FillTrains` (`rail/dispatch.ts`): each line's first train, dwelling at its station nearest the
    player's start that no train placed already stands on, facing the way past the line's point
    nearest the start, never toward a train placed ahead on shared track that faces it
@@ -319,9 +320,11 @@ only where the map has any: Lunigiana's three, Zum Zeri's), the tile list, the c
 tables baked from the tiles' layers ([map.md](map.md#map-files)), and no vector geometry. Its JSON
 line holds all but the bulk arrays and tables, which follow it as packed sections of whole numbers:
 the coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and
-walk sets, the lanes (indices into the line's table of their distinct values), the walk edges'
-residents (their float32 bits), and the parked spots (decimetres, milliradians, flags and their
-rests' doubles as int32 words), the farms, their centres and the lamps. `decodeMap`
+walk sets, the lanes (indices into the line's table of their distinct values) and the parked
+spots (decimetres, milliradians and flags: the models each spot stands level for, and a truck's).
+The farms and the lamps are in the tiles that hold them ([A tile](map.md#a-tile)); the walk
+edges' residents, the parked cars' rests and the farms' centres are in no file, as the game works
+them out where it reads them. `decodeMap`
 (`src/sim/map/format/global-file.ts`) hands them back as plain arrays and objects, every value the
 double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), the lanes
 apart: they stay the indices the file holds, a `Uint8Array` per model (a `Uint16Array` past 256
@@ -393,16 +396,17 @@ heights (the tiles' lowest and highest nodes, `MAP.tiles`) and the bounds. `ORIG
 
 The tables a load would otherwise work out from the tiles' layers, which the game holds only near
 the player, are baked into the map files by the game's own code at build time
-([map.md](map.md#the-global-file)): the lanes (`MAP.lanes`), the parked cars' rests
-(`MAP.spawns.parked`; the game reads each spot's level bits and the Carabinieri's rests, and works
-the other rests out where a car is parked, see below), the water's beds (`Water.floor`, in the tiles with their water), the farms
-(`MAP.farms`) and the street lamps (`MAP.lamps`), each by its owner module's code
+([map.md](map.md#the-global-file)): the lanes (`MAP.lanes`), the parked spots' level bits and the
+Carabinieri's two cars' spots with their rests (`MAP.spawns.parked`, `MAP.spawns.carabinieri`; every
+other rest is worked out where a car is parked, see below), the water's beds (`Water.floor`, in the tiles with their water), the farms
+(`TileData.farms`) and the street lamps (`TileData.lamps`), each in the tile that holds it with its index in the whole map's list, each by its owner module's code
 (`src/tools/bake.ts` calls it, handing over the whole map's vectors joined from the tiles), and the
 place. So are what readers far from the player need of the vectors (`MAP.derived`): each level
 crossing's road line, each platform's rings and each station's building, which the railway and the
 trains' look-out read anywhere; the bells the audio hears all over the map (`bellsOf` in
-`src/tools/bells.ts`); and each farm's centre (the residents within 60 m of each walk edge are also
-baked, though the game works them out itself).
+`src/tools/bells.ts`). What the game can work out where it reads it, inside `STEP_REACH`, the map
+keeps no table of: a parked car's rest, a walk edge's residents and a farm's centre
+([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 Each bake is one entry of a registry: its landing in the map and its empty value in `BAKES`
 (`src/tools/bake-landings.ts`), its run under the same name in `bake.ts`
 ([map.md](map.md#pipeline)).
@@ -543,20 +547,22 @@ walk, sorts it first:
 The population's tables are static data too, pure functions of the map shared by every runtime: the
 residents within 60 m of each walk edge and the walk edges people live along (`residentsAlong`,
 `peopledIndex` in `src/sim/population/density.ts`), each edge's sum **worked out when read** on its
-first use from the buildings of the tiles round it and kept in a memo per edge (the file still
-holds them, `MAP.derived.residents`, which the build bakes through the same code, so
-`bake.map-test.ts` proves them equal, to the bit, to what the game works out); a parked car's rest is worked out the same way
-where the car is parked (`restOn` in `src/sim/parking.ts`, called by `parkedOn`); the 10,539 farms in a 64 m grid (2,434
-on lucido alone; `farmsNear` in `src/sim/population/farms.ts`), indexed on first use from the farms
-and their centres the map file holds (`MAP.farms`, `MAP.derived.farms`), which `setup` makes
-(8.2–8.9 ms in Node, five fresh processes; [Schedules and system
-order](#schedules-and-system-order)); and the residents ahead of each way out of a junction
+first use from the buildings of the tiles round it and kept in a memo per edge (no map file holds
+them: `worked-out.test.ts` checks the sum, and `bake.map-test.ts` the farms' `rural` bit, which reads
+the same sums); a parked car's rest is worked out the same way
+where the car is parked (`restOn` in `src/sim/parking.ts`, called by `parkedOn`); the farms (66,426
+on Lunigiana, 5 on Cesena) each in the tile that holds its building's centre, in a 64 m grid of the
+region's anchor per tile (`farmsNear` in `src/sim/population/farms.ts`), made on first use from the
+tile's farms (`TileData.farms`: each one's building and flags) and their buildings' centres
+(`buildingCentre`), read cell by cell over the tiles its box reaches and answered in the whole map's order,
+as one grid over the whole list did (`farm-order.ts`: a map check for every farm, a test round Monzone
+station); and the residents ahead of each way out of a junction
 (`nextWalkEdge` in `src/sim/route.ts`), cached as walkers first reach it. What reads the buildings
 round a point reads them from the tiles through `buildingsIn`, in the whole map's order:
 `residentsNear` works each home's residents out from its record (`residentsOf`, in float32, and its
 centre, `buildingCentre`), and the farms' ground checks (`indoors`, `buildingsNear`, which returns
 the buildings themselves, ruins left out, and `pasture`'s wall check) do the same; a farm's own
-building is read at its baked centre (`farmBuilding`, through `buildingAt`). A sum of residents
+building is read at its centre (`farmBuilding`, through `buildingAt`). A sum of residents
 depends only on which homes it counts, so its bits never depend on which tiles are in memory
 (`density.test.ts`, `density.map-test.ts`).
 
@@ -618,9 +624,11 @@ once the first frame is drawn.
    frame from 9.24–9.40 s to 8.50–8.70 s, four runs each in turn, 2026-12-11). The start tiles are
    every listed tile over
    [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
-   1,756,885 B gzipped: with the global file's 6,098,372 B, 7.86 MB before the first frame
-   (2026-12-11, with the Zeri's part; 7.61 MB without it, 1,756,955 and 5,849,399 B, 2026-12-10;
-   7.34 MB with the coast's and Pontremoli's parts, 1,756,922 and 5,579,951 B; 6.71 MB
+   1,767,441 B gzipped: with the global file's 2,681,641 B, 4.45 MB before the first frame
+   (2026-12-11, format version 8 with the Zeri's part: the global file lost the parked rests, the
+   residents and the farms' centres, the tiles gained the farms and the lamps; 7.86 MB in version 7
+   with the Zeri's part, 1,756,885 and 6,098,372 B; 7.61 MB without it, 1,756,955 and 5,849,399 B,
+   2026-12-10; 7.34 MB with the coast's and Pontremoli's parts, 1,756,922 and 5,579,951 B; 6.71 MB
    with the Cisa's and Pontremoli's, 1,755,523 and 4,959,416 B, 2026-12-10; 6.45 MB with
    Pontremoli's, 1,755,454 and 4,693,356 B,
    2026-12-09; 5.77 MB with Comano's, 1,755,490 and 4,012,314 B; 5.60 MB with Bagnone's, 1,755,570
@@ -964,7 +972,7 @@ off as one of two profiles, reports one JSON line and exits 1 when a number brea
 | Number | Phone | Desktop |
 |---|---|---|
 | first frame (the card's "Press any key") | 6 s | 0.9 s |
-| MB over the wire before it | 8.5 MB | 8.5 MB |
+| MB over the wire before it | 5.0 MB | 5.0 MB |
 | longest task before it | 200 ms | — |
 | 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
 | JS heap after GC | 245 MB | 245 MB |
@@ -973,12 +981,12 @@ The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse
 MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
 desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
 player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is main's
-8.0 MB with room for one more part, which the Zeri's part took (8.3 MB, 0.2 MB under the budget, its
-global file 0.25 MB larger than main's: the next part starts there); a frame is due every 16.7 ms at
-60 Hz, and the page should never freeze for longer than 200 ms while it loads. The bytes count the
-document and every file whose response ended before the first frame (Resource Timing's
-`transferSize`, headers included).
+(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is issue
+#180's 5.0 MB (4.9 MB since format version 8, with the Zeri's part: the phone read 4.9 MB in three
+runs, 2026-12-11, first frame 6.18–6.28 s, longest task 621–645 ms, heap 148 MB; 8.3 MB before it,
+the Zeri's part having taken 8.3 MB of the 8.5 MB the budget was then); a frame is due every 16.7 ms at 60 Hz, and the page should never
+freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
+response ended before the first frame (Resource Timing's `transferSize`, headers included).
 
 Main fails the phone's first frame and longest task (production build served by `vite preview`,
 headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
@@ -1094,7 +1102,7 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   order](#schedules-and-system-order)) and the walls round them (a wall query reads the tiles up to
   `walls.reach`, 33 m, past its box), traffic within 320 m, people within 140 m and animals within
   180 m of the player, and the spawn checks, at most 265 m out (the parked cars' fill, out to 300 m,
-  settles each car on the ground at its spot, `restOn`). Before sending `SetPlayer` the host
+  settles each car on the ground at its spot, `restOn`; a herd's middle, drawn 90–140 m out, asks for the farms within 250 m of it, which `farmsNear` reads from the tiles its 64 m cells reach, 454 m from the player at most). Before sending `SetPlayer` the host
   brings in the target's square too. After the step that applies a jump the old place's tiles may
   go: `LeaveBehind` has taken its people beyond 250 m (`PEOPLE_BEYOND`) and its animals beyond 500 m,
   and its vehicles are frozen (a walker's next-edge choice reads up to about 300 m past its node,
@@ -1531,18 +1539,18 @@ build reads is in memory.
   crossings' fixed parts, the tunnel portals (the railway's, then the road tunnels' portals and
   head walls, each a one-point piece at its mouth, from `MAP.derived.mouths`: [Road
   tunnels](#road-tunnels)), the
-  platforms, the name boards, the canopies, the lamps (each a one-point piece at its lantern, from
-  `MAP.lamps`) and the lifts (a piece a lift, its pylons' polyline the anchor: [Lifts](#lifts)),
-  made from `MAP.rail`, `MAP.railway`, `MAP.derived`, `MAP.lamps` and `MAP.lifts`. The
-  buildings, roads and rivers come with the tiles (below).
+  platforms, the name boards and the canopies, and the lifts (a piece a lift, its pylons' polyline the
+  anchor: [Lifts](#lifts)), made from `MAP.rail`, `MAP.railway`, `MAP.derived` and `MAP.lifts`.
+  The buildings, roads, rivers and lamps come with the tiles (below).
 - **Pieces per tile** (`Pieces` in `src/render/pieces.ts`): `tileProvided(key)` makes the pieces of
-  the tile's buildings, roads (a road's ribbons, then its deck on a bridge or its bore in a tunnel)
-  and rivers from its vectors (`tileVectors`) and the roads' attributes in `MAP.roads`. A feature
+  the tile's buildings, roads (a road's ribbons, then its deck on a bridge or its bore in a tunnel),
+  rivers and lamps from its vectors (`tileVectors`), its lamps (`tileLamps`) and the roads' attributes in `MAP.roads`. A feature
   lies whole in every tile within the halo of it, so its piece is made once, however many of the
   tiles in memory hold it, and goes with the last of them. Every piece has a key in the whole map's
   draw order (the buildings by index, then each road's ribbons and deck or bore, then the rivers,
-  then the global pieces), and a chunk draws the pieces of the tiles under its square, each once,
-  in that order, then the global ones (`entries`). It draws each piece's segments plus one
+  then the global pieces, then the lamps by their index in the whole map's list), and a chunk draws
+  the pieces of the tiles under its square but their lamps, each once, in that order, then the
+  global ones, then the lamps (`entries`; a lamp lies in one tile alone, the one that holds its point). It draws each piece's segments plus one
   neighbour on each side (for ribbon mitres) and keeps exactly the triangles that fall in the
   chunk, so it gets the very triangles, in the very order, that cutting a whole-map build gives it,
   whichever order the tiles came in (`rail.map-test.ts` checks every chunk of the map against its
@@ -2264,7 +2272,7 @@ nodes ([Trains and crossings](#trains-and-crossings)).
   toward the track. A pole that would stand past the platform's end, or where it is too narrow (the
   rim of a platform a stair cut short, or one that bends away from its axis: Luni's, whose third
   pole fell off it, leaving one) moves in toward the platform's middle to its first place on it,
-  unless another stands within 9 m. They join the street lamps (`streetLamps()`), so the glow and
+  unless another stands within 9 m. They join the street lamps (`bakeLamps`, each in the tile that holds it), so the glow and
   the light pool read one list: 339 on this map (2026-12-10: 44 of them at Pontremoli, 24 at
   Villafranca-Bagnone, 12 at Filattiera and 2 at Luni, each counted at its nearest platform; 333
   with Pontremoli's part alone and 244 with the coast's alone, 2026-12-09), 241 on the
@@ -2614,10 +2622,12 @@ first frame.
   `pole`). Placing them reads the terrain and the buildings by every house that fronts a lit road,
   all over the map, so the build places them (`bakeLamps(roads)`, handed the whole map's roads
   joined from the tiles, in its order; it reads the buildings through `buildingsIn`, in the whole
-  map's order, so ties resolve as before) and the map file keeps the list (`MAP.lamps`, the
-  heights in m a.s.l.).
-  The glow and the light pool read that one list: `streetLamps()`, 0.1 ms on first use in Node;
-  `lampsIn` (32 m cells) finds them for the light pool. Bracket, cap, lantern body and foot are
+  map's order, so ties resolve as before) and each tile file keeps the lamps that stand in it, each with
+  its index in the whole map's list (`TileData.lamps`, the heights in m a.s.l.). A lamp's piece is
+  made when its tile comes in (`Pieces.provide`) and keeps its place in the draw order, after
+  the global pieces, by that index. The light pool reads the lamps of the tiles in memory: `lampsIn`
+  (32 m cells on the region's anchor, per tile, made on first use) hands each lamp with its id,
+  and the pool keeps the lamps it lit until they fade, whichever tiles are in memory. Bracket, cap, lantern body and foot are
   solid, a pole lamp's grey pole and bracket too; the glass glows.
 - **Vehicle lamps** (`actors.ts`): head and tail lamps are a per-model shared child mesh of the
   body (the Ape and the truck have them too), never disposed with a node;
@@ -3444,9 +3454,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     nodes within 1.5 km of Monzone station and for every node (the map has no self-loop to list
     twice).
     `src/sim/population/__tests__/worked-out.test.ts`: the residents of the walk edges within 150 m
-    of the start equal what `residentsAlong` works out, to the bit, and an edge nobody walks has none
-    (the parked rests and the rest of the residents are `bake.map-test.ts`'s: the bake goes through
-    `restOn` and `sumAround`).
+    of the start are float32 counts, the same on every ask, and an edge nobody walks has none (no
+    map file holds them).
     `src/sim/population/__tests__/density.test.ts` and `farms.test.ts`: round Monzone station (625
     points every 50 m and 2,401 every 25 m, out to 600 m, across the x = 0 and y = 0 seams), the
     residents round a point, the farms' ground checks, the buildings near a point, the farms'

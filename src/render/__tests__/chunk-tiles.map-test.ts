@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { tileVectors } from "../../sim/map/tiles.ts"
+import { tileLamps, tileVectors } from "../../sim/map/tiles.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { CHUNKS } from "../chunks.ts"
 import { Pieces } from "../pieces.ts"
@@ -22,7 +22,7 @@ test("chunk tiles: a chunk's base holds its terrain's tiles; one tile plans each
 
 test("chunk tiles: a chunk's build reads its base, and a crossing's chunk the ground under the road ribbons it lies over", () => {
   const pieces = new Pieces(plan)
-  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key))
+  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key), tileLamps(key))
   let past = 0
   for (let key = 0; key < count; key++) {
     const entries = pieces.entries(key),

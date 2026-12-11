@@ -79,6 +79,42 @@ test("cutMap writes the listed tiles alone: a wall or tree in an unlisted one go
   assert.deepEqual(Array.from(joined.trees), TREES)
 })
 
+test("cutMap puts each baked farm in the tile that holds its building's centre and each lamp in the one that holds it, with its index; one in an unlisted tile goes to the listed tile round it nearest it", () => {
+  const whole = withVectors(built(data)),
+    l: BuiltMap = { ...whole, tiles: whole.tiles.slice(0, 3) }
+  // building 0's centre (−293, −297) is in −1_−1; building 1's (103, 103) in 0_0, which is unlisted: 103 m from 0_−1 and from −1_0, the first in key order
+  const farms = [
+    { building: 0, rural: true, pen: false },
+    { building: 1, rural: false, pen: true },
+  ]
+  const lamps = [
+    { x: 1, y: -2.5, nx: 0, ny: 1, kind: "wall" as const, z: 304.5 },
+    { x: -8, y: 9, nx: 1, ny: 0, kind: "pole" as const, z: 301 },
+    { x: -6, y: -7, nx: 0, ny: -1, kind: "wall" as const, z: 302 },
+    { x: 7, y: 8, nx: 0, ny: -1, kind: "wall" as const, z: 303 },
+  ]
+  const cut = cutMap(l, "test"),
+    placed = new Map(
+      [...cut.tiles({ farms, lamps }).files].map(([key, file]) => [key, decodeTile(file)]),
+    )
+  assert.deepEqual(
+    [...placed].map(([key, t]) => [key, t.farms.map((f) => f.building), Array.from(t.lamps.ids)]),
+    [
+      ["-1_-1", [0], [2]],
+      ["0_-1", [1], [0]],
+      ["-1_0", [], [1, 3]],
+    ],
+  )
+  // (the lamp in the notch, (7, 8), is 7 m from −1_0 and 8 m from 0_−1: −1_0's)
+  const { files } = cut.tiles({ farms, lamps }),
+    stamped = stampMap(cut.global(), files.values())
+  const joined = joinTiles(
+    stamped.global,
+    [...files.values()].map((file) => decodeTile(stamped.tile(file))),
+  )
+  assert.deepEqual([joined.farms, joined.lamps], [farms, lamps])
+})
+
 test("a tile's trees are those of every part that fall in it, merged by id", () => {
   const whole = built(data)
   // Both parts have trees in -1_-1 (the south-west tile) and 0_0; ids ascend in each part, not across.

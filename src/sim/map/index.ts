@@ -20,7 +20,6 @@
  *
  * @module map
  */
-import type { VehicleModel } from "../vehicles.ts"
 import type { Derived } from "./derived.ts"
 import type { VectorLayer } from "./format/tile-file.ts"
 import { MAP } from "./global.ts"
@@ -298,13 +297,19 @@ export type Rest = readonly [z: number, pitch: number, roll: number]
 
 /**
  * A parked spot, with what the build baked from the terrain and walls there
- * (src/sim/population/parked.ts reads them; `bake.map-test.ts` checks they are current): the rest of
- * each model that stands level
- * enough on it, and whether a truck fits (clear of the walls, and level).
+ * (src/sim/population/parked.ts reads them; `bake.map-test.ts` checks they are current): which
+ * models stand level enough on it (bit k for `VEHICLE_MODELS[k]`; a rest is worked out where a car
+ * is parked, `restOn` in src/sim/parking.ts), and whether a truck fits (clear of the walls, and level).
  */
 export interface ParkedSpot extends Spawn {
-  readonly rest: Partial<Record<VehicleModel, Rest>>
+  readonly level: number
   readonly truck?: true
+}
+
+/** A Carabinieri car's parking: the spot it stands on (its index in `spawns.parked`) and its rest, baked because its ground is not in memory where the game places it (at setup). */
+export interface CarabinieriSpot {
+  readonly spot: number
+  readonly rest: Rest
 }
 
 /** A farm, baked by the build from the land cover (src/sim/population/farms.ts): its building (index into the whole map's buildings, as the tiles' carry it), whether it is rural and whether pigs are kept by it. */
@@ -324,7 +329,7 @@ export interface Lamp {
   readonly kind: "wall" | "pole"
 }
 
-/** The global map as the game reads it: the global file with its sections decoded (the coarse grid, the graph, the lanes, the residents, the parked spots, the farms, their centres and the lamps: `./format/global-file.ts`). */
+/** The global map as the game reads it: the global file with its sections decoded (the coarse grid, the graph, the lanes and the parked spots: `./format/global-file.ts`). */
 export interface MonzoneMap {
   /** `MAP_VERSION` (`./format/sections.ts`): the decoders throw on any other. */
   readonly version: number
@@ -395,10 +400,12 @@ export interface MonzoneMap {
     readonly player: Spawn
     readonly parked: ReadonlyArray<ParkedSpot>
     /**
-     * The Carabinieri station the build chose (src/tools/build-world.ts): their two cars park at the
-     * level spots nearest it (`CARABINIERI` in src/sim/population/parked.ts). None where the play
-     * area leaves it out.
+     * The two spots nearest the Carabinieri station where a Carabinieri car stands level, with their
+     * rests, as the parked bake chose them (`pickCarabinieri` in ./parked-spots.ts): their cars are
+     * placed at setup and park nowhere else. None where the play area leaves the station out.
      */
+    readonly carabinieri: ReadonlyArray<CarabinieriSpot>
+    /** The Carabinieri station the build chose (src/tools/build-world.ts). None where the play area leaves it out. */
     readonly police?: { readonly x: number; readonly y: number }
   }
   /**
@@ -407,8 +414,6 @@ export interface MonzoneMap {
    * may not drive it.
    */
   readonly lanes: LaneTable
-  readonly farms: ReadonlyArray<FarmEntry>
-  readonly lamps: ReadonlyArray<Lamp>
   readonly derived: Derived
 }
 
