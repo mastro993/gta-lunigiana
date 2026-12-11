@@ -6269,7 +6269,8 @@ The tiles hold the dense layers (terrain, walls, trees and land cover) and the v
 every road line, river, barrier, building and area, each whole in every tile it comes near. So the
 game downloads and decodes the vectors only near the player, as it does the dense layers: on
 Lunigiana the global file and the 4 tiles within 1 km of the start (−1_−1, 0_−1, −1_0 and 0_0) are
-7.61 MB to download (7,606,354 B: the global file 5,849,399 B, the tiles 1,756,955 B, 2026-12-10;
+7.86 MB to download (7,855,257 B: the global file 6,098,372 B, the tiles 1,756,885 B, 2026-12-11,
+with the Zeri's part; 7.61 MB without it, 7,606,354 B: 5,849,399 and 1,756,955 B, 2026-12-10;
 7.34 MB with the coast's and Pontremoli's parts, 7,336,873 B: 5,579,951 and
 1,756,922 B, and 6.71 MB with the Cisa's and Pontremoli's, 6,714,939 B: 4,959,416 and 1,755,523 B,
 2026-12-10; 6.65 MB with the coast's part alone, 6,653,998 B: 4,896,972 and 1,757,026 B, and 6.45 MB
