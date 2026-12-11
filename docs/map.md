@@ -1011,9 +1011,9 @@ the 2.9 GB the part aimed at, a bound a little under the 3 GB check, the cuts th
 branch measured and left out went in (builds D and E below, 2026-12-10/11, each byte-identical to
 the build without them: `diff -rq` of the tiles and `cmp` of `monzone.bin`):
 
-- `uncarvedGrid` writes its sampled windows to a temporary file (`double-file.ts`, deleted on
-  `close()` and at process exit); the tile pass reads its windows from it and `catchments` take it
-  whole;
+- `uncarvedGrid` writes its sampled windows to a temporary file (`double-file.ts`, unlinked as soon as
+  it is open, so a build ended by any signal frees it); the tile pass reads its windows from it and
+  `catchments` take it whole;
 - the catchments read the land the tiles hold as bits (`landBits`, 15 MB for 123 MB of bytes) and
   leave the nodes beside no listed node untouched (0.1 GB of the grid's pages never touched);
 - the finished grid waits deflated (`packed-grid.ts`: delta and deflate level 1) while the
@@ -1037,9 +1037,10 @@ features stage, 2.58–2.70 GB) and at the trees' (2.6 GB), 0.16–0.20 GB under
 and 0.26–0.30 GB under the 3 GB check. A build that adds ground to the box again takes the next cut
 from the sources' end. The resident set under a loaded machine reads low, as the machine compresses
 the build's pages: the peak memory footprint reads 2.47–2.56 GB in every build, beside the resident
-set. The file is deleted by `close()` and when the process exits, so only a build killed by
-`SIGKILL` leaves one, `gta-lunigiana-uncarved-<pid>.f64`, in the OS's temporary directory (up to
-1.17 GB): delete it by hand.
+set. The file is unlinked as soon as it is open (`double-file.ts` keeps its descriptor, and the
+system frees the disk space when `close()` runs or the process ends, by a throw, Ctrl-C, `SIGTERM`
+or `SIGKILL`), so no build leaves a `gta-lunigiana-uncarved-<pid>.f64` (up to 1.17 GB) in the OS's
+temporary directory.
 
 What still grows with the map's box (146,586,726 nodes of 4 m with the Zeri's part; 123,147,351 and
 88,422,351 of them listed with the coast's, Pontremoli's and the Cisa's; 90,475,326 and 75,419,076

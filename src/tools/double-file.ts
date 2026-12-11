@@ -14,7 +14,7 @@ const RUN = 1 << 14
 const bytesOf = (values: Float64Array) =>
   Buffer.from(values.buffer, values.byteOffset, values.length * DOUBLE)
 
-/** A file of doubles indexed like an array, in a temporary file the build deletes. */
+/** A file of doubles indexed like an array, in a temporary file with no name once open. */
 export interface DoubleFile {
   /** Writes `values` from index `n` on; indexes never written (before the last one) read as 0. */
   readonly write: (n: number, values: Float64Array) => void
@@ -22,17 +22,20 @@ export interface DoubleFile {
   readonly read: (n: number, into: Float64Array) => void
   /** The first `length` doubles in one new array: the pages never written are never touched. */
   readonly whole: (length: number) => Float64Array
-  /** Deletes the file. */
+  /** Closes the file, which frees its disk space. */
   readonly close: () => void
 }
 
 /**
- * A new empty file in the temporary directory, named for `name` and this process. It is deleted by
- * `close`, or when the process ends, so a build that throws leaves no gigabyte behind.
+ * A new empty file in the temporary directory, named for `name` and this process, and unlinked as
+ * soon as it is open: the descriptor keeps it, and the system frees its disk space when `close`
+ * runs or the process ends however it ends (a throw, Ctrl-C or SIGTERM included), so a build
+ * leaves no gigabyte behind.
  */
 export const doubleFile = (name: string): DoubleFile => {
   const path = join(tmpdir(), `gta-lunigiana-${name}-${process.pid}.f64`)
   const fd = openSync(path, "w+")
+  rmSync(path, { force: true })
   /** Which runs of the file have a double written in them. */
   let written = new Uint8Array(1 << 16)
   let closed = false
@@ -40,10 +43,7 @@ export const doubleFile = (name: string): DoubleFile => {
     if (closed) return
     closed = true
     closeSync(fd)
-    rmSync(path, { force: true })
-    process.off("exit", close)
   }
-  process.once("exit", close)
   /** Reads into `view` from byte `at` until it is full or the file ends: the bytes read. */
   const readInto = (view: Buffer, at: number): number => {
     let done = 0
