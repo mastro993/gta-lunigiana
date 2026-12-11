@@ -6707,7 +6707,7 @@ them and the lock goes into the part's PR ([Pinned inputs and CI](#pinned-inputs
     (−9095, −9703)), which `PLATFORM_DROP` cuts off, as Arcola's platform 2 is. The second stands
     3.17 m off the nearest track, past `PLATFORM_EDGE`, so no train's step reaches it.
   - **The 1 km line through Marina di Carrara cuts roads that leave the play area and come back**
-    (`pnpm footprint-check coast`, 2026-12-09: the shipped mask's reading). The critic finds 37
+    (`pnpm footprint-check coast` on the shipped mask). The critic finds 37
     drivable loops, 19 within 150 m of the edge, which the bends cross (Viale Galileo Galilei and
     Via Battilana among them), and 18 longer (Via Moneta 805 m out, Via Monteverde 790 m, Lerici's
     tracks up to 629 m): 30 along the 1 km line (24 on Marina di Carrara's side, 6 on Fontia's) and
@@ -6723,10 +6723,9 @@ them and the lock goes into the part's PR ([Pinned inputs and CI](#pinned-inputs
     there holds the SP28 and three tracks, which a thin rectangle (x −15300…−15000) lets out past x
     −15000: the user's rule bends the mask round road loops within 150 m, never round a cluster of
     buildings. Zanego is one of the coast's 33 villages.
-  - **A frame of 33–83 ms comes every 60 s of play** (`pnpm playtest drive`, dev build, 2026-12-09:
-    7 frames over 30 ms in a 442.5 s drive at 40 m/s, at t = 58.5, 118.5 … 418.5 s, the slowest 83.3
-    ms at (−12598, −6870); none within 1 s of a tile seam, each seam's slowest frame 16.8 ms).
-    Sarzana's drive drew the same at 33–67 ms (2026-11-22), wherever the player was: it falls off the tile seams, and its cause is not traced.
+  - **A frame of 33–83 ms comes every 60 s of play** (`pnpm playtest drive`, dev build), wherever
+    the player is, off the tile seams, whose slowest frames stay at 16.8 ms; its cause is not
+    traced.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto (2026-11-07) many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:
@@ -7110,25 +7109,9 @@ them and the lock goes into the part's PR ([Pinned inputs and CI](#pinned-inputs
   y −6100 to Noceto and back, capped where it leaves, the Ruschetti locality and 5 houses stand
   104–111 m past x −4000, and the SP73 leaves once, at (−4000, −5563), toward Gragnana (`pnpm
   footprint-check fosdinovo`, [Adding a part](#adding-a-part)).
-- **The seams to come are edges until their parts join.** Today those are Pontremoli's north and
-  west edges, y 26000 (#25) and x −24700 (#26). The coast's part (#21) joined y −6100 for x
-  −11500…−4600, x −11500 south of y −6100 and y −8500 east of x −15000 (2026-12-09): 83 of the 132
-  buildings of a cluster by Caniparola stood inside y −6100, the A12's two carriageways left across
-  y −8500 at x −12446 and −12435, and many of the 70 drivable roads that left Sarzana's part and
-  came back did so across x −11500 south of y −6100 and y −8500 east of x −15000 (`pnpm
-  footprint-check sarzana`); the A12's carriageways run whole across y −8500, a chain of 22.5 km
-  where it was 16.0. Aulla's part joined x −5300 north of y 3900 and y 3900 west of it to x −11500
-  (#19), where Rometta's station, the Aulella and the Bardine had met the edge, and Sarzana's x
-  −11500 north of y −6100, where Canepari's houses reached within 1 m of the edge, and y 3900 from
-  x −21568.6 to −11500, where the A15's carriageways left at x −14627 and houses by Casa Borsi stood
-  astride it (#20), and took in Bolano's land north of y 3900 that Aulla's mask had left out; on
-  2026-11-16 the critic had found the SP14 looping 928 m out across that mask and back west of
-  Podenzana, and houses by Il Bosco astride it. The y 13000 edge, where Baccana's houses reached
-  within 12 m of it, 30 of Villa di Panicale's 123 stood inside it, the SS63 crossed it three times
-  (out at x 4441, back at 5106, out again at 5323) and the A15's carriageways, the SS62 and the SS
-  665 left across it (`pnpm footprint-check aulla`), has joined along its whole length: Bagnone's
-  part for x −13500…−4500 (#22), Comano's east of x −4500 (#23, 2026-12-08: the SS63 runs on across
-  it into Comano's part) and Pontremoli's west of x −13500 (#24, 2026-12-09).
+- **The seams to come are edges until their parts join.** Today those are Pontremoli's west edge,
+  x −24700, and the Cisa's west and south-west edges, where #26 is to join: what they cut stays cut
+  until then (`pnpm footprint-check`, [Adding a part](#adding-a-part)).
 - **Sarzana's permanent edges cut La Spezia's and Lerici's suburbs.** Its edges along La Spezia's
   border and Lerici's at x −17000 face the Gulf of La Spezia's towns, and the 1 km line round
   Follo and Calice al Cornoviglio the rest of the Val di Vara, which no part of Lunigiana takes
@@ -7141,22 +7124,8 @@ them and the lock goes into the part's PR ([Pinned inputs and CI](#pinned-inputs
   the one large cut is Termo's ribbon of houses at La Spezia's border, 735 of its 1,549
   buildings inside, which the user chose not to bend the mask round. La Spezia's 0.18 km² by
   Carozzo play, where the mask bends out for its hamlet.
-- **Bagnone's temporary edges cut villages until their parts join.** The part's east edge at x
-  −4500, kept at the user's choice over moving it to x −3900 (+7.8 km²), left Tavernelle (184
-  buildings in its cluster, 57 inside, a house 2 m from the edge), Taponecco (115 buildings, none
-  inside) and Varano (112, none inside), 101, 104 and 176 m east of it, to Comano's part (#23), and
-  the SS 665, the SP22bis and the SP75's branch left across it and came back, the SS 665 1,865 m
-  out. Comano's part joined it (2026-12-08): the three villages play whole, with traffic, parking
-  and districts of their own (`map.map-test.ts`'s `VILLAGES`), and the roads cross the seam as
-  roads, the SS 665 (way 542096995, 1147454166 and 1147454170) three times, at y 15015, 15415 and
-  13605, with no cap on either side. Its west edge at x −13500 left Filetto 41 m west of it,
-  Mocrone's 102 buildings (55 inside) cut 1 m from it and Gigliana's SP33 out 2,732 m, to
-  Pontremoli's (#24), which joined it (2026-12-09): Filetto, Mocrone and Gigliana are districts of
-  their own, and the SP33's piece in Bagnone's part (way 43979562, 11 vertices) is whole now, 263.
-  Its north edge at y 26000 leaves paths out 4,421 m, to the Cisa's (#25), and two tracks ran out
-  across x −13500 at y 23770 and 25969 (`pnpm footprint-check bagnone`, [Adding a
-  part](#adding-a-part)). Along the ridge the mask follows OSM's regional border, so Emilia's 11.66
-  km² of the rectangle is terrain only, its cirque lakes (Sillara, I Lagoni, Lago Scuro, Lago del
+- **Bagnone's ridge edge leaves Emilia out.** Along the ridge the mask follows OSM's regional
+  border, so Emilia's part of the rectangle is terrain only, its cirque lakes (Sillara, I Lagoni, Lago Scuro, Lago del
   Bicchiere, Lago Guadine) among them.
 - **Comano's permanent edges cut Emilia-Romagna, and three roads leave through its network.** The
   mask follows OSM's regional border on the ridge, so Emilia's 46.2 km² of the rectangle are terrain
@@ -7189,7 +7158,7 @@ them and the lock goes into the part's PR ([Pinned inputs and CI](#pinned-inputs
 - **The Cisa's edges cut Emilia's farm tracks, and its west and south-west edges are temporary.**
   The mask follows the regional border with three kinds of bend (the part above), so what the
   runbook's footprint critic found there stays where no bend reaches it (`pnpm footprint-check
-  cisa`, 2026-12-10, [Adding a part](#adding-a-part)): 319 places and 7,783 buildings in OSM's
+  cisa`, [Adding a part](#adding-a-part)): 319 places and 7,783 buildings in OSM's
   extract, 9 places within 300 m of an edge and 2 clusters of 5 buildings or more (the Passo della
   Cisa's, 5 with 1 inside and 5 with none before the bends, wholly inside after them), 11 drivable
   roads that leave and come back and 62 paths, footways and steps that do, 4 roads and 1 path
@@ -7289,7 +7258,7 @@ them and the lock goes into the part's PR ([Pinned inputs and CI](#pinned-inputs
   of the 78 buildings within 150 m of the church, and took none of them at the 400 m cap; the HUD
   names the rest Ceserano by the nearest rim. With Fosdinovo's 24 discs at the 400 m cap, its part's
   settled buildings stood 80.8% in a disc; with the cap at 600 m and the sheds left out of the
-  count, 90.7% (2026-11-21, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
+  count, most of them ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
 - **The SP57's hairpin below Ponzanello is the steepest secondary road.** Way 706390974 climbs 16.7%
   over 4 m (the build's summary) and 15.9% over 8 m at (−10485, 217), within the 1.5 × 10% the fit
   may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `profiles.map-test.ts`), while

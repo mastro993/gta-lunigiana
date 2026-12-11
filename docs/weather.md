@@ -115,87 +115,14 @@ new map needs no weather data of its own.
   Lunigiana-only weather took the Lucido's axis (2.5 rad) by hand.
 - **A part moves it.** The place is fitted over every listed tile, so a part that joins the map
   moves it for the parts already there ([map.md](map.md#adding-a-part)), and
-  `REFERENCE_PLACE` follows the shipped map. Fivizzano's lower valleys (issue #17, its lowest ground
-  105 m against lucido's 147) took the floor from lucido's 230.3 m to 213.6 m and the downslope from
-  2.127 rad (toward the north-north-west) to 2.982 (toward the west). On lucido the low-ground fog,
-  the cloud base, the wind's growth with height and the audio's wind law came to count from 16.7 m
-  lower, and the night's breeze blows west rather than north-north-west (the day's east rather than
-  south-south-east). What follows the height above sea level, the air's temperature and the rain, is
-  as it was; the snow line moves only with the map's top, Fivizzano's 1856 m against lucido's 1799 m
-  ([The ground](#the-ground-wetness-snow-and-meltwater)): level ground at 1100 m holds snow 57.1
-  days a year rather than 56.7 (seed 1). Fosdinovo's part (issue #18) brought the Magra plain by
-  Sarzana, its lowest ground 18.1 m, and the low Bardine valley: the floor fell to 162.3 m and the
-  downslope turned to 2.918 rad (toward the west, 13° north of it rather than 9°). On lucido the
-  fog, the cloud base, the wind's growth and the audio's wind law came to count from 68.0 m under
-  its own floor (51.3 m under Fivizzano's 213.6). The map's top stays 1856 m, but the snow line's
-  floor, the lowest ground less 50 m, fell from 55 m to −32 m, so in a cold spell the line can come
-  down 87 m further, and has that much more to climb back: level ground at 1100 m holds snow 57.5
-  days a year rather than 57.1 (seed 1, 2026-11-07). Aulla's part (issue #19) brought the Magra's
-  and the lower Aulella's valley floors, which hold two thirds of the nodes now under the floor: the
-  floor fell to 98.4 m and the downslope turned to −3.130 rad (toward the west, 0.65° south of it).
-  On lucido the fog, the cloud base, the wind's growth and the audio's wind law came to count from
-  131.9 m under its own floor. The map's top stays 1856 m; its lowest listed node is now 12.9 m at
-  (−11968, −6040), on the Magra plain by Sarzana in the strip west of x −11500 that Aulla's grown
-  box adds to Fosdinovo's tiles, so the snow line's floor falls from −32 m to −37 m. Level ground at
-  1100 m holds snow 57.5 days a year, as before, and 123 at 1750 m (seed 1, 2026-11-18). Sarzana's
-  part (issue #20) brought the lower Val di Magra: its rectangle holds 2,008,211 (96.2 %) of the
-  2,086,527 nodes now under the floor, 821,462 of them on its plain at 2–10 m (39.4 % of them). The
-  floor fell to 18.5 m and the downslope turned to −2.911 rad (toward the west, 13.2° south of it;
-  over the map less the part's rectangle the fit is 99.9 m and −2.995). On lucido the fog and the
-  cloud base now count from 211.8 m under its own floor; the wind's growth and the audio's wind law
-  did too, until the user chose to count them from the sea (above). The map's top stays 1856 m; its
-  lowest listed node is now −11.0 m, the sea's floor in the Gulf of La Spezia in tile −12_−5, the
-  box's south-west corner outside the play area, so the snow line's floor falls from −37 m to −61 m.
-  Level ground at 1100 m holds snow 57.6 days a year rather than 57.5, and 123 at 1750 m (seed 1,
-  build b5513ccf5f74b243, 2026-11-21). Bagnone's part (issue #22) brought the valley up to the
-  Sillara ridge, all of it above the floor: its rectangle holds 7.32 of the 51.39 million nodes now
-  listed, none under 23.5 m, so the 5th percentile rose from 18.5 m to 23.5 m (2,567,654 nodes lie
-  under it, as 2,086,527 did under 18.5 m) and the plane turned from −2.911 to −2.519 rad: the
-  ground now falls south-west, 35.7° south of west, instead of 13.2°, the high ground the part adds
-  in the north tilting the plane toward the south. On lucido the fog and the cloud base now count
-  from 206.8 m under its own floor; the wind counts from the sea (above), so none of it moves. The
-  map's lowest listed node is still −11.0 m, so the snow line's floor stays −61 m. The map's top
-  goes from 1856 m to 1894.9 m, not in play: Bagnone's rectangle brought the box's edge north to y
-  26000, so the strip of Fivizzano's tiles beyond its rectangle's edge (y 13000…14000, outside the
-  play area) holds the terrain the sources give there instead of the edge's last row copied over it,
-  and tile 4_6's highest node is 1894.9 m at (8588, 13284), the summit of Monte La Nuda (OSM node
-  1780176158, ele 1895 m) in Emilia. The highest ground in play is 1858.8 m at (−5340, 22840) on
-  Bagnone's Monte Sillara (OSM's 1861 m), over Cima Belfiore's 1856.4 m. In autumn the season's line
-  comes down past the top a day earlier (1919 m at 07:00 on 31 October, 1885 m on 1 November, which
-  stood over the old top), and nothing else moves: level ground at 1100 m holds snow 57.6 days a
-  year and 123 at 1750 m, and 47.8 days of snowfall a year fall on the top (seed 1, 2026-12-08).
-  Comano's part (issue #23) brought the Apennine crest above Fivizzano and Bagnone: its 35 tiles
-  hold 8,750,000 of the 60,138,926 nodes then listed (51,388,926 before), none under 291.8 m, so
-  the 5th percentile rose from 23.5 to 27.8 m and the plane turned from −2.519 to −2.477 rad: the
-  ground still falls south-west, 38.1° south of west instead of 35.7°. On lucido the fog and the
-  cloud base now count from 202.5 m under its own floor; the wind counts from the sea (above), so
-  none of it moves. The map's lowest listed node is still −11.0 m, so the snow line's floor stays
-  −61 m. The map's top goes from 1894.9 m to 2018.3 m at (5244, 19000), the Alpe di Succiso in
-  Emilia-Romagna, not in play: the part's tiles reach it, 1.1 km beyond the regional border its
-  mask follows. The highest ground in play is 1900.1 m at (4496, 17720) on Comano's Monte Alto
-  (OSM's 1902 m), over Monte La Nuda's 1894.4 m, which plays since the part's 20 m bend, and Monte
-  Sillara's 1858.8 m. In autumn the season's line comes down past the new top at 09:00 on 28
-  October (2019.6 m at 08:00 that day, 1986.1 m at 08:00 on the 29th), 3 days and 17 hours before
-  it passed the old top, at 02:00 on 1 November, and the season's snow can lie on some face from 16
-  October to 9 May (21 October to 2 May under the 1856 m top before Bagnone's part). Level ground
-  at 1100 m holds snow 57.5 days a year (57.6 before) and 122.9 at 1750 m (123), and 52.0 days of
-  snowfall a year fall on the top (47.8 on 1894.9 m; seed 1, 2026-12-09).
-  Pontremoli's part (issue #24) brought the middle Magra: its tiles hold 9,466,025 of the nodes
-  listed (60,138,926 before it), and on its own the 5th percentile rose from 27.8 to 30.4 m and the
-  plane turned from −2.477 to −2.471 rad (38.4° south of west). The coast's part (issue #21) brought
-  the sea at 0 m and the plain at 0–5 m under Luni and Marinella: with it and Pontremoli's the 5th
-  percentile of the 75,419,076 listed nodes is 4.3 m (3.6 m with the coast's alone) and the plane
-  −2.458 rad, the ground still falling south-west, 39.2° south of west: the normals at the floor
-  warmed by 0.1–0.2 °C. The Cisa's part (issue #25) brought the upper Pontremolese and the source of
-  the Magra: its 55 tiles hold 11,708,451 nodes, and with Pontremoli's part but not the coast's the
-  5th percentile of the 82,608,226 listed nodes rose from 30.4 to 40.8 m and the plane turned from
-  −2.471 to −2.329 rad, 46.6° south of west (2026-12-10). With the three parts the 5th percentile of
-  the 88,422,351 listed nodes is 6.7 m and the plane −2.326 rad, 46.7° south of west (2026-12-10),
-  and on lucido the fog and the cloud base count from 223.6 m under its own floor (230.3 − 6.7). The
-  map's top (2018.3 m at (5244,
-  19000), in 2_9) does not move, so the snow on the top is as it was; the highest ground the Cisa's
-  part adds is 1851.4 m at (−10684, 26136), Monte Marmagna's summit, and the snowfall and snow-cover
-  days below were not measured again at the new floor.
+  `REFERENCE_PLACE` follows the shipped map. A part's low ground lowers the floor, and its high
+  ground tilts the plane toward it: the low-ground fog and the cloud base count from the floor,
+  while the wind's growth with height and the audio's wind law count from the sea (above), and the
+  air's temperature and the rain follow the height above sea level, so none of those three moves.
+  The snow line moves only with the map's top and with its floor, the lowest listed ground less 50 m
+  ([The ground](#the-ground-wetness-snow-and-meltwater)); the map's top may stand beyond the play
+  area, in the tiles past a mask. Fivizzano's lower valleys (issue #17), for one, took the floor
+  from lucido's 230.3 m to 213.6 m and turned the downslope from the north-north-west to the west.
 
 ## The sun and the moon
 
