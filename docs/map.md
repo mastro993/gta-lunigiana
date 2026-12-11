@@ -5783,7 +5783,8 @@ than failing ([Known data limitations](#known-data-limitations)). A coastal part
 from the isobaths `fetch-lig` writes (every Liguria part's fetch writes the file, empty inland), its
 beaches' material from Spiagge, and a coastal corner past Liguria's border needs its province's 10 m
 DTM in the manifest. A part that moves the box's edge makes the earlier parts' tiles there longer,
-so their ground is fetched again before its own (the same step). Pontremoli's (issue #24), for one,
+so their ground is fetched again before its own (the map-part skill's
+[grown-box.md](../.claude/skills/map-part/grown-box.md)). Pontremoli's (issue #24), for one,
 moved the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which
 `fetch-rt` had cut at x −23100, ran on to their own edge and took a strip of Liguria's ground.
 

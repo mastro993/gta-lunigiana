@@ -16,9 +16,9 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
 0. **Headroom.** Read the headroom line in the last map PR's body: `gh pr view <PR> --json body --jq .body`. If a figure is short of the [Headroom](../../../docs/standards/map.md#new-map-part-or-biome) rule, file an engine issue. Done when each figure meets the rule, or that issue's PR has landed.
 
 1. **Opening round.**
-   1. Read the part's issue with its comments: `gh issue view <N> --comments`.
-   2. Read each item against the decisions settled since the issue was written: [docs/standards/map.md](../../../docs/standards/map.md), [docs/adr/](../../../docs/adr/) and [docs/map.md](../../../docs/map.md). A part issue can predate a decision that overrides it.
-   3. Ask the user every open product question in one round, before the first fetch. Name each conflict step 1.2 found. Ask whether to run `pnpm pin-raw` once the part's inputs are final: the answer is map-change's step 3 answer, for each `pnpm pin-raw` of the part. If the part needs a tool that is missing, name the issue that adds it and ask before you build it. Done when the user has answered every question.
+   1. Read the part's issue with its comments: `gh issue view <N> --comments`. Done when you have read the body and every comment.
+   2. Read each item against the decisions settled since the issue was written: [docs/standards/map.md](../../../docs/standards/map.md), [docs/adr/](../../../docs/adr/) and [docs/map.md](../../../docs/map.md). A part issue can predate a decision that overrides it. Done when each item is marked as standing or as overridden, with the decision that overrides it.
+   3. Ask the user every open product question in one round, before the first fetch. Name each conflict step 1.2 found. Ask whether to run `pnpm pin-raw` once the part's inputs are final ([Raw inputs](../../../docs/standards/map.md#every-map-change)). If the part needs a tool that is missing, name the issue that adds it and ask before you build it. Done when the user has answered every question.
    4. Keep the before, as map-change's step 2 says, before step 2.1 edits `PARTS`. Done when that step is done.
    5. Shoot the before at each seam the issue draws and at the issue's spots, on the dev server, as [playtest.md](../../../docs/standards/playtest.md) says: `pnpm playtest shots <url> .research/<part>/shots-before <name>:<x>,<y> … map`. Done when the folder holds a shot of each spot and of the full map.
 
@@ -33,7 +33,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
    3. Before the part's first `fetch-rt`, run `pnpm pick-lidar <part> --lots <lots> --write`, with the lots in the order the part's issue gives. Done when it reports the holes left for the terrain chain.
    4. Write the manifest's other lists by hand, `dtm10`, `ctr2009`, `ctr10k` and `dbt2k`, each by its rule in [Adding a part](../../../docs/map.md#adding-a-part). Done when each list holds what its rule names.
    5. Check each source's licence against [Data sources and requests](../../../docs/standards/map.md#data-sources-and-requests). Done when each source is accepted, or the user has answered for it.
-   6. If the part grows the region's box, fetch the earlier parts' grown tiles first, as [grown-box.md](grown-box.md) says.
+   6. If the part grows the region's box, fetch the earlier parts' grown tiles first, as [grown-box.md](grown-box.md) says. Done when each earlier part's `fetch-lig` and `fetch-rt` have exited 0, or the box does not grow.
    7. Fetch the part's inputs in the order [Adding a part](../../../docs/map.md#adding-a-part) gives and explains: `pnpm fetch-lig <part>` when its tiles hold Liguria's ground, then `pnpm fetch-osm <part>`, then `pnpm fetch-rt <part>`. Done when each has exited 0.
    8. Run `pnpm coverage <part>`. Done when it writes `.research/<part>/coverage.md`, the PR's table.
 
@@ -58,7 +58,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
 9. **Docs.** Write the docs once, against the part's last build: its region, sources and rules in [docs/map.md](../../../docs/map.md), the README's coverage, and each new source's credits as [Records and credits](../../../docs/standards/map.md#data-sources-and-requests) says, each figure as [Figures](../../../docs/standards/map.md#every-map-change) says. List each known limit as [Map checks for a part](../../../docs/standards/map.md#map-checks-for-a-part) says. Done when `pnpm test` passes its link check, and `git grep` finds each name you changed only in its new sense.
 
 10. **PR.**
-    1. Bring the branch up to `origin/main`: rebase it before its first push, and merge `origin/main` into it after.
+    1. Bring the branch up to `origin/main`: rebase it before its first push, and merge `origin/main` into it after. Done when `git rev-list --count HEAD..origin/main` prints 0 after `git fetch origin`.
     2. Run map-change's step 9: pin the inputs as the user agreed in step 1.3, and fill in the headroom line. Done as that step says.
     3. When the user asks for the PR, open it from `.github/pull_request_template.md` with what the [PR](../../../docs/standards/map.md#new-map-part-or-biome) rule lists. Done when the body holds each item of the rule.
     4. Read the Pullfrog bot's review on the PR, and fix each finding that holds. Done when CI is green and each finding that holds is fixed.
