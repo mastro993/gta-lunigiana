@@ -540,8 +540,8 @@ The population's tables are static data too, pure functions of the map shared by
 residents within 60 m of each walk edge and the walk edges people live along (`residentsAlong`,
 `peopledIndex` in `src/sim/population/density.ts`), each edge's sum **worked out when read** on its
 first use from the buildings of the tiles round it and kept in a memo per edge (the file still
-holds them, `MAP.derived.residents`, which the build bakes and `worked-out.map-test.ts` proves
-equal, to the bit, to what the game works out); a parked car's rest is worked out the same way
+holds them, `MAP.derived.residents`, which the build bakes through the same code, so
+`bake.map-test.ts` proves them equal, to the bit, to what the game works out); a parked car's rest is worked out the same way
 where the car is parked (`restOn` in `src/sim/parking.ts`, called by `parkedOn`); the 10,539 farms in a 64 m grid (2,434
 on lucido alone; `farmsNear` in `src/sim/population/farms.ts`), indexed on first use from the farms
 and their centres the map file holds (`MAP.farms`, `MAP.derived.farms`), which `setup` makes
@@ -3287,10 +3287,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     `graph.map-test.ts`: `graph.edgesAt` lists each edge at both its ends in edge order, for the
     nodes within 1.5 km of Monzone station and for every node (the map has no self-loop to list
     twice).
-    `src/sim/population/__tests__/worked-out.test.ts`: the parked rests within 300 m of the start
-    and the residents of the walk edges within 150 m equal what `restOn` and `residentsAlong` work
-    out, to the bit (`worked-out.map-test.ts`: every spot and every walk edge, deleted with the
-    sections it compares).
+    `src/sim/population/__tests__/worked-out.test.ts`: the residents of the walk edges within 150 m
+    of the start equal what `residentsAlong` works out, to the bit, and an edge nobody walks has none
+    (the parked rests and the rest of the residents are `bake.map-test.ts`'s: the bake goes through
+    `restOn` and `sumAround`).
     `src/sim/population/__tests__/density.test.ts` and `farms.test.ts`: round Monzone station (625
     points every 50 m and 2,401 every 25 m, out to 600 m, across the x = 0 and y = 0 seams), the
     residents round a point, the farms' ground checks, the buildings near a point, the farms'
