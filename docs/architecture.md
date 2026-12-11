@@ -669,7 +669,8 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 With the map in tiles (production build served by `vite preview`, headless Chrome on an M-series
-Mac, 1280×720, `?seed=7`, `pnpm playtest heap`, three runs each: the first row the merged map with the
+Mac, 1280×720, `?seed=7`, the bot's heap mode with the cache on (since replaced by `pnpm perf
+--desktop`, which turns it off), three runs each: the first row the merged map with the
 coast's, Pontremoli's and the Cisa's parts (build de4352c9e5564637, 2026-12-10, load average 3–5 from
 a map build beside it) at `?seed=1`, standing at Pontremoli (`--at=-19758,23938`) 211 MB, at Montelungo
 (`--at=-17750,31703`) 181 MB, at the Passo della Cisa (`--at=-16117,34427`) 165–166 MB and at Marinella
@@ -917,6 +918,40 @@ Cisa 165–166 MB and at Marinella 159–162 MB (three runs each, a production b
 on in a copy of `main.ts`, load average 3–5; the slowest and p99 frame 16.8 ms in every run): 7–8 MB
 over the coast's and Pontremoli's parts' 172–173 MB at the start, and 23 MB under the 234 MB
 Pontremoli's town read on the Cisa's part's own build.
+
+### Start-up budgets
+
+A cold start has a ceiling for each number a player feels, so that a map part or a feature cannot
+make the game heavier unnoticed. `pnpm perf <url>` (`src/tools/playtest-perf.ts`, run by the
+playtest bot, [docs/standards/playtest.md](standards/playtest.md)) loads the page with the cache
+off as one of two profiles, reports one JSON line and exits 1 when a number breaks its budget:
+
+| Number | Phone | Desktop |
+|---|---|---|
+| first frame (the card's "Press any key") | 6 s | 0.9 s |
+| MB over the wire before it | 8.5 MB | 8.5 MB |
+| longest task before it | 200 ms | — |
+| 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
+| JS heap after GC | 245 MB | 245 MB |
+
+The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse's mobile run), 1.5
+MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
+desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
+player stands still at the spawn: a real phone is the only check of the frame rate while driving
+(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is today's
+8.0 MB with room for one more part; a frame is due every 16.7 ms at 60 Hz, and the page should never
+freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
+response ended before the first frame (Resource Timing's `transferSize`, headers included).
+
+Main fails the phone's first frame and longest task (production build served by `vite preview`,
+headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
+work on the machine): first frame 9.87–10.18 s, 8.0 MB, longest task 691–713 ms, p95 16.8 ms, heap
+182–183 MB. The live site, under the same profile earlier that day, read 9.2–9.4 s,
+8.0 MB and 597–619 ms: about 5.3 s of the first frame is the download, at 1.5 MB/s, and 2.5 s the
+tasks over 50 ms, the map's decode on the main thread. On the desktop profile the same build read
+2.03–4.85 s (with the cache on, 1.3–1.7 s) under that load, so its first frame's budget is only
+meaningful under a load average below about 5, as the earlier rows above were measured; its
+bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176 tracks the fixes.
 
 ## Host loop
 
@@ -1949,7 +1984,7 @@ only its road, under its house. Where each mouth is and what stands there is dec
 - **Measured** (2026-11-06, Node and headless Chrome on an M-series Mac under other work, dev
   build, `?seed=7`): the chunks within 200 m of the SR445's tunnel build in 0.66–0.68 ms each on
   average (44 chunks, the median of five builds, two runs), those by Monzone station 0.59–0.60 ms
-  (46); standing by its east mouth (`pnpm playtest heap --at=-2228,4365`, two runs) the first frame
+  (46); standing by its east mouth (the bot's heap mode, now `pnpm perf --desktop --at=-2228,4365`, two runs) the first frame
   came at 0.47–0.73 s, the slowest frame was 16.8 ms and the heap after GC 151 MB, and a 40 m/s
   drive through it (`pnpm playtest drive --route=-2185,4334,…,-2453,4487`, 309 m along the SR445)
   had no frame over 16.8 ms, at most 4 tiles in memory and 157 MB at its end. By Pieve San

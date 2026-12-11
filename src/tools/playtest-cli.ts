@@ -3,11 +3,13 @@
 // src/tools/playtest.ts runs.
 import { parseArgs } from "node:util"
 
+import type { Profile } from "./playtest-perf.ts"
+
 /** What the CLI prints after a bad line's error. */
 export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-       node src/tools/playtest.ts heap <url> [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]
+       node src/tools/playtest.ts perf <url> [--desktop] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
-shots and drive need a dev build (pnpm exec vite: window.gta); heap works on dev and production builds`
+shots, drive and perf --at need a dev build (pnpm exec vite: window.gta); perf works on dev and production builds`
 
 /** A place to shoot: x east and y north in map metres, at `zoom` texels per metre when set; or the full map. */
 export type Spot =
@@ -33,9 +35,11 @@ export type Command =
       readonly date?: Day
     }
   | {
-      readonly command: "heap"
+      readonly command: "perf"
       readonly url: string
       readonly port: number
+      /** The device the cold start is measured as: the phone unless --desktop. */
+      readonly profile: Profile
       readonly seconds: number
       /** Unset: where the game starts the player. */
       readonly at?: { readonly x: number; readonly y: number }
@@ -109,6 +113,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       route: { type: "string" },
       date: { type: "string" },
       at: { type: "string" },
+      desktop: { type: "boolean" },
     },
   })
   const port = positive(values.port, 9333, "--port")
@@ -127,7 +132,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
     }
   }
-  if (command === "heap" && url !== undefined && rest.length === 0) {
+  if (command === "perf" && url !== undefined && rest.length === 0) {
     const at = values.at?.split(",").map((v) => (v.trim() === "" ? Number.NaN : Number(v)))
     if (at !== undefined && (at.length !== 2 || !at.every(Number.isFinite)))
       throw new Error(`bad --at "${values.at}": want x,y`)
@@ -135,6 +140,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       command,
       url,
       port,
+      profile: values.desktop === true ? "desktop" : "phone",
       seconds: positive(values.seconds, 10, "--seconds"),
       ...(at === undefined ? {} : { at: { x: at[0]!, y: at[1]! } }),
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),

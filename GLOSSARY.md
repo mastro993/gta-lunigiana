@@ -407,3 +407,13 @@ A paved traffic edge within 100 m of farmland, an orchard, a vineyard or an oliv
 **Bus stop**:
 An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.
 _Avoid_: Stop (a level crossing's stop line, a train's station stop)
+
+## Performance
+
+**Start-up budget**:
+The ceiling a cold start's number must stay within on a profile (the first frame, the MB downloaded and the longest task before it, the 95th-percentile frame after it, the JS heap after GC); `pnpm perf` fails when one is broken.
+_Avoid_: target (where a fix aims, below the budget), limit, threshold
+
+**Phone profile**:
+The device `pnpm perf` measures a cold start as by default: the CPU slowed 4×, 1.5 MB/s down at a 100 ms round trip, an 844×390 screen at a pixel ratio of 3, with touch. It never slows the GPU.
+_Avoid_: mobile mode (the game's touch layout, on any device with a coarse pointer), low-end device
