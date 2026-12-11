@@ -7,10 +7,12 @@ never compares a change's map with the map before it, so these runs are yours.
 
 ## Every map change
 
-- Run `pnpm map` twice: the two print the same build hash, and the gunzipped files are
-  byte-identical (`for f in src/sim/map/monzone.bin src/sim/map/monzone/*.bin; do gunzip -c $f;
-  done | shasum`). Keep the build before (`cp -R src/sim/map/monzone.bin src/sim/map/monzone
-  /tmp/before/`): `pnpm map-diff /tmp/before/monzone.bin src/sim/map/monzone.bin` says what a change
+- Run `pnpm map` once. CI builds the maps on x64 and again on arm64 (the `reproducible` job),
+  and its `check` job compares the two builds' hashes. Build twice locally only for a change to
+  ordering: a `Map` or `Set` walk, a sort's ties, parallel work. Then the two builds print the same
+  build hash, and the gunzipped files are byte-identical (`for f in src/sim/map/monzone.bin
+  src/sim/map/monzone/*.bin; do gunzip -c $f; done | shasum`). Keep the build before (`cp -R
+  src/sim/map/monzone.bin src/sim/map/monzone /tmp/before/`): `pnpm map-diff /tmp/before/monzone.bin src/sim/map/monzone.bin` says what a change
   moved. When a change may move only some categories, name them: `pnpm map-diff … --except trees`
   still prints the trees' differences but exits 0 only when nothing else differs (a reorder of the
   walls or the trees counts as a difference: the physics resolves contacts in wall order). It

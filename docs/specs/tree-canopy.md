@@ -267,8 +267,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 
 ## Acceptance
 
-- `pnpm map` twice gives the same hash on every map. `pnpm map-diff <before> <after> --except
-  trees,spawns,graph` exits 0, and the PR names the spawn spots, parked spots and dead ends that
+- CI's x64 and arm64 builds give the same hash on every map. `pnpm map-diff <before> <after>
+  --except trees,spawns,graph` exits 0, and the PR names the spawn spots, parked spots and dead ends that
   moved to keep clear of the new trunks.
 - `pnpm test:map`: no tree stands where the canopy at its point is under 3 m, but an olive in a
   grove; every treetop has a tree within 4 m, or within 6 m a higher treetop or one as high with a
