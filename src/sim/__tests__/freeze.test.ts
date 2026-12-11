@@ -41,9 +41,10 @@ import {
 } from "../testing.ts"
 
 const START = MAP.spawns.player
+/** How far from `a` along either axis `b` lies, m. */
+const apart = (a: Vec2.Vec2, b: Vec2.Vec2) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 /** How far `p` is from the start along its farther axis, m. */
-const off = (p: { readonly x: number; readonly y: number }) =>
-  Math.max(Math.abs(p.x - START.x), Math.abs(p.y - START.y))
+const off = (p: Vec2.Vec2) => apart(p, START)
 /** The parked spot farthest from the start, found by geometry so the test survives a map rebuild: its tiles lie off the start's. */
 const FAR_SPOT = MAP.spawns.parked.reduce((a, b) => (off(b) > off(a) ? b : a))
 const AWAY = { x: FAR_SPOT.x, y: FAR_SPOT.y, angle: FAR_SPOT.angle }
@@ -130,31 +131,59 @@ test("freeze: cars past FROZEN_BEYOND keep their state bit for bit and read no t
 })
 
 // Review of #64: CrashDamage abandoned every destroyed traffic car, and its fleeing driver read the walls there, frozen or not.
-test("a traffic wreck beyond reach is abandoned only once the player comes within reach: no tile read there before", () => {
+/** The people fleeing within 15 m of the wreck. */
+const fleeing = (game: ReturnType<typeof start>) =>
+  game.world().peds.filter((p) => p.mood === "flee" && Ops.hypot(p.x - AWAY.x, p.y - AWAY.y) < 15)
+
+/**
+ * A traffic wreck at `AWAY`, frozen with no tile read there, then the player jumps to `player`, the host holding only that
+ * square's tiles for two steps: the wreck and the drivers fleeing it after each.
+ */
+const wreckSeenFrom = (player: typeof AWAY) => {
   const game = start([], [{ ...START }, { traffic: [battistiTraffic(0xd4a85e, AWAY)] }])
   const wreck = () => game.world().vehicles.find((v) => off(v) > FROZEN_BEYOND)
-  const near = tilesOver(
-    START.x - STEP_REACH,
-    START.y - STEP_REACH,
-    START.x + STEP_REACH,
-    START.y + STEP_REACH,
-  )
-  try {
-    for (const key of near) provideTile(tileFromDisk(key))
+  const square = (at: Vec2.Vec2) =>
+    tilesOver(at.x - STEP_REACH, at.y - STEP_REACH, at.x + STEP_REACH, at.y + STEP_REACH)
+  const hold = (kept: ReadonlyArray<string>) => {
+    for (const key of kept) provideTile(tileFromDisk(key))
     setTileSource(undefined)
-    for (const { i, j } of MAP.tiles) if (!near.includes(tileKey(i, j))) dropTile(tileKey(i, j))
+    for (const { i, j } of MAP.tiles) if (!kept.includes(tileKey(i, j))) dropTile(tileKey(i, j))
+  }
+  try {
+    hold(square(START))
     assert.ok(game.runtime.tick(wear(1)).ok)
     game.run(10)
     assert.equal(wreck()?.traffic, true, "frozen, still traffic")
   } finally {
     setTileSource(tileFromDisk)
   }
-  // Close enough that the fleeing driver, a person, is not left behind by the jump (`PEOPLE_BEYOND`).
-  game.runtime.send(SetPlayer, CLOSE)
-  game.run(2)
-  assert.equal(wreck()?.traffic, false, "abandoned")
-  assert.ok(
-    game.world().peds.some((p) => p.mood === "flee" && Ops.hypot(p.x - AWAY.x, p.y - AWAY.y) < 15),
+  const drivers: number[] = []
+  try {
+    hold(square(player))
+    game.runtime.send(SetPlayer, player)
+    for (let step = 0; step < 2; step++) {
+      game.run(1)
+      drivers.push(fleeing(game).length)
+    }
+  } finally {
+    setTileSource(tileFromDisk)
+  }
+  return { abandoned: wreck()?.traffic === false, drivers }
+}
+
+// A driver spawned beyond `PEOPLE_BEYOND` would be left behind a step later, after `Pedestrians` has moved him and
+// (reaching his lane's end) read the map up to 720 m out (`nextWalkEdge`), past the 600 m held (`STEP_REACH`).
+test("a traffic wreck beyond reach is abandoned once the player comes within reach, its driver fleeing only within PEOPLE_BEYOND", () => {
+  assert.ok(apart(WITHIN, AWAY) > PEOPLE_BEYOND && apart(CLOSE, AWAY) <= PEOPLE_BEYOND)
+  const near = wreckSeenFrom(CLOSE)
+  assert.ok(near.abandoned, "abandoned")
+  assert.deepEqual(near.drivers, [1, 1], "its driver flees")
+  const far = wreckSeenFrom(WITHIN)
+  assert.ok(far.abandoned, "abandoned")
+  assert.deepEqual(
+    far.drivers,
+    [0, 0],
+    "with no driver, whom the jump would leave behind a step on",
   )
 })
 
@@ -188,8 +217,6 @@ test("a jump: the people and animals left beyond reach go at once, and nothing r
   }
 })
 
-/** How far from `a` along either axis `b` lies, m. */
-const apart = (a: Vec2.Vec2, b: Vec2.Vec2) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 /** The end of `edge` a walker leaves it by going `forward` or back. */
 const endOf = (edge: number, forward: boolean) => (forward ? graph.edgeB(edge) : graph.edgeA(edge))
 
