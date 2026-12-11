@@ -14,6 +14,7 @@ import { resting } from "../chassis.ts"
 import { staticGrid } from "../collide.ts"
 import { mix } from "../hash.ts"
 import { ANCHOR, MAP, type ParkedSpot, type Rest } from "../map/index.ts"
+import { standsLevel } from "../map/parked-spots.ts"
 import { restOn } from "../parking.ts"
 import { roadOf, trafficIndex } from "../route.ts"
 import { type DamageValue, Game, Parked, type PoseValue } from "../schema.ts"
@@ -51,22 +52,13 @@ const CARABINIERI_BLUE = 0x1d2b4f
 
 const SPOTS = MAP.spawns.parked
 /** Whether `model` stands level enough on `spot` to park there (the build baked a bit per model: src/sim/parking.ts, which `restOn` agrees with). */
-const level = (model: VehicleModel, spot: ParkedSpot): boolean => spot.rest[model] !== undefined
+const level = (model: VehicleModel, spot: ParkedSpot): boolean => standsLevel(spot, model)
 /** The kerbs a marble truck parks by: the main roads with parked spots (spawns.ts parks none by a motorway or trunk road). */
 const TRUCK_KERBS: ReadonlySet<string> = new Set(["primary", "secondary", "tertiary"])
 const onMainRoad = (s: Vec2.Vec2) => TRUCK_KERBS.has(roadOf(trafficIndex.nearest(s.x, s.y)).cls)
 
-const police = MAP.spawns.police
-/** The two spots nearest the Carabinieri station the build chose where a Carabinieri car stands level: theirs, never a civilian's. */
-export const CARABINIERI: ReadonlyArray<number> =
-  police === undefined
-    ? []
-    : SPOTS.flatMap((s, i) => (level("panda", s) && level("carabinieri", s) ? [i] : []))
-        .sort(
-          (a, b) =>
-            Vec2.distanceSquared(SPOTS[a]!, police) - Vec2.distanceSquared(SPOTS[b]!, police),
-        )
-        .slice(0, 2)
+/** The two spots nearest the Carabinieri station the build chose (`MAP.spawns.carabinieri`) where a Carabinieri car stands level: theirs, never a civilian's. */
+export const CARABINIERI: ReadonlyArray<number> = MAP.spawns.carabinieri.map((c) => c.spot)
 
 const START_CAR_REACH = 25
 const START_CAR =
@@ -132,8 +124,9 @@ const atRest = (model: VehicleModel, color: number, spot: ParkedSpot, [z, pitch,
   parkedCar(model, color, { x: spot.x, y: spot.y, angle: spot.angle }, resting(z, pitch, roll))
 /** A Carabinieri car at rest on spot `index`, as the build baked it (the station's ground is not in memory wherever the player is): no `Parked`, so it stays wherever the player goes. */
 export const carabinieriOn = (index: number) => {
-  const spot = SPOTS[index]!
-  return atRest("carabinieri", CARABINIERI_BLUE, spot, spot.rest.carabinieri!)
+  const baked = MAP.spawns.carabinieri.find((c) => c.spot === index)
+  if (baked === undefined) throw new Error(`parked spot ${index} is not the Carabinieri's`)
+  return atRest("carabinieri", CARABINIERI_BLUE, SPOTS[index]!, baked.rest)
 }
 /** `car` at rest on spot `index`, the spot's (`Parked`), settled on the ground there (`restOn`: the tiles round the player are in memory). */
 export const parkedOn = (index: number, car: ParkedLook) => {

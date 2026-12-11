@@ -14,6 +14,7 @@ import {
   offWall,
   openGround,
   pasture,
+  readyPastures,
   RURAL,
   RURAL_REACH,
 } from "../population/farms.ts"
@@ -157,7 +158,7 @@ const dogSpot = (
   at: Vec2.Vec2,
   band: readonly [number, number],
 ): Vec2.Vec2 | undefined => {
-  // A farm off the play area (one an L's notch leaves) has its building on a tile off the list.
+  // A farm off the play area (one in an L's notch) keeps no animal: they stay in the play area.
   const out = farmsNear(at.x, at.y, ANIMALS.dog.reach).filter(
     (f) => inPlay(f.x, f.y) && !within(at, f, band[0]),
   )
@@ -328,8 +329,8 @@ export const PopulateAnimals = Game.System(
 
 /**
  * Setup: the animals `PopulateAnimals` keeps around the player's start, put there at once from `FILL_NEAR` m of the player to
- * the edge of its spawn bands, so the player meets them from the first frame. It also builds the farm list (about 0.1 s) behind
- * the title card rather than in play.
+ * the edge of its spawn bands, so the player meets them from the first frame. It also builds the pastures' road index (every
+ * road outside a tunnel, about 50 ms on the whole map) behind the title card rather than in play, whatever the start.
  */
 export const FillAnimals = Game.System(
   "Lunigiana/FillAnimals",
@@ -346,6 +347,7 @@ export const FillAnimals = Game.System(
     const at = found.value.data.pose.get()
     const random = Random.draw(resources.rng)
     const now = resources.time.get().step
+    readyPastures()
     const want = wanted(at)
     const cats: readonly [number, number] = [FILL_NEAR, SPAWN.cat[1]],
       farms: readonly [number, number] = [FILL_NEAR, SPAWN.farm[1]]

@@ -31,15 +31,14 @@ const line = (n: number, x: number, y: number, step: number) =>
 /**
  * The map with a synthetic part beyond its south-west corner: the box and the heightmap grown
  * `GROW` west and south (its tiles not listed, a notch, so the anchor and every tile stay), 40
- * parked spots, 20 farms and 3 bells listed before the map's own, and a road of 30 edges after
- * them, a traffic and a walk edge each.
+ * parked spots and 3 bells listed before the map's own, and a road of 30 edges after them, a
+ * traffic and a walk edge each. Its farms would lie in its own tiles, which are not listed.
  */
 export const farPart = (map: MonzoneMap): Partial<MonzoneMap> => {
   const { minX, minY, maxX, maxY } = map.bounds,
     { cell, cols, rows, x0, y0, ax = x0, ay = y0 } = map.heightmap,
     far = { x: minX - GROW.x + 500, y: minY - GROW.y + 500 }
   const spots = line(40, far.x, far.y, 23).map((at) => ({ ...map.spawns.parked[0]!, ...at }))
-  const farms = line(20, far.x + 300, far.y, 41)
   const bells = line(3, far.x, far.y + 400, 300).map((at, k) => ({
     ...map.derived.bells[0]!,
     ...at,
@@ -61,7 +60,6 @@ export const farPart = (map: MonzoneMap): Partial<MonzoneMap> => {
       ay,
     },
     spawns: { ...map.spawns, parked: [...spots, ...map.spawns.parked], police: undefined },
-    farms: [...farms.map(() => ({ building: 0, rural: true, pen: false })), ...map.farms],
     graph: {
       xy: [...map.graph.xy, ...nodes.flatMap(({ x, y }) => [x, y])],
       edges: [...map.graph.edges, ...added.flatMap((_, k) => [first + k, first + k + 1, 0])],
@@ -79,8 +77,6 @@ export const farPart = (map: MonzoneMap): Partial<MonzoneMap> => {
     derived: {
       ...map.derived,
       bells: [...bells, ...map.derived.bells],
-      residents: [...map.derived.residents, ...added.map(() => 0)],
-      farms: [...farms.flatMap(({ x, y }) => [x, y]), ...map.derived.farms],
     },
   }
 }

@@ -23,7 +23,7 @@ import {
   type Vector3,
 } from "three"
 
-import { tileVectors } from "../sim/map/tiles.ts"
+import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
 import { chunkTiles } from "./chunk-tiles.ts"
 import {
   CHUNKS,
@@ -205,7 +205,7 @@ export class World {
     const t = this.tileIndex(key)
     if (this.trees[t] !== undefined) return
     this.trees[t] = bucketTileTrees(key)
-    this.pieces.provide(t, tileVectors(key))
+    this.pieces.provide(t, tileVectors(key), tileLamps(key))
   }
 
   /**

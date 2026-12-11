@@ -1,7 +1,7 @@
 // A parked spot's car is its place's, not its index's (issue #7): Lunigiana with its parked spots
 // listed twice, first all but the first, each one index down (a spot dropped before it), then all of
 // them again, each `own` - 1 up (every other spot added before it), and without its Carabinieri
-// station, whose two nearest spots (0 and 1 on the map) would claim one listing of a spot and not
+// station and cars, whose two spots (0 and 1 on the map) would claim one listing of a spot and not
 // the other.
 import assert from "node:assert/strict"
 import { test } from "node:test"
@@ -13,7 +13,12 @@ editMap((map) => {
   const spots = map.spawns.parked
   own = spots.length
   return {
-    spawns: { ...map.spawns, parked: [...spots.slice(1), ...spots], police: undefined },
+    spawns: {
+      ...map.spawns,
+      parked: [...spots.slice(1), ...spots],
+      carabinieri: [],
+      police: undefined,
+    },
   }
 })
 const { MAP } = await import("../map/index.ts")

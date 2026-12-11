@@ -10,7 +10,7 @@ import { liftPieces } from "../lifts.ts"
 import { roadPieces, waterPiece } from "../lines.ts"
 import type { Pieces } from "../pieces.ts"
 import { railPieces } from "../rail.ts"
-import { lampPieces } from "../sky/lamps.ts"
+import { lampPiece, streetLampOf } from "../sky/lamps.ts"
 import { stationPieces } from "../stations.ts"
 import { type Vectors, vectorsAround } from "../testing.ts"
 
@@ -23,6 +23,7 @@ export const wholeVectors = (): Vectors => {
     )
   for (const layer of ["roads", "buildings", "water"] as const)
     assert.equal(vectors[layer].ids.length, MAP.vectors.counts[layer], `every one of the ${layer}`)
+  vectors.lamps.ids.forEach((id, k) => assert.equal(id, k, `lamp ${k} is in a tile`))
   return vectors
 }
 
@@ -35,7 +36,7 @@ export const linesOf = ({ roads, water }: Vectors): Array<Piece> => [
 /**
  * Every piece of `vectors` (all of the map's, or all of them round a spot) in the whole map's draw order, as a whole-map
  * build makes them: the buildings, each road's ribbons and deck or bore, the rivers, then the railway (its crossings laid over
- * every road ribbon of `vectors`), the stations, the lamps and the lifts (the order of `Pieces`' global pieces).
+ * every road ribbon of `vectors`), the stations, the lifts and the lamps (`vectors.lamps`, after the global pieces).
  */
 export const wholeBuild = (vectors: Vectors): Array<Piece> => {
   const lines = linesOf(vectors)
@@ -44,8 +45,8 @@ export const wholeBuild = (vectors: Vectors): Array<Piece> => {
     ...lines,
     ...railPieces(() => lines),
     ...stationPieces(),
-    ...lampPieces(),
     ...liftPieces(),
+    ...vectors.lamps.items.map((lamp) => lampPiece(streetLampOf(lamp))),
   ]
 }
 

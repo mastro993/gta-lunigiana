@@ -134,7 +134,7 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
     ["walls", (m) => m.walls, [...WALL_KINDS, "levels", "reach", "lattice", "counts"]],
     ["coarse", (m) => m.coarse, ["cell", "cols", "rows", "x0", "y0", "heights", "cover"]],
     ["railway", (m) => m.railway, RAILWAY_PARTS],
-    ["spawns", (m) => m.spawns, ["player", "parked", "police"]],
+    ["spawns", (m) => m.spawns, ["player", "parked", "police", "carabinieri"]],
     ["place", (m) => m.place, ["floor", "downslope"]],
   ]
 
@@ -364,6 +364,13 @@ const bakedParts = (
   }
 }
 
+/** The Carabinieri's cars' parking with each spot resolved to its pose and level, so a renumbered spot is no difference. */
+const carabinieri = (m: MonzoneMap) =>
+  m.spawns.carabinieri.map(({ spot, rest }) => ({
+    ...at(m.spawns.parked, spot, "parked spot"),
+    rest,
+  }))
+
 /** The name, origin, metres per degree, bounds and place. */
 const diffTop = (a: MonzoneMap, b: MonzoneMap): Array<string> => [
   ...(a.name === b.name ? [] : [`name: ${a.name} -> ${b.name}`]),
@@ -455,7 +462,10 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
       lines: [
         ...(player.length > 0 ? [`player: ${player.join(", ")}`] : []),
         ...(police.length > 0 ? [`police: ${police.join(", ")}`] : []),
-        ...partLines([["parked", bagLine(a.spawns.parked, b.spawns.parked)[0]]]),
+        ...partLines([
+          ["parked", bagLine(a.spawns.parked, b.spawns.parked)[0]],
+          ["carabinieri", bagLine(carabinieri(a), carabinieri(b))[0]],
+        ]),
       ],
     },
     {

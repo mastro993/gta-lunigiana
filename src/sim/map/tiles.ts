@@ -165,6 +165,12 @@ export const tileTrees = (
   return { trees, ids }
 }
 
+/** Host only: the lamps of tile `key` in memory, each with its index in the whole map's list, for the renderer to make pieces of. */
+export const tileLamps = (key: string): TileData["lamps"] => {
+  const [i, j] = key.split("_").map(Number)
+  return tileAt(i!, j!).data.lamps
+}
+
 /** Host only: the vectors of tile `key` in memory (`TileVectors`), for the renderer to draw. */
 export const tileVectors = (key: string): TileVectors => {
   const [i, j] = key.split("_").map(Number)

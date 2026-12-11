@@ -20,15 +20,15 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
   (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 6 as one of 7. A
+  version before that: no build of it is left to compare. Today it reads version 7 as one of 8. A
   change to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or
   removed) is such a change, since a build before it would be read wrong; a change to which entries
   the bake gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
-  #111's seventh question). The parked spots, the farms and the lamps travel field by field in the
-  global file's sections, so a field added to one is such a change too: it fails to compile until
-  `PARKED_FIELDS`, `FARM_FLAGS` or `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it
-  its place, and the build throws on a parked spot with a key `PARKED_FIELDS` lacks, which the file
-  would drop.
+  #111's seventh question). The parked spots travel field by field in the global file's sections,
+  the farms and the lamps in the tiles', so a field added to one is such a change too: it fails to
+  compile until `PARKED_FIELDS`, `FARM_FLAGS` or `LAMP_WORDS` in
+  `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on a parked spot
+  with a key `PARKED_FIELDS` lacks, which the file would drop.
 - **Pinned positions**: a rebuilt map shifts pinned positions: test coordinates, bot waypoints and
   screenshot spots. Find them again by geometry. A test reads what a new part changes (the tiles,
   the box, the outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out)
@@ -280,7 +280,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   farther south or west reorders the houses a cat picks from and the walls a body meets, and a
   seeded game round the earlier parts plays out anew ([Where state
   lives](../architecture.md#where-state-lives)). `x3-region.map-test.ts` checks the terrain, the
-  land cover, and the lamps, water beds and parked spots' rests on the 3x test region against
+  land cover, and the lamps, water beds and parked spots' levels on the 3x test region against
   lucido alone (`lunigiana-lucido`, as the shipped map is no longer lucido). The grown box alone
   does change the place, the catchments, the tiles' `zmin` and `zmax`, the walls near the old edge,
   the buildings, areas and farms across it, and the residents of the walk edges near it ([Adding a
@@ -288,7 +288,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
 - A part's own data moves more, near it, since roads, rail and rivers are carved and fitted whole:
   the place and the catchments; terrain nodes within a few hundred metres of the seams, and along a
   line the seams no longer cut only where its refitted z moves (the line made whole is profiled
-  again, and the ground its core holds follows its new z), with the lamps and parked spots' rests
+  again, and the ground its core holds follows its new z), with the lamps and parked spots' levels
   there; land-cover cells, parked spots, their flags and the lanes by the seams; the district discs
   of the villages by the seams, as each building goes to the nearest place node in play within 600 m
   (`REACH` in `districts.ts`), a town's within 1200 m (`TOWN_REACH`); walls and buildings along the

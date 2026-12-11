@@ -119,7 +119,8 @@ const MAP: MonzoneMap = {
   treeIds: [3, 7],
   spawns: {
     player: { x: 1, y: 2, angle: 0 },
-    parked: [{ x: 3, y: 4, angle: 1, rest: { panda: [100.5, 0, 0.01] } }],
+    parked: [{ x: 3, y: 4, angle: 1, level: 0b1001 }],
+    carabinieri: [{ spot: 0, rest: [100.5, 0, 0.01] }],
   },
   lanes: packLanes(LANES),
   farms: [{ building: 0, rural: true, pen: false }],
@@ -274,7 +275,7 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
   [
     "spawns",
     {
-      spawns: { ...MAP.spawns, parked: [...MAP.spawns.parked, { x: 9, y: 9, angle: 0, rest: {} }] },
+      spawns: { ...MAP.spawns, parked: [...MAP.spawns.parked, { x: 9, y: 9, angle: 0, level: 0 }] },
     },
     /^parked: 1 added, in x 9\.\.9, y 9\.\.9$/,
   ],
@@ -283,10 +284,17 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     {
       spawns: {
         ...MAP.spawns,
-        parked: [{ ...MAP.spawns.parked[0]!, rest: { panda: [100.6, 0, 0.01] } }],
+        parked: [{ ...MAP.spawns.parked[0]!, level: 0b0001 }],
       },
     },
     /^parked: 1 added, 1 removed, in x 3\.\.3, y 4\.\.4$/,
+  ],
+  [
+    "spawns",
+    {
+      spawns: { ...MAP.spawns, carabinieri: [{ spot: 0, rest: [100.6, 0, 0.01] }] },
+    },
+    /^carabinieri: 1 added, 1 removed, in x 3\.\.3, y 4\.\.4$/,
   ],
   ["spawns", { spawns: { ...MAP.spawns, police: { x: 5, y: 6 } } }, /^police: added at 5, 6$/],
 

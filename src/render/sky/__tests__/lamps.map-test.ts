@@ -3,11 +3,12 @@ import { test } from "node:test"
 
 import { wholeMap } from "../../../tools/map-file.ts"
 import { inRects, PARTS } from "../../../tools/region.ts"
-import { placeLamps, streetLamps } from "../lamps.ts"
+import { platformLamps } from "../../stations.ts"
+import { placeLamps, streetLampOf } from "../lamps.ts"
 import { assertLanternsWhole, assertOnLitStreets, assertOnWalls, litOf } from "./lamp-checks.ts"
 
 // Map checks (pnpm test:map): every lamp of the map; lamps.test.ts checks those by Monzone.
-const lamps = streetLamps()
+const lamps = wholeMap().lamps.map(streetLampOf)
 /** The lanterns on house walls (the rest stand on platform poles). */
 const walls = lamps.filter((lamp) => lamp.kind === "wall")
 
@@ -15,6 +16,11 @@ test("street lamps: the same every time, hundreds over the valley", () => {
   // The map file keeps each lantern's height in m a.s.l. (`bakeLamps`): back in render y it is the placed one within rounding.
   const placed = placeLamps(wholeMap().roads)
   assert.equal(placed.length, walls.length)
+  assert.equal(
+    lamps.length - walls.length,
+    platformLamps().length,
+    "then the platforms' pole lamps",
+  )
   for (const [k, lamp] of placed.entries()) {
     const kept = walls[k]!
     // The file's JSON keeps −0 as 0, which `===` holds equal.
@@ -38,5 +44,5 @@ test("street lamps: on lit streets in villages, never two within 18 m, all over 
 
 // Regression: the lantern's body was only its glass, which is not drawn by day: a cap, a 0.36 m gap and a floating foot.
 test("street lamps: a lantern is whole by day, solid from its foot to its cap on its axis, all of it inside the glass lit at night, all over the map", () => {
-  assertLanternsWhole(lamps.keys())
+  assertLanternsWhole(lamps)
 })

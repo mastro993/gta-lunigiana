@@ -13,7 +13,7 @@ import { type Object3D, PointLight, SpotLight } from "three"
 
 import { PALETTE } from "../palette.ts"
 import type { SkyFrame } from "./frame.ts"
-import { lampsIn, streetLamps } from "./lamps.ts"
+import { lampsIn, type StreetLamp } from "./lamps.ts"
 
 /** Headlight beams in the pool (slot 0: the player's car). */
 export const K_SPOT = 4
@@ -125,6 +125,8 @@ export class NightLights {
   private readonly driven = new SlotPool(1)
   private readonly traffic = new SlotPool(K_SPOT - 1)
   private readonly lamps = new SlotPool(K_POINT)
+  /** The lamps the candidates and the pool's slots stand for, by id: a slot keeps its lamp while it fades, whichever tiles are in memory. */
+  private readonly known = new Map<number, StreetLamp>()
   /** Last pose (x, y, z, angle) of what each spot follows, so a beam fades out in place when its car is gone. */
   private readonly poses = new Float64Array(K_SPOT * 4)
   private readonly cars = new Map<number, LitCar>()
@@ -200,19 +202,22 @@ export class NightLights {
       spot.intensity = HEAD.candela * frame.lamps * pool.levels[slot]!
     }
     ranked.length = 0
-    const all = streetLamps(),
+    const known = this.known,
       keep = LAMP_RANGE.keep
-    lampsIn(fx - keep, fy - keep, fx + keep, fy + keep, (i) => {
-      const d = Math.hypot(all[i]!.x - fx, all[i]!.y - fy)
-      if (d <= keep) ranked.push({ id: i, d })
+    lampsIn(fx - keep, fy - keep, fx + keep, fy + keep, (id, lamp) => {
+      const d = Math.hypot(lamp.x - fx, lamp.y - fy)
+      if (d <= keep) {
+        ranked.push({ id, d })
+        known.set(id, lamp)
+      }
     })
     ranked.sort((a, b) => a.d - b.d)
     this.lamps.update(ranked, dt, LAMP_RANGE)
     for (let s = 0; s < K_POINT; s++) {
       const id = this.lamps.ids[s]!,
         point = this.points[s]!
-      if (id >= 0) {
-        const lamp = all[id]!
+      const lamp = id >= 0 ? known.get(id) : undefined
+      if (lamp !== undefined) {
         point.position.set(
           lamp.x + lamp.nx * STREET.out,
           lamp.h - STREET.down,
@@ -221,5 +226,6 @@ export class NightLights {
       }
       point.intensity = STREET.candela * frame.lamps * this.lamps.levels[s]!
     }
+    for (const id of known.keys()) if (!this.lamps.ids.includes(id)) known.delete(id)
   }
 }

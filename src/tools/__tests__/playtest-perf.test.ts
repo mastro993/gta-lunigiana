@@ -16,7 +16,7 @@ const SMOOTH = [
   ...Array.from({ length: 10 }, () => 33.4),
 ]
 
-/** Main's phone-profile start on 2026-12-11 (the live site, three runs): over on the first frame and the longest task. */
+/** Main's phone-profile start on 2026-12-11 (the live site, three runs; the global file of version 7's 5.8 MB): over on the first frame, the bytes and the longest task. */
 const MAIN_PHONE: Measures = {
   firstFrameS: 9.31,
   downloadMB: 8.04,
@@ -25,9 +25,13 @@ const MAIN_PHONE: Measures = {
   heapMB: 182.6,
 }
 
-test("perfReport: today's phone start breaks the first frame's and the longest task's budgets, and nothing else", () => {
+test("perfReport: the phone start of version 7's files breaks the first frame's, the bytes' and the longest task's budgets, and nothing else", () => {
   const { numbers, over } = perfReport("phone", MAIN_PHONE)
-  assert.deepEqual(over, ["firstFrameS 9.31 > 6", "longestLoadTaskMs 614 > 200"])
+  assert.deepEqual(over, [
+    "firstFrameS 9.31 > 6",
+    "downloadMB 8 > 5",
+    "longestLoadTaskMs 614 > 200",
+  ])
   assert.deepEqual(numbers, {
     firstFrameS: 9.31,
     downloadMB: 8,
@@ -51,7 +55,7 @@ test("perfReport: a start within every budget breaks none; each budget fails alo
   assert.deepEqual(perfReport("phone", within).over, [])
   const past: ReadonlyArray<[keyof typeof BUDGETS.phone, Partial<Measures>]> = [
     ["firstFrameS", { firstFrameS: 6.01 }],
-    ["downloadMB", { downloadMB: 8.6 }],
+    ["downloadMB", { downloadMB: 5.1 }],
     ["longestLoadTaskMs", { longestLoadTaskMs: 201 }],
     ["p95FrameMs", { frames: Array.from({ length: 100 }, (_, k) => (k < 90 ? 16.7 : 33.4)) }],
     ["heapMB", { heapMB: 246 }],
@@ -66,7 +70,7 @@ test("perfReport: a start within every budget breaks none; each budget fails alo
 test("perfReport: the desktop has no long-task budget and a first frame budget of its own", () => {
   const start: Measures = {
     firstFrameS: 0.82,
-    downloadMB: 8,
+    downloadMB: 4.7,
     longestLoadTaskMs: 400,
     frames: SMOOTH,
     heapMB: 181,

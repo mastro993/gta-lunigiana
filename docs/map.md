@@ -237,18 +237,19 @@ long side is 4096 px whatever the map's size, so it costs nothing a tile.
   its own spots; `parked-place.test.ts` lists each spot twice, once with a spot dropped before it
   and once with all the others added before it, and both listings of a spot round the start hold the
   same car on seeds 1–6.
-- **What else moves**: in lucido's rectangle the 3x's terrain, its land cover more than 50 m in
-  from the edge and the lamps, water beds and parked spots' rests it bakes are those of lucido alone
+- **What else moves**: in lucido's rectangle the 3x's terrain, its land cover more than 50 m in from
+  the edge and the lamps, water beds and parked spots' levels it bakes are those of lucido alone
   (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`); the place, the catchments, what
-  lucido's edge cuts and the walkers' residents near it differ ([Adding a part](map-parts.md#adding-a-part)).
+  lucido's edge cuts and the walkers' residents near it differ ([Adding a
+  part](map-parts.md#adding-a-part)).
 - **Lookups round the earlier parts** (`src/tools/__tests__/far-part.long-test.ts`, `pnpm
   test:long`): Lunigiana's global file grown by a synthetic part 10.2 km west and 6.3 km south of
-  its box, with parked spots, farms and bells of its own listed before the map's and a road after
-  them, against Lunigiana as built, read in a process of its own (`far-part-lookups.ts`): at 100
-  points round Monzone station the traffic and walk edges, the parked spots and the farms round
-  each in order, the owls, the ambience and the seeds of the bells within 5 km are the same.
-  Counting any of them from the box's corner, its items' lowest corner or their place in the list
-  fails it.
+  its box, with parked spots and bells of its own listed before the map's and a road after them (its
+  farms would lie in its own tiles, which are not listed), against Lunigiana as built, read in a
+  process of its own (`far-part-lookups.ts`): at 100 points round Monzone station the traffic and
+  walk edges, the parked spots and the farms round each in order, the owls, the ambience and the
+  seeds of the bells within 5 km are the same. Counting any of them from the box's corner, its
+  items' lowest corner or their place in the list fails it.
 
 The build's Lunigiana-only constants hold in a test region: the station and Carabinieri POIs may be
 out of play (`regionPoi` in `spawns.ts`; a shipped map without them throws), and then no spots are
@@ -342,41 +343,41 @@ the rivers' sound keys a reach by its piece and vertex. The global file keeps th
 and, for readers far from the player, copies of what the railway points at: each level crossing's
 road line, each platform's rings and each station's building (`derived`).
 
-The bakes are one registry, one entry per bake (`lanes`, `parked`, `floors`, `bells`, `residents`,
-`farms`, `lamps`, `mouths`). `BAKES` in `src/tools/bake-landings.ts` names where each lands, a path
-into the global map (`["derived", "mouths"]`; the farms bake lands both `farms` and its buildings'
-centres, `derived.farms`) or, for the water's floors alone, the water pieces in the tiles, and what
-the provisional map holds there: an empty table, and the parked spots as built with no rests.
-`bake.ts` holds each one's run under the same name, and the types fail a bake that lands or runs
-without the other. The landings live apart from the runs because the runs load their owners, which
-decode `MAP`, and the cut must make the provisional map before anything decodes it.
-`cut.global(bakes?)` writes the cut's own parts, then each landing in registry order, its baked
-value or, missing, its empty one: first the top-level ones (`lanes`, `farms`, `lamps`), then
-`derived`, the railway's copies first and then its landings (`bells`, `residents`, `farms`,
-`mouths`), which is the global file's key order; a value written over a key keeps its place.
+The bakes are one registry, one entry per bake (`lanes`, `parked`, `floors`, `bells`, `farms`,
+`lamps`, `mouths`). `BAKES` in `src/tools/bake-landings.ts` names where each lands, a path into the
+global map (`["derived", "mouths"]`; the parked bake lands both the spots and the Carabinieri's
+cars, `spawns.parked` and `spawns.carabinieri`) or the tiles (the water's floors on the water
+pieces, the farms and the lamps each in the tile that holds it, `Tile.farms` and `Tile.lamps`: the
+cut places them by their point, a farm by its building's centre, with `slotAt` in
+`src/tools/placement.ts`), and what the provisional map holds there: an empty table, and the parked
+spots as built with no level bits. `bake.ts` holds each one's run under the same name, and the types
+fail a bake that lands or runs without the other. The landings live apart from the runs because the
+runs load their owners, which decode `MAP`, and the cut must make the provisional map before
+anything decodes it. `cut.global(bakes?)` writes the cut's own parts, then each landing in registry
+order, its baked value or, missing, its empty one: first the top-level ones (`lanes`), then
+`derived`, the railway's copies first and then its landings (`bells`, `mouths`), which is the global
+file's key order; a value written over a key keeps its place.
 
 The bake (`bake` in `src/tools/bake.ts`) runs the game's own code on the map cut so far, which it
 reads through a store that keeps 16 tiles decoded and drops the first one read past that, as a host
-drops tiles. It is handed the whole map's roads, buildings and water (`cut.whole`), which
-the game holds only near the player, for the tables that read them all: the farms (`bakeFarms`,
-given the buildings as one layer with their indices) and each farm's building centre, the lamps
-(`bakeLamps`, the roads), the water's floors (`bedOf`, each piece) and the bells (`bellsOf` in
-`src/tools/bells.ts`: the tallest church or tower of every district disc that has one, two discs of
-one name each ringing their own). The bakes whose
-items each read the tiles round them work through the items in the order of their tiles (`byTile`
-in `src/sim/map/kinds.ts`: south to north, then west to east), so the store holds the tiles a run
-of them reads, where the items' own order read each tile many times over: the walkers' residents
-(`bakeResidents`) by their walk edges' midpoints, the lanes (`bakeLanes`) by
+drops tiles. It is handed the whole map's roads, buildings and water (`cut.whole`), which the game
+holds only near the player, for the tables that read them all: the farms (`bakeFarms`, given the
+buildings as one layer with their indices), the lamps (`bakeLamps`, the roads), the water's floors
+(`bedOf`, each piece) and the bells (`bellsOf` in `src/tools/bells.ts`: the tallest church or tower
+of every district disc that has one, two discs of one name each ringing their own). The bakes whose
+items each read the tiles round them work through the items in the order of their tiles (`byTile` in
+`src/sim/map/kinds.ts`: south to north, then west to east), so the store holds the tiles a run of
+them reads, where the items' own order read each tile many times over: the lanes (`bakeLanes`) by
 their traffic edges' midpoints, every model fitted to an edge in turn, the parked spots
 (`bakeParked`) by the spots, and the lamps (`placeLamps`) by the points tried along the lit roads,
-each point's lamp worked out first and then placed road by road. Then each tile's file is made
-again with its water's baked floors (its line and its vectors' coordinates written again
-before its dense layers, `relineTile`), the hash is taken over the global file and each tile,
-all unstamped, and each file is stamped (a tile's JSON line rewritten with the hash), gzipped at
-level 9 and written, 8 at a time on libuv's 4 threads (`writeGzipped`): the same bytes as one at a
-time. Last, `build-map.ts`
-paints the overview from the built map's vectors and writes it beside the tiles, after them, since
-writing the tiles empties their directory first ([The overview](#the-overview)).
+each point's lamp worked out first and then placed road by road. Then each tile's file is made again
+with its water's baked floors, its farms and its lamps (its line and its vectors' coordinates
+written again before its dense layers, the farms' and the lamps' sections after them, `relineTile`),
+the hash is taken over the global file and each tile, all unstamped, and each file is stamped (a
+tile's JSON line rewritten with the hash), gzipped at level 9 and written, 8 at a time on libuv's 4
+threads (`writeGzipped`): the same bytes as one at a time. Last, `build-map.ts` paints the overview
+from the built map's vectors and writes it beside the tiles, after them, since writing the tiles
+empties their directory first ([The overview](#the-overview)).
 
 The terrain phase works out the vectors first: the water's surfaces, the road and rail profiles,
 whose writes into the grid are recorded in order as claims, and the water capped under the decks.
@@ -4576,15 +4577,13 @@ that the build wrote it, with a commit and the map's own build hash. The files a
 `MonzoneMapJson` in `src/sim/map/format/global-file.ts` is the schema of the JSON line: `MonzoneMap`
 (`src/sim/map/index.ts`, the decoded map the game reads; the railway's types, `Railway` and its
 parts, in `src/sim/map/railway.ts`) with its bulk arrays and tables (the coarse grid's heights and
-cover, the graph, the lanes, the residents, the parked spots, the farms, their centres and the
-lamps) left to the packed sections after the line, which holds how many values each section has in
-their place.
-Polylines and rings are flat `[x0, y0, x1, y1, ...]` arrays. Rings are open: outer rings
-counter-clockwise, holes clockwise.
+cover, the graph, the lanes and the parked spots) left to the packed sections after the line, which
+holds how many values each section has in their place. Polylines and rings are flat `[x0, y0, x1,
+y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise.
 
 | Field | Contents |
 |---|---|
-| `version` | `7` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, [A tile](#a-tile)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-6 build's parked spots, farms, farm centres and lamps from its global file's line, and each tile's vectors from its own line, each file decoded as one whose new sections hold none and given those of its line (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 7 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `8` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, [A tile](#a-tile)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-7 global file is read by its own layout (today's sections with the removed ones where they stood), each parked spot's `level` from its flags, the Carabinieri's cars picked as the parked bake picks them and given the rests the file held, and its farms and lamps handed to the tiles that hold them (`placement` in `src/tools/placement.ts`, the cut's own rule), each version-7 tile decoded as one with no farms and no lamps and given its share (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 8 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -4602,11 +4601,9 @@ counter-clockwise, holes clockwise.
 | `graph` | how many values each of `xy`, `edges`, `traffic` and `walk` holds; the node coordinates (flat x, y), the edges (flat `a, b, roadIndex` triples) and the traffic and walk edge indices are sections (below) |
 | `walls` | `reach` (how far any wall sticks out of its midpoint along either axis, 33 m: the 64 m outline walls), `lattice` (each wall kind's and the trees' broad-phase corner, below) and `counts` (`walk`, `drive`) |
 | `vectors` | how the vectors are cut into the tiles: `halo` (32 m, `HALO`: each feature lies whole in every tile it comes that near), `counts` (how many roads, buildings, water pieces, areas and barriers the whole map has, which a feature's index runs up to) and `lattice`, the corners of the broad phases that answer a box query over the tiles in the whole map's order, where the whole map's broad phase put them: the buildings' (the lowest corner of any building's box) and the rivers' sound's (the lowest water vertex) |
-| `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, rest, truck? }` decoded, `rest` per vehicle model that stands within 15° of level there its settled `[z, pitch, roll]`, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, rests, models }`: how many spots and rests there are and the vehicle models a spot's flags name bit by bit, in the order its `rest` lists them (`VEHICLE_MODELS` when it was built, so the file does not depend on that list's order); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311), whose two nearest level spots the game parks their cars on |
+| `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, level, truck? }` decoded, `level` a bit per vehicle model (`VEHICLE_MODELS[k]` is bit k) that stands within 15° of level there, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, models }`: how many spots there are and the vehicle models a spot's flags name bit by bit (`VEHICLE_MODELS` when it was built, so the file does not depend on that list's order); no rest is stored: the game works a car's rest out where it parks it, `restOn`; `carabinieri`: the two spots nearest the station (below) where a Panda and a Carabinieri car both stand level, each `{ spot, rest }` (`spot` indexes `parked`, `rest` the settled `[z, pitch, roll]`), baked because their cars are placed at setup, 1.8 km from the start on Cesena, with the station's ground not in memory (`bakeCarabinieri` in `src/sim/parking.ts`, the pick `pickCarabinieri` in `src/sim/map/parked-spots.ts`); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311) |
 | `lanes` | baked: per vehicle model, each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the model may not drive it; the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each model's lanes in the order the decoded map lists the models; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per model, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
-| `farms` | baked: `{ building, rural, pen }` per farm decoded (`building` indexes the whole map's buildings, the index the tiles' buildings carry; its centre is in `derived.farms`), which sections hold; the line holds how many there are |
-| `lamps` | baked: every street lamp's lantern, `{ x, y, nx, ny, kind, z }` decoded (`kind` `wall` or `pole`), which sections hold; the line holds how many there are |
-| `derived` | what the build works out from the vectors for the readers far from the player, where the tiles holding them need not be in memory (`Derived` in `index.ts`): copies of what the railway points at, `crossings` (per level crossing, its road's line, which the trains and the crossings read anywhere), `platforms` (per platform, its area's rings, for the trains' look-out) and `stations` (per station, the first station building of its name, or null: its canopy's wall); and tables the game's own code bakes, `bells` (`{ id, x, y, z, h }`, the tallest church or tower of every district that has one, heard all over the map), `residents` (per walk edge, `graph.walk` order, the residents of the homes within 60 m of its midpoint, float32; the line holds their count, a section their bit patterns; the game no longer reads it, working each edge's residents out near the player with the same sum, `residentsAlong`, and the table stays only until #188 drops it), `farms` (per farm, its building's centre, flat x, y: the mean of its outer ring's vertices; the line holds how many values, a section their doubles) and `mouths` (every road tunnel's mouth, by road and its first end first: `{ road, x, y, z, angle }` where its portal stands, and either `crown`, `throat` and `back` (how far it stands back into the tunnel from the road's end, m) for its portal, `head: true`, `throat` and `back` (0) for an underpass's head wall, or `open: true` at the road's end, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)) |
+| `derived` | what the build works out from the vectors for the readers far from the player, where the tiles holding them need not be in memory (`Derived` in `index.ts`): copies of what the railway points at, `crossings` (per level crossing, its road's line, which the trains and the crossings read anywhere), `platforms` (per platform, its area's rings, for the trains' look-out) and `stations` (per station, the first station building of its name, or null: its canopy's wall); and tables the game's own code bakes, `bells` (`{ id, x, y, z, h }`, the tallest church or tower of every district that has one, heard all over the map), and `mouths` (every road tunnel's mouth, by road and its first end first: `{ road, x, y, z, angle }` where its portal stands, and either `crown`, `throat` and `back` (how far it stands back into the tunnel from the road's end, m) for its portal, `head: true`, `throat` and `back` (0) for an underpass's head wall, or `open: true` at the road's end, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)) |
 
 The global file's sections follow its line in file order (each coded as a tile's are, [A
 tile](#a-tile)):
@@ -4619,59 +4616,55 @@ tile](#a-tile)):
 | graph edges | (a, b, road) per edge | 4 | 3: the previous edge's |
 | graph traffic, walk | edge indices, ascending | 4 | 1 |
 | lanes | each model's lanes, model by model in the line's order, as indices into `lanes.table` | 2 | none |
-| residents | per walk edge, its float32's bit pattern | 4 | none |
 | parked xy | each parked spot's (x, y), decimetres (the build rounds them to 0.1 m) | 4 | 2: the previous x or y |
 | parked angles | each parked spot's angle, milliradians (the build rounds them so) | 2 | none |
-| parked flags | per spot, bit k where the k-th of the line's `spawns.parked.models` has a rest there, bit 6 (64) where a truck fits | 1 | none |
-| parked rests | every rest's z, then every one's pitch, then every one's roll (spot by spot, each spot's in the models' order), as int32 words | 4 | none |
-| farm buildings | each farm's building, ascending | 4 | 1 |
-| farm flags | per farm, 1 where it is rural, 2 where pigs are kept by it | 1 | none |
-| farm centres | `derived.farms`' flat x, y, as int32 words | 4 | none |
-| lamps | every lamp's x, then every one's y, z, nx and ny, as int32 words | 4 | none |
-| lamp kinds | per lamp, 0 for `wall`, 1 for `pole` | 1 | none |
+| parked flags | per spot, bit k where the k-th of the line's `spawns.parked.models` stands level there, bit 6 (64) where a truck fits | 1 | none |
 
 A section with no stride holds each value itself, zigzag-coded. The graph's integers take 4 bytes:
-on Lunigiana neighbouring coordinates lie up to 212,969 dm apart, too far for 2. A zigzag-coded
-byte holds lane indices below 128 only, so they take 2 bytes (0.8 KB more gzipped than 1 on
-Lunigiana), and a stride on the residents could overflow on negative values. A double that is no
-whole number of a unit (a rest, a farm's centre, a lamp's numbers) travels as its two int32 words,
-big-endian, every value's high word and then every value's low word, so like bytes sit together,
-with no stride, which would overflow across a change of sign; −0 is written as 0, as JSON wrote
-it. Decoding gives plain arrays and objects, as `JSON.parse` did, each value the same double (a
-coordinate's decimetres over 10, a parked spot's angle its milliradians over 1000, a lane its
-table's double, a resident its float32, a double its words) and each object's keys in the bake's
-order, every array of its own length (a pushed one keeps up to half its length again spare). So
-nothing the sim reads moved: every value decoded from the version-7 build is the version-6
-build's to the bit, keys in the same order. The build throws on a coordinate or parked spot that is
-not a whole number of decimetres, an angle that is not one of milliradians, a double that is not
-finite, a parked spot with a key the file has no place for (`PARKED_FIELDS`), a rest out of the
-line's models' order, a lamp of another kind, a resident that is not a float32 and more than 32,768
-distinct lane values. They moved off the line for issue #5's scale check: the game parses the line
-with `JSON.parse` at load, and as text the graph, the lanes, the residents, the parked spots (their
-rests' 17-digit doubles most of it), the farms and the lamps took Lunigiana's line past its 8 MB.
+on Lunigiana neighbouring coordinates lie up to 212,969 dm apart, too far for 2. A zigzag-coded byte
+holds lane indices below 128 only, so they take 2 bytes (0.8 KB more gzipped than 1 on Lunigiana),
+and a stride on a section of values of either sign could overflow. Decoding gives plain arrays and
+objects, as `JSON.parse` did, each value the same double (a coordinate's decimetres over 10, a
+parked spot's angle its milliradians over 1000, a lane its table's double) and each object's keys in
+the bake's order, every array of its own length (a pushed one keeps up to half its length again
+spare). So nothing the sim reads moved: every value decoded from the version-7 build is the
+version-6 build's to the bit, keys in the same order. The build throws on a coordinate or parked
+spot that is not a whole number of decimetres, an angle that is not one of milliradians, a double
+that is not finite, a parked spot with a key the file has no place for (`PARKED_FIELDS`), a level
+bit no model of the line has, a lamp of another kind and more than 32,768 distinct lane values. They
+moved off the line for issue #5's scale check: the game parses the line with `JSON.parse` at load,
+and as text the graph, the lanes, the residents, the parked spots (their rests' 17-digit doubles
+most of it), the farms and the lamps took Lunigiana's line past its 8 MB.
+
+Version 8 took what the game can work out where it reads it off the file ([ADR
+0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md), issue #188): the parked rests, the
+walk edges' residents and the farms' centres, more than half of the global file gzipped, and put the
+farms and the lamps into the tiles that hold them, where the trees lie (a farm costs 5 B and a lamp
+45 B in a tile before gzip), each tile still under the 0.7 MB a tile may weigh. The global file
+still grows with each part, by the graph, the roads' attributes, the spots and the POIs. Every value
+decoded from the version-8 build equals the version-7 build's, the version-7 build read as one of
+version 8 (`decodeUpgraded`), its Carabinieri's cars picked again and each farm and lamp placed
+again, and a seeded game's saves hash as before.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
 time (one entry each in the registry of `src/tools/bake-landings.ts` and `src/tools/bake.ts`,
-[Pipeline](#pipeline)): the lanes by `bakeLanes` (`src/sim/lanes.ts`),
-the parked rests by `bakeParked` (`src/sim/parking.ts`), the water's floor by `bedOf`
-(`src/sim/water/channel.ts`; it is kept on each water piece in the tiles), the farms by `bakeFarms`
-(`src/sim/population/farms.ts`) and their buildings' centres by `buildingCentre`, the walkers'
-residents by `bakeResidents` (both `src/sim/population/density.ts`), the lamps by `bakeLamps`
-(`src/render/sky/lamps.ts`), the road tunnels' mouths by `bakeMouths` (`src/render/mouths/index.ts`)
-and the bells by `bellsOf` (`src/tools/bells.ts`).
-`src/tools/__tests__/bake.map-test.ts` runs them again on the shipped map, refits the place over
-the joined heightmap's listed nodes and checks `derived`'s copies against the whole map's vectors,
-so a change to that code fails `pnpm test:map` until `pnpm map` bakes the tables again;
-`cesena-bake.map-test.ts`
-does the same for Cesena in a process of its own (a process loads one map), so a change needs
-`pnpm map --region cesena` too. `bake.test.ts` and `cesena-bake.test.ts` bake again only the
-parked spots, water beds and farms within 1 km of Monzone station and of Cesena's start, so
-`pnpm test` already fails on most such changes (the lanes, the lamps, the bells, the residents and
-the mouths are worked out map-wide, and only the map checks catch them, but the residents round
-Monzone station and Cesena's start, which `worked-out.test.ts` and `worked-out-cesena.test.ts`
-work out again with the game's `residentsAlong`; `tunnels.test.ts` bakes
-the SR445's, the 196 m track's, the 87 m path's and Pieve San Lorenzo's underpass's mouths again).
+[Pipeline](#pipeline)): the lanes by `bakeLanes` (`src/sim/lanes.ts`), the parked spots' level bits
+and truck bit by `bakeParked` and the Carabinieri's cars by `bakeCarabinieri`
+(`src/sim/parking.ts`), the water's floor by `bedOf` (`src/sim/water/channel.ts`; it is kept on each
+water piece in the tiles), the farms by `bakeFarms` (`src/sim/population/farms.ts`; each in the tile
+that holds its building's centre), the lamps by `bakeLamps` (`src/render/sky/lamps.ts`; each in the
+tile that holds it), the road tunnels' mouths by `bakeMouths` (`src/render/mouths/index.ts`) and the
+bells by `bellsOf` (`src/tools/bells.ts`). `src/tools/__tests__/bake.map-test.ts` runs them again on
+the shipped map, refits the place over the joined heightmap's listed nodes and checks `derived`'s
+copies against the whole map's vectors, so a change to that code fails `pnpm test:map` until `pnpm
+map` bakes the tables again; `cesena-bake.map-test.ts` does the same for Cesena in a process of its
+own (a process loads one map), so a change needs `pnpm map --region cesena` too. `bake.test.ts` and
+`cesena-bake.test.ts` bake again only the parked spots, water beds and farms within 1 km of Monzone
+station and of Cesena's start, so `pnpm test` already fails on most such changes (the lanes, the
+Carabinieri's cars, the lamps, the bells and the mouths are worked out map-wide, and only the map
+checks catch them; `tunnels.test.ts` bakes the SR445's, the 196 m track's, the 87 m path's and Pieve
+San Lorenzo's underpass's mouths again).
 
 A feature lies whole in every tile it comes near, so a tile's vectors repeat their neighbours', the
 areas most: the box of one forest can reach half of the tiles, and its rings with it.
@@ -4679,12 +4672,12 @@ areas most: the box of one forest can reach half of the tiles, and its rings wit
 ### A tile
 
 A tile's JSON line (`TileJson` in `src/sim/map/format/tile-file.ts`) is `{ version, hash, i, j,
-walls, trees, coordinates, vectors }`: the counts of its walk, shore and drive walls, of its trees
-and of the integers its coordinates section holds, and the vectors round it (`TileVectors`, below),
-each xy array (a road's, a river's or a barrier's `pts`, a building's `outer` and each of its
-`holes`, each of an area's `rings`) replaced by its vertex count, its coordinates in the first
-section. Each layer of the vectors is `{ ids, items }`: each feature's index in the whole map's
-list, ascending, and the feature, whole:
+walls, trees, farms, lamps, coordinates, vectors }`: the counts of its walk, shore and drive walls,
+of its trees, farms and lamps and of the integers its coordinates section holds, and the vectors
+round it (`TileVectors`, below), each xy array (a road's, a river's or a barrier's `pts`, a
+building's `outer` and each of its `holes`, each of an area's `rings`) replaced by its vertex count,
+its coordinates in the first section. Each layer of the vectors is `{ ids, items }`: each feature's
+index in the whole map's list, ascending, and the feature, whole:
 
 | Layer | Each feature |
 |---|---|
@@ -4706,6 +4699,11 @@ Its sections follow the newline in file order:
 | tree ids | each tree's id (its lattice cell's number, [Trees](#12-trees-spawns-districts-treests-spawnsts-districtsts); its look's seed), ascending | 4 | 1 |
 | cover | 500 × 500 cells, the land-cover index | 1 | 500: the cell to the south |
 | walk, drive wall levels | each wall's level (a bridge's parapet's, its deck's top; a wall under a deck's, the ground's there: [section 10](#10-collision-walls-wallsts-parapetsts-deck-wallsts)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
+| farm buildings | each farm's building, its index in the whole map's list of buildings (ascending, and with it the farm's index in the whole map's list) | 4 | 1 |
+| farm flags | per farm, 1 where it is rural, 2 where pigs are kept by it | 1 | none |
+| lamp ids | each lamp's index in the whole map's list of lamps, ascending | 4 | 1 |
+| lamp kinds | per lamp, 0 for `wall`, 1 for `pole` | 1 | none |
+| lamps | every lamp's x, then every one's y, z, nx and ny (m, m a.s.l.), as int32 words | 4 | none |
 
 The coordinates come first (format version 7 moved them off the line), so a reader of the vectors
 alone decodes the line and that one section (`decodeTileVectors`, through `decodeHead` in
@@ -4715,12 +4713,19 @@ layers, writes the line and the coordinates again and keeps the sections after t
 build hash rewrites the line alone. Every vector coordinate the build writes is a whole number of
 decimetres (`pts`, rings and the water's alike), so each decodes as the double JSON gave, and the
 build throws on one that is not. They take 4 bytes, from the same point as the walls: a feature lies
-whole in every tile it comes near, so a forest's rings reach kilometres past it. As text they were
-most of each line, and Sarzana's densest tile, −7_−3 in the old town, would have broken the 0.7 MB
-scale check (issue #20).
+whole in every tile it comes near, so a forest's rings reach kilometres past it. The lamps' numbers
+are doubles that are no whole number of a unit (a farm is its building's index, an int32, and a
+flags byte), so they travel as their two int32 words (`toWords`, `fromWords` in `baked-tables.ts`),
+big-endian, every value's high word and then every value's low word, so like bytes sit together,
+with no stride, which would overflow across a change of sign; −0 is written as 0, as JSON wrote it.
+As text the coordinates were most of each line, and Sarzana's densest tile, −7_−3 in the old town,
+would have broken the 0.7 MB scale check (issue #20).
 
-The levels come last (format version 5 added them). Most walls have none, so each tile's level
-sections are runs of one value and gzip to little ([section 10](#walls-under-the-decks)).
+The farms and the lamps come last (format version 8), the only sections the bakes complete: the cut
+packs the dense layers first, with none, and `relineTile` appends them once the bakes have run,
+beside the vectors it sets. The levels come before them (format version 5 added them). Most walls
+have none, so each tile's level sections are runs of one value and gzip to little ([section
+10](#walls-under-the-decks)).
 
 Each section holds n integers as the zigzag-coded difference (0, −1, 1, −2... stored as 0, 1, 2,
 3...) from the value `stride` places back, split into byte planes: the low byte of every value, then
@@ -4728,7 +4733,7 @@ the next byte of every value. Neighbours differ little and like bytes sit togeth
 gzip compresses best. One layout per kind of file lists its sections in file order, each with its
 width, stride, count (read from the line) and transform both ways, and both directions walk it
 (`src/sim/map/format/`: `sections.ts`, `global-file.ts`, `tile-file.ts`, and `baked-tables.ts`,
-which gives the parked spots', the farms' and the lamps' fields their places in the global file's
+which gives the parked spots', the farms' and the lamps' fields their places in the files'
 sections), so the encoder and the decoder cannot disagree on where a section lies. `encodeMap` and
 `encodeTile` encode (the build throws if a value does not fit, or if two sections that share a
 count, a wall's segment and its id, disagree on it), `decodeMap` and `decodeTile` decode (they throw
@@ -4752,6 +4757,16 @@ What goes in which tile:
 - **Cover**: the 500 × 500 cells of the whole map's raster that fall in the tile (`coverBlocks` in
   `src/sim/map/raster.ts`, rasterised at build time for the tile's cells alone, the same cells a
   raster of the whole map gives there); cells past the bounds are 0 and never read.
+- **Farms** (`TileData.farms`): each in the tile that holds its building's centre (`buildingCentre`:
+  the mean of its outer ring's vertices), which also holds the building (a tile holds every building
+  whose box comes within `HALO` of its square), the same way as the trees: in an unlisted tile, in
+  the listed tile round it nearest the centre. A farm's order key is its building's index, which
+  ascends with the farm's index in the whole map's list, so the tiles carry no farm id of their own,
+  and the centre is not stored: `farmsNear` works it out from the building when the tile's farms are
+  first read.
+- **Lamps** (`TileData.lamps`): each in the tile that holds its point, as the trees lie, with its
+  index in the whole map's list of lamps, which the pieces' draw order and the night lights' pool
+  keep.
 - **Vectors**: every road's line, river, barrier, building and area with a segment's box (a
   building's or an area's outer ring's box) within `HALO` (32 m, `src/sim/map/kinds.ts`) of the
   tile's square, whole, with its index in the whole map's list, in that order (`TileVectors` in
@@ -5111,54 +5126,51 @@ for the steps' bridge 717897184/1065384887 at (−16438, 5072).
 
 `global-file.test.ts` in `src/sim/map/format/__tests__/` round-trips a small global file through
 `encodeMap` and `decodeMap` (a newline inside a name, the coarse grid, and the graph, the lanes,
-their float noise and their models' order kept and a model with no lanes, and the residents, to the
-bit, the line holding their counts and the lanes' table; the parked spots, a spot with no rest and
-a truck's among them, the farms, their centres and the lamps to the bit, −0 read back as 0, keys in
-the bake's order, and a spot's flags read against the models the line lists, in whatever order),
-and `tile-file.test.ts` a tile through `encodeTile` and `decodeTile` (negative values, the widest
-deltas, an empty section, walls with and without a level, the vectors' keys in their order, a
-building's holes and an area's rings kilometres past the tile, the line holding each xy array's
-vertex count), `decodeTileVectors` over the line and the coordinates alone, and `relineTile`
-setting the vectors (its line and coordinates written again) or the hash alone as `encodeTile`
-packs them; they check that a file of another version, a value too far for its section, a level
-for every wall but one, a wall or tree id short of its count, a tile whose sections do not end
-with the file, a graph, parked spot or vector coordinate off the decimetre, an xy array of an odd
-length, a parked spot's angle off the milliradian, a rest out of the models' order, a rest, farm
-centre or lamp value that is not finite, a lamp of another kind, a resident that is not a float32
-or more than 32,768 lane values throws; `stale-map.test.ts` that the game refuses a global file
-without the play area's outline. `anchor.test.ts` rewrites Lunigiana's
-global file to start its heightmap a tile east and north of its anchor, which the file then names,
-and checks that `heightAt`, `terrainZ` and `coverAt` answer to the bit as on Lunigiana itself (read
-by `lookups.ts` in a process of its own) at 440 points round Monzone station; measuring from the
-first node instead, as before the anchor, it fails on all three.
-`src/sim/map/__tests__/tiles.map-test.ts` checks the cut: the listed tiles are the region's
-(south to north then west to east), each with a file and the
-notches' none, the map stamp beside them (its commit and the map's build hash), with their lowest
-and highest nodes (the nodes two tiles share are `seams.map-test.ts`'s, below), each wall lives in
-the tile of its midpoint and each tree in the tile of its point and no wall reaches farther than
-`walls.reach`, `heightAt`, `terrainZ` and `coverAt` read the tiles bit for bit as the whole
-heightmap and land cover give them, a point's cell counted from the anchor and the notches' nodes
-and cells the nearest listed ones (at points on and beside every seam, inside every tile, far past
-each corner of the bounds, and so in every tile of the bounds, each notch's too; a notch lies at a
-corner of the bounds, found from the list), and `wallsNear` and `treesIn` answer exactly as
-one broad phase over the whole map does (1,500 boxes 1–60 m across, half of them within 40 m of a
-seam; the trees' on the region's fixed corner, which need not be their lowest).
-`tiles.long-test.ts` (`pnpm test:long`) checks, round three boxes by Monzone
-station and a fourth on a bounds wall where the outline crosses a tile seam nearest the corner
-(0, 0), found by geometry ((4900, −2000) today), each box holding a wall of every kind itself (the
-16 m cells' corner, each kind's lowest wall, moves as a part grows the box), that `wallsNear`
+their float noise and their models' order kept and a model with no lanes, to the bit, the line
+holding their counts and the lanes' table; the parked spots, a truck's among them, to the bit, keys
+in the bake's order, the Carabinieri's cars staying on the line, and a spot's flags read against the
+models the line lists, in whatever order), and `tile-file.test.ts` a tile through `encodeTile` and
+`decodeTile` (negative values, the widest deltas, an empty section, walls with and without a level,
+the vectors' keys in their order, a building's holes and an area's rings kilometres past the tile,
+the line holding each xy array's vertex count, the farms and the lamps with their ids to the bit,
+keys in the bake's order), `decodeTileVectors` over the line and the coordinates alone, and
+`relineTile` setting the vectors (its line and coordinates written again) or the hash alone as
+`encodeTile` packs them; they check that a file of another version, a value too far for its section,
+a level for every wall but one, a wall or tree id short of its count, a tile whose sections do not
+end with the file, a graph, parked spot or vector coordinate off the decimetre, an xy array of an
+odd length, a parked spot's angle off the milliradian, a level bit no model has, a lamp value that
+is not finite, a lamp of another kind or more than 32,768 lane values throws; `stale-map.test.ts`
+that the game refuses a global file without the play area's outline. `anchor.test.ts` rewrites
+Lunigiana's global file to start its heightmap a tile east and north of its anchor, which the file
+then names, and checks that `heightAt`, `terrainZ` and `coverAt` answer to the bit as on Lunigiana
+itself (read by `lookups.ts` in a process of its own) at 440 points round Monzone station; measuring
+from the first node instead, as before the anchor, it fails on all three.
+`src/sim/map/__tests__/tiles.map-test.ts` checks the cut: the listed tiles are the region's (south
+to north then west to east), each with a file and the notches' none, the map stamp beside them (its
+commit and the map's build hash), with their lowest and highest nodes (the nodes two tiles share are
+`seams.map-test.ts`'s, below), each wall lives in the tile of its midpoint and each tree in the tile
+of its point and no wall reaches farther than `walls.reach`, `heightAt`, `terrainZ` and `coverAt`
+read the tiles bit for bit as the whole heightmap and land cover give them, a point's cell counted
+from the anchor and the notches' nodes and cells the nearest listed ones (at points on and beside
+every seam, inside every tile, far past each corner of the bounds, and so in every tile of the
+bounds, each notch's too; a notch lies at a corner of the bounds, found from the list), and
+`wallsNear` and `treesIn` answer exactly as one broad phase over the whole map does (1,500 boxes
+1–60 m across, half of them within 40 m of a seam; the trees' on the region's fixed corner, which
+need not be their lowest). `tiles.long-test.ts` (`pnpm test:long`) checks, round three boxes by
+Monzone station and a fourth on a bounds wall where the outline crosses a tile seam nearest the
+corner (0, 0), found by geometry ((4900, −2000) today), each box holding a wall of every kind itself
+(the 16 m cells' corner, each kind's lowest wall, moves as a part grows the box), that `wallsNear`
 answers the same in the same order whatever is in memory and in whichever order it came. It reads
 the tiles round its boxes twice over, and once a part moved the outline's tiles off the (0, 0)
-cluster it took more than `pnpm test`'s budget, so it runs in `pnpm test:long` (the Long checks
-rule of [CODING_STANDARDS.md](../CODING_STANDARDS.md)). `tiles.test.ts`
-checks that every wall whose box overlaps a query is found (among the walls of the
-tiles within `walls.reach` of it: a wall lives in the tile of its midpoint), that a lookup in a
-tile not in memory throws, naming it, and that `cellCorners` reads a cell's four nodes as four
-`nodeAt` calls do; both read their fixtures from `tile-kit.ts` beside them.
-`src/sim/__tests__/seams.long-test.ts` (`pnpm test:long`) drives two cars across the x = 0 and y = 0
-seams on Via Borgo
-Monzone by the station: every frame's world and the final save are the same with the tiles read in
-lazily and dropped every 20 steps as with the nine tiles round (0, 0) in memory.
+cluster it took more than `pnpm test`'s budget, so it runs in `pnpm test:long` (the Long checks rule
+of [CODING_STANDARDS.md](../CODING_STANDARDS.md)). `tiles.test.ts` checks that every wall whose box
+overlaps a query is found (among the walls of the tiles within `walls.reach` of it: a wall lives in
+the tile of its midpoint), that a lookup in a tile not in memory throws, naming it, and that
+`cellCorners` reads a cell's four nodes as four `nodeAt` calls do; both read their fixtures from
+`tile-kit.ts` beside them. `src/sim/__tests__/seams.long-test.ts` (`pnpm test:long`) drives two cars
+across the x = 0 and y = 0 seams on Via Borgo Monzone by the station: every frame's world and the
+final save are the same with the tiles read in lazily and dropped every 20 steps as with the nine
+tiles round (0, 0) in memory.
 
 The vectors read from the tiles answer as the whole map's did, and the checks compare them with one
 broad phase over the whole map joined from the tiles (`wholeMap`), as the game had before #63:
@@ -5389,9 +5401,10 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-6 build, its parked spots, farms, farm centres and lamps on
-its global file's line and its vectors on its tiles' lines, as the same build of today's, keys in
-their order (`decodeUpgraded`).
+`map-upgrade.test.ts` reads a version-7 build, written by the test with the sections that left
+(the rests, the residents, the farms, their centres and the lamps) where they stood and its tiles
+with no farms or lamps, as the same build of today's: the Carabinieri's cars picked, each farm and
+lamp in the tile that holds it (`decodeUpgraded`).
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

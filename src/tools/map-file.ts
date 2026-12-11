@@ -12,7 +12,16 @@ import {
   type TileVectors,
   type VectorLayer,
 } from "../sim/map/format/tile-file.ts"
-import type { Area, Barrier, Building, MonzoneMap, Road, Water } from "../sim/map/index.ts"
+import type {
+  Area,
+  Barrier,
+  Building,
+  FarmEntry,
+  Lamp,
+  MonzoneMap,
+  Road,
+  Water,
+} from "../sim/map/index.ts"
 import { TILE, tileKey } from "../sim/map/kinds.ts"
 import { MAP_URL, readMapFile } from "../sim/map/source.ts"
 import { decodeUpgraded } from "./map-upgrade.ts"
@@ -40,6 +49,10 @@ export interface JoinedMap extends Omit<
     /** Each walk and drive wall's level, m a.s.l. (a bridge's parapet's, a wall's under a deck or of a house or a barrier over a bore), NaN for one that stands at every level. */
     readonly levels: { readonly walk: ArrayLike<number>; readonly drive: ArrayLike<number> }
   }
+  /** Every farm, in the whole map's order (by building). */
+  readonly farms: ReadonlyArray<FarmEntry>
+  /** Every lamp, in the whole map's order (by id). */
+  readonly lamps: ReadonlyArray<Lamp>
   /** Flat (x, y, scale) triples in the whole map's order: by id. */
   readonly trees: ArrayLike<number>
   /** Each tree's id (its look's seed, trees.ts), ascending. */
@@ -168,6 +181,7 @@ const joined = (
   }
   const { trees, ids } = mergeTrees(listed, (n) => new Float64Array(n))
   const { heightmap, vectors: _, derived: __, ...rest } = global
+  const { farms, lamps } = joinPlaced(listed, whole)
   const { roads, roadIds, ...layers } = joinVectors(global, listed, whole)
   return {
     ...rest,
@@ -182,9 +196,38 @@ const joined = (
       drive: flat("drive"),
       levels: { walk: levels("walk"), drive: levels("drive") },
     },
+    farms,
+    lamps,
     trees,
     treeIds: ids,
     cover,
+  }
+}
+
+/**
+ * The tiles' farms and lamps back in the whole map's order, each once (the first tile that holds it
+ * gives it): a whole join has every lamp, ids 0 to the last with none missing.
+ */
+const joinPlaced = (
+  listed: ReadonlyArray<TileData>,
+  whole: boolean,
+): Pick<JoinedMap, "farms" | "lamps"> => {
+  const farms = new Map<number, FarmEntry>(),
+    lamps = new Map<number, Lamp>()
+  for (const t of listed) {
+    for (const farm of t.farms) if (!farms.has(farm.building)) farms.set(farm.building, farm)
+    t.lamps.ids.forEach((id, k) => {
+      if (!lamps.has(id)) lamps.set(id, t.lamps.items[k]!)
+    })
+  }
+  const ids = [...lamps.keys()].sort((a, b) => a - b)
+  if (whole)
+    ids.forEach((id, k) => {
+      if (id !== k) throw new Error(`join: lamp ${k} is in no tile`)
+    })
+  return {
+    farms: [...farms.values()].sort((a, b) => a.building - b.building),
+    lamps: ids.map((id) => lamps.get(id)!),
   }
 }
 
