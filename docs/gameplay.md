@@ -1090,7 +1090,7 @@ same whichever tiles are in memory.
 | Spot | Residents within 140 m | People out |
 |---|---|---|
 | Fivizzano's walled centre (−526, 8474) | 406 | 22 (37 without the cap) |
-| Gragnola's centre (−1751, 3360) | 195 | 18 |
+| Gragnola's centre (−1751, 3360) | 194 | 17 |
 | Vinca (2273, −2620) | 167 | 15 |
 | Monzone Alto (−34, −300) | 115 | 10 |
 | Monzone, the player's start (−412, 438) | 97 | 9 |
