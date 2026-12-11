@@ -1,8 +1,3 @@
-// A part joining the map far off moves none of the lookups the game draws on round the parts
-// before it (#83, #136, #140 each fixed one that did): Lunigiana grown by a synthetic part beyond
-// its south-west corner (`farPart`), against Lunigiana as built, read in a process of its own, as a
-// process loads one map. The broad phases the build bakes from the lowest corner of their items (the
-// buildings', the walls', the rivers' sound's) are the build's, and keep their corners here.
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { test } from "node:test"

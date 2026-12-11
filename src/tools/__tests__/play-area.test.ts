@@ -36,7 +36,6 @@ const part = (rects: ReadonlyArray<Rect>, mask?: ReadonlyArray<number>): Part =>
 const L = [part([[0, 0, 200, 100]]), part([[0, 100, 100, 300]])]
 const L_RING = [0, 0, 200, 0, 200, 100, 100, 100, 100, 300, 0, 300]
 
-/** Lucido's rectangle, the region's first part. */
 const LUCIDO = partOf("lucido")
 const [LX0, LY0, LX1, LY1] = LUCIDO.rects[0]!
 
@@ -59,14 +58,11 @@ test("the region's outline is one counter-clockwise ring round every part, from 
   assert.ok(areaOf(ring) > 0, "counter-clockwise")
   for (let k = 2; k < ring.length; k += 2)
     assert.ok(ring[k + 1]! > ring[1]! || (ring[k + 1] === ring[1] && ring[k]! > ring[0]!), `${k}`)
-  // Its area is at most the parts' summed (more where they overlap) and at least the largest's.
   const areas = PARTS.map((p) =>
     p.mask === undefined ? p.rects.reduce((a, r) => a + areaOf(rectRing(r)), 0) : areaOf(p.mask),
   )
   assert.ok(areaOf(ring) <= areas.reduce((a, b) => a + b) + 1, `${areaOf(ring)} m²`)
   assert.ok(areaOf(ring) >= Math.max(...areas), `${areaOf(ring)} m²`)
-  // Every 300 m across the region's box, off the lattice of the parts' sides, a point is in play
-  // where a part holds it, read on each part's own ring, or lies within a metre of the outline.
   const held = (x: number, y: number) =>
     PARTS.some((p) => inRects(p.rects, x, y) && (p.mask === undefined || pointInRing(x, y, p.mask)))
   const { minX, minY, maxX, maxY } = regionFromArgs([]).bounds
@@ -79,7 +75,6 @@ test("the region's outline is one counter-clockwise ring round every part, from 
       if (play) inside++
       else outside++
     }
-  // Points either side, whatever ground the parts fill: the comparison checks something.
   assert.ok(inside > 1000 && outside > 0, `${inside} in play, ${outside} out`)
 })
 

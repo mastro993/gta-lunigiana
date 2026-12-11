@@ -1,12 +1,12 @@
 // Sets up a worktree for a stream: an agent's own checkout of one change beside others. Run: node
 // src/tools/stream-setup.ts <worktree> [--from <checkout>]  (pnpm stream-setup …). In the worktree
 // it runs `pnpm install --frozen-lockfile`, fills data/raw by cloning the source checkout's
-// (copy-on-write where the disk can, by `cp -c` on macOS; never a symlink, which the raw-lock test
-// refuses) when the worktree has none, then runs `pnpm fetch-raw`, which brings it to the
-// worktree's lock and downloads nothing when it already matches. Then it copies each map the source
-// has built, as files of its own, but only one its map stamp (map-stamp.ts) says was built with no
-// uncommitted change from a commit whose map inputs equal the worktree HEAD's; for any other it
-// prints that a rebuild is needed and why. A second run changes nothing.
+// (copy-on-write where the disk can, by `cp -c` on macOS) when the worktree has none, then runs
+// `pnpm fetch-raw`, which brings it to the worktree's lock and downloads nothing when it already
+// matches. Then it copies each map the source has built, as files of its own, but only one its map
+// stamp (map-stamp.ts) says was built with no uncommitted change from a commit whose map inputs
+// equal the worktree HEAD's; for any other it prints that a rebuild is needed and why. A second run
+// changes nothing.
 import { execFileSync } from "node:child_process"
 import { constants, cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
@@ -15,13 +15,12 @@ import { parseArgs } from "node:util"
 import { inputsMoved, readStamp, type Stamp } from "./map-stamp.ts"
 import { mapDir } from "./region.ts"
 
-/** Where the build writes maps, from the repository root: the regions', then the test regions'. */
 const MAP_DIRS = [mapDir({ test: false }), mapDir({ test: true })]
 
 /**
  * Copies `from` to `to` (which must not exist) as files of their own, cloned copy-on-write where
- * the file system can: by `cp -c` on macOS, as Node's COPYFILE_FICLONE copies in full there (data/raw:
- * 2 MB of free space against 320 MB), elsewhere by that flag, which asks the file system for a clone.
+ * the file system can: by `cp -c` on macOS, as Node's COPYFILE_FICLONE copies in full there,
+ * elsewhere by that flag, which asks the file system for a clone.
  */
 const clone = (from: string, to: string) => {
   mkdirSync(dirname(to), { recursive: true })
@@ -40,7 +39,6 @@ export const fillRaw = (from: string | undefined, to: string): string => {
   return `data/raw: cloned from ${from}`
 }
 
-/** Why a map stamped `stamp` may not be what the checkout at `root` builds at `head`; undefined when it is. */
 const staleness = (stamp: Stamp, root: string, head: string): string | undefined => {
   if (stamp.dirty)
     return `built from ${short(stamp.head)} with uncommitted changes to its map inputs`
@@ -55,7 +53,6 @@ const staleness = (stamp: Stamp, root: string, head: string): string | undefined
   return `its map inputs changed since ${short(stamp.head)}: ${moved.slice(0, 5).join(", ")}${more}`
 }
 
-/** Brings the map `<dir>/<file>` (its global file and its tiles' directory) from `from` to `to`; says what it did. */
 const copyMap = (from: string, to: string, head: string, dir: string, file: string): string => {
   const own = readStamp(join(to, dir, file))
   if (own !== undefined && staleness(own, to, head) === undefined)

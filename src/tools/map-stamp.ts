@@ -1,11 +1,3 @@
-// The map stamp: where a built map came from. The build writes `stamp.json` into the map's tiles
-// directory (`src/sim/map/monzone/stamp.json`), gitignored like the maps: the commit it was built
-// from, whether the map inputs (`mapInputs` in map-key.ts) had uncommitted changes at its start or
-// end or HEAD moved between the two, and the build hash it printed. In the tiles' directory, a copy
-// of a build (`cp -R`) carries its stamp, and a build that stops leaves none, as writing the tiles
-// empties that directory first.
-// `pnpm map-diff` prints both maps' stamps, and `pnpm stream-setup` copies a map only when its
-// stamp says it is the one the target commit builds.
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -26,7 +18,6 @@ export type Stamp = v.InferOutput<typeof StampSchema>
 const git = (root: string, args: ReadonlyArray<string>): string =>
   execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
 
-/** The map inputs of the checkout at `root` as git pathspecs: the parts' manifests by glob, so one deleted counts too. */
 const inputSpecs = (root: string): Array<string> => [
   ...mapInputs(root).filter((path) => !path.startsWith("data/parts/")),
   ":(glob)data/parts/*.json",

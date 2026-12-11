@@ -3,8 +3,6 @@ import { test } from "node:test"
 
 import { polls } from "../no-poll.ts"
 
-// The refused loops are the ones the parts #19–#26 retrospective counted: 236 foreground waits.
-
 test("a foreground until or while loop that sleeps is refused, however short the sleep", () => {
   assert.equal(polls({ command: 'until grep -q "^exit" x.log; do sleep 10; done' }), true)
   assert.equal(polls({ command: "while ! pgrep -f build-map.ts; do sleep 30; done" }), true)

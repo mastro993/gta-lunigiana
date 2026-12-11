@@ -103,7 +103,6 @@ export const forestPolygons = (osm: Osm): Array<Polygon> => [
     .map((r) => osmPolygon(osm, r)),
 ]
 
-/** A comune: its name and rings. */
 interface Comune {
   readonly name: string
   readonly polygon: Polygon
@@ -173,11 +172,6 @@ export const checkPicks = (key: string, manifest: Manifest): Manifest => {
   return manifest
 }
 
-/**
- * The comuni and OSM's forest over `part`'s box, in local metres: what `osmOver` reads there, with
- * each relation's member ways it holds, and each comune and forest multipolygon among them made
- * whole (`wholeRelations`), as Overpass's recursion down gave them.
- */
 const areasOver = async (
   part: Part,
 ): Promise<{ readonly comuni: Array<Comune>; readonly forest: Array<Polygon> }> => {

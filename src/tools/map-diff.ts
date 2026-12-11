@@ -498,7 +498,6 @@ const readMap = (path: string): MonzoneMap => {
 if (import.meta.main) {
   try {
     const { a, b, except } = parseArgs(process.argv.slice(2))
-    // Each map's stamp first, so a "before" built from another commit shows (map-stamp.ts).
     console.log(`${stampLine(a)}\n${stampLine(b)}`)
     const blocks = diffMaps(readMap(a), readMap(b))
     console.log(formatDiff(blocks, except))

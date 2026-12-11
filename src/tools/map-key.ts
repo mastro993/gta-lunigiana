@@ -8,8 +8,7 @@
 // expression: a quoted relative path after `from` or `import`, or in a dynamic import's
 // parentheses, as every import in the repo is written. It fails closed: a specifier that names no
 // file throws, and so do a dynamic import whose argument is not a string literal and any CommonJS
-// require call, as the repo is ES modules: it cannot follow them. The build imports this file
-// (through map-stamp.ts), so its own text, comments included, names those forms only in words.
+// require call, as the repo is ES modules: it cannot follow them.
 
 import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
@@ -18,9 +17,7 @@ import { dirname, join, relative, resolve, sep } from "node:path"
 const ROOT = join(import.meta.dirname, "../..")
 /** The files besides the build's sources that its output depends on. */
 const INPUTS = ["data/raw.lock.json", "package.json", "pnpm-lock.yaml"] as const
-/** A relative module specifier: a quoted path starting `./` or `../` after `from` or `import`, or in a dynamic import's parentheses. */
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g
-/** An import the key cannot follow: a call of require, or a dynamic import with a computed, template or commented specifier. */
 const UNFOLLOWED = /\brequire\s*\(|\bimport\s*\(\s*(?!["'])/
 
 /** Every source file `entry` (under `root`) imports, itself included, `/`-separated from `root`, sorted. */

@@ -39,7 +39,6 @@ import {
 import { bboxOf, osmOver } from "./osm-box.ts"
 import { PARTS, type Part, type Rect, partOf, rectsBox } from "./region.ts"
 
-/** The box OSM is read over: the part's box + QUERY_PAD m, read again once it no longer holds + KEEP_PAD. */
 const QUERY_PAD = 1000
 const KEEP_PAD = 500
 

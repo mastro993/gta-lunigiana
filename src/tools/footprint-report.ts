@@ -1,8 +1,3 @@
-// What `footprint-check` reports from the OSM it reads and caches (`footprintElements`, then
-// `footprintReport`, the object it writes to footprint.json, and `reportLines`, what it prints): the
-// places, building clusters and roads a part's edges cut through, judged on its play area
-// (geometry in footprint.ts).
-
 import {
   type Edge,
   clusters,
@@ -26,7 +21,6 @@ const DRIVEN =
     "(motorway|trunk|primary|secondary|tertiary)(_link)?|unclassified|residential|living_street|service|track|road",
   WALKED = "path|footway|pedestrian|steps|cycleway|bridleway"
 const DRIVABLE = new RegExp(`^(${DRIVEN})$`)
-/** The places the report names: settlements and named localities, not squares or neighbourhoods. */
 const PLACES = /^(city|town|village|hamlet|isolated_dwelling|locality)$/
 const HIGHWAYS = new RegExp(`^(${DRIVEN}|${WALKED})$`)
 
@@ -51,10 +45,10 @@ export interface OsmCache {
 }
 
 /**
- * The elements of `osm` the report reads, as the Overpass query footprint-check once sent selected
- * them: the place nodes (PLACES) with their tags; the centre of each building way's and building
- * relation's box (its member ways' nodes), with no tags; and the highway ways of the classes driven
- * or walked, not areas, with their nodes and tags. Nodes, then buildings, then highways, each by id.
+ * The elements of `osm` the report reads: the place nodes (PLACES) with their tags; the centre of
+ * each building way's and building relation's box (its member ways' nodes), with no tags; and the
+ * highway ways of the classes driven or walked, not areas, with their nodes and tags. Nodes, then
+ * buildings, then highways, each by id.
  */
 export const footprintElements = (osm: Osm): Array<OsmElement> => {
   const at = (id: string): LatLon => {

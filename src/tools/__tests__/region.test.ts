@@ -53,25 +53,19 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
   assert.equal(regionFromArgs([]).parts, PARTS)
 })
 
-/** Whether `rect` meets tile (i, j) more than along its edge. */
-const meets = ([x0, y0, x1, y1]: Rect, i: number, j: number) =>
+const overlapsTile = ([x0, y0, x1, y1]: Rect, i: number, j: number) =>
   x0 < (i + 1) * TILE && x1 > i * TILE && y0 < (j + 1) * TILE && y1 > j * TILE
 
 test("a region's tiles are those its parts' rectangles meet, south to north, then west to east, and its tree anchor is its first part's south-west corner", () => {
-  // Every tile of Lunigiana's box, against the rule worked out tile by tile: what a new part adds
-  // or leaves as a notch needs no edit here.
   const region = regionFromArgs([]),
     rects = PARTS.flatMap((p) => p.rects),
     keys = region.tiles.map(({ i, j }) => `${i}_${j}`),
     { minX, minY, maxX, maxY } = region.bounds,
     want: Array<string> = []
-  // A tile past the box on every side too, which no rectangle meets.
   for (let j = Math.floor(minY / TILE) - 1; j <= Math.ceil(maxY / TILE); j++)
     for (let i = Math.floor(minX / TILE) - 1; i <= Math.ceil(maxX / TILE); i++)
-      if (rects.some((r) => meets(r, i, j))) want.push(`${i}_${j}`)
+      if (rects.some((r) => overlapsTile(r, i, j))) want.push(`${i}_${j}`)
   assert.deepEqual(keys, want)
-  // A rectangle's sides on tiles' edges take no tile past them: Cesena's 4 km square on the origin
-  // takes 4 tiles.
   assert.deepEqual(
     regionFromArgs(["--region", "cesena"]).tiles.map(({ i, j }) => `${i}_${j}`),
     ["-1_-1", "0_-1", "-1_0", "0_0"],
@@ -161,7 +155,6 @@ test("dtmDir is Lunigiana's folder for every region today: none has terrain of i
 
 test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every extract a region's build merges, in build order", () => {
   assert.equal(osmFile(partOf("lucido")), "data/raw/osm/lucido.osm.gz")
-  // Every part's, in PARTS' order: a new part's extract is merged after the parts before it.
   const lunigiana = PARTS.map(osmFile)
   // A test region is built from Lunigiana's inputs, its OSM included, but for OSM of its own (`ownOsm`).
   for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])

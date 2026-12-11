@@ -15,7 +15,6 @@ let last: {
   readonly headers: IncomingHttpHeaders
 } = { headers: {} }
 
-/** A local server: /down always fails, /missing… is 404, /file has a size. */
 const server = createServer((req, res) => {
   const path = (req.url ?? "/").split("?")[0]!,
     hit = (hits.get(path) ?? 0) + 1

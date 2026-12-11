@@ -7,7 +7,6 @@ import { readStamp, type Stamp, writeStamp } from "../map-stamp.ts"
 import { copyMaps, fillRaw } from "../stream-setup.ts"
 import { commit, mapRepo, tempDir, write } from "./git-repo.ts"
 
-/** A checkout holding Lunigiana's map (two tiles) and the L test region, each stamped `stamp` (none when undefined). */
 const built = (stamp: Stamp | undefined, root = tempDir("from-")): string => {
   for (const [dir, file] of [
     ["src/sim/map", "monzone"],

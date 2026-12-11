@@ -4,11 +4,6 @@ import { readFileSync } from "node:fs"
 import { dirname, join, normalize } from "node:path"
 import { test } from "node:test"
 
-/**
- * Every relative link in the tracked markdown, and every `#anchor` it names, resolves on GitHub.
- * A renamed or deleted heading once broke 23 links (#136) and 30 more (#149) unseen.
- */
-
 const root = join(import.meta.dirname, "..", "..")
 
 /** GitHub's anchor for a heading's text (github-slugger): lower case, punctuation gone, spaces to hyphens. */
@@ -39,7 +34,6 @@ const unfenced = (text: string): string[] => {
   return lines
 }
 
-/** A markdown file's lines outside fenced code blocks, with inline code spans blanked. */
 const proseLines = (text: string): string[] =>
   unfenced(text).map((line) => line.replaceAll(/`[^`]*`/gu, (code) => " ".repeat(code.length)))
 
@@ -58,14 +52,16 @@ const anchorsOf = (text: string): Set<string> => {
   return anchors
 }
 
-/** The link targets in a markdown file: inline links and images, and reference definitions. */
+const INLINE_LINK_OR_IMAGE = /\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/gu
+
+const REFERENCE_DEFINITION = /^\s*\[[^\]]+\]:\s+<?(\S+?)>?(?:\s|$)/gu
+
 const targetsOf = (text: string): string[] =>
   proseLines(text).flatMap((line) => [
-    ...[...line.matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/gu)].map((m) => m[1] ?? ""),
-    ...[...line.matchAll(/^\s*\[[^\]]+\]:\s+<?(\S+?)>?(?:\s|$)/gu)].map((m) => m[1] ?? ""),
+    ...[...line.matchAll(INLINE_LINK_OR_IMAGE)].map((m) => m[1] ?? ""),
+    ...[...line.matchAll(REFERENCE_DEFINITION)].map((m) => m[1] ?? ""),
   ])
 
-/** A link's percent-encoded part decoded, or null where an escape is malformed. */
 const decoded = (part: string): string | null => {
   try {
     return decodeURIComponent(part)
@@ -74,8 +70,7 @@ const decoded = (part: string): string | null => {
   }
 }
 
-/** The tracked files and every folder that holds one, as repo paths. */
-const pathsOf = (files: readonly string[]): Set<string> =>
+const filesAndFolders = (files: readonly string[]): Set<string> =>
   new Set(files.flatMap((f) => f.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))))
 
 /**
@@ -120,7 +115,12 @@ test("a fence closes only on its own marker", () => {
 })
 
 test("links are found outside code, and a missing file or heading is reported", () => {
-  const paths = pathsOf(["docs/map.md", "docs/water.md", "src/main.ts", "docs/adr/0001-x.md"])
+  const paths = filesAndFolders([
+    "docs/map.md",
+    "docs/water.md",
+    "src/main.ts",
+    "docs/adr/0001-x.md",
+  ])
   const anchors = (path: string): Set<string> =>
     anchorsOf(path === "docs/water.md" ? "# Water\n## Depth\n" : "# Map\n")
   const text =
@@ -141,7 +141,7 @@ test("links are found outside code, and a missing file or heading is reported", 
 test("every relative link and anchor in the tracked markdown resolves", () => {
   const listed = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
   const files = listed.split("\0").filter((f) => f !== "")
-  const paths = pathsOf(files)
+  const paths = filesAndFolders(files)
   const read = (path: string): string => readFileSync(join(root, path), "utf8")
   const cache = new Map<string, Set<string>>()
   const anchors = (path: string): Set<string> => {

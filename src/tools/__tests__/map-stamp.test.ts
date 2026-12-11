@@ -26,7 +26,6 @@ test("a build is stamped dirty by an uncommitted change to a map input, and by n
   const changes: ReadonlyArray<Record<string, string>> = [
     { "src/tools/terrain.ts": "export const CELL = 2" },
     { "data/raw.lock.json": '{"a.bin":{"source":"s"}}' },
-    // a new part's manifest, untracked
     { "data/parts/cisa.json": "{}" },
   ]
   for (const change of changes) {
@@ -40,10 +39,8 @@ test("a build is stamped dirty by an input edited or a commit made while it ran"
   const { root, first } = mapRepo()
   const start = stampNow(root)
   assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: false })
-  // the bake's code, read when the bake starts, edited after the stamp at the build's start
   write(root, { "src/tools/terrain.ts": "export const CELL = 2" })
   assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: true })
-  // the same edit committed: clean again, but on another commit than the one the build started on
   commit(root, "terrain")
   assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: true })
 })

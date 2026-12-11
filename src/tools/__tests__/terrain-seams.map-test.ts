@@ -104,8 +104,6 @@ for (const [key, pairs] of [
   test(`${key}: no seam between terrain sources steps over 1 m more than the terrain round it`, () => {
     const { g, z, src } = terrainOf(key)
     const all = seamSteps(g.cols, g.rows, z, src).filter((s) => !s.pair.includes(UNLISTED))
-    // Each kind of seam the parts so far brought is still there to check; a part may bring more,
-    // which the check below holds to the same 1 m.
     const kinds = new Set(all.map((s) => s.pair))
     for (const pair of pairs) assert.ok(kinds.has(pair), `no ${pair} seam`)
     /** Whether node k lies within SCARP_REACH of (x, y). */

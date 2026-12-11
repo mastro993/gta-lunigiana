@@ -61,13 +61,9 @@ test("map-free: once the map is decoded the sky's place is the map's: its origin
     { lat: where.lat, lon: where.lon },
     { lat: REFERENCE_PLACE.lat, lon: REFERENCE_PLACE.lon },
   )
-  // A part that moves the map's place moves the reference site with it: refit REFERENCE_PLACE in
-  // place.ts to the new build's (place.map-test.ts fits it), so a page or test with no map sees the
-  // shipped map's sky. The slope's direction is compared round the circle: near ±π a part may tip
-  // its sign while hardly turning it.
   const turn = ((((where.downslope - REFERENCE_PLACE.downslope) % TAU) + TAU * 1.5) % TAU) - TAU / 2
   assert.ok(
     Math.abs(where.floor - REFERENCE_PLACE.floor) < 0.5 && Math.abs(turn) < 0.005,
-    JSON.stringify(where),
+    `refit REFERENCE_PLACE in place.ts to the shipped map's place: ${JSON.stringify(where)}`,
   )
 })

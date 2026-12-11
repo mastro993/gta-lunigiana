@@ -1,12 +1,11 @@
 // OSM over a box for the scoping tools (`footprint-check`, `coverage`), without Overpass, which is
 // often down when a part starts: the pinned extracts in data/raw/osm (fetch-osm's) where the boxes
 // the lock records they were asked for cover it, and the OSM API's `/map` (fetch-osm's `askMap`,
-// split on a 400 as `fetchSplit` does) for the rest, one box after another. `/map` answers the nodes
-// in a box, the ways with a node in it whole and the relations those meet (not their other
-// members), so what `osmOver` keeps is what an Overpass bbox query selects: the nodes in the box,
-// the ways with a node in it with all their nodes, and the relations with a member node or way
-// there; with `members`, as its recursion down (`>`) gives, each such relation's member ways held
-// too. `wholeRelations` asks for the rest of a relation.
+// split on a 400 as `fetchSplit` does) for the rest. `/map` answers the nodes in a box, the ways
+// with a node in it whole and the relations those meet (not their other members), so what `osmOver`
+// keeps is what an Overpass bbox query selects: the nodes in the box, the ways with a node in it
+// with all their nodes, and the relations with a member node or way there; with `members`, as its
+// recursion down (`>`) gives, each such relation's member ways held too.
 
 import { existsSync } from "node:fs"
 import { join } from "node:path"
@@ -17,7 +16,6 @@ import { type Osm, mergeOsm, parseOsm, readOsm } from "./osm.ts"
 import { type Lock, RAW_DIR, readLock } from "./raw-lock.ts"
 import type { Rect } from "./region.ts"
 
-/** An OSM extract's `/map` boxes, by its path under data/raw. */
 interface ExtractBoxes {
   readonly file: string
   readonly boxes: ReadonlyArray<Bbox>
@@ -49,7 +47,6 @@ export const bboxOf = ([x0, y0, x1, y1]: Rect): Bbox => {
 const meets = (a: Bbox, b: Bbox): boolean =>
   a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 
-/** The extracts on disk whose boxes meet `box`, read. */
 const pinnedOver = (box: Bbox): Array<Pinned> =>
   extractBoxes(readLock())
     .filter(
@@ -57,11 +54,6 @@ const pinnedOver = (box: Bbox): Array<Pinned> =>
     )
     .map((e) => ({ ...e, osm: readOsm(join(RAW_DIR, e.file)) }))
 
-/**
- * What of `osm` meets `box`: the nodes in it, the ways with one of them and the relations with a
- * member node in it or a member way kept; with `members`, each such relation's member ways `osm`
- * holds too. The ways come with their nodes.
- */
 const within = (osm: Osm, [w, s, e, n]: Bbox, members: boolean): Osm => {
   const inside = (id: string) => {
     const p = osm.nodes.get(id)
@@ -86,9 +78,8 @@ const within = (osm: Osm, [w, s, e, n]: Bbox, members: boolean): Osm => {
   return { nodes, ways: new Map([...ways].sort((a, b) => Number(a[0]) - Number(b[0]))), relations }
 }
 
-/** Where `osmOver` reads: by default the extracts the lock lists that meet the box and are on disk, and the OSM API's `/map`. */
 interface Sources {
-  /** Whether each relation kept comes with the member ways held (`within`). */
+  /** Whether each relation kept comes with the member ways held. */
   readonly members?: boolean
   readonly pinned?: ReadonlyArray<Pinned>
   readonly ask?: (bbox: Bbox) => Promise<Answer>

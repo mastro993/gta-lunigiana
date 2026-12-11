@@ -42,8 +42,6 @@ if (REGION.ownTerrain && !REGION.ownOsm)
 // generation, 134 MB resident at its default) and, for macOS, `MallocLargeCache=0` (its allocator
 // keeps the last 64 or so freed blocks of a megabyte or more resident): 0.5 GB of the peak (docs/map.md).
 setFlagsFromString("--heap-growing-percent=20")
-// The stamp's commit and first look at the map inputs. The build reads code (the bake's, imported
-// when the bake starts) and inputs until it ends, so it looks again before writing the stamp.
 const start = stampNow(ROOT)
 const t0 = performance.now()
 // Each stage's end: seconds from the start and the process's resident memory then, and a full
@@ -145,8 +143,6 @@ const overviewBytes = writeOverview(
   overview.bounds,
 )
 lap("overview")
-// Last, so a build that stops before it leaves no stamp (writing the tiles emptied their
-// directory), and dirty when a map input was edited or a commit made while it ran.
 writeStamp(join(dir, REGION.file), { ...stampAcross(start, stampNow(ROOT)), hash: map.hash })
 
 printRail(report.rail, report.platforms)

@@ -6,7 +6,6 @@ import { type Pinned, extractBoxes, osmOver, wholeRelations } from "../osm-box.t
 import { type Osm, parseOsm } from "../osm.ts"
 import type { Lock } from "../raw-lock.ts"
 
-/** OSM XML of `nodes` (id: lon, lat), `ways` (id: node ids, tags) and `relations` (id: members, ways unless named, with roles; tags). */
 const xml = (
   nodes: Readonly<Record<string, readonly [number, number]>>,
   ways: Readonly<Record<string, readonly [ReadonlyArray<number>, Record<string, string>?]>> = {},
@@ -36,14 +35,12 @@ const xml = (
   ].join("\n")
 }
 
-/** The ids `osm` holds, by kind, as numbers in its order. */
 const ids = (osm: Osm) => ({
   nodes: [...osm.nodes.keys()].map(Number),
   ways: [...osm.ways.keys()].map(Number),
   relations: [...osm.relations.keys()].map(Number),
 })
 
-/** A fake `/map` over `whole`'s elements: the nodes in the box asked, the ways meeting it whole, and the relations they meet. */
 const fakeMap = (whole: Osm) => {
   const asked: Array<Bbox> = []
   const ask = ([w, s, e, n]: Bbox): Promise<Answer> => {
@@ -75,13 +72,6 @@ const fakeMap = (whole: Osm) => {
   return { ask, asked }
 }
 
-/**
- * A strip of OSM along lat 44.0–44.2, lon 10.0–10.4: a node every 0.1° of longitude on lat 44.1
- * (1 at lon 10.0 … 5 at lon 10.4), a road through all five (way 10), a hut way round node 5
- * reaching lat 44.15 (way 11: nodes 5, 6, 5), a wood relation (20) of way 12 (nodes 1 and 7, at lon
- * 10.0, lat 44.19) and way 13, far north (nodes 8 and 9, lat 45), a comune (21) of way 12 and
- * way 14, along lat 44.01 (nodes 30 and 31), and one (22) of way 13 round its centre, node 2.
- */
 const WORLD = parseOsm(
   xml(
     {
@@ -130,7 +120,6 @@ const WORLD = parseOsm(
   ),
 )
 
-/** A pinned extract over lon 10.0–10.25 (`/map` over it, as fetch-osm wrote it), and its lock entry. */
 const PINNED_BOX: Bbox = [10.0, 44.0, 10.25, 44.2]
 const pinned = async (): Promise<Pinned> => {
   const { ask } = fakeMap(WORLD)
@@ -164,13 +153,9 @@ test("osmOver asks /map for nothing inside a pinned extract's box, and keeps wha
   const { ask, asked } = fakeMap(WORLD)
   const osm = await osmOver([10.05, 44.05, 10.15, 44.15], { pinned: [await pinned()], ask })
   assert.deepEqual(asked, [])
-  // Node 2 inside, the road through it whole, and the comune whose centre it is; the other
-  // relations' ways 12 and 14 do not meet the box.
   assert.deepEqual(ids(osm), { nodes: [1, 2, 3, 4, 5], ways: [10], relations: [22] })
 })
 
-// Regression: Sarzana's box + 1 km left a piece under 0.1 m wide beside an extract's box, which
-// /map, on 6 decimals, would have been asked for with its west and east the same.
 test("osmOver asks nothing for a box whose edge lies within 0.1 m of a pinned extract's", async () => {
   const { ask, asked } = fakeMap(WORLD)
   await osmOver([10.05, 44.05, 10.2500002, 44.15], { pinned: [await pinned()], ask })
@@ -194,14 +179,11 @@ test("osmOver with no pinned extract asks /map for the whole box", async () => {
 test("osmOver keeps the relations that meet the box, with the member ways it holds when asked", async () => {
   const { ask } = fakeMap(WORLD)
   const box: Bbox = [10.0, 44.15, 10.05, 44.2]
-  // Way 12 meets the box at node 7, so both its relations do.
   assert.deepEqual(ids(await osmOver(box, { pinned: [await pinned()], ask })), {
     nodes: [1, 7],
     ways: [12],
     relations: [20, 21],
   })
-  // With members, the comune keeps way 14, which the pinned extract holds, and the wood lacks way
-  // 13, which /map never gave.
   assert.deepEqual(ids(await osmOver(box, { members: true, pinned: [await pinned()], ask })), {
     nodes: [1, 7, 30, 31],
     ways: [12, 14],

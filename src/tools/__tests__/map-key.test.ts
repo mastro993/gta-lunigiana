@@ -146,13 +146,11 @@ test("the key changes with the raw lock, the parts' manifests and the imported c
   assert.match(key, /^[\da-f]{64}$/)
   assert.equal(mapKey(repo(files)), key)
   assert.equal(mapKey(repo({ ...files, "src/hud/index.ts": "export const HUD = 2" })), key)
-  // Finder's folder file, which git ignores, is no manifest
   assert.equal(mapKey(repo({ ...files, "data/parts/.DS_Store": "finder" })), key)
   const changes: ReadonlyArray<Record<string, string>> = [
     { "src/tools/terrain.ts": "export const CELL = 2" },
     { "data/raw.lock.json": '{"a.bin":{"source":"s"}}' },
     { "pnpm-lock.yaml": "lockfileVersion: '9.0'" },
-    // the build reads each part's manifest (`readReach` in reach.ts)
     { "data/parts/lucido.json": '{"ctr10k":[]}' },
     { "data/parts/cisa.json": "{}" },
   ]

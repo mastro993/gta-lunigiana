@@ -1,6 +1,3 @@
-// A small git repository laid out like this one, for the map stamp's and stream-setup's tests: a
-// build whose closure is two files, the inputs every map key reads, a part's manifest, and a file
-// outside the map inputs (README.md).
 import { execFileSync } from "node:child_process"
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -19,7 +16,7 @@ export const tempDir = (prefix: string): string => {
   return dir
 }
 
-/** `git <args>` in `root`, its output trimmed; no hook, signature or user setting of the machine's. */
+/** `git <args>` in `root`; no hook, signature or user setting of the machine's. */
 const git = (root: string, ...args: ReadonlyArray<string>): string =>
   execFileSync(
     "git",
@@ -52,7 +49,6 @@ export const commit = (root: string, message: string): string => {
   return git(root, "rev-parse", "HEAD")
 }
 
-/** The repository each `mapRepo` copies, made once per test file: git takes about 0.1 s to make one. */
 let template: { readonly root: string; readonly first: string } | undefined
 
 /** A repository of its own with one commit of a build and its inputs; returns its root and that commit. */

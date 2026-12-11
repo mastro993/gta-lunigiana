@@ -1,7 +1,3 @@
-// Synthetic OSM elements in the shape footprint-check caches (`OsmCache`), laid out in local
-// metres so a test reads where each place, building and road lies: round lucido (region.ts's
-// part), and round the parts made here, two rectangles side by side and a masked part.
-
 import type { OsmCache, OsmElement } from "../footprint-report.ts"
 import { type P, fromLocal } from "../geometry.ts"
 import type { Part, Rect } from "../region.ts"

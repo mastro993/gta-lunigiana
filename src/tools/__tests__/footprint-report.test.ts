@@ -199,7 +199,6 @@ test("a masked part is judged on its mask: its slanted edge cuts a cluster and a
   assert.deepEqual(report.seams, { edges: ["E x=2000 y 0..400 (seam with beside)"] })
 })
 
-/** An Osm of `nodes` (id: local x, y, tags), `ways` (id: node ids, tags) and `relations` (id: outer way ids, tags). */
 const osmOf = (
   nodes: Readonly<Record<string, readonly [number, number, Tags?]>>,
   ways: Readonly<Record<string, readonly [ReadonlyArray<string>, Tags]>>,
