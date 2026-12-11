@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 
@@ -71,9 +72,9 @@ test("loop words in a heredoc's text or a quoted pattern are not a loop", () => 
 })
 
 /** The hook run as Claude Code runs it: the tool call's JSON on stdin. */
-const hook = (command: string) =>
+const hook = (command: string, tool_name = "Bash", extra: Record<string, unknown> = {}) =>
   spawnSync(process.execPath, [join(import.meta.dirname, "../no-poll.ts")], {
-    input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }),
+    input: JSON.stringify({ tool_name, tool_input: { command, ...extra } }),
     encoding: "utf8",
   })
 
@@ -84,4 +85,22 @@ test("the hook blocks a polling loop with exit code 2 and its reason on stderr, 
   const allowed = hook("pnpm maps")
   assert.equal(allowed.status, 0)
   assert.equal(allowed.stderr, "")
+})
+
+test("a Monitor call's wait passes the hook, which settings run on Monitor's own calls", () => {
+  const monitor = hook("until test -f done; do sleep 1; done; echo ok", "Monitor", {
+    description: "the build's end",
+    timeout_ms: 600_000,
+  })
+  assert.equal(monitor.status, 0)
+  assert.equal(monitor.stderr, "")
+  // With a matcher of Bash alone, Claude Code hands the hook a Monitor call as a Bash call, which
+  // it cannot tell from a foreground one, so the matcher must name Monitor too.
+  const settings = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../settings.json"), "utf8"),
+  ) as { hooks: { PreToolUse: Array<{ matcher: string }> } }
+  assert.deepEqual(
+    settings.hooks.PreToolUse.map(({ matcher }) => matcher.split("|").sort()),
+    [["Bash", "Monitor"]],
+  )
 })
