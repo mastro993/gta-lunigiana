@@ -50,6 +50,24 @@
  * the Fosso del Baione's 0.94 and rivulets of 0.25–0.65 along x −26000. Every OSM stream over the y
  * 35000 and x −8000 edges leaves the grid (the Baganza, the Parma's streams, the Tarodine), and the
  * D8 drains no ground in across them.
+ * The Zeri part (issue #26) grew the box to x −36300 and listed the tiles over y 12000…30000 west
+ * of the Cisa's, so the grid's west side is x −36300 for y 12000…30000, its south side y 12000 for
+ * x −36300…−26000, its north side y 30000 for x −36300…−30000, and the Cisa's west side x −30000
+ * (the tile edge under its x −28800) for y 30000…35000; x −26000 is an edge for y 10000…12000 alone.
+ * All five entries of the Cisa's part (the Gordana's, the Teglia's, the Orsara's and the Betigna's
+ * at x −26000, the Verde's at (−28800, 27009)) lie inside it now and add nothing (`entries` in
+ * catchment.ts): the grid holds their basins and the map reads the Magra 421.39 km² at (−14776,
+ * 14000) against the D8's 421.82 (it read 414.4), 936.03 at y 3900 against 937.55. Over the new
+ * edges a D8 on the same 10 m DEM (the build's tiles, Massa-Carrara's 10 m DTM beyond them and, over
+ * x −38000…−36300, Liguria's DTM crops of the tile column −19; the streams not burned) brings no
+ * stream over 1 km² in. Over x −36300 the Rio dei Pianazzi (OSM 447748279, flowing east into play
+ * at y 25913) reads 0.02 km² at the edge, the unnamed streams 291218363, 291218862 and 295271062
+ * (y 18589, 17436, 21760) 0.35, 0.39 and 0.17; the Gottera, which winds across it at y 14380…14505
+ * 6 km from the play area's outline (it leaves play at (−33755, 19968)), re-enters with 33.63 and
+ * leaves again 90 m on. Over y 12000 the Mangia, the Canale di Suvero (twice) and the Torrente
+ * Bruschi, and over y 30000 the Gotra, the Lecora, the Rio, the Barbigareccia and the Userecchia,
+ * leave the grid; the Vara's entry (the basin's 553 km² up to x −53130) stands, its D8 holding the
+ * ground of the grid that drains south across y 12000, and the north's streams run down to the Taro.
  * Comano's part (issue #23) filled the notch from x −4000 to 10000 up to y 24000, so the Torrente
  * Taverone's 55.2 at (−2435, 14000) and the Torrente Rosaro's 9.5 at (4879, 14000), which came in
  * across it, are the grid's own ground now and their entries are gone (an entry off the grid's edge
@@ -83,9 +101,4 @@ export const OFF_MAP: ReadonlyArray<{
   { name: "Fosso Carpineto", at: [6000, 1062], km2: 1.7 },
   { name: "Fiume Vara", at: [-24000, 3995], km2: 552.6 },
   { name: "Durasca", at: [-24000, -1331], km2: 7.2 },
-  { name: "Torrente Gordana", at: [-26000, 21126], km2: 31.3 },
-  { name: "Torrente Teglia", at: [-26000, 17590], km2: 10.3 },
-  { name: "Torrente Orsara", at: [-26000, 16575], km2: 3.3 },
-  { name: "Torrente Betigna", at: [-26000, 23975], km2: 4.6 },
-  { name: "Torrente Verde", at: [-28800, 27009], km2: 1.9 },
 ]
