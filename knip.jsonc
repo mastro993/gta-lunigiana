@@ -12,7 +12,7 @@
     // Scripts run with `node <file>` from package.json, CI and the docs; add a new CLI here.
     "src/sim/map/__tests__/lookups.ts",
     "src/tools/__tests__/stand.ts",
-    "src/tools/{build-map,ci-plan,ci-times,coverage,fetch-lig,fetch-osm,fetch-raw,fetch-rer,fetch-rt,footprint-check,map-diff,map-key,mirror-raw,ortho,pick-lidar,pick-sheets,pin-raw,playtest,png,preview-map,rt-index}.ts",
+    "src/tools/{build-map,ci-plan,ci-times,coverage,fetch-lig,fetch-osm,fetch-raw,fetch-rer,fetch-rt,footprint-check,map-diff,map-key,mirror-raw,ortho,pick-lidar,pick-sheets,pin-raw,playtest,png,preview-map,rt-index,stream-setup}.ts",
   ],
   "project": ["src/**/*.ts", "lint/**/*.ts", ".claude/hooks/**/*.ts"],
 }

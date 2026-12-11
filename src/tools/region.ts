@@ -836,7 +836,8 @@ export const regionFromArgs = (args: ReadonlyArray<string>): Region => {
 }
 
 /** Where the build writes `region`'s files, from the repository root: beside the game's map code, or a test region's in the gitignored `test-maps`. */
-export const mapDir = (region: Region): string => (region.test ? "test-maps" : "src/sim/map")
+export const mapDir = (region: Pick<Region, "test">): string =>
+  region.test ? "test-maps" : "src/sim/map"
 
 /** Where `fetch-rt` writes the DTM mosaic `region` is built on, from the repository root: its own folder, or Lunigiana's. */
 export const dtmDir = (region: Region): string =>
