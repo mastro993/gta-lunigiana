@@ -61,11 +61,10 @@ test("map-free: once the map is decoded the sky's place is the map's: its origin
     { lat: where.lat, lon: where.lon },
     { lat: REFERENCE_PLACE.lat, lon: REFERENCE_PLACE.lon },
   )
-  // The slope's direction compared round the circle: Aulla's part turned it to −3.130 rad, 0.011
-  // rad short of ±π, where a later part may tip its sign while hardly turning it (Sarzana's turned
-  // it back to −2.911, Bagnone's to −2.519, Comano's to −2.477, Pontremoli's to −2.471, the
-  // coast's, with it, to −2.458 and the Cisa's, with them both, to −2.326, the floor down from
-  // 30.4 m to 4.3 with the coast's and up to 6.7 with the Cisa's).
+  // A part that moves the map's place moves the reference site with it: refit REFERENCE_PLACE in
+  // place.ts to the new build's (place.map-test.ts fits it), so a page or test with no map sees the
+  // shipped map's sky. The slope's direction is compared round the circle: near ±π a part may tip
+  // its sign while hardly turning it.
   const turn = ((((where.downslope - REFERENCE_PLACE.downslope) % TAU) + TAU * 1.5) % TAU) - TAU / 2
   assert.ok(
     Math.abs(where.floor - REFERENCE_PLACE.floor) < 0.5 && Math.abs(turn) < 0.005,

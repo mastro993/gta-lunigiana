@@ -4926,10 +4926,11 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
 - `src/tools/__tests__/terrain-seams.map-test.ts`: the seams between the terrain's sources (issue
   #10), read from the DTM fetch-rt wrote (the tiles' files with each cell's source, or a test
   region's `dtm-src.bin`) on the build's own 4 m grid (`dtmDem`'s nodes, each the mean of a 5 m
-  square), over Lunigiana's listed tiles (the 10 pairs of sources that meet there: Liguria's DTM's
-  with the LiDAR and the 10 m DTM since Fosdinovo's part, and with the sea since Sarzana's, at the
-  Gulf of La Spezia's corner of its tiles, beyond its play area; and the 10 m DTM's with the sea
-  since the coast's part, where Massa-Carrara's 10 m DTM meets it at 0 m east of the Parmignola). Of
+  square), over Lunigiana's listed tiles (each pair of sources the parts so far brought still meets
+  there, and a pair a new part brings is held to the same rule: Liguria's DTM's with the LiDAR and
+  the 10 m DTM since Fosdinovo's part, and with the sea since Sarzana's, at the Gulf of La Spezia's
+  corner of its tiles, beyond its play area; and the 10 m DTM's with the sea since the coast's
+  part, where Massa-Carrara's 10 m DTM meets it at 0 m east of the Parmignola). Of
   the pairs, only the 10 m DTM's with the LiDAR steps over 1 m more than the terrain round it, at
   the two scarps below, Monte Sillara's summit there (the
   highest node within 100 m of (−5336, 22825) within 5 m of its 1861 m, on the bent 10 m DTM). A step is how far the height difference across a seam lies outside the
@@ -5638,9 +5639,9 @@ olive groves' own 7 m lattice (ids from `OLIVE_TREES`, each olive 2, 3 or 4 m in
 over a wood or a field and none under a park, the same olives as the box grows and across the tiles,
 the last olive cell's id an int32 and a cell further throwing); `region.test.ts` the regions' parts,
 bounds, tiles and tree anchors, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part
-with most of its ground in Liguria), Lunigiana's listed tiles of its box (three notches), the OSM
-extracts each
-region's build merges (`osmFile`, `osmFiles`: a test region Lunigiana's parts'), `checkMask` on a diagonal mask in an L and on each fault (too few vertices,
+with most of its ground in Liguria), each tile of Lunigiana's box listed where a part's rectangle
+meets it, the OSM extracts each region's build merges (`osmFile`, `osmFiles`: every part's in
+`PARTS`' order, a test region Lunigiana's parts'), `checkMask` on a diagonal mask in an L and on each fault (too few vertices,
 off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a strip under 2.5 m wide (a slit of
 outside, a spur of play), a vertex or an edge outside the rectangles, a mask round a gap in a donut
 of rectangles), and Comano's mask playing 20 m round Monte La Nuda, Monte Alto and Punta Buffanaro
@@ -5657,9 +5658,10 @@ id-less, each piece's start along the whole line (`clipPieces`), a line past the
 (or a mask's slanted one) within a micrometre staying whole, a cut on the 0.1 m point of the vertex
 beside it taking that vertex's place (leaving, entering, a dip into the play area on one point, the
 pieces beyond it), so that no piece, rounded as the map ships it, repeats a vertex, Lunigiana's
-outline one ring round lucido's rectangle and Fivizzano's, Fosdinovo's, Aulla's and Sarzana's
-masks from where Sarzana's mask meets its south edge (−16893.4, −8500), its seams inside it, the
-union's area the parts' summed, and clipping to one rectangle against Liang–Barsky on
+outline one counter-clockwise ring from its lowest (y, x) vertex, lucido's seams inside it, its
+area between the largest part's and the parts' summed, and every 300 m across the box in play
+where some part's own mask (or rectangles) holds the point, within a metre of the outline aside,
+and clipping to one rectangle against Liang–Barsky on
 4000 random lines and lines through its corners;
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
 clockwise hole, and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls

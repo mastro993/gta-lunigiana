@@ -3105,8 +3105,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     6,000 points at four reaches, and the farms' ground checks and buildings near 20,000 points and
     every farm (half of the random points within 40 m of a seam), as one 64 m broad phase over the
     whole map's buildings gives them, and each farm's building read at its baked centre the one its
-    index names; `tiles.map-test.ts`: the tile list (Lunigiana's 369 of its box's 546, i −15…5 and j
-    −8…17, south to north then west to east, each with a file and the notches' 177 with none)
+    index names; `tiles.map-test.ts`: the tile list (the region's, south to north then west to east,
+    each with a file and the notches' tiles with none)
     and its lowest and highest nodes, each wall and tree in its tile and no wall reaching past
     `walls.reach`, `heightAt`, `terrainZ` and `coverAt` bit for bit as the whole heightmap and land
     cover give them (in a notch the nearest listed node and cell; at points read in every tile of
@@ -3198,13 +3198,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     `location.map-test.ts`: the road named the old answer over the whole map's roads, by every road
     and along every tile seam; `worldmap.map-test.ts`: the names the full map draws over the whole
     map's places with the player at the start: every town on 1920 × 1080, 1280 × 720, 1280 × 800 and
-    844 × 390 screens, and every one of the 11 asked-for places and 54 of the 79 villages, exactly
-    all but the 25 the zoom names (Borghetto-Melara, Caniparola, Caprigliola, Casano, Casciana,
-    Ceparana, Falcinello, Fiumaretta, Guercio, La Serra, Mezzana, Molicciara, Molino del Piano,
-    Ortonovo, Palvotrisia, Piano di Follo, Ponte di Arcola, Ponzano Superiore, Portonetti, Prati di
-    Vezzano, Ressora, Romito Magra, San Lazzaro, Vezzano Inferiore and Vezzano Superiore), at 1920 ×
-    1080; zoomed on each village and asked-for place the fitted map leaves out (4 times at 1280 ×
-    720, 3 times at 1280 × 800, 8 times on the phone), the frame naming it, and some
+    844 × 390 screens, and every one of the 11 asked-for places and most of the towns and villages
+    (fewer than half left out for the zoom to name) at 1920 × 1080; zoomed on each village and
+    asked-for place the fitted map leaves out (4 times at 1280 × 720, 3 times at 1280 × 800, 8
+    times on the phone), the frame naming it, and some
     being left out so the check checks something; every name inside the room within the margins at 1920 × 1080; two places of
     one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Aulla's Groppo
     and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each village's or

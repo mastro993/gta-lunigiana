@@ -46,7 +46,10 @@ never compares a change's map with the map before it, so these runs are yours.
 - Draw the changed area with `node src/tools/preview-map.ts` (a top-down PNG in `.research/`) and
   look at it.
 - A rebuilt map shifts pinned positions: test coordinates, bot waypoints and screenshot spots.
-  Find them again by geometry.
+  Find them again by geometry. A test reads what a new part changes (the tiles, the box, the
+  outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out) from `PARTS`
+  and the region's geometry, or asserts the rule it guards, never a literal a part must re-pin; a
+  literal stays only where a part's change is to be looked at first (the tunnels' counts).
 - Place hand-made tables (`STONE_CORES`, `LANDMARKS`, stream widths, district discs) on orthophotos
   and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's mean ground
   (the Bardine's, the Bardinello's, the Osca's, the Penolo's, the Amola's and, above y 26000, the
