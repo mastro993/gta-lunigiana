@@ -3,7 +3,7 @@
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
 // Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-//      node src/tools/playtest.ts perf <url> [--desktop] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm perf …)
+//      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
 //   production one. It dismisses the title card, then for each spot shows only the canvas, pins the
@@ -21,7 +21,10 @@
 //   forced GC (MB, 10^6 bytes). It exits 1 when a number breaks its profile's budget, after the
 //   report, each broken budget on stderr. --at (a dev build's: `gta.teleport`) measures standing at
 //   (x, y) once the tiles there are in memory, and --date on that day as shots does (a production
-//   build's clock runs on).
+//   build's clock runs on). Every run first clears the origin's storage (an earlier run's service
+//   worker would make it a second visit). --warm (production builds) loads the page once, waits until
+//   the service worker holds its files, loads it again and reports that second load, counting the
+//   worker's own requests (src/tools/playtest-warm.ts).
 // - drive needs a dev build too (`gta.teleport`, `gta.tiles`). It dismisses the title card, puts the
 //   player at the route's start and waits for the resident tiles to hold still, then each animation
 //   frame teleports the player to where --speed m/s (40) has reached along the route (held at its
@@ -165,7 +168,7 @@ const METRICS = PROFILES.desktop.metrics
 const LOAD_TIMEOUT_MS = 180_000
 
 /** Sets the tab up to load pages at `metrics` (1280×720), running `init` first in each new document. */
-const prepare = async (
+export const prepare = async (
   tab: Tab,
   init?: string,
   metrics: Emulation["metrics"] = METRICS,
@@ -185,7 +188,7 @@ const prepare = async (
 }
 
 /** Navigates the prepared tab to `url` and waits for "Press any key"; returns the s it took. */
-const navigate = async (tab: Tab, url: string): Promise<number> => {
+export const navigate = async (tab: Tab, url: string): Promise<number> => {
   const start = performance.now()
   const { errorText } = await tab.send<{ errorText?: string }>("Page.navigate", { url })
   if (errorText !== undefined) throw new Error(`cannot load ${url}: ${errorText}`)

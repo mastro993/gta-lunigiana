@@ -650,7 +650,8 @@ once the first frame is drawn.
    It then drops the presses of keys hit while loading (held keys stay held, as `pausable` does),
    starts the loop, arms M and calls `titleReady`. The card swaps the bar for "Press any key"
    ("Tap to play" in mobile mode) and hides on the next key, click or tap, which runs the game
-   clock ([Host loop](#host-loop)).
+   clock ([Host loop](#host-loop)). Once the card is up, `boot.ts` registers the service worker
+   that keeps the downloaded files for the next visit ([Repeat visits](#repeat-visits)).
 6. If any step throws (the download, a missing WebGL), the card keeps the step's name, shows the
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
    until a reload. Retry stops Enter and Space from reaching the game's keyboard, which cancels
@@ -944,7 +945,8 @@ player stands still at the spawn: a real phone is the only check of the frame ra
 (#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is today's
 8.0 MB with room for one more part; a frame is due every 16.7 ms at 60 Hz, and the page should never
 freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
-response ended before the first frame (Resource Timing's `transferSize`, headers included).
+response ended before the first frame (Resource Timing's `transferSize`, headers included; on a
+[warm start](#repeat-visits) also the service worker's own requests).
 
 Main fails the phone's first frame and longest task (production build served by `vite preview`,
 headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
@@ -964,6 +966,70 @@ first frame from 9.24–9.40 s to 8.50–8.70 s and its longest task from 598–
 own work, 0.25–0.6 s apiece on the phone profile: the global file's decode, `main.ts`'s first
 evaluation (the renderer and the sky), planting the trees, `setup` and the first view's chunks
 with their programs.
+
+### Repeat visits
+
+A returning player's start downloads almost nothing: a service worker keeps the hashed files (the
+map, its tiles, the scripts and styles) in Cache Storage and answers them from there, whatever the
+browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire again once Cloudflare's
+`max-age=14400` lapsed, and every tile streamed during play on each visit).
+
+- **Built with the page.** `vite.config.ts` adds the plugin in `src/tools/vite-sw.ts`, which after a
+  production build bundles `src/cache/sw.ts` into `dist/sw.js`, beside `index.html`: a worker
+  controls only the folder it sits in, so under the project path of GitHub Pages
+  (`pnpm build --base=./`) it must not go in `assets/`. The build's hashed files (everything under
+  `assets/`) are written into it, so any deploy that changes a file changes `sw.js`, which is how
+  the browser finds the new worker. The dev server has no worker, and `boot.ts` registers none there.
+- **The rules** (`src/cache/assets.ts`, tested in Node with a fake storage). A plain GET, with no
+  query and no `Range`, of a file this deploy lists is answered cache-first: from the cache when it
+  holds the file, else from the network, stored behind the answer when it is a 200. A hashed name
+  repeats only for the same bytes, so a stored file is never checked again. Everything else
+  (`index.html`, `sw.js`, other origins, a file the deploy does not list) goes to the network as it
+  does without a worker. A full or refused storage (`QuotaExceededError`, a private window, a failed
+  `caches.open`) falls back to the network for that request, so the game loads as it does without
+  the worker; so does a browser that cannot register one (`keepAssets` in `src/cache/register.ts`
+  logs a warning and goes on).
+- **A new deploy.** The worker calls `skipWaiting` and `claim`, so the first visit after a deploy
+  already runs on the new rules, and on activating it deletes the stored files of its scope that its
+  own list lacks: the old map, the old scripts, tiles whose bytes changed. Files the two deploys
+  share stay (a tile no build changed keeps its hash). The cache is one for every deploy (`CACHE`),
+  and another path on the same origin is left alone (only URLs under the worker's scope go).
+  `index.html` is never stored, so a visit finds the new deploy's file names.
+- **The first visit.** The page is not controlled by a worker yet, so the worker sees none of what
+  it downloaded. After the first frame (a cold start does not wait on any of this) `keepAssets`
+  registers `sw.js` and, once it is active, posts the URLs the page loaded (Resource Timing); the
+  worker stores each of those it lists that its cache lacks, fetching with `cache: "force-cache"`,
+  which the HTTP cache answers when it holds the file (it has just downloaded it): in the common
+  case no byte is downloaded twice. Where it does not (a browser that keeps nothing in its HTTP
+  cache), the files come over the wire once more after the first frame.
+- **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
+  the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
+  browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
+  deletes a site's script-writable storage, Cache Storage included, after 7 days without a visit, so
+  there a returning player after a longer pause downloads again. No offline play, no install.
+
+`pnpm perf <url> --warm` measures it: it clears the origin's storage, loads the page once, waits
+until Cache Storage holds every hashed file that load fetched, loads it again (the browser's HTTP
+cache stays off, so only the worker can answer) and reports the second load. Resource Timing
+reports 0 bytes for a file the worker fetched on the page's behalf, so the bot attaches to the
+worker and adds its own requests that ended before the first frame; it fails when the worker does
+not control the second load. The warm budget is under 0.5 MB before the first frame (the document
+and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame and
+longest task are not held on a warm one, and the frames and the heap are.
+`node src/tools/cache-deploy.ts <old-dist> <new-dist>` checks a deploy: it serves the first build,
+visits it until the worker keeps its files, swaps the served folder for the second (a build whose
+map has other bytes, so another hash) and visits again, and fails unless the new map was loaded,
+the old deploy's files left the cache and the files the two share stayed.
+
+**The Cloudflare rule, a step for the repository owner.** The hashed files never change, so the
+browser may keep them for a year without asking. In the Cloudflare dashboard of the site: Rules,
+Transform Rules, Modify Response Header, Create rule; when the expression is
+`starts_with(http.request.uri.path, "/assets/")` (or `http.request.uri.path contains "/assets/"` when
+the site lives under a project path), Set static the header `Cache-Control` to
+`public, max-age=31536000, immutable`; deploy it. A response header rule changes what the browser
+is told, not Cloudflare's own caching (which it does not influence), and that is what is wanted
+here. Never match `index.html` or `sw.js`: the page must find the new deploy's names, and the browser
+must find a new worker. Check it with `curl -sI https://<site>/assets/<any hashed file>`.
 
 ## Host loop
 
