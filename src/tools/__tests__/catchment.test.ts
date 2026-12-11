@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { test } from "node:test"
 
-import { burned, catchments, type Inflow } from "../catchment.ts"
+import { burned, catchments, type Inflow, landBits } from "../catchment.ts"
 import type { Profile } from "../profile-fit.ts"
 import type { Grid } from "../terrain.ts"
 
@@ -158,7 +158,7 @@ test("catchments: an unlisted tile's nodes are outlets, as the box's edge is: th
         (x, y) => plane(x, y) - 0.5,
       ),
     ]
-    const [area] = catchments(g, wp, [["source", "mouth"]], mask)
+    const [area] = catchments(g, wp, [["source", "mouth"]], mask && landBits(mask))
     return { area: area!, nodes: g.z.filter((_, n) => listed[n] === 1) }
   }
   const masked = run(undefined, listed)
@@ -279,7 +279,7 @@ test("catchments: an inflow comes in down its stream where it crosses a notch's 
       { ...grid, z: Float64Array.from(grid.z) },
       [stream],
       [["head", "mouth"]],
-      listed,
+      landBits(listed),
       inflows,
     )[0]!
   const plain = run([])
@@ -326,7 +326,7 @@ test("catchments: the sea's nodes left out are outlets: its ground is never read
       ],
       (x, y) => plain(x, y) - 0.5,
     )
-    return catchments(g, [river], [["source", "mouth"]], mask)[0]!
+    return catchments(g, [river], [["source", "mouth"]], mask && landBits(mask))[0]!
   }
   const outlets = Uint8Array.from({ length: cols * rows }, (_, n) => (atSea(n) ? 0 : 1))
   const sea = run(2.5, outlets)

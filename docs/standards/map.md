@@ -35,9 +35,8 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   from `PARTS` and the region's geometry, or asserts the rule it guards, never a literal a part must
   re-pin; a literal stays only where a part's change is to be looked at first (the tunnels' counts).
 - **Hand tables**: place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths,
-  district discs) on orthophotos and OSM nodes, with a comment saying how. A width by reach, a
-  threshold on a way's mean ground (the Bardine's, the Bardinello's, the Osca's, the Penolo's, the
-  Amola's and, above y 26000, the Verde's, the Magra's and the Magriola's in `water-sizes.ts`) or on
+  district discs, piste widths) on orthophotos and OSM nodes, with a comment saying how. A width by
+  reach, a threshold on a way's mean ground (each `…_BELOW` and `…_ABOVE` in `water-sizes.ts`) or on
   the km of watercourse draining into it (the Taverone's, where a mean ground parts no branch from
   the other), takes the ways either side of its threshold, the nearest on each branch it cuts, into
   a widths test of `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a
@@ -86,7 +85,10 @@ Issue #3 holds the extent and the order of the parts; the part's issue (#17–#2
   footprint-check`'s report and agrees with the edges. An edge moves in 100 m steps, or the mask
   bends round each drivable loop that leaves across a border and comes back within 150 m. A part
   runs one round of bends only, the user's choice on #21 and #25: the loops those bends cross, and
-  longer ones, stay cut. Each finding left on a permanent edge is in [Known data
+  longer ones, stay cut. The mask bends, too, round each landmark on or beyond a border, 20 m round
+  its node, and round what a place on a border holds beyond it, its buildings, the way to them and a
+  ski area's pistes and lifts, each + 12 m, so the place plays whole (the user's choices on #17,
+  #22, #23, #25 and #26). Each finding left on a permanent edge is in [Known data
   limitations](../map.md#known-data-limitations). A mask may grow an earlier part's where it plays
   a comune whole across their seam: Sarzana's part (#20) plays Bolano whole, so Aulla's mask took
   Bolano's land north of y 3900, the user's choice.
@@ -96,7 +98,9 @@ Issue #3 holds the extent and the order of the parts; the part's issue (#17–#2
 - **Relief**: a part that adds relief checks the far plane (`FAR` in `src/render/pipeline.ts`) and
   the shadow casters (`CASTERS` in `src/render/shadow-box.ts`) against it, as no test checks them:
   the deepest ground in view lies inside the far plane, and no clear colour shows past the play
-  area. [Rendering](../architecture.md#rendering) shows how for the Cisa's part (#25).
+  area. The check is a script that casts the view's rays over the part's coarse nodes in play, as a
+  look in the browser reaches only the spots it is taken at;
+  [Rendering](../architecture.md#rendering) shows how for the Cisa's and Zeri's parts (#25, #26).
 - **PR**: a part's PR carries `Closes #<issue>`, `pnpm coverage`'s table, the known limits, the
   headroom line, and the before and after shots at each seam the issue draws and at its spots.
 
@@ -280,7 +284,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   lucido alone (`lunigiana-lucido`, as the shipped map is no longer lucido). The grown box alone
   does change the place, the catchments, the tiles' `zmin` and `zmax`, the walls near the old edge,
   the buildings, areas and farms across it, and the residents of the walk edges near it ([Adding a
-  part](../map.md#adding-a-part)).
+  part](../map-parts.md#adding-a-part)).
 - A part's own data moves more, near it, since roads, rail and rivers are carved and fitted whole:
   the place and the catchments; terrain nodes within a few hundred metres of the seams, and along a
   line the seams no longer cut only where its refitted z moves (the line made whole is profiled
@@ -318,10 +322,11 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   again at the new edge, on a D8 over the ground beyond it (the build's own steps on a 10 m DEM of
   the Regione Toscana's Massa-Carrara DTM and Liguria's DTM ed. 2023, with no water burned in, as
   OSM's lines lie tens of metres off the 10 m valleys; the part's issue and `OFF_MAP`'s comment say
-  which numbers it matched), and an entry that now lies inside the grid goes. A check that read the
-  most any piece of an entry's name brought passed a lost entry: an entry no piece starts at is read
-  at the piece whose first sample is nearest it, and the check wants at least what the entry
-  brings. `src/sim/map/__tests__/water.map-test.ts` checks the main rivers' areas at the edges they
+  which numbers it matched), and an entry that now lies inside the grid goes: a stale entry changes
+  no byte of the map, so `off-map.test.ts` fails each entry that lies on no edge of the grid. A
+  check that read the most any piece of an entry's name brought passed a lost entry: an entry no
+  piece starts at is read at the piece whose first sample is nearest it, and the check wants at
+  least what the entry brings. `src/sim/map/__tests__/water.map-test.ts` checks the main rivers' areas at the edges they
   cross and at their mouths against their basins (the Autorità di bacino del Magra's, ARPAL's
   gauge), and that every stream `OFF_MAP` lists is in play and reads its area (the Torrente
   Dorgia's entry, whose stream runs down La Spezia's side to the gulf with no piece in play, added
@@ -374,14 +379,16 @@ biome](#new-map-part-or-biome)).
   those beside one), and the DTM holds each row's span of the tiles' cells, not the box's. What grows
   with the box is held in typed arrays at the fewest bytes that keep its values bit for bit (the
   finished grid in decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each
-  in one byte, the walls in exact `Float64Array`s, what few nodes of a grid a stage marks in a
-  table), by the phase that reads it and no longer. What a phase hands on to one that reads it later
-  is held deflated (the cut's tiles, through the bake and the write); a stage's indexes hold what
-  its queries reach (`nearBoxes`), and a deck's fields the nodes within reach of its segments
-  (`bandOf`); a bake whose items read the tiles round them takes them tile by tile (`byTile`), as
+  in one byte, a mask a stage only tests as bits (`landBits`), the walls in exact `Float64Array`s,
+  what few nodes of a grid a stage marks in a table), by the phase that reads it and no longer. What
+  a phase hands on to one that reads it later is held deflated (the cut's tiles, through the bake
+  and the write; the finished grid while the catchments run, `packed-grid.ts`) or in a file (the
+  uncarved grid, `double-file.ts`), and a pass lets go of its input once it has read it
+  (`takeTile`); a stage's indexes hold what its queries reach (`nearBoxes`), and a deck's fields
+  the nodes within reach of its segments (`bandOf`); a bake whose items read the tiles round them takes them tile by tile (`byTile`), as
   the build keeps 16 tiles decoded; a closure's scope keeps every variable any closure of it reads,
   so an index keeps no fill cursors once built (`staticSegs`); and no `TypedArray.from` maps a grid,
-  which lists every node first. The next cut is the profiles' end ([The build's
+  which lists every node first. The next cut is the sources' end ([The build's
   memory](../map.md#the-builds-memory)).
 - The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm perf
   --desktop` on a production build, three runs). Measure standing in the part's towns too, as a tile's lookups

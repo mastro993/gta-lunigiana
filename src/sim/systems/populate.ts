@@ -91,7 +91,7 @@ export const PEDESTRIANS = {
 } as const
 /**
  * Share of the residents around the player who are out on the street: an estimate for a village by day. With the residents within
- * `PEDESTRIANS.despawn` m (`residentsNear`) it gives 18 people out in Gragnola's centre, 15 in Vinca, 10 in Monzone Alto, 9 at
+ * `PEDESTRIANS.despawn` m (`residentsNear`) it gives 17 people out in Gragnola's centre, 15 in Vinca, 10 in Monzone Alto, 9 at
  * Monzone's start and in Equi Terme, and nobody on a country road or by a lone house or two.
  */
 const OUT_SHARE = 0.09

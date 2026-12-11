@@ -547,6 +547,42 @@ const VILLAGES = {
   Versola: { x: -16429.3, y: 28251.1 }, // 1003601996
   Veserada: { x: -24598.9, y: 29784.4 }, // 1003601999
   "Villa Vecchia": { x: -19962.6, y: 29528.7 }, // 577511678
+  // Zeri's part (#26), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
+  // other village and hamlet in its play area that the traffic graph reaches, with a kerbside spot.
+  // The issue's Zum Zeri (-28790, 24263) is the node of Villaggio degli Aracci, the ski village. Where
+  // a name is another part's already, the key says so and `district` gives the disc's name.
+  // Left out: Fontana Fredda (1434344845) and Case Castellaro (10974521029), which traffic reaches
+  // no nearer than 2,182 and 2,671 m: their roads (ways 86499895, 1,392 m from the south edge, and
+  // 295024940, 49 m off) join the rest of the graph only past y 13400, the known limits of the
+  // mask (`PARTS` in region.ts: Il Pirolo's and Case Castellaro's roads), and Casa del Tagi
+  // (1929067304), 270 m from traffic with a path 110 m off and no kerbside spot (`docs/map.md`,
+  // Known data limitations). Arbioli (9215890796), whose node stands in the Cisa's overlap, is left
+  // out there.
+  Zeri: { x: -29331.6, y: 21330.7 }, // 61753581, 0.5 m from the issue's (-29332, 21331)
+  Bergugliara: { x: -31264.1, y: 20892.8 }, // 402496503, 0.2 m from the issue's (-31264, 20893)
+  "Villaggio degli Aracci": { x: -28789.8, y: 24263.1 }, // 402497282
+  Coloretta: { x: -29449.5, y: 19951.8 }, // 402497310, 0.5 m from the issue's (-29449, 19952)
+  "Villaggio del Rastrello": { x: -31666.3, y: 18654.3 }, // 402497444
+  "Case Biagi": { x: -32811.3, y: 21601.7 }, // 563794850
+  Adelano: { x: -32060, y: 21552.4 }, // 563797178, 0.4 m from the issue's (-32060, 21552)
+  Castoglio: { x: -26027.5, y: 17901.3 }, // 892501307, 0.6 m from the issue's (-26028, 17901)
+  "Bosco di Rossano": { x: -26683.2, y: 15950.3 }, // 892501308, 0.4 m from the issue's (-26683, 15950)
+  Montelama: { x: -28130.3, y: 17755.6 }, // 892501400
+  "Valle (Zeri)": { x: -27568.3, y: 18085.9, district: "Valle" }, // 925667644
+  "Paretola (Zeri)": { x: -27322.5, y: 18023.7, district: "Paretola" }, // 925667650, 0.6 m from the issue's (-27323, 18024)
+  Piagna: { x: -26890.4, y: 18733.6 }, // 925667785
+  "La Dolce": { x: -28494.7, y: 19653.7 }, // 1003604071
+  Noce: { x: -28683.4, y: 20817.9 }, // 1003604073, 0.4 m from the issue's (-28683, 20818)
+  "San Lorenzo (Zeri)": { x: -29099.8, y: 20767.3, district: "San Lorenzo" }, // 1003604074
+  "Castello (Zeri)": { x: -30287.8, y: 20430.6, district: "Castello" }, // 1003604077
+  "Chiesa di Rossano": { x: -27147, y: 18496 }, // 1003604078, 0.0 m from the issue's (-27147, 18496)
+  "Casa da Madalena": { x: -32520.4, y: 21856.2 }, // 1935611186
+  Tosi: { x: -32813.6, y: 21333.9 }, // 1935611187
+  Orneto: { x: -33160, y: 20989.8 }, // 2902693242
+  Patigno: { x: -29282.7, y: 21199.8 }, // 4119593256
+  Calzavitello: { x: -31951.4, y: 21587.7 }, // 4225440400
+  Frandalini: { x: -32199.3, y: 20397.6 }, // 4225451344
+  "Case Bornia": { x: -32291.4, y: 21163.8 }, // 4431690622
 }
 
 test("bounds and heightmap cover the play area", () => {
@@ -1301,6 +1337,51 @@ test("road names, classes, styles, area kinds and districts", () => {
     const [x, y] = ringCentre(b.outer)
     assert.equal(districtAt(x, y).name, "Santuario della Madonna della Guardia", `unit ${b.id}`)
   }
+  // Issue #26: Zeri's part's two passes and three peaks name their own districts at their OSM nodes
+  // (the Passo dei Due Santi and Monte Gottero the issue's acceptance), all inside the play area,
+  // and Lago degli Aracci names its water, every vertex of its pond (OSM way 136034709) and its
+  // middle, inside Villaggio degli Aracci's disc.
+  for (const [id, name] of [
+    [563870587, "Passo dei Due Santi"],
+    [563722945, "Foce dei Tre Confini"],
+    [622125792, "Fabei"],
+    [563887961, "Monte Colombo"],
+    [26863874, "Monte Gottero"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM node`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+    const d = MAP.districts.find((q) => q.name === name)!
+    assert.ok(inPlay(d.x, d.y), `${name}'s disc is centred in the play area`)
+  }
+  const pond = WHOLE.areas.find((a) => a.kind === "lake" && a.name === "Lago degli Aracci")
+  assert.ok(pond !== undefined, "Lago degli Aracci's pond")
+  for (let k = 0; k < pond.rings[0]!.length; k += 2)
+    assert.equal(
+      districtAt(pond.rings[0]![k]!, pond.rings[0]![k + 1]!).name,
+      "Lago degli Aracci",
+      `pond vertex ${k / 2}`,
+    )
+  assert.equal(districtAt(-28818.5, 24068.2).name, "Lago degli Aracci")
+  // The ski area, OSM's "Area Scistica Zum Zeri" (way 334551085, the user's choice of 2026-12-11), names
+  // its ground Zum Zeri: every vertex of the lifts' lines and of the pistes' bands in its box, though
+  // the Fabei's summit and the pass stand in it and name themselves at their own nodes. Fabei's and
+  // the pass's discs are cut to the largest 5 m at which none of those points names them.
+  const ski = { x0: -31100, y0: 24300, x1: -30100, y1: 25400 },
+    inSki = (x: number, y: number) => x >= ski.x0 && x <= ski.x1 && y >= ski.y0 && y <= ski.y1
+  let skiPoints = 0
+  const named = (x: number, y: number) => {
+    skiPoints++
+    assert.equal(districtAt(x, y).name, "Zum Zeri", `(${x}, ${y})`)
+  }
+  for (const lift of MAP.lifts ?? [])
+    for (let k = 0; k < lift.pts.length; k += 2) named(lift.pts[k]!, lift.pts[k + 1]!)
+  for (const a of WHOLE.areas)
+    if (a.kind === "piste")
+      for (const ring of a.rings)
+        for (let k = 0; k < ring.length; k += 2)
+          if (inSki(ring[k]!, ring[k + 1]!)) named(ring[k]!, ring[k + 1]!)
+  assert.ok(skiPoints > 300, `${skiPoints} points of the ski area's lifts and pistes`)
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
@@ -1319,7 +1400,8 @@ test("road names, classes, styles, area kinds and districts", () => {
   // three the 600 m cap brought within a village's rim (issue #20), Comano's part's (#23): the
   // saddle on Lagastrello's road, the reservoir by its houses and the castle among the hamlets', and
   // the coast's (#21): the Magra's mouth, 339 m from Bocca di Magra's node inside its 520 m disc,
-  // which names no building or spot.
+  // which names no building or spot, and Zeri's part's (#26): Lago degli Aracci, 197 m from the ski
+  // village's node inside its 340 m disc, which names the lake and no building or spot.
   const landmark = (d: (typeof MAP.districts)[number]) =>
     LANDMARKS.some((l) => l.name === d.name && l.x === d.x && l.y === d.y)
   assert.deepEqual(
@@ -1343,6 +1425,7 @@ test("road names, classes, styles, area kinds and districts", () => {
       "Castello di Comano over Croce",
       "Pieve di Sorano over Filattiera",
       "Castello di Rocca Sigillina over Rocca Sigillina",
+      "Lago degli Aracci over Villaggio degli Aracci",
       "Foce del Magra over Bocca di Magra",
     ],
   )
@@ -1458,6 +1541,24 @@ test("the Cisa's part's cores are stone: no plaster in the seven villages' discs
     assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
   }
   assert.ok(inside > 200, `${inside} buildings in the Cisa's part's cores`)
+})
+
+test("Zeri's part's cores are stone: no plaster in the villages' discs", () => {
+  // Issue #26. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. A cluster of at most 200 buildings 25 m apart takes
+  // its majority's style (HAMLET, features.ts), so a rebuild that dropped Adelano's west disc (the
+  // one that lifts its cluster of 28 from 14 held to the 15 needed) or flipped two of Coloretta's
+  // would turn the village plaster.
+  const cores = STONE_CORES.filter(([x, y]) => x < -24700 && y > 13400 && y < 25000)
+  assert.equal(cores.length, 28)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 600, `${inside} buildings in Zeri's part's cores`)
 })
 
 // Regression: OSM centrelines ran up to 3.5 m inside CTR houses; the walls opened a corridor the house drawn did not show.

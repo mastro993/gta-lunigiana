@@ -193,7 +193,7 @@ test("the Magra meets the sea at 0 m: its line ends at 0 m at its mouth, where t
   assert.equal(ending.length, 6, "pieces ending in the sea")
 })
 
-test("catchments: the sea drains the land, the Magra reaching it with the 1,691 km² of its basin (the Autorità di bacino's 1,698.5) and the Parmignola with 24.9; every water's area grows downstream", () => {
+test("catchments: the sea drains the land, the Magra reaching it with the 1,696 km² of its basin (the Autorità di bacino's 1,698.5) and the Parmignola with 24.9; every water's area grows downstream", () => {
   const water = WHOLE.water
   for (const w of water)
     w.area.forEach((a, k) =>
@@ -202,10 +202,15 @@ test("catchments: the sea drains the land, the Magra reaching it with the 1,691 
   const leaves = (name: string) =>
     Math.max(...water.filter((w) => w.name === name).map((w) => w.area.at(-1)!))
   // As measured on the shipped coast (2026-12-09): the Parmignola's 24.9 (the Carrara wedge's
-  // catchments reach the sea there).
+  // catchments reach the sea there). The Magra's 1,696.42 is 0.12 % under the Autorità di bacino's
+  // 1,698.5 (Piano stralcio's Relazione generale, 2016) and never over it: it read 1,691.2 before
+  // the Zeri part's grid held the Gordana's, the Teglia's, the Orsara's and the Betigna's basins (issue #26).
   const magra = leaves("Fiume Magra"),
     parmignola = leaves("Torrente Parmignola")
-  assert.ok(Math.abs(magra - 1691.2) <= 5, `the Magra reaches the sea with ${magra} km²`)
+  assert.ok(
+    Math.abs(magra - 1698.5) <= 5 && magra < 1698.5,
+    `the Magra reaches the sea with ${magra} km²`,
+  )
   assert.ok(Math.abs(parmignola - 24.9) <= 0.5, `the Parmignola with ${parmignola} km²`)
 })
 

@@ -197,7 +197,7 @@ export class WaterTriangles extends Triangles {
 export interface Sink {
   /** Opaque world geometry (terrain-like depth). */
   readonly solid: Triangles
-  /** Opaque geometry under the hill (the road tunnels' walls): the solid's material, but it casts no shadow, as the terrain over it casts none. */
+  /** Opaque geometry that casts no shadow, in the solid's material: under the hill (the road tunnels' walls), where the terrain over it casts none, and the lifts' ropes, too thin for the shadow map's texels (0.3 m at its widest) to draw but as flicker. */
   readonly buried: Triangles
   /** Ground decals (roads, rail) drawn with a polygon offset over what they cover. */
   readonly decal: Triangles

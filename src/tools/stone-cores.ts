@@ -315,6 +315,45 @@ export const STONE_CORES: ReadonlyArray<readonly [number, number, number]> = [
   [-22534, 32482, 70], // Bratto, the north row along the lane (its two outlines' 21 buildings in 3 slices)
   [-22536, 32415, 65], // Bratto, the east blocks
   [-22616, 32391, 45], // Bratto, the dense south-west block
+  // Zeri's part (#26): each core an outline traced on a rt_ofc.2k10 crop (checked on
+  // rt_ofc.5k23.32bit, CC BY 4.0) with the built buildings over them, each disc the smallest, to
+  // 5 m, holding its slice of the outline's buildings (cut along the outline's long axis to a disc
+  // of at most 80 m), its centre to 1 m. A cluster of at most 200 buildings 25 m apart takes its
+  // majority's style (HAMLET, features.ts), so the cores of a hamlet are traced over its whole
+  // old nucleus, grown where a comment says so, to hold more than half of its cluster; a larger
+  // one (Zeri's 241) turns stone by its 6 m terrace blocks (BLOCK_LINK). No disc: San Lorenzo,
+  // Calzavitello, Frandalini, Case Bornia, Casa da Madalena and La Dolce (a nucleus of 10 in a
+  // cluster of 28) stand too loose or too small to carry their clusters, the scatter north of
+  // Zeri (82 buildings, none dense) and Villaggio degli Aracci's and del Rastrello's chalets are
+  // newer plaster.
+  [-29212, 21042, 65], // Zeri, the old village's south blocks (46 buildings)
+  [-29254, 21153, 80], // Zeri, the middle blocks along the road's loop (34)
+  [-29308, 21127, 45], // Zeri, the west row by the road (19); with the two above the 241-building cluster holds 120 and the 6 m terrace blocks turn 129 stone
+  [-29434, 19952, 70], // Coloretta, the old nucleus round the village node (39)
+  [-29500, 19822, 75], // Coloretta, the nucleus' south half along the stream (44); with it 93 of the cluster of 182 stand in discs, 2 more than the 91 HAMLET needs
+  [-32064, 21556, 40], // Adelano, the nucleus round the lane's bend (14 of the cluster of 28)
+  [-32105, 21596, 25], // Adelano, the west row by the bend, grown to carry the hamlet: the core holds 14 of the cluster of 28, a tie, and these 4 houses make 18
+  [-31377, 21000, 40], // Bergugliara, the upper nucleus on the lane (12)
+  [-31278, 20945, 45], // Bergugliara, the nucleus on the stream (21); 41 of the cluster of 65
+  [-28664, 20715, 70], // Noce, the dense nucleus east of the stream (43)
+  [-28768, 20677, 45], // Noce, the western nucleus by the stream (25), a cluster of 28 of its own; the first disc holds 47 of its cluster of 85
+  [-30323, 20365, 65], // Castello, the borgo on its spur (43 of the cluster of 78)
+  [-27114, 18427, 45], // Chiesa di Rossano, the nucleus on the road north of the church (19), grown with the next to carry the ribbon: 31 of its cluster of 40
+  [-27046, 18329, 80], // Chiesa di Rossano, the blocks down to the church and the bend (20); the church's own cluster of 13 stands in it
+  [-27336, 18004, 70], // Paretola, the nucleus round the road's fork (41); 48 of the cluster of 57
+  [-27571, 18086, 70], // Valle, the dense nucleus on its knoll (57); 72 of the cluster of 75
+  [-26679, 15934, 65], // Bosco di Rossano, the borgo along the Canale del Bosco, west half (39)
+  [-26584, 15964, 45], // Bosco di Rossano, the borgo's east half (40)
+  [-26461, 16030, 50], // Bosco di Rossano, the upper borgo up the stream (57); with the two above 156 of the cluster of 184
+  [-26768, 15900, 25], // Bosco di Rossano, the lower houses at the west end (10)
+  [-26035, 17932, 65], // Castoglio, the hilltop borgo (66 of the cluster of 89)
+  [-26901, 18738, 65], // Piagna, the borgo on its knoll (62 of the cluster of 88)
+  [-28177, 17811, 45], // Montelama, the strip's north half (24)
+  [-28114, 17744, 50], // Montelama, the strip's south half (24); 49 of the cluster of 53
+  [-27920, 18326, 55], // the hamlet 340 m south-west of Valle's node (Valle's district, no OSM place of its own): its borgo (47 of the cluster of 52)
+  [-32814, 21334, 40], // Tosi, the borgo (22 of the cluster of 25)
+  [-33157, 20989, 40], // Orneto, the borgo on its lane (23 of the cluster of 35)
+  [-32812, 21639, 45], // Case Biagi, the nucleus grown to carry the hamlet: the traced nucleus is 13 of the cluster of 29 (a second tracing's 30 m disc holds the same 13) and 15 are needed; this disc holds 28
   // The fortresses OSM maps where a survey keeps none among its buildings, built from OSM since
   // issue #20, each one footprint centred on its centroid, as Castello dell'Aquila's.
   // The coast's part (#21): each core an outline traced on the built buildings (Regione Liguria's NC5)

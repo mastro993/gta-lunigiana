@@ -20,7 +20,17 @@ import { assertVergesDry } from "./verges.ts"
 // vertices in the estuary's polygon, 120 m below the bridge, to 247 and 280 m, not the bridge's: no rule of
 // the OSM data or the polygons reaches it, and the NC5's channels are not among the raw inputs. It
 // must still flood, so a fix drops it from here.
-const KNOWN = [205066208]
+// Two of the estuary's boardwalks over the marsh, 203887802 at (−13398, −8745), 1.5 m wide, 3
+// vertices at 2.2, 1.0 and 1.0 m, and 203887804 at (−13406, −8710), 1.5 m wide, all three 1.0 m, are
+// known limits too (issue #26; the user accepted them as such on 2026-12-11): over the end of the first and the whole of the second the spate (0.6
+// m³/s per km²) stands 1.0613–1.0638 m, 1.3–3.8 mm over a walker's footing on the deck (117 of its
+// 207 verge points over water, 132 of 240), over a bed of −1.3 m. The depth goes with area^0.547
+// (`STAGE`), and the Magra reads 1,642.24 km² at y −8500, 0.32 % more than the 1,637.0 of the part
+// before, 4 mm more water: they were dry by 1–3 mm. The new area is the truer: the D8 gives 1,644.9
+// and the Autorità di bacino's 1,698.5 at the mouth is 0.12 % over the map's 1,696.42. No rule of the
+// data lifts a deck whose vertices Liguria's DTM sets at 1.0 m, or lowers the Magra's flow under its
+// basin's. They must still flood, so a fix drops them from here.
+const KNOWN = [205066208, 203887802, 203887804]
 test("bridges: every walker's verge over the water in a spate (0.6 m³/s per km²) is on the deck, on every bridge of the map", () => {
   const checked = assertVergesDry(wholeMap().roads, 0.6, KNOWN)
   assert.ok(checked > 20, `${checked} verge points over deep water`)

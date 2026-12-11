@@ -124,6 +124,16 @@ const flood = (
 }
 
 /**
+ * The nodes of `listed` marked 1 (land), as bits, 32 to a word: all the catchments read of it, in an
+ * eighth of the bytes (123 MB of Lunigiana's grid held through the build's peak, 15 MB).
+ */
+export const landBits = (listed: Uint8Array): Uint32Array => {
+  const bits = new Uint32Array((listed.length + 31) >>> 5)
+  for (let n = 0; n < listed.length; n++) if (listed[n] === 1) bits[n >>> 5]! |= 1 << (n & 31)
+  return bits
+}
+
+/**
  * The water that burned each node it burned: its index, −2 where more than one did (where waters
  * meet), −1 for a node none burned. An open-addressing table of the burned nodes alone: an Int16
  * for each of Lunigiana's 86,374,926 nodes took 173 MB, and its 8,885 waters burn 691,375 of them
@@ -196,7 +206,7 @@ const INSET = 12
  * water is burned in BURN m under its own profile, the grid filled so every node drains (its edge
  * the outlet), each node routed to its steepest lower neighbour (D8) and the 4 m cells accumulated
  * downstream. Area flowing in from beyond the grid counts only as `inflows` give it, carried down
- * from where each stream comes in like their own. A node `listed` does not mark 1 (one no listed
+ * from where each stream comes in like their own. A node `land` does not mark (one no listed
  * tile holds, in an L's notch, or the sea's) is beyond the grid too, and never read: an
  * outlet below any ground, so the listed nodes beside it are an edge, as the grid's outermost are,
  * and the rivers reaching the sea drain into it.
@@ -210,18 +220,29 @@ export const catchments = (
   g: Grid,
   wp: ReadonlyArray<Profile>,
   ids: ReadonlyArray<ReadonlyArray<string | undefined>>,
-  listed?: Uint8Array,
+  land?: Uint32Array,
   inflows: ReadonlyArray<Inflow> = [],
   beyond: ReadonlyArray<Profile> = [],
 ): Array<Float64Array> => {
   const { cols, rows, cell } = g,
     [oi, oj] = anchorNode(g)
   const z = g.z // burned, filled and accumulated in place: the grid is the build's uncarved copy
-  const outside = (n: number) => listed !== undefined && listed[n] !== 1
+  const outside = (n: number) => land !== undefined && ((land[n >>> 5]! >>> (n & 31)) & 1) === 0
+  /** Whether node `n` has a neighbour (in the 3 × 3 block, clamped to the grid) that is not beyond it. */
+  const besideListed = (n: number): boolean => {
+    const i = n % cols,
+      j = (n - i) / cols
+    for (let b = Math.max(0, j - 1); b <= Math.min(rows - 1, j + 1); b++)
+      for (let a = Math.max(0, i - 1); a <= Math.min(cols - 1, i + 1); a++)
+        if (!outside(b * cols + a)) return true
+    return false
+  }
   // An outlet below every listed node: the flood raises none beside it, D8 drains each of those out
   // of the grid into it, and it routes nothing on, so a listed node beside it gathers what an edge
-  // node would.
-  for (let n = 0; n < cols * rows; n++) if (outside(n)) z[n] = -Infinity
+  // node would. Only the nodes beside a listed one are ever read (the flood pushes those and D8 reads
+  // a listed node's neighbours), so the rest of an unlisted tile's are left as they are: their pages
+  // are never touched, 0.1 GB of Lunigiana's grid.
+  for (let n = 0; n < cols * rows; n++) if (outside(n) && besideListed(n)) z[n] = -Infinity
   // The nearest node, measured from the anchor (the same on any grid round it).
   const nodeOf = (x: number, y: number) =>
     Math.min(rows - 1, Math.max(0, Math.round((y - g.ay) / cell) + oj)) * cols +
@@ -346,7 +367,9 @@ export const catchments = (
   const DONE = 15
   // The routing read the last of the ground: each node's area takes its place (the 312 MB of
   // Lunigiana's 39 million nodes a grid of their own took).
-  const area = z.fill((cell * cell) / 1e6)
+  // Only the listed nodes' areas are read, and they are all written: a node beyond the grid never is.
+  const area = z
+  for (let n = 0; n < area.length; n++) if (!outside(n)) area[n] = (cell * cell) / 1e6
   for (const { n, km2 } of entries) area[n]! += km2
   for (let top = area.length - 1; top >= 0; top--) {
     if ((flow[top]! & 15) !== 0) continue

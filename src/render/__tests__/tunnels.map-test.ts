@@ -83,18 +83,28 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // portal of 1364364910 at (-18099, -1036), a head wall for a while once the A12's deck 84164887
   // over the A15 stood 5.6 m low (the motorway pass fitted the longer A12 first, road-levels.ts's
   // `unmet`), is a portal as before the part (portals 44, heads 44 + 14). The walls grow by 1287 triangles.
-  // Both parts together (measured on the merged build, 2026-12-10) give the sums of what each
+  // The Coast's and Cisa's parts together (measured on the merged build, 2026-12-10) gave the sums of what each
   // brought, every count and the walls to the triangle; the metres, each part's rounded, 1 under.
+  // Zeri's part (issue #26) brought 5 tunnels, 4 of them building passages, 70 m and 2 mouths (walls
+  // 69838 -> 69954: 116 triangles, 115 before paths at grade met every bridge's end at its level).
+  // The passages are OSM ways tagged tunnel=building_passage under
+  // Zeri's old houses: the service alleys 700612000 (4 m, at (-30327, 20333)), 700612004 (8 m, at
+  // (-29232, 21161)) and 910149483 (16 m, at (-28675, 20718)) and Via Sant' Agostino 1263084701
+  // (6 m, at (-30289, 20410)); each ends on a street at grade at both ends, so none has a mouth. The
+  // one with mouths is Via Braga's service driveway 851480950 (tunnel=yes, layer -1, 36 m, from
+  // (-27301, 18024) to (-27317, 18055)), which runs under the house at its middle by Via Rossano
+  // (-27309, 18039): both its mouths open housed, as the Cisa's short layer -1 tunnels' do (no
+  // portal, head wall, buried or crowded; mouths 627 -> 629, housed 146 -> 148).
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 573,
-    passages: 231,
-    metres: 22169,
-    walls: 69838,
-    mouths: 627,
+    tunnels: 578,
+    passages: 235,
+    metres: 22239,
+    walls: 69954,
+    mouths: 629,
     portals: 96,
     heads: 65,
     buried: 3,
-    housed: 146,
+    housed: 148,
     low: 287,
     crowded: 30,
   })

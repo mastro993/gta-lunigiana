@@ -68,8 +68,8 @@ new map needs no weather data of its own.
 | Field | What it is | On the shipped map |
 |---|---|---|
 | `lat`, `lon` | the map's origin (`MAP.origin`, degrees north and east): the sun and the moon are worked out for it, and the latitude picks the climate | 44.16175 N, 10.13 E |
-| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 6.7 m |
-| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.326 (toward the south-west, 46.7° south of west) |
+| `floor` | the map's low ground, m: the 5th percentile of its heightmap | 10.1 m |
+| `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.073 (toward the south-west, 61.2° south of west) |
 
 - **Baked at build time.** The fit reads every height node the map's listed tiles hold
   (`listedNodes`), not the nodes of the unlisted tiles in its box's notches. The game holds them
@@ -80,7 +80,7 @@ new map needs no weather data of its own.
   `providePlace({ ...MAP.origin, ...MAP.place })` right after decoding, as the host hands the map
   file to `provideMap`.
 - **Without a map** (the audio lab, the HUD and sky unit tests) `place()` is the reference site,
-  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 6.7 m, downslope −2.33, the shipped map's own
+  `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 10.1 m, downslope −2.07, the shipped map's own
   place rounded (the floor to the decimetre, the grid's own unit: Bagnone's 23.5 m lay half a metre
   from both 23 and 24, outside the test's bound), so a map-free page hears and shows what the game
   does. `mapfree.test.ts` asserts that the sky modules decode no map, and that once the map is
@@ -107,7 +107,7 @@ new map needs no weather data of its own.
   it; on a coastal plain the plane's fall is roughly the land and sea breeze. The earlier,
   Lunigiana-only weather took the Lucido's axis (2.5 rad) by hand.
 - **A part moves it.** The place is fitted over every listed tile, so a part that joins the map
-  moves it for the parts already there ([map.md](map.md#adding-a-part)), and
+  moves it for the parts already there ([map-parts.md](map-parts.md#adding-a-part)), and
   `REFERENCE_PLACE` follows the shipped map. A part's low ground lowers the floor, and its high
   ground tilts the plane toward it: the low-ground fog and the cloud base count from the floor,
   while the wind's growth with height and the audio's wind law count from the sea (above), and the
@@ -183,7 +183,7 @@ two nearest mid-month values.
 anchor latitude, held beyond them, the lapse rate and the range's fit. The normals on the 15th,
 before any weather (°C, maximum / minimum as the mean ± half the range):
 
-| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 6.7 m | 1000 m | 1800 m |
+| Month | 38 N, 0 m | 42 N, 0 m | 45.5 N, 0 m | Shipped map (44.16 N), 10.1 m | 1000 m | 1800 m |
 |---|---|---|---|---|---|---|
 | January | 14.4 / 8.3 | 12.3 / 5.1 | 8.1 / 0.0 | 9.8 / 2.1 | 5.6 / −1.7 | 2.3 / −4.8 |
 | April | 19.9 / 11.6 | 19.5 / 9.9 | 19.1 / 8.2 | 19.1 / 8.6 | 12.9 / 3.5 | 8.0 / −0.6 |
@@ -712,6 +712,12 @@ aspect fit `groundAt` and the renderer apply.
   −112 and +18 in March; in April only the north classes still hold snow, too few to fit. The same
   images give issue #16's table (the lowest 100 m band on the line by region and aspect class) to
   the band.
+- **The pistes** (issue #26). `groundAt` reads the height, the aspect and the slope and no land
+  cover, so the Zum Zeri pistes ([map.md](map.md#3-features-featurests): grass cleared of its
+  woods, inside the window the snow was measured over) whiten with the line as the ground round
+  them does, and the renderer draws them white by the same shader: a new game in mid-January finds
+  them white, one in mid-July or on the default start (22 October) bare (`zum-zeri.map-test.ts`,
+  below).
 - **Elsewhere in Italy.** This is the climate model's one table fitted to a place. A map at another
   latitude gets the line moved by as much as its 0 °C line (where the day's mean normal is 0 °C)
   stands above the one at 44.24 N, the window's middle: on the shipped map 28 m higher in
@@ -936,7 +942,7 @@ The deciduous trees wear the season the game starts in (`crownsOn`, `src/render/
 leaf, bare, or (an oak) holding last year's dead leaves. The renderer fixes them for the session at
 the start's date, so no chunk is built again as the days pass, and a clock moved in the dev menu
 keeps them; `pnpm playtest shots --date` starts the game on another day
-([map.md](map.md#adding-a-part)).
+([map-parts.md](map-parts.md#adding-a-part)).
 
 - **Leaf-out** (half the leaves unfolded) comes the first day from the spring equinox (day 80 of the
   year, a floor that never binds at Lunigiana's latitude) when the daily-mean normal at the tree's
@@ -1051,6 +1057,9 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   summit) and a summer one (15 July) leaves it bare: issue #23's acceptance, which the user chose to
   check over the season rather than on `DEFAULT_START`'s 22 October, when the line stands at 2222 m
   and Monte Alto is bare.
+- `zum-zeri.map-test.ts` (`pnpm test:map`): issue #26's snow criterion, as Comano's: a new game
+  started on 15 January 2027 whitens over 98 % of the Zum Zeri pistes' cells, 15 July none, and
+  `DEFAULT_START`, 22 October, none either, which Comano's check did not assert.
 - `src/sim/__tests__/sky.test.ts`: the clock and the weather in a runtime, requests applied before
   the first update, a forced storm's lightning, the weather seed kept and replayed, the seed alone
   planning the days (`sky.long-test.ts`), `WeatherRng` kept apart from `Rng`, and a longer braking

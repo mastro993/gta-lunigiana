@@ -5,7 +5,7 @@ description: "Map change: a change to a map input, which can move what a built m
 
 # Map change
 
-A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). Each step meets the rules in [Every map change](../../../docs/standards/map.md#every-map-change). Each tool's flags and output are in [Checks and tools](../../../docs/map.md#checks-and-tools), and those of `pnpm map-diff` and `pnpm stream-setup` in [Adding a part](../../../docs/map.md#adding-a-part).
+A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). Each step meets the rules in [Every map change](../../../docs/standards/map.md#every-map-change). Each tool's flags and output are in [Checks and tools](../../../docs/map.md#checks-and-tools), and those of `pnpm map-diff` and `pnpm stream-setup` in [Adding a part](../../../docs/map-parts.md#adding-a-part).
 
 ## Steps
 

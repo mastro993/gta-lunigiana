@@ -1,6 +1,6 @@
 # A part that grows the region's box
 
-A part that grows the region's box makes the earlier parts' tiles there longer, so their ground is fetched again before the part's own ([Adding a part](../../../docs/map.md#adding-a-part) gives the reason). Run these steps for each earlier part whose tiles the grown box reaches, `<earlier>` its key in `PARTS`:
+A part that grows the region's box makes the earlier parts' tiles there longer, so their ground is fetched again before the part's own ([Adding a part](../../../docs/map-parts.md#adding-a-part) gives the reason). Run these steps for each earlier part whose tiles the grown box reaches, `<earlier>` its key in `PARTS`:
 
 1. Run `pnpm rt-index <earlier>`. Done when it writes `.research/<earlier>/index.json`.
 2. Run `pnpm pick-lidar <earlier> --lots <lots> --write`, with the lots its manifest was picked from. `--write` keeps that part's manifest and appends only the tiles the grown box needs, so leave the manifest as it writes it. Done when it reports the holes left for the terrain chain.

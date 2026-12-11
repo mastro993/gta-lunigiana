@@ -58,6 +58,10 @@ _Avoid_: margin, slack, budget. Not the clearance under a bridge's deck or a tun
 One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm stream-setup` sets up its worktree.
 _Avoid_: lane, track, job (CI's). Not a watercourse's stream, nor the tiles' streaming (`src/stream.ts`).
 
+**Survey reach**:
+The ground a survey applies on: for each CTR 1:10 000 section and each DBT comune the parts' manifests list, the listing part's rectangles less every earlier part's, joined over the parts that list it (`sectionReach`, `comuneReach` in `reach.ts`). A survey's mapped zones drop the later sources' buildings only there.
+_Avoid_: Coverage (what `pnpm coverage` tallies), extent
+
 ## Map access
 
 **Listed tile**:
@@ -184,8 +188,9 @@ A station platform or rail-level walkway whose top is ground.
 A road's or a track's elevation along its line, one value per vertex.
 _Avoid_: Z, elevation line
 
-**Lift**:
-How far a road's surface stands over its profile, by road class.
+**Road lift**:
+How far a road's surface stands over its profile, by road class (`ROAD_LIFT`).
+_Avoid_: Lift (a ski area's aerialway)
 
 **Drape**:
 How a road's ribbon at grade is drawn on its road's surface where the terrain would stand through it between its corners: cut along the terrain's folds, each piece on the surface (`drape`); a painted line lies on its ribbon as drawn the same way (`layOver`).
@@ -292,6 +297,32 @@ _Avoid_: Sunken mouth, underground portal
 **Covered way**:
 A stretch of a tunnel by its mouth under a house standing at the road's level, which leaves that mouth open.
 _Avoid_: Arcade, building passage (that is a tunnel through a house)
+
+## Ski area
+
+**Piste**:
+A downhill ski run: an OSM `piste:type=downhill` way widened to its piste width and drawn as a `piste` area, grass with no trees, over the woods and under every other cover; snow lies on it as on all ground. Uphill, nordic and sled tracks are no pistes. The `piste` area also carries the lift corridors.
+_Avoid_: Slope (the ground's), run, trail, winter-sports area (`landuse=winter_sports`, the whole polygon, which the map leaves out)
+
+**Piste width**:
+How wide a piste is drawn, m: the width of the tree-free cut the way runs along, measured on the summer orthophotos and kept per OSM way (`PISTE_WIDTHS`), or the table's median (`PISTE_WIDTH`) for a way not in it; a stretch of a way between two of its nodes may have its own (`PISTE_LEGS`).
+_Avoid_: Piste size
+
+**Lift corridor**:
+The tree-free cut under a lift's line: a `piste` area as wide as the lift's shape measures on the orthophotos (`LIFT_CUT_WIDTHS`: ropeway 13 m, tow 6 m, carpet 6 m), made by `liftCuts` for every drawn lift, so no tree stands under a rope. It clears the woods and nothing else.
+_Avoid_: Lift cut (`liftCuts` is the function), ski run, piste (a downhill way)
+
+**Lift**:
+An aerialway of a drawn kind (`LIFT_SHAPES`), static: a chair lift, gondola or cable car (ropeway) is two ropes on masts, a drag lift, T-bar or platter (tow) one rope on low poles, a magic carpet (carpet) a belt on the ground, each with a lift station at its ends. A lift is a `Lift` of the global map, in no tile.
+_Avoid_: Cableway, ski lift, aerialway (OSM's key), barrier (the map's walls)
+
+**Pylon**:
+A mast or pole a lift's ropes run over: OSM's `aerialway=pylon` nodes on the way where it has them, else spaced along it (`PYLON_SPACING`).
+_Avoid_: Tower
+
+**Lift station**:
+The low-poly building at an end of a ropeway or tow, which the lift's `stations` flag draws unless a building stands within `STATION_ROOM` of that end (OSM maps Zum Zeri's stations as buildings); an end without one has a mast, where the ropes end.
+_Avoid_: Terminal, railway station (a stop on the line)
 
 ## Water
 

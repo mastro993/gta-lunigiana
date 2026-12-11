@@ -303,13 +303,14 @@ a snapshot between steps loses none and a restored save plays on alike.
 
 Static data is module content, not state. `MAP` (`src/sim/map/global.ts`, which
 `src/sim/map/index.ts` re-exports with `graph`) is the map's global file, decoded once at load: the
-roads' attributes, the rail, the graph, the railway, the tile list, the coarse grid and the tables
-baked from the tiles' layers ([map.md](map.md#map-files)), and no vector geometry. Its JSON line
-holds all but the bulk arrays and tables, which follow it as packed sections of whole numbers: the
-coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and walk
-sets, the lanes (indices into the line's table of their distinct values), the walk edges' residents
-(their float32 bits), and the parked spots (decimetres, milliradians, flags and their rests' doubles
-as int32 words), the farms, their centres and the lamps. `decodeMap`
+roads' attributes, the rail, the graph, the railway, the aerialways (`MAP.lifts`, a key of the line
+only where the map has any: on Lunigiana, Zum Zeri's), the tile list, the coarse grid and the
+tables baked from the tiles' layers ([map.md](map.md#map-files)), and no vector geometry. Its JSON
+line holds all but the bulk arrays and tables, which follow it as packed sections of whole numbers:
+the coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and
+walk sets, the lanes (indices into the line's table of their distinct values), the walk edges'
+residents (their float32 bits), and the parked spots (decimetres, milliradians, flags and their
+rests' doubles as int32 words), the farms, their centres and the lamps. `decodeMap`
 (`src/sim/map/format/global-file.ts`) hands them back as plain arrays and objects, every value the
 double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), the lanes
 apart: they stay the indices the file holds, a `Uint8Array` per model (a `Uint16Array` past 256
@@ -640,7 +641,7 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 
 The limits issue #5 set on the game hold for every part: the first frame within 0.9 s and the JS
 heap after GC at the start within 245 MB (`pnpm perf --desktop` on a production build, three runs,
-standing in the part's towns too: [map.md](map.md#adding-a-part)), every tile at most 0.7 MB
+standing in the part's towns too: [map-parts.md](map-parts.md#adding-a-part)), every tile at most 0.7 MB
 gzipped and the global file's JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`).
 Lunigiana holds 4 tiles at the start, so the vectors of the others stay on the server, and the
 start's four hardly change as parts join. What grows with the map at the start is what the game
@@ -699,6 +700,10 @@ entry as it is, so only a set's or an object's overhead goes. To find what grows
 snapshots at the start and standing in the part's towns, or a sampling heap profile
 (`HeapProfiler.startSampling`, live objects after a forced GC) on the dev server.
 
+The Zeri's part (issue #26) needed no engine cut: the start stays under the 245 MB check, and the
+first frame at the 0.9 s check's edge, its cost the global file's gunzip and decode, which grow with
+every part. The next part that pushes the first frame past 0.9 s starts there.
+
 ### Start-up budgets
 
 A cold start has a ceiling for each number a player feels, so that a map part or a feature cannot
@@ -718,10 +723,11 @@ The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse
 MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
 desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
 player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is today's
-8.0 MB with room for one more part; a frame is due every 16.7 ms at 60 Hz, and the page should never
-freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
-response ended before the first frame (Resource Timing's `transferSize`, headers included).
+(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is 8.0 MB
+with room for one more part, which the Zeri's part took: the next part starts at the budget. A
+frame is due every 16.7 ms at 60 Hz, and the page should never freeze for longer than 200 ms while
+it loads. The bytes count the document and every file whose response ended before the first frame
+(Resource Timing's `transferSize`, headers included).
 
 Main fails the phone's first frame and longest task (production build served by `vite preview`,
 headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
@@ -730,9 +736,14 @@ work on the machine): first frame 9.87–10.18 s, 8.0 MB, longest task 691–713
 8.0 MB and 597–619 ms: about 5.3 s of the first frame is the download, at 1.5 MB/s, and 2.5 s the
 tasks over 50 ms, the map's decode on the main thread. On the desktop profile the same build read
 2.03–4.85 s under that load (a probe beside those runs, at a load average of 31, read 1.1–1.4 s
-with the cache off and 1.3–1.7 s with it on: the load, not the cache, moved it), so its first frame's budget is only
-meaningful under a load average below about 5, as the earlier rows above were measured; its
-bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176 tracks the fixes.
+with the cache off and 1.3–1.7 s with it on: the load, not the cache, moved it), so its first
+frame's budget is only meaningful under a load average below about 5, as the earlier rows above
+were measured; its bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176
+tracks the fixes.
+
+The Zeri's part breaks no budget main holds: the first frame and the longest task, which main
+already fails, stay in main's range, and the desktop's first frame stays at the budget's edge, as
+main's does.
 
 Evaluating the traffic lanes while the start tiles download, and peeling each model's dead ends
 over typed arrays (`peel` in `src/sim/lanes.ts`, the same sets in the same order), took the phone's
@@ -1189,7 +1200,8 @@ a cell, paving where open ground lies within 3 m of both a wall and a road's edg
 sidewalks, alleys), and pebble beds along the wide streams outside the lakes, the river polygons and
 the sea. A cover's byte in the tiles is its place in `COVERS` (`src/sim/map/raster.ts`; new kinds go
 at the end), and the order the areas are filled in is its own (`FILL`: a river's gravel bars over
-its water, a wood under every other area, an olive grove over a wood, grassland, farmland and
+its water, a wood under every other area, a ski piste's cut over the woods and under every other
+cover (grass, `COVER_LOOK` as grassland), an olive grove over a wood, grassland, farmland and
 residential land, a beach's sand over the open ground and under rock and every cover after it, and
 the sea last, so the shore drawn is OSM's coastline: [map.md](map.md#3-features-featurests)).
 
@@ -1204,9 +1216,10 @@ build reads is in memory.
   it. A `Piece` is an anchor polyline plus a `draw` function; the global ones are the track, the
   crossings' fixed parts, the tunnel portals (the railway's, then the road tunnels' portals and head
   walls, each a one-point piece at its mouth, from `MAP.derived.mouths`: [Road
-  tunnels](#road-tunnels)), the platforms, the name boards, the canopies and the lamps (each a
-  one-point piece at its lantern, from `MAP.lamps`), made from `MAP.rail`, `MAP.railway`,
-  `MAP.derived` and `MAP.lamps`. The buildings, roads and rivers come with the tiles (below).
+  tunnels](#road-tunnels)), the platforms, the name boards, the canopies, the lamps (each a
+  one-point piece at its lantern, from `MAP.lamps`) and the lifts (a piece a lift, its pylons'
+  polyline the anchor: [Lifts](#lifts)), made from `MAP.rail`, `MAP.railway`, `MAP.derived`,
+  `MAP.lamps` and `MAP.lifts`. The buildings, roads and rivers come with the tiles (below).
 - **Pieces per tile** (`Pieces` in `src/render/pieces.ts`): `tileProvided(key)` makes the pieces of
   the tile's buildings, roads (a road's ribbons, then its deck on a bridge or its bore in a tunnel)
   and rivers from its vectors (`tileVectors`) and the roads' attributes in `MAP.roads`. A feature
@@ -1412,6 +1425,13 @@ The pixel pipeline (`src/render/pipeline.ts`):
   turn (14, 8, 12 and 8; 9, 7, 9 and 7; 4, 4, 8 and 8, at 8 and 6 texels/m, to the left and the
   right): the part's own steepest fall is 240 m over 192 m (−11136, 26048), its deepest gully 99.6 m
   (−14592, 32064) and its flattest ground 36.6 m of relief.
+  With the Zeri's part (issue #26) the plane holds too, by the same method over the part's coarse
+  nodes in play: the deepest ground in view stands well short of it, and no ray that started above
+  the ground missed it. Against its relief the shadow box fares as on the Apuan's: a crest about a
+  kilometre toward the sun casts into it, a higher one farther off does not, and the box was not
+  changed. The clear colour needs no change either: the apron beyond the box (`APRON`) carries the
+  edge nodes' heights on, and no ray crosses the box's edge and apron above the ground. That check
+  is a script of the model's own, not a look in the browser.
 
 ### Roads at grade
 
@@ -1667,6 +1687,32 @@ only its road, under its house. Where each mouth is and what stands there is dec
   in between (Via Spadolini's south throat, 10 m, over the cutting it starts in), as a portal's throat
   does on a low slope. A head wall under ground the map holds at the mouth (Cesena's two path
   underpasses, whose ramps it does not hold) shows only through the cut.
+
+### Lifts
+
+The aerialways of the Zum Zeri ski area (`MAP.lifts`, built in `src/tools/lifts.ts`,
+[map.md](map.md#3-features-featurests)) are static: ropes on masts with a station at each end (a
+mast where the lift's `stations` flag is off, because a building stands there, so the ropes end on
+something), no chairs, and a magic carpet a belt on the ground. `liftPieces` (`src/render/lifts.ts`) makes one
+global piece for each, after the lamps in `globalPieces` (`pieces.ts`), so a chunk draws it in the
+whole map's order with the very triangles a whole-map build sends it. A span's primitives go in the
+chunk that holds their middle: a rope is cut into beams of at most 12 m (`SUB`), and the mast and
+the station at a span's start belong to that span alone, so none is drawn twice (`lifts.test.ts`
+cuts a lift into chunks and counts the triangles). A piece reads the ground only at its pylons, or
+along a carpet's belt, inside its segments' box + 50 m, and only when a chunk draws it; a rope more
+than 50 m over a chunk's terrain (`HEADROOM` in `chunks.ts`) would appear late, which the Zum Zeri
+spans do not reach. The masts and stations go in the solid layer through
+`solidMaterial`, with its weather variant and stand-in, and the ropes in the buried one
+(`sink.buried`), the same material that casts no shadow: a rope is 0.16 m thick, about a texel on
+foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest, where a rope's
+shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
+night ([Render standard](standards/render.md): the crisp texel look stays). The see-through cut and
+the sightline ignore masts and stations. The line keeps a tree-free corridor
+(`LIFT_CUT_WIDTHS`: 13 m under a ropeway, 6 m under a tow or carpet), so no tree grows under a
+rope. A rope reads as a dark line 1 px wide at
+the game's zooms, 5 to 8, and breaks into dashes at zoom 3 and under, outside what the game shows.
+`lifts.map-test.ts` demands every rope stand at least 2 m over the ground under it on the shipped
+map, so no rope dips under a crest. The chunk build times near the lifts were not measured.
 
 ### Track and stations
 
@@ -3138,7 +3184,9 @@ or builds them from the pinned inputs and checks a second build on another runne
   99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
   its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
-  flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21); and in `src/render/__tests__`,
+  flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
+  of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
+  2026-12-11); and in `src/render/__tests__`,
   `ground.map-test.ts`'s eight passes off their decks:
   - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
     underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in
@@ -3269,15 +3317,15 @@ or builds them from the pinned inputs and checks a second build on another runne
     asked-for place the fitted map leaves out (4 times at 1280 × 720, 3 times at 1280 × 800, 8
     times on the phone), the frame naming it, and some
     being left out so the check checks something; every name inside the room within the margins at 1920 × 1080; two places of
-    one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Aulla's Groppo
-    and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each village's or
-    asked-for place's district finding it named at all three sizes, but Monzone, whose dot lies in
-    Monzone Alto, one of the start's districts that name no place (the first check finds it named
-    there); `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and its dogs
-    and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and switches along
-    every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over 1,500 boxes (half
-    of them within 80 m of a seam), as one 32 m broad phase over every reach of the whole map's
-    water gives them, in the same order, each once.
+    one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Zeri's hamlet,
+    Aulla's Groppo and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each
+    village's or asked-for place's district finding it named at all three sizes, but Monzone, whose
+    dot lies in Monzone Alto, one of the start's districts that name no place (the first check finds
+    it named there); `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
+    its dogs and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and
+    switches along every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over
+    1,500 boxes (half of them within 80 m of a seam), as one 32 m broad phase over every reach of
+    the whole map's water gives them, in the same order, each once.
   - `src/tools/__tests__/bake.map-test.ts` and `cesena-bake.map-test.ts`: each map's baked tables
     and its place are what the game's code makes of it now ([map.md](map.md#checks-and-tools));
     `cesena.map-test.ts`, on Cesena read whole: every road with its line, every piece of the Savio

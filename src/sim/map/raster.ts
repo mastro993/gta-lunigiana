@@ -48,6 +48,7 @@ const COVERS = [
   "olive",
   "sea",
   "sand",
+  "piste",
 ] as const satisfies ReadonlyArray<Cover>
 
 const coverIndex = new Map<string, number>(COVERS.map((c, i) => [c, i]))
@@ -57,8 +58,9 @@ const WATER_COVERS: ReadonlySet<number> = new Set(
 )
 /**
  * The covers in fill order, later kinds drawing over earlier ones: the woods first, broadleaf then
- * the UCS's conifer and mixed woods over it (they refine OSM's), then every other cover, so a wood
- * holds only ground no other area claims; the vineyards and the olive groves after the open covers,
+ * the UCS's conifer and mixed woods over it (they refine OSM's), then a ski piste's cut, which
+ * clears the woods alone (a piste band over a road, a house or a field leaves them theirs), then
+ * every other cover, so a wood holds only ground no other area claims; the vineyards and the olive groves after the open covers,
  * the fields and the residential land (the land cover's olive groves and vineyards are on the 2023
  * orthophoto where OSM draws its woods, grassland, fields or houses over them), and a farmyard over
  * them (a farm's yard, smaller than the land cover's half hectare), then the parks, squares and the
@@ -71,9 +73,11 @@ const WATER_COVERS: ReadonlySet<number> = new Set(
 const FILL: ReadonlyArray<Cover> = [
   "meadow",
   ...WOODS,
+  "piste",
   ...COVERS.filter(
     (c) =>
       c !== "meadow" &&
+      c !== "piste" &&
       c !== "olive" &&
       !isWood(c) &&
       !isWaterArea(c) &&
