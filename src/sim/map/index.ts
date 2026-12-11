@@ -25,6 +25,7 @@ import type { Derived } from "./derived.ts"
 import type { VectorLayer } from "./format/tile-file.ts"
 import { MAP } from "./global.ts"
 import { anchorOf, BUILDING_STYLES, type BuildingStyle, type RailKind } from "./kinds.ts"
+import type { LaneTable } from "./lane-table.ts"
 import { insideRings, ringsDistance } from "./outline.ts"
 import type { Railway } from "./railway.ts"
 import { cellNodes } from "./tiles.ts"
@@ -378,7 +379,7 @@ export interface MonzoneMap {
    * offset of each traffic edge (`graph.traffic` order) travelled b → a, then a → b; −1 where the model
    * may not drive it.
    */
-  readonly lanes: Readonly<Record<VehicleModel, ReadonlyArray<number>>>
+  readonly lanes: LaneTable
   readonly farms: ReadonlyArray<FarmEntry>
   readonly lamps: ReadonlyArray<Lamp>
   readonly derived: Derived

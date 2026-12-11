@@ -23,6 +23,7 @@ import {
   type Wall,
   wallsNear,
 } from "./map/index.ts"
+import { type LaneTable, packLanes } from "./map/lane-table.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "./vehicles.ts"
 
 /** An edge as travelled: start point, unit direction, length, and the right-hand normal. */
@@ -290,16 +291,18 @@ const fitLanes = (model: VehicleModel, edge: number, sides: Float64Array): void 
  * off from the rest of its network (`largestPart`; a truck's, from its loops too: `loopsOnly`)
  * (`MAP.lanes`). Every model is fitted to an edge in turn, the edges tile by tile (`byTile`).
  */
-export const bakeLanes = (): Record<VehicleModel, Array<number>> => {
+export const bakeLanes = (): LaneTable => {
   const { trafficEdges } = graph
   const sides = VEHICLE_MODELS.map(() => new Float64Array(graph.edgeCount * 2).fill(-1))
   for (const k of byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!)))
     VEHICLE_MODELS.forEach((model, m) => fitLanes(model, trafficEdges[k]!, sides[m]!))
-  return Object.fromEntries(
-    VEHICLE_MODELS.map((model, m) => {
-      const part = largestPart(sides[m]!),
-        kept = model === "truck" ? loopsOnly(part) : part
-      return [model, trafficEdges.flatMap((edge) => [kept[edge * 2]!, kept[edge * 2 + 1]!])]
-    }),
-  ) as Record<VehicleModel, Array<number>>
+  return packLanes(
+    Object.fromEntries(
+      VEHICLE_MODELS.map((model, m) => {
+        const part = largestPart(sides[m]!),
+          kept = model === "truck" ? loopsOnly(part) : part
+        return [model, trafficEdges.flatMap((edge) => [kept[edge * 2]!, kept[edge * 2 + 1]!])]
+      }),
+    ) as Record<VehicleModel, Array<number>>,
+  )
 }
