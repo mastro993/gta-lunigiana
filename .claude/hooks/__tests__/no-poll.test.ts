@@ -1,0 +1,42 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { polls } from "../no-poll.ts"
+
+// The refused loops are the ones the parts #19–#26 retrospective counted: 236 foreground waits.
+
+test("a foreground until or while loop that sleeps is refused, however short the sleep", () => {
+  assert.equal(polls({ command: 'until grep -q "^exit" x.log; do sleep 10; done' }), true)
+  assert.equal(polls({ command: "while ! pgrep -f build-map.ts; do sleep 30; done" }), true)
+  assert.equal(polls({ command: "while true; do tail -1 b.log; sleep 1; done" }), true)
+  assert.equal(
+    polls({ command: "pnpm maps > b.log 2>&1 &\nuntil test -f done; do sleep 2; done" }),
+    true,
+  )
+})
+
+test("a foreground for loop is refused from a 5 s sleep up, allowed below it", () => {
+  assert.equal(polls({ command: "for i in $(seq 1 110); do sleep 5; done" }), true)
+  assert.equal(polls({ command: "for i in $(seq 1 10); do sleep 1m; grep x b.log; done" }), true)
+  assert.equal(
+    polls({ command: "for i in 1 2 3; do curl -s localhost:5173 && break; sleep 4; done" }),
+    false,
+  )
+  assert.equal(polls({ command: "for i in 1 2 3; do sleep 0.5; done" }), false)
+})
+
+test("the same loop is allowed when it runs in the background", () => {
+  assert.equal(
+    polls({ command: 'until grep -q "^exit" x.log; do sleep 10; done', run_in_background: true }),
+    false,
+  )
+})
+
+test("a command with no loop round its sleep is allowed", () => {
+  assert.equal(polls({ command: "pnpm maps" }), false)
+  assert.equal(polls({ command: "sleep 2 && curl -s localhost:5173" }), false)
+  assert.equal(polls({ command: "while read -r f; do wc -l $f; done < list" }), false)
+  assert.equal(polls({ command: "for f in *.ts; do wc -l $f; done; sleep 10" }), false)
+  assert.equal(polls({ command: 'git commit -m "docs: wait until the build ends"' }), false)
+  assert.equal(polls({}), false)
+})

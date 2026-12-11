@@ -2574,11 +2574,11 @@ or builds them from the pinned inputs and checks a second build on another runne
   `SetTrains` and `SetPlayer` host events (`hostEvents`), since only the host sends them; undeclared
   they would be `event-never-written`. It also fails if a module the sim loads is not covered by the
   oxlint simulation override.
-- `node --test` over every `*.test.ts` in `src` and `lint`. A test lives in a `__tests__` folder
-  beside the module it tests (`src/sim/route.ts` is tested by `src/sim/__tests__/route.test.ts`;
-  `test-files/in-tests-folder` enforces it). Beside the unit tests, these guard the architecture
-  (where a module's long ones sit in its `*.long-test.ts`, run by `pnpm test:long` below, both
-  files are named):
+- `node --test` over every `*.test.ts` in `src`, `lint` and `.claude/hooks`. A test lives in a
+  `__tests__` folder beside the module it tests (`src/sim/route.ts` is tested by
+  `src/sim/__tests__/route.test.ts`; `test-files/in-tests-folder` enforces it). Beside the unit
+  tests, these guard the architecture (where a module's long ones sit in its `*.long-test.ts`, run
+  by `pnpm test:long` below, both files are named):
   - `determinism` (`src/sim/__tests__/index.long-test.ts`): `Determinism.check` runs a 600-frame
     scripted
     joyride twice, with the handling off its real values (`SetHandling`), the clock at ten game
@@ -3294,6 +3294,16 @@ allowed in `pnpm.onlyBuiltDependencies`). Before a commit, `oxfmt` rewrites the 
 stages the result, with any unstaged edits to them held aside, then `oxlint` checks them. Before a
 push, `pnpm format:check`, `pnpm typecheck` and `pnpm lint` run in parallel; the tests are left to
 CI. `git commit --no-verify` skips the hooks, never CI.
+
+Agents get one Claude Code hook, from `.claude/settings.json`: before every Bash call it runs
+`.claude/hooks/no-poll.ts`, which refuses a foreground polling loop (an `until` or `while` loop
+round a `sleep`, or a `for` loop round a `sleep` of 5 s or more) with exit code 2 and a message
+telling the agent to start the build with `run_in_background` or wait on a condition with the
+Monitor tool. Such loops held each session blocked until the build ended, up to the Bash tool's
+10-minute cap per call, about 19 h over the parts #19–#26; the same loop with `run_in_background`
+passes, as does a short `sleep` outside a loop (`sleep 2 && curl …`). It reads only the command's
+text, so a loop quoted inside another command's argument (JSON, `bash -c '…'`) counts too. `pnpm
+test` runs its tests (`.claude/hooks/__tests__/`), and `pnpm typecheck` and `pnpm lint` cover it.
 
 `src/sim/testing.ts` is the headless test kit:
 `start(timeline, staging, { alone, trains, keys, seed })` makes a runtime of the game's `seed` (1 by
