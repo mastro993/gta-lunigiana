@@ -10,16 +10,7 @@
  */
 import type { Area, Barrier, Building, FarmEntry, Lamp, RoadLine, Water } from "../index.ts"
 import { TILE } from "../kinds.ts"
-import {
-  FARM_FLAGS,
-  farmsOf,
-  fromWords,
-  LAMP_FIELDS,
-  LAMP_KINDS,
-  LAMP_WORDS,
-  lampsOf,
-  toWords,
-} from "./baked-tables.ts"
+import { farmsOf, lampsOf, PLACED } from "./baked-tables.ts"
 import {
   concat,
   decodeFile,
@@ -278,70 +269,6 @@ const wallLevels = (
   decode: (dm) => Float64Array.from(dm, (v) => (v === NO_LEVEL ? NaN : v / 10)),
 })
 
-/**
- * The sections a tile file ends with, which the bakes complete (`relineTile`): each farm's building
- * (its index in the whole map's list of buildings: they ascend with the farms), each farm's flags,
- * each lamp's id (its index in the whole map's list of lamps), its kind and its numbers. A tile
- * holds the farms whose centre and the lamps whose point it holds.
- */
-const PLACED = {
-  farmBuildings: {
-    label: "farm buildings",
-    bytes: 4,
-    stride: 1,
-    count: (line) => line.farms,
-    encode: (tile) => tile.farms.map((f) => f.building),
-    decode: (buildings) => buildings,
-  },
-  /** Each farm's `FARM_FLAGS`: 1 where it is rural, 2 where pigs are kept by it. */
-  farmFlags: {
-    label: "farm flags",
-    bytes: 1,
-    stride: null,
-    count: (line) => line.farms,
-    encode: (tile) =>
-      tile.farms.map((f) => (f.rural ? FARM_FLAGS.rural : 0) | (f.pen ? FARM_FLAGS.pen : 0)),
-    decode: (flags) => flags,
-  },
-  lampIds: {
-    label: "lamp ids",
-    bytes: 4,
-    stride: 1,
-    count: (line) => line.lamps,
-    encode: (tile) => tile.lamps.ids,
-    decode: (ids) => ids,
-  },
-  /** Each lamp's kind, its index in `LAMP_KINDS`. */
-  lampKinds: {
-    label: "lamp kinds",
-    bytes: 1,
-    stride: null,
-    count: (line) => line.lamps,
-    encode: (tile, _, what) =>
-      tile.lamps.items.map(({ kind }, k) => {
-        const index = LAMP_KINDS.indexOf(kind)
-        if (index < 0) throw new Error(`${what}: ${kind} at ${k} is not ${LAMP_KINDS.join(" or ")}`)
-        return index
-      }),
-    decode: (kinds) => kinds,
-  },
-  /** Every lamp's x, then every one's y, z, nx and ny (`LAMP_WORDS`), as `toWords`. */
-  lamps: {
-    label: "lamps",
-    bytes: 4,
-    stride: null,
-    count: (line) => 2 * LAMP_FIELDS.length * line.lamps,
-    encode: (tile, _, what) => {
-      const n = tile.lamps.items.length,
-        values = new Float64Array(LAMP_FIELDS.length * n)
-      for (const field of LAMP_FIELDS)
-        tile.lamps.items.forEach((lamp, k) => (values[LAMP_WORDS[field] * n + k] = lamp[field]))
-      return toWords(values, what)
-    },
-    decode: fromWords,
-  },
-} satisfies Layout<Pick<TileInput, "farms" | "lamps">, TileJson>
-
 /** The sections a tile file opens with, which `decodeTileVectors` reads alone: the vectors' coordinates. */
 const VECTORS_HEAD = { coordinates: COORDINATES }
 
@@ -472,10 +399,7 @@ export const decodeTileVectors = (
 /** The bytes of each section `PLACED` lays out in a file with `line`, by section name. */
 const placedByName = (line: Pick<TileJson, "farms" | "lamps">): Record<string, number> =>
   Object.fromEntries(
-    Object.entries(PLACED).map(([name, section]) => [
-      name,
-      section.bytes * section.count(line as TileJson),
-    ]),
+    Object.entries(PLACED).map(([name, section]) => [name, section.bytes * section.count(line)]),
   )
 
 /** Each of the farms' and lamps' sections' bytes in a tile file before gzip, by section name. */

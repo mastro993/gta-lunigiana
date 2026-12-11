@@ -3,13 +3,15 @@
  * global file's parked spots, and the tiles' farms and lamps. Here each field has its place in the
  * sections (`PARKED_FIELDS`, `FARM_FLAGS`, `LAMP_WORDS`, `LAMP_KINDS`), a double that is no whole
  * number of a unit (a lamp's numbers) travels as its two int32 words (`toWords`, `fromWords`), and
- * the tables are built back from their sections as `JSON.parse` built them. `GLOBAL_LAYOUT` in
- * `./global-file.ts` and `TILE_LAYOUT` in `./tile-file.ts` lay their sections out.
+ * the tables are built back from their sections as `JSON.parse` built them. `PLACED` lays out the
+ * five sections a tile file ends with (its farms and lamps); `GLOBAL_LAYOUT` in `./global-file.ts`
+ * and `TILE_LAYOUT` in `./tile-file.ts` lay out the rest of their files' sections.
  *
  * @module map/format/baked-tables
  */
 import { VEHICLE_MODELS, type VehicleModel } from "../../vehicles.ts"
 import type { FarmEntry, Lamp, ParkedSpot } from "../index.ts"
+import type { Layout } from "./sections.ts"
 
 /** A parked spot's flag where a truck fits: past the models' bits, under the 128 a zigzag-coded byte holds. */
 export const TRUCK = 1 << 6
@@ -142,3 +144,79 @@ export const lampsOf = (values: Array<number>, kinds: Int32Array): Array<Lamp> =
     z: at("z", k),
   }))
 }
+
+/** What `PLACED` packs: a tile's farms, and its lamps with each one's index in the whole map's list. */
+export interface Placed {
+  readonly farms: ReadonlyArray<FarmEntry>
+  readonly lamps: { readonly ids: ReadonlyArray<number>; readonly items: ReadonlyArray<Lamp> }
+}
+
+/** What a tile file's line says of `PLACED`: how many farms and lamps its sections hold. */
+export interface PlacedCounts {
+  readonly farms: number
+  readonly lamps: number
+}
+
+/**
+ * The sections a tile file ends with (`TILE_LAYOUT` in `./tile-file.ts`), which the bakes complete (`relineTile`): each farm's building
+ * (its index in the whole map's list of buildings: they ascend with the farms), each farm's flags,
+ * each lamp's id (its index in the whole map's list of lamps), its kind and its numbers. A tile
+ * holds the farms whose centre and the lamps whose point it holds.
+ */
+export const PLACED = {
+  farmBuildings: {
+    label: "farm buildings",
+    bytes: 4,
+    stride: 1,
+    count: (line) => line.farms,
+    encode: (tile) => tile.farms.map((f) => f.building),
+    decode: (buildings) => buildings,
+  },
+  /** Each farm's `FARM_FLAGS`: 1 where it is rural, 2 where pigs are kept by it. */
+  farmFlags: {
+    label: "farm flags",
+    bytes: 1,
+    stride: null,
+    count: (line) => line.farms,
+    encode: (tile) =>
+      tile.farms.map((f) => (f.rural ? FARM_FLAGS.rural : 0) | (f.pen ? FARM_FLAGS.pen : 0)),
+    decode: (flags) => flags,
+  },
+  lampIds: {
+    label: "lamp ids",
+    bytes: 4,
+    stride: 1,
+    count: (line) => line.lamps,
+    encode: (tile) => tile.lamps.ids,
+    decode: (ids) => ids,
+  },
+  /** Each lamp's kind, its index in `LAMP_KINDS`. */
+  lampKinds: {
+    label: "lamp kinds",
+    bytes: 1,
+    stride: null,
+    count: (line) => line.lamps,
+    encode: (tile, _, what) =>
+      tile.lamps.items.map(({ kind }, k) => {
+        const index = LAMP_KINDS.indexOf(kind)
+        if (index < 0) throw new Error(`${what}: ${kind} at ${k} is not ${LAMP_KINDS.join(" or ")}`)
+        return index
+      }),
+    decode: (kinds) => kinds,
+  },
+  /** Every lamp's x, then every one's y, z, nx and ny (`LAMP_WORDS`), as `toWords`. */
+  lamps: {
+    label: "lamps",
+    bytes: 4,
+    stride: null,
+    count: (line) => 2 * LAMP_FIELDS.length * line.lamps,
+    encode: (tile, _, what) => {
+      const n = tile.lamps.items.length,
+        values = new Float64Array(LAMP_FIELDS.length * n)
+      for (const field of LAMP_FIELDS)
+        tile.lamps.items.forEach((lamp, k) => (values[LAMP_WORDS[field] * n + k] = lamp[field]))
+      return toWords(values, what)
+    },
+    decode: fromWords,
+  },
+} satisfies Layout<Placed, PlacedCounts>
