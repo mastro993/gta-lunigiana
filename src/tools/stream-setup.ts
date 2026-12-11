@@ -69,7 +69,10 @@ const copyMap = (from: string, to: string, head: string, dir: string, file: stri
   return `copied from ${from} (built from ${short(stamp.head)})`
 }
 
-/** Copies each map checkout `from` has built into the worktree `to` where its stamp allows; one line a map. */
+/**
+ * Copies each map checkout `from` has built into the worktree `to` where its stamp allows; one line
+ * a map.
+ */
 export const copyMaps = (from: string, to: string): Array<string> => {
   const { head, dirty } = stampNow(to)
   return MAP_DIRS.flatMap((dir) =>

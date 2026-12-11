@@ -5665,29 +5665,29 @@ segment left out), a tree on a spot both maps plant with another id there, build
 their id as one `ids:` line (a farm on one no difference, `--except buildings` accepting it; one
 that also changed removed and added; pieces sharing an id and identical copies paired one to one in
 order), a wall that only took a level as another wall, a map from before the outline and
-`--except`, and `map-diff-args.test.ts` its command line; `map-stamp.test.ts` the stamp's commit,
-its dirty flag (an uncommitted change to a map input and to no other file, an untracked one
-included under a config that hides them, a `data/raw` file missing or off its lock, and an input
-edited or a commit made while the build ran), its line and the map inputs two commits differ in (a
-part's manifest deleted included); `tuple-index.test.ts` the hash index (`pnpm test`) and
-`map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and one tree more (`pnpm
-test:long`; `node --test` on a bare directory of tests does not work on Node 24, "Cannot find
-module": give it the glob `"src/tools/__tests__/*.test.ts"`); `geometry.test.ts` `clipRing` to a box
-and `endsUnder`, the ends of a line under a deck between its ends (red as the ditch under Via
-Pratolino's bridge, issue #20); `trees.test.ts` the tiles' scatters merged by id against the scatter
-of their whole box (with two lattice points rounding onto one spot from either side of a seam, and a
-stream beside another whose bank trees fall in its 4 m cells), a tile's trees and ids when the
-region's box grows, a stream's piece the outline cut keeping the whole stream's bank trees, a
-stream's banks in every listed tile and none in one left out, the last bank cell's tree getting the
-largest id (its look's seeds below 2³², a cell further throwing), the conifer and mixed woods
-growing a forest's trees, an open area over one keeping them out, and the olive groves' own 7 m
-lattice (ids from `OLIVE_TREES`, each olive 2, 3 or 4 m into its cell, olives over a wood or a field
-and none under a park, the same olives as the box grows and across the tiles, the last olive cell's
-id an int32 and a cell further throwing); `region.test.ts` the regions' parts, bounds, tiles and
-tree anchors, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part with most of its
-ground in Liguria), each tile of Lunigiana's box listed where a part's rectangle meets it, the OSM
-extracts each region's build merges (`osmFile`, `osmFiles`: every part's in `PARTS`' order, a test
-region Lunigiana's parts'), `checkMask` on a diagonal mask in an L and on each fault (too few
+`--except`, and its run on a stamp it cannot read; `map-diff-args.test.ts` its command line;
+`map-stamp.test.ts` the stamp's commit, its dirty flag (an uncommitted change to a map input and to
+no other file, an untracked one included under a config that hides them, a `data/raw` file missing
+or off its lock, and an input edited or a commit made while the build ran), its line and the map
+inputs two commits differ in (a part's manifest deleted included); `tuple-index.test.ts` the hash
+index (`pnpm test`) and `map-diff-dense.long-test.ts` a map of 2²⁴ + 2,000 trees against itself and
+one tree more (`pnpm test:long`; `node --test` on a bare directory of tests does not work on Node
+24, "Cannot find module": give it the glob `"src/tools/__tests__/*.test.ts"`); `geometry.test.ts`
+`clipRing` to a box and `endsUnder`, the ends of a line under a deck between its ends (red as the
+ditch under Via Pratolino's bridge, issue #20); `trees.test.ts` the tiles' scatters merged by id
+against the scatter of their whole box (with two lattice points rounding onto one spot from either
+side of a seam, and a stream beside another whose bank trees fall in its 4 m cells), a tile's trees
+and ids when the region's box grows, a stream's piece the outline cut keeping the whole stream's
+bank trees, a stream's banks in every listed tile and none in one left out, the last bank cell's
+tree getting the largest id (its look's seeds below 2³², a cell further throwing), the conifer and
+mixed woods growing a forest's trees, an open area over one keeping them out, and the olive groves'
+own 7 m lattice (ids from `OLIVE_TREES`, each olive 2, 3 or 4 m into its cell, olives over a wood or
+a field and none under a park, the same olives as the box grows and across the tiles, the last olive
+cell's id an int32 and a cell further throwing); `region.test.ts` the regions' parts, bounds, tiles
+and tree anchors, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part with most of
+its ground in Liguria), each tile of Lunigiana's box listed where a part's rectangle meets it, the
+OSM extracts each region's build merges (`osmFile`, `osmFiles`: every part's in `PARTS`' order, a
+test region Lunigiana's parts'), `checkMask` on a diagonal mask in an L and on each fault (too few
 vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a strip under 2.5 m wide (a
 slit of outside, a spur of play), a vertex or an edge outside the rectangles, a mask round a gap in
 a donut of rectangles), and Comano's mask playing 20 m round Monte La Nuda, Monte Alto and Punta
@@ -5975,8 +5975,9 @@ relation that lacks a member way or one of its nodes.
   build with `mkdir -p .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone
   .research/before/`). Its first two
   lines are each map's stamp (`stampLine` in `map-stamp.ts`): the commit it was built from, whether
-  its map inputs differed from the commit's, and its build hash, or that it has none, so a before
-  built from another commit shows; it compares them all the same. It joins each map
+  its map inputs differed from the commit's, and its build hash, or that it has none, or that it
+  cannot read it and why, so a before built from another commit shows; it compares them all the
+  same, as a stamp only informs. It joins each map
   whole (`readWholeMap` in `map-file.ts`) and compares the heightmap's grid (with the anchor its
   lookups count from where either map names one: a map grown round lucido's anchor shows only its
   grid moved) and its nodes (count, largest and RMS difference, their box), the land cover's cells,

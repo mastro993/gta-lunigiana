@@ -13,7 +13,10 @@ const StampSchema = v.strictObject({
   hash: v.string(),
 })
 
-/** Where a built map came from: the commit, whether its inputs differed from the commit's, and its build hash. */
+/**
+ * Where a built map came from: the commit, whether its inputs differed from the commit's, and its
+ * build hash.
+ */
 export type Stamp = v.InferOutput<typeof StampSchema>
 
 const git = (root: string, args: ReadonlyArray<string>): string =>
@@ -60,7 +63,10 @@ export const stampAcross = (
   dirty: start.dirty || end.dirty || end.head !== start.head,
 })
 
-/** The map inputs of the checkout at `root` that differ between commits `a` and `b`; throws when the checkout has either commit missing. */
+/**
+ * The map inputs of the checkout at `root` that differ between commits `a` and `b`; throws when the
+ * checkout has either commit missing.
+ */
 export const inputsMoved = (root: string, a: string, b: string): Array<string> =>
   git(root, ["diff", "--name-only", a, b, "--", ...inputSpecs(root)])
     .split("\n")
@@ -72,19 +78,33 @@ const stampFile = (tiles: string) => join(tiles, "stamp.json")
 export const writeStamp = (tiles: string, stamp: Stamp): void =>
   writeFileSync(stampFile(tiles), `${JSON.stringify(stamp, null, 2)}\n`)
 
-/** The stamp in the map's tiles directory `tiles`, or undefined when it holds none. */
+/**
+ * The stamp in the map's tiles directory `tiles`, or undefined when it holds none; throws on one
+ * that is no stamp.
+ */
 export const readStamp = (tiles: string): Stamp | undefined =>
   existsSync(stampFile(tiles))
     ? v.parse(StampSchema, JSON.parse(readFileSync(stampFile(tiles), "utf8")))
     : undefined
 
-/** What `stamp` says a map was built from: its commit, and whether its inputs differed from the commit's. */
+/**
+ * What `stamp` says a map was built from: its commit, and whether its inputs differed from the
+ * commit's.
+ */
 export const builtFrom = (stamp: Stamp): string =>
   `built from ${stamp.head.slice(0, 12)}${stamp.dirty ? " with map inputs that differ from its commit's" : ""}`
 
-/** One line naming the map whose global file is `bin` (its tiles beside it) and what its stamp says. */
+/**
+ * One line naming the map whose global file is `bin` (its tiles beside it) and what its stamp says.
+ * A stamp only informs, so one it cannot read is named unreadable, with the reason, not thrown.
+ */
 export const stampLine = (bin: string): string => {
-  const stamp = readStamp(bin.replace(/\.bin$/, ""))
+  let stamp: Stamp | undefined
+  try {
+    stamp = readStamp(bin.replace(/\.bin$/, ""))
+  } catch (error) {
+    return `${bin}: unreadable map stamp (${error instanceof Error ? error.message : String(error)})`
+  }
   if (stamp === undefined) return `${bin}: no map stamp (built before stamps, or its build stopped)`
   return `${bin}: ${builtFrom(stamp)}, build hash ${stamp.hash}`
 }
