@@ -26,8 +26,8 @@
     "prefer-object-spread": "error",
     "prefer-rest-params": "error",
     "prefer-spread": "error",
-    // Modules stay small (CODING_STANDARDS.md); tests are exempt below.
-    "max-lines": ["error", { "max": 700, "skipBlankLines": true, "skipComments": true }],
+    // Modules stay under 500 code lines (CODING_STANDARDS.md); tests are exempt below.
+    "max-lines": ["error", { "max": 500, "skipBlankLines": true, "skipComments": true }],
     "import/first": "error",
     "import/no-duplicates": "error",
     "import/no-cycle": "error",
@@ -119,6 +119,20 @@
     {
       "files": ["**/__tests__/**"],
       "rules": { "max-lines": "off" }
+    },
+    {
+      // Over 500 code lines when the limit came down from 700: each is to be split,
+      // and leaves this list when it is. Never add a file here.
+      "files": [
+        "src/sim/testing.ts",
+        "src/sim/systems/perceive.ts",
+        "src/sim/systems/traffic.ts",
+        "src/tools/features.ts",
+        "src/tools/region.ts"
+      ],
+      "rules": {
+        "max-lines": ["error", { "max": 700, "skipBlankLines": true, "skipComments": true }]
+      }
     },
     {
       "files": ["src/sim/**"],

@@ -2550,7 +2550,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     inline `type` imports, `no-explicit-any`, `prefer-optional-chain`, `prefer-nullish-coalescing`
     (a string's `||` still treats `""` as absent), `switch-exhaustiveness-check`,
     `import/no-cycle` and `node:` imports;
-  - `max-lines` at 700 code lines a module (tests exempt);
+  - `max-lines` at 500 code lines a module, blank lines and comments not counted (tests exempt);
+    five modules over it when the limit came down from 700 keep 700 in an override until each is
+    split (`src/sim/testing.ts`, `src/sim/systems/perceive.ts`, `src/sim/systems/traffic.ts`,
+    `src/tools/features.ts`, `src/tools/region.ts`), and the list only shrinks;
   - `node:test`'s `test` and `describe` may float their promises; any other promise is awaited or
     `void`ed;
   - the Ritmo plugin everywhere: `handle-tick-result`, `prefix-descriptor-and-system-names`,
