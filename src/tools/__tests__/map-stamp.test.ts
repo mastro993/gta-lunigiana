@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { mkdirSync } from "node:fs"
+import { mkdirSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 
@@ -64,6 +64,14 @@ test("the map inputs moved between two commits are the input files that differ",
     "data/parts/cisa.json",
     "src/tools/terrain.ts",
   ])
+})
+
+test("a part's manifest deleted counts as a moved map input, committed or not", () => {
+  const { root, first } = mapRepo()
+  rmSync(join(root, "data/parts/lucido.json"))
+  assert.equal(stampNow(root).dirty, true)
+  const deleted = commit(root, "a part retired")
+  assert.deepEqual(inputsMoved(root, first, deleted), ["data/parts/lucido.json"])
 })
 
 test("a commit the checkout does not have throws rather than reading as unmoved", () => {
