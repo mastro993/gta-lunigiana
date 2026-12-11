@@ -1120,8 +1120,7 @@ points of its centre round (−8910, −3090) (2026-11-07).
   53,475 of the map's 218,613 walk edges are peopled with Sarzana's part (2026-11-22; 23,664 of
   135,674 with Aulla's, 11,337 of 87,868 with Fosdinovo's, 7,877 of 61,091 before it).
   A sum reads the buildings round the edge, so the game works it out the first time the edge is
-  asked and keeps it (`residentsAlong`); the build still bakes one per walk edge
-  (`MAP.derived.residents`) and a map check proves the two equal.
+  asked and keeps it (`residentsAlong`); no map file holds it.
 - The leader stands on a verge at a random point along the edge, never inside a building (where a
   verge runs into houses that crowd the road) and clear of walk walls and the water's edge; 4
   spots are tried a party.
@@ -1296,9 +1295,10 @@ residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when i
 `farm_auxiliary`, or stands on a farmyard. The map has 10,539 farms, 8,005 of them rural, 3,524
 pens and 3,028 rural pens (6,604, 5,479, 2,256 and 2,006 before Fosdinovo's part; 2,434, 1,747,
 804 and 659 on lucido alone). Finding them reads the land cover
-under every building, so the build does it (`bakeFarms`) and the global file keeps the list
-(`MAP.farms`, each with its building's index in the whole map's buildings) and each farm's centre
-(`MAP.derived.farms`); a farm's own building is read from the tile at its centre (`farmBuilding`). A
+under every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
+building's centre it holds (`TileData.farms`, each with its building's index in the whole map's
+buildings); a farm's centre is worked out from its building where its tile's farms are first
+read (`buildingCentre`), and its own building is read from the tile at its centre (`farmBuilding`). A
 pasture for a herd is meadow, grassland or farmland no steeper than 0.47 (25°, TUNED), 15 m from any
 building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a rural farm.
 

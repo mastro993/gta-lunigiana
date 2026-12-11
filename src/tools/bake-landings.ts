@@ -1,9 +1,9 @@
-// The registry of bakes, their landings half: where each bake's values land in the map, and what
-// the provisional map holds there until the bake runs. The runs are in bake.ts, keyed by the same
+// The registry of bakes, their landings half: where each bake's values land in the map (the global
+// file, or the tiles that hold them), and what the provisional map holds there until the bake runs. The runs are in bake.ts, keyed by the same
 // names; they load the owners, which decode `MAP`, so the cut (tile-map.ts) reads this module alone
 // to make the provisional map the build hands over before it loads them (`writeMap` in
 // build-output.ts).
-import type { MonzoneMap, Spawn } from "../sim/map/index.ts"
+import type { FarmEntry, Lamp, MonzoneMap, Spawn } from "../sim/map/index.ts"
 
 /** The global map before its hash: what the cut makes and the bakes land in. */
 type Global = Omit<MonzoneMap, "hash">
@@ -29,29 +29,25 @@ const inGlobal = <const P extends Readonly<Record<string, Path>>>(
 ) => ({ at, empty })
 
 /**
- * Every bake, by name: where it lands (`at` in the global map, or `tiles` for the water's floors,
- * on each water piece in the tiles) and its value in the provisional map (`empty`). Each bake runs
- * on the provisional map and the whole map's vectors alone, never on another bake's value, so the
- * farms' building centres are part of the farms bake. The order gives the global file's key order:
- * `landBakes` writes the one-level landings in it (`lanes`, `farms`, `lamps`), then the copies in
- * `derived` and its landings (`bells`, `residents`, `farms`, `mouths`), so a new bake goes where
- * its keys are to stand in the file.
+ * Every bake, by name: where it lands (`at` in the global map; `tiles` for the water's floors, on
+ * each water piece in the tiles, and for the farms and the lamps, each in the tile that holds its
+ * point, as the trees lie) and its value in the provisional map (`empty`). Each bake runs on the
+ * provisional map and the whole map's vectors alone, never on another bake's value. The order gives the global file's key order:
+ * `landBakes` writes the one-level landings in it (`lanes`), then the copies in `derived` and its
+ * landings (`bells`, `mouths`), so a new bake goes where its keys are to stand in the file.
  */
 export const BAKES = {
   lanes: inGlobal({ lanes: ["lanes"] }, () => ({
     lanes: { panda: [], ape: [], truck: [], carabinieri: [] },
   })),
-  parked: inGlobal({ parked: ["spawns", "parked"] }, (spots) => ({
-    parked: spots.map((s) => ({ ...s, rest: {} })),
-  })),
+  parked: inGlobal(
+    { parked: ["spawns", "parked"], carabinieri: ["spawns", "carabinieri"] },
+    (spots) => ({ parked: spots.map((s) => ({ ...s, level: 0 })), carabinieri: [] }),
+  ),
   floors: { tiles: "Water.floor", empty: (): ReadonlyArray<ReadonlyArray<number>> => [] },
   bells: inGlobal({ bells: ["derived", "bells"] }, () => ({ bells: [] })),
-  residents: inGlobal({ residents: ["derived", "residents"] }, () => ({ residents: [] })),
-  farms: inGlobal({ farms: ["farms"], centres: ["derived", "farms"] }, () => ({
-    farms: [],
-    centres: [],
-  })),
-  lamps: inGlobal({ lamps: ["lamps"] }, () => ({ lamps: [] })),
+  farms: { tiles: "Tile.farms", empty: (): ReadonlyArray<FarmEntry> => [] },
+  lamps: { tiles: "Tile.lamps", empty: (): ReadonlyArray<Lamp> => [] },
   mouths: inGlobal({ mouths: ["derived", "mouths"] }, () => ({ mouths: [] })),
 }
 
@@ -85,7 +81,9 @@ export const landings = (values: (name: keyof Bakes) => unknown) =>
  */
 export const landBakes = (
   facts: Omit<Global, Extract<Landed, readonly [unknown]>[0] | "derived" | "spawns"> & {
-    readonly spawns: Omit<Global["spawns"], "parked"> & { readonly parked: ReadonlyArray<Spawn> }
+    readonly spawns: Omit<Global["spawns"], "parked" | "carabinieri"> & {
+      readonly parked: ReadonlyArray<Spawn>
+    }
   },
   copies: Omit<Global["derived"], Extract<Landed, readonly ["derived", unknown]>[1]>,
   bakes: Partial<Bakes> = {},

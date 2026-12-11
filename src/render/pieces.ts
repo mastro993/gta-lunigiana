@@ -2,8 +2,9 @@
  * The static world's pieces (`Piece` in render/geometry) and the part of each every chunk draws.
  * The buildings, roads and rivers come with the map tiles (`provide`, as the host hands each tile
  * to the world), each whole in every tile it comes within the tiles' halo of: a piece is made once,
- * however many of the tiles in hold it, and goes with the last of them (`drop`). The railway, the
- * stations and the lamps come from the global map, made with the world, reading no tile. Every
+ * however many of the tiles in hold it, and goes with the last of them (`drop`). The railway and the
+ * stations come from the global map, made with the world, reading no tile; each lamp comes with the one tile that
+ * holds it, after the global pieces in the draw order, by its index in the whole map's list. Every
  * piece has a key in the whole map's draw order (the buildings, each road's ribbons then its deck or
  * bore, the rivers, then the track, the crossings, the portals, the platforms, the name boards, the
  * canopies and the lamps, each by its index), and a chunk draws its pieces in that order
@@ -12,15 +13,15 @@
  * @module render/pieces
  */
 
-import type { TileVectors } from "../sim/map/format/tile-file.ts"
-import { MAP } from "../sim/map/index.ts"
+import type { Layer, TileVectors } from "../sim/map/format/tile-file.ts"
+import { type Lamp, MAP } from "../sim/map/index.ts"
 import { tilesOver } from "../sim/map/tiles.ts"
 import { buildingPiece } from "./buildings.ts"
 import { CHUNKS, chunkOf } from "./chunks.ts"
 import type { Piece } from "./geometry.ts"
 import { roadPieces, twoPieces, waterPiece } from "./lines.ts"
 import { railPieces, type RoadsNear } from "./rail.ts"
-import { lampPieces } from "./sky/lamps.ts"
+import { lampPiece, streetLampOf } from "./sky/lamps.ts"
 import { stationPieces } from "./stations.ts"
 
 /**
@@ -70,12 +71,8 @@ const waterKey = (w: number): number => BUILDINGS + 2 * ROADS + w
 /** The key of the first global piece (`Pieces.global`): every tile's piece comes before it. */
 const GLOBAL = BUILDINGS + 2 * ROADS + WATER
 
-/** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives), the stations and the lamps. */
-const globalPieces = (roads: RoadsNear): Array<Piece> => [
-  ...railPieces(roads),
-  ...stationPieces(),
-  ...lampPieces(),
-]
+/** Every global piece of the map, in draw order: the railway (laid over the road ribbons `roads` gives) and the stations. */
+const globalPieces = (roads: RoadsNear): Array<Piece> => [...railPieces(roads), ...stationPieces()]
 
 /** A piece made from the tiles: what it draws, the chunks it reaches (`rangesOf`) and how many tiles in hold it. */
 interface Made {
@@ -84,7 +81,7 @@ interface Made {
   holders: number
 }
 
-/** What a tile in brings: the keys of its pieces, of its road and river pieces (ascending), and per chunk on it (its terrain lies in the tile) the parts it holds, flat (key, k0, k1) by key. */
+/** What a tile in brings: the keys of its pieces (its lamps' last), of its road and river pieces (ascending), and per chunk on it (its terrain lies in the tile) the parts it holds, flat (key, k0, k1) by key. */
 interface Held {
   readonly keys: ReadonlyArray<number>
   readonly lines: ReadonlyArray<number>
@@ -112,6 +109,8 @@ export class Pieces {
   }
   private readonly global: ReadonlyArray<Piece> = globalPieces(this.roadsNear)
   private readonly globalChunks = bucketPieces(this.global)
+  /** The key of the first lamp's piece: every global piece comes before it, and a lamp's is this plus its index in the whole map's lamps. */
+  private readonly lampBase = GLOBAL + this.global.length
 
   /** The pieces of the world planned as `plan`: the global ones are made now, reading no tile. */
   constructor(plan: Plan) {
@@ -119,8 +118,8 @@ export class Pieces {
     this.held = plan.keys.map(() => undefined)
   }
 
-  /** Tile `t`'s vectors are in: makes the pieces of its buildings, roads and rivers that are not made yet, and lists the chunks on it they reach. */
-  provide(t: number, vectors: TileVectors): void {
+  /** Tile `t`'s vectors and lamps are in: makes the pieces of its buildings, roads, rivers and lamps that are not made yet, and lists the chunks on it they reach. */
+  provide(t: number, vectors: TileVectors, lamps: Layer<Lamp>): void {
     if (this.held[t] !== undefined) return
     const keys: Array<number> = [],
       lines: Array<number> = [],
@@ -159,6 +158,9 @@ export class Pieces {
       hold(waterKey(w), () => waterPiece(water.items[k]!))
       lines.push(waterKey(w))
     })
+    lamps.ids.forEach((id, k) =>
+      hold(this.lampBase + id, () => lampPiece(streetLampOf(lamps.items[k]!))),
+    )
     this.held[t] = { keys, lines, chunks }
   }
 
@@ -173,7 +175,7 @@ export class Pieces {
 
   /**
    * What chunk `key` draws, flat (piece key, k0, k1) triples in draw order: the pieces of the tiles under its square
-   * (which must be in), each once, then the global ones.
+   * (which must be in), each once, but their lamps', then the global ones, then the lamps'.
    */
   entries(key: number): Array<number> {
     const parts: Array<ReadonlyArray<number>> = []
@@ -191,14 +193,18 @@ export class Pieces {
       for (const [k, k0, k1] of order) if (out.at(-3) !== k) out.push(k, k0, k1)
     }
     const global = this.globalChunks[key]!
+    let lamps = 0
+    while (lamps < out.length && out[lamps]! < this.lampBase) lamps += 3
+    const afterGlobal = out.splice(lamps)
     for (let n = 0; n < global.length; n += 3)
       out.push(GLOBAL + global[n]!, global[n + 1]!, global[n + 2]!)
+    out.push(...afterGlobal)
     return out
   }
 
-  /** The piece of key `key` (from `entries`), which a tile in holds or the map's global. */
+  /** The piece of key `key` (from `entries`), which a tile in holds (a lamp's too) or the map's global. */
   piece(key: number): Piece {
-    if (key >= GLOBAL) return this.global[key - GLOBAL]!
+    if (key >= GLOBAL && key < this.lampBase) return this.global[key - GLOBAL]!
     const made = this.made.get(key)
     if (made === undefined) throw new Error(`render: piece ${key} is in no tile in`)
     return made.piece

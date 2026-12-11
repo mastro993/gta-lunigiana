@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Lamp, MonzoneMap } from "../../index.ts"
+import type { MonzoneMap } from "../../index.ts"
 import { decodeMap, encodeMap } from "../global-file.ts"
 import { MAP_VERSION } from "../sections.ts"
 import { plain } from "./plain.ts"
@@ -50,18 +50,15 @@ const map: MonzoneMap = {
   },
   spawns: {
     player: { x: 1, y: 2, angle: -0.5 },
-    parked: [{ x: 3, y: 4, angle: 1, rest: { panda: [301.2, 0.01, -0.02] }, truck: true }],
+    parked: [{ x: 3, y: 4, angle: 1, level: 0b1001, truck: true }],
+    carabinieri: [{ spot: 0, rest: [301.2, 0.01, -0.02] }],
   },
   lanes: { panda: [1.8, -1], ape: [1.6, 1.6], truck: [-1, -1], carabinieri: [1.5, 0] },
-  farms: [{ building: 0, rural: true, pen: false }],
-  lamps: [{ x: 1, y: 2, nx: 0, ny: 1, kind: "wall", z: 304.5 }],
   derived: {
     crossings: [],
     platforms: [],
     stations: [],
     bells: [{ id: 7, x: 1.5, y: 2.25, z: 320.5, h: 18 }],
-    residents: [0, Math.fround(1.3)],
-    farms: [3.5, 4.25],
     mouths: [
       { road: 0, x: 1, y: 2, z: 160.06, angle: 2.6, crown: 6.75, throat: 12, back: 2 },
       { road: 0, x: 5, y: 6, z: 157.36, angle: -0.5, open: true },
@@ -79,7 +76,7 @@ test("encodeMap and decodeMap round-trip the global file (a newline inside a nam
   )
 })
 
-/** `map`'s graph, lanes and residents as the build bakes them: coordinates on decimetres, lanes with the fit's float noise, residents float32. */
+/** `map`'s graph and lanes as the build bakes them: coordinates on decimetres, lanes with the fit's float noise. */
 const tables = {
   graph: {
     // negative, one decimal, jumps across Lunigiana's box (deltas past 2 bytes)
@@ -95,20 +92,17 @@ const tables = {
     truck: [-1, -1, -1, -1],
     carabinieri: [0, 1.8, 1.8, 0],
   },
-  residents: [0, Math.fround(1.3), Math.fround(1e-7)],
 }
 
-test("the graph, the lanes and the residents travel as sections after the JSON line, which holds their counts, and come back to the bit", () => {
-  const { graph, lanes, residents } = tables
-  const file = encodeMap({ ...map, graph, lanes, derived: { ...map.derived, residents } }).file
+test("the graph and the lanes travel as sections after the JSON line, which holds their counts, and come back to the bit", () => {
+  const { graph, lanes } = tables
+  const file = encodeMap({ ...map, graph, lanes }).file
   const decoded = decodeMap(file)
   assert.deepEqual(decoded.graph, graph)
   assert.deepEqual(Object.entries(decoded.lanes), Object.entries(lanes))
-  assert.deepEqual(decoded.derived.residents, residents)
   const line = JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as {
     readonly graph: unknown
     readonly lanes: unknown
-    readonly derived: { readonly residents: number }
   }
   assert.deepEqual(line.graph, { xy: 6, edges: 9, traffic: 2, walk: 3 })
   // each lane is its value's index in the table on the line, its distinct values ascending
@@ -116,84 +110,51 @@ test("the graph, the lanes and the residents travel as sections after the JSON l
     table: [-1, 0, 0.30000000000000004, 1.8, 2.05, 2.0500000000000003],
     counts: { ape: 4, panda: 0, truck: 4, carabinieri: 4 },
   })
-  assert.equal(line.derived.residents, 3)
 })
 
-/** `map`'s parked spots, farms, their centres and lamps as the build bakes them: positions on decimetres, angles on milliradians, the rests, centres and lamps full doubles. */
-const baked: Pick<MonzoneMap, "farms" | "lamps"> & {
-  readonly parked: MonzoneMap["spawns"]["parked"]
-  readonly centres: ReadonlyArray<number>
-} = {
-  parked: [
-    {
-      // far apart across Lunigiana's box (x deltas past 2 bytes), the angle near −π: its
-      // milliradians times 0.001 give another double than over 1000, as 842 of ±π's do
-      x: -11500.3,
-      y: 13000.1,
-      angle: -3.139,
-      rest: { panda: [301.20000000000005, -0, 1e-300], truck: [301.9, 0.1 + 0.2, -0.2617] },
-      truck: true,
-    },
-    // a spot no model stands level on
-    { x: 0, y: 0.1, angle: 0, rest: {} },
-    { x: 5.5, y: -6, angle: 1.571, rest: { ape: [Math.PI, 0, -1e-17], carabinieri: [-2, 0, 0] } },
-  ],
-  farms: [
-    { building: 0, rural: true, pen: false },
-    { building: 4948, rural: false, pen: true },
-    { building: 2_147_483_647, rural: true, pen: true },
-  ],
-  centres: [1.5, 2.25, -12000.123456789, 5e-324, 0.1 + 0.7, -0],
-  lamps: [
-    { x: 1.0000000000000002, y: -2.5, nx: -0, ny: 1, kind: "wall", z: 304.53 },
-    { x: -11500.25, y: 13000, nx: Math.SQRT1_2, ny: -Math.SQRT1_2, kind: "pole", z: 87.1 },
-  ],
-}
+/** `map`'s parked spots as the build bakes them: positions on decimetres, angles on milliradians, a `level` bit per model. */
+const parked: MonzoneMap["spawns"]["parked"] = [
+  {
+    // far apart across Lunigiana's box (x deltas past 2 bytes), the angle near −π: its
+    // milliradians times 0.001 give another double than over 1000, as 842 of ±π's do
+    x: -11500.3,
+    y: 13000.1,
+    angle: -3.139,
+    level: 0b0101,
+    truck: true,
+  },
+  // a spot no model stands level on
+  { x: 0, y: 0.1, angle: 0, level: 0 },
+  { x: 5.5, y: -6, angle: 1.571, level: 0b1010 },
+]
 
-/** `value` with every −0 a 0, as JSON gives it. */
-const json = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
-
-test("the parked spots, the farms, their centres and the lamps travel as sections after the JSON line, which holds their counts and the models, and come back to the bit, keys in their order", () => {
-  const { parked, farms, centres, lamps } = baked
-  const file = encodeMap({
-    ...map,
-    spawns: { ...map.spawns, parked },
-    farms,
-    lamps,
-    derived: { ...map.derived, farms: centres },
-  }).file
+test("the parked spots travel as sections after the JSON line, which holds their count and the models their flags name, and come back to the bit, keys in their order; the Carabinieri's cars stay on the line", () => {
+  const carabinieri = [{ spot: 2, rest: [Math.PI, -0.2617, 1e-300] as const }]
+  const file = encodeMap({ ...map, spawns: { ...map.spawns, parked, carabinieri } }).file
   const decoded = decodeMap(file)
-  // to the bit (deepStrictEqual compares with Object.is), −0 read back as 0, as JSON did
-  assert.deepEqual(decoded.spawns.parked, json(parked))
-  assert.deepEqual(decoded.farms, farms)
-  assert.deepEqual(decoded.derived.farms, json(centres))
-  assert.deepEqual(decoded.lamps, json(lamps))
-  assert.ok(Object.is(decoded.spawns.parked[0]!.rest.panda![1], 0))
-  // the keys in the order the bake gives them, as JSON gave them
+  assert.deepEqual(decoded.spawns, { ...map.spawns, parked, carabinieri })
   assert.equal(
-    JSON.stringify([decoded.spawns, decoded.farms, decoded.lamps, decoded.derived]),
-    JSON.stringify([{ ...map.spawns, parked }, farms, lamps, { ...map.derived, farms: centres }]),
+    JSON.stringify(decoded.spawns),
+    JSON.stringify({ ...map.spawns, parked, carabinieri }),
+    "the keys in the order the bake gives them, as JSON gave them",
   )
   const line = JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as {
-    readonly spawns: { readonly parked: unknown }
-    readonly farms: unknown
-    readonly lamps: unknown
-    readonly derived: { readonly farms: unknown }
+    readonly spawns: { readonly parked: unknown; readonly carabinieri: unknown }
   }
-  assert.deepEqual(
-    [line.spawns.parked, line.farms, line.lamps, line.derived.farms],
-    [{ spots: 3, rests: 4, models: ["panda", "ape", "truck", "carabinieri"] }, 3, 2, 6],
-  )
+  assert.deepEqual(line.spawns.parked, {
+    spots: 3,
+    models: ["panda", "ape", "truck", "carabinieri"],
+  })
+  assert.deepEqual(line.spawns.carabinieri, carabinieri)
 })
 
 test("the parked spots' flags name the models the line lists, whatever their order", () => {
-  const { parked } = baked
   const file = encodeMap({ ...map, spawns: { ...map.spawns, parked } }).file
   const end = file.indexOf(10),
     line = JSON.parse(new TextDecoder().decode(file.subarray(0, end))) as {
       readonly spawns: { readonly parked: { readonly models: ReadonlyArray<string> } }
     }
-  // the same flags under the models in another order: each bit names the line's model
+  // the same flags under the models in another order: each bit names the line's model, which `level` holds in the game's order
   const models = ["carabinieri", "truck", "ape", "panda"]
   const other = new Uint8Array([
     ...new TextEncoder().encode(
@@ -204,18 +165,17 @@ test("the parked spots' flags name the models the line lists, whatever their ord
     ),
     ...file.subarray(end),
   ])
-  const rests = decodeMap(other).spawns.parked.map((s) => Object.keys(s.rest).join(","))
-  assert.deepEqual(rests, ["carabinieri,ape", "", "truck,panda"])
+  // the file's bits 0101 under the other order are carabinieri and ape: panda, ape, truck, carabinieri → bits 3 and 1
+  assert.deepEqual(
+    decodeMap(other).spawns.parked.map((s) => s.level),
+    [0b1010, 0, 0b0101],
+  )
 })
 
-test("encodeMap throws on a graph coordinate off the decimetre, a resident that is no float32 and lanes of more values than their indices hold", () => {
+test("encodeMap throws on a graph coordinate off the decimetre and lanes of more values than their indices hold", () => {
   assert.throws(
     () => encodeMap({ ...map, graph: { ...map.graph, xy: [0, 0.15] } }),
     /graph xy: 0.15 at 1 is not a whole number of decimetres/,
-  )
-  assert.throws(
-    () => encodeMap({ ...map, derived: { ...map.derived, residents: [0, 1.3] } }),
-    /residents: 1.3 at 1 is not a float32/,
   )
   // with the other models' -1, 0, 1.5 and 1.6, one past what the indices hold
   const many = Array.from({ length: 32_765 }, (_, k) => k + 0.25)
@@ -225,7 +185,7 @@ test("encodeMap throws on a graph coordinate off the decimetre, a resident that 
   )
 })
 
-test("encodeMap throws on a parked spot off the decimetre or the milliradian, a parked spot's field the file has no place for, a rest out of the models' order, a double that is not finite and a lamp of no kind it knows", () => {
+test("encodeMap throws on a parked spot off the decimetre or the milliradian, a parked spot's field the file has no place for and a level bit no model has", () => {
   const spot = map.spawns.parked[0]!,
     parked = (s: Partial<MonzoneMap["spawns"]["parked"][number]>) => ({
       ...map,
@@ -246,20 +206,7 @@ test("encodeMap throws on a parked spot off the decimetre or the milliradian, a 
     /parked angles: 0.0005 at 1 is not a whole number of milliradians/,
   )
   assert.throws(
-    () => encodeMap(parked({ rest: { ape: [1, 0, 0], panda: [1, 0, 0] } })),
-    /parked rests: spot 1's rest of panda is not in the order of panda, ape, truck, carabinieri/,
-  )
-  assert.throws(
-    () => encodeMap(parked({ rest: { panda: [1, NaN, 0] } })),
-    /parked rests: NaN at 3 is not finite/,
-  )
-  assert.throws(
-    () => encodeMap({ ...map, derived: { ...map.derived, farms: [1, Infinity] } }),
-    /farm centres: Infinity at 1 is not finite/,
-  )
-  const lamp = map.lamps[0]!
-  assert.throws(
-    () => encodeMap({ ...map, lamps: [lamp, { ...lamp, kind: "torch" as Lamp["kind"] }] }),
-    /lamp kinds: torch at 1 is not wall or pole/,
+    () => encodeMap(parked({ level: 0b10000 })),
+    /parked flags: spot 1's level 16 has a bit beyond the models/,
   )
 })

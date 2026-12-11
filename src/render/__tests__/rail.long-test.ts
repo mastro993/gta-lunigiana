@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { MAP } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
-import { dropTile, tileVectors } from "../../sim/map/tiles.ts"
+import { dropTile, tileLamps, tileVectors } from "../../sim/map/tiles.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { chunkOf, CHUNKS, chunkRect } from "../chunks.ts"
 import { Pieces } from "../pieces.ts"
@@ -35,7 +35,7 @@ test("buildings, roads and rivers, rail, stations and lamps: a chunk by Monzone 
     for (const { i, j } of MAP.tiles) dropTile(`${i}_${j}`)
     setTileSource(tileFromDisk)
     const pieces = new Pieces(plan)
-    for (const t of order) pieces.provide(t, tileVectors(plan.keys[t]!))
+    for (const t of order) pieces.provide(t, tileVectors(plan.keys[t]!), tileLamps(plan.keys[t]!))
     const drawn = assertChunkCut(whole, pieces, chunks)
     // A share, not a count: the chunks count from the map's west edge, so which of them fit in the box moves as parts join
     // (since Sarzana's, 49 on the 4 tiles round (0, 0), 13 of them across a seam and 43 drawing some).

@@ -1,9 +1,11 @@
 /**
  * How vehicles stand on the map's parked spots: settled on their wheels where the ground is level
  * enough, and where a truck fits. It reads the terrain and the walls at the spot, so the build bakes
- * it into the spots for the whole map (`bakeParked`, `MAP.spawns.parked`), and `population/parked.ts`
- * works a parked car's rest out where it parks it, near the player (`restOn`, which the bake goes through too); `bake.map-test.ts`
- * checks the baked ones are current (`bake.test.ts` those by Monzone).
+ * which models stand level and whether a truck fits into the spots for the whole map
+ * (`bakeParked`, `MAP.spawns.parked`) and the Carabinieri's two spots with their rests
+ * (`bakeCarabinieri`, `MAP.spawns.carabinieri`); `population/parked.ts` works any other parked
+ * car's rest out where it parks it, near the player (`restOn`, which the bake goes through too);
+ * `bake.map-test.ts` checks the baked ones are current (`bake.test.ts` those by Monzone).
  *
  * @module parking
  */
@@ -11,7 +13,15 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import { carClear } from "./body.ts"
 import { settle, uprightness, wheelsAt } from "./chassis.ts"
-import { byTile, MAP, type ParkedSpot, type Rest, type Spawn } from "./map/index.ts"
+import {
+  byTile,
+  type CarabinieriSpot,
+  MAP,
+  type ParkedSpot,
+  type Rest,
+  type Spawn,
+} from "./map/index.ts"
+import { levelBit, pickCarabinieri } from "./map/parked-spots.ts"
 import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "./vehicles.ts"
 
 /**
@@ -28,17 +38,20 @@ export const restOn = (model: VehicleModel, { x, y, angle }: Spawn): Rest | unde
     : undefined
 }
 
-/** Parked spot `{ x, y, angle }` with each model's rest where it stands upright enough, and whether a truck fits (clear of the walls, and upright enough). */
+/** Parked spot `{ x, y, angle }` with the models that stand upright enough (`level`), and whether a truck fits (clear of the walls, and upright enough). */
 const parkedAt = ({ x, y, angle }: Spawn): ParkedSpot => {
   const spot: Spawn = { x, y, angle }
   const rest: Partial<Record<VehicleModel, Rest>> = {}
+  let level = 0
   for (const model of VEHICLE_MODELS) {
     const found = restOn(model, spot)
-    if (found !== undefined) rest[model] = found
+    if (found === undefined) continue
+    rest[model] = found
+    level |= levelBit(model)
   }
   return {
     ...spot,
-    rest,
+    level,
     // On the level its wheels stand at there.
     ...(rest.truck !== undefined &&
     carClear("truck", spot, wheelsAt(VEHICLES.truck, { z: rest.truck[0] }))
@@ -53,3 +66,13 @@ export const bakeParked = (spots: ReadonlyArray<Spawn> = MAP.spawns.parked): Arr
   for (const k of byTile(spots.length, (k) => spots[k]!)) out[k] = parkedAt(spots[k]!)
   return out
 }
+
+/** The Carabinieri's two spots among `spots` (`pickCarabinieri`, nearest `police`), each with the rest of their car, which its ground at the station gives. */
+export const bakeCarabinieri = (
+  spots: ReadonlyArray<ParkedSpot>,
+  police: { readonly x: number; readonly y: number } | undefined,
+): Array<CarabinieriSpot> =>
+  pickCarabinieri(spots, police).map((spot) => ({
+    spot,
+    rest: restOn("carabinieri", spots[spot]!)!,
+  }))

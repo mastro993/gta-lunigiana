@@ -4,8 +4,10 @@ import { test } from "node:test"
 import { ringBox } from "../../../tools/geometry.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
 import { pointInRing, staticGrid } from "../../collide.ts"
+import { buildingCentre } from "../../map/building-centre.ts"
 import { MAP, TILE } from "../../map/index.ts"
-import { buildingsNear, farmBuilding, farmsNear, indoors } from "../farms.ts"
+import { buildingsNear, type Farm, farmBuilding, farmsNear, indoors } from "../farms.ts"
+import { assertFarmOrder } from "./farm-order.ts"
 
 // Map checks (pnpm test:map): the buildings the animal spawns read, at points all over the map and
 // along every tile seam, against one broad phase over the whole map's buildings (`staticGrid`, as
@@ -71,6 +73,18 @@ test("the buildings near a point come in the order one broad phase over the whol
 
 test("each farm's building, read at its baked centre, is the one its index names", () => {
   const farms = farmsNear(0, 0, 1e7)
-  assert.equal(farms.length, MAP.farms.length)
+  assert.equal(farms.length, WHOLE.farms.length)
   for (const f of farms) assert.deepEqual(farmBuilding(f), WHOLE.buildings[f.building])
+})
+
+test("farmsNear round every farm answers as one grid over the whole list of farms does, centres and order", () => {
+  const all: Array<Farm> = WHOLE.farms.map((farm) => ({
+    ...farm,
+    ...buildingCentre(WHOLE.buildings[farm.building]!),
+  }))
+  // `pasture` asks for the farms within 250 m of a point; the herd's middle, 90–140 m from the player
+  const held = assertFarmOrder(all, all, 250)
+  assert.ok(held > all.length, `${held} answers`)
+  // the whole list, and across the tiles' seams
+  assert.equal(assertFarmOrder(all, [{ x: 0, y: 0 }], 1e7), all.length)
 })

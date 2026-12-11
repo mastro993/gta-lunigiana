@@ -1,10 +1,10 @@
 // The checks bake.test.ts, bake.map-test.ts and the Cesena pair share: the baked tables of the map the sim has loaded are
-// what the game's own code makes of it now (lanes, parking, water beds, farms, lamps, the sky's place, the bells, the walkers'
-// residents, the farms' centres, and the copies of what the railway points at). Change that code or
+// what the game's own code makes of it now (lanes, parking, the Carabinieri's cars, water beds, farms, lamps, the sky's place, the
+// bells, and the copies of what the railway points at). Change that code or
 // its tuning and the shipped maps are stale until `pnpm map` and `pnpm map --region cesena` bake them again.
 import assert from "node:assert/strict"
 
-import type { Layer, TileVectors } from "../../sim/map/format/tile-file.ts"
+import type { Layer, TileData, TileVectors } from "../../sim/map/format/tile-file.ts"
 import type { MonzoneMap } from "../../sim/map/index.ts"
 import type { eachTile } from "../../sim/map/tiles.ts"
 import type { bakeParked } from "../../sim/parking.ts"
@@ -44,6 +44,16 @@ export const assertBakesCurrent = (map: MonzoneMap, run: typeof bake): void => {
     fresh.floors,
     saved(whole.water.map((w) => w.floor)),
     `${BAKES.floors.tiles} (bake "floors", src/tools/bake.ts): ${hint}`,
+  )
+  assert.deepEqual(
+    fresh.farms,
+    saved(whole.farms),
+    `${BAKES.farms.tiles} (bake "farms", src/tools/bake.ts): ${hint}`,
+  )
+  assert.deepEqual(
+    fresh.lamps,
+    saved(whole.lamps),
+    `${BAKES.lamps.tiles} (bake "lamps", src/tools/bake.ts): ${hint}`,
   )
   const { floor, downslope } = placeFrom(
     map.origin,
@@ -97,7 +107,7 @@ const layerRound = <T>(
 }
 
 /**
- * Asserts `map`'s parked rests, water floors and farms within `reach` m of `at` equal a fresh bake of just those: the
+ * Asserts `map`'s parked spots, water floors and farms within `reach` m of `at` equal a fresh bake of just those: the
  * cheap stand-in for `assertBakesCurrent`, whose cost grows with the map. It reads the waters and buildings of the tiles
  * round `at` only (any with a vertex within `reach` lies in one of them). The lanes, the lamps and the place are worked
  * out map-wide, so only it checks them.
@@ -126,6 +136,10 @@ export const assertBakesCurrentNear = (
     saved(waters.map((w) => w.floor)),
     `Water.floor (src/sim/water/channel.ts): ${hint}`,
   )
+  const farmsRound = new Map<number, TileData["farms"][number]>()
+  eachTile(at.x - reach, at.y - reach, at.x + reach, at.y + reach, ({ data }) => {
+    for (const farm of data.farms) farmsRound.set(farm.building, farm)
+  })
   const round = layerRound(eachTile, at, reach, (v) => v.buildings),
     kept = round.items.flatMap(({ outer }, k) => (near(outer[0]!, outer[1]!) ? [k] : []))
   const buildings = {
@@ -135,7 +149,11 @@ export const assertBakesCurrentNear = (
     inside = new Set(buildings.ids)
   assert.deepEqual(
     saved(bakeFarms(buildings)),
-    saved(map.farms.filter((f) => inside.has(f.building))),
-    `MAP.farms (src/sim/population/farms.ts): ${hint}`,
+    saved(
+      [...farmsRound.values()]
+        .filter((f) => inside.has(f.building))
+        .sort((a, b) => a.building - b.building),
+    ),
+    `TileData.farms (src/sim/population/farms.ts): ${hint}`,
   )
 }

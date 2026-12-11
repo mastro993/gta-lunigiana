@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { tileVectors } from "../../sim/map/tiles.ts"
+import { tileLamps, tileVectors } from "../../sim/map/tiles.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { Pieces } from "../pieces.ts"
 import { assertChunkCut, wholeBuild, wholeVectors } from "./chunk-cut.ts"
@@ -27,7 +27,7 @@ test("buildings, roads and rivers, rail, stations and lamps: every chunk built f
     whole = wholeBuild(wholeVectors())
   // The tiles in the reverse of their order (rail.test.ts tries both by Monzone).
   for (const t of plan.keys.keys().toArray().toReversed())
-    pieces.provide(t, tileVectors(plan.keys[t]!))
+    pieces.provide(t, tileVectors(plan.keys[t]!), tileLamps(plan.keys[t]!))
   let drawn = 0
   // A tile's chunks at a time: the whole build's pieces near them drawn, then let go.
   for (const chunks of plan.owned) drawn += assertChunkCut(whole, pieces, chunks)

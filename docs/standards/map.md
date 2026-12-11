@@ -26,10 +26,9 @@ never compares a change's map with the map before it, so these runs are yours.
   file format (`MAP_VERSION` in `src/sim/map/format/sections.ts`) rewrites the reader of the version
   before (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 6 as one of 7, and
-  version 7's move of the parked spots, the farms, their centres and the lamps into the global
-  file's sections, and of the tiles' vector coordinates into a section of their own, diffed as no
-  difference on Lunigiana, Cesena and the L. A change to the shape of a baked table's
+  version before that: no build of it is left to compare. Today it reads version 7 as one of 8, and
+  version 8's drop of the parked rests, the residents and the farms' centres, and move of the farms
+  and the lamps into the tiles, diffed as no difference on Lunigiana, Cesena and the L. A change to the shape of a baked table's
   entry (a mouth's new kind, or a field added, renamed or removed) is such a change, since a build
   before it would be read wrong; a change to which entries the bake gives, in the same shape, is a
   rebuild (`pnpm maps`) alone (the user's answer to issue #111's seventh question). The parked
@@ -624,9 +623,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
   build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows
   the global file each start downloads and decodes whole. The PR gives each number against main's.
-- A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
-  lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
-  tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
+- A change to the code that bakes the map files' tables (lanes, parking, the Carabinieri's cars, water beds, farms,
+  lamps, and in `derived` the bells and the road tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
   `cesena-bake.map-test.ts` (`pnpm test:map`) fail until each is baked again, and `bake.test.ts`
   and `cesena-bake.test.ts` (`pnpm test`) already for the parked spots, water beds and farms within
   1 km of Monzone station and of Cesena's start. Some of that code is render code: the mouths'
