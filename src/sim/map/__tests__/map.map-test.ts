@@ -1364,6 +1364,25 @@ test("road names, classes, styles, area kinds and districts", () => {
       `pond vertex ${k / 2}`,
     )
   assert.equal(districtAt(-28818.5, 24068.2).name, "Lago degli Aracci")
+  // The ski area, OSM's "Area Scistica Zum Zeri" (way 334551085, the user's choice of 2026-12-11), names
+  // its ground Zum Zeri: every vertex of the lifts' lines and of the pistes' bands in its box, though
+  // the Fabei's summit and the pass stand in it and name themselves at their own nodes. Fabei's and
+  // the pass's discs are cut to the largest 5 m at which none of those points names them.
+  const ski = { x0: -31100, y0: 24300, x1: -30100, y1: 25400 },
+    inSki = (x: number, y: number) => x >= ski.x0 && x <= ski.x1 && y >= ski.y0 && y <= ski.y1
+  let skiPoints = 0
+  const named = (x: number, y: number) => {
+    skiPoints++
+    assert.equal(districtAt(x, y).name, "Zum Zeri", `(${x}, ${y})`)
+  }
+  for (const lift of MAP.lifts ?? [])
+    for (let k = 0; k < lift.pts.length; k += 2) named(lift.pts[k]!, lift.pts[k + 1]!)
+  for (const a of WHOLE.areas)
+    if (a.kind === "piste")
+      for (const ring of a.rings)
+        for (let k = 0; k < ring.length; k += 2)
+          if (inSki(ring[k]!, ring[k + 1]!)) named(ring[k]!, ring[k + 1]!)
+  assert.ok(skiPoints > 300, `${skiPoints} points of the ski area's lifts and pistes`)
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [

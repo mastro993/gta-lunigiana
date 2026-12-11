@@ -1011,9 +1011,9 @@ the 2.9 GB the part aimed at, a bound a little under the 3 GB check, the cuts th
 branch measured and left out went in (builds D and E below, 2026-12-10/11, each byte-identical to
 the build without them: `diff -rq` of the tiles and `cmp` of `monzone.bin`):
 
-- `uncarvedGrid` writes its sampled windows to a temporary file (`double-file.ts`, deleted on
-  `close()` and at process exit); the tile pass reads its windows from it and `catchments` take it
-  whole;
+- `uncarvedGrid` writes its sampled windows to a temporary file (`double-file.ts`, unlinked as soon as
+  it is open, so a build ended by any signal frees it); the tile pass reads its windows from it and
+  `catchments` take it whole;
 - the catchments read the land the tiles hold as bits (`landBits`, 15 MB for 123 MB of bytes) and
   leave the nodes beside no listed node untouched (0.1 GB of the grid's pages never touched);
 - the finished grid waits deflated (`packed-grid.ts`: delta and deflate level 1) while the
@@ -1037,9 +1037,10 @@ features stage, 2.58–2.70 GB) and at the trees' (2.6 GB), 0.16–0.20 GB under
 and 0.26–0.30 GB under the 3 GB check. A build that adds ground to the box again takes the next cut
 from the sources' end. The resident set under a loaded machine reads low, as the machine compresses
 the build's pages: the peak memory footprint reads 2.47–2.56 GB in every build, beside the resident
-set. The file is deleted by `close()` and when the process exits, so only a build killed by
-`SIGKILL` leaves one, `gta-lunigiana-uncarved-<pid>.f64`, in the OS's temporary directory (up to
-1.17 GB): delete it by hand.
+set. The file is unlinked as soon as it is open (`double-file.ts` keeps its descriptor, and the
+system frees the disk space when `close()` runs or the process ends, by a throw, Ctrl-C, `SIGTERM`
+or `SIGKILL`), so no build leaves a `gta-lunigiana-uncarved-<pid>.f64` (up to 1.17 GB) in the OS's
+temporary directory.
 
 What still grows with the map's box (146,586,726 nodes of 4 m with the Zeri's part; 123,147,351 and
 88,422,351 of them listed with the coast's, Pontremoli's and the Cisa's; 90,475,326 and 75,419,076
@@ -3035,7 +3036,7 @@ Bagnone's, 452.6 before Sarzana's):
 
     | OSM way | stations | 2021, m | 2023, m | kept, m |
     |---|--:|--:|--:|--:|
-    | 49049390 | 142 | 8.7 | 10.2 | 9 |
+    | 49049390 | 142 | 8.7 | 10.2 | 8 (legs below) |
     | 49049391 | 80 | 12.0 | 17.4 | 15 |
     | 49049392 | 77 | 18.3 | 19.8 | 19 |
     | 49049661 | 45 | 18.0 | 18.6 | 18 |
@@ -3049,12 +3050,25 @@ Bagnone's, 452.6 before Sarzana's):
     | 957148713 | 46 | 38.7 | 43.8 | 41 |
     | 49049394 | 6 | 49.2 | 4.8 | 18 (default) |
 
+    A way whose cut changes along it has legs besides (`PISTE_LEGS`: from one of its nodes to a
+    later one, a width of its own, and a 12-gon disc at the node where two widths meet closes the
+    bend's wedge): 49049390 (1,302 m) is the one, and measured by the same transects, its stations
+    split at the nodes 622380870 (69 m along it, the chair lift's second pylon) and 622380888
+    (1,222 m):
+
+    | 49049390's leg | stations | 2021, m | 2023, m | kept, m |
+    |---|--:|--:|--:|--:|
+    | 622380868 to 622380870 (69 m, the ski area) | 8 | 19.1 | 20.3 | 20 |
+    | 622380870 to 622380888 (1,152 m, a forest track) | 118 and 122 | 8.0 | 8.7 | 8 (the way's) |
+    | 622380888 to 622380890 (80 m, the Passo dei Due Santi's meadow) | 9 | 63.9 | 76.5 | 70 |
+
     The link 49049394, 46 m long at the base, has 6 stations and the two flights disagree, so it
-    takes the default. 49049390 is 9 m because 600 of its 1,302 m run on a forest track south of the
-    ski area, 6–10 m wide, where the cut is a track; in the ski area it measures 20–30 m, and one
-    width a way is the user's choice, so that leg is a few metres wider than its track. 49049669 and
-    957148713 run along the open summit meadows, where the cut reaches the ±60 m of the transect (15
-    to 43 % of their stations): their width is a floor of the open ground. The polygons, drawn over
+    takes the default. 49049390's whole-way median, 9 m, is its forest track's, 6–10 m wide (1,152
+    of its 1,302 m); one width for the way would clear two fifths of its ski-area leg, 20 m (the
+    review of 2026-12-11), so the table takes a stretch of a way by two of its nodes. The meadow
+    leg's 70 m is a floor, the transects reaching ±60 m, as 49049669's and 957148713's: they run
+    along the open summit meadows, where the cut reaches the ±60 m of the transect (15 to 43 % of
+    their stations), so their width is a floor of the open ground. The polygons, drawn over
     the 2023 orthophoto, follow the cuts with no hole and no gap on the bends.
   - **A `Lift`** (`MonzoneMap.lifts`, in the global file, not in the tiles), made by `lifts.ts` from
     each OSM way tagged `aerialway=<kind>` of a drawn kind (`LIFT_SHAPES`): `chair_lift`, `gondola`,
@@ -3082,8 +3096,10 @@ Bagnone's, 452.6 before Sarzana's):
   - **Zum Zeri's lifts**, from OSM (2026-12-10): the chair lift "Fabei" 49049396, 845 m, 12 points
     (its 2 ends and the 10 `aerialway=pylon` nodes 8671292330–39), the platter "Cippo 15" 49049395,
     646 m, no pylon nodes, so 18 points at 38 m, and the magic carpet 325060822, 75 m, 2 points.
-    Both ropeways' stations are false (OSM's buildings stand at both ends) and the carpet's are
-    true. The Cerreto, Pratospilla (Comano's extract: 35 `piste:type` tags; Bagnone's 10; the Cisa's
+    Only the chair lift's stations are false (OSM's buildings stand at both ends, so a mast carries
+    its ropes there: `drawSpan` draws a station where its flag keeps one, else a mast the height
+    where the ropes end, 4.4 m a ropeway, 3.2 m a tow); the platter's and the carpet's are
+    [true, true]. The Cerreto, Pratospilla (Comano's extract: 35 `piste:type` tags; Bagnone's 10; the Cisa's
     1) and Lagdei lifts lie outside the play area, so `extractLifts` keeps none; but `extractPistes`
     clips to the built terrain's box, as every OSM area is, so the pistes beyond the play area (the
     Cerreto's, in Emilia-Romagna, terrain only) paint the ground, and Lunigiana's hash moved from
@@ -3099,7 +3115,9 @@ Bagnone's, 452.6 before Sarzana's):
     is 0.3 m at its widest, where a rope's shadow would flicker). A ropeway's masts are 0.6 m square
     and 9 m over the ground at the foot, with a 5 m cross arm (2.2 m either side of the line) and
     two ropes at the arm, sagging 1.2 % of the span at the middle; its station's roof stands 3.2 m
-    over the ground with the bull wheel's housing on it (the rope's end at 4.4 m). A tow's poles are
+    over the ground with the bull wheel's housing on it (the rope's end at 4.4 m); an end whose
+    `stations` flag is false, where a building stands (both ends of the Fabei chair lift), has a
+    mast of an inner one's make rising to that height instead, so the ropes end on it. A tow's poles are
     0.3 m and 6.5 m, with one rope sagging 0.8 % and a hut of 3.6 × 2.6 × 3 m. A carpet is a belt
     1.2 m wide and 0.12 m over the ground, in flat stretches of at most 4 m, with a housing (1.6 ×
     1.8 × 1 m) at each end. The colours reuse `PALETTE`: `railSteel` ropes, `signalPole` masts,
@@ -5883,21 +5901,33 @@ matching coordinates.
   at its farthest corner, 16.8 m out, against the pass's 0.210; each corner wins by 0.01 at 85 m),
   so it names the church and the ground within about 25 m of it and leaves the pass's houses, the
   nearest 70 m east, to the pass; none overlaps a village's disc (Montelungo Terme's ends 107 m
-  short of the Righetto's, Vallingasco's is 920 m from the Cisa's node to its rim); Zeri's 6
-  (issue #26): the Passo dei Due Santi (−30176.3, 25208.3, 370 m, saddle 563870587, 1,392 m, OSM's
+  short of the Righetto's, Vallingasco's is 920 m from the Cisa's node to its rim); Zeri's 7
+  (issue #26): the Passo dei Due Santi (−30176.3, 25208.3, saddle 563870587, 1,392 m, OSM's
   `loc_name` Zum Zeri), the Foce dei Tre Confini (−35451.3, 22681, 310 m, saddle 563722945, 1,408
-  m), Fabei (−30918.3, 24856.3, 210 m, peak 622125792, 1,590 m), Monte Colombo (−29351.3, 25388.6,
-  270 m, peak 563887961, 1,562 m), Monte Gottero (−36120.6, 22395.3, 150 m, peak 26863874, 1,639 m)
-  and Lago degli Aracci (−28818.5, 24068.2, 75 m, the centre of the box of OSM's pond 136034709,
-  74 × 58 m), each radius the median, to 10 m, of the distance over 16 rays out to where the
-  built terrain stands 60 m above or below the node (Due Santi 205–2,380 m, Tre Confini 145–920,
-  Fabei 160–725, Colombo 140–745, Gottero 85–4,000, one ray over 4 km along the ridge), the lake's
-  the smallest 5 m at which every vertex and every 3 m point of the pond scores under Villaggio
+  m), Fabei (−30918.3, 24856.3, peak 622125792, 1,590 m), Monte Colombo (−29351.3, 25388.6, 270 m,
+  peak 563887961, 1,562 m), Monte Gottero (−36120.6, 22395.3, 150 m, peak 26863874, 1,639 m), Lago
+  degli Aracci (−28818.5, 24068.2, 75 m, the centre of the box of OSM's pond 136034709, 74 × 58 m)
+  and Zum Zeri (below), each radius the median, to 10 m, of the distance over 16 rays out to where
+  the built terrain stands 60 m above or below the node (Due Santi 205–2,380 m, Tre Confini
+  145–920, Fabei 160–725, Colombo 140–745, Gottero 85–4,000, one ray over 4 km along the ridge;
+  the pass's 370 m and Fabei's 210 m are cut, below), the lake's the smallest 5 m at which every vertex and every 3 m point of the pond scores under Villaggio
   degli Aracci's disc (197 m off, 340 m) by 0.02 or more (70 m fails by 0.015; 80 m gives 0.054; the
-  margin 0.022 at 75 m), so it names the lake and its shore and no building or spot. The pass names
-  22 buildings (9 houses, 7 sheds, 4 garages, the substation and the chapel 47 m north) and 1
-  parked spot that Villaggio degli Aracci's rim named before, Fabei 3 sheds of the same rim, and
-  Tre Confini, Colombo and Gottero none (the nearest building 1,550, 623 and 1,946 m off); the
+  margin 0.022 at 75 m), so it names the lake and its shore and no building or spot. The ski area,
+  OSM's "Area Scistica Zum Zeri" (landuse=winter_sports, way 334551085, 18 vertices), is the
+  landmark Zum Zeri (the user's choice, 2026-12-11: the HUD names the pistes Zum Zeri), a disc on
+  its polygon: the smallest circle holding its vertices, (−30504, 24890) and 464.9 m, taken to 470
+  m, which holds the pass's node 457 m from its centre (13 m inside its rim) and Fabei's 416 m, so
+  their discs, 370 and 210 m before, are cut to the largest 5 m at which no point of the ski area
+  names them: the pass to 60 m (65 m takes 9 of the 2,658 points), Fabei to 15 m (20 m takes a vertex of
+  the band of 49049390's 20 m upper leg),
+  the points being every 5 m of each piste's and lift's OSM line and of the polygon's edge, and
+  every vertex of the pistes' bands and the lifts' lines (`map.map-test.ts` checks those vertices
+  all name Zum Zeri; the peak and the pass still name themselves at their nodes). On the built map
+  Zum Zeri names 25 buildings and no parked spot that others named: 18 of the 23 the pass's 370 m
+  disc named (the pass's houses, sheds and garages; the 5 within 60 m stay its own), the 3 sheds of
+  Fabei's, and by its rim 3 of Villaggio degli Aracci's and 1 of Zeri's, 1.1 to 1.9 km off. It
+  overlaps no village's disc (Villaggio degli Aracci's rim is 1.1 km off). Tre Confini, Colombo and
+  Gottero name none (the nearest building 1,550, 623 and 1,946 m off); the
   mountain ones stand at 20.1 m (Gottero and Tre Confini), 37.8 (Fabei) and 56.1 m (the pass) from
   the mask's edge, which the 20 m discs of the mask keep in play, and Monte Colombo 214.5 m. The
   issue's Zum Zeri (−28790, 24263) is the node of OSM's hamlet Villaggio degli Aracci, the ski
@@ -5914,8 +5944,8 @@ matching coordinates.
   Wikipedia article and its own site name it, where OSM's Sarzanello is the neighbourhood 1.8 km
   south-east; Forte Bastia on its castle 980696353), quarries on their pits, localities and ridges
   centred by hand on the slope they name; 385 discs in all (2026-11-21: 14 Monzone's, 316 places'
-  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's), and 715 with Zeri's too
-  (2026-12-11: 14 Monzone's, 605 places' and 96 landmarks'), 681 with Bagnone's,
+  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's), and 716 with Zeri's too
+  (2026-12-11: 14 Monzone's, 605 places' and 97 landmarks'), 681 with Bagnone's,
   Comano's, Pontremoli's, the coast's and the Cisa's parts (2026-12-10: 14 Monzone's, 577 places'
   and 90 landmarks'; 631 with the coast's and Pontremoli's,
   2026-12-10: 14, 535 and 82; 644 with the Cisa's and Pontremoli's, 2026-12-10: 14, 544 and 86; 594
@@ -7216,25 +7246,32 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
 - `src/tools/__tests__/playtest-drive.map-test.ts`: the playtest bot's default drive
   (`defaultRoute`, below), chained from the whole map's roads, runs from within 600 m of the start
   to within 500 m of Vinca, across the x = 0, y = 0, y = −2000 and x = 2000 seams.
-- `src/sim/map/__tests__/zum-zeri.map-test.ts` (issue #26, 5 tests; a map without the Zeri's part
-  fails them): the Zum Zeri ski area's pistes, lifts and snow, on the build `ac0181ac3349ed51`.
-  There are 17 `piste` polygons near (−30600, 25000) from the 13 downhill ways (the check asks for
-  17 or more); every id of `PISTE_WIDTHS` is a downhill way of `data/raw/osm/zeri.osm.gz` (the test
-  reads the part's extract and fails when it is missing: red with the file moved away); 4,710
-  cells 4 m apart and 3 m inside a polygon are all `piste` cover (over 98 %, the check demands
-  more than 4,500 cells), with no wood cell and no tree among the 138,778 of the two tiles round
-  the spot, at heights of 1,354.5 to 1,585.9 m, and the same two tiles hold the same polygons at a
-  1,500 m reach (9 tiles); the chair lift has 12 points, the platter 18 and the carpet 2 (stations
-  true), the chair lift's and platter's both false; and the snow criterion: a new game on 15
-  January 2027 at 07:00 UTC (`initialWeather`, `snowCoverAt`) has its snow line at 951.8 m and
-  99.4 % of those cells white (the check demands over 98 %), 15 July 2027 has the line at 6,000 m
-  and none, and the default start (`DEFAULT_START`, 22 October) none either, asserted since
-  Comano's rule did not ([weather.md](weather.md#the-seasons-snow-line)).
+- `src/sim/map/__tests__/zum-zeri.map-test.ts` (issue #26, 6 tests; a map without the Zeri's part
+  fails them): the Zum Zeri ski area's pistes, lifts, corridors and snow, on the build
+  `87ddc96296e05acf` (2026-12-11). There are 24 `piste` polygons near (−30600, 25000) from the 13
+  downhill ways (the check asks for 22 or more); every id of `PISTE_WIDTHS` is a downhill way of
+  `data/raw/osm/zeri.osm.gz`, and each node `PISTE_LEGS` names is on its way, the first before the
+  second (the test reads the part's extract and fails when it is missing: red with the file moved
+  away); 5,339 cells 4 m apart and 3 m inside a polygon are all `piste` cover (the check demands
+  over 98 % of them and more than 5,000 cells), with no wood cell and no tree among the 138,749 of
+  the two tiles round the spot, at heights of 1,354.5 to 1,587.0 m, and the same two tiles hold the
+  same polygons at a 1,500 m reach (9 tiles); the chair lift has 12 points, the platter 18 and the
+  carpet 2, the chair lift's stations both false and the platter's and the carpet's [true, true];
+  the corridor under each lift (`LIFT_CUT_WIDTHS`, 13 m under the ropeway, 6 m under the tow and
+  the carpet): every 4 m cell centre within its half width less 0.1 m of the line, 674 cells under
+  the chair lift, 234 under the platter and 25 under the carpet, is no wood, and none of the
+  138,749 trees stands within 1.5 m inside its edge (the trees' masks are 2 m pixels); and the snow
+  criterion: a new game on 15 January 2027 at 07:00 UTC (`initialWeather`, `snowCoverAt`) has its
+  snow line at 951.8 m and 99.6 % of those cells white (the check demands over 98 %), 15 July 2027
+  has the line at 6,000 m and none, and the default start (`DEFAULT_START`, 22 October) none
+  either, asserted since Comano's rule did not
+  ([weather.md](weather.md#the-seasons-snow-line)).
   `src/render/__tests__/lifts.map-test.ts` reads the least height of any rope over the ground
   under it (`ropeClearance`, above) on the shipped map and demands 2 m: 3.26 m on the Fabei chair
   lift and 2.75 m on the Cippo 15 platter; a synthetic span over a rise in the Monzone valley
-  (`[-700, 100, -700, 250]`, its ends at station height) reads −43.9 m in `lifts.test.ts`, which
-  also says that the shipped map has one lift piece for each of its three lifts, no more.
+  (`[-700, 100, -700, 250]`, its ends at station height) reads −43.9 m in `lifts.test.ts`, and
+  `lifts.map-test.ts` also says that the shipped map has one lift piece for each of its three
+  lifts, no more.
 - `src/sim/map/__tests__/zeri-seams.map-test.ts` (issue #26): the part's three seams, x −24700, y
   26000 and x −28800, as the Known limits describe them ([Known data
   limitations](#known-data-limitations)), with the chain helpers the Cisa's seams checks share
@@ -10971,8 +11008,9 @@ longer lucido:
   m, at (−13406, −8710)) by 1.3–3.8 mm over a walker's footing (117 of the first's 207 verge
   points over water, 132 of the second's 240); they were dry by 1–3 mm. The new area is the truer,
   and no rule of the data lifts a deck whose vertices Liguria's DTM sets at 1.0 m or lowers the
-  Magra's flow under its basin's, so both are listed with the service bridge 205066208 in
-  `src/sim/__tests__/water.map-test.ts` and must still flood ([water.md](water.md#known-limits)).
+  Magra's flow under its basin's, so the user accepted both as known limits (2026-12-11) and they
+  are listed with the service bridge 205066208 in `src/sim/__tests__/water.map-test.ts`, where they
+  must still flood ([water.md](water.md#known-limits)).
 - **The steep tracks' profile fit departs from the LiDAR, by up to 44 m on Apella's.** A road or
   track is profiled to its class's grade ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),

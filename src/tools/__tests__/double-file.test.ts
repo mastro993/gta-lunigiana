@@ -50,14 +50,22 @@ test("a whole read gives every run written, over pages never written, and a run 
   }
 })
 
-test("closing deletes the file, and a second close does nothing", () => {
+test("the file has no name once it is open, so a build killed by a signal leaves no gigabyte behind", () => {
   const path = join(tmpdir(), `gta-lunigiana-test-${process.pid}.f64`)
   const file = doubleFile("test")
-  file.write(0, Float64Array.of(1))
-  assert.ok(existsSync(path))
-  const before = process.listenerCount("exit")
+  try {
+    file.write(0, Float64Array.of(1))
+    assert.ok(!existsSync(path))
+    const into = new Float64Array(1)
+    file.read(0, into)
+    assert.equal(into[0], 1)
+  } finally {
+    file.close()
+  }
+})
+
+test("a second close does nothing", () => {
+  const file = doubleFile("test")
   file.close()
-  file.close()
-  assert.ok(!existsSync(path))
-  assert.equal(process.listenerCount("exit"), before - 1)
+  assert.doesNotThrow(() => file.close())
 })

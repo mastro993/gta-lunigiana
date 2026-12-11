@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { fillRank } from "../../sim/map/raster.ts"
 import { fromLocal, pointInRing } from "../geometry.ts"
 import type { Osm, Tags } from "../osm.ts"
-import { PISTE_WIDTH, PISTE_WIDTHS, extractPistes } from "../pistes.ts"
+import { PISTE_LEGS, PISTE_WIDTH, PISTE_WIDTHS, extractPistes } from "../pistes.ts"
 
 /** An OSM extract with a way per entry: its id, its local vertices (x, y) and its tags. */
 const osmOf = (
@@ -72,7 +72,7 @@ test("a downhill piste is a piste area of its measured width, the table's or the
       { ...DOWNHILL, "piste:name": "Nuova" },
     ],
   ])
-  const [a, b] = extractPistes(osm)
+  const [a, b] = extractPistes(osm, {})
   assert.equal(a!.kind, "piste")
   const half = PISTE_WIDTHS[known!]! / 2
   assert.ok(covered([a!], 100, half - 0.3) && covered([a!], 100, -(half - 0.3)))
@@ -80,6 +80,39 @@ test("a downhill piste is a piste area of its measured width, the table's or the
   assert.equal(b!.name, "Nuova")
   assert.ok(covered([b!], 100, 100 + PISTE_WIDTH / 2 - 0.3))
   assert.ok(!covered([b!], 100, 100 + PISTE_WIDTH / 2 + 0.3))
+})
+
+test("a way's stretches between two of its nodes take their own widths, the rest the way's", () => {
+  // a straight way of four 100 m spans: a 30 m stretch on the first, a 50 m one on the last, the default between
+  const way = [
+    [0, 0],
+    [100, 0],
+    [200, 0],
+    [300, 0],
+    [400, 0],
+  ] as const
+  const osm = osmOf([["999003", way, DOWNHILL]]),
+    areas = extractPistes(osm, {
+      "999003": [
+        ["999003:0", "999003:1", 30],
+        ["999003:3", "999003:4", 50],
+      ],
+    })
+  for (const [x, half] of [
+    [50, 15],
+    [150, PISTE_WIDTH / 2],
+    [250, PISTE_WIDTH / 2],
+    [350, 25],
+  ] as const) {
+    assert.ok(covered(areas, x, half - 0.3) && covered(areas, x, -(half - 0.3)), `x ${x} inside`)
+    assert.ok(!covered(areas, x, half + 0.3) && !covered(areas, x, -(half + 0.3)), `x ${x} outside`)
+  }
+  // no gap where the widths meet: the way itself lies in the piste along its whole length
+  for (let x = 0.5; x < 400; x += 0.5) assert.ok(covered(areas, x, 0), `the way at ${x}`)
+  // a stretch's node the way does not hold is a stale table, and fails the build
+  assert.throws(() => extractPistes(osm, { "999003": [["999003:0", "nowhere", 30]] }), /nowhere/)
+  // the table's own entries name the real ways' nodes in order
+  assert.ok(Object.keys(PISTE_LEGS).every((id) => id in PISTE_WIDTHS))
 })
 
 test("only downhill pistes are areas: uphill, nordic and sled tracks, and plain ways, are not", () => {

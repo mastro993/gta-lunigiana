@@ -4,14 +4,14 @@ import { test } from "node:test"
 import { LIFT_SHAPES, MAP } from "../../sim/map/index.ts"
 import { tileFromDisk } from "../../sim/map/source.ts"
 import { isResident, provideTile, tilesOver } from "../../sim/map/tiles.ts"
-import { ropeClearance } from "../lifts.ts"
+import { liftPieces, ropeClearance } from "../lifts.ts"
 
 /** The least height (m) a rope may hang over the ground: a person's, 1.8 m, and a little more, so nobody walking under it is hit. */
 const CLEAR = 2
 
 // Map check (pnpm test:map) of issue #26's acceptance "the lifts are drawn": no rope of any lift of
 // the map dips under the ground between two masts (a crest between them would clip it), and none
-// hangs lower than a walker's head. On the build of 2026-12-10 (Lunigiana ac0181ac3349ed51) the
+// hangs lower than a walker's head. On the build of 2026-12-11 (Lunigiana 87ddc96296e05acf) the
 // Zum Zeri lifts' ropes hang 3.26 m (chair lift Fabei 49049396) and 2.75 m (platter Cippo 15
 // 49049395) over the ground at the least, every metre of each span sampled.
 test("every lift's ropes clear the ground between their masts", () => {
@@ -33,4 +33,16 @@ test("every lift's ropes clear the ground between their masts", () => {
       `${lift.kind} ${lift.id}: ${clearance.toFixed(2)} m over the ground`,
     )
   }
+})
+
+test("the map's lifts are one piece each: Zum Zeri's platter, chair lift and magic carpet", () => {
+  assert.deepEqual(
+    (MAP.lifts ?? []).map((l) => [l.id, l.kind]),
+    [
+      [49049395, "platter"],
+      [49049396, "chair_lift"],
+      [325060822, "magic_carpet"],
+    ],
+  )
+  assert.equal(liftPieces().length, 3)
 })

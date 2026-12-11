@@ -2026,8 +2026,9 @@ only its road, under its house. Where each mouth is and what stands there is dec
 ### Lifts
 
 The aerialways of the Zum Zeri ski area (`MAP.lifts`, built in `src/tools/lifts.ts`,
-[map.md](map.md#3-features-featurests)) are static: ropes on masts with a station at each end, no
-chairs, and a magic carpet a belt on the ground. `liftPieces` (`src/render/lifts.ts`) makes one
+[map.md](map.md#3-features-featurests)) are static: ropes on masts with a station at each end (a
+mast where the lift's `stations` flag is off, because a building stands there, so the ropes end on
+something), no chairs, and a magic carpet a belt on the ground. `liftPieces` (`src/render/lifts.ts`) makes one
 global piece for each, after the lamps in `globalPieces` (`pieces.ts`), so a chunk draws it in the
 whole map's order with the very triangles a whole-map build sends it. A span's primitives go in the
 chunk that holds their middle: a rope is cut into beams of at most 12 m (`SUB`), and the mast and
@@ -3653,7 +3654,9 @@ or builds them from the pinned inputs and checks a second build on another runne
   99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
   its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
-  flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21); and in `src/render/__tests__`,
+  flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
+  of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
+  2026-12-11); and in `src/render/__tests__`,
   `ground.map-test.ts`'s eight passes off their decks:
   - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
     underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in

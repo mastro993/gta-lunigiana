@@ -22,7 +22,7 @@ import { assertVergesDry } from "./verges.ts"
 // must still flood, so a fix drops it from here.
 // Two of the estuary's boardwalks over the marsh, 203887802 at (−13398, −8745), 1.5 m wide, 3
 // vertices at 2.2, 1.0 and 1.0 m, and 203887804 at (−13406, −8710), 1.5 m wide, all three 1.0 m, are
-// known limits too (issue #26): over the end of the first and the whole of the second the spate (0.6
+// known limits too (issue #26; the user accepted them as such on 2026-12-11): over the end of the first and the whole of the second the spate (0.6
 // m³/s per km²) stands 1.0613–1.0638 m, 1.3–3.8 mm over a walker's footing on the deck (117 of its
 // 207 verge points over water, 132 of 240), over a bed of −1.3 m. The depth goes with area^0.547
 // (`STAGE`), and the Magra reads 1,642.24 km² at y −8500, 0.32 % more than the 1,637.0 of the part

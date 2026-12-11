@@ -2,7 +2,8 @@
  * The aerialways (`MAP.lifts`, src/tools/lifts.ts): static, no chairs. A chair lift, gondola or
  * cable car (`LIFT_SHAPES`: a `ropeway`) is two ropes strung over steel masts with a cross arm, a
  * surface lift (a `tow`: drag lift, T-bar, platter) one haul rope over low poles, each with a low-poly
- * station at each end its `stations` flag keeps; a magic carpet is a conveyor belt on the ground
+ * station at each end its `stations` flag keeps (an end without one has a mast, where the ropes
+ * end); a magic carpet is a conveyor belt on the ground
  * between two motor housings, with no rope or pole. A lift is one `Piece` of the global map: its
  * anchor is its pylons' polyline, `draw` puts span k (rope, and the mast or the station at its
  * start, the last span's end too) in the chunks its triangles lie in, each primitive in the chunk
@@ -150,14 +151,14 @@ const topAt = (pts: ReadonlyArray<number>, v: number, shape: "ropeway" | "tow"):
 }
 
 /** What a rope's height reads: a lift of a rope shape (not a carpet) and the span `k`, with the rope's side (-1 and 1 for a ropeway's two, 0 for a tow's one). */
-export interface RopeSpan {
+interface RopeSpan {
   readonly lift: Lift
   readonly k: number
   readonly side: number
 }
 
 /** The point (three space) at share `t` of span `k`'s rope on `side`: straight between its two mast arms, hanging the sag's parabola under that line. */
-export const ropeAt = ({ lift, k, side }: RopeSpan, t: number): P3 => {
+const ropeAt = ({ lift, k, side }: RopeSpan, t: number): P3 => {
   const { pts } = lift,
     shape = LIFT_SHAPES[lift.kind] === "tow" ? "tow" : "ropeway",
     look = LOOK[shape],
@@ -202,16 +203,14 @@ const drawSpan = (at: (x: number, y: number) => Sink, lift: Lift, k: number): vo
     shape = LIFT_SHAPES[lift.kind] === "tow" ? "tow" : "ropeway",
     look = LOOK[shape],
     n = pts.length / 2
-  /** Vertex `v`'s structure: a mast with its cross arm, or the station at an end. */
+  /** Vertex `v`'s structure: a mast with its cross arm, or the station at an end its flag keeps (an end without one, where a building stands, has the mast alone, so the ropes end on something). */
   const structure = (v: number) => {
     const [x, top, z] = topAt(pts, v, shape),
       [ux, uz] = directionAt(pts, v),
-      sink = at(x, -z)
-    if (v === 0 || v === n - 1) {
-      if (stations[v === 0 ? 0 : 1]) drawStation(sink, shape, x, z, ux, uz)
-      return
-    }
-    const foot = top - look.mast - 0.3
+      sink = at(x, -z),
+      end = v === 0 || v === n - 1
+    if (end && stations[v === 0 ? 0 : 1]) return drawStation(sink, shape, x, z, ux, uz)
+    const foot = groundY(x, -z) - 0.3
     block(
       sink.solid,
       x,

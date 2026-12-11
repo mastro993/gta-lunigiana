@@ -1162,7 +1162,7 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   check over the season rather than on `DEFAULT_START`'s 22 October, when the line stands at 2222 m
   and Monte Alto is bare.
 - `zum-zeri.map-test.ts` (`pnpm test:map`): issue #26's snow criterion, as Comano's: a new game
-  started on 15 January 2027 whitens over 98 % of the Zum Zeri pistes' 4,710 cells (99.4 %), 15 July
+  started on 15 January 2027 whitens over 98 % of the Zum Zeri pistes' 5,339 cells (99.6 %), 15 July
   none, and `DEFAULT_START`, 22 October, none either, which Comano's check did not assert.
 - `src/sim/__tests__/sky.test.ts`: the clock and the weather in a runtime, requests applied before
   the first update, a forced storm's lightning, the weather seed kept and replayed, the seed alone
