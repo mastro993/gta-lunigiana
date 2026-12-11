@@ -245,8 +245,9 @@ side is 4096 px whatever the map's size, so it costs nothing a tile.
   its box, with parked spots, farms and bells of its own listed before the map's and a road after
   them, against Lunigiana as built, read in a process of its own (`far-part-lookups.ts`): at 100
   points round Monzone station the traffic and walk edges, the parked spots and the farms round
-  each in order, the owls, the ambience and the seeds of the bells within 5 km are the same. Each
-  fails it counted from the box's corner, its items' lowest corner or its place in the list.
+  each in order, the owls, the ambience and the seeds of the bells within 5 km are the same.
+  Counting any of them from the box's corner, its items' lowest corner or their place in the list
+  fails it.
 
 The build's Lunigiana-only constants hold in a test region: the station and Carabinieri POIs may be
 out of play (`regionPoi` in `spawns.ts`; a shipped map without them throws), and then no spots are
@@ -4556,9 +4557,11 @@ bounds).
 in `src/tools/map-file.ts` joins its tiles back into one heightmap, wall list, tree list, land cover
 and list of each layer of vectors, every feature once, in the whole map's order, each road its
 attributes and its line), as `rail.map-test.ts`, `railway.map-test.ts` and `clearance.map-test.ts`
-read it: heightmap coverage (every listed node over −17 m and under 2030 m, whole decimetres: the
-lowest the sea floor off Lerici in the coast's tiles, −16.0 m at (−15248, −15000), the Gulf of La
-Spezia's in Sarzana's box, beyond its play area, −11.0 m at (−22856, −8500), none as low as the −71.8 m junk Emilia-Romagna's DTM gives outside its region), spawns clear of walls and off traffic lanes (a spot's walls read on its
+read it: heightmap coverage (every listed node above −70 m, the floor set by the −71.8 m junk
+Emilia-Romagna's DTM gives outside its region, and at most 2165 m, Monte Cimone, the northern
+Apennines' top, in whole decimetres; bounds no part's ground reaches, so a new part moves neither:
+the lowest nodes are the sea floor off Lerici in the coast's tiles, −16.0 m at (−15248, −15000), and
+the Gulf of La Spezia's in Sarzana's box, beyond its play area, −11.0 m at (−22856, −8500)), spawns clear of walls and off traffic lanes (a spot's walls read on its
 ground's level, as the build's clearance and the game's bodies meet them: Aulla's spot by Via Chiosi
 (−13593.1, 4595.9) lies under the A15's twin viaducts 136414829 and 311245878, between their
 parapets at 98.2 and 99.6 m, over its ground at 86.8 m; and a car's corners at least the lane's half
