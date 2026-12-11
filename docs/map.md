@@ -1376,23 +1376,21 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   middle. Original vertices keep their OSM ids and cut points have none, which is how the
   road-exit caps, the graph's exits and the rail's terminals find where a line leaves; a water
   piece also keeps how far along its way it starts (`clipPieces`, `WaterF.from`), which its bank
-  trees count from. On a
-  vertical or horizontal edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on
-  the same 0.1 m point (the grid the map is written on) as the vertex beside it takes that vertex's
-  place, the vertex's id dropped from that line (the cut keeps none, which is how those stages find
-  where it leaves; no such vertex is a junction today), and a piece left on one point is
-  dropped, so no piece ships a segment of no length, which as a road-graph edge of 0 m breaks the
-  traffic graph's and the rail's checks (an edge passing a few centimetres from a vertex made one).
-  A stretch
-  shorter than 10 µm between two crossings is a corner passed, too short for its middle to tell:
-  past a convex corner it is left out, as Liang–Barsky takes the later of two entries, and past a
-  reflex one (both stretches beside it in play) it is kept, so a road round an L's inner corner is
-  not cut in two. The roads, water and rail are also cut to what lies beyond the outline in the
-  box (`clipBeyond`), for the trees there to keep off ([section
-  12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), and the water for the catchments
-  to burn, so a river the outline cuts drains on down it ([section
-  6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); the map never carries
-  those.
+  trees count from. On a vertical or horizontal edge the cut is Liang–Barsky's to the bit
+  (t = (X − a.x) / dx). A cut on the same 0.1 m point (the grid the map is written on) as the vertex
+  beside it takes that vertex's place, the vertex's id dropped from that line (the cut keeps none,
+  which is how those stages find where it leaves; no such vertex is a junction today), and a piece
+  left on one point is dropped, so no piece ships a segment of no length, which as a road-graph edge
+  of 0 m breaks the traffic graph's and the rail's checks (an edge passing a few centimetres from a
+  vertex made one). A stretch shorter than 10 µm between two crossings is a corner passed, too short
+  for its middle to tell: past a convex corner it is left out, as Liang–Barsky takes the later of
+  two entries, and past a reflex one (both stretches beside it in play) it is kept, so a road round
+  an L's inner corner is not cut in two. The roads, water and rail are also cut to what lies beyond
+  the outline in the box (`clipBeyond`), for the trees there to keep off
+  ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), and the water for the
+  catchments to burn, so a river the outline cuts drains on down it
+  ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); the map never
+  carries those.
 - **Rings** (OSM and UCS areas, the surveys' road surfaces and mapped areas, the CTR's rail
   polygons) are clipped to the built terrain's box with Sutherland–Hodgman, which only a convex
   window clips right. **Buildings** are clipped to it too, then kept only where the centre of the

@@ -49,5 +49,4 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update
   architecture.md's performance numbers: first frame, JS heap after GC, chunk build times, and
   60 fps with no frame over 30 ms. They are the record the next render change measures against,
-  so they stay in the doc; the map's figures measured on one build go in the PR body instead
-  ([map.md](map.md)).
+  so they stay in the doc ([map.md](map.md) sends a map build's figures to the PR body).
