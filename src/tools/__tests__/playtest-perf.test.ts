@@ -16,7 +16,7 @@ const SMOOTH = [
   ...Array.from({ length: 10 }, () => 33.4),
 ]
 
-/** Main's phone-profile start on 2026-12-11 (the live site, three runs; the global file of version 7's 5.8 MB): over on the first frame, the bytes and the longest task. */
+/** Main's phone-profile start on 2026-12-11 (the live site, three runs; the global file of version 7's 5.8 MB): over on the first frame, the bytes, the longest task and the heap (150 MB since #187). */
 const MAIN_PHONE: Measures = {
   firstFrameS: 9.31,
   downloadMB: 8.04,
@@ -25,12 +25,13 @@ const MAIN_PHONE: Measures = {
   heapMB: 182.6,
 }
 
-test("perfReport: the phone start of version 7's files breaks the first frame's, the bytes' and the longest task's budgets, and nothing else", () => {
+test("perfReport: the phone start of version 7's files breaks the first frame's, the bytes', the longest task's and the heap's budgets, and nothing else", () => {
   const { numbers, over } = perfReport("phone", MAIN_PHONE)
   assert.deepEqual(over, [
     "firstFrameS 9.31 > 6",
     "downloadMB 8 > 5",
     "longestLoadTaskMs 614 > 200",
+    "heapMB 183 > 150",
   ])
   assert.deepEqual(numbers, {
     firstFrameS: 9.31,
@@ -58,7 +59,7 @@ test("perfReport: a start within every budget breaks none; each budget fails alo
     ["downloadMB", { downloadMB: 5.1 }],
     ["longestLoadTaskMs", { longestLoadTaskMs: 201 }],
     ["p95FrameMs", { frames: Array.from({ length: 100 }, (_, k) => (k < 90 ? 16.7 : 33.4)) }],
-    ["heapMB", { heapMB: 246 }],
+    ["heapMB", { heapMB: 151 }],
   ]
   for (const [name, change] of past) {
     const { over } = perfReport("phone", { ...within, ...change })
@@ -73,7 +74,7 @@ test("perfReport: the desktop has no long-task budget and a first frame budget o
     downloadMB: 4.7,
     longestLoadTaskMs: 400,
     frames: SMOOTH,
-    heapMB: 181,
+    heapMB: 143,
   }
   assert.deepEqual(perfReport("desktop", start).over, [])
   assert.deepEqual(perfReport("desktop", { ...start, firstFrameS: 1.2 }).over, [
