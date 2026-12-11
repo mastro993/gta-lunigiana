@@ -70,8 +70,8 @@ const offerReload = (document: Document, text: string): void => {
 
 /**
  * Keeps the failed step on the card, announces the error and offers a reload (a failed module import
- * stays failed until one), then runs `recover` (clearing what would fail the reload again, as a bad
- * stored file does); a recovery that fails leaves the card as it is.
+ * stays failed until one), then runs `recover` (clearing what would fail the reload again, as a
+ * stored file with wrong headers does); a recovery that fails leaves the card as it is.
  */
 export const loadFailed = (
   document: Document,

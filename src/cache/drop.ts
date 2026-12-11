@@ -1,8 +1,10 @@
 /**
- * The page's way out of a bad stored file: the service worker serves a stored file as it is, so a
- * file with wrong bytes (a truncated or garbled map) would fail every start until a deploy renamed
- * it. A failed start drops the worker's cache (`dropAssets`) before the card offers its reload, so the
- * next load reads the network and stores the files again: a bad entry costs one failed start.
+ * The page's last resort for a failure the worker's own check cannot see: the worker serves a
+ * stored file only when its bytes match the build's digest (`src/cache/assets.ts`), which says
+ * nothing of the headers stored with them (a script kept with a wrong `Content-Type` fails to load
+ * on every visit) or of a bug in the worker itself. A failed start drops the worker's cache
+ * (`dropAssets`) before the card offers its reload, so the next load reads the network and stores
+ * the files again.
  *
  * @module cache/drop
  */

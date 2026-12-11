@@ -1,7 +1,7 @@
 /**
  * The service worker, built into `sw.js` beside `index.html` by `src/tools/vite-sw.ts`, which
- * bakes this deploy's hashed files into `BUILT_FILES`: it answers them from Cache Storage and drops
- * the last deploy's files (`src/cache/assets.ts`). It takes over at once (`skipWaiting`, `claim`),
+ * bakes this deploy's hashed files and their digests into `BUILT_FILES`: it answers them from Cache
+ * Storage, checked against their digests, and drops the last deploy's files (`src/cache/assets.ts`). It takes over at once (`skipWaiting`, `claim`),
  * so the visit that finds a new deploy already runs on its rules.
  *
  * @module cache/sw
@@ -9,8 +9,8 @@
 import { CACHE, makeAssetCache } from "./assets.ts"
 import { urlsToKeep } from "./keep.ts"
 
-/** This deploy's hashed files, as paths from the scope, put in by the build. */
-declare const BUILT_FILES: ReadonlyArray<string>
+/** This deploy's hashed files, as paths from the scope, each with the SHA-256 of its bytes in base64, put in by the build. */
+declare const BUILT_FILES: Readonly<Record<string, string>>
 
 /** The events this worker handles, and the parts of its global scope it uses (the project's TypeScript has no `webworker` library). */
 interface Extendable extends Event {

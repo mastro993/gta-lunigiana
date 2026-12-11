@@ -155,7 +155,7 @@ test("the opening warning only says the game is in early development", () => {
   }
 })
 
-// Regression: a stored file with wrong bytes failed every start, Retry's reload included, as the service worker served it again.
+// Regression: a stored file the worker keeps serving failed every start, Retry's reload included.
 test("a failed start shows the error and runs the recovery once, and a recovery that fails leaves Retry on the card", async () => {
   const { window, node } = page()
   const silent = console.error

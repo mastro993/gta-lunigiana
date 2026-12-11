@@ -4,7 +4,7 @@ import { mock, test } from "node:test"
 import { CACHE } from "../assets.ts"
 import { dropAssets } from "../drop.ts"
 
-// Regression (issue #181, verifier's 3c): a stored file with wrong bytes was served on every visit and Retry.
+// Issue #181: a stored file the worker keeps serving (its headers wrong, which the digest check does not see) failed every visit and Retry.
 test("dropAssets deletes the worker's cache, so the next load reads the network", async () => {
   const deleted: Array<string> = []
   await dropAssets({

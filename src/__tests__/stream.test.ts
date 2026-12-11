@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { gzipSync } from "node:zlib"
 
-import { RETRY_HEADER } from "../cache/assets.ts"
 import { STEP_REACH, tilesOver } from "../sim/map/tiles.ts"
 import {
   fetchFile,
@@ -31,8 +30,6 @@ const fake = (resident: ReadonlyArray<string> = []) => {
     { ok: (file: Uint8Array) => void; fail: (error: Error) => void }
   >()
   const requested: Array<string> = []
-  /** The downloads asked to bypass the stored copy, as `key` and attempt number from 1. */
-  const reloads: Array<string> = []
   const calls: Array<string> = []
   let clock = 0
   const host = {
@@ -51,11 +48,10 @@ const fake = (resident: ReadonlyArray<string> = []) => {
     reach: STEP_REACH,
     onProvided: (key: string) => calls.push(`provided ${key}`),
     onDropped: (key: string) => calls.push(`dropped ${key}`),
-    load: (url: URL, signal: AbortSignal, reload: boolean) =>
+    load: (url: URL, signal: AbortSignal) =>
       new Promise<Uint8Array>((ok, fail) => {
         const key = url.pathname.slice(1, -".bin".length)
         requested.push(key)
-        if (reload) reloads.push(key)
         pending.set(key, { ok, fail })
         // As fetch does: a cancelled download fails with the signal's reason.
         signal.addEventListener("abort", () => {
@@ -69,7 +65,6 @@ const fake = (resident: ReadonlyArray<string> = []) => {
     host,
     here,
     requested,
-    reloads,
     calls,
     /** Answers the download of `key` with its file. */
     answer: (key: string) => {
@@ -228,25 +223,6 @@ test("a tile the store refuses (from another build) or the server has not (404) 
   assert.deepEqual(net.requested, ["0_0", "-1_-1", "0_-1", "-1_0"], "neither is asked for again")
 })
 
-test("a retry bypasses the stored copy; the first try does not", async (t) => {
-  t.mock.method(console, "warn", () => {})
-  const net = fake()
-  const stream = makeTileStream(net.host)
-  stream.update(near, undefined, none)
-  assert.deepEqual(net.reloads, [], "the first tries read whatever is stored")
-  net.refuse("0_0")
-  await settle()
-  net.wait(501)
-  stream.update(near, undefined, none)
-  assert.deepEqual(
-    net.reloads,
-    ["0_0"],
-    "the retry of 0_0 reloads it, the first tries of others do not",
-  )
-  net.answer("0_0")
-  await settle()
-})
-
 test("a download that stalls past its deadline is cancelled and tried again; one nothing needs any more is cancelled, not failed", async (t) => {
   t.mock.method(console, "warn", () => {})
   const net = fake()
@@ -292,21 +268,6 @@ test("tile files arrive gunzipped, their compressed bytes counted as they come",
   const out = await gunzipped(new Response(zipped), (bytes) => (counted += bytes))
   assert.deepEqual(out, file)
   assert.equal(counted, zipped.length)
-})
-
-test("a fetch that reloads asks the network and marks itself a retry for the worker", async (t) => {
-  const seen: Array<RequestInit | undefined> = []
-  t.mock.method(globalThis, "fetch", (_url: URL, init?: RequestInit) => {
-    seen.push(init)
-    return Promise.resolve(new Response("x"))
-  })
-  const url = new URL("https://tiles.test/0_0.bin")
-  await fetchFile(url)
-  await fetchFile(url, undefined, true)
-  assert.equal(seen[0]?.cache, undefined)
-  assert.equal(seen[0]?.headers, undefined)
-  assert.equal(seen[1]?.cache, "reload")
-  assert.deepEqual(seen[1]?.headers, { [RETRY_HEADER]: "1" })
 })
 
 test("a download that fails names the file and the status", async (t) => {

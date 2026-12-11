@@ -24,22 +24,19 @@ class Failure {
   }
 }
 
-/** Runs the fallback against a fake page, its card ready or not, and returns a way to fire `error` events and what they did. */
-const page = (ready: boolean) => {
+/** Runs the fallback against a fake page and returns a way to fire `error` events and what they did. */
+const page = () => {
   let listener: ((event: object) => void) | undefined
   const dropped: Array<string> = []
   const node = (hidden: boolean) => ({ hidden, textContent: "", onclick: undefined as unknown })
   const nodes: Record<string, ReturnType<typeof node>> = {
     "title-error": node(true),
     "title-retry": node(true),
-    "title-go": node(!ready),
   }
   runInNewContext(FALLBACK, {
     addEventListener: (_: string, l: (event: object) => void) => (listener = l),
     document: { getElementById: (id: string) => nodes[id] },
     HTMLScriptElement: Script,
-    ErrorEvent: Failure,
-    SyntaxError,
     caches: { delete: (name: string) => (dropped.push(name), Promise.resolve(true)) },
     location: { reload: () => undefined },
   })
@@ -47,7 +44,7 @@ const page = (ready: boolean) => {
 }
 
 test("a script that did not load shows the error and Retry, and drops the stored files", async () => {
-  const { fire, nodes, dropped } = page(false)
+  const { fire, nodes, dropped } = page()
   fire({ target: new Script() })
   await Promise.resolve()
   assert.equal(
@@ -58,21 +55,11 @@ test("a script that did not load shows the error and Retry, and drops the stored
   assert.deepEqual(dropped, [CACHE])
 })
 
-test("a script whose stored bytes do not parse, before the game is ready, fails the start the same way", async () => {
-  const { fire, nodes, dropped } = page(false)
+test("any other error leaves the card to boot.ts, which reports its own", () => {
+  const { fire, nodes, dropped } = page()
   fire(new Failure(new SyntaxError("Unexpected end of input")))
-  await Promise.resolve()
-  assert.equal(nodes["title-retry"]!.hidden, false)
-  assert.deepEqual(dropped, [CACHE])
-})
-
-test("once the game is ready, or for any other error, the fallback stays out of the way", () => {
-  const ready = page(true)
-  ready.fire(new Failure(new SyntaxError("JSON")))
-  assert.equal(ready.nodes["title-retry"]!.hidden, true)
-  const other = page(false)
-  other.fire(new Failure(new TypeError("x is undefined")))
-  other.fire({ target: {} })
-  assert.equal(other.nodes["title-retry"]!.hidden, true)
-  assert.deepEqual([...ready.dropped, ...other.dropped], [])
+  fire(new Failure(new TypeError("x is undefined")))
+  fire({ target: {} })
+  assert.equal(nodes["title-retry"]!.hidden, true)
+  assert.deepEqual(dropped, [])
 })

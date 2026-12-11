@@ -1,34 +1,43 @@
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { test } from "node:test"
 
-import { type AssetCacheHost, makeAssetCache, RETRY_HEADER } from "../assets.ts"
+import { type AssetCacheHost, makeAssetCache } from "../assets.ts"
 
 const SCOPE = "https://example.test/gta/"
 const MAP = "assets/monzone-AAAA.bin"
 const TILE = "assets/0_0-BBBB.bin"
 const url = (file: string) => `${SCOPE}${file}`
-/** The headers of a retry. */
-const RETRY = { [RETRY_HEADER]: "1" }
+/** What the network answers for `file`, and its SHA-256 in base64, as the build bakes it. */
+const bodyOf = (file: string) => `body of ${url(file)}`
+const sha = (body: string) => createHash("sha256").update(body).digest("base64")
 
 /** Opening the storage fails, as in a private window. */
 const denied = () => Promise.reject(new DOMException("denied", "SecurityError"))
 
-/** A fake Cache Storage entry list and network: `cached` holds the stored bodies by URL, `fetched` logs every network request. */
+/** A fake Cache Storage entry list and network: `cached` holds the stored bodies by URL (`types` their content types), `fetched` logs every network request. */
 const fake = (files: ReadonlyArray<string>, overrides: Partial<AssetCacheHost> = {}) => {
   const cached = new Map<string, string>()
+  const types = new Map<string, string | null>()
   const fetched: Array<string> = []
   const waiting: Array<Promise<unknown>> = []
   const host: AssetCacheHost = {
     scope: SCOPE,
-    files,
+    files: Object.fromEntries(files.map((file) => [file, sha(bodyOf(file))])),
     open: () =>
       Promise.resolve({
         match: (key) => {
           const body = cached.get(key)
-          return Promise.resolve(body === undefined ? undefined : new Response(body))
+          const type = types.get(key)
+          return Promise.resolve(
+            body === undefined
+              ? undefined
+              : new Response(body, type ? { headers: { "content-type": type } } : undefined),
+          )
         },
         put: async (key, response) => {
           cached.set(key, await response.text())
+          types.set(key, response.headers.get("content-type"))
         },
         keys: () => Promise.resolve([...cached.keys()]),
         delete: (key) => Promise.resolve(cached.delete(key)),
@@ -60,15 +69,59 @@ test("a hashed file of this deploy is fetched once, then answered from the cache
   assert.equal(fetched.length, 1)
 })
 
-test("a retry skips the stored copy and replaces it with the network's", async () => {
-  const { cached, fetched, request, respond } = fake([MAP])
-  cached.set(url(MAP), "bad bytes")
-  const response = await respond(request(MAP, { cache: "reload", headers: RETRY }))
-  assert.equal(await response!.text(), `body of ${url(MAP)}`)
-  assert.equal(cached.get(url(MAP)), `body of ${url(MAP)}`)
-  assert.deepEqual(fetched, [`${url(MAP)} reload`])
-  assert.equal(await (await respond(request(MAP)))!.text(), `body of ${url(MAP)}`)
-  assert.equal(fetched.length, 1, "the next plain request is a hit again")
+test("a stored copy with the right digest is answered as it is, status and headers kept", async () => {
+  const net = fake([MAP], {
+    fetch: () =>
+      Promise.resolve(
+        new Response(bodyOf(MAP), { headers: { "content-type": "application/octet-stream" } }),
+      ),
+  })
+  await net.respond(net.request(MAP))
+  const hit = await net.respond(net.request(MAP))
+  assert.equal(hit!.status, 200)
+  assert.equal(hit!.headers.get("content-type"), "application/octet-stream")
+  assert.equal(await hit!.text(), bodyOf(MAP))
+})
+
+// Verifiers' cases 3c to 3f: a stored file with any wrong bytes (garbled, cut short at a statement, an HTML page) was served.
+test("a stored copy whose digest does not match is evicted and answered, and replaced, from the network", async () => {
+  for (const bad of ["", "garbled", `${bodyOf(MAP)};`, bodyOf(MAP).slice(0, -1)]) {
+    const { cached, fetched, request, respond } = fake([MAP])
+    cached.set(url(MAP), bad)
+    assert.equal(await (await respond(request(MAP)))!.text(), bodyOf(MAP), JSON.stringify(bad))
+    assert.deepEqual(fetched, [`${url(MAP)} default`])
+    assert.equal(cached.get(url(MAP)), bodyOf(MAP), "the right bytes are stored in its place")
+    assert.equal(await (await respond(request(MAP)))!.text(), bodyOf(MAP))
+    assert.equal(fetched.length, 1, "the next request is a hit again")
+  }
+})
+
+test("a network answer that does not match is passed on, not stored, and leaves no bad copy", async () => {
+  const { cached, request, respond } = fake([MAP], {
+    fetch: () => Promise.resolve(new Response("<html>captive portal</html>")),
+  })
+  assert.equal(await (await respond(request(MAP)))!.text(), "<html>captive portal</html>")
+  assert.equal(cached.size, 0, "a cold miss stores nothing")
+  cached.set(url(MAP), "garbled")
+  assert.equal(await (await respond(request(MAP)))!.text(), "<html>captive portal</html>")
+  assert.equal(cached.size, 0, "a bad copy is evicted even when the network's answer is no better")
+})
+
+test("a stored copy that cannot be read is evicted like a wrong one", async () => {
+  const { cached, request, respond } = fake([MAP], {
+    open: () =>
+      Promise.resolve({
+        match: () =>
+          Promise.resolve(
+            new Response(new ReadableStream({ start: (body) => body.error(new Error("io")) })),
+          ),
+        put: (key, response) => response.text().then((body) => void cached.set(key, body)),
+        keys: () => Promise.resolve([]),
+        delete: (key) => Promise.resolve(cached.delete(key)),
+      }),
+  })
+  assert.equal(await (await respond(request(MAP)))!.text(), bodyOf(MAP))
+  assert.equal(cached.get(url(MAP)), bodyOf(MAP))
 })
 
 // Chrome gives every request cache: "reload" while DevTools disables the cache, as `pnpm perf` does:
@@ -76,19 +129,10 @@ test("a retry skips the stored copy and replaces it with the network's", async (
 test("a request that only has a cache mode is still answered from the stored copy", async () => {
   for (const cache of ["reload", "no-store", "no-cache", "force-cache", "default"] as const) {
     const { cached, fetched, request, respond } = fake([MAP])
-    cached.set(url(MAP), "stored")
-    assert.equal(await (await respond(request(MAP, { cache })))!.text(), "stored", cache)
+    cached.set(url(MAP), bodyOf(MAP))
+    assert.equal(await (await respond(request(MAP, { cache })))!.text(), bodyOf(MAP), cache)
     assert.deepEqual(fetched, [])
   }
-})
-
-test("a reload that the network answers with an error leaves the stored copy", async () => {
-  const { cached, request, respond } = fake([MAP], {
-    fetch: () => Promise.resolve(new Response("x", { status: 500 })),
-  })
-  cached.set(url(MAP), "kept")
-  assert.equal((await respond(request(MAP, { cache: "reload", headers: RETRY })))!.status, 500)
-  assert.equal(cached.get(url(MAP)), "kept")
 })
 
 test("a request the cache does not own is left to the browser", async () => {
@@ -162,12 +206,21 @@ test("keeping fetches the listed files the cache lacks, from the HTTP cache firs
   assert.equal(cached.get(url(MAP)), "kept")
 })
 
+test("keeping stores a file only when its digest matches", async () => {
+  const { worker, cached } = fake([MAP, TILE], {
+    fetch: (request) =>
+      Promise.resolve(new Response(request.url === url(MAP) ? "cut sh" : bodyOf(TILE))),
+  })
+  await worker.keep([url(MAP), url(TILE)])
+  assert.deepEqual([...cached.keys()], [url(TILE)])
+})
+
 test("keeping survives a file that fails and a storage that is full", async () => {
   const flaky = fake([MAP, TILE], {
     fetch: (request) =>
       request.url === url(MAP)
         ? Promise.reject(new TypeError("offline"))
-        : Promise.resolve(new Response("ok")),
+        : Promise.resolve(new Response(bodyOf(TILE))),
   })
   await flaky.worker.keep([url(MAP), url(TILE)])
   assert.deepEqual([...flaky.cached.keys()], [url(TILE)])

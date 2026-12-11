@@ -20,8 +20,6 @@
  * @module stream
  */
 
-import { RETRY_HEADER } from "./cache/assets.ts"
-
 /** A point on the map, m east and north of the origin. */
 export interface Point {
   readonly x: number
@@ -49,20 +47,9 @@ export class HttpError extends Error {
   }
 }
 
-/**
- * The response for `url` (cancelled by `signal`); throws, naming the file, on an HTTP error. With
- * `reload` (a retry), neither the HTTP cache (`cache: "reload"`) nor the service worker's stored copy
- * (`RETRY_HEADER`) answers: the network does, and the worker keeps its answer over the old copy.
- */
-export const fetchFile = async (
-  url: URL,
-  signal?: AbortSignal,
-  reload = false,
-): Promise<Response> => {
-  const response = await fetch(
-    url,
-    reload ? { signal, cache: "reload", headers: { [RETRY_HEADER]: "1" } } : { signal },
-  )
+/** The response for `url` (cancelled by `signal`); throws, naming the file, on an HTTP error. */
+export const fetchFile = async (url: URL, signal?: AbortSignal): Promise<Response> => {
+  const response = await fetch(url, { signal })
   if (!response.ok || response.body === null) throw new HttpError(url, response.status)
   return response
 }
@@ -99,9 +86,9 @@ export const gunzipped = async (
   )
 }
 
-/** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`); `reload` as for `fetchFile`. */
-const download = async (url: URL, signal: AbortSignal, reload: boolean): Promise<Uint8Array> =>
-  gunzipped(await fetchFile(url, signal, reload))
+/** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`). */
+const download = async (url: URL, signal: AbortSignal): Promise<Uint8Array> =>
+  gunzipped(await fetchFile(url, signal))
 
 /** What the stream works on: the map's tile store (`src/sim/map/tiles.ts`) and where its tiles download from. */
 interface TileStreamHost {
@@ -121,12 +108,8 @@ interface TileStreamHost {
   readonly onProvided?: (key: string) => void
   /** Called just before tile `key` goes. */
   readonly onDropped?: (key: string) => void
-  /**
-   * Downloads and gunzips a tile file, cancelled by the signal (default: `fetchFile`, then
-   * `gunzipped`). `reload` is true on every try after a failed one: the stored copy may be what
-   * failed (garbled bytes the worker keeps serving), so the retry reads the network and replaces it.
-   */
-  readonly load?: (url: URL, signal: AbortSignal, reload: boolean) => Promise<Uint8Array>
+  /** Downloads and gunzips a tile file, cancelled by the signal (default: `fetchFile`, then `gunzipped`). */
+  readonly load?: (url: URL, signal: AbortSignal) => Promise<Uint8Array>
   /** Milliseconds, for the retry waits (default: `performance.now`). */
   readonly now?: () => number
 }
@@ -163,7 +146,7 @@ export const makeTileStream = (host: TileStreamHost) => {
     const abort = new AbortController(),
       download = { since: now(), abort }
     loading.set(key, download)
-    load(url(key), abort.signal, failed.has(key))
+    load(url(key), abort.signal)
       .then(
         (file) => {
           if (abort.signal.aborted) return
