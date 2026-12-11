@@ -5,15 +5,18 @@ description: "Map part: a new part of a region, a test region or a biome, taken 
 
 # Map part
 
-A map part adds ground or a biome to the map. `<part>` below is its key in `PARTS` (`src/tools/region.ts`), and its scratch goes in `.research/<part>/`.
+A map part adds ground or a biome to the map. `<part>` below is its key in `PARTS` (`src/tools/region.ts`), and its scratch goes in `.research/<part>/`. Two branches change the steps:
+
+- A **test region** is a key in `TEST_REGIONS` (`src/tools/region.ts`) with parts of its own, and `<part>` is its part's key. In step 2.1, add the region there instead of to `PARTS`. In step 3, fetch only the inputs [Test regions](../../../docs/map.md#test-regions) says it holds of its own. The game never loads it, so skip steps 0, 1.5 and 7, and build it with `pnpm map --region <key>` beside map-change's three maps.
+- A **biome** adds no ground, and `<part>` names its scratch folder. Skip step 2, and of step 3 run only step 3.5, for each new source its issue names. Fetch each such source as map-change's step 3 says.
 
 Each step meets the rules in [New map part or biome](../../../docs/standards/map.md#new-map-part-or-biome) and [Map checks for a part](../../../docs/standards/map.md#map-checks-for-a-part). Each tool's flags and output are in [Adding a part](../../../docs/map.md#adding-a-part). A part is a map change: the `map-change` skill ([SKILL.md](../map-change/SKILL.md)) keeps the before, builds each map, diffs it and checks it, and the steps below hand each build to it.
 
 ## Steps
 
-<!-- Code comments cite these numbers (step 2.3, 3.1, 3.8, 6.1): renumber them together. -->
+<!-- Code comments cite steps 2.3, 3.1, 3.8 and 6.1 (`git grep -n -e "map-part skill" -e runbook src`): renumber them together. -->
 
-0. **Headroom.** Read the headroom line in the last map PR's body: `gh pr view <PR> --json body --jq .body`. If a figure is short of the [Headroom](../../../docs/standards/map.md#new-map-part-or-biome) rule, file an engine issue. Done when each figure meets the rule, or that issue's PR has landed.
+0. **Headroom.** Read the headroom line of the newest merged PR whose line holds no `__`: `gh pr list --state merged --search '"Headroom after this change" in:body' --limit 5 --json number,body`. If no merged PR has a filled line, measure main's figures as the line's comment in [the PR template](../../../.github/pull_request_template.md) says. If a figure is short of the [Headroom](../../../docs/standards/map.md#new-map-part-or-biome) rule, file an engine issue. Done when each figure meets the rule, or that issue's PR has landed.
 
 1. **Opening round.**
    1. Read the part's issue with its comments: `gh issue view <N> --comments`. Done when you have read the body and every comment.
@@ -33,14 +36,14 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
    3. Before the part's first `fetch-rt`, run `pnpm pick-lidar <part> --lots <lots> --write`, with the lots in the order the part's issue gives. Done when it reports the holes left for the terrain chain.
    4. Write the manifest's other lists by hand, `dtm10`, `ctr2009`, `ctr10k` and `dbt2k`, each by its rule in [Adding a part](../../../docs/map.md#adding-a-part). Done when each list holds what its rule names.
    5. Check each source's licence against [Data sources and requests](../../../docs/standards/map.md#data-sources-and-requests). Done when each source is accepted, or the user has answered for it.
-   6. If the part grows the region's box, fetch the earlier parts' grown tiles first, as [grown-box.md](grown-box.md) says. Done when each earlier part's `fetch-lig` and `fetch-rt` have exited 0, or the box does not grow.
+   6. If the part grows the region's box, fetch the earlier parts' grown tiles first, as [grown-box.md](grown-box.md) says. Done when each earlier part's fetches have exited 0, or the box does not grow.
    7. Fetch the part's inputs in the order [Adding a part](../../../docs/map.md#adding-a-part) gives and explains: `pnpm fetch-lig <part>` when its tiles hold Liguria's ground, then `pnpm fetch-osm <part>`, then `pnpm fetch-rt <part>`. Done when each has exited 0.
    8. Run `pnpm coverage <part>`. Done when it writes `.research/<part>/coverage.md`, the PR's table.
 
 4. **Streams.** If the part splits into streams, set them up as [streams.md](streams.md) says. Done when each stream's worktree is ready, or the part runs as one stream.
 
 5. **Implement.** Make each change through map-change's steps 4 to 8: commit, build each map once, diff, look and check.
-   1. In map-change's step 6, the moves the part means are the ones [its own data makes](../../../docs/standards/map.md#map-checks-for-a-part). Done when each move `pnpm map-diff` prints is one of them, or a bug you have fixed.
+   1. In map-change's step 6, the moves the part means are the ones [its own data makes](../../../docs/standards/map.md#map-checks-for-a-part), and those of a rule fixed in step 5.2, on the maps the part leaves alone too ([Map checks for a part](../../../docs/standards/map.md#map-checks-for-a-part)). Done when each move `pnpm map-diff` prints is one of them, or a bug you have fixed.
    2. Fix each failure of `pnpm test:map` by a rule for every feature alike, as [Map checks for a part](../../../docs/standards/map.md#map-checks-for-a-part) says. After three rounds of such fixes, make each failure left a known limit, as that section says. Done when `pnpm test:map` passes, each known limit listed in its check.
 
 6. **Hand tables.**
@@ -50,7 +53,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
 
 7. **Verify.**
    1. Shoot the after at step 1.5's spots: `pnpm playtest shots <url> .research/<part>/shots-after <name>:<x>,<y> … map`. Done when each after shot sits beside its before.
-   2. Measure the start on a production build (`pnpm build`, then `pnpm preview`), three runs of each: `pnpm perf <url> --desktop`, and `pnpm perf <url>` on the phone profile. Measure the heap standing in the part's towns too, with `pnpm perf <url> --desktop --at x,y` on the dev server. Done when each figure is within its [scale limit](../../../docs/standards/map.md#scale-limits) and its [start-up budget](../../../docs/architecture.md#start-up-budgets), and the phone breaks no budget main holds.
+   2. Measure the start on a production build (`pnpm build`, then `pnpm preview`), three runs of each: `pnpm perf <url> --desktop`, and `pnpm perf <url>` on the phone profile. Measure the heap standing in the part's towns too, with `pnpm perf <url> --desktop --at x,y` on a production build with `gta` turned on in a copy of `main.ts`, as the `pnpm playtest` entry in [Adding a part](../../../docs/map.md#adding-a-part) says: a dev build's heap reads high. Done when each figure is within its [scale limit](../../../docs/standards/map.md#scale-limits) and its [start-up budget](../../../docs/architecture.md#start-up-budgets), and the phone breaks no budget main holds.
    3. If the part adds relief, check the far plane and the shadow casters in the after shots. Done when both meet the [Relief](../../../docs/standards/map.md#new-map-part-or-biome) rule.
 
 8. **Review.** Review the branch as [commits-and-prs.md](../../../docs/standards/commits-and-prs.md) says for big changes: each lens by its own agent, then a skeptic agent on each finding. Fix each finding the skeptic confirms, each bug fix with its test proved red first ([CODING_STANDARDS.md](../../../CODING_STANDARDS.md) step 3). Done when every confirmed finding is fixed.
@@ -59,6 +62,7 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
 
 10. **PR.**
     1. Bring the branch up to `origin/main`: rebase it before its first push, and merge `origin/main` into it after. Done when `git rev-list --count HEAD..origin/main` prints 0 after `git fetch origin`.
-    2. Run map-change's step 9: pin the inputs as the user agreed in step 1.3, and fill in the headroom line. Done as that step says.
-    3. When the user asks for the PR, open it from `.github/pull_request_template.md` with what the [PR](../../../docs/standards/map.md#new-map-part-or-biome) rule lists. Done when the body holds each item of the rule.
-    4. Read the Pullfrog bot's review on the PR, and fix each finding that holds. Done when CI is green and each finding that holds is fixed.
+    2. Run map-change's step 2 check. If it prints `inputs moved` for a map, the update moved a map input: build and check again through map-change's steps 5 and 8, then measure again as step 7.2 says. Done when the check prints `good` for each map and `pnpm check` has exited 0 on those builds.
+    3. Run map-change's step 9: pin the inputs as the user agreed in step 1.3, and fill in the headroom line. Done as that step says.
+    4. When the user asks for the PR, open it from `.github/pull_request_template.md` with what the [PR](../../../docs/standards/map.md#new-map-part-or-biome) rule lists. Done when the body holds each item of the rule.
+    5. Read the Pullfrog bot's review on the PR, and fix each finding that holds. Done when CI is green and each finding that holds is fixed.

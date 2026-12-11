@@ -112,7 +112,9 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   asserts that it still fails, so a fix fails the check until the item is dropped; every other
   failure still fails the check. Each is listed in the part's PR and in [Known data
   limitations](../map.md#known-data-limitations), with the check that lists it: Sarzana's crossings
-  in `levels.map-test.ts`, for one.
+  in `levels.map-test.ts`, for one. A rule for every feature alike reaches the maps the part leaves
+  alone too, Cesena's among them: the moves it makes there are meant, and the part's PR names the
+  rule that made them.
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
   rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
