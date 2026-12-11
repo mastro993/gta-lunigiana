@@ -1391,19 +1391,17 @@ for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
   and keeps its `oneway`: `motorway_link` and `trunk_link` are `primary`, `primary_link`
   `secondary`, `secondary_link` and `tertiary_link` `tertiary`. `living_street` is `residential`,
   `footway` and `pedestrian` are `path` (and in Cesena `cycleway`). The Lucido valley holds one main
-  road, the SR445 della Garfagnana through Gragnola and Codiponte (OSM `primary`, 12 pieces on
-  lucido); its SP10 and SP59 are OSM `tertiary`. Fivizzano adds the SS63 del Valico del Cerreto from
-  Soliera through Fivizzano to Passo del Romito and the y 13000 edge (`primary`, 70 pieces), the
-  SR445 on through Casola and Pieve San Lorenzo (72 pieces in all, 6 of them `secondary`) and the
-  secondary SP52 di Magliano and SP67. Fosdinovo adds the SP72 from Caniparola up through Fosdinovo
-  and over Foce del Cucco toward Aulla (`primary`, 43 pieces, 17.7 km), the SP73 from Fosdinovo
-  down to Castelpoggio and out toward Gragnana (14 `primary` pieces, then 7 `secondary`), the SP57
-  by Ponzanello (14, `secondary`) and the SP9 west from Foce del Cucco (11, `secondary`). Aulla adds
-  the first motorway, the A15 della Cisa, two oneway carriageways down the Magra (`motorway`, 64
-  pieces and 21.0 km in all, 28 of the pieces bridges and 4 tunnels, the Galleria Calcinara's and
-  the Galleria Barbarasco's twin bores) with the Aulla junction's ramps, the SS62 della Cisa up the
-  Magra through Aulla, Terrarossa and Barbarasco (59 pieces), the SS 665 Massese up the Taverone
-  through Licciana Nardi (51) and the SS63 on from Soliera to Aulla (137 pieces in all). A highway way tagged `area=yes` is a
+  road, the SR445 della Garfagnana through Gragnola and Codiponte (OSM `primary`); its SP10 and
+  SP59 are OSM `tertiary`. Fivizzano adds the SS63 del Valico del Cerreto from Soliera through
+  Fivizzano to Passo del Romito and the y 13000 edge (`primary`), the SR445 on through Casola and
+  Pieve San Lorenzo (some of it `secondary`) and the secondary SP52 di Magliano and SP67. Fosdinovo
+  adds the SP72 from Caniparola up through Fosdinovo and over Foce del Cucco toward Aulla
+  (`primary`), the SP73 from Fosdinovo down to Castelpoggio and out toward Gragnana (`primary`, then
+  `secondary`), the SP57 by Ponzanello and the SP9 west from Foce del Cucco (`secondary`). Aulla adds
+  the first motorway, the A15 della Cisa, two oneway carriageways down the Magra (`motorway`, its
+  tunnels the Galleria Calcinara's and the Galleria Barbarasco's twin bores) with the Aulla
+  junction's ramps, the SS62 della Cisa up the Magra through Aulla, Terrarossa and Barbarasco, the
+  SS 665 Massese up the Taverone through Licciana Nardi and the SS63 on from Soliera to Aulla. A highway way tagged `area=yes` is a
   square, not a road (a pedestrian square becomes a `paved` area). A highway way tagged
   `railway=platform` is a platform OSM drew as a line (Pieve San Lorenzo's two footways along its
   edge, ways 1442184593 and 1442184594), not a path beside the track: it is skipped, and the
@@ -1437,9 +1435,9 @@ for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
     the surveys map, so a road that runs on into the unmapped mountains keeps the name of its
     village stretch (Via di Ugliancaldo). OSM names stay, and so do specific OSM surfaces
     (cobblestone, gravel). Roads no survey covers keep their class width (tertiary to steps: 6.5, 5,
-    4.5, 3.5, 3, 1.5 and 2 m) or their `lanes` width: 6 of the SR445's 12 pieces on lucido, 7 m. On
-    lucido the 2009 sheets' 88 road surfaces give 30 roads their width, 4 of them their surface too,
-    and none a name (the "Strada comunale per Campo Cecina" 6.5 → 5.6 m, tracks 3 m → 3.2–9.4 m),
+    4.5, 3.5, 3, 1.5 and 2 m) or their `lanes` width (the SR445 on lucido, 7 m). The 2009 sheets'
+    road surfaces give roads their width, and some their surface, but none a name (the "Strada
+    comunale per Campo Cecina" 6.5 → 5.6 m),
     and where a road widens its profile's bench moves the terrain ([section
     7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   - Roads still unnamed take a street name from addresses (`nameFromAddresses` in `addresses.ts`).
@@ -1469,9 +1467,8 @@ for `fetch-rt` and the part tools: [Adding a part](#adding-a-part)):
   water runs along, so it is left out (since issue #19): carved as a 2 m stream it cut a channel
   along the crest and burned it into the catchments, the weir 1161664525 across the Taverone
   stepping 0.3 m back up at its middle and Fivizzano's dam 172651758 running 24 m along its crest
-  6.2 m down into the gorge and 1.8 m back up; leaving them and 1109597178 out raises 496 nodes, by
-  up to 6.4 m, in x −12240…60, and the headrace 1109597179 now starts at its own ground, not 6.4 m
-  under it. Each water way has a water width, a gravel-bed half-width and a depth, measured on the
+  6.2 m down into the gorge and 1.8 m back up, and the headrace 1109597179 started 6.4 m under its
+  own ground. Each water way has a water width, a gravel-bed half-width and a depth, measured on the
   2010 orthophoto (`waterSize` in `water-sizes.ts`, which holds the thresholds below):
 
   | Water | Width | Bed half-width | Depth |
@@ -2755,8 +2752,7 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   `culvert:` vertex with the stream (the culvert a crossing at grade gets, `keepSpans`): within the rail bed's half width and a
   cell's diagonal (7.66 m) of it the bed is the track's, which holds the ground across (the Pontremolese's two tracks, 3 m
   apart, cross the Fosso della Righetta, a named stream sized 4 m, on a 4 m embankment with the stream's bed 7 m under the rail
-  head: the track hung over a notch 7.4 m deep at (−20164, 24432), and water stood on the bed at 0.6 m³/s per km²; the ground there is
-  now 252.3 m, the track's): no road
+  head: the track hung over a notch 7.4 m deep at (−20164, 24432), and water stood on the bed at 0.6 m³/s per km²): no road
   writes them; so are a
   narrower stream's (within w/2 + 1 m of its line) under a road bridge's deck (its carriageway and
   1 m either side, between the deck's ends), where no road stands on the ground: an approach road's
@@ -2908,11 +2904,9 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   m over the service 378473978 climbing out of it, and the mesh 0.12 m through its ribbon; held at
   the floor, the cell under the footway 1484690678, 5.5 m behind the east mouth of the service
   tunnel 376037643, dropped it 2.6 m, 1.7 m over the road in the bore; kept beside the bore too, the
-  footway 1462688623, 3.7 m off the axis of its west mouth, lifted the road out of it 1.4 m. Round and round 28 mouths
-  the terrain mesh stood through the roads' ribbons less (out of Vezzano's 205452555 up to 1.8 m
-  through the residential 109251723's over 14 m², then nowhere). Where a road at grade crosses over
+  footway 1462688623, 3.7 m off the axis of its west mouth, lifted the road out of it 1.4 m. Where a road at grade crosses over
   the bore within a cell of the mouth, a corner its carriageway's cells and the approach's share is
-  held, and 64 nodes under 26 such roads stand 1.1–7.1 m under their profiles (the A12 and its slip
+  held, and the nodes under such roads stand metres under their profiles (the A12 and its slip
   roads at Sarzana's mouths, Via della Stazione over Pieve San Lorenzo's underpass, the A15 over
   Aulla's 311223875 and 85958292 mouths, and the SS63 junction over Fivizzano's west mouth): a car
   and a walker read such a road at its profile or the terrain, the higher, and its ribbon covers the
