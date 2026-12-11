@@ -164,7 +164,7 @@ export const openGround = (x: number, y: number): boolean =>
   OPEN.has(coverAt(x, y)) && slopeAt(x, y) <= STEEPEST && !indoors(x, y)
 
 /**
- * Whether (x, y) is a pasture for a herd: meadow, grassland or farmland, not too steep, `PASTURE_ROOM` clear of buildings
+ * Whether (x, y) is a pasture for a herd: meadow, grassland, a ski piste or farmland, not too steep, `PASTURE_ROOM` clear of buildings
  * and roads, near a rural farm.
  */
 export const pasture = (x: number, y: number): boolean => {
