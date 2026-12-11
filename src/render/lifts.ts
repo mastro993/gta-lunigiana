@@ -150,14 +150,14 @@ const topAt = (pts: ReadonlyArray<number>, v: number, shape: "ropeway" | "tow"):
 }
 
 /** What a rope's height reads: a lift of a rope shape (not a carpet) and the span `k`, with the rope's side (-1 and 1 for a ropeway's two, 0 for a tow's one). */
-export interface RopeSpan {
+interface RopeSpan {
   readonly lift: Lift
   readonly k: number
   readonly side: number
 }
 
 /** The point (three space) at share `t` of span `k`'s rope on `side`: straight between its two mast arms, hanging the sag's parabola under that line. */
-export const ropeAt = ({ lift, k, side }: RopeSpan, t: number): P3 => {
+const ropeAt = ({ lift, k, side }: RopeSpan, t: number): P3 => {
   const { pts } = lift,
     shape = LIFT_SHAPES[lift.kind] === "tow" ? "tow" : "ropeway",
     look = LOOK[shape],
