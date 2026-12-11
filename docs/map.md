@@ -5901,21 +5901,33 @@ matching coordinates.
   at its farthest corner, 16.8 m out, against the pass's 0.210; each corner wins by 0.01 at 85 m),
   so it names the church and the ground within about 25 m of it and leaves the pass's houses, the
   nearest 70 m east, to the pass; none overlaps a village's disc (Montelungo Terme's ends 107 m
-  short of the Righetto's, Vallingasco's is 920 m from the Cisa's node to its rim); Zeri's 6
-  (issue #26): the Passo dei Due Santi (−30176.3, 25208.3, 370 m, saddle 563870587, 1,392 m, OSM's
+  short of the Righetto's, Vallingasco's is 920 m from the Cisa's node to its rim); Zeri's 7
+  (issue #26): the Passo dei Due Santi (−30176.3, 25208.3, saddle 563870587, 1,392 m, OSM's
   `loc_name` Zum Zeri), the Foce dei Tre Confini (−35451.3, 22681, 310 m, saddle 563722945, 1,408
-  m), Fabei (−30918.3, 24856.3, 210 m, peak 622125792, 1,590 m), Monte Colombo (−29351.3, 25388.6,
-  270 m, peak 563887961, 1,562 m), Monte Gottero (−36120.6, 22395.3, 150 m, peak 26863874, 1,639 m)
-  and Lago degli Aracci (−28818.5, 24068.2, 75 m, the centre of the box of OSM's pond 136034709,
-  74 × 58 m), each radius the median, to 10 m, of the distance over 16 rays out to where the
-  built terrain stands 60 m above or below the node (Due Santi 205–2,380 m, Tre Confini 145–920,
-  Fabei 160–725, Colombo 140–745, Gottero 85–4,000, one ray over 4 km along the ridge), the lake's
-  the smallest 5 m at which every vertex and every 3 m point of the pond scores under Villaggio
+  m), Fabei (−30918.3, 24856.3, peak 622125792, 1,590 m), Monte Colombo (−29351.3, 25388.6, 270 m,
+  peak 563887961, 1,562 m), Monte Gottero (−36120.6, 22395.3, 150 m, peak 26863874, 1,639 m), Lago
+  degli Aracci (−28818.5, 24068.2, 75 m, the centre of the box of OSM's pond 136034709, 74 × 58 m)
+  and Zum Zeri (below), each radius the median, to 10 m, of the distance over 16 rays out to where
+  the built terrain stands 60 m above or below the node (Due Santi 205–2,380 m, Tre Confini
+  145–920, Fabei 160–725, Colombo 140–745, Gottero 85–4,000, one ray over 4 km along the ridge;
+  the pass's 370 m and Fabei's 210 m are cut, below), the lake's the smallest 5 m at which every vertex and every 3 m point of the pond scores under Villaggio
   degli Aracci's disc (197 m off, 340 m) by 0.02 or more (70 m fails by 0.015; 80 m gives 0.054; the
-  margin 0.022 at 75 m), so it names the lake and its shore and no building or spot. The pass names
-  22 buildings (9 houses, 7 sheds, 4 garages, the substation and the chapel 47 m north) and 1
-  parked spot that Villaggio degli Aracci's rim named before, Fabei 3 sheds of the same rim, and
-  Tre Confini, Colombo and Gottero none (the nearest building 1,550, 623 and 1,946 m off); the
+  margin 0.022 at 75 m), so it names the lake and its shore and no building or spot. The ski area,
+  OSM's "Area Scistica Zum Zeri" (landuse=winter_sports, way 334551085, 18 vertices), is the
+  landmark Zum Zeri (the user's choice, 2026-12-11: the HUD names the pistes Zum Zeri), a disc on
+  its polygon: the smallest circle holding its vertices, (−30504, 24890) and 464.9 m, taken to 470
+  m, which holds the pass's node 457 m from its centre (13 m inside its rim) and Fabei's 416 m, so
+  their discs, 370 and 210 m before, are cut to the largest 5 m at which no point of the ski area
+  names them: the pass to 60 m (65 m takes 9 of the 2,658 points), Fabei to 15 m (20 m takes a vertex of
+  the band of 49049390's 20 m upper leg),
+  the points being every 5 m of each piste's and lift's OSM line and of the polygon's edge, and
+  every vertex of the pistes' bands and the lifts' lines (`map.map-test.ts` checks those vertices
+  all name Zum Zeri; the peak and the pass still name themselves at their nodes). On the built map
+  Zum Zeri names 25 buildings and no parked spot that others named: 18 of the 23 the pass's 370 m
+  disc named (the pass's houses, sheds and garages; the 5 within 60 m stay its own), the 3 sheds of
+  Fabei's, and by its rim 3 of Villaggio degli Aracci's and 1 of Zeri's, 1.1 to 1.9 km off. It
+  overlaps no village's disc (Villaggio degli Aracci's rim is 1.1 km off). Tre Confini, Colombo and
+  Gottero name none (the nearest building 1,550, 623 and 1,946 m off); the
   mountain ones stand at 20.1 m (Gottero and Tre Confini), 37.8 (Fabei) and 56.1 m (the pass) from
   the mask's edge, which the 20 m discs of the mask keep in play, and Monte Colombo 214.5 m. The
   issue's Zum Zeri (−28790, 24263) is the node of OSM's hamlet Villaggio degli Aracci, the ski
@@ -5932,8 +5944,8 @@ matching coordinates.
   Wikipedia article and its own site name it, where OSM's Sarzanello is the neighbourhood 1.8 km
   south-east; Forte Bastia on its castle 980696353), quarries on their pits, localities and ridges
   centred by hand on the slope they name; 385 discs in all (2026-11-21: 14 Monzone's, 316 places'
-  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's), and 715 with Zeri's too
-  (2026-12-11: 14 Monzone's, 605 places' and 96 landmarks'), 681 with Bagnone's,
+  and 55 landmarks'), 309 before Sarzana's part (203 before Aulla's), and 716 with Zeri's too
+  (2026-12-11: 14 Monzone's, 605 places' and 97 landmarks'), 681 with Bagnone's,
   Comano's, Pontremoli's, the coast's and the Cisa's parts (2026-12-10: 14 Monzone's, 577 places'
   and 90 landmarks'; 631 with the coast's and Pontremoli's,
   2026-12-10: 14, 535 and 82; 644 with the Cisa's and Pontremoli's, 2026-12-10: 14, 544 and 86; 594
