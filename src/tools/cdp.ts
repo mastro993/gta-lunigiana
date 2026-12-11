@@ -3,7 +3,7 @@
 // keys. src/tools/playtest.ts drives the game with it.
 import { setTimeout as sleep } from "node:timers/promises"
 
-/** No CDP command takes longer unless the page hangs, but heap's frames evaluate, which gets its own. */
+/** No CDP command takes longer unless the page hangs, but perf's and drive's frames evaluate, which get their own. */
 const COMMAND_TIMEOUT_MS = 60_000
 
 interface Message {

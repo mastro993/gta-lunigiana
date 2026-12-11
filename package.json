@@ -28,6 +28,7 @@
     "footprint-check": "node src/tools/footprint-check.ts",
     "ortho": "node src/tools/ortho.ts",
     "playtest": "node src/tools/playtest.ts",
+    "perf": "node src/tools/playtest.ts perf",
     "map-diff": "node src/tools/map-diff.ts",
     "stream-setup": "node src/tools/stream-setup.ts",
     "dev": "vite --host",

@@ -8,6 +8,10 @@ An open-world crime action game in the style of Grand Theft Auto, set on a real 
 A table the map build works out by running the game's own code on the provisional map, because it reads what the game holds only near the player; the provisional map leaves it empty. A bake reads the provisional map and the whole map's vectors, never another bake (the farms' building centres are part of the farms bake).
 _Avoid_: derived (the global file's table for readers far from the player, which also holds copies that are not bakes), precompute, cache
 
+**Worked out when read**:
+A per-place answer the game computes where it reads it, near the player, with the code the build would bake it with (a parked car's rest by `restOn`, a walk edge's residents by `residentsAlong`, kept in a memo per edge), instead of reading a table of the global file. It reads only resident tiles, and equals the baked value to the bit.
+_Avoid_: lazy, on-demand, computed live
+
 **Landing**:
 Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`), or, for the water's floors alone, the water pieces in the tiles. The provisional map holds each landing's empty value.
 _Avoid_: target, destination, slot
@@ -63,6 +67,14 @@ _Avoid_: loader, provider, store, map backend
 **Resident tile**:
 A listed tile that the host has handed over and not yet let go. Which tiles are resident is the host's business alone: no answer the game gives depends on it.
 _Avoid_: loaded tile, cached tile, streamed tile
+
+**Step reach**:
+The square round the player, 600 m either way, whose listed tiles are resident before each step; nothing the sim steps reads the map beyond it.
+_Code_: `STEP_REACH` · _Avoid_: load radius, view distance (what is drawn), stream range (what the host fetches, farther out)
+
+**Read reach**:
+How far from the player the map an answer reads can lie: how far its reader stands from the player, plus how far round its point it reads (a walk edge's residents for a walker 250 m out: 549 m). An answer whose read reach is inside the step reach is worked out when it is read; one beyond it is a bake ([ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+_Avoid_: range, radius, reach (alone: a wall's, an animal's and a query's are other distances)
 
 ## Map files
 
@@ -406,7 +418,7 @@ _Avoid_: Slate, stone tiles
 ## Traffic
 
 **Lane class**:
-A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes and parked rests for; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md)).
+A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes for and marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 _Code_: `VEHICLES[model].laneClass` · _Avoid_: model (the vehicle as built, looked and heard), size
 
 **Kind**:
@@ -431,3 +443,13 @@ A paved traffic edge within 100 m of farmland, an orchard, a vineyard or an oliv
 **Bus stop**:
 An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.
 _Avoid_: Stop (a level crossing's stop line, a train's station stop)
+
+## Performance
+
+**Start-up budget**:
+The ceiling a cold start's number must stay within on a profile (the first frame, the MB downloaded and the longest task before it, the 95th-percentile frame after it, the JS heap after GC); `pnpm perf` fails when one is broken.
+_Avoid_: target (where a fix aims, below the budget), limit, threshold
+
+**Phone profile**:
+The device `pnpm perf` measures a cold start as by default: the CPU slowed 4×, 1.5 MB/s down at a 100 ms round trip, an 844×390 screen at a pixel ratio of 3, with touch. It never slows the GPU.
+_Avoid_: mobile mode (the game's touch layout, on any device with a coarse pointer), low-end device

@@ -4268,10 +4268,10 @@ counter-clockwise, holes clockwise.
 | `walls` | `reach` (how far any wall sticks out of its midpoint along either axis, 33 m: the 64 m outline walls), `lattice` (each wall kind's and the trees' broad-phase corner, below) and `counts` (`walk`, `drive`) |
 | `vectors` | how the vectors are cut into the tiles: `halo` (32 m, `HALO`: each feature lies whole in every tile it comes that near), `counts` (how many roads, buildings, water pieces, areas and barriers the whole map has, which a feature's index runs up to: 15,782, 77,427, 5,527, 35,629 and 498 on Lunigiana, 2026-11-21) and `lattice`, the corners of the broad phases that answer a box query over the tiles in the whole map's order, where the whole map's broad phase put them: the buildings' (the lowest corner of any building's box) and the rivers' sound's (the lowest water vertex) |
 | `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, rest, truck? }` decoded, `rest` per vehicle model that stands within 15° of level there its settled `[z, pitch, roll]`, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, rests, models }`: how many spots and rests there are and the vehicle models a spot's flags name bit by bit, in the order its `rest` lists them (`VEHICLE_MODELS` when it was built, so the file does not depend on that list's order); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311), whose two nearest level spots the game parks their cars on |
-| `lanes` | baked: per vehicle model, each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the model may not drive it; the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each model's lanes in the order the decoded map lists the models; the lanes themselves are a section of indices into the table |
+| `lanes` | baked: per vehicle model, each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the model may not drive it; the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each model's lanes in the order the decoded map lists the models; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per model, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
 | `farms` | baked: `{ building, rural, pen }` per farm decoded (`building` indexes the whole map's buildings, the index the tiles' buildings carry; its centre is in `derived.farms`), which sections hold; the line holds how many there are |
 | `lamps` | baked: every street lamp's lantern, `{ x, y, nx, ny, kind, z }` decoded (`kind` `wall` or `pole`), which sections hold; the line holds how many there are |
-| `derived` | what the build works out from the vectors for the readers far from the player, where the tiles holding them need not be in memory (`Derived` in `index.ts`): copies of what the railway points at, `crossings` (per level crossing, its road's line, which the trains and the crossings read anywhere), `platforms` (per platform, its area's rings, for the trains' look-out) and `stations` (per station, the first station building of its name, or null: its canopy's wall); and tables the game's own code bakes, `bells` (`{ id, x, y, z, h }`, the tallest church or tower of every district that has one, heard all over the map), `residents` (per walk edge, `graph.walk` order, the residents of the homes within 60 m of its midpoint, float32; the line holds their count, a section their bit patterns), `farms` (per farm, its building's centre, flat x, y: the mean of its outer ring's vertices; the line holds how many values, a section their doubles) and `mouths` (every road tunnel's mouth, by road and its first end first: `{ road, x, y, z, angle }` where its portal stands, and either `crown`, `throat` and `back` (how far it stands back into the tunnel from the road's end, m) for its portal, `head: true`, `throat` and `back` (0) for an underpass's head wall, or `open: true` at the road's end, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)) |
+| `derived` | what the build works out from the vectors for the readers far from the player, where the tiles holding them need not be in memory (`Derived` in `index.ts`): copies of what the railway points at, `crossings` (per level crossing, its road's line, which the trains and the crossings read anywhere), `platforms` (per platform, its area's rings, for the trains' look-out) and `stations` (per station, the first station building of its name, or null: its canopy's wall); and tables the game's own code bakes, `bells` (`{ id, x, y, z, h }`, the tallest church or tower of every district that has one, heard all over the map), `residents` (per walk edge, `graph.walk` order, the residents of the homes within 60 m of its midpoint, float32; the line holds their count, a section their bit patterns; the game no longer reads it, working each edge's residents out near the player with the same sum, `residentsAlong`, and the table stays only until #188 drops it), `farms` (per farm, its building's centre, flat x, y: the mean of its outer ring's vertices; the line holds how many values, a section their doubles) and `mouths` (every road tunnel's mouth, by road and its first end first: `{ road, x, y, z, angle }` where its portal stands, and either `crown`, `throat` and `back` (how far it stands back into the tunnel from the road's end, m) for its portal, `head: true`, `throat` and `back` (0) for an underpass's head wall, or `open: true` at the road's end, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)) |
 
 The global file's sections follow its line in file order (each coded as a tile's are, [A
 tile](#a-tile)):
@@ -4333,7 +4333,9 @@ does the same for Cesena in a process of its own (a process loads one map), so a
 `pnpm map --region cesena` too. `bake.test.ts` and `cesena-bake.test.ts` bake again only the
 parked spots, water beds and farms within 1 km of Monzone station and of Cesena's start, so
 `pnpm test` already fails on most such changes (the lanes, the lamps, the bells, the residents and
-the mouths are worked out map-wide, and only the map checks catch them; `tunnels.test.ts` bakes
+the mouths are worked out map-wide, and only the map checks catch them, but the residents round
+Monzone station and Cesena's start, which `worked-out.test.ts` and `worked-out-cesena.test.ts`
+work out again with the game's `residentsAlong`; `tunnels.test.ts` bakes
 the SR445's, the 196 m track's, the 87 m path's and Pieve San Lorenzo's underpass's mouths again).
 
 A feature lies whole in every tile it comes near, so a tile's vectors repeat their neighbours', the
@@ -5870,15 +5872,17 @@ relation that lacks a member way or one of its nodes.
   record (`10k88`, `2k06`, `5k12`) are look only, never traced, and so is any layer the table does
   not list (only band variants such as `.nir` or `.grey.rt` take their flight's row); the tool warns
   and marks the image.
-- **`pnpm playtest shots|heap|drive`** (`playtest.ts`, its command line in `playtest-cli.ts`, its
-  CDP client in `cdp.ts`, the drive's route, page script and report in `playtest-drive.ts`) drives
+- **`pnpm playtest shots|perf|drive`** (`playtest.ts`, its command line in `playtest-cli.ts`, its
+  CDP client in `cdp.ts`, the drive's route, page script and report in `playtest-drive.ts`, the
+  start-up budgets in `playtest-perf.ts`; `pnpm perf` runs its `perf`) drives
   a headless Chrome already running ([docs/standards/playtest.md](standards/playtest.md)) in a tab
   of its own: `shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map]` pins the view on each spot
-  (dev builds only: it needs `window.gta`) and writes a PNG each, `map` the full map; `heap <url>`
-  prints the first frame (the card's "Press any key"), the slowest and p99 frame and the JS heap
-  after a forced GC, with `--at x,y` (dev builds) standing at that point once its tiles are in
-  memory, for the game's limits on the first frame and the heap
-  ([architecture.md](architecture.md#start-up)). Every mode fails, exit 1
+  (dev builds only: it needs `window.gta`) and writes a PNG each, `map` the full map; `perf <url>`
+  loads the page on a cold cache as a phone (`--desktop`: as a desktop) and prints the first frame
+  (the card's "Press any key"), the MB downloaded and the longest task before it, the frame rate,
+  the p95, p99 and slowest frame and the JS heap after a forced GC, failing (exit 1, after the
+  report) when one breaks its profile's budget ([Start-up budgets](architecture.md#start-up-budgets)),
+  with `--at x,y` (dev builds) standing at that point once its tiles are in memory. Every mode fails, exit 1
   with no report, once the game stops: at once when the page logs "game stopped" (`haltOf`: the
   game's loop catches what a frame throws, so no exception reaches the CDP), else at the end when
   the Stopped card is up (`STOPPED_SCRIPT`: a tile that will never come logs nothing), the halt's

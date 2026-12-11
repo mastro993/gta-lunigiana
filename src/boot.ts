@@ -69,19 +69,22 @@ try {
   loading(document, "Downloading map", 0)
   const [global] = await download([map.url], "Downloading map", 0, GLOBAL)
   provideMap(global!)
-  // Each import evaluates only what the earlier ones left: the global map, then the tiles round the
-  // start (every one the first steps and the first view read), then the traffic lanes every vehicle
-  // model can use, then the rest of the game.
+  // Each import evaluates only what the earlier ones left: the global map, then the traffic lanes
+  // every vehicle model can use while the tiles round the start download (the lanes read no tile),
+  // then those tiles (every one the first steps and the first view read), then the rest of the game.
   await step(document, "Decoding map", GLOBAL)
   const { MAP } = await import("./sim/map/index.ts")
   const { provideTile, tilesOver } = await import("./sim/map/tiles.ts")
   const { x, y } = MAP.spawns.player
   const start = tilesOver(x - NEAR, y - NEAR, x + NEAR, y + NEAR)
-  const tiles = await download(start.map(map.tileUrl), "Downloading terrain", GLOBAL, DOWNLOAD)
+  const downloading = download(start.map(map.tileUrl), "Downloading terrain", GLOBAL, DOWNLOAD)
+  // Rejected later than it fails when the lanes are slower: awaited below, where it throws.
+  downloading.catch(() => undefined)
+  await step(document, "Planning traffic", GLOBAL)
+  await import("./sim/route.ts")
+  const tiles = await downloading
   await step(document, "Decoding terrain", DOWNLOAD)
   for (const tile of tiles) provideTile(tile)
-  await step(document, "Planning traffic", 0.68)
-  await import("./sim/route.ts")
   await step(document, "Loading the game", 0.74)
   await import("./main.ts")
 } catch (error) {

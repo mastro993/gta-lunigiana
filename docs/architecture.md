@@ -119,14 +119,14 @@ gunzipped and decoded. The people and animals' fill draws from the world's `Rng`
 | 26 | `TrainPhysics` | `rail/systems.ts` | every train moves along its line from its lever: traction, brakes, running resistance, grade and curves, on rail the weather leaves wet or under snow (`TrainMotion`); the player's under SCMT to the buffer stops `buffersOf` places (`rail/collisions.ts`): at the drawn run past each terminal, or at the line's end at a terminus; any other to its run-outs' ends, which at a terminus is the terminus; trains on one track that meet go on at their common speed; a buffer struck is a `wall` `Impact`, a train struck a `train` one |
 | 27 | `Contacts` | `systems/contacts.ts` | car–car, car–person, car–animal, person and animal contacts on one level (`onOneLevel`: a vehicle's level read where they touch, a body's `Footing`), knockdowns and deaths (`Down`, `Dead`); car–car hits, knockdowns, kills, a cow struck and a car stopped against a wall by a pinned person or animal (faster than `KNOCK_SPEED`) are `Impact` events; a vehicle beyond the player's reach (`inReach`) touches nothing |
 | 28 | `TrainContacts` | `rail/strikes.ts` | trains strike what touches their cars on their level, shoved by nothing: vehicles shoved clear or dragged along their wall, wrecked faster than 14 m/s or dragged against a wall faster than 3 m/s (a `train` `Impact` as a contact begins, against `PrevPose` and `TrainMotion.prev`, and the wrecking blow); people and animals on their `Footing` pushed aside, or knocked down by the train's own speed into them and maybe killed by the train's death curve, the player too (`Impact` with the train as its `car`); a vehicle beyond the player's reach (`inReach`) is passed through |
-| 29 | `CrashDamage` | `systems/damage.ts` | this step's `Impact` events wear the vehicles they struck (`Damage`), a train's as a wall's; a traffic car destroyed is abandoned, its driver fleeing |
+| 29 | `CrashDamage` | `systems/damage.ts` | this step's `Impact` events wear the vehicles they struck (`Damage`), a train's as a wall's; a traffic car destroyed is abandoned, its driver fleeing (none beyond `PEOPLE_BEYOND` of the player: `LeaveBehind` would take him) |
 | 30 | `RideAlong` | `systems/drive.ts` | the driving player takes the car's pose and motion, or the pose of a train's active cab and the train's motion |
 | 31 | `FindFooting` | `systems/footing.ts` | after the last move, settles every `Footing` where its body now is (`footing.ts`): a body on foot keeps to the level it was on (the ground nearest its last, decks and tunnels out to their verges), one swimming hangs its feet 0.7 of its height under the surface (`feetAfloat` in `water/swim.ts`), the player driving stands on the ground under the car on its wheels' ground, or on the rail head under the train's active cab |
 | 32 | `Recover` | `systems/contacts.ts` | knocked-down people and animals get up, never the dead; pedestrians then flee, animals bolt |
 | 33 | `Perceive` | `systems/perceive.ts` | pedestrians take in this step's hits, crashes, horns and whistles, the vehicles on their level (the cars of trains among them), bodies and people around them and the level crossings closing (`rail/senses.ts`; held there as patiently as a driver), and set their moods; cries are `Cry` events; marks `Witness`es, lets go of a leader gone or dead |
 | 34 | `Startle` | `systems/fright.ts` | cats and pigs run from this step's crashes and struck bodies (`Cry`) |
 | 35 | `Respawn` | `systems/explosions.ts` | the dead player comes back on foot at the start after 4 s, on the ground there (`Footing`) |
-| 36 | `LeaveBehind` | `systems/reach.ts` | the people (the dead too) and animals farther than `FROZEN_BEYOND` (500 m) from the player along either axis go, at the `applyDeferred` after `PopulateAnimals`: only a jump of the player (`Respawn`, `SetPlayer`) leaves anyone there, since `Populate` and `PopulateAnimals` despawn them beyond 140–180 m every 0.5 s |
+| 36 | `LeaveBehind` | `systems/reach.ts` | the people (the dead too) farther than `PEOPLE_BEYOND` (250 m) and the animals farther than `FROZEN_BEYOND` (500 m) from the player along either axis go, at the `applyDeferred` after `PopulateAnimals`: only a jump of the player (`Respawn`, `SetPlayer`) leaves anyone there, since `Populate` and `PopulateAnimals` despawn them beyond 140–180 m every 0.5 s, and a traffic wreck beyond `PEOPLE_BEYOND` is abandoned with no fleeing driver (`CrashDamage`), whom this system would take a step after `Pedestrians` had moved him; a walker's choice of its next edge reads the residents of edges up to about 300 m past its node, so people left 250–500 m out would read past the tiles in memory |
 | 37 | `Dispatch` | `rail/dispatch.ts` | removes AI trains run past their line's drawn run and makes that line's next train due after a layover, drawn from `RailRng`; turns round an AI train dwelling at its line's terminus with no call left ahead (writes its `TrainMotion` to face the other way and inserts its `TrainRun` with the new direction, its driver changing ends); removes a stolen train the player has left once all of it is out of view (`VIEW_REACH`), its line's next train then due after a layover; sends a due train in at the run-out's end once its braking distance ahead (`entryClear`) and its run-out are free of any train (another line's entering that step included) and no AI train of another line would run track they share the other way from it, on it or still ahead (`headOn`, a terminus line's train counting its whole run back) |
 | 38 | `Populate` | `systems/populate.ts` | every 0.5 s spawns (never within 15 m of a level crossing, nor while 210 vehicles stand) and despawns traffic and parties of people (the dead beyond 140 m, like the living), and removes destroyed vehicles once out of view (`VIEW_REACH`), parked cars' left to `PopulateParked` |
 | 39 | `PopulateAnimals` | `systems/populate-animals.ts` | every 0.5 s spawns and despawns the free animals |
@@ -306,24 +306,28 @@ Static data is module content, not state. `MAP` (`src/sim/map/global.ts`, which
 roads' attributes, the rail, the graph, the railway, the tile list, the coarse grid and the tables
 baked from the tiles' layers ([map.md](map.md#map-files)), and no vector geometry. Its JSON line
 holds all but the bulk arrays and tables, which follow it as packed sections of whole numbers: the
-coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and
-walk sets, the lanes (indices into the line's table of their distinct values), the walk edges'
-residents (their float32 bits), and the parked spots (decimetres, milliradians, flags and their
-rests' doubles as int32 words), the farms, their centres and the lamps. `decodeMap`
+coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and walk
+sets, the lanes (indices into the line's table of their distinct values), the walk edges' residents
+(their float32 bits), and the parked spots (decimetres, milliradians, flags and their rests' doubles
+as int32 words), the farms, their centres and the lamps. `decodeMap`
 (`src/sim/map/format/global-file.ts`) hands them back as plain arrays and objects, every value the
-double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), so the line
-the game parses at load stays within the 8 MB issue #5 set ([map.md](map.md#the-global-file)). The dense layers
-(terrain, walls, trees, land cover) and the vectors (the roads' lines, the buildings, the water, the
-areas and the barriers) live in 2 km tiles, and only the tiles round the player are in memory
-(`src/sim/map/tiles.ts`, the vectors' lookups in `src/sim/map/vectors.ts`): the host hands them over
-and lets them go ([Tile streaming](#tile-streaming)); in Node a lookup reads a missing tile from
-disk, and in the browser it throws "map tile i_j not loaded". Which tiles are in memory is never
-observable: every lookup gives the same answer, in the same order, whichever tiles are there and in
-whatever order they came (`tiles.test.ts`, `tiles.long-test.ts`, `vectors.test.ts`,
+double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), the lanes
+apart: they stay the indices the file holds, a `Uint8Array` per model (a `Uint16Array` past 256
+distinct offsets) beside the table of offsets (`MAP.lanes`, `LaneTable` in
+`src/sim/map/lane-table.ts`), since a double per lane takes eight bytes where an index takes one or
+two. The line the game parses at load stays within the 8 MB issue #5 set
+([map.md](map.md#the-global-file)). The
+dense layers (terrain, walls, trees, land cover) and the vectors (the roads' lines, the buildings,
+the water, the areas and the barriers) live in 2 km tiles, and only the tiles round the player are
+in memory (`src/sim/map/tiles.ts`, the vectors' lookups in `src/sim/map/vectors.ts`): the host
+hands them over and lets them go ([Tile streaming](#tile-streaming)); in Node a lookup reads a
+missing tile from disk, and in the browser it throws "map tile i_j not loaded". Which tiles are in
+memory is never observable: every lookup gives the same answer, in the same order, whichever tiles
+are there and in whatever order they came (`tiles.test.ts`, `tiles.long-test.ts`, `vectors.test.ts`,
 `ground.test.ts`, `tiles.map-test.ts`, `vectors.map-test.ts`, `seams.long-test.ts`), so a save
 holds nothing of them and the tiles in memory are shared by every runtime. The edge lookups, the
-per-model lane tables in `src/sim/route.ts` (read from the baked `MAP.lanes`) and the per-model
-rigs in `src/sim/chassis.ts` (`RIGS`: static wheel
+per-model lane tables in `src/sim/route.ts` (read from the baked `MAP.lanes`, as indices into its
+table of offsets, `offsetAt`) and the per-model rigs in `src/sim/chassis.ts` (`RIGS`: static wheel
 loads, springs, inertias, steering lock, tipping threshold) are built once at load, and what a
 lookup builds from a tile (its walls', trees' and buildings' broad phases, its road and river
 buckets) the first time a query reaches it, dropped with the tile; none of it changes, so it is safe
@@ -372,13 +376,15 @@ heights (the tiles' lowest and highest nodes, `MAP.tiles`) and the bounds.
 The tables a load would otherwise work out from the tiles' layers, which the game holds only near
 the player, are baked into the map files by the game's own code at build time
 ([map.md](map.md#the-global-file)): the lanes (`MAP.lanes`), the parked cars' rests
-(`MAP.spawns.parked`), the water's beds (`Water.floor`, in the tiles with their water), the farms
+(`MAP.spawns.parked`; the game reads each spot's level bits and the Carabinieri's rests, and works
+the other rests out where a car is parked, see below), the water's beds (`Water.floor`, in the tiles with their water), the farms
 (`MAP.farms`) and the street lamps (`MAP.lamps`), each by its owner module's code
 (`src/tools/bake.ts` calls it, handing over the whole map's vectors joined from the tiles), and the
 place. So are what readers far from the player need of the vectors (`MAP.derived`): each level
 crossing's road line, each platform's rings and each station's building, which the railway and the
 trains' look-out read anywhere; the bells the audio hears all over the map (`bellsOf` in
-`src/tools/bells.ts`); the residents within 60 m of each walk edge; and each farm's centre.
+`src/tools/bells.ts`); and each farm's centre (the residents within 60 m of each walk edge are also
+baked, though the game works them out itself).
 Each bake is one entry of a registry: its landing in the map and its empty value in `BAKES`
 (`src/tools/bake-landings.ts`), its run under the same name in `bake.ts`
 ([map.md](map.md#pipeline)).
@@ -517,11 +523,15 @@ walk, sorts it first:
   (`src/render/ground.ts`).
 
 The population's tables are static data too, pure functions of the map shared by every runtime: the
-residents within 60 m of each walk edge, baked (`MAP.derived.residents`, since they read buildings
-all over the map), and the walk edges people live along (`residentsAlong`, `peopledIndex` in
-`src/sim/population/density.ts`), built at load from them; the farms in a 64 m grid (`farmsNear` in
-`src/sim/population/farms.ts`), indexed on first use from the farms and their centres the map file
-holds (`MAP.farms`, `MAP.derived.farms`), which `setup` makes ([Schedules and system
+residents within 60 m of each walk edge and the walk edges people live along (`residentsAlong`,
+`peopledIndex` in `src/sim/population/density.ts`), each edge's sum **worked out when read** on its
+first use from the buildings of the tiles round it and kept in a memo per edge (the file still
+holds them, `MAP.derived.residents`, which the build bakes through the same code, so
+`bake.map-test.ts` proves them equal, to the bit, to what the game works out); a parked car's rest
+is worked out the same way where the car is parked (`restOn` in `src/sim/parking.ts`, called by
+`parkedOn`); the farms in a 64 m grid (`farmsNear` in `src/sim/population/farms.ts`), indexed on
+first use from the farms and their centres the map file holds (`MAP.farms`, `MAP.derived.farms`),
+which `setup` makes ([Schedules and system
 order](#schedules-and-system-order)); and the residents ahead of each way out of a junction
 (`nextWalkEdge` in `src/sim/route.ts`), cached as walkers first reach it. What reads the buildings
 round a point reads them from the tiles through `buildingsIn`, in the whole map's order:
@@ -584,14 +594,15 @@ once the first frame is drawn.
 3. It imports the game in parts, with a paint between them, because each import evaluates only the
    modules the earlier ones left. "Decoding map" imports `src/sim/map/index.ts` (the global file
    decoded: its JSON line parsed, then its packed sections, [Where state lives](#where-state-lives))
-   and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles: every listed tile over
-   [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0.
-   They come in parallel, all
+   and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles, and while their bytes
+   come `src/sim/route.ts` evaluates ("Planning traffic": each vehicle model's lanes and dead ends,
+   from the global file's baked tables, which read no tile), so the phone profile's first frame
+   comes sooner. The start tiles are every listed tile over [`MAP.spawns.player` ± 1000 m]²
+   (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0. They come in parallel, all
    their headers first, so the bar (22% to 60%, `GLOBAL` and `DOWNLOAD` in `boot.ts`, shares set by
    the bytes of the global file and its start tiles) counts the bytes against their summed
-   `Content-Length` and never runs backwards. "Decoding terrain" hands each to `provideTile`. Then come `src/sim/route.ts`
-   ("Planning traffic": each vehicle model's lanes, from the baked tables) and `main.ts` ("Loading
-   the game").
+   `Content-Length` and never runs backwards. "Decoding terrain" hands each to `provideTile`. Then
+   comes `main.ts` ("Loading the game").
 4. `main.ts` first makes the sky host, every light and weather mesh in it, so they exist before
    any shader compiles. It then builds the rest in steps with top-level `await`, each named on the
    card: the world ("Planting trees": `new World`, which reads no tile, then `tileProvided` for each
@@ -628,7 +639,7 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 The limits issue #5 set on the game hold for every part: the first frame within 0.9 s and the JS
-heap after GC at the start within 245 MB (`pnpm playtest heap` on a production build, three runs,
+heap after GC at the start within 245 MB (`pnpm perf --desktop` on a production build, three runs,
 standing in the part's towns too: [map.md](map.md#adding-a-part)), every tile at most 0.7 MB
 gzipped and the global file's JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`).
 Lunigiana holds 4 tiles at the start, so the vectors of the others stay on the server, and the
@@ -687,6 +698,49 @@ array counts in the heap this check reads, and a plain array of small integers i
 entry as it is, so only a set's or an object's overhead goes. To find what grows, take heap
 snapshots at the start and standing in the part's towns, or a sampling heap profile
 (`HeapProfiler.startSampling`, live objects after a forced GC) on the dev server.
+
+### Start-up budgets
+
+A cold start has a ceiling for each number a player feels, so that a map part or a feature cannot
+make the game heavier unnoticed. `pnpm perf <url>` (`src/tools/playtest-perf.ts`, run by the
+playtest bot, [docs/standards/playtest.md](standards/playtest.md)) loads the page with the cache
+off as one of two profiles, reports one JSON line and exits 1 when a number breaks its budget:
+
+| Number | Phone | Desktop |
+|---|---|---|
+| first frame (the card's "Press any key") | 6 s | 0.9 s |
+| MB over the wire before it | 8.5 MB | 8.5 MB |
+| longest task before it | 200 ms | — |
+| 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
+| JS heap after GC | 245 MB | 245 MB |
+
+The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse's mobile run), 1.5
+MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
+desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
+player stands still at the spawn: a real phone is the only check of the frame rate while driving
+(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is today's
+8.0 MB with room for one more part; a frame is due every 16.7 ms at 60 Hz, and the page should never
+freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
+response ended before the first frame (Resource Timing's `transferSize`, headers included).
+
+Main fails the phone's first frame and longest task (production build served by `vite preview`,
+headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
+work on the machine): first frame 9.87–10.18 s, 8.0 MB, longest task 691–713 ms, p95 16.8 ms, heap
+182–183 MB. The live site, under the same profile earlier that day, read 9.2–9.4 s,
+8.0 MB and 597–619 ms: about 5.3 s of the first frame is the download, at 1.5 MB/s, and 2.5 s the
+tasks over 50 ms, the map's decode on the main thread. On the desktop profile the same build read
+2.03–4.85 s under that load (a probe beside those runs, at a load average of 31, read 1.1–1.4 s
+with the cache off and 1.3–1.7 s with it on: the load, not the cache, moved it), so its first frame's budget is only
+meaningful under a load average below about 5, as the earlier rows above were measured; its
+bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176 tracks the fixes.
+
+Evaluating the traffic lanes while the start tiles download, and peeling each model's dead ends
+over typed arrays (`peel` in `src/sim/lanes.ts`, the same sets in the same order), took the phone's
+first frame from 9.24–9.40 s to 8.50–8.70 s and its longest task from 598–662 ms to 568–603 ms
+(four runs each in turn, load average 5–6, 2026-12-11). The long tasks left are each start step's
+own work, 0.25–0.6 s apiece on the phone profile: the global file's decode, `main.ts`'s first
+evaluation (the renderer and the sky), planting the trees, `setup` and the first view's chunks
+with their programs.
 
 ## Host loop
 
@@ -766,9 +820,12 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   order](#schedules-and-system-order)) and the walls round them (a wall query reads the tiles up to
   `walls.reach`, 33 m, past its box), traffic within 320 m, people within 140 m and animals within
   180 m of the player, and the spawn checks, at most 265 m out (the parked cars' fill, out to 300 m,
-  reads no tile: their rests are baked). Before sending `SetPlayer` the host
+  settles each car on the ground at its spot, `restOn`). Before sending `SetPlayer` the host
   brings in the target's square too. After the step that applies a jump the old place's tiles may
-  go: `LeaveBehind` has taken its people and animals, and its vehicles are frozen. They go at the
+  go: `LeaveBehind` has taken its people beyond 250 m (`PEOPLE_BEYOND`) and its animals beyond 500 m,
+  and its vehicles are frozen (a walker's next-edge choice reads up to about 300 m past its node,
+  within `STEP_REACH` from 250 m but not from 500 m; the people it leaves within 250 m are taken by
+  `Populate` at its next half second, having read only tiles in memory). They go at the
   next frame's update, not the jump's: that frame's render and audio still read the ground and the
   walls where its earlier steps left events (a skid's mark, a crash's material).
 - **The vectors in the tiles** (`src/sim/map/vectors.ts`): every road line, river, barrier, building
@@ -1586,7 +1643,7 @@ only its road, under its house. Where each mouth is and what stands there is dec
 - **Measured** (2026-11-06, Node and headless Chrome on an M-series Mac under other work, dev
   build, `?seed=7`): the chunks within 200 m of the SR445's tunnel build in 0.66–0.68 ms each on
   average (44 chunks, the median of five builds, two runs), those by Monzone station 0.59–0.60 ms
-  (46); standing by its east mouth (`pnpm playtest heap --at=-2228,4365`, two runs) the first frame
+  (46); standing by its east mouth (the bot's heap mode, now `pnpm perf --desktop --at=-2228,4365`, two runs) the first frame
   came at 0.47–0.73 s, the slowest frame was 16.8 ms and the heap after GC 151 MB, and a 40 m/s
   drive through it (`pnpm playtest drive --route=-2185,4334,…,-2453,4487`, 309 m along the SR445)
   had no frame over 16.8 ms, at most 4 tiles in memory and 157 MB at its end. By Pieve San
@@ -2737,8 +2794,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     everywhere with no player); a car rolling at 5 m/s and a parked car touching its tail about
     5.7 km from the start, their tiles dropped and no tile source, keeping their state bit for bit
     for 120 steps and moving again once `SetPlayer` brings the player within reach; a destroyed
-    traffic car there abandoned only then, reading no tile before; a jump leaving
-    no one behind, and 60 steps run with only the target's tiles in memory; `SetPlayer` on foot and
+    traffic car there abandoned only then, reading no tile before, its driver fleeing only when the player
+    comes within `PEOPLE_BEYOND` of it; a jump leaving
+    no one behind, and 60 steps run with only the target's tiles in memory; a walker 0.32 m short
+    of the end of its lane at a node 300–500 m from a far parked spot (found by geometry, one that
+    reads a way ahead past the spot's step reach) gone after a jump to the spot, and 20 steps run
+    with only the spot's step-reach tiles and no tile source (reading "map tile i_j not loaded"
+    with the bound at 500 m); `SetPlayer` on foot and
     driving, and its bad requests dropped. `src/sim/__tests__/seams.long-test.ts`: two cars driven
     across
     the x = 0 and y = 0 seams on Via Borgo Monzone by the station, every frame's world and the final
@@ -2774,6 +2836,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     `graph.map-test.ts`: `graph.edgesAt` lists each edge at both its ends in edge order, for the
     nodes within 1.5 km of Monzone station and for every node (the map has no self-loop to list
     twice).
+    `src/sim/population/__tests__/worked-out.test.ts`: the residents of the walk edges within 150 m
+    of the start equal what `residentsAlong` works out, to the bit, and an edge nobody walks has none
+    (the parked rests and the rest of the residents are `bake.map-test.ts`'s: the bake goes through
+    `restOn` and `sumAround`).
     `src/sim/population/__tests__/density.test.ts` and `farms.test.ts`: round Monzone station (625
     points every 50 m and 2,401 every 25 m, out to 600 m, across the x = 0 and y = 0 seams), the
     residents round a point, the farms' ground checks, the buildings near a point, the farms'
