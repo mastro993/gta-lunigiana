@@ -977,18 +977,31 @@ off as one of two profiles, reports one JSON line and exits 1 when a number brea
 | MB over the wire before it | 5.0 MB | 5.0 MB |
 | longest task before it | 200 ms | — |
 | 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
-| JS heap after GC | 245 MB | 245 MB |
+| JS heap after GC | 150 MB | 150 MB |
 
 The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse's mobile run), 1.5
 MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
 desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
 player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is issue
+(#178). The heap's budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map standards](standards/map.md)); the bytes' is issue
 #180's 5.0 MB (4.9 MB since format version 8, with the Zeri's part: the phone read 4.9 MB in three
 runs, 2026-12-11, first frame 6.18–6.28 s, longest task 621–645 ms, heap 148 MB; 8.3 MB before it,
 the Zeri's part having taken 8.3 MB of the 8.5 MB the budget was then); a frame is due every 16.7 ms at 60 Hz, and the page should never
 freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
 response ended before the first frame (Resource Timing's `transferSize`, headers included).
+
+One grid of every edge (issue #187, ADR 0009's last heap cut) took the phone's heap after GC from
+155–156 MB on main (after format version 8) to 144–145 MB, three runs of each build in turn
+(production build, headless Chrome 158 on an M4 Pro, 2026-12-11, load average 4–7), and the
+desktop's from 154 MB to 142–143: 11 MB, where the typed arrays of the three grids it replaces
+measured 8.6 MB in Node (`arrayBuffers` 44.3 → 35.7 MB; the other 2–3 MB of the heap is not
+itemised: the list of pasture's edges and its grid's closures go too). The 95th-percentile frame stayed 16.8 ms on
+both phone and desktop, the first frame and the longest task in the range main reads. A query
+visits the edges of every network that share a cell, so 20,000 `nearest` pairs round Monzone took
+72–73 ms against main's 58–59 ms and 20,000 `around` over the traffic network 36–38 ms against
+24–26 ms (Node, best of 7): the walk network, most of the map's edges, 20 ms against 18 ms. The
+saves of seeds 1, 7 and 42 hash as main's every 600 steps over 3,600 steps. The heap budget fell to
+150 MB with it, the last of the three cuts (#188, #186, #187) ADR 0009 asks for.
 
 Main fails the phone's first frame and longest task (production build served by `vite preview`,
 headless Chrome 158 on an M4 Pro, three runs, 2026-12-11, under a load average of 20–31 from other
