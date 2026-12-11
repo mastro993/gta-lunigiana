@@ -47,6 +47,29 @@ const areaOf = (ring: ReadonlyArray<number>) => {
   return a / 2
 }
 
+/**
+ * Points every 10 m along each side of a flat ring, a metre clear of its corners (where the 0.1 m
+ * lattice rounds a crossing), each with the unit normal to its right.
+ */
+const along = (ring: ReadonlyArray<number>) => {
+  const points: Array<{ x: number; y: number; nx: number; ny: number }> = []
+  for (let i = 0, n = ring.length; i < n; i += 2) {
+    const ax = ring[i]!,
+      ay = ring[i + 1]!,
+      dx = ring[(i + 2) % n]! - ax,
+      dy = ring[(i + 3) % n]! - ay,
+      length = Math.hypot(dx, dy)
+    for (let t = 1; t <= length - 1; t += 10)
+      points.push({
+        x: ax + (dx * t) / length,
+        y: ay + (dy * t) / length,
+        nx: dy / length,
+        ny: -dx / length,
+      })
+  }
+  return points
+}
+
 test("one rectangle's outline runs S, E, N, W from its south-west corner: lucido's is its rectangle", () => {
   assert.deepEqual(outlineOf([LUCIDO]), [[LX0, LY0, LX1, LY0, LX1, LY1, LX0, LY1]])
 })
@@ -58,13 +81,25 @@ test("the region's outline is one counter-clockwise ring round every part, from 
   assert.ok(areaOf(ring) > 0, "counter-clockwise")
   for (let k = 2; k < ring.length; k += 2)
     assert.ok(ring[k + 1]! > ring[1]! || (ring[k + 1] === ring[1] && ring[k]! > ring[0]!), `${k}`)
-  const areas = PARTS.map((p) =>
-    p.mask === undefined ? p.rects.reduce((a, r) => a + areaOf(rectRing(r)), 0) : areaOf(p.mask),
-  )
-  assert.ok(areaOf(ring) <= areas.reduce((a, b) => a + b) + 1, `${areaOf(ring)} m²`)
-  assert.ok(areaOf(ring) >= Math.max(...areas), `${areaOf(ring)} m²`)
   const held = (x: number, y: number) =>
     PARTS.some((p) => inRects(p.rects, x, y) && (p.mask === undefined || pointInRing(x, y, p.mask)))
+  // The outline is the boundary of the parts' union, exact at the seams. Every point along it has
+  // ground in play half a metre to its left (rings run with the inside on their left) and none to
+  // its right, so it cuts no slit into the union along a seam. Every point along a part's side is on
+  // it or has ground in play 0.1 m to both sides, so it leaves out no sliver of a part: 0.1 m, as a
+  // part's side meets another's at an acute corner (Fivizzano's north side and Comano's mask at
+  // x 8939.6, 16° apart), where the ground between them is thinner than half a metre.
+  for (const r of OUTLINE)
+    for (const { x, y, nx, ny } of along(r))
+      assert.ok(held(x - nx / 2, y - ny / 2) && !held(x + nx / 2, y + ny / 2), `(${x}, ${y})`)
+  for (const p of PARTS)
+    for (const side of p.mask === undefined ? p.rects.map(rectRing) : [p.mask])
+      for (const { x, y, nx, ny } of along(side))
+        assert.ok(
+          (held(x - nx / 10, y - ny / 10) && held(x + nx / 10, y + ny / 10)) ||
+            ringsDistance(OUTLINE, x, y) < 0.2,
+          `${p.key} (${x}, ${y})`,
+        )
   const { minX, minY, maxX, maxY } = regionFromArgs([]).bounds
   let inside = 0,
     outside = 0

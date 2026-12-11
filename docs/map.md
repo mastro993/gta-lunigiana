@@ -5667,9 +5667,12 @@ id-less, each piece's start along the whole line (`clipPieces`), a line past the
 (or a mask's slanted one) within a micrometre staying whole, a cut on the 0.1 m point of the vertex
 beside it taking that vertex's place (leaving, entering, a dip into the play area on one point, the
 pieces beyond it), so that no piece, rounded as the map ships it, repeats a vertex, Lunigiana's
-outline one counter-clockwise ring from its lowest (y, x) vertex, lucido's seams inside it, its
-area between the largest part's and the parts' summed, and every 300 m across the box in play
-where some part's own mask (or rectangles) holds the point, within a metre of the outline aside,
+outline one counter-clockwise ring from its lowest (y, x) vertex, lucido's seams inside it, the
+boundary of the parts' union exact at the seams (every 10 m along it ground in play half a metre to
+its left and none to its right, and every 10 m along each part's side either the outline or ground
+in play 0.1 m to both sides, so no slit or sliver along a seam passes), and every 300 m across the
+box in play where some part's own mask (or rectangles) holds the point, within a metre of the
+outline aside,
 and clipping to one rectangle against Liang–Barsky on
 4000 random lines and lines through its corners;
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
