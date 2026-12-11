@@ -64,14 +64,18 @@ test("a build is stamped dirty when data/raw does not hold what the lock pins", 
   assert.equal(stampNow(root).dirty, true, "missing")
 })
 
-test("a build is stamped dirty by an input edited or a commit made while it ran", () => {
+test("a build is stamped dirty by an input edited while it ran, committed or not, and by no other commit", () => {
   const { root, first } = mapRepo()
   const start = stampNow(root)
-  assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: false })
+  const across = () => stampAcross(root, start, stampNow(root))
+  assert.deepEqual(across(), { head: first, dirty: false })
+  write(root, { "README.md": "another map", "src/hud/index.ts": "export const HUD = 2" })
+  commit(root, "outside the map inputs")
+  assert.deepEqual(across(), { head: first, dirty: false })
   write(root, { "src/tools/terrain.ts": "export const CELL = 2" })
-  assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: true })
+  assert.deepEqual(across(), { head: first, dirty: true })
   commit(root, "terrain")
-  assert.deepEqual(stampAcross(start, stampNow(root)), { head: first, dirty: true })
+  assert.deepEqual(across(), { head: first, dirty: true })
 })
 
 test("a stamp written beside a map's tiles reads back; a map without one reads none", () => {
