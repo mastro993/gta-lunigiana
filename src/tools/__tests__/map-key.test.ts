@@ -135,10 +135,11 @@ test("an import of a file that is not there throws, naming it", () => {
   )
 })
 
-test("the key changes with the raw lock and the imported code, and with nothing else", () => {
+test("the key changes with the raw lock, the parts' manifests and the imported code, and with nothing else", () => {
   const files = {
     "src/tools/build-map.ts": `import "./terrain.ts"`,
     "src/tools/terrain.ts": "export const CELL = 4",
+    "data/parts/lucido.json": "{}",
     "src/hud/index.ts": "export const HUD = 1",
   }
   const key = mapKey(repo(files))
@@ -149,6 +150,9 @@ test("the key changes with the raw lock and the imported code, and with nothing 
     { "src/tools/terrain.ts": "export const CELL = 2" },
     { "data/raw.lock.json": '{"a.bin":{"source":"s"}}' },
     { "pnpm-lock.yaml": "lockfileVersion: '9.0'" },
+    // the build reads each part's manifest (`readReach` in reach.ts)
+    { "data/parts/lucido.json": '{"ctr10k":[]}' },
+    { "data/parts/cisa.json": "{}" },
   ]
   for (const change of changes)
     assert.notEqual(mapKey(repo({ ...files, ...change })), key, JSON.stringify(change))
