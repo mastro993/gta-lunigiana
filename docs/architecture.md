@@ -668,7 +668,8 @@ once the first frame is drawn.
    [Repeat visits](#repeat-visits)), so the reload reads the network. Retry stops Enter and Space
    from reaching the game's keyboard, which cancels them at the window. When the scripts
    themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
-   for removed assets), a small inline script in `index.html` shows the same error and Retry.
+   for removed assets), a small inline script in `index.html` shows the same error and Retry, and
+   drops the cache the same way.
 
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
@@ -1030,17 +1031,17 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   production build bundles `src/cache/sw.ts` into `dist/sw.js`, beside `index.html`: a worker
   controls only the folder it sits in, so under the project path of GitHub Pages
   (`pnpm build --base=./`) it must not go in `assets/`. The build's hashed files (everything under
-  `assets/`) are written into it, so any deploy that changes a file changes `sw.js`, which is how
-  the browser finds the new worker. The dev server has no worker, and `boot.ts` registers none there.
+  `assets/`) are written into it, each beside the SHA-256 of the bytes the build wrote (base64, read
+  back from `dist/`), so any deploy that changes a file changes `sw.js`, which is how the browser
+  finds the new worker. The dev server has no worker, and `boot.ts` registers none there.
 - **The rules** (`src/cache/assets.ts`, tested in Node with a fake storage). A plain GET, with no
   query and no `Range`, of a file this deploy lists is answered cache-first: from the cache when it
-  holds the file, else from the network, stored behind the answer when it is a 200. A hashed name
-  repeats only for the same bytes, so a stored file is never checked again. Everything else
-  (`index.html`, `sw.js`, other origins, a file the deploy does not list) goes to the network as it
-  does without a worker. A full or refused storage (`QuotaExceededError`, a private window, a failed
-  `caches.open`) falls back to the network for that request, so the game loads as it does without
-  the worker; so does a browser that cannot register one (`keepAssets` in `src/cache/register.ts`
-  logs a warning and goes on).
+  holds the file and the file's bytes match their digest, else from the network, stored behind the
+  answer when it is a 200 whose bytes match. Everything else (`index.html`, `sw.js`, other origins,
+  a file the deploy does not list) goes to the network as it does without a worker. A full or
+  refused storage (`QuotaExceededError`, a private window, a failed `caches.open`) falls back to
+  the network for that request, so the game loads as it does without the worker; so does a browser
+  that cannot register one (`keepAssets` in `src/cache/register.ts` logs a warning and goes on).
 - **A new deploy.** The worker calls `skipWaiting` and `claim`, so the first visit after a deploy
   already runs on the new rules, and on activating it deletes the stored files of its scope that its
   own list lacks: the old map, the old scripts, tiles whose bytes changed. Files the two deploys
@@ -1054,30 +1055,29 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   which the HTTP cache answers when it holds the file (it has just downloaded it): in the common
   case no byte is downloaded twice. Where it does not (a browser that keeps nothing in its HTTP
   cache), the files come over the wire once more after the first frame.
-- **A bad stored file.** The worker never checks a stored file, so one with wrong bytes (a
-  truncated or garbled map, a corrupted disk) would be served on every visit and every Retry until a
-  deploy renamed it, and a tile keeps its hash across many deploys. So a failed start (`boot.ts`'s
-  catch, the step's error on the card) deletes the worker's whole cache with `dropAssets`
-  (`src/cache/drop.ts`: `caches.delete`, never throwing where the storage is missing, blocked or
-  refuses) once the card shows the error. The worker opens the cache on each request, so it needs no
-  restart or unregistering: the reload (Retry, or the player's own) misses, reads the network and
-  stores the files again behind the answers, and the start's `keepAssets` fills the rest. A bad
-  entry thus costs one failed start; any other failed start (a dropped connection) also clears the
-  cache, and the files come over the wire once more. A failure of the scripts themselves, before
-  `boot.ts` runs, drops it too: the inline script in `index.html` takes a script that did not load
-  and, until the card is ready, an uncaught `SyntaxError` (a stored script whose bytes do not
-  parse), shows the error with Retry and deletes the same cache (`src/__tests__/fallback.test.ts`).
-- **A bad stored tile in play.** A tile streamed during play is not part of the start, so a failed
-  start's drop never covers it, and the stream treats a garbled file as a failed download to try
-  again (`src/stream.ts`). Every try after a failed one fetches with `cache: "reload"` (the HTTP
-  cache is skipped) and the `x-retry` header (`RETRY_HEADER`), which the worker (`respond` in
-  `src/cache/assets.ts`) reads as "skip the stored copy": it reads the network and stores a 200
-  answer over the old entry. A bad stored tile thus costs one failed try, and the next visit reads
-  the right bytes from the cache. The first try stays cache-first, so a warm visit reads no bytes.
-  The worker keys on the header and not on `cache: "reload"`, which Chrome sets on every request
-  while DevTools disables the cache, as `pnpm perf --warm` does: the warm start would read the
-  network. (The header makes a cross-origin fetch preflight; the files are same-origin, as the
-  worker's scope requires.)
+- **A bad stored file: the bytes are checked.** A hashed name repeats only for the same bytes, but
+  a stored copy can still be damaged: cut short (at a statement, so a script still parses), a
+  captive portal's page, a garbled disk, a script that throws when it runs. Each of those once left
+  a start stuck on "Loading" with no Retry, and a fix that notices a failure after it happened
+  cannot tell them all. So the worker checks the bytes themselves, with `crypto.subtle.digest`
+  against the digest the build baked in beside the name (`matches` in `src/cache/assets.ts`):
+  - before it stores a file (a network answer, or a first-visit file `keep` fetches): a file whose
+    digest differs is not stored;
+  - before it serves a stored file: a copy whose digest differs is deleted, and the network
+    answers (stored behind the answer if that matches). A network answer that does not match is
+    passed on unstored, as the browser would without the worker, and the entry stays deleted.
+  The check reads a clone of the stored response and serves the response itself, so the page gets
+  the bytes the digest covered. A copy that cannot be read counts as a mismatch. No bad copy
+  reaches the page, whatever damaged it, so a bad stored file costs nothing, not even a failed
+  start; it is fetched again once. What the digest does not cover is the headers stored with the
+  bytes (a script stored with a wrong `Content-Type` fails to load on every visit): the failed start
+  deletes the worker's whole cache with `dropAssets` (`src/cache/drop.ts`: `caches.delete`, never
+  throwing where the storage is missing, blocked or refuses) once the card shows the error, and so
+  does the inline script in `index.html` when a script does not load, so the reload (Retry, or the
+  player's own) reads the network and stores the files again. That drop is a last resort and has a
+  cost: any failed start (a dropped connection too) clears the cache, and the files come over the
+  wire once more. A network that answers with other bytes for a file (a proxy that rewrites it)
+  gets the file passed on and never stored: the game loads as without the worker, and starts cold.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
@@ -1092,6 +1092,17 @@ worker and adds its own requests that ended before the first frame; it fails whe
 not control the second load. The warm budget is under 0.5 MB before the first frame (the document
 and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame and
 longest task are not held on a warm one, and the frames and the heap are.
+
+The byte check costs a warm start nothing it can be told from: the worker reads each stored file
+once and digests it (SHA-256, `crypto.subtle`) before answering. On 2026-12-11 the 6.1 MB global
+map took 1.8 ms to read and 2.4 ms to digest on a Mac, and the 16 start files (9.2 MB) 3.8 and 3.3
+ms; with the page's CPU slowed 4× (the worker's thread cannot be slowed through CDP, so this reads
+the same files from the page) 21.7 and 13.9 ms. Three alternating `pnpm perf --warm` runs of this
+build and of the one before the check read the phone's first frame 3.42 s against 3.42 s (3.36–3.45
+against 3.38–3.42, at a load average of 5), and 0.01 MB downloaded; two earlier sets of three, at a
+load average of 4–8, differed by −0.01 to +0.13 s with the order of the pair, which is the
+machine's noise. The worker serves the stored response itself (the digest reads a clone of it),
+so DevTools still reports a hit as answered from Cache Storage.
 `node src/tools/cache-deploy.ts <old-dist> <new-dist>` checks a deploy: it serves the first build,
 visits it until the worker keeps its files, swaps the served folder for the second (a build whose
 map has other bytes, so another hash) and visits again, and fails unless the new map was loaded,
