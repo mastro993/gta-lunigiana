@@ -7,6 +7,7 @@ import { type AssetCacheHost, makeAssetCache } from "../assets.ts"
 const SCOPE = "https://example.test/gta/"
 const MAP = "assets/monzone-AAAA.bin"
 const TILE = "assets/0_0-BBBB.bin"
+const STYLE = "assets/index-CCCC.css"
 const url = (file: string) => `${SCOPE}${file}`
 /** What the network answers for `file`, and its SHA-256 in base64, as the build bakes it. */
 const bodyOf = (file: string) => `body of ${url(file)}`
@@ -19,6 +20,7 @@ const denied = () => Promise.reject(new DOMException("denied", "SecurityError"))
 const fake = (files: ReadonlyArray<string>, overrides: Partial<AssetCacheHost> = {}) => {
   const cached = new Map<string, string>()
   const types = new Map<string, string | null>()
+  const statuses = new Map<string, number>()
   const fetched: Array<string> = []
   const waiting: Array<Promise<unknown>> = []
   const host: AssetCacheHost = {
@@ -32,12 +34,16 @@ const fake = (files: ReadonlyArray<string>, overrides: Partial<AssetCacheHost> =
           return Promise.resolve(
             body === undefined
               ? undefined
-              : new Response(body, type ? { headers: { "content-type": type } } : undefined),
+              : new Response(body, {
+                  status: statuses.get(key) ?? 200,
+                  ...(type ? { headers: { "content-type": type } } : {}),
+                }),
           )
         },
         put: async (key, response) => {
           cached.set(key, await response.text())
           types.set(key, response.headers.get("content-type"))
+          statuses.set(key, response.status)
         },
         keys: () => Promise.resolve([...cached.keys()]),
         delete: (key) => Promise.resolve(cached.delete(key)),
@@ -56,7 +62,7 @@ const fake = (files: ReadonlyArray<string>, overrides: Partial<AssetCacheHost> =
     await Promise.all(waiting)
     return response
   }
-  return { worker, cached, fetched, request, respond }
+  return { worker, cached, types, statuses, fetched, request, respond }
 }
 
 test("a hashed file of this deploy is fetched once, then answered from the cache", async () => {
@@ -69,18 +75,40 @@ test("a hashed file of this deploy is fetched once, then answered from the cache
   assert.equal(fetched.length, 1)
 })
 
-test("a stored copy with the right digest is answered as it is, status and headers kept", async () => {
-  const net = fake([MAP], {
-    fetch: () =>
-      Promise.resolve(
-        new Response(bodyOf(MAP), { headers: { "content-type": "application/octet-stream" } }),
-      ),
-  })
+test("a stored copy with the right digest is answered with status 200 and its file's own type", async () => {
+  const net = fake([MAP, STYLE])
   await net.respond(net.request(MAP))
   const hit = await net.respond(net.request(MAP))
   assert.equal(hit!.status, 200)
   assert.equal(hit!.headers.get("content-type"), "application/octet-stream")
   assert.equal(await hit!.text(), bodyOf(MAP))
+  assert.equal(net.fetched.length, 1)
+})
+
+// The fourth verifier's cases: right bytes stored under a wrong type (a CDN's one bad answer) unstyled every visit, and a
+// stored 404 or 500 kept a tile from ever arriving.
+test("a stored copy's own type is never trusted: it is served with its file's type", async () => {
+  const { cached, types, fetched, request, respond } = fake([STYLE])
+  cached.set(url(STYLE), bodyOf(STYLE))
+  types.set(url(STYLE), "text/html")
+  const hit = await respond(request(STYLE))
+  assert.equal(hit!.headers.get("content-type"), "text/css")
+  assert.equal(await hit!.text(), bodyOf(STYLE))
+  assert.deepEqual(fetched, [])
+})
+
+test("a stored copy with the right bytes but another status is evicted and answered, and replaced, from the network", async () => {
+  for (const status of [404, 500, 206]) {
+    const { cached, statuses, fetched, request, respond } = fake([TILE])
+    cached.set(url(TILE), bodyOf(TILE))
+    statuses.set(url(TILE), status)
+    const answer = await respond(request(TILE))
+    assert.equal(answer!.status, 200, String(status))
+    assert.deepEqual(fetched, [`${url(TILE)} default`])
+    const again = await respond(request(TILE))
+    assert.equal(again!.status, 200)
+    assert.equal(fetched.length, 1, "the next request is a hit again")
+  }
 })
 
 // Verifiers' cases 3c to 3f: a stored file with any wrong bytes (garbled, cut short at a statement, an HTML page) was served.

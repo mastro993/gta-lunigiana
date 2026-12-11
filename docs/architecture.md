@@ -1069,17 +1069,19 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   captive portal's page, a garbled disk, a script that throws when it runs. Each of those once left
   a start stuck on "Loading" with no Retry, and a fix that notices a failure after it happened
   cannot tell them all. So the worker checks the bytes themselves, with `crypto.subtle.digest`
-  against the digest the build baked in beside the name (`matches` in `src/cache/assets.ts`):
+  against the digest the build baked in beside the name (`checked` in `src/cache/assets.ts`):
   - before it stores a file (a network answer, or a first-visit file `keep` fetches): a file whose
     digest differs is not stored;
   - before it serves a stored file: a copy whose digest differs is deleted, and the network
     answers (stored behind the answer if that matches). A network answer that does not match is
     passed on unstored, as the browser would without the worker, and the entry stays deleted.
-  The check reads a clone of the stored response and serves the response itself, so the page gets
-  the bytes the digest covered. A copy that cannot be read counts as a mismatch. No bad copy
-  reaches the page, whatever damaged it, so a bad stored file costs nothing, not even a failed
-  start; it is fetched again once. What the digest does not cover is the headers stored with the
-  bytes (a script stored with a wrong `Content-Type` fails to load on every visit): the failed start
+  A stored copy must also have status 200, and what is stored and served is rebuilt from the
+  checked bytes with status 200 and the type the file's name gives (`typeOf`: `.js`, `.css`, `.png`,
+  `.bin`), never the status or headers stored with them: a CDN's one answer with the right bytes and
+  a wrong `Content-Type` once unstyled every visit, and a stored 404 or 500 once kept a tile from
+  ever arriving. A copy that cannot be read counts as a mismatch. No bad copy reaches the page,
+  whatever damaged it, so a bad stored file costs nothing, not even a failed start; it is fetched
+  again once. For a failure outside the cache (a bug, a broken deploy) the failed start
   deletes the worker's whole cache with `dropAssets` (`src/cache/drop.ts`: `caches.delete`, never
   throwing where the storage is missing, blocked or refuses) once the card shows the error, and so
   does the inline script in `index.html` when a script does not load, so the reload (Retry, or the
