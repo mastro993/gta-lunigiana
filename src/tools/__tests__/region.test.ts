@@ -52,9 +52,10 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
   }
   const lunigiana = regionFromArgs([])
   assert.equal(lunigiana.parts, PARTS)
-  // The Cisa's rectangle to the west and the north, the coast's to the south (its sea down to
-  // y −15000, 6.5 km below Sarzana's), Magliano's to the east
-  assert.deepEqual(lunigiana.bounds, { minX: -28800, minY: -15000, maxX: 10600, maxY: 35000 })
+  // Zeri's rectangle to the west (x −36300, 7.5 km beyond the Cisa's −28800), the Cisa's to the
+  // north, the coast's to the south (its sea down to y −15000, 6.5 km below Sarzana's), Magliano's
+  // to the east
+  assert.deepEqual(lunigiana.bounds, { minX: -36300, minY: -15000, maxX: 10600, maxY: 35000 })
   // One notch: ground in the box no part's rectangle holds, south of lucido and Fosdinovo and east
   // of lucido (Sarzana's part filled the one west of Fosdinovo, the coast's the one south of it)
   const rects = PARTS.flatMap((p) => p.rects)
@@ -65,22 +66,24 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
 
 test("a region's tiles are those its parts' rectangles meet, and its tree anchor is its first part's south-west corner", () => {
   const keys = (id: string) => regionFromArgs(["--region", id]).tiles.map(({ i, j }) => `${i}_${j}`)
-  // Lunigiana's 369 of the box's 546 (i −15…5, j −8…17), south to north, then west to east: the
+  // Lunigiana's 419 of the box's 650 (i −19…5, j −8…17), south to north, then west to east: the
   // coast's i −8…−3 for j −8…−6 (18 tiles: the sea and the shore south of Sarzana's), then
   // Sarzana's i −12…−6 from j −5 with the coast's i −5…−3 on j −5, then Fosdinovo's i −6…−3 and
   // lucido's i −2…2 from j −4, then the rows j 1…4 from i −12, Aulla's rectangle's i −12…−3 and
-  // Fivizzano's i −3…5 from y 3900, where they meet Sarzana's, Fosdinovo's and lucido's, the rows
-  // j 5 and 6 from i −13, where Pontremoli's rectangle from y 11900 adds i −13, then Pontremoli's
-  // i −13…−7 and Bagnone's i −7…−3 for j 7…12 and Comano's i −2…4 for j 7…11, then the Cisa's
-  // i −15…−5 for j 13…17. Its notches, the 177 tiles no rectangle meets: i −15 and −14 for
-  // j −8…12, west of the coast, Sarzana and Pontremoli, i −13…−9 for j −8…−6, west of the coast,
-  // i −13 for j −5…4, west of Sarzana and Aulla, i −2…5 for j −8…−5, east of the coast and south
-  // of Fosdinovo and lucido, i 3…5 for j −4…0, east of lucido, i 5 for j 7…11, east of Comano,
-  // i −2…5 for j 12, north of it, and i −4…5 for j 13…17, east of the Cisa.
+  // Fivizzano's i −3…5 from y 3900, where they meet Sarzana's, Fosdinovo's and lucido's, the row
+  // j 5 from i −13, where Pontremoli's rectangle from y 11900 adds i −13, then j 6 from i −19,
+  // where Zeri's rectangle (x −36300…−24700 from y 13400) begins, with Pontremoli's i −13…−7 and
+  // Bagnone's i −7…−3 for j 7…12 and Comano's i −2…4 for j 7…11, Zeri's i −19…−13 for j 6…14, then
+  // the Cisa's i −15…−5 for j 13…17. Its notches, the 231 tiles no rectangle meets: i −19…−14 for
+  // j 5 and i −19…−13 for j −5…4, west of Pontremoli's rectangle, Sarzana and Aulla, i −19…−9 for
+  // j −8…−6, west of the coast, i −2…5 for j −8…−5, east of the coast and south of Fosdinovo and
+  // lucido, i 3…5 for j −4…0, east of lucido, i 5 for j 7…11, east of Comano, i −2…5 for j 12,
+  // north of it, i −4…5 for j 13…17, east of the Cisa, and i −19…−16 for j 15…17, north of Zeri
+  // and west of the Cisa.
   const lunigiana = keys("lunigiana")
   const { i0, i1, j0, j1 } = tileRange(regionFromArgs([]).bounds)
-  assert.deepEqual([i0, i1, j0, j1], [-15, 5, -8, 17])
-  assert.equal(lunigiana.length, 369)
+  assert.deepEqual([i0, i1, j0, j1], [-19, 5, -8, 17])
+  assert.equal(lunigiana.length, 419)
   assert.deepEqual(lunigiana.slice(0, 8), [
     "-8_-8",
     "-7_-8",
@@ -98,17 +101,20 @@ test("a region's tiles are those its parts' rectangles meet, and its tree anchor
     for (let i = i0; i <= i1; i++)
       assert.equal(
         lunigiana.includes(`${i}_${j}`),
-        j >= 13
-          ? i <= -5
-          : i >= -13 &&
-              (j >= 7
-                ? i <= -3 || (j <= 11 && i >= -2 && i <= 4)
-                : j >= 5 ||
-                  (i >= -12 &&
-                    (j >= 1 ||
-                      (j >= -4 && i <= 2) ||
-                      (j >= -5 && i <= -3) ||
-                      (j <= -6 && i >= -8 && i <= -3)))),
+        j >= 15
+          ? i >= -15 && i <= -5
+          : j >= 13
+            ? i <= -5
+            : j >= 7
+              ? i <= -3 || (j <= 11 && i >= -2 && i <= 4)
+              : j >= 6 ||
+                (i >= -13 &&
+                  (j >= 5 ||
+                    (i >= -12 &&
+                      (j >= 1 ||
+                        (j >= -4 && i <= 2) ||
+                        (j >= -5 && i <= -3) ||
+                        (j <= -6 && i >= -8 && i <= -3))))),
         `${i}_${j}`,
       )
   assert.deepEqual(keys("cesena"), ["-1_-1", "0_-1", "-1_0", "0_0"])
@@ -208,6 +214,7 @@ test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every ext
     "data/raw/osm/pontremoli.osm.gz",
     "data/raw/osm/coast.osm.gz",
     "data/raw/osm/cisa.osm.gz",
+    "data/raw/osm/zeri.osm.gz",
   ])
   // A test region is built from Lunigiana's inputs, its OSM included, but for OSM of its own (`ownOsm`).
   for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
@@ -394,6 +401,29 @@ test("the Cisa's mask plays with 20 m round each landmark on its border", () => 
     "Monte Orsaro",
     "Passo di Cirone",
     "Monte Marmagna",
+  ]) {
+    const { x, y } = LANDMARKS.find((l) => l.name === name)!
+    assert.ok(pointInRing(x, y, mask), `${name} in play`)
+    let edge = Infinity
+    for (let i = 0; i < mask.length; i += 2) {
+      const j = (i + 2) % mask.length
+      edge = Math.min(edge, Math.sqrt(segD2(x, y, mask[i]!, mask[i + 1]!, mask[j]!, mask[j + 1]!)))
+    }
+    assert.ok(edge >= 20, `${name} ${edge.toFixed(2)} m from the edge`)
+  }
+})
+
+// Zeri's mask (issue #26) plays with 20 m round each landmark on or beside the border with Liguria
+// and Emilia-Romagna (Bagnone's, Comano's and the Cisa's rule), so the HUD's discs of Monte Gottero,
+// the Foce dei Tre Confini, Fabei and the Passo dei Due Santi name ground in play.
+test("Zeri's mask plays with 20 m round each landmark on its border", () => {
+  const mask = partOf("zeri").mask!
+  for (const name of [
+    "Monte Gottero",
+    "Foce dei Tre Confini",
+    "Fabei",
+    "Passo dei Due Santi",
+    "Monte Colombo",
   ]) {
     const { x, y } = LANDMARKS.find((l) => l.name === name)!
     assert.ok(pointInRing(x, y, mask), `${name} in play`)

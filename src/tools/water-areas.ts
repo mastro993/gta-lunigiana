@@ -216,12 +216,19 @@ const median = (values: Array<number>) => {
  * 1473224067) kept the LiDAR's 258.0 and 265.2 m once Aulla's part carved the stream through them,
  * over every node of theirs; carved once, the Cascata del Corso's pool (−14157, 1256) stood at
  * 244.5 m over its edge's 243.9, on the bank of the stream falling past it.
+ * OSM's `ele` (`ele`, m) raises that level to itself where it stands over it, but only as high as
+ * the terrain's highest node inside the lake: one over every node of the lake is no water level the
+ * terrain can hold, a rim built round the water to it. Lago Peloso's 1,244 m stood 3.8 m over the
+ * 1,240.2 m the LiDAR reads flat over it, and Lago Grande's 1,550 m 27 m over its 1,522.3 m, each
+ * with its shore raised to the `ele` round a pond at the LiDAR's level (the Zeri part, issue #26);
+ * Lago Pradaccio's 1,362 m and Lago Martini's 1,714 m lie among the heights inside theirs.
  */
 const levelOf = (
   rings: ReadonlyArray<ReadonlyArray<number>>,
   dem: Dem,
   water: ReadonlyArray<WaterF>,
   wp: ReadonlyArray<Profile>,
+  ele?: number,
 ) => {
   const lattice = gridLattice(),
     [x0, y0, x1, y1] = ringBox(rings[0]!)
@@ -250,7 +257,9 @@ const levelOf = (
     const outer = rings[0]!
     for (let k = 0; k < outer.length; k += 2) inside.push(dem.at(outer[k]!, outer[k + 1]!))
   }
-  return r1(Math.min(median(inside), spill))
+  const high = inside.reduce((a, b) => Math.max(a, b), -Infinity),
+    terrain = r1(Math.min(median(inside), spill))
+  return ele !== undefined && ele <= high ? Math.max(ele, terrain) : terrain
 }
 
 /**
@@ -297,9 +306,8 @@ export const waterAreas = (
     }
     // OSM's `ele` raises a lake over the terrain's level, never lowers it under it: Lago Frasconi's
     // 1,602 m stood 4.1 m under the flat 1,606 the LiDAR reads over it (issue #22), and the water
-    // never showed over the ground the game draws.
-    const level =
-      a.kind === "sea" ? a.level! : Math.max(a.level ?? -Infinity, levelOf(a.rings, dem, water, wp))
+    // never showed over the ground the game draws. Nor over every node of the lake (`levelOf`).
+    const level = a.kind === "sea" ? a.level! : levelOf(a.rings, dem, water, wp, a.level)
     if (a.kind === "sea" && seaFloor === undefined) throw new Error("a sea area with no floor")
     carved.push({
       rings: a.rings,

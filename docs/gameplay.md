@@ -69,7 +69,8 @@ back once it rests on a seat.
   ground and snow slow only tyres, not feet.
 - The body is a circle of radius 0.35 m. It slides along the walk walls it meets on its footing's
   level and never passes through them (`walkBy` in `src/sim/body.ts`). Velocity is what actually
-  happened, so a wall stops it. Water is no wall.
+  happened, so a wall stops it. Water is no wall. A ski lift's pylons, ropes and stations raise no
+  wall, as a street lamp's pole raises none: the player walks and drives through them.
 - **Under a bridge** (issue #87) walls stand round the space where the deck's underside, 0.9 m under
   the road, is less than a person's height (1.8 m, `PERSON_HEIGHT`) over the ground, and round the
   ground that comes up to within 0.5 m of the deck, where the deck would take the footing: going up
@@ -1094,7 +1095,7 @@ same whichever tiles are in memory.
 | Spot | Residents within 140 m | People out |
 |---|---|---|
 | Fivizzano's walled centre (−526, 8474) | 406 | 22 (37 without the cap) |
-| Gragnola's centre (−1751, 3360) | 195 | 18 |
+| Gragnola's centre (−1751, 3360) | 194 | 17 |
 | Vinca (2273, −2620) | 167 | 15 |
 | Monzone Alto (−34, −300) | 115 | 10 |
 | Monzone, the player's start (−412, 438) | 97 | 9 |
@@ -1232,20 +1233,20 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 - **Roaming.** An animal rests (a cat 4–20 s, a dog 3–12, a cow 8–40 grazing, a pig 4–15; TUNED),
   then walks to a random point within its home range of home, in the play area (`inPlay`: a cow 3 m
   inside an L's notch once walked at a point past the outline), where it may stand: cows on pasture
-  cover (meadow, grassland, farmland), pigs on open ground, cats and dogs anywhere outdoors. A
-  point on the railway's track at grade or over it is brought back to the animal's side, 3 m off
-  the centreline beside where it was drawn (`ownSide`, `rail/bodies.ts`, with the same draws), so
-  animals never wander onto the line. A line on a bridge or in a tunnel is no barrier where the walk
-  meets it (passing under a viaduct), but one at grade there is, whatever the line does beside the
-  point drawn: judged beside the point, 210 of 212 walks from 8 m off the track 12 m short of a
-  bridge to 4 m off it on the other side 2 m onto the bridge, two at each of the 106 places on the
-  map's lines where a bridge 10 m long or more begins after 20 m at grade (counted along each line),
-  crossed the track at grade short of the bridge. Where two lines run side by side the one nearer
-  the animal counts first, as its walk meets it first: taken in the order the lines' grid met them,
-  408 of 1,059 points 8 m beside a track at grade with another 2.5–6 m beyond it, drawn 20 m across
-  both, came back short of 3 m off the nearer track's centreline, as near as 0.01 m, at Aulla and in
-  Sarzana's part (`bodies.test.ts`). Blocked for 1 s on the way it picks another point; with 4
-  points that will not do, it rests again.
+  cover (meadow, grassland, a ski piste, farmland), pigs on open ground, cats and dogs anywhere
+  outdoors. A point on the railway's track at grade or over it is brought back to the animal's side,
+  3 m off the centreline beside where it was drawn (`ownSide`, `rail/bodies.ts`, with the same
+  draws), so animals never wander onto the line. A line on a bridge or in a tunnel is no barrier
+  where the walk meets it (passing under a viaduct), but one at grade there is, whatever the line
+  does beside the point drawn: judged beside the point, 210 of 212 walks from 8 m off the track 12 m
+  short of a bridge to 4 m off it on the other side 2 m onto the bridge, two at each of the 106
+  places on the map's lines where a bridge 10 m long or more begins after 20 m at grade (counted
+  along each line), crossed the track at grade short of the bridge. Where two lines run side by side
+  the one nearer the animal counts first, as its walk meets it first: taken in the order the lines'
+  grid met them, 408 of 1,059 points 8 m beside a track at grade with another 2.5–6 m beyond it,
+  drawn 20 m across both, came back short of 3 m off the nearer track's centreline, as near as 0.01
+  m, at Aulla and in Sarzana's part (`bodies.test.ts`). Blocked for 1 s on the way it picks another
+  point; with 4 points that will not do, it rests again.
 - **Fear.** What scares each species (TUNED; a crash is `Startle`'s, below):
 
   | Species | A vehicle | A person | A horn | A train's whistle | A crash or a body struck | Cries out (`Cry`) |
@@ -1290,17 +1291,19 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 ### Where they live
 
 A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` or silo, not a ruin,
-whose centre lies on meadow, grassland, farmland, farmyard, vineyard or olive grove cover (a house in
-its olive grove is a farm, as it was when the grove was meadow). It is rural when fewer than 60
-residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is a barn, shed or
-`farm_auxiliary`, or stands on a farmyard. The map has 10,539 farms, 8,005 of them rural, 3,524
-pens and 3,028 rural pens (6,604, 5,479, 2,256 and 2,006 before Fosdinovo's part; 2,434, 1,747,
-804 and 659 on lucido alone). Finding them reads the land cover
+whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove cover
+(a house in its olive grove is a farm, as it was when the grove was meadow). It is rural when fewer
+than 60 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is a barn,
+shed or `farm_auxiliary`, or stands on a farmyard. The map has 10,539 farms, 8,005 of them rural,
+3,524 pens and 3,028 rural pens (6,604, 5,479, 2,256 and 2,006 before Fosdinovo's part; 2,434,
+1,747, 804 and 659 on lucido alone). Finding them reads the land cover
 under every building, so the build does it (`bakeFarms`) and the global file keeps the list
 (`MAP.farms`, each with its building's index in the whole map's buildings) and each farm's centre
 (`MAP.derived.farms`); a farm's own building is read from the tile at its centre (`farmBuilding`). A
-pasture for a herd is meadow, grassland or farmland no steeper than 0.47 (25°, TUNED), 15 m from any
-building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a rural farm.
+pasture for a herd is meadow, grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED),
+15 m from any building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a
+rural farm. A ski piste is grass cleared of its woods ([map.md](map.md#3-features-featurests)), so
+the Zum Zeri runs count as pasture and as open ground like the meadows beside them.
 
 `PopulateAnimals` runs every 0.5 s and keeps each kind's count near the player (`ANIMALS`); cows and
 pigs come out only where the player is out in the country, with fewer than 60 residents within

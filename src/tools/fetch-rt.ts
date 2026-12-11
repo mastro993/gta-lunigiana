@@ -25,10 +25,11 @@
 // - ctr10k/<section>_<layer>.shp.gz + .dbf.gz: CTR 1:10 000, the 2010 edition of each section
 //   (CC BY 4.0), the same schema and layers.
 // - dbt2k/<ISTAT>_<layer>.shp.gz + .dbf.gz: DBT 1:2000 of a comune (CC BY 4.0), EPSG:3003, only
-//   the records whose box meets the part's EPSG:3003 box + 500 m (a comune's archive holds all of
-//   it): un_vol = volumetric units, mn_ind = industrial artefacts, ar_str = road areas, ac_vei =
-//   carriageways, ar_vms = dirt tracks, zona_r = the mapped zones. No field of these names a
-//   person (zona_r_dt names the survey firms).
+//   the records whose box meets the EPSG:3003 box + 500 m round every part that lists the comune (a
+//   comune's archive holds all of it, and its files are one a comune: `dbtRects`): un_vol =
+//   volumetric units, mn_ind = industrial artefacts, ar_str = road areas, ac_vei = carriageways,
+//   ar_vms = dirt tracks, zona_r = the mapped zones. No field of these names a person (zona_r_dt
+//   names the survey firms).
 // - dtm/<i>_<j>.bin: the terrain, a file a 2 km map tile (`dtm-tiles.ts`, issue #17): the tiles the
 //   part's rectangles meet, each over its square cut to the region's box and HALO round it, on 2 m
 //   cells in EPSG:3003. Each cell a tile's file holds stays as it is; the others are the 2 × 2 means
@@ -73,11 +74,11 @@ import { fillCrop, tileCrop, tileFiles, writeMosaic, writeTiles } from "./fetch-
 import { NONE } from "./fill-chain.ts"
 import { gaussBoagaBox } from "./geometry.ts"
 import { dtmTiles } from "./liguria.ts"
-import { manifestPath, readManifest } from "./manifest.ts"
+import { dbtRects, manifestPath, readManifest } from "./manifest.ts"
 import { getText } from "./net.ts"
 import { readOsm } from "./osm.ts"
 import { fetchedToday, writeRaw } from "./raw-lock.ts"
-import { REGION, dtmDir, ligDir, osmFile, ucsFile } from "./region.ts"
+import { PARTS, REGION, dtmDir, ligDir, osmFile, ucsFile } from "./region.ts"
 import { fetch7z, fetchZip, findFile, mustFind } from "./rt-cache.ts"
 import { subsetShp } from "./shp.ts"
 import { UCS_CODES, readUcsFile } from "./ucs.ts"
@@ -185,10 +186,15 @@ const DBT_LAYERS = {
   ar_vms: "010105_ar_vms",
   zona_r: "000201_zona_r",
 } as const
-/** The part's EPSG:3003 box + WFS_PAD, on whole metres outwards: the DBT's records whose box meets it are pinned. */
-const dbtBox = gaussBoagaBox(PART.rects, WFS_PAD).map((v, k) =>
-  k < 2 ? Math.floor(v) : Math.ceil(v),
-)
+/**
+ * The EPSG:3003 box + WFS_PAD, on whole metres outwards, round every Lunigiana part whose manifest
+ * lists DBT archive `name` (`dbtRects`): the DBT's records whose box meets it are pinned, the same
+ * whichever of those parts fetches.
+ */
+const dbtBoxOf = (name: string) =>
+  gaussBoagaBox(dbtRects(name, PARTS), WFS_PAD).map((v, k) =>
+    k < 2 ? Math.floor(v) : Math.ceil(v),
+  )
 
 for (const sheet of surveys.ctr) {
   const dir = await fetchZip(ctrUrl(sheet))
@@ -209,6 +215,7 @@ for (const name of surveys.ctr10k) {
   await pinOldCtr(ctr10kUrl(name), "ctr10k", section!, (layer) => `S_${section}_${year}_${layer}`)
 }
 for (const name of surveys.dbt2k) {
+  const dbtBox = dbtBoxOf(name)
   const url = dbt2kUrl(name),
     source = `${url}, the records whose box meets EPSG:3003 ${dbtBox.join(",")}`
   const dir = await fetch7z(

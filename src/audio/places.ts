@@ -125,6 +125,7 @@ const AMBIENCE = {
   meadow: "open",
   forest: "forest",
   grassland: "open",
+  piste: "open",
   scrub: "open",
   sparse: "open",
   scree: "none",
