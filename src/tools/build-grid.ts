@@ -18,7 +18,7 @@ import { deckGround, deckReport, type Slab, slabNodes } from "./deck-ground.ts"
 import { doubleFile } from "./double-file.ts"
 import type { Dem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
-import { type V } from "./geometry.ts"
+import { crossings, type V } from "./geometry.ts"
 import { type Claim, replayClaims } from "./grid-claims.ts"
 import { cellTile, extendEdges, gridTiles } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
@@ -131,12 +131,41 @@ export const uncarvedGrid = (dem: Dem): UncarvedGrid => {
   }
 }
 
+/** Whether the deck along `pts` crosses a line of the stream bands in `wet` (a sample every 2 m of it, the line within a band's radius). */
+const spans = (wet: ReturnType<typeof segIndex<null>>, pts: ReadonlyArray<V>): boolean => {
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i]!,
+      b = pts[i + 1]!,
+      len = Math.hypot(b.x - a.x, b.y - a.y)
+    for (let s = 0; s <= len; s += 2) {
+      let crossed = false
+      wet.within(a.x + ((b.x - a.x) * s) / len, a.y + ((b.y - a.y) * s) / len, (w) => {
+        if (
+          crossings(
+            [a, b],
+            [
+              { x: w.ax, y: w.ay },
+              { x: w.bx, y: w.by },
+            ],
+          ).length > 0
+        )
+          crossed = true
+      })
+      if (crossed) return true
+    }
+  }
+  return false
+}
+
 /**
  * Whether the ground at (x, y) is the water's, which the roads' and the rail's claims never write: roads may claim river banks
  * but never the water itself: a wide stream's anywhere but at its culvert under at-grade track, and a narrow one's under a
  * road bridge's deck, between its ends, where no road stands on the ground (at grade it runs in the road's culvert; under the
  * rail the channel dips under the bed, channel.ts). An approach road's core reaches its full width past its end, under the bridge: at Pognana the SP41's filled a 2 m
- * stream's bed under its 12 m bridge to the deck, and the spate stood on it.
+ * stream's bed under its 12 m bridge to the deck, and the spate stood on it. But the ground a cell past the end of a deck that
+ * spans a wide stream is the bank (`bankOf`): a deck shorter than its stream's band (the Gordana's 7 m, 4.5 m either side
+ * of its line, under the track bridge 291684961 by Zeri, 8.5 m, one end 2 m off the line) stands on land at its ends,
+ * where the approach's holds and cores write the deck's level, not the stream's.
  */
 export const wetOf = (
   water: ReadonlyArray<Pick<WaterF, "w" | "pts">>,
@@ -162,6 +191,34 @@ export const wetOf = (
         b = pts[i + 1]!
       under.add(a.x, a.y, b.x, b.y, half, { first: i === 0, last: i + 2 === pts.length })
     }
+  // The ground past each end of a deck that spans a wide stream, a cell deep and a cell's half past the deck's edges: the
+  // apron its approach's holds and cores write at the deck's level. Further along the channel the water keeps its bed.
+  const banks = segIndex<{ readonly ux: number; readonly uy: number; readonly across: number }>()
+  for (const { pts, half } of decks) {
+    if (!spans(wet, pts)) continue
+    for (const [end, next] of [
+      [pts[0]!, pts[1]!],
+      [pts.at(-1)!, pts.at(-2)!],
+    ] as const) {
+      const d = Math.hypot(end.x - next.x, end.y - next.y)
+      if (d > 0)
+        banks.add(end.x, end.y, end.x, end.y, half + cell, {
+          ux: (end.x - next.x) / d,
+          uy: (end.y - next.y) / d,
+          across: half + cell / 2,
+        })
+    }
+  }
+  /** On the apron past a spanning deck's end. */
+  const bankOf = (x: number, y: number) => {
+    let hit = false
+    banks.within(x, y, ({ ax, ay, data: { ux, uy, across } }) => {
+      const along = (x - ax) * ux + (y - ay) * uy
+      if (along >= 0 && along <= cell && Math.abs((y - ay) * ux - (x - ax) * uy) <= across)
+        hit = true
+    })
+    return hit
+  }
   /** Under a deck, not past either of its ends (a segment's t is clamped there). */
   const underDeck = (x: number, y: number) => {
     let hit = false
@@ -171,7 +228,8 @@ export const wetOf = (
     return hit
   }
   return (x, y) =>
-    !culverts.covers(x, y) && (wet.covers(x, y) || (narrow.covers(x, y) && underDeck(x, y)))
+    !culverts.covers(x, y) &&
+    ((wet.covers(x, y) && !bankOf(x, y)) || (narrow.covers(x, y) && underDeck(x, y)))
 }
 
 /** A listed node (`tileByTile`'s `listed`): on land, or the sea's. */
