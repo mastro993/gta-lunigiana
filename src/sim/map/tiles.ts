@@ -41,8 +41,8 @@ import { tileFile } from "./source.ts"
 export const FROZEN_BEYOND = 500
 /**
  * Half the side of the square around the player (m) whose listed tiles must all be in memory before a
- * step: anything the sim steps (people, animals and vehicles within `FROZEN_BEYOND`, the spawn checks around
- * them) reads within it.
+ * step: anything the sim steps (people within `PEOPLE_BEYOND` of a jump, animals and vehicles within `FROZEN_BEYOND`,
+ * the spawn checks around them) reads within it.
  */
 export const STEP_REACH = 600
 

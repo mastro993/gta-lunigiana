@@ -32,18 +32,30 @@ import {
   Vehicle,
 } from "../schema.ts"
 
-/** Whether `at` lies within `FROZEN_BEYOND` m of the player at `player` along both axes (everywhere, with no player): only there does a vehicle step. */
-export const inReach = (at: Vec2.Vec2, player: Vec2.Vec2 | undefined): boolean =>
-  player === undefined ||
-  (Math.abs(at.x - player.x) <= FROZEN_BEYOND && Math.abs(at.y - player.y) <= FROZEN_BEYOND)
+/**
+ * People left farther than this from the player (m, along either axis) by a jump go at once, nearer than a vehicle's `FROZEN_BEYOND`:
+ * a walker choosing its next edge reads the residents of edges up to about 300 m past its node (`wayAhead`: 120 m of walk, the
+ * edge's midpoint, `EDGE_REACH` and a cell of the buildings' lattice), so from 250 m that stays inside `STEP_REACH` (600 m), and
+ * from 500 m it would not. In play people stand within about 160 m.
+ */
+export const PEOPLE_BEYOND = 250
+
+/** Whether `at` lies within `reach` m (`FROZEN_BEYOND`: a vehicle steps only there) of the player at `player` along both axes (everywhere, with no player). */
+export const inReach = (
+  at: Vec2.Vec2,
+  player: Vec2.Vec2 | undefined,
+  reach = FROZEN_BEYOND,
+): boolean =>
+  player === undefined || (Math.abs(at.x - player.x) <= reach && Math.abs(at.y - player.y) <= reach)
 
 /** The player's Pose, read by every system that freezes what lies beyond its reach. */
 export const playerPose = () =>
   Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Player] })
 
 /**
- * At the end of each step, once the player has moved: the people (the dead too) and animals beyond the player's reach go, so the
- * next step reads no map where the host keeps it no longer. Only a jump of the player leaves anyone there.
+ * At the end of each step, once the player has moved: the people (the dead too) beyond `PEOPLE_BEYOND` and the animals beyond
+ * the vehicles' reach go, so the next step reads no map where the host keeps it no longer. Only a jump of the player leaves
+ * anyone there.
  */
 export const LeaveBehind = Game.System(
   "Lunigiana/LeaveBehind",
@@ -59,7 +71,7 @@ export const LeaveBehind = Game.System(
     const player = queries.player.each()[0]?.data.pose.get()
     if (player === undefined) return
     for (const { entity, data } of queries.bodies.each())
-      if (!inReach(data.pose.get(), player)) commands.despawn(entity)
+      if (!inReach(data.pose.get(), player, PEOPLE_BEYOND)) commands.despawn(entity)
     for (const { entity, data } of queries.animals.each())
       if (!inReach(data.pose.get(), player)) commands.despawn(entity)
   },
