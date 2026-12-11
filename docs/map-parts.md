@@ -174,8 +174,7 @@ relation that lacks a member way or one of its nodes.
   and the tally reads none of Liguria's land use. It caches the comuni and the forest, in local
   metres, in `coverage-osm.json` and the UCS answer in `ucs.gml`, and asks again with `--refresh`.
   It stops when the manifest holds no picks yet. It prints the markdown table for the PR and writes
-  `coverage.md` and `coverage.png`; the ground it finds without LiDAR is what [Known data
-  limitations](map.md#known-data-limitations) records of each part's terrain.
+  `coverage.md` and `coverage.png`.
 - **`pnpm ortho <x0>,<y0>,<x1>,<y1> [layer] [out.svg] [--px <m>] [--refresh]`** (`ortho.ts`,
   `ortho-wms.ts`) draws a Regione Toscana orthophoto crop (WMS GetMap in EPSG:4326, which maps
   linearly onto the local frame; 0.5 m a pixel by default, tiled past 4096 px) with the built map's
