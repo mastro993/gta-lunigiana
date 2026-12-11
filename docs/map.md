@@ -5969,9 +5969,8 @@ relation that lacks a member way or one of its nodes.
   case on a small repository.
 - **`pnpm map-diff <a.bin> <b.bin> [--except <category,...>]`** (`map-diff.ts`, `map-diff-args.ts`,
   `map-diff-dense.ts`, `diff-lists.ts`) prints, category by category, what differs between two
-  built maps, each a global file with its tiles in the directory of its name beside it (keep a
-  build with `mkdir -p .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone
-  .research/before/`). Its first two
+  built maps, each a global file with its tiles in the directory of its name beside it (the
+  [map-change skill](../.claude/skills/map-change/SKILL.md) keeps the build before). Its first two
   lines are each map's stamp (`stampLine` in `map-stamp.ts`): the commit it was built from, whether
   its map inputs differed from the commit's, and its build hash, or that it has none, or that it
   cannot read it and why, so a before built from another commit shows; it compares them all the
