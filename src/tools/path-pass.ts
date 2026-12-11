@@ -1,8 +1,8 @@
 // The path pass, after every road's: the paths' and steps' bridges and tunnels profiled from their
 // ends' levels over or under the ways they cross (PATH_PASS in profiles.ts), the piers' decks over
-// their water, and the paths and steps at grade leading from them fitted as their approaches
-// (path-approaches.ts), as are those crossing a deck or a bore on another level, from their
-// clearance there (`clearancesAtGrade`).
+// their water, and the paths and steps at grade leading from them, or from the end of any road's or
+// rail's bridge, fitted as their approaches (path-approaches.ts), as are those crossing a deck or a
+// bore on another level, from their clearance there (`clearancesAtGrade`).
 import { DECK_BALLAST, DECK_SLAB, footReach, isDrivable, reachOf } from "../sim/map/kinds.ts"
 import { chainsOf, lifted, type Linear } from "./chains.ts"
 import { CORRIDOR } from "./deck-space.ts"
@@ -212,12 +212,17 @@ export const pathPass = ({
       pierEnds.push(id)
     }
   const clears = clearancesAtGrade(overpasses.clearances(), railRoad, zAt, waterTop)
+  // The nodes whose level a deck set, which the paths and steps at grade through them meet: every
+  // vertex of a path's or steps' deck, the pier ends, and the two ends of every road's and rail's
+  // bridge (a deck standing over its stream's clearance where the ground is at the water, the track
+  // bridge 291684961 by Zeri, 2.5 m over the ground its path 291684761 ended on).
   const approaches = pathApproaches(
     leads,
     [
-      ...new Set(
-        pathDecks.flatMap((r) => r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))),
-      ),
+      ...new Set([
+        ...pathDecks.flatMap((r) => r.pts.flatMap((v) => (v.id === undefined ? [] : [v.id]))),
+        ...[...bridgeEnds].filter((id) => nodeZ.has(id)),
+      ]),
       ...pierEnds,
     ],
     nodeZ,
