@@ -506,7 +506,8 @@ its durability its crashes have used up, from 0 (as new) to 1 (destroyed). Nothi
   blows up ([Explosions](#explosions)), and the handling's self-righting leaves it where it lies.
   Nobody can get in (`vehicleInReach`, so the HUD offers nothing); a player inside can still get
   out. A traffic car is abandoned the step it is destroyed: its driver gets out at the first free
-  door and flees for 4 s, as from a carjacking, and it stops being traffic, its handbrake on.
+  door and flees for 4 s, as from a carjacking (a wreck more than 250 m from the player has no driver
+  to flee), and it stops being traffic, its handbrake on.
   `Populate` removes a wreck once it is out of view (farther than `VIEW_REACH`, 90 m), whoever it
   belonged to, so wrecks never pile up; a parked car's wreck goes the same way, in `PopulateParked`,
   which keeps its spot empty ([Parked cars](#parked-cars)).

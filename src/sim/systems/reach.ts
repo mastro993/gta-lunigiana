@@ -55,7 +55,7 @@ export const playerPose = () =>
 /**
  * At the end of each step, once the player has moved: the people (the dead too) beyond `PEOPLE_BEYOND` and the animals beyond
  * the vehicles' reach go, so the next step reads no map where the host keeps it no longer. Only a jump of the player leaves
- * anyone there (and a traffic wreck 250 to 320 m out its driver, who goes at once).
+ * anyone there: a traffic wreck beyond `PEOPLE_BEYOND` gets no fleeing driver (`CrashDamage`).
  */
 export const LeaveBehind = Game.System(
   "Lunigiana/LeaveBehind",
