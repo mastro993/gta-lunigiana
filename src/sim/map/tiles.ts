@@ -419,3 +419,9 @@ export const eachTile = (
  * it): the listed tiles overlapping it, and for an unlisted one the listed tiles round it (`around`).
  */
 export const tilesOver = index.tilesOver
+
+/** The slots (`tileSlot`) of the tiles `tilesOver` names, in the same order: for a host that plans over many boxes and wants no key strings. */
+export const slotsOver = index.slotsOver
+
+/** The slot of tile (i, j) in the tables of the box of tiles round the listed ones, or -1 off it. */
+export const tileSlot = slotOf

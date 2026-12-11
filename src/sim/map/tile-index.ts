@@ -55,10 +55,10 @@ export const tileIndex = (
     Math.min(hi, Math.max(lo, Math.floor(m / n)))
 
   /**
-   * The keys of the tiles a lookup over the box reads, in key order (the host's residency checks use
-   * it): the listed tiles overlapping it, and for an unlisted one the listed tiles round it (`around`).
+   * The slots of the tiles a lookup over the box reads, in key order: the listed tiles overlapping
+   * it, and for an unlisted one the listed tiles round it (`around`).
    */
-  const tilesOver = (minX: number, minY: number, maxX: number, maxY: number): Array<string> => {
+  const slotsOver = (minX: number, minY: number, maxX: number, maxY: number): Array<number> => {
     const read: Array<number> = []
     const i0 = indexOf(minX / cell, range.i0, range.i1),
       i1 = indexOf(maxX / cell, range.i0, range.i1),
@@ -74,8 +74,25 @@ export const tileIndex = (
           read.push(...around[s]!)
         }
       }
-    return (notch ? [...new Set(read)].sort((a, b) => a - b) : read).map(keyOf)
+    return notch ? [...new Set(read)].sort((a, b) => a - b) : read
   }
 
-  return { range, across, slots, slotOf, iOf, jOf, listed, around, isListed, indexOf, tilesOver }
+  /** The keys of the tiles a lookup over the box reads, in key order (the host's residency checks use it): `slotsOver`' slots' keys. */
+  const tilesOver = (minX: number, minY: number, maxX: number, maxY: number): Array<string> =>
+    slotsOver(minX, minY, maxX, maxY).map(keyOf)
+
+  return {
+    range,
+    across,
+    slots,
+    slotOf,
+    iOf,
+    jOf,
+    listed,
+    around,
+    isListed,
+    indexOf,
+    slotsOver,
+    tilesOver,
+  }
 }

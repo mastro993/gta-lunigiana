@@ -333,15 +333,21 @@ const cellIndex = (
   r0: number,
 ) => {
   const cellCount = cols * rows
-  // Cell k's count at k + 1, then summed: where its list starts, then the fill's cursor.
-  const at = new Int32Array(cellCount + 1)
+  // Cell k's count at k + 1, then summed: where its list starts, then the fill's cursor. Each item's first and last cell column
+  // and its first and last cell row, kept for the fill.
+  const at = new Int32Array(cellCount + 1),
+    span = new Int32Array(4 * count)
   for (let i = 0; i < count; i++) {
     const k = 4 * i,
       cLo = Math.floor((boxes[k]! - ox) / cellSize) - c0,
       cHi = Math.floor((boxes[k + 2]! - ox) / cellSize) - c0,
+      rLo = Math.floor((boxes[k + 1]! - oy) / cellSize) - r0,
       rHi = Math.floor((boxes[k + 3]! - oy) / cellSize) - r0
-    for (let r = Math.floor((boxes[k + 1]! - oy) / cellSize) - r0; r <= rHi; r++)
-      for (let c = cLo; c <= cHi; c++) at[r * cols + c + 1]!++
+    span[k] = cLo
+    span[k + 1] = cHi
+    span[k + 2] = rLo
+    span[k + 3] = rHi
+    for (let r = rLo; r <= rHi; r++) for (let c = cLo; c <= cHi; c++) at[r * cols + c + 1]!++
   }
   const held = new Int32Array((cellCount + 31) >>> 5),
     before = new Int32Array(held.length)
@@ -369,11 +375,10 @@ const cellIndex = (
   const items = new Int32Array(at[cellCount]!)
   for (let i = 0; i < count; i++) {
     const k = 4 * i,
-      cLo = Math.floor((boxes[k]! - ox) / cellSize) - c0,
-      cHi = Math.floor((boxes[k + 2]! - ox) / cellSize) - c0,
-      rHi = Math.floor((boxes[k + 3]! - oy) / cellSize) - r0
-    for (let r = Math.floor((boxes[k + 1]! - oy) / cellSize) - r0; r <= rHi; r++)
-      for (let c = cLo; c <= cHi; c++) items[at[r * cols + c]!++] = i
+      cHi = span[k + 1]!,
+      rHi = span[k + 3]!
+    for (let r = span[k + 2]!; r <= rHi; r++)
+      for (let c = span[k]!; c <= cHi; c++) items[at[r * cols + c]!++] = i
   }
   return { held, before, starts, items }
 }

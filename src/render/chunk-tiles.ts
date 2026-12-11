@@ -13,7 +13,7 @@
 import { finished } from "../sim/map/format/sections.ts"
 import { MAP } from "../sim/map/index.ts"
 import { tileKey } from "../sim/map/kinds.ts"
-import { tilesOver } from "../sim/map/tiles.ts"
+import { slotsOver, tileSlot } from "../sim/map/tiles.ts"
 import { boundBox, CHUNKS, chunkRect } from "./chunks.ts"
 import { boxOver, type Piece } from "./geometry.ts"
 
@@ -104,13 +104,14 @@ export function* chunkTilesSteps(): Generator<void, ChunkTiles> {
     index = new Map(keys.map((key, t) => [key, t]))
   // Most chunks read the same few lists: one array per distinct list.
   const lists = new Map<string, ReadonlyArray<number>>()
-  const over = (minX: number, minY: number, maxX: number, maxY: number): ReadonlyArray<number> => {
-    const found = tilesOver(minX, minY, maxX, maxY)
-    const name = found.join(" ")
-    let list = lists.get(name)
-    if (list === undefined) lists.set(name, (list = found.map((key) => index.get(key)!)))
-    return list
-  }
+  const tileOfSlot = new Map(MAP.tiles.map(({ i, j }, t) => [tileSlot(i, j), t])),
+    over = (minX: number, minY: number, maxX: number, maxY: number): ReadonlyArray<number> => {
+      const found = slotsOver(minX, minY, maxX, maxY)
+      const name = found.join(" ")
+      let list = lists.get(name)
+      if (list === undefined) lists.set(name, (list = found.map((slot) => tileOfSlot.get(slot)!)))
+      return list
+    }
   const count = CHUNKS.x * CHUNKS.y,
     terrain: Array<ReadonlyArray<number>> = [],
     base: Array<ReadonlyArray<number>> = [],
