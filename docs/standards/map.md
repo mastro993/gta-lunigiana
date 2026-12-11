@@ -14,12 +14,14 @@ never compares a change's map with the map before it, so these runs are yours.
   src/sim/map/monzone/*.bin; do gunzip -c $f; done | shasum`). Keep the build before in your own
   worktree, not a folder other streams share (`mkdir -p .research/before && cp -R
   src/sim/map/monzone.bin src/sim/map/monzone .research/before/`, its map stamp
-  `monzone/stamp.json` with it): `pnpm map-diff .research/before/monzone.bin
+  `monzone/stamp.json` with it), before you change any map input: a build after that is stamped
+  dirty, or on a commit of yours. `pnpm map-diff .research/before/monzone.bin
   src/sim/map/monzone.bin` says what a change moved. Its first two lines are the two maps' stamps:
-  the before's names your base commit with no uncommitted change, or the diff also counts what
+  the before's names your base commit with inputs that match it, or the diff also counts what
   other commits moved (parts #19–#21 lost hours to such a before). When a change may move only
-  some categories, name them: `pnpm map-diff … --except trees` still prints the trees' differences but exits 0 only when nothing else differs (a reorder of the
-  walls or the trees counts as a difference: the physics resolves contacts in wall order). It
+  some categories, name them: `pnpm map-diff … --except trees` still prints the trees'
+  differences but exits 0 only when nothing else differs (a reorder of the walls or the trees
+  counts as a difference: the physics resolves contacts in wall order). It
   compares maps of any size: the flat lists (walls, trees, graph nodes and edges, traffic and walk
   sets) and the trees' ids on a spot go through a hash index in typed arrays
   (`src/tools/tuple-index.ts`), as a JS `Map` holds at most 2^24 = 16,777,216 entries, fewer than
@@ -111,10 +113,12 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
 
 1. Read the headroom line in the last map PR's body: `gh pr view <PR> --json body --jq .body`. It
    gives the build's peak, the start heap and the largest tile, each against its [scale
-   limit](#scale-limits).
+   limit](#scale-limits), and the phone profile's start-up numbers, each against its budget and
+   main's ([Start-up budgets](../architecture.md#start-up-budgets)).
 2. If a figure has under 10% headroom, file an engine issue. Under 10% is a peak over 2.7 GB, a
-   heap over 220 MB or a tile over 0.63 MB. Done when each figure has 10% headroom, or that issue's
-   PR has landed.
+   heap over 220 MB, a tile over 0.63 MB, or a phone number within 10% of a budget main holds. A
+   budget main already breaks has its own engine issue (#176). Done when each figure has 10%
+   headroom, or that issue's PR has landed.
 
 ### 1. Opening round
 
@@ -127,6 +131,12 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
    final ([Every map change](#every-map-change)). If a tool the part needs is missing, name the
    issue that adds it and ask before you build it. Done when the user has answered every question.
    The pin answer covers each `pnpm pin-raw` of the part.
+4. Keep the maps before the change, before step 2 changes any map input: `mkdir -p .research/before
+   && cp -R src/sim/map/monzone.bin src/sim/map/monzone src/sim/map/cesena.bin src/sim/map/cesena
+   test-maps .research/before/`. Every build after step 2.1 is stamped dirty or on the part's own
+   commits. Done when `.research/before/monzone/stamp.json` names the base commit and is not dirty.
+5. Shoot the before at each seam the issue draws, on the full map and at the issue's spots (step
+   7.3 says how).
 
 ### 2. Scope
 
@@ -156,9 +166,11 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
    survey maps the part's buildings: its mapped area drops every OSM building in it.
 5. Check each source's licence against [Data sources and requests](#data-sources-and-requests).
 6. If the part grows the region's box, redo steps 3.1 and 3.3 for each earlier part whose tiles the
-   grown box reaches. Then run its `pnpm fetch-lig` and `pnpm fetch-rt`, before the part's own
-   fetches. Never run `pnpm fetch-osm` for an earlier part. Its extract stays as pinned, and the new
-   part's extract holds the ground the box adds to its tiles (`partGround`).
+   grown box reaches. Step 3.3's `--write` keeps that part's manifest and appends only the tiles
+   the grown box needs, so leave the manifest as it is. Then run its `pnpm fetch-lig` and
+   `pnpm fetch-rt`, before the part's own fetches. Never run `pnpm fetch-osm` for an earlier part.
+   Its extract stays as pinned, and the new part's extract holds the ground the box adds to its
+   tiles (`partGround`).
 7. Fetch the part's inputs in this order: `pnpm fetch-lig <part>` when its tiles hold Liguria's
    ground, then `pnpm fetch-osm <part>`, then `pnpm fetch-rt <part>`. Without the first two,
    `fetch-rt` fills Liguria's cells and the sea from Emilia-Romagna's DTM, and nothing fails.
@@ -177,17 +189,13 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
 
 ### 5. Implement
 
-1. Keep the maps before the change: `mkdir -p .research/before && cp -R src/sim/map/monzone.bin
-   src/sim/map/monzone src/sim/map/cesena.bin src/sim/map/cesena test-maps .research/before/`.
-   Done when `.research/before/monzone/stamp.json` names the base commit with no uncommitted change.
-2. Shoot the before at each seam, on the full map and at the issue's spots (step 7.3 says how).
-3. Run `pnpm map` once per change. Build twice only for a change to ordering ([Every map
-   change](#every-map-change)).
-4. Run `pnpm test:map`. Fix each failure at its root cause by a rule for every feature alike, never
+1. Run `/usr/bin/time -l pnpm map` once per change: step 7.4 reads the peak of the last one. Build
+   twice only for a change to ordering ([Every map change](#every-map-change)).
+2. Run `pnpm test:map`. Fix each failure at its root cause by a rule for every feature alike, never
    by an exception for one feature or one part ([Map checks for a part](#map-checks-for-a-part)).
-5. Stop after three rounds of such fixes. Make each failure left a known limit: its check lists it
+3. Stop after three rounds of such fixes. Make each failure left a known limit: its check lists it
    by OSM id with its reason and asserts that it still fails.
-6. Run `pnpm map-diff .research/before/monzone.bin src/sim/map/monzone.bin`. Done when each move it
+4. Run `pnpm map-diff .research/before/monzone.bin src/sim/map/monzone.bin`. Done when each move it
    prints is one that [a part's own data makes](#map-checks-for-a-part), or a bug you have fixed.
 
 ### 6. Hand tables
@@ -204,16 +212,22 @@ request names only the project in its `User-Agent`, as `src/tools/net.ts` sends 
 
 ### 7. Verify
 
-1. Run `pnpm maps`. Compare each region the part leaves alone with its build before: `pnpm
-   map-diff .research/before/cesena.bin src/sim/map/cesena.bin`. Done when it exits 0, or each
-   move it prints comes from a rule fixed in step 5.4.
+1. Commit, then rebuild each map older than HEAD: `pnpm map --region cesena`, `pnpm map --region
+   lunigiana-l`, and `/usr/bin/time -l pnpm map` unless `src/sim/map/monzone/stamp.json` already
+   names HEAD and is not dirty (step 6's tables are map inputs). Compare each region the part
+   leaves alone with its build before: `pnpm map-diff .research/before/cesena.bin
+   src/sim/map/cesena.bin`. Done when it exits 0, or each move it prints comes from a rule fixed in
+   step 5.2.
 2. Run `pnpm check > .research/<part>/check.log 2>&1; echo $?`. Done when it prints 0.
-3. Shoot the after at the spots of step 5.2 with `pnpm playtest shots <url> .research/<part>/shots
+3. Shoot the after at the spots of step 1.5 with `pnpm playtest shots <url> .research/<part>/shots
    <name>:<x>,<y> … map` on the dev server, as [playtest.md](playtest.md) says.
-4. Measure the build's peak with `/usr/bin/time -l pnpm map`: its maximum resident set size.
-5. Measure the start with `pnpm playtest heap <url>` on a production build, three runs, and standing
-   in the part's towns too, with `--at x,y` and `gta` turned on in a copy of `main.ts`. Done when
-   the first frame is within 0.9 s and every figure is within its [scale limit](#scale-limits).
+4. Read the build's peak from the last Lunigiana build, steps 5.1 and 7.1 having run it under
+   `/usr/bin/time -l`: its maximum resident set size. Build again for it only if neither did.
+5. Measure the start on a production build (`pnpm build`, then `pnpm preview`), three runs of each:
+   `pnpm perf <url> --desktop`, and `pnpm perf <url>` on the phone profile. Measure the heap
+   standing in the part's towns too, with `pnpm perf <url> --desktop --at x,y` on the dev server.
+   Done when the desktop's first frame is within 0.9 s, every figure is within its [scale
+   limit](#scale-limits), and the phone breaks no budget main holds.
 6. If the part adds relief, check the far plane (`FAR` in `src/render/pipeline.ts`) and the shadow
    casters (`CASTERS` in `src/render/shadow-box.ts`) against it; no test checks them. Done when the
    deepest ground in view lies inside the far plane and step 7.3's shots show no clear colour past
