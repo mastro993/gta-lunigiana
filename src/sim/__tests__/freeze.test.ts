@@ -224,8 +224,8 @@ const endOf = (edge: number, forward: boolean) => (forward ? graph.edgeB(edge) :
  * A walker's way to be caught out by a jump, found by geometry: a parked spot far from where the other tests here play (the
  * residents of an edge are worked out once, on first use, so the edges it reads must not have been asked yet), and a walk node
  * 300 to 500 m from it (past `PEOPLE_BEYOND`, within `FROZEN_BEYOND`) where a way ahead that the walker weighs when it arrives
- * (`wayAhead` in route.ts: the edges within `WALK_AHEAD` m of path, each read within `EDGE_REACH` m of its midpoint) reads a tile
- * that is not over the spot's step reach.
+ * (`wayAhead` in route.ts: the last edge of each way, where it stops at `WALK_AHEAD` m of path or at a dead end, read within
+ * `EDGE_REACH` m of its midpoint) reads a tile that is not over the spot's step reach.
  */
 const findStranded = () => {
   const reads = (edge: number, node: number, held: ReadonlySet<string>) => {
@@ -233,23 +233,28 @@ const findStranded = () => {
       seen = new Set([edge])
     for (let i = 0; i < queue.length; i++) {
       const { edge: e, from, gone } = queue[i]!
-      const mid = midpointOf(e)
-      if (
-        tilesOver(
-          mid.x - EDGE_REACH,
-          mid.y - EDGE_REACH,
-          mid.x + EDGE_REACH,
-          mid.y + EDGE_REACH,
-        ).some((key) => !held.has(key))
-      )
-        return true
       const node = graph.edgeA(e) === from ? graph.edgeB(e) : graph.edgeA(e)
-      if (gone < WALK_AHEAD)
-        for (const next of graph.edgesAt(node))
-          if (isWalkEdge(next) && !seen.has(next)) {
-            seen.add(next)
-            queue.push({ edge: next, from: node, gone: gone + graph.edgeLength(next) })
-          }
+      const on =
+        gone < WALK_AHEAD
+          ? graph.edgesAt(node).filter((next) => isWalkEdge(next) && !seen.has(next))
+          : []
+      if (on.length === 0) {
+        // The last edge of a way, the one `wayAhead` reads the residents of.
+        const mid = midpointOf(e)
+        if (
+          tilesOver(
+            mid.x - EDGE_REACH,
+            mid.y - EDGE_REACH,
+            mid.x + EDGE_REACH,
+            mid.y + EDGE_REACH,
+          ).some((key) => !held.has(key))
+        )
+          return true
+      }
+      for (const next of on) {
+        seen.add(next)
+        queue.push({ edge: next, from: node, gone: gone + graph.edgeLength(next) })
+      }
     }
     return false
   }
@@ -278,10 +283,10 @@ const StepNow = Game.Inspector(
   ({ resources }) => resources.time.get().step,
 )
 
-// Regression: people left 250 to 500 m behind by a jump kept stepping, and a walker arriving at a node weighed the ways on
-// by the residents up to 300 m farther out, past the 600 m the host keeps in memory: "map tile i_j not loaded".
-test("a jump: a walker left 300 to 500 m behind, about to choose its next way, goes at once, so no tile past the step reach is read", () => {
-  const { spot, edge, forward, held } = findStranded()
+/** A walker 0.32 m short of the end of the lane `findStranded` found, alone with the player on it, the memos cold. */
+const strandedWalker = () => {
+  const stranded = findStranded(),
+    { edge, forward } = stranded
   const lane = laneOf(edge, forward)
   // 0.32 m short of the lane's end: it arrives (within 0.3 m, `alongRoute`) a few steps after the jump's own, as it picks up its pace.
   const at = {
@@ -297,6 +302,13 @@ test("a jump: a walker left 300 to 500 m behind, about to choose its next way, g
   const game = start([], [at, { peds: [walker] }], { alone: true })
   // Populate's half-second sweep (which would take a walker this far out, and spawns people round the player) is 30 steps off, and the memos are cold.
   assert.ok(game.runtime.inspect(StepNow) < 10)
+  return { ...stranded, at, game }
+}
+
+// Regression: people left 250 to 500 m behind by a jump kept stepping, and a walker arriving at a node weighed the ways on
+// by the residents up to 300 m farther out, past the 600 m the host keeps in memory: "map tile i_j not loaded".
+test("a jump: a walker left 300 to 500 m behind, about to choose its next way, goes at once, so no tile past the step reach is read", () => {
+  const { spot, edge, forward, held, game } = strandedWalker()
   // The host holds the target's square and the old place's tiles for the jump's step, and lets the old ones go after it.
   game.runtime.send(SetPlayer, spot)
   game.run(1)
@@ -313,6 +325,22 @@ test("a jump: a walker left 300 to 500 m behind, about to choose its next way, g
     setTileSource(tileFromDisk)
   }
   assert.equal(game.world().peds.length, 0, "left behind")
+})
+
+// The control of the test above: the same walker and world, the player jumping to within `PEOPLE_BEYOND` of it, all tiles kept,
+// so it stays and chooses its next way: it is the jump that takes the walker away there, and it is at that node that it turns.
+test("a jump: the same walker, left within PEOPLE_BEYOND, stays on its edge for the jump's step and turns onto another within 20 steps", () => {
+  const { edge, forward, at, spot, game } = strandedWalker()
+  const d = apart(at, spot),
+    near = { x: at.x + ((spot.x - at.x) * 60) / d, y: at.y + ((spot.y - at.y) * 60) / d, angle: 0 }
+  assert.ok(inPlay(near.x, near.y) && apart(near, at) <= PEOPLE_BEYOND)
+  const routeOf = () => game.world().peds[0]?.route
+  game.runtime.send(SetPlayer, near)
+  game.run(1)
+  assert.equal(routeOf()?.edge, edge, "on its edge after the jump's step")
+  assert.equal(routeOf()?.forward, forward)
+  game.run(20)
+  assert.ok(routeOf() !== undefined && routeOf()!.edge !== edge, "turned onto another edge")
 })
 
 // Regression: the braking cone took in what stood near the far side of the circle the wheels steer, a few metres "ahead" across
