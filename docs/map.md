@@ -7246,25 +7246,32 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
 - `src/tools/__tests__/playtest-drive.map-test.ts`: the playtest bot's default drive
   (`defaultRoute`, below), chained from the whole map's roads, runs from within 600 m of the start
   to within 500 m of Vinca, across the x = 0, y = 0, y = −2000 and x = 2000 seams.
-- `src/sim/map/__tests__/zum-zeri.map-test.ts` (issue #26, 5 tests; a map without the Zeri's part
-  fails them): the Zum Zeri ski area's pistes, lifts and snow, on the build `ac0181ac3349ed51`.
-  There are 17 `piste` polygons near (−30600, 25000) from the 13 downhill ways (the check asks for
-  17 or more); every id of `PISTE_WIDTHS` is a downhill way of `data/raw/osm/zeri.osm.gz` (the test
-  reads the part's extract and fails when it is missing: red with the file moved away); 4,710
-  cells 4 m apart and 3 m inside a polygon are all `piste` cover (over 98 %, the check demands
-  more than 4,500 cells), with no wood cell and no tree among the 138,778 of the two tiles round
-  the spot, at heights of 1,354.5 to 1,585.9 m, and the same two tiles hold the same polygons at a
-  1,500 m reach (9 tiles); the chair lift has 12 points, the platter 18 and the carpet 2 (stations
-  true), the chair lift's and platter's both false; and the snow criterion: a new game on 15
-  January 2027 at 07:00 UTC (`initialWeather`, `snowCoverAt`) has its snow line at 951.8 m and
-  99.4 % of those cells white (the check demands over 98 %), 15 July 2027 has the line at 6,000 m
-  and none, and the default start (`DEFAULT_START`, 22 October) none either, asserted since
-  Comano's rule did not ([weather.md](weather.md#the-seasons-snow-line)).
+- `src/sim/map/__tests__/zum-zeri.map-test.ts` (issue #26, 6 tests; a map without the Zeri's part
+  fails them): the Zum Zeri ski area's pistes, lifts, corridors and snow, on the build
+  `87ddc96296e05acf` (2026-12-11). There are 24 `piste` polygons near (−30600, 25000) from the 13
+  downhill ways (the check asks for 22 or more); every id of `PISTE_WIDTHS` is a downhill way of
+  `data/raw/osm/zeri.osm.gz`, and each node `PISTE_LEGS` names is on its way, the first before the
+  second (the test reads the part's extract and fails when it is missing: red with the file moved
+  away); 5,339 cells 4 m apart and 3 m inside a polygon are all `piste` cover (the check demands
+  over 98 % of them and more than 5,000 cells), with no wood cell and no tree among the 138,749 of
+  the two tiles round the spot, at heights of 1,354.5 to 1,587.0 m, and the same two tiles hold the
+  same polygons at a 1,500 m reach (9 tiles); the chair lift has 12 points, the platter 18 and the
+  carpet 2, the chair lift's stations both false and the platter's and the carpet's [true, true];
+  the corridor under each lift (`LIFT_CUT_WIDTHS`, 13 m under the ropeway, 6 m under the tow and
+  the carpet): every 4 m cell centre within its half width less 0.1 m of the line, 674 cells under
+  the chair lift, 234 under the platter and 25 under the carpet, is no wood, and none of the
+  138,749 trees stands within 1.5 m inside its edge (the trees' masks are 2 m pixels); and the snow
+  criterion: a new game on 15 January 2027 at 07:00 UTC (`initialWeather`, `snowCoverAt`) has its
+  snow line at 951.8 m and 99.6 % of those cells white (the check demands over 98 %), 15 July 2027
+  has the line at 6,000 m and none, and the default start (`DEFAULT_START`, 22 October) none
+  either, asserted since Comano's rule did not
+  ([weather.md](weather.md#the-seasons-snow-line)).
   `src/render/__tests__/lifts.map-test.ts` reads the least height of any rope over the ground
   under it (`ropeClearance`, above) on the shipped map and demands 2 m: 3.26 m on the Fabei chair
   lift and 2.75 m on the Cippo 15 platter; a synthetic span over a rise in the Monzone valley
-  (`[-700, 100, -700, 250]`, its ends at station height) reads −43.9 m in `lifts.test.ts`, which
-  also says that the shipped map has one lift piece for each of its three lifts, no more.
+  (`[-700, 100, -700, 250]`, its ends at station height) reads −43.9 m in `lifts.test.ts`, and
+  `lifts.map-test.ts` also says that the shipped map has one lift piece for each of its three
+  lifts, no more.
 - `src/sim/map/__tests__/zeri-seams.map-test.ts` (issue #26): the part's three seams, x −24700, y
   26000 and x −28800, as the Known limits describe them ([Known data
   limitations](#known-data-limitations)), with the chain helpers the Cisa's seams checks share

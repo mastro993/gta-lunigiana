@@ -17,10 +17,11 @@ import { isResident, provideTile, tilesOver, tileTrees, tileVectors } from "../t
 
 // Map checks (pnpm test:map) of issue #26's acceptance "The Zum Zeri pistes are a piste area and the
 // lifts are drawn": the ski area round the Passo dei Due Santi, found by geometry from (-30600, 25000)
-// (the middle of the pistes, 2026-12-10). The thresholds are the build of 2026-12-10's numbers (the
-// zeri part, Lunigiana ac0181ac3349ed51), kept a little under them: 17 polygons from the 13 downhill
-// ways, 4710 cells 3 m inside them (all `piste` cover, no wood, no tree of 138,778 in the two tiles),
-// 99.4 % of them white on 15 January (snow line 952 m, the cells at 1355 to 1586 m).
+// (the middle of the pistes, 2026-12-10). The thresholds are the numbers of the build of 2026-12-11
+// (Lunigiana 87ddc96296e05acf: the zeri part, the lifts' corridors, 49049390's three stretches),
+// kept a little under them: 24 polygons from the 13 downhill ways, 5339 cells 3 m inside them (all
+// `piste` cover, no wood, no tree of 138,749 in the two tiles), 99.6 % of them white on 15 January
+// (snow line 952 m, the cells at 1354.5 to 1587.0 m).
 const SPOT = { x: -30600, y: 25000 },
   REACH = 700
 const keys = tilesOver(SPOT.x - REACH, SPOT.y - REACH, SPOT.x + REACH, SPOT.y + REACH)
@@ -65,8 +66,8 @@ const cells = (rings: ReadonlyArray<ReadonlyArray<number>>) => {
   return out
 }
 
-test("Zum Zeri: every downhill piste is a piste area (13 ways in OSM make 17 polygons)", () => {
-  assert.ok(pistes().length >= 17, `${pistes().length} piste areas`)
+test("Zum Zeri: every downhill piste is a piste area (13 ways in OSM make 24 polygons)", () => {
+  assert.ok(pistes().length >= 22, `${pistes().length} piste areas`)
 })
 
 test("Zum Zeri: the table's piste ids are downhill ways of the part's OSM extract", () => {
@@ -89,7 +90,7 @@ test("Zum Zeri: the table's piste ids are downhill ways of the part's OSM extrac
 test("Zum Zeri: no wood grows on a piste, in the cover or as a tree", () => {
   const rings = pistes(),
     inside = cells(rings)
-  assert.ok(inside.length > 4500, `${inside.length} cells`)
+  assert.ok(inside.length > 5000, `${inside.length} cells`)
   const covers = inside.map(([x, y]) => coverAt(x, y))
   assert.equal(covers.filter((c) => isWood(c)).length, 0, "no wood cell")
   assert.ok(

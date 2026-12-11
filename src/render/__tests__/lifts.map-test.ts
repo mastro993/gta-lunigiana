@@ -11,7 +11,7 @@ const CLEAR = 2
 
 // Map check (pnpm test:map) of issue #26's acceptance "the lifts are drawn": no rope of any lift of
 // the map dips under the ground between two masts (a crest between them would clip it), and none
-// hangs lower than a walker's head. On the build of 2026-12-10 (Lunigiana ac0181ac3349ed51) the
+// hangs lower than a walker's head. On the build of 2026-12-11 (Lunigiana 87ddc96296e05acf) the
 // Zum Zeri lifts' ropes hang 3.26 m (chair lift Fabei 49049396) and 2.75 m (platter Cippo 15
 // 49049395) over the ground at the least, every metre of each span sampled.
 test("every lift's ropes clear the ground between their masts", () => {
