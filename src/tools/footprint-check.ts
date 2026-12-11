@@ -6,9 +6,10 @@
 //   an edge is cut wherever another part's play area starts or stops beside it, and a piece whose
 //   outer side lies in another part's play area (its mask, or its rectangles without one) is a
 //   seam with that part: listed, never a finding.
-// - One Overpass query over the box round the part's rectangles + 1 km: place nodes, building
-//   centres and highway ways with their geometry. The answer is kept in
-//   .research/<part>/footprint-osm.json and queried again only with --refresh or when its box no
+// - OSM over the box round the part's rectangles + 1 km (`osmOver`: the pinned extracts in
+//   data/raw/osm where they cover it, the OSM API's /map for the rest; no Overpass): place nodes,
+//   building centres and highway ways with their geometry (`footprintElements`). They are kept in
+//   .research/<part>/footprint-osm.json and read again only with --refresh or when its box no
 //   longer holds the part's box + 500 m.
 // - Findings, against the edges that are not seams: places within 300 m of an edge (either side);
 //   clusters of 5+ buildings chained at 50 m with a member within 300 m of one; roads that leave
@@ -30,21 +31,17 @@ import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 
 import {
-  DRIVEN,
   type OsmCache,
-  type OsmElement,
-  WALKED,
+  footprintElements,
   footprintReport,
   reportLines,
 } from "./footprint-report.ts"
-import { fromLocal } from "./geometry.ts"
-import { overpass } from "./net.ts"
+import { bboxOf, osmOver } from "./osm-box.ts"
 import { PARTS, type Part, type Rect, partOf, rectsBox } from "./region.ts"
 
-/** The Overpass box: the part's box + QUERY_PAD m, queried again once it no longer holds + KEEP_PAD. */
+/** The box OSM is read over: the part's box + QUERY_PAD m, read again once it no longer holds + KEEP_PAD. */
 const QUERY_PAD = 1000
 const KEEP_PAD = 500
-const PLACES = "^(city|town|village|hamlet|isolated_dwelling|locality)$"
 
 const holds = (outer: Rect, inner: Rect) =>
   outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3]
@@ -62,21 +59,8 @@ const readOsm = async (part: Part, path: string, refresh: boolean): Promise<OsmC
     if (holds(cached.box, need)) return cached
   }
   const box = padded(rectsBox(part.rects), QUERY_PAD)
-  const [s, w] = fromLocal(box[0], box[1]),
-    [n, e] = fromLocal(box[2], box[3])
-  const bb = `(${[s, w, n, e].map((v) => v.toFixed(6)).join(",")})`
-  const query = [
-    "[out:json][timeout:180];",
-    `node["place"~"${PLACES}"]${bb};`,
-    "out;",
-    `(way["building"]${bb};relation["building"]${bb};);`,
-    "out ids center;",
-    `way["highway"~"^(${DRIVEN}|${WALKED})$"]["area"!="yes"]${bb};`,
-    "out tags geom;",
-  ].join("")
-  console.log(`${part.key}: querying Overpass over ${bb}`)
-  const { elements } = JSON.parse(await overpass(query)) as { elements: Array<OsmElement> }
-  const cache: OsmCache = { box, elements }
+  console.log(`${part.key}: reading OSM over local ${box.join(",")}`)
+  const cache: OsmCache = { box, elements: footprintElements(await osmOver(bboxOf(box))) }
   writeFileSync(path, `${JSON.stringify(cache)}\n`)
   return cache
 }

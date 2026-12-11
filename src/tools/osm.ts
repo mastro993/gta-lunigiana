@@ -65,7 +65,8 @@ const tagsOf = (body: string): Tags => {
   return t
 }
 
-const parseOsm = (xml: string): Osm => {
+/** Parses OSM API 0.6 XML: a `/map` or `/relation/<id>/full` answer, or a file fetch-osm wrote. */
+export const parseOsm = (xml: string): Osm => {
   const osm: Osm = { nodes: new Map(), ways: new Map(), relations: new Map() }
   for (const m of xml.matchAll(/<(node|way|relation)\s([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g)) {
     const a = attrs(m[2]!)

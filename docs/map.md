@@ -5510,9 +5510,8 @@ byte for byte (`withoutSurveyors`, on a dummy name), keeps the records whose box
 included (`meetingBox`), and keeps `insidePoints` inside a wedge, a footprint with a hole and one
 under 100 m tall; `dtm-mosaic.test.ts` pins `lucido`'s crop to the formula `fetch-rt` used before
 parts and reads a synthetic grid; `net.test.ts` serves a local HTTP server to check the
-`User-Agent`, the immediate 4xx and `overpass` moving on from a 504 or an answer with a top-level
-remark (a server timeout) but not from a tag named `remark`, and `net.long-test.ts` (`pnpm
-test:long`) the retry of a 5xx after 2 s; `manifest.test.ts` pins `lucido`'s sheets, LiDAR tiles
+`User-Agent` and the immediate 4xx, and `net.long-test.ts` (`pnpm test:long`) the retry of a 5xx
+after 2 s; `manifest.test.ts` pins `lucido`'s sheets, LiDAR tiles
 (2010's before 2012's), 10 m DTM, surface-model elements and sheets of 2009, with no CTR 1:10 000
 or DBT, and reads a manifest
 written before the newer lists as listing none of them, and refuses one listing Minucciano's two
@@ -5580,7 +5579,13 @@ mask, an edge cut where a neighbour's mask stops), clusters, a road that leaves 
 across a mask's slanted edge too, one out through a seam that never leaves, one that runs off the
 query box (unresolved) and a mistyped flag; `footprint-report.test.ts` lucido's report and two
 unmasked parts' as they were before masks were judged, a road out and back through a neighbour,
-and a masked part's findings on its slanted edge; `fetch-osm.test.ts` the split on HTTP 400 with a
+a masked part's findings on its slanted edge, and the elements it reads from OSM
+(`footprintElements`: the places, building centres, and driven and walked highways the Overpass
+query selected, not a square, an area or a proposed road); `osm-box.test.ts` the scoping tools'
+OSM reader on fixtures, with a fake `/map`: the `/map` boxes of an extract's lock source, nothing
+asked inside a pinned extract's boxes (nor for an edge within 0.1 m of one), only the rest asked
+and merged, the whole box with no extract, the relations meeting the box by a member way or node
+with their held member ways when asked, and `wholeRelations` asking only for an incomplete one; `fetch-osm.test.ts` the split on HTTP 400 with a
 fake server, the part its arguments name (`partToFetch`: a Lunigiana part, Cesena's one part, a
 missing or unknown key), the refusal of a test region's part (before any request) but the coast's,
 the boxes it asks for (`partBoxes`: each rectangle of a part's tiles cut to
@@ -5733,10 +5738,22 @@ write their scratch in `.research/<part>/` (gitignored), `ortho` in `.research/o
 a file, `playtest` in the folder it is given; every request names only the project in its
 `User-Agent` (`net.ts`), and the tools print paths relative to the repository.
 
+`footprint-check` and `coverage` read OSM without Overpass, which was down at the start of six of
+the eight parts #19–#26 (up to 45 min each): `osmOver` (`osm-box.ts`) reads the pinned extracts in
+`data/raw/osm` whose `/map` boxes, as the lock's sources record them, meet the box, and asks the
+OSM API's `/map` (`fetch-osm`'s `askMap`, split on a 400 by `fetchSplit`) only for the pieces of
+the box they leave, one after another, so a part beside built ones asks little and a built part
+nothing (Comano's box + 1 km, none; Bagnone's, three pieces of 4.75 km² in 6 s). It keeps what an
+Overpass bbox query selects: the nodes in the box, the ways with a node in it, whole, and the
+relations with a member node or way there; `wholeRelations` asks `/relation/<id>/full` for a
+relation that lacks a member way or one of its nodes.
+
 - **`pnpm footprint-check <part> [--refresh]`** (`footprint-check.ts`, the report in
-  `footprint-report.ts`, geometry in `footprint.ts`) checks what the part's edges cut through: one
-  Overpass query over the box round the part's rectangles + 1 km (place nodes, building centres,
-  highway ways; cached in `footprint-osm.json`). It judges the part's play area, its mask where it
+  `footprint-report.ts`, geometry in `footprint.ts`) checks what the part's edges cut through: OSM
+  over the box round the part's rectangles + 1 km (`osmOver`; place nodes, building centres,
+  highway ways, `footprintElements`; cached in `footprint-osm.json`, read again with `--refresh` or
+  once its box no longer holds the part's box + 500 m). On Comano it found the same elements, to
+  6 mm in a building's centre, and the same findings as Overpass (2026-12-11). It judges the part's play area, its mask where it
   has one, else its rectangles' union, cut into straight edges named by the way they face out:
   `E x=4900 y -6100..3900` along a vertical or horizontal line, and on a mask's slanted edge the
   nearest compass point, the bearing and the ends, `NE 53° 800,2000..2000,400`. An edge is cut
@@ -5803,7 +5820,8 @@ a file, `playtest` in the folder it is given; every request names only the proje
   written by hand, from the provinces the holes lie in (the 10 m DTMs have no index layer); Emilia's
   side of a hole takes Regione Emilia-Romagna's DTM 5x5 in `fetch-rt`'s chain, as #10 settled.
 - **`pnpm coverage <part> [--refresh]`** (`coverage.ts`, raster in `coverage-grid.ts`) tallies, per
-  comune (OSM `admin_level=8` boundaries), the part's play area (its mask, or else its rectangles)
+  comune (OSM `admin_level=8` boundaries meeting the part's box, `osmOver`, each whole), the part's
+  play area (its mask, or else its rectangles)
   mapped by the manifest's 2019 sheets, by each LiDAR lot (the index footprints in manifest order,
   first wins) and by no LiDAR, and, once `fetch-rt` has written the part's terrain under every cell
   of its play area, by each source the chain took past the LiDAR (surface model, 10 m DTM, Liguria's
@@ -5812,10 +5830,16 @@ a file, `playtest` in the folder it is given; every request names only the proje
   for a test region with terrain of its own from its `dtm-src.bin`. Every part's LiDAR counts in
   `PARTS` order, so an earlier part's tiles count first where they overlap. A source the chain gains
   fails the typecheck until it has a column, and `fillLayer` throws on one it does not know. It
-  tallies the UCS 2019 woods (311–313, 324) against OSM's forest too, on 10 m cells counted when
-  their centre lies in the play area; the UCS stops at Liguria's border, and the tally reads none of
-  Liguria's land use. It stops when the manifest holds no picks yet. It prints the markdown table
-  for the PR and writes `coverage.md` and `coverage.png`.
+  tallies the UCS 2019 woods (311–313, 324) against OSM's forest too (`landuse=forest` and
+  `natural=wood` over the same box, each multipolygon whole), on 10 m cells counted when their
+  centre lies in the play area; the UCS stops at Liguria's border, and the tally reads none of
+  Liguria's land use. It caches the comuni and the forest, in local metres, in `coverage-osm.json`
+  and the UCS answer in `ucs.gml`, and asks again with `--refresh`. It stops when the manifest holds
+  no picks yet. It prints the markdown table for the PR and writes `coverage.md` and
+  `coverage.png`. On Comano (2026-12-11) it read the box from the pinned extracts and asked only for
+  four of its six comuni whole, in 2 s, and gave the totals [Known data
+  limitations](#known-data-limitations) records (80.70 km², 36.06 without LiDAR, 34.16 of them the
+  10 m DTM's).
 - **`pnpm ortho <x0>,<y0>,<x1>,<y1> [layer] [out.svg] [--px <m>] [--refresh]`** (`ortho.ts`,
   `ortho-wms.ts`) draws a Regione Toscana orthophoto crop (WMS GetMap in EPSG:4326, which maps
   linearly onto the local frame; 0.5 m a pixel by default, tiled past 4096 px) with the built map's

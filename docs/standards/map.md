@@ -79,8 +79,9 @@ never compares a change's map with the map before it, so these runs are yours.
   Where two of a source's own statements name different licences (the CTR 1:2000's archive says CC
   BY 4.0, the cartoteca's GetFeatureInfo CC BY 3.0 IT), record both and credit the one its archive
   ships: the dataset's own licence file is what it is released under.
-- **Overpass** is often overloaded: the pipeline uses the OSM API's `/map` tiles, and the
-  kumi.systems mirror serves one-off queries.
+- **Overpass** is often overloaded: the pipeline and the scoping tools (`footprint-check`,
+  `coverage`, through `osm-box.ts`) read the pinned extracts and the OSM API's `/map` boxes, one
+  request at a time, and the kumi.systems mirror serves only a one-off query by hand.
 
 ## New map part or biome
 

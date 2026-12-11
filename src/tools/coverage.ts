@@ -3,7 +3,9 @@
 // (pnpm coverage <part>). Needs .research/<part>/index.json (`rt-index`) and the part's manifest,
 // data/parts/<part>.json, with its picks (`pick-sheets`, `pick-lidar`): it throws without them, and
 // on a mistyped flag. The rows are the comuni, OSM boundary=administrative admin_level=8
-// relations meeting the part's box (one Overpass query); the columns:
+// relations meeting the part's box (`osmOver`: the pinned extracts in data/raw/osm where they cover
+// the box, the OSM API's /map for the rest, each comune whole from /relation/<id>/full); the
+// columns:
 // - CTR 2019: the AZR mapped areas of the manifest's sheets (the archives `fetch-rt` caches);
 // - LiDAR <lot>: the tiles in fetch-rt's order (every earlier part's manifest's, then the part's), on
 //   the index's footprints; a cell takes the lot of the first tile holding it, as `fetch-rt`'s
@@ -14,11 +16,13 @@
 //   Lunigiana part the files of its tiles (data/raw/rt/dtm/<i>_<j>.bin, `tileSource`), for a test
 //   region with terrain of its own its mosaic (`dtm-src.bin`);
 // - forest: the UCS 2019 woods (311–313, 324; WFS, box + 500 m), OSM forest (landuse=forest,
-//   natural=wood; Overpass), and the share of the woods OSM also marks as forest.
+//   natural=wood, over the same box, each multipolygon whole), and the share of the woods OSM also
+//   marks as forest.
 // Measured on 10 m cells, a cell counted when its centre lies in the play area (the part's mask, or
 // else its rectangles). Prints the table and the picture's legend; writes .research/<part>/coverage.md
-// and coverage.png. The Overpass and WFS answers are cached in .research/<part>/ (comuni.osm,
-// forest.osm, ucs.gml), each once it reads as complete; --refresh asks again.
+// and coverage.png. The comuni and OSM's forest, in local metres, and the WFS answer are cached in
+// .research/<part>/ (coverage-osm.json, ucs.gml), each once it reads as complete; --refresh asks
+// again.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
@@ -43,8 +47,9 @@ import { loadDtm } from "./dtm.ts"
 import { NONE } from "./fill-chain.ts"
 import { fromLocal, gaussBoagaBox, toLocal } from "./geometry.ts"
 import { type Manifest, readManifest } from "./manifest.ts"
-import { getText, overpass, pool } from "./net.ts"
-import { type Osm, assembleRings, readOsm } from "./osm.ts"
+import { getText, pool } from "./net.ts"
+import { bboxOf, osmOver, wholeRelations } from "./osm-box.ts"
+import { type Osm, assembleRings } from "./osm.ts"
 import { earlierParts } from "./pick-lidar.ts"
 import { encodePngRgb } from "./png.ts"
 import { type Part, dtmDir, partOf, rectsBox, regionOfPart } from "./region.ts"
@@ -85,6 +90,8 @@ export const osmPolygon = (osm: Osm, rel: Parameters<typeof assembleRings>[1]): 
 
 const isForest = (tags: Readonly<Record<string, string>>): boolean =>
   tags.landuse === "forest" || tags.natural === "wood"
+const isComune = (tags: Readonly<Record<string, string>>): boolean =>
+  tags.boundary === "administrative" && tags.admin_level === "8"
 
 /** OSM forest: closed ways and multipolygon relations tagged landuse=forest or natural=wood. */
 export const forestPolygons = (osm: Osm): Array<Polygon> => [
@@ -96,10 +103,16 @@ export const forestPolygons = (osm: Osm): Array<Polygon> => [
     .map((r) => osmPolygon(osm, r)),
 ]
 
+/** A comune: its name and rings. */
+interface Comune {
+  readonly name: string
+  readonly polygon: Polygon
+}
+
 /** The comuni: admin_level 8 boundary relations, by relation id, each its name and rings. */
-const comuniOf = (osm: Osm): Array<{ readonly name: string; readonly polygon: Polygon }> =>
+const comuniOf = (osm: Osm): Array<Comune> =>
   [...osm.relations.values()]
-    .filter((r) => r.tags.boundary === "administrative" && r.tags.admin_level === "8")
+    .filter((r) => isComune(r.tags))
     .toSorted((a, b) => Number(a.id) - Number(b.id))
     .map((r) => ({ name: r.tags.name ?? `relation ${r.id}`, polygon: osmPolygon(osm, r) }))
 
@@ -160,12 +173,23 @@ export const checkPicks = (key: string, manifest: Manifest): Manifest => {
   return manifest
 }
 
-/** The part's box as an Overpass bbox, south,west,north,east (local axes run along lat and lon). */
-const overpassBox = (part: Part): string => {
-  const [x0, y0, x1, y1] = rectsBox(part.rects)
-  const [s, w] = fromLocal(x0, y0),
-    [n, e] = fromLocal(x1, y1)
-  return [s, w, n, e].map((v) => v.toFixed(6)).join(",")
+/**
+ * The comuni and OSM's forest over `part`'s box, in local metres: what `osmOver` reads there, with
+ * each relation's member ways it holds, and each comune and forest multipolygon among them made
+ * whole (`wholeRelations`), as Overpass's recursion down gave them.
+ */
+const areasOver = async (
+  part: Part,
+): Promise<{ readonly comuni: Array<Comune>; readonly forest: Array<Polygon> }> => {
+  const osm = await osmOver(bboxOf(rectsBox(part.rects)), { members: true })
+  const areas = [...osm.relations.values()].filter(
+    (r) => isComune(r.tags) || (isForest(r.tags) && r.tags.type === "multipolygon"),
+  )
+  const whole = await wholeRelations(
+    osm,
+    areas.map((r) => r.id),
+  )
+  return { comuni: comuniOf(whole), forest: forestPolygons(whole) }
 }
 
 /** The mapped area (AZR) of each 2019 CTR sheet, EPSG:6707, as local polygons. */
@@ -247,20 +271,17 @@ const main = async (): Promise<void> => {
   const tiles = mosaicTiles(part, footprints, (p) => readManifest(p.key))
   const lots = [...new Set(tiles.map((t) => t.lot))]
 
-  const bbox = overpassBox(part)
-  const comuniQuery = `[out:xml][timeout:180];relation["boundary"="administrative"]["admin_level"="8"](${bbox});(._;>;);out body qt;`
-  const forestQuery = `[out:xml][timeout:180];(way["landuse"="forest"](${bbox});way["natural"="wood"](${bbox});relation["landuse"="forest"](${bbox});relation["natural"="wood"](${bbox}););(._;>;);out body qt;`
-  const comuniPath = join(dir, "comuni.osm"),
-    forestPath = join(dir, "forest.osm")
-  await cached(comuniPath, refresh, () => overpass(comuniQuery))
-  await cached(forestPath, refresh, () => overpass(forestQuery))
+  const { comuni, forest } = JSON.parse(
+    await cached(join(dir, "coverage-osm.json"), refresh, async () =>
+      JSON.stringify(await areasOver(part)),
+    ),
+  ) as Awaited<ReturnType<typeof areasOver>>
   const ucs = await readUcs(
     join(dir, "ucs.gml"),
     refresh,
     wfsUrl(UCS.map, UCS.layer, gaussBoagaBox(part.rects, UCS.pad)),
   )
 
-  const comuni = comuniOf(readOsm(comuniPath))
   const woods = ucs.flatMap(({ attrs, polygons }) =>
     WOODS.has(attrs.ucs2019 ?? "") ? polygons.map(gbPolygon) : [],
   )
@@ -298,7 +319,7 @@ const main = async (): Promise<void> => {
       tiles.map((t) => ({ value: lots.indexOf(t.lot) + 1, polygons: t.polygons.map(gbPolygon) })),
     ),
     ucs: mask(grid, woods),
-    osm: mask(grid, forestPolygons(readOsm(forestPath))),
+    osm: mask(grid, forest),
     ...(fill === undefined ? {} : { fill }),
   }
   const rows = tally(

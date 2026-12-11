@@ -1,4 +1,4 @@
-// Synthetic Overpass answers in the shape footprint-check caches (`OsmCache`), laid out in local
+// Synthetic OSM elements in the shape footprint-check caches (`OsmCache`), laid out in local
 // metres so a test reads where each place, building and road lies: round lucido (region.ts's
 // part), and round the parts made here, two rectangles side by side and a masked part.
 
@@ -31,7 +31,7 @@ export const road = (
   pts: ReadonlyArray<P>,
   tags: Readonly<Record<string, string>> = {},
 ): OsmElement => ({ type: "way", id, geometry: pts.map(latLon), tags: { highway, ...tags } })
-/** The box footprint-check asks Overpass for: the rectangles' box + 1 km. */
+/** The box footprint-check reads OSM over: the rectangles' box + 1 km. */
 export const queried = ([x0, y0, x1, y1]: Rect): Rect => [
   x0 - 1000,
   y0 - 1000,
