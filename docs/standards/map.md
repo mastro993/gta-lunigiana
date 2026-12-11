@@ -82,7 +82,7 @@ Follow issue #3 (the extent, the order of parts and the runbook), plus the check
 acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 
 - The runbook's tools are in `src/tools` and `package.json` ([Adding a
-  part](../map.md#adding-a-part)): `footprint-check`, `rt-index`, `pick-sheets`, `pick-lidar`,
+  part](../map-parts.md#adding-a-part)): `footprint-check`, `rt-index`, `pick-sheets`, `pick-lidar`,
   `coverage`, `ortho`, `playtest.ts` and `map-diff`. `region.ts` holds the regions (Lunigiana,
   Cesena), their parts' rectangles and the comment on how each mask was drawn (`checkMask` throws on
   a bad one), `part-masks.ts` the mask rings themselves (`<KEY>_MASK`, one export a masked part:
@@ -107,7 +107,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
 - The pick tools only print by default: run `--write` to change a manifest on purpose, then
   `pnpm fetch-rt <part>`, `pnpm map`, and `pnpm map-diff` against the map before; `pnpm pin-raw`
   then pins the part's new inputs. A part's older surveys (`ctr2009`, `ctr10k`, `dbt2k`) go into
-  its manifest by hand from `rt-index`'s lists ([Adding a part](../map.md#adding-a-part)); list a
+  its manifest by hand from `rt-index`'s lists ([Adding a part](../map-parts.md#adding-a-part)); list a
   CTR 1:10 000 section only where no finer survey maps the part's buildings, since its mapped area
   drops every OSM building in it.
 - A part's OSM extract (`pnpm fetch-osm <part>`) holds the ground of its tiles and the ground its
@@ -316,7 +316,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   tiles' `zmin` and `zmax`, the walls near the old edge, the buildings, areas and farms across it,
   and the residents of the walk edges near it: on the 3x, 13 of lucido's, their midpoints up to
   54.5 m in, 7 of them crossing `PEOPLED`) is in [What growing a region
-  changes](../map.md#what-growing-a-region-changes).
+  changes](../map-parts.md#what-growing-a-region-changes).
 - A part's own data moves more, near it, since roads, rail and rivers are carved and fitted whole:
   the place and the catchments; terrain nodes within a few hundred metres of the seams, and along a
   line the seams no longer cut only where its refitted z moves (the line made whole is profiled
@@ -331,7 +331,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (`rail-runouts.ts`, which writes no node in play: Fosdinovo's box gave Rometta's terminal, on
   Fivizzano's west edge, ground past it, and its run-out moved 1,055 nodes there, up to 8.5 m); and
   trees in the strip along the old box edges. [What growing a region
-  changes](../map.md#what-growing-a-region-changes) counts each for each part (Fivizzano moved 9,422
+  changes](../map-parts.md#what-growing-a-region-changes) counts each for each part (Fivizzano moved 9,422
   of lucido's 4,879,451 terrain nodes, up to 12.3 m, all north of y 0, on #17's build, which cored
   each road chain at its widest piece; Fosdinovo 869 of them, up to 13.3 m, all in x −2900…−2368:
   471 within 300 m of its west edge and 398, up to 2.5 m, along Via San Rocco and via Botteghino by
@@ -355,7 +355,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   farther than 3.2 km), with 841 land-cover cells: the A12 it makes whole and the roads it makes
   whole across y −6100 and x −11500, the Parmignola's width and the plain canals', and the A15 under
   the A12's deck 84164887 refitted at Sarzana's junction ([What growing a region
-  changes](../map.md#coast-issue-21) counts each); with Pontremoli's part in, the coast moves 6,847
+  changes](../map-parts.md#coast-issue-21) counts each); with Pontremoli's part in, the coast moves 6,847
   of the 56,335,263 nodes of the other parts' play area, up to 7.8 m and 0.51 m RMS, 3,533 in
   Fosdinovo's part, 3,312 in Sarzana's and 2 in Pontremoli's, with 158 land-cover cells; and the
   Cisa's, against Pontremoli's build, 3,659 of the 76,133,076 nodes the two grids share, up to 6.6 m

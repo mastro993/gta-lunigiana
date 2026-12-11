@@ -823,7 +823,7 @@ together interleaved with main's build, which read 216–217 MB in nine runs):
 Together they cut 55–57 MB, run by run. The saves of seeds 1, 7 and 42 after 3,600 steps hash the
 same with them and without (SHA-256 of the save's JSON every 600 steps), and every map built with
 them is the build before to the byte. On the dev server the 40 m/s drive along the SP59
-([map.md](map.md#adding-a-part)) kept every seam's slowest frame at 16.8 ms in two runs each, now
+([map-parts.md](map-parts.md#adding-a-part)) kept every seam's slowest frame at 16.8 ms in two runs each, now
 with no frame over 30 ms, where main's build had one of 50 ms about 100 s in, off the seams, in
 both; the heap at its end was 186 MB against 243–244 MB. Standing in Aulla (`--at=-12975,5867`, dev
 build, two runs each) it is 185–186 MB against 242 MB. Sarzana's part, on top of them, takes the
@@ -3842,7 +3842,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     rests it bakes, every platform lies in its play area, and after a 60 s stand at the start, on
     seeds 1–6, the parked cars within 300 m of it are the dice's and the same on both maps, spot,
     model and paint (`stand.ts`, a process each; skipped without both builds, which only a hand
-    builds; [map.md](map.md#what-growing-a-region-changes));
+    builds; [map-parts.md](map-parts.md#what-growing-a-region-changes));
     `src/sim/__tests__/parked-far.long-test.ts` the dice's with three times the spots, the new ones
     far away, and `parked-place.test.ts` the same car on a spot listed at two indices.
 
