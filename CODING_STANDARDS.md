@@ -28,7 +28,7 @@ Every change follows these principles and steps; step 2 routes it to the checks 
 
 3. Write the test first, in `pnpm test`, or `pnpm test:long` for a long check, or `pnpm test:map` for a check over the whole map (see Long checks and Map checks above). Find map features by geometry, as `BATTISTI` in `src/sim/testing.ts` does, so the test survives a map rebuild. A bug fix, a review's finding included, proves its test red: revert the fix, watch the test fail, restore it.
 4. Make the change and work through every item of each standards file you read.
-5. Run `pnpm check` and read its exit code: `pnpm check > /tmp/check.log 2>&1; echo $?`. Piping it into `tail` hides a failure.
+5. Run `pnpm check` with `run_in_background` (AGENTS.md, Long runs) and read its exit code: `mkdir -p .research && pnpm check > .research/check.log 2>&1; echo $?`. The log stays in your own worktree, where no other stream writes. Piping it into `tail` hides a failure.
 6. Update every doc that describes the changed behaviour: the markdown under `docs/`, the README's controls, scripts and layout tables, and the system-order and state tables in architecture.md. Measure every number you write, with its unit, run every command, and put the reason beside the rule. Headings name what their section holds, and each section opens with a summary line. Markdown under `docs/` wraps at about 100 columns; root markdown files stay unwrapped.
 7. Sweep the touched files and their callers: delete dead code, unused exports (`pnpm lint` names each export nothing imports) and tests that only cover deleted code.
 
