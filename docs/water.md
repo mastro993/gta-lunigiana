@@ -186,9 +186,9 @@ follow from the discharge per km², q.
   polyline and its baked floor), and go with the tile when it is dropped. Only the reaches that
   reach a bucket over the points that read the tile (`placeRegion`: its square, out to infinity
   past the map's side) go in: round Pontremoli a tile holds the Magra, the Vara and their
-  tributaries whole down to the sea (34 km, 10.7k reaches), and bucketing them all, with a river
-  polygon's surface keeping every reach and edge of the tile, took 5.4–5.8 MB a tile in Node
-  against 1.9–2.1 MB now (`waterIndex` takes the region; a test's covers everything). Of equally near reaches
+  tributaries whole down to the sea, and bucketing them all, with a river polygon's surface keeping
+  every reach and edge of the tile, took about three times the memory a tile (`waterIndex` takes
+  the region; a test's covers everything). Of equally near reaches
   the first in (piece, vertex) order wins, as in the one grid over the whole map's water the game
   had before the tiles, so `waterAt`, `waterUnder` and `walkDry` answer the same whichever tiles
   are in memory.
@@ -208,9 +208,8 @@ follow from the discharge per km², q.
   water at (−15744, −4608) at 8.6 m, 7.3 m over the Magra's and 2.6 m deep, and two streams mapped
   to end on its outline, which rounding left 0.1 m inside it, held the floodplain round them at
   3.2 m, 1.9 m over the river. On a 16 m lattice of the Magra's and the Vara's polygons on the plain
-  below 15 m, 5,173 points hold water at the mean flow, 8 of them more than 1 m over the rivers
-  (2.24 m at most): the Calcandola's, 375205186's and 238380857's own water falling into the Magra's
-  polygon. The way to the bank is square to the reach, as on a line: an edge of the polygon may be
+  below 15 m, a point holds water more than 1 m over the rivers only where a tributary's own water
+  falls into the Magra's polygon (the Calcandola's, 375205186's and 238380857's). The way to the bank is square to the reach, as on a line: an edge of the polygon may be
   another polygon's of the same river (the Savio is 12 of them in Cesena). OSM's water with no
   `water=*` tag is a lake, but one a watercourse of its very name runs through is that river's
   polygon (`riverOf` in `src/tools/features.ts`, issue #20,
@@ -242,14 +241,9 @@ follow from the discharge per km², q.
   four decks of 1.0 m). A polygon narrower than the line (OSM drawing short of the water the orthophoto and the LiDAR
   measured) never deepens it. The samples either side of where a line crosses a polygon's outline
   are kept (`waterLine`), so the width changes at the edge, not along a long segment to the next
-  vertex. On Lunigiana 138 of 8,885 water pieces carry a table (9,939 vertices, 2,801 of them
-  widened, in 16 of the 18 river polygons with waterways): the Magra's estuary reads 184 m at the
-  median over the 70 vertices of its waterways (343 m at most), 221 m (131–343 m) along the Magra's
-  own 47 where it drains 1,640 km² and over, the Magra's polygon on the plain 137 m, the Vara's 141 m, the Aulella's
-  and the Bardine's 76 m, the Taverone's at its mouth 146 m, and the depth falls to 0.29 (the
-  estuary), 0.31, 0.33, 0.34 and 0.20 of what the line's width gave, at the median of each. The
-  estuary's spate stands 1.6–2.7 m deep (2.05 m at the median), 0.3–1.4 m a.s.l. (0.75 m at the
-  median), under the deck of every bridge across it but the canal's ([Known limits](#known-limits)). A tributary running into a polygon takes the
+  vertex. On Lunigiana the waterways of most river polygons carry a table: the Magra's estuary
+  reads up to 343 m across, and its depth falls to about a third of what the line's width gave. The
+  estuary's spate stands about 2 m deep and under a metre and a half a.s.l., under the deck of every bridge across it but the canal's ([Known limits](#known-limits)). A tributary running into a polygon takes the
   river's width there too, so its water, the polygon's nearest reach near its mouth, is shallower
   where it enters than upstream: the Tassonaro's in its polygon by Argigliano (19 m at the
   median) 0.42 of the depth its 4 m line gave.

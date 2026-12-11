@@ -443,9 +443,9 @@ than snapping, and the dev menu can force a regime over the plan.
   February, 1413 m on 15 March and 1861 m on 15 April; from 9 May to 15 October it stands too
   high for any face of the map to hold snow, and on `DEFAULT_START`'s 22 October at 2222 m it
   reaches only the steepest north faces near the map's top, the Alpe di Succiso's 2018.3 m on the
-  Apennine crest in Emilia-Romagna, beyond Comano's part: 610 of the 70,681 nodes of 4 m within
-  600 m of its summit stand white, and none within 600 m of Monte Alto, Monte La Nuda or Punta
-  Buffanaro), with no storm near. Its plan holds clear and calm for
+  Apennine crest in Emilia-Romagna, beyond Comano's part, where some north faces within 600 m of
+  its summit stand white, and none within 600 m of Monte Alto, Monte La Nuda or Punta Buffanaro),
+  with no storm near. Its plan holds clear and calm for
   90 game minutes (`CALM_START`), so the first stretch of play (and the first frames of every
   scenario test) is calm.
 - **Forcing.** `SetWeather { regime, settle? }` from the dev menu (`setWeather`, `weather.ts`)
@@ -542,9 +542,8 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
   test holds it there so it gets no worse ([Known limits](#known-limits)).
 - **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
   from June to September.
-- **The shipped map** (seed 1): snowfall 5.3 days a year on its floor, 10.5 at 600 m, 18.1 at 1000
-  m, 29.8 at 1400 m and 52.0 on its top; snow lies on level ground 57.5 days a year at 1100 m and
-  122.9 at 1750 m (asserted 25–70 and 90–170).
+- **The shipped map** (seed 1): snow lies on level ground 25–70 days a year at 1100 m and 90–170 at
+  1750 m (`calibration.long-test.ts`).
 
 ## The climate sources record
 
@@ -663,9 +662,8 @@ and how snow-covered the ground is there, each 0 to 1.
   wets only that band, never the map's `wet` (the lead's call): sunny valley roads 1000 m under the
   snow stay dry. On a clear 15 January on the shipped map, a new game's (seed 1) settled clear, from
   the season's 952 m snow line, the map's `wet` stays 0 all day; by 11:00 (the line at 3.5 °C) the
-  band wets 4.9 % of the map's 82,820 road vertices (7.2 % of the 56,577 before Fosdinovo's low
-  part, which adds one of them; 6.0 % of lucido's 21,769), the lowest at 817 m, while the line
-  climbs to 998 m by 18:00. In a frost the band stays dry.
+  band wets the mountain roads within 100 m under the line, while the line climbs through the
+  afternoon. In a frost the band stays dry.
 - **Where it falls short.** One wetness and one snow line serve the whole map, so tunnels and
   bridges get wet and white too, and a road takes the level line where the slope it cuts across holds
   snow lower or higher.
@@ -767,16 +765,12 @@ years (seeds 1–4) the low-ground wind averages 2.5 m/s in October and 2.3–2.
 people (the dev menu) names where the wind blows from, the opposite of `windAngle`.
 
 - **From the sea, not the floor.** The growth counted from the map's floor until Sarzana's part
-  (issue #20) took the floor from 98.4 m to 18.5 m and so blew lucido harder: the meadow on Monte
-  dei Bianchi (316 m) ×1.288 rather than ×1.210. The user chose then to count it from the sea,
-  from 98 m, about the floor before that part, so the earlier parts blow as they did (the meadow
-  ×1.211) and no later part moves it; the fog and the cloud base still count from the floor
-  ([The map's place](#the-maps-place)). On the other regions, averaged over the 64 m nodes of
-  their play area: Cesena (floor 26.5 m, 94.5 % of its play area under 98 m) ×1.017 → ×1.001, its
-  spawn (30 m) ×1.004 → ×1; the L (floor 173.1 m, so even its lowest ground blows ×1.073 the
-  weather's `wind`) ×1.116 → ×1.188, its spawn (209 m) ×1.035 → ×1.108; the coast (floor −15 m,
-  its sea floor; 85.0 % of its play area under 98 m) ×1.043 → ×1.015, its spawn (8 m) ×1.023 → ×1
-  (2026-11-21). `weather.test.ts` checks the law under the shipped floor, a floor at the sea and
+  (issue #20) lowered the floor by 80 m and so blew lucido harder: the meadow on Monte dei Bianchi
+  (316 m) ×1.288 rather than ×1.210. The user chose then to count it from the sea, from 98 m, about
+  the floor before that part, so the earlier parts blow as they did and no later part moves it;
+  the fog and the cloud base still count from the floor ([The map's place](#the-maps-place)). On a
+  map whose floor stands over 98 m, as the L's, even the lowest ground blows over the weather's
+  `wind`. `weather.test.ts` checks the law under the shipped floor, a floor at the sea and
   one at 1000 m.
 
 ## Lightning and the storm cell
@@ -801,11 +795,9 @@ storms.
   player, a quarter of the bolts strike in the strip the camera sees, up to 40 m to either side of
   the player and 60–600 m toward the camera (the driving view's, while the player drives:
   `restAxes` in `src/sim/view.ts`), where a vertical bolt crosses the whole screen.
-- **Measured on the shipped map**, a settled 22 October storm, 8 seeds × 3 real minutes at each
-  spot (2026-11-07): Gragnola (−1751, 3360), Monzone (−412, 438) and Equi Terme (1700, 800) each
-  350 flashes, 136 of them bolts (39 %), 0.24 flashes a real second, with no bolt dropped off the
-  play area; 1 %, 6 % and 6 % of their cloud flashes lie off it. The cell is placed by the player,
-  not the map, so a smaller map drops more bolts off its edges (Cesena's is 4 × 4 km).
+- **Off the map.** The cell is placed by the player, not the map, so a player near the play
+  area's edge, or on a small map (Cesena's is 4 × 4 km), sees bolts dropped and cloud flashes off
+  it; in the shipped map's valleys almost none are.
 - **The event.** Each flash is a `Lightning` event: where, whether it is a bolt, its `power`
   (0.3–1), a `seed` for the bolt's shape and the thunder, and the step. The renderer draws it
   ([What it looks like](#what-it-looks-like)) and the audio thunders it
@@ -921,13 +913,12 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
 - **Night lights.** The lamps come on as the light falls from 0.125 to 0.08 of the settled noon's,
   about ten minutes after sunset, and in storms and thick fog. A home's windows are half lit, by a
-  hash per window (95,015 panes over the map, 2026-11-07; 21,051 on lucido alone); sheds, garages
-  and barns keep their shutters closed, and the panes are not drawn by day, so the daytime look is
-  unchanged. 2,107 street lamps (493 on lucido alone) hang as lanterns on house walls, as in the
+  hash per window; sheds, garages and barns keep their shutters closed, and the panes are not drawn
+  by day, so the daytime look is unchanged. Street lamps hang as lanterns on house walls, as in the
   villages here, where no lamp data exists: along primary, secondary, tertiary, unclassified,
   residential and service roads among at least 4 buildings within 40 m, every 28 m or more and at
-  least 18 m apart, 4.5 m up (lower under low eaves, never under 3 m), between two windows. 40 more
-  stand on poles along the station platforms (24 on lucido alone), every 18 m, their lanterns 4 m
+  least 18 m apart, 4.5 m up (lower under low eaves, never under 3 m), between two windows. More
+  stand on poles along the station platforms, every 18 m, their lanterns 4 m
   over the platform. Traffic and the player's car light their lamps, parked cars stay dark; 4
   headlight beams (the player's car or train and the 3 nearest lit traffic cars or AI trains) and 8
   lamp pools (the nearest street lamps) light the ground, fading over 0.35 s as they move between
