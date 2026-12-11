@@ -12,6 +12,9 @@
 /** The name of the Cache Storage cache holding the files: one for every deploy, as a hashed name repeats only for the same bytes. */
 export const CACHE = "gta-assets"
 
+/** The cache modes of a request that must not be answered from the stored copy. */
+const BYPASS: ReadonlySet<RequestCache> = new Set(["reload", "no-store", "no-cache"])
+
 /** The part of a `Cache` the worker uses. */
 export interface CacheLike {
   readonly match: (key: string) => Promise<Response | undefined>
@@ -59,7 +62,8 @@ export const makeAssetCache = (host: AssetCacheHost) => {
   return {
     /**
      * The answer for `request`: the stored file, else the network's (stored behind it, `wait` told
-     * the promise so the worker lives until it settles); undefined for what is not a plain GET of a
+     * the promise so the worker lives until it settles; a request with `cache: "reload"`,
+     * `"no-store"` or `"no-cache"` skips the stored file and replaces it); undefined for what is not a plain GET of a
      * file of this deploy, which the browser then fetches as usual. A network error rejects as it would
      * without the worker.
      */
@@ -71,7 +75,10 @@ export const makeAssetCache = (host: AssetCacheHost) => {
         return undefined
       return (async () => {
         const cache = await opened()
-        const hit = await cache?.match(request.url).catch(() => undefined)
+        // A page that bypasses the HTTP cache (a retry after a failure) bypasses the stored copy too, and replaces it.
+        const hit = BYPASS.has(request.cache)
+          ? undefined
+          : await cache?.match(request.url).catch(() => undefined)
         if (hit !== undefined) return hit
         const response = await host.fetch(request)
         if (cache !== undefined) wait(store(cache, request.url, response.clone()))

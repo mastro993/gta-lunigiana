@@ -1024,6 +1024,13 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   `boot.ts` runs, drops it too: the inline script in `index.html` takes a script that did not load
   and, until the card is ready, an uncaught `SyntaxError` (a stored script whose bytes do not
   parse), shows the error with Retry and deletes the same cache (`src/__tests__/fallback.test.ts`).
+- **A bad stored tile in play.** A tile streamed during play is not part of the start, so a failed
+  start's drop never covers it, and the stream treats a garbled file as a failed download to try
+  again (`src/stream.ts`). Every try after a failed one sets `cache: "reload"`, which the worker
+  (`respond` in `src/cache/assets.ts`) reads as "skip the stored copy" (as it does `no-store` and
+  `no-cache`): it reads the network and stores a 200 answer over the old entry. A bad stored tile
+  thus costs one failed try, and the next visit reads the
+  right bytes from the cache. The first try stays cache-first, so a warm visit reads no bytes.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
@@ -1166,7 +1173,10 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   At most 3 downloads run at once. One still running after 15 s (`DEADLINE`: a stalled connection
   must not hold a slot for good) is cancelled and counts as failed, and one nothing needs any more
   is cancelled with no failure, so the urgent tiles get the slots. A failed one is tried again after
-  0.5 s, the wait doubling with each failure up to 16 s (`console.warn` names the tile). A tile that
+  0.5 s, the wait doubling with each failure up to 16 s (`console.warn` names the tile); every
+  try after a failed one fetches with `cache: "reload"`, which the service worker answers from the
+  network and stores over its copy ([Repeat visits](#repeat-visits)), so a stored copy with wrong
+  bytes costs one failed try and never holds the game on "Loading map…". A tile that
   can never come is `gone` and tried no more (`console.error` names it): the server has no such
   file (HTTP 404 or 410, as when a new build has replaced the site since the page loaded, every
   tile's hashed name changing with the build hash), or `provideTile` refuses it (a tile from another
@@ -3433,7 +3443,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     for first, then the rest within 1 km, three at a time; `ready` round the player and the extra
     point; a tile let go only past 1.5 km, never while the view or the extra point needs it and only
     at the second update that would let it go (the frame after a jump), the world told first; a
-    failed download tried again after a wait that doubles, one stalled past 15 s cancelled and tried
+    failed download tried again after a wait that doubles and bypassing the stored copy, one stalled past 15 s cancelled and tried
     again, one nothing needs any more cancelled with no failure; a tile the store refuses or the
     server has not (404) gone, named and never asked for again; a download that lands once nothing
     needs it let go; the files gunzipped as they arrive, their bytes counted; a failed download
