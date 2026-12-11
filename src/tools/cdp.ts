@@ -27,8 +27,8 @@ export interface Session {
 
 /** A tab of its own in the Chrome the bot drives. */
 export interface Tab extends Session {
-  /** Attaches to the running service worker whose script URL ends with `urlEnd`; throws when none runs. */
-  worker(urlEnd: string): Promise<Session>
+  /** Attaches to the running service worker whose script is at `url`, exactly (another origin's or path's worker never matches); throws when none runs. */
+  worker(url: string): Promise<Session>
 }
 
 /** Opens a new tab in the Chrome on `port` and attaches to it; commands sent through the tab go to its page. On a failure it closes what it opened and throws. */
@@ -122,12 +122,12 @@ export const openTab = async (port: number): Promise<Tab> => {
     })
     return {
       ...session(sessionId, () => close(targetId)),
-      worker: async (urlEnd) => {
+      worker: async (url) => {
         const { targetInfos } = await raw<{
           targetInfos: ReadonlyArray<{ targetId: string; type: string; url: string }>
         }>("Target.getTargets", {})
-        const found = targetInfos.find((t) => t.type === "service_worker" && t.url.endsWith(urlEnd))
-        if (found === undefined) throw new Error(`no running service worker for ${urlEnd}`)
+        const found = targetInfos.find((t) => t.type === "service_worker" && t.url === url)
+        if (found === undefined) throw new Error(`no running service worker for ${url}`)
         const attached = await raw<{ sessionId: string }>("Target.attachToTarget", {
           targetId: found.targetId,
           flatten: true,

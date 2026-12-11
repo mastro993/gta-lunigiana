@@ -315,7 +315,8 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
   if (command.warm) {
     const kept = await evaluate<number>(tab, KEPT_SCRIPT, 90_000)
     console.error(`the service worker kept ${kept} files; loading again`)
-    worker = await watchWorker(await tab.worker("sw.js"))
+    // This page's worker, by its exact URL: another preview's in the shared Chrome would count other requests.
+    worker = await watchWorker(await tab.worker(new URL("sw.js", command.url).href))
     await navigate(tab, command.url)
     if (!(await evaluate<boolean>(tab, CONTROLLED_SCRIPT)))
       throw new Error("the second visit is not controlled by the service worker")
