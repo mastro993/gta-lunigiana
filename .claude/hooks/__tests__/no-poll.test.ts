@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { join } from "node:path"
 import { test } from "node:test"
 
 import { polls } from "../no-poll.ts"
@@ -45,4 +47,41 @@ test("a command with no loop round its sleep is allowed", () => {
   assert.equal(polls({ command: "for f in *.ts; do wc -l $f; done; sleep 10" }), false)
   assert.equal(polls({ command: 'git commit -m "docs: wait until the build ends"' }), false)
   assert.equal(polls({}), false)
+})
+
+test("loop words in a heredoc's text or a quoted pattern are not a loop", () => {
+  assert.equal(polls({ command: "cat > x.sh <<'EOF'\nwhile true; do sleep 5; done\nEOF" }), false)
+  assert.equal(
+    polls({ command: "git commit -F - <<EOF\nfix: wait\nwhile true; do sleep 5; done\nEOF" }),
+    false,
+  )
+  assert.equal(
+    polls({ command: "cat <<-EOF > x.sh\n\tfor i in 1 2; do sleep 9; done\n\tEOF" }),
+    false,
+  )
+  assert.equal(polls({ command: 'rg -n "foo|while" src; sleep 1' }), false)
+  assert.equal(polls({ command: 'grep -E "(until|while)" x && sleep 2' }), false)
+  // a heredoc a shell runs is a script, and a loop after a heredoc still counts
+  assert.equal(polls({ command: "bash <<'EOF'\nwhile true; do sleep 5; done\nEOF" }), true)
+  assert.equal(
+    polls({ command: "cat > x.sh <<'EOF'\necho hi\nEOF\nwhile true; do sleep 5; done" }),
+    true,
+  )
+  assert.equal(polls({ command: 'sh -c "while true; do sleep 5; done"' }), true)
+})
+
+/** The hook run as Claude Code runs it: the tool call's JSON on stdin. */
+const hook = (command: string) =>
+  spawnSync(process.execPath, [join(import.meta.dirname, "../no-poll.ts")], {
+    input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }),
+    encoding: "utf8",
+  })
+
+test("the hook blocks a polling loop with exit code 2 and its reason on stderr, and lets others through", () => {
+  const refused = hook("until test -f done; do sleep 5; done")
+  assert.equal(refused.status, 2)
+  assert.match(refused.stderr, /^Refused: a foreground polling loop/)
+  const allowed = hook("pnpm maps")
+  assert.equal(allowed.status, 0)
+  assert.equal(allowed.stderr, "")
 })
