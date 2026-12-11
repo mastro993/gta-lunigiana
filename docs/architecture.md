@@ -617,8 +617,10 @@ once the first frame is drawn.
    frame from 9.24–9.40 s to 8.50–8.70 s, four runs each in turn, 2026-12-11). The start tiles are
    every listed tile over
    [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
-   1,756,955 B gzipped: with the global file's 5,849,399 B, 7.61 MB before the first frame
-   (2026-12-10; 7.34 MB with the coast's and Pontremoli's parts, 1,756,922 and 5,579,951 B; 6.71 MB
+   1,767,483 B gzipped: with the global file's 2,511,144 B, 4.28 MB before the first frame
+   (2026-12-11, format version 8: the global file lost the parked rests, the residents and the farms'
+   centres, the tiles gained the farms and the lamps; 7.61 MB with 1,756,955 and 5,849,399 B,
+   2026-12-10; 7.34 MB with the coast's and Pontremoli's parts, 1,756,922 and 5,579,951 B; 6.71 MB
    with the Cisa's and Pontremoli's, 1,755,523 and 4,959,416 B, 2026-12-10; 6.45 MB with
    Pontremoli's, 1,755,454 and 4,693,356 B,
    2026-12-09; 5.77 MB with Comano's, 1,755,490 and 4,012,314 B; 5.60 MB with Bagnone's, 1,755,570
@@ -940,7 +942,7 @@ off as one of two profiles, reports one JSON line and exits 1 when a number brea
 | Number | Phone | Desktop |
 |---|---|---|
 | first frame (the card's "Press any key") | 6 s | 0.9 s |
-| MB over the wire before it | 8.5 MB | 8.5 MB |
+| MB over the wire before it | 5.0 MB | 5.0 MB |
 | longest task before it | 200 ms | — |
 | 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
 | JS heap after GC | 245 MB | 245 MB |
@@ -949,8 +951,8 @@ The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse
 MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
 desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
 player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is today's
-8.0 MB with room for one more part; a frame is due every 16.7 ms at 60 Hz, and the page should never
+(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is issue
+#180's 5.0 MB (4.3 MB since format version 8, 8.0 MB before it); a frame is due every 16.7 ms at 60 Hz, and the page should never
 freeze for longer than 200 ms while it loads. The bytes count the document and every file whose
 response ended before the first frame (Resource Timing's `transferSize`, headers included).
 
@@ -1051,7 +1053,7 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   order](#schedules-and-system-order)) and the walls round them (a wall query reads the tiles up to
   `walls.reach`, 33 m, past its box), traffic within 320 m, people within 140 m and animals within
   180 m of the player, and the spawn checks, at most 265 m out (the parked cars' fill, out to 300 m,
-  settles each car on the ground at its spot, `restOn`). Before sending `SetPlayer` the host
+  settles each car on the ground at its spot, `restOn`; a herd's middle, drawn 90–140 m out, asks for the farms within 250 m of it, which `farmsNear` reads from the tiles its 64 m cells reach, 454 m from the player at most). Before sending `SetPlayer` the host
   brings in the target's square too. After the step that applies a jump the old place's tiles may
   go: `LeaveBehind` has taken its people beyond 250 m (`PEOPLE_BEYOND`) and its animals beyond 500 m,
   and its vehicles are frozen (a walker's next-edge choice reads up to about 300 m past its node,

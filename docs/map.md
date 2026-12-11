@@ -5828,7 +5828,7 @@ The tiles hold the dense layers (terrain, walls, trees and land cover) and the v
 every road line, river, barrier, building and area, each whole in every tile it comes near. So the
 game downloads and decodes the vectors only near the player, as it does the dense layers: on
 Lunigiana the global file and the 4 tiles within 1 km of the start (−1_−1, 0_−1, −1_0 and 0_0) are
-7.61 MB to download (7,606,354 B: the global file 5,849,399 B, the tiles 1,756,955 B, 2026-12-10;
+4.28 MB to download (4,278,627 B: the global file 2,511,144 B, the tiles 1,767,483 B, 2026-12-11; 7.61 MB in format version 7, 7,606,354 B: 5,849,399 and 1,756,955 B, 2026-12-10;
 7.34 MB with the coast's and Pontremoli's parts, 7,336,873 B: 5,579,951 and
 1,756,922 B, and 6.71 MB with the Cisa's and Pontremoli's, 6,714,939 B: 4,959,416 and 1,755,523 B,
 2026-12-10; 6.65 MB with the coast's part alone, 6,653,998 B: 4,896,972 and 1,757,026 B, and 6.45 MB
@@ -6081,6 +6081,20 @@ average of 3.5–3.8); with Aulla's part it took 31.0–34.7 ms after 8.6–9.9 
 12.8–14.6 ms in version 6 (five processes each in turn, 2026-11-21, under a load average of 7–9;
 23.1–23.5 and 6.5–6.6 ms in version 6 on 2026-11-07, at 3–4, against 21.2–21.6 and 12.4–12.8 ms in
 version 5).
+
+Version 8 took what the game can work out where it reads it off the file ([ADR
+0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md), issue #188): the parked rests, the
+walk edges' residents and the farms' centres, 2.85 MB of the global file's 5.85 MB gzipped, and put
+the farms and the lamps into the tiles that hold them, where the trees lie. Lunigiana's global
+file fell from 5,849,399 to 2,511,144 B and Cesena's from 358,730 to 150,698 B (2026-12-11); the
+four start tiles grew from 1,756,955 to 1,767,483 B and the 369 tiles together by 0.63 MB (a farm
+costs 5 B and a lamp 45 B in a tile before gzip: 65,647 farms and 13,433 lamps on Lunigiana), the
+largest, −7_−3, from 600,658 to 620,516 B, under the 700,000 B a tile may weigh. The global file
+still grows with each part, by the graph, the roads' attributes, the spots and the POIs. Every
+value decoded from the version-8 build equals the version-7 build's: `pnpm map-diff` found no
+differences on Lunigiana, Cesena and the L, the version-7 build read as one of version 8
+(`decodeUpgraded`), its Carabinieri's cars picked again and each farm and lamp placed again; and
+the saves of seeds 1, 7 and 42 hash as main's every 600 steps over 3,600 steps.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build

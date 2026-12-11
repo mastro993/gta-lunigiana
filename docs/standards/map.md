@@ -444,8 +444,9 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
-- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.60 MB, Lunigiana's
-  −7_−3 by Sarzana, 600,658 B with the coast's, Pontremoli's and the Cisa's parts (2026-12-10;
+- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.62 MB, Lunigiana's
+  −7_−3 by Sarzana, 620,516 B in format version 8, which put the farms and the lamps in the tiles
+  (2026-12-11; 600,658 B with the coast's, Pontremoli's and the Cisa's parts, 2026-12-10;
   595,433 B with the coast's and Pontremoli's and 586,611 B with the Cisa's and Pontremoli's,
   2026-12-10; 584,448 B with Pontremoli's part alone and 570,943 B with the coast's alone,
   2026-12-09; 562,801 B before both, 562,885 B before Comano's, 561,642 B before Bagnone's), where
