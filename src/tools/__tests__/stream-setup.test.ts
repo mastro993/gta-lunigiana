@@ -123,6 +123,35 @@ test("maps that may not be the target HEAD's are left, each line saying why a re
   }
 })
 
+test("a map stamp either checkout cannot read leaves that map to a rebuild, and the rest go on", () => {
+  const { root: to, first } = mapRepo()
+  const from = built(clean(first))
+  writeFileSync(join(from, "test-maps/lunigiana-l/stamp.json"), "{ not json")
+  const [monzone, lunigiana] = copyMaps(from, to)
+  assert.equal(
+    monzone,
+    `src/sim/map/monzone: copied from ${from} (built from ${first.slice(0, 12)})`,
+  )
+  assert.ok(
+    lunigiana?.startsWith(
+      `test-maps/lunigiana-l: rebuild needed: ${from} has an unreadable map stamp for it (`,
+    ),
+    lunigiana,
+  )
+  assert.ok(!existsSync(join(to, "test-maps/lunigiana-l.bin")))
+  writeFileSync(join(to, "src/sim/map/monzone.bin"), "its own")
+  writeFileSync(join(to, "src/sim/map/monzone/stamp.json"), "{}")
+  const [own] = copyMaps(from, to)
+  assert.ok(
+    own?.startsWith(
+      "src/sim/map/monzone: rebuild needed: its own map, whose map stamp is unreadable (",
+    ),
+    own,
+  )
+  assert.ok(own?.endsWith("), is left as it is"), own)
+  assert.equal(readFileSync(join(to, "src/sim/map/monzone.bin"), "utf8"), "its own")
+})
+
 test("a worktree with uncommitted changes to its map inputs keeps its maps and needs a rebuild", () => {
   const { root: to, first } = mapRepo()
   write(to, { "src/tools/terrain.ts": "export const CELL = 2" })
