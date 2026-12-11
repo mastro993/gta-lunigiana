@@ -15,12 +15,20 @@ interface Message {
   readonly error?: { readonly message: string }
 }
 
-/** A tab of its own in the Chrome the bot drives. */
-export interface Tab {
-  /** Sends a command to the page; it fails after `timeoutMs` (`COMMAND_TIMEOUT_MS`) without an answer. */
+/** A target the bot is attached to: a command channel and the events of one target. */
+export interface Session {
+  /** Sends a command to the target; it fails after `timeoutMs` (`COMMAND_TIMEOUT_MS`) without an answer. */
   send<T = Record<string, unknown>>(method: string, params?: object, timeoutMs?: number): Promise<T>
+  /** Sets the handler of the target's event `method` (one a method; a new one replaces it). */
   on(method: string, handler: (params: Record<string, unknown>) => void): void
+  /** Closes a tab, or detaches from a worker. */
   close(): Promise<void>
+}
+
+/** A tab of its own in the Chrome the bot drives. */
+export interface Tab extends Session {
+  /** Attaches to the running service worker whose script URL ends with `urlEnd`; throws when none runs. */
+  worker(urlEnd: string): Promise<Session>
 }
 
 /** Opens a new tab in the Chrome on `port` and attaches to it; commands sent through the tab go to its page. On a failure it closes what it opened and throws. */
@@ -48,11 +56,15 @@ export const openTab = async (port: number): Promise<Tab> => {
     number,
     { done: (r: Record<string, unknown>) => void; fail: (e: Error) => void }
   >()
+  /** Event handlers by target (the session that sends them) and method. */
   const handlers = new Map<string, (params: Record<string, unknown>) => void>()
+  const handlerKey = (sessionId: string | undefined, method: string) =>
+    `${sessionId ?? ""} ${method}`
   ws.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data)) as Message
     if (message.id === undefined) {
-      if (message.method !== undefined) handlers.get(message.method)?.(message.params ?? {})
+      if (message.method !== undefined)
+        handlers.get(handlerKey(message.sessionId, message.method))?.(message.params ?? {})
       return
     }
     const waiting = pending.get(message.id)
@@ -103,10 +115,29 @@ export const openTab = async (port: number): Promise<Tab> => {
       targetId,
       flatten: true,
     })
+    const session = (id: string, end: () => Promise<void>): Session => ({
+      send: (method, params = {}, timeoutMs) => raw(method, params, id, timeoutMs),
+      on: (method, handler) => handlers.set(handlerKey(id, method), handler),
+      close: end,
+    })
     return {
-      send: (method, params = {}, timeoutMs) => raw(method, params, sessionId, timeoutMs),
-      on: (method, handler) => handlers.set(method, handler),
-      close: () => close(targetId),
+      ...session(sessionId, () => close(targetId)),
+      worker: async (urlEnd) => {
+        const { targetInfos } = await raw<{
+          targetInfos: ReadonlyArray<{ targetId: string; type: string; url: string }>
+        }>("Target.getTargets", {})
+        const found = targetInfos.find((t) => t.type === "service_worker" && t.url.endsWith(urlEnd))
+        if (found === undefined) throw new Error(`no running service worker for ${urlEnd}`)
+        const attached = await raw<{ sessionId: string }>("Target.attachToTarget", {
+          targetId: found.targetId,
+          flatten: true,
+        })
+        return session(attached.sessionId, async () => {
+          await raw("Target.detachFromTarget", { sessionId: attached.sessionId }).catch(
+            () => undefined,
+          )
+        })
+      },
     }
   } catch (error) {
     // An open socket keeps the process alive: close it, and the tab when it was made.
@@ -116,7 +147,11 @@ export const openTab = async (port: number): Promise<Tab> => {
 }
 
 /** Evaluates `expression` in the page, awaiting a promise, and returns its value; a page exception, or no answer in `timeoutMs`, throws. */
-export const evaluate = async <T>(tab: Tab, expression: string, timeoutMs?: number): Promise<T> => {
+export const evaluate = async <T>(
+  tab: Session,
+  expression: string,
+  timeoutMs?: number,
+): Promise<T> => {
   const answer = await tab.send<{
     result: { value?: unknown }
     exceptionDetails?: { text: string; exception?: { description?: string } }

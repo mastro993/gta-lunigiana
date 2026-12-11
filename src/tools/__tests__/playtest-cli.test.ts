@@ -40,8 +40,10 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
     url: "http://localhost:4173/",
     port: 9333,
     profile: "phone",
+    warm: false,
     seconds: 3,
   })
+  assert.equal((parseCli(["perf", "http://h/", "--warm"]) as { warm: boolean }).warm, true)
   assert.equal(
     (parseCli(["perf", "http://h/", "--desktop"]) as { profile: string }).profile,
     "desktop",
@@ -59,6 +61,7 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
     url: "http://h/",
     port: 9333,
     profile: "phone",
+    warm: false,
     seconds: 10,
     at: { x: 4210, y: -2454 },
     date: { year: 2027, month: 3, day: 1 },

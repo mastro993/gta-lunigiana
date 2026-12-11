@@ -82,6 +82,19 @@ export const BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured,
 }
 
 /**
+ * The ceilings of a warm start, a second visit with the service worker's cache (`pnpm perf --warm`):
+ * the file bytes before the first frame, which only the worker's cache can bring under 0.5 MB (issue
+ * #181; the cold start's 8 MB over a phone's link is what the cache spares), and the frames and the
+ * heap, as the cold start's. The first frame and the longest task are the cold start's budgets
+ * (the decode on the main thread), which the cache does not move.
+ */
+export const WARM_BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured, number>>>>> =
+  {
+    phone: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
+    desktop: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
+  }
+
+/**
  * The page's bytes over the wire, headers included, of the document and every file that finished
  * before the first frame (Resource Timing: every file is the page's own origin, so none reads 0).
  */
@@ -119,21 +132,23 @@ export const longestBefore = (tasks: ReadonlyArray<readonly [number, number]>, b
 /** A value in ms or s to a tenth, as the reports print it. */
 export const tenths = (value: number): number => Math.round(value * 10) / 10
 
-/** The report of a cold start on `profile`: its numbers, and every budget they break as "name value > budget". */
+/** The report of a cold start on `profile` (a warm one against `WARM_BUDGETS`): its numbers, and every budget they break as "name value > budget". */
 export const perfReport = (
   profile: Profile,
   measures: Measures,
+  warm = false,
 ): { readonly numbers: Readonly<Record<string, number>>; readonly over: ReadonlyArray<string> } => {
   const seconds = measures.frames.reduce((sum, dt) => sum + dt, 0) / 1000
   const measured: Record<Measured, number> = {
     firstFrameS: Math.round(measures.firstFrameS * 100) / 100,
-    downloadMB: tenths(measures.downloadMB),
+    // A warm start's bytes are a few KB: to the KB, not the tenth that would hide 0.04 MB under a 0.5 MB budget.
+    downloadMB: warm ? Math.round(measures.downloadMB * 1000) / 1000 : tenths(measures.downloadMB),
     longestLoadTaskMs: Math.round(measures.longestLoadTaskMs),
     p95FrameMs: tenths(quantile(measures.frames, 0.95)),
     heapMB: Math.round(measures.heapMB),
   }
   const { slowest, p99 } = frameStats(measures.frames)
-  const budgets = BUDGETS[profile]
+  const budgets = (warm ? WARM_BUDGETS : BUDGETS)[profile]
   const over = Object.entries(budgets)
     .filter(([name, budget]) => measured[name as Measured] > budget)
     .map(([name, budget]) => `${name} ${measured[name as Measured]} > ${budget}`)
