@@ -2,15 +2,18 @@ import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import { test } from "node:test"
 
+import { Ops } from "@typeonce/ritmo-math"
+
+import { LIFT_CUT_WIDTHS } from "../../../tools/lifts.ts"
 import { readOsm } from "../../../tools/osm.ts"
 import { PISTE_WIDTHS } from "../../../tools/pistes.ts"
-import { pointInRing } from "../../collide.ts"
+import { pointInRing, segDist2 } from "../../collide.ts"
 import { DEFAULT_START } from "../../index.ts"
 import { snowCoverAt } from "../../sky/local.ts"
 import { initialWeather } from "../../sky/weather.ts"
 import { coverAt } from "../cover.ts"
 import { facingAt } from "../ground.ts"
-import { heightAt, isWood, MAP } from "../index.ts"
+import { heightAt, isWood, LIFT_SHAPES, MAP } from "../index.ts"
 import { tileFromDisk } from "../source.ts"
 import { isResident, provideTile, tilesOver, tileTrees, tileVectors } from "../tiles.ts"
 
@@ -113,6 +116,43 @@ test("Zum Zeri: the lifts are in the map: the chair lift with its pylons and sta
     near.find((l) => l.kind === "platter")!.pts.length > 4,
     "the platter's pylons are spaced along it",
   )
+})
+
+// The user's decision of 11 December 2026: a tree-free corridor under every lift, `LIFT_CUT_WIDTHS` wide by its
+// shape, measured on the orthophotos (src/tools/lifts.ts). No tree stands in it, and no cell of it is wood.
+test("Zum Zeri: no tree grows and no wood covers the corridor under any lift", () => {
+  const near = (MAP.lifts ?? []).filter((l) =>
+    l.pts.some(
+      (v, k) => k % 2 === 0 && (v - SPOT.x) ** 2 + (l.pts[k + 1]! - SPOT.y) ** 2 < 900 ** 2,
+    ),
+  )
+  assert.equal(near.length, 3, "the chair lift, the platter and the carpet")
+  const trees = keys.flatMap((key) => Array.from(tileTrees(key).trees))
+  for (const { id, kind, pts } of near) {
+    const half = LIFT_CUT_WIDTHS[LIFT_SHAPES[kind]] / 2 - 0.5
+    let length = 0
+    for (let k = 0; k + 3 < pts.length; k += 2) {
+      const [ax, ay, bx, by] = [pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!],
+        span = Ops.hypot(bx - ax, by - ay)
+      length += span
+      // the line's own cells and those either side of it, every 2 m along it
+      for (let d = 0; d <= span; d += 2)
+        for (const off of [-half, 0, half]) {
+          const x = ax + ((bx - ax) * d) / span - ((by - ay) / span) * off,
+            y = ay + ((by - ay) * d) / span + ((bx - ax) / span) * off
+          assert.ok(
+            !isWood(coverAt(x, y)),
+            `lift ${id}: wood cover at ${x.toFixed(0)}, ${y.toFixed(0)}`,
+          )
+        }
+      for (let t = 0; t < trees.length; t += 3)
+        assert.ok(
+          segDist2(trees[t]!, trees[t + 1]!, ax, ay, bx, by).d2 > half * half,
+          `lift ${id}: a tree at ${trees[t]!.toFixed(1)}, ${trees[t + 1]!.toFixed(1)} stands in its corridor`,
+        )
+    }
+    assert.ok(length > 70, `lift ${id}: its ${length.toFixed(0)} m were checked`)
+  }
 })
 
 // Issue #26: "winter snow"; a new game in the snow season whitens the pistes (the snow line of its

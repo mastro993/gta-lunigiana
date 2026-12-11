@@ -30,7 +30,7 @@ import {
 } from "./features.ts"
 import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
 import { clipBuildings } from "./house-walls.ts"
-import { builtNear, extractLifts } from "./lifts.ts"
+import { builtNear, extractLifts, liftCuts, liftLines } from "./lifts.ts"
 import { ligFolders } from "./liguria.ts"
 import { readOsms } from "./osm.ts"
 import { extractPistes } from "./pistes.ts"
@@ -144,6 +144,8 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
       ...extractAreas(osm, lunigiana ? dem.at : undefined),
       // The ski pistes, each downhill way widened to its cut (`extractPistes`).
       ...extractPistes(osm),
+      // And the cut under each drawn lift, the woods cleared along its line (`liftCuts`).
+      ...liftCuts(liftLines(osm, inPlay)),
     ].filter(drawable),
     drawnWater = [...osmAreas, ...sea].filter((a) => isWaterArea(a.kind))
   // The sea's floor rises to the shore, the coastline less where it closes a river or a lake across

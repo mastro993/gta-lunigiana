@@ -1,11 +1,12 @@
 // The aerialways: each OSM way tagged `aerialway=<kind>` of a drawn kind (`LIFT_SHAPES`) becomes a
 // `Lift` of the global map, its pylons placed here and its stations flagged. The renderer draws
 // them (src/render/lifts.ts).
-import type { Lift } from "../sim/map/index.ts"
+import type { Area, Lift } from "../sim/map/index.ts"
 import { isLiftKind, LIFT_SHAPES } from "../sim/map/kinds.ts"
 import { lineVertices } from "./features.ts"
 import { flatLine, pointInRing, ringBox, segDist2, type V } from "./geometry.ts"
 import type { Osm } from "./osm.ts"
+import { cutAlong } from "./pistes.ts"
 
 /**
  * The farthest apart (m) pylons are spaced along a lift that has no `aerialway=pylon` node, by its
@@ -38,23 +39,25 @@ const spaced = (pts: ReadonlyArray<V>, max: number): Array<V> =>
     }))
   })
 
+/** A drawn lift before its stations are flagged: what the corridor under it (`liftCuts`) and the lift (`extractLifts`) are made from. */
+export type LiftLine = Omit<Lift, "stations">
+
 /**
- * The lifts of `osm`: each way tagged with a drawn `aerialway` kind, its pylons the way's
+ * The lines of `osm`'s lifts: each way tagged with a drawn `aerialway` kind, its pylons the way's
  * `aerialway=pylon` nodes where it has any, else its vertices with a pylon added wherever a span is
  * longer than `PYLON_SPACING`; a carpet has its two ends alone. A lift with an end outside the play
- * area is left out (the cut would leave a station standing in the open and the cable running on
- * beyond the tiles), and a station is flagged away where a building stands by its end. Disused lifts
- * (`disused=yes`) stand and are drawn; abandoned and razed ones carry other keys and are not lifts.
+ * area (`inside`) is left out: the cut would leave a station standing in the open and the cable
+ * running on beyond the tiles. Disused lifts (`disused=yes`) stand and are drawn; abandoned and
+ * razed ones carry other keys and are not lifts.
  */
-export const extractLifts = (osm: Osm, sites: LiftSites): Array<Lift> =>
+export const liftLines = (osm: Osm, inside: LiftSites["inside"]): Array<LiftLine> =>
   [...osm.ways.values()].flatMap((w) => {
     const kind = w.tags.aerialway
     if (kind === undefined || !isLiftKind(kind) || w.nds.length < 2) return []
     const all = lineVertices(osm, w.nds),
       first = all[0]!,
       last = all.at(-1)!
-    if (all.length < 2 || !sites.inside(first.x, first.y) || !sites.inside(last.x, last.y))
-      return []
+    if (all.length < 2 || !inside(first.x, first.y) || !inside(last.x, last.y)) return []
     const shape = LIFT_SHAPES[kind],
       inner = all.slice(1, -1),
       pylons = inner.filter((v) => osm.nodes.get(v.id!)?.tags.aerialway === "pylon")
@@ -65,16 +68,51 @@ export const extractLifts = (osm: Osm, sites: LiftSites): Array<Lift> =>
           ? [first, ...pylons, last]
           : spaced([first, ...inner, last], PYLON_SPACING[shape])
     const name = w.tags.name
-    return [
-      {
-        id: +w.id,
-        kind,
-        ...(name === undefined ? {} : { name }),
-        pts: flatLine(pts),
-        stations: [!sites.built(first.x, first.y), !sites.built(last.x, last.y)] as const,
-      },
-    ]
+    return [{ id: +w.id, kind, ...(name === undefined ? {} : { name }), pts: flatLine(pts) }]
   })
+
+/** The lifts of `osm` (`liftLines`), a station left off where a building stands by its end (`sites.built`). */
+export const extractLifts = (osm: Osm, sites: LiftSites): Array<Lift> =>
+  liftLines(osm, sites.inside).map((line) => {
+    const { pts } = line
+    return {
+      ...line,
+      stations: [!sites.built(pts[0]!, pts[1]!), !sites.built(pts.at(-2)!, pts.at(-1)!)] as const,
+    }
+  })
+
+/**
+ * How wide the tree-free cut under a lift is (m), by its shape, as the Zum Zeri lifts' cuts measure
+ * on Regione Toscana's two summer orthophotos, 2021 and 2023 (20 cm, CC BY 4.0), by the method of
+ * `PISTE_WIDTHS` (transects every 10 m along the line, ±40 m across it, open where the 1.4 m mean
+ * luminance is over the crop's Otsu threshold, 94 and 100, the run of open ground holding the line's
+ * point; each flight's median, the two averaged and rounded to the metre):
+ * - ropeway (the Fabei chair lift 49049396, 70 and 77 stations): 12.6 and 12.9 m, 13 m. The cut
+ *   under its masts is a narrow lane through the beeches, wider (the quartiles' 8 to 21 m) where it
+ *   crosses a piste;
+ * - tow (the Cippo 15 platter 49049395, 55 and 64 stations): 5.4 and 7.2 m, 6 m, the lane under its
+ *   low poles;
+ * - carpet (the magic carpet 325060822): its belt is 1.2 m wide and lies on a meadow whose open
+ *   ground the transects read as 33 m wide in 2021 and 8 m in 2023 over three stations (the cut is no
+ *   lane); it takes the tow's 6 m, the narrowest lane measured, for the belt and room beside it. Its
+ *   eastern half crosses a stand of beeches on the 2023 photo (a slot 6 m wide is cut through it).
+ * The line lies in the middle of the cut (median offset 1.2 to 1.7 m on the chair lift, 0.8 to 0.9 m
+ * on the platter), so the band is centred on it.
+ */
+export const LIFT_CUT_WIDTHS = { ropeway: 13, tow: 6, carpet: 6 } as const
+
+/**
+ * The areas of the cuts under `lines`: a `piste` band `LIFT_CUT_WIDTHS` wide along each, which clears
+ * the woods under the lift's line and nothing else (a lift over a road, a house or a rock leaves it
+ * its cover), as a piste's band does (`cutAlong`); the trees keep off it as off any open ground.
+ */
+export const liftCuts = (lines: ReadonlyArray<LiftLine>): Array<Area> =>
+  lines.flatMap(({ kind, pts }) =>
+    cutAlong(
+      Array.from({ length: pts.length / 2 }, (_, k): V => ({ x: pts[2 * k]!, y: pts[2 * k + 1]! })),
+      LIFT_CUT_WIDTHS[LIFT_SHAPES[kind]],
+    ),
+  )
 
 /**
  * Whether a building (a flat outer ring each) stands within `room` m of (x, y): its outline passes
