@@ -85,9 +85,13 @@ export const edgeIndex = (
         let best = 0,
           distance = Number.MAX_VALUE
         const visit = (k: number) => {
-          if (keep !== undefined && !keep(edges[k]!)) return
           const d = distanceToEdge(edges[k]!, x, y)
-          if (d < distance || (d === distance && k < best)) [best, distance] = [k, d]
+          // `keep` last: it may work something out (`peopledIndex`), so only a nearer edge asks it.
+          if (
+            (d < distance || (d === distance && k < best)) &&
+            (keep === undefined || keep(edges[k]!))
+          )
+            [best, distance] = [k, d]
         }
         // An edge outside the box is farther than r: once one inside is within r, it is the nearest.
         for (let r = EDGE_CELL; r < 1e6; r *= 2) {
@@ -99,14 +103,15 @@ export const edgeIndex = (
       around: (x, y, [min, max]) => {
         found.length = 0
         grid(x - max, y - max, x + max, y + max, (k) => {
-          if (keep !== undefined && !keep(edges[k]!)) return
           // `midpointOf`'s arithmetic, with no point built per edge.
           const a = graph.edgeA(edges[k]!),
             b = graph.edgeB(edges[k]!),
             d2 =
               ((graph.nodeX(a) + graph.nodeX(b)) / 2 - x) ** 2 +
               ((graph.nodeY(a) + graph.nodeY(b)) / 2 - y) ** 2
-          if (d2 >= min * min && d2 <= max * max) found.push(edges[k]!)
+          // `keep` last: it may work something out (`peopledIndex`), so only the edges in the band ask it.
+          if (d2 >= min * min && d2 <= max * max && (keep === undefined || keep(edges[k]!)))
+            found.push(edges[k]!)
         })
         return found
       },
