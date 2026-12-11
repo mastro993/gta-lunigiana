@@ -284,6 +284,34 @@ test("water: the Gordana, the Verde, the Caprio, the Teglia, the Monia, the Magr
   assert.deepEqual(size(86161807), [25, 13.5, 2.5])
 })
 
+// Issue #26: Zeri's part. The Gordana's gorge keeps a named stream's 4 m under closed canopy and its
+// valley bed below Zeri opens to the river's class; the Teglia's 4-13 km² show 4-6 m of rock in the
+// gaps: a named stream's. Each pair is the two ways either side of GORDANA_OPEN_ABOVE (498.6 m)
+// and the Teglia's reach ends, with the mean ground it reads.
+test("water: the Gordana above its gorge and the Teglia in Zeri's part take their measured widths by reach", () => {
+  const size = (id: number) => {
+    const o = WHOLE.water.find((v) => v.id === id)
+    return [o?.w, o?.bed, o?.depth]
+  }
+  // Gordana: 788274091 (488.6 m) its last way in the gorge, 788274102 (508.6 m) its first with a bed.
+  assert.deepEqual(
+    [size(788274091), size(788274102), size(788274114)],
+    [
+      [4, 3, 1],
+      [7, 7, 2.5],
+      [7, 7, 2.5],
+    ],
+  )
+  // Teglia: 788273636 (444.7 m) its lowest way in the part, 788273607 (575.4 m) its highest.
+  assert.deepEqual(
+    [size(788273636), size(788273607)],
+    [
+      [4, 3, 1],
+      [4, 3, 1],
+    ],
+  )
+})
+
 // Issue #25: each pair is the two ways either side of a threshold of water-sizes.ts, with the mean
 // ground it reads: the Verde's heads (1,003 m) and its wide boulder bed (308 m, over Pontremoli's
 // seam), the Magra's wooded headwaters (281 m), the Magriola's named heads (611 m), wooded reach
@@ -294,11 +322,22 @@ test("water: the Verde, the Magra and the Magriola above y 26000 take their meas
     return [o?.w, o?.bed, o?.depth]
   }
   // Verde: 788545899 (1,017.1 m) the last head under canopy, 788545908 (989.6 m) the first with a
-  // boulder bed; 788545716 (303.7 m) over the seam, 788545732 (312.1 m) the first wholly above it.
+  // boulder bed, open since issue #26 (788546018, 807.4 m, the first of the open bed, 788546026,
+  // 792.6 m, the last of the wide one); 788545716 (303.7 m) over the seam, 788545732 (312.1 m) the
+  // first wholly above it.
   assert.deepEqual(
-    [size(788545899), size(788545908), size(788545716), size(788545732)],
+    [
+      size(788545899),
+      size(788545908),
+      size(788546018),
+      size(788546026),
+      size(788545716),
+      size(788545732),
+    ],
     [
       [4, 3, 1],
+      [7, 7, 2.5],
+      [7, 7, 2.5],
       [7, 10, 2.5],
       [7, 7, 2.5],
       [7, 10, 2.5],
