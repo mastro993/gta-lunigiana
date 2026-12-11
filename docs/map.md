@@ -3068,8 +3068,12 @@ Bagnone's, 452.6 before Sarzana's):
     last vertex; a carpet has its two ends. Its `stations` are [start, end], each false where a
     building (the build's final outlines) lies within `STATION_ROOM`, 12 m, of that end: OSM maps
     Zum Zeri's stations as buildings 5 to 34 m off the ends (700614275 5 m off the Fabei lift's
-    lower end), and a drawn one would stand on it. The line keeps a tree-free corridor of
-    `TODO(corridor-width)` m, so no tree stands under a rope.
+    lower end), and a drawn one would stand on it. The line keeps a tree-free corridor,
+    a `piste` band along its pylon line (`liftCuts`, added after `extractPistes` in
+    `build-sources.ts`), so no tree stands under a rope. Its width, `LIFT_CUT_WIDTHS` by shape, is
+    the cut measured on RT's 20 cm 2021 and 2023 orthophotos by the pistes' method: 13 m under a
+    ropeway (the Fabei chair lift read 12.6 and 12.9 m), 6 m under a tow (the Cippo 15 platter read
+    5.4 and 7.2 m). A carpet takes the tow's 6 m by choice: its transects read the meadow round it.
   - **The format** takes no version: `lifts` is a key of the global file's JSON line only where the
     map has lifts (`globalOf` in `tile-map.ts`; `encodeMap` spreads the map and JSON drops an absent
     key), so a map with none writes the bytes it always did, and a build before this one reads as

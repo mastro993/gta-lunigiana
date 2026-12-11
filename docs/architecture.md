@@ -2041,8 +2041,9 @@ spans (70–130 m at 9 m) do not reach. The masts and stations go in the solid l
 foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest, where a rope's
 shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
 night ([Render standard](standards/render.md): the crisp texel look stays). The see-through cut and
-the sightline ignore masts and stations. The line keeps a tree-free corridor of
-`TODO(corridor-width)` m, so no tree grows under a rope. A rope reads as a dark line 1 px wide at
+the sightline ignore masts and stations. The line keeps a tree-free corridor
+(`LIFT_CUT_WIDTHS`: 13 m under a ropeway, 6 m under a tow or carpet), so no tree grows under a
+rope. A rope reads as a dark line 1 px wide at
 the game's zooms, 5 to 8, and breaks into dashes at zoom 3 and under, outside what the game shows.
 `lifts.map-test.ts` reads the least height of any rope over the ground under it on the shipped map:
 3.26 m on the Fabei chair lift and 2.75 m on the Cippo 15 platter, against the 2 m it demands (so no
