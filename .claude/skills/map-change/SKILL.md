@@ -23,12 +23,16 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
 
    ```sh
    node --input-type=module -e '
-     const { inputsMoved, readStamp } = await import("./src/tools/map-stamp.ts")
-     for (const tiles of ["src/sim/map/monzone", "src/sim/map/cesena", "test-maps/lunigiana-l"]) {
-       const s = readStamp(tiles)
-       const moved = s === undefined || s.dirty ? [] : inputsMoved(".", s.head, "HEAD")
-       console.log(tiles, s === undefined ? "no stamp" : s.dirty ? "dirty" : moved.length > 0 ? "inputs moved" : "good")
-     }'
+     const { inputsMoved, stampOrWhy } = await import("./src/tools/map-stamp.ts")
+     const state = (s) => {
+       if (s === undefined) return "no stamp"
+       if ("unreadable" in s) return "unreadable"
+       if (s.dirty) return "dirty"
+       try { return inputsMoved(".", s.head, "HEAD").length > 0 ? "inputs moved" : "good" }
+       catch { return "built from a commit this checkout does not have" }
+     }
+     for (const tiles of ["src/sim/map/monzone", "src/sim/map/cesena", "test-maps/lunigiana-l"])
+       console.log(tiles, state(stampOrWhy(tiles)))'
    ```
 
    Any other before makes `pnpm map-diff` count what other commits moved too, which cost parts #19–#21 hours. Rebuild only a map that is not `good`. In a new stream's worktree, run `pnpm stream-setup` as [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) step 1 says. Otherwise rebuild each such map in the background by its own command: `pnpm map` for monzone, `pnpm map --region cesena`, `pnpm map --region lunigiana-l`. Then copy the maps into your own worktree's `.research/`, where no other stream writes:
