@@ -1,8 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { fromLocal } from "../geometry.ts"
-import { builtNear, extractLifts, PYLON_SPACING, STATION_ROOM } from "../lifts.ts"
+import { fromLocal, pointInRing } from "../geometry.ts"
+import {
+  builtNear,
+  extractLifts,
+  LIFT_CUT_WIDTHS,
+  liftCuts,
+  liftLines,
+  PYLON_SPACING,
+  STATION_ROOM,
+} from "../lifts.ts"
 import type { Osm, Tags } from "../osm.ts"
 
 /** A way `id` through the local points `pts` with `tags`; a point's tags (a pylon's, a station's) come third. */
@@ -148,4 +156,64 @@ test("builtNear: a building's outline within the room of a point, or the point i
   assert.ok(!built(0, 0))
   // deep inside a big one, farther than the room from every wall
   assert.ok(builtNear([[0, 0, 60, 0, 60, 60, 0, 60]])(30, 30))
+})
+
+test("a lift's cut is a piste band along its drawn line, as wide as its shape's measured lane", () => {
+  // a ropeway with a pylon node, a platter with none (its pylons are spaced) and a carpet, 100 m apart
+  const osm = osmOf([
+    [
+      "20",
+      [
+        [0, 0],
+        [150, 0, PYLON],
+        [300, 0],
+      ],
+      { aerialway: "chair_lift" },
+    ],
+    [
+      "21",
+      [
+        [0, 100],
+        [300, 100],
+      ],
+      { aerialway: "platter" },
+    ],
+    [
+      "22",
+      [
+        [0, 200],
+        [75, 200],
+      ],
+      { aerialway: "magic_carpet" },
+    ],
+  ])
+  const cuts = liftCuts(liftLines(osm, () => true))
+  assert.equal(cuts.length, 3)
+  assert.ok(cuts.every((a) => a.kind === "piste" && a.name === undefined))
+  const rows = [
+    [0, 0, 300, LIFT_CUT_WIDTHS.ropeway],
+    [0, 100, 300, LIFT_CUT_WIDTHS.tow],
+    [0, 200, 75, LIFT_CUT_WIDTHS.carpet],
+  ] as const
+  rows.forEach(([x, y, len, width], k) => {
+    const ring = cuts[k]!.rings[0]!
+    assert.ok(pointInRing(x + len / 2, y, ring), "on the line")
+    assert.ok(pointInRing(x + len / 2, y + width / 2 - 0.2, ring), "inside its edge")
+    assert.ok(!pointInRing(x + len / 2, y + width / 2 + 0.2, ring), "outside its edge")
+    assert.ok(!pointInRing(x + len / 2, y - width / 2 - 0.2, ring), "outside its other edge")
+  })
+})
+
+test("no cut is made under a lift that is not drawn (an end outside the play area)", () => {
+  const osm = osmOf([
+    [
+      "23",
+      [
+        [0, 0],
+        [300, 0],
+      ],
+      { aerialway: "chair_lift" },
+    ],
+  ])
+  assert.deepEqual(liftCuts(liftLines(osm, (x) => x < 200)), [])
 })

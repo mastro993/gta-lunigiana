@@ -95,20 +95,26 @@ const rings = (pts: ReadonlyArray<V>, half: number): Array<Array<P>> => {
   ]
 }
 
-/** The piste areas of a way `w`: its band, or its polygon when it is a closed `area=yes` way. */
-const pisteAreas = (osm: Osm, w: OsmWay): Array<Area> => {
-  const name = w.tags["piste:name"] ?? w.tags.name,
-    closed = w.nds.length > 3 && w.nds[0] === w.nds.at(-1)
-  const outlines: Array<ReadonlyArray<P>> =
-    closed && w.tags.area === "yes"
-      ? [ringOf(osm, w.nds)]
-      : rings(lineVertices(osm, w.nds), (PISTE_WIDTHS[w.id] ?? PISTE_WIDTH) / 2)
-  return outlines.flatMap((outline) => {
+/** `outlines` as piste areas, clipped to the built terrain's box like any area. */
+const clipped = (outlines: ReadonlyArray<ReadonlyArray<P>>, name?: string): Array<Area> =>
+  outlines.flatMap((outline) => {
     const ring = flatRing(clipRing(outline, TERRAIN_BOX), true)
     return ring === undefined
       ? []
       : [{ kind: "piste" as const, ...(name === undefined ? {} : { name }), rings: [ring] }]
   })
+
+/** The piste areas of a band `width` m wide along `pts`: a piste's run, and the cut under a lift (`liftCuts`). */
+export const cutAlong = (pts: ReadonlyArray<V>, width: number, name?: string): Array<Area> =>
+  clipped(rings(pts, width / 2), name)
+
+/** The piste areas of a way `w`: its band, or its polygon when it is a closed `area=yes` way. */
+const pisteAreas = (osm: Osm, w: OsmWay): Array<Area> => {
+  const name = w.tags["piste:name"] ?? w.tags.name,
+    closed = w.nds.length > 3 && w.nds[0] === w.nds.at(-1)
+  return closed && w.tags.area === "yes"
+    ? clipped([ringOf(osm, w.nds)], name)
+    : cutAlong(lineVertices(osm, w.nds), PISTE_WIDTHS[w.id] ?? PISTE_WIDTH, name)
 }
 
 /** Every downhill piste of `osm` as piste areas, in way order (the Map's insertion order). */
