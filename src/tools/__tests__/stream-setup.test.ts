@@ -101,7 +101,7 @@ test("maps that may not be the target HEAD's are left, each line saying why a re
     [undefined, "rebuild needed: {from} has no map stamp for it"],
     [
       { ...clean(head), dirty: true },
-      `rebuild needed: built from ${head.slice(0, 12)} with uncommitted changes to its map inputs`,
+      `rebuild needed: built from ${head.slice(0, 12)} with map inputs that differ from its commit's`,
     ],
     [
       clean(first),
@@ -121,4 +121,28 @@ test("maps that may not be the target HEAD's are left, each line saying why a re
     )
     assert.ok(!existsSync(join(to, "src/sim/map/monzone.bin")), JSON.stringify(stamp))
   }
+})
+
+test("a worktree with uncommitted changes to its map inputs keeps its maps and needs a rebuild", () => {
+  const { root: to, first } = mapRepo()
+  write(to, { "src/tools/terrain.ts": "export const CELL = 2" })
+  built(clean(first, "h0"), to)
+  const from = built(clean(first))
+  assert.deepEqual(copyMaps(from, to), [
+    "src/sim/map/monzone: rebuild needed: the worktree's map inputs differ from its HEAD's, so its map is left as it is",
+    "test-maps/lunigiana-l: rebuild needed: the worktree's map inputs differ from its HEAD's, so its map is left as it is",
+  ])
+  assert.equal(readStamp(join(to, "src/sim/map/monzone"))?.hash, "h0")
+})
+
+test("a second run keeps the worktree's own build from changed map inputs", () => {
+  const { root: to, first } = mapRepo()
+  built({ ...clean(first, "h0"), dirty: true }, to)
+  const from = built(clean(first))
+  assert.equal(
+    copyMaps(from, to)[0],
+    `src/sim/map/monzone: rebuild needed: its own map, built from ${first.slice(0, 12)} with map inputs that differ from its commit's, is left as it is`,
+  )
+  assert.equal(readStamp(join(to, "src/sim/map/monzone"))?.hash, "h0")
+  assert.equal(readFileSync(join(to, "src/sim/map/monzone.bin"), "utf8"), "global h0")
 })
