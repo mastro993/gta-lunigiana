@@ -1,13 +1,15 @@
 ---
 name: map-change
-description: "Map change: a change that can move what a built map holds. Use when a change touches the map build in src/tools or the sim and render code it imports, a part's manifest in data/parts, or data/raw.lock.json and the fetched inputs. Code the build never imports, such as the HUD or the audio, is outside it."
+description: "Map change: a change to a map input, which can move what a built map holds. Use when a change touches the map build in src/tools or the sim and render code it imports, a part's manifest in data/parts, data/raw.lock.json and the fetched inputs, or package.json and pnpm-lock.yaml. Code the build never imports, such as the HUD or the audio, is outside it."
 ---
 
 # Map change
 
-A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). Each step meets the rules in [Every map change](../../../docs/standards/map.md#every-map-change). Each tool's flags and output are in [Checks and tools](../../../docs/map.md#checks-and-tools).
+A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). Each step meets the rules in [Every map change](../../../docs/standards/map.md#every-map-change). Each tool's flags and output are in [Checks and tools](../../../docs/map.md#checks-and-tools), and those of `pnpm map-diff` and `pnpm stream-setup` in [Adding a part](../../../docs/map.md#adding-a-part).
 
 ## Steps
+
+<!-- The map-part skill cites these numbers (steps 2, 3, 4 to 8, 6, 8 and 9): renumber them together. -->
 
 1. **Scope.** List the map inputs:
 
@@ -29,7 +31,7 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
      }'
    ```
 
-   Any other before makes `pnpm map-diff` count what other commits moved too, which cost parts #19–#21 hours. Rebuild only a map that is not `good`. In a new stream's worktree, run `pnpm stream-setup` as [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) step 1 says. Otherwise run `pnpm maps` in the background. Then copy the maps into your own worktree's `.research/`, where no other stream writes:
+   Any other before makes `pnpm map-diff` count what other commits moved too, which cost parts #19–#21 hours. Rebuild only a map that is not `good`. In a new stream's worktree, run `pnpm stream-setup` as [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) step 1 says. Otherwise rebuild each such map in the background by its own command: `pnpm map` for monzone, `pnpm map --region cesena`, `pnpm map --region lunigiana-l`. Then copy the maps into your own worktree's `.research/`, where no other stream writes:
 
    ```sh
    mkdir -p .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone src/sim/map/cesena.bin src/sim/map/cesena test-maps .research/before/
@@ -57,15 +59,16 @@ A map change is a change to a map input ([GLOSSARY.md](../../../GLOSSARY.md)). E
    pnpm map-diff .research/before/test-maps/lunigiana-l.bin test-maps/lunigiana-l.bin
    ```
 
-   Its first two lines are the two maps' stamps: the first is the before step 2 checked, the second names HEAD. To accept the categories the change means to move, name them with `--except`. Done when each map the change leaves alone exits 0, and every move printed is one the change means. A move it does not mean is a bug: fix it from step 4.
+   Its first two lines are the two maps' stamps: the first is the before step 2 checked, the second names HEAD. To accept the categories the change means to move, name them with `--except`. Done when every move printed is one the change means, and each map it means no move on exits 0. A move it does not mean is a bug: fix it from step 4.
 
-7. **Look at it.** Draw each area the change moves: `node src/tools/preview-map.ts 1 minX,minY,maxX,maxY` writes `.research/map-preview.png` (`--region cesena` for Cesena). Done when you have opened each drawing and it shows the change and no other move.
+7. **Look at it.** Draw each area the change moves into a file of its own: `node src/tools/preview-map.ts 1 minX,minY,maxX,maxY .research/<area>.png`. For Cesena, add `--region cesena` after the file name: the tool reads its other arguments by position. Done when you have opened each drawing and it shows the change and no other move.
 
 8. **Check.** After each build, run `pnpm test:map` in the background as the quick loop. Fix each failure at its root cause. A fix to a map input is a new change, from step 4. Before the PR, run `pnpm check`, which ends in `pnpm test:map`, as [CODING_STANDARDS.md](../../../CODING_STANDARDS.md) step 5 says. Done when `pnpm check` exits 0 on the last build.
 
 9. **PR.** When the user asks for the PR:
    - If the change fetched inputs, run `pnpm pin-raw` as the user agreed in step 3, then commit `data/raw.lock.json`, as steps 3 and 4 of the README's procedure say.
    - Fill in the headroom line of [the PR template](../../../.github/pull_request_template.md) from this branch's maps, each figure measured as its comment says. The build peak is the `maximum resident set size` in `.research/maps.log`, and the largest tile is the first `largestTile` there, Lunigiana's.
+   - If the user declined `pnpm pin-raw`, the lock keeps fetched entries, and CI's `pnpm fetch-raw` fails on them. Open the PR as a draft that says its inputs wait for a pin, and offer the README's pin to a fork.
    - Put every other figure measured on one build in the PR body, never in the docs ([Figures](../../../docs/standards/map.md#every-map-change)).
 
-   Done when `git status --short data/raw.lock.json` prints nothing and the headroom line holds no `__`.
+   Done when `git status --short data/raw.lock.json` prints nothing, the headroom line holds no `__`, and the lock pins every fetched input or the draft PR says it waits for a pin.
