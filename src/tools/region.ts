@@ -296,7 +296,7 @@ export const PARTS: ReadonlyArray<Part> = [
     key: "fivizzano",
     title: "Fivizzano, Casola and the upper Aulella",
     // The issue's L (#17), and two rectangles of Lucca land the runbook's critic added (step 2.3 of
-    // docs/standards/map.md) so no permanent edge cuts a village: Pieve San Lorenzo, Novella and
+    // the map-part skill) so no permanent edge cuts a village: Pieve San Lorenzo, Novella and
     // Renzano whole (x 5700…6700), and Magliano, Varliano and Montale (x 10100…10600).
     rects: [
       [-5300, 3900, 10100, 13000],

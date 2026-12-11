@@ -1,4 +1,5 @@
-// The runbook's critic aid (step 2.3 of docs/standards/map.md): what a part's edges cut through.
+// The runbook's critic aid (step 2.3 of the map-part skill, .claude/skills/map-part/SKILL.md):
+// what a part's edges cut through.
 // Run: node src/tools/footprint-check.ts <part> [--refresh]  (pnpm footprint-check <part>).
 // - It judges the part's play area: its mask where it has one, else the union of its rectangles
 //   (region.ts). The outline is cut into straight edges, each labelled by the way it faces out

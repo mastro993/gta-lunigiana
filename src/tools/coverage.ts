@@ -1,6 +1,7 @@
-// Per comune, how much of a part's play area each source maps: the table of runbook step 3.8
-// (docs/standards/map.md), for the part's PR. Run: node src/tools/coverage.ts <part> [--refresh]
-// (pnpm coverage <part>). Needs .research/<part>/index.json (`rt-index`) and the part's manifest,
+// Per comune, how much of a part's play area each source maps: the table of step 3.8 of the
+// map-part skill (.claude/skills/map-part/SKILL.md), for the part's PR.
+// Run: node src/tools/coverage.ts <part> [--refresh] (pnpm coverage <part>). Needs
+// .research/<part>/index.json (`rt-index`) and the part's manifest,
 // data/parts/<part>.json, with its picks (`pick-sheets`, `pick-lidar`): it throws without them, and
 // on a mistyped flag. The rows are the comuni, OSM boundary=administrative admin_level=8
 // relations meeting the part's box (`osmOver`: the pinned extracts in data/raw/osm where they cover
