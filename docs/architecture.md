@@ -2026,8 +2026,9 @@ only its road, under its house. Where each mouth is and what stands there is dec
 ### Lifts
 
 The aerialways of the Zum Zeri ski area (`MAP.lifts`, built in `src/tools/lifts.ts`,
-[map.md](map.md#3-features-featurests)) are static: ropes on masts with a station at each end, no
-chairs, and a magic carpet a belt on the ground. `liftPieces` (`src/render/lifts.ts`) makes one
+[map.md](map.md#3-features-featurests)) are static: ropes on masts with a station at each end (a
+mast where the lift's `stations` flag is off, because a building stands there, so the ropes end on
+something), no chairs, and a magic carpet a belt on the ground. `liftPieces` (`src/render/lifts.ts`) makes one
 global piece for each, after the lamps in `globalPieces` (`pieces.ts`), so a chunk draws it in the
 whole map's order with the very triangles a whole-map build sends it. A span's primitives go in the
 chunk that holds their middle: a rope is cut into beams of at most 12 m (`SUB`), and the mast and

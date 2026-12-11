@@ -3102,7 +3102,9 @@ Bagnone's, 452.6 before Sarzana's):
     is 0.3 m at its widest, where a rope's shadow would flicker). A ropeway's masts are 0.6 m square
     and 9 m over the ground at the foot, with a 5 m cross arm (2.2 m either side of the line) and
     two ropes at the arm, sagging 1.2 % of the span at the middle; its station's roof stands 3.2 m
-    over the ground with the bull wheel's housing on it (the rope's end at 4.4 m). A tow's poles are
+    over the ground with the bull wheel's housing on it (the rope's end at 4.4 m); an end whose
+    `stations` flag is false, where a building stands (both ends of the Fabei chair lift), has a
+    mast of an inner one's make rising to that height instead, so the ropes end on it. A tow's poles are
     0.3 m and 6.5 m, with one rope sagging 0.8 % and a hut of 3.6 × 2.6 × 3 m. A carpet is a belt
     1.2 m wide and 0.12 m over the ground, in flat stretches of at most 4 m, with a housing (1.6 ×
     1.8 × 1 m) at each end. The colours reuse `PALETTE`: `railSteel` ropes, `signalPole` masts,
