@@ -22,25 +22,33 @@ const slug = (heading: string): string =>
     .replaceAll(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "")
     .replaceAll(" ", "-")
 
-/** A markdown file's lines outside fenced code blocks, with inline code spans blanked. */
-const proseLines = (text: string): string[] => {
-  let fenced = false
+/**
+ * A markdown file's lines outside fenced code blocks. A fence closes only on a run of its own
+ * marker (backticks or tildes) at least as long, so a ``` line inside a ~~~ block stays code.
+ */
+const unfenced = (text: string): string[] => {
+  let open: string | null = null
   const lines: string[] = []
   for (const line of text.split("\n")) {
-    if (/^\s*(```|~~~)/u.test(line)) fenced = !fenced
-    else if (!fenced) lines.push(line.replaceAll(/`[^`]*`/gu, (code) => " ".repeat(code.length)))
+    const fence = /^\s*(`{3,}|~{3,})/u.exec(line)?.[1]
+    if (open == null && fence != null) open = fence
+    else if (open != null && fence != null && fence[0] === open[0] && fence.length >= open.length)
+      open = null
+    else if (open == null) lines.push(line)
   }
   return lines
 }
+
+/** A markdown file's lines outside fenced code blocks, with inline code spans blanked. */
+const proseLines = (text: string): string[] =>
+  unfenced(text).map((line) => line.replaceAll(/`[^`]*`/gu, (code) => " ".repeat(code.length)))
 
 /** The anchors a markdown file offers: its headings' slugs, numbered on repeats as GitHub does. */
 const anchorsOf = (text: string): Set<string> => {
   const anchors = new Set<string>()
   const seen = new Map<string, number>()
-  let fenced = false
-  for (const line of text.split("\n")) {
-    if (/^\s*(```|~~~)/u.test(line)) fenced = !fenced
-    const heading = fenced ? null : /^#{1,6}\s+(.*?)(\s+#+)?\s*$/u.exec(line)
+  for (const line of unfenced(text)) {
+    const heading = /^#{1,6}\s+(.*?)(\s+#+)?\s*$/u.exec(line)
     if (heading?.[1] == null) continue
     const base = slug(heading[1])
     const repeats = seen.get(base) ?? 0
@@ -56,6 +64,15 @@ const targetsOf = (text: string): string[] =>
     ...[...line.matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/gu)].map((m) => m[1] ?? ""),
     ...[...line.matchAll(/^\s*\[[^\]]+\]:\s+<?(\S+?)>?(?:\s|$)/gu)].map((m) => m[1] ?? ""),
   ])
+
+/** A link's percent-encoded part decoded, or null where an escape is malformed. */
+const decoded = (part: string): string | null => {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return null
+  }
+}
 
 /** The tracked files and every folder that holds one, as repo paths. */
 const pathsOf = (files: readonly string[]): Set<string> =>
@@ -73,14 +90,16 @@ const brokenLink = (
 ): string | null => {
   if (/^[a-z][a-z\d+.-]*:|^\/\//iu.test(target)) return null
   const [path = "", anchor] = target.split("#", 2)
-  const decoded = decodeURIComponent(path)
+  const pathText = decoded(path)
+  const anchorText = anchor == null ? null : decoded(anchor)
+  if (pathText == null || (anchor != null && anchorText == null)) return "has a malformed % escape"
   const file =
     path === ""
       ? from
-      : normalize(decoded.startsWith("/") ? decoded.slice(1) : join(dirname(from), decoded))
+      : normalize(pathText.startsWith("/") ? pathText.slice(1) : join(dirname(from), pathText))
   if (!paths.has(file.replace(/\/$/u, ""))) return `${file} is not a tracked file or folder`
-  if (anchor == null || !file.endsWith(".md")) return null
-  return anchors(file).has(decodeURIComponent(anchor)) ? null : `${file} has no heading #${anchor}`
+  if (anchorText == null || !file.endsWith(".md")) return null
+  return anchors(file).has(anchorText) ? null : `${file} has no heading #${anchor}`
 }
 
 test("a heading's anchor follows GitHub's slug rules", () => {
@@ -93,6 +112,11 @@ test("a heading's anchor follows GitHub's slug rules", () => {
 test("a repeated heading's anchor is numbered, and code blocks hold no headings", () => {
   const text = "# Map\n## Tile\n```\n## Not a heading\n```\n## Tile\n"
   assert.deepEqual([...anchorsOf(text)], ["map", "tile", "tile-1"])
+})
+
+test("a fence closes only on its own marker", () => {
+  const text = "# Map\n~~~\n```\n## Code\n~~~\n## Tile\n````\n```\n## Code\n````\n## Seam\n"
+  assert.deepEqual([...anchorsOf(text)], ["map", "tile", "seam"])
 })
 
 test("links are found outside code, and a missing file or heading is reported", () => {
@@ -110,6 +134,8 @@ test("links are found outside code, and a missing file or heading is reported", 
   assert.equal(check("https://example.com/#gone"), null)
   assert.equal(check("water.md#width"), "docs/water.md has no heading #width")
   assert.equal(check("gone.md"), "docs/gone.md is not a tracked file or folder")
+  assert.equal(check("water.md#de%zzpth"), "has a malformed % escape")
+  assert.equal(check("wa%ter.md"), "has a malformed % escape")
 })
 
 test("every relative link and anchor in the tracked markdown resolves", () => {
