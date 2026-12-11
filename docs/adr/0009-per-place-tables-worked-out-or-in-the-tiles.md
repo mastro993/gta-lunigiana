@@ -1,7 +1,3 @@
----
-status: proposed (2026-12-11)
----
-
 # A per-place table is worked out where it is read, or lies in the tiles; the graph stays whole
 
 Every start downloads and decodes the whole global file, and each map part grew it: 5,849,399 B
