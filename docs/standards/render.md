@@ -47,5 +47,7 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   [architecture.md](../architecture.md), "Shader warm-up and draw order"): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update
-  architecture.md's numbers: first frame, JS heap after GC, chunk build times, and 60 fps with no
-  frame over 30 ms.
+  architecture.md's performance numbers: first frame, JS heap after GC, chunk build times, and
+  60 fps with no frame over 30 ms. They are the record the next render change measures against,
+  so they stay in the doc; the map's figures measured on one build go in the PR body instead
+  ([map.md](map.md)).
