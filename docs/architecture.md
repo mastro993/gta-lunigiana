@@ -603,7 +603,11 @@ once the first frame is drawn.
 3. It imports the game in parts, with a paint between them, because each import evaluates only the
    modules the earlier ones left. "Decoding map" imports `src/sim/map/index.ts` (the global file
    decoded: its JSON line parsed, then its packed sections, [Where state lives](#where-state-lives))
-   and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles: every listed tile over
+   and `src/sim/map/tiles.ts`. "Downloading terrain" fetches the start tiles, and while their bytes
+   come `src/sim/route.ts` evaluates ("Planning traffic": each vehicle model's lanes and dead ends,
+   from the global file's baked tables, which read no tile; on the phone profile this took the first
+   frame from 9.24–9.40 s to 8.50–8.70 s, four runs each in turn, 2026-12-11). The start tiles are
+   every listed tile over
    [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
    1,756,955 B gzipped: with the global file's 5,849,399 B, 7.61 MB before the first frame
    (2026-12-10; 7.34 MB with the coast's and Pontremoli's parts, 1,756,922 and 5,579,951 B; 6.71 MB
@@ -630,9 +634,8 @@ once the first frame is drawn.
    of 7–9; 4.3–4.6 ms at the median over the 102 before Aulla's part and 5.5–5.9 ms for the largest,
    2_1, in ten fresh processes on 2026-11-07 under a load average of 4–5, against 4.2–4.4 and
    5.7–7.2 ms over the 79 before Fosdinovo's part in six more, run in turn; over lucido's 30, its
-   largest 0_0, 3.1–3.2 and 4.1–4.9 ms in three on 2026-11-04). Then come `src/sim/route.ts`
-   ("Planning traffic": each vehicle model's lanes, from the baked tables) and `main.ts` ("Loading
-   the game").
+   largest 0_0, 3.1–3.2 and 4.1–4.9 ms in three on 2026-11-04). Then comes `main.ts` ("Loading the
+   game").
 4. `main.ts` first makes the sky host, every light and weather mesh in it, so they exist before
    any shader compiles. It then builds the rest in steps with top-level `await`, each named on the
    card: the world ("Planting trees": `new World`, which reads no tile, then `tileProvided` for each
@@ -952,6 +955,14 @@ tasks over 50 ms, the map's decode on the main thread. On the desktop profile th
 2.03–4.85 s (with the cache on, 1.3–1.7 s) under that load, so its first frame's budget is only
 meaningful under a load average below about 5, as the earlier rows above were measured; its
 bytes, heap (179–180 MB) and frames (60 fps, 16.8 ms slowest) held. Issue #176 tracks the fixes.
+
+Evaluating the traffic lanes while the start tiles download, and peeling each model's dead ends
+over typed arrays (`peel` in `src/sim/lanes.ts`, the same sets in the same order), took the phone's
+first frame from 9.24–9.40 s to 8.50–8.70 s and its longest task from 598–662 ms to 568–603 ms
+(four runs each in turn, load average 5–6, 2026-12-11). The long tasks left are each start step's
+own work, 0.25–0.6 s apiece on the phone profile: the global file's decode, `main.ts`'s first
+evaluation (the renderer and the sky), planting the trees, `setup` and the first view's chunks
+with their programs.
 
 ## Host loop
 
