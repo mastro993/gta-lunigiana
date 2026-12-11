@@ -1026,12 +1026,15 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   parse), shows the error with Retry and deletes the same cache (`src/__tests__/fallback.test.ts`).
 - **A bad stored tile in play.** A tile streamed during play is not part of the start, so a failed
   start's drop never covers it, and the stream treats a garbled file as a failed download to try
-  again (`src/stream.ts`). Every try after a failed one sets `cache: "reload"`, which the worker
-  (`respond` in `src/cache/assets.ts`) reads as "skip the stored copy" (only that mode: Chrome gives
-  every request `no-store` while DevTools disables the cache, as `pnpm perf` does, and the warm
-  start must still read the worker's copy): it reads the network and stores a 200 answer over the old entry. A bad stored tile
-  thus costs one failed try, and the next visit reads the
-  right bytes from the cache. The first try stays cache-first, so a warm visit reads no bytes.
+  again (`src/stream.ts`). Every try after a failed one fetches with `cache: "reload"` (the HTTP
+  cache is skipped) and the `x-retry` header (`RETRY_HEADER`), which the worker (`respond` in
+  `src/cache/assets.ts`) reads as "skip the stored copy": it reads the network and stores a 200
+  answer over the old entry. A bad stored tile thus costs one failed try, and the next visit reads
+  the right bytes from the cache. The first try stays cache-first, so a warm visit reads no bytes.
+  The worker keys on the header and not on `cache: "reload"`, which Chrome sets on every request
+  while DevTools disables the cache, as `pnpm perf --warm` does: the warm start would read the
+  network. (The header makes a cross-origin fetch preflight; the files are same-origin, as the
+  worker's scope requires.)
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari

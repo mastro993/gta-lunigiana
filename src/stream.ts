@@ -20,6 +20,8 @@
  * @module stream
  */
 
+import { RETRY_HEADER } from "./cache/assets.ts"
+
 /** A point on the map, m east and north of the origin. */
 export interface Point {
   readonly x: number
@@ -49,15 +51,18 @@ export class HttpError extends Error {
 
 /**
  * The response for `url` (cancelled by `signal`); throws, naming the file, on an HTTP error. With
- * `reload`, neither the HTTP cache nor the service worker's stored copy answers (`cache: "reload"`):
- * the network does, and the worker keeps its answer over the old copy.
+ * `reload` (a retry), neither the HTTP cache (`cache: "reload"`) nor the service worker's stored copy
+ * (`RETRY_HEADER`) answers: the network does, and the worker keeps its answer over the old copy.
  */
 export const fetchFile = async (
   url: URL,
   signal?: AbortSignal,
   reload = false,
 ): Promise<Response> => {
-  const response = await fetch(url, reload ? { signal, cache: "reload" } : { signal })
+  const response = await fetch(
+    url,
+    reload ? { signal, cache: "reload", headers: { [RETRY_HEADER]: "1" } } : { signal },
+  )
   if (!response.ok || response.body === null) throw new HttpError(url, response.status)
   return response
 }

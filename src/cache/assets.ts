@@ -62,7 +62,7 @@ export const makeAssetCache = (host: AssetCacheHost) => {
   return {
     /**
      * The answer for `request`: the stored file, else the network's (stored behind it, `wait` told
-     * the promise so the worker lives until it settles; a request with `cache: "reload"`
+     * the promise so the worker lives until it settles; a request with the `RETRY_HEADER`
      * skips the stored file and replaces it); undefined for what is not a plain GET of a
      * file of this deploy, which the browser then fetches as usual. A network error rejects as it would
      * without the worker.
@@ -75,12 +75,12 @@ export const makeAssetCache = (host: AssetCacheHost) => {
         return undefined
       return (async () => {
         const cache = await opened()
-        // A retry after a failure (`cache: "reload"`) skips the stored copy, which may be what failed, and replaces it.
-        // Not `no-store`: Chrome gives every request that mode while DevTools disables the cache, as `pnpm perf` does.
-        const hit =
-          request.cache === "reload"
-            ? undefined
-            : await cache?.match(request.url).catch(() => undefined)
+        // A retry after a failure skips the stored copy, which may be what failed, and replaces it. It is told by its
+        // header, not `cache: "reload"`: Chrome gives every request that mode while DevTools disables the cache,
+        // as `pnpm perf` does.
+        const hit = request.headers.has(RETRY_HEADER)
+          ? undefined
+          : await cache?.match(request.url).catch(() => undefined)
         if (hit !== undefined) return hit
         const response = await host.fetch(request)
         if (cache !== undefined) wait(store(cache, request.url, response.clone()))
