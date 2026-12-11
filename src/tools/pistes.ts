@@ -19,10 +19,11 @@ import { band } from "./platform-lines.ts"
  * point (or within 4 m of it); the two flights' medians are averaged and rounded to the metre. The
  * runs lie in the cut's middle (median offset of the way 1–5 m off its centre), so the band is
  * centred on the way. The way 394 (a 46 m link at the base) and every piste not listed take
- * `PISTE_WIDTH`.
+ * `PISTE_WIDTH`. A way whose cut changes along it has `PISTE_LEGS` besides: 49049390's 8 m is
+ * its forest track's, the median of its 1,152 m between the legs.
  */
 export const PISTE_WIDTHS: Readonly<Record<string, number>> = {
-  "49049390": 9,
+  "49049390": 8,
   "49049391": 15,
   "49049392": 19,
   "49049661": 18,
@@ -34,6 +35,26 @@ export const PISTE_WIDTHS: Readonly<Record<string, number>> = {
   "49050074": 14,
   "283650351": 16,
   "957148713": 41,
+}
+
+/**
+ * The stretches of a way that have a width of their own, by OSM way id: from one of its nodes to a
+ * later one (their ids), the width (m) of the tree-free cut there, measured as `PISTE_WIDTHS` is
+ * (the same transects, the median of the stations in the stretch of each flight, the two
+ * averaged); the rest of the way takes its `PISTE_WIDTHS` entry. 49049390 (1,302 m) starts in the
+ * ski area, 69 m of a cut 20 m wide (19.2 m in 2021, 21.6 m in 2023, 9 stations each, down to the
+ * chair lift's second pylon), runs 1,152 m on a forest track 6 to 10 m wide south of it (8.0 and
+ * 8.7 m, 118 and 122 stations) and ends in the meadow of the Passo dei Due Santi, 80 m of open
+ * ground 70 m wide (63.9 and 76.5 m, 9 stations each: a floor, the transect reaches ±60 m). One
+ * width a way, the 8 m of its track, would clear a third of the ski area's leg.
+ */
+export const PISTE_LEGS: Readonly<
+  Record<string, ReadonlyArray<readonly [from: string, to: string, width: number]>>
+> = {
+  "49049390": [
+    ["622380868", "622380870", 20],
+    ["622380888", "622380890", 70],
+  ],
 }
 
 /** The width (m) of a downhill piste not in `PISTE_WIDTHS`: the median of the Zum Zeri table's. */
@@ -108,17 +129,51 @@ const clipped = (outlines: ReadonlyArray<ReadonlyArray<P>>, name?: string): Arra
 export const cutAlong = (pts: ReadonlyArray<V>, width: number, name?: string): Array<Area> =>
   clipped(rings(pts, width / 2), name)
 
-/** The piste areas of a way `w`: its band, or its polygon when it is a closed `area=yes` way. */
-const pisteAreas = (osm: Osm, w: OsmWay): Array<Area> => {
-  const name = w.tags["piste:name"] ?? w.tags.name,
-    closed = w.nds.length > 3 && w.nds[0] === w.nds.at(-1)
-  return closed && w.tags.area === "yes"
-    ? clipped([ringOf(osm, w.nds)], name)
-    : cutAlong(lineVertices(osm, w.nds), PISTE_WIDTHS[w.id] ?? PISTE_WIDTH, name)
+/** `pts` cut into the stretches of `legs` (`[from, to, width]`, in the way's order, node ids), each with its width, the rest with `base`; a closing disc where two widths meet. */
+const stretches = (
+  way: string,
+  pts: ReadonlyArray<V>,
+  legs: ReadonlyArray<readonly [string, string, number]>,
+  base: number,
+): Array<{ pts: ReadonlyArray<V>; width: number }> => {
+  const indexOf = (id: string) => {
+    const k = pts.findIndex((v) => v.id === id)
+    if (k < 0) throw new Error(`piste way ${way} has no node ${id}, which its width table names`)
+    return k
+  }
+  const out: Array<{ pts: ReadonlyArray<V>; width: number }> = []
+  let at = 0
+  for (const [from, to, width] of legs) {
+    const i = indexOf(from),
+      j = indexOf(to)
+    if (i > at) out.push({ pts: pts.slice(at, i + 1), width: base })
+    out.push({ pts: pts.slice(i, j + 1), width })
+    at = j
+  }
+  if (at < pts.length - 1) out.push({ pts: pts.slice(at), width: base })
+  return out
 }
 
-/** Every downhill piste of `osm` as piste areas, in way order (the Map's insertion order). */
-export const extractPistes = (osm: Osm): Array<Area> =>
+/** The piste areas of a way `w`: its band (a band for each stretch of `legs` with a width of its own, a disc at the node where two meet, so the bend between has no gap), or its polygon when it is a closed `area=yes` way. */
+const pisteAreas = (osm: Osm, w: OsmWay, legs: typeof PISTE_LEGS): Array<Area> => {
+  const name = w.tags["piste:name"] ?? w.tags.name,
+    closed = w.nds.length > 3 && w.nds[0] === w.nds.at(-1)
+  if (closed && w.tags.area === "yes") return clipped([ringOf(osm, w.nds)], name)
+  const base = PISTE_WIDTHS[w.id] ?? PISTE_WIDTH,
+    parts = stretches(w.id, lineVertices(osm, w.nds), legs[w.id] ?? [], base)
+  return parts.flatMap(({ pts, width }, k) => {
+    const joint = k > 0 ? parts[k - 1]!.width : undefined
+    return [
+      ...cutAlong(pts, width, name),
+      ...(joint === undefined
+        ? []
+        : clipped([disc(pts[0]!.x, pts[0]!.y, Math.min(width, joint) / 2)], name)),
+    ]
+  })
+}
+
+/** Every downhill piste of `osm` as piste areas, in way order (the Map's insertion order); `legs` are the stretches with a width of their own (`PISTE_LEGS`). */
+export const extractPistes = (osm: Osm, legs: typeof PISTE_LEGS = PISTE_LEGS): Array<Area> =>
   [...osm.ways.values()].flatMap((w) =>
-    w.tags["piste:type"] === "downhill" ? pisteAreas(osm, w) : [],
+    w.tags["piste:type"] === "downhill" ? pisteAreas(osm, w, legs) : [],
   )

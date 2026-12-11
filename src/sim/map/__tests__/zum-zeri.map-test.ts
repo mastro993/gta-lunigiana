@@ -4,7 +4,7 @@ import { test } from "node:test"
 
 import { LIFT_CUT_WIDTHS } from "../../../tools/lifts.ts"
 import { readOsm } from "../../../tools/osm.ts"
-import { PISTE_WIDTHS } from "../../../tools/pistes.ts"
+import { PISTE_LEGS, PISTE_WIDTHS } from "../../../tools/pistes.ts"
 import { pointInRing, segDist2 } from "../../collide.ts"
 import { DEFAULT_START } from "../../index.ts"
 import { snowCoverAt } from "../../sky/local.ts"
@@ -75,6 +75,15 @@ test("Zum Zeri: the table's piste ids are downhill ways of the part's OSM extrac
   const osm = readOsm(file.pathname)
   for (const id of Object.keys(PISTE_WIDTHS))
     assert.equal(osm.ways.get(id)?.tags["piste:type"], "downhill", `way ${id}`)
+  // and a stretch's two nodes are on its way, the first before the second
+  for (const [id, legs] of Object.entries(PISTE_LEGS))
+    for (const [from, to] of legs) {
+      const nds = osm.ways.get(id)!.nds
+      assert.ok(
+        nds.includes(from) && nds.indexOf(from) < nds.indexOf(to),
+        `way ${id}: ${from} to ${to}`,
+      )
+    }
 })
 
 test("Zum Zeri: no wood grows on a piste, in the cover or as a tree", () => {
