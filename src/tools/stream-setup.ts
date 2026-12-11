@@ -13,7 +13,7 @@ import { constants, cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "n
 import { dirname, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { builtFrom, inputsMoved, readStamp, type Stamp, stampNow } from "./map-stamp.ts"
+import { builtFrom, inputsMoved, type Stamp, stampNow, stampOrWhy } from "./map-stamp.ts"
 import { mapDir } from "./region.ts"
 
 const MAP_DIRS = [mapDir({ test: false }), mapDir({ test: true })]
@@ -54,12 +54,16 @@ const staleness = (stamp: Stamp, root: string, head: string): string | undefined
 }
 
 const copyMap = (from: string, to: string, head: string, dir: string, file: string): string => {
-  const own = readStamp(join(to, dir, file))
+  const own = stampOrWhy(join(to, dir, file))
+  if (own !== undefined && "unreadable" in own)
+    return `rebuild needed: its own map, whose map stamp is unreadable (${own.unreadable}), is left as it is`
   if (own?.dirty) return `rebuild needed: its own map, ${builtFrom(own)}, is left as it is`
   if (own !== undefined && staleness(own, to, head) === undefined)
     return `up to date (built from ${short(own.head)})`
-  const stamp = readStamp(join(from, dir, file))
+  const stamp = stampOrWhy(join(from, dir, file))
   if (stamp === undefined) return `rebuild needed: ${from} has no map stamp for it`
+  if ("unreadable" in stamp)
+    return `rebuild needed: ${from} has an unreadable map stamp for it (${stamp.unreadable})`
   const stale = staleness(stamp, to, head)
   if (stale !== undefined) return `rebuild needed: ${stale}`
   for (const path of [`${file}.bin`, file])

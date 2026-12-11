@@ -127,13 +127,13 @@ test("a map stamp either checkout cannot read leaves that map to a rebuild, and 
   const { root: to, first } = mapRepo()
   const from = built(clean(first))
   writeFileSync(join(from, "test-maps/lunigiana-l/stamp.json"), "{ not json")
-  const [monzone, lunigiana] = copyMaps(from, to)
+  const [monzone, lunigiana = ""] = copyMaps(from, to)
   assert.equal(
     monzone,
     `src/sim/map/monzone: copied from ${from} (built from ${first.slice(0, 12)})`,
   )
   assert.ok(
-    lunigiana?.startsWith(
+    lunigiana.startsWith(
       `test-maps/lunigiana-l: rebuild needed: ${from} has an unreadable map stamp for it (`,
     ),
     lunigiana,
@@ -141,14 +141,14 @@ test("a map stamp either checkout cannot read leaves that map to a rebuild, and 
   assert.ok(!existsSync(join(to, "test-maps/lunigiana-l.bin")))
   writeFileSync(join(to, "src/sim/map/monzone.bin"), "its own")
   writeFileSync(join(to, "src/sim/map/monzone/stamp.json"), "{}")
-  const [own] = copyMaps(from, to)
+  const [own = ""] = copyMaps(from, to)
   assert.ok(
-    own?.startsWith(
+    own.startsWith(
       "src/sim/map/monzone: rebuild needed: its own map, whose map stamp is unreadable (",
     ),
     own,
   )
-  assert.ok(own?.endsWith("), is left as it is"), own)
+  assert.ok(own.endsWith("), is left as it is"), own)
   assert.equal(readFileSync(join(to, "src/sim/map/monzone.bin"), "utf8"), "its own")
 })
 

@@ -95,16 +95,24 @@ export const builtFrom = (stamp: Stamp): string =>
   `built from ${stamp.head.slice(0, 12)}${stamp.dirty ? " with map inputs that differ from its commit's" : ""}`
 
 /**
+ * The stamp in the map's tiles directory `tiles` as readStamp gives it, or, for one it cannot read,
+ * why, so a caller names it and goes on.
+ */
+export const stampOrWhy = (tiles: string): Stamp | undefined | { readonly unreadable: string } => {
+  try {
+    return readStamp(tiles)
+  } catch (error) {
+    return { unreadable: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/**
  * One line naming the map whose global file is `bin` (its tiles beside it) and what its stamp says.
  * A stamp only informs, so one it cannot read is named unreadable, with the reason, not thrown.
  */
 export const stampLine = (bin: string): string => {
-  let stamp: Stamp | undefined
-  try {
-    stamp = readStamp(bin.replace(/\.bin$/, ""))
-  } catch (error) {
-    return `${bin}: unreadable map stamp (${error instanceof Error ? error.message : String(error)})`
-  }
+  const stamp = stampOrWhy(bin.replace(/\.bin$/, ""))
   if (stamp === undefined) return `${bin}: no map stamp (built before stamps, or its build stopped)`
+  if ("unreadable" in stamp) return `${bin}: unreadable map stamp (${stamp.unreadable})`
   return `${bin}: ${builtFrom(stamp)}, build hash ${stamp.hash}`
 }
