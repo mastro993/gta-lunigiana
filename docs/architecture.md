@@ -641,8 +641,9 @@ once the first frame is drawn.
    imported too: its imports evaluate and it makes the renderer and the sky host, then waits at
    `handedOver` (`src/handover.ts`) for the plan and the tiles. Planning the traffic's lanes while
    the tiles downloaded took the first frame from 9.24–9.40 s to 8.50–8.70 s on the phone profile
-   (four runs each in turn, 2026-12-11), and this took the longest task from 610–648 ms to 178–198
-   and the first frame from 6.48–6.58 s to 5.77–5.97 s ([Start-up budgets](#start-up-budgets)).
+   (four runs each in turn, 2026-12-11), and the slices and the early import took the longest task
+   from 635–639 ms to 164–187 and the first frame from 6.51–6.54 s to 5.74–5.83 s ([Start-up
+   budgets](#start-up-budgets)).
    The start tiles are
    every listed tile over
    [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
@@ -1047,10 +1048,43 @@ its bytes 8.3 MB, heap 187–188 MB and frames 60 fps, slowest 16.8–33.3 ms.
 Evaluating the traffic lanes while the start tiles download, and peeling each model's dead ends
 over typed arrays (`peel` in `src/sim/lanes.ts`, the same sets in the same order), took the phone's
 first frame from 9.24–9.40 s to 8.50–8.70 s and its longest task from 598–662 ms to 568–603 ms
-(four runs each in turn, load average 5–6, 2026-12-11). The long tasks left are each start step's
+(four runs each in turn, load average 5–6, 2026-12-11). The long tasks left were each start step's
 own work, 0.25–0.6 s apiece on the phone profile: the global file's decode, `main.ts`'s first
 evaluation (the renderer and the sky), planting the trees, `setup` and the first view's chunks
-with their programs.
+with their programs. Issue #179's profile (the CPU profiler on the phone profile, dev server, no
+network throttle for readable names) put them at the global decode 212 ms, `edges.ts`'s
+indexes 222, `route.ts` 161 (`peel` 115), `region.ts`'s mask checks 232, the rail roads'
+`besideTrack` 221, the world's chunk plan 318, `readyPastures` 190, `makeRuntime` 129 and the first
+view 305 (chunks) + 182 (frame) + 51 (programs).
+
+The start now runs in slices and overlaps its downloads ([Start-up](#start-up)). What each cost,
+as the fix that moved it: the global file decodes a section at a time and the tiles download
+beside it, named from its line (the 0.65 s the network sat idle between the two, and the decode
+as one 212 ms task); `region.ts` no longer checks the parts' masks in the game (232 ms; a tool still
+does, and the region test checks every region's); `rail/roads.ts` tests each traffic edge's box
+against the line grid before sampling it (the module's evaluation 221 ms to 85; the same 712
+edges beside a track, checked over the whole map); the dead ends are peeled a model at a time; the chunk plan runs over
+tile slots with no key strings, 64 chunks a step (318 ms as one task to about 230 in slices of 50); the pastures'
+road index is built by the host, not by `setup`; the first view's chunks are built 40 ms at a time;
+`staticGrid`'s cell loops are written out (no call a cell) and keep each item's cells for the fill
+(a grid's build 25% faster cold); the modules the start reads no tile for are imported together
+while the tiles download, and `main.ts` with them. A frame wide pause, and `Press any key`,
+cost the same as before.
+
+Measured on 2026-12-11 (production builds served by `vite preview`, headless Chrome 158 with
+`--mute-audio` on an M4 Pro, three runs each alternating main and this branch, load average
+7–10 from other work on the machine; main is 57afee0b):
+
+| | Phone first frame | Phone longest task | Desktop first frame | Desktop longest task | Bytes | Heap |
+|---|---|---|---|---|---|---|
+| main | 6.53, 6.51, 6.54 s | 639, 635, 639 ms | 0.78, 0.81, 0.80 s | 162 ms | 4.9 MB | 154–156 MB |
+| sliced start | 5.83, 5.74, 5.77 s | 181, 164, 187 ms | 0.67, 0.63, 0.67 s | 73–76 ms | 4.9 MB | 154–157 MB |
+
+Every phone budget holds: first frame under 6 s, no task over 200 ms before it, p95 frame 16.8 ms,
+4.9 MB, heap 157 MB. The longest task is 164–198 ms across the runs (the tasks left, each 150–190
+ms: the two grids of `edges.ts`, the pastures' grid, `setup` and `makeRuntime`, whose cost is
+their own computing: the grids' cell counts, the first fill, the river and weather spin-up), so
+its margin is thin; issue #187's one grid for the edges takes a grid out of the first two.
 
 ## Host loop
 
