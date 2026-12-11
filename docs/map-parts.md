@@ -2025,9 +2025,14 @@ Lunigiana's terrain by source in play is now 1,008.57 km² of LiDAR, 3.60 of sur
 10 m DTM, 114.58 of Liguria's DTM, 11.34 of sea and 0.02 of Emilia-Romagna's (1,205.99 in all).
 The path rule moved the test regions' bridges' joints: the roads' build, without the hand tables,
 read Cesena 6e2ad7ec46c59a88 and the L 5bbf25d221ec99cf, from c9626f064c510d66 and
-c9102a5ecf14885d. The final maps' hashes are TODO(final-hash), and the category-by-category `pnpm
-map-diff` against the Cisa's final build is TODO(map-diff): the build before the part's code was
-not kept, so it cannot be read again.
+c9102a5ecf14885d. The final maps' hashes are Lunigiana 831fc6076d92a895, Cesena 39d89f08d8cde91e and
+the L 10a9e93e7f840e6f (two builds byte-identical, peak 2.73 and 2.75 GB). `pnpm map-diff` of the
+Cisa's final build (de4352c9e5564637, rebuilt from main) against it differs in 21 categories, all
+from Zeri's land and the rules it brought: the box's west edge −28800 → −36300, 56 tiles added and
+6 removed, 2.78 million trees added and 1,666 removed, 1,004 roads added and 71 changed, 3,395
+buildings added and 25 changed, 1,290 waters added and 357 changed (the Magra's area by up to
+6.09 km²), 285 POIs, 3 lifts and 35 districts added, 613 parked spots added and 22 removed, and
+29,295 graph nodes added.
 
 #### Beside lucido: the 3x test region and a notch
 

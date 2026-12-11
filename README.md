@@ -189,7 +189,7 @@ pnpm maps
 pnpm dev
 ```
 
-The maps are not in git, so a fresh clone or worktree builds them once: `pnpm fetch-raw` downloads 325.9 MB (the files `data/raw.lock.json` lists, summed), and `pnpm maps` builds both maps and the L test region in about 1,350 s (the Lunigiana build alone 1,345 and 1,348 s on 2026-12-10/11 at load averages of 6.5–14.9; 1,091 s on 2026-12-10 before Zeri's part, the Lunigiana build 1,046 s of it, Cesena 23 s and the L 21 s). The tests and `pnpm lint` read the built maps too.
+The maps are not in git, so a fresh clone or worktree builds them once: `pnpm fetch-raw` downloads 360.7 MB (the 3,389 files `data/raw.lock.json` lists, summed), and `pnpm maps` builds both maps and the L test region in about 1,350 s (the Lunigiana build alone 1,345 and 1,348 s on 2026-12-10/11 at load averages of 6.5–14.9; 1,091 s on 2026-12-10 before Zeri's part, the Lunigiana build 1,046 s of it, Cesena 23 s and the L 21 s). The tests and `pnpm lint` read the built maps too.
 
 Then open `http://localhost:5173`. The server listens on the local network too, so a phone or another computer on the same network can play: open the `Network` address that Vite prints. Anyone on that network can reach it, so stop it on a shared network you don't trust. Every load is a new world, starting on today’s date at 08:00 Rome time once you dismiss the title card. Add `?seed=N` (for example `http://localhost:5173/?seed=42`) to replay the same world: the seed drives every random choice, so the same seed and the same keys give the same game.
 
