@@ -2,8 +2,9 @@
 // change moves only what it should. Run: node src/tools/map-diff.ts <a.bin> <b.bin> [--except
 // <category,...>]  (pnpm map-diff …). Reads two global map files (monzone.bin), each with its tiles
 // in the directory named after the map beside it (copy both to keep a build: `cp -R
-// src/sim/map/monzone.bin src/sim/map/monzone /tmp/before/`), joins each whole (map-file.ts; the
-// decoders throw on another format version) and prints one block per category that differs, or "no
+// src/sim/map/monzone.bin src/sim/map/monzone .research/before/`), prints each one's map stamp
+// (map-stamp.ts: the commit it was built from), joins each whole (map-file.ts; the decoders throw
+// on another format version) and prints one block per category that differs, or "no
 // differences". Exits 0 when the maps are the same or differ only in the categories `--except`
 // accepts (still printed, and named as accepted), 1 when any other category differs, 2 on bad
 // arguments (a category it does not know among them) or a file it cannot read. The build hash is
@@ -51,6 +52,7 @@ import {
 import { type Category, exitCodeOf, parseArgs } from "./map-diff-args.ts"
 import { diffCoarse, diffCover, diffHeightmap, idLines, orderedLines } from "./map-diff-dense.ts"
 import { type JoinedMap, readWholeMap } from "./map-file.ts"
+import { stampLine } from "./map-stamp.ts"
 
 /** One category that differs: its name and the report's lines for it. */
 interface Block {
@@ -496,6 +498,8 @@ const readMap = (path: string): MonzoneMap => {
 if (import.meta.main) {
   try {
     const { a, b, except } = parseArgs(process.argv.slice(2))
+    // Each map's stamp first, so a "before" built from another commit shows (map-stamp.ts).
+    console.log(`${stampLine(a)}\n${stampLine(b)}`)
     const blocks = diffMaps(readMap(a), readMap(b))
     console.log(formatDiff(blocks, except))
     process.exitCode = exitCodeOf(blocks, except)
