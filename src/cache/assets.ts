@@ -43,7 +43,6 @@ export interface AssetCacheHost {
 const digest = async (bytes: ArrayBuffer): Promise<string> =>
   btoa(String.fromCodePoint(...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))))
 
-/** A cache and the rules over it, for the worker's four events. */
 /** The type each kind of hashed file is served with, by its extension (the build emits these). */
 const TYPES: Readonly<Record<string, string>> = {
   bin: "application/octet-stream",
@@ -56,6 +55,7 @@ const TYPES: Readonly<Record<string, string>> = {
 const typeOf = (file: string): string =>
   TYPES[file.slice(file.lastIndexOf(".") + 1)] ?? "application/octet-stream"
 
+/** A cache and the rules over it, for the worker's four events. */
 export const makeAssetCache = (host: AssetCacheHost) => {
   const { scope, open, files } = host
   /** The file `url` names, as a path from the scope; undefined for a URL outside the scope or with a query. */
@@ -86,6 +86,7 @@ export const makeAssetCache = (host: AssetCacheHost) => {
       return undefined
     }
   }
+  /** The cache, or undefined when the storage cannot be opened. */
   const opened = (): Promise<CacheLike | undefined> => open().catch(() => undefined)
   /** Stores `response` under `url`, rebuilt by `checked`, unless it is partial, an error or not the file's bytes; a full or refusing storage is ignored. */
   const store = async (cache: CacheLike, url: string, response: Response): Promise<void> => {
