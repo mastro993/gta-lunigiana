@@ -99,7 +99,7 @@ test("openTab closes its socket, and the target it made, when Chrome will not ma
   )
 })
 
-test("a tab command takes its own timeout, so heap's long frames evaluate is not cut at the default", async (t) => {
+test("a tab command takes its own timeout, so perf's long frames evaluate is not cut at the default", async (t) => {
   const chrome = await fakeChrome((method) =>
     method === "Runtime.evaluate" ? undefined : { result: { targetId: "T1", sessionId: "S1" } },
   )
