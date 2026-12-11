@@ -311,7 +311,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   tiles' `zmin` and `zmax`, the walls near the old edge, the buildings, areas and farms across it,
   and the residents of the walk edges near it: on the 3x, 13 of lucido's, their midpoints up to
   54.5 m in, 7 of them crossing `PEOPLED`) is in [What growing a region
-  changes](../map.md#what-growing-a-region-changes).
+  changes](../map.md#adding-a-part).
 - A part's own data moves more, near it, since roads, rail and rivers are carved and fitted whole:
   the place and the catchments; terrain nodes within a few hundred metres of the seams, and along a
   line the seams no longer cut only where its refitted z moves (the line made whole is profiled
@@ -326,7 +326,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (`rail-runouts.ts`, which writes no node in play: Fosdinovo's box gave Rometta's terminal, on
   Fivizzano's west edge, ground past it, and its run-out moved 1,055 nodes there, up to 8.5 m); and
   trees in the strip along the old box edges. [What growing a region
-  changes](../map.md#what-growing-a-region-changes) counts each for each part (Fivizzano moved 9,422
+  changes](../map.md#adding-a-part) counts each for each part (Fivizzano moved 9,422
   of lucido's 4,879,451 terrain nodes, up to 12.3 m, all north of y 0, on #17's build, which cored
   each road chain at its widest piece; Fosdinovo 869 of them, up to 13.3 m, all in x −2900…−2368:
   471 within 300 m of its west edge and 398, up to 2.5 m, along Via San Rocco and via Botteghino by
@@ -350,7 +350,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   farther than 3.2 km), with 841 land-cover cells: the A12 it makes whole and the roads it makes
   whole across y −6100 and x −11500, the Parmignola's width and the plain canals', and the A15 under
   the A12's deck 84164887 refitted at Sarzana's junction ([What growing a region
-  changes](../map.md#coast-issue-21) counts each); with Pontremoli's part in, the coast moves 6,847
+  changes](../map.md#adding-a-part) counts each); with Pontremoli's part in, the coast moves 6,847
   of the 56,335,263 nodes of the other parts' play area, up to 7.8 m and 0.51 m RMS, 3,533 in
   Fosdinovo's part, 3,312 in Sarzana's and 2 in Pontremoli's, with 158 land-cover cells; and the
   Cisa's, against Pontremoli's build, 3,659 of the 76,133,076 nodes the two grids share, up to 6.6 m

@@ -3754,7 +3754,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     rests it bakes, every platform lies in its play area, and after a 60 s stand at the start, on
     seeds 1–6, the parked cars within 300 m of it are the dice's and the same on both maps, spot,
     model and paint (`stand.ts`, a process each; skipped without both builds, which only a hand
-    builds; [map.md](map.md#what-growing-a-region-changes));
+    builds; [map.md](map.md#test-regions));
     `src/sim/__tests__/parked-far.long-test.ts` the dice's with three times the spots, the new ones
     far away, and `parked-place.test.ts` the same car on a spot listed at two indices.
 

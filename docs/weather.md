@@ -114,7 +114,7 @@ new map needs no weather data of its own.
   it; on a coastal plain the plane's fall is roughly the land and sea breeze. The earlier,
   Lunigiana-only weather took the Lucido's axis (2.5 rad) by hand.
 - **A part moves it.** The place is fitted over every listed tile, so a part that joins the map
-  moves it for the parts already there ([map.md](map.md#what-growing-a-region-changes)), and
+  moves it for the parts already there ([map.md](map.md#adding-a-part)), and
   `REFERENCE_PLACE` follows the shipped map. Fivizzano's lower valleys (issue #17, its lowest ground
   105 m against lucido's 147) took the floor from lucido's 230.3 m to 213.6 m and the downslope from
   2.127 rad (toward the north-north-west) to 2.982 (toward the west). On lucido the low-ground fog,
