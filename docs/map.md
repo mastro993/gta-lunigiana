@@ -3083,8 +3083,10 @@ Bagnone's, 452.6 before Sarzana's):
   - **Zum Zeri's lifts**, from OSM (2026-12-10): the chair lift "Fabei" 49049396, 845 m, 12 points
     (its 2 ends and the 10 `aerialway=pylon` nodes 8671292330–39), the platter "Cippo 15" 49049395,
     646 m, no pylon nodes, so 18 points at 38 m, and the magic carpet 325060822, 75 m, 2 points.
-    Both ropeways' stations are false (OSM's buildings stand at both ends) and the carpet's are
-    true. The Cerreto, Pratospilla (Comano's extract: 35 `piste:type` tags; Bagnone's 10; the Cisa's
+    Only the chair lift's stations are false (OSM's buildings stand at both ends, so a mast carries
+    its ropes there: `drawSpan` draws a station where its flag keeps one, else a mast the height
+    where the ropes end, 4.4 m a ropeway, 3.2 m a tow); the platter's and the carpet's are
+    [true, true]. The Cerreto, Pratospilla (Comano's extract: 35 `piste:type` tags; Bagnone's 10; the Cisa's
     1) and Lagdei lifts lie outside the play area, so `extractLifts` keeps none; but `extractPistes`
     clips to the built terrain's box, as every OSM area is, so the pistes beyond the play area (the
     Cerreto's, in Emilia-Romagna, terrain only) paint the ground, and Lunigiana's hash moved from
