@@ -118,7 +118,7 @@ new map needs no weather data of its own.
   it; on a coastal plain the plane's fall is roughly the land and sea breeze. The earlier,
   Lunigiana-only weather took the Lucido's axis (2.5 rad) by hand.
 - **A part moves it.** The place is fitted over every listed tile, so a part that joins the map
-  moves it for the parts already there ([map.md](map.md#what-growing-a-region-changes)), and
+  moves it for the parts already there ([map-parts.md](map-parts.md#what-growing-a-region-changes)), and
   `REFERENCE_PLACE` follows the shipped map. Fivizzano's lower valleys (issue #17, its lowest ground
   105 m against lucido's 147) took the floor from lucido's 230.3 m to 213.6 m and the downslope from
   2.127 rad (toward the north-north-west) to 2.982 (toward the west). On lucido the low-ground fog,
@@ -1046,7 +1046,7 @@ The deciduous trees wear the season the game starts in (`crownsOn`, `src/render/
 leaf, bare, or (an oak) holding last year's dead leaves. The renderer fixes them for the session at
 the start's date, so no chunk is built again as the days pass, and a clock moved in the dev menu
 keeps them; `pnpm playtest shots --date` starts the game on another day
-([map.md](map.md#adding-a-part)).
+([map-parts.md](map-parts.md#adding-a-part)).
 
 - **Leaf-out** (half the leaves unfolded) comes the first day from the spring equinox (day 80 of the
   year, a floor that never binds at Lunigiana's latitude) when the daily-mean normal at the tree's
