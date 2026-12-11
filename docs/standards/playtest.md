@@ -25,12 +25,16 @@ this WebGL page, so drive headless Chrome over CDP:
    meter still reads its sound (`gta.audio.level()`: −38.3 to −43.7 dBFS at the spawn, `?seed=3`,
    over the 6 s after the card, on 2026-11-06). For sound, add
    `--autoplay-policy=no-user-gesture-required`.
-3. Drive it over CDP. For screenshots of map spots and the full map, for the first frame, the
-   slowest frame and the heap, and for a 40 m/s run across the map's tile seams (the slowest frame
+3. Drive it over CDP. For screenshots of map spots and the full map, for a cold start against
+   its budgets (the first frame, the bytes and the longest task before it, the frames after it and
+   the heap), and for a 40 m/s run across the map's tile seams (the slowest frame
    at each seam, the tiles in memory and the heap at the end), run
-   `pnpm playtest shots|heap|drive … --port <port>` ([docs/map-parts.md](../map-parts.md#adding-a-part));
-   `shots` and `heap` take `--date YYYY-MM-DD` to start the game on another day (its snow and its
-   woods' leaves), and `shots` and `drive` need the dev server. Every mode fails, exit 1 with no
+   `pnpm playtest shots|perf|drive … --port <port>`
+   ([docs/map-parts.md](../map-parts.md#adding-a-part)); `perf` loads on a cold cache as a phone,
+   or as a desktop with `--desktop`, and fails on a broken budget
+   ([Start-up budgets](../architecture.md#start-up-budgets)); `shots` and `perf` take
+   `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves), and
+   `shots`, `drive` and `perf --at` need the dev server. Every mode fails, exit 1 with no
    report, once the game stops: at once when the page logs "game stopped" (the game loop catches a
    frame's error, so no exception reaches CDP), else when the Stopped card is up at the end (a tile
    gone for good logs nothing). For play,

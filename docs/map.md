@@ -6324,7 +6324,7 @@ spots and residents grew with it, and 225 MB standing in Aulla, under the 245 MB
 fixes, against 130–131 MB for main's build beside them, and under the 245 MB issue #18 allows;
 132–133 MB measured earlier that day with the olive groves, 130–132 MB before them; 89–90 MB on
 lucido alone, 88–89 MB before the woods) where lucido's was 123–124 MB with the vectors in the
-global file (`pnpm playtest heap`, three runs each, 2026-10-31, before and after main's water
+global file (the bot's heap mode, now `pnpm perf --desktop`, three runs each, 2026-10-31, before and after main's water
 areas, #73; 2026-11-03 with the woods).
 
 A tile is the square x 2000i … 2000(i + 1), y 2000j … 2000(j + 1) on the local origin, keyed `i_j`
@@ -8059,7 +8059,7 @@ each fill source read from the nearest cell of a tile file (none where no file h
 fill columns while a play-area cell has no terrain, each proven red; `ortho.test.ts` and
 `ortho-wms.test.ts` the pixel mapping, tiles, licences (an unlisted sibling flight is look only)
 and an error answer for capabilities; `playtest-cli.test.ts` the spots and the command line (shots,
-heap and drive with their defaults and flags); `playtest.test.ts` the spot script;
+perf and drive with their defaults and flags); `playtest.test.ts` the spot script;
 `playtest-drive.test.ts` the frame stats, the road chained through shared ends from the free end
 nearest the start and at a fork toward the goal, the page's drive script (run in a `vm` against a
 fake `gta`) and its report (the SP59 itself is `playtest-drive.map-test.ts`'s, above, as it reads

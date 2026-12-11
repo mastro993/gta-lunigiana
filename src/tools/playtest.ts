@@ -1,8 +1,9 @@
 // The CDP bot of the map runbook: drives an already-running headless Chrome over its remote-debugging
 // port (start it as docs/standards/playtest.md step 2 says), each run in a new tab of its own,
-// closed at the end, at 1280×720 and a device pixel ratio of 1.
+// closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
+// src/tools/playtest-perf.ts).
 // Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-//      node src/tools/playtest.ts heap <url> [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm playtest …)
+//      node src/tools/playtest.ts perf <url> [--desktop] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
 //   production one. It dismisses the title card, then for each spot shows only the canvas, pins the
@@ -11,12 +12,16 @@
 //   <outdir>/<name>.png. `map` opens the full map (M) with the HUD shown and writes map.png. With
 //   --date the game starts on that day (the page's clock is moved there before it loads), so its
 //   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky.
-// - heap works on dev and production builds (`pnpm build && pnpm preview`). It reports the first
-//   frame (s from navigation start to the card's "Press any key", which the game shows once its
-//   first frame is drawn), the slowest frame and the 99th percentile over --seconds s (10) after the
-//   card goes (ms between animation frames), and the JS heap after a forced GC (MB, 10^6 bytes), as
-//   one JSON line. --at (a dev build's: `gta.teleport`) measures standing at (x, y) once the tiles
-//   there are in memory, and --date on that day as shots does (a production build's clock runs on).
+// - perf works on dev and production builds (`pnpm build && pnpm preview`). It loads the page on a
+//   cold cache as a phone (or with --desktop as a desktop: the profiles in playtest-perf.ts) and
+//   reports, as one JSON line, the first frame (s from navigation start to the card's "Press any
+//   key", which the game shows once its first frame is drawn), the MB downloaded before it, the
+//   longest task before it, the frame rate, the 95th and 99th percentiles and the slowest frame over
+//   --seconds s (10) after the card goes (ms between animation frames), and the JS heap after a
+//   forced GC (MB, 10^6 bytes). It exits 1 when a number breaks its profile's budget, after the
+//   report, each broken budget on stderr. --at (a dev build's: `gta.teleport`) measures standing at
+//   (x, y) once the tiles there are in memory, and --date on that day as shots does (a production
+//   build's clock runs on).
 // - drive needs a dev build too (`gta.teleport`, `gta.tiles`). It dismisses the title card, puts the
 //   player at the route's start and waits for the resident tiles to hold still, then each animation
 //   frame teleports the player to where --speed m/s (40) has reached along the route (held at its
@@ -41,9 +46,17 @@ import {
   driveScript,
   endOf,
   type Frame,
-  frameStats,
   lengthOf,
 } from "./playtest-drive.ts"
+import {
+  BYTES_BEFORE_FIRST_FRAME,
+  type Emulation,
+  longestBefore,
+  PERF_SCRIPT,
+  perfReport,
+  PROFILES,
+  tenths,
+} from "./playtest-perf.ts"
 
 /**
  * The script each new document runs first so the game starts on `date`: the page's clock moved there at this time of day, running
@@ -83,16 +96,6 @@ export const spotScript = (spot: Extract<Spot, { kind: "spot" }>): string => `((
 
 /** Shows only the canvas and the HUD (the full map is in the HUD). */
 const MAP_SCRIPT = `for (const el of document.body.children) el.style.visibility = el.id === "game" || el.id === "hud" ? "" : "hidden"`
-
-/** Records when the title card's "Press any key" shows (`titleReady` in src/hud/title.ts), the game's first frame, in ms. */
-const FIRST_FRAME_SCRIPT = `new MutationObserver((records, observer) => {
-  for (const r of records)
-    if (r.target.id === "title-go" && !r.target.hidden) {
-      window.__firstFrame = performance.now()
-      observer.disconnect()
-      return
-    }
-}).observe(document, { subtree: true, attributes: true, attributeFilter: ["hidden"] })`
 
 /** Resolves to the ms between animation frames over `seconds` s (or, without frames, 5 s past them). */
 const framesScript = (seconds: number): string => `new Promise((done) => {
@@ -148,13 +151,18 @@ const READY_SCRIPT = `(() => {
   return document.getElementById("title-go")?.hidden === false ? "ready" : ""
 })()`
 
-/** What every load sets: the viewport the shots and docs/standards/playtest.md use. */
-const METRICS = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }
+/** What a load sets unless told otherwise: the desktop profile's viewport, which the shots and docs/standards/playtest.md use. */
+const METRICS = PROFILES.desktop.metrics
 /** Longest wait for the title card to say "Press any key": a cold dev server transforms every module first. */
 const LOAD_TIMEOUT_MS = 180_000
 
-/** Loads `url` at 1280×720 (running `init` first in each new document) and waits for "Press any key"; returns the s it took. */
-const load = async (tab: Tab, url: string, init?: string): Promise<number> => {
+/** Loads `url` at `metrics` (1280×720; running `init` first in each new document) and waits for "Press any key"; returns the s it took. */
+const load = async (
+  tab: Tab,
+  url: string,
+  init?: string,
+  metrics: Emulation["metrics"] = METRICS,
+): Promise<number> => {
   tab.on("Runtime.exceptionThrown", (params) => {
     const details = params.exceptionDetails as {
       text: string
@@ -164,7 +172,7 @@ const load = async (tab: Tab, url: string, init?: string): Promise<number> => {
   })
   await tab.send("Page.enable")
   await tab.send("Runtime.enable")
-  await tab.send("Emulation.setDeviceMetricsOverride", METRICS)
+  await tab.send("Emulation.setDeviceMetricsOverride", metrics)
   await tab.send("Emulation.setFocusEmulationEnabled", { enabled: true })
   if (init !== undefined) await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: init })
   const start = performance.now()
@@ -207,11 +215,8 @@ const needDevBuild = async (
 const heapAfterGc = async (tab: Tab): Promise<number> => {
   await tab.send("HeapProfiler.enable")
   await tab.send("HeapProfiler.collectGarbage")
-  return Math.round((await evaluate<number>(tab, "performance.memory.usedJSHeapSize")) / 1e6)
+  return (await evaluate<number>(tab, "performance.memory.usedJSHeapSize")) / 1e6
 }
-
-/** A value in ms or s to a tenth, as the reports print it. */
-const tenths = (value: number): number => Math.round(value * 10) / 10
 
 const shoot = async (tab: Tab, path: string): Promise<void> => {
   const { data } = await tab.send<{ data: string }>("Page.captureScreenshot", { format: "png" })
@@ -258,37 +263,53 @@ const shots = async (
   return undefined
 }
 
-const heap = async (tab: Tab, command: Extract<Command, { command: "heap" }>): Promise<string> => {
+/** Slows the tab's CPU and network as `emulation` says, with touch on a mobile screen, and turns its cache off: every load is a first visit. */
+const emulate = async (tab: Tab, emulation: Emulation): Promise<void> => {
+  await tab.send("Network.enable")
+  await tab.send("Network.setCacheDisabled", { cacheDisabled: true })
+  await tab.send("Emulation.setCPUThrottlingRate", { rate: emulation.cpuSlowdown })
+  if (emulation.network !== undefined)
+    await tab.send("Network.emulateNetworkConditions", { offline: false, ...emulation.network })
+  if (emulation.metrics.mobile)
+    await tab.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
+}
+
+const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): Promise<Report> => {
+  const emulation = PROFILES[command.profile]
+  await emulate(tab, emulation)
   await load(
     tab,
     command.url,
-    command.date === undefined
-      ? FIRST_FRAME_SCRIPT
-      : `${startOnScript(command.date)};${FIRST_FRAME_SCRIPT}`,
+    command.date === undefined ? PERF_SCRIPT : `${startOnScript(command.date)};${PERF_SCRIPT}`,
+    emulation.metrics,
   )
   const firstFrame = await evaluate<number | undefined>(tab, "window.__firstFrame")
   if (firstFrame === undefined) throw new Error("the first frame went unrecorded")
   await dismissTitle(tab)
   if (command.date !== undefined) await evaluate(tab, NOON_SCRIPT)
   if (command.at !== undefined) {
-    await needDevBuild(tab, "heap --at", ["teleport", "tiles"])
+    await needDevBuild(tab, "perf --at", ["teleport", "tiles"])
     await settle(tab, command.at.x, command.at.y, 0)
   }
   // The script resolves by seconds + 5 s: its command waits 5 s longer than that.
-  const { slowest, p99 } = frameStats(
-    await evaluate<Array<number>>(
-      tab,
-      framesScript(command.seconds),
-      command.seconds * 1000 + 10_000,
-    ),
+  const frames = await evaluate<Array<number>>(
+    tab,
+    framesScript(command.seconds),
+    command.seconds * 1000 + 10_000,
   )
-  return JSON.stringify({
-    url: command.url,
-    firstFrameS: Math.round(firstFrame / 10) / 100,
-    slowestFrameMs: tenths(slowest),
-    p99FrameMs: tenths(p99),
+  // After the frames: the observer hands the page its entries a task late, and the filter keeps those before the first frame.
+  const longTasks = await evaluate<Array<[number, number]>>(tab, "window.__longTasks")
+  const { numbers, over } = perfReport(command.profile, {
+    firstFrameS: firstFrame / 1000,
+    downloadMB: (await evaluate<number>(tab, BYTES_BEFORE_FIRST_FRAME)) / 1e6,
+    longestLoadTaskMs: longestBefore(longTasks, firstFrame),
+    frames,
     heapMB: await heapAfterGc(tab),
   })
+  return {
+    line: JSON.stringify({ url: command.url, profile: command.profile, ...numbers, over }),
+    over,
+  }
 }
 
 /** Puts the player at (x, y) facing `angle` and waits until the resident tiles hold still for 1 s (20 s at most). */
@@ -307,7 +328,7 @@ const settle = async (tab: Tab, x: number, y: number, angle: number): Promise<vo
 const drive = async (
   tab: Tab,
   command: Extract<Command, { command: "drive" }>,
-): Promise<string> => {
+): Promise<Report> => {
   const route = command.route ?? defaultRoute()
   const length = lengthOf(route),
     seconds = command.seconds ?? length / command.speed
@@ -316,7 +337,7 @@ const drive = async (
   await dismissTitle(tab)
   const start = endOf(route, false)
   await settle(tab, start.x, start.y, Math.atan2(route[3]! - start.y, route[2]! - start.x))
-  // On stderr: stdout holds only the report's JSON line, as heap's does.
+  // On stderr: stdout holds only the report's JSON line, as perf's does.
   console.error(`driving ${Math.round(length)} m at ${command.speed} m/s for ${tenths(seconds)} s`)
   // The script resolves by seconds + 5 s: its command waits 5 s longer than that.
   const frames = await evaluate<Array<Frame>>(
@@ -326,30 +347,33 @@ const drive = async (
   )
   const { slowest, p99, seams, slow, maxTiles } = driveReport(frames)
   const tiles = await evaluate<Array<string>>(tab, "gta.tiles()")
-  return JSON.stringify({
-    url: command.url,
-    speed: command.speed,
-    routeM: Math.round(length),
-    seconds: tenths((frames.at(-1)?.[0] ?? 0) / 1000),
-    slowestFrameMs: tenths(slowest),
-    p99FrameMs: tenths(p99),
-    seamFrameMs: tenths(seams.reduce((m, seam) => Math.max(m, seam.slowest), 0)),
-    seams: seams.map(({ axis, at, t, slowest }) => ({
-      axis,
-      at,
-      t: tenths(t / 1000),
+  return {
+    line: JSON.stringify({
+      url: command.url,
+      speed: command.speed,
+      routeM: Math.round(length),
+      seconds: tenths((frames.at(-1)?.[0] ?? 0) / 1000),
       slowestFrameMs: tenths(slowest),
-    })),
-    framesOver30Ms: slow.map(({ t, x, y, dt }) => ({
-      t: tenths(t / 1000),
-      x: x === null ? null : Math.round(x),
-      y: y === null ? null : Math.round(y),
-      ms: tenths(dt),
-    })),
-    maxTiles,
-    tiles,
-    heapMB: await heapAfterGc(tab),
-  })
+      p99FrameMs: tenths(p99),
+      seamFrameMs: tenths(seams.reduce((m, seam) => Math.max(m, seam.slowest), 0)),
+      seams: seams.map(({ axis, at, t, slowest }) => ({
+        axis,
+        at,
+        t: tenths(t / 1000),
+        slowestFrameMs: tenths(slowest),
+      })),
+      framesOver30Ms: slow.map(({ t, x, y, dt }) => ({
+        t: tenths(t / 1000),
+        x: x === null ? null : Math.round(x),
+        y: y === null ? null : Math.round(y),
+        ms: tenths(dt),
+      })),
+      maxTiles,
+      tiles,
+      heapMB: Math.round(await heapAfterGc(tab)),
+    }),
+    over: [],
+  }
 }
 
 /** Rejects with the game's halt as soon as the page logs one (`haltOf`), its text on stderr at once. */
@@ -363,10 +387,17 @@ const halted = (tab: Tab): Promise<never> =>
     })
   })
 
+/** A mode's report: its JSON line, and the budgets its numbers broke (perf's; none for the others). */
+interface Report {
+  readonly line: string
+  readonly over: ReadonlyArray<string>
+}
+
 /**
  * Runs `command` in a new tab of the Chrome on its port, and closes the tab. It fails, printing no
  * report, as soon as the game halts, or when the Stopped card is up at the end (a halt that logs
- * nothing): a report from a stopped game measures nothing.
+ * nothing): a report from a stopped game measures nothing. Otherwise it prints the report, then each
+ * broken budget on stderr, which sets exit code 1.
  */
 const run = async (command: Command): Promise<void> => {
   const tab = await openTab(command.port)
@@ -375,15 +406,18 @@ const run = async (command: Command): Promise<void> => {
     const work =
       command.command === "shots"
         ? shots(tab, command)
-        : command.command === "heap"
-          ? heap(tab, command)
+        : command.command === "perf"
+          ? perf(tab, command)
           : drive(tab, command)
     // Whichever loses the race fails later (the work once the tab is closed, a halt after the work): nothing is left to hear it.
     for (const late of [stop, work]) late.catch(() => undefined)
     const report = await Promise.race([work, stop])
     const reason = await evaluate<string>(tab, STOPPED_SCRIPT)
     if (reason !== "") throw new Error(`the game stopped while the bot ran: ${reason}`)
-    if (report !== undefined) console.log(report)
+    if (report === undefined) return
+    console.log(report.line)
+    for (const broken of report.over) console.error(`over budget: ${broken}`)
+    if (report.over.length > 0) process.exitCode = 1
   } finally {
     await tab.close()
   }
