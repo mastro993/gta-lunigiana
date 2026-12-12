@@ -242,7 +242,8 @@ bits), so no class rest and no map test of it is needed.
 11. **Drivable.** A test enters, drives 50 m and leaves each new model (`EnterExit`), the bus
     included.
 12. **Heap.** The heap after loading the whole map, measured as `docs/architecture.md`'s table
-    does (179–181 MB today), stays under 245 MB after each rebake (van, tractor, bus).
+    does, stays under the 150 MB budget (issue #180; 245 MB before it) after each rebake (van, tractor,
+    bus).
 13. **Look.** The playtest's screenshots of a town at 08:00 show the new cars, vans and a bus, each
     model telling apart from the others.
 
