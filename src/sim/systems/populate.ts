@@ -4,6 +4,7 @@ import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 import { carClear, clearOf, wallsAlong } from "../body.ts"
 import { destroyed } from "../damage.ts"
 import { FAUNA } from "../fauna.ts"
+import { firstFooting, settleFooting } from "../footing.ts"
 import { atGrade, roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
 import { peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
@@ -143,6 +144,11 @@ interface Placed {
 }
 /** Two neighbours talking stand this far apart along the verge, m (about a conversation's distance). */
 const FACE_TO_FACE = 1.1
+/**
+ * A follower comes out only where its footing is within this of its leader's, m: on the leader's level, never past the edge of
+ * a bridge's deck or a raised road onto the ground under it, where it would stay as the leader walked on.
+ */
+const SAME_LEVEL = 0.5
 
 /**
  * Up to `slots` parties to bring out `band` m from the player at `at` while fewer than `peopleOut` are out (`out` now), each on a
@@ -182,9 +188,11 @@ const placeParties = (
       // The edge's midpoint is in the band, but the spot may not be.
       if (far(spot, band[1]) || !free(spot, PERSON_RADIUS)) continue
       const party = randomParty(random)
-      const angle = Ops.atan2(lane.dy, lane.dx)
+      const angle = Ops.atan2(lane.dy, lane.dx),
+        level = firstFooting(spot.x, spot.y, { edge, forward, side })
       people++
-      // A follower stands at its place beside the leader, or the mirror of it where that is taken; with room for neither it stays home.
+      // A follower stands at its place beside the leader, or the mirror of it where that is taken or off the leader's level; with
+      // room for neither it stays home.
       const beside = <L>(f: Follower<L>, r: number): Beside<L> | undefined =>
         [f.side, -f.side]
           .map((s) => ({
@@ -193,7 +201,11 @@ const placeParties = (
             side: s,
             back: f.back,
           }))
-          .find((p) => free(p.pose, r))
+          .find(
+            (p) =>
+              free(p.pose, r) &&
+              Math.abs(settleFooting(p.pose.x, p.pose.y, level) - level) < SAME_LEVEL,
+          )
       const followers: Array<Beside<Look>> = []
       for (const f of party.people) {
         const place = beside(f, PERSON_RADIUS)
@@ -449,10 +461,10 @@ export const Populate = Game.System(
       const dog = party.dog
       if (dog !== undefined)
         commands.spawn(
-          Game.Command.extend(animal(dog.look, dog.pose), [
-            Follows,
-            { leader, side: dog.side, back: dog.back },
-          ]),
+          Game.Command.extend(
+            animal(dog.look, dog.pose, firstFooting(dog.pose.x, dog.pose.y, party.route)),
+            [Follows, { leader, side: dog.side, back: dog.back }],
+          ),
         )
     }
   },
@@ -525,10 +537,10 @@ export const FillPeople = Game.System(
       const dog = party.dog
       if (dog !== undefined)
         commands.spawn(
-          Game.Command.extend(animal(dog.look, dog.pose), [
-            Follows,
-            { leader, side: dog.side, back: dog.back },
-          ]),
+          Game.Command.extend(
+            animal(dog.look, dog.pose, firstFooting(dog.pose.x, dog.pose.y, party.route)),
+            [Follows, { leader, side: dog.side, back: dog.back }],
+          ),
         )
     }
   },

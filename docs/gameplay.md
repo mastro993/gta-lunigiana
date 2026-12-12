@@ -1264,8 +1264,13 @@ points of its centre round (−8910, −3090) (2026-11-07).
   railway's track at grade (`offTrack`, as the animals: a street over a level crossing once brought
   a party out on the box, its dog 0.98 m off the centreline); 4 spots are tried a party. Its
   followers, dog and neighbour keep to the same rules.
-- Each follower stands at its place beside the leader, or at the mirror place where that is taken;
-  with room for neither it stays home, so a kid never comes out alone.
+- Each follower stands at its place beside the leader, or at the mirror place where that is taken
+  or off the leader's level (its footing more than 0.5 m from the leader's, `SAME_LEVEL`: past the
+  edge of a bridge's deck, over the ground under it); with room for neither it stays home, so a kid
+  never comes out alone. A leader on a deck or in a tunnel stands on its floor (the level its way
+  gives, `firstFooting`), and so does a dog on its lead: a dog once came out on the stream's bank
+  under Via Borgo Lucido's bridge in Gragnola, beside its walker on the deck, and was left behind
+  there by the deck's end wall (`population.long-test.ts`).
 
 ### Parties
 
@@ -1336,6 +1341,9 @@ people within 45 m on average at the start (0.8–3.8 a seed), and 1.5 in Gragno
 - The clock and the weather change nothing here: as many people and animals are out at 03:00 or
   in a thunderstorm as on a fine morning (`OUT_SHARE` is a share by day), and nobody takes shelter
   from the rain.
+- No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a
+  walker fleeing along it can step off its side onto the stream's bank 5 m down, and a follower
+  with it; on seed 1's fill a dog walker and its dog end up there apart, each on its own level.
 
 ## Animals
 

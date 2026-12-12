@@ -127,15 +127,22 @@ export const trafficCar = (
     ],
   )
 
-/** An animal of `species` standing at `pose`, at home there, on its first footing. */
-export const animal = (look: AnimalValue, pose: PoseValue) =>
+/**
+ * An animal of `species` standing at `pose`, at home there, on `footing` (m a.s.l.; the terrain's level when omitted: a dog on
+ * a lead takes its walker's way's, a deck's or a tunnel's floor, as `firstFooting` gives it).
+ */
+export const animal = (
+  look: AnimalValue,
+  pose: PoseValue,
+  footing = firstFooting(pose.x, pose.y),
+) =>
   Game.Command.spawn(
     [Animal, look],
     [Roam, { mood: "idle", until: 0, hx: pose.x, hy: pose.y, tx: pose.x, ty: pose.y }],
     [Pose, pose],
     [PrevPose, pose],
     [Motion, { vx: 0, vy: 0, spin: 0 }],
-    [Footing, { z: firstFooting(pose.x, pose.y) }],
+    [Footing, { z: footing }],
   )
 
 /**
