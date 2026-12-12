@@ -17,8 +17,8 @@ Carabinieri cars. The spots within 300 m of the start get the cars the spots' ha
 9 cars for seed 1 in Lunigiana, in view as well as out of it, which the title card hides coming.
 Each car stands settled on its springs with the ground's slope. Settling reads the terrain at the
 spot (`restOn` in `src/sim/parking.ts`, run where the car is parked, the tiles round the player
-being in memory), and a truck's clearance the walls, so the build works out for every model on
-every spot where it stands level and whether a truck fits (`bakeParked`) and the map file keeps
+being in memory), and a truck's clearance the walls, so the build works out for every parkable lane class's model
+on every spot where it stands level and whether a truck fits (`bakeParked`) and the map file keeps
 them (`MAP.spawns.parked`); `SpawnWorld` reads the Carabinieri's rests from it, whose ground is not
 in memory wherever the player is, and works the others out. Then the first
 fill puts the people and animals around the start out at once ([The first fill](#the-first-fill)),
@@ -587,8 +587,11 @@ the lane helpers in `src/sim/route.ts`.
   0.2 m put a car on an 11 m motorway's hard shoulder. In the Lucido valley this moved the lanes of
   its 8 oneway roads: a 5 m one's from 1.45 to 0.75 m right of the centreline, a 3.5 m one's onto
   it. The offset shrinks in 0.25 m steps where houses crowd the road, until the body clears the
-  walls. Each model has its own lane table, worked out at build time (`bakeLanes` in
-  `src/sim/lanes.ts`) and kept in the map file (`MAP.lanes`), since fitting it reads every drive
+  walls. Each lane class has its own lane table, fitted to its class model (`LANE_CLASS_SPECS` in
+  `src/sim/vehicles.ts`, [ADR 0007](adr/0007-lanes-per-lane-class.md): `panda`, `ape`, `truck` and
+  `giulia`, the Carabinieri's, each its own model's today), and a model drives its class's
+  (`VEHICLES[model].laneClass`). The tables are worked out at build time (`bakeLanes` in
+  `src/sim/lanes.ts`) and kept in the map file (`MAP.lanes`), since fitting them reads every drive
   wall along every traffic edge: at each sample of the lane, the walls a body standing there meets,
   at its road's level there (`roadLevel`, else the ground at grade) as `carClear` reads them, its
   hull (the capsule its circles sweep along its axis) clearing them by its radius (since issue #19;
@@ -596,8 +599,8 @@ the lane helpers in `src/sim/route.ts`.
   there within 2 m of the wall's). Read
   at the road's point nearest the parapet's middle instead, Cesena's primary road 23635384, which
   passes 5.7 m under a bridge and climbs beside it, stood 1.5 m under one of its parapets there: its
-  lane under the bridge shut one way, and the truck's loop with it. A model only uses edges where it
-  fits, and where the drive walls across the road leave room for it and an oncoming Panda plus 0.3 m
+  lane under the bridge shut one way, and the truck's loop with it. A lane class only uses edges where its
+  class model fits, and where the drive walls across the road leave room for it and an oncoming Panda plus 0.3 m
   (`PASS_MARGIN`): in single-file lanes between houses two cars met head-on with no room to back out
   or turn round. It only uses the largest connected part of the edges it fits both ways, so villages
   reached only by such lanes (Terma, Monte dei Bianchi, Vezzanello) get no AI traffic; the player
@@ -1098,7 +1101,7 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
 
   What a kind gives up out of its hours goes to cars. The van, the bus and the tractor have no
   model yet, and no edge is a farm edge yet, so they draw a car: today a car is a Panda, an ape an
-  Ape and a truck the marble truck. A model that does not fit the edge falls back to a Panda, then
+  Ape and a truck the marble truck (each model's `kind` in `src/sim/vehicles.ts`). A model that does not fit the edge falls back to a Panda, then
   an Ape, the Ape only in its hours: a lane only an Ape fits stays empty at night.
 - **The truck ban** mirrors the ministry's yearly decree for goods vehicles over 7.5 t, simplified:
   no marble truck on holidays from 09:00 to 22:00, from 07:00 on June–September Sundays, on every
@@ -2239,7 +2242,7 @@ speed along the contact.
 |---|---|
 | `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED` |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
-| `src/sim/vehicles.ts` | `VEHICLES`: each model's body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension; `CAR_COLORS` |
+| `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension; `CAR_COLORS` |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
 | `src/sim/tyres.ts` | `GRIP` per surface, wet (`WET`) and packed snow (`SNOW`), the slip curve, ABS and traction-control shares, load sensitivity, the static-friction speed |

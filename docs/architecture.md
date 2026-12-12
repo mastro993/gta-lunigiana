@@ -310,13 +310,13 @@ tables baked from the tiles' layers ([map.md](map.md#map-files)), and no vector 
 line holds all but the bulk arrays and tables, which follow it as packed sections of whole numbers:
 the coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and
 walk sets, the lanes (indices into the line's table of their distinct values) and the parked
-spots (decimetres, milliradians and flags: the models each spot stands level for, and a truck's).
+spots (decimetres, milliradians and flags: the parkable lane classes each spot stands level for, and a truck's).
 The farms and the lamps are in the tiles that hold them ([A tile](map.md#a-tile)); the walk
 edges' residents, the parked cars' rests and the farms' centres are in no file, as the game works
 them out where it reads them. `decodeMap`
 (`src/sim/map/format/global-file.ts`) hands them back as plain arrays and objects, every value the
 double `JSON.parse` gave when they were on the line (up to format versions 5 and 6), the lanes
-apart: they stay the indices the file holds, a `Uint8Array` per model (a `Uint16Array` past 256
+apart: they stay the indices the file holds, a `Uint8Array` per lane class (a `Uint16Array` past 256
 distinct offsets) beside the table of offsets (`MAP.lanes`, `LaneTable` in
 `src/sim/map/lane-table.ts`), since a double per lane takes eight bytes where an index takes one or
 two. The line the game parses at load stays within the 8 MB issue #5 set
@@ -465,7 +465,7 @@ walk, sorts it first:
   spawn-band lookups without scanning the whole graph. One grid stands over every edge
   (`everyEdge`), and each network is a view of it: `trafficIndex` and `walkIndex` (`view`, with
   `isTrafficEdge` and `isWalkEdge`, a byte per edge, as the test), pasture's roads out of a tunnel,
-  and through `where` the `peopledIndex` and each model's `usableByModel`. A view gives the
+  and through `where` the `peopledIndex` and each lane class's `usableByClass`. A view gives the
   answers, in the order, of an index of its edges alone, which `route.test.ts` and
   `route.map-test.ts` check against `edgeIndex(edges)`. It reads each edge's chord and midpoint from
   the edge's two nodes (`graph.nodeX`, `graph.nodeY`) when asked, building nothing per edge
@@ -616,7 +616,7 @@ once the first frame is drawn.
    terrain", then "Planning traffic" from when they are in, whether the decode or this work is
    left, until "Decoding terrain") everything that reads the
    map but no tile is imported or built, each piece in a task of its own: `src/sim/edges.ts`'s
-   indexes, `src/sim/route.ts` with each vehicle model's dead ends (`readyDeadEnds`, a model a
+   indexes, `src/sim/route.ts` with each lane class's dead ends (`readyDeadEnds`, a class a
    step), the rail lines, the crossings and `src/sim/rail/roads.ts`, and which tiles each chunk of the
    world reads (`chunkTilesSteps` in `src/render/chunk-tiles.ts`, 64 chunks a step, handed to the `World` by
    `providePlan`). The modules come as `import()`s started together, so their files download at
@@ -714,10 +714,10 @@ before to the byte):
   the traffic edges each.
 - `edgeIndex(...).where(keep)` gives the queries over the edges `keep` holds on the grid of the set
   they come from, in its order and with the answers an index of the subset alone gave: the four
-  models' `usableByModel` ask `trafficIndex`, and `peopledIndex` asks `walkIndex`. A grid is a cell
+  lane classes' `usableByClass` ask `trafficIndex`, and `peopledIndex` asks `walkIndex`. A grid is a cell
   index over the whole map's box (4–5 MB) however few edges it holds.
 - One table from each traffic edge to its place among the traffic edges (`trafficSlot`) reads every
-  model's lane offsets from `MAP.lanes`, where `route.ts` copied each model's into a table over every
+  lane class's lane offsets from `MAP.lanes`, where `route.ts` copied each model's into a table over every
   edge and direction.
 - A tile holds whole every river whose river polygon comes near it (Pontremoli's tiles hold the
   Magra, the Vara and their tributaries down to the sea), so what the sound and the water's lookups
@@ -779,8 +779,8 @@ The phone's first frame is the download, at 1.5 MB/s, and the tasks over 50 ms; 
 them. The desktop profile's first-frame budget is only meaningful under a load average below about
 5: the machine's other work moves it, not the cache. The start runs in slices and overlaps its
 downloads ([Start-up](#start-up)): the global file decodes a section at a time while the start
-tiles download beside it, the traffic lanes (each model's dead ends peeled over typed arrays, `peel`
-in `src/sim/lanes.ts`), the rail lines and roads and the chunk plan are
+tiles download beside it, the traffic lanes (each lane class's dead ends peeled over typed arrays,
+`peel` in `src/sim/lanes.ts`), the rail lines and roads and the chunk plan are
 built while they download, and `main.ts` pauses between its steps. The game no longer checks the
 parts' masks (a tool does, and the region test checks every region's), `rail/roads.ts` tests each
 traffic edge's box against the line grid before sampling it, and `staticGrid`'s cell loops are
