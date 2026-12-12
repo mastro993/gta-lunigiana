@@ -345,6 +345,10 @@ export const writeRaw = (
   recordSource(file, source, raw, lockPath)
 }
 
+/** The source the lock records for `file` under data/raw; undefined when it records none. */
+export const lockedSource = (file: string): string | undefined =>
+  readLock()[relative(RAW_DIR, file).split(sep).join("/")]?.source
+
 /** Deletes `file` under `raw` (data/raw), an input its fetch tool no longer writes, and its lock entry. */
 export const dropRaw = (file: string, raw = RAW_DIR, lockPath = LOCK_PATH): void => {
   const path = relative(raw, file).split(sep).join("/")

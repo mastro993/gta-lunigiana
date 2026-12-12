@@ -28,8 +28,11 @@ import { HELD, residentAround } from "../testing.ts"
 const seeded = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32
 const FOREST = { x: 500, y: -400 },
   MEADOW = { x: -329, y: 1078 },
-  /** An olive grove 2 km west of Monzone: where the search for `TREELESS` starts. */
-  OPEN_GROUND = { x: -2290, y: 990 },
+  /**
+   * The pastures at the head of the Lucido, 6 km south of Monzone: where the search for `TREELESS`
+   * starts. The valley floor's meadows hold hedgerows and lone trees, as the canopy has them.
+   */
+  OPEN_GROUND = { x: -1600, y: -4950 },
   GRAGNOLA = { x: -1751.2, y: 3360.4 },
   EQUI = { x: 1804.9, y: 721 }
 /** 0.15 m off a drive wall in a quarry, with no trunk or building within 3 m and no barrier within 20 m: a cut face. */
@@ -41,9 +44,9 @@ const SPOTS = [FOREST, MEADOW, OPEN_GROUND, GRAGNOLA, EQUI]
 residentAround(SPOTS, HELD)
 
 /**
- * A meadow with no tree within 72 m (a bird's farthest perch, 70 m, and a metre's rounding): the
- * point on a 10 m grid nearest `OPEN_GROUND` with none, found by geometry, as the groves round it
- * grow trees.
+ * A meadow or a pasture with no tree within 72 m (a bird's farthest perch, 70 m, and a metre's
+ * rounding): the point on a 10 m grid nearest `OPEN_GROUND` with none, found by geometry, as the
+ * woods' edges round it grow trees.
  */
 const TREELESS = (() => {
   const bare = (x: number, y: number) => {
@@ -58,7 +61,11 @@ const TREELESS = (() => {
       for (let dy = -r; dy <= r; dy += 10) {
         const x = OPEN_GROUND.x + dx,
           y = OPEN_GROUND.y + dy
-        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && coverAt(x, y) === "meadow" && bare(x, y))
+        if (
+          Math.max(Math.abs(dx), Math.abs(dy)) === r &&
+          (coverAt(x, y) === "meadow" || coverAt(x, y) === "grassland") &&
+          bare(x, y)
+        )
           return { x, y }
       }
   throw new Error(`no treeless spot within 300 m of ${OPEN_GROUND.x}, ${OPEN_GROUND.y}`)
@@ -324,7 +331,7 @@ test("each tower's seed, which sets how late it strikes the hour, is its own: li
   assert.equal(new Set(bells.map((b) => b.seed)).size, bells.length)
 })
 
-test("dogs and owls are stable picks out in the farms and the woods, near ones those of a wider search in its order; birds sing from a nearby tree, never on a treeless meadow", () => {
+test("dogs and owls are stable picks out in the farms and the woods, near ones those of a wider search in its order; birds sing from a nearby tree, never on a treeless pasture", () => {
   const within = (r: number) => (p: { readonly x: number; readonly y: number }) =>
     Math.hypot(p.x + 400, p.y - 400) <= r
   const dogs = dogsNear(-400, 400, 600),

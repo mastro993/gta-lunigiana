@@ -1,33 +1,55 @@
-// The deterministic tree scatter: a jittered lattice inside the woods, sparse trees on the banks of
-// the wider streams, and the olive groves' trees on a 7 m lattice of their own. The lattices and
-// their 2 m masks (woods, olive groves, other areas, buildings) start at the region's anchor, fixed
-// for good, and a tree's id is its lattice cell's number (a bank tree's, its 4 m cell's, past every
-// lattice cell's; an olive's, its cell's past every bank cell's, from OLIVE_TREES), so no lattice
-// tree moves, and no tree changes its id or its look, as parts are added (a bank tree keeps its step
-// along its way, but stands off its piece's bed, which may change where the outline cuts the way).
-// The scatter works a window at a time (in the build, each of the region's 2 km tiles), rasterising
-// the masks over the window alone; a tree belongs to the window holding its rounded point, so two
-// lattice points that round onto one spot meet in one window, which keeps the first.
+// The deterministic tree scatter (ADR 0004): trees on a jittered lattice where the canopy is TREE_MIN
+// or more, then on the treetops the lattice misses, and the olive groves' trees on a 7 m lattice of
+// their own where the canopy shows an olive's crown. The canopy is the pinned one (`canopy.ts`)
+// where a source measured it, else the flat canopy: FLAT_WOOD where the land cover draws a wood,
+// FLAT_GROVE where it draws an olive grove, none elsewhere. The lattices and the 2 m pixels the
+// scatter reads (the canopy, the land cover as it draws it, the buildings) start at the region's
+// anchor, fixed for good, and a tree's id is its lattice cell's number (a treetop's, its 4 m cell's,
+// past every lattice cell's; an olive's, its cell's past every treetop cell's, from OLIVE_TREES), so
+// no tree moves, and no tree changes its id or its look, as parts are added. The scatter works a
+// window at a time (in the build, each of the region's 2 km tiles), reading the canopy and the land
+// cover over the window and MARGIN round it. Every test reads a tree's point rounded to the metre,
+// which the map stores: a tree belongs to the window holding that point, so two lattice points that
+// round onto one spot meet in one window, which keeps the first.
 import type { Area } from "../sim/map/index.ts"
-import { isWood, OLIVE_TREES, TILE } from "../sim/map/kinds.ts"
+import { AREA_KINDS, isWaterArea, isWood, OLIVE_TREES, TILE } from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
+import { type CanopySource, NO_CANOPY, PIXEL, steps } from "./canopy.ts"
 import type { BuildingF, RailF, RoadF, WaterF } from "./features.ts"
-import { arcLengths, fillPolygon, hash01, pointAt, ringBox } from "./geometry.ts"
+import { fillPolygon, hash01, ringBox } from "./geometry.ts"
 import type { Rect, Region } from "./region.ts"
 import { segIndex } from "./spatial-index.ts"
 
 const TREE_AREA = 50 // m² per tree
 /** The lattice's step, m: one cell, and at most one tree, per TREE_AREA. */
 const STEP = Math.sqrt(TREE_AREA)
-const MASK_RES = 2
-/** A bank tree may stand every BANK_STEP m along its stream's way, on either side. */
-const BANK_STEP = 9
-/** One bank tree per BANK_CELL m cell from the anchor (its id): tile seams fall on cell edges. */
-const BANK_CELL = 4
+/** The least canopy a tree stands in (3 m): under it the canopy is scrub, vines or crops. */
+export const TREE_MIN = steps(3)
+/** The least canopy an olive stands in (1.5 m): an olive's crown. */
+export const OLIVE_MIN = steps(1.5)
+/**
+ * The canopy from which the woods have taken an olive grove back (8 m): a wood's trees stand there,
+ * not olives. "8 m or more", not "over 8 m": the canopy's half-metre steps hold 8.0–8.49 m alike.
+ */
+export const TAKEN_BACK = steps(8)
+/** The flat canopy of a wood and of an olive grove (12 m, 4 m: design values). */
+const FLAT_WOOD = steps(12),
+  FLAT_GROVE = steps(4)
+/** A treetop is a candidate where no lattice tree stands within NEAR m of it. */
+export const NEAR = 4
+/** A candidate gets its tree where no higher candidate stands within RIVAL m: a 4 m cell's diagonal, so a cell holds one. */
+export const RIVAL = 6
+/**
+ * How far round its window the scatter reads, m: to a rival candidate (RIVAL), on to that one's
+ * lattice trees (NEAR), a pixel for its 3 × 3, and the metre a lattice point moves when rounded.
+ */
+const MARGIN = RIVAL + NEAR + PIXEL + 1
+/** One treetop's tree per TREETOP_CELL m cell from the anchor (its id): tile seams fall on cell edges. */
+const TREETOP_CELL = 4
 /** Lattice cells numbered each way from the anchor: 8192, 57.9 km. */
 const SPAN = 8192
-/** Bank cells numbered each way from the anchor: 16384, 65.5 km. */
-const BANK_SPAN = 16384
+/** Treetop cells numbered each way from the anchor: 16384, 65.5 km. */
+const TREETOP_SPAN = 16384
 /** The olive groves' lattice step, m: a tree a cell, as the Lunigiana's groves are planted. */
 const OLIVE_STEP = 7
 /**
@@ -37,11 +59,12 @@ const OLIVE_STEP = 7
  */
 const OLIVE_JITTER = 1
 /**
- * The first bank tree's id, past every lattice cell's number (2^28; the last is 2^28 + 2^30 - 1). A
- * look's seeds, 3 * id and one more for a mirror (render/trees.ts), pass int32 for bank trees and
- * reach 4,026,531,838: hash01 takes them through ToInt32, which keeps any two below 2^32 apart.
+ * The first treetop's tree's id, past every lattice cell's number (2^28; the last is 2^28 + 2^30 -
+ * 1). A look's seeds, 3 * id and one more for a mirror (render/trees.ts), pass int32 for treetops'
+ * trees and reach 4,026,531,838: hash01 takes them through ToInt32, which keeps any two below 2^32
+ * apart.
  */
-const BANKS = 4 * SPAN * SPAN
+const TREETOPS = 4 * SPAN * SPAN
 
 /** The features the trees keep off: roads (w/2 + 2 m), buildings (2 m), stream beds, the rail (6 m). */
 interface KeptOff {
@@ -51,13 +74,10 @@ interface KeptOff {
   readonly rail: ReadonlyArray<RailF>
 }
 
-/** What the trees grow in (the woods, `WOODS`, and the olive groves) and keep out of (the other areas, and every feature). */
+/** The land cover the trees read (the woods and groves of the flat canopy, and the water and sand they keep out of), and every feature they keep off. */
 export interface TreeFeatures extends KeptOff {
   readonly areas: ReadonlyArray<Area>
-  /**
-   * The roads, water, rail and buildings beyond the play area, which the map leaves out
-   * (`clipBeyond`): the trees keep off them there too, but grow no bank trees by their streams.
-   */
+  /** The roads, water, rail and buildings beyond the play area, which the map leaves out (`clipBeyond`): the trees keep off them there too. */
   readonly beyond?: KeptOff
 }
 
@@ -81,56 +101,94 @@ const oliveId = (gi: number, gj: number): number => {
   return OLIVE_TREES + (gj + SPAN) * 2 * SPAN + gi + SPAN
 }
 
-/** The id of bank cell (ci, cj) from the anchor: its number, past every lattice cell's. */
-const bankId = (ci: number, cj: number): number => {
-  if (ci < -BANK_SPAN || ci >= BANK_SPAN || cj < -BANK_SPAN || cj >= BANK_SPAN)
-    throw new Error(`bank cell (${ci}, ${cj}) is past the ${BANK_SPAN} cells the ids number`)
-  return BANKS + (cj + BANK_SPAN) * 2 * BANK_SPAN + ci + BANK_SPAN
+/** The id of treetop cell (ci, cj) from the anchor: its number, past every lattice cell's. */
+const treetopId = (ci: number, cj: number): number => {
+  if (ci < -TREETOP_SPAN || ci >= TREETOP_SPAN || cj < -TREETOP_SPAN || cj >= TREETOP_SPAN)
+    throw new Error(`treetop cell (${ci}, ${cj}) is past the ${TREETOP_SPAN} cells the ids number`)
+  return TREETOPS + (cj + TREETOP_SPAN) * 2 * TREETOP_SPAN + ci + TREETOP_SPAN
 }
 
+/** What the land cover draws at a pixel, as the flat canopy and the olives read it. */
+const OTHER = 0,
+  WOOD = 1,
+  GROVE = 2
 /**
- * The bank trees' candidates of every stream at least 4 m wide, keyed by its OSM way, the step
- * along the whole way (pieces the outline cut count from the way's start, `WaterF.from`) and the
- * side, in that key order: where each stands, rounded and not, and its scale.
+ * Each kind's class by its place in the fill (`fillRank` + 1, 0 where no area lies): the woods and
+ * the olive groves; any other kind draws neither.
  */
-const bankCandidates = (water: ReadonlyArray<WaterF>) => {
-  const x: Array<number> = [],
-    y: Array<number> = [],
-    scale: Array<number> = []
-  const wide = water.filter((w) => w.w >= 4).sort((a, b) => a.id - b.id || a.from - b.from)
-  for (const w of wide) {
-    const s = arcLengths(w.pts),
-      end = w.from + s.at(-1)!
-    for (let k = Math.ceil(w.from / BANK_STEP); k * BANK_STEP < end; k++)
-      for (const side of [1, -1]) {
-        if (hash01(w.id, k, side, 4) > 0.55) continue
-        const p = pointAt(w.pts, s, k * BANK_STEP - w.from),
-          off = side * (w.bed + 2 + 3 * hash01(w.id, k, side, 5))
-        x.push(p.x - p.ty * off)
-        y.push(p.y + p.tx * off)
-        scale.push(0.8 + 0.5 * hash01(w.id, k, side, 6))
-      }
+const classOfRank = (() => {
+  const of = new Uint8Array(256)
+  for (const kind of AREA_KINDS)
+    of[fillRank(kind) + 1] = isWood(kind) ? WOOD : kind === "olive" ? GROVE : OTHER
+  return of
+})()
+
+/**
+ * Whether no tree stands in an area of `kind`, whatever the land cover draws over it: the water
+ * areas, the sand and the pistes, among them the corridor cut under every lift (`lifts.ts`, the
+ * user's decision of 11 December 2026, where the surface model reads a pylon as a crown).
+ */
+const isBare = (kind: string): boolean => isWaterArea(kind) || kind === "sand" || kind === "piste"
+
+/** Points in buckets of `cell` m over the box from (x0, y0), `cols` × `rows` buckets: each found again by `within`. */
+const pointBuckets = (x0: number, y0: number, cols: number, rows: number, cell: number) => {
+  const head = new Int32Array(cols * rows).fill(-1),
+    next: Array<number> = [],
+    xs: Array<number> = [],
+    ys: Array<number> = []
+  const bucketOf = (x: number, y: number) =>
+    Math.floor((y - y0) / cell) * cols + Math.floor((x - x0) / cell)
+  return {
+    /** Adds (x, y), which must lie in the box; returns its number. */
+    add: (x: number, y: number): number => {
+      const b = bucketOf(x, y),
+        n = xs.length
+      xs.push(x)
+      ys.push(y)
+      next.push(head[b]!)
+      head[b] = n
+      return n
+    },
+    /** Whether `test` holds for some point within `r` m of (x, y), within the box less `r`, given its number. */
+    some: (x: number, y: number, r: number, test: (n: number) => boolean): boolean => {
+      const i0 = Math.floor((x - r - x0) / cell),
+        i1 = Math.floor((x + r - x0) / cell),
+        j0 = Math.floor((y - r - y0) / cell),
+        j1 = Math.floor((y + r - y0) / cell)
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++)
+          for (let n = head[j * cols + i]!; n >= 0; n = next[n]!) {
+            const dx = xs[n]! - x,
+              dy = ys[n]! - y
+            if (dx * dx + dy * dy <= r * r && test(n)) return true
+          }
+      return false
+    },
   }
-  return { x, y, scale }
 }
 
 /**
- * The scatter of `features` on `ground`'s lattices. `(window)` gives the trees whose rounded point
- * lies in the window [x0, y0, x1, y1) (whole metres) in id order (`TreeList`): in the woods, then
- * on the banks, each clear of the other areas, then in the olive groves, clear of the areas drawn
- * over them; all clear of the buildings (2 m), roads (w/2 + 2 m), stream beds and the rail (6 m),
- * 1 m inside the built terrain. Any cut of the ground into windows gives the same trees with the
- * same ids.
+ * The scatter of `features` on `ground`'s lattices over `canopy`. `(window)` gives the trees whose
+ * rounded point lies in the window [x0, y0, x1, y1) (whole metres) in id order (`TreeList`): the
+ * lattice's, where the canopy is TREE_MIN or more (in an olive grove, TAKEN_BACK or more); the
+ * treetops' (`treeScatter`'s second pass); then the olives, in a grove where the canopy is OLIVE_MIN
+ * or more and under TAKEN_BACK. Each stands clear of the buildings (2 m), roads (w/2 + 2 m), stream beds and the
+ * rail (6 m), off the water areas, the sand and the pistes, 1 m inside the built terrain. A treetop is a
+ * pixel of the pinned canopy, TREE_MIN or more, where a tree may stand, that none of its eight
+ * neighbours tops (a tie goes to the pixel first in id order, south to north, then west to east); a
+ * candidate is a treetop with no lattice tree within NEAR m, and it gets a tree, at its pixel's
+ * centre, where no higher candidate lies within RIVAL m (as high: the one first in id order). Any
+ * cut of the ground into windows gives the same trees with the same ids.
  */
 export const treeScatter = (
   features: TreeFeatures,
   ground: Pick<Region, "anchor" | "bounds">,
+  canopy: CanopySource,
 ): ((window: Rect) => TreeList) => {
   const { x: ax, y: ay } = ground.anchor,
     { minX, minY, maxX, maxY } = ground.bounds
-  if (ax % BANK_CELL !== 0 || ay % BANK_CELL !== 0)
-    throw new Error(`the tree anchor (${ax}, ${ay}) is off the ${BANK_CELL} m bank cells`)
-  const { areas, water } = features
+  if (ax % TREETOP_CELL !== 0 || ay % TREETOP_CELL !== 0)
+    throw new Error(`the tree anchor (${ax}, ${ay}) is off the ${TREETOP_CELL} m treetop cells`)
   const keptOff = features.beyond === undefined ? [features] : [features, features.beyond]
   const keepOut = segIndex<null>()
   for (const { roads, buildings, water, rail } of keptOff) {
@@ -139,79 +197,78 @@ export const treeScatter = (
     for (const w of water) keepOut.addLine(w.pts, w.bed, null)
     for (const r of rail) if (r.tunnel !== true) keepOut.addLine(r.pts, 6, null)
   }
-  const WOOD = 0,
-    OPEN = 1,
-    BUILT = 2,
-    GROVE = 3,
-    OVER = 4
-  // Each mask's polygons, with their boxes: the woods, every other area (the groves among them), the
-  // buildings, the olive groves, and the areas the land cover draws over a grove (`FILL` in
-  // sim/map/raster.ts), so the olives grow where it draws one.
-  const over = fillRank("olive")
-  const kinds = [
-    areas.filter((a) => isWood(a.kind)).map((a) => a.rings),
-    areas.filter((a) => !isWood(a.kind)).map((a) => a.rings),
-    keptOff.flatMap(({ buildings }) => buildings.map((b) => [b.outer, ...(b.holes ?? [])])),
-    areas.filter((a) => a.kind === "olive").map((a) => a.rings),
-    areas.filter((a) => fillRank(a.kind) > over).map((a) => a.rings),
-  ].map((polys) =>
-    polys.map((rings) => {
-      const box = [Infinity, Infinity, -Infinity, -Infinity]
-      for (const ring of rings) {
-        const [x0, y0, x1, y1] = ringBox(ring)
-        box[0] = Math.min(box[0]!, x0)
-        box[1] = Math.min(box[1]!, y0)
-        box[2] = Math.max(box[2]!, x1)
-        box[3] = Math.max(box[3]!, y1)
-      }
-      return { rings, box }
-    }),
-  )
-  const bank = bankCandidates(water)
-  const bankAt = bank.x.map((x, b) => [Math.round(x), Math.round(bank.y[b]!)] as const)
+  /** Each polygon's rings and box, and its rank in the land cover's fill + 1 (0 for a building or the bare ground). */
+  const boxed = (rings: ReadonlyArray<ReadonlyArray<number>>, rank: number) => {
+    const box = [Infinity, Infinity, -Infinity, -Infinity]
+    for (const ring of rings) {
+      const [x0, y0, x1, y1] = ringBox(ring)
+      box[0] = Math.min(box[0]!, x0)
+      box[1] = Math.min(box[1]!, y0)
+      box[2] = Math.max(box[2]!, x1)
+      box[3] = Math.max(box[3]!, y1)
+    }
+    return { rings, box, rank }
+  }
+  // A meadow, first in the fill, draws over nothing the trees read.
+  const areas = features.areas
+    .filter((a) => fillRank(a.kind) > 0)
+    .map((a) => boxed(a.rings, fillRank(a.kind) + 1))
+  // The buildings and the bare ground, each a mask of its own.
+  const buildings = keptOff.flatMap((k) =>
+      k.buildings.map((b) => boxed([b.outer, ...(b.holes ?? [])], 0)),
+    ),
+    bareAreas = features.areas.filter((a) => isBare(a.kind)).map((a) => boxed(a.rings, 0))
   return ([x0, y0, x1, y1]) => {
-    // The masks over the window and a metre round it (a point rounds into it from up to 0.5 m
-    // out), on the anchor's 2 m pixels: the pixels one raster of the whole ground has there.
-    const c0 = Math.floor((x0 - 1 - ax) / MASK_RES),
-      r0 = Math.floor((y0 - 1 - ay) / MASK_RES)
+    // The pixels of the window and MARGIN round it, on the anchor's 2 m lattice.
+    const c0 = Math.floor((x0 - MARGIN - ax) / PIXEL),
+      r0 = Math.floor((y0 - MARGIN - ay) / PIXEL)
     const block = {
       c0,
       r0,
-      cols: Math.ceil((x1 + 1 - ax) / MASK_RES) - c0,
-      rows: Math.ceil((y1 + 1 - ay) / MASK_RES) - r0,
+      cols: Math.ceil((x1 + MARGIN - ax) / PIXEL) - c0,
+      rows: Math.ceil((y1 + MARGIN - ay) / PIXEL) - r0,
     }
-    const ex0 = ax + c0 * MASK_RES,
-      ey0 = ay + r0 * MASK_RES,
-      ex1 = ex0 + block.cols * MASK_RES,
-      ey1 = ey0 + block.rows * MASK_RES
-    // Even-odd within each polygon (fillPolygon visits a pixel once per polygon), OR across them.
-    const masks = kinds.map((polys) => {
-      const m = new Uint8Array(block.cols * block.rows)
-      for (const { rings, box } of polys)
-        if (box[0]! <= ex1 && box[2]! >= ex0 && box[1]! <= ey1 && box[3]! >= ey0)
-          fillPolygon(rings, ax, ay, MASK_RES, block, (k) => (m[k] = 1))
-      return m
-    })
-    const at = (kind: number, x: number, y: number) => {
-      const c = Math.floor((x - ax) / MASK_RES) - c0,
-        r = Math.floor((y - ay) / MASK_RES) - r0
-      return (
-        c >= 0 &&
-        r >= 0 &&
-        c < block.cols &&
-        r < block.rows &&
-        masks[kind]![r * block.cols + c] === 1
+    const { cols, rows } = block,
+      ex0 = ax + c0 * PIXEL,
+      ey0 = ay + r0 * PIXEL,
+      ex1 = ex0 + cols * PIXEL,
+      ey1 = ey0 + rows * PIXEL
+    const meets = (box: ReadonlyArray<number>) =>
+      box[0]! <= ex1 && box[2]! >= ex0 && box[1]! <= ey1 && box[3]! >= ey0
+    // The land cover's class at each pixel: the area drawn last over it (even-odd within each
+    // polygon, as fillPolygon visits a pixel once per polygon); the buildings; the bare ground.
+    const rank = new Uint8Array(cols * rows),
+      built = new Uint8Array(cols * rows),
+      bare = new Uint8Array(cols * rows)
+    for (const a of areas)
+      if (meets(a.box))
+        fillPolygon(a.rings, ax, ay, PIXEL, block, (k) => {
+          if (a.rank > rank[k]!) rank[k] = a.rank
+        })
+    for (const b of buildings)
+      if (meets(b.box)) fillPolygon(b.rings, ax, ay, PIXEL, block, (k) => (built[k] = 1))
+    for (const b of bareAreas)
+      if (meets(b.box)) fillPolygon(b.rings, ax, ay, PIXEL, block, (k) => (bare[k] = 1))
+    const drawn = rank.map((r) => classOfRank[r]!)
+    // The canopy, pinned or flat, and which pixels a source measured.
+    const pinned = canopy(block),
+      height = pinned.map((h, k) =>
+        h === NO_CANOPY ? (drawn[k] === WOOD ? FLAT_WOOD : drawn[k] === GROVE ? FLAT_GROVE : 0) : h,
       )
-    }
-    /** Clear of the buildings and every feature, 1 m inside the built terrain. */
-    const clear = (x: number, y: number) =>
+    const pixel = (x: number, y: number) =>
+      (Math.floor((y - ay) / PIXEL) - r0) * cols + Math.floor((x - ax) / PIXEL) - c0
+    /** Whether a tree may stand at (x, y), on pixel k: inside the built terrain by 1 m, clear of every feature, off the bare ground. */
+    const may = (x: number, y: number, k: number) =>
       x >= minX + 1 &&
       x <= maxX - 1 &&
       y >= minY + 1 &&
       y <= maxY - 1 &&
-      !at(BUILT, x, y) &&
+      built[k] === 0 &&
+      bare[k] === 0 &&
       !keepOut.covers(x, y)
-    const free = (x: number, y: number) => clear(x, y) && !at(OPEN, x, y)
+    /** Whether pixel k's canopy holds a wood's tree: TREE_MIN or more, and TAKEN_BACK or more in a grove. */
+    const woody = (k: number) =>
+      height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! >= TAKEN_BACK)
     const mine = (tx: number, ty: number) => tx >= x0 && tx < x1 && ty >= y0 && ty < y1
     // Rounded to the metre, two jittered points can land on one spot: keep the first (a bit per
     // metre of the window).
@@ -225,45 +282,105 @@ export const treeScatter = (
     }
     const trees: Array<number> = [],
       ids: Array<number> = []
-    // Rows south to north, each west to east: id order, and the first of two on a spot kept.
-    for (let gj = Math.floor((y0 - 1 - ay) / STEP) - 1; ay + gj * STEP < y1; gj++)
-      for (let gi = Math.floor((x0 - 1 - ax) / STEP) - 1; ax + gi * STEP < x1; gi++) {
-        const x = ax + (gi + hash01(gi, gj, 1)) * STEP,
-          y = ay + (gj + hash01(gi, gj, 2)) * STEP
-        const tx = Math.round(x),
-          ty = Math.round(y)
-        if (mine(tx, ty) && at(WOOD, x, y) && free(x, y) && take(tx, ty)) {
+    // The lattice's trees out to RIVAL + NEAR round the window, which the candidates there count;
+    // those in it go out in rows south to north, each west to east: id order, the first of two on a
+    // spot kept.
+    const reach = RIVAL + NEAR,
+      buckets = () =>
+        pointBuckets(
+          ex0,
+          ey0,
+          Math.ceil((ex1 - ex0) / TREETOP_CELL),
+          Math.ceil((ey1 - ey0) / TREETOP_CELL),
+          TREETOP_CELL,
+        )
+    const lattice = buckets()
+    for (let gj = Math.floor((y0 - reach - 1 - ay) / STEP) - 1; ay + gj * STEP < y1 + reach; gj++)
+      for (
+        let gi = Math.floor((x0 - reach - 1 - ax) / STEP) - 1;
+        ax + gi * STEP < x1 + reach;
+        gi++
+      ) {
+        const tx = Math.round(ax + (gi + hash01(gi, gj, 1)) * STEP),
+          ty = Math.round(ay + (gj + hash01(gi, gj, 2)) * STEP)
+        if (tx < x0 - reach || tx >= x1 + reach || ty < y0 - reach || ty >= y1 + reach) continue
+        const k = pixel(tx, ty)
+        if (!woody(k) || !may(tx, ty, k)) continue
+        lattice.add(tx, ty)
+        if (mine(tx, ty) && take(tx, ty)) {
           trees.push(tx, ty, dm(0.8 + 0.5 * hash01(gi, gj, 3)))
           ids.push(latticeId(gi, gj))
         }
       }
-    // Then the banks, in key order, each where no tree stands and no earlier bank tree took its cell.
-    const banks: Array<readonly [number, number, number, number]> = [],
-      cells = new Set<number>()
-    bankAt.forEach(([tx, ty], b) => {
-      const x = bank.x[b]!,
-        y = bank.y[b]!
-      if (!mine(tx, ty) || at(WOOD, x, y) || !free(x, y)) return
-      const id = bankId(Math.floor((tx - ax) / BANK_CELL), Math.floor((ty - ay) / BANK_CELL))
-      if (cells.has(id) || !take(tx, ty)) return
-      cells.add(id)
-      banks.push([id, tx, ty, dm(bank.scale[b]!)])
+    // The treetops within RIVAL of the window with no lattice tree within NEAR: the candidates.
+    const candidates = buckets(),
+      at: Array<number> = []
+    const pc0 = Math.floor((x0 - RIVAL - ax) / PIXEL) - c0,
+      pc1 = Math.ceil((x1 + RIVAL - ax) / PIXEL) - c0,
+      pr0 = Math.floor((y0 - RIVAL - ay) / PIXEL) - r0,
+      pr1 = Math.ceil((y1 + RIVAL - ay) / PIXEL) - r0
+    for (let r = pr0; r < pr1; r++)
+      for (let c = pc0; c < pc1; c++) {
+        const k = r * cols + c,
+          h = pinned[k]!
+        if (h === NO_CANOPY || !woody(k)) continue
+        let top = true
+        for (let dr = -1; dr <= 1 && top; dr++)
+          for (let dc = -1; dc <= 1; dc++) {
+            const n = k + dr * cols + dc
+            if (n !== k && (height[n]! > h || (height[n] === h && n < k))) {
+              top = false
+              break
+            }
+          }
+        if (!top) continue
+        const px = ex0 + c * PIXEL + PIXEL / 2,
+          py = ey0 + r * PIXEL + PIXEL / 2
+        if (!may(px, py, k) || lattice.some(px, py, NEAR, () => true)) continue
+        candidates.add(px, py)
+        at.push(k)
+      }
+    // Each candidate in the window whose rivals within RIVAL are all lower, or as high and later.
+    const tops: Array<readonly [number, number, number, number]> = []
+    at.forEach((k, n) => {
+      const c = k % cols,
+        r = (k - c) / cols,
+        px = ex0 + c * PIXEL + PIXEL / 2,
+        py = ey0 + r * PIXEL + PIXEL / 2
+      if (!mine(px, py)) return
+      const h = pinned[k]!
+      const beaten = candidates.some(px, py, RIVAL, (m) => {
+        const q = at[m]!
+        return m !== n && (pinned[q]! > h || (pinned[q] === h && q < k))
+      })
+      if (beaten || !take(px, py)) return
+      const ci = Math.floor((px - ax) / TREETOP_CELL),
+        cj = Math.floor((py - ay) / TREETOP_CELL)
+      tops.push([treetopId(ci, cj), px, py, dm(0.8 + 0.5 * hash01(ci, cj, 7))])
     })
-    for (const [id, tx, ty, scale] of banks.sort((a, b) => a[0] - b[0])) {
-      trees.push(tx, ty, scale)
+    for (const [id, px, py, scale] of tops.sort((a, b) => a[0] - b[0])) {
+      trees.push(px, py, scale)
       ids.push(id)
     }
-    // Then the olives, in id order, each in a grove no other area draws over, where no tree stands.
-    // The anchor is on whole metres and the step odd: jittered round its middle's half metre, an
-    // olive would round to one of two spots.
+    // Then the olives, in id order, each in a grove the land cover draws, where no tree stands. The
+    // anchor is on whole metres and the step odd: jittered round its middle's half metre, an olive
+    // would round to one of two spots.
     const half = Math.floor(OLIVE_STEP / 2)
     for (let gj = Math.floor((y0 - 1 - ay) / OLIVE_STEP) - 1; ay + gj * OLIVE_STEP < y1; gj++)
       for (let gi = Math.floor((x0 - 1 - ax) / OLIVE_STEP) - 1; ax + gi * OLIVE_STEP < x1; gi++) {
-        const x = ax + gi * OLIVE_STEP + half + OLIVE_JITTER * (2 * hash01(gi, gj, 21) - 1),
-          y = ay + gj * OLIVE_STEP + half + OLIVE_JITTER * (2 * hash01(gi, gj, 22) - 1)
-        const tx = Math.round(x),
-          ty = Math.round(y)
-        if (mine(tx, ty) && at(GROVE, x, y) && !at(OVER, x, y) && clear(x, y) && take(tx, ty)) {
+        const tx = Math.round(
+            ax + gi * OLIVE_STEP + half + OLIVE_JITTER * (2 * hash01(gi, gj, 21) - 1),
+          ),
+          ty = Math.round(ay + gj * OLIVE_STEP + half + OLIVE_JITTER * (2 * hash01(gi, gj, 22) - 1))
+        if (!mine(tx, ty)) continue
+        const k = pixel(tx, ty)
+        if (
+          drawn[k] === GROVE &&
+          height[k]! >= OLIVE_MIN &&
+          height[k]! < TAKEN_BACK &&
+          may(tx, ty, k) &&
+          take(tx, ty)
+        ) {
           trees.push(tx, ty, dm(0.8 + 0.5 * hash01(gi, gj, 23)))
           ids.push(oliveId(gi, gj))
         }
@@ -334,17 +451,18 @@ export const mergeTrees = <A extends Float64Array | Int32Array>(
 }
 
 /**
- * The trees of every tile of `region`, each scattered on its own (`treeScatter`): a part for each
- * tile, in the region's order, each in id order. The build keeps them apart: merged in id order
- * (`mergeTrees`) they were held twice over at the merge, 0.2 GB on Lunigiana's 13 million, which
- * macOS's allocator kept resident once the parts were freed, and the cut sends each tile its
- * part's trees as they are.
+ * The trees of every tile of `region`, each scattered on its own (`treeScatter`) over `canopy`: a
+ * part for each tile, in the region's order, each in id order. The build keeps them apart: merged
+ * in id order (`mergeTrees`) they were held twice over at the merge, 0.2 GB on Lunigiana's 13
+ * million, which macOS's allocator kept resident once the parts were freed, and the cut sends each
+ * tile its part's trees as they are.
  */
 export const scatterTrees = (
   features: TreeFeatures,
   region: Pick<Region, "anchor" | "bounds" | "tiles">,
+  canopy: CanopySource,
 ): ReadonlyArray<TreeList> => {
-  const scatter = treeScatter(features, region)
+  const scatter = treeScatter(features, region, canopy)
   return region.tiles.map(({ i, j }) =>
     scatter([TILE * i, TILE * j, TILE * (i + 1), TILE * (j + 1)]),
   )

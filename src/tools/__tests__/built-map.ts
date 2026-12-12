@@ -38,7 +38,7 @@ export const built = (data: ReadonlyArray<number>): BuiltMap => ({
     drive: [-3, 5, 1, 5],
     levels: { walk: [NaN, NaN], drive: [148.5] },
   },
-  // Sparse ids, as the scatter numbers trees (lattice cells, bank trees past 2^28): in id order the
+  // Sparse ids, as the scatter numbers trees (lattice cells, treetops past 2^28): in id order the
   // trees are not in their tiles' order (0_0's comes before 0_-1's). Their scales in decimetres.
   // Two parts, each in id order: the first tile's and the second's trees.
   trees: [

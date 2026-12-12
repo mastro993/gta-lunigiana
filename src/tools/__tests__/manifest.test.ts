@@ -45,7 +45,16 @@ test("lucido's LiDAR tiles put the 2010 flight before the 2012 flight, in each o
 })
 
 /** A manifest with every list empty. */
-const EMPTY = { ctr: [], lidar: [], dtm10: [], dsm2021: [], ctr2009: [], ctr10k: [], dbt2k: [] }
+const EMPTY = {
+  ctr: [],
+  lidar: [],
+  dtm10: [],
+  dsm2021: [],
+  canopy: [],
+  ctr2009: [],
+  ctr10k: [],
+  dbt2k: [],
+}
 
 test("a part without a manifest reads as empty lists", () => {
   assert.ok(!existsSync(manifestPath("no-such-part")))
@@ -64,7 +73,7 @@ test("lucido's manifest lists the 2021 surface model's five elements over its ho
   ])
 })
 
-test("a manifest written before the 2021 surface model and the older surveys reads them as none", (t) => {
+test("a manifest written before the 2021 surface model, its canopy and the older surveys reads them as none", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "manifest-"))
   t.after(() => rmSync(dir, { recursive: true }))
   writeFileSync(join(dir, "old.json"), JSON.stringify({ ctr: ["23D11"], lidar: [], dtm10: [] }))

@@ -30,11 +30,11 @@ farm-track loops, and `zeri`, last in `PARTS`, masked to the comuni of Zeri, Pon
 + 1 km and, in Emilia-Romagna, to the regional border, with its bends round the landmarks on the
 border, the Passo dei Due Santi's chapel, the Zum Zeri ski area's pistes and lifts and its
 farm-track loops. Its sources are its manifest, `data/parts/<part>.json`: `pick-sheets` writes
-`ctr`, `pick-lidar` `lidar` and `dsm2021`, and the rest are written by hand, `dtm10` from the
-provinces the LiDAR's holes lie in and the older surveys from `rt-index`'s lists: `ctr2009` the 2009
-sheets whose own mapped area (`AC_a`) meets the part, among the frames `pick-sheets` lists with no
-2019 sheet, and `ctr10k` and `dbt2k` each section or comune by its archive's name with the MD5 and
-no extension, as `rt-index` found it (`S_249020_2010_6707_a797…`,
+`ctr`, `pick-lidar` `lidar`, `dsm2021` and `canopy`, and the rest are written by hand, `dtm10` from
+the provinces the LiDAR's holes lie in and the older surveys from `rt-index`'s lists: `ctr2009` the
+2009 sheets whose own mapped area (`AC_a`) meets the part, among the frames `pick-sheets` lists with
+no 2019 sheet, and `ctr10k` and `dbt2k` each section or comune by its archive's name with the MD5
+and no extension, as `rt-index` found it (`S_249020_2010_6707_a797…`,
 `DBT2K_045014_PONTREMOLI_2010_2010_3003_21f4…`). List a 1:10 000 section only where nothing finer
 maps the part's buildings: its mapped area drops every OSM building in it, but only on the ground
 the listing part adds (its rectangles less every earlier part's, in `PARTS` order; `sectionReach` in
@@ -66,6 +66,18 @@ tiles there longer, so their ground is fetched again before its own (the map-par
 [grown-box.md](../.claude/skills/map-part/grown-box.md)). Pontremoli's (issue #24), for one, moved
 the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which
 `fetch-rt` had cut at x −23100, ran on to their own edge and took a strip of Liguria's ground.
+
+A part's canopy is the last thing `fetch-rt` pins: the trees' height over the terrain, the 2021
+surface model's elements the manifest's `canopy` lists less the terrain the part's tiles' files
+hold ([section 1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). A new
+part runs `pick-lidar <part> --write` before its first `fetch-rt`, which writes `canopy` with the
+LiDAR picks and the surface model's elements, and `fetch-rt <part>` then writes the canopy after
+the terrain, also when the terrain had nothing to fetch. A part fetched before the canopy existed
+(or whose manifest lacks the elements a grown box adds to its tiles) runs `pnpm pick-lidar <part>
+--canopy --write`, then `pnpm fetch-rt <part> canopy`, which writes the canopy and nothing else
+(the grown-box steps: [grown-box.md](../.claude/skills/map-part/grown-box.md)). The canopy fills
+only the pixels a tile's file lacks, as the terrain fills only its cells, so a part never moves
+another's trees, and the build throws, naming the tile, when a Lunigiana part's tile has no file.
 
 A part grows the built terrain's box, and a box grown west or south of the region's anchor moves the
 grid's first node. What the build and the game count from the anchor keeps its bits: the grid
@@ -136,29 +148,35 @@ relation that lacks a member way or one of its nodes.
   to the part's rectangles, covers a positive area, and lists the frames that meet the part with
   only older sheets. Without `--write` it prints the difference from the manifest's `ctr`; with it,
   it stores them sorted by name.
-- **`pnpm pick-lidar <part> [--lots 004,005] [--write]`** replays `fetch-rt`'s first-wins mosaic
-  (`dtm-mosaic.ts`'s reader) on a one-byte mask of the 1 m cells `fetch-rt` fills for the part. For
-  a Lunigiana part those are the cells its tiles need (`partTiles`: each tile's square cut to the
-  region's bounds, HALO round it, two 1 m cells a lattice cell each way as `tileCrop` takes them;
-  `needMask`), and every other cell of the box round them is out of the replay, so an L's notch tile
-  is never a hole; for a test region with terrain of its own, its rectangles' crop (`cropOf`), all
-  of it to fill. A cell a tile file in `data/raw/rt/dtm` holds counts as written first, as
-  `fetch-rt` keeps it; then every earlier part's manifest tiles write, in `PARTS` order, as
-  `fetch-rt` mosaics them before the part's (those the index lists: any other lies past its box);
+- **`pnpm pick-lidar <part> [--lots 004,005] [--canopy] [--write]`** replays `fetch-rt`'s first-wins
+  mosaic (`dtm-mosaic.ts`'s reader) on a one-byte mask of the 1 m cells `fetch-rt` fills for the
+  part. For a Lunigiana part those are the cells its tiles need (`partTiles`: each tile's square cut
+  to the region's bounds, HALO round it, two 1 m cells a lattice cell each way as `tileCrop` takes
+  them; `needMask`), and every other cell of the box round them is out of the replay, so an L's
+  notch tile is never a hole; for a test region with terrain of its own, its rectangles' crop
+  (`cropOf`), all of it to fill. A cell a tile file in `data/raw/rt/dtm` holds counts as written
+  first, as `fetch-rt` keeps it; then every earlier part's manifest tiles write, in `PARTS` order,
+  as `fetch-rt` mosaics them before the part's (those the index lists: any other lies past its box);
   then RT's tiles of the named lots, in lot order then by sheet, each kept when it writes a needed
   cell nothing wrote before. MATTM's lots are skipped, with their licence, and so is a tile whose
   GetFeatureInfo names no archive or owner, as no owner or licence is known. It refuses an index
   whose box is short of `indexBox`'s, which may lack tiles over the rest. It reports the cells
-  needed and held, each tile's area, the holes left for the terrain chain, and the surface model's
-  elements whose index footprint meets a hole (`elementsOverHoles`), and without `--write` the
-  difference from the manifest's `lidar` and `dsm2021`; `--write` stores both. Run it before the
+  needed and held, each tile's area, the holes left for the terrain chain, the surface model's
+  elements whose index footprint meets a hole (`elementsOver` with `inHole`), which the chain fills
+  the terrain from, and those whose footprint meets any cell the part's tiles need, held or a hole
+  (`inTiles`), which the pinned canopy is made from. Without `--write` it prints the difference from
+  the manifest's `lidar`, `dsm2021` and `canopy`; `--write` stores all three. Run it before the
   part's first `fetch-rt`: after that its own cells are held too, so a run picks only the tiles a
   fetch would still take (where a grown box adds cells), and `--write` keeps every tile and element
-  the manifest lists and adds after them only the picks it lacks (`keptAndPicked`). To pick a
-  fetched part again from the start, empty its `lidar` and `dsm2021` and delete its tiles' files
-  first, as to fetch it again. The `dtm10` list is
-  written by hand, from the provinces the holes lie in (the 10 m DTMs have no index layer); Emilia's
-  side of a hole takes Regione Emilia-Romagna's DTM 5x5 in `fetch-rt`'s chain, as #10 settled.
+  the manifest lists and adds after them only the picks it lacks (`keptAndPicked`, `mergedElements`:
+  the lists only grow, as a fetch's pixels and cells do). To pick a fetched part again from the
+  start, empty its `lidar` and `dsm2021` and delete its tiles' files first, as to fetch it again.
+  **`--canopy`** lists the canopy's elements alone, before the replay reads a tile, and with
+  `--write` stores `canopy` alone: how a part fetched before the canopy gains it, without the
+  LiDAR's replay and so without touching its `lidar` or `dsm2021`. A test region with terrain of its
+  own has none to add. The `dtm10` list is written by hand, from the provinces the holes lie in (the
+  10 m DTMs have no index layer); Emilia's side of a hole takes Regione Emilia-Romagna's DTM 5x5 in
+  `fetch-rt`'s chain, as #10 settled.
 - **`pnpm coverage <part> [--refresh]`** (`coverage.ts`, raster in `coverage-grid.ts`) tallies, per
   comune (OSM `admin_level=8` boundaries meeting the part's box, `osmOver`, each whole), the part's
   play area (its mask, or else its rectangles) mapped by the manifest's 2019 sheets, by each LiDAR
@@ -310,10 +328,11 @@ parts' leave it and the ground its grown box adds to their tiles (`partGround`),
 stay as pinned, as their cells do when `fetch-rt` adds to their tiles; the build merges every part's
 by id ([section 1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)), so
 overlapping parts are harmless. `pnpm fetch-rt <part>` adds the cells the part's tiles need to a
-file a tile (`rt/dtm/<i>_<j>.bin`), keeping every cell another part's fetch wrote, and its land
-cover to `rt/ucs/<part>.json.gz`. A part that grows the region's box grows the cells the earlier
-parts' tiles need too: each earlier part whose tiles it reaches takes the tiles they add in its
-manifest, and its fetches write those cells alone (the map-part skill's
+file a tile (`rt/dtm/<i>_<j>.bin`), keeping every cell another part's fetch wrote, its land cover to
+`rt/ucs/<part>.json.gz`, and the canopy over those tiles to a file a tile (`rt/canopy/<i>_<j>.bin`),
+keeping every pixel another part's fetch wrote. A part that grows the region's box grows the cells
+the earlier parts' tiles need too: each earlier part whose tiles it reaches takes the tiles they add
+in its manifest, and its fetches write those cells alone (the map-part skill's
 [grown-box.md](../.claude/skills/map-part/grown-box.md)). The build names a tile whose file lacks a
 cell the box needs, so a fetch left out fails it. The part tools above work on those cells:
 `rt-index` asks over the box round them, `pick-lidar` replays the mosaic on them after the cells

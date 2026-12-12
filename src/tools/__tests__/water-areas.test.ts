@@ -97,7 +97,6 @@ const RIVER: WaterF = {
     { x: 180, y: 98, id: "c" },
     { x: 240, y: 100, id: "b" },
   ],
-  from: 0,
 }
 /** A tributary joining the river inside the east polygon. */
 const STREAM: WaterF = {
@@ -110,7 +109,6 @@ const STREAM: WaterF = {
     { x: 180, y: 200 },
     { x: 180, y: 98, id: "c" },
   ],
-  from: 0,
 }
 const WATER = [RIVER, STREAM]
 const AREAS: ReadonlyArray<Area> = [
@@ -387,7 +385,6 @@ test("water areas: a river polygon reads its waterways where they run in it, not
       { x: 0, y: 60 },
       { x: 240, y: 60 },
     ],
-    from: 0,
   }
   const ditch: WaterF = {
     id: 2,
@@ -400,7 +397,6 @@ test("water areas: a river polygon reads its waterways where they run in it, not
       { x: 200, y: 130 },
       { x: 200, y: 108 },
     ],
-    from: 0,
   }
   const both = [river, ditch],
     profiles = waterProfiles(both, plain.at)
@@ -513,7 +509,6 @@ test("water areas: a lake no node of whose cells lies inside its edge stands at 
       { x: 380, y: 98 },
       { x: 420, y: 98 },
     ],
-    from: 0,
   }
   const level = (water: ReadonlyArray<WaterF>) =>
     waterAreas([pond], water, waterProfiles(water, flat.at), flat).areas[0]!.level
@@ -543,7 +538,6 @@ test("water areas: a lake no node of whose cells lies inside its edge stands at 
       { x: 380, y: 91 },
       { x: 420, y: 91 },
     ],
-    from: 0,
   }
   const wp = waterProfiles([brook], falls.at),
     {
