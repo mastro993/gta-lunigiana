@@ -343,13 +343,12 @@ test("outside, clipPieces keeps what the area leaves out, and clipBeyond what of
   // along the outline is in, so not out
   assert.deepEqual(clipPieces(rings, [v(100, 150, "a"), v(100, 250, "b")], true), [])
   // From past the box's south side north across the ground south of lucido into lucido: that
-  // stretch, from the box's side to lucido's, 100 m along the line
+  // stretch, from the box's side to lucido's
   const { minY } = regionFromArgs([]).bounds
   assert.ok(minY < LY0 && !inPlay(0, (minY + LY0) / 2))
   const [beyond, ...more] = clipBeyond([v(0, minY - 100, "a"), v(0, 0, "b"), v(1000, 0, "c")])
   assert.deepEqual(more, [])
-  assert.deepEqual(beyond!.pts, [v(0, minY), v(0, LY0)])
-  assert.ok(Math.abs(beyond!.from - 100) < 1e-9, `${beyond!.from}`)
+  assert.deepEqual(beyond, [v(0, minY), v(0, LY0)])
   // wholly in the play area, nothing
   assert.deepEqual(clipBeyond([v(0, 0, "a"), v(LX1, LY1, "b")]), [])
 })

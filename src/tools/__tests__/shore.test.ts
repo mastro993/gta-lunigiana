@@ -64,7 +64,7 @@ const beach = (id: number, code: string, x: number, y: number, side: number): Be
   rings: [square(x, y, side).slice(0, -1)],
 })
 /** No clip: each line whole. */
-const whole = (pts: ReadonlyArray<V>) => [{ pts: [...pts], from: 0 }]
+const whole = (pts: ReadonlyArray<V>) => [[...pts]]
 /** Each area's kind and its rings' areas (m², outer positive, holes negative). */
 const kindsOf = (areas: ReadonlyArray<Area>) =>
   areas.map((a) => [

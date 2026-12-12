@@ -1111,8 +1111,11 @@ model's elements whose footprint meets any cell the part's tiles need (`pick-lid
 part](map-parts.md#adding-a-part)). The fetch fills only the pixels of the part's tiles (each
 square cut to the region's bounds) that the file lacks, so a part never moves another part's trees,
 a part that grows the box adds its pixels, and a rerun writes nothing and keeps each file's pin; a
-tile with no coverage gets a file of 255s, so a file's presence says the fetch ran. The lock's
-source for a file names the elements and, for each later fill, those pixels' too. It runs after
+tile with no coverage gets a file of 255s, so a file's presence says the fetch ran. It downloads
+the surface model's elements only when a tile's file lacks a pixel of its square, so a part whose
+files hold all their pixels downloads none; a tile past the model's edge keeps its 255s, so its
+part's rerun downloads them again (`fetchZip`'s cache keeps them). The lock's source for a file
+names the elements and, for each later fill, those pixels' too. It runs after
 the terrain, which it subtracts, also when the terrain had nothing to fetch, and alone as `pnpm
 fetch-rt <part> canopy`, which a part fetched before the canopy runs to gain it (a test region with
 terrain of its own has none). The build throws, naming the file, when a tile of any Lunigiana part
@@ -1480,8 +1483,8 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   (`clipToPlay`): each segment is cut where it crosses the outline and each stretch kept by its
   middle. Original vertices keep their OSM ids and cut points have none, which is how the
   road-exit caps, the graph's exits and the rail's terminals find where a line leaves
-  (`clipPieces` also gives each piece's start along the whole line, which no water piece keeps
-  since the hashed bank trees, which counted their steps from it, went). On a vertical or horizontal
+  (`clipPieces` also gives each piece's start along the whole line, which only a pier's runs read,
+  to keep their wet and dry stretches in order, `shore.ts`). On a vertical or horizontal
   edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on the same 0.1 m point (the
   grid the map is written on) as the vertex beside it takes that vertex's place, the vertex's id
   dropped from that line (the cut keeps none, which is how those stages find where it leaves; no
