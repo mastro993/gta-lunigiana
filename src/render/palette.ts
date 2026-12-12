@@ -32,8 +32,8 @@ export const PALETTE = {
   // The conifer plantations' canopy (render/trees), their ground and their woods on the HUD's maps: forest scaled in linear light
   // by the medians of the black pine, Douglas fir and silver fir woods above 600 m over the chestnut woods' (400–800 m), on
   // Regione Toscana's 2023 summer flight (rt_ofc.5k23, CC BY 4.0): (0.82, 0.76, 0.83) over 44 conifer patches against 73
-  // chestnut ones, each a 30 m square round a sample point of Regione Toscana's forest inventory under 3 m or more of canopy
-  // (80% of it at least), over its three nearest chestnut ones within 1.5 km, on a slope facing the same way within 45°.
+  // chestnut ones, each a 30 m square round a sample point of Regione Toscana's forest inventory, at least 80% of it under
+  // canopy 3 m or taller, over its three nearest chestnut ones within 1.5 km, on a slope facing the same way within 45°.
   conifer: 0x404e2a,
   // Beech and pine canopies (render/trees): forest scaled in linear light by their orthophoto medians over the chestnut woods'
   // (400–800 m, north faces), on Regione Toscana's 2021 and 2023 summer flights (rt_ofc.5k21 and 5k23, CC BY 4.0), each pair
