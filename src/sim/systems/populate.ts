@@ -10,9 +10,9 @@ import { peopledIndex, residentsAlong, residentsNear } from "../population/densi
 import { indoors } from "../population/farms.ts"
 import { PARKED } from "../population/parked.ts"
 import { type Follower, randomParty } from "../population/parties.ts"
+import { pickModel, trafficTarget } from "../population/traffic-demand.ts"
 import { nearCrossing } from "../rail/roads.ts"
 import {
-  allowsModel,
   cruiseSpeed,
   distanceToEdge,
   endNode,
@@ -36,6 +36,7 @@ import {
   Follows,
   Footing,
   Game,
+  GameClock,
   type Look,
   Motion,
   Parked,
@@ -54,6 +55,7 @@ import {
   Traffic,
   Vehicle,
 } from "../schema.ts"
+import { romeDay } from "../sky/calendar.ts"
 import { animal, pedestrian, randomColor, trafficCar } from "../spawning.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import type { VehicleModel } from "../vehicles.ts"
@@ -63,9 +65,9 @@ import { GIVE_UP_TRIES, LOST } from "./traffic.ts"
 
 const PERIOD = Clock.duration(STEP, 0.5)
 /**
- * Traffic: at most this many alive (all within `despawn` m of the player), spawned `spawn` m away, `spacing` m apart and never
- * within `SPAWN_CLEAR` m of a level crossing (rail/roads.ts), despawned beyond `despawn` m (or beyond `unseen` m, out of view,
- * when lost off the road or given up unsticking).
+ * Traffic: as many as the traffic demand's target (`trafficTarget`), never more than `max` (all within `despawn` m of the player),
+ * spawned `spawn` m away, `spacing` m apart and never within `SPAWN_CLEAR` m of a level crossing (rail/roads.ts), despawned beyond
+ * `despawn` m (or beyond `unseen` m, out of view, when lost off the road, given up unsticking, or over the target).
  */
 export const TRAFFIC = {
   max: 10,
@@ -240,25 +242,14 @@ export const roomFor = (
   carClear(model, pose, z) &&
   !nearCrossing(pose.x, pose.y)
 
-/** A random traffic model for `edge` (panda 75%, ape 15%, truck 10%), falling back to smaller ones that fit; undefined if none does. */
-const pickModel = (random: Random.Random, edge: number): VehicleModel | undefined => {
-  const roll = random.next()
-  const choices: ReadonlyArray<VehicleModel> = [
-    roll < 0.75 ? "panda" : roll < 0.9 ? "ape" : "truck",
-    "panda",
-    "ape",
-  ]
-  return choices.find((model) => allowsModel(edge, model))
-}
-
 /**
- * Every half second, keeps the world around the player alive: traffic on
- * random traffic edges, and as many people as live nearby go out (`peopleOut`)
- * in parties on the streets they live on, spawning out of view; both despawn
- * once far behind, or out of sight when stuck for good (never the player's own
- * car); no traffic comes while `PARKED` + `TRAFFIC.max` vehicles stand. Destroyed
- * vehicles go once out of sight (a parked car's in `PopulateParked`); the dead
- * count for nobody and go once far behind.
+ * Every half second, keeps the world around the player alive: as much traffic as the place, the hour
+ * and the kind of day call for (`trafficTarget`) on random traffic edges, in the kinds their setting
+ * draws (`pickModel`), and as many people as live nearby go out (`peopleOut`) in parties on the
+ * streets they live on, spawning out of view; both despawn once far behind, or out of sight when stuck
+ * for good (never the player's own car), and traffic over the target goes out of sight, the farthest
+ * first; no traffic comes while `PARKED` + `TRAFFIC.max` vehicles stand. Destroyed vehicles go once
+ * out of sight (a parked car's in `PopulateParked`); the dead count for nobody and go once far behind.
  */
 export const Populate = Game.System(
   "Lunigiana/Populate",
@@ -299,6 +290,7 @@ export const Populate = Game.System(
     resources: {
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
+      clock: Game.System.thisTick(Game.System.readResource(GameClock)),
     },
     commands: Game.System.commands(
       Game.System.spawns(
@@ -329,17 +321,30 @@ export const Populate = Game.System(
     const mine = driving === undefined ? undefined : Game.Entity.id(driving.vehicle)
     const far = (p: Vec2.Vec2, range: number) => Vec2.distanceSquared(p, at) > range * range
     const random = Random.draw(resources.rng)
+    const when = romeDay(resources.clock.get().seconds)
+    const target = Math.min(TRAFFIC.max, trafficTarget(at.x, at.y, when))
 
-    let cars = 0
-    for (const { entity, data } of queries.traffic.each()) {
+    const stays = queries.traffic.each().filter(({ entity, data }) => {
       const pose = data.pose.get()
       // A car wedged off the road or stuck for good goes too, once nobody can see it go.
       const lost =
         distanceToEdge(data.route.get().edge, pose.x, pose.y) > LOST ||
         data.pilot.get().tries >= GIVE_UP_TRIES
       const wrecked = lost && far(pose, TRAFFIC.unseen)
-      if ((far(pose, TRAFFIC.despawn) || wrecked) && entity.id !== mine) commands.despawn(entity)
-      else cars++
+      const goes = (far(pose, TRAFFIC.despawn) || wrecked) && entity.id !== mine
+      if (goes) commands.despawn(entity)
+      return !goes
+    })
+    let cars = stays.length
+    // Over the target (the evening, leaving a town), the farthest out of view go; none goes in view.
+    const away = ({ data }: (typeof stays)[number]) => Vec2.distanceSquared(data.pose.get(), at)
+    const unseen = stays
+      .filter((car) => car.entity.id !== mine && far(car.data.pose.get(), TRAFFIC.unseen))
+      .sort((a, b) => away(b) - away(a))
+    for (const { entity } of unseen) {
+      if (cars <= target) break
+      commands.despawn(entity)
+      cars--
     }
     // A wreck, burning or a charred shell, stays where it stopped until nobody can see it go.
     for (const { entity, data } of queries.wrecks.each()) {
@@ -348,12 +353,12 @@ export const Populate = Game.System(
     }
     const taken = queries.vehicles.each().map(({ data }) => data.pose.get())
     const roads = trafficIndex.around(at.x, at.y, TRAFFIC.spawn)
-    const room = () => cars < TRAFFIC.max && taken.length < PARKED + TRAFFIC.max
+    const room = () => cars < target && taken.length < PARKED + TRAFFIC.max
     for (let slot = 0; slot < TRAFFIC.perTick && room(); slot++)
       for (let k = 0; k < TRIES; k++) {
         const edge = random.pick(roads)
         if (edge === undefined) break
-        const model = pickModel(random, edge)
+        const model = pickModel(random, edge, when)
         if (model === undefined) continue
         const oneway = roadOf(edge).oneway === true
         const coin = oneway || random.next() < 0.5

@@ -2,8 +2,9 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { Keyboard } from "@typeonce/ritmo-browser"
-import { Random, Vec2 } from "@typeonce/ritmo-math"
+import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
+import { midpointOf } from "../edges.ts"
 import {
   Animal,
   bindings,
@@ -13,6 +14,7 @@ import {
   makeRuntime,
   Pedestrian,
   Pose,
+  SetClock,
   setup,
 } from "../index.ts"
 import { edgeAt, nodeAt } from "../map/__tests__/graph-at.ts"
@@ -20,11 +22,25 @@ import { graph, MAP } from "../map/index.ts"
 import { PEOPLED, peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
 import { FEMALE, lookOf } from "../population/looks.ts"
 import { PLACES, randomParty } from "../population/parties.ts"
-import { endNode, nextWalkEdge, walkIndex } from "../route.ts"
+import {
+  allowsModel,
+  endNode,
+  laneOf,
+  lanePoint,
+  laneSide,
+  nextTrafficEdge,
+  nextWalkEdge,
+  trafficIndex,
+  walkIndex,
+} from "../route.ts"
 import type { Age, Look } from "../schema.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../sky/calendar.ts"
+import { trafficCar } from "../spawning.ts"
 import { ANIMALS } from "../systems/populate-animals.ts"
-import { PEDESTRIANS, peopleOut } from "../systems/populate.ts"
-import { GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
+import { PEDESTRIANS, peopleOut, TRAFFIC } from "../systems/populate.ts"
+import { start } from "../testing.ts"
+import { VIEW_REACH } from "../view.ts"
+import { FIVIZZANO, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
 
 /** The darker skin tones `lookOf` draws for a few people (looks.ts `DARKER_SKIN`). */
 const DARKER_SKIN: ReadonlySet<number> = new Set([0xa8704f, 0x8a5a3c, 0x6b4630, 0x4a2f20])
@@ -330,4 +346,75 @@ test("first fill: at the start the village is already peopled, in view as well a
     `${mean.toFixed(2)} people within 45 m on average, against ${inView.toFixed(2)}`,
   )
   assert.ok(catsNear > 0, "cats within 45 m")
+})
+
+/** A Panda standing at the middle of traffic edge `edge`'s forward lane, routed on along it. */
+const pandaOn = (edge: number) => {
+  const step = { edge, forward: true },
+    lane = laneOf(edge, true),
+    side = laneSide(step, "panda")
+  return trafficCar(
+    "panda",
+    0x8b8170,
+    { ...lanePoint(lane, lane.length / 2, side), angle: Ops.atan2(lane.dy, lane.dx) },
+    0,
+    { ...step, side },
+    nextTrafficEdge(endNode(edge, true), edge, "panda", Random.make(1)),
+  )
+}
+
+test("too many traffic: when the target falls, no car goes in view, and those out of view go, the farthest first, down to the target", () => {
+  const at = { ...FIVIZZANO, angle: 0 }
+  // Traffic edges a Panda fits, their middles 20 m apart or more: `n` of them from `band[0]` to `band[1]` m round the player.
+  const edgesIn = (band: readonly [number, number], n: number) => {
+    const chosen: Array<number> = []
+    for (const e of trafficIndex.around(at.x, at.y, band))
+      if (
+        allowsModel(e, "panda") &&
+        chosen.every((c) => Vec2.distance(midpointOf(c), midpointOf(e)) >= 20)
+      )
+        chosen.push(e)
+    assert.ok(chosen.length >= n, `${chosen.length} edges ${band[0]}–${band[1]} m out`)
+    return chosen.slice(0, n)
+  }
+  const near = edgesIn([20, 70], 5),
+    out = edgesIn([110, 300], 15)
+  const rome = (y: number, m: number, d: number, hour: number) =>
+    utcFromRome(daysFromCivil(y, m, d) * DAY + hour * 3600)
+  // 03:00 on a Thursday: a target of 1, under the 5 in view; 12:00 on a Sunday: 11, with 6 of those out of view kept.
+  for (const [seconds, target] of [
+    [rome(2026, 10, 22, 3), 1],
+    [rome(2026, 10, 25, 12), 11],
+  ] as const) {
+    const game = start([], [at, { traffic: [...near, ...out].map(pandaOn) }])
+    const staged = game.world().vehicles.filter((v) => v.traffic)
+    assert.equal(staged.length, 20)
+    game.runtime.send(SetClock, { seconds, rate: 0 })
+    game.run(30)
+    const left = new Set(
+      game
+        .world()
+        .vehicles.filter((v) => v.traffic)
+        .map((v) => v.id),
+    )
+    const inView = staged.filter((v) => Vec2.distance(v, at) < VIEW_REACH)
+    assert.equal(inView.length, 5)
+    assert.ok(
+      inView.every((v) => left.has(v.id)),
+      "none in view goes",
+    )
+    assert.equal(
+      left.size,
+      Math.max(Math.min(TRAFFIC.max, target), inView.length),
+      `the target ${target}`,
+    )
+    // The out-of-view cars that stay are the nearest.
+    const kept = staged.filter((v) => Vec2.distance(v, at) >= VIEW_REACH && left.has(v.id))
+    const gone = staged.filter((v) => !left.has(v.id))
+    const farthestKept = Math.max(0, ...kept.map((v) => Vec2.distance(v, at)))
+    assert.ok(
+      gone.every((v) => Vec2.distance(v, at) > farthestKept),
+      "the farthest go first",
+    )
+  }
 })
