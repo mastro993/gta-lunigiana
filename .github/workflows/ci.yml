@@ -30,9 +30,11 @@ env:
     src/sim/map/*.bin
     src/sim/map/*/*.bin
     src/sim/map/*/overview.png
+    src/sim/map/*/stamp.json
     test-maps/*.bin
     test-maps/*/*.bin
     test-maps/*/overview.png
+    test-maps/*/stamp.json
   NODE_COMPILE_CACHE: node_modules/.cache/node-compile
 
 jobs:
@@ -168,8 +170,6 @@ jobs:
       - id: build
         uses: ./.github/actions/maps
 
-  # Lint and the quick tests read the built maps; two of the tests read README.md, so they run on a
-  # Markdown-only pull request too.
   test:
     name: lint and tests
     needs: maps

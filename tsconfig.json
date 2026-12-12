@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "lint"]
+  "include": ["src", "lint", "vite.config.ts", ".claude/hooks"]
 }

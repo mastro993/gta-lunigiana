@@ -1,5 +1,6 @@
-// What Regione Toscana's cartoteca holds over a part: the first step of the runbook's data
-// coverage (issue #3). Run: node src/tools/rt-index.ts <part>  (pnpm rt-index <part>).
+// What Regione Toscana's cartoteca holds over a part: step 3.1 of the map-part skill
+// (.claude/skills/map-part/SKILL.md).
+// Run: node src/tools/rt-index.ts <part>  (pnpm rt-index <part>).
 // - WFS GetFeature on five index layers: rt_cartoteca.ctr2k (CTR 1:2000 sheet frames by year),
 //   ctr10k (CTR 1:10 000 section frames by edition), lidar2k (LiDAR tiles by lot), dbt.2k (the DBT
 //   1:2000 blocks, a comune's survey each, the comune's polygon) and

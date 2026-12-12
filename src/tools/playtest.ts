@@ -3,7 +3,7 @@
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
 // Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-//      node src/tools/playtest.ts perf <url> [--desktop] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm perf …)
+//      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
 //   production one. It dismisses the title card, then for each spot shows only the canvas, pins the
@@ -21,7 +21,10 @@
 //   forced GC (MB, 10^6 bytes). It exits 1 when a number breaks its profile's budget, after the
 //   report, each broken budget on stderr. --at (a dev build's: `gta.teleport`) measures standing at
 //   (x, y) once the tiles there are in memory, and --date on that day as shots does (a production
-//   build's clock runs on).
+//   build's clock runs on). Every run first clears the origin's storage (an earlier run's service
+//   worker would make it a second visit). --warm (production builds) loads the page once, waits until
+//   the service worker holds its files, loads it again and reports that second load, counting the
+//   worker's own requests (src/tools/playtest-warm.ts).
 // - drive needs a dev build too (`gta.teleport`, `gta.tiles`). It dismisses the title card, puts the
 //   player at the route's start and waits for the resident tiles to hold still, then each animation
 //   frame teleports the player to where --speed m/s (40) has reached along the route (held at its
@@ -57,6 +60,14 @@ import {
   PROFILES,
   tenths,
 } from "./playtest-perf.ts"
+import {
+  CONTROLLED_SCRIPT,
+  forgetOrigin,
+  KEPT_SCRIPT,
+  watchWorker,
+  type WorkerFetch,
+  workerBytesBy,
+} from "./playtest-warm.ts"
 
 /**
  * The script each new document runs first so the game starts on `date`: the page's clock moved there at this time of day, running
@@ -156,13 +167,12 @@ const METRICS = PROFILES.desktop.metrics
 /** Longest wait for the title card to say "Press any key": a cold dev server transforms every module first. */
 const LOAD_TIMEOUT_MS = 180_000
 
-/** Loads `url` at `metrics` (1280×720; running `init` first in each new document) and waits for "Press any key"; returns the s it took. */
-const load = async (
+/** Sets the tab up to load pages at `metrics` (1280×720), running `init` first in each new document. */
+export const prepare = async (
   tab: Tab,
-  url: string,
   init?: string,
   metrics: Emulation["metrics"] = METRICS,
-): Promise<number> => {
+): Promise<void> => {
   tab.on("Runtime.exceptionThrown", (params) => {
     const details = params.exceptionDetails as {
       text: string
@@ -175,6 +185,10 @@ const load = async (
   await tab.send("Emulation.setDeviceMetricsOverride", metrics)
   await tab.send("Emulation.setFocusEmulationEnabled", { enabled: true })
   if (init !== undefined) await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: init })
+}
+
+/** Navigates the prepared tab to `url` and waits for "Press any key"; returns the s it took. */
+export const navigate = async (tab: Tab, url: string): Promise<number> => {
   const start = performance.now()
   const { errorText } = await tab.send<{ errorText?: string }>("Page.navigate", { url })
   if (errorText !== undefined) throw new Error(`cannot load ${url}: ${errorText}`)
@@ -186,6 +200,17 @@ const load = async (
     await sleep(100)
   }
   throw new Error(`the title card never said "Press any key" in ${LOAD_TIMEOUT_MS / 1000} s`)
+}
+
+/** Loads `url` at `metrics` (1280×720; running `init` first in each new document) and waits for "Press any key"; returns the s it took. */
+const load = async (
+  tab: Tab,
+  url: string,
+  init?: string,
+  metrics: Emulation["metrics"] = METRICS,
+): Promise<number> => {
+  await prepare(tab, init, metrics)
+  return navigate(tab, url)
 }
 
 /** Presses X (no binding) to dismiss the title card, and checks it went. */
@@ -277,12 +302,25 @@ const emulate = async (tab: Tab, emulation: Emulation): Promise<void> => {
 const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): Promise<Report> => {
   const emulation = PROFILES[command.profile]
   await emulate(tab, emulation)
-  await load(
+  // Whatever an earlier run left (a service worker, its cache) would make this a second visit.
+  await forgetOrigin(tab, command.url)
+  await prepare(
     tab,
-    command.url,
     command.date === undefined ? PERF_SCRIPT : `${startOnScript(command.date)};${PERF_SCRIPT}`,
     emulation.metrics,
   )
+  await navigate(tab, command.url)
+  // The second visit: once the worker holds the first one's files, with its own requests counted.
+  let worker: (() => ReadonlyArray<WorkerFetch>) | undefined
+  if (command.warm) {
+    const kept = await evaluate<number>(tab, KEPT_SCRIPT, 90_000)
+    console.error(`the service worker kept ${kept} files; loading again`)
+    // This page's worker, by its exact URL: another preview's in the shared Chrome would count other requests.
+    worker = await watchWorker(await tab.worker(new URL("sw.js", command.url).href))
+    await navigate(tab, command.url)
+    if (!(await evaluate<boolean>(tab, CONTROLLED_SCRIPT)))
+      throw new Error("the second visit is not controlled by the service worker")
+  }
   const firstFrame = await evaluate<number | undefined>(tab, "window.__firstFrame")
   if (firstFrame === undefined) throw new Error("the first frame went unrecorded")
   await dismissTitle(tab)
@@ -299,15 +337,28 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
   )
   // After the frames: the observer hands the page its entries a task late, and the filter keeps those before the first frame.
   const longTasks = await evaluate<Array<[number, number]>>(tab, "window.__longTasks")
-  const { numbers, over } = perfReport(command.profile, {
-    firstFrameS: firstFrame / 1000,
-    downloadMB: (await evaluate<number>(tab, BYTES_BEFORE_FIRST_FRAME)) / 1e6,
-    longestLoadTaskMs: longestBefore(longTasks, firstFrame),
-    frames,
-    heapMB: await heapAfterGc(tab),
-  })
+  // The files the worker fetched itself: its requests that ended by the first frame (page time to epoch s).
+  const timeOrigin = await evaluate<number>(tab, "performance.timeOrigin")
+  const workerBytes = workerBytesBy(worker?.() ?? [], (timeOrigin + firstFrame) / 1000)
+  const { numbers, over } = perfReport(
+    command.profile,
+    {
+      firstFrameS: firstFrame / 1000,
+      downloadMB: ((await evaluate<number>(tab, BYTES_BEFORE_FIRST_FRAME)) + workerBytes) / 1e6,
+      longestLoadTaskMs: longestBefore(longTasks, firstFrame),
+      frames,
+      heapMB: await heapAfterGc(tab),
+    },
+    command.warm,
+  )
   return {
-    line: JSON.stringify({ url: command.url, profile: command.profile, ...numbers, over }),
+    line: JSON.stringify({
+      url: command.url,
+      profile: command.profile,
+      ...(command.warm ? { warm: true } : {}),
+      ...numbers,
+      over,
+    }),
     over,
   }
 }

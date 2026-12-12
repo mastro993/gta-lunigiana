@@ -13,7 +13,7 @@ const HUMP_REACH = 150
 const CHECKED = 1.5
 
 /** The part of a pass's `Spec` (profiles.ts) the fit reads. */
-export interface FitSpec {
+interface FitSpec {
   readonly grade: number
   readonly relax?: number
   readonly ramps?: true

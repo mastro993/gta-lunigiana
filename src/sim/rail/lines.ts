@@ -42,7 +42,7 @@ export const runOut = (v: number): number => Math.max(DRAWN_RUN, strikeIn(v)) + 
  * −1 − (2·rail + end) for the run-out on past vertex `end` (0 its first, 1 its last) of
  * terminal piece `rail`), which the line walks from its own start toward its end when `forward`.
  */
-export interface TrackRun {
+interface TrackRun {
   readonly key: number
   readonly from: number
   readonly to: number

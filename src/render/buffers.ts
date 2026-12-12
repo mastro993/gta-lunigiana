@@ -20,7 +20,7 @@ import { block } from "./ribbons.ts"
  * stand across the track (on the rails), and the red board's half side and thickness, standing on the beam, behind its
  * face.
  */
-export const BUFFER = {
+const BUFFER = {
   beam: 1.065,
   tall: 0.2,
   thick: 0.3,

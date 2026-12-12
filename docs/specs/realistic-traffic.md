@@ -174,8 +174,8 @@ bits), so no class rest and no map test of it is needed.
   instead of reading `TRAFFIC.max` and `pickModel`. Its tables are the ones above, in one place.
 - **Map format.** Each slice that changes a file adds a format version and its upgrader one
   version back (`docs/standards/map.md`), so `pnpm map-diff` compares across it: slice 2 (lanes
-  and the level bits keyed by class), slice 4 (the van's class), slice 5 (the tractor's class and the farm
-  edges), slice 6 (the bus's class and the bus stops).
+  and the level bits keyed by class), slice 4 (the van's class), slice 5 (the tractor's class and
+  the farm edges), slice 6 (the bus's class and the bus stops).
 - **Bus stops** are a new list in the global file: the build extracts them from OSM and snaps each
   to a traffic edge, a direction and an offset along it. `TrafficAI` gives a bus a stop target on
   its lane, as it gives a car a level crossing to stop at.
@@ -252,9 +252,9 @@ bits), so no class rest and no map test of it is needed.
    and its holidays, the count by setting, road and hour, the kind mix (kinds with no model give
    their share to cars), the truck ban, the out-of-view cull, the cap at 20 after check 3.
    Checks 1, 2, 3, 4, 5. Depends on nothing.
-2. **Lane classes**: lanes keyed by class, the level bits by parkable class; the four classes as today's
-   four models; a format version and its upgrader; `pnpm map-diff` shows the maps identical but
-   the keys. Checks: `pnpm test`, the map checks, map-diff, 7 (today's models). Depends on
+2. **Lane classes**: lanes keyed by class, the level bits by parkable class; the four classes as
+   today's four models; a format version and its upgrader; `pnpm map-diff` shows the maps identical
+   but the keys. Checks: `pnpm test`, the map checks, map-diff, 7 (today's models). Depends on
    nothing; before 3.
 3. **Four new cars** (Punto, 500, Duster, Tipo SW): data, durability, mesh, sound, paints; in
    traffic and parked. Checks 6, 7, 10 (cars), 11, 13 (cars). Depends on 1 and 2.

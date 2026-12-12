@@ -305,9 +305,9 @@ export const PARTS: ReadonlyArray<Part> = [
   {
     key: "fivizzano",
     title: "Fivizzano, Casola and the upper Aulella",
-    // The issue's L (#17), and two rectangles of Lucca land the runbook's critic added (issue #3,
-    // step 1) so no permanent edge cuts a village: Pieve San Lorenzo, Novella and Renzano whole
-    // (x 5700…6700), and Magliano, Varliano and Montale (x 10100…10600).
+    // The issue's L (#17), and two rectangles of Lucca land the runbook's critic added (step 2.3 of
+    // the map-part skill) so no permanent edge cuts a village: Pieve San Lorenzo, Novella and
+    // Renzano whole (x 5700…6700), and Magliano, Varliano and Montale (x 10100…10600).
     rects: [
       [-5300, 3900, 10100, 13000],
       [4900, -900, 5700, 3900],
@@ -327,7 +327,7 @@ export const PARTS: ReadonlyArray<Part> = [
     rects: [[-11500, -6100, -2900, 3900]],
     // The rectangle less Carrara's corner (issue #18): south of the line 1 km beyond the extent's
     // comuni (OSM's admin_level 8 relations, fetched 2026-11-07 from the OSM API, buffered 1 km and
-    // simplified to 2 m) and east of x −4000, where the runbook's critic (issue #3, step 1) bent it
+    // simplified to 2 m) and east of x −4000, where the runbook's critic (step 2.3) bent it
     // out so that Castelpoggio, 1.3 km into Carrara, plays whole and the SP73 through it leaves the
     // play area once, toward Gragnana. Castelnuovo Magra, Sarzana and Luni play (#12 has landed).
     mask: FOSDINOVO_MASK,
@@ -353,7 +353,7 @@ export const PARTS: ReadonlyArray<Part> = [
     // Piano di Follo and Piana Battolla within 80 m, and Lerici east of x −17000, as their OSM
     // admin_level 8 relations draw them (fetched 2026-11-21 from the OSM API); La Spezia and the
     // rest of Lerici stop at the comune border on the ridge, and no sea lies within 1 km of the
-    // extent. Where an edge cut a cluster of buildings the runbook's critic (issue #3, step 1)
+    // extent. Where an edge cut a cluster of buildings the runbook's critic (step 2.3)
     // found, the edge bends round the cluster: out where most of it lay inside, in where most lay
     // outside, never into the extent's comuni. Simplified to 5 m. Where La Spezia's border runs down
     // Via San Venerio's centreline (x −22062…−22006), the edge runs 12 m west of it, so the road plays
@@ -427,7 +427,7 @@ export const PARTS: ReadonlyArray<Part> = [
     // line from the Parmignola's mouth (−8888.8, −13014.4), where Regione Toscana's admin_level 4
     // way 784022736 ends on the coast, perpendicular to it to (−10314.5, −15000). Simplified to 5
     // m. Where a drivable road leaves the play area and comes back within 150 m of the edge (the
-    // runbook's critic, issue #3, step 1), the edge bends out round it: the mask united with the
+    // runbook's critic, step 2.3), the edge bends out round it: the mask united with the
     // road's centreline outside it, buffered by half its class width + 12 m (as Via San Venerio's
     // and the Cerreto's bends), then simplified to 5 m again. One round only, by the user's choice:
     // the 29 loops the critic finds on that mask within 150 m (+0.11 km²). The loops those bends
@@ -456,7 +456,7 @@ export const PARTS: ReadonlyArray<Part> = [
     //   buffered 12 m), its steps and their landing (half their class's width + 12 m) and the SS62
     //   from the pass to its last house, 144 m (3.5 + 12 m), so the pass plays as a place to stop
     //   (the user's choice, issue #25); 0.011 km² of Emilia;
-    // - one round of bends round the 13 drivable loops the runbook's critic (issue #3, step 1)
+    // - one round of bends round the 13 drivable loops the runbook's critic (step 2.3)
     //   found leaving across the border and coming back within 150 m of it, all farm tracks: each
     //   loop's stretch beyond the simplified border, buffered by half its class's width + 12 m,
     //   and the pocket between it and the border filled, so the tracks drive whole (the coast's
@@ -491,7 +491,7 @@ export const PARTS: ReadonlyArray<Part> = [
     //   border, up to 5.8 m: the OSM ski area (landuse=winter_sports 334551085, up to 39.4 m
     //   beyond) and every piste and lift line + 12 m, 0.025 km² of Emilia, so every piste and lift
     //   has 11.8 m or more of play round its line;
-    // - one round of bends round the 4 drivable loops the runbook's critic (issue #3, step 1) found
+    // - one round of bends round the 4 drivable loops the runbook's critic (step 2.3) found
     //   leaving and coming back within 150 m (the coast's rule, #21): the tracks north of the pass
     //   (449233122, 44367523, 1306105845; 107 m out), Il Pirolo's road (295027010, 335357101;
     //   138 m), track 364110305 with 364114526 (46 m) and track 77388187 (3 m) below y 13400, which
@@ -604,7 +604,8 @@ export const regionFromArgs = (args: ReadonlyArray<string>): Region => {
 }
 
 /** Where the build writes `region`'s files, from the repository root: beside the game's map code, or a test region's in the gitignored `test-maps`. */
-export const mapDir = (region: Region): string => (region.test ? "test-maps" : "src/sim/map")
+export const mapDir = (region: Pick<Region, "test">): string =>
+  region.test ? "test-maps" : "src/sim/map"
 
 /** Where `fetch-rt` writes the DTM mosaic `region` is built on, from the repository root: its own folder, or Lunigiana's. */
 export const dtmDir = (region: Region): string =>

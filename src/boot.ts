@@ -3,11 +3,15 @@
  * byte progress (gunzipping it as it arrives), hands it to the sim, then downloads the tiles round
  * the start in parallel the same way, hands them over too, and imports the game a few modules at a
  * time so the bar moves between the heavy ones. `main.ts` builds the rest and opens the card once
- * the first frame is drawn; from then on `src/stream.ts` brings the tiles in as the player moves.
- * Any failure stays on the card with a retry.
+ * the first frame is drawn, and then the service worker (`src/cache/`) is registered, so the next
+ * visit starts from its cache; from then on `src/stream.ts` brings the tiles in as the player moves.
+ * Any failure stays on the card with a retry, and drops the service worker's cache, as a last
+ * resort so the retry reads the network (`src/cache/drop.ts`).
  *
  * @module boot
  */
+import { dropAssets } from "./cache/drop.ts"
+import { keepAssets } from "./cache/register.ts"
 import { handOver } from "./handover.ts"
 import { loadFailed, loading, step } from "./hud/title.ts"
 import { mapForSearch } from "./maps.ts"
@@ -117,6 +121,9 @@ try {
   await step(document, "Loading the game", 0.74)
   handOver()
   await game
+  // The card is up, the first frame drawn: the service worker (production builds only) comes now, off the start's path.
+  if (import.meta.env.PROD) void keepAssets()
 } catch (error) {
-  loadFailed(document, error)
+  // What the worker's check of the bytes cannot see (a stored file's wrong headers) would fail the reload too: the worker's cache goes, the network answers next time.
+  loadFailed(document, error, dropAssets)
 }

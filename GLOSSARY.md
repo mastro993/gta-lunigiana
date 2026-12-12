@@ -16,6 +16,18 @@ _Avoid_: lazy, on-demand, computed live
 Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`, `spawns.carabinieri`), or in the tiles: the water's floors on the water pieces, and the farms and the lamps, each in the tile that holds its point with its index in the whole map's list, as the trees lie. The provisional map holds each landing's empty value.
 _Avoid_: target, destination, slot
 
+**Map inputs**:
+The files whose change can move a built map: the raw lock, the parts' manifests, the package manifest and lock, and every file the build imports (`mapInputs` in `src/tools/map-key.ts`). CI's map cache key hashes them; the map stamp asks git whether they changed.
+_Avoid_: map sources (the surveys and OSM in `data/raw`), dependencies
+
+**Map change**:
+A change to a map input, which can move what a built map holds. Its rules are in [Every map change](docs/standards/map.md#every-map-change), its steps in the `map-change` skill ([.claude/skills/map-change/SKILL.md](.claude/skills/map-change/SKILL.md)).
+_Avoid_: map update, map edit (the built files are never edited by hand)
+
+**Map stamp**:
+The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes, untracked files included, or `data/raw` did not hold what the lock pins, at the build's start or end, or a commit made while it ran moved a map input), and the build hash. It says whether a kept or copied map is the one a commit builds.
+_Avoid_: BUILT_FROM, build info, map version (the format version); not the build hash stamped into each `.bin` file (`stampMap` in `stamp-map.ts`)
+
 **Provisional map**:
 The map as cut, with every bake still empty, handed to the game's code during the build so the bakes can run on it.
 _Avoid_: draft map, unbaked map, partial map
@@ -29,6 +41,22 @@ _Avoid_: Border (a comune's or a region's), join, edge (any side of a rectangle 
 **Bend**:
 A stretch of a part's mask pushed out round a drivable road loop or a cluster of houses that the footprint critic found cut: the road's centreline buffered by half its class width and 12 m, united with the mask and simplified to 5 m again. It only adds ground.
 _Avoid_: Detour, bulge, notch (a run of unlisted tiles)
+
+**Runbook**:
+The numbered steps a new map part, region or biome follows, from its headroom to its PR, each a command or action with its done-check: the `map-part` skill ([.claude/skills/map-part/SKILL.md](.claude/skills/map-part/SKILL.md)), which hands each build to the `map-change` skill. Its rules are in [New map part or biome](docs/standards/map.md#new-map-part-or-biome). Issue #3 keeps the extent and the order of the parts.
+_Avoid_: playbook, checklist (a part issue's acceptance list)
+
+**Opening round**:
+The one round of questions to the user that starts a map part or biome, before its first fetch: every open product question its issue leaves after a read against the settled decisions, and whether to pin its inputs when they are final. That answer covers each `pnpm pin-raw` of the part.
+_Avoid_: kickoff questions, check-in (a question asked mid-run)
+
+**Headroom**:
+How far a map stands under its scale limits after a change, as a share of each: the build's peak against 3 GB, the start heap against 245 MB and the largest tile against 0.7 MB. Each map PR states it; under 10% on any of the three, the next part waits for an engine issue to land.
+_Avoid_: margin, slack, budget. Not the clearance under a bridge's deck or a tunnel's arch (`deck-walls.ts`, `bores.ts`).
+
+**Stream**:
+One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm stream-setup` sets up its worktree.
+_Avoid_: lane, track, job (CI's). Not a watercourse's stream, nor the tiles' streaming (`src/stream.ts`).
 
 **Survey reach**:
 The ground a survey applies on: for each CTR 1:10 000 section and each DBT comune the parts' manifests list, the listing part's rectangles less every earlier part's, joined over the parts that list it (`sectionReach`, `comuneReach` in `reach.ts`). A survey's mapped zones drop the later sources' buildings only there.
@@ -456,6 +484,10 @@ _Avoid_: Stop (a level crossing's stop line, a train's station stop)
 **Start-up budget**:
 The ceiling a cold start's number must stay within on a profile (the first frame, the MB downloaded and the longest task before it, the 95th-percentile frame after it, the JS heap after GC); `pnpm perf` fails when one is broken.
 _Avoid_: target (where a fix aims, below the budget), limit, threshold
+
+**Warm start**:
+A second visit to a production build, after the service worker kept the first visit's files (`pnpm perf --warm`); its budget is under 0.5 MB before the first frame.
+_Avoid_: cached start (the browser's HTTP cache stays off), repeat visit (the player's word for it)
 
 **Phone profile**:
 The device `pnpm perf` measures a cold start as by default: the CPU slowed 4×, 1.5 MB/s down at a 100 ms round trip, an 844×390 screen at a pixel ratio of 3, with touch. It never slows the GPU.

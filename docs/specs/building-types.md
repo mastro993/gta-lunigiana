@@ -231,7 +231,7 @@ flowchart LR
   OSM place's class. The cut into pieces (`clipBuildings`, in `build-sources.ts`) runs before it, so
   it classifies the union of the pieces sharing an id once, and bakes what needs the neighbours: the
   shared edges, the front, the annex link.
-- **The map file**, format version 8: a building carries `type`, optional `sign`, `disused`,
+- **The map file**, the next format version: a building carries `type`, optional `sign`, `disused`,
   `shared` (its outer ring's edge indices), `front` (an edge index) and `annexOf` (the main unit's
   id; the pieces of one footprint share an id and its type, so the link names them all). They
   replace `kind`, `style`, `ruins` and `tint`, whose readers move to the type: the residents
@@ -241,8 +241,8 @@ flowchart LR
   `chapel`, `bell-tower`, `tower`, which ring today as the church and tower styles), the stations
   table (`tile-map.ts`: `station`), the lamps and `preview-map` (one colour per family).
   docs/map.md's check that pieces of one id are alike reads `type`, `sign`, `disused` and `annexOf`.
-  The upgrader reads version 7 as 8 with the type from `style` and `kind` and no shared edges or
-  front, so `pnpm map-diff` still compares across it.
+  The upgrader reads the version before as the new one with the type from `style` and `kind` and no
+  shared edges or front, so `pnpm map-diff` still compares across it.
 - **Recipes at render time**, in `src/render/buildings/` (replacing `buildings.ts` and `roof.ts`):
   `recipes.ts` (the shared palettes and the lookup by type), one module per family holding its
   types' recipes and details (`historic.ts`, `public.ts`, `homes.ts`, `rural.ts`: roof forms and
@@ -280,8 +280,8 @@ flowchart LR
 
 ## Costs
 
-- **Map format**: version 8, its upgrader, every reader of `kind`, `style`, `ruins` and `tint`
-  moved, and every map rebuilt; the farms bake reruns on the rural types.
+- **Map format**: the next format version, its upgrader, every reader of `kind`, `style`, `ruins`
+  and `tint` moved, and every map rebuilt; the farms bake reruns on the rural types.
 - **Tiles**: a few bytes more per building copy (type, shared edges, front), against the 0.7 MB
   gzipped cap (largest tile 595,433 B); slice 1 measures it.
 - **Render**: about three to five times the faces per building where details stand; more chunk build
@@ -351,12 +351,12 @@ and two roof forms (hip and flat).
 ## Slices
 
 1. **Types on the map.** The evidence in the adapters, the classifier, shared edges, front and
-   annexes, format version 8 and its upgrader, every reader moved, `preview-map` coloured by family;
-   the renderer draws each type in today's look but for shared walls and the door on the front;
-   heights for the buildings with none. Checks: the golden set (its first commit, seen failing),
-   every building typed, the stone-core shares, Cesena, the readers kept whole, `map-diff` across
-   the versions, the budgets. The riskiest slice: it changes the format and every reader, and the
-   inference's quality decides every later one.
+   annexes, the next format version and its upgrader, every reader moved, `preview-map` coloured by
+   family; the renderer draws each type in today's look but for shared walls and the door on the
+   front; heights for the buildings with none. Checks: the golden set (its first commit, seen
+   failing), every building typed, the stone-core shares, Cesena, the readers kept whole, `map-diff`
+   across the versions, the budgets. The riskiest slice: it changes the format and every reader, and
+   the inference's quality decides every later one.
 2. **Silhouettes on the whole map.** The recipes' roof forms and materials, wall palettes, storey
    heights and window rhythm by type, the right-angle split and parapets, piagne by valley, roof
    colours measured on the orthophotos, `topOf`/`eaveOf` and the lamps on the new layout, the maps

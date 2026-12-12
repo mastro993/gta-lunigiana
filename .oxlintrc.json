@@ -26,8 +26,7 @@
     "prefer-object-spread": "error",
     "prefer-rest-params": "error",
     "prefer-spread": "error",
-    // Modules stay small (CODING_STANDARDS.md); tests are exempt below.
-    "max-lines": ["error", { "max": 700, "skipBlankLines": true, "skipComments": true }],
+    "max-lines": ["error", { "max": 500, "skipBlankLines": true, "skipComments": true }],
     "import/first": "error",
     "import/no-duplicates": "error",
     "import/no-cycle": "error",
@@ -119,6 +118,18 @@
     {
       "files": ["**/__tests__/**"],
       "rules": { "max-lines": "off" }
+    },
+    {
+      "files": [
+        "src/sim/testing.ts",
+        "src/sim/systems/perceive.ts",
+        "src/sim/systems/traffic.ts",
+        "src/tools/features.ts",
+        "src/tools/region.ts"
+      ],
+      "rules": {
+        "max-lines": ["error", { "max": 700, "skipBlankLines": true, "skipComments": true }]
+      }
     },
     {
       "files": ["src/sim/**"],

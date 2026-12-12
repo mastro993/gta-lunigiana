@@ -194,7 +194,7 @@ export const MOUTH = { dog: 0.5, cat: 0.25, cow: 1.3, pig: 0.5 } as const satisf
  * How many dB a woman's or a child's voice is under a man's (`talk` and `yell` are a man's): Pearsons et al. 1977 measured women
  * and children 3 dB under men at normal effort (55 against 58 dB(A) at 1 m) and 7 dB under them shouting (82 against 89).
  */
-export const SOFTER = { talk: 3, yell: 7 } as const
+const SOFTER = { talk: 3, yell: 7 } as const
 
 /** The level of a line said (`talk`) or yelled (`yell`) by `speaker`. */
 export const speechLevel = (kind: "talk" | "yell", speaker: Speaker): Level =>

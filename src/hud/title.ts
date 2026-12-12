@@ -74,14 +74,23 @@ const offerReload = (document: Document, text: string): void => {
 /** Whether start-up has failed (`loadFailed`): `loading` then leaves the card as it is. */
 let failed = false
 
-/** Keeps the failed step on the card, announces the error and offers a reload (a failed module import stays failed until one). */
-export const loadFailed = (document: Document, error: unknown): void => {
+/**
+ * Keeps the failed step on the card, announces the error and offers a reload (a failed module import
+ * stays failed until one), then runs `recover` (clearing what would fail the reload again, as a
+ * stored file with wrong headers does); a recovery that fails leaves the card as it is.
+ */
+export const loadFailed = (
+  document: Document,
+  error: unknown,
+  recover: () => Promise<unknown> = () => Promise.resolve(),
+): void => {
   failed = true
   console.error("start-up failed", error)
   offerReload(
     document,
     `Failed to start: ${error instanceof Error ? error.message : String(error)}`,
   )
+  recover().catch(() => undefined)
 }
 
 /**
