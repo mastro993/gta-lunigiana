@@ -167,11 +167,12 @@ bits), so no class rest and no map test of it is needed.
   data, its durability, its mesh and fire anchor (`src/render/actors.ts`) and its trim in the
   audio, as today.
 - **Traffic demand** is one pure module, `src/sim/population/traffic-demand.ts`: the kind of day
-  from the date (the holidays and the Easter computus beside `weekday` in
-  `src/sim/sky/calendar.ts`), the target count from the residents round the player, the road floor
-  and the Rome hour, and the kind weights from the edge's setting, road class, hour and day. It
-  exposes the draw (`drawKind`) so its shares are tested on draws. `Populate` asks it each run
-  instead of reading `TRAFFIC.max` and `pickModel`. Its tables are the ones above, in one place.
+  from the date (the holidays and the Easter computus in `src/sim/sky/holidays.ts`, beside the
+  calendar and apart from it, since the map build reads the calendar), the target count from the
+  residents round the player, the road floor and the Rome hour, and the kind weights from the edge's
+  setting, road class, hour and day. It exposes the draw (`drawKind`) so its shares are tested on
+  draws. `Populate` asks it each run instead of reading `TRAFFIC.max` and `pickModel`. Its tables
+  are the ones above, in one place.
 - **Map format.** Each slice that changes a file adds a format version and its upgrader one
   version back (`docs/standards/map.md`), so `pnpm map-diff` compares across it: slice 2 (lanes
   and the level bits keyed by class), slice 4 (the van's class), slice 5 (the tractor's class and

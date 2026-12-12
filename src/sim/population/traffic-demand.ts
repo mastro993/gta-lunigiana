@@ -13,7 +13,8 @@ import type { Random } from "@typeonce/ritmo-math"
 
 import { isMotorRoad, type RoadClass, roadClassOf } from "../map/index.ts"
 import { allowsModel, distanceToEdge, roadOf, trafficIndex } from "../route.ts"
-import { civilFromDays, type KindOfDay, kindOfDay, weekday } from "../sky/calendar.ts"
+import { civilFromDays, weekday } from "../sky/calendar.ts"
+import { type KindOfDay, kindOfDay } from "../sky/holidays.ts"
 import type { VehicleModel } from "../vehicles.ts"
 import { PEOPLED, residentsAlong, residentsNear } from "./density.ts"
 
@@ -85,7 +86,7 @@ const peakFor = (residents: number): number => {
 /** The road floor within `FADE[0]` m of a motorway or trunk edge and of a primary one, fading linearly to 0 at `FADE[1]` m. */
 const FLOOR: Readonly<Partial<Record<RoadClass, number>>> = { motorway: 14, trunk: 14, primary: 10 }
 const FADE = [150, 300] as const
-const mainRoads = trafficIndex.where((e) => FLOOR[roadClassOf(roadOf(e))] !== undefined)
+const mainRoads = trafficIndex.view((e) => FLOOR[roadClassOf(roadOf(e))] !== undefined)
 /**
  * Half an edge, m: an edge whose centreline comes within `FADE[1]` m has its middle within this more. The build splits the roads
  * into edges of 25 m at most (`MAX_EDGE` in src/tools/graph.ts; the longest on Lunigiana's map is 25.08 m, its ends rounded), as

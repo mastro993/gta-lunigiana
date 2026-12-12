@@ -16,12 +16,13 @@ registerHooks({
   },
 })
 
-test("map-free: the schema, the train models and the sky's calendar, astronomy, place, climate, odds, plan, regimes, clock, local weather and readout load no map", async () => {
+test("map-free: the schema, the train models and the sky's calendar, holidays, astronomy, place, climate, odds, plan, regimes, clock, local weather and readout load no map", async () => {
   const modules = [
     "../../schema.ts",
     "../regimes.ts",
     "../clock.ts",
     "../calendar.ts",
+    "../holidays.ts",
     "../astro.ts",
     "../place.ts",
     "../day.ts",

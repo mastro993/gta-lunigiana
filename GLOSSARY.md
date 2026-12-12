@@ -466,7 +466,7 @@ _Avoid_: area (an OSM area kind), zone, location
 
 **Kind of day**:
 Working day, Saturday or holiday (Sunday and Italy's national holidays, 4 October included from 2026), which picks the day's traffic profile and the truck ban.
-_Code_: `kindOfDay` in `src/sim/sky/calendar.ts` · _Avoid_: day type, weekday (the calendar's day of the week)
+_Code_: `kindOfDay` in `src/sim/sky/holidays.ts` · _Avoid_: day type, weekday (the calendar's day of the week)
 
 **Traffic demand**:
 How many traffic vehicles the player should have round them and the kind weights on an edge, from the setting, the hour and the kind of day ([ADR 0008](docs/adr/0008-traffic-demand.md)).

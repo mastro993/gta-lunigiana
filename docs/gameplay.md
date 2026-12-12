@@ -1026,7 +1026,7 @@ the Rome hour and the kind of day (`src/sim/population/traffic-demand.ts`, [ADR
 to be tuned in playtests: no Italian hourly table was found, so the shapes are FHWA's (*Traffic
 Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
 
-- **The kind of day** (`kindOfDay` in `src/sim/sky/calendar.ts`): a working day (Monday–Friday), a
+- **The kind of day** (`kindOfDay` in `src/sim/sky/holidays.ts`): a working day (Monday–Friday), a
   Saturday, or a holiday: Sundays and Italy's national holidays (1 and 6 January, Easter Monday by
   the Gregorian computus, 25 April, 1 May, 2 June, 15 August, 4 October from 2026 by law 151 of
   8 October 2025, 1 November, 8, 25 and 26 December).
