@@ -1,7 +1,7 @@
 /**
  * How vehicles stand on the map's parked spots: settled on their wheels where the ground is level
  * enough, and where a truck fits. It reads the terrain and the walls at the spot, so the build bakes
- * which models stand level and whether a truck fits into the spots for the whole map
+ * which parkable lane classes stand level and whether a truck fits into the spots for the whole map
  * (`bakeParked`, `MAP.spawns.parked`) and the Carabinieri's two spots with their rests
  * (`bakeCarabinieri`, `MAP.spawns.carabinieri`); `population/parked.ts` works any other parked
  * car's rest out where it parks it, near the player (`restOn`, which the bake goes through too);
@@ -22,7 +22,13 @@ import {
   type Spawn,
 } from "./map/index.ts"
 import { levelBit, pickCarabinieri } from "./map/parked-spots.ts"
-import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "./vehicles.ts"
+import {
+  LANE_CLASS_SPECS,
+  PARKABLE_CLASSES,
+  type ParkableClass,
+  VEHICLES,
+  type VehicleModel,
+} from "./vehicles.ts"
 
 /**
  * A vehicle that would stand tilted more than this (rad, 15°) on a spot is not parked there: the 4 m terrain puts some verges on a
@@ -38,23 +44,26 @@ export const restOn = (model: VehicleModel, { x, y, angle }: Spawn): Rest | unde
     : undefined
 }
 
-/** Parked spot `{ x, y, angle }` with the models that stand upright enough (`level`), and whether a truck fits (clear of the walls, and upright enough). */
+/** The model a truck's spot is marked for (`truck`): the truck class's. */
+const TRUCK = LANE_CLASS_SPECS.truck.model
+
+/** Parked spot `{ x, y, angle }` with the parkable classes whose model stands upright enough (`level`), and whether a truck fits (clear of the walls, and upright enough). */
 const parkedAt = ({ x, y, angle }: Spawn): ParkedSpot => {
   const spot: Spawn = { x, y, angle }
-  const rest: Partial<Record<VehicleModel, Rest>> = {}
+  const rest: Partial<Record<ParkableClass, Rest>> = {}
   let level = 0
-  for (const model of VEHICLE_MODELS) {
-    const found = restOn(model, spot)
+  for (const cls of PARKABLE_CLASSES) {
+    const found = restOn(LANE_CLASS_SPECS[cls].model, spot)
     if (found === undefined) continue
-    rest[model] = found
-    level |= levelBit(model)
+    rest[cls] = found
+    level |= levelBit(cls)
   }
   return {
     ...spot,
     level,
     // On the level its wheels stand at there.
     ...(rest.truck !== undefined &&
-    carClear("truck", spot, wheelsAt(VEHICLES.truck, { z: rest.truck[0] }))
+    carClear(TRUCK, spot, wheelsAt(VEHICLES[TRUCK], { z: rest.truck[0] }))
       ? { truck: true as const }
       : {}),
   }

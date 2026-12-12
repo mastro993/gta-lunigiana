@@ -12,7 +12,7 @@
  *
  * @module map/format/global-file
  */
-import { VEHICLE_MODELS, type VehicleModel } from "../../vehicles.ts"
+import { type LaneClass, PARKABLE_CLASSES, type ParkableClass } from "../../vehicles.ts"
 import type { Coarse, MonzoneMap } from "../index.ts"
 import { type LaneSlots, newSlots } from "../lane-table.ts"
 import { flagsOf, PARKED_FIELDS, parkedOf } from "./baked-tables.ts"
@@ -38,16 +38,16 @@ interface MonzoneMapJson extends Omit<MonzoneMap, "coarse" | "graph" | "lanes" |
   readonly coarse: Omit<Coarse, "heights" | "cover">
   /** How many values each of the graph's arrays holds. */
   readonly graph: Readonly<Record<keyof MonzoneMap["graph"], number>>
-  /** Every distinct lane offset, ascending (a lane is its index here), and how many lanes each model has, in the decoded map's order of the models. */
+  /** Every distinct lane offset, ascending (a lane is its index here), and how many lanes each lane class has, in the decoded map's order of the classes. */
   readonly lanes: {
     readonly table: ReadonlyArray<number>
-    readonly counts: Readonly<Record<VehicleModel, number>>
+    readonly counts: Readonly<Record<LaneClass, number>>
   }
-  /** `spawns` with how many parked spots there are in their place, and the models a spot's flags name, bit by bit. */
+  /** `spawns` with how many parked spots there are in their place, and the parkable classes a spot's flags name, bit by bit. */
   readonly spawns: Omit<MonzoneMap["spawns"], "parked"> & {
     readonly parked: {
       readonly spots: number
-      readonly models: ReadonlyArray<VehicleModel>
+      readonly classes: ReadonlyArray<ParkableClass>
     }
   }
 }
@@ -98,7 +98,7 @@ const byteSection = (
   decode: (values) => values,
 })
 
-/** The global file's sections, in file order (docs/map.md, "The global file"); the upgrader of version 8 (src/tools/map-upgrade.ts) reads them too. */
+/** The global file's sections, in file order (docs/map.md, "The global file"). */
 export const GLOBAL_LAYOUT = {
   /** The coarse grid's nodes, decimetres, each row delta-coded from its first node, then from the node to the south. */
   heights: {
@@ -130,7 +130,7 @@ export const GLOBAL_LAYOUT = {
   edges: graphList("edges", 3),
   traffic: graphList("traffic", 1),
   walk: graphList("walk", 1),
-  /** Each model's lanes, model by model in the line's order: each lane's index in the line's table. */
+  /** Each lane class's lanes, class by class in the line's order: each lane's index in the line's table. */
   lanes: {
     label: "lanes",
     bytes: 2,
@@ -139,12 +139,12 @@ export const GLOBAL_LAYOUT = {
     encode: (map) => Object.values(map.lanes.slots).flatMap((slots) => Array.from(slots)),
     decode: (indices, line): MonzoneMap["lanes"] => {
       const { table, counts } = line.lanes,
-        slots: Partial<Record<VehicleModel, LaneSlots>> = {}
+        slots: Partial<Record<LaneClass, LaneSlots>> = {}
       let at = 0
-      for (const [model, n] of Object.entries(counts) as Array<[VehicleModel, number]>) {
+      for (const [cls, n] of Object.entries(counts) as Array<[LaneClass, number]>) {
         const of = newSlots(table, n)
         of.set(indices.subarray(at, at + n))
-        slots[model] = of
+        slots[cls] = of
         at += n
       }
       return { table, slots: slots as MonzoneMap["lanes"]["slots"] }
@@ -185,11 +185,11 @@ export const GLOBAL_LAYOUT = {
       ),
     decode: (mrad) => mrad,
   },
-  /** Each parked spot's flags: bit k where the line's k-th model stands level there, `TRUCK` where a truck fits. */
+  /** Each parked spot's flags: bit k where the line's k-th parkable class stands level there, `TRUCK` where a truck fits. */
   parkedFlags: byteSection(
     "parked flags",
     (line) => line.spawns.parked.spots,
-    (map, line, what) => flagsOf(map.spawns.parked, line.spawns.parked.models, what),
+    (map, line, what) => flagsOf(map.spawns.parked, line.spawns.parked.classes, what),
   ),
 } satisfies Layout<MonzoneMap, MonzoneMapJson>
 
@@ -216,38 +216,16 @@ export const encodeMap = (
     lanes: {
       table: laneTable(lanes),
       counts: Object.fromEntries(
-        Object.entries(lanes.slots).map(([model, slots]) => [model, slots.length]),
+        Object.entries(lanes.slots).map(([cls, slots]) => [cls, slots.length]),
       ) as MonzoneMapJson["lanes"]["counts"],
     },
     spawns: {
       ...spawns,
-      parked: { spots: spawns.parked.length, models: VEHICLE_MODELS },
+      parked: { spots: spawns.parked.length, classes: PARKABLE_CLASSES },
     },
   }
   return encodeFile(GLOBAL_LAYOUT, line, map, "")
 }
-
-/** What each section of the global file decodes to, by name. */
-type GlobalValues = {
-  readonly [K in keyof typeof GLOBAL_LAYOUT]: ReturnType<(typeof GLOBAL_LAYOUT)[K]["decode"]>
-}
-
-/** The global map from its line and its sections' values. */
-const mapFrom = (line: MonzoneMapJson, values: GlobalValues): MonzoneMap => ({
-  ...line,
-  coarse: { ...line.coarse, heights: values.heights, cover: values.cover },
-  graph: { xy: values.xy, edges: values.edges, traffic: values.traffic, walk: values.walk },
-  lanes: values.lanes,
-  spawns: {
-    ...line.spawns,
-    parked: parkedOf(
-      values.parkedXy,
-      values.parkedAngles,
-      values.parkedFlags,
-      line.spawns.parked.models,
-    ),
-  },
-})
 
 /** What the global file's line says before anything else is decoded (`globalHeadOf`): the line, and where its sections start. */
 export interface GlobalHead {
@@ -271,7 +249,21 @@ export function* decodeMapSteps(file: Uint8Array, head?: GlobalHead): Generator<
     WHAT,
     head,
   )
-  return mapFrom(line, values)
+  return {
+    ...line,
+    coarse: { ...line.coarse, heights: values.heights, cover: values.cover },
+    graph: { xy: values.xy, edges: values.edges, traffic: values.traffic, walk: values.walk },
+    lanes: values.lanes,
+    spawns: {
+      ...line.spawns,
+      parked: parkedOf(
+        values.parkedXy,
+        values.parkedAngles,
+        values.parkedFlags,
+        line.spawns.parked.classes,
+      ),
+    },
+  }
 }
 
 /** The global map from its gunzipped file. */

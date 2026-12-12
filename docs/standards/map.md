@@ -20,7 +20,7 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
   (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 8 as one of 9. A
+  version before that: no build of it is left to compare. Today it reads version 9 as one of 10. A
   change to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or
   removed) is such a change, since a build before it would be read wrong; a change to which entries
   the bake gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue

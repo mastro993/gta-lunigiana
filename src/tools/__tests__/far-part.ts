@@ -1,6 +1,6 @@
 import type { MonzoneMap } from "../../sim/map/index.ts"
 import { packLanes } from "../../sim/map/lane-table.ts"
-import type { VehicleModel } from "../../sim/vehicles.ts"
+import { perLaneClass } from "../../sim/vehicles.ts"
 
 /** What `readLookups` reads: per point (`POINTS`), each lookup's answers in its order; the bells near the station. */
 export interface Lookups {
@@ -67,12 +67,10 @@ export const farPart = (map: MonzoneMap): Partial<MonzoneMap> => {
       walk: [...map.graph.walk, ...added],
     },
     lanes: packLanes(
-      Object.fromEntries(
-        Object.entries(map.lanes.slots).map(([model, slots]) => [
-          model,
-          [...Array.from(slots, (k) => map.lanes.table[k]!), ...added.flatMap(() => [-1, -1])],
-        ]),
-      ) as Record<VehicleModel, Array<number>>,
+      perLaneClass((cls) => [
+        ...Array.from(map.lanes.slots[cls], (k) => map.lanes.table[k]!),
+        ...added.flatMap(() => [-1, -1]),
+      ]),
     ),
     derived: {
       ...map.derived,

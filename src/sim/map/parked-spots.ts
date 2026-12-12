@@ -7,15 +7,15 @@
  */
 import { Vec2 } from "@typeonce/ritmo-math"
 
-import { VEHICLE_MODELS, type VehicleModel } from "../vehicles.ts"
+import { PARKABLE_CLASSES, type ParkableClass, VEHICLES } from "../vehicles.ts"
 import type { ParkedSpot } from "./index.ts"
 
-/** The `level` bit of `model`: the one its place in `VEHICLE_MODELS` names. */
-export const levelBit = (model: VehicleModel): number => 1 << VEHICLE_MODELS.indexOf(model)
+/** The `level` bit of parkable class `cls`: the one its place in `PARKABLE_CLASSES` names. */
+export const levelBit = (cls: ParkableClass): number => 1 << PARKABLE_CLASSES.indexOf(cls)
 
-/** Whether `model` stands level enough on `spot` to park there (the build baked a bit per model). */
-export const standsLevel = (spot: Pick<ParkedSpot, "level">, model: VehicleModel): boolean =>
-  (spot.level & levelBit(model)) !== 0
+/** Whether lane class `cls`'s model stands level enough on `spot` to park there (the build baked a bit per parkable class). */
+export const standsLevel = (spot: Pick<ParkedSpot, "level">, cls: ParkableClass): boolean =>
+  (spot.level & levelBit(cls)) !== 0
 
 /** How many spots are the Carabinieri's. */
 const CARABINIERI_SPOTS = 2
@@ -31,7 +31,11 @@ export const pickCarabinieri = (
   police === undefined
     ? []
     : spots
-        .flatMap((s, i) => (standsLevel(s, "panda") && standsLevel(s, "carabinieri") ? [i] : []))
+        .flatMap((s, i) =>
+          standsLevel(s, VEHICLES.panda.laneClass) && standsLevel(s, VEHICLES.carabinieri.laneClass)
+            ? [i]
+            : [],
+        )
         .sort(
           (a, b) =>
             Vec2.distanceSquared(spots[a]!, police) - Vec2.distanceSquared(spots[b]!, police),

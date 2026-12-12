@@ -12,7 +12,7 @@ import {
   trafficIndex,
   walkIndex,
 } from "../route.ts"
-import { VEHICLE_MODELS } from "../vehicles.ts"
+import { LANE_CLASSES, VEHICLE_MODELS } from "../vehicles.ts"
 import {
   assertDeadEnds,
   assertLanesClear,
@@ -48,10 +48,10 @@ test("edgeIndex.nearest: the nearest edge by brute force (first on a tie), all o
   }
 })
 
-test("dead ends: worked out ahead of time, a step to a dead end is flagged for each model as a peel of the edges it drives finds", () => {
+test("dead ends: worked out ahead of time a lane class a step, a step to a dead end is flagged for each model as a peel of the edges it drives finds", () => {
   let steps = 0
   for (const _ of readyDeadEnds()) steps++
-  assert.equal(steps, VEHICLE_MODELS.length)
+  assert.equal(steps, LANE_CLASSES.length)
   for (const model of VEHICLE_MODELS) {
     const { toward } = peel((e) => allowsModel(e, model))
     for (let edge = 0; edge < graph.edgeCount; edge++)

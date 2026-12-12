@@ -7,10 +7,10 @@ import { FIVIZZANO, RURAL } from "../../__tests__/spots.ts"
 import { roadClassOf } from "../../map/index.ts"
 import { allowsModel, distanceToEdge, laneOf, roadOf, trafficIndex } from "../../route.ts"
 import { daysFromCivil } from "../../sky/calendar.ts"
+import type { Kind } from "../../vehicles.ts"
 import { residentsNear } from "../density.ts"
 import {
   drawKind,
-  type Kind,
   kindWeights,
   pickModel,
   type Setting,
