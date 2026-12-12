@@ -944,12 +944,23 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   beach strip from Fiumaretta to Marinella, 31907, on Spiagge's sand, is one), and one on no beach
   stays a river's gravel. The Magra's bed is a river bed (5111, with its channel), which no kept
   class takes.
-- **Tree cover, not used**: ESA WorldCover 2021 (10 m, CC BY 4.0) draws the valley floors' open
-  ground as tree. On a 730 × 420 m crop of Monzone's floor (local x −342…387, y 60…477; LiDAR
-  sheet 23d36, 2026-12-09) it calls 84.7% of the cells tree, where Regione Toscana's 2021 surface
-  model less the LiDAR terrain stands 3 m or more on 53.3% (roofs included), and only 57.8% of its
-  tree cells hold such a canopy: the meadows, the gardens, the road and the gravel the 2023
-  orthophoto shows open.
+- **The trees' canopy**: Regione Toscana's 2021 surface model (`DSM_autocorrelazione_2021`, 1 m in
+  EPSG:7791, CC BY 4.0, the terrain chain's first step above, so credited already) less the terrain
+  the tiles' dtm files hold decides where trees stand ([section
+  12](#12-trees-spawns-districts-treests-spawnsts-districtsts), [ADR
+  0004](adr/0004-trees-from-canopy-height.md)). The 2021 flight covers every Tuscan tile and holds
+  the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile (below);
+  the manifest's `canopy` lists its elements. It holds roofs and anything else that stands, so a
+  tree may stand on a roof no survey maps ([Known data limitations](#known-data-limitations)). Where
+  it does not reach (Liguria's and Emilia-Romagna's ground, and Cesena) no source is read yet: those
+  pixels read the flat canopy (the woods at one height, the olive groves at another) until one
+  passes (issue #146).
+- **Tree cover, as a land cover class, not used**: ESA WorldCover 2021 (10 m, CC BY 4.0) draws the
+  valley floors' open ground as tree. On a 730 × 420 m crop of Monzone's floor (local x −342…387, y
+  60…477; LiDAR sheet 23d36, 2026-12-09) it calls 84.7% of the cells tree, where Regione Toscana's
+  2021 surface model less the LiDAR terrain stands 3 m or more on 53.3% (roofs included), and only
+  57.8% of its tree cells hold such a canopy: the meadows, the gardens, the road and the gravel the
+  2023 orthophoto shows open.
   The LiDAR's own surface model (first return, beside each DTM tile, Regione Toscana's, CC BY 4.0)
   is not used for the trees either: on that sheet the 2021 surface model's canopy is tree on 15.9%
   of the cells where 2010's was not, the woods grown since, and the 2021 one covers the crests the
@@ -1016,12 +1027,12 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
 `pnpm fetch-rt <part>` (`src/tools/fetch-rt.ts`) downloads the surveys (the CTR sheets of 2019 and
 2009, the CTR 1:10 000 sections, the DBT's comuni), the LiDAR tiles, the terrain chain's sources and
 the land cover. What it downloads is listed in the part's manifest, `data/parts/<part>.json`
-(`manifest.ts`: `ctr`, `ctr2009`, `ctr10k`, `dbt2k`, `lidar`, `dtm10`, `dsm2021`); a cell of the
-mosaic keeps the first tile's value, every Lunigiana part's manifest in `PARTS` order and each in
-its own, so the order of the `lidar` lists is the priority, and Emilia-Romagna's DTM is asked for
-only when cells are left past the Tuscan sources. It copies the 2019 sheets' layers the build reads
-(`AED`, `AGE`, `AVI`, `AZR`, `AFE`) to `data/raw/rt/ctr`, and of `VLI` (mostly contour lines)
-only the `0117` track centrelines, through
+(`manifest.ts`: `ctr`, `ctr2009`, `ctr10k`, `dbt2k`, `lidar`, `dtm10`, `dsm2021`, `canopy`); a cell
+of the mosaic keeps the first tile's value, every Lunigiana part's manifest in `PARTS` order and
+each in its own, so the order of the `lidar` lists is the priority, and Emilia-Romagna's DTM is
+asked for only when cells are left past the Tuscan sources. It copies the 2019 sheets' layers the
+build reads (`AED`, `AGE`, `AVI`, `AZR`, `AFE`) to `data/raw/rt/ctr`, and of `VLI` (mostly contour
+lines) only the `0117` track centrelines, through
 `subsetShp` in `shp.ts`, which renumbers the records and rewrites the file length, bounding box, z
 range and record count. Of each 2009 sheet it copies `AE_a`, `AV_a`, `AC_a` and, cut by `subsetShp`
 to the ruins (code 0205), `ML_l` to `data/raw/rt/ctr2009/<sheet>_<layer>` (the archive names them
@@ -1082,6 +1093,30 @@ downloaded again if it went too (`fetchZip` in `rt-cache.ts`): macOS purges the 
 directory's files one by one and keeps its folders, and a 10 m DTM's folder kept its licence and
 lost its grid, which `fetch-rt` then did not find. Requests name only the project in their
 `User-Agent`.
+
+`fetch-rt <part>` also pins the part's canopy (`canopy.ts`, `fetch-canopy.ts`), which the tree
+scatter reads: one file a 2 km map tile of Lunigiana's frame, `data/raw/rt/canopy/<i>_<j>.bin`,
+the deflate of 1000 × 1000 bytes, row 0 south, each row west to east, each byte a 2 m pixel at
+tile-local metres (2c, 2r). A tile's corners lie on even metres, so its pixels are those of any
+lattice anchored on even metres, and every region's anchor is one. A byte is the height in half
+metres, rounded down so no pixel stands taller than measured, 0 to 254 (127 m); 255 means no source
+measured the pixel, and the build fills it from the flat canopy. A pixel's height is the highest of
+its four 1 m cells', each the surface model's nearest 1 m cell less the terrain the tile's dtm file
+holds there (bilinear between its 2 m cells); under 1 m, or a pit (the image matching leaves
+pits), is 0, since a pit and the grass are not canopy. A cell with no surface or no terrain counts
+for nothing, and a pixel none of whose cells count stays 255. The places in the model's EPSG:7791
+and the terrain's EPSG:3003 come from exact transforms of local metres on a lattice every 50 m,
+bilinear between, as the map's points are placed (`dtm.ts`). The manifest's `canopy` lists the
+model's elements whose footprint meets any cell the part's tiles need (`pick-lidar`, [Adding a
+part](map-parts.md#adding-a-part)). The fetch fills only the pixels of the part's tiles (each
+square cut to the region's bounds) that the file lacks, so a part never moves another part's trees,
+a part that grows the box adds its pixels, and a rerun writes nothing and keeps each file's pin; a
+tile with no coverage gets a file of 255s, so a file's presence says the fetch ran. The lock's
+source for a file names the elements and, for each later fill, those pixels' too. It runs after
+the terrain, which it subtracts, also when the terrain had nothing to fetch, and alone as `pnpm
+fetch-rt <part> canopy`, which a part fetched before the canopy runs to gain it (a test region with
+terrain of its own has none). The build throws, naming the file, when a tile of any Lunigiana part
+has none; a tile no part lists reads none, and so the flat canopy, as Cesena's does (`canopyOf`).
 
 `pnpm fetch-lig <part>` (`src/tools/fetch-lig.ts`, the services in `liguria.ts`) downloads Regione
 Liguria's sources over a part's rectangles from the Geoportale's GeoServer into
@@ -1444,23 +1479,24 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
 - **Lines** (roads, water, rail, barriers and the CTR's tracks) are clipped to the play area
   (`clipToPlay`): each segment is cut where it crosses the outline and each stretch kept by its
   middle. Original vertices keep their OSM ids and cut points have none, which is how the
-  road-exit caps, the graph's exits and the rail's terminals find where a line leaves; a water
-  piece also keeps how far along its way it starts (`clipPieces`, `WaterF.from`), which its bank
-  trees count from. On a vertical or horizontal edge the cut is Liang–Barsky's to the bit
-  (t = (X − a.x) / dx). A cut on the same 0.1 m point (the grid the map is written on) as the vertex
-  beside it takes that vertex's place, the vertex's id dropped from that line (the cut keeps none,
-  which is how those stages find where it leaves; no such vertex is a junction today), and a piece
-  left on one point is dropped, so no piece ships a segment of no length, which as a road-graph edge
-  of 0 m breaks the traffic graph's and the rail's checks (an edge passing a few centimetres from a
-  vertex made one). A stretch shorter than 10 µm between two crossings is a corner passed, too short
-  for its middle to tell: past a convex corner it is left out, as Liang–Barsky takes the later of
-  two entries, and past a reflex one (both stretches beside it in play) it is kept, so a road round
-  an L's inner corner is not cut in two. The roads, water and rail are also cut to what lies beyond
-  the outline in the box (`clipBeyond`), for the trees there to keep off
-  ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), and the water for the
-  catchments to burn, so a river the outline cuts drains on down it
-  ([section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); the map never
-  carries those.
+  road-exit caps, the graph's exits and the rail's terminals find where a line leaves
+  (`clipPieces` also gives each piece's start along the whole line, which no water piece keeps
+  since the hashed bank trees, which counted their steps from it, went). On a vertical or horizontal
+  edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on the same 0.1 m point (the
+  grid the map is written on) as the vertex beside it takes that vertex's place, the vertex's id
+  dropped from that line (the cut keeps none, which is how those stages find where it leaves; no
+  such vertex is a junction today), and a piece left on one point is dropped, so no piece ships a
+  segment of no length, which as a road-graph edge of 0 m breaks the traffic graph's and the rail's
+  checks (an edge passing a few centimetres from a vertex made one). A stretch shorter than 10 µm
+  between two crossings is a corner passed, too short for its middle to tell: past a convex corner
+  it is left out, as Liang–Barsky takes the later of two entries, and past a reflex one (both
+  stretches beside it in play) it is kept, so a road round an L's inner corner is not cut in two.
+  The roads, water and rail are also cut to what lies beyond the outline in the box (`clipBeyond`),
+  for the trees there to keep off ([section
+  12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), and the water for the catchments to
+  burn, so a river the outline cuts drains on down it ([section
+  6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); the map never carries
+  those.
 - **Rings** (OSM and UCS areas, the surveys' road surfaces and mapped areas, the CTR's rail
   polygons) are clipped to the built terrain's box with Sutherland–Hodgman, which only a convex
   window clips right. **Buildings** are clipped to it too, then kept only where the centre of the
@@ -4049,67 +4085,87 @@ matching coordinates.
 
 ### 12. Trees, spawns, districts (`trees.ts`, `spawns.ts`, `districts.ts`)
 
-- **Trees**: a jittered lattice at one tree per 50 m² inside the woods (`forest`, `conifer` and
-  `mixed` areas, `WOODS`). Trees stay out of other areas, buildings (plus 2 m), roads (w/2 + 2 m),
-  stream beds and the rail, its loops and sidings included (6 m), and stand 1 m inside the built
-  terrain's box on the region's tiles (`tiles` in `region.ts`, those its parts' rectangles meet),
-  outside the play area too. There the map holds no roads, water, rail or buildings, so the trees
-  keep off the inputs' own, cut to the box beyond the outline (`clipBeyond` in `play-area.ts`; the
-  roads as wide as the surveys map them, the buildings whose centre lies beyond it), and some part's
-  OSM extract holds every listed tile's ground in the box ([section
+- **Trees**: a tree stands where the canopy, the height of what grows over the terrain, is 3 m or
+  more, and nowhere else but an olive grove ([ADR 0004](adr/0004-trees-from-canopy-height.md)):
+  under 3 m it is scrub, vines or crops. The canopy is the pinned one ([section
+  1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)) where a source measured the
+  pixel, else the flat one: 12 m where the land cover draws a wood (`forest`, `conifer` or `mixed`:
+  `WOODS`), 4 m where it draws an olive grove, 0 elsewhere. "Draws" is the area filled last over the
+  pixel (`fillRank`, `FILL` in `raster.ts`), so an area drawn over a wood takes its trees and a wood
+  drawn over a field gives them. The flat canopy is the design value of a region no source covers
+  yet (Cesena, and Lunigiana's tiles outside Toscana until a source passes, issue #146): it keeps
+  the woods' and the groves' trees and none elsewhere, and holds no treetops. Where the canopy is
+  pinned, trees stand where the real ones do, in a field, a garden, a street and a hedgerow, and
+  none stands in a wood's clearing. Three kinds stand:
+  - the **lattice**: a jittered point in each 50 m² cell, a tree where the canopy at the point is 3
+    m or more. In a drawn olive grove it takes only a canopy over 8 m, where the woods have taken
+    the grove back, and the olives keep the rest;
+  - the **treetops**, for the crowns the lattice misses (a lone tree, a hedgerow's): a treetop is a
+    pixel of the pinned canopy of 3 m or more (in a grove over 8 m), where a tree may stand, that
+    none of its eight neighbours tops (a tie goes to the pixel first in id order, south to north,
+    then west to east, so an even canopy has none inside it). A treetop with no lattice tree within
+    4 m is a candidate, since a lattice tree there already stands for the crown, and a candidate
+    gets a tree at its pixel's centre where no higher candidate lies within 6 m (as high: the one
+    first in id order). 6 m spans a 4 m cell's diagonal, so a cell holds one such tree at most;
+  - the **olives**: a tree every 7 m (204 a hectare: the groves round Gragnola hold 150–280 on the
+    2023 orthophoto, the tended ones about 6 m apart, the old ones 7–8 m), each 2, 3 or 4 m into its
+    cell (a quarter, a half and a quarter of them: up to 1 m off the whole metre by its middle), so
+    the rows read as a grove's and not as a grid, only where the land cover draws the grove and the
+    canopy is 1.5–8 m, an olive's crown.
+
+  Each tree is tested at its point rounded to the metre, the one the map stores, and may stand 1 m
+  inside the built terrain's box on the region's tiles (`tiles` in `region.ts`, those its parts'
+  rectangles meet), outside the play area too; off every building's pixels; clear (strictly nearer
+  than the radius is inside) of the roads (w/2 + 2 m), the buildings (2 m), the stream beds and the
+  rail, its loops and sidings included (6 m, its tunnels not); and not where the land cover draws a
+  water area (river, lake or sea), sand or a piste, whose masks reach past their outlines on the
+  2 m pixels, so no tree stands at their edges either (`trees.test.ts`). The pistes hold the
+  corridor cut under every lift (`lifts.ts`, the user's decision of 11 December 2026), whose pylons
+  the surface model reads as crowns. Fields, residential land, gravel and rock no longer keep trees
+  out: where the canopy stands there, so do they. Beyond the play area
+  the map holds no roads, water, rail or buildings, so the trees keep off the inputs' own, cut to
+  the box beyond the outline (`clipBeyond` in `play-area.ts`; the roads as wide as the surveys map
+  them, the buildings whose centre lies beyond it), and some part's OSM extract holds every listed
+  tile's ground in the box ([section
   1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts); `fetch-osm.test.ts` checks
   the boxes the lock records), so the trees keep off OSM's roads there too. Before, trees grew on
   the L test region's notch on roads, in streams and in houses of lucido's map, which holds those
-  whole (`l-region.map-test.ts` checks it). Sparse
-  trees also line the banks of the streams the map holds at least 4 m wide: a candidate every 9 m
-  along the OSM way on each side, kept by a hash of the way's id, the step and the side, at most one
-  in a 4 m cell, and standing bed + 2 to bed + 5 m from the centreline. The steps count from the
-  way's start (`WaterF.from`, where the outline cut the piece), so they stay put when the play area
-  grows, but the bed is the piece's: where the outline newly cuts a way sized by its piece (the
-  Lucido and the Caldanella by the piece's mean ground, Cesena's rivers by the piece's median
-  width), its bank trees move with its width. Cesena's Savio (way 1029104404) is cut into pieces
-  13.8 and 14 m wide; of Lunigiana's ways sized by their ground the outline cuts only the Aulella's
-  last (172808472, at Fivizzano's west edge) and the Bardine's (790365369, at Fosdinovo's north
-  edge), whose pieces stay in the 12 m class, and a mask across another
-  could switch its water between 8 and 4 m wide and move its bank trees 2 m. The water areas and the
-  rivers' gravel are areas too, so neither lattice nor bank trees stand in them, nor at their edges,
-  where the 2 m masks reach past the outlines; and so are the sea and the beaches, so no tree stands
-  on the sand or in the sea (`trees.test.ts`). Bank trees standing in the UCS's woods give way to
-  the woods' lattice trees. The olive
-  groves grow olives on a lattice of their own, a tree every 7 m (204 a hectare: the groves round
-  Gragnola hold 150–280 on the 2023 orthophoto, the tended ones about 6 m apart, the old ones 7–8
-  m), each 2, 3 or 4 m into its cell (a quarter, a half and a quarter of them: up to 1 m off the
-  whole metre by its middle), so the rows read as a grove's and not as a grid, and only where the
-  land cover draws the grove (no area over it in `FILL`), after the woods' and the banks' trees,
-  which keep out of the groves as out of every other area. No cap on the trees' count, positions
-  rounded to 1 m (at most one tree per spot) and a scale of 0.8–1.3. Placement uses a fixed hash,
+  whole (`l-region.map-test.ts` checks it). The hashed bank trees, a candidate every 9 m along the
+  streams the map holds at least 4 m wide, are gone on every map: the canopy shows a riverside row
+  where one stands, and the hash moved with the width of a piece the outline cut. No cap on the
+  trees' count, positions rounded to 1 m (at most one tree per spot) and a scale of 0.8–1.3, which
+  a tree's height and crown will take from the canopy (issue #145). Placement uses a fixed hash,
   not a random generator.
 - **A fixed lattice**: it starts at the region's anchor (`anchor` in `region.ts`: Lunigiana's
   (−2900, −6100), the corner of its first part, lucido; Cesena's (−2000, −2000)), set once and never
   taken from the bounds, and its cells run on past it either way, so adding a part moves no lattice
-  tree. A tree's id is its cell's number, (gj + 8192) × 16384 + (gi + 8192) for the cell gi east
-  and gj north of the anchor (below 2²⁸), and a bank tree's is its 4 m cell's number past them,
-  2²⁸ + (cj + 16384) × 32768 + (ci + 16384) (at most 2²⁸ + 2³⁰ − 1), and an olive's is its 7 m
-  cell's number past those, `OLIVE_TREES` (2²⁸ + 2³⁰) + (gj + 8192) × 16384 + (gi + 8192) (below
-  2³¹: the tiles keep ids as int32), so a tree is an olive by its id alone (`kindAt`). The cells run
-  57.9 km (lattice), 65.5 km (banks) and 57.3 km (olives) from the anchor either way, and the
-  scatter throws past them. The ids order the whole map's trees (south to north, west to east, then
-  the banks, then the olives), seed each tree's look (3 × id, a mirror's one more:
-  `src/render/trees.ts`), and never change as parts are added. A bank tree's seeds pass int32,
-  most olives' 2³², and `hash01` wraps them (ToInt32): no two seeds below 2³² meet, an olive's past
-  it wraps onto one 2 more than a multiple of 3, which no other tree's is, and only an olive's
-  mirror's past it wraps onto a wood's tree's, one 1 431 655 765 ids lower, over 38 km away.
-- **A tile at a time**: the scatter (`trees.ts`) works each of the region's tiles alone,
-  rasterising its 2 m masks (the woods, the other areas, the buildings, the olive groves and the
-  areas drawn over them) over the tile and a metre round
-  it on the anchor's pixels, the pixels one raster of the whole map has there. A tree belongs to the
-  tile of its rounded point, so two lattice points that round onto one spot, even from either side
-  of a seam, meet in one tile, where a bit a metre keeps the first (the lattice's, then the bank
-  trees', then the olives'). The scatter gives a part of trees for each tile, in id order, as
-  32-bit integers with the scale in decimetres ([Pipeline](#pipeline)); the cut merges by id the
-  trees of every part that fall in a tile (`mergeTrees` in `trees.ts`, one part in the build), and
-  a reader joining the tiles back merges them all. The scatter holds one tile's five masks at a
-  time.
+  tree. The anchor also starts the 2 m pixels the scatter reads (the canopy, the land cover as it is
+  drawn, the buildings), on even metres, which are the pinned canopy's own, so any region's anchor
+  reads the same pixels. A tree's id is its cell's number, (gj + 8192) × 16384 + (gi + 8192) for the
+  lattice cell gi east and gj north of the anchor (below 2²⁸), and a treetop's is its 4 m cell's
+  number past them, 2²⁸ + (cj + 16384) × 32768 + (ci + 16384) (at most 2²⁸ + 2³⁰ − 1), in the range
+  the bank trees held, and an olive's is its 7 m cell's number past those, `OLIVE_TREES` (2²⁸ + 2³⁰)
+  + (gj + 8192) × 16384 + (gi + 8192) (below 2³¹: the tiles keep ids as int32), so a tree is an
+  olive by its id alone (`kindAt`). The cells run 57.9 km (lattice), 65.5 km (treetops) and 57.3 km
+  (olives) from the anchor either way, and the scatter throws past them. The ids order the whole
+  map's trees (south to north, west to east, then the treetops', then the olives), seed each tree's
+  look (3 × id, a mirror's one more: `src/render/trees.ts`), and never change as parts are added. A
+  treetop's tree's seeds pass int32, most olives' 2³², and `hash01` wraps them (ToInt32): no two
+  seeds below 2³² meet, an olive's past it wraps onto one 2 more than a multiple of 3, which no
+  other tree's is, and only an olive's mirror's past it wraps onto a wood's tree's, one 1 431 655
+  765 ids lower, over 38 km away.
+- **A tile at a time**: the scatter (`trees.ts`) works each of the region's tiles alone. A tile
+  reads the canopy, and rasterises the land cover and the buildings, over itself and 13 m round it
+  (a rival candidate 6 m off, on to its lattice trees 4 m, a pixel for the 3 × 3, and the metre a
+  lattice point moves when rounded), on the anchor's pixels, the pixels one raster of the whole map
+  has there, so any cut of the ground into windows gives the same trees with the same ids
+  (`trees.test.ts` cuts a box into nine and into one). A tree belongs to the tile of its rounded
+  point, so two lattice points that round onto one spot, even from either side of a seam, meet in
+  one tile, where a bit a metre keeps the first (the lattice's, then the treetops', then the
+  olives'). The scatter gives a part of trees for each tile, in id order, as 32-bit integers with
+  the scale in decimetres ([Pipeline](#pipeline)); the cut merges by id the trees of every part
+  that fall in a tile (`mergeTrees` in `trees.ts`, one part in the build), and a reader joining the
+  tiles back merges them all. The scatter holds one tile's rasters at a time.
 - **Player spawn**: the Via Cesare Battisti sidewalk nearest the Carabinieri station, with 1.3 m
   clear of walk and drive walls. Cesena uses the connected road nearest its Via Roversano target
   on the east approach to Ponte Vecchio; a test region without the Carabinieri uses the node nearest
@@ -4421,7 +4477,8 @@ change an input.
   is built and checked again. Every job reads the version from `.node-version`: the runner images
   update their Node 24 on their own schedules, and x64 and arm64 must agree on the key. The `raw`
   job fetches the raw inputs once a run, for the map builds and the map tests that read
-  `data/raw`: `terrain-seams.map-test.ts` (the terrain fetch-rt wrote), `pontremoli.map-test.ts`
+  `data/raw`: `terrain-seams.map-test.ts` (the terrain fetch-rt wrote), `trees.map-test.ts` (the
+  pinned canopy fetch-rt wrote), `pontremoli.map-test.ts`
   (Pontremoli's DBT and the part's OSM extract), `sarzana.map-test.ts` (Sarzana's NC5, land use
   and DTM crops fetch-lig wrote, and the terrain tiles fetch-rt wrote from them) and
   `coast-sea.map-test.ts` (the coast's isobaths). It restores the cache under the lock's hash, or
@@ -4696,7 +4753,7 @@ Its sections follow the newline in file order:
 | walk, shore, drive walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
 | walk, shore, drive wall ids | each wall's index in the whole map's list of its kind | 4 | 1 |
 | trees | (x, y) whole metres from the same point (trees stand on whole metres), the scale in hundredths | 2 | 3: the previous tree |
-| tree ids | each tree's id (its lattice cell's number, [Trees](#12-trees-spawns-districts-treests-spawnsts-districtsts); its look's seed), ascending | 4 | 1 |
+| tree ids | each tree's id (its cell's number, [Trees](#12-trees-spawns-districts-treests-spawnsts-districtsts); its look's seed), ascending | 4 | 1 |
 | cover | 500 × 500 cells, the land-cover index | 1 | 500: the cell to the south |
 | walk, drive wall levels | each wall's level (a bridge's parapet's, its deck's top; a wall under a deck's, the ground's there: [section 10](#10-collision-walls-wallsts-parapetsts-deck-wallsts)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
 | farm buildings | each farm's building, its index in the whole map's list of buildings (ascending, and with it the farm's index in the whole map's list) | 4 | 1 |
@@ -5227,6 +5284,18 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   a levelled wall across a footpath (the walls under a deck across the path off the end of
   140780504) stops none. It fails on bridges of Lunigiana and Cesena built with the walls' levels
   dropped.
+- `src/tools/__tests__/trees.map-test.ts` (Lunigiana, Cesena and the L, through `tree-checks.ts`):
+  the trees against the canopy the map's frame reads (the pinned
+  canopy, from `data/raw`, on Lunigiana's frame, the flat one on the land cover the map draws
+  elsewhere), reading the built map and the rules' numbers and never the scatter. Every tree stands
+  on a canopy its kind may stand on (a wood's tree on 3 m or more, in a drawn grove over 8 m; an
+  olive in a drawn grove on 1.5–8 m) and clear of what the map holds (the box's metre, the roads,
+  buildings, stream beds, rail, water areas, sand and pistes), and every treetop of the pinned
+  canopy at least 32 m inside the play area (the trees keep off the roads, water and rail beyond it
+  too, which the map leaves out) has a tree within 4 m or a higher treetop within 6 m (as high: one
+  first in id order). The map writes its lines on a 0.1 m lattice, a few centimetres off those the
+  build kept the trees off, so a tree is inside a clearance only 0.1 m past its edge, a treetop
+  checked lies 0.1 m clear of every one, and a rival counts short of that.
 - `src/sim/__tests__/under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and
   `under-decks-l.map-test.ts` (the L's skipped without its build, failing in CI; the coast's piers
   and bridges are Lunigiana's now): on every road bridge, the game's own walking and driving
@@ -5914,7 +5983,8 @@ written before the newer lists as listing none of them, and refuses one listing 
 DBT surveys but reads one of them alone; `fetch-rt.test.ts` runs `fetch-rt` and checks that it
 refuses a test region with no terrain of its own, the L, before any request; `pick-sheets.test.ts`,
 `pick-lidar.test.ts` and `pick-diff.test.ts` check the area rule, first wins, the holes and the
-surface model's elements over them on synthetic grids, and `pick-lidar`'s mask against `tileCrop`'s
+surface model's elements over them (`inHole`) and over any cell the tiles need (`inTiles`, for the
+canopy) on synthetic grids, and `pick-lidar`'s mask against `tileCrop`'s
 seeded crop on an L's tiles (a cell is left to the replay exactly where the crop leaves it to the
 LiDAR, the notch out though its tile's file holds it), the earlier parts' tiles before the
 candidates and a cell out of the replay never counted, each proven red; `rt-index-file.test.ts` the
@@ -6020,41 +6090,50 @@ one tree more (`pnpm test:long`; `node --test` on a bare directory of tests does
 `clipRing` to a box and `endsUnder`, the ends of a line under a deck between its ends (red as the
 ditch under Via Pratolino's bridge, issue #20); `trees.test.ts` the tiles' scatters merged by id
 against the scatter of their whole box (with two lattice points rounding onto one spot from either
-side of a seam, and a stream beside another whose bank trees fall in its 4 m cells), a tile's trees
-and ids when the region's box grows, a stream's piece the outline cut keeping the whole stream's
-bank trees, a stream's banks in every listed tile and none in one left out, the last bank cell's
-tree getting the largest id (its look's seeds below 2³², a cell further throwing), the conifer and
-mixed woods growing a forest's trees, an open area over one keeping them out, and the olive groves'
-own 7 m lattice (ids from `OLIVE_TREES`, each olive 2, 3 or 4 m into its cell, olives over a wood or
-a field and none under a park, the same olives as the box grows and across the tiles, the last olive
-cell's id an int32 and a cell further throwing); `region.test.ts` the regions' parts, bounds, tiles
-and tree anchors, `ligDir` a part's folder under `data/raw/lig` (Sarzana's, the part with most of
-its ground in Liguria), each tile of Lunigiana's box listed where a part's rectangle meets it, the
-OSM extracts each region's build merges (`osmFile`, `osmFiles`: every part's in `PARTS`' order, a
-test region Lunigiana's parts'), `checkMask` on a diagonal mask in an L and on each fault (too few
-vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a crossing, a strip under 2.5 m wide (a
-slit of outside, a spur of play), a vertex or an edge outside the rectangles, a mask round a gap in
-a donut of rectangles), and Comano's mask playing 20 m round Monte La Nuda, Monte Alto and Punta
-Buffanaro with the Tuscan crest beside them and the yard between the Passo del Cerreto's house and
-shed (each red on the bends before the review of #23), and the Cisa's mask playing 20 m round its
-five border landmarks, the Passo della Cisa's 11 houses and the SS62 to the last of them, and the
-far point of each of the 13 farm-track loops it bends round (each red on the mask without its
-bends), and Zeri's mask playing 20 m round each of its four border landmarks and Monte Colombo; `play-area.test.ts` the outline of one rectangle (south, east, north, west), an L of two,
-overlapping rectangles, rectangles sharing a side, a diagonal mask, a mask and a rectangle crossing
-off the 0.1 m lattice, a hole, two rings touching at a corner and a hole touching the outer ring or
-another hole at one, `onOutline` finding rail ends rounded off a slanted edge, the notch cutting a
-line in two with ids kept and cuts id-less, each piece's start along the whole line (`clipPieces`),
-a line past the L's inner corner (or a mask's slanted one) within a micrometre staying whole, a cut
-on the 0.1 m point of the vertex beside it taking that vertex's place (leaving, entering, a dip into
-the play area on one point, the pieces beyond it), so that no piece, rounded as the map ships it,
-repeats a vertex, Lunigiana's outline one counter-clockwise ring from its lowest (y, x) vertex,
-lucido's seams inside it, the boundary of the parts' union exact at the seams (every 10 m along it
-ground in play half a metre to its left and none to its right, and every 10 m along each part's side
-either the outline or ground in play 0.1 m to both sides, so no slit or sliver along a seam passes),
-and every 300 m across the box in play where some part's own mask (or rectangles) holds the point,
-within a metre of the outline aside,
-and clipping to one rectangle against Liang–Barsky on
-4000 random lines and lines through its corners;
+side of a seam, and treetops' trees on the seams), a tile's trees and ids when the region's box
+grows, the lattice standing where the pinned canopy is 3 m or more whatever the land cover and
+nowhere under, a lone crown getting its tree at its treetop (of two within 6 m the higher, of two as
+high the first in id order, of two 8 m apart both) and a hedgerow's crowns theirs, no stream growing
+bank trees and its bed keeping the canopy's trees off, the water areas, the sand and the pistes
+keeping the trees out while fields, gravel and rock no longer do, the flat canopy growing a forest's trees in
+the conifer and mixed woods and none under an area drawn over one, a pinned canopy standing instead
+of the flat one, the trees keeping off the roads, water, rail and buildings beyond the play area,
+the last treetop cell's tree getting the largest id (its look's seeds below 2³², a cell further
+throwing), and the olive groves' own 7 m lattice (ids from `OLIVE_TREES`, each olive 2, 3 or 4 m
+into its cell, an olive over a wood or a field and none under a park, olives where the canopy is
+1.5–8 m and the wood's trees over 8 m, the same olives as the box grows and across the tiles, the
+last olive cell's id an int32 and a cell further throwing); `canopy.test.ts` the steps (half metres
+rounded down, 127 m at most), the reader joining a block from the tiles' files (none where a tile
+has no file and no part fetches it, an error naming the file where a part does), a pixel's height as
+the highest of its four 1 m cells over the terrain (a pit and anything under 1 m 0, no data 255),
+and a fetch that keeps the pixels a file holds and a second that adds none; `region.test.ts` the
+regions' parts, bounds, tiles and tree anchors, `ligDir` a part's folder under `data/raw/lig`
+(Sarzana's, the part with most of its ground in Liguria), each tile of Lunigiana's box listed where
+a part's rectangle meets it, the OSM extracts each region's build merges (`osmFile`, `osmFiles`:
+every part's in `PARTS`' order, a test region Lunigiana's parts'), `checkMask` on a diagonal mask in
+an L and on each fault (too few vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a
+crossing, a strip under 2.5 m wide (a slit of outside, a spur of play), a vertex or an edge outside
+the rectangles, a mask round a gap in a donut of rectangles), and Comano's mask playing 20 m round
+Monte La Nuda, Monte Alto and Punta Buffanaro with the Tuscan crest beside them and the yard between
+the Passo del Cerreto's house and shed (each red on the bends before the review of #23), and the
+Cisa's mask playing 20 m round its five border landmarks, the Passo della Cisa's 11 houses and the
+SS62 to the last of them, and the far point of each of the 13 farm-track loops it bends round (each
+red on the mask without its bends), and Zeri's mask playing 20 m round each of its four border
+landmarks and Monte Colombo; `play-area.test.ts` the outline of one rectangle (south, east, north,
+west), an L of two, overlapping rectangles, rectangles sharing a side, a diagonal mask, a mask and a
+rectangle crossing off the 0.1 m lattice, a hole, two rings touching at a corner and a hole touching
+the outer ring or another hole at one, `onOutline` finding rail ends rounded off a slanted edge, the
+notch cutting a line in two with ids kept and cuts id-less, each piece's start along the whole line
+(`clipPieces`), a line past the L's inner corner (or a mask's slanted one) within a micrometre
+staying whole, a cut on the 0.1 m point of the vertex beside it taking that vertex's place (leaving,
+entering, a dip into the play area on one point, the pieces beyond it), so that no piece, rounded as
+the map ships it, repeats a vertex, Lunigiana's outline one counter-clockwise ring from its lowest
+(y, x) vertex, lucido's seams inside it, the boundary of the parts' union exact at the seams (every
+10 m along it ground in play half a metre to its left and none to its right, and every 10 m along
+each part's side either the outline or ground in play 0.1 m to both sides, so no slit or sliver
+along a seam passes), and every 300 m across the box in play where some part's own mask (or
+rectangles) holds the point, within a metre of the outline aside, and clipping to one rectangle
+against Liang–Barsky on 4000 random lines and lines through its corners;
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
 clockwise hole, and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
 closing the L and a rectangle's running south, east, north, west, and a guard rail kept whole along
@@ -6312,13 +6391,14 @@ run.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:
-  the map grows olives there all the same, in rows, never a grove half taken by the wood. Of its
-  vineyards checked, about half the area is still worked; the rest is grass, scrub or young wood,
-  and where vines and olives share a polygon (0.6 ha of olives in a vineyard at (299, 7058)) one
-  kind takes it all. One of OSM's orchards with no `trees` tag, 699008679 at (−1009, 7805), is a
-  young fruit or nut orchard, which the height rule makes an olive grove. The olives stand on one
-  7 m lattice, where the tended groves stand about 6 m apart and the old ones 7–8, and their rows
-  follow no terrace (the ground's bare strips do).
+  where the pinned canopy reads over 8 m the woods' trees stand instead, but where no source
+  measured it (the flat canopy) the map grows olives all the same, in rows, never a grove half
+  taken by the wood. Of its vineyards checked, about half the area is still worked; the rest is
+  grass, scrub or young wood, and where vines and olives share a polygon (0.6 ha of olives in a
+  vineyard at (299, 7058)) one kind takes it all. One of OSM's orchards with no `trees` tag,
+  699008679 at (−1009, 7805), is a young fruit or nut orchard, which the height rule makes an olive
+  grove. The olives stand on one 7 m lattice, where the tended groves stand about 6 m apart and the
+  old ones 7–8, and their rows follow no terrace (the ground's bare strips do).
 - **The terrain is 4 m.** The LiDAR resolves 1 m (stored at 2 m), but the game grid averages it over
   4 m cells: terrace walls, steps and narrow road benches are smoothed into slopes. Slopes come from
   a 12 m baseline. The LiDAR is from 2010 (2012 on the Carrara side), so earthworks since then are
@@ -6566,6 +6646,16 @@ run.
   it is a few centimetres deep, and dry over much of its polygons even in a spate (`waterUnder`).
 - **Land cover is 1:10 000.** The UCS polygons (0.5 ha minimum) generalise the edge between rock,
   pasture and wood, and their woods take in the gardens and sheds on a hamlet's edge.
+- **A roof no survey maps reads as canopy, and tiles outside Toscana read the flat canopy.** The
+  trees' canopy is Regione Toscana's 2021 surface model less the terrain, which holds whatever
+  stands over the ground: a roof is as high as a crown. The trees keep off the buildings the map
+  holds, so a building no survey and no OSM way maps (one built since their flights) may carry
+  trees on its roof, and a pylon or a mast reads as a lone crown and may get a tree, but for the
+  lifts' pylons: the trees keep off the pistes, the corridors under the lifts among them. Where the
+  model does not reach (Liguria's and Emilia-Romagna's ground, and Cesena) the canopy is the flat
+  one, until a source passes (issue #146): the woods and the olive groves the land cover draws have
+  their trees, as before, and no hedgerow, lone tree or garden tree stands there, nor does a
+  wood's clearing show.
 - **Tree species are drawn, not mapped.** No open source maps them tree by tree: each tree's comes
   from its land cover, height and aspect by the forest inventory's shares (`speciesAt` in
   `src/render/trees.ts`), so a beech wood or a chestnut grove has its mix, not its edge. On the
