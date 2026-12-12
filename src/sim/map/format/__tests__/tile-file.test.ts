@@ -34,7 +34,7 @@ const tile = {
   },
   // a wall at every level, and one at the highest level that fits
   wallLevels: { walk: Float64Array.from([NaN, 3276.7]), drive: new Float64Array() },
-  // tree x from the origin: 0 then 32767 m, the widest 2-byte delta; scales in hundredths
+  // trees off their lattice cells' guesses, one 32 km out; scales in hundredths
   trees: Float64Array.from([-2100, -100, 0.8, 30667, 1999, 1.3]),
   ids: Int32Array.from([5, 1_000_000]),
   cover: Uint8Array.from({ length: TILE_CELLS * TILE_CELLS }, (_, k) => (k * 13) % 22),
@@ -176,7 +176,7 @@ test("encodeTile refuses sections that share a count but disagree, and decodeTil
   )
   assert.throws(
     () => encodeTile({ ...tile, ids: Int32Array.from([5]) }),
-    /tile -1_0 tree ids: 1 values where the file holds 2/,
+    /tile -1_0 trees: 2 trees and 1 ids/,
   )
   const file = encodeTile(tile).file,
     longer = new Uint8Array(file.length + 1)

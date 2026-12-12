@@ -1,75 +1,67 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { decodeMap, type MonzoneMapJson } from "../../sim/map/format/global-file.ts"
-import { MAP_VERSION, relined } from "../../sim/map/format/sections.ts"
-import { decodeTile } from "../../sim/map/format/tile-file.ts"
+import { decodeMap } from "../../sim/map/format/global-file.ts"
+import { encodeFile, MAP_VERSION, relined } from "../../sim/map/format/sections.ts"
+import {
+  decodeTile,
+  TILE_LAYOUT,
+  type TileData,
+  type TileJson,
+} from "../../sim/map/format/tile-file.ts"
+import { TILE } from "../../sim/map/kinds.ts"
 import { joinTiles } from "../map-file.ts"
-import { decodeUpgraded, type OldLine } from "../map-upgrade.ts"
+import { decodeUpgraded, V9_TREES } from "../map-upgrade.ts"
 import { stampMap } from "../stamp-map.ts"
 import { cutMap } from "../tile-map.ts"
 import { built, data, withVectors } from "./built-map.ts"
 
 /** A file's JSON line. */
 const lineOf = (file: Uint8Array) =>
-  JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as MonzoneMapJson
+  JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as TileJson
 
-/** Version 8's name for each lane class: its model's. */
-const MODEL_OF: Readonly<Record<string, string>> = { giulia: "carabinieri" }
-const modelOf = (cls: string) => MODEL_OF[cls] ?? cls
-
-test("decodeUpgraded reads a build of version 8, whose line named the lanes' counts and the parked flags' bits by model, as the same build of today's", () => {
-  const base = withVectors(built(data)),
-    map = { ...base, spawns: { ...base.spawns, police: { x: 0, y: 0 } } }
-  // spot 0 stands a Panda and a Carabinieri car level, spot 1 only a Panda
-  const spots = [
-    { x: 1.5, y: -2, angle: 0.785, level: 0b1001, truck: true as const },
-    { x: 9, y: 9, angle: 0, level: 0b0001 },
-  ]
-  const carabinieri = [{ spot: 0, rest: [301.9, 0, 0.30000000000000004] as const }]
-  const bakes = {
-    parked: { parked: spots, carabinieri },
-    farms: [{ building: 0, rural: true, pen: false }],
-    lamps: [{ x: -8, y: 9, nx: 1, ny: 0, kind: "pole" as const, z: 301 }],
-    floors: [[279.31, 278.5]],
-  }
-  const cut = cutMap(map, "test"),
-    tiles = [...cut.tiles(bakes).files.values()],
-    { file, tile } = stampMap(cut.global(bakes), tiles)
-  // version 8's files: the global file's line by model, keys where they stood; the tiles as today's
-  const line = lineOf(file)
-  const line8: OldLine = {
-    ...line,
-    version: 8,
-    lanes: {
-      ...line.lanes,
-      counts: Object.fromEntries(
-        Object.entries(line.lanes.counts).map(([cls, n]) => [modelOf(cls), n]),
+/** Version 9's tile layout, with the encoder of its trees: today's sections, the trees as it held them. */
+const V9_TILE_LAYOUT = {
+  ...TILE_LAYOUT,
+  trees: {
+    ...V9_TREES,
+    encode: (tile: TileData, line: TileJson) =>
+      Array.from(tile.trees, (v, k) =>
+        k % 3 === 2 ? Math.round(v * 100) : v - (k % 3 === 0 ? line.i : line.j) * TILE + 100,
       ),
-    },
-    spawns: {
-      ...line.spawns,
-      parked: { spots: spots.length, models: ["panda", "ape", "truck", "carabinieri"] },
-    },
-  }
-  const v8File = relined(file, line8),
-    v8Tiles = tiles.map((f) => relined(tile(f), { version: 8 }))
-  assert.match(new TextDecoder().decode(v8File.subarray(0, v8File.indexOf(10))), /"carabinieri"/)
-  const old = decodeUpgraded(v8File),
+  },
+}
+
+test("decodeUpgraded reads a build of version 9, whose tiles held each tree itself, as the same build of today's; version 8 no longer", () => {
+  const map = withVectors(built(data)),
+    bakes = { parked: { parked: [], carabinieri: [] }, farms: [], lamps: [], floors: [[0, 0]] }
+  const cut = cutMap(map, "test"),
+    { file, tile } = stampMap(cut.global(bakes), [...cut.tiles(bakes).files.values()]),
+    tiles = [...cut.tiles(bakes).files.values()].map(tile)
+  // version 9's files: the global file as today's, its tiles with their trees as they held them
+  const v9 = relined(file, { version: 9 }),
+    v9Tiles = tiles.map((f) => {
+      const line = { ...lineOf(f), version: 9 }
+      return encodeFile(V9_TILE_LAYOUT, line, decodeTile(f), "").file
+    })
+  assert.notDeepEqual(v9Tiles, tiles)
+  const old = decodeUpgraded(v9),
     today = decodeUpgraded(file)
-  assert.deepEqual(old.global, decodeMap(file))
-  assert.equal(JSON.stringify(old.global), JSON.stringify(today.global), "keys in today's order")
+  assert.deepEqual(old.global, today.global)
+  assert.deepEqual(today.global, decodeMap(file))
   assert.deepEqual(
-    joinTiles(
-      old.global,
-      v8Tiles.map((f) => old.decodeTile(f)),
-    ),
-    joinTiles(
-      today.global,
-      tiles.map((f) => today.decodeTile(tile(f))),
-    ),
+    v9Tiles.map((f) => old.decodeTile(f)),
+    tiles.map((f) => today.decodeTile(f)),
   )
-  assert.deepEqual(today.decodeTile(tile(tiles[0]!)), decodeTile(tile(tiles[0]!)))
-  assert.deepEqual(old.global.spawns.parked, spots)
-  assert.equal(MAP_VERSION, 9)
+  const joined = joinTiles(
+    old.global,
+    v9Tiles.map((f) => old.decodeTile(f)),
+  )
+  assert.deepEqual(Array.from(joined.treeIds), [12, 40_000, 2 ** 28 + 5])
+  assert.deepEqual(today.decodeTile(tiles[0]!), decodeTile(tiles[0]!))
+  assert.throws(
+    () => decodeUpgraded(relined(file, { version: 8 })),
+    /the global map file is version 8, this decoder reads 10/,
+  )
+  assert.equal(MAP_VERSION, 10)
 })

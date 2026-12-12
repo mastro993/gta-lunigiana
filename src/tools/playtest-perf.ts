@@ -61,8 +61,9 @@ type Measured = "firstFrameS" | "downloadMB" | "longestLoadTaskMs" | "p95FrameMs
 
 /**
  * Each profile's ceilings. The heap and the bytes do not depend on the device: the heap's is the
- * 150 MB issue #180 asks for (ADR 0009; 144-145 MB since the one grid of every edge, #187), the bytes' the 5.0 MB issue #180 asks for (the global file and the start tiles, 4.9 MB since the
- * format of version 8, with the Zeri's part), so the start stops growing unnoticed. A frame is due every 16.7 ms at 60 Hz: the 95th percentile
+ * 150 MB issue #180 asks for (ADR 0009; 144-145 MB since the one grid of every edge, #187), the bytes' the 5.0 MB issue #180 asks for, compared to the byte (issue #198; the global file and
+ * the start tiles, smaller since version 10 stores each tree as its offset from its guess), so the
+ * start stops growing unnoticed. A frame is due every 16.7 ms at 60 Hz: the 95th percentile
  * stays within one frame. The phone waits at most 6 s for the first frame and its page never
  * freezes for more than 200 ms while loading. The desktop's is the 0.9 s docs/specs/building-types.md
  * allows, set when the bot's former heap mode, the cache on, read 0.80–0.84 s on a local server
@@ -140,17 +141,19 @@ export const perfReport = (
   const seconds = measures.frames.reduce((sum, dt) => sum + dt, 0) / 1000
   const measured: Record<Measured, number> = {
     firstFrameS: Math.round(measures.firstFrameS * 100) / 100,
-    // A warm start's bytes are a few KB: to the KB, not the tenth that would hide 0.04 MB under a 0.5 MB budget.
-    downloadMB: warm ? Math.round(measures.downloadMB * 1000) / 1000 : tenths(measures.downloadMB),
+    // To the KB: the tenth hid 0.04 MB under a warm start's 0.5 MB budget.
+    downloadMB: Math.round(measures.downloadMB * 1000) / 1000,
     longestLoadTaskMs: Math.round(measures.longestLoadTaskMs),
     p95FrameMs: tenths(quantile(measures.frames, 0.95)),
     heapMB: Math.round(measures.heapMB),
   }
   const { slowest, p99 } = frameStats(measures.frames)
+  // The bytes are compared to the byte: to the tenth, #143's 5,025,808 B read 5.0 MB and passed (#198).
+  const compared: Record<Measured, number> = { ...measured, downloadMB: measures.downloadMB }
   const budgets = (warm ? WARM_BUDGETS : BUDGETS)[profile]
   const over = Object.entries(budgets)
-    .filter(([name, budget]) => measured[name as Measured] > budget)
-    .map(([name, budget]) => `${name} ${measured[name as Measured]} > ${budget}`)
+    .filter(([name, budget]) => compared[name as Measured] > budget)
+    .map(([name, budget]) => `${name} ${compared[name as Measured]} > ${budget}`)
   return {
     numbers: {
       ...measured,

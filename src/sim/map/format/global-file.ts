@@ -34,7 +34,7 @@ import {
  * The JSON line that opens the global file: `MonzoneMap` with its bulk arrays and tables left to
  * the sections after it (the coarse grid's heights and cover, the graph, the lanes and the parked spots), and how many of each those sections hold in their place.
  */
-export interface MonzoneMapJson extends Omit<MonzoneMap, "coarse" | "graph" | "lanes" | "spawns"> {
+interface MonzoneMapJson extends Omit<MonzoneMap, "coarse" | "graph" | "lanes" | "spawns"> {
   readonly coarse: Omit<Coarse, "heights" | "cover">
   /** How many values each of the graph's arrays holds. */
   readonly graph: Readonly<Record<keyof MonzoneMap["graph"], number>>
