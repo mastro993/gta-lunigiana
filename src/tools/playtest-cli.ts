@@ -6,8 +6,8 @@ import { parseArgs } from "node:util"
 import type { Profile } from "./playtest-perf.ts"
 
 /** What the CLI prints after a bad line's error. */
-export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-       node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]
+export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM]
+       node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 shots, drive and perf --at need a dev build (pnpm exec vite: window.gta); perf works on dev and production builds`
 
@@ -33,6 +33,8 @@ export type Command =
       readonly waitS: number
       /** Unset: the day the game starts on. */
       readonly date?: Day
+      /** Rome's second of the day the clock is held at; unset: noon with a `date`, else the clock runs. */
+      readonly time?: number
     }
   | {
       readonly command: "perf"
@@ -45,8 +47,12 @@ export type Command =
       readonly seconds: number
       /** Unset: where the game starts the player. */
       readonly at?: { readonly x: number; readonly y: number }
+      /** With `at`: wait until this many traffic vehicles stand round the player before measuring. */
+      readonly traffic?: number
       /** Unset: the day the game starts on. */
       readonly date?: Day
+      /** Rome's second of the day the clock is held at; unset: noon with a `date`, else the clock runs. */
+      readonly time?: number
     }
   | {
       readonly command: "drive"
@@ -74,6 +80,15 @@ const parseDay = (text: string): Day => {
   if (match === null || month! < 1 || month! > 12 || day! < 1 || day! > 31)
     throw new Error(`bad --date "${text}": want YYYY-MM-DD`)
   return { year: year!, month: month!, day: day! }
+}
+
+/** Parses `HH:MM` (00:00–23:59) into a second of the day. */
+const parseTime = (text: string): number => {
+  const match = /^(\d{2}):(\d{2})$/.exec(text)
+  const [hour, minute] = [match?.[1], match?.[2]].map(Number)
+  if (match === null || hour! > 23 || minute! > 59)
+    throw new Error(`bad --time "${text}": want HH:MM`)
+  return hour! * 3600 + minute! * 60
 }
 
 /** Parses `map` or `<name>:<x>,<y>[,<texels/m>]`; the name becomes a file name, so it holds only letters, digits, `_` and `-`. */
@@ -114,7 +129,9 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       speed: { type: "string" },
       route: { type: "string" },
       date: { type: "string" },
+      time: { type: "string" },
       at: { type: "string" },
+      traffic: { type: "string" },
       desktop: { type: "boolean" },
       warm: { type: "boolean" },
     },
@@ -133,12 +150,17 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       port,
       waitS: positive(values.wait, 6, "--wait"),
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
+      ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
     }
   }
   if (command === "perf" && url !== undefined && rest.length === 0) {
     const at = values.at?.split(",").map((v) => (v.trim() === "" ? Number.NaN : Number(v)))
     if (at !== undefined && (at.length !== 2 || !at.every(Number.isFinite)))
       throw new Error(`bad --at "${values.at}": want x,y`)
+    const traffic = values.traffic === undefined ? undefined : Number(values.traffic)
+    if (traffic !== undefined && !(Number.isInteger(traffic) && traffic > 0))
+      throw new Error(`bad --traffic "${values.traffic}": want a whole number over 0`)
+    if (traffic !== undefined && at === undefined) throw new Error("--traffic needs --at")
     return {
       command,
       url,
@@ -147,7 +169,9 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       warm: values.warm === true,
       seconds: positive(values.seconds, 10, "--seconds"),
       ...(at === undefined ? {} : { at: { x: at[0]!, y: at[1]! } }),
+      ...(traffic === undefined ? {} : { traffic }),
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
+      ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
     }
   }
   if (command === "drive" && url !== undefined && rest.length === 0)

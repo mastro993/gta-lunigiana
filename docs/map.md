@@ -225,7 +225,7 @@ long side is 4096 px whatever the map's size, so it costs nothing a tile.
   both builds): after the player stands 60 s at the start, the parked cars on either map are exactly
   those the dice (`carOn`, a hash of a spot's place and the seed) park on the spots within 300 m
   of the start, which stand where they do on lucido alone, beside the traffic and the Carabinieri's,
-  within the 200 parked and 10 traffic `PARKED` and `TRAFFIC.max` allow: the same cars on the same
+  within the 200 parked and 20 traffic `PARKED` and `TRAFFIC.max` allow: the same cars on the same
   spots in the same paint on both maps. So the count does not grow with the map. A spot is kept by
   the hash of its own place and those near it, a share of the candidates (`KERB_SHARE` in
   `spawns.ts`, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), never cut

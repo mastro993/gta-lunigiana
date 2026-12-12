@@ -66,6 +66,45 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
     at: { x: 4210, y: -2454 },
     date: { year: 2027, month: 3, day: 1 },
   })
+  assert.deepEqual(
+    parseCli([
+      "perf",
+      "http://h/",
+      "--desktop",
+      // A negative x takes the = form (node:util's parseArgs reads "-526,…" as a flag).
+      "--at=-526,8474",
+      "--date",
+      "2026-10-22",
+      "--time",
+      "08:30",
+      "--traffic",
+      "20",
+    ]),
+    {
+      command: "perf",
+      url: "http://h/",
+      port: 9333,
+      profile: "desktop",
+      warm: false,
+      seconds: 10,
+      at: { x: -526, y: 8474 },
+      date: { year: 2026, month: 10, day: 22 },
+      time: 8.5 * 3600,
+      traffic: 20,
+    },
+  )
+  assert.equal(
+    (parseCli(["shots", "http://h/", "o", "map", "--time", "23:59"]) as { time: number }).time,
+    23 * 3600 + 59 * 60,
+  )
+  for (const bad of ["8:00", "24:00", "12:60", "noon"])
+    assert.throws(() => parseCli(["perf", "http://h/", "--time", bad]), /bad --time/)
+  for (const bad of ["0", "2.5", "-1"])
+    assert.throws(
+      () => parseCli(["perf", "http://h/", "--at", "1,2", `--traffic=${bad}`]),
+      /bad --traffic/,
+    )
+  assert.throws(() => parseCli(["perf", "http://h/", "--traffic", "5"]), /--traffic needs --at/)
   for (const bad of ["4210", "4210,", "a,b", "1,2,3"])
     assert.throws(() => parseCli(["perf", "http://h/", "--at", bad]), /bad --at/)
   for (const bad of ["2027-3-1", "2027-13-01", "1 March"])
