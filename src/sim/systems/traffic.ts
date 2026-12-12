@@ -12,11 +12,10 @@ import { type Level, onOneLevel, pitched } from "../one-level.ts"
 import { trainCars } from "../rail/bodies.ts"
 import { atCrossings, backRoom, busyBoxes, nearTrack, type Occupant } from "../rail/roads.ts"
 import {
-  allowsModel,
+  allowsClass,
   alongLane,
   cruiseSpeed,
   distanceToEdge,
-  type EdgeQueries,
   endNode,
   facesForward,
   type Lane,
@@ -60,7 +59,7 @@ import { airAt } from "../sky/climate.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
-import { VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 
@@ -137,14 +136,8 @@ const ARRIVE = 4
 /** Farther than this from its edge, a car finds the nearest road again, m. */
 export const LOST = 12
 
-const usable = (model: VehicleModel) => trafficIndex.where((e) => allowsModel(e, model))
-/** Per model, the traffic edges it may drive, for finding the road again. */
-const usableByModel = {
-  panda: usable("panda"),
-  ape: usable("ape"),
-  truck: usable("truck"),
-  carabinieri: usable("carabinieri"),
-} satisfies Record<VehicleModel, EdgeQueries>
+/** Per lane class, the traffic edges its models may drive, for finding the road again. */
+const usableByClass = perLaneClass((cls) => trafficIndex.where((e) => allowsClass(e, cls)))
 
 /**
  * The fastest an AI driver takes the curve it steers with `steer` at `speed` (m/s): its sideways acceleration within comfort. The
@@ -474,7 +467,7 @@ export const TrafficAI = Game.System(
       let route = data.route.get()
       let pilot = data.pilot.get()
       if (distanceToEdge(route.edge, pose.x, pose.y) > LOST) {
-        const edge = usableByModel[model].nearest(pose.x, pose.y)
+        const edge = usableByClass[spec.laneClass].nearest(pose.x, pose.y)
         const forward = roadOf(edge).oneway === true || facesForward(edge, pose.angle)
         const after = nextTrafficEdge(endNode(edge, forward), edge, model, random)
         route = { edge, forward, side: laneSide({ edge, forward }, model) }

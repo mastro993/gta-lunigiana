@@ -2,7 +2,8 @@
  * Route geometry on the map graph for traffic and pedestrians: lanes (edge
  * centreline offset to the right of travel by `side`), the next edge at a
  * node, and nearest-edge lookups. Static, derived once from `graph` and the lane tables the map
- * file holds (`MAP.lanes`, baked by `./lanes.ts`).
+ * file holds per lane class (`MAP.lanes`, baked by `./lanes.ts`): a model drives its class's lanes
+ * (`VEHICLES[model].laneClass`).
  *
  * @module route
  */
@@ -13,13 +14,17 @@ import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
 import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
-import { VEHICLE_MODELS, type VehicleModel } from "./vehicles.ts"
+import {
+  LANE_CLASSES,
+  type LaneClass,
+  VEHICLES,
+  type VehicleModel,
+} from "./vehicles.ts"
 
 // The edge lookups live in ./edges.ts (density reads them without a cycle) and the lane geometry in
 // ./lanes.ts (the build bakes the lane tables with it); route stays their public home.
 export {
   distanceToEdge,
-  type EdgeQueries,
   edgeIndex,
   isTrafficEdge,
   isWalkEdge,
@@ -28,30 +33,31 @@ export {
 } from "./edges.ts"
 export { type Lane, laneOf, lanePoint, roadOf, type Step, stepKey } from "./lanes.ts"
 
-for (const model of VEHICLE_MODELS)
-  if (MAP.lanes.slots[model].length !== 2 * graph.trafficEdges.length)
+for (const cls of LANE_CLASSES)
+  if (MAP.lanes.slots[cls].length !== 2 * graph.trafficEdges.length)
     throw new Error(
-      `map: ${model} lanes hold ${MAP.lanes.slots[model].length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
+      `map: ${cls} lanes hold ${MAP.lanes.slots[cls].length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
     )
 
 /**
  * Each edge's place among the traffic edges (`graph.trafficEdges`), −1 for none: where its lanes
- * stand in `MAP.lanes`. One table for every model: a table of offsets per model over every edge
- * took 5.1 MB a model with Pontremoli's part.
+ * stand in `MAP.lanes`. One table for every lane class: a table of offsets per class over every
+ * edge took 5.1 MB a class with Pontremoli's part.
  */
 const trafficSlot = new Int32Array(graph.edgeCount).fill(-1)
 graph.trafficEdges.forEach((edge, k) => (trafficSlot[edge] = k))
 
 /**
- * `model`'s lane offset on the edge and direction `key` (`stepKey`), baked into the map
+ * Lane class `cls`'s lane offset on the edge and direction `key` (`stepKey`), baked into the map
  * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset, shrunk toward the centreline until the
- * body clears every wall along the lane; −1 where it does not fit even on the centreline, two cars
- * could not pass between the walls, its class is off limits, the edge is cut off from the rest
- * (trucks keep to the loops of their network) or carries no traffic.
+ * class model's body clears every wall along the lane; −1 where it does not fit even on the
+ * centreline, two cars could not pass between the walls, its road policy keeps it off the road,
+ * the edge is cut off from the rest (a class that never turns round keeps to the loops of its
+ * network) or carries no traffic.
  */
-const sideOf = (model: VehicleModel, key: number): number => {
+const sideOf = (cls: LaneClass, key: number): number => {
   const k = trafficSlot[key >> 1]!
-  return k < 0 ? -1 : offsetAt(MAP.lanes, model, 2 * k + (key & 1))
+  return k < 0 ? -1 : offsetAt(MAP.lanes, cls, 2 * k + (key & 1))
 }
 
 /** How far (x, y) has come along the lane (projection, unclamped). */
@@ -90,34 +96,36 @@ const leaving = (node: number, edge: number): Step => ({
   forward: graph.edgeA(edge) === node,
 })
 
-/** Drive on the right: the lane offset of `model` on `step` (nominal, or less where walls crowd the road). */
+/** Drive on the right: the lane offset of `model` on `step` (its class's: nominal, or less where walls crowd the road). */
 export const laneSide = (step: Step, model: VehicleModel): number =>
-  Math.max(0, sideOf(model, stepKey(step)))
+  Math.max(0, sideOf(VEHICLES[model].laneClass, stepKey(step)))
 
-/** Whether AI `model` may drive `edge`: where the body fits between the walls, trucks only on the loops of the wide roads. */
-export const allowsModel = (edge: number, model: VehicleModel): boolean => {
+/** Whether AI traffic of lane class `cls` may drive `edge`: where the class model's body fits between the walls both ways, trucks only on the loops of the wide roads. */
+export const allowsClass = (edge: number, cls: LaneClass): boolean => {
   const k = trafficSlot[edge]!
-  return (
-    k >= 0 && offsetAt(MAP.lanes, model, 2 * k) >= 0 && offsetAt(MAP.lanes, model, 2 * k + 1) >= 0
-  )
+  return k >= 0 && offsetAt(MAP.lanes, cls, 2 * k) >= 0 && offsetAt(MAP.lanes, cls, 2 * k + 1) >= 0
 }
 
-/** Per model once worked out, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
-const deadEnds: Partial<Record<VehicleModel, ReadonlySet<number>>> = {}
-const deadEndsOf = (model: VehicleModel): ReadonlySet<number> =>
-  (deadEnds[model] ??= peel((e) => allowsModel(e, model)).toward)
+/** Whether AI `model` may drive `edge`: where its lane class may (`allowsClass`). */
+export const allowsModel = (edge: number, model: VehicleModel): boolean =>
+  allowsClass(edge, VEHICLES[model].laneClass)
 
-/** Whether travelling `edge` this way only leads `model` into a dead end. */
+/** Per lane class once worked out, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
+const deadEnds: Partial<Record<LaneClass, ReadonlySet<number>>> = {}
+const deadEndsOf = (cls: LaneClass): ReadonlySet<number> =>
+  (deadEnds[cls] ??= peel((e) => allowsClass(e, cls)).toward)
+
+/** Whether travelling `edge` this way only leads `model` into a dead end (its class's). */
 export const leadsToDeadEnd = (step: Step, model: VehicleModel): boolean =>
-  deadEndsOf(model).has(stepKey(step))
+  deadEndsOf(VEHICLES[model].laneClass).has(stepKey(step))
 
 /**
- * Works out every model's dead ends now, yielding after each (a peel takes 30 ms of a phone's CPU): the browser host does it in
+ * Works out every lane class's dead ends now, yielding after each (a peel takes 30 ms of a phone's CPU): the browser host does it in
  * slices while the start's tiles download, so that no step of play pays for one. The answers are the same worked out later.
  */
 export function* readyDeadEnds(): Generator<void> {
-  for (const model of VEHICLE_MODELS) {
-    deadEndsOf(model)
+  for (const cls of LANE_CLASSES) {
+    deadEndsOf(cls)
     yield
   }
 }

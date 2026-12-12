@@ -13,12 +13,12 @@ import { tempDir } from "./git-repo.ts"
 
 type MonzoneMap = JoinedMap
 
-/** Each model's lane offsets per traffic edge, b → a then a → b. */
+/** Each lane class's lane offsets per traffic edge, b → a then a → b. */
 const LANES = {
   panda: [1.5, 1.5, -1, -1],
   ape: [1, 1, 0.5, 0.5],
   truck: [-1, -1, -1, -1],
-  carabinieri: [1.5, 1.25, -1, -1],
+  giulia: [1.5, 1.25, -1, -1],
 }
 
 const MAP: MonzoneMap = {
@@ -618,7 +618,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
       panda: LANES.panda.slice(2),
       ape: LANES.ape.slice(2),
       truck: LANES.truck.slice(2),
-      carabinieri: LANES.carabinieri.slice(2),
+      giulia: LANES.giulia.slice(2),
     }),
   }
   assert.deepEqual(diffMaps(MAP, removed), [
@@ -633,7 +633,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
     },
     {
       category: "lanes",
-      lines: ["ape: 1 removed", "carabinieri: 1 removed", "panda: 1 removed", "truck: 1 removed"],
+      lines: ["ape: 1 removed", "giulia: 1 removed", "panda: 1 removed", "truck: 1 removed"],
     },
   ])
   assert.throws(() => diffMaps(MAP, { ...MAP, roads: [] }), /an index points at road 0 of 0/)
