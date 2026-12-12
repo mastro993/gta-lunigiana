@@ -202,10 +202,34 @@ const settingOf = (edge: number): Setting => {
 type OfKind<K extends Kind> = {
   [M in VehicleModel]: (typeof VEHICLES)[M]["kind"] extends K ? M : never
 }[VehicleModel]
+/** A car traffic and the parked spots draw: every car but the Carabinieri's. */
+type CivilCar = Exclude<OfKind<"car">, "carabinieri">
 
-/** The model a kind draws, one of that kind: the van, the bus and the tractor have none yet (their slices), so they draw a car. */
-const MODELS: { readonly [K in Kind]: OfKind<K> | undefined } = {
-  car: "panda",
+/**
+ * Each car's share, %: an estimate weighting ACI's 2025 sales by the older fleet on the road, the
+ * Panda first in both (the realistic-traffic spec).
+ */
+const CAR_SHARES = {
+  panda: 35,
+  punto: 20,
+  cinquecento: 15,
+  duster: 15,
+  tipo: 15,
+} as const satisfies Record<CivilCar, number>
+const CARS = Object.keys(CAR_SHARES) as ReadonlyArray<CivilCar>
+
+/**
+ * A car drawn by `CAR_SHARES` among those `fits` (one draw; none and undefined when none fits).
+ * Where a Giulia-class car does not fit (a lane too narrow, a spot too steep for it), the
+ * Panda-class ones share its draw in their own ratio, the Panda 70% and the 500 30%.
+ */
+export const drawCar = (
+  random: Random.Random,
+  fits: (model: CivilCar) => boolean,
+): CivilCar | undefined => random.weighted(CARS, (car) => (fits(car) ? CAR_SHARES[car] : 0))
+
+/** The model a kind other than a car draws, one of that kind: the van, the bus and the tractor have none yet (their slices), so they draw a car. */
+const MODELS: { readonly [K in Exclude<Kind, "car">]: OfKind<K> | undefined } = {
   van: undefined,
   ape: "ape",
   truck: "truck",
@@ -214,9 +238,9 @@ const MODELS: { readonly [K in Kind]: OfKind<K> | undefined } = {
 }
 
 /**
- * A traffic model for `edge` `when`: a kind drawn by the edge's weights, then its model, falling
- * back to a Panda and then an Ape where it does not fit (the Ape only in its hours); undefined if
- * none fits. No edge is a farm edge until the build bakes them, so no tractor is drawn.
+ * A traffic model for `edge` `when`: a kind drawn by the edge's weights, then its model where it
+ * fits, else a car that fits (`drawCar`), else an Ape (only in its hours); undefined if none fits.
+ * No edge is a farm edge until the build bakes them, so no tractor is drawn.
  */
 export const pickModel = (
   random: Random.Random,
@@ -224,8 +248,9 @@ export const pickModel = (
   when: When,
 ): VehicleModel | undefined => {
   const weights = kindWeights(settingOf(edge), false, when)
-  const drawn = MODELS[drawKind(random, weights)] ?? "panda"
-  const choices: ReadonlyArray<VehicleModel> =
-    weights.ape > 0 ? [drawn, "panda", "ape"] : [drawn, "panda"]
-  return choices.find((model) => allowsModel(edge, model))
+  const fits = (model: VehicleModel) => allowsModel(edge, model)
+  const kind = drawKind(random, weights)
+  const own = kind === "car" ? undefined : MODELS[kind]
+  if (own !== undefined && fits(own)) return own
+  return drawCar(random, fits) ?? (weights.ape > 0 && fits("ape") ? "ape" : undefined)
 }

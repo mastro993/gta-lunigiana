@@ -26,7 +26,8 @@ export interface Level {
 
 /**
  * Engines at the redline under full load (pass-by levels, physics.md §8): every engine voice peaks alike, so the model's loudness
- * lives here. A train's is one power pack's: TSI Noise (Reg. 1304/2014) lets a diesel unit start at 82–83 dB(A) at 7.5 m with
+ * lives here. The 500 and the Punto share the Panda's 1.2 FIRE; the Duster's and the Tipo's small turbodiesels clatter 2 dB over
+ * the petrol fours. A train's is one power pack's: TSI Noise (Reg. 1304/2014) lets a diesel unit start at 82–83 dB(A) at 7.5 m with
  * both packs at full power, so one pack is about 80 there, 97 at 1 m (estimated: the limit, not a measurement of the ATR 220).
  */
 export const ENGINE = {
@@ -34,6 +35,10 @@ export const ENGINE = {
   ape: { db: 92, rMin: 2 },
   truck: { db: 98, rMin: 4 },
   carabinieri: { db: 93, rMin: 2.5 },
+  cinquecento: { db: 90, rMin: 2 },
+  punto: { db: 90, rMin: 2 },
+  duster: { db: 92, rMin: 2.5 },
+  tipo: { db: 92, rMin: 2.5 },
   atr220: { db: 97, rMin: 3 },
 } as const satisfies Record<EngineModel, Level>
 

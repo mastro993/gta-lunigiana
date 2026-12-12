@@ -41,15 +41,32 @@ import {
   Traffic,
   Vehicle,
 } from "./schema.ts"
-import { CAR_COLORS, type VehicleModel, VEHICLES } from "./vehicles.ts"
+import { type VehicleModel, VEHICLES } from "./vehicles.ts"
 
 /** A random grown-up's look (an adult or an elder, as many as live here): a driver, someone out alone. */
 export const randomLook = (random: Random.Random): Look =>
   lookOf(random, random.next() < ELDERS ? "elder" : "adult")
 
-/** A random civilian paint colour. */
+/**
+ * Civilian paints (sRGB hex) and their shares, %: grey (with silver), white and black as Carvago's
+ * study of Italy's used cars counts them (25.7%, 24.2% and 21.5%), the rest estimates.
+ */
+const PAINTS = [
+  [0x74746f, 16], // grey
+  [0xb5b8b8, 10], // silver
+  [0xf2efe6, 24], // white
+  [0x1f1f22, 21], // black
+  [0x1d2b4f, 10], // blue
+  [0xb8312b, 8], // red
+  [0x3d6155, 3], // green
+  [0x8db4b0, 3], // teal
+  [0xd4a85e, 3], // beige
+  [0x4a3222, 2], // brown
+] as const
+
+/** A random civilian paint colour, by its share (one draw). */
 export const randomColor = (random: Random.Random): number =>
-  random.pick(CAR_COLORS) ?? CAR_COLORS[0]
+  (random.weighted(PAINTS, ([, share]) => share) ?? PAINTS[0])[0]
 
 /** A vehicle at rest at `pose` on `chassis` (settled on the ground there unless given): no driver, handbrake on. */
 export const parkedCar = (

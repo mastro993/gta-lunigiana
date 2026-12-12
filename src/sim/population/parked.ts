@@ -21,6 +21,7 @@ import { type DamageValue, Game, Parked, type PoseValue } from "../schema.ts"
 import { parkedCar, randomColor } from "../spawning.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { VIEW_REACH } from "../view.ts"
+import { drawCar } from "./traffic-demand.ts"
 
 /**
  * At most this many vehicles that are not traffic stand at once, the Carabinieri's, the stolen and the wrecked included: what a
@@ -42,7 +43,7 @@ const SHARE: Readonly<Record<string, number>> = { monzone: LUNIGIANA, cesena: 19
 const share = SHARE[MAP.name] ?? LUNIGIANA
 /**
  * A spot's car is a marble truck when its roll is under this, on a primary, secondary or tertiary road's spot where a truck fits; an Ape when it is at
- * least `APE`, where an Ape stands level; else a Panda.
+ * least `APE`, where an Ape stands level; else a car drawn by the car shares among those that stand level there (`drawCar`).
  */
 const TRUCK = 0.1
 const APE = 0.8
@@ -86,8 +87,10 @@ const placeOf = (spot: ParkedSpot): number =>
 
 /**
  * The car the game of `seed` parks on spot `index`, or undefined when the spot stays empty (or is the Carabinieri's, or too steep
- * for a Panda): a random stream seeded by the hash of the seed and the spot's place decides whether it holds one, then the model,
- * then the paint. Cesena's nearest level civilian spot within 25 m of the start always holds a Panda.
+ * for a Panda): a random stream seeded by the hash of the seed and the spot's place decides whether it holds one, then the kind,
+ * the car's model, and the paint. A Giulia-class car (the Punto, the Duster, the Tipo SW) parks only where its class stands
+ * level, elsewhere the Panda-class ones share its draw. Cesena's nearest level civilian spot within 25 m of the start always
+ * holds a Panda.
  */
 export const carOn = (seed: number, index: number): ParkedLook | undefined => {
   const spot = SPOTS[index]
@@ -101,7 +104,8 @@ export const carOn = (seed: number, index: number): ParkedLook | undefined => {
       ? "truck"
       : roll >= APE && level("ape", spot)
         ? "ape"
-        : "panda"
+        : // The Panda stands level here, so some car does.
+          drawCar(random, (car) => level(car, spot))!
   return { model, color: randomColor(random) }
 }
 
@@ -129,13 +133,30 @@ export const carabinieriOn = (index: number) => {
   if (baked === undefined) throw new Error(`parked spot ${index} is not the Carabinieri's`)
   return atRest("carabinieri", CARABINIERI_BLUE, SPOTS[index]!, baked.rest)
 }
-/** `car` at rest on spot `index`, the spot's (`Parked`), settled on the ground there (`restOn`: the tiles round the player are in memory). */
+/**
+ * The model that parks on `spot` when the dice gave `model`, and its rest there (`restOn`: reads the ground at the spot): `model`
+ * where it stands level, else a Panda where one does. A level bit is its lane class's model's, whose wheels stand elsewhere than
+ * another model's of the class: on a bank's edge the 500, the Punto, the Duster or the Tipo SW can tilt past the limit where the
+ * Panda or the Giulia does not (under one spot in a hundred over Lunigiana's), and a Panda stands there in its place.
+ */
+export const standing = (
+  model: VehicleModel,
+  spot: ParkedSpot,
+): readonly [VehicleModel, Rest] | undefined => {
+  const own = restOn(model, spot)
+  if (own !== undefined) return [model, own]
+  const panda = restOn("panda", spot)
+  return panda === undefined ? undefined : ["panda", panda]
+}
+
+/** `car` at rest on spot `index`, the spot's (`Parked`), settled on the ground there (`standing`: the tiles round the player are in memory). */
 export const parkedOn = (index: number, car: ParkedLook) => {
   const spot = SPOTS[index]!
-  const rest = restOn(car.model, spot)
-  if (rest === undefined)
+  const stands = standing(car.model, spot)
+  if (stands === undefined)
     throw new Error(`a ${car.model} does not stand level on parked spot ${index}`)
-  return Game.Command.extend(atRest(car.model, car.color, spot, rest), [Parked, { spot: index }])
+  const [model, rest] = stands
+  return Game.Command.extend(atRest(model, car.color, spot, rest), [Parked, { spot: index }])
 }
 
 /** Whether a car parked on spot `index` is still as it was parked: undamaged, and at `pose` on its spot. */

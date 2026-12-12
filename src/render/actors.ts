@@ -69,6 +69,8 @@ const wheels = (model: VehicleModel): Array<BufferGeometry> => {
   )
 }
 const glass = PALETTE.carabinieriBlue
+/** Roof rails and bright trim. */
+const rail = PALETTE.plasterGrey
 
 /** Body builders per vehicle model (the wheels come from `wheelLayout`), sized from VEHICLES; `paint` is the body colour. */
 const VEHICLE_BODIES = {
@@ -97,6 +99,49 @@ const VEHICLE_BODIES = {
       box(0.06, 0.7, w * 0.85, l / 2, 1.6, 0, glass),
       box(l - 2.1, 0.25, w, -1.05, 0.9, 0, PALETTE.stoneDark),
       box(2.4, 1.5, w * 0.8, -1.4, 1.15, 0, PALETTE.marbleWhite),
+    ]
+  },
+  // Short and tall: a long glasshouse on a short body, its bright moustache across the nose.
+  cinquecento: (body) => {
+    const { length: l, width: w } = VEHICLES.cinquecento
+    return [
+      box(l, 0.62, w, 0, 0.3, 0, body),
+      box(0.04, 0.05, w * 0.45, l / 2, 0.68, 0, rail),
+      box(l * 0.56, 0.47, w * 0.9, -l * 0.07, 0.92, 0, glass),
+      box(l * 0.58, 0.1, w * 0.92, -l * 0.07, 1.39, 0, body),
+    ]
+  },
+  // A long sloping bonnet: the cabin set back, the windscreen stepped down over the scuttle.
+  punto: (body) => {
+    const { length: l, width: w } = VEHICLES.punto
+    return [
+      box(l, 0.62, w, 0, 0.3, 0, body),
+      box(l * 0.1, 0.22, w * 0.88, l * 0.2, 0.92, 0, glass),
+      box(l * 0.5, 0.48, w * 0.9, -l * 0.1, 0.92, 0, glass),
+      box(l * 0.48, 0.09, w * 0.92, -l * 0.12, 1.4, 0, body),
+    ]
+  },
+  // Raised on its big wheels over black cladding, roof bars on top.
+  duster: (body) => {
+    const { length: l, width: w } = VEHICLES.duster
+    return [
+      box(l, 0.28, w + 0.02, 0, 0.32, 0, PALETTE.outline),
+      box(l, 0.5, w, 0, 0.6, 0, body),
+      box(l * 0.6, 0.45, w * 0.9, -l * 0.06, 1.1, 0, glass),
+      box(l * 0.62, 0.08, w * 0.92, -l * 0.06, 1.55, 0, body),
+      box(l * 0.5, 0.06, 0.06, -l * 0.06, 1.63, w * 0.4, rail),
+      box(l * 0.5, 0.06, 0.06, -l * 0.06, 1.63, -w * 0.4, rail),
+    ]
+  },
+  // An estate: the glasshouse runs back almost to the tail, roof rails along it.
+  tipo: (body) => {
+    const { length: l, width: w } = VEHICLES.tipo
+    return [
+      box(l, 0.62, w, 0, 0.3, 0, body),
+      box(l * 0.66, 0.47, w * 0.9, -l * 0.12, 0.92, 0, glass),
+      box(l * 0.67, 0.07, w * 0.92, -l * 0.12, 1.39, 0, body),
+      box(l * 0.55, 0.05, 0.05, -l * 0.14, 1.46, w * 0.42, rail),
+      box(l * 0.55, 0.05, 0.05, -l * 0.14, 1.46, -w * 0.42, rail),
     ]
   },
   carabinieri: () => {
@@ -148,6 +193,37 @@ const VEHICLE_LAMPS = {
       ...lampPair(-l / 2, 0.92, w * 0.4, 0.26, 0.14, PALETTE.signalRed),
     ]
   },
+  // Round head lamps; tall tail lamps.
+  cinquecento: () => {
+    const { length: l, width: w } = VEHICLES.cinquecento
+    return [
+      ...lampPair(l / 2, 0.7, w * 0.3, 0.2, 0.2, PALETTE.marbleWhite),
+      ...lampPair(-l / 2, 0.7, w * 0.36, 0.16, 0.22, PALETTE.signalRed),
+    ]
+  },
+  // Long swept head lamps; tall tail lamps up the back pillars.
+  punto: () => {
+    const { length: l, width: w } = VEHICLES.punto
+    return [
+      ...lampPair(l / 2, 0.72, w * 0.33, 0.36, 0.13, PALETTE.marbleWhite),
+      ...lampPair(-l / 2, 0.72, w * 0.4, 0.14, 0.3, PALETTE.signalRed),
+    ]
+  },
+  duster: () => {
+    const { length: l, width: w } = VEHICLES.duster
+    return [
+      ...lampPair(l / 2, 0.88, w * 0.34, 0.32, 0.14, PALETTE.marbleWhite),
+      ...lampPair(-l / 2, 0.92, w * 0.4, 0.22, 0.16, PALETTE.signalRed),
+    ]
+  },
+  // Wide, low tail lamps across the estate's tailgate.
+  tipo: () => {
+    const { length: l, width: w } = VEHICLES.tipo
+    return [
+      ...lampPair(l / 2, 0.72, w * 0.33, 0.36, 0.12, PALETTE.marbleWhite),
+      ...lampPair(-l / 2, 0.78, w * 0.34, 0.36, 0.12, PALETTE.signalRed),
+    ]
+  },
   carabinieri: () => {
     const { length: l, width: w } = VEHICLES.carabinieri
     return [
@@ -167,13 +243,17 @@ const lampsOf = (model: VehicleModel): BufferGeometry => {
 
 /**
  * Where smoke and fire leave each model's engine, in its mesh's frame (forward, up from the ground, right; m), just outside the
- * body so they show: over the Panda's and the Giulia's bonnet, in front of the truck's grille (its engine sits under the cab-over
+ * body so they show: over each car's bonnet, in front of the truck's grille (its engine sits under the cab-over
  * cab), and behind the Ape's cab over the bed (its two-stroke sits under the seat).
  */
 const ENGINE = {
   panda: { x: 1.35, y: 1.05, z: 0 },
   ape: { x: 0.1, y: 0.75, z: 0 },
   truck: { x: 4.05, y: 1.1, z: 0 },
+  cinquecento: { x: 1.25, y: 0.92, z: 0 },
+  punto: { x: 1.4, y: 0.92, z: 0 },
+  duster: { x: 1.55, y: 1.1, z: 0 },
+  tipo: { x: 1.65, y: 0.92, z: 0 },
   carabinieri: { x: 1.6, y: 1, z: 0 },
 } as const satisfies Record<
   VehicleModel,

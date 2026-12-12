@@ -468,6 +468,10 @@ _Code_: `LANE_CLASS_SPECS[cls].model` · _Avoid_: reference model, base model
 What a traffic vehicle is for the mix: car, van, ape, truck, bus or tractor; the mix draws a kind, then a model of it.
 _Code_: `Kind`, `VEHICLES[model].kind` in `src/sim/vehicles.ts` · _Avoid_: type, category
 
+**Car share**:
+How often a car drawn for traffic or a parked spot is each civilian car model: the Panda 35, the Grande Punto 20, the 500, the Duster and the Tipo SW 15 each, drawn among the cars whose lane class fits the edge or stands level on the spot.
+_Code_: `CAR_SHARES`, `drawCar` in `src/sim/population/traffic-demand.ts` · _Avoid_: car mix (the mix draws kinds), weight
+
 **Setting**:
 Town, village or countryside, by the residents round a point: round the player for the count (read smoothly between them), along a traffic edge for the mix.
 _Avoid_: area (an OSM area kind), zone, location

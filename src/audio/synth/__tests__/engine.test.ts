@@ -124,7 +124,7 @@ test("two vehicles of one model differ a little: 4 % in pitch and 8 % in exhaust
 })
 
 test("an engine as new plays the law it played before damage: no wobble, jitter or knock, the gate open, every target as it was", () => {
-  // The targets before damage existed, for an engine as new: TRIM and the calibration renders rely on them.
+  // The targets before damage existed, for an engine as new (the models there were then): TRIM and the calibration renders rely on them.
   const before = {
     panda: [
       3000,
@@ -183,7 +183,7 @@ test("an engine as new plays the law it played before damage: no wobble, jitter 
       },
     ],
   } as const
-  for (const model of VEHICLE_MODELS) {
+  for (const model of Object.keys(before) as ReadonlyArray<keyof typeof before>) {
     const [rpm, load, law] = before[model]
     assert.deepEqual(
       at(model, rpm, load),

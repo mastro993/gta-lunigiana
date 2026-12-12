@@ -52,6 +52,14 @@ const onRoad = (x: number, y: number, classes: ReadonlyArray<string>) => {
   const lane = laneOf(edge, true)
   return { x: lane.x + (lane.dx * lane.length) / 2, y: lane.y + (lane.dy * lane.length) / 2 }
 }
+/** The spec's car shares, % (docs/specs/realistic-traffic.md). */
+const CAR_SHARES: Readonly<Record<string, number>> = {
+  panda: 35,
+  punto: 20,
+  cinquecento: 15,
+  duster: 15,
+  tipo: 15,
+}
 /** The A15 between Aulla and Pontremoli, no home within 140 m. */
 const A15 = onRoad(-14335, 12735, ["motorway"])
 /** A country road above Vinca, no home within 140 m and no motorway, trunk or primary road within 300 m. */
@@ -239,7 +247,7 @@ test("traffic mix: the van keeps a third of its share off its hours and on holid
   })
 })
 
-test("traffic models: on the A15 a van draws a Panda and no Ape comes; in a lane only an Ape fits, an Ape by day and nothing at night", () => {
+test("traffic models: on the A15 a car or a van draws a car by the car shares and no Ape comes; where only the Panda class fits, a Panda or a 500 at 35:15; in a lane only an Ape fits, an Ape by day and nothing at night", () => {
   const a15 = trafficIndex.nearest(A15.x, A15.y)
   const models = (edge: number, when: When) => {
     const random = Random.make(1),
@@ -250,10 +258,23 @@ test("traffic models: on the A15 a van draws a Panda and no Ape comes; in a lane
     }
     return Object.fromEntries([...counts].map(([model, n]) => [model, n / 100]))
   }
-  // A motor road's cars and vans (75 + 8) are Pandas, its trucks (17) marble trucks.
+  // A motor road's cars and vans (75 + 8) draw a car by the car shares, its trucks (17) are marble trucks.
   const motorway = models(a15, at(WORKING, 10))
-  assert.deepEqual(Object.keys(motorway).toSorted(), ["panda", "truck"])
-  assert.ok(Math.abs(motorway.panda! - 83) <= 1 && Math.abs(motorway.truck! - 17) <= 1)
+  assert.deepEqual(
+    Object.keys(motorway).toSorted(),
+    [...Object.keys(CAR_SHARES), "truck"].toSorted(),
+  )
+  for (const [car, share] of Object.entries(CAR_SHARES))
+    assert.ok(Math.abs(motorway[car]! - 0.83 * share) <= 1, `${car}: ${motorway[car]}%`)
+  assert.ok(Math.abs(motorway.truck! - 17) <= 1, `truck: ${motorway.truck}%`)
+  // The street nearest Fivizzano's centre that the Panda class fits and the Giulia class does not: a Panda or a 500, 70:30.
+  const narrow = trafficIndex
+    .where((e) => allowsModel(e, "panda") && !allowsModel(e, "punto"))
+    .nearest(FIVIZZANO.x, FIVIZZANO.y)
+  const street = models(narrow, at(WORKING, 10))
+  for (const car of ["punto", "duster", "tipo"]) assert.equal(street[car], undefined, car)
+  const small = street.panda! / (street.panda! + street.cinquecento!)
+  assert.ok(Math.abs(small - 0.7) <= 0.01, `Panda ${small} of the small cars`)
   // Vinca's alleys: the lane nearest its centre that an Ape fits and a Panda does not.
   const alley = trafficIndex
     .where((e) => allowsModel(e, "ape") && !allowsModel(e, "panda"))

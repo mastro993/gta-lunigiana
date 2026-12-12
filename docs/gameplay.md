@@ -1102,10 +1102,22 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
   | tractor | 0 | 2% | 6% | 0 | 07:00–19:00 on working days and Saturdays, only on a farm edge |
 
   What a kind gives up out of its hours goes to cars. The van, the bus and the tractor have no
-  model yet, and no edge is a farm edge yet, so they draw a car: today a car is a Panda, an ape an
-  Ape and a truck the marble truck (each model's `kind` in `src/sim/vehicles.ts`). A model that does
-  not fit the edge falls back to a Panda, then
-  an Ape, the Ape only in its hours: a lane only an Ape fits stays empty at night.
+  model yet, and no edge is a farm edge yet, so they draw a car: a car is drawn by the car shares
+  (`CAR_SHARES`), an ape is an Ape and a truck the marble truck (each model's `kind` in
+  `src/sim/vehicles.ts`). A model that does not fit the edge falls back to a car drawn by the
+  shares of the cars that fit it, then an Ape, the Ape only in its hours: a lane only an Ape fits
+  stays empty at night.
+
+  | Car | Share | Lane class |
+  |---|---|---|
+  | Fiat Panda | 35% | `panda` |
+  | Fiat Grande Punto | 20% | `giulia` |
+  | Fiat 500 | 15% | `panda` |
+  | Dacia Duster | 15% | `giulia` |
+  | Fiat Tipo SW | 15% | `giulia` |
+
+  On an edge the Giulia class does not fit (the build fits each class's lanes to its model's
+  footprint, [ADR 0007](adr/0007-lanes-per-lane-class.md)) a car is a Panda or a 500, 70:30.
 - **The truck ban** mirrors the ministry's yearly decree for goods vehicles over 7.5 t, simplified:
   no marble truck on holidays from 09:00 to 22:00, from 07:00 on June–September Sundays, on every
   road (the map has no town boundary). The decree's summer Fridays and Saturdays are left out.
@@ -2245,7 +2257,8 @@ speed along the contact.
 |---|---|
 | `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED` |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
-| `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension; `CAR_COLORS` |
+| `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
+| `src/sim/spawning.ts` | `PAINTS`, the paints and their shares (Italy's used cars: grey, white and black lead) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
 | `src/sim/tyres.ts` | `GRIP` per surface, wet (`WET`) and packed snow (`SNOW`), the slip curve, ABS and traction-control shares, load sensitivity, the static-friction speed |
@@ -2255,6 +2268,7 @@ speed along the contact.
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `OUT_SHARE` (the residents out), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
+| `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car or van draws, parked ones included) |
 | `src/sim/population/density.ts` | residents per home (`HOMES`, `STOREY`, `GROSS_PER_RESIDENT`, `LIVED_IN`), the streets people come out on and walk (`EDGE_REACH`, `PEOPLED`) |
 | `src/sim/population/looks.ts` | `FEMALE`, `ELDERS`, `DARKER`, skins, hair and `FAIRER`, hairdos, outfits, clothes, `HEIGHT` |
 | `src/sim/population/parties.ts` | `PARTY_WEIGHTS`, `GRANDPARENT`, `SAME_ORIGIN`, `TWO_KIDS`, `DOORSTEP`, the followers' `PLACES` |

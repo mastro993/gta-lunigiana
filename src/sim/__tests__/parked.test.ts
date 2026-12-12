@@ -14,10 +14,12 @@ import {
   Vehicle,
 } from "../index.ts"
 import { MAP } from "../map/index.ts"
-import { PARKED, PARKING } from "../population/parked.ts"
+import { standsLevel } from "../map/parked-spots.ts"
+import { carOn, PARKED, PARKING } from "../population/parked.ts"
 import { parkedCar } from "../spawning.ts"
 import { TRAFFIC } from "../systems/populate.ts"
 import { door, start } from "../testing.ts"
+import { VEHICLES } from "../vehicles.ts"
 import { VIEW_REACH } from "../view.ts"
 import { type Run, FIRST, go, inFirst, outFrom, spotPose, START, VILLAGES } from "./parking.ts"
 
@@ -193,4 +195,37 @@ test("parking: a spot holds the same car each time the player comes back in one 
   const other = start([], undefined, { seed: 2 })
   other.run(1)
   assert.notDeepEqual(looks(other, START), first)
+})
+
+test("parking: over Lunigiana's spots for seed 1, each car's share of the parked cars is within 3 points of the car shares among the cars that stand level on each spot, and none parks where its class does not", () => {
+  // The spec's car shares, % (docs/specs/realistic-traffic.md).
+  const SHARES = { panda: 35, punto: 20, cinquecento: 15, duster: 15, tipo: 15 } as const
+  type Car = keyof typeof SHARES
+  const cars = Object.keys(SHARES) as ReadonlyArray<Car>,
+    isCar = (model: string): model is Car => model in SHARES
+  const got = new Map(cars.map((car) => [car, 0])),
+    expected = new Map(cars.map((car) => [car, 0]))
+  let n = 0
+  MAP.spawns.parked.forEach((spot, index) => {
+    const model = carOn(1, index)?.model
+    if (model === undefined || !isCar(model)) return
+    const fit = cars.filter((car) => standsLevel(spot, VEHICLES[car].laneClass))
+    assert.ok(
+      fit.includes(model),
+      `a ${model} on spot ${index}, where its class does not stand level`,
+    )
+    const total = fit.reduce((sum, car) => sum + SHARES[car], 0)
+    for (const car of fit) expected.set(car, expected.get(car)! + SHARES[car] / total)
+    got.set(model, got.get(model)! + 1)
+    n++
+  })
+  assert.ok(n > 500, `${n} cars`)
+  for (const car of cars) {
+    const share = (100 * got.get(car)!) / n,
+      wanted = (100 * expected.get(car)!) / n
+    assert.ok(
+      Math.abs(share - wanted) <= 3,
+      `${car}: ${share.toFixed(1)}% of ${n}, ${wanted.toFixed(1)}% wanted`,
+    )
+  }
 })
