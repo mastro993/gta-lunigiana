@@ -1111,8 +1111,11 @@ model's elements whose footprint meets any cell the part's tiles need (`pick-lid
 part](map-parts.md#adding-a-part)). The fetch fills only the pixels of the part's tiles (each
 square cut to the region's bounds) that the file lacks, so a part never moves another part's trees,
 a part that grows the box adds its pixels, and a rerun writes nothing and keeps each file's pin; a
-tile with no coverage gets a file of 255s, so a file's presence says the fetch ran. The lock's
-source for a file names the elements and, for each later fill, those pixels' too. It runs after
+tile with no coverage gets a file of 255s, so a file's presence says the fetch ran. It downloads
+the surface model's elements only when a tile's file lacks a pixel of its square, so a part whose
+files hold all their pixels downloads none; a tile past the model's edge keeps its 255s, so its
+part's rerun downloads them again (`fetchZip`'s cache keeps them). The lock's source for a file
+names the elements and, for each later fill, those pixels' too. It runs after
 the terrain, which it subtracts, also when the terrain had nothing to fetch, and alone as `pnpm
 fetch-rt <part> canopy`, which a part fetched before the canopy runs to gain it (a test region with
 terrain of its own has none). The build throws, naming the file, when a tile of any Lunigiana part
