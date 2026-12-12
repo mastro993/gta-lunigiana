@@ -226,14 +226,17 @@ bits), so no class rest and no map test of it is needed.
    standing at Fivizzano's centre until 20 traffic vehicles stand round them, `pnpm playtest`
    measures the slowest frame and its p99 as `docs/architecture.md`'s table does: both stay at
    16.8 ms (the display's frame), and the sim's mean step time is at most 1.5× its mean with 10.
-   Above that, the cap drops until it holds. Amended in slice 1 (2026-12-12): the frames held (60
-   fps, p99 and slowest 16.8 ms) and the sim's mean step came to 1.73× (0.65–0.68 ms against
-   0.38 ms); the user kept 20, judging the cap by the frame time alone.
+   Above that, the cap drops until it holds. Amended in slice 1 (2026-12-12): on the desktop the
+   frames held (60 fps, p99 and slowest 16.8 ms; on the phone profile p99 16.8 ms and slowest 50 ms,
+   33 ms with 10) and the sim's mean step came to 1.73× (0.65–0.68 ms against 0.38 ms); the user
+   kept 20, judging the cap by the desktop's frame time.
 4. **Counts in play.** With the clock held, standing 3 real minutes at Fivizzano's centre, Monzone
    and the SR445, at 08:00 and 03:00 on a working day and at 12:00 on a Sunday, `pnpm playtest`
    counts the traffic round the player within ±2 of the target (the worked targets' table: on the
-   SR445 10, 1 and 6), and no marble truck at 12:00 on the Sunday. Slice 1 counted it headless with the
-   same sim (`node src/tools/sim-steps.ts`, 3 game minutes a spot): every count at its target.
+   SR445 10, 1 and 6), and no marble truck at 12:00 on the Sunday. Slice 1 counted it headless with
+   the same sim (`node src/tools/sim-steps.ts`, 3 game minutes a spot): every count at its target.
+   In the browser (`gta.traffic()` after a minute standing there, the clock held) Fivizzano's
+   centre held 20 at 08:00 and 1 at 03:00, and Monzone 13 and 1.
 5. **Too many.** A test runtime with 20 traffic cars round the player, its clock moved to 03:00,
    removes none within 90 m and leaves at most the target after the out-of-view ones go.
 6. **Physics.** Every new model has its row in `physics.test.ts`: 0–100 km/h (or the van's, bus's

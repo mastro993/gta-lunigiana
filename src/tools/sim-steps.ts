@@ -1,6 +1,8 @@
 // Times the game's update step headless, standing at a spot with the clock held, and counts the
-// traffic it keeps there: the sim's side of the traffic checks (docs/architecture.md, Checks).
-// Run: node src/tools/sim-steps.ts --at x,y --date YYYY-MM-DD --time HH:MM [--seconds s] [--warm s] [--seed N]
+// traffic it keeps there: the sim's side of the traffic checks (docs/gameplay.md, Traffic by the
+// place and the hour).
+// Run: node src/tools/sim-steps.ts --at=x,y --date YYYY-MM-DD --time HH:MM [--seconds s] [--warm s] [--seed N]
+// (the = form: node:util's parseArgs reads a negative "-526,…" after a space as a flag)
 // A new game on seed --seed (1) stands the player at (x, y) (east, north, map metres) with the clock
 // held (rate 0) at that Rome date and time, runs --warm s of game (60: the traffic comes out), then
 // --seconds s (180) timing each step. It prints one JSON line: the mean, median, p99 and slowest
@@ -28,7 +30,7 @@ const [hour, minute] = (values.time ?? "").split(":").map(Number)
 const numbers = [x, y, year, month, day, hour, minute, values.seconds, values.warm, values.seed]
 if (!numbers.every((v) => Number.isFinite(Number(v))))
   throw new Error(
-    "usage: node src/tools/sim-steps.ts --at x,y --date YYYY-MM-DD --time HH:MM [--seconds s] [--warm s] [--seed N]",
+    "usage: node src/tools/sim-steps.ts --at=x,y --date YYYY-MM-DD --time HH:MM [--seconds s] [--warm s] [--seed N]",
   )
 
 const at = { x: x!, y: y!, angle: 0 }

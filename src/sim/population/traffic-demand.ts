@@ -89,9 +89,10 @@ const mainRoads = trafficIndex.where((e) => FLOOR[roadClassOf(roadOf(e))] !== un
 /**
  * Half an edge, m: an edge whose centreline comes within `FADE[1]` m has its middle within this more. The build splits the roads
  * into edges of 25 m at most (`MAX_EDGE` in src/tools/graph.ts; the longest on Lunigiana's map is 25.08 m, its ends rounded), as
- * `edgeIndex`'s grid assumes; scanning the 197,599 traffic edges for the longest took 4–7 ms at load.
+ * `edgeIndex`'s grid assumes, and traffic-demand.map-test.ts checks; scanning the 197,599 traffic edges for the longest took
+ * 4–7 ms at load.
  */
-const HALF_EDGE = 13
+export const HALF_EDGE = 13
 
 /** The road floor at (x, y): the largest of each main-road edge's floor × its fade at that distance (0 beyond `FADE[1]` m). */
 const roadFloor = (x: number, y: number): number => {

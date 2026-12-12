@@ -985,11 +985,11 @@ settled.
 
 ## Population
 
-As many people are out around the player as live nearby, in parties on the streets they live on,
-and as much traffic as the place, the hour and the kind of day call for keeps the roads busy. `Populate` (`systems/populate.ts`) runs every 0.5 s around
-the player and spawns out of view, farther than `VIEW_REACH` (90 m, the farthest ground the camera
-shows). The animals have their own system ([Animals](#animals)), and so do the parked cars
-([Parked cars](#parked-cars)).
+As many people are out around the player as live nearby, in parties on the streets they live on, and
+as much traffic as the place, the hour and the kind of day call for keeps the roads busy. `Populate`
+(`systems/populate.ts`) runs every 0.5 s around the player and spawns out of view, farther than
+`VIEW_REACH` (90 m, the farthest ground the camera shows). The animals have their own system
+([Animals](#animals)), and so do the parked cars ([Parked cars](#parked-cars)).
 
 | | Traffic | People |
 |---|---|---|
@@ -1047,9 +1047,10 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
   with the clock held and 20 traffic vehicles round the player (`pnpm playtest perf --at --time
   --traffic 20`, 3 runs of 30 s, 2026-12-12), the desktop holds 60 fps with no frame over 16.8 ms;
   the phone profile (4× CPU) a p99 of 16.8 ms and a slowest frame of 50 ms (33 ms with 10). The
-  sim's mean step there is 0.65–0.68 ms against 0.38 ms with today's mix of 10 (`node
-  src/tools/sim-steps.ts`, 10,800 steps, 3 runs each, alternating), 1.73×: about 0.034 ms a vehicle.
-  The spec asked for 1.5× at most (17 vehicles); the user kept 20, since the frame time holds.
+  sim's mean step there is 0.65–0.68 ms against 0.38 ms with the mix of 10 before (`node
+  src/tools/sim-steps.ts`, 10,800 steps, 3 runs each, alternating), 1.73×; with 10 and 16 vehicles
+  this mix's is 0.33 and 0.52 ms, about 0.034 ms a vehicle. The spec asked for 1.5× at most (about
+  17 vehicles); the user kept 20, since the frame time holds.
 
   | Hour | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
