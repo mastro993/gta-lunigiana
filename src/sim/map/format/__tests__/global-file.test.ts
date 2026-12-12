@@ -3,7 +3,13 @@ import { test } from "node:test"
 
 import type { MonzoneMap } from "../../index.ts"
 import { packLanes } from "../../lane-table.ts"
-import { decodeMap, encodeMap } from "../global-file.ts"
+import {
+  decodeMap,
+  decodeMapSteps,
+  encodeMap,
+  GLOBAL_LAYOUT,
+  globalHeadOf,
+} from "../global-file.ts"
 import { MAP_VERSION } from "../sections.ts"
 import { plain } from "./plain.ts"
 
@@ -262,4 +268,24 @@ test("encodeMap throws on a parked spot off the decimetre or the milliradian, a 
     () => encodeMap(parked({ level: 0b10000 })),
     /parked flags: spot 1's level 16 has a bit beyond the models/,
   )
+})
+
+test("decoding in steps gives the map decodeMap gives, pausing after the line and after each section, with the line read apart or not", () => {
+  const { file } = encodeMap(map)
+  const run = (head?: ReturnType<typeof globalHeadOf>) => {
+    const steps = decodeMapSteps(file, head)
+    let pauses = 0
+    for (let next = steps.next(); ; next = steps.next()) {
+      if (next.done === true) return { map: next.value, pauses }
+      pauses++
+    }
+  }
+  const whole = run()
+  assert.deepEqual(plain(whole.map), plain(decodeMap(file)))
+  // the line, then each of the layout's sections
+  assert.equal(whole.pauses, 1 + Object.keys(GLOBAL_LAYOUT).length)
+  // the line read first (for the start's tiles) is the line the steps use: nothing is read twice, and nothing differs
+  const head = globalHeadOf(file)
+  assert.deepEqual(head.line.tiles, map.tiles)
+  assert.deepEqual(plain(run(head).map), plain(whole.map))
 })

@@ -14,8 +14,9 @@ rectangles in local metres, on 100 m multiples, and, where it plays less than th
 each was drawn, to keep that file under the lint's line cap): one simple counter-clockwise ring on
 0.1 m inside the rectangles, its edges and all it encloses, with no strip of play or of the ground
 beyond it narrower than 2.5 m between two edges, the truck's 2.45 m, since the outline walls both
-its sides (`checkMask` throws on any other when the region loads, naming the fault: a mask round a
-gap the rectangles leave fails too). The region's play area is the union of its parts' masks, or
+its sides (`checkMask` throws on any other when a tool loads the region, naming the fault, and the
+region's test checks every region's; the game does not check them: a mask round a gap the
+rectangles leave fails too). The region's play area is the union of its parts' masks, or
 rectangles where a part has none, and its `bounds`, the built terrain, the box round every part's
 rectangles ([section 2](map.md#2-projection-and-play-area-geometryts-play-areats)). Lunigiana's
 parts are `lucido`, with no mask, `fivizzano`, masked off Emilia-Romagna, `fosdinovo`, masked off

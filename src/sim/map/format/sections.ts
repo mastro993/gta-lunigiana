@@ -133,7 +133,7 @@ export const encodeFile = <E, L>(
 }
 
 /** A file's JSON line, which must be of today's version (`what` names the file in the error), and the byte its sections start at. */
-const lineAt = (
+export const lineAt = (
   file: Uint8Array,
   what: string,
 ): { readonly line: unknown; readonly at: number } => {
@@ -150,16 +150,21 @@ const lineAt = (
 /** A file's JSON line alone, its sections left unread; it must be of today's version. */
 export const lineOf = (file: Uint8Array, what: string): unknown => lineAt(file, what).line
 
-/** A file's JSON line, of type `L`, the value of each section of `layout` (the file's first sections) and the byte after them; a section past the file's end throws. */
-const readFile = <L, S extends Layout<never, L>>(
+/**
+ * A file's JSON line, of type `L`, the value of each section of `layout` (the file's first sections) and the byte after them; a
+ * section past the file's end throws. Yields after the line and after each section, so that a host that must not hold its thread
+ * for the whole file (the browser's start-up) can pause between them.
+ */
+function* readSteps<L, S extends Layout<never, L>>(
   file: Uint8Array,
   layout: S,
   what: string,
-): { readonly line: L; readonly values: Decoded<S>; readonly at: number } => {
-  const read = lineAt(file, what),
-    line = read.line as L,
+  read: { readonly line: unknown; readonly at: number } = lineAt(file, what),
+): Generator<void, { readonly line: L; readonly values: Decoded<S>; readonly at: number }> {
+  const line = read.line as L,
     values: Record<string, unknown> = {}
   let at = read.at
+  yield
   for (const [name, section] of Object.entries(layout)) {
     const n = section.count(line),
       end = at + n * section.bytes
@@ -170,17 +175,30 @@ const readFile = <L, S extends Layout<never, L>>(
       )
     values[name] = section.decode(unpack(file, at, n, section.bytes, strideOf(section, line)), line)
     at = end
+    yield
   }
   return { line, values: values as Decoded<S>, at }
 }
 
-/** A file's JSON line, of type `L`, and the value of each section of `layout`, which must end with the file. */
-export const decodeFile = <L, S extends Layout<never, L>>(
+/** The result of `steps` run to its end, with no pause between them. */
+export const finished = <T>(steps: Generator<unknown, T>): T => {
+  for (;;) {
+    const next = steps.next()
+    if (next.done === true) return next.value
+  }
+}
+
+/**
+ * A file's JSON line, of type `L`, and the value of each section of `layout`, which must end with the file; yields after the line
+ * and after each section (`readSteps`). `read` is the file's line already read (`lineAt`), for a host that needed it before.
+ */
+export function* decodeFileSteps<L, S extends Layout<never, L>>(
   file: Uint8Array,
   layout: S,
   what: string,
-): { readonly line: L; readonly values: Decoded<S> } => {
-  const { line, values, at } = readFile<L, S>(file, layout, what)
+  read?: { readonly line: unknown; readonly at: number },
+): Generator<void, { readonly line: L; readonly values: Decoded<S> }> {
+  const { line, values, at } = yield* readSteps<L, S>(file, layout, what, read)
   if (at !== file.length)
     throw new Error(
       `map: ${what}'s sections end at byte ${at} of ${file.length}; the file and this decoder disagree`,
@@ -188,13 +206,21 @@ export const decodeFile = <L, S extends Layout<never, L>>(
   return { line, values }
 }
 
+/** `decodeFileSteps` run to its end. */
+export const decodeFile = <L, S extends Layout<never, L>>(
+  file: Uint8Array,
+  layout: S,
+  what: string,
+): { readonly line: L; readonly values: Decoded<S> } =>
+  finished(decodeFileSteps<L, S>(file, layout, what))
+
 /** A file's JSON line, of type `L`, and the value of each section of `head`, the file's first sections; those after them are left unread. */
 export const decodeHead = <L, S extends Layout<never, L>>(
   file: Uint8Array,
   head: S,
   what: string,
 ): { readonly line: L; readonly values: Decoded<S> } => {
-  const { line, values } = readFile<L, S>(file, head, what)
+  const { line, values } = finished(readSteps<L, S>(file, head, what))
   return { line, values }
 }
 
