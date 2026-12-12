@@ -28,29 +28,27 @@ import { NEAR, OLIVE_MIN, RIVAL, TAKEN_BACK, TREE_MIN } from "../trees.ts"
 /** The flat canopy of a wood and of an olive grove, the spec's 12 m and 4 m. */
 const FLAT_WOOD = steps(12),
   FLAT_GROVE = steps(4)
-/** How far round a tile the check reads, pixels: a rival's 3 × 3 past RIVAL. */
-const MARGIN = Math.ceil(RIVAL / PIXEL) + 1
 /**
  * How far inside the play area a treetop is checked, pixels (32 m): the trees keep off the roads,
  * water and rail beyond it too, which the map leaves out, and the widest of their clearances
  * reaches no further in.
  */
 const INSIDE = 16
+/**
+ * How far round a tile the check reads, pixels: the play area INSIDE past its edge, so a treetop by
+ * a seam is checked as one inside a tile, and a rival's 3 × 3 past RIVAL.
+ */
+const MARGIN = INSIDE + Math.ceil(RIVAL / PIXEL) + 1
 
 /** The land cover's class at a pixel, by the area drawn last over it (`FILL`). */
 const OTHER = 0,
   WOOD = 1,
-  GROVE = 2,
-  BARE = 3
+  GROVE = 2
 const CLASS = new Uint8Array(256)
 for (const kind of AREA_KINDS)
-  CLASS[fillRank(kind) + 1] = isWood(kind)
-    ? WOOD
-    : kind === "olive"
-      ? GROVE
-      : isWaterArea(kind) || kind === "sand" || kind === "piste"
-        ? BARE
-        : OTHER
+  CLASS[fillRank(kind) + 1] = isWood(kind) ? WOOD : kind === "olive" ? GROVE : OTHER
+/** The areas no tree stands in, whatever is drawn over them: water, sand and pistes. */
+const isBare = (kind: string) => isWaterArea(kind) || kind === "sand" || kind === "piste"
 
 /** What the checks found over the tiles they read: counts, and up to SHOWN of each failure. */
 interface TreeFindings {
@@ -123,7 +121,8 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
   const areas = map.areas
       .filter((a) => fillRank(a.kind) > 0)
       .map((a) => boxed(a.rings, fillRank(a.kind) + 1)),
-    buildings = map.buildings.map((b) => boxed([b.outer, ...(b.holes ?? [])], 0))
+    buildings = map.buildings.map((b) => boxed([b.outer, ...(b.holes ?? [])], 0)),
+    bareAreas = map.areas.filter((a) => isBare(a.kind)).map((a) => boxed(a.rings, 0))
   // Each tile's trees, by the tile its point lies in.
   const index = new Map(map.tiles.map(({ i, j }, n) => [`${i}_${j}`, n]))
   const tileOf = (k: number) =>
@@ -163,6 +162,7 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
       x0 <= ex0 + PIXEL * cols && x1 >= ex0 && y0 <= ey0 + PIXEL * rows && y1 >= ey0
     const rank = new Uint8Array(cols * rows),
       built = new Uint8Array(cols * rows),
+      bare = new Uint8Array(cols * rows),
       play = new Uint8Array(cols * rows)
     for (const a of areas)
       if (meets(a.box))
@@ -171,6 +171,8 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
         })
     for (const b of buildings)
       if (meets(b.box)) fillPolygon(b.rings, 0, 0, PIXEL, block, (k) => (built[k] = 1))
+    for (const b of bareAreas)
+      if (meets(b.box)) fillPolygon(b.rings, 0, 0, PIXEL, block, (k) => (bare[k] = 1))
     fillPolygon(map.outline, 0, 0, PIXEL, block, (k) => (play[k] = 1))
     const deep = eroded(play, cols, rows, INSIDE)
     const drawn = rank.map((r) => CLASS[r]!),
@@ -187,10 +189,10 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
       y >= minY + 1 &&
       y <= maxY - 1 &&
       built[k] === 0 &&
-      drawn[k] !== BARE &&
+      bare[k] === 0 &&
       clear(x, y)
     const woody = (k: number) =>
-      height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! > TAKEN_BACK)
+      height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! >= TAKEN_BACK)
     // The tile's trees: each on a canopy its kind may stand on, and clear.
     for (const k of treesOf(n)) {
       const x = map.trees[3 * k]!,
@@ -200,7 +202,7 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
       trees++
       const olive = id >= OLIVE_TREES
       if (
-        olive ? drawn[p] !== GROVE || height[p]! < OLIVE_MIN || height[p]! > TAKEN_BACK : !woody(p)
+        olive ? drawn[p] !== GROVE || height[p]! < OLIVE_MIN || height[p]! >= TAKEN_BACK : !woody(p)
       )
         note(found.offCanopy, `${olive ? "olive" : "tree"} ${id} at ${x},${y}: ${height[p]! / 2} m`)
       if (!may(x, y, p, (a, b) => !inside(a, b))) note(found.inClearance, `${id} at ${x},${y}`)

@@ -4098,10 +4098,10 @@ matching coordinates.
   pinned, trees stand where the real ones do, in a field, a garden, a street and a hedgerow, and
   none stands in a wood's clearing. Three kinds stand:
   - the **lattice**: a jittered point in each 50 m² cell, a tree where the canopy at the point is 3
-    m or more. In a drawn olive grove it takes only a canopy over 8 m, where the woods have taken
+    m or more. In a drawn olive grove it takes only a canopy of 8 m or more, where the woods have taken
     the grove back, and the olives keep the rest;
   - the **treetops**, for the crowns the lattice misses (a lone tree, a hedgerow's): a treetop is a
-    pixel of the pinned canopy of 3 m or more (in a grove over 8 m), where a tree may stand, that
+    pixel of the pinned canopy of 3 m or more (in a grove 8 m or more), where a tree may stand, that
     none of its eight neighbours tops (a tie goes to the pixel first in id order, south to north,
     then west to east, so an even canopy has none inside it). A treetop with no lattice tree within
     4 m is a candidate, since a lattice tree there already stands for the crown, and a candidate
@@ -4111,15 +4111,17 @@ matching coordinates.
     2023 orthophoto, the tended ones about 6 m apart, the old ones 7–8 m), each 2, 3 or 4 m into its
     cell (a quarter, a half and a quarter of them: up to 1 m off the whole metre by its middle), so
     the rows read as a grove's and not as a grid, only where the land cover draws the grove and the
-    canopy is 1.5–8 m, an olive's crown.
+    canopy is 1.5 m to under 8 m, an olive's crown ("8 m or more" is the woods': the canopy's
+    half-metre steps hold 8.0–8.49 m alike).
 
   Each tree is tested at its point rounded to the metre, the one the map stores, and may stand 1 m
   inside the built terrain's box on the region's tiles (`tiles` in `region.ts`, those its parts'
   rectangles meet), outside the play area too; off every building's pixels; clear (strictly nearer
   than the radius is inside) of the roads (w/2 + 2 m), the buildings (2 m), the stream beds and the
-  rail, its loops and sidings included (6 m, its tunnels not); and not where the land cover draws a
-  water area (river, lake or sea), sand or a piste, whose masks reach past their outlines on the
-  2 m pixels, so no tree stands at their edges either (`trees.test.ts`). The pistes hold the
+  rail, its loops and sidings included (6 m, its tunnels not); and not in a water area (river, lake
+  or sea), sand or a piste, whatever the land cover draws over it (a river polygon's gravel is still
+  its water), whose masks reach past their outlines on the 2 m pixels, so no tree stands at their
+  edges either (`trees.test.ts`). The pistes hold the
   corridor cut under every lift (`lifts.ts`, the user's decision of 11 December 2026), whose pylons
   the surface model reads as crowns. Fields, residential land, gravel and rock no longer keep trees
   out: where the canopy stands there, so do they. Beyond the play area
@@ -5288,8 +5290,8 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   the trees against the canopy the map's frame reads (the pinned
   canopy, from `data/raw`, on Lunigiana's frame, the flat one on the land cover the map draws
   elsewhere), reading the built map and the rules' numbers and never the scatter. Every tree stands
-  on a canopy its kind may stand on (a wood's tree on 3 m or more, in a drawn grove over 8 m; an
-  olive in a drawn grove on 1.5–8 m) and clear of what the map holds (the box's metre, the roads,
+  on a canopy its kind may stand on (a wood's tree on 3 m or more, in a drawn grove 8 m or more;
+  an olive in a drawn grove on 1.5 m to under 8 m) and clear of what the map holds (the box's metre, the roads,
   buildings, stream beds, rail, water areas, sand and pistes), and every treetop of the pinned
   canopy at least 32 m inside the play area (the trees keep off the roads, water and rail beyond it
   too, which the map leaves out) has a tree within 4 m or a higher treetop within 6 m (as high: one
@@ -6101,7 +6103,7 @@ of the flat one, the trees keeping off the roads, water, rail and buildings beyo
 the last treetop cell's tree getting the largest id (its look's seeds below 2³², a cell further
 throwing), and the olive groves' own 7 m lattice (ids from `OLIVE_TREES`, each olive 2, 3 or 4 m
 into its cell, an olive over a wood or a field and none under a park, olives where the canopy is
-1.5–8 m and the wood's trees over 8 m, the same olives as the box grows and across the tiles, the
+1.5 m to under 8 m and the wood's trees from 8 m, the same olives as the box grows and across the tiles, the
 last olive cell's id an int32 and a cell further throwing); `canopy.test.ts` the steps (half metres
 rounded down, 127 m at most), the reader joining a block from the tiles' files (none where a tile
 has no file and no part fetches it, an error naming the file where a part does), a pixel's height as
@@ -6391,7 +6393,7 @@ run.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:
-  where the pinned canopy reads over 8 m the woods' trees stand instead, but where no source
+  where the pinned canopy reads 8 m or more the woods' trees stand instead, but where no source
   measured it (the flat canopy) the map grows olives all the same, in rows, never a grove half
   taken by the wood. Of its vineyards checked, about half the area is still worked; the rest is
   grass, scrub or young wood, and where vines and olives share a polygon (0.6 ha of olives in a

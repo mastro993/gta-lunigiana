@@ -165,6 +165,12 @@ export const fetchCanopy = async (
   for (const { i, j, rect } of tiles) {
     const held = readCanopy(out, i, j),
       terrain = readTile(dtm, i, j)
+    // With no terrain the tile would read as unmeasured, a file of NO_CANOPY the build takes for
+    // a region no source covers.
+    if (terrain === undefined)
+      throw new Error(
+        `${tilePath(dtm, i, j)} is missing: fetch the part's terrain first (pnpm fetch-rt <part>)`,
+      )
     const utm = projected(rect, latLonToUtm32),
       gb = projected(rect, latLonToGaussBoaga)
     // The surface model's windows over the tile's square: the EPSG:7791 box round its corners.
@@ -197,7 +203,6 @@ export const fetchCanopy = async (
         return nearest(rasters, p[0]!, p[1]!)
       },
       (x, y) => {
-        if (terrain === undefined) return Number.NaN
         gb(x, y, p)
         return terrainAt(terrain, p[0]!, p[1]!)
       },

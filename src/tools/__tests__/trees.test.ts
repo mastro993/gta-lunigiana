@@ -288,7 +288,7 @@ test("no stream grows bank trees, and a stream's bed keeps the canopy's trees of
   }
 })
 
-test("the water areas, the sand and the pistes keep the canopy's trees out; fields, gravel and rock no longer do", () => {
+test("the water areas, the sand and the pistes keep the canopy's trees out, whatever is drawn over them; fields, gravel and rock no longer do", () => {
   const box: Rect = [100, 100, 400, 300]
   const grown = (kind: string) =>
     treeScatter(
@@ -309,6 +309,22 @@ test("the water areas, the sand and the pistes keep the canopy's trees out; fiel
   }
   for (const kind of ["farmland", "residential", "pebble", "rock"])
     assert.deepEqual(grown(kind), all, kind)
+  // A river's gravel drawn over its polygon, and rock over a beach's sand: still the water's and
+  // the sand's (regression: the river polygons' gravel took trees).
+  for (const [under, over] of [
+    ["river", "pebble"],
+    ["sand", "rock"],
+  ]) {
+    const east = ring([250, 100, 400, 300])
+    const covered = treeScatter(
+      only({ kind: under!, rings: [east] }, { kind: over!, rings: [east] }),
+      LUCIDO,
+      pinned(() => 10),
+    )(box)
+    assert.ok(covered.ids.length > 0.45 * all.ids.length, `${over} over ${under}`)
+    for (let k = 0; k < covered.ids.length; k++)
+      assert.ok(covered.trees[3 * k]! < 251, `${over} over ${under}: tree ${k} on it`)
+  }
 })
 
 test("on the flat canopy the woods the land cover draws grow the lattice's trees and no treetop; an area drawn over a wood keeps them out", () => {
@@ -447,11 +463,14 @@ test("an olive grove grows olives on a 7 m lattice of their own, numbered from O
     assert.ok(into.get(`${axis}3`)! > into.get(`${axis}2`)! + into.get(`${axis}4`)! - 100)
 })
 
-test("an olive grove over a wood or a field grows olives and the wood's trees none, and an area drawn over a grove keeps the olives out", () => {
+test("an olive grove over a wood or a field grows olives and the wood's trees none, and an area drawn over a grove, or sand under it, keeps the olives out", () => {
   const box: Rect = [100, 100, 400, 300]
   const all = grove(box)
-  // A beach's sand under the whole grove changes nothing: the grove draws over it.
-  assert.deepEqual(grove(box, [{ kind: "sand", rings: [ring(box)] }]), all)
+  // A beach's sand under the grove's east half keeps the olives off it, though the grove draws
+  // over it: no tree stands on the sand.
+  const sand = grove(box, [{ kind: "sand", rings: [ring([250, 100, 400, 300])] }])
+  assert.ok(sand.ids.length > 0.45 * all.ids.length && sand.ids.length < 0.55 * all.ids.length)
+  for (let k = 0; k < sand.ids.length; k++) assert.ok(sand.trees[3 * k]! < 251, `olive ${k}`)
   // OSM's forest under the grove's west third and a field under its middle, as the grove draws
   // over them; a park over its east third.
   const over = grove(box, [
@@ -469,7 +488,7 @@ test("an olive grove over a wood or a field grows olives and the wood's trees no
   assert.ok(xs.filter((x) => x < 200).length > 0.3 * all.ids.length, "in the wood's third")
 })
 
-test("in a grove an olive stands where the canopy is 1.5 to 8 m, none under, and over 8 m the woods have taken it back", () => {
+test("in a grove an olive stands where the canopy is 1.5 m to under 8 m, none under, and from 8 m the woods have taken it back", () => {
   const box: Rect = [100, 100, 400, 300]
   const [x0, y0, x1, y1] = box
   const grown = (m: number) =>
@@ -482,8 +501,8 @@ test("in a grove an olive stands where the canopy is 1.5 to 8 m, none under, and
     )
   const flat = byKind(grove(box))
   assert.deepEqual(grown(1), { lattice: [], tops: [], olives: [] })
-  for (const m of [1.5, 4, 8]) assert.deepEqual(grown(m), flat, `${m} m`)
-  const taken = grown(8.5)
+  for (const m of [1.5, 4, 7.5]) assert.deepEqual(grown(m), flat, `${m} m`)
+  const taken = grown(8)
   assert.equal(taken.olives.length, 0)
   assert.ok(taken.lattice.length > 1000, `${taken.lattice.length} wood's trees`)
 })

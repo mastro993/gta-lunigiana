@@ -27,7 +27,10 @@ const STEP = Math.sqrt(TREE_AREA)
 export const TREE_MIN = steps(3)
 /** The least canopy an olive stands in (1.5 m): an olive's crown. */
 export const OLIVE_MIN = steps(1.5)
-/** The canopy over which the woods have taken an olive grove back (8 m): a wood's trees stand there, not olives. */
+/**
+ * The canopy from which the woods have taken an olive grove back (8 m): a wood's trees stand there,
+ * not olives. "8 m or more", not "over 8 m": the canopy's half-metre steps hold 8.0–8.49 m alike.
+ */
 export const TAKEN_BACK = steps(8)
 /** The flat canopy of a wood and of an olive grove (12 m, 4 m: design values). */
 const FLAT_WOOD = steps(12),
@@ -105,29 +108,27 @@ const treetopId = (ci: number, cj: number): number => {
   return TREETOPS + (cj + TREETOP_SPAN) * 2 * TREETOP_SPAN + ci + TREETOP_SPAN
 }
 
-/** What the land cover draws at a pixel, as the trees read it. */
+/** What the land cover draws at a pixel, as the flat canopy and the olives read it. */
 const OTHER = 0,
   WOOD = 1,
-  GROVE = 2,
-  BARE = 3
+  GROVE = 2
 /**
- * Each kind's class by its place in the fill (`fillRank` + 1, 0 where no area lies): the woods, the
- * olive groves, and the ground no tree stands on: the water areas, the sand and the pistes, among
- * them the corridor cut under every lift (`lifts.ts`, the user's decision of 11 December 2026, where
- * the surface model reads a pylon as a crown). Any other kind draws neither trees nor their absence.
+ * Each kind's class by its place in the fill (`fillRank` + 1, 0 where no area lies): the woods and
+ * the olive groves; any other kind draws neither.
  */
 const classOfRank = (() => {
   const of = new Uint8Array(256)
   for (const kind of AREA_KINDS)
-    of[fillRank(kind) + 1] = isWood(kind)
-      ? WOOD
-      : kind === "olive"
-        ? GROVE
-        : isWaterArea(kind) || kind === "sand" || kind === "piste"
-          ? BARE
-          : OTHER
+    of[fillRank(kind) + 1] = isWood(kind) ? WOOD : kind === "olive" ? GROVE : OTHER
   return of
 })()
+
+/**
+ * Whether no tree stands in an area of `kind`, whatever the land cover draws over it: the water
+ * areas, the sand and the pistes, among them the corridor cut under every lift (`lifts.ts`, the
+ * user's decision of 11 December 2026, where the surface model reads a pylon as a crown).
+ */
+const isBare = (kind: string): boolean => isWaterArea(kind) || kind === "sand" || kind === "piste"
 
 /** Points in buckets of `cell` m over the box from (x0, y0), `cols` × `rows` buckets: each found again by `within`. */
 const pointBuckets = (x0: number, y0: number, cols: number, rows: number, cell: number) => {
@@ -169,9 +170,9 @@ const pointBuckets = (x0: number, y0: number, cols: number, rows: number, cell: 
 /**
  * The scatter of `features` on `ground`'s lattices over `canopy`. `(window)` gives the trees whose
  * rounded point lies in the window [x0, y0, x1, y1) (whole metres) in id order (`TreeList`): the
- * lattice's, where the canopy is TREE_MIN or more (in an olive grove, more than TAKEN_BACK); the
+ * lattice's, where the canopy is TREE_MIN or more (in an olive grove, TAKEN_BACK or more); the
  * treetops' (`treeScatter`'s second pass); then the olives, in a grove where the canopy is OLIVE_MIN
- * to TAKEN_BACK. Each stands clear of the buildings (2 m), roads (w/2 + 2 m), stream beds and the
+ * or more and under TAKEN_BACK. Each stands clear of the buildings (2 m), roads (w/2 + 2 m), stream beds and the
  * rail (6 m), off the water areas, the sand and the pistes, 1 m inside the built terrain. A treetop is a
  * pixel of the pinned canopy, TREE_MIN or more, where a tree may stand, that none of its eight
  * neighbours tops (a tie goes to the pixel first in id order, south to north, then west to east); a
@@ -196,7 +197,7 @@ export const treeScatter = (
     for (const w of water) keepOut.addLine(w.pts, w.bed, null)
     for (const r of rail) if (r.tunnel !== true) keepOut.addLine(r.pts, 6, null)
   }
-  /** Each polygon's rings and box, and its rank in the land cover's fill + 1 (0 for a building). */
+  /** Each polygon's rings and box, and its rank in the land cover's fill + 1 (0 for a building or the bare ground). */
   const boxed = (rings: ReadonlyArray<ReadonlyArray<number>>, rank: number) => {
     const box = [Infinity, Infinity, -Infinity, -Infinity]
     for (const ring of rings) {
@@ -212,9 +213,11 @@ export const treeScatter = (
   const areas = features.areas
     .filter((a) => fillRank(a.kind) > 0)
     .map((a) => boxed(a.rings, fillRank(a.kind) + 1))
+  // The buildings and the bare ground, each a mask of its own.
   const buildings = keptOff.flatMap((k) =>
-    k.buildings.map((b) => boxed([b.outer, ...(b.holes ?? [])], 0)),
-  )
+      k.buildings.map((b) => boxed([b.outer, ...(b.holes ?? [])], 0)),
+    ),
+    bareAreas = features.areas.filter((a) => isBare(a.kind)).map((a) => boxed(a.rings, 0))
   return ([x0, y0, x1, y1]) => {
     // The pixels of the window and MARGIN round it, on the anchor's 2 m lattice.
     const c0 = Math.floor((x0 - MARGIN - ax) / PIXEL),
@@ -233,9 +236,10 @@ export const treeScatter = (
     const meets = (box: ReadonlyArray<number>) =>
       box[0]! <= ex1 && box[2]! >= ex0 && box[1]! <= ey1 && box[3]! >= ey0
     // The land cover's class at each pixel: the area drawn last over it (even-odd within each
-    // polygon, as fillPolygon visits a pixel once per polygon); and the buildings.
+    // polygon, as fillPolygon visits a pixel once per polygon); the buildings; the bare ground.
     const rank = new Uint8Array(cols * rows),
-      built = new Uint8Array(cols * rows)
+      built = new Uint8Array(cols * rows),
+      bare = new Uint8Array(cols * rows)
     for (const a of areas)
       if (meets(a.box))
         fillPolygon(a.rings, ax, ay, PIXEL, block, (k) => {
@@ -243,6 +247,8 @@ export const treeScatter = (
         })
     for (const b of buildings)
       if (meets(b.box)) fillPolygon(b.rings, ax, ay, PIXEL, block, (k) => (built[k] = 1))
+    for (const b of bareAreas)
+      if (meets(b.box)) fillPolygon(b.rings, ax, ay, PIXEL, block, (k) => (bare[k] = 1))
     const drawn = rank.map((r) => classOfRank[r]!)
     // The canopy, pinned or flat, and which pixels a source measured.
     const pinned = canopy(block),
@@ -258,11 +264,11 @@ export const treeScatter = (
       y >= minY + 1 &&
       y <= maxY - 1 &&
       built[k] === 0 &&
-      drawn[k] !== BARE &&
+      bare[k] === 0 &&
       !keepOut.covers(x, y)
-    /** Whether pixel k's canopy holds a wood's tree: TREE_MIN or more, and over TAKEN_BACK in a grove. */
+    /** Whether pixel k's canopy holds a wood's tree: TREE_MIN or more, and TAKEN_BACK or more in a grove. */
     const woody = (k: number) =>
-      height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! > TAKEN_BACK)
+      height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! >= TAKEN_BACK)
     const mine = (tx: number, ty: number) => tx >= x0 && tx < x1 && ty >= y0 && ty < y1
     // Rounded to the metre, two jittered points can land on one spot: keep the first (a bit per
     // metre of the window).
@@ -371,7 +377,7 @@ export const treeScatter = (
         if (
           drawn[k] === GROVE &&
           height[k]! >= OLIVE_MIN &&
-          height[k]! <= TAKEN_BACK &&
+          height[k]! < TAKEN_BACK &&
           may(tx, ty, k) &&
           take(tx, ty)
         ) {
