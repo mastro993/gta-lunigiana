@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { clipRing, hash01, type P, r1, type V } from "../geometry.ts"
+import { ringsDistance } from "../../sim/map/outline.ts"
+import { hash01, pointInRing, r1, type V } from "../geometry.ts"
 import {
   OUTLINE,
   clipBeyond,
@@ -13,7 +14,15 @@ import {
   outlineEdgeAt,
   outlineOf,
 } from "../play-area.ts"
-import { PARTS, type Part, partOf, type Rect, rectRing, regionFromArgs } from "../region.ts"
+import {
+  inRects,
+  PARTS,
+  type Part,
+  partOf,
+  type Rect,
+  rectRing,
+  regionFromArgs,
+} from "../region.ts"
 
 /** A part of `rects`, with `mask` when given. */
 const part = (rects: ReadonlyArray<Rect>, mask?: ReadonlyArray<number>): Part => ({
@@ -27,18 +36,7 @@ const part = (rects: ReadonlyArray<Rect>, mask?: ReadonlyArray<number>): Part =>
 const L = [part([[0, 0, 200, 100]]), part([[0, 100, 100, 300]])]
 const L_RING = [0, 0, 200, 0, 200, 100, 100, 100, 100, 300, 0, 300]
 
-/** Lucido's rectangle, the region's first part, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks, Pontremoli's rectangle and the coast's, the Cisa's and Zeri's masks, the parts round it. */
-const LUCIDO = partOf("lucido"),
-  FIVIZZANO = partOf("fivizzano"),
-  FOSDINOVO = partOf("fosdinovo"),
-  AULLA = partOf("aulla"),
-  SARZANA = partOf("sarzana"),
-  BAGNONE = partOf("bagnone"),
-  COMANO = partOf("comano"),
-  PONTREMOLI = partOf("pontremoli"),
-  COAST = partOf("coast"),
-  CISA = partOf("cisa"),
-  ZERI = partOf("zeri")
+const LUCIDO = partOf("lucido")
 const [LX0, LY0, LX1, LY1] = LUCIDO.rects[0]!
 
 /** A flat ring's area, positive counter-clockwise. */
@@ -49,51 +47,70 @@ const areaOf = (ring: ReadonlyArray<number>) => {
   return a / 2
 }
 
+/**
+ * Points every 10 m along each side of a flat ring, a metre clear of its corners (where the 0.1 m
+ * lattice rounds a crossing), each with the unit normal to its right.
+ */
+const along = (ring: ReadonlyArray<number>) => {
+  const points: Array<{ x: number; y: number; nx: number; ny: number }> = []
+  for (let i = 0, n = ring.length; i < n; i += 2) {
+    const ax = ring[i]!,
+      ay = ring[i + 1]!,
+      dx = ring[(i + 2) % n]! - ax,
+      dy = ring[(i + 3) % n]! - ay,
+      length = Math.hypot(dx, dy)
+    for (let t = 1; t <= length - 1; t += 10)
+      points.push({
+        x: ax + (dx * t) / length,
+        y: ay + (dy * t) / length,
+        nx: dy / length,
+        ny: -dx / length,
+      })
+  }
+  return points
+}
+
 test("one rectangle's outline runs S, E, N, W from its south-west corner: lucido's is its rectangle", () => {
   assert.deepEqual(outlineOf([LUCIDO]), [[LX0, LY0, LX1, LY0, LX1, LY1, LX0, LY1]])
 })
 
-test("the region's outline is one ring round lucido's rectangle, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks, Pontremoli's rectangle and the coast's, the Cisa's and Zeri's masks, from the coast's south-west corner", () => {
+test("the region's outline is one counter-clockwise ring round every part, from its lowest (y, x) vertex: ground is in play where some part's mask (or rectangles) holds it", () => {
   assert.deepEqual(OUTLINE, outlineOf(PARTS))
   assert.equal(OUTLINE.length, 1)
   const ring = OUTLINE[0]!
-  // The coast's south edge, y −15000, from its south-west corner to where its mask turns north-east
-  // up the Parmignola's perpendicular (−10314.5, −15000), the lowest and westernmost vertex of all.
-  const [cx0, cy0] = COAST.rects[0]!
-  assert.deepEqual(ring.slice(0, 4), [cx0, cy0, -10314.5, cy0])
-  // The parts meet along their seams alone but for two overlaps, counted in both: the coast's
-  // rectangle over Sarzana's, x −15000…−11500 by y −8500…−6100 (3.5 × 2.4 km, both masks hold it
-  // whole), and Pontremoli's rectangle over Aulla's mask at y 11900…13000 (9.46 km²). The union's
-  // area is theirs summed less both: within 2 m², as the outline puts the points where Aulla's mask
-  // crosses y 11900 on 0.1 m and the clip does not (1.05 m² between them). The Cisa's mask
-  // (130.38 km²) meets Pontremoli's rectangle along y 26000 and overlaps no other part (measured:
-  // 0 m² against each of the eight before the coast's, which lies 32 km south of it), and adds its
-  // whole area to the union. Zeri's mask (96.72 km²) meets Pontremoli's rectangle along x −24700
-  // and the Cisa's mask along y 26000 and x −28800, and adds its whole area too: the 9.02 km² of
-  // Zeri's rectangle in the Cisa's corner are the Cisa's, not in Zeri's mask (the sum of all eleven
-  // less the two overlaps is 1,206,005,357.74 m², the ring's 1,206,005,356.69).
-  const pairs: Array<P> = []
-  for (let i = 0; i < AULLA.mask!.length; i += 2) pairs.push([AULLA.mask![i]!, AULLA.mask![i + 1]!])
-  const overlap = clipRing(pairs, PONTREMOLI.rects[0]!).flat()
-  assert.ok(areaOf(overlap) > 9e6, "Aulla's mask and Pontremoli's rectangle overlap")
-  assert.ok(
-    Math.abs(
-      areaOf(ring) -
-        areaOf(rectRing(LUCIDO.rects[0]!)) -
-        areaOf(FIVIZZANO.mask!) -
-        areaOf(FOSDINOVO.mask!) -
-        areaOf(AULLA.mask!) -
-        areaOf(SARZANA.mask!) -
-        areaOf(BAGNONE.mask!) -
-        areaOf(COMANO.mask!) -
-        areaOf(rectRing(PONTREMOLI.rects[0]!)) -
-        areaOf(COAST.mask!) -
-        areaOf(CISA.mask!) -
-        areaOf(ZERI.mask!) +
-        areaOf(overlap) +
-        3500 * 2400,
-    ) < 2,
-  )
+  assert.ok(areaOf(ring) > 0, "counter-clockwise")
+  for (let k = 2; k < ring.length; k += 2)
+    assert.ok(ring[k + 1]! > ring[1]! || (ring[k + 1] === ring[1] && ring[k]! > ring[0]!), `${k}`)
+  const held = (x: number, y: number) =>
+    PARTS.some((p) => inRects(p.rects, x, y) && (p.mask === undefined || pointInRing(x, y, p.mask)))
+  // The outline is the boundary of the parts' union, exact at the seams. Every point along it has
+  // ground in play half a metre to its left (rings run with the inside on their left) and none to
+  // its right, so it cuts no slit into the union along a seam. Every point along a part's side is on
+  // it or has ground in play 0.1 m to both sides, so it leaves out no sliver of a part: 0.1 m, as a
+  // part's side meets another's at an acute corner (Fivizzano's north side and Comano's mask at
+  // x 8939.6, 16° apart), where the ground between them is thinner than half a metre.
+  for (const r of OUTLINE)
+    for (const { x, y, nx, ny } of along(r))
+      assert.ok(held(x - nx / 2, y - ny / 2) && !held(x + nx / 2, y + ny / 2), `(${x}, ${y})`)
+  for (const p of PARTS)
+    for (const side of p.mask === undefined ? p.rects.map(rectRing) : [p.mask])
+      for (const { x, y, nx, ny } of along(side))
+        assert.ok(
+          (held(x - nx / 10, y - ny / 10) && held(x + nx / 10, y + ny / 10)) ||
+            ringsDistance(OUTLINE, x, y) < 0.2,
+          `${p.key} (${x}, ${y})`,
+        )
+  const { minX, minY, maxX, maxY } = regionFromArgs([]).bounds
+  let inside = 0,
+    outside = 0
+  for (let y = minY + 37.3; y < maxY; y += 300)
+    for (let x = minX + 53.1; x < maxX; x += 300) {
+      const play = inPlay(x, y)
+      if (play !== held(x, y)) assert.ok(ringsDistance(OUTLINE, x, y) < 1, `(${x}, ${y})`)
+      if (play) inside++
+      else outside++
+    }
+  assert.ok(inside > 1000 && outside > 0, `${inside} in play, ${outside} out`)
 })
 
 test("the outline of an L of two rectangles leaves out their seam", () => {

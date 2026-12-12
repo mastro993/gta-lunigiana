@@ -7,23 +7,13 @@ import { setTimeout as sleep } from "node:timers/promises"
 const HEADERS = { "User-Agent": "gta-lunigiana map build" }
 
 /**
- * `fetch` with HEADERS, tried up to `tries` times, 2, 4, 8… s apart, on a network error (a try
- * longer than `timeoutMs` included), 429 or a 5xx; any other answer (a 404, the OSM API's 400 for
- * too many nodes) comes back as it is.
+ * `fetch` with HEADERS, tried up to `tries` times, 2, 4, 8… s apart, on a network error, 429 or a
+ * 5xx; any other answer (a 404, the OSM API's 400 for too many nodes) comes back as it is.
  */
-export const request = async (
-  url: string,
-  method = "GET",
-  tries = 5,
-  timeoutMs?: number,
-): Promise<Response> => {
+export const request = async (url: string, method = "GET", tries = 5): Promise<Response> => {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, {
-        method,
-        headers: HEADERS,
-        ...(timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
-      })
+      const res = await fetch(url, { method, headers: HEADERS })
       if ((res.status !== 429 && res.status < 500) || attempt >= tries) return res
       await res.body?.cancel()
     } catch (error) {
@@ -58,53 +48,6 @@ export const head = async (url: string): Promise<Head> => {
   const res = await request(url, "HEAD")
   const bytes = res.headers.get("content-length")
   return { status: res.status, ...(bytes === null ? {} : { bytes: Number(bytes) }) }
-}
-
-/** Overpass instances, best first: the kumi.systems mirror (the main one is often overloaded), then the main one. */
-const OVERPASS = [
-  "https://overpass.kumi.systems/api/interpreter",
-  "https://overpass-api.de/api/interpreter",
-] as const
-/**
- * How long an Overpass instance gets, ms, before the next is asked: the [timeout:180] every query
- * of the map tools sets (`coverage`, `footprint-check`) and room to send the answer.
- */
-const OVERPASS_WAIT = 240_000
-
-/**
- * The answer to an Overpass `query` (XML or JSON, as it asks) from the first of `bases` (instances,
- * best first) that gives a complete one: a network error, a non-2xx answer, a 200 with a remark
- * (a server timeout or out of memory, the result partial) and a 200 with an HTML error page (a
- * broken instance) move on to the next. Throws with the last
- * instance's reason.
- */
-export const overpass = async (
-  query: string,
-  bases: ReadonlyArray<string> = OVERPASS,
-): Promise<string> => {
-  let why = ""
-  for (const base of bases) {
-    try {
-      const res = await request(
-        `${base}?data=${encodeURIComponent(query)}`,
-        "GET",
-        1,
-        OVERPASS_WAIT,
-      )
-      const text = await res.text()
-      // An instance whose database is down answers 200 with an HTML page (OSM3S Response), which is
-      // neither OSM XML nor JSON.
-      const page = /<html[\s>]/i.test(text.slice(0, 1000))
-      // XML puts the remark in its own element, JSON as a top-level key (2 spaces in; tags sit deeper).
-      if (res.ok && !page && !text.includes("<remark>") && !/\n {2}"remark"\s*:/.test(text))
-        return text
-      why = res.ok ? (page ? "an error page" : "an incomplete answer") : `HTTP ${res.status}`
-    } catch (error) {
-      why = String(error)
-    }
-    console.log(`${base}: ${why}`)
-  }
-  throw new Error(`Overpass: ${why}`)
 }
 
 /** `fn` over `items`, at most `limit` at a time (to spare the servers), results in item order. */

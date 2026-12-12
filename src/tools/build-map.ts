@@ -10,8 +10,11 @@
 // The phases (docs/map.md, "Pipeline") run one after another, each a function whose intermediates
 // go out of scope when it returns: the sources (build-sources.ts), the terrain (build-terrain.ts),
 // the railway, walls, trees, graph and spawns on it (build-world.ts), then the map put together,
-// cut into tiles, baked and written (build-output.ts), and the full map's overview painted from
-// its vectors into `<file>/overview.png` beside the tiles (overview.ts).
+// cut into tiles, baked and written (build-output.ts), the full map's overview painted from its
+// vectors into `<file>/overview.png` beside the tiles (overview.ts), and last the map stamp,
+// `<file>/stamp.json`: the commit the build started on, whether its map inputs had uncommitted
+// changes at its start or end or a commit made between them moved one, and the build hash
+// (map-stamp.ts).
 import { join } from "node:path"
 import { setFlagsFromString } from "node:v8"
 
@@ -20,6 +23,7 @@ import { readSources } from "./build-sources.ts"
 import { finishTerrain, profileTerrain } from "./build-terrain.ts"
 import { buildWorld } from "./build-world.ts"
 import { collect } from "./collect.ts"
+import { stampAcross, stampNow, writeStamp } from "./map-stamp.ts"
 import { writeOverview } from "./overview.ts"
 import { printRail, railSummary } from "./rail-report.ts"
 import { mapDir, REGION } from "./region.ts"
@@ -39,6 +43,7 @@ if (REGION.ownTerrain && !REGION.ownOsm)
 // generation, 134 MB resident at its default) and, for macOS, `MallocLargeCache=0` (its allocator
 // keeps the last 64 or so freed blocks of a megabyte or more resident): 0.5 GB of the peak (docs/map.md).
 setFlagsFromString("--heap-growing-percent=20")
+const start = stampNow(ROOT)
 const t0 = performance.now()
 // Each stage's end: seconds from the start and the process's resident memory then, and a full
 // collection (`collect`): the stage's arrays go back to the system before the next stage's stand
@@ -140,6 +145,7 @@ const overviewBytes = writeOverview(
   overview.bounds,
 )
 lap("overview")
+writeStamp(join(dir, REGION.file), { ...stampAcross(ROOT, start, stampNow(ROOT)), hash: map.hash })
 
 printRail(report.rail, report.platforms)
 

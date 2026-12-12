@@ -82,7 +82,7 @@ export interface Crushed {
 }
 
 /** A secondary contact: when (s), how hard (power re the main block) and how long (s). */
-export interface SubHit {
+interface SubHit {
   readonly at: number
   readonly level: number
   readonly length: number

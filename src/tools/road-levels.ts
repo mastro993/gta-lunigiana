@@ -125,7 +125,7 @@ const nearest = (
  * the carriageway too: bound where the centrelines cross alone, a track under the A15's bridge
  * 136455101 kept 5.5 m there and 5.23 m under the deck's edge, 5 m along it.
  */
-export const across = (
+const across = (
   l: Linear,
   s: number,
   other: { readonly pts: ReadonlyArray<V>; readonly w: number },

@@ -35,7 +35,7 @@ test("every tile each map's global file lists has a file at its tile URL, in the
       const url = map.tileUrl(tileKey(i, j))
       assert.ok(url.pathname.endsWith(`/${name}/${tileKey(i, j)}.bin`), url.pathname)
       assert.ok(existsSync(url), `${map.id}: ${url.pathname}`)
-      // Issue #3's scale checks (#18, #21–#23): a tile download stays small.
+      // The tile's scale limit in docs/standards/map.md (#18, #21–#23): a tile download stays small.
       assert.ok(
         statSync(url).size <= 700_000,
         `${map.id}: ${url.pathname} is ${statSync(url).size} B`,
