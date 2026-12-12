@@ -346,7 +346,7 @@ const crossingsOf = (rings: Rings, ax: number, ay: number, dx: number, dy: numbe
 }
 
 /** A piece of a clipped line, and how far along the whole line it starts, m. */
-export interface Piece {
+interface Piece {
   readonly pts: Array<V>
   readonly from: number
 }
@@ -438,10 +438,8 @@ export const clipToPlay = (pts: ReadonlyArray<V>): Array<Array<V>> => clipLineTo
 const BOX_RING = rectRing(TERRAIN_BOX)
 
 /**
- * The pieces of polyline `pts` beyond the play area but in the built terrain's box, each with
- * where it starts along `pts`: what of a line the map leaves out, where the trees still grow.
+ * The pieces of polyline `pts` beyond the play area but in the built terrain's box: what of a line
+ * the map leaves out, where the trees still grow.
  */
-export const clipBeyond = (pts: ReadonlyArray<V>): Array<Piece> =>
-  clipPieces(OUTLINE, pts, true).flatMap((out) =>
-    clipPieces([BOX_RING], out.pts).map((p) => ({ pts: p.pts, from: out.from + p.from })),
-  )
+export const clipBeyond = (pts: ReadonlyArray<V>): Array<Array<V>> =>
+  clipPieces(OUTLINE, pts, true).flatMap((out) => clipLineTo([BOX_RING], out.pts))

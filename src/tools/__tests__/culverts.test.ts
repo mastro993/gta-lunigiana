@@ -27,7 +27,7 @@ test("extractCulverts: the culverts extractWater drops under ground 10 m over th
     const way = Math.round(y / 10)
     return way === 3 ? 0 : x > 25 ? (way === 4 ? 9 : 20) : 0
   }
-  const culverts = extractCulverts(osm, ground, open, [(pts) => [{ pts: [...pts], from: 0 }]])
+  const culverts = extractCulverts(osm, ground, open, [(pts) => [[...pts]]])
   assert.deepEqual(
     culverts.map((c) => [c.id, c.kind]),
     [[1, "stream"]],

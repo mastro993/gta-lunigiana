@@ -24,7 +24,7 @@ import {
   type V,
 } from "./geometry.ts"
 import { assembleRings, type Osm, type Tags } from "./osm.ts"
-import { clipPieces, OUTLINE, type Piece } from "./play-area.ts"
+import { clipPieces, clipToPlay } from "./play-area.ts"
 import { type Beach, ucsAreas } from "./ucs.ts"
 
 /** A pier's deck stands this high over the water under it (the sea's 0 m, a lake's level, a river's surface), m. */
@@ -180,8 +180,8 @@ const buffered = (pts: ReadonlyArray<P>, half: number): Array<P> => {
 }
 
 /** How the shore's lines are cut: to the play area, as features.ts cuts the roads and barriers. */
-type Clip = (pts: ReadonlyArray<V>) => Array<Piece>
-const toPlay: Clip = (pts) => clipPieces(OUTLINE, pts)
+type Clip = (pts: ReadonlyArray<V>) => Array<Array<V>>
+const toPlay: Clip = clipToPlay
 
 /** Whether a way or a relation is a beach: OSM's `natural=beach`, `sand` or `dune`. */
 const isBeach = (t: Tags) => t.natural === "beach" || t.natural === "sand" || t.natural === "dune"
@@ -215,7 +215,7 @@ export const extractShore = (
     .flatMap((w) => {
       const t = w.tags,
         width = Number.parseFloat(t.width ?? "")
-      return clip(lineVertices(osm, w.nds)).map(({ pts }): RoadF => ({
+      return clip(lineVertices(osm, w.nds)).map((pts): RoadF => ({
         id: +w.id,
         cls: "path",
         ...(t.name ? { name: t.name } : {}),
@@ -255,7 +255,7 @@ export const extractShore = (
     piers,
     barriers: breakwaters.flatMap(({ area }) =>
       area.rings.flatMap((ring) =>
-        clip(closedLine(ring)).map(({ pts }) => ({ kind: "breakwater", pts: flatLine(pts) })),
+        clip(closedLine(ring)).map((pts) => ({ kind: "breakwater", pts: flatLine(pts) })),
       ),
     ),
   }
