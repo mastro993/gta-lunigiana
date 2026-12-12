@@ -1,5 +1,4 @@
-// Which tile holds a point, as the cut (tile-map.ts) and the upgrader of an older build (map-upgrade.ts)
-// both place the walls, trees, farms and lamps: the tile that holds it, or in an unlisted one (an L's
+// Which tile holds a point, as the cut (tile-map.ts) places the walls, trees, farms and lamps: the tile that holds it, or in an unlisted one (an L's
 // notch) the listed tile round it nearest the point, the first in key order on a tie. A pure function
 // of the map's bounds, its tiles and its cell, so no closure here keeps the dense layers alive.
 import { TILE, tileRange, tilesRound } from "../sim/map/kinds.ts"

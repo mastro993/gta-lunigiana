@@ -34,7 +34,7 @@ import {
  * The JSON line that opens the global file: `MonzoneMap` with its bulk arrays and tables left to
  * the sections after it (the coarse grid's heights and cover, the graph, the lanes and the parked spots), and how many of each those sections hold in their place.
  */
-export interface MonzoneMapJson extends Omit<MonzoneMap, "coarse" | "graph" | "lanes" | "spawns"> {
+interface MonzoneMapJson extends Omit<MonzoneMap, "coarse" | "graph" | "lanes" | "spawns"> {
   readonly coarse: Omit<Coarse, "heights" | "cover">
   /** How many values each of the graph's arrays holds. */
   readonly graph: Readonly<Record<keyof MonzoneMap["graph"], number>>
@@ -98,7 +98,7 @@ const byteSection = (
   decode: (values) => values,
 })
 
-/** The global file's sections, in file order (docs/map.md, "The global file"); the upgrader of version 7 (src/tools/map-upgrade.ts) reads them too. */
+/** The global file's sections, in file order (docs/map.md, "The global file"); the upgrader of version 8 (src/tools/map-upgrade.ts) reads them too. */
 export const GLOBAL_LAYOUT = {
   /** The coarse grid's nodes, decimetres, each row delta-coded from its first node, then from the node to the south. */
   heights: {

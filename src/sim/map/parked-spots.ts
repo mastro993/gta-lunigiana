@@ -1,7 +1,7 @@
 /**
  * What the parked spots' `level` bits mean and which two spots are the Carabinieri's: pure
- * functions of the spots, so the build's parked bake (`bakeParked`, src/sim/parking.ts), the game
- * and the upgrader of an older build's map (src/tools/map-upgrade.ts) all choose alike.
+ * functions of the spots, so the build's parked bake (`bakeParked`, src/sim/parking.ts) and the game
+ * choose alike.
  *
  * @module map/parked-spots
  */
