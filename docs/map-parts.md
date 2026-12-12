@@ -200,7 +200,9 @@ relation that lacks a member way or one of its nodes.
   "Press any key"), the MB downloaded and the longest task before it, the frame rate, the p95, p99
   and slowest frame and the JS heap after a forced GC, failing (exit 1, after the report) when one
   breaks its profile's budget ([Start-up budgets](architecture.md#start-up-budgets)), with
-  `--at x,y` (dev builds) standing at that point once its tiles are in memory. Every mode fails,
+  `--at x,y` (dev builds) standing at that point once its tiles are in memory, reporting the
+  traffic standing at the end (`gta.traffic`), and with `--traffic N` first waiting until N traffic
+  vehicles stand there (60 s at most). Every mode fails,
   exit 1 with no report, once the game stops: at once when the page logs "game stopped" (`haltOf`:
   the game's loop catches what a frame throws, so no exception reaches the CDP), else at the end
   when the Stopped card is up (`STOPPED_SCRIPT`: a tile that will never come logs nothing), the
@@ -208,7 +210,8 @@ relation that lacks a member way or one of its nodes.
   a clean run over part of its route. `--date YYYY-MM-DD` (both) starts the game on that day, the
   page's clock moved there before it loads, so its snow line and its woods' leaves are that day's
   ([weather.md](weather.md#the-seasons-snow-line)), and on a dev build stops the clock at noon under
-  a clear sky, settled. `shots` pins each spot twice: first on the coarse grid's height where its
+  a clear sky, settled; `--time HH:MM` (both) stops it at that Rome time instead, with or without
+  `--date` (a working day's 08:00, for the traffic). `shots` pins each spot twice: first on the coarse grid's height where its
   tile is not in memory (`gta.heightAt` falls back to it), then, 2 s later, once the view's tiles
   have streamed in, on the exact ground. A dev build's heap reads about 30 MB over a production
   build's, so a heap check standing in a town runs on a production build with `gta` turned on in a

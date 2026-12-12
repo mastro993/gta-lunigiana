@@ -74,6 +74,7 @@ import {
   setup,
   SkyView,
   STEP,
+  TrafficView,
   TrainView,
   update,
 } from "./sim/index.ts"
@@ -443,6 +444,8 @@ if (import.meta.env.DEV) {
       skyLook: () => skyHost.look,
       // The railway as the debug menu's Trains area shows it; `gta.trains.call()` calls the trains.
       trains: Object.assign(() => railway.now(), railway),
+      // The traffic, each vehicle's model and place: the playtest bot counts it.
+      traffic: () => runtime.inspect(TrafficView),
     },
   })
   const mountDebug = async () => {
