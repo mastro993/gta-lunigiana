@@ -17,6 +17,7 @@ import {
   RURAL,
   RURAL_REACH,
 } from "../population/farms.ts"
+import { farmAnimalsOut } from "../population/outings.ts"
 import { offTrack } from "../rail/bodies.ts"
 import { laneOf, lanePoint, roadOf, walkSide } from "../route.ts"
 import {
@@ -25,6 +26,7 @@ import {
   Follows,
   Footing,
   Game,
+  GameClock,
   Motion,
   Player,
   Pose,
@@ -35,6 +37,7 @@ import {
   STEP,
   Time,
 } from "../schema.ts"
+import { romeDay } from "../sky/calendar.ts"
 import { animal } from "../spawning.ts"
 import { VIEW_REACH } from "../view.ts"
 import { FILL_NEAR } from "./populate.ts"
@@ -50,6 +53,7 @@ const PERIOD = Clock.duration(STEP, 0.5)
  * - cows, in rural parts only: `perFarm` of the rural farms, in herds of `herd` (TUNED); they go farther before they are
  *   despawned, since a herd grazes up to `FAUNA.cow.home` m from where it was put;
  * - pigs, in rural parts only: `perPen` of the rural sheds, barns and farmyards, `litter` at a pen (TUNED).
+ * Cows and pigs are out only in the farms' hours (`farmAnimalsOut`); cats and dogs at any hour.
  */
 export const ANIMALS = {
   cat: { perResident: 0.02, reach: 140, max: 5, despawn: 140 },
@@ -69,9 +73,9 @@ const TRIES = 8
 /** `seconds` as whole steps. */
 const stepsOf = (seconds: number): number => Math.round(seconds * STEP.hz)
 const cap = (n: number, max: number) => Math.min(max, Math.round(n))
-/** How many of each kind the player at `at` should have about: the shares of `ANIMALS`, as `PopulateAnimals` keeps them. */
-const wanted = (at: Vec2.Vec2): Record<Species, number> => {
-  const rural = residentsNear(at.x, at.y, RURAL_REACH) < RURAL
+/** How many of each kind the player at `at` should have about at `second` of the Rome day (`ANIMALS`). */
+const wanted = (at: Vec2.Vec2, second: number): Record<Species, number> => {
+  const rural = residentsNear(at.x, at.y, RURAL_REACH) < RURAL && farmAnimalsOut(second)
   return {
     cat: cap(
       residentsNear(at.x, at.y, ANIMALS.cat.reach) * ANIMALS.cat.perResident,
@@ -81,7 +85,6 @@ const wanted = (at: Vec2.Vec2): Record<Species, number> => {
       farmsNear(at.x, at.y, ANIMALS.dog.reach).length * ANIMALS.dog.perFarm,
       ANIMALS.dog.max,
     ),
-    // Cows and pigs only where the player is out in the country, and only by its farms.
     cow: rural
       ? cap(
           farmsNear(at.x, at.y, ANIMALS.cow.reach).filter((f) => f.rural).length *
@@ -261,7 +264,8 @@ const resting = (
 
 /**
  * Every half second, keeps the animals around the player: cats on the village streets, free dogs at the farms, herds of
- * cows and pigs by their pens in the countryside; spawned out of view, despawned once far behind (dead ones too).
+ * cows and pigs by their pens in the countryside in the farms' hours; spawned out of view, despawned once far behind (dead ones
+ * too), and after the farms' hours the cows and pigs out of view go in.
  */
 export const PopulateAnimals = Game.System(
   "Lunigiana/PopulateAnimals",
@@ -280,6 +284,7 @@ export const PopulateAnimals = Game.System(
     resources: {
       rng: Game.System.writeResource(Rng),
       time: Game.System.thisTick(Game.System.readResource(Time)),
+      clock: Game.System.thisTick(Game.System.readResource(GameClock)),
     },
     commands: Game.System.commands(
       Game.System.spawns(Animal, Roam, Pose, PrevPose, Motion, Footing),
@@ -294,10 +299,18 @@ export const PopulateAnimals = Game.System(
     const at = found.value.data.pose.get()
     const random = Random.draw(resources.rng)
 
+    const second = romeDay(resources.clock.get().seconds).second
+    const out = farmAnimalsOut(second)
     const free: Record<Species, number> = { cat: 0, dog: 0, cow: 0, pig: 0 }
     for (const { entity, data } of queries.animals.each()) {
-      const { species } = data.animal.get()
-      if (!within(at, data.pose.get(), ANIMALS[species].despawn)) commands.despawn(entity)
+      const { species } = data.animal.get(),
+        pose = data.pose.get()
+      const housed =
+        !out &&
+        (species === "cow" || species === "pig") &&
+        !data.dead.present &&
+        !within(at, pose, VIEW_REACH)
+      if (housed || !within(at, pose, ANIMALS[species].despawn)) commands.despawn(entity)
       else if (!data.dead.present && !data.follows.present) free[species]++
     }
     /** Spawns an animal of `species` at `p`, at home at `home`. */
@@ -306,7 +319,7 @@ export const PopulateAnimals = Game.System(
       free[species]++
     }
 
-    const want = wanted(at)
+    const want = wanted(at, second)
     if (free.cat < want.cat) {
       const spot = catSpot(random, at, SPAWN.cat)
       if (spot !== undefined) put("cat", spot)
@@ -327,14 +340,18 @@ export const PopulateAnimals = Game.System(
 )
 
 /**
- * Setup: the animals `PopulateAnimals` keeps around the player's start, put there at once from `FILL_NEAR` m of the player to
+ * Setup: the animals `PopulateAnimals` keeps around the player's start at the hour, put there at once from `FILL_NEAR` m of the player to
  * the edge of its spawn bands, so the player meets them from the first frame.
  */
 export const FillAnimals = Game.System(
   "Lunigiana/FillAnimals",
   {
     queries: { player: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Player] }) },
-    resources: { rng: Game.System.writeResource(Rng), time: Game.System.readResource(Time) },
+    resources: {
+      rng: Game.System.writeResource(Rng),
+      time: Game.System.readResource(Time),
+      clock: Game.System.readResource(GameClock),
+    },
     commands: Game.System.commands(
       Game.System.spawns(Animal, Roam, Pose, PrevPose, Motion, Footing),
     ),
@@ -345,7 +362,7 @@ export const FillAnimals = Game.System(
     const at = found.value.data.pose.get()
     const random = Random.draw(resources.rng)
     const now = resources.time.get().step
-    const want = wanted(at)
+    const want = wanted(at, romeDay(resources.clock.get().seconds).second)
     const cats: readonly [number, number] = [FILL_NEAR, SPAWN.cat[1]],
       farms: readonly [number, number] = [FILL_NEAR, SPAWN.farm[1]]
     // Each kind until it has its share, or no spot is found for one more.

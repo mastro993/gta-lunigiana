@@ -8,9 +8,11 @@ import { atGrade, roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
 import { peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
 import { indoors } from "../population/farms.ts"
+import { outShare } from "../population/outings.ts"
 import { PARKED } from "../population/parked.ts"
 import { type Follower, randomParty } from "../population/parties.ts"
-import { pickModel, trafficTarget } from "../population/traffic-demand.ts"
+import { pickModel, trafficTarget, type When } from "../population/traffic-demand.ts"
+import { offTrack } from "../rail/bodies.ts"
 import { nearCrossing } from "../rail/roads.ts"
 import {
   cruiseSpeed,
@@ -80,10 +82,10 @@ export const TRAFFIC = {
 } as const
 /**
  * Pedestrians, in parties: at most `max` living people, spawned out of view (`spawn` m away) on the streets people live on, despawned
- * beyond `despawn` m (the dead too), or beyond `unseen` m (out of view) when blocked for good; a party's followers out of view go
- * with their leader. `max` is the first prototype's ceiling. Fivizzano's walled centre at (−526, 8474) would put 37 out (`peopleOut`)
- * and the cap holds it at 22: there the target is the cap, so a party whose leader is the 21st or 22nd out leaves home the followers
- * or neighbour that do not fit. Everywhere else the most is 19, in Gragnola's centre at (−1700, 3367), which leaves room for them.
+ * beyond `despawn` m (the dead too), or beyond `unseen` m (out of view) when blocked for good or over the hour's count; a party's
+ * followers out of view go with their leader. `max` is the first prototype's ceiling. Fivizzano's walled centre at (−526, 8474)
+ * would put 37 out at the busiest hour (`peopleOut`) and the cap holds it at 22; everywhere else the most is 19, in Gragnola's
+ * centre at (−1700, 3367).
  */
 export const PEDESTRIANS = {
   max: 22,
@@ -93,14 +95,21 @@ export const PEDESTRIANS = {
   perTick: 3,
 } as const
 /**
- * Share of the residents around the player who are out on the street: an estimate for a village by day. With the residents within
- * `PEDESTRIANS.despawn` m (`residentsNear`) it gives 17 people out in Gragnola's centre, 15 in Vinca, 10 in Monzone Alto, 9 at
- * Monzone's start and in Equi Terme, and nobody on a country road or by a lone house or two.
+ * Share of the residents around the player who are out on the street at the busiest hour (`outShare` 1, a Saturday's late
+ * morning): an estimate for a village. With the residents within `PEDESTRIANS.despawn` m (`residentsNear`) it gives 17 people out
+ * in Gragnola's centre, 15 in Vinca, 10 in Monzone Alto, 9 at Monzone's start and in Equi Terme, and nobody on a country road or
+ * by a lone house or two.
  */
 const OUT_SHARE = 0.09
-/** How many people are out around (x, y): `OUT_SHARE` of the residents within `PEDESTRIANS.despawn` m, at most `PEDESTRIANS.max`. */
-export const peopleOut = (x: number, y: number): number =>
-  Math.min(PEDESTRIANS.max, Math.round(residentsNear(x, y, PEDESTRIANS.despawn) * OUT_SHARE))
+/**
+ * How many people are out around (x, y) `when`: `OUT_SHARE` of the residents within `PEDESTRIANS.despawn` m, times the share the
+ * hour and the kind of day put out (`outShare`), at most `PEDESTRIANS.max`.
+ */
+export const peopleOut = (x: number, y: number, when: When): number =>
+  Math.min(
+    PEDESTRIANS.max,
+    Math.round(residentsNear(x, y, PEDESTRIANS.despawn) * OUT_SHARE * outShare(when)),
+  )
 /** Spots tried for a party before giving up on its slot (until the next period, or in the first fill, for good). */
 const TRIES = 4
 /** Everyone spawns calm: walking, or talking with the neighbour at `other.pose` for `other.seconds` from step `step`. */
@@ -144,23 +153,25 @@ interface Placed {
 const FACE_TO_FACE = 1.1
 
 /**
- * Up to `slots` parties to bring out `band` m from the player at `at` while fewer than `peopleOut` are out (`out` now), each on a
- * spot out of the houses and clear of walls (`TRIES` spots a party), on a street drawn by the residents along it.
+ * Up to `slots` parties to bring out `band` m from the player at `at` while fewer than `target` are out (`out` now), each on a
+ * spot out of the houses, clear of walls and off the railway's track at grade (`TRIES` spots a party), on a street drawn by the
+ * residents along it. A party whose leader is the last the target lets out leaves home the followers and neighbour that do not
+ * fit, so the count never goes over it.
  */
 const placeParties = (
   random: Random.Random,
   at: Vec2.Vec2,
   band: readonly [number, number],
   out: number,
+  target: number,
   slots: number,
 ): Array<Placed> => {
   const far = (p: Vec2.Vec2, range: number) => Vec2.distanceSquared(p, at) > range * range
-  /** Whether a body of radius `r` may appear at `p`: beyond the band's inner edge, out of the houses, clear of walls. */
   const free = (p: Vec2.Vec2, r: number) =>
     far(p, band[0]) &&
     !indoors(p.x, p.y) &&
-    clearOf(wallsAlong("land", p.x, p.y, 0, 0, 1), p.x, p.y, r)
-  const target = peopleOut(at.x, at.y)
+    clearOf(wallsAlong("land", p.x, p.y, 0, 0, 1), p.x, p.y, r) &&
+    offTrack(p.x, p.y)
   const streets = peopledIndex.around(at.x, at.y, band)
   const placed: Array<Placed> = []
   let people = out
@@ -192,7 +203,7 @@ const placeParties = (
       const followers: Array<Beside<Look>> = []
       for (const f of party.people) {
         const place = beside(f, PERSON_RADIUS)
-        if (place === undefined || people >= PEDESTRIANS.max) continue
+        if (place === undefined || people >= target) continue
         followers.push(place)
         people++
       }
@@ -200,7 +211,7 @@ const placeParties = (
       // A neighbour stands a step up the verge, facing the leader; when they part, each walks on away from the other: the neighbour
       // up the lane, the leader back down it (the same verge, travelled the other way).
       const facing =
-        party.neighbour && people < PEDESTRIANS.max
+        party.neighbour && people < target
           ? { ...lanePoint(lane, along + FACE_TO_FACE, side), angle: angle + Math.PI }
           : undefined
       const neighbour =
@@ -246,10 +257,10 @@ export const roomFor = (
 /**
  * Every half second, keeps the world around the player alive: as much traffic as the place, the hour
  * and the kind of day call for (`trafficTarget`) on random traffic edges, in the kinds their setting
- * draws (`pickModel`), and as many people as live nearby go out (`peopleOut`) in parties on the
- * streets they live on, spawning out of view; both despawn once far behind, or out of sight when stuck
- * for good (never the player's own car), and traffic over the target goes out of sight, the farthest
- * first; no traffic comes while `PARKED` + `TRAFFIC.max` vehicles stand. Destroyed vehicles go once
+ * draws (`pickModel`), and as many people as live nearby and the hour puts out (`peopleOut`) in
+ * parties on the streets they live on, spawning out of view; both despawn once far behind, or out of
+ * sight when stuck for good (never the player's own car), and traffic or parties over the target go
+ * out of sight, the farthest first; no traffic comes while `PARKED` + `TRAFFIC.max` vehicles stand. Destroyed vehicles go once
  * out of sight (a parked car's in `PopulateParked`); the dead count for nobody and go once far behind.
  */
 export const Populate = Game.System(
@@ -321,6 +332,7 @@ export const Populate = Game.System(
     const driving = found.value.data.driving.value()
     const mine = driving === undefined ? undefined : Game.Entity.id(driving.vehicle)
     const far = (p: Vec2.Vec2, range: number) => Vec2.distanceSquared(p, at) > range * range
+    const away = (p: Vec2.Vec2) => Vec2.distanceSquared(p, at)
     const random = Random.draw(resources.rng)
     const when = romeDay(resources.clock.get().seconds)
     const target = Math.min(TRAFFIC.max, trafficTarget(at.x, at.y, when))
@@ -338,10 +350,9 @@ export const Populate = Game.System(
     })
     let cars = stays.length
     // Over the target (the evening, leaving a town), the farthest out of view go; none goes in view.
-    const away = ({ data }: (typeof stays)[number]) => Vec2.distanceSquared(data.pose.get(), at)
     const unseen = stays
       .filter((car) => car.entity.id !== mine && far(car.data.pose.get(), TRAFFIC.unseen))
-      .sort((a, b) => away(b) - away(a))
+      .sort((a, b) => away(b.data.pose.get()) - away(a.data.pose.get()))
     for (const { entity } of unseen) {
       if (cars <= target) break
       commands.despawn(entity)
@@ -406,18 +417,50 @@ export const Populate = Game.System(
     // A party leaves together: its followers go with their leader, once out of view.
     const left = (leader: number, pose: Vec2.Vec2) =>
       gone.has(leader) && far(pose, PEDESTRIANS.unseen)
+    const peds = queries.peds.each(),
+      homeward: Array<(typeof peds)[number]> = [],
+      behind = new Map<number, number>()
     let people = 0
-    for (const { entity, data } of queries.peds.each()) {
+    for (const ped of peds) {
+      const { entity, data } = ped,
+        follows = data.follows.value(),
+        pose = data.pose.get()
+      if (gone.has(entity.id) || data.dead.present) continue
+      const leader = follows === undefined ? undefined : Game.Entity.id(follows.leader)
+      if (leader !== undefined && left(leader, pose)) continue
+      people++
+      if (!far(pose, PEDESTRIANS.unseen)) continue
+      if (leader === undefined) homeward.push(ped)
+      else behind.set(leader, (behind.get(leader) ?? 0) + 1)
+    }
+    const crowd = peopleOut(at.x, at.y, when)
+    homeward.sort((a, b) => away(b.data.pose.get()) - away(a.data.pose.get()))
+    for (const { entity } of homeward) {
+      if (people <= crowd) break
+      commands.despawn(entity)
+      gone.add(entity.id)
+      people -= 1 + (behind.get(entity.id) ?? 0)
+    }
+    for (const { entity, data } of peds) {
       const follows = data.follows.value()
-      if (gone.has(entity.id)) continue
-      if (follows !== undefined && left(Game.Entity.id(follows.leader), data.pose.get()))
+      if (
+        !gone.has(entity.id) &&
+        follows !== undefined &&
+        left(Game.Entity.id(follows.leader), data.pose.get())
+      )
         commands.despawn(entity)
-      else if (!data.dead.present) people++
     }
     for (const { entity, data } of queries.leashed.each())
       if (left(Game.Entity.id(data.follows.get().leader), data.pose.get())) commands.despawn(entity)
 
-    for (const party of placeParties(random, at, PEDESTRIANS.spawn, people, PEDESTRIANS.perTick)) {
+    for (const party of placeParties(
+      random,
+      at,
+      PEDESTRIANS.spawn,
+      people,
+      crowd,
+      PEDESTRIANS.perTick,
+    )) {
       const leader = Game.Entity.handle(
         commands.spawn(
           pedestrian(party.leader, party.pose, party.route, talking(party.neighbour, step)),
@@ -457,7 +500,7 @@ export const Populate = Game.System(
 export const FILL_NEAR = 4
 
 /**
- * Setup: as many people as live around the player's start are out (`peopleOut`), in parties on the streets they live on, from
+ * Setup: as many people as live around the player's start are out at the hour (`peopleOut`), in parties on the streets they live on, from
  * `FILL_NEAR` m of the player to the edge of `Populate`'s spawn band, so the player sees the village peopled from the first
  * frame; the title card hides them coming. `Populate` then keeps it so.
  */
@@ -465,7 +508,11 @@ export const FillPeople = Game.System(
   "Lunigiana/FillPeople",
   {
     queries: { player: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Player] }) },
-    resources: { rng: Game.System.writeResource(Rng), time: Game.System.readResource(Time) },
+    resources: {
+      rng: Game.System.writeResource(Rng),
+      time: Game.System.readResource(Time),
+      clock: Game.System.readResource(GameClock),
+    },
     commands: Game.System.commands(
       Game.System.spawns(
         Pedestrian,
@@ -487,11 +534,13 @@ export const FillPeople = Game.System(
     const at = found.value.data.pose.get()
     const { step } = resources.time.get()
     const random = Random.draw(resources.rng)
+    const target = peopleOut(at.x, at.y, romeDay(resources.clock.get().seconds))
     for (const party of placeParties(
       random,
       at,
       [FILL_NEAR, PEDESTRIANS.spawn[1]],
       0,
+      target,
       PEDESTRIANS.max,
     )) {
       const leader = Game.Entity.handle(

@@ -1,9 +1,10 @@
 /**
- * The spots the population and sky tests stand at, and the population tests' `share`, each shared
- * by a test file and its `*.long-test.ts`.
+ * The spots the population and sky tests stand at, the hours the population tests set, and the
+ * population tests' `share`, each shared by a test file and its `*.long-test.ts`.
  *
  * @module sim/__tests__/spots
  */
+import { DAY, daysFromCivil, utcFromRome } from "../sky/calendar.ts"
 
 /** Calibrated spots: the village centres, and the SR445 between Gragnola and Monzone, with no house within 140 m. */
 export const GRAGNOLA = { x: -1751.2, y: 3360.4 },
@@ -15,6 +16,12 @@ export const FIVIZZANO = { x: -526, y: 8474 }
 export const ISOLATED = { x: 1049, y: 1388 }
 /** The player out of the way, in the map's empty south-west corner: Populate brings nobody near. */
 export const FAR_AWAY = { x: -2800, y: -6000, angle: 0 }
+
+/** `hour` (fractional for minutes) of `y`-`m`-`d`, Rome time, as the game clock counts it. */
+export const rome = (y: number, m: number, d: number, hour: number) =>
+  utcFromRome(daysFromCivil(y, m, d) * DAY + hour * 3600)
+/** The busiest hour for people out (`outShare` 1), 11:00 on Saturday 24 October 2026: the residents' share alone is out. */
+export const BUSIEST = rome(2026, 10, 24, 11)
 
 /** The share of `items` that pass `is`. */
 export const share = <A>(items: ReadonlyArray<A>, is: (a: A) => boolean) =>

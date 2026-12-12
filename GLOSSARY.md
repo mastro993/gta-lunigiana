@@ -473,7 +473,7 @@ Town, village or countryside, by the residents round a point: round the player f
 _Avoid_: area (an OSM area kind), zone, location
 
 **Kind of day**:
-Working day, Saturday or holiday (Sunday and Italy's national holidays, 4 October included from 2026), which picks the day's traffic profile and the truck ban.
+Working day, Saturday or holiday (Sunday and Italy's national holidays, 4 October included from 2026), which picks the day's traffic profile, the people's outing row and the truck ban.
 _Code_: `kindOfDay` in `src/sim/sky/holidays.ts` · _Avoid_: day type, weekday (the calendar's day of the week)
 
 **Traffic demand**:
@@ -490,6 +490,16 @@ A paved traffic edge within 100 m of farmland, an orchard, a vineyard or an oliv
 **Bus stop**:
 An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.
 _Avoid_: Stop (a level crossing's stop line, a train's station stop)
+
+## People
+
+**People out**:
+How many living people `Populate` keeps round the player: 0.09 of the residents within 140 m × the outing share, at most 22.
+_Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)
+
+**Outing share**:
+The share of the most people out at a Rome hour on a kind of day, never above 1 (a Saturday's 11:00); with it, the farm hours the cows and pigs are out (07:00–19:00).
+_Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
 
 ## Performance
 

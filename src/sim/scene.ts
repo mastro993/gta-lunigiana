@@ -29,8 +29,8 @@ export const spot = (at: number, side: number, back = false) => ({
   ...lanePoint(lane, at, side),
   angle: HEADING + (back ? Math.PI : 0),
 })
-/** The player out of the way: 100 m off, standing still. */
-export const away = { x: lanePoint(lane, 20, 0).x + 100, y: lanePoint(lane, 20, 0).y, angle: 0 }
+/** The player out of the way: 60 m off, standing still, in view of the scene. */
+export const away = { x: lanePoint(lane, 20, 0).x + 60, y: lanePoint(lane, 20, 0).y, angle: 0 }
 /** Nobody else comes: the scenes play out without traffic or passers-by. */
 export const ALONE = { alone: true } as const
 /** A child's look. */

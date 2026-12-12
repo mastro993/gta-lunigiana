@@ -56,7 +56,7 @@ const RURAL_WEIGHT = { working: 1, saturday: 0.8, holiday: 0.6 } as const satisf
 >
 
 /** `row`'s share at `second` of the day, read linearly between whole hours (23:00 to 24:00 toward 00:00's). */
-const shareAt = (row: ReadonlyArray<number>, second: number): number => {
+export const shareAt = (row: ReadonlyArray<number>, second: number): number => {
   const h = Math.floor(second / HOUR),
     a = row[h]!,
     b = row[(h + 1) % 24]!
@@ -144,7 +144,7 @@ const MIX = {
 } as const satisfies Record<Setting, Record<Kind, number>>
 
 /** Whether `second` of the day is in [`from`:00, `to`:00). */
-const between = (second: number, from: number, to: number): boolean =>
+export const between = (second: number, from: number, to: number): boolean =>
   second >= from * HOUR && second < to * HOUR
 
 /**

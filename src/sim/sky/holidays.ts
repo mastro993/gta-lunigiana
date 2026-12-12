@@ -1,5 +1,5 @@
 /**
- * The kind of day the traffic follows: a working day, a Saturday, or a holiday, which is a Sunday,
+ * The kind of day the traffic and the people out follow: a working day, a Saturday, or a holiday, which is a Sunday,
  * Easter Monday (the Gregorian computus) or one of Italy's national holidays. Beside the calendar,
  * apart from it: the map build reads the calendar, never the holidays.
  *
@@ -7,7 +7,7 @@
  */
 import { civilFromDays, daysFromCivil, weekday } from "./calendar.ts"
 
-/** Working day (Monday–Friday), Saturday, or holiday: which day profile the traffic follows and whether the truck ban holds. */
+/** Working day (Monday–Friday), Saturday, or holiday: which day profile the traffic and the people out follow and whether the truck ban holds. */
 export type KindOfDay = "working" | "saturday" | "holiday"
 
 /**
