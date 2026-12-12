@@ -34,8 +34,11 @@ this WebGL page, so drive headless Chrome over CDP:
    or as a desktop with `--desktop` (`--warm`: a second visit, after the service worker kept the
    first one's files, on a production build), and fails on a broken budget
    ([Start-up budgets](../architecture.md#start-up-budgets)); `shots` and `perf` take
-   `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves), and
-   `shots`, `drive` and `perf --at` need the dev server. Every mode fails, exit 1 with no
+   `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves) and
+   `--time HH:MM` to hold the clock at that Rome time (noon with `--date` alone), `perf --at` takes
+   `--traffic N` to wait until N traffic vehicles stand round the player before it measures, and
+   `shots`, `drive` and `perf --at` need the dev server. A negative coordinate takes the `=` form
+   (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
    report, once the game stops: at once when the page logs "game stopped" (the game loop catches a
    frame's error, so no exception reaches CDP), else when the Stopped card is up at the end (a tile
    gone for good logs nothing). For play,
@@ -56,7 +59,8 @@ this WebGL page, so drive headless Chrome over CDP:
    them; `undefined` at a foot crossing), `heightAt` (exact where its tile is in memory, else the coarse
    grid's height), `player()`, `tiles()` (the keys of the tiles in memory, in key order),
    `teleport(x, y, angle)` (below), `handling()` (the handling knobs in force), `audio` (`level()`
-   gives the output in dBFS), `sky`, `skyLook()`, `trains()` and `cut` (the see-through cut: `open`,
+   gives the output in dBFS), `sky`, `skyLook()`, `trains()`, `traffic()` (each traffic vehicle's
+   `model`, `x` and `y`: `TrafficView`) and `cut` (the see-through cut: `open`,
    and `follow`, which the render schedule calls with the player each frame; wrap it to pin the cut
    to a spot you shoot).
    Load `?seed=N`, wait for `gta`, then press a key to dismiss the title card.

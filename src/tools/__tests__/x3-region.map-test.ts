@@ -138,7 +138,7 @@ const stand = async (key: string, seed: number): Promise<Stand> =>
 // regions"), each seed parks the same cars round Monzone on both: on the spots within 300 m of the
 // start, which stand where they do on lucido, the dice's.
 test(
-  "round Monzone the live vehicles do not grow with the map: on lucido and on three times its built terrain, the same cars on the same spots, the dice's, within 200 parked and 10 traffic",
+  "round Monzone the live vehicles do not grow with the map: on lucido and on three times its built terrain, the same cars on the same spots, the dice's, within 200 parked and 20 traffic",
   { skip },
   async () => {
     const runs = await Promise.all(

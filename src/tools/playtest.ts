@@ -2,8 +2,8 @@
 // port (start it as docs/standards/playtest.md step 2 says), each run in a new tab of its own,
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
-// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-//      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm perf …)
+// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM]
+//      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
 //   production one. It dismisses the title card, then for each spot shows only the canvas, pins the
@@ -11,7 +11,8 @@
 //   (x east, y north) in map metres, waits --wait s (6) for the world to stream and writes
 //   <outdir>/<name>.png. `map` opens the full map (M) with the HUD shown and writes map.png. With
 //   --date the game starts on that day (the page's clock is moved there before it loads), so its
-//   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky.
+//   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky;
+//   --time stands it at that Rome time instead (with or without --date).
 // - perf works on dev and production builds (`pnpm build && pnpm preview`). It loads the page on a
 //   cold cache as a phone (or with --desktop as a desktop: the profiles in playtest-perf.ts) and
 //   reports, as one JSON line, the first frame (s from navigation start to the card's "Press any
@@ -20,7 +21,9 @@
 //   --seconds s (10) after the card goes (ms between animation frames), and the JS heap after a
 //   forced GC (MB, 10^6 bytes). It exits 1 when a number breaks its profile's budget, after the
 //   report, each broken budget on stderr. --at (a dev build's: `gta.teleport`) measures standing at
-//   (x, y) once the tiles there are in memory, and --date on that day as shots does (a production
+//   (x, y) once the tiles there are in memory, and reports the traffic standing at the end
+//   (`gta.traffic`); --traffic N waits first until N traffic vehicles stand (60 s at most). --date and
+//   --time hold the clock as shots does (a production
 //   build's clock runs on). Every run first clears the origin's storage (an earlier run's service
 //   worker would make it a second visit). --warm (production builds) loads the page once, waits until
 //   the service worker holds its files, loads it again and reports that second load, counting the
@@ -83,8 +86,12 @@ export const startOnScript = (date: Day): string => `(() => {
   }
 })()`
 
-/** The page script that stops the game's clock at noon (Rome) under a clear sky, settled (a dev build's sky store, `gta.sky`; a production build's clock runs on). */
-const NOON_SCRIPT = `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(12 * 3600), gta.sky.force("clear"), gta.sky.settle())`
+/** The page script that stops the game's clock at Rome's `second` of the day under a clear sky, settled (a dev build's sky store, `gta.sky`; a production build's clock runs on). */
+const holdScript = (second: number): string =>
+  `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(${second}), gta.sky.force("clear"), gta.sky.settle())`
+/** The second of the day `command` holds the clock at: its --time, else noon with a --date; undefined: the clock runs. */
+const heldAt = (command: { readonly date?: Day; readonly time?: number }): number | undefined =>
+  command.time ?? (command.date === undefined ? undefined : 12 * 3600)
 
 /**
  * The page script for a spot: shows only the canvas, pins the zoom when the spot has one (and frees
@@ -261,9 +268,10 @@ const shots = async (
   console.log(`ready in ${seconds.toFixed(1)} s`)
   await needDevBuild(tab, "shots", ["heightAt"])
   await dismissTitle(tab)
-  if (command.date !== undefined) {
+  const held = heldAt(command)
+  if (held !== undefined) {
     // After the card: its going sets the clock running. The game takes the requests on its next steps.
-    await evaluate(tab, NOON_SCRIPT)
+    await evaluate(tab, holdScript(held))
     await sleep(1000)
   }
   mkdirSync(command.outdir, { recursive: true })
@@ -324,10 +332,12 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
   const firstFrame = await evaluate<number | undefined>(tab, "window.__firstFrame")
   if (firstFrame === undefined) throw new Error("the first frame went unrecorded")
   await dismissTitle(tab)
-  if (command.date !== undefined) await evaluate(tab, NOON_SCRIPT)
+  const held = heldAt(command)
+  if (held !== undefined) await evaluate(tab, holdScript(held))
   if (command.at !== undefined) {
-    await needDevBuild(tab, "perf --at", ["teleport", "tiles"])
+    await needDevBuild(tab, "perf --at", ["teleport", "tiles", "traffic"])
     await settle(tab, command.at.x, command.at.y, 0)
+    if (command.traffic !== undefined) await waitForTraffic(tab, command.traffic)
   }
   // The script resolves by seconds + 5 s: its command waits 5 s longer than that.
   const frames = await evaluate<Array<number>>(
@@ -357,6 +367,9 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
       profile: command.profile,
       ...(command.warm ? { warm: true } : {}),
       ...numbers,
+      ...(command.at === undefined
+        ? {}
+        : { traffic: await evaluate<number>(tab, "gta.traffic().length") }),
       over,
     }),
     over,
@@ -374,6 +387,15 @@ const settle = async (tab: Tab, x: number, y: number, angle: number): Promise<vo
     still = now === held ? still + 1 : 0
     held = now
   }
+}
+
+/** Waits until `count` traffic vehicles stand round the player (`gta.traffic`), 60 s at most. */
+const waitForTraffic = async (tab: Tab, count: number): Promise<void> => {
+  for (let k = 0; k < 240; k++) {
+    if ((await evaluate<number>(tab, "gta.traffic().length")) >= count) return
+    await sleep(250)
+  }
+  throw new Error(`fewer than ${count} traffic vehicles round the player after 60 s`)
 }
 
 const drive = async (

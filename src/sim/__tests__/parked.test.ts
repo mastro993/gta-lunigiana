@@ -162,9 +162,10 @@ test("parking: a parked car destroyed goes once out of view, as every wreck does
   assert.deepEqual(onSpot(), [], "nor once the player has been far and come back")
 })
 
-test("parking: with more than 200 vehicles that are not traffic standing, no parked car comes, and traffic only up to 210 vehicles in all", () => {
-  // 205 cars 2 km south of the start (frozen there), the player at the start: parked spots and traffic edges all round.
-  const cars = Array.from({ length: PARKED + 5 }, (_, i) =>
+test("parking: with more than 200 vehicles that are not traffic standing, no parked car comes, and traffic only up to PARKED + TRAFFIC.max vehicles in all", () => {
+  // 5 short of the ceiling, 2 km south of the start (frozen there), the player at the start: parked spots and traffic edges all
+  // round, and the start's traffic target (13 at 08:00) over the 5 the ceiling leaves.
+  const cars = Array.from({ length: PARKED + TRAFFIC.max - 5 }, (_, i) =>
     parkedCar("panda", 0x8b8170, {
       x: START.x + 6 * (i % 15),
       y: START.y - 2000 + 6 * Math.floor(i / 15),
@@ -175,7 +176,7 @@ test("parking: with more than 200 vehicles that are not traffic standing, no par
   game.run(120)
   const { vehicles } = game.world()
   assert.equal(vehicles.length, PARKED + TRAFFIC.max)
-  assert.equal(vehicles.filter((v) => v.traffic).length, TRAFFIC.max - 5)
+  assert.equal(vehicles.filter((v) => v.traffic).length, 5)
   assert.ok(vehicles.every((v) => v.parked === undefined))
 })
 
