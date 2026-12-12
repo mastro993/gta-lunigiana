@@ -288,7 +288,7 @@ test("no stream grows bank trees, and a stream's bed keeps the canopy's trees of
   }
 })
 
-test("the water areas and the sand keep the canopy's trees out; fields, gravel and rock no longer do", () => {
+test("the water areas, the sand and the pistes keep the canopy's trees out; fields, gravel and rock no longer do", () => {
   const box: Rect = [100, 100, 400, 300]
   const grown = (kind: string) =>
     treeScatter(
@@ -301,7 +301,7 @@ test("the water areas and the sand keep the canopy's trees out; fields, gravel a
     LUCIDO,
     pinned(() => 10),
   )(box)
-  for (const kind of ["sand", "sea", "river", "lake"]) {
+  for (const kind of ["sand", "sea", "river", "lake", "piste"]) {
     const over = grown(kind)
     assert.ok(over.ids.length > 0.45 * all.ids.length, kind)
     for (let k = 0; k < over.ids.length; k++)

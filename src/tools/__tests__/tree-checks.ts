@@ -41,15 +41,15 @@ const INSIDE = 16
 const OTHER = 0,
   WOOD = 1,
   GROVE = 2,
-  WET = 3
+  BARE = 3
 const CLASS = new Uint8Array(256)
 for (const kind of AREA_KINDS)
   CLASS[fillRank(kind) + 1] = isWood(kind)
     ? WOOD
     : kind === "olive"
       ? GROVE
-      : isWaterArea(kind) || kind === "sand"
-        ? WET
+      : isWaterArea(kind) || kind === "sand" || kind === "piste"
+        ? BARE
         : OTHER
 
 /** What the checks found over the tiles they read: counts, and up to SHOWN of each failure. */
@@ -177,7 +177,7 @@ export const checkTrees = (
       y >= minY + 1 &&
       y <= maxY - 1 &&
       built[k] === 0 &&
-      drawn[k] !== WET &&
+      drawn[k] !== BARE &&
       !keepOut.covers(x, y)
     const woody = (k: number) =>
       height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! > TAKEN_BACK)

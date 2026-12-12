@@ -109,10 +109,12 @@ const treetopId = (ci: number, cj: number): number => {
 const OTHER = 0,
   WOOD = 1,
   GROVE = 2,
-  WET = 3
+  BARE = 3
 /**
  * Each kind's class by its place in the fill (`fillRank` + 1, 0 where no area lies): the woods, the
- * olive groves, the water areas and the sand; any other kind draws neither trees nor their absence.
+ * olive groves, and the ground no tree stands on: the water areas, the sand and the pistes, among
+ * them the corridor cut under every lift (`lifts.ts`, the user's decision of 11 December 2026, where
+ * the surface model reads a pylon as a crown). Any other kind draws neither trees nor their absence.
  */
 const classOfRank = (() => {
   const of = new Uint8Array(256)
@@ -121,8 +123,8 @@ const classOfRank = (() => {
       ? WOOD
       : kind === "olive"
         ? GROVE
-        : isWaterArea(kind) || kind === "sand"
-          ? WET
+        : isWaterArea(kind) || kind === "sand" || kind === "piste"
+          ? BARE
           : OTHER
   return of
 })()
@@ -170,7 +172,7 @@ const pointBuckets = (x0: number, y0: number, cols: number, rows: number, cell: 
  * lattice's, where the canopy is TREE_MIN or more (in an olive grove, more than TAKEN_BACK); the
  * treetops' (`treeScatter`'s second pass); then the olives, in a grove where the canopy is OLIVE_MIN
  * to TAKEN_BACK. Each stands clear of the buildings (2 m), roads (w/2 + 2 m), stream beds and the
- * rail (6 m), out of the water areas and the sand, 1 m inside the built terrain. A treetop is a
+ * rail (6 m), off the water areas, the sand and the pistes, 1 m inside the built terrain. A treetop is a
  * pixel of the pinned canopy, TREE_MIN or more, where a tree may stand, that none of its eight
  * neighbours tops (a tie goes to the pixel first in id order, south to north, then west to east); a
  * candidate is a treetop with no lattice tree within NEAR m, and it gets a tree, at its pixel's
@@ -249,14 +251,14 @@ export const treeScatter = (
       )
     const pixel = (x: number, y: number) =>
       (Math.floor((y - ay) / PIXEL) - r0) * cols + Math.floor((x - ax) / PIXEL) - c0
-    /** Whether a tree may stand at (x, y), on pixel k: inside the built terrain by 1 m, clear of every feature, on dry land. */
+    /** Whether a tree may stand at (x, y), on pixel k: inside the built terrain by 1 m, clear of every feature, off the bare ground. */
     const may = (x: number, y: number, k: number) =>
       x >= minX + 1 &&
       x <= maxX - 1 &&
       y >= minY + 1 &&
       y <= maxY - 1 &&
       built[k] === 0 &&
-      drawn[k] !== WET &&
+      drawn[k] !== BARE &&
       !keepOut.covers(x, y)
     /** Whether pixel k's canopy holds a wood's tree: TREE_MIN or more, and over TAKEN_BACK in a grove. */
     const woody = (k: number) =>
