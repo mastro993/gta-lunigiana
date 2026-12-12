@@ -613,7 +613,8 @@ once the first frame is drawn.
    at once, then decodes its packed sections in slices, a section at a time (`decodeMapSteps`,
    [Where state lives](#where-state-lives)). It imports `src/sim/map/index.ts`, which takes that map
    (`takeDecodedMap`), and `src/sim/map/tiles.ts`. While the start tiles' bytes come ("Downloading
-   terrain", and "Planning traffic" once they are in and the work is not) everything that reads the
+   terrain", then "Planning traffic" from when they are in, whether the decode or this work is
+   left, until "Decoding terrain") everything that reads the
    map but no tile is imported or built, each piece in a task of its own: `src/sim/edges.ts`'s
    indexes, `src/sim/route.ts` with each vehicle model's dead ends (`readyDeadEnds`, a model a
    step), the rail lines, the crossings and `src/sim/rail/roads.ts`, and which tiles each chunk of the
@@ -786,8 +787,8 @@ traffic edge's box against the line grid before sampling it, and `staticGrid`'s 
 written out.
 
 Measured on 2026-12-12 (production builds served by `vite preview`, headless Chrome 158 with
-`--mute-audio` on an M4 Pro under a load average of 5–8, three runs each alternating main, 8e416f9f,
-and the sliced start):
+`--mute-audio` on an M4 Pro under a load average of 5–8, three runs each, alternating main at 8e416f9f and
+the sliced start):
 
 | | Phone first frame | Phone longest task | Bytes | Heap |
 |---|---|---|---|---|
