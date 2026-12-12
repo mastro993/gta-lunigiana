@@ -87,7 +87,7 @@ jobs:
       - run: pnpm typecheck
 
   # The raw inputs, fetched once for every job of the run that reads them: the map builds and the
-  # map tests that read data/raw (terrain-seams, pontremoli, sarzana and coast-sea .map-test.ts).
+  # map tests that read data/raw (terrain-seams, trees, pontremoli, sarzana and coast-sea .map-test.ts).
   raw:
     name: raw inputs
     needs: plan
