@@ -26,7 +26,7 @@ const extract = () => {
   return { osm, line, address }
 }
 /** No clip: each way whole. */
-const whole = (pts: ReadonlyArray<V>) => [{ pts: [...pts], from: 0 }]
+const whole = (pts: ReadonlyArray<V>) => [[...pts]]
 const names = (roads: ReadonlyArray<RoadF>) => roads.map((r) => [r.id, r.name])
 
 test("nameFromAddresses: an address names the unnamed play-area road it stands by", () => {

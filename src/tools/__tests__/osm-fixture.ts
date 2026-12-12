@@ -15,4 +15,4 @@ export const osmOf = (ways: ReadonlyArray<Tags>): Osm => {
   return { nodes, ways: out, relations: new Map() }
 }
 /** No clip: each way whole. */
-export const whole = (pts: ReadonlyArray<V>) => [{ pts: [...pts], from: 0 }]
+export const whole = (pts: ReadonlyArray<V>) => [[...pts]]

@@ -1480,8 +1480,8 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   (`clipToPlay`): each segment is cut where it crosses the outline and each stretch kept by its
   middle. Original vertices keep their OSM ids and cut points have none, which is how the
   road-exit caps, the graph's exits and the rail's terminals find where a line leaves
-  (`clipPieces` also gives each piece's start along the whole line, which no water piece keeps
-  since the hashed bank trees, which counted their steps from it, went). On a vertical or horizontal
+  (`clipPieces` also gives each piece's start along the whole line, which only a pier's runs read,
+  to keep their wet and dry stretches in order, `shore.ts`). On a vertical or horizontal
   edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on the same 0.1 m point (the
   grid the map is written on) as the vertex beside it takes that vertex's place, the vertex's id
   dropped from that line (the cut keeps none, which is how those stages find where it leaves; no
