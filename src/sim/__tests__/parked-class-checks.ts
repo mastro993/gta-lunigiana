@@ -1,5 +1,6 @@
-// Check 7's rest half (issue #170), which parked-class.test.ts (the spots by Monzone) and
-// parked-class.map-test.ts (every spot of the map) share: a spot's level bit is its lane class's,
+// Checks 7 and 10 of the parked cars, which the spots by Monzone (parked-class.test.ts,
+// parked.test.ts) and every spot of the map (parked-class.map-test.ts, parked.map-test.ts) share.
+// Check 7's rest half (issue #170): a spot's level bit is its lane class's,
 // which the build works out on the class model alone, and every model of the class parks by it
 // (`carOn`, `parkedOn` in population/parked.ts), which throws where nothing stands level. Rests are
 // worked out where a car parks (ADR 0009), so each model stands on its own rig: the class's model
@@ -8,11 +9,22 @@
 // (`standing`), a Panda parks in its place.
 import assert from "node:assert/strict"
 
-import { byTile, type ParkedSpot } from "../map/index.ts"
+import { Ops } from "@typeonce/ritmo-math"
+
+import { byTile, MAP, type ParkedSpot } from "../map/index.ts"
 import { standsLevel } from "../map/parked-spots.ts"
 import { restOn } from "../parking.ts"
-import { standing } from "../population/parked.ts"
+import { carOn, standing } from "../population/parked.ts"
 import { LANE_CLASS_SPECS, VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
+
+/** Monzone, and the spots within this of it (m): the sample `bake.test.ts` bakes again. */
+const MONZONE = { x: -493.8, y: 436.9 },
+  REACH = 1000
+/** The indices of the parked spots by Monzone, the sample `pnpm test` checks. */
+export const byMonzone = (): Array<number> =>
+  MAP.spawns.parked.flatMap((s, index) =>
+    Ops.hypot(s.x - MONZONE.x, s.y - MONZONE.y) <= REACH ? [index] : [],
+  )
 
 /** At most this share of the spots a model's class's bit marks have a Panda park in its place (under 1% over Lunigiana's). */
 const IN_ITS_PLACE = 0.02
@@ -44,4 +56,36 @@ export const assertParksByClass = (spots: ReadonlyArray<ParkedSpot>): number => 
       `a Panda parks in the ${model}'s place on ${inItsPlace[model]} of ${marked[model]} spots`,
     )
   return Object.values(marked).reduce((sum, n) => sum + n, 0)
+}
+
+/** The spec's car shares, % (docs/specs/realistic-traffic.md). */
+const SHARES = { panda: 35, punto: 20, cinquecento: 15, duster: 15, tipo: 15 } as const
+type Car = keyof typeof SHARES
+const CARS = Object.keys(SHARES) as ReadonlyArray<Car>
+const isCar = (model: string): model is Car => model in SHARES
+
+/**
+ * Check 10's draws (issue #171) over the spots `indices` for seed 1: asserts no car is drawn for a spot where its lane class does
+ * not stand level, and returns how many cars were drawn, each car's count, and the count the car shares give it among the cars
+ * that stand level on each spot.
+ */
+export const drawsByClass = (indices: Iterable<number>) => {
+  const got = new Map(CARS.map((car) => [car, 0])),
+    expected = new Map(CARS.map((car) => [car, 0]))
+  let n = 0
+  for (const index of indices) {
+    const model = carOn(1, index)?.model
+    if (model === undefined || !isCar(model)) continue
+    const spot = MAP.spawns.parked[index]!,
+      fit = CARS.filter((car) => standsLevel(spot, VEHICLES[car].laneClass))
+    assert.ok(
+      fit.includes(model),
+      `a ${model} on spot ${index}, where its class does not stand level`,
+    )
+    const total = fit.reduce((sum, car) => sum + SHARES[car], 0)
+    for (const car of fit) expected.set(car, expected.get(car)! + SHARES[car] / total)
+    got.set(model, got.get(model)! + 1)
+    n++
+  }
+  return { n, got, expected }
 }

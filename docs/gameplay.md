@@ -1189,7 +1189,8 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
   lucido alone), where the game that parked over the whole map held at most two.
 - **Coming**: a spot 90–300 m from the player (`PARKING.fill`, out of view) that should hold a car
   and has none gets it, unless a vehicle's body, or a person or an animal within 1 m (`ROOM`), is in
-  the way: it is tried again every 0.5 s.
+  the way of the car that parks there, a Panda in another model's place measured as the Panda
+  (`asParked`): it is tried again every 0.5 s.
 - **Going**: a car still as it was parked goes once the player is more than 400 m away
   (`PARKING.despawn`), and its spot fills again when the player comes back. Still as it was parked
   means never entered, undamaged, and within 0.5 m and 0.1 rad of its spot. Getting into a car takes

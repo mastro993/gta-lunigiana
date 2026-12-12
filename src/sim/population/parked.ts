@@ -151,15 +151,26 @@ export const standing = (
   return panda === undefined ? undefined : ["panda", panda]
 }
 
-/** `car` at rest on spot `index`, the spot's (`Parked`), settled on the ground there (`standing`: the tiles round the player are in memory). */
-export const parkedOn = (index: number, car: ParkedLook) => {
-  const spot = SPOTS[index]!
-  const stands = standing(car.model, spot)
+/** A car as it parks on a spot: the model that stands there (`standing`), its paint, and its rest. */
+interface ParkingCar extends ParkedLook {
+  readonly rest: Rest
+}
+
+/**
+ * The car that parks on spot `index` when the dice gave `car` (`carOn`): `car`'s model where it stands level, else a Panda in its
+ * place (`standing`: reads the ground there, so the tiles round the player are in memory), in `car`'s paint and at rest there.
+ * Throws where nothing stands level, which `carOn` never gives.
+ */
+export const asParked = (index: number, car: ParkedLook): ParkingCar => {
+  const stands = standing(car.model, SPOTS[index]!)
   if (stands === undefined)
     throw new Error(`a ${car.model} does not stand level on parked spot ${index}`)
-  const [model, rest] = stands
-  return Game.Command.extend(atRest(model, car.color, spot, rest), [Parked, { spot: index }])
+  return { model: stands[0], color: car.color, rest: stands[1] }
 }
+
+/** `car` at rest on spot `index`, the spot's (`Parked`). */
+export const parkedOn = (index: number, { model, color, rest }: ParkingCar) =>
+  Game.Command.extend(atRest(model, color, SPOTS[index]!, rest), [Parked, { spot: index }])
 
 /** Whether a car parked on spot `index` is still as it was parked: undamaged, and at `pose` on its spot. */
 export const pristine = (index: number, pose: PoseValue, damage: DamageValue): boolean => {

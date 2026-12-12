@@ -538,7 +538,7 @@ residents within 60 m of each walk edge and the walk edges people live along (`r
 first use from the buildings of the tiles round it and kept in a memo per edge (no map file holds
 them: `worked-out.test.ts` checks the sum, and `bake.map-test.ts` the farms' `rural` bit, which
 reads the same sums); a parked car's rest is worked out the same way where the car is parked
-(`restOn` in `src/sim/parking.ts`, called by `parkedOn`); the farms, each in the tile that holds its
+(`restOn` in `src/sim/parking.ts`, called by `asParked`); the farms, each in the tile that holds its
 building's centre, in a 64 m grid of the region's anchor per tile (`farmsNear` in
 `src/sim/population/farms.ts`), made on first use from the tile's farms (`TileData.farms`: each
 one's building and flags) and their buildings' centres (`buildingCentre`), read cell by cell over
