@@ -4632,7 +4632,8 @@ spare). So nothing the sim reads moved: every value decoded from the version-7 b
 version-6 build's to the bit, keys in the same order. The build throws on a coordinate or parked
 spot that is not a whole number of decimetres, an angle that is not one of milliradians, a double
 that is not finite, a parked spot with a key the file has no place for (`PARKED_FIELDS`), a level
-bit no parkable class of the line has, more parkable classes than the six bits under the truck's, a lamp of another kind and more than 32,768 distinct lane values. They
+bit no parkable class of the line has, more parkable classes than the six bits under the truck's, a
+lamp of another kind and more than 32,768 distinct lane values. They
 moved off the line for issue #5's scale check: the game parses the line with `JSON.parse` at load,
 and as text the graph, the lanes, the residents, the parked spots (their rests' 17-digit doubles
 most of it), the farms and the lamps took Lunigiana's line past its 8 MB.
@@ -5145,7 +5146,8 @@ keys in the bake's order), `decodeTileVectors` over the line and the coordinates
 `encodeTile` packs them; they check that a file of another version, a value too far for its section,
 a level for every wall but one, a wall or tree id short of its count, a tile whose sections do not
 end with the file, a graph, parked spot or vector coordinate off the decimetre, an xy array of an
-odd length, a parked spot's angle off the milliradian, a level bit no parkable class has, a seventh parkable class, a lamp value that
+odd length, a parked spot's angle off the milliradian, a level bit no parkable class has, a seventh
+parkable class, a lamp value that
 is not finite, a lamp of another kind or more than 32,768 lane values throws; `stale-map.test.ts`
 that the game refuses a global file without the play area's outline. `anchor.test.ts` rewrites
 Lunigiana's global file to start its heightmap a tile east and north of its anchor, which the file

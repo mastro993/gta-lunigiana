@@ -310,7 +310,8 @@ tables baked from the tiles' layers ([map.md](map.md#map-files)), and no vector 
 line holds all but the bulk arrays and tables, which follow it as packed sections of whole numbers:
 the coarse grid's heights and cover, the graph's coordinates (in decimetres), edges and traffic and
 walk sets, the lanes (indices into the line's table of their distinct values) and the parked
-spots (decimetres, milliradians and flags: the parkable lane classes each spot stands level for, and a truck's).
+spots (decimetres, milliradians and flags: the parkable lane classes each spot stands level for, and
+a truck's).
 The farms and the lamps are in the tiles that hold them ([A tile](map.md#a-tile)); the walk
 edges' residents, the parked cars' rests and the farms' centres are in no file, as the game works
 them out where it reads them. `decodeMap`
@@ -714,11 +715,11 @@ before to the byte):
   the traffic edges each.
 - `edgeIndex(...).where(keep)` gives the queries over the edges `keep` holds on the grid of the set
   they come from, in its order and with the answers an index of the subset alone gave: the four
-  lane classes' `usableByClass` ask `trafficIndex`, and `peopledIndex` asks `walkIndex`. A grid is a cell
-  index over the whole map's box (4–5 MB) however few edges it holds.
+  lane classes' `usableByClass` ask `trafficIndex`, and `peopledIndex` asks `walkIndex`. A grid is a
+  cell index over the whole map's box (4–5 MB) however few edges it holds.
 - One table from each traffic edge to its place among the traffic edges (`trafficSlot`) reads every
-  lane class's lane offsets from `MAP.lanes`, where `route.ts` copied each model's into a table over every
-  edge and direction.
+  lane class's lane offsets from `MAP.lanes`, where `route.ts` copied each model's into a table over
+  every edge and direction.
 - A tile holds whole every river whose river polygon comes near it (Pontremoli's tiles hold the
   Magra, the Vara and their tributaries down to the sea), so what the sound and the water's lookups
   build from a tile keeps only what a lookup reading the tile can ask for (`tileRegion`,

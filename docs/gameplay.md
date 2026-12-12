@@ -17,7 +17,8 @@ Carabinieri cars. The spots within 300 m of the start get the cars the spots' ha
 9 cars for seed 1 in Lunigiana, in view as well as out of it, which the title card hides coming.
 Each car stands settled on its springs with the ground's slope. Settling reads the terrain at the
 spot (`restOn` in `src/sim/parking.ts`, run where the car is parked, the tiles round the player
-being in memory), and a truck's clearance the walls, so the build works out for every parkable lane class's model
+being in memory), and a truck's clearance the walls, so the build works out for every parkable lane
+class's model
 on every spot where it stands level and whether a truck fits (`bakeParked`) and the map file keeps
 them (`MAP.spawns.parked`); `SpawnWorld` reads the Carabinieri's rests from it, whose ground is not
 in memory wherever the player is, and works the others out. Then the first
@@ -599,8 +600,9 @@ the lane helpers in `src/sim/route.ts`.
   there within 2 m of the wall's). Read
   at the road's point nearest the parapet's middle instead, Cesena's primary road 23635384, which
   passes 5.7 m under a bridge and climbs beside it, stood 1.5 m under one of its parapets there: its
-  lane under the bridge shut one way, and the truck's loop with it. A lane class only uses edges where its
-  class model fits, and where the drive walls across the road leave room for it and an oncoming Panda plus 0.3 m
+  lane under the bridge shut one way, and the truck's loop with it. A lane class only uses edges
+  where its class model fits, and where the drive walls across the road leave room for it and an
+  oncoming Panda plus 0.3 m
   (`PASS_MARGIN`): in single-file lanes between houses two cars met head-on with no room to back out
   or turn round. It only uses the largest connected part of the edges it fits both ways, so villages
   reached only by such lanes (Terma, Monte dei Bianchi, Vezzanello) get no AI traffic; the player
@@ -1101,7 +1103,8 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
 
   What a kind gives up out of its hours goes to cars. The van, the bus and the tractor have no
   model yet, and no edge is a farm edge yet, so they draw a car: today a car is a Panda, an ape an
-  Ape and a truck the marble truck (each model's `kind` in `src/sim/vehicles.ts`). A model that does not fit the edge falls back to a Panda, then
+  Ape and a truck the marble truck (each model's `kind` in `src/sim/vehicles.ts`). A model that does
+  not fit the edge falls back to a Panda, then
   an Ape, the Ape only in its hours: a lane only an Ape fits stays empty at night.
 - **The truck ban** mirrors the ministry's yearly decree for goods vehicles over 7.5 t, simplified:
   no marble truck on holidays from 09:00 to 22:00, from 07:00 on June–September Sundays, on every
