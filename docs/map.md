@@ -1023,9 +1023,8 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   measured on Regione Toscana's own 2023 and 2024/25 flights (`rt_ofc.5k23`, `rt_ofc.5k24`, CC BY
   4.0), which reach 300 m into Liguria at Marinella, as the woods' are on the 2021 and 2023 ones
   (`PALETTE` in `src/render/palette.ts`, the oak's tint `OAK` in `src/render/trees.ts`); RFI's
-  station pages (rfi.it/it/stazioni: Gragnola,
-  Monzone-Monte dei Bianchi-Isolano, Equi Terme), read for the tracks in use and that no platform
-  on the line is raised to 55 cm (the platforms' height,
+  station pages (rfi.it/it/stazioni: Gragnola, Monzone-Monte dei Bianchi-Isolano, Equi Terme), read
+  for the tracks in use and that no platform on the line is raised to 55 cm (the platforms' height,
   [section 9](#9-the-railway-railwayts-platformsts-rail-clearts)).
 
 `pnpm fetch-rt <part>` (`src/tools/fetch-rt.ts`) downloads the surveys (the CTR sheets of 2019 and

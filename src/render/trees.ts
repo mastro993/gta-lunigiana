@@ -164,7 +164,7 @@ const TINTS = [new Color(1, 1, 1), new Color(1.35, 1.3, 1.1), new Color(0.75, 0.
  * CC BY 4.0), 111 oak patches against 122 chestnut ones, each pair as `PALETTE.conifer`'s.
  */
 const OAK = new Color(0.9, 0.95, 1.11)
-/** Each kind's canopy multipliers (`TINTS`; an oak's darkened by `OAK`). */
+/** Each kind's canopy multipliers (`TINTS`; an oak's scaled by `OAK`). */
 const TINTS_OF: Record<TreeKind, ReadonlyArray<Color>> = byKind((kind) =>
   kind === "oak" ? TINTS.map((t) => t.clone().multiply(OAK)) : TINTS,
 )
