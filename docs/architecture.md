@@ -785,19 +785,19 @@ traffic edge's box against the line grid before sampling it, and `staticGrid`'s 
 written out.
 
 Measured on 2026-12-12 (production builds served by `vite preview`, headless Chrome 158 with
-`--mute-audio` on an M4 Pro under a load average of 6–7, three runs each alternating main, 080814bd,
+`--mute-audio` on an M4 Pro under a load average of 5–8, three runs each alternating main, 8e416f9f,
 and the sliced start):
 
 | | Phone first frame | Phone longest task | Bytes | Heap |
 |---|---|---|---|---|
-| main | 6.40, 6.39, 6.63 s | 613, 604, 664 ms | 4.9 MB | 155–156 MB |
-| sliced start | 5.72, 5.67, 5.69 s | 149, 147, 152 ms | 4.9 MB | 156–157 MB |
+| main | 6.32, 6.18, 6.17 s | 641, 617, 609 ms | 4.9 MB | 144–145 MB |
+| sliced start | 5.59, 5.52, 5.52 s | 145, 147, 142 ms | 4.9 MB | 146 MB |
 
-Every phone budget holds, with 0.3 s to spare on the first frame and 50 ms on the longest task.
-The CPU profile that guided the slicing (issue #179, dev server) left, at 150–190 ms each, the two
-grids of `edges.ts` (issue #187 takes one away), the pastures' grid, `setup` and `makeRuntime`,
-whose cost is their own computing: the grids' cell counts, the first fill, the river and weather
-spin-up.
+Every phone budget holds, with 0.4 s to spare on the first frame and 50 ms on the longest task. A
+warm start (`pnpm perf --warm`) downloads 0.003 MB. The CPU profile that guided the slicing (issue
+#179, dev server, before the one grid of every edge) left, at 150–190 ms each, the grids of
+`edges.ts`, the pastures' grid, `setup` and `makeRuntime`, whose cost is their own computing: the
+grids' cell counts, the first fill, the river and weather spin-up.
 
 ### Repeat visits
 
