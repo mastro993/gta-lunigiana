@@ -14,12 +14,7 @@ import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
 import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
-import {
-  LANE_CLASSES,
-  type LaneClass,
-  VEHICLES,
-  type VehicleModel,
-} from "./vehicles.ts"
+import { LANE_CLASSES, type LaneClass, VEHICLES, type VehicleModel } from "./vehicles.ts"
 
 // The edge lookups live in ./edges.ts (density reads them without a cycle) and the lane geometry in
 // ./lanes.ts (the build bakes the lane tables with it); route stays their public home.
