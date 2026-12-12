@@ -6,6 +6,7 @@ import { isDrivable } from "../sim/map/kinds.ts"
 import { gridGround, levelOn } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
+import { canopyOf } from "./canopy.ts"
 import { lifted } from "./chains.ts"
 import { collect } from "./collect.ts"
 import { deckWalls } from "./deck-walls.ts"
@@ -86,6 +87,7 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     const trees = scatterTrees(
       { areas, roads, buildings, water, rail: allRail, beyond: src.beyond },
       REGION,
+      canopyOf(REGION),
     )
     lap("trees")
     const trunks = trunkIndex(trees.map((part) => part.trees))

@@ -1,0 +1,299 @@
+// The map checks of the trees against the canopy (ADR 0004), which the trees map tests run over each
+// built map, a slice of its tiles at a time: every tree stands where its kind may on the canopy
+// (pinned where `data/raw/rt/canopy` holds a pixel, else the flat canopy of the land cover the map
+// draws) and clear of every feature the map holds, and every treetop of the pinned canopy in the play
+// area has a tree within NEAR m, or a higher treetop within RIVAL m (as high: one first in id order).
+// It reads the map, the canopy and the rules' numbers, never the scatter.
+import assert from "node:assert/strict"
+import { join } from "node:path"
+
+import { fillPolygon } from "../../sim/collide.ts"
+import { AREA_KINDS, isWaterArea, isWood, OLIVE_TREES, TILE } from "../../sim/map/kinds.ts"
+import { fillRank } from "../../sim/map/raster.ts"
+import {
+  CANOPY_DIR,
+  type CanopySource,
+  NO_CANOPY,
+  PIXEL,
+  SIDE,
+  canopyReader,
+  noCanopy,
+  steps,
+} from "../canopy.ts"
+import type { JoinedMap } from "../map-file.ts"
+import { regionFromArgs } from "../region.ts"
+import { segIndex } from "../spatial-index.ts"
+import { NEAR, OLIVE_MIN, RIVAL, TAKEN_BACK, TREE_MIN } from "../trees.ts"
+
+/** The flat canopy of a wood and of an olive grove, the spec's 12 m and 4 m. */
+const FLAT_WOOD = steps(12),
+  FLAT_GROVE = steps(4)
+/** How far round a tile the check reads, pixels: a rival's 3 × 3 past RIVAL. */
+const MARGIN = Math.ceil(RIVAL / PIXEL) + 1
+/**
+ * How far inside the play area a treetop is checked, pixels (32 m): the trees keep off the roads,
+ * water and rail beyond it too, which the map leaves out, and the widest of their clearances
+ * reaches no further in.
+ */
+const INSIDE = 16
+
+/** The land cover's class at a pixel, by the area drawn last over it (`FILL`). */
+const OTHER = 0,
+  WOOD = 1,
+  GROVE = 2,
+  WET = 3
+const CLASS = new Uint8Array(256)
+for (const kind of AREA_KINDS)
+  CLASS[fillRank(kind) + 1] = isWood(kind)
+    ? WOOD
+    : kind === "olive"
+      ? GROVE
+      : isWaterArea(kind) || kind === "sand"
+        ? WET
+        : OTHER
+
+/** What the checks found over the tiles they read: counts, and up to SHOWN of each failure. */
+export interface TreeFindings {
+  readonly trees: number
+  readonly treetops: number
+  readonly offCanopy: Array<string>
+  readonly inClearance: Array<string>
+  readonly bare: Array<string>
+}
+
+/** How many of each failure the findings show. */
+const SHOWN = 20
+
+/** `rings` with its box. */
+const boxed = <T>(rings: ReadonlyArray<ReadonlyArray<number>>, data: T) => {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity
+  for (const ring of rings)
+    for (let k = 0; k < ring.length; k += 2) {
+      x0 = Math.min(x0, ring[k]!)
+      x1 = Math.max(x1, ring[k]!)
+      y0 = Math.min(y0, ring[k + 1]!)
+      y1 = Math.max(y1, ring[k + 1]!)
+    }
+  return { rings, box: [x0, y0, x1, y1] as const, data }
+}
+
+/** The min of `m` over the (2r + 1)² square round each pixel of a `cols` × `rows` grid, 0 past its edge. */
+const eroded = (m: Uint8Array, cols: number, rows: number, r: number): Uint8Array => {
+  const along = (from: Uint8Array, step: number, n: number, lines: number, next: number) => {
+    const to = new Uint8Array(from.length)
+    for (let l = 0; l < lines; l++)
+      for (let i = 0; i < n; i++) {
+        let v = i >= r && i + r < n ? 1 : 0
+        for (let d = -r; d <= r && v === 1; d++) v = from[l * next + (i + d) * step]!
+        to[l * next + i * step] = v
+      }
+    return to
+  }
+  return along(along(m, 1, cols, rows, cols), cols, rows, cols, 1)
+}
+
+/**
+ * Checks the trees of each tile of `map` that `keep` takes (by its index in `map.tiles`) against
+ * `canopy` (pinned, on the pixels from (0, 0): any even-metre anchor's).
+ */
+export const checkTrees = (
+  map: JoinedMap,
+  canopy: CanopySource,
+  keep: (tile: number) => boolean,
+): TreeFindings => {
+  const { minX, minY, maxX, maxY } = map.bounds
+  const keepOut = segIndex<null>()
+  for (const r of map.roads) keepOut.addLine(r.pts, r.w / 2 + 2, null)
+  for (const b of map.buildings) keepOut.addLine([...b.outer, b.outer[0]!, b.outer[1]!], 2, null)
+  for (const w of map.water) keepOut.addLine(w.pts, w.bed, null)
+  for (const r of map.rail) if (r.tunnel !== true) keepOut.addLine(r.pts, 6, null)
+  const areas = map.areas
+      .filter((a) => fillRank(a.kind) > 0)
+      .map((a) => boxed(a.rings, fillRank(a.kind) + 1)),
+    buildings = map.buildings.map((b) => boxed([b.outer, ...(b.holes ?? [])], 0))
+  // Each tile's trees, by the tile its point lies in.
+  const index = new Map(map.tiles.map(({ i, j }, n) => [`${i}_${j}`, n]))
+  const tileOf = (k: number) =>
+    index.get(
+      `${Math.floor(map.trees[3 * k]! / TILE)}_${Math.floor(map.trees[3 * k + 1]! / TILE)}`,
+    ) ?? -1
+  const counts = new Int32Array(map.tiles.length + 1)
+  for (let k = 0; k < map.treeIds.length; k++) counts[tileOf(k) + 1]!++
+  const starts = new Int32Array(map.tiles.length + 2)
+  for (let n = 0; n <= map.tiles.length; n++) starts[n + 1] = starts[n]! + counts[n]!
+  const order = new Int32Array(map.treeIds.length),
+    fill = starts.slice()
+  for (let k = 0; k < map.treeIds.length; k++) order[fill[tileOf(k) + 1]!++] = k
+  /** The trees of tile n (-1: in no tile). */
+  const treesOf = (n: number) => order.subarray(starts[n + 1], starts[n + 2])
+  let trees = 0,
+    treetops = 0
+  const found = {
+    offCanopy: [] as Array<string>,
+    inClearance: [] as Array<string>,
+    bare: [] as Array<string>,
+  }
+  const note = (list: Array<string>, what: string) => {
+    if (list.length < SHOWN) list.push(what)
+  }
+  map.tiles.forEach(({ i, j }, n) => {
+    if (!keep(n)) return
+    const block = {
+        c0: (TILE * i) / PIXEL - MARGIN,
+        r0: (TILE * j) / PIXEL - MARGIN,
+        cols: SIDE + 2 * MARGIN,
+        rows: SIDE + 2 * MARGIN,
+      },
+      { cols, rows } = block,
+      ex0 = PIXEL * block.c0,
+      ey0 = PIXEL * block.r0
+    const meets = ([x0, y0, x1, y1]: readonly [number, number, number, number]) =>
+      x0 <= ex0 + PIXEL * cols && x1 >= ex0 && y0 <= ey0 + PIXEL * rows && y1 >= ey0
+    const rank = new Uint8Array(cols * rows),
+      built = new Uint8Array(cols * rows),
+      play = new Uint8Array(cols * rows)
+    for (const a of areas)
+      if (meets(a.box))
+        fillPolygon(a.rings, 0, 0, PIXEL, block, (k) => {
+          if (a.data > rank[k]!) rank[k] = a.data
+        })
+    for (const b of buildings)
+      if (meets(b.box)) fillPolygon(b.rings, 0, 0, PIXEL, block, (k) => (built[k] = 1))
+    fillPolygon(map.outline, 0, 0, PIXEL, block, (k) => (play[k] = 1))
+    const inside = eroded(play, cols, rows, INSIDE)
+    const drawn = rank.map((r) => CLASS[r]!),
+      pinned = canopy(block),
+      height = pinned.map((h, k) =>
+        h === NO_CANOPY ? (drawn[k] === WOOD ? FLAT_WOOD : drawn[k] === GROVE ? FLAT_GROVE : 0) : h,
+      )
+    const pixel = (x: number, y: number) =>
+      (Math.floor(y / PIXEL) - block.r0) * cols + Math.floor(x / PIXEL) - block.c0
+    const may = (x: number, y: number, k: number) =>
+      x >= minX + 1 &&
+      x <= maxX - 1 &&
+      y >= minY + 1 &&
+      y <= maxY - 1 &&
+      built[k] === 0 &&
+      drawn[k] !== WET &&
+      !keepOut.covers(x, y)
+    const woody = (k: number) =>
+      height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! > TAKEN_BACK)
+    // The tile's trees: each on a canopy its kind may stand on, and clear.
+    for (const k of treesOf(n)) {
+      const x = map.trees[3 * k]!,
+        y = map.trees[3 * k + 1]!,
+        id = map.treeIds[k]!,
+        p = pixel(x, y)
+      trees++
+      const olive = id >= OLIVE_TREES
+      if (
+        olive ? drawn[p] !== GROVE || height[p]! < OLIVE_MIN || height[p]! > TAKEN_BACK : !woody(p)
+      )
+        note(found.offCanopy, `${olive ? "olive" : "tree"} ${id} at ${x},${y}: ${height[p]! / 2} m`)
+      if (!may(x, y, p)) note(found.inClearance, `${id} at ${x},${y}`)
+    }
+    // The trees over the tile and its margin, its own and its neighbours', in NEAR m buckets.
+    const bucketCols = Math.ceil((PIXEL * cols) / NEAR),
+      bucketRows = Math.ceil((PIXEL * rows) / NEAR),
+      buckets = Array.from({ length: bucketCols * bucketRows }, () => [] as Array<number>)
+    for (let b = j - 1; b <= j + 1; b++)
+      for (let a = i - 1; a <= i + 1; a++) {
+        const m = index.get(`${a}_${b}`)
+        if (m === undefined) continue
+        for (const k of treesOf(m)) {
+          const bx = Math.floor((map.trees[3 * k]! - ex0) / NEAR),
+            by = Math.floor((map.trees[3 * k + 1]! - ey0) / NEAR)
+          if (bx >= 0 && by >= 0 && bx < bucketCols && by < bucketRows)
+            buckets[by * bucketCols + bx]!.push(map.trees[3 * k]!, map.trees[3 * k + 1]!)
+        }
+      }
+    /** Whether a tree stands within NEAR m of (x, y), a point of the tile. */
+    const treeNear = (x: number, y: number) => {
+      for (
+        let by = Math.floor((y - NEAR - ey0) / NEAR);
+        by <= Math.floor((y + NEAR - ey0) / NEAR);
+        by++
+      )
+        for (
+          let bx = Math.floor((x - NEAR - ex0) / NEAR);
+          bx <= Math.floor((x + NEAR - ex0) / NEAR);
+          bx++
+        ) {
+          const at = buckets[by * bucketCols + bx]!
+          for (let q = 0; q < at.length; q += 2)
+            if ((at[q]! - x) ** 2 + (at[q + 1]! - y) ** 2 <= NEAR * NEAR) return true
+        }
+      return false
+    }
+    // A treetop: pinned, woody, topping its 3 × 3 (a tie to the first in id order), where a tree may stand.
+    const tops = new Int8Array(cols * rows).fill(-1)
+    const isTop = (k: number) => {
+      if (tops[k] !== -1) return tops[k] === 1
+      const h = pinned[k]!
+      let top = h !== NO_CANOPY && woody(k)
+      for (let dr = -1; dr <= 1 && top; dr++)
+        for (let dc = -1; dc <= 1 && top; dc++) {
+          const m = k + dr * cols + dc
+          if (m !== k && (height[m]! > h || (height[m] === h && m < k))) top = false
+        }
+      if (top) {
+        const c = k % cols,
+          r = (k - c) / cols
+        top = may(ex0 + PIXEL * c + PIXEL / 2, ey0 + PIXEL * r + PIXEL / 2, k)
+      }
+      tops[k] = top ? 1 : 0
+      return top
+    }
+    const reach = Math.floor(RIVAL / PIXEL)
+    for (let r = MARGIN; r < MARGIN + SIDE; r++)
+      for (let c = MARGIN; c < MARGIN + SIDE; c++) {
+        const k = r * cols + c
+        if (inside[k] !== 1 || !isTop(k)) continue
+        treetops++
+        const x = ex0 + PIXEL * c + PIXEL / 2,
+          y = ey0 + PIXEL * r + PIXEL / 2
+        if (treeNear(x, y)) continue
+        let rival = false
+        for (let dr = -reach; dr <= reach && !rival; dr++)
+          for (let dc = -reach; dc <= reach && !rival; dc++) {
+            if ((PIXEL * dr) ** 2 + (PIXEL * dc) ** 2 > RIVAL * RIVAL) continue
+            const m = k + dr * cols + dc
+            if (m === k || !isTop(m)) continue
+            rival = pinned[m]! > pinned[k]! || (pinned[m] === pinned[k] && m < k)
+          }
+        if (!rival) note(found.bare, `${x},${y}: ${pinned[k]! / 2} m`)
+      }
+  })
+  return { trees, treetops, ...found }
+}
+
+/** Lunigiana's frame: the origin its maps and test regions share. */
+const FRAME = regionFromArgs([]).origin
+
+/** The pinned canopy the checks of a map in Lunigiana's frame read, on the pixels from (0, 0); none for another frame's. */
+export const canopyFor = (map: Pick<JoinedMap, "origin">): CanopySource =>
+  map.origin.lat === FRAME.lat && map.origin.lon === FRAME.lon
+    ? canopyReader(join(import.meta.dirname, "../../..", CANOPY_DIR), { x: 0, y: 0 }, [])
+    : noCanopy
+
+/** Asserts `checkTrees` of the tiles `keep` takes finds nothing amiss, over `least` trees at least; returns its findings. */
+export const assertTrees = (
+  name: string,
+  map: JoinedMap,
+  keep: (tile: number) => boolean,
+  least: number,
+): TreeFindings => {
+  const found = checkTrees(map, canopyFor(map), keep)
+  assert.ok(found.trees >= least, `${name}: ${found.trees} trees`)
+  assert.deepEqual(found.offCanopy, [], `${name}: trees off the canopy their kind stands on`)
+  assert.deepEqual(found.inClearance, [], `${name}: trees inside a clearance`)
+  assert.deepEqual(
+    found.bare,
+    [],
+    `${name}: treetops with no tree within ${NEAR} m nor a higher treetop within ${RIVAL} m`,
+  )
+  return found
+}
