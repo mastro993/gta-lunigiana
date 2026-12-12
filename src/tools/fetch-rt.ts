@@ -1,8 +1,8 @@
 // Downloads the Regione Toscana sources (Geoscopio cartoteca) and writes the pinned subsets the map
 // build reads to data/raw/rt. Run: node src/tools/fetch-rt.ts <part>  (pnpm fetch-rt <part>), or
 // `node src/tools/fetch-rt.ts <part> ctr` for the part's surveys alone (the CTR sheets and
-// sections, the DBT), which leaves the terrain and the land cover as they are, or `<part> ucs` for
-// its land cover alone. What it downloads comes from the part's manifest, data/parts/<part>.json
+// sections, the DBT), which leaves the terrain and the land cover as they are, `<part> ucs` for
+// its land cover alone, or `<part> canopy` for its pinned canopy alone. What it downloads comes from the part's manifest, data/parts/<part>.json
 // (`manifest.ts`); the terrain mosaics every Lunigiana part's in order. With `--region <key>` of a
 // test region with terrain of its own (`ownTerrain`, issue #10) it writes that region's terrain
 // alone, to data/raw/rt/<key>. Needs `unzip` on the PATH, and `bsdtar` for the DBT. The archives are cached in the OS temp directory (`rt-cache.ts`). A file
@@ -47,6 +47,10 @@
 //   grew into; the build names any it lacks). To fetch a part's terrain again, delete its tiles'
 //   files first. A test region with terrain of its own writes one mosaic instead, on its own cells:
 //   dtm.json + dtm.bin + dtm-src.bin (`writeMosaic`).
+// - canopy/<i>_<j>.bin: the pinned canopy, a file a 2 km map tile (`canopy.ts`, `fetch-canopy.ts`):
+//   the part's tiles' pixels within the region's box that no file holds yet, from the 2021 surface
+//   model's elements the manifest lists under `canopy` (CC BY 4.0) less the terrain the dtm files
+//   hold, so it runs after the terrain, even when the terrain had nothing to fetch.
 // - ucs/<part>.json.gz: land cover 1:10 000, 2019 ("Uso e copertura del suolo", CC BY 4.0),
 //   EPSG:3003: the open covers OSM mostly lacks in the mountains (quarries, bare rock, sparse
 //   vegetation, pastures, heath), the rivers' gravel, the water bodies, the broadleaf, conifer
@@ -56,6 +60,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 
+import { CANOPY_DIR } from "./canopy.ts"
 import {
   UCS,
   WFS_PAD,
@@ -69,7 +74,8 @@ import {
 } from "./cartoteca.ts"
 import { coastLines } from "./coast.ts"
 import { cropOf } from "./dtm-mosaic.ts"
-import { type DtmTile, partTiles } from "./dtm-tiles.ts"
+import { type DtmTile, partTiles, tileCut } from "./dtm-tiles.ts"
+import { fetchCanopy } from "./fetch-canopy.ts"
 import { fillCrop, tileCrop, tileFiles, writeMosaic, writeTiles } from "./fetch-dtm.ts"
 import { NONE } from "./fill-chain.ts"
 import { gaussBoagaBox } from "./geometry.ts"
@@ -78,7 +84,7 @@ import { dbtRects, manifestPath, readManifest } from "./manifest.ts"
 import { getText } from "./net.ts"
 import { readOsm } from "./osm.ts"
 import { fetchedToday, writeRaw } from "./raw-lock.ts"
-import { PARTS, REGION, dtmDir, ligDir, osmFile, ucsFile } from "./region.ts"
+import { PARTS, REGION, dtmDir, ligDir, osmFile, tilesOf, ucsFile } from "./region.ts"
 import { fetch7z, fetchZip, findFile, mustFind } from "./rt-cache.ts"
 import { subsetShp } from "./shp.ts"
 import { UCS_CODES, readUcsFile } from "./ucs.ts"
@@ -102,12 +108,15 @@ const PART = REGION.ownTerrain
   : REGION.parts.find((p) => p.key === positionals[0])
 if (PART === undefined)
   throw new Error(
-    `usage: fetch-rt <part> [ctr | ucs], the part one of ${REGION.parts.map((p) => p.key).join(", ")}`,
+    `usage: fetch-rt <part> [ctr | ucs | canopy], the part one of ${REGION.parts.map((p) => p.key).join(", ")}`,
   )
-/** `ctr` fetches the surveys alone, `ucs` the land cover alone; none fetches everything. */
+/** `ctr` fetches the surveys alone, `ucs` the land cover alone, `canopy` the pinned canopy alone; none fetches everything. */
 const stage = REGION.ownTerrain ? undefined : positionals[1]
-if (positionals.length > 2 || (stage !== undefined && stage !== "ctr" && stage !== "ucs"))
-  throw new Error(`unknown stage ${positionals.slice(1).join(" ")}: use ctr, ucs or none`)
+if (
+  positionals.length > 2 ||
+  (stage !== undefined && stage !== "ctr" && stage !== "ucs" && stage !== "canopy")
+)
+  throw new Error(`unknown stage ${positionals.slice(1).join(" ")}: use ctr, ucs, canopy or none`)
 const OUT = join(ROOT, dtmDir(REGION)),
   SURVEYS = join(ROOT, "data/raw/rt")
 if (!existsSync(manifestPath(PART.key)))
@@ -120,7 +129,9 @@ const manifest = readManifest(PART.key)
  * DBT's comuni (dbt.2k).
  */
 const surveys =
-  stage === "ucs" || REGION.ownTerrain ? { ctr: [], ctr2009: [], ctr10k: [], dbt2k: [] } : manifest
+  stage === "ucs" || stage === "canopy" || REGION.ownTerrain
+    ? { ctr: [], ctr2009: [], ctr10k: [], dbt2k: [] }
+    : manifest
 /** Layers copied whole; AZR is in every sheet, AED in every sheet that maps a building (not 24E41). */
 const CTR_LAYERS = ["AED", "AGE", "AVI", "AZR", "AFE"] as const
 /** CTR code of a railway track centreline, the only VLI records kept. */
@@ -233,6 +244,22 @@ for (const name of surveys.dbt2k) {
 }
 if (stage === "ctr") process.exit(0)
 
+/** Pins the canopy of the part's tiles, each over its square cut to the region's box, on the terrain the tiles hold. */
+const pinCanopy = () =>
+  fetchCanopy(
+    tilesOf(PART.rects).flatMap(({ i, j }) => {
+      const rect = tileCut(i, j, REGION.bounds)
+      return rect === undefined ? [] : [{ i, j, rect }]
+    }),
+    manifest.canopy,
+    join(OUT, "dtm"),
+    join(ROOT, CANOPY_DIR),
+  )
+if (stage === "canopy") {
+  await pinCanopy()
+  process.exit(0)
+}
+
 // The terrain's crop. A Lunigiana part's: the 2 m cells its tiles must hold (each tile's square cut
 // to the region's box, HALO round it), as 1 m cells seeded from what every tile file holds
 // (`tileCrop`); a test region's own: its rectangles' EPSG:3003 box widened by MARGIN, on the 1 m
@@ -298,7 +325,8 @@ if (!REGION.ownTerrain) {
 }
 if (stage === "ucs") process.exit(0)
 if (empty === 0) {
-  console.log(`every terrain cell ${PART.key}'s tiles need is held: nothing to fetch`)
+  console.log(`every terrain cell ${PART.key}'s tiles need is held: no terrain to fetch`)
+  if (!REGION.ownTerrain) await pinCanopy()
   process.exit(0)
 }
 
@@ -338,4 +366,7 @@ const used = await fillCrop(crop, mosaic, {
   ucsFrom: fetchedToday(ucsUrl),
 })
 if (REGION.ownTerrain) writeMosaic(OUT, crop, mosaic, used)
-else writeTiles(DTM, tiles, held, block!, mosaic, used)
+else {
+  writeTiles(DTM, tiles, held, block!, mosaic, used)
+  await pinCanopy()
+}

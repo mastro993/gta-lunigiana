@@ -59,7 +59,7 @@ test("trees: the beech's share of the woods' trees in each band of height is wit
     for (let k = 0; k < ids.length; k++) {
       const x = trees[3 * k]!,
         y = trees[3 * k + 1]!
-      // A bank tree out of the woods counts in no band.
+      // A tree out of the woods (a hedgerow's, a garden's) counts in no band.
       if (!isWood(coverAt(x, y))) continue
       const z = heightAt(x, y),
         band = bands[IFT_BEECH.findIndex(([from, to]) => z >= from && z < to)]

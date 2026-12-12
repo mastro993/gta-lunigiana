@@ -255,10 +255,11 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   (above).
 - Adding a part, or growing the built terrain's box (`BOUNDS`) with it, moves no lattice tree and
   changes no tree's id (its look's seed): the lattice starts at the region's fixed `anchor`
-  (`region.ts`), never at the box, and a tree's id is its lattice cell's number. Never move an
-  anchor: every tree would move and look different. A bank tree keeps its 9 m step along its OSM
-  way, but stands off its piece's bed, so it moves where the outline newly cuts a way sized by its
-  piece (the Lucido, the Caldanella, Cesena's measured rivers: [Trees in
+  (`region.ts`), never at the box, and a tree's id is its cell's number. Never move an
+  anchor: every tree would move and look different. The 2 m pixels the scatter reads (the canopy,
+  the land cover, the buildings) and the 4 m cells that number a treetop's tree start at the anchor
+  too, and the pinned canopy is fetched a pixel at a time that no later part's fetch changes, so a
+  part moves no other's trees ([Trees in
   map.md](../map.md#12-trees-spawns-districts-treests-spawnsts-districtsts)). Trees cover the
   region's tiles, beyond the play area too, 1 m inside the box; `pnpm map-diff` names a tree that
   keeps its spot but not its id (`ids:` under trees). Each tile stores its trees in whole metres

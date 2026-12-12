@@ -18,7 +18,6 @@ const stream: WaterF = {
   bed: 3,
   depth: 1,
   pts: [v(0, 0), v(100, 0)],
-  from: 0,
 }
 const surface = resample(stream.pts, 2, (x) => 20 - x / 100)
 

@@ -53,7 +53,7 @@ export const extractCulverts = (
       if (open(line) || riseOf(line, ground) <= CULVERT_SILL) return []
       return clips
         .flatMap((clip) => clip(line))
-        .map(({ pts, from }): WaterF => {
+        .map(({ pts }): WaterF => {
           const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
           return {
             id: +w.id,
@@ -61,7 +61,6 @@ export const extractCulverts = (
             ...(t.name ? { name: t.name } : {}),
             ...waterSize(t.name, kind, z, drained(w)),
             pts,
-            from,
           }
         })
     })

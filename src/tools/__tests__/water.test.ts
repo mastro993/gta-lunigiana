@@ -31,7 +31,6 @@ const STREAM: WaterF = {
     { x: 0, y: 0 },
     { x: 100, y: 0 },
   ],
-  from: 0,
 }
 const CARVED = 90
 
@@ -143,7 +142,6 @@ const joining = (size: Pick<WaterF, "w" | "bed">, ground: (x: number) => number)
       { x: 0, y: 0, id: "mouth" },
       { x: 0, y: -100, id: "s" },
     ],
-    from: 0,
   }
   const ditch: WaterF = {
     ...STREAM,
@@ -271,7 +269,6 @@ const RIVER: WaterF = {
     { x: 0, y: -100 },
     { x: 0, y: -200 },
   ],
-  from: 0,
 }
 const SEA = (_x: number, y: number) => y < -190
 
@@ -313,7 +310,6 @@ const along = (id: number, pts: ReadonlyArray<readonly [number, number, string]>
   bed: 3,
   depth: 1,
   pts: pts.map(([x, y, node]) => ({ x, y, id: node })),
-  from: 0,
 })
 
 // Regression: a braid of the Vara at (−21347, 1960) and a stream onto the Magra's gravel at Aulla

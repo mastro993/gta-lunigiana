@@ -1,6 +1,6 @@
 // A part's source manifest, `data/parts/<part>.json` (tracked): the Regione Toscana archives
-// `fetch-rt` downloads for it. `pick-sheets` writes `ctr`, `pick-lidar` writes `lidar` and
-// `dsm2021`; `dtm10` is written by hand, from the holes `pick-lidar` reports and the provinces they
+// `fetch-rt` downloads for it. `pick-sheets` writes `ctr`, `pick-lidar` writes `lidar`, `dsm2021`
+// and `canopy`; `dtm10` is written by hand, from the holes `pick-lidar` reports and the provinces they
 // lie in, and so are the older surveys (`ctr2009`, `ctr10k`, `dbt2k`), from `rt-index`'s frames and
 // archive names.
 
@@ -20,6 +20,8 @@ const ManifestSchema = v.object({
   dtm10: v.array(v.string()),
   /** Elements of the 2021 surface model (`234012`), for the open ground no LiDAR tile covers; none when absent. */
   dsm2021: v.optional(v.array(v.string()), []),
+  /** Elements of the 2021 surface model over every cell the part's tiles need, for the pinned canopy (`fetch-canopy.ts`); none when absent. */
+  canopy: v.optional(v.array(v.string()), []),
   /** CTR 1:2000 2009 sheets (`22D04`, the old schema), downloaded as `ctr2k/SHP/S_<sheet>_2009_6707.zip`; none when absent. */
   ctr2009: v.optional(v.array(v.string()), []),
   /** CTR 1:10 000 2010 sections, each the archive's name with its MD5, no `.zip` (`S_249020_2010_6707_a797…`); none when absent. */

@@ -60,8 +60,8 @@ export interface BuiltMap extends Omit<
   /**
    * The trees in parts, each a tile's (the scatter's, trees.ts) or any other cut of them, in id
    * order, no id in two: each part's flat (x, y, scale) triples, x and y whole metres and the scale
-   * whole decimetres, and each tree's id, ascending (its lattice cell's number, or its bank cell's
-   * past them). A tile's trees are those of every part that fall in it, merged by id.
+   * whole decimetres, and each tree's id, ascending (its lattice cell's number, a treetop's 4 m
+   * cell's past them, or an olive's). A tile's trees are those of every part that fall in it, merged by id.
    */
   readonly trees: ReadonlyArray<{
     readonly trees: ArrayLike<number>

@@ -151,7 +151,7 @@ export interface TileData {
   readonly wallLevels: { readonly walk: Float64Array; readonly drive: Float64Array }
   /** Flat (x, y, scale) triples of the trees standing in the tile, in the whole map's order. */
   readonly trees: Float64Array
-  /** Each tree's id (its lattice cell's number, or its bank cell's past them; src/tools/trees.ts), ascending. */
+  /** Each tree's id (its lattice cell's number, a treetop's 4 m cell's past them, or an olive's; src/tools/trees.ts), ascending. */
   readonly ids: Int32Array
   /** `TILE_CELLS` × `TILE_CELLS` land-cover indices, row-major from the south-west cell (0 past the map's bounds, never read). */
   readonly cover: Uint8Array
