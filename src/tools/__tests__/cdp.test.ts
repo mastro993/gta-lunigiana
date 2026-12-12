@@ -113,3 +113,31 @@ test("a tab command takes its own timeout, so perf's long frames evaluate is not
   await tab.close()
   await within(chrome.closed, 2000, "the socket was left open")
 })
+
+test("a service worker is attached by its script's exact URL, never another origin's, and a missing one throws", async (t) => {
+  const worker = {
+    targetInfos: [{ targetId: "W1", type: "service_worker", url: "http://o/sw.js" }],
+  }
+  const chrome = await fakeChrome((method) =>
+    method === "Target.getTargets"
+      ? { result: worker }
+      : { result: { targetId: "T1", sessionId: "S1" } },
+  )
+  t.after(chrome.stop)
+  const tab = await openTab(chrome.port)
+  const session = await tab.worker("http://o/sw.js")
+  await session.close()
+  // Another origin's sw.js is running, and the page measured is at h: no match.
+  await assert.rejects(
+    tab.worker("http://h/sw.js"),
+    /no running service worker for http:\/\/h\/sw.js/,
+  )
+  await tab.close()
+  assert.deepEqual(chrome.methods.slice(2), [
+    "Target.getTargets",
+    "Target.attachToTarget",
+    "Target.detachFromTarget",
+    "Target.getTargets",
+    "Target.closeTarget",
+  ])
+})

@@ -193,7 +193,8 @@
     </div>
     <script>
       // boot.ts reports every failure from its first line on; this covers the scripts themselves not
-      // loading (a network error, or a page cached from before a deploy asking for removed assets).
+      // loading (a network error, or a page cached from before a deploy asking for removed assets). It
+      // drops the service worker's stored files too (src/cache/drop.ts), so Retry reads the network.
       addEventListener(
         "error",
         (event) => {
@@ -203,6 +204,7 @@
           message.textContent = "Failed to start: the game's scripts did not load"
           message.hidden = retry.hidden = false
           retry.onclick = () => location.reload()
+          if (typeof caches === "object") caches.delete("gta-assets").catch(() => undefined)
         },
         true,
       )

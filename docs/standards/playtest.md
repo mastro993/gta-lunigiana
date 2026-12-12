@@ -31,7 +31,8 @@ this WebGL page, so drive headless Chrome over CDP:
    at each seam, the tiles in memory and the heap at the end), run
    `pnpm playtest shots|perf|drive … --port <port>`
    ([docs/map-parts.md](../map-parts.md#adding-a-part)); `perf` loads on a cold cache as a phone,
-   or as a desktop with `--desktop`, and fails on a broken budget
+   or as a desktop with `--desktop` (`--warm`: a second visit, after the service worker kept the
+   first one's files, on a production build), and fails on a broken budget
    ([Start-up budgets](../architecture.md#start-up-budgets)); `shots` and `perf` take
    `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves), and
    `shots`, `drive` and `perf --at` need the dev server. Every mode fails, exit 1 with no

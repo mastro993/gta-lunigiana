@@ -626,13 +626,16 @@ once the first frame is drawn.
    It then drops the presses of keys hit while loading (held keys stay held, as `pausable` does),
    starts the loop, arms M and calls `titleReady`. The card swaps the bar for "Press any key"
    ("Tap to play" in mobile mode) and hides on the next key, click or tap, which runs the game
-   clock ([Host loop](#host-loop)).
+   clock ([Host loop](#host-loop)). Once the card is up, `boot.ts` registers the service worker
+   that keeps the downloaded files for the next visit ([Repeat visits](#repeat-visits)).
 6. If any step throws (the download, a missing WebGL), the card keeps the step's name, shows the
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
-   until a reload. Retry stops Enter and Space from reaching the game's keyboard, which cancels
-   them at the window. When the scripts themselves fail to load (a network error, or an
-   `index.html` cached from before a deploy asking for removed assets), a small inline script in
-   `index.html` shows the same error and Retry.
+   until a reload. A failure also drops the service worker's cache (`dropAssets`,
+   [Repeat visits](#repeat-visits)), so the reload reads the network. Retry stops Enter and Space
+   from reaching the game's keyboard, which cancels them at the window. When the scripts
+   themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
+   for removed assets), a small inline script in `index.html` shows the same error and Retry, and
+   drops the cache the same way.
 
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
@@ -736,7 +739,8 @@ standards](standards/map.md)); the bytes' is issue
 the global file ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). A frame is
 due every 16.7 ms at 60 Hz, and the page should never freeze for longer than 200 ms while it loads.
 The bytes count the document and every file whose response ended before the first frame (Resource
-Timing's `transferSize`, headers included).
+Timing's `transferSize`, headers included; on a [warm start](#repeat-visits) also the service
+worker's own requests).
 
 One grid of every edge (issue #187, ADR 0009's last heap cut) took the phone's heap after GC from
 155–156 MB on main (after format version 8) to 144–145 MB, and the desktop's from 154 MB to
@@ -757,6 +761,106 @@ keeps them off the critical path, and each model's dead ends are peeled over typ
 `src/sim/lanes.ts`, the same sets in the same order). The long tasks left are each start step's own
 work: the global file's decode, `main.ts`'s first evaluation (the renderer and the sky), planting
 the trees, `setup` and the first view's chunks with their programs.
+
+### Repeat visits
+
+A returning player's start downloads almost nothing: a service worker keeps the hashed files (the
+map, its tiles, the scripts and styles) in Cache Storage and answers them from there, whatever the
+browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire again once Cloudflare's
+`max-age=14400` lapsed, and every tile streamed during play on each visit).
+
+- **Built with the page.** `vite.config.ts` adds the plugin in `src/tools/vite-sw.ts`, which after a
+  production build bundles `src/cache/sw.ts` into `dist/sw.js`, beside `index.html`: a worker
+  controls only the folder it sits in, so under the project path of GitHub Pages
+  (`pnpm build --base=./`) it must not go in `assets/`. The build's hashed files (everything under
+  `assets/`) are written into it, each beside the SHA-256 of the bytes the build wrote (base64, read
+  back from `dist/`), so any deploy that changes a file changes `sw.js`, which is how the browser
+  finds the new worker. The dev server has no worker, and `boot.ts` registers none there.
+- **The rules** (`src/cache/assets.ts`, tested in Node with a fake storage). A plain GET, with no
+  query and no `Range`, of a file this deploy lists is answered cache-first: from the cache when it
+  holds the file and the file's bytes match their digest, else from the network, stored behind the
+  answer when it is a 200 whose bytes match. Everything else (`index.html`, `sw.js`, other origins,
+  a file the deploy does not list) goes to the network as it does without a worker. A full or
+  refused storage (`QuotaExceededError`, a private window, a failed `caches.open`) falls back to
+  the network for that request, so the game loads as it does without the worker; so does a browser
+  that cannot register one (`keepAssets` in `src/cache/register.ts` logs a warning and goes on).
+- **A new deploy.** The worker calls `skipWaiting` and `claim`, so the first visit after a deploy
+  already runs on the new rules, and on activating it deletes the stored files of its scope that its
+  own list lacks: the old map, the old scripts, tiles whose bytes changed. Files the two deploys
+  share stay (a tile no build changed keeps its hash). The cache is one for every deploy (`CACHE`),
+  and another path on the same origin is left alone (only URLs under the worker's scope go).
+  `index.html` is never stored, so a visit finds the new deploy's file names.
+- **The first visit.** The page is not controlled by a worker yet, so the worker sees none of what
+  it downloaded. After the first frame (a cold start does not wait on any of this) `keepAssets`
+  registers `sw.js` and, once it is active, posts the URLs the page loaded (Resource Timing); the
+  worker stores each of those it lists that its cache lacks, fetching with `cache: "force-cache"`,
+  which the HTTP cache answers when it holds the file (it has just downloaded it): in the common
+  case no byte is downloaded twice. Where it does not (a browser that keeps nothing in its HTTP
+  cache), the files come over the wire once more after the first frame.
+- **A bad stored file: the bytes are checked.** A hashed name repeats only for the same bytes, but
+  a stored copy can still be damaged: cut short (at a statement, so a script still parses), a
+  captive portal's page, a garbled disk, a script that throws when it runs. Each of those once left
+  a start stuck on "Loading" with no Retry, and a fix that notices a failure after it happened
+  cannot tell them all. So the worker checks the bytes themselves, with `crypto.subtle.digest`
+  against the digest the build baked in beside the name (`checked` in `src/cache/assets.ts`):
+  - before it stores a file (a network answer, or a first-visit file `keep` fetches): a file whose
+    digest differs is not stored;
+  - before it serves a stored file: a copy whose digest differs is deleted, and the network
+    answers (stored behind the answer if that matches). A network answer that does not match is
+    passed on unstored, as the browser would without the worker, and the entry stays deleted.
+  A stored copy must also have status 200, and what is stored and served is rebuilt from the
+  checked bytes with status 200 and the type the file's name gives (`typeOf`: `.js`, `.css`, `.png`,
+  `.bin`), never the status or headers stored with them: a CDN's one answer with the right bytes and
+  a wrong `Content-Type` once unstyled every visit, and a stored 404 or 500 once kept a tile from
+  ever arriving. A copy that cannot be read counts as a mismatch. No bad copy reaches the page,
+  whatever damaged it, so a bad stored file costs nothing, not even a failed start; it is fetched
+  again once. For a failure outside the cache (a bug, a broken deploy) the failed start
+  deletes the worker's whole cache with `dropAssets` (`src/cache/drop.ts`: `caches.delete`, never
+  throwing where the storage is missing, blocked or refuses) once the card shows the error, and so
+  does the inline script in `index.html` when a script does not load, so the reload (Retry, or the
+  player's own) reads the network and stores the files again. That drop is a last resort and has a
+  cost: any failed start (a dropped connection too) clears the cache, and the files come over the
+  wire once more. A network that answers with other bytes for a file (a proxy that rewrites it)
+  gets the file passed on and never stored: the game loads as without the worker, and starts cold.
+- **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
+  the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
+  browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
+  deletes a site's script-writable storage, Cache Storage included, after 7 days without a visit, so
+  there a returning player after a longer pause downloads again. No offline play, no install.
+
+`pnpm perf <url> --warm` measures it: it clears the origin's storage, loads the page once, waits
+until Cache Storage holds every hashed file that load fetched, loads it again (the browser's HTTP
+cache stays off, so only the worker can answer) and reports the second load. Resource Timing
+reports 0 bytes for a file the worker fetched on the page's behalf, so the bot attaches to the
+worker and adds its own requests that ended before the first frame; it fails when the worker does
+not control the second load. The warm budget is under 0.5 MB before the first frame (the document
+and nothing else, on 2026-12-11: 0.003 MB, against 8.0 MB cold); the cold start's first frame and
+longest task are not held on a warm one, and the frames and the heap are.
+
+The byte check costs a warm start nothing it can be told from: the worker reads each stored file
+once and digests it (SHA-256, `crypto.subtle`) before answering. On 2026-12-11 the 6.1 MB global
+map took 1.8 ms to read and 2.4 ms to digest on a Mac, and the 16 start files (9.2 MB) 3.8 and 3.3
+ms; with the page's CPU slowed 4× (the worker's thread cannot be slowed through CDP, so this reads
+the same files from the page) 21.7 and 13.9 ms. Three alternating `pnpm perf --warm` runs of this
+build and of the one before the check read the phone's first frame 3.42 s against 3.42 s (3.36–3.45
+against 3.38–3.42, at a load average of 5), and 0.01 MB downloaded; two earlier sets of three, at a
+load average of 4–8, differed by −0.01 to +0.13 s with the order of the pair, which is the
+machine's noise. The worker serves the stored response itself (the digest reads a clone of it),
+so DevTools still reports a hit as answered from Cache Storage.
+`node src/tools/cache-deploy.ts <old-dist> <new-dist>` checks a deploy: it serves the first build,
+visits it until the worker keeps its files, swaps the served folder for the second (a build whose
+map has other bytes, so another hash) and visits again, and fails unless the new map was loaded,
+the old deploy's files left the cache and the files the two share stayed.
+
+**The Cloudflare rule, a step for the repository owner.** The hashed files never change, so the
+browser may keep them for a year without asking. In the Cloudflare dashboard of the site: Rules,
+Transform Rules, Modify Response Header, Create rule; when the expression is
+`starts_with(http.request.uri.path, "/assets/")` (or `http.request.uri.path contains "/assets/"` when
+the site lives under a project path), Set static the header `Cache-Control` to
+`public, max-age=31536000, immutable`; deploy it. A response header rule changes what the browser
+is told, not Cloudflare's own caching (which it does not influence), and that is what is wanted
+here. Never match `index.html` or `sw.js`: the page must find the new deploy's names, and the browser
+must find a new worker. Check it with `curl -sI https://<site>/assets/<any hashed file>`.
 
 ## Host loop
 
@@ -2909,7 +3013,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     for first, then the rest within 1 km, three at a time; `ready` round the player and the extra
     point; a tile let go only past 1.5 km, never while the view or the extra point needs it and only
     at the second update that would let it go (the frame after a jump), the world told first; a
-    failed download tried again after a wait that doubles, one stalled past 15 s cancelled and tried
+    failed download tried again after a wait that doubles and bypassing the stored copy, one stalled past 15 s cancelled and tried
     again, one nothing needs any more cancelled with no failure; a tile the store refuses or the
     server has not (404) gone, named and never asked for again; a download that lands once nothing
     needs it let go; the files gunzipped as they arrive, their bytes counted; a failed download

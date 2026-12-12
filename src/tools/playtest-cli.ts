@@ -7,7 +7,7 @@ import type { Profile } from "./playtest-perf.ts"
 
 /** What the CLI prints after a bad line's error. */
 export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-       node src/tools/playtest.ts perf <url> [--desktop] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]
+       node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 shots, drive and perf --at need a dev build (pnpm exec vite: window.gta); perf works on dev and production builds`
 
@@ -40,6 +40,8 @@ export type Command =
       readonly port: number
       /** The device the cold start is measured as: the phone unless --desktop. */
       readonly profile: Profile
+      /** Measure a second visit, after a first let the service worker keep the files (production builds only), not a first one. */
+      readonly warm: boolean
       readonly seconds: number
       /** Unset: where the game starts the player. */
       readonly at?: { readonly x: number; readonly y: number }
@@ -114,6 +116,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       date: { type: "string" },
       at: { type: "string" },
       desktop: { type: "boolean" },
+      warm: { type: "boolean" },
     },
   })
   const port = positive(values.port, 9333, "--port")
@@ -141,6 +144,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       url,
       port,
       profile: values.desktop === true ? "desktop" : "phone",
+      warm: values.warm === true,
       seconds: positive(values.seconds, 10, "--seconds"),
       ...(at === undefined ? {} : { at: { x: at[0]!, y: at[1]! } }),
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
