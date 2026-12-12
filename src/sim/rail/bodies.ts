@@ -165,7 +165,7 @@ export const foulsAt = (
 /** How far a body keeps off a line's centreline when it picks a place to go, m: outside a train's envelope and a little more. */
 const KEEP_OFF = 3
 
-/** Whether (x, y) lies clear of every line's track at grade, `KEEP_OFF` m or more off its centreline: where an animal may be brought out. */
+/** Whether (x, y) lies clear of every line's track at grade, `KEEP_OFF` m or more off its centreline: where a person or an animal may be brought out. */
 export const offTrack = (x: number, y: number): boolean =>
   linesNear(x, y, KEEP_OFF).every((near) => {
     const at = pointAt(LINES[near.line]!, near.s)

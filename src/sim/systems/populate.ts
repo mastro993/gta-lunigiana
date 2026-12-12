@@ -11,6 +11,7 @@ import { indoors } from "../population/farms.ts"
 import { PARKED } from "../population/parked.ts"
 import { type Follower, randomParty } from "../population/parties.ts"
 import { pickModel, trafficTarget } from "../population/traffic-demand.ts"
+import { offTrack } from "../rail/bodies.ts"
 import { nearCrossing } from "../rail/roads.ts"
 import {
   cruiseSpeed,
@@ -155,11 +156,15 @@ const placeParties = (
   slots: number,
 ): Array<Placed> => {
   const far = (p: Vec2.Vec2, range: number) => Vec2.distanceSquared(p, at) > range * range
-  /** Whether a body of radius `r` may appear at `p`: beyond the band's inner edge, out of the houses, clear of walls. */
+  /**
+   * Whether a body of radius `r` may appear at `p`: beyond the band's inner edge, out of the houses, clear of walls, and off the
+   * railway's track at grade (`offTrack`), so a party on a street over a level crossing never comes out on its box, nor its dog.
+   */
   const free = (p: Vec2.Vec2, r: number) =>
     far(p, band[0]) &&
     !indoors(p.x, p.y) &&
-    clearOf(wallsAlong("land", p.x, p.y, 0, 0, 1), p.x, p.y, r)
+    clearOf(wallsAlong("land", p.x, p.y, 0, 0, 1), p.x, p.y, r) &&
+    offTrack(p.x, p.y)
   const target = peopleOut(at.x, at.y)
   const streets = peopledIndex.around(at.x, at.y, band)
   const placed: Array<Placed> = []
