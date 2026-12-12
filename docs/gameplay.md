@@ -991,9 +991,9 @@ settled.
 ## Population
 
 As many people are out around the player as live nearby and the hour puts out, in parties on the
-streets they live on, and as much traffic as the place, the hour and the kind of day call for keeps the roads busy. `Populate`
-(`systems/populate.ts`) runs every 0.5 s around the player and spawns out of view, farther than
-`VIEW_REACH` (90 m, the farthest ground the camera shows). The animals have their own system
+streets they live on, and as much traffic as the place, the hour and the kind of day call for
+keeps the roads busy. `Populate` (`systems/populate.ts`) runs every 0.5 s around the player and
+spawns out of view, farther than `VIEW_REACH` (90 m, the farthest ground the camera shows). The animals have their own system
 ([Animals](#animals)), and so do the parked cars ([Parked cars](#parked-cars)).
 
 | | Traffic | People |
@@ -1002,7 +1002,7 @@ streets they live on, and as much traffic as the place, the hour and the kind of
 | Spawn distance | 110–220 m (edge midpoint) | 90–120 m |
 | Spawns per run | 2 | 3 parties |
 | Despawn beyond | 320 m | 140 m, the dead too |
-| Also despawned, once beyond 90 m | more than 12 m off its road, or 4 unstick tries; over the target, the farthest first | a living walker blocked for more than 5 s; over the hour's count, a party, the farthest leader first; the followers, people and dogs, of a leader that has gone |
+| Also despawned, once beyond 90 m | more than 12 m off its road, or 4 unstick tries; over the target, the farthest first | a living walker blocked for more than 5 s; over the hour's count, a party wholly out of view, the farthest first; the followers, people and dogs, of a leader that has gone |
 
 - New traffic is a kind drawn by its edge's mix, then a model of it, falling back to a smaller
   model where one does not fit ([Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)).
@@ -1275,9 +1275,9 @@ these sources:
 | Gragnola's centre at 09:00: a working day, a Saturday, a holiday | 0.70, 0.80, 0.55 | 12, 14, 10 |
 
 When the count falls (the evening, or the player walking out of a centre), `Populate` sends the
-people over it home out of view: whole parties go, the leader farthest beyond 90 m first, each with
-its followers out of view, until the living out are within the count; nobody in view goes, as with
-the traffic. When it rises (the morning), parties come out out of view, 3 a run.
+people over it home out of view (`partiesHome` in `src/sim/population/outings.ts`): whole parties
+go, and only a party wholly beyond 90 m, its dog too, the farthest first, until the living out are
+within the count; nobody in view goes, nor a party with anyone in view, as with the traffic. When it rises (the morning), parties come out out of view, 3 a run.
 
 ### Where they come out
 
@@ -1347,16 +1347,17 @@ suggests.
 
 ### The first fill
 
-`setup` peoples the start before the first frame: `FillPeople` puts out `peopleOut` people at the
-clock's start (08:00 on a Thursday unless a playtest sets it, 03:00 none) in parties from 4 m (`FILL_NEAR`: round the player, none on them) to 120 m, and `FillAnimals` the
+`setup` peoples the start before the first frame: `FillPeople` puts out the `peopleOut` people of
+the game's start hour (08:00 on a working day by default; a start at 03:00 puts out nobody) in
+parties from 4 m (`FILL_NEAR`: round the player, none on them) to 120 m, and `FillAnimals` the
 animals `PopulateAnimals` keeps, the cats out to 120 m and the farm animals to 140 m. The title card
 hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start
 (08:00 on a working day): 5 people out (the target is 5), 1.35 of them within 45 m (the residents
 there are 28 % of those within 140 m), 2 cats and 2.8 free dogs. Standing still 3 minutes (seeds
 11–14; the clock runs on from 08:00 to 11:00, the count rising from 5 to 7 at the start and from 10
-to 15 in Gragnola), the player has 2.4 people within 45 m on average at the start (0.9–4.1 a seed),
-and 0.35 in Gragnola's centre (0–0.8), where everyone comes out out of view and few walk that near in
-the time (2026-12-12).
+to 15 in Gragnola), the player has 2.4 people within 45 m on average at the start (0.9–4.1 a
+seed), and 0.35 in Gragnola's centre (0–0.8), where everyone comes out out of view and few walk
+that near in the time (2026-12-12).
 
 ### Limits
 

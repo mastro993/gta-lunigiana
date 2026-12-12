@@ -8,7 +8,7 @@ import { atGrade, roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
 import { peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
 import { indoors } from "../population/farms.ts"
-import { outShare } from "../population/outings.ts"
+import { type Member, outShare, partiesHome } from "../population/outings.ts"
 import { PARKED } from "../population/parked.ts"
 import { type Follower, randomParty } from "../population/parties.ts"
 import { pickModel, trafficTarget, type When } from "../population/traffic-demand.ts"
@@ -418,29 +418,25 @@ export const Populate = Game.System(
     const left = (leader: number, pose: Vec2.Vec2) =>
       gone.has(leader) && far(pose, PEDESTRIANS.unseen)
     const peds = queries.peds.each(),
-      homeward: Array<(typeof peds)[number]> = [],
-      behind = new Map<number, number>()
-    let people = 0
-    for (const ped of peds) {
-      const { entity, data } = ped,
-        follows = data.follows.value(),
+      members: Array<Member> = []
+    for (const { entity, data } of peds) {
+      const follows = data.follows.value(),
         pose = data.pose.get()
-      if (gone.has(entity.id) || data.dead.present) continue
-      const leader = follows === undefined ? undefined : Game.Entity.id(follows.leader)
-      if (leader !== undefined && left(leader, pose)) continue
-      people++
-      if (!far(pose, PEDESTRIANS.unseen)) continue
-      if (leader === undefined) homeward.push(ped)
-      else behind.set(leader, (behind.get(leader) ?? 0) + 1)
+      const leader = follows === undefined ? entity.id : Game.Entity.id(follows.leader)
+      if (!gone.has(entity.id) && !data.dead.present && !left(leader, pose))
+        members.push({ id: entity.id, leader, away: away(pose), person: true })
+    }
+    for (const { entity, data } of queries.leashed.each()) {
+      const leader = Game.Entity.id(data.follows.get().leader)
+      members.push({ id: entity.id, leader, away: away(data.pose.get()), person: false })
     }
     const crowd = peopleOut(at.x, at.y, when)
-    homeward.sort((a, b) => away(b.data.pose.get()) - away(a.data.pose.get()))
-    for (const { entity } of homeward) {
-      if (people <= crowd) break
-      commands.despawn(entity)
-      gone.add(entity.id)
-      people -= 1 + (behind.get(entity.id) ?? 0)
-    }
+    const { home, out: people } = partiesHome(members, crowd, PEDESTRIANS.unseen)
+    for (const { entity } of peds)
+      if (home.has(entity.id)) {
+        commands.despawn(entity)
+        gone.add(entity.id)
+      }
     for (const { entity, data } of peds) {
       const follows = data.follows.value()
       if (
