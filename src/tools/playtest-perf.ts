@@ -140,17 +140,19 @@ export const perfReport = (
   const seconds = measures.frames.reduce((sum, dt) => sum + dt, 0) / 1000
   const measured: Record<Measured, number> = {
     firstFrameS: Math.round(measures.firstFrameS * 100) / 100,
-    // A warm start's bytes are a few KB: to the KB, not the tenth that would hide 0.04 MB under a 0.5 MB budget.
-    downloadMB: warm ? Math.round(measures.downloadMB * 1000) / 1000 : tenths(measures.downloadMB),
+    // To the KB: the tenth hid 0.04 MB under a warm start's 0.5 MB budget.
+    downloadMB: Math.round(measures.downloadMB * 1000) / 1000,
     longestLoadTaskMs: Math.round(measures.longestLoadTaskMs),
     p95FrameMs: tenths(quantile(measures.frames, 0.95)),
     heapMB: Math.round(measures.heapMB),
   }
   const { slowest, p99 } = frameStats(measures.frames)
+  // The bytes are compared to the byte: to the tenth, #143's 5,025,808 B read 5.0 MB and passed (#198).
+  const compared: Record<Measured, number> = { ...measured, downloadMB: measures.downloadMB }
   const budgets = (warm ? WARM_BUDGETS : BUDGETS)[profile]
   const over = Object.entries(budgets)
-    .filter(([name, budget]) => measured[name as Measured] > budget)
-    .map(([name, budget]) => `${name} ${measured[name as Measured]} > ${budget}`)
+    .filter(([name, budget]) => compared[name as Measured] > budget)
+    .map(([name, budget]) => `${name} ${compared[name as Measured]} > ${budget}`)
   return {
     numbers: {
       ...measured,

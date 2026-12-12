@@ -29,13 +29,13 @@ test("perfReport: the phone start of version 7's files breaks the first frame's,
   const { numbers, over } = perfReport("phone", MAIN_PHONE)
   assert.deepEqual(over, [
     "firstFrameS 9.31 > 6",
-    "downloadMB 8 > 5",
+    "downloadMB 8.04 > 5",
     "longestLoadTaskMs 614 > 200",
     "heapMB 183 > 150",
   ])
   assert.deepEqual(numbers, {
     firstFrameS: 9.31,
-    downloadMB: 8,
+    downloadMB: 8.04,
     longestLoadTaskMs: 614,
     p95FrameMs: 16.7,
     heapMB: 183,
@@ -66,6 +66,19 @@ test("perfReport: a start within every budget breaks none; each budget fails alo
     assert.equal(over.length, 1, name)
     assert.ok(over[0]!.startsWith(`${name} `), `${name}: ${over[0]}`)
   }
+})
+
+test("perfReport: the bytes are compared to the byte, so #143's 5,025,808 B break the 5,000,000 B a rounding to the tenth let pass", () => {
+  const start: Measures = { ...MAIN_PHONE, firstFrameS: 5, longestLoadTaskMs: 150, heapMB: 145 }
+  const at = (bytes: number) => perfReport("phone", { ...start, downloadMB: bytes / 1e6 })
+  assert.deepEqual(at(5_025_808).over, ["downloadMB 5.025808 > 5"])
+  assert.equal(at(5_025_808).numbers["downloadMB"], 5.026)
+  assert.deepEqual(at(5_000_001).over, ["downloadMB 5.000001 > 5"])
+  assert.deepEqual(at(5_000_000).over, [])
+  assert.deepEqual(
+    perfReport("desktop", { ...start, firstFrameS: 0.8, downloadMB: 5.000001 }).over,
+    ["downloadMB 5.000001 > 5"],
+  )
 })
 
 test("perfReport: the desktop has no long-task budget and a first frame budget of its own", () => {
