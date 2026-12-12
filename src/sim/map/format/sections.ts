@@ -13,8 +13,8 @@
  * @module map/format/sections
  */
 
-/** The map files' format version (`MonzoneMap.version`): 3 cut the dense layers into tiles and baked the tables built from them, 4 the vectors, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the global file's line and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off it and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres from the global file (the game works them out where it reads them) and put the farms and the lamps in the tiles that hold them. */
-export const MAP_VERSION = 8
+/** The map files' format version (`MonzoneMap.version`): 3 cut the dense layers into tiles and baked the tables built from them, 4 the vectors, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the global file's line and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off it and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres from the global file (the game works them out where it reads them) and put the farms and the lamps in the tiles that hold them, 9 stored each tree of a tile as its offset from its guess (`./tree-guess.ts`). */
+export const MAP_VERSION = 9
 
 /**
  * One section of a layout, in a file whose line is `L`: packed from an `E`, decoded as a `D`. Both

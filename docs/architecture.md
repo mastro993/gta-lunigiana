@@ -758,7 +758,10 @@ player stands still at the spawn: a real phone is the only check of the frame ra
 (#178). The heap's budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
 standards](standards/map.md)); the bytes' is issue
 #180's 5.0 MB, which format version 8 brought the start under by moving the per-place tables out of
-the global file ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). A frame is
+the global file ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)), and version
+9 kept it under with the canopy's trees by storing each tree as its offset from its guess
+([A tile](map.md#a-tile)). The bytes are compared to the byte, 5,000,000 B, and reported to the KB:
+rounded to the tenth, the canopy's 5,025,808 B read 5.0 MB and passed (issue #198). A frame is
 due every 16.7 ms at 60 Hz, and the page should never freeze for longer than 200 ms while it loads.
 The bytes count the document and every file whose response ended before the first frame (Resource
 Timing's `transferSize`, headers included; on a [warm start](#repeat-visits) also the service

@@ -4584,7 +4584,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 
 | Field | Contents |
 |---|---|
-| `version` | `8` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, [A tile](#a-tile)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-7 global file is read by its own layout (today's sections with the removed ones where they stood), each parked spot's `level` from its flags, the Carabinieri's cars picked as the parked bake picks them and given the rests the file held, and its farms and lamps handed to the tiles that hold them (`placement` in `src/tools/placement.ts`, the cut's own rule), each version-7 tile decoded as one with no farms and no lamps and given its share (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 8 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `9` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 stored each tree of a tile as its offset from its guess, [A tile](#a-tile)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-8 global file is read as today's, which it is, and each version-8 tile by its own layout, today's with its trees as it held them (whole metres from 100 m south-west of its corner and the scale in hundredths, each from the tree before: `decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 9 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -4645,7 +4645,8 @@ farms and the lamps into the tiles that hold them, where the trees lie (a farm c
 still grows with each part, by the graph, the roads' attributes, the spots and the POIs. Every value
 decoded from the version-8 build equals the version-7 build's, the version-7 build read as one of
 version 8 (`decodeUpgraded`), its Carabinieri's cars picked again and each farm and lamp placed
-again, and a seeded game's saves hash as before.
+again, and a seeded game's saves hash as before. Version 9 changed only the tiles' trees section
+(above): every tree of the version-9 build is the version-8 build's, in the same order.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -4696,7 +4697,7 @@ Its sections follow the newline in file order:
 | heightmap | 501 × 501 nodes, decimetres (int16), each row delta-coded from its first node | 2 | 501: the node to the south |
 | walk, shore, drive walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
 | walk, shore, drive wall ids | each wall's index in the whole map's list of its kind | 4 | 1 |
-| trees | (x, y) whole metres from the same point (trees stand on whole metres), the scale in hundredths | 2 | 3: the previous tree |
+| trees | each tree's offset from its guess (below): (x, y) whole metres (trees stand on whole metres), the scale in hundredths | 4 | none |
 | tree ids | each tree's id (its lattice cell's number, [Trees](#12-trees-spawns-districts-treests-spawnsts-districtsts); its look's seed), ascending | 4 | 1 |
 | cover | 500 × 500 cells, the land-cover index | 1 | 500: the cell to the south |
 | walk, drive wall levels | each wall's level (a bridge's parapet's, its deck's top; a wall under a deck's, the ground's there: [section 10](#10-collision-walls-wallsts-parapetsts-deck-wallsts)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
@@ -4721,6 +4722,21 @@ big-endian, every value's high word and then every value's low word, so like byt
 with no stride, which would overflow across a change of sign; −0 is written as 0, as JSON wrote it.
 As text the coordinates were most of each line, and Sarzana's densest tile, −7_−3 in the old town,
 would have broken the 0.7 MB scale check (issue #20).
+
+The trees travel as their offsets from their guesses (format version 9, issue #198;
+`src/sim/map/format/tree-guess.ts`): a tree's guess is the place and scale its id alone gives, as
+the scatter numbers and places trees ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)):
+a lattice cell's or an olive cell's jittered point and scale, or a 4 m cell's south-west pixel's
+centre and its cell's scale. Guesses count from 0, not from the region's anchor, which no tile
+holds, so every lattice tree and olive stores the anchor's x and y and a scale offset of 0, the same
+three numbers through the region, which gzip to almost nothing; a tree in a 4 m cell stores its
+pixel and its scale. Any tree decodes exactly wherever it stands: the guess only makes its numbers
+small. Stored as themselves, each from the tree before, the trees gzipped to as much as a tile's
+heightmap, and the canopy's trees (issue #143) took the bytes before the first frame past their
+budget ([Start-up budgets](architecture.md#start-up-budgets)). The guess is the format's own copy of
+the scatter's rule: a change to it changes what every tile decodes to, so it is a format change,
+while a change to the scatter only makes its trees' offsets larger, which `tree-guess.test.ts`
+fails on the start tiles.
 
 The farms and the lamps come last (format version 8), the only sections the bakes complete: the cut
 packs the dense layers first, with none, and `relineTile` appends them once the bakes have run,

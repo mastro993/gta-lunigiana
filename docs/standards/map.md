@@ -20,7 +20,7 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
   (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 7 as one of 8. A
+  version before that: no build of it is left to compare. Today it reads version 8 as one of 9. A
   change to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or
   removed) is such a change, since a build before it would be read wrong; a change to which entries
   the bake gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
@@ -261,10 +261,10 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   piece (the Lucido, the Caldanella, Cesena's measured rivers: [Trees in
   map.md](../map.md#12-trees-spawns-districts-treests-spawnsts-districtsts)). Trees cover the
   region's tiles, beyond the play area too, 1 m inside the box; `pnpm map-diff` names a tree that
-  keeps its spot but not its id (`ids:` under trees). Each tile stores its trees in whole metres
-  from a point 100 m south-west of its corner. A survey's building keeps its id too: the id is its
-  source, its section's name and its record's own number (`survey-ids.ts`), never an index over the
-  map or a cut of the box, so `ids:` under buildings stays empty.
+  keeps its spot but not its id (`ids:` under trees). Each tile stores each tree as its offset from
+  its guess, the place and scale its id gives (`tree-guess.ts`). A survey's building keeps its id
+  too: the id is its source, its section's name and its record's own number (`survey-ids.ts`),
+  never an index over the map or a cut of the box, so `ids:` under buildings stays empty.
 - Growing the box alone, with no new part beside the earlier ones, moves no bit of their terrain,
   nor of their land cover more than 50 m in from their old edge, nor of a baked table or a value
   worked out when read farther in than a count over the buildings across that edge reaches: the box

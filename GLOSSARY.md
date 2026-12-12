@@ -114,6 +114,10 @@ _Avoid_: schema, file order, spec
 The number a map file carries saying how its line and sections are laid out; the game refuses a file of any other.
 _Avoid_: map version, schema version
 
+**Guess**:
+A tree's place and scale as its id alone gives them, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point and scale, a 4 m cell's south-west pixel. A tile file stores each tree as its offset from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing.
+_Avoid_: prediction, expected position
+
 **Upgrader**:
 What reads a map file one format version back as one of today's, so two builds either side of a format change can be compared.
 _Avoid_: migration, converter
