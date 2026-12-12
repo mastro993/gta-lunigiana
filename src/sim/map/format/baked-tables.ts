@@ -9,11 +9,11 @@
  *
  * @module map/format/baked-tables
  */
-import { VEHICLE_MODELS, type VehicleModel } from "../../vehicles.ts"
+import { PARKABLE_CLASSES, type ParkableClass } from "../../vehicles.ts"
 import type { FarmEntry, Lamp, ParkedSpot } from "../index.ts"
 import type { Layout } from "./sections.ts"
 
-/** A parked spot's flag where a truck fits: past the models' bits, under the 128 a zigzag-coded byte holds. */
+/** A parked spot's flag where a truck fits: past the parkable classes' bits, under the 128 a zigzag-coded byte holds. */
 const TRUCK = 1 << 6
 
 /** Each parked spot's field's section: a field added to `ParkedSpot` fails to compile until it has its place in the file, and a spot with a key not here throws. */
@@ -32,16 +32,16 @@ const FARM_FLAGS = { rural: 1, pen: 2 } as const satisfies Record<
 >
 
 /** Each lamp number's place in the lamps' words: a field added to `Lamp` fails to compile until it has its place in the file. */
-export const LAMP_WORDS = { x: 0, y: 1, z: 2, nx: 3, ny: 4 } as const satisfies Record<
+const LAMP_WORDS = { x: 0, y: 1, z: 2, nx: 3, ny: 4 } as const satisfies Record<
   Exclude<keyof Lamp, "kind">,
   number
 >
 
 /** The lamps' numbers. */
-export const LAMP_FIELDS = Object.keys(LAMP_WORDS) as Array<keyof typeof LAMP_WORDS>
+const LAMP_FIELDS = Object.keys(LAMP_WORDS) as Array<keyof typeof LAMP_WORDS>
 
 /** A lamp's kind as its index here. */
-export const LAMP_KINDS = ["wall", "pole"] as const satisfies ReadonlyArray<Lamp["kind"]>
+const LAMP_KINDS = ["wall", "pole"] as const satisfies ReadonlyArray<Lamp["kind"]>
 
 /** Doubles as int32 words, big-endian: every value's high word, then every value's low word (−0 as 0, as JSON wrote it); a value not finite throws. */
 export const toWords = (values: ArrayLike<number>, what: string): Int32Array => {
@@ -59,7 +59,7 @@ export const toWords = (values: ArrayLike<number>, what: string): Int32Array => 
 }
 
 /** `toWords`' doubles back, to the bit, as a plain array of their length, as `JSON.parse` gives (a pushed one keeps up to half its length again spare). */
-export const fromWords = (words: Int32Array): Array<number> => {
+const fromWords = (words: Int32Array): Array<number> => {
   const n = words.length / 2,
     out: Array<number> = [],
     view = new DataView(new ArrayBuffer(8))
@@ -72,29 +72,30 @@ export const fromWords = (words: Int32Array): Array<number> => {
 }
 
 /**
- * Each parked spot's flags byte: its `level` bits moved from `VEHICLE_MODELS`' order into `models`'
- * (bit k for the k-th), `TRUCK` where a truck fits; a level model not in `models` throws.
+ * Each parked spot's flags byte: its `level` bits moved from `PARKABLE_CLASSES`' order into
+ * `classes`' (bit k for the k-th), `TRUCK` where a truck fits; a level class not in `classes`
+ * throws, and so do more parkable classes than the bits under `TRUCK`.
  */
 export const flagsOf = (
   parked: ReadonlyArray<ParkedSpot>,
-  models: ReadonlyArray<VehicleModel>,
+  classes: ReadonlyArray<ParkableClass>,
   what: string,
 ): Array<number> => {
-  if (1 << models.length > TRUCK)
-    throw new Error(`${what}: ${models.length} models, past the bits under the truck's`)
-  const own = VEHICLE_MODELS.map((m) => models.indexOf(m))
+  if (1 << classes.length > TRUCK)
+    throw new Error(`${what}: ${classes.length} parkable classes, past the bits under the truck's`)
+  const own = PARKABLE_CLASSES.map((c) => classes.indexOf(c))
   return parked.map((s, k) => {
     let bits = s.truck === true ? TRUCK : 0
-    for (let m = 0; m < own.length; m++) {
-      if ((s.level & (1 << m)) === 0) continue
-      if (own[m]! < 0)
+    for (let c = 0; c < own.length; c++) {
+      if ((s.level & (1 << c)) === 0) continue
+      if (own[c]! < 0)
         throw new Error(
-          `${what}: spot ${k} stands ${VEHICLE_MODELS[m]} level, which the file has no bit for`,
+          `${what}: spot ${k} stands ${PARKABLE_CLASSES[c]} level, which the file has no bit for`,
         )
-      bits |= 1 << own[m]!
+      bits |= 1 << own[c]!
     }
-    if (s.level >> VEHICLE_MODELS.length !== 0)
-      throw new Error(`${what}: spot ${k}'s level ${s.level} has a bit beyond the models`)
+    if (s.level >> PARKABLE_CLASSES.length !== 0)
+      throw new Error(`${what}: spot ${k}'s level ${s.level} has a bit beyond the parkable classes`)
     return bits
   })
 }
@@ -102,20 +103,21 @@ export const flagsOf = (
 // The tables are built as `JSON.parse` built them: arrays of their length (`Array.from`: a pushed
 // one keeps up to half its length again spare), each entry a literal of its keys.
 
-/** The parked spots from their sections, each as the build bakes it: `{ x, y, angle, level, truck? }`, its flags' bits (in the line's order of the models) moved onto `VEHICLE_MODELS`'. */
+/** The parked spots from their sections, each as the build bakes it: `{ x, y, angle, level, truck? }`, its flags' bits (in the line's order of the parkable classes) moved onto `PARKABLE_CLASSES`'. */
 export const parkedOf = (
   xy: Int32Array,
   angles: Int32Array,
   flags: Int32Array,
-  models: ReadonlyArray<VehicleModel>,
+  classes: ReadonlyArray<ParkableClass>,
 ): Array<ParkedSpot> => {
-  const own = models.map((m) => VEHICLE_MODELS.indexOf(m))
-  models.forEach((m, k) => {
-    if (own[k]! < 0) throw new Error(`map: the global file's flags name ${m}, which is no model`)
+  const own = classes.map((c) => PARKABLE_CLASSES.indexOf(c))
+  classes.forEach((c, k) => {
+    if (own[k]! < 0)
+      throw new Error(`map: the global file's flags name ${c}, which is no parkable class`)
   })
   return Array.from({ length: angles.length }, (_, k) => {
     let level = 0
-    for (let m = 0; m < models.length; m++) if ((flags[k]! & (1 << m)) !== 0) level |= 1 << own[m]!
+    for (let c = 0; c < classes.length; c++) if ((flags[k]! & (1 << c)) !== 0) level |= 1 << own[c]!
     const x = xy[2 * k]! / 10,
       y = xy[2 * k + 1]! / 10,
       angle = angles[k]! / 1000
