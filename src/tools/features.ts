@@ -65,12 +65,6 @@ export interface WaterF {
   readonly bed: number
   readonly depth: number
   readonly pts: ReadonlyArray<V>
-  /**
-   * How far along its OSM way the piece starts, m (0 unless the play area's outline cut the way
-   * before it): the bank trees count their steps from the way's start, so the steps stay put as
-   * the play area grows (how far a tree stands from the centreline follows the piece's bed).
-   */
-  readonly from: number
 }
 /**
  * A `railway=rail` way (or a track only the CTR has, with a negative id) as the build carries it;
@@ -304,7 +298,7 @@ export const extractWater = (
     const line = lineVertices(osm, w.nds)
     if (t.tunnel === "culvert" && !open(line)) return []
     const upstream = drained(w)
-    return clip(line).map(({ pts, from }): WaterF => {
+    return clip(line).map(({ pts }): WaterF => {
       const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
       const size = waterSize(t.name, kind, z, upstream, t.waterway)
       const measured =
@@ -316,7 +310,6 @@ export const extractWater = (
         ...size,
         ...(measured === undefined ? {} : { w: measured, bed: measured / 2 + 1 }),
         pts,
-        from,
       }
     })
   })

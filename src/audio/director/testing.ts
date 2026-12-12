@@ -8,6 +8,7 @@
  *
  * @module audio/director/testing
  */
+import { coverAt } from "../../sim/map/cover.ts"
 import { groundZ } from "../../sim/map/ground.ts"
 import { LINES, pointAt } from "../../sim/rail/lines.ts"
 import type { TrainMotionValue, WeatherValue } from "../../sim/schema.ts"
@@ -17,6 +18,7 @@ import { initialWeather } from "../../sim/sky/weather.ts"
 import { VEHICLES, type VehicleModel } from "../../sim/vehicles.ts"
 import { screenAxes } from "../../sim/view.ts"
 import { skyAt } from "../index.ts"
+import { wallAt } from "../places.ts"
 import type { HeardTrain } from "../rail-types.ts"
 import { heardTrain } from "../rail.ts"
 import { seeded } from "../speech/testing.ts"
@@ -105,6 +107,28 @@ residentAround(
   ],
   HELD,
 )
+
+/**
+ * An earth bank on `MEADOW`'s meadow, where a car's wall hit is the bank's earth on the grass: the point on a 1 m grid
+ * nearest the one 10 m south of `MEADOW` with no trunk, building or barrier in `wallAt`'s reach and the meadow under it,
+ * found by geometry, as the canopy's trees stand along the meadow's edge (issue #143).
+ */
+export const MEADOW_BANK = (() => {
+  const from = { x: MEADOW.x, y: MEADOW.y - 10 }
+  for (let r = 0; r <= 30; r++)
+    for (let dx = -r; dx <= r; dx++)
+      for (let dy = -r; dy <= r; dy++) {
+        const x = from.x + dx,
+          y = from.y + dy
+        if (
+          Math.max(Math.abs(dx), Math.abs(dy)) === r &&
+          coverAt(x, y) === "meadow" &&
+          wallAt(x, y) === "earth"
+        )
+          return { x, y }
+      }
+  throw new Error(`no earth bank within 30 m of ${from.x}, ${from.y}`)
+})()
 
 /** One frame at 60 Hz, s. */
 export const FRAME = 1 / 60

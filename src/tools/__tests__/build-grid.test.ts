@@ -30,7 +30,6 @@ const RIVER: WaterF = {
     { x: 0, y: 50 },
     { x: 100, y: 50 },
   ],
-  from: 0,
 }
 const JETTY = [41, 41, 59, 41, 59, 59, 41, 59]
 
@@ -77,7 +76,6 @@ test("a wide stream's bed is kept from the claims but at its culvert under at-gr
       { x: 50, y: 0, id },
       { x: 50, y: 100 },
     ],
-    from: 0,
   })
   const culvert = wetOf([stream("culvert:water2:0")], [], 4)
   assert.equal(culvert(50, 0), false, "at the culvert")
@@ -105,7 +103,6 @@ test("a wide stream's band yields past the ends of a deck spanning it, and nowhe
       { x: -100, y: 0 },
       { x: 100, y: 0 },
     ],
-    from: 0,
   }
   // A deck along x = 0 from y = -2 to y = 6.5 over it; and one along y = 3 beside it, not crossing, from x = 20 to x = 60.
   const decks = [

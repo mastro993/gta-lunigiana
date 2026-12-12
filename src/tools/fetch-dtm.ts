@@ -7,7 +7,7 @@
 // holds, and the chain's bend meets the held ones, so a part's fetch never moves another's cell and
 // joins it without a step.
 import { readFileSync } from "node:fs"
-import { join, relative, sep } from "node:path"
+import { join } from "node:path"
 import { deflateSync, inflateSync } from "node:zlib"
 
 import { dsm2021Url, dtm10Url, lidarUrl } from "./cartoteca.ts"
@@ -29,7 +29,7 @@ import {
 } from "./dtm-tiles.ts"
 import { type Filler, type Mosaic, NONE, OUT, fillStep } from "./fill-chain.ts"
 import { getBytes } from "./net.ts"
-import { RAW_DIR, readLock, writeRaw } from "./raw-lock.ts"
+import { lockedSource, writeRaw } from "./raw-lock.ts"
 import { fetchZip, mustFind } from "./rt-cache.ts"
 import { seaFiller } from "./sea-fill.ts"
 import {
@@ -388,10 +388,6 @@ export const tileCrop = (
 /** Writes a tile file's unpacked bytes, deflated, unless the file already holds them, and records it in the lock (`writeRaw`). */
 const putTile = (file: string, bytes: Buffer, source: string): void =>
   writeRaw(file, bytes, source, (b) => deflateSync(b, { level: 9 }), inflateSync)
-
-/** The source the lock records for `file` under data/raw; undefined when it records none. */
-const lockedSource = (file: string): string | undefined =>
-  readLock()[relative(RAW_DIR, file).split(sep).join("/")]?.source
 
 /**
  * Writes each of `tiles` (i, j and the cells it must hold) into its file in `dir` through `put`:

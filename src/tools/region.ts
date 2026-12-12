@@ -84,8 +84,8 @@ export interface Region {
   /** The 2 km tiles its parts' rectangles meet, south to north, then west to east: the trees cover these. */
   readonly tiles: ReadonlyArray<{ readonly i: number; readonly j: number }>
   /**
-   * The south-west corner of the tree lattice and its masks, local metres on the 4 m bank cells
-   * (trees.ts): set once, where the first part's corner was, and never moved, so no lattice tree
+   * The south-west corner of the tree lattice and the pixels it reads, local metres on the 4 m
+   * treetop cells (trees.ts): set once, where the first part's corner was, and never moved, so no lattice tree
    * moves and no tree changes its id as parts are added.
    */
   readonly anchor: { readonly x: number; readonly y: number }
