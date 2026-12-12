@@ -65,9 +65,10 @@ import { GIVE_UP_TRIES, LOST } from "./traffic.ts"
 
 const PERIOD = Clock.duration(STEP, 0.5)
 /**
- * Traffic: as many as the traffic demand's target (`trafficTarget`), all within `despawn` m of the player, never more than `max`
- * (a town's rush hour: 20 held 60 fps standing in Fivizzano's centre at 08:00, docs/gameplay.md), spawned `spawn` m away, `spacing` m apart and never within `SPAWN_CLEAR` m of a level crossing (rail/roads.ts), despawned beyond
- * `despawn` m (or beyond `unseen` m, out of view, when lost off the road, given up unsticking, or over the target).
+ * Traffic: as many as the traffic demand's target (`trafficTarget`), all within `despawn` m of the player, never more than
+ * `max` (a town's rush hour: 20 held 60 fps standing in Fivizzano's centre at 08:00, docs/gameplay.md), spawned `spawn` m
+ * away, `spacing` m apart and never within `SPAWN_CLEAR` m of a level crossing (rail/roads.ts), despawned beyond `despawn` m
+ * (or beyond `unseen` m, out of view, when lost off the road, given up unsticking, or over the target).
  */
 export const TRAFFIC = {
   max: 20,

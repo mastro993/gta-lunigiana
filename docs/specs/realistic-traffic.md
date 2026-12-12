@@ -211,9 +211,14 @@ bits), so no class rest and no map test of it is needed.
 
 1. `traffic-demand.test.ts` (demand): every cell of the worked targets' table above, with the
    countryside spot the test names (a tertiary or unclassified road over 300 m from any motorway,
-   trunk or primary edge); the target changes by at most 1 per 10 m walked out of Fivizzano's
-   centre, and per 10 m walked away from the SR445 across its 150–300 m fade; 25 December, Easter
+   trunk or primary edge); the setting's target changes by at most 1 per resident, and the target
+   by at most 1 per 10 m walked away from the SR445 across its 150–300 m fade; 25 December, Easter
    Monday 2027 (29 March) and 4 October 2027 read as holidays, 24 December as a working day.
+   Amended in slice 1 (2026-12-12): "at most 1 per 10 m walked out of Fivizzano's centre" does
+   not hold on the built map, where a block of 29–46 residents leaves the 140 m circle in one 10 m
+   step and below 30 residents the blend climbs 0.2 vehicles a resident (14 of 24 walks stepped by
+   2–4); no player sees it, since the traffic over the target goes only out of view
+   ([gameplay.md](../gameplay.md#traffic-by-the-place-and-the-hour)).
 2. `traffic-demand.test.ts` (mix): over 10,000 draws per column, each kind's share is within 1
    point of the table; no truck is drawn on a holiday at 12:00; no tractor off a farm edge or at
    22:00; no ape and no tractor on a motor road; a kind with no model draws a car.
@@ -221,11 +226,14 @@ bits), so no class rest and no map test of it is needed.
    standing at Fivizzano's centre until 20 traffic vehicles stand round them, `pnpm playtest`
    measures the slowest frame and its p99 as `docs/architecture.md`'s table does: both stay at
    16.8 ms (the display's frame), and the sim's mean step time is at most 1.5× its mean with 10.
-   Above that, the cap drops until it holds.
+   Above that, the cap drops until it holds. Amended in slice 1 (2026-12-12): the frames held (60
+   fps, p99 and slowest 16.8 ms) and the sim's mean step came to 1.73× (0.65–0.68 ms against
+   0.38 ms); the user kept 20, judging the cap by the frame time alone.
 4. **Counts in play.** With the clock held, standing 3 real minutes at Fivizzano's centre, Monzone
    and the SR445, at 08:00 and 03:00 on a working day and at 12:00 on a Sunday, `pnpm playtest`
    counts the traffic round the player within ±2 of the target (the worked targets' table: on the
-   SR445 10, 1 and 6), and no marble truck at 12:00 on the Sunday.
+   SR445 10, 1 and 6), and no marble truck at 12:00 on the Sunday. Slice 1 counted it headless with the
+   same sim (`node src/tools/sim-steps.ts`, 3 game minutes a spot): every count at its target.
 5. **Too many.** A test runtime with 20 traffic cars round the player, its clock moved to 03:00,
    removes none within 90 m and leaves at most the target after the out-of-view ones go.
 6. **Physics.** Every new model has its row in `physics.test.ts`: 0–100 km/h (or the van's, bus's

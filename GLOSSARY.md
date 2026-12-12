@@ -458,7 +458,7 @@ _Code_: `VEHICLES[model].laneClass` · _Avoid_: model (the vehicle as built, loo
 
 **Kind**:
 What a traffic vehicle is for the mix: car, van, ape, truck, bus or tractor; the mix draws a kind, then a model of it.
-_Code_: `VEHICLES[model].kind` · _Avoid_: type, category
+_Code_: `Kind` in `src/sim/population/traffic-demand.ts` · _Avoid_: type, category
 
 **Setting**:
 Town, village or countryside, by the residents round a point: round the player for the count (read smoothly between them), along a traffic edge for the mix.
@@ -466,11 +466,15 @@ _Avoid_: area (an OSM area kind), zone, location
 
 **Kind of day**:
 Working day, Saturday or holiday (Sunday and Italy's national holidays, 4 October included from 2026), which picks the day's traffic profile and the truck ban.
-_Avoid_: day type, weekday (the calendar's day of the week)
+_Code_: `kindOfDay` in `src/sim/sky/calendar.ts` · _Avoid_: day type, weekday (the calendar's day of the week)
 
 **Traffic demand**:
 How many traffic vehicles the player should have round them and the kind weights on an edge, from the setting, the hour and the kind of day ([ADR 0008](docs/adr/0008-traffic-demand.md)).
 _Code_: `src/sim/population/traffic-demand.ts` · _Avoid_: density, budget
+
+**Road floor**:
+The traffic a motorway, trunk or primary road carries through, whose edges have no residents: 14 vehicles within 150 m of a motorway or trunk edge, 10 of a primary one, fading to none at 300 m; the target is the larger of it (× the day's share) and the setting's.
+_Code_: `roadFloor` · _Avoid_: through traffic
 
 **Farm edge**:
 A paved traffic edge within 100 m of farmland, an orchard, a vineyard or an olive grove; the only edges a tractor spawns on.
