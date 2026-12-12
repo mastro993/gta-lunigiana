@@ -19,7 +19,7 @@ import { restOn } from "../parking.ts"
 import { roadOf, trafficIndex } from "../route.ts"
 import { type DamageValue, Game, Parked, type PoseValue } from "../schema.ts"
 import { parkedCar, randomColor } from "../spawning.ts"
-import { VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { LANE_CLASS_SPECS, VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { VIEW_REACH } from "../view.ts"
 import { drawCar } from "./traffic-demand.ts"
 
@@ -86,7 +86,7 @@ const placeOf = (spot: ParkedSpot): number =>
   mix(Math.round(spot.x * 10) ^ mix(Math.round(spot.y * 10)))
 
 /**
- * The car the game of `seed` parks on spot `index`, or undefined when the spot stays empty (or is the Carabinieri's, or too steep
+ * The car the game of `seed` draws for spot `index` (where its model tilts, a Panda parks in its place: `standing`), or undefined when the spot stays empty (or is the Carabinieri's, or too steep
  * for a Panda): a random stream seeded by the hash of the seed and the spot's place decides whether it holds one, then the kind,
  * the car's model, and the paint. A Giulia-class car (the Punto, the Duster, the Tipo SW) parks only where its class stands
  * level, elsewhere the Panda-class ones share its draw. Cesena's nearest level civilian spot within 25 m of the start always
@@ -135,9 +135,10 @@ export const carabinieriOn = (index: number) => {
 }
 /**
  * The model that parks on `spot` when the dice gave `model`, and its rest there (`restOn`: reads the ground at the spot): `model`
- * where it stands level, else a Panda where one does. A level bit is its lane class's model's, whose wheels stand elsewhere than
- * another model's of the class: on a bank's edge the 500, the Punto, the Duster or the Tipo SW can tilt past the limit where the
- * Panda or the Giulia does not (under one spot in a hundred over Lunigiana's), and a Panda stands there in its place.
+ * where it stands level; else, for a model that is not its lane class's own, a Panda where one does. A level bit is its class
+ * model's, whose wheels stand elsewhere than another model's of the class: on a bank's edge the 500, the Punto, the Duster or
+ * the Tipo SW can tilt past the limit where the Panda or the Giulia does not (under one spot in a hundred over Lunigiana's), and
+ * a Panda parks there in its place. A class's own model gets none: its bit was baked on its own rest.
  */
 export const standing = (
   model: VehicleModel,
@@ -145,6 +146,7 @@ export const standing = (
 ): readonly [VehicleModel, Rest] | undefined => {
   const own = restOn(model, spot)
   if (own !== undefined) return [model, own]
+  if (model === LANE_CLASS_SPECS[VEHICLES[model].laneClass].model) return undefined
   const panda = restOn("panda", spot)
   return panda === undefined ? undefined : ["panda", panda]
 }

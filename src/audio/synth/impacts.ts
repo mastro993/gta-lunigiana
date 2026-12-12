@@ -268,7 +268,8 @@ export const CRANK = {
   ape: { seconds: 0.4, rpm: 300 },
   truck: { seconds: 1.5, rpm: 180 },
   cinquecento: { seconds: 0.7, rpm: 230 },
-  punto: { seconds: 0.8, rpm: 220 },
+  // The Panda's engine, its starter a touch slower and longer, so the two start apart (estimates, as the rest).
+  punto: { seconds: 0.95, rpm: 200 },
   // The diesels crank slower and longer, against their compression.
   duster: { seconds: 1, rpm: 200 },
   tipo: { seconds: 0.9, rpm: 210 },

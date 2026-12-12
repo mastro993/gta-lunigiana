@@ -45,17 +45,18 @@ const mid = (e: number) =>
     (graph.nodeX(graph.edgeA(e)) + graph.nodeX(graph.edgeB(e))) / 2 - MONZONE.x,
     (graph.nodeY(graph.edgeA(e)) + graph.nodeY(graph.edgeB(e))) / 2 - MONZONE.y,
   )
-const STRAIGHT: Step = near
+const STRAIGHT: Step | undefined = near
   .sort((a, b) => mid(a) - mid(b) || a - b)
   .map((edge) => ({ edge, forward: true }))
-  .find((step) => allowsClass(step.edge, "giulia") && straightRun(step, 80) >= 80)!
-const lane = laneOf(STRAIGHT.edge, STRAIGHT.forward)
-const AT = {
-  ...lanePoint(lane, 0, laneSide(STRAIGHT, "carabinieri")),
-  angle: Ops.atan2(lane.dy, lane.dx),
-}
+  .find((step) => allowsClass(step.edge, "giulia") && straightRun(step, 80) >= 80)
 
 test("every car: the player gets in at its door, drives it 50 m down a straight road, stops and gets out", () => {
+  assert.ok(STRAIGHT !== undefined, "a road running straight on for 80 m within 1.5 km of Monzone")
+  const lane = laneOf(STRAIGHT.edge, STRAIGHT.forward)
+  const AT = {
+    ...lanePoint(lane, 0, laneSide(STRAIGHT, "carabinieri")),
+    angle: Ops.atan2(lane.dy, lane.dx),
+  }
   for (const model of VEHICLE_MODELS.filter((m) => VEHICLES[m].kind === "car")) {
     const keys = liveKeys()
     const game = start([], [door(AT), { cars: [parkedCar(model, 0xb8312b, AT)] }], {

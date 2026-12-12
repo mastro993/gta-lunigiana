@@ -13,7 +13,7 @@ import { assertParksByClass } from "./parked-class-checks.ts"
 const MONZONE = { x: -493.8, y: 436.9 },
   REACH = 1000
 
-test("every model stands upright on the spots by Monzone where its lane class's level bit says it does", () => {
+test("every model, or a Panda in its place, parks upright on the spots by Monzone where its lane class's level bit says it does", () => {
   const spots = MAP.spawns.parked.filter(
     (s) => Ops.hypot(s.x - MONZONE.x, s.y - MONZONE.y) <= REACH,
   )

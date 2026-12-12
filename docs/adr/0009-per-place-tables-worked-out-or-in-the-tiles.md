@@ -75,7 +75,9 @@ as views of it (8.8 MB less; 200,000 queries answered as today's three grids, 38
   truck's bit and gains the Carabinieri's pick and rests.
 - A parked model stands on its own `settle`, so [ADR 0007](0007-lanes-per-lane-class.md)'s parked
   rests per lane class are not needed: the build keys the level bits by parkable class, and a new
-  model needs no rest and no test of one.
+  model needs no rest and no test of one. (Slice 3, #171: a model's own wheels can tilt it past the
+  limit on a spot its class's model stands level on, so there a Panda parks in its place, and the
+  parked-class checks bound how often.)
 - The global file still grows with each part, by the graph, the roads' attributes, the spots and
   the POIs: about 6.8 KB a tile where it was 15.9 KB. Issue #180's second acceptance is reworded to
   that list.

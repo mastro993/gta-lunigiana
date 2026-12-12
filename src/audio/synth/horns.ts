@@ -84,7 +84,7 @@ const HORNS = {
     release: 0.035,
     droop: 0.97,
     jitter: 0,
-    gain: 0.2,
+    gain: 0.221,
   },
   // A low pair, a major third apart.
   punto: {
@@ -108,7 +108,7 @@ const HORNS = {
     release: 0.05,
     droop: 0.96,
     jitter: 0,
-    gain: 0.112,
+    gain: 0.105,
   },
   // A high pair, over the Giulia's.
   tipo: {

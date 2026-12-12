@@ -157,10 +157,10 @@ const TRIM = {
   ape: 0.316,
   truck: 0.371,
   carabinieri: 0.469,
-  cinquecento: 0.488,
-  punto: 0.488,
-  duster: 0.371,
-  tipo: 0.371,
+  cinquecento: 0.492,
+  punto: 0.481,
+  duster: 0.405,
+  tipo: 0.376,
   atr220: 0.382,
 } as const satisfies Record<EngineModel, number>
 /**
@@ -174,16 +174,16 @@ const KNOCK = {
   truck: 8,
   carabinieri: 5.5,
   cinquecento: 4,
-  punto: 4,
+  punto: 4.5,
   duster: 6,
-  tipo: 6,
+  tipo: 5.5,
   atr220: 0,
 } as const satisfies Record<EngineModel, number>
 /**
  * Voicing where size alone is wrong: the Giulia's sports exhaust plays a quarter lower than its 2 l would (210 Hz, not 282). The
  * Panda, the 500 and the Grande Punto share the 1.2 FIRE: the 500's short tailpipe sounds 12 % higher, the Punto's longer one
  * 10 % lower, so the three tell apart. The Duster's 1.5 dCi breathes through a longer, larger system than the Tipo's 1.6
- * MultiJet: 10 % lower.
+ * MultiJet: 15 % lower, so the two, 3 % apart by size, tell apart past a variant's spread.
  */
 const EXHAUST = {
   panda: 1,
@@ -192,7 +192,7 @@ const EXHAUST = {
   carabinieri: 0.75,
   cinquecento: 1.12,
   punto: 0.9,
-  duster: 0.9,
+  duster: 0.85,
   tipo: 1,
   atr220: 1,
 } as const satisfies Record<EngineModel, number>

@@ -160,8 +160,12 @@ test("rollover thresholds follow the wheels' footprint: the Ape's three wheels a
     Math.abs(tipping.panda! - 0.725 / 0.56) < 1e-9,
     "a four-wheeler: half its track over its centre of mass's height",
   )
-  // A car's tyres give out before it tips on the flat, the Duster's high body too.
-  for (const model of CARS) assert.ok(tipping[model]! > 1.15, `${model}: ${tipping[model]}`)
+  // A car's tyres give out before it tips on the flat, the Duster's high body too: 15% to spare over its grip.
+  for (const model of CARS)
+    assert.ok(
+      tipping[model]! > 1.15 * VEHICLES[model].tyres.grip,
+      `${model}: ${tipping[model]} over grip ${VEHICLES[model].tyres.grip}`,
+    )
 })
 
 test("steering: at walking pace full lock turns the centre of mass round each model's turning radius", () => {

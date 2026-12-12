@@ -69,8 +69,11 @@ const wheels = (model: VehicleModel): Array<BufferGeometry> => {
   )
 }
 const glass = PALETTE.carabinieriBlue
-/** Roof rails and bright trim. */
-const rail = PALETTE.plasterGrey
+/**
+ * Roof bars and bright trim, drawn at reading widths (as the rails are: architecture.md): a real 5 cm bar would be under a
+ * texel at the view's 5–8 texels/m and flicker, so a bar is 0.18–0.2 m wide and the 500's moustache 0.16 m tall.
+ */
+const trim = PALETTE.plasterGrey
 
 /** Body builders per vehicle model (the wheels come from `wheelLayout`), sized from VEHICLES; `paint` is the body colour. */
 const VEHICLE_BODIES = {
@@ -106,19 +109,19 @@ const VEHICLE_BODIES = {
     const { length: l, width: w } = VEHICLES.cinquecento
     return [
       box(l, 0.62, w, 0, 0.3, 0, body),
-      box(0.04, 0.05, w * 0.45, l / 2, 0.68, 0, rail),
+      box(0.04, 0.16, w * 0.45, l / 2, 0.6, 0, trim),
       box(l * 0.56, 0.47, w * 0.9, -l * 0.07, 0.92, 0, glass),
       box(l * 0.58, 0.1, w * 0.92, -l * 0.07, 1.39, 0, body),
     ]
   },
-  // A long sloping bonnet: the cabin set back, the windscreen stepped down over the scuttle.
+  // A hatchback with a long sloping bonnet: the windscreen stepped down over the scuttle, the glasshouse run back to the tail.
   punto: (body) => {
     const { length: l, width: w } = VEHICLES.punto
     return [
       box(l, 0.62, w, 0, 0.3, 0, body),
       box(l * 0.1, 0.22, w * 0.88, l * 0.2, 0.92, 0, glass),
-      box(l * 0.5, 0.48, w * 0.9, -l * 0.1, 0.92, 0, glass),
-      box(l * 0.48, 0.09, w * 0.92, -l * 0.12, 1.4, 0, body),
+      box(l * 0.63, 0.48, w * 0.9, -l * 0.165, 0.92, 0, glass),
+      box(l * 0.6, 0.09, w * 0.92, -l * 0.18, 1.4, 0, body),
     ]
   },
   // Raised on its big wheels over black cladding, roof bars on top.
@@ -129,8 +132,8 @@ const VEHICLE_BODIES = {
       box(l, 0.5, w, 0, 0.6, 0, body),
       box(l * 0.6, 0.45, w * 0.9, -l * 0.06, 1.1, 0, glass),
       box(l * 0.62, 0.08, w * 0.92, -l * 0.06, 1.55, 0, body),
-      box(l * 0.5, 0.06, 0.06, -l * 0.06, 1.63, w * 0.4, rail),
-      box(l * 0.5, 0.06, 0.06, -l * 0.06, 1.63, -w * 0.4, rail),
+      box(l * 0.5, 0.06, 0.2, -l * 0.06, 1.63, w * 0.38, trim),
+      box(l * 0.5, 0.06, 0.2, -l * 0.06, 1.63, -w * 0.38, trim),
     ]
   },
   // An estate: the glasshouse runs back almost to the tail, roof rails along it.
@@ -140,8 +143,8 @@ const VEHICLE_BODIES = {
       box(l, 0.62, w, 0, 0.3, 0, body),
       box(l * 0.66, 0.47, w * 0.9, -l * 0.12, 0.92, 0, glass),
       box(l * 0.67, 0.07, w * 0.92, -l * 0.12, 1.39, 0, body),
-      box(l * 0.55, 0.05, 0.05, -l * 0.14, 1.46, w * 0.42, rail),
-      box(l * 0.55, 0.05, 0.05, -l * 0.14, 1.46, -w * 0.42, rail),
+      box(l * 0.55, 0.05, 0.18, -l * 0.14, 1.46, w * 0.4, trim),
+      box(l * 0.55, 0.05, 0.18, -l * 0.14, 1.46, -w * 0.4, trim),
     ]
   },
   carabinieri: () => {
@@ -201,7 +204,7 @@ const VEHICLE_LAMPS = {
       ...lampPair(-l / 2, 0.7, w * 0.36, 0.16, 0.22, PALETTE.signalRed),
     ]
   },
-  // Long swept head lamps; tall tail lamps up the back pillars.
+  // Long swept head lamps; tall tail lamps up the hatch's sides.
   punto: () => {
     const { length: l, width: w } = VEHICLES.punto
     return [
