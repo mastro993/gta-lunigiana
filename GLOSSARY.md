@@ -454,11 +454,15 @@ _Avoid_: Slate, stone tiles
 
 **Lane class**:
 A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes for and marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
-_Code_: `VEHICLES[model].laneClass` · _Avoid_: model (the vehicle as built, looked and heard), size
+_Code_: `VEHICLES[model].laneClass`, `LANE_CLASS_SPECS` · _Avoid_: model (the vehicle as built, looked and heard), size
+
+**Class model**:
+The vehicle model whose footprint and rig the map build fits a lane class's lanes to and stands on the parked spots for its level bit; no model of the class is longer or wider.
+_Code_: `LANE_CLASS_SPECS[cls].model` · _Avoid_: reference model, base model
 
 **Kind**:
 What a traffic vehicle is for the mix: car, van, ape, truck, bus or tractor; the mix draws a kind, then a model of it.
-_Code_: `Kind` in `src/sim/population/traffic-demand.ts` · _Avoid_: type, category
+_Code_: `Kind`, `VEHICLES[model].kind` in `src/sim/vehicles.ts` · _Avoid_: type, category
 
 **Setting**:
 Town, village or countryside, by the residents round a point: round the player for the count (read smoothly between them), along a traffic edge for the mix.

@@ -19,7 +19,7 @@ import { restOn } from "../parking.ts"
 import { roadOf, trafficIndex } from "../route.ts"
 import { type DamageValue, Game, Parked, type PoseValue } from "../schema.ts"
 import { parkedCar, randomColor } from "../spawning.ts"
-import type { VehicleModel } from "../vehicles.ts"
+import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { VIEW_REACH } from "../view.ts"
 
 /**
@@ -51,8 +51,9 @@ const ON_SPOT = { off: 0.5, turned: 0.1 } as const
 const CARABINIERI_BLUE = 0x1d2b4f
 
 const SPOTS = MAP.spawns.parked
-/** Whether `model` stands level enough on `spot` to park there (the build baked a bit per model: src/sim/parking.ts, which `restOn` agrees with). */
-const level = (model: VehicleModel, spot: ParkedSpot): boolean => standsLevel(spot, model)
+/** Whether `model` stands level enough on `spot` to park there (the build baked a bit per parkable lane class, its model's: src/sim/parking.ts, which `restOn` agrees with). */
+const level = (model: VehicleModel, spot: ParkedSpot): boolean =>
+  standsLevel(spot, VEHICLES[model].laneClass)
 /** The kerbs a marble truck parks by: the main roads with parked spots (spawns.ts parks none by a motorway or trunk road). */
 const TRUCK_KERBS: ReadonlySet<string> = new Set(["primary", "secondary", "tertiary"])
 const onMainRoad = (s: Vec2.Vec2) => TRUCK_KERBS.has(roadOf(trafficIndex.nearest(s.x, s.y)).cls)

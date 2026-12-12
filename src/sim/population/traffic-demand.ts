@@ -15,7 +15,7 @@ import { isMotorRoad, type RoadClass, roadClassOf } from "../map/index.ts"
 import { allowsModel, distanceToEdge, roadOf, trafficIndex } from "../route.ts"
 import { civilFromDays, weekday } from "../sky/calendar.ts"
 import { type KindOfDay, kindOfDay } from "../sky/holidays.ts"
-import type { VehicleModel } from "../vehicles.ts"
+import type { Kind, VEHICLES, VehicleModel } from "../vehicles.ts"
 import { PEOPLED, residentsAlong, residentsNear } from "./density.ts"
 
 /** When, as Rome's calendar reads it (`romeDay`): the day since 1970-01-01 and the second of the day. */
@@ -131,8 +131,6 @@ export const trafficTarget = (x: number, y: number, when: When): number => {
   )
 }
 
-/** What a traffic vehicle is for the mix (GLOSSARY: Kind). */
-export type Kind = "car" | "van" | "ape" | "truck" | "bus" | "tractor"
 const KINDS: ReadonlyArray<Kind> = ["car", "van", "ape", "truck", "bus", "tractor"]
 /** A traffic edge's setting for the mix: a town, village or countryside edge by its residents, or a motor road's. */
 export type Setting = "town" | "village" | "countryside" | "motor"
@@ -200,8 +198,13 @@ const settingOf = (edge: number): Setting => {
   return residents >= TOWN_EDGE ? "town" : residents >= PEOPLED ? "village" : "countryside"
 }
 
-/** The model a kind draws: the van, the bus and the tractor have none yet (their slices), so they draw a car. */
-const MODELS: Readonly<Record<Kind, VehicleModel | undefined>> = {
+/** The models of `kind`. */
+type OfKind<K extends Kind> = {
+  [M in VehicleModel]: (typeof VEHICLES)[M]["kind"] extends K ? M : never
+}[VehicleModel]
+
+/** The model a kind draws, one of that kind: the van, the bus and the tractor have none yet (their slices), so they draw a car. */
+const MODELS: { readonly [K in Kind]: OfKind<K> | undefined } = {
   car: "panda",
   van: undefined,
   ape: "ape",
