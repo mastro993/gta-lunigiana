@@ -14,7 +14,7 @@
  *
  * @module map/format/tree-guess
  */
-import { hash01 } from "../../../tools/geometry.ts"
+import { hash01 } from "../../hash.ts"
 import { OLIVE_TREES } from "../kinds.ts"
 import type { Section } from "./sections.ts"
 

@@ -32,16 +32,16 @@ const FARM_FLAGS = { rural: 1, pen: 2 } as const satisfies Record<
 >
 
 /** Each lamp number's place in the lamps' words: a field added to `Lamp` fails to compile until it has its place in the file. */
-export const LAMP_WORDS = { x: 0, y: 1, z: 2, nx: 3, ny: 4 } as const satisfies Record<
+const LAMP_WORDS = { x: 0, y: 1, z: 2, nx: 3, ny: 4 } as const satisfies Record<
   Exclude<keyof Lamp, "kind">,
   number
 >
 
 /** The lamps' numbers. */
-export const LAMP_FIELDS = Object.keys(LAMP_WORDS) as Array<keyof typeof LAMP_WORDS>
+const LAMP_FIELDS = Object.keys(LAMP_WORDS) as Array<keyof typeof LAMP_WORDS>
 
 /** A lamp's kind as its index here. */
-export const LAMP_KINDS = ["wall", "pole"] as const satisfies ReadonlyArray<Lamp["kind"]>
+const LAMP_KINDS = ["wall", "pole"] as const satisfies ReadonlyArray<Lamp["kind"]>
 
 /** Doubles as int32 words, big-endian: every value's high word, then every value's low word (−0 as 0, as JSON wrote it); a value not finite throws. */
 export const toWords = (values: ArrayLike<number>, what: string): Int32Array => {
@@ -59,7 +59,7 @@ export const toWords = (values: ArrayLike<number>, what: string): Int32Array => 
 }
 
 /** `toWords`' doubles back, to the bit, as a plain array of their length, as `JSON.parse` gives (a pushed one keeps up to half its length again spare). */
-export const fromWords = (words: Int32Array): Array<number> => {
+const fromWords = (words: Int32Array): Array<number> => {
   const n = words.length / 2,
     out: Array<number> = [],
     view = new DataView(new ArrayBuffer(8))

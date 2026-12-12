@@ -233,7 +233,7 @@ type GlobalValues = {
 }
 
 /** The global map from its line and its sections' values. */
-export const mapFrom = (line: MonzoneMapJson, values: GlobalValues): MonzoneMap => ({
+const mapFrom = (line: MonzoneMapJson, values: GlobalValues): MonzoneMap => ({
   ...line,
   coarse: { ...line.coarse, heights: values.heights, cover: values.cover },
   graph: { xy: values.xy, edges: values.edges, traffic: values.traffic, walk: values.walk },
