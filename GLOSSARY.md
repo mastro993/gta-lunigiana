@@ -51,7 +51,7 @@ The one round of questions to the user that starts a map part or biome, before i
 _Avoid_: kickoff questions, check-in (a question asked mid-run)
 
 **Headroom**:
-How far a map stands under its scale limits after a change, as a share of each: the build's peak against 3 GB, the start heap against 245 MB and the largest tile against 0.7 MB. Each map PR states it; under 10% on any of the three, the next part waits for an engine issue to land.
+How far a map stands under its scale limits after a change, as a share of each: the build's peak against 3 GB, the start heap against 150 MB and the largest tile against 0.7 MB. Each map PR states it; under 10% on any of the three, the next part waits for an engine issue to land.
 _Avoid_: margin, slack, budget. Not the clearance under a bridge's deck or a tunnel's arch (`deck-walls.ts`, `bores.ts`).
 
 **Stream**:

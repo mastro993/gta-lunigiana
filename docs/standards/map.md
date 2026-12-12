@@ -390,28 +390,28 @@ biome](#new-map-part-or-biome)).
   so an index keeps no fill cursors once built (`staticSegs`); and no `TypedArray.from` maps a grid,
   which lists every node first. The next cut is the sources' end ([The build's
   memory](../map.md#the-builds-memory)).
-- The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm perf
-  --desktop` on a production build, three runs). Measure standing in the part's towns too, as a tile's lookups
-  grow with what it holds. What the game builds at load from the whole map grows with every part:
-  the road graph, the lookups over it and the static grids over the whole map's box. So a new table
-  per node or per edge goes in a typed array, and a set of edges is a byte per edge
-  (`isTrafficEdge`), never a `Set`; a table over every edge holds what every edge has (a traffic
-  edge's lanes stand in `MAP.lanes`, found through one edge table, `trafficSlot`); a lookup works
-  out from `graph.nodeX`, `nodeY` and `edgeA`, `edgeB` what it can, with nothing built per edge,
-  rather than store it; a subset of an edge index's edges asks the index's grid (`where`), never a
-  grid of its own (a grid is a 4–5 MB cell index over the whole map's box however few edges it
-  holds); a grid over the whole box keeps its empty cells as bits (`staticGrid`); what a lookup
-  builds from a tile holds only what a point or box that reads the tile can ask for
-  (`placeRegion`, `tileRegion`), as a tile holds whole every river whose polygon comes near it; a
-  build lets go of its scratch before a closure keeps it; and an array a decoder grows by pushes is
-  `slice()`d to its length, as it keeps up to half its length again spare. `graph` is typed arrays,
-  no object per node or per edge and no array of edges per node. The heap this check reads counts
-  typed arrays, so one saves the objects' and the arrays' overhead and no more: a plain array of
-  small integers is four bytes an entry as it is. What is left per node and per edge is the decoded
-  `MAP.graph` (`xy` 8 B a coordinate, `edges` 4 B an entry, `traffic` and `walk`), the four models'
-  baked `MAP.lanes` (a byte an index, two past 256 offsets) and the table of each edge's place among the traffic edges
-  (`trafficSlot`, 4 B an edge). The cuts that took the start under the limit are in
-  [architecture.md](../architecture.md#start-up).
+- The JS heap after GC at the start is at most 150 MB (issue #180's, issue #5's 245 MB before it;
+  `pnpm perf --desktop` on a production build, three runs). Measure standing in the part's towns
+  too, as a tile's lookups grow with what it holds. What the game builds at load from the whole map
+  grows with every part: the road graph, the lookups over it and the static grids over the whole
+  map's box. So a new table per node or per edge goes in a typed array, and a set of edges is a byte
+  per edge (`isTrafficEdge`), never a `Set`; a table over every edge holds what every edge has (a
+  traffic edge's lanes stand in `MAP.lanes`, found through one edge table, `trafficSlot`); a lookup
+  works out from `graph.nodeX`, `nodeY` and `edgeA`, `edgeB` what it can, with nothing built per
+  edge, rather than store it; a subset of the edges is a view of the one grid of every edge
+  (`everyEdge.view`, `where`), never a grid of its own (a grid is a 4–5 MB cell index over the whole
+  map's box however few edges it holds); a grid over the whole box keeps its empty cells as bits
+  (`staticGrid`); what a lookup builds from a tile holds only what a point or box that reads the
+  tile can ask for (`placeRegion`, `tileRegion`), as a tile holds whole every river whose polygon
+  comes near it; a build lets go of its scratch before a closure keeps it; and an array a decoder
+  grows by pushes is `slice()`d to its length, as it keeps up to half its length again spare.
+  `graph` is typed arrays, no object per node or per edge and no array of edges per node. The heap
+  this check reads counts typed arrays, so one saves the objects' and the arrays' overhead and no
+  more: a plain array of small integers is four bytes an entry as it is. What is left per node and
+  per edge is the decoded `MAP.graph` (`xy` 8 B a coordinate, `edges` 4 B an entry, `traffic` and
+  `walk`), the four models' baked `MAP.lanes` (a byte an index, two past 256 offsets) and the table
+  of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
+  start under the limit are in [architecture.md](../architecture.md#start-up).
 - A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
   build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows
   the global file each start downloads and decodes whole. The PR gives each number against main's.

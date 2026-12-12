@@ -15,7 +15,12 @@ import {
   trafficIndex,
   walkIndex,
 } from "../route.ts"
-import { assertDeadEnds, assertLanesClear, assertNearest } from "./route-checks.ts"
+import {
+  assertDeadEnds,
+  assertLanesClear,
+  assertNearest,
+  assertViewsAsAlone,
+} from "./route-checks.ts"
 
 // route.map-test.ts (pnpm test:map) checks every node, lane and edge of the map; these, those by Monzone.
 /** Monzone station. */
@@ -131,4 +136,16 @@ test("edgeIndex.around by Monzone hands the same edges in the same order over th
     assert.ok(whole.length > 100, `${whole.length} edges round the station`)
     assert.deepEqual(whole, alone)
   }
+})
+
+test("the traffic, walk and pasture views of the one grid of every edge answer nearest and around as an index of their edges alone does, in its order, by Monzone", () => {
+  // A 12 x 10 lattice over Monzone, and every 5th walk edge's midpoint there.
+  const points = Array.from({ length: 120 }, (_, k) => ({
+    x: STATION.x - REACH + (2 * REACH * (k % 12)) / 11,
+    y: STATION.y - REACH + (2 * REACH * Math.floor(k / 12)) / 9,
+  }))
+  for (const e of graph.walkEdges.filter((_, k) => k % 5 === 0))
+    if (near(midpointOf(e))) points.push(midpointOf(e))
+  assert.ok(points.length > 150, `${points.length} points`)
+  assert.ok(assertViewsAsAlone(points) > 500, "bands that hold edges")
 })

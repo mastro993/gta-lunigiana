@@ -4,7 +4,12 @@ import { test } from "node:test"
 import { midpointOf } from "../edges.ts"
 import { graph, MAP } from "../map/index.ts"
 import { trafficIndex, walkIndex } from "../route.ts"
-import { assertDeadEnds, assertLanesClear, assertNearest } from "./route-checks.ts"
+import {
+  assertDeadEnds,
+  assertLanesClear,
+  assertNearest,
+  assertViewsAsAlone,
+} from "./route-checks.ts"
 
 // Map checks (pnpm test:map): every node, lane and edge of the map; route.test.ts checks those by Monzone.
 test("dead ends: driving into a dead-end node is flagged, driving out of it is not, all over the map", () => {
@@ -32,4 +37,15 @@ test("edgeIndex.nearest: the nearest edge by brute force (first on a tie), all o
     for (let k = 0; k < edges.length; k += 97) points.push(midpointOf(edges[k]!))
     assertNearest(index, edges, points)
   }
+})
+
+test("the traffic, walk and pasture views of the one grid of every edge answer nearest and around as an index of their edges alone does, in its order, all over the map and far outside it", () => {
+  const { minX, minY, maxX, maxY } = MAP.bounds
+  // A 20 x 15 lattice from 300 m outside the bounds, and a point on every 997th edge's midpoint.
+  const points = Array.from({ length: 300 }, (_, k) => ({
+    x: minX - 300 + ((maxX - minX + 600) * (k % 20)) / 19,
+    y: minY - 300 + ((maxY - minY + 600) * Math.floor(k / 20)) / 14,
+  }))
+  for (let e = 0; e < graph.edgeCount; e += 997) points.push(midpointOf(e))
+  assert.ok(assertViewsAsAlone(points) > 500, "bands that hold edges")
 })

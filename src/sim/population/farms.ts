@@ -11,7 +11,7 @@
 import { Ops, type Random } from "@typeonce/ritmo-math"
 
 import { pointInRing, segDist2 } from "../collide.ts"
-import { distanceToEdge, edgeIndex } from "../edges.ts"
+import { distanceToEdge, everyEdge } from "../edges.ts"
 import { buildingCentre } from "../map/building-centre.ts"
 import { type Cover, coverAt } from "../map/cover.ts"
 import type { Layer } from "../map/format/tile-file.ts"
@@ -112,19 +112,8 @@ const farmsOf = derived((tile: Tile): TileFarms => {
   }
 })
 
-/** The edges farms keep no herd off: roads in tunnels run under the fields, so they are left out. Built on first use. */
-let roadsBuilt: ReturnType<typeof edgeIndex> | undefined
-const roads = () =>
-  (roadsBuilt ??= edgeIndex(
-    Array.from({ length: graph.edgeCount }, (_, k) => k).filter(
-      (k) => MAP.roads[graph.edgeRoad(k)]!.tunnel !== true,
-    ),
-  ))
-
-/** Builds the road index `pasture` reads now, so that no step of play pays for it: `FillAnimals` calls it in setup, whatever the start. */
-export const readyPastures = (): void => {
-  roads()
-}
+/** The edges farms keep no herd off: roads in tunnels run under the fields, so they are left out. A view of the grid of every edge. */
+const roads = everyEdge.view((edge) => MAP.roads[graph.edgeRoad(edge)]!.tunnel !== true)
 
 /**
  * The farms whose centre is within `r` m of (x, y), in a fixed order: the cells of the lattice
@@ -212,7 +201,7 @@ export const pasture = (x: number, y: number): boolean => {
     nearBuilding(x, y, PASTURE_ROOM.building)
   )
     return false
-  const road = roads().nearest(x, y)
+  const road = roads.nearest(x, y)
   if (distanceToEdge(road, x, y) - MAP.roads[graph.edgeRoad(road)]!.w / 2 < PASTURE_ROOM.road)
     return false
   return farmsNear(x, y, PASTURE_ROOM.farm).some((f) => f.rural)

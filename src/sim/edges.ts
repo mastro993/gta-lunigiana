@@ -42,33 +42,46 @@ export const isWalkEdge = (edge: number): boolean => walkFlags[edge] === 1
 /** Grid cell of `edgeIndex`, m (edges are at most ~25 m). */
 const EDGE_CELL = 32
 
+/** Whether an edge is among some edges. */
+type Keep = (edge: number) => boolean
+
 /** The queries over a set of graph edges (`edgeIndex`). */
 export interface EdgeQueries {
   /** The edge whose centreline is nearest (x, y). */
   nearest(x: number, y: number): number
   /** The edges whose midpoint is `min` to `max` m from (x, y), in an array reused by the next call. */
   around(x: number, y: number, range: readonly [min: number, max: number]): ReadonlyArray<number>
+  /**
+   * The same queries over the edges of this set that `member` says are in, a cheap test (a flag, a road's
+   * class), asked of every edge the grid visits: the edges of a network among every edge.
+   */
+  view(member: Keep): EdgeQueries
+  /**
+   * The same queries over the edges of this set that `keep` holds, a test that may work something out
+   * (`peopledIndex`), asked of the edges in range only. Both give the answers, in the order, of an index
+   * of those edges alone, on this grid.
+   */
+  where(keep: Keep): EdgeQueries
 }
 
 /**
- * Lookups over a fixed set of graph edges through a grid of their chords, so that no query scans
- * the whole map. `nearest`: the edge whose centreline is nearest (x, y), the first of `edges` on a
- * tie. `around`: the edges whose midpoint is `min` to `max` m from (x, y), in a fixed order (the
- * grid's cells, counted from the region's anchor, then `edges`' order), in an array reused by the
- * next call: Populate picks from it, so a part joining far off must not reorder it. `where(keep)`
- * gives the same queries over the edges `keep` holds, in the same order and with the same answers
- * as an index of those edges alone, on this grid.
+ * Lookups over a fixed set of graph edges (every edge when none is given) through a grid of their
+ * chords, so that no query scans the whole map. `nearest`: the edge whose centreline is nearest
+ * (x, y), the first of `edges` on a tie. `around`: the edges whose midpoint is `min` to `max` m from
+ * (x, y), in a fixed order (the grid's cells, counted from the region's anchor, then `edges`' order),
+ * in an array reused by the next call: Populate picks from it, so a part joining far off must not
+ * reorder it. `view` and `where` give the same queries over some of its edges, in the same order and
+ * with the same answers as an index of those edges alone, on this grid: a grid is a cell index over
+ * the whole map's box however few edges it holds (4-5 MB), so each network is a view of the one grid
+ * of every edge, and a view of a view asks both tests.
  */
-export const edgeIndex = (
-  edges: ReadonlyArray<number>,
-): EdgeQueries & {
-  readonly where: (keep: (edge: number) => boolean) => EdgeQueries
-} => {
+export const edgeIndex = (edges?: ReadonlyArray<number>): EdgeQueries => {
+  const edgeAt = (k: number): number => (edges === undefined ? k : edges[k]!)
   const grid = staticGrid(
-    edges.length,
+    edges === undefined ? graph.edgeCount : edges.length,
     (k) => {
-      const a = graph.edgeA(edges[k]!),
-        b = graph.edgeB(edges[k]!),
+      const a = graph.edgeA(edgeAt(k)),
+        b = graph.edgeB(edgeAt(k)),
         ax = graph.nodeX(a),
         ay = graph.nodeY(a),
         bx = graph.nodeX(b),
@@ -78,19 +91,18 @@ export const edgeIndex = (
     EDGE_CELL,
     ANCHOR,
   )
-  const queries = (keep?: (edge: number) => boolean): EdgeQueries => {
+  const queries = (member?: Keep, keep?: Keep): EdgeQueries => {
     const found: Array<number> = []
     return {
       nearest: (x, y) => {
         let best = 0,
           distance = Number.MAX_VALUE
         const visit = (k: number) => {
-          const d = distanceToEdge(edges[k]!, x, y)
+          const edge = edgeAt(k)
+          if (member !== undefined && !member(edge)) return
+          const d = distanceToEdge(edge, x, y)
           // `keep` last: it may work something out (`peopledIndex`), so only a nearer edge asks it.
-          if (
-            (d < distance || (d === distance && k < best)) &&
-            (keep === undefined || keep(edges[k]!))
-          )
+          if ((d < distance || (d === distance && k < best)) && (keep === undefined || keep(edge)))
             [best, distance] = [k, d]
         }
         // An edge outside the box is farther than r: once one inside is within r, it is the nearest.
@@ -98,29 +110,37 @@ export const edgeIndex = (
           grid(x - r, y - r, x + r, y + r, visit)
           if (distance <= r) break
         }
-        return edges[best]!
+        return edgeAt(best)
       },
       around: (x, y, [min, max]) => {
         found.length = 0
         grid(x - max, y - max, x + max, y + max, (k) => {
+          const edge = edgeAt(k)
+          if (member !== undefined && !member(edge)) return
           // `midpointOf`'s arithmetic, with no point built per edge.
-          const a = graph.edgeA(edges[k]!),
-            b = graph.edgeB(edges[k]!),
+          const a = graph.edgeA(edge),
+            b = graph.edgeB(edge),
             d2 =
               ((graph.nodeX(a) + graph.nodeX(b)) / 2 - x) ** 2 +
               ((graph.nodeY(a) + graph.nodeY(b)) / 2 - y) ** 2
           // `keep` last: it may work something out (`peopledIndex`), so only the edges in the band ask it.
-          if (d2 >= min * min && d2 <= max * max && (keep === undefined || keep(edges[k]!)))
-            found.push(edges[k]!)
+          if (d2 >= min * min && d2 <= max * max && (keep === undefined || keep(edge)))
+            found.push(edge)
         })
         return found
       },
+      view: (more) =>
+        queries(member === undefined ? more : (edge) => member(edge) && more(edge), keep),
+      where: (more) =>
+        queries(member, keep === undefined ? more : (edge) => keep(edge) && more(edge)),
     }
   }
-  return { ...queries(), where: queries }
+  return queries()
 }
 
+/** Lookups on every edge: one grid, which every network's lookups (`view`) are views of. */
+export const everyEdge = edgeIndex()
 /** Lookups on the whole traffic network. */
-export const trafficIndex = edgeIndex(graph.trafficEdges)
+export const trafficIndex = everyEdge.view(isTrafficEdge)
 /** Lookups on the whole walk network. */
-export const walkIndex = edgeIndex(graph.walkEdges)
+export const walkIndex = everyEdge.view(isWalkEdge)
