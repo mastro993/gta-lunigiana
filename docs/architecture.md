@@ -759,14 +759,31 @@ The bytes count the document and every file whose response ended before the firs
 Timing's `transferSize`, headers included; on a [warm start](#repeat-visits) also the service
 worker's own requests).
 
-Main fails the phone's first frame and longest task; issue #176 tracks the fixes. The phone's
-first frame is the download, at 1.5 MB/s, and the tasks over 50 ms. The desktop profile's
-first-frame budget is only meaningful under a load average below about 5: the machine's other work
-moves it, not the cache. The traffic lanes are evaluated while the start tiles download, which
-keeps them off the critical path, and each model's dead ends are peeled over typed arrays (`peel` in
-`src/sim/lanes.ts`, the same sets in the same order). The long tasks left are each start step's own
-work: the global file's decode, `main.ts`'s first evaluation (the renderer and the sky), planting
-the trees, `setup` and the first view's chunks with their programs.
+The phone's first frame is the download, at 1.5 MB/s, and the tasks over 50 ms; issue #176 tracks
+them. The desktop profile's first-frame budget is only meaningful under a load average below about
+5: the machine's other work moves it, not the cache. The start runs in slices and overlaps its
+downloads ([Start-up](#start-up)): the global file decodes a section at a time while the start
+tiles download beside it, the traffic lanes (each model's dead ends peeled over typed arrays, `peel`
+in `src/sim/lanes.ts`), the rail lines and roads, the pastures' road index and the chunk plan are
+built while they download, and `main.ts` pauses between its steps. The game no longer checks the
+parts' masks (a tool does, and the region test checks every region's), `rail/roads.ts` tests each
+traffic edge's box against the line grid before sampling it, and `staticGrid`'s cell loops are
+written out.
+
+Measured on 2026-12-12 (production builds served by `vite preview`, headless Chrome 158 with
+`--mute-audio` on an M4 Pro under a load average of 6–7, three runs each alternating main, 080814bd,
+and the sliced start):
+
+| | Phone first frame | Phone longest task | Bytes | Heap |
+|---|---|---|---|---|
+| main | 6.40, 6.39, 6.63 s | 613, 604, 664 ms | 4.9 MB | 155–156 MB |
+| sliced start | 5.72, 5.67, 5.69 s | 149, 147, 152 ms | 4.9 MB | 156–157 MB |
+
+Every phone budget holds, with 0.3 s to spare on the first frame and 50 ms on the longest task.
+The CPU profile that guided the slicing (issue #179, dev server) left, at 150–190 ms each, the two
+grids of `edges.ts` (issue #187 takes one away), the pastures' grid, `setup` and `makeRuntime`,
+whose cost is their own computing: the grids' cell counts, the first fill, the river and weather
+spin-up.
 
 ### Repeat visits
 
