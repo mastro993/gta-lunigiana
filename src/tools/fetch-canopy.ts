@@ -39,6 +39,32 @@ const QUARTERS = [
 /** Lattice step of the local → EPSG:7791 and EPSG:3003 transforms, m: bilinear between exact nodes is good to well under 1 mm. */
 const PROJ_STEP = 50
 
+/** The pixels of `rect` (local metres, within tile (i, j)'s square) as [c0, r0, c1, r1], the ends excluded. */
+const span = (i: number, j: number, rect: Rect) => {
+  const x0 = TILE * i,
+    y0 = TILE * j
+  return [
+    Math.floor((rect[0] - x0) / PIXEL),
+    Math.floor((rect[1] - y0) / PIXEL),
+    Math.ceil((rect[2] - x0) / PIXEL),
+    Math.ceil((rect[3] - y0) / PIXEL),
+  ] as const
+}
+
+/** Whether `held` (tile (i, j)'s file's pixels, none when it has no file) lacks a pixel of `rect`. */
+export const lacksPixel = (
+  i: number,
+  j: number,
+  rect: Rect,
+  held: Uint8Array | undefined,
+): boolean => {
+  if (held === undefined) return true
+  const [c0, r0, c1, r1] = span(i, j, rect)
+  for (let r = r0; r < r1; r++)
+    for (let c = c0; c < c1; c++) if (held[r * SIDE + c] === NO_CANOPY) return true
+  return false
+}
+
 /**
  * Tile (i, j)'s canopy: `held` (its file's pixels, none when it has no file) with each pixel of
  * `rect` (local metres, within the tile's square) it lacks filled as the highest of its four 1 m
@@ -56,10 +82,11 @@ export const tileCanopy = (
 ): { readonly cells: Uint8Array; readonly added: number } => {
   const cells = held === undefined ? new Uint8Array(SIDE * SIDE).fill(NO_CANOPY) : held.slice()
   const x0 = TILE * i,
-    y0 = TILE * j
+    y0 = TILE * j,
+    [c0, r0, c1, r1] = span(i, j, rect)
   let added = 0
-  for (let r = Math.floor((rect[1] - y0) / PIXEL); r < Math.ceil((rect[3] - y0) / PIXEL); r++)
-    for (let c = Math.floor((rect[0] - x0) / PIXEL); c < Math.ceil((rect[2] - x0) / PIXEL); c++) {
+  for (let r = r0; r < r1; r++)
+    for (let c = c0; c < c1; c++) {
       const k = r * SIDE + c
       if (cells[k] !== NO_CANOPY) continue
       const x = x0 + PIXEL * c + PIXEL / 2,
@@ -149,7 +176,8 @@ const gridBox = (file: string): readonly [number, number, number, number] => {
  * Writes the canopy of each of `tiles` (each with its square cut to the region's bounds) into its
  * file in `out` from `elements` of the 2021 surface model, less the terrain of the tile files in
  * `dtm`: a tile this fetch adds no pixel to keeps its file, and its source in the lock, as they are;
- * a file that held pixels keeps its source (`lockedSource`), this fetch's following it.
+ * a file that held pixels keeps its source (`lockedSource`), this fetch's following it. The
+ * elements are downloaded only when a tile's file lacks a pixel of its square (`lacksPixel`).
  */
 export const fetchCanopy = async (
   tiles: ReadonlyArray<{ readonly i: number; readonly j: number; readonly rect: Rect }>,
@@ -157,12 +185,15 @@ export const fetchCanopy = async (
   dtm: string,
   out: string,
 ): Promise<void> => {
+  const lacking = tiles.filter(({ i, j, rect }) => lacksPixel(i, j, rect, readCanopy(out, i, j)))
+  console.log(`canopy: ${lacking.length} of ${tiles.length} tiles lack pixels`)
+  if (lacking.length === 0) return
   const files = await pool(elements, 4, async (element) =>
     mustFind(await fetchZip(dsm2021Url(element)), "*.asc"),
   )
   const boxes = files.map(gridBox)
   const p = new Float64Array(2)
-  for (const { i, j, rect } of tiles) {
+  for (const { i, j, rect } of lacking) {
     const held = readCanopy(out, i, j),
       terrain = readTile(dtm, i, j)
     // With no terrain the tile would read as unmeasured, a file of NO_CANOPY the build takes for
