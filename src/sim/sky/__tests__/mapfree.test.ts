@@ -61,15 +61,9 @@ test("map-free: once the map is decoded the sky's place is the map's: its origin
     { lat: where.lat, lon: where.lon },
     { lat: REFERENCE_PLACE.lat, lon: REFERENCE_PLACE.lon },
   )
-  // The slope's direction compared round the circle: Aulla's part turned it to −3.130 rad, 0.011
-  // rad short of ±π, where a later part may tip its sign while hardly turning it (Sarzana's turned
-  // it back to −2.911, Bagnone's to −2.519, Comano's to −2.477, Pontremoli's to −2.471, the
-  // coast's, with it, to −2.458, the Cisa's, with them both, to −2.326 and Zeri's, with them all,
-  // to −2.073, the floor down from 30.4 m to 4.3 with the coast's, up to 6.7 with the Cisa's and
-  // to 10.1 with Zeri's).
   const turn = ((((where.downslope - REFERENCE_PLACE.downslope) % TAU) + TAU * 1.5) % TAU) - TAU / 2
   assert.ok(
     Math.abs(where.floor - REFERENCE_PLACE.floor) < 0.5 && Math.abs(turn) < 0.005,
-    JSON.stringify(where),
+    `refit REFERENCE_PLACE in place.ts to the shipped map's place: ${JSON.stringify(where)}`,
   )
 })

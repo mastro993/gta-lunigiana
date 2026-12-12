@@ -14,7 +14,7 @@ import type { FarmEntry, Lamp, ParkedSpot } from "../index.ts"
 import type { Layout } from "./sections.ts"
 
 /** A parked spot's flag where a truck fits: past the models' bits, under the 128 a zigzag-coded byte holds. */
-export const TRUCK = 1 << 6
+const TRUCK = 1 << 6
 
 /** Each parked spot's field's section: a field added to `ParkedSpot` fails to compile until it has its place in the file, and a spot with a key not here throws. */
 export const PARKED_FIELDS = {
@@ -26,7 +26,7 @@ export const PARKED_FIELDS = {
 } as const satisfies Record<keyof ParkedSpot, string>
 
 /** A farm's flags: a field added to `FarmEntry` fails to compile until it has its place in the file. */
-export const FARM_FLAGS = { rural: 1, pen: 2 } as const satisfies Record<
+const FARM_FLAGS = { rural: 1, pen: 2 } as const satisfies Record<
   Exclude<keyof FarmEntry, "building">,
   number
 >

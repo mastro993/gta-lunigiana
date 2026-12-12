@@ -4,9 +4,10 @@ dist
 .DS_Store
 # Map inputs, pinned by data/raw.lock.json and fetched by `pnpm fetch-raw` (issue #6).
 /data/raw/
-# The built maps and their overviews: `pnpm maps` writes them, CI caches them.
+# The built maps, their overviews and their map stamps: `pnpm maps` writes them.
 /src/sim/map/*.bin
 /src/sim/map/*/*.bin
 /src/sim/map/*/overview.png
+/src/sim/map/*/stamp.json
 # Test regions' builds (`node src/tools/build-map.ts --region lunigiana-l`): never shipped.
 /test-maps/

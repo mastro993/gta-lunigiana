@@ -9,6 +9,17 @@ Settle every question and open point before opening the PR: the body states what
 
 Closes #
 
+<!--
+Map changes only: fill in the line below from this branch's map; for any other change, delete it.
+- Build peak: `/usr/bin/time -l pnpm map`, its maximum resident set size.
+- Start heap: `pnpm perf <url> --desktop` on a production build (`pnpm build`, then `pnpm preview`), three runs (docs/standards/playtest.md).
+- Largest tile: the `largestTile` bytes that `pnpm map` prints; `pnpm test:map` fails past 0.7 MB.
+- Phone: `pnpm perf <url>` on the same build, three runs, each number beside main's (docs/architecture.md, "Start-up budgets").
+Under 10% headroom on any figure, or a phone number within 10% of a budget main holds, the next part waits for an engine issue (docs/standards/map.md, "New map part or biome").
+-->
+
+Headroom after this change (map changes): build peak __ of 3 GB, start heap __ of 245 MB, largest tile __ of 0.7 MB; phone first frame __ of 6 s, __ of 5.0 MB before it, longest task __ of 200 ms, p95 frame __ of 17.5 ms (main: __, __, __, __).
+
 ## Proposed changes
 
 <!-- Every change. For a long list, only the most important and impactful ones. -->

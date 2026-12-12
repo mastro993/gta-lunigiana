@@ -1289,18 +1289,15 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 
 ### Where they live
 
-A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` or silo, not a ruin,
-whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove cover
-(a house in its olive grove is a farm, as it was when the grove was meadow). It is rural when fewer than 60
-residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is a barn, shed or
-`farm_auxiliary`, or stands on a farmyard. The map has 66,426 farms, 45,893 of them rural, 27,283
-pens and 21,420 rural pens (2026-12-11, with the Zeri's part; 65,647, 45,121, 26,934 and 21,076
-without it; 10,539, 8,005, 3,524 and 3,028 with Sarzana's part, 6,604, 5,479, 2,256 and 2,006 before
-Fosdinovo's part; 2,434, 1,747, 804 and 659 on lucido alone). Finding them reads the land cover
-under every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
+A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` or silo, not a
+ruin, whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
+cover (a house in its olive grove is a farm, as it was when the grove was meadow). It is rural when
+fewer than 60 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is
+a barn, shed or `farm_auxiliary`, or stands on a farmyard. Finding them reads the land cover under
+every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
 building's centre it holds (`TileData.farms`, each with its building's index in the whole map's
-buildings); a farm's centre is worked out from its building where its tile's farms are first
-read (`buildingCentre`), and its own building is read from the tile at its centre (`farmBuilding`). A
+buildings); a farm's centre is worked out from its building where its tile's farms are first read
+(`buildingCentre`), and its own building is read from the tile at its centre (`farmBuilding`). A
 pasture for a herd is meadow, grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED),
 15 m from any building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a
 rural farm. A ski piste is grass cleared of its woods ([map.md](map.md#3-features-featurests)), so

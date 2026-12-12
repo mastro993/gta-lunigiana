@@ -150,7 +150,7 @@ const clip = (a: Rect, b: Rect): Rect | undefined => {
 }
 
 /** The ground of `a` outside `b`: up to four rectangles, west and east strips the whole height. */
-const rectMinus = (a: Rect, b: Rect): Array<Rect> => {
+export const rectMinus = (a: Rect, b: Rect): Array<Rect> => {
   const c = clip(a, b)
   if (c === undefined) return [a]
   const pieces: Array<Rect> = [
@@ -243,6 +243,16 @@ export const partBoxes = (part: Part, parts: ReadonlyArray<Part>): Array<Bbox> =
 /** `bbox` as `/map`'s `bbox=` parameter, on 6 decimals (about 0.1 m). */
 const bboxParam = (bbox: Bbox): string => bbox.map((v) => v.toFixed(6)).join(",")
 
+/** The OSM API's `/map` answer over `bbox`, whatever its status (`fetchSplit` splits on a 400). */
+export const askMap = async (bbox: Bbox): Promise<Answer> => {
+  const res = await request(`${API}/map?bbox=${bboxParam(bbox)}`)
+  return { status: res.status, text: await res.text() }
+}
+
+/** Relation `id` whole, from the OSM API: it, its member nodes and ways, and their nodes. */
+export const askRelation = (id: number | string): Promise<string> =>
+  getText(`${API}/relation/${id}/full`)
+
 /**
  * The source the lock records for an extract over `boxes`: every `/map` box, then the multipolygons
  * fetched whole.
@@ -258,20 +268,16 @@ const main = async (): Promise<void> => {
   })
   const { part, region } = partToFetch(positionals),
     boxes = partBoxes(part, region.parts)
-  const get = async (b: Bbox): Promise<Answer> => {
-    const res = await request(`${API}/map?bbox=${bboxParam(b)}`)
-    return { status: res.status, text: await res.text() }
-  }
   // Into the same elements: where the rectangles meet, their boxes overlap by twice MARGIN.
   for (const box of boxes)
-    await fetchSplit(box, get, (b, xml) => {
+    await fetchSplit(box, askMap, (b, xml) => {
       absorb(xml)
       console.log(`box ${bboxParam(b)}: ${elements.node.size} nodes, ${elements.way.size} ways`)
     })
   for (const id of [...elements.relation]
     .filter(([, xml]) => isAreaRelation(xml))
     .map(([id]) => id)) {
-    absorb(await getText(`${API}/relation/${id}/full`))
+    absorb(await askRelation(id))
     console.log(`relation ${id}: ${elements.node.size} nodes, ${elements.way.size} ways`)
   }
   const xml = osmXml(elements)
