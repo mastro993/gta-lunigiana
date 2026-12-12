@@ -44,6 +44,8 @@ export const set = (node: HTMLElement, text: string): void => {
  * `done` (0..1). `detail` (bytes so far) sits outside the live region, so per-chunk updates stay quiet.
  */
 export const loading = (document: Document, step: string, done: number, detail = ""): void => {
+  // A step that fails keeps its name on the card: the start tiles' bytes and steps running beside it do not rename it.
+  if (failed) return
   set(element(document, "title-step"), step)
   set(element(document, "title-detail"), detail)
   const bar = element(document, "title-bar") as HTMLProgressElement
@@ -69,8 +71,12 @@ const offerReload = (document: Document, text: string): void => {
   retry.focus()
 }
 
+/** Whether start-up has failed (`loadFailed`): `loading` then leaves the card as it is. */
+let failed = false
+
 /** Keeps the failed step on the card, announces the error and offers a reload (a failed module import stays failed until one). */
 export const loadFailed = (document: Document, error: unknown): void => {
+  failed = true
   console.error("start-up failed", error)
   offerReload(
     document,

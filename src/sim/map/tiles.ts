@@ -59,6 +59,7 @@ const { range, slots, slotOf, iOf, jOf, listed, around, isListed, indexOf } = in
 /** The box of tile indices round the listed tiles: not every tile in it need be listed (`isListed`). */
 export const TILE_RANGE: Readonly<typeof range> = range
 
+/** Whether tile (i, j) is listed: on the map, with a file (an L-shaped map's notch is not). */
 export { isListed }
 
 /** A tile in memory: its data, and the vectors in it (`./vectors.ts` reads them). */

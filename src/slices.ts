@@ -26,32 +26,19 @@ export const yielded = (): Promise<void> =>
     channel.port2.postMessage(undefined)
   })
 
-/** A clock for slices of work: `due` says whether `SLICE_MS` have passed since it started or was last `reset`. */
-export const slicer = (slice = SLICE_MS) => {
-  let since = performance.now()
-  return {
-    /** Whether the slice's time is up. */
-    due: (): boolean => performance.now() - since >= slice,
-    /** Starts the next slice (after a pause). */
-    reset: (): void => {
-      since = performance.now()
-    },
-  }
-}
-
 /**
  * Runs `steps` to its end, pausing (`yielded`) between two steps whenever `SLICE_MS` have passed
  * since the last pause, and gives what it returns. One step can be as long as it is; a step that
  * would hold the page past the slice's time yields in the middle of its own work instead.
  */
 export const drive = async <T>(steps: Generator<unknown, T>): Promise<T> => {
-  const clock = slicer()
+  let since = performance.now()
   for (;;) {
     const next = steps.next()
     if (next.done === true) return next.value
-    if (clock.due()) {
+    if (performance.now() - since >= SLICE_MS) {
       await yielded()
-      clock.reset()
+      since = performance.now()
     }
   }
 }

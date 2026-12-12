@@ -644,8 +644,7 @@ once the first frame is drawn.
    (four runs each in turn, 2026-12-11), and the slices and the early import took the longest task
    from 635–639 ms to 164–187 and the first frame from 6.51–6.54 s to 5.74–5.83 s ([Start-up
    budgets](#start-up-budgets)).
-   The start tiles are
-   every listed tile over
+   The start tiles are every listed tile over
    [`MAP.spawns.player` ± 1000 m]² (`tilesOver`, `NEAR`), on Lunigiana -1_-1, 0_-1, -1_0 and 0_0,
    1,767,441 B gzipped: with the global file's 2,681,641 B, 4.45 MB before the first frame
    (2026-12-11, format version 8 with the Zeri's part: the global file lost the parked rests, the
@@ -1090,7 +1089,7 @@ its margin is thin; issue #187's one grid for the edges takes a grid out of the 
 
 `src/main.ts` drives everything from one `FixedLoop`: 60 Hz steps, at most 5 steps per frame, and
 frames clamped to 0.25 s. Before the loop starts it ticks `setup`, holds the game clock, ticks the
-`audio` schedule once, and draws the first frame (the `render` schedule's first run): a system
+`audio` schedule once, and draws the first frame (after the `render` schedule's first run, a task of its own): a system
 reads the events published since its own last run, so a reader that has never run would miss the
 first steps' `Impact`, `Honk`, `Cry`, `Skid`, `Lightning`, `Explosion` and `Whistle` events. Each
 animation frame it:

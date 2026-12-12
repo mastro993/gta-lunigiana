@@ -83,7 +83,6 @@ export const tileIndex = (
 
   return {
     range,
-    across,
     slots,
     slotOf,
     iOf,

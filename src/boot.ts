@@ -1,4 +1,3 @@
-import { handOver } from "./handover.ts"
 /**
  * Browser entry: turns the title card into a loading screen, downloads the map's global file with
  * byte progress (gunzipping it as it arrives), hands it to the sim, then downloads the tiles round
@@ -9,6 +8,7 @@ import { handOver } from "./handover.ts"
  *
  * @module boot
  */
+import { handOver } from "./handover.ts"
 import { loadFailed, loading, step } from "./hud/title.ts"
 import { mapForSearch } from "./maps.ts"
 import { provideDecodedMap } from "./sim/map/source.ts"
