@@ -67,8 +67,6 @@ and `Input` (idle keys).
    start as `Populate` keeps, from 4 m to 120 m ([gameplay.md](gameplay.md#the-first-fill)).
 4. `FillAnimals` (`systems/populate-animals.ts`): the animals `PopulateAnimals` keeps there. The
    farm lists of the tiles round the start are worked out by its first count of the farms there.
-   The pastures' road index (every road outside a tunnel, on the whole map) is built ahead by the
-   browser host (`readyPastures`, [Start-up](#start-up)), so no step of play pays for it.
 5. `FillTrains` (`rail/dispatch.ts`): each line's first train, dwelling at its station nearest the
    player's start that no train placed already stands on, facing the way past the line's point
    nearest the start, never toward a train placed ahead on shared track that faces it
@@ -462,14 +460,18 @@ walk, sorts it first:
 - `coarseHeightAt` and `coarseCoverAt` (`src/sim/map/coarse.ts`) read the global file's coarse grid
   (64 m) anywhere, for the hosts' reads far from the player (sound paths and their ground, the shadow
   fit, lightning); the sim never reads them.
-- `edgeIndex` (`src/sim/edges.ts`, re-exported by `src/sim/route.ts`), with its instances
-  `trafficIndex` and `walkIndex` and, through `where`, `peopledIndex` and each model's
-  `usableByModel`, answers nearest-edge and spawn-band lookups without scanning the whole graph. It
-  reads each edge's chord and midpoint from the edge's two nodes (`graph.nodeX`, `graph.nodeY`)
-  when asked, building nothing per edge (`distanceToEdge` goes through `distanceToSegment`), and
-  `isTrafficEdge` and `isWalkEdge` say which networks an edge is in from a byte per edge. A subset
-  of an index's edges asks the index's grid for its queries (`where(keep)`) and builds none of its
-  own ([Start-up](#start-up) has what they save).
+- `edgeIndex` (`src/sim/edges.ts`, re-exported by `src/sim/route.ts`) answers nearest-edge and
+  spawn-band lookups without scanning the whole graph. One grid stands over every edge
+  (`everyEdge`), and each network is a view of it: `trafficIndex` and `walkIndex` (`view`, with
+  `isTrafficEdge` and `isWalkEdge`, a byte per edge, as the test), pasture's roads out of a tunnel,
+  and through `where` the `peopledIndex` and each model's `usableByModel`. A view gives the
+  answers, in the order, of an index of its edges alone, which `route.test.ts` and
+  `route.map-test.ts` check against `edgeIndex(edges)`. It reads each edge's chord and midpoint from
+  the edge's two nodes (`graph.nodeX`, `graph.nodeY`) when asked, building nothing per edge
+  (`distanceToEdge` goes through `distanceToSegment`). A view's `member` test is asked of every edge
+  the grid visits, so it is cheap; a `where`'s `keep` may work something out, so it is asked last,
+  of the edges in range only. A view asks the grid more edges than a grid of its own would
+  ([Start-up](#start-up) has what they save and cost).
 - `waterAt` (`src/sim/water/rivers.ts`) finds the lake, sea piece or river polygon a point lies in
   (still water first), else the nearest reach of a river or stream within its bed in 32 m buckets,
   all from the tile holding the point (`placeAt`), each reach with its two vertices' bed, depth and
@@ -613,9 +615,8 @@ once the first frame is drawn.
    terrain", and "Planning traffic" once they are in and the work is not) everything that reads the
    map but no tile is imported or built, each piece in a task of its own: `src/sim/edges.ts`'s
    indexes, `src/sim/route.ts` with each vehicle model's dead ends (`readyDeadEnds`, a model a
-   step), the rail lines, the crossings and `src/sim/rail/roads.ts`, the pastures' road index
-   (`readyPastures`, `src/sim/population/farms.ts`), and which tiles each chunk of the world reads
-   (`chunkTilesSteps` in `src/render/chunk-tiles.ts`, 64 chunks a step, handed to the `World` by
+   step), the rail lines, the crossings and `src/sim/rail/roads.ts`, and which tiles each chunk of the
+   world reads (`chunkTilesSteps` in `src/render/chunk-tiles.ts`, 64 chunks a step, handed to the `World` by
    `providePlan`). The modules come as `import()`s started together, so their files download at
    once, and `main.ts` is imported too: its imports evaluate and it makes the renderer and the sky
    host, then waits at `handedOver` (`src/handover.ts`) for the plan and the tiles. The start tiles
@@ -669,10 +670,11 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 The limits issue #5 set on the game hold for every part: the first frame within 0.9 s and the JS
-heap after GC at the start within 245 MB (`pnpm perf --desktop` on a production build, three runs,
-standing in the part's towns too: [map-parts.md](map-parts.md#adding-a-part)), every tile at most 0.7 MB
-gzipped and the global file's JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`).
-Lunigiana holds 4 tiles at the start, so the vectors of the others stay on the server, and the
+heap after GC at the start within 150 MB (issue #180's, 245 MB before it; `pnpm perf --desktop` on a
+production build, three runs, standing in the part's towns too:
+[map-parts.md](map-parts.md#adding-a-part)), every tile at most 0.7 MB gzipped and the global file's
+JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`). Lunigiana holds 4 tiles at the
+start, so the vectors of the others stay on the server, and the
 start's four hardly change as parts join. What grows with the map at the start is what the game
 holds whole: the global file, its JSON line (the roads' attributes and the POIs most of it), and
 the chunk plan over the box and its apron ([Rendering](#rendering)). Fosdinovo's part took the line
@@ -745,13 +747,14 @@ off as one of two profiles, reports one JSON line and exits 1 when a number brea
 | MB over the wire before it | 5.0 MB | 5.0 MB |
 | longest task before it | 200 ms | — |
 | 95th-percentile frame over 10 s after the card | 17.5 ms | 17.5 ms |
-| JS heap after GC | 245 MB | 245 MB |
+| JS heap after GC | 150 MB | 150 MB |
 
 The phone is a mid-range one on a decent 4G link: the CPU slowed 4× (Lighthouse's mobile run), 1.5
 MB/s down at a 100 ms round trip, a landscape 844×390 screen at a pixel ratio of 3, with touch. The
 desktop is the machine and the network as they are, at 1280×720. Neither slows the GPU, and the
 player stands still at the spawn: a real phone is the only check of the frame rate while driving
-(#178). The heap's budget is issue #5's ([map standards](standards/map.md)); the bytes' is issue
+(#178). The heap's budget is the 150 MB issue #180 asks for (issue #5's 245 MB before it; [map
+standards](standards/map.md)); the bytes' is issue
 #180's 5.0 MB, which format version 8 brought the start under by moving the per-place tables out of
 the global file ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). A frame is
 due every 16.7 ms at 60 Hz, and the page should never freeze for longer than 200 ms while it loads.
@@ -759,12 +762,23 @@ The bytes count the document and every file whose response ended before the firs
 Timing's `transferSize`, headers included; on a [warm start](#repeat-visits) also the service
 worker's own requests).
 
+One grid of every edge (issue #187, ADR 0009's last heap cut) took the phone's heap after GC from
+155–156 MB on main (after format version 8) to 144–145 MB, and the desktop's from 154 MB to
+142–143 (three runs of each build in turn, production build, headless Chrome 158 on an M4 Pro,
+2026-12-11): the typed arrays of the three grids it replaces held 8.6 MB in Node, and the pastures'
+edge list and its grid's closures go too. The 95th-percentile frame stayed 16.8 ms. A query visits
+the edges of every network that share a cell, so 20,000 `nearest` pairs round Monzone took 72–73 ms
+against main's 58–59 ms, 20,000 `around` over the traffic network 36–38 ms against 24–26 ms, and
+over the walk network 20 ms against 18 ms (Node, best of 7). The saves of seeds 1, 7 and 42 hash as
+main's every 600 steps over 3,600 steps. The heap budget fell to 150 MB with it, the last of the
+three cuts (#188, #186, #187) ADR 0009 asks for.
+
 The phone's first frame is the download, at 1.5 MB/s, and the tasks over 50 ms; issue #176 tracks
 them. The desktop profile's first-frame budget is only meaningful under a load average below about
 5: the machine's other work moves it, not the cache. The start runs in slices and overlaps its
 downloads ([Start-up](#start-up)): the global file decodes a section at a time while the start
 tiles download beside it, the traffic lanes (each model's dead ends peeled over typed arrays, `peel`
-in `src/sim/lanes.ts`), the rail lines and roads, the pastures' road index and the chunk plan are
+in `src/sim/lanes.ts`), the rail lines and roads and the chunk plan are
 built while they download, and `main.ts` pauses between its steps. The game no longer checks the
 parts' masks (a tool does, and the region test checks every region's), `rail/roads.ts` tests each
 traffic edge's box against the line grid before sampling it, and `staticGrid`'s cell loops are
@@ -1013,7 +1027,7 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   world's pieces and tree buckets. `pnpm playtest drive` reports, for a drive across tile seams, the
   tiles in memory, the slowest frame within 1 s of each seam and the heap at its end; a PR that adds
   a part or changes the tiles quotes that drive. A seam costs no frame over 30 ms (the [render
-  standard](standards/render.md)'s limit), and the heap stays under issue #5's 245 MB
+  standard](standards/render.md)'s limit), and the heap stays under the 150 MB budget
   ([map.md](map.md#known-data-limitations) lists the frames of 33–83 ms that come every 60 s off the
   seams).
 - **Unlisted tiles**: the listed tiles need not fill the box round them (a region of parts in an L

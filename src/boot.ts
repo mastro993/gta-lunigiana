@@ -102,17 +102,15 @@ try {
     import("./sim/rail/lines.ts"),
     import("./sim/rail/crossings.ts"),
     import("./sim/rail/roads.ts"),
-    import("./sim/population/farms.ts"),
     import("./render/chunk-tiles.ts"),
   ])
   const game = import("./main.ts")
   // Rejected before it is awaited below when a module of the game fails: awaited there, where it throws.
   game.catch(() => undefined)
-  const [, route, , , , farms, chunks] = await modules
-  // The slices of work they leave, one task apiece: the dead ends of each vehicle model, the pastures' road index, and the plan
-  // of which tiles each chunk of the world reads (for the `World` main.ts makes).
+  const [, route, , , , chunks] = await modules
+  // The slices of work they leave, one task apiece: the dead ends of each vehicle model, and the plan of which tiles each chunk
+  // of the world reads (for the `World` main.ts makes).
   await drive(route.readyDeadEnds())
-  farms.readyPastures()
   await yielded()
   chunks.providePlan(await drive(chunks.chunkTilesSteps()))
   const tiles = await downloading
