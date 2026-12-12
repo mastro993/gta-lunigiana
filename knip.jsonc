@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/boot.ts",
+    "src/audio/lab.ts",
+    "src/lint.ts",
+    ".claude/hooks/no-poll.ts",
+    "{src,lint,.claude/hooks}/**/__tests__/**/*.{test,long-test,map-test}.ts",
+    "src/sim/map/__tests__/lookups.ts",
+    "src/tools/__tests__/stand.ts",
+    "src/tools/{build-map,ci-plan,ci-times,coverage,fetch-lig,fetch-osm,fetch-raw,fetch-rer,fetch-rt,footprint-check,map-diff,map-key,mirror-raw,ortho,pick-lidar,pick-sheets,pin-raw,playtest,png,preview-map,rt-index,stream-setup}.ts",
+  ],
+  "project": ["src/**/*.ts", "lint/**/*.ts", ".claude/hooks/**/*.ts"],
+}

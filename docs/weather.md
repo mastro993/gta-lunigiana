@@ -72,22 +72,13 @@ new map needs no weather data of its own.
 | `downslope` | the way its ground falls, rad counter-clockwise from east: the steepest descent of a least-squares plane through its heights | −2.073 (toward the south-west, 61.2° south of west) |
 
 - **Baked at build time.** The fit reads every height node the map's listed tiles hold
-  (`listedNodes`): on the shipped map 99.7 of the 146.6 million in its box (99,686,726 of
-  146,586,726; 88.4 of 123.1 million (88,422,351 of 123,147,351) before the Zeri's part, 75.4 of
-  90.5 million with the coast's and Pontremoli's parts, 82.6 of
-  107.1 with the Cisa's and Pontremoli's, 69.6 of 76.1 million with Pontremoli's part alone, 65.9 of
-  86.4 with the coast's alone, 60.1 of 72.7 before both), the rest lying in its 231 unlisted tiles,
-  four notches: 109 in the west (i −19…−14 for j 5, i −19…−13 for j −5…4 and i −19…−9 for j −8…−6,
-  west of Pontremoli's rectangle and of the coast's, Sarzana's and Aulla's parts), 47 in an L south
-  and east of lucido and the coast's part (i −2…5 for j −8…−5 and i 3…5 for j −4…0, east of
-  lucido's south half), 63 in an L east and north of Comano's and the Cisa's parts (i −4…5 for j
-  13…17, i 5 for j 7…11, and row j 12 from i −2 to 5) and 12 north of Zeri's part and west of the
-  Cisa's (i −19…−16 for j 15…17). The game holds them only in the tiles near the player, so
-  the build runs `placeFrom` over the heightmap (src/tools/tile-map.ts) and writes `floor` and
-  `downslope` into the global file (`MAP.place`). A region whose parts leave tiles of its box
-  unlisted, an L's notch, has no ground there, and its heightmap joined from the tiles holds 0
-  ([map.md](map.md#pipeline)). `src/sim/map/global.ts` calls `providePlace({ ...MAP.origin,
-  ...MAP.place })` right after decoding, as the host hands the map file to `provideMap`.
+  (`listedNodes`), not the nodes of the unlisted tiles in its box's notches. The game holds them
+  only in the tiles near the player, so the build runs `placeFrom` over the heightmap
+  (src/tools/tile-map.ts) and writes `floor` and `downslope` into the global file (`MAP.place`). A
+  region whose parts leave tiles of its box unlisted, an L's notch, has no ground there, and its
+  heightmap joined from the tiles holds 0 ([map.md](map.md#pipeline)). `src/sim/map/global.ts` calls
+  `providePlace({ ...MAP.origin, ...MAP.place })` right after decoding, as the host hands the map
+  file to `provideMap`.
 - **Without a map** (the audio lab, the HUD and sky unit tests) `place()` is the reference site,
   `REFERENCE_PLACE`: 44.16175 N, 10.13 E, floor 10.1 m, downslope −2.07, the shipped map's own
   place rounded (the floor to the decimetre, the grid's own unit: Bagnone's 23.5 m lay half a metre
@@ -98,9 +89,7 @@ new map needs no weather data of its own.
   Aulla's part turned it to −3.130 rad, 0.011 rad short of ±π, where a later part may tip its sign
   while hardly turning it, Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477,
   Pontremoli's to −2.471, the coast's, with it, to −2.458, the Cisa's, with it but not the coast's,
-  to −2.329, and the three together to −2.326, Zeri's, with them all, to −2.073 and the floor up to
-  10.1 m from 6.7, its high ground, 260 to 1,590 m, raising the 5th-percentile height and turning
-  the plane); `place.map-test.ts` (`pnpm test:map`) fits them
+  to −2.329, and the three together to −2.326); `place.map-test.ts` (`pnpm test:map`) fits them
   again over the listed tiles' nodes of the
   heightmap joined from the tiles, the floor their 5th-percentile height, and `place.test.ts` checks
   that a notch holding 0 moves neither the floor nor the slope.
@@ -118,88 +107,15 @@ new map needs no weather data of its own.
   it; on a coastal plain the plane's fall is roughly the land and sea breeze. The earlier,
   Lunigiana-only weather took the Lucido's axis (2.5 rad) by hand.
 - **A part moves it.** The place is fitted over every listed tile, so a part that joins the map
-  moves it for the parts already there ([map-parts.md](map-parts.md#what-growing-a-region-changes)), and
-  `REFERENCE_PLACE` follows the shipped map. Fivizzano's lower valleys (issue #17, its lowest ground
-  105 m against lucido's 147) took the floor from lucido's 230.3 m to 213.6 m and the downslope from
-  2.127 rad (toward the north-north-west) to 2.982 (toward the west). On lucido the low-ground fog,
-  the cloud base, the wind's growth with height and the audio's wind law came to count from 16.7 m
-  lower, and the night's breeze blows west rather than north-north-west (the day's east rather than
-  south-south-east). What follows the height above sea level, the air's temperature and the rain, is
-  as it was; the snow line moves only with the map's top, Fivizzano's 1856 m against lucido's 1799 m
-  ([The ground](#the-ground-wetness-snow-and-meltwater)): level ground at 1100 m holds snow 57.1
-  days a year rather than 56.7 (seed 1). Fosdinovo's part (issue #18) brought the Magra plain by
-  Sarzana, its lowest ground 18.1 m, and the low Bardine valley: the floor fell to 162.3 m and the
-  downslope turned to 2.918 rad (toward the west, 13° north of it rather than 9°). On lucido the
-  fog, the cloud base, the wind's growth and the audio's wind law came to count from 68.0 m under
-  its own floor (51.3 m under Fivizzano's 213.6). The map's top stays 1856 m, but the snow line's
-  floor, the lowest ground less 50 m, fell from 55 m to −32 m, so in a cold spell the line can come
-  down 87 m further, and has that much more to climb back: level ground at 1100 m holds snow 57.5
-  days a year rather than 57.1 (seed 1, 2026-11-07). Aulla's part (issue #19) brought the Magra's
-  and the lower Aulella's valley floors, which hold two thirds of the nodes now under the floor: the
-  floor fell to 98.4 m and the downslope turned to −3.130 rad (toward the west, 0.65° south of it).
-  On lucido the fog, the cloud base, the wind's growth and the audio's wind law came to count from
-  131.9 m under its own floor. The map's top stays 1856 m; its lowest listed node is now 12.9 m at
-  (−11968, −6040), on the Magra plain by Sarzana in the strip west of x −11500 that Aulla's grown
-  box adds to Fosdinovo's tiles, so the snow line's floor falls from −32 m to −37 m. Level ground at
-  1100 m holds snow 57.5 days a year, as before, and 123 at 1750 m (seed 1, 2026-11-18). Sarzana's
-  part (issue #20) brought the lower Val di Magra: its rectangle holds 2,008,211 (96.2 %) of the
-  2,086,527 nodes now under the floor, 821,462 of them on its plain at 2–10 m (39.4 % of them). The
-  floor fell to 18.5 m and the downslope turned to −2.911 rad (toward the west, 13.2° south of it;
-  over the map less the part's rectangle the fit is 99.9 m and −2.995). On lucido the fog and the
-  cloud base now count from 211.8 m under its own floor; the wind's growth and the audio's wind law
-  did too, until the user chose to count them from the sea (above). The map's top stays 1856 m; its
-  lowest listed node is now −11.0 m, the sea's floor in the Gulf of La Spezia in tile −12_−5, the
-  box's south-west corner outside the play area, so the snow line's floor falls from −37 m to −61 m.
-  Level ground at 1100 m holds snow 57.6 days a year rather than 57.5, and 123 at 1750 m (seed 1,
-  build b5513ccf5f74b243, 2026-11-21). Bagnone's part (issue #22) brought the valley up to the
-  Sillara ridge, all of it above the floor: its rectangle holds 7.32 of the 51.39 million nodes now
-  listed, none under 23.5 m, so the 5th percentile rose from 18.5 m to 23.5 m (2,567,654 nodes lie
-  under it, as 2,086,527 did under 18.5 m) and the plane turned from −2.911 to −2.519 rad: the
-  ground now falls south-west, 35.7° south of west, instead of 13.2°, the high ground the part adds
-  in the north tilting the plane toward the south. On lucido the fog and the cloud base now count
-  from 206.8 m under its own floor; the wind counts from the sea (above), so none of it moves. The
-  map's lowest listed node is still −11.0 m, so the snow line's floor stays −61 m. The map's top
-  goes from 1856 m to 1894.9 m, not in play: Bagnone's rectangle brought the box's edge north to y
-  26000, so the strip of Fivizzano's tiles beyond its rectangle's edge (y 13000…14000, outside the
-  play area) holds the terrain the sources give there instead of the edge's last row copied over it,
-  and tile 4_6's highest node is 1894.9 m at (8588, 13284), the summit of Monte La Nuda (OSM node
-  1780176158, ele 1895 m) in Emilia. The highest ground in play is 1858.8 m at (−5340, 22840) on
-  Bagnone's Monte Sillara (OSM's 1861 m), over Cima Belfiore's 1856.4 m. In autumn the season's line
-  comes down past the top a day earlier (1919 m at 07:00 on 31 October, 1885 m on 1 November, which
-  stood over the old top), and nothing else moves: level ground at 1100 m holds snow 57.6 days a
-  year and 123 at 1750 m, and 47.8 days of snowfall a year fall on the top (seed 1, 2026-12-08).
-  Comano's part (issue #23) brought the Apennine crest above Fivizzano and Bagnone: its 35 tiles
-  hold 8,750,000 of the 60,138,926 nodes then listed (51,388,926 before), none under 291.8 m, so
-  the 5th percentile rose from 23.5 to 27.8 m and the plane turned from −2.519 to −2.477 rad: the
-  ground still falls south-west, 38.1° south of west instead of 35.7°. On lucido the fog and the
-  cloud base now count from 202.5 m under its own floor; the wind counts from the sea (above), so
-  none of it moves. The map's lowest listed node is still −11.0 m, so the snow line's floor stays
-  −61 m. The map's top goes from 1894.9 m to 2018.3 m at (5244, 19000), the Alpe di Succiso in
-  Emilia-Romagna, not in play: the part's tiles reach it, 1.1 km beyond the regional border its
-  mask follows. The highest ground in play is 1900.1 m at (4496, 17720) on Comano's Monte Alto
-  (OSM's 1902 m), over Monte La Nuda's 1894.4 m, which plays since the part's 20 m bend, and Monte
-  Sillara's 1858.8 m. In autumn the season's line comes down past the new top at 09:00 on 28
-  October (2019.6 m at 08:00 that day, 1986.1 m at 08:00 on the 29th), 3 days and 17 hours before
-  it passed the old top, at 02:00 on 1 November, and the season's snow can lie on some face from 16
-  October to 9 May (21 October to 2 May under the 1856 m top before Bagnone's part). Level ground
-  at 1100 m holds snow 57.5 days a year (57.6 before) and 122.9 at 1750 m (123), and 52.0 days of
-  snowfall a year fall on the top (47.8 on 1894.9 m; seed 1, 2026-12-09).
-  Pontremoli's part (issue #24) brought the middle Magra: its tiles hold 9,466,025 of the nodes
-  listed (60,138,926 before it), and on its own the 5th percentile rose from 27.8 to 30.4 m and the
-  plane turned from −2.477 to −2.471 rad (38.4° south of west). The coast's part (issue #21) brought
-  the sea at 0 m and the plain at 0–5 m under Luni and Marinella: with it and Pontremoli's the 5th
-  percentile of the 75,419,076 listed nodes is 4.3 m (3.6 m with the coast's alone) and the plane
-  −2.458 rad, the ground still falling south-west, 39.2° south of west: the normals at the floor
-  warmed by 0.1–0.2 °C. The Cisa's part (issue #25) brought the upper Pontremolese and the source of
-  the Magra: its 55 tiles hold 11,708,451 nodes, and with Pontremoli's part but not the coast's the
-  5th percentile of the 82,608,226 listed nodes rose from 30.4 to 40.8 m and the plane turned from
-  −2.471 to −2.329 rad, 46.6° south of west (2026-12-10). With the three parts the 5th percentile of
-  the 88,422,351 listed nodes is 6.7 m and the plane −2.326 rad, 46.7° south of west (2026-12-10),
-  and on lucido the fog and the cloud base count from 223.6 m under its own floor (230.3 − 6.7). The
-  map's top (2018.3 m at (5244,
-  19000), in 2_9) does not move, so the snow on the top is as it was; the highest ground the Cisa's
-  part adds is 1851.4 m at (−10684, 26136), Monte Marmagna's summit, and the snowfall and snow-cover
-  days below were not measured again at the new floor.
+  moves it for the parts already there ([map-parts.md](map-parts.md#adding-a-part)), and
+  `REFERENCE_PLACE` follows the shipped map. A part's low ground lowers the floor, and its high
+  ground tilts the plane toward it: the low-ground fog and the cloud base count from the floor,
+  while the wind's growth with height and the audio's wind law count from the sea (above), and the
+  air's temperature and the rain follow the height above sea level, so none of those three moves.
+  The snow line moves only with the map's top and with its floor, the lowest listed ground less 50 m
+  ([The ground](#the-ground-wetness-snow-and-meltwater)); the map's top may stand beyond the play
+  area, in the tiles past a mask. Fivizzano's lower valleys (issue #17), for one, took the floor
+  from lucido's 230.3 m to 213.6 m and turned the downslope from the north-north-west to the west.
 
 ## The sun and the moon
 
@@ -527,9 +443,9 @@ than snapping, and the dev menu can force a regime over the plan.
   February, 1413 m on 15 March and 1861 m on 15 April; from 9 May to 15 October it stands too
   high for any face of the map to hold snow, and on `DEFAULT_START`'s 22 October at 2222 m it
   reaches only the steepest north faces near the map's top, the Alpe di Succiso's 2018.3 m on the
-  Apennine crest in Emilia-Romagna, beyond Comano's part: 610 of the 70,681 nodes of 4 m within
-  600 m of its summit stand white, and none within 600 m of Monte Alto, Monte La Nuda or Punta
-  Buffanaro), with no storm near. Its plan holds clear and calm for
+  Apennine crest in Emilia-Romagna, beyond Comano's part, where some north faces within 600 m of
+  its summit stand white, and none within 600 m of Monte Alto, Monte La Nuda or Punta Buffanaro),
+  with no storm near. Its plan holds clear and calm for
   90 game minutes (`CALM_START`), so the first stretch of play (and the first frames of every
   scenario test) is calm.
 - **Forcing.** `SetWeather { regime, settle? }` from the dev menu (`setWeather`, `weather.ts`)
@@ -626,14 +542,8 @@ snow line at or under the height at 08:00), November to April, the mean of seeds
   test holds it there so it gets no worse ([Known limits](#known-limits)).
 - **The far south's coasts** (38 N, sea level) see 0.19 a year, and no place sees snow at sea level
   from June to September.
-- **The shipped map** (seed 1): snowfall 5.3 days a year on its floor (27.8 m, counted before the
-  coast's, Pontremoli's and the Cisa's parts and not again at their 6.7 m; 5.2 at the 23.5 m one
-  before Comano's part and the 18.5 m one
-  before Bagnone's, 5.7 at the 98 m floor before Sarzana's part, 6.0 at the 162 m one before Aulla's
-  and 6.3 at the 214 m one before Fosdinovo's), 10.5 at 600 m, 18.1 at 1000 m, 29.8 at 1400 m and
-  52.0 on its top (2018.3 m; 47.8 at the 1894.9 m one before Comano's part, 46.7 at the 1856 m one
-  before Bagnone's); snow lies on level ground 57.5 days a year at 1100 m and 122.9 at 1750 m
-  (asserted 25–70 and 90–170).
+- **The shipped map** (seed 1): snow lies on level ground 25–70 days a year at 1100 m and 90–170 at
+  1750 m (`calibration.long-test.ts`).
 
 ## The climate sources record
 
@@ -752,9 +662,8 @@ and how snow-covered the ground is there, each 0 to 1.
   wets only that band, never the map's `wet` (the lead's call): sunny valley roads 1000 m under the
   snow stay dry. On a clear 15 January on the shipped map, a new game's (seed 1) settled clear, from
   the season's 952 m snow line, the map's `wet` stays 0 all day; by 11:00 (the line at 3.5 °C) the
-  band wets 4.9 % of the map's 82,820 road vertices (7.2 % of the 56,577 before Fosdinovo's low
-  part, which adds one of them; 6.0 % of lucido's 21,769), the lowest at 817 m, while the line
-  climbs to 998 m by 18:00. In a frost the band stays dry.
+  band wets the mountain roads within 100 m under the line, while the line climbs through the
+  afternoon. In a frost the band stays dry.
 - **Where it falls short.** One wetness and one snow line serve the whole map, so tunnels and
   bridges get wet and white too, and a road takes the level line where the slope it cuts across holds
   snow lower or higher.
@@ -805,11 +714,10 @@ aspect fit `groundAt` and the renderer apply.
   the band.
 - **The pistes** (issue #26). `groundAt` reads the height, the aspect and the slope and no land
   cover, so the Zum Zeri pistes ([map.md](map.md#3-features-featurests): grass cleared of its
-  woods, at 1,354.5–1,585.9 m, at about 9.75 E and 44.39 N, inside the window the snow was
-  measured over) whiten with the line as the ground round them does, and the renderer draws them
-  white by the same shader. A new game on 15 January 2027 at 07:00 UTC has the line at 951.8 m and
-  99.4 % of the 4,710 cells 3 m inside the pistes white; on 15 July 2027 the line stands at 6000 m
-  and none is; and the default start (22 October) leaves them bare too.
+  woods, inside the window the snow was measured over) whiten with the line as the ground round
+  them does, and the renderer draws them white by the same shader: a new game in mid-January finds
+  them white, one in mid-July or on the default start (22 October) bare (`zum-zeri.map-test.ts`,
+  below).
 - **Elsewhere in Italy.** This is the climate model's one table fitted to a place. A map at another
   latitude gets the line moved by as much as its 0 °C line (where the day's mean normal is 0 °C)
   stands above the one at 44.24 N, the window's middle: on the shipped map 28 m higher in
@@ -863,16 +771,12 @@ years (seeds 1–4) the low-ground wind averages 2.5 m/s in October and 2.3–2.
 people (the dev menu) names where the wind blows from, the opposite of `windAngle`.
 
 - **From the sea, not the floor.** The growth counted from the map's floor until Sarzana's part
-  (issue #20) took the floor from 98.4 m to 18.5 m and so blew lucido harder: the meadow on Monte
-  dei Bianchi (316 m) ×1.288 rather than ×1.210. The user chose then to count it from the sea,
-  from 98 m, about the floor before that part, so the earlier parts blow as they did (the meadow
-  ×1.211) and no later part moves it; the fog and the cloud base still count from the floor
-  ([The map's place](#the-maps-place)). On the other regions, averaged over the 64 m nodes of
-  their play area: Cesena (floor 26.5 m, 94.5 % of its play area under 98 m) ×1.017 → ×1.001, its
-  spawn (30 m) ×1.004 → ×1; the L (floor 173.1 m, so even its lowest ground blows ×1.073 the
-  weather's `wind`) ×1.116 → ×1.188, its spawn (209 m) ×1.035 → ×1.108; the coast (floor −15 m,
-  its sea floor; 85.0 % of its play area under 98 m) ×1.043 → ×1.015, its spawn (8 m) ×1.023 → ×1
-  (2026-11-21). `weather.test.ts` checks the law under the shipped floor, a floor at the sea and
+  (issue #20) lowered the floor by 80 m and so blew lucido harder: the meadow on Monte dei Bianchi
+  (316 m) ×1.288 rather than ×1.210. The user chose then to count it from the sea, from 98 m, about
+  the floor before that part, so the earlier parts blow as they did and no later part moves it;
+  the fog and the cloud base still count from the floor ([The map's place](#the-maps-place)). On a
+  map whose floor stands over 98 m, as the L's, even the lowest ground blows over the weather's
+  `wind`. `weather.test.ts` checks the law under the shipped floor, a floor at the sea and
   one at 1000 m.
 
 ## Lightning and the storm cell
@@ -897,16 +801,9 @@ storms.
   player, a quarter of the bolts strike in the strip the camera sees, up to 40 m to either side of
   the player and 60–600 m toward the camera (the driving view's, while the player drives:
   `restAxes` in `src/sim/view.ts`), where a vertical bolt crosses the whole screen.
-- **Measured on the shipped map**, a settled 22 October storm, 8 seeds × 3 real minutes at each
-  spot (2026-11-07): Gragnola (−1751, 3360), Monzone (−412, 438) and Equi Terme (1700, 800) each
-  350 flashes, 136 of them bolts (39 %), 0.24 flashes a real second, with no bolt dropped off the
-  play area; 1 %, 6 % and 6 % of their cloud flashes lie off it. The cell is placed by the player,
-  not the map, so a smaller map drops more bolts off its edges: before Fosdinovo's part joined west
-  of them, with Gragnola 1.15 km inside the play area's west edge, Gragnola saw 337 flashes and
-  121 bolts (36 %), Monzone 345 and 130 (38 %), and 48 %, 41 % and 16 % of the three spots' cloud
-  flashes lay off the map; on lucido alone, before Fivizzano's play area joined north and east of
-  it, Gragnola, 540 m inside its north edge, saw 321 flashes and 105 bolts (33 %), 78 % of its
-  cloud flashes off the map; and Cesena's is 4 × 4 km.
+- **Off the map.** The cell is placed by the player, not the map, so a player near the play
+  area's edge, or on a small map (Cesena's is 4 × 4 km), sees bolts dropped and cloud flashes off
+  it; in the shipped map's valleys almost none are.
 - **The event.** Each flash is a `Lightning` event: where, whether it is a bolt, its `power`
   (0.3–1), a `seed` for the bolt's shape and the thunder, and the step. The renderer draws it
   ([What it looks like](#what-it-looks-like)) and the audio thunders it
@@ -1022,13 +919,12 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
 - **Night lights.** The lamps come on as the light falls from 0.125 to 0.08 of the settled noon's,
   about ten minutes after sunset, and in storms and thick fog. A home's windows are half lit, by a
-  hash per window (95,015 panes over the map, 2026-11-07; 21,051 on lucido alone); sheds, garages
-  and barns keep their shutters closed, and the panes are not drawn by day, so the daytime look is
-  unchanged. 2,107 street lamps (493 on lucido alone) hang as lanterns on house walls, as in the
+  hash per window; sheds, garages and barns keep their shutters closed, and the panes are not drawn
+  by day, so the daytime look is unchanged. Street lamps hang as lanterns on house walls, as in the
   villages here, where no lamp data exists: along primary, secondary, tertiary, unclassified,
   residential and service roads among at least 4 buildings within 40 m, every 28 m or more and at
-  least 18 m apart, 4.5 m up (lower under low eaves, never under 3 m), between two windows. 40 more
-  stand on poles along the station platforms (24 on lucido alone), every 18 m, their lanterns 4 m
+  least 18 m apart, 4.5 m up (lower under low eaves, never under 3 m), between two windows. More
+  stand on poles along the station platforms, every 18 m, their lanterns 4 m
   over the platform. Traffic and the player's car light their lamps, parked cars stay dark; 4
   headlight beams (the player's car or train and the 3 nearest lit traffic cars or AI trains) and 8
   lamp pools (the nearest street lamps) light the ground, fading over 0.35 s as they move between
@@ -1162,8 +1058,8 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   check over the season rather than on `DEFAULT_START`'s 22 October, when the line stands at 2222 m
   and Monte Alto is bare.
 - `zum-zeri.map-test.ts` (`pnpm test:map`): issue #26's snow criterion, as Comano's: a new game
-  started on 15 January 2027 whitens over 98 % of the Zum Zeri pistes' 5,339 cells (99.6 %), 15 July
-  none, and `DEFAULT_START`, 22 October, none either, which Comano's check did not assert.
+  started on 15 January 2027 whitens over 98 % of the Zum Zeri pistes' cells, 15 July none, and
+  `DEFAULT_START`, 22 October, none either, which Comano's check did not assert.
 - `src/sim/__tests__/sky.test.ts`: the clock and the weather in a runtime, requests applied before
   the first update, a forced storm's lightning, the weather seed kept and replayed, the seed alone
   planning the days (`sky.long-test.ts`), `WeatherRng` kept apart from `Rng`, and a longer braking

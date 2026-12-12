@@ -38,7 +38,7 @@ interface Point {
 }
 
 /** One way into a box, along the road: where cars stop, where the box begins, and the arm that closes it. */
-export interface Approach {
+interface Approach {
   /** The heading of a car driving in (rad). */
   readonly heading: number
   /** The stop line's middle and the box entry (the arm's line) on the road's centreline. */

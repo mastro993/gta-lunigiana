@@ -16,7 +16,7 @@ import { readIsobaths } from "../ucs.ts"
 import { inAreas } from "../water-areas.ts"
 
 /** The edges of `areas`' rings, flat (ax, ay, bx, by) each. */
-export const edgesOf = (
+const edgesOf = (
   areas: ReadonlyArray<{ readonly rings: ReadonlyArray<ReadonlyArray<number>> }>,
 ): Array<number> => {
   const out: Array<number> = []
@@ -98,7 +98,7 @@ export const seaNodes = (whole: JoinedMap): Uint8Array => {
  * 7.5 m): the heightmap holds whole decimetres, so a node nearer the coast than 0.05 m of it rounds
  * to 0 m, and the sea's rings are the coastline rounded to 0.1 m.
  */
-export const AT_COAST = 0.05 / (0.6 / 7.5) + 0.1
+const AT_COAST = 0.05 / (0.6 / 7.5) + 0.1
 
 /**
  * Asserts that every node of `whole`'s sea areas stands under 0 m, but at the coastline (`shore`,

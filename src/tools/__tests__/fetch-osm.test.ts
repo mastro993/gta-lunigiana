@@ -12,6 +12,7 @@ import {
   sourceOf,
 } from "../fetch-osm.ts"
 import { fromLocal, toLocal } from "../geometry.ts"
+import { extractBoxes } from "../osm-box.ts"
 import { readLock } from "../raw-lock.ts"
 import { osmFile, partOf, regionFromArgs } from "../region.ts"
 
@@ -154,19 +155,15 @@ test("the extracts the lock records hold the ground of every listed tile in Luni
   // process's (geometry.ts reads the region from the command line).
   const lock = readLock()
   const region = regionFromArgs([])
-  const boxes = region.parts.flatMap((p) =>
-    [...(lock[osmFile(p).slice("data/raw/".length)]?.source ?? "").matchAll(/bbox=([\d.,]+)/g)].map(
-      (m) => m[1]!.split(",").map(Number),
-    ),
-  )
+  const files = new Set(region.parts.map((p) => osmFile(p).slice("data/raw/".length)))
+  const boxes = extractBoxes(lock).flatMap((e) => (files.has(e.file) ? e.boxes : []))
   const { minX, minY, maxX, maxY } = region.bounds
   let missed = 0
   for (const { i, j } of region.tiles)
     for (let y = Math.max(j * TILE, minY) + 50; y < Math.min((j + 1) * TILE, maxY); y += 100)
       for (let x = Math.max(i * TILE, minX) + 50; x < Math.min((i + 1) * TILE, maxX); x += 100) {
         const [lat, lon] = fromLocal(x, y)
-        if (!boxes.some(([w, s, e, n]) => lon >= w! && lon <= e! && lat >= s! && lat <= n!))
-          missed++
+        if (!boxes.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n)) missed++
       }
   assert.equal(missed, 0, `${missed} hm² of the listed tiles in the box no extract holds`)
 })

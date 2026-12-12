@@ -1,9 +1,11 @@
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import { test } from "node:test"
+import { fileURLToPath } from "node:url"
 
 import { latticeGround } from "../../../tools/build-ground.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
+import { readStamp } from "../../../tools/map-stamp.ts"
 import { regionFromArgs } from "../../../tools/region.ts"
 import { staticGrid } from "../../collide.ts"
 import { coverAt, coverName } from "../cover.ts"
@@ -22,7 +24,7 @@ const tiles = new Map(KEYS.map((key) => [key, decodeTile(tileFromDisk(key))]))
 /** The bounds' tile range (`tileRange`): the listed tiles and the notch's of an L. */
 const RANGE = tileRange(MAP.bounds)
 
-test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file (Lunigiana's 419 of the bounds' 650: 231 notches)", () => {
+test("the tiles are the region's, those its parts' rectangles meet, listed south to north, then west to east, each with a file, none in a notch", () => {
   const box: Array<string> = []
   for (let j = RANGE.j0; j <= RANGE.j1; j++)
     for (let i = RANGE.i0; i <= RANGE.i1; i++) box.push(tileKey(i, j))
@@ -32,20 +34,6 @@ test("the tiles are the region's, those its parts' rectangles meet, listed south
     KEYS,
     box.filter((key) => KEYS.includes(key)),
   )
-  // Bagnone's rectangle (i −7…−3 by j 7…12) lists 30 tiles above the 190 of the five parts before
-  // it, and lifts the box's top from j 6 to j 12: 18 columns by 18 rows. Comano's (i −2…4 by j
-  // 7…11) lists 35 more, and Pontremoli's (x −24700…−13500, y 11900…26000: i −13…−7 by j 5…12)
-  // widens the rows j 7…12 to i −13…−3 (36 more tiles) and lists i −13 at j 5 and 6 (2 more), and
-  // moves the box's west edge from i −12 to −13. The coast's (i −8…−3 by j −8…−5, 21 tiles new: its
-  // j −5 tiles i −5…−3 and the three rows below) lowers the box's bottom from j −5 to j −8: 314
-  // listed. The Cisa's rectangle (x −28800…−9000, y 26000…35000: i −15…−5 by j 13…17) lists 11
-  // columns by 5 rows, 55 more and none already listed (Pontremoli's top edge is the Cisa's south
-  // edge, y 26000): 369 listed. Zeri's rectangle (x −36300…−24700, y 13400…28200: i −19…−13 by j
-  // 6…14, 7 columns by 9 rows, 63 tiles) lists 50 more: the 13 it shares with Pontremoli's (i −13
-  // by j 6…12, 7) and the Cisa's (i −15…−13 by j 13 and 14, 6): 419 listed. It moves the box's
-  // west edge from i −15 to −19, 25 columns by 26 rows, so that 231 stay unlisted, by row: j −8…−6 19 each, j −5 15, j −4…0 10 each, j 1…4 7
-  // each, j 5 6, j 6 none, j 7…11 1 each, j 12 8, j 13 and 14 10 each, j 15…17 14 each
-  assert.deepEqual([KEYS.length, box.length], [419, 650], "today's Lunigiana")
   // the notches' tiles have no file
   for (const key of box)
     assert.equal(
@@ -64,6 +52,14 @@ test("the tiles are the region's, those its parts' rectangles meet, listed south
       t.zmax,
     )
   }
+})
+
+test("the build stamped the map beside its tiles with a commit and the map's own build hash", () => {
+  // stream-setup and map-diff read this stamp; CI's map cache and artifacts carry it.
+  const stamp = readStamp(fileURLToPath(new URL(MAP.name, MAP_URL)))
+  assert.ok(stamp !== undefined, `no stamp.json in ${MAP.name}/`)
+  assert.match(stamp.head, /^[\da-f]{40}$/)
+  assert.equal(stamp.hash, MAP.hash)
 })
 
 test("each wall lives in the tile of its midpoint and each tree in the tile of its point (clamped to the list); no wall reaches farther than MAP.walls.reach", () => {

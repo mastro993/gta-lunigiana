@@ -5,54 +5,7 @@ import type { AddressInfo } from "node:net"
 import { after, test } from "node:test"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { getBytes, getText, head, overpass, pool, request } from "../net.ts"
-
-/** Overpass answers as the server pretty-prints JSON: elements at column 0, their keys 2 spaces in, their tags 4. */
-const TAGGED = `{
-  "version": 0.6,
-  "elements": [
-
-{
-  "type": "node",
-  "id": 1,
-  "tags": {
-    "remark": "a tag, not the server's"
-  }
-}
-
-  ]
-}
-`
-/** A server timeout: a 200 whose remark sits at the top level, 2 spaces in. */
-const TIMED_OUT = `{
-  "version": 0.6,
-  "elements": [
-
-  ],
-  "remark": "runtime error: Query timed out in \\"query\\" at line 1 after 181 seconds."
-}
-`
-/** Out of memory, as an XML answer says it. */
-const OUT_OF_MEMORY = `<?xml version="1.0" encoding="UTF-8"?>
-<osm version="0.6">
-<remark> runtime error: Query run out of memory using about 2048 MB of RAM. </remark>
-</osm>
-`
-
-/**
- * A broken instance's answer: an HTML page with a 200, as overpass.kumi.systems gave on 2026-12-08
- * while its database was down (coverage cached it as an empty answer and counted no comune).
- */
-const BROKEN = `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
-    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
-<head><title>OSM3S Response</title></head>
-<body>
-<p><strong style="color:#FF0000">Error</strong>: runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7 </p>
-</body>
-</html>
-`
+import { getBytes, getText, head, pool, request } from "../net.ts"
 
 /** Requests seen per path, and the last request's method, URL and headers. */
 const hits = new Map<string, number>()
@@ -62,10 +15,6 @@ let last: {
   readonly headers: IncomingHttpHeaders
 } = { headers: {} }
 
-/**
- * A local server: /down always fails, /missing… is 404, /file has a
- * size; /overpass/… answer as an Overpass instance: tagged, timed-out, out-of-memory, busy (504).
- */
 const server = createServer((req, res) => {
   const path = (req.url ?? "/").split("?")[0]!,
     hit = (hits.get(path) ?? 0) + 1
@@ -77,11 +26,6 @@ const server = createServer((req, res) => {
     res
       .writeHead(200, { "content-length": 1234 })
       .end(req.method === "HEAD" ? undefined : "x".repeat(1234))
-  else if (path === "/overpass/tagged") res.writeHead(200).end(TAGGED)
-  else if (path === "/overpass/timed-out") res.writeHead(200).end(TIMED_OUT)
-  else if (path === "/overpass/out-of-memory") res.writeHead(200).end(OUT_OF_MEMORY)
-  else if (path === "/overpass/broken") res.writeHead(200).end(BROKEN)
-  else if (path === "/overpass/busy") res.writeHead(504).end("Gateway Timeout")
   else res.writeHead(200).end("hello")
 }).listen(0, "127.0.0.1")
 await once(server, "listening")
@@ -128,50 +72,6 @@ test("head reads the status and the size", async () => {
   assert.deepEqual(await head(`${base}/file`), { status: 200, bytes: 1234 })
   assert.equal(last.method, "HEAD")
   assert.equal((await head(`${base}/missing-head`)).status, 404)
-})
-
-/** The local Overpass instances at `names`, in order. */
-const instances = (...names: ReadonlyArray<string>) => names.map((n) => `${base}/overpass/${n}`)
-
-test("overpass sends the query as data= and takes a JSON answer whose tag is named remark", async (t) => {
-  const log = t.mock.method(console, "log", () => {})
-  assert.equal(await overpass("[out:json];node(1);out;", instances("tagged", "busy")), TAGGED)
-  assert.equal(last.url, `/overpass/tagged?data=${encodeURIComponent("[out:json];node(1);out;")}`)
-  assert.equal(log.mock.callCount(), 0)
-})
-
-test("overpass moves past a JSON remark at the top level, an XML remark and a 504 to the next instance", async (t) => {
-  const log = t.mock.method(console, "log", () => {})
-  const bases = instances("timed-out", "out-of-memory", "busy", "tagged")
-  assert.equal(await overpass("q", bases), TAGGED)
-  assert.deepEqual(
-    log.mock.calls.map((c) => String(c.arguments[0])),
-    [
-      `${bases[0]}: an incomplete answer`,
-      `${bases[1]}: an incomplete answer`,
-      `${bases[2]}: HTTP 504`,
-    ],
-  )
-})
-
-test("overpass moves past an instance that answers 200 with an HTML error page", async (t) => {
-  const log = t.mock.method(console, "log", () => {})
-  const bases = instances("broken", "tagged")
-  assert.equal(await overpass("q", bases), TAGGED)
-  assert.deepEqual(
-    log.mock.calls.map((c) => String(c.arguments[0])),
-    [`${bases[0]}: an error page`],
-  )
-})
-
-test("overpass throws the last instance's reason when none gives a complete answer", async (t) => {
-  t.mock.method(console, "log", () => {})
-  await assert.rejects(overpass("q", instances("timed-out", "busy")), {
-    message: "Overpass: HTTP 504",
-  })
-  await assert.rejects(overpass("q", instances("busy", "out-of-memory")), {
-    message: "Overpass: an incomplete answer",
-  })
 })
 
 test("pool gives the results in item order, whatever order the calls end in", async () => {
