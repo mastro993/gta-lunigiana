@@ -17,9 +17,11 @@ import type { Coarse, MonzoneMap } from "../index.ts"
 import { type LaneSlots, newSlots } from "../lane-table.ts"
 import { flagsOf, PARKED_FIELDS, parkedOf } from "./baked-tables.ts"
 import {
-  decodeFile,
+  decodeFileSteps,
   encodeFile,
+  finished,
   fromRowDeltas,
+  lineAt,
   type Layout,
   MAP_VERSION,
   offGrid,
@@ -247,12 +249,30 @@ export const mapFrom = (line: MonzoneMapJson, values: GlobalValues): MonzoneMap 
   },
 })
 
-/** The global map from its gunzipped file. */
-export const decodeMap = (file: Uint8Array): MonzoneMap => {
-  const { line, values } = decodeFile<MonzoneMapJson, typeof GLOBAL_LAYOUT>(
+/** What the global file's line says before anything else is decoded (`globalHeadOf`): the line, and where its sections start. */
+export interface GlobalHead {
+  readonly line: MonzoneMapJson
+  readonly at: number
+}
+
+const WHAT = "the global map file"
+
+/** The global file's line, which must be of today's version: what a host that starts downloading tiles before the map is decoded reads. */
+export const globalHeadOf = (file: Uint8Array): GlobalHead => lineAt(file, WHAT) as GlobalHead
+
+/**
+ * The global map from its gunzipped file, yielding after its line and after each section (`decodeFileSteps`), the last step
+ * building the map; `head` is the file's line, if the host read it already (`globalHeadOf`).
+ */
+export function* decodeMapSteps(file: Uint8Array, head?: GlobalHead): Generator<void, MonzoneMap> {
+  const { line, values } = yield* decodeFileSteps<MonzoneMapJson, typeof GLOBAL_LAYOUT>(
     file,
     GLOBAL_LAYOUT,
-    "the global map file",
+    WHAT,
+    head,
   )
   return mapFrom(line, values)
 }
+
+/** The global map from its gunzipped file. */
+export const decodeMap = (file: Uint8Array): MonzoneMap => finished(decodeMapSteps(file))

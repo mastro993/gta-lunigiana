@@ -31,7 +31,7 @@ import { STEP } from "../schema.ts"
 import { type CrossingState, LOWERING, MARGIN, OPEN, WARNING } from "./barriers.ts"
 import { CLEARANCE, type SeenTrain } from "./bodies.ts"
 import { APPROACHES, type CrossingBox, CROSSINGS, CROSSINGS_ON } from "./crossings.ts"
-import { LINES, linesNear, pointAt } from "./lines.ts"
+import { LINES, linesMayPass, linesNear, pointAt } from "./lines.ts"
 import { MOVING, spanOf, TRAIN_MODELS, TRAINS, trainLength } from "./models.ts"
 
 /** A car stops for a box in its warning only if it can at this deceleration or gentler, m/s² (else it clears the box); it brakes along it. */
@@ -380,6 +380,19 @@ const TURN_SWEEP = 12
 const besideTrack: ReadonlySet<number> = new Set(
   graph.trafficEdges.filter((edge) => {
     const lane = laneOf(edge, true)
+    // Its samples lie on the edge's chord: where no line may pass within TURN_SWEEP of the chord's box, none is near a sample.
+    const a = lanePoint(lane, 0, 0),
+      b = lanePoint(lane, lane.length, 0)
+    if (
+      !linesMayPass(
+        Math.min(a.x, b.x),
+        Math.min(a.y, b.y),
+        Math.max(a.x, b.x),
+        Math.max(a.y, b.y),
+        TURN_SWEEP,
+      )
+    )
+      return false
     for (let u = 0; u < lane.length + 4; u += 4) {
       const { x, y } = lanePoint(lane, Math.min(u, lane.length), 0)
       const near = linesNear(x, y, TURN_SWEEP)

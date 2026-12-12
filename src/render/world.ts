@@ -24,7 +24,7 @@ import {
 } from "three"
 
 import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
-import { chunkTiles } from "./chunk-tiles.ts"
+import { takePlan } from "./chunk-tiles.ts"
 import {
   CHUNKS,
   chunkOf,
@@ -83,7 +83,7 @@ export class World {
   /** The meshes of every built chunk, by key. */
   readonly loaded = new Map<number, ReadonlyArray<Mesh>>()
   private readonly parent: Object3D
-  private readonly tiles = chunkTiles()
+  private readonly tiles = takePlan()
   /** The pieces: the global ones from the start, those of each tile once it is in. */
   private readonly pieces = new Pieces(this.tiles)
   /** Per chunk, once every tile of its base is in: what it draws and reads (`drawnBy`). */
@@ -117,9 +117,9 @@ export class World {
    * Streams around `focus` (three space) for a view turned `yaw` rad (see `PixelView.yaw`). `reach`
    * is how far from its centre the view shows, in screen metres (see `radiiFor`). Drops chunks
    * beyond the unload radius, then builds the missing ones within the load radius whose tiles are
-   * all in, nearest first, until `budgetMs` is spent (always at least one).
+   * all in, nearest first, until `budgetMs` is spent (always at least one); gives how many it built.
    */
-  update(focus: Vector3, yaw: number, reach: number, budgetMs: number): void {
+  update(focus: Vector3, yaw: number, reach: number, budgetMs: number): number {
     const { keys, base, owned } = this.tiles
     if (yaw !== this.yaw) {
       this.axes = viewAxes(yaw)
@@ -160,12 +160,15 @@ export class World {
     const { build, drop } = plan(distances, this.loaded, radii)
     for (const key of drop) this.drop(key)
     const start = performance.now()
+    let built = 0
     for (const key of build) {
       const meshes = this.build(key)
       this.parent.add(...meshes)
       this.loaded.set(key, meshes)
+      built++
       if (performance.now() - start >= budgetMs) break
     }
+    return built
   }
 
   /** Whether chunk `key`'s box lies wholly behind the near plane of the camera looking at `focus` (`BEHIND`). */

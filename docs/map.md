@@ -4602,8 +4602,9 @@ of one JSON line, a newline, then packed sections. A run gets its map files from
 (`src/sim/map/source.ts`), which decodes nothing: the global file once, before the map is decoded
 (handing one over after that throws: one map per process, [ADR
 0002](adr/0002-one-map-per-process.md)), and any listed tile a lookup needs that is not in memory
-(`setTileSource`). The game never fetches: the browser host downloads the global file, gunzips it
-and hands the bytes to `provideMap` before anything imports the map module, then hands each tile to
+(`setTileSource`). The game never fetches: the browser host downloads the global file, gunzips it,
+decodes it in slices (`decodeMapSteps`) and hands the map to `provideDecodedMap` (or the bytes to `provideMap`) before anything
+imports the map module, then hands each tile to
 `provideTile` (`src/sim/map/tiles.ts`) as the player moves ([architecture.md](architecture.md),
 "Tile streaming"); the full map downloads the overview itself the first time it opens. Node (the
 tests, the tools, `ritmo-devtools lint`) reads Lunigiana's global file from disk, or another built

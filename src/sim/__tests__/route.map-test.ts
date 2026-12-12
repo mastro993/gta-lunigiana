@@ -2,8 +2,17 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { midpointOf } from "../edges.ts"
+import { peel } from "../lanes.ts"
 import { graph, MAP } from "../map/index.ts"
-import { trafficIndex, walkIndex } from "../route.ts"
+import {
+  allowsModel,
+  leadsToDeadEnd,
+  readyDeadEnds,
+  stepKey,
+  trafficIndex,
+  walkIndex,
+} from "../route.ts"
+import { VEHICLE_MODELS } from "../vehicles.ts"
 import {
   assertDeadEnds,
   assertLanesClear,
@@ -36,6 +45,21 @@ test("edgeIndex.nearest: the nearest edge by brute force (first on a tie), all o
     }))
     for (let k = 0; k < edges.length; k += 97) points.push(midpointOf(edges[k]!))
     assertNearest(index, edges, points)
+  }
+})
+
+test("dead ends: worked out ahead of time, a step to a dead end is flagged for each model as a peel of the edges it drives finds", () => {
+  let steps = 0
+  for (const _ of readyDeadEnds()) steps++
+  assert.equal(steps, VEHICLE_MODELS.length)
+  for (const model of VEHICLE_MODELS) {
+    const { toward } = peel((e) => allowsModel(e, model))
+    for (let edge = 0; edge < graph.edgeCount; edge++)
+      for (const forward of [false, true])
+        assert.equal(
+          leadsToDeadEnd({ edge, forward }, model),
+          toward.has(stepKey({ edge, forward })),
+        )
   }
 })
 
