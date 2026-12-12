@@ -61,8 +61,9 @@ type Measured = "firstFrameS" | "downloadMB" | "longestLoadTaskMs" | "p95FrameMs
 
 /**
  * Each profile's ceilings. The heap and the bytes do not depend on the device: the heap's is the
- * 150 MB issue #180 asks for (ADR 0009; 144-145 MB since the one grid of every edge, #187), the bytes' the 5.0 MB issue #180 asks for (the global file and the start tiles, 4.9 MB since the
- * format of version 8, with the Zeri's part), so the start stops growing unnoticed. A frame is due every 16.7 ms at 60 Hz: the 95th percentile
+ * 150 MB issue #180 asks for (ADR 0009; 144-145 MB since the one grid of every edge, #187), the bytes' the 5.0 MB issue #180 asks for, compared to the byte (issue #198; the global file and
+ * the start tiles, smaller since version 9 stores each tree as its offset from its guess), so the
+ * start stops growing unnoticed. A frame is due every 16.7 ms at 60 Hz: the 95th percentile
  * stays within one frame. The phone waits at most 6 s for the first frame and its page never
  * freezes for more than 200 ms while loading. The desktop's is the 0.9 s docs/specs/building-types.md
  * allows, set when the bot's former heap mode, the cache on, read 0.80–0.84 s on a local server
