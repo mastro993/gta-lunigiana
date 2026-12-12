@@ -4646,7 +4646,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 
 | Field | Contents |
 |---|---|
-| `version` | `8` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, [A tile](#a-tile)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-7 global file is read by its own layout (today's sections with the removed ones where they stood), each parked spot's `level` from its flags, the Carabinieri's cars picked as the parked bake picks them and given the rests the file held, and its farms and lamps handed to the tiles that hold them (`placement` in `src/tools/placement.ts`, the cut's own rule), each version-7 tile decoded as one with no farms and no lamps and given its share (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 8 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `9` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, [A tile](#a-tile), 9 named the lanes' counts and the parked flags' bits by lane class, not by model). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-8 global file's sections are today's, and its line, which keys `lanes.counts` and names `spawns.parked`'s bits (`models`) by vehicle model, is renamed by each model's lane class (`laneClass` in `src/sim/vehicles.ts`: `carabinieri` reads `giulia`), keys where they stood; a version-8 tile decodes as today's (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 9 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -4664,8 +4664,8 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 | `graph` | how many values each of `xy`, `edges`, `traffic` and `walk` holds; the node coordinates (flat x, y), the edges (flat `a, b, roadIndex` triples) and the traffic and walk edge indices are sections (below) |
 | `walls` | `reach` (how far any wall sticks out of its midpoint along either axis, 33 m: the 64 m outline walls), `lattice` (each wall kind's and the trees' broad-phase corner, below) and `counts` (`walk`, `drive`) |
 | `vectors` | how the vectors are cut into the tiles: `halo` (32 m, `HALO`: each feature lies whole in every tile it comes that near), `counts` (how many roads, buildings, water pieces, areas and barriers the whole map has, which a feature's index runs up to) and `lattice`, the corners of the broad phases that answer a box query over the tiles in the whole map's order, where the whole map's broad phase put them: the buildings' (the lowest corner of any building's box) and the rivers' sound's (the lowest water vertex) |
-| `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, level, truck? }` decoded, `level` a bit per vehicle model (`VEHICLE_MODELS[k]` is bit k) that stands within 15° of level there, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, models }`: how many spots there are and the vehicle models a spot's flags name bit by bit (`VEHICLE_MODELS` when it was built, so the file does not depend on that list's order); no rest is stored: the game works a car's rest out where it parks it, `restOn`; `carabinieri`: the two spots nearest the station (below) where a Panda and a Carabinieri car both stand level, each `{ spot, rest }` (`spot` indexes `parked`, `rest` the settled `[z, pitch, roll]`), baked because their cars are placed at setup, 1.8 km from the start on Cesena, with the station's ground not in memory (`bakeCarabinieri` in `src/sim/parking.ts`, the pick `pickCarabinieri` in `src/sim/map/parked-spots.ts`); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311) |
-| `lanes` | baked: per vehicle model, each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the model may not drive it; the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each model's lanes in the order the decoded map lists the models; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per model, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
+| `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, level, truck? }` decoded, `level` a bit per parkable lane class (`PARKABLE_CLASSES[k]` is bit k, `standsLevel` in `src/sim/map/parked-spots.ts`) whose class model stands within 15° of level there, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, classes }`: how many spots there are and the parkable lane classes a spot's flags name bit by bit (`PARKABLE_CLASSES` when it was built, so the file does not depend on that list's order; six at most, under the truck's bit); no rest is stored: the game works a car's rest out where it parks it, `restOn`; `carabinieri`: the two spots nearest the station (below) where a Panda and a Carabinieri car both stand level, each `{ spot, rest }` (`spot` indexes `parked`, `rest` the settled `[z, pitch, roll]`), baked because their cars are placed at setup, 1.8 km from the start on Cesena, with the station's ground not in memory (`bakeCarabinieri` in `src/sim/parking.ts`, the pick `pickCarabinieri` in `src/sim/map/parked-spots.ts`); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311) |
+| `lanes` | baked: per lane class (`LANE_CLASSES` in `src/sim/vehicles.ts`, fitted to its class model, [ADR 0007](adr/0007-lanes-per-lane-class.md)), each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the class may not drive it; a model reads its class's (`VEHICLES[model].laneClass`); the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each class's lanes in the order the decoded map lists the classes; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per class, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
 | `derived` | what the build works out from the vectors for the readers far from the player, where the tiles holding them need not be in memory (`Derived` in `index.ts`): copies of what the railway points at, `crossings` (per level crossing, its road's line, which the trains and the crossings read anywhere), `platforms` (per platform, its area's rings, for the trains' look-out) and `stations` (per station, the first station building of its name, or null: its canopy's wall); and tables the game's own code bakes, `bells` (`{ id, x, y, z, h }`, the tallest church or tower of every district that has one, heard all over the map), and `mouths` (every road tunnel's mouth, by road and its first end first: `{ road, x, y, z, angle }` where its portal stands, and either `crown`, `throat` and `back` (how far it stands back into the tunnel from the road's end, m) for its portal, `head: true`, `throat` and `back` (0) for an underpass's head wall, or `open: true` at the road's end, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)) |
 
 The global file's sections follow its line in file order (each coded as a tile's are, [A
@@ -4678,10 +4678,10 @@ tile](#a-tile)):
 | graph xy | the graph's node coordinates, decimetres (the build rounds the map to 0.1 m) | 4 | 2: the previous x or y |
 | graph edges | (a, b, road) per edge | 4 | 3: the previous edge's |
 | graph traffic, walk | edge indices, ascending | 4 | 1 |
-| lanes | each model's lanes, model by model in the line's order, as indices into `lanes.table` | 2 | none |
+| lanes | each lane class's lanes, class by class in the line's order, as indices into `lanes.table` | 2 | none |
 | parked xy | each parked spot's (x, y), decimetres (the build rounds them to 0.1 m) | 4 | 2: the previous x or y |
 | parked angles | each parked spot's angle, milliradians (the build rounds them so) | 2 | none |
-| parked flags | per spot, bit k where the k-th of the line's `spawns.parked.models` stands level there, bit 6 (64) where a truck fits | 1 | none |
+| parked flags | per spot, bit k where the k-th of the line's `spawns.parked.classes` stands level there, bit 6 (64) where a truck fits | 1 | none |
 
 A section with no stride holds each value itself, zigzag-coded. The graph's integers take 4 bytes:
 on Lunigiana neighbouring coordinates lie up to 212,969 dm apart, too far for 2. A zigzag-coded byte
@@ -4694,7 +4694,8 @@ spare). So nothing the sim reads moved: every value decoded from the version-7 b
 version-6 build's to the bit, keys in the same order. The build throws on a coordinate or parked
 spot that is not a whole number of decimetres, an angle that is not one of milliradians, a double
 that is not finite, a parked spot with a key the file has no place for (`PARKED_FIELDS`), a level
-bit no model of the line has, a lamp of another kind and more than 32,768 distinct lane values. They
+bit no parkable class of the line has, more parkable classes than the six bits under the truck's, a
+lamp of another kind and more than 32,768 distinct lane values. They
 moved off the line for issue #5's scale check: the game parses the line with `JSON.parse` at load,
 and as text the graph, the lanes, the residents, the parked spots (their rests' 17-digit doubles
 most of it), the farms and the lamps took Lunigiana's line past its 8 MB.
@@ -4708,6 +4709,12 @@ still grows with each part, by the graph, the roads' attributes, the spots and t
 decoded from the version-8 build equals the version-7 build's, the version-7 build read as one of
 version 8 (`decodeUpgraded`), its Carabinieri's cars picked again and each farm and lamp placed
 again, and a seeded game's saves hash as before.
+
+Version 9 named the lanes and the parked spots' level bits by lane class ([ADR
+0007](adr/0007-lanes-per-lane-class.md), issue #170), so a later model no larger than its class
+reads that class's tables with no rebake. Today's four models are four classes, each fitted to its
+own model as before, so the sections are version 8's byte for byte: only the line's keys moved
+(`lanes.counts`' `carabinieri` is `giulia`, `spawns.parked.models` is `classes`).
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -5201,7 +5208,8 @@ keys in the bake's order), `decodeTileVectors` over the line and the coordinates
 `encodeTile` packs them; they check that a file of another version, a value too far for its section,
 a level for every wall but one, a wall or tree id short of its count, a tile whose sections do not
 end with the file, a graph, parked spot or vector coordinate off the decimetre, an xy array of an
-odd length, a parked spot's angle off the milliradian, a level bit no model has, a lamp value that
+odd length, a parked spot's angle off the milliradian, a level bit no parkable class has, a seventh
+parkable class, a lamp value that
 is not finite, a lamp of another kind or more than 32,768 lane values throws; `stale-map.test.ts`
 that the game refuses a global file without the play area's outline. `anchor.test.ts` rewrites
 Lunigiana's global file to start its heightmap a tile east and north of its anchor, which the file
@@ -5476,10 +5484,8 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-7 build, written by the test with the sections that left
-(the rests, the residents, the farms, their centres and the lamps) where they stood and its tiles
-with no farms or lamps, as the same build of today's: the Carabinieri's cars picked, each farm and
-lamp in the tile that holds it (`decodeUpgraded`).
+`map-upgrade.test.ts` reads a version-8 build, today's build with its line keyed by model, as the
+same build of today's, keys in today's order (`decodeUpgraded`).
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

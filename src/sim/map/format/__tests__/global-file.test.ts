@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { LANE_CLASSES, PARKABLE_CLASSES } from "../../../vehicles.ts"
 import type { MonzoneMap } from "../../index.ts"
 import { packLanes } from "../../lane-table.ts"
+import { flagsOf } from "../baked-tables.ts"
 import {
   decodeMap,
   decodeMapSteps,
@@ -64,7 +66,7 @@ const map: MonzoneMap = {
     panda: [1.8, -1],
     ape: [1.6, 1.6],
     truck: [-1, -1],
-    carabinieri: [1.5, 0],
+    giulia: [1.5, 0],
   }),
   derived: {
     crossings: [],
@@ -120,12 +122,12 @@ const tables = {
     traffic: [1, 2],
     walk: [0, 1, 2],
   },
-  // models out of their usual order, which the decoded record keeps; a model with no lanes yet
+  // lane classes out of their usual order, which the decoded record keeps; a class with no lanes yet
   lanes: packLanes({
     ape: [2.0500000000000003, 2.05, -1, 0.1 + 0.2],
     panda: [],
     truck: [-1, -1, -1, -1],
-    carabinieri: [0, 1.8, 1.8, 0],
+    giulia: [0, 1.8, 1.8, 0],
   }),
 }
 
@@ -144,7 +146,7 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
   // each lane is its value's index in the table on the line, its distinct values ascending
   assert.deepEqual(line.lanes, {
     table: [-1, 0, 0.30000000000000004, 1.8, 2.05, 2.0500000000000003],
-    counts: { ape: 4, panda: 0, truck: 4, carabinieri: 4 },
+    counts: { ape: 4, panda: 0, truck: 4, giulia: 4 },
   })
 })
 
@@ -154,20 +156,20 @@ test("the lanes decode as one byte each for 256 offsets or fewer, two past that,
     [256, 1],
     [257, 2],
   ] as const) {
-    const lanes = { panda: offsets(n), ape: offsets(n).reverse(), truck: [-1, -1], carabinieri: [] }
+    const lanes = { panda: offsets(n), ape: offsets(n).reverse(), truck: [-1, -1], giulia: [] }
     const decoded = decodeMap(encodeMap({ ...map, lanes: packLanes(lanes) }).file).lanes
     assert.equal(decoded.table.length, n)
-    for (const model of Object.keys(lanes) as Array<keyof typeof lanes>) {
-      assert.equal(decoded.slots[model].BYTES_PER_ELEMENT, width, `${model} at ${n} offsets`)
+    for (const cls of LANE_CLASSES) {
+      assert.equal(decoded.slots[cls].BYTES_PER_ELEMENT, width, `${cls} at ${n} offsets`)
       assert.deepEqual(
-        Array.from(decoded.slots[model], (slot) => decoded.table[slot]),
-        lanes[model],
+        Array.from(decoded.slots[cls], (slot) => decoded.table[slot]),
+        lanes[cls],
       )
     }
   }
 })
 
-/** `map`'s parked spots as the build bakes them: positions on decimetres, angles on milliradians, a `level` bit per model. */
+/** `map`'s parked spots as the build bakes them: positions on decimetres, angles on milliradians, a `level` bit per parkable lane class. */
 const parked: MonzoneMap["spawns"]["parked"] = [
   {
     // far apart across Lunigiana's box (x deltas past 2 bytes), the angle near −π: its
@@ -178,12 +180,12 @@ const parked: MonzoneMap["spawns"]["parked"] = [
     level: 0b0101,
     truck: true,
   },
-  // a spot no model stands level on
+  // a spot no class's model stands level on
   { x: 0, y: 0.1, angle: 0, level: 0 },
   { x: 5.5, y: -6, angle: 1.571, level: 0b1010 },
 ]
 
-test("the parked spots travel as sections after the JSON line, which holds their count and the models their flags name, and come back to the bit, keys in their order; the Carabinieri's cars stay on the line", () => {
+test("the parked spots travel as sections after the JSON line, which holds their count and the parkable lane classes their flags name, and come back to the bit, keys in their order; the Carabinieri's cars stay on the line", () => {
   const carabinieri = [{ spot: 2, rest: [Math.PI, -0.2617, 1e-300] as const }]
   const file = encodeMap({ ...map, spawns: { ...map.spawns, parked, carabinieri } }).file
   const decoded = decodeMap(file)
@@ -198,29 +200,29 @@ test("the parked spots travel as sections after the JSON line, which holds their
   }
   assert.deepEqual(line.spawns.parked, {
     spots: 3,
-    models: ["panda", "ape", "truck", "carabinieri"],
+    classes: ["panda", "ape", "truck", "giulia"],
   })
   assert.deepEqual(line.spawns.carabinieri, carabinieri)
 })
 
-test("the parked spots' flags name the models the line lists, whatever their order", () => {
+test("the parked spots' flags name the lane classes the line lists, whatever their order", () => {
   const file = encodeMap({ ...map, spawns: { ...map.spawns, parked } }).file
   const end = file.indexOf(10),
     line = JSON.parse(new TextDecoder().decode(file.subarray(0, end))) as {
-      readonly spawns: { readonly parked: { readonly models: ReadonlyArray<string> } }
+      readonly spawns: { readonly parked: { readonly classes: ReadonlyArray<string> } }
     }
-  // the same flags under the models in another order: each bit names the line's model, which `level` holds in the game's order
-  const models = ["carabinieri", "truck", "ape", "panda"]
+  // the same flags under the classes in another order: each bit names the line's class, which `level` holds in the game's order
+  const classes = ["giulia", "truck", "ape", "panda"]
   const other = new Uint8Array([
     ...new TextEncoder().encode(
       JSON.stringify({
         ...line,
-        spawns: { ...line.spawns, parked: { ...line.spawns.parked, models } },
+        spawns: { ...line.spawns, parked: { ...line.spawns.parked, classes } },
       }),
     ),
     ...file.subarray(end),
   ])
-  // the file's bits 0101 under the other order are carabinieri and ape: panda, ape, truck, carabinieri → bits 3 and 1
+  // the file's bits 0101 under the other order are giulia and ape: panda, ape, truck, giulia → bits 3 and 1
   assert.deepEqual(
     decodeMap(other).spawns.parked.map((s) => s.level),
     [0b1010, 0, 0b0101],
@@ -232,19 +234,19 @@ test("encodeMap throws on a graph coordinate off the decimetre and lanes of more
     () => encodeMap({ ...map, graph: { ...map.graph, xy: [0, 0.15] } }),
     /graph xy: 0.15 at 1 is not a whole number of decimetres/,
   )
-  // with the other models' -1, 0, 1.5 and 1.6, one past what the indices hold
+  // with the other classes' -1, 0, 1.5 and 1.6, one past what the indices hold
   const many = Array.from({ length: 32_765 }, (_, k) => k + 0.25)
   assert.throws(
     () =>
       encodeMap({
         ...map,
-        lanes: packLanes({ panda: many, ape: [1.6], truck: [-1], carabinieri: [0, 1.5] }),
+        lanes: packLanes({ panda: many, ape: [1.6], truck: [-1], giulia: [0, 1.5] }),
       }),
     /lanes: 32769 distinct values, past the 32768 their 2-byte indices hold/,
   )
 })
 
-test("encodeMap throws on a parked spot off the decimetre or the milliradian, a parked spot's field the file has no place for and a level bit no model has", () => {
+test("encodeMap throws on a parked spot off the decimetre or the milliradian, a parked spot's field the file has no place for and a level bit no parkable class has", () => {
   const spot = map.spawns.parked[0]!,
     parked = (s: Partial<MonzoneMap["spawns"]["parked"][number]>) => ({
       ...map,
@@ -266,7 +268,17 @@ test("encodeMap throws on a parked spot off the decimetre or the milliradian, a 
   )
   assert.throws(
     () => encodeMap(parked({ level: 0b10000 })),
-    /parked flags: spot 1's level 16 has a bit beyond the models/,
+    /parked flags: spot 1's level 16 has a bit beyond the parkable classes/,
+  )
+})
+
+test("a seventh parkable lane class's bit would be the truck's flag, so the flags throw there", () => {
+  const spot = map.spawns.parked[0]!
+  const six = Array.from({ length: 6 }, (_, k) => PARKABLE_CLASSES[k % PARKABLE_CLASSES.length]!)
+  assert.equal(flagsOf([spot], six, "parked flags").length, 1)
+  assert.throws(
+    () => flagsOf([spot], [...six, "panda"], "parked flags"),
+    /parked flags: 7 parkable classes, past the bits under the truck's/,
   )
 })
 

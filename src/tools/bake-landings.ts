@@ -4,6 +4,8 @@
 // to make the provisional map the build hands over before it loads them (`writeMap` in
 // build-output.ts).
 import type { FarmEntry, Lamp, MonzoneMap, Spawn } from "../sim/map/index.ts"
+import { packLanes } from "../sim/map/lane-table.ts"
+import { perLaneClass } from "../sim/vehicles.ts"
 
 /** The global map before its hash: what the cut makes and the bakes land in. */
 type Global = Omit<MonzoneMap, "hash">
@@ -38,15 +40,7 @@ const inGlobal = <const P extends Readonly<Record<string, Path>>>(
  */
 export const BAKES = {
   lanes: inGlobal({ lanes: ["lanes"] }, () => ({
-    lanes: {
-      table: [],
-      slots: {
-        panda: new Uint8Array(0),
-        ape: new Uint8Array(0),
-        truck: new Uint8Array(0),
-        carabinieri: new Uint8Array(0),
-      },
-    },
+    lanes: packLanes(perLaneClass(() => [])),
   })),
   parked: inGlobal(
     { parked: ["spawns", "parked"], carabinieri: ["spawns", "carabinieri"] },

@@ -36,7 +36,7 @@
 import { pathToFileURL } from "node:url"
 
 import { offsetAt } from "../sim/map/lane-table.ts"
-import type { VehicleModel } from "../sim/vehicles.ts"
+import type { LaneClass } from "../sim/vehicles.ts"
 import {
   addFlat,
   type Bag,
@@ -334,7 +334,7 @@ const railwayParts = (m: MonzoneMap) => {
 }
 
 /**
- * The baked tables with their indices resolved: each model's lanes per traffic edge (its two ends
+ * The baked tables with their indices resolved: each lane class's lanes per traffic edge (its two ends
  * and road id, then the two sides), each farm by its building's id and first vertex; a building
  * `renamed` holds (by its index) goes by the id it gives, the other map's.
  */
@@ -346,14 +346,11 @@ const bakedParts = (
   const traffic = m.graph.traffic.map((_, k) => edges.slice(5 * k, 5 * k + 5))
   return {
     lanes: Object.fromEntries(
-      Object.keys(m.lanes.slots).map((model) => [
-        model,
+      (Object.keys(m.lanes.slots) as Array<LaneClass>).map((cls) => [
+        cls,
         traffic.map((edge, k) => ({
           edge,
-          sides: [
-            offsetAt(m.lanes, model as VehicleModel, 2 * k),
-            offsetAt(m.lanes, model as VehicleModel, 2 * k + 1),
-          ],
+          sides: [offsetAt(m.lanes, cls, 2 * k), offsetAt(m.lanes, cls, 2 * k + 1)],
         })),
       ]),
     ),
@@ -415,7 +412,7 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
   const ids = renumbered(a.buildings, b.buildings)
   const ba = bakedParts(a, ga.traffic, new Map(ids.pairs.map(([i, j]) => [i, b.buildings[j]!.id]))),
     bb = bakedParts(b, gb.traffic)
-  const models = [...new Set([...Object.keys(ba.lanes), ...Object.keys(bb.lanes)])].sort()
+  const classes = [...new Set([...Object.keys(ba.lanes), ...Object.keys(bb.lanes)])].sort()
   const blocks: ReadonlyArray<Block> = [
     { category: "unhandled keys", lines: unhandledKeys(a, b) },
     { category: "top level", lines: diffTop(a, b) },
@@ -480,7 +477,7 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
     {
       category: "lanes",
       lines: partLines(
-        models.map((model) => [model, bagLine(ba.lanes[model] ?? [], bb.lanes[model] ?? [])[0]]),
+        classes.map((cls) => [cls, bagLine(ba.lanes[cls] ?? [], bb.lanes[cls] ?? [])[0]]),
       ),
     },
     { category: "farms", lines: [bagLine(ba.farms, bb.farms)[0] ?? []].flat() },

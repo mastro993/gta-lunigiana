@@ -298,8 +298,8 @@ export type Rest = readonly [z: number, pitch: number, roll: number]
 /**
  * A parked spot, with what the build baked from the terrain and walls there
  * (src/sim/population/parked.ts reads them; `bake.map-test.ts` checks they are current): which
- * models stand level enough on it (bit k for `VEHICLE_MODELS[k]`; a rest is worked out where a car
- * is parked, `restOn` in src/sim/parking.ts), and whether a truck fits (clear of the walls, and level).
+ * parkable lane classes' models stand level enough on it (bit k for `PARKABLE_CLASSES[k]`, `standsLevel` in
+ * ./parked-spots.ts; a rest is worked out where a car is parked, `restOn` in src/sim/parking.ts), and whether a truck fits (clear of the walls, and level).
  */
 export interface ParkedSpot extends Spawn {
   readonly level: number
@@ -409,9 +409,9 @@ export interface MonzoneMap {
     readonly police?: { readonly x: number; readonly y: number }
   }
   /**
-   * Baked by the build (src/sim/lanes.ts; `bake.map-test.ts` checks they are current): per model, the lane
-   * offset of each traffic edge (`graph.traffic` order) travelled b → a, then a → b; −1 where the model
-   * may not drive it.
+   * Baked by the build (src/sim/lanes.ts; `bake.map-test.ts` checks they are current): per lane class, the lane
+   * offset of each traffic edge (`graph.traffic` order) travelled b → a, then a → b, fitted to its class
+   * model; −1 where the class may not drive it.
    */
   readonly lanes: LaneTable
   readonly derived: Derived
@@ -503,7 +503,7 @@ interface RoadGraph {
   /**
    * Edges AI cars may use: motorway..service, public, one connected component. Where a lane
    * crosses a footprint the house is clipped to ~2.4 m around it, so keep vehicles wider than
-   * ~2.2 m on the main and unclassified roads (`fitLanes` in lanes.ts fits each model to the walls).
+   * ~2.2 m on the main and unclassified roads (`fitLanes` in lanes.ts fits each lane class to the walls).
    */
   readonly trafficEdges: ReadonlyArray<number>
   /** Edges pedestrians may use: every road but motorways, trunk roads and their slip roads (`isMotorRoad`), out of tunnels, one connected component. */
