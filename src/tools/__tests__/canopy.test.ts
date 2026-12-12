@@ -6,7 +6,7 @@ import { test } from "node:test"
 import { deflateSync } from "node:zlib"
 
 import { NO_CANOPY, SIDE, canopyPath, canopyReader, steps } from "../canopy.ts"
-import { tileCanopy } from "../fetch-canopy.ts"
+import { lacksPixel, tileCanopy } from "../fetch-canopy.ts"
 
 /** Lucido's anchor: tile (0, 0)'s first pixel is the anchor's (1450, 3050). */
 const ANCHOR = { x: -2900, y: -6100 }
@@ -112,4 +112,23 @@ test("a pixel a file holds keeps its height, and a second fetch adds nothing", (
   assert.equal(wider.added, 5)
   assert.equal(wider.cells[5], 18)
   assert.equal(wider.cells[1], 10)
+})
+
+test("a fetch downloads the surface model only for a tile whose file lacks a pixel of its square", () => {
+  const rect = [6000, -4000, 6010, -3990] as const
+  assert.ok(lacksPixel(3, -2, rect, undefined))
+  const { cells } = tileCanopy(
+    3,
+    -2,
+    rect,
+    undefined,
+    over(() => 5),
+    ground,
+  )
+  assert.ok(!lacksPixel(3, -2, rect, cells))
+  // A pixel no source measured, or a square grown past the file's pixels, is still lacking.
+  const unmeasured = cells.slice()
+  unmeasured[SIDE * 4 + 4] = NO_CANOPY
+  assert.ok(lacksPixel(3, -2, rect, unmeasured))
+  assert.ok(lacksPixel(3, -2, [6000, -4000, 6012, -3990], cells))
 })
