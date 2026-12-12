@@ -53,7 +53,7 @@ for (const kind of AREA_KINDS)
         : OTHER
 
 /** What the checks found over the tiles they read: counts, and up to SHOWN of each failure. */
-export interface TreeFindings {
+interface TreeFindings {
   readonly trees: number
   readonly treetops: number
   readonly offCanopy: Array<string>
@@ -103,7 +103,7 @@ const eroded = (m: Uint8Array, cols: number, rows: number, r: number): Uint8Arra
 }
 
 /** Checks the trees of each tile of `map` against `canopy` (pinned, on the pixels from (0, 0): any even-metre anchor's). */
-export const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
+const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
   const { minX, minY, maxX, maxY } = map.bounds
   // Each clearance widened by SLACK: `covers` asks the wider one, `inside` the narrower.
   const keepOut = segIndex<null>()
