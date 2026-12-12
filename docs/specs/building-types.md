@@ -337,9 +337,9 @@ and two roof forms (hip and flat).
   post office and a pharmacy by day and night, the signs' quads in the glow layer (a test on a known
   post office's building); the share of piagne among `borgo` roofs higher in the Pontremoli, Bagnone
   and Comano parts than in Aulla's and Sarzana's (a map check over the recipes).
-- **Budgets**: `pnpm perf --desktop` at the start under 150 MB (issue #180; 245 MB before it) and its first frame under 0.9 s; no
-  frame over 30 ms on `pnpm playtest drive`; the largest tile under 0.7 MB gzipped; the PR gives
-  each against the 172–173 MB, 0.72–0.74 s and 0.47–0.49 ms of today.
+- **Budgets**: `pnpm perf --desktop` at the start under 150 MB (issue #180; 245 MB before it) and
+  its first frame under 0.9 s; no frame over 30 ms on `pnpm playtest drive`; the largest tile under
+  0.7 MB gzipped; the PR gives each against the 172–173 MB, 0.72–0.74 s and 0.47–0.49 ms of today.
 - **The user's verdict**: `pnpm playtest shots` at the six spots, plus a farm, an industrial zone
   and the coast, beside today's shots (kept in the PRs), and the user names each spot's kind.
 - **Docs**: [docs/map.md](../map.md) describes the evidence and the classifier, every accepted or

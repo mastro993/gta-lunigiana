@@ -651,10 +651,11 @@ cycle (its dev-server numbers are under [Measured](#measured)):
 | 4× CPU, 1.5 MB/s | the 15 MB script in at 9.8 s (a dead "Press any key" until then), one 3.5 s task, first frame at 13.5 s | map in at 4.6 s, ready at 7.1 s, longest task 0.64 s |
 
 The limits issue #5 set on the game hold for every part: the first frame within 0.9 s and the JS
-heap after GC at the start within 150 MB (issue #180's, 245 MB before it) (`pnpm perf --desktop` on a production build, three runs,
-standing in the part's towns too: [map-parts.md](map-parts.md#adding-a-part)), every tile at most 0.7 MB
-gzipped and the global file's JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`).
-Lunigiana holds 4 tiles at the start, so the vectors of the others stay on the server, and the
+heap after GC at the start within 150 MB (issue #180's, 245 MB before it; `pnpm perf --desktop` on a
+production build, three runs, standing in the part's towns too:
+[map-parts.md](map-parts.md#adding-a-part)), every tile at most 0.7 MB gzipped and the global file's
+JSON line at most 8,000,000 B (`src/__tests__/maps.map-test.ts`). Lunigiana holds 4 tiles at the
+start, so the vectors of the others stay on the server, and the
 start's four hardly change as parts join. What grows with the map at the start is what the game
 holds whole: the global file, its JSON line (the roads' attributes and the POIs most of it), and
 the chunk plan over the box and its apron ([Rendering](#rendering)). Fosdinovo's part took the line

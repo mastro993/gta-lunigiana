@@ -328,8 +328,7 @@ export const PopulateAnimals = Game.System(
 
 /**
  * Setup: the animals `PopulateAnimals` keeps around the player's start, put there at once from `FILL_NEAR` m of the player to
- * the edge of its spawn bands, so the player meets them from the first frame. It also builds the pastures' road index (every
- * road outside a tunnel, about 50 ms on the whole map) behind the title card rather than in play, whatever the start.
+ * the edge of its spawn bands, so the player meets them from the first frame.
  */
 export const FillAnimals = Game.System(
   "Lunigiana/FillAnimals",

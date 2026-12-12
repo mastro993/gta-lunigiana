@@ -83,7 +83,7 @@ test("perfReport: the desktop has no long-task budget and a first frame budget o
 })
 
 test("perfReport: a warm start is held to 0.5 MB and the frames and heap, not the cold start's first frame and task", () => {
-  const warm: Measures = { ...MAIN_PHONE, downloadMB: 0.012, heapMB: 182 }
+  const warm: Measures = { ...MAIN_PHONE, downloadMB: 0.012, heapMB: 145 }
   const report = perfReport("phone", warm, true)
   assert.deepEqual(report.over, [])
   assert.equal(report.numbers["downloadMB"], 0.012)
@@ -93,6 +93,7 @@ test("perfReport: a warm start is held to 0.5 MB and the frames and heap, not th
   assert.deepEqual(perfReport("desktop", { ...warm, downloadMB: 8 }, true).over, [
     "downloadMB 8 > 0.5",
   ])
+  assert.deepEqual(perfReport("phone", { ...warm, heapMB: 182 }, true).over, ["heapMB 182 > 150"])
 })
 
 test("perfReport: no frames read as none, not as a fault", () => {

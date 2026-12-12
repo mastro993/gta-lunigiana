@@ -89,8 +89,8 @@ export const BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured,
  * (the decode on the main thread), which the cache does not move.
  */
 const WARM_BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured, number>>>>> = {
-  phone: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
-  desktop: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
+  phone: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 150 },
+  desktop: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 150 },
 }
 
 /**
