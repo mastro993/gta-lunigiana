@@ -259,12 +259,22 @@ let swing: Swing = { yaw: view.yaw, rate: 0, by: "keys", seat: 0 }
 // The view swings through each quarter turn and follows the car, or jumps when the player asks for less motion.
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)")
 
-/** Draws the frame for `player` (the PlayerView before the render tick, which changes no world state). */
-const draw = (frame: FixedLoop.Frame, player: PlayerViewModel | undefined): void => {
+/**
+ * Draws the frame for `player` (the PlayerView before the render tick, which changes no world state).
+ * `ticked`: the render and audio schedules already ran for this frame (the first frame's run is a
+ * task of its own).
+ */
+const draw = (
+  frame: FixedLoop.Frame,
+  player: PlayerViewModel | undefined,
+  ticked = false,
+): void => {
   renderer.info.reset()
   renderClock.alpha = frame.alpha
-  const drawn = runtime.tick(render, audio)
-  if (!drawn.ok) console.error("render", drawn.error)
+  if (!ticked) {
+    const drawn = runtime.tick(render, audio)
+    if (!drawn.ok) console.error("render", drawn.error)
+  }
   if (player === undefined) return
   const { x, y, angle } = blend(player.prev, player.pose, frame.alpha)
   // After a jump (the respawn, a teleport) the camera cuts to the player instead of gliding over tiles no longer in memory.
@@ -315,7 +325,7 @@ const first = { elapsedSeconds: 0, fixedSteps: 0, alpha: 0, droppedSeconds: 0 }
 const rendered = runtime.tick(render, audio)
 if (!rendered.ok) throw new Error(`render: ${JSON.stringify(rendered.error)}`)
 await yielded()
-draw(first, runtime.inspect(PlayerView))
+draw(first, runtime.inspect(PlayerView), true)
 // Keys pressed while loading arrive during the steps: drop their presses (held keys stay held).
 controls.snapshot()
 /**
