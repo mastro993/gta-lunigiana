@@ -88,11 +88,10 @@ export const BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured,
  * heap, as the cold start's. The first frame and the longest task are the cold start's budgets
  * (the decode on the main thread), which the cache does not move.
  */
-export const WARM_BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured, number>>>>> =
-  {
-    phone: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
-    desktop: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
-  }
+const WARM_BUDGETS: Readonly<Record<Profile, Readonly<Partial<Record<Measured, number>>>>> = {
+  phone: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
+  desktop: { downloadMB: 0.5, p95FrameMs: 17.5, heapMB: 245 },
+}
 
 /**
  * The page's bytes over the wire, headers included, of the document and every file that finished

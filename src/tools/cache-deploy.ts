@@ -57,7 +57,7 @@ export const deployFailures = (
 }
 
 /** The hashed files of the build in `root` (everything under `assets/`), and its map. */
-export const readDeploy = (root: string): Deploy => {
+const readDeploy = (root: string): Deploy => {
   const files = readdirSync(join(root, "assets")).map((name) => `assets/${name}`)
   const map = files.find((file) => /^assets\/monzone-[^/]+\.bin$/.test(file))
   if (map === undefined) throw new Error(`${root}/assets holds no monzone-<hash>.bin`)
