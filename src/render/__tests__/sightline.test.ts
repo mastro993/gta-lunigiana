@@ -5,7 +5,7 @@ import { Vector3 } from "three"
 
 import { pointInRing } from "../../sim/collide.ts"
 import { coarseHeightAt } from "../../sim/map/coarse.ts"
-import { MAP, treesIn } from "../../sim/map/index.ts"
+import { heightOf, MAP, treesIn } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResidentAt } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
@@ -72,15 +72,15 @@ test("the player at the spawn, in the street, is not hidden", () => {
 })
 
 test("a person under a chestnut's crown is hidden by it", () => {
-  // The first broadleaf near the spawn (its crown from 1.7 m up a 2 m trunk; a pine's starts at 4.7 m): from its trunk,
-  // 1.5 m up (a head under the crown), the line climbs through the crown.
+  // The first broadleaf near the spawn (its crown from a quarter of its height up; a pine's starts at three
+  // quarters): from its trunk, 1.5 m up (a head under the crown), the line climbs through the crown.
   let tree: readonly [number, number, number, number] | undefined
-  treesIn(spawn.x - 300, spawn.y - 300, spawn.x + 300, spawn.y + 300, (x, y, scale, id) => {
-    if (tree === undefined && kindAt(x, y, 3 * id) === "broadleaf") tree = [x, y, scale, id]
+  treesIn(spawn.x - 300, spawn.y - 300, spawn.x + 300, spawn.y + 300, (x, y, size, id) => {
+    if (tree === undefined && kindAt(x, y, 3 * id) === "broadleaf") tree = [x, y, size, id]
   })
   assert.ok(tree !== undefined)
-  const [x, y, scale] = tree
-  assert.ok(inCrown(...tree, x, y, terrainY(x, y) + 3.5 * scale))
+  const [x, y, size] = tree
+  assert.ok(inCrown(...tree, x, y, terrainY(x, y) + (2 / 3) * heightOf(size)))
   assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
   assert.ok(hidden(at(x, y, 1.5)))
 })

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Color, type InstancedMesh, MeshBasicMaterial } from "three"
+import { Color, type InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from "three"
 
 import { type Cover, coverAt } from "../../sim/map/cover.ts"
-import { isWood, MAP, OLIVE_TREES, TILE } from "../../sim/map/index.ts"
+import { isWood, MAP, OLIVE_TREES, TILE, treeSize } from "../../sim/map/index.ts"
 import { tilesOver, tileTrees } from "../../sim/map/tiles.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { APRON } from "../chunks.ts"
@@ -27,6 +27,9 @@ const WEST_SEAM = (() => {
   const j = seams.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))
   return { x: minX, y: j * TILE }
 })()
+
+/** A tree's size where the test cares for no other: 12 m tall, a 3.5 m crown. */
+const SIZE = treeSize({ height: 12, crown: 3.5 })
 
 /** How far the apron mirrors trees in from the bounds, m. */
 const REACH = APRON * MAP.heightmap.cell
@@ -182,11 +185,11 @@ test("treeMeshes: out of leaf a broadleaf or a beech is drawn bare and half the 
     each: Array<TreeKind> = []
   const high: ReadonlyArray<TreeKind> = ["broadleaf", "beech", "oak"]
   kinds.forEach((kind, k) => {
-    trees.push(9 * k, 0, 1, 3 * k)
+    trees.push(9 * k, 0, SIZE, 3 * k)
     each.push(kind)
   })
   for (let n = 0; n < 1200; n++) {
-    trees.push(n, 50, 1, 3 * (n + 3))
+    trees.push(n, 50, SIZE, 3 * (n + 3))
     each.push(high[n % 3]!)
   }
   const base = (_x: number, y: number) => (y === 0 ? 0 : 800)
@@ -215,7 +218,7 @@ test("treeMeshes: out of leaf a broadleaf or a beech is drawn bare and half the 
 
 test("treeMeshes: an oak in leaf is the broadleaf's crown scaled in linear light by the oak woods' ratio over the chestnut woods on rt_ofc.5k23", () => {
   // An oak and a broadleaf with one seed draw the same tint of the same crown.
-  const [crowns] = treeMeshes([0, 0, 1, 7, 9, 0, 1, 7], new MeshBasicMaterial(), () => 0, [
+  const [crowns] = treeMeshes([0, 0, SIZE, 7, 9, 0, SIZE, 7], new MeshBasicMaterial(), () => 0, [
     "oak",
     "broadleaf",
   ])
@@ -225,7 +228,7 @@ test("treeMeshes: an oak in leaf is the broadleaf's crown scaled in linear light
   ;[0.9, 0.95, 1.11].forEach((want, c) => assert.ok(Math.abs(ratio[c]! - want) < 1e-6, `${ratio}`))
 })
 
-test("kindAt: a tree of the olive groves' lattice is an olive wherever it stands, 3.5 m tall, its crown 3.6 m across, drawn with a crown of its own", () => {
+test("kindAt: a tree of the olive groves' lattice is an olive wherever it stands, drawn with a crown of its own", () => {
   // The first tree of the tile north-east of (0, 0), by Monzone: a wood's or a bank's.
   const [key] = tilesOver(1, 1, 1, 1)
   const { trees, ids } = tileTrees(key!)
@@ -235,15 +238,57 @@ test("kindAt: a tree of the olive groves' lattice is an olive wherever it stands
   assert.notEqual(kindAt(x, y, 3 * ids[0]!), "olive")
   for (const id of [OLIVE_TREES, OLIVE_TREES + 2 ** 28 - 1])
     assert.equal(kindAt(x, y, 3 * id), "olive")
-  // An olive drawn at unit size: its seed's size draw 1 to 0.3% (0.85 + 0.3 × 0.5).
-  let id = OLIVE_TREES
-  while (Math.abs(hash01(3 * id, 9) - 0.5) > 0.01) id++
-  const base = terrainY(x, y) - 0.2
-  assert.ok(inCrown(x, y, 1, id, x, y, base + 3.47) && !inCrown(x, y, 1, id, x, y, base + 3.53))
-  assert.ok(inCrown(x, y, 1, id, x + 1.77, y, base + 2.1))
-  assert.ok(!inCrown(x, y, 1, id, x + 1.83, y, base + 2.1))
+  // An olive 3.5 m tall with a 1.8 m crown: its crown holds its trunk's axis under its top, and no
+  // point over its top or past its reach.
+  const id = OLIVE_TREES,
+    size = treeSize({ height: 3.5, crown: 1.8 }),
+    ground = terrainY(x, y)
+  assert.ok(inCrown(x, y, size, id, x, y, ground + 2.5))
+  assert.ok(!inCrown(x, y, size, id, x, y, ground + 4.2))
+  assert.ok(!inCrown(x, y, size, id, x + 1.85, y, ground + 2.1))
   const material = new MeshBasicMaterial()
-  const [olive] = treeMeshes(Float64Array.of(x, y, 1, 3 * id), material),
-    drawn = treeMeshes(Float64Array.of(x, y, 1, 3 * ids[0]!), material)
+  const [olive] = treeMeshes(Float64Array.of(x, y, size, 3 * id), material),
+    drawn = treeMeshes(Float64Array.of(x, y, size, 3 * ids[0]!), material)
   assert.ok(drawn.every((m) => m.geometry !== olive!.geometry))
+})
+
+test("treeMeshes: each kind's tree is drawn as tall as its size over the ground, to 5%, and its crown reaches as far as its size's", () => {
+  // A tree's spot by Monzone, on the terrain in memory.
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees } = tileTrees(key!)
+  const x = trees[0]!,
+    y = trees[1]!,
+    ground = terrainY(x, y),
+    material = new MeshBasicMaterial(),
+    matrix = new Matrix4(),
+    vertex = new Vector3()
+  const kinds: ReadonlyArray<TreeKind> = ["broadleaf", "oak", "beech", "conifer", "pine", "olive"]
+  for (const kind of kinds)
+    for (const [height, crown] of [
+      [3, 1.5],
+      [12, 3.5],
+      [31.5, 8],
+    ] as const) {
+      const [mesh] = treeMeshes(
+        Float64Array.of(x, y, treeSize({ height, crown }), 7),
+        material,
+        undefined,
+        [kind],
+      )
+      mesh!.getMatrixAt(0, matrix)
+      const at = mesh!.geometry.getAttribute("position")
+      let top = -Infinity,
+        reach = 0
+      for (let v = 0; v < at.count; v++) {
+        vertex.fromBufferAttribute(at, v).applyMatrix4(matrix)
+        top = Math.max(top, vertex.y)
+        reach = Math.max(reach, Math.hypot(vertex.x - x, vertex.z + y))
+      }
+      const what = `${kind} ${height} m tall, its crown ${crown} m`
+      assert.ok(
+        Math.abs(top - ground - height) <= 0.05 * height,
+        `${what}: its top ${top - ground} m up`,
+      )
+      assert.ok(Math.abs(reach - crown) <= 0.05 * crown, `${what}: it reaches ${reach} m`)
+    }
 })

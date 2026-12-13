@@ -5,6 +5,7 @@ import { dirname, join } from "node:path"
 
 import { PALETTE } from "../render/palette.ts"
 import type { AreaKind, BuildingStyle, RoadClass } from "../sim/map/index.ts"
+import { crownOf } from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
 import { useDiskMap } from "../sim/map/source.ts"
 import { fillPolygon, segDist2 } from "./geometry.ts"
@@ -147,7 +148,7 @@ for (let p = 0; p < top.length; p++) {
     )
 }
 for (let i = 0; i + 2 < trees.length; i += 3)
-  dot(trees[i]!, trees[i + 1]!, 0.9 * trees[i + 2]!, [20, 70, 30], 0.8)
+  dot(trees[i]!, trees[i + 1]!, crownOf(trees[i + 2]!), [20, 70, 30], 0.8)
 for (const w of water) polyline(w.pts, w.w / 2, [60, 120, 220])
 const ROAD = {
   motorway: [230, 120, 60],
