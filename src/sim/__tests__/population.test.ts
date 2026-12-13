@@ -8,6 +8,7 @@ import { midpointOf } from "../edges.ts"
 import {
   Animal,
   bindings,
+  DEFAULT_START,
   Follows,
   Game,
   KeyboardInput,
@@ -30,17 +31,19 @@ import {
   laneSide,
   nextTrafficEdge,
   nextWalkEdge,
+  roadOf,
   trafficIndex,
   walkIndex,
+  walkSide,
 } from "../route.ts"
 import type { Age, Look } from "../schema.ts"
-import { DAY, daysFromCivil, utcFromRome } from "../sky/calendar.ts"
-import { trafficCar } from "../spawning.ts"
+import { romeDay } from "../sky/calendar.ts"
+import { pedestrian, trafficCar } from "../spawning.ts"
 import { ANIMALS } from "../systems/populate-animals.ts"
 import { PEDESTRIANS, peopleOut, TRAFFIC } from "../systems/populate.ts"
 import { start } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
-import { FIVIZZANO, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
+import { BUSIEST, FIVIZZANO, GRAGNOLA, ISOLATED, rome, RURAL, share, VINCA } from "./spots.ts"
 
 /** The darker skin tones `lookOf` draws for a few people (looks.ts `DARKER_SKIN`). */
 const DARKER_SKIN: ReadonlySet<number> = new Set([0xa8704f, 0x8a5a3c, 0x6b4630, 0x4a2f20])
@@ -227,7 +230,7 @@ test("parties: a family shares its origin, and a parent's natural hair runs in i
   assert.ok(mean(kidsHair) > mean(natural.map((p) => ladder.indexOf(p.leader.hair))) + 0.3)
 })
 
-test("density: as many people are out as live nearby, and nobody on a country road or by a lone house", () => {
+test("density: at the busiest hour as many people are out as live nearby, and nobody on a country road or by a lone house", () => {
   const spots = [
     [-1751, 3360],
     [2273, -2620],
@@ -238,7 +241,7 @@ test("density: as many people are out as live nearby, and nobody on a country ro
   ] as const
   // Gragnola, Vinca, Monzone Alto, Monzone's start, Equi Terme, the SR445.
   assert.deepEqual(
-    spots.map(([x, y]) => peopleOut(x, y)),
+    spots.map(([x, y]) => peopleOut(x, y, romeDay(BUSIEST))),
     [17, 15, 10, 9, 9, 0],
   )
   assert.ok(residentsNear(ISOLATED.x, ISOLATED.y, 140) > 5, "people live by the isolated lane")
@@ -247,6 +250,26 @@ test("density: as many people are out as live nearby, and nobody on a country ro
     0,
     "but none of its streets is peopled",
   )
+})
+
+test("people by the hour: Fivizzano's centre has next to nobody out at 03:00 on a working day, and its most at 11:00 on a Saturday", () => {
+  const { x, y } = FIVIZZANO
+  assert.ok(peopleOut(x, y, romeDay(rome(2026, 10, 22, 3))) <= 2, "03:00 on a Thursday")
+  assert.equal(
+    peopleOut(x, y, romeDay(rome(2026, 10, 24, 11))),
+    PEDESTRIANS.max,
+    "11:00 on a Saturday",
+  )
+})
+
+test("people by the kind of day: at 09:00 Gragnola has more out on a Saturday than on a working day, and fewest on a holiday, a Saturday one too", () => {
+  const at9 = (m: number, d: number) =>
+    peopleOut(GRAGNOLA.x, GRAGNOLA.y, romeDay(rome(2026, m, d, 9)))
+  const thursday = at9(10, 22),
+    saturday = at9(10, 24),
+    sunday = at9(10, 25),
+    liberationDaySaturday = at9(4, 25)
+  assert.deepEqual([thursday, saturday, sunday, liberationDaySaturday], [12, 14, 10, 10])
 })
 
 test("walk choice: walkers keep to the streets people live on, and some still walk out of the village", () => {
@@ -302,7 +325,7 @@ test("walk choice: a walker turns back only at a dead end", () => {
 
 test("first fill: at the start the village is already peopled, in view as well as out of it, and its cats are out", () => {
   const at = MAP.spawns.player
-  const target = peopleOut(at.x, at.y)
+  const target = peopleOut(at.x, at.y, romeDay(DEFAULT_START))
   const cats = Math.min(
     ANIMALS.cat.max,
     Math.round(residentsNear(at.x, at.y, ANIMALS.cat.reach) * ANIMALS.cat.perResident),
@@ -311,7 +334,7 @@ test("first fill: at the start the village is already peopled, in view as well a
   const inView =
     (target * residentsNear(at.x, at.y, 45)) / residentsNear(at.x, at.y, PEDESTRIANS.despawn)
   assert.ok(
-    target >= 5 && cats >= 1 && inView > 1.5,
+    target >= 5 && cats >= 1 && inView >= 1,
     `${target} people out, ${cats} cats, ${inView.toFixed(1)} in view at the start`,
   )
   const seeds = Array.from({ length: 16 }, (_, k) => k + 1)
@@ -348,6 +371,23 @@ test("first fill: at the start the village is already peopled, in view as well a
   assert.ok(catsNear > 0, "cats within 45 m")
 })
 
+test("first fill at night: at 03:00 on a working day nobody is out at the start, and its cats still are", () => {
+  const made = makeRuntime({
+    seed: 1,
+    start: rome(2026, 10, 22, 3),
+    services: Game.Runtime.services(
+      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
+    ),
+  })
+  assert.ok(made.ok && made.value.tick(setup).ok)
+  const { people, animals } = made.value.inspect(Startup)
+  assert.equal(people.length, 0)
+  assert.ok(
+    animals.some((a) => a.species === "cat"),
+    "cats out",
+  )
+})
+
 /** A Panda standing at the middle of traffic edge `edge`'s forward lane, routed on along it. */
 const pandaOn = (edge: number) => {
   const step = { edge, forward: true },
@@ -379,8 +419,6 @@ test("too many traffic: when the target falls, no car goes in view, and those ou
   }
   const near = edgesIn([20, 70], 5),
     out = edgesIn([110, 300], 15)
-  const rome = (y: number, m: number, d: number, hour: number) =>
-    utcFromRome(daysFromCivil(y, m, d) * DAY + hour * 3600)
   // 03:00 on a Thursday: a target of 1, under the 5 in view; 12:00 on a Sunday: 11, with 6 of those out of view kept.
   for (const [seconds, target] of [
     [rome(2026, 10, 22, 3), 1],
@@ -416,5 +454,68 @@ test("too many traffic: when the target falls, no car goes in view, and those ou
       gone.every((v) => Vec2.distance(v, at) > farthestKept),
       "the farthest go first",
     )
+  }
+})
+
+test("too many people: when the hour's count falls, nobody in view goes home, and the parties out of view go, the farthest first, their followers with them", () => {
+  const at = { ...GRAGNOLA, angle: 0 }
+  const random = Random.make(1)
+  const walking = { mood: "walk", until: 1_000_000, fx: 0, fy: 0 } as const
+  const edgesIn = (band: readonly [number, number], n: number) => {
+    const chosen: Array<number> = []
+    for (const e of peopledIndex.around(at.x, at.y, band))
+      if (chosen.every((c) => Vec2.distance(midpointOf(c), midpointOf(e)) >= 15)) chosen.push(e)
+    assert.ok(chosen.length >= n, `${chosen.length} edges ${band[0]}–${band[1]} m out`)
+    return chosen.slice(0, n)
+  }
+  const partyOn = (edge: number) => {
+    const lane = laneOf(edge, true),
+      side = walkSide(roadOf(edge)),
+      angle = Ops.atan2(lane.dy, lane.dx),
+      route = { edge, forward: true, side }
+    const place = (s: number) => ({ ...lanePoint(lane, lane.length / 2, side + s), angle })
+    const { side: beside, back } = PLACES.partner
+    return {
+      leader: pedestrian(lookOf(random, "adult"), place(0), route, walking),
+      people: [
+        {
+          draft: pedestrian(lookOf(random, "adult"), place(beside), route, walking),
+          side: beside,
+          back,
+        },
+      ],
+    }
+  }
+  const parties = [...edgesIn([20, 70], 2), ...edgesIn([100, 130], 4)].map(partyOn)
+  for (const [seconds, count, kept] of [
+    [rome(2026, 10, 22, 3), 0, 0],
+    [rome(2026, 10, 22, 7), 7, 1],
+  ] as const) {
+    assert.equal(peopleOut(at.x, at.y, romeDay(seconds)), count)
+    const game = start([], [at, { parties }], { alone: true })
+    const staged = game.world().peds
+    assert.equal(staged.length, 12)
+    game.runtime.send(SetClock, { seconds, rate: 0 })
+    game.run(30)
+    const left = new Set(game.world().peds.map((p) => p.id))
+    const unseen = staged.filter((p) => Vec2.distance(p, at) >= VIEW_REACH)
+    assert.equal(unseen.length, 8)
+    assert.ok(
+      staged.filter((p) => !unseen.includes(p)).every((p) => left.has(p.id)),
+      "nobody in view goes",
+    )
+    const stay = new Set(
+      unseen
+        .filter((p) => p.leader === undefined)
+        .sort((a, b) => Vec2.distance(a, at) - Vec2.distance(b, at))
+        .slice(0, kept)
+        .map((p) => p.id),
+    )
+    for (const p of unseen)
+      assert.equal(
+        left.has(p.id),
+        stay.has(p.leader ?? p.id),
+        `${p.id} ${Vec2.distance(p, at).toFixed(0)} m out`,
+      )
   }
 })

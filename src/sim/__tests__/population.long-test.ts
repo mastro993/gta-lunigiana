@@ -16,13 +16,15 @@ import {
   Pedestrian,
   Person,
   Pose,
+  SetClock,
   setup,
   update,
 } from "../index.ts"
 import { noTrains } from "../rail/testing.ts"
+import { romeDay } from "../sky/calendar.ts"
 import { PEDESTRIANS, peopleOut } from "../systems/populate.ts"
 import { start, teleport } from "../testing.ts"
-import { GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
+import { BUSIEST, GRAGNOLA, ISOLATED, RURAL, share, VINCA } from "./spots.ts"
 
 /** The people and the living dogs on a lead, with what the population tests read: look, party and whether they are alive. */
 const People = Game.Inspector(
@@ -73,10 +75,14 @@ const People = Game.Inspector(
   }),
 )
 
-/** A runtime on game seed `seed` with the player standing at `at` (nobody else about yet), and a reader of its people. */
+/**
+ * A runtime on game seed `seed` with the player standing at `at` (nobody else about yet) at the busiest hour, and a reader of
+ * its people.
+ */
 const standAt = (at: Vec2.Vec2, seed = 1) => {
   const sim = start([], [{ ...at, angle: 0 }], { seed })
   assert.ok(sim.runtime.tick(Game.Schedule(teleport({ ...at, angle: 0 }))).ok)
+  sim.runtime.send(SetClock, { seconds: BUSIEST })
   return { ...sim, people: () => sim.runtime.inspect(People) }
 }
 
@@ -93,7 +99,7 @@ test("populate: Gragnola's and Vinca's centres fill to their targets in parties;
   for (const seed of [2, 5])
     for (const centre of [GRAGNOLA, VINCA]) {
       const { run, people } = standAt(centre, seed)
-      const target = peopleOut(centre.x, centre.y)
+      const target = peopleOut(centre.x, centre.y, romeDay(BUSIEST))
       let most = 0
       run(2400, (frame) => {
         if (frame % 30 !== 29) return
@@ -180,12 +186,14 @@ const Talkers = Game.Inspector(
 test("parties: neighbours stop in the street to talk face to face, then go their ways", () => {
   let pairs = 0,
     natural = 0
-  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 17 pairs over seeds 1-24, 7 ran their
-  // course. Seed 7 has one pair, which runs its course; seed 9 two, both of which do. The first fill's draws pick among the
-  // edges round the start in the order the lookups hand them, counted from the region's anchor, so a part far off moves none.
-  for (const seed of [7, 9]) {
+  // Many chats at the start are broken off by the traffic, a horn or a crash: of the 15 pairs over seeds 1-24, at the busiest
+  // hour with the clock held, 5 ran their course. Seed 9 has two pairs, both of which do; seed 11 one, which does. The first
+  // fill's draws pick among the edges round the start in the order the lookups hand them, counted from the region's anchor, so a
+  // part far off moves none.
+  for (const seed of [9, 11]) {
     const made = makeRuntime({
       seed,
+      start: BUSIEST,
       services: Game.Runtime.services(
         Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
       ),
@@ -193,6 +201,8 @@ test("parties: neighbours stop in the street to talk face to face, then go their
     // By Monzone station: no train, as in every test that does not ask for one.
     assert.ok(made.ok && made.value.tick(noTrains, setup).ok)
     const runtime = made.value
+    // Held: the clock runs 60 times as fast, so in the two minutes watched the count would halve, sending chats home.
+    runtime.send(SetClock, { rate: 0 })
     const talking = runtime.inspect(Talkers).filter((p) => p.mood === "chat")
     const partner = new Map<number, number>()
     for (const p of talking) {

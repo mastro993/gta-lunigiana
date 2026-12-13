@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { type InstancedMesh, MeshBasicMaterial } from "three"
+import { Color, type InstancedMesh, MeshBasicMaterial } from "three"
 
 import { type Cover, coverAt } from "../../sim/map/cover.ts"
 import { isWood, MAP, OLIVE_TREES, TILE } from "../../sim/map/index.ts"
@@ -211,6 +211,18 @@ test("treeMeshes: out of leaf a broadleaf or a beech is drawn bare and half the 
     seasonal.reduce((n, m) => n + m.count, 0),
     trees.length / 4,
   )
+})
+
+test("treeMeshes: an oak in leaf is the broadleaf's crown scaled in linear light by the oak woods' ratio over the chestnut woods on rt_ofc.5k23", () => {
+  // An oak and a broadleaf with one seed draw the same tint of the same crown.
+  const [crowns] = treeMeshes([0, 0, 1, 7, 9, 0, 1, 7], new MeshBasicMaterial(), () => 0, [
+    "oak",
+    "broadleaf",
+  ])
+  assert.equal(crowns!.count, 2)
+  const [oak, broadleaf] = [0, 1].map((i) => crowns!.getColorAt(i, new Color()))
+  const ratio = [oak!.r / broadleaf!.r, oak!.g / broadleaf!.g, oak!.b / broadleaf!.b]
+  ;[0.9, 0.95, 1.11].forEach((want, c) => assert.ok(Math.abs(ratio[c]! - want) < 1e-6, `${ratio}`))
 })
 
 test("kindAt: a tree of the olive groves' lattice is an olive wherever it stands, 3.5 m tall, its crown 3.6 m across, drawn with a crown of its own", () => {
