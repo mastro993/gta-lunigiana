@@ -115,7 +115,7 @@ The number a map file carries saying how its line and sections are laid out; the
 _Avoid_: map version, schema version
 
 **Guess**:
-A tree's place as its id alone gives it, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point, the centre of a 4 m cell's south-west pixel. A tile file stores each tree as its offset from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing; its size has none.
+A tree's place as its id alone gives it, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point, the centre of a 4 m cell's south-west pixel; and a lattice tree's crown as a closed wood gives it, half the way to the nearest lattice point round its own. A tile file stores each tree's place and crown as their offsets from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing; its height has none.
 _Avoid_: prediction, expected position
 
 **Upgrader**:

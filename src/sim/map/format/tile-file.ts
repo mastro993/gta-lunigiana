@@ -333,28 +333,39 @@ export const encodeTile = (
   return encodeFile(TILE_LAYOUT, line, tile, prefix)
 }
 
-/** A tile from its gunzipped file, its trees placed (`placeTrees`). */
+/** What `TILE_LAYOUT`'s sections decode to, with the trees placed (`placeTrees`). */
+type TileValues = Omit<
+  ReturnType<typeof decodeFile<TileJson, typeof TILE_LAYOUT>>["values"],
+  "trees"
+> & {
+  readonly trees: Float64Array
+}
+
+/** A tile from its JSON line and its sections' values: what `decodeTile` and the reader of the version before (src/tools/map-upgrade.ts) give. */
+export const tileOf = (line: TileJson, values: TileValues): TileData => ({
+  hash: line.hash,
+  i: line.i,
+  j: line.j,
+  heights: values.heightmap,
+  walls: { walk: values.walk, shore: values.shore, drive: values.drive },
+  wallIds: { walk: values.walkIds, shore: values.shoreIds, drive: values.driveIds },
+  wallLevels: { walk: values.walkLevels, drive: values.driveLevels },
+  trees: values.trees,
+  ids: values.ids,
+  cover: values.cover,
+  vectors: values.coordinates,
+  farms: farmsOf(values.farmBuildings, values.farmFlags),
+  lamps: { ids: Array.from(values.lampIds), items: lampsOf(values.lamps, values.lampKinds) },
+})
+
+/** A tile from its gunzipped file. */
 export const decodeTile = (file: Uint8Array): TileData => {
   const { line, values } = decodeFile<TileJson, typeof TILE_LAYOUT>(
     file,
     TILE_LAYOUT,
     "a tile file",
   )
-  return {
-    hash: line.hash,
-    i: line.i,
-    j: line.j,
-    heights: values.heightmap,
-    walls: { walk: values.walk, shore: values.shore, drive: values.drive },
-    wallIds: { walk: values.walkIds, shore: values.shoreIds, drive: values.driveIds },
-    wallLevels: { walk: values.walkLevels, drive: values.driveLevels },
-    trees: placeTrees(values.ids, values.trees),
-    ids: values.ids,
-    cover: values.cover,
-    vectors: values.coordinates,
-    farms: farmsOf(values.farmBuildings, values.farmFlags),
-    lamps: { ids: Array.from(values.lampIds), items: lampsOf(values.lamps, values.lampKinds) },
-  }
+  return tileOf(line, { ...values, trees: placeTrees(values.ids, values.trees) })
 }
 
 /** A tile's vectors alone from its gunzipped file, with which tile and build it is: its line and its coordinates read, its dense layers left unread. */

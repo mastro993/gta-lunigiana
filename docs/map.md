@@ -4734,8 +4734,9 @@ own model as before, so the sections are version 8's byte for byte: only the lin
 (`lanes.counts`' `carabinieri` is `giulia`, `spawns.parked.models` is `classes`). Version 10 changed
 only the tiles' trees section: every tree of the version-10 build is the version-9 build's, in the
 same order. Version 11 gave each tree its height and crown from the canopy in the third value
-where its scale was (issue #145), and stores that size as it is, with no guess: the trees stand
-where they stood, with their ids, and only their sizes move.
+where its scale was (issue #145), and laid the trees out as four runs, each tree's height from the
+tree's before and a lattice tree's crown from its guess ([A tile](#a-tile)): the trees stand where
+they stood, with their ids, and only their sizes move.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -4786,7 +4787,7 @@ Its sections follow the newline in file order:
 | heightmap | 501 × 501 nodes, decimetres (int16), each row delta-coded from its first node | 2 | 501: the node to the south |
 | walk, shore, drive walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
 | walk, shore, drive wall ids | each wall's index in the whole map's list of its kind | 4 | 1 |
-| trees | each tree's offset from its guess (below): (x, y) whole metres (trees stand on whole metres), and its size as it is (height × 128 + crown, dm: `treeSize`) | 4 | none |
+| trees | four runs of a value per tree (below): its x and its y offsets from its guess, whole metres (trees stand on whole metres); its height less the tree's before; its crown's offset from its guess (dm each). `placeTrees` decodes them to each tree's x, y and size (height × 128 + crown, dm: `treeSize`) | 4 | none |
 | tree ids | each tree's id (its cell's number, [Trees](#12-trees-spawns-districts-treests-spawnsts-districtsts); its look's seed), ascending | 4 | 1 |
 | cover | 500 × 500 cells, the land-cover index | 1 | 500: the cell to the south |
 | walk, drive wall levels | each wall's level (a bridge's parapet's, its deck's top; a wall under a deck's, the ground's there: [section 10](#10-collision-walls-wallsts-parapetsts-deck-wallsts)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
@@ -4818,9 +4819,14 @@ scatter numbers and places trees ([section 12](#12-trees-spawns-districts-treest
 a lattice cell's or an olive cell's jittered point, or a 4 m cell's south-west pixel's centre.
 Guesses count from 0, not from the region's anchor, which no tile holds, so every lattice tree and
 olive stores the anchor's x and y, the same two numbers through the region, which gzip to almost
-nothing; a tree in a 4 m cell stores its pixel. A tree's size has no guess (format version 11,
-issue #145): the canopy gives it, not the id, so each tree stores its own. Any tree decodes
-exactly wherever it stands: the guess only makes its numbers small. Stored as themselves, each from the tree before, the trees gzipped to as much as a tile's
+nothing; a tree in a 4 m cell stores its pixel. A lattice tree's crown has a guess too (format
+version 11, issue #145): half the way to the nearest of the eight lattice points round its own,
+`CROWN_RADII` least to most, which is its crown in a closed wood, since the scatter caps a crown at
+half the way to the nearest tree. A tree's height has no guess, the canopy gives it, so each tree
+stores its height less the tree's before, which a wood's even canopy keeps small. The x's, the y's,
+the heights and the crowns are each a run of their own, so gzip meets each run's repeats in a row.
+Any tree decodes exactly wherever it stands: the guess only makes its numbers small. Stored as
+themselves, each from the tree before, the trees gzipped to as much as a tile's
 heightmap, and the canopy's trees (issue #143) took the bytes before the first frame past their
 budget ([Start-up budgets](architecture.md#start-up-budgets)). The guess is the format's own copy of
 the scatter's rule: a change to it changes what every tile decodes to, so it is a format change,
@@ -5521,8 +5527,8 @@ the halo of, joins them back and writes the vectors' counts and lattice corners;
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
 `map-upgrade.test.ts` reads a version-10 build, written by the test with tiles that hold each
-tree's scale, as the same build of today's with each tree 10 × its scale m tall and its crown
-3.5 m (`decodeUpgraded`), and checks that a version-9 build is refused.
+tree's (x, y, scale) offset from its guess, as the same build of today's with each tree 10 × its
+scale m tall and its crown 3.5 m (`decodeUpgraded`), and checks that a version-9 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

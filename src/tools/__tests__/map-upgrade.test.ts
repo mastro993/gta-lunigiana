@@ -10,10 +10,10 @@ import {
   type TileData,
   type TileJson,
 } from "../../sim/map/format/tile-file.ts"
-import { treeCell, TREES } from "../../sim/map/format/tree-guess.ts"
+import { guessTrees, treeCell } from "../../sim/map/format/tree-guess.ts"
 import { treeSize } from "../../sim/map/kinds.ts"
 import { joinTiles } from "../map-file.ts"
-import { decodeUpgraded } from "../map-upgrade.ts"
+import { decodeUpgraded, V10_TREES } from "../map-upgrade.ts"
 import { stampMap } from "../stamp-map.ts"
 import { cutMap } from "../tile-map.ts"
 import { built, data, withVectors } from "./built-map.ts"
@@ -26,22 +26,24 @@ const lineOf = (file: Uint8Array) =>
 const scaleOf = (k: number) => [1.3, 0.8, 1.1][k % 3]!
 
 /**
- * Version 10's tile layout, with the encoder of its trees: today's, but each tree's third value
- * its scale in hundredths from the one its cell's hash gave (salted 3 on the lattice, 7 in a 4 m
- * cell, 23 in an olive's cell).
+ * Version 10's tile layout, with the encoder of its trees: each tree's (x, y, scale) offset from
+ * its guess, the place today's guess gives and the scale in hundredths from the one its cell's hash
+ * gave (salted 3 on the lattice, 7 in a 4 m cell, 23 in an olive's cell).
  */
 const V10_TILE_LAYOUT = {
   ...TILE_LAYOUT,
   trees: {
-    ...TREES,
-    encode: (tile: TileData, line: TileJson, what: string) =>
-      Array.from(TREES.encode(tile, line, what), (v, n) => {
-        if (n % 3 !== 2) return v
+    ...V10_TREES,
+    encode: (tile: TileData) => {
+      const guess = guessTrees(tile.ids)
+      return Array.from(tile.trees, (v, n) => {
+        if (n % 3 !== 2) return v - guess[n]!
         const k = (n - 2) / 3,
           { lattice, i, j } = treeCell(tile.ids[k]!),
           salt = { trees: 3, cells: 7, olives: 23 }[lattice]
         return Math.round(scaleOf(k) * 100) - 10 * Math.round((0.8 + 0.5 * hash01(i, j, salt)) * 10)
-      }),
+      })
+    },
   },
 }
 
