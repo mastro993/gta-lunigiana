@@ -4715,11 +4715,16 @@ again, and a seeded game's saves hash as before.
 
 Version 9 named the lanes and the parked spots' level bits by lane class ([ADR
 0007](adr/0007-lanes-per-lane-class.md), issue #170), so a later model no larger than its class
-reads that class's tables with no rebake. Today's four models are four classes, each fitted to its
-own model as before, so the sections are version 8's byte for byte: only the line's keys moved
+reads that class's tables with no rebake. Its four models were four classes, each fitted to its
+own model as before, so its sections were version 8's byte for byte: only the line's keys moved
 (`lanes.counts`' `carabinieri` is `giulia`, `spawns.parked.models` is `classes`). Version 10 changed
 only the tiles' trees section: every tree of the version-10 build is the version-9 build's, in the
-same order.
+same order. Version 11 added the van's lane class (issue #172): its lanes and its level bit, which
+the line names, so `pnpm map-diff` against the version-10 build (read as one of version 11 without
+them) counts only the van's lanes as added (197,599 in Lunigiana, 12,489 in Cesena, 2,632 in the
+3x test region) and each spot where the van stands level as moved, its bit the only change (21,380
+of Lunigiana's 22,458; 1,223 of Cesena's 1,228; 457 of the test region's 491), the Carabinieri's two spots
+with them; every other value is version 10's.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build

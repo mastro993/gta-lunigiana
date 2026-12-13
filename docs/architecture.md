@@ -805,6 +805,13 @@ warm start (`pnpm perf --warm`) downloads 0.003 MB. The CPU profile that guided 
 `edges.ts`, the pastures' grid, `setup` and `makeRuntime`, whose cost is their own computing: the
 grids' cell counts, the first fill, the river and weather spin-up.
 
+The van's lane class (map format 11, issue #172) adds its lanes to the global file: 32 KB over the
+wire (4.556 MB on main at a5697a1a, 4.588 MB with it) and 0–2 MB of heap after GC, the phone's
+147, 149 and 147 MB against main's 147 in each of three runs, the desktop's 147 and 146 against
+145 and 145 (production builds, runs alternating, headless Chrome 158 on an M4 Pro, 2026-12-13,
+under a load average of 6–22 that leaves the first frames unmeasured): under the 150 MB budget with
+1–3 MB to spare.
+
 ### Repeat visits
 
 A returning player's start downloads almost nothing: a service worker keeps the hashed files (the

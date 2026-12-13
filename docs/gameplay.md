@@ -263,8 +263,13 @@ with a marble block. The traffic's civilian cars take their makers' sheets, thei
 ratios and a magazine's measured stop from 100 km/h: the Fiat 500 1.2 69 CV of 2007, the Fiat
 Grande Punto 1.2 65 CV three-door, the Dacia Duster II dCi 110 4x2 with the six-speed manual
 (no stop is published for it: the Duster II's that TCS measured on the TCe 125 4x4) and the Fiat
-Tipo SW 1.6 MultiJet 120 of 2016. Gear ratios are representative, set so each engine reaches its
-published top speed.
+Tipo SW 1.6 MultiJet 120 of 2016. The van is a Fiat Ducato L2H2 30 2.3 MultiJet 130 panel van of
+2014: ADAC's catalogue and Fiat's sheets give its size, mass, tyres, gear ratios and 150 km/h, and
+Fiat's catalogue 15.0 s to 100 km/h for the cab-chassis 30; no stop and no 0–50 km/h is published
+for it, so it is held to the 43.7 m given for the 160 MultiJet, an estimate. Gear ratios are
+representative, set so each engine reaches its published top speed. The models the
+realistic-traffic spec added (the four cars and the van) are in `src/sim/traffic-models.ts`, which
+`VEHICLES` takes in.
 
 | Model | Label | Length × width (m) | Mass | Drive | Engine | Gears |
 |---|---|---|---|---|---|---|
@@ -276,6 +281,7 @@ published top speed.
 | `punto` | Fiat Grande Punto | 4.03 × 1.69 | 1090 kg | front, ABS | 1242 cm³ petrol four, 102 N·m, 48 kW | 5 |
 | `duster` | Dacia Duster | 4.34 × 1.8 | 1280 kg | front, ABS, traction control | 1461 cm³ turbodiesel four, 260 N·m, 80 kW | 6 |
 | `tipo` | Fiat Tipo SW | 4.57 × 1.79 | 1465 kg | front, ABS, traction control | 1598 cm³ turbodiesel four, 320 N·m, 88 kW | 6 |
+| `van` | Fiat Ducato | 5.41 × 2.05 | 2000 kg | front, ABS, traction control | 2287 cm³ turbodiesel four, 320 N·m, 96 kW | 6 |
 
 What follows from them, measured on flat ground with `advance` (the physics tests in
 `src/sim/__tests__/physics.test.ts`; published figures in brackets):
@@ -290,9 +296,12 @@ What follows from them, measured on flat ground with `advance` (the physics test
 | `punto` | 14.0 s (14.5) | 164 km/h (155) | 41.6 m, ABS (40.5) | 0.90–0.92 g | never on the flat (static 1.41 g) |
 | `duster` | 10.8 s (11.8) | 171 km/h (171) | 40.1 m, ABS (37.1) | 0.83–1.06 g | never on the flat (static 1.30 g) |
 | `tipo` | 9.7 s (10.1) | 198 km/h (200) | 39.8 m, ABS (38.8) | 0.91–0.97 g | never on the flat (static 1.43 g) |
+| `van` | 14.9 s (15.0) | 151 km/h (150) | 45.8 m, ABS (43.7, an estimate) | 0.69–0.87 g | never on the flat (static 1.06 g) |
 
-The physics tests hold each civilian car's 0–100 km/h, top speed and stop within 10% of its
-published ones, and every car at full lock from 8 to 26 m/s on its wheels at 0.6–1.1 g. The
+The physics tests hold each civilian car's and the van's 0–100 km/h, top speed and stop within 10%
+of its published ones, and every car and the van at full lock from 8 to 26 m/s on its wheels at
+0.6–1.1 g. The van's frontal area and shift are not published: Cd·A 1.7 m² and a 0.8 s shift bring
+it to its 150 km/h and 15.0 s. The
 Duster's centre of mass is not published: it sits 0.6 m up, as low as keeps it on its wheels there
 (at 0.62 m it rolls at 18 m/s).
 
@@ -544,6 +553,7 @@ crash (the handling does not change what a crash costs):
 | `punto` | 42 m/s (151 km/h) | 0.05 | 0.15 | 0.27 | 0.42 medium | 0.59 medium | 0.78 severe | 0.99 severe |
 | `duster` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
 | `tipo` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
+| `van` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.73 severe | 0.91 severe |
 | `carabinieri` | 46 m/s (166 km/h) | 0.04 | 0.13 | 0.24 | 0.37 | 0.51 medium | 0.67 medium | 0.85 severe |
 | `truck` | 60 m/s (216 km/h) | 0.03 | 0.08 | 0.15 | 0.24 | 0.34 | 0.45 medium | 0.56 medium |
 
@@ -1124,10 +1134,10 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
   | bus | 3% | 3% | 2% | 0 | 06:00–21:00, half on Saturdays, a quarter on holidays |
   | tractor | 0 | 2% | 6% | 0 | 07:00–19:00 on working days and Saturdays, only on a farm edge |
 
-  What a kind gives up out of its hours goes to cars. The van, the bus and the tractor have no
-  model yet, and no edge is a farm edge yet, so they draw a car: a car is drawn by the car shares
-  (`CAR_SHARES`), an ape is an Ape and a truck the marble truck (each model's `kind` in
-  `src/sim/vehicles.ts`). A model that does not fit the edge falls back to a car drawn by the
+  What a kind gives up out of its hours goes to cars. The bus and the tractor have no model yet,
+  and no edge is a farm edge yet, so they draw a car: a car is drawn by the car shares
+  (`CAR_SHARES`), a van is a Ducato, an ape an Ape and a truck the marble truck (each model's
+  `kind` in `src/sim/vehicles.ts`). A model that does not fit the edge falls back to a car drawn by the
   shares of the cars that fit it, then an Ape, the Ape only in its hours: a lane only an Ape fits
   stays empty at night.
 
@@ -1174,16 +1184,21 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
   anew: Campiglione's held 7 cars before Fosdinovo's part, when its Via Provinciale (way
   175092604) began at lucido's west edge, x −2900; it now begins by Colla, at (−4985, 2559), and
   the build lays a road's kerbside candidates every 3 m from its start, so its spots moved.
-- **The models**: about 20% Apes, the Ape only where it stands level, and the rest cars drawn by the
-  car shares ([Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)) among those
-  whose lane class stands level on the spot: the Grande Punto, the Duster and the Tipo SW park only
-  where the Giulia's class does, and elsewhere the Panda and the 500 share their draw. For seed 1
-  the dice give Lunigiana's spots 5,707 cars: 1,113 Apes, 163 trucks, 1,520 Pandas, 922 Grande
-  Puntos, 641 500s, 686 Dusters and 662 Tipo SWs (34, 21, 14, 15 and 15% of the cars, the shares 35,
-  20, 15, 15 and 15). A level bit is its class model's, so on a bank's edge a model's own wheels can
-  tilt it past the limit where its class's model stands level: there a Panda parks in its place
-  (`standing` in `src/sim/population/parked.ts`), on 16 of the 4,431 cars' spots for seed 1 (8 500s,
-  5 Tipo SWs, 2 Dusters and a Grande Punto). On a primary, secondary or tertiary road's spot where a
+- **The models**: about 20% Apes, the Ape only where it stands level; 10% vans (the Ducato) on a
+  town's or a village's spot (its nearest traffic edge's setting,
+  [Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)) where the van stands
+  level and clears the walls, which it is long enough to reach past the spot's box (`vanFits`,
+  worked out as the spot is read); and the rest cars drawn by the car shares among those whose lane
+  class stands level on the spot: the Grande Punto, the Duster and the Tipo SW park only where the
+  Giulia's class does, and elsewhere the Panda and the 500 share their draw. A van paints from the
+  vans' own paints, mostly white. For seed 1 the dice give Lunigiana's spots 5,707 cars: 1,113
+  Apes, 163 trucks, 352 vans, 1,402 Pandas, 851 Grande Puntos, 588 500s, 629 Dusters and 609 Tipo
+  SWs (34, 21, 14, 15 and 15% of the cars, the shares 35, 20, 15, 15 and 15). The van's bit holds on
+  21,380 of the 22,458 spots, and its 352 are 10.0% of the 3,536 cars on the town's and village's
+  spots where it fits, none in the countryside. A level bit is its class model's, so on a bank's edge
+  a model's own wheels can tilt it past the limit where its class's model stands level: there a
+  Panda parks in its place (`standing` in `src/sim/population/parked.ts`), on 16 of the 4,079 cars'
+  spots for seed 1 (8 500s, 5 Tipo SWs, 2 Dusters and a Grande Punto). On a primary, secondary or tertiary road's spot where a
   truck fits, a roll under 10% makes a marble truck instead: the 163 above (28 of 824 when the map
   ended at Fosdinovo's part, 14–28 of 824–890 over seeds 1, 2, 3, 7 and 11 then; 2–7 of 162–196 on
   lucido alone), where the game that parked over the whole map held at most two.
@@ -2381,7 +2396,8 @@ speed along the contact.
 | `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED` |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
 | `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
-| `src/sim/spawning.ts` | `PAINTS`, the paints and their shares (Italy's used cars: grey, white and black lead) |
+| `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW and the Ducato van), with their sources, which `VEHICLES` takes in |
+| `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), and `VAN_PAINTS`, the vans' (white 57%) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
 | `src/sim/tyres.ts` | `GRIP` per surface, wet (`WET`) and packed snow (`SNOW`), the slip curve, ABS and traction-control shares, load sensitivity, the static-friction speed |
