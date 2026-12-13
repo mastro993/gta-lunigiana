@@ -3268,8 +3268,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
     its kind and a mirror as its tree, the species by cover, height and aspect (`speciesAt`: the
     beech's share rising with the height, under 5% below 700 m and over 85% above 1250 m; conifer
-    and mixed woods, oaks, pines), and an olive grove's tree an olive by its id, 3.5 m tall and its
-    crown 3.6 m across; `chunks.test.ts`: the box from the tiles' lowest and highest
+    and mixed woods, oaks, pines), an olive grove's tree an olive by its id, its crown where its
+    size puts it (`inCrown`), and each kind's tree drawn as tall as its size over the ground, to 5%,
+    its crown as wide as its size's, from 3 m to 31.5 m tall; `chunks.test.ts`: the box from the tiles' lowest and highest
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to

@@ -4733,7 +4733,9 @@ reads that class's tables with no rebake. Today's four models are four classes, 
 own model as before, so the sections are version 8's byte for byte: only the line's keys moved
 (`lanes.counts`' `carabinieri` is `giulia`, `spawns.parked.models` is `classes`). Version 10 changed
 only the tiles' trees section: every tree of the version-10 build is the version-9 build's, in the
-same order.
+same order. Version 11 gave each tree its height and crown from the canopy in the third value
+where its scale was (issue #145), and stores that size as it is, with no guess: the trees stand
+where they stood, with their ids, and only their sizes move.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -5518,9 +5520,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-9 build, written by the test with tiles that hold each tree
-itself, as the same build of today's (`decodeUpgraded`), and checks that a version-8 build is
-refused.
+`map-upgrade.test.ts` reads a version-10 build, written by the test with tiles that hold each
+tree's scale, as the same build of today's with each tree 10 × its scale m tall and its crown
+3.5 m (`decodeUpgraded`), and checks that a version-9 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

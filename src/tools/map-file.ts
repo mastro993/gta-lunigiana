@@ -53,7 +53,7 @@ export interface JoinedMap extends Omit<
   readonly farms: ReadonlyArray<FarmEntry>
   /** Every lamp, in the whole map's order (by id). */
   readonly lamps: ReadonlyArray<Lamp>
-  /** Flat (x, y, scale) triples in the whole map's order: by id. */
+  /** Flat (x, y, size) triples in the whole map's order: by id (the size as `treeSize` packs it). */
   readonly trees: ArrayLike<number>
   /** Each tree's id (its look's seed, trees.ts), ascending. */
   readonly treeIds: ArrayLike<number>
