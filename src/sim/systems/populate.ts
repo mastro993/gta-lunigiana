@@ -100,15 +100,15 @@ export const PEDESTRIANS = {
  * in Gragnola's centre, 15 in Vinca, 10 in Monzone Alto, 9 at Monzone's start and in Equi Terme, and nobody on a country road or
  * by a lone house or two.
  */
-const OUT_SHARE = 0.09
+const RESIDENTS_OUT = 0.09
 /**
- * How many people are out around (x, y) `when`: `OUT_SHARE` of the residents within `PEDESTRIANS.despawn` m, times the share the
+ * How many people are out around (x, y) `when`: `RESIDENTS_OUT` of the residents within `PEDESTRIANS.despawn` m, times the share the
  * hour and the kind of day put out (`outShare`), at most `PEDESTRIANS.max`.
  */
 export const peopleOut = (x: number, y: number, when: When): number =>
   Math.min(
     PEDESTRIANS.max,
-    Math.round(residentsNear(x, y, PEDESTRIANS.despawn) * OUT_SHARE * outShare(when)),
+    Math.round(residentsNear(x, y, PEDESTRIANS.despawn) * RESIDENTS_OUT * outShare(when)),
   )
 /** Spots tried for a party before giving up on its slot (until the next period, or in the first fill, for good). */
 const TRIES = 4

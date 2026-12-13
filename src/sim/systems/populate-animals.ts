@@ -75,7 +75,7 @@ const stepsOf = (seconds: number): number => Math.round(seconds * STEP.hz)
 const cap = (n: number, max: number) => Math.min(max, Math.round(n))
 /** How many of each kind the player at `at` should have about at `second` of the Rome day (`ANIMALS`). */
 const wanted = (at: Vec2.Vec2, second: number): Record<Species, number> => {
-  const rural = residentsNear(at.x, at.y, RURAL_REACH) < RURAL && farmAnimalsOut(second)
+  const farmOut = residentsNear(at.x, at.y, RURAL_REACH) < RURAL && farmAnimalsOut(second)
   return {
     cat: cap(
       residentsNear(at.x, at.y, ANIMALS.cat.reach) * ANIMALS.cat.perResident,
@@ -85,14 +85,14 @@ const wanted = (at: Vec2.Vec2, second: number): Record<Species, number> => {
       farmsNear(at.x, at.y, ANIMALS.dog.reach).length * ANIMALS.dog.perFarm,
       ANIMALS.dog.max,
     ),
-    cow: rural
+    cow: farmOut
       ? cap(
           farmsNear(at.x, at.y, ANIMALS.cow.reach).filter((f) => f.rural).length *
             ANIMALS.cow.perFarm,
           ANIMALS.cow.max,
         )
       : 0,
-    pig: rural
+    pig: farmOut
       ? cap(
           farmsNear(at.x, at.y, ANIMALS.pig.reach).filter((f) => f.rural && f.pen).length *
             ANIMALS.pig.perPen,

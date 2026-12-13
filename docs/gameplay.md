@@ -1180,8 +1180,8 @@ fifth of the gross). Homes are the surveys' houses and the OSM homes (`house`, `
 map's 14,732 homes hold 15,323 residents (9,763 and 10,347 before Fosdinovo's part; lucido's alone
 3,234).
 
-`peopleOut` is 0.09 (`OUT_SHARE`, an estimate of the share of residents out on the street at the
-busiest hour) × the residents within 140 m of the player × the hour's share of that most
+`peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
+the busiest hour) × the residents within 140 m of the player × the hour's share of that most
 ([By the hour and the kind of day](#by-the-hour-and-the-kind-of-day)), rounded, at most 22. Only the
 living count. The sum
 (`residentsNear`) works each home's residents out from its building in the tiles round the point
@@ -2336,7 +2336,7 @@ speed along the contact.
 | `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
-| `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `OUT_SHARE` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
+| `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
 | `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `FARM_HOURS` (cows and pigs out) |
 | `src/sim/population/density.ts` | residents per home (`HOMES`, `STOREY`, `GROSS_PER_RESIDENT`, `LIVED_IN`), the streets people come out on and walk (`EDGE_REACH`, `PEOPLED`) |
 | `src/sim/population/looks.ts` | `FEMALE`, `ELDERS`, `DARKER`, skins, hair and `FAIRER`, hairdos, outfits, clothes, `HEIGHT` |
