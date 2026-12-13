@@ -451,7 +451,7 @@ walk, sorts it first:
 - `buildingsIn` (`src/sim/map/vectors.ts`: each tile's buildings in 64 m cells on the buildings'
   lattice, `MAP.vectors.lattice.buildings`, handing each building's index in the whole map's list,
   the building and its box) and `treesIn` (the trees as points, `src/sim/map/walls.ts`, handing each
-  tree's position, scale and id) are broad phases that call back with candidates; callers run the
+  tree's position, size and id: its height and crown, `treeSize` in `src/sim/map/kinds.ts`) are broad phases that call back with candidates; callers run the
   exact test. A building lies whole in every tile round it, so `buildingsIn` reads every tile its
   cells reach and marks each building by its index: it answers in the whole map's order, each
   building once, as one broad phase over the whole map did. The sim (the residents, the farms, the
@@ -1329,7 +1329,9 @@ oak is a broadleaf in its own tint: `speciesAt` in `src/render/trees.ts`, and an
 grove's tree by its id, `kindAt`, [map.md](map.md#known-data-limitations); out of leaf a bare
 broadleaf or beech and an oak holding its dead leaves, as the season the game starts in says,
 `crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)); the buried, water,
-glow and tree meshes exist only where the chunk has some. A 192 m apron of extra chunks continues
+glow and tree meshes exist only where the chunk has some. Each tree is its kind's shape stretched to
+its size: up, so its top stands its height over the ground, and across, so its crown reaches its
+radius (`stretchOf` in `src/render/trees.ts`). A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear
@@ -1409,7 +1411,7 @@ build reads is in memory.
   not handed over throws "map tile … not loaded".
 - **Trees per tile**: `tileProvided(key)` also buckets that tile's trees per chunk, the apron's
   mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as `Float64Array` quadruples of x,
-  y, scale and seed. A chunk's build works out each tree's kind (`kindAt`: an olive by its id, else
+  y, size and seed. A chunk's build works out each tree's kind (`kindAt`: an olive by its id, else
   its land cover, and its height and aspect on its tile's 20 m squares, each square's corners read
   once a build; a mirror is its tree's kind). Bucketing by kind at the tile near doubled
   `tileProvided`, so the kinds wait for the chunk's build, which the stream budgets (4 ms a frame).
@@ -2113,7 +2115,7 @@ show behind houses, trees and hills.
   every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge: `topOf` in
   `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
   crown as drawn (`inCrown` in `trees.ts`: the round crowns' ellipsoids, the conifer's cone, of the
-  tree's kind, `kindAt`). The buildings come through `buildingsIn`, which reads the tiles under the
+  tree's kind, `kindAt`, and size, each looked for within 8 m of the point, the widest crown). The buildings come through `buildingsIn`, which reads the tiles under the
   64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
   within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last

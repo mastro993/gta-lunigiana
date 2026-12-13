@@ -115,7 +115,7 @@ The number a map file carries saying how its line and sections are laid out; the
 _Avoid_: map version, schema version
 
 **Guess**:
-A tree's place and scale as its id alone gives them, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point and scale, the centre of a 4 m cell's south-west pixel. A tile file stores each tree as its offset from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing.
+A tree's place as its id alone gives it, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point, the centre of a 4 m cell's south-west pixel. A tile file stores each tree as its offset from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing; its size has none.
 _Avoid_: prediction, expected position
 
 **Upgrader**:
@@ -157,6 +157,10 @@ _Avoid_: Fallback canopy, default woods
 **Treetop**:
 A cell of the pinned canopy, 3 m or more, where a tree may stand, that none of its eight neighbours tops: where the scatter gives a lone tree or a hedgerow's crown its own tree when the lattice puts none near it.
 _Avoid_: Peak, local maximum (its definition, not its name)
+
+**Tree size**:
+A tree's height over the ground and its crown's radius, which the canopy gives, each to the decimetre, packed in the tree's third value as height × 128 + crown (`treeSize` in `src/sim/map/kinds.ts`).
+_Avoid_: Scale (the random 0.8–1.3 it replaced)
 
 **Variant**:
 One of a tree kind's low-poly models, picked by the tree's seed; each deciduous variant has a bare twin with its branches ([tree spec](docs/specs/tree-canopy.md)).
