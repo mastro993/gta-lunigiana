@@ -83,17 +83,19 @@ test("braking: ABS stops a Panda from 100 km/h in about 40 m without locking a w
 })
 
 /**
- * Each civilian car's published 0–100 km/h (s) and top speed (km/h), the maker's, and its stop from 100 km/h on dry asphalt (m), a
- * magazine's measured one (sources in vehicles.ts).
+ * Each civilian car's and the van's published 0–100 km/h (s) and top speed (km/h), the maker's, and its stop from 100 km/h on dry
+ * asphalt (m), a magazine's measured one; the van's an estimate, as no 0–50 and no measured stop is published for it (sources in
+ * vehicles.ts).
  */
 const PUBLISHED = {
   punto: { sprint: 14.5, top: 155, stop: 40.5 },
   cinquecento: { sprint: 12.9, top: 160, stop: 37.4 },
   duster: { sprint: 11.8, top: 171, stop: 37.1 },
   tipo: { sprint: 10.1, top: 200, stop: 38.8 },
+  van: { sprint: 15, top: 150, stop: 43.7 },
 } as const
 
-test("each civilian car's 0–100 km/h, top speed and stop from 100 km/h come within 10% of its published ones", () => {
+test("each civilian car's and the van's 0–100 km/h, top speed and stop from 100 km/h come within 10% of its published ones", () => {
   const near = (got: number, published: number) => Math.abs(got - published) <= 0.1 * published
   for (const [model, published] of Object.entries(PUBLISHED) as ReadonlyArray<
     [VehicleModel, (typeof PUBLISHED)[keyof typeof PUBLISHED]]
@@ -107,9 +109,10 @@ test("each civilian car's 0–100 km/h, top speed and stop from 100 km/h come wi
   }
 })
 
-const CARS = VEHICLE_MODELS.filter((model) => VEHICLES[model].kind === "car")
+/** The cars and the van: on a car's tyres and springs, they share its bands. */
+const CARS = VEHICLE_MODELS.filter((model) => ["car", "van"].includes(VEHICLES[model].kind))
 
-test("cornering: every car held at full lock turns at about its grip and stays on its wheels; the laden truck tips over flung into a full-lock turn fast, the Ape into a handbrake turn at its top speed", () => {
+test("cornering: every car and the van held at full lock turns at about its grip and stays on its wheels; the laden truck tips over flung into a full-lock turn fast, the Ape into a handbrake turn at its top speed", () => {
   for (const model of CARS)
     for (const speed of [8, 12, 18, 26]) {
       let lowest = 1,
@@ -160,7 +163,7 @@ test("rollover thresholds follow the wheels' footprint: the Ape's three wheels a
     Math.abs(tipping.panda! - 0.725 / 0.56) < 1e-9,
     "a four-wheeler: half its track over its centre of mass's height",
   )
-  // A car's tyres give out before it tips on the flat, the Duster's high body too: 15% to spare over its grip.
+  // A car's tyres give out before it tips on the flat, the Duster's and the van's high bodies too: 15% to spare over its grip.
   for (const model of CARS)
     assert.ok(
       tipping[model]! > 1.15 * VEHICLES[model].tyres.grip,
