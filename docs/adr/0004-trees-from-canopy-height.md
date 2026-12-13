@@ -4,6 +4,11 @@ status: accepted
 
 # Trees stand where the canopy says: a canopy height per region, from its best source
 
+Amended (2026-12-13, issue #146): past the 2021 surface model, Lunigiana's tiles read the LiDAR
+surveys' surface models of 2008–12, each less its own survey's terrain, then Meta and WRI's CHMv2
+where no LiDAR flew. Both fail the canopy gate, and the user chose them over the flat canopy
+([docs/map.md](../map.md) gives the figures). Cesena still reads the flat canopy.
+
 The map put its trees on a lattice at one tree per 50 m² inside the woods' polygons (OSM's forest
 and the UCS 1:10 000 woods, 0.5 ha minimum unit), on sparse stream banks by a hash, and in the olive
 groves, each at a random scale of 0.8–1.3 (`src/tools/trees.ts`). The trees missed every hedgerow,

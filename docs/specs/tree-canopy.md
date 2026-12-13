@@ -63,6 +63,15 @@ Decisions (the user's, 2026-12-10):
    out of a wood's edge); each crown holds snow by its own height and aspect; a dry summer browns
    the exposed trees. Seasons and environment are their own slice, 6.
 
+Decisions (the user's, 2026-12-13, issue #146):
+
+8. **Beyond the 2021 model, Lunigiana first.** Lunigiana's pixels the 2021 surface model does not
+   reach read the LiDAR surveys of 2008–12, each less its own survey's terrain (Regione Toscana's
+   lots, then the Ministry of the Environment's, CC BY-SA 3.0 IT), then CHMv2 where no LiDAR flew.
+   Both fail slice 3's gate (their figures are in [docs/map.md](../map.md)), and the user chose
+   them over the flat canopy: outside the woods they find two thirds and half of the trees, where
+   the flat canopy finds none. Cesena keeps the flat canopy until a slice of its own.
+
 Rules that follow:
 
 - A tree stands where the canopy is 3 m or more, and nowhere else but an olive grove.
@@ -128,7 +137,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   apart from the terrain. Emilia-Romagna: its LiDAR 2023–24 first-pulse DSM, once its licence and
   coverage are read at the source (its INSPIRE record names CC BY 4.0; unverified). Liguria: no
   surface model of its own was found; Meta and WRI's CHMv2 (CC BY 4.0 on its AWS registry page)
-  only if it passes slice 3's gate.
+  only if it passes slice 3's gate. Amended by decision 8: Lunigiana's ground past the 2021 model
+  reads the LiDAR surveys of 2008–12, then CHMv2, though both fail it.
 - **Placement** (`trees.ts`): the anchored lattice stays, with its ids, so no tree moves as parts
   are added; a lattice point holds a tree where the canopy there is 3 m or more. Then the
   treetops:
@@ -324,7 +334,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    canopy and at least 85% of those are tree in it, on each sheet and on its ground outside the
    woods' polygons (WorldCover holds 57.8% on the probe's crop, so a WorldCover-like source fails).
    Each accepted source recorded in [docs/map.md](../map.md) and credited in the README, the three
-   credit blocks of `index.html` and `pin-raw`'s `NOTES`. Depends on 1.
+   credit blocks of `index.html` and `pin-raw`'s `NOTES`. Depends on 1. Amended by decision 8:
+   for Lunigiana, the LiDAR surveys of 2008–12 and CHMv2, chosen though they fail the gate.
 4. **Colours.** Oak and conifer measured on `rt_ofc.5k23` over the broadleaf's chestnut, the
    reference; the colour check; screenshots. Independent.
 5. **More species, models and variations.** Riparian kinds by the wider streams; a species source

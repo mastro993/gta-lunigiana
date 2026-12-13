@@ -154,6 +154,14 @@ _Avoid_: Canopy raster, CHM
 The canopy the map build fills where no source covers a cell: the woods at one height and the olive groves at another, from the build's own areas. It holds no treetops.
 _Avoid_: Fallback canopy, default woods
 
+**Canopy chain**:
+The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2.
+_Avoid_: Canopy fallback
+
+**Canopy gate**:
+The test that measures a candidate canopy source: on three Tuscan LiDAR sheets with a valley floor, on the whole sheet and outside the woods, at least 85% of its tree pixels are tree in Regione Toscana's 2021 canopy (its precision), and it finds at least 85% of that canopy's tree pixels (its recall) (`node src/tools/canopy-gate.ts`). A source that fails it joins the canopy chain only by the user's choice, as Lunigiana's LiDAR sheets and CHMv2 did.
+_Avoid_: Liguria gate (it measures any candidate)
+
 **Treetop**:
 A cell of the pinned canopy, 3 m or more, where a tree may stand, that none of its eight neighbours tops: where the scatter gives a lone tree or a hedgerow's crown its own tree when the lattice puts none near it.
 _Avoid_: Peak, local maximum (its definition, not its name)
