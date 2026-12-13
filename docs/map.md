@@ -998,6 +998,9 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   the conifers' at 800–1400 m and elsewhere (`CONIFERS`). A logistic fit to its forest points
   (maximum likelihood, flat ones out) puts the beech's belt at 1115 ± 15 m, 96 ± 6 m wide and 58 ±
   21 m lower on north faces over the 2,141 in Massa-Carrara, and 1134, 87 and 52 m over all 2,833.
+  Issue #144 took its points' species, heights and aspects to find the woods whose colours it
+  measured on the 2023 orthophoto: the chestnut, oak and conifer woods round each point
+  (`PALETTE.conifer` in `src/render/palette.ts`, `OAK` in `src/render/trees.ts`).
 - **The Aulella's catchment**: one published figure, the 208 km² ARPAL's Annali Idrologici 2017
   (part II) give the Soliera gauge, taken as a fact: the rivers' discharge per km² is fitted to the
   gauge's flows over it ([water.md](water.md#sources)); no ARPAL data is shipped. The map's
@@ -1018,10 +1021,10 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   ([section 4](#4-the-rail-on-the-ctr)); Regione Liguria's 2019 one (id 2248) names no licence
   either, and the coast's colours come from neither: the sand's, the sea's and the foam's are
   measured on Regione Toscana's own 2023 and 2024/25 flights (`rt_ofc.5k23`, `rt_ofc.5k24`, CC BY
-  4.0), which reach 300 m into Liguria at Marinella, as the woods' are on the 2023 one (`PALETTE`
-  in `src/render/palette.ts`); RFI's station pages (rfi.it/it/stazioni: Gragnola,
-  Monzone-Monte dei Bianchi-Isolano, Equi Terme), read for the tracks in use and that no platform
-  on the line is raised to 55 cm (the platforms' height,
+  4.0), which reach 300 m into Liguria at Marinella, as the woods' are on the 2021 and 2023 ones
+  (`PALETTE` in `src/render/palette.ts`, the oak's tint `OAK` in `src/render/trees.ts`); RFI's
+  station pages (rfi.it/it/stazioni: Gragnola, Monzone-Monte dei Bianchi-Isolano, Equi Terme), read
+  for the tracks in use and that no platform on the line is raised to 55 cm (the platforms' height,
   [section 9](#9-the-railway-railwayts-platformsts-rail-clearts)).
 
 `pnpm fetch-rt <part>` (`src/tools/fetch-rt.ts`) downloads the surveys (the CTR sheets of 2019 and
