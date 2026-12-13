@@ -35,8 +35,11 @@ this WebGL page, so drive headless Chrome over CDP:
    first one's files, on a production build), and fails on a broken budget
    ([Start-up budgets](../architecture.md#start-up-budgets)); `shots` and `perf` take
    `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves) and
-   `--time HH:MM` to hold the clock at that Rome time (noon with `--date` alone), `perf --at` takes
-   `--traffic N` to wait until N traffic vehicles stand round the player before it measures, and
+   `--time HH:MM` to hold the clock at that Rome time (noon with `--date` alone; the game still
+   starts at 08:00, so the people and traffic in view of the start are 08:00's until they leave the
+   view; for the hour's crowd, `gta.teleport` the player over 140 m away and back first),
+   `perf --at` takes `--traffic N` to wait until N traffic vehicles stand round the player before it
+   measures, and
    `shots`, `drive` and `perf --at` need the dev server. A negative coordinate takes the `=` form
    (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
    report, once the game stops: at once when the page logs "game stopped" (the game loop catches a

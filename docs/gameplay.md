@@ -990,10 +990,10 @@ settled.
 
 ## Population
 
-As many people are out around the player as live nearby, in parties on the streets they live on, and
-as much traffic as the place, the hour and the kind of day call for keeps the roads busy. `Populate`
-(`systems/populate.ts`) runs every 0.5 s around the player and spawns out of view, farther than
-`VIEW_REACH` (90 m, the farthest ground the camera shows). The animals have their own system
+As many people are out around the player as live nearby and the hour puts out, in parties on the
+streets they live on, and as much traffic as the place, the hour and the kind of day call for
+keeps the roads busy. `Populate` (`systems/populate.ts`) runs every 0.5 s around the player and
+spawns out of view, farther than `VIEW_REACH` (90 m, the farthest ground the camera shows). The animals have their own system
 ([Animals](#animals)), and so do the parked cars ([Parked cars](#parked-cars)).
 
 | | Traffic | People |
@@ -1002,7 +1002,7 @@ as much traffic as the place, the hour and the kind of day call for keeps the ro
 | Spawn distance | 110–220 m (edge midpoint) | 90–120 m |
 | Spawns per run | 2 | 3 parties |
 | Despawn beyond | 320 m | 140 m, the dead too |
-| Also despawned, once beyond 90 m | more than 12 m off its road, or 4 unstick tries; over the target, the farthest first | a living walker blocked for more than 5 s; the followers, people and dogs, of a leader that has gone |
+| Also despawned, once beyond 90 m | more than 12 m off its road, or 4 unstick tries; over the target, the farthest first | a living walker blocked for more than 5 s; over the hour's count, a party wholly out of view, the farthest first; the followers, people and dogs, of a leader that has gone |
 
 - New traffic is a kind drawn by its edge's mix, then a model of it, falling back to a smaller
   model where one does not fit ([Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)).
@@ -1180,13 +1180,15 @@ fifth of the gross). Homes are the surveys' houses and the OSM homes (`house`, `
 map's 14,732 homes hold 15,323 residents (9,763 and 10,347 before Fosdinovo's part; lucido's alone
 3,234).
 
-`peopleOut` is 0.09 (`OUT_SHARE`, an estimate of the share of residents out on the street by day) ×
-the residents within 140 m of the player, rounded, at most 22. Only the living count. The sum
+`peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
+the busiest hour) × the residents within 140 m of the player × the hour's share of that most
+([By the hour and the kind of day](#by-the-hour-and-the-kind-of-day)), rounded, at most 22. Only the
+living count. The sum
 (`residentsNear`) works each home's residents out from its building in the tiles round the point
 (`buildingsIn` in `src/sim/map/vectors.ts`) and adds them in the whole map's order, so it is the
 same whichever tiles are in memory.
 
-| Spot | Residents within 140 m | People out |
+| Spot | Residents within 140 m | People out at the busiest hour |
 |---|---|---|
 | Fivizzano's walled centre (−526, 8474) | 406 | 22 (37 without the cap) |
 | Gragnola's centre (−1751, 3360) | 194 | 17 |
@@ -1201,11 +1203,81 @@ same whichever tiles are in memory.
 The cap of 22 is the first prototype's ceiling (`PEDESTRIANS.max` in `src/sim/systems/populate.ts`).
 It binds only in Fivizzano's walled centre, the most anywhere on the map at (−526, 8474): on a 10 m
 grid over the map, the 524 points where 0.09 × the residents rounds past 22 all lie within 235 m of
-it. There the target is the cap, and a party's followers and neighbour count against it too
-(`placeParties`), so a party whose leader is the 21st or 22nd out leaves home the followers or
-neighbour that do not fit. Everywhere else the most is 19, on 8 points of the grid in Gragnola's
-centre round (−1700, 3380), which leaves room for them; Fosdinovo's part reaches 17 at most, on 19
-points of its centre round (−8910, −3090) (2026-11-07).
+it. Everywhere else the most is 19, on 8 points of the grid in Gragnola's centre round (−1700,
+3380); Fosdinovo's part reaches 17 at most, on 19 points of its centre round (−8910, −3090)
+(2026-11-07).
+
+A party's followers and neighbour count against the target too (`placeParties`): a party whose
+leader is the last the hour's count lets out leaves home the followers and neighbour that do not
+fit, so the people out never go over the count. Before, a family brought out into the last place
+went over it by two, and the cull below then sent another party home out of view, a chat's pair
+among them, at an hour that had not changed.
+
+#### By the hour and the kind of day
+
+The share of that most out follows the Rome hour of the game clock and the kind of day (`outShare` in
+`src/sim/population/outings.ts`), read straight between whole hours as the traffic's profile is; the
+kind of day is the traffic's (`kindOfDay`: a Sunday, Easter Monday or a national holiday is a
+holiday, whatever its weekday, so Liberation Day on Saturday 25 April 2026 reads the holiday row).
+The busiest hours (a Saturday's 11:00 and 18:00, a holiday's 17:00 and 18:00) are 1, so the counts
+above are the most, and the frame budget measured at them holds every hour.
+
+| Hour | Working day | Saturday | Holiday |
+|---|---|---|---|
+| 00:00 | 0.08 | 0.12 | 0.15 |
+| 01:00 | 0.03 | 0.06 | 0.08 |
+| 02:00 | 0.02 | 0.03 | 0.04 |
+| 03:00 | 0.02 | 0.02 | 0.02 |
+| 04:00 | 0.02 | 0.02 | 0.02 |
+| 05:00 | 0.05 | 0.03 | 0.02 |
+| 06:00 | 0.15 | 0.08 | 0.05 |
+| 07:00 | 0.40 | 0.25 | 0.12 |
+| 08:00 | 0.60 | 0.55 | 0.30 |
+| 09:00 | 0.70 | 0.80 | 0.55 |
+| 10:00 | 0.80 | 0.95 | 0.80 |
+| 11:00 | 0.85 | 1 | 0.95 |
+| 12:00 | 0.70 | 0.85 | 0.85 |
+| 13:00 | 0.40 | 0.45 | 0.40 |
+| 14:00 | 0.35 | 0.40 | 0.35 |
+| 15:00 | 0.50 | 0.60 | 0.60 |
+| 16:00 | 0.65 | 0.80 | 0.85 |
+| 17:00 | 0.80 | 0.95 | 1 |
+| 18:00 | 0.90 | 1 | 1 |
+| 19:00 | 0.80 | 0.90 | 0.85 |
+| 20:00 | 0.45 | 0.55 | 0.50 |
+| 21:00 | 0.35 | 0.45 | 0.40 |
+| 22:00 | 0.20 | 0.30 | 0.25 |
+| 23:00 | 0.12 | 0.20 | 0.15 |
+
+No Italian survey counts people on the street by the hour, so the rows are estimates, shaped by
+these sources:
+
+- ISTAT, *I tempi della vita quotidiana* (the 2013–14 time-use survey, 2016 report), section 5.3.4,
+  figure 5.19: the share of people aged 15 and over on the move at each time of day is 3.3 % at
+  06:40, 12.9 % at 07:50, 10.6 % at 12:00, 11.0 % at 13:00, 11.3 % at 16:00, at its most, 15.8 %,
+  at 18:00 and 14.8 % at 19:00, falling after. A working day's row climbs from 06:00 to a late
+  morning high and peaks again at 18:00.
+- Eurostat's HETUS 2010 round for Italy (ISTAT's 2008–09 survey), `tus_00startime`: 90 % of people
+  are asleep or in personal care at 00:00, 98.7 % at 03:00 and 88 % at 06:00, so next to nobody is
+  out from 02:00 to 04:00 (0.02, kept above none for the odd walker); household care, the shopping
+  in it, is most done at 10:00–11:00, the late morning's high.
+- The same round's `tus_00week`, a weekday against a weekend day: walking 16 against 32 minutes,
+  travel for leisure 22 against 50, visits 16 against 31, travel to work 32 against 10. A Saturday
+  and a holiday start later and fill more by late morning and evening than a working day; a
+  holiday's afternoon walk (the *passeggiata*) peaks from 17:00.
+- The dip from 13:00 to 15:00 is lunch and the rest after it at home, an estimate.
+
+| Spot and hour | Share | People out |
+|---|---|---|
+| Fivizzano's walled centre, 03:00 on a working day | 0.02 | 1 (36.5 × 0.02 = 0.7) |
+| Fivizzano's walled centre, 11:00 on a Saturday | 1 | 22, the cap (36.5) |
+| Monzone, the player's start, 08:00 on Thursday 22 October 2026 (the game's start) | 0.60 | 5 (8.7 × 0.6) |
+| Gragnola's centre at 09:00: a working day, a Saturday, a holiday | 0.70, 0.80, 0.55 | 12, 14, 10 |
+
+When the count falls (the evening, or the player walking out of a centre), `Populate` sends the
+people over it home out of view (`partiesHome` in `src/sim/population/outings.ts`): whole parties
+go, and only a party wholly beyond 90 m, its dog too, the farthest first, until the living out are
+within the count; nobody in view goes, nor a party with anyone in view, as with the traffic. When it rises (the morning), parties come out out of view, 3 a run.
 
 ### Where they come out
 
@@ -1238,6 +1310,10 @@ suggests.
 | A dog walker | 0.09 | an adult or an elder (42 %) with a dog on a lead 0.5 m to a side and 0.9 m back |
 | Neighbours | 0.12 | two grown-ups (each an elder 42 % of the time) stopped on the verge 1.1 m apart (`FACE_TO_FACE`), facing each other, chatting for 30–120 s (`DOORSTEP`, estimate: a chat on the doorstep); then each walks away from the other, the neighbour on up the lane, the leader back down it |
 
+- A party comes out on a spot out of the houses, clear of walls and off the railway's track at
+  grade (3 m or more off a line's centreline, `offTrack`, as the animals: before it, a walker and
+  their dog came out on the track where a path crosses Monzone's line); a follower with no such
+  spot at its place, or its mirror, stays home.
 - A family is of one origin: its kids take the leader's, and its natural hair or one shade fairer
   (40 % of the time, `FAIRER`, estimate; red stays red). A kid whose grown-up has greyed or dyed
   hair draws from the kids' colours. A partner shares the leader's origin 90 % of the time
@@ -1271,14 +1347,17 @@ suggests.
 
 ### The first fill
 
-`setup` peoples the start before the first frame: `FillPeople` puts out `peopleOut` people in
+`setup` peoples the start before the first frame: `FillPeople` puts out the `peopleOut` people of
+the game's start hour (08:00 on a working day by default; a start at 03:00 puts out nobody) in
 parties from 4 m (`FILL_NEAR`: round the player, none on them) to 120 m, and `FillAnimals` the
 animals `PopulateAnimals` keeps, the cats out to 120 m and the farm animals to 140 m. The title card
-hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start:
-9.2 people out (the target is 9), 2.2 of them within 45 m (the residents there are 28 % of those
-within 140 m), 2 cats and 2.8 free dogs. Standing still 3 minutes (seeds 11–14), the player has 2.4
-people within 45 m on average at the start (0.8–3.8 a seed), and 1.5 in Gragnola's centre
-(0.8–2.4).
+hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start
+(08:00 on a working day): 5 people out (the target is 5), 1.35 of them within 45 m (the residents
+there are 28 % of those within 140 m), 2 cats and 2.8 free dogs. Standing still 3 minutes (seeds
+11–14; the clock runs on from 08:00 to 11:00, the count rising from 5 to 7 at the start and from 10
+to 15 in Gragnola), the player has 2.4 people within 45 m on average at the start (0.9–4.1 a
+seed), and 0.35 in Gragnola's centre (0–0.8), where everyone comes out out of view and few walk
+that near in the time (2026-12-12).
 
 ### Limits
 
@@ -1288,9 +1367,10 @@ people within 45 m on average at the start (0.8–3.8 a seed), and 1.5 in Gragno
 - In Vinca's narrow alleys about half the walkers stall in place, blocked by the walk walls
   whatever way they choose: of 8 walkers staged at its centre, 4 never move in 2 minutes, with a
   random walk choice as with this one. Vinca's centre stays nearly empty.
-- The clock and the weather change nothing here: as many people and animals are out at 03:00 or
-  in a thunderstorm as on a fine morning (`OUT_SHARE` is a share by day), and nobody takes shelter
-  from the rain.
+- The weather changes nothing here: as many people and animals are out in a thunderstorm as on a
+  fine morning, and nobody takes shelter from the rain.
+- The hour changes how many are out, not who or what they do: the few out at 03:00 walk and chat
+  as by day, and the morning fills a village 3 parties a half second, out of view.
 
 ## Animals
 
@@ -1399,7 +1479,8 @@ the Zum Zeri runs count as pasture and as open ground like the meadows beside th
 
 `PopulateAnimals` runs every 0.5 s and keeps each kind's count near the player (`ANIMALS`); cows and
 pigs come out only where the player is out in the country, with fewer than 60 residents within
-140 m:
+140 m, and only from 07:00 to 19:00 Rome time, every day (`farmAnimalsOut` in
+`src/sim/population/outings.ts`, farm hours, an estimate); cats and free dogs are out at any hour:
 
 | Kind | How many | At most | Where they come out | Despawned beyond |
 |---|---|---|---|---|
@@ -1412,8 +1493,9 @@ pigs come out only where the player is out in the country, with fewer than 60 re
   walk walls, the water's edge and the railway's track at grade (3 m or more off a line's
   centreline, `offTrack` in `rail/bodies.ts`: 18 of 362 animals brought out along the line came out
   on it before, and a train braked for them). Every animal beyond its kind's reach is despawned, the
-  dead and dogs on a lead included. Dogs on a lead come with their walkers ([Parties](#parties)) and
-  count for no kind.
+  dead and dogs on a lead included. Outside the farm hours the living cows and pigs beyond 90 m go
+  in at once; those in view stay until the player leaves them behind. Dogs on a lead come with
+  their walkers ([Parties](#parties)) and count for no kind.
 - Free dogs come out in village outskirts too, where houses stand on meadow or grassland cover
   (Monzone's start has 65 farms within 140 m, Equi Terme 111, Gragnola's centre none).
 - With the player staged at each spot for 30 s: Gragnola's centre 4 cats; Vinca 3 cats; Monzone Alto
@@ -2254,7 +2336,8 @@ speed along the contact.
 | `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
-| `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `OUT_SHARE` (the residents out), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
+| `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
+| `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `FARM_HOURS` (cows and pigs out) |
 | `src/sim/population/density.ts` | residents per home (`HOMES`, `STOREY`, `GROSS_PER_RESIDENT`, `LIVED_IN`), the streets people come out on and walk (`EDGE_REACH`, `PEOPLED`) |
 | `src/sim/population/looks.ts` | `FEMALE`, `ELDERS`, `DARKER`, skins, hair and `FAIRER`, hairdos, outfits, clothes, `HEIGHT` |
 | `src/sim/population/parties.ts` | `PARTY_WEIGHTS`, `GRANDPARENT`, `SAME_ORIGIN`, `TWO_KIDS`, `DOORSTEP`, the followers' `PLACES` |
