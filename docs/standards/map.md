@@ -410,7 +410,7 @@ biome](#new-map-part-or-biome)).
   this check reads counts typed arrays, so one saves the objects' and the arrays' overhead and no
   more: a plain array of small integers is four bytes an entry as it is. What is left per node and
   per edge is the decoded `MAP.graph` (`xy` 8 B a coordinate, `edges` 4 B an entry, `traffic` and
-  `walk`), the four models' baked `MAP.lanes` (a byte an index, two past 256 offsets) and the table
+  `walk`), each lane class's baked `MAP.lanes` (a byte an index, two past 256 offsets) and the table
   of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
   start under the limit are in [architecture.md](../architecture.md#start-up).
 - A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production

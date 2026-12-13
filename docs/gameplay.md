@@ -622,8 +622,9 @@ the lane helpers in `src/sim/route.ts`.
   its 8 oneway roads: a 5 m one's from 1.45 to 0.75 m right of the centreline, a 3.5 m one's onto
   it. The offset shrinks in 0.25 m steps where houses crowd the road, until the body clears the
   walls. Each lane class has its own lane table, fitted to its class model (`LANE_CLASS_SPECS` in
-  `src/sim/vehicles.ts`, [ADR 0007](adr/0007-lanes-per-lane-class.md): `panda`, `ape`, `truck` and
-  `giulia`, the Carabinieri's, each its own model's today), and a model drives its class's
+  `src/sim/vehicles.ts`, [ADR 0007](adr/0007-lanes-per-lane-class.md): `panda`, `ape`, `truck`,
+  `giulia`, the Carabinieri's, and `van`, the Ducato's, each its own model's today), and a model
+  drives its class's
   (`VEHICLES[model].laneClass`). The tables are worked out at build time (`bakeLanes` in
   `src/sim/lanes.ts`) and kept in the map file (`MAP.lanes`), since fitting them reads every drive
   wall along every traffic edge: at each sample of the lane, the walls a body standing there meets,
@@ -1198,10 +1199,11 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
   spots where it fits, none in the countryside. A level bit is its class model's, so on a bank's edge
   a model's own wheels can tilt it past the limit where its class's model stands level: there a
   Panda parks in its place (`standing` in `src/sim/population/parked.ts`), on 16 of the 4,079 cars'
-  spots for seed 1 (8 500s, 5 Tipo SWs, 2 Dusters and a Grande Punto). On a primary, secondary or tertiary road's spot where a
-  truck fits, a roll under 10% makes a marble truck instead: the 163 above (28 of 824 when the map
-  ended at Fosdinovo's part, 14–28 of 824–890 over seeds 1, 2, 3, 7 and 11 then; 2–7 of 162–196 on
-  lucido alone), where the game that parked over the whole map held at most two.
+  spots for seed 1 (8 500s, 5 Tipo SWs, 2 Dusters and a Grande Punto). On a primary, secondary or
+  tertiary road's spot where a truck fits, a roll under 10% makes a marble truck instead: the 163
+  above (28 of 824 when the map ended at Fosdinovo's part, 14–28 of 824–890 over seeds 1, 2, 3, 7
+  and 11 then; 2–7 of 162–196 on lucido alone), where the game that parked over the whole map held
+  at most two.
 - **Coming**: a spot 90–300 m from the player (`PARKING.fill`, out of view) that should hold a car
   and has none gets it, unless a vehicle's body, or a person or an animal within 1 m (`ROOM`), is in
   the way of the car that parks there, a Panda in another model's place measured as the Panda
@@ -2407,7 +2409,7 @@ speed along the contact.
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
-| `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car or van draws, parked ones included) |
+| `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car draws, parked ones included, and a van or truck whose own model has no room) |
 | `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `FARM_HOURS` (cows and pigs out) |
 | `src/sim/population/density.ts` | residents per home (`HOMES`, `STOREY`, `GROSS_PER_RESIDENT`, `LIVED_IN`), the streets people come out on and walk (`EDGE_REACH`, `PEOPLED`) |
 | `src/sim/population/looks.ts` | `FEMALE`, `ELDERS`, `DARKER`, skins, hair and `FAIRER`, hairdos, outfits, clothes, `HEIGHT` |

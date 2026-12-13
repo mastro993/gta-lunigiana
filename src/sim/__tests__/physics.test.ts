@@ -85,7 +85,7 @@ test("braking: ABS stops a Panda from 100 km/h in about 40 m without locking a w
 /**
  * Each civilian car's and the van's published 0–100 km/h (s) and top speed (km/h), the maker's, and its stop from 100 km/h on dry
  * asphalt (m), a magazine's measured one; the van's an estimate, as no 0–50 and no measured stop is published for it (sources in
- * vehicles.ts).
+ * traffic-models.ts).
  */
 const PUBLISHED = {
   punto: { sprint: 14.5, top: 155, stop: 40.5 },
