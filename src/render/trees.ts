@@ -159,12 +159,12 @@ const shapes = {
 /** Linear multipliers on the canopy colour: mid, sunlit, shaded. */
 const TINTS = [new Color(1, 1, 1), new Color(1.35, 1.3, 1.1), new Color(0.75, 0.78, 0.72)] as const
 /**
- * The oak's on the broadleaf's crown (linear): the oak woods below 400 m against the chestnut woods
- * on the 2021 and 2023 orthophotos, in one strip and aspect over 62 patches, (0.85, 0.93, 1.10),
- * the blue left as the chestnut's since the two flights disagree on it (0.98 and 1.22).
+ * The oak's on the broadleaf's crown (linear): the medians of the Turkey and downy oak woods below
+ * 400 m over the chestnut woods' (400–800 m) on Regione Toscana's 2023 summer flight (rt_ofc.5k23,
+ * CC BY 4.0), 111 oak patches against 122 chestnut ones, each pair as `PALETTE.conifer`'s.
  */
-const OAK = new Color(0.85, 0.93, 1)
-/** Each kind's canopy multipliers (`TINTS`; an oak's darkened by `OAK`). */
+const OAK = new Color(0.9, 0.95, 1.11)
+/** Each kind's canopy multipliers (`TINTS`; an oak's scaled by `OAK`). */
 const TINTS_OF: Record<TreeKind, ReadonlyArray<Color>> = byKind((kind) =>
   kind === "oak" ? TINTS.map((t) => t.clone().multiply(OAK)) : TINTS,
 )

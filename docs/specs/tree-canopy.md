@@ -160,10 +160,11 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   (`render/trees.ts` and its callers), `preview-map.ts` (each tree's dot) and `map-diff`.
 - **Species and colour**: the kind still comes from the land cover, the elevation and the aspect
   (`speciesAt` in `src/render/trees.ts`); a tree outside the woods is a broadleaf, as today. The
-  kinds whose colour was not measured (broadleaf, oak, conifer) are measured on `rt_ofc.5k23` as
-  beech, pine and olive were (`PALETTE`). More species come from rules on the map's own data
-  (riparian kinds by the wider streams) and from a species source found and licence-checked in
-  slice 5.
+  conifer, whose colour was not measured, and the oak, measured over two flights, are measured on
+  `rt_ofc.5k23` as beech, pine and olive were (`PALETTE`); the broadleaf is the chestnut those
+  ratios are taken over, so it keeps `forest`, their reference. More species come from rules on
+  the map's own data (riparian kinds by the wider streams) and from a species source found and
+  licence-checked in slice 5.
 - **Models and variations** (`render/trees.ts`, slice 5): each kind's 3–4 variants are low-poly
   geometries built once and shared by every chunk, as the shapes are today (one blob, two or three
   lobes, a lopsided crown, a forked trunk; the conifers' cones in tiers or slender), each with its
@@ -278,8 +279,9 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   hold trees.
 - Each tree's height is the canopy's highest within 2 m of it, to 0.5 m, and its crown 1.5–8 m and
   at most half the way to its nearest tree.
-- Each colour measured in slice 4 is the kind's orthophoto median scaled as beech's, pine's and
-  olive's were, its comment naming the flight and the patches counted.
+- Each colour measured in slice 4, the oak's and the conifer's, is the kind's orthophoto median
+  scaled as beech's, pine's and olive's were, its comment naming the flight and the patches
+  counted; the broadleaf's is `forest`, the chestnut reference they are scaled over.
 - A riparian kind stands only within the distance slice 5 sets of a stream 4 m wide or more, and
   the species source's licence is recorded in [docs/map.md](../map.md) and credited.
 - The map checks' budgets pass (tile size, build memory, first frame, heap), and the PR gives the
@@ -322,8 +324,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    woods' polygons (WorldCover holds 57.8% on the probe's crop, so a WorldCover-like source fails).
    Each accepted source recorded in [docs/map.md](../map.md) and credited in the README, the three
    credit blocks of `index.html` and `pin-raw`'s `NOTES`. Depends on 1.
-4. **Colours.** Broadleaf, oak and conifer measured on `rt_ofc.5k23`; the colour check;
-   screenshots. Independent.
+4. **Colours.** Oak and conifer measured on `rt_ofc.5k23` over the broadleaf's chestnut, the
+   reference; the colour check; screenshots. Independent.
 5. **More species, models and variations.** Riparian kinds by the wider streams; a species source
    (Regione Toscana's forest types or inventory) found, licence-checked and read; 3–4 variants per
    kind, each tree's variations, the age classes and snags, the bare trees' branches; the species,
