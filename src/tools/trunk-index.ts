@@ -2,7 +2,7 @@
 import { staticPoints } from "./spatial-index.ts"
 
 /**
- * The trees of `parts` (each flat (x, y, scale) triples) indexed as points, each part on its own (the
+ * The trees of `parts` (each flat (x, y, size) triples) indexed as points, each part on its own (the
  * build holds its trees a tile's at a time and never merges them), which the clearance checks make
  * their TRUNK squares round on query, as `wallsNear` does in the game: a segment per trunk edge would
  * take gigabytes at a million trees. One index serves every clearance (its query is never nested);

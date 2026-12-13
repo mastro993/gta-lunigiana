@@ -34,8 +34,9 @@ const tile = {
   },
   // a wall at every level, and one at the highest level that fits
   wallLevels: { walk: Float64Array.from([NaN, 3276.7]), drive: new Float64Array() },
-  // trees off their lattice cells' guesses, one 32 km out; scales in hundredths
-  trees: Float64Array.from([-2100, -100, 0.8, 30667, 1999, 1.3]),
+  // trees off their lattice cells' guesses, one 32 km out; a 12 m tree with a 3.5 m crown, and the
+  // tallest canopy's with the widest crown
+  trees: Float64Array.from([-2100, -100, 15_395, 30667, 1999, 162_640]),
   ids: Int32Array.from([5, 1_000_000]),
   cover: Uint8Array.from({ length: TILE_CELLS * TILE_CELLS }, (_, k) => (k * 13) % 22),
   // the farms' buildings ascend, up to the widest int32; −0 is no lamp's number (JSON would write 0)

@@ -148,8 +148,9 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 
   The trees stop keeping out of the other areas (fields, residential land); they keep the
   clearances of decision 3, plus the water areas, the sand and the sea.
-- **Height and crown**: a tree's height is the canopy's highest within 2 m of its point (dm); its
-  crown radius is the distance at which the canopy round it falls below half that height, but at
+- **Height and crown**: a tree's height is the canopy's highest within 2 m of its point (dm), 50 m
+  at most (issue #145: the canopy reads higher only where its surface model errs, on steep wooded
+  slopes, and the renderer looks no higher over the ground); its crown radius is the distance at which the canopy round it falls below half that height, but at
   most half the distance to the nearest tree, clamped to 1.5–8 m (dm). On the flat canopy the crown
   is half the way to the next lattice tree, about 3.5 m. The two pack into the tree's third value
   (height × 128 + crown), which held the scale, so the tiles keep their triples. The meaning
@@ -277,7 +278,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - On the probe's crop of Monzone's valley floor (local x −342…387, y 60…477, from the LiDAR sheet
   23d36), no tree stands on the meadows the 2023 orthophoto shows open, and the village's gardens
   hold trees.
-- Each tree's height is the canopy's highest within 2 m of it, to 0.5 m, and its crown 1.5–8 m and
+- Each tree's height is the canopy's highest within 2 m of it, to 0.5 m (50 m at most), and its crown 1.5–8 m and
   at most half the way to its nearest tree.
 - Each colour measured in slice 4, the oak's and the conifer's, is the kind's orthophoto median
   scaled as beech's, pine's and olive's were, its comment naming the flight and the patches

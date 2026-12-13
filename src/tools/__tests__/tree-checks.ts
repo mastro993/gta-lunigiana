@@ -1,14 +1,25 @@
 // The map checks of the trees against the canopy (ADR 0004), which trees.map-test.ts runs over each
 // built map: every tree stands where its kind may on the canopy
 // (pinned where `data/raw/rt/canopy` holds a pixel, else the flat canopy of the land cover the map
-// draws) and clear of every feature the map holds, and every treetop of the pinned canopy in the play
-// area has a tree within NEAR m, or a higher treetop within RIVAL m (as high: one first in id order).
-// It reads the map, the canopy and the rules' numbers, never the scatter.
+// draws) and clear of every feature the map holds, as tall as the canopy's highest within 2 m of it,
+// its crown 1.5–8 m and at most half the way to its nearest tree, and every treetop of the pinned
+// canopy in the play area has a tree within NEAR m, or a higher treetop within RIVAL m (as high: one
+// first in id order). It reads the map, the canopy and the rules' numbers, never the scatter.
 import assert from "node:assert/strict"
 import { join } from "node:path"
 
 import { fillPolygon } from "../../sim/collide.ts"
-import { AREA_KINDS, isWaterArea, isWood, OLIVE_TREES, TILE } from "../../sim/map/kinds.ts"
+import {
+  AREA_KINDS,
+  CROWN_RADII,
+  crownOf,
+  heightOf,
+  isWaterArea,
+  isWood,
+  OLIVE_TREES,
+  TALLEST_TREE,
+  TILE,
+} from "../../sim/map/kinds.ts"
 import { fillRank } from "../../sim/map/raster.ts"
 import {
   CANOPY_DIR,
@@ -39,6 +50,10 @@ const INSIDE = 16
  * a seam is checked as one inside a tile, and a rival's 3 × 3 past RIVAL.
  */
 const MARGIN = INSIDE + Math.ceil(RIVAL / PIXEL) + 1
+/** How far from its point a tree's height is read, m: the canopy's highest within it. */
+const TOP_REACH = 2
+/** How far the nearest tree is looked for, m: past twice the widest crown, none caps it. */
+const NEAREST = 2 * CROWN_RADII.most
 
 /** The land cover's class at a pixel, by the area drawn last over it (`FILL`). */
 const OTHER = 0,
@@ -55,6 +70,8 @@ interface TreeFindings {
   readonly trees: number
   readonly treetops: number
   readonly offCanopy: Array<string>
+  readonly offHeight: Array<string>
+  readonly offCrown: Array<string>
   readonly inClearance: Array<string>
   readonly bare: Array<string>
 }
@@ -142,6 +159,8 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
     treetops = 0
   const found = {
     offCanopy: [] as Array<string>,
+    offHeight: [] as Array<string>,
+    offCrown: [] as Array<string>,
     inClearance: [] as Array<string>,
     bare: [] as Array<string>,
   }
@@ -193,20 +212,6 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
       clear(x, y)
     const woody = (k: number) =>
       height[k]! >= TREE_MIN && (drawn[k] !== GROVE || height[k]! >= TAKEN_BACK)
-    // The tile's trees: each on a canopy its kind may stand on, and clear.
-    for (const k of treesOf(n)) {
-      const x = map.trees[3 * k]!,
-        y = map.trees[3 * k + 1]!,
-        id = map.treeIds[k]!,
-        p = pixel(x, y)
-      trees++
-      const olive = id >= OLIVE_TREES
-      if (
-        olive ? drawn[p] !== GROVE || height[p]! < OLIVE_MIN || height[p]! >= TAKEN_BACK : !woody(p)
-      )
-        note(found.offCanopy, `${olive ? "olive" : "tree"} ${id} at ${x},${y}: ${height[p]! / 2} m`)
-      if (!may(x, y, p, (a, b) => !inside(a, b))) note(found.inClearance, `${id} at ${x},${y}`)
-    }
     // The trees over the tile and its margin, its own and its neighbours', in NEAR m buckets.
     const bucketCols = Math.ceil((PIXEL * cols) / NEAR),
       bucketRows = Math.ceil((PIXEL * rows) / NEAR),
@@ -239,6 +244,64 @@ const checkTrees = (map: JoinedMap, canopy: CanopySource): TreeFindings => {
             if ((at[q]! - x) ** 2 + (at[q + 1]! - y) ** 2 <= NEAR * NEAR) return true
         }
       return false
+    }
+    /** The distance from (x, y), a tree of the tile, to its nearest other tree within NEAREST m (`Infinity`: none). */
+    const nearestTree = (x: number, y: number) => {
+      let least = Infinity
+      for (
+        let by = Math.floor((y - NEAREST - ey0) / NEAR);
+        by <= Math.floor((y + NEAREST - ey0) / NEAR);
+        by++
+      )
+        for (
+          let bx = Math.floor((x - NEAREST - ex0) / NEAR);
+          bx <= Math.floor((x + NEAREST - ex0) / NEAR);
+          bx++
+        ) {
+          const at = buckets[by * bucketCols + bx]!
+          for (let q = 0; q < at.length; q += 2) {
+            const d2 = (at[q]! - x) ** 2 + (at[q + 1]! - y) ** 2
+            if (d2 > 0 && d2 <= NEAREST * NEAREST) least = Math.min(least, d2)
+          }
+        }
+      return Math.sqrt(least)
+    }
+    /** The canopy's highest within TOP_REACH of (x, y), m (TALLEST_TREE at most): the pixels whose centres lie within it. */
+    const highest = (x: number, y: number) => {
+      let top = 0
+      for (let r = Math.floor((y - TOP_REACH) / PIXEL); PIXEL * r <= y + TOP_REACH; r++)
+        for (let c = Math.floor((x - TOP_REACH) / PIXEL); PIXEL * c <= x + TOP_REACH; c++)
+          if ((PIXEL * c + PIXEL / 2 - x) ** 2 + (PIXEL * r + PIXEL / 2 - y) ** 2 <= TOP_REACH ** 2)
+            top = Math.max(top, height[(r - block.r0) * cols + c - block.c0]!)
+      return Math.min(top / 2, TALLEST_TREE)
+    }
+    // The tile's trees: each on a canopy its kind may stand on, clear, as tall as the canopy round it
+    // and its crown no wider than it may be.
+    for (const k of treesOf(n)) {
+      const x = map.trees[3 * k]!,
+        y = map.trees[3 * k + 1]!,
+        id = map.treeIds[k]!,
+        p = pixel(x, y)
+      trees++
+      const olive = id >= OLIVE_TREES
+      if (
+        olive ? drawn[p] !== GROVE || height[p]! < OLIVE_MIN || height[p]! >= TAKEN_BACK : !woody(p)
+      )
+        note(found.offCanopy, `${olive ? "olive" : "tree"} ${id} at ${x},${y}: ${height[p]! / 2} m`)
+      if (!may(x, y, p, (a, b) => !inside(a, b))) note(found.inClearance, `${id} at ${x},${y}`)
+      const size = map.trees[3 * k + 2]!,
+        top = highest(x, y)
+      if (heightOf(size) !== top)
+        note(found.offHeight, `${id} at ${x},${y}: ${heightOf(size)} m, the canopy ${top} m`)
+      // Half the way to the nearest tree, to the decimetre the map stores: the least crown wins over it.
+      const crown = crownOf(size),
+        half = Math.round((10 * nearestTree(x, y)) / 2) / 10
+      if (
+        crown < CROWN_RADII.least ||
+        crown > CROWN_RADII.most ||
+        crown > Math.max(CROWN_RADII.least, half)
+      )
+        note(found.offCrown, `${id} at ${x},${y}: ${crown} m, half the way to the next ${half} m`)
     }
     // A treetop: pinned, woody, topping its 3 × 3 (a tie to the first in id order), where a tree may stand.
     // A treetop checked is one past the clearances' slack; its rivals, any short of it.
@@ -304,6 +367,16 @@ export const assertTrees = (name: string, map: JoinedMap, least: number, tops: n
   assert.ok(found.trees >= least, `${name}: ${found.trees} trees`)
   assert.ok(found.treetops >= tops, `${name}: ${found.treetops} treetops checked`)
   assert.deepEqual(found.offCanopy, [], `${name}: trees off the canopy their kind stands on`)
+  assert.deepEqual(
+    found.offHeight,
+    [],
+    `${name}: trees not as tall as the canopy's highest within 2 m`,
+  )
+  assert.deepEqual(
+    found.offCrown,
+    [],
+    `${name}: crowns not 1.5–8 m or wider than half the way to the nearest tree`,
+  )
   assert.deepEqual(found.inClearance, [], `${name}: trees inside a clearance`)
   assert.deepEqual(
     found.bare,

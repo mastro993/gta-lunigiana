@@ -4,6 +4,9 @@ import { test } from "node:test"
 import {
   anchorOf,
   byTile,
+  CROWN_RADII,
+  crownOf,
+  heightOf,
   LANE,
   laneOffset,
   laneWidth,
@@ -12,6 +15,7 @@ import {
   TILE,
   tileKey,
   tilesRound,
+  treeSize,
 } from "../kinds.ts"
 
 /** An L of tiles: i −2…1 by j 0…1 less its notch, tiles (0, 1) and (1, 1). */
@@ -86,4 +90,18 @@ test("byTile orders the items by their points' tiles, south to north then west t
     y: at[k]![1] * TILE + k,
   }))
   assert.deepEqual(Array.from(order), [5, 4, 0, 3, 2, 6, 1, 7])
+})
+
+test("a tree's size keeps its height and crown to the decimetre, the tallest canopy and the widest crown included", () => {
+  for (const [height, crown] of [
+    [12, 3.5],
+    [0, CROWN_RADII.least],
+    [127, CROWN_RADII.most],
+    [23.45, 2.04],
+  ] as const) {
+    const size = treeSize({ height, crown })
+    assert.equal(heightOf(size), Math.round(height * 10) / 10)
+    assert.equal(crownOf(size), Math.round(crown * 10) / 10)
+  }
+  assert.throws(() => treeSize({ height: 12, crown: 13 }), /crown of 13 m does not pack/)
 })

@@ -107,7 +107,7 @@ const treeTiles: Array<Tile> = [],
   treeGrids: Array<CellGrid> = []
 
 /**
- * Tree broad phase (trees as points): calls `visit` with the position, scale and id (its look's
+ * Tree broad phase (trees as points): calls `visit` with the position, size (`treeSize`) and id (its look's
  * seed, src/tools/trees.ts) of every tree in a cell the box overlaps, in the whole map's order (by
  * id) cell by cell; run the exact test. `visit` must not query again.
  */
@@ -116,7 +116,7 @@ export const treesIn = (
   minY: number,
   maxX: number,
   maxY: number,
-  visit: (x: number, y: number, scale: number, id: number) => void,
+  visit: (x: number, y: number, size: number, id: number) => void,
 ): void => {
   treeTiles.length = 0
   treeGrids.length = 0
