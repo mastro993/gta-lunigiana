@@ -338,8 +338,8 @@ lookup builds from a tile (its walls', trees' and buildings' broad phases, its r
 buckets) the first time a query reaches it, dropped with the tile; none of it changes, so it is safe
 to share between runtimes.
 A rig under a handling off its real values (`rigFor`) is a pure function of the model and the
-`Handling`, derived on first use and cached (the whole cache empties once it holds 64 rigs, 16
-for each of the four models), so it is safe to share too. Its key, the knobs in menu order, is
+`Handling`, derived on first use and cached (the whole cache empties once it holds 16 rigs for
+each model, 128 over the eight), so it is safe to share too. Its key, the knobs in menu order, is
 kept per handling value read (a `WeakMap`): every car reads the one `Handling` each step, and
 building the key for each was 5 % of a 3-minute joyride's CPU.
 The railway's tables are too, built at load from `MAP.railway`: `LINES` (`src/sim/rail/lines.ts`:
@@ -538,7 +538,7 @@ residents within 60 m of each walk edge and the walk edges people live along (`r
 first use from the buildings of the tiles round it and kept in a memo per edge (no map file holds
 them: `worked-out.test.ts` checks the sum, and `bake.map-test.ts` the farms' `rural` bit, which
 reads the same sums); a parked car's rest is worked out the same way where the car is parked
-(`restOn` in `src/sim/parking.ts`, called by `parkedOn`); the farms, each in the tile that holds its
+(`restOn` in `src/sim/parking.ts`, called by `asParked`); the farms, each in the tile that holds its
 building's centre, in a 64 m grid of the region's anchor per tile (`farmsNear` in
 `src/sim/population/farms.ts`), made on first use from the tile's farms (`TileData.farms`: each
 one's building and flags) and their buildings' centres (`buildingCentre`), read cell by cell over
@@ -1137,9 +1137,10 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
-    steps; a step without a skid breaks it. Width by model's tread (Panda 0.18 m, Ape 0.1 m,
-    Giulia 0.22 m, the truck's twin tyres 0.35 m), rubber on asphalt and stone, an earth rut on the
-    rest, the damp sand under a beach's (`sandWet`, the beaches' measured wet sand), turning to a
+    steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto
+    0.18 m, Ape 0.1 m, Tipo SW 0.21 m, Duster and Giulia 0.22 m, the truck's twin tyres 0.35 m),
+    rubber on asphalt and stone, an earth rut on the rest, the damp sand under a beach's
+    (`sandWet`, the beaches' measured wet sand), turning to a
     dark slush rut with the snow under the wheel (`Skid.snow`), opacity by `amount`, fading out
     over 60 s. A quad lies 4 cm over the ground the event
     names or the highest road ribbon drawn within 3 m over it (`drawnZ`; on a hairpin or at a
@@ -1167,8 +1168,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     0.5–0.9 m in radius at their peak, a little bigger than a tyre's 0.4–0.8), black from the severe
     (12), and once destroyed black smoke billowing from 0.5 m over the engine (12) above flames (40
     a second). Each leaves its model's engine (`ENGINE` in `src/render/actors.ts`, just outside the
-    body: over the Panda's and the Giulia's bonnet, in front of the truck's grille, behind the Ape's
-    cab), so a car on its side or roof smokes from over its body. Only 8 damaged engines within
+    body: over each car's bonnet, in front of the truck's grille, behind the Ape's cab), so a car
+    on its side or roof smokes from over its body. Only 8 damaged engines within
     150 m of the player smoke (`PLUME_REACH`: the view reaches 90): burning wrecks first, as they
     are about to blow, then the smoking ones, white or black alike so a near one is not dropped for
     a far one, each the nearest first, and the charred shells last. The pools are sized for 8 plumes

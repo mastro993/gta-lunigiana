@@ -516,7 +516,7 @@ only when its sound arrives, wherever the listener has moved meanwhile ([Thunder
 ### Inside a vehicle
 
 From the driver's seat, outside sounds pass the body's insertion loss: 15 dB and a 1.4 kHz lowpass
-in the closed cabins (Panda, truck, Giulia), 6 dB and 3.5 kHz in the Ape's cab, open at the back,
+in the closed cabins (every car and the truck), 6 dB and 3.5 kHz in the Ape's cab, open at the back,
 24 dB and 1.2 kHz in a train's cab (`CABIN.atr220`, TUNED: a sealed cab, quieter than a car's, so
 its own 130 dB horn 2.6 m away on the roof reaches the driver at 97.6 dB(A), near TSI Noise's
 95 dB(A) limit in the cab while the horn sounds).
@@ -809,10 +809,10 @@ Continuous voices (held every frame they play):
 
 | Kind | Made of | Plays when | Level |
 |---|---|---|---|
-| `engine` | `synth/engine.ts`: an oscillator at the firing frequency (a sawtooth, or a band-limited pulse for the Ape's two-stroke and the truck's diesel), a half-order sub, a waveshaper driven by the load, two exhaust formants, noise gated at the firing rate, and a turbo whine on the truck and the Giulia, all from how the engine is built ([Engines](#engines)). The revs, load, `damage` and `misfire` are the sim's: damage makes it duller, weaker, rough and knocking, and a misfire cuts it out with a backfire ([Engines](#engines)); each vehicle's `variant` (from its id) moves its pitch ±2 % and its formants ±4 % | a vehicle runs (AI traffic, or the player at the wheel) and is not destroyed, once its starter, if any, has caught; a train's two power packs always, one under each end car, at its `trainRevs` | at the redline under full load: Panda 90 (2 m), Ape 92 (2 m), truck 98 (4 m), Giulia 93 (2.5 m), an ATR 220's power pack 97 (3 m: TSI Noise's diesel-unit starting limit, 82–83 dB(A) at 7.5 m for both); the player's own car's 68 from the seat, their train's pack 66 from its cab (`OWN_TRAIN_DB`) |
+| `engine` | `synth/engine.ts`: an oscillator at the firing frequency (a sawtooth, or a band-limited pulse for the Ape's two-stroke and the truck's diesel), a half-order sub, a waveshaper driven by the load, two exhaust formants, noise gated at the firing rate, and a turbo whine on the truck and the Giulia, all from how the engine is built ([Engines](#engines)). The revs, load, `damage` and `misfire` are the sim's: damage makes it duller, weaker, rough and knocking, and a misfire cuts it out with a backfire ([Engines](#engines)); each vehicle's `variant` (from its id) moves its pitch ±2 % and its formants ±4 % | a vehicle runs (AI traffic, or the player at the wheel) and is not destroyed, once its starter, if any, has caught; a train's two power packs always, one under each end car, at its `trainRevs` | at the redline under full load: Panda, 500 and Grande Punto 90 (2 m), Ape 92 (2 m), Duster and Tipo SW 92 (2.5 m: their turbodiesels 2 dB over the petrol fours), truck 98 (4 m), Giulia 93 (2.5 m), an ATR 220's power pack 97 (3 m: TSI Noise's diesel-unit starting limit, 82–83 dB(A) at 7.5 m for both); the player's own car's 68 from the seat, their train's pack 66 from its cab (`OWN_TRAIN_DB`) |
 | `tyres` | `synth/tyres.ts`: rolling noise rising as (v / 70 km/h)^1.5, a sett rumble at v / 0.14 m on stone, a two-tone squeal (980 and 1460 Hz) on asphalt and stone while the tyres skid, a gravel crunch on loose ground that grows with the skid (the kit's grains, shuffled so they never repeat, in a band at 1.8 kHz), and in sand a soft, dark roll and a low hiss instead (the grains three times as dense in a band at 900 Hz, cut over 1.6 kHz); the truck's 6 dB louder and darker. The skid is the sim's: its `amount` past grip, faded in as the tyre slides from 0.5 to 2.5 m/s, so a standing burnout and a locked wheel in a straight line squeal, an ABS stop at the limit (0.25) faintly | its wheels are down and it moves faster than 1 m/s or skids (a skid holds 0.05 s). The surface is the skidding wheel's, else the road's OSM surface on a carriageway (or within 0.5 m of its edge), else the land cover's | 98 (2 m) |
 | `scrape` | `synth/scrape.ts`: the wall's surface played at the car's speed, ringing the car's panels and the wall's own modes, by `material` (below) | a car hits a wall at under 1.5 m/s while still moving faster than 2 m/s, or slides faster than that with its body down on the ground (`hullDown`: a corner of its box on the ground, on its roof, side or belly; the physics reports no hit for a slide); held 0.2 s past the last such frame, along the material of the wall or of the ground under the car (below). The wheels bottoming out do not grind; a landing hard enough to put the belly on the ground (the Giulia from about 0.6 m) does | 105 (2 m) |
-| `horn` | `synth/horns.ts`: Panda 420 Hz, Ape 610 Hz, truck air horn 150 + 185 Hz, Giulia 410 + 500 Hz | the player holds H at the wheel of anything but the Giulia, unless it is destroyed | 116 (2 m) |
+| `horn` | `synth/horns.ts`: Panda 420 Hz, 500 500 Hz, Grande Punto 350 + 440 Hz, Duster 300 + 380 Hz, Tipo SW 450 + 560 Hz, Ape 610 Hz, truck air horn 150 + 185 Hz, Giulia 410 + 500 Hz | the player holds H at the wheel of anything but the Giulia, unless it is destroyed | 116 (2 m) |
 | `siren` | `synth/horns.ts`: the Italian *bitonale*, 466 and 622 Hz for 0.75 s each (D.M. 20/03/1979) | toggled by H in the Giulia the player drives; it stops when they get out or the car is destroyed | 117 (2.5 m) |
 | `beeper` | `synth/horns.ts`: a 1 kHz tone, 0.5 s on and 0.5 s off | a running truck reverses (faster than 0.3 m/s backwards) | 100 (2 m) |
 | `fire` | `synth/fire.ts`: the roar, brown noise under 500 Hz flickering with the gust signal played 24× faster (0.75–12 Hz), and the crackle, noise bursts drawn at random and scheduled 0.3 s ahead: about 10 sharp pops a second at 2–6 kHz (2–6 ms), one deeper snap a second at 600–800 Hz (12–18 ms), mostly faint (each peak the square of a uniform draw), so it never repeats over the 5–10 s a wreck burns | a vehicle burns: destroyed (its `Damage` at 1) and not yet blown up, however still it lies, until the blast 5–10 s after it caught fire (or it is removed out of view) | 82 (2 m), TUNED: no recording measured; it sits 3–6 dB over an idling Panda at the same distance |
@@ -867,7 +867,7 @@ One-shots:
 | `thud` | a low thump and a cloth swish, full level from 12 m/s | a `person` or `animal` Impact (a knockdown, a kill, a cow struck), by a car or a train | 85 (1 m) |
 | `groan` | `synth/voices.ts`, a formant voice in the person's own register (`cueVoice`: a man's from the lower half of the voice range, a woman's from the upper, a child's from its top) | 0.25 s after a thud, from a person hit who lives; a killed one is silent | 72 (1 m) |
 | `door` | per model: opening (latch clicks, the seal), closing (thump, latch, panel ring) | the player gets in (open, then close 0.7 s later) or out (at their new spot), not when the blast of their car throws them out | 82 (1 m) |
-| `ignition` | the starter whirring with a dip at each compression, then the engine catching: the engine voice blipped 70 % of the way from idle to the gearbox's `launch` revs at 70 % load for 0.12 s, settling back with a 0.25 s time constant | the player gets into a car whose engine was off; the engine voice takes over after `CRANK` (Panda 0.8 s, Ape 0.4 s, truck 1.5 s, Giulia 0.6 s). Carjacking a running car plays doors only | 85 (1 m) |
+| `ignition` | the starter whirring with a dip at each compression, then the engine catching: the engine voice blipped 70 % of the way from idle to the gearbox's `launch` revs at 70 % load for 0.12 s, settling back with a 0.25 s time constant | the player gets into a car whose engine was off; the engine voice takes over after `CRANK` (Panda 0.8 s, 500 0.7 s, Grande Punto 0.95 s, Duster 1 s, Tipo SW 0.9 s, Ape 0.4 s, truck 1.5 s, Giulia 0.6 s). Carjacking a running car plays doors only | 85 (1 m) |
 | `honk` | one long or two short presses of the model's horn | a `Honk` event | 116 (2 m) |
 | `trainHonk` | `synth/horns.ts`: the train's horn, one high blast of 1.2–1.8 s (RFI's "fischio prolungato moderatamente"), or `urgent` the alarm: four 0.3 s blasts, high and low in turn, 0.1 s apart (more than three short) | a `Whistle` event, at the train's nose (in a tunnel, at its portal) | 130 (2 m), as the player's; its direct sound plays at most 2 dB over gain 1 (`MOST_DB.trainHonk`: 20 m away in the open it would play 14.7 dB over) |
 | `step` | `synth/steps.ts`: heel then ball, per surface (asphalt, stone, gravel, dirt, grass, leaves, sand) and gait, plus a snow crunch (`snow`, the `SNOW` tread): 64 steps baked, four variants each, played ±8 % in rate and ±2 dB | everyone on foot, at 2 steps a second at a 2.2 m/s walk and 3 at a 5.5 m/s sprint, counted from the distance actually moved (none while down or dead, none for a jump of more than 3 m in a frame); a run above 3.5 m/s; crunching where snow covers half the ground or more (`snowCoverAt`). The player's steps come from under the ears | 62 (0.5 m) for a running step on stone; walking 4 dB under |
@@ -945,6 +945,10 @@ the four hand-tuned engines they replaced:
 | Ape (50 cm³ two-stroke single) | 1 | 0.12 pulse | 0.13 | 1252, 2879 | 2503–7480 | 250 | 0.15 | no |
 | Truck (12 880 cm³ turbo-diesel six) | 3 | 0.3 pulse | 0.38 | 151, 499 | 409–1265 | 30 | 0.6 | 0.02 |
 | Giulia (1995 cm³ turbo petrol four) | 2 | sawtooth | 0.28 | 211, 697 | 571–4000 | 30 | no | 0.015 |
+| 500 (1242 cm³ petrol four) | 2 | sawtooth | 0.25 | 370, 1220 | 998–4133 | 46 | no | no |
+| Grande Punto (1242 cm³ petrol four) | 2 | sawtooth | 0.25 | 297, 980 | 802–4133 | 37 | no | no |
+| Duster (1461 cm³ turbo-diesel four) | 2 | 0.3 pulse | 0.26 | 266, 877 | 717–1650 | 33 | 0.6 | 0.02 |
+| Tipo SW (1598 cm³ turbo-diesel four) | 2 | 0.3 pulse | 0.27 | 303, 1001 | 819–1650 | 38 | 0.6 | 0.02 |
 | ATR 220 power pack (12 816 cm³ turbo-diesel six, the MAN D2876) | 3 | 0.3 pulse | 0.38 | 152, 500 | 409–990 | 30 | 0.6 | 0.02 |
 
 The ATR 220's power pack is a train's (`TRAINS.atr220.engine`, through `engineSpec`): built like the
@@ -955,9 +959,16 @@ the shaper's harmonics, and plays 16.9 dB (RMS) under its rated revs at full pow
 
 Geometry alone is wrong for the Giulia: its 2 l would put its formants at 282 and 930 Hz, barely
 under the Panda's, but its sports exhaust is voiced darker, so `EXHAUST` scales its formants by
-0.75. Each vehicle also draws a `variant` from its entity id (`hash01`), which moves its pitch ±2 %
-and its formants ±4 %, so two Pandas side by side do not sound alike; the calibration renders and
-the ignition's catch play the nominal 0.5.
+0.75. It is wrong too for the cars that share an engine or nearly: the 500 and the Grande Punto
+have the Panda's 1.2 FIRE, so the 500's short tailpipe plays 12 % higher (1.12) and the Punto's
+longer one 10 % lower (0.9); the Duster's 1.5 dCi and the Tipo SW's 1.6 MultiJet would sit 3 %
+apart, so the Duster's longer, larger system plays 15 % lower (0.85). Each vehicle also draws a
+`variant` from its entity id (`hash01`), which moves its pitch ±2 % and its formants ±4 %, so two
+Pandas side by side do not sound alike; the calibration renders and the ignition's catch play the
+nominal 0.5. Each pair's formants stand more than 1.04 / 0.96 apart, so their ranges never overlap
+whatever the variants, though at their nearest only 2.6 % apart (a high Grande Punto under a low
+Panda; 3.4 % for the 500 over the Panda): the Punto's slower starter (`CRANK`), its horn pair and
+its length tell it from the Panda too.
 
 Crash damage (the sim's `Damage`, [gameplay.md](gameplay.md#damage)) wears the voice (`WORN` in
 `synth/engine.ts`). An engine as new plays exactly as built: its damage nodes are made only on the
@@ -971,9 +982,9 @@ while the knock and the backfires it adds are sized so a worn engine still peaks
   not hiss) wobbles the output under its unity gain up to 0.4 deep and jitters the firings' pitch
   up to 40 cents.
 - **Knocking** from the medium stage: a 1.4 kHz band of noise (Q 3) struck once a crank turn, at
-  each model's measured `KNOCK` (Panda 4, Ape 1.5, truck 8, Giulia 5.5, so that idling at damage
-  0.9 it plays 16 dB (RMS) under the firing tone), half as loud under full load, which masks a
-  real knock.
+  each model's measured `KNOCK` (Panda 4, Ape 1.5, truck 8, Giulia 5.5, 500 4, Grande Punto 4.5,
+  Duster 6, Tipo SW 5.5, so that idling at damage 0.9 it plays 16 dB (RMS) under the firing tone),
+  half as loud under full load, which masks a real knock.
 - **Misfiring** from the severe stage, when the sim's drivetrain does (`misfire`, its 0.25 s
   windows, so the cough heard is the lurch felt): the voice falls toward 0.15 with a 5 ms time
   constant (settled in about 25 ms) and each misfire pops a backfire, a thump at about 180 Hz and a
@@ -1095,11 +1106,16 @@ What a crash is made of, in time:
   render is at most 4 s (a 35 m/s Giulia wreck reaches it), trimmed 60 dB under its peak and faded.
 
 Each vehicle (`bodies.ts`; masses are the sim's, which the laws count in Panda masses: the Ape
-0.38, the laden truck 25.6, the Giulia 1.56; the rest the research's estimates):
+0.38, the 500 0.93, the Grande Punto 1.07, the Duster 1.26, the Tipo SW 1.44, the laden truck
+25.6, the Giulia 1.56; the rest the research's estimates):
 
 | Model | Stiffness | Crunch | Field η | Partials | Front and rear | Its own |
 |---|---|---|---|---|---|---|
 | Panda | 1 | the reference | 0.025–0.045 | 1–2, 0.7–3.5 kHz | PP cover | a hubcap wobbling down after 9 m/s (40 %) |
+| 500 | 0.95 | the Panda's platform, shorter: a little brighter | 0.025–0.045 | 1–2, 0.75–3.8 kHz | PP cover | the Panda's hubcap |
+| Grande Punto | 1.05 | a little lower than the Panda | 0.025–0.045 | 1–2, 0.65–3.3 kHz | PP cover | the Panda's hubcap |
+| Duster | 1.2 | deeper, its cladding rattling (1.3× a car's) | 0.025–0.045 | 1–2, 0.6–3 kHz | PP cover | none (alloys) |
+| Tipo SW | 1.15 | a long estate: a little lower | 0.025–0.045 | 1–2, 0.65–3.3 kHz | PP cover | none (alloys) |
 | Ape | 0.5 | thin and tinny, little boom | 0.015–0.03 | 2–3, longer | bare steel, no airbag | big rattles (2.5× a car's) |
 | Truck | 3 | deeper (the frame sweetener from 10 m/s) | 0.02–0.04 | 1–2, 0.6–2.5 kHz | a heavy steel bumper's clang (4 modes at 150–900 Hz, η 0.004, driven by the closing speed; 12 dB clear of the crunch in about half of Panda–truck hits at 12 m/s, its 250–500 Hz lifting the spectrum to within 8 dB) | the marble shifting by its velocity change (2–6 thunks from 0.5–3 m/s: its own hits shift it, while a Panda hitting it at 12 m/s barely moves it, 0.5 m/s), a chain rattling from 2.5 m/s |
 | Giulia | 1.3 | aluminium skins: brighter | 0.025–0.045 | 1–2, 0.9–4.3 kHz | PP cover | the light bar cracking, its electronics rattling (not on a landing) |
@@ -1489,11 +1505,18 @@ derived timbres and the old hand-set trims (0.538, 0.336, 0.435, 0.48) the redli
 0.551, 0.531, 0.587 and 0.512 (three runs in headless Chrome within 0.001 of each other), so the
 trims are 0.488 (Panda), 0.316 (Ape), 0.371 (truck) and 0.469 (Giulia), which peak at 0.499–0.501.
 The ATR 220's power pack peaked at 0.485 on the truck's trim, so its trim is 0.382, which peaks at
-0.499–0.500 (seven runs).
+0.499–0.500 (seven runs). The 500, the Grande Punto, the Duster and the Tipo SW were trimmed the
+same way: 0.492, 0.481, 0.405 and 0.376, which peak at 0.499–0.501 (three runs). Their knocks were
+measured as the seeded idle at damage 0.9 with the knock against the same with every `KNOCK` at 0
+(the sample-wise difference against the second's RMS): 16.2 dB under the tone (500), 16.4 (Grande
+Punto), 16.4 (Duster), 16.4 (Tipo SW); the same render puts the Panda at 16.8, the truck at 15.8
+and the Giulia at 15.6.
 Idle plays under the redline by (RMS) 20.4 dB on the Panda, 25.8 on the Ape (its 250 Hz highpass
-and its lowpass closing to 2.5 kHz), 17.0 on the truck (its clatter) and 22.1 on the Giulia.
+and its lowpass closing to 2.5 kHz), 17.0 on the truck (its clatter), 22.1 on the Giulia, 20.7 on
+the 500, 20.1 on the Grande Punto, 18.6 on the Duster and 19.5 on the Tipo SW.
 Worn to damage 0.9 at the redline under full load they peak at 0.406–0.419 (Panda), 0.385 (Ape),
-0.403 (truck) and 0.433–0.436 (Giulia) over two runs (the wobble is random), under the nominal; the
+0.403 (truck) and 0.433–0.436 (Giulia) over two runs (the wobble is random), 0.411 (500), 0.419
+(Grande Punto), 0.402–0.403 (Duster, three runs) and 0.397 (Tipo SW) in one, under the nominal; the
 truck's loudest knock (at the redline off the throttle, damage 0.99) at 0.139. "Render all" flags
 any engine row over 0.6 as "over nominal". The fire peaks at 0.33–0.38 (−22.5 to −22.9 dBFS RMS)
 over two runs; every explosion at 0.5, scaled there by the renderer (−20.5 to −22 dBFS RMS over
@@ -1504,7 +1527,10 @@ over six runs at 80 km/h 0.30–0.33 (−25.5 to −25.9) and crawling at 20 km/
 −44.5); over four runs the brakes braking hard at 2 m/s 0.46–0.57 (−19.2
 to −19.9; the judder is random); the bell 0.50 (−28.8, its centroid 4.5 kHz); the player's horn
 0.466 (−13.8) and an AI train's long blast 0.466, its alarm 0.569 (the low blast's attack over the
-high one's release).
+high one's release). The car horns peak at 0.498–0.503: the Panda 0.499, the Giulia 0.502, the
+Grande Punto 0.500 and the Tipo SW 0.503 on the Giulia's gain, the 500 0.499 and the Duster 0.498
+once their gains, first set as the Panda's (0.2) and the Giulia's (0.112), peaked at 0.452 and
+0.531 and were scaled to 0.221 and 0.105.
 - `HEIGHT`, `MOUTH`, `WATER_R_MIN`: source heights (each species' mouth) and the water's 1 m
   clamp.
 - `CAPS`, `KEEP_DB`, `TOWERS`: the voice caps and their hysteresis.
@@ -1669,7 +1695,7 @@ emitter and mixer:
   lowpass (its air is in its render). Every one-shot's direct gain is shown and played under its
   `MOST_DB` cap, as the game plays it. The first press starts the audio.
 - **Render all** (also `window.lab.renderAll()`, which returns the rows) renders every voice and
-  shot offline at 48 kHz at a few representative params (144 renders: 71 voices and 73 shots, each
+  shot offline at 48 kHz at a few representative params (164 renders: 87 voices and 77 shots, each
   shot given 22 s, room for a 20 s thunder) and tabulates peak, RMS (dBFS), spectral centroid
   (`measure.ts`), NaNs and length. It flags silence (peak under 1e-4), clipping (over 0.95), an
   engine as new at the redline under full load peaking outside 0.42–0.6 ("off nominal": its trim
@@ -1754,7 +1780,7 @@ it. They never hold the whole map: `places.map-test.ts` and `places/__tests__/wa
 | `src/audio/__tests__/speaker.test.ts`, `mixer.test.ts`, `buffers.test.ts`, `measure.test.ts` | the one-shot cap, the speaker inert until a trusted gesture, the level meter, seamless noise loops, the gust signal against its closed-form sine sum, the render measurements |
 | `src/audio/director/__tests__/weather.test.ts` | the weather and the hour at the director: the rain bed at the rate falling at the ears in an olive grove's open ground, no wood or house near (none dry or in snow), a downpour masking a far car, the roof's drumming in the Panda with the bed through the cabin; thunder waiting its travel time (a bolt 3.4 km away about 10 s after the flash), rendered on a frame after its flash's, timed from the ears' height on a ridge, at once and capped within 40 m, narrower than a point, placed on arrival (through the cabin if the listener got in meanwhile, sooner when driving toward it), echoing off rock and cut short with them, never before the context runs, at most two at once in an approaching storm, quieter for a weaker flash and masked by a downpour; the wind (the tuned voice in the usual wind, stiller, gustier and a gale as the weather blows, masking through the cabin in a car, rising with the ears' height above the sea, so a part that moves the map's floor moves no wind, the usual wind a cloudy day's and over the weather's own October mean); the night floor; the dawn chorus, dusk and rain silencing birds; the owl at night, once in 30 s; the 08:00 ring waiting for the context; crickets in warm, dry air only (silent on the ridge in the meadow's 11 °C air, in still air); snow's hush and crunch |
 | `src/audio/synth/__tests__/thunder.test.ts` and `thunder.long-test.ts` (the render bounds, near against far, phones, `thunderQuiet`) | the thunder renderer, bounds checked on seeds 1–96: finite, held to 0.5, at most 20 s, faded, the same for the same flash; a near bolt's crack and boom against a far one's rumble (centroid, onset, crack energy above 2 kHz, low share, length); an in-cloud flash with no crack; a third or more of the energy at 100–400 Hz within 2 km (phone speakers); `thunderQuiet` within 2 dB of A-weighted renders past 2 km; `lead`; the trunk first from a ridge over a valley bolt; one render per params object at 16 kHz for a bolt within 1 km and 8 kHz past it or in the cloud; a flash at no finite distance thundering as one overhead |
-| `src/audio/synth/__tests__/*.test.ts` | the vehicle, train and world synths' tables loading in Node; each engine's timbre from how it is built (pulses from cylinders and cycle, formants falling with displacement and the sub rising with each cylinder's size, a two-stroke brighter and rattling, a diesel's clatter, a turbo's whine only with a turbo, the Giulia's exhaust voiced darker than its size), the engine law (idle 11 dB under the redline, the cabin tone, every model at its trimmed peak, a variant's pitch and formants); an engine as new playing the law it played before damage, damage dulling, softening, roughening (from 0.2) and knocking (from the medium stage) it, a misfire closing its gate and nothing else, no damage lifting its output gain over its nominal and `engineQuiet` counting what it plays; the tyre law (a standing burnout and a locked wheel squeal, a creep barely past grip does not, the full slide at the Giulia's top speed; sand's soft, dark roll and low, dense hiss and no squeal); the scrape's surface loops (seamless, at their RMS, a stone every 0.3 m and a rail post every 2 m) and its speed law; step and cricket rates (a cricket voice held in the cold still chirps at the 10 °C rate, never an Infinity-long wait); a texture's segments (`segmentsUntil`: end to end, 0.3–0.9 s each, from places spread over the buffer, planned half a second ahead, starting again from now after a stalled frame, and with no 1.5 s period at double speed) and the wind's leaves, the rain's drops, the roof's patter and the tyres' crunch built on stub nodes: the kit's grains in short segments from random places, never a plain loop, and the Doppler shift through one tap; the rain law (the drops' kinetic energy, 12 dB a decade, a downpour at the nominal) and its layers (a shower's drops fusing into the hiss and the roar, surfaces adding in power, plinks on water never louder than a downpour's), the roof's drumming (countable drops in a shower, a roar in a downpour, low and tonal under 1 kHz); bubbles at their Minnaert frequency; synth params clamped, NaN to silence |
+| `src/audio/synth/__tests__/*.test.ts` | the vehicle, train and world synths' tables loading in Node; each engine's timbre from how it is built (pulses from cylinders and cycle, formants falling with displacement and the sub rising with each cylinder's size, a two-stroke brighter and rattling, a diesel's clatter, a turbo's whine only with a turbo, the Giulia's exhaust voiced darker than its size, the 500, the Panda and the Grande Punto on one engine and the Duster and the Tipo SW voiced apart past a variant's spread), the engine law (idle 11 dB under the redline, the cabin tone, every model at its trimmed peak, a variant's pitch and formants); an engine as new playing the law it played before damage, damage dulling, softening, roughening (from 0.2) and knocking (from the medium stage) it, a misfire closing its gate and nothing else, no damage lifting its output gain over its nominal and `engineQuiet` counting what it plays; the tyre law (a standing burnout and a locked wheel squeal, a creep barely past grip does not, the full slide at the Giulia's top speed; sand's soft, dark roll and low, dense hiss and no squeal); the scrape's surface loops (seamless, at their RMS, a stone every 0.3 m and a rail post every 2 m) and its speed law; step and cricket rates (a cricket voice held in the cold still chirps at the 10 °C rate, never an Infinity-long wait); a texture's segments (`segmentsUntil`: end to end, 0.3–0.9 s each, from places spread over the buffer, planned half a second ahead, starting again from now after a stalled frame, and with no 1.5 s period at double speed) and the wind's leaves, the rain's drops, the roof's patter and the tyres' crunch built on stub nodes: the kit's grains in short segments from random places, never a plain loop, and the Doppler shift through one tap; the rain law (the drops' kinetic energy, 12 dB a decade, a downpour at the nominal) and its layers (a shower's drops fusing into the hiss and the roar, surfaces adding in power, plinks on water never louder than a downpour's), the roof's drumming (countable drops in a shower, a roar in a downpour, low and tonal under 1 kHz); bubbles at their Minnaert frequency; synth params clamped, NaN to silence |
 | `src/audio/synth/__tests__/explosion.test.ts` (deterministic per seed) and `explosion.long-test.ts` (the twenty seeds) | the blast renderer over twenty seeds (the bounds checked on seeds 1–80, twenty at a time): finite (from an 8 kHz device rate too), peaking at the nominal 0.5, at most 4 s, faded; deterministic per seed; against the reference crash at the same peak, 4 dB and more louder over its first 300 ms (median 7.1), a crest of at most 9 dB (6.6), at least 0.1 more of its energy under 200 Hz (0.54 against 0.35), its centroid over 30–600 ms at least 500 Hz lower (1.5 against 2.4 kHz); its loudest 50 ms starting within 0.2 s, 0.3–1 s within 10 dB of the first 0.15 s and 1.2–1.6 s 11 dB and more under it; over 2 kHz its debris 10 dB and more over the roar's tail on asphalt (17.4) and 6 dB and more louder than on grass (18.4) |
 | `src/audio/synth/crash/__tests__/crash.test.ts` and `crash.long-test.ts` (every check over the matrix; the cases in `cases.ts`) | the crash renderer over the design's matrix, each at the sim's mass (a Panda into a house at 2, 5, 12, 14 and 20 m/s, Panda–Panda 10, Panda–truck 12, an Ape into stone 8, the Giulia into the guard rail 12, a sheet wall 12, a tree 10, earth 8, a side hit 12, a 40 m/s wreck, the laden truck into a house at 2 and 12, a hard landing on the road at 6 and a roll onto it at 8, against a house wall at 6 and 10 and a side into it at 8), twenty seeds each (the bounds checked on seeds 1–80, twenty at a time), measured by `testing.ts` (the research's analysis tools, ported): finite, ≤ 1, ≤ 4 s, faded, finite from an 8 kHz device rate; noise that never repeats inside a render; deterministic per seed; the level law, its cap and the peaks following it within 2 dB (a bump, the rail, a sheet wall, Panda–Panda, the truck's nudge); the laden truck 7 dB over a Panda, its nudge like a Panda's 4 m/s bump, capped by 14 m/s, the barrier speeds of a Panda against it and of it; a landing breaking nothing; growth past the cap (tail, block, at most 3 sub-hits, 42 m/s against 60 audibly different); the critique's targets on the exterior crashes (medians: −10 dB at 150–450 ms, rise 8–25 ms, crest 9–15 dB, band flatness 0.35–0.6, 1–8 kHz kurtosis 2.8–4.5, 8 kHz −12…−25 dB, 16 kHz −22…−36, centroid 1.5–3.5 kHz through 600 ms; 97 % of renders with 63 Hz ≤ −5 dB and the loudest octave in 125 Hz–2 kHz); the tail's −20 dB at 0.25–2.5 s, later the harder the hit; a flat median spectrum (the truck within 8 dB); the long partials layer (each model's count at 0.6–4.3 kHz, η 0.001–0.01) and 1–3 of them clear in the render; the bump's 40–100 ms; the rail's tonal ring; the sheet wall's ring against masonry; the truck's bumper clang; the tree's faint rustle past 2 s and its tail under 3.5 kHz; earth the slowest, dullest; a car–car hit's clank against a house wall's dead mass; the road's thump on a landing and slap on a roll; sub-hits 13 dB and more under the hit; a greenhouse nudge's dull crack; a worn side breaking nothing again; the glass shower's 6–10 kHz centroid and grass and sand swallowing it |
 | `src/audio/__tests__/rail.test.ts` | the railway as `Hear` projects it: a train's power packs idling with the power off and at their rated revs at full power, either way; its cars from the active cab back, each on the track with its s and whether it is in a tunnel; a road crossing ringing in the warning and while its arms come down, not open, closed or rising, and a foot crossing never; a car meeting a train as its own hit on a steel wall, the train its `other`, two trains crashing both as steel bodies, a buffer stop by the train's front, a person struck with no vehicle body, a vanished car's hit dropped; on a real runtime, a staged ATR 220 car by car as `carsOf` places it, Via Riolo ringing once its cycle is set to the warning, a whistle at its cab car's rail head, a train–train hit as steel, and the player aboard as the listener in the cab |
@@ -1941,7 +1967,7 @@ task, no console error, no non-finite placement.
   The ground is the road or earth by its surface; a body sliding on the road grinds like a rendered
   wall (the scrape has no asphalt of its own). A part's threshold is drawn per render, so a harder
   later hit can break a part again when its draw lands between the two speeds; the Giulia's light
-  bar and the Panda's hubcap are not remembered at all.
+  bar and the Panda's, the 500's and the Grande Punto's hubcaps are not remembered at all.
 - **A scrape's level follows speed only.** The sim reports no contact force, so a car pressed hard
   along a wall grinds as loud as one brushing it.
 - **Speech and the animal calls are tuned by numbers, not by ear.** Their formant targets,

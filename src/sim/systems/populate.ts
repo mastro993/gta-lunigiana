@@ -1,9 +1,10 @@
-import { Clock } from "@typeonce/ritmo"
+import { Clock, type Descriptor } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { carClear, clearOf, wallsAlong } from "../body.ts"
 import { destroyed } from "../damage.ts"
 import { FAUNA } from "../fauna.ts"
+import { firstFooting, settleFooting } from "../footing.ts"
 import { atGrade, roadLevel } from "../map/ground.ts"
 import { graph } from "../map/index.ts"
 import { peopledIndex, residentsAlong, residentsNear } from "../population/density.ts"
@@ -149,8 +150,52 @@ interface Placed {
   readonly dog?: Beside<AnimalValue>
   readonly neighbour?: Facing
 }
+/**
+ * A placed party's company once its leader is out as `leader`, each kind of draft in its own list: the neighbour talking with the
+ * leader, the followers beside it and the dog on a lead, on the leader's route's level.
+ */
+const company = (
+  party: Placed,
+  leader: Descriptor.Descriptor.Value<typeof Follows>["leader"],
+  step: number,
+) => {
+  const { neighbour, dog } = party
+  return {
+    neighbours:
+      neighbour === undefined
+        ? []
+        : [
+            pedestrian(
+              neighbour.look,
+              neighbour.pose,
+              neighbour.route,
+              talking({ ...neighbour, pose: party.pose }, step),
+            ),
+          ],
+    followers: party.people.map((f) =>
+      Game.Command.extend(pedestrian(f.look, f.pose, party.route, talking(undefined, step)), [
+        Follows,
+        { leader, side: f.side, back: f.back },
+      ]),
+    ),
+    dogs:
+      dog === undefined
+        ? []
+        : [
+            Game.Command.extend(
+              animal(dog.look, dog.pose, firstFooting(dog.pose.x, dog.pose.y, party.route)),
+              [Follows, { leader, side: dog.side, back: dog.back }],
+            ),
+          ],
+  }
+}
 /** Two neighbours talking stand this far apart along the verge, m (about a conversation's distance). */
 const FACE_TO_FACE = 1.1
+/**
+ * A follower comes out only where its footing is within this of its leader's, m: on the leader's level, never past the edge of
+ * a bridge's deck or a raised road onto the ground under it, where it would stay as the leader walked on.
+ */
+const SAME_LEVEL = 0.5
 
 /**
  * Up to `slots` parties to bring out `band` m from the player at `at` while fewer than `target` are out (`out` now), each on a
@@ -188,9 +233,11 @@ const placeParties = (
       // The edge's midpoint is in the band, but the spot may not be.
       if (far(spot, band[1]) || !free(spot, PERSON_RADIUS)) continue
       const party = randomParty(random)
-      const angle = Ops.atan2(lane.dy, lane.dx)
+      const angle = Ops.atan2(lane.dy, lane.dx),
+        level = firstFooting(spot.x, spot.y, { edge, forward, side })
       people++
-      // A follower stands at its place beside the leader, or the mirror of it where that is taken; with room for neither it stays home.
+      // A follower stands at its place beside the leader, or the mirror of it where that is taken or off the leader's level; with
+      // room for neither it stays home.
       const beside = <L>(f: Follower<L>, r: number): Beside<L> | undefined =>
         [f.side, -f.side]
           .map((s) => ({
@@ -199,7 +246,11 @@ const placeParties = (
             side: s,
             back: f.back,
           }))
-          .find((p) => free(p.pose, r))
+          .find(
+            (p) =>
+              free(p.pose, r) &&
+              Math.abs(settleFooting(p.pose.x, p.pose.y, level) - level) < SAME_LEVEL,
+          )
       const followers: Array<Beside<Look>> = []
       for (const f of party.people) {
         const place = beside(f, PERSON_RADIUS)
@@ -463,31 +514,10 @@ export const Populate = Game.System(
         ),
         Pedestrian,
       )
-      const neighbour = party.neighbour
-      if (neighbour !== undefined)
-        commands.spawn(
-          pedestrian(
-            neighbour.look,
-            neighbour.pose,
-            neighbour.route,
-            talking({ ...neighbour, pose: party.pose }, step),
-          ),
-        )
-      for (const f of party.people)
-        commands.spawn(
-          Game.Command.extend(pedestrian(f.look, f.pose, party.route, talking(undefined, step)), [
-            Follows,
-            { leader, side: f.side, back: f.back },
-          ]),
-        )
-      const dog = party.dog
-      if (dog !== undefined)
-        commands.spawn(
-          Game.Command.extend(animal(dog.look, dog.pose), [
-            Follows,
-            { leader, side: dog.side, back: dog.back },
-          ]),
-        )
+      const { neighbours, followers, dogs } = company(party, leader, step)
+      for (const draft of neighbours) commands.spawn(draft)
+      for (const draft of followers) commands.spawn(draft)
+      for (const draft of dogs) commands.spawn(draft)
     }
   },
 )
@@ -545,31 +575,10 @@ export const FillPeople = Game.System(
         ),
         Pedestrian,
       )
-      const neighbour = party.neighbour
-      if (neighbour !== undefined)
-        commands.spawn(
-          pedestrian(
-            neighbour.look,
-            neighbour.pose,
-            neighbour.route,
-            talking({ ...neighbour, pose: party.pose }, step),
-          ),
-        )
-      for (const f of party.people)
-        commands.spawn(
-          Game.Command.extend(pedestrian(f.look, f.pose, party.route, talking(undefined, step)), [
-            Follows,
-            { leader, side: f.side, back: f.back },
-          ]),
-        )
-      const dog = party.dog
-      if (dog !== undefined)
-        commands.spawn(
-          Game.Command.extend(animal(dog.look, dog.pose), [
-            Follows,
-            { leader, side: dog.side, back: dog.back },
-          ]),
-        )
+      const { neighbours, followers, dogs } = company(party, leader, step)
+      for (const draft of neighbours) commands.spawn(draft)
+      for (const draft of followers) commands.spawn(draft)
+      for (const draft of dogs) commands.spawn(draft)
     }
   },
 )

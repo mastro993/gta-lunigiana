@@ -18,14 +18,18 @@ import type { VehicleModel } from "./vehicles.ts"
 const SCUFF = 3
 /**
  * Each model's durability: the barrier-equivalent speed (m/s) of the one crash that destroys it outright, nose first into a wall
- * at 144 km/h for a Panda. The Ape's thin cab gives out first, the Giulia takes a little more than a Panda and the laden truck's
- * frame the most.
+ * at 144 km/h for a Panda. The Ape's thin cab gives out first, the small 500 before the Panda; the Grande Punto, the Duster and
+ * the Tipo SW, bigger and heavier, a little after it, the Giulia after them and the laden truck's frame the most.
  */
 export const DURABILITY = {
   panda: 40,
   ape: 26,
   truck: 60,
   carabinieri: 46,
+  cinquecento: 38,
+  punto: 42,
+  duster: 44,
+  tipo: 44,
 } as const satisfies Record<VehicleModel, number>
 
 /** The stages of damage, in order: no smoke, white smoke, black smoke, fire. */

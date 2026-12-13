@@ -262,17 +262,24 @@ test("trains: someone too near to stop for is struck; the player on foot is kill
   const struck = near.heard.impacts.find((i) => i.hit === "person")
   assert.ok(struck !== undefined && struck.car === train!.id, "struck by the train")
   assert.ok(struck.speed > 10 && down === true, `knocked down at ${struck.speed}`)
-  // The player standing on the track, a driverless train 25 m off at 30 m/s: a 96 % death.
+  // The player standing on the track, a driverless train 25 m off at 30 m/s: a 96 % death, drawn from `Rng`, whose draws before
+  // it setup's first fill of people moves; of three seeds' games one at least dies (all three live once in 16 000).
   const runaway = trainDraft("atr220", { line: line.index, s: riolo.s - 25, facing: 1, v: 30 })
-  const game = start([], [{ x: ON_TRACK.x, y: ON_TRACK.y, angle: ROAD }, { trains: [runaway] }], {
-    trains: true,
-    alone: true,
-  })
-  let died = -1
-  game.run(2 * S, (frame) => {
-    if (died < 0 && game.view()?.mode === "dead") died = frame
-  })
-  assert.ok(died >= 0, "killed")
+  const killedIn = (seed: number) => {
+    const game = start([], [{ x: ON_TRACK.x, y: ON_TRACK.y, angle: ROAD }, { trains: [runaway] }], {
+      trains: true,
+      alone: true,
+      seed,
+    })
+    let died = false
+    game.run(2 * S, () => {
+      died ||= game.view()?.mode === "dead"
+    })
+    return died ? game : undefined
+  }
+  let game: ReturnType<typeof start> | undefined
+  for (const seed of [1, 2, 3]) if ((game = killedIn(seed)) !== undefined) break
+  assert.ok(game !== undefined, "killed")
   assert.ok(game.heard.impacts.some((i) => i.hit === "person" && i.fatal === true))
   game.run(Clock.steps(WASTED) + 2)
   const { mode, pose } = game.view()!

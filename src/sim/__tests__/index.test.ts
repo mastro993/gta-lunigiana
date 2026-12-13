@@ -28,7 +28,7 @@ import { edgeAt, nodeAt } from "../map/__tests__/graph-at.ts"
 import { roadLevel } from "../map/ground.ts"
 import { graph, isDrivable, MAP, wallsNear } from "../map/index.ts"
 import { placeAt } from "../map/tiles.ts"
-import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
+import { carOn, PARKING, spotsWithin, standing } from "../population/parked.ts"
 import { laneOf, lanePoint, laneSide, roadOf } from "../route.ts"
 import { parkedCar, trafficCar } from "../spawning.ts"
 import {
@@ -71,11 +71,12 @@ test("setup: the player at the map spawn, the cars the spots' hash parks within 
         s.x === v.x &&
         s.y === v.y &&
         s.angle === v.angle &&
-        car?.model === v.model &&
+        car !== undefined &&
+        standing(car.model, s)?.[0] === v.model &&
         car.color === v.color
       )
     }),
-    "each the car its spot's hash gives, on its spot",
+    "each the car its spot's hash gives (or a Panda in its place), on its spot",
   )
   assert.ok(
     vehicles.every((v) => uprightness(v.chassis) > Ops.cos(0.26)),

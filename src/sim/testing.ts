@@ -72,7 +72,7 @@ import {
 } from "./index.ts"
 import { graph } from "./map/index.ts"
 import type { Surface } from "./map/surface.ts"
-import { parkedOn } from "./population/parked.ts"
+import { asParked, parkedOn } from "./population/parked.ts"
 import type { trainDraft } from "./rail/service.ts"
 import { noTrains, TrainWorld } from "./rail/testing.ts"
 import {
@@ -402,10 +402,10 @@ export const stage = (at: PoseValue, cast: Cast = {}) =>
           commands.spawn(Game.Command.extend(body, [Down, { until: 0 }], [Dead, { since: 0 }]))
         for (const spot of cast.wrecks ?? [])
           commands.spawn(
-            Game.Command.extend(parkedOn(spot, { model: "panda", color: 0x8b8170 }), [
-              Damage,
-              { ...UNDAMAGED, amount: 1, exploded: true },
-            ]),
+            Game.Command.extend(
+              parkedOn(spot, asParked(spot, { model: "panda", color: 0x8b8170 })),
+              [Damage, { ...UNDAMAGED, amount: 1, exploded: true }],
+            ),
           )
         for (const body of cast.carcasses ?? [])
           commands.spawn(Game.Command.extend(body, [Down, { until: 0 }], [Dead, { since: 0 }]))

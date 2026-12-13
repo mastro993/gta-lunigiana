@@ -173,6 +173,13 @@ const DOORS = {
     ],
     rattle: 0,
   },
+  // Small and light: a higher thump, a brief ring.
+  cinquecento: { thump: 135, rings: [[700, 0.025]], rattle: 0 },
+  punto: { thump: 105, rings: [[520, 0.025]], rattle: 0 },
+  // A bigger, cheaper door: low, ringing, its trim rattling a little.
+  duster: { thump: 90, rings: [[430, 0.04]], rattle: 0.15 },
+  // Solid and damped, short of the Giulia's.
+  tipo: { thump: 80, rings: [], rattle: 0 },
   // Heavy and damped.
   carabinieri: { thump: 70, rings: [], rattle: 0 },
 } as const satisfies Record<VehicleModel, DoorSpec>
@@ -260,6 +267,12 @@ export const CRANK = {
   panda: { seconds: 0.8, rpm: 220 },
   ape: { seconds: 0.4, rpm: 300 },
   truck: { seconds: 1.5, rpm: 180 },
+  cinquecento: { seconds: 0.7, rpm: 230 },
+  // The Panda's engine, its starter a touch slower and longer, so the two start apart (estimates, as the rest).
+  punto: { seconds: 0.95, rpm: 200 },
+  // The diesels crank slower and longer, against their compression.
+  duster: { seconds: 1, rpm: 200 },
+  tipo: { seconds: 0.9, rpm: 210 },
   carabinieri: { seconds: 0.6, rpm: 260 },
 } as const satisfies Record<VehicleModel, { readonly seconds: number; readonly rpm: number }>
 

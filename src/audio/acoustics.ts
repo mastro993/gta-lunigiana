@@ -201,6 +201,10 @@ export const CABIN = {
   ape: { loss: 6, cutoff: 3500 },
   truck: CLOSED,
   carabinieri: CLOSED,
+  cinquecento: CLOSED,
+  punto: CLOSED,
+  duster: CLOSED,
+  tipo: CLOSED,
   atr220: { loss: 24, cutoff: 1200 },
 } as const satisfies Record<CabinModel, Cabin>
 

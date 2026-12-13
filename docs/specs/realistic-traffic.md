@@ -161,7 +161,9 @@ bits), so no class rest and no map test of it is needed.
   tractor: whether the class stands within 15° of level on a spot. A model's rest is worked out
   where it is parked, on its own `settle` (`restOn` in `src/sim/parking.ts`), so a model of a
   class stands on its own wheels and ride height, and a new model needs no rest and no test of
-  one; it takes its class's bit.
+  one; it takes its class's bit. Where its own wheels still tilt it past the limit on a spot its
+  class's model stands level on (a bank's edge: under one spot in a hundred over Lunigiana's), a
+  Panda parks in its place (`standing` in `src/sim/population/parked.ts`, from slice 3).
 - **One record per model.** `VEHICLES` (`src/sim/vehicles.ts`) gains each model's `laneClass` and
   its `kind` (car, van, ape, truck, bus, tractor). Adding a model fails to compile until it has its
   data, its durability, its mesh and fire anchor (`src/render/actors.ts`) and its trim in the

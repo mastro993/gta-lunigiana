@@ -259,8 +259,12 @@ mark alone; the audio plays both ([audio.md](audio.md)), and every crash
 `src/sim/vehicles.ts` holds each model as it is: kerb mass with a driver, wheels, centre of mass,
 tyres, brakes, engine and gearbox, from the Fiat Panda III 1.2 FIRE and Alfa Romeo Giulia 2.0
 Turbo data sheets, the Piaggio Ape 50 (1.8 kW two-stroke) and an Iveco Trakker 6x4 tipper laden
-with a marble block. Gear ratios are representative, set so each engine reaches its published top
-speed.
+with a marble block. The traffic's civilian cars take their makers' sheets, their published gear
+ratios and a magazine's measured stop from 100 km/h: the Fiat 500 1.2 69 CV of 2007, the Fiat
+Grande Punto 1.2 65 CV three-door, the Dacia Duster II dCi 110 4x2 with the six-speed manual
+(no stop is published for it: the Duster II's that TCS measured on the TCe 125 4x4) and the Fiat
+Tipo SW 1.6 MultiJet 120 of 2016. Gear ratios are representative, set so each engine reaches its
+published top speed.
 
 | Model | Label | Length × width (m) | Mass | Drive | Engine | Gears |
 |---|---|---|---|---|---|---|
@@ -268,6 +272,10 @@ speed.
 | `ape` | Piaggio Ape | 2.9 × 1.4, three wheels | 385 kg | rear | 50 cm³ two-stroke single, 3.4 N·m, 1.8 kW | 4 |
 | `truck` | Camion del marmo | 7.6 × 2.45 | 26,000 kg | rear tandem | 12,880 cm³ turbodiesel six, 2100 N·m, 302 kW | 12, limiter 90 km/h |
 | `carabinieri` | Alfa Romeo Giulia dei Carabinieri | 4.6 × 1.85 | 1580 kg | rear, ABS, traction control | 1995 cm³ turbo petrol four, 330 N·m, 147 kW | 8 |
+| `cinquecento` | Fiat 500 | 3.55 × 1.63 | 940 kg | front, ABS | 1242 cm³ petrol four, 102 N·m, 51 kW | 5 |
+| `punto` | Fiat Grande Punto | 4.03 × 1.69 | 1090 kg | front, ABS | 1242 cm³ petrol four, 102 N·m, 48 kW | 5 |
+| `duster` | Dacia Duster | 4.34 × 1.8 | 1280 kg | front, ABS, traction control | 1461 cm³ turbodiesel four, 260 N·m, 80 kW | 6 |
+| `tipo` | Fiat Tipo SW | 4.57 × 1.79 | 1465 kg | front, ABS, traction control | 1598 cm³ turbodiesel four, 320 N·m, 88 kW | 6 |
 
 What follows from them, measured on flat ground with `advance` (the physics tests in
 `src/sim/__tests__/physics.test.ts`; published figures in brackets):
@@ -278,6 +286,15 @@ What follows from them, measured on flat ground with `advance` (the physics test
 | `ape` | 0–30 km/h in 17 s | 41 km/h (37–45) | 9.6 m from 40 km/h, wheels locked | lifts a rear wheel past ≈ 0.4 g | 0.55 g static: a handbrake turn at its top speed |
 | `truck` | 0–50 km/h in 15.1 s | 90 km/h (limiter) | 56.9 m from 90 km/h, ABS | ≈ 0.5 g | 0.63 g static: full lock from 16 m/s (58 km/h) |
 | `carabinieri` | 6.5 s (6.6) | 242 km/h (235) | 39.4 m, ABS | ≈ 1.0 g | never on the flat (static 1.65 g) |
+| `cinquecento` | 12.5 s (12.9) | 166 km/h (160) | 39.9 m, ABS (37.4) | 0.91–1.06 g | never on the flat (static 1.33 g) |
+| `punto` | 14.0 s (14.5) | 164 km/h (155) | 41.6 m, ABS (40.5) | 0.90–0.92 g | never on the flat (static 1.41 g) |
+| `duster` | 10.8 s (11.8) | 171 km/h (171) | 40.1 m, ABS (37.1) | 0.83–1.06 g | never on the flat (static 1.30 g) |
+| `tipo` | 9.7 s (10.1) | 198 km/h (200) | 39.8 m, ABS (38.8) | 0.91–0.97 g | never on the flat (static 1.43 g) |
+
+The physics tests hold each civilian car's 0–100 km/h, top speed and stop within 10% of its
+published ones, and every car at full lock from 8 to 26 m/s on its wheels at 0.6–1.1 g. The
+Duster's centre of mass is not published: it sits 0.6 m up, as low as keeps it on its wheels there
+(at 0.62 m it rolls at 18 m/s).
 
 On gravel a Panda stops from 100 km/h in 68.4 m and on grass in 84.9 m; full throttle from rest
 spins its front wheels on gravel but not on asphalt, and after 10 s up a 15% grade it does 16 m/s
@@ -289,8 +306,10 @@ and the car at 0.01 m/s, where on Balanced (traction control, half the loss) it 
 stops from 100 km/h on sand in 70.2 m, 43.4 m on Balanced (`tyres.test.ts`). On a fully wet road
 it stops from 100 km/h in 56.1 m and on packed snow in 128 m. The Ape climbs 15% at 2.6 m/s.
 Adding a model to
-`VEHICLE_MODELS` fails to compile until it has data here, a durability ([Damage](#damage)), a mesh
-and an engine for its smoke and fire in `src/render/actors.ts`, and a trim in the audio.
+`VEHICLE_MODELS` fails to compile until it has data here, a rig (`RIGS` in `src/sim/chassis.ts`), a
+durability ([Damage](#damage)), a mesh and an engine for its smoke and fire in
+`src/render/actors.ts`, its tread (`src/render/marks.ts`), and in the audio its trim, knock and
+exhaust voicing, its level, horn, doors, starter and crash body.
 
 The camera zooms out with speed (6 texels/m in a car, 5 above 16 m/s). The HUD speedometer shows
 km/h.
@@ -520,7 +539,11 @@ crash (the handling does not change what a crash costs):
 | Model | Durability | 30 km/h | 50 | 70 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|---|---|
 | `ape` | 26 m/s (94 km/h) | 0.11 | 0.32 | 0.60 medium | 0.93 severe | destroyed | | |
+| `cinquecento` | 38 m/s (137 km/h) | 0.06 | 0.17 | 0.32 | 0.50 medium | 0.70 medium | 0.92 severe | destroyed |
 | `panda` | 40 m/s (144 km/h) | 0.05 | 0.16 | 0.30 | 0.46 medium | 0.64 medium | 0.84 severe | destroyed |
+| `punto` | 42 m/s (151 km/h) | 0.05 | 0.15 | 0.27 | 0.42 medium | 0.59 medium | 0.78 severe | 0.99 severe |
+| `duster` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
+| `tipo` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
 | `carabinieri` | 46 m/s (166 km/h) | 0.04 | 0.13 | 0.24 | 0.37 | 0.51 medium | 0.67 medium | 0.85 severe |
 | `truck` | 60 m/s (216 km/h) | 0.03 | 0.08 | 0.15 | 0.24 | 0.34 | 0.45 medium | 0.56 medium |
 
@@ -542,8 +565,8 @@ by 1–4 s, except the Ape at 0.85, which reaches 30 km/h in 61–107 s:
 
 The Giulia's climb is held by its grip on the steepest grades (60% is as far as was tried), and the
 laden truck's by its tyres at about 15% whatever the damage. Traffic hardly wears itself out: with
-the player standing 3 minutes at the start while traffic fills the roads (seed 1, in Node), 8 of
-the 45 vehicles on the map in that time (23 at once) took any damage, at most 0.041.
+the player standing 3 minutes at the start while traffic fills the roads (seed 1, in Node), 10 of
+the 44 traffic vehicles on the map in that time (24 at once) took any damage, at most 0.065.
 
 ### Explosions
 
@@ -1102,10 +1125,22 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
   | tractor | 0 | 2% | 6% | 0 | 07:00–19:00 on working days and Saturdays, only on a farm edge |
 
   What a kind gives up out of its hours goes to cars. The van, the bus and the tractor have no
-  model yet, and no edge is a farm edge yet, so they draw a car: today a car is a Panda, an ape an
-  Ape and a truck the marble truck (each model's `kind` in `src/sim/vehicles.ts`). A model that does
-  not fit the edge falls back to a Panda, then
-  an Ape, the Ape only in its hours: a lane only an Ape fits stays empty at night.
+  model yet, and no edge is a farm edge yet, so they draw a car: a car is drawn by the car shares
+  (`CAR_SHARES`), an ape is an Ape and a truck the marble truck (each model's `kind` in
+  `src/sim/vehicles.ts`). A model that does not fit the edge falls back to a car drawn by the
+  shares of the cars that fit it, then an Ape, the Ape only in its hours: a lane only an Ape fits
+  stays empty at night.
+
+  | Car | Share | Lane class |
+  |---|---|---|
+  | Fiat Panda | 35% | `panda` |
+  | Fiat Grande Punto | 20% | `giulia` |
+  | Fiat 500 | 15% | `panda` |
+  | Dacia Duster | 15% | `giulia` |
+  | Fiat Tipo SW | 15% | `giulia` |
+
+  On an edge the Giulia class does not fit (the build fits each class's lanes to its model's
+  footprint, [ADR 0007](adr/0007-lanes-per-lane-class.md)) a car is a Panda or a 500, 70:30.
 - **The truck ban** mirrors the ministry's yearly decree for goods vehicles over 7.5 t, simplified:
   no marble truck on holidays from 09:00 to 22:00, from 07:00 on June–September Sundays, on every
   road (the map has no town boundary). The decree's summer Fridays and Saturdays are left out.
@@ -1139,14 +1174,23 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
   anew: Campiglione's held 7 cars before Fosdinovo's part, when its Via Provinciale (way
   175092604) began at lucido's west edge, x −2900; it now begins by Colla, at (−4985, 2559), and
   the build lays a road's kerbside candidates every 3 m from its start, so its spots moved.
-- **The models**: about 80% Pandas and 20% Apes, the Ape only where it stands level. On a
-  primary, secondary or tertiary road's spot where a truck fits, a roll under 10% makes a marble
-  truck instead: 28 of the 824 cars Lunigiana's spots hold for seed 1 (14–28 of 824–890 over
-  seeds 1, 2, 3, 7 and 11; 11–23 of 588–643 before Fosdinovo's part, 2–7 of 162–196 on lucido
-  alone), where the game that parked over the whole map held at most two.
+- **The models**: about 20% Apes, the Ape only where it stands level, and the rest cars drawn by the
+  car shares ([Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)) among those
+  whose lane class stands level on the spot: the Grande Punto, the Duster and the Tipo SW park only
+  where the Giulia's class does, and elsewhere the Panda and the 500 share their draw. For seed 1
+  the dice give Lunigiana's spots 5,707 cars: 1,113 Apes, 163 trucks, 1,520 Pandas, 922 Grande
+  Puntos, 641 500s, 686 Dusters and 662 Tipo SWs (34, 21, 14, 15 and 15% of the cars, the shares 35,
+  20, 15, 15 and 15). A level bit is its class model's, so on a bank's edge a model's own wheels can
+  tilt it past the limit where its class's model stands level: there a Panda parks in its place
+  (`standing` in `src/sim/population/parked.ts`), on 16 of the 4,431 cars' spots for seed 1 (8 500s,
+  5 Tipo SWs, 2 Dusters and a Grande Punto). On a primary, secondary or tertiary road's spot where a
+  truck fits, a roll under 10% makes a marble truck instead: the 163 above (28 of 824 when the map
+  ended at Fosdinovo's part, 14–28 of 824–890 over seeds 1, 2, 3, 7 and 11 then; 2–7 of 162–196 on
+  lucido alone), where the game that parked over the whole map held at most two.
 - **Coming**: a spot 90–300 m from the player (`PARKING.fill`, out of view) that should hold a car
   and has none gets it, unless a vehicle's body, or a person or an animal within 1 m (`ROOM`), is in
-  the way: it is tried again every 0.5 s.
+  the way of the car that parks there, a Panda in another model's place measured as the Panda
+  (`asParked`): it is tried again every 0.5 s.
 - **Going**: a car still as it was parked goes once the player is more than 400 m away
   (`PARKING.despawn`), and its spot fills again when the player comes back. Still as it was parked
   means never entered, undamaged, and within 0.5 m and 0.1 rad of its spot. Getting into a car takes
@@ -1291,8 +1335,13 @@ within the count; nobody in view goes, nor a party with anyone in view, as with 
 - The leader stands on a verge at a random point along the edge, never inside a building (where a
   verge runs into houses that crowd the road) and clear of walk walls and the water's edge; 4
   spots are tried a party.
-- Each follower stands at its place beside the leader, or at the mirror place where that is taken;
-  with room for neither it stays home, so a kid never comes out alone.
+- Each follower stands at its place beside the leader, or at the mirror place where that is taken
+  or off the leader's level (its footing more than 0.5 m from the leader's, `SAME_LEVEL`: past the
+  edge of a bridge's deck, over the ground under it); with room for neither it stays home, so a kid
+  never comes out alone. A leader on a deck or in a tunnel stands on its floor (the level its way
+  gives, `firstFooting`), and so does a dog on its lead: a dog once came out on the stream's bank
+  under Via Borgo Lucido's bridge in Gragnola, beside its walker on the deck, and was left behind
+  there by the deck's end wall (`population.long-test.ts`).
 
 ### Parties
 
@@ -1312,8 +1361,9 @@ suggests.
 
 - A party comes out on a spot out of the houses, clear of walls and off the railway's track at
   grade (3 m or more off a line's centreline, `offTrack`, as the animals: before it, a walker and
-  their dog came out on the track where a path crosses Monzone's line); a follower with no such
-  spot at its place, or its mirror, stays home.
+  their dog came out on the track where a path crosses Monzone's line, and a street over a level
+  crossing a party on the box, its dog 0.98 m off the centreline); a follower with no such spot at
+  its place, or its mirror, stays home.
 - A family is of one origin: its kids take the leader's, and its natural hair or one shade fairer
   (40 % of the time, `FAIRER`, estimate; red stays red). A kid whose grown-up has greyed or dyed
   hair draws from the kids' colours. A partner shares the leader's origin 90 % of the time
@@ -1371,6 +1421,9 @@ that near in the time (2026-12-12).
   fine morning, and nobody takes shelter from the rain.
 - The hour changes how many are out, not who or what they do: the few out at 03:00 walk and chat
   as by day, and the morning fills a village 3 parties a half second, out of view.
+- No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a
+  walker fleeing along it can step off its side onto the stream's bank 5 m down, and a follower
+  with it; on seed 1's fill a dog walker and its dog end up there apart, each on its own level.
 
 ## Animals
 
@@ -2327,7 +2380,8 @@ speed along the contact.
 |---|---|
 | `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED` |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
-| `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension; `CAR_COLORS` |
+| `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
+| `src/sim/spawning.ts` | `PAINTS`, the paints and their shares (Italy's used cars: grey, white and black lead) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
 | `src/sim/tyres.ts` | `GRIP` per surface, wet (`WET`) and packed snow (`SNOW`), the slip curve, ABS and traction-control shares, load sensitivity, the static-friction speed |
@@ -2337,6 +2391,7 @@ speed along the contact.
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
 | `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
+| `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car or van draws, parked ones included) |
 | `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `FARM_HOURS` (cows and pigs out) |
 | `src/sim/population/density.ts` | residents per home (`HOMES`, `STOREY`, `GROSS_PER_RESIDENT`, `LIVED_IN`), the streets people come out on and walk (`EDGE_REACH`, `PEOPLED`) |
 | `src/sim/population/looks.ts` | `FEMALE`, `ELDERS`, `DARKER`, skins, hair and `FAIRER`, hairdos, outfits, clothes, `HEIGHT` |

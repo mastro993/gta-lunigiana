@@ -1,8 +1,9 @@
 /**
  * Horns, the Carabinieri siren and the truck's reversing beeper (synthesis.md §5).
  *
- * - Horns: per model, a single electromagnetic horn (Panda 420 Hz, Ape 610 Hz "meep") or a pair
- *   (Giulia 410 + 500 Hz, the truck's air horn 150 + 185 Hz with a slow attack as the air builds),
+ * - Horns: per model, a single electromagnetic horn (Panda 420 Hz, 500 500 Hz, Ape 610 Hz "meep")
+ *   or a pair (Punto 350 + 440 Hz, Duster 300 + 380, Tipo 450 + 560, Giulia 410 + 500 Hz, the
+ *   truck's air horn 150 + 185 Hz with a slow attack as the air builds),
  *   voiced by a peaking filter; the pitch climbs out of a small droop at every press.
  * - Siren: the Italian police and Carabinieri bitonale, 466 Hz and 622 Hz for 750 ms each
  *   (D.M. 20/03/1979), switched with no JavaScript: a square LFO, shaped to exactly those two
@@ -72,6 +73,54 @@ const HORNS = {
     droop: 0.94,
     jitter: 0,
     gain: 0.1,
+  },
+  // A single high disc horn, thinner and brighter than the Panda's.
+  cinquecento: {
+    tones: [500],
+    wave: "sawtooth",
+    peak: [3000, 1.4],
+    highpass: 320,
+    attack: 0.008,
+    release: 0.035,
+    droop: 0.97,
+    jitter: 0,
+    gain: 0.221,
+  },
+  // A low pair, a major third apart.
+  punto: {
+    tones: [350, 440],
+    wave: "sawtooth",
+    peak: [2000, 1.2],
+    highpass: 220,
+    attack: 0.01,
+    release: 0.04,
+    droop: 0.97,
+    jitter: 0,
+    gain: 0.112,
+  },
+  // The lowest car pair, voiced darker: a bigger car's.
+  duster: {
+    tones: [300, 380],
+    wave: "sawtooth",
+    peak: [1500, 1],
+    highpass: 180,
+    attack: 0.012,
+    release: 0.05,
+    droop: 0.96,
+    jitter: 0,
+    gain: 0.105,
+  },
+  // A high pair, over the Giulia's.
+  tipo: {
+    tones: [450, 560],
+    wave: "sawtooth",
+    peak: [2600, 1.2],
+    highpass: 280,
+    attack: 0.01,
+    release: 0.04,
+    droop: 0.98,
+    jitter: 0,
+    gain: 0.112,
   },
   carabinieri: {
     tones: [410, 500],
