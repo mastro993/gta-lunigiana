@@ -40,6 +40,7 @@ export const TREAD = {
   punto: 0.18,
   duster: 0.22,
   tipo: 0.21,
+  van: 0.22,
   carabinieri: 0.22,
 } as const satisfies Record<VehicleModel, number>
 
