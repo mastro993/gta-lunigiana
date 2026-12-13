@@ -278,7 +278,7 @@ test("wallsNear and treesIn answer exactly as one broad phase over the whole map
       )
     const ids: Array<number> = [],
       want: Array<number> = []
-    treesIn(...box, (_x, _y, _scale, id) => ids.push(id))
+    treesIn(...box, (_x, _y, _size, id) => ids.push(id))
     treeGrid(...box, (i) => want.push(treeIds[i]!))
     assert.deepEqual(ids, want, `trees ${box.join(",")}`)
   }
