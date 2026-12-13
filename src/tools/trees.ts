@@ -10,9 +10,21 @@
 // window at a time (in the build, each of the region's 2 km tiles), reading the canopy and the land
 // cover over the window and MARGIN round it. Every test reads a tree's point rounded to the metre,
 // which the map stores: a tree belongs to the window holding that point, so two lattice points that
-// round onto one spot meet in one window, which keeps the first.
+// round onto one spot meet in one window, which keeps the first. Each tree is then as tall as the
+// canopy's highest within TOP_REACH of it (TALLEST_TREE at most), and its crown as wide as the canopy round it, never
+// wider than half the way to the next tree: the scatter places the trees out to SIZE_REACH round
+// the window, so a tree by the window's edge sees its neighbours past it.
 import type { Area } from "../sim/map/index.ts"
-import { AREA_KINDS, isWaterArea, isWood, OLIVE_TREES, TILE } from "../sim/map/kinds.ts"
+import {
+  AREA_KINDS,
+  CROWN_RADII,
+  isWaterArea,
+  isWood,
+  OLIVE_TREES,
+  TALLEST_TREE,
+  TILE,
+  treeSize,
+} from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
 import { type CanopySource, NO_CANOPY, PIXEL, steps } from "./canopy.ts"
 import type { BuildingF, RailF, RoadF, WaterF } from "./features.ts"
@@ -44,6 +56,26 @@ export const RIVAL = 6
  * lattice trees (NEAR), a pixel for its 3 × 3, and the metre a lattice point moves when rounded.
  */
 const MARGIN = RIVAL + NEAR + PIXEL + 1
+/** How far from its point a tree's top is looked for, m: the canopy's highest within it is its height. */
+const TOP_REACH = 2
+/**
+ * How far round its window the scatter places trees, m: a tree's crown is at most half the way to
+ * its nearest, and never wider than `CROWN_RADII.most`, so no tree farther than twice that counts.
+ */
+const SIZE_REACH = 2 * CROWN_RADII.most
+/** How far apart a crown's radius is sampled along each ray, m: half a pixel, so it is found to a quarter. */
+const RAY_STEP = PIXEL / 2
+/** The eight ways a crown's radius is measured along: the axes and the diagonals, unit vectors. */
+const RAYS = [
+  [1, 0],
+  [Math.SQRT1_2, Math.SQRT1_2],
+  [0, 1],
+  [-Math.SQRT1_2, Math.SQRT1_2],
+  [-1, 0],
+  [-Math.SQRT1_2, -Math.SQRT1_2],
+  [0, -1],
+  [Math.SQRT1_2, -Math.SQRT1_2],
+] as const
 /** One treetop's tree per TREETOP_CELL m cell from the anchor (its id): tile seams fall on cell edges. */
 const TREETOP_CELL = 4
 /** Lattice cells numbered each way from the anchor: 8192, 57.9 km. */
@@ -164,6 +196,23 @@ const pointBuckets = (x0: number, y0: number, cols: number, rows: number, cell: 
           }
       return false
     },
+    /** The distance from point `n`, (x, y), to the nearest other point within `r` m of it (`Infinity`: none), within the box less `r`. */
+    nearest: (x: number, y: number, r: number, n: number): number => {
+      const i0 = Math.floor((x - r - x0) / cell),
+        i1 = Math.floor((x + r - x0) / cell),
+        j0 = Math.floor((y - r - y0) / cell),
+        j1 = Math.floor((y + r - y0) / cell)
+      let least = Infinity
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++)
+          for (let m = head[j * cols + i]!; m >= 0; m = next[m]!) {
+            const dx = xs[m]! - x,
+              dy = ys[m]! - y,
+              d2 = dx * dx + dy * dy
+            if (m !== n && d2 <= r * r && d2 < least) least = d2
+          }
+      return Math.sqrt(least)
+    },
   }
 }
 
@@ -177,8 +226,11 @@ const pointBuckets = (x0: number, y0: number, cols: number, rows: number, cell: 
  * pixel of the pinned canopy, TREE_MIN or more, where a tree may stand, that none of its eight
  * neighbours tops (a tie goes to the pixel first in id order, south to north, then west to east); a
  * candidate is a treetop with no lattice tree within NEAR m, and it gets a tree, at its pixel's
- * centre, where no higher candidate lies within RIVAL m (as high: the one first in id order). Any
- * cut of the ground into windows gives the same trees with the same ids.
+ * centre, where no higher candidate lies within RIVAL m (as high: the one first in id order). Each
+ * is as tall as the canopy's highest within TOP_REACH of it (TALLEST_TREE at most), and its crown's radius the rays' mean
+ * of where the canopy falls under half that height (`crownAt`), at most half the way to its
+ * nearest tree, CROWN_RADII.least to most. Any cut of the ground into windows gives the same trees
+ * with the same ids and sizes.
  */
 export const treeScatter = (
   features: TreeFeatures,
@@ -218,8 +270,15 @@ export const treeScatter = (
       k.buildings.map((b) => boxed([b.outer, ...(b.holes ?? [])], 0)),
     ),
     bareAreas = features.areas.filter((a) => isBare(a.kind)).map((a) => boxed(a.rings, 0))
-  return ([x0, y0, x1, y1]) => {
-    // The pixels of the window and MARGIN round it, on the anchor's 2 m lattice.
+  return (window) => {
+    // The trees are placed out to SIZE_REACH round the window, and the pixels read out to MARGIN
+    // round that, on the anchor's 2 m lattice.
+    const [x0, y0, x1, y1] = [
+      window[0] - SIZE_REACH,
+      window[1] - SIZE_REACH,
+      window[2] + SIZE_REACH,
+      window[3] + SIZE_REACH,
+    ]
     const c0 = Math.floor((x0 - MARGIN - ax) / PIXEL),
       r0 = Math.floor((y0 - MARGIN - ay) / PIXEL)
     const block = {
@@ -280,7 +339,8 @@ export const treeScatter = (
       taken[bit >> 3]! |= 1 << (bit & 7)
       return true
     }
-    const trees: Array<number> = [],
+    // Each placed tree's (x, y), and its id.
+    const points: Array<number> = [],
       ids: Array<number> = []
     // The lattice's trees out to RIVAL + NEAR round the window, which the candidates there count;
     // those in it go out in rows south to north, each west to east: id order, the first of two on a
@@ -308,7 +368,7 @@ export const treeScatter = (
         if (!woody(k) || !may(tx, ty, k)) continue
         lattice.add(tx, ty)
         if (mine(tx, ty) && take(tx, ty)) {
-          trees.push(tx, ty, dm(0.8 + 0.5 * hash01(gi, gj, 3)))
+          points.push(tx, ty)
           ids.push(latticeId(gi, gj))
         }
       }
@@ -341,7 +401,7 @@ export const treeScatter = (
         at.push(k)
       }
     // Each candidate in the window whose rivals within RIVAL are all lower, or as high and later.
-    const tops: Array<readonly [number, number, number, number]> = []
+    const tops: Array<readonly [number, number, number]> = []
     at.forEach((k, n) => {
       const c = k % cols,
         r = (k - c) / cols,
@@ -356,10 +416,10 @@ export const treeScatter = (
       if (beaten || !take(px, py)) return
       const ci = Math.floor((px - ax) / TREETOP_CELL),
         cj = Math.floor((py - ay) / TREETOP_CELL)
-      tops.push([treetopId(ci, cj), px, py, dm(0.8 + 0.5 * hash01(ci, cj, 7))])
+      tops.push([treetopId(ci, cj), px, py])
     })
-    for (const [id, px, py, scale] of tops.sort((a, b) => a[0] - b[0])) {
-      trees.push(px, py, scale)
+    for (const [id, px, py] of tops.sort((a, b) => a[0] - b[0])) {
+      points.push(px, py)
       ids.push(id)
     }
     // Then the olives, in id order, each in a grove the land cover draws, where no tree stands. The
@@ -381,20 +441,65 @@ export const treeScatter = (
           may(tx, ty, k) &&
           take(tx, ty)
         ) {
-          trees.push(tx, ty, dm(0.8 + 0.5 * hash01(gi, gj, 23)))
+          points.push(tx, ty)
           ids.push(oliveId(gi, gj))
         }
       }
-    return { trees: Int32Array.from(trees), ids: Int32Array.from(ids) }
+    // Each tree of the window sized by the canopy round it and the trees round it.
+    const placed = buckets()
+    for (let n = 0; n < ids.length; n++) placed.add(points[2 * n]!, points[2 * n + 1]!)
+    /** The canopy's highest within TOP_REACH of (x, y), in its half-metre steps: the pixels whose centres lie within it. */
+    const highest = (x: number, y: number) => {
+      let top = 0
+      for (let r = Math.floor((y - TOP_REACH - ey0) / PIXEL); ey0 + r * PIXEL <= y + TOP_REACH; r++)
+        for (
+          let c = Math.floor((x - TOP_REACH - ex0) / PIXEL);
+          ex0 + c * PIXEL <= x + TOP_REACH;
+          c++
+        ) {
+          const dx = ex0 + c * PIXEL + PIXEL / 2 - x,
+            dy = ey0 + r * PIXEL + PIXEL / 2 - y
+          if (dx * dx + dy * dy <= TOP_REACH * TOP_REACH) top = Math.max(top, height[r * cols + c]!)
+        }
+      return top
+    }
+    /**
+     * The crown's radius of the tree `n` at (x, y), `top` steps tall, m: along each ray, RAY_STEP
+     * apart, half a step short of the first canopy under half its height (all the way out, none),
+     * the rays' mean; at most half the way to its nearest tree; CROWN_RADII.least to most.
+     */
+    const crownAt = (x: number, y: number, top: number, n: number) => {
+      let sum = 0
+      for (const [ux, uy] of RAYS) {
+        let edge = CROWN_RADII.most
+        for (let d = RAY_STEP; d <= CROWN_RADII.most; d += RAY_STEP)
+          if (2 * height[pixel(x + d * ux, y + d * uy)]! < top) {
+            edge = d - RAY_STEP / 2
+            break
+          }
+        sum += edge
+      }
+      const crown = Math.min(sum / RAYS.length, placed.nearest(x, y, SIZE_REACH, n) / 2)
+      return Math.min(CROWN_RADII.most, Math.max(CROWN_RADII.least, crown))
+    }
+    const out: Array<number> = [],
+      kept: Array<number> = []
+    ids.forEach((id, n) => {
+      const x = points[2 * n]!,
+        y = points[2 * n + 1]!
+      if (x < window[0] || x >= window[2] || y < window[1] || y >= window[3]) return
+      const top = Math.min(highest(x, y), steps(TALLEST_TREE))
+      out.push(x, y, treeSize({ height: top / 2, crown: crownAt(x, y, top, n) }))
+      kept.push(id)
+    })
+    return { trees: Int32Array.from(out), ids: Int32Array.from(kept) }
   }
 }
 
-/** A tree's scale in whole decimetres: read as `/ 10`, the scale rounded to 0.1 (`r1`), bit for bit. */
-const dm = (scale: number) => Math.round(scale * 10)
-
 /**
- * Trees as flat (x, y, scale) triples, x and y whole metres and the scale whole decimetres (`dm`),
- * and each one's id (its look's seed), ascending. In 32-bit integers: Lunigiana's 8.9 million trees
+ * Trees as flat (x, y, size) triples, x and y whole metres and the size as `treeSize`
+ * (src/sim/map/kinds.ts) packs its height and crown, and each one's id (its look's seed),
+ * ascending. In 32-bit integers: Lunigiana's 8.9 million trees
  * took 214 MB as `Float64Array`, twice over while the tiles' scatters were merged.
  */
 export interface TreeList {

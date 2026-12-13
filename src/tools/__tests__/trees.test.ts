@@ -1,7 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { OLIVE_TREES, TILE } from "../../sim/map/kinds.ts"
+import {
+  CROWN_RADII,
+  crownOf,
+  heightOf,
+  OLIVE_TREES,
+  TALLEST_TREE,
+  TILE,
+} from "../../sim/map/kinds.ts"
 import { type CanopySource, NO_CANOPY, noCanopy, steps } from "../canopy.ts"
 import type { BuildingF, RoadF, WaterF } from "../features.ts"
 import { hash01 } from "../geometry.ts"
@@ -554,5 +561,86 @@ test("scatterTrees scatters each of the region's tiles and none other", () => {
     const { i, j } = tiles[n]!
     assert.deepEqual(part, treeScatter(only(), LUCIDO, canopy)(tileBox(i, j)))
     assert.ok(part.ids.length > 70_000)
+  })
+})
+
+test("each tree is as tall as the canopy's highest within 2 m of it, to its half-metre steps", () => {
+  // A rough canopy, 3–30 m from pixel to pixel.
+  const rough = (x: number, y: number) => 3 + 27 * hash01(x, y, 99)
+  const { trees, ids } = treeScatter(only(), LUCIDO, pinned(rough))([1000, 1000, 1100, 1100])
+  assert.ok(ids.length > 150, `${ids.length} trees`)
+  ids.forEach((_, k) => {
+    const x = trees[3 * k]!,
+      y = trees[3 * k + 1]!
+    let top = 0
+    // the pixel centres (odd metres on lucido's anchor) within 2 m
+    for (let cy = 2 * Math.floor((y - 3) / 2) + 1; cy <= y + 2; cy += 2)
+      for (let cx = 2 * Math.floor((x - 3) / 2) + 1; cx <= x + 2; cx += 2)
+        if ((cx - x) ** 2 + (cy - y) ** 2 <= 4) top = Math.max(top, steps(rough(cx, cy)) / 2)
+    assert.equal(heightOf(trees[3 * k + 2]!), top, `tree ${ids[k]} at ${x}, ${y}`)
+  })
+})
+
+test("no tree stands taller than TALLEST_TREE, however high the canopy reads", () => {
+  const spike = treeScatter(only(), LUCIDO, crowns([[1001, 1001, 120]]))([900, 900, 1100, 1100])
+  assert.equal(spike.ids.length, 1)
+  assert.equal(heightOf(spike.trees[2]!), TALLEST_TREE)
+})
+
+test("a crown is as wide as the canopy round it: a lone 2 m crown's is the narrowest, a dome's where it falls under half its height", () => {
+  const lone = treeScatter(only(), LUCIDO, crowns([[1001, 1001, 20]]))([900, 900, 1100, 1100])
+  assert.deepEqual(Array.from(lone.trees), [1001, 1001, lone.trees[2]!])
+  assert.equal(heightOf(lone.trees[2]!), 20)
+  assert.equal(crownOf(lone.trees[2]!), CROWN_RADII.least)
+  // A dome 20 m tall at a lattice tree with no other lattice point within 8 m, falling 3 m a metre:
+  // under half its height from 3.3 m out, as near as its 2 m pixels tell.
+  let at: readonly [number, number] | undefined
+  for (let gi = 280; at === undefined; gi++) {
+    const [x, y] = latticePoint(gi, 1000).map(Math.round) as [number, number]
+    let alone = true
+    for (let j = 999; j <= 1001; j++)
+      for (let i = gi - 1; i <= gi + 1; i++)
+        if (
+          (i !== gi || j !== 1000) &&
+          Math.hypot(...latticePoint(i, j).map((v, c) => v - [x, y][c]!)) < 8
+        )
+          alone = false
+    if (alone) at = [x, y]
+  }
+  const [x, y] = at
+  const dome = treeScatter(
+    only(),
+    LUCIDO,
+    pinned((px, py) => Math.max(0, 20 - 3 * Math.hypot(px - x, py - y))),
+  )([x - 50, y - 50, x + 50, y + 50])
+  const k = Array.from(dome.ids).findIndex(
+    (_, n) => dome.trees[3 * n] === x && dome.trees[3 * n + 1] === y,
+  )
+  assert.ok(k >= 0 && dome.ids.length === 1, `${dome.ids.length} trees`)
+  assert.ok(
+    Math.abs(crownOf(dome.trees[3 * k + 2]!) - 3.3) <= 0.75,
+    `${crownOf(dome.trees[3 * k + 2]!)} m`,
+  )
+})
+
+test("on the flat canopy each crown is half the way to its nearest tree, 1.5–8 m, and each tree 12 m tall", () => {
+  const wood = only({ kind: "forest", rings: [ring([0, 0, 400, 400])] })
+  const window: Rect = [100, 100, 300, 300],
+    { trees, ids } = treeScatter(wood, LUCIDO, noCanopy)(window),
+    around = treeScatter(wood, LUCIDO, noCanopy)([80, 80, 320, 320])
+  assert.ok(ids.length > 500, `${ids.length} trees`)
+  ids.forEach((id, k) => {
+    const x = trees[3 * k]!,
+      y = trees[3 * k + 1]!
+    let nearest = Infinity
+    for (let n = 0; n < around.ids.length; n++)
+      if (around.ids[n] !== id)
+        nearest = Math.min(
+          nearest,
+          Math.hypot(around.trees[3 * n]! - x, around.trees[3 * n + 1]! - y),
+        )
+    const half = Math.min(CROWN_RADII.most, Math.max(CROWN_RADII.least, nearest / 2))
+    assert.equal(heightOf(trees[3 * k + 2]!), 12, `tree ${id}`)
+    assert.equal(crownOf(trees[3 * k + 2]!), Math.round(half * 10) / 10, `tree ${id}`)
   })
 })
