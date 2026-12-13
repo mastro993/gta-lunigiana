@@ -27,9 +27,10 @@
  *
  * @module traffic-models
  */
+import type { WheelSpec } from "./vehicles.ts"
 
 /** A wheel at (x, y) from the centre of mass, m (x forward, y left). */
-export const wheel = (x: number, y: number, steered: boolean, driven: boolean) => ({
+export const wheel = (x: number, y: number, steered: boolean, driven: boolean): WheelSpec => ({
   x,
   y,
   steered,
