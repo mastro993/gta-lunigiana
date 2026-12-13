@@ -1331,7 +1331,11 @@ broadleaf or beech and an oak holding its dead leaves, as the season the game st
 `crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)); the buried, water,
 glow and tree meshes exist only where the chunk has some. Each tree is its kind's shape stretched to
 its size: up, so its top stands its height over the ground, and across, so its crown reaches its
-radius (`stretchOf` in `src/render/trees.ts`). A 192 m apron of extra chunks continues
+radius (`stretchOf` in `src/render/trees.ts`). Its crown stretches up with its trunk, so a tall
+tree with a narrow crown, a closed wood's in a gorge or on a slope, is drawn as a spindle: a 25 m
+broadleaf with a 3.5 m crown gets a crown about 19 m tall on about 6 m of trunk. Issue #147's
+models replace the whole-shape stretch: each crown keeps its shape, and the trunk takes the rest of
+the height. A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear

@@ -293,7 +293,9 @@ const TOP = byKind((kind) => {
 /**
  * How much a tree of `kind` and size `size` (`treeSize`) is stretched from its kind's unit shape
  * across, its crown's radius over the kind's, so its crown reaches its own; and up, so its top
- * stands its height over the ground, SINK under its trunk's base.
+ * stands its height over the ground, SINK under its trunk's base. The crown stretches up with the
+ * trunk, so a tall, narrow-crowned tree is a spindle until issue #147's models give the trunk the
+ * rest of the height (docs/architecture.md).
  */
 const stretchOf = (kind: TreeKind, size: number) => ({
   across: crownOf(size) / CROWN[kind].radius,
