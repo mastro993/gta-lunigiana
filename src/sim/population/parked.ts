@@ -15,13 +15,13 @@ import { staticGrid } from "../collide.ts"
 import { mix } from "../hash.ts"
 import { ANCHOR, MAP, type ParkedSpot, type Rest } from "../map/index.ts"
 import { standsLevel } from "../map/parked-spots.ts"
-import { restOn } from "../parking.ts"
+import { clearsOn, restOn } from "../parking.ts"
 import { roadOf, trafficIndex } from "../route.ts"
 import { type DamageValue, Game, Parked, type PoseValue } from "../schema.ts"
 import { parkedCar, randomColor } from "../spawning.ts"
 import { LANE_CLASS_SPECS, VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { VIEW_REACH } from "../view.ts"
-import { drawCar } from "./traffic-demand.ts"
+import { drawCar, settingOf } from "./traffic-demand.ts"
 
 /**
  * At most this many vehicles that are not traffic stand at once, the Carabinieri's, the stolen and the wrecked included: what a
@@ -42,10 +42,12 @@ const LUNIGIANA = 198 / 733
 const SHARE: Readonly<Record<string, number>> = { monzone: LUNIGIANA, cesena: 198 / 1223 }
 const share = SHARE[MAP.name] ?? LUNIGIANA
 /**
- * A spot's car is a marble truck when its roll is under this, on a primary, secondary or tertiary road's spot where a truck fits; an Ape when it is at
- * least `APE`, where an Ape stands level; else a car drawn by the car shares among those that stand level there (`drawCar`).
+ * A spot's car is a marble truck when its roll is under this, on a primary, secondary or tertiary road's spot where a truck fits; a
+ * van when it is at least `VAN` and under `APE`, on a town's or a village's spot where a van fits (`vanFits`); an Ape when it is at least `APE`,
+ * where an Ape stands level; else a car drawn by the car shares among those that stand level there (`drawCar`).
  */
 const TRUCK = 0.1
+const VAN = 0.7
 const APE = 0.8
 /** A parked car still stands as it was parked within this of its spot: m, and rad of heading. */
 const ON_SPOT = { off: 0.5, turned: 0.1 } as const
@@ -58,6 +60,21 @@ const level = (model: VehicleModel, spot: ParkedSpot): boolean =>
 /** The kerbs a marble truck parks by: the main roads with parked spots (spawns.ts parks none by a motorway or trunk road). */
 const TRUCK_KERBS: ReadonlySet<string> = new Set(["primary", "secondary", "tertiary"])
 const onMainRoad = (s: Vec2.Vec2) => TRUCK_KERBS.has(roadOf(trafficIndex.nearest(s.x, s.y)).cls)
+/**
+ * Whether a van parks on `spot`: on a town's or a village's street (its nearest traffic edge's setting, by the residents along
+ * it), standing level and clear of the walls, which it is longer than the spot's box to reach (`clearsOn`, worked out here as its
+ * rest is). Reads the tiles round the spot.
+ */
+const vanFits = (spot: ParkedSpot) => {
+  if (!level("van", spot)) return false
+  const setting = settingOf(trafficIndex.nearest(spot.x, spot.y)),
+    rest = restOn("van", spot)
+  return (
+    (setting === "town" || setting === "village") &&
+    rest !== undefined &&
+    clearsOn("van", spot, rest)
+  )
+}
 
 /** The two spots nearest the Carabinieri station the build chose (`MAP.spawns.carabinieri`) where a Carabinieri car stands level: theirs, never a civilian's. */
 export const CARABINIERI: ReadonlyArray<number> = MAP.spawns.carabinieri.map((c) => c.spot)
@@ -89,14 +106,14 @@ const placeOf = (spot: ParkedSpot): number =>
  * The car the game of `seed` draws for spot `index` (where its model tilts, a Panda parks in its place: `standing`), or undefined when the spot stays empty (or is the Carabinieri's, or too steep
  * for a Panda): a random stream seeded by the hash of the seed and the spot's place decides whether it holds one, then the kind,
  * the car's model, and the paint. A Giulia-class car (the Punto, the Duster, the Tipo SW) parks only where its class stands
- * level, elsewhere the Panda-class ones share its draw. Cesena's nearest level civilian spot within 25 m of the start always
+ * level, elsewhere the Panda-class ones share its draw. Only a van's draw reads the tiles round the spot (`vanFits`). Cesena's nearest level civilian spot within 25 m of the start always
  * holds a Panda.
  */
 export const carOn = (seed: number, index: number): ParkedLook | undefined => {
   const spot = SPOTS[index]
   if (spot === undefined || !level("panda", spot) || CARABINIERI.includes(index)) return undefined
   const random = Random.make(mix(seed ^ placeOf(spot)))
-  if (index === START_CAR) return { model: "panda", color: randomColor(random) }
+  if (index === START_CAR) return { model: "panda", color: randomColor(random, "panda") }
   if (random.next() >= share) return undefined
   const roll = random.next()
   const model =
@@ -104,9 +121,11 @@ export const carOn = (seed: number, index: number): ParkedLook | undefined => {
       ? "truck"
       : roll >= APE && level("ape", spot)
         ? "ape"
-        : // The Panda stands level here, so some car does.
-          drawCar(random, (car) => level(car, spot))!
-  return { model, color: randomColor(random) }
+        : roll >= VAN && roll < APE && vanFits(spot)
+          ? "van"
+          : // The Panda stands level here, so some car does.
+            drawCar(random, (car) => level(car, spot))!
+  return { model, color: randomColor(random, model) }
 }
 
 const grid = staticGrid(
