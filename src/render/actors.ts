@@ -147,7 +147,8 @@ const VEHICLE_BODIES = {
       box(l * 0.55, 0.05, 0.18, -l * 0.14, 1.46, -w * 0.4, trim),
     ]
   },
-  // A tall high-roof panel van: a short bonnet, a raked windscreen over a cab with side windows, then a blind cargo box to the tail,
+  // A tall high-roof panel van: a short bonnet, a raked windscreen over a cab with side windows, the high roof running from the
+  // windscreen's top over the cab and a blind cargo box to the tail,
   // its sliding door's seams on the sides and its twin doors' at the back, black plastic bumpers, sills and mirrors. Drawn from the
   // nose back (`slab`), so the cab's and the box's lengths read from the data sheet.
   van: (body) => {
@@ -169,7 +170,7 @@ const VEHICLE_BODIES = {
       slab(0.4, 1.15, 1.17, 0.95, w * 0.94, body),
       slab(1.15, 3.05, 1.57, 1.17, w * 0.92, glass),
       slab(1.6, 3.05, 1.97, 1.57, w * 0.92, glass),
-      slab(1.6, 3.05, 2.07, 1.97, w * 0.94, body),
+      slab(1.6, 3.05, h, 1.97, w, body),
       slab(3, l, h, 0.95, w, body),
       slab(3.3, 3.44, 2.2, 1, w + 0.03, PALETTE.outline),
       slab(4.7, 4.84, 2.2, 1, w + 0.03, PALETTE.outline),
