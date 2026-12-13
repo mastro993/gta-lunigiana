@@ -7,7 +7,7 @@ import { wallsNear } from "../map/index.ts"
 import { pushTrunk, TILE } from "../map/kinds.ts"
 
 /**
- * Asserts, for every tenth of `trees` (flat x, y, scale triples) and every one within a metre of a
+ * Asserts, for every tenth of `trees` (flat x, y, size triples) and every one within a metre of a
  * tile seam, that a box touching only a corner of its trunk square returns the square's four edges;
  * returns how many trees on a seam it checked.
  */

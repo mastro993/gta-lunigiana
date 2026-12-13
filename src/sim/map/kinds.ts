@@ -431,6 +431,37 @@ export const PLATFORM_EDGE = 2.2
  */
 export const OLIVE_TREES = 1_342_177_280
 
+/** A tree's crown radius, m: the build never makes one narrower than `least` nor wider than `most`. */
+export const CROWN_RADII = { least: 1.5, most: 8 } as const
+
+/**
+ * The tallest tree the build makes, m. The canopy reads higher only where its surface model errs (on
+ * Lunigiana's steep wooded slopes, up to 127 m), and the renderer looks this far over the ground for
+ * what stands on it (`HEADROOM` in src/render/chunks.ts, `NEAR` in src/render/sightline.ts).
+ */
+export const TALLEST_TREE = 50
+
+/** A size's crown in its low 7 bits, dm: up to 12.7 m, past `CROWN_RADII.most`. */
+const CROWN_BITS = 128
+
+/**
+ * A tree's size, as a tile's third value of each tree holds it: its height over the ground and its
+ * crown's radius, m, each to the decimetre, packed as height × 128 + crown (dm).
+ */
+export const treeSize = (size: { readonly height: number; readonly crown: number }): number => {
+  const height = Math.round(size.height * 10),
+    crown = Math.round(size.crown * 10)
+  if (height < 0 || crown < 0 || crown >= CROWN_BITS)
+    throw new Error(`a tree ${size.height} m tall with a crown of ${size.crown} m does not pack`)
+  return height * CROWN_BITS + crown
+}
+
+/** The height over the ground of a tree of size `size` (`treeSize`), m. */
+export const heightOf = (size: number): number => Math.floor(size / CROWN_BITS) / 10
+
+/** The crown's radius of a tree of size `size` (`treeSize`), m. */
+export const crownOf = (size: number): number => (size % CROWN_BITS) / 10
+
 /** Side of the square wall around every tree trunk, m. */
 export const TRUNK = 0.5
 

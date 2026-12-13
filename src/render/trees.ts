@@ -27,7 +27,7 @@ import {
 } from "three"
 
 import { type Cover, coverAt } from "../sim/map/cover.ts"
-import { heightAt, isWood, MAP, OLIVE_TREES, TILE } from "../sim/map/index.ts"
+import { crownOf, heightAt, heightOf, isWood, MAP, OLIVE_TREES, TILE } from "../sim/map/index.ts"
 import { tileTrees } from "../sim/map/tiles.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
@@ -94,7 +94,8 @@ const crown = (piece: BufferGeometry, sways: 0 | 1): BufferGeometry =>
 /**
  * Each kind's crown at unit scale, m: its radius, its height and its centre's height over the
  * trunk's base. The beech's is a taller ovoid than the chestnut's, the pine's an umbrella on a
- * tall bare trunk, the olive's a low, wide one on a short trunk, 3.5 m tall in all.
+ * tall bare trunk, the olive's a low, wide one on a short trunk. A tree is drawn stretched from it
+ * to its own height and crown (`stretchOf`).
  */
 const CROWN = {
   broadleaf: { radius: 3, height: 5, at: 4.2 },
@@ -104,8 +105,6 @@ const CROWN = {
   pine: { radius: 2.6, height: 2.2, at: 5.8 },
   olive: { radius: 1.8, height: 2.8, at: 2.1 },
 } as const satisfies Record<TreeKind, { radius: number; height: number; at: number }>
-/** The widest crown's radius at unit scale, m. */
-const WIDEST = Math.max(...KINDS.map((kind) => CROWN[kind].radius))
 
 /** A round crown (an ellipsoid) of `kind` in `hex` on a trunk `trunk` m tall, trunk base at the origin. */
 const roundTree = (kind: Exclude<TreeKind, "conifer">, hex: number, trunk: number) =>
@@ -128,7 +127,7 @@ const roundTree = (kind: Exclude<TreeKind, "conifer">, hex: number, trunk: numbe
     ),
   ])
 
-/** Unit-scale tree shapes (≈ 7 m tall, the beech ≈ 9 m, the olive 3.5 m), trunk base at the origin; shared by every chunk. */
+/** Unit-scale tree shapes (`TOP` tall), trunk base at the origin; shared by every chunk. */
 const shapes = {
   broadleaf: roundTree("broadleaf", PALETTE.forest, 2),
   beech: roundTree("beech", PALETTE.beech, 2.5),
@@ -279,39 +278,58 @@ export const kindAt = (
   return speciesAt(coverAt(x, y), z, northness, hash01(seed, 11))
 }
 
-/** The drawn scale of a tree of map scale `scale` drawn from `seed`. */
-const sizeOf = (seed: number, scale: number): number => scale * (0.85 + 0.3 * hash01(seed, 9))
-/** Render y of a tree's trunk base at (x, y): a little into the ground, so no slope shows under it. */
-const baseY = (x: number, y: number): number => terrainY(x, y) - 0.2
+/** How far a tree's trunk base stands in the ground, m, so no slope shows under it. */
+const SINK = 0.2
+/** Render y of a tree's trunk base at (x, y): SINK into the ground. */
+const baseY = (x: number, y: number): number => terrainY(x, y) - SINK
+
+/** Each kind's top over its trunk's base at unit scale, m: its shape's highest point, as drawn. */
+const TOP = byKind((kind) => {
+  const shape = shapes[shapeOf(kind, "leafy")]
+  shape.computeBoundingBox()
+  return shape.boundingBox!.max.y
+})
 
 /**
- * Whether the point (x, y) at render height `h` lies in the crown of the tree at (tx, ty) of map
- * scale `scale` and index `id` (as `treesIn` gives them; its tile in memory): the round crowns'
+ * How much a tree of `kind` and size `size` (`treeSize`) is stretched from its kind's unit shape
+ * across, its crown's radius over the kind's, so its crown reaches its own; and up, so its top
+ * stands its height over the ground, SINK under its trunk's base. The crown stretches up with the
+ * trunk, so a tall, narrow-crowned tree is a spindle until issue #147's models give the trunk the
+ * rest of the height (docs/architecture.md).
+ */
+const stretchOf = (kind: TreeKind, size: number) => ({
+  across: crownOf(size) / CROWN[kind].radius,
+  up: (heightOf(size) + SINK) / TOP[kind],
+})
+
+/**
+ * Whether the point (x, y) at render height `h` lies in the crown of the tree at (tx, ty) of size
+ * `size` and index `id` (as `treesIn` gives them; its tile in memory): the round crowns'
  * ellipsoid, or the conifer's cone, as drawn.
  */
 export const inCrown = (
   tx: number,
   ty: number,
-  scale: number,
+  size: number,
   id: number,
   x: number,
   y: number,
   h: number,
 ): boolean => {
-  const seed = 3 * id,
-    s = sizeOf(seed, scale)
-  // Most points asked about lie past every crown's reach: no species to work out.
-  if (Math.hypot(x - tx, y - ty) >= WIDEST * s) return false
-  const kind = kindAt(tx, ty, seed),
-    { radius, height, at } = CROWN[kind]
-  const across = Math.hypot(x - tx, y - ty) / (radius * s),
-    up = (h - baseY(tx, ty)) / s - at
+  const crown = crownOf(size),
+    out = Math.hypot(x - tx, y - ty)
+  // Most points asked about lie past the crown's reach: no species to work out.
+  if (out >= crown) return false
+  const kind = kindAt(tx, ty, 3 * id),
+    { height, at } = CROWN[kind]
+  const across = out / crown,
+    up = (h - baseY(tx, ty)) / stretchOf(kind, size).up - at
   if (kind !== "conifer") return across * across + ((2 * up) / height) ** 2 < 1
   // The cone narrows from its full radius at its base to nothing at its tip.
   return Math.abs(up) < height / 2 && across < 0.5 - up / height
 }
 
-/** One chunk's trees: flat (x, y, scale, seed) quadruples, in seed order. */
+/** One chunk's trees: flat (x, y, size, seed) quadruples, in seed order. */
 type ChunkTrees = ArrayLike<number>
 
 /**
@@ -323,18 +341,18 @@ export const bucketTileTrees = (key: string): Map<number, ChunkTrees> => {
   const reach = APRON * MAP.heightmap.cell
   const { trees, ids } = tileTrees(key)
   const chunks = new Map<number, Array<number>>()
-  const visit = (x: number, y: number, scale: number, seed: number) => {
+  const visit = (x: number, y: number, size: number, seed: number) => {
     const chunk = chunkOf(x, y)
     let bucket = chunks.get(chunk)
     if (bucket === undefined) chunks.set(chunk, (bucket = []))
-    bucket.push(x, y, scale, seed)
+    bucket.push(x, y, size, seed)
   }
   for (let k = 0; k < ids.length; k++) {
     const x = trees[3 * k]!,
       y = trees[3 * k + 1]!,
-      scale = trees[3 * k + 2]!,
+      size = trees[3 * k + 2]!,
       seed = 3 * ids[k]!
-    visit(x, y, scale, seed)
+    visit(x, y, size, seed)
     // Most trees are far from every edge: no mirrors, so skip building the lists below.
     if (x - minX >= reach && maxX - x >= reach && y - minY >= reach && maxY - y >= reach) continue
     const xs = [
@@ -348,13 +366,13 @@ export const bucketTileTrees = (key: string): Map<number, ChunkTrees> => {
       ...(maxY - y < reach ? [2 * maxY - y] : []),
     ]
     for (const mx of xs)
-      for (const my of ys) if (mx !== x || my !== y) visit(mx, my, scale, seed + 1)
+      for (const my of ys) if (mx !== x || my !== y) visit(mx, my, size, seed + 1)
   }
   // Packed: a bucket is read, never grown again.
   return new Map([...chunks].map(([chunk, bucket]) => [chunk, Float64Array.from(bucket)]))
 }
 
-/** `a`'s and `b`'s (x, y, scale, seed) quadruples merged in seed order (a tree's mirrors share its seed and stay in their order). */
+/** `a`'s and `b`'s (x, y, size, seed) quadruples merged in seed order (a tree's mirrors share its seed and stay in their order). */
 const mergeBySeed = (a: ArrayLike<number>, b: ArrayLike<number>): Float64Array => {
   const out = new Float64Array(a.length + b.length)
   let i = 0,
@@ -415,7 +433,7 @@ const matrix = new Matrix4(),
   rotation = new Quaternion(),
   up = new Vector3(0, 1, 0),
   at = new Vector3(),
-  size = new Vector3()
+  stretch = new Vector3()
 /**
  * The tree meshes of one chunk, one per crown it has (`shapeOf`), each tree tinted as its kind
  * (`kinds` says each tree's; their kinds `kindAt` gives by default, which reads their tiles) and
@@ -448,11 +466,13 @@ export const treeMeshes = (
       const tints = shape === shapeOf(kinds[n]!, "leafy") ? TINTS_OF[kinds[n]!] : TINTS
       const x = trees[4 * n]!,
         y = trees[4 * n + 1]!,
-        scale = trees[4 * n + 2]!,
-        seed = trees[4 * n + 3]!
+        seed = trees[4 * n + 3]!,
+        { across, up: upward } = stretchOf(kinds[n]!, trees[4 * n + 2]!)
       rotation.setFromAxisAngle(up, hash01(seed, 5) * Math.PI * 2)
-      const s = sizeOf(seed, scale)
-      mesh.setMatrixAt(i, matrix.compose(at.set(x, base(x, y), -y), rotation, size.set(s, s, s)))
+      mesh.setMatrixAt(
+        i,
+        matrix.compose(at.set(x, base(x, y), -y), rotation, stretch.set(across, upward, across)),
+      )
       mesh.setColorAt(i++, tints[Math.floor(hash01(seed, 13) * tints.length)]!)
     }
     mesh.instanceMatrix.needsUpdate = true

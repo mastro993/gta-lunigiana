@@ -313,7 +313,7 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     /^ape: 1 added, 1 removed$/,
   ],
   [
-    // a build from before the van's class (format 10, read by the upgrader) holds none of its lanes
+    // a build from before the van's class (format 11, read by the upgrader) holds none of its lanes
     "lanes",
     {
       lanes: packLanes({

@@ -150,7 +150,7 @@ export interface TileData {
   }
   /** Each walk and drive wall's level, m a.s.l. (a bridge's parapet's: its deck's top), NaN for one that stands at every level; the shore's have none. */
   readonly wallLevels: { readonly walk: Float64Array; readonly drive: Float64Array }
-  /** Flat (x, y, scale) triples of the trees standing in the tile, in the whole map's order. */
+  /** Flat (x, y, size) triples of the trees standing in the tile, in the whole map's order (the size as `treeSize` in `../kinds.ts` packs it). */
   readonly trees: Float64Array
   /** Each tree's id (its lattice cell's number, a treetop's 4 m cell's past them, or an olive's; src/tools/trees.ts), ascending. */
   readonly ids: Int32Array

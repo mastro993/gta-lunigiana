@@ -262,8 +262,9 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   part moves no other's trees ([Trees in
   map.md](../map.md#12-trees-spawns-districts-treests-spawnsts-districtsts)). Trees cover the
   region's tiles, beyond the play area too, 1 m inside the box; `pnpm map-diff` names a tree that
-  keeps its spot but not its id (`ids:` under trees). Each tile stores each tree as its offset from
-  its guess, the place and scale its id gives (`tree-guess.ts`). A survey's building keeps its id
+  keeps its spot but not its id (`ids:` under trees). Each tile stores each tree's place and crown as
+  their offsets from its guess, the place its id gives and a lattice tree's closed-wood crown
+  (`tree-guess.ts`). A survey's building keeps its id
   too: the id is its source, its section's name and its record's own number (`survey-ids.ts`),
   never an index over the map or a cut of the box, so `ids:` under buildings stays empty.
 - Growing the box alone, with no new part beside the earlier ones, moves no bit of their terrain,

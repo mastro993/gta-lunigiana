@@ -59,8 +59,8 @@ export interface BuiltMap extends Omit<
   }
   /**
    * The trees in parts, each a tile's (the scatter's, trees.ts) or any other cut of them, in id
-   * order, no id in two: each part's flat (x, y, scale) triples, x and y whole metres and the scale
-   * whole decimetres, and each tree's id, ascending (its lattice cell's number, a treetop's 4 m
+   * order, no id in two: each part's flat (x, y, size) triples, x and y whole metres and the size
+   * as `treeSize` (src/sim/map/kinds.ts) packs it, and each tree's id, ascending (its lattice cell's number, a treetop's 4 m
    * cell's past them, or an olive's). A tile's trees are those of every part that fall in it, merged by id.
    */
   readonly trees: ReadonlyArray<{
@@ -94,12 +94,6 @@ const bySlot = (count: number, slots: number, slotOf: (item: number) => number) 
     next = starts.slice(0, -1)
   for (let k = 0; k < count; k++) items[next[slot[k]!]!++] = k
   return (s: number) => items.subarray(starts[s], starts[s + 1])
-}
-
-/** `trees`' (x, y, scale) triples with the scale in metres: the decimetres the build holds, read as the tile file takes them. */
-const metres = (trees: Float64Array): Float64Array => {
-  for (let k = 2; k < trees.length; k += 3) trees[k] = trees[k]! / 10
-  return trees
 }
 
 /** A map cut into its tiles, and the global map: both completed by the bakes, each missing one empty (the provisional map). */
@@ -305,7 +299,7 @@ export const cutMap = (map: BuiltMap, name: string): MapCut => {
           walk: flatOf(map.walls.levels.walk, walk, 1),
           drive: flatOf(map.walls.levels.drive, drive, 1),
         },
-        trees: metres(trees.trees),
+        trees: trees.trees,
         ids: trees.ids,
         cover,
         vectors: NO_VECTORS,

@@ -314,8 +314,9 @@ in `terrain.ts`): the tile pass works each tile's window in metres, rounds it to
 into an `Int16Array`, which the ground under the decks, the phases after the terrain and the cut
 read as `dm / 10`, the metres it was rounded to, bit for bit, and which the global file's heightmap
 is, with no copy (a node rounded to −0 reads +0, as the game reads it). The trees are held as
-`Int32Array` triples, (x, y) on whole metres and the scale in decimetres (`TreeList` in
-`trees.ts`), which the cut turns back into metres for the tile file, in a part for each tile as the
+`Int32Array` triples, (x, y) on whole metres and the tree's size, its height and crown in
+decimetres packed in one integer (`TreeList` in `trees.ts`, `treeSize` in `src/sim/map/kinds.ts`),
+which the cut hands the tile file as they are, in a part for each tile as the
 scatter makes them (`scatterTrees`), and are never merged (the cut sends each tile the trees of
 every part that fall in it, `mergeTrees`, and the clearance's trunk index is a point index on each
 part).
@@ -4141,9 +4142,21 @@ matching coordinates.
   whole (`l-region.map-test.ts` checks it). The hashed bank trees, a candidate every 9 m along the
   streams the map holds at least 4 m wide, are gone on every map: the canopy shows a riverside row
   where one stands, and the hash moved with the width of a piece the outline cut. No cap on the
-  trees' count, positions rounded to 1 m (at most one tree per spot) and a scale of 0.8–1.3, which
-  a tree's height and crown will take from the canopy (issue #145). Placement uses a fixed hash,
+  trees' count, positions rounded to 1 m (at most one tree per spot). Placement uses a fixed hash,
   not a random generator.
+- **Height and crown** (issue #145): each tree is as tall as the canopy's highest within 2 m of its
+  point (the pixels whose centres lie within it, pinned or flat: 12 m in a wood where nothing is pinned, 4 m
+  in a grove), but never taller than 50 m (`TALLEST_TREE` in `src/sim/map/kinds.ts`): the pinned
+  canopy reads higher only on steep wooded slopes, where its surface model errs, and 50 m is as far
+  over the ground as the renderer's chunk boxes and sightline look. Its crown's radius is how far out the canopy round it stays at half that height
+  or over: along each of eight rays (the axes and the diagonals), sampled every metre, half a
+  metre short of the first sample under it (8 m where none is), the rays' mean, at most half the
+  way to its nearest tree, clamped to 1.5–8 m (`CROWN_RADII` in `src/sim/map/kinds.ts`). On the flat
+  canopy no ray falls, so a crown is half the way to the next tree, about 3.5 m on the lattice.
+  Both are kept to the decimetre, packed in the tree's third value as height × 128 + crown (its
+  size: `treeSize`, `heightOf` and `crownOf` in `kinds.ts`), where the random scale of 0.8–1.3 was.
+  The renderer draws each kind's shape stretched to them ([architecture](architecture.md)), and
+  `tree-checks.ts` checks every tree of every map against the canopy and its neighbours.
 - **A fixed lattice**: it starts at the region's anchor (`anchor` in `region.ts`: Lunigiana's
   (−2900, −6100), the corner of its first part, lucido; Cesena's (−2000, −2000)), set once and never
   taken from the bounds, and its cells run on past it either way, so adding a part moves no lattice
@@ -4163,15 +4176,16 @@ matching coordinates.
   other tree's is, and only an olive's mirror's past it wraps onto a wood's tree's, one 1 431 655
   765 ids lower, over 38 km away.
 - **A tile at a time**: the scatter (`trees.ts`) works each of the region's tiles alone. A tile
-  reads the canopy, and rasterises the land cover and the buildings, over itself and 13 m round it
-  (a rival candidate 6 m off, on to its lattice trees 4 m, a pixel for the 3 × 3, and the metre a
-  lattice point moves when rounded), on the anchor's pixels, the pixels one raster of the whole map
+  places the trees 16 m round itself as well, twice the widest crown, so a tree by its edge has its
+  crown capped by a neighbour past it, and reads the canopy, and rasterises the land cover and the
+  buildings, over those and 13 m round them (a rival candidate 6 m off, on to its lattice trees
+  4 m, a pixel for the 3 × 3, and the metre a lattice point moves when rounded), on the anchor's pixels, the pixels one raster of the whole map
   has there, so any cut of the ground into windows gives the same trees with the same ids
   (`trees.test.ts` cuts a box into nine and into one). A tree belongs to the tile of its rounded
   point, so two lattice points that round onto one spot, even from either side of a seam, meet in
   one tile, where a bit a metre keeps the first (the lattice's, then the treetops', then the
   olives'). The scatter gives a part of trees for each tile, in id order, as 32-bit integers with
-  the scale in decimetres ([Pipeline](#pipeline)); the cut merges by id the trees of every part
+  their sizes ([Pipeline](#pipeline)); the cut merges by id the trees of every part
   that fall in a tile (`mergeTrees` in `trees.ts`, one part in the build), and a reader joining the
   tiles back merges them all. The scatter holds one tile's rasters at a time.
 - **Player spawn**: the Via Cesare Battisti sidewalk nearest the Carabinieri station, with 1.3 m
@@ -4649,7 +4663,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 
 | Field | Contents |
 |---|---|
-| `version` | `11` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 added the van's lane class, its lanes and its level bit). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-10 file, global or tile, is read as today's with no van class, which its line names no lanes and no level bit of (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 11 with one of today, counting the van's lanes and level bits as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `12` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-11 file, global or tile, is read as today's with no van class, which its line names no lanes and no level bit of (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 12 with one of today, counting the van's lanes and level bits as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -4719,12 +4733,15 @@ reads that class's tables with no rebake. Its four models were four classes, eac
 own model as before, so its sections were version 8's byte for byte: only the line's keys moved
 (`lanes.counts`' `carabinieri` is `giulia`, `spawns.parked.models` is `classes`). Version 10 changed
 only the tiles' trees section: every tree of the version-10 build is the version-9 build's, in the
-same order. Version 11 added the van's lane class (issue #172): its lanes and its level bit, which
-the line names, so `pnpm map-diff` against the version-10 build (read as one of version 11 without
+same order. Version 11 gave each tree its height and crown from the canopy in the third value
+where its scale was (issue #145), and laid the trees out as four runs, each tree's height from the
+tree's before and a lattice tree's crown from its guess ([A tile](#a-tile)): the trees stand where
+they stood, with their ids, and only their sizes move. Version 12 added the van's lane class (issue #172): its lanes and its level bit, which
+the line names, so `pnpm map-diff` against the version-11 build (read as one of version 12 without
 them) counts only the van's lanes as added (197,599 in Lunigiana, 12,489 in Cesena, 2,632 in the
 3x test region) and each spot where the van stands level as moved, its bit the only change (21,380
 of Lunigiana's 22,458; 1,223 of Cesena's 1,228; 457 of the test region's 491), the Carabinieri's two spots
-with them; every other value is version 10's.
+with them; every other value is version 11's.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -4775,7 +4792,7 @@ Its sections follow the newline in file order:
 | heightmap | 501 × 501 nodes, decimetres (int16), each row delta-coded from its first node | 2 | 501: the node to the south |
 | walk, shore, drive walls | (ax, ay, bx, by) decimetres from the same point (the outline walls stick out of their tile) | 2 | 2: the previous x or y |
 | walk, shore, drive wall ids | each wall's index in the whole map's list of its kind | 4 | 1 |
-| trees | each tree's offset from its guess (below): (x, y) whole metres (trees stand on whole metres), the scale in hundredths | 4 | none |
+| trees | four runs of a value per tree (below): its x and its y offsets from its guess, whole metres (trees stand on whole metres); its height less the tree's before; its crown's offset from its guess (dm each). `placeTrees` decodes them to each tree's x, y and size (height × 128 + crown, dm: `treeSize`) | 4 | none |
 | tree ids | each tree's id (its cell's number, [Trees](#12-trees-spawns-districts-treests-spawnsts-districtsts); its look's seed), ascending | 4 | 1 |
 | cover | 500 × 500 cells, the land-cover index | 1 | 500: the cell to the south |
 | walk, drive wall levels | each wall's level (a bridge's parapet's, its deck's top; a wall under a deck's, the ground's there: [section 10](#10-collision-walls-wallsts-parapetsts-deck-wallsts)), decimetres a.s.l., or −32768 (`NO_LEVEL`) for a wall that stands at every level | 4 | 1 |
@@ -4802,14 +4819,19 @@ As text the coordinates were most of each line, and Sarzana's densest tile, −7
 would have broken the 0.7 MB scale check (issue #20).
 
 The trees travel as their offsets from their guesses (format version 10, issue #198;
-`src/sim/map/format/tree-guess.ts`): a tree's guess is the place and scale its id alone gives, as
-the scatter numbers and places trees ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)):
-a lattice cell's or an olive cell's jittered point and scale, or a 4 m cell's south-west pixel's
-centre and its cell's scale. Guesses count from 0, not from the region's anchor, which no tile
-holds, so every lattice tree and olive stores the anchor's x and y and a scale offset of 0, the same
-three numbers through the region, which gzip to almost nothing; a tree in a 4 m cell stores its
-pixel and its scale. Any tree decodes exactly wherever it stands: the guess only makes its numbers
-small. Stored as themselves, each from the tree before, the trees gzipped to as much as a tile's
+`src/sim/map/format/tree-guess.ts`): a tree's guess is the place its id alone gives, as the
+scatter numbers and places trees ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)):
+a lattice cell's or an olive cell's jittered point, or a 4 m cell's south-west pixel's centre.
+Guesses count from 0, not from the region's anchor, which no tile holds, so every lattice tree and
+olive stores the anchor's x and y, the same two numbers through the region, which gzip to almost
+nothing; a tree in a 4 m cell stores its pixel. A lattice tree's crown has a guess too (format
+version 11, issue #145): half the way to the nearest of the eight lattice points round its own,
+`CROWN_RADII` least to most, which is its crown in a closed wood, since the scatter caps a crown at
+half the way to the nearest tree. A tree's height has no guess, the canopy gives it, so each tree
+stores its height less the tree's before, which a wood's even canopy keeps small. The x's, the y's,
+the heights and the crowns are each a run of their own, so gzip meets each run's repeats in a row.
+Any tree decodes exactly wherever it stands: the guess only makes its numbers small. Stored as
+themselves, each from the tree before, the trees gzipped to as much as a tile's
 heightmap, and the canopy's trees (issue #143) took the bytes before the first frame past their
 budget ([Start-up budgets](architecture.md#start-up-budgets)). The guess is the format's own copy of
 the scatter's rule: a change to it changes what every tile decodes to, so it is a format change,
@@ -4895,7 +4917,7 @@ index).
 Profiled roads and rail carry extra points where the elevation bends between OSM vertices (dips
 under the rail, crests). Graph edges run a → b in the OSM way direction, so a `oneway` road may
 only be driven from a to b. Game code reads the map through `src/sim/map/index.ts`: `MAP`,
-`graph`, `heightAt`, `wallsNear`, `treesIn` (which hands each tree's position, scale and id),
+`graph`, `heightAt`, `wallsNear`, `treesIn` (which hands each tree's position, size and id),
 `districtAt`, `roadClassOf` and `buildingStyleOf`. It reads the vectors through
 `src/sim/map/vectors.ts` and `tiles.ts`, every answer the whole map's whatever is in memory:
 
@@ -5509,9 +5531,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-9 build, written by the test with tiles that hold each tree
-itself, as the same build of today's (`decodeUpgraded`), and checks that a version-8 build is
-refused.
+`map-upgrade.test.ts` reads a version-10 build, written by the test with tiles that hold each
+tree's (x, y, scale) offset from its guess, as the same build of today's with each tree 10 × its
+scale m tall and its crown 3.5 m (`decodeUpgraded`), and checks that a version-9 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

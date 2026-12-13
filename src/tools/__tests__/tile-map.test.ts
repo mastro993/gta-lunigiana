@@ -6,10 +6,10 @@ import { decodeTile, encodeTile } from "../../sim/map/format/tile-file.ts"
 import { joinTiles, joinWindow } from "../map-file.ts"
 import { stampMap } from "../stamp-map.ts"
 import { type BuiltMap, cutMap } from "../tile-map.ts"
-import { built, cover, data, withVectors } from "./built-map.ts"
+import { built, cover, data, SIZES, withVectors } from "./built-map.ts"
 
-/** `built`'s trees as the files hold them: their scales in metres. */
-const TREES = [-5, -5, 1.2, 0, 0, 0.9, 7, -3, 1]
+/** `built`'s trees as the files hold them, in id order. */
+const TREES = [-5, -5, SIZES[0], 0, 0, SIZES[1], 7, -3, SIZES[2]]
 
 /** The stamped global map and the files of `map` cut as the build cuts it: the global file under "", each tile under its key. */
 const filesOf = (map: BuiltMap) => {
@@ -118,6 +118,7 @@ test("cutMap puts each baked farm in the tile that holds its building's centre a
 test("a tile's trees are those of every part that fall in it, merged by id", () => {
   const whole = built(data)
   // Both parts have trees in -1_-1 (the south-west tile) and 0_0; ids ascend in each part, not across.
+  // Each size goes through as it is.
   const parts = [
     { trees: [-5, -5, 12, -3, -3, 8, 4, 4, 9], ids: [12, 90, 40_000] },
     { trees: [-6, -6, 10, 2, 2, 11], ids: [30, 95] },
@@ -130,7 +131,7 @@ test("a tile's trees are those of every part that fall in it, merged by id", () 
   )
   assert.deepEqual(
     Array.from(joinTiles(decodeMap(files.get("")!), tiles).trees),
-    [-5, -5, 1.2, -6, -6, 1, -3, -3, 0.8, 2, 2, 1.1, 4, 4, 0.9],
+    [-5, -5, 12, -6, -6, 10, -3, -3, 8, 2, 2, 11, 4, 4, 9],
   )
 })
 

@@ -129,7 +129,7 @@ export const isResidentAt = (x: number, y: number): boolean => {
   return listed[s] === 1 ? tiles[s] !== undefined : around[s]!.every((t) => tiles[t] !== undefined)
 }
 
-/** Host only: the trees of tile `key` in memory (flat (x, y, scale) triples and their ids, in the whole map's order), for the renderer to bucket. */
+/** Host only: the trees of tile `key` in memory (flat (x, y, size) triples and their ids, in the whole map's order), for the renderer to bucket. */
 export const tileTrees = (
   key: string,
 ): { readonly trees: Float64Array; readonly ids: Int32Array } => {
