@@ -1,7 +1,8 @@
 // The canopy gate's count (issue #146, docs/map.md "The trees' canopy"): how a candidate canopy
-// source's trees match the reference's, Regione Toscana's 2021 canopy as `fetch-rt` pins it, on the
-// 2 m canopy pixels of a LiDAR sheet. `canopy-gate.ts` reads the pixels and prints the report.
-import { NO_CANOPY, steps } from "./canopy.ts"
+// source's trees match the reference's, Regione Toscana's 2021 canopy, on the 2 m canopy pixels of a
+// LiDAR sheet, each as the chain's step pins it (`tileCanopy`). `canopy-gate.ts` reads the pixels
+// and prints the report.
+import { NO_CANOPY } from "./canopy.ts"
 import { TREE_MIN } from "./trees.ts"
 
 /** The least precision and recall a candidate needs on every sheet, whole and outside the woods. */
@@ -9,10 +10,10 @@ export const GATE = 0.85
 /** How many sheets, each with a valley floor, the gate is measured on. */
 export const SHEETS = 3
 
-/** One canopy pixel: the reference's height in steps, the candidate's at the pixel's four quarters in metres, and whether the land cover draws a wood over it. */
+/** One canopy pixel: the reference's height and the candidate's in steps, and whether the land cover draws a wood over it. */
 export interface GatePixel {
   readonly reference: number
-  readonly quarters: ReadonlyArray<number>
+  readonly candidate: number
   readonly wood: boolean
 }
 
@@ -32,17 +33,16 @@ export interface SheetTally {
 }
 
 /**
- * `sheet`'s pixels counted. A pixel is tree at TREE_MIN (3 m), the candidate's by its tallest
- * quarter, as `fetch-canopy` takes a pixel's height; a pixel the reference never measured
+ * `sheet`'s pixels counted. A pixel is tree at TREE_MIN (3 m); one either source never measured
  * (NO_CANOPY) is left out, and one under a wood counts on the whole sheet only.
  */
 export const tallySheet = (sheet: string, pixels: Iterable<GatePixel>): SheetTally => {
   const whole = { cells: 0, reference: 0, candidate: 0, both: 0 },
     open = { ...whole }
-  for (const { reference, quarters, wood } of pixels) {
-    if (reference === NO_CANOPY) continue
+  for (const { reference, candidate, wood } of pixels) {
+    if (reference === NO_CANOPY || candidate === NO_CANOPY) continue
     const inReference = reference >= TREE_MIN,
-      inCandidate = steps(Math.max(...quarters)) >= TREE_MIN
+      inCandidate = candidate >= TREE_MIN
     for (const t of wood ? [whole] : [whole, open]) {
       t.cells++
       if (inReference) t.reference++

@@ -50,7 +50,11 @@
 // - canopy/<i>_<j>.bin: the pinned canopy, a file a 2 km map tile (`canopy.ts`, `fetch-canopy.ts`):
 //   the part's tiles' pixels within the region's box that no file holds yet, from the 2021 surface
 //   model's elements the manifest lists under `canopy` (CC BY 4.0) less the terrain the dtm files
-//   hold, so it runs after the terrain, even when the terrain had nothing to fetch.
+//   hold, so it runs after the terrain, even when the terrain had nothing to fetch. Only `<part>
+//   canopy`, once `pick-canopy` has written the manifest's `canopyLidar` for the pixels the 2021
+//   model leaves, goes on to those LiDAR sheets (CC BY 4.0, and MATTM's CC BY-SA 3.0 IT) and to
+//   CHMv2 (CC BY 4.0) for the pixels still lacking: so a grown box's fetch leaves its new pixels to
+//   the pick, which a sheet holding them would otherwise lose to CHMv2.
 // - ucs/<part>.json.gz: land cover 1:10 000, 2019 ("Uso e copertura del suolo", CC BY 4.0),
 //   EPSG:3003: the open covers OSM mostly lacks in the mountains (quarries, bare rock, sparse
 //   vegetation, pastures, heath), the rivers' gravel, the water bodies, the broadleaf, conifer
@@ -60,6 +64,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 
+import { chmv2, lidarSurfaces, surface2021 } from "./canopy-sources.ts"
 import { CANOPY_DIR } from "./canopy.ts"
 import {
   UCS,
@@ -74,8 +79,8 @@ import {
 } from "./cartoteca.ts"
 import { coastLines } from "./coast.ts"
 import { cropOf } from "./dtm-mosaic.ts"
-import { type DtmTile, partTiles, tileCut } from "./dtm-tiles.ts"
-import { fetchCanopy } from "./fetch-canopy.ts"
+import { type DtmTile, partTiles } from "./dtm-tiles.ts"
+import { canopyTiles, fetchCanopy } from "./fetch-canopy.ts"
 import { fillCrop, tileCrop, tileFiles, writeMosaic, writeTiles } from "./fetch-dtm.ts"
 import { NONE } from "./fill-chain.ts"
 import { gaussBoagaBox } from "./geometry.ts"
@@ -84,7 +89,7 @@ import { dbtRects, manifestPath, readManifest } from "./manifest.ts"
 import { getText } from "./net.ts"
 import { readOsm } from "./osm.ts"
 import { fetchedToday, writeRaw } from "./raw-lock.ts"
-import { PARTS, REGION, dtmDir, ligDir, osmFile, tilesOf, ucsFile } from "./region.ts"
+import { PARTS, REGION, dtmDir, ligDir, osmFile, ucsFile } from "./region.ts"
 import { fetch7z, fetchZip, findFile, mustFind } from "./rt-cache.ts"
 import { subsetShp } from "./shp.ts"
 import { UCS_CODES, readUcsFile } from "./ucs.ts"
@@ -244,19 +249,30 @@ for (const name of surveys.dbt2k) {
 }
 if (stage === "ctr") process.exit(0)
 
-/** Pins the canopy of the part's tiles, each over its square cut to the region's box, on the terrain the tiles hold. */
-const pinCanopy = () =>
-  fetchCanopy(
-    tilesOf(PART.rects).flatMap(({ i, j }) => {
-      const rect = tileCut(i, j, REGION.bounds)
-      return rect === undefined ? [] : [{ i, j, rect }]
-    }),
-    manifest.canopy,
-    join(OUT, "dtm"),
+/**
+ * Pins the canopy of the part's tiles, each over its square cut to the region's box, through the
+ * chain the manifest lists: the 2021 surface model on the terrain the tiles hold, then, for `whole`
+ * (`<part> canopy`) once `pick-canopy` has written `canopyLidar`, its LiDAR sheets and CHMv2.
+ */
+const pinCanopy = async (whole: boolean) => {
+  const lidar = whole ? manifest.canopyLidar : undefined
+  const left = await fetchCanopy(
+    canopyTiles(PART.rects, REGION.bounds),
+    [
+      surface2021(manifest.canopy, join(OUT, "dtm")),
+      ...(lidar === undefined ? [] : [lidarSurfaces(lidar), chmv2]),
+    ],
     join(ROOT, CANOPY_DIR),
   )
+  if (left > 0)
+    console.log(
+      lidar === undefined
+        ? `canopy: ${left} tiles lack pixels the 2021 surface model does not measure: run pnpm pick-canopy ${PART.key} --write, then pnpm fetch-rt ${PART.key} canopy`
+        : `canopy: ${left} tiles lack pixels no step measures, which the build fills from the flat canopy`,
+    )
+}
 if (stage === "canopy") {
-  await pinCanopy()
+  await pinCanopy(true)
   process.exit(0)
 }
 
@@ -326,7 +342,7 @@ if (!REGION.ownTerrain) {
 if (stage === "ucs") process.exit(0)
 if (empty === 0) {
   console.log(`every terrain cell ${PART.key}'s tiles need is held: no terrain to fetch`)
-  if (!REGION.ownTerrain) await pinCanopy()
+  if (!REGION.ownTerrain) await pinCanopy(false)
   process.exit(0)
 }
 
@@ -368,5 +384,5 @@ const used = await fillCrop(crop, mosaic, {
 if (REGION.ownTerrain) writeMosaic(OUT, crop, mosaic, used)
 else {
   writeTiles(DTM, tiles, held, block!, mosaic, used)
-  await pinCanopy()
+  await pinCanopy(false)
 }

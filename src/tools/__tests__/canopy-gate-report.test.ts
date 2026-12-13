@@ -14,12 +14,13 @@ const sheet = (whole: Tally, open = whole): SheetTally => ({ sheet: "23d36", who
 /** A candidate that draws the reference's trees and no other. */
 const EXACT = tally(1000, 500, 500, 500)
 
-test("a pixel is tree at 3 m, the candidate's by its tallest quarter; a pixel the reference never measured is left out, one under a wood counts on the whole sheet only", () => {
+test("a pixel is tree at 3 m; one either source never measured is left out, one under a wood counts on the whole sheet only", () => {
   const counted = tallySheet("23d36", [
-    { reference: steps(3), quarters: [0, 0, 0, 3], wood: false },
-    { reference: steps(2.9), quarters: [2.99, 2.99, 2.99, 2.99], wood: false },
-    { reference: NO_CANOPY, quarters: [20, 20, 20, 20], wood: false },
-    { reference: steps(15), quarters: [1, 1, 1, 1], wood: true },
+    { reference: steps(3), candidate: steps(3), wood: false },
+    { reference: steps(2.9), candidate: steps(2.99), wood: false },
+    { reference: NO_CANOPY, candidate: steps(20), wood: false },
+    { reference: steps(20), candidate: NO_CANOPY, wood: false },
+    { reference: steps(15), candidate: steps(1), wood: true },
   ])
   assert.deepEqual(counted, {
     sheet: "23d36",
@@ -37,7 +38,7 @@ test("a WorldCover-like candidate fails, and one that draws the reference's tree
 })
 
 test("a candidate that passes on the whole sheets fails on the ground outside the woods", () => {
-  // CHMv2 on 23d36: precision 93.3% and recall 87.4% on the whole sheet, 68.2% and 46.5% outside.
+  // CHMv2 on 23d36: precision 93.3% and recall 87.4% on the whole sheet, 68.2% and 46.4% outside.
   const chmv2 = sheet(tally(1000, 782, 733, 684), tally(1000, 437, 298, 203))
   assert.equal(passes([chmv2, sheet(EXACT), sheet(EXACT)]), false)
 })

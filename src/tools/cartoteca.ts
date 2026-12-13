@@ -3,6 +3,8 @@
 // GetFeatureInfo of the LiDAR, CTR 1:10 000 and DBT 1:2000 layers (the archive names with their
 // MD5, the owner or the licence), and the cuts `fetch-rt` makes of the survey layers it pins.
 
+import { gaussBoagaToLatLon } from "./crs.ts"
+import { getText } from "./net.ts"
 import { subsetShp } from "./shp.ts"
 
 /** The WMS and WFS endpoint; `map=` picks the service (`wmscartoteca`, `wmsucs`, `wmsofc`…). */
@@ -30,6 +32,9 @@ export const dbt2kUrl = (name: string): string => {
 }
 /** A LiDAR DTM tile's archive, by its name with the MD5 (as the manifests list it). */
 export const lidarUrl = (name: string): string => `${RT_DOWNLOAD}/altimetria/lidar/dtm/${name}.zip`
+/** A LiDAR DSM tile's archive, by its name with the MD5 (as the manifests list it under `canopyLidar`). */
+export const lidarDsmUrl = (name: string): string =>
+  `${RT_DOWNLOAD}/altimetria/lidar/dsm/${name}.zip`
 /** A 10 m DTM's archive, by its name with the MD5. */
 export const dtm10Url = (name: string): string =>
   `${RT_DOWNLOAD}/altimetria/da_ctr10k/gb/dtm10x10/${name}.zip`
@@ -145,6 +150,22 @@ export const insidePoints = (
   )
 }
 
+/** Points inside a polygon a GetFeatureInfo is asked at, at most. */
+const TRIES = 16
+
+/** What `pick` finds in a GetFeatureInfo on `layer` inside `polygons` (EPSG:3003), asked at up to TRIES points (`insidePoints`) until it finds one. */
+export const askInside = async <T>(
+  layer: string,
+  polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>,
+  pick: (html: string) => T | undefined,
+): Promise<T | undefined> => {
+  for (const [e, n] of insidePoints(polygons).slice(0, TRIES)) {
+    const hit = pick(await getText(gfiUrl(layer, ...gaussBoagaToLatLon(e, n))))
+    if (hit !== undefined) return hit
+  }
+  return undefined
+}
+
 /** The licence of each LiDAR owner, as the GetFeatureInfo answer states it under the tiles. */
 const LIDAR_LICENCES: Readonly<Record<string, string>> = {
   RT: "CC BY 4.0",
@@ -164,6 +185,8 @@ interface LidarInfo {
   readonly survey: string
   /** The DTM archive's name, MD5 suffix included, without `.zip`; absent when the tile offers none. */
   readonly dtm?: string
+  /** The DSM archive's name, the same way; absent when the tile offers none. */
+  readonly dsm?: string
 }
 
 /** The features of a GetFeatureInfo answer, one block each, in the server's order. */
@@ -185,13 +208,17 @@ const licenceOf = (block: string): string => {
 /** The LiDAR tiles in a GetFeatureInfo answer, in the server's order. */
 export const parseLidarGfi = (html: string): Array<LidarInfo> =>
   blocksOf(html).map((block) => {
-    const dtm = /href=\S*\/lidar\/dtm\/([^/>\s]+)\.zip>/.exec(block)?.[1]
+    const archive = (kind: string) =>
+      new RegExp(`href=\\S*\\/lidar\\/${kind}\\/([^/>\\s]+)\\.zip>`).exec(block)?.[1]
+    const dtm = archive("dtm"),
+      dsm = archive("dsm")
     return {
       owner: field(block, "Proprieta'"),
       sheet: field(block, "Foglio").toLowerCase(),
       lot: field(block, "Lotto"),
       survey: field(block, "Rilievo"),
       ...(dtm === undefined ? {} : { dtm }),
+      ...(dsm === undefined ? {} : { dsm }),
     }
   })
 
