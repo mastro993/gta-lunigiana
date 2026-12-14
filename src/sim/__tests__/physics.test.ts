@@ -109,10 +109,20 @@ test("each civilian car's and the van's 0–100 km/h, top speed and stop from 10
   }
 })
 
+test("the tractor reaches its 40 km/h (38.74 at its rated revs), 30 km/h in a few seconds, and stops from 40 km/h within type approval's 12.3 m (sources in traffic-models.ts)", () => {
+  const { at, top } = timed("tractor", 30),
+    { distance } = stop("tractor", 40 / 3.6, "asphalt")
+  // No 0–30 km/h is published: 46 kW on 2.9 t, a quarter of the Panda's power to its mass, takes 3–8 s to put 30 km/h on it.
+  assert.ok(
+    at > 3 && at < 8 && Math.abs(top - 40) <= 4 && Math.abs(distance - 12.3) <= 1.23,
+    `tractor: 0–30 in ${at.toFixed(1)} s, ${top.toFixed(1)} km/h, stops in ${distance.toFixed(1)} m`,
+  )
+})
+
 /** The cars and the van: on a car's tyres and springs, they share its bands. */
 const CARS = VEHICLE_MODELS.filter((model) => ["car", "van"].includes(VEHICLES[model].kind))
 
-test("cornering: every car and the van held at full lock turns at about its grip and stays on its wheels; the laden truck tips over flung into a full-lock turn fast, the Ape into a handbrake turn at its top speed", () => {
+test("cornering: every car and the van held at full lock turns at about its grip and stays on its wheels; the laden truck tips over flung into a full-lock turn fast, the tractor at its top speed, the Ape into a handbrake turn at its top speed", () => {
   for (const model of CARS)
     for (const speed of [8, 12, 18, 26]) {
       let lowest = 1,
@@ -142,6 +152,17 @@ test("cornering: every car and the van held at full lock turns at about its grip
       !overturned(drive("ape", 300, holding(speed, 1), { speed }).chassis),
       `the Ape at ${speed} m/s stays up`,
     )
+  // The tractor's high centre of mass over its narrow track: held at full lock it keeps its wheels up to its cruise (8 m/s),
+  // flung into it at its top speed it rolls, as tractors do.
+  for (const speed of [4, 6, 8])
+    assert.ok(
+      !overturned(drive("tractor", 300, holding(speed, 1), { speed }).chassis),
+      `the tractor at ${speed} m/s stays up`,
+    )
+  assert.ok(
+    overturned(drive("tractor", 300, holding(11, 1), { speed: 11 }).chassis),
+    "the tractor at 11 m/s tips over",
+  )
   const yanked = drive(
     "ape",
     240,

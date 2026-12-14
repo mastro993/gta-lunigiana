@@ -68,7 +68,10 @@ const map: MonzoneMap = {
     truck: [-1, -1],
     giulia: [1.5, 0],
     van: [1.4, -1],
+    tractor: [-1, 1.4],
   }),
+  // its one traffic edge a farm edge
+  farmEdges: Uint8Array.from([1]),
   derived: {
     crossings: [],
     platforms: [],
@@ -130,6 +133,7 @@ const tables = {
     truck: [-1, -1, -1, -1],
     giulia: [0, 1.8, 1.8, 0],
     van: [-1, 1.4, -1, 1.4],
+    tractor: [-1, -1, 1.4, -1],
   }),
 }
 
@@ -148,8 +152,23 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
   // each lane is its value's index in the table on the line, its distinct values ascending
   assert.deepEqual(line.lanes, {
     table: [-1, 0, 0.30000000000000004, 1.4, 1.8, 2.05, 2.0500000000000003],
-    counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4 },
+    counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4, tractor: 4 },
   })
+})
+
+test("the farm edges travel as a section of bytes after the lanes, which the line counts, every bit back; a map with none keeps an empty section", () => {
+  // bits past a byte's seventh, which a 1-byte section's zigzag cannot hold
+  const farmEdges = Uint8Array.from([0b1000_0101, 0xff, 0])
+  const file = encodeMap({ ...map, farmEdges }).file
+  assert.deepEqual(decodeMap(file).farmEdges, farmEdges)
+  const line = JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as {
+    readonly farmEdges: unknown
+  }
+  assert.equal(line.farmEdges, 3)
+  assert.deepEqual(
+    decodeMap(encodeMap({ ...map, farmEdges: new Uint8Array(0) }).file).farmEdges,
+    new Uint8Array(0),
+  )
 })
 
 test("the lanes decode as one byte each for 256 offsets or fewer, two past that, and keep every offset", () => {
@@ -164,6 +183,7 @@ test("the lanes decode as one byte each for 256 offsets or fewer, two past that,
       truck: [-1, -1],
       giulia: [],
       van: [],
+      tractor: [],
     }
     const decoded = decodeMap(encodeMap({ ...map, lanes: packLanes(lanes) }).file).lanes
     assert.equal(decoded.table.length, n)
@@ -248,7 +268,14 @@ test("encodeMap throws on a graph coordinate off the decimetre and lanes of more
     () =>
       encodeMap({
         ...map,
-        lanes: packLanes({ panda: many, ape: [1.6], truck: [-1], giulia: [0, 1.5], van: [] }),
+        lanes: packLanes({
+          panda: many,
+          ape: [1.6],
+          truck: [-1],
+          giulia: [0, 1.5],
+          van: [],
+          tractor: [],
+        }),
       }),
     /lanes: 32769 distinct values, past the 32768 their 2-byte indices hold/,
   )

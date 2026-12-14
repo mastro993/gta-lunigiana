@@ -182,6 +182,8 @@ const DOORS = {
   tipo: { thump: 80, rings: [], rattle: 0 },
   // A big, thin cab door on a hollow body: a low thump, a long ring, its trim rattling.
   van: { thump: 75, rings: [[360, 0.05]], rattle: 0.2 },
+  // A cab door that is a pane of glass in a steel frame: a light thump, a bright ring, the glass rattling in its rubber.
+  tractor: { thump: 95, rings: [[620, 0.06]], rattle: 0.35 },
   // Heavy and damped.
   carabinieri: { thump: 70, rings: [], rattle: 0 },
 } as const satisfies Record<VehicleModel, DoorSpec>
@@ -277,6 +279,8 @@ export const CRANK = {
   tipo: { seconds: 0.9, rpm: 210 },
   // A big diesel: the slowest, longest car crank.
   van: { seconds: 1.1, rpm: 190 },
+  // A tractor's 3.2 l diesel, cold in a shed: slower and longer still, short of the truck's.
+  tractor: { seconds: 1.3, rpm: 180 },
   carabinieri: { seconds: 0.6, rpm: 260 },
 } as const satisfies Record<VehicleModel, { readonly seconds: number; readonly rpm: number }>
 

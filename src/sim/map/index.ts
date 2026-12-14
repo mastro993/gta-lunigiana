@@ -418,6 +418,11 @@ export interface MonzoneMap {
    * model; −1 where the class may not drive it.
    */
   readonly lanes: LaneTable
+  /**
+   * Baked by the build (src/sim/farm-edges.ts; `bake.map-test.ts` checks they are current): bit k % 8 of byte k >> 3 set where
+   * traffic edge k (`graph.traffic` order) is a farm edge, one a tractor may start on. Empty in a file upgraded from version 12.
+   */
+  readonly farmEdges: Uint8Array
   readonly derived: Derived
 }
 

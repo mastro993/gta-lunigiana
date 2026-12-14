@@ -1,7 +1,7 @@
 /**
  * Horns, the Carabinieri siren and the truck's reversing beeper (synthesis.md §5).
  *
- * - Horns: per model, a single electromagnetic horn (Panda 420 Hz, 500 500 Hz, Ape 610 Hz "meep")
+ * - Horns: per model, a single electromagnetic horn (Panda 420 Hz, 500 500 Hz, Ape 610 Hz "meep", the tractor's 330 Hz)
  *   or a pair (Punto 350 + 440 Hz, Duster 300 + 380, Ducato 280 + 350, Tipo 450 + 560, Giulia 410 + 500 Hz, the
  *   truck's air horn 150 + 185 Hz with a slow attack as the air builds),
  *   voiced by a peaking filter; the pitch climbs out of a small droop at every press.
@@ -73,6 +73,18 @@ const HORNS = {
     droop: 0.94,
     jitter: 0,
     gain: 0.1,
+  },
+  // A single low disc horn under the bonnet, square and plain: a farm machine's, under every car's.
+  tractor: {
+    tones: [330],
+    wave: "square",
+    peak: [1100, 1],
+    highpass: 150,
+    attack: 0.008,
+    release: 0.04,
+    droop: 0.95,
+    jitter: 0.01,
+    gain: 0.2,
   },
   // A single high disc horn, thinner and brighter than the Panda's.
   cinquecento: {

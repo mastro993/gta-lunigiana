@@ -20,6 +20,7 @@ const LANES = {
   truck: [-1, -1, -1, -1],
   giulia: [1.5, 1.25, -1, -1],
   van: [1.25, 1.25, -1, -1],
+  tractor: [-1, -1, 1.5, 1.5],
 }
 
 const MAP: MonzoneMap = {
@@ -124,6 +125,8 @@ const MAP: MonzoneMap = {
     carabinieri: [{ spot: 0, rest: [100.5, 0, 0.01] }],
   },
   lanes: packLanes(LANES),
+  // traffic edge 1 a farm edge
+  farmEdges: Uint8Array.from([0b10]),
   farms: [{ building: 0, rural: true, pen: false }],
   lamps: [{ x: 1, y: 2, z: 104.5, nx: 0, ny: 1, kind: "wall" }],
 }
@@ -313,7 +316,7 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     /^ape: 1 added, 1 removed$/,
   ],
   [
-    // a build from before the van's class (format 11, read by the upgrader) holds none of its lanes
+    // a build from before the tractor's class (format 12, read by the upgrader) holds none of its lanes
     "lanes",
     {
       lanes: packLanes({
@@ -321,10 +324,18 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
         ape: LANES.ape,
         truck: LANES.truck,
         giulia: LANES.giulia,
+        van: LANES.van,
       } as typeof LANES),
     },
-    /^van: 2 removed$/,
+    /^tractor: 2 removed$/,
   ],
+  [
+    "farm edges",
+    { farmEdges: Uint8Array.from([0b01]) },
+    /^1 added, 1 removed, in x 0\.\.20, y 0\.\.5$/,
+  ],
+  // and none of its farm edges
+  ["farm edges", { farmEdges: new Uint8Array(0) }, /^1 removed, in x 10\.\.20, y 0\.\.5$/],
   ["farms", { farms: [{ building: 0, rural: false, pen: false }] }, /^1 added, 1 removed/],
   ["walls", { walls: { ...MAP.walls, reach: 4 } }, /^reach: 3 -> 4$/],
   ["walls", { walls: { ...MAP.walls, counts: { walk: 2, drive: 2 } } }, /^counts: drive 1 -> 2$/],
@@ -634,7 +645,10 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
       truck: LANES.truck.slice(2),
       giulia: LANES.giulia.slice(2),
       van: LANES.van.slice(2),
+      tractor: LANES.tractor.slice(2),
     }),
+    // the farm edge, renumbered
+    farmEdges: Uint8Array.from([0b01]),
   }
   assert.deepEqual(diffMaps(MAP, removed), [
     { category: "roads", lines: ["1 removed, in x 0..10, y 0..0", "  removed road 7"] },
@@ -652,6 +666,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
         "ape: 1 removed",
         "giulia: 1 removed",
         "panda: 1 removed",
+        "tractor: 1 removed",
         "truck: 1 removed",
         "van: 1 removed",
       ],

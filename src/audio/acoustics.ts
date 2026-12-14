@@ -192,7 +192,8 @@ export interface Cabin {
 
 const CLOSED: Cabin = { loss: 15, cutoff: 1400 }
 /**
- * Heard from the driver's seat (§10): closed cabins with the windows up; the Ape's cab is open at the back. A train's cab is
+ * Heard from the driver's seat (§10): closed cabins with the windows up; the Ape's cab is open at the back, and the tractor's
+ * glass cab on rubber mounts keeps out less than a car's body (an estimate). A train's cab is
  * TUNED (estimated, no measurement found): a sealed driver's cab, quieter than a car's, so its own 130 dB horn on the roof
  * 2.5 m ahead reaches the driver at 97 dB(A), near TSI Noise's 95 dB(A) limit in the cab while the horn sounds.
  */
@@ -206,6 +207,7 @@ export const CABIN = {
   duster: CLOSED,
   tipo: CLOSED,
   van: CLOSED,
+  tractor: { loss: 10, cutoff: 2000 },
   atr220: { loss: 24, cutoff: 1200 },
 } as const satisfies Record<CabinModel, Cabin>
 

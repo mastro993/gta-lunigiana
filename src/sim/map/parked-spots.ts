@@ -7,15 +7,21 @@
  */
 import { Vec2 } from "@typeonce/ritmo-math"
 
-import { PARKABLE_CLASSES, type ParkableClass, VEHICLES } from "../vehicles.ts"
+import {
+  type LaneClass,
+  PARKABLE_CLASSES,
+  type ParkableClass,
+  parks,
+  VEHICLES,
+} from "../vehicles.ts"
 import type { ParkedSpot } from "./index.ts"
 
 /** The `level` bit of parkable class `cls`: the one its place in `PARKABLE_CLASSES` names. */
 export const levelBit = (cls: ParkableClass): number => 1 << PARKABLE_CLASSES.indexOf(cls)
 
-/** Whether lane class `cls`'s model stands level enough on `spot` to park there (the build baked a bit per parkable class). */
-export const standsLevel = (spot: Pick<ParkedSpot, "level">, cls: ParkableClass): boolean =>
-  (spot.level & levelBit(cls)) !== 0
+/** Whether lane class `cls`'s model stands level enough on `spot` to park there (the build baked a bit per parkable class; a class that never parks, the tractor's, stands level on none). */
+export const standsLevel = (spot: Pick<ParkedSpot, "level">, cls: LaneClass): boolean =>
+  parks(cls) && (spot.level & levelBit(cls)) !== 0
 
 /** How many spots are the Carabinieri's. */
 const CARABINIERI_SPOTS = 2

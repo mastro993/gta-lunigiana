@@ -35,13 +35,14 @@ const inGlobal = <const P extends Readonly<Record<string, Path>>>(
  * each water piece in the tiles, and for the farms and the lamps, each in the tile that holds its
  * point, as the trees lie) and its value in the provisional map (`empty`). Each bake runs on the
  * provisional map and the whole map's vectors alone, never on another bake's value. The order gives the global file's key order:
- * `landBakes` writes the one-level landings in it (`lanes`), then the copies in `derived` and its
+ * `landBakes` writes the one-level landings in it (`lanes`, `farmEdges`), then the copies in `derived` and its
  * landings (`bells`, `mouths`), so a new bake goes where its keys are to stand in the file.
  */
 export const BAKES = {
   lanes: inGlobal({ lanes: ["lanes"] }, () => ({
     lanes: packLanes(perLaneClass(() => [])),
   })),
+  farmEdges: inGlobal({ farmEdges: ["farmEdges"] }, () => ({ farmEdges: new Uint8Array(0) })),
   parked: inGlobal(
     { parked: ["spawns", "parked"], carabinieri: ["spawns", "carabinieri"] },
     (spots) => ({ parked: spots.map((s) => ({ ...s, level: 0 })), carabinieri: [] }),

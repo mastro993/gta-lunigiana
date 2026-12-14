@@ -36,6 +36,7 @@ export interface BuiltMap extends Omit<
   | "roads"
   | "spawns"
   | "lanes"
+  | "farmEdges"
 > {
   /** Every road, its attributes and its line (the cut keeps the attributes in the global file and puts the lines in the tiles). */
   readonly roads: ReadonlyArray<Road>

@@ -26,6 +26,7 @@ export const VEHICLE_MODELS = [
   "duster",
   "tipo",
   "van",
+  "tractor",
 ] as const
 export type VehicleModel = (typeof VEHICLE_MODELS)[number]
 
@@ -40,7 +41,7 @@ export type Kind = "car" | "van" | "ape" | "truck" | "bus" | "tractor"
 export type RoadPolicy = "any" | "wide" | "offMotor"
 
 /** Every lane class, in the map file's order (ADR 0007, GLOSSARY: Lane class). */
-export const LANE_CLASSES = ["panda", "ape", "truck", "giulia", "van"] as const
+export const LANE_CLASSES = ["panda", "ape", "truck", "giulia", "van", "tractor"] as const
 export type LaneClass = (typeof LANE_CLASSES)[number]
 
 /** A value for each lane class, keys in `LANE_CLASSES`' order. */
@@ -70,6 +71,7 @@ export const LANE_CLASS_SPECS = {
   truck: { model: "truck", roads: "wide", loopsOnly: true, parks: true },
   giulia: { model: "carabinieri", roads: "any", loopsOnly: false, parks: true },
   van: { model: "van", roads: "any", loopsOnly: false, parks: true },
+  tractor: { model: "tractor", roads: "offMotor", loopsOnly: false, parks: false },
 } as const satisfies Record<LaneClass, LaneClassSpec>
 
 /** A lane class whose level bits the build marks on the parked spots. */
@@ -77,10 +79,11 @@ export type ParkableClass = {
   [C in LaneClass]: (typeof LANE_CLASS_SPECS)[C]["parks"] extends true ? C : never
 }[LaneClass]
 
+/** Whether lane class `cls` parks. */
+export const parks = (cls: LaneClass): cls is ParkableClass => LANE_CLASS_SPECS[cls].parks
+
 /** The parkable classes, in the map file's order: bit k of a spot's `level` is the k-th's. */
-export const PARKABLE_CLASSES = LANE_CLASSES.filter(
-  (cls): cls is ParkableClass => LANE_CLASS_SPECS[cls].parks,
-)
+export const PARKABLE_CLASSES = LANE_CLASSES.filter(parks)
 
 /** A wheel's contact point at rest, from the centre of mass (forward and left, m), and what it does. */
 export interface WheelSpec {
@@ -153,6 +156,8 @@ export interface VehicleSpec {
   readonly drag: number
   /** Road-speed limiter, m/s (trucks are held to 90 km/h). */
   readonly limiter?: number
+  /** The most a traffic driver cruises it at, m/s, where its road's cruising speed is faster: the tractor's 8. */
+  readonly cruiseCap?: number
   /**
    * Height of the engine's air intake above the ground at rest, m (estimates from each model's layout): water over it stalls the
    * engine. The Panda and the Giulia breathe behind the grille, the Ape under its seat, the truck through a stack behind the cab.
