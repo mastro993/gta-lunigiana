@@ -1,0 +1,290 @@
+# Graphics quality
+
+## Problem
+
+The game has one look, the same on every machine, with no way to make it richer on a strong
+computer or lighter on a weak one. The look is the settled one ([render
+standards](../standards/render.md)): low-poly 3D in a target about 270 texels tall, upscaled
+nearest-neighbour, with depth-edge outlines, fog, haze, exposure and the night grade in one post
+pass, hard 2048 sun shadows (`BasicShadowMap`, `src/main.ts`) and flat Lambert materials. What the
+code shows today:
+
+- **Nothing shines.** Every lit material is a `MeshLambertMaterial` with flat shading
+  (`src/render/geometry.ts`): no water, wet road or car body catches the sun or a lamp.
+- **No contact shade.** Only the sun's shadow map darkens a corner: under a car, at a wall's foot or
+  between the houses of a village, a face lit by the sky is as bright as one in the open.
+- **Lamps clip.** A texel past full brightness is scaled down whole (`atmosphere` in
+  `src/render/sky/post.ts`), so a lamp, a lit window or a fire never spills light round it, though
+  the HalfFloat target holds the excess.
+- **The post pass repeats itself.** Its fragment shader (`FRAGMENT` in `src/render/pipeline.ts`)
+  runs once per device pixel and works out its texel from `gl_FragCoord`, so the outlines' five
+  depth taps and the fog run 9 times per texel on the desktop profile (1280 × 720, scale 3), 16
+  times on the phone profile (844 × 390 at a pixel ratio of 3, scale 4) and at 1080p, and 64 times
+  at 4K (scale 8). Every effect added to that pass would pay the same factor.
+- **A weak computer has no way out.** The shadow pass is the costliest GPU item
+  ([architecture](../architecture.md#lights)), and only the night turns it off.
+
+## Outcome
+
+On a strong computer the world looks richer: contact shade, lit crease edges, distance haze, lamps
+that glow, light in the fog, water, wet roads and cars that shine, rain that splashes. On a weak
+one the player opens Settings, picks Low, and the game drops its shadows and every new effect, and
+takes less GPU time per frame than at High. We know it when the checks under Acceptance pass and
+each slice's before/after previews show its effect at several map areas and conditions.
+
+## Scope
+
+In: a Graphics section in Settings with four graphics presets and a graphics switch per effect;
+the post pass moved to texel resolution; eleven effects and a Shadows switch, each in the table
+under Behavior.
+
+Out (decision 1): ground cover (grass tufts, flowers, stones) and ambient life (autumn leaves,
+fireflies, chimney smoke), a follow-up issue, since the start heap stands at 144–146 MB of its
+150 MB budget. Out for good, as they fight the settled look (decision 6): antialiasing, soft
+shadows, a higher internal resolution, depth of field, motion blur, film grain, chromatic
+aberration, filmic tone mapping, lens flare and screen-space god rays. Out: lowering the quality by
+itself (decision 3).
+
+## Behavior
+
+Decisions (the user's, 2026-12-14):
+
+1. **The set.** Every effect in the table below, each with its own switch. Ground cover and ambient
+   life wait for a follow-up issue, behind the heap budget.
+2. **The first launch** picks the preset by device: Medium where the pointer is coarse (the game's
+   mobile mode, phones and tablets), High elsewhere. A choice the player made wins from then on.
+3. **No automatic lowering.** Only the player changes the quality; the game never steps it down on
+   a slow frame.
+4. **The new look is on by default**, by the table's columns: Medium turns on the cheap effects,
+   High the rest. Each effect's pull request shows before/after previews, and the user can veto
+   any effect's default there.
+5. **Hard pixel look kept.** Every effect is computed at texel resolution, locked to the world's
+   texels, and upscaled nearest-neighbour with the rest; shadows stay hard (`BasicShadowMap`); no
+   effect blurs across the texel grid or swims as the view scrolls.
+6. **Not built**: the techniques under Scope's "Out for good", for the reasons in
+   [ADR 0010](../adr/0010-graphics-presets-of-switches.md).
+
+### The switches
+
+| Switch | What the player sees | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Shadows | Off: no sun shadows, a soft round shadow under each person, animal and vehicle; Normal: today's 2048 map, 0.3 m a shadow texel at the widest zoom; Sharp: a 4096 map, 0.15 m | Off | Normal | Normal | Sharp |
+| Ambient occlusion | Dark contact under cars and people, at eaves and wall feet, in the gaps between houses, in two or three hard steps | off | off | on | on |
+| Edge highlights | A one-texel light line along convex creases (roof ridges, wall corners, kerbs, car bodies), beside today's dark depth outlines | off | on | on | on |
+| Distance haze | Ground far behind the focus fades toward the sky's colour by its depth, so ridges stand in layers | off | on | on | on |
+| Bloom | Lamps, lit windows, headlights, signal lamps, fire, explosions and bolts spill light into the texels round them | off | on | on | on |
+| Sun shafts | The sun through valley fog or hill cloud draws lit and shadowed beams; needs Shadows on | off | off | on | on |
+| Lamp beams | At night in rain, snow or fog, headlight cones and street lamps' light show in the air | off | off | on | on |
+| Shine | The sun and moon sparkle on water; lamps and headlights streak on wet roads and puddles; the sun glints on vehicles' bodies | off | on | on | on |
+| Water reflections | Banks, bridges, houses and boats mirrored in the sea, lakes and rivers | off | off | on | on |
+| Weather detail | Off; Low: rain splashes on the ground and snow tracks behind wheels; High: also spray behind cars on wet roads and dust behind them on unpaved ones | Off | Low | High | High |
+| Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
+| Smooth gradients | A dither under one colour step, locked to the world's texels, that removes banding in fog and sea gradients | off | on | on | on |
+
+### Flows
+
+- **Choosing a preset.** Esc (or II on a touch screen) opens Settings; the game pauses and the
+  last frame shows dimmed behind the dialog. Under Gameplay's Vehicle physics, a Graphics section
+  holds the four presets as radios, as Vehicle physics does, and under them the switches. Picking a
+  preset sets every switch to its column, and the frame behind the dialog is drawn again at once
+  with the new switches (the sky host's draw, then the view, with the sim still paused), so the
+  player sees the change before resuming.
+- **Changing one switch.** The switch applies at once, the frame behind redraws, and when the
+  switches no longer match a preset none is checked and a note reads "Custom", as Vehicle physics'
+  note does.
+- **Sun shafts without shadows.** The shafts read the shadow map, so with Shadows Off the Sun
+  shafts switch is disabled, its note says it needs Shadows, and no march runs. Whenever the sky
+  host skips the shadow pass (no key light through the clouds, a moonless night) the shafts skip
+  their march too.
+- **Next visit.** The choice is kept in `localStorage`: a preset's name while the switches match
+  it, else the switches themselves. Where storage is blocked the game starts at the device's
+  preset and keeps the choice for the session only.
+- **A stored choice the game cannot read** (an unknown preset name, a missing or unknown switch, a
+  value of the wrong kind) falls back switch by switch to the device's preset; nothing is reported
+  to the player.
+- **A switch that is off costs little.** Its passes are not rendered, and its shader code sits
+  behind a branch on a uniform the whole frame shares, so its texture taps are skipped. Changing a
+  switch compiles no shader: no frame hitches when the player changes it, during play or behind
+  the dialog.
+- **Reduced motion.** Under `prefers-reduced-motion` the water's sparkle and the rain's splashes
+  hold still instead of twinkling.
+
+## UX
+
+The Graphics section reuses the Settings dialog's markup and its Vehicle physics pattern
+(`src/hud/settings.ts`, `index.html` `#settings`, `src/hud/hud.css`): a `fieldset` of preset
+radios with a one-line description each, then one row per switch (a checkbox for on/off; a radio
+group for Shadows and Weather detail), each with its one-line "what you see" from the table above.
+The game has no component library; the settings' own elements are the components to reuse. Focus,
+Esc and the pause button behave as they do today ([HUD standards](../standards/hud.md)).
+
+On a phone held landscape (390 CSS px tall) the dialog no longer fits: its body scrolls between the
+title and a Resume button pinned at its foot, so Resume is always one tap away (a touch screen has
+no Esc).
+
+## Design
+
+How it is built ([ADR 0011](../adr/0011-effects-in-a-texel-post-chain.md)):
+
+```
+scene ──► target (texel res + margin, HalfFloat, depth; water's mirror share in alpha)
+            │
+            ▼
+        post pass (texel res) ──► graded (texel res, 32-bit float, linear, before the limit)
+          outlines · edge highlights · ambient occlusion · water reflections · rain splashes ·
+          fog · haze · distance haze · sun shafts · exposure · overcast and night grades ·
+          golden hour
+            │
+            ├──► bloom (only when on): bright pass at ½, blur at ¼, grids on the world's texels
+            ▼
+        present pass (device res): graded[texel] + bloom ─► limit ─► sRGB ─► dither, sub-texel offset
+```
+
+- **Post at texel resolution.** The post pass renders into a texel-sized 32-bit float target
+  (`graded`), and a present pass upscales it with today's integer scale and sub-texel offset; the
+  limit and the sRGB step move to the present pass. A 32-bit float stores the shader's value
+  exactly (a HalfFloat rounds it, and the 8-bit output would differ by a step on some texels).
+  Where the browser cannot render to a 32-bit float target (`EXT_color_buffer_float`), `graded`
+  falls back to HalfFloat. The outlines and fog then run once per texel.
+  [ADR 0011](../adr/0011-effects-in-a-texel-post-chain.md).
+- **A wider margin.** The target keeps `MARGIN` texels past the screen on each side (1 today, for
+  the sub-texel offset); it grows to the widest kernel an effect reads sideways (ambient
+  occlusion's radius at the nearest zoom, the bloom's blur), so nothing pops in at the screen's
+  edge. The margin grows by whole texels on both sides, so every texel's world point is unchanged.
+- **Normals from depth.** The orthographic camera makes each texel's world point exact from the
+  depth texture (the fog already uses it), and flat shading makes each face's normal the cross of
+  its neighbours' differences, taking the nearer neighbour on each axis so an edge never bends it.
+  Ambient occlusion, edge highlights, splashes and reflections read these normals (slice 3 builds
+  them); no material writes a second buffer.
+- **World-locked grids.** Every pattern an effect lays down (the bloom's ½ and ¼ cells, the
+  dither, the splashes' and sparkle's hashes) is keyed to the snapped camera's texel index (the
+  world's texels), not the target's, so the static world never shimmers as the view scrolls, as
+  `pipeline.ts` promises today.
+- **Water's mirror share in the target's alpha.** three's opaque materials write alpha 1
+  (`opaque_fragment` under `OPAQUE`); the water variant's patch sets `gl_FragColor.a` after that
+  chunk, below 1 by how much the water mirrors. Every other opaque material keeps 1, and smoke or
+  rain blended over water raises it, so less mirrors under them. The post pass reflects where
+  alpha is under 1; the present pass writes alpha 1 to the canvas (the renderer has no alpha).
+- **Shine in the materials.** One patch of the lit variants' direct-light step
+  (`src/render/sky/surface.ts`) adds a specular term, quantised to two steps, for the key light and
+  the night lights alike, scaled per variant: the water's sparkle (its normal jittered by a
+  world-locked hash), the road's by its wetness, and the vehicles' through a new vehicle material
+  on the actor program (a per-material uniform, as the lamp materials' `uDay` is, with its own
+  stand-in). A vehicle's glass is vertex-coloured boxes merged into its body, told apart by
+  nothing but colour, so paint and glass glint alike.
+- **Switches are uniforms.** Every effect in a shader reads a shared uniform cell, as the weather
+  does (`SKY_UNIFORMS`), and is never a `#define`; the lights rule in the render standards holds
+  (no light added, removed or its `castShadow` toggled). Each effect writes its per-frame uniforms
+  every frame, on or off, so a switch turned on behind the dialog shows the right frame.
+- **Shadows through the sky host.** The sky host takes the Shadows level as an input to its one
+  decision on the shadow pass (`shadowMap.autoUpdate`, today the key light's share through the
+  clouds): Off sets the key light's `shadow.intensity` to 0 and skips the pass, so the lit
+  programs still sample the map once per fragment but the pass, the costliest GPU item, is gone;
+  Sharp sets the map to 4096, which resizes on the next shadow pass, so a change of level sets
+  `shadowMap.needsUpdate`. A 4096 map holds about 128 MB of GPU memory against 32 MB at 2048 (a
+  depth and a colour attachment; slice 2 measures it). The blob shadows are a dark disc under each
+  person, animal and vehicle, fading at the rim, drawn only while Shadows is Off.
+- **Sun shafts** march each fogged texel's view ray through the fog layers in 8 to 16 steps,
+  sampling the key light's shadow map (a nearest-filtered depth texture in three 0.186), so the sun
+  lights the fog only where nothing shadows it. The map is cast from at least 20° up
+  (`SHADOW_FLOOR`, [architecture](../architecture.md#lights)), and the beams follow that
+  direction, as the shadows on the ground do. Texels with no fog, and frames whose shadow pass is
+  skipped, skip the march.
+- **Lamp beams** are one instanced additive cone mesh over the night-light pool's 4 headlights and
+  8 street lamps, placed each frame from the pool, drawn only when the lamps are on, the air holds
+  rain, snow, fog or haze, and the switch is on.
+- **Draw order.** Two new transparent objects take `DRAW_ORDER` slots (`src/render/order.ts`): the
+  blob shadows with the ground decals, before the tyre marks; the lamp beams last, after rain and
+  snow. Both materials compile at warm-up through `src/render/stand-ins.ts`.
+- **Weather detail.** Splashes are drawn in the post pass on up-facing texels, hashed by world cell
+  and sim time and scaled by the rain at the focus, with no geometry. Spray and dust are a pool of
+  256 puffs of their own in the smoke's instanced program (`src/render/smoke.ts`), emitted by the
+  effects host (`src/render/effects.ts`) behind each vehicle in view on a wet road or an unpaved
+  one. Snow tracks are a second ring buffer of 4,096 quads in the tyre marks' program
+  (`src/render/marks.ts`), fed by every wheel of a vehicle in view that rolls where the sim's snow
+  on the road (`groundAt`) covers it, so they never evict the skid marks.
+- **Dither after the transfer.** Smooth gradients adds a 4 × 4 ordered dither of under one 8-bit
+  step after the sRGB step, where one step is the same in the dark and the light.
+- **The settings.** The presets and the switches' type live in `src/render/graphics.ts`, with the
+  one function that applies a set of switches to the view, the sky host and the effects; the
+  player's choice lives in a store in `src/hud/graphics.ts`, kept in `localStorage` as
+  `src/hud/handling.ts` keeps the vehicle physics, and parsed there at the boundary (the flow on an
+  unreadable choice above).
+- **Measuring the GPU.** `pnpm perf` never slows the GPU, so a preset's cost is its GPU time: slice
+  1 adds a measure of the GPU time per frame (`EXT_disjoint_timer_query_webgl2` where the browser
+  exposes it, else the frame time with vsync and the frame-rate limit off) at the desktop profile
+  and at a 3840 × 2160 page, and each slice records its effect's cost in architecture.md.
+
+## Assumptions
+
+- **Shine is one switch** for water, wet roads and vehicles: the three share one shader patch and
+  one cost; if the user wants them apart, the switch splits into three uniforms with no other
+  change.
+- **Vehicle shine** covers the road vehicles, not the trains, whose livery is matte, and glints on
+  paint and glass alike.
+- **Ultra is High with Sharp shadows.** A further Ultra-only knob waits until an effect needs one.
+- **Sun shafts follow the shadows' direction**, cast from at least 20° up: a beam in the fog then
+  lines up with the shadow it leaves on the ground.
+- **Smooth gradients** ship only if a preview shows banding in fog or sea gradients at Medium; with
+  none, the slice closes with its screenshots and no code for it.
+- **The splashes and sparkle twinkle** at most 3 times a second per texel over small areas, under
+  WCAG 2.3.1's flash threshold.
+
+## Acceptance
+
+1. **Today's frame kept.** With every new switch off and Shadows Normal, shots at Monzone station at
+   noon, in a night storm at Sarzana and in valley fog at dawn equal shots of the slice's merge-base
+   taken in the same run at the same seed, game time and sim step. Slice 1 builds the lever (it
+   holds the clock and pauses the sim before each shot, and shows first that the merge-base against
+   itself is byte-equal). The bar is byte equality; where a slice's new shader code makes the GPU's
+   compiler reorder float maths, at most 1/255 per channel, and the PR states the share of texels
+   that differ.
+2. **No compile on a change.** Cycling every switch on and off behind the Settings dialog and in
+   play leaves `gta.renderer.info.programs.length` as it was at "Press any key".
+3. **Budgets and GPU time.** `pnpm perf` holds every start-up budget on the desktop profile at High
+   and on the phone profile at Medium ([Start-up budgets](../architecture.md#start-up-budgets)),
+   and the GPU time per frame (Design, "Measuring the GPU") at Low is below High's at the desktop
+   profile and at 3840 × 2160. A real phone's frame rate stays issue #178's.
+4. **The choice kept.** A first launch with a coarse pointer starts at Medium, with a fine one at
+   High; a reload keeps the player's preset or Custom switches; a stored choice with an unknown
+   preset or switch starts at the device's preset for what it cannot read (unit tests on the
+   store). With Shadows Off the Sun shafts switch is disabled.
+5. **Each effect where it belongs.** Each effect's switch, turned on at its preset, changes the
+   frame where the table says: each slice's previews show it before/after, with a difference image
+   of on against off, at Monzone, Sarzana, the Magra's mouth and a valley in fog, at noon, at sunset
+   and at night, in clear weather and in rain or snow.
+6. **Reduced motion.** Under `prefers-reduced-motion` the sparkle's and the splashes' phase uniform
+   holds still (unit test).
+
+## Slices
+
+In order; each one lands alone with `pnpm check` green, and updates the docs its change makes
+wrong: architecture.md's "Post pass", "Shader warm-up and draw order" (its program count) and
+"Measured", and the Settled design in [render standards](../standards/render.md) for the effects it
+turns on by default.
+
+1. **Post at texel resolution.** The post pass renders into `graded` at texel resolution, the
+   present pass upscales it with the limit and the sRGB step, and the GPU-time measure is built.
+   Acceptance 1 (with its lever) and 3; the post pass's runs per texel drop to one. Depends on
+   nothing.
+2. **Graphics settings and Shadows.** `src/render/graphics.ts`, the store, the Settings section
+   with its scrolling body, the device default, the redraw behind the dialog, and the Shadows
+   switch through the sky host with its blob shadows and its Sharp map. Acceptance 1 to 4. Depends
+   on 1.
+3. **Ambient occlusion and edge highlights**, with the normals from depth and the wider margin.
+   Acceptance 1, 2, 3, 5. Depends on 2.
+4. **Distance haze, golden hour and smooth gradients.** Acceptance 1, 2, 3, 5. Depends on 3.
+5. **Bloom.** Acceptance 1, 2, 3, 5. Depends on 4.
+6. **Sun shafts and lamp beams.** Acceptance 1 to 5. Depends on 5.
+7. **Shine** (water sparkle, wet roads, vehicles). Acceptance 1, 2, 3, 5, 6. Depends on 2.
+8. **Water reflections**, with the mirror share in the target's alpha. Acceptance 1, 2, 3, 5.
+   Depends on 6 and 7 (the post pass and the water variant).
+9. **Weather detail.** Acceptance 1, 2, 3, 5, 6. Depends on 8.
+
+Slices 3 to 6, 8 and 9 edit the post pass and run one after another; slice 7 edits the materials
+and can run beside slices 3 to 6. A follow-up issue holds ground cover and ambient life, behind the
+heap budget.
+
+## Open questions
+
+None.

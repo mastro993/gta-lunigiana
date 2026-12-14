@@ -530,3 +530,17 @@ _Avoid_: chunk (a square of the streamed world), step (a start-up step named on 
 **Hand-over** (the start's):
 The point where `boot.ts` has put the start tiles and the chunk plan in the map's stores and lets `main.ts`, imported while they downloaded, go on (`handedOver` in `src/handover.ts`).
 _Avoid_: the map's hand-over (`provideMap`, `provideDecodedMap`: the global file)
+
+## Graphics
+
+**Texel**:
+One pixel of the low-resolution target the scene renders into (about 270 texels tall), which the present pass upscales by a whole number of device pixels; every effect is computed per texel.
+_Avoid_: pixel (a device's), game pixel
+
+**Graphics preset**:
+One of Low, Medium, High and Ultra in Settings' Graphics section: a value for every graphics switch (`src/render/graphics.ts`).
+_Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicle physics' too)
+
+**Graphics switch**:
+The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, so changing it never compiles a shader.
+_Avoid_: toggle, option, flag
