@@ -8,6 +8,7 @@ import { allNodes } from "../map/__tests__/graph-at.ts"
 import { graph } from "../map/index.ts"
 import {
   allowsModel,
+  cruiseFor,
   distanceToEdge,
   isTrafficEdge,
   isWalkEdge,
@@ -28,6 +29,27 @@ const STATION = { x: -493.8, y: 436.9 }
 const REACH = 800
 const near = (p: { readonly x: number; readonly y: number }) =>
   Ops.hypot(p.x - STATION.x, p.y - STATION.y) < REACH
+
+test("cruiseFor: AI traffic cruises at its road's speed, a tractor at most its 8 m/s", () => {
+  for (const [cls, panda, tractor] of [
+    ["primary", 16, 8],
+    ["tertiary", 12, 8],
+    ["unclassified", 9, 8],
+    ["residential", 7, 7],
+  ] as const) {
+    const edge = graph.trafficEdges.find((e) => roadOf(e).cls === cls)
+    assert.ok(edge !== undefined, cls)
+    assert.deepEqual(
+      [
+        cruiseFor(roadOf(edge), "panda"),
+        cruiseFor(roadOf(edge), "van"),
+        cruiseFor(roadOf(edge), "tractor"),
+      ],
+      [panda, panda, tractor],
+      cls,
+    )
+  }
+})
 
 test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzone", () => {
   const traffic = new Set(graph.trafficEdges),
