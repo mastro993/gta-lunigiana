@@ -134,6 +134,20 @@ export const BODIES = {
     airbag: true,
     rattle: 1,
   },
+  // A long box of big flat thin panels on a heavy chassis: deep, drumming, its empty cargo box rattling.
+  van: {
+    stiffness: 1.4,
+    colour: [2, 2, 2, 1, 0, 0, -1, -1, -2, -1],
+    field: [0.025, 0.045],
+    partials: { count: [1, 2], hz: [600, 2800], t60: [0.3, 0.9] },
+    panels: [280, 2400],
+    panelEta: 0.01,
+    bumper: "plastic",
+    clang: 0,
+    sill: 1.15,
+    airbag: true,
+    rattle: 1.8,
+  },
   // Aluminium doors and wings: brighter and louder per newton; a light bar; laminated windscreen.
   carabinieri: {
     stiffness: 1.3,

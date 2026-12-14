@@ -147,6 +147,38 @@ const VEHICLE_BODIES = {
       box(l * 0.55, 0.05, 0.18, -l * 0.14, 1.46, -w * 0.4, trim),
     ]
   },
+  // A tall high-roof panel van: a short bonnet, a raked windscreen over a cab with side windows, the high roof running from the
+  // windscreen's top over the cab and a blind cargo box to the tail,
+  // its sliding door's seams on the sides and its twin doors' at the back, black plastic bumpers, sills and mirrors. Drawn from the
+  // nose back (`slab`), so the cab's and the box's lengths read from the data sheet.
+  van: (body) => {
+    const { length: l, width: w, height: h } = VEHICLES.van
+    const slab = (
+      from: number,
+      to: number,
+      top: number,
+      bottom: number,
+      d: number,
+      hex: number,
+      z = 0,
+    ) => box(to - from, top - bottom, d, l / 2 - (from + to) / 2, bottom, z, hex)
+    return [
+      slab(0, l, 0.95, 0.33, w, body),
+      slab(-0.04, 0.38, 0.72, 0.3, w + 0.02, PALETTE.outline),
+      slab(l - 0.34, l + 0.04, 0.72, 0.3, w + 0.02, PALETTE.outline),
+      slab(0.5, l - 0.5, 0.5, 0.3, w + 0.02, PALETTE.outline),
+      slab(0.4, 1.15, 1.17, 0.95, w * 0.94, body),
+      slab(1.15, 3.05, 1.57, 1.17, w * 0.92, glass),
+      slab(1.6, 3.05, 1.97, 1.57, w * 0.92, glass),
+      slab(1.6, 3.05, h, 1.97, w, body),
+      slab(3, l, h, 0.95, w, body),
+      slab(3.3, 3.44, 2.2, 1, w + 0.03, PALETTE.outline),
+      slab(4.7, 4.84, 2.2, 1, w + 0.03, PALETTE.outline),
+      slab(3.3, 4.84, 1.14, 1, w + 0.03, PALETTE.outline),
+      slab(l - 0.03, l + 0.03, 2.2, 1, 0.14, PALETTE.outline),
+      slab(1.75, 1.95, 1.6, 1.25, w + 0.3, PALETTE.outline),
+    ]
+  },
   carabinieri: () => {
     const { length: l, width: w } = VEHICLES.carabinieri
     return [
@@ -227,6 +259,14 @@ const VEHICLE_LAMPS = {
       ...lampPair(-l / 2, 0.78, w * 0.34, 0.36, 0.12, PALETTE.signalRed),
     ]
   },
+  // Low head lamps; tall, narrow tail lamps up the rear corners.
+  van: () => {
+    const { length: l, width: w } = VEHICLES.van
+    return [
+      ...lampPair(l / 2, 0.72, w * 0.34, 0.34, 0.16, PALETTE.marbleWhite),
+      ...lampPair(-l / 2, 0.85, w * 0.45, 0.14, 0.6, PALETTE.signalRed),
+    ]
+  },
   carabinieri: () => {
     const { length: l, width: w } = VEHICLES.carabinieri
     return [
@@ -257,6 +297,7 @@ const ENGINE = {
   punto: { x: 1.4, y: 0.92, z: 0 },
   duster: { x: 1.55, y: 1.1, z: 0 },
   tipo: { x: 1.65, y: 0.92, z: 0 },
+  van: { x: 1.9, y: 1.22, z: 0 },
   carabinieri: { x: 1.6, y: 1, z: 0 },
 } as const satisfies Record<
   VehicleModel,

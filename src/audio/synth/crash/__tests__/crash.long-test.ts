@@ -215,6 +215,7 @@ test("a crash has 1â€“3 long partials: the layer rings its model's count at 0.6â
     ["punto", 1, 2],
     ["duster", 1, 2],
     ["tipo", 1, 2],
+    ["van", 1, 2],
   ] as const) {
     for (const seed of SEEDS.slice(0, 8)) {
       const random = seeded(seed),

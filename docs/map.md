@@ -4663,7 +4663,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 
 | Field | Contents |
 |---|---|
-| `version` | `11` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-10 global file is read as today's, which it is, and each version-10 tile as today's, each tree's scale s (stored as its offset from the scale its cell's hash gave) read as a tree 10 × s m tall with the flat canopy's 3.5 m crown (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 11 with one of today. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `12` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-11 file, global or tile, is read as today's with no van class, which its line names no lanes and no level bit of (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 12 with one of today, counting the van's lanes and level bits as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -4729,14 +4729,19 @@ again, and a seeded game's saves hash as before.
 
 Version 9 named the lanes and the parked spots' level bits by lane class ([ADR
 0007](adr/0007-lanes-per-lane-class.md), issue #170), so a later model no larger than its class
-reads that class's tables with no rebake. Today's four models are four classes, each fitted to its
-own model as before, so the sections are version 8's byte for byte: only the line's keys moved
+reads that class's tables with no rebake. Its four models were four classes, each fitted to its
+own model as before, so its sections were version 8's byte for byte: only the line's keys moved
 (`lanes.counts`' `carabinieri` is `giulia`, `spawns.parked.models` is `classes`). Version 10 changed
 only the tiles' trees section: every tree of the version-10 build is the version-9 build's, in the
 same order. Version 11 gave each tree its height and crown from the canopy in the third value
 where its scale was (issue #145), and laid the trees out as four runs, each tree's height from the
 tree's before and a lattice tree's crown from its guess ([A tile](#a-tile)): the trees stand where
-they stood, with their ids, and only their sizes move.
+they stood, with their ids, and only their sizes move. Version 12 added the van's lane class (issue #172): its lanes and its level bit, which
+the line names, so `pnpm map-diff` against the version-11 build (read as one of version 12 without
+them) counts only the van's lanes as added (197,599 in Lunigiana, 12,489 in Cesena, 2,632 in the
+3x test region) and each spot where the van stands level as moved, its bit the only change (21,380
+of Lunigiana's 22,458; 1,223 of Cesena's 1,228; 457 of the test region's 491), the Carabinieri's two spots
+with them; every other value is version 11's.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -5526,9 +5531,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-10 build, written by the test with tiles that hold each
-tree's (x, y, scale) offset from its guess, as the same build of today's with each tree 10 × its
-scale m tall and its crown 3.5 m (`decodeUpgraded`), and checks that a version-9 build is refused.
+`map-upgrade.test.ts` reads a version-11 build, written by the test with no van lanes and no van
+level bit on its line, as the same build of today's without the van's lanes and level bit
+(`decodeUpgraded`), and checks that a version-10 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`

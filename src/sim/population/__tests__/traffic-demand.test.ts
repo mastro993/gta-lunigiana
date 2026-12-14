@@ -247,7 +247,7 @@ test("traffic mix: the van keeps a third of its share off its hours and on holid
   })
 })
 
-test("traffic models: on the A15 a car or a van draws a car by the car shares and no Ape comes; where only the Panda class fits, a Panda or a 500 at 35:15; in a lane only an Ape fits, an Ape by day and nothing at night", () => {
+test("traffic models: on the A15 a car draws a car by the car shares, a van a Ducato, and no Ape comes; where only the Panda class fits, a Panda or a 500 at 35:15; in a lane only an Ape fits, an Ape by day and nothing at night", () => {
   const a15 = trafficIndex.nearest(A15.x, A15.y)
   const models = (edge: number, when: When) => {
     const random = Random.make(1),
@@ -258,14 +258,15 @@ test("traffic models: on the A15 a car or a van draws a car by the car shares an
     }
     return Object.fromEntries([...counts].map(([model, n]) => [model, n / 100]))
   }
-  // A motor road's cars and vans (75 + 8) draw a car by the car shares, its trucks (17) are marble trucks.
+  // A motor road's cars (75) draw a car by the car shares, its vans (8) are Ducatos and its trucks (17) marble trucks.
   const motorway = models(a15, at(WORKING, 10))
   assert.deepEqual(
     Object.keys(motorway).toSorted(),
-    [...Object.keys(CAR_SHARES), "truck"].toSorted(),
+    [...Object.keys(CAR_SHARES), "truck", "van"].toSorted(),
   )
   for (const [car, share] of Object.entries(CAR_SHARES))
-    assert.ok(Math.abs(motorway[car]! - 0.83 * share) <= 1, `${car}: ${motorway[car]}%`)
+    assert.ok(Math.abs(motorway[car]! - 0.75 * share) <= 1, `${car}: ${motorway[car]}%`)
+  assert.ok(Math.abs(motorway.van! - 8) <= 1, `van: ${motorway.van}%`)
   assert.ok(Math.abs(motorway.truck! - 17) <= 1, `truck: ${motorway.truck}%`)
   // The street nearest Fivizzano's centre that the Panda class fits and the Giulia class does not: a Panda or a 500, 70:30.
   const narrow = trafficIndex

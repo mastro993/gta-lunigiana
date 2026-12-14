@@ -67,6 +67,7 @@ const map: MonzoneMap = {
     ape: [1.6, 1.6],
     truck: [-1, -1],
     giulia: [1.5, 0],
+    van: [1.4, -1],
   }),
   derived: {
     crossings: [],
@@ -128,6 +129,7 @@ const tables = {
     panda: [],
     truck: [-1, -1, -1, -1],
     giulia: [0, 1.8, 1.8, 0],
+    van: [-1, 1.4, -1, 1.4],
   }),
 }
 
@@ -145,8 +147,8 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
   assert.deepEqual(line.graph, { xy: 6, edges: 9, traffic: 2, walk: 3 })
   // each lane is its value's index in the table on the line, its distinct values ascending
   assert.deepEqual(line.lanes, {
-    table: [-1, 0, 0.30000000000000004, 1.8, 2.05, 2.0500000000000003],
-    counts: { ape: 4, panda: 0, truck: 4, giulia: 4 },
+    table: [-1, 0, 0.30000000000000004, 1.4, 1.8, 2.05, 2.0500000000000003],
+    counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4 },
   })
 })
 
@@ -156,7 +158,13 @@ test("the lanes decode as one byte each for 256 offsets or fewer, two past that,
     [256, 1],
     [257, 2],
   ] as const) {
-    const lanes = { panda: offsets(n), ape: offsets(n).reverse(), truck: [-1, -1], giulia: [] }
+    const lanes = {
+      panda: offsets(n),
+      ape: offsets(n).reverse(),
+      truck: [-1, -1],
+      giulia: [],
+      van: [],
+    }
     const decoded = decodeMap(encodeMap({ ...map, lanes: packLanes(lanes) }).file).lanes
     assert.equal(decoded.table.length, n)
     for (const cls of LANE_CLASSES) {
@@ -182,7 +190,7 @@ const parked: MonzoneMap["spawns"]["parked"] = [
   },
   // a spot no class's model stands level on
   { x: 0, y: 0.1, angle: 0, level: 0 },
-  { x: 5.5, y: -6, angle: 1.571, level: 0b1010 },
+  { x: 5.5, y: -6, angle: 1.571, level: 0b11010 },
 ]
 
 test("the parked spots travel as sections after the JSON line, which holds their count and the parkable lane classes their flags name, and come back to the bit, keys in their order; the Carabinieri's cars stay on the line", () => {
@@ -200,7 +208,7 @@ test("the parked spots travel as sections after the JSON line, which holds their
   }
   assert.deepEqual(line.spawns.parked, {
     spots: 3,
-    classes: ["panda", "ape", "truck", "giulia"],
+    classes: ["panda", "ape", "truck", "giulia", "van"],
   })
   assert.deepEqual(line.spawns.carabinieri, carabinieri)
 })
@@ -212,7 +220,7 @@ test("the parked spots' flags name the lane classes the line lists, whatever the
       readonly spawns: { readonly parked: { readonly classes: ReadonlyArray<string> } }
     }
   // the same flags under the classes in another order: each bit names the line's class, which `level` holds in the game's order
-  const classes = ["giulia", "truck", "ape", "panda"]
+  const classes = ["van", "giulia", "truck", "ape", "panda"]
   const other = new Uint8Array([
     ...new TextEncoder().encode(
       JSON.stringify({
@@ -222,10 +230,10 @@ test("the parked spots' flags name the lane classes the line lists, whatever the
     ),
     ...file.subarray(end),
   ])
-  // the file's bits 0101 under the other order are giulia and ape: panda, ape, truck, giulia → bits 3 and 1
+  // the file's bits 00101 under the other order are van and truck: bits 4 and 2; its 11010 panda, ape and giulia
   assert.deepEqual(
     decodeMap(other).spawns.parked.map((s) => s.level),
-    [0b1010, 0, 0b0101],
+    [0b10100, 0, 0b01011],
   )
 })
 
@@ -240,7 +248,7 @@ test("encodeMap throws on a graph coordinate off the decimetre and lanes of more
     () =>
       encodeMap({
         ...map,
-        lanes: packLanes({ panda: many, ape: [1.6], truck: [-1], giulia: [0, 1.5] }),
+        lanes: packLanes({ panda: many, ape: [1.6], truck: [-1], giulia: [0, 1.5], van: [] }),
       }),
     /lanes: 32769 distinct values, past the 32768 their 2-byte indices hold/,
   )
@@ -267,8 +275,8 @@ test("encodeMap throws on a parked spot off the decimetre or the milliradian, a 
     /parked angles: 0.0005 at 1 is not a whole number of milliradians/,
   )
   assert.throws(
-    () => encodeMap(parked({ level: 0b10000 })),
-    /parked flags: spot 1's level 16 has a bit beyond the parkable classes/,
+    () => encodeMap(parked({ level: 0b100000 })),
+    /parked flags: spot 1's level 32 has a bit beyond the parkable classes/,
   )
 })
 

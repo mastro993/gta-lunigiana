@@ -64,9 +64,29 @@ const PAINTS = [
   [0x4a3222, 2], // brown
 ] as const
 
-/** A random civilian paint colour, by its share (one draw). */
-export const randomColor = (random: Random.Random): number =>
-  (random.weighted(PAINTS, ([, share]) => share) ?? PAINTS[0])[0]
+/** A paint (sRGB hex) and its share, %. */
+type Paint = readonly [color: number, share: number]
+
+/**
+ * Van paints and their shares, %: white and silver as the UK's light goods vehicles counted them in 2011 and 2013 (57% and 11%;
+ * no Italian count is published), the rest estimates.
+ */
+const VAN_PAINTS = [
+  [0xf2efe6, 57], // white
+  [0xb5b8b8, 11], // silver
+  [0x74746f, 12], // grey
+  [0x1d2b4f, 8], // blue
+  [0x1f1f22, 6], // black
+  [0xb8312b, 4], // red
+  [0x3d6155, 2], // green
+] as const
+
+/** A random civilian paint colour for `model`, by its share: a van's from the vans' paints, any other's from the cars' (one draw). */
+export const randomColor = (random: Random.Random, model: VehicleModel): number => {
+  const paints: readonly [Paint, ...Array<Paint>] =
+    VEHICLES[model].kind === "van" ? VAN_PAINTS : PAINTS
+  return (random.weighted(paints, ([, share]) => share) ?? paints[0])[0]
+}
 
 /** A vehicle at rest at `pose` on `chassis` (settled on the ground there unless given): no driver, handbrake on. */
 export const parkedCar = (

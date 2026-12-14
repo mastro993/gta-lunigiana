@@ -180,6 +180,8 @@ const DOORS = {
   duster: { thump: 90, rings: [[430, 0.04]], rattle: 0.15 },
   // Solid and damped, short of the Giulia's.
   tipo: { thump: 80, rings: [], rattle: 0 },
+  // A big, thin cab door on a hollow body: a low thump, a long ring, its trim rattling.
+  van: { thump: 75, rings: [[360, 0.05]], rattle: 0.2 },
   // Heavy and damped.
   carabinieri: { thump: 70, rings: [], rattle: 0 },
 } as const satisfies Record<VehicleModel, DoorSpec>
@@ -273,6 +275,8 @@ export const CRANK = {
   // The diesels crank slower and longer, against their compression.
   duster: { seconds: 1, rpm: 200 },
   tipo: { seconds: 0.9, rpm: 210 },
+  // A big diesel: the slowest, longest car crank.
+  van: { seconds: 1.1, rpm: 190 },
   carabinieri: { seconds: 0.6, rpm: 260 },
 } as const satisfies Record<VehicleModel, { readonly seconds: number; readonly rpm: number }>
 

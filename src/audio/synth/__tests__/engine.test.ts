@@ -75,13 +75,14 @@ test("the Giulia's sports exhaust voices it below its 2 l: darker than the Panda
   assert.ok(giulia < 0.8 * bySize && bySize < panda, `${giulia} / ${bySize} / ${panda} Hz`)
 })
 
-test("cars that share an engine, or nearly, play apart: the 500 over the Panda over the Grande Punto on the 1.2 FIRE, the Duster's dCi under the Tipo SW's MultiJet", () => {
+test("cars that share an engine, or nearly, play apart: the 500 over the Panda over the Grande Punto on the 1.2 FIRE, the Duster's dCi under the Tipo SW's MultiJet, the Ducato's 2.3 under both", () => {
   const first = (model: (typeof VEHICLE_MODELS)[number]) => timbre(model).formants[0]![0]
   // A variant moves the formants ±4 %: past 1.04 / 0.96 the two ranges never overlap, whatever their variants.
   const apart = (high: number, low: number) => high * 0.96 > low * 1.04
   assert.ok(apart(first("cinquecento"), first("panda")), "the 500 over the Panda")
   assert.ok(apart(first("panda"), first("punto")), "the Panda over the Grande Punto")
   assert.ok(apart(first("tipo"), first("duster")), "the Tipo SW over the Duster")
+  assert.ok(apart(first("duster"), first("van")), "the Duster over the Ducato")
 })
 
 test("idle is 11 dB under full load at the redline in gain, overrun in between, and darker", () => {

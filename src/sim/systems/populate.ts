@@ -440,7 +440,7 @@ export const Populate = Game.System(
         commands.spawn(
           trafficCar(
             model,
-            randomColor(random),
+            randomColor(random, model),
             pose,
             cruiseSpeed(roadOf(edge)) * 0.6,
             { edge, forward, side },
