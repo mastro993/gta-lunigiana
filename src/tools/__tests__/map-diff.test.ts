@@ -19,6 +19,7 @@ const LANES = {
   ape: [1, 1, 0.5, 0.5],
   truck: [-1, -1, -1, -1],
   giulia: [1.5, 1.25, -1, -1],
+  van: [1.25, 1.25, -1, -1],
 }
 
 const MAP: MonzoneMap = {
@@ -310,6 +311,19 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     "lanes",
     { lanes: packLanes({ ...LANES, ape: [1, 1, 0.25, 0.5] }) },
     /^ape: 1 added, 1 removed$/,
+  ],
+  [
+    // a build from before the van's class (format 11, read by the upgrader) holds none of its lanes
+    "lanes",
+    {
+      lanes: packLanes({
+        panda: LANES.panda,
+        ape: LANES.ape,
+        truck: LANES.truck,
+        giulia: LANES.giulia,
+      } as typeof LANES),
+    },
+    /^van: 2 removed$/,
   ],
   ["farms", { farms: [{ building: 0, rural: false, pen: false }] }, /^1 added, 1 removed/],
   ["walls", { walls: { ...MAP.walls, reach: 4 } }, /^reach: 3 -> 4$/],
@@ -619,6 +633,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
       ape: LANES.ape.slice(2),
       truck: LANES.truck.slice(2),
       giulia: LANES.giulia.slice(2),
+      van: LANES.van.slice(2),
     }),
   }
   assert.deepEqual(diffMaps(MAP, removed), [
@@ -633,7 +648,13 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
     },
     {
       category: "lanes",
-      lines: ["ape: 1 removed", "giulia: 1 removed", "panda: 1 removed", "truck: 1 removed"],
+      lines: [
+        "ape: 1 removed",
+        "giulia: 1 removed",
+        "panda: 1 removed",
+        "truck: 1 removed",
+        "van: 1 removed",
+      ],
     },
   ])
   assert.throws(() => diffMaps(MAP, { ...MAP, roads: [] }), /an index points at road 0 of 0/)

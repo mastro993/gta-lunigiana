@@ -13,8 +13,10 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import { byTile, MAP, type ParkedSpot } from "../map/index.ts"
 import { standsLevel } from "../map/parked-spots.ts"
-import { restOn } from "../parking.ts"
+import { clearsOn, restOn } from "../parking.ts"
 import { carOn, standing } from "../population/parked.ts"
+import { settingOf } from "../population/traffic-demand.ts"
+import { trafficIndex } from "../route.ts"
 import { LANE_CLASS_SPECS, VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
 
 /** Monzone, and the spots within this of it (m): the sample `bake.test.ts` bakes again. */
@@ -88,4 +90,33 @@ export const drawsByClass = (indices: Iterable<number>) => {
     n++
   }
   return { n, got, expected }
+}
+
+/**
+ * Check 10's vans (issue #172) over the spots `indices` for seed 1, visited tile by tile: asserts no van parks on a countryside
+ * spot (its nearest traffic edge's setting, by the residents along it), where a van does not stand level or where it reaches a
+ * wall, and returns how many cars were drawn on the spots a van may park on and how many of those are vans.
+ */
+export const vanDraws = (indices: ReadonlyArray<number>) => {
+  const spots = MAP.spawns.parked
+  let cars = 0,
+    vans = 0
+  for (const k of byTile(indices.length, (k) => spots[indices[k]!]!)) {
+    const index = indices[k]!,
+      model = carOn(1, index)?.model
+    if (model === undefined) continue
+    const spot = spots[index]!,
+      setting = settingOf(trafficIndex.nearest(spot.x, spot.y)),
+      rest = restOn("van", spot),
+      may =
+        standsLevel(spot, "van") &&
+        (setting === "town" || setting === "village") &&
+        rest !== undefined &&
+        clearsOn("van", spot, rest)
+    assert.ok(model !== "van" || may, `a van on spot ${index}: ${setting}, level ${spot.level}`)
+    if (!may) continue
+    cars++
+    if (model === "van") vans++
+  }
+  return { cars, vans }
 }

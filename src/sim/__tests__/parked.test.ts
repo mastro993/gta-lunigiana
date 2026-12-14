@@ -19,7 +19,7 @@ import { parkedCar } from "../spawning.ts"
 import { TRAFFIC } from "../systems/populate.ts"
 import { door, start } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
-import { byMonzone, drawsByClass } from "./parked-class-checks.ts"
+import { byMonzone, drawsByClass, vanDraws } from "./parked-class-checks.ts"
 import { type Run, FIRST, go, inFirst, outFrom, spotPose, START, VILLAGES } from "./parking.ts"
 
 /** No car is parked within this of a person or an animal, m (`ROOM` in systems/populate-parked.ts). */
@@ -197,7 +197,8 @@ test("parking: a spot holds the same car each time the player comes back in one 
 })
 
 // Check 10's draws by Monzone; parked.map-test.ts holds the shares over every spot of the map.
-test("parking: on the spots by Monzone for seed 1, no car parks where its lane class does not stand level", () => {
+test("parking: on the spots by Monzone for seed 1, no car parks where its lane class does not stand level, and no van on a countryside spot", () => {
   const { n } = drawsByClass(byMonzone())
   assert.ok(n > 10, `${n} cars`)
+  vanDraws(byMonzone())
 })

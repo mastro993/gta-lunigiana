@@ -224,7 +224,8 @@ bits), so no class rest and no map test of it is needed.
    ([gameplay.md](../gameplay.md#traffic-by-the-place-and-the-hour)).
 2. `traffic-demand.test.ts` (mix): over 10,000 draws per column, each kind's share is within 1
    point of the table; no truck is drawn on a holiday at 12:00; no tractor off a farm edge or at
-   22:00; no ape and no tractor on a motor road; a kind with no model draws a car.
+   22:00; no ape and no tractor on a motor road; a kind with no model draws a car; the van keeps a
+   third of its share off its hours and on holidays.
 3. **Frame time.** With the clock held (`SetClock` rate 0) at 08:00 on a working day and the player
    standing at Fivizzano's centre until 20 traffic vehicles stand round them, `pnpm playtest`
    measures the slowest frame and its p99 as `docs/architecture.md`'s table does: both stay at
@@ -242,10 +243,12 @@ bits), so no class rest and no map test of it is needed.
    centre held 20 at 08:00 and 1 at 03:00, and Monzone 13 and 1.
 5. **Too many.** A test runtime with 20 traffic cars round the player, its clock moved to 03:00,
    removes none within 90 m and leaves at most the target after the out-of-view ones go.
-6. **Physics.** Every new model has its row in `physics.test.ts`: 0–100 km/h (or the van's, bus's
-   and tractor's 0–50), top speed and the stop from 100 km/h (from 40 for the tractor) within 10%
+6. **Physics.** Every new model has its row in `physics.test.ts`: 0–100 km/h (or the bus's and
+   tractor's 0–50), top speed and the stop from 100 km/h (from 40 for the tractor) within 10%
    of its reference's published figures; its cornering and tip-over within the bands the test
-   keeps for its kind.
+   keeps for its kind. The Ducato panel van has no published 0–50 and no measured stop (issue
+   #172): its row holds Fiat's 0–100 km/h for the cab-chassis 30 (15.0 s) and, for the stop, the
+   43.7 m given for the 160 MultiJet, an estimate; it keeps the cars' cornering bands.
 7. **Fit.** A test checks each model's length and width against its lane class's.
 8. **Tractor.** A staged tractor on the SR445 cruises at most 8 m/s; a Panda staged 30 m behind it
    follows it at its speed and keeps the 2 m gap (`traffic.test.ts`).
@@ -253,6 +256,9 @@ bits), so no class rest and no map test of it is needed.
    on; a car behind it queues (`traffic.test.ts`, staged).
 10. **Parked.** `parked.test.ts`: over Lunigiana's spots for seed 1, the new cars and the vans show
     within 3 points of the parked shares, no van on a countryside spot, no bus or tractor anywhere.
+    Amended in slice 4 (2026-12-13): a van parks only on a town's or a village's spot where it
+    fits, so its share is counted there: the vans are within 3 points of 10% of the cars on those
+    spots (`parked.map-test.ts`, which reads every tile).
 11. **Drivable.** A test enters, drives 50 m and leaves each new model (`EnterExit`), the bus
     included.
 12. **Heap.** The heap after loading the whole map, measured as `docs/architecture.md`'s table
@@ -274,7 +280,7 @@ bits), so no class rest and no map test of it is needed.
 3. **Four new cars** (Punto, 500, Duster, Tipo SW): data, durability, mesh, sound, paints; in
    traffic and parked. Checks 6, 7, 10 (cars), 11, 13 (cars). Depends on 1 and 2.
 4. **The van** (Ducato): its lane class, a format version, the rebake, in traffic by its hours and
-   parked. Checks 6, 7, 10, 11, 12, 13. Depends on 3.
+   parked. Checks 2 (van), 6, 7, 10, 11, 12, 13 (vans). Depends on 3.
 5. **The tractor**: its lane class, the farm-edge bake, a format version, the rebake, its speed.
    Checks 2 (tractor), 6, 8, 11, 12. Depends on 4 (one rebake chain).
 6. **The bus**: its lane class, the bus stops in the build, a format version, the stop behaviour,

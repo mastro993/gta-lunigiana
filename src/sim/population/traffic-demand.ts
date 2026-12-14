@@ -191,8 +191,11 @@ export const drawKind = (random: Random.Random, weights: Readonly<Record<Kind, n
 
 /** A traffic edge from this many residents within 60 m (`residentsAlong`) is a town's, from `PEOPLED` a village's. */
 const TOWN_EDGE = 45
-/** The setting of traffic `edge`: a motor road's, else by the residents along it (0 off the walk network). */
-const settingOf = (edge: number): Setting => {
+/**
+ * The setting of traffic `edge`: a motor road's, else by the residents along it (0 off the walk network), which reads the tiles
+ * round it (`residentsAlong`). The traffic mix and the parked vans read it.
+ */
+export const settingOf = (edge: number): Setting => {
   if (isMotorRoad(roadOf(edge))) return "motor"
   const residents = residentsAlong(edge)
   return residents >= TOWN_EDGE ? "town" : residents >= PEOPLED ? "village" : "countryside"
@@ -228,9 +231,9 @@ export const drawCar = (
   fits: (model: CivilCar) => boolean,
 ): CivilCar | undefined => random.weighted(CARS, (car) => (fits(car) ? CAR_SHARES[car] : 0))
 
-/** The model a kind other than a car draws, one of that kind: the van, the bus and the tractor have none yet (their slices), so they draw a car. */
+/** The model a kind other than a car draws, one of that kind: the bus and the tractor have none yet (their slices), so they draw a car. */
 const MODELS: { readonly [K in Exclude<Kind, "car">]: OfKind<K> | undefined } = {
-  van: undefined,
+  van: "van",
   ape: "ape",
   truck: "truck",
   bus: undefined,

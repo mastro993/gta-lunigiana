@@ -38,7 +38,7 @@ const OLIVE_STEP = 7,
  * The cell the tree `id` names: a lattice cell, a 4 m cell or an olive cell, numbered (i, j) each
  * way from the anchor.
  */
-export const treeCell = (
+const treeCell = (
   id: number,
 ): { readonly lattice: "trees" | "cells" | "olives"; readonly i: number; readonly j: number } => {
   if (id < CELLS)

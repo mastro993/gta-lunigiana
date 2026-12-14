@@ -10,23 +10,12 @@
  * Piaggio Ape 50 (1.8 kW two-stroke, 37–45 km/h), and an Iveco Trakker 6x4 tipper (Cursor 13,
  * 2100 Nm) laden with a marble block. Gear ratios are representative, set so each engine reaches
  * its published top speed; wheel positions, wheel sizes and roof heights match the meshes in
- * `src/render/actors.ts` (the drawn underbodies sit 0.1–0.2 m above `clearance`).
- *
- * The civilian cars of the realistic-traffic spec take their makers' data sheets (size, mass with a
- * driver, track, tyres, engine, 0–100 km/h and top speed), their published gear ratios, and a
- * magazine's measured stop from 100 km/h, which `brakes.decel` and `tyres.grip` are set to: the
- * Fiat 500 1.2 8V 69 CV of 2007 (Fiat UK press kit, ADAC Autotest: 37.4 m), the Fiat Grande Punto
- * 1.2 8V 65 CV three-door (Fiat UK brochure 2006, ADAC Autotest: 40.5 m, Cd·S 0.65 from
- * AutoScout24), the Dacia Duster II dCi 110 4x2 with the six-speed manual of 2018 (Dacia's
- * specification, ADAC; the TL4 gearbox and a 4.214 final drive that km77's measured km/h per
- * 1000 rpm bear out; no stop is published for it, so the Duster II's that TCS measured on the
- * TCe 125 4x4 in 2019: 37.1 m) and the Fiat Tipo SW 1.6 MultiJet 120 of 2016 (km77, auto motor
- * und sport, ADAC; alVolante: 38.8 m). The Duster's roof bars make its 1.69 m. Weight
- * distribution, the centre of mass's height, frontal area, the diesels' redlines and the
- * Duster's reverse ratio are not published: estimates (the Duster's centre of mass sits as low
- * as keeps it on its wheels held at full lock, as a real one is). `turnRadius` scales each
- * published turning circle as the Panda's does (9.3 m: 2.5).
+ * `src/render/actors.ts` (the drawn underbodies sit 0.1–0.2 m above `clearance`). The models the
+ * realistic-traffic spec added, and their sources, are in `traffic-models.ts`.
  */
+import { TRAFFIC_MODELS, wheel } from "./traffic-models.ts"
+
+/** Every vehicle model, in a fixed order. */
 export const VEHICLE_MODELS = [
   "panda",
   "ape",
@@ -36,6 +25,7 @@ export const VEHICLE_MODELS = [
   "punto",
   "duster",
   "tipo",
+  "van",
 ] as const
 export type VehicleModel = (typeof VEHICLE_MODELS)[number]
 
@@ -50,7 +40,7 @@ export type Kind = "car" | "van" | "ape" | "truck" | "bus" | "tractor"
 export type RoadPolicy = "any" | "wide" | "offMotor"
 
 /** Every lane class, in the map file's order (ADR 0007, GLOSSARY: Lane class). */
-export const LANE_CLASSES = ["panda", "ape", "truck", "giulia"] as const
+export const LANE_CLASSES = ["panda", "ape", "truck", "giulia", "van"] as const
 export type LaneClass = (typeof LANE_CLASSES)[number]
 
 /** A value for each lane class, keys in `LANE_CLASSES`' order. */
@@ -79,6 +69,7 @@ export const LANE_CLASS_SPECS = {
   ape: { model: "ape", roads: "offMotor", loopsOnly: false, parks: true },
   truck: { model: "truck", roads: "wide", loopsOnly: true, parks: true },
   giulia: { model: "carabinieri", roads: "any", loopsOnly: false, parks: true },
+  van: { model: "van", roads: "any", loopsOnly: false, parks: true },
 } as const satisfies Record<LaneClass, LaneClassSpec>
 
 /** A lane class whose level bits the build marks on the parked spots. */
@@ -178,13 +169,6 @@ export interface VehicleSpec {
     readonly antiRoll: readonly [front: number, rear: number]
   }
 }
-
-const wheel = (x: number, y: number, steered: boolean, driven: boolean): WheelSpec => ({
-  x,
-  y,
-  steered,
-  driven,
-})
 
 /** Every model's spec. */
 export const VEHICLES = {
@@ -370,192 +354,5 @@ export const VEHICLES = {
     intake: 0.55,
     ride: { hz: 1.6, damping: 0.35, antiRoll: [0.8, 0.3] },
   },
-  cinquecento: {
-    label: "Fiat 500",
-    kind: "car",
-    laneClass: "panda",
-    length: 3.55,
-    width: 1.63,
-    height: 1.49,
-    clearance: 0.14,
-    mass: 940,
-    cg: 0.53,
-    // Front-wheel drive, 60 % on the front axle.
-    wheels: [
-      wheel(0.92, 0.705, true, true),
-      wheel(0.92, -0.705, true, true),
-      wheel(-1.38, 0.705, false, false),
-      wheel(-1.38, -0.705, false, false),
-    ],
-    wheelRadius: 0.29,
-    tyreWidth: 0.175, // 175/65 R14
-    tyres: { grip: 1.05, slip: 0.13 },
-    turnRadius: 2.45,
-    brakes: { decel: 12, front: 0.7, abs: true },
-    traction: false,
-    engine: {
-      fuel: "petrol",
-      strokes: 4,
-      cylinders: 4,
-      displacement: 1242,
-      aspiration: "natural",
-      torque: 102,
-      torqueRpm: 3000,
-      power: 51,
-      powerRpm: 5500,
-      idle: 800,
-      redline: 6200,
-    },
-    gearbox: {
-      ratios: [3.909, 2.158, 1.48, 1.121, 0.897],
-      reverse: 3.818,
-      final: 3.438,
-      shift: 0.35,
-      launch: 1800,
-    },
-    drag: 0.67,
-    intake: 0.55,
-    ride: { hz: 1.6, damping: 0.35, antiRoll: [0.6, 0.2] },
-  },
-  punto: {
-    label: "Fiat Grande Punto",
-    kind: "car",
-    laneClass: "giulia",
-    length: 4.03,
-    width: 1.69,
-    height: 1.49,
-    clearance: 0.14,
-    mass: 1090,
-    cg: 0.52,
-    // Front-wheel drive, 61 % on the front axle.
-    wheels: [
-      wheel(0.98, 0.735, true, true),
-      wheel(0.98, -0.735, true, true),
-      wheel(-1.53, 0.735, false, false),
-      wheel(-1.53, -0.735, false, false),
-    ],
-    wheelRadius: 0.3,
-    tyreWidth: 0.175, // 175/65 R15
-    tyres: { grip: 1, slip: 0.13 },
-    turnRadius: 2.7,
-    brakes: { decel: 12, front: 0.7, abs: true },
-    traction: false,
-    engine: {
-      fuel: "petrol",
-      strokes: 4,
-      cylinders: 4,
-      displacement: 1242,
-      aspiration: "natural",
-      torque: 102,
-      torqueRpm: 3000,
-      power: 48,
-      powerRpm: 5500,
-      idle: 800,
-      redline: 6200,
-    },
-    gearbox: {
-      ratios: [3.909, 2.158, 1.48, 1.121, 0.921],
-      reverse: 3.818,
-      final: 4.071,
-      shift: 0.35,
-      launch: 1800,
-    },
-    drag: 0.65,
-    intake: 0.6,
-    ride: { hz: 1.5, damping: 0.35, antiRoll: [0.6, 0.2] },
-  },
-  duster: {
-    label: "Dacia Duster",
-    kind: "car",
-    laneClass: "giulia",
-    length: 4.34,
-    width: 1.8,
-    height: 1.69,
-    clearance: 0.21,
-    mass: 1280,
-    cg: 0.6,
-    // Front-wheel drive, 60 % on the front axle.
-    wheels: [
-      wheel(1.07, 0.78, true, true),
-      wheel(1.07, -0.78, true, true),
-      wheel(-1.6, 0.78, false, false),
-      wheel(-1.6, -0.78, false, false),
-    ],
-    wheelRadius: 0.34,
-    tyreWidth: 0.215, // 215/65 R16
-    tyres: { grip: 1.04, slip: 0.13 },
-    turnRadius: 2.75,
-    brakes: { decel: 12, front: 0.7, abs: true },
-    traction: true,
-    engine: {
-      fuel: "diesel",
-      strokes: 4,
-      cylinders: 4,
-      displacement: 1461,
-      aspiration: "turbo",
-      torque: 260,
-      torqueRpm: 1750,
-      power: 80,
-      powerRpm: 4000,
-      idle: 800,
-      redline: 4500,
-    },
-    gearbox: {
-      ratios: [3.727, 1.947, 1.323, 0.975, 0.763, 0.638],
-      reverse: 3.545,
-      final: 4.214,
-      shift: 0.5,
-      launch: 1300,
-    },
-    drag: 1,
-    intake: 0.75,
-    ride: { hz: 1.4, damping: 0.35, antiRoll: [0.6, 0.25] },
-  },
-  tipo: {
-    label: "Fiat Tipo SW",
-    kind: "car",
-    laneClass: "giulia",
-    length: 4.57,
-    width: 1.79,
-    height: 1.51,
-    clearance: 0.14,
-    mass: 1465,
-    cg: 0.54,
-    // Front-wheel drive, 62 % on the front axle.
-    wheels: [
-      wheel(1, 0.77, true, true),
-      wheel(1, -0.77, true, true),
-      wheel(-1.64, 0.77, false, false),
-      wheel(-1.64, -0.77, false, false),
-    ],
-    wheelRadius: 0.316,
-    tyreWidth: 0.205, // 205/55 R16
-    tyres: { grip: 1.05, slip: 0.13 },
-    turnRadius: 2.95,
-    brakes: { decel: 12, front: 0.7, abs: true },
-    traction: true,
-    engine: {
-      fuel: "diesel",
-      strokes: 4,
-      cylinders: 4,
-      displacement: 1598,
-      aspiration: "turbo",
-      torque: 320,
-      torqueRpm: 1750,
-      power: 88,
-      powerRpm: 3750,
-      idle: 800,
-      redline: 4500,
-    },
-    gearbox: {
-      ratios: [3.909, 2.118, 1.361, 0.978, 0.756, 0.622],
-      reverse: 4,
-      final: 3.421,
-      shift: 0.35,
-      launch: 1500,
-    },
-    drag: 0.69,
-    intake: 0.6,
-    ride: { hz: 1.5, damping: 0.35, antiRoll: [0.6, 0.2] },
-  },
+  ...TRAFFIC_MODELS,
 } as const satisfies Record<VehicleModel, VehicleSpec>

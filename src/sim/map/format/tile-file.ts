@@ -101,7 +101,7 @@ const mapXy = <A, B>(
 }
 
 /** A tile file's JSON line: the build it belongs to, which tile it is, how many walls, trees, farms, lamps and vector coordinates its sections hold, and its vectors, each xy array's vertex count in its place. */
-export interface TileJson {
+interface TileJson {
   readonly version: number
   /** `MonzoneMap.hash` of the build that wrote it: a tile from another build is refused. */
   readonly hash: string
@@ -268,7 +268,7 @@ const wallLevels = (
 const VECTORS_HEAD = { coordinates: COORDINATES }
 
 /** A tile file's sections, in file order (docs/map.md, "A tile"): `VECTORS_HEAD` first, so the vectors decode alone (`decodeTileVectors`). */
-export const TILE_LAYOUT = {
+const TILE_LAYOUT = {
   ...VECTORS_HEAD,
   /** 501 × 501 nodes, each row delta-coded from its first node, then from the node to the south. */
   heightmap: {
@@ -342,7 +342,7 @@ type TileValues = Omit<
 }
 
 /** A tile from its JSON line and its sections' values: what `decodeTile` and the reader of the version before (src/tools/map-upgrade.ts) give. */
-export const tileOf = (line: TileJson, values: TileValues): TileData => ({
+const tileOf = (line: TileJson, values: TileValues): TileData => ({
   hash: line.hash,
   i: line.i,
   j: line.j,

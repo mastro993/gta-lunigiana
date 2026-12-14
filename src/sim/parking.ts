@@ -44,6 +44,13 @@ export const restOn = (model: VehicleModel, { x, y, angle }: Spawn): Rest | unde
     : undefined
 }
 
+/**
+ * Whether `model` at `rest` on `spot` clears the walls traffic keeps to, on the level its wheels stand at there: a model longer
+ * than the 3.7 m box the build laid the spots clear for (the truck, the van) can reach a wall. Reads the walls at the spot.
+ */
+export const clearsOn = (model: VehicleModel, spot: Spawn, [z]: Rest): boolean =>
+  carClear(model, spot, wheelsAt(VEHICLES[model], { z }))
+
 /** The model a truck's spot is marked for (`truck`): the truck class's. */
 const TRUCK = LANE_CLASS_SPECS.truck.model
 
@@ -61,9 +68,7 @@ const parkedAt = ({ x, y, angle }: Spawn): ParkedSpot => {
   return {
     ...spot,
     level,
-    // On the level its wheels stand at there.
-    ...(rest.truck !== undefined &&
-    carClear(TRUCK, spot, wheelsAt(VEHICLES[TRUCK], { z: rest.truck[0] }))
+    ...(rest.truck !== undefined && clearsOn(TRUCK, spot, rest.truck)
       ? { truck: true as const }
       : {}),
   }

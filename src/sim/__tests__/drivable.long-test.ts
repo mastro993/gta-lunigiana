@@ -15,13 +15,13 @@ import { VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
 const S = 60
 const MONZONE = { x: -493.8, y: 436.9 }
 
-/** The traffic edge carrying straight on from `step` (within 2.5° of it) where a Giulia fits, if one does. */
+/** The traffic edge carrying straight on from `step` (within 2.5° of it) where a van fits, if one does. */
 const straightAfter = (step: Step): Step | undefined => {
   const here = laneOf(step.edge, step.forward),
     node = endNode(step.edge, step.forward)
   return graph
     .edgesAt(node)
-    .filter((e) => e !== step.edge && isTrafficEdge(e) && allowsClass(e, "giulia"))
+    .filter((e) => e !== step.edge && isTrafficEdge(e) && allowsClass(e, "van"))
     .map((e) => ({ edge: e, forward: graph.edgeA(e) === node }))
     .find((next) => {
       const there = laneOf(next.edge, next.forward)
@@ -36,7 +36,7 @@ const straightRun = (step: Step, enough: number): number => {
   return run
 }
 /**
- * The traffic edge nearest Monzone where a Giulia fits from which the road runs straight on for 80 m, found by geometry so the
+ * The traffic edge nearest Monzone where a van fits from which the road runs straight on for 80 m, found by geometry so the
  * check survives map rebuilds (Via Cesare Battisti's runs about 40 m), and a car's start on its lane.
  */
 const near = [...edgeIndex(graph.trafficEdges).around(MONZONE.x, MONZONE.y, [0, 1500])]
@@ -48,16 +48,16 @@ const mid = (e: number) =>
 const STRAIGHT: Step | undefined = near
   .sort((a, b) => mid(a) - mid(b) || a - b)
   .map((edge) => ({ edge, forward: true }))
-  .find((step) => allowsClass(step.edge, "giulia") && straightRun(step, 80) >= 80)
+  .find((step) => allowsClass(step.edge, "van") && straightRun(step, 80) >= 80)
 
-test("every car: the player gets in at its door, drives it 50 m down a straight road, stops and gets out", () => {
+test("every car and the van: the player gets in at its door, drives it 50 m down a straight road, stops and gets out", () => {
   assert.ok(STRAIGHT !== undefined, "a road running straight on for 80 m within 1.5 km of Monzone")
   const lane = laneOf(STRAIGHT.edge, STRAIGHT.forward)
   const AT = {
     ...lanePoint(lane, 0, laneSide(STRAIGHT, "carabinieri")),
     angle: Ops.atan2(lane.dy, lane.dx),
   }
-  for (const model of VEHICLE_MODELS.filter((m) => VEHICLES[m].kind === "car")) {
+  for (const model of VEHICLE_MODELS.filter((m) => ["car", "van"].includes(VEHICLES[m].kind))) {
     const keys = liveKeys()
     const game = start([], [door(AT), { cars: [parkedCar(model, 0xb8312b, AT)] }], {
       alone: true,

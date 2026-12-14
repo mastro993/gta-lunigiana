@@ -485,7 +485,7 @@ How often a car drawn for traffic or a parked spot is each civilian car model: t
 _Code_: `CAR_SHARES`, `drawCar` in `src/sim/population/traffic-demand.ts` · _Avoid_: car mix (the mix draws kinds), weight
 
 **Setting**:
-Town, village or countryside, by the residents round a point: round the player for the count (read smoothly between them), along a traffic edge for the mix.
+Town, village or countryside, by the residents round a point: round the player for the count (read smoothly between them), along a traffic edge for the mix and for whether a parked spot may hold a van.
 _Avoid_: area (an OSM area kind), zone, location
 
 **Kind of day**:
