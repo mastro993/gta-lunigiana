@@ -108,9 +108,15 @@ const leaving = (node: number, edge: number): Step => ({
   forward: graph.edgeA(edge) === node,
 })
 
-/** Drive on the right: the lane offset of `model` on `step` (its class's: nominal, or less where walls crowd the road). */
-export const laneSide = (step: Step, model: VehicleModel): number =>
-  Math.max(0, sideOf(VEHICLES[model].laneClass, stepKey(step)))
+/**
+ * Drive on the right: the lane offset of `model` on `step`, its class's (nominal, or less where walls crowd the road) less the
+ * model's `inset`, as far as its body stays on its own side of the centre line.
+ */
+export const laneSide = (step: Step, model: VehicleModel): number => {
+  const { laneClass, inset = 0, width }: VehicleSpec = VEHICLES[model],
+    side = Math.max(0, sideOf(laneClass, stepKey(step)))
+  return Math.min(side, Math.max(width / 2, side - inset))
+}
 
 /** Whether AI traffic of lane class `cls` may drive `edge`: where the class model's body fits between the walls both ways, trucks only on the loops of the wide roads. */
 export const allowsClass = (edge: number, cls: LaneClass): boolean => {

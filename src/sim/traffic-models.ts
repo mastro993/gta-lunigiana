@@ -335,6 +335,7 @@ export const TRAFFIC_MODELS = {
     },
     drag: 3.5,
     cruiseCap: 8,
+    inset: 0.5,
     intake: 1.6,
     // Its springs are its tyres, and its front axle swings on a pin: no roll stiffness there.
     ride: { hz: 2.5, damping: 0.2, antiRoll: [0, 0.8] },

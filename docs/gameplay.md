@@ -303,14 +303,14 @@ What follows from them, measured on flat ground with `advance` (the physics test
 | `duster` | 10.8 s (11.8) | 171 km/h (171) | 40.1 m, ABS (37.1) | 0.83–1.06 g | never on the flat (static 1.30 g) |
 | `tipo` | 9.7 s (10.1) | 198 km/h (200) | 39.8 m, ABS (38.8) | 0.91–0.97 g | never on the flat (static 1.43 g) |
 | `van` | 14.9 s (15.0) | 151 km/h (150) | 45.8 m, ABS (43.7, an estimate) | 0.69–0.87 g | never on the flat (static 1.06 g) |
-| `tractor` | 0–30 km/h in 5.4 s | 41 km/h (40) | 12.0 m from 40 km/h, wheels locked (12.3, type approval's ceiling) | 0.64 g at its 8 m/s cruise | 0.8 g static: full lock from 10 m/s (36 km/h) |
+| `tractor` | 0–30 km/h in 5.4 s | 41 km/h (40) | 12.0 m from 40 km/h, wheels locked (12.3, type approval's ceiling) | 0.64 g at its 8 m/s cruise | 0.8 g static: full lock from 8.5 m/s (31 km/h) |
 
 The physics tests hold each civilian car's and the van's 0–100 km/h, top speed and stop within 10%
 of its published ones, and every car and the van at full lock from 8 to 26 m/s on its wheels at
 0.6–1.1 g; the tractor's 0–30 km/h within 3–8 s (none is published), its top speed within 4 km/h
 of its 40 and its stop within 10% of type approval's 12.3 m, on its wheels at full lock up to its
-8 m/s cruise and over at its top speed. The van's frontal area and shift are not published: Cd·A 1.7 m² and a 0.8 s shift bring
-it to its 150 km/h and 15.0 s. The
+8 m/s cruise and over at its top speed. The van's frontal area and shift are not published: Cd·A
+1.7 m² and a 0.8 s shift bring it to its 150 km/h and 15.0 s. The
 Duster's centre of mass is not published: it sits 0.6 m up, as low as keeps it on its wheels there
 (at 0.62 m it rolls at 18 m/s).
 
@@ -671,6 +671,12 @@ model's today), and a model
   slower than its road (`cruiseFor`, its `cruiseCap`): the tractor at 8 m/s (29 km/h) at most, so
   the cars behind it on the SR445 follow at its speed, the gap kept as behind any car (traffic
   does not overtake).
+- **Lane.** Each car keeps to its lane class's line (`laneSide` in `src/sim/route.ts`, from the
+  map's lanes). A model may keep nearer the centre (its `inset`): the tractor drives 0.5 m in from
+  its class's line, but never with its body over the centre line, so 1.45 m from the SR445's
+  centre line (a Panda 1.95) and 0.975 m on a 5 m road (a Panda 1.45). Its outer wheels stay off
+  the road's outer metre, where the map's terrain can rise 0.2–0.5 m into the carriageway (issue
+  #211): there a one-sided bump overturned it within 5 s on the SR445 at its 8 m/s cruise.
   The car slows before sharp corners (down to 3 m/s) and when pointing away from its target, and
   never goes faster than the curve it steers allows in comfort: a sideways acceleration under
   3.5 m/s², or under 0.45 of what tips its vehicle over (the Ape ≈ 2.4 m/s², the laden truck
@@ -795,7 +801,13 @@ model's today), and a model
   13.9–22.2 km/h; on full snow cover, the clock stopped, 0.10, 0.08 and 0.17–0.39 at
   11.1–17.9 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in the six
   clear runs a Panda at 0.3 m/s at (1677, 704) near Equi Terme, the bank where Pandas overturn in
-  every weather, and an Ape at 1.5 m/s at (1790, 805).
+  every weather, and an Ape at 1.5 m/s at (1790, 805). A tractor overturns more often: staged
+  alone for 30 s on each of 120 farm edges, 6 overturned against a Panda's 2. Two are where the
+  Panda's did, junctions where a wheel rides up a bank 1–3 m above the others; the other four took
+  a turn on a residential road at 3.5–7.3 m/s with the wheel near full lock, from which it tips at
+  8.5 m/s on the flat and sooner on a cross slope. Before its `inset` 10 overturned, and as many
+  held to 6 or 4 m/s (6 and 8), most where a wheel rode up the terrain rising into the road's edge
+  (issue #211). The SR445's bend at (−414, 3862) overturns every model.
 
 ## People and their reactions
 

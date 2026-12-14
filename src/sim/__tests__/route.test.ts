@@ -12,6 +12,7 @@ import {
   distanceToEdge,
   isTrafficEdge,
   isWalkEdge,
+  laneSide,
   roadOf,
   trafficIndex,
   walkIndex,
@@ -22,6 +23,7 @@ import {
   assertNearest,
   assertViewsAsAlone,
 } from "./route-checks.ts"
+import { RURAL } from "./spots.ts"
 
 // route.map-test.ts (pnpm test:map) checks every node, lane and edge of the map; these, those by Monzone.
 /** Monzone station. */
@@ -49,6 +51,27 @@ test("cruiseFor: AI traffic cruises at its road's speed, a tractor at most its 8
       cls,
     )
   }
+})
+
+test("laneSide: a tractor keeps half a metre nearer the centre than a Panda, its body never over the centre line", () => {
+  const sr445 = trafficIndex.nearest(RURAL.x, RURAL.y),
+    narrow = graph.trafficEdges.find(
+      (e) =>
+        roadOf(e).w === 5 &&
+        allowsModel(e, "tractor") &&
+        laneSide({ edge: e, forward: true }, "panda") === 1.45,
+    )
+  assert.ok(narrow !== undefined, "a 5 m road a tractor may drive")
+  const sides = (edge: number) =>
+    [laneSide({ edge, forward: true }, "panda"), laneSide({ edge, forward: true }, "tractor")].map(
+      (side) => Math.round(side * 1000) / 1000,
+    )
+  assert.deepEqual(sides(sr445), [1.95, 1.45], "the SR445, 7 m wide")
+  assert.deepEqual(
+    sides(narrow),
+    [1.45, 0.975],
+    "a 5 m road: its 1.95 m body from the centre line out",
+  )
 })
 
 test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzone", () => {
