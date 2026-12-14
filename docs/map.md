@@ -5531,9 +5531,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-10 build, written by the test with tiles that hold each
-tree's (x, y, scale) offset from its guess, as the same build of today's with each tree 10 × its
-scale m tall and its crown 3.5 m (`decodeUpgraded`), and checks that a version-9 build is refused.
+`map-upgrade.test.ts` reads a version-11 build, written by the test with no van lanes and no van
+level bit on its line, as the same build of today's without the van's lanes and level bit
+(`decodeUpgraded`), and checks that a version-10 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`
