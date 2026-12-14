@@ -66,11 +66,13 @@ Decisions (the user's, 2026-12-10):
 Decisions (the user's, 2026-12-13, issue #146):
 
 8. **Beyond the 2021 model, Lunigiana first.** Lunigiana's pixels the 2021 surface model does not
-   reach read the LiDAR surveys of 2008–12, each less its own survey's terrain (Regione Toscana's
-   lots, then the Ministry of the Environment's, CC BY-SA 3.0 IT), then CHMv2 where no LiDAR flew.
-   Both fail slice 3's gate (their figures are in [docs/map.md](../map.md)), and the user chose
-   them over the flat canopy: outside the woods they find two thirds and half of the trees, where
-   the flat canopy finds none. Cesena keeps the flat canopy until a slice of its own.
+   reach read Regione Toscana's LiDAR surveys of 2010–12, each less its own survey's terrain, then
+   CHMv2 where no such LiDAR flew. Both fail slice 3's gate (their figures are in
+   [docs/map.md](../map.md)), and the user chose them over the flat canopy: outside the woods they
+   find two thirds and half of the trees, where the flat canopy finds none. The Ministry of the
+   Environment's surveys (CC BY-SA 3.0 IT), chosen on 2026-12-13, were dropped on 2026-12-14: their
+   share-alike would bind the map, which the ODbL binds. Cesena keeps the flat canopy until a slice
+   of its own.
 
 Rules that follow:
 
@@ -138,7 +140,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   coverage are read at the source (its INSPIRE record names CC BY 4.0; unverified). Liguria: no
   surface model of its own was found; Meta and WRI's CHMv2 (CC BY 4.0 on its AWS registry page)
   only if it passes slice 3's gate. Amended by decision 8: Lunigiana's ground past the 2021 model
-  reads the LiDAR surveys of 2008–12, then CHMv2, though both fail it.
+  reads Regione Toscana's LiDAR surveys of 2010–12, then CHMv2, though both fail it.
 - **Placement** (`trees.ts`): the anchored lattice stays, with its ids, so no tree moves as parts
   are added; a lattice point holds a tree where the canopy there is 3 m or more. Then the
   treetops:
@@ -335,7 +337,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    woods' polygons (WorldCover holds 57.8% on the probe's crop, so a WorldCover-like source fails).
    Each accepted source recorded in [docs/map.md](../map.md) and credited in the README, the three
    credit blocks of `index.html` and `pin-raw`'s `NOTES`. Depends on 1. Amended by decision 8:
-   for Lunigiana, the LiDAR surveys of 2008–12 and CHMv2, chosen though they fail the gate.
+   for Lunigiana, Regione Toscana's LiDAR surveys of 2010–12 and CHMv2, chosen though they fail
+   the gate.
 4. **Colours.** Oak and conifer measured on `rt_ofc.5k23` over the broadleaf's chestnut, the
    reference; the colour check; screenshots. Independent.
 5. **More species, models and variations.** Riparian kinds by the wider streams; a species source

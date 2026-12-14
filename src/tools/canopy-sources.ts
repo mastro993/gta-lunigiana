@@ -1,10 +1,10 @@
 // The steps of the pinned canopy's chain (`fetch-canopy.ts`, docs/map.md, "The trees' canopy"), in
-// order: Regione Toscana's 2021 surface model less the tile's terrain; the LiDAR surface models
-// of 2008–12 (Regione Toscana's and MATTM's) less the terrain of their own survey; Meta and WRI's
-// CHMv2. Each reads a tile's square as heights over the ground at local points, NaN where it has
-// none, downloading its archives the first time a tile needs them. A point's place in each source's
-// frame comes from exact transforms of local metres on a lattice every PROJ_STEP m, bilinear
-// between, as `dtm.ts` places the map's points.
+// order: Regione Toscana's 2021 surface model less the tile's terrain; Regione Toscana's LiDAR
+// surface models of 2010–12 less the terrain of their own survey; Meta and WRI's CHMv2. Each reads
+// a tile's square as heights over the ground at local points, NaN where it has none, downloading
+// its archives the first time a tile needs them. A point's place in each source's frame comes from
+// exact transforms of local metres on a lattice every PROJ_STEP m, bilinear between, as `dtm.ts`
+// places the map's points.
 import { closeSync, openSync, readFileSync, readSync } from "node:fs"
 import { join, relative } from "node:path"
 
@@ -180,10 +180,9 @@ export const surface2021 = (elements: ReadonlyArray<string>, dtm: string): Canop
 }
 
 /**
- * The LiDAR surface models of `pairs` (the manifest's `canopyLidar`, which `pick-canopy` writes, in
- * priority order: Regione Toscana's lots, CC BY 4.0, then MATTM's, CC BY-SA 3.0 IT, newest first),
- * each less the terrain of its own survey, in EPSG:3003: a point's height is the first pair's that
- * holds both there.
+ * The LiDAR surface models of `pairs` (the manifest's `canopyLidar`: Regione Toscana's sheets, CC
+ * BY 4.0, which `pick-canopy` writes newest first), each less the terrain of its own survey, in
+ * EPSG:3003: a point's height is the first pair's that holds both there.
  */
 export const lidarSurfaces = (pairs: ReadonlyArray<LidarPair>): CanopyStep => {
   const dsms = grids(pairs.map(({ dsm }) => lidarDsmUrl(dsm))),
@@ -217,7 +216,7 @@ export const lidarSurfaces = (pairs: ReadonlyArray<LidarPair>): CanopyStep => {
           }
           return Number.NaN
         },
-        source: `the LiDAR surface models ${read.map((r) => r.name).join(", ")} (${lidarDsmUrl("<name>")}; Regione Toscana's CC BY 4.0, MATTM's lots 006 and 007 CC BY-SA 3.0 IT), the first holding both, each less its own survey's terrain (${lidarUrl("<name>")}), the highest of the nearest cells at each 2 m pixel's four points 0.5 m in from its corners`,
+        source: `the LiDAR surface models ${read.map((r) => r.name).join(", ")} (${lidarDsmUrl("<name>")}, Regione Toscana's, CC BY 4.0), the first holding both, each less its own survey's terrain (${lidarUrl("<name>")}), the highest of the nearest cells at each 2 m pixel's four points 0.5 m in from its corners`,
       }
     },
   }

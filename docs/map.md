@@ -950,15 +950,15 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   the tiles' dtm files hold decides where trees stand ([section
   12](#12-trees-spawns-districts-treests-spawnsts-districtsts), [ADR
   0004](adr/0004-trees-from-canopy-height.md)). The 2021 flight covers every Tuscan tile and holds
-  the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile (below);
-  the manifest's `canopy` lists its elements. It holds roofs and anything else that stands, so a
-  tree may stand on a roof no survey maps ([Known data limitations](#known-data-limitations)). Where
-  it does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), the canopy's chain
-  reads two more sources, each only for the pixels the sources before it leave: the LiDAR surface
-  models of 2008–12, and then CHMv2 (the entries below). Neither passes the canopy gate; the user
-  chose both (2026-12-13), since each draws the trees outside the woods the flat canopy has none of.
-  Cesena reads no source, and its pixels the flat canopy (the woods at one height, the olive groves
-  at another); its maps will gain a canopy of their own later.
+  the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile (below); the
+  manifest's `canopy` lists its elements. It holds roofs and anything else that stands, so a tree
+  may stand on a roof no survey maps ([Known data limitations](#known-data-limitations)). Where it
+  does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), the canopy's chain
+  reads two more sources, each only for the pixels the sources before it leave: Regione Toscana's
+  LiDAR surface models of 2010–12, and then CHMv2 (the entries below). Neither passes the canopy
+  gate; the user chose both (2026-12-13), since each draws the trees outside the woods the flat
+  canopy has none of. Cesena reads no source, and its pixels the flat canopy (the woods at one
+  height, the olive groves at another); its maps will gain a canopy of their own later.
 - **Tree cover, as a land cover class, not used**: ESA WorldCover 2021 (10 m, CC BY 4.0) draws the
   valley floors' open ground as tree. On a 730 × 420 m crop of Monzone's floor (local x −342…387, y
   60…477; LiDAR sheet 23d36, 2026-12-09) it calls 84.7% of the cells tree, where Regione Toscana's
@@ -970,49 +970,50 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   model's canopy is tree on 15.9% of the cells where 2010's was not, the woods grown since, and the
   2021 one covers the crests the LiDAR misses ([ADR 0004](adr/0004-trees-from-canopy-height.md)).
   Past the 2021 model it is the chain's next step (the entry below).
-- **Canopy height where the 2021 model does not reach**: the LiDAR surveys' surface models (first
-  return), each listed beside its survey's terrain in the cartoteca's LiDAR index
+- **Canopy height where the 2021 model does not reach**: Regione Toscana's LiDAR surveys' surface
+  models (first return), each listed beside its survey's terrain in the cartoteca's LiDAR index
   (`rt_cartoteca.lidar2k`'s `dsmname`, downloaded as `lidarDsmUrl` in `cartoteca.ts` says), are the
-  chain's second step, each less its own survey's terrain: Regione Toscana's lots 004 (2010), 003
-  (2011) and 013 (2012), at 1 m, whose GetFeatureInfo reads "Licenza Creative Commons Attribuzione
-  4.0", and the Ministry of the Environment's lots 006 (2008, at 1 or 2 m) and 007 (2010, at 1 m),
-  whose reads "Per i dati di proprieta' del MATTM la licenza e': … Licenza Creative Commons
-  Attribuzione Condividi allo stesso modo 3.0 Italia", and whose archives' `licenza_dati_Lidar.pdf`
-  reads "Il dataset è rilasciato con licenza CC BY-SA 3.0 Italia" and asks for the credit "Fonte
-  dei dati: Ministero dell'Ambiente e della tutela del Territorio e del Mare – "Rilievi Lidar""
-  (2026-12-13). The flights reach past Toscana's border onto Liguria's and Emilia-Romagna's ground.
-  Regione Toscana's go first, newer flights first, and MATTM's last (`pick-canopy`, below): of
-  Lunigiana's 419 canopy files, MATTM's sheets fill pixels in 8, seven on the coast's tiles and
-  one (-5_15) on the Cisa's. They fail the canopy gate (the entry below says how it is measured;
+  chain's second step, each less its own survey's terrain: lots 004 (2010), 003 (2011) and 013
+  (2012), at 1 m, whose GetFeatureInfo reads "Licenza Creative Commons Attribuzione 4.0". The
+  flights reach past Toscana's border onto Liguria's and Emilia-Romagna's ground. Newer flights go
+  first (`pick-canopy`, below). They fail the canopy gate (the entry below says how it is measured;
   `canopy-gate.ts --lot`): on 23d36, 23c04 and 25b07, 2010's lot 004 has a precision of 94.5, 83.3
   and 84.1% and a recall of 89.6, 75.1 and 76.3% on the whole sheet, and 79.3, 75.3 and 82.0% and
-  67.1, 66.0 and 71.1% outside the woods; 2011's lot 003 on 23c04 86.1 and 76.0% whole and 79.1
-  and 65.2% outside; 2012's lot 013 on the part of 25b07 it flew 88.8 and 72.4%, 86.4 and 69.3%;
-  and MATTM's lot 006 on 23c04 82.3 and 70.9%, 71.5 and 61.2%, and on the part of 25b07 it flew
-  85.9 and 75.2%, 81.8 and 70.3% (2026-12-13). Part of what they miss is the woods grown since
-  they flew (the entry above). Outside the woods they find 61 to 71% of the trees to CHMv2's 44 to
-  49%, more precisely but for lot 006 on 23c04 (71.5% to CHMv2's 74.9%), so the user chose them
-  before CHMv2 (2026-12-13). MATTM's licence is share-alike: the pinned canopy files whose lock
-  source names a lot 006 or 007 sheet are adaptations of it, released under CC BY-SA 3.0 IT, as
-  `pin-raw`'s notes say.
-- **Canopy height where no LiDAR flew**: Meta and WRI's CHMv2 (Version 2 High Resolution Canopy
-  Height Maps, 2026, from satellite images by machine learning; about 1.2 m in EPSG:3857, in zoom-10
-  tiles on AWS's open data registry, `dataforgood-fb-forestsv2`, whose record reads `License:
-  https://creativecommons.org/licenses/by/4.0/` and asks for the citation "Meta and World Resources
-  Institude (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for
-  CHM © 2016 Vantor. Accessed DAY MONTH YEAR.") is the only canopy model found over Liguria and
-  Emilia-Romagna, and the chain's last step: it fills the pixels no LiDAR sheet measures, its
-  height itself (`chm.ts`, the tallest of the nearest pixels at each 2 m pixel's four points 0.5 m
-  in from its corners). It fails the canopy gate ([Checks and tools](#checks-and-tools)), which a
-  source passes when, on three Tuscan LiDAR sheets each with a valley floor (23d36 round Monzone,
-  23c04 round Aulla, 25b07 round Pontremoli), on the whole sheet and on its ground outside the
-  woods, at least 85% of its tree pixels (3 m or more) are tree in Regione Toscana's 2021 canopy,
-  and at least 85% of that canopy's tree pixels are tree in it; outside the woods is where a source
-  adds what the flat canopy lacks. On the whole sheets 93.3, 86.8 and 80.7% of CHMv2's tree pixels
-  are tree in the 2021 canopy, which it finds 87.4, 70.3 and 63.0% of; outside the woods 68.2, 74.9
-  and 73.3%, and it finds 46.4, 44.2 and 48.7% (2026-12-13). So outside the woods it draws about
-  half the trees, and about a quarter of those it draws stand where the 2021 canopy has none. The
-  flat canopy finds none of them, so the user chose CHMv2 over it (2026-12-13).
+  67.1, 66.0 and 71.1% outside the woods; 2011's lot 003 on 23c04 86.1 and 76.0% whole and 79.1 and
+  65.2% outside; and 2012's lot 013 on the part of 25b07 it flew 88.8 and 72.4%, 86.4 and 69.3%
+  (2026-12-13). Part of what they miss is the woods grown since they flew (the entry above). Outside
+  the woods they find 65 to 71% of the trees to CHMv2's 44 to 49%, more precisely, so the user chose
+  them before CHMv2 (2026-12-13).
+- **The Ministry of the Environment's LiDAR, not used**: its lots 006 (2008, at 1 or 2 m) and 007
+  (2010, at 1 m) in the same index, whose GetFeatureInfo reads "Per i dati di proprieta' del MATTM
+  la licenza e': … Licenza Creative Commons Attribuzione Condividi allo stesso modo 3.0 Italia", and
+  whose archives' `licenza_dati_Lidar.pdf` reads "Il dataset è rilasciato con licenza CC BY-SA 3.0
+  Italia" (2026-12-13). On 23c04 lot 006 has a precision of 82.3% and a recall of 70.9% on the whole
+  sheet and 71.5 and 61.2% outside the woods, and on the part of 25b07 it flew 85.9 and 75.2%, 81.8
+  and 70.3% (2026-12-13). After Regione Toscana's sheets it would fill canopy pixels on the coast's
+  tiles and one of the Cisa's, which CHMv2 fills instead. Its share-alike would bind the trees built
+  from those pixels, and so the map, which is a derived database of OpenStreetMap under the ODbL, a
+  licence CC BY-SA 3.0 cannot join; the user chose to leave it out (2026-12-14), after choosing it
+  the day before.
+- **Canopy height where Regione Toscana's LiDAR did not fly**: Meta and WRI's CHMv2 (Version 2 High
+  Resolution Canopy Height Maps, 2026, from satellite images by machine learning; about 1.2 m in
+  EPSG:3857, in zoom-10 tiles on AWS's open data registry, `dataforgood-fb-forestsv2`, whose record
+  reads `License: https://creativecommons.org/licenses/by/4.0/` and asks for the citation "Meta and
+  World Resources Institude (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2).
+  Source imagery for CHM © 2016 Vantor. Accessed DAY MONTH YEAR.") is the only canopy model found
+  over Liguria and Emilia-Romagna, and the chain's last step: it fills the pixels no LiDAR sheet
+  measures, its height itself (`chm.ts`, the tallest of the nearest pixels at each 2 m pixel's four
+  points 0.5 m in from its corners). It fails the canopy gate ([Checks and
+  tools](#checks-and-tools)), which a source passes when, on three Tuscan LiDAR sheets each with a
+  valley floor (23d36 round Monzone, 23c04 round Aulla, 25b07 round Pontremoli), on the whole sheet
+  and on its ground outside the woods, at least 85% of its tree pixels (3 m or more) are tree in
+  Regione Toscana's 2021 canopy, and at least 85% of that canopy's tree pixels are tree in it;
+  outside the woods is where a source adds what the flat canopy lacks. On the whole sheets 93.3,
+  86.8 and 80.7% of CHMv2's tree pixels are tree in the 2021 canopy, which it finds 87.4, 70.3 and
+  63.0% of; outside the woods 68.2, 74.9 and 73.3%, and it finds 46.4, 44.2 and 48.7% (2026-12-13).
+  So outside the woods it draws about half the trees, and about a quarter of those it draws stand
+  where the 2021 canopy has none. The flat canopy finds none of them, so the user chose CHMv2 over
+  it (2026-12-13).
 - **Emilia-Romagna's LiDAR 2023–24 surface model, not published**: Regione Emilia-Romagna's
   geoportal indexes the 2023–24 survey's products (the DTM, the first- and last-pulse surface models
   and the classified point clouds) in its record `Quadro di unione RER2023-24 - Prodotti LiDAR`,
@@ -1165,16 +1166,17 @@ its steps that measures it:
    the tile's dtm file holds there (bilinear between its 2 m cells). The manifest's `canopy` lists
    the model's elements whose footprint meets any cell the part's tiles need (`pick-lidar`, [Adding
    a part](map-parts.md#adding-a-part)).
-2. The LiDAR surface models of 2008–12, Regione Toscana's and MATTM's, each point the nearest cell
-   (1 or 2 m) of the first sheet in the manifest's `canopyLidar` that holds both its surface and its
-   own survey's terrain there, the one less the other. `pnpm pick-canopy <part> --write`
-   (`pick-canopy.ts`, `canopy-picks.ts`) writes `canopyLidar` once the first step has run: of the
-   sheets in the cartoteca's LiDAR index that offer both models, Regione Toscana's before MATTM's,
-   newer flights first, then by lot and sheet, it keeps each whose footprint holds a pixel the
-   files lack that no sheet before it holds, its archives named by a GetFeatureInfo inside its
-   footprint, the owner there checked against the survey's. It writes the picks first and keeps
-   after them the sheets the manifest listed, so the list only grows; with no pixel lacking it
-   leaves the manifest as it is.
+2. Regione Toscana's LiDAR surface models of 2010–12, each point the nearest 1 m cell of the first
+   sheet in the manifest's `canopyLidar` that holds both its surface and its own survey's terrain
+   there, the one less the other. `pnpm pick-canopy <part> --write` (`pick-canopy.ts`,
+   `canopy-picks.ts`) writes `canopyLidar` once the first step has run: of Regione Toscana's sheets
+   in the cartoteca's LiDAR index that offer both models (MATTM's lots 006 and 007 never, as
+   [section 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts) says), newer flights
+   first, then by lot and sheet, it keeps each whose footprint holds a pixel the files lack that no
+   sheet before it holds, its archives named by a GetFeatureInfo inside its footprint, its owner
+   there checked to be Regione Toscana. It writes the picks first and keeps after them the sheets
+   the manifest listed, so the list only grows; with no pixel lacking it leaves the manifest as it
+   is.
 3. CHMv2's height itself (`chm.ts`), which holds every pixel of Lunigiana's frame, the sea's at 0.
 
 A pixel's height is the highest of the step's heights at its four points 0.5 m in from its corners;
@@ -6793,13 +6795,13 @@ run.
 - **A roof no survey maps reads as canopy, and past the 2021 model the canopy is older or coarser.**
   The trees' canopy is Regione Toscana's 2021 surface model less the terrain, which holds whatever
   stands over the ground: a roof is as high as a crown. The trees keep off the buildings the map
-  holds, so a building no survey and no OSM way maps (one built since their flights) may carry
-  trees on its roof, and a pylon or a mast reads as a lone crown and may get a tree, but for the
-  lifts' pylons: the trees keep off the pistes, the corridors under the lifts among them. Where the
-  model does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), the LiDAR
-  sheets of 2008–12 draw the trees as they stood then, without the woods grown since, and past them
-  CHMv2 draws about half the trees outside the woods, a quarter of those where no tree stands (its
-  gate figures in [section
+  holds, so a building no survey and no OSM way maps (one built since their flights) may carry trees
+  on its roof, and a pylon or a mast reads as a lone crown and may get a tree, but for the lifts'
+  pylons: the trees keep off the pistes, the corridors under the lifts among them. Where the model
+  does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), Regione Toscana's
+  LiDAR sheets of 2010–12 draw the trees as they stood then, without the woods grown since, and past
+  them CHMv2 draws about half the trees outside the woods, a quarter of those where no tree stands
+  (its gate figures in [section
   1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). Cesena's canopy is the flat
   one: the woods and the olive groves the land cover draws have their trees, and no hedgerow, lone
   tree or garden tree stands there, nor does a wood's clearing show.

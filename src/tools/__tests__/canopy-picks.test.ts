@@ -15,7 +15,6 @@ const sheet = (
   sheet: name,
   lot,
   year,
-  mattm: lot === "006" || lot === "007",
   polygons: [
     [[x0, y0, x1, y0, x1, y1, x0, y1], ...holes.map(([a, b, c, d]) => [a, b, c, b, c, d, a, d])],
   ],
@@ -28,12 +27,12 @@ const southRow = (n: number) => {
   return { i: 0, j: 0, gaps }
 }
 
-test("Regione Toscana's sheets go before MATTM's and newer flights before older, each kept only for the gaps it holds first", () => {
-  // Ten gap pixels, x 0–20: MATTM's 2008 sheet holds them all, lot 004's 2010 sheet x 0–12, lot
+test("newer flights go before older, each sheet kept only for the gaps it holds first", () => {
+  // Ten gap pixels, x 0–20: lot 010's 2006 sheet holds them all, lot 004's 2010 sheet x 0–12, lot
   // 013's 2012 sheet x 8–16, and lot 003's 2011 sheet x 10–14, which 2012 already holds.
   const { picks, left } = pickSheets(
     [
-      sheet("23d11", "006", 2008, [0, 0, 20, 2]),
+      sheet("23d11", "010", 2006, [0, 0, 20, 2]),
       sheet("23d11", "004", 2010, [0, 0, 12, 2]),
       sheet("23d12", "003", 2011, [10, 0, 14, 2]),
       sheet("23d12", "013", 2012, [8, 0, 16, 2]),
@@ -42,7 +41,7 @@ test("Regione Toscana's sheets go before MATTM's and newer flights before older,
   )
   assert.deepEqual(
     picks.map(({ sheet: { sheet: s, lot }, pixels }) => `${s} ${lot} ${pixels}`),
-    ["23d12 013 4", "23d11 004 4", "23d11 006 2"],
+    ["23d12 013 4", "23d11 004 4", "23d11 010 2"],
   )
   assert.equal(left, 0)
 })

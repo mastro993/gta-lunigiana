@@ -12,18 +12,13 @@ export interface LidarSheet {
   readonly sheet: string
   readonly lot: string
   readonly year: number
-  /** Surveyed for MATTM (lots 006 and 007, CC BY-SA 3.0 IT), not for Regione Toscana (CC BY 4.0). */
-  readonly mattm: boolean
   /** Its polygons, each its outer ring then its holes, flat [x0, y0, x1, y1…]. */
   readonly polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>
 }
 
-/** The chain's order: Regione Toscana's lots before MATTM's, newer flights first, then by lot and sheet. */
+/** The chain's order: newer flights first, then by lot and sheet. */
 const byPriority = (a: LidarSheet, b: LidarSheet): number =>
-  Number(a.mattm) - Number(b.mattm) ||
-  b.year - a.year ||
-  a.lot.localeCompare(b.lot) ||
-  a.sheet.localeCompare(b.sheet)
+  b.year - a.year || a.lot.localeCompare(b.lot) || a.sheet.localeCompare(b.sheet)
 
 /** A tile's gaps: 1 for each pixel the pinned canopy lacks (`lackingPixels`), 0 elsewhere. */
 export interface TileGaps {

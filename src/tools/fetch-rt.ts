@@ -52,9 +52,9 @@
 //   model's elements the manifest lists under `canopy` (CC BY 4.0) less the terrain the dtm files
 //   hold, so it runs after the terrain, even when the terrain had nothing to fetch. Only `<part>
 //   canopy`, once `pick-canopy` has written the manifest's `canopyLidar` for the pixels the 2021
-//   model leaves, goes on to those LiDAR sheets (CC BY 4.0, and MATTM's CC BY-SA 3.0 IT) and to
-//   CHMv2 (CC BY 4.0) for the pixels still lacking: so a grown box's fetch leaves its new pixels to
-//   the pick, which a sheet holding them would otherwise lose to CHMv2.
+//   model leaves, goes on to those LiDAR sheets (CC BY 4.0) and to CHMv2 (CC BY 4.0) for the pixels
+//   still lacking: so a grown box's fetch leaves its new pixels to the pick, which a sheet holding
+//   them would otherwise lose to CHMv2.
 // - ucs/<part>.json.gz: land cover 1:10 000, 2019 ("Uso e copertura del suolo", CC BY 4.0),
 //   EPSG:3003: the open covers OSM mostly lacks in the mountains (quarries, bare rock, sparse
 //   vegetation, pastures, heath), the rivers' gravel, the water bodies, the broadleaf, conifer

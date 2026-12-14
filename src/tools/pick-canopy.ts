@@ -4,11 +4,12 @@
 // - The gaps: the pixels of the part's tiles (`canopyTiles`) their files in data/raw/rt/canopy lack.
 // - The candidates: the sheets of the cartoteca's LiDAR index (`rt_cartoteca.lidar2k`, WFS over the
 //   EPSG:3003 box round the tiles with gaps, WFS_PAD out) that offer both a surface model and a
-//   terrain, kept in the chain's order as `pickSheets` says.
+//   terrain, Regione Toscana's surveys alone (CC BY 4.0), kept in the chain's order as `pickSheets`
+//   says. MATTM's lots 006 and 007 never are: their CC BY-SA 3.0 IT would bind the map built from
+//   them, which the ODbL binds (docs/map.md).
 // - Each kept sheet's two archives, named with their MD5 by a GetFeatureInfo inside its footprint
 //   (`askInside`), the answer's tile whose surface model the index's `dsmname` names; its owner
-//   there must be the one its survey names (MATTM for lots 006 and 007, CC BY-SA 3.0 IT; Regione
-//   Toscana, CC BY 4.0, for the rest), or it throws.
+//   there must be Regione Toscana, or it throws.
 // Prints each pick with the pixels it gives first, then the gaps no sheet holds, which CHMv2 fills.
 // --write sets the manifest's `canopyLidar` to the picks, in the chain's order, then the sheets it
 // listed that are not among them, and `fetch-rt <part> canopy` then fills the gaps: a sheet listed
@@ -70,12 +71,14 @@ if (tiles.length > 0) {
   ]
   const features = parseGml(
     await getText(wfsUrl("wmscartoteca", "rt_cartoteca.lidar2k", box)),
-  ).filter(({ attrs }) => attrs.dsmname !== "-" && attrs.dtmname !== "-")
+  ).filter(
+    ({ attrs }) =>
+      attrs.dsmname !== "-" && attrs.dtmname !== "-" && !["006", "007"].includes(attrs.lotto!),
+  )
   const sheets = features.map(({ attrs, polygons }): LidarSheet => ({
     sheet: attrs.foglio!.toLowerCase(),
     lot: attrs.lotto!,
     year: Number(attrs.anno),
-    mattm: attrs.rilievo?.startsWith("MATTM") === true,
     polygons: polygons.map((rings) =>
       rings.map((ring) =>
         ring.flatMap((_, k) =>
@@ -95,8 +98,7 @@ if (tiles.length > 0) {
     )
     if (info?.dsm === undefined || info.dtm === undefined)
       throw new Error(`${name}: no DSM and DTM archives in GetFeatureInfo`)
-    if (info.owner !== (sheet.mattm ? "MATTM" : "RT"))
-      throw new Error(`${name}: owned by ${info.owner}, its survey says otherwise`)
+    if (info.owner !== "RT") throw new Error(`${name}: owned by ${info.owner}, not Regione Toscana`)
     return { ...info, dsm: info.dsm, dtm: info.dtm }
   })
   for (const [k, { sheet, pixels }] of picks.entries()) {

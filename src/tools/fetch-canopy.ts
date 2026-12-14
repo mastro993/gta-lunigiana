@@ -1,8 +1,8 @@
 // The pinned canopy `fetch-rt <part>` writes (`canopy.ts`, ADR 0004): for each of the part's tiles,
 // the pixels of its square within the region's bounds that its file lacks (NO_CANOPY), each the
 // highest of its four 1 m cells' height over the ground from the first step of the chain that
-// measures it (`canopy-sources.ts`): Regione Toscana's 2021 surface model, then the LiDAR sheets of
-// 2008–12 the manifest lists under `canopyLidar`, then CHMv2; a pit or anything under MIN_CANOPY is
+// measures it (`canopy-sources.ts`): Regione Toscana's 2021 surface model, then its LiDAR sheets of
+// 2010–12 the manifest lists under `canopyLidar`, then CHMv2; a pit or anything under MIN_CANOPY is
 // 0. Until `pick-canopy` has written `canopyLidar`, the chain stops after the 2021 surface model, and
 // a pixel it leaves stays NO_CANOPY, which the build fills from the flat canopy. A pixel a file
 // holds stays as it is, so a part's fetch never moves another part's trees, and a second run

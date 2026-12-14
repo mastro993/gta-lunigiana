@@ -78,24 +78,26 @@ CHMv2. A new part runs, in order:
 2. `fetch-rt <part>`, which writes the 2021 model's canopy after the terrain, also when the terrain
    had nothing to fetch, and stops there: when a tile still lacks pixels (the part's ground past
    Toscana's border, or past the 2021 flight) it says so.
-3. `pnpm pick-canopy <part> --write`, which writes `canopyLidar`: the sheets of the cartoteca's LiDAR
-   index that hold those pixels, Regione Toscana's before MATTM's, newer flights first, each only
-   when it holds a pixel no sheet before it does. It prints each sheet with its owner, licence and
-   the area it fills first, and the area left for CHMv2, and keeps the sheets listed before after
-   its picks. A part with no pixel lacking keeps its manifest as it is.
+3. `pnpm pick-canopy <part> --write`, which writes `canopyLidar`: the sheets of the cartoteca's
+   LiDAR index that hold those pixels, Regione Toscana's alone, newer flights first, each only when
+   it holds a pixel no sheet before it does. It prints each sheet with its owner, licence and the
+   area it fills first, and the area left for CHMv2, and keeps the sheets listed before after its
+   picks. A part with no pixel lacking keeps its manifest as it is.
 4. `pnpm fetch-rt <part> canopy`, which fills the pixels from those sheets, then the rest from CHMv2.
 5. `node --test src/tools/__tests__/canopy.map-test.ts`, which fails while any tile of Lunigiana's
    parts lacks a pixel.
 
 Pick and fetch a part at a time, in `PARTS` order, as a part's fetch fills the tiles it shares with
-a later part. A sheet of MATTM's lots (006, 007) makes the canopy files it fills adaptations under
-CC BY-SA 3.0 IT, which the credits already say; a source new to the chain is measured first with
-`node src/tools/canopy-gate.ts` ([Checks and tools](map.md#checks-and-tools)), quoted with its
-licence in [section 1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts) and
-credited in the README, the three credit blocks of `index.html` and `pin-raw`'s `NOTES`. A part
-fetched before the canopy existed (or whose manifest lacks the elements a grown box adds to its
-tiles) runs `pnpm pick-lidar <part> --canopy --write`, then steps 2 to 5 with `pnpm fetch-rt
-<part> canopy`, which writes the canopy and nothing else (the grown-box steps:
+a later part. MATTM's lots (006, 007) are never picked: their CC BY-SA 3.0 IT would bind the map the
+trees are built into, which the ODbL binds ([section
+1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). A source new to the
+chain is measured first with `node src/tools/canopy-gate.ts` ([Checks and
+tools](map.md#checks-and-tools)), quoted with its licence in [section
+1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts) and credited in the
+README, the three credit blocks of `index.html` and `pin-raw`'s `NOTES`. A part fetched before the
+canopy existed (or whose manifest lacks the elements a grown box adds to its tiles) runs `pnpm
+pick-lidar <part> --canopy --write`, then steps 2 to 5 with `pnpm fetch-rt <part> canopy`, which
+writes the canopy and nothing else (the grown-box steps:
 [grown-box.md](../.claude/skills/map-part/grown-box.md)). The canopy fills only the pixels a tile's
 file lacks, as the terrain fills only its cells, so a part never moves another's trees, and the
 build throws, naming the tile, when a Lunigiana part's tile has no file.
@@ -201,14 +203,14 @@ relation that lacks a member way or one of its nodes.
 - **`pnpm pick-canopy <part> [--write]`** (`pick-canopy.ts`, the choice in `canopy-picks.ts`) reads
   the pixels the part's tiles' canopy files lack (`lackingPixels`), lists the sheets of the
   cartoteca's LiDAR index (`rt_cartoteca.lidar2k`, WFS round those tiles) that offer both a surface
-  model and a terrain, and keeps, in the chain's order (Regione Toscana's lots before MATTM's, newer
-  flights first, then by lot and sheet), each whose footprint holds a lacking pixel no sheet before it
-  holds. A GetFeatureInfo inside each kept sheet's footprint names its two archives with their MD5,
-  and its owner there must be its survey's, or it throws. Without `--write` it prints the picks;
-  with it, it stores them as the manifest's `canopyLidar`, then the sheets it listed before, which
-  `fetch-rt <part> canopy` reads. Run it after `fetch-rt <part>`, which pins the 2021 model's pixels
-  alone, and before `fetch-rt <part> canopy` fills the rest: once every pixel is held it picks
-  nothing and leaves the manifest as it is.
+  model and a terrain, Regione Toscana's alone (MATTM's lots 006 and 007 never are), and keeps, in
+  the chain's order (newer flights first, then by lot and sheet), each whose footprint holds a
+  lacking pixel no sheet before it holds. A GetFeatureInfo inside each kept sheet's footprint names
+  its two archives with their MD5, and its owner there must be Regione Toscana, or it throws.
+  Without `--write` it prints the picks; with it, it stores them as the manifest's `canopyLidar`,
+  then the sheets it listed before, which `fetch-rt <part> canopy` reads. Run it after `fetch-rt
+  <part>`, which pins the 2021 model's pixels alone, and before `fetch-rt <part> canopy` fills the
+  rest: once every pixel is held it picks nothing and leaves the manifest as it is.
 - **`pnpm coverage <part> [--refresh]`** (`coverage.ts`, raster in `coverage-grid.ts`) tallies, per
   comune (OSM `admin_level=8` boundaries meeting the part's box, `osmOver`, each whole), the part's
   play area (its mask, or else its rectangles) mapped by the manifest's 2019 sheets, by each LiDAR
