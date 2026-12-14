@@ -133,6 +133,9 @@ How many and which, the rules the tables below hold:
 - **The tractor** cruises at 8 m/s at most (29 km/h), the lower of that and its road's cruising
   speed, and spawns only on a farm edge: a paved traffic edge (asphalt by OSM's surface or its
   class's default) within 100 m of farmland, an orchard, a vineyard or an olive grove.
+  Amended in slice 5 (2026-12-14): the map's land cover has no orchard (the build draws an orchard
+  as an olive grove or leaves it out), so the olive groves stand for the orchards; "within 100 m"
+  is some 4 m cell of that cover with its centre within 100 m of the edge's centreline.
 - **Parked cars**: a spot holds a car with today's odds (`PARKING`); its kind is a car 70%, an Ape
   20% where it stands level (as today), a van 10% on town and village edges where it fits (else a
   car), and a marble truck as today (a roll under 10% on a primary, secondary or tertiary spot
@@ -183,6 +186,9 @@ bits), so no class rest and no map test of it is needed.
   to a traffic edge, a direction and an offset along it. `TrafficAI` gives a bus a stop target on
   its lane, as it gives a car a level crossing to stop at.
 - **Farm edges** are a per-traffic-edge bit the build bakes beside the lanes, from the area kinds.
+  Amended in slice 5 (2026-12-14): from the tiles' 4 m land cover, which holds farmland, vineyards
+  and olive groves (the areas are vectors, cut into the tiles); the bits pack eight to a byte in
+  their own section of the global file, 25 KB for Lunigiana where a byte each would be 198 KB.
 - **The cap**: `TRAFFIC.max` becomes the hard cap (20), and the vehicles' ceiling
   `PARKED + TRAFFIC.max` rises with it.
 - **Sound**: each new model gets an engine and horn trim that sounds its own: the 500 and the Punto
@@ -249,9 +255,16 @@ bits), so no class rest and no map test of it is needed.
    keeps for its kind. The Ducato panel van has no published 0–50 and no measured stop (issue
    #172): its row holds Fiat's 0–100 km/h for the cab-chassis 30 (15.0 s) and, for the stop, the
    43.7 m given for the 160 MultiJet, an estimate; it keeps the cars' cornering bands.
+   Amended in slice 5 (2026-12-14): the T4.75 tops out at 40 km/h, so it has no 0–50; its row
+   holds 0–30 km/h in 3–8 s (no published figure: the OECD test (2/2 746) gives its pull, not its
+   pace), its top speed against the 40 km/h of its top gear at rated revs, and the stop from
+   40 km/h against the 12.3 m type approval allows a tractor's service brake (Reg. (EU) 2015/68,
+   annex II 3.1.1.1), a ceiling rather than a measure. It keeps its own cornering band: upright on
+   full lock to 8 m/s, over at 11.
 7. **Fit.** A test checks each model's length and width against its lane class's.
 8. **Tractor.** A staged tractor on the SR445 cruises at most 8 m/s; a Panda staged 30 m behind it
-   follows it at its speed and keeps the 2 m gap (`traffic.test.ts`).
+   follows it at its speed and keeps the 2 m gap (`traffic.test.ts`). Amended in slice 5
+   (2026-12-14): in `traffic.long-test.ts`, as 20 s of the whole sim is past the unit tier's budget.
 9. **Bus.** A bus passing a bus stop on its lane stops within 2 m of it, waits 15–20 s and moves
    on; a car behind it queues (`traffic.test.ts`, staged).
 10. **Parked.** `parked.test.ts`: over Lunigiana's spots for seed 1, the new cars and the vans show

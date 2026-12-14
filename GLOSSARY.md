@@ -501,7 +501,8 @@ The traffic a motorway, trunk or primary road carries through, whose edges have 
 _Code_: `roadFloor` · _Avoid_: through traffic
 
 **Farm edge**:
-A paved traffic edge within 100 m of farmland, an orchard, a vineyard or an olive grove; the only edges a tractor spawns on.
+A paved traffic edge, no motor road, within 100 m of a field, a vineyard or an olive grove (the land cover's 4 m cells; the map's orchards are olive groves); the only edges a tractor spawns on, baked as a bit per traffic edge.
+_Code_: `MAP.farmEdges`, `bakeFarmEdges` in `src/sim/farm-edges.ts`, `isFarmEdge` in `src/sim/route.ts` · _Avoid_: field road, farm road (OSM's `track`, which is not paved)
 
 **Bus stop**:
 An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.
