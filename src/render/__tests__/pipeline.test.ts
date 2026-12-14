@@ -52,6 +52,7 @@ test("compile builds the programs into the target the scene renders into, then b
     setPixelRatio: () => {},
     setSize: () => {},
     getDrawingBufferSize: (size: { set(x: number, y: number): unknown }) => size.set(640, 360),
+    extensions: { has: () => true },
   }
   const view = new PixelView(renderer as unknown as WebGLRenderer),
     scene = new Scene()
@@ -59,10 +60,14 @@ test("compile builds the programs into the target the scene renders into, then b
   view.compile(scene, new Group())
   assert.equal(bound, null, "the canvas bound again")
   view.render(scene)
-  const [target, canvas] = rendered
+  const [target, graded, canvas] = rendered
   assert.ok(
-    target !== null && canvas === null,
-    "the scene into the target, then the blit to the canvas",
+    rendered.length === 3 &&
+      target !== null &&
+      graded !== null &&
+      graded !== target &&
+      canvas === null,
+    "the scene into the target, the post pass into its own texel-sized target, then the present pass to the canvas",
   )
   assert.deepEqual(compiled, [target, target], "the scene and the stand-ins, both into that target")
 })

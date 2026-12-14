@@ -1,5 +1,5 @@
 /**
- * The post pass's atmosphere, in the blit after the outlines (`pipeline.ts`): height fog, rain haze,
+ * The post pass's atmosphere, after the outlines (`pipeline.ts`): height fog, rain haze,
  * the exposure and the night grade, per low-res texel. The orthographic camera makes each texel's
  * world point exact from the depth texture, so the fog is world-locked (it never swims as the view
  * scrolls) and costs no extra texture taps.
@@ -15,9 +15,10 @@
  * - Exposure (the eye's adaptation, from the sky's light), then the grades: an overcast or rainy sky's
  *   flat light takes some colour out (lamps keep theirs), and at night dark texels lose colour toward a
  *   scotopic blue, bright ones (lamps, windows, what they light) keep theirs.
- * - The limit: a texel past full brightness in any channel is scaled down whole to it, so it keeps its
- *   hue. At a night exposure of 4 a street lamp's pool would otherwise clip its amber to pale lemon,
- *   and a headlight's beam on the grass to lemon green.
+ * - The limit (`LIMIT_GLSL`, in the present pass, once every effect has added its light): a texel past
+ *   full brightness in any channel is scaled down whole to it, so it keeps its hue. At a night exposure
+ *   of 4 a street lamp's pool would otherwise clip its amber to pale lemon, and a headlight's beam on
+ *   the grass to lemon green.
  *
  * A clear dry sky at exposure 1 and no night leaves every texel within full brightness exactly as it
  * was (a settled day has none past it).
@@ -69,7 +70,7 @@ const SCOTOPIC = { tint: [0.66, 0.9, 1.6], weight: 0.8, from: 0.05, to: 0.35 } a
 const FOCUS_DEPTH = 500
 const NEAR = 1
 
-/** The post pass's uniforms (pipeline's blit material holds these very cells): the camera's, written by PixelView.render, and the atmosphere's, by `writePost`. */
+/** The post pass's uniforms (pipeline's post pass holds these very cells): the camera's, written by PixelView.render, and the atmosphere's, by `writePost`. */
 export const makePost = () => ({
   /** The snapped camera's position and axes, three space, and metres per texel. */
   uCamPos: { value: new Vector3() },
@@ -97,7 +98,8 @@ export type PostUniforms = ReturnType<typeof makePost>
 /**
  * The post pass's GLSL: the uniforms above and `vec3 atmosphere(vec3 c, vec2 t, float d)`, the
  * linear colour `c` of target texel `t` at depth-buffer distance `d` (m past the near plane) after
- * fog, haze, exposure and the night grade. The including shader declares `uRtSize`.
+ * fog, haze, exposure and the night grade, unlimited (past full brightness where lamps light it). The
+ * including shader declares `uRtSize`.
  */
 export const POST_GLSL = /* glsl */ `
   uniform vec3 uCamPos;
@@ -142,9 +144,16 @@ export const POST_GLSL = /* glsl */ `
     c = mix(c, vec3(l), uGrey * (1.0 - smoothstep(0.3, 0.7, l)));
     // Night: dark texels shift toward a scotopic blue-grey; lamps and lit windows keep their colour.
     c = mix(c, l * vec3(${SCOTOPIC.tint.map((v) => v.toFixed(2)).join(", ")}), ${SCOTOPIC.weight.toFixed(2)} * uNight * (1.0 - smoothstep(${SCOTOPIC.from.toFixed(2)}, ${SCOTOPIC.to.toFixed(2)}, l)));
-    // Past full brightness (a lamp's pool, a headlight's beam at a night exposure) a texel dims as a whole instead of clipping per channel: it keeps its hue.
-    return c / max(1.0, max(c.r, max(c.g, c.b)));
+    return c;
   }
+`
+
+/**
+ * `vec3 limit(vec3 c)`: past full brightness (a lamp's pool, a headlight's beam at a night exposure) a
+ * texel dims as a whole instead of clipping per channel, so it keeps its hue.
+ */
+export const LIMIT_GLSL = /* glsl */ `
+  vec3 limit(vec3 c) { return c / max(1.0, max(c.r, max(c.g, c.b))); }
 `
 
 /** The atmosphere's settings for one frame: fog layers (render y), haze, the cap and the lit fog colour. */
@@ -197,7 +206,7 @@ export interface PostView {
   readonly z: number
 }
 
-/** Writes `a` and `view` into `post`'s cells (in place: the blit material holds them). */
+/** Writes `a` and `view` into `post`'s cells (in place: the post pass holds them). */
 export const writePost = (post: PostUniforms, a: Atmosphere, view: PostView): void => {
   post.uValley.value.set(a.valley.top, a.valley.density, FALLOFF.valley)
   post.uCloud.value.set(a.cloud.base, a.cloud.density, FALLOFF.cloud)

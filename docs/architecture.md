@@ -1487,10 +1487,11 @@ The pixel pipeline (`src/render/pipeline.ts`):
   the car's heading does. Measured in headless Chrome (1280×720, dev server, seed 7), driving the
   Carabinieri car round a corner with the view following: 60 fps, no frame over 16.8 ms, at most
   0.017 rad of turn in a frame; out of the car the view landed exactly on its seat.
-- The scene renders into a low-resolution HalfFloat target about 270 texels tall. One fullscreen
-  pass then darkens depth edges (outlines), lays the sky's atmosphere over each texel (fog, haze,
-  exposure and grades: [Post pass](#post-pass)), converts to sRGB, and upscales by an integer
-  factor.
+- The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
+  then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
+  (outlines) and lays the sky's atmosphere over each texel (fog, haze, exposure and grades:
+  [Post pass](#post-pass)). The present pass runs once per device pixel: it upscales by an integer
+  factor, limits each texel past full brightness and converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -2242,9 +2243,16 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
 
 #### Post pass
 
-The atmosphere (`post.ts`) runs per low-resolution texel in the blit, after the outlines: the
-orthographic camera makes each texel's world point exact from the depth texture, so the fog is
-world-locked and costs no extra texture taps.
+The post pass (`pipeline.ts`) runs once per low-resolution texel, into a target of the scene
+target's size, not once per device pixel: at a scale of 4 (a 1080p screen, a phone) that is 16
+times fewer runs. Its output is stored in 32-bit floats, which hold every value it computes
+exactly, so the frame is the one a single pass per device pixel drew; a browser that cannot
+render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
+pixel, applies the limit and converts to sRGB.
+
+The atmosphere (`post.ts`) runs after the outlines: the orthographic camera makes each texel's
+world point exact from the depth texture, so the fog is world-locked and costs no extra texture
+taps.
 
 - **Fog**: the valley fog and the hill cloud of the sim's `fogLayers`. A point is veiled along 60 m
   of view ray plus its depth past the focus plane, at most 0.6 at the focus plane, rising to 0.92
@@ -2257,8 +2265,9 @@ world-locked and costs no extra texture taps.
   overcast and 0.2 in rain), and at night dark texels move toward a scotopic blue (tint 0.66, 0.9,
   1.6 at weight 0.8). Both spare bright texels, so lamps, lit windows and what they light keep
   their colour.
-- **The limit**: a texel past full brightness in any channel is scaled down whole, so it keeps its
-  hue (at a night's exposure of 4 a lamp's pool would clip from amber to pale lemon).
+- **The limit** (`LIMIT_GLSL`, in the present pass): a texel past full brightness in any channel is
+  scaled down whole, so it keeps its hue (at a night's exposure of 4 a lamp's pool would clip from
+  amber to pale lemon). It comes last, so a light an effect adds is limited with the rest.
 
 At exposure 1, with no fog, haze or grade, every texel within full brightness is left exactly as
 it was, so the outlines, the texel snapping and the integer upscale stay exact
@@ -2377,7 +2386,7 @@ first frame.
   are uniforms of each material (`uDay` 0 on the vehicle lamps, 1 on the signal lamps), not
   `#define`s, so all five lamp materials (the train's windows too) are one program
   (`uniforms.test.ts`). By day a lit signal
-  lamp is its colour × (0.7 × ambient + 3), past full brightness, so the post pass dims it whole and
+  lamp is its colour × (0.7 × ambient + 3), past full brightness, so the present pass dims it whole and
   keeps its hue: a lit red lamp shows (255, 72, 63) on screen at noon and at night alike. An unlit
   one is dark glass, × 0.25 × ambient (a car's unlit lamp keeps the 0.7 of its paint): a
   trailing cab's unlit head lamps show (134, 132, 127) at noon, where at 0.7 they showed (199,
@@ -2429,16 +2438,17 @@ order.
   so their order never depends on three's sort by distance: tyre marks 0, smoke (tyres, engines,
   blasts) and the x-ray proxies 1, a wreck's flames and a blast's flash 2, a blast's fireball and
   embers 3, bolts 4, rain and snow 5.
-- 19 programs at "Press any key", still 19 after 15 s behind the houses with the see-through cut
-  open (18 before the cut's terrain variant, still 18 after a blast beside the player in a night
+- 21 programs at "Press any key" (seed 42, 2026-12-14): the blit's split into the post and present
+  passes made one more. 19 when counted after the see-through cut, still 19 after 15 s behind the
+  houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the player in a night
   storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of
   the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
   `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four times (people, animals,
   cars, trains, the crossings' arms and blood pools; marks with vertex alpha; instanced smoke; a
   blast's instanced debris); the glow and lamp materials (the vehicle and signal lamps share one);
   rain and snow; the bolts' line material; the fire (a wreck's flames, a blast's flash, fireball
-  and embers); the x-ray; two depth programs; the blit. All but the blit write linear colour into
-  the target.
+  and embers); the x-ray; two depth programs; the post and present passes. All but the present
+  pass write linear colour into a target.
 
 #### Measured
 
@@ -2460,6 +2470,20 @@ water ribbons over the whole bed, with their own attributes), the 121 chunks wit
 station build in 0.40 ms on average and 2.05 ms at worst, against 0.38 and 1.59 ms before (Node,
 the third pass); a minute of a spate on the Lucido with the player swimming in it holds 60 fps
 with no frame over 16.8 ms, 19 programs and 72 draw calls (headless Chrome, seed 1).
+
+Running the post pass once per texel instead of once per device pixel (2026-12-14, headless
+Chrome, ANGLE Metal, seed 42, `pnpm playtest frames` against `main` at fd63b268, the GPU's own
+time per frame by `EXT_disjoint_timer_query_webgl2`, median of 5 rounds of 30 frames) kept every
+frame byte for byte and cut the frame's GPU time:
+
+| Spot | 1280×720 (scale 3) | 3840×2160 (scale 8) |
+|---|---|---|
+| Monzone station, clear noon | 0.875 → 0.537 ms | 3.80 → 2.05 ms |
+| Sarzana, a storm at 23:00 | 0.679 → 0.359 ms | |
+| Aulla, valley fog at 07:45 | 1.396 → 0.693 ms | 5.83 → 2.22 ms |
+
+`pnpm perf` on the production build held every start-up budget: the desktop's first frame 0.65 s,
+p95 16.7 ms, heap 147 MB; the phone's first frame 5.76 s, p95 16.8 ms, heap 149 MB.
 
 ## Audio
 
@@ -3249,8 +3273,8 @@ or builds them from the pinned inputs and checks a second build on another runne
   - `src/render/__tests__/atr220.test.ts`: no piece of an ATR 220 car's side, its livery's
     patches included, painted twice over itself.
   - `src/render/sky/__tests__/*.test.ts`: the light (the settled look at 50.4°, the key's aim and
-    floor, clouds taking the sun only under their shadows), the post pass against a mirror of its
-    GLSL (fog, grades, the limit), the surface shader's key lines verbatim and its port against the
+    floor, clouds taking the sun only under their shadows), the post and present passes against a
+    mirror of their GLSL (fog, grades, the limit), the surface shader's key lines verbatim and its port against the
     sim's snow cover and wetness (its melt band's straight line equal to `celsiusAt`), the host (the
     shadow skip, the fog's colour, the puddles' mirror, the key fixed in the sky at four yaws, the
     sun and the moon over the loaded map's place, the shadow box held on its steps through an E at

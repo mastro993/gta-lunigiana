@@ -156,3 +156,58 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
     assert.throws(() => parseCli(bad), /bad|missing or extra/, bad.join(" "))
   assert.throws(() => parseCli(["perf", "http://h/", "--nope"]))
 })
+
+test("parseCli: frames takes a base src path and spots, the held weather and a page size; shots the weather", () => {
+  assert.deepEqual(
+    parseCli([
+      "frames",
+      "http://h/?seed=1",
+      "out",
+      "/.research/base/src/",
+      "monzone:-494,436.9,8",
+      "--time",
+      "23:00",
+      "--weather",
+      "storm",
+      "--size",
+      "3840x2160",
+    ]),
+    {
+      command: "frames",
+      url: "http://h/?seed=1",
+      outdir: "out",
+      base: "/.research/base/src",
+      spots: [{ kind: "spot", name: "monzone", x: -494, y: 436.9, zoom: 8 }],
+      port: 9333,
+      waitS: 6,
+      time: 23 * 3600,
+      weather: "storm",
+      size: { width: 3840, height: 2160 },
+    },
+  )
+  assert.equal(
+    (
+      parseCli(["shots", "http://h/", "o", "map", "--time", "07:00", "--weather", "fog"]) as {
+        weather: string
+      }
+    ).weather,
+    "fog",
+  )
+  // The weather is held with the clock: without one, shots would get the live weather.
+  assert.throws(
+    () => parseCli(["shots", "http://h/", "o", "map", "--weather", "fog"]),
+    /--weather needs --time or --date/,
+  )
+  assert.throws(() => parseCli(["frames", "http://h/", "o", "/b", "map"]), /not the map/)
+  assert.throws(() => parseCli(["frames", "http://h/", "o", "/b"]), /missing or extra/)
+  for (const bad of ["sunny", ""])
+    assert.throws(
+      () => parseCli(["shots", "http://h/", "o", "map", "--time", "07:00", "--weather", bad]),
+      /bad --weather/,
+    )
+  for (const bad of ["3840", "0x10", "10x", "axb"])
+    assert.throws(
+      () => parseCli(["frames", "http://h/", "o", "/b", "a:1,2", "--size", bad]),
+      /bad --size/,
+    )
+})

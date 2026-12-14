@@ -39,8 +39,17 @@ this WebGL page, so drive headless Chrome over CDP:
    starts at 08:00, so the people and traffic in view of the start are 08:00's until they leave the
    view; for the hour's crowd, `gta.teleport` the player over 140 m away and back first),
    `perf --at` takes `--traffic N` to wait until N traffic vehicles stand round the player before it
-   measures, and
-   `shots`, `drive` and `perf --at` need the dev server. A negative coordinate takes the `=` form
+   measures, `shots` (with `--time` or `--date`) and `frames` take `--weather <regime>` to hold
+   that weather instead of the clear sky, and
+   `shots`, `frames`, `drive` and `perf --at` need the dev server. To show a render change keeps
+   today's frame, or to time it against the frame before it, write the base with
+   `node src/tools/playtest-frames.ts [<commit>]` (the merge-base with `origin/main` by default;
+   it writes `.research/base/src`), then run
+   `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. With the game paused, it
+   draws each spot with the base's pixel view and the page's, reports the pixels that differ and
+   the median ms per frame of each (`--size 3840x2160` for a 4K page), and fails when the base
+   differs from itself. The base links to the checkout's own files, so serve the checkout itself,
+   not an rsync snapshot, and save nothing while it runs. A negative coordinate takes the `=` form
    (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
    report, once the game stops: at once when the page logs "game stopped" (the game loop catches a
    frame's error, so no exception reaches CDP), else when the Stopped card is up at the end (a tile
