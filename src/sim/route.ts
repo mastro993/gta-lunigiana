@@ -9,6 +9,7 @@
  */
 import { Ops, type Random } from "@typeonce/ritmo-math"
 
+import { type Bits, hasBit } from "./bits.ts"
 import { isWalkEdge } from "./edges.ts"
 import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
@@ -120,7 +121,7 @@ export const allowsClass = (edge: number, cls: LaneClass): boolean => {
 /** Whether a tractor may start on `edge`: a farm edge, baked into the map (`MAP.farmEdges`, `bakeFarmEdges`). */
 export const isFarmEdge = (edge: number): boolean => {
   const k = trafficSlot[edge]!
-  return k >= 0 && ((MAP.farmEdges[k >> 3]! >> (k & 7)) & 1) === 1
+  return k >= 0 && hasBit(MAP.farmEdges, k)
 }
 
 /** Whether AI `model` may drive `edge`: where its lane class may (`allowsClass`). */
@@ -128,13 +129,12 @@ export const allowsModel = (edge: number, model: VehicleModel): boolean =>
   allowsClass(edge, VEHICLES[model].laneClass)
 
 /** Per lane class once worked out, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
-const deadEnds: Partial<Record<LaneClass, ReadonlySet<number>>> = {}
-const deadEndsOf = (cls: LaneClass): ReadonlySet<number> =>
-  (deadEnds[cls] ??= peel((e) => allowsClass(e, cls)).toward)
+const deadEnds: Partial<Record<LaneClass, Bits>> = {}
+const deadEndsOf = (cls: LaneClass): Bits => (deadEnds[cls] ??= peel((e) => allowsClass(e, cls)))
 
 /** Whether travelling `edge` this way only leads `model` into a dead end (its class's). */
 export const leadsToDeadEnd = (step: Step, model: VehicleModel): boolean =>
-  deadEndsOf(VEHICLES[model].laneClass).has(stepKey(step))
+  hasBit(deadEndsOf(VEHICLES[model].laneClass), stepKey(step))
 
 /**
  * Works out every lane class's dead ends now, yielding after each (a peel takes 30 ms of a phone's CPU): the browser host does it in

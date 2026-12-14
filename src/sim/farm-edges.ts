@@ -9,6 +9,7 @@
  *
  * @module farm-edges
  */
+import { type Bits, newBits, setBit } from "./bits.ts"
 import { distanceToSegment } from "./collide.ts"
 import { midpointOf } from "./edges.ts"
 import { roadOf } from "./lanes.ts"
@@ -37,13 +38,13 @@ const tractorRoad = (edge: number): boolean => {
 }
 
 /**
- * The traffic edges' farm bits: bit k % 8 of byte k >> 3 is set where the k-th traffic edge
+ * The traffic edges' farm bits (`Bits`): number k is set where the k-th traffic edge
  * (`graph.trafficEdges`) is a farm edge. Reads the tiles' cover, the edges tile by tile (`byTile`),
  * each block of cells once.
  */
-export const bakeFarmEdges = (): Uint8Array => {
+export const bakeFarmEdges = (): Bits => {
   const { trafficEdges } = graph,
-    bits = new Uint8Array(Math.ceil(trafficEdges.length / 8)),
+    bits = newBits(trafficEdges.length),
     blocks = new Map<number, Uint16Array>()
   /** The cells of block (bi, bj) whose cover is a field, each its index in the block. */
   const fieldsIn = (bi: number, bj: number): Uint16Array => {
@@ -84,7 +85,7 @@ export const bakeFarmEdges = (): Uint8Array => {
   }
   for (const k of byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!))) {
     const edge = trafficEdges[k]!
-    if (tractorRoad(edge) && nearFields(edge)) bits[k >> 3]! |= 1 << (k & 7)
+    if (tractorRoad(edge) && nearFields(edge)) setBit(bits, k)
   }
   return bits
 }

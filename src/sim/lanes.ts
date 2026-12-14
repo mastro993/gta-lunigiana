@@ -7,6 +7,7 @@
  *
  * @module lanes
  */
+import { type Bits, hasBit, newBits, setBit } from "./bits.ts"
 import { carRadius, crossesAny, meets } from "./body.ts"
 import { segmentDistance } from "./collide.ts"
 import { midpointOf } from "./edges.ts"
@@ -94,10 +95,11 @@ export const stepKey = (step: Step) => step.edge * 2 + (step.forward ? 1 : 0)
 
 /**
  * Peels degree-1 nodes off the edges `usable` allows until only loops (and
- * the paths between them) remain: the edges peeled, and for each the key of
- * its direction toward the node it was peeled at (into a dead end).
+ * the paths between them) remain: of each edge peeled, the direction toward
+ * the node it was peeled at (into a dead end), as bits over `stepKey`s. An
+ * edge is peeled where one of its two directions is set.
  */
-export const peel = (usable: (edge: number) => boolean) => {
+export const peel = (usable: (edge: number) => boolean): Bits => {
   // Each edge asked once, its ends counted from the edge (a loop counts twice at its node, as `edgesAt` lists it twice): the
   // route's four peels at load took 0.6 s on a 4× slowed CPU when every node filtered its own edges.
   const open = new Uint8Array(graph.edgeCount)
@@ -108,24 +110,26 @@ export const peel = (usable: (edge: number) => boolean) => {
       degree[graph.edgeA(e)]!++
       degree[graph.edgeB(e)]!++
     }
-  const removed = new Set<number>()
-  const toward = new Set<number>()
+  const toward = newBits(2 * graph.edgeCount)
   const leaves: Array<number> = []
   for (let node = 0; node < graph.nodeCount; node++) if (degree[node] === 1) leaves.push(node)
   for (let leaf = leaves.pop(); leaf !== undefined; leaf = leaves.pop()) {
-    const edge = graph.edgesAt(leaf).find((e) => open[e] === 1 && !removed.has(e))
+    const edge = graph.edgesAt(leaf).find((e) => open[e] === 1)
     if (edge === undefined) continue
-    removed.add(edge)
+    open[edge] = 0
     const other = graph.edgeA(edge) === leaf ? graph.edgeB(edge) : graph.edgeA(edge)
-    toward.add(stepKey({ edge, forward: graph.edgeB(edge) === leaf }))
+    setBit(toward, stepKey({ edge, forward: graph.edgeB(edge) === leaf }))
     if (--degree[other]! === 1) leaves.push(other)
   }
-  return { removed, toward }
+  return toward
 }
 
 /** A class that cannot turn round on these roads keeps to the loops of its network: every spur peeled off. */
 const loopsOf = (sides: Float64Array): Float64Array => {
-  for (const edge of peel((e) => sides[e * 2]! >= 0).removed) sides.fill(-1, edge * 2, edge * 2 + 2)
+  const toward = peel((e) => sides[e * 2]! >= 0)
+  for (let edge = 0; edge < graph.edgeCount; edge++)
+    if (hasBit(toward, edge * 2) || hasBit(toward, edge * 2 + 1))
+      sides.fill(-1, edge * 2, edge * 2 + 2)
   return sides
 }
 

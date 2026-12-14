@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { hasBit } from "../bits.ts"
 import { midpointOf } from "../edges.ts"
 import { peel } from "../lanes.ts"
 import { graph, MAP } from "../map/index.ts"
@@ -53,12 +54,12 @@ test("dead ends: worked out ahead of time a lane class a step, a step to a dead 
   for (const _ of readyDeadEnds()) steps++
   assert.equal(steps, LANE_CLASSES.length)
   for (const model of VEHICLE_MODELS) {
-    const { toward } = peel((e) => allowsModel(e, model))
+    const toward = peel((e) => allowsModel(e, model))
     for (let edge = 0; edge < graph.edgeCount; edge++)
       for (const forward of [false, true])
         assert.equal(
           leadsToDeadEnd({ edge, forward }, model),
-          toward.has(stepKey({ edge, forward })),
+          hasBit(toward, stepKey({ edge, forward })),
         )
   }
 })

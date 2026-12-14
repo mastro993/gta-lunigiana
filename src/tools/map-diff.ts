@@ -35,6 +35,7 @@
 //   the cells both share.
 import { pathToFileURL } from "node:url"
 
+import { hasBit } from "../sim/bits.ts"
 import { offsetAt } from "../sim/map/lane-table.ts"
 import type { LaneClass } from "../sim/vehicles.ts"
 import {
@@ -357,7 +358,7 @@ const bakedParts = (
       ]),
     ),
     farmEdges: traffic
-      .filter((_, k) => ((m.farmEdges[k >> 3] ?? 0) >> (k & 7)) & 1)
+      .filter((_, k) => hasBit(m.farmEdges, k))
       .map((edge) => ({ pts: edge.slice(0, 4), road: edge[4] })),
     farms: m.farms.map((f) => {
       const b = at(m.buildings, f.building, "building")
