@@ -74,7 +74,7 @@ const HORNS = {
     jitter: 0,
     gain: 0.1,
   },
-  // A single low disc horn under the bonnet, square and plain: a farm machine's, under every car's.
+  // A single low disc horn under the bonnet, square and plain: a farm machine's.
   tractor: {
     tones: [330],
     wave: "square",
@@ -84,7 +84,7 @@ const HORNS = {
     release: 0.04,
     droop: 0.95,
     jitter: 0.01,
-    gain: 0.2,
+    gain: 0.186,
   },
   // A single high disc horn, thinner and brighter than the Panda's.
   cinquecento: {

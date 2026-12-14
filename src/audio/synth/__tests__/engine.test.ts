@@ -85,6 +85,19 @@ test("cars that share an engine, or nearly, play apart: the 500 over the Panda o
   assert.ok(apart(first("duster"), first("van")), "the Duster over the Ducato")
 })
 
+test("the tractor's 3.2 l diesel and its stack play apart from the Ducato's 2.3 over it and the marble truck's under it", () => {
+  const first = (model: (typeof VEHICLE_MODELS)[number]) => timbre(model).formants[0]![0]
+  const apart = (high: number, low: number) => high * 0.96 > low * 1.04
+  assert.ok(
+    apart(first("van"), first("tractor")),
+    `the Ducato over the tractor: ${first("van")} / ${first("tractor")} Hz`,
+  )
+  assert.ok(
+    apart(first("tractor"), first("truck")),
+    `the tractor over the truck: ${first("tractor")} / ${first("truck")} Hz`,
+  )
+})
+
 test("idle is 11 dB under full load at the redline in gain, overrun in between, and darker", () => {
   const { idle, redline } = VEHICLES.panda.engine
   const full = at("panda", redline, 1),

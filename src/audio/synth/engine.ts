@@ -162,7 +162,7 @@ const TRIM = {
   duster: 0.405,
   tipo: 0.376,
   van: 0.408,
-  tractor: 0.4,
+  tractor: 0.347,
   atr220: 0.382,
 } as const satisfies Record<EngineModel, number>
 /**
@@ -180,14 +180,14 @@ const KNOCK = {
   duster: 6,
   tipo: 5.5,
   van: 6.2,
-  tractor: 6.5,
+  tractor: 6.6,
   atr220: 0,
 } as const satisfies Record<EngineModel, number>
 /**
  * Voicing where size alone is wrong: the Giulia's sports exhaust plays a quarter lower than its 2 l would (210 Hz, not 282). The
  * Panda, the 500 and the Grande Punto share the 1.2 FIRE: the 500's short tailpipe sounds 12 % higher, the Punto's longer one
  * 10 % lower, so the three tell apart. The Duster's 1.5 dCi breathes through a longer, larger system than the Tipo's 1.6
- * MultiJet: 15 % lower, so the two, 3 % apart by size, tell apart past a variant's spread. The Ducato's 2.3 MultiJet would sit on the Duster's (1 % apart by size): its long exhaust under a van's floor plays 10 % lower (242 Hz), clear of the Duster's 266 and the Giulia's 211. The tractor's 3.2 l would sit on the Ducato's: its short upright stack off a big muffler plays a fifth lower (192 Hz), between the Giulia's and the truck's 151.
+ * MultiJet: 15 % lower, so the two, 3 % apart by size, tell apart past a variant's spread. The Ducato's 2.3 MultiJet would sit on the Duster's (1 % apart by size): its long exhaust under a van's floor plays 10 % lower (242 Hz), clear of the Duster's 266 and the Giulia's 211. The tractor's 3.2 l would sit on the Ducato's: its short upright stack off a big muffler plays 20 % lower (193 Hz), between the Giulia's and the truck's 151.
  */
 const EXHAUST = {
   panda: 1,

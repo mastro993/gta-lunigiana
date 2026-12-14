@@ -154,7 +154,7 @@ export const BODIES = {
     stiffness: 2.5,
     colour: [2, 2, 1, 0, 0, -1, -1, -1, -1, -1],
     field: [0.02, 0.04],
-    partials: { count: [2, 3], hz: [500, 2400], t60: [0.4, 1] },
+    partials: { count: [2, 3], hz: [600, 2400], t60: [0.4, 1] },
     panels: [300, 2600],
     panelEta: 0.008,
     bumper: "steel",
