@@ -14,7 +14,13 @@ import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
 import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
-import { LANE_CLASSES, type LaneClass, VEHICLES, type VehicleModel } from "./vehicles.ts"
+import {
+  LANE_CLASSES,
+  type LaneClass,
+  VEHICLES,
+  type VehicleModel,
+  type VehicleSpec,
+} from "./vehicles.ts"
 
 // The edge lookups live in ./edges.ts (density reads them without a cycle) and the lane geometry in
 // ./lanes.ts (the build bakes the lane tables with it); route stays their public home.
@@ -33,6 +39,10 @@ for (const cls of LANE_CLASSES)
     throw new Error(
       `map: ${cls} lanes hold ${MAP.lanes.slots[cls].length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
     )
+if (MAP.farmEdges.length !== Math.ceil(graph.trafficEdges.length / 8))
+  throw new Error(
+    `map: the farm edges hold ${MAP.farmEdges.length} bytes for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
+  )
 
 /**
  * Each edge's place among the traffic edges (`graph.trafficEdges`), −1 for none: where its lanes
@@ -80,6 +90,12 @@ const CRUISE: Readonly<Partial<Record<RoadClass, number>>> = {
 /** Cruising speed of AI traffic on `road`, m/s (`CRUISE`). */
 export const cruiseSpeed = (road: RoadInfo): number => CRUISE[roadClassOf(road)] ?? 5
 
+/** Cruising speed of AI `model` on `road`, m/s: the road's, held to the model's cap (`cruiseCap`: the tractor's 8). */
+export const cruiseFor = (road: RoadInfo, model: VehicleModel): number => {
+  const spec: VehicleSpec = VEHICLES[model]
+  return Math.min(cruiseSpeed(road), spec.cruiseCap ?? Infinity)
+}
+
 /** Whether heading `angle` points along `edge` travelled a -> b (rather than b -> a). */
 export const facesForward = (edge: number, angle: number): boolean => {
   const ab = laneOf(edge, true)
@@ -99,6 +115,12 @@ export const laneSide = (step: Step, model: VehicleModel): number =>
 export const allowsClass = (edge: number, cls: LaneClass): boolean => {
   const k = trafficSlot[edge]!
   return k >= 0 && offsetAt(MAP.lanes, cls, 2 * k) >= 0 && offsetAt(MAP.lanes, cls, 2 * k + 1) >= 0
+}
+
+/** Whether a tractor may start on `edge`: a farm edge, baked into the map (`MAP.farmEdges`, `bakeFarmEdges`). */
+export const isFarmEdge = (edge: number): boolean => {
+  const k = trafficSlot[edge]!
+  return k >= 0 && ((MAP.farmEdges[k >> 3]! >> (k & 7)) & 1) === 1
 }
 
 /** Whether AI `model` may drive `edge`: where its lane class may (`allowsClass`). */

@@ -14,7 +14,7 @@ import { atCrossings, backRoom, busyBoxes, nearTrack, type Occupant } from "../r
 import {
   allowsClass,
   alongLane,
-  cruiseSpeed,
+  cruiseFor,
   distanceToEdge,
   endNode,
   facesForward,
@@ -572,7 +572,7 @@ export const TrafficAI = Game.System(
         continue
       }
 
-      const cruise = cruiseSpeed(roadOf(route.edge))
+      const cruise = cruiseFor(roadOf(route.edge), model)
       const sharp = (1 - (lane.dx * next.dx + lane.dy * next.dy)) / 2
       let want = Math.min(
         cruise,
