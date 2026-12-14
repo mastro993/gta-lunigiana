@@ -188,7 +188,9 @@ bits), so no class rest and no map test of it is needed.
 - **Farm edges** are a per-traffic-edge bit the build bakes beside the lanes, from the area kinds.
   Amended in slice 5 (2026-12-14): from the tiles' 4 m land cover, which holds farmland, vineyards
   and olive groves (the areas are vectors, cut into the tiles); the bits pack eight to a byte in
-  their own section of the global file, 25 KB for Lunigiana where a byte each would be 198 KB.
+  their own section of the global file: 25 KB of bits for Lunigiana's 198,000 traffic edges, where a
+  byte each would be 198 KB (49 KB in the file before gzip: the section writes each byte in 2, as
+  one zigzag byte holds no value over 127).
 - **The cap**: `TRAFFIC.max` becomes the hard cap (20), and the vehicles' ceiling
   `PARKED + TRAFFIC.max` rises with it.
 - **Sound**: each new model gets an engine and horn trim that sounds its own: the 500 and the Punto

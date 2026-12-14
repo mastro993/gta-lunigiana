@@ -28,7 +28,10 @@
  * The tractor is a New Holland T4.75 4WD with the 40 km/h mechanical 12×12 gearbox (OECD test
  * report 2/2 746, 2013: the FPT F5AE9454K 3.2 l turbo diesel's 280.1 N·m at 1352 rpm and 46.3 kW
  * at its rated 2300 rpm, 0.93 to 38.74 km/h over the twelve gears at the rated speed, 280/85 R24
- * and 420/85 R30 tyres, 2700 kg as tested on its safety frame). It has a cab, about 200 kg more
+ * and 420/85 R30 tyres, 2700 kg as tested on its safety frame). The engine's figures are the
+ * test's, measured at the power take-off shaft, under the 55 kW (75 hp) its maker rates the engine
+ * at: the physics loses nothing between engine and wheels, so the shaft's are the nearer to what
+ * reaches them. It has a cab, about 200 kg more
  * (an estimate). Its gearbox is the top range of four, the gears a driver keeps to on the road,
  * spaced evenly between the published ends of the twelve. No stop is published for it: the
  * 12.3 m from 40 km/h that type approval allows a tractor that fast (Regulation (EU) 2015/68,

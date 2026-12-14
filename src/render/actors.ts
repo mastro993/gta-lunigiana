@@ -208,7 +208,7 @@ const VEHICLE_BODIES = {
       box(cab[0] - cab[1] + 0.15, 0.14, 1.45, (cab[0] + cab[1]) / 2, h - 0.14, 0, body),
       box(1.3, 0.1, 0.42, rear.x, 2 * VEHICLES.tractor.wheelRadius + 0.04, rear.y, body),
       box(1.3, 0.1, 0.42, rear.x, 2 * VEHICLES.tractor.wheelRadius + 0.04, -rear.y, body),
-      box(0.1, 1.1, 0.1, cab[0] + 0.1, 1.35, 0.32, PALETTE.outline),
+      box(0.1, 1.1, 0.1, cab[0] + 0.05, 1.35, 0.58, PALETTE.outline),
       box(0.3, 0.3, 0.8, -nose + 0.15, 0.45, 0, PALETTE.outline),
     ]
   },
