@@ -27,6 +27,7 @@ import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./audio/synth/vehicles.ts"
 import { WORLD_SHOTS, WORLD_VOICES } from "./audio/synth/world.ts"
 import type { Shots, Voices } from "./audio/types.ts"
 import { handedOver } from "./handover.ts"
+import { makeGraphicsStore } from "./hud/graphics.ts"
 import { makeHandlingStore } from "./hud/handling.ts"
 import { makeHud, pausable, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
 import { makeSettings } from "./hud/settings.ts"
@@ -35,6 +36,8 @@ import { crashed, element, holdClock, step, stopped, titleReady } from "./hud/ti
 import { holdLandscape, makeTouchControls, withTouch } from "./hud/touch.ts"
 import { makeTrainStore } from "./hud/trains.ts"
 import { mapForSearch } from "./maps.ts"
+import { Blobs } from "./render/blobs.ts"
+import { applyGraphics } from "./render/graphics.ts"
 import { yOf } from "./render/ground.ts"
 import {
   Animals,
@@ -176,6 +179,8 @@ const controls = pad === undefined ? keyboard : withTouch(keyboard, pad.touch)
 const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
 const effects = makeEffects(scene)
+// The blob shadows under the actors, drawn while the graphics settings' Shadows is Off.
+const blobs = new Blobs(scene, { people, animals, vehicles })
 // The circle that opens round the player while the world hides them, sized in texels of the view.
 const cut = new SeeThrough(view, () => reduceMotion.matches)
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
@@ -227,7 +232,20 @@ const handling = makeHandlingStore({
     setItem: (key, value) => localStorage.setItem(key, value),
   },
 })
-const settings = makeSettings(document, handling)
+// The player's graphics, applied to the sky host and the blob shadows now and on every change, which the frame behind the
+// open settings shows at once (`redrawPaused`). A first launch starts at Medium in mobile mode (a coarse pointer), else High.
+const graphics = makeGraphicsStore({
+  device: pad === undefined ? "high" : "medium",
+  storage: {
+    getItem: (key) => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+  },
+  apply: (switches) => {
+    applyGraphics(switches, { sky: skyHost, blobs })
+    redrawPaused()
+  },
+})
+const settings = makeSettings(document, handling, graphics)
 /**
  * Whether a tile the next step reads is not in memory yet, set each animation frame after the
  * stream's update. Not at the start: boot.ts handed over every tile within `NEAR` of it, more than
@@ -238,8 +256,12 @@ let waiting = false
 let lost = false
 /** The full map and the settings pause the game, and so does a missing tile. */
 const paused = () => hud.mapOpen() || settings.open() || waiting
+// The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows.
 redrawPaused = () => {
-  if (!lost && settings.open()) view.render(scene)
+  if (lost || !settings.open()) return
+  skyHost.draw(view, renderer)
+  blobs.update(view)
+  view.render(scene)
 }
 // Before the first update: the audio system starts reading the Impact, Honk and Skid events from here on.
 const listening = runtime.tick(audio)
@@ -307,6 +329,7 @@ const draw = (
       : (zoom - view.texelsPerMetre) * (1 - Math.exp(-3 * dt))
   skyHost.draw(view, renderer)
   world.update(view.focus, view.yaw, reach(), STREAM_BUDGET_MS)
+  blobs.update(view)
   view.render(scene)
   hud.update(player, x, y, angle, view.yaw, runtime.inspect(SkyView))
   pad?.draw(player)
@@ -455,6 +478,9 @@ if (import.meta.env.DEV) {
       scene,
       world,
       effects,
+      // The graphics settings' store (`gta.graphics.choose("low")`) and the blob shadows it shows with Shadows Off.
+      graphics,
+      blobs,
       // The terrain's height at (x, y): exact where its tile is in memory, else the coarse grid's (a spot far off still answers).
       heightAt: (x: number, y: number) =>
         isResidentAt(x, y) ? heightAt(x, y) : coarseHeightAt(x, y),

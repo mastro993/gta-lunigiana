@@ -72,7 +72,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
 /** A switch's row in Settings: its name and what the player sees at each level. */
 export interface GraphicsSwitchRow<Level extends string> {
   readonly label: string
-  readonly levels: Readonly<Record<Level, { readonly label: string; readonly about: string }>>
+  readonly levels: Readonly<Record<Level, { readonly label: string; readonly description: string }>>
 }
 
 /** The Shadows row. */
@@ -81,13 +81,16 @@ export const SHADOWS_ROW: GraphicsSwitchRow<ShadowLevel> = {
   levels: {
     off: {
       label: "Off",
-      about: "No sun shadows; a soft round shadow under each person, animal and vehicle.",
+      description: "No sun shadows; a soft round shadow under each person, animal and vehicle.",
     },
     normal: {
       label: "Normal",
-      about: "Hard sun shadows, 0.3 m a shadow texel at the widest zoom.",
+      description: "Hard sun shadows, 0.3 m a shadow texel at the widest zoom.",
     },
-    sharp: { label: "Sharp", about: "Hard sun shadows, 0.15 m a texel; takes more GPU memory." },
+    sharp: {
+      label: "Sharp",
+      description: "Hard sun shadows, 0.15 m a texel; takes more GPU memory.",
+    },
   },
 }
 
