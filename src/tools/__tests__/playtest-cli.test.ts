@@ -157,7 +157,7 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
   assert.throws(() => parseCli(["perf", "http://h/", "--nope"]))
 })
 
-test("parseCli: frames takes a base src path and spots, the held weather and a page size; shots the weather", () => {
+test("parseCli: frames takes a base src path and spots, the held weather, a page size and a graphics preset; shots the weather and the preset", () => {
   assert.deepEqual(
     parseCli([
       "frames",
@@ -171,6 +171,8 @@ test("parseCli: frames takes a base src path and spots, the held weather and a p
       "storm",
       "--size",
       "3840x2160",
+      "--graphics",
+      "low",
     ]),
     {
       command: "frames",
@@ -183,6 +185,7 @@ test("parseCli: frames takes a base src path and spots, the held weather and a p
       time: 23 * 3600,
       weather: "storm",
       size: { width: 3840, height: 2160 },
+      graphics: "low",
     },
   )
   assert.equal(
@@ -204,6 +207,16 @@ test("parseCli: frames takes a base src path and spots, the held weather and a p
     assert.throws(
       () => parseCli(["shots", "http://h/", "o", "map", "--time", "07:00", "--weather", bad]),
       /bad --weather/,
+    )
+  assert.equal(
+    (parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", "ultra"]) as { graphics: string })
+      .graphics,
+    "ultra",
+  )
+  for (const bad of ["Low", "toString", ""])
+    assert.throws(
+      () => parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", bad]),
+      /bad --graphics/,
     )
   for (const bad of ["3840", "0x10", "10x", "axb"])
     assert.throws(
