@@ -119,7 +119,7 @@ test("a blob is a disc laid on the ground just over it, its centre dark and its 
   }
 })
 
-// No compile on a change of Shadows (Acceptance 2): the blobs draw in the tyre marks' program, compiled at warm-up from the marks' stand-in.
+// No compile on a change of Shadows (Acceptance 2): the blobs draw in the tyre marks' program, which the scene's own marks compile at warm-up.
 test("the blob shadows draw in the tyre marks' material and vertex layout, so they share its program, before the marks", () => {
   const { blobs } = blobsOver({})
   blobs.visible = true

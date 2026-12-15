@@ -69,15 +69,13 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
   },
 }
 
-/** A switch's row in Settings: its name and what the player sees at each level. */
-export interface GraphicsSwitchRow<Level extends string> {
-  readonly label: string
+/** A switch's row in Settings: what the player sees at each level (its legend is in index.html). */
+interface GraphicsSwitchRow<Level extends string> {
   readonly levels: Readonly<Record<Level, { readonly label: string; readonly description: string }>>
 }
 
 /** The Shadows row. */
 export const SHADOWS_ROW: GraphicsSwitchRow<ShadowLevel> = {
-  label: "Shadows",
   levels: {
     off: {
       label: "Off",
@@ -111,7 +109,7 @@ export const presetOf = (
   )
 
 /** The parts a set of switches reaches: the sky host's shadow decision and the blob shadows. */
-export interface GraphicsParts {
+interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void }
   readonly blobs: { visible: boolean }
 }

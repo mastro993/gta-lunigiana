@@ -562,7 +562,8 @@ worked out again from the saved clock and weather every frame, and the shadow bo
 its wait to shrink, `holdBox`, which a fresh host starts on the view's own step, so a loaded save
 needs nothing), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
-by `src/hud/handling.ts`), the dev sky store (nothing stored), and the audio context, live voices
+by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
+`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
 and the director's memory of each sound source, thunders on their way included (pruned as sources
 go; see [audio.md](audio.md#where-state-lives)).
 
@@ -949,7 +950,9 @@ animation frame it:
 5. draws the sky for the moved camera (`skyHost.draw`: light, shadows, fog, rain, bolts, night
    lights; see [The sky](#the-sky));
 6. streams the static world around the camera focus ([Rendering](#rendering));
-7. renders the pixel view, then updates the HUD with `PlayerView` and `SkyView` and, in mobile
+7. lays the blob shadows under the actors in view while the Shadows switch is Off
+   ([Lights](#lights));
+8. renders the pixel view, then updates the HUD with `PlayerView` and `SkyView` and, in mobile
    mode, the touch controls.
 
 The game is paused while the full map or the settings are open ([HUD](#hud)) and while it is
@@ -1165,8 +1168,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     which clears the centre dash (2 cm over its road), and the material is pulled towards the
     camera in depth like the decals. Only the slots written since the last
     frame are uploaded (`addUpdateRange`), plus the whole colour buffer on a fade pass every
-    0.25 s of sim time (≈ 0.5 ms for a full buffer). It is the first transparent effect drawn
-    (render order 0).
+    0.25 s of sim time (≈ 0.5 ms for a full buffer). It draws right after the blob shadows
+    (render order 1), which share its material.
   - Smoke and dust (`src/render/smoke.ts`): one `InstancedMesh` of up to 256 low-poly puffs
     (an icosahedron tinted per puff, 60 % opaque), spawned at `rate` × `amount` × `slip` puffs a
     second: white-grey burnt rubber on asphalt and stone, tan dust on gravel and dirt, dark brown
@@ -1527,7 +1530,7 @@ The pixel pipeline (`src/render/pipeline.ts`):
   height, so nothing changes near the player.
 - The box's size changes only in a few fixed steps per zoom (`holdBox`), so the shadows hold still
   through a turn. The texel snap holds a shadow edge still only while the box keeps its size: each
-  change of size rescales the 2048 map and moves its texel grid, which redraws every edge at once.
+  change of size rescales the map (2048 at Shadows Normal) and moves its texel grid, which redraws every edge at once.
   Sized for each frame's yaw, the box changed size on 220 of the 359 degrees of a turn by the trees
   at Cortila (50.2–236.6 m on foot, a texel from 4.9 to 23.1 cm), and the shadows blinked. The
   steps start at the zoom's flat fit (`shadowBase`: 50.2 m on foot, 63.5 m in a car and 74.2 m above
@@ -1885,8 +1888,8 @@ than 50 m over a chunk's terrain (`HEADROOM` in `chunks.ts`) would appear late, 
 spans do not reach. The masts and stations go in the solid layer through
 `solidMaterial`, with its weather variant and stand-in, and the ropes in the buried one
 (`sink.buried`), the same material that casts no shadow: a rope is 0.16 m thick, about a texel on
-foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest, where a rope's
-shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
+foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest (Shadows Normal;
+0.15 m at Sharp), where a rope's shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
 night ([Render standard](standards/render.md): the crisp texel look stays). The see-through cut and
 the sightline ignore masts and stations. The line keeps a tree-free corridor
 (`LIFT_CUT_WIDTHS`: 13 m under a ropeway, 6 m under a tow or carpet), so no tree grows under a
@@ -2458,7 +2461,8 @@ order.
   blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
   material and vertex layout, so their program is the marks' and needs no stand-in of its own.
 - 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
-  the post and present passes. The 21st, not in the list below, is the lamp program a second time:
+  the post and present passes; still 21 after every graphics preset and every Shadows level, in
+  play and behind the settings. The 21st, not in the list below, is the lamp program a second time:
   each level crossing's lenses wait hidden on an empty geometry until their ground is in memory, and
   three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
   position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
@@ -2530,7 +2534,7 @@ Round by round, Low against High:
     nothing compiles.
   - The blob shadows add one draw.
 
-Sharp's 4096 pass costs 1.5–1.9 ms more than Normal's everywhere. It also takes 96 MB more of
+Sharp's 4096 pass costs 1.5–2.0 ms more than Normal's everywhere. It also takes 96 MB more of
 graphics memory in Chrome's GPU process (macOS `footprint`: 195 → 291 MB), back to 195 MB at Off or
 Normal.
 

@@ -132,6 +132,8 @@ test("the Shadows switch: Off skips the pass under a clear sun, zeroes the map's
     host.shadowLevel(next)
     r.shadowMap.needsUpdate = false
     host.draw(v, r)
+    // No compile at any level: a casting light is part of every lit program's key.
+    assert.equal(host.key.castShadow, true, `${next}: the key light still casts`)
     return [r.shadowMap.autoUpdate, r.shadowMap.needsUpdate, shadow.intensity, shadow.mapSize.x]
   }
   assert.deepEqual([shadow.intensity, shadow.mapSize.x], [1, 2048], "Normal by default")

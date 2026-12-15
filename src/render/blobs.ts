@@ -36,6 +36,8 @@ const CORE = { share: 0.6, alpha: 0.45 } as const
 /** A blob's vertices (centre, inner ring, rim) and indices (the centre's fan, the ring's quads). */
 const VERTICES = 1 + 2 * SIDES,
   INDICES = 3 * SIDES * 3
+/** The most blobs drawn; the standing actors in view are far fewer. */
+const CAPACITY = 256
 /** The ground's slope a blob follows at most, rise per run: past it a sample fell off a deck or a wall, and the blob lies flat. */
 const STEEPEST = 1
 /** Person's radius per metre of height: shoulders and a stride. */
@@ -132,12 +134,10 @@ export class Blobs {
   private built: { mesh: Mesh; position: BufferAttribute } | undefined
   private readonly parent: Object3D
   private readonly actors: BlobActors
-  private readonly capacity: number
 
-  constructor(parent: Object3D, actors: BlobActors, capacity = 256) {
+  constructor(parent: Object3D, actors: BlobActors) {
     this.parent = parent
     this.actors = actors
-    this.capacity = capacity
   }
 
   /** The mesh, once made (dev handle and tests). */
@@ -157,24 +157,27 @@ export class Blobs {
     const reach = Math.hypot(view.view.x, view.view.y) / view.texelsPerMetre
     let n = 0
     for (const caster of casters(this.actors, view.focus, reach)) {
-      if (n === this.capacity) break
+      if (n === CAPACITY) break
       lay(position.array as Float32Array, n++ * VERTICES * 3, caster)
     }
-    position.clearUpdateRanges()
-    position.addUpdateRange(0, n * VERTICES * 3)
-    position.needsUpdate = true
+    // None laid, nothing to upload: a range of 0 floats would upload the whole buffer (WebGL2's length 0 means "to the end").
+    if (n > 0) {
+      position.clearUpdateRanges()
+      position.addUpdateRange(0, n * VERTICES * 3)
+      position.needsUpdate = true
+    }
     mesh.geometry.setDrawRange(0, n * INDICES)
   }
 
   /** The mesh, laid out once: every blob's colours, normals and triangles are the same, only the positions move. */
   private build() {
-    const count = this.capacity * VERTICES
+    const count = CAPACITY * VERTICES
     const position = new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage),
       normal = new Float32Array(count * 3),
       color = new Float32Array(count * 4),
-      index = new Uint16Array(this.capacity * INDICES)
+      index = new Uint16Array(CAPACITY * INDICES)
     for (let v = 0; v < count; v++) normal[v * 3 + 1] = 1
-    for (let blob = 0; blob < this.capacity; blob++) {
+    for (let blob = 0; blob < CAPACITY; blob++) {
       const v = blob * VERTICES
       // Black, opaque to CORE.alpha inside the inner ring (the centre and ring 1), then 0 on the rim.
       for (let k = 0; k <= SIDES; k++) color[(v + k) * 4 + 3] = CORE.alpha

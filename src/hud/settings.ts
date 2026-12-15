@@ -63,8 +63,7 @@ const radioRows = <Id extends string>(
       Object.assign(document.createElement("label"), { htmlFor: radio.id, textContent: label }),
       line,
     )
-    // Before the Custom note, which stays last.
-    fieldset.insertBefore(row, fieldset.querySelector(":scope > p"))
+    fieldset.append(row)
     return radio
   })
 
