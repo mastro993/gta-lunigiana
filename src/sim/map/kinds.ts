@@ -427,7 +427,7 @@ export const PLATFORM_EDGE = 2.2
 /**
  * The first olive tree's id: the olive groves' trees stand on a lattice of their own
  * (src/tools/trees.ts), numbered past every lattice tree's and treetop's (2^28 + 2^30), so a tree is an
- * olive by its id alone (`kindAt` in src/render/trees.ts).
+ * olive by its id alone (`siteAt` in src/render/tree-species.ts).
  */
 export const OLIVE_TREES = 1_342_177_280
 

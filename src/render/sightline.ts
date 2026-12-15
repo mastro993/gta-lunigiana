@@ -10,13 +10,13 @@
 import { Vector3 } from "three"
 
 import { pointInRing } from "../sim/collide.ts"
-import { type Building, CROWN_RADII, MAP, treesIn } from "../sim/map/index.ts"
+import { type Building, MAP, treesIn } from "../sim/map/index.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
 import { topOf } from "./buildings.ts"
 import { farTerrainY, yOf } from "./ground.ts"
 import { viewAxes } from "./pipeline.ts"
 import { CUT_UNIFORMS } from "./see-through.ts"
-import { inCrown } from "./trees.ts"
+import { CROWN_REACH, inCrown } from "./trees.ts"
 
 /** The cut's radius on screen, in texels (6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s). */
 const RADIUS_TEXELS = 54
@@ -31,8 +31,6 @@ const UNDER_TOP = 0.1
 const NEAR = { step: 0.75, reach: 100 } as const
 /** The terrain is sampled every `step` m from `from` m on, up to `reach` m: the camera stands 500 m from the focus (past the tiles in memory, on the coarse grid: `farTerrainY`). */
 const FAR = { from: 1, step: 2, reach: 500 } as const
-/** A tree crown is looked for within this many metres of each step: the widest crown's radius. */
-const CROWN_REACH = CROWN_RADII.most
 /**
  * The terrain is cut from this many metres short of where a sight line first meets it (the march's
  * step: it met it somewhere in the last one), and never nearer the player's middle than `least` m,

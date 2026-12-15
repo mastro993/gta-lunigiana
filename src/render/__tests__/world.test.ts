@@ -33,6 +33,7 @@ import { viewAxes } from "../pipeline.ts"
 import { glowMaterial } from "../sky/glow.ts"
 import { lampsIn } from "../sky/lamps.ts"
 import { streamAround } from "../testing.ts"
+import { SNAGS } from "../tree-models.ts"
 import { World } from "../world.ts"
 
 const count = CHUNKS.x * CHUNKS.y
@@ -217,13 +218,14 @@ test("world streaming: rivers draw in their own water mesh (no snow on them), ro
   )
   const trees = meshes.filter((m): m is InstancedMesh => m instanceof InstancedMesh)
   assert.ok(trees.length > 0 && trees.every((m) => m.material === treeMaterial))
+  const snags = new Set<unknown>(Object.values(SNAGS))
   for (const t of trees) {
     const canopy = t.geometry.getAttribute("canopy")
     const values = new Set(Array.from({ length: canopy.count }, (_, i) => canopy.getX(i)))
     assert.deepEqual(
       [...values].sort((a, b) => a - b),
-      [0, 1],
-      "the trunk stays, the crown sways",
+      snags.has(t.geometry) ? [0] : [0, 1],
+      "the trunk stays, the crown sways; a snag has none",
     )
   }
   assert.ok(

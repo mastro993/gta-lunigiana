@@ -50,7 +50,8 @@ import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
-import { bucketTileTrees, chunkTrees, treeMeshes, type TreeKind } from "./trees.ts"
+import type { TreeKind } from "./tree-species.ts"
+import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
 const staticMesh = (
