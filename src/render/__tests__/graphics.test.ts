@@ -17,11 +17,13 @@ test("each preset's Shadows follows the spec's column: Low off, Medium and High 
   )
 })
 
-test("a set of switches names the first preset it matches, and a mix names none", () => {
+test("a set of switches names the chosen preset while it matches, else the first it matches, and a mix none", () => {
   assert.equal(presetOf({ shadows: "off" }), "low")
   assert.equal(presetOf({ shadows: "normal" }), "medium")
   assert.equal(presetOf({ shadows: "sharp" }), "ultra")
   assert.equal(presetOf({ shadows: "soft" as ShadowLevel }), undefined)
+  assert.equal(presetOf({ shadows: "normal" }, "high"), "high", "the chosen one while it matches")
+  assert.equal(presetOf({ shadows: "off" }, "high"), "low")
 })
 
 test("applying the switches hands the Shadows level to the sky host and shows the blob shadows only with it off", () => {

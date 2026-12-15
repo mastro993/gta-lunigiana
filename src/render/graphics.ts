@@ -21,6 +21,17 @@ export interface GraphicsSwitches {
   readonly shadows: ShadowLevel
 }
 
+/** A graphics switch's name. */
+export type GraphicsKey = keyof GraphicsSwitches
+
+/** Each switch's levels: what a stored choice may hold for it. */
+export const GRAPHICS_LEVELS: {
+  readonly [K in GraphicsKey]: ReadonlyArray<GraphicsSwitches[K]>
+} = { shadows: SHADOW_LEVELS }
+
+/** The switches' names. */
+export const GRAPHICS_KEYS = Object.keys(GRAPHICS_LEVELS) as ReadonlyArray<GraphicsKey>
+
 /** The graphics presets' names, in the order Settings lists them, cheapest first. */
 export const GRAPHICS_PRESET_IDS = ["low", "medium", "high", "ultra"] as const
 
@@ -81,11 +92,17 @@ export const SHADOWS_ROW: GraphicsSwitchRow<ShadowLevel> = {
 }
 
 /** Whether `a` and `b` set every switch alike. */
-const same = (a: GraphicsSwitches, b: GraphicsSwitches): boolean => a.shadows === b.shadows
+const same = (a: GraphicsSwitches, b: GraphicsSwitches): boolean =>
+  GRAPHICS_KEYS.every((key) => a[key] === b[key])
 
-/** The first preset, cheapest first, whose switches `switches` match; undefined for a mix set by hand. */
-export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefined =>
-  GRAPHICS_PRESET_IDS.find((id) => same(GRAPHICS_PRESETS[id].switches, switches))
+/** The preset `switches` match: `chosen` while they match it (Medium and High may set them alike), else the first, cheapest first; undefined for a mix set by hand. */
+export const presetOf = (
+  switches: GraphicsSwitches,
+  chosen?: GraphicsPresetId,
+): GraphicsPresetId | undefined =>
+  chosen !== undefined && same(GRAPHICS_PRESETS[chosen].switches, switches)
+    ? chosen
+    : GRAPHICS_PRESET_IDS.find((id) => same(GRAPHICS_PRESETS[id].switches, switches))
 
 /** The parts a set of switches reaches: the sky host's shadow decision and the blob shadows. */
 export interface GraphicsParts {
