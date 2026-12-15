@@ -34,7 +34,7 @@ test("lanes: every lane AI traffic may drive keeps its body out of the walls, al
     assert.ok(count > 100, `${model}: ${count} lanes`)
 })
 
-// Regression: a tractor's side was the baked one less its inset, a side the fit never checked: 6 steps met a wall.
+// Regression: a tractor's side was the baked one less its inset, a side the fit never checked, where a few steps met a wall.
 test("lanes: every step a tractor may drive has its body clear of the walls at the side laneSide gives it, by the test the lanes were fitted with", () => {
   let steps = 0
   for (const edge of graph.trafficEdges) {
