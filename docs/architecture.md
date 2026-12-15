@@ -1346,10 +1346,11 @@ bare and dead-leaf twins, and the two snags: `src/render/tree-models.ts`); the b
 and tree meshes exist only where the chunk has some. A tree's site (`siteAt` in
 `src/render/tree-species.ts`) gives its kind and whether it is a snag: an olive grove's tree by its
 id, else its land cover, height and aspect by the forest inventory's shares (`speciesAt`, of
-broadleaf, oak, beech, conifer and pine: [map.md](map.md#known-data-limitations)); a broadleaf or
-oak within `RIPARIAN.reach` of the bank of a stream 4 m wide or more, or of a river polygon, is a
-poplar or a willow at `RIPARIAN`'s share, and a wood's tree a snag at the share of the standing
-dead in the forest inventory (`SNAGS`). Out of leaf a deciduous tree draws its bare twin, its trunk
+broadleaf, oak, beech, conifer and pine: [map.md](map.md#known-data-limitations)); a tree of a
+broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the bank of a stream 4 m
+wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
+species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
+of the standing dead in the forest inventory (`SNAGS`). Out of leaf a deciduous tree draws its bare twin, its trunk
 and forked branches, and an oak may hold its dead leaves, as the season the game starts in says
 (`crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)). Each tree's
 seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,

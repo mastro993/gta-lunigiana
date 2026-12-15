@@ -6844,6 +6844,8 @@ run.
   130 m their 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025
   forest types), and Liguria's poplar floodplain on the lower Magra, which its forest types map at
   30% poplar within the band, draws the inventory's Tuscan shares (5% in a wood, 18% out of one).
+  Those shares are the inventory's over all the trees by a bank, so they replace the species of a
+  broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's.
   A wood's snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand. Liguria's woods come through `UCS_CODES` too (3111–3115 as `forest`): Sarzana's part's
   file holds them, 29 broadleaf and 3 mixed woods in its town's window alone, where the Sarzana
   test region's file predated them.

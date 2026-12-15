@@ -7,7 +7,6 @@ import { type Place, placeAt, type Region, tilesOver, tileTrees } from "../../si
 import { hash01 } from "../../tools/geometry.ts"
 import {
   bankIndex,
-  KINDS,
   onBank,
   RIPARIAN,
   riparianOf,
@@ -57,27 +56,14 @@ test("speciesAt: oaks most on south faces and none above 1200 m, pines among the
   assert.ok(shareOf("conifer", "forest", 900, 0) > 1.5 * shareOf("conifer", "forest", 500, 0))
 })
 
-test("riparianOf: on a bank a broadleaf's or an oak's place goes to a poplar or a willow at RIPARIAN's share and split, in a wood and out of one; no other kind's", () => {
+test("riparianOf: on a bank a poplar or a willow at RIPARIAN's share and split, in a wood and out of one, else none", () => {
   for (const wood of [true, false]) {
     const { share, poplar: split } = wood ? RIPARIAN.wood : RIPARIAN.open
-    for (const kind of KINDS) {
-      const drawn = new Map<TreeKind, number>()
-      for (let k = 0; k < N; k++) {
-        const got = riparianOf(kind, (k + 0.5) / N, wood)
-        drawn.set(got, (drawn.get(got) ?? 0) + 1)
-      }
-      if (kind !== "broadleaf" && kind !== "oak") {
-        assert.deepEqual([...drawn.keys()], [kind])
-        continue
-      }
-      const poplar = (drawn.get("poplar") ?? 0) / N,
-        willow = (drawn.get("willow") ?? 0) / N
-      assert.ok(
-        Math.abs(poplar + willow - share) < 1e-3,
-        `${kind}, wood ${wood}: ${poplar + willow}`,
-      )
-      assert.ok(Math.abs(poplar - share * split) < 1e-3, `${kind}, wood ${wood}: ${poplar}`)
-    }
+    const drawn = { poplar: 0, willow: 0, none: 0 }
+    for (let k = 0; k < N; k++) drawn[riparianOf((k + 0.5) / N, wood) ?? "none"]++
+    assert.ok(Math.abs(drawn.poplar / N - share * split) < 1e-3, `wood ${wood}: ${drawn.poplar}`)
+    assert.ok(Math.abs((drawn.poplar + drawn.willow) / N - share) < 1e-3, `wood ${wood}`)
+    assert.equal(drawn.poplar + drawn.willow + drawn.none, N)
   }
   assert.ok(RIPARIAN.open.share > 3 * RIPARIAN.wood.share)
 })
@@ -215,6 +201,31 @@ test("siteAt: by Monzone a tree is a poplar or a willow only on a bank, as a bru
   assert.ok(checked > 2000 && riparian > 10, `${riparian} of ${checked}`)
 })
 
+test("siteAt: on a bank a tree of the woods is a poplar or a willow at RIPARIAN's wood share whatever its species, one out of the woods at its open share", () => {
+  const spots = new Map<boolean, readonly [number, number]>()
+  for (const key of tilesOver(-1, -1, 1, 1)) {
+    const { trees } = tileTrees(key)
+    for (let k = 0; k < trees.length / 3 && spots.size < 2; k++) {
+      const x = trees[3 * k]!,
+        y = trees[3 * k + 1]!,
+        cover = coverAt(x, y)
+      if ((cover === "forest" || cover === "meadow") && onBank(x, y))
+        spots.set(isWood(cover), spots.get(isWood(cover)) ?? [x, y])
+    }
+  }
+  assert.equal(spots.size, 2, "a wooded and an open spot on a bank")
+  for (const [wood, at] of spots) {
+    const M = 4000
+    let riparian = 0
+    for (let n = 0; n < M; n++) {
+      const { kind } = siteAt(...at, 3 * n)
+      if (kind === "poplar" || kind === "willow") riparian++
+    }
+    const { share } = wood ? RIPARIAN.wood : RIPARIAN.open
+    assert.ok(Math.abs(riparian / M - share) < 0.02, `wood ${wood}: ${riparian / M}`)
+  }
+})
+
 test("siteAt: a tree's species takes its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {
   const [key] = tilesOver(1, 1, 1, 1)
   const { trees, ids } = tileTrees(key!)
@@ -254,7 +265,7 @@ test("siteAt: a tree's species takes its height and aspect from its tile's 20 m 
         species = speciesAt(cover, z, northness, hash01(seed, 11))
       assert.equal(
         kind,
-        bank ? riparianOf(species, hash01(seed, 19), isWood(cover)) : species,
+        (bank ? riparianOf(hash01(seed, 19), isWood(cover)) : undefined) ?? species,
         `${name}, ${seed}`,
       )
       return kind

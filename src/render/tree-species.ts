@@ -66,11 +66,12 @@ const OAKS = [
   { below: 1200, south: 0.38, north: 0.28 },
 ] as const
 /**
- * The riparian kinds: a broadleaf or an oak standing within `reach` m of the bank of a stream `wide`
- * m wide or more (or in a river's polygon) is a poplar or a willow, in a wood at `wood.share` and
- * out of one at `open.share`, of which `poplar` are poplars. The shares and splits are the IFT's
- * forest points in the 14 Lunigiana comuni within `reach` of a bank, each point's species weighted
- * by its cover (facts only): 5.0% on the map's broadleaf and mixed woods (3.4% poplar, 1.6% willow,
+ * The riparian kinds: a tree within `reach` m of the bank of a stream `wide` m wide or more (or in a
+ * river's polygon), standing in a broadleaf or mixed wood or out of the woods, is a poplar or a
+ * willow whatever its species would be, in a wood at `wood.share` and out of one at `open.share`,
+ * of which `poplar` are poplars; a conifer wood's trees stay (the inventory measured none there).
+ * The shares and splits are the IFT's forest points in the 14 Lunigiana comuni within `reach` of a
+ * bank, each point's species weighted by its cover (facts only): 5.0% on the map's broadleaf and mixed woods (3.4% poplar, 1.6% willow,
  * 269 points), 18.1% off them (9.3% and 8.8%, 126 points), where the land cover calls the banks'
  * strips of trees pebble, scrub or meadow; within 18.5–30 m the woods' share halves. `reach` is the
  * most the tiles' 32 m halo allows past the widest bed (13.5 m), so a chunk sees every bank its
@@ -93,7 +94,7 @@ const SNAGS = 0.072
 
 /**
  * The species of a tree on land cover `cover` at height `z` (m a.s.l.), on ground facing
- * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a bank's
+ * `northness` (−1 south … 1 north, 0 flat), drawn by `h` in [0, 1): out of the woods, a
  * broadleaf; in a conifer wood, a conifer (a pine below `PINES.planted`); in a mixed one, a conifer
  * as `MIXED` says; else a beech as `BEECH` says, a conifer as `CONIFERS` says, a pine low down as
  * `PINES` says, an oak as `OAKS` says (most on low south faces), and a broadleaf.
@@ -127,13 +128,12 @@ export const speciesAt = (cover: Cover, z: number, northness: number, h: number)
 const rest = (u: number, p: number): number => (u - p) / (1 - p)
 
 /**
- * The kind a tree of `kind` on a bank (`RIPARIAN`), in a wood or not, is, drawn by `u` in [0, 1): a
- * broadleaf's or an oak's place a poplar or a willow may take.
+ * The riparian kind a tree on a bank (`RIPARIAN`), in a wood or not, is, drawn by `u` in [0, 1): a
+ * poplar or a willow at the share and split, else none (the tree keeps its species).
  */
-export const riparianOf = (kind: TreeKind, u: number, wood: boolean): TreeKind => {
+export const riparianOf = (u: number, wood: boolean): "poplar" | "willow" | undefined => {
   const { share, poplar } = wood ? RIPARIAN.wood : RIPARIAN.open
-  if ((kind !== "broadleaf" && kind !== "oak") || u >= share) return kind
-  return u < share * poplar ? "poplar" : "willow"
+  return u >= share ? undefined : u < share * poplar ? "poplar" : "willow"
 }
 
 /** The side of the bank index's cells, m. */
@@ -358,9 +358,9 @@ export const cornerHeight = (i: number, j: number, a: number, b: number): number
  * The tree at (x, y), whole metres, drawn from `seed` (its own: 3 × its id): an olive for an olive
  * grove's (its id from OLIVE_TREES), else its species (`speciesAt`) on the land cover under it, at
  * its height and aspect on its tile's `SLOPE` m square, whose corners' heights `height` gives as
- * `cornerHeight` does (the tree's tile must be in memory), a poplar or a willow in a broadleaf's
- * place on a bank (`riparianOf`), and in a wood a snag at `SNAGS`. The northness is the share of the
- * square's slope that falls to the north (`FLAT`).
+ * `cornerHeight` does (the tree's tile must be in memory), a poplar or a willow on a bank
+ * (`riparianOf`, drawn first; not in a conifer wood), and in a wood a snag at `SNAGS`. The
+ * northness is the share of the square's slope that falls to the north (`FLAT`).
  */
 export const siteAt = (
   x: number,
@@ -387,12 +387,10 @@ export const siteAt = (
   const northness = -north / Math.max(FLAT, Math.sqrt(east * east + north * north))
   const cover = coverAt(x, y),
     wood = isWood(cover)
-  const kind = speciesAt(cover, z, northness, hash01(seed, 11))
+  const riparian =
+    cover !== "conifer" && onBank(x, y) ? riparianOf(hash01(seed, 19), wood) : undefined
   return {
-    kind:
-      (kind === "broadleaf" || kind === "oak") && onBank(x, y)
-        ? riparianOf(kind, hash01(seed, 19), wood)
-        : kind,
+    kind: riparian ?? speciesAt(cover, z, northness, hash01(seed, 11)),
     wood,
     snag: wood && hash01(seed, 23) < SNAGS,
   }

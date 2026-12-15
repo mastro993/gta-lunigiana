@@ -175,7 +175,7 @@ What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/
 _Avoid_: Tree kind (one part of it)
 
 **Riparian kind**:
-A poplar or a willow: the kinds a broadleaf or oak site turns into, at `RIPARIAN`'s share, within its reach of the bank of a stream 4 m wide or more or of a river polygon.
+A poplar or a willow: the kinds a tree of a broadleaf or mixed wood, or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
 _Avoid_: Bank tree (the scatter's old trees along the banks, deleted with the canopy's first slice)
 
 **Variant**:
