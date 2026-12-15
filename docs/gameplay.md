@@ -671,14 +671,17 @@ model's today), and a model
   slower than its road (`cruiseFor`, its `cruiseCap`): the tractor at 8 m/s (29 km/h) at most, so
   the cars behind it on the SR445 follow at its speed, the gap kept as behind any car (traffic
   does not overtake).
-- **Lane.** Each car keeps to its lane class's line (`laneSide` in `src/sim/route.ts`, from the
-  map's lanes). A model may keep nearer the centre (its `inset`): the tractor drives 0.5 m in from
-  its class's line, but never with its body over the centre line and 0.1 m clear of it
-  (`CENTRE_MARGIN`), so 1.45 m from the SR445's centre line (a Panda 1.95) and 1.075 m on a 5 m
-  road (a Panda 1.45): two tractors meeting on a 5 m road then clear each other's braking cone
-  and pass, where at half their width each they stopped nose to nose. Its outer wheels stay off
-  the road's outer metre, where the map's terrain can rise 0.2–0.5 m into the carriageway (issue
-  #211): there a one-sided bump overturned it within 5 s on the SR445 at its 8 m/s cruise.
+- **Lane.** Each car keeps to its lane class's line (`laneSide` in `src/sim/route.ts`, the side the
+  map's lanes bake). A model may keep nearer the centre (its `inset`, which `fitLanes` in
+  `src/sim/lanes.ts` applies to its class model): the tractor drives 0.5 m in from the nominal
+  line, but never with its body over the centre line and 0.1 m clear of it (`CENTRE_MARGIN`), so
+  1.45 m from the SR445's centre line (a Panda 1.95) and 1.075 m on a 5 m road (a Panda 1.45): two
+  tractors meeting on a 5 m road then clear each other's braking cone and pass, where at half their
+  width each they stopped nose to nose. The bake keeps that side only where the tractor's body clears
+  the walls there, as it does for any side (else its nominal line, shrunk until it clears), so no
+  step puts the body in a wall. Its outer wheels stay off the road's outer metre, where the map's
+  terrain can rise 0.2–0.5 m into the carriageway (issue #211): there a one-sided bump overturned it
+  within 5 s on the SR445 at its 8 m/s cruise.
   The car slows before sharp corners (down to 3 m/s) and when pointing away from its target, and
   never goes faster than the curve it steers allows in comfort: a sideways acceleration under
   3.5 m/s², or under 0.45 of what tips its vehicle over (the Ape ≈ 2.4 m/s², the laden truck

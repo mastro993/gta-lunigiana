@@ -52,7 +52,8 @@ graph.trafficEdges.forEach((edge, k) => (trafficSlot[edge] = k))
 
 /**
  * Lane class `cls`'s lane offset on the edge and direction `key` (`stepKey`), baked into the map
- * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset, shrunk toward the centreline until the
+ * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset (nearer the centre line by the class
+ * model's `inset`, where its body clears the walls there), shrunk toward the centreline until the
  * class model's body clears every wall along the lane; −1 where it does not fit even on the
  * centreline, two cars could not pass between the walls, its road policy keeps it off the road,
  * the edge is cut off from the rest (a class that never turns round keeps to the loops of its
@@ -105,22 +106,9 @@ const leaving = (node: number, edge: number): Step => ({
   forward: graph.edgeA(edge) === node,
 })
 
-/**
- * How far a lane's side keeps its body's edge from the centre line, m: two oncoming vehicles of the widest `offMotor` model
- * (the tractor, 1.95 m) on a 5 m road then clear each other's braking cone (`CONE_CLEARANCE` in systems/traffic.ts, 0.15 m);
- * at half their width each they would sit just inside it and brake for each other nose to nose.
- */
-const CENTRE_MARGIN = 0.1
-
-/**
- * Drive on the right: the lane offset of `model` on `step`, its class's (nominal, or less where walls crowd the road) less the
- * model's `inset`, as far as its body stays on its own side of the centre line with `CENTRE_MARGIN` to spare.
- */
-export const laneSide = (step: Step, model: VehicleModel): number => {
-  const { laneClass, inset = 0, width }: VehicleSpec = VEHICLES[model],
-    side = Math.max(0, sideOf(laneClass, stepKey(step)))
-  return Math.min(side, Math.max(width / 2 + CENTRE_MARGIN, side - inset))
-}
+/** Drive on the right: the lane offset of `model` on `step`, its lane class's baked side (`sideOf`), 0 where the class does not drive it. */
+export const laneSide = (step: Step, model: VehicleModel): number =>
+  Math.max(0, sideOf(VEHICLES[model].laneClass, stepKey(step)))
 
 /** Whether AI traffic of lane class `cls` may drive `edge`: where the class model's body fits between the walls both ways, trucks only on the loops of the wide roads. */
 export const allowsClass = (edge: number, cls: LaneClass): boolean => {

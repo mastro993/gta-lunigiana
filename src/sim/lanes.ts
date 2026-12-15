@@ -31,6 +31,7 @@ import {
   type LaneClass,
   perLaneClass,
   type RoadPolicy,
+  type VehicleSpec,
   VEHICLES,
 } from "./vehicles.ts"
 
@@ -248,6 +249,13 @@ const largestPart = (sides: Float64Array): Float64Array => {
   return sides
 }
 
+/**
+ * How far a lane's side keeps its body's edge from the centre line at least, m: two oncoming vehicles of the widest `offMotor` model
+ * (the tractor, 1.95 m) on a 5 m road then clear each other's braking cone (`CONE_CLEARANCE` in systems/traffic.ts, 0.15 m);
+ * at half their width each they would sit just inside it and brake for each other nose to nose.
+ */
+const CENTRE_MARGIN = 0.1
+
 /** The drive walls round `edge` for a lane class model of body length `length`: every wall `freeWidth` can meet within PASS_REACH, and every one a body circle can touch (half the body length out) at any side offset, with 1 m to spare. */
 const wallsAround = (edge: number, length: number): ReadonlyArray<Wall> =>
   wallsBeside(
@@ -296,15 +304,16 @@ export const laneFitter = (
 
 /**
  * Lane class `cls`'s lane offset on traffic edge `edge` either way, into `sides` (by `stepKey`): the
- * nominal keep-right offset, shrunk toward the centreline until its model's body clears every wall
- * along the lane (houses that crowd one side of the road); left as it is (−1) where it does not fit
- * even on the centreline, two cars could not pass between the walls (they would meet head-on with
- * no room to back out or turn round), or its road policy keeps it off the road.
+ * side its model keeps nearer the centre line than the nominal keep-right offset (its `inset`, its body never over
+ * the centre line and `CENTRE_MARGIN` clear of it) where its body clears every wall along the lane there; else the
+ * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road); left as
+ * it is (−1) where it does not fit even on the centreline, two cars could not pass between the walls (they
+ * would meet head-on with no room to back out or turn round), or its road policy keeps it off the road.
  */
 const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
   const { model, roads } = LANE_CLASS_SPECS[cls]
   if (!ROADS[roads](roadOf(edge))) return
-  const { width, length } = VEHICLES[model]
+  const { width, length, inset = 0 }: VehicleSpec = VEHICLES[model]
   const passing = width + VEHICLES[LANE_CLASS_SPECS.panda.model].width + PASS_MARGIN
   // Samples every LANE_SAMPLE m over the middle 80%: the same points travelled either way.
   const samples = Math.max(2, Math.ceil((graph.edgeLength(edge) * 0.8) / LANE_SAMPLE))
@@ -319,8 +328,9 @@ const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
   }
   if (singleFile) return
   const fits = bodyFits(cls, edge, walls)
+  const inner = Math.min(nominal, Math.max(width / 2 + CENTRE_MARGIN, nominal - inset))
   for (const forward of [false, true]) {
-    let side = nominal
+    let side = inner < nominal && fits(forward, inner) ? inner : nominal
     while (side > 0 && !fits(forward, side)) side = Math.max(0, side - SIDE_STEP)
     if (side > 0 || fits(forward, 0)) sides[stepKey({ edge, forward })] = side
   }
