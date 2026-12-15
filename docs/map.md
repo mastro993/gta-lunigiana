@@ -4781,7 +4781,6 @@ tile](#a-tile)):
 A section with no stride holds each value itself, zigzag-coded. The graph's integers take 4 bytes:
 on Lunigiana neighbouring coordinates lie up to 212,969 dm apart, too far for 2. A zigzag-coded byte
 holds lane indices below 128 only, so they take 2 bytes (0.8 KB more gzipped than 1 on Lunigiana),
-as the farm bits do, a byte of them up to 255,
 and a stride on a section of values of either sign could overflow. Decoding gives plain arrays and
 objects, as `JSON.parse` did, each value the same double (a coordinate's decimetres over 10, a
 parked spot's angle its milliradians over 1000, a lane its table's double) and each object's keys in

@@ -727,10 +727,9 @@ before to the byte):
 - The global file's float decoders `slice()` their arrays to their length, as `fromWords` already
   did: an array grown by pushes keeps up to half its length again spare.
 - Each lane class's dead ends are bits, one per direction of every edge (`peel` returns them; `Bits`
-  in `src/sim/bits.ts`), where `route.ts` kept a `Set` of each class's dead-end steps: 2.2 MB a
-  class on the whole map, 13.2 MB for the six once the tractor's class came (Node, the sets' heap
-  after a forced GC), against 0.1 MB a class of bits. The tractor's class (issue #173) had taken the
-  phone's heap after GC past the budget, to 151–152 MB.
+  in `src/sim/bits.ts`), where `route.ts` kept a `Set` of each class's dead-end steps, an entry
+  apiece where the bits take one bit. The tractor's class (issue #173) had taken the phone's heap
+  after GC past the budget.
 
 One way of saving more held more: `edgeIndex` copying the edges it is given into an `Int32Array`
 (a dead end's steps as a byte per direction did too, before their bits). A typed array counts in the heap this check reads, and a plain array of small integers is four bytes an
@@ -821,7 +820,7 @@ The tractor's lane class (map format 13, issue #173) took the phone's heap past 
 its lanes and the farm edges first baked in the file added to it; keeping each lane class's dead
 ends as bits (above) brings it back under. The farm edges are no longer in the file: they are worked
 out where read ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)), so the file
-holds none. The figures measured on each build are in the PR body.
+holds none. The figures measured on each build are in its pull request (#225).
 
 ### Repeat visits
 
