@@ -2160,7 +2160,8 @@ show behind houses, trees and hills.
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
   of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, and size,
   each looked for within `CROWN_REACH`, 11.5 m, of the point: the widest crown leaning its most; a
-  snag hides nothing). The buildings come through `buildingsIn`, which reads the tiles under the
+  snag hides nothing, nor does a tree wearing its bare twin: the season is the one the world's
+  trees wear, `crownsOn`'s, which `main.ts` hands to `World` and to `SeeThrough` alike). The buildings come through `buildingsIn`, which reads the tiles under the
   64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
   within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last

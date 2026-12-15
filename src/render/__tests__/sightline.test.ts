@@ -91,6 +91,8 @@ test("a person under a chestnut's crown is hidden by it", () => {
   )
   assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
   assert.ok(hidden(at(x, y, 1.5)))
+  // Out of leaf the crown's twigs hide nothing: the sight line takes the season the world wears.
+  assert.equal(sight(at(x, y, 1.5), HOME, () => "bare").hidden, false)
 })
 
 test("a point under the ground is hidden by the terrain", () => {

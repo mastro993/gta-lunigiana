@@ -14,6 +14,7 @@ import { type Building, MAP, treesIn } from "../sim/map/index.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
 import { topOf } from "./buildings.ts"
 import { farTerrainY, yOf } from "./ground.ts"
+import type { Crowns } from "./leaves.ts"
 import { viewAxes } from "./pipeline.ts"
 import { CUT_UNIFORMS } from "./see-through.ts"
 import { CROWN_REACH, inCrown } from "./trees.ts"
@@ -54,8 +55,8 @@ const inBuilding = (i: number, b: Building, x: number, y: number, h: number): bo
   pointInRing(x, y, b.outer) &&
   !(b.holes ?? []).some((hole) => pointInRing(x, y, hole))
 
-/** Whether (x, y) at render height `h` is inside a building or a tree crown. */
-const blockedAt = (x: number, y: number, h: number): boolean => {
+/** Whether (x, y) at render height `h` is inside a building or a tree crown (as `crowns` dresses them). */
+const blockedAt = (x: number, y: number, h: number, crowns: Crowns | undefined): boolean => {
   let found = false
   buildingsIn(x, y, x, y, (i, b) => {
     found ||= inBuilding(i, b, x, y, h)
@@ -67,7 +68,7 @@ const blockedAt = (x: number, y: number, h: number): boolean => {
       x + CROWN_REACH,
       y + CROWN_REACH,
       (tx, ty, size, id) => {
-        found ||= inCrown(tx, ty, size, id, x, y, h)
+        found ||= inCrown(tx, ty, size, id, x, y, h, crowns)
       },
     )
   return found
@@ -81,9 +82,10 @@ export interface Sight {
 
 /**
  * What stands on the line from `from` (three space) along `back` (the camera's back axis: toward
- * the camera, 30° up) within 500 m: a building, a tree crown or the terrain.
+ * the camera, 30° up) within 500 m: a building, a tree crown (as `crowns` dresses the trees: all in
+ * leaf by default) or the terrain.
  */
-export const sight = (from: Vector3, back: Vector3): Sight => {
+export const sight = (from: Vector3, back: Vector3, crowns?: Crowns): Sight => {
   // Map frame: x east, y north (three z is −north), h render y.
   const dx = back.x,
     dy = -back.z,
@@ -96,7 +98,7 @@ export const sight = (from: Vector3, back: Vector3): Sight => {
     if (farTerrainY(x0 + dx * t, y0 + dy * t) > h0 + dh * t) ground = t
   if (ground < Number.POSITIVE_INFINITY) return { hidden: true, ground }
   for (let t = NEAR.step; t <= NEAR.reach; t += NEAR.step)
-    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t)) return { hidden: true, ground }
+    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t, crowns)) return { hidden: true, ground }
   return { hidden: false, ground }
 }
 
@@ -123,10 +125,13 @@ export class SeeThrough {
   private ground = NO_GROUND
   private readonly view: CutView
   private readonly reduced: () => boolean
+  private readonly crowns: Crowns | undefined
 
-  constructor(view: CutView, reduced: () => boolean) {
+  /** The cut for `view`; `crowns` is what the world's trees wear (`World`'s), all in leaf when not given. */
+  constructor(view: CutView, reduced: () => boolean, crowns?: Crowns) {
     this.view = view
     this.reduced = reduced
+    this.crowns = crowns
   }
 
   /**
@@ -145,7 +150,7 @@ export class SeeThrough {
     let hidden = false,
       ground = Number.POSITIVE_INFINITY
     for (const over of [LOW, Math.max(LOW, height - UNDER_TOP)]) {
-      const seen = sight(point.set(x, feet + over, z), this.back)
+      const seen = sight(point.set(x, feet + over, z), this.back, this.crowns)
       hidden ||= seen.hidden
       // The line starts `over − height / 2` m above the middle: along the view, that much times the back axis's rise nearer.
       ground = Math.min(ground, seen.ground + (over - height / 2) * this.back.y)

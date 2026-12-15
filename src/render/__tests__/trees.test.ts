@@ -11,11 +11,12 @@ import {
   Vector3,
 } from "three"
 
-import { MAP, TILE, treeSize } from "../../sim/map/index.ts"
+import { heightOf, MAP, TILE, treeSize } from "../../sim/map/index.ts"
 import { tilesOver, tileTrees } from "../../sim/map/tiles.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { APRON } from "../chunks.ts"
 import { terrainY } from "../ground.ts"
+import type { Crowns } from "../leaves.ts"
 import { TRUNK_CODE } from "../sky/surface.ts"
 import { SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
 import { KINDS, siteAt, type TreeKind, type TreeSite } from "../tree-species.ts"
@@ -305,4 +306,106 @@ test("inCrown: holds every point of each tree's drawn crown, and no point of a s
     seen[snag ? "snags" : "crowns"]++
   }
   assert.deepEqual(seen, { crowns: 60, snags: 20 })
+})
+
+test("treeMeshes: a chunk of bare crowns builds no leafy model of a deciduous kind, and one of leafy crowns no bare one", () => {
+  const deciduous = (["broadleaf", "beech", "poplar", "willow", "oak"] as const).filter(
+    (kind) => VARIANTS[kind][0]!.has.bare,
+  )
+  assert.equal(deciduous.length, 5)
+  const variants = new Set(deciduous.flatMap((kind) => VARIANTS[kind]))
+  // Count each look's reads of every deciduous variant: a read builds the model.
+  const reads = { leafy: 0, bare: 0 }
+  const originals = new Map<object, Record<"leafy" | "bare", PropertyDescriptor>>()
+  for (const variant of variants) {
+    const descriptors = {
+      leafy: Object.getOwnPropertyDescriptor(variant, "leafy")!,
+      bare: Object.getOwnPropertyDescriptor(variant, "bare")!,
+    }
+    originals.set(variant, descriptors)
+    for (const look of ["leafy", "bare"] as const)
+      Object.defineProperty(variant, look, {
+        configurable: true,
+        get() {
+          reads[look]++
+          return (descriptors[look].get as () => unknown).call(variant)
+        },
+      })
+  }
+  try {
+    const trees = Array.from({ length: 200 }, (_, n) => [n, 0, SIZE, 3 * n]).flat()
+    const sites = Array.from({ length: 200 }, (_, n) =>
+      siteOf(deciduous[n % deciduous.length]!, n % 2 === 0),
+    )
+    const bare = treeMeshes(
+      trees,
+      new MeshBasicMaterial(),
+      () => 0,
+      sites,
+      () => "bare",
+    )
+    assert.equal(
+      bare.reduce((n, m) => n + m.count, 0),
+      200,
+    )
+    assert.ok(reads.bare > 0)
+    assert.equal(reads.leafy, 0, "no leafy model read")
+    reads.bare = 0
+    treeMeshes(trees, new MeshBasicMaterial(), () => 0, sites)
+    assert.ok(reads.leafy > 0)
+    assert.equal(reads.bare, 0, "no bare model read")
+  } finally {
+    for (const [variant, descriptors] of originals)
+      for (const look of ["leafy", "bare"] as const)
+        Object.defineProperty(variant, look, descriptors[look])
+  }
+})
+
+/** The first living tree of the tiles by Monzone that `siteAt` makes `kind`, and whether its dead leaves hold (an oak's, out of leaf). */
+const findTree = (kind: TreeKind, marcescent = true) => {
+  for (const key of tilesOver(-1, -1, 1, 1)) {
+    const { trees, ids } = tileTrees(key)
+    for (let k = 0; k < ids.length; k++) {
+      const x = trees[3 * k]!,
+        y = trees[3 * k + 1]!,
+        size = trees[3 * k + 2]!,
+        id = ids[k]!
+      const site = siteAt(x, y, 3 * id)
+      if (site.kind !== kind || site.snag) continue
+      if (kind === "oak" && hash01(3 * id, 17) < 0.5 !== marcescent) continue
+      return [x, y, size, id] as const
+    }
+  }
+  throw new Error(`no ${kind}`)
+}
+
+/** Whether some point up the trunk of `tree`, over its crown's lower half, is inside its crown as drawn when the woods wear `crowns`. */
+const holdsPoint = (tree: readonly [number, number, number, number], crowns?: Crowns): boolean => {
+  const [x, y, size, id] = tree
+  return Array.from(
+    { length: 20 },
+    (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size),
+  ).some((h) => inCrown(x, y, size, id, x, y, h, crowns))
+}
+
+test("inCrown: a deciduous tree holds its crown's points in leaf and none out of it; an oak's dead leaves still hold them, but only for the half that keeps them", () => {
+  const broadleaf = findTree("broadleaf")
+  assert.ok(holdsPoint(broadleaf))
+  assert.ok(holdsPoint(broadleaf, () => "leafy"))
+  assert.ok(!holdsPoint(broadleaf, () => "bare"), "a bare broadleaf")
+  const beech = findTree("beech")
+  assert.ok(holdsPoint(beech) && !holdsPoint(beech, () => "bare"), "a bare beech")
+  const kept = findTree("oak"),
+    shed = findTree("oak", false)
+  assert.ok(
+    holdsPoint(kept, () => "dead"),
+    "an oak holding its dead leaves",
+  )
+  assert.ok(!holdsPoint(shed, () => "dead"), "an oak that shed them is bare")
+  // An evergreen has no bare twin to wear: it holds its crown whatever the season says.
+  const conifer = findTree("conifer")
+  assert.ok(
+    holdsPoint(conifer, () => "bare"),
+    "a conifer in a bare season",
+  )
 })

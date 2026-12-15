@@ -30,7 +30,7 @@ import { tileTrees } from "../sim/map/tiles.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
 import { terrainY, zOf } from "./ground.ts"
-import type { Crown } from "./leaves.ts"
+import type { Crown, Crowns } from "./leaves.ts"
 import { TRUNK_CODE, TRUNK_GLSL } from "./sky/surface.ts"
 import { DEPTH, inHull, SNAGS, type Variant, variantOf } from "./tree-models.ts"
 import { cornerHeight, siteAt, type TreeKind, type TreeSite } from "./tree-species.ts"
@@ -42,6 +42,23 @@ import { cornerHeight, siteAt, type TreeKind, type TreeSite } from "./tree-speci
 const MARCESCENT = 0.5
 /** Every tree in leaf: what a chunk wears unless told the season (`crownsOn` in render/leaves.ts). */
 const IN_LEAF = (): Crown => "leafy"
+
+/**
+ * The look the tree of `variant` and `kind`, seed `seed`, standing at height `z` (m a.s.l.) wears:
+ * what `crowns` says, an oak's dead leaves at `MARCESCENT` (else bare); leafy where the variant has
+ * no twin for it (the evergreens). Only the worn look's model is ever built.
+ */
+const lookOf = (
+  variant: Variant,
+  kind: TreeKind,
+  z: number,
+  seed: number,
+  crowns: Crowns,
+): Crown => {
+  const crown = crowns(kind, z)
+  const worn = crown === "dead" && hash01(seed, 17) >= MARCESCENT ? "bare" : crown
+  return variant.has[worn] ? worn : "leafy"
+}
 
 /**
  * The crown's share of a tree's height: never less than `wood` in a wood (`open` out of one) nor
@@ -143,7 +160,8 @@ const inverse = new Matrix4(),
 /**
  * Whether the point (x, y) at render height `h` lies in the crown of the tree at (tx, ty) of size
  * `size` and index `id` (as `treesIn` gives them; its tile in memory): its variant's hull, as drawn
- * with its lean. A snag's has none.
+ * with its lean. A snag's has none, nor has a tree wearing its bare twin (`crowns` says, all in
+ * leaf by default, as `treeMeshes` does): its twigs hide nothing.
  */
 export const inCrown = (
   tx: number,
@@ -153,14 +171,17 @@ export const inCrown = (
   x: number,
   y: number,
   h: number,
+  crowns: Crowns = IN_LEAF,
 ): boolean => {
   if (Math.hypot(x - tx, y - ty) >= crownOf(size) + (heightOf(size) + SINK) * Math.sin(LEAN))
     return false
   const seed = 3 * id,
     { kind, wood, snag } = siteAt(tx, ty, seed)
   if (snag) return false
-  const variant = variantOf(kind, hash01(seed, 7))
-  placement(variant, wood, tx, ty, size, seed, baseY(tx, ty), inverse).invert()
+  const variant = variantOf(kind, hash01(seed, 7)),
+    base = baseY(tx, ty)
+  if (lookOf(variant, kind, zOf(base), seed, crowns) === "bare") return false
+  placement(variant, wood, tx, ty, size, seed, base, inverse).invert()
   point.set(x, h, -y).applyMatrix4(inverse)
   return inHull(variant.hull, point.x, point.y, point.z)
 }
@@ -282,7 +303,7 @@ export const treeMeshes = (
   material: Material,
   base: (x: number, y: number) => number = baseY,
   sites: ReadonlyArray<TreeSite> = sitesOf(trees),
-  crowns: (kind: TreeKind, z: number) => Crown = IN_LEAF,
+  crowns: Crowns = IN_LEAF,
 ): Array<InstancedMesh> => {
   const models = new Map<BufferGeometry, Array<number>>(),
     variants: Array<Variant | undefined> = [],
@@ -293,10 +314,9 @@ export const treeMeshes = (
     let model: BufferGeometry
     if (variant === undefined) model = SNAGS[NEEDLES.has(kind) ? "conifer" : "broadleaf"]
     else {
-      const crown = crowns(kind, zOf(base(trees[4 * n]!, trees[4 * n + 1]!)))
-      const worn = crown === "dead" && hash01(seed, 17) >= MARCESCENT ? "bare" : crown
-      model = (worn === "leafy" ? undefined : variant[worn]) ?? variant.leafy
-      leafy[n] = model === variant.leafy
+      const look = lookOf(variant, kind, zOf(base(trees[4 * n]!, trees[4 * n + 1]!)), seed, crowns)
+      model = variant[look]!
+      leafy[n] = look === "leafy"
     }
     variants[n] = variant
     const list = models.get(model)

@@ -23,6 +23,9 @@ import type { TreeKind } from "./tree-species.ts"
 /** What a crown wears: its leaves, none, or (an oak) last year's dead ones. */
 export type Crown = "leafy" | "bare" | "dead"
 
+/** What a season gives each kind of tree at each height (m a.s.l.): `crownsOn`'s result. */
+export type Crowns = (kind: TreeKind, z: number) => Crown
+
 /**
  * Leaf-out: the daily-mean normal (°C) a beech's crown greens at, `at` on the coast and `perKm` less
  * for each km up, not before day of the year `from` (the spring equinox, a floor that never binds at
@@ -54,10 +57,7 @@ const noon = (day: number): number => day * DAY + DAY / 2
  * down them in autumn); above it an oak holds its dead leaves and the other kinds are bare.
  * Conifers and pines are always in leaf.
  */
-export const crownsOn = (
-  t: number,
-  lat: number = place().lat,
-): ((kind: TreeKind, z: number) => Crown) => {
+export const crownsOn = (t: number, lat: number = place().lat): Crowns => {
   const today = romeDay(t).day,
     { year } = civilFromDays(today),
     first = daysFromCivil(year, 1, 1)

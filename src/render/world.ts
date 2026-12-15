@@ -45,12 +45,11 @@ import {
   treeMaterial,
   waterMaterial,
 } from "./geometry.ts"
-import type { Crown } from "./leaves.ts"
+import type { Crowns } from "./leaves.ts"
 import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
-import type { TreeKind } from "./tree-species.ts"
 import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
@@ -106,10 +105,10 @@ export class World {
   /** The view yaw `tileRects` were projected for. */
   private yaw = Number.NaN
   /** What each tree kind wears at each height for the session (`crownsOn`): fixed, so no chunk is built again for the season. */
-  private readonly crowns: ((kind: TreeKind, z: number) => Crown) | undefined
+  private readonly crowns: Crowns | undefined
 
   /** The world under `parent`, its woods in leaf, or as `crowns` says (`crownsOn` the day the game starts). */
-  constructor(parent: Object3D, crowns?: (kind: TreeKind, z: number) => Crown) {
+  constructor(parent: Object3D, crowns?: Crowns) {
     this.parent = parent
     this.crowns = crowns
   }

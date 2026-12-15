@@ -60,6 +60,8 @@ export interface Variant {
   readonly leafy: BufferGeometry
   readonly bare: BufferGeometry | undefined
   readonly dead: BufferGeometry | undefined
+  /** Which looks the variant has (`leafy` always), known without building them. */
+  readonly has: Readonly<Record<Look, boolean>>
   /** The crown's convex pieces (its lobes or tiers) as planes, unit crown space. */
   readonly hull: ReadonlyArray<ReadonlyArray<Plane>>
   /** The crown's height over its reach, as grown: the proportions it keeps at the canopy's crown width. */
@@ -478,6 +480,7 @@ for (const kind of Object.keys(GROWN) as Array<keyof typeof GROWN>)
       age: grown.age,
       hull,
       aspect,
+      has,
       get leafy() {
         return model("leafy")!
       },
