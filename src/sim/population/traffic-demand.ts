@@ -243,14 +243,17 @@ const MODELS: { readonly [K in Exclude<Kind, "car">]: OfKind<K> | undefined } = 
 /**
  * A traffic model for `edge` `when`: a kind drawn by the edge's weights, then its model where it
  * fits, else a car that fits (`drawCar`), else an Ape (only in its hours); undefined if none fits.
- * A tractor is drawn only on a farm edge (`isFarmEdge`).
+ * A tractor is drawn only on a farm edge (`isFarmEdge`), which is asked only where the setting and
+ * the hour give a tractor a weight, since a first ask scans the land cover round the edge.
  */
 export const pickModel = (
   random: Random.Random,
   edge: number,
   when: When,
 ): VehicleModel | undefined => {
-  const weights = kindWeights(settingOf(edge), isFarmEdge(edge), when)
+  const setting = settingOf(edge),
+    farm = MIX[setting].tractor > 0 && KEEP.tractor(when, true) > 0 && isFarmEdge(edge)
+  const weights = kindWeights(setting, farm, when)
   const fits = (model: VehicleModel) => allowsModel(edge, model)
   const kind = drawKind(random, weights)
   const own = kind === "car" ? undefined : MODELS[kind]
