@@ -2438,8 +2438,11 @@ order.
   so their order never depends on three's sort by distance: tyre marks 0, smoke (tyres, engines,
   blasts) and the x-ray proxies 1, a wreck's flames and a blast's flash 2, a blast's fireball and
   embers 3, bolts 4, rain and snow 5.
-- 21 programs at "Press any key" (seed 42, 2026-12-14): the blit's split into the post and present
-  passes made one more. 19 when counted after the see-through cut, still 19 after 15 s behind the
+- 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
+  the post and present passes. The 21st, not in the list below, is the lamp program a second time:
+  each level crossing's lenses wait hidden on an empty geometry until their ground is in memory, and
+  three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
+  position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
   houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the player in a night
   storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of
   the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
