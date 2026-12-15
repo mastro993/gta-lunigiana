@@ -1,4 +1,3 @@
-import { addToBuckets, type Buckets, bucketItems, emptyBuckets } from "../sim/map/buckets.ts"
 /**
  * Which tree stands where: each tree's kind by the land cover, height and aspect under it
  * (`speciesAt`), the olive groves' olives by their ids, the riparian kinds on the banks of the
@@ -141,59 +140,143 @@ export const riparianOf = (kind: TreeKind, u: number, wood: boolean): TreeKind =
 const CELL = 64
 
 /**
- * A place's banks, indexed: segments (ax, ay, bx, by, half: the water's half-width past which its
- * bank lies, 0 on a river polygon's edge) with each polygon edge's area (−1 a stream's), by the
- * cells within `RIPARIAN.reach` of them, and the polygons' edges by the rows of cells they cross
- * (the buckets of one column).
+ * Items by the cells their boxes reach, in two typed arrays (a Map of lists held thousands of lists
+ * a place): cell (cx, cy)'s run from `starts[k]` to `starts[k + 1]` in `items`, in the order they
+ * went in, k = (cy − y0) · nx + cx − x0 for the cells they fill.
+ */
+interface Cells {
+  readonly x0: number
+  readonly y0: number
+  readonly nx: number
+  readonly ny: number
+  readonly starts: Int32Array
+  readonly items: Int32Array
+}
+
+/** No items. */
+const NONE = new Int32Array()
+
+/** The cells of items whose cell boxes are `boxes` (cx0, cy0, cx1, cy1 each; none when cx0 > cx1). */
+const cellsOf = (boxes: Int32Array): Cells => {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity
+  for (let b = 0; b < boxes.length; b += 4)
+    if (boxes[b]! <= boxes[b + 2]!) {
+      x0 = Math.min(x0, boxes[b]!)
+      y0 = Math.min(y0, boxes[b + 1]!)
+      x1 = Math.max(x1, boxes[b + 2]!)
+      y1 = Math.max(y1, boxes[b + 3]!)
+    }
+  if (x0 > x1) return { x0: 0, y0: 0, nx: 0, ny: 0, starts: new Int32Array(1), items: NONE }
+  const nx = x1 - x0 + 1,
+    ny = y1 - y0 + 1,
+    starts = new Int32Array(nx * ny + 1)
+  const each = (put: (k: number, item: number) => void) => {
+    for (let b = 0; b < boxes.length; b += 4)
+      for (let cy = boxes[b + 1]!; cy <= boxes[b + 3]!; cy++)
+        for (let cx = boxes[b]!; cx <= boxes[b + 2]!; cx++) put((cy - y0) * nx + cx - x0, b / 4)
+  }
+  each((k) => starts[k + 1]!++)
+  for (let k = 0; k < nx * ny; k++) starts[k + 1]! += starts[k]!
+  const items = new Int32Array(starts[nx * ny]!),
+    next = starts.slice(0, -1)
+  each((k, item) => (items[next[k]!++] = item))
+  return { x0, y0, nx, ny, starts, items }
+}
+
+/** The items of cell (cx, cy), in the order they went in. */
+const itemsAt = ({ x0, y0, nx, ny, starts, items }: Cells, cx: number, cy: number): Int32Array => {
+  const i = cx - x0,
+    j = cy - y0
+  return i < 0 || j < 0 || i >= nx || j >= ny
+    ? NONE
+    : items.subarray(starts[j * nx + i], starts[j * nx + i + 1])
+}
+
+/**
+ * A place's banks, indexed: the streams' centrelines and the river polygons' rings as the place
+ * holds them (not copied); each line's half (the water's half-width past which its bank lies, 0 a
+ * ring's) and area (−1 a stream's); their segments, each its line and its first point's offset in
+ * it (its second point the next, a ring's last back to its first); the segments by the cells within
+ * `RIPARIAN.reach` of them, and the rings' by the rows of cells they cross (the cells of column 0).
  */
 interface Banks {
-  readonly segments: Float64Array
+  readonly lines: ReadonlyArray<ReadonlyArray<number>>
+  readonly halves: Float64Array
   readonly areas: Int32Array
-  readonly cells: Buckets<number>
-  readonly rows: Buckets<number>
+  readonly segments: Int32Array
+  readonly cells: Cells
+  readonly rows: Cells
+}
+
+/** Segment `s`'s ends (ax, ay, bx, by), in `END` (overwritten by the next call). */
+const END = new Float64Array(4)
+const endsOf = ({ lines, segments }: Pick<Banks, "lines" | "segments">, s: number) => {
+  const line = lines[segments[2 * s]!]!,
+    k = segments[2 * s + 1]!,
+    next = (k + 2) % line.length
+  END[0] = line[k]!
+  END[1] = line[k + 1]!
+  END[2] = line[next]!
+  END[3] = line[next + 1]!
+  return END
 }
 
 const banksOf = derived((place: Place): Banks => {
-  const flat: Array<number> = [],
-    areas: Array<number> = []
+  const lines: Array<ReadonlyArray<number>> = [],
+    halves: Array<number> = [],
+    areas: Array<number> = [],
+    starts: Array<number> = []
   for (const water of place.vectors.water.items) {
     if (water.w < RIPARIAN.wide) continue
-    const half = Math.max(water.w / 2, water.bed),
-      p = water.pts
-    for (let k = 0; k + 3 < p.length; k += 2) {
-      flat.push(p[k]!, p[k + 1]!, p[k + 2]!, p[k + 3]!, half)
-      areas.push(-1)
-    }
+    for (let k = 0; k + 3 < water.pts.length; k += 2) starts.push(lines.length, k)
+    lines.push(water.pts)
+    halves.push(Math.max(water.w / 2, water.bed))
+    areas.push(-1)
   }
   place.vectors.areas.items.forEach((area, a) => {
     if (area.kind !== "river") return
-    for (const ring of area.rings)
-      for (let k = 0; k < ring.length; k += 2) {
-        const next = (k + 2) % ring.length
-        flat.push(ring[k]!, ring[k + 1]!, ring[next]!, ring[next + 1]!, 0)
-        areas.push(a)
-      }
+    for (const ring of area.rings) {
+      for (let k = 0; k < ring.length; k += 2) starts.push(lines.length, k)
+      lines.push(ring)
+      halves.push(0)
+      areas.push(a)
+    }
   })
-  const segments = Float64Array.from(flat),
-    cells = emptyBuckets<number>(CELL),
-    rows = emptyBuckets<number>(CELL)
-  for (let s = 0; s < areas.length; s++) {
-    const ax = segments[5 * s]!,
-      ay = segments[5 * s + 1]!,
-      bx = segments[5 * s + 2]!,
-      by = segments[5 * s + 3]!,
-      out = segments[5 * s + 4]! + RIPARIAN.reach
-    addToBuckets(
-      cells,
-      s,
-      Math.min(ax, bx) - out,
-      Math.min(ay, by) - out,
-      Math.max(ax, bx) + out,
-      Math.max(ay, by) + out,
+  const segments = Int32Array.from(starts),
+    count = segments.length / 2,
+    near = new Int32Array(4 * count),
+    across = new Int32Array(4 * count)
+  for (let s = 0; s < count; s++) {
+    const end = endsOf({ lines, segments }, s),
+      line = segments[2 * s]!,
+      out = halves[line]! + RIPARIAN.reach,
+      low = Math.min(end[1]!, end[3]!),
+      high = Math.max(end[1]!, end[3]!)
+    near.set(
+      [
+        Math.floor((Math.min(end[0]!, end[2]!) - out) / CELL),
+        Math.floor((low - out) / CELL),
+        Math.floor((Math.max(end[0]!, end[2]!) + out) / CELL),
+        Math.floor((high + out) / CELL),
+      ],
+      4 * s,
     )
-    if (areas[s]! >= 0) addToBuckets(rows, s, 0, Math.min(ay, by), 0, Math.max(ay, by))
+    across.set(
+      areas[line]! >= 0 ? [0, Math.floor(low / CELL), 0, Math.floor(high / CELL)] : [1, 0, 0, 0],
+      4 * s,
+    )
   }
-  return { segments, areas: Int32Array.from(areas), cells, rows }
+  return {
+    lines,
+    halves: Float64Array.from(halves),
+    areas: Int32Array.from(areas),
+    segments,
+    cells: cellsOf(near),
+    rows: cellsOf(across),
+  }
 })
 
 const toSegment = (x: number, y: number, ax: number, ay: number, bx: number, by: number) => {
@@ -211,22 +294,21 @@ const toSegment = (x: number, y: number, ax: number, ay: number, bx: number, by:
  * it, so the reach and the widest bed fit in it (trees.map-test.ts).
  */
 export const onBank = (x: number, y: number, place: Place = placeAt(x, y)): boolean => {
-  const { segments, areas, cells, rows } = banksOf(place)
-  for (const s of bucketItems(cells, Math.floor(x / CELL), Math.floor(y / CELL))) {
-    const o = 5 * s
-    const off = toSegment(x, y, segments[o]!, segments[o + 1]!, segments[o + 2]!, segments[o + 3]!)
-    if (off - segments[o + 4]! <= RIPARIAN.reach) return true
+  const banks = banksOf(place),
+    { halves, areas, segments } = banks
+  for (const s of itemsAt(banks.cells, Math.floor(x / CELL), Math.floor(y / CELL))) {
+    const end = endsOf(banks, s)
+    const off = toSegment(x, y, end[0]!, end[1]!, end[2]!, end[3]!)
+    if (off - halves[segments[2 * s]!]! <= RIPARIAN.reach) return true
   }
   const inside = new Set<number>()
-  for (const s of bucketItems(rows, 0, Math.floor(y / CELL))) {
-    const o = 5 * s,
-      ay = segments[o + 1]!,
-      by = segments[o + 3]!
+  for (const s of itemsAt(banks.rows, 0, Math.floor(y / CELL))) {
+    const end = endsOf(banks, s),
+      ay = end[1]!,
+      by = end[3]!
     if (ay > y === by > y) continue
-    const ax = segments[o]!,
-      bx = segments[o + 2]!
-    if (x < ax + ((y - ay) * (bx - ax)) / (by - ay)) {
-      const a = areas[s]!
+    if (x < end[0]! + ((y - ay) * (end[2]! - end[0]!)) / (by - ay)) {
+      const a = areas[segments[2 * s]!]!
       if (inside.has(a)) inside.delete(a)
       else inside.add(a)
     }

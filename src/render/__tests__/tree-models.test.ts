@@ -1,13 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { type BufferGeometry, Vector3 } from "three"
+import { BufferAttribute, type BufferGeometry, Vector3 } from "three"
 
 import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
 import { linear } from "../geometry.ts"
 import { crownsOn } from "../leaves.ts"
 import { PALETTE } from "../palette.ts"
-import { inHull, SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
+import { inHull, restoreTreeModels, SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
 import { KINDS, type TreeKind } from "../tree-species.ts"
 
 /** The kinds the woods' leaves (render/leaves) leave bare, or dead, at 500 m in mid-January: those with bare twins. */
@@ -128,4 +128,39 @@ test("variantOf: the draw picks each age by its share and each variant of an age
       kind,
     )
   }
+})
+
+test("tree models: every read of a variant's look gives the one model its trees share", () => {
+  for (const variants of Object.values(VARIANTS))
+    for (const variant of variants) {
+      assert.equal(variant.leafy, variant.leafy)
+      assert.equal(variant.bare, variant.bare)
+      assert.equal(variant.dead, variant.dead)
+    }
+})
+
+test("tree models: once uploaded a model drops its arrays and keeps its bounding sphere, and a restored context gets the same arrays back", () => {
+  const models = [VARIANTS.broadleaf[1]!.leafy, VARIANTS.willow[2]!.bare!, SNAGS.conifer]
+  const before = models.map((model) =>
+    Object.entries(model.attributes).map(([name, { array }]) => [name, Array.from(array)]),
+  )
+  const spheres = models.map((model) => model.boundingSphere?.clone())
+  // What three calls once it has copied an attribute to the GPU.
+  for (const model of models)
+    for (const attribute of Object.values(model.attributes)) {
+      assert.ok(attribute instanceof BufferAttribute)
+      attribute.onUploadCallback()
+    }
+  for (const [k, model] of models.entries()) {
+    for (const [name, { array }] of Object.entries(model.attributes))
+      assert.equal(array, null, `${name} left the heap`)
+    assert.ok(spheres[k] !== undefined && model.boundingSphere?.equals(spheres[k]))
+  }
+  restoreTreeModels()
+  assert.deepEqual(
+    models.map((model) =>
+      Object.entries(model.attributes).map(([name, { array }]) => [name, Array.from(array)]),
+    ),
+    before,
+  )
 })

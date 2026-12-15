@@ -99,6 +99,7 @@ test("onBank: within RIPARIAN.reach of a stream's bank (its half-width or its gr
   assert.ok(!onBank(100, 5 + reach + 0.01, stream))
   assert.ok(onBank(200 + 5 + reach - 0.1, 0, stream))
   assert.ok(!onBank(200 + 5 + reach + 0.1, 0, stream))
+  assert.ok(!onBank(5000, -5000, stream), "far past every bank")
   assert.ok(onBank(100, 7 + reach - 0.01, placeOf([{ w: 14, bed: 2, pts: [0, 0, 200, 0] }])))
   assert.ok(!onBank(100, 1, placeOf([{ w: 3.9, bed: 3, pts: [0, 0, 200, 0] }])))
   const river = placeOf(

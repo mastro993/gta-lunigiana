@@ -14,6 +14,7 @@
  * @module render/tree-models
  */
 import {
+  BufferAttribute,
   type BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
@@ -47,7 +48,13 @@ interface Grown {
 /** A face of a hull: the points p inside it have n · p ≤ d. */
 type Plane = readonly [nx: number, ny: number, nz: number, d: number]
 
-/** A variant as drawn: in leaf, out of leaf (a deciduous kind's), holding dead leaves (the oak's), its crown's hull and proportions. */
+/** A look of a variant: in leaf, out of leaf (a deciduous kind's), holding dead leaves (the oak's). */
+type Look = "leafy" | "bare" | "dead"
+
+/**
+ * A variant as drawn: its looks' models (each built when first read: a session draws one season's),
+ * its crown's hull and proportions.
+ */
 export interface Variant {
   readonly age: Age
   readonly leafy: BufferGeometry
@@ -149,7 +156,8 @@ export const inHull = (
 ): boolean =>
   hull.some((planes) => planes.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z <= d + slack))
 
-const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean): Variant => {
+/** Variant `grown`'s hull and proportions, and its looks' models, each merged when called. */
+const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean) => {
   const pieces = [
     ...(grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) =>
       new IcosahedronGeometry(1, 0).scale(rx, ry, rz).translate(x, y, z),
@@ -243,14 +251,12 @@ const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean): Var
       tuft(new Vector3(at.x, at.y + 0.45 * radii.y, at.z), radii, BRANCH.top),
     ),
   ]
-  return {
-    age: grown.age,
-    leafy: merge([...trunk(), ...leafy]),
-    bare: deciduous ? merge([...trunk(), ...bare()]) : undefined,
-    dead: dead ? merge([...trunk(), ...crown(PALETTE.oakDead)]) : undefined,
-    hull: leafy.map(planesOf),
-    aspect: (high - low) / reach,
+  const looks: Record<Look, (() => BufferGeometry) | undefined> = {
+    leafy: () => merge([...trunk(), ...leafy]),
+    bare: deciduous ? () => merge([...trunk(), ...bare()]) : undefined,
+    dead: dead ? () => merge([...trunk(), ...crown(PALETTE.oakDead)]) : undefined,
   }
+  return { hull: leafy.map(planesOf), aspect: (high - low) / reach, looks }
 }
 
 /**
@@ -408,38 +414,6 @@ const DECIDUOUS: ReadonlySet<keyof typeof GROWN> = new Set([
   "willow",
 ])
 
-const built = {} as Record<keyof typeof GROWN, ReadonlyArray<Variant>>
-for (const kind of Object.keys(GROWN) as Array<keyof typeof GROWN>)
-  built[kind] = GROWN[kind].map((grown: Grown) =>
-    grow(grown, COLOUR[kind], DECIDUOUS.has(kind), kind === "broadleaf"),
-  )
-
-/** Each kind's variants: the oak's are the broadleaf's (its own tint, `OAK` in render/trees, and the broadleaf's dead-leaf twins). */
-export const VARIANTS: Record<TreeKind, ReadonlyArray<Variant>> = { ...built, oak: built.broadleaf }
-
-/**
- * The age classes' shares of the trees, over each kind's variants of that age: young trees
- * (saplings and poles), grown and old ones. Design values.
- */
-const AGES: Record<Age, number> = { young: 0.2, grown: 0.6, old: 0.2 }
-
-const CUMULATIVE_SHARES = {} as Record<TreeKind, ReadonlyArray<number>>
-for (const kind of Object.keys(VARIANTS) as Array<TreeKind>) {
-  const variants = VARIANTS[kind]
-  let at = 0
-  CUMULATIVE_SHARES[kind] = variants.map(
-    (v) => (at += AGES[v.age] / variants.filter(({ age }) => age === v.age).length),
-  )
-}
-
-/** The variant of `kind` that draw `u` in [0, 1) picks: an age by `AGES`, then one of that age's variants evenly. */
-export const variantOf = (kind: TreeKind, u: number): Variant => {
-  const shares = CUMULATIVE_SHARES[kind]
-  let k = 0
-  while (k < shares.length - 1 && u >= shares[k]!) k++
-  return VARIANTS[kind][k]!
-}
-
 /**
  * A snag's model, tree space (its base at y 0, its broken top at y 1, reaching its crown's radius
  * at 1): a broadleaf's trunk with three stubs, or a conifer's spike with short ones, in the
@@ -470,16 +444,104 @@ const snagOf = (stubs: ReadonlyArray<readonly [y: number, reach: number, turn: n
     ),
   ])
 
+/** The models built so far, each with what builds it afresh (`restoreTreeModels`). */
+const BUILT = new Map<BufferGeometry, () => BufferGeometry>()
+
+/**
+ * `make`'s model, built now and kept on the GPU: its arrays leave the heap once three has uploaded
+ * it (0.4 MB for every model), and it keeps the bounding sphere its instances' culling reads
+ * (`InstancedMesh.computeBoundingSphere`).
+ */
+const onGpu = (make: () => BufferGeometry): BufferGeometry => {
+  const model = make()
+  model.computeBoundingSphere()
+  for (const attribute of Object.values(model.attributes))
+    if (attribute instanceof BufferAttribute)
+      attribute.onUpload(() => {
+        ;(attribute as { array: unknown }).array = null
+      })
+  BUILT.set(model, make)
+  return model
+}
+
+const built = {} as Record<keyof typeof GROWN, ReadonlyArray<Variant>>
+for (const kind of Object.keys(GROWN) as Array<keyof typeof GROWN>)
+  built[kind] = GROWN[kind].map((grown: Grown): Variant => {
+    const how = [grown, COLOUR[kind], DECIDUOUS.has(kind), kind === "broadleaf"] as const
+    const { hull, aspect, looks } = grow(...how)
+    const has = { leafy: true, bare: looks.bare !== undefined, dead: looks.dead !== undefined }
+    const models: Partial<Record<Look, BufferGeometry>> = {}
+    // Each look grows the variant afresh, so the variant holds none of its pieces.
+    const model = (look: Look) =>
+      has[look] ? (models[look] ??= onGpu(() => grow(...how).looks[look]!())) : undefined
+    return {
+      age: grown.age,
+      hull,
+      aspect,
+      get leafy() {
+        return model("leafy")!
+      },
+      get bare() {
+        return model("bare")
+      },
+      get dead() {
+        return model("dead")
+      },
+    }
+  })
+
+/** Each kind's variants: the oak's are the broadleaf's (its own tint, `OAK` in render/trees, and the broadleaf's dead-leaf twins). */
+export const VARIANTS: Record<TreeKind, ReadonlyArray<Variant>> = { ...built, oak: built.broadleaf }
+
 /** The snags: a broadleaf's (for the broad-leaved kinds) and a conifer's (for the conifers and pines). */
 export const SNAGS = {
-  broadleaf: snagOf([
-    [0.62, 0.45, 0.4],
-    [0.74, 0.35, 2.6],
-    [0.84, 0.25, 4.4],
-  ]),
-  conifer: snagOf([
-    [0.55, 0.2, 1],
-    [0.7, 0.18, 3.2],
-    [0.82, 0.15, 5.1],
-  ]),
+  broadleaf: onGpu(() =>
+    snagOf([
+      [0.62, 0.45, 0.4],
+      [0.74, 0.35, 2.6],
+      [0.84, 0.25, 4.4],
+    ]),
+  ),
+  conifer: onGpu(() =>
+    snagOf([
+      [0.55, 0.2, 1],
+      [0.7, 0.18, 3.2],
+      [0.82, 0.15, 5.1],
+    ]),
+  ),
 } as const
+
+/**
+ * Gives every model built so far back the arrays it dropped on upload, built afresh, for a restored
+ * WebGL context to upload again (three reads them on its first frame after `webglcontextrestored`).
+ */
+export const restoreTreeModels = (): void => {
+  for (const [model, make] of BUILT) {
+    const fresh = make()
+    for (const [name, attribute] of Object.entries(model.attributes))
+      if (attribute instanceof BufferAttribute) attribute.array = fresh.getAttribute(name).array
+  }
+}
+
+/**
+ * The age classes' shares of the trees, over each kind's variants of that age: young trees
+ * (saplings and poles), grown and old ones. Design values.
+ */
+const AGES: Record<Age, number> = { young: 0.2, grown: 0.6, old: 0.2 }
+
+const CUMULATIVE_SHARES = {} as Record<TreeKind, ReadonlyArray<number>>
+for (const kind of Object.keys(VARIANTS) as Array<TreeKind>) {
+  const variants = VARIANTS[kind]
+  let at = 0
+  CUMULATIVE_SHARES[kind] = variants.map(
+    (v) => (at += AGES[v.age] / variants.filter(({ age }) => age === v.age).length),
+  )
+}
+
+/** The variant of `kind` that draw `u` in [0, 1) picks: an age by `AGES`, then one of that age's variants evenly. */
+export const variantOf = (kind: TreeKind, u: number): Variant => {
+  const shares = CUMULATIVE_SHARES[kind]
+  let k = 0
+  while (k < shares.length - 1 && u >= shares[k]!) k++
+  return VARIANTS[kind][k]!
+}

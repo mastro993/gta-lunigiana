@@ -1366,7 +1366,11 @@ to 0.25% shorter than its x, and the tree's shader and its shadow's cut the mode
 (`TRUNK_GLSL` in `src/render/sky/surface.ts`). Left whole, a tall tree's trunk ran up to 90 m into
 the ground, and the see-through cut's hole under a hill showed it as a pole. A snag is its height tall and
 its crown's radius wide. No tree's whole shape is stretched to its height, as #145's stopgap drew a
-tall wood's narrow tree as a spindle. A 192 m apron of extra chunks continues
+tall wood's narrow tree as a spindle. The models live on the GPU: each look's model is
+built when a chunk first draws it (a session draws one season's looks) and shared by every chunk,
+its arrays leave the heap once three has uploaded it (0.4 MB for every model), it keeps the
+bounding sphere its instances' culling reads, and `restoreTreeModels` builds the arrays afresh for
+a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear
@@ -1448,7 +1452,9 @@ build reads is in memory.
   mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as `Float64Array` quadruples of x,
   y, size and seed. A chunk's build works out each tree's site (`siteAt`: an olive by its id, else
   its land cover, and its height and aspect on its tile's 20 m squares, each square's corners read
-  once a build, and its banks, indexed once per place in 64 m cells; a mirror is its tree's site).
+  once a build, and its banks, indexed once per place in 64 m cells: the place's own stream and
+  ring points, referenced, and each cell's segments packed in typed arrays; a mirror is its tree's
+  site).
   Bucketing by kind at the tile near doubled
   `tileProvided`, so the kinds wait for the chunk's build, which the stream budgets (4 ms a frame).
   A chunk merges its tiles' buckets in seed order, so its instances come in the whole-map buckets'

@@ -57,6 +57,7 @@ import { SeeThrough } from "./render/sightline.ts"
 import { SkyHost } from "./render/sky/host.ts"
 import { standIns } from "./render/stand-ins.ts"
 import { type Swing, swingView } from "./render/swing.ts"
+import { restoreTreeModels } from "./render/tree-models.ts"
 import { World } from "./render/world.ts"
 import { clearSpot } from "./sim/body.ts"
 import {
@@ -105,6 +106,9 @@ const renderer = new WebGLRenderer({
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = BasicShadowMap
 renderer.info.autoReset = false // three renders per frame (scene, post, present): reset once per frame instead
+// A restored context uploads every geometry again, after three re-creates its state: the tree models
+// dropped their arrays on their first upload and get them back for it.
+canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 
 const scene = new Scene()
 // The sun (the moon at night) on its real arc, fixed in the sky, the sky light, the weather and the night lights: every light
