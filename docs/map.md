@@ -6205,7 +6205,8 @@ each fill source read from the nearest cell of a tile file (none where no file h
 fill columns while a play-area cell has no terrain, each proven red; `ortho.test.ts` and
 `ortho-wms.test.ts` the pixel mapping, tiles, licences (an unlisted sibling flight is look only)
 and an error answer for capabilities; `playtest-cli.test.ts` the spots and the command line (shots,
-perf and drive with their defaults and flags); `playtest.test.ts` the spot script;
+frames, perf and drive with their defaults and flags); `playtest-frames.test.ts` the frames' page
+script compiling, its report and its PNGs; `playtest.test.ts` the spot script;
 `playtest-drive.test.ts` the frame stats, the road chained through shared ends from the free end
 nearest the start and at a fork toward the goal, the page's drive script (run in a `vm` against a
 fake `gta`) and its report (the SP59 itself is `playtest-drive.map-test.ts`'s, above, as it reads

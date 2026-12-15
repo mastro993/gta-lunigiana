@@ -8,7 +8,7 @@ import { initialWeather, setWeather } from "../../../sim/sky/weather.ts"
 import { linear } from "../../geometry.ts"
 import { yOf } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
-import { type Atmosphere, atmosphere, makePost, POST_GLSL, writePost } from "../post.ts"
+import { type Atmosphere, atmosphere, LIMIT_GLSL, makePost, POST_GLSL, writePost } from "../post.ts"
 
 /** A number the GLSL holds, by the pattern around it. */
 const read = (pattern: RegExp, group = 1): number => {
@@ -59,8 +59,8 @@ const fogVeil = (() => {
 })()
 
 /**
- * What reaches the canvas from texel colour `c` (linear, after the fog): the shader's exposure, grades and limit, their
- * constants read out of the GLSL, then the canvas's own clamp of each channel to 1.
+ * What reaches the canvas from texel colour `c` (linear, after the fog): the post pass's exposure and grades and the
+ * present pass's limit, their constants read out of the GLSL, then the canvas's own clamp of each channel to 1.
  */
 const onScreen = (() => {
   const smooth = (a: number, b: number, x: number) => {
@@ -69,12 +69,12 @@ const onScreen = (() => {
   }
   const grey = /c = mix\(c, vec3\(l\), uGrey \* \(1\.0 - smoothstep\(([\d.]+), ([\d.]+), l\)\)\);/
   const night =
-    /(?:c =|return) mix\(c, l \* vec3\(([\d.]+), ([\d.]+), ([\d.]+)\), ([\d.]+) \* uNight \* \(1\.0 - smoothstep\(([\d.]+), ([\d.]+), l\)\)\);/
+    /c = mix\(c, l \* vec3\(([\d.]+), ([\d.]+), ([\d.]+)\), ([\d.]+) \* uNight \* \(1\.0 - smoothstep\(([\d.]+), ([\d.]+), l\)\)\);/
   const g = [read(grey), read(grey, 2)],
     tint = [read(night), read(night, 2), read(night, 3)],
     n = [read(night, 4), read(night, 5), read(night, 6)]
   assert.ok(POST_GLSL.includes("c *= uExposure;"))
-  const limited = POST_GLSL.includes("return c / max(1.0, max(c.r, max(c.g, c.b)));")
+  const limited = LIMIT_GLSL.includes("return c / max(1.0, max(c.r, max(c.g, c.b)));")
   return (
     c: readonly number[],
     view: { readonly exposure: number; readonly night: number; readonly grey: number },

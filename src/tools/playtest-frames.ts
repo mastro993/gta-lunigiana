@@ -1,0 +1,178 @@
+// The playtest bot's frames mode, apart from its CDP plumbing: the page script that draws the paused
+// scene with a base's pixel view and with the page's own, compares the two frames byte for byte and
+// times each, and the report it makes. Both views draw the same scene in the same page, so the sim,
+// the clock and the streaming cannot differ between them. The base is a `src` tree the dev server
+// serves: the page's own files linked, bar those the branch changed, as the base commit has them
+// (`node src/tools/playtest-frames.ts [<commit>]` writes it to .research/base/src). Vite resolves a
+// link to the file it points at, so the base's pixel view shares every module it did not change
+// (the map, the sim) with the page. src/tools/playtest.ts runs it.
+import { execFileSync } from "node:child_process"
+import { mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
+
+import { quantile } from "./playtest-drive.ts"
+
+/** Two frames compared: the pixels whose RGBA differ, and the most any channel differs (of 255). */
+export interface Difference {
+  readonly differ: number
+  readonly most: number
+}
+
+/** What `compareScript` resolves to. */
+export interface Frames {
+  readonly width: number
+  readonly height: number
+  /** The base's frame against the base's frame drawn again: the self-check, which must be 0. */
+  readonly itself: Difference
+  /** The base's frame against the page's. */
+  readonly branch: Difference
+  /** "timer": EXT_disjoint_timer_query_webgl2, the GPU's own time; "sync": the wall time of a draw and a read back, no vsync. */
+  readonly clock: "timer" | "sync"
+  /** Ms per frame, one per round: the base's, and the page's in the same round. */
+  readonly baseMs: ReadonlyArray<number>
+  readonly branchMs: ReadonlyArray<number>
+  /** The two frames as PNG data URLs. */
+  readonly basePng: string
+  readonly branchPng: string
+}
+
+/**
+ * The page script (a dev build's `gta`, the game paused so nothing else draws) that imports the
+ * base's `PixelView` from `<base>/render/pipeline.ts`, sets it as the page's view stands (the size,
+ * the focus, the yaw, the zoom and the post pass's cells), then draws the scene with it twice and
+ * with the page's view once, each read back in the task that drew it, and times `rounds` rounds of
+ * `perRound` frames of each, alternating. It resolves to `Frames`.
+ */
+export const compareScript = (base: string, rounds = 5, perRound = 30): string => `(async () => {
+  const { PixelView } = await import(${JSON.stringify(`${base}/render/pipeline.ts`)})
+  const { renderer, view, scene } = gta, gl = renderer.getContext(), canvas = renderer.domElement
+  const other = new PixelView(renderer)
+  other.resize(document.body.clientWidth, document.body.clientHeight, devicePixelRatio)
+  other.yaw = view.yaw
+  other.texelsPerMetre = view.texelsPerMetre
+  other.focus.copy(view.focus)
+  for (const [key, cell] of Object.entries(view.post)) {
+    const to = other.post[key]
+    if (to === undefined) continue
+    if (typeof cell.value === "object") to.value.copy(cell.value)
+    else to.value = cell.value
+  }
+  const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight
+  const draw = (v) => {
+    v.render(scene)
+    const px = new Uint8Array(w * h * 4)
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    return px
+  }
+  const compare = (a, b) => {
+    let differ = 0, most = 0
+    for (let i = 0; i < a.length; i += 4) {
+      const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]), Math.abs(a[i + 3] - b[i + 3]))
+      if (d > 0) { differ++; most = Math.max(most, d) }
+    }
+    return { differ, most }
+  }
+  const first = draw(other)
+  const itself = compare(first, draw(other))
+  const branch = compare(first, draw(view))
+  const png = (v) => { v.render(scene); return canvas.toDataURL("image/png") }
+  const basePng = png(other), branchPng = png(view)
+  const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2"), one = new Uint8Array(4)
+  const time = async (v) => {
+    if (timer === null) {
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one)
+      const start = performance.now()
+      for (let k = 0; k < ${perRound}; k++) { v.render(scene); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one) }
+      return (performance.now() - start) / ${perRound}
+    }
+    const queries = []
+    for (let k = 0; k < ${perRound}; k++) {
+      const q = gl.createQuery()
+      gl.beginQuery(timer.TIME_ELAPSED_EXT, q)
+      v.render(scene)
+      gl.endQuery(timer.TIME_ELAPSED_EXT)
+      queries.push(q)
+    }
+    while (!gl.getQueryParameter(queries.at(-1), gl.QUERY_RESULT_AVAILABLE)) await new Promise((go) => setTimeout(go, 5))
+    const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT)
+    const ns = queries.map((q) => gl.getQueryParameter(q, gl.QUERY_RESULT))
+    for (const q of queries) gl.deleteQuery(q)
+    return disjoint ? NaN : ns.reduce((a, b) => a + b, 0) / ns.length / 1e6
+  }
+  const baseMs = [], branchMs = []
+  for (let r = 0; r < ${rounds}; r++) { baseMs.push(await time(other)); branchMs.push(await time(view)) }
+  // The page's frame last: the canvas shows it while the game stays paused.
+  view.render(scene)
+  return { width: w, height: h, itself, branch, clock: timer === null ? "sync" : "timer", baseMs, branchMs, basePng, branchPng }
+})()`
+
+/** A spot's line in the report: the comparisons, the share of pixels that differ, and the median ms per frame of each view (null: every round was disjoint). */
+export const framesReport = (
+  name: string,
+  frames: Frames,
+): {
+  readonly name: string
+  readonly itself: Difference
+  readonly branch: Difference & { readonly share: number }
+  readonly clock: Frames["clock"]
+  readonly baseMs: number | null
+  readonly branchMs: number | null
+} => {
+  const ms = (values: ReadonlyArray<number>) => {
+    const timed = values.filter(Number.isFinite)
+    return timed.length === 0 ? null : Math.round(quantile(timed, 0.5) * 1000) / 1000
+  }
+  return {
+    name,
+    itself: frames.itself,
+    branch: { ...frames.branch, share: frames.branch.differ / (frames.width * frames.height) },
+    clock: frames.clock,
+    baseMs: ms(frames.baseMs),
+    branchMs: ms(frames.branchMs),
+  }
+}
+
+/** The PNG bytes of a `data:image/png;base64,…` URL. */
+export const pngOf = (dataUrl: string): Buffer => {
+  const prefix = "data:image/png;base64,"
+  if (!dataUrl.startsWith(prefix)) throw new Error("the page's frame is not a PNG data URL")
+  return Buffer.from(dataUrl.slice(prefix.length), "base64")
+}
+
+/**
+ * Writes the base `src` tree for `commit` (the merge-base with origin/main) under `out`: every file
+ * of `src` as a link to it, then each file that differs from `commit` (committed or not) as `commit`
+ * has it, or gone where `commit` has none. Returns the files swapped.
+ */
+const writeBase = (commit: string, out: string): ReadonlyArray<string> => {
+  const git = (...args: Array<string>) => execFileSync("git", args, { encoding: "utf8" })
+  rmSync(out, { recursive: true, force: true })
+  for (const file of readdirSync("src", { recursive: true, withFileTypes: true })) {
+    if (!file.isFile()) continue
+    const from = resolve(file.parentPath, file.name),
+      to = join(out, file.parentPath, file.name)
+    mkdirSync(dirname(to), { recursive: true })
+    symlinkSync(from, to)
+  }
+  const changed = git("diff", "--no-renames", "--name-only", commit, "--", "src")
+    .split("\n")
+    .filter(Boolean)
+  for (const path of changed) {
+    const to = join(out, path)
+    rmSync(to, { force: true })
+    const kept = git("ls-tree", "--name-only", commit, "--", path).trim() !== ""
+    if (!kept) continue
+    mkdirSync(dirname(to), { recursive: true })
+    writeFileSync(to, execFileSync("git", ["show", `${commit}:${path}`]))
+  }
+  return changed
+}
+
+if (import.meta.main) {
+  const commit =
+    process.argv[2] ??
+    execFileSync("git", ["merge-base", "HEAD", "origin/main"], { encoding: "utf8" }).trim()
+  const swapped = writeBase(commit, ".research/base")
+  console.log(`.research/base/src: ${commit.slice(0, 8)}, ${swapped.length} files as it has them`)
+  for (const path of swapped) console.log(`  ${path}`)
+}

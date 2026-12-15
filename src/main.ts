@@ -104,7 +104,7 @@ const renderer = new WebGLRenderer({
 })
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = BasicShadowMap
-renderer.info.autoReset = false // two renders per frame (scene + blit): reset once per frame instead
+renderer.info.autoReset = false // three renders per frame (scene, post, present): reset once per frame instead
 
 const scene = new Scene()
 // The sun (the moon at night) on its real arc, fixed in the sky, the sky light, the weather and the night lights: every light

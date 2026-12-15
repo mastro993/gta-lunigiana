@@ -243,9 +243,10 @@ relation that lacks a member way or one of its nodes.
   record (`10k88`, `2k06`, `5k12`) are look only, never traced, and so is any layer the table does
   not list (only band variants such as `.nir` or `.grey.rt` take their flight's row); the tool warns
   and marks the image.
-- **`pnpm playtest shots|perf|drive`** (`playtest.ts`, its command line in `playtest-cli.ts`, its
-  CDP client in `cdp.ts`, the drive's route, page script and report in `playtest-drive.ts`, the
-  start-up budgets in `playtest-perf.ts`; `pnpm perf` runs its `perf`) drives a headless Chrome
+- **`pnpm playtest shots|frames|perf|drive`** (`playtest.ts`, its command line in `playtest-cli.ts`,
+  its CDP client in `cdp.ts`, the drive's route, page script and report in `playtest-drive.ts`, the
+  frames' page script, report and base tree in `playtest-frames.ts`, the start-up budgets in
+  `playtest-perf.ts`; `pnpm perf` runs its `perf`) drives a headless Chrome
   already running ([docs/standards/playtest.md](standards/playtest.md)) in a tab of its own: `shots
   <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map]` pins the view on each spot (dev builds only:
   it needs `window.gta`) and writes a PNG each, `map` the full map; `perf <url>` loads the page on a
@@ -264,7 +265,11 @@ relation that lacks a member way or one of its nodes.
   its snow line and its woods' leaves are that day's
   ([weather.md](weather.md#the-seasons-snow-line)), and on a dev build stops the clock at noon under
   a clear sky, settled; `--time HH:MM` (both) stops it at that Rome time instead, with or without
-  `--date` (a working day's 08:00, for the traffic). `shots` pins each spot twice: first on the
+  `--date` (a working day's 08:00, for the traffic), and `shots --weather <regime>` holds that
+  weather, settled, instead of the clear sky. `frames <url> <outdir> <base src path> <spots>`
+  ([docs/standards/playtest.md](standards/playtest.md)) holds the clock (noon unless `--time`) and
+  the weather (`--weather`), pauses the game at each spot, and compares the frame a base commit's
+  pixel view draws with the page's, byte for byte, timing each (`--size WxH` for the page). `shots` pins each spot twice: first on the
   coarse grid's height where its tile is not in memory (`gta.heightAt` falls back to it), then, 2 s
   later, once the view's tiles have streamed in, on the exact ground. A dev build's heap reads about
   30 MB over a production build's, so a heap check standing in a town runs on a production build

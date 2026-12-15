@@ -2,7 +2,8 @@
 // port (start it as docs/standards/playtest.md step 2 says), each run in a new tab of its own,
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
-// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM]
+// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime]
+//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH]
 //      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
@@ -12,7 +13,17 @@
 //   <outdir>/<name>.png. `map` opens the full map (M) with the HUD shown and writes map.png. With
 //   --date the game starts on that day (the page's clock is moved there before it loads), so its
 //   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky;
-//   --time stands it at that Rome time instead (with or without --date).
+//   --time stands it at that Rome time instead (with or without --date); --weather holds that regime,
+//   settled, instead of the clear sky.
+// - frames needs a dev build that serves a base's `src` tree too (at <base src path>, src/tools/playtest-frames.ts).
+//   With the clock held (noon unless --time) and the weather too (clear unless --weather), for each
+//   spot it pins the view as shots does, pauses the game behind the settings, draws the scene with
+//   the base's pixel view and with the page's, writes <outdir>/<name>-base.png and <name>.png, and
+//   times each. It reports, as one JSON line, per spot the base against itself (the self-check: 0
+//   pixels differ, else exit 1), the base against the page (the pixels that differ, their share and the
+//   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer where the
+//   browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
+//   size (1280×720) at a device pixel ratio of 1.
 // - perf works on dev and production builds (`pnpm build && pnpm preview`). It loads the page on a
 //   cold cache as a phone (or with --desktop as a desktop: the profiles in playtest-perf.ts) and
 //   reports, as one JSON line, the first frame (s from navigation start to the card's "Press any
@@ -54,6 +65,7 @@ import {
   type Frame,
   lengthOf,
 } from "./playtest-drive.ts"
+import { compareScript, framesReport, type Frames, pngOf } from "./playtest-frames.ts"
 import {
   BYTES_BEFORE_FIRST_FRAME,
   type Emulation,
@@ -86,9 +98,9 @@ export const startOnScript = (date: Day): string => `(() => {
   }
 })()`
 
-/** The page script that stops the game's clock at Rome's `second` of the day under a clear sky, settled (a dev build's sky store, `gta.sky`; a production build's clock runs on). */
-const holdScript = (second: number): string =>
-  `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(${second}), gta.sky.force("clear"), gta.sky.settle())`
+/** The page script that stops the game's clock at Rome's `second` of the day under `weather` (clear), settled (a dev build's sky store, `gta.sky`; a production build's clock runs on). */
+const holdScript = (second: number, weather = "clear"): string =>
+  `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(${second}), gta.sky.force(${JSON.stringify(weather)}), gta.sky.settle())`
 /** The second of the day `command` holds the clock at: its --time, else noon with a --date; undefined: the clock runs. */
 const heldAt = (command: { readonly date?: Day; readonly time?: number }): number | undefined =>
   command.time ?? (command.date === undefined ? undefined : 12 * 3600)
@@ -256,6 +268,23 @@ const shoot = async (tab: Tab, path: string): Promise<void> => {
   console.log("shot", path)
 }
 
+/**
+ * Pins the view on `spot` and waits `waitS` s for the world to stream; returns the ground's elevation there. A spot off the tiles
+ * in memory gets the coarse grid's height first; the view's tiles then stream in, and the second pin stands the focus on the
+ * exact ground.
+ */
+const pin = async (
+  tab: Tab,
+  spot: Extract<Spot, { kind: "spot" }>,
+  waitS: number,
+): Promise<number> => {
+  await evaluate<number>(tab, spotScript(spot))
+  await sleep(2000)
+  const elevation = await evaluate<number>(tab, spotScript(spot))
+  await sleep(waitS * 1000)
+  return elevation
+}
+
 const shots = async (
   tab: Tab,
   command: Extract<Command, { command: "shots" }>,
@@ -271,7 +300,7 @@ const shots = async (
   const held = heldAt(command)
   if (held !== undefined) {
     // After the card: its going sets the clock running. The game takes the requests on its next steps.
-    await evaluate(tab, holdScript(held))
+    await evaluate(tab, holdScript(held, command.weather))
     await sleep(1000)
   }
   mkdirSync(command.outdir, { recursive: true })
@@ -284,16 +313,51 @@ const shots = async (
       await press(tab, "m", "KeyM", 77)
       continue
     }
-    // A spot off the tiles in memory gets the coarse grid's height first; the view's tiles then stream in, and the second pin
-    // stands the focus on the exact ground.
-    await evaluate<number>(tab, spotScript(spot))
-    await sleep(2000)
-    const elevation = await evaluate<number>(tab, spotScript(spot))
+    const elevation = await pin(tab, spot, command.waitS)
     console.log(`${spot.name}: ${spot.x}, ${spot.y}, ground at ${elevation.toFixed(1)} m`)
-    await sleep(command.waitS * 1000)
     await shoot(tab, join(command.outdir, `${spot.name}.png`))
   }
   return undefined
+}
+
+const compareFrames = async (
+  tab: Tab,
+  command: Extract<Command, { command: "frames" }>,
+): Promise<Report> => {
+  const size = command.size ?? { width: METRICS.width, height: METRICS.height }
+  await load(
+    tab,
+    command.url,
+    command.date === undefined ? undefined : startOnScript(command.date),
+    { ...size, deviceScaleFactor: 1, mobile: false },
+  )
+  await needDevBuild(tab, "frames", ["heightAt"])
+  await dismissTitle(tab)
+  await evaluate(tab, holdScript(command.time ?? 12 * 3600, command.weather))
+  await sleep(1000)
+  mkdirSync(command.outdir, { recursive: true })
+  const spots = []
+  for (const spot of command.spots) {
+    await pin(tab, spot, command.waitS)
+    // Behind the settings the game is paused: nothing else draws, and the actors stand still.
+    await press(tab, "Escape", "Escape", 27)
+    await sleep(500)
+    const drawn = await evaluate<Frames>(tab, compareScript(command.base), 300_000)
+    writeFileSync(join(command.outdir, `${spot.name}-base.png`), pngOf(drawn.basePng))
+    writeFileSync(join(command.outdir, `${spot.name}.png`), pngOf(drawn.branchPng))
+    await press(tab, "Escape", "Escape", 27)
+    spots.push(framesReport(spot.name, drawn))
+    console.error(`${spot.name}: ${drawn.width}×${drawn.height}`)
+  }
+  // A base that differs from itself measures nothing: the report still prints, and the run fails.
+  for (const spot of spots.filter((spot) => spot.itself.differ > 0)) {
+    console.error(`${spot.name}: the base differs from itself, so the comparison means nothing`)
+    process.exitCode = 1
+  }
+  return {
+    line: JSON.stringify({ url: command.url, base: command.base, ...size, spots }),
+    over: [],
+  }
 }
 
 /** Slows the tab's CPU and network as `emulation` says, with touch on a mobile screen, and turns its cache off: every load is a first visit. */
@@ -479,9 +543,11 @@ const run = async (command: Command): Promise<void> => {
     const work =
       command.command === "shots"
         ? shots(tab, command)
-        : command.command === "perf"
-          ? perf(tab, command)
-          : drive(tab, command)
+        : command.command === "frames"
+          ? compareFrames(tab, command)
+          : command.command === "perf"
+            ? perf(tab, command)
+            : drive(tab, command)
     // Whichever loses the race fails later (the work once the tab is closed, a halt after the work): nothing is left to hear it.
     for (const late of [stop, work]) late.catch(() => undefined)
     const report = await Promise.race([work, stop])
