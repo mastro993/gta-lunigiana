@@ -17,12 +17,18 @@ test("each preset's Shadows follows the spec's column: Low off, Medium and High 
   )
 })
 
-test("a set of switches names the chosen preset while it matches, else the first it matches, and a mix none", () => {
+test("a set of switches names the first preferred preset it matches, else the cheapest it matches, and a mix none", () => {
   assert.equal(presetOf({ shadows: "off" }), "low")
   assert.equal(presetOf({ shadows: "normal" }), "medium")
   assert.equal(presetOf({ shadows: "sharp" }), "ultra")
   assert.equal(presetOf({ shadows: "soft" as ShadowLevel }), undefined)
-  assert.equal(presetOf({ shadows: "normal" }, "high"), "high", "the chosen one while it matches")
+  assert.equal(
+    presetOf({ shadows: "normal" }, "high"),
+    "high",
+    "the preferred one while it matches",
+  )
+  assert.equal(presetOf({ shadows: "normal" }, "ultra", "high"), "high", "the next preferred")
+  assert.equal(presetOf({ shadows: "normal" }, undefined, "high"), "high", "a Custom choice")
   assert.equal(presetOf({ shadows: "off" }, "high"), "low")
 })
 

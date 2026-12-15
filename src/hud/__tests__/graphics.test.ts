@@ -56,16 +56,23 @@ test("Medium and High share their switches today, and each keeps its own name ac
 })
 
 // Every Shadows level is some preset's, so Custom (no preset checked, the switches stored) waits for a second switch (slice 3).
-test("a switch set by hand names the preset still chosen while its switches match, else the cheapest that matches, and stores that name", () => {
-  const { store, applied, stored } = fakes(null, "ultra")
+test("a switch set by hand names the preset still chosen while its switches match, else the device's, else the cheapest that matches, and stores that name", () => {
+  // Ultra lowered to Normal shadows: High on a computer, Medium on a phone.
+  for (const device of ["high", "medium"] as const) {
+    const { store, applied, stored } = fakes(null, device)
+    store.choose("ultra")
+    store.change("shadows", "normal")
+    assert.deepEqual(applied.at(-1), { shadows: "normal" })
+    assert.deepEqual([store.preset(), stored()], [device, JSON.stringify(device)])
+  }
+  const { store } = fakes(null, "ultra")
   store.change("shadows", "normal")
-  assert.deepEqual(applied.at(-1), { shadows: "normal" })
-  assert.deepEqual([store.preset(), stored()], ["medium", JSON.stringify("medium")])
+  assert.equal(store.preset(), "medium", "no preferred preset matches: the cheapest")
   store.change("shadows", "off")
   assert.equal(store.preset(), "low")
-  store.choose("high")
+  store.choose("medium")
   store.change("shadows", "normal")
-  assert.equal(store.preset(), "high", "a change that keeps the switches keeps the preset")
+  assert.equal(store.preset(), "medium", "a change that keeps the switches keeps the preset")
 })
 
 test("a stored choice is untrusted: what the store cannot read falls back to the device's preset, switch by switch", () => {

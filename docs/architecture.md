@@ -2798,8 +2798,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics choice and applies it
   (`applyGraphics`: the sky host's Shadows level, the blob shadows) at once and on every change.
   It keeps it in `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches
-  match it (Medium and High set the same switches today, so the name the player picked is kept),
-  else the switches. A first launch starts at Medium in mobile mode (a coarse pointer) and High
+  match it, else the switches. Medium and High set the same switches today, so the name the player
+  picked is kept, and a switch set by hand names the preset still chosen, else the device's, else
+  the cheapest that matches (Ultra with Shadows Normal is High on a computer, Medium on a phone). A first launch starts at Medium in mobile mode (a coarse pointer) and High
   elsewhere; a stored choice it cannot read (an unknown preset, a missing or unknown switch, a
   value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
   storage the choice lasts until a reload. It is host state, never in a save.

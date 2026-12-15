@@ -29,11 +29,11 @@ interface Choice {
   readonly switches: GraphicsSwitches
 }
 
-/** `switches` with the preset they match, `chosen` first (`presetOf`). */
-const named = (switches: GraphicsSwitches, chosen?: GraphicsPresetId): Choice => ({
-  preset: presetOf(switches, chosen),
-  switches,
-})
+/** `switches` with the preset they match, the first of `preferred` first (`presetOf`). */
+const named = (
+  switches: GraphicsSwitches,
+  ...preferred: ReadonlyArray<GraphicsPresetId | undefined>
+): Choice => ({ preset: presetOf(switches, ...preferred), switches })
 
 /** The choice in stored `text`, which is untrusted: a known preset's name is that preset; an object's switches each fall back to `device`'s when unknown or of the wrong kind; anything else is `device`. */
 const parse = (text: string | null, device: GraphicsPresetId): Choice => {
@@ -94,9 +94,9 @@ export const makeGraphicsStore = ({ device, storage, apply }: GraphicsHost) => {
     /** Sets every switch to `preset`'s. */
     choose: (preset: GraphicsPresetId): void =>
       put({ preset, switches: GRAPHICS_PRESETS[preset].switches }),
-    /** Sets switch `key` to `level`. */
+    /** Sets switch `key` to `level`, named by the preset still chosen, else the device's, else the cheapest that matches. */
     change: <K extends GraphicsKey>(key: K, level: GraphicsSwitches[K]): void =>
-      put(named({ ...choice.switches, [key]: level }, choice.preset)),
+      put(named({ ...choice.switches, [key]: level }, choice.preset, device)),
     /** Calls `listener` after every change, so an open Settings shows it. */
     subscribe: (listener: () => void): void => void listeners.push(listener),
   }

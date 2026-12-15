@@ -98,14 +98,17 @@ export const SHADOWS_ROW: GraphicsSwitchRow<ShadowLevel> = {
 const same = (a: GraphicsSwitches, b: GraphicsSwitches): boolean =>
   GRAPHICS_KEYS.every((key) => a[key] === b[key])
 
-/** The preset `switches` match: `chosen` while they match it (Medium and High may set them alike), else the first, cheapest first; undefined for a mix set by hand. */
+/**
+ * The preset `switches` match: the first of `preferred` they match (Medium and High may set them
+ * alike), else the cheapest; undefined for a mix set by hand.
+ */
 export const presetOf = (
   switches: GraphicsSwitches,
-  chosen?: GraphicsPresetId,
+  ...preferred: ReadonlyArray<GraphicsPresetId | undefined>
 ): GraphicsPresetId | undefined =>
-  chosen !== undefined && same(GRAPHICS_PRESETS[chosen].switches, switches)
-    ? chosen
-    : GRAPHICS_PRESET_IDS.find((id) => same(GRAPHICS_PRESETS[id].switches, switches))
+  [...preferred, ...GRAPHICS_PRESET_IDS].find(
+    (id) => id !== undefined && same(GRAPHICS_PRESETS[id].switches, switches),
+  )
 
 /** The parts a set of switches reaches: the sky host's shadow decision and the blob shadows. */
 export interface GraphicsParts {
