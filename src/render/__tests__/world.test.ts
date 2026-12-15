@@ -129,7 +129,7 @@ test("world streaming: a quarter turn of the view builds what the turned view sh
   for (const key of turned) assert.ok(world.loaded.has(key), `chunk ${key} built`)
 })
 
-test("world streaming: small moves keep chunks (hysteresis), leaving frees their geometry but not the shared tree shapes", () => {
+test("world streaming: small moves keep chunks (hysteresis), leaving frees their geometry but not the shared tree models", () => {
   const parent = new Group(),
     world = new World(parent)
   const { x, y } = MAP.spawns.player

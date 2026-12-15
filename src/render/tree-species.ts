@@ -229,10 +229,11 @@ const EVERYWHERE: Region = [-Infinity, -Infinity, Infinity, Infinity]
  * water's half-width, or its gravel bed's, from its centreline), or of a river polygon's edge, or
  * inside one. The points asked lie in `within` (anywhere when not given), and the index holds only
  * what reaches it, as `waterIndex` does: a tile holds whole the Magra and its tributaries 34 km to
- * the sea, whose bounding box alone would cost 0.3 MB a place. The segments of both are kept by the
- * cells within `reach` of them (64 m cells), the rings' also by the rows of cells they cross, for the
- * parity test: a ring's segment east of the point counts whatever its x, so every one that spans a
- * row of `within` is kept. Asking allocates nothing.
+ * the sea, whose bounding box alone would size a place's cell grid in the tens of thousands of
+ * cells. The segments of both are kept by the cells within `reach` of them (64 m cells), the rings'
+ * also by the rows of cells they cross, for the parity test: a ring's segment east of the point
+ * counts whatever its x, so every one that spans a row of `within` is kept. Asking allocates
+ * nothing.
  */
 export const bankIndex = (
   water: ReadonlyArray<Water>,

@@ -218,11 +218,12 @@ test("siteAt: on a bank a tree of the woods is a poplar or a willow at RIPARIAN'
     const M = 4000
     let riparian = 0
     for (let n = 0; n < M; n++) {
-      const { kind } = siteAt(...at, 3 * n)
+      // Flat ground at 1,500 m: a wood's trees there are all beeches, which the old rule left alone.
+      const { kind } = siteAt(...at, 3 * n, () => 1500)
       if (kind === "poplar" || kind === "willow") riparian++
     }
     const { share } = wood ? RIPARIAN.wood : RIPARIAN.open
-    assert.ok(Math.abs(riparian / M - share) < 0.02, `wood ${wood}: ${riparian / M}`)
+    assert.ok(Math.abs(riparian / M - share) < 0.015, `wood ${wood}: ${riparian / M}`)
   }
 })
 

@@ -268,7 +268,7 @@ test("treeMeshes: a tree stands its height, its crown the canopy's width at its 
             `${what}: trunk down to ${bottom - ground}`,
           )
         }
-  assert.ok(leaned > 300, `${leaned} of 1,280 lean more than about 2.8°`)
+  assert.ok(leaned > 300, `${leaned} of 1,600 lean more than about 2.8°`)
 })
 
 test("treeMeshes: a snag stands its height at most", () => {
