@@ -2541,13 +2541,16 @@ Normal.
 With Shadows Normal, `pnpm playtest frames` is byte-equal to the merge-base at three spots:
 Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45.
 
-`pnpm perf` on the production build held every budget, with the merge-base's build measured in the
-same session:
+`pnpm perf` on the production build held every budget, three runs each, the merge-base's build
+taking turns with it in one Chrome:
 
-| Profile | First frame | p95 frame | Heap (merge-base) | Downloaded (merge-base) |
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
 |---|---|---|---|---|
-| Desktop at High | 0.61 s | 16.7 ms | 148 MB (147) | 4.853 MB (4.851) |
-| Phone at Medium | 5.69–5.74 s | 16.8 ms | 150 MB (150) | 4.853 MB (4.851) |
+| Desktop at High | 0.60–0.62 s (0.59–0.64) | 16.7–16.8 ms (16.7–16.8) | 143–144 MB (143–145) | 4.880 MB (4.878) |
+| Phone at Medium | 5.62–5.72 s (5.61–5.63) | 16.8 ms (16.8) | 145–146 MB (146) | 4.880 MB (4.878) |
+
+The very first desktop run after the two builds took 1.29 s to its first frame. A fresh Chrome
+with either build first did not repeat it.
 
 ## Audio
 
