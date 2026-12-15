@@ -185,6 +185,8 @@ test("the release notes credit every source as the README does, with its licence
     "Contiene dati di Regione Liguria – Geoportale (DB Geotopografico NC5, DTM ed. 2023, Uso del Suolo ed. 2025, Spiagge, P.T.A.M.C. - C01 Batimetrie), CC BY 4.0",
     "the Spiagge (2022) and the P.T.A.M.C. - C01 Batimetrie's isobaths (2023)",
     "DB Geotopografico National Core sc.1:5000 (NC5) - III Edizione 3D",
+    "the LiDAR surveys' surface models of 2010–12",
+    "Meta and World Resources Institude (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. Accessed 13 December 2026.",
     "The files are changed from their sources",
   ]) {
     assert.ok(NOTES.includes(text), text)

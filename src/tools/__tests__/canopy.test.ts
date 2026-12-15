@@ -6,7 +6,7 @@ import { test } from "node:test"
 import { deflateSync } from "node:zlib"
 
 import { NO_CANOPY, SIDE, canopyPath, canopyReader, steps } from "../canopy.ts"
-import { lacksPixel, tileCanopy } from "../fetch-canopy.ts"
+import { lackingPixels, tileCanopy } from "../fetch-canopy.ts"
 
 /** Lucido's anchor: tile (0, 0)'s first pixel is the anchor's (1450, 3050). */
 const ANCHOR = { x: -2900, y: -6100 }
@@ -58,12 +58,11 @@ test("the reader joins a block from the tiles' files, none where a tile has no f
   }
 })
 
-/** The terrain at 100 m and a surface model 100 m plus `rise(x, y)`, each 1 m cell's value at its centre (cells on whole metres). */
+/** A height over the ground of `rise(x, y)` on each 1 m cell, its value at its centre (cells on whole metres). */
 const over =
   (rise: (x: number, y: number) => number) =>
   (x: number, y: number): number =>
-    100 + rise(Math.floor(x), Math.floor(y))
-const ground = () => 100
+    rise(Math.floor(x), Math.floor(y))
 
 test("a pixel's canopy is the highest of its four 1 m cells over the terrain, a pit or anything under 1 m none, and no data no canopy", () => {
   // Tile (0, 0)'s first five pixels along its south row: x 0–10, y 0–2.
@@ -77,7 +76,7 @@ test("a pixel's canopy is the highest of its four 1 m cells over the terrain, a 
   }
   const rise = (x: number, y: number) =>
     rises[`${x},${y}`] ?? (x < 2 ? 2 : x < 4 ? 0.5 : x < 6 ? 0.9 : x < 8 ? 3 : Number.NaN)
-  const { cells, added } = tileCanopy(0, 0, [0, 0, 10, 2], undefined, over(rise), ground)
+  const { cells, added } = tileCanopy(0, 0, [0, 0, 10, 2], undefined, over(rise))
   assert.deepEqual(Array.from(cells.subarray(0, 6)), [14, 0, 0, 254, NO_CANOPY, NO_CANOPY])
   assert.equal(added, 4)
   // Nothing else of the tile is touched.
@@ -85,8 +84,13 @@ test("a pixel's canopy is the highest of its four 1 m cells over the terrain, a 
 })
 
 test("a pixel a file holds keeps its height, and a second fetch adds nothing", () => {
-  const surface = over(() => 5)
-  const first = tileCanopy(3, -2, [6000, -4000, 6010, -3990], undefined, surface, ground)
+  const first = tileCanopy(
+    3,
+    -2,
+    [6000, -4000, 6010, -3990],
+    undefined,
+    over(() => 5),
+  )
   assert.equal(first.added, 25)
   const held = first.cells.slice()
   held[0] = 40
@@ -96,7 +100,6 @@ test("a pixel a file holds keeps its height, and a second fetch adds nothing", (
     [6000, -4000, 6010, -3990],
     held,
     over(() => 9),
-    ground,
   )
   assert.equal(again.added, 0)
   assert.deepEqual(again.cells, held)
@@ -107,28 +110,29 @@ test("a pixel a file holds keeps its height, and a second fetch adds nothing", (
     [6000, -4000, 6012, -3990],
     held,
     over(() => 9),
-    ground,
   )
   assert.equal(wider.added, 5)
   assert.equal(wider.cells[5], 18)
   assert.equal(wider.cells[1], 10)
 })
 
-test("a fetch downloads the surface model only for a tile whose file lacks a pixel of its square", () => {
+test("a tile lacks the pixels of its square its file does not hold, a pixel no source measured among them", () => {
   const rect = [6000, -4000, 6010, -3990] as const
-  assert.ok(lacksPixel(3, -2, rect, undefined))
+  const lacks = (r: typeof rect | [number, number, number, number], held?: Uint8Array) =>
+    lackingPixels(3, -2, r, held).reduce((n, g) => n + g, 0)
+  assert.equal(lacks(rect), 25)
   const { cells } = tileCanopy(
     3,
     -2,
     rect,
     undefined,
     over(() => 5),
-    ground,
   )
-  assert.ok(!lacksPixel(3, -2, rect, cells))
+  assert.equal(lacks(rect, cells), 0)
   // A pixel no source measured, or a square grown past the file's pixels, is still lacking.
   const unmeasured = cells.slice()
   unmeasured[SIDE * 4 + 4] = NO_CANOPY
-  assert.ok(lacksPixel(3, -2, rect, unmeasured))
-  assert.ok(lacksPixel(3, -2, [6000, -4000, 6012, -3990], cells))
+  assert.equal(lacks(rect, unmeasured), 1)
+  assert.equal(lackingPixels(3, -2, rect, unmeasured)[SIDE * 4 + 4], 1)
+  assert.equal(lacks([6000, -4000, 6012, -3990], cells), 5)
 })

@@ -4,7 +4,7 @@
 import { setTimeout as sleep } from "node:timers/promises"
 
 /** The only thing the requests say about who asks: the project (no names, no addresses). */
-const HEADERS = { "User-Agent": "gta-lunigiana map build" }
+export const HEADERS = { "User-Agent": "gta-lunigiana map build" }
 
 /**
  * `fetch` with HEADERS, tried up to `tries` times, 2, 4, 8… s apart, on a network error, 429 or a
