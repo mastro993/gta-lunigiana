@@ -35,10 +35,11 @@ Each step meets the rules in [New map part or biome](../../../docs/standards/map
    2. Run `pnpm pick-sheets <part> --write`. Done when the manifest, `data/parts/<part>.json`, lists the part's 2019 CTR sheets in `ctr`.
    3. Before the part's first `fetch-rt`, run `pnpm pick-lidar <part> --lots <lots> --write`, with the lots in the order the part's issue gives. Done when it reports the holes left for the terrain chain.
    4. Write the manifest's other lists by hand, `dtm10`, `ctr2009`, `ctr10k` and `dbt2k`, each by its rule in [Adding a part](../../../docs/map-parts.md#adding-a-part). Done when each list holds what its rule names.
-   5. Check each source's licence against [Data sources and requests](../../../docs/standards/map.md#data-sources-and-requests). Done when each source is accepted, or the user has answered for it.
+   5. Check each source's licence against [Data sources and requests](../../../docs/standards/map.md#data-sources-and-requests). Measure a canopy source new to the canopy's chain with the canopy gate first, as the canopy's steps in [Adding a part](../../../docs/map-parts.md#adding-a-part) say, and ask the user about one that fails it. Done when each source is accepted, or the user has answered for it.
    6. If the part grows the region's box, fetch the earlier parts' grown tiles first, as [grown-box.md](grown-box.md) says. Done when each earlier part's fetches have exited 0, or the box does not grow.
    7. Fetch the part's inputs in the order [Adding a part](../../../docs/map-parts.md#adding-a-part) gives and explains: `pnpm fetch-lig <part>` when its tiles hold Liguria's ground, then `pnpm fetch-osm <part>`, then `pnpm fetch-rt <part>`. Done when each has exited 0.
    8. Run `pnpm coverage <part>`. Done when it writes `.research/<part>/coverage.md`, the PR's table.
+   9. Pin the part's canopy by the canopy's steps in [Adding a part](../../../docs/map-parts.md#adding-a-part): `pnpm pick-canopy <part> --write`, then `pnpm fetch-rt <part> canopy`, then `node --test src/tools/__tests__/canopy.map-test.ts`. Done when that test passes.
 
 4. **Streams.** If the part splits into streams, set them up as [streams.md](streams.md) says. Done when each stream's worktree is ready, or the part runs as one stream.
 

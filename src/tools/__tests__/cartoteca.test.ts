@@ -294,7 +294,7 @@ Per i dati di proprieta' del MATTM la licenza e':<br>
 </html>
 `
 
-test("parseLidarGfi reads each tile's owner, sheet, lot, survey and DTM archive", () => {
+test("parseLidarGfi reads each tile's owner, sheet, lot, survey and DTM and DSM archives", () => {
   assert.deepEqual(parseLidarGfi(GFI), [
     {
       owner: "RT",
@@ -302,6 +302,7 @@ test("parseLidarGfi reads each tile's owner, sheet, lot, survey and DTM archive"
       lot: "004",
       survey: "LUNIGIANA, PROV.PT, PROV.LU, SCARLINO",
       dtm: "23d11_1x1_dtm_004_2010_3003_6608383f82231dd57fa923769433d385",
+      dsm: "23d11_1x1_dsm_004_2010_3003_35276e6d8da32411d27602c15c9f428f",
     },
     {
       owner: "MATTM",
@@ -310,6 +311,7 @@ test("parseLidarGfi reads each tile's owner, sheet, lot, survey and DTM archive"
       survey:
         "MATTM - AREE INTERNE REGIONE TOSCANA, TRA LE QUALI I CORSI DI ACQUA DI MAGGIOR RILIEVO PER UN BUFFER PARI AD 800M",
       dtm: "23d11_1x1_dtm_006_2008_3003_dab1163080967368092fb2277c3a5aed",
+      dsm: "23d11_1x1_dsm_006_2008_3003_e4c5ac7eb95c8aab5c01112b832cbfd4",
     },
   ])
 })
