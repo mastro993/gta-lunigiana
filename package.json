@@ -24,6 +24,7 @@
     "rt-index": "node src/tools/rt-index.ts",
     "pick-sheets": "node src/tools/pick-sheets.ts",
     "pick-lidar": "node src/tools/pick-lidar.ts",
+    "pick-canopy": "node src/tools/pick-canopy.ts",
     "coverage": "node src/tools/coverage.ts",
     "footprint-check": "node src/tools/footprint-check.ts",
     "ortho": "node src/tools/ortho.ts",

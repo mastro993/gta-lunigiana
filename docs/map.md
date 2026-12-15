@@ -950,12 +950,15 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   the tiles' dtm files hold decides where trees stand ([section
   12](#12-trees-spawns-districts-treests-spawnsts-districtsts), [ADR
   0004](adr/0004-trees-from-canopy-height.md)). The 2021 flight covers every Tuscan tile and holds
-  the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile (below);
-  the manifest's `canopy` lists its elements. It holds roofs and anything else that stands, so a
-  tree may stand on a roof no survey maps ([Known data limitations](#known-data-limitations)). Where
-  it does not reach (Liguria's and Emilia-Romagna's ground, and Cesena) no source is read yet: those
-  pixels read the flat canopy (the woods at one height, the olive groves at another) until one
-  passes (issue #146).
+  the woods grown since the LiDAR flew. `fetch-rt` pins it as the canopy, a file a tile (below); the
+  manifest's `canopy` lists its elements. It holds roofs and anything else that stands, so a tree
+  may stand on a roof no survey maps ([Known data limitations](#known-data-limitations)). Where it
+  does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), the canopy's chain
+  reads two more sources, each only for the pixels the sources before it leave: Regione Toscana's
+  LiDAR surface models of 2010–12, and then CHMv2 (the entries below). Neither passes the canopy
+  gate; the user chose both (2026-12-13), since each draws the trees outside the woods the flat
+  canopy has none of. Cesena reads no source, and its pixels the flat canopy (the woods at one
+  height, the olive groves at another); its maps will gain a canopy of their own later.
 - **Tree cover, as a land cover class, not used**: ESA WorldCover 2021 (10 m, CC BY 4.0) draws the
   valley floors' open ground as tree. On a 730 × 420 m crop of Monzone's floor (local x −342…387, y
   60…477; LiDAR sheet 23d36, 2026-12-09) it calls 84.7% of the cells tree, where Regione Toscana's
@@ -963,9 +966,61 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   57.8% of its tree cells hold such a canopy: the meadows, the gardens, the road and the gravel the
   2023 orthophoto shows open.
   The LiDAR's own surface model (first return, beside each DTM tile, Regione Toscana's, CC BY 4.0)
-  is not used for the trees either: on that sheet the 2021 surface model's canopy is tree on 15.9%
-  of the cells where 2010's was not, the woods grown since, and the 2021 one covers the crests the
-  LiDAR misses ([ADR 0004](adr/0004-trees-from-canopy-height.md)).
+  is not used for the trees where the 2021 surface model reaches: on that sheet the 2021 surface
+  model's canopy is tree on 15.9% of the cells where 2010's was not, the woods grown since, and the
+  2021 one covers the crests the LiDAR misses ([ADR 0004](adr/0004-trees-from-canopy-height.md)).
+  Past the 2021 model it is the chain's next step (the entry below).
+- **Canopy height where the 2021 model does not reach**: Regione Toscana's LiDAR surveys' surface
+  models (first return), each listed beside its survey's terrain in the cartoteca's LiDAR index
+  (`rt_cartoteca.lidar2k`'s `dsmname`, downloaded as `lidarDsmUrl` in `cartoteca.ts` says), are the
+  chain's second step, each less its own survey's terrain: lots 004 (2010), 003 (2011) and 013
+  (2012), at 1 m, whose GetFeatureInfo reads "Licenza Creative Commons Attribuzione 4.0". The
+  flights reach past Toscana's border onto Liguria's and Emilia-Romagna's ground. Newer flights go
+  first (`pick-canopy`, below). They fail the canopy gate (the entry below says how it is measured;
+  `canopy-gate.ts --lot`): on 23d36, 23c04 and 25b07, 2010's lot 004 has a precision of 94.5, 83.3
+  and 84.1% and a recall of 89.6, 75.1 and 76.3% on the whole sheet, and 79.3, 75.3 and 82.0% and
+  67.1, 66.0 and 71.1% outside the woods; 2011's lot 003 on 23c04 86.1 and 76.0% whole and 79.1 and
+  65.2% outside; and 2012's lot 013 on the part of 25b07 it flew 88.8 and 72.4%, 86.4 and 69.3%
+  (2026-12-13). Part of what they miss is the woods grown since they flew (the entry above). Outside
+  the woods they find 65 to 71% of the trees to CHMv2's 44 to 49%, more precisely, so the user chose
+  them before CHMv2 (2026-12-13).
+- **The Ministry of the Environment's LiDAR, not used**: its lots 006 (2008, at 1 or 2 m) and 007
+  (2010, at 1 m) in the same index, whose GetFeatureInfo reads "Per i dati di proprieta' del MATTM
+  la licenza e': … Licenza Creative Commons Attribuzione Condividi allo stesso modo 3.0 Italia", and
+  whose archives' `licenza_dati_Lidar.pdf` reads "Il dataset è rilasciato con licenza CC BY-SA 3.0
+  Italia" (2026-12-13). On 23c04 lot 006 has a precision of 82.3% and a recall of 70.9% on the whole
+  sheet and 71.5 and 61.2% outside the woods, and on the part of 25b07 it flew 85.9 and 75.2%, 81.8
+  and 70.3% (2026-12-13). After Regione Toscana's sheets it would fill canopy pixels on the coast's
+  tiles and one of the Cisa's, which CHMv2 fills instead. Its share-alike would bind the trees built
+  from those pixels, and so the map, which is a derived database of OpenStreetMap under the ODbL, a
+  licence CC BY-SA 3.0 cannot join; the user chose to leave it out (2026-12-14), after choosing it
+  the day before.
+- **Canopy height where Regione Toscana's LiDAR did not fly**: Meta and WRI's CHMv2 (Version 2 High
+  Resolution Canopy Height Maps, 2026, from satellite images by machine learning; about 1.2 m in
+  EPSG:3857, in zoom-10 tiles on AWS's open data registry, `dataforgood-fb-forestsv2`, whose record
+  reads `License: https://creativecommons.org/licenses/by/4.0/` and asks for the citation "Meta and
+  World Resources Institude (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2).
+  Source imagery for CHM © 2016 Vantor. Accessed DAY MONTH YEAR.") is the only canopy model found
+  over Liguria and Emilia-Romagna, and the chain's last step: it fills the pixels no LiDAR sheet
+  measures, its height itself (`chm.ts`, the tallest of the nearest pixels at each 2 m pixel's four
+  points 0.5 m in from its corners). It fails the canopy gate ([Checks and
+  tools](#checks-and-tools)), which a source passes when, on three Tuscan LiDAR sheets each with a
+  valley floor (23d36 round Monzone, 23c04 round Aulla, 25b07 round Pontremoli), on the whole sheet
+  and on its ground outside the woods, at least 85% of its tree pixels (3 m or more) are tree in
+  Regione Toscana's 2021 canopy, and at least 85% of that canopy's tree pixels are tree in it;
+  outside the woods is where a source adds what the flat canopy lacks. On the whole sheets 93.3,
+  86.8 and 80.7% of CHMv2's tree pixels are tree in the 2021 canopy, which it finds 87.4, 70.3 and
+  63.0% of; outside the woods 68.2, 74.9 and 73.3%, and it finds 46.4, 44.2 and 48.7% (2026-12-13).
+  So outside the woods it draws about half the trees, and about a quarter of those it draws stand
+  where the 2021 canopy has none. The flat canopy finds none of them, so the user chose CHMv2 over
+  it (2026-12-13).
+- **Emilia-Romagna's LiDAR 2023–24 surface model, not published**: Regione Emilia-Romagna's
+  geoportal indexes the 2023–24 survey's products (the DTM, the first- and last-pulse surface models
+  and the classified point clouds) in its record `Quadro di unione RER2023-24 - Prodotti LiDAR`,
+  whose `license_type` reads "CC BY 4.0 (Creative Commons - Attribuzione)" and whose
+  `download_type` "No download"; its altimetry catalogue publishes the survey's DTM
+  (`DTM 0,5x0,5m - RER 2023-24`, CC BY 4.0) and no surface model (2026-12-13). Lunigiana's
+  ground past the Apennine ridge reads CHMv2 (above); Cesena's keeps the flat canopy.
 - **Liguria's beaches**: Regione Liguria's Spiagge (Geoportale id 1219, 2022, CC BY 4.0 in its ISO
   metadata; its coast information system's, drawn with the Università di Genova's Dip.Ter.Is.),
   photo-interpreted on AGEA's 2022 orthophoto, on WFS `M1219`, layer `L3118`, in EPSG:25832: each
@@ -1031,72 +1086,70 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
 `pnpm fetch-rt <part>` (`src/tools/fetch-rt.ts`) downloads the surveys (the CTR sheets of 2019 and
 2009, the CTR 1:10 000 sections, the DBT's comuni), the LiDAR tiles, the terrain chain's sources and
 the land cover. What it downloads is listed in the part's manifest, `data/parts/<part>.json`
-(`manifest.ts`: `ctr`, `ctr2009`, `ctr10k`, `dbt2k`, `lidar`, `dtm10`, `dsm2021`, `canopy`); a cell
-of the mosaic keeps the first tile's value, every Lunigiana part's manifest in `PARTS` order and
-each in its own, so the order of the `lidar` lists is the priority, and Emilia-Romagna's DTM is
-asked for only when cells are left past the Tuscan sources. It copies the 2019 sheets' layers the
-build reads (`AED`, `AGE`, `AVI`, `AZR`, `AFE`) to `data/raw/rt/ctr`, and of `VLI` (mostly contour
-lines) only the `0117` track centrelines, through
-`subsetShp` in `shp.ts`, which renumbers the records and rewrites the file length, bounding box, z
-range and record count. Of each 2009 sheet it copies `AE_a`, `AV_a`, `AC_a` and, cut by `subsetShp`
-to the ruins (code 0205), `ML_l` to `data/raw/rt/ctr2009/<sheet>_<layer>` (the archive names them
-`<sheet><layer>`, with no underscore; a sheet that maps no building or road lacks the first two:
-lucido's 22D02, 22D06 and 22D07 have no `AE_a`, the last two no `AV_a`, and a sheet that draws no
-ruin gets no `ML_l`: 22D06 and 22D07 again), and of each 1:10 000 section the same to
-`rt/ctr10k/<section>_<layer>`, with the four fields of `AC_a` that name the people who led the work
-and did its survey, photography and drawing blanked (`SURVEYORS` in `cartoteca.ts`: `Dir_lav`,
-`Coll_top`, `Coll_fot`, `Coll_inf`; the firm, `Ditta_es`, stays), since a pinned file is published:
-the pinned copies hold none (`ML_l` has no such field). Of a comune's
-DBT it pins the six layers to `rt/dbt2k/<ISTAT>_<layer>` (`045014_un_vol`), only the records whose
-box meets the EPSG:3003 box + 500 m round every part whose manifest lists that comune, on whole
-metres outwards (`dbtRects`, `meetingBox`), since the archive holds the whole comune and the files
-go by its ISTAT code alone (cut to the fetching part's box, `fetch-rt zeri` would have cut
-Pontremoli's town out of what `fetch-rt pontremoli` wrote), and throws when no mapped zone meets
-it; no field of the six names a
-person (`zona_r_dt` names the survey firms). As the files go by the comune's ISTAT code alone, a
-manifest lists one survey a comune: `readManifest` refuses two ("dbt2k lists one comune twice"),
-whose files would overwrite each other. The DBT comes as `.7z`, which `rt-cache.ts` extracts with
-`bsdtar` (libarchive's: on macOS by default, `libarchive-tools` on Debian and Ubuntu), every layer
-named in one call, since a call decodes the archive's whole solid stream, whatever it extracts; a
-cached folder missing one is extracted again. CI never runs `fetch-rt`, so it needs neither `unzip`
-nor `bsdtar`. It mosaics the LiDAR and the chain past it into one file a 2 km map tile,
-`data/raw/rt/dtm/<i>_<j>.bin` (`dtm-tiles.ts`, `fetch-dtm.ts`): the tiles the part's rectangles
-meet, each over its square cut to the region's box and `HALO` (32 m) round it, on one lattice of 2 m
-cells in EPSG:3003 (`LATTICE`, the first cell of lucido's mosaic of `raw-20261101`, so its cells are
-that mosaic's to the bit). A file is the deflate of a JSON line (its first cell, its size, its
-sources' names), then the heights, int16 decimetres, each row delta-coded, and a byte a cell for its
-source (the most of its four 1 m cells', ties to the earlier), or none where no fetch computed one.
-A cell a tile's file holds stays as it is: the crop is seeded with them (`tileCrop`), the LiDAR and
-the chain fill only the cells none holds, and the chain's bend meets the held ones, so a part's
-fetch never moves another's cell and joins it without a step; to fetch a part's terrain again,
-delete its tiles' files first. A file the fetch adds no cell to is left as it is (`writeTiles`,
-[Pinned inputs and CI](#pinned-inputs-and-ci)), so it keeps its pinned bytes when the chain's
-sources change. The build reads the region's listed tiles' files (`loadDtm`), and throws, naming the
-tile, when one is missing or leaves a cell empty that the region's box needs: a part grew the box,
-and the fetch of the part that tile belongs to has not run since. A test region builds on the files
-there are instead, a cell none holds drawn on from the edge (`drawEdgesOn`; `dtm.test.ts` checks
-both). It holds the mosaic in 1 m cells of float decimetres, so a LiDAR cell keeps its whole
-decimetre and a 2 m mean of four LiDAR cells is what it was before the chain. A test region with
-terrain of its own writes one mosaic over its rectangles plus 32 m instead: `dtm.bin` (the heights,
-int16 decimetres, each row delta-coded, deflated), `dtm-src.bin` (each cell's source, deflated) and
-`dtm.json` (the cells and the sources' names). With `--region <key>` for a test region with terrain
-of its own (`ownTerrain`: none today, [Test regions](#test-regions)) it writes that region's terrain
-alone from its manifest into `data/raw/rt/<key>/`; it refuses a test region with nothing of its own
-(`fetch-rt.test.ts`), and a stage for one with terrain of its own. Its resident memory grows with
-the LiDAR's text grids it mosaics, well past the build's 3 GB, which binds the build alone. It
-writes the kept land-cover polygons, in EPSG:3003 to the decimetre, to
-`data/raw/rt/ucs/<part>.json.gz` (`crs.ts` has the inverse transform), over the part's terrain,
-keeping by id the polygons the file already holds, so a later fetch only adds; the WFS box is padded
-by 500 m, because the server's box filter sometimes drops features near its edge. `pnpm fetch-rt
-ctr` fetches the surveys alone, leaving the LiDAR and the land cover, which comes from a live
-service and would move the map, as they are; `pnpm fetch-rt ucs` fetches the land cover alone,
-keeping every pinned polygon by id, so a class newly kept only adds its polygons. A file whose
-unpacked bytes equal the new ones is not rewritten, so another zlib never churns a pinned file, and
-a cached `.zip`'s folder that lacks a file the archive lists is extracted again, the archive
-downloaded again if it went too (`fetchZip` in `rt-cache.ts`): macOS purges the temporary
-directory's files one by one and keeps its folders, and a 10 m DTM's folder kept its licence and
-lost its grid, which `fetch-rt` then did not find. Requests name only the project in their
-`User-Agent`.
+(`manifest.ts`: `ctr`, `ctr2009`, `ctr10k`, `dbt2k`, `lidar`, `dtm10`, `dsm2021`, `canopy`,
+`canopyLidar`); a cell of the mosaic keeps the first tile's value, every Lunigiana part's manifest
+in `PARTS` order and each in its own, so the order of the `lidar` lists is the priority, and
+Emilia-Romagna's DTM is asked for only when cells are left past the Tuscan sources. It copies the
+2019 sheets' layers the build reads (`AED`, `AGE`, `AVI`, `AZR`, `AFE`) to `data/raw/rt/ctr`, and of
+`VLI` (mostly contour lines) only the `0117` track centrelines, through `subsetShp` in `shp.ts`,
+which renumbers the records and rewrites the file length, bounding box, z range and record count. Of
+each 2009 sheet it copies `AE_a`, `AV_a`, `AC_a` and, cut by `subsetShp` to the ruins (code 0205),
+`ML_l` to `data/raw/rt/ctr2009/<sheet>_<layer>` (the archive names them `<sheet><layer>`, with no
+underscore; a sheet that maps no building or road lacks the first two: lucido's 22D02, 22D06 and
+22D07 have no `AE_a`, the last two no `AV_a`, and a sheet that draws no ruin gets no `ML_l`: 22D06
+and 22D07 again), and of each 1:10 000 section the same to `rt/ctr10k/<section>_<layer>`, with the
+four fields of `AC_a` that name the people who led the work and did its survey, photography and
+drawing blanked (`SURVEYORS` in `cartoteca.ts`: `Dir_lav`, `Coll_top`, `Coll_fot`, `Coll_inf`; the
+firm, `Ditta_es`, stays), since a pinned file is published: the pinned copies hold none (`ML_l` has
+no such field). Of a comune's DBT it pins the six layers to `rt/dbt2k/<ISTAT>_<layer>`
+(`045014_un_vol`), only the records whose box meets the EPSG:3003 box + 500 m round every part whose
+manifest lists that comune, on whole metres outwards (`dbtRects`, `meetingBox`), since the archive
+holds the whole comune and the files go by its ISTAT code alone (cut to the fetching part's box,
+`fetch-rt zeri` would have cut Pontremoli's town out of what `fetch-rt pontremoli` wrote), and
+throws when no mapped zone meets it; no field of the six names a person (`zona_r_dt` names the
+survey firms). As the files go by the comune's ISTAT code alone, a manifest lists one survey a
+comune: `readManifest` refuses two ("dbt2k lists one comune twice"), whose files would overwrite
+each other. The DBT comes as `.7z`, which `rt-cache.ts` extracts with `bsdtar` (libarchive's: on
+macOS by default, `libarchive-tools` on Debian and Ubuntu), every layer named in one call, since a
+call decodes the archive's whole solid stream, whatever it extracts; a cached folder missing one is
+extracted again. CI never runs `fetch-rt`, so it needs neither `unzip` nor `bsdtar`. It mosaics the
+LiDAR and the chain past it into one file a 2 km map tile, `data/raw/rt/dtm/<i>_<j>.bin`
+(`dtm-tiles.ts`, `fetch-dtm.ts`): the tiles the part's rectangles meet, each over its square cut to
+the region's box and `HALO` (32 m) round it, on one lattice of 2 m cells in EPSG:3003 (`LATTICE`,
+the first cell of lucido's mosaic of `raw-20261101`, so its cells are that mosaic's to the bit). A
+file is the deflate of a JSON line (its first cell, its size, its sources' names), then the heights,
+int16 decimetres, each row delta-coded, and a byte a cell for its source (the most of its four 1 m
+cells', ties to the earlier), or none where no fetch computed one. A cell a tile's file holds stays
+as it is: the crop is seeded with them (`tileCrop`), the LiDAR and the chain fill only the cells
+none holds, and the chain's bend meets the held ones, so a part's fetch never moves another's cell
+and joins it without a step; to fetch a part's terrain again, delete its tiles' files first. A file
+the fetch adds no cell to is left as it is (`writeTiles`, [Pinned inputs and
+CI](#pinned-inputs-and-ci)), so it keeps its pinned bytes when the chain's sources change. The build
+reads the region's listed tiles' files (`loadDtm`), and throws, naming the tile, when one is missing
+or leaves a cell empty that the region's box needs: a part grew the box, and the fetch of the part
+that tile belongs to has not run since. A test region builds on the files there are instead, a cell
+none holds drawn on from the edge (`drawEdgesOn`; `dtm.test.ts` checks both). It holds the mosaic in
+1 m cells of float decimetres, so a LiDAR cell keeps its whole decimetre and a 2 m mean of four
+LiDAR cells is what it was before the chain. A test region with terrain of its own writes one mosaic
+over its rectangles plus 32 m instead: `dtm.bin` (the heights, int16 decimetres, each row
+delta-coded, deflated), `dtm-src.bin` (each cell's source, deflated) and `dtm.json` (the cells and
+the sources' names). With `--region <key>` for a test region with terrain of its own (`ownTerrain`:
+none today, [Test regions](#test-regions)) it writes that region's terrain alone from its manifest
+into `data/raw/rt/<key>/`; it refuses a test region with nothing of its own (`fetch-rt.test.ts`),
+and a stage for one with terrain of its own. Its resident memory grows with the LiDAR's text grids
+it mosaics, well past the build's 3 GB, which binds the build alone. It writes the kept land-cover
+polygons, in EPSG:3003 to the decimetre, to `data/raw/rt/ucs/<part>.json.gz` (`crs.ts` has the
+inverse transform), over the part's terrain, keeping by id the polygons the file already holds, so a
+later fetch only adds; the WFS box is padded by 500 m, because the server's box filter sometimes
+drops features near its edge. `pnpm fetch-rt ctr` fetches the surveys alone, leaving the LiDAR and
+the land cover, which comes from a live service and would move the map, as they are; `pnpm fetch-rt
+ucs` fetches the land cover alone, keeping every pinned polygon by id, so a class newly kept only
+adds its polygons. A file whose unpacked bytes equal the new ones is not rewritten, so another zlib
+never churns a pinned file, and a cached `.zip`'s folder that lacks a file the archive lists is
+extracted again, the archive downloaded again if it went too (`fetchZip` in `rt-cache.ts`): macOS
+purges the temporary directory's files one by one and keeps its folders, and a 10 m DTM's folder
+kept its licence and lost its grid, which `fetch-rt` then did not find. Requests name only the
+project in their `User-Agent`.
 
 `fetch-rt <part>` also pins the part's canopy (`canopy.ts`, `fetch-canopy.ts`), which the tree
 scatter reads: one file a 2 km map tile of Lunigiana's frame, `data/raw/rt/canopy/<i>_<j>.bin`,
@@ -1104,26 +1157,51 @@ the deflate of 1000 × 1000 bytes, row 0 south, each row west to east, each byte
 tile-local metres (2c, 2r). A tile's corners lie on even metres, so its pixels are those of any
 lattice anchored on even metres, and every region's anchor is one. A byte is the height in half
 metres, rounded down so no pixel stands taller than measured, 0 to 254 (127 m); 255 means no source
-measured the pixel, and the build fills it from the flat canopy. A pixel's height is the highest of
-its four 1 m cells', each the surface model's nearest 1 m cell less the terrain the tile's dtm file
-holds there (bilinear between its 2 m cells); under 1 m, or a pit (the image matching leaves
-pits), is 0, since a pit and the grass are not canopy. A cell with no surface or no terrain counts
-for nothing, and a pixel none of whose cells count stays 255. The places in the model's EPSG:7791
-and the terrain's EPSG:3003 come from exact transforms of local metres on a lattice every 50 m,
-bilinear between, as the map's points are placed (`dtm.ts`). The manifest's `canopy` lists the
-model's elements whose footprint meets any cell the part's tiles need (`pick-lidar`, [Adding a
-part](map-parts.md#adding-a-part)). The fetch fills only the pixels of the part's tiles (each
-square cut to the region's bounds) that the file lacks, so a part never moves another part's trees,
-a part that grows the box adds its pixels, and a rerun writes nothing and keeps each file's pin; a
-tile with no coverage gets a file of 255s, so a file's presence says the fetch ran. It downloads
-the surface model's elements only when a tile's file lacks a pixel of its square, so a part whose
-files hold all their pixels downloads none; a tile past the model's edge keeps its 255s, so its
-part's rerun downloads them again (`fetchZip`'s cache keeps them). The lock's source for a file
-names the elements and, for each later fill, those pixels' too. It runs after
-the terrain, which it subtracts, also when the terrain had nothing to fetch, and alone as `pnpm
+measured the pixel, and the build fills it from the flat canopy. The canopy's chain
+(`canopy-sources.ts`, the sources in [section
+1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)) fills a pixel from the first of
+its steps that measures it:
+
+1. Regione Toscana's 2021 surface model, each point the model's nearest 1 m cell less the terrain
+   the tile's dtm file holds there (bilinear between its 2 m cells). The manifest's `canopy` lists
+   the model's elements whose footprint meets any cell the part's tiles need (`pick-lidar`, [Adding
+   a part](map-parts.md#adding-a-part)).
+2. Regione Toscana's LiDAR surface models of 2010–12, each point the nearest 1 m cell of the first
+   sheet in the manifest's `canopyLidar` that holds both its surface and its own survey's terrain
+   there, the one less the other. `pnpm pick-canopy <part> --write` (`pick-canopy.ts`,
+   `canopy-picks.ts`) writes `canopyLidar` once the first step has run: of Regione Toscana's sheets
+   in the cartoteca's LiDAR index that offer both models (MATTM's lots 006 and 007 never, as
+   [section 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts) says), newer flights
+   first, then by lot and sheet, it keeps each whose footprint holds a pixel the files lack that no
+   sheet before it holds, its archives named by a GetFeatureInfo inside its footprint, its owner
+   there checked to be Regione Toscana. It writes the picks first and keeps after them the sheets
+   the manifest listed, so the list only grows; with no pixel lacking it leaves the manifest as it
+   is.
+3. CHMv2's height itself (`chm.ts`), which holds every pixel of Lunigiana's frame, the sea's at 0.
+
+A pixel's height is the highest of the step's heights at its four points 0.5 m in from its corners;
+under 1 m, or a pit (the 2021 model's image matching leaves pits), is 0, since a pit and the grass
+are not canopy. A point with no surface or no terrain counts for nothing, and a pixel none of whose
+points count is left to the next step, or stays 255 past the last. The places in each source's frame
+(the 2021 model's EPSG:7791, the LiDAR's EPSG:3003, CHMv2's Web Mercator) come from exact transforms
+of local metres on a lattice every 50 m, bilinear between, as the map's points are placed
+(`dtm.ts`). The fetch fills only the pixels of the part's tiles (each square cut to the region's
+bounds) that the file lacks, so a part never moves another part's trees, a part that grows the box
+adds its pixels, and a rerun writes nothing and keeps each file's pin. It runs each step only while
+the tile lacks pixels and downloads a step's archives only then, so a part whose files hold all
+their pixels downloads none. `fetch-rt <part>` runs the 2021 model alone, and says to run
+`pick-canopy`, then `pnpm fetch-rt <part> canopy`, when a tile still lacks pixels; only `fetch-rt
+<part> canopy`, once the manifest has `canopyLidar`, goes on to the LiDAR sheets and CHMv2. So a
+part's pick sees every pixel the 2021 model leaves, a grown box's new ones among them, before CHMv2
+can take one a sheet holds. Pick and fetch a part at a time, in `PARTS`' order, since a part's fetch
+fills the tiles it shares with a later part. A tile none of whose pixels any step reached gets a
+file of 255s, so a file's presence says the fetch ran. The lock's source for a file names what each
+step read and, for each later fill, those pixels' sources too. The canopy runs after the terrain,
+which its first step subtracts, also when the terrain had nothing to fetch, and alone as `pnpm
 fetch-rt <part> canopy`, which a part fetched before the canopy runs to gain it (a test region with
 terrain of its own has none). The build throws, naming the file, when a tile of any Lunigiana part
-has none; a tile no part lists reads none, and so the flat canopy, as Cesena's does (`canopyOf`).
+has none, and `canopy.map-test.ts` checks that no tile of Lunigiana's parts lacks a pixel of its
+square; a tile no part lists reads none, and so the flat canopy, as Cesena's does (`canopyOf`).
 
 `pnpm fetch-lig <part>` (`src/tools/fetch-lig.ts`, the services in `liguria.ts`) downloads Regione
 Liguria's sources over a part's rectangles from the Geoportale's GeoServer into
@@ -4100,8 +4178,8 @@ matching coordinates.
   `WOODS`), 4 m where it draws an olive grove, 0 elsewhere. "Draws" is the area filled last over the
   pixel (`fillRank`, `FILL` in `raster.ts`), so an area drawn over a wood takes its trees and a wood
   drawn over a field gives them. The flat canopy is the design value of a region no source covers
-  yet (Cesena, and Lunigiana's tiles outside Toscana until a source passes, issue #146): it keeps
-  the woods' and the groves' trees and none elsewhere, and holds no treetops. Where the canopy is
+  (Cesena, whose canopy is to come: section 1): it keeps the woods' and the groves' trees and none
+  elsewhere, and holds no treetops. Where the canopy is
   pinned, trees stand where the real ones do, in a field, a garden, a street and a hedgerow, and
   none stands in a wood's clearing. Three kinds stand:
   - the **lattice**: a jittered point in each 50 m² cell, a tree where the canopy at the point is 3
@@ -6220,6 +6298,19 @@ loops and sidings purple, rail bridges with a pale deck, platforms pale, walkway
 level-crossing nodes white): the same PNGs, byte for byte, as when it read the vectors from the
 global file. It writes `.research/map-preview.png` by default.
 
+`node src/tools/canopy-gate.ts [--lot <lot>] [sheet…]` measures the canopy gate (the canopy's
+source entries in [section 1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)) for
+a step of the canopy's chain: CHMv2's, or with `--lot` the LiDAR step on that lot's sheet, on 23d36,
+23c04 and 25b07 by default. It reads each sheet's frame from the cartoteca's LiDAR index
+(`rt_cartoteca.lidar2k`, filtered on the sheet), the 2021 surface model's step over every Lunigiana
+manifest's `canopy` elements as the reference, less the terrain of `data/raw/rt/dtm`, and the built
+Lunigiana map's land cover for the woods, so it runs after `pnpm fetch-raw` and `pnpm map`; it
+downloads the elements, the lot's archives and CHMv2's windows as the fetch does. Both sides are
+pinned as `fetch-canopy` pins a tile's pixels, and a pixel counts where its centre lies in the frame
+and both measured it; it prints how many pixels the candidate left unmeasured, each sheet's two
+shares on the whole sheet and outside the woods, then the verdict (`passes` in
+`canopy-gate-report.ts`, whose test fails a WorldCover-like source).
+
 ## Adding a part
 
 The map grows one part at a time. The [map-part skill](../.claude/skills/map-part/SKILL.md) holds
@@ -6706,16 +6797,19 @@ run.
   it is a few centimetres deep, and dry over much of its polygons even in a spate (`waterUnder`).
 - **Land cover is 1:10 000.** The UCS polygons (0.5 ha minimum) generalise the edge between rock,
   pasture and wood, and their woods take in the gardens and sheds on a hamlet's edge.
-- **A roof no survey maps reads as canopy, and tiles outside Toscana read the flat canopy.** The
-  trees' canopy is Regione Toscana's 2021 surface model less the terrain, which holds whatever
+- **A roof no survey maps reads as canopy, and past the 2021 model the canopy is older or coarser.**
+  The trees' canopy is Regione Toscana's 2021 surface model less the terrain, which holds whatever
   stands over the ground: a roof is as high as a crown. The trees keep off the buildings the map
-  holds, so a building no survey and no OSM way maps (one built since their flights) may carry
-  trees on its roof, and a pylon or a mast reads as a lone crown and may get a tree, but for the
-  lifts' pylons: the trees keep off the pistes, the corridors under the lifts among them. Where the
-  model does not reach (Liguria's and Emilia-Romagna's ground, and Cesena) the canopy is the flat
-  one, until a source passes (issue #146): the woods and the olive groves the land cover draws have
-  their trees, as before, and no hedgerow, lone tree or garden tree stands there, nor does a
-  wood's clearing show.
+  holds, so a building no survey and no OSM way maps (one built since their flights) may carry trees
+  on its roof, and a pylon or a mast reads as a lone crown and may get a tree, but for the lifts'
+  pylons: the trees keep off the pistes, the corridors under the lifts among them. Where the model
+  does not reach (Liguria's and Emilia-Romagna's ground in Lunigiana's tiles), Regione Toscana's
+  LiDAR sheets of 2010–12 draw the trees as they stood then, without the woods grown since, and past
+  them CHMv2 draws about half the trees outside the woods, a quarter of those where no tree stands
+  (its gate figures in [section
+  1](#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). Cesena's canopy is the flat
+  one: the woods and the olive groves the land cover draws have their trees, and no hedgerow, lone
+  tree or garden tree stands there, nor does a wood's clearing show.
 - **Tree species are drawn, not mapped.** No open source maps them tree by tree: each tree's comes
   from its land cover, height and aspect by the forest inventory's shares (`speciesAt` in
   `src/render/trees.ts`), so a beech wood or a chestnut grove has its mix, not its edge. On the

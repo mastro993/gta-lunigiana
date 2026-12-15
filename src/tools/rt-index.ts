@@ -23,12 +23,11 @@ import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 
 import {
+  askInside,
   ctr10kUrl,
   ctrUrl,
   dbt2kUrl,
   dsm2021Url,
-  gfiUrl,
-  insidePoints,
   lidarLicence,
   lidarUrl,
   parseCtr10kGfi,
@@ -37,7 +36,6 @@ import {
   parseLidarGfi,
   wfsUrl,
 } from "./cartoteca.ts"
-import { gaussBoagaToLatLon } from "./crs.ts"
 import { type Head, getText, head, pool } from "./net.ts"
 import { partOf } from "./region.ts"
 import { type RtIndex, indexBox, indexPath } from "./rt-index-file.ts"
@@ -79,28 +77,13 @@ const ctr = await pool(ctrIndex!, LIMIT, async ({ attrs, polygons }) => {
   }
 })
 
-/** Points inside a polygon a GetFeatureInfo is asked at, at most. */
-const TRIES = 16
-/** What `pick` finds in a GetFeatureInfo on `layer` inside `polygons`, asked at up to TRIES points until it finds one. */
-const ask = async <T>(
-  layer: string,
-  polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>,
-  pick: (html: string) => T | undefined,
-): Promise<T | undefined> => {
-  for (const [e, n] of insidePoints(polygons).slice(0, TRIES)) {
-    const hit = pick(await getText(gfiUrl(layer, ...gaussBoagaToLatLon(e, n))))
-    if (hit !== undefined) return hit
-  }
-  return undefined
-}
-
 // The 2010 edition of each CTR 1:10 000 section, its EPSG:6707 archive named inside its frame.
 const ctr10k = await pool(
   ctr10kIndex!.filter(({ attrs }) => attrs.data_vol?.endsWith("2010")),
   LIMIT,
   async ({ attrs, polygons }) => {
     const section = attrs.numero_f!
-    const info = await ask("rt_cartoteca.ctr10k", polygons, (html) =>
+    const info = await askInside("rt_cartoteca.ctr10k", polygons, (html) =>
       parseCtr10kGfi(html).find(
         (i) => i.section === section && i.shp?.startsWith(`S_${section}_2010_6707_`),
       ),
@@ -119,7 +102,7 @@ const ctr10k = await pool(
 
 const infos = await pool(lidarIndex!, LIMIT, ({ attrs, polygons }) => {
   const sheet = attrs.foglio!.toLowerCase()
-  return ask("rt_cartoteca.lidar2k", polygons, (html) =>
+  return askInside("rt_cartoteca.lidar2k", polygons, (html) =>
     parseLidarGfi(html).find((i) => i.sheet === sheet && i.lot === attrs.lotto),
   )
 })
@@ -141,7 +124,7 @@ const lidar = await pool(lidarIndex!, LIMIT, async ({ attrs, polygons }, i) => {
 // Each DBT block's archive, named inside its comune with the comune's every survey: the one of
 // its ISTAT code and years.
 const dbt = await pool(dbtIndex!, LIMIT, async ({ attrs, polygons }) => {
-  const info = await ask("rt_cartoteca.dbt.2k", polygons, (html) =>
+  const info = await askInside("rt_cartoteca.dbt.2k", polygons, (html) =>
     parseDbtGfi(html).find(
       (i) =>
         i.archive?.startsWith(`DBT2K_${attrs.codistat}_`) &&

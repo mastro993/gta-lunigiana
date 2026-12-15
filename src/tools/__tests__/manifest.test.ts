@@ -5,6 +5,7 @@ import { dirname, join, relative } from "node:path"
 import { test } from "node:test"
 
 import { dbtRects, manifestPath, readManifest } from "../manifest.ts"
+import { readLock } from "../raw-lock.ts"
 import { type Part, PARTS } from "../region.ts"
 
 test("lucido's manifest lists its 25 CTR sheets, 101 LiDAR tiles and one 10 m DTM", () => {
@@ -71,6 +72,19 @@ test("lucido's manifest lists the 2021 surface model's five elements over its ho
     "249091",
     "249104",
   ])
+})
+
+test("no part's terrain or canopy reads MATTM's LiDAR, whose CC BY-SA 3.0 IT the map's ODbL cannot take", () => {
+  // Lots 006 (2008) and 007 (2010), by the lot in an archive's name: `pick-lidar` and
+  // `pick-canopy` pick Regione Toscana's surveys alone, and no pinned file's source names one.
+  const mattm = /_(?:dsm|dtm)_00[67]_/
+  for (const { key } of PARTS) {
+    const { lidar, canopyLidar = [] } = readManifest(key)
+    for (const name of [...lidar, ...canopyLidar.flatMap(({ dsm, dtm }) => [dsm, dtm])])
+      assert.doesNotMatch(name, mattm, `${key} lists ${name}`)
+  }
+  for (const [path, { source }] of Object.entries(readLock()))
+    assert.doesNotMatch(source, mattm, path)
 })
 
 test("a manifest written before the 2021 surface model, its canopy and the older surveys reads them as none", (t) => {

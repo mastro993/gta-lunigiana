@@ -15,26 +15,26 @@ each was drawn, to keep that file under the lint's line cap): one simple counter
 0.1 m inside the rectangles, its edges and all it encloses, with no strip of play or of the ground
 beyond it narrower than 2.5 m between two edges, the truck's 2.45 m, since the outline walls both
 its sides (`checkMask` throws on any other when a tool loads the region, naming the fault, and the
-region's test checks every region's; the game does not check them: a mask round a gap the
-rectangles leave fails too). The region's play area is the union of its parts' masks, or
-rectangles where a part has none, and its `bounds`, the built terrain, the box round every part's
-rectangles ([section 2](map.md#2-projection-and-play-area-geometryts-play-areats)). Lunigiana's
-parts are `lucido`, with no mask, `fivizzano`, masked off Emilia-Romagna, `fosdinovo`, masked off
-Carrara's corner, `aulla`, masked off Liguria's Calice al Cornoviglio and Follo, `sarzana`, masked
-off La Spezia's and Lerici's suburbs and the Gulf of La Spezia, `bagnone`, masked off Emilia-Romagna
-beyond the ridge, `comano`, masked off Emilia-Romagna beyond the ridge too, with its bend at the
-Cerreto, `pontremoli`, with no mask, `coast`, masked to 1 km round its comuni with its sea, bent out
-once round the road loops within 150 m of its edge, `cisa`, masked off Emilia-Romagna beyond the
-ridge with its bends round the landmarks on the border, the Passo della Cisa's houses and its
-farm-track loops, and `zeri`, last in `PARTS`, masked to the comuni of Zeri, Pontremoli and Mulazzo
-+ 1 km and, in Emilia-Romagna, to the regional border, with its bends round the landmarks on the
-border, the Passo dei Due Santi's chapel, the Zum Zeri ski area's pistes and lifts and its
-farm-track loops. Its sources are its manifest, `data/parts/<part>.json`: `pick-sheets` writes
-`ctr`, `pick-lidar` `lidar`, `dsm2021` and `canopy`, and the rest are written by hand, `dtm10` from
-the provinces the LiDAR's holes lie in and the older surveys from `rt-index`'s lists: `ctr2009` the
-2009 sheets whose own mapped area (`AC_a`) meets the part, among the frames `pick-sheets` lists with
-no 2019 sheet, and `ctr10k` and `dbt2k` each section or comune by its archive's name with the MD5
-and no extension, as `rt-index` found it (`S_249020_2010_6707_a797…`,
+region's test checks every region's; the game does not check them: a mask round a gap the rectangles
+leave fails too). The region's play area is the union of its parts' masks, or rectangles where a
+part has none, and its `bounds`, the built terrain, the box round every part's rectangles ([section
+2](map.md#2-projection-and-play-area-geometryts-play-areats)). Lunigiana's parts are `lucido`, with
+no mask, `fivizzano`, masked off Emilia-Romagna, `fosdinovo`, masked off Carrara's corner, `aulla`,
+masked off Liguria's Calice al Cornoviglio and Follo, `sarzana`, masked off La Spezia's and Lerici's
+suburbs and the Gulf of La Spezia, `bagnone`, masked off Emilia-Romagna beyond the ridge, `comano`,
+masked off Emilia-Romagna beyond the ridge too, with its bend at the Cerreto, `pontremoli`, with no
+mask, `coast`, masked to 1 km round its comuni with its sea, bent out once round the road loops
+within 150 m of its edge, `cisa`, masked off Emilia-Romagna beyond the ridge with its bends round
+the landmarks on the border, the Passo della Cisa's houses and its farm-track loops, and `zeri`,
+last in `PARTS`, masked to the comuni of Zeri, Pontremoli and Mulazzo + 1 km and, in Emilia-Romagna,
+to the regional border, with its bends round the landmarks on the border, the Passo dei Due Santi's
+chapel, the Zum Zeri ski area's pistes and lifts and its farm-track loops. Its sources are its
+manifest, `data/parts/<part>.json`: `pick-sheets` writes `ctr`, `pick-lidar` `lidar`, `dsm2021` and
+`canopy`, `pick-canopy` `canopyLidar`, and the rest are written by hand, `dtm10` from the provinces
+the LiDAR's holes lie in and the older surveys from `rt-index`'s lists: `ctr2009` the 2009 sheets
+whose own mapped area (`AC_a`) meets the part, among the frames `pick-sheets` lists with no 2019
+sheet, and `ctr10k` and `dbt2k` each section or comune by its archive's name with the MD5 and no
+extension, as `rt-index` found it (`S_249020_2010_6707_a797…`,
 `DBT2K_045014_PONTREMOLI_2010_2010_3003_21f4…`). List a 1:10 000 section only where nothing finer
 maps the part's buildings: its mapped area drops every OSM building in it, but only on the ground
 the listing part adds (its rectangles less every earlier part's, in `PARTS` order; `sectionReach` in
@@ -67,17 +67,40 @@ tiles there longer, so their ground is fetched again before its own (the map-par
 the west edge from x −23100 to −24700, so Aulla's and Sarzana's tiles of column −12, which
 `fetch-rt` had cut at x −23100, ran on to their own edge and took a strip of Liguria's ground.
 
-A part's canopy is the last thing `fetch-rt` pins: the trees' height over the terrain, the 2021
-surface model's elements the manifest's `canopy` lists less the terrain the part's tiles' files
-hold ([section 1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). A new
-part runs `pick-lidar <part> --write` before its first `fetch-rt`, which writes `canopy` with the
-LiDAR picks and the surface model's elements, and `fetch-rt <part>` then writes the canopy after
-the terrain, also when the terrain had nothing to fetch. A part fetched before the canopy existed
-(or whose manifest lacks the elements a grown box adds to its tiles) runs `pnpm pick-lidar <part>
---canopy --write`, then `pnpm fetch-rt <part> canopy`, which writes the canopy and nothing else
-(the grown-box steps: [grown-box.md](../.claude/skills/map-part/grown-box.md)). The canopy fills
-only the pixels a tile's file lacks, as the terrain fills only its cells, so a part never moves
-another's trees, and the build throws, naming the tile, when a Lunigiana part's tile has no file.
+A part's canopy is the last thing `fetch-rt` pins: the trees' height over the terrain, read from
+the canopy's chain ([section 1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)):
+the 2021 surface model's elements the manifest's `canopy` lists less the terrain the part's tiles'
+files hold, then the LiDAR sheets its `canopyLidar` lists, each less its own survey's terrain, then
+CHMv2. A new part runs, in order:
+
+1. `pick-lidar <part> --write` before its first `fetch-rt`, which writes `canopy` with the LiDAR
+   picks and the surface model's elements.
+2. `fetch-rt <part>`, which writes the 2021 model's canopy after the terrain, also when the terrain
+   had nothing to fetch, and stops there: when a tile still lacks pixels (the part's ground past
+   Toscana's border, or past the 2021 flight) it says so.
+3. `pnpm pick-canopy <part> --write`, which writes `canopyLidar`: the sheets of the cartoteca's
+   LiDAR index that hold those pixels, Regione Toscana's alone, newer flights first, each only when
+   it holds a pixel no sheet before it does. It prints each sheet with its owner, licence and the
+   area it fills first, and the area left for CHMv2, and keeps the sheets listed before after its
+   picks. A part with no pixel lacking keeps its manifest as it is.
+4. `pnpm fetch-rt <part> canopy`, which fills the pixels from those sheets, then the rest from CHMv2.
+5. `node --test src/tools/__tests__/canopy.map-test.ts`, which fails while any tile of Lunigiana's
+   parts lacks a pixel.
+
+Pick and fetch a part at a time, in `PARTS` order, as a part's fetch fills the tiles it shares with
+a later part. MATTM's lots (006, 007) are never picked: their CC BY-SA 3.0 IT would bind the map the
+trees are built into, which the ODbL binds ([section
+1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts)). A source new to the
+chain is measured first with `node src/tools/canopy-gate.ts` ([Checks and
+tools](map.md#checks-and-tools)), quoted with its licence in [section
+1](map.md#1-sources-osmts-ctrts-dbtts-nc5ts-ctr-railts-shpts-ucsts-crsts) and credited in the
+README, the three credit blocks of `index.html` and `pin-raw`'s `NOTES`. A part fetched before the
+canopy existed (or whose manifest lacks the elements a grown box adds to its tiles) runs `pnpm
+pick-lidar <part> --canopy --write`, then steps 2 to 5 with `pnpm fetch-rt <part> canopy`, which
+writes the canopy and nothing else (the grown-box steps:
+[grown-box.md](../.claude/skills/map-part/grown-box.md)). The canopy fills only the pixels a tile's
+file lacks, as the terrain fills only its cells, so a part never moves another's trees, and the
+build throws, naming the tile, when a Lunigiana part's tile has no file.
 
 A part grows the built terrain's box, and a box grown west or south of the region's anchor moves the
 grid's first node. What the build and the game count from the anchor keeps its bits: the grid
@@ -177,6 +200,17 @@ relation that lacks a member way or one of its nodes.
   own has none to add. The `dtm10` list is written by hand, from the provinces the holes lie in (the
   10 m DTMs have no index layer); Emilia's side of a hole takes Regione Emilia-Romagna's DTM 5x5 in
   `fetch-rt`'s chain, as #10 settled.
+- **`pnpm pick-canopy <part> [--write]`** (`pick-canopy.ts`, the choice in `canopy-picks.ts`) reads
+  the pixels the part's tiles' canopy files lack (`lackingPixels`), lists the sheets of the
+  cartoteca's LiDAR index (`rt_cartoteca.lidar2k`, WFS round those tiles) that offer both a surface
+  model and a terrain, Regione Toscana's alone (MATTM's lots 006 and 007 never are), and keeps, in
+  the chain's order (newer flights first, then by lot and sheet), each whose footprint holds a
+  lacking pixel no sheet before it holds. A GetFeatureInfo inside each kept sheet's footprint names
+  its two archives with their MD5, and its owner there must be Regione Toscana, or it throws.
+  Without `--write` it prints the picks; with it, it stores them as the manifest's `canopyLidar`,
+  then the sheets it listed before, which `fetch-rt <part> canopy` reads. Run it after `fetch-rt
+  <part>`, which pins the 2021 model's pixels alone, and before `fetch-rt <part> canopy` fills the
+  rest: once every pixel is held it picks nothing and leaves the manifest as it is.
 - **`pnpm coverage <part> [--refresh]`** (`coverage.ts`, raster in `coverage-grid.ts`) tallies, per
   comune (OSM `admin_level=8` boundaries meeting the part's box, `osmOver`, each whole), the part's
   play area (its mask, or else its rectangles) mapped by the manifest's 2019 sheets, by each LiDAR

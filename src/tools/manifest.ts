@@ -1,8 +1,8 @@
 // A part's source manifest, `data/parts/<part>.json` (tracked): the Regione Toscana archives
 // `fetch-rt` downloads for it. `pick-sheets` writes `ctr`, `pick-lidar` writes `lidar`, `dsm2021`
-// and `canopy`; `dtm10` is written by hand, from the holes `pick-lidar` reports and the provinces they
-// lie in, and so are the older surveys (`ctr2009`, `ctr10k`, `dbt2k`), from `rt-index`'s frames and
-// archive names.
+// and `canopy`, `pick-canopy` writes `canopyLidar`; `dtm10` is written by hand, from the holes
+// `pick-lidar` reports and the provinces they lie in, and so are the older surveys (`ctr2009`,
+// `ctr10k`, `dbt2k`), from `rt-index`'s frames and archive names.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -10,6 +10,12 @@ import { dirname, join } from "node:path"
 import * as v from "valibot"
 
 import type { Part, Rect } from "./region.ts"
+
+/** A LiDAR sheet's surface model and the terrain of its own survey, each the archive's name with its MD5, no `.zip`. */
+const LidarPairSchema = v.object({ dsm: v.string(), dtm: v.string() })
+
+/** One entry of `canopyLidar`. */
+export type LidarPair = v.InferOutput<typeof LidarPairSchema>
 
 const ManifestSchema = v.object({
   /** CTR 1:2000 2019 sheets (`23D11`), downloaded as `ctr2k/SHP/S_<sheet>_2019_6707.zip`. */
@@ -22,6 +28,12 @@ const ManifestSchema = v.object({
   dsm2021: v.optional(v.array(v.string()), []),
   /** Elements of the 2021 surface model over every cell the part's tiles need, for the pinned canopy (`fetch-canopy.ts`); none when absent. */
   canopy: v.optional(v.array(v.string()), []),
+  /**
+   * LiDAR sheets for the canopy pixels the 2021 surface model leaves, in priority order
+   * (`canopy-sources.ts`); absent until `pick-canopy` has looked, and then the canopy's fetch stops
+   * after the 2021 surface model, so CHMv2 fills no pixel a LiDAR sheet could.
+   */
+  canopyLidar: v.optional(v.array(LidarPairSchema)),
   /** CTR 1:2000 2009 sheets (`22D04`, the old schema), downloaded as `ctr2k/SHP/S_<sheet>_2009_6707.zip`; none when absent. */
   ctr2009: v.optional(v.array(v.string()), []),
   /** CTR 1:10 000 2010 sections, each the archive's name with its MD5, no `.zip` (`S_249020_2010_6707_a797…`); none when absent. */
