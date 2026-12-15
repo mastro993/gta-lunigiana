@@ -564,6 +564,7 @@ cited here.
 | Copernicus HR-WSI snow phenology (60 m) | considered for the season's snow line | free reuse with attribution ("Generated using European Union's Copernicus Land Monitoring Service information") | not used yet: the issue's later calibration |
 | MeteoSwiss phenological observations (<https://opendatadocs.meteoswiss.ch/a-data-groundbased/a9-phenological-observations>) and climate normals 1991–2020 | the woods' leaf-out and leaf fall ([The woods' leaves](#the-woods-leaves)): fits over 138 stations' beech (at least 10 years each) and 10 stations' chestnut south of the Alps, and the normal on each station's mean date | CC BY 4.0, credit "Source: MeteoSwiss" | accepted, cited, credited |
 | Čufar et al. (2012), *Trees* 26:1091; Dantec et al. (2014), *Int. J. Biometeorol.*; Vitasse et al. (2009), *Agric. For. Meteorol.* 149:735 | beech's leaf-out and leaf colouring with height: in Slovenia 2.6 days a 100 m for its first leaves and 1.9 for its colouring, in the Pyrenees 1.1–3.4 in spring by species | all rights reserved | facts only: cross-checks of the gradients |
+| TEMPO phenology portal (Maury et al. 2023, <https://doi.org/10.57745/NQ9HRV>), the "Forêt" source: France's forest phenology network of 1880–1946 (CNRS UMR 5175 CEFE), its leafing (BBCH 15, presumed by the portal) and leaf colouring or fall (BBCH 95) | the poplar's and willow's lag behind the beech, each pair at the same site and year: the Lombardy poplar 5 days before it (297 site-years at 29 sites), the willow 10 days before the poplar (23 site-years at 3 sites); both drop their leaves about 5 days before the chestnut, inside the spread, so `FALL` is shared. Its chestnut (5 days after the beech), birch and horse chestnut match MeteoSwiss's lags within 4 days | Etalab Open License 2.0 (attribution only; its records with licence id 37 alone) | facts only: the riparian kinds' `LAG` |
 | Kulfan et al. (2018), *Plant Protect. Sci.* 54:272 | the Turkey oak's budburst about two weeks after the other oaks' | CC BY-NC 4.0 | a fact only: the oaks' lag |
 | Škvareninová et al. (2024), *Front. Plant Sci.* 15:1242695; Gričar et al. (2020), *Forests* 11:1104 | beech in the Western Carpathians, 2.2 days a 100 m in spring; the downy oak's and hop-hornbeam's leaf-out on the Slovenian karst | CC BY 4.0 | accepted, cited (cross-checks) |
 | European Atlas of Forest Tree Species (JRC, 2016): *Quercus pubescens* and *Quercus cerris* | the downy oak holds its dead leaves through the winter; the Turkey oak mostly sheds them | reuse with acknowledgement | facts only: `MARCESCENT` |
@@ -949,7 +950,8 @@ keeps them; `pnpm playtest shots --date` starts the game on another day
   height reaches 13.5 °C on the coast, 2.8 °C less for each km up (`LEAF_OUT`), and then each kind's
   lag (`LAG`): the beech none, the broadleaf (most of it chestnut) 6 days, the oaks 16 (between the
   downy oak's 9, after the hop-hornbeam that greens with the beech, and the Turkey oak's 23, two
-  weeks after the other oaks; half each). At the shipped map's latitude the beech is in leaf from
+  weeks after the other oaks; half each); the riparian kinds green first, the poplar 5 days before
+  the beech and the willow 15. At the shipped map's latitude the beech is in leaf from
   day 102 of the year (12 April) at sea level, 113 at 500 m, 123 at 1000 m and 135 at 1500 m: about
   2.2 days later per 100 m.
 - **Leaf fall** (half the leaves down) comes on day 285 + 2.3 × the September–November mean normal
@@ -958,12 +960,14 @@ keeps them; `pnpm playtest shots --date` starts the game on another day
 - **One height a day.** Leaf-out climbs the slopes and leaf fall comes down them, so on any day a
   kind is in leaf below one height: `crownsOn` works it out once per kind from the normals, and a
   tree's look is a comparison.
-- **The look.** A bare broadleaf or beech keeps its crown's shape in the grey-brown of its twigs
-  (`bareCrown`); out of leaf half the oaks (`MARCESCENT`, by each tree's seed: the downy oak holds
-  its dead leaves through the winter, the Turkey oak mostly sheds them) keep a crown in their tan
-  (`oakDead`) and the rest go bare; a broadleaf wood's floor shows its leaf litter (`litter`), a
+- **The look.** A bare tree shows its trunk and forked branches, in the wood's brown, and its
+  twigs in their grey-brown (`bareCrown`), all inside the leafy crown's hull: each deciduous
+  variant's bare twin (`src/render/tree-models.ts`). Out of leaf half the oaks (`MARCESCENT`, by
+  each tree's seed: the downy oak holds its dead leaves through the winter, the Turkey oak mostly
+  sheds them) keep a crown in their tan (`oakDead`) and the rest go bare; a broadleaf wood's floor shows its leaf litter (`litter`), a
   mixed wood's half of it. Snow clings to every crown's sides at half the share it settles on flat
-  ground (`CANOPY_SNOW`), so a snowy wood is flecked white, conifers included. Conifers and pines
+  ground (`CANOPY_SNOW`), on the leaves and a bare crown's twigs (the `canopy` weight, which also
+  sways), not on the trunk and branches, so a snowy wood is flecked white, conifers included. Conifers and pines
   keep their needles, and olives their leaves.
 - **The fit.** The constants rest on MeteoSwiss's phenology network, 1991–2020 (CC BY 4.0), each
   number checked again from its station files: 138 stations' beech leaf-out (101.8 days + 2.22 a 100
@@ -1013,7 +1017,7 @@ Where each part of the weather is set:
 | `src/sim/sky/readout.ts` | the readout's thresholds |
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, sway), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
-| `src/render/leaves.ts`, `src/render/trees.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`; `MARCESCENT`; `bareCrown`, `oakDead`, `litter` |
+| `src/render/leaves.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`; `MARCESCENT`; the bare twins; `bareCrown`, `oakDead`, `litter` |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 
 ## Tests

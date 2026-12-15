@@ -142,6 +142,25 @@ float weatherClouds(vec2 p) {
 }
 `
 
+/**
+ * How a tree's instance matrix carries its trunk's length t (crown heights under the crown's base,
+ * `DEPTH` in render/tree-models at most) to the shader, which cuts the shared model's trunk there
+ * (`TRUNK_GLSL`): its z axis is (1 − TRUNK_CODE · t) times its x axis long, at most 0.25% narrower,
+ * which no one sees. A snag's axes are equal, and its model is cut nowhere. Left at `DEPTH`, a tall
+ * tree's trunk ran up to 90 m into the ground, and the see-through cut showed it in the hole under
+ * a hill as a pole.
+ */
+export const TRUNK_CODE = 1e-3
+/** GLSL after `begin_vertex` for an instanced tree, drawn or in its shadow: its trunk cut at its own length (`TRUNK_CODE`). */
+export const TRUNK_GLSL = /* glsl */ `
+#ifdef USE_INSTANCING
+{
+  float trunk = (1.0 - length(instanceMatrix[2].xyz) / length(instanceMatrix[0].xyz)) / ${TRUNK_CODE};
+  if (trunk > 0.01) transformed.y = max(transformed.y, -trunk);
+}
+#endif
+`
+
 const VERTEX_PARS = /* glsl */ `
 #ifdef WEATHER_WATER
 ${WATER_VERTEX_PARS}
@@ -158,15 +177,20 @@ uniform vec3 uSwayAxis;
 `
 
 /**
- * After `begin_vertex`: a river's surface lifted to the level the rivers run at (`WATER_VERTEX`),
- * the rest pose (what the snow and the clouds are locked to), then the tree's
- * sway. A canopy moves rigidly by whole texels along the camera's right (a sprite's wobble: the
- * static world never shimmers), converted back into the unit shape's frame (Rᵀ·w / s); the trunk
- * stays. The shadow pass draws the rest pose.
+ * After `begin_vertex`: a river's surface lifted to the level the rivers run at (`WATER_VERTEX`), a
+ * tree's trunk cut at its own length (`TRUNK_GLSL`), the rest pose (what the snow and the clouds
+ * are locked to), then the tree's sway. A canopy moves rigidly by whole texels along the camera's
+ * right (a sprite's wobble: the static world never shimmers), converted back into the model's
+ * frame through its turned, leaned and scaled axes (the instance matrix is R·S: each axis i takes
+ * mᵢ·w / |mᵢ|², so a leaning crown taller than it is wide moves level); the trunk stays. The
+ * shadow pass draws the rest pose.
  */
 const VERTEX_SWAY = /* glsl */ `
 #ifdef WEATHER_WATER
 ${WATER_VERTEX}
+#endif
+#ifdef WEATHER_TREE
+${TRUNK_GLSL}
 #endif
 vec3 weatherRest = transformed;
 #ifdef WEATHER_TREE
@@ -179,7 +203,8 @@ vec3 weatherRest = transformed;
   float gust = uSwayLean + sin(uTime * ${GUSTS[0]} + phase) + 0.5 * sin(uTime * ${GUSTS[1]} + 1.7 * phase);
   float texels = floor(uSway * uTexelsPerMetre * gust + 0.5);
   mat3 m = mat3(instanceMatrix);
-  transformed += canopy * (transpose(m) * (uSwayAxis * (texels / uTexelsPerMetre))) / dot(m[0], m[0]);
+  vec3 w = uSwayAxis * (texels / uTexelsPerMetre);
+  transformed += canopy * vec3(dot(m[0], w) / dot(m[0], m[0]), dot(m[1], w) / dot(m[1], m[1]), dot(m[2], w) / dot(m[2], m[2]));
 }
 #endif
 `

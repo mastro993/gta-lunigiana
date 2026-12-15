@@ -20,7 +20,7 @@ import { linear } from "./geometry.ts"
 import { terrainNodeY, zOf } from "./ground.ts"
 import type { Crown } from "./leaves.ts"
 import { PALETTE } from "./palette.ts"
-import type { TreeKind } from "./trees.ts"
+import type { TreeKind } from "./tree-species.ts"
 
 const hm = MAP.heightmap,
   { i: AI, j: AJ } = anchorOf(hm)

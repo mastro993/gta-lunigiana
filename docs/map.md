@@ -906,7 +906,7 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   woods the 2011–2014 floods scoured; the 2023 orthophoto shows open gravel there) and the water
   bodies ("corpi d'acqua", 512), but not one OSM already draws ([section
   3](#3-features-featurests): the one in the bounds is OSM's lake by the Solco di Equi). And it adds
-  the woods by type, the trees' species' first clue (`src/render/trees.ts`): broadleaf woods (311)
+  the woods by type, the trees' species' first clue (`speciesAt` in `src/render/tree-species.ts`): broadleaf woods (311)
   as `forest`, conifer woods (312) as `conifer` and mixed woods (313) as `mixed`. Inside OSM's
   forest the conifer and mixed woods refine it, and elsewhere a UCS wood holds only ground no OSM
   area claims ([section 3](#3-features-featurests)): in lucido's box the UCS's 51.5 km² of broadleaf
@@ -1047,7 +1047,7 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   `ms:rt_ucs.idift.rt.all` on `map=wmsucs`, 400 m cells with each sample point's species
   `SPECFOR_1`, `QUOTA` and `ESPOSIZ`) has no licence record (its capabilities say only
   "AccessConstraints none"), so none of it is shipped. Issue #14 tabled its beech shares by band
-  over the 14 Lunigiana comuni, which `BEECH` in `src/render/trees.ts` follows and
+  over the 14 Lunigiana comuni, which `BEECH` in `src/render/tree-species.ts` follows and
   `trees.map-test.ts` checks; its forest points round Fivizzano, Casola and
   Comano (lon 10.0–10.3, lat 44.1–44.35) gave the oaks' shares of the broadleaf on south and north
   faces by band (`OAKS`; the Massa-Carrara points alone give the same below 400 m to 0.1 point) and
@@ -1056,7 +1056,21 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   21 m lower on north faces over the 2,141 in Massa-Carrara, and 1134, 87 and 52 m over all 2,833.
   Issue #144 took its points' species, heights and aspects to find the woods whose colours it
   measured on the 2023 orthophoto: the chestnut, oak and conifer woods round each point
-  (`PALETTE.conifer` in `src/render/palette.ts`, `OAK` in `src/render/trees.ts`).
+  (`PALETTE.conifer` in `src/render/palette.ts`, `OAK` in `src/render/trees.ts`). Issue #147 took
+  the share of poplars and willows among its points within 18.5 m of a stream 4 m wide or more
+  (`RIPARIAN` in `src/render/tree-species.ts`: 269 points on the map's woods, 126 off them, each
+  point's species weighted by its cover) and measured the two kinds' colours round its points
+  (`PALETTE.poplar` and `willow`).
+- **Liguria's forest types, for constants only**: Regione Liguria's Tipi Forestali (ed. 2025,
+  1:10000, WFS `M2661` layer `L10450`; ed. 2010, 1:25000, `M1363` layer `L3522`; both CC BY 4.0 in
+  their metadata) gave the riparian woods' distances from the banks that `RIPARIAN`'s reach is
+  checked against; none of it is fetched by the build or shipped. As a species source in its own
+  right it waits on issue #213.
+- **Italy's forest inventory, for constants only**: INFC2015 (Arma dei Carabinieri CUFA and CREA
+  Foreste e Legno; Tab. 1.1.1, 1.3.1, 2.1.1 and 2.2.1 for Toscana) gives the snags' share of the
+  woods' trees, the standing dead's stem volume over the living's in the tall-tree forest (11.7 of
+  162.0 m³/ha, 7.2%; by count 13.8%, most of them thin, suppressed stems): a fact only, no table
+  reproduced (`SNAGS` in `src/render/tree-species.ts`).
 - **The Aulella's catchment**: one published figure, the 208 km² ARPAL's Annali Idrologici 2017
   (part II) give the Soliera gauge, taken as a fact: the rivers' discharge per km² is fitted to the
   gauge's flows over it ([water.md](water.md#sources)); no ARPAL data is shipped. The map's
@@ -4245,7 +4259,7 @@ matching coordinates.
   number past them, 2²⁸ + (cj + 16384) × 32768 + (ci + 16384) (at most 2²⁸ + 2³⁰ − 1), in the range
   the bank trees held, and an olive's is its 7 m cell's number past those, `OLIVE_TREES` (2²⁸ + 2³⁰)
   + (gj + 8192) × 16384 + (gi + 8192) (below 2³¹: the tiles keep ids as int32), so a tree is an
-  olive by its id alone (`kindAt`). The cells run 57.9 km (lattice), 65.5 km (treetops) and 57.3 km
+  olive by its id alone (`siteAt`). The cells run 57.9 km (lattice), 65.5 km (treetops) and 57.3 km
   (olives) from the anchor either way, and the scatter throws past them. The ids order the whole
   map's trees (south to north, west to east, then the treetops', then the olives), seed each tree's
   look (3 × id, a mirror's one more: `src/render/trees.ts`), and never change as parts are added. A
@@ -6817,14 +6831,22 @@ run.
   tree or garden tree stands there, nor does a wood's clearing show.
 - **Tree species are drawn, not mapped.** No open source maps them tree by tree: each tree's comes
   from its land cover, height and aspect by the forest inventory's shares (`speciesAt` in
-  `src/render/trees.ts`), so a beech wood or a chestnut grove has its mix, not its edge. On the
+  `src/render/tree-species.ts`), so a beech wood or a chestnut grove has its mix, not its edge. On the
   built map the beech's share of the woods' trees is 0% below 400 m, 1.3% at 400–800 m, 17.6% at
   800–1000 m, 57.8% at 1000–1200 m, 89.5% at 1200–1400 m and 98.7% at 1400–1600 m, against the
   inventory's 0, 0–1, 16, 55, 89 and 100% (`trees.map-test.ts`); the oaks' 31.6% below 200 m, 34.1%
   at 200–400 m, 18.4% at 400–800 m, 18.0% at 800–1000 m and 11.1% at 1000–1200 m against its 39, 26,
-  18, 23 and 10%. The hop-hornbeam and the riparian
-  trees draw as chestnut, and the black pine and Douglas fir of the plantations as the conifers'
-  cone. Liguria's woods come through `UCS_CODES` too (3111–3115 as `forest`): Sarzana's part's
+  18, 23 and 10%. The hop-hornbeam and the alder (as common by the banks as the poplar) draw as
+  chestnut, and the black pine and Douglas fir of the plantations as the conifers' cone. The
+  riparian kinds, poplar and willow, stand only within 18.5 m of the bank of a stream 4 m wide or
+  more or of a river polygon (`RIPARIAN`, `siteAt`), the most the tiles' 32 m halo allows past the
+  widest bed: half the inventory's poplar and willow points stand further out (24 m their median,
+  130 m their 90th percentile), as do Regione Liguria's mapped riparian woods (34 m in its 2025
+  forest types), and Liguria's poplar floodplain on the lower Magra, which its forest types map at
+  30% poplar within the band, draws the inventory's Tuscan shares (5% in a wood, 18% out of one).
+  Those shares are the inventory's over all the trees by a bank, so they replace the species of a
+  broadleaf or mixed wood's tree, or of one out of the woods, but not of a conifer wood's.
+  A wood's snags, 7.2% of its trees, are drawn where the seed falls, not where the dead stand. Liguria's woods come through `UCS_CODES` too (3111–3115 as `forest`): Sarzana's part's
   file holds them, 29 broadleaf and 3 mixed woods in its town's window alone, where the Sarzana
   test region's file predated them.
 - **Some names only exist on addresses.** A street names one OSM way, the one most of its

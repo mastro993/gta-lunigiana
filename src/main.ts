@@ -57,6 +57,7 @@ import { SeeThrough } from "./render/sightline.ts"
 import { SkyHost } from "./render/sky/host.ts"
 import { standIns } from "./render/stand-ins.ts"
 import { type Swing, swingView } from "./render/swing.ts"
+import { restoreTreeModels } from "./render/tree-models.ts"
 import { World } from "./render/world.ts"
 import { clearSpot } from "./sim/body.ts"
 import {
@@ -105,6 +106,9 @@ const renderer = new WebGLRenderer({
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = BasicShadowMap
 renderer.info.autoReset = false // three renders per frame (scene, post, present): reset once per frame instead
+// A restored context uploads every geometry again, after three re-creates its state: the tree models
+// dropped their arrays on their first upload and get them back for it.
+canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 
 const scene = new Scene()
 // The sun (the moon at night) on its real arc, fixed in the sky, the sky light, the weather and the night lights: every light
@@ -118,7 +122,8 @@ const today = new Date()
 const start = utcFromRome(
   daysFromCivil(today.getFullYear(), today.getMonth() + 1, today.getDate()) * DAY + 8 * 3600,
 )
-const world = new World(scene, crownsOn(start))
+const crowns = crownsOn(start)
+const world = new World(scene, crowns)
 // The tiles boot.ts handed over cover the start; from here on the stream brings them in round the player and the view.
 for (const key of residentTiles()) {
   world.tileProvided(key)
@@ -177,7 +182,7 @@ const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
 const effects = makeEffects(scene)
 // The circle that opens round the player while the world hides them, sized in texels of the view.
-const cut = new SeeThrough(view, () => reduceMotion.matches)
+const cut = new SeeThrough(view, () => reduceMotion.matches, crowns)
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(
   window,

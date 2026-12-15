@@ -3,7 +3,7 @@
  * chunk is one terrain mesh, one solid mesh (buildings, roofs, bridges, platforms, street-lamp
  * brackets), one buried mesh (the road tunnels' walls: the solid's material, casting no shadow, as the
  * terrain over them casts none), one decal mesh (roads, rail), one water mesh (rivers and streams), one glow mesh
- * (window panes and lantern glass, lit at night) and an InstancedMesh per tree kind; empty layers
+ * (window panes and lantern glass, lit at night) and an InstancedMesh per tree model it holds; empty layers
  * make no mesh. As each map tile comes into memory (`tileProvided`) its buildings, roads and rivers
  * become pieces and its trees are bucketed per chunk (render/pieces, render/trees), so a build reads
  * only its own; the railway, stations, lamps and lifts are pieces from the start. Streaming has two levels:
@@ -45,12 +45,12 @@ import {
   treeMaterial,
   waterMaterial,
 } from "./geometry.ts"
-import type { Crown } from "./leaves.ts"
+import type { Crowns } from "./leaves.ts"
 import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
-import { bucketTileTrees, chunkTrees, treeMeshes, type TreeKind } from "./trees.ts"
+import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
 const staticMesh = (
@@ -105,10 +105,10 @@ export class World {
   /** The view yaw `tileRects` were projected for. */
   private yaw = Number.NaN
   /** What each tree kind wears at each height for the session (`crownsOn`): fixed, so no chunk is built again for the season. */
-  private readonly crowns: ((kind: TreeKind, z: number) => Crown) | undefined
+  private readonly crowns: Crowns | undefined
 
   /** The world under `parent`, its woods in leaf, or as `crowns` says (`crownsOn` the day the game starts). */
-  constructor(parent: Object3D, crowns?: (kind: TreeKind, z: number) => Crown) {
+  constructor(parent: Object3D, crowns?: Crowns) {
     this.parent = parent
     this.crowns = crowns
   }
@@ -240,7 +240,7 @@ export class World {
   private drop(key: number): void {
     for (const mesh of this.loaded.get(key) ?? []) {
       mesh.removeFromParent()
-      // Tree shapes are shared by every chunk: an InstancedMesh frees only its instance buffers.
+      // Tree models are shared by every chunk: an InstancedMesh frees only its instance buffers.
       if (mesh instanceof InstancedMesh) mesh.dispose()
       else mesh.geometry.dispose()
     }

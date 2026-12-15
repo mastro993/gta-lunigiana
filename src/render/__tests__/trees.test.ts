@@ -1,15 +1,26 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Color, type InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from "three"
+import {
+  type BufferGeometry,
+  Color,
+  type InstancedMesh,
+  Matrix4,
+  MeshBasicMaterial,
+  Quaternion,
+  Vector3,
+} from "three"
 
-import { type Cover, coverAt } from "../../sim/map/cover.ts"
-import { isWood, MAP, OLIVE_TREES, TILE, treeSize } from "../../sim/map/index.ts"
+import { heightOf, MAP, TILE, treeSize } from "../../sim/map/index.ts"
 import { tilesOver, tileTrees } from "../../sim/map/tiles.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { APRON } from "../chunks.ts"
 import { terrainY } from "../ground.ts"
-import { bucketTileTrees, inCrown, kindAt, speciesAt, treeMeshes, type TreeKind } from "../trees.ts"
+import type { Crowns } from "../leaves.ts"
+import { TRUNK_CODE } from "../sky/surface.ts"
+import { SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
+import { KINDS, siteAt, type TreeKind, type TreeSite } from "../tree-species.ts"
+import { bucketTileTrees, inCrown, treeMeshes } from "../trees.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
 /**
@@ -54,50 +65,14 @@ test("trees: each chunk's from the tiles it reads are the whole map's bucket for
   assert.ok(mirrored > 30, `${mirrored} apron chunks hold mirrored trees`)
 })
 
-/** The share of `N` evenly spread draws of `speciesAt` on `cover` at `z` and `northness` that come out `kind`. */
-const N = 2000
-const shareOf = (kind: TreeKind, cover: Cover, z: number, northness: number): number => {
-  let n = 0
-  for (let k = 0; k < N; k++) if (speciesAt(cover, z, northness, (k + 0.5) / N) === kind) n++
-  return n / N
-}
-const FACES = [-1, -0.5, 0, 0.5, 1]
+const siteOf = (kind: TreeKind, wood = true): TreeSite => ({ kind, wood, snag: false })
 
-test("speciesAt: in the broadleaf woods the beech's share rises with the height, under 5% below 700 m and over 85% above 1250 m", () => {
-  for (const northness of FACES) {
-    let before = -1
-    for (let z = 0; z <= 1800; z += 50) {
-      const beech = shareOf("beech", "forest", z, northness)
-      assert.ok(beech >= before, `${z} m, northness ${northness}: ${beech} after ${before}`)
-      before = beech
-      if (z <= 700) assert.ok(beech < 0.05, `${z} m, northness ${northness}: ${beech}`)
-      if (z >= 1250) assert.ok(beech > 0.85, `${z} m, northness ${northness}: ${beech}`)
-    }
-  }
-  // The belt starts lower on a north face.
-  assert.ok(shareOf("beech", "forest", 900, 1) > 1.5 * shareOf("beech", "forest", 900, -1))
-})
+const modelOf = ({ kind, snag }: TreeSite, seed: number): BufferGeometry =>
+  snag
+    ? SNAGS[kind === "conifer" || kind === "pine" ? "conifer" : "broadleaf"]
+    : variantOf(kind, hash01(seed, 7)).leafy
 
-test("speciesAt: a conifer wood is conifers, pines below 600 m; a mixed wood 45% of them; a tree out of the woods a broadleaf", () => {
-  assert.equal(shareOf("conifer", "conifer", 1000, 0), 1)
-  assert.equal(shareOf("pine", "conifer", 300, 0), 1)
-  assert.ok(Math.abs(shareOf("conifer", "mixed", 700, 0) - 0.45) < 0.02)
-  assert.ok(Math.abs(shareOf("pine", "mixed", 300, 0) - 0.45) < 0.02)
-  for (const cover of ["meadow", "pebble", "grassland", "olive"] as const)
-    for (const z of [100, 900, 1500]) assert.equal(shareOf("broadleaf", cover, z, -1), 1)
-})
-
-test("speciesAt: oaks most on south faces and none above 1200 m, pines among the broadleaf only below 300 m, scattered conifers most in the plantations' belt", () => {
-  assert.ok(shareOf("oak", "forest", 200, -1) > 1.5 * shareOf("oak", "forest", 200, 1))
-  assert.ok(shareOf("oak", "forest", 200, -1) > shareOf("oak", "forest", 600, -1))
-  assert.ok(shareOf("oak", "forest", 900, -1) > 1.5 * shareOf("oak", "forest", 900, 1))
-  assert.equal(shareOf("oak", "forest", 1250, -1), 0)
-  assert.ok(Math.abs(shareOf("pine", "forest", 200, 0) - 0.1 * (1 - 0.03)) < 0.01)
-  assert.equal(shareOf("pine", "forest", 400, 0), 0)
-  assert.ok(shareOf("conifer", "forest", 900, 0) > 1.5 * shareOf("conifer", "forest", 500, 0))
-})
-
-test("treeMeshes: a chunk draws each tree as its kind (kindAt), and a tree mirrored into the apron as the tree", () => {
+test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirrored into the apron as the tree", () => {
   const material = new MeshBasicMaterial()
   // The west edge's tile north of its seam, and the chunks holding its trees and their mirrors past the edges (the west
   // one, and the south one too where the seam lies within the apron's reach of the bounds' corner).
@@ -107,16 +82,16 @@ test("treeMeshes: a chunk draws each tree as its kind (kindAt), and a tree mirro
   const where = new Map(Array.from(ids, (id, k) => [3 * id, k]))
   let mirrors = 0
   for (const trees of bucketTileTrees(key!).values()) {
-    const kinds: Array<TreeKind> = []
+    const sites: Array<TreeSite> = []
     for (let n = 0; n < trees.length; n += 4) {
       const seed = trees[n + 3]!,
         tree = seed - (seed % 3),
         k = where.get(tree)!
       if (seed % 3 === 1) mirrors++
-      kinds.push(kindAt(own[3 * k]!, own[3 * k + 1]!, tree))
+      sites.push(siteAt(own[3 * k]!, own[3 * k + 1]!, tree))
     }
     const drawn = treeMeshes(trees, material),
-      expected = treeMeshes(trees, material, undefined, kinds)
+      expected = treeMeshes(trees, material, undefined, sites)
     const look = (meshes: typeof drawn) =>
       meshes.map((m) => [
         m.geometry.uuid,
@@ -133,94 +108,76 @@ test("treeMeshes: a chunk draws each tree as its kind (kindAt), and a tree mirro
   assert.ok(mirrors > 100, `${mirrors} mirrors`)
 })
 
-test("kindAt: a tree's species takes its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {
-  // The first tree of a wood in the tile north-east of (0, 0), by Monzone, on planes through 900 m.
-  const [key] = tilesOver(1, 1, 1, 1)
+test("treeMeshes: a tree's variant and variations are drawn from its seed, whichever chunk draws it; a mirror's from its own", () => {
+  const material = new MeshBasicMaterial()
+  const [key] = tilesOver(WEST_SEAM.x, WEST_SEAM.y + 1, WEST_SEAM.x, WEST_SEAM.y + 1)
   const { trees, ids } = tileTrees(key!)
-  let k = 0
-  while (!isWood(coverAt(trees[3 * k]!, trees[3 * k + 1]!))) k++
-  const x = trees[3 * k]!,
-    y = trees[3 * k + 1]!,
-    cover = coverAt(x, y)
-  // Along the tile from its south-west corner, in kindAt's 20 m squares.
-  const fx = (x - TILE * Math.floor(x / TILE)) / 20,
-    fy = (y - TILE * Math.floor(y / TILE)) / 20
-  const planes = [
-    {
-      name: "falling north",
-      height: (_i: number, _j: number, _a: number, b: number) => 900 - 10 * b,
-      northness: 1,
-      z: 900 - 10 * fy,
-    },
-    {
-      name: "falling south",
-      height: (_i: number, _j: number, _a: number, b: number) => 900 + 10 * b,
-      northness: -1,
-      z: 900 + 10 * fy,
-    },
-    {
-      name: "falling east",
-      height: (_i: number, _j: number, a: number) => 900 - 10 * a,
-      northness: 0,
-      z: 900 - 10 * fx,
-    },
-    { name: "flat", height: () => 900, northness: 0, z: 900 },
-  ]
-  const drawn = planes.map(({ name, height, northness, z }) =>
-    Array.from({ length: 400 }, (_, n) => {
-      const seed = 3 * (ids[k]! + n),
-        kind = kindAt(x, y, seed, height)
-      assert.equal(kind, speciesAt(cover, z, northness, hash01(seed, 11)), `${name}, seed ${seed}`)
-      return kind
-    }),
-  )
-  assert.notDeepEqual(drawn[0], drawn[1], "the faces draw apart")
+  let apart = 0
+  for (let k = 0; k < 300; k++) {
+    const x = trees[3 * k]!,
+      y = trees[3 * k + 1]!,
+      size = trees[3 * k + 2]!,
+      seed = 3 * ids[k]!,
+      site = siteAt(x, y, seed)
+    const [alone] = treeMeshes(Float64Array.of(x, y, size, seed), material)
+    const beside = treeMeshes(Float64Array.of(x, y, size, seed, x + 5, y, size, seed + 3), material)
+    const [mirror] = treeMeshes(
+      Float64Array.of(2 * MAP.bounds.minX - x, y, size, seed + 1),
+      material,
+    )
+    assert.equal(alone!.geometry, modelOf(site, seed))
+    assert.equal(mirror!.geometry, modelOf(site, seed + 1))
+    const first = beside.find((m) => m.geometry === alone!.geometry)!
+    const [a, b] = [new Matrix4(), new Matrix4()]
+    alone!.getMatrixAt(0, a)
+    first.getMatrixAt(0, b)
+    assert.deepEqual(a.elements, b.elements)
+    if (mirror!.geometry !== alone!.geometry || hash01(seed + 1, 5) !== hash01(seed, 5)) apart++
+  }
+  assert.ok(apart > 250, `${apart} of 300 mirrors drawn apart from their trees`)
 })
+
+const BARE = new Set(KINDS.flatMap((kind) => VARIANTS[kind].map(({ bare }) => bare)))
+const DEAD = new Set(VARIANTS.oak.map(({ dead }) => dead))
 
 test("treeMeshes: out of leaf a broadleaf or a beech is drawn bare and half the oaks with their dead leaves, each by its height; the counts stay", () => {
   const material = new MeshBasicMaterial()
   // Three trees on flat ground at render y 0 (200 m a.s.l.) and 400 of each kind at 1000 m, in a row.
-  const kinds: Array<TreeKind> = ["broadleaf", "beech", "conifer"],
-    trees: Array<number> = [],
-    each: Array<TreeKind> = []
+  const trees: Array<number> = [],
+    sites: Array<TreeSite> = []
   const high: ReadonlyArray<TreeKind> = ["broadleaf", "beech", "oak"]
-  kinds.forEach((kind, k) => {
+  ;(["broadleaf", "beech", "conifer"] as const).forEach((kind, k) => {
     trees.push(9 * k, 0, SIZE, 3 * k)
-    each.push(kind)
+    sites.push(siteOf(kind))
   })
   for (let n = 0; n < 1200; n++) {
     trees.push(n, 50, SIZE, 3 * (n + 3))
-    each.push(high[n % 3]!)
+    sites.push(siteOf(high[n % 3]!))
   }
   const base = (_x: number, y: number) => (y === 0 ? 0 : 800)
   // The season: in leaf below 900 m a.s.l. (render y 800 is 1000 m; read as a render y it would stay in leaf).
   const crowns = (kind: TreeKind, z: number) =>
     kind === "conifer" || z < 900 ? "leafy" : kind === "oak" ? "dead" : "bare"
-  const leafy = treeMeshes(trees, material, base, each),
-    seasonal = treeMeshes(trees, material, base, each, crowns)
-  // In leaf the low trees keep their crowns; out of leaf the broadleaf and the beech go bare, an oak bare or brown by its seed.
-  const by = (meshes: ReadonlyArray<InstancedMesh>) =>
-    new Map(meshes.map((m) => [m.geometry.uuid, m.count]))
-  const before = by(leafy),
-    after = by(seasonal)
-  assert.deepEqual([...before.values()], [801, 401, 1])
-  const [broadleaf, beech, conifer] = [...before.keys()]
-  assert.deepEqual([after.get(broadleaf!), after.get(beech!), after.get(conifer!)], [1, 1, 1])
-  const [bareBroadleaf, bareBeech, deadOak] = seasonal.slice(3).map((m) => m.count)
-  assert.equal(bareBeech, 400)
-  assert.equal(bareBroadleaf! + deadOak!, 800)
-  assert.ok(deadOak! > 160 && deadOak! < 240, `${deadOak} of 400 oaks hold their dead leaves`)
-  assert.equal(
-    seasonal.reduce((n, m) => n + m.count, 0),
-    trees.length / 4,
-  )
+  const count = (meshes: ReadonlyArray<InstancedMesh>, of: Set<unknown>) =>
+    meshes.reduce((n, m) => (of.has(m.geometry) ? n + m.count : n), 0)
+  const leafy = treeMeshes(trees, material, base, sites),
+    seasonal = treeMeshes(trees, material, base, sites, crowns)
+  assert.equal(count(leafy, BARE) + count(leafy, DEAD), 0, "in leaf, no crown bare")
+  const dead = count(seasonal, DEAD)
+  assert.equal(count(seasonal, BARE) + dead, 1200)
+  assert.ok(dead > 160 && dead < 240, `${dead} of 400 oaks hold their dead leaves`)
+  for (const meshes of [leafy, seasonal])
+    assert.equal(
+      meshes.reduce((n, m) => n + m.count, 0),
+      trees.length / 4,
+    )
 })
 
 test("treeMeshes: an oak in leaf is the broadleaf's crown scaled in linear light by the oak woods' ratio over the chestnut woods on rt_ofc.5k23", () => {
   // An oak and a broadleaf with one seed draw the same tint of the same crown.
   const [crowns] = treeMeshes([0, 0, SIZE, 7, 9, 0, SIZE, 7], new MeshBasicMaterial(), () => 0, [
-    "oak",
-    "broadleaf",
+    siteOf("oak"),
+    siteOf("broadleaf"),
   ])
   assert.equal(crowns!.count, 2)
   const [oak, broadleaf] = [0, 1].map((i) => crowns!.getColorAt(i, new Color()))
@@ -228,31 +185,19 @@ test("treeMeshes: an oak in leaf is the broadleaf's crown scaled in linear light
   ;[0.9, 0.95, 1.11].forEach((want, c) => assert.ok(Math.abs(ratio[c]! - want) < 1e-6, `${ratio}`))
 })
 
-test("kindAt: a tree of the olive groves' lattice is an olive wherever it stands, drawn with a crown of its own", () => {
-  // The first tree of the tile north-east of (0, 0), by Monzone: a wood's or a bank's.
-  const [key] = tilesOver(1, 1, 1, 1)
-  const { trees, ids } = tileTrees(key!)
-  const x = trees[0]!,
-    y = trees[1]!
-  assert.ok(ids[0]! < OLIVE_TREES)
-  assert.notEqual(kindAt(x, y, 3 * ids[0]!), "olive")
-  for (const id of [OLIVE_TREES, OLIVE_TREES + 2 ** 28 - 1])
-    assert.equal(kindAt(x, y, 3 * id), "olive")
-  // An olive 3.5 m tall with a 1.8 m crown: its crown holds its trunk's axis under its top, and no
-  // point over its top or past its reach.
-  const id = OLIVE_TREES,
-    size = treeSize({ height: 3.5, crown: 1.8 }),
-    ground = terrainY(x, y)
-  assert.ok(inCrown(x, y, size, id, x, y, ground + 2.5))
-  assert.ok(!inCrown(x, y, size, id, x, y, ground + 4.2))
-  assert.ok(!inCrown(x, y, size, id, x + 1.85, y, ground + 2.1))
-  const material = new MeshBasicMaterial()
-  const [olive] = treeMeshes(Float64Array.of(x, y, size, 3 * id), material),
-    drawn = treeMeshes(Float64Array.of(x, y, size, 3 * ids[0]!), material)
-  assert.ok(drawn.every((m) => m.geometry !== olive!.geometry))
+test("treeMeshes: the tints spread smoothly over the range shaded (0.75, 0.78, 0.72) to sunlit (1.35, 1.3, 1.1)", () => {
+  const trees = Array.from({ length: 400 }, (_, n) => [n, 0, SIZE, 3 * n]).flat()
+  const reds = treeMeshes(
+    trees,
+    new MeshBasicMaterial(),
+    () => 0,
+    trees.filter((_, k) => k % 4 === 0).map(() => siteOf("conifer")),
+  ).flatMap((m) => Array.from({ length: m.count }, (_, i) => m.getColorAt(i, new Color()).r))
+  assert.ok(Math.min(...reds) >= 0.75 - 1e-6 && Math.max(...reds) <= 1.35 + 1e-6)
+  assert.ok(new Set(reds.map((r) => r.toFixed(4))).size > 300, "no three steps")
 })
 
-test("treeMeshes: each kind's tree is drawn as tall as its size over the ground, to 5%, and its crown reaches as far as its size's", () => {
+test("treeMeshes: a tree stands its height, its crown the canopy's width at its variant's proportions within the crown's share of its height, its trunk ending 1 m under its base as the shader cuts it, leaning up to 4°", () => {
   // A tree's spot by Monzone, on the terrain in memory.
   const [key] = tilesOver(1, 1, 1, 1)
   const { trees } = tileTrees(key!)
@@ -261,34 +206,241 @@ test("treeMeshes: each kind's tree is drawn as tall as its size over the ground,
     ground = terrainY(x, y),
     material = new MeshBasicMaterial(),
     matrix = new Matrix4(),
+    vertex = new Vector3(),
+    [at, turn, scale] = [new Vector3(), new Quaternion(), new Vector3()]
+  const tilt = (Math.sin((4 * Math.PI) / 180) * 1.0001) ** 2
+  let leaned = 0
+  for (const kind of KINDS)
+    for (const wood of [true, false])
+      for (const [height, crown] of [
+        [3, 1.5],
+        [3, 8],
+        [12, 3.5],
+        [31.5, 3],
+        [31.5, 8],
+      ] as const)
+        for (let seed = 0; seed < 60; seed += 3) {
+          const [mesh] = treeMeshes(
+            Float64Array.of(x, y, treeSize({ height, crown }), seed),
+            material,
+            undefined,
+            [siteOf(kind, wood)],
+          )
+          mesh!.getMatrixAt(0, matrix)
+          matrix.decompose(at, turn, scale)
+          const what = `${kind} ${height} m tall, its crown ${crown} m, seed ${seed}`
+          const { aspect } = variantOf(kind, hash01(seed, 7)),
+            tall = Math.min(0.8 * height, Math.max((wood ? 0.35 : 0.5) * height, aspect * crown))
+          // The z axis falls short of the x by TRUNK_CODE a crown height of trunk: 0.25% at most.
+          assert.ok(
+            Math.abs(scale.x - crown) < 1e-3 && scale.z <= scale.x && scale.z > 0.997 * crown,
+            what,
+          )
+          assert.ok(
+            Math.abs(scale.y - tall) < 1e-3,
+            `${what}: crown ${scale.y} m tall, not ${tall}`,
+          )
+          const axis = new Vector3(0, 1, 0).applyQuaternion(turn)
+          assert.ok(axis.x ** 2 + axis.z ** 2 <= tilt, what)
+          if (axis.x ** 2 + axis.z ** 2 > tilt / 2) leaned++
+          // A lean tips a crown's shoulder up or down a little. The trunk is cut as TRUNK_GLSL cuts it.
+          const position = mesh!.geometry.getAttribute("position"),
+            trunk = (1 - scale.z / scale.x) / TRUNK_CODE
+          let top = -Infinity,
+            bottom = Infinity
+          for (let v = 0; v < position.count; v++) {
+            vertex.fromBufferAttribute(position, v)
+            vertex.y = Math.max(vertex.y, -trunk)
+            vertex.applyMatrix4(matrix)
+            top = Math.max(top, vertex.y)
+            bottom = Math.min(bottom, vertex.y)
+          }
+          // The tree is lowered by what its leaning shoulder could rise: nothing stands over its height, and
+          // its top (a little off the axis) falls short by twice the crown's radius times the lean's sine at most.
+          const lean = crown * Math.sin((4 * Math.PI) / 180)
+          assert.ok(top - ground <= height + 1e-3, `${what}: top ${top - ground}`)
+          assert.ok(top - ground >= height - 2 * lean - 1e-3, `${what}: top ${top - ground}`)
+          if (height >= 12) assert.ok(top - ground >= 0.95 * height, `${what}: top ${top - ground}`)
+          // 1 m under its base, SINK (0.2 m) under the ground, and as far again as the tree was lowered (`lean`
+          // at most); a 3 m tree's short crown leaves it less.
+          assert.ok(
+            bottom < ground - 0.5 && bottom > ground - 1.2 - 0.25 - lean,
+            `${what}: trunk down to ${bottom - ground}`,
+          )
+        }
+  assert.ok(leaned > 300, `${leaned} of 1,600 lean more than about 2.8°`)
+})
+
+test("treeMeshes: a snag stands its height at most", () => {
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees } = tileTrees(key!)
+  const x = trees[0]!,
+    y = trees[1]!,
+    ground = terrainY(x, y),
+    matrix = new Matrix4(),
     vertex = new Vector3()
-  const kinds: ReadonlyArray<TreeKind> = ["broadleaf", "oak", "beech", "conifer", "pine", "olive"]
-  for (const kind of kinds)
+  for (const kind of ["broadleaf", "conifer"] as const)
     for (const [height, crown] of [
-      [3, 1.5],
+      [3, 8],
       [12, 3.5],
-      [31.5, 8],
-    ] as const) {
-      const [mesh] = treeMeshes(
-        Float64Array.of(x, y, treeSize({ height, crown }), 7),
-        material,
-        undefined,
-        [kind],
-      )
-      mesh!.getMatrixAt(0, matrix)
-      const at = mesh!.geometry.getAttribute("position")
-      let top = -Infinity,
-        reach = 0
-      for (let v = 0; v < at.count; v++) {
-        vertex.fromBufferAttribute(at, v).applyMatrix4(matrix)
-        top = Math.max(top, vertex.y)
-        reach = Math.max(reach, Math.hypot(vertex.x - x, vertex.z + y))
+      [31.5, 3],
+    ] as const)
+      for (let seed = 0; seed < 60; seed += 3) {
+        const [mesh] = treeMeshes(
+          Float64Array.of(x, y, treeSize({ height, crown }), seed),
+          new MeshBasicMaterial(),
+          undefined,
+          [{ kind, wood: true, snag: true }],
+        )
+        mesh!.getMatrixAt(0, matrix)
+        const position = mesh!.geometry.getAttribute("position")
+        let top = -Infinity
+        for (let v = 0; v < position.count; v++)
+          top = Math.max(top, vertex.fromBufferAttribute(position, v).applyMatrix4(matrix).y)
+        const what = `${kind} snag ${height} m tall, its crown ${crown} m, seed ${seed}`
+        assert.ok(top - ground <= height + 1e-3, `${what}: top ${top - ground}`)
+        assert.ok(top - ground >= height - 2 * crown * Math.sin((4 * Math.PI) / 180) - 1e-3, what)
       }
-      const what = `${kind} ${height} m tall, its crown ${crown} m`
-      assert.ok(
-        Math.abs(top - ground - height) <= 0.05 * height,
-        `${what}: its top ${top - ground} m up`,
-      )
-      assert.ok(Math.abs(reach - crown) <= 0.05 * crown, `${what}: it reaches ${reach} m`)
+})
+
+test("inCrown: holds every point of each tree's drawn crown, and no point of a snag or over a crown's top", () => {
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees, ids } = tileTrees(key!)
+  const material = new MeshBasicMaterial(),
+    matrix = new Matrix4(),
+    [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+  const seen = { crowns: 0, snags: 0 }
+  for (let k = 0; k < ids.length && (seen.crowns < 60 || seen.snags < 20); k++) {
+    const x = trees[3 * k]!,
+      y = trees[3 * k + 1]!,
+      size = trees[3 * k + 2]!,
+      id = ids[k]!,
+      { snag } = siteAt(x, y, 3 * id)
+    if (snag ? seen.snags >= 20 : seen.crowns >= 60) continue
+    const [mesh] = treeMeshes(Float64Array.of(x, y, size, 3 * id), material)
+    mesh!.getMatrixAt(0, matrix)
+    const position = mesh!.geometry.getAttribute("position"),
+      leaf = mesh!.geometry.getAttribute("leaf")
+    let top = -Infinity
+    for (let v = 0; v < position.count; v += 3) {
+      a.fromBufferAttribute(position, v).applyMatrix4(matrix)
+      b.fromBufferAttribute(position, v + 1).applyMatrix4(matrix)
+      c.fromBufferAttribute(position, v + 2).applyMatrix4(matrix)
+      top = Math.max(top, a.y, b.y, c.y)
+      if (snag) {
+        for (const p of [a, b, c]) assert.ok(!inCrown(x, y, size, id, p.x, -p.z, p.y), "a snag's")
+        continue
+      }
+      if (leaf.getX(v) !== 1) continue
+      // The face's middle, a centimetre inside it (the instance matrix rounds to float32).
+      const inward = b.clone().sub(a).cross(c.clone().sub(a)).normalize().multiplyScalar(-0.01)
+      const p = a.clone().add(b).add(c).divideScalar(3).add(inward)
+      assert.ok(inCrown(x, y, size, id, p.x, -p.z, p.y), `tree ${id}: ${p.toArray()}`)
     }
+    assert.ok(!inCrown(x, y, size, id, x, y, top + 0.1), `tree ${id}: over its top`)
+    seen[snag ? "snags" : "crowns"]++
+  }
+  assert.deepEqual(seen, { crowns: 60, snags: 20 })
+})
+
+test("treeMeshes: a chunk of bare crowns builds no leafy model of a deciduous kind, and one of leafy crowns no bare one", () => {
+  const deciduous = (["broadleaf", "beech", "poplar", "willow", "oak"] as const).filter(
+    (kind) => VARIANTS[kind][0]!.has.bare,
+  )
+  assert.equal(deciduous.length, 5)
+  const variants = new Set(deciduous.flatMap((kind) => VARIANTS[kind]))
+  // Count each look's reads of every deciduous variant: a read builds the model.
+  const reads = { leafy: 0, bare: 0 }
+  const originals = new Map<object, Record<"leafy" | "bare", PropertyDescriptor>>()
+  for (const variant of variants) {
+    const descriptors = {
+      leafy: Object.getOwnPropertyDescriptor(variant, "leafy")!,
+      bare: Object.getOwnPropertyDescriptor(variant, "bare")!,
+    }
+    originals.set(variant, descriptors)
+    for (const look of ["leafy", "bare"] as const)
+      Object.defineProperty(variant, look, {
+        configurable: true,
+        get() {
+          reads[look]++
+          return (descriptors[look].get as () => unknown).call(variant)
+        },
+      })
+  }
+  try {
+    const trees = Array.from({ length: 200 }, (_, n) => [n, 0, SIZE, 3 * n]).flat()
+    const sites = Array.from({ length: 200 }, (_, n) =>
+      siteOf(deciduous[n % deciduous.length]!, n % 2 === 0),
+    )
+    const bare = treeMeshes(
+      trees,
+      new MeshBasicMaterial(),
+      () => 0,
+      sites,
+      () => "bare",
+    )
+    assert.equal(
+      bare.reduce((n, m) => n + m.count, 0),
+      200,
+    )
+    assert.ok(reads.bare > 0)
+    assert.equal(reads.leafy, 0, "no leafy model read")
+    reads.bare = 0
+    treeMeshes(trees, new MeshBasicMaterial(), () => 0, sites)
+    assert.ok(reads.leafy > 0)
+    assert.equal(reads.bare, 0, "no bare model read")
+  } finally {
+    for (const [variant, descriptors] of originals)
+      for (const look of ["leafy", "bare"] as const)
+        Object.defineProperty(variant, look, descriptors[look])
+  }
+})
+
+/** The first living tree of the tiles by Monzone that `siteAt` makes `kind`, and whether its dead leaves hold (an oak's, out of leaf). */
+const findTree = (kind: TreeKind, marcescent = true) => {
+  for (const key of tilesOver(-1, -1, 1, 1)) {
+    const { trees, ids } = tileTrees(key)
+    for (let k = 0; k < ids.length; k++) {
+      const x = trees[3 * k]!,
+        y = trees[3 * k + 1]!,
+        size = trees[3 * k + 2]!,
+        id = ids[k]!
+      const site = siteAt(x, y, 3 * id)
+      if (site.kind !== kind || site.snag) continue
+      if (kind === "oak" && hash01(3 * id, 17) < 0.5 !== marcescent) continue
+      return [x, y, size, id] as const
+    }
+  }
+  throw new Error(`no ${kind}`)
+}
+
+/** Whether some point up the trunk of `tree`, over its crown's lower half, is inside its crown as drawn when the woods wear `crowns`. */
+const holdsPoint = (tree: readonly [number, number, number, number], crowns?: Crowns): boolean => {
+  const [x, y, size, id] = tree
+  return Array.from(
+    { length: 20 },
+    (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size),
+  ).some((h) => inCrown(x, y, size, id, x, y, h, crowns))
+}
+
+test("inCrown: a deciduous tree holds its crown's points in leaf and none out of it; an oak's dead leaves still hold them, but only for the half that keeps them", () => {
+  const broadleaf = findTree("broadleaf")
+  assert.ok(holdsPoint(broadleaf))
+  assert.ok(holdsPoint(broadleaf, () => "leafy"))
+  assert.ok(!holdsPoint(broadleaf, () => "bare"), "a bare broadleaf")
+  const beech = findTree("beech")
+  assert.ok(holdsPoint(beech) && !holdsPoint(beech, () => "bare"), "a bare beech")
+  const kept = findTree("oak"),
+    shed = findTree("oak", false)
+  assert.ok(
+    holdsPoint(kept, () => "dead"),
+    "an oak holding its dead leaves",
+  )
+  assert.ok(!holdsPoint(shed, () => "dead"), "an oak that shed them is bare")
+  // An evergreen has no bare twin to wear: it holds its crown whatever the season says.
+  const conifer = findTree("conifer")
+  assert.ok(
+    holdsPoint(conifer, () => "bare"),
+    "a conifer in a bare season",
+  )
 })

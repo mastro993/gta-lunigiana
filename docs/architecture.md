@@ -822,6 +822,19 @@ ends as bits (above) brings it back under. The farm edges are no longer in the f
 out where read ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)), so the file
 holds none. The figures measured on each build are in its pull request (#225).
 
+The tree models (issue #147) draw each tree as one of 3–4 variants, a bare twin out of leaf and
+two snags, and change what a chunk's trees cost. Three phone runs each, alternating (production
+builds, headless Chrome 159 on an M4 Pro, 2026-12-15, load average 6–7, against `main` at
+4e01576a): heap after GC 147, 146 and 147 MB against 146, 146 and 146; first frame 5.64, 5.66 and
+5.66 s against 5.64, 5.62 and 5.62; longest task 156, 160 and 161 ms against 165, 162 and 161;
+4.882 MB over the wire against 4.878 (the first run of a just started browser, on this build, read 6.11 s
+and a 556 ms task and is left out). Three desktop runs each: heap 144, 144 and 144 MB
+against 144, 144 and 143; first frame 0.62, 0.62 and 0.62 s against 0.60, 0.59 and 0.61; 95th
+percentile frame 16.7–16.8 ms on both. A chunk's trees (`treeMeshes` over the 1,087 chunks and
+278,453 trees of the four tiles by Monzone, in Node, three passes after a warm-up, the models
+built) take 0.20 ms on average, 0.36 ms at the 99th percentile and 0.50–0.56 ms at most, against
+`main`'s 0.135, 0.21 and 0.39–0.42 ms. Every budget holds, the phone's heap with 3 MB to spare.
+
 ### Repeat visits
 
 A returning player's start downloads almost nothing: a service worker keeps the hashed files (the
@@ -1341,18 +1354,38 @@ and stop lines, the platforms' yellow lines), a water mesh (rivers and streams, 
 the shader lifts them to the level the rivers run at, never under the sea's,
 [water.md](water.md#how-it-looks); and a quad over each cell of the lakes, the sea and the river
 polygons, `src/render/water.ts`, from the chunk's own cells), a glow mesh (lit window panes and
-lantern glass) and one `InstancedMesh` per tree crown (broadleaf, beech, conifer, pine, olive; an
-oak is a broadleaf in its own tint: `speciesAt` in `src/render/trees.ts`, and an olive an olive
-grove's tree by its id, `kindAt`, [map.md](map.md#known-data-limitations); out of leaf a bare
-broadleaf or beech and an oak holding its dead leaves, as the season the game starts in says,
-`crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)); the buried, water,
-glow and tree meshes exist only where the chunk has some. Each tree is its kind's shape stretched to
-its size: up, so its top stands its height over the ground, and across, so its crown reaches its
-radius (`stretchOf` in `src/render/trees.ts`). Its crown stretches up with its trunk, so a tall
-tree with a narrow crown, a closed wood's in a gorge or on a slope, is drawn as a spindle: a 25 m
-broadleaf with a 3.5 m crown gets a crown about 19 m tall on about 6 m of trunk. Issue #147's
-models replace the whole-shape stretch: each crown keeps its shape, and the trunk takes the rest of
-the height. A 192 m apron of extra chunks continues
+lantern glass) and one `InstancedMesh` per tree model it holds (each kind's 3–4 variants, their
+bare and dead-leaf twins, and the two snags: `src/render/tree-models.ts`); the buried, water, glow
+and tree meshes exist only where the chunk has some. A tree's site (`siteAt` in
+`src/render/tree-species.ts`) gives its kind and whether it is a snag: an olive grove's tree by its
+id, else its land cover, height and aspect by the forest inventory's shares (`speciesAt`, of
+broadleaf, oak, beech, conifer and pine: [map.md](map.md#known-data-limitations)); a tree of a
+broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the bank of a stream 4 m
+wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
+species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
+of the standing dead in the forest inventory (`SNAGS`). Out of leaf a deciduous tree draws its bare twin, its trunk
+and forked branches, and an oak may hold its dead leaves, as the season the game starts in says
+(`crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)). Each tree's
+seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,
+and its variations: its turn, a lean of up to 4°, and a tint on a smooth range from the shaded
+crowns' to the sunlit ones'. A variant is built in a unit crown space (its crown's base at y 0, its
+top at 1, reaching 1 from the trunk's axis, its middle up to 10% off it), and its matrix
+(`placement` in `src/render/trees.ts`) scales it to the canopy's crown radius across and to its crown
+height up: the variant's own proportions at that radius, held between 35% of the tree's height in a
+wood (50% out of one) and 80% of it, the user's choice. The trunk runs from inside the crown down
+to 1.2 m under the ground, so it takes the rest of the height, and its girth follows its crown's
+width and its variant's age; no point of a tree stands over the canopy's height: its lean lowers it
+by as much as its crown's shoulder could rise past its top. The shared model's trunk runs
+2.5 crown heights under the crown's base; each tree's matrix carries its own length, its z axis up
+to 0.25% shorter than its x, and the tree's shader and its shadow's cut the model there
+(`TRUNK_GLSL` in `src/render/sky/surface.ts`). Left whole, a tall tree's trunk ran up to 90 m into
+the ground, and the see-through cut's hole under a hill showed it as a pole. A snag is its height tall and
+its crown's radius wide. No tree's whole shape is stretched to its height, as #145's stopgap drew a
+tall wood's narrow tree as a spindle. The models live on the GPU: each look's model is
+built when a chunk first draws it (a session draws one season's looks) and shared by every chunk,
+its arrays leave the heap once three has uploaded it, it keeps the
+bounding sphere its instances' culling reads, and `restoreTreeModels` builds the arrays afresh for
+a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear
@@ -1432,9 +1465,14 @@ build reads is in memory.
   not handed over throws "map tile … not loaded".
 - **Trees per tile**: `tileProvided(key)` also buckets that tile's trees per chunk, the apron's
   mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as `Float64Array` quadruples of x,
-  y, size and seed. A chunk's build works out each tree's kind (`kindAt`: an olive by its id, else
+  y, size and seed. A chunk's build works out each tree's site (`siteAt`: an olive by its id, else
   its land cover, and its height and aspect on its tile's 20 m squares, each square's corners read
-  once a build; a mirror is its tree's kind). Bucketing by kind at the tile near doubled
+  once a build, and its banks, indexed once per place in 64 m cells: the place's own stream and
+  ring points, referenced, and each cell's segments packed in typed arrays, only those that reach
+  the place's own square (`bankIndex` in `tree-species.ts`, as `waterIndex` does), the rings' also
+  by the rows they cross, as the inside test counts their crossings east of a point; a lookup
+  allocates nothing; a mirror is its tree's site).
+  Bucketing by kind at the tile near doubled
   `tileProvided`, so the kinds wait for the chunk's build, which the stream budgets (4 ms a frame).
   A chunk merges its tiles' buckets in seed order, so its instances come in the whole-map buckets'
   order, and every tree keeps its look (seed 3 × its id, a mirror's one more; the id is its lattice
@@ -1468,7 +1506,7 @@ build reads is in memory.
   view at the widest zoom (`WIDEST_ZOOM`, 5 texels/m), so zooming out never shows a missing chunk.
   Chunks within reach + 64 m are built, nearest first, until 4 ms of the frame are spent (at least
   one per frame). Chunks beyond reach + 64 + 128 m are dropped: removed from the scene, their
-  geometry and instance buffers disposed (the tree shapes are shared and stay).
+  geometry and instance buffers disposed (the tree models are shared and stay).
 - Before the first frame, `main.ts` builds every chunk the spawn view needs, so nothing pops in: one
   `world.update` does, since a chunk's needs are worked out in the update that finds its base in, and
   `boot.ts` has handed over every tile within 1 km of the start.
@@ -2136,19 +2174,23 @@ show behind houses, trees and hills.
   and where they first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then
   every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge: `topOf` in
   `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
-  crown as drawn (`inCrown` in `trees.ts`: the round crowns' ellipsoids, the conifer's cone, of the
-  tree's kind, `kindAt`, and size, each looked for within 8 m of the point, the widest crown). The buildings come through `buildingsIn`, which reads the tiles under the
+  crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
+  of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, and size,
+  each looked for within `CROWN_REACH`, 11.5 m, of the point: the widest crown leaning its most; a
+  snag hides nothing, nor does a tree wearing its bare twin: the season is the one the world's
+  trees wear, `crownsOn`'s, which `main.ts` hands to `World` and to `SeeThrough` alike). The buildings come through `buildingsIn`, which reads the tiles under the
   64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
   within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
   hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
   it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
   forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
-  sight line costs 0.004–0.06 ms in Node (in a forest, unblocked: the longest march), two a frame.
-  Reading the buildings from the tiles made it dearer: from 441 points on a 50 m grid round the
-  spawn it takes 0.049 ms at the median and 0.22 ms at most, against 0.033 and 0.20 ms on the build
-  before (Node, 2026-10-31, two runs each in turn under a load average of 6–8). Baldur's Gate 3
-  traces from its characters toward the camera the same way.
+  sight line costs 0.096 ms at the median and 0.42–0.45 ms at most, two a frame: from 441 points on
+  a 50 m grid round the spawn, 0.4 m up (0.156 ms at the median of the 256 that nothing blocks,
+  which march the whole 100 m), against 0.034 ms and 0.33–0.48 ms (0.097 ms unblocked) on `main`
+  before the variants' hulls (Node, 2026-12-15, three runs each in turn under a load average of
+  6–7, the lines of 3 passes after a warm-up). Baldur's Gate 3 traces from its characters toward
+  the camera the same way.
 - **What** (`src/render/see-through.ts`): a circle of 54 texels' radius on screen (6.75 m on foot,
   9 m in a car, 10.8 m above 16 m/s: 40 % of the view's height across) round the middle of the
   player's body. Inside it, a fragment
@@ -3314,17 +3356,27 @@ or builds them from the pinned inputs and checks a second build on another runne
     in, round (0, 0), the x = 0 seam east of Monzone station and its level crossing and platforms;
     `trees.test.ts`: each chunk's trees from its tiles the whole map's bucket for it, the apron's
     mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
-    its kind and a mirror as its tree, the species by cover, height and aspect (`speciesAt`: the
-    beech's share rising with the height, under 5% below 700 m and over 85% above 1250 m; conifer
-    and mixed woods, oaks, pines), an olive grove's tree an olive by its id, its crown where its
-    size puts it (`inCrown`), and each kind's tree drawn as tall as its size over the ground, to 5%,
-    its crown as wide as its size's, from 3 m to 31.5 m tall; `chunks.test.ts`: the box from the tiles' lowest and highest
+    its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, out
+    of leaf a bare twin (an oak's half with its dead leaves) and only the worn look's model built, a
+    tree standing its crown as wide as its size's, its crown's height by its variant's proportions
+    within the crown's share, and no vertex over its height whatever its lean (a snag too), from 3
+    m to 31.5 m tall, and its crown where its size puts it (`inCrown`: every point of the drawn
+    crown, none of a snag, a bare tree or over the top); `tree-species.test.ts`: the species by
+    cover, height and aspect (`speciesAt`: the beech's share rising with the height, under 5% below
+    700 m and over 85% above 1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at
+    `RIPARIAN`'s share and split on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`)
+    against a brute-force distance to every stream and river polygon, bounded to a region or not,
+    an olive grove's tree an olive by its id, the snags' share; `tree-models.test.ts`: each kind's
+    3–4 variants, a bare twin inside its leafy crown with 3–5 branches, the vertex weights, the
+    unit crown space, the age shares, one model for every read of a look, and a model dropping its
+    arrays on upload and getting them back when a context is restored; `chunks.test.ts`: the box from the tiles' lowest and highest
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to
     its footing as `FindFooting` settles it, drawn by `footY` on that); `index.test.ts`:
     no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
-    a house near the spawn, under a chestnut's crown or under the ground is hidden, the player at the
+    a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
+    nothing) or under the ground is hidden, the player at the
     spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, and
     the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
   - the audio tests, in Node without Web Audio (see [audio.md](audio.md#tests)).
