@@ -106,13 +106,20 @@ const leaving = (node: number, edge: number): Step => ({
 })
 
 /**
+ * How far a lane's side keeps its body's edge from the centre line, m: two oncoming vehicles of the widest `offMotor` model
+ * (the tractor, 1.95 m) on a 5 m road then clear each other's braking cone (`CONE_CLEARANCE` in systems/traffic.ts, 0.15 m);
+ * at half their width each they would sit just inside it and brake for each other nose to nose.
+ */
+const CENTRE_MARGIN = 0.1
+
+/**
  * Drive on the right: the lane offset of `model` on `step`, its class's (nominal, or less where walls crowd the road) less the
- * model's `inset`, as far as its body stays on its own side of the centre line.
+ * model's `inset`, as far as its body stays on its own side of the centre line with `CENTRE_MARGIN` to spare.
  */
 export const laneSide = (step: Step, model: VehicleModel): number => {
   const { laneClass, inset = 0, width }: VehicleSpec = VEHICLES[model],
     side = Math.max(0, sideOf(laneClass, stepKey(step)))
-  return Math.min(side, Math.max(width / 2, side - inset))
+  return Math.min(side, Math.max(width / 2 + CENTRE_MARGIN, side - inset))
 }
 
 /** Whether AI traffic of lane class `cls` may drive `edge`: where the class model's body fits between the walls both ways, trucks only on the loops of the wide roads. */

@@ -673,8 +673,10 @@ model's today), and a model
   does not overtake).
 - **Lane.** Each car keeps to its lane class's line (`laneSide` in `src/sim/route.ts`, from the
   map's lanes). A model may keep nearer the centre (its `inset`): the tractor drives 0.5 m in from
-  its class's line, but never with its body over the centre line, so 1.45 m from the SR445's
-  centre line (a Panda 1.95) and 0.975 m on a 5 m road (a Panda 1.45). Its outer wheels stay off
+  its class's line, but never with its body over the centre line and 0.1 m clear of it
+  (`CENTRE_MARGIN`), so 1.45 m from the SR445's centre line (a Panda 1.95) and 1.075 m on a 5 m
+  road (a Panda 1.45): two tractors meeting on a 5 m road then clear each other's braking cone
+  and pass, where at half their width each they stopped nose to nose. Its outer wheels stay off
   the road's outer metre, where the map's terrain can rise 0.2–0.5 m into the carriageway (issue
   #211): there a one-sided bump overturned it within 5 s on the SR445 at its 8 m/s cruise.
   The car slows before sharp corners (down to 3 m/s) and when pointing away from its target, and
