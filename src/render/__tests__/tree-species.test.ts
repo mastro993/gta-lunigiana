@@ -3,9 +3,10 @@ import { test } from "node:test"
 
 import { type Cover, coverAt } from "../../sim/map/cover.ts"
 import { type Area, isWood, OLIVE_TREES, TILE, type Water } from "../../sim/map/index.ts"
-import { type Place, placeAt, tilesOver, tileTrees } from "../../sim/map/tiles.ts"
+import { type Place, placeAt, type Region, tilesOver, tileTrees } from "../../sim/map/tiles.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import {
+  bankIndex,
   KINDS,
   onBank,
   RIPARIAN,
@@ -91,35 +92,40 @@ const placeOf = (water: ReadonlyArray<Partial<Water>>, areas: ReadonlyArray<Area
   },
 })
 
+const bankOf = (place: Place, within?: Region) =>
+  bankIndex(place.vectors.water.items, place.vectors.areas.items, within)
+
 test("onBank: within RIPARIAN.reach of a stream's bank (its half-width or its gravel bed's) 4 m wide or more, or of a river polygon or in it; not past it", () => {
   const { reach } = RIPARIAN
-  const stream = placeOf([{ w: 6, bed: 5, pts: [0, 0, 200, 0] }])
-  assert.ok(onBank(100, 5 + reach - 0.01, stream))
-  assert.ok(onBank(100, -(5 + reach - 0.01), stream))
-  assert.ok(!onBank(100, 5 + reach + 0.01, stream))
-  assert.ok(onBank(200 + 5 + reach - 0.1, 0, stream))
-  assert.ok(!onBank(200 + 5 + reach + 0.1, 0, stream))
-  assert.ok(!onBank(5000, -5000, stream), "far past every bank")
-  assert.ok(onBank(100, 7 + reach - 0.01, placeOf([{ w: 14, bed: 2, pts: [0, 0, 200, 0] }])))
-  assert.ok(!onBank(100, 1, placeOf([{ w: 3.9, bed: 3, pts: [0, 0, 200, 0] }])))
-  const river = placeOf(
-    [],
-    [
-      {
-        kind: "river",
-        rings: [
-          [0, 0, 1000, 0, 1000, 300, 0, 300],
-          [400, 100, 600, 100, 600, 200, 400, 200],
-        ],
-      },
-    ],
+  const stream = bankOf(placeOf([{ w: 6, bed: 5, pts: [0, 0, 200, 0] }]))
+  assert.ok(stream(100, 5 + reach - 0.01))
+  assert.ok(stream(100, -(5 + reach - 0.01)))
+  assert.ok(!stream(100, 5 + reach + 0.01))
+  assert.ok(stream(200 + 5 + reach - 0.1, 0))
+  assert.ok(!stream(200 + 5 + reach + 0.1, 0))
+  assert.ok(!stream(5000, -5000), "far past every bank")
+  assert.ok(bankOf(placeOf([{ w: 14, bed: 2, pts: [0, 0, 200, 0] }]))(100, 7 + reach - 0.01))
+  assert.ok(!bankOf(placeOf([{ w: 3.9, bed: 3, pts: [0, 0, 200, 0] }]))(100, 1))
+  const river = bankOf(
+    placeOf(
+      [],
+      [
+        {
+          kind: "river",
+          rings: [
+            [0, 0, 1000, 0, 1000, 300, 0, 300],
+            [400, 100, 600, 100, 600, 200, 400, 200],
+          ],
+        },
+      ],
+    ),
   )
-  assert.ok(onBank(500, 50, river), "in the river's polygon, far from its edges")
-  assert.ok(onBank(500, 300 + reach - 0.01, river))
-  assert.ok(!onBank(500, 300 + reach + 0.01, river))
-  assert.ok(onBank(500, 100 + reach - 0.01, river), "on the island, near its shore")
-  assert.ok(!onBank(500, 100 + reach + 0.01, river), "the island's middle")
-  assert.ok(!onBank(500, 50, placeOf([], [{ kind: "lake", rings: [[0, 0, 1000, 0, 1000, 300]] }])))
+  assert.ok(river(500, 50), "in the river's polygon, far from its edges")
+  assert.ok(river(500, 300 + reach - 0.01))
+  assert.ok(!river(500, 300 + reach + 0.01))
+  assert.ok(river(500, 100 + reach - 0.01), "on the island, near its shore")
+  assert.ok(!river(500, 100 + reach + 0.01), "the island's middle")
+  assert.ok(!bankOf(placeOf([], [{ kind: "lake", rings: [[0, 0, 1000, 0, 1000, 300]] }]))(500, 50))
 })
 
 const bankDistance = (x: number, y: number, place: Place): number => {
@@ -153,6 +159,40 @@ const bankDistance = (x: number, y: number, place: Place): number => {
   }
   return best
 }
+
+test("bankIndex: bounded to a small region it answers as unbounded for the points in it, though a river polygon and a stream run 30 km east of it", () => {
+  const place = placeOf(
+    [
+      { w: 6, bed: 5, pts: [-300, 150, 100, 150, 30000, 150] },
+      { w: 8, bed: 4, pts: [20000, 0, 20000, 500] },
+    ],
+    [
+      {
+        kind: "river",
+        rings: [
+          [-500, 400, 30000, 400, 30000, 900, -500, 900],
+          [100, 500, 220, 500, 220, 700, 100, 700],
+        ],
+      },
+    ],
+  )
+  const within: Region = [0, 0, 250, 1000]
+  const bounded = bankOf(place, within),
+    whole = bankOf(place)
+  let banks = 0,
+    off = 0
+  for (let x = 0; x < 250; x += 5)
+    for (let y = 0; y < 1000; y += 5) {
+      const near = bankDistance(x, y, place) <= RIPARIAN.reach
+      assert.equal(bounded(x, y), near, `${x}, ${y}`)
+      assert.equal(whole(x, y), near, `${x}, ${y}`)
+      if (near) banks++
+      else off++
+    }
+  assert.ok(banks > 2000 && off > 2000, `${banks} on a bank, ${off} off`)
+  assert.ok(bounded(50, 450), "in the river's polygon, its edge 30 km east")
+  assert.ok(!bounded(160, 600), "the island's middle")
+})
 
 test("siteAt: by Monzone a tree is a poplar or a willow only on a bank, as a brute-force distance to every stream and river polygon in its tile says; and some are", () => {
   let riparian = 0,

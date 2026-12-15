@@ -7,8 +7,8 @@
  * @module render/tree-species
  */
 import { type Cover, coverAt } from "../sim/map/cover.ts"
-import { heightAt, isWood, OLIVE_TREES, TILE } from "../sim/map/index.ts"
-import { derived, type Place, placeAt } from "../sim/map/tiles.ts"
+import { type Area, heightAt, isWood, OLIVE_TREES, TILE, type Water } from "../sim/map/index.ts"
+import { derived, type Place, placeAt, placeRegion, type Region } from "../sim/map/tiles.ts"
 import { hash01 } from "../tools/geometry.ts"
 
 /**
@@ -155,6 +155,8 @@ interface Cells {
 
 /** No items. */
 const NONE = new Int32Array()
+/** The box of an item in no cell. */
+const NO_BOX = [1, 0, 0, 0]
 
 /** The cells of items whose cell boxes are `boxes` (cx0, cy0, cx1, cy1 each; none when cx0 > cx1). */
 const cellsOf = (boxes: Int32Array): Cells => {
@@ -186,34 +188,20 @@ const cellsOf = (boxes: Int32Array): Cells => {
   return { x0, y0, nx, ny, starts, items }
 }
 
-/** The items of cell (cx, cy), in the order they went in. */
-const itemsAt = ({ x0, y0, nx, ny, starts, items }: Cells, cx: number, cy: number): Int32Array => {
+/** The run of items in cell (cx, cy): from `starts[k]` to `starts[k + 1]`, none (-1) outside the grid. */
+const cellIndex = ({ x0, y0, nx, ny }: Cells, cx: number, cy: number): number => {
   const i = cx - x0,
     j = cy - y0
-  return i < 0 || j < 0 || i >= nx || j >= ny
-    ? NONE
-    : items.subarray(starts[j * nx + i], starts[j * nx + i + 1])
+  return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i
 }
 
-/**
- * A place's banks, indexed: the streams' centrelines and the river polygons' rings as the place
- * holds them (not copied); each line's half (the water's half-width past which its bank lies, 0 a
- * ring's) and area (−1 a stream's); their segments, each its line and its first point's offset in
- * it (its second point the next, a ring's last back to its first); the segments by the cells within
- * `RIPARIAN.reach` of them, and the rings' by the rows of cells they cross (the cells of column 0).
- */
-interface Banks {
-  readonly lines: ReadonlyArray<ReadonlyArray<number>>
-  readonly halves: Float64Array
-  readonly areas: Int32Array
-  readonly segments: Int32Array
-  readonly cells: Cells
-  readonly rows: Cells
-}
-
-/** Segment `s`'s ends (ax, ay, bx, by), in `END` (overwritten by the next call). */
+/** Segment `s`'s ends (ax, ay, bx, by) of `lines`, in `END` (overwritten by the next call). */
 const END = new Float64Array(4)
-const endsOf = ({ lines, segments }: Pick<Banks, "lines" | "segments">, s: number) => {
+const endsOf = (
+  lines: ReadonlyArray<ReadonlyArray<number>>,
+  segments: ArrayLike<number>,
+  s: number,
+) => {
   const line = lines[segments[2 * s]!]!,
     k = segments[2 * s + 1]!,
     next = (k + 2) % line.length
@@ -224,61 +212,6 @@ const endsOf = ({ lines, segments }: Pick<Banks, "lines" | "segments">, s: numbe
   return END
 }
 
-const banksOf = derived((place: Place): Banks => {
-  const lines: Array<ReadonlyArray<number>> = [],
-    halves: Array<number> = [],
-    areas: Array<number> = [],
-    starts: Array<number> = []
-  for (const water of place.vectors.water.items) {
-    if (water.w < RIPARIAN.wide) continue
-    for (let k = 0; k + 3 < water.pts.length; k += 2) starts.push(lines.length, k)
-    lines.push(water.pts)
-    halves.push(Math.max(water.w / 2, water.bed))
-    areas.push(-1)
-  }
-  place.vectors.areas.items.forEach((area, a) => {
-    if (area.kind !== "river") return
-    for (const ring of area.rings) {
-      for (let k = 0; k < ring.length; k += 2) starts.push(lines.length, k)
-      lines.push(ring)
-      halves.push(0)
-      areas.push(a)
-    }
-  })
-  const segments = Int32Array.from(starts),
-    count = segments.length / 2,
-    near = new Int32Array(4 * count),
-    across = new Int32Array(4 * count)
-  for (let s = 0; s < count; s++) {
-    const end = endsOf({ lines, segments }, s),
-      line = segments[2 * s]!,
-      out = halves[line]! + RIPARIAN.reach,
-      low = Math.min(end[1]!, end[3]!),
-      high = Math.max(end[1]!, end[3]!)
-    near.set(
-      [
-        Math.floor((Math.min(end[0]!, end[2]!) - out) / CELL),
-        Math.floor((low - out) / CELL),
-        Math.floor((Math.max(end[0]!, end[2]!) + out) / CELL),
-        Math.floor((high + out) / CELL),
-      ],
-      4 * s,
-    )
-    across.set(
-      areas[line]! >= 0 ? [0, Math.floor(low / CELL), 0, Math.floor(high / CELL)] : [1, 0, 0, 0],
-      4 * s,
-    )
-  }
-  return {
-    lines,
-    halves: Float64Array.from(halves),
-    areas: Int32Array.from(areas),
-    segments,
-    cells: cellsOf(near),
-    rows: cellsOf(across),
-  }
-})
-
 const toSegment = (x: number, y: number, ax: number, ay: number, bx: number, by: number) => {
   const dx = bx - ax,
     dy = by - ay,
@@ -287,34 +220,126 @@ const toSegment = (x: number, y: number, ax: number, ay: number, bx: number, by:
   return Math.hypot(x - ax - t * dx, y - ay - t * dy)
 }
 
+/** Anywhere: the region of a lookup that asks for points all over. */
+const EVERYWHERE: Region = [-Infinity, -Infinity, Infinity, Infinity]
+
 /**
- * Whether (x, y) stands on a bank: within `RIPARIAN.reach` of the bank of a stream
- * `RIPARIAN.wide` m wide or more (its water's half-width, or its gravel bed's, from its centreline),
- * or of a river polygon's edge, or inside one. The point's tile holds every water within `HALO` of
- * it, so the reach and the widest bed fit in it (trees.map-test.ts).
+ * A lookup of whether (x, y) stands on a bank, over the banks of `water` and `areas` as a place
+ * holds them: within `RIPARIAN.reach` of the bank of a stream `RIPARIAN.wide` m wide or more (its
+ * water's half-width, or its gravel bed's, from its centreline), or of a river polygon's edge, or
+ * inside one. The points asked lie in `within` (anywhere when not given), and the index holds only
+ * what reaches it, as `waterIndex` does: a tile holds whole the Magra and its tributaries 34 km to
+ * the sea, whose bounding box alone would cost 0.3 MB a place. The segments of both are kept by the
+ * cells within `reach` of them (64 m cells), the rings' also by the rows of cells they cross, for the
+ * parity test: a ring's segment east of the point counts whatever its x, so every one that spans a
+ * row of `within` is kept. Asking allocates nothing.
  */
-export const onBank = (x: number, y: number, place: Place = placeAt(x, y)): boolean => {
-  const banks = banksOf(place),
-    { halves, areas, segments } = banks
-  for (const s of itemsAt(banks.cells, Math.floor(x / CELL), Math.floor(y / CELL))) {
-    const end = endsOf(banks, s)
-    const off = toSegment(x, y, end[0]!, end[1]!, end[2]!, end[3]!)
-    if (off - halves[segments[2 * s]!]! <= RIPARIAN.reach) return true
+export const bankIndex = (
+  water: ReadonlyArray<Water>,
+  areas: ReadonlyArray<Area>,
+  within: Region = EVERYWHERE,
+): ((x: number, y: number) => boolean) => {
+  // The cells (columns and rows) of the points asked: plain numbers, infinite past the range's sides.
+  const [cx0, cy0, cx1, cy1] = within.map((v) => Math.floor(v / CELL)) as [
+    number,
+    number,
+    number,
+    number,
+  ]
+  const lines: Array<ReadonlyArray<number>> = [],
+    halves: Array<number> = [],
+    lineArea: Array<number> = [],
+    pairs: Array<number> = [],
+    near: Array<number> = [],
+    across: Array<number> = []
+  /** Keeps segment (line, k) if it reaches a cell of `within`, or crosses a row of it (a ring's). */
+  const keep = (line: number, k: number, ring: boolean) => {
+    const pts = lines[line]!,
+      next = (k + 2) % pts.length
+    const [ax, ay, bx, by] = [pts[k]!, pts[k + 1]!, pts[next]!, pts[next + 1]!]
+    const out = halves[line]! + RIPARIAN.reach
+    const box = [
+      Math.max(cx0, Math.floor((Math.min(ax, bx) - out) / CELL)),
+      Math.max(cy0, Math.floor((Math.min(ay, by) - out) / CELL)),
+      Math.min(cx1, Math.floor((Math.max(ax, bx) + out) / CELL)),
+      Math.min(cy1, Math.floor((Math.max(ay, by) + out) / CELL)),
+    ]
+    const crossed = [
+      0,
+      Math.max(cy0, Math.floor(Math.min(ay, by) / CELL)),
+      0,
+      Math.min(cy1, Math.floor(Math.max(ay, by) / CELL)),
+    ]
+    const reaches = box[0]! <= box[2]! && box[1]! <= box[3]!,
+      crosses = ring && crossed[1]! <= crossed[3]!
+    if (!reaches && !crosses) return
+    pairs.push(line, k)
+    near.push(...(reaches ? box : NO_BOX))
+    across.push(...(crosses ? crossed : NO_BOX))
   }
-  const inside = new Set<number>()
-  for (const s of itemsAt(banks.rows, 0, Math.floor(y / CELL))) {
-    const end = endsOf(banks, s),
-      ay = end[1]!,
-      by = end[3]!
-    if (ay > y === by > y) continue
-    if (x < end[0]! + ((y - ay) * (end[2]! - end[0]!)) / (by - ay)) {
-      const a = areas[segments[2 * s]!]!
-      if (inside.has(a)) inside.delete(a)
-      else inside.add(a)
+  for (const w of water) {
+    if (w.w < RIPARIAN.wide) continue
+    lines.push(w.pts)
+    halves.push(Math.max(w.w / 2, w.bed))
+    lineArea.push(-1)
+    // A stream's last point has no next one: the loop stops a segment short of wrapping.
+    for (let k = 0; k + 3 < w.pts.length; k += 2) keep(lines.length - 1, k, false)
+  }
+  areas.forEach((area, a) => {
+    if (area.kind !== "river") return
+    for (const ring of area.rings) {
+      lines.push(ring)
+      halves.push(0)
+      lineArea.push(a)
+      for (let k = 0; k < ring.length; k += 2) keep(lines.length - 1, k, true)
     }
+  })
+  const segments = Int32Array.from(pairs),
+    cells = cellsOf(Int32Array.from(near)),
+    rows = cellsOf(Int32Array.from(across))
+  return (x, y) => {
+    const here = cellIndex(cells, Math.floor(x / CELL), Math.floor(y / CELL))
+    if (here >= 0)
+      for (let p = cells.starts[here]!; p < cells.starts[here + 1]!; p++) {
+        const s = cells.items[p]!
+        const end = endsOf(lines, segments, s)
+        const off = toSegment(x, y, end[0]!, end[1]!, end[2]!, end[3]!)
+        if (off - halves[segments[2 * s]!]! <= RIPARIAN.reach) return true
+      }
+    // Inside a river polygon: a ray to the east crosses an odd number of one area's edges. A row's
+    // items are grouped by area (a polygon's rings went in together), so the parity runs by group.
+    const row = cellIndex(rows, 0, Math.floor(y / CELL))
+    if (row < 0) return false
+    let area = -1,
+      odd = false
+    for (let p = rows.starts[row]!; p < rows.starts[row + 1]!; p++) {
+      const s = rows.items[p]!
+      const a = lineArea[segments[2 * s]!]!
+      if (a !== area) {
+        if (odd) return true
+        area = a
+        odd = false
+      }
+      const end = endsOf(lines, segments, s),
+        ay = end[1]!,
+        by = end[3]!
+      if (ay > y !== by > y && x < end[0]! + ((y - ay) * (end[2]! - end[0]!)) / (by - ay))
+        odd = !odd
+    }
+    return odd
   }
-  return inside.size > 0
 }
+
+/** Each place's bank lookup over its region (`placeRegion`), made on first use. */
+const banksOf = derived((place: Place) =>
+  bankIndex(place.vectors.water.items, place.vectors.areas.items, placeRegion(place)),
+)
+
+/**
+ * Whether (x, y) stands on a bank (`bankIndex`) of the place holding it. The point's tile holds
+ * every water within `HALO` of it, so the reach and the widest bed fit in it (trees.map-test.ts).
+ */
+export const onBank = (x: number, y: number): boolean => banksOf(placeAt(x, y))(x, y)
 
 /** The side of the squares the ground's aspect is measured on, m: a hillside's, not a bump's; it divides TILE. */
 const SLOPE = 20

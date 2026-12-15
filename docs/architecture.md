@@ -1453,8 +1453,10 @@ build reads is in memory.
   y, size and seed. A chunk's build works out each tree's site (`siteAt`: an olive by its id, else
   its land cover, and its height and aspect on its tile's 20 m squares, each square's corners read
   once a build, and its banks, indexed once per place in 64 m cells: the place's own stream and
-  ring points, referenced, and each cell's segments packed in typed arrays; a mirror is its tree's
-  site).
+  ring points, referenced, and each cell's segments packed in typed arrays, only those that reach
+  the place's own square (`bankIndex` in `tree-species.ts`, as `waterIndex` does), the rings' also
+  by the rows they cross, as the inside test counts their crossings east of a point; a lookup
+  allocates nothing; a mirror is its tree's site).
   Bucketing by kind at the tile near doubled
   `tileProvided`, so the kinds wait for the chunk's build, which the stream budgets (4 ms a frame).
   A chunk merges its tiles' buckets in seed order, so its instances come in the whole-map buckets'
