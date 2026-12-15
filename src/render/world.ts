@@ -3,7 +3,7 @@
  * chunk is one terrain mesh, one solid mesh (buildings, roofs, bridges, platforms, street-lamp
  * brackets), one buried mesh (the road tunnels' walls: the solid's material, casting no shadow, as the
  * terrain over them casts none), one decal mesh (roads, rail), one water mesh (rivers and streams), one glow mesh
- * (window panes and lantern glass, lit at night) and an InstancedMesh per tree kind; empty layers
+ * (window panes and lantern glass, lit at night) and an InstancedMesh per tree model it holds; empty layers
  * make no mesh. As each map tile comes into memory (`tileProvided`) its buildings, roads and rivers
  * become pieces and its trees are bucketed per chunk (render/pieces, render/trees), so a build reads
  * only its own; the railway, stations, lamps and lifts are pieces from the start. Streaming has two levels:
@@ -240,7 +240,7 @@ export class World {
   private drop(key: number): void {
     for (const mesh of this.loaded.get(key) ?? []) {
       mesh.removeFromParent()
-      // Tree shapes are shared by every chunk: an InstancedMesh frees only its instance buffers.
+      // Tree models are shared by every chunk: an InstancedMesh frees only its instance buffers.
       if (mesh instanceof InstancedMesh) mesh.dispose()
       else mesh.geometry.dispose()
     }

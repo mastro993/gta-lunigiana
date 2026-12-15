@@ -451,7 +451,7 @@ const BUILT = new Map<BufferGeometry, () => BufferGeometry>()
 
 /**
  * `make`'s model, built now and kept on the GPU: its arrays leave the heap once three has uploaded
- * it (0.4 MB for every model), and it keeps the bounding sphere its instances' culling reads
+ * it, and it keeps the bounding sphere its instances' culling reads
  * (`InstancedMesh.computeBoundingSphere`).
  */
 const onGpu = (make: () => BufferGeometry): BufferGeometry => {
