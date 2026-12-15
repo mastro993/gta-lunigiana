@@ -112,10 +112,11 @@ const turn = new Quaternion(),
 /**
  * Into `out`, the matrix that stands the tree at (x, y), of size `size` (`treeSize`) and seed
  * `seed`, its trunk's base at render y `base`: `variant`'s crown (in its crown space) its crown's
- * radius wide and `crownHeight` tall, its top the tree's height over the ground, its trunk ending
+ * radius wide and `crownHeight` tall, its top at most the tree's height over the ground, its trunk ending
  * `BURY` under its base (its length carried as `TRUNK_CODE` says); or a snag (in its tree space,
  * `variant` undefined) as tall as the tree. Turned by the seed and leaning up to `LEAN` about its
- * trunk's base.
+ * trunk's base, then lowered by as much as the leaning crown's shoulder could rise past the
+ * tree's top, so no point of it stands over the tree's height (#145's size).
  */
 const placement = (
   variant: Variant | undefined,
@@ -131,7 +132,8 @@ const placement = (
     crown = crownOf(size)
   const toward = hash01(seed, 31) * Math.PI * 2
   turn.setFromAxisAngle(up, hash01(seed, 5) * Math.PI * 2)
-  tilt.setFromAxisAngle(axis.set(Math.cos(toward), 0, Math.sin(toward)), LEAN * hash01(seed, 29))
+  const lean = LEAN * hash01(seed, 29)
+  tilt.setFromAxisAngle(axis.set(Math.cos(toward), 0, Math.sin(toward)), lean)
   tilt.multiply(turn)
   if (variant === undefined) {
     stretch.set(crown, height + SINK, crown)
@@ -142,7 +144,10 @@ const placement = (
     stretch.set(crown, tall, crown * (1 - TRUNK_CODE * trunk))
     rise.set(0, SINK + height - tall, 0).applyQuaternion(tilt)
   }
-  return out.compose(at.set(x, base, -y).add(rise), tilt, stretch)
+  // The top, `SINK + height` over the base, falls and the shoulder, `crown` out, rises as it leans.
+  const top = SINK + height,
+    lower = Math.max(0, top * Math.cos(lean) + crown * Math.sin(lean) - top)
+  return out.compose(at.set(x, base - lower, -y).add(rise), tilt, stretch)
 }
 
 /** The trees' shadow: their depth, each trunk cut where its tree's is drawn (`TRUNK_GLSL`). */

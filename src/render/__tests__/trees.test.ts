@@ -214,6 +214,7 @@ test("treeMeshes: a tree stands its height, its crown the canopy's width at its 
     for (const wood of [true, false])
       for (const [height, crown] of [
         [3, 1.5],
+        [3, 8],
         [12, 3.5],
         [31.5, 3],
         [31.5, 8],
@@ -254,18 +255,52 @@ test("treeMeshes: a tree stands its height, its crown the canopy's width at its 
             top = Math.max(top, vertex.y)
             bottom = Math.min(bottom, vertex.y)
           }
+          // The tree is lowered by what its leaning shoulder could rise: nothing stands over its height, and
+          // its top (a little off the axis) falls short by twice the crown's radius times the lean's sine at most.
+          const lean = crown * Math.sin((4 * Math.PI) / 180)
+          assert.ok(top - ground <= height + 1e-3, `${what}: top ${top - ground}`)
+          assert.ok(top - ground >= height - 2 * lean - 1e-3, `${what}: top ${top - ground}`)
+          if (height >= 12) assert.ok(top - ground >= 0.95 * height, `${what}: top ${top - ground}`)
+          // 1 m under its base, SINK (0.2 m) under the ground, and as far again as the tree was lowered (`lean`
+          // at most); a 3 m tree's short crown leaves it less.
           assert.ok(
-            Math.abs(top - ground - height) <=
-              0.01 * height + crown * Math.sin((4 * Math.PI) / 180),
-            `${what}: top ${top - ground}`,
-          )
-          // 1 m under its base, SINK (0.2 m) under the ground; a 3 m tree's short crown leaves it less.
-          assert.ok(
-            bottom < ground - 0.5 && bottom > ground - 1.2 - 0.25,
+            bottom < ground - 0.5 && bottom > ground - 1.2 - 0.25 - lean,
             `${what}: trunk down to ${bottom - ground}`,
           )
         }
   assert.ok(leaned > 300, `${leaned} of 1,280 lean more than about 2.8°`)
+})
+
+test("treeMeshes: a snag stands its height at most", () => {
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees } = tileTrees(key!)
+  const x = trees[0]!,
+    y = trees[1]!,
+    ground = terrainY(x, y),
+    matrix = new Matrix4(),
+    vertex = new Vector3()
+  for (const kind of ["broadleaf", "conifer"] as const)
+    for (const [height, crown] of [
+      [3, 8],
+      [12, 3.5],
+      [31.5, 3],
+    ] as const)
+      for (let seed = 0; seed < 60; seed += 3) {
+        const [mesh] = treeMeshes(
+          Float64Array.of(x, y, treeSize({ height, crown }), seed),
+          new MeshBasicMaterial(),
+          undefined,
+          [{ kind, wood: true, snag: true }],
+        )
+        mesh!.getMatrixAt(0, matrix)
+        const position = mesh!.geometry.getAttribute("position")
+        let top = -Infinity
+        for (let v = 0; v < position.count; v++)
+          top = Math.max(top, vertex.fromBufferAttribute(position, v).applyMatrix4(matrix).y)
+        const what = `${kind} snag ${height} m tall, its crown ${crown} m, seed ${seed}`
+        assert.ok(top - ground <= height + 1e-3, `${what}: top ${top - ground}`)
+        assert.ok(top - ground >= height - 2 * crown * Math.sin((4 * Math.PI) / 180) - 1e-3, what)
+      }
 })
 
 test("inCrown: holds every point of each tree's drawn crown, and no point of a snag or over a crown's top", () => {

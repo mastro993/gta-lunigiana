@@ -1361,7 +1361,8 @@ top at 1, reaching 1 from the trunk's axis, its middle up to 10% off it), and it
 height up: the variant's own proportions at that radius, held between 35% of the tree's height in a
 wood (50% out of one) and 80% of it, the user's choice. The trunk runs from inside the crown down
 to 1.2 m under the ground, so it takes the rest of the height, and its girth follows its crown's
-width and its variant's age; a tree's height is always the canopy's. The shared model's trunk runs
+width and its variant's age; no point of a tree stands over the canopy's height: its lean lowers it
+by as much as its crown's shoulder could rise past its top. The shared model's trunk runs
 2.5 crown heights under the crown's base; each tree's matrix carries its own length, its z axis up
 to 0.25% shorter than its x, and the tree's shader and its shadow's cut the model there
 (`TRUNK_GLSL` in `src/render/sky/surface.ts`). Left whole, a tall tree's trunk ran up to 90 m into
