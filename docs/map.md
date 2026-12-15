@@ -4817,15 +4817,13 @@ where its scale was (issue #145), and laid the trees out as four runs, each tree
 tree's before and a lattice tree's crown from its guess ([A tile](#a-tile)): the trees stand where
 they stood, with their ids, and only their sizes move. Version 12 added the van's lane class (issue #172): its lanes and its level bit, which
 the line names, so `pnpm map-diff` against the version-11 build (read as one of version 12 without
-them) counts only the van's lanes as added (197,599 in Lunigiana, 12,489 in Cesena, 2,632 in the
-3x test region) and each spot where the van stands level as moved, its bit the only change (21,380
-of Lunigiana's 22,458; 1,223 of Cesena's 1,228; 457 of the test region's 491), the Carabinieri's two spots
-with them; every other value is version 11's.
+them) counts only the van's lanes as added, one per traffic edge, and each spot where the van
+stands level as moved, its bit the only change, the Carabinieri's two spots with them; every other
+value is version 11's.
 Version 13 added the tractor's lane class (issue #173): its lanes, which the line names, so `pnpm
 map-diff` against the version-12 build (read as one of version 13 without them) counts only the
-tractor's lanes as added (197,599 in Lunigiana, 12,489 in Cesena, 2,632 in the 3x test region, one
-per traffic edge); the tractor never parks, so no spot moves, and every other value is version 12's.
-The farm edges it works by are in no file: the game works them out where it reads them
+tractor's lanes as added, one per traffic edge; the tractor never parks, so no spot moves, and
+every other value is version 12's. The farm edges it works by are in no file: the game works them out where it reads them
 ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
@@ -5616,9 +5614,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-11 build, written by the test with no van lanes and no van
-level bit on its line, as the same build of today's without the van's lanes and level bit
-(`decodeUpgraded`), and checks that a version-10 build is refused.
+`map-upgrade.test.ts` reads a version-12 build, written by the test with no tractor lanes on its
+line, as the same build of today's without the tractor's lanes (`decodeUpgraded`), and checks that
+a version-11 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`
