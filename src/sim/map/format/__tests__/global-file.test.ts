@@ -68,6 +68,7 @@ const map: MonzoneMap = {
     truck: [-1, -1],
     giulia: [1.5, 0],
     van: [1.4, -1],
+    tractor: [-1, 1.4],
   }),
   derived: {
     crossings: [],
@@ -130,6 +131,7 @@ const tables = {
     truck: [-1, -1, -1, -1],
     giulia: [0, 1.8, 1.8, 0],
     van: [-1, 1.4, -1, 1.4],
+    tractor: [-1, -1, 1.4, -1],
   }),
 }
 
@@ -148,7 +150,7 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
   // each lane is its value's index in the table on the line, its distinct values ascending
   assert.deepEqual(line.lanes, {
     table: [-1, 0, 0.30000000000000004, 1.4, 1.8, 2.05, 2.0500000000000003],
-    counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4 },
+    counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4, tractor: 4 },
   })
 })
 
@@ -164,6 +166,7 @@ test("the lanes decode as one byte each for 256 offsets or fewer, two past that,
       truck: [-1, -1],
       giulia: [],
       van: [],
+      tractor: [],
     }
     const decoded = decodeMap(encodeMap({ ...map, lanes: packLanes(lanes) }).file).lanes
     assert.equal(decoded.table.length, n)
@@ -248,7 +251,14 @@ test("encodeMap throws on a graph coordinate off the decimetre and lanes of more
     () =>
       encodeMap({
         ...map,
-        lanes: packLanes({ panda: many, ape: [1.6], truck: [-1], giulia: [0, 1.5], van: [] }),
+        lanes: packLanes({
+          panda: many,
+          ape: [1.6],
+          truck: [-1],
+          giulia: [0, 1.5],
+          van: [],
+          tractor: [],
+        }),
       }),
     /lanes: 32769 distinct values, past the 32768 their 2-byte indices hold/,
   )

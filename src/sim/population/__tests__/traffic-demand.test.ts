@@ -5,7 +5,14 @@ import { Random } from "@typeonce/ritmo-math"
 
 import { FIVIZZANO, RURAL } from "../../__tests__/spots.ts"
 import { roadClassOf } from "../../map/index.ts"
-import { allowsModel, distanceToEdge, laneOf, roadOf, trafficIndex } from "../../route.ts"
+import {
+  allowsModel,
+  distanceToEdge,
+  isFarmEdge,
+  laneOf,
+  roadOf,
+  trafficIndex,
+} from "../../route.ts"
 import { daysFromCivil } from "../../sky/calendar.ts"
 import type { Kind } from "../../vehicles.ts"
 import { residentsNear } from "../density.ts"
@@ -14,6 +21,7 @@ import {
   kindWeights,
   pickModel,
   type Setting,
+  settingOf,
   settingTarget,
   trafficTarget,
   type When,
@@ -282,4 +290,30 @@ test("traffic models: on the A15 a car draws a car by the car shares, a van a Du
     .nearest(2273, -2620)
   assert.deepEqual(Object.keys(models(alley, at(WORKING, 12))), ["ape"])
   assert.deepEqual(models(alley, at(WORKING, 23)), { undefined: 100 })
+})
+
+test("traffic models: a tractor comes on a farm edge by day on a working day at its setting's share, and never off a farm edge, at 22:00, on a Sunday or on a motor road", () => {
+  /** The share of 10,000 draws on `edge` `when` that are tractors, %. */
+  const tractors = (edge: number, when: When) => {
+    const random = Random.make(7)
+    let n = 0
+    for (let i = 0; i < 10_000; i++) if (pickModel(random, edge, when) === "tractor") n++
+    return n / 100
+  }
+  // the farm edge nearest a farm in the fields below Gragnola that a tractor fits
+  const farm = trafficIndex
+    .where((e) => isFarmEdge(e) && allowsModel(e, "tractor"))
+    .nearest(RURAL.x, RURAL.y)
+  const weights = kindWeights(settingOf(farm), true, at(WORKING, 10)),
+    share = (100 * weights.tractor) / Object.values(weights).reduce((a, b) => a + b, 0)
+  assert.ok(share > 0, `a ${settingOf(farm)} farm edge draws tractors`)
+  assert.ok(Math.abs(tractors(farm, at(WORKING, 10)) - share) <= 1, `${share}% expected`)
+  assert.ok(tractors(farm, at(SATURDAY, 10)) > 0, "on a Saturday")
+  for (const when of [at(WORKING, 22), at(SUNDAY, 10), at(WORKING, 6.5)])
+    assert.equal(tractors(farm, when), 0, JSON.stringify(when))
+  // the edge nearest Fivizzano's centre that is no farm edge, and the A15
+  const street = trafficIndex.where((e) => !isFarmEdge(e)).nearest(FIVIZZANO.x, FIVIZZANO.y)
+  assert.equal(tractors(street, at(WORKING, 10)), 0, "off a farm edge")
+  assert.equal(tractors(trafficIndex.nearest(A15.x, A15.y), at(WORKING, 10)), 0, "on the A15")
+  assert.ok(!isFarmEdge(trafficIndex.nearest(A15.x, A15.y)), "a motor road is no farm edge")
 })

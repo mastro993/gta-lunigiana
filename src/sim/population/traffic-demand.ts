@@ -12,7 +12,7 @@
 import type { Random } from "@typeonce/ritmo-math"
 
 import { isMotorRoad, type RoadClass, roadClassOf } from "../map/index.ts"
-import { allowsModel, distanceToEdge, roadOf, trafficIndex } from "../route.ts"
+import { allowsModel, distanceToEdge, isFarmEdge, roadOf, trafficIndex } from "../route.ts"
 import { civilFromDays, weekday } from "../sky/calendar.ts"
 import { type KindOfDay, kindOfDay } from "../sky/holidays.ts"
 import type { Kind, VEHICLES, VehicleModel } from "../vehicles.ts"
@@ -231,26 +231,29 @@ export const drawCar = (
   fits: (model: CivilCar) => boolean,
 ): CivilCar | undefined => random.weighted(CARS, (car) => (fits(car) ? CAR_SHARES[car] : 0))
 
-/** The model a kind other than a car draws, one of that kind: the bus and the tractor have none yet (their slices), so they draw a car. */
+/** The model a kind other than a car draws, one of that kind: the bus has none yet (its slice), so it draws a car. */
 const MODELS: { readonly [K in Exclude<Kind, "car">]: OfKind<K> | undefined } = {
   van: "van",
   ape: "ape",
   truck: "truck",
   bus: undefined,
-  tractor: undefined,
+  tractor: "tractor",
 }
 
 /**
  * A traffic model for `edge` `when`: a kind drawn by the edge's weights, then its model where it
  * fits, else a car that fits (`drawCar`), else an Ape (only in its hours); undefined if none fits.
- * No edge is a farm edge until the build bakes them, so no tractor is drawn.
+ * A tractor is drawn only on a farm edge (`isFarmEdge`), which is asked only where the setting and
+ * the hour give a tractor a weight, since a first ask scans the land cover round the edge.
  */
 export const pickModel = (
   random: Random.Random,
   edge: number,
   when: When,
 ): VehicleModel | undefined => {
-  const weights = kindWeights(settingOf(edge), false, when)
+  const setting = settingOf(edge),
+    farm = MIX[setting].tractor > 0 && KEEP.tractor(when, true) > 0 && isFarmEdge(edge)
+  const weights = kindWeights(setting, farm, when)
   const fits = (model: VehicleModel) => allowsModel(edge, model)
   const kind = drawKind(random, weights)
   const own = kind === "car" ? undefined : MODELS[kind]

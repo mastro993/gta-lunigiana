@@ -204,7 +204,7 @@ test("the median crash spectrum is flat within 6 dB over 125 Hz–2 kHz (the tru
 })
 
 test("a crash has 1–3 long partials: the layer rings its model's count at 0.6–4.3 kHz, η 0.001–0.01; in the render they stand 9 dB clear of the crunch", () => {
-  // The layer alone, over a flat crunch: the cars 1–2, the Ape 2–3, the truck 1–2 (and 0–1 on the other body of two).
+  // The layer alone, over a flat crunch: the cars 1–2, the Ape and the tractor 2–3, the truck 1–2 (and 0–1 on the other body of two).
   const flat = BANDS.map(() => 0.1)
   for (const [model, few, many] of [
     ["panda", 1, 2],
@@ -216,6 +216,7 @@ test("a crash has 1–3 long partials: the layer rings its model's count at 0.6�
     ["duster", 1, 2],
     ["tipo", 1, 2],
     ["van", 1, 2],
+    ["tractor", 2, 3],
   ] as const) {
     for (const seed of SEEDS.slice(0, 8)) {
       const random = seeded(seed),

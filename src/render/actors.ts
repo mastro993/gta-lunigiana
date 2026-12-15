@@ -59,14 +59,27 @@ export const wheelLayout = (
   )
 }
 
+/**
+ * A model whose front wheels are drawn smaller than its sim's one radius, and its tyres wider than the 0.24 m drawn on the rest:
+ * the tractor's 280/85 R24 front and 420/85 R30 rear tyres.
+ */
+const DRAWN_WHEELS: Partial<
+  Record<VehicleModel, { readonly front: number; readonly widths: readonly [number, number] }>
+> = { tractor: { front: 0.54, widths: [0.28, 0.42] } }
+
 const wheels = (model: VehicleModel): Array<BufferGeometry> => {
-  const r = VEHICLES[model].wheelRadius
-  return wheelLayout(model).map(({ x, z }) =>
-    paint(
-      new CylinderGeometry(r, r, 0.24, 8).rotateX(Math.PI / 2).translate(x, r, z),
+  const r = VEHICLES[model].wheelRadius,
+    front = Math.max(...wheelLayout(model).map((w) => w.x)),
+    drawn = DRAWN_WHEELS[model]
+  return wheelLayout(model).map(({ x, z }) => {
+    const ahead = x === front,
+      radius = ahead ? (drawn?.front ?? r) : r,
+      width = drawn?.widths[ahead ? 0 : 1] ?? 0.24
+    return paint(
+      new CylinderGeometry(radius, radius, width, 8).rotateX(Math.PI / 2).translate(x, radius, z),
       PALETTE.outline,
-    ),
-  )
+    )
+  })
 }
 const glass = PALETTE.carabinieriBlue
 /**
@@ -179,6 +192,26 @@ const VEHICLE_BODIES = {
       slab(1.75, 1.95, 1.6, 1.25, w + 0.3, PALETTE.outline),
     ]
   },
+  // A narrow bonnet from the nose to a glass cab over the rear axle, wings over the big rear wheels, a black chassis and front
+  // weight under the bonnet, the exhaust stack upright by the cab's right pillar and the three-point hitch behind.
+  tractor: (body) => {
+    const { length: l, height: h } = VEHICLES.tractor
+    const nose = l / 2,
+      cab = [-0.1, -1.55] as const,
+      rear = VEHICLES.tractor.wheels.find((wheel) => !wheel.steered)!
+    return [
+      box(nose + 1.3, 0.2, 0.6, (nose - 1.3) / 2, 0.42, 0, PALETTE.outline),
+      box(0.16, 0.55, 0.7, nose - 0.08, 0.45, 0, PALETTE.outline),
+      box(nose - cab[0] - 0.16, 0.85, 0.76, (nose - 0.16 + cab[0]) / 2, 0.62, 0, body),
+      box(cab[0] - cab[1], 0.18, 1.35, (cab[0] + cab[1]) / 2, 0.92, 0, PALETTE.outline),
+      box(cab[0] - cab[1], 1.26, 1.3, (cab[0] + cab[1]) / 2, 1.1, 0, glass),
+      box(cab[0] - cab[1] + 0.15, 0.14, 1.45, (cab[0] + cab[1]) / 2, h - 0.14, 0, body),
+      box(1.3, 0.1, 0.42, rear.x, 2 * VEHICLES.tractor.wheelRadius + 0.04, rear.y, body),
+      box(1.3, 0.1, 0.42, rear.x, 2 * VEHICLES.tractor.wheelRadius + 0.04, -rear.y, body),
+      box(0.1, 1.1, 0.1, cab[0] + 0.05, 1.35, 0.58, PALETTE.outline),
+      box(0.3, 0.3, 0.8, -nose + 0.15, 0.45, 0, PALETTE.outline),
+    ]
+  },
   carabinieri: () => {
     const { length: l, width: w } = VEHICLES.carabinieri
     return [
@@ -267,6 +300,15 @@ const VEHICLE_LAMPS = {
       ...lampPair(-l / 2, 0.85, w * 0.45, 0.14, 0.6, PALETTE.signalRed),
     ]
   },
+  // Head lamps in the bonnet's nose, over the front weight; tail lamps under the back of the rear wings, clear of the wheels.
+  tractor: () => {
+    const { length: l } = VEHICLES.tractor,
+      rear = VEHICLES.tractor.wheels.find((wheel) => !wheel.steered)!
+    return [
+      ...lampPair(l / 2 - 0.16, 1.1, 0.24, 0.16, 0.12, PALETTE.marbleWhite),
+      ...lampPair(rear.x - 0.68, 1.3, rear.y + 0.1, 0.14, 0.12, PALETTE.signalRed),
+    ]
+  },
   carabinieri: () => {
     const { length: l, width: w } = VEHICLES.carabinieri
     return [
@@ -286,7 +328,7 @@ const lampsOf = (model: VehicleModel): BufferGeometry => {
 
 /**
  * Where smoke and fire leave each model's engine, in its mesh's frame (forward, up from the ground, right; m), just outside the
- * body so they show: over each car's bonnet, in front of the truck's grille (its engine sits under the cab-over
+ * body so they show: over each car's and the tractor's bonnet, in front of the truck's grille (its engine sits under the cab-over
  * cab), and behind the Ape's cab over the bed (its two-stroke sits under the seat).
  */
 const ENGINE = {
@@ -298,6 +340,7 @@ const ENGINE = {
   duster: { x: 1.55, y: 1.1, z: 0 },
   tipo: { x: 1.65, y: 0.92, z: 0 },
   van: { x: 1.9, y: 1.22, z: 0 },
+  tractor: { x: 1.2, y: 1.6, z: 0 },
   carabinieri: { x: 1.6, y: 1, z: 0 },
 } as const satisfies Record<
   VehicleModel,

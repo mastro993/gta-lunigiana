@@ -9,12 +9,20 @@
  */
 import { Ops, type Random } from "@typeonce/ritmo-math"
 
+import { type Bits, hasBit } from "./bits.ts"
 import { isWalkEdge } from "./edges.ts"
+import { worksFarm } from "./farm-edges.ts"
 import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
 import { offsetAt } from "./map/lane-table.ts"
 import { residentsAlong } from "./population/density.ts"
-import { LANE_CLASSES, type LaneClass, VEHICLES, type VehicleModel } from "./vehicles.ts"
+import {
+  LANE_CLASSES,
+  type LaneClass,
+  VEHICLES,
+  type VehicleModel,
+  type VehicleSpec,
+} from "./vehicles.ts"
 
 // The edge lookups live in ./edges.ts (density reads them without a cycle) and the lane geometry in
 // ./lanes.ts (the build bakes the lane tables with it); route stays their public home.
@@ -44,7 +52,8 @@ graph.trafficEdges.forEach((edge, k) => (trafficSlot[edge] = k))
 
 /**
  * Lane class `cls`'s lane offset on the edge and direction `key` (`stepKey`), baked into the map
- * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset, shrunk toward the centreline until the
+ * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset (nearer the centre line by the class
+ * model's `inset`, where its body clears the walls there), shrunk toward the centreline until the
  * class model's body clears every wall along the lane; −1 where it does not fit even on the
  * centreline, two cars could not pass between the walls, its road policy keeps it off the road,
  * the edge is cut off from the rest (a class that never turns round keeps to the loops of its
@@ -80,6 +89,12 @@ const CRUISE: Readonly<Partial<Record<RoadClass, number>>> = {
 /** Cruising speed of AI traffic on `road`, m/s (`CRUISE`). */
 export const cruiseSpeed = (road: RoadInfo): number => CRUISE[roadClassOf(road)] ?? 5
 
+/** Cruising speed of AI `model` on `road`, m/s: the road's, held to the model's cap (`cruiseCap`: the tractor's 8). */
+export const cruiseFor = (road: RoadInfo, model: VehicleModel): number => {
+  const spec: VehicleSpec = VEHICLES[model]
+  return Math.min(cruiseSpeed(road), spec.cruiseCap ?? Infinity)
+}
+
 /** Whether heading `angle` points along `edge` travelled a -> b (rather than b -> a). */
 export const facesForward = (edge: number, angle: number): boolean => {
   const ab = laneOf(edge, true)
@@ -91,7 +106,7 @@ const leaving = (node: number, edge: number): Step => ({
   forward: graph.edgeA(edge) === node,
 })
 
-/** Drive on the right: the lane offset of `model` on `step` (its class's: nominal, or less where walls crowd the road). */
+/** Drive on the right: the lane offset of `model` on `step`, its lane class's baked side (`sideOf`), 0 where the class does not drive it. */
 export const laneSide = (step: Step, model: VehicleModel): number =>
   Math.max(0, sideOf(VEHICLES[model].laneClass, stepKey(step)))
 
@@ -101,18 +116,31 @@ export const allowsClass = (edge: number, cls: LaneClass): boolean => {
   return k >= 0 && offsetAt(MAP.lanes, cls, 2 * k) >= 0 && offsetAt(MAP.lanes, cls, 2 * k + 1) >= 0
 }
 
+/** Per traffic edge, its `isFarmEdge` answer once worked out: 1 for a farm edge, 0 for none, -1 until then. */
+const farmEdges = new Int8Array(graph.trafficEdges.length).fill(-1)
+/**
+ * Whether a tractor may start on `edge`: a farm edge (`worksFarm`), worked out on first use from the
+ * land cover of the tiles round it, and kept. A read where those tiles are not in memory throws and
+ * keeps nothing. False for an edge that carries no traffic.
+ */
+export const isFarmEdge = (edge: number): boolean => {
+  const k = trafficSlot[edge]!
+  if (k < 0) return false
+  if (farmEdges[k]! < 0) farmEdges[k] = worksFarm(edge) ? 1 : 0
+  return farmEdges[k] === 1
+}
+
 /** Whether AI `model` may drive `edge`: where its lane class may (`allowsClass`). */
 export const allowsModel = (edge: number, model: VehicleModel): boolean =>
   allowsClass(edge, VEHICLES[model].laneClass)
 
 /** Per lane class once worked out, the directions of travel that only lead into dead-end spurs (map exits, and roads too narrow for it, included). */
-const deadEnds: Partial<Record<LaneClass, ReadonlySet<number>>> = {}
-const deadEndsOf = (cls: LaneClass): ReadonlySet<number> =>
-  (deadEnds[cls] ??= peel((e) => allowsClass(e, cls)).toward)
+const deadEnds: Partial<Record<LaneClass, Bits>> = {}
+const deadEndsOf = (cls: LaneClass): Bits => (deadEnds[cls] ??= peel((e) => allowsClass(e, cls)))
 
 /** Whether travelling `edge` this way only leads `model` into a dead end (its class's). */
 export const leadsToDeadEnd = (step: Step, model: VehicleModel): boolean =>
-  deadEndsOf(VEHICLES[model].laneClass).has(stepKey(step))
+  hasBit(deadEndsOf(VEHICLES[model].laneClass), stepKey(step))
 
 /**
  * Works out every lane class's dead ends now, yielding after each (a peel takes 30 ms of a phone's CPU): the browser host does it in

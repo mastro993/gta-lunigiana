@@ -16,7 +16,7 @@ import { pickModel, trafficTarget, type When } from "../population/traffic-deman
 import { offTrack } from "../rail/bodies.ts"
 import { nearCrossing } from "../rail/roads.ts"
 import {
-  cruiseSpeed,
+  cruiseFor,
   distanceToEdge,
   endNode,
   laneOf,
@@ -442,7 +442,7 @@ export const Populate = Game.System(
             model,
             randomColor(random, model),
             pose,
-            cruiseSpeed(roadOf(edge)) * 0.6,
+            cruiseFor(roadOf(edge), model) * 0.6,
             { edge, forward, side },
             next,
           ),

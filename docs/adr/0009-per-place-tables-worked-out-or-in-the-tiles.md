@@ -15,7 +15,11 @@ near the player and into the global file when they do not.
   is parked), a walk edge's residents (`residentsAlong`, on first use, kept in a memo per edge) and
   a farm's centre (from its building, when its tile's farms are first read). The bake check already
   proves the game's code gives the stored values on every build (`assertBakesCurrent`), and on
-  2026-12-11 the three matched to the bit at seven towns (924 edges, 947 rests, 5,383 centres).
+  2026-12-11 the three matched to the bit at seven towns (924 edges, 947 rests, 5,383 centres). Slice 5 of #173 adds a fourth, a traffic edge's farm bit,
+  the answer the tractors' spawn reads (`isFarmEdge`, on first use, kept in a memo per traffic edge;
+  it reads the land cover within 100 m of the edge, inside the step reach, so no check against a
+  stored value is needed). It was a baked bit per traffic edge in the issue's first plan, and this
+  follows the decision above over it.
 - **In the tiles**: the farms (each one's building and flags) and the lamps, each in the tile that
   holds its point with its index in the whole map's list, as the trees lie. `farmsNear` reads the
   tiles its cells reach and answers in the order the whole map's grid gave.

@@ -41,7 +41,7 @@ import {
   Traffic,
   Vehicle,
 } from "./schema.ts"
-import { type VehicleModel, VEHICLES } from "./vehicles.ts"
+import { type Kind, type VehicleModel, VEHICLES } from "./vehicles.ts"
 
 /** A random grown-up's look (an adult or an elder, as many as live here): a driver, someone out alone. */
 export const randomLook = (random: Random.Random): Look =>
@@ -81,10 +81,27 @@ const VAN_PAINTS = [
   [0x3d6155, 2], // green
 ] as const
 
-/** A random civilian paint colour for `model`, by its share: a van's from the vans' paints, any other's from the cars' (one draw). */
+/**
+ * Tractor paints and their shares, %: its maker's colour, estimates of the makes in Lunigiana's
+ * yards (New Holland's and Landini's blue, John Deere's, Deutz-Fahr's and Fendt's green, Massey
+ * Ferguson's, Case IH's and the old Fiats' red, Kubota's and Antonio Carraro's orange).
+ */
+const TRACTOR_PAINTS = [
+  [0x1f4f9a, 35], // blue
+  [0x3f7a35, 30], // green
+  [0xa8231d, 20], // red
+  [0xe0731c, 15], // orange
+] as const
+
+/** The paints of the kinds that have their own: any other kind takes the cars'. */
+const PAINTS_OF: Partial<Record<Kind, readonly [Paint, ...Array<Paint>]>> = {
+  van: VAN_PAINTS,
+  tractor: TRACTOR_PAINTS,
+}
+
+/** A random civilian paint colour for `model`, by its share: from its kind's paints (`PAINTS_OF`), else the cars' (one draw). */
 export const randomColor = (random: Random.Random, model: VehicleModel): number => {
-  const paints: readonly [Paint, ...Array<Paint>] =
-    VEHICLES[model].kind === "van" ? VAN_PAINTS : PAINTS
+  const paints = PAINTS_OF[VEHICLES[model].kind] ?? PAINTS
   return (random.weighted(paints, ([, share]) => share) ?? paints[0])[0]
 }
 

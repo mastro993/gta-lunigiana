@@ -469,7 +469,7 @@ _Avoid_: Slate, stone tiles
 ## Traffic
 
 **Lane class**:
-A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes for and marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes for and, for a class that parks, marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 _Code_: `VEHICLES[model].laneClass`, `LANE_CLASS_SPECS` · _Avoid_: model (the vehicle as built, looked and heard), size
 
 **Class model**:
@@ -501,7 +501,8 @@ The traffic a motorway, trunk or primary road carries through, whose edges have 
 _Code_: `roadFloor` · _Avoid_: through traffic
 
 **Farm edge**:
-A paved traffic edge within 100 m of farmland, an orchard, a vineyard or an olive grove; the only edges a tractor spawns on.
+A paved traffic edge, no motor road, within 100 m of a field, a vineyard or an olive grove (the land cover's 4 m cells; the map's orchards are olive groves); the only edges a tractor spawns on, worked out where it is read, stored in no map file.
+_Code_: `worksFarm` in `src/sim/farm-edges.ts`, `isFarmEdge` in `src/sim/route.ts` · _Avoid_: field road, farm road (OSM's `track`, which is not paved)
 
 **Bus stop**:
 An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.

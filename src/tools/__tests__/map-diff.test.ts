@@ -20,6 +20,7 @@ const LANES = {
   truck: [-1, -1, -1, -1],
   giulia: [1.5, 1.25, -1, -1],
   van: [1.25, 1.25, -1, -1],
+  tractor: [-1, -1, 1.5, 1.5],
 }
 
 const MAP: MonzoneMap = {
@@ -313,7 +314,7 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     /^ape: 1 added, 1 removed$/,
   ],
   [
-    // a build from before the van's class (format 11, read by the upgrader) holds none of its lanes
+    // a build from before the tractor's class (format 12, read by the upgrader) holds none of its lanes
     "lanes",
     {
       lanes: packLanes({
@@ -321,9 +322,10 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
         ape: LANES.ape,
         truck: LANES.truck,
         giulia: LANES.giulia,
+        van: LANES.van,
       } as typeof LANES),
     },
-    /^van: 2 removed$/,
+    /^tractor: 2 removed$/,
   ],
   ["farms", { farms: [{ building: 0, rural: false, pen: false }] }, /^1 added, 1 removed/],
   ["walls", { walls: { ...MAP.walls, reach: 4 } }, /^reach: 3 -> 4$/],
@@ -634,6 +636,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
       truck: LANES.truck.slice(2),
       giulia: LANES.giulia.slice(2),
       van: LANES.van.slice(2),
+      tractor: LANES.tractor.slice(2),
     }),
   }
   assert.deepEqual(diffMaps(MAP, removed), [
@@ -652,6 +655,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
         "ape: 1 removed",
         "giulia: 1 removed",
         "panda: 1 removed",
+        "tractor: 1 removed",
         "truck: 1 removed",
         "van: 1 removed",
       ],

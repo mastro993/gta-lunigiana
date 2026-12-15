@@ -266,10 +266,15 @@ Grande Punto 1.2 65 CV three-door, the Dacia Duster II dCi 110 4x2 with the six-
 Tipo SW 1.6 MultiJet 120 of 2016. The van is a Fiat Ducato L2H2 30 2.3 MultiJet 130 panel van of
 2014: ADAC's catalogue and Fiat's sheets give its size, mass, tyres, gear ratios and 150 km/h, and
 Fiat's catalogue 15.0 s to 100 km/h for the cab-chassis 30; no stop and no 0–50 km/h is published
-for it, so it is held to the 43.7 m given for the 160 MultiJet, an estimate. Gear ratios are
-representative, set so each engine reaches its published top speed. The models the
-realistic-traffic spec added (the four cars and the van) are in `src/sim/traffic-models.ts`, which
-`VEHICLES` takes in.
+for it, so it is held to the 43.7 m given for the 160 MultiJet, an estimate. The tractor is a New
+Holland T4.75 4WD with a cab and the 40 km/h mechanical gearbox: OECD test report 2/2 746 gives its
+engine, its tyres, its 2700 kg on its safety frame (the cab some 200 kg more, an estimate) and
+38.74 km/h in top gear at its rated 2300 rpm; it drives on the road in the top range of its four,
+its rear wheels driven, and no stop is published for it, so it is held to the 12.3 m from 40 km/h
+that type approval allows a tractor that fast (Regulation (EU) 2015/68), a ceiling rather than a
+measure. Gear ratios are representative, set so each engine reaches its published top speed. The
+models the realistic-traffic spec added (the four cars, the van and the tractor) are in
+`src/sim/traffic-models.ts`, which `VEHICLES` takes in.
 
 | Model | Label | Length × width (m) | Mass | Drive | Engine | Gears |
 |---|---|---|---|---|---|---|
@@ -282,6 +287,7 @@ realistic-traffic spec added (the four cars and the van) are in `src/sim/traffic
 | `duster` | Dacia Duster | 4.34 × 1.8 | 1280 kg | front, ABS, traction control | 1461 cm³ turbodiesel four, 260 N·m, 80 kW | 6 |
 | `tipo` | Fiat Tipo SW | 4.57 × 1.79 | 1465 kg | front, ABS, traction control | 1598 cm³ turbodiesel four, 320 N·m, 88 kW | 6 |
 | `van` | Fiat Ducato | 5.41 × 2.05 | 2000 kg | front, ABS, traction control | 2287 cm³ turbodiesel four, 320 N·m, 96 kW | 6 |
+| `tractor` | New Holland T4.75 | 3.9 × 1.95 | 2900 kg | rear (the front's drive off on the road) | 3200 cm³ turbodiesel four, 280 N·m, 46.3 kW | 4, the top range |
 
 What follows from them, measured on flat ground with `advance` (the physics tests in
 `src/sim/__tests__/physics.test.ts`; published figures in brackets):
@@ -297,11 +303,14 @@ What follows from them, measured on flat ground with `advance` (the physics test
 | `duster` | 10.8 s (11.8) | 171 km/h (171) | 40.1 m, ABS (37.1) | 0.83–1.06 g | never on the flat (static 1.30 g) |
 | `tipo` | 9.7 s (10.1) | 198 km/h (200) | 39.8 m, ABS (38.8) | 0.91–0.97 g | never on the flat (static 1.43 g) |
 | `van` | 14.9 s (15.0) | 151 km/h (150) | 45.8 m, ABS (43.7, an estimate) | 0.69–0.87 g | never on the flat (static 1.06 g) |
+| `tractor` | 0–30 km/h in 5.4 s | 41 km/h (40) | 12.0 m from 40 km/h, wheels locked (12.3, type approval's ceiling) | 0.64 g at its 8 m/s cruise | 0.8 g static: full lock from 8.5 m/s (31 km/h) |
 
 The physics tests hold each civilian car's and the van's 0–100 km/h, top speed and stop within 10%
 of its published ones, and every car and the van at full lock from 8 to 26 m/s on its wheels at
-0.6–1.1 g. The van's frontal area and shift are not published: Cd·A 1.7 m² and a 0.8 s shift bring
-it to its 150 km/h and 15.0 s. The
+0.6–1.1 g; the tractor's 0–30 km/h within 3–8 s (none is published), its top speed within 4 km/h
+of its 40 and its stop within 10% of type approval's 12.3 m, on its wheels at full lock up to its
+8 m/s cruise and over at its top speed. The van's frontal area and shift are not published: Cd·A
+1.7 m² and a 0.8 s shift bring it to its 150 km/h and 15.0 s. The
 Duster's centre of mass is not published: it sits 0.6 m up, as low as keeps it on its wheels there
 (at 0.62 m it rolls at 18 m/s).
 
@@ -555,6 +564,7 @@ crash (the handling does not change what a crash costs):
 | `tipo` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
 | `van` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.73 severe | 0.91 severe |
 | `carabinieri` | 46 m/s (166 km/h) | 0.04 | 0.13 | 0.24 | 0.37 | 0.51 medium | 0.67 medium | 0.85 severe |
+| `tractor` | 54 m/s (194 km/h) | 0.03 | 0.10 | 0.18 | 0.28 | 0.40 | 0.52 medium | 0.66 medium |
 | `truck` | 60 m/s (216 km/h) | 0.03 | 0.08 | 0.15 | 0.24 | 0.34 | 0.45 medium | 0.56 medium |
 
 So a Panda turns white after three crashes into a wall at 50 km/h, black after five and burns
@@ -623,7 +633,8 @@ the lane helpers in `src/sim/route.ts`.
   it. The offset shrinks in 0.25 m steps where houses crowd the road, until the body clears the
   walls. Each lane class has its own lane table, fitted to its class model (`LANE_CLASS_SPECS` in
   `src/sim/vehicles.ts`, [ADR 0007](adr/0007-lanes-per-lane-class.md): `panda`, `ape`, `truck`,
-  `giulia`, the Carabinieri's, and `van`, the Ducato's, each its own model's today), and a model
+  `giulia`, the Carabinieri's, `van`, the Ducato's, and `tractor`, the T4.75's, each its own
+model's today), and a model
   drives its class's
   (`VEHICLES[model].laneClass`). The tables are worked out at build time (`bakeLanes` in
   `src/sim/lanes.ts`) and kept in the map file (`MAP.lanes`), since fitting them reads every drive
@@ -656,7 +667,21 @@ the lane helpers in `src/sim/route.ts`.
 - **Speed.** Cruising speed by class (`CRUISE` in `src/sim/route.ts`): motorway 30 m/s, trunk 25,
   primary 16, secondary 14, tertiary 12, unclassified 9, residential 7, service 5. Traffic on the
   SR445, primary since issue #8, cruises at 16 m/s (12 as a tertiary road), so a walker beside it
-  cries out at a car only past 19.2 m/s (1.2 × 16, [Reactions](#reactions)).
+  cries out at a car only past 19.2 m/s (1.2 × 16, [Reactions](#reactions)). A model may cruise
+  slower than its road (`cruiseFor`, its `cruiseCap`): the tractor at 8 m/s (29 km/h) at most, so
+  the cars behind it on the SR445 follow at its speed, the gap kept as behind any car (traffic
+  does not overtake).
+- **Lane.** Each car keeps to its lane class's line (`laneSide` in `src/sim/route.ts`, the side the
+  map's lanes bake). A model may keep nearer the centre (its `inset`, which `fitLanes` in
+  `src/sim/lanes.ts` applies to its class model): the tractor drives 0.5 m in from the nominal
+  line, but never with its body over the centre line and 0.1 m clear of it (`CENTRE_MARGIN`), so
+  1.45 m from the SR445's centre line (a Panda 1.95) and 1.075 m on a 5 m road (a Panda 1.45): two
+  tractors meeting on a 5 m road then clear each other's braking cone and pass, where at half their
+  width each they stopped nose to nose. The bake keeps that side only where the tractor's body clears
+  the walls there, as it does for any side (else its nominal line, shrunk until it clears), so no
+  step puts the body in a wall. Its outer wheels stay off the road's outer metre, where the map's
+  terrain can rise 0.2–0.5 m into the carriageway (issue #211): there a one-sided bump overturned it
+  within 5 s on the SR445 at its 8 m/s cruise.
   The car slows before sharp corners (down to 3 m/s) and when pointing away from its target, and
   never goes faster than the curve it steers allows in comfort: a sideways acceleration under
   3.5 m/s², or under 0.45 of what tips its vehicle over (the Ape ≈ 2.4 m/s², the laden truck
@@ -781,7 +806,13 @@ the lane helpers in `src/sim/route.ts`.
   13.9–22.2 km/h; on full snow cover, the clock stopped, 0.10, 0.08 and 0.17–0.39 at
   11.1–17.9 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in the six
   clear runs a Panda at 0.3 m/s at (1677, 704) near Equi Terme, the bank where Pandas overturn in
-  every weather, and an Ape at 1.5 m/s at (1790, 805).
+  every weather, and an Ape at 1.5 m/s at (1790, 805). A tractor overturns more often: staged
+  alone for 30 s on each of 120 farm edges, 6 overturned against a Panda's 2. Two are where the
+  Panda's did, junctions where a wheel rides up a bank 1–3 m above the others; the other four took
+  a turn on a residential road at 3.5–7.3 m/s with the wheel near full lock, from which it tips at
+  8.5 m/s on the flat and sooner on a cross slope. Before its `inset` 10 overturned, and as many
+  held to 6 or 4 m/s (6 and 8), most where a wheel rode up the terrain rising into the road's edge
+  (issue #211). The SR445's bend at (−414, 3862) overturns every model.
 
 ## People and their reactions
 
@@ -1135,10 +1166,17 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
   | bus | 3% | 3% | 2% | 0 | 06:00–21:00, half on Saturdays, a quarter on holidays |
   | tractor | 0 | 2% | 6% | 0 | 07:00–19:00 on working days and Saturdays, only on a farm edge |
 
-  What a kind gives up out of its hours goes to cars. The bus and the tractor have no model yet,
-  and no edge is a farm edge yet, so they draw a car: a car is drawn by the car shares
-  (`CAR_SHARES`), a van is a Ducato, an ape an Ape and a truck the marble truck (each model's
-  `kind` in `src/sim/vehicles.ts`). A model that does not fit the edge falls back to a car drawn by the
+  What a kind gives up out of its hours goes to cars. The bus has no model yet, so it draws a car:
+  a car is drawn by the car shares (`CAR_SHARES`), a van is a Ducato, an ape an Ape, a truck the
+  marble truck and a tractor the T4.75 (each model's `kind` in `src/sim/vehicles.ts`). A tractor
+  is drawn only on a farm edge (`isFarmEdge` in `src/sim/route.ts`): a paved traffic edge (asphalt
+  by its OSM surface, as its tyres read it), no motor road, within 100 m of a field, a vineyard or
+  an olive grove, some 4 m cell of that land cover with its centre within 100 m of the edge's
+  centreline (the map has no orchard cover: the build draws an orchard as an olive grove or not at
+  all). No map file holds the farm edges: the game works each out on first use (`worksFarm` in
+  `src/sim/farm-edges.ts`, from the cover of the tiles round the edge, within the step reach) and
+  `isFarmEdge` keeps the answer, as it does a walk edge's residents ([ADR
+  0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). A model that does not fit the edge falls back to a car drawn by the
   shares of the cars that fit it, then an Ape, the Ape only in its hours: a lane only an Ape fits
   stays empty at night.
 
@@ -1192,7 +1230,8 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
   worked out as the spot is read); and the rest cars drawn by the car shares among those whose lane
   class stands level on the spot: the Grande Punto, the Duster and the Tipo SW park only where the
   Giulia's class does, and elsewhere the Panda and the 500 share their draw. A van paints from the
-  vans' own paints, mostly white. For seed 1 the dice give Lunigiana's spots 5,707 cars: 1,113
+  vans' own paints, mostly white. The tractor never parks: its class holds no level bit (`parks`
+  in `src/sim/vehicles.ts`), so no spot stands it. For seed 1 the dice give Lunigiana's spots 5,707 cars: 1,113
   Apes, 163 trucks, 352 vans, 1,402 Pandas, 851 Grande Puntos, 588 500s, 629 Dusters and 609 Tipo
   SWs (34, 21, 14, 15 and 15% of the cars, the shares 35, 20, 15, 15 and 15). The van's bit holds on
   21,380 of the 22,458 spots, and its 352 are 10.0% of the 3,536 cars on the town's and village's
@@ -2398,8 +2437,9 @@ speed along the contact.
 | `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED` |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
 | `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
-| `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW and the Ducato van), with their sources, which `VEHICLES` takes in |
-| `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), and `VAN_PAINTS`, the vans' (white 57%) |
+| `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW, the Ducato van and the T4.75 tractor), with their sources, which `VEHICLES` takes in |
+| `src/sim/farm-edges.ts` | the farm edges the tractors work by (`worksFarm`, which `isFarmEdge` in `src/sim/route.ts` works out on first use and keeps) |
+| `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), `VAN_PAINTS`, the vans' (white 57%), and `TRACTOR_PAINTS`, the tractors' (their makers' blue, green, red and orange) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
 | `src/sim/tyres.ts` | `GRIP` per surface, wet (`WET`) and packed snow (`SNOW`), the slip curve, ABS and traction-control shares, load sensitivity, the static-friction speed |
@@ -2407,7 +2447,7 @@ speed along the contact.
 | `src/sim/drivetrain.ts` | shift points, engine braking, driveline efficiency |
 | `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
 | `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
-| `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
+| `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`, a model's cap in `cruiseFor`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
 | `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
 | `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car draws, parked ones included, and a van or truck whose own model has no room) |
 | `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `FARM_HOURS` (cows and pigs out) |

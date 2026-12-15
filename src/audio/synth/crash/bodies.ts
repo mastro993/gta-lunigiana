@@ -148,6 +148,21 @@ export const BODIES = {
     airbag: true,
     rattle: 1.8,
   },
+  // A cast-iron engine and axles for a frame under a thin bonnet and wings, a glass cab: stiff and deep, the iron ringing, the
+  // steel front weight clanging, the cab's glass the high crash's.
+  tractor: {
+    stiffness: 2.5,
+    colour: [2, 2, 1, 0, 0, -1, -1, -1, -1, -1],
+    field: [0.02, 0.04],
+    partials: { count: [2, 3], hz: [600, 2400], t60: [0.4, 1] },
+    panels: [300, 2600],
+    panelEta: 0.008,
+    bumper: "steel",
+    clang: 0.45,
+    sill: 1.1,
+    airbag: false,
+    rattle: 1.6,
+  },
   // Aluminium doors and wings: brighter and louder per newton; a light bar; laminated windscreen.
   carabinieri: {
     stiffness: 1.3,

@@ -10,49 +10,38 @@ import { stampMap } from "../stamp-map.ts"
 import { cutMap } from "../tile-map.ts"
 import { built, data, withVectors } from "./built-map.ts"
 
-/** A file's JSON line. */
-const lineOf = (file: Uint8Array) =>
-  JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as {
-    readonly spawns: { readonly parked: { readonly classes: ReadonlyArray<string> } }
-  }
-
-/** `map` with no van lanes: what a version-11 build held. */
-const withoutVan = (map: MonzoneMap) => {
-  const { van: _, ...slots } = map.lanes.slots
+/** `map` with no tractor lanes: what a version-12 build held. */
+const withoutTractor = (map: MonzoneMap) => {
+  const { tractor: _, ...slots } = map.lanes.slots
   return { ...map, lanes: { ...map.lanes, slots } } as MonzoneMap
 }
 
-test("decodeUpgraded reads a build of version 11, which had no van lane class, as today's without the van's lanes and level bit; version 10 no longer", () => {
+test("decodeUpgraded reads a build of version 12, which had no tractor lane class, as today's without the tractor's lanes; version 11 no longer", () => {
   const map = withVectors(built(data)),
     bakes = { parked: { parked: [], carabinieri: [] }, farms: [], lamps: [], floors: [[0, 0]] }
   const cut = cutMap(map, "test"),
     { file, tile } = stampMap(cut.global(bakes), [...cut.tiles(bakes).files.values()]),
     tiles = [...cut.tiles(bakes).files.values()].map(tile)
   const today = decodeUpgraded(file)
-  assert.ok(Object.hasOwn(today.global.lanes.slots, "van"), "today's build has the van's class")
-  // version 11's global file: the line counts no van lanes and names no van level bit
-  const before = encodeMap(withoutVan(today.global)).file,
-    { parked } = lineOf(before).spawns,
-    v11 = relined(before, {
-      version: 11,
-      spawns: {
-        ...lineOf(before).spawns,
-        parked: { ...parked, classes: parked.classes.filter((c) => c !== "van") },
-      },
-    }),
-    v11Tiles = tiles.map((f) => relined(f, { version: 11 }))
-  const old = decodeUpgraded(v11)
-  assert.deepEqual(old.global, withoutVan(today.global))
-  assert.ok(!Object.hasOwn(old.global.lanes.slots, "van"))
+  assert.ok(
+    Object.hasOwn(today.global.lanes.slots, "tractor"),
+    "today's build has the tractor's class",
+  )
+  // version 12's global file: the line counts no tractor lanes
+  const v12 = relined(encodeMap(withoutTractor(today.global)).file, { version: 12 }),
+    v12Tiles = tiles.map((f) => relined(f, { version: 12 }))
+  const old = decodeUpgraded(v12)
+  assert.deepEqual(old.global, withoutTractor(today.global))
+  assert.ok(!Object.hasOwn(old.global.lanes.slots, "tractor"))
   assert.deepEqual(today.global, decodeMap(file))
   assert.deepEqual(
-    v11Tiles.map((f) => old.decodeTile(f)),
+    v12Tiles.map((f) => old.decodeTile(f)),
     tiles.map((f) => today.decodeTile(f)),
   )
   assert.deepEqual(today.decodeTile(tiles[0]!), decodeTile(tiles[0]!))
   assert.throws(
-    () => decodeUpgraded(relined(file, { version: 10 })),
-    /the global map file is version 10, this decoder reads 12/,
+    () => decodeUpgraded(relined(file, { version: 11 })),
+    /the global map file is version 11, this decoder reads 13/,
   )
-  assert.equal(MAP_VERSION, 12)
+  assert.equal(MAP_VERSION, 13)
 })

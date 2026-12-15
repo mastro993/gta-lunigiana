@@ -319,8 +319,8 @@ relation that lacks a member way or one of its nodes.
   the coarse grid (its lattice, then how many heights and covers differ), walls (and their reach,
   lattices and counts), trees, roads, buildings, water, rail, areas, the tile list, the place, the
   name, the play area's outline (its rings as a multiset; a map built before it, issue #7, has
-  none) and the baked tables (lanes, farms, lamps) and the rest, matched by id or as multisets, and
-  any key it does not know as its own block; the build hash is left out, as anything else changes
+  none) and the baked tables (lanes, farms, lamps) and the rest, matched by id or as
+  multisets, and any key it does not know as its own block; the build hash is left out, as anything else changes
   it, and so are the global file's `vectors` and `derived` (`joinTiles` drops them: the one follows
   from the vectors compared, the other from them and the bakes' code, which `bake.map-test.ts`
   checks). It compares maps of any size: the flat lists (walls, trees, graph nodes, edges, traffic
@@ -348,7 +348,8 @@ relation that lacks a member way or one of its nodes.
   it cannot read. `--except trees,walls` accepts those categories (the names its blocks print:
   `unhandled keys`, `top level`, `outline`, `tiles`, `heightmap`, `cover`, `walls`, `coarse`,
   `trees`, `roads`, `buildings`, `water`, `rail`, `railway`, `areas`, `barriers`, `pois`, `lifts`,
-  `districts`, `spawns`, `graph`, `lanes`, `farms`, `lamps`): their differences are still printed,
+  `districts`, `spawns`, `graph`, `lanes`, `farms`, `lamps`; quote a name with a
+  space, `--except 'top level'`): their differences are still printed,
   the last line names them as accepted, and the exit code is 0 unless another category differs.
 - **The largest tile**: the build prints it; a tile is at most 0.7 MB gzipped (a [scale
   limit](standards/map.md#scale-limits), which #18 and #21–#23 ask of their parts;

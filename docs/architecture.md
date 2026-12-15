@@ -726,10 +726,13 @@ before to the byte):
   `placeRegion` in `src/sim/map/tiles.ts`; [audio.md](audio.md), [water.md](water.md)).
 - The global file's float decoders `slice()` their arrays to their length, as `fromWords` already
   did: an array grown by pushes keeps up to half its length again spare.
+- Each lane class's dead ends are bits, one per direction of every edge (`peel` returns them; `Bits`
+  in `src/sim/bits.ts`), where `route.ts` kept a `Set` of each class's dead-end steps, an entry
+  apiece where the bits take one bit. The tractor's class (issue #173) had taken the phone's heap
+  after GC past the budget.
 
-Two ways of saving more held more: a dead end's set of steps (`deadEnds` in `src/sim/route.ts`) as
-a byte per direction, and `edgeIndex` copying the edges it is given into an `Int32Array`. A typed
-array counts in the heap this check reads, and a plain array of small integers is four bytes an
+One way of saving more held more: `edgeIndex` copying the edges it is given into an `Int32Array`
+(a dead end's steps as a byte per direction did too, before their bits). A typed array counts in the heap this check reads, and a plain array of small integers is four bytes an
 entry as it is, so only a set's or an object's overhead goes. To find what grows, take heap
 snapshots at the start and standing in the part's towns, or a sampling heap profile
 (`HeapProfiler.startSampling`, live objects after a forced GC) on the dev server.
@@ -812,6 +815,12 @@ each, alternating (production builds, headless Chrome 158 on an M4 Pro, 2026-12-
 against 5.35, 5.30 and 5.38; longest task 143, 147 and 151 ms against 155, 145 and 158. The desktop
 holds 147 MB. Every budget holds, the heap with 1 MB to spare. A phone run on a browser and server
 just started once took a 249 ms longest task; none of the six alternating runs did, on either build.
+
+The tractor's lane class (map format 13, issue #173) took the phone's heap past its budget, as
+its lanes and the farm edges first baked in the file added to it; keeping each lane class's dead
+ends as bits (above) brings it back under. The farm edges are no longer in the file: they are worked
+out where read ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)), so the file
+holds none. The figures measured on each build are in its pull request (#225).
 
 ### Repeat visits
 

@@ -1,6 +1,6 @@
 /**
- * The models the realistic-traffic spec (docs/specs/realistic-traffic.md) added to traffic and the
- * parked spots, the four civilian cars and the van, as `VEHICLES` (src/sim/vehicles.ts) holds them:
+ * The models the realistic-traffic spec (docs/specs/realistic-traffic.md) added to traffic, the four
+ * civilian cars, the van and the tractor (all but the tractor park too), as `VEHICLES` (src/sim/vehicles.ts) holds them:
  * what each field means is `VehicleSpec`'s there.
  *
  * The civilian cars of the realistic-traffic spec take their makers' data sheets (size, mass with a
@@ -24,6 +24,21 @@
  * Fiat's catalogue on automoto.it: 0–100 km/h in 15.0 s, for the cab-chassis 30). No magazine
  * measured its stop: the 43.7 m given for the 160 MultiJet, unsourced, is the estimate it is set
  * to. Its frontal area, centre of mass and the share on its front axle empty are estimates.
+ *
+ * The tractor is a New Holland T4.75 4WD with the 40 km/h mechanical 12×12 gearbox (OECD test
+ * report 2/2 746, 2013: the FPT F5AE9454K 3.2 l turbo diesel's 280.1 N·m at 1352 rpm and 46.3 kW
+ * at its rated 2300 rpm, 0.93 to 38.74 km/h over the twelve gears at the rated speed, 280/85 R24
+ * and 420/85 R30 tyres, 2700 kg as tested on its safety frame). The engine's figures are the
+ * test's, measured at the power take-off shaft, under the 55 kW (75 hp) its maker rates the engine
+ * at: the physics loses nothing between engine and wheels, so the shaft's are the nearer to what
+ * reaches them. It has a cab, about 200 kg more
+ * (an estimate). Its gearbox is the top range of four, the gears a driver keeps to on the road,
+ * spaced evenly between the published ends of the twelve. No stop is published for it: the
+ * 12.3 m from 40 km/h that type approval allows a tractor that fast (Regulation (EU) 2015/68,
+ * annex II, 3.1.1.1: v²/130 m, at least 5 m/s²) is the estimate it is set to. Its wheelbase, its
+ * tracks, its turning circle, the share on its front axle, its centre of mass, its frontal area
+ * and its lug tyres' grip on asphalt are estimates. Its physics turn both axles' wheels at the
+ * rear's radius, the driven one; the front's smaller wheels are drawn, not simulated.
  *
  * @module traffic-models
  */
@@ -273,5 +288,56 @@ export const TRAFFIC_MODELS = {
     drag: 1.7,
     intake: 0.85,
     ride: { hz: 1.6, damping: 0.3, antiRoll: [0.6, 0.3] },
+  },
+  tractor: {
+    label: "New Holland T4.75",
+    kind: "tractor",
+    laneClass: "tractor",
+    length: 3.9,
+    width: 1.95,
+    height: 2.5,
+    clearance: 0.42,
+    mass: 2900,
+    cg: 0.95,
+    // The rear axle driven (the front's drive is off on the road), 40 % on the front axle unballasted.
+    wheels: [
+      wheel(1.31, 0.76, true, false),
+      wheel(1.31, -0.76, true, false),
+      wheel(-0.87, 0.76, false, true),
+      wheel(-0.87, -0.76, false, true),
+    ],
+    wheelRadius: 0.74,
+    tyreWidth: 0.42, // 420/85 R30
+    tyres: { grip: 0.75, slip: 0.15 },
+    turnRadius: 2.5,
+    // The front axle's drive engages to brake all four wheels.
+    brakes: { decel: 5, front: 0.5, abs: false },
+    traction: false,
+    engine: {
+      fuel: "diesel",
+      strokes: 4,
+      cylinders: 4,
+      displacement: 3200,
+      aspiration: "turbo",
+      torque: 280,
+      torqueRpm: 1352,
+      power: 46.3,
+      powerRpm: 2300,
+      idle: 850,
+      redline: 2450,
+    },
+    gearbox: {
+      ratios: [2.765, 1.97, 1.404, 1],
+      reverse: 2.765,
+      final: 16.56,
+      shift: 0.8,
+      launch: 1200,
+    },
+    drag: 3.5,
+    cruiseCap: 8,
+    inset: 0.5,
+    intake: 1.6,
+    // Its springs are its tyres, and its front axle swings on a pin: no roll stiffness there.
+    ride: { hz: 2.5, damping: 0.2, antiRoll: [0, 0.8] },
   },
 } as const
