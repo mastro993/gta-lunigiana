@@ -124,7 +124,7 @@ test("the shadow pass runs under a clear or cloudy sun and is skipped on a moonl
   assert.equal(drawn(at(12), "rain").r.shadowMap.autoUpdate, false)
 })
 
-test("the Shadows switch: Off skips the pass under a clear sun and zeroes the map's darkening, Normal is the 2048 map, Sharp a 4096 one, and a change of level redraws the map", () => {
+test("the Shadows switch: Off skips the pass under a clear sun, zeroes the map's darkening and keeps a 2048 map, Normal is the 2048 map, Sharp a 4096 one, and a change of level redraws the map", () => {
   const { host, r } = drawn(at(12), "clear"),
     v = view(),
     shadow = host.key.shadow
@@ -138,6 +138,12 @@ test("the Shadows switch: Off skips the pass under a clear sun and zeroes the ma
   assert.deepEqual(level("off"), [false, true, 0, 2048])
   assert.equal(host.look?.shadows, false)
   assert.deepEqual(level("sharp"), [true, true, 1, 4096])
+  assert.deepEqual(
+    level("off"),
+    [false, true, 0, 2048],
+    "Sharp to Off: the forced pass frees the 4096 map",
+  )
+  level("sharp")
   assert.deepEqual(
     level("normal"),
     [true, true, 1, 2048],

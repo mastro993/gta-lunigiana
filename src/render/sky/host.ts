@@ -171,15 +171,16 @@ export class SkyHost {
   /**
    * The Shadows switch (graphics settings), from the next draw: Off skips the shadow pass and sets
    * the map's darkening to 0, as the lit programs still sample the stale map; Normal and Sharp draw
-   * the 2048 and 4096 maps (three resizes the map on its next pass). No light changes, so nothing
-   * compiles.
+   * the 2048 and 4096 maps (three resizes the map on its next pass, the one a change of level
+   * forces). Off keeps a map of Normal's size, so leaving Sharp for Off frees the bigger one. No
+   * light changes, so nothing compiles.
    */
   shadowLevel(level: ShadowLevel): void {
     if (level === this.level) return
     this.level = level
     this.levelMoved = true
     this.key.shadow.intensity = level === "off" ? 0 : 1
-    if (level !== "off") this.key.shadow.mapSize.setScalar(SHADOW.size[level])
+    this.key.shadow.mapSize.setScalar(SHADOW.size[level === "off" ? "normal" : level])
   }
 
   /** After the camera has moved: this frame's light, shadows, fog, rain, bolts and night lights for `view`. */
