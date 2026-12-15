@@ -817,14 +817,18 @@ against 5.35, 5.30 and 5.38; longest task 143, 147 and 151 ms against 155, 145 a
 holds 147 MB. Every budget holds, the heap with 1 MB to spare. A phone run on a browser and server
 just started once took a 249 ms longest task; none of the six alternating runs did, on either build.
 
-The tractor's lane class and the farm edges (map format 13, issue #173) add 41 KB over the wire
+The tractor's lane class and the farm edges as first baked in the file (map format 13, issue #173) add 41 KB over the wire
 (4.851 MB on the van's branch at f2f2c704, 4.892 MB with them) and took the phone's heap after GC
 to 152, 151 and 151 MB against its 150, 149 and 150, past the budget; the dead ends' bits (above)
 bring it back to 145, 146 and 145 MB against 150, 150 and 150 (three phone runs each, alternating,
 production builds, headless Chrome 158 on an M4 Pro, 2026-12-14, load average 5–6, another
 session's map build running beside them). First frame 5.54, 5.62 and 5.68 s against 5.73, 5.68 and
 5.60; longest task 156, 159 and 164 ms against 163, 167 and 160. The desktop holds 143 MB. Every
-budget holds, the heap with 4–5 MB to spare.
+budget holds, the heap with 4–5 MB to spare. The farm edges are no longer in the file (they are
+worked out where read, [ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)): five
+phone runs of the production build (headless Chrome 159, 2026-12-15, load average 3–4) read 4.882
+MB over the wire, 10 KB less, a heap of 146, 146, 145, 145 and 146 MB, a first frame of 5.75, 5.56,
+5.54, 5.65 and 5.52 s and a longest task of 266 (the browser's first run), 155, 151, 165 and 146 ms.
 
 ### Repeat visits
 
