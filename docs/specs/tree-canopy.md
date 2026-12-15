@@ -92,7 +92,7 @@ Rules that follow:
   its season and weather from the game's date, its height, its aspect and the weather; never from
   which tile brought it or when its chunk was built. So it looks the same from any tile, in any
   session, on any machine. A mirror reads all of these at its tree's point, back across the edge
-  (as `kindsOf` does), and its leans are mirrored with it.
+  (as `sitesOf` does), and its leans are mirrored with it.
 - Where the canopy gives a tree's height, age shows in its trunk's girth and its crown's form, never
   in a height the canopy does not hold; on the flat canopy the age class sets the height too.
 - A snag has no crown: no leaves, no season, no blossom, and it hides nothing from the sight lines.
@@ -172,13 +172,13 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   tiles and the broad phase (`sim/map/tiles.ts`, `sim/map/walls.ts`, `sim/collide.ts`), the renderer
   (`render/trees.ts` and its callers), `preview-map.ts` (each tree's dot) and `map-diff`.
 - **Species and colour**: the kind still comes from the land cover, the elevation and the aspect
-  (`speciesAt` in `src/render/trees.ts`); a tree outside the woods is a broadleaf, as today. The
+  (`speciesAt` in `src/render/tree-species.ts`); a tree outside the woods is a broadleaf, as today. The
   conifer, whose colour was not measured, and the oak, measured over two flights, are measured on
   `rt_ofc.5k23` as beech, pine and olive were (`PALETTE`); the broadleaf is the chestnut those
   ratios are taken over, so it keeps `forest`, their reference. More species come from rules on
   the map's own data (riparian kinds by the wider streams) and from a species source found and
   licence-checked in slice 5.
-- **Models and variations** (`render/trees.ts`, slice 5): each kind's 3–4 variants are low-poly
+- **Models and variations** (`render/tree-models.ts`, `render/trees.ts`, slice 5): each kind's 3–4 variants are low-poly
   geometries built once and shared by every chunk, as the shapes are today (one blob, two or three
   lobes, a lopsided crown, a forked trunk; the conifers' cones in tiers or slender), each with its
   bare twin: the trunk and 3–5 forked branches (a design value), the twigs a sparse mass in the
@@ -189,7 +189,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   many geometries) is the fallback only if the draw calls fail the frame budget, since it takes no
   custom per-instance attribute but through a data texture. The variations: a lean of up to 4° and a
   crown up to 10% of its radius off the axis (design values), a colour drawn smoothly over today's
-  three tints' range (`TINTS`, 0.75–1.35) rather than one of them, a trunk whose visible length and
+  three tints' range (0.75–1.35) rather than one of them, a trunk whose visible length and
   girth grow with the tree's height and age class, and the age class drawn from the seed: a sapling
   (slender, a narrow crown) and an old tree (thick trunk, broad lobed crown) at shares set in the
   slice, a snag at a share the Italian forest inventory's standing dead trees give (facts only),
@@ -220,7 +220,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
     shears in texel steps and the settled pixel look stays; the gusts' phase runs with the position
     downwind, so a gust rolls across the woods; a conifer bends less than a broadleaf, a bare tree's
     branches more; a storm bends harder than today's 0.12 m cap (`SWAY`), to a cap set in the slice.
-  - **Site**: from the ground under the tree, read as `kindAt` reads its aspect: within the top of the
+  - **Site**: from the ground under the tree, read as `siteAt` reads its aspect: within the top of the
     beech's belt near the local treeline and on exposed crests (the ground's curvature on its `SLOPE`
     square), crowns flatter and wider for their height (lower only on the flat canopy, whose heights
     are not the real ones) and leaning downwind; on slopes steeper than 30% (a design value) a
@@ -344,7 +344,13 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 5. **More species, models and variations.** Riparian kinds by the wider streams; a species source
    (Regione Toscana's forest types or inventory) found, licence-checked and read; 3–4 variants per
    kind, each tree's variations, the age classes and snags, the bare trees' branches; the species,
-   variant and sight-line checks; screenshots before and after. Depends on 2.
+   variant and sight-line checks; screenshots before and after. Depends on 2. As built (#147), by
+   the user's choice: the riparian rule alone, with Liguria's forest types (CC BY 4.0) left to
+   #213, and each crown's height from its variant's shape within 35–80% of the tree's (50% at
+   least out of the woods). A shared model cannot know its tree's trunk, so `bend` rises from the
+   crown's base rather than the trunk's, and a crown's offset is its variant's, not its tree's. A
+   trunk's girth is its variant's share of the crown's width, so it follows the canopy's width and
+   the age class rather than the height; its visible length follows the height.
 6. **Trees through the year.** Leaves by the game's date in the shader (fresh green, summer,
    blossom, autumn colours, bare), the colouring and flowering fits, crowns bending in the wind,
    the site's shapes, snow by tree, the drought's browning, the rustle following the leaves; the

@@ -1341,18 +1341,32 @@ and stop lines, the platforms' yellow lines), a water mesh (rivers and streams, 
 the shader lifts them to the level the rivers run at, never under the sea's,
 [water.md](water.md#how-it-looks); and a quad over each cell of the lakes, the sea and the river
 polygons, `src/render/water.ts`, from the chunk's own cells), a glow mesh (lit window panes and
-lantern glass) and one `InstancedMesh` per tree crown (broadleaf, beech, conifer, pine, olive; an
-oak is a broadleaf in its own tint: `speciesAt` in `src/render/trees.ts`, and an olive an olive
-grove's tree by its id, `kindAt`, [map.md](map.md#known-data-limitations); out of leaf a bare
-broadleaf or beech and an oak holding its dead leaves, as the season the game starts in says,
-`crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)); the buried, water,
-glow and tree meshes exist only where the chunk has some. Each tree is its kind's shape stretched to
-its size: up, so its top stands its height over the ground, and across, so its crown reaches its
-radius (`stretchOf` in `src/render/trees.ts`). Its crown stretches up with its trunk, so a tall
-tree with a narrow crown, a closed wood's in a gorge or on a slope, is drawn as a spindle: a 25 m
-broadleaf with a 3.5 m crown gets a crown about 19 m tall on about 6 m of trunk. Issue #147's
-models replace the whole-shape stretch: each crown keeps its shape, and the trunk takes the rest of
-the height. A 192 m apron of extra chunks continues
+lantern glass) and one `InstancedMesh` per tree model it holds (each kind's 3–4 variants, their
+bare and dead-leaf twins, and the two snags: `src/render/tree-models.ts`); the buried, water, glow
+and tree meshes exist only where the chunk has some. A tree's site (`siteAt` in
+`src/render/tree-species.ts`) gives its kind and whether it is a snag: an olive grove's tree by its
+id, else its land cover, height and aspect by the forest inventory's shares (`speciesAt`, of
+broadleaf, oak, beech, conifer and pine: [map.md](map.md#known-data-limitations)); a broadleaf or
+oak within `RIPARIAN.reach` of the bank of a stream 4 m wide or more, or of a river polygon, is a
+poplar or a willow at `RIPARIAN`'s share, and a wood's tree a snag at the share of the standing
+dead in the forest inventory (`SNAGS`). Out of leaf a deciduous tree draws its bare twin, its trunk
+and forked branches, and an oak may hold its dead leaves, as the season the game starts in says
+(`crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)). Each tree's
+seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,
+and its variations: its turn, a lean of up to 4°, and a tint on a smooth range from the shaded
+crowns' to the sunlit ones'. A variant is built in a unit crown space (its crown's base at y 0, its
+top at 1, reaching 1 from the trunk's axis, its middle up to 10% off it), and its matrix
+(`placement` in `src/render/trees.ts`) scales it to the canopy's crown radius across and to its crown
+height up: the variant's own proportions at that radius, held between 35% of the tree's height in a
+wood (50% out of one) and 80% of it, the user's choice. The trunk runs from inside the crown down
+to 1.2 m under the ground, so it takes the rest of the height, and its girth follows its crown's
+width and its variant's age; a tree's height is always the canopy's. The shared model's trunk runs
+2.5 crown heights under the crown's base; each tree's matrix carries its own length, its z axis up
+to 0.25% shorter than its x, and the tree's shader and its shadow's cut the model there
+(`TRUNK_GLSL` in `src/render/sky/surface.ts`). Left whole, a tall tree's trunk ran up to 90 m into
+the ground, and the see-through cut's hole under a hill showed it as a pole. A snag is its height tall and
+its crown's radius wide. No tree's whole shape is stretched to its height, as #145's stopgap drew a
+tall wood's narrow tree as a spindle. A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear
@@ -1432,9 +1446,10 @@ build reads is in memory.
   not handed over throws "map tile … not loaded".
 - **Trees per tile**: `tileProvided(key)` also buckets that tile's trees per chunk, the apron's
   mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as `Float64Array` quadruples of x,
-  y, size and seed. A chunk's build works out each tree's kind (`kindAt`: an olive by its id, else
+  y, size and seed. A chunk's build works out each tree's site (`siteAt`: an olive by its id, else
   its land cover, and its height and aspect on its tile's 20 m squares, each square's corners read
-  once a build; a mirror is its tree's kind). Bucketing by kind at the tile near doubled
+  once a build, and its banks, indexed once per place in 64 m cells; a mirror is its tree's site).
+  Bucketing by kind at the tile near doubled
   `tileProvided`, so the kinds wait for the chunk's build, which the stream budgets (4 ms a frame).
   A chunk merges its tiles' buckets in seed order, so its instances come in the whole-map buckets'
   order, and every tree keeps its look (seed 3 × its id, a mirror's one more; the id is its lattice
@@ -2136,8 +2151,10 @@ show behind houses, trees and hills.
   and where they first meet it (past the tiles in memory on the coarse grid, `farTerrainY`); then
   every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge: `topOf` in
   `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
-  crown as drawn (`inCrown` in `trees.ts`: the round crowns' ellipsoids, the conifer's cone, of the
-  tree's kind, `kindAt`, and size, each looked for within 8 m of the point, the widest crown). The buildings come through `buildingsIn`, which reads the tiles under the
+  crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
+  of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, and size,
+  each looked for within `CROWN_REACH`, 11.5 m, of the point: the widest crown leaning its most; a
+  snag hides nothing). The buildings come through `buildingsIn`, which reads the tiles under the
   64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
   within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
