@@ -70,8 +70,6 @@ const map: MonzoneMap = {
     van: [1.4, -1],
     tractor: [-1, 1.4],
   }),
-  // its one traffic edge a farm edge
-  farmEdges: Uint8Array.from([1]),
   derived: {
     crossings: [],
     platforms: [],
@@ -154,21 +152,6 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
     table: [-1, 0, 0.30000000000000004, 1.4, 1.8, 2.05, 2.0500000000000003],
     counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4, tractor: 4 },
   })
-})
-
-test("the farm edges travel as a section of bytes after the lanes, which the line counts, every bit back; a map with none keeps an empty section", () => {
-  // bits past a byte's seventh, which a 1-byte section's zigzag cannot hold
-  const farmEdges = Uint8Array.from([0b1000_0101, 0xff, 0])
-  const file = encodeMap({ ...map, farmEdges }).file
-  assert.deepEqual(decodeMap(file).farmEdges, farmEdges)
-  const line = JSON.parse(new TextDecoder().decode(file.subarray(0, file.indexOf(10)))) as {
-    readonly farmEdges: unknown
-  }
-  assert.equal(line.farmEdges, 3)
-  assert.deepEqual(
-    decodeMap(encodeMap({ ...map, farmEdges: new Uint8Array(0) }).file).farmEdges,
-    new Uint8Array(0),
-  )
 })
 
 test("the lanes decode as one byte each for 256 offsets or fewer, two past that, and keep every offset", () => {

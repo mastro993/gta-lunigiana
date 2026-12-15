@@ -344,7 +344,7 @@ the rivers' sound keys a reach by its piece and vertex. The global file keeps th
 and, for readers far from the player, copies of what the railway points at: each level crossing's
 road line, each platform's rings and each station's building (`derived`).
 
-The bakes are one registry, one entry per bake (`lanes`, `farmEdges`, `parked`, `floors`, `bells`,
+The bakes are one registry, one entry per bake (`lanes`, `parked`, `floors`, `bells`,
 `farms`, `lamps`, `mouths`). `BAKES` in `src/tools/bake-landings.ts` names where each lands, a path into the
 global map (`["derived", "mouths"]`; the parked bake lands both the spots and the Carabinieri's
 cars, `spawns.parked` and `spawns.carabinieri`) or the tiles (the water's floors on the water
@@ -355,7 +355,7 @@ spots as built with no level bits. `bake.ts` holds each one's run under the same
 fail a bake that lands or runs without the other. The landings live apart from the runs because the
 runs load their owners, which decode `MAP`, and the cut must make the provisional map before
 anything decodes it. `cut.global(bakes?)` writes the cut's own parts, then each landing in registry
-order, its baked value or, missing, its empty one: first the top-level ones (`lanes`, `farmEdges`), then
+order, its baked value or, missing, its empty one: first the top-level one (`lanes`), then
 `derived`, the railway's copies first and then its landings (`bells`, `mouths`), which is the global
 file's key order; a value written over a key keeps its place.
 
@@ -369,8 +369,7 @@ of every district disc that has one, two discs of one name each ringing their ow
 items each read the tiles round them work through the items in the order of their tiles (`byTile` in
 `src/sim/map/kinds.ts`: south to north, then west to east), so the store holds the tiles a run of
 them reads, where the items' own order read each tile many times over: the lanes (`bakeLanes`) by
-their traffic edges' midpoints, every model fitted to an edge in turn, the farm edges
-(`bakeFarmEdges`) by the same midpoints, each 100 m block of the land cover's field cells read once, the parked spots
+their traffic edges' midpoints, every model fitted to an edge in turn, the parked spots
 (`bakeParked`) by the spots, and the lamps (`placeLamps`) by the points tried along the lit roads,
 each point's lamp worked out first and then placed road by road. Then each tile's file is made again
 with its water's baked floors, its farms and its lamps (its line and its vectors' coordinates
@@ -4742,7 +4741,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 
 | Field | Contents |
 |---|---|
-| `version` | `13` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit, 13 added the tractor's lane class, its lanes (it parks nowhere, so it has no level bit) and the farm edges). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-12 file, global or tile, is read as today's with no tractor class, which its line names no lanes of, and no farm edge, which its line has no count of (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 13 with one of today, counting the tractor's lanes and the farm edges as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `13` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit, 13 added the tractor's lane class and its lanes (it parks nowhere, so it has no level bit)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-12 file, global or tile, is read as today's with no tractor class, which its line names no lanes of (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 13 with one of today, counting the tractor's lanes as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -4762,7 +4761,6 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 | `vectors` | how the vectors are cut into the tiles: `halo` (32 m, `HALO`: each feature lies whole in every tile it comes that near), `counts` (how many roads, buildings, water pieces, areas and barriers the whole map has, which a feature's index runs up to) and `lattice`, the corners of the broad phases that answer a box query over the tiles in the whole map's order, where the whole map's broad phase put them: the buildings' (the lowest corner of any building's box) and the rivers' sound's (the lowest water vertex) |
 | `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, level, truck? }` decoded, `level` a bit per parkable lane class (`PARKABLE_CLASSES[k]` is bit k, `standsLevel` in `src/sim/map/parked-spots.ts`) whose class model stands within 15° of level there, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, classes }`: how many spots there are and the parkable lane classes a spot's flags name bit by bit (`PARKABLE_CLASSES` when it was built, so the file does not depend on that list's order; six at most, under the truck's bit); no rest is stored: the game works a car's rest out where it parks it, `restOn`; `carabinieri`: the two spots nearest the station (below) where a Panda and a Carabinieri car both stand level, each `{ spot, rest }` (`spot` indexes `parked`, `rest` the settled `[z, pitch, roll]`), baked because their cars are placed at setup, 1.8 km from the start on Cesena, with the station's ground not in memory (`bakeCarabinieri` in `src/sim/parking.ts`, the pick `pickCarabinieri` in `src/sim/map/parked-spots.ts`); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311) |
 | `lanes` | baked: per lane class (`LANE_CLASSES` in `src/sim/vehicles.ts`, fitted to its class model, [ADR 0007](adr/0007-lanes-per-lane-class.md)), each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the class may not drive it; a model reads its class's (`VEHICLES[model].laneClass`); the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each class's lanes in the order the decoded map lists the classes; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per class, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
-| `farmEdges` | baked: how many bytes of farm bits the section holds (0 in a file upgraded from version 12): bit k % 8 of byte k >> 3 is set where the k-th traffic edge (`graph.traffic` order) is a farm edge, a paved traffic edge off the motor roads within 100 m of a field's, a vineyard's or an olive grove's 4 m cell (`bakeFarmEdges` in `src/sim/farm-edges.ts`), where a tractor may come ([gameplay.md](gameplay.md#traffic-by-the-place-and-the-hour)); the game throws on a map whose bits do not match its traffic edges, saying to run `pnpm map` |
 | `derived` | what the build works out from the vectors for the readers far from the player, where the tiles holding them need not be in memory (`Derived` in `index.ts`): copies of what the railway points at, `crossings` (per level crossing, its road's line, which the trains and the crossings read anywhere), `platforms` (per platform, its area's rings, for the trains' look-out) and `stations` (per station, the first station building of its name, or null: its canopy's wall); and tables the game's own code bakes, `bells` (`{ id, x, y, z, h }`, the tallest church or tower of every district that has one, heard all over the map), and `mouths` (every road tunnel's mouth, by road and its first end first: `{ road, x, y, z, angle }` where its portal stands, and either `crown`, `throat` and `back` (how far it stands back into the tunnel from the road's end, m) for its portal, `head: true`, `throat` and `back` (0) for an underpass's head wall, or `open: true` at the road's end, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)) |
 
 The global file's sections follow its line in file order (each coded as a tile's are, [A
@@ -4776,7 +4774,6 @@ tile](#a-tile)):
 | graph edges | (a, b, road) per edge | 4 | 3: the previous edge's |
 | graph traffic, walk | edge indices, ascending | 4 | 1 |
 | lanes | each lane class's lanes, class by class in the line's order, as indices into `lanes.table` | 2 | none |
-| farm edges | the farm bits, eight traffic edges to a byte | 2 | none |
 | parked xy | each parked spot's (x, y), decimetres (the build rounds them to 0.1 m) | 4 | 2: the previous x or y |
 | parked angles | each parked spot's angle, milliradians (the build rounds them so) | 2 | none |
 | parked flags | per spot, bit k where the k-th of the line's `spawns.parked.classes` stands level there, bit 6 (64) where a truck fits | 1 | none |
@@ -4824,18 +4821,17 @@ them) counts only the van's lanes as added (197,599 in Lunigiana, 12,489 in Cese
 3x test region) and each spot where the van stands level as moved, its bit the only change (21,380
 of Lunigiana's 22,458; 1,223 of Cesena's 1,228; 457 of the test region's 491), the Carabinieri's two spots
 with them; every other value is version 11's.
-Version 13 added the tractor's lane class and the farm edges (issue #173): its lanes, which the
-line names, and the `farmEdges` section, so `pnpm map-diff` against the version-12 build (read as
-one of version 13 without them) counts only the tractor's lanes as added (197,599 in Lunigiana,
-12,489 in Cesena, 2,632 in the 3x test region, one per traffic edge) and the farm edges (86,698 of
-Lunigiana's traffic edges, 1,449 of Cesena's, 1,017 of the test region's); the tractor never parks,
-so no spot moves, and every other value is version 12's.
+Version 13 added the tractor's lane class (issue #173): its lanes, which the line names, so `pnpm
+map-diff` against the version-12 build (read as one of version 13 without them) counts only the
+tractor's lanes as added (197,599 in Lunigiana, 12,489 in Cesena, 2,632 in the 3x test region, one
+per traffic edge); the tractor never parks, so no spot moves, and every other value is version 12's.
+The farm edges it works by are in no file: the game works them out where it reads them
+([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
 time (one entry each in the registry of `src/tools/bake-landings.ts` and `src/tools/bake.ts`,
-[Pipeline](#pipeline)): the lanes by `bakeLanes` (`src/sim/lanes.ts`), the farm edges by
-`bakeFarmEdges` (`src/sim/farm-edges.ts`), the parked spots' level bits
+[Pipeline](#pipeline)): the lanes by `bakeLanes` (`src/sim/lanes.ts`), the parked spots' level bits
 and truck bit by `bakeParked` and the Carabinieri's cars by `bakeCarabinieri`
 (`src/sim/parking.ts`), the water's floor by `bedOf` (`src/sim/water/channel.ts`; it is kept on each
 water piece in the tiles), the farms by `bakeFarms` (`src/sim/population/farms.ts`; each in the tile

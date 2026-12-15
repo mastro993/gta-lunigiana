@@ -11,6 +11,7 @@ import { Ops, type Random } from "@typeonce/ritmo-math"
 
 import { type Bits, hasBit } from "./bits.ts"
 import { isWalkEdge } from "./edges.ts"
+import { worksFarm } from "./farm-edges.ts"
 import { type Lane, laneOf, peel, roadOf, type Step, stepKey } from "./lanes.ts"
 import { graph, MAP, type RoadClass, type RoadInfo, roadClassOf, vergeOf } from "./map/index.ts"
 import { offsetAt } from "./map/lane-table.ts"
@@ -40,10 +41,6 @@ for (const cls of LANE_CLASSES)
     throw new Error(
       `map: ${cls} lanes hold ${MAP.lanes.slots[cls].length} values for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
     )
-if (MAP.farmEdges.length !== Math.ceil(graph.trafficEdges.length / 8))
-  throw new Error(
-    `map: the farm edges hold ${MAP.farmEdges.length} bytes for ${graph.trafficEdges.length} traffic edges; run pnpm map`,
-  )
 
 /**
  * Each edge's place among the traffic edges (`graph.trafficEdges`), −1 for none: where its lanes
@@ -124,10 +121,18 @@ export const allowsClass = (edge: number, cls: LaneClass): boolean => {
   return k >= 0 && offsetAt(MAP.lanes, cls, 2 * k) >= 0 && offsetAt(MAP.lanes, cls, 2 * k + 1) >= 0
 }
 
-/** Whether a tractor may start on `edge`: a farm edge, baked into the map (`MAP.farmEdges`, `bakeFarmEdges`). */
+/** Per traffic edge, its `isFarmEdge` answer once worked out: 1 for a farm edge, 0 for none, -1 until then. */
+const farmEdges = new Int8Array(graph.trafficEdges.length).fill(-1)
+/**
+ * Whether a tractor may start on `edge`: a farm edge (`worksFarm`), worked out on first use from the
+ * land cover of the tiles round it, and kept. A read where those tiles are not in memory throws and
+ * keeps nothing. False for an edge that carries no traffic.
+ */
 export const isFarmEdge = (edge: number): boolean => {
   const k = trafficSlot[edge]!
-  return k >= 0 && hasBit(MAP.farmEdges, k)
+  if (k < 0) return false
+  if (farmEdges[k]! < 0) farmEdges[k] = worksFarm(edge) ? 1 : 0
+  return farmEdges[k] === 1
 }
 
 /** Whether AI `model` may drive `edge`: where its lane class may (`allowsClass`). */

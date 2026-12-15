@@ -35,7 +35,6 @@
 //   the cells both share.
 import { pathToFileURL } from "node:url"
 
-import { hasBit } from "../sim/bits.ts"
 import { offsetAt } from "../sim/map/lane-table.ts"
 import type { LaneClass } from "../sim/vehicles.ts"
 import {
@@ -126,7 +125,6 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
         "spawns",
         "graph",
         "lanes",
-        "farmEdges",
         "farms",
         "lamps",
       ] satisfies ReadonlyArray<keyof MonzoneMap>,
@@ -337,8 +335,7 @@ const railwayParts = (m: MonzoneMap) => {
 
 /**
  * The baked tables with their indices resolved: each lane class's lanes per traffic edge (its two ends
- * and road id, then the two sides), the farm edges each by its two ends and road id (none in a build
- * upgraded from version 12), each farm by its building's id and first vertex; a building
+ * and road id, then the two sides), each farm by its building's id and first vertex; a building
  * `renamed` holds (by its index) goes by the id it gives, the other map's.
  */
 const bakedParts = (
@@ -357,9 +354,6 @@ const bakedParts = (
         })),
       ]),
     ),
-    farmEdges: traffic
-      .filter((_, k) => hasBit(m.farmEdges, k))
-      .map((edge) => ({ pts: edge.slice(0, 4), road: edge[4] })),
     farms: m.farms.map((f) => {
       const b = at(m.buildings, f.building, "building")
       return { ...f, building: `${renamed.get(f.building) ?? b.id}@${b.outer[0]},${b.outer[1]}` }
@@ -486,7 +480,6 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
         classes.map((cls) => [cls, bagLine(ba.lanes[cls] ?? [], bb.lanes[cls] ?? [])[0]]),
       ),
     },
-    { category: "farm edges", lines: [bagLine(ba.farmEdges, bb.farmEdges)[0] ?? []].flat() },
     { category: "farms", lines: [bagLine(ba.farms, bb.farms)[0] ?? []].flat() },
     { category: "lamps", lines: [bagLine(a.lamps, b.lamps)[0] ?? []].flat() },
   ]

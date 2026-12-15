@@ -1,4 +1,3 @@
-import { newBits } from "../../sim/bits.ts"
 import type { MonzoneMap } from "../../sim/map/index.ts"
 import { packLanes } from "../../sim/map/lane-table.ts"
 import { perLaneClass } from "../../sim/vehicles.ts"
@@ -29,19 +28,11 @@ const line = (n: number, x: number, y: number, step: number) =>
     y: Math.round((y + step * k * 0.7) * 10) / 10,
   }))
 
-/** `bits` over `count` numbers: those set in `bits`, and none past them. */
-const grown = (bits: Uint8Array, count: number) => {
-  const all = newBits(count)
-  all.set(bits)
-  return all
-}
-
 /**
  * The map with a synthetic part beyond its south-west corner: the box and the heightmap grown
  * `GROW` west and south (its tiles not listed, a notch, so the anchor and every tile stay), 40
  * parked spots and 3 bells listed before the map's own, and a road of 30 edges after them, a
- * traffic and a walk edge each, none a farm edge. Its farms would lie in its own tiles, which are
- * not listed.
+ * traffic and a walk edge each. Its farms would lie in its own tiles, which are not listed.
  */
 export const farPart = (map: MonzoneMap): Partial<MonzoneMap> => {
   const { minX, minY, maxX, maxY } = map.bounds,
@@ -81,7 +72,6 @@ export const farPart = (map: MonzoneMap): Partial<MonzoneMap> => {
         ...added.flatMap(() => [-1, -1]),
       ]),
     ),
-    farmEdges: grown(map.farmEdges, map.graph.traffic.length + added.length),
     derived: {
       ...map.derived,
       bells: [...bells, ...map.derived.bells],

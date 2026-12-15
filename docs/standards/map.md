@@ -412,8 +412,7 @@ biome](#new-map-part-or-biome)).
   more: a plain array of small integers is four bytes an entry as it is. What is left per node and
   per edge is the decoded `MAP.graph` (`xy` 8 B a coordinate, `edges` 4 B an entry, `traffic` and
   `walk`), each lane class's baked `MAP.lanes` (a byte an index, two past 256 offsets), the farm
-edges' bits (`MAP.farmEdges`, a bit an edge: a byte each would be 8 times as much) and the table
-  of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
+  edges' memo (`isFarmEdge`, a byte an edge) and the table of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
   start under the limit are in [architecture.md](../architecture.md#start-up).
 - A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
   build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows

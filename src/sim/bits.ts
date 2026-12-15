@@ -1,7 +1,7 @@
 /**
  * A set of small whole numbers as bits: number k is bit k % 8 of byte k >> 3. Every lane class's
- * dead ends (`src/sim/route.ts`) and the farm edges (`MAP.farmEdges`) are one each: a `Set` of a
- * class's dead-end steps held 2.2 MB on the whole map where its bits hold 0.1 MB.
+ * dead ends (`src/sim/route.ts`) are one each: a `Set` of a class's dead-end steps held 2.2 MB
+ * on the whole map where its bits hold 0.1 MB.
  *
  * @module bits
  */

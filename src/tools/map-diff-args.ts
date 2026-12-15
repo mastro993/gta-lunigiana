@@ -25,7 +25,6 @@ export const CATEGORIES = [
   "spawns",
   "graph",
   "lanes",
-  "farm edges",
   "farms",
   "lamps",
 ] as const

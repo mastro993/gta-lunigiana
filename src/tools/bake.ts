@@ -7,7 +7,6 @@
 // baked tables are current.
 import { bakeMouths } from "../render/mouths/index.ts"
 import { bakeLamps } from "../render/sky/lamps.ts"
-import { bakeFarmEdges } from "../sim/farm-edges.ts"
 import { bakeLanes } from "../sim/lanes.ts"
 import { type Building, MAP, type Road, type Water } from "../sim/map/index.ts"
 import { bakeCarabinieri, bakeParked } from "../sim/parking.ts"
@@ -23,10 +22,9 @@ interface WholeVectors {
   readonly water: ReadonlyArray<Omit<Water, "floor">>
 }
 
-/** Each bake's run on the provisional map and the whole map's vectors: the lanes, the farm edges and parking read `MAP` and the tiles alone. */
+/** Each bake's run on the provisional map and the whole map's vectors: the lanes and parking read `MAP` and the tiles alone. */
 const RUNS: { readonly [K in keyof Bakes]: (whole: WholeVectors) => Bakes[K] } = {
   lanes: () => ({ lanes: bakeLanes() }),
-  farmEdges: () => ({ farmEdges: bakeFarmEdges() }),
   parked: () => {
     const parked = bakeParked()
     return { parked, carabinieri: bakeCarabinieri(parked, MAP.spawns.police) }

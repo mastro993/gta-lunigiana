@@ -180,17 +180,17 @@ bits), so no class rest and no map test of it is needed.
   are the ones above, in one place.
 - **Map format.** Each slice that changes a file adds a format version and its upgrader one
   version back (`docs/standards/map.md`), so `pnpm map-diff` compares across it: slice 2 (lanes
-  and the level bits keyed by class), slice 4 (the van's class), slice 5 (the tractor's class and
-  the farm edges), slice 6 (the bus's class and the bus stops).
+  and the level bits keyed by class), slice 4 (the van's class), slice 5 (the tractor's class), slice 6 (the bus's class and the bus stops).
 - **Bus stops** are a new list in the global file: the build extracts them from OSM and snaps each
   to a traffic edge, a direction and an offset along it. `TrafficAI` gives a bus a stop target on
   its lane, as it gives a car a level crossing to stop at.
 - **Farm edges** are a per-traffic-edge bit the build bakes beside the lanes, from the area kinds.
   Amended in slice 5 (2026-12-14): from the tiles' 4 m land cover, which holds farmland, vineyards
-  and olive groves (the areas are vectors, cut into the tiles); the bits pack eight to a byte in
-  their own section of the global file: 25 KB of bits for Lunigiana's 198,000 traffic edges, where a
-  byte each would be 198 KB (49 KB in the file before gzip: the section writes each byte in 2, as
-  one zigzag byte holds no value over 127).
+  and olive groves (the areas are vectors, cut into the tiles). Amended again in review
+  (2026-12-15): worked out where read and stored nowhere, following
+  [ADR 0009](../adr/0009-per-place-tables-worked-out-or-in-the-tiles.md) over the bake: the
+  answer reads only the cover within 100 m of the edge, inside the step reach, and the game keeps
+  it per traffic edge on first use (`isFarmEdge`), as it does a walk edge's residents.
 - **The cap**: `TRAFFIC.max` becomes the hard cap (20), and the vehicles' ceiling
   `PARKED + TRAFFIC.max` rises with it.
 - **Sound**: each new model gets an engine and horn trim that sounds its own: the 500 and the Punto

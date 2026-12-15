@@ -1,15 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Ops } from "@typeonce/ritmo-math"
-
 import { distanceToSegment } from "../collide.ts"
-import { midpointOf } from "../edges.ts"
 import { coverAt } from "../map/cover.ts"
 import { graph } from "../map/index.ts"
 import { isMotorRoad } from "../map/kinds.ts"
 import { roadSurface } from "../map/surface.ts"
-import { allowsModel, isFarmEdge, roadOf } from "../route.ts"
+import { allowsModel, isFarmEdge, roadOf, trafficIndex } from "../route.ts"
 import { FIVIZZANO } from "./spots.ts"
 
 const FIELDS = new Set(["farmland", "vineyard", "olive"])
@@ -38,27 +35,26 @@ const nearestField = (edge: number, most: number): number => {
   return nearest
 }
 
-// Map check (pnpm test:map): the baked farm edges against the cover read point by point.
-test("farm edges: each is paved and no motor road; a sample of them lies within 100 m of a field's cell and of the other paved roads none does; Fivizzano's fields have them, a tractor fits most", () => {
-  const farm = graph.trafficEdges.filter(isFarmEdge)
-  for (const edge of farm) {
-    const road = roadOf(edge)
-    assert.ok(!isMotorRoad(road), `farm edge ${edge} on ${road.cls}`)
-    assert.equal(roadSurface(road), "asphalt", `farm edge ${edge} on ${road.surface}`)
-  }
-  // every 50th farm edge, and every 200th other paved edge off the motor roads
-  const others = graph.trafficEdges.filter(
-    (e) => !isFarmEdge(e) && !isMotorRoad(roadOf(e)) && roadSurface(roadOf(e)) === "asphalt",
+// Map check (pnpm test:map): the worked-out farm edges against the cover read point by point, on a sample of the map's paved edges.
+test("farm edges: a sample of them lies within 100 m of a field's cell and of the other paved roads none does; Fivizzano's fields have them, a tractor fits most", () => {
+  const paved = graph.trafficEdges.filter(
+    (e) => !isMotorRoad(roadOf(e)) && roadSurface(roadOf(e)) === "asphalt",
   )
-  for (const edge of farm.filter((_, k) => k % 50 === 0))
-    assert.ok(nearestField(edge, REACH + HALF_CELL) <= REACH + HALF_CELL, `farm edge ${edge}`)
-  for (const edge of others.filter((_, k) => k % 200 === 0))
-    assert.equal(nearestField(edge, REACH - HALF_CELL), Infinity, `edge ${edge}, no farm edge`)
-  // within 2 km of Fivizzano's centre
-  const near = farm.filter((e) => {
-    const m = midpointOf(e)
-    return Ops.hypot(m.x - FIVIZZANO.x, m.y - FIVIZZANO.y) < 2000
-  })
+  // every 60th paved edge off the motor roads, whichever way it is answered
+  let farm = 0,
+    other = 0
+  for (const edge of paved.filter((_, k) => k % 60 === 0)) {
+    if (isFarmEdge(edge)) {
+      farm++
+      assert.ok(nearestField(edge, REACH + HALF_CELL) <= REACH + HALF_CELL, `farm edge ${edge}`)
+    } else {
+      other++
+      assert.equal(nearestField(edge, REACH - HALF_CELL), Infinity, `edge ${edge}, no farm edge`)
+    }
+  }
+  assert.ok(farm > 50 && other > 50, `${farm} farm edges and ${other} others in the sample`)
+  // within 2 km of Fivizzano's centre (a copy: `around` reuses its array)
+  const near = [...trafficIndex.around(FIVIZZANO.x, FIVIZZANO.y, [0, 2000])].filter(isFarmEdge)
   assert.ok(near.length >= 50, `${near.length} farm edges round Fivizzano`)
   const fits = near.filter((e) => allowsModel(e, "tractor")).length
   assert.ok(fits >= near.length / 2, `a tractor fits ${fits} of ${near.length}`)

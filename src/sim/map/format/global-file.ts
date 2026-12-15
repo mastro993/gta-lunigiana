@@ -32,12 +32,9 @@ import {
 
 /**
  * The JSON line that opens the global file: `MonzoneMap` with its bulk arrays and tables left to
- * the sections after it (the coarse grid's heights and cover, the graph, the lanes, the farm edges and the parked spots), and how many of each those sections hold in their place.
+ * the sections after it (the coarse grid's heights and cover, the graph, the lanes and the parked spots), and how many of each those sections hold in their place.
  */
-interface MonzoneMapJson extends Omit<
-  MonzoneMap,
-  "coarse" | "graph" | "lanes" | "farmEdges" | "spawns"
-> {
+interface MonzoneMapJson extends Omit<MonzoneMap, "coarse" | "graph" | "lanes" | "spawns"> {
   readonly coarse: Omit<Coarse, "heights" | "cover">
   /** How many values each of the graph's arrays holds. */
   readonly graph: Readonly<Record<keyof MonzoneMap["graph"], number>>
@@ -46,8 +43,6 @@ interface MonzoneMapJson extends Omit<
     readonly table: ReadonlyArray<number>
     readonly counts: Readonly<Record<LaneClass, number>>
   }
-  /** How many bytes of farm bits the farm edges' section holds: one per 8 traffic edges, 0 in a file upgraded from version 12. */
-  readonly farmEdges: number
   /** `spawns` with how many parked spots there are in their place, and the parkable classes a spot's flags name, bit by bit. */
   readonly spawns: Omit<MonzoneMap["spawns"], "parked"> & {
     readonly parked: {
@@ -155,15 +150,6 @@ export const GLOBAL_LAYOUT = {
       return { table, slots: slots as MonzoneMap["lanes"]["slots"] }
     },
   },
-  /** The farm edges' bits, a byte of 8 traffic edges' each (2 bytes in the file: a byte's zigzag code holds no value over 127). */
-  farmEdges: {
-    label: "farm edges",
-    bytes: 2,
-    stride: null,
-    count: (line) => line.farmEdges,
-    encode: (map) => map.farmEdges,
-    decode: (bits) => Uint8Array.from(bits),
-  },
   /** Each parked spot's (x, y) in decimetres (the build rounds them to 0.1 m), each from the previous x or y; a spot's key not in `PARKED_FIELDS` throws. */
   parkedXy: {
     label: "parked xy",
@@ -215,7 +201,6 @@ export const encodeMap = (
     coarse: { heights: _, cover: __, ...coarse },
     graph,
     lanes,
-    farmEdges,
     spawns,
   } = map
   const line: MonzoneMapJson = {
@@ -234,7 +219,6 @@ export const encodeMap = (
         Object.entries(lanes.slots).map(([cls, slots]) => [cls, slots.length]),
       ) as MonzoneMapJson["lanes"]["counts"],
     },
-    farmEdges: farmEdges.length,
     spawns: {
       ...spawns,
       parked: { spots: spawns.parked.length, classes: PARKABLE_CLASSES },
@@ -270,7 +254,6 @@ export function* decodeMapSteps(file: Uint8Array, head?: GlobalHead): Generator<
     coarse: { ...line.coarse, heights: values.heights, cover: values.cover },
     graph: { xy: values.xy, edges: values.edges, traffic: values.traffic, walk: values.walk },
     lanes: values.lanes,
-    farmEdges: values.farmEdges,
     spawns: {
       ...line.spawns,
       parked: parkedOf(

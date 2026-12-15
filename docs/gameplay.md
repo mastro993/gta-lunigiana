@@ -1168,8 +1168,10 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
   by its OSM surface, as its tyres read it), no motor road, within 100 m of a field, a vineyard or
   an olive grove, some 4 m cell of that land cover with its centre within 100 m of the edge's
   centreline (the map has no orchard cover: the build draws an orchard as an olive grove or not at
-  all). The build bakes the farm edges (`bakeFarmEdges` in `src/sim/farm-edges.ts`, from the tiles'
-  cover, which the game holds only near the player) as a bit per traffic edge in the global file. A model that does not fit the edge falls back to a car drawn by the
+  all). No map file holds the farm edges: the game works each out on first use (`worksFarm` in
+  `src/sim/farm-edges.ts`, from the cover of the tiles round the edge, within the step reach) and
+  `isFarmEdge` keeps the answer, as it does a walk edge's residents ([ADR
+  0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). A model that does not fit the edge falls back to a car drawn by the
   shares of the cars that fit it, then an Ape, the Ape only in its hours: a lane only an Ape fits
   stays empty at night.
 
@@ -2431,7 +2433,7 @@ speed along the contact.
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
 | `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
 | `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW, the Ducato van and the T4.75 tractor), with their sources, which `VEHICLES` takes in |
-| `src/sim/farm-edges.ts` | the farm edges the tractors work by (`bakeFarmEdges`, baked into `MAP.farmEdges`; `isFarmEdge` in `src/sim/route.ts` reads them) |
+| `src/sim/farm-edges.ts` | the farm edges the tractors work by (`worksFarm`, which `isFarmEdge` in `src/sim/route.ts` works out on first use and keeps) |
 | `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), `VAN_PAINTS`, the vans' (white 57%), and `TRACTOR_PAINTS`, the tractors' (their makers' blue, green, red and orange) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
