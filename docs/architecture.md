@@ -2241,6 +2241,15 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   across a wall broke into light dashes. The shadow pass is skipped (`shadowMap.autoUpdate =
   false`) while the key light times its share through the clouds is under 0.002, on a moonless
   night or under a full overcast: the costliest GPU item, saved without a recompile.
+- **The Shadows switch** (graphics settings, `SkyHost.shadowLevel`) is an input to that one
+  decision. Off skips the pass at any hour and sets the key light's `shadow.intensity` to 0, since
+  the lit programs still sample the stale map; the blob shadows (`src/render/blobs.ts`) then lay a
+  disc under each standing person, animal and vehicle in view. Normal draws the 2048 map, Sharp a
+  4096 one (0.15 m a shadow texel at the widest zoom); a change of level sets
+  `shadowMap.needsUpdate`, and three resizes the map on that pass. Off keeps a 2048 map, so leaving
+  Sharp frees the bigger one. The map is a colour target (RGBA8) with a 32-bit depth texture, 8
+  bytes a texel: 32 MB at 2048, 128 MB at 4096 ([Measured](#measured)). No light changes, so no
+  level compiles a shader.
 - **Clouds take the direct light only where their shadows fall** (the surface shader), so the key
   light keeps the clear sky's intensity and a cloudy sky keeps its sunny gaps. `Lighting.direct`,
   `throughClouds(cover)`, is the mean share through the clouds: it sets the irradiance, the
@@ -2444,9 +2453,10 @@ order.
   world build, an actor, a driven train with its lamps both ways or a crossing lit and dark draws
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
-  so their order never depends on three's sort by distance: tyre marks 0, smoke (tyres, engines,
-  blasts) and the x-ray proxies 1, a wreck's flames and a blast's flash 2, a blast's fireball and
-  embers 3, bolts 4, rain and snow 5.
+  so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
+  (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
+  blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
+  material and vertex layout, so their program is the marks' and needs no stand-in of its own.
 - 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
   the post and present passes. The 21st, not in the list below, is the lamp program a second time:
   each level crossing's lenses wait hidden on an empty geometry until their ground is in memory, and
@@ -2496,6 +2506,44 @@ frame byte for byte and cut the frame's GPU time:
 
 `pnpm perf` on the production build held every start-up budget: the desktop's first frame 0.65 s,
 p95 16.7 ms, heap 147 MB; the phone's first frame 5.76 s, p95 16.8 ms, heap 149 MB.
+
+The graphics presets (2026-12-15, headless Chrome 159, ANGLE Metal, an M4 Pro, seed 42, dev
+server, a clear noon held, the game paused behind the settings) cost this much GPU time for one
+`view.render`, by `EXT_disjoint_timer_query_webgl2`: the median of 24 rounds of 30 frames, the
+four presets taking turns in one page. The frames lever times one preset a run, and the GPU's
+clock between runs moves more than the 0.1 ms between Low and High.
+
+| Spot | Size | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.533 ms | 0.502 ms | 0.508 ms | 2.434 ms |
+| Sarzana | 1280×720 | 0.195 ms | 0.272 ms | 0.273 ms | 2.297 ms |
+| Monzone station | 3840×2160 | 1.953 ms | 1.893 ms | 1.891 ms | 3.427 ms |
+| Sarzana | 3840×2160 | 1.695 ms | 2.005 ms | 1.975 ms | 3.523 ms |
+
+Round by round, Low against High:
+- **Sarzana:** Low is 0.08 ms quicker at 1280×720, quicker in 23 rounds of 24. At 3840×2160 it is
+  0.26 ms quicker, in 16 of 24.
+- **Monzone station:** a tie, Low 0.04 and 0.03 ms slower, quicker in only 10 and 11 of 24.
+  - Few shadow casters there make the 2048 pass cost less than the noise.
+  - Medium against High (the same switches) puts the noise at about 0.03 ms.
+  - Off still samples the map in every lit program: only `shadow.intensity` drops to 0, so
+    nothing compiles.
+  - The blob shadows add one draw.
+
+Sharp's 4096 pass costs 1.5–1.9 ms more than Normal's everywhere. It also takes 96 MB more of
+graphics memory in Chrome's GPU process (macOS `footprint`: 195 → 291 MB), back to 195 MB at Off or
+Normal.
+
+With Shadows Normal, `pnpm playtest frames` is byte-equal to the merge-base at three spots:
+Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45.
+
+`pnpm perf` on the production build held every budget, with the merge-base's build measured in the
+same session:
+
+| Profile | First frame | p95 frame | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.61 s | 16.7 ms | 148 MB (147) | 4.853 MB (4.851) |
+| Phone at Medium | 5.69–5.74 s | 16.8 ms | 150 MB (150) | 4.853 MB (4.851) |
 
 ## Audio
 
@@ -2733,14 +2781,28 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   Esc closes the full map first while it is open, and does nothing on the title card. In mobile
   mode the pause button (`#hud-pause`, II, top right) opens them, and Resume
   closes them; the button gives up focus before the dialog opens, so closing it does not leave
-  focus on the button for Space (the handbrake) to click again. A phone's short screen scrolls
-  them, so mobile mode sets them in smaller type and keeps Resume stuck to their bottom edge: on an
-  844 × 390 screen the presets alone overflow it. They pause
+  focus on the button for Space (the handbrake) to click again. The title stays at the top and
+  Resume at the foot, and the body between them (the sections and the data credits) scrolls when
+  the screen is short, so Resume is always one tap away (a touch screen has no Esc): on an
+  844 × 390 screen the body overflows, and mobile mode sets it in smaller type. They pause
   the game as the map does, the last frame drawn dimmed behind them (drawn again when the window
-  is resized). Their Gameplay section holds "Vehicle physics": a radio button for each preset
+  is resized or a graphics setting changes: the sky host's draw, the blob shadows, then the view).
+  Their Gameplay section holds "Vehicle physics": a radio button for each preset
   (`HANDLING_PRESETS`, with its description), the current one checked, and none with a Custom note
-  when the knobs match no preset ([gameplay.md](gameplay.md#presets)). The data credits close
-  the dialog, below Resume.
+  when the knobs match no preset ([gameplay.md](gameplay.md#presets)). Their Graphics section
+  holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
+  with its description) and under it a row per graphics switch, each level with its "what you
+  see" line; Shadows is the one switch so far (Off, Normal, Sharp: [Lights](#lights)). A switch
+  set off every preset checks none and shows a Custom note; with Shadows alone every level is some
+  preset's, so the note waits for a second switch.
+- The graphics store (`src/hud/graphics.ts`) holds the player's graphics choice and applies it
+  (`applyGraphics`: the sky host's Shadows level, the blob shadows) at once and on every change.
+  It keeps it in `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches
+  match it (Medium and High set the same switches today, so the name the player picked is kept),
+  else the switches. A first launch starts at Medium in mobile mode (a coarse pointer) and High
+  elsewhere; a stored choice it cannot read (an unknown preset, a missing or unknown switch, a
+  value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
+  storage the choice lasts until a reload. It is host state, never in a save.
 - The handling store (`src/hud/handling.ts`) holds the player's handling for the settings and the
   debug menu, so both show the same choice: it sends each change as `SetHandling` events and
   keeps it in `localStorage` under `gta-lunigiana/handling`. A preset is stored by its name, so a
