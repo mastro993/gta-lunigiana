@@ -562,7 +562,8 @@ worked out again from the saved clock and weather every frame, and the shadow bo
 its wait to shrink, `holdBox`, which a fresh host starts on the view's own step, so a loaded save
 needs nothing), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
-by `src/hud/handling.ts`), the dev sky store (nothing stored), and the audio context, live voices
+by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
+`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
 and the director's memory of each sound source, thunders on their way included (pruned as sources
 go; see [audio.md](audio.md#where-state-lives)).
 
@@ -962,7 +963,9 @@ animation frame it:
 5. draws the sky for the moved camera (`skyHost.draw`: light, shadows, fog, rain, bolts, night
    lights; see [The sky](#the-sky));
 6. streams the static world around the camera focus ([Rendering](#rendering));
-7. renders the pixel view, then updates the HUD with `PlayerView` and `SkyView` and, in mobile
+7. lays the blob shadows under the actors in view while the Shadows switch is Off
+   ([Lights](#lights));
+8. renders the pixel view, then updates the HUD with `PlayerView` and `SkyView` and, in mobile
    mode, the touch controls.
 
 The game is paused while the full map or the settings are open ([HUD](#hud)) and while it is
@@ -1178,8 +1181,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     which clears the centre dash (2 cm over its road), and the material is pulled towards the
     camera in depth like the decals. Only the slots written since the last
     frame are uploaded (`addUpdateRange`), plus the whole colour buffer on a fade pass every
-    0.25 s of sim time (≈ 0.5 ms for a full buffer). It is the first transparent effect drawn
-    (render order 0).
+    0.25 s of sim time (≈ 0.5 ms for a full buffer). It draws right after the blob shadows
+    (render order 1), which share its material.
   - Smoke and dust (`src/render/smoke.ts`): one `InstancedMesh` of up to 256 low-poly puffs
     (an icosahedron tinted per puff, 60 % opaque), spawned at `rate` × `amount` × `slip` puffs a
     second: white-grey burnt rubber on asphalt and stone, tan dust on gravel and dirt, dark brown
@@ -1565,7 +1568,7 @@ The pixel pipeline (`src/render/pipeline.ts`):
   height, so nothing changes near the player.
 - The box's size changes only in a few fixed steps per zoom (`holdBox`), so the shadows hold still
   through a turn. The texel snap holds a shadow edge still only while the box keeps its size: each
-  change of size rescales the 2048 map and moves its texel grid, which redraws every edge at once.
+  change of size rescales the map (2048 at Shadows Normal) and moves its texel grid, which redraws every edge at once.
   Sized for each frame's yaw, the box changed size on 220 of the 359 degrees of a turn by the trees
   at Cortila (50.2–236.6 m on foot, a texel from 4.9 to 23.1 cm), and the shadows blinked. The
   steps start at the zoom's flat fit (`shadowBase`: 50.2 m on foot, 63.5 m in a car and 74.2 m above
@@ -1923,8 +1926,8 @@ than 50 m over a chunk's terrain (`HEADROOM` in `chunks.ts`) would appear late, 
 spans do not reach. The masts and stations go in the solid layer through
 `solidMaterial`, with its weather variant and stand-in, and the ropes in the buried one
 (`sink.buried`), the same material that casts no shadow: a rope is 0.16 m thick, about a texel on
-foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest, where a rope's
-shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
+foot, so it draws as a line, and the shadow map's texel is 0.3 m at its widest (Shadows Normal;
+0.15 m at Sharp), where a rope's shadow would flicker. So lifts add no mesh kind, material, program or light, and nothing glows at
 night ([Render standard](standards/render.md): the crisp texel look stays). The see-through cut and
 the sightline ignore masts and stations. The line keeps a tree-free corridor
 (`LIFT_CUT_WIDTHS`: 13 m under a ropeway, 6 m under a tow or carpet), so no tree grows under a
@@ -2283,6 +2286,15 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   across a wall broke into light dashes. The shadow pass is skipped (`shadowMap.autoUpdate =
   false`) while the key light times its share through the clouds is under 0.002, on a moonless
   night or under a full overcast: the costliest GPU item, saved without a recompile.
+- **The Shadows switch** (graphics settings, `SkyHost.shadowLevel`) is an input to that one
+  decision. Off skips the pass at any hour and sets the key light's `shadow.intensity` to 0, since
+  the lit programs still sample the stale map; the blob shadows (`src/render/blobs.ts`) then lay a
+  disc under each standing person, animal and vehicle in view. Normal draws the 2048 map, Sharp a
+  4096 one (0.15 m a shadow texel at the widest zoom); a change of level sets
+  `shadowMap.needsUpdate`, and three resizes the map on that pass. Off keeps a 2048 map, so leaving
+  Sharp frees the bigger one. The map is a colour target (RGBA8) with a 32-bit depth texture, 8
+  bytes a texel: 32 MB at 2048, 128 MB at 4096 ([Measured](#measured)). No light changes, so no
+  level compiles a shader.
 - **Clouds take the direct light only where their shadows fall** (the surface shader), so the key
   light keeps the clear sky's intensity and a cloudy sky keeps its sunny gaps. `Lighting.direct`,
   `throughClouds(cover)`, is the mean share through the clouds: it sets the irradiance, the
@@ -2486,11 +2498,13 @@ order.
   world build, an actor, a driven train with its lamps both ways or a crossing lit and dark draws
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
-  so their order never depends on three's sort by distance: tyre marks 0, smoke (tyres, engines,
-  blasts) and the x-ray proxies 1, a wreck's flames and a blast's flash 2, a blast's fireball and
-  embers 3, bolts 4, rain and snow 5.
+  so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
+  (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
+  blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
+  material and vertex layout, so their program is the marks' and needs no stand-in of its own.
 - 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
-  the post and present passes. The 21st, not in the list below, is the lamp program a second time:
+  the post and present passes; still 21 after every graphics preset and every Shadows level, in
+  play and behind the settings. The 21st, not in the list below, is the lamp program a second time:
   each level crossing's lenses wait hidden on an empty geometry until their ground is in memory, and
   three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
   position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
@@ -2538,6 +2552,47 @@ frame byte for byte and cut the frame's GPU time:
 
 `pnpm perf` on the production build held every start-up budget: the desktop's first frame 0.65 s,
 p95 16.7 ms, heap 147 MB; the phone's first frame 5.76 s, p95 16.8 ms, heap 149 MB.
+
+The graphics presets (2026-12-15, headless Chrome 159, ANGLE Metal, an M4 Pro, seed 42, dev
+server, a clear noon held, the game paused behind the settings) cost this much GPU time for one
+`view.render`, by `EXT_disjoint_timer_query_webgl2`: the median of 24 rounds of 30 frames, the
+four presets taking turns in one page. The frames lever times one preset a run, and the GPU's
+clock between runs moves more than the 0.1 ms between Low and High.
+
+| Spot | Size | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.533 ms | 0.502 ms | 0.508 ms | 2.434 ms |
+| Sarzana | 1280×720 | 0.195 ms | 0.272 ms | 0.273 ms | 2.297 ms |
+| Monzone station | 3840×2160 | 1.953 ms | 1.893 ms | 1.891 ms | 3.427 ms |
+| Sarzana | 3840×2160 | 1.695 ms | 2.005 ms | 1.975 ms | 3.523 ms |
+
+Round by round, Low against High:
+- **Sarzana:** Low is 0.08 ms quicker at 1280×720, quicker in 23 rounds of 24. At 3840×2160 it is
+  0.26 ms quicker, in 16 of 24.
+- **Monzone station:** a tie, Low 0.04 and 0.03 ms slower, quicker in only 10 and 11 of 24.
+  - Few shadow casters there make the 2048 pass cost less than the noise.
+  - Medium against High (the same switches) puts the noise at about 0.03 ms.
+  - Off still samples the map in every lit program: only `shadow.intensity` drops to 0, so
+    nothing compiles.
+  - The blob shadows add one draw.
+
+Sharp's 4096 pass costs 1.5–2.0 ms more than Normal's everywhere. It also takes 96 MB more of
+graphics memory in Chrome's GPU process (macOS `footprint`: 195 → 291 MB), back to 195 MB at Off or
+Normal.
+
+With Shadows Normal, `pnpm playtest frames` is byte-equal to the merge-base at three spots:
+Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45.
+
+`pnpm perf` on the production build held every budget, three runs each, the merge-base's build
+taking turns with it in one Chrome:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.60–0.62 s (0.59–0.64) | 16.7–16.8 ms (16.7–16.8) | 143–144 MB (143–145) | 4.880 MB (4.878) |
+| Phone at Medium | 5.62–5.72 s (5.61–5.63) | 16.8 ms (16.8) | 145–146 MB (146) | 4.880 MB (4.878) |
+
+The very first desktop run after the two builds took 1.29 s to its first frame. A fresh Chrome
+with either build first did not repeat it.
 
 ## Audio
 
@@ -2775,14 +2830,29 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   Esc closes the full map first while it is open, and does nothing on the title card. In mobile
   mode the pause button (`#hud-pause`, II, top right) opens them, and Resume
   closes them; the button gives up focus before the dialog opens, so closing it does not leave
-  focus on the button for Space (the handbrake) to click again. A phone's short screen scrolls
-  them, so mobile mode sets them in smaller type and keeps Resume stuck to their bottom edge: on an
-  844 × 390 screen the presets alone overflow it. They pause
+  focus on the button for Space (the handbrake) to click again. The title stays at the top and
+  Resume at the foot, and the body between them (the sections and the data credits) scrolls when
+  the screen is short, so Resume is always one tap away (a touch screen has no Esc): on an
+  844 × 390 screen the body overflows, and mobile mode sets it in smaller type. They pause
   the game as the map does, the last frame drawn dimmed behind them (drawn again when the window
-  is resized). Their Gameplay section holds "Vehicle physics": a radio button for each preset
+  is resized or a graphics setting changes: the sky host's draw, the blob shadows, then the view).
+  Their Gameplay section holds "Vehicle physics": a radio button for each preset
   (`HANDLING_PRESETS`, with its description), the current one checked, and none with a Custom note
-  when the knobs match no preset ([gameplay.md](gameplay.md#presets)). The data credits close
-  the dialog, below Resume.
+  when the knobs match no preset ([gameplay.md](gameplay.md#presets)). Their Graphics section
+  holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
+  with its description) and under it a row per graphics switch, each level with its "what you
+  see" line; Shadows is the one switch so far (Off, Normal, Sharp: [Lights](#lights)). A switch
+  set off every preset checks none and shows a Custom note; with Shadows alone every level is some
+  preset's, so the note waits for a second switch.
+- The graphics store (`src/hud/graphics.ts`) holds the player's graphics choice and applies it
+  (`applyGraphics`: the sky host's Shadows level, the blob shadows) at once and on every change.
+  It keeps it in `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches
+  match it, else the switches. Medium and High set the same switches today, so the name the player
+  picked is kept, and a switch set by hand names the preset still chosen, else the device's, else
+  the cheapest that matches (Ultra with Shadows Normal is High on a computer, Medium on a phone). A first launch starts at Medium in mobile mode (a coarse pointer) and High
+  elsewhere; a stored choice it cannot read (an unknown preset, a missing or unknown switch, a
+  value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
+  storage the choice lasts until a reload. It is host state, never in a save.
 - The handling store (`src/hud/handling.ts`) holds the player's handling for the settings and the
   debug menu, so both show the same choice: it sends each change as `SetHandling` events and
   keeps it in `localStorage` under `gta-lunigiana/handling`. A preset is stored by its name, so a

@@ -88,27 +88,39 @@
     </div>
     <dialog id="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
-      <section aria-labelledby="settings-gameplay">
-        <h3 id="settings-gameplay">Gameplay</h3>
-        <fieldset id="settings-physics">
-          <legend>Vehicle physics</legend>
-          <p id="settings-custom" hidden>Custom: set in the debug menu</p>
-        </fieldset>
-      </section>
+      <div class="body">
+        <section aria-labelledby="settings-gameplay">
+          <h3 id="settings-gameplay">Gameplay</h3>
+          <fieldset id="settings-physics">
+            <legend>Vehicle physics</legend>
+            <p id="settings-custom" hidden>Custom: set in the debug menu</p>
+          </fieldset>
+        </section>
+        <section aria-labelledby="settings-graphics">
+          <h3 id="settings-graphics">Graphics</h3>
+          <fieldset id="settings-quality">
+            <legend>Preset</legend>
+            <p id="settings-quality-custom" hidden>Custom: switches set by hand</p>
+          </fieldset>
+          <fieldset id="settings-shadows">
+            <legend>Shadows</legend>
+          </fieldset>
+        </section>
+        <p class="fine">
+          Map data © OpenStreetMap contributors (ODbL) · Fonte dei dati: Regione Toscana – CTR
+          1:2000, CTR 1:10&nbsp;000, DBT 1:2000, Rilievi LIDAR, DSM 2021, Uso e copertura del suolo
+          (CC BY 4.0), DTM 10x10 (CC BY 3.0 IT) · Regione Emilia-Romagna, DTM 5x5 (CC BY 4.0) ·
+          Regione Liguria – Geoportale: DB Geotopografico NC5, DTM ed. 2023, Uso del Suolo ed. 2025,
+          Spiagge, P.T.A.M.C. - C01 Batimetrie (CC BY 4.0) · Meta and World Resources Institute
+          (WRI), CHMv2, source imagery © 2016 Vantor (CC BY 4.0) · Dati climatici: ISPRA SCIA (CC BY
+          4.0) · Neve: NASA MODIS (MOD10A1, MYD10A1) · Fenologia: Source: MeteoSwiss (CC BY 4.0) ·
+          Informazioni elaborate utilizzando, tra l'altro, dati e prodotti del Servizio
+          Meteorologico dell'Aeronautica Militare pubblicati sul sito www.meteoam.it
+        </p>
+      </div>
       <button id="settings-resume" type="button" aria-keyshortcuts="Escape">
         Resume<span class="for-keys"> (Esc)</span>
       </button>
-      <p class="fine">
-        Map data © OpenStreetMap contributors (ODbL) · Fonte dei dati: Regione Toscana – CTR 1:2000,
-        CTR 1:10&nbsp;000, DBT 1:2000, Rilievi LIDAR, DSM 2021, Uso e copertura del suolo (CC BY
-        4.0), DTM 10x10 (CC BY 3.0 IT) · Regione Emilia-Romagna, DTM 5x5 (CC BY 4.0) · Regione
-        Liguria – Geoportale: DB Geotopografico NC5, DTM ed. 2023, Uso del Suolo ed. 2025, Spiagge,
-        P.T.A.M.C. - C01 Batimetrie (CC BY 4.0) · Meta and World Resources Institute (WRI), CHMv2,
-        source imagery © 2016 Vantor (CC BY 4.0) · Dati climatici: ISPRA SCIA (CC BY 4.0) · Neve:
-        NASA MODIS (MOD10A1, MYD10A1) · Fenologia: Source: MeteoSwiss (CC BY 4.0) · Informazioni
-        elaborate utilizzando, tra l'altro, dati e prodotti del Servizio Meteorologico
-        dell'Aeronautica Militare pubblicati sul sito www.meteoam.it
-      </p>
     </dialog>
     <div id="title">
       <div class="card">

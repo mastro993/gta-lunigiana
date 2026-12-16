@@ -2,8 +2,8 @@
 // port (start it as docs/standards/playtest.md step 2 says), each run in a new tab of its own,
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
-// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime]
-//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH]
+// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset]
+//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset]
 //      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
@@ -14,7 +14,9 @@
 //   --date the game starts on that day (the page's clock is moved there before it loads), so its
 //   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky;
 //   --time stands it at that Rome time instead (with or without --date); --weather holds that regime,
-//   settled, instead of the clear sky.
+//   settled, instead of the clear sky. --graphics plays at that graphics preset (low, medium, high,
+//   ultra; unset: high, a desktop's first launch, over whatever an earlier run left in the browser's
+//   storage), so a shot shows its look; a page without the graphics settings ignores it.
 // - frames needs a dev build that serves a base's `src` tree too (at <base src path>, src/tools/playtest-frames.ts).
 //   With the clock held (noon unless --time) and the weather too (clear unless --weather), for each
 //   spot it pins the view as shots does, pauses the game behind the settings, draws the scene with
@@ -23,7 +25,8 @@
 //   pixels differ, else exit 1), the base against the page (the pixels that differ, their share and the
 //   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer where the
 //   browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
-//   size (1280×720) at a device pixel ratio of 1.
+//   size (1280×720) at a device pixel ratio of 1. --graphics sets the preset both views draw the
+//   scene at, as shots' does: one run per preset times each preset's frame.
 // - perf works on dev and production builds (`pnpm build && pnpm preview`). It loads the page on a
 //   cold cache as a phone (or with --desktop as a desktop: the profiles in playtest-perf.ts) and
 //   reports, as one JSON line, the first frame (s from navigation start to the card's "Press any
@@ -55,6 +58,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
+import type { GraphicsPresetId } from "../render/graphics.ts"
 import { evaluate, openTab, press, type Tab } from "./cdp.ts"
 import { type Command, type Day, parseCli, type Spot, USAGE } from "./playtest-cli.ts"
 import {
@@ -101,6 +105,10 @@ export const startOnScript = (date: Day): string => `(() => {
 /** The page script that stops the game's clock at Rome's `second` of the day under `weather` (clear), settled (a dev build's sky store, `gta.sky`; a production build's clock runs on). */
 const holdScript = (second: number, weather = "clear"): string =>
   `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(${second}), gta.sky.force(${JSON.stringify(weather)}), gta.sky.settle())`
+
+/** The page script that plays at graphics `preset` (a dev build's store, `gta.graphics`; a page without the graphics settings ignores it). */
+const graphicsScript = (preset: GraphicsPresetId = "high"): string =>
+  `void window.gta?.graphics?.choose(${JSON.stringify(preset)})`
 /** The second of the day `command` holds the clock at: its --time, else noon with a --date; undefined: the clock runs. */
 const heldAt = (command: { readonly date?: Day; readonly time?: number }): number | undefined =>
   command.time ?? (command.date === undefined ? undefined : 12 * 3600)
@@ -297,6 +305,7 @@ const shots = async (
   console.log(`ready in ${seconds.toFixed(1)} s`)
   await needDevBuild(tab, "shots", ["heightAt"])
   await dismissTitle(tab)
+  await evaluate(tab, graphicsScript(command.graphics))
   const held = heldAt(command)
   if (held !== undefined) {
     // After the card: its going sets the clock running. The game takes the requests on its next steps.
@@ -333,6 +342,7 @@ const compareFrames = async (
   )
   await needDevBuild(tab, "frames", ["heightAt"])
   await dismissTitle(tab)
+  await evaluate(tab, graphicsScript(command.graphics))
   await evaluate(tab, holdScript(command.time ?? 12 * 3600, command.weather))
   await sleep(1000)
   mkdirSync(command.outdir, { recursive: true })
