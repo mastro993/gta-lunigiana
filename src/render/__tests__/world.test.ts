@@ -267,14 +267,14 @@ test("world streaming: rivers draw in their own water mesh (no snow on them), ro
   )
   const trees = meshes.filter((m): m is InstancedMesh => m instanceof InstancedMesh)
   assert.ok(trees.length > 0 && trees.every((m) => m.material === treeMaterial))
-  // A chunk's tree mesh draws its model's buffers.
-  const snags = new Set<unknown>(Object.values(SNAGS).map((snag) => snag.getAttribute("canopy")))
+  // A chunk's tree mesh draws its model itself.
+  const snags = new Set<unknown>(Object.values(SNAGS))
   for (const t of trees) {
     const canopy = t.geometry.getAttribute("canopy")
     const values = new Set(Array.from({ length: canopy.count }, (_, i) => canopy.getX(i)))
     assert.deepEqual(
       [...values].sort((a, b) => a - b),
-      snags.has(t.geometry.getAttribute("canopy")) ? [0] : [0, 1],
+      snags.has(t.geometry) ? [0] : [0, 1],
       "the trunk stays, the crown sways; a snag has none",
     )
   }
