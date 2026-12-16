@@ -25,8 +25,10 @@ near the player and into the global file when they do not.
   tiles its cells reach and answers in the order the whole map's grid gave.
 - **Whole, in the global file**: the parked spots' poses with a bit per model that stands level and
   the truck's bit (the Carabinieri's pick and `pristine` read them anywhere), the Carabinieri's two
-  rests (their cars are placed at setup, 1.8 km from the start on Cesena), the POIs, and the road
-  graph with its lanes and the roads' attributes.
+  rests (their cars are placed at setup, 1.8 km from the start on Cesena), the POIs, the road
+  graph with its lanes and the roads' attributes, and the bus stops as OSM gives their points
+  (slice 6 of #168): which lane each serves and where along it is worked out where read, on the
+  first bus's step, from the lanes the global file holds, as the issue's first plan baked it.
 
 The graph stays whole because nothing needs it otherwise: routing looks one edge ahead and vehicles
 past 500 m stand frozen, so a coarse routing graph would have no reader, while three scans at load

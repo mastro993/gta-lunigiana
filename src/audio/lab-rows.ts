@@ -280,6 +280,7 @@ const SHOT_RENDERS = {
     { kind: "honk", model: "panda" },
     { kind: "honk", model: "truck" },
   ],
+  airBrake: [{ kind: "airBrake" }],
   trainHonk: [
     { kind: "trainHonk", urgent: false },
     { kind: "trainHonk", urgent: true },

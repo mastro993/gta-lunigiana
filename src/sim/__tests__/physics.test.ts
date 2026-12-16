@@ -119,10 +119,21 @@ test("the tractor reaches its 40 km/h (38.74 at its rated revs), 30 km/h in a fe
   )
 })
 
+test("the bus reaches 50 km/h in a few seconds, holds its 100 km/h limiter, and stops from 100 km/h within 10% of its 6.5 m/s² brakes' 59.4 m (sources in traffic-models.ts)", () => {
+  const { at, top } = timed("bus", 50),
+    { distance, locked } = stop("bus", 27.8, "asphalt")
+  // No 0–50 km/h is published: 235 kW on 11 t, under half the Panda's power to its mass and nearly twice the laden truck's, takes 6–10 s.
+  assert.ok(
+    at > 6 && at < 10 && Math.abs(top - 100) < 1 && Math.abs(distance - 59.4) <= 5.94,
+    `bus: 0–50 in ${at.toFixed(1)} s, ${top.toFixed(1)} km/h, stops in ${distance.toFixed(1)} m`,
+  )
+  assert.ok(locked <= 0.25, "ABS: at most the faint marks of a wheel held at its limit")
+})
+
 /** The cars and the van: on a car's tyres and springs, they share its bands. */
 const CARS = VEHICLE_MODELS.filter((model) => ["car", "van"].includes(VEHICLES[model].kind))
 
-test("cornering: every car and the van held at full lock turns at about its grip and stays on its wheels; the laden truck tips over flung into a full-lock turn fast, the tractor at its top speed, the Ape into a handbrake turn at its top speed", () => {
+test("cornering: every car and the van held at full lock turns at about its grip and stays on its wheels; the laden truck and the bus tip over flung into a full-lock turn fast, the tractor at its top speed, the Ape into a handbrake turn at its top speed", () => {
   for (const model of CARS)
     for (const speed of [8, 12, 18, 26]) {
       let lowest = 1,
@@ -145,6 +156,18 @@ test("cornering: every car and the van held at full lock turns at about its grip
     assert.ok(
       overturned(drive("truck", 300, holding(speed, 1), { speed }).chassis),
       `the truck at ${speed} m/s tips over`,
+    )
+  // The bus's air springs over its wide track: held at full lock it keeps its wheels up to 15 m/s (54 km/h) at 0.6 g, its tyres'
+  // limit, and rolls from 16.
+  for (const speed of [8, 12, 15])
+    assert.ok(
+      !overturned(drive("bus", 300, holding(speed, 1), { speed }).chassis),
+      `the bus at ${speed} m/s stays up`,
+    )
+  for (const speed of [16, 20])
+    assert.ok(
+      overturned(drive("bus", 300, holding(speed, 1), { speed }).chassis),
+      `the bus at ${speed} m/s tips over`,
     )
   // Held at full lock the Ape keeps its wheels at every speed it reaches on the flat; a handbrake turn at the top of them rolls it.
   for (const speed of [4, 8, 11])

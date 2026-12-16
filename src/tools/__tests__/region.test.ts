@@ -30,17 +30,16 @@ test("the default build keeps the pinned Lunigiana map", () => {
   assert.deepEqual(region.origin, { lat: 44.16175, lon: 10.13 })
 })
 
-test("Cesena is a separate city-centre map", () => {
+test("Cesena spans continuously from the Adriatic coast to Mercato Saraceno", () => {
   const region = regionFromArgs(["--region", "cesena"])
   assert.equal(region.file, "cesena")
   assert.ok(region.origin.lat > 44.13 && region.origin.lat < 44.15)
   assert.ok(region.origin.lon > 12.23 && region.origin.lon < 12.26)
-  assert.equal(region.bounds.maxX - region.bounds.minX, 4000)
-  assert.equal(region.bounds.maxY - region.bounds.minY, 4000)
-  // One part, its 4 km square, played whole.
+  assert.deepEqual(region.bounds, { minX: -10_000, minY: -24_000, maxX: 19_000, maxY: 10_000 })
+  // One continuous region, played whole.
   assert.deepEqual(
     region.parts.map((p) => [p.rects, p.mask]),
-    [[[[-2000, -2000, 2000, 2000]], undefined]],
+    [[[[-10_000, -24_000, 19_000, 10_000]], undefined]],
   )
 })
 
@@ -66,10 +65,7 @@ test("a region's tiles are those its parts' rectangles meet, south to north, the
     for (let i = Math.floor(minX / TILE) - 1; i <= Math.ceil(maxX / TILE); i++)
       if (rects.some((r) => overlapsTile(r, i, j))) want.push(`${i}_${j}`)
   assert.deepEqual(keys, want)
-  assert.deepEqual(
-    regionFromArgs(["--region", "cesena"]).tiles.map(({ i, j }) => `${i}_${j}`),
-    ["-1_-1", "0_-1", "-1_0", "0_0"],
-  )
+  assert.equal(regionFromArgs(["--region", "cesena"]).tiles.length, 255)
   const [ax, ay] = PARTS[0]!.rects[0]!
   assert.deepEqual(region.anchor, { x: ax, y: ay })
   assert.deepEqual(regionFromArgs(["--region", "cesena"]).anchor, { x: -2000, y: -2000 })

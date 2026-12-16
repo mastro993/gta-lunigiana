@@ -92,9 +92,6 @@ const modelOf = ({ kind, snag }: TreeSite, seed: number): BufferGeometry =>
     ? SNAGS[kind === "conifer" || kind === "pine" ? "conifer" : "broadleaf"]
     : variantOf(kind, hash01(seed, 7)).model
 
-/** The model a tree mesh draws: its chunk's geometry holds the model's own buffers. */
-const drawn = (mesh: InstancedMesh) => mesh.geometry.getAttribute("position")
-
 /**
  * How the first tree `mesh` draws stands: its crown's scale, its axis, and its highest and lowest
  * points, render y, its trunk cut as TRUNK_GLSL cuts it.
@@ -157,7 +154,7 @@ test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirro
       expected = treeMeshes(trees, material, undefined, sites)
     const look = (meshes: typeof made) =>
       meshes.map((m) => [
-        drawn(m),
+        m.geometry,
         m.count,
         Array.from(m.instanceMatrix.array),
         Array.from(m.instanceColor!.array),
@@ -189,14 +186,15 @@ test("treeMeshes: a tree's variant and variations are drawn from its seed, which
       Float64Array.of(2 * MAP.bounds.minX - x, y, size, seed + 1),
       material,
     )
-    assert.equal(drawn(alone!), modelOf(site, seed).getAttribute("position"))
-    assert.equal(drawn(mirror!), modelOf(site, seed + 1).getAttribute("position"))
-    const first = beside.find((m) => drawn(m) === drawn(alone!))!
+    // A tree mesh draws its model itself.
+    assert.equal(alone!.geometry, modelOf(site, seed))
+    assert.equal(mirror!.geometry, modelOf(site, seed + 1))
+    const first = beside.find((m) => m.geometry === alone!.geometry)!
     const [a, b] = [new Matrix4(), new Matrix4()]
     alone!.getMatrixAt(0, a)
     first.getMatrixAt(0, b)
     assert.deepEqual(a.elements, b.elements)
-    if (drawn(mirror!) !== drawn(alone!) || hash01(seed + 1, 5) !== hash01(seed, 5)) apart++
+    if (mirror!.geometry !== alone!.geometry || hash01(seed + 1, 5) !== hash01(seed, 5)) apart++
   }
   assert.ok(apart > 250, `${apart} of 300 mirrors drawn apart from their trees`)
 })

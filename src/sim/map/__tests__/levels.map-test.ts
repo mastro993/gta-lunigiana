@@ -28,11 +28,11 @@ import { REGIONS } from "./regions.ts"
 
 /**
  * How far from a crossing (m, in plan) two things on its two ways can meet: a person within
- * ENTER_GAP of the widest vehicle's side (the truck's 1.225 m half-width) gets into it (3.225 m),
+ * ENTER_GAP of the widest vehicle's side (the bus's 1.275 m half-width) gets into it (3.275 m),
  * and a driver judges a vehicle ahead by the ground its way comes to where that vehicle reaches
- * into its path, up to its half-diagonal from its middle (the truck's 3.99 m). Two bodies touching
- * are judged where they touch, each under its own axis or middle there: two trucks' half-widths
- * apart at most (2.45 m); what a person or an animal runs from, where it stands. A train's car is
+ * into its path, up to its half-diagonal from its middle (the bus's 5.53 m). Two bodies touching
+ * are judged where they touch, each under its own axis or middle there: two buses' half-widths
+ * apart at most (2.55 m); what a person or an animal runs from, where it stands. A train's car is
  * judged by the rail head under its middle: the line climbs 2.83% at most, so within 0.28 m of the
  * rail head where the car reaches the path, half an ATR 220's 19.5 m end car along.
  */
@@ -270,7 +270,19 @@ const shortfalls = (
  * fitted level (path-approaches.ts).
  */
 const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> = {
-  cesena: [],
+  // Micro-mapped knots of service roads (775633104 to 775633116) and paths (1442543982 over
+  // 1442544012 and 1442547826) in the expanded region, and an unclassified road and a path
+  // crossing at grade, and, within the bus's 5.53 m reach, the tertiary 28972899 over the railway
+  // 183061409 and the path 841400855 over the path 840414820.
+  cesena: [
+    [775633104, 775633109],
+    [775633106, 775633116],
+    [1442543982, 1442544012],
+    [1442543982, 1442547826],
+    [1543258762, 1543258759],
+    [28972899, 183061409],
+    [841400855, 840414820],
+  ],
   // The crossings no rule of the passes clears since Sarzana's part, all in it but the knot by
   // Aulla (issue #20; the user's choice, after three rounds of fixes, to list them as known limits:
   // docs/map.md, Known data limitations): the A15's piece 1514016673, mapped at grade between its
@@ -280,7 +292,10 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
   // bridge level with the bank, which would dip into the canal; two micro-mapped knots of paths,
   // stubs and bores no fit can part, by Vezzano Ligure's station and, in Aulla's part, at (−16497,
   // 5329); and the footbridge 93746169 leaving Via Aurelia at its level over the path inside the
-  // primary's carriageway.
+  // primary's carriageway. Two more only the bus's reach finds (its 5.53 m half-diagonal, past the
+  // truck's 3.99), both still over ONE_LEVEL, within MARGIN only (issue #174, a known limit): the
+  // SS63's bridge 48966619, a bus's road, 2.26 m over the SP25dir (883152665), and the track bridge
+  // 99473194 2.45 m over the A12's carriageway 311538487.
   lunigiana: [
     [374756512, 374756566],
     [99473194, 300940651],
@@ -290,6 +305,8 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
     [1419380935, 1419380923],
     [717088457, 717088463],
     [93746169, 1423036800],
+    [48966619, 883152665],
+    [99473194, 311538487],
   ],
 }
 

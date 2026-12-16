@@ -3,7 +3,7 @@ import { staticGrid } from "../sim/collide.ts"
 // areas to the built terrain's box, buildings to the box and kept where their centre is in play.
 // Terrain-dependent fields are filled later: the lines' z by build-terrain.ts, the buildings' z0 by
 // `assembleMap` (build-output.ts).
-import type { Area, Barrier, Poi } from "../sim/map/index.ts"
+import type { Area, Barrier, BusStop, Poi } from "../sim/map/index.ts"
 import {
   type AreaKind,
   type BuildingStyle,
@@ -757,4 +757,35 @@ export const extractPois = (osm: Osm): Array<Poi> => {
       pois.push({ id: +w.id, kind: `area:${kind}`, name: w.tags.name, x: r1(x), y: r1(y) })
   }
   return pois
+}
+
+/** Whether tags `t` make a bus stop: OSM's `highway=bus_stop`, or a `public_transport=platform` with `bus=yes`. */
+const busStopTags = (t: Tags): boolean =>
+  t.highway === "bus_stop" || (t.public_transport === "platform" && t.bus === "yes")
+
+/**
+ * The map's bus stops (GLOSSARY: Bus stop) in the play area: each node a bus stop's tags mark, then each way they mark (a
+ * platform drawn as a line or an area) at the mean of its nodes. A stop drawn both ways, a node and its platform, is two points
+ * here: the game snaps each to its lane and merges those that land together (src/sim/bus-stops.ts).
+ */
+export const extractBusStops = (osm: Osm): Array<BusStop> => {
+  const stops: Array<BusStop> = []
+  const keep = (x: number, y: number) => {
+    if (inPlay(x, y)) stops.push({ x: r1(x), y: r1(y) })
+  }
+  for (const n of osm.nodes.values())
+    if (busStopTags(n.tags)) {
+      const [x, y] = toLocal(n.lat, n.lon)
+      keep(x, y)
+    }
+  for (const w of osm.ways.values())
+    if (busStopTags(w.tags)) {
+      const pts = vertices(osm, closed(w) ? w.nds.slice(0, -1) : w.nds)
+      if (pts.length > 0)
+        keep(
+          pts.reduce((sum, v) => sum + v.x, 0) / pts.length,
+          pts.reduce((sum, v) => sum + v.y, 0) / pts.length,
+        )
+    }
+  return stops
 }

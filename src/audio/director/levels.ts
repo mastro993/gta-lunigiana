@@ -27,7 +27,7 @@ export interface Level {
 /**
  * Engines at the redline under full load (pass-by levels, physics.md §8): every engine voice peaks alike, so the model's loudness
  * lives here. The 500 and the Punto share the Panda's 1.2 FIRE; the Duster's and the Tipo's small turbodiesels clatter 2 dB over
- * the petrol fours (an estimate: no pass-by measurement of either found), and the Ducato's 2.3 turbodiesel a dB more, a bigger four under a van's thin floor. The tractor's 3.2 l turbodiesel, under a thin bonnet and out of a short stack, plays 2 dB over the Ducato (an estimate: Directive 2009/63/EC allows a tractor 89 dB(A) at 7.5 m, about 106 at 1 m, a limit, not a measurement). A train's is one power pack's: TSI Noise (Reg. 1304/2014) lets a diesel unit start at 82–83 dB(A) at 7.5 m with
+ * the petrol fours (an estimate: no pass-by measurement of either found), and the Ducato's 2.3 turbodiesel a dB more, a bigger four under a van's thin floor. The tractor's 3.2 l turbodiesel, under a thin bonnet and out of a short stack, plays 2 dB over the Ducato (an estimate: Directive 2009/63/EC allows a tractor 89 dB(A) at 7.5 m, about 106 at 1 m, a limit, not a measurement). The bus's 6.7 l six, boxed in at the back of a long body, plays 2 dB under the truck's 12.9 l and as far off (an estimate: Regulation (EU) 540/2014 allows a bus of its power 78 dB(A) at 7.5 m, a limit, not a measurement). A train's is one power pack's: TSI Noise (Reg. 1304/2014) lets a diesel unit start at 82–83 dB(A) at 7.5 m with
  * both packs at full power, so one pack is about 80 there, 97 at 1 m (estimated: the limit, not a measurement of the ATR 220).
  */
 export const ENGINE = {
@@ -41,6 +41,7 @@ export const ENGINE = {
   tipo: { db: 92, rMin: 2.5 },
   van: { db: 93, rMin: 3 },
   tractor: { db: 95, rMin: 2.5 },
+  bus: { db: 96, rMin: 4 },
   atr220: { db: 97, rMin: 3 },
 } as const satisfies Record<EngineModel, Level>
 
@@ -79,6 +80,9 @@ export const LEVELS = {
   door: { db: 82, rMin: 1 },
   ignition: { db: 85, rMin: 1 },
   honk: { db: 116, rMin: 2 },
+  // A bus's brakes venting as it stands: Reg. (EU) 540/2014 Annex V allows the vent after the service and parking brakes 72 dB(A)
+  // at 7 m from the body, 89 at 1 m (a limit, not a measurement), from valves along its underside.
+  airBrake: { db: 89, rMin: 1.5 },
   step: { db: 62, rMin: 0.5 },
   // A man's speech at 1 m (Pearsons, Bennett and Fidell 1977, EPA-600/1-77-025, anechoic): normal effort 58 dB(A), shouted 89.
   talk: { db: 58, rMin: 1 },

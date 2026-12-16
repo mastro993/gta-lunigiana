@@ -36,6 +36,7 @@ export const built = (data: ReadonlyArray<number>): BuiltMap => ({
   areas: [],
   barriers: [],
   pois: [],
+  busStops: [],
   districts: [],
   graph: { xy: [], edges: [], traffic: [], walk: [] },
   // A wall across the x = 0 seam (its midpoint east of it), one in the south-west tile, a shore wall

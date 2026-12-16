@@ -27,9 +27,50 @@ test("clearVerges pulls in the verge of a road beside the track until it clears 
     track,
     boxes: [],
     platforms: [],
+    mappedPlatforms: [],
   })
   assert.equal(verges.get(0), 2.15, "5 − 2.8 − 0.05")
   assert.ok(Math.abs(report.verges[0]!.before - 1.95) < 1e-9)
+})
+
+test("clearVerges lets a footway use its mapped platform, but keeps the platform's track clearance", () => {
+  const platform = [[-50, 0.5, 50, 0.5, 50, 6, -50, 6]]
+  const onPlatform = (
+    y: number,
+    cls = "path",
+    mappedPlatforms: ClearInput["mappedPlatforms"] = [platform],
+  ) => {
+    const pts = [-40, y, 0, y, 40, y]
+    return clearVerges({
+      graph: graphOf(pts, false),
+      roads: [road(pts, 100, cls, 1.5)],
+      track,
+      boxes: [],
+      platforms: [],
+      mappedPlatforms,
+    })
+  }
+  assert.equal(onPlatform(2).verges.size, 0, "the footway stays 1.7 m from the track")
+  assert.throws(
+    () => onPlatform(2, "path", []),
+    /road 0: its verge would come within 0.3 m of its middle beside the railway/,
+    "a path outside a mapped platform keeps the 2.8 m clearance",
+  )
+  assert.throws(
+    () => onPlatform(1.5),
+    /road 0: its verge would come within 0.3 m of its middle beside the railway/,
+    "the mapped platform does not allow walking within 1.6 m of the track",
+  )
+  assert.throws(
+    () => onPlatform(2, "residential"),
+    /road 0: its verge would come within 0.3 m of its middle beside the railway/,
+    "a vehicle road does not use the footway exception",
+  )
+  assert.throws(
+    () => onPlatform(2, "path", [[platform[0]!, [-5, 1, -5, 3, 5, 3, 5, 1]]]),
+    /road 0: its verge would come within 0.3 m of its middle beside the railway/,
+    "a hole in the mapped platform is not walkable",
+  )
 })
 
 test("clearVerges leaves a road at another level, in a crossing box or on a platform alone, and throws for a traffic lane", () => {
@@ -41,6 +82,7 @@ test("clearVerges leaves a road at another level, in a crossing box or on a plat
       track,
       boxes: [],
       platforms: [],
+      mappedPlatforms: [],
       ...input,
     }).verges.size
   assert.equal(leftAlone({ roads: [road(pts, 103)] }), 0, "3 m above the rail")
@@ -74,6 +116,7 @@ test("clearVerges leaves a road at another level, in a crossing box or on a plat
         track,
         boxes: [],
         platforms: [],
+        mappedPlatforms: [[[-50, -10, 50, -10, 50, 5, -50, 5]]],
       }),
     /traffic lane of edge 0 at .* is 2\.17 m from the running track/,
   )

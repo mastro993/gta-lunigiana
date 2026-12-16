@@ -111,7 +111,7 @@ replays with the seed.
 | 18 | `PlayerFoot` | `systems/foot.ts` | player walking, sprinting, sliding when down; in the water wading or swimming with the current |
 | 19 | `PlayerDrive` | `systems/drive.ts` | player keys into the driven car's or train's `CarInput` |
 | 20 | `Crossings` | `rail/systems.ts` | each level crossing moves on through its cycle (`LevelCrossings`: open, warning, lowering, closed, raising) from whether a train demands it now: moving at it, standing ready (an AI train about to go, the player's with its lever forward) or on it |
-| 21 | `TrafficAI` | `systems/traffic.ts` | AI drivers write their `CarInput`, braking for vehicles, people, animals and the cars of trains on their level (`onPathLevel`: the ground the driver's wheels come to rolling along its path to where each reaches into it, `rolledTo` in `map/ground.ts`, on one level with the other's there, `onOneLevel`), slower and keeping further back where the road is wet or snowy; at a level crossing (`rail/roads.ts`, reading `LevelCrossings` this step) they stop for a box not open (from the lowering on always, and short of the trains' envelope) and keep it and the junction before it clear, patient while it is closed for a train; a driver held up honks (`Honk`), and backs up rather than turn round beside a line's track; a car beyond the player's reach (`inReach`) is skipped, its route and controls kept |
+| 21 | `TrafficAI` | `systems/traffic.ts` | AI drivers write their `CarInput`, braking for vehicles, people, animals and the cars of trains on their level (`onPathLevel`: the ground the driver's wheels come to rolling along its path to where each reaches into it, `rolledTo` in `map/ground.ts`, on one level with the other's there, `onOneLevel`), slower and keeping further back where the road is wet or snowy; at a level crossing (`rail/roads.ts`, reading `LevelCrossings` this step) they stop for a box not open (from the lowering on always, and short of the trains' envelope) and keep it and the junction before it clear, patient while it is closed for a train; a driver held up honks (`Honk`), and backs up rather than turn round beside a line's track; a bus brakes for the bus stop ahead on its lane and stands there 15–20 s, its brakes' air venting as it comes to stand (`AirBrake`), the cars queued behind it patient (`bus-stops.ts`); a car beyond the player's reach (`inReach`) is skipped, its route and controls kept |
 | 22 | `TrainAI` | `rail/service.ts` | AI train drivers write their lever (`CarInput`): line speed, braking curves to the next station's stop point, behind a train ahead on their track (any line's, on shared track; short of where one coming at them will stand) and short of a crossing whose arms are not down, standing where they are while one within their braking distance comes down; they dwell at stations while the game clock runs (`TrainRun`), drawing from `RailRng`, and whistle entering long tunnels (`Whistle`); a person, an animal or a vehicle on the track ahead on their level, a vehicle touching their body alongside, or another train against either end, holds them (`rail/lookout.ts`): the emergency brake and the urgent whistle, the horn, then a creep on; shoved while dwelling, they pull the emergency brake |
 | 23 | `Pedestrians` | `systems/pedestrians.ts` | people move as their mood says: walk their routes, keep by their leader, stop, gather, run; the down and the dead slide; out of their depth in the water they make for the bank, and the current takes the down and the dead |
 | 24 | `Animals` | `systems/animals.ts` | animals rest, wander (in the play area, never onto the track), keep by their walker and run from what scares them, a vehicle or a train only on their level, and this step's whistles too; free dogs bark; the down and the dead slide; out of their depth in the water they paddle for the bank; cries are `Cry` events |
@@ -203,7 +203,7 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts`:
 | `Damage` | vehicles | share of its durability its crashes used up (0 as new, 1 destroyed); its latest crash's hardest hit (barrier-equivalent m/s), first step and what it struck (another vehicle's or an animal's entity id, −1 a wall or the ground); the step its fire blows it up (`fuse`) and whether it has (`exploded`) |
 | `Traffic` | AI vehicles | tag |
 | `Route` | traffic, pedestrians | current graph edge, direction, lateral offset (a follower's is its leader's) |
-| `Autopilot` | traffic | next edge, stuck counter, reverse end step, unstick tries |
+| `Autopilot` | traffic | next edge, stuck counter, reverse end step, unstick tries; a bus's last stop and the step it pulls away |
 | `Stolen` | vehicles, trains | tag: already entered once by the player |
 | `Parked` | parked cars never entered | the spot it holds (`spot`, an index into `MAP.spawns.parked`; immutable): the spot counts as taken while it stands, and while it is still as it was parked it goes beyond 400 m; destroyed, it goes out of view and the spot stays taken (`Parking.wrecked`). `EnterExit` removes it, so the spot fills again; the Carabinieri's cars have none |
 | `Driving` | the player | handle of the vehicle or train being driven, with the intent `CarInput` (both carry it): a system resolves it through a query that selects `CarInput` (`PlayerDrive` one for both; `EnterExit`, `RideAlong` and `PlayerView` one for vehicles, one for trains), and the hosts compare `Game.Entity.id` |
@@ -265,14 +265,15 @@ as its `car`, a vehicle and a train meeting a `train` hit, `fatal` when it wreck
 trains meeting a `train` hit with the striking train as `car` and the struck one as `other`, and the
 player's train striking its buffer stop a `wall` hit with the train as `car`), `Skid` (a tyre slid
 this step: where, how fast, how far past its grip, on what surface, how snow-covered), `Honk` (an AI
-driver held up sounds the horn), `Cry` (a person or an animal cried out: who, where, and in
+driver held up sounds the horn), `AirBrake` (a bus's brakes vented air as it came to stand at a
+bus stop: which, where), `Cry` (a person or an animal cried out: who, where, and in
 `fright`, `shock`, `anger` or `surprise`), `Lightning` (a thunderstorm's flash this step: a ground
 strike or a flash in the cloud at x, y, its power 0…1, the seed of its bolt and its thunder, its
 step), `Explosion` (a burning wreck blew up: which, of what model, where) and `Whistle` (an AI train
 sounded its horn at its nose: entering a long tunnel, or `urgent`) carry moments. `VehiclePhysics`,
 `TrainPhysics`, `Contacts`, `TrainContacts`, `TrafficAI`, `AdvanceWeather`, `Explode` and `TrainAI`
-emit the hits, skids, horns, flashes, blasts and whistles; `Perceive`, `Animals` and `Startle` emit
-`Cry`. The audio schedule reads all seven ([audio.md](audio.md#data-flow): a whistle plays the AI
+emit the hits, skids, horns, air brakes, flashes, blasts and whistles; `Perceive`, `Animals` and
+`Startle` emit `Cry`. The audio schedule reads all eight ([audio.md](audio.md#data-flow): a whistle plays the AI
 train's horn, and a hit with a train in it crashes as steel), and the render schedule reads `Skid`
 (tyre marks and smoke), `Lightning` (the bolt and the flash) and `Explosion` (the blast). In
 `update`, `CrashDamage` reads `Impact` later in the same step, `Perceive` this step's `Impact`,
@@ -687,9 +688,7 @@ packed sections after the line (format version 6, [Where state lives](#where-sta
 Sarzana's inputs (issue #20) put the line and the largest tile past their limits again, so format
 version 7 moved the parked spots, the farms, their centres and the lamps into sections after the
 line and each tile's vector coordinates into a section after its own ([map.md](map.md#a-tile)).
-Cesena's 4 tiles are the whole map, all in memory at once, so moving the vectors into them saves
-nothing and copies every feature into each tile it comes within 32 m of (a large area into all
-four).
+Cesena's 255 tiles cover its region and stream around the player, so its vectors are stored with the tiles and loaded only near the player.
 
 What the game builds at load from the whole map grows with every part as well: the road graph and
 the lookups over it, and the static grids over the whole map's box. Each part from Sarzana's on
@@ -883,6 +882,12 @@ against 5.67, 5.64 and 5.64; longest task 159, 155 and 160 ms against 156, 167 a
 over the wire against 4.886; 95th percentile frame 16.7–16.8 ms on both, 59 fps. Three desktop runs
 each: heap 145, 146 and 146 MB against 146, 145 and 145; first frame 0.61–0.63 s against 0.61–0.62;
 60 fps with no frame over 16.8 ms on both. Every budget holds, the phone's heap with 2 MB to spare.
+
+The bus's lane class and the bus stops (map format 14, issue #174) cost little: the class's lanes
+are a byte or two each, indices into the one table of offsets every class shares (`lane-table.ts`),
+and the stops are points in the global file, snapped to their lanes in play on the first bus's step,
+not in the file. Every phone budget holds with them; the figures measured on each build are in its
+pull request.
 
 ### Repeat visits
 
@@ -3682,7 +3687,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     `under-decks.map-test.ts`, `under-decks-cesena.map-test.ts` and `under-decks-l.map-test.ts` (the
     test region's skipped without its build): on every road
     bridge of each, a walker from where there
-    is room to stand under the deck, and a Panda from where there is room for the tallest vehicle,
+    is room to stand under the deck, and a Panda from where there is room for the truck,
     never come up onto it, and the roads meeting its ends still lead onto it on foot, on their
     centreline and their verges, and by car ([map.md](map.md#checks-and-tools));
     `water.map-test.ts`: every bridge's verges over the water on the deck in a spate;
@@ -3765,7 +3770,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     Aulla's Groppo and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each
     village's or asked-for place's district finding it named at all three sizes, but Monzone, whose
     dot lies in Monzone Alto, one of the start's districts that name no place (the first check finds
-    it named there); `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
+    it named there); `worldmap-cesena.map-test.ts`: the Cesena city appears at 1920 × 1080, 1280 × 720 and
+    844 × 390; `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
     its dogs and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and
     switches along every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over
     1,500 boxes (half of them within 80 m of a seam), as one 32 m broad phase over every reach of
@@ -3877,7 +3883,7 @@ the hook itself fed a call's JSON on stdin, as Claude Code runs it, and `pnpm ty
 `src/sim/testing.ts` is the headless test kit:
 `start(timeline, staging, { alone, trains, keys, seed })` makes a runtime of the game's `seed` (1 by
 default) with scripted keys (or `keys`, a source the test plays as it goes) and collects every
-`Impact`, `Honk`, `Cry`, `Lightning`, `Explosion` and `Whistle` emitted (`heard`); it has no train
+`Impact`, `Honk`, `AirBrake`, `Cry`, `Lightning`, `Explosion` and `Whistle` emitted (`heard`); it has no train
 unless `trains` (it ticks `noTrains`, from `src/sim/rail/testing.ts`, before setup: every line's
 service off, so setup stands no train and no test meets one it did not ask for; the direct
 `makeRuntime` tests by the line tick it too); with `alone`, whatever `Populate` brings is despawned

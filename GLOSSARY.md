@@ -553,8 +553,8 @@ A paved traffic edge, no motor road, within 100 m of a field, a vineyard or an o
 _Code_: `worksFarm` in `src/sim/farm-edges.ts`, `isFarmEdge` in `src/sim/route.ts` · _Avoid_: field road, farm road (OSM's `track`, which is not paved)
 
 **Bus stop**:
-An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.
-_Avoid_: Stop (a level crossing's stop line, a train's station stop)
+An OSM bus stop, stored as its point and snapped where it is read to the bus's lane that has it on the right (both ways from the carriageway's middle) and an offset along it, where a bus stands 15–20 s.
+_Code_: `MAP.busStops`, `stopAhead` in `src/sim/bus-stops.ts` · _Avoid_: Stop (a level crossing's stop line, a train's station stop)
 
 ## People
 

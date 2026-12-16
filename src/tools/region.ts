@@ -133,7 +133,7 @@ const meet = ([ax, ay, bx, by]: Rect, [cx, cy, dx, dy]: Rect): boolean => {
 }
 
 /** The narrowest strip of play, or of ground beyond it, a mask may leave between two edges, m. */
-const NARROWEST = 2.5
+const NARROWEST = 2.6
 
 /**
  * Throws, naming the part and the fault, unless its mask (if any) is one simple counter-clockwise
@@ -176,8 +176,8 @@ export const checkMask = ({ key, rects, mask }: Part): void => {
     for (let j = i + 2; j < n; j++)
       if ((j + 1) % n !== i && meet(edge(i), edge(j))) fail(`crosses itself: edges ${i} and ${j}`)
   }
-  // No strip of play, or of the ground beyond it, narrower than the widest vehicle (the truck's
-  // 2.45 m, vehicles.ts) between two edges: the outline walls both its sides, so a needle of
+  // No strip of play, or of the ground beyond it, narrower than the widest vehicle (the bus's
+  // 2.55 m, traffic-models.ts) between two edges: the outline walls both its sides, so a needle of
   // outside in a yard is an invisible wall there (Comano's Cerreto bend, review #16). Two edges
   // that share no vertex are nearest at an end of one, so each vertex against each edge it does
   // not end finds them, bar the vertex's own edge, however short, met at the neighbour vertex.
@@ -579,7 +579,13 @@ const regions: ReadonlyArray<Region> = [
   regionOf(
     { key: "cesena", id: "cesena", file: "cesena", test: false },
     { lat: 44.1391, lon: 12.2429 },
-    [{ key: "cesena", title: "Cesena", rects: [[-2000, -2000, 2000, 2000]] }],
+    [
+      {
+        key: "cesena",
+        title: "Adriatic coast to Mercato Saraceno",
+        rects: [[-10_000, -24_000, 19_000, 10_000]],
+      },
+    ],
     { x: -2000, y: -2000 },
   ),
   ...TEST_REGIONS,

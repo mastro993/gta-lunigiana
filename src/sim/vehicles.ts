@@ -27,6 +27,7 @@ export const VEHICLE_MODELS = [
   "tipo",
   "van",
   "tractor",
+  "bus",
 ] as const
 export type VehicleModel = (typeof VEHICLE_MODELS)[number]
 
@@ -41,7 +42,7 @@ export type Kind = "car" | "van" | "ape" | "truck" | "bus" | "tractor"
 export type RoadPolicy = "any" | "wide" | "offMotor"
 
 /** Every lane class, in the map file's order (ADR 0007, GLOSSARY: Lane class). */
-export const LANE_CLASSES = ["panda", "ape", "truck", "giulia", "van", "tractor"] as const
+export const LANE_CLASSES = ["panda", "ape", "truck", "giulia", "van", "tractor", "bus"] as const
 export type LaneClass = (typeof LANE_CLASSES)[number]
 
 /** A value for each lane class, keys in `LANE_CLASSES`' order. */
@@ -72,6 +73,7 @@ export const LANE_CLASS_SPECS = {
   giulia: { model: "carabinieri", roads: "any", loopsOnly: false, parks: true },
   van: { model: "van", roads: "any", loopsOnly: false, parks: true },
   tractor: { model: "tractor", roads: "offMotor", loopsOnly: false, parks: false },
+  bus: { model: "bus", roads: "wide", loopsOnly: true, parks: false },
 } as const satisfies Record<LaneClass, LaneClassSpec>
 
 /** A lane class whose level bits the build marks on the parked spots. */

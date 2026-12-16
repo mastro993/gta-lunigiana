@@ -6,16 +6,50 @@ import { setTimeout as sleep } from "node:timers/promises"
 /** The only thing the requests say about who asks: the project (no names, no addresses). */
 export const HEADERS = { "User-Agent": "gta-lunigiana map build" }
 
+const MAX_RETRY_DELAY_MS = 60_000
+
+/** Bounds a response's Retry-After delay and preserves exponential backoff when no delay is supplied. */
+export const retryDelayMs = (
+  retryAfter: string | null,
+  attempt: number,
+  now = Date.now(),
+): number => {
+  if (retryAfter === null) return Math.min(MAX_RETRY_DELAY_MS, 1000 * 2 ** attempt)
+  const seconds = Number(retryAfter),
+    date = Number.isFinite(seconds) ? Number.NaN : Date.parse(retryAfter),
+    delay = Number.isFinite(seconds)
+      ? Math.max(0, seconds * 1000)
+      : Number.isFinite(date)
+        ? Math.max(0, date - now)
+        : 1000 * 2 ** attempt
+  return Math.min(MAX_RETRY_DELAY_MS, delay)
+}
+
 /**
- * `fetch` with HEADERS, tried up to `tries` times, 2, 4, 8… s apart, on a network error, 429 or a
- * 5xx; any other answer (a 404, the OSM API's 400 for too many nodes) comes back as it is.
+ * `fetch` with HEADERS, tried up to `tries` times on a network error (a try longer than `timeoutMs`
+ * included), 429 or a 5xx; it honors `Retry-After` when supplied and otherwise backs off 2, 4, 8…
+ * s. Any other answer (a 404, the OSM API's 400 for too many nodes) comes back as it is.
  */
-export const request = async (url: string, method = "GET", tries = 5): Promise<Response> => {
+export const request = async (
+  url: string,
+  method = "GET",
+  tries = 5,
+  timeoutMs?: number,
+): Promise<Response> => {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, { method, headers: HEADERS })
+      const res = await fetch(url, {
+        method,
+        headers: HEADERS,
+        ...(timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
+      })
       if ((res.status !== 429 && res.status < 500) || attempt >= tries) return res
+      const delay = retryDelayMs(res.headers.get("retry-after"), attempt)
+      if (delay > 0)
+        console.warn(`Retrying in ${Math.ceil(delay / 1000)} s after HTTP ${res.status}`)
       await res.body?.cancel()
+      await sleep(delay)
+      continue
     } catch (error) {
       if (attempt >= tries) throw error
     }

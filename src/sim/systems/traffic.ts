@@ -2,6 +2,7 @@ import { Clock } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { forwardSpeed, wrapAngle } from "../body.ts"
+import { OVERSHOOT, stopAhead, stopFor } from "../bus-stops.ts"
 import { GRAVITY, rigFor, RIGS, wheelsAt } from "../chassis.ts"
 import { FAUNA } from "../fauna.ts"
 import { type HandlingValue, REAL_HANDLING } from "../handling.ts"
@@ -29,6 +30,7 @@ import {
   walkSide,
 } from "../route.ts"
 import {
+  AirBrake,
   Animal,
   Autopilot,
   CarInput,
@@ -45,6 +47,7 @@ import {
   Motion,
   Person,
   Pose,
+  type PoseValue,
   Rng,
   Route,
   STEP,
@@ -59,7 +62,7 @@ import { airAt } from "../sky/climate.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
-import { perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { LANE_CLASS_SPECS, perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 
@@ -132,9 +135,30 @@ const LEANING = 0.5
 /** Speed backing up to get unstuck, m/s (negative: reverse). */
 const REVERSE_SPEED = -3
 /** Within this distance of its edge's end node a car moves on to the next edge, m. */
-const ARRIVE = 4
+export const ARRIVE = 4
 /** Farther than this from its edge, a car finds the nearest road again, m. */
 export const LOST = 12
+/** A bus stands at a stop this long, steps: 15 to 20 s, the dice choosing (the realistic-traffic spec). */
+const DWELL = [
+  Clock.steps(Clock.duration(STEP, 15)),
+  Clock.steps(Clock.duration(STEP, 20)),
+] as const
+/** A car within this of a bus standing at a stop, heading its way and toward it, is queued behind it, m (a level crossing's reach). */
+const QUEUE_REACH = 60
+/** Headings within this cosine of each other, or of the way to a bus, count as alike. */
+const TOWARD = 0.5
+
+/** Whether `car` is queued behind the bus standing at `bus`: within QUEUE_REACH, heading its way and toward it. */
+const queuedBehind = (bus: PoseValue, car: PoseValue): boolean => {
+  const dx = bus.x - car.x,
+    dy = bus.y - car.y,
+    d = Ops.hypot(dx, dy)
+  return (
+    d < QUEUE_REACH &&
+    dx * Ops.cos(car.angle) + dy * Ops.sin(car.angle) > TOWARD * d &&
+    Ops.cos(bus.angle - car.angle) > TOWARD
+  )
+}
 
 /** Per lane class, the traffic edges its models may drive, for finding the road again. */
 const usableByClass = perLaneClass((cls) => trafficIndex.where((e) => allowsClass(e, cls)))
@@ -301,8 +325,11 @@ const arrived = (
  * (as a curve's speed goes), and looks and keeps further ahead by the grip
  * lost. At a level crossing it keeps to the crossing rules (rail/roads.ts):
  * it stops for a box not open, keeps the box and the junction before it
- * clear, and waits patiently while the box is closed for a train. A car
- * beyond the player's reach (`inReach`) stands frozen, its driver too.
+ * clear, and waits patiently while the box is closed for a train. A bus
+ * serves its stops (bus-stops.ts): it brakes to stand at the next one ahead,
+ * its brakes sighing as it stops (an AirBrake event), waits there 15–20 s and
+ * pulls away; the traffic queued behind it waits patiently. A car beyond the
+ * player's reach (`inReach`) stands frozen, its driver too.
  */
 export const TrafficAI = Game.System(
   "Lunigiana/TrafficAI",
@@ -358,7 +385,10 @@ export const TrafficAI = Game.System(
       clock: Game.System.readResource(GameClock),
       crossings: Game.System.thisTick(Game.System.readResource(LevelCrossings)),
     },
-    events: { honk: Game.System.writeEvent(Honk) },
+    events: {
+      honk: Game.System.writeEvent(Honk),
+      airBrake: Game.System.writeEvent(AirBrake),
+    },
   },
   ({ queries, resources, events }) => {
     const { step } = resources.time.get(),
@@ -455,6 +485,10 @@ export const TrafficAI = Game.System(
       }
     }
     const player = queries.player.each()[0]?.data.pose.get()
+    const busesAtStops = queries.cars
+      .each()
+      .filter(({ data }) => step < data.pilot.get().leaves)
+      .map(({ entity, data }) => ({ id: entity.id, pose: data.pose.get() }))
     for (const { entity, data } of queries.cars.each()) {
       const pose = data.pose.get()
       if (!inReach(pose, player)) continue
@@ -653,6 +687,26 @@ export const TrafficAI = Game.System(
         step,
       )
       want = Math.min(want, crossing.limit)
+      let dwells = step < pilot.leaves
+      const { stop, served } =
+        spec.kind !== "bus" || dwells
+          ? { stop: undefined, served: pilot.stop }
+          : stopFor(
+              stopAhead(route, { edge: pilot.next, forward: pilot.nextForward }, along, range),
+              pilot.stop,
+            )
+      if (served !== pilot.stop) pilot = { ...pilot, stop: served }
+      if (stop !== undefined && Math.abs(stop.gap) <= OVERSHOOT && Math.abs(speed) < 0.5) {
+        const wait = DWELL[0] + Math.round(random.next() * (DWELL[1] - DWELL[0]))
+        pilot = { ...pilot, stop: stop.id, leaves: step + wait }
+        events.airBrake.emit({ car: entity.id, x: pose.x, y: pose.y })
+        dwells = true
+      } else if (stop !== undefined)
+        want = Math.min(want, followSpeed(stop.gap, grip, spec.brakes.decel))
+      if (dwells) want = 0
+      const queued = busesAtStops.some(
+        (bus) => bus.id !== entity.id && queuedBehind(bus.pose, pose),
+      )
 
       const holding = want < 0.5 && Math.abs(speed) < 0.5,
         slow = Math.abs(speed) < 0.5
@@ -665,8 +719,10 @@ export const TrafficAI = Game.System(
       )
 
       // Stopped (or grinding along a wall) counts up, waiting for a living person or animal (or a train) in the way only every
-      // PERSON_PATIENCE steps, and not at all waiting at a closed level crossing; only real progress resets it.
-      const counts = !crossing.patient && (!forPerson || step % PERSON_PATIENCE === 0)
+      // PERSON_PATIENCE steps, and not at all waiting at a closed level crossing, at a stop or behind a bus there; only real
+      // progress resets it.
+      const counts =
+        !crossing.patient && !dwells && !queued && (!forPerson || step % PERSON_PATIENCE === 0)
       const stuck =
         Math.abs(speed) < STUCK_SPEED
           ? pilot.stuck + (counts ? 1 : 0)
@@ -681,10 +737,9 @@ export const TrafficAI = Game.System(
         const back = { edge: route.edge, forward: !route.forward }
         // Turn round only when lined up with the route (mid-turn, backing up helps it round instead), and where there is room.
         const linedUp = lane.dx * fx + lane.dy * fy > LINED_UP
-        // Trucks never do: they keep to loops of the network because they cannot.
         const turn =
           linedUp &&
-          model !== "truck" &&
+          !LANE_CLASS_SPECS[spec.laneClass].loopsOnly &&
           roomToTurn(route.edge) &&
           (pilot.tries >= TURN_TRIES || (!leadsToDeadEnd(back, model) && random.next() < 0.5))
         if (roadOf(route.edge).oneway !== true && turn) {
