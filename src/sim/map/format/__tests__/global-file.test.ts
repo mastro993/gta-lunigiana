@@ -39,6 +39,7 @@ const map: MonzoneMap = {
   rail: [],
   railway: { lines: [], stations: [], crossings: [], platforms: [] },
   pois: [],
+  busStops: [{ x: -12.3, y: 4.5 }],
   districts: [{ name: "Monzone\nAlto", x: 0, y: 0, r: 30 }], // a newline in a string must not end the JSON line
   graph: { xy: [0, 0, 1, 1], edges: [0, 1, 0], traffic: [0], walk: [0] },
   walls: {
@@ -69,6 +70,7 @@ const map: MonzoneMap = {
     giulia: [1.5, 0],
     van: [1.4, -1],
     tractor: [-1, 1.4],
+    bus: [1.7, -1],
   }),
   derived: {
     crossings: [],
@@ -132,6 +134,7 @@ const tables = {
     giulia: [0, 1.8, 1.8, 0],
     van: [-1, 1.4, -1, 1.4],
     tractor: [-1, -1, 1.4, -1],
+    bus: [-1, -1, -1, 1.7],
   }),
 }
 
@@ -149,8 +152,8 @@ test("the graph and the lanes travel as sections after the JSON line, which hold
   assert.deepEqual(line.graph, { xy: 6, edges: 9, traffic: 2, walk: 3 })
   // each lane is its value's index in the table on the line, its distinct values ascending
   assert.deepEqual(line.lanes, {
-    table: [-1, 0, 0.30000000000000004, 1.4, 1.8, 2.05, 2.0500000000000003],
-    counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4, tractor: 4 },
+    table: [-1, 0, 0.30000000000000004, 1.4, 1.7, 1.8, 2.05, 2.0500000000000003],
+    counts: { ape: 4, panda: 0, truck: 4, giulia: 4, van: 4, tractor: 4, bus: 4 },
   })
 })
 
@@ -167,6 +170,7 @@ test("the lanes decode as one byte each for 256 offsets or fewer, two past that,
       giulia: [],
       van: [],
       tractor: [],
+      bus: [],
     }
     const decoded = decodeMap(encodeMap({ ...map, lanes: packLanes(lanes) }).file).lanes
     assert.equal(decoded.table.length, n)
@@ -258,6 +262,7 @@ test("encodeMap throws on a graph coordinate off the decimetre and lanes of more
           giulia: [0, 1.5],
           van: [],
           tractor: [],
+          bus: [],
         }),
       }),
     /lanes: 32769 distinct values, past the 32768 their 2-byte indices hold/,

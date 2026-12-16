@@ -292,7 +292,7 @@ const hubcap = (mix: Mix, _hit: Hit, body: Crushed) => {
 /**
  * Each model's own: a hubcap wobbling down off the small cars' steel wheels (the Panda's, the 500's, the Punto's and the van's), the truck's
  * marble and chain, the Giulia's light bar; the Ape's rattles are its `rattle`, the Duster and the Tipo on alloys and the
- * tractor on its bare rims have none.
+ * tractor and the bus on their bare rims have none.
  */
 const QUIRKS: Record<Crushed["model"], (mix: Mix, hit: Hit, body: Crushed) => void> = {
   panda: hubcap,
@@ -302,6 +302,7 @@ const QUIRKS: Record<Crushed["model"], (mix: Mix, hit: Hit, body: Crushed) => vo
   tipo: () => {},
   van: hubcap,
   tractor: () => {},
+  bus: () => {},
   ape: () => {},
   truck: (mix, hit, body) => {
     const { random } = mix

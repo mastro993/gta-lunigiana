@@ -231,12 +231,12 @@ export const drawCar = (
   fits: (model: CivilCar) => boolean,
 ): CivilCar | undefined => random.weighted(CARS, (car) => (fits(car) ? CAR_SHARES[car] : 0))
 
-/** The model a kind other than a car draws, one of that kind: the bus has none yet (its slice), so it draws a car. */
-const MODELS: { readonly [K in Exclude<Kind, "car">]: OfKind<K> | undefined } = {
+/** The model a kind other than a car draws, one of that kind. */
+const MODELS: { readonly [K in Exclude<Kind, "car">]: OfKind<K> } = {
   van: "van",
   ape: "ape",
   truck: "truck",
-  bus: undefined,
+  bus: "bus",
   tractor: "tractor",
 }
 
@@ -256,7 +256,6 @@ export const pickModel = (
   const weights = kindWeights(setting, farm, when)
   const fits = (model: VehicleModel) => allowsModel(edge, model)
   const kind = drawKind(random, weights)
-  const own = kind === "car" ? undefined : MODELS[kind]
-  if (own !== undefined && fits(own)) return own
+  if (kind !== "car" && fits(MODELS[kind])) return MODELS[kind]
   return drawCar(random, fits) ?? (weights.ape > 0 && fits("ape") ? "ape" : undefined)
 }

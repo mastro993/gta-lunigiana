@@ -130,6 +130,12 @@ How many and which, the rules the tables below hold:
   `public_transport=platform` with `bus=yes`, snapped to the nearest traffic edge within 25 m on its
   side of the road where the bus's class has a lane. Other traffic queues behind a standing bus as
   behind any car.
+  Amended in slice 6 (2026-12-15): a stop within 1 m of the centreline (OSM draws many on the road's
+  own way) serves both ways, one by a oneway road its one way, and two within 12 m of each other
+  on one lane, or on two a bus drives one after the other (a stop drawn as a node and again as its
+  platform), are one. A car queued behind a
+  standing bus (within 60 m, heading its way) waits patiently, its stuck count frozen as at a
+  closed level crossing: behind any car it would honk after 1.5 s and back away after 3.
 - **The tractor** cruises at 8 m/s at most (29 km/h), the lower of that and its road's cruising
   speed, and spawns only on a farm edge: a paved traffic edge (asphalt by OSM's surface or its
   class's default) within 100 m of farmland, an orchard, a vineyard or an olive grove.
@@ -184,6 +190,11 @@ bits), so no class rest and no map test of it is needed.
 - **Bus stops** are a new list in the global file: the build extracts them from OSM and snaps each
   to a traffic edge, a direction and an offset along it. `TrafficAI` gives a bus a stop target on
   its lane, as it gives a car a level crossing to stop at.
+  Amended in slice 6 (2026-12-15): the global file holds OSM's points alone, and the game snaps
+  them where it reads them (`src/sim/bus-stops.ts`, on the first bus's step), following ADR 0009:
+  the snap reads only the lanes the global file holds. A bus looks for its next stop on its lane,
+  the next one and on from there while the way on is the only one, as far as its braking cone
+  reaches.
 - **Farm edges** are a per-traffic-edge bit the build bakes beside the lanes, from the area kinds.
   Amended in slice 5 (2026-12-14): from the tiles' 4 m land cover, which holds farmland, vineyards
   and olive groves (the areas are vectors, cut into the tiles). Amended again in review
@@ -263,12 +274,20 @@ bits), so no class rest and no map test of it is needed.
    40 km/h against the 12.3 m type approval allows a tractor's service brake (Reg. (EU) 2015/68,
    annex II 3.1.1.1), a ceiling rather than a measure. It keeps its own cornering band: upright on
    full lock to 8 m/s, over at 11.
+   Amended in slice 6 (2026-12-15): no 0–50 km/h and no stop is measured for the Crossway, and no
+   sheet gives its mass: its row holds 0–50 km/h in 6–10 s (7.4 measured; 235 kW on 11 t), its
+   top speed within 1 km/h of the 100 km/h limiter EU law fits a bus, and the stop from 100 km/h
+   within 10% of the 59.4 m its estimated 6.5 m/s² brakes give (61.9 measured). Its cornering band
+   is its own, as the truck's: upright on full lock to 15 m/s, over from 16.
 7. **Fit.** A test checks each model's length and width against its lane class's.
 8. **Tractor.** A staged tractor on the SR445 cruises at most 8 m/s; a Panda staged 30 m behind it
    follows it at its speed and keeps the 2 m gap (`traffic.test.ts`). Amended in slice 5
    (2026-12-14): in `traffic.long-test.ts`, as 20 s of the whole sim is past the unit tier's budget.
 9. **Bus.** A bus passing a bus stop on its lane stops within 2 m of it, waits 15–20 s and moves
-   on; a car behind it queues (`traffic.test.ts`, staged).
+   on; a car behind it queues (`traffic.test.ts`, staged). Amended in slice 6 (2026-12-15): in
+   `traffic.long-test.ts`, as the tractor's check 8, the queued Panda neither honking nor backing
+   away; `bus-stops.map-test.ts` checks the snap over the whole map, `bus-stops.test.ts` the same
+   over the lanes round Fosdinovo and how a bus finds its next stop.
 10. **Parked.** `parked.test.ts`: over Lunigiana's spots for seed 1, the new cars and the vans show
     within 3 points of the parked shares, no van on a countryside spot, no bus or tractor anywhere.
     Amended in slice 4 (2026-12-13): a van parks only on a town's or a village's spot where it

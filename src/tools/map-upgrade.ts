@@ -1,9 +1,9 @@
 // Reads a build of the format version before today's as one of today's, so `pnpm map-diff`
 // compares the build before a format change with one after it (docs/standards/map.md). It reads
-// version 12, whose files are today's but for the tractor's lane class (`LANE_CLASSES` in
-// src/sim/vehicles.ts): its global file's line names no tractor lanes, so it decodes in today's layout
-// with the tractor's class absent, which `pnpm map-diff` counts as lanes added. The next format change
-// replaces it with a reader of version 13. It is the one place outside
+// version 13, whose files are today's but for the bus: its global file's line names no bus lanes
+// (`LANE_CLASSES` in src/sim/vehicles.ts) and has no `busStops`, so it decodes in today's layout with
+// the bus's class absent and no stops, which `pnpm map-diff` counts as lanes and stops added. The
+// next format change replaces it with a reader of version 14. It is the one place outside
 // src/sim/map/format/ that knows a format other than today's: it lives for one version, and the
 // codec's own decoder checks what it reads.
 import { decodeMap } from "../sim/map/format/global-file.ts"
@@ -12,7 +12,7 @@ import { decodeTile, type TileData } from "../sim/map/format/tile-file.ts"
 import type { MonzoneMap } from "../sim/map/index.ts"
 
 /** The version before today's, which `decodeUpgraded` reads too. */
-const BEFORE = 12
+const BEFORE = 13
 
 /** A file's JSON line, of any version. */
 const rawLine = (file: Uint8Array): unknown =>
@@ -20,8 +20,8 @@ const rawLine = (file: Uint8Array): unknown =>
 
 /**
  * The global map of a global file of today's version or the one before, and the decoder of that
- * build's tiles: a version-12 file decodes as today's, its global map without the tractor's lanes
- * (its `lanes.slots` has no `tractor`).
+ * build's tiles: a version-13 file decodes as today's, its global map without the bus's lanes (its
+ * `lanes.slots` has no `bus`) and with no bus stops.
  */
 export const decodeUpgraded = (
   file: Uint8Array,
@@ -29,7 +29,7 @@ export const decodeUpgraded = (
   if ((rawLine(file) as { readonly version?: unknown }).version !== BEFORE)
     return { global: decodeMap(file), decodeTile }
   return {
-    global: decodeMap(relined(file, { version: MAP_VERSION })),
+    global: decodeMap(relined(file, { version: MAP_VERSION, busStops: [] })),
     decodeTile: (tile) => decodeTile(relined(tile, { version: MAP_VERSION })),
   }
 }

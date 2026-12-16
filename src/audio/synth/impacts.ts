@@ -9,6 +9,8 @@
  * - `door`: per model open (two latch clicks, the seal) and close (thump, latch, panel ring).
  * - `ignition`: the starter whirring with a dip at every compression, then the engine catching:
  *   the real engine synth flaring and settling, fading as the running engine voice takes over.
+ * - `airBrake`: a bus's brakes venting as it stands: the valve's thump, then a hiss of air dying in
+ *   under a second.
  *
  * @module audio/synth/impacts
  */
@@ -184,6 +186,8 @@ const DOORS = {
   van: { thump: 75, rings: [[360, 0.05]], rattle: 0.2 },
   // A cab door that is a pane of glass in a steel frame: a light thump, a bright ring, the glass rattling in its rubber.
   tractor: { thump: 95, rings: [[620, 0.06]], rattle: 0.35 },
+  // The driver's door in a bus's big side, a light panel on a stiff cage: a low thump, a short ring, its glass rattling.
+  bus: { thump: 80, rings: [[350, 0.04]], rattle: 0.25 },
   // Heavy and damped.
   carabinieri: { thump: 70, rings: [], rattle: 0 },
 } as const satisfies Record<VehicleModel, DoorSpec>
@@ -281,6 +285,8 @@ export const CRANK = {
   van: { seconds: 1.1, rpm: 190 },
   // A tractor's 3.2 l diesel, cold in a shed: slower and longer still, short of the truck's.
   tractor: { seconds: 1.3, rpm: 180 },
+  // The bus's 6.7 l six: as slow as the tractor's, a little longer.
+  bus: { seconds: 1.4, rpm: 180 },
   carabinieri: { seconds: 0.6, rpm: 260 },
 } as const satisfies Record<VehicleModel, { readonly seconds: number; readonly rpm: number }>
 
@@ -361,5 +367,40 @@ export const ignition: Shot<Extract<OneShot, { readonly kind: "ignition" }>> = {
   play: (io, sound, when) => {
     const buffer = ignitions.get(io.ctx)?.get(sound.model)
     return buffer ? playBuffer(io, buffer, when) : when
+  },
+}
+
+/** The relay valve's dull thump, then the air rushing out of it, brightest at the start (a hiss peaking near 4 kHz), dying away. */
+const renderAirBrake = (rate: number, kit: Kit) =>
+  bake(rate, 1.2, (ctx) => {
+    const out = ctx.destination
+    strike(ctx, filtered(ctx, kit.brown, { type: "lowpass", frequency: 220 }), out, 0, 0.35, 0.03)
+    const hiss = filtered(ctx, kit.white, { type: "highpass", frequency: 1200 })
+      .connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 8000 }))
+      .connect(
+        new BiquadFilterNode(ctx, {
+          type: "peaking",
+          frequency: 4000 * jitter(0.15),
+          Q: 1,
+          gain: 6,
+        }),
+      )
+    strike(ctx, hiss, out, 0.012, 1, 0.22 * jitter(0.2))
+  })
+
+const airBrakes = perContext((ctx, kit) =>
+  Promise.all(
+    Array.from({ length: VARIANTS }, () =>
+      renderAirBrake(ctx.sampleRate, kit).then(peaking(ctx, 0.5)),
+    ),
+  ),
+)
+
+/** A bus's brakes venting as it stands at a stop. */
+export const airBrake: Shot<Extract<OneShot, { readonly kind: "airBrake" }>> = {
+  prepare: airBrakes.prepare,
+  play: (io, _sound, when) => {
+    const set = airBrakes.get(io.ctx)
+    return set ? playBuffer(io, pick(set), when, jitter(0.05)) : when
   },
 }

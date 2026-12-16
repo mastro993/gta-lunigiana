@@ -50,7 +50,7 @@ const STRAIGHT: Step | undefined = near
   .map((edge) => ({ edge, forward: true }))
   .find((step) => allowsClass(step.edge, "van") && straightRun(step, 80) >= 80)
 
-test("every car, the van and the tractor: the player gets in at its door, drives it 50 m down a straight road, stops and gets out", () => {
+test("every car, the van, the tractor and the bus: the player gets in at its door, drives it 50 m down a straight road, stops and gets out", () => {
   assert.ok(STRAIGHT !== undefined, "a road running straight on for 80 m within 1.5 km of Monzone")
   const lane = laneOf(STRAIGHT.edge, STRAIGHT.forward)
   const AT = {
@@ -58,7 +58,7 @@ test("every car, the van and the tractor: the player gets in at its door, drives
     angle: Ops.atan2(lane.dy, lane.dx),
   }
   for (const model of VEHICLE_MODELS.filter((m) =>
-    ["car", "van", "tractor"].includes(VEHICLES[m].kind),
+    ["car", "van", "tractor", "bus"].includes(VEHICLES[m].kind),
   )) {
     const keys = liveKeys()
     const game = start([], [door(AT), { cars: [parkedCar(model, 0xb8312b, AT)] }], {

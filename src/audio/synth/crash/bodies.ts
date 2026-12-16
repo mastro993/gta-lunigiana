@@ -148,6 +148,21 @@ export const BODIES = {
     airbag: true,
     rattle: 1.8,
   },
+  // A steel cage under thin aluminium panels and a moulded front, wide panes all round: deep and hollow, the glass the high crash's,
+  // the seats and the panels' trim rattling.
+  bus: {
+    stiffness: 2.2,
+    colour: [2, 2, 1, 0, 0, -1, -1, -1, -2, -2],
+    field: [0.02, 0.04],
+    partials: { count: [1, 2], hz: [600, 2200], t60: [0.4, 1] },
+    panels: [200, 2000],
+    panelEta: 0.006,
+    bumper: "plastic",
+    clang: 0,
+    sill: 1.4,
+    airbag: false,
+    rattle: 2.2,
+  },
   // A cast-iron engine and axles for a frame under a thin bonnet and wings, a glass cab: stiff and deep, the iron ringing, the
   // steel front weight clanging, the cab's glass the high crash's.
   tractor: {

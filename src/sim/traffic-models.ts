@@ -1,6 +1,6 @@
 /**
  * The models the realistic-traffic spec (docs/specs/realistic-traffic.md) added to traffic, the four
- * civilian cars, the van and the tractor (all but the tractor park too), as `VEHICLES` (src/sim/vehicles.ts) holds them:
+ * civilian cars, the van, the tractor and the bus (all but the tractor and the bus park too), as `VEHICLES` (src/sim/vehicles.ts) holds them:
  * what each field means is `VehicleSpec`'s there.
  *
  * The civilian cars of the realistic-traffic spec take their makers' data sheets (size, mass with a
@@ -39,6 +39,17 @@
  * tracks, its turning circle, the share on its front axle, its centre of mass, its frontal area
  * and its lug tyres' grip on asphalt are estimates. Its physics turn both axles' wheels at the
  * rear's radius, the driven one; the front's smaller wheels are drawn, not simulated.
+ *
+ * The bus is an Iveco Crossway Line 10.8 m with the Tector 7 and the ZF EcoLife six-speed
+ * automatic, the intercity bus Lunigiana's rural lines run (Iveco's sheets: 10,757 × 2,550 mm,
+ * 3,460 mm high with its air conditioning, a 5,300 mm wheelbase, the FPT Tector 7's 6.7 l, 235 kW
+ * at 2,500 rpm and 1,100 N·m from 1,250 rpm, a 5.29 axle, 275/70 R22.5 tyres; the EcoLife 2's
+ * published ratios; the 100 km/h limiter EU law fits a bus, Directive 92/6/EEC as amended by
+ * 2002/85/EC). No magazine measured its 0–50 km/h or its stop, and no sheet gives its kerb mass or
+ * its turning circle: its 11 t with a driver, the truck's 6.5 m/s² of its disc brakes with EBS, a
+ * 16 m turning circle (the Crossway LE's 14.6 m kerb to kerb at a 4,825 mm wheelbase, scaled to
+ * 5,300), its share on the front axle, its centre of mass, its frontal area and its air
+ * suspension's are estimates.
  *
  * @module traffic-models
  */
@@ -339,5 +350,54 @@ export const TRAFFIC_MODELS = {
     intake: 1.6,
     // Its springs are its tyres, and its front axle swings on a pin: no roll stiffness there.
     ride: { hz: 2.5, damping: 0.2, antiRoll: [0, 0.8] },
+  },
+  bus: {
+    label: "Iveco Crossway",
+    kind: "bus",
+    laneClass: "bus",
+    length: 10.76,
+    width: 2.55,
+    height: 3.46,
+    clearance: 0.28,
+    mass: 11000,
+    cg: 1.25,
+    // The engine over the driven rear axle, 40 % on the front; the rear's twin tyres as one wheel at their middle.
+    wheels: [
+      wheel(3.18, 1.05, true, false),
+      wheel(3.18, -1.05, true, false),
+      wheel(-2.12, 0.92, false, true),
+      wheel(-2.12, -0.92, false, true),
+    ],
+    wheelRadius: 0.478,
+    tyreWidth: 0.275, // 275/70 R22.5
+    tyres: { grip: 0.8, slip: 0.12 },
+    turnRadius: 4.3,
+    brakes: { decel: 6.5, front: 0.4, abs: true },
+    traction: true,
+    engine: {
+      fuel: "diesel",
+      strokes: 4,
+      cylinders: 6,
+      displacement: 6728,
+      aspiration: "turbo",
+      torque: 1100,
+      torqueRpm: 1250,
+      power: 235,
+      powerRpm: 2500,
+      idle: 600,
+      redline: 2600,
+    },
+    gearbox: {
+      ratios: [3.364, 1.909, 1.421, 1, 0.72, 0.59],
+      reverse: 3.77,
+      final: 5.29,
+      shift: 0.3,
+      launch: 1300,
+    },
+    drag: 5,
+    limiter: 100 / 3.6,
+    intake: 2.6,
+    // Air springs: soft, and stiff against roll.
+    ride: { hz: 1.2, damping: 0.3, antiRoll: [0.7, 0.7] },
   },
 } as const
