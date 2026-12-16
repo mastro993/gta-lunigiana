@@ -662,7 +662,10 @@ the lane helpers in `src/sim/route.ts`.
   headed one way) joins nothing: counted as a link, it kept pieces that traffic could not reach, two
   lanes in Turano for the Panda (each a tree of dead ends whose last edge was flagged one way) and
   49 edges by Vinca for the Carabinieri. Trucks and buses keep to the main roads (motorway to
-  tertiary) and unclassified roads and to the loops of that network, because they cannot turn round. Apes keep off
+  tertiary) and unclassified roads and to the loops of that network, because they cannot turn round.
+  Their outer wheels run in the road's outer metre, where the terrain can rise into the carriageway
+  (issue #211). Where it rises some half a metre into the lane, a truck or a bus can stick against
+  it and rock to and fro while the cars behind it queue (a known limit). Apes keep off
   motor roads (`isMotorRoad`: motorways, trunk roads and their slip roads), which the Codice della
   Strada (art. 175) closes to mopeds such as the Ape 50.
 - **Steering.** The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.
