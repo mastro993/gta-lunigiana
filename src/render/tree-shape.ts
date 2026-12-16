@@ -15,11 +15,11 @@ import { REGIME_SPECS } from "../sim/sky/regimes.ts"
 import { TOWARD } from "../sim/sky/weather.ts"
 
 /** The slope (rise over run of a tree's `SLOPE` square) from which a tree leans downhill, and at which it leans all `LEAN` (design values). */
-export const STEEP = { from: 0.3, full: 1 } as const
+const STEEP = { from: 0.3, full: 1 } as const
 /** The height, m a.s.l., from which crowns flatten toward the treeline, and at which they are flattest: past the top of the beech's belt (design values). */
-export const HIGH = { from: 1450, full: 1650 } as const
+const HIGH = { from: 1450, full: 1650 } as const
 /** How far a crest stands over the ground round it, m (`siteAt`), where its crowns start to flatten and where they are flattest (design values). */
-export const CREST = { from: 2, full: 6 } as const
+const CREST = { from: 2, full: 6 } as const
 /** A flattest crown's height and radius, as shares less and more than a sheltered one's (design values): its tree's height stays. */
 export const FLATTEN = { tall: 0.35, wide: 0.25 } as const
 /** Where an exposed crown leans, rad counter-clockwise from east: downwind of the windy regime's cold northerly, the tramontana (sim/sky/weather). */
