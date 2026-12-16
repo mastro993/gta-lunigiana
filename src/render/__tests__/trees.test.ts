@@ -22,7 +22,15 @@ import { SEASON_UNIFORMS, seasonCode, TREE_SEASON_PARS, TREE_SEASON_SHAPE } from
 import { TRUNK_CODE, TRUNK_GLSL } from "../sky/surface.ts"
 import { SKY_UNIFORMS } from "../sky/uniforms.ts"
 import { SNAGS, variantOf } from "../tree-models.ts"
-import { exposureOf, KINDS, siteAt, type TreeKind, type TreeSite } from "../tree-species.ts"
+import { FLATTEN } from "../tree-shape.ts"
+import {
+  cornerHeight,
+  exposureOf,
+  KINDS,
+  siteAt,
+  type TreeKind,
+  type TreeSite,
+} from "../tree-species.ts"
 import { bucketTileTrees, inCrown, treeMeshes } from "../trees.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
@@ -68,12 +76,15 @@ test("trees: each chunk's from the tiles it reads are the whole map's bucket for
   assert.ok(mirrored > 30, `${mirrored} apron chunks hold mirrored trees`)
 })
 
-const siteOf = (kind: TreeKind, wood = true, phase = 0, north = 0): TreeSite => ({
+/** A site with no site shapes: no lean, a sheltered crown. */
+const siteOf = (kind: TreeKind, wood = true, phase = 0, north = 0, snag = false): TreeSite => ({
   kind,
   wood,
-  snag: false,
+  snag,
   phase,
   north,
+  lean: [0, 0],
+  flat: 0,
 })
 
 const modelOf = ({ kind, snag }: TreeSite, seed: number): BufferGeometry =>
@@ -84,27 +95,63 @@ const modelOf = ({ kind, snag }: TreeSite, seed: number): BufferGeometry =>
 /** The model a tree mesh draws: its chunk's geometry holds the model's own buffers. */
 const drawn = (mesh: InstancedMesh) => mesh.geometry.getAttribute("position")
 
+/**
+ * How the first tree `mesh` draws stands: its crown's scale, its axis, and its highest and lowest
+ * points, render y, its trunk cut as TRUNK_GLSL cuts it.
+ */
+const standing = (mesh: InstancedMesh) => {
+  const matrix = new Matrix4(),
+    turn = new Quaternion(),
+    scale = new Vector3(),
+    vertex = new Vector3()
+  mesh.getMatrixAt(0, matrix)
+  matrix.decompose(new Vector3(), turn, scale)
+  const position = mesh.geometry.getAttribute("position"),
+    trunk = (1 - scale.z / scale.x) / TRUNK_CODE
+  let top = -Infinity,
+    bottom = Infinity
+  for (let v = 0; v < position.count; v++) {
+    vertex.fromBufferAttribute(position, v)
+    vertex.y = Math.max(vertex.y, -trunk)
+    vertex.applyMatrix4(matrix)
+    top = Math.max(top, vertex.y)
+    bottom = Math.min(bottom, vertex.y)
+  }
+  return { scale, axis: new Vector3(0, 1, 0).applyQuaternion(turn), top, bottom }
+}
+
 /** 08:00 in Rome on `day` `month` 2027. */
 const on = (month: number, day: number): Season =>
   seasonOn(utcFromRome(daysFromCivil(2027, month, day) * DAY + 8 * 3600))
 
-test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirrored into the apron as the tree", () => {
+test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirrored into the apron as the tree, its leans mirrored", () => {
   const material = new MeshBasicMaterial()
   // The west edge's tile north of its seam, and the chunks holding its trees and their mirrors past the edges (the west
   // one, and the south one too where the seam lies within the apron's reach of the bounds' corner).
   const [key] = tilesOver(WEST_SEAM.x, WEST_SEAM.y + 1, WEST_SEAM.x, WEST_SEAM.y + 1)
-  // Each of the tile's trees where it stands, by its seed (3 × its id): a mirror (its seed + 1) is drawn as that tree.
+  // Each of the tile's trees where it stands, by its seed (3 × its id): a mirror (its seed + 1) is drawn as that tree,
+  // leaning west where it leans east across the west edge, south where it leans north across the south one.
   const { trees: own, ids } = tileTrees(key!)
   const where = new Map(Array.from(ids, (id, k) => [3 * id, k]))
-  let mirrors = 0
+  let mirrors = 0,
+    leaning = 0
   for (const trees of bucketTileTrees(key!).values()) {
     const sites: Array<TreeSite> = []
     for (let n = 0; n < trees.length; n += 4) {
       const seed = trees[n + 3]!,
         tree = seed - (seed % 3),
-        k = where.get(tree)!
+        k = where.get(tree)!,
+        site = siteAt(own[3 * k]!, own[3 * k + 1]!, tree),
+        [east, north] = site.lean
       if (seed % 3 === 1) mirrors++
-      sites.push(siteAt(own[3 * k]!, own[3 * k + 1]!, tree))
+      if (seed % 3 === 1 && east !== 0) leaning++
+      sites.push({
+        ...site,
+        lean: [
+          trees[n] === own[3 * k] ? east : -east,
+          trees[n + 1] === own[3 * k + 1] ? north : -north,
+        ],
+      })
     }
     const made = treeMeshes(trees, material),
       expected = treeMeshes(trees, material, undefined, sites)
@@ -122,6 +169,7 @@ test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirro
     )
   }
   assert.ok(mirrors > 100, `${mirrors} mirrors`)
+  assert.ok(leaning > 50, `${leaning} mirrors lean east or west`)
 })
 
 test("treeMeshes: a tree's variant and variations are drawn from its seed, whichever chunk draws it; a mirror's from its own", () => {
@@ -164,7 +212,7 @@ test("treeMeshes: each tree carries its phase through the year in its instance c
     sites.push(
       n < 1380
         ? siteOf(kinds[n % kinds.length]!, true, 100 + n, faceOf(n))
-        : { kind: "broadleaf", wood: true, snag: true, phase: 100 + n, north: faceOf(n) },
+        : siteOf("broadleaf", true, 100 + n, faceOf(n), true),
     )
   }
   const counts = { marcescent: 0, chestnut: 0 },
@@ -250,10 +298,7 @@ test("treeMeshes: a tree stands its height, its crown the canopy's width at its 
   const x = trees[0]!,
     y = trees[1]!,
     ground = terrainY(x, y),
-    material = new MeshBasicMaterial(),
-    matrix = new Matrix4(),
-    vertex = new Vector3(),
-    [at, turn, scale] = [new Vector3(), new Quaternion(), new Vector3()]
+    material = new MeshBasicMaterial()
   const tilt = (Math.sin((4 * Math.PI) / 180) * 1.0001) ** 2
   let leaned = 0
   for (const kind of KINDS)
@@ -272,36 +317,22 @@ test("treeMeshes: a tree stands its height, its crown the canopy's width at its 
             undefined,
             [siteOf(kind, wood)],
           )
-          mesh!.getMatrixAt(0, matrix)
-          matrix.decompose(at, turn, scale)
+          const { scale, axis, top, bottom } = standing(mesh!)
           const what = `${kind} ${height} m tall, its crown ${crown} m, seed ${seed}`
           const { aspect } = variantOf(kind, hash01(seed, 7)),
             tall = Math.min(0.8 * height, Math.max((wood ? 0.35 : 0.5) * height, aspect * crown))
-          // The z axis falls short of the x by TRUNK_CODE a crown height of trunk: 0.25% at most.
+          // The z axis falls short of the x by TRUNK_CODE a crown height of trunk: 0.4% at most.
           assert.ok(
-            Math.abs(scale.x - crown) < 1e-3 && scale.z <= scale.x && scale.z > 0.997 * crown,
+            Math.abs(scale.x - crown) < 1e-3 && scale.z <= scale.x && scale.z >= 0.996 * crown,
             what,
           )
           assert.ok(
             Math.abs(scale.y - tall) < 1e-3,
             `${what}: crown ${scale.y} m tall, not ${tall}`,
           )
-          const axis = new Vector3(0, 1, 0).applyQuaternion(turn)
           assert.ok(axis.x ** 2 + axis.z ** 2 <= tilt, what)
           if (axis.x ** 2 + axis.z ** 2 > tilt / 2) leaned++
-          // A lean tips a crown's shoulder up or down a little. The trunk is cut as TRUNK_GLSL cuts it.
-          const position = mesh!.geometry.getAttribute("position"),
-            trunk = (1 - scale.z / scale.x) / TRUNK_CODE
-          let top = -Infinity,
-            bottom = Infinity
-          for (let v = 0; v < position.count; v++) {
-            vertex.fromBufferAttribute(position, v)
-            vertex.y = Math.max(vertex.y, -trunk)
-            vertex.applyMatrix4(matrix)
-            top = Math.max(top, vertex.y)
-            bottom = Math.min(bottom, vertex.y)
-          }
-          // The tree is lowered by what its leaning shoulder could rise: nothing stands over its height, and
+          // A lean tips a crown's shoulder up or down a little. The tree is lowered by what its leaning shoulder could rise: nothing stands over its height, and
           // its top (a little off the axis) falls short by twice the crown's radius times the lean's sine at most.
           const lean = crown * Math.sin((4 * Math.PI) / 180)
           assert.ok(top - ground <= height + 1e-3, `${what}: top ${top - ground}`)
@@ -315,6 +346,70 @@ test("treeMeshes: a tree stands its height, its crown the canopy's width at its 
           )
         }
   assert.ok(leaned > 300, `${leaned} of 1,600 lean more than about 2.8°`)
+})
+
+test("treeMeshes: a crown its site flattens (on a crest, by the treeline) stands lower and wider by FLATTEN, its tree's height kept and its trunk reaching its base", () => {
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees } = tileTrees(key!)
+  const x = trees[0]!,
+    y = trees[1]!,
+    ground = terrainY(x, y),
+    material = new MeshBasicMaterial(),
+    sine = Math.sin((4 * Math.PI) / 180)
+  for (const kind of KINDS)
+    for (const wood of [true, false])
+      for (const [height, crown] of [
+        [3, 1.5],
+        [12, 3.5],
+        [31.5, 8],
+      ] as const)
+        for (let seed = 0; seed < 30; seed += 3) {
+          const tree = Float64Array.of(x, y, treeSize({ height, crown }), seed),
+            [sheltered] = treeMeshes(tree, material, undefined, [siteOf(kind, wood)]),
+            { scale: was } = standing(sheltered!)
+          for (const flat of [0.5, 1]) {
+            const [mesh] = treeMeshes(tree, material, undefined, [{ ...siteOf(kind, wood), flat }]),
+              { scale, top, bottom } = standing(mesh!),
+              what = `${kind} ${height} m tall, its crown ${crown} m, seed ${seed}, flat ${flat}`
+            assert.ok(Math.abs(scale.x - was.x * (1 + FLATTEN.wide * flat)) < 1e-3, what)
+            assert.ok(Math.abs(scale.y - was.y * (1 - FLATTEN.tall * flat)) < 1e-3, what)
+            // Its top as a sheltered crown's: its height at most, short of it by what its wider
+            // crown's shoulder rises as it leans.
+            assert.ok(top - ground <= height + 1e-3, `${what}: top ${top - ground}`)
+            assert.ok(
+              top - ground >= height - 2 * scale.x * sine - 1e-3,
+              `${what}: top ${top - ground}`,
+            )
+            // Its trunk down to its base, SINK (0.2 m) under the ground, at least.
+            assert.ok(bottom <= ground - 0.2, `${what}: trunk down to ${bottom - ground}`)
+          }
+        }
+})
+
+test("treeMeshes: a tree leans its site's way and its seed's together, never past 4°: all 4° and within 30° of its site's way where its site leans twice that", () => {
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees } = tileTrees(key!)
+  const material = new MeshBasicMaterial(),
+    sine = Math.sin((4 * Math.PI) / 180)
+  for (const lean of [
+    [2, 0],
+    [0, 2],
+    [-1.5, -1.5],
+    [0.3, -0.2],
+  ] as const)
+    for (let seed = 0; seed < 300; seed += 3) {
+      const tree = Float64Array.of(trees[0]!, trees[1]!, SIZE, seed),
+        [mesh] = treeMeshes(tree, material, undefined, [{ ...siteOf("broadleaf"), lean }]),
+        { axis } = standing(mesh!),
+        // East and north are render x and −z.
+        tipped = Math.hypot(axis.x, axis.z),
+        what = `lean ${lean}, seed ${seed}: ${tipped}`
+      assert.ok(tipped <= sine * 1.0001, what)
+      if (Math.hypot(...lean) < 2) continue
+      assert.ok(tipped >= sine * 0.9999, what)
+      const along = (axis.x * lean[0] - axis.z * lean[1]) / (tipped * Math.hypot(...lean))
+      assert.ok(along >= Math.cos(Math.PI / 6) - 1e-9, what)
+    }
 })
 
 test("treeMeshes: a snag stands its height at most", () => {
@@ -336,7 +431,7 @@ test("treeMeshes: a snag stands its height at most", () => {
           Float64Array.of(x, y, treeSize({ height, crown }), seed),
           new MeshBasicMaterial(),
           undefined,
-          [{ kind, wood: true, snag: true, phase: 0, north: 0 }],
+          [siteOf(kind, true, 0, 0, true)],
         )
         mesh!.getMatrixAt(0, matrix)
         const position = mesh!.geometry.getAttribute("position")
@@ -349,44 +444,112 @@ test("treeMeshes: a snag stands its height at most", () => {
       }
 })
 
+/**
+ * The crown of the tree (x, y, size, seed) as a chunk draws it (its site `siteAt`'s, a mirror's
+ * mirrored): each vertex, the middle of each leafy face a centimetre inside it (the instance matrix
+ * rounds to float32), and its top, render y.
+ */
+const drawnCrown = (x: number, y: number, size: number, seed: number) => {
+  const [mesh] = treeMeshes(Float64Array.of(x, y, size, seed), new MeshBasicMaterial()),
+    matrix = new Matrix4()
+  mesh!.getMatrixAt(0, matrix)
+  const position = mesh!.geometry.getAttribute("position"),
+    leaf = mesh!.geometry.getAttribute("leaf"),
+    vertices: Array<Vector3> = [],
+    middles: Array<Vector3> = []
+  for (let v = 0; v < position.count; v += 3) {
+    const [a, b, c] = [v, v + 1, v + 2].map((u) =>
+      new Vector3().fromBufferAttribute(position, u).applyMatrix4(matrix),
+    ) as [Vector3, Vector3, Vector3]
+    vertices.push(a, b, c)
+    if (leaf?.getX(v) !== 1) continue
+    const inward = b.clone().sub(a).cross(c.clone().sub(a)).normalize().multiplyScalar(-0.01)
+    middles.push(a.clone().add(b).add(c).divideScalar(3).add(inward))
+  }
+  return { vertices, middles, top: Math.max(...vertices.map((p) => p.y)) }
+}
+
 test("inCrown: holds every point of each tree's drawn crown, and no point of a snag or over a crown's top", () => {
   const [key] = tilesOver(1, 1, 1, 1)
   const { trees, ids } = tileTrees(key!)
-  const material = new MeshBasicMaterial(),
-    matrix = new Matrix4(),
-    [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
   const seen = { crowns: 0, snags: 0 }
   for (let k = 0; k < ids.length && (seen.crowns < 60 || seen.snags < 20); k++) {
     const x = trees[3 * k]!,
       y = trees[3 * k + 1]!,
       size = trees[3 * k + 2]!,
-      id = ids[k]!,
-      { snag } = siteAt(x, y, 3 * id)
+      seed = 3 * ids[k]!,
+      { snag } = siteAt(x, y, seed)
     if (snag ? seen.snags >= 20 : seen.crowns >= 60) continue
-    const [mesh] = treeMeshes(Float64Array.of(x, y, size, 3 * id), material)
-    mesh!.getMatrixAt(0, matrix)
-    const position = mesh!.geometry.getAttribute("position"),
-      leaf = mesh!.geometry.getAttribute("leaf")
-    let top = -Infinity
-    for (let v = 0; v < position.count; v += 3) {
-      a.fromBufferAttribute(position, v).applyMatrix4(matrix)
-      b.fromBufferAttribute(position, v + 1).applyMatrix4(matrix)
-      c.fromBufferAttribute(position, v + 2).applyMatrix4(matrix)
-      top = Math.max(top, a.y, b.y, c.y)
-      if (snag) {
-        for (const p of [a, b, c]) assert.ok(!inCrown(x, y, size, id, p.x, -p.z, p.y), "a snag's")
-        continue
-      }
-      if (leaf.getX(v) !== 1) continue
-      // The face's middle, a centimetre inside it (the instance matrix rounds to float32).
-      const inward = b.clone().sub(a).cross(c.clone().sub(a)).normalize().multiplyScalar(-0.01)
-      const p = a.clone().add(b).add(c).divideScalar(3).add(inward)
-      assert.ok(inCrown(x, y, size, id, p.x, -p.z, p.y), `tree ${id}: ${p.toArray()}`)
-    }
-    assert.ok(!inCrown(x, y, size, id, x, y, top + 0.1), `tree ${id}: over its top`)
+    const { vertices, middles, top } = drawnCrown(x, y, size, seed)
+    if (snag)
+      for (const p of vertices) assert.ok(!inCrown(x, y, size, seed, p.x, -p.z, p.y), "a snag's")
+    else
+      for (const p of middles)
+        assert.ok(inCrown(x, y, size, seed, p.x, -p.z, p.y), `tree ${seed}: ${p.toArray()}`)
+    assert.ok(!inCrown(x, y, size, seed, x, y, top + 0.1), `tree ${seed}: over its top`)
     seen[snag ? "snags" : "crowns"]++
   }
   assert.deepEqual(seen, { crowns: 60, snags: 20 })
+})
+
+test("inCrown: holds every point of a crown as its site shapes it, flattened on a crest, leaning out of a wood's edge or down a slope; and of a mirror, its leans mirrored", () => {
+  // Kept across the trees, as the sight lines keep them.
+  const sites = new Map<number, TreeSite>()
+  const holds = (x: number, y: number, size: number, seed: number) => {
+    const { middles, top } = drawnCrown(x, y, size, seed)
+    assert.ok(middles.length > 0)
+    for (const p of middles)
+      assert.ok(
+        inCrown(x, y, size, seed, p.x, -p.z, p.y, undefined, sites),
+        `tree ${seed} at (${x}, ${y}): ${p.toArray()}`,
+      )
+    assert.ok(
+      !inCrown(x, y, size, seed, x, y, top + 0.1, undefined, sites),
+      `${seed}: over its top`,
+    )
+  }
+  const want = { flat: 15, edge: 15, steep: 15 },
+    seen = { flat: 0, edge: 0, steep: 0 }
+  const done = () =>
+    Object.entries(want).every(([which, n]) => seen[which as keyof typeof seen] === n)
+  for (const key of tilesOver(-1, -1, 1, 1)) {
+    const { trees, ids } = tileTrees(key)
+    for (let k = 0; k < ids.length && !done(); k++) {
+      const x = trees[3 * k]!,
+        y = trees[3 * k + 1]!,
+        seed = 3 * ids[k]!,
+        site = siteAt(x, y, seed)
+      if (site.snag || site.kind === "olive") continue
+      const inner = siteAt(x, y, seed, cornerHeight, () => Number.NaN),
+        which =
+          site.flat > 0.3
+            ? "flat"
+            : site.lean[0] !== inner.lean[0] || site.lean[1] !== inner.lean[1]
+              ? "edge"
+              : Math.hypot(...site.lean) > 0.5
+                ? "steep"
+                : undefined
+      if (which === undefined || seen[which] >= want[which]) continue
+      holds(x, y, trees[3 * k + 2]!, seed)
+      seen[which]++
+    }
+  }
+  assert.deepEqual(seen, want)
+  // The west edge's leaning trees' mirrors, drawn past it.
+  const [key] = tilesOver(WEST_SEAM.x, WEST_SEAM.y + 1, WEST_SEAM.x, WEST_SEAM.y + 1)
+  const { trees, ids } = tileTrees(key!),
+    { minX } = MAP.bounds
+  let mirrors = 0
+  for (let k = 0; k < ids.length && mirrors < 15; k++) {
+    const x = trees[3 * k]!,
+      y = trees[3 * k + 1]!,
+      seed = 3 * ids[k]!,
+      site = siteAt(x, y, seed)
+    if (x - minX >= REACH || site.snag || site.kind === "olive" || site.lean[0] === 0) continue
+    holds(2 * minX - x, y, trees[3 * k + 2]!, seed + 1)
+    mirrors++
+  }
+  assert.equal(mirrors, 15)
 })
 
 /** The first living tree of the tiles by Monzone that `siteAt` makes `kind`, and whether its dead leaves hold (an oak's, out of leaf). */
@@ -413,7 +576,7 @@ const holdsPoint = (tree: readonly [number, number, number, number], season?: Se
   return Array.from(
     { length: 20 },
     (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size),
-  ).some((h) => inCrown(x, y, size, id, x, y, h, season))
+  ).some((h) => inCrown(x, y, size, 3 * id, x, y, h, season))
 }
 
 test("inCrown: a deciduous tree holds its crown's points in leaf and none out of it; an oak's dead leaves still hold them, but only for the half that keeps them", () => {

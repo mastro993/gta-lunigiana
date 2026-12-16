@@ -172,7 +172,7 @@ float weatherClouds(vec2 p) {
 /**
  * How a tree's instance matrix carries its trunk's length t (crown heights under the crown's base,
  * `DEPTH` in render/tree-models at most) to the shader, which cuts the shared model's trunk there
- * (`TRUNK_GLSL`): its z axis is (1 − TRUNK_CODE · t) times its x axis long, at most 0.25% narrower,
+ * (`TRUNK_GLSL`): its z axis is (1 − TRUNK_CODE · t) times its x axis long, at most 0.4% narrower,
  * which no one sees. A snag's axes are equal, and its model is cut nowhere. Left at `DEPTH`, a tall
  * tree's trunk ran up to 90 m into the ground, and the see-through cut showed it in the hole under
  * a hill as a pole.

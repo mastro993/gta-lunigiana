@@ -1021,6 +1021,21 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
   tints the fresh and summer green and an evergreen's needles; the blossom and the autumn colours
   stand over it.
+- **The site shapes.** A tree's ground and the trees round it shape its crown
+  (`src/render/tree-shape.ts`, read by `siteAt` in `src/render/tree-species.ts`, so a tree looks the
+  same from any tile; a mirror reads its tree's site and leans the mirrored way). On ground steeper
+  than 30% (its 20 m square's rise over run) it leans downhill, the more the steeper, all of its 4°
+  (`LEAN` in `src/render/trees.ts`) from 100% (`STEEP`). Near the treeline, from 1450 m, past the
+  top of the beech's belt, to 1650 m (`HIGH`), and on a crest, its 20 m square's middle standing 2 m
+  to 6 m over the ground round it (`CREST`: the square's four corners over the twelve round them),
+  its crown stands flatter and wider, at the most 35% lower and 25% wider (`FLATTEN`), its tree's
+  height kept, and leans downwind of the tramontana, toward the south-west (`DOWNWIND`), by as much.
+  A wood's living tree whose neighbours within 14 m (`EDGE`) leave open half its round or more
+  stands at the wood's edge and leans all 4° out to the middle of the gap; a snag, a tree out of the
+  woods and one with no neighbour at all do not. The leans add to the seed's (up to 4° its own way)
+  and the total holds within 4°; the sight lines' crowns (`inCrown`) take the same shapes. An olive
+  takes none. On tiles 0_0, by Monzone, and −2_4 70–79% of the trees lean downhill, 19–25% stand
+  flatter (1–5% flattest) and 1.4–2.3% lean out of an edge; no tree there stands over 1450 m.
 - **The wind** bends the crowns, from 2 m/s at the focus (`windAt` there, one wind for every
   tree). Each vertex moves by its height in the crown (the models' `bend` weight: 0 up to the
   crown's base, 1 at its top), so a crown shears and the trunk under it stays: its top 0.03 m for
@@ -1103,6 +1118,7 @@ Where each part of the weather is set:
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUSTS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
 | `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
 | `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its months (`DRY_MONTHS`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
+| `src/render/tree-shape.ts`, `src/render/trees.ts`, `src/render/tree-models.ts` | the site shapes: `STEEP`, `HIGH`, `CREST`, `FLATTEN`, `DOWNWIND`, `EDGE`; the most a tree leans (`LEAN` in `trees.ts`); how far a model's trunk runs under its crown (`DEPTH`) |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 
 ## Tests
@@ -1170,11 +1186,15 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   every height, the fresh green, the autumn colours face by face, the blossom, the oak's dead
   leaves, the tint, the floor, the drought by exposure and the evergreens' bow under heavy snow;
   `surface.test.ts` a crown's snow on a south face and a north one as the ground's),
-  `tree-species.test.ts` (each tree's phase height and face from its 20 m square), the water's
+  `tree-species.test.ts` (each tree's phase height and face from its 20 m square; the site shapes'
+  slope lean, flattening and edge lean), `tree-shape.test.ts` (each wood's tree's edge against a
+  pair-by-pair count, from any box round it, and by the west edge with its mirrors), the water's
   `flow.test.ts` (the drought's threshold on the 30 summers' soil lows), `trees.test.ts` (each
   tree's phase, face and exposure, its shadow dropping its leaves and bowing with it, the crowns a
-  sight line meets by the season), the sky host's `host.test.ts` (the woods' dryness from DrawSky
-  to the trees on its draw), `sightline.test.ts` (the cut through a
+  sight line meets by the season, a flattened crown lower and wider with its height kept, the leans
+  held within 4°, `inCrown` holding the shaped crowns and their mirrors), `chunk-tiles.test.ts` (a
+  chunk reading the tiles of the trees round its trees), the sky host's `host.test.ts` (the woods'
+  dryness from DrawSky to the trees on its draw), `sightline.test.ts` (the cut through a
   chestnut in July and in January from the sky host's day), `world.test.ts` (the clock moved across
   the seasons, no chunk built again), the audio's
   `director/__tests__/weather.test.ts` (the wind's height law above the sea, whatever the map's
@@ -1252,6 +1272,14 @@ What the model leaves out, or matches only roughly:
   (`inCrown`) keep each crown's rest pose: in a storm a broadleaf's drawn top swings up to 1.2 m
   off them at a gust's peak, an evergreen's 0.6 m, and a bare tree's branches, which hide nothing,
   1.8 m.
+- **The site shapes**: a crown flattens and widens with its tree's height kept, on the flat canopy
+  too, where the heights are not the real ones and a crest's or the treeline's tree could stand
+  lower. The crest is read over the 4 × 4 corners round the tree's 20 m square, held inside its
+  tile, so by a tile's rim it is read up to 20 m inward. The edge looks 14 m round, not the
+  spec's 8 m: the lattice's jitter left a gap round half the trees well inside the woods at 8 m
+  (0.1% at 14 m), so a clearing or a road through the woods narrower than that makes no edge, and a
+  short row or a lone pair leans out as an edge does. The downwind lean is the tramontana's
+  whatever today's wind, and an olive takes no site shape.
 - **The drought** reads one soil store for the whole map, the catchments' at their mean height
   (667 m), so a wet valley floor and a dry ridge brown alike over their exposure; its threshold is
   the 30-year run's, so a year's drought comes from its own weather. The colour and the exposure are

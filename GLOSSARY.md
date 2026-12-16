@@ -171,8 +171,16 @@ A tree's height over the ground and its crown's radius, which the canopy gives, 
 _Avoid_: Scale (the random 0.8–1.3 it replaced)
 
 **Tree site**:
-What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, its phase height and its ground face.
+What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, its phase height, its ground face and its site shapes.
 _Avoid_: Tree kind (one part of it)
+
+**Site shape**:
+How a tree's ground and the trees round it shape its crown (`src/render/tree-shape.ts`, held in its tree site as a lean and a flatness): a lean downhill on a slope steeper than 30%; near the treeline or on a crest a crown flatter and wider, its tree's height kept, leaning downwind; at a wood edge a lean out to the open. Its leans add to the seed's, within 4°; a mirror's are its tree's, mirrored. An olive takes none.
+_Avoid_: Site (the whole tree site), wind lean (the shader's bend, `LEAN` in `surface.ts`), tilt
+
+**Wood edge**:
+Where a wood's living tree stands open: its neighbours within `EDGE` (14 m) leave a gap of half its round or more, and it leans all 4° toward that gap's middle (`edgeOf` in `src/render/tree-shape.ts`). A snag, a tree out of the woods and one with no neighbour at all have none.
+_Avoid_: Forest edge, treeline (the height where the woods give out), clearing
 
 **Riparian kind**:
 A poplar or a willow: the kinds a tree of a broadleaf or mixed wood, or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.

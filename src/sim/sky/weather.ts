@@ -31,7 +31,7 @@ import { calmPlan, dayWarmth, planFor, rainingAt, regimeAt } from "./plan.ts"
 import { isRegime, RAINS_FROM, type Regime, REGIME_SPECS } from "./regimes.ts"
 
 /** Where the synoptic flows blow toward, rad: a south-westerly off the sea toward the north-east, a cold northerly or north-easterly toward the south-west. */
-const TOWARD = { northeast: Math.PI / 4, southwest: (-3 * Math.PI) / 4 } as const
+export const TOWARD = { northeast: Math.PI / 4, southwest: (-3 * Math.PI) / 4 } as const
 
 /** The sun's elevation above which the breeze blows up the map's slope (down it below), degrees. */
 const BREEZE_TURNS = 0

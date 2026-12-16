@@ -63,10 +63,12 @@ export interface Variant {
 
 /**
  * How far the trunk runs under the crown's base, in crown heights: past the ground under any tree
- * 1.2 m tall or more whose crown takes 35% of its height or more (`CROWN_SHARE` in render/trees).
- * Each tree's instance cuts it shorter, to its own length (`TRUNK_CODE` in render/sky/surface).
+ * 1.5 m tall or more whose crown takes 35% of its height or more (`CROWN_SHARE` in render/trees),
+ * flattened to 65% of that on a crest or near the treeline (`FLATTEN` in render/tree-shape). Each
+ * tree's instance cuts it shorter, to its own length (`TRUNK_CODE` in render/sky/surface), the cut
+ * raising its foot's ring: the trunk drawn is the same whatever this is.
  */
-export const DEPTH = 2.5
+export const DEPTH = 4
 /** Where the trunk ends inside the crown, unit crown space. */
 const TRUNK_TOP = 0.3
 /**

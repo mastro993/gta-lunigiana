@@ -6,8 +6,10 @@ import { type Area, isWood, OLIVE_TREES, TILE, type Water } from "../../sim/map/
 import { type Place, placeAt, type Region, tilesOver, tileTrees } from "../../sim/map/tiles.ts"
 import { ASPECT } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
+import { DOWNWIND } from "../tree-shape.ts"
 import {
   bankIndex,
+  cornerHeight,
   onBank,
   RIPARIAN,
   riparianOf,
@@ -15,6 +17,9 @@ import {
   speciesAt,
   type TreeKind,
 } from "../tree-species.ts"
+
+/** No wood's edge anywhere (`siteAt`'s `edge`). */
+const NO_EDGE = () => Number.NaN
 
 const N = 2000
 const shareOf = (kind: TreeKind, cover: Cover, z: number, northness: number): number => {
@@ -191,7 +196,8 @@ test("siteAt: by Monzone a tree is a poplar or a willow only on a bank, as a bru
         y = trees[3 * k + 1]!
       const near = bankDistance(x, y, placeAt(x, y)) <= RIPARIAN.reach
       assert.equal(onBank(x, y), near, `${x}, ${y}`)
-      const { kind } = siteAt(x, y, 3 * ids[k]!)
+      // The trees round it lean it, and leave its kind be.
+      const { kind } = siteAt(x, y, 3 * ids[k]!, cornerHeight, NO_EDGE)
       if (kind === "poplar" || kind === "willow") {
         assert.ok(near, `a ${kind} at ${x}, ${y}`)
         riparian++
@@ -297,6 +303,8 @@ test("siteAt: a tree of the olive groves' lattice is an olive wherever it stands
       snag: false,
       phase: 0,
       north: 0,
+      lean: [0, 0],
+      flat: 0,
     })
   const find = (wood: boolean) => {
     let k = 0
@@ -308,4 +316,99 @@ test("siteAt: a tree of the olive groves' lattice is an olive wherever it stands
   const share = snags(find(true)) / 5000
   assert.ok(Math.abs(share - 0.072) < 0.01, `${share}`)
   assert.equal(snags(find(false)), 0)
+})
+
+/** A wood's tree by Monzone whose window of 3 × 3 squares lies round its own square (none on its tile's edge), and that square's corner (a, b). */
+const woodSpot = () => {
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees } = tileTrees(key!)
+  for (let k = 0; ; k++) {
+    const x = trees[3 * k]!,
+      y = trees[3 * k + 1]!,
+      a = Math.floor((x - TILE * Math.floor(x / TILE)) / 20),
+      b = Math.floor((y - TILE * Math.floor(y / TILE)) / 20)
+    if (isWood(coverAt(x, y)) && a > 0 && a < 98 && b > 0 && b < 98) return { x, y, a, b }
+  }
+}
+const closeTo = (
+  actual: readonly [number, number],
+  expected: readonly [number, number],
+  what: string,
+) =>
+  assert.ok(
+    Math.abs(actual[0] - expected[0]) < 1e-9 && Math.abs(actual[1] - expected[1]) < 1e-9,
+    `${what}: ${actual} not ${expected}`,
+  )
+
+test("siteAt: on ground steeper than 30% a tree leans downhill, the more the steeper, all the way from 100%; on gentler ground not at all", () => {
+  const { x, y, a, b } = woodSpot()
+  for (const [slope, share] of [
+    [0, 0],
+    [0.2, 0],
+    [0.3, 0],
+    [0.65, 0.5],
+    [1, 1],
+    [1.5, 1],
+  ] as const) {
+    // Ground falling `slope` m a metre to the north, then to the east, 800 m a.s.l. at the tree's square.
+    const north = siteAt(x, y, 3, (_i, _j, _a, v) => 800 - 20 * slope * (v - b), NO_EDGE),
+      east = siteAt(x, y, 3, (_i, _j, u) => 800 - 20 * slope * (u - a), NO_EDGE)
+    closeTo(north.lean, [0, share], `falling north ${slope}`)
+    closeTo(east.lean, [share, 0], `falling east ${slope}`)
+    assert.equal(north.flat, 0, "a plane has no crest")
+  }
+})
+
+test("siteAt: a crown flattens from 1,450 m to the full at 1,650 m and on a crest from 2 m to 6 m over the ground round it, whichever more, leaning downwind as far", () => {
+  const { x, y, a, b } = woodSpot()
+  const downwind = (flat: number) => [flat * Math.cos(DOWNWIND), flat * Math.sin(DOWNWIND)] as const
+  for (const [z, flat] of [
+    [800, 0],
+    [1450, 0],
+    [1550, 0.5],
+    [1650, 1],
+    [2000, 1],
+  ] as const) {
+    const site = siteAt(x, y, 3, () => z, NO_EDGE)
+    assert.ok(Math.abs(site.flat - flat) < 1e-9, `${z} m: ${site.flat}`)
+    closeTo(site.lean, downwind(flat), `${z} m`)
+  }
+  // A dome on the middle of the tree's square, whose window's middle corners stand `crest` m over the
+  // mean of its rim's: the rim's squared distances (in squares) average 19/6, the middle's 1/2.
+  const dome =
+    (crest: number, top = 800) =>
+    (_i: number, _j: number, u: number, v: number) =>
+      top - ((3 * crest) / 8) * ((u - a - 0.5) ** 2 + (v - b - 0.5) ** 2)
+  for (const [crest, flat] of [
+    [1, 0],
+    [2, 0],
+    [4, 0.5],
+    [6, 1],
+    [9, 1],
+  ] as const) {
+    const site = siteAt(x, y, 3, dome(crest), NO_EDGE)
+    assert.ok(Math.abs(site.flat - flat) < 1e-9, `a ${crest} m crest: ${site.flat}`)
+    closeTo(site.lean, downwind(flat), `a ${crest} m crest`)
+  }
+  assert.ok(
+    siteAt(x, y, 3, dome(4, 1645), NO_EDGE).flat > 0.9,
+    "the treeline's more than the crest's",
+  )
+})
+
+test("siteAt: a wood's living tree with open ground on half its round or more leans out to it as far as it leans at most; a snag or a tree out of the woods does not", () => {
+  const { x, y } = woodSpot()
+  const north = () => Math.PI / 2
+  const sites = Array.from({ length: 400 }, (_, n) => siteAt(x, y, 3 * n, () => 800, north))
+  for (const site of sites) closeTo(site.lean, site.snag ? [0, 0] : [0, 1], `snag ${site.snag}`)
+  assert.ok(sites.some((site) => site.snag) && sites.some((site) => !site.snag))
+  const [key] = tilesOver(1, 1, 1, 1)
+  const { trees } = tileTrees(key!)
+  let k = 0
+  while (isWood(coverAt(trees[3 * k]!, trees[3 * k + 1]!))) k++
+  closeTo(
+    siteAt(trees[3 * k]!, trees[3 * k + 1]!, 3, () => 800, north).lean,
+    [0, 0],
+    "out of the woods",
+  )
 })

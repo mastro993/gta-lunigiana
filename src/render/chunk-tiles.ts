@@ -3,7 +3,8 @@
  * boxes for the first level of the streaming plan. A chunk's terrain reads the tiles under its
  * square (an apron chunk's, the edge tiles it clamps to), which also hold every road, river and
  * building it draws (render/pieces); its base is those and, for an apron chunk, the tiles under its
- * square's mirror image across the map edge, where its mirrored trees stand. Its build reads the
+ * square's mirror image across the map edge, where its mirrored trees stand, and those holding the
+ * trees round its trees (render/tree-shape's `standReads`). Its build reads the
  * tiles under its needs box: the base's box and where its pieces draw (`Piece.reads`, or the
  * segments it draws and their neighbours) `REACH` m round, known once its base is in (`needs`).
  * A pure function of the map and the pieces.
@@ -16,6 +17,7 @@ import { tileKey } from "../sim/map/kinds.ts"
 import { slotsOver, tileSlot } from "../sim/map/tiles.ts"
 import { boundBox, CHUNKS, chunkRect } from "./chunks.ts"
 import { boxOver, type Piece } from "./geometry.ts"
+import { standReads } from "./tree-shape.ts"
 
 /**
  * How far round a piece's segments (or its `reads` box) its draw reads the ground, m: a mitred
@@ -58,16 +60,18 @@ export interface ChunkTiles {
 /**
  * The map box chunk `key` reads the ground and the trees in, besides its pieces: its square, and
  * where it lies past a map edge, the square mirrored across that edge too (the trees mirrored into
- * the apron stand in the tiles there).
+ * the apron stand in the tiles there), widened to the trees round its trees (`standReads`).
  */
 const squareReads = (key: number): [number, number, number, number] => {
   const { minX, minY, maxX, maxY } = chunkRect(key),
     bounds = MAP.bounds
   return [
-    maxX > bounds.maxX ? Math.min(minX, 2 * bounds.maxX - maxX) : minX,
-    maxY > bounds.maxY ? Math.min(minY, 2 * bounds.maxY - maxY) : minY,
-    minX < bounds.minX ? Math.max(maxX, 2 * bounds.minX - minX) : maxX,
-    minY < bounds.minY ? Math.max(maxY, 2 * bounds.minY - minY) : maxY,
+    ...standReads(
+      maxX > bounds.maxX ? Math.min(minX, 2 * bounds.maxX - maxX) : minX,
+      maxY > bounds.maxY ? Math.min(minY, 2 * bounds.maxY - maxY) : minY,
+      minX < bounds.minX ? Math.max(maxX, 2 * bounds.minX - minX) : maxX,
+      minY < bounds.minY ? Math.max(maxY, 2 * bounds.minY - minY) : maxY,
+    ),
   ]
 }
 
