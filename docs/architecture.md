@@ -688,9 +688,7 @@ packed sections after the line (format version 6, [Where state lives](#where-sta
 Sarzana's inputs (issue #20) put the line and the largest tile past their limits again, so format
 version 7 moved the parked spots, the farms, their centres and the lamps into sections after the
 line and each tile's vector coordinates into a section after its own ([map.md](map.md#a-tile)).
-Cesena's 4 tiles are the whole map, all in memory at once, so moving the vectors into them saves
-nothing and copies every feature into each tile it comes within 32 m of (a large area into all
-four).
+Cesena's 255 tiles cover its region and stream around the player, so its vectors are stored with the tiles and loaded only near the player.
 
 What the game builds at load from the whole map grows with every part as well: the road graph and
 the lookups over it, and the static grids over the whole map's box. Each part from Sarzana's on
@@ -3660,7 +3658,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     Aulla's Groppo and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each
     village's or asked-for place's district finding it named at all three sizes, but Monzone, whose
     dot lies in Monzone Alto, one of the start's districts that name no place (the first check finds
-    it named there); `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
+    it named there); `worldmap-cesena.map-test.ts`: the Cesena city appears at 1920 × 1080, 1280 × 720 and
+    844 × 390; `src/audio/__tests__/places.map-test.ts`: the ambience over the whole map and
     its dogs and owls; `src/audio/places/__tests__/track.map-test.ts`: the rails' joints and
     switches along every line, end to end; `water.map-test.ts`: the rivers' sound's reaches, over
     1,500 boxes (half of them within 80 m of a seam), as one 32 m broad phase over every reach of
