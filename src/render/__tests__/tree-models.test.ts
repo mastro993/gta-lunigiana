@@ -79,7 +79,7 @@ test("tree models: a bare tree forks into 3–5 branches at its trunk's top, how
     }
 })
 
-test("tree models: canopy weighs the leaves and the twigs, leaf the leafy crown alone, bend rises from the crown's base to its top", () => {
+test("tree models: canopy weighs the leaves and the twigs, leaf the leafy crown alone, bend rises from the crown's base to its top, and nothing of a snag bends", () => {
   const [bareCrown] = linear(PALETTE.bareCrown)
   for (const kind of KINDS)
     for (const variant of VARIANTS[kind])
@@ -88,9 +88,10 @@ test("tree models: canopy weighs the leaves and the twigs, leaf the leafy crown 
         if (v.leaf === 1) assert.equal(v.canopy, 1, `${kind}: a leaf is canopy`)
         else assert.equal(v.canopy, Math.abs(v.red - bareCrown) < 1e-6 ? 1 : 0, `${kind}: twigs`)
       }
+  // A snag is a dead stem from its foot (y 0) to its broken top (y 1), with no crown to catch the wind.
   for (const snag of Object.values(SNAGS))
     for (const v of verticesOf(snag))
-      assert.deepEqual([v.canopy, v.leaf], [0, 0], "a snag has no crown")
+      assert.deepEqual([v.canopy, v.leaf, v.bend], [0, 0, 0], "a snag has no crown, and stands")
 })
 
 test("tree models: each crown fills its unit crown space, base 0 to top 1, reaching 1 from the trunk's axis at most, its middle within 10% of that off the axis", () => {

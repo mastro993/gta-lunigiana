@@ -8,9 +8,10 @@
  * have no crown. A crown is built in unit crown space: its base at y 0, its top at y 1, reaching 1
  * from the trunk's axis at most. Its trunk runs from `DEPTH` under the crown's base, so one instance
  * matrix sizes the crown and stands it on a trunk of any length, the rest buried in the ground.
- * Three vertex weights, one job each: `canopy` (1 on the leaves and the twigs: what holds snow and
- * sways), `leaf` (1 on the leaves alone: what the season shrinks away and colours) and `bend` (0 up
- * to the crown's base, rising to 1 at its top: what the wind will bend).
+ * Three vertex weights, one job each: `canopy` (1 on the leaves and the twigs: what holds snow),
+ * `leaf` (1 on the leaves alone: what the season shrinks away and colours) and `bend` (0 up to the
+ * crown's base, rising to 1 at its top, 0 all over a snag: what the wind bends,
+ * `render/sky/surface`).
  *
  * @module render/tree-models
  */
@@ -85,11 +86,16 @@ const BRANCH = {
   top: 0.25,
 } as const
 
-const weigh = (piece: BufferGeometry, canopy: 0 | 1, leaf: 0 | 1): BufferGeometry => {
+const weigh = (
+  piece: BufferGeometry,
+  canopy: 0 | 1,
+  leaf: 0 | 1,
+  bends: 0 | 1 = 1,
+): BufferGeometry => {
   const at = piece.getAttribute("position"),
     n = at.count,
     bend = new Float32Array(n)
-  for (let v = 0; v < n; v++) bend[v] = Math.min(1, Math.max(0, at.getY(v)))
+  for (let v = 0; v < n; v++) bend[v] = bends * Math.min(1, Math.max(0, at.getY(v)))
   piece.setAttribute("canopy", new Float32BufferAttribute(new Float32Array(n).fill(canopy), 1))
   piece.setAttribute("leaf", new Float32BufferAttribute(new Float32Array(n).fill(leaf), 1))
   piece.setAttribute("bend", new Float32BufferAttribute(bend, 1))
@@ -398,7 +404,9 @@ const COLOUR = {
 /**
  * A snag's model, tree space (its base at y 0, its broken top at y 1, reaching its crown's radius
  * at 1): a broadleaf's trunk with three stubs, or a conifer's spike with short ones, in the
- * bare-crown grey-brown. No crown: it holds no snow, sheds no leaves and hides nothing.
+ * bare-crown grey-brown. No crown: it holds no snow, sheds no leaves and hides nothing, and a dead
+ * stem with nothing to catch the wind does not bend (weighed by its height from its foot, it would
+ * wave whole like a reed).
  */
 const snagOf = (stubs: ReadonlyArray<readonly [y: number, reach: number, turn: number]>) =>
   merge([
@@ -407,6 +415,7 @@ const snagOf = (stubs: ReadonlyArray<readonly [y: number, reach: number, turn: n
         new CylinderGeometry(0.025, 0.045, 1, 5, 1, true).translate(0, 0.5, 0),
         PALETTE.bareCrown,
       ),
+      0,
       0,
       0,
     ),
@@ -419,6 +428,7 @@ const snagOf = (stubs: ReadonlyArray<readonly [y: number, reach: number, turn: n
           0.008,
           PALETTE.bareCrown,
         ),
+        0,
         0,
         0,
       ),

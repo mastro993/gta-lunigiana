@@ -1411,7 +1411,13 @@ the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`): out 
 shrink away round the bare tree, an oak may hold its dead leaves, and the crowns go fresh, in
 flower and autumn-coloured on their days, brown in a summer drought by their exposure and, an
 evergreen's, bow under heavy snow; the snow on a crown takes its face
-([weather.md](weather.md#the-woods-leaves)). The terrain
+([weather.md](weather.md#the-woods-leaves)). The tree shader alone, not its shadow, bends each
+crown in the wind: every vertex by its model's `bend` weight (0 up to the crown's base, 1 at its
+top, 0 all over a snag), by its kind and leaves, in whole texels of its own along the camera's
+right, its gust's phase running with the tree's place along the wind (`uDownwind`), so a gust
+rolls across the woods, and shifted (`uGustShift`) so the front swings round the player as the
+wind turns, the sky host keeping its turn (`rollGusts`, as it keeps the clouds' drift with
+`driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
 undergrowth's dark, and −10 000 where it stays; the floor turns while the broadleaf there is out of
@@ -2309,7 +2315,7 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
 - **Shared uniforms** (`uniforms.ts`, `SKY_UNIFORMS`): the `{ value }` cells every patched and
   glowing material holds by reference. Three gives each program its own uniforms object, so a cell
   replaced or cloned would reach no material: write `.value` only. They are `uLamps`, `uNight`,
-  `uAmbient`, `uExposure`, `uTime` and the 12 surface-weather cells. `uTime` is sim seconds modulo
+  `uAmbient`, `uExposure`, `uTime` and the 16 surface-weather cells. `uTime` is sim seconds modulo
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
 - **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
@@ -2402,7 +2408,7 @@ never recompiles a shader.
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows |
 | `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows; no snow, no darkening |
-| `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, sway |
+| `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
 | `actorMaterial` | `actor` | people, animals, vehicles, tyre marks, smoke | cloud shadows only |
 | `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
 
@@ -3506,8 +3512,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     against a brute-force distance to every stream and river polygon, bounded to a region or not,
     an olive grove's tree an olive by its id, the snags' share; `tree-models.test.ts`: each kind's
     3–4 variants, a deciduous one's bare tree inside its leafy crown with 3–5 branches, the vertex
-    weights, the unit crown space, the age shares, one model for every read, and a model dropping its
-    arrays on upload and getting them back when a context is restored; `chunks.test.ts`: the box from the tiles' lowest and highest
+    weights (nothing of a snag bends), the unit crown space, the age shares, one model for every
+    read, and a model dropping its arrays on upload and getting them back when a context is
+    restored; `chunks.test.ts`: the box from the tiles' lowest and highest
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to

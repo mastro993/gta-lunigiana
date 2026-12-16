@@ -4,8 +4,8 @@
  * `draw` works out this frame's light (`light.ts`) and the sky frame every effect reads, then drives
  * the key light (the sun, or the moon at night) and its shadow box, the hemisphere, the clear colour,
  * the shared uniforms, the post pass's fog and exposure, the rain and snow, the bolts and the night
- * light pool, and hands the surface weather (snow, wet ground, cloud shadows, sway) its uniforms.
- * Every light and weather mesh is made here at construction, before the first frame
+ * light pool, and hands the surface weather (snow, wet ground, cloud shadows, the trees' bend)
+ * its uniforms. Every light and weather mesh is made here at construction, before the first frame
  * compiles the shaders, and is driven only by colour and intensity after. Host state for the page's
  * life: it is recomputed from the saved clock and weather each frame, and the shadow box's held size
  * starts afresh on the view's own step, so a loaded save needs nothing.
@@ -45,7 +45,7 @@ import { type LitCar, NightLights } from "./night-lights.ts"
 import { atmosphere, writePost } from "./post.ts"
 import { Precipitation } from "./precipitation.ts"
 import { applySeason } from "./season.ts"
-import { applySurface, driftClouds } from "./surface.ts"
+import { applySurface, driftClouds, type GustFront, rollGusts } from "./surface.ts"
 import { applyFrame } from "./uniforms.ts"
 
 /** The key light's shadow map, texels a side at each Shadows level that draws it (graphics settings), and normal bias, m (depth bias and range: followSun). */
@@ -140,6 +140,8 @@ export class SkyHost {
   private readonly skyRadiance = new Color()
   /** How far the cloud shadows have drifted with the wind, map metres. */
   private readonly clouds = new Vector2()
+  /** The trees' gust front, turned with the wind round the player. */
+  private readonly gusts: GustFront = { downwind: new Vector3(), shift: 0 }
 
   /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering). */
   constructor(scene: Object3D, options: { readonly reduced: () => boolean }) {
@@ -333,6 +335,7 @@ export class SkyHost {
       cloudCover: weather.cloud,
       cloudOffset: driftClouds(this.clouds, frame.wind, dt),
       wind: frame.wind,
+      gustShift: rollGusts(this.gusts, frame.wind, focus),
       rain: here.rain,
       flow: read.flow,
       texelsPerMetre: view.texelsPerMetre,

@@ -191,7 +191,7 @@ The trunk, forked branches and twigs a deciduous variant holds inside its leafy 
 _Avoid_: Bare twin (the separate out-of-leaf model it replaced), bare crown (the twigs' colour, `bareCrown`), winter model
 
 **Snag**:
-A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branch stubs, no crown, no season, hiding nothing from the sight lines.
+A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branch stubs, no crown, no season, still in the wind, hiding nothing from the sight lines.
 _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 
 **Season front**:
@@ -213,6 +213,10 @@ _Avoid_: Drought stress, sun exposure, `uExposure` (the light's)
 **Dryness**:
 How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): from May to September, how far the catchments' soil store has run under `DROUGHT.from` toward `DROUGHT.full`; none in a usual summer.
 _Avoid_: Drought (the season it shows), wetness (the ground's, from the rain)
+
+**Gust front**:
+The crowns' gust as it rolls downwind across the woods (`GUST_FRONT` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
+_Avoid_: Wind wave, gust alone (a tree's two sines)
 
 **At grade**:
 On the level of the terrain: a road that is neither a bridge nor a tunnel, or the ground with no deck or tunnel taken into account.
