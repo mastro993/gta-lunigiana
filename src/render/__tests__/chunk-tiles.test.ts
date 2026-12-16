@@ -6,6 +6,7 @@ import { chunkTiles } from "../chunk-tiles.ts"
 import { CHUNKS, chunkOf, chunkRect } from "../chunks.ts"
 import type { Piece } from "../geometry.ts"
 import { bucketPieces } from "../pieces.ts"
+import { EDGE } from "../tree-shape.ts"
 import { checkPlan } from "./chunk-tile-checks.ts"
 
 // chunk-tiles.map-test.ts and chunk-tiles-slice-N.map-test.ts (pnpm test:map) check every tile,
@@ -38,6 +39,16 @@ test("chunk tiles: a chunk's build reads the ground round the segments it draws,
     east = plan.index.get("1_0")!
   assert.ok(!plan.base[key]!.includes(east), "its square reaches no other tile")
   assert.ok(needsWith(key, piece).includes(east), "the road's does")
+})
+
+test("chunk tiles: a chunk's base holds the tiles of the trees round its trees, EDGE m round its square", () => {
+  // The chunk west of the x = 0 seam by Monzone ends 12 m short of it: its trees' neighbours stand in 0_0.
+  const key = chunkOf(-50, 100),
+    { maxX } = chunkRect(key),
+    east = plan.index.get("0_0")!
+  assert.ok(maxX < 0 && -maxX < EDGE, `its square ends ${-maxX} m short of the seam`)
+  assert.ok(plan.base[key]!.includes(east), "the tile across the seam")
+  assert.ok(!plan.base[key - 1]!.includes(east), "not the next chunk west's")
 })
 
 // Regression (review of #5): the crossing test passed on road ribbons alone; a piece's own `reads` box must count.

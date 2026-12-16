@@ -589,6 +589,25 @@ test("crickets sing in warm, dry air at the ears: on the meadow at 11 °C, not o
   assert.equal(crickets(MEADOW, { ...raining(2), anomaly: 1 }), undefined)
 })
 
+test("a bare wood stops rustling: out of leaf the wind and the rain sound only in its evergreens' crowns", () => {
+  const leaves = (days: number, kind: "wind" | "rain") => {
+    const director = rig()
+    director.hear(world(HILLSIDE, { sky: skyAt(at(10, 10, days)), weather: raining(1) }))
+    const sound = director.held().get(kind)?.sound
+    return sound?.kind === kind ? sound.forest : -1
+  }
+  const { forest, needles } = ambienceAt(HILLSIDE.x, HILLSIDE.y)
+  assert.ok(forest - needles > 0.5, `${forest} wood, ${needles} of it evergreen`)
+  for (const kind of ["wind", "rain"] as const) {
+    // 22 October: the broadleaf still in leaf; 15 January: bare.
+    assert.ok(Math.abs(leaves(0, kind) - forest) < 1e-6, `${kind} in October: ${leaves(0, kind)}`)
+    assert.ok(
+      Math.abs(leaves(85, kind) - needles) < 1e-6,
+      `${kind} in January: ${leaves(85, kind)}`,
+    )
+  }
+})
+
 test("snow hushes the valley: a car farther off is fainter, a street's reverb drier, the leaves stiller, and steps crunch in it", () => {
   const gain = (weather: WeatherValue) => {
     const director = rig()

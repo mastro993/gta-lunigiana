@@ -12,11 +12,12 @@ import { Vector3 } from "three"
 import { pointInRing } from "../sim/collide.ts"
 import { type Building, MAP, treesIn } from "../sim/map/index.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
+import type { Season } from "../sim/sky/leaves.ts"
 import { topOf } from "./buildings.ts"
 import { farTerrainY, yOf } from "./ground.ts"
-import type { Crowns } from "./leaves.ts"
 import { viewAxes } from "./pipeline.ts"
 import { CUT_UNIFORMS } from "./see-through.ts"
+import type { TreeSite } from "./tree-species.ts"
 import { CROWN_REACH, inCrown } from "./trees.ts"
 
 /** The cut's radius on screen, in texels (6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s). */
@@ -40,6 +41,8 @@ const FAR = { from: 1, step: 2, reach: 500 } as const
 const GROUND = { short: FAR.step, least: 1 } as const
 /** `uCutGround` while no terrain hides the player: farther than any ground in view, so none is cut. */
 const NO_GROUND = 1e6
+/** How many trees' sites the cut keeps between frames: the hundreds round two lines, while the player walks a few hundred metres. */
+const SITES = 4096
 
 /** Each building's top, render y (`topOf`), by its index in the whole map's buildings, worked out the first time a line passes over it. */
 const tops = new Float32Array(MAP.vectors.counts.buildings).fill(Number.NaN)
@@ -55,22 +58,37 @@ const inBuilding = (i: number, b: Building, x: number, y: number, h: number): bo
   pointInRing(x, y, b.outer) &&
   !(b.holes ?? []).some((hole) => pointInRing(x, y, hole))
 
-/** Whether (x, y) at render height `h` is inside a building or a tree crown (as `crowns` dresses them). */
-const blockedAt = (x: number, y: number, h: number, crowns: Crowns | undefined): boolean => {
+/** Scratch: the trees near a point of the line, (x, y, size, id) each, tested after the query (a tree's site reads the trees round it). */
+const near: Array<number> = []
+
+/**
+ * Whether (x, y) at render height `h` is inside a building or a tree crown (bare ones let it
+ * through in `season`); `sites` keeps the trees' sites the line has read, by seed.
+ */
+const blockedAt = (
+  x: number,
+  y: number,
+  h: number,
+  season: Season | undefined,
+  sites: Map<number, TreeSite>,
+): boolean => {
   let found = false
   buildingsIn(x, y, x, y, (i, b) => {
     found ||= inBuilding(i, b, x, y, h)
   })
-  if (!found)
-    treesIn(
-      x - CROWN_REACH,
-      y - CROWN_REACH,
-      x + CROWN_REACH,
-      y + CROWN_REACH,
-      (tx, ty, size, id) => {
-        found ||= inCrown(tx, ty, size, id, x, y, h, crowns)
-      },
-    )
+  if (found) return true
+  near.length = 0
+  treesIn(
+    x - CROWN_REACH,
+    y - CROWN_REACH,
+    x + CROWN_REACH,
+    y + CROWN_REACH,
+    (tx, ty, size, id) => {
+      near.push(tx, ty, size, id)
+    },
+  )
+  for (let k = 0; k < near.length && !found; k += 4)
+    found = inCrown(near[k]!, near[k + 1]!, near[k + 2]!, 3 * near[k + 3]!, x, y, h, season, sites)
   return found
 }
 
@@ -82,10 +100,16 @@ export interface Sight {
 
 /**
  * What stands on the line from `from` (three space) along `back` (the camera's back axis: toward
- * the camera, 30° up) within 500 m: a building, a tree crown (as `crowns` dresses the trees: all in
- * leaf by default) or the terrain.
+ * the camera, 30° up) within 500 m: a building, a tree crown (as the trees wear `season`: all in
+ * leaf by default) or the terrain. The trees' sites it reads are kept in `sites` by seed, for the
+ * next line near it.
  */
-export const sight = (from: Vector3, back: Vector3, crowns?: Crowns): Sight => {
+export const sight = (
+  from: Vector3,
+  back: Vector3,
+  season?: Season,
+  sites: Map<number, TreeSite> = new Map(),
+): Sight => {
   // Map frame: x east, y north (three z is −north), h render y.
   const dx = back.x,
     dy = -back.z,
@@ -98,7 +122,8 @@ export const sight = (from: Vector3, back: Vector3, crowns?: Crowns): Sight => {
     if (farTerrainY(x0 + dx * t, y0 + dy * t) > h0 + dh * t) ground = t
   if (ground < Number.POSITIVE_INFINITY) return { hidden: true, ground }
   for (let t = NEAR.step; t <= NEAR.reach; t += NEAR.step)
-    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t, crowns)) return { hidden: true, ground }
+    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t, season, sites))
+      return { hidden: true, ground }
   return { hidden: false, ground }
 }
 
@@ -125,13 +150,19 @@ export class SeeThrough {
   private ground = NO_GROUND
   private readonly view: CutView
   private readonly reduced: () => boolean
-  private readonly crowns: Crowns | undefined
+  private readonly season: () => Season | undefined
+  /** The sites of the trees the lines have met, by seed (`sight`), dropped past `SITES`. */
+  private readonly sites = new Map<number, TreeSite>()
 
-  /** The cut for `view`; `crowns` is what the world's trees wear (`World`'s), all in leaf when not given. */
-  constructor(view: CutView, reduced: () => boolean, crowns?: Crowns) {
+  /** The cut for `view`; `season` reads the day the trees wear (the sky host's), all in leaf when not given. */
+  constructor(
+    view: CutView,
+    reduced: () => boolean,
+    season: () => Season | undefined = () => undefined,
+  ) {
     this.view = view
     this.reduced = reduced
-    this.crowns = crowns
+    this.season = season
   }
 
   /**
@@ -146,11 +177,13 @@ export class SeeThrough {
       this.yaw = this.view.yaw
       this.back.copy(viewAxes(this.yaw).back)
     }
-    const middle = feet + height / 2
+    const middle = feet + height / 2,
+      season = this.season()
+    if (this.sites.size > SITES) this.sites.clear()
     let hidden = false,
       ground = Number.POSITIVE_INFINITY
     for (const over of [LOW, Math.max(LOW, height - UNDER_TOP)]) {
-      const seen = sight(point.set(x, feet + over, z), this.back, this.crowns)
+      const seen = sight(point.set(x, feet + over, z), this.back, season, this.sites)
       hidden ||= seen.hidden
       // The line starts `over − height / 2` m above the middle: along the view, that much times the back axis's rise nearer.
       ground = Math.min(ground, seen.ground + (over - height / 2) * this.back.y)

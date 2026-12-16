@@ -1,6 +1,7 @@
 /**
  * Surface weather on the lit world: snow, wet ground, puddles, the water's level, colour and current
- * and rain rings on it (`render/sky/water-shader`), cloud shadows and wind-swayed trees, patched into the flat Lambert materials with `onBeforeCompile`.
+ * and rain rings on it (`render/sky/water-shader`), cloud shadows, trees bent by the wind and the season on the woods
+ * (`render/sky/season`), patched into the flat Lambert materials with `onBeforeCompile`.
  * One program per variant (`VARIANTS`, each with its own `customProgramCacheKey`), every effect
  * driven by the shared `SKY_UNIFORMS` cells, never by a `#define` flipped at run time, so the
  * weather never recompiles a shader. Everything is in world space (no seam at a chunk's edge, no
@@ -15,6 +16,7 @@ import {
   type Material,
   ShaderChunk,
   type Vector2,
+  type Vector3,
   type WebGLProgramParametersWithUniforms,
 } from "three"
 
@@ -32,7 +34,15 @@ import {
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
-import { glslFloat as num, phaseLocked, SKY_UNIFORMS } from "./uniforms.ts"
+import {
+  FLOOR_SEASON,
+  FLOOR_SEASON_PARS,
+  SEASON_UNIFORMS,
+  TREE_SEASON_COLOUR,
+  TREE_SEASON_PARS,
+  TREE_SEASON_SHAPE,
+} from "./season.ts"
+import { glslFloat as num, phaseLocked, SKY_UNIFORMS, TIME_WRAP } from "./uniforms.ts"
 import {
   applyWater,
   WATER_FRAGMENT,
@@ -48,8 +58,9 @@ export type Variant = (typeof VARIANTS)[number]
 
 /**
  * What each variant draws, as the GLSL macros it defines: snow and wet ground (`GROUND`), the snow
- * line lower on the terrain's north faces (`ASPECT`), roads half cleared of snow with puddles
- * (`ROAD`), canopies that sway and hold snow on their sides (`TREE`), rain rings (`WATER`), and how
+ * line lower on the terrain's north faces (`ASPECT`), the wood floor's litter out of leaf
+ * (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
+ * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`). Every variant takes cloud
  * shadows; actors (people, vehicles, tyre marks, smoke) take nothing else: a person crossing the snow
@@ -57,7 +68,7 @@ export type Variant = (typeof VARIANTS)[number]
  */
 const DEFINES = {
   solid: ["WEATHER_GROUND", "CUT_ABOVE"],
-  terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "CUT_GROUND"],
+  terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "WEATHER_LITTER", "CUT_GROUND"],
   road: ["WEATHER_GROUND", "WEATHER_ROAD", "CUT_GROUND"],
   tree: ["WEATHER_GROUND", "WEATHER_TREE", "CUT_ABOVE"],
   water: ["WEATHER_WATER", "CUT_GROUND"],
@@ -94,12 +105,28 @@ const FIELD_QUANTILES = [
 /** How much of the direct light a cloud takes: fair-weather cumulus `thin`, an overcast sky all of it. */
 const CLOUD_SHADE = { thin: 0.65, thick: 1 } as const
 
-/** Tree sway: none below `from` m/s at the focus, then `perMs` m per m/s, at most `most` m (two texels on foot at the gust's peak). */
-const SWAY = { from: 2, perMs: 0.012, most: 0.12 } as const
+/**
+ * How far the wind bends a crown's top (its `bend` weight 1), its sway amplitude: none below `from`
+ * m/s at the focus, then `perMs` m per m/s, at most `most` m in a storm, twice that at a gust's peak
+ * in a full crosswind (design values; until #150 a crown moved whole, 0.12 m at most).
+ */
+const SWAY = { from: 2, perMs: 0.03, most: 0.6 } as const
 /** How far the canopies lean downwind on screen, in sway amplitudes, at full crosswind. */
 const LEAN = 0.5
 /** The canopies' gust, rad/s: two sines locked to whole turns in TIME_WRAP. */
 const GUSTS = [phaseLocked(1.7), phaseLocked(3.1)] as const
+/**
+ * A gust front rolling downwind: the first gust's wavelength along the wind, m (the second's in
+ * the same time, so the front keeps its shape, crossing the woods at about 11 m/s), and each tree's
+ * jitter on it, rad of the first gust, about ±4 m of the front (design values).
+ */
+const GUST_FRONT = { wavelength: 40, jitter: 0.6 } as const
+/** The gust front's phase along the wind, rad of the first gust a metre downwind. */
+const FRONT_PER_M = (2 * Math.PI) / GUST_FRONT.wavelength
+/** `rollGusts` wraps the front's shift on this, rad of the first gust: both gusts turn whole times in it, as in TIME_WRAP. */
+const FRONT_WRAP = GUSTS[0] * TIME_WRAP
+/** How far a tree bends against a broadleaf in leaf: an evergreen (a conifer, pine or olive) half as far, a bare deciduous tree's branches half as far again (design values). */
+const BENDS = { evergreen: 0.5, bare: 1.5 } as const
 
 /** GLSL both stages share: the sim's lattice hash and value noise, the snow edge, the cloud field. */
 const HELPERS = /* glsl */ `
@@ -145,7 +172,7 @@ float weatherClouds(vec2 p) {
 /**
  * How a tree's instance matrix carries its trunk's length t (crown heights under the crown's base,
  * `DEPTH` in render/tree-models at most) to the shader, which cuts the shared model's trunk there
- * (`TRUNK_GLSL`): its z axis is (1 − TRUNK_CODE · t) times its x axis long, at most 0.25% narrower,
+ * (`TRUNK_GLSL`): its z axis is (1 − TRUNK_CODE · t) times its x axis long, at most 0.4% narrower,
  * which no one sees. A snag's axes are equal, and its model is cut nowhere. Left at `DEPTH`, a tall
  * tree's trunk ran up to 90 m into the ground, and the see-through cut showed it in the hole under
  * a hill as a pole.
@@ -166,24 +193,35 @@ const VERTEX_PARS = /* glsl */ `
 ${WATER_VERTEX_PARS}
 #endif
 #ifdef WEATHER_TREE
-attribute float canopy;
 varying float vCanopy;
+varying float vTreeNorth;
 uniform float uTime;
 uniform float uSway;
 uniform float uSwayLean;
 uniform float uTexelsPerMetre;
 uniform vec3 uSwayAxis;
+uniform vec3 uDownwind;
+uniform float uGustShift;
+attribute float bend;
+${TREE_SEASON_PARS}
+#endif
+#ifdef WEATHER_LITTER
+${FLOOR_SEASON_PARS}
 #endif
 `
 
 /**
  * After `begin_vertex`: a river's surface lifted to the level the rivers run at (`WATER_VERTEX`), a
- * tree's trunk cut at its own length (`TRUNK_GLSL`), the rest pose (what the snow and the clouds
- * are locked to), then the tree's sway. A canopy moves rigidly by whole texels along the camera's
- * right (a sprite's wobble: the static world never shimmers), converted back into the model's
+ * tree's trunk cut at its own length (`TRUNK_GLSL`) and its crown as the season and the snow have it, the wood
+ * floor's colour (`render/sky/season`), the rest pose (what the snow and the clouds are locked to),
+ * then the tree's bend in the wind. Each vertex moves by its `bend` weight (0 up to the crown's
+ * base, 1 at its top: render/tree-models) times how far its tree's kind bends (`BENDS`) and gust, in whole
+ * texels of its own along the camera's right, so a crown shears in texel steps (the static world
+ * never shimmers) and the trunk under its base stays. The move is converted back into the model's
  * frame through its turned, leaned and scaled axes (the instance matrix is R·S: each axis i takes
- * mᵢ·w / |mᵢ|², so a leaning crown taller than it is wide moves level); the trunk stays. The
- * shadow pass draws the rest pose.
+ * mᵢ·w / |mᵢ|², so a leaning crown taller than it is wide moves level). The gust's phase runs
+ * with the tree's place downwind (`GUST_FRONT`), so a gust rolls across the woods, and as the wind
+ * turns the front swings round the player (`rollGusts`). The shadow pass draws the rest pose.
  */
 const VERTEX_SWAY = /* glsl */ `
 #ifdef WEATHER_WATER
@@ -191,20 +229,34 @@ ${WATER_VERTEX}
 #endif
 #ifdef WEATHER_TREE
 ${TRUNK_GLSL}
+${TREE_SEASON_SHAPE}
+${TREE_SEASON_COLOUR}
+#endif
+#ifdef WEATHER_LITTER
+${FLOOR_SEASON}
 #endif
 vec3 weatherRest = transformed;
 #ifdef WEATHER_TREE
   vCanopy = canopy;
+  #ifdef USE_INSTANCING_COLOR
+    vTreeNorth = treeNorth();
+  #else
+    vTreeNorth = 0.0;
+  #endif
 #endif
 #if defined( WEATHER_TREE ) && defined( USE_INSTANCING )
 {
   vec3 root = instanceMatrix[3].xyz;
-  float phase = dot(root.xz, vec2(0.11, 0.07)) + 3.0 * weatherLattice(floor(root.xz));
-  float gust = uSwayLean + sin(uTime * ${GUSTS[0]} + phase) + 0.5 * sin(uTime * ${GUSTS[1]} + 1.7 * phase);
-  float texels = floor(uSway * uTexelsPerMetre * gust + 0.5);
+  float lag = ${num(GUST_FRONT.jitter)} * weatherLattice(floor(root.xz)) - ${num(FRONT_PER_M)} * dot(root, uDownwind) + uGustShift;
+  float gust = uSwayLean + sin(uTime * ${GUSTS[0]} + lag) + 0.5 * sin(uTime * ${GUSTS[1]} + ${num(GUSTS[1] / GUSTS[0])} * lag);
+  float bends = 1.0;
+  #ifdef USE_INSTANCING_COLOR
+    bends = seasonKind() == 0 ? ${num(BENDS.evergreen)} : seasonInLeaf() || seasonMarcescent() ? 1.0 : ${num(BENDS.bare)};
+  #endif
+  float texels = floor(uSway * bends * bend * gust * uTexelsPerMetre + 0.5);
   mat3 m = mat3(instanceMatrix);
   vec3 w = uSwayAxis * (texels / uTexelsPerMetre);
-  transformed += canopy * vec3(dot(m[0], w) / dot(m[0], m[0]), dot(m[1], w) / dot(m[1], m[1]), dot(m[2], w) / dot(m[2], m[2]));
+  transformed += vec3(dot(m[0], w) / dot(m[0], m[0]), dot(m[1], w) / dot(m[1], m[1]), dot(m[2], w) / dot(m[2], m[2]));
 }
 #endif
 `
@@ -232,6 +284,7 @@ uniform float uTime;
 uniform float uRipples;
 #ifdef WEATHER_TREE
 varying float vCanopy;
+varying float vTreeNorth;
 #endif
 #ifdef WEATHER_WATER
 ${WATER_FRAGMENT_PARS}
@@ -248,7 +301,7 @@ ${CUT_GLSL}
 /**
  * Before `lights_lambert_fragment` reads the albedo: snow and wetness as the sim's `groundAt` has
  * them at this point (cover over ±FEATHER m of the ragged edge, which stands SNOW_ASPECT m lower
- * for each unit of the face's normal toward the north, except on roads; meltwater wetting a MELT m
+ * for each unit of the face's normal toward the north, a crown's its tree's ground's, except on roads; meltwater wetting a MELT m
  * band below it where the air thaws, fully from MELT_FULL °C), snow only on faces flatter than the
  * cliffs, drawn as a world-locked stipple of 0.25 m grains clumped by 1.5 m patches (a crisp
  * pixel-art edge); puddles on flat road that mirror the sky (≈ 11 % of it, fully wet); the current's
@@ -259,10 +312,13 @@ vec3 weatherNormal = transformNormalByInverseViewMatrix(normal, viewMatrix);
 vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
 #ifdef WEATHER_GROUND
 {
-  // On the terrain the snow line stands lower on north faces (three z is south), as the sim's groundAt has it; roads, decks, roofs
-  // and crowns take the level line, as the sim's facingAt gives what is not the terrain.
+  // On the terrain the snow line stands lower on north faces (three z is south), as the sim's groundAt has it, and a crown
+  // takes its own ground's face (render/sky/season's treeNorth) at its own height; roads, decks and roofs take the level line,
+  // as the sim's facingAt gives what is not the terrain.
   #ifdef WEATHER_ASPECT
     float north = -weatherNormal.z;
+  #elif defined( WEATHER_TREE )
+    float north = vTreeNorth;
   #else
     float north = 0.0;
   #endif
@@ -322,7 +378,8 @@ export const patchShader = (
   shader: Pick<WebGLProgramParametersWithUniforms, "vertexShader" | "fragmentShader" | "uniforms">,
   variant: Variant,
 ): void => {
-  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS) // the cells themselves, so every program of every material updates together
+  // The cells themselves, so every program of every material updates together.
+  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS, SEASON_UNIFORMS)
   const defines = DEFINES[variant].map((name) => `#define ${name}\n`).join("")
   let vertex = replaceOnce(
     shader.vertexShader,
@@ -382,8 +439,10 @@ export interface Surface {
   readonly cloudCover: number
   /** How far the clouds have drifted, map metres (x east, y north), from `driftClouds`. */
   readonly cloudOffset: { readonly x: number; readonly y: number }
-  /** Wind at the focus, m/s, sim frame (`SkyFrame.wind`): the trees' sway. */
+  /** Wind at the focus, m/s, sim frame (`SkyFrame.wind`): how far the trees bend, and the way their gusts roll. */
   readonly wind: { readonly x: number; readonly y: number }
+  /** The gust front's shift, rad of the first gust, from `rollGusts`: it holds the gust where the player is as the wind turns. */
+  readonly gustShift: number
   /** Rain falling at the focus, mm/h (`SkyFrame.rain`): rings on the water. */
   readonly rain: number
   /** What the rivers carry, m³/s per km² of catchment (`SkyViewModel.flow`): how high and fast they run. */
@@ -435,11 +494,14 @@ export const applySurface = (s: Surface): void => {
   u.uCloudOffset.value.set(s.cloudOffset.x, s.cloudOffset.y)
   u.uSkyColour.value.copy(s.skyColour)
   applyWater(s.rain, s.flow)
-  const speed = Math.hypot(s.wind.x, s.wind.y)
-  u.uSway.value = Math.min(SWAY.most, SWAY.perMs * Math.max(0, speed - SWAY.from))
-  // The wind's share along the camera's right: three x is east, three z is south.
-  u.uSwayLean.value =
-    speed > 0 ? (LEAN * (s.wind.x * s.viewRight.x - s.wind.y * s.viewRight.z)) / speed : 0
+  u.uSway.value = Math.min(
+    SWAY.most,
+    SWAY.perMs * Math.max(0, Math.hypot(s.wind.x, s.wind.y) - SWAY.from),
+  )
+  downwindOf(s.wind, u.uDownwind.value)
+  u.uGustShift.value = s.gustShift
+  // The wind's share along the camera's right.
+  u.uSwayLean.value = LEAN * u.uDownwind.value.dot(s.viewRight)
   u.uSwayAxis.value.set(s.viewRight.x, s.viewRight.y, s.viewRight.z)
   u.uTexelsPerMetre.value = s.texelsPerMetre
 }
@@ -453,4 +515,36 @@ export const driftClouds = (
   const step = Math.max(0, Math.min(MAX_DT, dt)) * CLOUD_SPEED
   const wrap = (v: number) => ((v % CLOUD_PERIOD) + CLOUD_PERIOD) % CLOUD_PERIOD
   return offset.set(wrap(offset.x + wind.x * step), wrap(offset.y + wind.y * step))
+}
+
+/** The way `wind` (m/s, sim frame) blows, a unit vector in three space (0 in still air), into `out`. */
+const downwindOf = (wind: { readonly x: number; readonly y: number }, out: Vector3): Vector3 => {
+  const speed = Math.hypot(wind.x, wind.y),
+    toward = speed > 0 ? 1 / speed : 0
+  // Three x is east, three z is south.
+  return out.set(wind.x * toward, 0, -wind.y * toward)
+}
+
+/** The gust front as `rollGusts` left it: the way the wind blew (three space) and the front's shift, rad of the first gust. */
+export interface GustFront {
+  readonly downwind: Vector3
+  shift: number
+}
+
+/**
+ * Turns the gust front to the wind at the focus (m/s, sim frame) and shifts it so a tree at `focus`
+ * (three space) keeps its gust, in float64, wrapped into [0, FRONT_WRAP); returns the shift. Turned
+ * round the map's origin, a turning wind would sweep the gusts of the trees kilometres from it
+ * through many turns a second; round the player, those on screen move at most about 2.5 rad/s per
+ * 100 m from the focus as a breeze turns about at sunrise.
+ */
+export const rollGusts = (
+  front: GustFront,
+  wind: { readonly x: number; readonly y: number },
+  focus: { readonly x: number; readonly y: number; readonly z: number },
+): number => {
+  const was = front.downwind.dot(focus)
+  const shift = front.shift + FRONT_PER_M * (downwindOf(wind, front.downwind).dot(focus) - was)
+  front.shift = ((shift % FRONT_WRAP) + FRONT_WRAP) % FRONT_WRAP
+  return front.shift
 }

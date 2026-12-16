@@ -199,16 +199,16 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   (1 on the leaves and the twigs, 0 on the trunk and the branches) that holds snow
   (`CANOPY_SNOW`); `leaf` (1 on the leafy crown alone) is what the season shrinks away; `bend` (0 at
   the trunk's base, 1 at the tree's top) is what the wind moves.
-- **Through the year** (`render/leaves.ts`, `render/sky/surface.ts`, slice 6): a deciduous tree
-  carries, as per-instance attributes built with its chunk, the days of its leaf-out, its colouring
-  and its leaf fall at its height (`crownsOn`'s model, kept per tree rather than per session), its
-  seed's draw and its aspect; the shader reads the game's day of year from a uniform, so the leaves
-  turn, fall and come out as days pass and when the dev clock moves, with no chunk built again. The
+- **Through the year** (`sim/sky/leaves.ts`, `render/sky/season.ts`, slice 6): a deciduous tree
+  carries, as a per-instance attribute built with its chunk, its phase height (its ground's, higher
+  on a north face) and its seed's draw; the shader reads the day's fronts (the heights each
+  leaf-out, the colouring, the leaf fall and the flowering have reached, and their pace) from
+  uniforms the sky host sets each frame, so the leaves turn, fall and come out as days pass and
+  when the dev clock moves, with no chunk built again. The
   crown is fresh green for the first weeks after leaf-out, darkening to the kind's measured summer
   green; from the colouring day it turns to the kind's autumn colour (the chestnut and hop-hornbeam
-  yellow, the beech copper, the oaks brown) and from leaf fall it is bare: the grey-brown crown until
-  slice 5's branches land, then the leafy crown shrinks away and leaves the branches it holds inside
-  it all year. A marcescent oak's crown turns tan at leaf fall and stays until the next leaf-out.
+  yellow, the beech copper, the oaks brown) and from leaf fall it is bare: the leafy crown shrinks away and leaves the
+  branches it holds inside it all year (slice 5's models). A marcescent oak's crown turns tan at leaf fall and stays until the next leaf-out.
   The chestnut blossoms cream over its crown for the weeks of its flowering, by height. The colouring
   and flowering days come from MeteoSwiss's phenology network (CC BY 4.0, already accepted and
   credited) fitted as the leaf-out and leaf fall were; the autumn and blossom colours are design
@@ -300,8 +300,9 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - The map checks' budgets pass (tile size, build memory, first frame, heap), and the PR gives the
   tree count before and after.
 - The PR's screenshots show the crop in game beside the orthophoto.
-- Each kind draws 3–4 variants and each deciduous variant its bare twin; a tree's variant and
-  variations are the same whichever tile or chunk brings it, and its mirror's are its own
+- Each kind draws 3–4 variants and each deciduous variant its bare twin (in slice 6, its bare tree
+  inside the one model); a tree's variant and variations are the same whichever tile or chunk
+  brings it, and its mirror's are its own
   (`trees.test.ts`); `inCrown` holds every point of each variant's drawn crown and no point of a
   snag.
 - On a series of `pnpm playtest shots --date` (mid-April, May, mid-June, mid-October, early
@@ -355,7 +356,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    blossom, autumn colours, bare), the colouring and flowering fits, crowns bending in the wind,
    the site's shapes, snow by tree, the drought's browning, the rustle following the leaves; the
    season, snow and drought checks; a `--date` series of screenshots. Independent: render and audio
-   only, on today's shapes until slice 5's branches land.
+   only, on slice 5's models and their branches.
 
 ## Open questions
 

@@ -4,6 +4,7 @@
 // lane that would throws.
 import { laneOffset, vergeOf } from "../sim/map/kinds.ts"
 import { pointInRing, segDist2 } from "./geometry.ts"
+import { PLATFORM_CLEAR } from "./platforms.ts"
 import { segIndex } from "./spatial-index.ts"
 
 /** The ATR 220's half-width (1.44 m), a person's radius (0.35 m) and 1 m between them, m. */
@@ -45,6 +46,8 @@ export interface ClearInput {
   }>
   /** Platform and walkway rings (outer first, then holes). */
   readonly platforms: ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>
+  /** Original mapped platform footprints; path edges may use them at `PLATFORM_CLEAR`. */
+  readonly mappedPlatforms: ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>>
 }
 
 /** The value along a profiled polyline at the point of it nearest (x, y). */
@@ -115,7 +118,7 @@ export const onTrack = (track: ReadonlyArray<Profiled>) => {
  * of a node, on the box's road or within its verges) and platform.
  */
 const makeRule = (input: ClearInput) => {
-  const { graph, roads, track, boxes, platforms } = input
+  const { graph, roads, track, boxes, platforms, mappedPlatforms } = input
   const near = trackIndex(track)
   const inBox = (x: number, y: number, road: number) =>
     boxes.some(
@@ -126,6 +129,12 @@ const makeRule = (input: ClearInput) => {
     )
   const onPlatform = (x: number, y: number) =>
     platforms.some(
+      ([outer, ...holes]) => pointInRing(x, y, outer!) && !holes.some((h) => pointInRing(x, y, h)),
+    )
+  const onMappedPlatform = (x: number, y: number, road: number, d: number) =>
+    roads[road]!.cls === "path" &&
+    d >= PLATFORM_CLEAR &&
+    mappedPlatforms.some(
       ([outer, ...holes]) => pointInRing(x, y, outer!) && !holes.some((h) => pointInRing(x, y, h)),
     )
   return (e: number, off: number): Array<Offender> => {
@@ -154,7 +163,7 @@ const makeRule = (input: ClearInput) => {
           if (Math.sqrt(d2) < d) [d, z] = [Math.sqrt(d2), s.data.za + (s.data.zb - s.data.za) * t]
         })
         if (d >= RAIL_CLEAR || Math.abs(valueAt(roads[road]!, cx, cy) - z) >= LEVELS) continue
-        if (inBox(x, y, road) || onPlatform(x, y)) continue
+        if (inBox(x, y, road) || onPlatform(x, y) || onMappedPlatform(x, y, road, d)) continue
         out.push({ edge: e, x, y, d })
       }
     }

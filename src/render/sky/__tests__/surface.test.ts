@@ -3,8 +3,12 @@ import { test } from "node:test"
 
 import {
   Color,
+  Euler,
   type IUniform,
+  Matrix3,
+  Matrix4,
   MeshLambertMaterial,
+  Quaternion,
   ShaderChunk,
   ShaderLib,
   Vector2,
@@ -32,10 +36,13 @@ import {
 import { yOf } from "../../ground.ts"
 import { viewAxes } from "../../pipeline.ts"
 import { CUT_UNIFORMS } from "../../see-through.ts"
+import { treeValues } from "../season.ts"
 import {
   applySurface,
   driftClouds,
+  type GustFront,
   patchShader,
+  rollGusts,
   type Surface,
   VARIANTS,
   type Variant,
@@ -230,13 +237,17 @@ const mirror = (() => {
     aspect,
     edgeAt: (mx: number, my: number) =>
       edge.reduce((sum, { height, cell }) => sum + height * noise(mx, my, cell), 0),
-    /** The cover, the share of it that settles and the wetness at three point (x, y, z) on a face whose world normal is `n`, from the cells `applySurface` wrote. */
-    ground: (x: number, y: number, z: number, n: Vector3 = new Vector3(0, 1, 0)) => {
+    /**
+     * The cover, the share of it that settles and the wetness at three point (x, y, z) on a face whose world normal is
+     * `n`, the snow line lowered for `north` (the terrain's face's own, a crown's its tree's ground's), from the cells
+     * `applySurface` wrote.
+     */
+    ground: (x: number, y: number, z: number, n: Vector3 = new Vector3(0, 1, 0), north = -n.z) => {
       const { uSnowLineY, uWet, uMelt } = SKY_UNIFORMS
       const above =
         y +
         edge.reduce((sum, { height, cell }) => sum + height * noise(x, -z, cell), 0) +
-        aspect * -n.z -
+        aspect * north -
         uSnowLineY.value
       const cover = smoothstep(-feather, feather, above)
       const thaw = Math.max(
@@ -255,11 +266,11 @@ const mirror = (() => {
   }
 })()
 
-test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copies: map north is three's −z, the edge raises the ground, a north face lowers the line but a road's does not, wet only off the snow", () => {
+test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copies: map north is three's −z, the edge raises the ground, a north face lowers the line, a crown's its tree's ground's, but a road's does not, wet only off the snow", () => {
   const f = lambert()
   patchShader(f, "solid")
-  // Only the terrain's snow line follows its faces' aspect: roads, decks, roofs and crowns take the level line, as the sim's
-  // facingAt gives all but the terrain.
+  // Only the terrain's snow line follows its faces' aspect and a crown's its tree's ground's: roads, decks and roofs take the
+  // level line, as the sim's facingAt gives all but the terrain.
   for (const variant of VARIANTS) {
     const g = lambert()
     patchShader(g, variant)
@@ -268,13 +279,22 @@ test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copie
       variant === "terrain",
       variant,
     )
+    assert.equal(g.fragmentShader.includes("#define WEATHER_TREE"), variant === "tree", variant)
   }
+  // The tree's vertex stage hands its ground's face to the fragment (`treeNorth`, render/sky/season).
+  const tree = lambert()
+  patchShader(tree, "tree")
+  for (const line of [
+    "#ifdef USE_INSTANCING_COLOR\n    vTreeNorth = treeNorth();\n  #else\n    vTreeNorth = 0.0;\n  #endif",
+    "varying float vTreeNorth;",
+  ])
+    assert.equal(count(tree.vertexShader, line), 1, line)
   for (const line of [
     ...NOISE_GLSL,
     `float weatherSnowEdge(vec2 p) { return ${EDGE.map(({ height, cell }) => `${height.toFixed(1)} * weatherNoise(p, ${cell.toFixed(1)})`).join(" + ")}; }`,
     "vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);",
-    "float north = 0.0;",
-    "float north = -weatherNormal.z;",
+    "#ifdef WEATHER_ASPECT\n    float north = -weatherNormal.z;\n  #elif defined( WEATHER_TREE )\n    float north = vTreeNorth;\n  #else\n    float north = 0.0;\n  #endif",
+    "varying float vTreeNorth;",
     `float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + ${mirror.aspect.toFixed(1)} * north - uSnowLineY;`,
     "float cover = smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);",
     "float thaw = clamp((uMelt.x + uMelt.y * (vWeatherWorld.y - uSnowLineY)) / WEATHER_MELT_FULL, 0.0, 1.0);",
@@ -359,6 +379,58 @@ test("the white edge on screen is where the tyres lose grip: the shader's snow c
   assert.deepEqual(mirror.ground(2364, yOf(1748), 5129), { cover: 0, settles: 1, wet: 0.4 })
 })
 
+test("a crown holds the snow its tree's ground does: on a south face under the snow line a crown holds none while a north-facing crown at the same height does, as the ground under them, point by point", () => {
+  const shader = lambert()
+  patchShader(shader, "tree")
+  const scale = Number(
+    /float treeNorth\(\) \{ return fract\(instanceColor\.x\) \* ([\d.]+) - 1\.0; \}/.exec(
+      shader.vertexShader,
+    )?.[1],
+  )
+  const values = new Float32Array(3)
+  /** The face the tree shader reads (`treeNorth`) of a tree whose ground faces `north`, its phase height `phase` m. */
+  const treeNorth = (north: number, phase: number) => {
+    treeValues(values, 0, phase, north, 0, 0, 0.5)
+    return (values[0]! - Math.floor(values[0]!)) * scale - 1
+  }
+  const snowLine = 1500,
+    top = new Vector3(0, 1, 0)
+  applySurface({ ...calm, snowLine, air: january(7, -4) })
+  /** A crown's fragment at map (x, north) z m a.s.l., its own face up, on its tree's ground facing `face`: its cover. */
+  const crown = (x: number, north: number, z: number, face: number) =>
+    mirror.ground(x, yOf(z), -north, top, treeNorth(face, Math.round(z))).cover
+  /** The ground's cover there, on a face whose normal's north part is `face`. */
+  const ground = (x: number, north: number, z: number, face: number) =>
+    snowCoverAt(snowLine, x, north, z, () => ({ north: face, up: Math.sqrt(1 - face * face) }))
+  // 100 m under the line, past the edge's wander and feather either way on a 30° face.
+  for (const [x, north] of [
+    [2364, -5129],
+    [2700, -5300],
+    [2081, -4790],
+  ] as const) {
+    const z = snowLine - 100
+    assert.equal(crown(x, north, z, -0.5), 0, `a south-facing crown at (${x}, ${north})`)
+    assert.equal(ground(x, north, z, -0.5), 0)
+    assert.equal(crown(x, north, z, 0.5), 1, `a north-facing crown at (${x}, ${north})`)
+    assert.equal(ground(x, north, z, 0.5), 1)
+  }
+  // Around the line on every face the snow settles on fully (up to 37°), the crown's cover is the ground's.
+  let edges = 0
+  for (let k = 0; k < 2000; k++) {
+    const x = 2000 + ((k * 7919) % 900),
+      north = -5400 + ((k * 104729) % 700),
+      z = snowLine - 420 + ((k * 31) % 720),
+      face = -0.6 + ((k * 37) % 121) / 100
+    const shown = crown(x, north, z, face)
+    assert.ok(
+      Math.abs(shown - ground(x, north, z, face)) < 0.01,
+      `at (${x}, ${north}, ${z} m) facing ${face}`,
+    )
+    if (shown > 0.05 && shown < 0.95) edges++
+  }
+  assert.ok(edges > 20, `${edges} crowns in the edge's feather`)
+})
+
 test("the meltwater band's air is the sim's: a straight line in height wherever snow can lie in Italy, in every month, hour and weather", () => {
   // `celsiusAt` bends only where the daily range reaches its floor: above 5.2 km in every month from 35.5 to 47.1 N (7.6 km north
   // of 44 N), over Italy's highest ground (4808 m); a snow line above a map's top is the sim's `NO_SNOW`, over no ground at all.
@@ -433,6 +505,7 @@ const calm: Surface = {
   cloudCover: 0,
   cloudOffset: { x: 0, y: 0 },
   wind: { x: 0, y: 0 },
+  gustShift: 0,
   rain: 0,
   texelsPerMetre: 8,
   viewRight: viewAxes(0).right,
@@ -489,21 +562,278 @@ test("clouds drift with the wind in sim time, wrapped on the field's period in f
   )
 })
 
-test("trees sway only in wind, by whole texels along the camera's right, on frequencies that keep their phase across the time wrap", () => {
+/** `line`, `@` for each number in it, held exactly once in `source`: those numbers. */
+const held = (source: string, line: string): Array<number> => {
+  const escape = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+  const pattern = line
+    .split("@")
+    .map(escape)
+    .join(String.raw`(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)`)
+  const found = [...source.matchAll(new RegExp(pattern, "g"))]
+  assert.equal(found.length, 1, line)
+  return found[0]!.slice(1).map(Number)
+}
+
+/** A tree's root, three space (`instanceMatrix[3]`). */
+interface Root {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+}
+/** What the tree shader reads of a tree's season for its bend: season kind 0, in leaf, a marcescent oak. */
+interface Wears {
+  readonly evergreen: boolean
+  readonly inLeaf: boolean
+  readonly marcescent: boolean
+}
+const IN_LEAF: Wears = { evergreen: false, inLeaf: true, marcescent: false },
+  EVERGREEN: Wears = { evergreen: true, inLeaf: true, marcescent: false },
+  BARE: Wears = { evergreen: false, inLeaf: false, marcescent: false },
+  DEAD_LEAVES: Wears = { evergreen: false, inLeaf: false, marcescent: true }
+
+/** The trees' bend in the wind, mirrored from their GLSL with the numbers read out of it, on the cells `applySurface` wrote. */
+const wind = (() => {
+  const shader = lambert()
+  patchShader(shader, "tree")
+  const v = shader.vertexShader
+  const [jitter, perMetre] = held(
+    v,
+    "float lag = @ * weatherLattice(floor(root.xz)) - @ * dot(root, uDownwind) + uGustShift;",
+  )
+  const [first, second, ratio] = held(
+    v,
+    "float gust = uSwayLean + sin(uTime * @ + lag) + 0.5 * sin(uTime * @ + @ * lag);",
+  )
+  const [evergreen, bare] = held(
+    v,
+    "bends = seasonKind() == 0 ? @ : seasonInLeaf() || seasonMarcescent() ? 1.0 : @;",
+  )
+  for (const line of [
+    "attribute float bend;",
+    "uniform vec3 uDownwind;",
+    "uniform float uGustShift;",
+    "float bends = 1.0;",
+    "float texels = floor(uSway * bends * bend * gust * uTexelsPerMetre + 0.5);",
+    "vec3 w = uSwayAxis * (texels / uTexelsPerMetre);",
+    "transformed += vec3(dot(m[0], w) / dot(m[0], m[0]), dot(m[1], w) / dot(m[1], m[1]), dot(m[2], w) / dot(m[2], m[2]));",
+  ])
+    held(v, line)
+  const u = SKY_UNIFORMS
+  /** The gust's lag at a tree rooted at `root`, rad of the first gust. */
+  const lag = (root: Root): number => {
+    const d = u.uDownwind.value
+    return (
+      jitter! * lattice(Math.floor(root.x), Math.floor(root.z)) -
+      perMetre! * (root.x * d.x + root.y * d.y + root.z * d.z) +
+      u.uGustShift.value
+    )
+  }
+  /** The gust at a tree rooted at `root` at sim time `t`, in sway amplitudes. */
+  const gust = (root: Root, t: number): number => {
+    const l = lag(root)
+    return u.uSwayLean.value + Math.sin(t * first! + l) + 0.5 * Math.sin(t * second! + ratio! * l)
+  }
+  return {
+    /** The first gust's angular frequency, rad/s. */
+    first: first!,
+    lag,
+    gust,
+    /** The whole texels a vertex of weight `bend` of the tree at `root` moves along the camera's right at sim time `t`. */
+    texels: (root: Root, wears: Wears, bend: number, t: number): number => {
+      const bends = wears.evergreen ? evergreen! : wears.inLeaf || wears.marcescent ? 1 : bare!
+      return Math.floor(
+        u.uSway.value * bends * bend * gust(root, t) * u.uTexelsPerMetre.value + 0.5,
+      )
+    },
+    /** How the model's vertex moves for a move `w` (three space) of its tree of instance matrix `matrix`. */
+    inModel: (matrix: Matrix4, w: Vector3): Vector3 => {
+      const [m0, m1, m2] = [0, 1, 2].map((k) => new Vector3().setFromMatrixColumn(matrix, k))
+      return new Vector3(
+        m0!.dot(w) / m0!.dot(m0!),
+        m1!.dot(w) / m1!.dot(m1!),
+        m2!.dot(w) / m2!.dot(m2!),
+      )
+    },
+  }
+})()
+
+test("a crown bends with its height in the tree, each vertex by whole texels along the camera's right: none up to the crown's base, most at its top", () => {
+  const right = viewAxes(0).right,
+    tpm = 8
+  applySurface({ ...calm, wind: { x: 3, y: -24 }, viewRight: right, texelsPerMetre: tpm })
+  // A turned crown leaning 4°, taller than it is wide, its trunk cut 1.4 crown heights down (`TRUNK_CODE`).
+  const root = { x: 812.4, y: 230, z: -5120.7 },
+    matrix = new Matrix4().compose(
+      new Vector3(root.x, root.y, root.z),
+      new Quaternion().setFromEuler(new Euler(0.06, 1.1, -0.04)),
+      new Vector3(3.5, 9, 3.5 * (1 - 1.4e-3)),
+    ),
+    linear = new Matrix3().setFromMatrix4(matrix)
+  let sheared = 0,
+    reach = 0
+  for (let t = 0; t < 60; t += 0.25) {
+    let below = 0
+    for (let k = 0; k <= 10; k++) {
+      const bend = k / 10,
+        texels = wind.texels(root, IN_LEAF, bend, t)
+      assert.ok(Number.isInteger(texels), `${texels}`)
+      if (k === 0) assert.equal(texels, 0, "the trunk under the crown's base stays put")
+      assert.ok(
+        Math.abs(texels) >= Math.abs(below) && texels * below >= 0,
+        `t ${t}: bend ${bend} moves ${texels} texels, ${below} below it`,
+      )
+      // Moved in the model's frame through the leaning, stretched axes, the vertex moves in the world along the right alone.
+      const along = right.clone().multiplyScalar(texels / tpm)
+      const moved = wind.inModel(matrix, along).applyMatrix3(linear)
+      assert.ok(moved.distanceTo(along) < 1e-9, `${moved.toArray()} vs ${along.toArray()}`)
+      below = texels
+    }
+    if (wind.texels(root, IN_LEAF, 0.5, t) !== wind.texels(root, IN_LEAF, 1, t)) sheared++
+    reach = Math.max(reach, Math.abs(wind.texels(root, IN_LEAF, 1, t)))
+  }
+  assert.ok(sheared > 60, `the crown shears, not moves whole: ${sheared} of 240 moments`)
+  assert.ok(reach >= 6, `the top moves up to ${reach} texels in a gale`)
+})
+
+test("an evergreen bends half as far as a broadleaf in leaf, a bare deciduous tree's branches half as far again, a marcescent oak in its dead leaves as in leaf", () => {
+  applySurface({ ...calm, wind: { x: -16, y: -16 }, texelsPerMetre: 12 })
+  const root = { x: -412.9, y: 95, z: -438.1 }
+  /** The most texels the top of a tree wearing `wears` moves over the time wrap. */
+  const most = (wears: Wears) => {
+    let out = 0
+    for (let t = 0; t < TIME_WRAP; t += 0.1)
+      out = Math.max(out, Math.abs(wind.texels(root, wears, 1, t)))
+    return out
+  }
+  const broadleaf = most(IN_LEAF)
+  assert.ok(broadleaf >= 10, `${broadleaf} texels`)
+  assert.ok(Math.abs(most(EVERGREEN) - broadleaf / 2) <= 1, `${most(EVERGREEN)} vs ${broadleaf}`)
+  assert.ok(Math.abs(most(BARE) - 1.5 * broadleaf) <= 1, `${most(BARE)} vs ${broadleaf}`)
+  assert.equal(most(DEAD_LEAVES), broadleaf)
+  for (let t = 0; t < 60; t += 0.1) {
+    const [evergreen, inLeaf, bare] = [EVERGREEN, IN_LEAF, BARE].map((w) =>
+      Math.abs(wind.texels(root, w, 1, t)),
+    )
+    assert.ok(evergreen! <= inLeaf! && inLeaf! <= bare!, `t ${t}: ${evergreen} ${inLeaf} ${bare}`)
+  }
+})
+
+test("trees bend only in wind, a storm harder than the old 0.12 m that moved a whole crown: 0.03 m a crown's top per m/s over 2 m/s, up to 0.6 m", () => {
   applySurface(calm)
   assert.equal(SKY_UNIFORMS.uSway.value, 0, "still air: not a texel of shimmer")
   applySurface({ ...calm, wind: { x: 1.5, y: -1 } })
   assert.equal(SKY_UNIFORMS.uSway.value, 0, "a breeze: still")
-  applySurface({ ...calm, wind: { x: 6, y: 0 } })
-  const breezy = SKY_UNIFORMS.uSway.value
-  applySurface({ ...calm, wind: { x: 30, y: 0 } })
-  assert.ok(breezy > 0 && SKY_UNIFORMS.uSway.value > breezy, "more wind, more sway")
-  assert.ok(SKY_UNIFORMS.uSway.value * 8 * 2.5 < 2.5, "at most two texels on foot in a gale")
+  for (const [speed, top] of [
+    [6, 0.12],
+    [12, 0.3],
+    [22, 0.6],
+    [40, 0.6],
+  ] as const) {
+    applySurface({ ...calm, wind: { x: 0, y: speed } })
+    assert.ok(Math.abs(SKY_UNIFORMS.uSway.value - top) < 1e-12, `${speed} m/s: ${top} m`)
+  }
+})
+
+test("a gust rolls downwind across the woods: a tree further downwind meets it later, as a front 40 m long, and a tree across the wind about with it", () => {
+  const STEP = 0.05,
+    N = Math.round(TIME_WRAP / STEP)
+  const series = (root: Root) =>
+    Float64Array.from({ length: N }, (_, i) => wind.gust(root, i * STEP))
+  /** How long after the tree at `a` the tree at `b` meets the same gusts, s: the lag within ±4 s that matches them best over the wrap. */
+  const lagOf = (a: Root, b: Root): number => {
+    const [sa, sb] = [series(a), series(b)]
+    let best = -Infinity,
+      at = 0
+    for (let l = -80; l <= 80; l++) {
+      let sum = 0
+      for (let i = 0; i < N; i++) sum += sa[i]! * sb[(i + l + N) % N]!
+      if (sum > best) [best, at] = [sum, l]
+    }
+    return at * STEP
+  }
+  // Half the jitter's turn either way on the first gust, s, at most.
+  const JITTER = 0.75
+  const period = (2 * Math.PI) / wind.first
+  for (const [wx, wy] of [
+    [0, -12],
+    [9, 9],
+  ] as const) {
+    applySurface({ ...calm, wind: { x: wx, y: wy } })
+    // Downwind in three space: x east, z south.
+    const speed = Math.hypot(wx, wy),
+      dx = wx / speed,
+      dz = -wy / speed
+    const at = (down: number, across: number) => ({
+      x: 2364.3 + down * dx - across * dz,
+      y: 412,
+      z: -5129.6 + down * dz + across * dx,
+    })
+    const lags = [10, 20, 30].map((m) => lagOf(at(0, 0), at(m, 0)))
+    lags.forEach((lag, k) => {
+      const expected = ((10 * (k + 1)) / 40) * period
+      assert.ok(
+        Math.abs(lag - expected) <= JITTER,
+        `${10 * (k + 1)} m downwind: ${lag} s, not ${expected}`,
+      )
+    })
+    assert.ok(lags[0]! < lags[1]! && lags[1]! < lags[2]!, `the front runs on downwind: ${lags}`)
+    const upwind = lagOf(at(0, 0), at(-20, 0))
+    assert.ok(Math.abs(upwind + period / 2) <= JITTER, `20 m upwind: ${upwind} s`)
+    assert.ok(Math.abs(lagOf(at(0, 0), at(0, 20))) <= JITTER, "20 m across the wind")
+  }
+})
+
+test("as the wind turns, the gust front swings round the player, not round the map's origin: the tree where the player stands keeps its gust, one 100 m off drifts by a few rad/s", () => {
+  // A breeze turning about at sunrise as the sim eases it (a time constant of 1200 game s, 20 s of
+  // play), at 60 frames a second, round a player 11 km from the origin.
+  const focus = new Vector3(6000, 300, -9000),
+    off = new Vector3(6070, 300, -8930),
+    front: GustFront = { downwind: new Vector3(), shift: 0 },
+    DT = 1 / 60,
+    TAU = 20,
+    from = 0.3
+  const windOf = (angle: number) => ({ x: 4 * Math.cos(angle), y: 4 * Math.sin(angle) })
+  // Both gusts turn whole times in this, rad of the first gust: the shift wraps on it.
+  const wrap = wind.first * TIME_WRAP
+  /** How far a lag moved from `before` to `after`, rad, the short way round the wrap. */
+  const moved = (before: number, after: number) =>
+    ((((after - before) % wrap) + 1.5 * wrap) % wrap) - wrap / 2
+  let angle = from
+  const roll = () => {
+    const w = windOf(angle)
+    applySurface({ ...calm, wind: w, gustShift: rollGusts(front, w, focus) })
+    assert.ok(front.shift >= 0 && front.shift < wrap, `${front.shift}`)
+    return [wind.lag(focus), wind.lag(off)] as const
+  }
+  let was = roll()
+  const fastest = [0, 0]
+  for (let i = 0; i < 120 * 60; i++) {
+    angle += (from + Math.PI - angle) * (1 - Math.exp(-DT / TAU))
+    const now = roll()
+    now.forEach(
+      (lag, k) => (fastest[k] = Math.max(fastest[k]!, Math.abs(moved(was[k]!, lag)) / DT)),
+    )
+    was = now
+  }
+  assert.ok(Math.abs(angle - from - Math.PI) < 0.01, "the breeze has turned about")
+  assert.ok(fastest[0]! < 1e-6, `the player's tree: ${fastest[0]} rad/s`)
+  assert.ok(fastest[1]! > 1 && fastest[1]! < 3, `99 m off: ${fastest[1]} rad/s`)
+  // A player running about in a steady wind leaves the front where it is.
+  const shift = front.shift
+  rollGusts(front, windOf(angle), new Vector3(-3000, 120, 4000))
+  assert.equal(front.shift, shift)
+})
+
+test("the canopies lean downwind on the screen and sway along the camera's right, on frequencies that keep their phase across the time wrap", () => {
   // Home view: screen right points south-west on the ground, so a wind toward the south-west leans the canopies right.
   const right = viewAxes(0).right
   applySurface({ ...calm, wind: { x: -6, y: -6 }, viewRight: right })
   assert.ok(SKY_UNIFORMS.uSwayLean.value > 0.3)
   assert.deepEqual(SKY_UNIFORMS.uSwayAxis.value.toArray(), right.toArray())
+  // The way the wind blows, three space: toward the south-west is −x and +z.
+  assert.ok(
+    SKY_UNIFORMS.uDownwind.value.distanceTo(new Vector3(-Math.SQRT1_2, 0, Math.SQRT1_2)) < 1e-12,
+  )
   const shader = lambert()
   patchShader(shader, "tree")
   const rates = [shader.vertexShader, shader.fragmentShader].flatMap((source) =>

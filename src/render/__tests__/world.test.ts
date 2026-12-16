@@ -1,12 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Group, InstancedMesh, Vector3, type Mesh } from "three"
+import { Group, InstancedMesh, type Mesh, Vector2, Vector3 } from "three"
 
 import { MAP } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, provideTile } from "../../sim/map/tiles.ts"
 import { CROSSINGS } from "../../sim/rail/crossings.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
+import { SEASONAL, since } from "../../sim/sky/leaves.ts"
+import { initialWeather } from "../../sim/sky/weather.ts"
 import { QUARTER } from "../../sim/view.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import {
@@ -31,7 +34,10 @@ import { SR445 } from "../mouths/__tests__/tunnels.ts"
 import { PALETTE } from "../palette.ts"
 import { viewAxes } from "../pipeline.ts"
 import { glowMaterial } from "../sky/glow.ts"
+import { SkyHost } from "../sky/host.ts"
 import { lampsIn } from "../sky/lamps.ts"
+import { makePost } from "../sky/post.ts"
+import { SEASON_UNIFORMS } from "../sky/season.ts"
 import { streamAround } from "../testing.ts"
 import { SNAGS } from "../tree-models.ts"
 import { World } from "../world.ts"
@@ -156,6 +162,49 @@ test("world streaming: small moves keep chunks (hysteresis), leaving frees their
   assert.ok(meshes.every((m) => m.parent === null))
 })
 
+test("world streaming: the clock moved across the seasons turns the woods in their shaders, and builds no chunk again", () => {
+  const parent = new Group(),
+    world = new World(parent),
+    sky = new SkyHost(new Group(), { reduced: () => false })
+  const { x, y } = MAP.spawns.player,
+    focus = ground(x, y)
+  streamAround(world, focus)
+  const meshes = [...parent.children]
+  const renderer = {
+    shadowMap: { autoUpdate: true, needsUpdate: false },
+    setClearColor: () => {},
+  }
+  const view = { focus, yaw: 0, texelsPerMetre: 8, view: new Vector2(427, 240), post: makePost() }
+  // Whether the broadleaf at 400 m wears its leaves, as its shader reads the fronts (`seasonInLeaf`, render/sky/season).
+  const inLeaf = () => {
+    const [out, fall] = [
+      SEASON_UNIFORMS.uLeafOut.value[SEASONAL.indexOf("broadleaf")]!,
+      SEASON_UNIFORMS.uLeafFall.value,
+    ]
+    return (
+      since({ z: out.x, rate: out.y }, 400, 0) >= 0 &&
+      since({ z: fall.x, rate: fall.y }, 400, 0) < 0
+    )
+  }
+  // A frame at 10:00 on each day, as the dev clock jumps there: the sky drawn, then the world streamed.
+  const frame = (month: number, day: number) => {
+    const t = utcFromRome(daysFromCivil(2027, month, day) * DAY + 10 * 3600)
+    sky.sky(t, 1, initialWeather(t, 1), 0, 0.04, 0)
+    sky.draw(view, renderer)
+    return { built: world.update(focus, 0, REACH, Infinity), leaves: inLeaf() }
+  }
+  assert.deepEqual(
+    [frame(1, 15), frame(7, 15), frame(12, 1), frame(5, 20)],
+    [
+      { built: 0, leaves: false },
+      { built: 0, leaves: true },
+      { built: 0, leaves: false },
+      { built: 0, leaves: true },
+    ],
+  )
+  assert.deepEqual(parent.children, meshes, "the same meshes all year")
+})
+
 test("world streaming: the spawn view's chunks glow at night (window panes and lantern glass, one unlit mesh per chunk, no shadows)", () => {
   const parent = new Group(),
     world = new World(parent)
@@ -218,6 +267,7 @@ test("world streaming: rivers draw in their own water mesh (no snow on them), ro
   )
   const trees = meshes.filter((m): m is InstancedMesh => m instanceof InstancedMesh)
   assert.ok(trees.length > 0 && trees.every((m) => m.material === treeMaterial))
+  // A chunk's tree mesh draws its model itself.
   const snags = new Set<unknown>(Object.values(SNAGS))
   for (const t of trees) {
     const canopy = t.geometry.getAttribute("canopy")

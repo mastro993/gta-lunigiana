@@ -431,6 +431,9 @@ export const PLATFORM_EDGE = 2.2
  */
 export const OLIVE_TREES = 1_342_177_280
 
+/** The conifers' share of a mixed wood: of its trees (src/render/tree-species.ts), and of its crowns that keep their needles through the winter (src/audio/places.ts). */
+export const MIXED = 0.45
+
 /** A tree's crown radius, m: the build never makes one narrower than `least` nor wider than `most`. */
 export const CROWN_RADII = { least: 1.5, most: 8 } as const
 

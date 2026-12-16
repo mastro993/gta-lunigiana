@@ -4,8 +4,8 @@
  * `draw` works out this frame's light (`light.ts`) and the sky frame every effect reads, then drives
  * the key light (the sun, or the moon at night) and its shadow box, the hemisphere, the clear colour,
  * the shared uniforms, the post pass's fog and exposure, the rain and snow, the bolts and the night
- * light pool, and hands the surface weather (snow, wet ground, cloud shadows, sway) its uniforms.
- * Every light and weather mesh is made here at construction, before the first frame
+ * light pool, and hands the surface weather (snow, wet ground, cloud shadows, the trees' bend)
+ * its uniforms. Every light and weather mesh is made here at construction, before the first frame
  * compiles the shaders, and is driven only by colour and intensity after. Host state for the page's
  * life: it is recomputed from the saved clock and weather each frame, and the shadow box's held size
  * starts afresh on the view's own step, so a loaded save needs nothing.
@@ -18,6 +18,7 @@ import { type LightningValue, STEP, type WeatherValue } from "../../sim/index.ts
 import { moonAt, moonPhase } from "../../sim/sky/astro.ts"
 import { airAt } from "../../sim/sky/climate.ts"
 import { sunOver } from "../../sim/sky/day.ts"
+import { type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { conditionsAt, type FogLayers, fogLayers, windAt } from "../../sim/sky/local.ts"
 import { place } from "../../sim/sky/place.ts"
 import { linear } from "../geometry.ts"
@@ -43,7 +44,8 @@ import { Bolts } from "./lightning.ts"
 import { type LitCar, NightLights } from "./night-lights.ts"
 import { atmosphere, writePost } from "./post.ts"
 import { Precipitation } from "./precipitation.ts"
-import { applySurface, driftClouds } from "./surface.ts"
+import { applySeason } from "./season.ts"
+import { applySurface, driftClouds, type GustFront, rollGusts } from "./surface.ts"
 import { applyFrame } from "./uniforms.ts"
 
 /** The key light's shadow map, texels a side at each Shadows level that draws it (graphics settings), and normal bias, m (depth bias and range: followSun). */
@@ -71,6 +73,8 @@ interface SkyRead {
   readonly now: number
   /** What the rivers carry, m³/s per km² (`SkyViewModel.flow`). */
   readonly flow: number
+  /** How dry the woods are, 0 to 1 (`drynessOf` in sim/water/flow). */
+  readonly dryness: number
 }
 
 /** What the sky host reads of the view (a `PixelView`): where it looks, its turn and zoom, its size and its post uniforms. */
@@ -114,6 +118,8 @@ export class SkyHost {
   frame: SkyFrame | undefined
   /** What was drawn last (dev handle). */
   look: SkyLook | undefined
+  /** This frame's season, from DrawSky on (the see-through cut lets the sight line through the crowns out of leaf). */
+  season: Season | undefined
   private read: SkyRead | undefined
   private readonly strikes: Array<LightningValue> = []
   private readonly cars: Array<LitCar> = []
@@ -134,6 +140,8 @@ export class SkyHost {
   private readonly skyRadiance = new Color()
   /** How far the cloud shadows have drifted with the wind, map metres. */
   private readonly clouds = new Vector2()
+  /** The trees' gust front, turned with the wind round the player. */
+  private readonly gusts: GustFront = { downwind: new Vector3(), shift: 0 }
 
   /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering). */
   constructor(scene: Object3D, options: { readonly reduced: () => boolean }) {
@@ -152,9 +160,20 @@ export class SkyHost {
     this.lights = new NightLights(scene)
   }
 
-  /** DrawSky: the game time `seconds` (fractional), the clock's `rate`, the `weather`, sim time `now` (s) and the rivers' `flow` (m³/s per km²) this frame; the cars' list starts empty. */
-  sky(seconds: number, rate: number, weather: WeatherValue, now: number, flow: number): void {
-    this.read = { seconds, rate, weather, now, flow }
+  /**
+   * DrawSky: the game time `seconds` (fractional), the clock's `rate`, the `weather`, sim time `now` (s), the rivers'
+   * `flow` (m³/s per km²) and the woods' `dryness` (0 to 1) this frame; the cars' list starts empty.
+   */
+  sky(
+    seconds: number,
+    rate: number,
+    weather: WeatherValue,
+    now: number,
+    flow: number,
+    dryness: number,
+  ): void {
+    this.read = { seconds, rate, weather, now, flow, dryness }
+    this.season = seasonOn(seconds)
     this.cars.length = 0
   }
 
@@ -308,6 +327,7 @@ export class SkyHost {
       z: focus.z,
     })
 
+    applySeason(this.season!, read.dryness)
     applySurface({
       snowLine: weather.snowLine,
       wet: weather.wet,
@@ -315,6 +335,7 @@ export class SkyHost {
       cloudCover: weather.cloud,
       cloudOffset: driftClouds(this.clouds, frame.wind, dt),
       wind: frame.wind,
+      gustShift: rollGusts(this.gusts, frame.wind, focus),
       rain: here.rain,
       flow: read.flow,
       texelsPerMetre: view.texelsPerMetre,

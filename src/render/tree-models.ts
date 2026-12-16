@@ -1,15 +1,17 @@
 /**
  * The tree models: each kind's variants, low-poly geometries built once and shared by every chunk
  * (`render/trees`): a young tree's slender crown on a thin trunk, a grown tree's blob or lobes, an
- * old tree's broad lobed crown on a thick, forked trunk. Each deciduous variant has its bare twin
- * (the trunk and forked branches, the twigs in the bare-crown colour, all held inside the leafy
- * crown) and the oak's its twin holding its dead leaves; the snags (dead standing trees) have no
- * crown. A crown is built in unit crown space: its base at y 0, its top at y 1, reaching 1 from the
- * trunk's axis at most. Its trunk runs from `DEPTH` under the crown's base, so one instance matrix
- * sizes the crown and stands it on a trunk of any length, the rest buried in the ground. Three
- * vertex weights, one job each: `canopy` (1 on the leaves and the twigs: what holds snow and, until
- * issue #150, sways), `leaf` (1 on the leaves alone: what the season will shrink away) and `bend` (0
- * up to the crown's base, rising to 1 at its top: what the wind will bend).
+ * old tree's broad lobed crown on a thick, forked trunk. Each deciduous variant holds its bare
+ * tree inside its leafy crown (the forked branches, the twigs in the bare-crown colour), so one
+ * model draws it all year: the tree shader shrinks the leaves away out of leaf
+ * (`render/sky/season`), and recolours them through the season. The snags (dead standing trees)
+ * have no crown. A crown is built in unit crown space: its base at y 0, its top at y 1, reaching 1
+ * from the trunk's axis at most. Its trunk runs from `DEPTH` under the crown's base, so one instance
+ * matrix sizes the crown and stands it on a trunk of any length, the rest buried in the ground.
+ * Three vertex weights, one job each: `canopy` (1 on the leaves and the twigs: what holds snow),
+ * `leaf` (1 on the leaves alone: what the season shrinks away and colours) and `bend` (0 up to the
+ * crown's base, rising to 1 at its top, 0 all over a snag: what the wind bends,
+ * `render/sky/surface`).
  *
  * @module render/tree-models
  */
@@ -25,6 +27,7 @@ import {
   Vector3,
 } from "three"
 
+import { seasonal } from "../sim/sky/leaves.ts"
 import { merge, paint, Triangles } from "./geometry.ts"
 import { PALETTE } from "./palette.ts"
 import type { TreeKind } from "./tree-species.ts"
@@ -48,20 +51,10 @@ interface Grown {
 /** A face of a hull: the points p inside it have n · p ≤ d. */
 type Plane = readonly [nx: number, ny: number, nz: number, d: number]
 
-/** A look of a variant: in leaf, out of leaf (a deciduous kind's), holding dead leaves (the oak's). */
-type Look = "leafy" | "bare" | "dead"
-
-/**
- * A variant as drawn: its looks' models (each built when first read: a session draws one season's),
- * its crown's hull and proportions.
- */
+/** A variant as drawn: its model (built when first read), its crown's hull and proportions. */
 export interface Variant {
   readonly age: Age
-  readonly leafy: BufferGeometry
-  readonly bare: BufferGeometry | undefined
-  readonly dead: BufferGeometry | undefined
-  /** Which looks the variant has (`leafy` always), known without building them. */
-  readonly has: Readonly<Record<Look, boolean>>
+  readonly model: BufferGeometry
   /** The crown's convex pieces (its lobes or tiers) as planes, unit crown space. */
   readonly hull: ReadonlyArray<ReadonlyArray<Plane>>
   /** The crown's height over its reach, as grown: the proportions it keeps at the canopy's crown width. */
@@ -70,14 +63,16 @@ export interface Variant {
 
 /**
  * How far the trunk runs under the crown's base, in crown heights: past the ground under any tree
- * 1.2 m tall or more whose crown takes 35% of its height or more (`CROWN_SHARE` in render/trees).
- * Each tree's instance cuts it shorter, to its own length (`TRUNK_CODE` in render/sky/surface).
+ * 1.5 m tall or more whose crown takes 35% of its height or more (`CROWN_SHARE` in render/trees),
+ * flattened to 65% of that on a crest or near the treeline (`FLATTEN` in render/tree-shape). Each
+ * tree's instance cuts it shorter, to its own length (`TRUNK_CODE` in render/sky/surface), the cut
+ * raising its foot's ring: the trunk drawn is the same whatever this is.
  */
-export const DEPTH = 2.5
+export const DEPTH = 4
 /** Where the trunk ends inside the crown, unit crown space. */
 const TRUNK_TOP = 0.3
 /**
- * The bare twin's branches, 3–5: one to each lobe of a crown of several, a third back to its
+ * The bare tree's branches, 3–5: one to each lobe of a crown of several, a third back to its
  * first lobe another way when it has two, and 3–5 round a lone lobe by the tree's age. Each runs
  * from the trunk's top to `reach` of the way to its lobe's surface,
  * each forking into two twigs reaching `twigs` of it, each ending in a tuft of twigs `tuft` of the
@@ -93,18 +88,24 @@ const BRANCH = {
   top: 0.25,
 } as const
 
-const weigh = (piece: BufferGeometry, canopy: 0 | 1, leaf: 0 | 1): BufferGeometry => {
+const weigh = (
+  piece: BufferGeometry,
+  canopy: 0 | 1,
+  leaf: 0 | 1,
+  bends: 0 | 1 = 1,
+): BufferGeometry => {
   const at = piece.getAttribute("position"),
     n = at.count,
     bend = new Float32Array(n)
-  for (let v = 0; v < n; v++) bend[v] = Math.min(1, Math.max(0, at.getY(v)))
+  for (let v = 0; v < n; v++) bend[v] = bends * Math.min(1, Math.max(0, at.getY(v)))
   piece.setAttribute("canopy", new Float32BufferAttribute(new Float32Array(n).fill(canopy), 1))
   piece.setAttribute("leaf", new Float32BufferAttribute(new Float32Array(n).fill(leaf), 1))
   piece.setAttribute("bend", new Float32BufferAttribute(bend, 1))
   return piece
 }
 
-const rod = (a: Vector3, b: Vector3, ra: number, rb: number, hex: number): BufferGeometry => {
+/** A three-sided rod's rings round `a` and `b`, radii `ra` and `rb`, square to the line between them. */
+const ringsOf = (a: Vector3, b: Vector3, ra: number, rb: number) => {
   const axis = b.clone().sub(a).normalize()
   const side = new Vector3(0, 1, 0).cross(axis)
   if (side.lengthSq() < 1e-6) side.set(1, 0, 0)
@@ -117,16 +118,49 @@ const rod = (a: Vector3, b: Vector3, ra: number, rb: number, hex: number): Buffe
         .clone()
         .addScaledVector(side, r * Math.cos(t))
         .addScaledVector(other, r * Math.sin(t))
-        .toArray()
     })
-  const lower = ring(a, ra),
-    upper = ring(b, rb),
-    out = new Triangles()
+  return [ring(a, ra), ring(b, rb)] as const
+}
+
+/** A rod's sides between two of its rings. */
+const sides = (lower: ReadonlyArray<Vector3>, upper: ReadonlyArray<Vector3>, hex: number) => {
+  const out = new Triangles()
   for (let k = 0; k < 3; k++) {
     const m = (k + 1) % 3
-    out.quad(lower[k]!, lower[m]!, upper[m]!, upper[k]!, hex)
+    out.quad(
+      lower[k]!.toArray(),
+      lower[m]!.toArray(),
+      upper[m]!.toArray(),
+      upper[k]!.toArray(),
+      hex,
+    )
   }
   return out.geometry()
+}
+
+const rod = (a: Vector3, b: Vector3, ra: number, rb: number, hex: number): BufferGeometry =>
+  sides(...ringsOf(a, b, ra, rb), hex)
+
+/**
+ * `rod`, in two pieces where its edges cross the crown's base (y 0) when it runs up through it, so
+ * the wind bends only its piece in the crown (`weigh`).
+ */
+const rodsAtBase = (
+  a: Vector3,
+  b: Vector3,
+  ra: number,
+  rb: number,
+  hex: number,
+): Array<BufferGeometry> => {
+  const [lower, upper] = ringsOf(a, b, ra, rb)
+  if (!lower.every((at, k) => at.y < 0 && upper[k]!.y > 0)) return [sides(lower, upper, hex)]
+  const base = lower.map((at, k) =>
+    at
+      .clone()
+      .lerp(upper[k]!, -at.y / (upper[k]!.y - at.y))
+      .setY(0),
+  )
+  return [sides(lower, base, hex), sides(base, upper, hex)]
 }
 
 /** The planes of a closed convex `piece`'s faces (non-indexed, wound outward). */
@@ -158,8 +192,8 @@ export const inHull = (
 ): boolean =>
   hull.some((planes) => planes.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z <= d + slack))
 
-/** Variant `grown`'s hull and proportions, and its looks' models, each merged when called. */
-const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean) => {
+/** Variant `grown`'s hull and proportions, and its model, merged when called: a deciduous kind's holds its bare tree inside its crown. */
+const grow = (grown: Grown, hex: number, deciduous: boolean) => {
   const pieces = [
     ...(grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) =>
       new IcosahedronGeometry(1, 0).scale(rx, ry, rz).translate(x, y, z),
@@ -182,20 +216,30 @@ const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean) => {
   const fit = new Matrix4()
     .makeScale(1 / reach, 1 / (high - low), 1 / reach)
     .multiply(new Matrix4().makeTranslation(0, -low, 0))
-  const crown = (colour: number) =>
-    pieces.map((piece) => weigh(paint(piece.clone().applyMatrix4(fit), colour), 1, 1))
-  const leafy = crown(hex)
+  const leafy = pieces.map((piece) => weigh(paint(piece.clone().applyMatrix4(fit), hex), 1, 1))
   const centres = (grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) => ({
     at: new Vector3(x, y, z).applyMatrix4(fit),
     radii: new Vector3(rx / reach, ry / (high - low), rz / reach),
   }))
+  // The stem, from `DEPTH` under the crown's base to `TRUNK_TOP` in it and narrowing to 0.8 of its
+  // girth, and an old tree's forks, each in two pieces meeting at the base: the wind bends what
+  // stands in the crown (`weigh`), and one piece through the base would lean the trunk under it too.
   const trunk = (): Array<BufferGeometry> => {
-    const stem = new CylinderGeometry(0.8 * grown.girth, grown.girth, DEPTH + TRUNK_TOP, 5, 1, true)
-    const parts = [paint(stem.translate(0, (TRUNK_TOP - DEPTH) / 2, 0), PALETTE.woodBrown)]
+    const girth = (y: number) => grown.girth * (1 - (0.2 * (y + DEPTH)) / (DEPTH + TRUNK_TOP))
+    const stem = (from: number, to: number) =>
+      paint(
+        new CylinderGeometry(girth(to), girth(from), to - from, 5, 1, true).translate(
+          0,
+          (from + to) / 2,
+          0,
+        ),
+        PALETTE.woodBrown,
+      )
+    const parts = [stem(-DEPTH, 0), stem(0, TRUNK_TOP)]
     if (grown.age === "old")
       for (const { at } of centres.slice(0, 2))
         parts.push(
-          rod(
+          ...rodsAtBase(
             new Vector3(0, -0.15, 0),
             at.clone().multiplyScalar(0.6),
             0.7 * grown.girth,
@@ -253,12 +297,8 @@ const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean) => {
       tuft(new Vector3(at.x, at.y + 0.45 * radii.y, at.z), radii, BRANCH.top),
     ),
   ]
-  const looks: Record<Look, (() => BufferGeometry) | undefined> = {
-    leafy: () => merge([...trunk(), ...leafy]),
-    bare: deciduous ? () => merge([...trunk(), ...bare()]) : undefined,
-    dead: dead ? () => merge([...trunk(), ...crown(PALETTE.oakDead)]) : undefined,
-  }
-  return { hull: leafy.map(planesOf), aspect: (high - low) / reach, looks }
+  const model = () => merge([...trunk(), ...(deciduous ? bare() : []), ...leafy])
+  return { hull: leafy.map(planesOf), aspect: (high - low) / reach, model }
 }
 
 /**
@@ -409,17 +449,12 @@ const COLOUR = {
   willow: PALETTE.willow,
 } as const satisfies Record<keyof typeof GROWN, number>
 
-const DECIDUOUS: ReadonlySet<keyof typeof GROWN> = new Set([
-  "broadleaf",
-  "beech",
-  "poplar",
-  "willow",
-])
-
 /**
  * A snag's model, tree space (its base at y 0, its broken top at y 1, reaching its crown's radius
  * at 1): a broadleaf's trunk with three stubs, or a conifer's spike with short ones, in the
- * bare-crown grey-brown. No crown: it holds no snow, sheds no leaves and hides nothing.
+ * bare-crown grey-brown. No crown: it holds no snow, sheds no leaves and hides nothing, and a dead
+ * stem with nothing to catch the wind does not bend (weighed by its height from its foot, it would
+ * wave whole like a reed).
  */
 const snagOf = (stubs: ReadonlyArray<readonly [y: number, reach: number, turn: number]>) =>
   merge([
@@ -428,6 +463,7 @@ const snagOf = (stubs: ReadonlyArray<readonly [y: number, reach: number, turn: n
         new CylinderGeometry(0.025, 0.045, 1, 5, 1, true).translate(0, 0.5, 0),
         PALETTE.bareCrown,
       ),
+      0,
       0,
       0,
     ),
@@ -440,6 +476,7 @@ const snagOf = (stubs: ReadonlyArray<readonly [y: number, reach: number, turn: n
           0.008,
           PALETTE.bareCrown,
         ),
+        0,
         0,
         0,
       ),
@@ -469,31 +506,21 @@ const onGpu = (make: () => BufferGeometry): BufferGeometry => {
 const built = {} as Record<keyof typeof GROWN, ReadonlyArray<Variant>>
 for (const kind of Object.keys(GROWN) as Array<keyof typeof GROWN>)
   built[kind] = GROWN[kind].map((grown: Grown): Variant => {
-    const how = [grown, COLOUR[kind], DECIDUOUS.has(kind), kind === "broadleaf"] as const
-    const { hull, aspect, looks } = grow(...how)
-    const has = { leafy: true, bare: looks.bare !== undefined, dead: looks.dead !== undefined }
-    const models: Partial<Record<Look, BufferGeometry>> = {}
-    // Each look grows the variant afresh, so the variant holds none of its pieces.
-    const model = (look: Look) =>
-      has[look] ? (models[look] ??= onGpu(() => grow(...how).looks[look]!())) : undefined
+    const how = [grown, COLOUR[kind], seasonal(kind)] as const
+    const { hull, aspect } = grow(...how)
+    let model: BufferGeometry | undefined
+    // The model grows the variant afresh, so the variant holds none of its pieces.
     return {
       age: grown.age,
       hull,
       aspect,
-      has,
-      get leafy() {
-        return model("leafy")!
-      },
-      get bare() {
-        return model("bare")
-      },
-      get dead() {
-        return model("dead")
+      get model() {
+        return (model ??= onGpu(() => grow(...how).model()))
       },
     }
   })
 
-/** Each kind's variants: the oak's are the broadleaf's (its own tint, `OAK` in render/trees, and the broadleaf's dead-leaf twins). */
+/** Each kind's variants: the oak's are the broadleaf's (its own colours in the tree shader, `render/sky/season`). */
 export const VARIANTS: Record<TreeKind, ReadonlyArray<Variant>> = { ...built, oak: built.broadleaf }
 
 /** The snags: a broadleaf's (for the broad-leaved kinds) and a conifer's (for the conifers and pines). */

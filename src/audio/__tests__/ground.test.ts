@@ -101,6 +101,22 @@ const edgeBlock = (x: number, y: number) => {
   throw new Error(`no woods' edge near ${x}, ${y}`)
 }
 
+/**
+ * The centre of the first 32 m ambience block on a tile let go (rows from the map's south, every 4th block) whose coarse
+ * cover is `cover`: off the tiles in memory, all of its shares are that cover's.
+ */
+const coarseBlock = (cover: string) => {
+  const side = 8 * MAP.heightmap.cell,
+    { x: AX, y: AY } = anchorOf(MAP.heightmap),
+    { minX, minY, maxX, maxY } = MAP.bounds
+  for (let j = Math.ceil((minY - AY) / side) + 1; AY + (j + 1.5) * side < maxY; j += 4)
+    for (let i = Math.ceil((minX - AX) / side) + 1; AX + (i + 1.5) * side < maxX; i += 4) {
+      const centre = { x: AX + (i + 0.5) * side, y: AY + (j + 0.5) * side }
+      if (gone(centre) && coarseCoverAt(centre.x, centre.y) === cover) return centre
+    }
+  throw new Error(`no ${cover} block off the tiles in memory`)
+}
+
 test("far sources (bells km off, a crossing, a strike) read no tile out of memory, and the listener's surroundings are what more tiles in memory give", () => {
   assert.ok(TOWERS.length >= 10 && CROSSING >= 0, `${TOWERS.length} towers, crossing ${CROSSING}`)
   assert.ok(OPEN !== undefined, "a far tower on open ground")
@@ -126,12 +142,23 @@ test("far sources (bells km off, a crossing, a strike) read no tile out of memor
     }
     // A building on a tile out of memory is passed over: across the tower, only the coarse ground, under the way.
     assert.equal(pathDifference(...across(open)), 0)
-    // Off the tiles in memory an ambience block is the coarse cover's at its centre: all one kind, or none.
+    // Off the tiles in memory an ambience block is the coarse cover's at its centre: all one kind, or none; its evergreens
+    // a part of its woods: a conifer wood all of it, a mixed one its conifers (0.45).
     const stand = ambienceAt(far.x, far.y)
     assert.ok(
-      [stand.forest, stand.open, stand.built].every((share) => share === 0 || share === 1),
+      [stand.forest, stand.open, stand.built].every((share) => share === 0 || share === 1) &&
+        stand.needles >= 0 &&
+        stand.needles <= stand.forest,
       JSON.stringify(stand),
     )
+    for (const [cover, needles] of [
+      ["forest", 0],
+      ["conifer", 1],
+      ["mixed", Math.fround(0.45)],
+    ] as const) {
+      const { x, y } = coarseBlock(cover)
+      assert.deepEqual(ambienceAt(x, y), { forest: 1, needles, open: 0, built: 0 }, cover)
+    }
     // The director's far reads: the ground under a strike and a ringing crossing, the ways to every tower at the hour.
     const storm = rig()
     const crossing = { id: CROSSING, x: CROSSINGS[CROSSING]!.x, y: CROSSINGS[CROSSING]!.y }

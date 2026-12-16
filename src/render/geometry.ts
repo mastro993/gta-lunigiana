@@ -2,7 +2,7 @@
  * Geometry plumbing and the lit materials shared by the world and actor builders. Everything is
  * non-indexed with exactly `position`, `normal` and `color` (linear), so any two pieces merge into
  * one draw call and get faceted normals; only the tree models add theirs (`tree-models.ts`:
- * `canopy`, the crown that sways and holds snow, `leaf` and `bend`). Each material is a
+ * `canopy`, the crown that holds snow, `leaf` and `bend`, what the wind bends). Each material is a
  * surface-weather variant with its own program (`render/sky/surface`).
  *
  * @module render/geometry
@@ -33,7 +33,7 @@ export const terrainMaterial = weatherMaterial(flat(), "terrain")
 export const decalMaterial = weatherMaterial(decal(), "road")
 /** Rivers and streams, a decal of their own: never snowed on or darkened by rain, ringed by raindrops, cloud shadows. */
 export const waterMaterial = weatherMaterial(decal(), "water")
-/** The trees (instanced): snow on the canopies' tops, wet, cloud shadows, canopies swaying by whole texels in the wind. */
+/** The trees (instanced): snow on the canopies' tops, wet, cloud shadows, crowns bending by whole texels in the wind. */
 export const treeMaterial = weatherMaterial(flat(), "tree")
 /** People, animals and vehicles: cloud shadows only (no snow on a passer-by's head or a car's roof). */
 export const actorMaterial = weatherMaterial(flat(), "actor")

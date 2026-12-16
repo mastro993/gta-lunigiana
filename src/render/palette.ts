@@ -52,11 +52,23 @@ export const PALETTE = {
   // cells' centres, and some of its patches show mixed broadleaf, not willow crowns.
   poplar: 0x495d32,
   willow: 0x495f32,
-  // Out of leaf (render/leaves): the grey-brown twigs of a bare chestnut or beech crown, the dull tan of the dead leaves a downy
-  // oak holds through the winter, and the leaf litter on a broadleaf wood's floor. Design values, not measured.
+  // Out of leaf (render/sky/season): the grey-brown twigs of a bare chestnut or beech crown, the dull tan of the dead leaves a
+  // downy oak holds through the winter, and the leaf litter on a broadleaf wood's floor. Design values, not measured.
   bareCrown: 0x7a6a5f,
   oakDead: 0x8c6a48,
   litter: 0x6e5b44,
+  // Autumn (render/sky/season): each deciduous kind's crown as its leaves colour, the chestnut's and hop-hornbeam's yellow-brown,
+  // the beech's copper, the oaks' brown, the poplar's yellow and the willow's yellow-green; and the chestnut's cream catkins in
+  // flower. Design values, as dark as the summer canopies they replace, not measured.
+  autumnBroadleaf: 0x7a6226,
+  autumnBeech: 0x7a421e,
+  autumnOak: 0x624a2a,
+  autumnPoplar: 0x8a7828,
+  autumnWillow: 0x767030,
+  blossom: 0xb0a668,
+  // A drought (render/sky/season): the dry olive-brown an exposed crown fades toward while the soil store runs dry in summer.
+  // A design value, as dark as the summer canopies, not measured.
+  drought: 0x6f6a36,
   dirtTrack: 0x8f7a58,
   // The beach and the sea (render/terrain, the water shader): limestone scaled in linear light by orthophoto medians over the
   // sunlit faces of the Parmignola jetties' Apuan limestone blocks beside the patches (the brighter half of 12 crest boxes), on

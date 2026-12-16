@@ -10,6 +10,7 @@
  * @module audio/director/world
  */
 import type { WeatherValue } from "../../sim/schema.ts"
+import { leafShare, seasonOn } from "../../sim/sky/leaves.ts"
 import type { Conditions } from "../../sim/sky/local.ts"
 import { audibility, CABIN, dbToGain, EAR_HEIGHT, mixGain, spreading, sumDb } from "../acoustics.ts"
 import { smoothstep } from "../buffers.ts"
@@ -138,6 +139,7 @@ export const makeWorld = () => {
   let street: number | undefined
   let strength = 0,
     forest = 0,
+    leaves = 0,
     open = 0,
     built = 0,
     underground = false
@@ -181,7 +183,7 @@ export const makeWorld = () => {
       {
         kind: "wind",
         strength: voice,
-        forest: forest * (1 - SNOW_LEAVES * air.snowCover),
+        forest: leaves * (1 - SNOW_LEAVES * air.snowCover),
         gusts: gustsOf(weather),
       },
       bed(frame, windDb(strength), BEDS.wind - windDb(voice)),
@@ -192,7 +194,7 @@ export const makeWorld = () => {
         water = Math.max(1 - smoothstep(WATER_RAIN[0], WATER_RAIN[1], nearest), air.wet * built)
       frame.hold(
         "rain",
-        { kind: "rain", rate: air.rain, forest, built, water },
+        { kind: "rain", rate: air.rain, forest: leaves, built, water },
         bed(frame, rainDb(air.rain), rainQuiet(air.rain)),
       )
       if (frame.inside !== undefined)
@@ -250,7 +252,13 @@ export const makeWorld = () => {
         street === undefined
           ? enclosed
           : street + (enclosed - street) * (1 - Math.exp(-dt / STREET_TAU))
-      ;({ forest, open, built } = ambienceAt(ears.x, ears.y))
+      const shares = ambienceAt(ears.x, ears.y)
+      ;({ forest, open, built } = shares)
+      // The wind and the rain sound in the crowns in leaf: a bare wood's only in its evergreens (sim/sky/leaves, the broadleaf's day).
+      leaves =
+        shares.needles +
+        (forest - shares.needles) *
+          leafShare(seasonOn(around.sky.seconds), "broadleaf", ears.z - EAR_HEIGHT)
       const height =
         CALM + (GALE - CALM) * smoothstep(ALTITUDE[0], ALTITUDE[1], ears.z - EAR_HEIGHT)
       // The stillest the wind gets (`windDb` at the floor): the rural background itself, leaves and the far valley, even in a sheltered street.

@@ -116,7 +116,7 @@ export const framesAt = (spot: Spot, poses: ReadonlyArray<Pose>): Array<Frame> =
     groundAt = (x: number, z: number) => farTerrainY(x, -z),
     post = makePost()
   return poses.map(({ yaw, texelsPerMetre }, k) => {
-    host.sky(MORNING + k * FRAME, 1, weather, 10 + k * FRAME, 0.04)
+    host.sky(MORNING + k * FRAME, 1, weather, 10 + k * FRAME, 0.04, 0)
     host.draw({ focus, yaw, texelsPerMetre, view: SCREEN, post }, renderer)
     const width = SCREEN.x / texelsPerMetre,
       height = SCREEN.y / texelsPerMetre

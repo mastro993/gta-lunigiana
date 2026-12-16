@@ -16,7 +16,7 @@ registerHooks({
   },
 })
 
-test("map-free: the schema, the train models and the sky's calendar, holidays, astronomy, place, climate, odds, plan, regimes, clock, local weather and readout load no map", async () => {
+test("map-free: the schema, the train models and the sky's calendar, holidays, astronomy, place, climate, leaves, odds, plan, regimes, clock, local weather and readout load no map", async () => {
   const modules = [
     "../../schema.ts",
     "../regimes.ts",
@@ -27,6 +27,7 @@ test("map-free: the schema, the train models and the sky's calendar, holidays, a
     "../place.ts",
     "../day.ts",
     "../climate.ts",
+    "../leaves.ts",
     "../odds.ts",
     "../plan.ts",
     "../local.ts",

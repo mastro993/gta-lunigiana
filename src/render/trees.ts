@@ -1,9 +1,12 @@
 /**
  * Trees as drawn: each tree its kind's variant (render/tree-models) picked by its seed, standing its
  * canopy height with its crown at the canopy's width and its variant's proportions within the
- * crown's share of its height (`CROWN_SHARE`), its trunk taking the rest; leaning up to `LEAN`,
- * turned and tinted by its seed; one InstancedMesh per model a chunk holds, built when the chunk
- * streams in. Which kind stands where is render/tree-species's. Trees near the map edge are mirrored
+ * crown's share of its height (`CROWN_SHARE`), its trunk taking the rest, flatter and wider where
+ * its site says (render/tree-shape); leaning up to `LEAN` by its seed and its site, turned and
+ * tinted by its seed; one InstancedMesh per model a chunk holds, built when the chunk
+ * streams in, each tree carrying its phase through the year, its ground's face and its exposure to a
+ * drought in its instance colour (`treeValues`: the tree shader wears the day's season, the snow at
+ * its face and the summer's drought, render/sky/season). Which kind stands where is render/tree-species's. Trees near the map edge are mirrored
  * into the apron so the forest does not stop at the bounds. Each tree's look is drawn from its seed,
  * three times its id (a mirror's one more; the id is its lattice cell's number, fixed as parts are
  * added: src/tools/trees.ts), so a tree looks the same whichever tile brought it. A bank tree's
@@ -15,7 +18,7 @@
  */
 import {
   type BufferGeometry,
-  Color,
+  InstancedBufferAttribute,
   InstancedMesh,
   type Material,
   Matrix4,
@@ -27,38 +30,46 @@ import {
 import { crownOf, heightOf, MAP } from "../sim/map/index.ts"
 import { CROWN_RADII, TALLEST_TREE } from "../sim/map/kinds.ts"
 import { tileTrees } from "../sim/map/tiles.ts"
+import { DRAW, leavesOf, type Season } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
 import { terrainY, zOf } from "./ground.ts"
-import type { Crown, Crowns } from "./leaves.ts"
+import {
+  SEASON_UNIFORMS,
+  seasonCode,
+  TREE_SEASON_PARS,
+  TREE_SEASON_SHAPE,
+  treeValues,
+} from "./sky/season.ts"
 import { TRUNK_CODE, TRUNK_GLSL } from "./sky/surface.ts"
+import { SKY_UNIFORMS } from "./sky/uniforms.ts"
 import { DEPTH, inHull, SNAGS, type Variant, variantOf } from "./tree-models.ts"
-import { cornerHeight, siteAt, type TreeKind, type TreeSite } from "./tree-species.ts"
+import { edgeOf, FLATTEN, type Stand, standOver } from "./tree-shape.ts"
+import { cornerHeight, exposureOf, siteAt, type TreeKind, type TreeSite } from "./tree-species.ts"
 
 /**
  * Of the oaks out of leaf, the share that holds its dead leaves: the downy oak's marcescence (the Turkey oak's grown trees
  * mostly shed theirs). A design value: the IFT lumps the two oaks, so each is taken as half.
  */
 const MARCESCENT = 0.5
-/** Every tree in leaf: what a chunk wears unless told the season (`crownsOn` in render/leaves.ts). */
-const IN_LEAF = (): Crown => "leafy"
+/** Of the broadleaf, the share that is chestnut and flowers (the rest hop-hornbeam and alder; a design value). */
+const CHESTNUT = 0.7
 
-/**
- * The look the tree of `variant` and `kind`, seed `seed`, standing at height `z` (m a.s.l.) wears:
- * what `crowns` says, an oak's dead leaves at `MARCESCENT` (else bare); leafy where the variant has
- * no twin for it (the evergreens). Only the worn look's model is ever built.
- */
-const lookOf = (
-  variant: Variant,
-  kind: TreeKind,
-  z: number,
-  seed: number,
-  crowns: Crowns,
-): Crown => {
-  const crown = crowns(kind, z)
-  const worn = crown === "dead" && hash01(seed, 17) >= MARCESCENT ? "bare" : crown
-  return variant.has[worn] ? worn : "leafy"
-}
+/** How many days late the tree of seed `seed` meets the season's fronts (early when negative). */
+const drawOf = (seed: number): number => DRAW * (2 * hash01(seed, 37) - 1)
+/** Whether the tree of `site`, seed `seed`, is an oak that holds its dead leaves out of leaf. */
+const marcescentOf = (site: TreeSite, seed: number): boolean =>
+  site.kind === "oak" && hash01(seed, 17) < MARCESCENT
+/** The season code of the tree of `site`, seed `seed`, its ground at `z` m a.s.l. (`seasonCode`): a snag has none. */
+const codeOf = (site: TreeSite, seed: number, z: number): number =>
+  site.snag
+    ? 0
+    : seasonCode(
+        site.kind,
+        marcescentOf(site, seed),
+        site.kind === "broadleaf" && hash01(seed, 41) < CHESTNUT,
+        exposureOf(z, site.north, site.kind, site.wood),
+      )
 
 /**
  * The crown's share of a tree's height: never less than `wood` in a wood (`open` out of one) nor
@@ -69,23 +80,6 @@ const CROWN_SHARE = { wood: 0.35, open: 0.5, most: 0.8 } as const
 /** How far a tree leans at most, radians (4°, a design value), its trunk's base standing. */
 const LEAN = (4 * Math.PI) / 180
 
-/** Linear multipliers on the canopy colour. */
-const SHADED = new Color(0.75, 0.78, 0.72),
-  MID = new Color(1, 1, 1),
-  SUNLIT = new Color(1.35, 1.3, 1.1)
-/**
- * The oak's on the broadleaf's crown (linear): the medians of the Turkey and downy oak woods below
- * 400 m over the chestnut woods' (400–800 m) on Regione Toscana's 2023 summer flight (rt_ofc.5k23,
- * CC BY 4.0), 111 oak patches against 122 chestnut ones, each pair as `PALETTE.conifer`'s.
- */
-const OAK = new Color(0.9, 0.95, 1.11)
-const tintOf = (seed: number, oak: boolean, out: Color): Color => {
-  const u = hash01(seed, 13)
-  if (u < 0.5) out.lerpColors(SHADED, MID, 2 * u)
-  else out.lerpColors(MID, SUNLIT, 2 * u - 1)
-  return oak ? out.multiply(OAK) : out
-}
-
 /** How far a tree's trunk base stands in the ground, m, so no slope shows under it. */
 const SINK = 0.2
 /** Render y of a tree's trunk base at (x, y): SINK into the ground. */
@@ -93,8 +87,11 @@ const baseY = (x: number, y: number): number => terrainY(x, y) - SINK
 /** How far under its base a tree's trunk ends, m: the ground falls about this much across a thick trunk's foot on a steep slope. */
 const BURY = 1
 
+/** How far from its trunk a crown of radius `crown` m on a tree `height` m tall reaches at most, m: widened as far as `FLATTEN` does, and leaning all `LEAN`. */
+const reachOf = (crown: number, height: number): number =>
+  crown * (1 + FLATTEN.wide) + (height + SINK) * Math.sin(LEAN)
 /** How far from its trunk a crown reaches at most, m: the widest crown, and the tallest tree's lean. */
-export const CROWN_REACH = CROWN_RADII.most + (TALLEST_TREE + SINK) * Math.sin(LEAN)
+export const CROWN_REACH = reachOf(CROWN_RADII.most, TALLEST_TREE)
 
 const crownHeight = (variant: Variant, crown: number, height: number, wood: boolean): number =>
   Math.min(
@@ -111,16 +108,18 @@ const turn = new Quaternion(),
   stretch = new Vector3()
 /**
  * Into `out`, the matrix that stands the tree at (x, y), of size `size` (`treeSize`) and seed
- * `seed`, its trunk's base at render y `base`: `variant`'s crown (in its crown space) its crown's
- * radius wide and `crownHeight` tall, its top at most the tree's height over the ground, its trunk ending
- * `BURY` under its base (its length carried as `TRUNK_CODE` says); or a snag (in its tree space,
- * `variant` undefined) as tall as the tree. Turned by the seed and leaning up to `LEAN` about its
- * trunk's base, then lowered by as much as the leaning crown's shoulder could rise past the
- * tree's top, so no point of it stands over the tree's height (#145's size).
+ * `seed`, on `site`, its trunk's base at render y `base`: `variant`'s crown (in its crown space) its
+ * crown's radius wide and `crownHeight` tall, wider and lower as far as its site flattens it
+ * (`FLATTEN`), its top at most the tree's height over the ground, its trunk ending `BURY` under
+ * its base (its length carried as `TRUNK_CODE` says); or a snag (in its tree space, `variant`
+ * undefined) as tall as the tree. Turned by the seed and leaning about its trunk's base by the
+ * seed's lean, up to `LEAN` its way, and its site's (`TreeSite.lean`) added, held within `LEAN`;
+ * then lowered by as much as the leaning crown's shoulder could rise past the tree's top, so no
+ * point of it stands over the tree's height (#145's size).
  */
 const placement = (
   variant: Variant | undefined,
-  wood: boolean,
+  site: TreeSite,
   x: number,
   y: number,
   size: number,
@@ -129,17 +128,27 @@ const placement = (
   out: Matrix4,
 ): Matrix4 => {
   const height = heightOf(size),
-    crown = crownOf(size)
-  const toward = hash01(seed, 31) * Math.PI * 2
+    flat = variant === undefined ? 0 : site.flat,
+    crown = crownOf(size) * (1 + FLATTEN.wide * flat)
   turn.setFromAxisAngle(up, hash01(seed, 5) * Math.PI * 2)
-  const lean = LEAN * hash01(seed, 29)
-  tilt.setFromAxisAngle(axis.set(Math.cos(toward), 0, Math.sin(toward)), lean)
+  // The leans east and north, shares of LEAN: the top tips toward (east, north) about the three
+  // axis (−north, 0, −east).
+  const toward = hash01(seed, 31) * Math.PI * 2,
+    drawn = hash01(seed, 29),
+    east = site.lean[0] - drawn * Math.sin(toward),
+    north = site.lean[1] - drawn * Math.cos(toward),
+    share = Math.hypot(east, north),
+    lean = LEAN * Math.min(1, share)
+  tilt.setFromAxisAngle(
+    share === 0 ? axis.set(1, 0, 0) : axis.set(-north / share, 0, -east / share),
+    lean,
+  )
   tilt.multiply(turn)
   if (variant === undefined) {
     stretch.set(crown, height + SINK, crown)
     rise.set(0, 0, 0)
   } else {
-    const tall = crownHeight(variant, crown, height, wood)
+    const tall = crownHeight(variant, crownOf(size), height, site.wood) * (1 - FLATTEN.tall * flat)
     const trunk = Math.min(DEPTH, (SINK + height - tall + BURY) / tall)
     stretch.set(crown, tall, crown * (1 - TRUNK_CODE * trunk))
     rise.set(0, SINK + height - tall, 0).applyQuaternion(tilt)
@@ -150,13 +159,19 @@ const placement = (
   return out.compose(at.set(x, base - lower, -y).add(rise), tilt, stretch)
 }
 
-/** The trees' shadow: their depth, each trunk cut where its tree's is drawn (`TRUNK_GLSL`). */
+/**
+ * The trees' shadow: their depth, each trunk cut where its tree's is drawn (`TRUNK_GLSL`), no leaves out of leaf and an
+ * evergreen bowed under heavy snow (`TREE_SEASON_SHAPE`).
+ */
 const SHADOW = new MeshDepthMaterial()
 SHADOW.onBeforeCompile = (shader) => {
-  shader.vertexShader = shader.vertexShader.replace(
-    "#include <begin_vertex>",
-    `#include <begin_vertex>\n${TRUNK_GLSL}`,
-  )
+  Object.assign(shader.uniforms, SEASON_UNIFORMS, { uSnowLineY: SKY_UNIFORMS.uSnowLineY })
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", `#include <common>\n${TREE_SEASON_PARS}`)
+    .replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>\n${TRUNK_GLSL}\n${TREE_SEASON_SHAPE}`,
+    )
 }
 SHADOW.customProgramCacheKey = () => "tree-shadow"
 
@@ -164,29 +179,38 @@ const inverse = new Matrix4(),
   point = new Vector3()
 /**
  * Whether the point (x, y) at render height `h` lies in the crown of the tree at (tx, ty) of size
- * `size` and index `id` (as `treesIn` gives them; its tile in memory): its variant's hull, as drawn
- * with its lean. A snag's has none, nor has a tree wearing its bare twin (`crowns` says, all in
- * leaf by default, as `treeMeshes` does): its twigs hide nothing.
+ * `size` and seed `seed` as a chunk draws it (3 × the id `treesIn` gives; a mirror's one more, past
+ * a map edge): its variant's hull, as drawn with its leans and its site's flattening. Its site and
+ * the trees round it are read (`drawnSite`), their tiles in memory, and kept in `sites` by seed
+ * when given, for a caller that tests a tree again. A snag's has none, nor has a tree out of leaf
+ * in `season` (every tree in leaf when none is given): its twigs hide nothing.
  */
 export const inCrown = (
   tx: number,
   ty: number,
   size: number,
-  id: number,
+  seed: number,
   x: number,
   y: number,
   h: number,
-  crowns: Crowns = IN_LEAF,
+  season?: Season,
+  sites?: Map<number, TreeSite>,
 ): boolean => {
-  if (Math.hypot(x - tx, y - ty) >= crownOf(size) + (heightOf(size) + SINK) * Math.sin(LEAN))
+  if (Math.hypot(x - tx, y - ty) >= reachOf(crownOf(size), heightOf(size))) return false
+  let site = sites?.get(seed)
+  if (site === undefined) {
+    site = drawnSite(tx, ty, seed)
+    sites?.set(seed, site)
+  }
+  if (site.snag) return false
+  if (
+    season !== undefined &&
+    leavesOf(season, site.kind, site.phase, drawOf(seed), marcescentOf(site, seed)) === "bare"
+  )
     return false
-  const seed = 3 * id,
-    { kind, wood, snag } = siteAt(tx, ty, seed)
-  if (snag) return false
-  const variant = variantOf(kind, hash01(seed, 7)),
+  const variant = variantOf(site.kind, hash01(seed, 7)),
     base = baseY(tx, ty)
-  if (lookOf(variant, kind, zOf(base), seed, crowns) === "bare") return false
-  placement(variant, wood, tx, ty, size, seed, base, inverse).invert()
+  placement(variant, site, tx, ty, size, seed, base, inverse).invert()
   point.set(x, h, -y).applyMatrix4(inverse)
   return inHull(variant.hull, point.x, point.y, point.z)
 }
@@ -264,65 +288,83 @@ export const chunkTrees = (
   return merged
 }
 
+/** `v` back across the map's edge at `min` or `max` when it lies past it. */
+const back = (v: number, min: number, max: number): number =>
+  v < min ? 2 * min - v : v > max ? 2 * max - v : v
+
 /**
- * The site of each of `trees` (`siteAt`), a mirror's its tree's: a mirror stands past a map edge
- * (seed 3 × id + 1), so its tree stands at its image back across the edge, with seed 3 × id. The
- * squares' corner heights are read once each.
+ * The site of the tree drawn at (x, y) with seed `seed` (`siteAt`), a mirror's its tree's: a mirror
+ * stands past a map edge (seed 3 × id + 1), so its tree stands at its image back across the edge,
+ * with seed 3 × id, and its leans are mirrored with it. `height` and `edge` read the ground and
+ * the trees round it as `siteAt`'s do.
+ */
+const drawnSite = (
+  x: number,
+  y: number,
+  seed: number,
+  height?: (i: number, j: number, a: number, b: number) => number,
+  edge?: (x: number, y: number) => number,
+): TreeSite => {
+  const { minX, minY, maxX, maxY } = MAP.bounds,
+    bx = back(x, minX, maxX),
+    by = back(y, minY, maxY)
+  const site = siteAt(bx, by, seed - (seed % 3), height, edge)
+  if (bx === x && by === y) return site
+  const [east, north] = site.lean
+  return { ...site, lean: [bx === x ? east : -east, by === y ? north : -north] }
+}
+
+/**
+ * The site of each of `trees` (`drawnSite`). The squares' corner heights are read once each, and
+ * the trees round them once, over the box the trees stand in (back across the map's edges).
  */
 const sitesOf = (trees: ChunkTrees): Array<TreeSite> => {
   const { minX, minY, maxX, maxY } = MAP.bounds
-  const heights = new Map<string, number>()
+  const heights = new Map<number, number>()
   const height = (i: number, j: number, a: number, b: number) => {
-    const key = `${i}_${j}_${a}_${b}`
+    // A square has at most 101 corners a side; tiles stand within 64 of (0, 0).
+    const key = ((i + 64) * 128 + j + 64) * 10201 + a * 101 + b
     let h = heights.get(key)
     if (h === undefined) heights.set(key, (h = cornerHeight(i, j, a, b)))
     return h
   }
-  const back = (v: number, min: number, max: number) =>
-    v < min ? 2 * min - v : v > max ? 2 * max - v : v
-  return Array.from({ length: trees.length / 4 }, (_, n) => {
-    const seed = trees[4 * n + 3]!
-    return siteAt(
-      back(trees[4 * n]!, minX, maxX),
-      back(trees[4 * n + 1]!, minY, maxY),
-      seed - (seed % 3),
-      height,
-    )
-  })
+  const box = [Infinity, Infinity, -Infinity, -Infinity] as [number, number, number, number]
+  for (let n = 0; n < trees.length; n += 4) {
+    const x = back(trees[n]!, minX, maxX),
+      y = back(trees[n + 1]!, minY, maxY)
+    box[0] = Math.min(box[0], x)
+    box[1] = Math.min(box[1], y)
+    box[2] = Math.max(box[2], x)
+    box[3] = Math.max(box[3], y)
+  }
+  let stand: Stand | undefined
+  const edge = (x: number, y: number) => edgeOf((stand ??= standOver(...box)), x, y)
+  return Array.from({ length: trees.length / 4 }, (_, n) =>
+    drawnSite(trees[4 * n]!, trees[4 * n + 1]!, trees[4 * n + 3]!, height, edge),
+  )
 }
 
 const NEEDLES: ReadonlySet<TreeKind> = new Set(["conifer", "pine"])
 
-const matrix = new Matrix4(),
-  colour = new Color()
+const matrix = new Matrix4()
 /**
  * The tree meshes of one chunk, one per model it holds: each tree its variant (`variantOf`, drawn
- * by its seed) wearing what `crowns` says for its kind at its height (all in leaf by default; an oak
- * out of leaf holds its dead leaves at `MARCESCENT`, else is bare), or its snag; `sites` says each
- * tree's kind, wood and snag (`siteAt` by default, which reads their tiles); each tree's trunk base
- * `base(x, y)` (render y; a little into the terrain there by default). Dispose them with
- * `InstancedMesh.dispose` (the models are shared).
+ * by its seed), or its snag, with its phase through the year, its ground's face, its exposure to a
+ * drought and its tint in its instance colour (`treeValues`); `sites` says each tree's kind, wood,
+ * snag, phase height and face (`siteAt` by default, which reads their tiles); each tree's trunk
+ * base `base(x, y)` (render y; a little into the terrain there by default).
  */
 export const treeMeshes = (
   trees: ChunkTrees,
   material: Material,
   base: (x: number, y: number) => number = baseY,
   sites: ReadonlyArray<TreeSite> = sitesOf(trees),
-  crowns: Crowns = IN_LEAF,
 ): Array<InstancedMesh> => {
   const models = new Map<BufferGeometry, Array<number>>(),
-    variants: Array<Variant | undefined> = [],
-    leafy: Array<boolean> = []
+    variants: Array<Variant | undefined> = []
   sites.forEach(({ kind, snag }, n) => {
-    const seed = trees[4 * n + 3]!
-    const variant = snag ? undefined : variantOf(kind, hash01(seed, 7))
-    let model: BufferGeometry
-    if (variant === undefined) model = SNAGS[NEEDLES.has(kind) ? "conifer" : "broadleaf"]
-    else {
-      const look = lookOf(variant, kind, zOf(base(trees[4 * n]!, trees[4 * n + 1]!)), seed, crowns)
-      model = variant[look]!
-      leafy[n] = look === "leafy"
-    }
+    const variant = snag ? undefined : variantOf(kind, hash01(trees[4 * n + 3]!, 7))
+    const model = variant?.model ?? SNAGS[NEEDLES.has(kind) ? "conifer" : "broadleaf"]
     variants[n] = variant
     const list = models.get(model)
     if (list === undefined) models.set(model, [n])
@@ -330,18 +372,18 @@ export const treeMeshes = (
   })
   const meshes: Array<InstancedMesh> = []
   for (const [model, list] of models) {
+    const values = new Float32Array(3 * list.length)
     const mesh = new InstancedMesh(model, material, list.length)
+    mesh.instanceColor = new InstancedBufferAttribute(values, 3)
     list.forEach((n, i) => {
       const x = trees[4 * n]!,
         y = trees[4 * n + 1]!,
         seed = trees[4 * n + 3]!,
-        site = sites[n]!
-      mesh.setMatrixAt(
-        i,
-        placement(variants[n], site.wood, x, y, trees[4 * n + 2]!, seed, base(x, y), matrix),
-      )
-      // Out of leaf no kind's green tint applies.
-      mesh.setColorAt(i, tintOf(seed, site.kind === "oak" && leafy[n] === true, colour))
+        site = sites[n]!,
+        at = base(x, y)
+      mesh.setMatrixAt(i, placement(variants[n], site, x, y, trees[4 * n + 2]!, seed, at, matrix))
+      const code = codeOf(site, seed, zOf(at + SINK))
+      treeValues(values, i, site.phase, site.north, drawOf(seed), code, hash01(seed, 13))
     })
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere() // after setMatrixAt, or culling keeps a stale sphere
