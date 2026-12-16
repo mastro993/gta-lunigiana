@@ -147,8 +147,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   Where the browser cannot render to a 32-bit float target (`EXT_color_buffer_float`), `graded`
   falls back to HalfFloat. The outlines and fog then run once per texel.
   [ADR 0011](../adr/0011-effects-in-a-texel-post-chain.md).
-- **A wider margin.** The target keeps `MARGIN` texels past the screen on each side (1 today, for
-  the sub-texel offset); it grows to the widest kernel an effect reads sideways (ambient
+- **A wider margin.** The target keeps a margin of texels past the screen on each side (1 before
+  slice 3, for the sub-texel offset); it grows to the widest kernel an effect reads sideways (ambient
   occlusion's radius at the nearest zoom, the bloom's blur), so nothing pops in at the screen's
   edge. The margin grows by whole texels on both sides, so every texel's world point is unchanged,
   and only while an effect that reads past the screen is on: a bigger target changes the

@@ -4,8 +4,9 @@
  * renderer's parts. The player's choice and where it is kept live in `hud/graphics.ts`.
  *
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
- * host's shadow decision, a mesh's `visible`, a uniform the post pass branches on), so changing it
- * behind the dialog or in play costs no hitch.
+ * host's shadow decision, a mesh's `visible`, a uniform the post pass branches on). An effect's
+ * switch also moves the scene target's margin, so `PixelView` resizes both of its targets on the
+ * next frame.
  *
  * @module render/graphics
  */
