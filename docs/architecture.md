@@ -842,28 +842,29 @@ it, and carry the floor's season in one float a terrain vertex (`litter`). A fir
 carried it in four floats, and each chunk's trees in a geometry of its own, took the phone's heap
 to 149 MB of its 150: a build with no `litter` at all read 147, so the floor's floats were the
 cost, and the browser's heap reading counts them. Three phone runs each, alternating (production
-builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load average 8–9, against `main` at
-475c9826): heap after GC 147, 147 and 147 MB against 146, 146 and 147; first frame 5.60, 5.61 and
-5.58 s against 5.62, 5.65 and 5.59; longest task 158, 156 and 154 ms against 156, 159 and 155;
-4.886 MB over the wire against 4.884; 95th percentile frame 16.7–16.8 ms on both. Three desktop
-runs each: heap 146, 145 and 145 MB against 144, 144 and 144; first frame 0.61–0.63 s on both;
-60 fps on both. A chunk's trees (`treeMeshes`, the four tiles by Monzone, 1,024 chunks and 264,669
-trees, in Node, three passes after a warm-up) take 0.19 ms on average and 0.34–0.35 ms at the
-99th percentile on both; a chunk's terrain (`terrainChunk`) 0.80–0.83 ms on average and
-0.96–1.00 ms at the 99th percentile against 0.76 and 0.88–0.90, its cells' phase heights worked
-out. Every budget holds, the phone's heap with 3 MB to spare.
+builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load average 9–21, against `main` at
+cc6b55a4, with the bus and the wider Cesena map): heap after GC 147, 148 and 148 MB against 147,
+147 and 147; first frame 5.85, 5.69 and 5.63 s against 5.82, 5.90 and 5.64; longest task 177, 154
+and 159 ms against 159, 161 and 156; 4.915 MB over the wire against 4.913; 95th percentile frame
+16.8 ms against 16.7–16.8. Three desktop runs each: heap 146, 147 and 146 MB against 145, 145 and
+145; first frame 0.63–0.64 s against 0.62–0.63; 60 fps on both. A chunk's trees (`treeMeshes`, the
+four tiles by Monzone, 1,024 chunks and 264,669 trees, in Node, three passes after a warm-up,
+against `main` at 475c9826) take 0.19 ms on average and 0.34–0.35 ms at the 99th percentile on
+both; a chunk's terrain (`terrainChunk`) 0.80–0.83 ms on average and 0.96–1.00 ms at the 99th
+percentile against 0.76 and 0.88–0.90, its cells' phase heights worked out. Every budget holds,
+the phone's heap with 2 MB to spare.
 
 The snow by each crown's ground face, the summer drought and the evergreens' bow under heavy snow
 (issue #150) ride in the trees' instance colour (the face in the phase's fraction, the exposure in
 the season code's bits) and one uniform (`uDryness`), so they add no attribute and no buffer. Three
 phone runs each, alternating (production builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load
-average 8–9, against the seasons' 418380cb): heap after GC 147, 147 and 147 MB on both; first frame
-5.63, 5.59 and 5.63 s against 5.67, 5.60 and 5.60; longest task 159, 152 and 163 ms against 158, 151
-and 154; 4.887 MB over the wire against 4.886; 95th percentile frame 16.8 ms against 16.7–16.8.
-Three desktop runs each: heap 146, 146 and 145 MB against 146, 145 and 144; first frame 0.61–0.65 s
-against 0.59–0.65; 60 fps on both. A chunk's trees (`treeMeshes`, as above, each tree's exposure
-worked out) take 0.19–0.20 ms on average and 0.34–0.36 ms at the 99th percentile against 0.19 and
-0.34–0.36. Every budget holds, the phone's heap with 3 MB to spare.
+average 9–21, against the seasons on `main` at cc6b55a4): heap after GC 148, 148 and 149 MB against
+147, 148 and 148; first frame 5.70, 5.64 and 5.63 s against 5.85, 5.69 and 5.63; longest task 161,
+155 and 160 ms against 177, 154 and 159; 4.916 MB over the wire against 4.915; 95th percentile
+frame 16.8 ms on both. Three desktop runs each: heap 146 MB in each against 146, 147 and 146; first
+frame 0.62–0.65 s against 0.63–0.64; 60 fps on both. A chunk's trees (`treeMeshes`, as above, each
+tree's exposure worked out) take 0.19–0.20 ms on average and 0.34–0.36 ms at the 99th percentile
+against 0.19 and 0.34–0.36. Every budget holds, the phone's heap with 1 MB to spare.
 
 The site shapes (issue #150) work out each tree's leans and flattening as its chunk builds: the
 4 × 4 corners round its square, and for a wood's tree the trees within 14 m, gathered once a chunk
