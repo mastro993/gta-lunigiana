@@ -876,13 +876,15 @@ within 14 m round its square, whose tree grids (`treesOf`, which the sim's walls
 build for the tiles round the player too) it builds when first read.
 
 The crowns' bend in the wind (`VERTEX_SWAY`, a few more operations a vertex) and the site
-shapes together, in the browser: three phone runs each, alternating (production builds, headless
-Chrome 159 on an M4 Pro, 2026-12-16, load average 9–21, against the snow and drought on `main` at
-cc6b55a4): heap after GC 148 MB in each against 148, 148 and 149; first frame 5.94, 5.67 and 5.67 s
-against 5.70, 5.64 and 5.63; longest task 159, 158 and 158 ms against 161, 155 and 160; 4.918 MB
-over the wire against 4.916; 95th percentile frame 16.7–16.8 ms against 16.8, 59 fps. Three desktop
-runs each: heap 145 MB in each against 146 in each; first frame 0.62–0.64 s against 0.62–0.65;
-60 fps with no frame over 16.8 ms on both. Every budget holds, the phone's heap with 2 MB to spare.
+shapes together, with the stem broken at the crown's base (30–66 more vertices a model: a
+deciduous tree's 366–582, an evergreen's 96–312), in the browser: three phone runs each,
+alternating (production builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load average 9–13,
+against the snow and drought on `main` at cc6b55a4): heap after GC 148, 149 and 149 MB against 148
+in each; first frame 5.71, 5.65 and 5.68 s against 5.74, 5.61 and 5.62; longest task 160, 155 and
+155 ms against 163, 155 and 161; 4.918 MB over the wire against 4.916; 95th percentile frame
+16.7–16.8 ms against 16.8, 59 fps. Three desktop runs each: heap 146, 145 and 146 MB against 147,
+146 and 146; first frame 0.62–0.63 s against 0.62–0.64; 60 fps with no frame over 16.8 ms on both.
+Every budget holds, the phone's heap with 1 MB to spare.
 
 The bus's lane class and the bus stops (map format 14, issue #174) cost little: the class's lanes
 are a byte or two each, indices into the one table of offsets every class shares (`lane-table.ts`),
