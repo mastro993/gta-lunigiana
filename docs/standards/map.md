@@ -144,7 +144,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
   there is room to stand (2.7 m under its top) toward the ground near its top, drive a Panda
   (`groundZ`, `moveCar`) the same way under every drivable one, from where there is room for the
-  tallest vehicle, and walk every road meeting its ends onto it, on its centreline and its verges,
+  truck, and walk every road meeting its ends onto it, on its centreline and its verges,
   and drive it, each setting out on that road's level and a car leaving out a road that turns 30° or
   more onto the deck (no car turns in place onto a deck), and fail where the walker or the car comes
   up onto the deck or where a wall with a level shuts an end that led onto it, but at the climb and

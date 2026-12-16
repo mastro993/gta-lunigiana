@@ -13,7 +13,7 @@ rectangles in local metres, on 100 m multiples, and, where it plays less than th
 `<KEY>_MASK` in `src/tools/part-masks.ts` (kept out of `region.ts`, which holds the comment on how
 each was drawn, to keep that file under the lint's line cap): one simple counter-clockwise ring on
 0.1 m inside the rectangles, its edges and all it encloses, with no strip of play or of the ground
-beyond it narrower than 2.5 m between two edges, the truck's 2.45 m, since the outline walls both
+beyond it narrower than 2.6 m between two edges, the bus's 2.55 m, since the outline walls both
 its sides (`checkMask` throws on any other when a tool loads the region, naming the fault, and the
 region's test checks every region's; the game does not check them: a mask round a gap the rectangles
 leave fails too). The region's play area is the union of its parts' masks, or rectangles where a

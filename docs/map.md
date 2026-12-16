@@ -1406,7 +1406,7 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   centreline buffered by half its class's width plus 12 m, and the 3 buildings buffered 12 m; the
   closing fills the needles of Emilia between them, one of which, between the pass's house and shed,
   the outline once walled in their yard (the review of #23): `checkMask` refuses any strip narrower
-  than 2.5 m between two edges. So those roads drive whole and the pass's buildings all play. Passo
+  than 2.6 m between two edges. So those roads drive whole and the pass's buildings all play. Passo
   del Lagastrello lies inside Toscana by OSM's border and plays whole. Passo della Scalucchia (4.7
   km into Emilia), Monte Casarola (1.4 km) and the Alpe di Succiso (1.1 km) lie out of play, and the
   user left the first two out of the `LANDMARKS`. Its west edge, x −4500 for y 13000…22007.1, is the
@@ -5475,7 +5475,7 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   within 0.45 m of the top and 4 m or more from its ends (the issue's measure), 5 cm a step, keeping
   to its level (`footZ`) and stopped by the first walk wall it meets (`walkBy`), or by stepping onto
   another deck: it never comes up onto the deck at a point abeam of it. Under a drivable deck a
-  Panda does the same from where there is room for the tallest vehicle (3.55 m under the top), 0.1 m
+  Panda does the same from where there is room for the truck (3.55 m under the top), 0.1 m
   a step, its wheels on `groundZ` and stopped by the drive walls on their level (`moveCar`). And
   along each road meeting each end, from 6 m back along it to 6 m onto the deck, a walker on its
   centreline and on either verge (`walkSide`, the road's then the deck's) and a Panda on its
@@ -6287,7 +6287,7 @@ regions' parts, bounds, tiles and tree anchors, `ligDir` a part's folder under `
 a part's rectangle meets it, the OSM extracts each region's build merges (`osmFile`, `osmFiles`:
 every part's in `PARTS`' order, a test region Lunigiana's parts'), `checkMask` on a diagonal mask in
 an L and on each fault (too few vertices, off 0.1 m, clockwise, a repeated vertex, a fold, a
-crossing, a strip under 2.5 m wide (a slit of outside, a spur of play), a vertex or an edge outside
+crossing, a strip under 2.6 m wide (a slit of outside, a spur of play), a vertex or an edge outside
 the rectangles, a mask round a gap in a donut of rectangles), and Comano's mask playing 20 m round
 Monte La Nuda, Monte Alto and Punta Buffanaro with the Tuscan crest beside them and the yard between
 the Passo del Cerreto's house and shed (each red on the bends before the review of #23), and the
