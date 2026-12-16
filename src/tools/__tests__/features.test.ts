@@ -5,6 +5,7 @@ import type { SurveyBuilding } from "../ctr.ts"
 import {
   extractAreas,
   extractBuildings,
+  extractBusStops,
   extractPois,
   extractRoads,
   extractWater,
@@ -369,6 +370,29 @@ test("extractPois: a named pond is an area:lake, a named river polygon an area:r
     [
       ["area:lake", "Lago Verde", 110, 110],
       ["area:river", "Magra", 210, 110],
+    ],
+  )
+})
+
+test("extractBusStops: a bus_stop node, a bus platform node and a bus platform way (at its nodes' mean) in the play area are stops; other platforms and stops outside it are not", () => {
+  const { osm, square } = areaOsm()
+  const node = (id: string, x: number, y: number, tags: Tags) => {
+    const [lat, lon] = fromLocal(x, y)
+    osm.nodes.set(id, { id, lat, lon, tags })
+  }
+  node("1", 100, 100, { highway: "bus_stop", name: "Monzone" })
+  node("2", 200, 100, { public_transport: "platform", bus: "yes" })
+  node("3", 300, 100, { public_transport: "platform", train: "yes" })
+  node("4", 400, 100, { public_transport: "stop_position", bus: "yes" })
+  node("5", 1e6, 100, { highway: "bus_stop" })
+  // a closed platform: its first node, repeated at its end, counts once
+  square(500, 100, 4, { public_transport: "platform", bus: "yes" })
+  assert.deepEqual(
+    extractBusStops(osm).map((s) => [Math.round(s.x), Math.round(s.y)]),
+    [
+      [100, 100],
+      [200, 100],
+      [502, 102],
     ],
   )
 })

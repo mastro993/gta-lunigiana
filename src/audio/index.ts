@@ -6,8 +6,8 @@
  * their wheels or their body are down and how their tyres skid; people on foot, with who they are,
  * what they are doing, who they walk with and their `Footing` (under a bridge, the
  * road, not the deck); the animals, on theirs too; every
- * train, car by car, and the level crossings' bells (./rail.ts); the Impact, Honk, Cry, Explosion,
- * Lightning and Whistle events since the last frame, each impact with the bodies it struck, those
+ * train, car by car, and the level crossings' bells (./rail.ts); the Impact, Honk, AirBrake, Cry,
+ * Explosion, Lightning and Whistle events since the last frame, each impact with the bodies it struck, those
  * with trains rewritten as steel; the horn key; the game clock's day, time and sun, and a copy of
  * the weather) and hands it to the `Audio` service.
  * No acoustics here: the director behind the service decides what is loud enough and where it sits,
@@ -36,6 +36,7 @@ import {
   Footing,
   Game,
   GameClock,
+  AirBrake,
   Honk,
   Impact,
   Input,
@@ -191,6 +192,7 @@ const Hear = Game.System(
     events: {
       impacts: Game.System.readEvent(Impact),
       honks: Game.System.readEvent(Honk),
+      airBrakes: Game.System.readEvent(AirBrake),
       skids: Game.System.readEvent(Skid),
       cries: Game.System.readEvent(Cry),
       lightning: Game.System.readEvent(Lightning),
@@ -379,6 +381,7 @@ const Hear = Game.System(
             ]
       }),
       ...events.honks.all().map((honk) => ({ kind: "honk" as const, ...honk })),
+      ...events.airBrakes.all().map((vent) => ({ kind: "airBrake" as const, ...vent })),
       ...events.cries.all().map((cry) => ({ kind: "cry" as const, ...cry })),
       ...events.lightning.all().map(({ x, y, bolt, power, seed }) => ({
         kind: "lightning" as const,

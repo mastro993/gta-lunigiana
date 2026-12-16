@@ -32,7 +32,7 @@ export const assembleMap = (
   terrain: Terrain,
   world: ReturnType<typeof buildWorld>,
 ): BuiltMap => {
-  const { roads, buildings, areas, barriers, pois, lifts, districts } = src
+  const { roads, buildings, areas, barriers, pois, busStops, lifts, districts } = src
   const { grid, roadLines, railLines } = terrain
   const { verges, kinds, floors } = world
   const roadOut = (r: RoadF, i: number) => ({
@@ -101,6 +101,7 @@ export const assembleMap = (
     areas,
     barriers,
     pois,
+    busStops,
     lifts,
     districts,
     graph: world.graph,

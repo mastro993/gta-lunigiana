@@ -4,7 +4,7 @@
  * blast, tyres rolling and skidding, horns and the Carabinieri siren (both dead with the engine), the
  * truck's reversing beeper, crashes into walls, vehicles and the ground, the suspension bottoming out,
  * scrapes along walls and the ground, people and animals hit (a person who lives groans), AI honks,
- * and the doors and starter of the listener getting in and out. A crash knows both bodies and how
+ * a bus's brakes sighing at its stops, and the doors and starter of the listener getting in and out. A crash knows both bodies and how
  * worn each is where it was hit, the wall's or the ground's material and the ground under the car; a
  * scrape, the material; a blast, the ground its debris rains on. Sounds of the listener's own car are
  * heard from inside it: its crash, clunk, scrape and doors through no cabin, its horn and siren (out
@@ -71,6 +71,9 @@ const OWN_ENGINE: Hearing = {
   r: 0,
   delay: 0,
 }
+
+/** Whether `model` rolls on a heavy vehicle's tyres and bump stops, which sound lower: the truck's and the bus's. */
+const heavy = (model: VehicleModel): boolean => ["truck", "bus"].includes(VEHICLES[model].kind)
 
 /** A vehicle is heard from its centre of mass, in the air too. */
 const sourceOf = (v: HeardVehicle): Source => ({ x: v.x, y: v.y, z: v.z, vx: v.vx, vy: v.vy })
@@ -232,7 +235,7 @@ export const makeVehicles = () => {
           const clunk = {
             kind: "clunk",
             speed: hit.speed,
-            heavy: hit.body.model === "truck",
+            heavy: heavy(hit.body.model),
           } as const
           frame.play(
             clunk,
@@ -276,6 +279,15 @@ export const makeVehicles = () => {
               `car:${h.car}`,
               { x: h.x, y: h.y, z: groundAt(h.x, h.y, levelOf(byId.get(h.car))) + HEIGHT.vehicle },
               LEVELS.honk,
+            ),
+          )
+        } else if (h.kind === "airBrake") {
+          frame.play(
+            { kind: "airBrake" },
+            frame.path(
+              `car:${h.car}`,
+              { x: h.x, y: h.y, z: groundAt(h.x, h.y, levelOf(byId.get(h.car))) + HEIGHT.vehicle },
+              LEVELS.airBrake,
             ),
           )
         } else if (h.kind === "explosion") {
@@ -358,7 +370,7 @@ export const makeVehicles = () => {
             skid: skid?.amount ?? 0,
             slip: skid?.slip ?? 0,
             surface: skid?.surface ?? surfaceAt(v.x, v.y, level),
-            heavy: v.model === "truck",
+            heavy: heavy(v.model),
           } as const
           frame.hold(`tyres:${v.id}`, tyres, frame.path(key, at, LEVELS.tyres, { doppler: true }))
         }

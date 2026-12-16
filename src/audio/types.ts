@@ -2,8 +2,8 @@
  * The audio host's shared vocabulary. Three layers meet here:
  *
  * - `Heard`: what the world sounds like this frame, as plain data. The audio schedule reads it
- *   from the simulation (components, the level crossings, the `Impact`, `Skid`, `Honk`, `Cry`,
- *   `Explosion`, `Lightning` and `Whistle` events, the horn key, the game clock and the weather) and
+ *   from the simulation (components, the level crossings, the `Impact`, `Skid`, `Honk`, `AirBrake`,
+ *   `Cry`, `Explosion`, `Lightning` and `Whistle` events, the horn key, the game clock and the weather) and
  *   hands it to the `Audio` service once per animation frame.
  * - The director (pure TypeScript, tested in Node) turns `Heard` into sound requests: continuous
  *   voices it holds frame after frame (`Continuous`) and one-shots (`OneShot`), each with a
@@ -179,6 +179,13 @@ export type Happening =
       readonly kind: "honk"
       readonly car: number
       readonly model: VehicleModel
+      readonly x: number
+      readonly y: number
+    }
+  | {
+      /** A bus came to stand at a stop, its brakes venting their air (the sim's `AirBrake`). */
+      readonly kind: "airBrake"
+      readonly car: number
       readonly x: number
       readonly y: number
     }
@@ -374,13 +381,15 @@ export type OneShot =
   | { readonly kind: "explosion"; readonly surface: Surface }
   /** A body hit by a vehicle. */
   | { readonly kind: "thud"; readonly speed: number }
-  /** The suspension bottoming out over a hump or a light landing, at `speed` m/s into its bump stops; `heavy`: the truck. */
+  /** The suspension bottoming out over a hump or a light landing, at `speed` m/s into its bump stops; `heavy`: the truck or the bus. */
   | { readonly kind: "clunk"; readonly speed: number; readonly heavy: boolean }
   | { readonly kind: "door"; readonly model: VehicleModel; readonly open: boolean }
   /** Starter motor until the engine catches. */
   | { readonly kind: "ignition"; readonly model: VehicleModel }
   /** A short AI honk. */
   | { readonly kind: "honk"; readonly model: VehicleModel }
+  /** A bus's brakes venting their air as it stands at a stop: the sigh. */
+  | { readonly kind: "airBrake" }
   /** An AI train's horn: one moderately long high tone, or the alarm (`urgent`): short blasts, high and low in turn. */
   | { readonly kind: "trainHonk"; readonly urgent: boolean }
   /** A footstep on `surface`, or crunching the snow that lies on it (`snow`). */

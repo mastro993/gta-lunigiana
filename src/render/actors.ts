@@ -212,6 +212,35 @@ const VEHICLE_BODIES = {
       box(0.3, 0.3, 0.8, -nose + 0.15, 0.45, 0, PALETTE.outline),
     ]
   },
+  // A long box on a high floor: a black skirt, a band of side windows the length of the saloon, a tall windscreen under a dark
+  // destination sign, the air conditioning on the roof and the engine's grille across the back. Its two glass doors on the right:
+  // the front one ahead of the front axle, the middle one at the body's middle, which the bus stands at a stop with. Drawn from
+  // the nose back (`slab`).
+  bus: (body) => {
+    const { length: l, width: w, height: h } = VEHICLES.bus
+    const slab = (
+      from: number,
+      to: number,
+      top: number,
+      bottom: number,
+      d: number,
+      hex: number,
+      z = 0,
+    ) => box(to - from, top - bottom, d, l / 2 - (from + to) / 2, bottom, z, hex)
+    const door = (from: number, to: number) => slab(from, to, 2.75, 0.4, 0.06, glass, w / 2)
+    return [
+      slab(0, l, 0.75, 0.3, w, PALETTE.outline),
+      slab(0, l, h - 0.25, 0.75, w, body),
+      slab(0.9, l - 0.5, 2.55, 1.35, w + 0.03, glass),
+      slab(-0.03, 0.06, 2.75, 1.05, w * 0.94, glass),
+      slab(-0.03, 0.06, 3.05, 2.8, w * 0.8, PALETTE.outline),
+      slab(l - 0.06, l + 0.03, 1.55, 0.95, w * 0.8, PALETTE.outline),
+      slab(0, l, h, h - 0.25, w * 0.96, body),
+      slab(l * 0.45, l * 0.75, h + 0.25, h, w * 0.7, PALETTE.plasterGrey),
+      door(0.2, 1.25),
+      door(l / 2 - 0.6, l / 2 + 0.6),
+    ]
+  },
   carabinieri: () => {
     const { length: l, width: w } = VEHICLES.carabinieri
     return [
@@ -309,6 +338,14 @@ const VEHICLE_LAMPS = {
       ...lampPair(rear.x - 0.68, 1.3, rear.y + 0.1, 0.14, 0.12, PALETTE.signalRed),
     ]
   },
+  // Head lamps low in the front's corners; tall tail lamps up the back's.
+  bus: () => {
+    const { length: l, width: w } = VEHICLES.bus
+    return [
+      ...lampPair(l / 2, 0.6, w * 0.38, 0.4, 0.18, PALETTE.marbleWhite),
+      ...lampPair(-l / 2, 0.9, w * 0.44, 0.18, 0.7, PALETTE.signalRed),
+    ]
+  },
   carabinieri: () => {
     const { length: l, width: w } = VEHICLES.carabinieri
     return [
@@ -329,7 +366,8 @@ const lampsOf = (model: VehicleModel): BufferGeometry => {
 /**
  * Where smoke and fire leave each model's engine, in its mesh's frame (forward, up from the ground, right; m), just outside the
  * body so they show: over each car's and the tractor's bonnet, in front of the truck's grille (its engine sits under the cab-over
- * cab), and behind the Ape's cab over the bed (its two-stroke sits under the seat).
+ * cab), behind the bus's back (its engine sits across the rear), and behind the Ape's cab over the bed (its two-stroke sits under
+ * the seat).
  */
 const ENGINE = {
   panda: { x: 1.35, y: 1.05, z: 0 },
@@ -341,6 +379,7 @@ const ENGINE = {
   tipo: { x: 1.65, y: 0.92, z: 0 },
   van: { x: 1.9, y: 1.22, z: 0 },
   tractor: { x: 1.2, y: 1.6, z: 0 },
+  bus: { x: -5.55, y: 1.3, z: 0 },
   carabinieri: { x: 1.6, y: 1, z: 0 },
 } as const satisfies Record<
   VehicleModel,

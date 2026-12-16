@@ -49,8 +49,8 @@ test("laneOffset: a oneway 11 m motorway's lane lies inside its right lane, left
   const w = 11,
     right = { from: w / 2 - SHOULDER - LANE, to: w / 2 - SHOULDER }
   const side = laneOffset({ cls: "motorway", w, oneway: true })
-  const truck = 2.45 // the widest model's body (vehicles.ts)
-  assert.ok(side - truck / 2 >= right.from && side + truck / 2 <= right.to, `lane at ${side} m`)
+  const bus = 2.55 // the widest model's body (traffic-models.ts)
+  assert.ok(side - bus / 2 >= right.from && side + bus / 2 <= right.to, `lane at ${side} m`)
   // Two-way roads keep w/4 + 0.2 (a 5 m road's 1.45 m), narrower ones 0.5 m.
   assert.equal(laneOffset({ cls: "tertiary", w: 5 }), 1.45)
   assert.equal(laneOffset({ cls: "service", w: 3.5 }), 0.5)

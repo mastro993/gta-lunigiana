@@ -98,6 +98,19 @@ test("the tractor's 3.2 l diesel and its stack play apart from the Ducato's 2.3 
   )
 })
 
+test("the bus's 6.7 l six plays apart from the tractor's 3.2 l four over it and the marble truck's 12.9 l under it", () => {
+  const first = (model: (typeof VEHICLE_MODELS)[number]) => timbre(model).formants[0]![0]
+  const apart = (high: number, low: number) => high * 0.96 > low * 1.04
+  assert.ok(
+    apart(first("tractor"), first("bus")),
+    `the tractor over the bus: ${first("tractor")} / ${first("bus")} Hz`,
+  )
+  assert.ok(
+    apart(first("bus"), first("truck")),
+    `the bus over the truck: ${first("bus")} / ${first("truck")} Hz`,
+  )
+})
+
 test("idle is 11 dB under full load at the redline in gain, overrun in between, and darker", () => {
   const { idle, redline } = VEHICLES.panda.engine
   const full = at("panda", redline, 1),
