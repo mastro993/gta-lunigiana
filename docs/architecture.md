@@ -2418,8 +2418,9 @@ never recompiles a shader.
   [weather.md](weather.md#the-seasons-snow-line): on the terrain (`WEATHER_ASPECT`, the terrain
   variant's alone) the line stands `SNOW_ASPECT` m lower for each unit of the face's normal toward
   the north, as the sim's `facingAt` gives the same triangle (`terrain.test.ts` compares every face
-  of a chunk), and roads, decks, roofs and crowns take the level line, as `facingAt` gives what is
-  not the terrain. On the GPU the edge came within 2 mm of the sim's over 65,536 map points;
+  of a chunk); a crown (`WEATHER_TREE`) takes its tree's ground face (`treeNorth()`, an olive's
+  level) at its own height; and roads, decks and roofs take the level line, as `facingAt` gives
+  what is not the terrain. On the GPU the edge came within 2 mm of the sim's over 65,536 map points;
   `surface.test.ts` holds the key GLSL lines verbatim and checks a line-for-line port against the
   sim.
 - Snow settles only on faces flatter than `ROCK_NORMAL_Y` (0.64, `src/sim/sky/local.ts`), the slope
@@ -3465,9 +3466,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     colour's floats, its season code never rounded up by its tint's share, the tree and floor
     shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
     have it, the fresh green, the autumn colours, the blossom, the oak's dead leaves, the tint, the
-    floor, the drought by exposure, the evergreens' bow, a crown's snow by its face), and the host
-    holding the day's season and the woods' dryness from DrawSky on; in `src/render/__tests__/`, `stand-ins.test.ts`: every material a
-    world build, the actors, a driven train and the crossings draw has a stand-in;
+    floor, the drought by exposure, the evergreens' bow), a crown's snow by its tree's face as the
+    ground under it holds it (`surface.test.ts`), and the host holding the day's season and the
+    woods' dryness from DrawSky on; in `src/render/__tests__/`, `stand-ins.test.ts`: every
+    material a world build, the actors, a driven train and the crossings draw has a stand-in;
     `pipeline.test.ts`: `compile` builds into the scene's target; `shadow-box.test.ts`: the shadow
     box over a slope falling away and a gully between the view's edges, and its steps (the home
     view's 50.2 m on foot, growing at once with a tenth to spare, dropping at once from two steps
@@ -3489,15 +3491,17 @@ or builds them from the pinned inputs and checks a second build on another runne
     `trees.test.ts`: each chunk's trees from its tiles the whole map's bucket for it, the apron's
     mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
     its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
-    tree's phase (its phase height, a draw within `DRAW`, its season code: half the oaks marcescent,
-    most of the broadleaf chestnut, a snag none) and its tint's share spread from shaded to
-    sunlit, in its instance colour, its shadow dropping its leaves out of leaf on the day's fronts, a tree standing its crown as wide as its size's, its crown's height by its
-    variant's proportions within the crown's share, and no vertex over its height whatever its lean
-    (a snag too), from 3 m to 31.5 m tall, and its crown where its size puts it (`inCrown`: every
-    point of the drawn crown, none of a snag, a tree bare in January or over the top, an oak's dead
-    leaves for the half that keeps them); `tree-species.test.ts`: the species and phase height by
-    cover, height and aspect (`speciesAt`: the beech's share rising with the height, under 5% below
-    700 m and over 85% above 1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at
+    tree's phase (its phase height and face, a draw within `DRAW`, its season code with its exposure
+    at its ground: half the oaks marcescent, most of the broadleaf chestnut, a snag none) and its
+    tint's share spread from shaded to sunlit, in its instance colour, its shadow dropping its
+    leaves out of leaf and bowing under heavy snow on the day's fronts and snow line, a tree
+    standing its crown as wide as its size's, its crown's height by its variant's proportions within
+    the crown's share, and no vertex over its height whatever its lean (a snag too), from 3 m to
+    31.5 m tall, and its crown where its size puts it (`inCrown`: every point of the drawn crown,
+    none of a snag, a tree bare in January or over the top, an oak's dead leaves for the half that
+    keeps them); `tree-species.test.ts`: the species, phase height and face by cover, height and
+    aspect (`speciesAt`: the beech's share rising with the height, under 5% below 700 m and over 85%
+    above 1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at
     `RIPARIAN`'s share and split on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`)
     against a brute-force distance to every stream and river polygon, bounded to a region or not,
     an olive grove's tree an olive by its id, the snags' share; `tree-models.test.ts`: each kind's

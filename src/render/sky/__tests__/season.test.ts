@@ -541,10 +541,10 @@ test("the tree shader's colour: the tint runs smoothly from the shaded crowns' (
   }
 })
 
-test("exposureOf: a drought shows the more the lower a tree stands, none from 1000 m up; in a wood all of it on a south face (its normal 0.5 south or more), a third on level ground or a north face; alone all of it; a poplar, a willow or an olive none", () => {
+test("exposureOf: a drought shows the more the lower a tree stands, none from 1000 m up; in a wood all of it on a south face (its normal 0.5 south or more), a third on level ground or a north face; alone all of it; an olive a third of a lone tree's wherever it stands; a poplar or a willow none", () => {
   const heights = Array.from({ length: 49 }, (_, k) => -200 + 50 * k)
   for (const kind of KINDS) {
-    const none = kind === "poplar" || kind === "willow" || kind === "olive"
+    const none = kind === "poplar" || kind === "willow"
     for (const wood of [true, false])
       for (const north of [-1, -0.7, -0.5, -0.25, 0, 0.5, 1]) {
         const what = `${kind} ${wood ? "in a wood" : "alone"} facing ${north}`
@@ -556,6 +556,14 @@ test("exposureOf: a drought shows the more the lower a tree stands, none from 10
           )
           continue
         }
+        if (kind === "olive") {
+          // Made for dry summers: a third of what a lone tree at its height shows, whatever its face.
+          heights.forEach((z, k) => {
+            const lone = exposureOf(z, 0, "broadleaf", false)
+            assert.ok(Math.abs(shown[k]! - lone / 3) < 1e-12, `${what} at ${z} m`)
+          })
+          continue
+        }
         // Lower is more: never less further down, some below 1000 m, none from it up.
         heights.forEach((z, k) => {
           assert.ok(k === 0 || shown[k]! <= shown[k - 1]!, `${what} at ${z} m`)
@@ -564,7 +572,7 @@ test("exposureOf: a drought shows the more the lower a tree stands, none from 10
         const [at300, at600, at900] = [300, 600, 900].map((z) => exposureOf(z, north, kind, wood))
         assert.ok(at300! > at600! && at600! > at900!, what)
       }
-    if (none) continue
+    if (none || kind === "olive") continue
     // Low down, at 150 m.
     for (const north of [-1, -0.7, -0.5]) assert.equal(exposureOf(150, north, kind, true), 1)
     for (const north of [0, 0.3, 1])

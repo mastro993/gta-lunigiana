@@ -997,27 +997,30 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
 - **Snow on the crowns.** Snow clings to every crown's sides at half the share it settles on flat
   ground (`CANOPY_SNOW`), on the leaves and a bare tree's twigs (the `canopy` weight, which also
   sways), not on the trunk and branches, so a snowy wood is flecked white, conifers included. Each
-  crown takes the snow line as the ground under it does ([Aspect and slope](#the-ground-wetness-snow-and-meltwater)): at its own
-  height, 440 m lower for each unit of its ground's normal that points north (`SNOW_ASPECT`; the
-  north part of its 20 m square's normal, `TreeSite.north`, which rides in its instance colour), so
-  on a south face under the line a crown stays green while one at the same height on a north face
-  is white, as the floors under them are. An olive takes the level line.
-- **Heavy snow** bows an evergreen's crown (a conifer's, a pine's): its tips drop up to a tenth of
-  the crown's height at its reach, less toward its axis by the square of the distance, as far as
-  its base stands over the snow line at its face, all of it 300 m over (`HEAVY`, design values),
-  its shadow too. A deciduous crown, in leaf or bare, stands as it is.
-- **A summer drought** browns the crowns in leaf. From May to September the woods are dry by how
-  low the catchments' soil store has run ([water.md](water.md#the-rivers-flow)): not at all while it holds
-  6.15% of its 78 mm capacity or more, all the way at 4.3% and under (`DROUGHT` and `drynessOf` in
-  `src/sim/water/flow.ts`). Under 30 years of the game's own weather the store's June–September low
-  dips under 6.15% in two summers, the driest to 4.3%; its June–September median is 40%, so a
-  usual summer browns nothing. Each crown fades toward a dry olive-brown (`drought`, a design value)
-  by the dryness times its tree's exposure (`exposureOf` in `src/render/tree-species.ts`, held in its season code): all of it at
-  200 m and under, none at 1000 m and over (`LOW`); in a wood all of it on a face whose normal
-  points half south or more (a 30° slope turned due south, `SOUTH`) and a third on level ground and
-  north faces (`SHELTERED`); out of the woods all of it at its height. A poplar or a willow drinks
-  from its stream and an olive keeps its grey-green: none. The drought tints the fresh and summer
-  green and an evergreen's needles; the blossom and the autumn colours stand over it.
+  crown takes the snow line as the ground under it does ([Aspect and
+  slope](#the-ground-wetness-snow-and-meltwater)): at its own height, 440 m lower for each unit of
+  its ground's normal that points north (`SNOW_ASPECT`; the north part of its 20 m square's normal,
+  `TreeSite.north`, which rides in its instance colour), so on a south face under the line a crown
+  stays green while one at the same height on a north face is white, as the floors under them are.
+  An olive takes the level line.
+- **Heavy snow** bows an evergreen's crown (a conifer's, a pine's, an olive's): its tips drop up to
+  a tenth of the crown's height at its reach, less toward its axis by the square of the distance, as
+  far as its base stands over the snow line at its face, all of it 300 m over (`HEAVY`, design
+  values), its shadow too. A deciduous crown, in leaf or bare, stands as it is.
+- **A summer drought** browns the crowns in leaf. From May to September the woods are dry by how low
+  the catchments' soil store has run ([water.md](water.md#the-rivers-flow)): not at all while it
+  holds 6.15% of its 78 mm capacity or more, all the way at 4.3% and under (`DROUGHT` and
+  `drynessOf` in `src/sim/water/flow.ts`). Under 30 years of the game's own weather the store's
+  June–September low dips under 6.15% in two summers, the driest to 4.3%; its June–September median
+  is 40%, so a usual summer browns nothing. Each crown fades toward a dry olive-brown (`drought`, a
+  design value) by the dryness times its tree's exposure (`exposureOf` in
+  `src/render/tree-species.ts`, held in its season code): all of it at 200 m and under, none at
+  1000 m and over (`LOW`); in a wood all of it on a face whose normal points half south or more (a
+  30° slope turned due south, `SOUTH`) and a third on level ground and north faces (`SHELTERED`);
+  out of the woods all of it at its height. An olive, made for dry summers, shows a third of it
+  wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
+  tints the fresh and summer green and an evergreen's needles; the blossom and the autumn colours
+  stand over it.
 - **The sound.** The wind and the rain sound in the crowns in leaf: round the ears, a wood's
   evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
   in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops

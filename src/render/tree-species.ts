@@ -44,12 +44,14 @@ const SHELTERED = 1 / 3
 /**
  * How much of a drought the tree of `kind` shows, 0 to 1, its ground at `z` m a.s.l. facing `north`
  * (`TreeSite.north`), standing in a wood or alone: the lower the more (`LOW`), and out of a wood or
- * on a south face all of it, in a wood elsewhere `SHELTERED`. A poplar or a willow stands on a bank
- * and drinks from the stream, and an olive keeps its grey-green through the driest summer: none.
+ * on a south face all of it, in a wood elsewhere `SHELTERED`. An olive, made for dry summers, shows
+ * `SHELTERED` wherever it stands; a poplar or a willow stands on a bank and drinks from the stream:
+ * none.
  */
 export const exposureOf = (z: number, north: number, kind: TreeKind, wood: boolean): number => {
-  if (kind === "poplar" || kind === "willow" || kind === "olive") return 0
+  if (kind === "poplar" || kind === "willow") return 0
   const low = Math.min(1, Math.max(0, (LOW.none - z) / (LOW.none - LOW.full)))
+  if (kind === "olive") return low * SHELTERED
   return low * (wood ? Math.max(SHELTERED, Math.min(1, north / SOUTH)) : 1)
 }
 
