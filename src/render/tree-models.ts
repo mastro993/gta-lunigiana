@@ -104,7 +104,8 @@ const weigh = (
   return piece
 }
 
-const rod = (a: Vector3, b: Vector3, ra: number, rb: number, hex: number): BufferGeometry => {
+/** A three-sided rod's rings round `a` and `b`, radii `ra` and `rb`, square to the line between them. */
+const ringsOf = (a: Vector3, b: Vector3, ra: number, rb: number) => {
   const axis = b.clone().sub(a).normalize()
   const side = new Vector3(0, 1, 0).cross(axis)
   if (side.lengthSq() < 1e-6) side.set(1, 0, 0)
@@ -117,16 +118,49 @@ const rod = (a: Vector3, b: Vector3, ra: number, rb: number, hex: number): Buffe
         .clone()
         .addScaledVector(side, r * Math.cos(t))
         .addScaledVector(other, r * Math.sin(t))
-        .toArray()
     })
-  const lower = ring(a, ra),
-    upper = ring(b, rb),
-    out = new Triangles()
+  return [ring(a, ra), ring(b, rb)] as const
+}
+
+/** A rod's sides between two of its rings. */
+const sides = (lower: ReadonlyArray<Vector3>, upper: ReadonlyArray<Vector3>, hex: number) => {
+  const out = new Triangles()
   for (let k = 0; k < 3; k++) {
     const m = (k + 1) % 3
-    out.quad(lower[k]!, lower[m]!, upper[m]!, upper[k]!, hex)
+    out.quad(
+      lower[k]!.toArray(),
+      lower[m]!.toArray(),
+      upper[m]!.toArray(),
+      upper[k]!.toArray(),
+      hex,
+    )
   }
   return out.geometry()
+}
+
+const rod = (a: Vector3, b: Vector3, ra: number, rb: number, hex: number): BufferGeometry =>
+  sides(...ringsOf(a, b, ra, rb), hex)
+
+/**
+ * `rod`, in two pieces where its edges cross the crown's base (y 0) when it runs up through it, so
+ * the wind bends only its piece in the crown (`weigh`).
+ */
+const rodsAtBase = (
+  a: Vector3,
+  b: Vector3,
+  ra: number,
+  rb: number,
+  hex: number,
+): Array<BufferGeometry> => {
+  const [lower, upper] = ringsOf(a, b, ra, rb)
+  if (!lower.every((at, k) => at.y < 0 && upper[k]!.y > 0)) return [sides(lower, upper, hex)]
+  const base = lower.map((at, k) =>
+    at
+      .clone()
+      .lerp(upper[k]!, -at.y / (upper[k]!.y - at.y))
+      .setY(0),
+  )
+  return [sides(lower, base, hex), sides(base, upper, hex)]
 }
 
 /** The planes of a closed convex `piece`'s faces (non-indexed, wound outward). */
@@ -187,13 +221,25 @@ const grow = (grown: Grown, hex: number, deciduous: boolean) => {
     at: new Vector3(x, y, z).applyMatrix4(fit),
     radii: new Vector3(rx / reach, ry / (high - low), rz / reach),
   }))
+  // The stem, from `DEPTH` under the crown's base to `TRUNK_TOP` in it and narrowing to 0.8 of its
+  // girth, and an old tree's forks, each in two pieces meeting at the base: the wind bends what
+  // stands in the crown (`weigh`), and one piece through the base would lean the trunk under it too.
   const trunk = (): Array<BufferGeometry> => {
-    const stem = new CylinderGeometry(0.8 * grown.girth, grown.girth, DEPTH + TRUNK_TOP, 5, 1, true)
-    const parts = [paint(stem.translate(0, (TRUNK_TOP - DEPTH) / 2, 0), PALETTE.woodBrown)]
+    const girth = (y: number) => grown.girth * (1 - (0.2 * (y + DEPTH)) / (DEPTH + TRUNK_TOP))
+    const stem = (from: number, to: number) =>
+      paint(
+        new CylinderGeometry(girth(to), girth(from), to - from, 5, 1, true).translate(
+          0,
+          (from + to) / 2,
+          0,
+        ),
+        PALETTE.woodBrown,
+      )
+    const parts = [stem(-DEPTH, 0), stem(0, TRUNK_TOP)]
     if (grown.age === "old")
       for (const { at } of centres.slice(0, 2))
         parts.push(
-          rod(
+          ...rodsAtBase(
             new Vector3(0, -0.15, 0),
             at.clone().multiplyScalar(0.6),
             0.7 * grown.girth,

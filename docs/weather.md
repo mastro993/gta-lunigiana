@@ -1036,25 +1036,26 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   and the total holds within 4°; the sight lines' crowns (`inCrown`) take the same shapes. An olive
   takes none. On tiles 0_0, by Monzone, and −2_4 70–79% of the trees lean downhill, 19–25% stand
   flatter (1–5% flattest) and 1.4–2.3% lean out of an edge; no tree there stands over 1450 m.
-- **The wind** bends the crowns, from 2 m/s at the focus (`windAt` there, one wind for every
-  tree). Each vertex moves by its height in the crown (the models' `bend` weight: 0 up to the
-  crown's base, 1 at its top), so a crown shears and the trunk under it stays: its top 0.03 m for
-  each m/s over 2, up to 0.6 m from 22 m/s (`SWAY`, design values), twice that at a gust's peak
-  in a full crosswind. A windy day's 11 m/s on low ground bends a top 0.27 m; the 27.5 m/s on
-  exposed crests the whole 0.6 m. An evergreen (a conifer, a pine, an olive) bends half as far, a
-  bare deciduous tree's branches half as far again (`BENDS`, design values); a marcescent oak in its
-  dead leaves bends as in leaf, and a snag, a dead stem with nothing to catch the wind, stands
-  still. Each vertex moves in whole texels of its own along the screen's right, the settled pixel
-  look, and the crowns lean downwind on the screen by half the amplitude in a full crosswind
-  (`LEAN`). The gusts, two sines locked to the time wrap (`GUSTS`), roll downwind as a front: their
-  phase runs with each tree's place along the wind, the first gust's wavelength 40 m, so the front
-  crosses the woods at 10.8 m/s whatever the wind, and each tree meets it up to 0.6 rad of the first
-  gust early or late (about 3.8 m of the front, `GUST_FRONT`, design values), so neighbours are not
-  in step. As the wind turns, the front swings round the player, not round the map's origin
-  (`rollGusts`): the tree where the player stands keeps its gust, and those on screen drift by at
-  most 2.5 rad/s for each 100 m from it as a breeze turns about at sunrise or sunset (turned round
-  the origin, a tree 11 km from it would race through 170 rad/s and flicker). The shadows and the
-  sight lines keep each crown's rest pose.
+- **The wind** bends the crowns, from 2 m/s at the focus (`windAt` there, one wind for every tree).
+  Each vertex moves by its height in the crown (the models' `bend` weight: 0 up to the crown's base,
+  1 at its top; the stem and an old tree's forks are broken there, so no face of the wood under the
+  crown reaches up into it), so a crown shears and the trunk under it stays: its top 0.03 m for each
+  m/s over 2, up to 0.6 m from 22 m/s (`SWAY`, design values), twice that at a gust's peak in a full
+  crosswind. A windy day's 11 m/s on low ground bends a top 0.27 m; the 27.5 m/s on exposed crests
+  the whole 0.6 m. An evergreen (a conifer, a pine, an olive) bends half as far, a bare deciduous
+  tree's branches half as far again (`BENDS`, design values); a marcescent oak in its dead leaves
+  bends as in leaf, and a snag, a dead stem with nothing to catch the wind, stands still. Each
+  vertex moves in whole texels of its own along the screen's right, the settled pixel look, and the
+  crowns lean downwind on the screen by half the amplitude in a full crosswind (`LEAN`). The gusts,
+  two sines locked to the time wrap (`GUSTS`), roll downwind as a front: their phase runs with each
+  tree's place along the wind, the first gust's wavelength 40 m, so the front crosses the woods at
+  10.8 m/s whatever the wind, and each tree meets it up to 0.6 rad of the first gust early or late
+  (about 3.8 m of the front, `GUST_FRONT`, design values), so neighbours are not in step. As the
+  wind turns, the front swings round the player, not round the map's origin (`rollGusts`): the tree
+  where the player stands keeps its gust, and those on screen drift by at most 2.5 rad/s for each
+  100 m from it as a breeze turns about at sunrise or sunset (turned round the origin, a tree 11 km
+  from it would race through 170 rad/s and flicker). The shadows and the sight lines keep each
+  crown's rest pose.
 - **The sound.** The wind and the rain sound in the crowns in leaf: round the ears, a wood's
   evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
   in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops

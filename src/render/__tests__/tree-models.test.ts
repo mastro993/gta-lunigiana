@@ -94,6 +94,23 @@ test("tree models: canopy weighs the leaves and the twigs, leaf the leafy crown 
       assert.deepEqual([v.canopy, v.leaf, v.bend], [0, 0, 0], "a snag has no crown, and stands")
 })
 
+test("tree models: nothing under a crown's base bends, so the wind leaves the trunk under the crown still", () => {
+  // A face reaching under the base (y 0) with a vertex up in the crown would shear the trunk with it.
+  for (const kind of KINDS)
+    for (const variant of VARIANTS[kind]) {
+      const vertices = verticesOf(variant.model)
+      for (let v = 0; v < vertices.length; v += 3) {
+        const face = vertices.slice(v, v + 3)
+        if (face.some(({ at }) => at.y < -1e-6))
+          assert.deepEqual(
+            face.map(({ bend }) => bend),
+            [0, 0, 0],
+            `${kind} ${variant.age}: a face from y ${Math.min(...face.map(({ at }) => at.y)).toFixed(2)} to ${Math.max(...face.map(({ at }) => at.y)).toFixed(2)}`,
+          )
+      }
+    }
+})
+
 test("tree models: each crown fills its unit crown space, base 0 to top 1, reaching 1 from the trunk's axis at most, its middle within 10% of that off the axis", () => {
   for (const kind of KINDS)
     for (const variant of VARIANTS[kind]) {

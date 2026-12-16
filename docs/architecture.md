@@ -1440,7 +1440,8 @@ flower and autumn-coloured on their days, brown in a summer drought by their exp
 evergreen's, bow under heavy snow; the snow on a crown takes its face
 ([weather.md](weather.md#the-woods-leaves)). The tree shader alone, not its shadow, bends each
 crown in the wind: every vertex by its model's `bend` weight (0 up to the crown's base, 1 at its
-top, 0 all over a snag), by its kind and leaves, in whole texels of its own along the camera's
+top, 0 all over a snag; the stem and an old tree's forks are broken at the base, so the trunk under
+the crown stands), by its kind and leaves, in whole texels of its own along the camera's
 right, its gust's phase running with the tree's place along the wind (`uDownwind`), so a gust
 rolls across the woods, and shifted (`uGustShift`) so the front swings round the player as the
 wind turns, the sky host keeping its turn (`rollGusts`, as it keeps the clouds' drift with
