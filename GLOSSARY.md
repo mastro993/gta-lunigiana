@@ -170,12 +170,28 @@ _Avoid_: Peak, local maximum (its definition, not its name)
 A tree's height over the ground and its crown's radius, which the canopy gives, each to the decimetre, packed in the tree's third value as height × 128 + crown (`treeSize` in `src/sim/map/kinds.ts`).
 _Avoid_: Scale (the random 0.8–1.3 it replaced)
 
+**Tree site**:
+What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, and whether it is a snag.
+_Avoid_: Tree kind (one part of it)
+
+**Riparian kind**:
+A poplar or a willow: the kinds a tree of a broadleaf or mixed wood, or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
+_Avoid_: Bank tree (the scatter's old trees along the banks, deleted with the canopy's first slice)
+
 **Variant**:
-One of a tree kind's low-poly models, picked by the tree's seed; each deciduous variant has a bare twin with its branches ([tree spec](docs/specs/tree-canopy.md)).
+One of a tree kind's 3–4 low-poly models, built in unit crown space and picked by the tree's seed through its age class (`src/render/tree-models.ts`).
 _Avoid_: Model (the whole tree as drawn), shape (the crowns before variants)
 
+**Age class**:
+A variant's age, young, grown or old (20, 60 and 20% of the trees): its form and its trunk's girth show it, never its height, which is the canopy's.
+_Avoid_: Size class, scale
+
+**Bare twin**:
+A deciduous variant's out-of-leaf geometry: its trunk, forked branches and twigs, all inside the leafy crown's hull, drawn when the season leaves the tree bare.
+_Avoid_: Bare crown (the twigs' colour, `bareCrown`), winter model
+
 **Snag**:
-A dead standing tree in the woods: a trunk and broken branches, no crown, no season.
+A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branch stubs, no crown, no season, hiding nothing from the sight lines.
 _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 
 **At grade**:

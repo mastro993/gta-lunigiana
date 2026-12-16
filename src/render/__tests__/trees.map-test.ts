@@ -2,9 +2,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { coverAt } from "../../sim/map/cover.ts"
-import { heightAt, isWood, MAP } from "../../sim/map/index.ts"
-import { tileTrees } from "../../sim/map/tiles.ts"
-import { kindAt } from "../trees.ts"
+import { heightAt, isWood, MAP, TILE } from "../../sim/map/index.ts"
+import { HALO } from "../../sim/map/kinds.ts"
+import { placeAt, tileTrees } from "../../sim/map/tiles.ts"
+import { RIPARIAN, siteAt } from "../tree-species.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
 // Map checks (pnpm test:map): every tile's trees and every chunk; trees.test.ts checks a few tiles.
@@ -65,7 +66,7 @@ test("trees: the beech's share of the woods' trees in each band of height is wit
         band = bands[IFT_BEECH.findIndex(([from, to]) => z >= from && z < to)]
       if (band === undefined) continue
       band.all++
-      if (kindAt(x, y, 3 * ids[k]!) === "beech") band.beech++
+      if (siteAt(x, y, 3 * ids[k]!).kind === "beech") band.beech++
     }
   }
   IFT_BEECH.forEach(([from, to, share], b) => {
@@ -77,4 +78,16 @@ test("trees: the beech's share of the woods' trees in each band of height is wit
       `${from}–${to} m: ${got.toFixed(1)}% beech, the IFT ${share}%`,
     )
   })
+})
+
+test("trees: a tile holds the water within the riparian reach of its trees' banks: every stream 4 m wide or more fits the reach and its bank's half-width in HALO", () => {
+  let streams = 0
+  for (const { i, j } of MAP.tiles)
+    for (const water of placeAt(TILE * (i + 0.5), TILE * (j + 0.5)).vectors.water.items) {
+      if (water.w < RIPARIAN.wide) continue
+      streams++
+      const half = Math.max(water.w / 2, water.bed)
+      assert.ok(half + RIPARIAN.reach <= HALO, `a stream ${water.w} m wide on a bed ${water.bed} m`)
+    }
+  assert.ok(streams > 1000, `${streams} streams`)
 })

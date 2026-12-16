@@ -12,6 +12,8 @@ test("the woods' canopies measured on the orthophotos are forest scaled in linea
     pine: [0.59, 0.58, 0.86],
     olive: [1.9, 1.44, 1.81],
     conifer: [0.82, 0.76, 0.83],
+    poplar: [1.06, 1.1, 1.11],
+    willow: [1.07, 1.14, 1.12],
   } as const
   for (const [kind, [r, g, b]] of Object.entries(measured)) {
     const scaled = new Color(PALETTE.forest).multiply(new Color(r, g, b)).getHex()
