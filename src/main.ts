@@ -239,7 +239,7 @@ const handling = makeHandlingStore({
     setItem: (key, value) => localStorage.setItem(key, value),
   },
 })
-// The player's graphics, applied to the sky host and the blob shadows now and on every change, which the frame behind the
+// The player's graphics, applied to the sky host, the blob shadows and the post pass now and on every change, which the frame behind the
 // open settings shows at once (`redrawPaused`). A first launch starts at Medium in mobile mode (a coarse pointer), else High.
 const graphics = makeGraphicsStore({
   device: pad === undefined ? "high" : "medium",
@@ -248,7 +248,7 @@ const graphics = makeGraphicsStore({
     setItem: (key, value) => localStorage.setItem(key, value),
   },
   apply: (switches) => {
-    applyGraphics(switches, { sky: skyHost, blobs })
+    applyGraphics(switches, { sky: skyHost, blobs, depthEffects: view.depthEffects })
     redrawPaused()
   },
 })

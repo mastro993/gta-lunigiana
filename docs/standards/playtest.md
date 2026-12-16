@@ -40,17 +40,23 @@ this WebGL page, so drive headless Chrome over CDP:
    view; for the hour's crowd, `gta.teleport` the player over 140 m away and back first),
    `perf --at` takes `--traffic N` to wait until N traffic vehicles stand round the player before it
    measures, `shots` (with `--time` or `--date`) and `frames` take `--weather <regime>` to hold
-   that weather instead of the clear sky, `shots` and `frames` take `--graphics <preset>` (low,
-   medium, high, ultra; High unset, over whatever an earlier run stored) to play at that graphics
-   preset, so one `frames` run per preset times each preset's frame, and
+   that weather instead of the clear sky, `shots` and `frames` take
+   `--graphics <preset>[,<switch>=<level>…]` (low, medium, high, ultra; High unset, over whatever
+   an earlier run stored; `medium,edgeHighlights=false` for a mix no preset sets) to play at those
+   graphics switches; `frames` takes it more than once to compare at the first set and time every
+   set, the sets taking turns each round (the GPU's clock moves more between runs than between
+   presets), and
    `shots`, `frames`, `drive` and `perf --at` need the dev server. To show a render change keeps
    today's frame, or to time it against the frame before it, write the base with
    `node src/tools/playtest-frames.ts [<commit>]` (the merge-base with `origin/main` by default;
    it writes `.research/base/src`), then run
    `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. With the game paused, it
-   draws each spot with the base's pixel view and the page's, reports the pixels that differ and
-   the median ms per frame of each (`--size 3840x2160` for a 4K page), and fails when the base
-   differs from itself. The base links to the checkout's own files, so serve the checkout itself,
+   draws each spot with the base's pixel view and the page's, reports the pixels that differ and,
+   per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
+   `--size 3840x2160` for a 4K page), and fails when the base differs from itself. The base has
+   none of the effects a later slice adds, so today's frame is the page's with them off:
+   `--graphics medium,edgeHighlights=false` (Shadows Normal, every effect off). The base links to
+   the checkout's own files, so serve the checkout itself,
    not an rsync snapshot, and save nothing while it runs. A negative coordinate takes the `=` form
    (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
    report, once the game stops: at once when the page logs "game stopped" (the game loop catches a

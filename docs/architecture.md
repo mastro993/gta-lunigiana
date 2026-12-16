@@ -1632,9 +1632,10 @@ The pixel pipeline (`src/render/pipeline.ts`):
   0.017 rad of turn in a frame; out of the car the view landed exactly on its seat.
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
   then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
-  (outlines) and lays the sky's atmosphere over each texel (fog, haze, exposure and grades:
-  [Post pass](#post-pass)). The present pass runs once per device pixel: it upscales by an integer
-  factor, limits each texel past full brightness and converts to sRGB.
+  (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
+  sky's atmosphere over each texel (fog, haze, exposure and grades: [Post pass](#post-pass)). The
+  present pass runs once per device pixel: it upscales by an integer factor, limits each texel
+  past full brightness and converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -2418,9 +2419,44 @@ exactly, so the frame is the one a single pass per device pixel drew; a browser 
 render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
 pixel, applies the limit and converts to sRGB.
 
-The atmosphere (`post.ts`) runs after the outlines: the orthographic camera makes each texel's
-world point exact from the depth texture, so the fog is world-locked and costs no extra texture
-taps.
+The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
+(`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a
+graphics switch that is a `uniform bool` of the pass, so a switch compiles nothing and an effect
+that is off taps no texture:
+
+- **Normals from depth**: under the orthographic camera a texel's neighbour lies one texel along
+  the camera's right (or up) and its depth difference behind it, so a face whose depth slopes sx
+  and sy per texel has the normal `right · sx + up · sy + back · texel`. Each axis's slope comes
+  from the side whose two texels predict the texel's depth best (their second difference): flat
+  shading makes each face one plane, so at a crease or an outline the slope stays on the texel's
+  own face. The spec's nearer neighbour picked the flatter face at a crease whichever the texel
+  was on.
+- **Ambient occlusion** (High and Ultra): 16 fixed points over the face, two rings of 8 round its
+  normal (0.5 m out at 50°, 1 m at 30°, the outer turned half a step), each projected onto the
+  texel grid with the camera's axes. A point is hidden where the depth drawn there lies 0.05 m
+  (plus half the texel's slopes) to 1 m in front of it; past 1 m it is something nearer the camera,
+  not what shades the texel. A hidden share of 15% darkens the texel to 0.82, of 35% to 0.66. No
+  noise: the points lie in the face's own frame, so a texel's shade depends only on the world round
+  it, which the snapped camera keeps still as the view scrolls.
+- **Edge highlights** (Medium, High and Ultra): a texel brightens ×1.35 where a neighbour across
+  no outline has a face turned more than 28° away (cosine 0.88) and lies behind the texel's plane (a
+  convex crease), and the texel's own face turns more toward the camera, up and right than the
+  neighbour's: one texel on the lit side of a roof's hip or ridge, an eave, a wall's corner, the
+  same side all along a slanted crease. A texel the outlines darkened stays dark.
+- **Their reads**: they fetch whole texels (`texelFetch`), apart from the outlines' `depthAt`. Read
+  through it, the compiler rearranged the outlines' arithmetic and one texel at Monzone flipped its
+  outline with both effects off.
+- **The margin**: the scene's target reaches past the screen on each side by the texel the
+  sub-texel scroll consumes, plus the farthest texel the effects that are on read at the nearest
+  zoom (8 texels/m): 3 with edge highlights (a neighbour's slopes), 8 with ambient occlusion (its
+  1 m). With both off it stays 1: whole texels on both sides keep each texel's world point, but a
+  bigger target changes the projection's rounding, and at a 9-texel margin shadow edges flipped
+  (Monzone at noon: 1,830 texels, 30 of them past 1/255). A switch's change resizes both targets on
+  the next frame.
+
+The atmosphere (`post.ts`) runs after the outlines and the depth effects, so they fade into the fog
+with what they mark: the orthographic camera makes each texel's world point exact from the depth
+texture, so the fog is world-locked and costs no extra texture taps.
 
 - **Fog**: the valley fog and the hill cloud of the sim's `fogLayers`. A point is veiled along 60 m
   of view ray plus its depth past the focus plane, at most 0.6 at the focus plane, rising to 0.92
@@ -2609,9 +2645,11 @@ order.
   blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
   material and vertex layout, so their program is the marks' and needs no stand-in of its own.
 - 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
-  the post and present passes; still 21 after every graphics preset and every Shadows level, in
-  play and behind the settings. The 21st, not in the list below, is the lamp program a second time:
-  each level crossing's lenses wait hidden on an empty geometry until their ground is in memory, and
+  the post and present passes; still 21 after every graphics preset, every Shadows level and both
+  effect switches each way, in play and behind the settings (2026-12-16: 22 clicks through the
+  dialog's inputs, then 52 changes in play). The 21st, not in the list below, is the lamp program
+  a second time: each level crossing's lenses wait hidden on an empty geometry until their ground
+  is in memory, and
   three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
   position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
   houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the player in a night
@@ -2677,7 +2715,8 @@ Round by round, Low against High:
   0.26 ms quicker, in 16 of 24.
 - **Monzone station:** a tie, Low 0.04 and 0.03 ms slower, quicker in only 10 and 11 of 24.
   - Few shadow casters there make the 2048 pass cost less than the noise.
-  - Medium against High (the same switches) puts the noise at about 0.03 ms.
+  - Medium against High (the same switches before the depth effects) puts the noise at about
+    0.03 ms.
   - Off still samples the map in every lit program: only `shadow.intensity` drops to 0, so
     nothing compiles.
   - The blob shadows add one draw.
@@ -2699,6 +2738,64 @@ taking turns with it in one Chrome:
 
 The very first desktop run after the two builds took 1.29 s to its first frame. A fresh Chrome
 with either build first did not repeat it.
+
+The depth effects (2026-12-16, the same Chrome, machine and lever, a clear noon held, the game
+paused behind the settings, load average 8–9) cost this much GPU time for one `view.render`: the
+median of 24 rounds of 30 frames, the four sets taking turns in one page, Shadows Normal in each.
+
+| Spot | Size | Both off | Edge highlights | Ambient occlusion | Both |
+|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.424 ms | 0.450 ms | 0.460 ms | 0.473 ms |
+| Sarzana | 1280×720 | 0.351 ms | 0.415 ms | 0.469 ms | 0.502 ms |
+| Monzone station | 1920×1080 | 0.476 ms | 0.519 ms | 0.548 ms | 0.551 ms |
+| Monzone station | 3840×2160 | 1.043 ms | 1.411 ms | 1.536 ms | 1.697 ms |
+| Sarzana | 3840×2160 | 1.799 ms | 1.970 ms | 2.102 ms | 2.173 ms |
+
+- **The work is the same at every size.** 1920×1080 and 3840×2160 draw the same 480×270 texels.
+  Timing each `renderer.render` alone (12 rounds of 20 frames, Monzone), the effects add the same
+  at both sizes: 0.11 ms (edges), 0.17 ms (AO) and 0.22 ms (both) to the post pass, and 0.03–0.05
+  ms to the scene pass for the wider margin.
+- **How much of that a whole frame shows depends on its size.** The whole frame shows 0.075 ms of
+  it at 1920×1080 and 0.63 ms at 3840×2160. Reversing the sets' order gave 1.080, 1.433, 1.598
+  and 1.707 ms at 3840×2160.
+- **Sarzana costs more than Monzone at 1280×720.** Its roofs, walls and kerbs put more texels next
+  to a step that falls away, and only those texels work out a neighbour's normal.
+- **Compare 4K numbers only within the page's own runs.** At 3840×2160 the merge-base's view,
+  timed first in each round, read 0.19–0.30 ms slower than the page's for the same frame (both
+  effects off). At 1280×720 the two agree within 0.004 ms.
+
+The presets in turns (1280×720 over 24 rounds, 3840×2160 over 12):
+
+| Spot | Size | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.481 ms | 0.448 ms | 0.471 ms | 2.116 ms |
+| Sarzana | 1280×720 | 0.254 ms | 0.505 ms | 0.685 ms | 2.634 ms |
+| Monzone station | 3840×2160 | 1.421 ms | 1.474 ms | 1.851 ms | 3.495 ms |
+| Sarzana | 3840×2160 | 1.770 ms | 2.053 ms | 2.218 ms | 3.994 ms |
+
+- **Low is quicker than High** at Sarzana (by 0.43 ms at 1280×720) and at both spots at
+  3840×2160 (by 0.43 and 0.45 ms).
+- **At Monzone station at 1280×720 the two tie.** Three runs read Low 0.481, 0.479 and 0.415 ms
+  against High 0.471, 0.481 and 0.469 ms. The merge-base's own Low read 0.50–0.54 ms there against
+  its High 0.42 ms: Shadows Off was no cheaper than Normal at that spot before the effects (see
+  the presets above).
+- **The effects add little to Medium and High there:** 0.026 ms with edge highlights alone, 0.049
+  ms with both.
+- **The edge test's early-out cut the cost.** The edge test checks that a neighbour falls behind
+  the texel's face before it works out that neighbour's normal. That cut Sarzana at 1280×720 from
+  0.651 to 0.505 ms at Medium and from 0.769 to 0.685 ms at High, with every frame unchanged.
+
+`pnpm perf` on the production build held every budget, three runs each, the merge-base's build
+taking turns with it in one Chrome:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.62–0.63 s (0.62–0.63) | 16.7–16.8 ms (16.7) | 145–146 MB (145–146) | 4.903 MB (4.901) |
+| Phone at Medium | 5.64–5.65 s (5.63–5.66) | 16.7–16.8 ms (16.7–16.8) | 147 MB (147) | 4.903 MB (4.901) |
+
+With both effects off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
+at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false`), and at Low in every run above.
 
 ## Audio
 
@@ -2947,16 +3044,18 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   when the knobs match no preset ([gameplay.md](gameplay.md#presets)). Their Graphics section
   holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
   with its description) and under it a row per graphics switch, each level with its "what you
-  see" line; Shadows is the one switch so far (Off, Normal, Sharp: [Lights](#lights)). A switch
-  set off every preset checks none and shows a Custom note; with Shadows alone every level is some
-  preset's, so the note waits for a second switch.
-- The graphics store (`src/hud/graphics.ts`) holds the player's graphics choice and applies it
-  (`applyGraphics`: the sky host's Shadows level, the blob shadows) at once and on every change.
-  It keeps it in `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches
-  match it, else the switches. Medium and High set the same switches today, so the name the player
-  picked is kept, and a switch set by hand names the preset still chosen, else the device's, else
-  the cheapest that matches (Ultra with Shadows Normal is High on a computer, Medium on a phone). A first launch starts at Medium in mobile mode (a coarse pointer) and High
-  elsewhere; a stored choice it cannot read (an unknown preset, a missing or unknown switch, a
+  see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
+  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights:
+  [Post pass](#post-pass)). A set of switches no preset sets checks no preset and shows a Custom
+  note.
+- The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
+  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
+  uniforms) at once and on every change. It keeps them in `localStorage` under
+  `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
+  presets set the same switches, so the preset shown is the one the switches match (`presetOf`):
+  High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode
+  (a coarse pointer) and High elsewhere; a stored choice it cannot read (an unknown preset, a
+  missing or unknown switch, a
   value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
   storage the choice lasts until a reload. It is host state, never in a save.
 - The handling store (`src/hud/handling.ts`) holds the player's handling for the settings and the

@@ -48,31 +48,17 @@ test("choosing a preset applies its switches, stores its name, tells every liste
   assert.equal(fakes(stored()).store.preset(), "low")
 })
 
-test("Medium and High share their switches today, and each keeps its own name across a reload", () => {
-  const { store, stored } = fakes(null, "medium")
-  store.choose("high")
-  assert.deepEqual([store.preset(), stored()], ["high", JSON.stringify("high")])
-  assert.equal(fakes(stored(), "medium").store.preset(), "high")
-})
-
-// Every Shadows level is some preset's, so Custom (no preset checked, the switches stored) waits for a second switch (slice 3).
-test("a switch set by hand names the preset still chosen while its switches match, else the device's, else the cheapest that matches, and stores that name", () => {
-  // Ultra lowered to Normal shadows: High on a computer, Medium on a phone.
-  for (const device of ["high", "medium"] as const) {
-    const { store, applied, stored } = fakes(null, device)
-    store.choose("ultra")
-    store.change("shadows", "normal")
-    assert.deepEqual(applied.at(-1), { shadows: "normal" })
-    assert.deepEqual([store.preset(), stored()], [device, JSON.stringify(device)])
-  }
-  const { store } = fakes(null, "ultra")
-  store.change("shadows", "normal")
-  assert.equal(store.preset(), "medium", "no preferred preset matches: the cheapest")
-  store.change("shadows", "off")
-  assert.equal(store.preset(), "low")
-  store.choose("medium")
-  store.change("shadows", "normal")
-  assert.equal(store.preset(), "medium", "a change that keeps the switches keeps the preset")
+test("a switch set by hand names the preset its switches now match, else none (Custom): then the switches are stored and a reload keeps them", () => {
+  const { store, applied, stored } = fakes()
+  store.change("ambientOcclusion", false)
+  assert.deepEqual(applied.at(-1), GRAPHICS_PRESETS.medium.switches)
+  assert.deepEqual([store.preset(), stored()], ["medium", JSON.stringify("medium")])
+  store.change("edgeHighlights", false)
+  const mix = { shadows: "normal", ambientOcclusion: false, edgeHighlights: false }
+  assert.deepEqual([store.preset(), store.switches()], [undefined, mix])
+  assert.deepEqual(JSON.parse(stored() ?? "null"), mix)
+  const reloaded = fakes(stored()).store
+  assert.deepEqual([reloaded.preset(), reloaded.switches()], [undefined, mix])
 })
 
 test("a stored choice is untrusted: what the store cannot read falls back to the device's preset, switch by switch", () => {
@@ -103,11 +89,15 @@ test("a stored choice is untrusted: what the store cannot read falls back to the
     "missing switch",
   )
   assert.deepEqual(
-    loaded(JSON.stringify({ shadows: 1 })),
+    loaded(JSON.stringify({ shadows: 1, ambientOcclusion: "yes", edgeHighlights: 0 })),
     ["high", GRAPHICS_PRESETS.high.switches],
-    "a value of the wrong kind",
+    "values of the wrong kind",
   )
-  assert.deepEqual(loaded(JSON.stringify({ shadows: "sharp" })), ["ultra", { shadows: "sharp" }])
+  assert.deepEqual(
+    loaded(JSON.stringify({ shadows: "sharp" })),
+    ["ultra", GRAPHICS_PRESETS.ultra.switches],
+    "the switches a choice stored before them fall back to the device's",
+  )
 })
 
 test("storage the browser blocks or that is full: the game starts at the device's preset and keeps the choice for the session", () => {

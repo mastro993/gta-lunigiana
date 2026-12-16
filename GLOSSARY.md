@@ -605,3 +605,11 @@ _Avoid_: toggle, option, flag
 **Blob shadow**:
 The dark disc, fading at its rim, laid under each standing person, animal and vehicle while the Shadows switch is Off and the sun casts none (`src/render/blobs.ts`).
 _Avoid_: fake shadow, contact shadow (ambient occlusion's)
+
+**Ambient occlusion**:
+The post pass's darkening of a texel, in hard steps, by the share of points within 1 m over its face that something drawn hides: where a wall meets the ground, under eaves, round a parked car (`src/render/depth-effects.ts`).
+_Avoid_: AO in prose, SSAO, contact shadow
+
+**Edge highlight**:
+The one-texel light line the post pass draws on the lit side of a convex crease (a roof's hip or ridge, an eave, a wall's corner), the counterpart of the dark outlines (`src/render/depth-effects.ts`).
+_Avoid_: rim light, bevel, outline (the dark line's)

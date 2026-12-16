@@ -23,7 +23,10 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   presets and a switch per effect in Settings, Medium at a touch screen's first launch and High
   elsewhere, never lowered by the game itself; shadows stay hard (`BasicShadowMap`): the 2048 map
   at Medium and High, a 4096 one at Ultra (Shadows Sharp), and none at Low (Shadows Off), where a
-  dark disc fading at its rim lies under each standing person, animal and vehicle instead.
+  dark disc fading at its rim lies under each standing person, animal and vehicle instead; ambient
+  occlusion darkens contacts in two or three hard steps, no noise, at High and Ultra, and edge
+  highlights light a one-texel line on the lit side of convex creases beside the dark outlines at
+  Medium, High and Ultra.
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a
