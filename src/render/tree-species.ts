@@ -9,6 +9,7 @@
 import { type Cover, coverAt } from "../sim/map/cover.ts"
 import { type Area, heightAt, isWood, OLIVE_TREES, TILE, type Water } from "../sim/map/index.ts"
 import { derived, type Place, placeAt, placeRegion, type Region } from "../sim/map/tiles.ts"
+import { ASPECT } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
 
 /**
@@ -30,11 +31,16 @@ export const KINDS = [
 /** A tree kind (`KINDS`). */
 export type TreeKind = (typeof KINDS)[number]
 
-/** A tree as it stands: its kind, whether it stands in a wood (its crown's share of its height), and whether it is a snag. */
+/**
+ * A tree as it stands: its kind, whether it stands in a wood (its crown's share of its height),
+ * whether it is a snag, and its phase height, m: where the season's fronts meet it (its ground's,
+ * `ASPECT` higher on a face turned full north, sim/sky/leaves; an olive's, evergreen, 0).
+ */
 export interface TreeSite {
   readonly kind: TreeKind
   readonly wood: boolean
   readonly snag: boolean
+  readonly phase: number
 }
 
 /**
@@ -51,8 +57,8 @@ const BEECH = { mid: 1080, width: 90, north: 80 } as const
 const CONIFERS = { belt: 0.06, elsewhere: 0.03, from: 800, to: 1400 } as const
 /** Pines: a conifer wood's conifers below `planted` m, and this `share` of the broadleaf below `below` m (the IFT's 10% conifers below 200 m, mostly maritime pine). */
 const PINES = { planted: 600, share: 0.1, below: 300 } as const
-/** The conifers' share of a mixed wood. */
-const MIXED = 0.45
+/** The conifers' share of a mixed wood (audio/places: the share of its crowns that keep their needles through the winter). */
+export const MIXED = 0.45
 /**
  * Oaks (Turkey and downy oak), as a share of the broadleaf on south and north faces below each
  * height, m: the IFT round Fivizzano, 52% and 28% of its broadleaf points below 400 m, 31% and 12%
@@ -348,6 +354,9 @@ const SLOPE = 20
 const SLOPES = TILE / SLOPE
 /** Slopes gentler than this (rise over run) face their way in proportion: flat ground faces no way. */
 const FLAT = 0.1
+/** How far ground rising `east` and `north` (rise over run) faces north: −1 south … 1 north, in proportion under `FLAT`. */
+export const northnessOf = (east: number, north: number): number =>
+  -north / Math.max(FLAT, Math.sqrt(east * east + north * north))
 
 /** Where corner `k` of a tile side's squares lies, from the side's start `at`: the last a hair inside the tile, so the tile alone is read. */
 const along = (k: number, at: number): number => (k === SLOPES ? at + TILE - 1e-3 : at + k * SLOPE)
@@ -361,7 +370,8 @@ export const cornerHeight = (i: number, j: number, a: number, b: number): number
  * its height and aspect on its tile's `SLOPE` m square, whose corners' heights `height` gives as
  * `cornerHeight` does (the tree's tile must be in memory), a poplar or a willow on a bank
  * (`riparianOf`, drawn first; not in a conifer wood), and in a wood a snag at `SNAGS`. The
- * northness is the share of the square's slope that falls to the north (`FLAT`).
+ * northness is the share of the square's slope that falls to the north (`FLAT`); it sets the kind
+ * and the phase height.
  */
 export const siteAt = (
   x: number,
@@ -369,7 +379,7 @@ export const siteAt = (
   seed: number,
   height: (i: number, j: number, a: number, b: number) => number = cornerHeight,
 ): TreeSite => {
-  if (seed >= 3 * OLIVE_TREES) return { kind: "olive", wood: false, snag: false }
+  if (seed >= 3 * OLIVE_TREES) return { kind: "olive", wood: false, snag: false, phase: 0 }
   const i = Math.floor(x / TILE),
     j = Math.floor(y / TILE),
     fx = (x - TILE * i) / SLOPE,
@@ -385,7 +395,7 @@ export const siteAt = (
   const tx = fx - a,
     south = sw + (se - sw) * tx,
     z = south + (nw + (ne - nw) * tx - south) * (fy - b)
-  const northness = -north / Math.max(FLAT, Math.sqrt(east * east + north * north))
+  const northness = northnessOf(east, north)
   const cover = coverAt(x, y),
     wood = isWood(cover)
   const riparian =
@@ -394,5 +404,6 @@ export const siteAt = (
     kind: riparian ?? speciesAt(cover, z, northness, hash01(seed, 11)),
     wood,
     snag: wood && hash01(seed, 23) < SNAGS,
+    phase: z + ASPECT * northness,
   }
 }

@@ -13,14 +13,14 @@ import { BufferGeometry, Float32BufferAttribute } from "three"
 import { type Cover, coverIndexAt, coverName } from "../sim/map/cover.ts"
 import { MAP } from "../sim/map/index.ts"
 import { anchorOf } from "../sim/map/kinds.ts"
+import { ASPECT } from "../sim/sky/leaves.ts"
 import { ROCK_NORMAL_Y } from "../sim/sky/local.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { chunkCells } from "./chunks.ts"
 import { linear } from "./geometry.ts"
 import { terrainNodeY, zOf } from "./ground.ts"
-import type { Crown } from "./leaves.ts"
 import { PALETTE } from "./palette.ts"
-import type { TreeKind } from "./tree-species.ts"
+import { northnessOf } from "./tree-species.ts"
 
 const hm = MAP.heightmap,
   { i: AI, j: AJ } = anchorOf(hm)
@@ -93,7 +93,7 @@ export const COVER_LOOK = {
   },
 } as const satisfies Record<Cover, CoverLook>
 
-/** A broadleaf wood's floor out of leaf (`crownsOn`): its leaf litter, the evergreen undergrowth showing through; a mixed wood's half its conifers' shade. */
+/** A broadleaf wood's floor out of leaf (render/sky/season): its leaf litter, the evergreen undergrowth showing through; a mixed wood's half its conifers' shade. */
 const OUT_OF_LEAF = {
   forest: { base: PALETTE.litter, alt: PALETTE.forestDark, share: 0.35 },
   mixed: { base: PALETTE.forestDark, alt: PALETTE.litter, share: 0.5 },
@@ -142,25 +142,25 @@ export const cellSlope = (
   se: number,
   nw: number,
   ne: number,
-): { readonly z: number; readonly slope: number } => {
+): { readonly z: number; readonly slope: number; readonly phase: number } => {
   const east = (se + ne - sw - nw) / (2 * hm.cell),
-    north = (nw + ne - sw - se) / (2 * hm.cell)
-  return { z: zOf((sw + se + nw + ne) / 4), slope: Math.hypot(east, north) }
+    north = (nw + ne - sw - se) / (2 * hm.cell),
+    z = zOf((sw + se + nw + ne) / 4)
+  return { z, slope: Math.hypot(east, north), phase: z + ASPECT * northnessOf(east, north) }
 }
 
 /**
- * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover, a broadleaf wood's floor as its broadleaf wears
- * `crowns` say at the cell's height (in leaf by default); its tiles must be in memory.
+ * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover; its tiles must be in memory. Each vertex carries
+ * its colour out of leaf and its cell's phase height, as a tree's (`litter`): the floor the terrain shader shows while the
+ * broadleaf there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter, elsewhere its own colour.
  */
-export const terrainChunk = (
-  key: number,
-  crowns?: (kind: TreeKind, z: number) => Crown,
-): BufferGeometry => {
+export const terrainChunk = (key: number): BufferGeometry => {
   const { i0, j0, i1, j1 } = chunkCells(key)
   const cells = (i1 - i0) * (j1 - j0)
   const position = new Float32Array(cells * 18),
     normal = new Float32Array(cells * 18),
-    color = new Float32Array(cells * 18)
+    color = new Float32Array(cells * 18),
+    litter = new Float32Array(cells * 24)
   let v = 0
   const put = (
     x: number,
@@ -170,7 +170,11 @@ export const terrainChunk = (
     ny: number,
     nz: number,
     rgb: readonly [number, number, number],
+    bare: readonly [number, number, number],
+    height: number,
   ) => {
+    litter.set(bare, (v / 3) * 4)
+    litter[(v / 3) * 4 + 3] = height
     position[v] = x
     position[v + 1] = y
     position[v + 2] = z
@@ -194,10 +198,12 @@ export const terrainChunk = (
     cy: number,
     ch: number,
     look: CoverLook,
+    bare: CoverLook,
     i: number,
     j: number,
     z: number,
     slope: number,
+    phase: number,
   ) => {
     const ux = bx - ax,
       uy = bh - ah,
@@ -212,10 +218,13 @@ export const terrainChunk = (
     nx /= l
     ny /= l
     nz /= l
-    const rgb = linear(shade(ny < ROCK_NORMAL_Y ? COVER_LOOK.rock : look, i - AI, j - AJ, z, slope))
-    put(ax, ah, -ay, nx, ny, nz, rgb)
-    put(bx, bh, -by, nx, ny, nz, rgb)
-    put(cx, ch, -cy, nx, ny, nz, rgb)
+    const rock = ny < ROCK_NORMAL_Y
+    const rgb = linear(shade(rock ? COVER_LOOK.rock : look, i - AI, j - AJ, z, slope)),
+      out =
+        bare === look ? rgb : linear(shade(rock ? COVER_LOOK.rock : bare, i - AI, j - AJ, z, slope))
+    put(ax, ah, -ay, nx, ny, nz, rgb, out, phase)
+    put(bx, bh, -by, nx, ny, nz, rgb, out, phase)
+    put(cx, ch, -cy, nx, ny, nz, rgb, out, phase)
   }
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
@@ -229,20 +238,17 @@ export const terrainChunk = (
         se = terrainNodeY(i + 1, j),
         nw = terrainNodeY(i, j + 1),
         ne = terrainNodeY(i + 1, j + 1)
-      const look =
-        (cover === "forest" || cover === "mixed") &&
-        crowns !== undefined &&
-        crowns("broadleaf", zOf((sw + se + nw + ne) / 4)) !== "leafy"
-          ? OUT_OF_LEAF[cover]
-          : COVER_LOOK[cover]
-      const { z, slope } = cellSlope(sw, se, nw, ne)
+      const look = COVER_LOOK[cover],
+        bare = cover === "forest" || cover === "mixed" ? OUT_OF_LEAF[cover] : look
+      const { z, slope, phase } = cellSlope(sw, se, nw, ne)
       // Split along the south-west → north-east diagonal, as `terrainY` assumes.
-      tri(x, y, sw, x1, y, se, x1, y1, ne, look, i, j, z, slope)
-      tri(x, y, sw, x1, y1, ne, x, y1, nw, look, i, j, z, slope)
+      tri(x, y, sw, x1, y, se, x1, y1, ne, look, bare, i, j, z, slope, phase)
+      tri(x, y, sw, x1, y1, ne, x, y1, nw, look, bare, i, j, z, slope, phase)
     }
   const g = new BufferGeometry()
   g.setAttribute("position", new Float32BufferAttribute(position, 3))
   g.setAttribute("normal", new Float32BufferAttribute(normal, 3))
   g.setAttribute("color", new Float32BufferAttribute(color, 3))
+  g.setAttribute("litter", new Float32BufferAttribute(litter, 4))
   return g
 }

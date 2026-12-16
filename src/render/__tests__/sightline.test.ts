@@ -9,6 +9,8 @@ import { crownOf, heightOf, MAP, treesIn } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResidentAt } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
+import { seasonOn } from "../../sim/sky/leaves.ts"
 import { topOf } from "../buildings.ts"
 import { terrainResident, terrainY, yOf } from "../ground.ts"
 import { viewAxes } from "../pipeline.ts"
@@ -92,7 +94,8 @@ test("a person under a chestnut's crown is hidden by it", () => {
   assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
   assert.ok(hidden(at(x, y, 1.5)))
   // Out of leaf the crown's twigs hide nothing: the sight line takes the season the world wears.
-  assert.equal(sight(at(x, y, 1.5), HOME, () => "bare").hidden, false)
+  const january = seasonOn(utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 8 * 3600))
+  assert.equal(sight(at(x, y, 1.5), HOME, january).hidden, false)
 })
 
 test("a point under the ground is hidden by the terrain", () => {

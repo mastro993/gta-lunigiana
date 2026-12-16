@@ -258,15 +258,20 @@ const wildBank = (walls: ArrayLike<number>) => {
 }
 
 test("ambience shares stay within 1 round Monzone and tell the forest, the meadow and the village apart", () => {
-  // The four tiles meeting at (0, 0), in memory.
+  // The four tiles meeting at (0, 0), in memory; the woods' evergreens are a part of their share.
+  let evergreen = 0
   for (let x = -2000; x <= 2000; x += 97)
     for (let y = -2000; y <= 2000; y += 89) {
-      const { forest, open, built } = ambienceAt(x, y)
+      const { forest, needles, open, built } = ambienceAt(x, y)
       assert.ok(
-        Math.min(forest, open, built) >= 0 && forest + open + built <= 1 + 1e-6,
+        Math.min(forest, needles, open, built) >= 0 &&
+          forest + open + built <= 1 + 1e-6 &&
+          needles <= forest + 1e-6,
         `${x}, ${y}`,
       )
+      evergreen = Math.max(evergreen, needles)
     }
+  assert.ok(evergreen > 0.3, `the conifer and mixed woods' needles: ${evergreen}`)
   assert.ok(ambienceAt(FOREST.x, FOREST.y).forest > 0.9)
   assert.ok(ambienceAt(MEADOW.x, MEADOW.y).open > 0.9)
   assert.ok(ambienceAt(GRAGNOLA.x, GRAGNOLA.y).built > 0.9)

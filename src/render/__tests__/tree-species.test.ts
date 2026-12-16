@@ -4,6 +4,7 @@ import { test } from "node:test"
 import { type Cover, coverAt } from "../../sim/map/cover.ts"
 import { type Area, isWood, OLIVE_TREES, TILE, type Water } from "../../sim/map/index.ts"
 import { type Place, placeAt, type Region, tilesOver, tileTrees } from "../../sim/map/tiles.ts"
+import { ASPECT } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import {
   bankIndex,
@@ -227,7 +228,7 @@ test("siteAt: on a bank a tree of the woods is a poplar or a willow at RIPARIAN'
   }
 })
 
-test("siteAt: a tree's species takes its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {
+test("siteAt: a tree's species and phase height take its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {
   const [key] = tilesOver(1, 1, 1, 1)
   const { trees, ids } = tileTrees(key!)
   let k = 0
@@ -262,8 +263,10 @@ test("siteAt: a tree's species takes its height and aspect from its tile's 20 m 
   const drawn = planes.map(({ name, height, northness, z }) =>
     Array.from({ length: 400 }, (_, n) => {
       const seed = 3 * (ids[k]! + n),
-        { kind } = siteAt(x, y, seed, height),
+        { kind, phase } = siteAt(x, y, seed, height),
         species = speciesAt(cover, z, northness, hash01(seed, 11))
+      // A face turned full north meets the season ASPECT m higher, one turned south as much lower.
+      assert.ok(Math.abs(phase - (z + ASPECT * northness)) < 1e-9, `${name}: ${phase}`)
       assert.equal(
         kind,
         (bank ? riparianOf(hash01(seed, 19), isWood(cover)) : undefined) ?? species,
@@ -283,7 +286,7 @@ test("siteAt: a tree of the olive groves' lattice is an olive wherever it stands
   assert.ok(ids[0]! < OLIVE_TREES)
   assert.notEqual(siteAt(x, y, 3 * ids[0]!).kind, "olive")
   for (const id of [OLIVE_TREES, OLIVE_TREES + 2 ** 28 - 1])
-    assert.deepEqual(siteAt(x, y, 3 * id), { kind: "olive", wood: false, snag: false })
+    assert.deepEqual(siteAt(x, y, 3 * id), { kind: "olive", wood: false, snag: false, phase: 0 })
   const find = (wood: boolean) => {
     let k = 0
     while (isWood(coverAt(trees[3 * k]!, trees[3 * k + 1]!)) !== wood) k++

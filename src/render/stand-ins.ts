@@ -29,7 +29,7 @@ import {
   signalLampMaterials,
   vehicleLampMaterials,
 } from "./sky/glow.ts"
-import { treeMeshes } from "./trees.ts"
+import { disposeTrees, treeMeshes } from "./trees.ts"
 
 /** One triangle with the attributes every world mesh has: position, normal and colour (linear, three channels). */
 const triangle = (): BufferGeometry =>
@@ -49,7 +49,7 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
     [0, 0, treeSize({ height: 12, crown: 3.5 }), 1],
     treeMaterial,
     () => 0,
-    [{ kind: "broadleaf", wood: false, snag: false }],
+    [{ kind: "broadleaf", wood: false, snag: false, phase: 0 }],
   )
   group.add(
     ...[
@@ -72,7 +72,7 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
     dispose: () => {
       shape.dispose()
       car.dispose()
-      for (const tree of trees) tree.dispose()
+      for (const tree of trees) disposeTrees(tree)
     },
   }
 }

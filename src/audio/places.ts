@@ -1,3 +1,4 @@
+import { MIXED } from "../render/tree-species.ts"
 /**
  * What the map around the listener sounds like: what a car hit (the material of the drive wall at
  * a contact point), the mix of forest, open ground and village (the ambience beds), how enclosed a
@@ -114,9 +115,14 @@ export const wallAt = (x: number, y: number): Material => {
   return material
 }
 
-/** Shares 0…1 of the ground around a point: woods, open grass, scrub and fields, village (river beds and bare stone count as none). */
+/**
+ * Shares 0…1 of the ground around a point: woods, open grass, scrub and fields, village (river beds
+ * and bare stone count as none), and of the woods the evergreen crowns (`needles`: a conifer wood's,
+ * a mixed wood's conifers), which keep their rustle through the winter.
+ */
 interface Ambience {
   readonly forest: number
+  readonly needles: number
   readonly open: number
   readonly built: number
 }
@@ -154,10 +160,17 @@ const AMBIENCE = {
   sand: "none", // as a river's gravel: no grass for the crickets
 } as const satisfies Record<Cover, keyof Ambience | "none">
 
+/** Each wood's evergreen share (render/tree-species: a conifer wood is all conifers, a mixed one `MIXED`). */
+const NEEDLES: Partial<Record<Cover, number>> = { conifer: 1, mixed: MIXED }
+
 /** Where each share of `Ambience` is kept in a block. */
-const SHARE = { forest: 0, open: 1, built: 2 } as const satisfies Record<keyof Ambience, number>
-/** Each land-cover index's share. */
-const KINDS = Array.from({ length: 256 }, (_, v) => AMBIENCE[coverName(v)])
+const SHARE = { forest: 0, open: 1, built: 2, needles: 3 } as const satisfies Record<
+  keyof Ambience,
+  number
+>
+/** Each land-cover index's share, and its evergreen share. */
+const KINDS = Array.from({ length: 256 }, (_, v) => AMBIENCE[coverName(v)]),
+  EVERGREEN = Array.from({ length: 256 }, (_, v) => NEEDLES[coverName(v)] ?? 0)
 
 /**
  * An ambience block is this many cover cells a side (32 m), on the cover's lattice; at most `BLOCKS`
@@ -170,7 +183,7 @@ const BLOCK = 8,
 /** The blocks that meet the box along x and along y: the first's index (negative west or south of the anchor) and the last's. */
 const blockCols = { first: Math.floor(-AI / BLOCK), last: Math.ceil((COLS - AI) / BLOCK) - 1 },
   blockRows = { first: Math.floor(-AJ / BLOCK), last: Math.ceil((ROWS - AJ) / BLOCK) - 1 }
-/** The blocks worked out, by `slot`: their forest, open and built shares. */
+/** The blocks worked out, by `slot`: their forest, open, built and evergreen shares. */
 const blocks = new Map<number, Float32Array>()
 /** Block (i, j)'s place in `blocks`. */
 const slot = (i: number, j: number) =>
@@ -189,20 +202,24 @@ const blockAt = (i: number, j: number): Float32Array => {
     cj0 = Math.max(0, AJ + j * BLOCK),
     ci1 = Math.min(COLS, AI + (i + 1) * BLOCK),
     cj1 = Math.min(ROWS, AJ + (j + 1) * BLOCK)
-  const shares = new Float32Array(3)
+  const shares = new Float32Array(4)
   const sw = { x: AX + (ci0 - AI + 0.5) * cell, y: AY + (cj0 - AJ + 0.5) * cell },
     ne = { x: AX + (ci1 - AI - 0.5) * cell, y: AY + (cj1 - AJ - 0.5) * cell }
   if (!tilesOver(sw.x, sw.y, ne.x, ne.y).every(isResident)) {
-    const kind = AMBIENCE[landAt((sw.x + ne.x) / 2, (sw.y + ne.y) / 2)]
+    const land = landAt((sw.x + ne.x) / 2, (sw.y + ne.y) / 2),
+      kind = AMBIENCE[land]
     if (kind !== "none") shares[SHARE[kind]] = 1
+    shares[SHARE.needles] = NEEDLES[land] ?? 0
     return shares
   }
   for (let cj = cj0; cj < cj1; cj++)
     for (let ci = ci0; ci < ci1; ci++) {
-      const kind = KINDS[coverIndexAt(ci, cj)]!
+      const v = coverIndexAt(ci, cj),
+        kind = KINDS[v]!
       if (kind !== "none") shares[SHARE[kind]]! += 1
+      shares[SHARE.needles]! += EVERGREEN[v]!
     }
-  for (let s = 0; s < 3; s++) shares[s]! /= (ci1 - ci0) * (cj1 - cj0)
+  for (let s = 0; s < shares.length; s++) shares[s]! /= (ci1 - ci0) * (cj1 - cj0)
   if (blocks.size >= BLOCKS) blocks.delete(blocks.keys().next().value!)
   blocks.set(k, shares)
   return shares
@@ -226,7 +243,12 @@ export const ambienceAt = (x: number, y: number): Ambience => {
       north = nw[s]! + (ne[s]! - nw[s]!) * tx
     return south + (north - south) * ty
   }
-  return { forest: at(SHARE.forest), open: at(SHARE.open), built: at(SHARE.built) }
+  return {
+    forest: at(SHARE.forest),
+    needles: at(SHARE.needles),
+    open: at(SHARE.open),
+    built: at(SHARE.built),
+  }
 }
 
 /** Facades are looked for in `PROBES` directions up to `PROBE_REACH` m; one `FULL_FACADE` m above the listener's ground counts fully. */

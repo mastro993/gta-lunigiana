@@ -12,9 +12,9 @@ import { Vector3 } from "three"
 import { pointInRing } from "../sim/collide.ts"
 import { type Building, MAP, treesIn } from "../sim/map/index.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
+import type { Season } from "../sim/sky/leaves.ts"
 import { topOf } from "./buildings.ts"
 import { farTerrainY, yOf } from "./ground.ts"
-import type { Crowns } from "./leaves.ts"
 import { viewAxes } from "./pipeline.ts"
 import { CUT_UNIFORMS } from "./see-through.ts"
 import { CROWN_REACH, inCrown } from "./trees.ts"
@@ -55,8 +55,8 @@ const inBuilding = (i: number, b: Building, x: number, y: number, h: number): bo
   pointInRing(x, y, b.outer) &&
   !(b.holes ?? []).some((hole) => pointInRing(x, y, hole))
 
-/** Whether (x, y) at render height `h` is inside a building or a tree crown (as `crowns` dresses them). */
-const blockedAt = (x: number, y: number, h: number, crowns: Crowns | undefined): boolean => {
+/** Whether (x, y) at render height `h` is inside a building or a tree crown (bare ones let it through in `season`). */
+const blockedAt = (x: number, y: number, h: number, season: Season | undefined): boolean => {
   let found = false
   buildingsIn(x, y, x, y, (i, b) => {
     found ||= inBuilding(i, b, x, y, h)
@@ -68,7 +68,7 @@ const blockedAt = (x: number, y: number, h: number, crowns: Crowns | undefined):
       x + CROWN_REACH,
       y + CROWN_REACH,
       (tx, ty, size, id) => {
-        found ||= inCrown(tx, ty, size, id, x, y, h, crowns)
+        found ||= inCrown(tx, ty, size, id, x, y, h, season)
       },
     )
   return found
@@ -82,10 +82,10 @@ export interface Sight {
 
 /**
  * What stands on the line from `from` (three space) along `back` (the camera's back axis: toward
- * the camera, 30° up) within 500 m: a building, a tree crown (as `crowns` dresses the trees: all in
+ * the camera, 30° up) within 500 m: a building, a tree crown (as the trees wear `season`: all in
  * leaf by default) or the terrain.
  */
-export const sight = (from: Vector3, back: Vector3, crowns?: Crowns): Sight => {
+export const sight = (from: Vector3, back: Vector3, season?: Season): Sight => {
   // Map frame: x east, y north (three z is −north), h render y.
   const dx = back.x,
     dy = -back.z,
@@ -98,7 +98,7 @@ export const sight = (from: Vector3, back: Vector3, crowns?: Crowns): Sight => {
     if (farTerrainY(x0 + dx * t, y0 + dy * t) > h0 + dh * t) ground = t
   if (ground < Number.POSITIVE_INFINITY) return { hidden: true, ground }
   for (let t = NEAR.step; t <= NEAR.reach; t += NEAR.step)
-    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t, crowns)) return { hidden: true, ground }
+    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t, season)) return { hidden: true, ground }
   return { hidden: false, ground }
 }
 
@@ -125,13 +125,17 @@ export class SeeThrough {
   private ground = NO_GROUND
   private readonly view: CutView
   private readonly reduced: () => boolean
-  private readonly crowns: Crowns | undefined
+  private readonly season: () => Season | undefined
 
-  /** The cut for `view`; `crowns` is what the world's trees wear (`World`'s), all in leaf when not given. */
-  constructor(view: CutView, reduced: () => boolean, crowns?: Crowns) {
+  /** The cut for `view`; `season` reads the day the trees wear (the sky host's), all in leaf when not given. */
+  constructor(
+    view: CutView,
+    reduced: () => boolean,
+    season: () => Season | undefined = () => undefined,
+  ) {
     this.view = view
     this.reduced = reduced
-    this.crowns = crowns
+    this.season = season
   }
 
   /**
@@ -146,11 +150,12 @@ export class SeeThrough {
       this.yaw = this.view.yaw
       this.back.copy(viewAxes(this.yaw).back)
     }
-    const middle = feet + height / 2
+    const middle = feet + height / 2,
+      season = this.season()
     let hidden = false,
       ground = Number.POSITIVE_INFINITY
     for (const over of [LOW, Math.max(LOW, height - UNDER_TOP)]) {
-      const seen = sight(point.set(x, feet + over, z), this.back, this.crowns)
+      const seen = sight(point.set(x, feet + over, z), this.back, season)
       hidden ||= seen.hidden
       // The line starts `over − height / 2` m above the middle: along the view, that much times the back axis's rise nearer.
       ground = Math.min(ground, seen.ground + (over - height / 2) * this.back.y)

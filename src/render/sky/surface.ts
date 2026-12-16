@@ -1,6 +1,7 @@
 /**
  * Surface weather on the lit world: snow, wet ground, puddles, the water's level, colour and current
- * and rain rings on it (`render/sky/water-shader`), cloud shadows and wind-swayed trees, patched into the flat Lambert materials with `onBeforeCompile`.
+ * and rain rings on it (`render/sky/water-shader`), cloud shadows, wind-swayed trees and the season on the woods
+ * (`render/sky/season`), patched into the flat Lambert materials with `onBeforeCompile`.
  * One program per variant (`VARIANTS`, each with its own `customProgramCacheKey`), every effect
  * driven by the shared `SKY_UNIFORMS` cells, never by a `#define` flipped at run time, so the
  * weather never recompiles a shader. Everything is in world space (no seam at a chunk's edge, no
@@ -32,6 +33,14 @@ import {
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
+import {
+  FLOOR_SEASON,
+  FLOOR_SEASON_PARS,
+  SEASON_UNIFORMS,
+  TREE_SEASON_COLOUR,
+  TREE_SEASON_PARS,
+  TREE_SEASON_SHAPE,
+} from "./season.ts"
 import { glslFloat as num, phaseLocked, SKY_UNIFORMS } from "./uniforms.ts"
 import {
   applyWater,
@@ -48,8 +57,9 @@ export type Variant = (typeof VARIANTS)[number]
 
 /**
  * What each variant draws, as the GLSL macros it defines: snow and wet ground (`GROUND`), the snow
- * line lower on the terrain's north faces (`ASPECT`), roads half cleared of snow with puddles
- * (`ROAD`), canopies that sway and hold snow on their sides (`TREE`), rain rings (`WATER`), and how
+ * line lower on the terrain's north faces (`ASPECT`), the wood floor's litter out of leaf
+ * (`LITTER`), roads half cleared of snow with puddles (`ROAD`), canopies that sway, hold snow on
+ * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`). Every variant takes cloud
  * shadows; actors (people, vehicles, tyre marks, smoke) take nothing else: a person crossing the snow
@@ -57,7 +67,7 @@ export type Variant = (typeof VARIANTS)[number]
  */
 const DEFINES = {
   solid: ["WEATHER_GROUND", "CUT_ABOVE"],
-  terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "CUT_GROUND"],
+  terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "WEATHER_LITTER", "CUT_GROUND"],
   road: ["WEATHER_GROUND", "WEATHER_ROAD", "CUT_GROUND"],
   tree: ["WEATHER_GROUND", "WEATHER_TREE", "CUT_ABOVE"],
   water: ["WEATHER_WATER", "CUT_GROUND"],
@@ -173,13 +183,18 @@ uniform float uSway;
 uniform float uSwayLean;
 uniform float uTexelsPerMetre;
 uniform vec3 uSwayAxis;
+${TREE_SEASON_PARS}
+#endif
+#ifdef WEATHER_LITTER
+${FLOOR_SEASON_PARS}
 #endif
 `
 
 /**
  * After `begin_vertex`: a river's surface lifted to the level the rivers run at (`WATER_VERTEX`), a
- * tree's trunk cut at its own length (`TRUNK_GLSL`), the rest pose (what the snow and the clouds
- * are locked to), then the tree's sway. A canopy moves rigidly by whole texels along the camera's
+ * tree's trunk cut at its own length (`TRUNK_GLSL`) and its leaves as the season has them, the wood
+ * floor's colour (`render/sky/season`), the rest pose (what the snow and the clouds are locked to),
+ * then the tree's sway. A canopy moves rigidly by whole texels along the camera's
  * right (a sprite's wobble: the static world never shimmers), converted back into the model's
  * frame through its turned, leaned and scaled axes (the instance matrix is R·S: each axis i takes
  * mᵢ·w / |mᵢ|², so a leaning crown taller than it is wide moves level); the trunk stays. The
@@ -191,6 +206,11 @@ ${WATER_VERTEX}
 #endif
 #ifdef WEATHER_TREE
 ${TRUNK_GLSL}
+${TREE_SEASON_SHAPE}
+${TREE_SEASON_COLOUR}
+#endif
+#ifdef WEATHER_LITTER
+${FLOOR_SEASON}
 #endif
 vec3 weatherRest = transformed;
 #ifdef WEATHER_TREE
@@ -322,7 +342,8 @@ export const patchShader = (
   shader: Pick<WebGLProgramParametersWithUniforms, "vertexShader" | "fragmentShader" | "uniforms">,
   variant: Variant,
 ): void => {
-  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS) // the cells themselves, so every program of every material updates together
+  // The cells themselves, so every program of every material updates together.
+  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS, SEASON_UNIFORMS)
   const defines = DEFINES[variant].map((name) => `#define ${name}\n`).join("")
   let vertex = replaceOnce(
     shader.vertexShader,
