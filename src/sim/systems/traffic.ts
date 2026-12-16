@@ -135,7 +135,7 @@ const LEANING = 0.5
 /** Speed backing up to get unstuck, m/s (negative: reverse). */
 const REVERSE_SPEED = -3
 /** Within this distance of its edge's end node a car moves on to the next edge, m. */
-const ARRIVE = 4
+export const ARRIVE = 4
 /** Farther than this from its edge, a car finds the nearest road again, m. */
 export const LOST = 12
 /** A bus stands at a stop this long, steps: 15 to 20 s, the dice choosing (the realistic-traffic spec). */

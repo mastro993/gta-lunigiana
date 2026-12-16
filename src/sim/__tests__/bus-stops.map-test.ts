@@ -5,7 +5,15 @@ import { stopAhead } from "../bus-stops.ts"
 import { laneOf, lanePoint, type Step } from "../lanes.ts"
 import { graph, MAP } from "../map/index.ts"
 import { nearCrossing } from "../rail/roads.ts"
-import { allowsClass, distanceToEdge, endNode, trafficIndex, trafficOptions } from "../route.ts"
+import {
+  allowsClass,
+  distanceToEdge,
+  endNode,
+  roadOf,
+  trafficIndex,
+  trafficOptions,
+} from "../route.ts"
+import { ARRIVE, coneRange } from "../systems/traffic.ts"
 import { checkApart, checkServes, ownStops } from "./bus-stops-found.ts"
 
 /** Every stop each bus lane of the map holds on its own. */
@@ -59,4 +67,34 @@ test("bus stops: a bus that brakes for a stop near the end of its lane, from the
     }
   }
   assert.deepEqual(wrong, [])
+})
+
+test("bus stops: a bus standing at a stop within 4 m of its lane's end still sees it once it has moved on to the next lane, so it stands there", () => {
+  // A driver moves on to the next lane `ARRIVE` m short of its lane's end; a stop that near stays in sight only through its
+  // listing on the lanes on from there, which `onlyWayInto` withholds at a junction with another bus arm. The bus looks
+  // ahead at least as far as it does at rest on a dry road.
+  const reach = coneRange(0, 1, 1)
+  const lost: Array<string> = []
+  for (const edge of graph.trafficEdges) {
+    if (!allowsClass(edge, "bus")) continue
+    for (const forward of roadOf(edge).oneway === true ? [true] : [true, false]) {
+      const from: Step = { edge, forward },
+        length = laneOf(edge, forward).length,
+        along = Math.max(0, length - ARRIVE)
+      for (const to of trafficOptions(endNode(edge, forward), edge, "bus")) {
+        const stop = stopAhead(from, to, along, length - along)
+        // a stop on this lane, within ARRIVE of its end
+        if (stop === undefined || stop.gap < 0 || stop.gap > length - along) continue
+        const [after] = trafficOptions(endNode(to.edge, to.forward), to.edge, "bus")
+        const seen = stopAhead(to, after ?? to, stop.gap - (length - along), reach)
+        if (seen?.id !== stop.id) {
+          const at = MAP.busStops[stop.id]!
+          lost.push(
+            `stop at (${at.x.toFixed(1)}, ${at.y.toFixed(1)}) on lane ${edge}:${forward} on to ${to.edge}:${to.forward}`,
+          )
+        }
+      }
+    }
+  }
+  assert.deepEqual(lost, [])
 })
