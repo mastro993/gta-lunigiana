@@ -1,6 +1,6 @@
 /**
  * The checks the under-decks map tests run on every road bridge of a built map, with the map loaded (issue #87): a walker on the
- * ground under a deck, where there is room to stand, and a car, where there is room for the tallest vehicle, never come up onto it,
+ * ground under a deck, where there is room to stand, and a car, where there is room for the truck (`TALLEST`), never come up onto it,
  * heading toward the ground under it that reaches near its top (`deckClimbs`); and along each road meeting each of its ends, a
  * walker and a car meet no wall with a level on their way onto it (`deckEndsShut`). They read the decks' lines from the map joined
  * back from its tiles and walk the game's own lookups: `settleFooting` as `FindFooting` settles a body and `groundZ` as the physics sets a

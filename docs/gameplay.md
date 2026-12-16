@@ -769,13 +769,14 @@ the lane helpers in `src/sim/route.ts`.
   (the sigh, [audio.md](audio.md)); then it drives on to the next. It looks for a stop on its lane,
   the next one and on from there while the way on is the only one (`stopAhead` in
   `src/sim/bus-stops.ts`), as far as its braking cone reaches, and brakes for it as for a car
-  standing there. A stop within 6 m of its lane's end (`SPILL`) is seen from the lanes on from there
-  too, since a driver moves on up to 4 m short of the end, but only where its lane is the only bus
-  lane into them: a bus coming by another arm would stand short of the junction for a stop beside
-  the arm it does not take. A stop it has passed by more than 2 m it leaves for the next bus. Pulling away it
-  passes by the stop it stood at; 2 m past it, it forgets that stop and stops there again when its
-  loop brings it round (`stopFor`). The map holds OSM's bus stops as points (a `highway=bus_stop` node,
-  or a `public_transport=platform` tagged for buses, a platform drawn as an area at its middle);
+  standing there. A stop within 6 m of its lane's end (`SPILL`) is seen from the lanes on from
+  there too, since a driver moves on up to 4 m short of the end, but only where its lane is the
+  only bus lane into them: a bus coming by another arm would stand short of the junction for a stop
+  beside the arm it does not take. A stop it has passed by more than 2 m it leaves for the next
+  bus. Pulling away it passes by the stop it stood at; 2 m past it, it forgets that stop and stops
+  there again when its loop brings it round (`stopFor`). The map holds OSM's bus stops as points (a
+  `highway=bus_stop` node, or a `public_transport=platform` tagged for buses, a platform drawn as an
+  area at its middle);
   the game snaps each, on the first bus's step, to the nearest edge the bus drives within 25 m. It
   serves the way of travel that has it on the right, its one way beside a oneway road, and both from
   the carriageway's middle (within 1 m of the centreline, where OSM draws many on the road's own
