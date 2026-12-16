@@ -20,7 +20,7 @@ each map, `pnpm map-diff`, the checks and the PR's headroom line.
   `src/sim/map/format/sections.ts`) rewrites the reader of the version before
   (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 12 as one of 13. A
+  version before that: no build of it is left to compare. Today it reads version 13 as one of 14. A
   change to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or
   removed) is such a change, since a build before it would be read wrong; a change to which entries
   the bake gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
@@ -162,9 +162,10 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,
   a path, steps or the rail; a road, a path or the rail over a tunnel; rail over rail left out), and
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
-  margin) over the one below between points of the two within 3.99 m of each other and of the
+  margin) over the one below between points of the two within 5.53 m (the bus's half-diagonal) of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana,
+  at the crossings it lists by OSM id, Sarzana's known limits (above) and the two only the bus's
+  reach finds on Lunigiana,
   each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
   grade it crosses free between the vertices it shares with another way (micro-mapped crossings too

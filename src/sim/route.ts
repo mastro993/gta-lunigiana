@@ -156,19 +156,9 @@ export function* readyDeadEnds(): Generator<void> {
 /** Turns sharper than this (cosine between the directions in and out) are hairpins a car cannot follow. */
 const HAIRPIN = -0.5
 
-/**
- * The traffic edge to take after arriving at `node` along `arrived`: a random
- * legal one (oneway roads only a -> b, only roads the model fits), avoiding
- * dead-end spurs and then hairpins while there is another way on, and a
- * U-turn only at a dead end.
- */
-export const nextTrafficEdge = (
-  node: number,
-  arrived: number,
-  model: VehicleModel,
-  random: Random.Random,
-): Step => {
-  const options = graph
+/** The traffic edges `model` may take after arriving at `node` along `arrived`: the legal ones (oneway roads only a -> b, only roads the model fits), none back the way it came. */
+export const trafficOptions = (node: number, arrived: number, model: VehicleModel): Array<Step> =>
+  graph
     .edgesAt(node)
     .filter(
       (e) =>
@@ -177,6 +167,19 @@ export const nextTrafficEdge = (
         (roadOf(e).oneway !== true || graph.edgeA(e) === node),
     )
     .map((e) => leaving(node, e))
+
+/**
+ * The traffic edge to take after arriving at `node` along `arrived`: a random
+ * legal one (`trafficOptions`), avoiding dead-end spurs and then hairpins while
+ * there is another way on, and a U-turn only at a dead end.
+ */
+export const nextTrafficEdge = (
+  node: number,
+  arrived: number,
+  model: VehicleModel,
+  random: Random.Random,
+): Step => {
+  const options = trafficOptions(node, arrived, model)
   const into = laneOf(arrived, graph.edgeB(arrived) === node)
   const gentle = (step: Step) => {
     const out = laneOf(step.edge, step.forward)

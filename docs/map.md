@@ -1603,7 +1603,7 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   cuts (an L's notch, a mask) stands whole or not at all, while one across the box's edge is clipped
   to it and kept by the centre of what is left. So are the level
   crossings and platforms (`heldInPlay`), which belong to the rail and roads the outline cuts.
-- **Points**: POIs, OSM place nodes, the player's spawn (1.3 m from the outline) and the parked
+- **Points**: POIs, bus stops, OSM place nodes, the player's spawn (1.3 m from the outline) and the parked
   spots (5 m) must lie in the play area (`inPlay`, an edge counting as in it). Trees cover the
   region's tiles, beyond the play area too, 1 m inside the built terrain's box ([section
   12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), so the tiles an L leaves unlisted
@@ -2412,6 +2412,12 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   which also carries `man_made=cross`, was a cross and the full map did not name it. Only
   Marmagna and Il Poggio (2458245990, `tourism=viewpoint`) change in any extract, and no peak
   node in one carries a guidepost, a level crossing or a bench today.
+- **Bus stops** (`extractBusStops`, issue #174): each node tagged `highway=bus_stop`, or
+  `public_transport=platform` with `bus=yes`, and each way so tagged (a platform drawn as a line or
+  an area) at the mean of its nodes, kept where it lies in the play area, on 0.1 m. Only the point
+  is stored: a stop drawn as a node and again as its platform is two points, and the game snaps
+  each to the lane it serves and merges the twins where it reads them (`src/sim/bus-stops.ts`,
+  [ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md), [gameplay.md](gameplay.md)).
 
 ### 4. The rail on the CTR
 
@@ -4095,8 +4101,9 @@ build walls off the low space under every road deck, as an abutment would (`deck
 the ground as lowered under the decks: [Ground under the
 decks](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)):
 walk walls where the deck's underside (`DECK_SLAB.depth`, 0.9 m, under its top) stands less than a
-person (`PERSON_HEIGHT`, 1.8 m) over the ground, drive walls where it stands less than the tallest
-vehicle (the truck's 2.65 m). Someone under a bridge goes only where there is headroom, and onto its
+person (`PERSON_HEIGHT`, 1.8 m) over the ground, drive walls where it stands less than the truck
+(2.65 m: `TALLEST`, the tallest vehicle's but the bus's 3.46 m, which would wall for every car the
+roads under decks only the bus does not clear). Someone under a bridge goes only where there is headroom, and onto its
 deck only from its level, along the road at its ends.
 
 - **The low space** (`deck-space.ts`) runs round each deck's line out to where its walls stand:
@@ -4137,7 +4144,7 @@ deck only from its level, along the road at its ends.
   ground, and past that a bank stays in the low space (issue #19: the walls stood up to 0.9 m inside
   the tracks 137475085 and 754019191 and the SP20 275161288 beside the A15's approaches at Aulla).
   Any other road opens a wall across its carriageway where its surface, as far along it either way
-  as half the longest vehicle (3.8 m), comes within 2 m of the wall's level, read on its line,
+  as half the truck's length (3.8 m, `LONGEST`), comes within 2 m of the wall's level, read on its line,
   where a car's middle stands, and where a body at the wall stands, over the ground there (a bank
   beside it rising over its profile; read on its line alone, the residential road 45482721 by
   Ortonovo at the start of the bridge 928481024 stood 108.36 m at the wall by its deck's end and
@@ -4755,7 +4762,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 
 | Field | Contents |
 |---|---|
-| `version` | `13` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit, 13 added the tractor's lane class and its lanes (it parks nowhere, so it has no level bit)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-12 file, global or tile, is read as today's with no tractor class, which its line names no lanes of (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 13 with one of today, counting the tractor's lanes as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
+| `version` | `14` (`MAP_VERSION` in `src/sim/map/format/sections.ts`; the decoders throw on any other, saying to run `pnpm map`, so a stale file says so: 3 cut the dense layers into tiles and baked the tables built from them, 4 moved the vectors into the tiles, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the line into sections and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off the line into sections and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres, which the game works out where it reads them, and moved the farms and the lamps into the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess, [A tile](#a-tile), 11 gave each tree its height and crown from the canopy where its scale was, [section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts), 12 added the van's lane class, its lanes and its level bit, 13 added the tractor's lane class and its lanes (it parks nowhere, so it has no level bit), 14 added the bus's lane class, its lanes and the bus stops (it parks nowhere either)). `readWholeMap` in `src/tools/map-file.ts` also reads the version before, and no older one (a format change writes the reader of the version it replaces and drops the one before it, [Map standards](standards/map.md)): a version-13 file, global or tile, is read as today's with no bus class, which its line names no lanes of, and no bus stops (`decodeUpgraded` in `src/tools/map-upgrade.ts`), so `pnpm map-diff` compares a build from before version 14 with one of today, counting the bus's lanes and the stops as added. A global file without the play area's `outline` makes the game throw, saying to run `pnpm maps` (`src/sim/map/global.ts`, `stale-map.test.ts`): it reads the outline everywhere and the Carabinieri's `spawns.police` |
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
@@ -4768,6 +4775,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 | `rail` | `id` (OSM way, negative for a track only the CTR has; not unique: the pieces cut from one way at its switches and the CTR's bridges share it), `kind?` (none on a line; off the lines `loop` or `siding`, from the topology), `bridge?`, `tunnel?`, `pts`, `z` (the bed under the sleepers per vertex, the rail head `RAIL_LIFT` 0.12 m higher, where the rails are drawn; at grade, more than 6 m from a level crossing, the terrain is at most 0.05 m higher and 0.5 m lower, but beside a lower road along the line). Tracks meet only at piece ends; no polyline repeats a vertex |
 | `railway` | `lines`: `{ pieces: [{ rail, rev }], maxspeed: [[from s, to s, km/h]], runOuts: [before, after] }`, each a path of running pieces (`rail` indexes `MAP.rail`, walked backwards when `rev`) from terminal (a dead end on the play area's outline) to terminal, consecutive pieces sharing an end vertex, s in m from its first vertex, and `runOuts` its track on beyond the play area past its first terminal and past its last (`RailLine` in `railway.ts`, [section 9](#9-the-railway-railwayts-platformsts-rail-clearts)), each a list of stretches `{ pts, z, bridge?, tunnel? }` (flat x, y and the bed's z, walked away from the terminal, its first vertex the terminal's), empty where no track runs on in the box; `stations`: `{ name, line, s0, s1, side }` (side 1 right of the line's direction, −1 left), by line and s0; `crossings`: `{ road, nodes, x, y, line, s }` (`road` indexes `MAP.roads`, `nodes` the graph's nodes, `line` −1 and `s` −1 where only a loop or siding is crossed); `platforms`: `{ area, walkway?, name?, axis, top }` (`area` indexes the whole map's areas, its rings copied into `derived.platforms`; `axis` the line's centreline along it, `top` per axis vertex in m a.s.l.) |
 | `pois` | `id`, `kind` (`key=value` or `area:<kind>`), `name?`, `x`, `y` |
+| `busStops` | `x`, `y` of each of OSM's bus stops in the play area, [section 3](#3-features-featurests); the game snaps them to their lanes where it reads them |
 | `lifts` | optional, present only where the map has any (Lunigiana's, the Zum Zeri ski area's; Cesena none): the aerialways, `id` (OSM way), `kind` (`LiftKind`), `name?`, `pts` (flat x, y from the start through the pylons to the end) and `stations` (`[start, end]`, false where a building stands by that end), [section 3](#3-features-featurests); a map with none writes the bytes it always did, and a build before it reads as having none |
 | `districts` | `name`, `x`, `y`, `r` |
 | `graph` | how many values each of `xy`, `edges`, `traffic` and `walk` holds; the node coordinates (flat x, y), the edges (flat `a, b, roadIndex` triples) and the traffic and walk edge indices are sections (below) |
@@ -4838,6 +4846,11 @@ map-diff` against the version-12 build (read as one of version 13 without them) 
 tractor's lanes as added, one per traffic edge; the tractor never parks, so no spot moves, and
 every other value is version 12's. The farm edges it works by are in no file: the game works them out where it reads them
 ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+Version 14 added the bus's lane class (issue #174): its lanes, which the line names, and the bus
+stops, a field of the line, so `pnpm map-diff` against the version-13 build (read as one of version
+14 without them) counts only the bus's lanes as added, one per traffic edge, and every stop as
+added; the bus never parks, so no spot moves, and every other value is version 13's. Which lane a
+stop serves and where along it is in no file: the game works it out where it reads it.
 
 The baked tables are what the game would otherwise work out at load from the dense layers and the
 vectors, which it now holds only near the player. Each is computed by the game's own code at build
@@ -5627,9 +5640,9 @@ puts each vector whole, with its index and the water's baked floor, in every til
 the halo of, joins them back and writes the vectors' counts and lattice corners; gives a vector by
 an unlisted tile to the listed tiles round it; refuses a road whose verge reaches past the halo and
 a tile from another build; and stamps each tile as `encodeTile` packs it with the build hash.
-`map-upgrade.test.ts` reads a version-12 build, written by the test with no tractor lanes on its
-line, as the same build of today's without the tractor's lanes (`decodeUpgraded`), and checks that
-a version-11 build is refused.
+`map-upgrade.test.ts` reads a version-13 build, written by the test with no bus lanes on its line
+and no bus stops, as the same build of today's without the bus's lanes and stops
+(`decodeUpgraded`), and checks that a version-12 build is refused.
 `terrain.test.ts` checks that `decimetre`, which rounds each node of a tile's window into the
 `Int16Array` the later phases and the cut read, throws for a height that does not fit int16
 decimetres (4000 m, −4000 m, 3276.75 m, NaN, infinity) instead of wrapping it, and that `sampleGrid`
@@ -5651,7 +5664,9 @@ a synthetic 2009 sheet's ruin ring over its house goes and an L round the house'
 `features.test.ts` that an OSM building over a surveyed one goes and that `building=no` and
 `building=roof` ways and a `building=no` multipolygon are no buildings and keep their areas' kinds
 (each red before its fix), and that an OSM castle or fort stays in a survey's mapped area but where
-a surveyed building takes half of it, while any other OSM building there goes (issue #20).
+a surveyed building takes half of it, while any other OSM building there goes (issue #20), and that
+`extractBusStops` keeps a bus stop node, a bus platform node and a bus platform area at its middle,
+and no train platform, no stop position and no stop out of play (issue #174).
 `addresses.test.ts` checks the address vote: an address names its own road; one by a road beyond
 the play area, and one 150 m from any road, names none; one by a cut way's piece beyond the play
 area names its piece in play; and a way two streets vote for goes to the one with more votes
@@ -6043,7 +6058,7 @@ steps' bridge or tunnel no fit of the path pass could clear from its ends at gra
 limitations](#known-data-limitations)) (a road, path or rail bridge over a road, a path, steps or
 the rail, or a road, a path or the rail over a tunnel: `passesOver` in `road-levels.ts`), unless
 both are the rail, the way above stands more than 2.5 m over the one below between any two of their
-points within 3.99 m of each other and of the crossing, so a deck's slope toward its end counts too.
+points within 5.53 m of each other and of the crossing, so a deck's slope toward its end counts too.
 A way at grade is read where the game stands on it, its profile but never under the terrain's mesh
 (`roadZ` in `ground-model.ts`; the mesh as `latticeGround` draws it from the file's nodes): read on
 its profiles alone, the check passed the A15's steps 374756566 at 4.00 m under its deck and Via
@@ -6051,10 +6066,10 @@ Mazzini at 4.30 m under the Via Cittadella arch, where someone on them stood 2.3
 them, and it reads the track 140773011 2.65 m over the Lucca–Aulla line's tunnel 140772193 (2.49 m
 on its profile), whose ground stands over its profile there (issue #20).
 That reach is the farthest of how far from a car's axis the person who gets into it stands
-(`ENTER_GAP` and the truck's half-width, 3.225 m), how far from its middle a vehicle reaches into a
-driver's path, where the driver reads its level (the truck's half-diagonal, 3.99 m), and how far
-apart two bodies touching are read, each on its own axis where they touch (two trucks' half-widths,
-2.45 m); a vehicle a person or an animal may run from is read on its axis abeam them, and past its
+(`ENTER_GAP` and the bus's half-width, 3.275 m), how far from its middle a vehicle reaches into a
+driver's path, where the driver reads its level (the bus's half-diagonal, 5.53 m; the truck's 3.99 m
+before it), and how far apart two bodies touching are read, each on its own axis where they touch
+(two buses' half-widths, 2.55 m); a vehicle a person or an animal may run from is read on its axis abeam them, and past its
 bumpers on its axis's line too; a train's car is read at the rail head under its middle, which the
 line's 2.83% at most keeps within 0.28 m of the rail head where it reaches the path. Paths over
 paths count since people step apart only on one level. The 0.5 m over `ONE_LEVEL` covers the
@@ -6085,7 +6100,10 @@ the 4 m grid holds (4.00 m on their profile, [section
 the footbridge 93746169 −0.50 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano Ligure's
-subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The A12's foot and cycle bridge
+subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The bus's reach (issue #174)
+adds two, each still over the 2 m rule but within the 0.5 m margin where the bus's end reaches:
+the SS63's bridge 48966619 2.26 m over the SP25dir (883152665) and the track bridge 99473194 2.45 m
+over the A12's carriageway 311538487 ([Known data limitations](#known-data-limitations)). The A12's foot and cycle bridge
 at Luni (ways 522153379, 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro
 Togliatti (381510717), straight between their ends at the terrain's level until the path pass fitted
 them, now clear what they cross. A part's crossings are listed only where the user chooses it once
@@ -6397,8 +6415,8 @@ run.
   part, and one knot by Aulla the same round left, as known limits: each check names them by OSM
   id, each of which must still fail, so a fix drops it, while any other failure still fails the
   check ([Checks and tools](#checks-and-tools)).
-  - Eight crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), where
-    the level rule takes the two ways for one level: the track bridge 99473194 1.94 m over the A12
+  - Ten crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), eight
+    where the level rule takes the two ways for one level and two the bus's reach alone finds: the track bridge 99473194 1.94 m over the A12
     (300940651) and the A12 (311538487) 2.14 m over the track 99473496 by Santo Stefano di Magra,
     and the SS62 (238380861) 1.37 m over the service road 378473973, each a deck or bore whose end
     a road fitted in an earlier pass pinned at the ground before its clearance was fitted; Via
@@ -6409,7 +6427,11 @@ run.
     than the 4 m grid holds; the micro-mapped knots 717088457 over the footway tunnel 717088463,
     by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
     and bores no fit can part; and the footbridge 93746169 −0.50 m over the path 1423036800 inside
-    Via Aurelia's carriageway, where it leaves the primary at its level.
+    Via Aurelia's carriageway, where it leaves the primary at its level. The bus's 5.53 m
+    half-diagonal (issue #174), past the truck's 3.99 m, reaches two more, both still over the 2 m
+    rule but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives,
+    2.26 m over the SP25dir (883152665), and the track bridge 99473194 2.45 m over the A12's
+    carriageway 311538487.
   - Two joints read a car past them off its level (`joints.map-test.ts`): the SS62's 308956561
     onto 301036802, at a junction pinned at the ground before its deck's clearance was fitted; and
     1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core

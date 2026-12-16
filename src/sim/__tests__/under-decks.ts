@@ -27,7 +27,7 @@ import {
   vergeOf,
 } from "../map/kinds.ts"
 import { PERSON_HEIGHT, PERSON_RADIUS } from "../tuning.ts"
-import { VEHICLE_MODELS, VEHICLES } from "../vehicles.ts"
+import { VEHICLES } from "../vehicles.ts"
 
 /** How far apart the check reads the ground under a deck's slab, along and across it, m. */
 const SAMPLE = 1
@@ -177,10 +177,10 @@ const WALKER: Body = {
   ground: settleFooting,
 }
 
-/** A Panda, under room for the tallest vehicle (`moveCar` with the drive walls met on its wheels' level). */
+/** A Panda, under room for the truck, the drive walls' headroom (`TALLEST` in src/tools/deck-walls.ts; `moveCar` with the drive walls met on its wheels' level). */
 const CAR: Body = {
   name: "a Panda",
-  room: DECK_SLAB.depth + Math.max(...VEHICLE_MODELS.map((m) => VEHICLES[m].height)),
+  room: DECK_SLAB.depth + VEHICLES.truck.height,
   step: 0.1,
   reach: (deck) => deck.half + ROAD_PAD,
   clear: (at, z, angle) => carClear("panda", { ...at, angle }, z),

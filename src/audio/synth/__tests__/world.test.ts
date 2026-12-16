@@ -50,6 +50,7 @@ test("the vehicle and train synths load in Node too", () => {
     "tyres",
   ])
   assert.deepEqual(Object.keys(VEHICLE_SHOTS).sort(), [
+    "airBrake",
     "clunk",
     "crash",
     "door",

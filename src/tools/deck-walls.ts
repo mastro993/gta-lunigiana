@@ -23,7 +23,7 @@
 import type { Ground } from "../sim/map/ground-model.ts"
 import { DECK_SLAB, footReach, isDrivable, ON_DECK, ONE_LEVEL } from "../sim/map/kinds.ts"
 import { PERSON_HEIGHT, PERSON_RADIUS } from "../sim/tuning.ts"
-import { VEHICLE_MODELS, VEHICLES } from "../sim/vehicles.ts"
+import { VEHICLES } from "../sim/vehicles.ts"
 import {
   along,
   clustersOf,
@@ -75,10 +75,14 @@ const CAR_PAD = 0.5
  */
 const WAY_MARGIN = 2
 
-/** The tallest vehicle that drives the roads, m (`VEHICLES` heights: the truck's). */
-const TALLEST = Math.max(...VEHICLE_MODELS.map((m) => VEHICLES[m].height))
-/** The longest vehicle, m (the truck's): the length of road a body touching a wall across it may stand on. */
-const LONGEST = Math.max(...VEHICLE_MODELS.map((m) => VEHICLES[m].length))
+/**
+ * The headroom the drive walls leave under a deck, m: the truck's height, the tallest vehicle's but
+ * the bus's. Walls fitted to the bus's 3.46 m would close to every car the roads under decks only it
+ * does not clear, so a bus passes under a deck as low as the truck's roof (a known limit).
+ */
+const TALLEST = VEHICLES.truck.height
+/** The length of road a body touching a wall across it may stand on, m: the truck's, as `TALLEST`. */
+const LONGEST = VEHICLES.truck.length
 
 /** A road's class and carriageway width, m. */
 interface Way {
@@ -112,7 +116,7 @@ const WALK: Kind = {
   onto: (r) => footReach(r.cls, r.w) + PERSON_RADIUS,
 }
 
-/** Drive walls: under the tallest vehicle's headroom, half a metre past the parapets (and so past the slab). */
+/** Drive walls: under the truck's headroom (`TALLEST`), half a metre past the parapets (and so past the slab). */
 const DRIVE: Kind = {
   room: DECK_SLAB.depth + TALLEST,
   side: (d) => d.w / 2 + PARAPET + 0.5,

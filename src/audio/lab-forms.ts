@@ -164,6 +164,7 @@ export const PLAYED = {
   door: { kind: "door", model: "panda", open: false },
   ignition: { kind: "ignition", model: "panda" },
   honk: { kind: "honk", model: "panda" },
+  airBrake: { kind: "airBrake" },
   trainHonk: { kind: "trainHonk", urgent: false },
   step: { kind: "step", surface: "stone", run: false, snow: false },
   talk: { kind: "talk", situation: "chat", voice: 0.5, age: "adult", female: false },

@@ -14,7 +14,7 @@
 //   graph, walls, railway, spawns, place), is listed under "unhandled keys" whether or not it differs, so
 //   a key a later map adds is never passed over as "no differences".
 // - Order is ignored, but for the walls and the trees: lists compare as multisets of their items
-//   (wall segments with their levels, trees, areas, barriers, graph nodes and edges), or matched by id where items
+//   (wall segments with their levels, trees, areas, barriers, bus stops, graph nodes and edges), or matched by id where items
 //   have one (roads, buildings, water, rail, pois; districts by name), the pieces that share an id
 //   in order of occurrence. The walls of each kind and the trees both maps hold must also stand in
 //   the same order: the physics resolves contacts in wall order (another order lets a car into a
@@ -120,6 +120,7 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
         "areas",
         "barriers",
         "pois",
+        "busStops",
         "lifts",
         "districts",
         "spawns",
@@ -449,6 +450,7 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
     { category: "areas", lines: kindLines(a.areas, b.areas) },
     { category: "barriers", lines: kindLines(a.barriers, b.barriers) },
     { category: "pois", lines: keyedLines("poi", a.pois, b.pois, (p) => p.id) },
+    { category: "bus stops", lines: [bagLine(a.busStops, b.busStops)[0] ?? []].flat() },
     { category: "lifts", lines: keyedLines("lift", a.lifts ?? [], b.lifts ?? [], (l) => l.id) },
     {
       category: "districts",

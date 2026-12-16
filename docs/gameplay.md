@@ -224,7 +224,9 @@ Simulation preset). A new game starts on the Balanced preset ([Presets](#presets
   whose wheels stand within 2 m of it (`meets`), on the deck, and not one on a road under it (issue
   #91; [map.md](map.md#10-collision-walls-wallsts-parapetsts-deck-wallsts)); under a deck, walls on
   the ground's level stop a car where the deck's underside stands lower over the ground than the
-  tallest vehicle, the truck's 2.65 m (issue #87). A hit keeps the sliding part of the motion,
+  truck's 2.65 m (issue #87), the tallest vehicle's but the bus's: walls fitted to the bus's 3.46 m
+  would close to every car the roads under decks only it does not clear, so a bus passes under a
+  deck as low as the truck's roof, through its underside (a known limit). A hit keeps the sliding part of the motion,
   bounces back 0.2 of the impact speed, and loses 4% of its speed per m/s of impact (keeping at
   least 20%). A turn that would wedge the body into a wall is undone; if any move would, the car
   stops.
@@ -273,7 +275,7 @@ engine, its tyres, its 2700 kg on its safety frame (the cab some 200 kg more, an
 its rear wheels driven, and no stop is published for it, so it is held to the 12.3 m from 40 km/h
 that type approval allows a tractor that fast (Regulation (EU) 2015/68), a ceiling rather than a
 measure. Gear ratios are representative, set so each engine reaches its published top speed. The
-models the realistic-traffic spec added (the four cars, the van and the tractor) are in
+models the realistic-traffic spec added (the four cars, the van, the tractor and the bus) are in
 `src/sim/traffic-models.ts`, which `VEHICLES` takes in.
 
 | Model | Label | Length × width (m) | Mass | Drive | Engine | Gears |
@@ -288,6 +290,7 @@ models the realistic-traffic spec added (the four cars, the van and the tractor)
 | `tipo` | Fiat Tipo SW | 4.57 × 1.79 | 1465 kg | front, ABS, traction control | 1598 cm³ turbodiesel four, 320 N·m, 88 kW | 6 |
 | `van` | Fiat Ducato | 5.41 × 2.05 | 2000 kg | front, ABS, traction control | 2287 cm³ turbodiesel four, 320 N·m, 96 kW | 6 |
 | `tractor` | New Holland T4.75 | 3.9 × 1.95 | 2900 kg | rear (the front's drive off on the road) | 3200 cm³ turbodiesel four, 280 N·m, 46.3 kW | 4, the top range |
+| `bus` | Iveco Crossway | 10.76 × 2.55 | 11,000 kg | rear, ABS, traction control | 6728 cm³ turbodiesel six, 1100 N·m, 235 kW | 6, automatic, limiter 100 km/h |
 
 What follows from them, measured on flat ground with `advance` (the physics tests in
 `src/sim/__tests__/physics.test.ts`; published figures in brackets):
@@ -304,12 +307,15 @@ What follows from them, measured on flat ground with `advance` (the physics test
 | `tipo` | 9.7 s (10.1) | 198 km/h (200) | 39.8 m, ABS (38.8) | 0.91–0.97 g | never on the flat (static 1.43 g) |
 | `van` | 14.9 s (15.0) | 151 km/h (150) | 45.8 m, ABS (43.7, an estimate) | 0.69–0.87 g | never on the flat (static 1.06 g) |
 | `tractor` | 0–30 km/h in 5.4 s | 41 km/h (40) | 12.0 m from 40 km/h, wheels locked (12.3, type approval's ceiling) | 0.64 g at its 8 m/s cruise | 0.8 g static: full lock from 8.5 m/s (31 km/h) |
+| `bus` | 0–50 km/h in 7.4 s | 100 km/h (limiter) | 61.9 m, ABS (59.4 at its 6.5 m/s², an estimate) | 0.52–0.61 g | 0.78 g static: full lock from 16 m/s (58 km/h) |
 
 The physics tests hold each civilian car's and the van's 0–100 km/h, top speed and stop within 10%
 of its published ones, and every car and the van at full lock from 8 to 26 m/s on its wheels at
 0.6–1.1 g; the tractor's 0–30 km/h within 3–8 s (none is published), its top speed within 4 km/h
 of its 40 and its stop within 10% of type approval's 12.3 m, on its wheels at full lock up to its
-8 m/s cruise and over at its top speed. The van's frontal area and shift are not published: Cd·A
+8 m/s cruise and over at its top speed; the bus's 0–50 km/h within 6–10 s (none is published), its
+top speed within 1 km/h of its limiter and its stop within 10% of the 59.4 m its estimated 6.5 m/s²
+brakes give, on its wheels at full lock up to 15 m/s and over from 16. The van's frontal area and shift are not published: Cd·A
 1.7 m² and a 0.8 s shift bring it to its 150 km/h and 15.0 s. The
 Duster's centre of mass is not published: it sits 0.6 m up, as low as keeps it on its wheels there
 (at 0.62 m it rolls at 18 m/s).
@@ -564,6 +570,7 @@ crash (the handling does not change what a crash costs):
 | `tipo` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
 | `van` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.73 severe | 0.91 severe |
 | `carabinieri` | 46 m/s (166 km/h) | 0.04 | 0.13 | 0.24 | 0.37 | 0.51 medium | 0.67 medium | 0.85 severe |
+| `bus` | 50 m/s (180 km/h) | 0.04 | 0.11 | 0.21 | 0.32 | 0.45 medium | 0.59 medium | 0.76 severe |
 | `tractor` | 54 m/s (194 km/h) | 0.03 | 0.10 | 0.18 | 0.28 | 0.40 | 0.52 medium | 0.66 medium |
 | `truck` | 60 m/s (216 km/h) | 0.03 | 0.08 | 0.15 | 0.24 | 0.34 | 0.45 medium | 0.56 medium |
 
@@ -633,8 +640,8 @@ the lane helpers in `src/sim/route.ts`.
   it. The offset shrinks in 0.25 m steps where houses crowd the road, until the body clears the
   walls. Each lane class has its own lane table, fitted to its class model (`LANE_CLASS_SPECS` in
   `src/sim/vehicles.ts`, [ADR 0007](adr/0007-lanes-per-lane-class.md): `panda`, `ape`, `truck`,
-  `giulia`, the Carabinieri's, `van`, the Ducato's, and `tractor`, the T4.75's, each its own
-model's today), and a model
+  `giulia`, the Carabinieri's, `van`, the Ducato's, `tractor`, the T4.75's, and `bus`, the
+  Crossway's, each its own model's today), and a model
   drives its class's
   (`VEHICLES[model].laneClass`). The tables are worked out at build time (`bakeLanes` in
   `src/sim/lanes.ts`) and kept in the map file (`MAP.lanes`), since fitting them reads every drive
@@ -654,8 +661,8 @@ model's today), and a model
   can still drive there. An edge it fits one way alone (its body clears the walls on the centreline
   headed one way) joins nothing: counted as a link, it kept pieces that traffic could not reach, two
   lanes in Turano for the Panda (each a tree of dead ends whose last edge was flagged one way) and
-  49 edges by Vinca for the Carabinieri. Trucks keep to the main roads (motorway to tertiary) and
-  unclassified roads and to the loops of that network, because they cannot turn round. Apes keep off
+  49 edges by Vinca for the Carabinieri. Trucks and buses keep to the main roads (motorway to
+  tertiary) and unclassified roads and to the loops of that network, because they cannot turn round. Apes keep off
   motor roads (`isMotorRoad`: motorways, trunk roads and their slip roads), which the Codice della
   Strada (art. 175) closes to mopeds such as the Ape 50.
 - **Steering.** The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.
@@ -754,16 +761,37 @@ model's today), and a model
   motorway asks that far.
 - **Level crossings.** The car stops for a box that is not open and keeps boxes and the junctions
   before them clear ([Traffic at the crossings](#traffic-at-the-crossings)).
+- **Bus stops.** A bus stops at each bus stop on its lane, its middle door (the body's middle) by
+  the stop, and stands 15–20 s, drawn per stop, with its brakes' air venting as it comes to stand
+  (the sigh, [audio.md](audio.md)); then it drives on to the next. It looks for a stop on its lane,
+  the next one and on from there while the way on is the only one (`stopAhead` in
+  `src/sim/bus-stops.ts`), as far as its braking cone reaches, and brakes for it as for a car
+  standing there. A stop it has passed by more than 2 m it leaves for the next bus. Pulling away it
+  passes by the stop it stood at; 2 m past it, it forgets that stop and stops there again when its
+  loop brings it round (`stopFor`). The map holds OSM's bus stops as points (a `highway=bus_stop` node,
+  or a `public_transport=platform` tagged for buses, a platform drawn as an area at its middle);
+  the game snaps each, on the first bus's step, to the nearest edge the bus drives within 25 m. It
+  serves the way of travel that has it on the right, its one way beside a oneway road, and both from
+  the carriageway's middle (within 1 m of the centreline, where OSM draws many on the road's own
+  way); two within 12 m of each other on one lane, or on two a bus drives one after the other (a
+  stop drawn as a node and again as its platform, round a bend too), are one. A stop farther than
+  25 m from every edge the bus drives serves no bus, so under half of OSM's stops serve one: those
+  by roads the truck drives but the bus's 10.8 m body does not fit between the walls, by main roads
+  both keep off (spurs to the map's edge, which a class keeping to loops never takes, and roads too
+  narrow), and by minor roads alone. How many each build serves, and why the rest do not, is in its
+  pull request (#174's).
 - **Unsticking.** A car stuck below 1 m/s for 3 s reverses for 1.5 s at 3 m/s. If it is lined up
   with its lane, it may turn round: half the time when the way back is not a dead end, always
   from its second try, never on a oneway, and never on a bridge or in a tunnel, nor on an edge
   touching one (`roomToTurn`: a circle there leaves the deck), nor within 12 m of a railway's track
-  at grade (the circle would sweep over it). A truck never turns round: it
-  only backs up. Waiting for a living person or animal in the way (ahead of the bumper, on the
+  at grade (the circle would sweep over it). A truck or a bus never turns
+  round: it only backs up. Waiting for a living person or animal in the way (ahead of the bumper, on the
   carriageway or the verge pedestrians walk), or for a train across it, counts four times slower:
   the car holds about 12 s for them to move on, then backs up and turns round like for anything
   else. Waiting at a level crossing closed for a train does not count at all
-  ([Traffic at the crossings](#traffic-at-the-crossings)). One beside the car or
+  ([Traffic at the crossings](#traffic-at-the-crossings)), nor does a bus's own standing at a stop,
+  nor waiting behind a bus standing at one (within 60 m behind it, headed its way): the car queues
+  and does not honk or back away, as at a closed crossing. One beside the car or
   off the road, or a body, counts like any other obstacle. Backing up, the car slows as its tail
   nears anything behind it, as when following, and stops 0.5 m short (`BACK_GAP`; about 1 m in
   practice, as it stops once the gap allows less than 0.5 m/s), holding the handbrake, so it does
@@ -1166,9 +1194,9 @@ Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
   | bus | 3% | 3% | 2% | 0 | 06:00–21:00, half on Saturdays, a quarter on holidays |
   | tractor | 0 | 2% | 6% | 0 | 07:00–19:00 on working days and Saturdays, only on a farm edge |
 
-  What a kind gives up out of its hours goes to cars. The bus has no model yet, so it draws a car:
-  a car is drawn by the car shares (`CAR_SHARES`), a van is a Ducato, an ape an Ape, a truck the
-  marble truck and a tractor the T4.75 (each model's `kind` in `src/sim/vehicles.ts`). A tractor
+  What a kind gives up out of its hours goes to cars. A car is drawn by the car shares
+  (`CAR_SHARES`), a van is a Ducato, an ape an Ape, a truck the marble truck, a bus the Iveco
+  Crossway and a tractor the T4.75 (each model's `kind` in `src/sim/vehicles.ts`). A tractor
   is drawn only on a farm edge (`isFarmEdge` in `src/sim/route.ts`): a paved traffic edge (asphalt
   by its OSM surface, as its tyres read it), no motor road, within 100 m of a field, a vineyard or
   an olive grove, some 4 m cell of that land cover with its centre within 100 m of the edge's
@@ -1230,8 +1258,8 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
   worked out as the spot is read); and the rest cars drawn by the car shares among those whose lane
   class stands level on the spot: the Grande Punto, the Duster and the Tipo SW park only where the
   Giulia's class does, and elsewhere the Panda and the 500 share their draw. A van paints from the
-  vans' own paints, mostly white. The tractor never parks: its class holds no level bit (`parks`
-  in `src/sim/vehicles.ts`), so no spot stands it. For seed 1 the dice give Lunigiana's spots 5,707 cars: 1,113
+  vans' own paints, mostly white. The tractor and the bus never park: their classes hold no level
+  bit (`parks` in `src/sim/vehicles.ts`), so no spot stands either. For seed 1 the dice give Lunigiana's spots 5,707 cars: 1,113
   Apes, 163 trucks, 352 vans, 1,402 Pandas, 851 Grande Puntos, 588 500s, 629 Dusters and 609 Tipo
   SWs (34, 21, 14, 15 and 15% of the cars, the shares 35, 20, 15, 15 and 15). The van's bit holds on
   21,380 of the 22,458 spots, and its 352 are 10.0% of the 3,536 cars on the town's and village's
@@ -2437,9 +2465,10 @@ speed along the contact.
 | `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED` |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
 | `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
-| `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW, the Ducato van and the T4.75 tractor), with their sources, which `VEHICLES` takes in |
+| `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW, the Ducato van, the T4.75 tractor and the Crossway bus), with their sources, which `VEHICLES` takes in |
 | `src/sim/farm-edges.ts` | the farm edges the tractors work by (`worksFarm`, which `isFarmEdge` in `src/sim/route.ts` works out on first use and keeps) |
-| `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), `VAN_PAINTS`, the vans' (white 57%), and `TRACTOR_PAINTS`, the tractors' (their makers' blue, green, red and orange) |
+| `src/sim/bus-stops.ts` | how near an edge a bus stop snaps (`SNAP`), the carriageway's middle that serves both ways (`MIDDLE`), twins merged (`MERGE`), how far past a stop a bus still stops (`OVERSHOOT`); the dwell (`DWELL`) and the queue's patience behind a standing bus (`QUEUE_REACH`, `TOWARD`) are in `src/sim/systems/traffic.ts` |
+| `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), `VAN_PAINTS`, the vans' (white 57%), `TRACTOR_PAINTS`, the tractors' (their makers' blue, green, red and orange), and `BUS_PAINTS`, the buses' (a plain livery of no real operator, white most) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
 | `src/sim/tyres.ts` | `GRIP` per surface, wet (`WET`) and packed snow (`SNOW`), the slip curve, ABS and traction-control shares, load sensitivity, the static-friction speed |

@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
+import { stopAhead } from "../bus-stops.ts"
 import { laneOf, lanePoint, type Step } from "../lanes.ts"
 import { graph } from "../map/index.ts"
 import {
@@ -13,6 +14,7 @@ import {
   laneSide,
   roadOf,
   trafficIndex,
+  trafficOptions,
 } from "../route.ts"
 import { trafficCar } from "../spawning.ts"
 import { start, straightOn } from "../testing.ts"
@@ -183,4 +185,114 @@ test("traffic: two tractors meeting head-on on a 5 m two-way road pass each othe
     slowest > 3,
     `the slower of the two went ${slowest.toFixed(2)} m/s: neither stopped or turned back`,
   )
+})
+
+/** The step after `step` when a bus and a Panda both have only that one way on, else none. */
+const onlyWayOn = (step: Step): Step | undefined => {
+  const node = endNode(step.edge, step.forward),
+    bus = trafficOptions(node, step.edge, "bus"),
+    panda = trafficOptions(node, step.edge, "panda")
+  return bus.length === 1 && panda.length === 1 && bus[0]!.edge === panda[0]!.edge
+    ? bus[0]
+    : undefined
+}
+
+/** How long `step`'s lane is, m. */
+const lengthOf = (step: Step) => laneOf(step.edge, step.forward).length
+
+/**
+ * The first bus stop the map has 120–200 m down a lane a bus drives, with the way there and 60 m on
+ * the only one for a bus and a Panda: the steps from that lane on, the stop (its id and how far down
+ * them), and the point a bus's middle stands at by it.
+ */
+const BUS_STOP_RUN = (() => {
+  for (const edge of graph.trafficEdges) {
+    if (!allowsModel(edge, "bus") || !allowsModel(edge, "panda")) continue
+    for (const forward of [true, false]) {
+      const first: Step = { edge, forward },
+        second = onlyWayOn(first)
+      if (second === undefined) continue
+      const stop = stopAhead(first, second, 0, 200)
+      if (stop === undefined || stop.gap < 120) continue
+      const steps = [first, second]
+      let length = lengthOf(first) + lengthOf(second)
+      for (
+        let on = onlyWayOn(second);
+        on !== undefined && length < stop.gap + 60;
+        on = onlyWayOn(on)
+      ) {
+        steps.push(on)
+        length += lengthOf(on)
+      }
+      if (length < stop.gap + 60) continue
+      let k = 0,
+        down = stop.gap
+      while (down > lengthOf(steps[k]!)) down -= lengthOf(steps[k++]!)
+      const at = steps[k]!,
+        lane = laneOf(at.edge, at.forward)
+      return { steps, stop, point: lanePoint(lane, down, laneSide(at, "bus")), lane }
+    }
+  }
+  throw new Error("no bus stop 120–200 m down a lane a bus drives")
+})()
+
+test("traffic: a bus stops within 2 m of a bus stop on its lane, its brakes sighing, waits 15–20 s and moves on, and a Panda behind it queues without honking or backing away", () => {
+  const { steps, stop, point, lane } = BUS_STOP_RUN,
+    road = roadOf(steps[0]!.edge),
+    SPEED = Math.min(cruiseFor(road, "bus"), 12)
+  // the player 25 m right of the stop, out of the way: traffic farther than 320 m from them is despawned
+  const aside = { x: point.x + 25 * lane.rx, y: point.y + 25 * lane.ry }
+  const game = start(
+    [],
+    [
+      { ...aside, angle: 0 },
+      { traffic: [onRun(steps, "bus", 25, SPEED), onRun(steps, "panda", 0, SPEED)] },
+    ],
+    { alone: true },
+  )
+  const of = (model: VehicleModel) => game.world().vehicles.find((v) => v.model === model)!
+  const busId = of("bus").id,
+    pandaId = of("panda").id
+  const bumpers = (VEHICLES.panda.length + VEHICLES.bus.length) / 2
+  let stoodAt: { readonly t: number; readonly pastStop: number } | undefined,
+    leftAt = -1,
+    pandaBack = 0,
+    closest = Infinity,
+    pandaStood = false,
+    pandaAfter = 0
+  game.run(45 * 60, (t) => {
+    const bus = of("bus"),
+      panda = of("panda")
+    const busSpeed = Ops.hypot(bus.vx, bus.vy),
+      pastStop = (bus.x - point.x) * lane.dx + (bus.y - point.y) * lane.dy
+    if (stoodAt === undefined && game.heard.airBrakes.length > 0) stoodAt = { t, pastStop }
+    if (stoodAt !== undefined && leftAt < 0 && busSpeed > 0.5 && t > stoodAt.t + 60) leftAt = t
+    if (stoodAt !== undefined && leftAt < 0) {
+      pandaBack = Math.min(pandaBack, panda.vx * lane.dx + panda.vy * lane.dy)
+      closest = Math.min(closest, Ops.hypot(bus.x - panda.x, bus.y - panda.y) - bumpers)
+      if (Ops.hypot(panda.vx, panda.vy) < 0.3) pandaStood = true
+    }
+    if (leftAt > 0) pandaAfter = Math.max(pandaAfter, Ops.hypot(panda.vx, panda.vy))
+  })
+  assert.ok(stoodAt !== undefined, "the bus stood at the stop")
+  assert.equal(game.heard.airBrakes[0]!.car, busId, "its brakes sighed there")
+  assert.ok(
+    Math.abs(stoodAt.pastStop) <= 2,
+    `the bus stood ${stoodAt.pastStop.toFixed(2)} m from the stop ${stop.id}`,
+  )
+  assert.ok(leftAt > 0, "the bus moved on")
+  const waited = (leftAt - stoodAt.t) / 60
+  // 15–20 s standing, then the second or so a bus takes to pass 0.5 m/s
+  assert.ok(waited >= 15 && waited <= 21.5, `the bus stood ${waited.toFixed(1)} s`)
+  assert.ok(pandaStood, "the Panda came up behind the bus and stood")
+  assert.ok(closest >= 1.5, `the Panda came ${closest.toFixed(2)} m from the bus`)
+  assert.ok(pandaBack > -0.3, `the Panda backed away at ${(-pandaBack).toFixed(2)} m/s`)
+  assert.deepEqual(
+    game.heard.honks.filter((h) => h.car === pandaId),
+    [],
+    "the Panda never honked",
+  )
+  const bus = of("bus")
+  assert.ok(Ops.hypot(bus.x - point.x, bus.y - point.y) > 20, "the bus drove on from the stop")
+  assert.ok(pandaAfter > 2, `the Panda drove on behind it, at ${pandaAfter.toFixed(2)} m/s`)
 })
