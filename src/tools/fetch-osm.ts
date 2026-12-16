@@ -9,12 +9,13 @@
 // box holding more than 50 000 nodes (or larger than 0.25 square degrees), so each rectangle of
 // that ground plus MARGIN is asked for whole, one after another (not the box round them, which
 // would take in an L's notch too), and a box answered 400 is split in four and each quarter asked
-// for in turn, down to boxes MIN_SIDE wide; a network error, 429 or 5xx is retried (net.ts). Every multipolygon relation with an AREA_KEYS tag (land
-// use, natural, building, leisure, amenity) is then
+// for in turn, down to boxes MIN_SIDE wide; a network error, 429 or 5xx is retried (net.ts). Every
+// multipolygon relation with an AREA_KEYS tag (land use, natural, building, leisure, amenity) is
 // fetched whole (`/relation/<id>/full`), because most of a forest's member ways lie outside the
-// boxes. Elements are merged by id and written sorted (nodes, ways, relations, each by id), so the same
-// OSM data always gives the same file, however the boxes were split. The file's source, every box
-// and the date, goes into data/raw.lock.json for `pnpm pin-raw` (`raw-lock.ts`).
+// boxes; train routes with local railways are fetched whole too, so their tracks stay connected
+// across the boxes. Elements are merged by id and written sorted (nodes, ways, relations, each by
+// id), so the same OSM data always gives the same file, however the boxes were split. The file's
+// source, every box and the date, goes into data/raw.lock.json for `pnpm pin-raw` (`raw-lock.ts`).
 import { join } from "node:path"
 import { parseArgs } from "node:util"
 
@@ -94,6 +95,39 @@ const absorb = (xml: string): void => {
 const isAreaRelation = (xml: string): boolean =>
   /<tag k="type" v="multipolygon"\s*\/>/.test(xml) &&
   AREA_KEYS.some((k) => xml.includes(`<tag k="${k}"`))
+
+const attributesOf = (xml: string) =>
+  new Map([...xml.matchAll(/([\w:]+)="([^"]*)"/g)].map((match) => [match[1]!, match[2]!]))
+
+const hasTag = (xml: string, key: string, value: string) =>
+  [...xml.matchAll(/<tag\s([^>]*)\/>/g)].some(([, attrs]) => {
+    const tag = attributesOf(attrs!)
+    return tag.get("k") === key && tag.get("v") === value
+  })
+
+/** Train route relation ids whose member ways include rail already in the extract, in numeric order. */
+export const trainRouteRelations = (
+  relations: ReadonlyMap<number, string>,
+  ways: ReadonlyMap<number, string>,
+): Array<number> =>
+  [...relations]
+    .filter(
+      ([, xml]) =>
+        hasTag(xml, "type", "route") &&
+        hasTag(xml, "route", "train") &&
+        [...xml.matchAll(/<member\s([^>]*)\/>/g)].some(([, attrs]) => {
+          const member = attributesOf(attrs!),
+            way = ways.get(Number(member.get("ref")))
+          return (
+            member.get("type") === "way" &&
+            member.get("role") === "" &&
+            way !== undefined &&
+            hasTag(way, "railway", "rail")
+          )
+        }),
+    )
+    .map(([id]) => id)
+    .sort((a, b) => a - b)
 
 /** `elements` as an OSM XML file: nodes, ways, relations, each sorted by id. */
 const osmXml = (elements: Elements): string => {
@@ -243,11 +277,11 @@ export const partBoxes = (part: Part, parts: ReadonlyArray<Part>): Array<Bbox> =
 const bboxParam = (bbox: Bbox): string => bbox.map((v) => v.toFixed(6)).join(",")
 
 /**
- * The source the lock records for an extract over `boxes`: every `/map` box, then the multipolygons
- * fetched whole.
+ * The source the lock records for an extract over `boxes`: every `/map` box, then the area
+ * multipolygons and local train routes fetched whole.
  */
 export const sourceOf = (boxes: ReadonlyArray<Bbox>): string =>
-  `${boxes.map((b) => `${API}/map?bbox=${bboxParam(b)}`).join(", ")} and each area multipolygon's /relation/<id>/full`
+  `${boxes.map((b) => `${API}/map?bbox=${bboxParam(b)}`).join(", ")} and /relation/<id>/full for each area multipolygon and local train route`
 
 const main = async (): Promise<void> => {
   const { positionals } = parseArgs({
@@ -272,6 +306,12 @@ const main = async (): Promise<void> => {
     .map(([id]) => id)) {
     absorb(await getText(`${API}/relation/${id}/full`))
     console.log(`relation ${id}: ${elements.node.size} nodes, ${elements.way.size} ways`)
+  }
+  for (const id of trainRouteRelations(elements.relation, elements.way)) {
+    absorb(await getText(`${API}/relation/${id}/full`))
+    console.log(
+      `train route relation ${id}: ${elements.node.size} nodes, ${elements.way.size} ways`,
+    )
   }
   const xml = osmXml(elements)
   // Gzipped at level 9, and left as it is when it already unpacks to these bytes (`writeRaw`).

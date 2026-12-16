@@ -983,7 +983,9 @@ with no copy of the walls.
   them (an L's notch would come too), whole and split in four wherever the `/map` call answers HTTP
   400 (over 50 000 nodes in a box), each quarter in turn, then every multipolygon relation with a
   land-use, natural, building, leisure or amenity tag fetched whole (`/relation/<id>/full`), because
-  most of a forest's member ways lie outside the play area. Elements are merged by id and written
+  most of a forest's member ways lie outside the play area; each `route=train` relation with a local
+  `railway=rail` member is fetched whole too, so its ordered tracks stay connected across the boxes.
+  Elements are merged by id and written
   sorted: nodes, ways, then relations, each by numeric id. The build reads every part's extract of
   its region (`osmFiles`, in `PARTS` order) and merges them by id the same way (`readOsms`,
   `mergeOsm`): the earlier part's element wins where two hold one (neighbouring parts overlap by the
