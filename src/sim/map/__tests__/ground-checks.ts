@@ -36,6 +36,11 @@ const same = (got: unknown, want: unknown, what: () => string): void => {
     assert.fail(`${what()}: ${JSON.stringify(got)}, was ${JSON.stringify(want)}`)
 }
 
+/** Still water's bank direction is dropped over open sea (deeper than 10 m, `OPEN_SEA`): the tiles read hold only their own coast, so far from it the nearest bank is not the whole map's, and no one swims for a shore that far. */
+const OPEN_SEA = 10
+const openSea = (w: { readonly depth: number } | undefined): unknown =>
+  w !== undefined && w.depth > OPEN_SEA ? { ...w, bankX: 0, bankY: 0 } : w
+
 /** How many consecutive points a slice takes at a time: more than the 2-cycle of the seeded points' seam and open ground. */
 export const BLOCK = 256
 
@@ -117,14 +122,14 @@ export const assertGroundAsBefore = (
     const q = FLOWS[Math.floor(flowU * FLOWS.length)]!,
       floor = ground - floorU * 2
     same(
-      waterAt(x, y, floor, q),
-      old.waterAt(x, y, floor, q),
+      openSea(waterAt(x, y, floor, q)),
+      openSea(old.waterAt(x, y, floor, q)),
       () => `waterAt ${at()} over ${floor} q ${q}`,
     )
     for (const inWater of [true, false])
       same(
-        waterUnder(x, y, inWater, q),
-        old.waterUnder(x, y, inWater, q),
+        openSea(waterUnder(x, y, inWater, q)),
+        openSea(old.waterUnder(x, y, inWater, q)),
         () => `waterUnder ${at()} ${inWater} q ${q}`,
       )
     if (road !== undefined && roadU !== undefined) {

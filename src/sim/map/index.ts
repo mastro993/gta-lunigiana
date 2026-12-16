@@ -281,6 +281,12 @@ export interface Poi {
   readonly y: number
 }
 
+/** A bus stop as OSM places it (GLOSSARY: Bus stop): the point its tags mark, beside its road or on it; the game snaps it to a lane (src/sim/bus-stops.ts). */
+export interface BusStop {
+  readonly x: number
+  readonly y: number
+}
+
 /** HUD location label for the disc of radius `r` around (x, y); look names up with `districtAt`. */
 export interface District {
   readonly name: string
@@ -361,6 +367,8 @@ export interface MonzoneMap {
   readonly rail: ReadonlyArray<Rail>
   readonly railway: Railway
   readonly pois: ReadonlyArray<Poi>
+  /** The bus stops (src/tools/features.ts `extractBusStops`), in the build's order. */
+  readonly busStops: ReadonlyArray<BusStop>
   /** The map's aerialways; the key is there only where the map has any (an older build, or a map with none, has no `lifts`). */
   readonly lifts?: ReadonlyArray<Lift>
   readonly districts: ReadonlyArray<District>

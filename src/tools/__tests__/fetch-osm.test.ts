@@ -10,6 +10,7 @@ import {
   partGround,
   partToFetch,
   sourceOf,
+  trainRouteRelations,
 } from "../fetch-osm.ts"
 import { fromLocal, toLocal } from "../geometry.ts"
 import { extractBoxes } from "../osm-box.ts"
@@ -115,12 +116,34 @@ test("fetch-osm refuses a test region's part, built from Lunigiana's parts' OSM"
     )
 })
 
+test("fetch-osm selects train routes with local railways, not routes with no local rail", () => {
+  const relations = new Map([
+      [
+        20,
+        '<relation id="20"><member type="way" ref="10" role=""/><tag k="type" v="route"/><tag k="route" v="train"/></relation>',
+      ],
+      [
+        21,
+        '<relation id="21"><member type="way" ref="11" role=""/><tag k="type" v="route"/><tag k="route" v="train"/></relation>',
+      ],
+      [
+        22,
+        '<relation id="22"><member type="way" ref="10" role=""/><tag k="type" v="multipolygon"/><tag k="natural" v="wood"/></relation>',
+      ],
+    ]),
+    ways = new Map([
+      [10, '<way id="10"><tag k="railway" v="rail"/></way>'],
+      [11, '<way id="11"><tag k="railway" v="platform"/></way>'],
+    ])
+  assert.deepEqual(trainRouteRelations(relations, ways), [20])
+})
+
 test("fetch-osm asks for each rectangle of a part's tiles cut to its box plus 100 m, never an L's notch", () => {
   const lunigiana = regionFromArgs([]).parts
   // lucido's tiles cut to its box are its rectangle: the box its pinned extract was fetched over.
   assert.equal(
     sourceOf(partBoxes(partOf("lucido"), lunigiana)),
-    "https://api.openstreetmap.org/api/0.6/map?bbox=10.092494,44.105952,10.192509,44.197749 and each area multipolygon's /relation/<id>/full",
+    "https://api.openstreetmap.org/api/0.6/map?bbox=10.092494,44.105952,10.192509,44.197749 and /relation/<id>/full for each area multipolygon and local train route",
   )
   // The L's six tiles in two rectangles, each 100 m round its ground: the notch's two tiles, x 0…2400
   // by y 2000…3900, are in neither.

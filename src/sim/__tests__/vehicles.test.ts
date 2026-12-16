@@ -24,11 +24,13 @@ test("each lane class's model reads that class's lanes", () => {
   for (const cls of LANE_CLASSES) assert.equal(VEHICLES[LANE_CLASS_SPECS[cls].model].laneClass, cls)
 })
 
-test("the tractor's class never parks: no parked spot holds its level bit, nor stands it level", () => {
-  assert.ok(!PARKABLE_CLASSES.includes("tractor" as never))
+test("the tractor's and the bus's classes never park: no parked spot holds their level bits, nor stands them level", () => {
   assert.deepEqual(
     LANE_CLASSES.filter((cls) => !parks(cls)),
-    ["tractor"],
+    ["tractor", "bus"],
   )
-  assert.ok(!standsLevel({ level: 0xff }, "tractor"))
+  for (const cls of ["tractor", "bus"] as const) {
+    assert.ok(!PARKABLE_CLASSES.includes(cls as never))
+    assert.ok(!standsLevel({ level: 0xff }, cls))
+  }
 })

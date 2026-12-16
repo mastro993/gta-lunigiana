@@ -35,6 +35,7 @@ import {
   Game,
   GameClock,
   Handling,
+  AirBrake,
   Honk,
   Impact,
   InWater,
@@ -488,6 +489,7 @@ export const start = (
     lightning: new Array<Descriptor.Descriptor.Value<typeof Lightning>>(),
     explosions: new Array<Descriptor.Descriptor.Value<typeof Explosion>>(),
     whistles: new Array<Descriptor.Descriptor.Value<typeof Whistle>>(),
+    airBrakes: new Array<Descriptor.Descriptor.Value<typeof AirBrake>>(),
   }
   const listen = Game.Schedule(
     Game.System(
@@ -500,6 +502,7 @@ export const start = (
           lightning: Game.System.readEvent(Lightning),
           explosions: Game.System.readEvent(Explosion),
           whistles: Game.System.readEvent(Whistle),
+          airBrakes: Game.System.readEvent(AirBrake),
         },
       },
       ({ events }) => {
@@ -509,6 +512,7 @@ export const start = (
         heard.lightning.push(...events.lightning.all())
         heard.explosions.push(...events.explosions.all())
         heard.whistles.push(...events.whistles.all())
+        heard.airBrakes.push(...events.airBrakes.all())
       },
     ),
   )

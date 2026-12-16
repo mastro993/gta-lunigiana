@@ -31,7 +31,7 @@ const LIFT = 0.04
 /** Sim seconds between fade passes: each lowers an alpha by under 0.5 %, too little to see. */
 const REFADE = 0.25
 
-/** The tread each model's tyres leave, m (the truck's twin rear tyres, the tractor's wide rear ones). */
+/** The tread each model's tyres leave, m (the truck's and the bus's twin rear tyres, the tractor's wide rear ones). */
 export const TREAD = {
   panda: 0.18,
   ape: 0.1,
@@ -42,6 +42,7 @@ export const TREAD = {
   tipo: 0.21,
   van: 0.22,
   tractor: 0.42,
+  bus: 0.32,
   carabinieri: 0.22,
 } as const satisfies Record<VehicleModel, number>
 

@@ -803,7 +803,7 @@ storms.
   the player and 60–600 m toward the camera (the driving view's, while the player drives:
   `restAxes` in `src/sim/view.ts`), where a vertical bolt crosses the whole screen.
 - **Off the map.** The cell is placed by the player, not the map, so a player near the play
-  area's edge, or on a small map (Cesena's is 4 × 4 km), sees bolts dropped and cloud flashes off
+  area's edge, or on a map smaller than the shipped one's valleys (Cesena's is 29 × 34 km), sees bolts dropped and cloud flashes off
   it; in the shipped map's valleys almost none are.
 - **The event.** Each flash is a `Lightning` event: where, whether it is a bolt, its `power`
   (0.3–1), a `seed` for the bolt's shape and the thunder, and the step. The renderer draws it
@@ -1229,7 +1229,7 @@ What the model leaves out, or matches only roughly:
   (667 m), so a wet valley floor and a dry ridge brown alike over their exposure; its threshold is
   the 30-year run's, so a year's drought comes from its own weather. The colour and the exposure are
   design values.
-- **Storms on small maps.** The storm cell is placed by the player, so a small map drops more bolts
+- **Storms on smaller maps.** The storm cell is placed by the player, so a smaller map drops more bolts
   off its edges; the bolt rates above are the shipped map's.
 - **Lightning needs a player**; without one the cell does not move and nothing flashes.
 - **The readout's temperature** is at the ground under the player: on a bridge that is the ground

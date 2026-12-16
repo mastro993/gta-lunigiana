@@ -93,10 +93,18 @@ const TRACTOR_PAINTS = [
   [0xe0731c, 15], // orange
 ] as const
 
+/** Bus paints and their shares, %: a plain livery of no real operator, white most, estimates. */
+const BUS_PAINTS = [
+  [0xf2efe6, 70], // white
+  [0xb5b8b8, 20], // silver
+  [0xe3d3ad, 10], // cream
+] as const
+
 /** The paints of the kinds that have their own: any other kind takes the cars'. */
 const PAINTS_OF: Partial<Record<Kind, readonly [Paint, ...Array<Paint>]>> = {
   van: VAN_PAINTS,
   tractor: TRACTOR_PAINTS,
+  bus: BUS_PAINTS,
 }
 
 /** A random civilian paint colour for `model`, by its share: from its kind's paints (`PAINTS_OF`), else the cars' (one draw). */
@@ -160,7 +168,15 @@ export const trafficCar = (
     [Route, route],
     [
       Autopilot,
-      { next: next.edge, nextForward: next.forward, stuck: 0, reverseUntil: 0, tries: 0 },
+      {
+        next: next.edge,
+        nextForward: next.forward,
+        stuck: 0,
+        reverseUntil: 0,
+        tries: 0,
+        stop: -1,
+        leaves: 0,
+      },
     ],
   )
 

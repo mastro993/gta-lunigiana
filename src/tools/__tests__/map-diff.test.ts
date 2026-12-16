@@ -21,6 +21,7 @@ const LANES = {
   giulia: [1.5, 1.25, -1, -1],
   van: [1.25, 1.25, -1, -1],
   tractor: [-1, -1, 1.5, 1.5],
+  bus: [-1, -1, 1.75, 1.75],
 }
 
 const MAP: MonzoneMap = {
@@ -86,6 +87,10 @@ const MAP: MonzoneMap = {
   ],
   barriers: [{ kind: "wall", pts: [0, 5, 5, 5] }],
   pois: [{ id: 11, kind: "amenity=bar", name: "Bar", x: 2, y: 2 }],
+  busStops: [
+    { x: 5, y: -4 },
+    { x: 15, y: 6 },
+  ],
   districts: [{ name: "Monzone", x: 0, y: 0, r: 30 }],
   graph: {
     xy: [0, 0, 10, 0, 20, 5, 0, 10],
@@ -142,6 +147,7 @@ test("identical maps, and maps that differ only in the order of lists other than
     roads: [...MAP.roads].reverse(),
     // the same fields built in another order
     pois: [{ y: 2, x: 2, name: "Bar", kind: "amenity=bar", id: 11 }],
+    busStops: [...MAP.busStops].reverse(),
     // nodes 0 and 3 swapped, the edges reversed in order and pointing at the reversed roads
     graph: {
       xy: [0, 10, 10, 0, 20, 5, 0, 0],
@@ -260,6 +266,12 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     /^ {2}changed poi 11 "Bar": name "Bar" -> "Caffè"$/,
   ],
   [
+    // a build from before the bus (format 13, read by the upgrader) holds no stops
+    "bus stops",
+    { busStops: [] },
+    /^2 removed, in x 5\.\.15, y -4\.\.6$/,
+  ],
+  [
     "lifts",
     { lifts: [{ id: 7, kind: "chair_lift", pts: [0, 0, 100, 0], stations: [true, true] }] },
     /^ {2}added lift 7$/,
@@ -314,7 +326,7 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     /^ape: 1 added, 1 removed$/,
   ],
   [
-    // a build from before the tractor's class (format 12, read by the upgrader) holds none of its lanes
+    // a build from before the bus's class (format 13, read by the upgrader) holds none of its lanes
     "lanes",
     {
       lanes: packLanes({
@@ -323,9 +335,10 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
         truck: LANES.truck,
         giulia: LANES.giulia,
         van: LANES.van,
+        tractor: LANES.tractor,
       } as typeof LANES),
     },
-    /^tractor: 2 removed$/,
+    /^bus: 2 removed$/,
   ],
   ["farms", { farms: [{ building: 0, rural: false, pen: false }] }, /^1 added, 1 removed/],
   ["walls", { walls: { ...MAP.walls, reach: 4 } }, /^reach: 3 -> 4$/],
@@ -637,6 +650,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
       giulia: LANES.giulia.slice(2),
       van: LANES.van.slice(2),
       tractor: LANES.tractor.slice(2),
+      bus: LANES.bus.slice(2),
     }),
   }
   assert.deepEqual(diffMaps(MAP, removed), [
@@ -653,6 +667,7 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
       category: "lanes",
       lines: [
         "ape: 1 removed",
+        "bus: 1 removed",
         "giulia: 1 removed",
         "panda: 1 removed",
         "tractor: 1 removed",
