@@ -875,6 +875,15 @@ take 0.27 ms on average, 0.45–0.46 ms at the 99th percentile and 0.53–0.78 m
 within 14 m round its square, whose tree grids (`treesOf`, which the sim's walls and the audio
 build for the tiles round the player too) it builds when first read.
 
+The crowns' bend in the wind (`VERTEX_SWAY`, a few more operations a vertex) and the site
+shapes together, in the browser: three phone runs each, alternating (production builds, headless
+Chrome 159 on an M4 Pro, 2026-12-16, load average 8–10, against the snow and drought's 9f190eb2):
+heap after GC 148, 147 and 148 MB against 147, 147 and 147; first frame 5.64, 5.67 and 5.67 s
+against 5.67, 5.64 and 5.64; longest task 159, 155 and 160 ms against 156, 167 and 157; 4.888 MB
+over the wire against 4.886; 95th percentile frame 16.7–16.8 ms on both, 59 fps. Three desktop runs
+each: heap 145, 146 and 146 MB against 146, 145 and 145; first frame 0.61–0.63 s against 0.61–0.62;
+60 fps with no frame over 16.8 ms on both. Every budget holds, the phone's heap with 2 MB to spare.
+
 ### Repeat visits
 
 A returning player's start downloads almost nothing: a service worker keeps the hashed files (the

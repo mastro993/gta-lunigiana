@@ -82,11 +82,15 @@ test("the player at the spawn, in the street, is not hidden", () => {
  * `inCrown` takes it: (x, y, size, seed).
  */
 const chestnut = (fits: (x: number, y: number) => boolean = () => true) => {
-  let tree: readonly [number, number, number, number] | undefined
+  // Gathered first: `siteAt` reads the trees round each (its edge), and a visit must not query again.
+  const near: Array<readonly [number, number, number, number]> = []
   treesIn(spawn.x - 300, spawn.y - 300, spawn.x + 300, spawn.y + 300, (x, y, size, id) => {
-    const { kind, snag } = siteAt(x, y, 3 * id)
-    if (tree !== undefined || kind !== "broadleaf" || snag) return
-    if (heightOf(size) <= 12 && crownOf(size) >= 3.5 && fits(x, y)) tree = [x, y, size, 3 * id]
+    near.push([x, y, size, 3 * id])
+  })
+  const tree = near.find(([x, y, size, seed]) => {
+    if (heightOf(size) > 12 || crownOf(size) < 3.5) return false
+    const { kind, snag } = siteAt(x, y, seed)
+    return kind === "broadleaf" && !snag && fits(x, y)
   })
   if (tree === undefined) throw new Error("no such chestnut near the spawn")
   return tree
@@ -96,7 +100,11 @@ const on = (month: number, day: number) =>
   utcFromRome(daysFromCivil(2027, month, day) * DAY + 8 * 3600)
 
 test("a person under a chestnut's crown is hidden by it", () => {
-  const tree = chestnut(),
+  // One whose crown hides a person 1.5 m up at its trunk from the home camera in leaf, and out of
+  // leaf (its twigs hide nothing: the sight line takes the season the world wears) leaves them in
+  // sight: with no crown in the sight lines, or one in January, none would, and `chestnut` throws.
+  const january = seasonOn(on(1, 15)),
+    tree = chestnut((x, y) => hidden(at(x, y, 1.5)) && !sight(at(x, y, 1.5), HOME, january).hidden),
     [x, y, size] = tree
   // Over its trunk, somewhere in its top half (it may lean 4°).
   assert.ok(
@@ -105,9 +113,6 @@ test("a person under a chestnut's crown is hidden by it", () => {
     ),
   )
   assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
-  assert.ok(hidden(at(x, y, 1.5)))
-  // Out of leaf the crown's twigs hide nothing: the sight line takes the season the world wears.
-  assert.equal(sight(at(x, y, 1.5), HOME, seasonOn(on(1, 15))).hidden, false)
 })
 
 test("the cut sees through the crowns the sky host's day has bare, from the first frame on: under a chestnut the player is hidden in July and in sight in January", () => {

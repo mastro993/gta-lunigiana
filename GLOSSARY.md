@@ -179,7 +179,7 @@ How a tree's ground and the trees round it shape its crown (`src/render/tree-sha
 _Avoid_: Site (the whole tree site), wind lean (the shader's bend, `LEAN` in `surface.ts`), tilt
 
 **Wood edge**:
-Where a wood's living tree stands open: its neighbours within `EDGE` (14 m) leave a gap of half its round or more, and it leans all 4° toward that gap's middle (`edgeOf` in `src/render/tree-shape.ts`). A snag, a tree out of the woods and one with no neighbour at all have none.
+Where a wood's living tree stands open: its neighbours within `EDGE` (14 m) leave a gap of half its round or more, and it leans out toward that gap's middle, up to 4° with its seed's lean (`edgeOf` in `src/render/tree-shape.ts`). A snag, a tree out of the woods and one with no neighbour at all have none.
 _Avoid_: Forest edge, treeline (the height where the woods give out), clearing
 
 **Riparian kind**:

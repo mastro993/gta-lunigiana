@@ -1031,7 +1031,7 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   its crown stands flatter and wider, at the most 35% lower and 25% wider (`FLATTEN`), its tree's
   height kept, and leans downwind of the tramontana, toward the south-west (`DOWNWIND`), by as much.
   A wood's living tree whose neighbours within 14 m (`EDGE`) leave open half its round or more
-  stands at the wood's edge and leans all 4° out to the middle of the gap; a snag, a tree out of the
+  stands at the wood's edge and leans 4° out to the middle of the gap; a snag, a tree out of the
   woods and one with no neighbour at all do not. The leans add to the seed's (up to 4° its own way)
   and the total holds within 4°; the sight lines' crowns (`inCrown`) take the same shapes. An olive
   takes none. On tiles 0_0, by Monzone, and −2_4 70–79% of the trees lean downhill, 19–25% stand
