@@ -822,8 +822,9 @@ ends as bits (above) brings it back under. The farm edges are no longer in the f
 out where read ([ADR 0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)), so the file
 holds none. The figures measured on each build are in its pull request (#225).
 
-The tree models (issue #147) draw each tree as one of 3–4 variants, a bare twin out of leaf and
-two snags, and change what a chunk's trees cost. Three phone runs each, alternating (production
+The tree models (issue #147) draw each tree as one of 3–4 variants (and, until #150 merged it
+into its variant, a bare twin out of leaf) and two snags, and change what a chunk's trees cost.
+Three phone runs each, alternating (production
 builds, headless Chrome 159 on an M4 Pro, 2026-12-15, load average 6–7, against `main` at
 4e01576a): heap after GC 147, 146 and 147 MB against 146, 146 and 146; first frame 5.64, 5.66 and
 5.66 s against 5.64, 5.62 and 5.62; longest task 156, 160 and 161 ms against 165, 162 and 161;
@@ -834,6 +835,24 @@ percentile frame 16.7–16.8 ms on both. A chunk's trees (`treeMeshes` over the 
 278,453 trees of the four tiles by Monzone, in Node, three passes after a warm-up, the models
 built) take 0.20 ms on average, 0.36 ms at the 99th percentile and 0.50–0.56 ms at most, against
 `main`'s 0.135, 0.21 and 0.39–0.42 ms. Every budget holds, the phone's heap with 3 MB to spare.
+
+The woods through the year (issue #150) draw each deciduous tree as one model holding its bare
+tree inside its leafy crown, 336–516 vertices against `main`'s 90–246 in leaf and 276–354 out of
+it, and carry the floor's season in one float a terrain vertex (`litter`). A first build that
+carried it in four floats, and each chunk's trees in a geometry of its own, took the phone's heap
+to 149 MB of its 150: a build with no `litter` at all read 147, so the floor's floats were the
+cost, and the browser's heap reading counts them. Three phone runs each, alternating (production
+builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load average 9–21, against `main` at
+cc6b55a4, with the bus and the wider Cesena map): heap after GC 147, 148 and 148 MB against 147,
+147 and 147; first frame 5.85, 5.69 and 5.63 s against 5.82, 5.90 and 5.64; longest task 177, 154
+and 159 ms against 159, 161 and 156; 4.915 MB over the wire against 4.913; 95th percentile frame
+16.8 ms against 16.7–16.8. Three desktop runs each: heap 146, 147 and 146 MB against 145, 145 and
+145; first frame 0.63–0.64 s against 0.62–0.63; 60 fps on both. A chunk's trees (`treeMeshes`, the
+four tiles by Monzone, 1,024 chunks and 264,669 trees, in Node, three passes after a warm-up,
+against `main` at 475c9826) take 0.19 ms on average and 0.34–0.35 ms at the 99th percentile on
+both; a chunk's terrain (`terrainChunk`) 0.80–0.83 ms on average and 0.96–1.00 ms at the 99th
+percentile against 0.76 and 0.88–0.90, its cells' phase heights worked out. Every budget holds,
+the phone's heap with 2 MB to spare.
 
 The bus's lane class and the bus stops (map format 14, issue #174) cost little: the class's lanes
 are a byte or two each, indices into the one table of offsets every class shares (`lane-table.ts`),
@@ -1362,8 +1381,9 @@ and stop lines, the platforms' yellow lines), a water mesh (rivers and streams, 
 the shader lifts them to the level the rivers run at, never under the sea's,
 [water.md](water.md#how-it-looks); and a quad over each cell of the lakes, the sea and the river
 polygons, `src/render/water.ts`, from the chunk's own cells), a glow mesh (lit window panes and
-lantern glass) and one `InstancedMesh` per tree model it holds (each kind's 3–4 variants, their
-bare and dead-leaf twins, and the two snags: `src/render/tree-models.ts`); the buried, water, glow
+lantern glass) and one `InstancedMesh` per tree model it holds (each kind's 3–4 variants, each
+deciduous one holding its bare tree inside its leafy crown, and the two snags:
+`src/render/tree-models.ts`); the buried, water, glow
 and tree meshes exist only where the chunk has some. A tree's site (`siteAt` in
 `src/render/tree-species.ts`) gives its kind and whether it is a snag: an olive grove's tree by its
 id, else its land cover, height and aspect by the forest inventory's shares (`speciesAt`, of
@@ -1371,9 +1391,20 @@ broadleaf, oak, beech, conifer and pine: [map.md](map.md#known-data-limitations)
 broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the bank of a stream 4 m
 wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
 species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
-of the standing dead in the forest inventory (`SNAGS`). Out of leaf a deciduous tree draws its bare twin, its trunk
-and forked branches, and an oak may hold its dead leaves, as the season the game starts in says
-(`crownsOn` in `src/render/leaves.ts`, [weather.md](weather.md#the-woods-leaves)). Each tree's
+of the standing dead in the forest inventory (`SNAGS`), and its phase height (its height, more on a
+north face) for the season. Each chunk's tree mesh carries every tree's phase in its instance
+colour, which holds no colour (`treeValues`: its phase height, its draw of days early or late, and
+its season code, its kind, a marcescent oak, a chestnut, plus its tint's share; a geometry of its
+own per chunk to carry them as an attribute held about 900 bytes of heap per tree mesh more, and
+had to be freed apart from the shared models); the tree shader and its
+shadow's read it against the day's fronts in their uniforms, which
+the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`): out of leaf the leaves
+shrink away round the bare tree, an oak may hold its dead leaves, and the crowns go fresh, in
+flower and autumn-coloured on their days ([weather.md](weather.md#the-woods-leaves)). The terrain
+carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
+where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
+undergrowth's dark, and −10 000 where it stays; the floor turns while the broadleaf there is out of
+leaf. Moving the clock rebuilds no chunk. Each tree's
 seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,
 and its variations: its turn, a lean of up to 4°, and a tint on a smooth range from the shaded
 crowns' to the sunlit ones'. A variant is built in a unit crown space (its crown's base at y 0, its
@@ -1389,8 +1420,8 @@ to 0.25% shorter than its x, and the tree's shader and its shadow's cut the mode
 (`TRUNK_GLSL` in `src/render/sky/surface.ts`). Left whole, a tall tree's trunk ran up to 90 m into
 the ground, and the see-through cut's hole under a hill showed it as a pole. A snag is its height tall and
 its crown's radius wide. No tree's whole shape is stretched to its height, as #145's stopgap drew a
-tall wood's narrow tree as a spindle. The models live on the GPU: each look's model is
-built when a chunk first draws it (a session draws one season's looks) and shared by every chunk,
+tall wood's narrow tree as a spindle. The models live on the GPU: each variant's model is
+built when a chunk first draws it and shared by every chunk,
 its arrays leave the heap once three has uploaded it, it keeps the
 bounding sphere its instances' culling reads, and `restoreTreeModels` builds the arrays afresh for
 a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A 192 m apron of extra chunks continues
@@ -2185,8 +2216,8 @@ show behind houses, trees and hills.
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
   of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, and size,
   each looked for within `CROWN_REACH`, 11.5 m, of the point: the widest crown leaning its most; a
-  snag hides nothing, nor does a tree wearing its bare twin: the season is the one the world's
-  trees wear, `crownsOn`'s, which `main.ts` hands to `World` and to `SeeThrough` alike). The buildings come through `buildingsIn`, which reads the tiles under the
+  snag hides nothing, nor does a tree out of leaf: the season is the one the trees wore last
+  frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings come through `buildingsIn`, which reads the tiles under the
   64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
   within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
@@ -2257,18 +2288,24 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
      the ground, where nothing is drawn);
   5. builds the `SkyFrame` every effect reads (sim time, night and lamp levels, ambient light,
      flash, wind, rain and snow at the focus), writes the shared uniforms (`applyFrame`), the post
-     pass (`writePost`) and the surface weather (`applySurface`), and moves the rain, the snow and
-     the night lights.
+     pass (`writePost`), the day's season fronts (`applySeason`) and the surface weather
+     (`applySurface`), and moves the rain, the snow and the night lights.
 - **Two clocks.** Everything that animates (the rain's and snow's fall, the clouds' drift, the
   canopies' sway, bolts, flashes) runs on sim seconds, `(Time.step + alpha) · STEP.dt`, so it
   stands still in the pause and does not run 60 times too fast with the game clock. Only the sun
-  and moon, the temperature, the regimes, the wetness and the snow line follow game time.
+  and moon, the temperature, the regimes, the wetness, the snow line and the woods' season fronts
+  follow game time.
 - **Shared uniforms** (`uniforms.ts`, `SKY_UNIFORMS`): the `{ value }` cells every patched and
   glowing material holds by reference. Three gives each program its own uniforms object, so a cell
   replaced or cloned would reach no material: write `.value` only. They are `uLamps`, `uNight`,
   `uAmbient`, `uExposure`, `uTime` and the 12 surface-weather cells. `uTime` is sim seconds modulo
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
+- **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
+  seasonal kind, the colouring, the leaf fall and the chestnut's flowering, each a height and its
+  pace (`seasonOn` in `src/sim/sky/leaves.ts`). The tree materials and the surface patches hold
+  them by reference like the shared uniforms, and the sky host writes them each frame
+  (`applySeason`).
 
 #### Lights
 
@@ -3048,7 +3085,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     and the day plan against their tables (300 years at 38, 42 and 45.5 N), the weather as it falls
     against the table and the snow targets (30 years, `calibration.long-test.ts`), the weather's
     steps,
-    ground, fog, wind, storm cell and lightning, and the readout's words; `mapfree.test.ts`: the
+    ground, fog, wind, storm cell and lightning, the woods' season (`leaves.test.ts`: the fronts'
+    days by height against MeteoSwiss's fits, every front a number and every crown bare over the
+    turn of the year, the leap year 2028 between), and the readout's words; `mapfree.test.ts`: the
     schema, the train models and the map-free sky modules decode no map, and once the map is decoded
     `place()` is its origin and the floor and slope the build baked.
   - `src/sim/__tests__/trains.test.ts` (and `trains.long-test.ts`): the service (a new game's train
@@ -3409,8 +3448,12 @@ or builds them from the pinned inputs and checks a second build on another runne
     sun and the moon over the loaded map's place, the shadow box held on its steps through an E at
     Monzone), the lamps' placement and lanterns, the bolts and
     the flash's limits, the drop counts and wrap (both buffers under their cap at 30 mm/h), the
-    light pool, the phase-locked sines, and every lamp material, a vehicle's or a signal's, one
-    program with its own day term; in `src/render/__tests__/`, `stand-ins.test.ts`: every material a
+    light pool, the phase-locked sines, every lamp material, a vehicle's or a signal's, one
+    program with its own day term, a tree's values (`treeValues`) whole in its instance
+    colour's floats, its season code never rounded up by its tint's share, the tree and floor
+    shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
+    have it, the fresh green, the autumn colours, the blossom, the oak's dead leaves, the tint, the
+    floor), and the host holding the day's season from DrawSky on; in `src/render/__tests__/`, `stand-ins.test.ts`: every material a
     world build, the actors, a driven train and the crossings draw has a stand-in;
     `pipeline.test.ts`: `compile` builds into the scene's target; `shadow-box.test.ts`: the shadow
     box over a slope falling away and a gully between the view's edges, and its steps (the home
@@ -3419,7 +3462,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     300 m cap, and a zoom change on the flat moving it once); `actors.test.ts`: the vehicle
     lamps and the x-ray's yellow; `buildings.test.ts`: lit panes on homes only; `world.test.ts` (and
     `world.long-test.ts`): the glow and water meshes, the SR445 tunnel's walls in a mesh of the
-    solid's material that casts no shadow, the world and the crossings' nodes made
+    solid's material that casts no shadow, the clock moved across the seasons turning the trees'
+    uniforms with no chunk built again, the world and the crossings' nodes made
     without reading a tile, a chunk built only once every tile its build reads is in and dropped
     when one goes, the same chunks vertex for vertex with the tiles handed in either order or one
     let go and handed back, and the tiles only chunks behind the near plane read not wanted;
@@ -3431,19 +3475,21 @@ or builds them from the pinned inputs and checks a second build on another runne
     in, round (0, 0), the x = 0 seam east of Monzone station and its level crossing and platforms;
     `trees.test.ts`: each chunk's trees from its tiles the whole map's bucket for it, the apron's
     mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
-    its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, out
-    of leaf a bare twin (an oak's half with its dead leaves) and only the worn look's model built, a
-    tree standing its crown as wide as its size's, its crown's height by its variant's proportions
-    within the crown's share, and no vertex over its height whatever its lean (a snag too), from 3
-    m to 31.5 m tall, and its crown where its size puts it (`inCrown`: every point of the drawn
-    crown, none of a snag, a bare tree or over the top); `tree-species.test.ts`: the species by
+    its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
+    tree's phase (its phase height, a draw within `DRAW`, its season code: half the oaks marcescent,
+    most of the broadleaf chestnut, a snag none) and its tint's share spread from shaded to
+    sunlit, in its instance colour, its shadow dropping its leaves out of leaf on the day's fronts, a tree standing its crown as wide as its size's, its crown's height by its
+    variant's proportions within the crown's share, and no vertex over its height whatever its lean
+    (a snag too), from 3 m to 31.5 m tall, and its crown where its size puts it (`inCrown`: every
+    point of the drawn crown, none of a snag, a tree bare in January or over the top, an oak's dead
+    leaves for the half that keeps them); `tree-species.test.ts`: the species and phase height by
     cover, height and aspect (`speciesAt`: the beech's share rising with the height, under 5% below
     700 m and over 85% above 1250 m; conifer and mixed woods, oaks, pines), the riparian kinds at
     `RIPARIAN`'s share and split on a bank (`riparianOf`), the bank index (`bankIndex`, `onBank`)
     against a brute-force distance to every stream and river polygon, bounded to a region or not,
     an olive grove's tree an olive by its id, the snags' share; `tree-models.test.ts`: each kind's
-    3–4 variants, a bare twin inside its leafy crown with 3–5 branches, the vertex weights, the
-    unit crown space, the age shares, one model for every read of a look, and a model dropping its
+    3–4 variants, a deciduous one's bare tree inside its leafy crown with 3–5 branches, the vertex
+    weights, the unit crown space, the age shares, one model for every read, and a model dropping its
     arrays on upload and getting them back when a context is restored; `chunks.test.ts`: the box from the tiles' lowest and highest
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
@@ -3451,7 +3497,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     its footing as `FindFooting` settles it, drawn by `footY` on that); `index.test.ts`:
     no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
     a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
-    nothing) or under the ground is hidden, the player at the
+    nothing, and the cut opens under it in July and not in January from the sky host's day) or
+    under the ground is hidden, the player at the
     spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, and
     the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
   - the audio tests, in Node without Web Audio (see [audio.md](audio.md#tests)).

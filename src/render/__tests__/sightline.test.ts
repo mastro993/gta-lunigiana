@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Vector3 } from "three"
+import { Group, Vector3 } from "three"
 
 import { pointInRing } from "../../sim/collide.ts"
 import { coarseHeightAt } from "../../sim/map/coarse.ts"
@@ -9,11 +9,15 @@ import { crownOf, heightOf, MAP, treesIn } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResidentAt } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
+import { seasonOn } from "../../sim/sky/leaves.ts"
+import { initialWeather } from "../../sim/sky/weather.ts"
 import { topOf } from "../buildings.ts"
 import { terrainResident, terrainY, yOf } from "../ground.ts"
 import { viewAxes } from "../pipeline.ts"
 import { CUT_UNIFORMS } from "../see-through.ts"
 import { SeeThrough, sight } from "../sightline.ts"
+import { SkyHost } from "../sky/host.ts"
 import { residentAround, vectorsAround } from "../testing.ts"
 import { siteAt } from "../tree-species.ts"
 import { inCrown } from "../trees.ts"
@@ -72,27 +76,64 @@ test("the player at the spawn, in the street, is not hidden", () => {
   assert.equal(hidden(at(spawn.x, spawn.y, 1.6)), false)
 })
 
-test("a person under a chestnut's crown is hidden by it", () => {
-  // The first living broadleaf near the spawn with a broad, low crown (12 m tall at most, 3.5 m across or more): from
-  // its trunk, 1.5 m up (a head under the crown), the home camera's line, 30° up, climbs through the crown.
+/**
+ * The first living broadleaf near the spawn with a broad, low crown (12 m tall at most, 3.5 m across or more) whose spot
+ * `fits`: from its trunk, 1.5 m up (a head under the crown), the home camera's line, 30° up, climbs through the crown.
+ */
+const chestnut = (fits: (x: number, y: number) => boolean = () => true) => {
   let tree: readonly [number, number, number, number] | undefined
   treesIn(spawn.x - 300, spawn.y - 300, spawn.x + 300, spawn.y + 300, (x, y, size, id) => {
     const { kind, snag } = siteAt(x, y, 3 * id)
     if (tree !== undefined || kind !== "broadleaf" || snag) return
-    if (heightOf(size) <= 12 && crownOf(size) >= 3.5) tree = [x, y, size, id]
+    if (heightOf(size) <= 12 && crownOf(size) >= 3.5 && fits(x, y)) tree = [x, y, size, id]
   })
-  assert.ok(tree !== undefined)
-  const [x, y, size] = tree
+  if (tree === undefined) throw new Error("no such chestnut near the spawn")
+  return tree
+}
+/** 08:00 in Rome on `day` `month` 2027. */
+const on = (month: number, day: number) =>
+  utcFromRome(daysFromCivil(2027, month, day) * DAY + 8 * 3600)
+
+test("a person under a chestnut's crown is hidden by it", () => {
+  const tree = chestnut(),
+    [x, y, size] = tree
   // Over its trunk, somewhere in its top half (it may lean 4°).
   assert.ok(
     Array.from({ length: 20 }, (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size)).some(
-      (h) => inCrown(...tree!, x, y, h),
+      (h) => inCrown(...tree, x, y, h),
     ),
   )
   assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
   assert.ok(hidden(at(x, y, 1.5)))
   // Out of leaf the crown's twigs hide nothing: the sight line takes the season the world wears.
-  assert.equal(sight(at(x, y, 1.5), HOME, () => "bare").hidden, false)
+  assert.equal(sight(at(x, y, 1.5), HOME, seasonOn(on(1, 15))).hidden, false)
+})
+
+test("the cut sees through the crowns the sky host's day has bare, from the first frame on: under a chestnut the player is hidden in July and in sight in January", () => {
+  // As main.ts wires them: DrawSky hands the sky host the game time before the cut follows the player, and the host
+  // draws after both.
+  const sky = new SkyHost(new Group(), { reduced: () => false }),
+    cut = new SeeThrough(
+      { yaw: 0, texelsPerMetre: 8 },
+      () => true,
+      () => sky.season,
+    )
+  // A chestnut whose crown alone hides a person 1.7 m tall under it: in July the sight line from their feet or their head
+  // meets something, in January neither does (`sight`, the season handed in).
+  const [july, january] = [seasonOn(on(7, 15)), seasonOn(on(1, 15))],
+    lines = (x: number, y: number) => [at(x, y, 0.4), at(x, y, 1.6)]
+  const [x, y] = chestnut(
+      (x, y) =>
+        lines(x, y).some((p) => sight(p, HOME, july).hidden) &&
+        lines(x, y).every((p) => !sight(p, HOME, january).hidden),
+    ),
+    feet = at(x, y, 0)
+  const frame = (t: number, now: number) => {
+    sky.sky(t, 1, initialWeather(t, 1), now, 0.04)
+    cut.follow(feet.x, feet.y, feet.z, 1.7, now)
+    return cut.open
+  }
+  assert.deepEqual([frame(on(7, 15), 1), frame(on(1, 15), 2), frame(on(7, 16), 3)], [1, 0, 1])
 })
 
 test("a point under the ground is hidden by the terrain", () => {

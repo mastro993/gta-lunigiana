@@ -3,18 +3,14 @@ import { test } from "node:test"
 
 import { BufferAttribute, type BufferGeometry, Vector3 } from "three"
 
-import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
+import { seasonal } from "../../sim/sky/leaves.ts"
 import { linear } from "../geometry.ts"
-import { crownsOn } from "../leaves.ts"
 import { PALETTE } from "../palette.ts"
 import { inHull, restoreTreeModels, SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
-import { KINDS, type TreeKind } from "../tree-species.ts"
+import { KINDS } from "../tree-species.ts"
 
-/** The kinds the woods' leaves (render/leaves) leave bare, or dead, at 500 m in mid-January: those with bare twins. */
-const DECIDUOUS: ReadonlyArray<TreeKind> = KINDS.filter(
-  (kind) =>
-    crownsOn(utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 8 * 3600))(kind, 500) !== "leafy",
-)
+/** The kinds the season leaves bare (the oak's dead leaves too go with its crown): those whose models hold a bare tree. */
+const DECIDUOUS = KINDS.filter(seasonal)
 
 const verticesOf = (geometry: BufferGeometry) => {
   const at = geometry.getAttribute("position"),
@@ -28,48 +24,54 @@ const verticesOf = (geometry: BufferGeometry) => {
   }))
 }
 
-test("tree models: each kind draws 3–4 variants, each deciduous one with its bare twin, the oak's with its dead-leaf twin too; the evergreens none", () => {
+test("tree models: each kind draws 3–4 variants, each deciduous one holding its bare tree's twigs (canopy, not leaf), the evergreens none", () => {
   for (const kind of KINDS) {
     const variants = VARIANTS[kind]
     assert.ok(variants.length >= 3 && variants.length <= 4, `${kind}: ${variants.length}`)
     for (const variant of variants) {
-      assert.equal(variant.bare !== undefined, DECIDUOUS.includes(kind), `${kind} bare twin`)
-      if (kind === "oak") assert.ok(variant.dead !== undefined, "an oak's dead leaves")
+      const twigs = verticesOf(variant.model).filter(
+        ({ canopy, leaf }) => canopy === 1 && leaf === 0,
+      )
+      assert.equal(
+        twigs.length > 0,
+        seasonal(kind),
+        `${kind} ${variant.age}: ${twigs.length} twig vertices`,
+      )
     }
     assert.deepEqual(new Set(variants.map(({ age }) => age)), new Set(["young", "grown", "old"]))
   }
 })
 
-test("tree models: a bare twin's branches and twigs lie inside its leafy crown, so the season can shrink the crown away round them", () => {
+test("tree models: a bare tree's branches and twigs lie inside its leafy crown, so the season can shrink the crown away round them", () => {
   for (const kind of DECIDUOUS)
     for (const variant of VARIANTS[kind]) {
-      for (const { at } of verticesOf(variant.bare!).filter(({ at }) => at.y > 0.35))
+      const bare = verticesOf(variant.model).filter(({ at, leaf }) => leaf === 0 && at.y > 0.35)
+      assert.ok(bare.length > 0, `${kind} ${variant.age}`)
+      for (const { at } of bare)
         assert.ok(inHull(variant.hull, at.x, at.y, at.z), `${kind} ${variant.age}: ${at.toArray()}`)
     }
 })
 
-test("tree models: a bare twin forks into 3–5 branches at its trunk's top, however many lobes its crown has", () => {
+test("tree models: a bare tree forks into 3–5 branches at its trunk's top, however many lobes its crown has", () => {
   const [wood] = linear(PALETTE.woodBrown)
-  const woodOf = (geometry: BufferGeometry) =>
-    new Map(
-      verticesOf(geometry)
-        .filter(({ red }) => Math.abs(red - wood) < 1e-6)
-        .map(({ at }) => [
-          at
-            .toArray()
-            .map((x) => x.toFixed(6))
-            .join(),
-          at,
-        ]),
-    )
-  // The trunk's top, 0.3 up the crown: each branch a three-sided rod leaving it, whose first ring is the wood nearest it.
+  // The trunk's top, 0.3 up the crown: each branch a three-sided rod leaving it, whose first ring is the wood nearest it (the
+  // trunk's own top ring, 0.8 of its girth across, lies wider).
   const top = new Vector3(0, 0.3, 0)
   for (const kind of DECIDUOUS)
     for (const variant of VARIANTS[kind]) {
-      const trunk = woodOf(variant.leafy)
-      const branches = [...woodOf(variant.bare!)]
-        .filter(([key]) => !trunk.has(key))
-        .map(([, at]) => at)
+      const branches = [
+        ...new Map(
+          verticesOf(variant.model)
+            .filter(({ red }) => Math.abs(red - wood) < 1e-6)
+            .map(({ at }) => [
+              at
+                .toArray()
+                .map((x) => x.toFixed(6))
+                .join(),
+              at,
+            ]),
+        ).values(),
+      ]
       const nearest = Math.min(...branches.map((at) => at.distanceTo(top)))
       const count =
         branches.filter((at) => Math.abs(at.distanceTo(top) - nearest) < 1e-5).length / 3
@@ -80,17 +82,12 @@ test("tree models: a bare twin forks into 3–5 branches at its trunk's top, how
 test("tree models: canopy weighs the leaves and the twigs, leaf the leafy crown alone, bend rises from the crown's base to its top", () => {
   const [bareCrown] = linear(PALETTE.bareCrown)
   for (const kind of KINDS)
-    for (const variant of VARIANTS[kind]) {
-      for (const v of verticesOf(variant.leafy)) {
-        assert.equal(v.canopy, v.leaf, `${kind}: in leaf the crown is the leaves`)
+    for (const variant of VARIANTS[kind])
+      for (const v of verticesOf(variant.model)) {
         assert.ok(Math.abs(v.bend - Math.min(1, Math.max(0, v.at.y))) < 1e-6)
+        if (v.leaf === 1) assert.equal(v.canopy, 1, `${kind}: a leaf is canopy`)
+        else assert.equal(v.canopy, Math.abs(v.red - bareCrown) < 1e-6 ? 1 : 0, `${kind}: twigs`)
       }
-      if (variant.bare === undefined) continue
-      for (const v of verticesOf(variant.bare)) {
-        assert.equal(v.leaf, 0, `${kind}: a bare crown has no leaves`)
-        assert.equal(v.canopy, Math.abs(v.red - bareCrown) < 1e-6 ? 1 : 0)
-      }
-    }
   for (const snag of Object.values(SNAGS))
     for (const v of verticesOf(snag))
       assert.deepEqual([v.canopy, v.leaf], [0, 0], "a snag has no crown")
@@ -99,7 +96,7 @@ test("tree models: canopy weighs the leaves and the twigs, leaf the leafy crown 
 test("tree models: each crown fills its unit crown space, base 0 to top 1, reaching 1 from the trunk's axis at most, its middle within 10% of that off the axis", () => {
   for (const kind of KINDS)
     for (const variant of VARIANTS[kind]) {
-      const crown = verticesOf(variant.leafy).filter(({ leaf }) => leaf === 1)
+      const crown = verticesOf(variant.model).filter(({ leaf }) => leaf === 1)
       const ys = crown.map(({ at }) => at.y),
         reach = Math.max(...crown.map(({ at }) => Math.hypot(at.x, at.z)))
       assert.ok(Math.abs(Math.min(...ys)) < 1e-6 && Math.abs(Math.max(...ys) - 1) < 1e-6, kind)
@@ -130,17 +127,13 @@ test("variantOf: the draw picks each age by its share and each variant of an age
   }
 })
 
-test("tree models: every read of a variant's look gives the one model its trees share", () => {
+test("tree models: every read of a variant's model gives the one model its trees share", () => {
   for (const variants of Object.values(VARIANTS))
-    for (const variant of variants) {
-      assert.equal(variant.leafy, variant.leafy)
-      assert.equal(variant.bare, variant.bare)
-      assert.equal(variant.dead, variant.dead)
-    }
+    for (const variant of variants) assert.equal(variant.model, variant.model)
 })
 
 test("tree models: once uploaded a model drops its arrays and keeps its bounding sphere, and a restored context gets the same arrays back", () => {
-  const models = [VARIANTS.broadleaf[1]!.leafy, VARIANTS.willow[2]!.bare!, SNAGS.conifer]
+  const models = [VARIANTS.broadleaf[1]!.model, VARIANTS.willow[2]!.model, SNAGS.conifer]
   const before = models.map((model) =>
     Object.entries(model.attributes).map(([name, { array }]) => [name, Array.from(array)]),
   )

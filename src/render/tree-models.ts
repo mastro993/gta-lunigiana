@@ -1,15 +1,16 @@
 /**
  * The tree models: each kind's variants, low-poly geometries built once and shared by every chunk
  * (`render/trees`): a young tree's slender crown on a thin trunk, a grown tree's blob or lobes, an
- * old tree's broad lobed crown on a thick, forked trunk. Each deciduous variant has its bare twin
- * (the trunk and forked branches, the twigs in the bare-crown colour, all held inside the leafy
- * crown) and the oak's its twin holding its dead leaves; the snags (dead standing trees) have no
- * crown. A crown is built in unit crown space: its base at y 0, its top at y 1, reaching 1 from the
- * trunk's axis at most. Its trunk runs from `DEPTH` under the crown's base, so one instance matrix
- * sizes the crown and stands it on a trunk of any length, the rest buried in the ground. Three
- * vertex weights, one job each: `canopy` (1 on the leaves and the twigs: what holds snow and, until
- * issue #150, sways), `leaf` (1 on the leaves alone: what the season will shrink away) and `bend` (0
- * up to the crown's base, rising to 1 at its top: what the wind will bend).
+ * old tree's broad lobed crown on a thick, forked trunk. Each deciduous variant holds its bare
+ * tree inside its leafy crown (the forked branches, the twigs in the bare-crown colour), so one
+ * model draws it all year: the tree shader shrinks the leaves away out of leaf
+ * (`render/sky/season`), and recolours them through the season. The snags (dead standing trees)
+ * have no crown. A crown is built in unit crown space: its base at y 0, its top at y 1, reaching 1
+ * from the trunk's axis at most. Its trunk runs from `DEPTH` under the crown's base, so one instance
+ * matrix sizes the crown and stands it on a trunk of any length, the rest buried in the ground.
+ * Three vertex weights, one job each: `canopy` (1 on the leaves and the twigs: what holds snow and
+ * sways), `leaf` (1 on the leaves alone: what the season shrinks away and colours) and `bend` (0 up
+ * to the crown's base, rising to 1 at its top: what the wind will bend).
  *
  * @module render/tree-models
  */
@@ -25,6 +26,7 @@ import {
   Vector3,
 } from "three"
 
+import { seasonal } from "../sim/sky/leaves.ts"
 import { merge, paint, Triangles } from "./geometry.ts"
 import { PALETTE } from "./palette.ts"
 import type { TreeKind } from "./tree-species.ts"
@@ -48,20 +50,10 @@ interface Grown {
 /** A face of a hull: the points p inside it have n · p ≤ d. */
 type Plane = readonly [nx: number, ny: number, nz: number, d: number]
 
-/** A look of a variant: in leaf, out of leaf (a deciduous kind's), holding dead leaves (the oak's). */
-type Look = "leafy" | "bare" | "dead"
-
-/**
- * A variant as drawn: its looks' models (each built when first read: a session draws one season's),
- * its crown's hull and proportions.
- */
+/** A variant as drawn: its model (built when first read), its crown's hull and proportions. */
 export interface Variant {
   readonly age: Age
-  readonly leafy: BufferGeometry
-  readonly bare: BufferGeometry | undefined
-  readonly dead: BufferGeometry | undefined
-  /** Which looks the variant has (`leafy` always), known without building them. */
-  readonly has: Readonly<Record<Look, boolean>>
+  readonly model: BufferGeometry
   /** The crown's convex pieces (its lobes or tiers) as planes, unit crown space. */
   readonly hull: ReadonlyArray<ReadonlyArray<Plane>>
   /** The crown's height over its reach, as grown: the proportions it keeps at the canopy's crown width. */
@@ -77,7 +69,7 @@ export const DEPTH = 2.5
 /** Where the trunk ends inside the crown, unit crown space. */
 const TRUNK_TOP = 0.3
 /**
- * The bare twin's branches, 3–5: one to each lobe of a crown of several, a third back to its
+ * The bare tree's branches, 3–5: one to each lobe of a crown of several, a third back to its
  * first lobe another way when it has two, and 3–5 round a lone lobe by the tree's age. Each runs
  * from the trunk's top to `reach` of the way to its lobe's surface,
  * each forking into two twigs reaching `twigs` of it, each ending in a tuft of twigs `tuft` of the
@@ -158,8 +150,8 @@ export const inHull = (
 ): boolean =>
   hull.some((planes) => planes.every(([nx, ny, nz, d]) => nx * x + ny * y + nz * z <= d + slack))
 
-/** Variant `grown`'s hull and proportions, and its looks' models, each merged when called. */
-const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean) => {
+/** Variant `grown`'s hull and proportions, and its model, merged when called: a deciduous kind's holds its bare tree inside its crown. */
+const grow = (grown: Grown, hex: number, deciduous: boolean) => {
   const pieces = [
     ...(grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) =>
       new IcosahedronGeometry(1, 0).scale(rx, ry, rz).translate(x, y, z),
@@ -182,9 +174,7 @@ const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean) => {
   const fit = new Matrix4()
     .makeScale(1 / reach, 1 / (high - low), 1 / reach)
     .multiply(new Matrix4().makeTranslation(0, -low, 0))
-  const crown = (colour: number) =>
-    pieces.map((piece) => weigh(paint(piece.clone().applyMatrix4(fit), colour), 1, 1))
-  const leafy = crown(hex)
+  const leafy = pieces.map((piece) => weigh(paint(piece.clone().applyMatrix4(fit), hex), 1, 1))
   const centres = (grown.lobes ?? []).map(([x, y, z, rx, ry, rz]) => ({
     at: new Vector3(x, y, z).applyMatrix4(fit),
     radii: new Vector3(rx / reach, ry / (high - low), rz / reach),
@@ -253,12 +243,8 @@ const grow = (grown: Grown, hex: number, deciduous: boolean, dead: boolean) => {
       tuft(new Vector3(at.x, at.y + 0.45 * radii.y, at.z), radii, BRANCH.top),
     ),
   ]
-  const looks: Record<Look, (() => BufferGeometry) | undefined> = {
-    leafy: () => merge([...trunk(), ...leafy]),
-    bare: deciduous ? () => merge([...trunk(), ...bare()]) : undefined,
-    dead: dead ? () => merge([...trunk(), ...crown(PALETTE.oakDead)]) : undefined,
-  }
-  return { hull: leafy.map(planesOf), aspect: (high - low) / reach, looks }
+  const model = () => merge([...trunk(), ...(deciduous ? bare() : []), ...leafy])
+  return { hull: leafy.map(planesOf), aspect: (high - low) / reach, model }
 }
 
 /**
@@ -409,13 +395,6 @@ const COLOUR = {
   willow: PALETTE.willow,
 } as const satisfies Record<keyof typeof GROWN, number>
 
-const DECIDUOUS: ReadonlySet<keyof typeof GROWN> = new Set([
-  "broadleaf",
-  "beech",
-  "poplar",
-  "willow",
-])
-
 /**
  * A snag's model, tree space (its base at y 0, its broken top at y 1, reaching its crown's radius
  * at 1): a broadleaf's trunk with three stubs, or a conifer's spike with short ones, in the
@@ -469,31 +448,21 @@ const onGpu = (make: () => BufferGeometry): BufferGeometry => {
 const built = {} as Record<keyof typeof GROWN, ReadonlyArray<Variant>>
 for (const kind of Object.keys(GROWN) as Array<keyof typeof GROWN>)
   built[kind] = GROWN[kind].map((grown: Grown): Variant => {
-    const how = [grown, COLOUR[kind], DECIDUOUS.has(kind), kind === "broadleaf"] as const
-    const { hull, aspect, looks } = grow(...how)
-    const has = { leafy: true, bare: looks.bare !== undefined, dead: looks.dead !== undefined }
-    const models: Partial<Record<Look, BufferGeometry>> = {}
-    // Each look grows the variant afresh, so the variant holds none of its pieces.
-    const model = (look: Look) =>
-      has[look] ? (models[look] ??= onGpu(() => grow(...how).looks[look]!())) : undefined
+    const how = [grown, COLOUR[kind], seasonal(kind)] as const
+    const { hull, aspect } = grow(...how)
+    let model: BufferGeometry | undefined
+    // The model grows the variant afresh, so the variant holds none of its pieces.
     return {
       age: grown.age,
       hull,
       aspect,
-      has,
-      get leafy() {
-        return model("leafy")!
-      },
-      get bare() {
-        return model("bare")
-      },
-      get dead() {
-        return model("dead")
+      get model() {
+        return (model ??= onGpu(() => grow(...how).model()))
       },
     }
   })
 
-/** Each kind's variants: the oak's are the broadleaf's (its own tint, `OAK` in render/trees, and the broadleaf's dead-leaf twins). */
+/** Each kind's variants: the oak's are the broadleaf's (its own colours in the tree shader, `render/sky/season`). */
 export const VARIANTS: Record<TreeKind, ReadonlyArray<Variant>> = { ...built, oak: built.broadleaf }
 
 /** The snags: a broadleaf's (for the broad-leaved kinds) and a conifer's (for the conifers and pines). */

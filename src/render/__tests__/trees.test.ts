@@ -3,22 +3,23 @@ import { test } from "node:test"
 
 import {
   type BufferGeometry,
-  Color,
-  type InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
   Quaternion,
+  ShaderLib,
   Vector3,
 } from "three"
 
 import { heightOf, MAP, TILE, treeSize } from "../../sim/map/index.ts"
 import { tilesOver, tileTrees } from "../../sim/map/tiles.ts"
+import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
+import { DRAW, type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { APRON } from "../chunks.ts"
 import { terrainY } from "../ground.ts"
-import type { Crowns } from "../leaves.ts"
-import { TRUNK_CODE } from "../sky/surface.ts"
-import { SNAGS, VARIANTS, variantOf } from "../tree-models.ts"
+import { SEASON_UNIFORMS, seasonCode, TREE_SEASON_PARS, TREE_SEASON_SHAPE } from "../sky/season.ts"
+import { TRUNK_CODE, TRUNK_GLSL } from "../sky/surface.ts"
+import { SNAGS, variantOf } from "../tree-models.ts"
 import { KINDS, siteAt, type TreeKind, type TreeSite } from "../tree-species.ts"
 import { bucketTileTrees, inCrown, treeMeshes } from "../trees.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
@@ -65,12 +66,21 @@ test("trees: each chunk's from the tiles it reads are the whole map's bucket for
   assert.ok(mirrored > 30, `${mirrored} apron chunks hold mirrored trees`)
 })
 
-const siteOf = (kind: TreeKind, wood = true): TreeSite => ({ kind, wood, snag: false })
+const siteOf = (kind: TreeKind, wood = true, phase = 0): TreeSite => ({
+  kind,
+  wood,
+  snag: false,
+  phase,
+})
 
 const modelOf = ({ kind, snag }: TreeSite, seed: number): BufferGeometry =>
   snag
     ? SNAGS[kind === "conifer" || kind === "pine" ? "conifer" : "broadleaf"]
-    : variantOf(kind, hash01(seed, 7)).leafy
+    : variantOf(kind, hash01(seed, 7)).model
+
+/** 08:00 in Rome on `day` `month` 2027. */
+const on = (month: number, day: number): Season =>
+  seasonOn(utcFromRome(daysFromCivil(2027, month, day) * DAY + 8 * 3600))
 
 test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirrored into the apron as the tree", () => {
   const material = new MeshBasicMaterial()
@@ -90,18 +100,18 @@ test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirro
       if (seed % 3 === 1) mirrors++
       sites.push(siteAt(own[3 * k]!, own[3 * k + 1]!, tree))
     }
-    const drawn = treeMeshes(trees, material),
+    const made = treeMeshes(trees, material),
       expected = treeMeshes(trees, material, undefined, sites)
-    const look = (meshes: typeof drawn) =>
+    const look = (meshes: typeof made) =>
       meshes.map((m) => [
-        m.geometry.uuid,
+        m.geometry,
         m.count,
         Array.from(m.instanceMatrix.array),
         Array.from(m.instanceColor!.array),
       ])
-    assert.deepEqual(look(drawn), look(expected))
+    assert.deepEqual(look(made), look(expected))
     assert.equal(
-      drawn.reduce((n, m) => n + m.count, 0),
+      made.reduce((n, m) => n + m.count, 0),
       trees.length / 4,
     )
   }
@@ -125,6 +135,7 @@ test("treeMeshes: a tree's variant and variations are drawn from its seed, which
       Float64Array.of(2 * MAP.bounds.minX - x, y, size, seed + 1),
       material,
     )
+    // A tree mesh draws its model itself.
     assert.equal(alone!.geometry, modelOf(site, seed))
     assert.equal(mirror!.geometry, modelOf(site, seed + 1))
     const first = beside.find((m) => m.geometry === alone!.geometry)!
@@ -137,64 +148,86 @@ test("treeMeshes: a tree's variant and variations are drawn from its seed, which
   assert.ok(apart > 250, `${apart} of 300 mirrors drawn apart from their trees`)
 })
 
-const BARE = new Set(KINDS.flatMap((kind) => VARIANTS[kind].map(({ bare }) => bare)))
-const DEAD = new Set(VARIANTS.oak.map(({ dead }) => dead))
-
-test("treeMeshes: out of leaf a broadleaf or a beech is drawn bare and half the oaks with their dead leaves, each by its height; the counts stay", () => {
-  const material = new MeshBasicMaterial()
-  // Three trees on flat ground at render y 0 (200 m a.s.l.) and 400 of each kind at 1000 m, in a row.
+test("treeMeshes: each tree carries its phase through the year in its instance colour: its site's phase height, a draw within DRAW days, and its kind's season code, half the oaks marcescent and most of the broadleaf chestnuts; a snag none", () => {
+  const kinds = ["broadleaf", "beech", "oak", "poplar", "willow", "conifer", "olive"] as const
   const trees: Array<number> = [],
     sites: Array<TreeSite> = []
-  const high: ReadonlyArray<TreeKind> = ["broadleaf", "beech", "oak"]
-  ;(["broadleaf", "beech", "conifer"] as const).forEach((kind, k) => {
-    trees.push(9 * k, 0, SIZE, 3 * k)
-    sites.push(siteOf(kind))
-  })
-  for (let n = 0; n < 1200; n++) {
-    trees.push(n, 50, SIZE, 3 * (n + 3))
-    sites.push(siteOf(high[n % 3]!))
-  }
-  const base = (_x: number, y: number) => (y === 0 ? 0 : 800)
-  // The season: in leaf below 900 m a.s.l. (render y 800 is 1000 m; read as a render y it would stay in leaf).
-  const crowns = (kind: TreeKind, z: number) =>
-    kind === "conifer" || z < 900 ? "leafy" : kind === "oak" ? "dead" : "bare"
-  const count = (meshes: ReadonlyArray<InstancedMesh>, of: Set<unknown>) =>
-    meshes.reduce((n, m) => (of.has(m.geometry) ? n + m.count : n), 0)
-  const leafy = treeMeshes(trees, material, base, sites),
-    seasonal = treeMeshes(trees, material, base, sites, crowns)
-  assert.equal(count(leafy, BARE) + count(leafy, DEAD), 0, "in leaf, no crown bare")
-  const dead = count(seasonal, DEAD)
-  assert.equal(count(seasonal, BARE) + dead, 1200)
-  assert.ok(dead > 160 && dead < 240, `${dead} of 400 oaks hold their dead leaves`)
-  for (const meshes of [leafy, seasonal])
-    assert.equal(
-      meshes.reduce((n, m) => n + m.count, 0),
-      trees.length / 4,
+  // Each tree's phase height is 100 m over its number, so its instance tells which it is.
+  for (let n = 0; n < 1400; n++) {
+    trees.push(n, 0, SIZE, 3 * n)
+    sites.push(
+      n < 1380
+        ? siteOf(kinds[n % kinds.length]!, true, 100 + n)
+        : { kind: "broadleaf", wood: true, snag: true, phase: 100 + n },
     )
+  }
+  const counts = { marcescent: 0, chestnut: 0 },
+    draws: Array<number> = []
+  for (const mesh of treeMeshes(trees, new MeshBasicMaterial(), () => 0, sites)) {
+    const values = mesh.instanceColor!
+    assert.equal(values.count, mesh.count)
+    for (let i = 0; i < mesh.count; i++) {
+      const n = values.getX(i) - 100,
+        draw = values.getY(i),
+        code = Math.floor(values.getZ(i)),
+        site = sites[n]!
+      assert.ok(Math.abs(draw) <= DRAW, `${n}: ${draw}`)
+      draws.push(draw)
+      if (site.snag) assert.equal(code, 0, "a snag has no season")
+      else if (site.kind === "oak") {
+        assert.ok([true, false].some((m) => code === seasonCode("oak", m, false)))
+        if (code === seasonCode("oak", true, false)) counts.marcescent++
+      } else if (site.kind === "broadleaf") {
+        assert.ok([true, false].some((c) => code === seasonCode("broadleaf", false, c)))
+        if (code === seasonCode("broadleaf", false, true)) counts.chestnut++
+      } else assert.equal(code, seasonCode(site.kind, false, false), site.kind)
+    }
+  }
+  assert.equal(draws.length, 1400)
+  assert.ok(Math.min(...draws) < -0.9 * DRAW && Math.max(...draws) > 0.9 * DRAW)
+  // 198 broadleaf and 197 oaks.
+  assert.ok(
+    counts.marcescent > 75 && counts.marcescent < 125,
+    `${counts.marcescent} oaks marcescent`,
+  )
+  assert.ok(
+    counts.chestnut > 115 && counts.chestnut < 160,
+    `${counts.chestnut} broadleaf chestnuts`,
+  )
 })
 
-test("treeMeshes: an oak in leaf is the broadleaf's crown scaled in linear light by the oak woods' ratio over the chestnut woods on rt_ofc.5k23", () => {
-  // An oak and a broadleaf with one seed draw the same tint of the same crown.
-  const [crowns] = treeMeshes([0, 0, SIZE, 7, 9, 0, SIZE, 7], new MeshBasicMaterial(), () => 0, [
-    siteOf("oak"),
-    siteOf("broadleaf"),
+test("treeMeshes: a tree's shadow drops its leaves out of leaf as its crown does, on the day's season fronts, and cuts its trunk where the crown's shader does", () => {
+  const [mesh] = treeMeshes([0, 0, SIZE, 0], new MeshBasicMaterial(), () => 0, [
+    siteOf("broadleaf", true, 400),
   ])
-  assert.equal(crowns!.count, 2)
-  const [oak, broadleaf] = [0, 1].map((i) => crowns!.getColorAt(i, new Color()))
-  const ratio = [oak!.r / broadleaf!.r, oak!.g / broadleaf!.g, oak!.b / broadleaf!.b]
-  ;[0.9, 0.95, 1.11].forEach((want, c) => assert.ok(Math.abs(ratio[c]! - want) < 1e-6, `${ratio}`))
+  const shadow = mesh!.customDepthMaterial!
+  const shader = {
+    vertexShader: ShaderLib.depth.vertexShader,
+    fragmentShader: ShaderLib.depth.fragmentShader,
+    uniforms: {} as Record<string, unknown>,
+  }
+  shadow.onBeforeCompile(shader as never, undefined as never)
+  const v = shader.vertexShader
+  assert.ok(v.indexOf("#include <common>") < v.indexOf(TREE_SEASON_PARS), "the season's lines")
+  const shape = v.indexOf(`${TRUNK_GLSL}\n${TREE_SEASON_SHAPE}`)
+  assert.ok(shape > v.indexOf("#include <begin_vertex>"), "the trunk cut, then the leaves shrunk")
+  // The very cells the sky host writes, so the shadow follows the day without a rebuild.
+  for (const [name, cell] of Object.entries(SEASON_UNIFORMS))
+    assert.equal(shader.uniforms[name], cell, name)
 })
 
-test("treeMeshes: the tints spread smoothly over the range shaded (0.75, 0.78, 0.72) to sunlit (1.35, 1.3, 1.1)", () => {
+test("treeMeshes: the tints' shares spread smoothly from the shaded crowns' to the sunlit ones', never reaching the next season code", () => {
   const trees = Array.from({ length: 400 }, (_, n) => [n, 0, SIZE, 3 * n]).flat()
-  const reds = treeMeshes(
+  // A conifer's season code is 0: its third value is its tint's share alone.
+  const shares = treeMeshes(
     trees,
     new MeshBasicMaterial(),
     () => 0,
     trees.filter((_, k) => k % 4 === 0).map(() => siteOf("conifer")),
-  ).flatMap((m) => Array.from({ length: m.count }, (_, i) => m.getColorAt(i, new Color()).r))
-  assert.ok(Math.min(...reds) >= 0.75 - 1e-6 && Math.max(...reds) <= 1.35 + 1e-6)
-  assert.ok(new Set(reds.map((r) => r.toFixed(4))).size > 300, "no three steps")
+  ).flatMap((m) => Array.from({ length: m.count }, (_, i) => m.instanceColor!.getZ(i)))
+  assert.ok(Math.min(...shares) >= 0 && Math.max(...shares) < 1)
+  assert.ok(Math.min(...shares) < 0.01 && Math.max(...shares) > 0.99, "the whole range")
+  assert.ok(new Set(shares.map((u) => u.toFixed(4))).size > 300, "no three steps")
 })
 
 test("treeMeshes: a tree stands its height, its crown the canopy's width at its variant's proportions within the crown's share of its height, its trunk ending 1 m under its base as the shader cuts it, leaning up to 4°", () => {
@@ -290,7 +323,7 @@ test("treeMeshes: a snag stands its height at most", () => {
           Float64Array.of(x, y, treeSize({ height, crown }), seed),
           new MeshBasicMaterial(),
           undefined,
-          [{ kind, wood: true, snag: true }],
+          [{ kind, wood: true, snag: true, phase: 0 }],
         )
         mesh!.getMatrixAt(0, matrix)
         const position = mesh!.geometry.getAttribute("position")
@@ -343,59 +376,6 @@ test("inCrown: holds every point of each tree's drawn crown, and no point of a s
   assert.deepEqual(seen, { crowns: 60, snags: 20 })
 })
 
-test("treeMeshes: a chunk of bare crowns builds no leafy model of a deciduous kind, and one of leafy crowns no bare one", () => {
-  const deciduous = (["broadleaf", "beech", "poplar", "willow", "oak"] as const).filter(
-    (kind) => VARIANTS[kind][0]!.has.bare,
-  )
-  assert.equal(deciduous.length, 5)
-  const variants = new Set(deciduous.flatMap((kind) => VARIANTS[kind]))
-  // Count each look's reads of every deciduous variant: a read builds the model.
-  const reads = { leafy: 0, bare: 0 }
-  const originals = new Map<object, Record<"leafy" | "bare", PropertyDescriptor>>()
-  for (const variant of variants) {
-    const descriptors = {
-      leafy: Object.getOwnPropertyDescriptor(variant, "leafy")!,
-      bare: Object.getOwnPropertyDescriptor(variant, "bare")!,
-    }
-    originals.set(variant, descriptors)
-    for (const look of ["leafy", "bare"] as const)
-      Object.defineProperty(variant, look, {
-        configurable: true,
-        get() {
-          reads[look]++
-          return (descriptors[look].get as () => unknown).call(variant)
-        },
-      })
-  }
-  try {
-    const trees = Array.from({ length: 200 }, (_, n) => [n, 0, SIZE, 3 * n]).flat()
-    const sites = Array.from({ length: 200 }, (_, n) =>
-      siteOf(deciduous[n % deciduous.length]!, n % 2 === 0),
-    )
-    const bare = treeMeshes(
-      trees,
-      new MeshBasicMaterial(),
-      () => 0,
-      sites,
-      () => "bare",
-    )
-    assert.equal(
-      bare.reduce((n, m) => n + m.count, 0),
-      200,
-    )
-    assert.ok(reads.bare > 0)
-    assert.equal(reads.leafy, 0, "no leafy model read")
-    reads.bare = 0
-    treeMeshes(trees, new MeshBasicMaterial(), () => 0, sites)
-    assert.ok(reads.leafy > 0)
-    assert.equal(reads.bare, 0, "no bare model read")
-  } finally {
-    for (const [variant, descriptors] of originals)
-      for (const look of ["leafy", "bare"] as const)
-        Object.defineProperty(variant, look, descriptors[look])
-  }
-})
-
 /** The first living tree of the tiles by Monzone that `siteAt` makes `kind`, and whether its dead leaves hold (an oak's, out of leaf). */
 const findTree = (kind: TreeKind, marcescent = true) => {
   for (const key of tilesOver(-1, -1, 1, 1)) {
@@ -414,33 +394,26 @@ const findTree = (kind: TreeKind, marcescent = true) => {
   throw new Error(`no ${kind}`)
 }
 
-/** Whether some point up the trunk of `tree`, over its crown's lower half, is inside its crown as drawn when the woods wear `crowns`. */
-const holdsPoint = (tree: readonly [number, number, number, number], crowns?: Crowns): boolean => {
+/** Whether some point up the trunk of `tree`, over its crown's lower half, is inside its crown as drawn in `season`. */
+const holdsPoint = (tree: readonly [number, number, number, number], season?: Season): boolean => {
   const [x, y, size, id] = tree
   return Array.from(
     { length: 20 },
     (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size),
-  ).some((h) => inCrown(x, y, size, id, x, y, h, crowns))
+  ).some((h) => inCrown(x, y, size, id, x, y, h, season))
 }
 
 test("inCrown: a deciduous tree holds its crown's points in leaf and none out of it; an oak's dead leaves still hold them, but only for the half that keeps them", () => {
+  const [july, january] = [on(7, 15), on(1, 15)]
   const broadleaf = findTree("broadleaf")
-  assert.ok(holdsPoint(broadleaf))
-  assert.ok(holdsPoint(broadleaf, () => "leafy"))
-  assert.ok(!holdsPoint(broadleaf, () => "bare"), "a bare broadleaf")
+  assert.ok(holdsPoint(broadleaf) && holdsPoint(broadleaf, july))
+  assert.ok(!holdsPoint(broadleaf, january), "a bare broadleaf")
   const beech = findTree("beech")
-  assert.ok(holdsPoint(beech) && !holdsPoint(beech, () => "bare"), "a bare beech")
+  assert.ok(holdsPoint(beech, july) && !holdsPoint(beech, january), "a bare beech")
   const kept = findTree("oak"),
     shed = findTree("oak", false)
-  assert.ok(
-    holdsPoint(kept, () => "dead"),
-    "an oak holding its dead leaves",
-  )
-  assert.ok(!holdsPoint(shed, () => "dead"), "an oak that shed them is bare")
-  // An evergreen has no bare twin to wear: it holds its crown whatever the season says.
-  const conifer = findTree("conifer")
-  assert.ok(
-    holdsPoint(conifer, () => "bare"),
-    "a conifer in a bare season",
-  )
+  assert.ok(holdsPoint(kept, january), "an oak holding its dead leaves")
+  assert.ok(!holdsPoint(shed, january), "an oak that shed them is bare")
+  // An evergreen keeps its crown whatever the day.
+  assert.ok(holdsPoint(findTree("conifer"), january), "a conifer in January")
 })

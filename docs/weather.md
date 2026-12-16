@@ -939,11 +939,13 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
 
 ## The woods' leaves
 
-The deciduous trees wear the season the game starts in (`crownsOn`, `src/render/leaves.ts`): in
-leaf, bare, or (an oak) holding last year's dead leaves. The renderer fixes them for the session at
-the start's date, so no chunk is built again as the days pass, and a clock moved in the dev menu
-keeps them; `pnpm playtest shots --date` starts the game on another day
-([map-parts.md](map-parts.md#adding-a-part)).
+The deciduous trees wear the game's day (`src/sim/sky/leaves.ts`): fresh green after leaf-out,
+summer green, the chestnut in flower in June, the autumn colours coming down the slopes, then bare,
+or (half the oaks) holding last year's dead leaves. Each frame the sky host writes the day's fronts
+into the tree shader's uniforms (`applySeason`, `src/render/sky/season.ts`), and each tree's shader
+works out its look from its own phase, so no chunk is built again as the days pass, and a clock
+moved in the dev menu turns the woods at once. `pnpm playtest shots --date` starts the game on
+another day ([map-parts.md](map-parts.md#adding-a-part)).
 
 - **Leaf-out** (half the leaves unfolded) comes the first day from the spring equinox (day 80 of the
   year, a floor that never binds at Lunigiana's latitude) when the daily-mean normal at the tree's
@@ -953,22 +955,51 @@ keeps them; `pnpm playtest shots --date` starts the game on another day
   weeks after the other oaks; half each); the riparian kinds green first, the poplar 5 days before
   the beech and the willow 15. At the shipped map's latitude the beech is in leaf from
   day 102 of the year (12 April) at sea level, 113 at 500 m, 123 at 1000 m and 135 at 1500 m: about
-  2.2 days later per 100 m.
+  2.2 days later per 100 m. For 21 days after (`FRESH`) its new leaves are lighter and yellower
+  (`FRESH_LEAF`), darkening to the summer's.
+- **Flowering.** The chestnut's full flowering (half its flowers open) comes 49 days after its
+  leaf-out (`FLOWERING`): day 157 (6 June) on the coast, 166 at 400 m, 178 at 1000 m. Its catkins
+  cream its crown (`blossom`) face by face, the first 9 days before full flowering and the last 9
+  after, each face 12 days (`BLOSSOM`). Of the broadleaf 70% is chestnut and flowers (`CHESTNUT` in
+  `src/render/trees.ts`, by each tree's seed); the rest, hop-hornbeam and alder, do not.
+- **Colouring** (half the leaves coloured) comes 23 days before the leaf fall (`COLOURING`), every
+  kind at every height: day 299 (26 October) at sea level, 293 at 500 m, 287 at 1000 m and 281 at
+  1500 m. A crown turns face by face over the 20 days round it, from 10 days before to 10 after
+  (`TURNING`), each face to its kind's
+  autumn colour: the chestnut's and hop-hornbeam's yellow-brown, the beech's copper, the oaks'
+  brown, the poplar's yellow, the willow's yellow-green (`autumnBroadleaf` … `autumnWillow`, design
+  values).
 - **Leaf fall** (half the leaves down) comes on day 285 + 2.3 × the September–November mean normal
   at the tree's height (`FALL`): every kind is bare from day 322 (18 November) at sea level, 316 at
   500 m, 310 at 1000 m and 304 at 1500 m, about 1.2 days earlier per 100 m.
-- **One height a day.** Leaf-out climbs the slopes and leaf fall comes down them, so on any day a
-  kind is in leaf below one height: `crownsOn` works it out once per kind from the normals, and a
-  tree's look is a comparison.
-- **The look.** A bare tree shows its trunk and forked branches, in the wood's brown, and its
-  twigs in their grey-brown (`bareCrown`), all inside the leafy crown's hull: each deciduous
-  variant's bare twin (`src/render/tree-models.ts`). Out of leaf half the oaks (`MARCESCENT`, by
-  each tree's seed: the downy oak holds its dead leaves through the winter, the Turkey oak mostly
-  sheds them) keep a crown in their tan (`oakDead`) and the rest go bare; a broadleaf wood's floor shows its leaf litter (`litter`), a
-  mixed wood's half of it. Snow clings to every crown's sides at half the share it settles on flat
-  ground (`CANOPY_SNOW`), on the leaves and a bare crown's twigs (the `canopy` weight, which also
-  sways), not on the trunk and branches, so a snowy wood is flecked white, conifers included. Conifers and pines
-  keep their needles, and olives their leaves.
+- **Fronts.** Leaf-out and flowering climb the slopes and the colouring and leaf fall come down
+  them, so on any day each is a front at one height, moving so many metres a day (`seasonOn`,
+  worked out once a day from the normals; a front not yet started stands far below the sea). A
+  tree met a front `(front's height − its height) ÷ the front's pace − its draw` days ago (`since`):
+  the shader's comparison and the sight lines' (`leavesOf`) are the same sum.
+- **Each tree its own day.** A tree meets every front up to 6 days early or late, by its seed's draw
+  (`DRAW`), so a wood greens and goes bare tree by tree rather than at a line; each tree's leaf-out
+  and leaf fall are crisp, on its day. It meets them at its phase height: its height, 150 m more
+  on a face turned full north and as much less on one turned south (`ASPECT`), so a north face
+  greens later and colours earlier (`TreeSite.phase`, `src/render/tree-species.ts`).
+- **The look.** Each deciduous variant's model holds its bare tree, its trunk and forked branches in
+  the wood's brown and its twigs in their grey-brown (`bareCrown`), inside its leafy crown
+  (`src/render/tree-models.ts`): out of leaf the shader shrinks the leaves away, its shadow's too.
+  Out of leaf half the oaks (`MARCESCENT`, by each tree's seed: the downy oak holds its dead leaves
+  through the winter, the Turkey oak mostly sheds them) keep a crown in their tan (`oakDead`) and the
+  rest go bare. A broadleaf wood's floor shows its leaf litter (`litter`), a mixed wood's half of it
+  and the rest their evergreen undergrowth, while the broadleaf at the cell's phase height is out of
+  leaf, with no draw; the cell's phase height takes its own 4 m cell's height and facing, a tree's
+  the 20 m square round it (the terrain's `litter` attribute, one float a vertex: `litterOf` in
+  `src/render/sky/season.ts`). Snow clings to every crown's sides at half the share it settles on
+  flat ground (`CANOPY_SNOW`), on the leaves and a bare tree's twigs (the `canopy` weight, which also sways), not
+  on the trunk and branches, so a snowy wood is flecked white, conifers included. Conifers and pines
+  keep their needles, and olives their leaves. A tree out of leaf hides nothing from the see-through
+  cut's sight line; an oak's dead leaves still do.
+- **The sound.** The wind and the rain sound in the crowns in leaf: round the ears, a wood's
+  evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
+  in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops
+  rustling ([audio.md](audio.md)).
 - **The fit.** The constants rest on MeteoSwiss's phenology network, 1991–2020 (CC BY 4.0), each
   number checked again from its station files: 138 stations' beech leaf-out (101.8 days + 2.22 a 100
   m), the chestnut 6 days behind it (the median of 1,081 station-years, 1991–2025), the daily-mean
@@ -980,6 +1011,15 @@ keeps them; `pnpm playtest shots --date` starts the game on another day
   Pyrenees' (Dantec et al. 2014) and the Western Carpathians' (2.21 in spring, Škvareninová et al.
   2024) bound the gradients; a downy-oak and hop-hornbeam wood on the Slovenian karst (Gričar et al.
   2020) and Kulfan et al. (2018: the Turkey oak about two weeks after the other oaks) the oaks' lag.
+  The colouring and the flowering rest on the same network's station files (1991–2020, stations with
+  10 years or more): colouring 23.2 days before the leaf fall for Ticino's beech (205 station-years;
+  21.9 over all 3,161 Swiss ones, the chestnut's 17.2–20.6), with no height trend, and the game's
+  colouring within each fit's spread of its stations at every height they stand at: the beech's
+  290.8 − 1.09 days a 100 m (133 stations, 9.1 days, 200–1440 m) and the chestnut's 290.7 − 0.04
+  (41 stations, 7.4 days, 200–1000 m); the chestnut's full flowering 49 days after its leaf-out
+  (Ticino's median, 198 station-years), within 10.5 days of its fit, 160.2 + 2.07 days a 100 m (41
+  stations, 200–1000 m; `src/sim/sky/__tests__/leaves.test.ts`). The fresh green, the blossom's and
+  the autumn's colours, the turning's and the blossom's days by face and the draw are design values.
   No open Italian series pairs these dates with height.
 
 ## How it sounds
@@ -1017,7 +1057,7 @@ Where each part of the weather is set:
 | `src/sim/sky/readout.ts` | the readout's thresholds |
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, sway), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
-| `src/render/leaves.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`; `MARCESCENT`; the bare twins; `bareCrown`, `oakDead`, `litter` |
+| `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 
 ## Tests
@@ -1075,9 +1115,18 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   the shader's snow against `groundAt` on faces of every slope and aspect, the melt band's line
   against `celsiusAt`, the buffers at 30 mm/h), `src/sim/map/__tests__/ground-model.test.ts` and
   `src/render/__tests__/terrain.test.ts` (`facingAt` the terrain mesh's own faces, level on roads;
-  the litter out of leaf), `leaves.test.ts` and `trees.test.ts` (the woods' leaves), the audio's
+  the litter out of leaf at each cell's phase height), `src/sim/sky/__tests__/leaves.test.ts` (each
+  front's days by height against MeteoSwiss's fits, the draw, the share of a wood in leaf, the
+  turn of the year and the leap year), `src/render/sky/__tests__/season.test.ts` (the tree and floor
+  shaders' season against a mirror of their GLSL: in leaf as the sight lines have it every day at
+  every height, the fresh green, the autumn colours face by face, the blossom, the oak's dead
+  leaves, the tint, the floor), `trees.test.ts` (each tree's phase, its shadow dropping its leaves
+  with it, the crowns a sight line meets by the season), `sightline.test.ts` (the cut through a
+  chestnut in July and in January from the sky host's day), `world.test.ts` (the clock moved across
+  the seasons, no chunk built again), the audio's
   `director/__tests__/weather.test.ts` (the wind's height law above the sea, whatever the map's
-  floor, the usual wind against the weather's own), and the HUD's `clock.test.ts`, `sky.test.ts`
+  floor, the usual wind against the weather's own; a bare wood's wind and rain only in its
+  evergreens), and the HUD's `clock.test.ts`, `sky.test.ts`
   (Auto heads for and settles on the day's plan), `debug-sky.test.ts` (the odds and seed text, the
   odds readout equal to `oddsAt`, the regime's countdown) and `title.test.ts`.
 
@@ -1126,13 +1175,19 @@ What the model leaves out, or matches only roughly:
 - **One aspect all winter**: MODIS measures −850 m a unit of north in December and January and
   about 0 in March, the game −440 all year, and a fresh snowfall lies 440 m lower on north faces at
   once. A road takes the level line across a slope that holds snow lower or higher.
-- **The woods' leaves** are fixed at the start's date for the session (a clock moved in the dev menu
-  keeps them), the broadleaf greens on the chestnut's date though its hop-hornbeam greens with the
-  beech, the beech may green up to 6 days late at its own heights (the model's spring there runs
-  about 1 °C warmer than the Swiss stations'), years vary by about 7 days in spring and 9 in autumn,
-  the autumn's colours are not drawn (a crown is green until it is bare), and the bare and dead
-  crowns' colours are design values. The sounds keep the summer's leaves: the wind's rustle and the
-  rain on leaves follow the forest's share alone, stilled only by snow, so a bare wood rustles.
+- **The woods' leaves**: the broadleaf greens on the chestnut's date though its hop-hornbeam greens
+  with the beech, the beech may green up to 6 days late at its own heights (the model's spring there
+  runs about 1 °C warmer than the Swiss stations'), and every year is the normals' (years vary by
+  about 7 days in spring and 9 in autumn). Each tree's leaves come and go on one day, the whole crown
+  at once; the colouring and the blossom go face by face. The fresh, autumn, blossom, bare and dead
+  crowns' colours are design values. The colouring hangs 23 days off the leaf fall, so it comes
+  about 7 days after the beech's fit at every height (inside its stations' 9.1-day spread) and with
+  the chestnut's on average. The wood floor's litter follows the wood's middle tree (no draw), a cell
+  at a time, at its own cell's facing: on a broken slope most cells within a day and a half of the trees
+  over it. The sound reads the broadleaf's day at the ears' height, not each kind's (a beech wood's
+  rustle goes and comes with the chestnut's), and counts as evergreen only the conifers of the
+  conifer and mixed woods: a broadleaf wood's few conifers and pines (3–10%) and its oaks' dead
+  leaves fall quiet with it.
 - **Crowns take the level snow line**, as roads do, while the ground under them follows its aspect:
   on a south face up to 220 m under its line a wood's crowns can be white over a bare floor, and on
   a north face the floor white under bare crowns. Each tree would need its ground's facing as an

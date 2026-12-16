@@ -54,7 +54,6 @@ import {
   Trains,
   Vehicles,
 } from "./render/index.ts"
-import { crownsOn } from "./render/leaves.ts"
 import { PixelView, WIDEST_ZOOM, zoomFor } from "./render/pipeline.ts"
 import { SeeThrough } from "./render/sightline.ts"
 import { SkyHost } from "./render/sky/host.ts"
@@ -120,13 +119,12 @@ const skyHost = new SkyHost(scene, { reduced: () => reduceMotion.matches })
 // boot.ts imported this module while the start's tiles downloaded: the rest reads them, and the plan of their chunks.
 await handedOver
 await step(document, "Planting trees", 0.86)
-// A new game starts today (the browser's local date) at 08:00 in Rome; the woods wear that day's leaves all session.
+// A new game starts today (the browser's local date) at 08:00 in Rome.
 const today = new Date()
 const start = utcFromRome(
   daysFromCivil(today.getFullYear(), today.getMonth() + 1, today.getDate()) * DAY + 8 * 3600,
 )
-const crowns = crownsOn(start)
-const world = new World(scene, crowns)
+const world = new World(scene)
 // The tiles boot.ts handed over cover the start; from here on the stream brings them in round the player and the view.
 for (const key of residentTiles()) {
   world.tileProvided(key)
@@ -187,7 +185,11 @@ const effects = makeEffects(scene)
 // The blob shadows under the actors, drawn while the graphics settings' Shadows is Off.
 const blobs = new Blobs(scene, { people, animals, vehicles })
 // The circle that opens round the player while the world hides them, sized in texels of the view.
-const cut = new SeeThrough(view, () => reduceMotion.matches, crowns)
+const cut = new SeeThrough(
+  view,
+  () => reduceMotion.matches,
+  () => skyHost.season,
+)
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(
   window,
