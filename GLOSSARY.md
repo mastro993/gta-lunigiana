@@ -171,7 +171,7 @@ A tree's height over the ground and its crown's radius, which the canopy gives, 
 _Avoid_: Scale (the random 0.8–1.3 it replaced)
 
 **Tree site**:
-What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, and whether it is a snag.
+What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, and its phase height.
 _Avoid_: Tree kind (one part of it)
 
 **Riparian kind**:
@@ -194,12 +194,12 @@ _Avoid_: Bare twin (the separate out-of-leaf model it replaced), bare crown (the
 A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branch stubs, no crown, no season, hiding nothing from the sight lines.
 _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 
-**Front**:
-A season's front on a day: the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or the chestnut's flowering has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
-_Avoid_: Season line, phenology date (a station's, which the fronts are fitted to)
+**Season front**:
+A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's leaf-out, the leaves' colouring, their fall or the chestnut's flowering has reached, and how far it moves a day, up the slopes in spring and down them in autumn (`seasonOn` in `src/sim/sky/leaves.ts`). A tree meets it when it passes the tree's phase height, up to `DRAW` days early or late by its seed.
+_Avoid_: Front alone (a building's), season line, phenology date (a station's, which the fronts are fitted to)
 
 **Phase height**:
-The height at which a tree or a terrain cell meets the season's fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in its `leafPhase`, a cell in its litter colour's fourth value.
+The height at which a tree or a terrain cell meets the season fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in its instance colour's first value (`treeValues`), a cell in its `litter` (`litterOf`).
 _Avoid_: Aspect height, effective elevation
 
 **At grade**:

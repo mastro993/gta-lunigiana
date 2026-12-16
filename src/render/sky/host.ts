@@ -116,7 +116,7 @@ export class SkyHost {
   frame: SkyFrame | undefined
   /** What was drawn last (dev handle). */
   look: SkyLook | undefined
-  /** The season the trees wore last frame (the see-through cut lets the sight line through their bare crowns). */
+  /** This frame's season, from DrawSky on (the see-through cut lets the sight line through the crowns out of leaf). */
   season: Season | undefined
   private read: SkyRead | undefined
   private readonly strikes: Array<LightningValue> = []
@@ -159,6 +159,7 @@ export class SkyHost {
   /** DrawSky: the game time `seconds` (fractional), the clock's `rate`, the `weather`, sim time `now` (s) and the rivers' `flow` (m³/s per km²) this frame; the cars' list starts empty. */
   sky(seconds: number, rate: number, weather: WeatherValue, now: number, flow: number): void {
     this.read = { seconds, rate, weather, now, flow }
+    this.season = seasonOn(seconds)
     this.cars.length = 0
   }
 
@@ -312,8 +313,7 @@ export class SkyHost {
       z: focus.z,
     })
 
-    this.season = seasonOn(seconds)
-    applySeason(this.season)
+    applySeason(this.season!)
     applySurface({
       snowLine: weather.snowLine,
       wet: weather.wet,

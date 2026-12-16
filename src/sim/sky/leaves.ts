@@ -126,20 +126,21 @@ const frontOf = (line: (d: number) => number, d: number, up: boolean): Front => 
   return { z, rate: up ? Math.max(STILL, pace) : Math.min(-STILL, pace) }
 }
 
-let year: { readonly key: string; readonly lines: ReturnType<typeof linesOf> } | undefined,
-  day: { readonly key: string; readonly season: Season } | undefined
+let year:
+    | { readonly civil: number; readonly lat: number; readonly lines: ReturnType<typeof linesOf> }
+    | undefined,
+  day: { readonly today: number; readonly lat: number; readonly season: Season } | undefined
 /**
  * The season on the Rome day UTC second `t` falls on, at latitude `lat`: each deciduous kind's
  * leaf-out, the colouring and the leaf fall, and the chestnut's flowering. Worked out once a day,
  * from the lines worked out once a year.
  */
 export const seasonOn = (t: number, lat: number = place().lat): Season => {
-  const today = romeDay(t).day,
-    key = `${today} ${lat}`
-  if (day?.key === key) return day.season
+  const today = romeDay(t).day
+  if (day?.today === today && day.lat === lat) return day.season
   const civil = civilFromDays(today).year,
     d = today - daysFromCivil(civil, 1, 1) + 1
-  if (year?.key !== `${civil} ${lat}`) year = { key: `${civil} ${lat}`, lines: linesOf(civil, lat) }
+  if (year?.civil !== civil || year.lat !== lat) year = { civil, lat, lines: linesOf(civil, lat) }
   const { lines } = year
   const out = {} as Record<Seasonal, Front>
   for (const kind of SEASONAL) out[kind] = frontOf(lines.out(LAG[kind]), d, true)
@@ -149,7 +150,7 @@ export const seasonOn = (t: number, lat: number = place().lat): Season => {
     fall: frontOf(lines.fall, d, false),
     flowering: frontOf(lines.out(LAG.broadleaf + FLOWERING), d, true),
   }
-  day = { key, season }
+  day = { today, lat, season }
   return season
 }
 

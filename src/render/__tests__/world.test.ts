@@ -153,11 +153,8 @@ test("world streaming: small moves keep chunks (hysteresis), leaving frees their
     if (m instanceof InstancedMesh) m.addEventListener("dispose", () => freed.add(m))
     else m.geometry.addEventListener("dispose", () => freed.add(m))
   }
-  // A tree mesh's geometry frees its trees' phases alone: the model's buffers stay for the other chunks.
   for (const t of trees)
-    t.geometry.addEventListener("dispose", ({ target }) =>
-      assert.deepEqual(Object.keys(target.attributes), ["leafPhase"], "shared tree shape kept"),
-    )
+    t.geometry.addEventListener("dispose", () => assert.fail("shared tree shape disposed"))
 
   world.update(ground(x + 2000, y + 1500), 0, REACH, Infinity)
   for (const key of before.keys()) assert.ok(!world.loaded.has(key), `chunk ${key} dropped`)

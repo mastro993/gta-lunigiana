@@ -10,12 +10,14 @@ import { residentAround } from "../testing.ts"
 const { minX, minY, maxX, maxY } = MAP.bounds
 residentAround([{ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }], Math.max(maxX - minX, maxY - minY))
 
-test("ambience shares stay within 1 all over the map", () => {
+test("ambience shares stay within 1 all over the map, the evergreens within the woods", () => {
   for (let x = minX; x <= maxX; x += 97)
     for (let y = minY; y <= maxY; y += 89) {
-      const { forest, open, built } = ambienceAt(x, y)
+      const { forest, needles, open, built } = ambienceAt(x, y)
       assert.ok(
-        Math.min(forest, open, built) >= 0 && forest + open + built <= 1 + 1e-6,
+        Math.min(forest, needles, open, built) >= 0 &&
+          forest + open + built <= 1 + 1e-6 &&
+          needles <= forest + 1e-6,
         `${x}, ${y}`,
       )
     }

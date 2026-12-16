@@ -7,8 +7,8 @@ import { MAP } from "../../sim/map/index.ts"
 import { ASPECT } from "../../sim/sky/leaves.ts"
 import { FLAT_GROUND } from "../../sim/sky/local.ts"
 import { chunkOf, chunkRect } from "../chunks.ts"
-import { linear } from "../geometry.ts"
 import { PALETTE } from "../palette.ts"
+import { litterOf } from "../sky/season.ts"
 import { cellSlope, COVER_LOOK, shade, terrainChunk } from "../terrain.ts"
 import { residentAround } from "../testing.ts"
 import { faceColours } from "./face-colours.ts"
@@ -80,7 +80,7 @@ test("each face of the terrain mesh faces as the sim's facingAt says over it, so
   assert.ok(worst < 1e-6, `a face normal ${worst} off the sim's (float32)`)
 })
 
-test("out of leaf a broadleaf wood's floor shows its leaf litter: only the woods change colour, only to the litter or their dark shade, each cell at its phase height", () => {
+test("out of leaf a broadleaf wood's floor shows its leaf litter: only the woods change colour, only to the litter or their undergrowth, each cell at its phase height", () => {
   // The chunk nearest Monzone station along a line east of it most of whose cells stand in a broadleaf wood: found by its
   // cells, not by its middle nor the wood's edge, as the chunks' squares count from the map's west edge, which moves as
   // parts join (their cells' colours count from the anchor), so a chunk's middle can fall on a sliver of wood.
@@ -100,23 +100,28 @@ test("out of leaf a broadleaf wood's floor shows its leaf litter: only the woods
   let x = STATION.x
   while (!wooded(x)) x = chunkRect(chunkOf(x, STATION.y)).maxX
   const chunk = terrainChunk(chunkOf(x, STATION.y)),
-    leafy = chunk.getAttribute("color"),
-    bare = chunk.getAttribute("litter")
-  const allowed = new Set(
-    [PALETTE.litter, PALETTE.forestDark].map((hex) => linear(hex).map(Math.fround).join()),
-  )
-  let changed = 0
-  for (let v = 0; v < leafy.count; v += 3) {
+    at = chunk.getAttribute("position"),
+    floor = chunk.getAttribute("litter")
+  const shift = litterOf("undergrowth", 0),
+    turns = { litter: 0, undergrowth: 0 }
+  for (let v = 0; v < floor.count; v += 3) {
+    const value = floor.getX(v)
+    // A face's middle, back from three space (x, height, −y).
+    const cover = coverAt(
+      (at.getX(v) + at.getX(v + 1) + at.getX(v + 2)) / 3,
+      -(at.getZ(v) + at.getZ(v + 1) + at.getZ(v + 2)) / 3,
+    )
+    if (value === litterOf("stays", 0)) continue
+    assert.ok(cover === "forest" || cover === "mixed", `a face of ${cover} out of leaf`)
+    const undergrowth = value > shift / 2,
+      phase = undergrowth ? value - shift : value
     // The floor's season is judged at its phase height above the sea, not at its render y (200 m lower).
-    assert.ok(Math.abs(bare.getW(v) - terrainZ(x, STATION.y)) < 100 + ASPECT, `${bare.getW(v)} m`)
-    const before = [leafy.getX(v), leafy.getY(v), leafy.getZ(v)].join(),
-      after = [bare.getX(v), bare.getY(v), bare.getZ(v)].join()
-    if (before === after) continue
-    assert.ok(allowed.has(after), `a face out of leaf in ${after}`)
-    changed++
+    assert.ok(Math.abs(phase - terrainZ(x, STATION.y)) < 100 + ASPECT, `${phase} m`)
+    turns[undergrowth ? "undergrowth" : "litter"]++
   }
-  assert.ok(changed > 500, `${changed} faces of woods`)
-  // A cell's phase height is a tree's there: its height, ASPECT more facing full north, as much less facing south.
+  assert.ok(turns.litter > 500 && turns.undergrowth > 100, JSON.stringify(turns))
+  // A cell's phase height is worked out as a tree's, from its own cell's slope: its height, ASPECT more facing full
+  // north, as much less facing south.
   const flat = cellSlope(0, 0, 0, 0)
   assert.equal(flat.phase, flat.z)
   assert.ok(

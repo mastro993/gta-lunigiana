@@ -1,8 +1,17 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { DAY, daysFromCivil, utcFromRome } from "../calendar.ts"
-import { DRAW, type Front, leafShare, leavesOf, type Season, seasonOn, since } from "../leaves.ts"
+import { civilFromDays, DAY, daysFromCivil, utcFromRome } from "../calendar.ts"
+import {
+  DRAW,
+  type Front,
+  leafShare,
+  leavesOf,
+  type Season,
+  SEASONAL,
+  seasonOn,
+  since,
+} from "../leaves.ts"
 
 /** 08:00 in Rome on day `n` of 2027 (1 January is 1), as a new game starts. */
 const on = (n: number) => utcFromRome((daysFromCivil(2027, 1, 1) + n - 1) * DAY + 8 * 3600)
@@ -15,16 +24,20 @@ const metOn = (front: (season: Season) => Front, z: number, draw = 0): number =>
   YEAR.find((n) => since(front(seasonOn(on(n))), z, draw) >= 0)!
 
 test("the woods' leaves: beech greens up the slopes about 2 days per 100 m from mid-April and drops its leaves down them from the end of October, as MeteoSwiss's network has it", () => {
-  // Leaf-out and leaf fall, day of the year, at the map's latitude: the fits' dates at 0, 500, 1000 and 1500 m.
+  // Leaf-out and leaf fall, day of the year, at the map's latitude: the dates weather.md gives at 0, 500, 1000 and 1500 m,
+  // the leaf-out within 2 days of MeteoSwiss's fit over 138 stations (101.8 days + 2.22 a 100 m).
   for (const [z, out, fall] of [
-    [0, 102, 321],
-    [500, 113, 315],
-    [1000, 123, 309],
-    [1500, 134, 303],
+    [0, 102, 322],
+    [500, 113, 316],
+    [1000, 123, 310],
+    [1500, 135, 304],
   ] as const) {
     const days = leafyDays("beech", z)
-    assert.ok(Math.abs(days[0]! - out) <= 2, `beech at ${z} m in leaf from day ${days[0]}`)
-    assert.ok(Math.abs(days.at(-1)! + 1 - fall) <= 2, `bare from day ${days.at(-1)! + 1}`)
+    assert.deepEqual([days[0], days.at(-1)! + 1], [out, fall], `beech at ${z} m: in leaf, bare`)
+    assert.ok(
+      Math.abs(days[0]! - (101.8 + (2.22 * z) / 100)) <= 2,
+      `day ${days[0]} against the fit`,
+    )
     // One stretch in leaf a year.
     assert.equal(days.length, days.at(-1)! - days[0]! + 1)
   }
@@ -76,9 +89,19 @@ test("the woods' leaves: the colouring comes down the slopes on each kind's Mete
         `${kind} at ${z} m coloured on day ${day}, fit ${fit}`,
       )
     }
-  // The leaves fall 23 days after they colour, at every height.
-  for (const z of [0, 700, 1400])
-    assert.equal(metOn((s) => s.fall, z) - metOn((s) => s.colour, z), 23)
+  // Coloured 23 days before the leaf fall at every height: 26 October (day 299) at sea level, 293 at 500 m, 287 at 1000 m and
+  // 281 at 1500 m.
+  for (const [z, day] of [
+    [0, 299],
+    [500, 293],
+    [1000, 287],
+    [1500, 281],
+  ] as const)
+    assert.equal(
+      metOn((s) => s.colour, z),
+      day,
+      `coloured at ${z} m`,
+    )
 })
 
 test("the woods' leaves: the chestnut flowers up the slopes on MeteoSwiss's fit, within the spread of its stations about it", () => {
@@ -89,8 +112,17 @@ test("the woods' leaves: the chestnut flowers up the slopes on MeteoSwiss's fit,
       fit = 160.2 + (2.07 * z) / 100
     assert.ok(Math.abs(day - fit) <= 10.5, `chestnut at ${z} m flowering on day ${day}, fit ${fit}`)
   }
-  // 49 days after the broadleaf's leaf-out.
-  assert.equal(metOn((s) => s.flowering, 400) - metOn((s) => s.out.broadleaf, 400), 49)
+  // 49 days after the broadleaf's leaf-out: 6 June (day 157) on the coast, 166 at 400 m, 178 at 1000 m.
+  for (const [z, day] of [
+    [0, 157],
+    [400, 166],
+    [1000, 178],
+  ] as const)
+    assert.equal(
+      metOn((s) => s.flowering, z),
+      day,
+      `flowering at ${z} m`,
+    )
 })
 
 test("the woods' leaves: a tree drawn late meets each front about as many days late, and the share of a wood in leaf goes from none to all", () => {
@@ -111,6 +143,45 @@ test("the woods' leaves: a tree drawn late meets each front about as many days l
   const out = metOn((s) => s.out.broadleaf, 500)
   const half = leafShare(seasonOn(on(out)), "broadleaf", 500)
   assert.ok(half > 0.2 && half < 0.8, `${half} in leaf on the day half the leaves are out`)
+})
+
+test("the woods' leaves: over the turn of each year, the leap year 2028 between, every season front stays a number and every crown bare; each year greens on its own dates, 12 April on the coast", () => {
+  // Every day from 20 December 2027 to 30 April 2029, in order, as a game left running: its season worked out from the
+  // year's own lines, each year from day 1, 2028 through day 366.
+  const greens: Array<string> = []
+  for (let today = daysFromCivil(2027, 12, 20); today <= daysFromCivil(2029, 4, 30); today++) {
+    const season = seasonOn(utcFromRome(today * DAY + 8 * 3600)),
+      { year, month, day } = civilFromDays(today),
+      date = `${year}-${month}-${day}`
+    for (const front of [
+      ...Object.values(season.out),
+      season.colour,
+      season.fall,
+      season.flowering,
+    ])
+      assert.ok(Number.isFinite(front.z) && Number.isFinite(front.rate) && front.rate !== 0, date)
+    if ((month === 12 && day >= 20) || (month === 1 && day <= 10))
+      for (const kind of SEASONAL)
+        for (const z of [0, 700, 1400, 2054])
+          for (const draw of [-DRAW, 0, DRAW]) {
+            assert.equal(
+              leavesOf(season, kind, z, draw, false),
+              "bare",
+              `${kind} at ${z} m on ${date}`,
+            )
+            assert.equal(
+              leavesOf(season, kind, z, draw, true),
+              "dead",
+              `${kind} at ${z} m on ${date}`,
+            )
+          }
+    if (
+      leavesOf(season, "beech", 0, 0, false) === "leafy" &&
+      !greens.some((d) => d.startsWith(`${year}-`))
+    )
+      greens.push(date)
+  }
+  assert.deepEqual(greens, ["2028-4-12", "2029-4-12"])
 })
 
 test("the woods' leaves: a day's season is worked out once", () => {

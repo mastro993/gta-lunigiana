@@ -49,7 +49,7 @@ import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
-import { bucketTileTrees, chunkTrees, disposeTrees, treeMeshes } from "./trees.ts"
+import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
 const staticMesh = (
@@ -235,7 +235,8 @@ export class World {
   private drop(key: number): void {
     for (const mesh of this.loaded.get(key) ?? []) {
       mesh.removeFromParent()
-      if (mesh instanceof InstancedMesh) disposeTrees(mesh)
+      // Tree models are shared by every chunk: an InstancedMesh frees only its instance buffers.
+      if (mesh instanceof InstancedMesh) mesh.dispose()
       else mesh.geometry.dispose()
     }
     this.loaded.delete(key)

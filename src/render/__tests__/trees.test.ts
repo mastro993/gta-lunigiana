@@ -3,11 +3,11 @@ import { test } from "node:test"
 
 import {
   type BufferGeometry,
-  Color,
   type InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
   Quaternion,
+  ShaderLib,
   Vector3,
 } from "three"
 
@@ -18,11 +18,11 @@ import { DRAW, type Season, seasonOn } from "../../sim/sky/leaves.ts"
 import { hash01 } from "../../tools/geometry.ts"
 import { APRON } from "../chunks.ts"
 import { terrainY } from "../ground.ts"
-import { seasonCode } from "../sky/season.ts"
-import { TRUNK_CODE } from "../sky/surface.ts"
+import { SEASON_UNIFORMS, seasonCode, TREE_SEASON_PARS, TREE_SEASON_SHAPE } from "../sky/season.ts"
+import { TRUNK_CODE, TRUNK_GLSL } from "../sky/surface.ts"
 import { SNAGS, variantOf } from "../tree-models.ts"
 import { KINDS, siteAt, type TreeKind, type TreeSite } from "../tree-species.ts"
-import { bucketTileTrees, disposeTrees, inCrown, treeMeshes } from "../trees.ts"
+import { bucketTileTrees, inCrown, treeMeshes } from "../trees.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
 /**
@@ -112,7 +112,6 @@ test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirro
         m.count,
         Array.from(m.instanceMatrix.array),
         Array.from(m.instanceColor!.array),
-        Array.from(m.geometry.getAttribute("leafPhase").array),
       ])
     assert.deepEqual(look(made), look(expected))
     assert.equal(
@@ -152,7 +151,7 @@ test("treeMeshes: a tree's variant and variations are drawn from its seed, which
   assert.ok(apart > 250, `${apart} of 300 mirrors drawn apart from their trees`)
 })
 
-test("treeMeshes: each tree carries its phase through the year: its site's phase height, a draw within DRAW days, and its kind's season code, half the oaks marcescent and most of the broadleaf chestnuts; a snag none", () => {
+test("treeMeshes: each tree carries its phase through the year in its instance colour: its site's phase height, a draw within DRAW days, and its kind's season code, half the oaks marcescent and most of the broadleaf chestnuts; a snag none", () => {
   const kinds = ["broadleaf", "beech", "oak", "poplar", "willow", "conifer", "olive"] as const
   const trees: Array<number> = [],
     sites: Array<TreeSite> = []
@@ -168,12 +167,12 @@ test("treeMeshes: each tree carries its phase through the year: its site's phase
   const counts = { marcescent: 0, chestnut: 0 },
     draws: Array<number> = []
   for (const mesh of treeMeshes(trees, new MeshBasicMaterial(), () => 0, sites)) {
-    const phases = mesh.geometry.getAttribute("leafPhase")
-    assert.equal(phases.count, mesh.count)
+    const values = mesh.instanceColor!
+    assert.equal(values.count, mesh.count)
     for (let i = 0; i < mesh.count; i++) {
-      const n = phases.getX(i) - 100,
-        draw = phases.getY(i),
-        code = phases.getZ(i),
+      const n = values.getX(i) - 100,
+        draw = values.getY(i),
+        code = Math.floor(values.getZ(i)),
         site = sites[n]!
       assert.ok(Math.abs(draw) <= DRAW, `${n}: ${draw}`)
       draws.push(draw)
@@ -200,35 +199,38 @@ test("treeMeshes: each tree carries its phase through the year: its site's phase
   )
 })
 
-test("disposeTrees: frees a tree mesh's instance buffers and its trees' phases, never the model's buffers the chunks share", () => {
-  const [mesh] = treeMeshes([0, 0, SIZE, 3], new MeshBasicMaterial(), () => 0, [siteOf("beech")])
-  const model = modelOf(siteOf("beech"), 3)
-  // What three's renderer frees on each event: the instance buffers on the mesh's, each attribute the geometry holds then on its.
-  let meshFreed = false,
-    freed: Array<string> = []
-  mesh!.addEventListener("dispose", () => (meshFreed = true))
-  mesh!.geometry.addEventListener(
-    "dispose",
-    ({ target }) => (freed = Object.keys(target.attributes)),
-  )
-  disposeTrees(mesh!)
-  assert.ok(meshFreed)
-  assert.deepEqual(freed, ["leafPhase"])
-  assert.ok(
-    model.getAttribute("position") !== undefined && model.getAttribute("leaf") !== undefined,
-  )
+test("treeMeshes: a tree's shadow drops its leaves out of leaf as its crown does, on the day's season fronts, and cuts its trunk where the crown's shader does", () => {
+  const [mesh] = treeMeshes([0, 0, SIZE, 0], new MeshBasicMaterial(), () => 0, [
+    siteOf("broadleaf", true, 400),
+  ])
+  const shadow = mesh!.customDepthMaterial!
+  const shader = {
+    vertexShader: ShaderLib.depth.vertexShader,
+    fragmentShader: ShaderLib.depth.fragmentShader,
+    uniforms: {} as Record<string, unknown>,
+  }
+  shadow.onBeforeCompile(shader as never, undefined as never)
+  const v = shader.vertexShader
+  assert.ok(v.indexOf("#include <common>") < v.indexOf(TREE_SEASON_PARS), "the season's lines")
+  const shape = v.indexOf(`${TRUNK_GLSL}\n${TREE_SEASON_SHAPE}`)
+  assert.ok(shape > v.indexOf("#include <begin_vertex>"), "the trunk cut, then the leaves shrunk")
+  // The very cells the sky host writes, so the shadow follows the day without a rebuild.
+  for (const [name, cell] of Object.entries(SEASON_UNIFORMS))
+    assert.equal(shader.uniforms[name], cell, name)
 })
 
-test("treeMeshes: the tints spread smoothly over the range shaded (0.75, 0.78, 0.72) to sunlit (1.35, 1.3, 1.1)", () => {
+test("treeMeshes: the tints' shares spread smoothly from the shaded crowns' to the sunlit ones', never reaching the next season code", () => {
   const trees = Array.from({ length: 400 }, (_, n) => [n, 0, SIZE, 3 * n]).flat()
-  const reds = treeMeshes(
+  // A conifer's season code is 0: its third value is its tint's share alone.
+  const shares = treeMeshes(
     trees,
     new MeshBasicMaterial(),
     () => 0,
     trees.filter((_, k) => k % 4 === 0).map(() => siteOf("conifer")),
-  ).flatMap((m) => Array.from({ length: m.count }, (_, i) => m.getColorAt(i, new Color()).r))
-  assert.ok(Math.min(...reds) >= 0.75 - 1e-6 && Math.max(...reds) <= 1.35 + 1e-6)
-  assert.ok(new Set(reds.map((r) => r.toFixed(4))).size > 300, "no three steps")
+  ).flatMap((m) => Array.from({ length: m.count }, (_, i) => m.instanceColor!.getZ(i)))
+  assert.ok(Math.min(...shares) >= 0 && Math.max(...shares) < 1)
+  assert.ok(Math.min(...shares) < 0.01 && Math.max(...shares) > 0.99, "the whole range")
+  assert.ok(new Set(shares.map((u) => u.toFixed(4))).size > 300, "no three steps")
 })
 
 test("treeMeshes: a tree stands its height, its crown the canopy's width at its variant's proportions within the crown's share of its height, its trunk ending 1 m under its base as the shader cuts it, leaning up to 4°", () => {

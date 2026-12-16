@@ -6,6 +6,7 @@ import { Color, Group, Vector2, Vector3 } from "three"
 import { heightAt } from "../../../sim/map/index.ts"
 import { moonAt, skyDirection, sunAt } from "../../../sim/sky/astro.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
+import { seasonOn } from "../../../sim/sky/leaves.ts"
 import { place, providePlace } from "../../../sim/sky/place.ts"
 import type { Regime } from "../../../sim/sky/regimes.ts"
 import { initialWeather, setWeather } from "../../../sim/sky/weather.ts"
@@ -179,6 +180,14 @@ test("the lamps and the exposure land at once on the first frame and after a clo
     host.frame.lamps > 0.99 && host.look!.exposure === host.look!.light.exposure,
     "landed at once",
   )
+})
+
+test("the sky host holds the game day's season from DrawSky on, before its first draw, so the see-through cut's first frame has the woods' leaves", () => {
+  const host = new SkyHost(new Group(), { reduced: () => false })
+  for (const t of [at(12), utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 8 * 3600)]) {
+    host.sky(t, 1, weather("clear", t), 10, 0.04)
+    assert.deepEqual(host.season, seasonOn(t))
+  }
 })
 
 // Regression: the fog took 0.8 of the key light at any sun height, so the low sun of an 08:00 valley fog dyed it beige (blue/red 0.64).

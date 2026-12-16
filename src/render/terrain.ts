@@ -20,6 +20,7 @@ import { chunkCells } from "./chunks.ts"
 import { linear } from "./geometry.ts"
 import { terrainNodeY, zOf } from "./ground.ts"
 import { PALETTE } from "./palette.ts"
+import { FLOOR, litterOf } from "./sky/season.ts"
 import { northnessOf } from "./tree-species.ts"
 
 const hm = MAP.heightmap,
@@ -95,8 +96,8 @@ export const COVER_LOOK = {
 
 /** A broadleaf wood's floor out of leaf (render/sky/season): its leaf litter, the evergreen undergrowth showing through; a mixed wood's half its conifers' shade. */
 const OUT_OF_LEAF = {
-  forest: { base: PALETTE.litter, alt: PALETTE.forestDark, share: 0.35 },
-  mixed: { base: PALETTE.forestDark, alt: PALETTE.litter, share: 0.5 },
+  forest: { base: FLOOR.litter, alt: FLOOR.undergrowth, share: 0.35 },
+  mixed: { base: FLOOR.undergrowth, alt: FLOOR.litter, share: 0.5 },
 } as const satisfies Partial<Record<Cover, CoverLook>>
 
 const PATCH = 4 // cells between noise lattice points: variant patches are blobs of ~16 m, not single cells
@@ -151,8 +152,8 @@ export const cellSlope = (
 
 /**
  * Builds the terrain chunk `key` (see `chunkOf`) coloured by the land cover; its tiles must be in memory. Each vertex carries
- * its colour out of leaf and its cell's phase height, as a tree's (`litter`): the floor the terrain shader shows while the
- * broadleaf there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter, elsewhere its own colour.
+ * its floor out of leaf at its cell's phase height (`litter`, `litterOf`): what the terrain shader shows while the
+ * broadleaf there is out of leaf (render/sky/season), a broadleaf or mixed wood's litter or undergrowth, elsewhere its own colour.
  */
 export const terrainChunk = (key: number): BufferGeometry => {
   const { i0, j0, i1, j1 } = chunkCells(key)
@@ -160,7 +161,7 @@ export const terrainChunk = (key: number): BufferGeometry => {
   const position = new Float32Array(cells * 18),
     normal = new Float32Array(cells * 18),
     color = new Float32Array(cells * 18),
-    litter = new Float32Array(cells * 24)
+    litter = new Float32Array(cells * 6)
   let v = 0
   const put = (
     x: number,
@@ -170,11 +171,9 @@ export const terrainChunk = (key: number): BufferGeometry => {
     ny: number,
     nz: number,
     rgb: readonly [number, number, number],
-    bare: readonly [number, number, number],
-    height: number,
+    floor: number,
   ) => {
-    litter.set(bare, (v / 3) * 4)
-    litter[(v / 3) * 4 + 3] = height
+    litter[v / 3] = floor
     position[v] = x
     position[v + 1] = y
     position[v + 2] = z
@@ -220,11 +219,17 @@ export const terrainChunk = (key: number): BufferGeometry => {
     nz /= l
     const rock = ny < ROCK_NORMAL_Y
     const rgb = linear(shade(rock ? COVER_LOOK.rock : look, i - AI, j - AJ, z, slope)),
-      out =
-        bare === look ? rgb : linear(shade(rock ? COVER_LOOK.rock : bare, i - AI, j - AJ, z, slope))
-    put(ax, ah, -ay, nx, ny, nz, rgb, out, phase)
-    put(bx, bh, -by, nx, ny, nz, rgb, out, phase)
-    put(cx, ch, -cy, nx, ny, nz, rgb, out, phase)
+      floor = litterOf(
+        bare === look || rock
+          ? "stays"
+          : shade(bare, i - AI, j - AJ, z, slope) === FLOOR.litter
+            ? "litter"
+            : "undergrowth",
+        phase,
+      )
+    put(ax, ah, -ay, nx, ny, nz, rgb, floor)
+    put(bx, bh, -by, nx, ny, nz, rgb, floor)
+    put(cx, ch, -cy, nx, ny, nz, rgb, floor)
   }
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
@@ -249,6 +254,6 @@ export const terrainChunk = (key: number): BufferGeometry => {
   g.setAttribute("position", new Float32BufferAttribute(position, 3))
   g.setAttribute("normal", new Float32BufferAttribute(normal, 3))
   g.setAttribute("color", new Float32BufferAttribute(color, 3))
-  g.setAttribute("litter", new Float32BufferAttribute(litter, 4))
+  g.setAttribute("litter", new Float32BufferAttribute(litter, 1))
   return g
 }

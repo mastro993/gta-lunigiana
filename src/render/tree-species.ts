@@ -8,6 +8,7 @@
  */
 import { type Cover, coverAt } from "../sim/map/cover.ts"
 import { type Area, heightAt, isWood, OLIVE_TREES, TILE, type Water } from "../sim/map/index.ts"
+import { MIXED } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt, placeRegion, type Region } from "../sim/map/tiles.ts"
 import { ASPECT } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
@@ -57,8 +58,6 @@ const BEECH = { mid: 1080, width: 90, north: 80 } as const
 const CONIFERS = { belt: 0.06, elsewhere: 0.03, from: 800, to: 1400 } as const
 /** Pines: a conifer wood's conifers below `planted` m, and this `share` of the broadleaf below `below` m (the IFT's 10% conifers below 200 m, mostly maritime pine). */
 const PINES = { planted: 600, share: 0.1, below: 300 } as const
-/** The conifers' share of a mixed wood (audio/places: the share of its crowns that keep their needles through the winter). */
-export const MIXED = 0.45
 /**
  * Oaks (Turkey and downy oak), as a share of the broadleaf on south and north faces below each
  * height, m: the IFT round Fivizzano, 52% and 28% of its broadleaf points below 400 m, 31% and 12%

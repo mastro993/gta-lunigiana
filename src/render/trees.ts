@@ -3,8 +3,8 @@
  * canopy height with its crown at the canopy's width and its variant's proportions within the
  * crown's share of its height (`CROWN_SHARE`), its trunk taking the rest; leaning up to `LEAN`,
  * turned and tinted by its seed; one InstancedMesh per model a chunk holds, built when the chunk
- * streams in, each tree carrying its phase through the year (`leafPhase`: the tree shader wears the
- * day's season, render/sky/season). Which kind stands where is render/tree-species's. Trees near the map edge are mirrored
+ * streams in, each tree carrying its phase through the year in its instance colour (`treeValues`:
+ * the tree shader wears the day's season, render/sky/season). Which kind stands where is render/tree-species's. Trees near the map edge are mirrored
  * into the apron so the forest does not stop at the bounds. Each tree's look is drawn from its seed,
  * three times its id (a mirror's one more; the id is its lattice cell's number, fixed as parts are
  * added: src/tools/trees.ts), so a tree looks the same whichever tile brought it. A bank tree's
@@ -15,8 +15,7 @@
  * @module render/trees
  */
 import {
-  BufferGeometry,
-  Color,
+  type BufferGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
   type Material,
@@ -33,7 +32,13 @@ import { DRAW, leavesOf, type Season } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
 import { terrainY } from "./ground.ts"
-import { SEASON_UNIFORMS, seasonCode, TREE_SEASON_PARS, TREE_SEASON_SHAPE } from "./sky/season.ts"
+import {
+  SEASON_UNIFORMS,
+  seasonCode,
+  TREE_SEASON_PARS,
+  TREE_SEASON_SHAPE,
+  treeValues,
+} from "./sky/season.ts"
 import { TRUNK_CODE, TRUNK_GLSL } from "./sky/surface.ts"
 import { DEPTH, inHull, SNAGS, type Variant, variantOf } from "./tree-models.ts"
 import { cornerHeight, siteAt, type TreeKind, type TreeSite } from "./tree-species.ts"
@@ -46,17 +51,20 @@ const MARCESCENT = 0.5
 /** Of the broadleaf, the share that is chestnut and flowers (the rest hop-hornbeam and alder; a design value). */
 const CHESTNUT = 0.7
 
-/** The tree of `site`, seed `seed`, through the year: its phase height, its draw (days late it meets the fronts), whether it is a marcescent oak, and its season code (`seasonCode`). */
-const phaseOf = (site: TreeSite, seed: number) => {
-  const marcescent = site.kind === "oak" && hash01(seed, 17) < MARCESCENT,
-    chestnut = site.kind === "broadleaf" && hash01(seed, 41) < CHESTNUT
-  return {
-    z: site.phase,
-    draw: DRAW * (2 * hash01(seed, 37) - 1),
-    marcescent,
-    code: site.snag ? 0 : seasonCode(site.kind, marcescent, chestnut),
-  }
-}
+/** How many days late the tree of seed `seed` meets the season's fronts (early when negative). */
+const drawOf = (seed: number): number => DRAW * (2 * hash01(seed, 37) - 1)
+/** Whether the tree of `site`, seed `seed`, is an oak that holds its dead leaves out of leaf. */
+const marcescentOf = (site: TreeSite, seed: number): boolean =>
+  site.kind === "oak" && hash01(seed, 17) < MARCESCENT
+/** The season code of the tree of `site`, seed `seed` (`seasonCode`): a snag has none. */
+const codeOf = (site: TreeSite, seed: number): number =>
+  site.snag
+    ? 0
+    : seasonCode(
+        site.kind,
+        marcescentOf(site, seed),
+        site.kind === "broadleaf" && hash01(seed, 41) < CHESTNUT,
+      )
 
 /**
  * The crown's share of a tree's height: never less than `wood` in a wood (`open` out of one) nor
@@ -66,16 +74,6 @@ const phaseOf = (site: TreeSite, seed: number) => {
 const CROWN_SHARE = { wood: 0.35, open: 0.5, most: 0.8 } as const
 /** How far a tree leans at most, radians (4°, a design value), its trunk's base standing. */
 const LEAN = (4 * Math.PI) / 180
-
-/** Linear multipliers on the canopy colour. */
-const SHADED = new Color(0.75, 0.78, 0.72),
-  MID = new Color(1, 1, 1),
-  SUNLIT = new Color(1.35, 1.3, 1.1)
-/** The tint of the tree of seed `seed`, into `out`: drawn smoothly from the shaded crowns' to the sunlit ones'. */
-const tintOf = (seed: number, out: Color): Color => {
-  const u = hash01(seed, 13)
-  return u < 0.5 ? out.lerpColors(SHADED, MID, 2 * u) : out.lerpColors(MID, SUNLIT, 2 * u - 1)
-}
 
 /** How far a tree's trunk base stands in the ground, m, so no slope shows under it. */
 const SINK = 0.2
@@ -177,10 +175,11 @@ export const inCrown = (
   const seed = 3 * id,
     site = siteAt(tx, ty, seed)
   if (site.snag) return false
-  if (season !== undefined) {
-    const { z, draw, marcescent } = phaseOf(site, seed)
-    if (leavesOf(season, site.kind, z, draw, marcescent) === "bare") return false
-  }
+  if (
+    season !== undefined &&
+    leavesOf(season, site.kind, site.phase, drawOf(seed), marcescentOf(site, seed)) === "bare"
+  )
+    return false
   const variant = variantOf(site.kind, hash01(seed, 7)),
     base = baseY(tx, ty)
   placement(variant, site.wood, tx, ty, size, seed, base, inverse).invert()
@@ -290,37 +289,13 @@ const sitesOf = (trees: ChunkTrees): Array<TreeSite> => {
 
 const NEEDLES: ReadonlySet<TreeKind> = new Set(["conifer", "pine"])
 
-/**
- * A chunk's geometry for `model`: the shared model's buffers, uploaded once for every chunk, and
- * its trees' `phases` (`leafPhase`, three a tree), its own.
- */
-const chunkGeometry = (model: BufferGeometry, phases: Float32Array): BufferGeometry => {
-  const geometry = new BufferGeometry()
-  for (const [name, attribute] of Object.entries(model.attributes))
-    geometry.setAttribute(name, attribute)
-  geometry.setAttribute("leafPhase", new InstancedBufferAttribute(phases, 3))
-  // The model's arrays leave the heap once uploaded: its culling sphere is kept (`onGpu` in render/tree-models).
-  geometry.boundingSphere = model.boundingSphere
-  return geometry
-}
-
-/** Frees a tree mesh of `treeMeshes`: its instance buffers and its trees' phases, never the model's buffers the chunks share. */
-export const disposeTrees = (mesh: Pick<InstancedMesh, "dispose" | "geometry">): void => {
-  mesh.dispose()
-  const { geometry } = mesh
-  // Disposing a geometry frees every buffer it holds: hand it its own alone.
-  geometry.attributes = { leafPhase: geometry.getAttribute("leafPhase") }
-  geometry.dispose()
-}
-
-const matrix = new Matrix4(),
-  colour = new Color()
+const matrix = new Matrix4()
 /**
  * The tree meshes of one chunk, one per model it holds: each tree its variant (`variantOf`, drawn
- * by its seed), or its snag, with its phase through the year (`leafPhase`: its phase height, its
- * draw and its season code, `seasonCode`); `sites` says each tree's kind, wood, snag and phase
+ * by its seed), or its snag, with its phase through the year and its tint in its instance colour
+ * (`treeValues`); `sites` says each tree's kind, wood, snag and phase
  * height (`siteAt` by default, which reads their tiles); each tree's trunk base `base(x, y)`
- * (render y; a little into the terrain there by default). Free them with `disposeTrees`.
+ * (render y; a little into the terrain there by default).
  */
 export const treeMeshes = (
   trees: ChunkTrees,
@@ -340,8 +315,9 @@ export const treeMeshes = (
   })
   const meshes: Array<InstancedMesh> = []
   for (const [model, list] of models) {
-    const phases = new Float32Array(3 * list.length)
-    const mesh = new InstancedMesh(chunkGeometry(model, phases), material, list.length)
+    const values = new Float32Array(3 * list.length)
+    const mesh = new InstancedMesh(model, material, list.length)
+    mesh.instanceColor = new InstancedBufferAttribute(values, 3)
     list.forEach((n, i) => {
       const x = trees[4 * n]!,
         y = trees[4 * n + 1]!,
@@ -351,11 +327,7 @@ export const treeMeshes = (
         i,
         placement(variants[n], site.wood, x, y, trees[4 * n + 2]!, seed, base(x, y), matrix),
       )
-      mesh.setColorAt(i, tintOf(seed, colour))
-      const { z, draw, code } = phaseOf(site, seed)
-      phases[3 * i] = z
-      phases[3 * i + 1] = draw
-      phases[3 * i + 2] = code
+      treeValues(values, i, site.phase, drawOf(seed), codeOf(site, seed), hash01(seed, 13))
     })
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere() // after setMatrixAt, or culling keeps a stale sphere

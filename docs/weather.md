@@ -964,7 +964,8 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   `src/render/trees.ts`, by each tree's seed); the rest, hop-hornbeam and alder, do not.
 - **Colouring** (half the leaves coloured) comes 23 days before the leaf fall (`COLOURING`), every
   kind at every height: day 299 (26 October) at sea level, 293 at 500 m, 287 at 1000 m and 281 at
-  1500 m. A crown turns face by face over the 10 days after it (`TURNING`), each face to its kind's
+  1500 m. A crown turns face by face over the 20 days round it, from 10 days before to 10 after
+  (`TURNING`), each face to its kind's
   autumn colour: the chestnut's and hop-hornbeam's yellow-brown, the beech's copper, the oaks'
   brown, the poplar's yellow, the willow's yellow-green (`autumnBroadleaf` … `autumnWillow`, design
   values).
@@ -986,13 +987,15 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   (`src/render/tree-models.ts`): out of leaf the shader shrinks the leaves away, its shadow's too.
   Out of leaf half the oaks (`MARCESCENT`, by each tree's seed: the downy oak holds its dead leaves
   through the winter, the Turkey oak mostly sheds them) keep a crown in their tan (`oakDead`) and the
-  rest go bare. A broadleaf wood's floor shows its leaf litter (`litter`), a mixed wood's half of it,
-  while the broadleaf at the cell's phase height is out of leaf, with no draw (the terrain's
-  `litter` attribute). Snow clings to every crown's sides at half the share it settles on flat ground
-  (`CANOPY_SNOW`), on the leaves and a bare crown's twigs (the `canopy` weight, which also sways), not
+  rest go bare. A broadleaf wood's floor shows its leaf litter (`litter`), a mixed wood's half of it
+  and the rest their evergreen undergrowth, while the broadleaf at the cell's phase height is out of
+  leaf, with no draw; the cell's phase height takes its own 4 m cell's height and facing, a tree's
+  the 20 m square round it (the terrain's `litter` attribute, one float a vertex: `litterOf` in
+  `src/render/sky/season.ts`). Snow clings to every crown's sides at half the share it settles on
+  flat ground (`CANOPY_SNOW`), on the leaves and a bare tree's twigs (the `canopy` weight, which also sways), not
   on the trunk and branches, so a snowy wood is flecked white, conifers included. Conifers and pines
-  keep their needles, and olives their leaves. A bare crown hides nothing from the see-through cut's
-  sight line; an oak's dead leaves still do.
+  keep their needles, and olives their leaves. A tree out of leaf hides nothing from the see-through
+  cut's sight line; an oak's dead leaves still do.
 - **The sound.** The wind and the rain sound in the crowns in leaf: round the ears, a wood's
   evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
   in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops
@@ -1113,9 +1116,14 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   against `celsiusAt`, the buffers at 30 mm/h), `src/sim/map/__tests__/ground-model.test.ts` and
   `src/render/__tests__/terrain.test.ts` (`facingAt` the terrain mesh's own faces, level on roads;
   the litter out of leaf at each cell's phase height), `src/sim/sky/__tests__/leaves.test.ts` (each
-  front's days by height against MeteoSwiss's fits, the draw, the share of a wood in leaf),
-  `trees.test.ts` (each tree's phase, the crowns a sight line meets by the season), `world.test.ts`
-  (the clock moved across the seasons, no chunk built again), the audio's
+  front's days by height against MeteoSwiss's fits, the draw, the share of a wood in leaf, the
+  turn of the year and the leap year), `src/render/sky/__tests__/season.test.ts` (the tree and floor
+  shaders' season against a mirror of their GLSL: in leaf as the sight lines have it every day at
+  every height, the fresh green, the autumn colours face by face, the blossom, the oak's dead
+  leaves, the tint, the floor), `trees.test.ts` (each tree's phase, its shadow dropping its leaves
+  with it, the crowns a sight line meets by the season), `sightline.test.ts` (the cut through a
+  chestnut in July and in January from the sky host's day), `world.test.ts` (the clock moved across
+  the seasons, no chunk built again), the audio's
   `director/__tests__/weather.test.ts` (the wind's height law above the sea, whatever the map's
   floor, the usual wind against the weather's own; a bare wood's wind and rain only in its
   evergreens), and the HUD's `clock.test.ts`, `sky.test.ts`
@@ -1172,9 +1180,14 @@ What the model leaves out, or matches only roughly:
   runs about 1 °C warmer than the Swiss stations'), and every year is the normals' (years vary by
   about 7 days in spring and 9 in autumn). Each tree's leaves come and go on one day, the whole crown
   at once; the colouring and the blossom go face by face. The fresh, autumn, blossom, bare and dead
-  crowns' colours are design values. The wood floor's litter follows the wood's middle tree (no
-  draw), a cell at a time. The sound reads the broadleaf's day at the ears' height, not each kind's
-  (a beech wood's rustle goes and comes with the chestnut's).
+  crowns' colours are design values. The colouring hangs 23 days off the leaf fall, so it comes
+  about 7 days after the beech's fit at every height (inside its stations' 9.1-day spread) and with
+  the chestnut's on average. The wood floor's litter follows the wood's middle tree (no draw), a cell
+  at a time, at its own cell's facing: on a broken slope most cells within a day and a half of the trees
+  over it. The sound reads the broadleaf's day at the ears' height, not each kind's (a beech wood's
+  rustle goes and comes with the chestnut's), and counts as evergreen only the conifers of the
+  conifer and mixed woods: a broadleaf wood's few conifers and pines (3–10%) and its oaks' dead
+  leaves fall quiet with it.
 - **Crowns take the level snow line**, as roads do, while the ground under them follows its aspect:
   on a south face up to 220 m under its line a wood's crowns can be white over a bare floor, and on
   a north face the floor white under bare crowns. Each tree would need its ground's facing as an

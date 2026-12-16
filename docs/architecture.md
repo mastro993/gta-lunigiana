@@ -837,6 +837,23 @@ percentile frame 16.7–16.8 ms on both. A chunk's trees (`treeMeshes` over the 
 built) take 0.20 ms on average, 0.36 ms at the 99th percentile and 0.50–0.56 ms at most, against
 `main`'s 0.135, 0.21 and 0.39–0.42 ms. Every budget holds, the phone's heap with 3 MB to spare.
 
+The woods through the year (issue #150) draw each deciduous tree as one model holding its bare
+tree inside its leafy crown, 336–516 vertices against `main`'s 90–246 in leaf and 276–354 out of
+it, and carry the floor's season in one float a terrain vertex (`litter`). A first build that
+carried it in four floats, and each chunk's trees in a geometry of its own, took the phone's heap
+to 149 MB of its 150: a build with no `litter` at all read 147, so the floor's floats were the
+cost, and the browser's heap reading counts them. Three phone runs each, alternating (production
+builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load average 8–9, against `main` at
+475c9826): heap after GC 147, 147 and 147 MB against 146, 146 and 147; first frame 5.60, 5.61 and
+5.58 s against 5.62, 5.65 and 5.59; longest task 158, 156 and 154 ms against 156, 159 and 155;
+4.886 MB over the wire against 4.884; 95th percentile frame 16.7–16.8 ms on both. Three desktop
+runs each: heap 146, 145 and 145 MB against 144, 144 and 144; first frame 0.61–0.63 s on both;
+60 fps on both. A chunk's trees (`treeMeshes`, the four tiles by Monzone, 1,024 chunks and 264,669
+trees, in Node, three passes after a warm-up) take 0.19 ms on average and 0.34–0.35 ms at the
+99th percentile on both; a chunk's terrain (`terrainChunk`) 0.80–0.83 ms on average and
+0.96–1.00 ms at the 99th percentile against 0.76 and 0.88–0.90, its cells' phase heights worked
+out. Every budget holds, the phone's heap with 3 MB to spare.
+
 ### Repeat visits
 
 A returning player's start downloads almost nothing: a service worker keeps the hashed files (the
@@ -1369,15 +1386,19 @@ broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the ban
 wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
 species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
 of the standing dead in the forest inventory (`SNAGS`), and its phase height (its height, more on a
-north face) for the season. Each chunk's tree mesh carries every tree's phase (`leafPhase`: its
-phase height, its draw of days early or late and its season code: its kind, a marcescent oak, a
-chestnut), in a geometry of its own round the shared model's buffers (`disposeTrees` frees only
-that); the tree shader and its shadow's read it against the day's fronts in their uniforms, which
+north face) for the season. Each chunk's tree mesh carries every tree's phase in its instance
+colour, which holds no colour (`treeValues`: its phase height, its draw of days early or late, and
+its season code, its kind, a marcescent oak, a chestnut, plus its tint's share; a geometry of its
+own per chunk to carry them as an attribute held about 900 bytes of heap per tree mesh more, and
+had to be freed apart from the shared models); the tree shader and its
+shadow's read it against the day's fronts in their uniforms, which
 the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`): out of leaf the leaves
 shrink away round the bare tree, an oak may hold its dead leaves, and the crowns go fresh, in
 flower and autumn-coloured on their days ([weather.md](weather.md#the-woods-leaves)). The terrain
-carries each vertex's floor out of leaf and its cell's phase height (`litter`), shown while the
-broadleaf there is out of leaf. Moving the clock rebuilds no chunk. Each tree's
+carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
+where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
+undergrowth's dark, and −10 000 where it stays; the floor turns while the broadleaf there is out of
+leaf. Moving the clock rebuilds no chunk. Each tree's
 seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,
 and its variations: its turn, a lean of up to 4°, and a tint on a smooth range from the shaded
 crowns' to the sunlit ones'. A variant is built in a unit crown space (its crown's base at y 0, its
@@ -2261,18 +2282,24 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
      the ground, where nothing is drawn);
   5. builds the `SkyFrame` every effect reads (sim time, night and lamp levels, ambient light,
      flash, wind, rain and snow at the focus), writes the shared uniforms (`applyFrame`), the post
-     pass (`writePost`) and the surface weather (`applySurface`), and moves the rain, the snow and
-     the night lights.
+     pass (`writePost`), the day's season fronts (`applySeason`) and the surface weather
+     (`applySurface`), and moves the rain, the snow and the night lights.
 - **Two clocks.** Everything that animates (the rain's and snow's fall, the clouds' drift, the
   canopies' sway, bolts, flashes) runs on sim seconds, `(Time.step + alpha) · STEP.dt`, so it
   stands still in the pause and does not run 60 times too fast with the game clock. Only the sun
-  and moon, the temperature, the regimes, the wetness and the snow line follow game time.
+  and moon, the temperature, the regimes, the wetness, the snow line and the woods' season fronts
+  follow game time.
 - **Shared uniforms** (`uniforms.ts`, `SKY_UNIFORMS`): the `{ value }` cells every patched and
   glowing material holds by reference. Three gives each program its own uniforms object, so a cell
   replaced or cloned would reach no material: write `.value` only. They are `uLamps`, `uNight`,
   `uAmbient`, `uExposure`, `uTime` and the 12 surface-weather cells. `uTime` is sim seconds modulo
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
+- **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
+  seasonal kind, the colouring, the leaf fall and the chestnut's flowering, each a height and its
+  pace (`seasonOn` in `src/sim/sky/leaves.ts`). The tree materials and the surface patches hold
+  them by reference like the shared uniforms, and the sky host writes them each frame
+  (`applySeason`).
 
 #### Lights
 
@@ -3053,7 +3080,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     against the table and the snow targets (30 years, `calibration.long-test.ts`), the weather's
     steps,
     ground, fog, wind, storm cell and lightning, the woods' season (`leaves.test.ts`: the fronts'
-    days by height against MeteoSwiss's fits), and the readout's words; `mapfree.test.ts`: the
+    days by height against MeteoSwiss's fits, every front a number and every crown bare over the
+    turn of the year, the leap year 2028 between), and the readout's words; `mapfree.test.ts`: the
     schema, the train models and the map-free sky modules decode no map, and once the map is decoded
     `place()` is its origin and the floor and slope the build baked.
   - `src/sim/__tests__/trains.test.ts` (and `trains.long-test.ts`): the service (a new game's train
@@ -3414,8 +3442,12 @@ or builds them from the pinned inputs and checks a second build on another runne
     sun and the moon over the loaded map's place, the shadow box held on its steps through an E at
     Monzone), the lamps' placement and lanterns, the bolts and
     the flash's limits, the drop counts and wrap (both buffers under their cap at 30 mm/h), the
-    light pool, the phase-locked sines, and every lamp material, a vehicle's or a signal's, one
-    program with its own day term; in `src/render/__tests__/`, `stand-ins.test.ts`: every material a
+    light pool, the phase-locked sines, every lamp material, a vehicle's or a signal's, one
+    program with its own day term, a tree's values (`treeValues`) whole in its instance
+    colour's floats, its season code never rounded up by its tint's share, the tree and floor
+    shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
+    have it, the fresh green, the autumn colours, the blossom, the oak's dead leaves, the tint, the
+    floor), and the host holding the day's season from DrawSky on; in `src/render/__tests__/`, `stand-ins.test.ts`: every material a
     world build, the actors, a driven train and the crossings draw has a stand-in;
     `pipeline.test.ts`: `compile` builds into the scene's target; `shadow-box.test.ts`: the shadow
     box over a slope falling away and a gully between the view's edges, and its steps (the home
@@ -3439,8 +3471,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
     its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
     tree's phase (its phase height, a draw within `DRAW`, its season code: half the oaks marcescent,
-    most of the broadleaf chestnut, a snag none), `disposeTrees` freeing a mesh's own buffers and
-    never the model's, a tree standing its crown as wide as its size's, its crown's height by its
+    most of the broadleaf chestnut, a snag none) and its tint's share spread from shaded to
+    sunlit, in its instance colour, its shadow dropping its leaves out of leaf on the day's fronts, a tree standing its crown as wide as its size's, its crown's height by its
     variant's proportions within the crown's share, and no vertex over its height whatever its lean
     (a snag too), from 3 m to 31.5 m tall, and its crown where its size puts it (`inCrown`: every
     point of the drawn crown, none of a snag, a tree bare in January or over the top, an oak's dead
@@ -3459,7 +3491,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     its footing as `FindFooting` settles it, drawn by `footY` on that); `index.test.ts`:
     no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
     a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
-    nothing) or under the ground is hidden, the player at the
+    nothing, and the cut opens under it in July and not in January from the sky host's day) or
+    under the ground is hidden, the player at the
     spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, and
     the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
   - the audio tests, in Node without Web Audio (see [audio.md](audio.md#tests)).

@@ -207,9 +207,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   when the dev clock moves, with no chunk built again. The
   crown is fresh green for the first weeks after leaf-out, darkening to the kind's measured summer
   green; from the colouring day it turns to the kind's autumn colour (the chestnut and hop-hornbeam
-  yellow, the beech copper, the oaks brown) and from leaf fall it is bare: the grey-brown crown until
-  slice 5's branches land, then the leafy crown shrinks away and leaves the branches it holds inside
-  it all year. A marcescent oak's crown turns tan at leaf fall and stays until the next leaf-out.
+  yellow, the beech copper, the oaks brown) and from leaf fall it is bare: the leafy crown shrinks away and leaves the
+  branches it holds inside it all year (slice 5's models). A marcescent oak's crown turns tan at leaf fall and stays until the next leaf-out.
   The chestnut blossoms cream over its crown for the weeks of its flowering, by height. The colouring
   and flowering days come from MeteoSwiss's phenology network (CC BY 4.0, already accepted and
   credited) fitted as the leaf-out and leaf fall were; the autumn and blossom colours are design
@@ -357,7 +356,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    blossom, autumn colours, bare), the colouring and flowering fits, crowns bending in the wind,
    the site's shapes, snow by tree, the drought's browning, the rustle following the leaves; the
    season, snow and drought checks; a `--date` series of screenshots. Independent: render and audio
-   only, on today's shapes until slice 5's branches land.
+   only, on slice 5's models and their branches.
 
 ## Open questions
 

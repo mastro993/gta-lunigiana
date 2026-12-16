@@ -1,4 +1,3 @@
-import { MIXED } from "../render/tree-species.ts"
 /**
  * What the map around the listener sounds like: what a car hit (the material of the drive wall at
  * a contact point), the mix of forest, open ground and village (the ambience beds), how enclosed a
@@ -25,7 +24,7 @@ import {
   TRUNK,
   wallsNear,
 } from "../sim/map/index.ts"
-import { anchorOf } from "../sim/map/kinds.ts"
+import { anchorOf, MIXED } from "../sim/map/kinds.ts"
 import { isResident, placeAt, tilesOver } from "../sim/map/tiles.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
 import { hash01 } from "../tools/geometry.ts"
@@ -160,7 +159,7 @@ const AMBIENCE = {
   sand: "none", // as a river's gravel: no grass for the crickets
 } as const satisfies Record<Cover, keyof Ambience | "none">
 
-/** Each wood's evergreen share (render/tree-species: a conifer wood is all conifers, a mixed one `MIXED`). */
+/** Each wood's evergreen share: a conifer wood is all conifers, a mixed one `MIXED`. */
 const NEEDLES: Partial<Record<Cover, number>> = { conifer: 1, mixed: MIXED }
 
 /** Where each share of `Ambience` is kept in a block. */
