@@ -1547,8 +1547,9 @@ The pixel pipeline (`src/render/pipeline.ts`):
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
   then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
   (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
-  sky's atmosphere over each texel (fog, haze, exposure and grades: [Post pass](#post-pass)). The present pass runs once per device pixel: it upscales by an integer
-  factor, limits each texel past full brightness and converts to sRGB.
+  sky's atmosphere over each texel (fog, haze, exposure and grades: [Post pass](#post-pass)). The
+  present pass runs once per device pixel: it upscales by an integer factor, limits each texel
+  past full brightness and converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -2547,8 +2548,9 @@ order.
 - 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
   the post and present passes; still 21 after every graphics preset, every Shadows level and both
   effect switches each way, in play and behind the settings (2026-12-16: 22 clicks through the
-  dialog's inputs, then 52 changes in play). The 21st, not in the list below, is the lamp program a second time:
-  each level crossing's lenses wait hidden on an empty geometry until their ground is in memory, and
+  dialog's inputs, then 52 changes in play). The 21st, not in the list below, is the lamp program
+  a second time: each level crossing's lenses wait hidden on an empty geometry until their ground
+  is in memory, and
   three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
   position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
   houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the player in a night
@@ -2614,7 +2616,8 @@ Round by round, Low against High:
   0.26 ms quicker, in 16 of 24.
 - **Monzone station:** a tie, Low 0.04 and 0.03 ms slower, quicker in only 10 and 11 of 24.
   - Few shadow casters there make the 2048 pass cost less than the noise.
-  - Medium against High (the same switches) puts the noise at about 0.03 ms.
+  - Medium against High (the same switches before the depth effects) puts the noise at about
+    0.03 ms.
   - Off still samples the map in every lit program: only `shadow.intensity` drops to 0, so
     nothing compiles.
   - The blob shadows add one draw.
@@ -2636,6 +2639,64 @@ taking turns with it in one Chrome:
 
 The very first desktop run after the two builds took 1.29 s to its first frame. A fresh Chrome
 with either build first did not repeat it.
+
+The depth effects (2026-12-16, the same Chrome, machine and lever, a clear noon held, the game
+paused behind the settings, load average 8–9) cost this much GPU time for one `view.render`: the
+median of 24 rounds of 30 frames, the four sets taking turns in one page, Shadows Normal in each.
+
+| Spot | Size | Both off | Edge highlights | Ambient occlusion | Both |
+|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.424 ms | 0.450 ms | 0.460 ms | 0.473 ms |
+| Sarzana | 1280×720 | 0.351 ms | 0.415 ms | 0.469 ms | 0.502 ms |
+| Monzone station | 1920×1080 | 0.476 ms | 0.519 ms | 0.548 ms | 0.551 ms |
+| Monzone station | 3840×2160 | 1.043 ms | 1.411 ms | 1.536 ms | 1.697 ms |
+| Sarzana | 3840×2160 | 1.799 ms | 1.970 ms | 2.102 ms | 2.173 ms |
+
+- **The work is the same at every size.** 1920×1080 and 3840×2160 draw the same 480×270 texels.
+  Timing each `renderer.render` alone (12 rounds of 20 frames, Monzone), the effects add the same
+  at both sizes: 0.11 ms (edges), 0.17 ms (AO) and 0.22 ms (both) to the post pass, and 0.03–0.05
+  ms to the scene pass for the wider margin.
+- **How much of that a whole frame shows depends on its size.** The whole frame shows 0.075 ms of
+  it at 1920×1080 and 0.63 ms at 3840×2160. Reversing the sets' order gave 1.080, 1.433, 1.598
+  and 1.707 ms at 3840×2160.
+- **Sarzana costs more than Monzone at 1280×720.** Its roofs, walls and kerbs put more texels next
+  to a step that falls away, and only those texels work out a neighbour's normal.
+- **Compare 4K numbers only within the page's own runs.** At 3840×2160 the merge-base's view,
+  timed first in each round, read 0.19–0.30 ms slower than the page's for the same frame (both
+  effects off). At 1280×720 the two agree within 0.004 ms.
+
+The presets in turns (1280×720 over 24 rounds, 3840×2160 over 12):
+
+| Spot | Size | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.481 ms | 0.448 ms | 0.471 ms | 2.116 ms |
+| Sarzana | 1280×720 | 0.254 ms | 0.505 ms | 0.685 ms | 2.634 ms |
+| Monzone station | 3840×2160 | 1.421 ms | 1.474 ms | 1.851 ms | 3.495 ms |
+| Sarzana | 3840×2160 | 1.770 ms | 2.053 ms | 2.218 ms | 3.994 ms |
+
+- **Low is quicker than High** at Sarzana (by 0.43 ms at 1280×720) and at both spots at
+  3840×2160 (by 0.43 and 0.45 ms).
+- **At Monzone station at 1280×720 the two tie.** Three runs read Low 0.481, 0.479 and 0.415 ms
+  against High 0.471, 0.481 and 0.469 ms. The merge-base's own Low read 0.50–0.54 ms there against
+  its High 0.42 ms: Shadows Off was no cheaper than Normal at that spot before the effects (see
+  the presets above).
+- **The effects add little to Medium and High there:** 0.026 ms with edge highlights alone, 0.049
+  ms with both.
+- **The edge test's early-out cut the cost.** The edge test checks that a neighbour falls behind
+  the texel's face before it works out that neighbour's normal. That cut Sarzana at 1280×720 from
+  0.651 to 0.505 ms at Medium and from 0.769 to 0.685 ms at High, with every frame unchanged.
+
+`pnpm perf` on the production build held every budget, three runs each, the merge-base's build
+taking turns with it in one Chrome:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.62–0.63 s (0.62–0.63) | 16.7–16.8 ms (16.7) | 145–146 MB (145–146) | 4.903 MB (4.901) |
+| Phone at Medium | 5.64–5.65 s (5.63–5.66) | 16.7–16.8 ms (16.7–16.8) | 147 MB (147) | 4.903 MB (4.901) |
+
+With both effects off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
+at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false`), and at Low in every run above.
 
 ## Audio
 
@@ -2893,8 +2954,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   uniforms) at once and on every change. It keeps them in `localStorage` under
   `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
   presets set the same switches, so the preset shown is the one the switches match (`presetOf`):
-  High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode (a coarse pointer) and High
-  elsewhere; a stored choice it cannot read (an unknown preset, a missing or unknown switch, a
+  High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode
+  (a coarse pointer) and High elsewhere; a stored choice it cannot read (an unknown preset, a
+  missing or unknown switch, a
   value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
   storage the choice lasts until a reload. It is host state, never in a save.
 - The handling store (`src/hud/handling.ts`) holds the player's handling for the settings and the

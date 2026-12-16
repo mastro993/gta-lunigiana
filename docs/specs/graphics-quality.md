@@ -150,10 +150,13 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
 - **A wider margin.** The target keeps `MARGIN` texels past the screen on each side (1 today, for
   the sub-texel offset); it grows to the widest kernel an effect reads sideways (ambient
   occlusion's radius at the nearest zoom, the bloom's blur), so nothing pops in at the screen's
-  edge. The margin grows by whole texels on both sides, so every texel's world point is unchanged.
+  edge. The margin grows by whole texels on both sides, so every texel's world point is unchanged,
+  and only while an effect that reads past the screen is on: a bigger target changes the
+  projection's rounding, and shadow edges flip (slice 3 measured it).
 - **Normals from depth.** The orthographic camera makes each texel's world point exact from the
   depth texture (the fog already uses it), and flat shading makes each face's normal the cross of
-  its neighbours' differences, taking the nearer neighbour on each axis so an edge never bends it.
+  its neighbours' differences, taking on each axis the side whose two texels continue the texel's
+  own face (the nearer neighbour picked the flatter face at a crease), so an edge never bends it.
   Ambient occlusion, edge highlights, splashes and reflections read these normals (slice 3 builds
   them); no material writes a second buffer.
 - **World-locked grids.** Every pattern an effect lays down (the bloom's ½ and ¼ cells, the
