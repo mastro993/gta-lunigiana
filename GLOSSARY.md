@@ -171,7 +171,7 @@ A tree's height over the ground and its crown's radius, which the canopy gives, 
 _Avoid_: Scale (the random 0.8–1.3 it replaced)
 
 **Tree site**:
-What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, and its phase height.
+What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, its phase height and its ground face.
 _Avoid_: Tree kind (one part of it)
 
 **Riparian kind**:
@@ -199,8 +199,20 @@ A season's front on a day (`Front`): the height (m a.s.l.) a deciduous kind's le
 _Avoid_: Front alone (a building's), season line, phenology date (a station's, which the fronts are fitted to)
 
 **Phase height**:
-The height at which a tree or a terrain cell meets the season fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in its instance colour's first value (`treeValues`), a cell in its `litter` (`litterOf`).
+The height at which a tree or a terrain cell meets the season fronts: its ground's height, `ASPECT` higher on a face turned full north, so a north face turns later in spring and earlier in autumn. A tree carries it in whole metres in its instance colour's first value (`treeValues`), a cell in its `litter` (`litterOf`).
 _Avoid_: Aspect height, effective elevation
+
+**Ground face**:
+The north part of a tree's ground's unit normal, −1 to 1 (`TreeSite.north`, from the 20 m square under it; an olive's 0): its crown holds snow `SNOW_ASPECT` lower for each unit of it, as the ground does, and a wood's tree on a south face stands exposed to a drought. A tree carries it as the share in its instance colour's first value.
+_Avoid_: Face alone (a crown's mesh faces, which colour face by face), aspect (the ground's, by triangle), northness (the slope's share falling north, which sets the kind and the phase height)
+
+**Exposure**:
+How much of a summer drought a tree shows, 0 to 1 (`exposureOf` in `src/render/tree-species.ts`, held in its season code): all of it at 200 m and under, none at 1000 m; in a wood all of it on a south face and a third elsewhere; none for a poplar, a willow or an olive. Its crown browns by it times the woods' dryness.
+_Avoid_: Drought stress, sun exposure, `uExposure` (the light's)
+
+**Dryness**:
+How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): from May to September, how far the catchments' soil store has run under `DROUGHT.from` toward `DROUGHT.full`; none in a usual summer.
+_Avoid_: Drought (the season it shows), wetness (the ground's, from the rain)
 
 **At grade**:
 On the level of the terrain: a road that is neither a bridge nor a tunnel, or the ground with no deck or tunnel taken into account.

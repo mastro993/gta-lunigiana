@@ -20,8 +20,9 @@ import { APRON } from "../chunks.ts"
 import { terrainY } from "../ground.ts"
 import { SEASON_UNIFORMS, seasonCode, TREE_SEASON_PARS, TREE_SEASON_SHAPE } from "../sky/season.ts"
 import { TRUNK_CODE, TRUNK_GLSL } from "../sky/surface.ts"
+import { SKY_UNIFORMS } from "../sky/uniforms.ts"
 import { SNAGS, variantOf } from "../tree-models.ts"
-import { KINDS, siteAt, type TreeKind, type TreeSite } from "../tree-species.ts"
+import { exposureOf, KINDS, siteAt, type TreeKind, type TreeSite } from "../tree-species.ts"
 import { bucketTileTrees, inCrown, treeMeshes } from "../trees.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
@@ -67,11 +68,12 @@ test("trees: each chunk's from the tiles it reads are the whole map's bucket for
   assert.ok(mirrored > 30, `${mirrored} apron chunks hold mirrored trees`)
 })
 
-const siteOf = (kind: TreeKind, wood = true, phase = 0): TreeSite => ({
+const siteOf = (kind: TreeKind, wood = true, phase = 0, north = 0): TreeSite => ({
   kind,
   wood,
   snag: false,
   phase,
+  north,
 })
 
 const modelOf = ({ kind, snag }: TreeSite, seed: number): BufferGeometry =>
@@ -151,39 +153,44 @@ test("treeMeshes: a tree's variant and variations are drawn from its seed, which
   assert.ok(apart > 250, `${apart} of 300 mirrors drawn apart from their trees`)
 })
 
-test("treeMeshes: each tree carries its phase through the year in its instance colour: its site's phase height, a draw within DRAW days, and its kind's season code, half the oaks marcescent and most of the broadleaf chestnuts; a snag none", () => {
+test("treeMeshes: each tree carries its phase through the year in its instance colour: its site's phase height and face, a draw within DRAW days, and its kind's season code with its exposure at its ground, half the oaks marcescent and most of the broadleaf chestnuts; a snag none", () => {
   const kinds = ["broadleaf", "beech", "oak", "poplar", "willow", "conifer", "olive"] as const
   const trees: Array<number> = [],
     sites: Array<TreeSite> = []
-  // Each tree's phase height is 100 m over its number, so its instance tells which it is.
+  // Each tree's phase height is 100 m over its number, so its instance tells which it is; its face is its number's fifth.
+  const faceOf = (n: number) => ((n % 5) - 2) / 4
   for (let n = 0; n < 1400; n++) {
     trees.push(n, 0, SIZE, 3 * n)
     sites.push(
       n < 1380
-        ? siteOf(kinds[n % kinds.length]!, true, 100 + n)
-        : { kind: "broadleaf", wood: true, snag: true, phase: 100 + n },
+        ? siteOf(kinds[n % kinds.length]!, true, 100 + n, faceOf(n))
+        : { kind: "broadleaf", wood: true, snag: true, phase: 100 + n, north: faceOf(n) },
     )
   }
   const counts = { marcescent: 0, chestnut: 0 },
     draws: Array<number> = []
-  for (const mesh of treeMeshes(trees, new MeshBasicMaterial(), () => 0, sites)) {
+  // Their trunk bases at render y −100, their ground 100 m a.s.l.: as low as a drought reaches most.
+  for (const mesh of treeMeshes(trees, new MeshBasicMaterial(), () => -100, sites)) {
     const values = mesh.instanceColor!
     assert.equal(values.count, mesh.count)
     for (let i = 0; i < mesh.count; i++) {
-      const n = values.getX(i) - 100,
+      const n = Math.floor(values.getX(i)) - 100,
         draw = values.getY(i),
         code = Math.floor(values.getZ(i)),
         site = sites[n]!
+      assert.ok(Math.abs(values.getX(i) - n - 100 - ((faceOf(n) + 1) / 2) * 0.999) < 1e-4, `${n}`)
       assert.ok(Math.abs(draw) <= DRAW, `${n}: ${draw}`)
       draws.push(draw)
+      const code0 = (kind: string, marcescent = false, chestnut = false) =>
+        seasonCode(kind, marcescent, chestnut, exposureOf(100, site.north, site.kind, site.wood))
       if (site.snag) assert.equal(code, 0, "a snag has no season")
       else if (site.kind === "oak") {
-        assert.ok([true, false].some((m) => code === seasonCode("oak", m, false)))
-        if (code === seasonCode("oak", true, false)) counts.marcescent++
+        assert.ok([true, false].some((m) => code === code0("oak", m)))
+        if (code === code0("oak", true)) counts.marcescent++
       } else if (site.kind === "broadleaf") {
-        assert.ok([true, false].some((c) => code === seasonCode("broadleaf", false, c)))
-        if (code === seasonCode("broadleaf", false, true)) counts.chestnut++
-      } else assert.equal(code, seasonCode(site.kind, false, false), site.kind)
+        assert.ok([true, false].some((c) => code === code0("broadleaf", false, c)))
+        if (code === code0("broadleaf", false, true)) counts.chestnut++
+      } else assert.equal(code, code0(site.kind), site.kind)
     }
   }
   assert.equal(draws.length, 1400)
@@ -199,7 +206,7 @@ test("treeMeshes: each tree carries its phase through the year in its instance c
   )
 })
 
-test("treeMeshes: a tree's shadow drops its leaves out of leaf as its crown does, on the day's season fronts, and cuts its trunk where the crown's shader does", () => {
+test("treeMeshes: a tree's shadow drops its leaves out of leaf and bows under heavy snow as its crown does, on the day's season fronts and snow line, and cuts its trunk where the crown's shader does", () => {
   const [mesh] = treeMeshes([0, 0, SIZE, 0], new MeshBasicMaterial(), () => 0, [
     siteOf("broadleaf", true, 400),
   ])
@@ -214,18 +221,21 @@ test("treeMeshes: a tree's shadow drops its leaves out of leaf as its crown does
   assert.ok(v.indexOf("#include <common>") < v.indexOf(TREE_SEASON_PARS), "the season's lines")
   const shape = v.indexOf(`${TRUNK_GLSL}\n${TREE_SEASON_SHAPE}`)
   assert.ok(shape > v.indexOf("#include <begin_vertex>"), "the trunk cut, then the leaves shrunk")
-  // The very cells the sky host writes, so the shadow follows the day without a rebuild.
-  for (const [name, cell] of Object.entries(SEASON_UNIFORMS))
+  // The very cells the sky host writes, so the shadow follows the day and the snow without a rebuild.
+  for (const [name, cell] of Object.entries({
+    ...SEASON_UNIFORMS,
+    uSnowLineY: SKY_UNIFORMS.uSnowLineY,
+  }))
     assert.equal(shader.uniforms[name], cell, name)
 })
 
 test("treeMeshes: the tints' shares spread smoothly from the shaded crowns' to the sunlit ones', never reaching the next season code", () => {
   const trees = Array.from({ length: 400 }, (_, n) => [n, 0, SIZE, 3 * n]).flat()
-  // A conifer's season code is 0: its third value is its tint's share alone.
+  // A conifer's season code is 0 out of a drought's reach, its ground at 1100 m: its third value is its tint's share alone.
   const shares = treeMeshes(
     trees,
     new MeshBasicMaterial(),
-    () => 0,
+    () => 900,
     trees.filter((_, k) => k % 4 === 0).map(() => siteOf("conifer")),
   ).flatMap((m) => Array.from({ length: m.count }, (_, i) => m.instanceColor!.getZ(i)))
   assert.ok(Math.min(...shares) >= 0 && Math.max(...shares) < 1)
@@ -326,7 +336,7 @@ test("treeMeshes: a snag stands its height at most", () => {
           Float64Array.of(x, y, treeSize({ height, crown }), seed),
           new MeshBasicMaterial(),
           undefined,
-          [{ kind, wood: true, snag: true, phase: 0 }],
+          [{ kind, wood: true, snag: true, phase: 0, north: 0 }],
         )
         mesh!.getMatrixAt(0, matrix)
         const position = mesh!.geometry.getAttribute("position")

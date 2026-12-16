@@ -854,6 +854,18 @@ trees, in Node, three passes after a warm-up) take 0.19 ms on average and 0.34�
 0.96–1.00 ms at the 99th percentile against 0.76 and 0.88–0.90, its cells' phase heights worked
 out. Every budget holds, the phone's heap with 3 MB to spare.
 
+The snow by each crown's ground face, the summer drought and the evergreens' bow under heavy snow
+(issue #150) ride in the trees' instance colour (the face in the phase's fraction, the exposure in
+the season code's bits) and one uniform (`uDryness`), so they add no attribute and no buffer. Three
+phone runs each, alternating (production builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load
+average 8–9, against the seasons' 418380cb): heap after GC 147, 147 and 147 MB on both; first frame
+5.63, 5.59 and 5.63 s against 5.67, 5.60 and 5.60; longest task 159, 152 and 163 ms against 158, 151
+and 154; 4.887 MB over the wire against 4.886; 95th percentile frame 16.8 ms against 16.7–16.8.
+Three desktop runs each: heap 146, 146 and 145 MB against 146, 145 and 144; first frame 0.61–0.65 s
+against 0.59–0.65; 60 fps on both. A chunk's trees (`treeMeshes`, as above, each tree's exposure
+worked out) take 0.19–0.20 ms on average and 0.34–0.36 ms at the 99th percentile against 0.19 and
+0.34–0.36. Every budget holds, the phone's heap with 3 MB to spare.
+
 ### Repeat visits
 
 A returning player's start downloads almost nothing: a service worker keeps the hashed files (the
@@ -1276,7 +1288,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
 - `DrawSky`, after the placing systems so the cars and trains stand where they are drawn, hands the
   sky host (the `Sky` service, [The sky](#the-sky)) the game time blended at the render alpha
   (`seconds + alpha · rate`), the clock's rate, the `Weather`, the sim time
-  (`(Time.step + alpha) · STEP.dt`) and every `Lightning` since the last frame. Then it switches
+  (`(Time.step + alpha) · STEP.dt`), every `Lightning` since the last frame, and how dry the woods
+  are (`drynessOf` of the `Rivers`' soil store, `src/sim/water/flow.ts`). Then it switches
   every car's lamps, on in traffic and in the player's car, off when parked (a destroyed traffic
   car is abandoned, so its lamps go out; `SyncVehicles` hides a charred shell's), and every train's,
   on with an AI driver or the player at the controls, off when left; and it hands the sky the cars
@@ -1386,15 +1399,19 @@ broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the ban
 wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
 species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
 of the standing dead in the forest inventory (`SNAGS`), and its phase height (its height, more on a
-north face) for the season. Each chunk's tree mesh carries every tree's phase in its instance
-colour, which holds no colour (`treeValues`: its phase height, its draw of days early or late, and
-its season code, its kind, a marcescent oak, a chestnut, plus its tint's share; a geometry of its
+north face) for the season, and its ground's face (the north part of its square's normal). Each
+chunk's tree mesh carries every tree's phase in its instance colour, which holds no colour
+(`treeValues`: its phase height in whole metres plus its face as a share, its draw of days early or
+late, and its season code, its kind, a marcescent oak, a chestnut and its exposure to a drought,
+plus its tint's share; a geometry of its
 own per chunk to carry them as an attribute held about 900 bytes of heap per tree mesh more, and
 had to be freed apart from the shared models); the tree shader and its
 shadow's read it against the day's fronts in their uniforms, which
 the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`): out of leaf the leaves
 shrink away round the bare tree, an oak may hold its dead leaves, and the crowns go fresh, in
-flower and autumn-coloured on their days ([weather.md](weather.md#the-woods-leaves)). The terrain
+flower and autumn-coloured on their days, brown in a summer drought by their exposure and, an
+evergreen's, bow under heavy snow; the snow on a crown takes its face
+([weather.md](weather.md#the-woods-leaves)). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
 undergrowth's dark, and −10 000 where it stays; the floor turns while the broadleaf there is out of
@@ -2297,9 +2314,10 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
 - **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
   seasonal kind, the colouring, the leaf fall and the chestnut's flowering, each a height and its
-  pace (`seasonOn` in `src/sim/sky/leaves.ts`). The tree materials and the surface patches hold
-  them by reference like the shared uniforms, and the sky host writes them each frame
-  (`applySeason`).
+  pace (`seasonOn` in `src/sim/sky/leaves.ts`), and how dry the woods are (`uDryness`, DrawSky's
+  `drynessOf`). The tree materials and the surface patches hold them by reference like the shared
+  uniforms, and the sky host writes them each frame (`applySeason`). The trees' shadow material
+  holds the shared snow line (`uSnowLineY`) too, for the evergreens' bow.
 
 #### Lights
 
@@ -3447,7 +3465,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     colour's floats, its season code never rounded up by its tint's share, the tree and floor
     shaders' season against a mirror of their GLSL (`season.test.ts`: in leaf as the sight lines
     have it, the fresh green, the autumn colours, the blossom, the oak's dead leaves, the tint, the
-    floor), and the host holding the day's season from DrawSky on; in `src/render/__tests__/`, `stand-ins.test.ts`: every material a
+    floor, the drought by exposure, the evergreens' bow, a crown's snow by its face), and the host
+    holding the day's season and the woods' dryness from DrawSky on; in `src/render/__tests__/`, `stand-ins.test.ts`: every material a
     world build, the actors, a driven train and the crossings draw has a stand-in;
     `pipeline.test.ts`: `compile` builds into the scene's target; `shadow-box.test.ts`: the shadow
     box over a slope falling away and a gully between the view's edges, and its steps (the home

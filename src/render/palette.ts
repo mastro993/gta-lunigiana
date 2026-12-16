@@ -66,6 +66,9 @@ export const PALETTE = {
   autumnPoplar: 0x8a7828,
   autumnWillow: 0x767030,
   blossom: 0xb0a668,
+  // A drought (render/sky/season): the dry olive-brown an exposed crown fades toward while the soil store runs dry in summer.
+  // A design value, as dark as the summer canopies, not measured.
+  drought: 0x6f6a36,
   dirtTrack: 0x8f7a58,
   // The beach and the sea (render/terrain, the water shader): limestone scaled in linear light by orthophoto medians over the
   // sunlit faces of the Parmignola jetties' Apuan limestone blocks beside the patches (the brighter half of 12 crest boxes), on

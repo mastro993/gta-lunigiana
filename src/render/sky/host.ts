@@ -73,6 +73,8 @@ interface SkyRead {
   readonly now: number
   /** What the rivers carry, m³/s per km² (`SkyViewModel.flow`). */
   readonly flow: number
+  /** How dry the woods are, 0 to 1 (`drynessOf` in sim/water/flow). */
+  readonly dryness: number
 }
 
 /** What the sky host reads of the view (a `PixelView`): where it looks, its turn and zoom, its size and its post uniforms. */
@@ -156,9 +158,19 @@ export class SkyHost {
     this.lights = new NightLights(scene)
   }
 
-  /** DrawSky: the game time `seconds` (fractional), the clock's `rate`, the `weather`, sim time `now` (s) and the rivers' `flow` (m³/s per km²) this frame; the cars' list starts empty. */
-  sky(seconds: number, rate: number, weather: WeatherValue, now: number, flow: number): void {
-    this.read = { seconds, rate, weather, now, flow }
+  /**
+   * DrawSky: the game time `seconds` (fractional), the clock's `rate`, the `weather`, sim time `now` (s), the rivers'
+   * `flow` (m³/s per km²) and the woods' `dryness` (0 to 1) this frame; the cars' list starts empty.
+   */
+  sky(
+    seconds: number,
+    rate: number,
+    weather: WeatherValue,
+    now: number,
+    flow: number,
+    dryness: number,
+  ): void {
+    this.read = { seconds, rate, weather, now, flow, dryness }
     this.season = seasonOn(seconds)
     this.cars.length = 0
   }
@@ -313,7 +325,7 @@ export class SkyHost {
       z: focus.z,
     })
 
-    applySeason(this.season!)
+    applySeason(this.season!, read.dryness)
     applySurface({
       snowLine: weather.snowLine,
       wet: weather.wet,

@@ -26,6 +26,8 @@ water over the catchment:
   there) lies as snow and melts by 3 mm a day for each °C above 0 (a common degree-day factor).
 - **Soil** (HBV's routine): rain and melt wet it, and the share (soil / 78 mm)^1.9 of them runs
   off; it dries at the potential evapotranspiration down to 71 % of its capacity, slower below.
+  From May to September a store run under 6.15% of its capacity browns the woods' exposed crowns
+  (`drynessOf`, [weather.md](weather.md#the-woods-leaves)).
 - **Quick runoff** and **groundwater**: half the runoff each, draining as linear reservoirs with
   time constants of 7.4 game hours and 49.5 game days. The discharge per km² is their outflow.
 
@@ -514,7 +516,7 @@ papers' ([weather.md](weather.md#the-climate-sources-record)); none of their dat
 
 | File | Covers |
 |---|---|
-| `src/sim/water/__tests__/flow.test.ts` | the calibration against Soliera (mean, months, seasons, duration curve), Thornthwaite's 685 mm, a new game's rivers alike for a start and seed and spread across seeds |
+| `src/sim/water/__tests__/flow.test.ts` | the calibration against Soliera (mean, months, seasons, duration curve), Thornthwaite's 685 mm, a new game's rivers alike for a start and seed and spread across seeds, the woods' drought threshold on the 30 summers' soil lows and its months |
 | `src/sim/water/__tests__/channel.test.ts` | a river's depth and speed read its flow width where a polygon draws it wider than `w`, the same flow through it, the bed unchanged; the rail bed within 4 km of Monzone station dry where a stream crosses it, at the mean, in a spate and in the 30 years' highest flood; streams within 1 km of it set 2 m under the ground (a road's fill over the channel) running in a culvert under it, the ground dry in a spate (red with the bed read on the fill) |
 | `src/sim/water/__tests__/channel.long-test.ts` (`pnpm test:long`) | a ditch of 4.4 km² in 2 m crossing the track within 4 km of Monzone station running under it in a culvert as deep as its record flood, the rail bed dry at 1.72 m³/s per km² |
 | `src/sim/water/__tests__/channel.map-test.ts` (`pnpm test:map`) | the whole rail bed of the map dry where a stream crosses it, at the same three flows |

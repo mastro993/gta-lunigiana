@@ -3,7 +3,15 @@ import { test } from "node:test"
 
 import { civilFromDays, DAY, daysFromCivil, romeDay, utcFromRome } from "../../sky/calendar.ts"
 import { advanceWeather, initialWeather } from "../../sky/weather.ts"
-import { FLOW, initialRivers, petAt, riversAfter, specificDischarge } from "../flow.ts"
+import {
+  DROUGHT,
+  drynessOf,
+  FLOW,
+  initialRivers,
+  petAt,
+  riversAfter,
+  specificDischarge,
+} from "../flow.ts"
 
 // Calibration: 30 years of the game's weather at the shipped map's place, an hour a step, through the catchment model, against the
 // Torrente Aulella at Soliera (208 km², ARPAL Annali Idrologici 2017, part II: the 1956–2012 years it was gauged). Its December and
@@ -29,14 +37,19 @@ const SOLIERA = {
 const YEARS = 30,
   STEP = 3600
 
-/** Hourly flows at Soliera over YEARS years from 2001 (after a year's run-in), with each hour's month, and the year's evapotranspiration. */
+/**
+ * Hourly flows at Soliera over YEARS years from 2001 (after a year's run-in), with each hour's month, the year's
+ * evapotranspiration, and the soil store's share of its capacity each June–September hour and its low each summer.
+ */
 const run = (() => {
   const from = utcFromRome(daysFromCivil(2000, 1, 1) * DAY),
     start = from + 365 * DAY
   let weather = initialWeather(from, 12345),
     rivers = { snow: 0, soil: FLOW.capacity / 2, quick: 0, slow: 0 }
   const flows: Array<number> = [],
-    months: Array<number> = []
+    months: Array<number> = [],
+    summer: Array<number> = [],
+    lows = new Map<number, number>()
   let pet = 0
   for (let t = from + STEP; t < start + YEARS * 365.25 * DAY; t += STEP) {
     const before = weather.precip
@@ -48,11 +61,16 @@ const run = (() => {
       STEP,
     )
     if (t < start) continue
+    const { year, month } = civilFromDays(romeDay(t).day),
+      share = rivers.soil / FLOW.capacity
     flows.push(specificDischarge(rivers, FLOW) * SOLIERA.area)
-    months.push(civilFromDays(romeDay(t).day).month - 1)
+    months.push(month - 1)
     pet += petAt(t)
+    if (month < 6 || month > 9) continue
+    summer.push(share)
+    lows.set(year, Math.min(lows.get(year) ?? 1, share))
   }
-  return { flows, months, pet: pet / YEARS }
+  return { flows, months, pet: pet / YEARS, summer, lows: [...lows.values()].sort((a, b) => a - b) }
 })()
 
 test("the rivers' mean and their seasons: the Aulella at Soliera within 10 % over the year, wet winters, low summers", () => {
@@ -97,6 +115,35 @@ test("the rivers' flow-duration curve: each flow exceeded on so many days a year
 
 test("evapotranspiration: Thornthwaite's from the climate's normals at the catchments' mean height is 685 mm a year", () => {
   assert.ok(Math.abs(run.pet - 685) < 5, `${run.pet.toFixed(0)} mm`)
+})
+
+test("the woods' drought: the soil store's June–September low stays above DROUGHT.from nine summers in ten, DROUGHT.full is the lowest, and the summers' median is no drought", () => {
+  assert.equal(run.lows.length, YEARS)
+  // Above it in 27 of the 30 summers: the third lowest of their lows.
+  assert.ok(Math.abs(run.lows[2]! - DROUGHT.from) < 5e-4, `${run.lows[2]}`)
+  assert.ok(Math.abs(run.lows[0]! - DROUGHT.full) < 5e-4, `${run.lows[0]}`)
+  const median = [...run.summer].sort((a, b) => a - b)[run.summer.length >> 1]!
+  const july = utcFromRome(daysFromCivil(2027, 7, 15) * DAY + 12 * 3600),
+    january = utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 12 * 3600)
+  assert.equal(drynessOf(median * FLOW.capacity, july), 0, `median ${median}`)
+  assert.equal(drynessOf(DROUGHT.from * FLOW.capacity, july), 0)
+  assert.equal(drynessOf(DROUGHT.full * FLOW.capacity, july), 1)
+  assert.equal(drynessOf(0, july), 1)
+  // Halfway between the two, halfway dry; never out of May to September.
+  const half = ((DROUGHT.from + DROUGHT.full) / 2) * FLOW.capacity
+  assert.ok(Math.abs(drynessOf(half, july) - 0.5) < 1e-9)
+  for (const [month, dry] of [
+    [4, 0],
+    [5, 1],
+    [9, 1],
+    [10, 0],
+  ] as const)
+    assert.equal(
+      drynessOf(0, utcFromRome(daysFromCivil(2027, month, 15) * DAY)),
+      dry,
+      `month ${month}`,
+    )
+  assert.equal(drynessOf(0, january), 0)
 })
 
 test("a new game's rivers: the year before its start under the same weather, the same for the same start and seed", () => {

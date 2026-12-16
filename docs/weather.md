@@ -991,11 +991,33 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   and the rest their evergreen undergrowth, while the broadleaf at the cell's phase height is out of
   leaf, with no draw; the cell's phase height takes its own 4 m cell's height and facing, a tree's
   the 20 m square round it (the terrain's `litter` attribute, one float a vertex: `litterOf` in
-  `src/render/sky/season.ts`). Snow clings to every crown's sides at half the share it settles on
-  flat ground (`CANOPY_SNOW`), on the leaves and a bare tree's twigs (the `canopy` weight, which also sways), not
-  on the trunk and branches, so a snowy wood is flecked white, conifers included. Conifers and pines
-  keep their needles, and olives their leaves. A tree out of leaf hides nothing from the see-through
-  cut's sight line; an oak's dead leaves still do.
+  `src/render/sky/season.ts`). Conifers and pines keep their needles, and olives their leaves. A
+  tree out of leaf hides nothing from the see-through cut's sight line; an oak's dead leaves still
+  do.
+- **Snow on the crowns.** Snow clings to every crown's sides at half the share it settles on flat
+  ground (`CANOPY_SNOW`), on the leaves and a bare tree's twigs (the `canopy` weight, which also
+  sways), not on the trunk and branches, so a snowy wood is flecked white, conifers included. Each
+  crown takes the snow line as the ground under it does ([Aspect and slope](#the-ground-wetness-snow-and-meltwater)): at its own
+  height, 440 m lower for each unit of its ground's normal that points north (`SNOW_ASPECT`; the
+  north part of its 20 m square's normal, `TreeSite.north`, which rides in its instance colour), so
+  on a south face under the line a crown stays green while one at the same height on a north face
+  is white, as the floors under them are. An olive takes the level line.
+- **Heavy snow** bows an evergreen's crown (a conifer's, a pine's): its tips drop up to a tenth of
+  the crown's height at its reach, less toward its axis by the square of the distance, as far as
+  its base stands over the snow line at its face, all of it 300 m over (`HEAVY`, design values),
+  its shadow too. A deciduous crown, in leaf or bare, stands as it is.
+- **A summer drought** browns the crowns in leaf. From May to September the woods are dry by how
+  low the catchments' soil store has run ([water.md](water.md#the-rivers-flow)): not at all while it holds
+  6.15% of its 78 mm capacity or more, all the way at 4.3% and under (`DROUGHT` and `drynessOf` in
+  `src/sim/water/flow.ts`). Under 30 years of the game's own weather the store's June–September low
+  dips under 6.15% in two summers, the driest to 4.3%; its June–September median is 40%, so a
+  usual summer browns nothing. Each crown fades toward a dry olive-brown (`drought`, a design value)
+  by the dryness times its tree's exposure (`exposureOf` in `src/render/tree-species.ts`, held in its season code): all of it at
+  200 m and under, none at 1000 m and over (`LOW`); in a wood all of it on a face whose normal
+  points half south or more (a 30° slope turned due south, `SOUTH`) and a third on level ground and
+  north faces (`SHELTERED`); out of the woods all of it at its height. A poplar or a willow drinks
+  from its stream and an olive keeps its grey-green: none. The drought tints the fresh and summer
+  green and an evergreen's needles; the blossom and the autumn colours stand over it.
 - **The sound.** The wind and the rain sound in the crowns in leaf: round the ears, a wood's
   evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
   in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops
@@ -1058,6 +1080,7 @@ Where each part of the weather is set:
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, sway), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
 | `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
+| `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its months (`DRY_MONTHS`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 
 ## Tests
@@ -1120,8 +1143,13 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   turn of the year and the leap year), `src/render/sky/__tests__/season.test.ts` (the tree and floor
   shaders' season against a mirror of their GLSL: in leaf as the sight lines have it every day at
   every height, the fresh green, the autumn colours face by face, the blossom, the oak's dead
-  leaves, the tint, the floor), `trees.test.ts` (each tree's phase, its shadow dropping its leaves
-  with it, the crowns a sight line meets by the season), `sightline.test.ts` (the cut through a
+  leaves, the tint, the floor, the drought by exposure and the evergreens' bow under heavy snow;
+  `surface.test.ts` a crown's snow on a south face and a north one as the ground's),
+  `tree-species.test.ts` (each tree's phase height and face from its 20 m square), the water's
+  `flow.test.ts` (the drought's threshold on the 30 summers' soil lows), `trees.test.ts` (each
+  tree's phase, face and exposure, its shadow dropping its leaves and bowing with it, the crowns a
+  sight line meets by the season), the sky host's `host.test.ts` (the woods' dryness from DrawSky
+  to the trees on its draw), `sightline.test.ts` (the cut through a
   chestnut in July and in January from the sky host's day), `world.test.ts` (the clock moved across
   the seasons, no chunk built again), the audio's
   `director/__tests__/weather.test.ts` (the wind's height law above the sea, whatever the map's
@@ -1188,10 +1216,16 @@ What the model leaves out, or matches only roughly:
   rustle goes and comes with the chestnut's), and counts as evergreen only the conifers of the
   conifer and mixed woods: a broadleaf wood's few conifers and pines (3–10%) and its oaks' dead
   leaves fall quiet with it.
-- **Crowns take the level snow line**, as roads do, while the ground under them follows its aspect:
-  on a south face up to 220 m under its line a wood's crowns can be white over a bare floor, and on
-  a north face the floor white under bare crowns. Each tree would need its ground's facing as an
-  instance attribute.
+- **Snow on the crowns** takes the face of the tree's 20 m square, the ground under it the face of
+  its own triangle, so on a broken slope a crown's edge can stand a few metres off its floor's; an
+  olive takes the level line. The bow reads the line at the tree's base without the edge's ragged
+  wander (±60 m), so by the edge a crown can hold a little snow unbowed or bow a little (at most a
+  fiftieth of its height) with little on it. The sight lines' crowns (`inCrown`) stand unbowed, the
+  drawn tips at most a tenth of the crown's height lower.
+- **The drought** reads one soil store for the whole map, the catchments' at their mean height
+  (667 m), so a wet valley floor and a dry ridge brown alike over their exposure; its threshold is
+  the 30-year run's, so a year's drought comes from its own weather. The colour and the exposure are
+  design values.
 - **Storms on small maps.** The storm cell is placed by the player, so a small map drops more bolts
   off its edges; the bolt rates above are the shipped map's.
 - **Lightning needs a player**; without one the cell does not move and nothing flashes.

@@ -189,7 +189,7 @@ test("world streaming: the clock moved across the seasons turns the woods in the
   // A frame at 10:00 on each day, as the dev clock jumps there: the sky drawn, then the world streamed.
   const frame = (month: number, day: number) => {
     const t = utcFromRome(daysFromCivil(2027, month, day) * DAY + 10 * 3600)
-    sky.sky(t, 1, initialWeather(t, 1), 0, 0.04)
+    sky.sky(t, 1, initialWeather(t, 1), 0, 0.04, 0)
     sky.draw(view, renderer)
     return { built: world.update(focus, 0, REACH, Infinity), leaves: inLeaf() }
   }

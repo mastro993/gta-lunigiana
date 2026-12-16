@@ -18,6 +18,7 @@ import { turnToward } from "../../swing.ts"
 import { SkyHost } from "../host.ts"
 import { SHADOW_FLOOR } from "../light.ts"
 import { makePost } from "../post.ts"
+import { SEASON_UNIFORMS } from "../season.ts"
 import { SKY_UNIFORMS } from "../uniforms.ts"
 
 /** Monzone, the spawn: the view's focus (three space, or at map point (x, y)) and a 1280 × 720 screen's texels. */
@@ -46,7 +47,7 @@ const drawn = (t: number, regime: Regime, at: readonly [number, number] = [X, Y]
   const host = new SkyHost(new Group(), { reduced: () => false }),
     r = renderer(),
     v = view(...at)
-  host.sky(t, 1, weather(regime, t), 10, 0.04)
+  host.sky(t, 1, weather(regime, t), 10, 0.04, 0)
   host.draw(v, r)
   return { host, r, post: v.post }
 }
@@ -92,7 +93,7 @@ test("the sun lights the map from where it really stands, whichever way the view
   assert.ok(sun.elevation > SHADOW_FLOOR, "high enough that the shadow floor does not lift it")
   for (const yaw of [0, Math.PI / 2, -Math.PI, 1]) {
     const host = new SkyHost(new Group(), { reduced: () => false })
-    host.sky(t, 1, weather("clear", t), 10, 0.04)
+    host.sky(t, 1, weather("clear", t), 10, 0.04, 0)
     host.draw(view(X, Y, yaw), renderer())
     assert.ok(host.toKey.distanceTo(real) < 1e-9, `yaw ${yaw}: ${host.toKey.toArray()}`)
   }
@@ -162,11 +163,11 @@ test("the lamps and the exposure land at once on the first frame and after a clo
   const host = new SkyHost(new Group(), { reduced: () => false }),
     v = view(),
     r = renderer()
-  host.sky(at(12), 1, weather("clear", at(12)), 10, 0.04)
+  host.sky(at(12), 1, weather("clear", at(12)), 10, 0.04, 0)
   host.draw(v, r)
   assert.equal(host.frame?.lamps, 0)
   // A frame later, the clock running at its rate, a storm settles: the lamps' target is on, and they only start to fade in.
-  host.sky(at(12) + 1, 1, weather("storm", at(12)), 10 + 1 / 60, 0.04)
+  host.sky(at(12) + 1, 1, weather("storm", at(12)), 10 + 1 / 60, 0.04, 0)
   host.draw(v, r)
   assert.ok(
     host.look!.light.lamps > 0.9 && host.frame.lamps > 0 && host.frame.lamps < 0.05,
@@ -174,7 +175,7 @@ test("the lamps and the exposure land at once on the first frame and after a clo
   )
   assert.ok(host.look!.exposure < host.look!.light.exposure, "the eye opens slowly")
   // Ten hours on in one frame: a dev-menu jump to the night.
-  host.sky(at(22), 1, weather("clear", at(22)), 10 + 2 / 60, 0.04)
+  host.sky(at(22), 1, weather("clear", at(22)), 10 + 2 / 60, 0.04, 0)
   host.draw(v, r)
   assert.ok(
     host.frame.lamps > 0.99 && host.look!.exposure === host.look!.light.exposure,
@@ -185,8 +186,18 @@ test("the lamps and the exposure land at once on the first frame and after a clo
 test("the sky host holds the game day's season from DrawSky on, before its first draw, so the see-through cut's first frame has the woods' leaves", () => {
   const host = new SkyHost(new Group(), { reduced: () => false })
   for (const t of [at(12), utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 8 * 3600)]) {
-    host.sky(t, 1, weather("clear", t), 10, 0.04)
+    host.sky(t, 1, weather("clear", t), 10, 0.04, 0)
     assert.deepEqual(host.season, seasonOn(t))
+  }
+})
+
+test("the sky host hands the woods' dryness from DrawSky to the trees' season cells on its draw", () => {
+  const host = new SkyHost(new Group(), { reduced: () => false }),
+    r = renderer()
+  for (const dryness of [0.4, 0]) {
+    host.sky(at(12), 1, weather("clear", at(12)), 10, 0.04, dryness)
+    host.draw(view(X, Y, 0), r)
+    assert.equal(SEASON_UNIFORMS.uDryness.value, dryness)
   }
 })
 
@@ -231,7 +242,7 @@ test("through an E turn the sky host holds the shadow box on its steps, changing
   let yaw = 0
   const halves = Array.from({ length: 45 }, (_, k) => {
     if (k > 10) yaw = turnToward(yaw, -QUARTER, 1 / 60)
-    host.sky(t + k / 60, 1, w, 10 + k / 60, 0.04)
+    host.sky(t + k / 60, 1, w, 10 + k / 60, 0.04, 0)
     host.draw(view(X, Y, yaw), r)
     return host.key.shadow.camera.right
   })
