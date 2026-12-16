@@ -242,7 +242,10 @@ export type RouteValue = Descriptor.Descriptor.Value<typeof Route>
 /**
  * An AI driver's plan beyond its Route: the edge it takes after the current
  * one (a -> b when `nextForward`), the steps it has been stuck, the step
- * until which it reverses to get unstuck, and how many times it has had to.
+ * until which it reverses to get unstuck, and how many times it has had to;
+ * a bus's, the bus stop it stood at last until it is past it (its index in
+ * `MAP.busStops`, −1 for none: `stopFor` in bus-stops.ts) and the step it
+ * pulls away from there.
  */
 export const Autopilot = Descriptor.ConstructedComponent(
   v.object({
@@ -251,6 +254,8 @@ export const Autopilot = Descriptor.ConstructedComponent(
     stuck: integer,
     reverseUntil: integer,
     tries: integer,
+    stop: integer,
+    leaves: integer,
   }),
 )("Lunigiana/Autopilot")
 /** A vehicle the player has already entered once (it scored a theft). */
@@ -566,6 +571,12 @@ export const Honk = Descriptor.Event<{
   readonly x: number
   readonly y: number
 }>()("Lunigiana/Honk")
+/** A bus came to stand at a bus stop this step, at (x, y), and its brakes vented their air: the sigh. */
+export const AirBrake = Descriptor.Event<{
+  readonly car: number
+  readonly x: number
+  readonly y: number
+}>()("Lunigiana/AirBrake")
 /** How someone who cries out feels; see `Cry`. */
 const FEELINGS = ["fright", "shock", "anger", "surprise"] as const
 /** A feeling. */
@@ -680,6 +691,7 @@ export const Game = Schema.bind(
     events: {
       Impact,
       Honk,
+      AirBrake,
       Cry,
       Skid,
       Lightning,

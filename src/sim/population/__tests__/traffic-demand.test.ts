@@ -317,3 +317,32 @@ test("traffic models: a tractor comes on a farm edge by day on a working day at 
   assert.equal(tractors(trafficIndex.nearest(A15.x, A15.y), at(WORKING, 10)), 0, "on the A15")
   assert.ok(!isFarmEdge(trafficIndex.nearest(A15.x, A15.y)), "a motor road is no farm edge")
 })
+
+test("traffic models: a bus comes on a town edge it fits from 06:00 to 21:00 at the town's share, half that on a Saturday and a quarter on a holiday, and never at night, where it does not fit or on a motor road", () => {
+  /** The share of 10,000 draws on `edge` `when` that are buses, %. */
+  const buses = (edge: number, when: When) => {
+    const random = Random.make(7)
+    let n = 0
+    for (let i = 0; i < 10_000; i++) if (pickModel(random, edge, when) === "bus") n++
+    return n / 100
+  }
+  const town = trafficIndex
+    .where((e) => allowsModel(e, "bus") && settingOf(e) === "town")
+    .nearest(FIVIZZANO.x, FIVIZZANO.y)
+  const share = (when: When) => {
+    const weights = kindWeights("town", false, when)
+    return (100 * weights.bus) / Object.values(weights).reduce((a, b) => a + b, 0)
+  }
+  assert.equal(share(at(WORKING, 8)), 3)
+  assert.equal(share(at(SATURDAY, 8)), 1.5)
+  assert.equal(share(at(SUNDAY, 8)), 0.75)
+  for (const when of [at(WORKING, 8), at(SATURDAY, 8), at(SUNDAY, 8)])
+    assert.ok(Math.abs(buses(town, when) - share(when)) <= 0.5, JSON.stringify(when))
+  for (const when of [at(WORKING, 5.5), at(WORKING, 21.5)])
+    assert.equal(buses(town, when), 0, JSON.stringify(when))
+  const narrow = trafficIndex
+    .where((e) => allowsModel(e, "panda") && !allowsModel(e, "bus"))
+    .nearest(FIVIZZANO.x, FIVIZZANO.y)
+  assert.equal(buses(narrow, at(WORKING, 8)), 0, "where it does not fit")
+  assert.equal(buses(trafficIndex.nearest(A15.x, A15.y), at(WORKING, 8)), 0, "on the A15")
+})

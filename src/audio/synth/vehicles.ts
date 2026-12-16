@@ -10,7 +10,7 @@ import { engine } from "./engine.ts"
 import { explosion } from "./explosion.ts"
 import { fire } from "./fire.ts"
 import { beeper, honk, horn, siren, trainHonk, trainHorn } from "./horns.ts"
-import { clunk, door, ignition, thud } from "./impacts.ts"
+import { airBrake, clunk, door, ignition, thud } from "./impacts.ts"
 import { brakes, rails } from "./rail.ts"
 import { scrape } from "./scrape.ts"
 import { tyres } from "./tyres.ts"
@@ -50,8 +50,9 @@ export const VEHICLE_SHOTS = {
   door,
   ignition,
   honk,
+  airBrake,
   trainHonk,
 } satisfies Pick<
   Shots,
-  "crash" | "explosion" | "thud" | "clunk" | "door" | "ignition" | "honk" | "trainHonk"
+  "crash" | "explosion" | "thud" | "clunk" | "door" | "ignition" | "honk" | "airBrake" | "trainHonk"
 >

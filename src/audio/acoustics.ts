@@ -208,6 +208,7 @@ export const CABIN = {
   tipo: CLOSED,
   van: CLOSED,
   tractor: { loss: 10, cutoff: 2000 },
+  bus: CLOSED,
   atr220: { loss: 24, cutoff: 1200 },
 } as const satisfies Record<CabinModel, Cabin>
 
