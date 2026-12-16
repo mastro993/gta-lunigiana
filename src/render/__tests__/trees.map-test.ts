@@ -5,7 +5,7 @@ import { coverAt } from "../../sim/map/cover.ts"
 import { heightAt, isWood, MAP, TILE } from "../../sim/map/index.ts"
 import { HALO } from "../../sim/map/kinds.ts"
 import { placeAt, tileTrees } from "../../sim/map/tiles.ts"
-import { RIPARIAN, siteAt } from "../tree-species.ts"
+import { cornerHeight, RIPARIAN, siteAt } from "../tree-species.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
 // Map checks (pnpm test:map): every tile's trees and every chunk; trees.test.ts checks a few tiles.
@@ -66,7 +66,8 @@ test("trees: the beech's share of the woods' trees in each band of height is wit
         band = bands[IFT_BEECH.findIndex(([from, to]) => z >= from && z < to)]
       if (band === undefined) continue
       band.all++
-      if (siteAt(x, y, 3 * ids[k]!).kind === "beech") band.beech++
+      // The kind alone: no edge read (the shape is not counted), which would cost a stand per tree.
+      if (siteAt(x, y, 3 * ids[k]!, cornerHeight, () => Number.NaN).kind === "beech") band.beech++
     }
   }
   IFT_BEECH.forEach(([from, to, share], b) => {

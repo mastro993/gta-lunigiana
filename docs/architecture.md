@@ -866,6 +866,26 @@ frame 0.62–0.65 s against 0.63–0.64; 60 fps on both. A chunk's trees (`treeM
 tree's exposure worked out) take 0.19–0.20 ms on average and 0.34–0.36 ms at the 99th percentile
 against 0.19 and 0.34–0.36. Every budget holds, the phone's heap with 1 MB to spare.
 
+The site shapes (issue #150) work out each tree's leans and flattening as its chunk builds: the
+4 × 4 corners round its square, and for a wood's tree the trees within 14 m, gathered once a chunk
+into a grid of 14 m cells, a tree with a neighbour in each quadrant told closed at once. A chunk's
+trees (`treeMeshes`, as above, in Node, 2026-12-16, two runs each in turn under a load average of 8)
+take 0.27 ms on average, 0.45–0.46 ms at the 99th percentile and 0.53–0.78 ms at most, against
+0.195, 0.35–0.36 and 0.48–0.56 ms before. A chunk's base now also holds the tiles of the trees
+within 14 m round its square, whose tree grids (`treesOf`, which the sim's walls and the audio
+build for the tiles round the player too) it builds when first read.
+
+The crowns' bend in the wind (`VERTEX_SWAY`, a few more operations a vertex) and the site
+shapes together, with the stem broken at the crown's base (30–66 more vertices a model: a
+deciduous tree's 366–582, an evergreen's 96–312), in the browser: three phone runs each,
+alternating (production builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load average 9–13,
+against the snow and drought on `main` at cc6b55a4): heap after GC 148, 149 and 149 MB against 148
+in each; first frame 5.71, 5.65 and 5.68 s against 5.74, 5.61 and 5.62; longest task 160, 155 and
+155 ms against 163, 155 and 161; 4.918 MB over the wire against 4.916; 95th percentile frame
+16.7–16.8 ms against 16.8, 59 fps. Three desktop runs each: heap 146, 145 and 146 MB against 147,
+146 and 146; first frame 0.62–0.63 s against 0.62–0.64; 60 fps with no frame over 16.8 ms on both.
+Every budget holds, the phone's heap with 1 MB to spare.
+
 The bus's lane class and the bus stops (map format 14, issue #174) cost little: the class's lanes
 are a byte or two each, indices into the one table of offsets every class shares (`lane-table.ts`),
 and the stops are points in the global file, snapped to their lanes in play on the first bus's step,
@@ -1405,7 +1425,10 @@ broadleaf or mixed wood, or out of the woods, within `RIPARIAN.reach` of the ban
 wide or more, or of a river polygon, is a poplar or a willow at `RIPARIAN`'s share whatever its
 species would be (drawn first; a conifer wood's trees stay), and a wood's tree a snag at the share
 of the standing dead in the forest inventory (`SNAGS`), and its phase height (its height, more on a
-north face) for the season, and its ground's face (the north part of its square's normal). Each
+north face) for the season, its ground's face (the north part of its square's normal), and its
+site shapes (`src/render/tree-shape.ts`): a lean down a slope steeper than 30%, a crown flatter and
+wider near the treeline or on a crest and leaning downwind there, and a wood's living tree with
+open ground on half its round leaning out to it ([weather.md](weather.md#the-woods-leaves)). Each
 chunk's tree mesh carries every tree's phase in its instance colour, which holds no colour
 (`treeValues`: its phase height in whole metres plus its face as a share, its draw of days early or
 late, and its season code, its kind, a marcescent oak, a chestnut and its exposure to a drought,
@@ -1417,14 +1440,23 @@ the sky host writes each frame (`applySeason`, `src/render/sky/season.ts`): out 
 shrink away round the bare tree, an oak may hold its dead leaves, and the crowns go fresh, in
 flower and autumn-coloured on their days, brown in a summer drought by their exposure and, an
 evergreen's, bow under heavy snow; the snow on a crown takes its face
-([weather.md](weather.md#the-woods-leaves)). The terrain
+([weather.md](weather.md#the-woods-leaves)). The tree shader alone, not its shadow, bends each
+crown in the wind: every vertex by its model's `bend` weight (0 up to the crown's base, 1 at its
+top, 0 all over a snag; the stem and an old tree's forks are broken at the base, so the trunk under
+the crown stands), by its kind and leaves, in whole texels of its own along the camera's
+right, its gust's phase running with the tree's place along the wind (`uDownwind`), so a gust
+rolls across the woods, and shifted (`uGustShift`) so the front swings round the player as the
+wind turns, the sky host keeping its turn (`rollGusts`, as it keeps the clouds' drift with
+`driftClouds`; `VERTEX_SWAY` in `src/render/sky/surface.ts`). The terrain
 carries one float a vertex for its floor (`litter`, written by `litterOf`): its cell's phase height
 where the floor turns to leaf litter out of leaf, that height plus 10 000 where it turns to the
 undergrowth's dark, and −10 000 where it stays; the floor turns while the broadleaf there is out of
 leaf. Moving the clock rebuilds no chunk. Each tree's
 seed picks its variant, an age class (young 20%, grown 60%, old 20%) then one of that age's models,
 and its variations: its turn, a lean of up to 4°, and a tint on a smooth range from the shaded
-crowns' to the sunlit ones'. A variant is built in a unit crown space (its crown's base at y 0, its
+crowns' to the sunlit ones'. Its site's leans add to its seed's, the total held within 4°, and a
+flattened crown stands up to 35% lower and 25% wider (`FLATTEN`), its tree's height kept.
+A variant is built in a unit crown space (its crown's base at y 0, its
 top at 1, reaching 1 from the trunk's axis, its middle up to 10% off it), and its matrix
 (`placement` in `src/render/trees.ts`) scales it to the canopy's crown radius across and to its crown
 height up: the variant's own proportions at that radius, held between 35% of the tree's height in a
@@ -1432,8 +1464,10 @@ wood (50% out of one) and 80% of it, the user's choice. The trunk runs from insi
 to 1.2 m under the ground, so it takes the rest of the height, and its girth follows its crown's
 width and its variant's age; no point of a tree stands over the canopy's height: its lean lowers it
 by as much as its crown's shoulder could rise past its top. The shared model's trunk runs
-2.5 crown heights under the crown's base; each tree's matrix carries its own length, its z axis up
-to 0.25% shorter than its x, and the tree's shader and its shadow's cut the model there
+4 crown heights under the crown's base (`DEPTH`: a flattest wood crown, 22.75% of its tree's
+height, needs 3.4–3.8 for a tree 12 m or taller; a shorter one's stops short of the 1 m under its
+base, never short of its base); each tree's matrix carries its own length, its z axis up
+to 0.4% shorter than its x, and the tree's shader and its shadow's cut the model there
 (`TRUNK_GLSL` in `src/render/sky/surface.ts`). Left whole, a tall tree's trunk ran up to 90 m into
 the ground, and the see-through cut's hole under a hill showed it as a pole. A snag is its height tall and
 its crown's radius wide. No tree's whole shape is stretched to its height, as #145's stopgap drew a
@@ -1504,7 +1538,9 @@ build reads is in memory.
 - **The tiles a chunk reads**: its terrain reads the tiles under its square (an apron chunk's, the
   edge tiles it clamps to; a notch chunk's, the listed tiles round the notch, `tilesOver`), which
   hold every building, road and river it draws. Its base is those and, for an apron chunk, the tiles
-  under its square mirrored across the map edge, where its mirrored trees stand (`base`). What the
+  under its square mirrored across the map edge, where its mirrored trees stand, and the tiles of
+  the trees within 14 m round its square (`EDGE`, on the trees' 16 m lattice cells: `standReads` in
+  `src/render/tree-shape.ts`), which its trees' wood edges read (`base`). What the
   chunk draws, and so what else it reads, is known only once its base is in, so its needs come in
   two steps: until every base tile has been handed to the world (`tileProvided`, after
   `provideTile`), the chunk wants its base alone; then its needs box is worked out, once: the base's
@@ -1527,7 +1563,11 @@ build reads is in memory.
   ring points, referenced, and each cell's segments packed in typed arrays, only those that reach
   the place's own square (`bankIndex` in `tree-species.ts`, as `waterIndex` does), the rings' also
   by the rows they cross, as the inside test counts their crossings east of a point; a lookup
-  allocates nothing; a mirror is its tree's site).
+  allocates nothing; its site shapes, the slope and the crest from the 4 × 4 corners round its
+  square, and a wood's edge from the trees within 14 m round it, gathered once a build over the box
+  its trees stand in, into 14 m cells, with the mirrors past the map's edges: `standOver` in
+  `src/render/tree-shape.ts`; a tree with a neighbour in each quadrant is told closed without a
+  bearing; a mirror is its tree's site, its leans mirrored).
   Bucketing by kind at the tile near doubled
   `tileProvided`, so the kinds wait for the chunk's build, which the stream budgets (4 ms a frame).
   A chunk merges its tiles' buckets in seed order, so its instances come in the whole-map buckets'
@@ -2231,9 +2271,11 @@ show behind houses, trees and hills.
   every 0.75 m up to 100 m (50 m up) for a building (inside its walls, under its ridge: `topOf` in
   `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
-  of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, and size,
-  each looked for within `CROWN_REACH`, 11.5 m, of the point: the widest crown leaning its most; a
-  snag hides nothing, nor does a tree out of leaf: the season is the one the trees wore last
+  of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
+  shapes included, and size, each looked for within `CROWN_REACH`, 13.5 m, of the point: the widest
+  crown widened and leaning its most; each tree's site read once and kept by its seed, across
+  frames, up to 4,096 before they are forgotten at once (`SITES`); a snag hides nothing,
+  nor does a tree out of leaf: the season is the one the trees wore last
   frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings come through `buildingsIn`, which reads the tiles under the
   64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
   within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
@@ -2241,11 +2283,14 @@ show behind houses, trees and hills.
   hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
   it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
   forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
-  sight line costs 0.096 ms at the median and 0.42–0.45 ms at most, two a frame: from 441 points on
-  a 50 m grid round the spawn, 0.4 m up (0.156 ms at the median of the 256 that nothing blocks,
-  which march the whole 100 m), against 0.034 ms and 0.33–0.48 ms (0.097 ms unblocked) on `main`
-  before the variants' hulls (Node, 2026-12-15, three runs each in turn under a load average of
-  6–7, the lines of 3 passes after a warm-up). Baldur's Gate 3 traces from its characters toward
+  sight line costs 0.115 ms at the median and 0.39–0.45 ms at most with the sites it kept from the
+  frames before (0.12 ms and 0.47–0.54 ms reading every site afresh), two a frame: from 441 points
+  on a 50 m grid round the spawn, 0.4 m up (0.20 ms at the median of the 258 that nothing blocks,
+  which march the whole 100 m; 0.22 afresh), against 0.094–0.095 ms and 0.35–0.47 ms (0.150 ms
+  unblocked) before the site shapes (Node, 2026-12-16, three runs each in turn under a load average
+  of 8, the lines of 3 passes after a warm-up); the wider `CROWN_REACH` is most of the cost. Before
+  the variants' hulls they cost 0.034 ms and 0.33–0.48 ms (0.097 ms unblocked; 2026-12-15).
+  Baldur's Gate 3 traces from its characters toward
   the camera the same way.
 - **What** (`src/render/see-through.ts`): a circle of 54 texels' radius on screen (6.75 m on foot,
   9 m in a car, 10.8 m above 16 m/s: 40 % of the view's height across) round the middle of the
@@ -2315,7 +2360,7 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
 - **Shared uniforms** (`uniforms.ts`, `SKY_UNIFORMS`): the `{ value }` cells every patched and
   glowing material holds by reference. Three gives each program its own uniforms object, so a cell
   replaced or cloned would reach no material: write `.value` only. They are `uLamps`, `uNight`,
-  `uAmbient`, `uExposure`, `uTime` and the 12 surface-weather cells. `uTime` is sim seconds modulo
+  `uAmbient`, `uExposure`, `uTime` and the 16 surface-weather cells. `uTime` is sim seconds modulo
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
 - **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
@@ -2408,7 +2453,7 @@ never recompiles a shader.
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows |
 | `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows; no snow, no darkening |
-| `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, sway |
+| `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
 | `actorMaterial` | `actor` | people, animals, vehicles, tyre marks, smoke | cloud shadows only |
 | `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
 
@@ -3512,8 +3557,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     against a brute-force distance to every stream and river polygon, bounded to a region or not,
     an olive grove's tree an olive by its id, the snags' share; `tree-models.test.ts`: each kind's
     3–4 variants, a deciduous one's bare tree inside its leafy crown with 3–5 branches, the vertex
-    weights, the unit crown space, the age shares, one model for every read, and a model dropping its
-    arrays on upload and getting them back when a context is restored; `chunks.test.ts`: the box from the tiles' lowest and highest
+    weights (nothing of a snag bends), the unit crown space, the age shares, one model for every
+    read, and a model dropping its arrays on upload and getting them back when a context is
+    restored; `chunks.test.ts`: the box from the tiles' lowest and highest
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to

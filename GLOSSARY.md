@@ -171,8 +171,16 @@ A tree's height over the ground and its crown's radius, which the canopy gives, 
 _Avoid_: Scale (the random 0.8–1.3 it replaced)
 
 **Tree site**:
-What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, its phase height and its ground face.
+What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, whether it is a snag, its phase height, its ground face and its site shapes.
 _Avoid_: Tree kind (one part of it)
+
+**Site shape**:
+How a tree's ground and the trees round it shape its crown (`src/render/tree-shape.ts`, held in its tree site as a lean and a flatness): a lean downhill on a slope steeper than 30%; near the treeline or on a crest a crown flatter and wider, its tree's height kept, leaning downwind; at a wood edge a lean out to the open. Its leans add to the seed's, within 4°; a mirror's are its tree's, mirrored. An olive takes none.
+_Avoid_: Site (the whole tree site), wind lean (the shader's bend, `LEAN` in `surface.ts`), tilt
+
+**Wood edge**:
+Where a wood's living tree stands open: its neighbours within `EDGE` (14 m) leave a gap of half its round or more, and it leans out toward that gap's middle, up to 4° with its seed's lean (`edgeOf` in `src/render/tree-shape.ts`). A snag, a tree out of the woods and one with no neighbour at all have none.
+_Avoid_: Forest edge, treeline (the height where the woods give out), clearing
 
 **Riparian kind**:
 A poplar or a willow: the kinds a tree of a broadleaf or mixed wood, or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
@@ -191,7 +199,7 @@ The trunk, forked branches and twigs a deciduous variant holds inside its leafy 
 _Avoid_: Bare twin (the separate out-of-leaf model it replaced), bare crown (the twigs' colour, `bareCrown`), winter model
 
 **Snag**:
-A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branch stubs, no crown, no season, hiding nothing from the sight lines.
+A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branch stubs, no crown, no season, still in the wind, hiding nothing from the sight lines.
 _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 
 **Season front**:
@@ -213,6 +221,10 @@ _Avoid_: Drought stress, sun exposure, `uExposure` (the light's)
 **Dryness**:
 How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): from May to September, how far the catchments' soil store has run under `DROUGHT.from` toward `DROUGHT.full`; none in a usual summer.
 _Avoid_: Drought (the season it shows), wetness (the ground's, from the rain)
+
+**Gust front**:
+The crowns' gust as it rolls downwind across the woods (`GUST_FRONT` in `src/render/sky/surface.ts`): a tree meets it later the further downwind it stands, 40 m a wavelength, up to about 4 m early or late by its place; as the wind turns, the front swings round the player (`rollGusts`), not round the map's origin.
+_Avoid_: Wind wave, gust alone (a tree's two sines)
 
 **At grade**:
 On the level of the terrain: a road that is neither a bridge nor a tunnel, or the ground with no deck or tunnel taken into account.

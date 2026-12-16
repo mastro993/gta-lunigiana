@@ -1,8 +1,9 @@
 /**
  * Which tree stands where: each tree's kind by the land cover, height and aspect under it
  * (`speciesAt`), the olive groves' olives by their ids, the riparian kinds on the banks of the
- * streams 4 m wide or more (`RIPARIAN`), and the snags among the woods' trees (`SNAGS`), all drawn
- * from the tree's seed (three times its id), so a tree is the same whichever tile or chunk asks.
+ * streams 4 m wide or more (`RIPARIAN`), the snags among the woods' trees (`SNAGS`), and the site
+ * shapes its ground and its neighbours give it (render/tree-shape), all drawn from the tree's seed
+ * (three times its id) and the map, so a tree is the same whichever tile or chunk asks.
  *
  * @module render/tree-species
  */
@@ -12,6 +13,7 @@ import { MIXED } from "../sim/map/kinds.ts"
 import { derived, type Place, placeAt, placeRegion, type Region } from "../sim/map/tiles.ts"
 import { ASPECT } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
+import { edgeAround, flatOf, groundLean } from "./tree-shape.ts"
 
 /**
  * The tree kinds: broadleaf (chestnut, hop-hornbeam and alder), oak (the broadleaf's crown, darker
@@ -59,9 +61,11 @@ export const exposureOf = (z: number, north: number, kind: TreeKind, wood: boole
  * A tree as it stands: its kind, whether it stands in a wood (its crown's share of its height),
  * whether it is a snag, its phase height, whole metres: where the season's fronts meet it (its
  * ground's, `ASPECT` higher on a face turned full north, sim/sky/leaves; an olive's, evergreen, 0),
- * and its ground's face, the north part of its unit normal (sim/sky/local's `Facing`; an olive's 0,
+ * its ground's face, the north part of its unit normal (sim/sky/local's `Facing`; an olive's 0,
  * its ground unread): how much lower the snow line stands for its crown, and how far it faces the
- * summer sun.
+ * summer sun; and its site shapes (render/tree-shape): the lean its site gives it, east and north
+ * in shares of the most a tree leans, and how flat and wide its crown stands, 0 … 1 (an olive's
+ * none).
  */
 export interface TreeSite {
   readonly kind: TreeKind
@@ -69,6 +73,8 @@ export interface TreeSite {
   readonly snag: boolean
   readonly phase: number
   readonly north: number
+  readonly lean: readonly [number, number]
+  readonly flat: number
 }
 
 /**
@@ -378,6 +384,11 @@ export const onBank = (x: number, y: number): boolean => banksOf(placeAt(x, y))(
 const SLOPE = 20
 /** Squares a tile side. */
 const SLOPES = TILE / SLOPE
+/** No lean. */
+const STILL = [0, 0] as const
+/** Scratch for the heights of the 4 × 4 corners round a tree's square (`siteAt`). */
+const WINDOW = new Float64Array(16)
+
 /** Slopes gentler than this (rise over run) face their way in proportion: flat ground faces no way. */
 const FLAT = 0.1
 /** How far ground rising `east` and `north` (rise over run) faces north: −1 south … 1 north, in proportion under `FLAT`. */
@@ -397,26 +408,38 @@ export const cornerHeight = (i: number, j: number, a: number, b: number): number
  * `cornerHeight` does (the tree's tile must be in memory), a poplar or a willow on a bank
  * (`riparianOf`, drawn first; not in a conifer wood), and in a wood a snag at `SNAGS`. The
  * northness is the share of the square's slope that falls to the north (`FLAT`); it sets the kind
- * and the phase height. The square's normal gives the tree's face.
+ * and the phase height. The square's normal gives the tree's face. Its site shapes: down the
+ * square's slope (`groundLean`), flatter near the treeline or on a crest (`flatOf`: how far the
+ * middle of a window of 3 × 3 squares round its square, kept inside its tile, stands over the
+ * window's rim) and downwind by as much, and for a wood's living tree out to the open where `edge`
+ * says it stands at the wood's edge (`edgeOf`; from the trees round it by default, their tiles in
+ * memory).
  */
 export const siteAt = (
   x: number,
   y: number,
   seed: number,
   height: (i: number, j: number, a: number, b: number) => number = cornerHeight,
+  edge: (x: number, y: number) => number = edgeAround,
 ): TreeSite => {
   if (seed >= 3 * OLIVE_TREES)
-    return { kind: "olive", wood: false, snag: false, phase: 0, north: 0 }
+    return { kind: "olive", wood: false, snag: false, phase: 0, north: 0, lean: STILL, flat: 0 }
   const i = Math.floor(x / TILE),
     j = Math.floor(y / TILE),
     fx = (x - TILE * i) / SLOPE,
     fy = (y - TILE * j) / SLOPE
   const a = Math.min(SLOPES - 1, Math.floor(fx)),
     b = Math.min(SLOPES - 1, Math.floor(fy))
-  const sw = height(i, j, a, b),
-    se = height(i, j, a + 1, b),
-    nw = height(i, j, a, b + 1),
-    ne = height(i, j, a + 1, b + 1)
+  // The window of 3 × 3 squares round the tree's, inside its tile: corners a0 … a0 + 3 by b0 … b0 + 3.
+  const a0 = Math.min(SLOPES - 3, Math.max(0, a - 1)),
+    b0 = Math.min(SLOPES - 3, Math.max(0, b - 1))
+  for (let v = 0; v < 4; v++)
+    for (let u = 0; u < 4; u++) WINDOW[4 * v + u] = height(i, j, a0 + u, b0 + v)
+  const corner = (u: number, v: number) => WINDOW[4 * (v - b0) + u - a0]!
+  const sw = corner(a, b),
+    se = corner(a + 1, b),
+    nw = corner(a, b + 1),
+    ne = corner(a + 1, b + 1)
   const east = (se + ne - sw - nw) / (2 * SLOPE),
     north = (nw + ne - sw - se) / (2 * SLOPE)
   const tx = fx - a,
@@ -424,14 +447,28 @@ export const siteAt = (
     z = south + (nw + (ne - nw) * tx - south) * (fy - b)
   const northness = northnessOf(east, north)
   const cover = coverAt(x, y),
-    wood = isWood(cover)
+    wood = isWood(cover),
+    snag = wood && hash01(seed, 23) < SNAGS
   const riparian =
     cover !== "conifer" && onBank(x, y) ? riparianOf(hash01(seed, 19), wood) : undefined
+  // The window's middle, its 4 inner corners, over its rim, the 12 outer ones.
+  let all = 0
+  for (let k = 0; k < 16; k++) all += WINDOW[k]!
+  const middle = WINDOW[5]! + WINDOW[6]! + WINDOW[9]! + WINDOW[10]!
+  const flat = flatOf(z, middle / 4 - (all - middle) / 12),
+    lean = groundLean(east, north, flat)
+  const open = wood && !snag ? edge(x, y) : Number.NaN
+  if (!Number.isNaN(open)) {
+    lean[0] += Math.cos(open)
+    lean[1] += Math.sin(open)
+  }
   return {
     kind: riparian ?? speciesAt(cover, z, northness, hash01(seed, 11)),
     wood,
-    snag: wood && hash01(seed, 23) < SNAGS,
+    snag,
     phase: Math.round(z + ASPECT * northness),
     north: -north / Math.sqrt(1 + east * east + north * north),
+    lean,
+    flat,
   }
 }

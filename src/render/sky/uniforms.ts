@@ -56,12 +56,16 @@ export const SKY_UNIFORMS = {
   /** What the rivers carry, as their depth's and speed's factors: q^STAGE and q^SPEED (water/channel), q m³/s per km². */
   uRiverStage: { value: 0 },
   uRiverSpeed: { value: 0 },
-  /** Tree canopy sway amplitude, m (0 in still air: not a texel moves). */
+  /** How far the wind bends a crown's top (its `bend` weight 1), m, before its kind and its gust (0 in still air: not a texel moves). */
   uSway: { value: 0 },
   /** How far the canopies lean downwind on screen, in sway amplitudes. */
   uSwayLean: { value: 0 },
   /** The camera's right axis (three space): canopies sway along it, by whole texels. */
   uSwayAxis: { value: new Vector3(1, 0, 0) },
+  /** The way the wind blows, a unit vector in three space (0 in still air): the gusts roll along it. */
+  uDownwind: { value: new Vector3() },
+  /** The gust front's shift, rad of the first gust (`rollGusts`): it holds the gust where the player is as the wind turns. */
+  uGustShift: { value: 0 },
   /** The view's zoom, texels per metre. */
   uTexelsPerMetre: { value: 8 },
 }

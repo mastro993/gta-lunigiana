@@ -78,14 +78,19 @@ test("the player at the spawn, in the street, is not hidden", () => {
 
 /**
  * The first living broadleaf near the spawn with a broad, low crown (12 m tall at most, 3.5 m across or more) whose spot
- * `fits`: from its trunk, 1.5 m up (a head under the crown), the home camera's line, 30° up, climbs through the crown.
+ * `fits`: from its trunk, 1.5 m up (a head under the crown), the home camera's line, 30° up, climbs through the crown. As
+ * `inCrown` takes it: (x, y, size, seed).
  */
 const chestnut = (fits: (x: number, y: number) => boolean = () => true) => {
-  let tree: readonly [number, number, number, number] | undefined
+  // Gathered first: `siteAt` reads the trees round each (its edge), and a visit must not query again.
+  const near: Array<readonly [number, number, number, number]> = []
   treesIn(spawn.x - 300, spawn.y - 300, spawn.x + 300, spawn.y + 300, (x, y, size, id) => {
-    const { kind, snag } = siteAt(x, y, 3 * id)
-    if (tree !== undefined || kind !== "broadleaf" || snag) return
-    if (heightOf(size) <= 12 && crownOf(size) >= 3.5 && fits(x, y)) tree = [x, y, size, id]
+    near.push([x, y, size, 3 * id])
+  })
+  const tree = near.find(([x, y, size, seed]) => {
+    if (heightOf(size) > 12 || crownOf(size) < 3.5) return false
+    const { kind, snag } = siteAt(x, y, seed)
+    return kind === "broadleaf" && !snag && fits(x, y)
   })
   if (tree === undefined) throw new Error("no such chestnut near the spawn")
   return tree
@@ -95,7 +100,11 @@ const on = (month: number, day: number) =>
   utcFromRome(daysFromCivil(2027, month, day) * DAY + 8 * 3600)
 
 test("a person under a chestnut's crown is hidden by it", () => {
-  const tree = chestnut(),
+  // One whose crown hides a person 1.5 m up at its trunk from the home camera in leaf, and out of
+  // leaf (its twigs hide nothing: the sight line takes the season the world wears) leaves them in
+  // sight: with no crown in the sight lines, or one in January, none would, and `chestnut` throws.
+  const january = seasonOn(on(1, 15)),
+    tree = chestnut((x, y) => hidden(at(x, y, 1.5)) && !sight(at(x, y, 1.5), HOME, january).hidden),
     [x, y, size] = tree
   // Over its trunk, somewhere in its top half (it may lean 4°).
   assert.ok(
@@ -104,9 +113,6 @@ test("a person under a chestnut's crown is hidden by it", () => {
     ),
   )
   assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
-  assert.ok(hidden(at(x, y, 1.5)))
-  // Out of leaf the crown's twigs hide nothing: the sight line takes the season the world wears.
-  assert.equal(sight(at(x, y, 1.5), HOME, seasonOn(on(1, 15))).hidden, false)
 })
 
 test("the cut sees through the crowns the sky host's day has bare, from the first frame on: under a chestnut the player is hidden in July and in sight in January", () => {
@@ -228,9 +234,10 @@ test("under reduced motion the cut opens and shuts at once; with no player it sh
 })
 
 test("past the tiles in memory a sight line reads the coarse grid's terrain, and never a tile that is out", () => {
-  // From 150 m (along the line) short of where the line from the spawn toward the home camera leaves the spawn's tile, with
-  // every tile out but that one: the buildings and crowns looked for over its first 100 m stand on that tile (in play the host
-  // keeps every tile within 600 m), the last 350 m of the 500 m line lie on tiles that are out.
+  // From 200 m (along the line) short of where the line from the spawn toward the home camera leaves the spawn's tile, with
+  // every tile out but that one: the buildings and crowns looked for over its first 100 m, and the trees round those crowns'
+  // trees, stand on that tile (in play the host keeps every tile within 600 m), the last 300 m of the 500 m line lie on tiles
+  // that are out.
   const dx = HOME.x,
     dy = -HOME.z,
     tile = { i: Math.floor(spawn.x / 2000), j: Math.floor(spawn.y / 2000) }
@@ -240,8 +247,8 @@ test("past the tiles in memory a sight line reads the coarse grid's terrain, and
       dy > 0 ? (2000 * (tile.j + 1) - spawn.y) / dy : (2000 * tile.j - spawn.y) / dy,
     ].filter((t) => t > 0),
   )
-  const x = spawn.x + dx * (exit - 150),
-    y = spawn.y + dy * (exit - 150),
+  const x = spawn.x + dx * (exit - 200),
+    y = spawn.y + dy * (exit - 200),
     from = at(x, y, 0.4)
   const end = { x: x + dx * 500, y: y + dy * 500 }
   assert.notDeepEqual(

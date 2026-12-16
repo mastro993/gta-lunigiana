@@ -910,8 +910,8 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   faces flatter than the bare-rock cliffs, in a clumpy, world-locked stipple, with roads keeping 0.6
   of it and crowns flecked on their sides. Wet ground darkens (up to 0.4 of
   its albedo, walls less), flat roads gather puddles (about 11 % of them fully wet) that mirror the
-  sky, and rain rings the rivers. Wetness and meltwater follow `groundAt`. Trees sway by whole
-  texels from 2 m/s of wind, at most 0.12 m.
+  sky, and rain rings the rivers. Wetness and meltwater follow `groundAt`. The wind bends the
+  crowns ([The woods' leaves](#the-woods-leaves)).
 - **Rain and snow** fall as 1-texel streaks and 1–2-texel flakes over the whole view, slanted by the
   wind: 0.6 streaks per m² of the view at 10 mm/h, growing as the rate^0.6, and 0.7 flakes at 1 mm/h
   of water, as the rate^0.5, up to 12,288 streaks and 36,864 flakes; rain falls at 8 m/s and snow at
@@ -995,8 +995,8 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   tree out of leaf hides nothing from the see-through cut's sight line; an oak's dead leaves still
   do.
 - **Snow on the crowns.** Snow clings to every crown's sides at half the share it settles on flat
-  ground (`CANOPY_SNOW`), on the leaves and a bare tree's twigs (the `canopy` weight, which also
-  sways), not on the trunk and branches, so a snowy wood is flecked white, conifers included. Each
+  ground (`CANOPY_SNOW`), on the leaves and a bare tree's twigs (the `canopy` weight), not on the
+  trunk and branches, so a snowy wood is flecked white, conifers included. Each
   crown takes the snow line as the ground under it does ([Aspect and
   slope](#the-ground-wetness-snow-and-meltwater)): at its own height, 440 m lower for each unit of
   its ground's normal that points north (`SNOW_ASPECT`; the north part of its 20 m square's normal,
@@ -1021,6 +1021,41 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   wherever it stands (`SHELTERED`); a poplar or a willow drinks from its stream: none. The drought
   tints the fresh and summer green and an evergreen's needles; the blossom and the autumn colours
   stand over it.
+- **The site shapes.** A tree's ground and the trees round it shape its crown
+  (`src/render/tree-shape.ts`, read by `siteAt` in `src/render/tree-species.ts`, so a tree looks the
+  same from any tile; a mirror reads its tree's site and leans the mirrored way). On ground steeper
+  than 30% (its 20 m square's rise over run) it leans downhill, the more the steeper, all of its 4°
+  (`LEAN` in `src/render/trees.ts`) from 100% (`STEEP`). Near the treeline, from 1450 m, past the
+  top of the beech's belt, to 1650 m (`HIGH`), and on a crest, its 20 m square's middle standing 2 m
+  to 6 m over the ground round it (`CREST`: the square's four corners over the twelve round them),
+  its crown stands flatter and wider, at the most 35% lower and 25% wider (`FLATTEN`), its tree's
+  height kept, and leans downwind of the tramontana, toward the south-west (`DOWNWIND`), by as much.
+  A wood's living tree whose neighbours within 14 m (`EDGE`) leave open half its round or more
+  stands at the wood's edge and leans 4° out to the middle of the gap; a snag, a tree out of the
+  woods and one with no neighbour at all do not. The leans add to the seed's (up to 4° its own way)
+  and the total holds within 4°; the sight lines' crowns (`inCrown`) take the same shapes. An olive
+  takes none. On tiles 0_0, by Monzone, and −2_4 70–79% of the trees lean downhill, 19–25% stand
+  flatter (1–5% flattest) and 1.4–2.3% lean out of an edge; no tree there stands over 1450 m.
+- **The wind** bends the crowns, from 2 m/s at the focus (`windAt` there, one wind for every tree).
+  Each vertex moves by its height in the crown (the models' `bend` weight: 0 up to the crown's base,
+  1 at its top; the stem and an old tree's forks are broken there, so no face of the wood under the
+  crown reaches up into it), so a crown shears and the trunk under it stays: its top 0.03 m for each
+  m/s over 2, up to 0.6 m from 22 m/s (`SWAY`, design values), twice that at a gust's peak in a full
+  crosswind. A windy day's 11 m/s on low ground bends a top 0.27 m; the 27.5 m/s on exposed crests
+  the whole 0.6 m. An evergreen (a conifer, a pine, an olive) bends half as far, a bare deciduous
+  tree's branches half as far again (`BENDS`, design values); a marcescent oak in its dead leaves
+  bends as in leaf, and a snag, a dead stem with nothing to catch the wind, stands still. Each
+  vertex moves in whole texels of its own along the screen's right, the settled pixel look, and the
+  crowns lean downwind on the screen by half the amplitude in a full crosswind (`LEAN`). The gusts,
+  two sines locked to the time wrap (`GUSTS`), roll downwind as a front: their phase runs with each
+  tree's place along the wind, the first gust's wavelength 40 m, so the front crosses the woods at
+  10.8 m/s whatever the wind, and each tree meets it up to 0.6 rad of the first gust early or late
+  (about 3.8 m of the front, `GUST_FRONT`, design values), so neighbours are not in step. As the
+  wind turns, the front swings round the player, not round the map's origin (`rollGusts`): the tree
+  where the player stands keeps its gust, and those on screen drift by at most 2.5 rad/s for each
+  100 m from it as a breeze turns about at sunrise or sunset (turned round the origin, a tree 11 km
+  from it would race through 170 rad/s and flicker). The shadows and the sight lines keep each
+  crown's rest pose.
 - **The sound.** The wind and the rain sound in the crowns in leaf: round the ears, a wood's
   evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
   in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops
@@ -1081,9 +1116,10 @@ Where each part of the weather is set:
 | `src/sim/sky/local.ts` | the snow edge (`EDGE`, `FEATHER`), its aspect and slope (`SNOW_ASPECT`, `ROCK_NORMAL_Y`, `SNOW_SETTLES`, `SNOW_REACH`), the meltwater band (`MELT_BAND`, `MELT_FULL`), the fog (`FOG_TOP`, `BASE`, `CLOUD_FOG`), the wind's growth with height above the sea (`WIND_UP`) |
 | `src/sim/sky/readout.ts` | the readout's thresholds |
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
-| `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, sway), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
+| `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUSTS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
 | `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
 | `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its months (`DRY_MONTHS`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
+| `src/render/tree-shape.ts`, `src/render/trees.ts`, `src/render/tree-models.ts` | the site shapes: `STEEP`, `HIGH`, `CREST`, `FLATTEN`, `DOWNWIND`, `EDGE`; the most a tree leans (`LEAN` in `trees.ts`); how far a model's trunk runs under its crown (`DEPTH`) |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 
 ## Tests
@@ -1139,7 +1175,10 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   with a forced storm),
   the render's `src/render/sky/__tests__/*.test.ts` (the sun and moon over the loaded map's place,
   the shader's snow against `groundAt` on faces of every slope and aspect, the melt band's line
-  against `celsiusAt`, the buffers at 30 mm/h), `src/sim/map/__tests__/ground-model.test.ts` and
+  against `celsiusAt`, the buffers at 30 mm/h, the crowns' bend in the wind against a mirror of its
+  GLSL: by each vertex's height in whole texels, by kind and leaves, the storm's cap, the gust front
+  running downwind and swinging round the player as the wind turns),
+  `src/sim/map/__tests__/ground-model.test.ts` and
   `src/render/__tests__/terrain.test.ts` (`facingAt` the terrain mesh's own faces, level on roads;
   the litter out of leaf at each cell's phase height), `src/sim/sky/__tests__/leaves.test.ts` (each
   front's days by height against MeteoSwiss's fits, the draw, the share of a wood in leaf, the
@@ -1148,11 +1187,15 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   every height, the fresh green, the autumn colours face by face, the blossom, the oak's dead
   leaves, the tint, the floor, the drought by exposure and the evergreens' bow under heavy snow;
   `surface.test.ts` a crown's snow on a south face and a north one as the ground's),
-  `tree-species.test.ts` (each tree's phase height and face from its 20 m square), the water's
+  `tree-species.test.ts` (each tree's phase height and face from its 20 m square; the site shapes'
+  slope lean, flattening and edge lean), `tree-shape.test.ts` (each wood's tree's edge against a
+  pair-by-pair count, from any box round it, and by the west edge with its mirrors), the water's
   `flow.test.ts` (the drought's threshold on the 30 summers' soil lows), `trees.test.ts` (each
   tree's phase, face and exposure, its shadow dropping its leaves and bowing with it, the crowns a
-  sight line meets by the season), the sky host's `host.test.ts` (the woods' dryness from DrawSky
-  to the trees on its draw), `sightline.test.ts` (the cut through a
+  sight line meets by the season, a flattened crown lower and wider with its height kept, the leans
+  held within 4°, `inCrown` holding the shaped crowns and their mirrors), `chunk-tiles.test.ts` (a
+  chunk reading the tiles of the trees round its trees), the sky host's `host.test.ts` (the woods'
+  dryness from DrawSky to the trees on its draw), `sightline.test.ts` (the cut through a
   chestnut in July and in January from the sky host's day), `world.test.ts` (the clock moved across
   the seasons, no chunk built again), the audio's
   `director/__tests__/weather.test.ts` (the wind's height law above the sea, whatever the map's
@@ -1225,6 +1268,19 @@ What the model leaves out, or matches only roughly:
   wander (±60 m), so by the edge a crown can hold a little snow unbowed or bow a little (at most a
   fiftieth of its height) with little on it. The sight lines' crowns (`inCrown`) stand unbowed, the
   drawn tips at most a tenth of the crown's height lower.
+- **The wind in the crowns** is the focus's, one wind for every tree on screen, and its gust front
+  crosses the woods at 10.8 m/s whatever the wind's speed. The shadows and the sight lines
+  (`inCrown`) keep each crown's rest pose: in a storm a broadleaf's drawn top swings up to 1.2 m
+  off them at a gust's peak, an evergreen's 0.6 m, and a bare tree's branches, which hide nothing,
+  1.8 m.
+- **The site shapes**: a crown flattens and widens with its tree's height kept, on the flat canopy
+  too, where the heights are not the real ones and a crest's or the treeline's tree could stand
+  lower. The crest is read over the 4 × 4 corners round the tree's 20 m square, held inside its
+  tile, so by a tile's rim it is read up to 20 m inward. The edge looks 14 m round, not the
+  spec's 8 m: the lattice's jitter left a gap round half the trees well inside the woods at 8 m
+  (0.1% at 14 m), so a clearing or a road through the woods narrower than that makes no edge, and a
+  short row or a lone pair leans out as an edge does. The downwind lean is the tramontana's
+  whatever today's wind, and an olive takes no site shape.
 - **The drought** reads one soil store for the whole map, the catchments' at their mean height
   (667 m), so a wet valley floor and a dry ridge brown alike over their exposure; its threshold is
   the 30-year run's, so a year's drought comes from its own weather. The colour and the exposure are
