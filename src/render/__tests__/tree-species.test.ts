@@ -228,7 +228,7 @@ test("siteAt: on a bank a tree of the woods is a poplar or a willow at RIPARIAN'
   }
 })
 
-test("siteAt: a tree's species and phase height take its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {
+test("siteAt: a tree's species, phase height and face take its height and aspect from its tile's 20 m squares, ground falling north facing north", () => {
   const [key] = tilesOver(1, 1, 1, 1)
   const { trees, ids } = tileTrees(key!)
   let k = 0
@@ -244,29 +244,34 @@ test("siteAt: a tree's species and phase height take its height and aspect from 
       name: "falling north",
       height: (_i: number, _j: number, _a: number, b: number) => 900 - 10 * b,
       northness: 1,
+      face: 0.5 / Math.sqrt(1.25),
       z: 900 - 10 * fy,
     },
     {
       name: "falling south",
       height: (_i: number, _j: number, _a: number, b: number) => 900 + 10 * b,
       northness: -1,
+      face: -0.5 / Math.sqrt(1.25),
       z: 900 + 10 * fy,
     },
     {
       name: "falling east",
       height: (_i: number, _j: number, a: number) => 900 - 10 * a,
       northness: 0,
+      face: 0,
       z: 900 - 10 * fx,
     },
-    { name: "flat", height: () => 900, northness: 0, z: 900 },
+    { name: "flat", height: () => 900, northness: 0, face: 0, z: 900 },
   ]
-  const drawn = planes.map(({ name, height, northness, z }) =>
+  const drawn = planes.map(({ name, height, northness, face, z }) =>
     Array.from({ length: 400 }, (_, n) => {
       const seed = 3 * (ids[k]! + n),
-        { kind, phase } = siteAt(x, y, seed, height),
+        { kind, phase, north } = siteAt(x, y, seed, height),
         species = speciesAt(cover, z, northness, hash01(seed, 11))
-      // A face turned full north meets the season ASPECT m higher, one turned south as much lower.
-      assert.ok(Math.abs(phase - (z + ASPECT * northness)) < 1e-9, `${name}: ${phase}`)
+      // A face turned full north meets the season ASPECT m higher, one turned south as much lower,
+      // to the whole metre; the face is the north part of the square's unit normal.
+      assert.equal(phase, Math.round(z + ASPECT * northness), name)
+      assert.ok(Math.abs(north - face) < 1e-9, `${name}: ${north}`)
       assert.equal(
         kind,
         (bank ? riparianOf(hash01(seed, 19), isWood(cover)) : undefined) ?? species,
@@ -286,7 +291,13 @@ test("siteAt: a tree of the olive groves' lattice is an olive wherever it stands
   assert.ok(ids[0]! < OLIVE_TREES)
   assert.notEqual(siteAt(x, y, 3 * ids[0]!).kind, "olive")
   for (const id of [OLIVE_TREES, OLIVE_TREES + 2 ** 28 - 1])
-    assert.deepEqual(siteAt(x, y, 3 * id), { kind: "olive", wood: false, snag: false, phase: 0 })
+    assert.deepEqual(siteAt(x, y, 3 * id), {
+      kind: "olive",
+      wood: false,
+      snag: false,
+      phase: 0,
+      north: 0,
+    })
   const find = (wood: boolean) => {
     let k = 0
     while (isWood(coverAt(trees[3 * k]!, trees[3 * k + 1]!)) !== wood) k++

@@ -176,8 +176,8 @@ const VERTEX_PARS = /* glsl */ `
 ${WATER_VERTEX_PARS}
 #endif
 #ifdef WEATHER_TREE
-attribute float canopy;
 varying float vCanopy;
+varying float vTreeNorth;
 uniform float uTime;
 uniform float uSway;
 uniform float uSwayLean;
@@ -192,7 +192,7 @@ ${FLOOR_SEASON_PARS}
 
 /**
  * After `begin_vertex`: a river's surface lifted to the level the rivers run at (`WATER_VERTEX`), a
- * tree's trunk cut at its own length (`TRUNK_GLSL`) and its leaves as the season has them, the wood
+ * tree's trunk cut at its own length (`TRUNK_GLSL`) and its crown as the season and the snow have it, the wood
  * floor's colour (`render/sky/season`), the rest pose (what the snow and the clouds are locked to),
  * then the tree's sway. A canopy moves rigidly by whole texels along the camera's
  * right (a sprite's wobble: the static world never shimmers), converted back into the model's
@@ -215,6 +215,11 @@ ${FLOOR_SEASON}
 vec3 weatherRest = transformed;
 #ifdef WEATHER_TREE
   vCanopy = canopy;
+  #ifdef USE_INSTANCING_COLOR
+    vTreeNorth = treeNorth();
+  #else
+    vTreeNorth = 0.0;
+  #endif
 #endif
 #if defined( WEATHER_TREE ) && defined( USE_INSTANCING )
 {
@@ -252,6 +257,7 @@ uniform float uTime;
 uniform float uRipples;
 #ifdef WEATHER_TREE
 varying float vCanopy;
+varying float vTreeNorth;
 #endif
 #ifdef WEATHER_WATER
 ${WATER_FRAGMENT_PARS}
@@ -268,7 +274,7 @@ ${CUT_GLSL}
 /**
  * Before `lights_lambert_fragment` reads the albedo: snow and wetness as the sim's `groundAt` has
  * them at this point (cover over ±FEATHER m of the ragged edge, which stands SNOW_ASPECT m lower
- * for each unit of the face's normal toward the north, except on roads; meltwater wetting a MELT m
+ * for each unit of the face's normal toward the north, a crown's its tree's ground's, except on roads; meltwater wetting a MELT m
  * band below it where the air thaws, fully from MELT_FULL °C), snow only on faces flatter than the
  * cliffs, drawn as a world-locked stipple of 0.25 m grains clumped by 1.5 m patches (a crisp
  * pixel-art edge); puddles on flat road that mirror the sky (≈ 11 % of it, fully wet); the current's
@@ -279,10 +285,13 @@ vec3 weatherNormal = transformNormalByInverseViewMatrix(normal, viewMatrix);
 vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
 #ifdef WEATHER_GROUND
 {
-  // On the terrain the snow line stands lower on north faces (three z is south), as the sim's groundAt has it; roads, decks, roofs
-  // and crowns take the level line, as the sim's facingAt gives what is not the terrain.
+  // On the terrain the snow line stands lower on north faces (three z is south), as the sim's groundAt has it, and a crown
+  // takes its own ground's face (render/sky/season's treeNorth) at its own height; roads, decks and roofs take the level line,
+  // as the sim's facingAt gives what is not the terrain.
   #ifdef WEATHER_ASPECT
     float north = -weatherNormal.z;
+  #elif defined( WEATHER_TREE )
+    float north = vTreeNorth;
   #else
     float north = 0.0;
   #endif

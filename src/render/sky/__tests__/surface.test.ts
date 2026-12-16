@@ -32,6 +32,7 @@ import {
 import { yOf } from "../../ground.ts"
 import { viewAxes } from "../../pipeline.ts"
 import { CUT_UNIFORMS } from "../../see-through.ts"
+import { treeValues } from "../season.ts"
 import {
   applySurface,
   driftClouds,
@@ -230,13 +231,17 @@ const mirror = (() => {
     aspect,
     edgeAt: (mx: number, my: number) =>
       edge.reduce((sum, { height, cell }) => sum + height * noise(mx, my, cell), 0),
-    /** The cover, the share of it that settles and the wetness at three point (x, y, z) on a face whose world normal is `n`, from the cells `applySurface` wrote. */
-    ground: (x: number, y: number, z: number, n: Vector3 = new Vector3(0, 1, 0)) => {
+    /**
+     * The cover, the share of it that settles and the wetness at three point (x, y, z) on a face whose world normal is
+     * `n`, the snow line lowered for `north` (the terrain's face's own, a crown's its tree's ground's), from the cells
+     * `applySurface` wrote.
+     */
+    ground: (x: number, y: number, z: number, n: Vector3 = new Vector3(0, 1, 0), north = -n.z) => {
       const { uSnowLineY, uWet, uMelt } = SKY_UNIFORMS
       const above =
         y +
         edge.reduce((sum, { height, cell }) => sum + height * noise(x, -z, cell), 0) +
-        aspect * -n.z -
+        aspect * north -
         uSnowLineY.value
       const cover = smoothstep(-feather, feather, above)
       const thaw = Math.max(
@@ -255,11 +260,11 @@ const mirror = (() => {
   }
 })()
 
-test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copies: map north is three's −z, the edge raises the ground, a north face lowers the line but a road's does not, wet only off the snow", () => {
+test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copies: map north is three's −z, the edge raises the ground, a north face lowers the line, a crown's its tree's ground's, but a road's does not, wet only off the snow", () => {
   const f = lambert()
   patchShader(f, "solid")
-  // Only the terrain's snow line follows its faces' aspect: roads, decks, roofs and crowns take the level line, as the sim's
-  // facingAt gives all but the terrain.
+  // Only the terrain's snow line follows its faces' aspect and a crown's its tree's ground's: roads, decks and roofs take the
+  // level line, as the sim's facingAt gives all but the terrain.
   for (const variant of VARIANTS) {
     const g = lambert()
     patchShader(g, variant)
@@ -268,13 +273,22 @@ test("the GLSL holds verbatim the hash, noise, snow and wet lines `mirror` copie
       variant === "terrain",
       variant,
     )
+    assert.equal(g.fragmentShader.includes("#define WEATHER_TREE"), variant === "tree", variant)
   }
+  // The tree's vertex stage hands its ground's face to the fragment (`treeNorth`, render/sky/season).
+  const tree = lambert()
+  patchShader(tree, "tree")
+  for (const line of [
+    "#ifdef USE_INSTANCING_COLOR\n    vTreeNorth = treeNorth();\n  #else\n    vTreeNorth = 0.0;\n  #endif",
+    "varying float vTreeNorth;",
+  ])
+    assert.equal(count(tree.vertexShader, line), 1, line)
   for (const line of [
     ...NOISE_GLSL,
     `float weatherSnowEdge(vec2 p) { return ${EDGE.map(({ height, cell }) => `${height.toFixed(1)} * weatherNoise(p, ${cell.toFixed(1)})`).join(" + ")}; }`,
     "vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);",
-    "float north = 0.0;",
-    "float north = -weatherNormal.z;",
+    "#ifdef WEATHER_ASPECT\n    float north = -weatherNormal.z;\n  #elif defined( WEATHER_TREE )\n    float north = vTreeNorth;\n  #else\n    float north = 0.0;\n  #endif",
+    "varying float vTreeNorth;",
     `float above = vWeatherWorld.y + weatherSnowEdge(weatherMap) + ${mirror.aspect.toFixed(1)} * north - uSnowLineY;`,
     "float cover = smoothstep(-WEATHER_FEATHER, WEATHER_FEATHER, above);",
     "float thaw = clamp((uMelt.x + uMelt.y * (vWeatherWorld.y - uSnowLineY)) / WEATHER_MELT_FULL, 0.0, 1.0);",
@@ -357,6 +371,58 @@ test("the white edge on screen is where the tyres lose grip: the shader's snow c
   // No snow anywhere, and the plain wetness, under the sim's no-snow line.
   applySurface({ ...calm, snowLine: NO_SNOW, wet: 0.4, air: january(14, 6) })
   assert.deepEqual(mirror.ground(2364, yOf(1748), 5129), { cover: 0, settles: 1, wet: 0.4 })
+})
+
+test("a crown holds the snow its tree's ground does: on a south face under the snow line a crown holds none while a north-facing crown at the same height does, as the ground under them, point by point", () => {
+  const shader = lambert()
+  patchShader(shader, "tree")
+  const scale = Number(
+    /float treeNorth\(\) \{ return fract\(instanceColor\.x\) \* ([\d.]+) - 1\.0; \}/.exec(
+      shader.vertexShader,
+    )?.[1],
+  )
+  const values = new Float32Array(3)
+  /** The face the tree shader reads (`treeNorth`) of a tree whose ground faces `north`, its phase height `phase` m. */
+  const treeNorth = (north: number, phase: number) => {
+    treeValues(values, 0, phase, north, 0, 0, 0.5)
+    return (values[0]! - Math.floor(values[0]!)) * scale - 1
+  }
+  const snowLine = 1500,
+    top = new Vector3(0, 1, 0)
+  applySurface({ ...calm, snowLine, air: january(7, -4) })
+  /** A crown's fragment at map (x, north) z m a.s.l., its own face up, on its tree's ground facing `face`: its cover. */
+  const crown = (x: number, north: number, z: number, face: number) =>
+    mirror.ground(x, yOf(z), -north, top, treeNorth(face, Math.round(z))).cover
+  /** The ground's cover there, on a face whose normal's north part is `face`. */
+  const ground = (x: number, north: number, z: number, face: number) =>
+    snowCoverAt(snowLine, x, north, z, () => ({ north: face, up: Math.sqrt(1 - face * face) }))
+  // 100 m under the line, past the edge's wander and feather either way on a 30° face.
+  for (const [x, north] of [
+    [2364, -5129],
+    [2700, -5300],
+    [2081, -4790],
+  ] as const) {
+    const z = snowLine - 100
+    assert.equal(crown(x, north, z, -0.5), 0, `a south-facing crown at (${x}, ${north})`)
+    assert.equal(ground(x, north, z, -0.5), 0)
+    assert.equal(crown(x, north, z, 0.5), 1, `a north-facing crown at (${x}, ${north})`)
+    assert.equal(ground(x, north, z, 0.5), 1)
+  }
+  // Around the line on every face the snow settles on fully (up to 37°), the crown's cover is the ground's.
+  let edges = 0
+  for (let k = 0; k < 2000; k++) {
+    const x = 2000 + ((k * 7919) % 900),
+      north = -5400 + ((k * 104729) % 700),
+      z = snowLine - 420 + ((k * 31) % 720),
+      face = -0.6 + ((k * 37) % 121) / 100
+    const shown = crown(x, north, z, face)
+    assert.ok(
+      Math.abs(shown - ground(x, north, z, face)) < 0.01,
+      `at (${x}, ${north}, ${z} m) facing ${face}`,
+    )
+    if (shown > 0.05 && shown < 0.95) edges++
+  }
+  assert.ok(edges > 20, `${edges} crowns in the edge's feather`)
 })
 
 test("the meltwater band's air is the sim's: a straight line in height wherever snow can lie in Italy, in every month, hour and weather", () => {

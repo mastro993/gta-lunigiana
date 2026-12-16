@@ -129,7 +129,7 @@ test("the cut sees through the crowns the sky host's day has bare, from the firs
     ),
     feet = at(x, y, 0)
   const frame = (t: number, now: number) => {
-    sky.sky(t, 1, initialWeather(t, 1), now, 0.04)
+    sky.sky(t, 1, initialWeather(t, 1), now, 0.04, 0)
     cut.follow(feet.x, feet.y, feet.z, 1.7, now)
     return cut.open
   }

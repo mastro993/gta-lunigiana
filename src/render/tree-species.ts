@@ -33,15 +33,42 @@ export const KINDS = [
 export type TreeKind = (typeof KINDS)[number]
 
 /**
+ * How far a drought reaches up, m a.s.l.: a crown is as low as it can be at `full` and under, out of
+ * its reach at `none` and over, the valley floors' summer heat (a design value).
+ */
+const LOW = { full: 200, none: 1000 } as const
+/** The north part of a face's normal at which it faces the summer sun fully: a 30° slope turned due south (a design value). */
+const SOUTH = -0.5
+/** The share of a drought a tree in a wood shows on level ground or a north face; on a south face or alone it shows all of it (a design value). */
+const SHELTERED = 1 / 3
+/**
+ * How much of a drought the tree of `kind` shows, 0 to 1, its ground at `z` m a.s.l. facing `north`
+ * (`TreeSite.north`), standing in a wood or alone: the lower the more (`LOW`), and out of a wood or
+ * on a south face all of it, in a wood elsewhere `SHELTERED`. An olive, made for dry summers, shows
+ * `SHELTERED` wherever it stands; a poplar or a willow stands on a bank and drinks from the stream:
+ * none.
+ */
+export const exposureOf = (z: number, north: number, kind: TreeKind, wood: boolean): number => {
+  if (kind === "poplar" || kind === "willow") return 0
+  const low = Math.min(1, Math.max(0, (LOW.none - z) / (LOW.none - LOW.full)))
+  if (kind === "olive") return low * SHELTERED
+  return low * (wood ? Math.max(SHELTERED, Math.min(1, north / SOUTH)) : 1)
+}
+
+/**
  * A tree as it stands: its kind, whether it stands in a wood (its crown's share of its height),
- * whether it is a snag, and its phase height, m: where the season's fronts meet it (its ground's,
- * `ASPECT` higher on a face turned full north, sim/sky/leaves; an olive's, evergreen, 0).
+ * whether it is a snag, its phase height, whole metres: where the season's fronts meet it (its
+ * ground's, `ASPECT` higher on a face turned full north, sim/sky/leaves; an olive's, evergreen, 0),
+ * and its ground's face, the north part of its unit normal (sim/sky/local's `Facing`; an olive's 0,
+ * its ground unread): how much lower the snow line stands for its crown, and how far it faces the
+ * summer sun.
  */
 export interface TreeSite {
   readonly kind: TreeKind
   readonly wood: boolean
   readonly snag: boolean
   readonly phase: number
+  readonly north: number
 }
 
 /**
@@ -370,7 +397,7 @@ export const cornerHeight = (i: number, j: number, a: number, b: number): number
  * `cornerHeight` does (the tree's tile must be in memory), a poplar or a willow on a bank
  * (`riparianOf`, drawn first; not in a conifer wood), and in a wood a snag at `SNAGS`. The
  * northness is the share of the square's slope that falls to the north (`FLAT`); it sets the kind
- * and the phase height.
+ * and the phase height. The square's normal gives the tree's face.
  */
 export const siteAt = (
   x: number,
@@ -378,7 +405,8 @@ export const siteAt = (
   seed: number,
   height: (i: number, j: number, a: number, b: number) => number = cornerHeight,
 ): TreeSite => {
-  if (seed >= 3 * OLIVE_TREES) return { kind: "olive", wood: false, snag: false, phase: 0 }
+  if (seed >= 3 * OLIVE_TREES)
+    return { kind: "olive", wood: false, snag: false, phase: 0, north: 0 }
   const i = Math.floor(x / TILE),
     j = Math.floor(y / TILE),
     fx = (x - TILE * i) / SLOPE,
@@ -403,6 +431,7 @@ export const siteAt = (
     kind: riparian ?? speciesAt(cover, z, northness, hash01(seed, 11)),
     wood,
     snag: wood && hash01(seed, 23) < SNAGS,
-    phase: z + ASPECT * northness,
+    phase: Math.round(z + ASPECT * northness),
+    north: -north / Math.sqrt(1 + east * east + north * north),
   }
 }

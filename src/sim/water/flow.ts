@@ -106,6 +106,28 @@ export const FLOW: FlowParams = {
 /** The catchments' mean height, m a.s.l.: the Soliera gauge's (ARPAL), which the model is fitted to. */
 const CATCHMENT_HEIGHT = 667
 
+/**
+ * The woods' drought, as shares of the soil store's capacity: under 30 years of the game's own
+ * weather (flow.test.ts) the store's June–September low stays above `from` nine years in ten (the
+ * third lowest of the 30 summers' lows, 0.0615), and `full` is the lowest of them all (0.043), where
+ * an exposed crown has faded all the way (a design value: the driest summer of the 30 browns it).
+ */
+export const DROUGHT = { from: 0.0615, full: 0.043 } as const
+/** The months a crown shows a drought, May to September: the woods in leaf (a design value). */
+const DRY_MONTHS = { from: 5, to: 9 } as const
+
+/**
+ * How dry the woods are at UTC second `t` with `soil` mm in the soil store, 0 to 1: none while the
+ * store holds `DROUGHT.from` of its capacity or more, or out of May to September, all of it at
+ * `DROUGHT.full` and under. The tree shader browns each crown by it times the tree's exposure.
+ */
+export const drynessOf = (soil: number, t: number): number => {
+  const month = civilFromDays(romeDay(t).day).month
+  if (month < DRY_MONTHS.from || month > DRY_MONTHS.to) return 0
+  const share = soil / FLOW.capacity
+  return Math.min(1, Math.max(0, (DROUGHT.from - share) / (DROUGHT.from - DROUGHT.full)))
+}
+
 /** Thornthwaite's heat index and exponent from the twelve months' normals at `CATCHMENT_HEIGHT` and latitude `lat`, and the months' mean day lengths (h). */
 const thornthwaite = (lat: number) => {
   const months = Array.from({ length: 12 }, (_, m) => {

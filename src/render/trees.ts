@@ -3,8 +3,9 @@
  * canopy height with its crown at the canopy's width and its variant's proportions within the
  * crown's share of its height (`CROWN_SHARE`), its trunk taking the rest; leaning up to `LEAN`,
  * turned and tinted by its seed; one InstancedMesh per model a chunk holds, built when the chunk
- * streams in, each tree carrying its phase through the year in its instance colour (`treeValues`:
- * the tree shader wears the day's season, render/sky/season). Which kind stands where is render/tree-species's. Trees near the map edge are mirrored
+ * streams in, each tree carrying its phase through the year, its ground's face and its exposure to a
+ * drought in its instance colour (`treeValues`: the tree shader wears the day's season, the snow at
+ * its face and the summer's drought, render/sky/season). Which kind stands where is render/tree-species's. Trees near the map edge are mirrored
  * into the apron so the forest does not stop at the bounds. Each tree's look is drawn from its seed,
  * three times its id (a mirror's one more; the id is its lattice cell's number, fixed as parts are
  * added: src/tools/trees.ts), so a tree looks the same whichever tile brought it. A bank tree's
@@ -31,7 +32,7 @@ import { tileTrees } from "../sim/map/tiles.ts"
 import { DRAW, leavesOf, type Season } from "../sim/sky/leaves.ts"
 import { hash01 } from "../tools/geometry.ts"
 import { APRON, chunkOf } from "./chunks.ts"
-import { terrainY } from "./ground.ts"
+import { terrainY, zOf } from "./ground.ts"
 import {
   SEASON_UNIFORMS,
   seasonCode,
@@ -40,8 +41,9 @@ import {
   treeValues,
 } from "./sky/season.ts"
 import { TRUNK_CODE, TRUNK_GLSL } from "./sky/surface.ts"
+import { SKY_UNIFORMS } from "./sky/uniforms.ts"
 import { DEPTH, inHull, SNAGS, type Variant, variantOf } from "./tree-models.ts"
-import { cornerHeight, siteAt, type TreeKind, type TreeSite } from "./tree-species.ts"
+import { cornerHeight, exposureOf, siteAt, type TreeKind, type TreeSite } from "./tree-species.ts"
 
 /**
  * Of the oaks out of leaf, the share that holds its dead leaves: the downy oak's marcescence (the Turkey oak's grown trees
@@ -56,14 +58,15 @@ const drawOf = (seed: number): number => DRAW * (2 * hash01(seed, 37) - 1)
 /** Whether the tree of `site`, seed `seed`, is an oak that holds its dead leaves out of leaf. */
 const marcescentOf = (site: TreeSite, seed: number): boolean =>
   site.kind === "oak" && hash01(seed, 17) < MARCESCENT
-/** The season code of the tree of `site`, seed `seed` (`seasonCode`): a snag has none. */
-const codeOf = (site: TreeSite, seed: number): number =>
+/** The season code of the tree of `site`, seed `seed`, its ground at `z` m a.s.l. (`seasonCode`): a snag has none. */
+const codeOf = (site: TreeSite, seed: number, z: number): number =>
   site.snag
     ? 0
     : seasonCode(
         site.kind,
         marcescentOf(site, seed),
         site.kind === "broadleaf" && hash01(seed, 41) < CHESTNUT,
+        exposureOf(z, site.north, site.kind, site.wood),
       )
 
 /**
@@ -139,10 +142,13 @@ const placement = (
   return out.compose(at.set(x, base - lower, -y).add(rise), tilt, stretch)
 }
 
-/** The trees' shadow: their depth, each trunk cut where its tree's is drawn (`TRUNK_GLSL`), no leaves out of leaf (`TREE_SEASON_SHAPE`). */
+/**
+ * The trees' shadow: their depth, each trunk cut where its tree's is drawn (`TRUNK_GLSL`), no leaves out of leaf and an
+ * evergreen bowed under heavy snow (`TREE_SEASON_SHAPE`).
+ */
 const SHADOW = new MeshDepthMaterial()
 SHADOW.onBeforeCompile = (shader) => {
-  Object.assign(shader.uniforms, SEASON_UNIFORMS)
+  Object.assign(shader.uniforms, SEASON_UNIFORMS, { uSnowLineY: SKY_UNIFORMS.uSnowLineY })
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", `#include <common>\n${TREE_SEASON_PARS}`)
     .replace(
@@ -292,10 +298,10 @@ const NEEDLES: ReadonlySet<TreeKind> = new Set(["conifer", "pine"])
 const matrix = new Matrix4()
 /**
  * The tree meshes of one chunk, one per model it holds: each tree its variant (`variantOf`, drawn
- * by its seed), or its snag, with its phase through the year and its tint in its instance colour
- * (`treeValues`); `sites` says each tree's kind, wood, snag and phase
- * height (`siteAt` by default, which reads their tiles); each tree's trunk base `base(x, y)`
- * (render y; a little into the terrain there by default).
+ * by its seed), or its snag, with its phase through the year, its ground's face, its exposure to a
+ * drought and its tint in its instance colour (`treeValues`); `sites` says each tree's kind, wood,
+ * snag, phase height and face (`siteAt` by default, which reads their tiles); each tree's trunk
+ * base `base(x, y)` (render y; a little into the terrain there by default).
  */
 export const treeMeshes = (
   trees: ChunkTrees,
@@ -322,12 +328,14 @@ export const treeMeshes = (
       const x = trees[4 * n]!,
         y = trees[4 * n + 1]!,
         seed = trees[4 * n + 3]!,
-        site = sites[n]!
+        site = sites[n]!,
+        at = base(x, y)
       mesh.setMatrixAt(
         i,
-        placement(variants[n], site.wood, x, y, trees[4 * n + 2]!, seed, base(x, y), matrix),
+        placement(variants[n], site.wood, x, y, trees[4 * n + 2]!, seed, at, matrix),
       )
-      treeValues(values, i, site.phase, drawOf(seed), codeOf(site, seed), hash01(seed, 13))
+      const code = codeOf(site, seed, zOf(at + SINK))
+      treeValues(values, i, site.phase, site.north, drawOf(seed), code, hash01(seed, 13))
     })
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere() // after setMatrixAt, or culling keeps a stale sphere

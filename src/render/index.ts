@@ -52,7 +52,7 @@ import {
 } from "../sim/index.ts"
 import { TRAINS } from "../sim/rail/models.ts"
 import { VEHICLES } from "../sim/vehicles.ts"
-import { FLOW, specificDischarge } from "../sim/water/flow.ts"
+import { drynessOf, FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { waterUnder } from "../sim/water/rivers.ts"
 import { vehicleBody, vehicleNode } from "./actors.ts"
 import { AnimalNode } from "./animals.ts"
@@ -344,8 +344,8 @@ const SpreadPools = Game.System(
 )
 
 /**
- * Hands the sky host this frame's game time (blended at alpha), the weather, sim time and what the
- * rivers carry, the steps' lightning, and the cars and trains with their lamps on, switching every
+ * Hands the sky host this frame's game time (blended at alpha), the weather, sim time, what the
+ * rivers carry and how dry the woods are, the steps' lightning, and the cars and trains with their lamps on, switching every
  * car's and train's lamps: on in traffic, in an AI train and in the player's car or train, off when
  * parked or left. After `sky.sky()`, which empties the sky's list of lit cars, and after the placing
  * systems, so the cars and trains stand where they are drawn; a train's beam leaves its leading nose.
@@ -386,6 +386,7 @@ const DrawSky = Game.System(
       resources.weather.get(),
       (resources.time.get().step + alpha) * STEP.dt,
       specificDischarge(resources.rivers.get(), FLOW),
+      drynessOf(resources.rivers.get().soil, seconds),
     )
     for (const lightning of events.lightning.all()) sky.strike(lightning)
     const found = queries.player.singleOptional()

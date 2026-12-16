@@ -49,7 +49,7 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
     [0, 0, treeSize({ height: 12, crown: 3.5 }), 1],
     treeMaterial,
     () => 0,
-    [{ kind: "broadleaf", wood: false, snag: false, phase: 0 }],
+    [{ kind: "broadleaf", wood: false, snag: false, phase: 0, north: 0 }],
   )
   group.add(
     ...[
