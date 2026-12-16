@@ -769,7 +769,10 @@ the lane helpers in `src/sim/route.ts`.
   (the sigh, [audio.md](audio.md)); then it drives on to the next. It looks for a stop on its lane,
   the next one and on from there while the way on is the only one (`stopAhead` in
   `src/sim/bus-stops.ts`), as far as its braking cone reaches, and brakes for it as for a car
-  standing there. A stop it has passed by more than 2 m it leaves for the next bus. Pulling away it
+  standing there. A stop within 6 m of its lane's end (`SPILL`) is seen from the lanes on from there
+  too, since a driver moves on up to 4 m short of the end, but only where its lane is the only bus
+  lane into them: a bus coming by another arm would stand short of the junction for a stop beside
+  the arm it does not take. A stop it has passed by more than 2 m it leaves for the next bus. Pulling away it
   passes by the stop it stood at; 2 m past it, it forgets that stop and stops there again when its
   loop brings it round (`stopFor`). The map holds OSM's bus stops as points (a `highway=bus_stop` node,
   or a `public_transport=platform` tagged for buses, a platform drawn as an area at its middle);
@@ -2470,7 +2473,7 @@ speed along the contact.
 | `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
 | `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW, the Ducato van, the T4.75 tractor and the Crossway bus), with their sources, which `VEHICLES` takes in |
 | `src/sim/farm-edges.ts` | the farm edges the tractors work by (`worksFarm`, which `isFarmEdge` in `src/sim/route.ts` works out on first use and keeps) |
-| `src/sim/bus-stops.ts` | how near an edge a bus stop snaps (`SNAP`), the carriageway's middle that serves both ways (`MIDDLE`), twins merged (`MERGE`), how far past a stop a bus still stops (`OVERSHOOT`); the dwell (`DWELL`) and the queue's patience behind a standing bus (`QUEUE_REACH`, `TOWARD`) are in `src/sim/systems/traffic.ts` |
+| `src/sim/bus-stops.ts` | how near an edge a bus stop snaps (`SNAP`), the carriageway's middle that serves both ways (`MIDDLE`), twins merged (`MERGE`), how near its lane's end a stop is seen from the next lane (`SPILL`), how far past a stop a bus still stops (`OVERSHOOT`); the dwell (`DWELL`) and the queue's patience behind a standing bus (`QUEUE_REACH`, `TOWARD`) are in `src/sim/systems/traffic.ts` |
 | `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), `VAN_PAINTS`, the vans' (white 57%), `TRACTOR_PAINTS`, the tractors' (their makers' blue, green, red and orange), and `BUS_PAINTS`, the buses' (a plain livery of no real operator, white most) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |

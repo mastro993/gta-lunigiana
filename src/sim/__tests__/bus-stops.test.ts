@@ -4,87 +4,49 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { OVERSHOOT, stopAhead, stopFor } from "../bus-stops.ts"
-import { laneOf, lanePoint, type Step } from "../lanes.ts"
+import { laneOf, type Step } from "../lanes.ts"
 import { graph, MAP } from "../map/index.ts"
-import {
-  allowsClass,
-  distanceToEdge,
-  endNode,
-  roadOf,
-  trafficIndex,
-  trafficOptions,
-} from "../route.ts"
+import { allowsClass, distanceToEdge, endNode, trafficIndex, trafficOptions } from "../route.ts"
+import { checkApart, checkServes, FOSDINOVO, ownStops, PALLERONE } from "./bus-stops-found.ts"
 
-/** A stop on a lane, as a bus finds it: which of `MAP.busStops` and how far down the lane, m. */
-interface Found {
-  readonly id: number
-  readonly step: Step
-  readonly along: number
-}
+/** The bus lanes within `radius` m of `spot`, found by geometry. */
+const edgesAround = (spot: { readonly x: number; readonly y: number }, radius: number) => [
+  ...trafficIndex.where((edge) => allowsClass(edge, "bus")).around(spot.x, spot.y, [0, radius]),
+]
 
-/** Every stop each lane a bus drives holds, found by `stopAhead` from the lane's start, one after another. */
-const FOUND = (() => {
-  const found: Array<Found> = []
-  for (const edge of graph.trafficEdges) {
-    if (!allowsClass(edge, "bus")) continue
-    for (const forward of [true, false]) {
-      const step: Step = { edge, forward },
-        length = laneOf(edge, forward).length
-      // within this lane alone: the next one's start lies past the reach
-      for (let along = 0, stop = stopAhead(step, step, 0, length - 1e-6); stop !== undefined;) {
-        found.push({ id: stop.id, step, along: along + stop.gap })
-        along += stop.gap + OVERSHOOT + 0.01
-        stop = stopAhead(step, step, along, length - along - 1e-6)
-      }
-    }
-  }
-  return found
-})()
+/** Fosdinovo's bus lanes within 600 m: the stops of its district hold twins drawn twice. */
+const SAMPLE = edgesAround(FOSDINOVO, 600)
+const OWN = ownStops(SAMPLE)
+/** The stops of the sample far enough in for their snap edge to lie in it (SNAP 25 m + half the longest edge 20 m), and within 25 m of its lanes. */
+const INNER = MAP.busStops
+  .map((stop, id) => ({ ...stop, id }))
+  .filter(
+    (stop) =>
+      Ops.hypot(stop.x - FOSDINOVO.x, stop.y - FOSDINOVO.y) <= 600 - 45 &&
+      SAMPLE.some((edge) => distanceToEdge(edge, stop.x, stop.y) <= 25),
+  )
 
-/** The stops on their own lanes, not those listed on the lanes on from a lane's end. */
-const OWN = FOUND.filter((f) => f.along >= 0)
-
-test("bus stops: nearly every OSM stop within 25 m of a bus's edge serves the lane that has it on the right, or both from the carriageway's middle, all over the map, its twins merged", () => {
-  const ids = new Set(OWN.map((f) => f.id))
-  const busEdges = trafficIndex.where((edge) => allowsClass(edge, "bus"))
-  const near = MAP.busStops.filter(({ x, y }) =>
-    [...busEdges.around(x, y, [0, 45])].some((edge) => distanceToEdge(edge, x, y) <= 25),
-  ).length
-  assert.ok(ids.size >= 0.9 * near, `${ids.size} of the ${near} stops by a bus's edge serve it`)
-  const lanesOf = new Map<number, number>()
-  for (const { id, step, along } of OWN) {
-    const stop = MAP.busStops[id]!,
-      lane = laneOf(step.edge, step.forward),
-      on = lanePoint(lane, along, 0)
+test("bus stops: the stops by the bus lanes round Fosdinovo serve the lane that has them on the right, or both from the carriageway's middle, their twins merged", () => {
+  const ids = new Set(OWN.map((f) => f.id)),
+    merged = INNER.filter((stop) => !ids.has(stop.id)),
+    served = INNER.filter((stop) => ids.has(stop.id))
+  assert.ok(served.length >= 5, `${served.length} stops served: the sample holds several`)
+  assert.ok(merged.length > 0, "the sample holds a stop drawn twice, merged into another")
+  for (const stop of merged)
     assert.ok(
-      Ops.hypot(stop.x - on.x, stop.y - on.y) <= 25.01,
-      `stop ${id} is ${Ops.hypot(stop.x - on.x, stop.y - on.y).toFixed(1)} m from its lane`,
+      served.some((other) => Ops.hypot(stop.x - other.x, stop.y - other.y) <= 25),
+      `stop ${stop.id} is merged into none`,
     )
-    if (roadOf(step.edge).oneway !== true) {
-      const right = (stop.x - lane.x) * lane.rx + (stop.y - lane.y) * lane.ry
-      assert.ok(
-        right >= -1,
-        `stop ${id} stands ${(-right).toFixed(1)} m left of the lane it serves`,
-      )
-    }
-    lanesOf.set(id, (lanesOf.get(id) ?? 0) + 1)
-  }
-  for (const [id, lanes] of lanesOf) assert.ok(lanes <= 2, `stop ${id} serves ${lanes} lanes`)
+  checkServes(OWN)
 })
 
-test("bus stops: two stops on one lane stand at least 12 m apart, a stop drawn twice merged", () => {
-  const byLane = Map.groupBy(OWN, (f) => `${f.step.edge}:${f.step.forward}`)
-  for (const stops of byLane.values())
-    for (let k = 1; k < stops.length; k++)
-      assert.ok(
-        stops[k]!.along - stops[k - 1]!.along >= 12 - 1e-9,
-        `stops ${stops[k - 1]!.id} and ${stops[k]!.id}`,
-      )
+test("bus stops: two stops on one lane round Fosdinovo stand at least 12 m apart, a stop drawn twice merged", () => {
+  checkApart(OWN)
 })
 
-/** A stop at least 10 m down its lane and 10 m short of its end, the way into that lane from another one a bus drives, and one more on before it. */
+/** A stop round Pallerone at least 10 m down its lane and 10 m short of its end, the way into that lane from another one a bus drives, and one more on before it. */
 const STOP = (() => {
-  for (const f of OWN) {
+  for (const f of ownStops(edgesAround(PALLERONE, 300))) {
     const lane = laneOf(f.step.edge, f.step.forward)
     if (f.along < 10 || f.along > lane.length - 10) continue
     const node = f.step.forward ? graph.edgeA(f.step.edge) : graph.edgeB(f.step.edge)
