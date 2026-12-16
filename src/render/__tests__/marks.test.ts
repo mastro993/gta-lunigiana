@@ -156,5 +156,9 @@ test("on snow a sliding tyre leaves dark slush ruts, whatever the ground under t
   const value = (rgb: Array<number>) => Math.max(...rgb)
   assert.ok(value(rut!.rgb) < 0.12, `a dark rut: ${rut!.rgb}`)
   assert.ok(rut!.alpha > bare!.alpha, "plainer on white snow than on grass")
-  assert.equal(marks.mesh.renderOrder, 0, "the first transparent effect drawn")
+  assert.equal(
+    marks.mesh.renderOrder,
+    1,
+    "the first transparent effect drawn after the blob shadows",
+  )
 })

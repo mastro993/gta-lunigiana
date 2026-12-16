@@ -131,5 +131,5 @@ test("on snow a sliding tyre throws up white spray; the smoke draws after the ma
       Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) < 0.1,
     `snow spray: ${color.toArray()}`,
   )
-  assert.equal(smoke.mesh.renderOrder, 1)
+  assert.equal(smoke.mesh.renderOrder, 2)
 })

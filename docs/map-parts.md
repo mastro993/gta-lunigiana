@@ -269,7 +269,8 @@ relation that lacks a member way or one of its nodes.
   weather, settled, instead of the clear sky. `frames <url> <outdir> <base src path> <spots>`
   ([docs/standards/playtest.md](standards/playtest.md)) holds the clock (noon unless `--time`) and
   the weather (`--weather`), pauses the game at each spot, and compares the frame a base commit's
-  pixel view draws with the page's, byte for byte, timing each (`--size WxH` for the page). `shots` pins each spot twice: first on the
+  pixel view draws with the page's, byte for byte, timing each (`--size WxH` for the page). Both
+  take `--graphics <preset>` (High unset). `shots` pins each spot twice: first on the
   coarse grid's height where its tile is not in memory (`gta.heightAt` falls back to it), then, 2 s
   later, once the view's tiles have streamed in, on the exact ground. A dev build's heap reads about
   30 MB over a production build's, so a heap check standing in a town runs on a production build

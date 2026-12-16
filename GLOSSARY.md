@@ -569,3 +569,7 @@ _Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicl
 **Graphics switch**:
 The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, so changing it never compiles a shader.
 _Avoid_: toggle, option, flag
+
+**Blob shadow**:
+The dark disc, fading at its rim, laid under each standing person, animal and vehicle while the Shadows switch is Off and the sun casts none (`src/render/blobs.ts`).
+_Avoid_: fake shadow, contact shadow (ambient occlusion's)

@@ -40,7 +40,9 @@ this WebGL page, so drive headless Chrome over CDP:
    view; for the hour's crowd, `gta.teleport` the player over 140 m away and back first),
    `perf --at` takes `--traffic N` to wait until N traffic vehicles stand round the player before it
    measures, `shots` (with `--time` or `--date`) and `frames` take `--weather <regime>` to hold
-   that weather instead of the clear sky, and
+   that weather instead of the clear sky, `shots` and `frames` take `--graphics <preset>` (low,
+   medium, high, ultra; High unset, over whatever an earlier run stored) to play at that graphics
+   preset, so one `frames` run per preset times each preset's frame, and
    `shots`, `frames`, `drive` and `perf --at` need the dev server. To show a render change keeps
    today's frame, or to time it against the frame before it, write the base with
    `node src/tools/playtest-frames.ts [<commit>]` (the merge-base with `origin/main` by default;

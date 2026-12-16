@@ -21,6 +21,7 @@ import { sunOver } from "../../sim/sky/day.ts"
 import { conditionsAt, type FogLayers, fogLayers, windAt } from "../../sim/sky/local.ts"
 import { place } from "../../sim/sky/place.ts"
 import { linear } from "../geometry.ts"
+import type { ShadowLevel } from "../graphics.ts"
 import { farTerrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { type PixelView, viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
@@ -45,8 +46,8 @@ import { Precipitation } from "./precipitation.ts"
 import { applySurface, driftClouds } from "./surface.ts"
 import { applyFrame } from "./uniforms.ts"
 
-/** The key light's shadow map, texels a side, and normal bias, m (depth bias and range: followSun). */
-const SHADOW = { size: 2048, normalBias: 0.05 } as const
+/** The key light's shadow map, texels a side at each Shadows level that draws it (graphics settings), and normal bias, m (depth bias and range: followSun). */
+const SHADOW = { size: { normal: 2048, sharp: 4096 }, normalBias: 0.05 } as const
 /** Under this key-light intensity the shadow pass is skipped (night without a moon): the biggest GPU item, saved without a recompile. */
 const KEY_DARK = 0.002
 /** The eye adapts with this time constant, s of sim time; the lamps fade on and off with this one. */
@@ -122,6 +123,8 @@ export class SkyHost {
   private lamps = 0
   private last: SkyRead | undefined
   private shadows = true
+  private level: ShadowLevel = "normal"
+  private levelMoved = false
   private axes = viewAxes(0)
   private axesYaw = 0
   /** The key light's shadow box, its size held in steps (`holdBox`), and the zoom it was held at, texels per metre. */
@@ -136,7 +139,7 @@ export class SkyHost {
   constructor(scene: Object3D, options: { readonly reduced: () => boolean }) {
     this.reduced = options.reduced
     this.key.castShadow = true
-    this.key.shadow.mapSize.set(SHADOW.size, SHADOW.size)
+    this.key.shadow.mapSize.setScalar(SHADOW.size.normal)
     this.key.shadow.normalBias = SHADOW.normalBias
     this.bolts = new Bolts() // `reduced` is read each frame
     scene.add(
@@ -163,6 +166,21 @@ export class SkyHost {
   /** DrawSky: a car with its lamps on this frame (traffic, and the player's). */
   car(car: LitCar): void {
     this.cars.push(car)
+  }
+
+  /**
+   * The Shadows switch (graphics settings), from the next draw: Off skips the shadow pass and sets
+   * the map's darkening to 0, as the lit programs still sample the stale map; Normal and Sharp draw
+   * the 2048 and 4096 maps (three resizes the map on its next pass, the one a change of level
+   * forces). Off keeps a map of Normal's size, so leaving Sharp for Off frees the bigger one. No
+   * light changes, so nothing compiles.
+   */
+  shadowLevel(level: ShadowLevel): void {
+    if (level === this.level) return
+    this.level = level
+    this.levelMoved = true
+    this.key.shadow.intensity = level === "off" ? 0 : 1
+    this.key.shadow.mapSize.setScalar(SHADOW.size[level === "off" ? "normal" : level])
   }
 
   /** After the camera has moved: this frame's light, shadows, fog, rain, bolts and night lights for `view`. */
@@ -235,13 +253,15 @@ export class SkyHost {
     )
     this.boxZoom = zoom
     followSun(this.key, focus, this.toKey, { ...fit, half: this.box.half })
-    // Dark, or every texel under an overcast sky's cloud shadow: no shadow to draw.
-    const shadows = key.intensity * light.direct > KEY_DARK
-    if (shadows !== this.shadows || this.frame === undefined) {
+    // Shadows Off, dark, or every texel under an overcast sky's cloud shadow: no shadow to draw.
+    const shadows = this.level !== "off" && key.intensity * light.direct > KEY_DARK
+    if (shadows !== this.shadows || this.frame === undefined || this.levelMoved) {
       renderer.shadowMap.autoUpdate = shadows
-      // Once on the first frame (it notes the shadow type there, on the title card), and whenever it comes back.
+      // Once on the first frame (it notes the shadow type there, on the title card), whenever it
+      // comes back, and on a change of level (Off's map is stale; Sharp's resizes on this pass).
       renderer.shadowMap.needsUpdate = true
       this.shadows = shadows
+      this.levelMoved = false
     }
 
     // The hemisphere carries the flash: one smooth pulse of light over the whole scene, as bright on screen by day as by night.
