@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 
+import type { GraphicsSwitches } from "../render/graphics.ts"
 import { quantile } from "./playtest-drive.ts"
 
 /** Two frames compared: the pixels whose RGBA differ, and the most any channel differs (of 255). */
@@ -28,9 +29,11 @@ export interface Frames {
   readonly branch: Difference
   /** "timer": EXT_disjoint_timer_query_webgl2, the GPU's own time; "sync": the wall time of a draw and a read back, no vsync. */
   readonly clock: "timer" | "sync"
-  /** Ms per frame, one per round: the base's, and the page's in the same round. */
-  readonly baseMs: ReadonlyArray<number>
-  readonly branchMs: ReadonlyArray<number>
+  /** Per graphics set timed (one when none is given), ms per frame, one per round: the base's, and the page's in the same round. */
+  readonly timed: ReadonlyArray<{
+    readonly baseMs: ReadonlyArray<number>
+    readonly branchMs: ReadonlyArray<number>
+  }>
   /** The two frames as PNG data URLs. */
   readonly basePng: string
   readonly branchPng: string
@@ -40,10 +43,17 @@ export interface Frames {
  * The page script (a dev build's `gta`, the game paused so nothing else draws) that imports the
  * base's `PixelView` from `<base>/render/pipeline.ts`, sets it as the page's view stands (the size,
  * the focus, the yaw, the zoom and the post pass's cells), then draws the scene with it twice and
- * with the page's view once, each read back in the task that drew it, and times `rounds` rounds of
- * `perRound` frames of each, alternating. It resolves to `Frames`.
+ * with the page's view once at the page's graphics switches, each read back in the task that drew
+ * it. It times `rounds` rounds of `perRound` frames of each, alternating, at each set of `sets` in
+ * turn (`gta.graphics`; the page's own switches when `sets` is empty), so the GPU's clock moves
+ * alike for every set, and leaves the page at the first set. It resolves to `Frames`.
  */
-export const compareScript = (base: string, rounds = 5, perRound = 30): string => `(async () => {
+export const compareScript = (
+  base: string,
+  sets: ReadonlyArray<GraphicsSwitches> = [],
+  rounds = 5,
+  perRound = 30,
+): string => `(async () => {
   const { PixelView } = await import(${JSON.stringify(`${base}/render/pipeline.ts`)})
   const { renderer, view, scene } = gta, gl = renderer.getContext(), canvas = renderer.domElement
   const other = new PixelView(renderer)
@@ -99,14 +109,21 @@ export const compareScript = (base: string, rounds = 5, perRound = 30): string =
     for (const q of queries) gl.deleteQuery(q)
     return disjoint ? NaN : ns.reduce((a, b) => a + b, 0) / ns.length / 1e6
   }
-  const baseMs = [], branchMs = []
-  for (let r = 0; r < ${rounds}; r++) { baseMs.push(await time(other)); branchMs.push(await time(view)) }
+  const sets = ${JSON.stringify(sets)}
+  const play = (set) => { for (const [key, level] of Object.entries(set ?? {})) gta.graphics.change(key, level) }
+  const timed = (sets.length === 0 ? [undefined] : sets).map((set) => ({ set, baseMs: [], branchMs: [] }))
+  for (let r = 0; r < ${rounds}; r++)
+    for (const t of timed) { play(t.set); t.baseMs.push(await time(other)); t.branchMs.push(await time(view)) }
+  play(sets[0])
   // The page's frame last: the canvas shows it while the game stays paused.
   view.render(scene)
-  return { width: w, height: h, itself, branch, clock: timer === null ? "sync" : "timer", baseMs, branchMs, basePng, branchPng }
+  return {
+    width: w, height: h, itself, branch, clock: timer === null ? "sync" : "timer",
+    timed: timed.map(({ baseMs, branchMs }) => ({ baseMs, branchMs })), basePng, branchPng,
+  }
 })()`
 
-/** A spot's line in the report: the comparisons, the share of pixels that differ, and the median ms per frame of each view (null: every round was disjoint). */
+/** A spot's line in the report: the comparisons, the share of pixels that differ, and per graphics set timed the median ms per frame of each view (null: every round was disjoint). */
 export const framesReport = (
   name: string,
   frames: Frames,
@@ -115,8 +132,7 @@ export const framesReport = (
   readonly itself: Difference
   readonly branch: Difference & { readonly share: number }
   readonly clock: Frames["clock"]
-  readonly baseMs: number | null
-  readonly branchMs: number | null
+  readonly ms: ReadonlyArray<{ readonly baseMs: number | null; readonly branchMs: number | null }>
 } => {
   const ms = (values: ReadonlyArray<number>) => {
     const timed = values.filter(Number.isFinite)
@@ -127,8 +143,7 @@ export const framesReport = (
     itself: frames.itself,
     branch: { ...frames.branch, share: frames.branch.differ / (frames.width * frames.height) },
     clock: frames.clock,
-    baseMs: ms(frames.baseMs),
-    branchMs: ms(frames.branchMs),
+    ms: frames.timed.map((t) => ({ baseMs: ms(t.baseMs), branchMs: ms(t.branchMs) })),
   }
 }
 

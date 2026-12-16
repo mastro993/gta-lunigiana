@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { GRAPHICS_PRESETS } from "../../render/graphics.ts"
 import { parseCli, parseSpot } from "../playtest-cli.ts"
 
 test("parseSpot: name, map metres and an optional zoom; map; bad spots throw", () => {
@@ -157,7 +158,7 @@ test("parseCli: shots, perf and drive with their defaults and flags; bad lines t
   assert.throws(() => parseCli(["perf", "http://h/", "--nope"]))
 })
 
-test("parseCli: frames takes a base src path and spots, the held weather, a page size and a graphics preset; shots the weather and the preset", () => {
+test("parseCli: frames takes a base src path and spots, the held weather, a page size and graphics switches; shots the weather and the switches", () => {
   assert.deepEqual(
     parseCli([
       "frames",
@@ -185,7 +186,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       time: 23 * 3600,
       weather: "storm",
       size: { width: 3840, height: 2160 },
-      graphics: "low",
+      graphics: [{ shadows: "off", ambientOcclusion: false, edgeHighlights: false }],
     },
   )
   assert.equal(
@@ -208,12 +209,53 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       () => parseCli(["shots", "http://h/", "o", "map", "--time", "07:00", "--weather", bad]),
       /bad --weather/,
     )
-  assert.equal(
-    (parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", "ultra"]) as { graphics: string })
-      .graphics,
-    "ultra",
+  const graphics = (text: string) =>
+    (parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", text]) as { graphics: unknown })
+      .graphics
+  assert.deepEqual(graphics("ultra"), {
+    shadows: "sharp",
+    ambientOcclusion: true,
+    edgeHighlights: true,
+  })
+  assert.deepEqual(
+    graphics("medium,edgeHighlights=false,shadows=sharp"),
+    { shadows: "sharp", ambientOcclusion: false, edgeHighlights: false },
+    "each switch after the preset set to its level",
   )
-  for (const bad of ["Low", "toString", ""])
+  assert.deepEqual(
+    (
+      parseCli([
+        "frames",
+        "http://h/",
+        "o",
+        "/b",
+        "a:1,2",
+        "--graphics",
+        "low",
+        "--graphics",
+        "ultra",
+      ]) as {
+        graphics: unknown
+      }
+    ).graphics,
+    [GRAPHICS_PRESETS.low.switches, GRAPHICS_PRESETS.ultra.switches],
+    "frames times every set",
+  )
+  assert.throws(
+    () => parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", "low", "--graphics", "high"]),
+    /shots takes one --graphics/,
+  )
+  for (const bad of [
+    "Low",
+    "toString",
+    "",
+    "high,",
+    "high,bloom=true",
+    "high,shadows=soft",
+    "high,edgeHighlights=yes",
+    "high,toString=true",
+    "high,edgeHighlights",
+  ])
     assert.throws(
       () => parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", bad]),
       /bad --graphics/,

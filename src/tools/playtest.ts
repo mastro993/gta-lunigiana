@@ -2,8 +2,8 @@
 // port (start it as docs/standards/playtest.md step 2 says), each run in a new tab of its own,
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
-// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset]
-//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset]
+// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
+//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset[,switch=level…]] …
 //      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
@@ -16,7 +16,9 @@
 //   --time stands it at that Rome time instead (with or without --date); --weather holds that regime,
 //   settled, instead of the clear sky. --graphics plays at that graphics preset (low, medium, high,
 //   ultra; unset: high, a desktop's first launch, over whatever an earlier run left in the browser's
-//   storage), so a shot shows its look; a page without the graphics settings ignores it.
+//   storage), each switch after it set to its level (`medium,edgeHighlights=false`, a mix no preset
+//   sets), so a shot shows its look; a page without the graphics settings ignores it, a page
+//   without a switch ignores that switch.
 // - frames needs a dev build that serves a base's `src` tree too (at <base src path>, src/tools/playtest-frames.ts).
 //   With the clock held (noon unless --time) and the weather too (clear unless --weather), for each
 //   spot it pins the view as shots does, pauses the game behind the settings, draws the scene with
@@ -25,8 +27,10 @@
 //   pixels differ, else exit 1), the base against the page (the pixels that differ, their share and the
 //   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer where the
 //   browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
-//   size (1280×720) at a device pixel ratio of 1. --graphics sets the preset both views draw the
-//   scene at, as shots' does: one run per preset times each preset's frame.
+//   size (1280×720) at a device pixel ratio of 1. --graphics sets the switches both views draw the
+//   scene at, as shots' does; given more than once, the frames are compared at the first set and
+//   every set is timed, the sets taking turns each round, so the GPU's clock (which moves more
+//   between runs than between presets) moves alike for each.
 // - perf works on dev and production builds (`pnpm build && pnpm preview`). It loads the page on a
 //   cold cache as a phone (or with --desktop as a desktop: the profiles in playtest-perf.ts) and
 //   reports, as one JSON line, the first frame (s from navigation start to the card's "Press any
@@ -58,7 +62,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import type { GraphicsPresetId } from "../render/graphics.ts"
+import { GRAPHICS_PRESETS, type GraphicsSwitches } from "../render/graphics.ts"
 import { evaluate, openTab, press, type Tab } from "./cdp.ts"
 import { type Command, type Day, parseCli, type Spot, USAGE } from "./playtest-cli.ts"
 import {
@@ -106,9 +110,9 @@ export const startOnScript = (date: Day): string => `(() => {
 const holdScript = (second: number, weather = "clear"): string =>
   `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(${second}), gta.sky.force(${JSON.stringify(weather)}), gta.sky.settle())`
 
-/** The page script that plays at graphics `preset` (a dev build's store, `gta.graphics`; a page without the graphics settings ignores it). */
-const graphicsScript = (preset: GraphicsPresetId = "high"): string =>
-  `void window.gta?.graphics?.choose(${JSON.stringify(preset)})`
+/** The page script that plays at graphics `switches`, one change each (a dev build's store, `gta.graphics`; a page without the graphics settings ignores it). */
+const graphicsScript = (switches: GraphicsSwitches = GRAPHICS_PRESETS.high.switches): string =>
+  `for (const [key, level] of Object.entries(${JSON.stringify(switches)})) window.gta?.graphics?.change(key, level)`
 /** The second of the day `command` holds the clock at: its --time, else noon with a --date; undefined: the clock runs. */
 const heldAt = (command: { readonly date?: Day; readonly time?: number }): number | undefined =>
   command.time ?? (command.date === undefined ? undefined : 12 * 3600)
@@ -342,7 +346,7 @@ const compareFrames = async (
   )
   await needDevBuild(tab, "frames", ["heightAt"])
   await dismissTitle(tab)
-  await evaluate(tab, graphicsScript(command.graphics))
+  await evaluate(tab, graphicsScript(command.graphics?.[0]))
   await evaluate(tab, holdScript(command.time ?? 12 * 3600, command.weather))
   await sleep(1000)
   mkdirSync(command.outdir, { recursive: true })
@@ -352,7 +356,11 @@ const compareFrames = async (
     // Behind the settings the game is paused: nothing else draws, and the actors stand still.
     await press(tab, "Escape", "Escape", 27)
     await sleep(500)
-    const drawn = await evaluate<Frames>(tab, compareScript(command.base), 300_000)
+    const drawn = await evaluate<Frames>(
+      tab,
+      compareScript(command.base, command.graphics),
+      300_000,
+    )
     writeFileSync(join(command.outdir, `${spot.name}-base.png`), pngOf(drawn.basePng))
     writeFileSync(join(command.outdir, `${spot.name}.png`), pngOf(drawn.branchPng))
     await press(tab, "Escape", "Escape", 27)
@@ -365,7 +373,13 @@ const compareFrames = async (
     process.exitCode = 1
   }
   return {
-    line: JSON.stringify({ url: command.url, base: command.base, ...size, spots }),
+    line: JSON.stringify({
+      url: command.url,
+      base: command.base,
+      ...size,
+      graphics: command.graphics,
+      spots,
+    }),
     over: [],
   }
 }

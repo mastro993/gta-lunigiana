@@ -1546,8 +1546,8 @@ The pixel pipeline (`src/render/pipeline.ts`):
   0.017 rad of turn in a frame; out of the car the view landed exactly on its seat.
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
   then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
-  (outlines) and lays the sky's atmosphere over each texel (fog, haze, exposure and grades:
-  [Post pass](#post-pass)). The present pass runs once per device pixel: it upscales by an integer
+  (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
+  sky's atmosphere over each texel (fog, haze, exposure and grades: [Post pass](#post-pass)). The present pass runs once per device pixel: it upscales by an integer
   factor, limits each texel past full brightness and converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
@@ -2320,9 +2320,44 @@ exactly, so the frame is the one a single pass per device pixel drew; a browser 
 render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
 pixel, applies the limit and converts to sRGB.
 
-The atmosphere (`post.ts`) runs after the outlines: the orthographic camera makes each texel's
-world point exact from the depth texture, so the fog is world-locked and costs no extra texture
-taps.
+The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
+(`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a
+graphics switch that is a `uniform bool` of the pass, so a switch compiles nothing and an effect
+that is off taps no texture:
+
+- **Normals from depth**: under the orthographic camera a texel's neighbour lies one texel along
+  the camera's right (or up) and its depth difference behind it, so a face whose depth slopes sx
+  and sy per texel has the normal `right · sx + up · sy + back · texel`. Each axis's slope comes
+  from the side whose two texels predict the texel's depth best (their second difference): flat
+  shading makes each face one plane, so at a crease or an outline the slope stays on the texel's
+  own face. The spec's nearer neighbour picked the flatter face at a crease whichever the texel
+  was on.
+- **Ambient occlusion** (High and Ultra): 16 fixed points over the face, two rings of 8 round its
+  normal (0.5 m out at 50°, 1 m at 30°, the outer turned half a step), each projected onto the
+  texel grid with the camera's axes. A point is hidden where the depth drawn there lies 0.05 m
+  (plus half the texel's slopes) to 1 m in front of it; past 1 m it is something nearer the camera,
+  not what shades the texel. A hidden share of 15% darkens the texel to 0.82, of 35% to 0.66. No
+  noise: the points lie in the face's own frame, so a texel's shade depends only on the world round
+  it, which the snapped camera keeps still as the view scrolls.
+- **Edge highlights** (Medium, High and Ultra): a texel brightens ×1.35 where a neighbour across
+  no outline has a face turned more than 28° away (cosine 0.88) and lies behind the texel's plane (a
+  convex crease), and the texel's own face turns more toward the camera, up and right than the
+  neighbour's: one texel on the lit side of a roof's hip or ridge, an eave, a wall's corner, the
+  same side all along a slanted crease. A texel the outlines darkened stays dark.
+- **Their reads**: they fetch whole texels (`texelFetch`), apart from the outlines' `depthAt`. Read
+  through it, the compiler rearranged the outlines' arithmetic and one texel at Monzone flipped its
+  outline with both effects off.
+- **The margin**: the scene's target reaches past the screen on each side by the texel the
+  sub-texel scroll consumes, plus the farthest texel the effects that are on read at the nearest
+  zoom (8 texels/m): 3 with edge highlights (a neighbour's slopes), 8 with ambient occlusion (its
+  1 m). With both off it stays 1: whole texels on both sides keep each texel's world point, but a
+  bigger target changes the projection's rounding, and at a 9-texel margin shadow edges flipped
+  (Monzone at noon: 1,830 texels, 30 of them past 1/255). A switch's change resizes both targets on
+  the next frame.
+
+The atmosphere (`post.ts`) runs after the outlines and the depth effects, so they fade into the fog
+with what they mark: the orthographic camera makes each texel's world point exact from the depth
+texture, so the fog is world-locked and costs no extra texture taps.
 
 - **Fog**: the valley fog and the hill cloud of the sim's `fogLayers`. A point is veiled along 60 m
   of view ray plus its depth past the focus plane, at most 0.6 at the focus plane, rising to 0.92
@@ -2848,15 +2883,16 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   when the knobs match no preset ([gameplay.md](gameplay.md#presets)). Their Graphics section
   holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
   with its description) and under it a row per graphics switch, each level with its "what you
-  see" line; Shadows is the one switch so far (Off, Normal, Sharp: [Lights](#lights)). A switch
-  set off every preset checks none and shows a Custom note; with Shadows alone every level is some
-  preset's, so the note waits for a second switch.
-- The graphics store (`src/hud/graphics.ts`) holds the player's graphics choice and applies it
-  (`applyGraphics`: the sky host's Shadows level, the blob shadows) at once and on every change.
-  It keeps it in `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches
-  match it, else the switches. Medium and High set the same switches today, so the name the player
-  picked is kept, and a switch set by hand names the preset still chosen, else the device's, else
-  the cheapest that matches (Ultra with Shadows Normal is High on a computer, Medium on a phone). A first launch starts at Medium in mobile mode (a coarse pointer) and High
+  see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
+  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights:
+  [Post pass](#post-pass)). A set of switches no preset sets checks no preset and shows a Custom
+  note.
+- The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
+  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
+  uniforms) at once and on every change. It keeps them in `localStorage` under
+  `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
+  presets set the same switches, so the preset shown is the one the switches match (`presetOf`):
+  High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode (a coarse pointer) and High
   elsewhere; a stored choice it cannot read (an unknown preset, a missing or unknown switch, a
   value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
   storage the choice lasts until a reload. It is host state, never in a save.

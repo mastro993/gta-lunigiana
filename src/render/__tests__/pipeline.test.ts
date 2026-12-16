@@ -4,7 +4,8 @@ import { test } from "node:test"
 import { Group, Scene, Vector3, type WebGLRenderer } from "three"
 
 import { QUARTER, screenAxes } from "../../sim/view.ts"
-import { PixelView, viewAxes, zoomFor } from "../pipeline.ts"
+import { depthReach } from "../depth-effects.ts"
+import { PixelView, viewAxes, ZOOMS, zoomFor } from "../pipeline.ts"
 
 test("at every quarter turn the camera's screen axes are the sim's on the ground, and ground axes project as exact 2:1 pixel lines", () => {
   for (const turns of [0, 1, 2, 3, -1, 6]) {
@@ -70,4 +71,48 @@ test("compile builds the programs into the target the scene renders into, then b
     "the scene into the target, the post pass into its own texel-sized target, then the present pass to the canvas",
   )
   assert.deepEqual(compiled, [target, target], "the scene and the stand-ins, both into that target")
+})
+
+test("the target reaches past the screen on every side by the texel the scroll consumes and the reach of the depth effects that are on at every zoom, with the screen centred in it", () => {
+  const rendered: Array<{ width: number; height: number } | null> = []
+  const renderer = {
+    setRenderTarget: (target: { width: number; height: number } | null) => rendered.push(target),
+    render: () => {},
+    setPixelRatio: () => {},
+    setSize: () => {},
+    getDrawingBufferSize: (size: { set(x: number, y: number): unknown }) => size.set(1280, 720),
+    extensions: { has: () => true },
+  }
+  const view = new PixelView(renderer as unknown as WebGLRenderer)
+  view.resize(1280, 720, 1)
+  const { uAmbientOcclusion, uEdgeHighlights } = view.depthEffects
+  for (const [ao, edges] of [
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+    [false, false],
+  ] as const) {
+    uAmbientOcclusion.value = ao
+    uEdgeHighlights.value = edges
+    for (const zoom of ZOOMS) {
+      rendered.length = 0
+      view.texelsPerMetre = zoom
+      view.render(new Scene())
+      const target = rendered[0]
+      assert.ok(target, "the scene's target")
+      const margins = [(target.width - view.view.x) / 2, (target.height - view.view.y) / 2]
+      for (const margin of margins) {
+        const at = `at ${zoom} with occlusion ${ao} and edges ${edges}`
+        assert.ok(Number.isInteger(margin), `whole texels on both sides ${at}`)
+        assert.ok(margin >= 1 + depthReach(view.depthEffects, zoom), `${margin} texels ${at}`)
+        if (!ao && !edges) assert.equal(margin, 1, `the target drawn before the effects ${at}`)
+      }
+      assert.equal(view.camera.left, -view.camera.right, "the camera centred on the snapped focus")
+      assert.ok(
+        Math.abs((view.camera.right - view.camera.left) * zoom - target.width) < 1e-9,
+        "one texel a texel",
+      )
+    }
+  }
 })

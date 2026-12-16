@@ -2,13 +2,15 @@
  * The game settings (markup in index.html), in every build: a modal dialog, opened and closed by
  * Esc (`routeOverlayKeys` in hud.ts), opened in mobile mode by the pause button (#hud-pause), and
  * closed by its Resume button. Two sections: Gameplay's vehicle physics preset, chosen through the
- * store the debug menu shares (`hud/handling.ts`), and Graphics' preset and switches, through the
- * graphics store (`hud/graphics.ts`). While it is open the host pauses the game and leaves the last
+ * store the debug menu shares (`hud/handling.ts`), and Graphics' preset, Shadows level and effect
+ * checkboxes, through the graphics store (`hud/graphics.ts`). While it is open the host pauses the game and leaves the last
  * frame drawn dim behind it (`main.ts`), drawn again on a graphics change.
  *
  * @module hud/settings
  */
 import {
+  EFFECT_KEYS,
+  EFFECT_ROWS,
   GRAPHICS_PRESET_IDS,
   GRAPHICS_PRESETS,
   SHADOW_LEVELS,
@@ -36,43 +38,48 @@ export const markPreset = (
   custom.hidden = preset !== undefined
 }
 
-/** One radio row per item in `fieldset` (radio, label, and its one-line description), in group `name`; `pick` runs on a choice. */
-const radioRows = <Id extends string>(
+/**
+ * One row per item in `fieldset` (a radio or a checkbox, its label, and its one-line description), in
+ * group `name`; `pick` runs on a change with the input's state (a radio is only ever checked).
+ */
+const inputRows = <Id extends string>(
   document: Document,
   fieldset: HTMLElement,
+  type: "radio" | "checkbox",
   name: string,
   items: ReadonlyArray<{ readonly id: Id; readonly label: string; readonly description: string }>,
-  pick: (id: Id) => void,
+  pick: (id: Id, checked: boolean) => void,
 ): Array<HTMLInputElement> =>
   items.map(({ id, label, description }) => {
-    const radio = Object.assign(document.createElement("input"), {
-      type: "radio",
+    const input = Object.assign(document.createElement("input"), {
+      type,
       name,
       id: `${name}-${id}`,
       value: id,
     })
     const line = Object.assign(document.createElement("p"), {
-      id: `${radio.id}-about`,
+      id: `${input.id}-about`,
       textContent: description,
     })
-    radio.setAttribute("aria-describedby", line.id)
-    radio.addEventListener("change", () => pick(id))
+    input.setAttribute("aria-describedby", line.id)
+    input.addEventListener("change", () => pick(id, input.checked))
     const row = Object.assign(document.createElement("div"), { className: "preset" })
     row.append(
-      radio,
-      Object.assign(document.createElement("label"), { htmlFor: radio.id, textContent: label }),
+      input,
+      Object.assign(document.createElement("label"), { htmlFor: input.id, textContent: label }),
       line,
     )
     fieldset.append(row)
-    return radio
+    return input
   })
 
 /** Binds the settings to their markup (#settings) and to the stores, closed. A choice applies at once. */
 export const makeSettings = (document: Document, store: HandlingStore, graphics: GraphicsStore) => {
   const dialog = element(document, "settings") as HTMLDialogElement
-  const radios = radioRows(
+  const radios = inputRows(
     document,
     element(document, "settings-physics"),
+    "radio",
     "physics",
     PRESET_IDS.map((id) => ({ id, ...HANDLING_PRESETS[id] })),
     (id) => store.choose(id),
@@ -82,24 +89,36 @@ export const makeSettings = (document: Document, store: HandlingStore, graphics:
   const show = () => markPreset(radios, custom, store.preset())
   store.subscribe(show)
   show()
-  const quality = radioRows(
+  const quality = inputRows(
     document,
     element(document, "settings-quality"),
+    "radio",
     "quality",
     GRAPHICS_PRESET_IDS.map((id) => ({ id, ...GRAPHICS_PRESETS[id] })),
     (id) => graphics.choose(id),
   )
-  const shadows = radioRows(
+  const shadows = inputRows(
     document,
     element(document, "settings-shadows"),
+    "radio",
     "shadows",
     SHADOW_LEVELS.map((id) => ({ id, ...SHADOWS_ROW.levels[id] })),
     (level) => graphics.change("shadows", level),
   )
+  const effects = inputRows(
+    document,
+    element(document, "settings-effects"),
+    "checkbox",
+    "effects",
+    EFFECT_KEYS.map((id) => ({ id, ...EFFECT_ROWS[id] })),
+    (key, on) => graphics.change(key, on),
+  )
   const qualityCustom = element(document, "settings-quality-custom")
   const showGraphics = () => {
+    const switches = graphics.switches()
     markPreset(quality, qualityCustom, graphics.preset())
-    for (const radio of shadows) radio.checked = radio.value === graphics.switches().shadows
+    for (const radio of shadows) radio.checked = radio.value === switches.shadows
+    for (const [i, key] of EFFECT_KEYS.entries()) effects[i]!.checked = switches[key]
   }
   graphics.subscribe(showGraphics)
   showGraphics()

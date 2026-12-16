@@ -3,7 +3,8 @@
  * opposite screen-up (north-west of the focus at the home seat, turned by `render/swing`), the
  * scene rendered into a low-res HalfFloat target (~270 texels tall), then two fullscreen passes. The
  * post pass runs once per texel into a texel-sized 32-bit float target: it draws depth-edge
- * outlines and lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). The
+ * outlines, the edge highlights and ambient occlusion its switches turn on (`depth-effects.ts`), and
+ * lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). The
  * present pass upscales that by an integer factor with a sub-texel scroll offset, keeping each
  * texel's hue past full brightness (`LIMIT_GLSL`) and converting linear to sRGB. The camera snaps to
  * the texel grid, so the static world never shimmers while the view still scrolls smoothly.
@@ -28,11 +29,11 @@ import {
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 
 import { screenAxes } from "../sim/view.ts"
+import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 
 /** 30° elevation: world ground axes project to exact 2:1 pixel lines. */
 export const ELEVATION = Math.PI / 6
-const MARGIN = 1 // extra low-res texels per side, consumed by the sub-texel offset
 /** Metres from the focus to the camera along the view axis. */
 export const DISTANCE = 500
 const NEAR = 1
@@ -71,7 +72,7 @@ export const viewAxes = (
   return { right, up, back }
 }
 
-/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): outlines, then the atmosphere, linear and unlimited. */
+/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): outlines and the depth effects, then the atmosphere, linear and unlimited. */
 const POST_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -83,6 +84,7 @@ const POST_FRAGMENT = /* glsl */ `
 
   // Orthographic camera: the depth buffer is linear in [near, far].
   float depthAt(vec2 t) { return texture2D(tDepth, (t + 0.5) / uRtSize).r * uDepthRange; }
+  ${DEPTH_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy);
@@ -92,7 +94,8 @@ const POST_FRAGMENT = /* glsl */ `
       max(depthAt(t + vec2(1.0, 0.0)), depthAt(t - vec2(1.0, 0.0))),
       max(depthAt(t + vec2(0.0, 1.0)), depthAt(t - vec2(0.0, 1.0)))) - d;
     if (deeper > uOutlineMetres) c.rgb *= uOutlineDarken;
-    // After the outlines, so they fade into the fog with what they edge.
+    c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
+    // After the outlines and the depth effects, so they fade into the fog with what they mark.
     c.rgb = atmosphere(c.rgb, t, d);
     gl_FragColor = c;
   }`
@@ -159,6 +162,8 @@ export class PixelView {
   readonly view = new Vector2(1, 1)
   /** The post pass's uniforms: the camera's are written here each frame, the atmosphere's by the sky host (`writePost`). */
   readonly post = makePost()
+  /** The post pass's effect switches, written by `applyGraphics`. */
+  readonly depthEffects = makeDepthEffects()
 
   private readonly renderer: WebGLRenderer
   private readonly targetHeight: number
@@ -175,8 +180,16 @@ export class PixelView {
   /** Both passes' target size, texels. */
   private readonly rtSize = new Vector2(1, 1)
   private readonly scaleCell = { value: 1 }
+  /**
+   * Extra target texels per side: the one the sub-texel offset consumes, and the reach of the depth
+   * effects that are on at the nearest zoom, so every texel on screen reads only drawn texels round
+   * it. Whole texels on both sides keep each screen texel's world point, but not the projection's
+   * rounding, so a shadow's edge texel can flip: with the effects off the margin stays 1, and the
+   * frame stays the one drawn before them.
+   */
+  private margin = 1
   /** Texels from the target's corner to the screen's: the margin plus the camera's sub-texel remainder. */
-  private readonly offset = new Vector2(MARGIN, MARGIN)
+  private readonly offset = new Vector2()
   private readonly right = new Vector3()
   private readonly up = new Vector3()
   private readonly back = new Vector3()
@@ -207,6 +220,7 @@ export class PixelView {
         uOutlineMetres: { value: 1 },
         uOutlineDarken: { value: 0.45 },
         ...this.post,
+        ...this.depthEffects,
       },
       POST_FRAGMENT,
     )
@@ -228,10 +242,16 @@ export class PixelView {
     const device = this.renderer.getDrawingBufferSize(this.size)
     this.scale = Math.max(1, Math.round(device.y / this.targetHeight))
     this.view.set(Math.ceil(device.x / this.scale), Math.ceil(device.y / this.scale))
-    this.rtSize.set(this.view.x + 2 * MARGIN, this.view.y + 2 * MARGIN)
+    this.scaleCell.value = this.scale
+    this.fit()
+  }
+
+  /** Sizes both targets to the screen plus the margin the effects that are on need. */
+  private fit(): void {
+    this.margin = 1 + depthReach(this.depthEffects, ON_FOOT)
+    this.rtSize.set(this.view.x + 2 * this.margin, this.view.y + 2 * this.margin)
     this.target.setSize(this.rtSize.x, this.rtSize.y)
     this.graded.setSize(this.rtSize.x, this.rtSize.y)
-    this.scaleCell.value = this.scale
   }
 
   /** Turns the camera and its axes to `yaw` if they are not there yet. */
@@ -255,6 +275,7 @@ export class PixelView {
 
   /** Renders one frame: camera turned to `yaw` and snapped to the texel grid, the remainder handed to the present pass. */
   render(scene: Scene): void {
+    if (1 + depthReach(this.depthEffects, ON_FOOT) !== this.margin) this.fit()
     const texel = 1 / this.texelsPerMetre
     const cam = this.camera
     this.aim()
@@ -273,7 +294,7 @@ export class PixelView {
       .addScaledVector(this.up, sy * texel)
       .addScaledVector(this.back, this.focus.dot(this.back) + DISTANCE)
     cam.updateMatrixWorld()
-    this.offset.set(MARGIN + fx - sx, MARGIN + fy - sy)
+    this.offset.set(this.margin + fx - sx, this.margin + fy - sy)
     const post = this.post
     post.uCamPos.value.copy(cam.position)
     post.uRight.value.copy(this.right)

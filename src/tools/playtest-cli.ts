@@ -3,13 +3,20 @@
 // src/tools/playtest.ts runs.
 import { parseArgs } from "node:util"
 
-import { GRAPHICS_PRESET_IDS, type GraphicsPresetId } from "../render/graphics.ts"
+import {
+  GRAPHICS_KEYS,
+  GRAPHICS_LEVELS,
+  GRAPHICS_PRESET_IDS,
+  GRAPHICS_PRESETS,
+  type GraphicsKey,
+  type GraphicsSwitches,
+} from "../render/graphics.ts"
 import { isRegime, type Regime } from "../sim/sky/regimes.ts"
 import type { Profile } from "./playtest-perf.ts"
 
 /** What the CLI prints after a bad line's error. */
-export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset]
-       node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset]
+export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
+       node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset[,switch=level…]] …
        node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 shots, frames, drive and perf --at need a dev build (pnpm exec vite: window.gta); perf works on dev and production builds`
@@ -40,8 +47,8 @@ export type Command =
       readonly time?: number
       /** The weather held while the clock is; unset: clear. */
       readonly weather?: Regime
-      /** The graphics preset the page plays at; unset: High, a desktop's first launch. */
-      readonly graphics?: GraphicsPresetId
+      /** The graphics switches the page plays at; unset: High's, a desktop's first launch. */
+      readonly graphics?: GraphicsSwitches
     }
   | {
       readonly command: "frames"
@@ -59,8 +66,8 @@ export type Command =
       readonly weather?: Regime
       /** The page's CSS size at a device pixel ratio of 1; unset: 1280×720. */
       readonly size?: { readonly width: number; readonly height: number }
-      /** The graphics preset both views draw the scene at; unset: High, a desktop's first launch. */
-      readonly graphics?: GraphicsPresetId
+      /** The graphics switches both views draw the scene at, then every set timed in turns; unset: High's, a desktop's first launch. */
+      readonly graphics?: ReadonlyArray<GraphicsSwitches>
     }
   | {
       readonly command: "perf"
@@ -142,11 +149,34 @@ const parseWeather = (text: string): Regime => {
   return text
 }
 
-const parseGraphics = (text: string): GraphicsPresetId => {
-  const preset = GRAPHICS_PRESET_IDS.find((id) => id === text)
+/** Parses `preset[,switch=level…]`: the preset's switches, each named one set to its level. */
+const parseGraphics = (text: string): GraphicsSwitches => {
+  const [name, ...changes] = text.split(",")
+  const preset = GRAPHICS_PRESET_IDS.find((id) => id === name)
   if (preset === undefined)
-    throw new Error(`bad --graphics "${text}": want ${GRAPHICS_PRESET_IDS.join(", ")}`)
-  return preset
+    throw new Error(
+      `bad --graphics "${text}": want ${GRAPHICS_PRESET_IDS.join(", ")}[,switch=level…]`,
+    )
+  const switches: Record<GraphicsKey, unknown> = { ...GRAPHICS_PRESETS[preset].switches }
+  for (const change of changes) {
+    const [key, level] = change.split("=")
+    const known = GRAPHICS_KEYS.find((k) => k === key)
+    const value =
+      known && (GRAPHICS_LEVELS[known] as ReadonlyArray<unknown>).find((l) => String(l) === level)
+    if (known === undefined || value === undefined)
+      throw new Error(
+        `bad --graphics "${text}": want switch=level, a switch of ${GRAPHICS_KEYS.join(", ")}`,
+      )
+    switches[known] = value
+  }
+  return switches as GraphicsSwitches
+}
+
+/** Parses shots' one `--graphics`. */
+const parseOneGraphics = (texts: ReadonlyArray<string>): GraphicsSwitches => {
+  const [text, ...more] = texts
+  if (text === undefined || more.length > 0) throw new Error("shots takes one --graphics")
+  return parseGraphics(text)
 }
 
 /** Parses `WxH`, CSS pixels. */
@@ -179,7 +209,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       date: { type: "string" },
       time: { type: "string" },
       weather: { type: "string" },
-      graphics: { type: "string" },
+      graphics: { type: "string", multiple: true },
       size: { type: "string" },
       at: { type: "string" },
       traffic: { type: "string" },
@@ -206,7 +236,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
       ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
       ...(values.weather === undefined ? {} : { weather: parseWeather(values.weather) }),
-      ...(values.graphics === undefined ? {} : { graphics: parseGraphics(values.graphics) }),
+      ...(values.graphics === undefined ? {} : { graphics: parseOneGraphics(values.graphics) }),
     }
   }
   if (command === "frames" && url !== undefined && rest.length >= 3) {
@@ -227,7 +257,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
       ...(values.weather === undefined ? {} : { weather: parseWeather(values.weather) }),
       ...(values.size === undefined ? {} : { size: parseSize(values.size) }),
-      ...(values.graphics === undefined ? {} : { graphics: parseGraphics(values.graphics) }),
+      ...(values.graphics === undefined ? {} : { graphics: values.graphics.map(parseGraphics) }),
     }
   }
   if (command === "perf" && url !== undefined && rest.length === 0) {
