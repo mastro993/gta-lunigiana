@@ -286,7 +286,8 @@ bits), so no class rest and no map test of it is needed.
 9. **Bus.** A bus passing a bus stop on its lane stops within 2 m of it, waits 15–20 s and moves
    on; a car behind it queues (`traffic.test.ts`, staged). Amended in slice 6 (2026-12-15): in
    `traffic.long-test.ts`, as the tractor's check 8, the queued Panda neither honking nor backing
-   away; `bus-stops.test.ts` checks the snap over the whole map and how a bus finds its next stop.
+   away; `bus-stops.map-test.ts` checks the snap over the whole map, `bus-stops.test.ts` the same
+   over the lanes round Fosdinovo and how a bus finds its next stop.
 10. **Parked.** `parked.test.ts`: over Lunigiana's spots for seed 1, the new cars and the vans show
     within 3 points of the parked shares, no van on a countryside spot, no bus or tractor anywhere.
     Amended in slice 4 (2026-12-13): a van parks only on a town's or a village's spot where it

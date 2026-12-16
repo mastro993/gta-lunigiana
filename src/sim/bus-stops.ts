@@ -74,7 +74,7 @@ const leadsTo = (from: Step, to: Step): boolean =>
     (on) => stepKey(on) === stepKey(to),
   )
 
-/** Whether lane `from` is the only lane a bus drives into the lane `on` from its start: no other bus edge reaches that junction. */
+/** Whether lane `from` is the only lane a bus drives into the lane `on` from its start: no other bus lane leads into that junction. */
 const onlyWayInto = (from: Step, on: Step): boolean => {
   const node = endNode(from.edge, from.forward)
   return graph
