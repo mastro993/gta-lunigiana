@@ -858,13 +858,13 @@ The snow by each crown's ground face, the summer drought and the evergreens' bow
 (issue #150) ride in the trees' instance colour (the face in the phase's fraction, the exposure in
 the season code's bits) and one uniform (`uDryness`), so they add no attribute and no buffer. Three
 phone runs each, alternating (production builds, headless Chrome 159 on an M4 Pro, 2026-12-16, load
-average 8–9, against the seasons' 418380cb): heap after GC 147, 147 and 147 MB on both; first frame
-5.63, 5.59 and 5.63 s against 5.67, 5.60 and 5.60; longest task 159, 152 and 163 ms against 158, 151
-and 154; 4.887 MB over the wire against 4.886; 95th percentile frame 16.8 ms against 16.7–16.8.
-Three desktop runs each: heap 146, 146 and 145 MB against 146, 145 and 144; first frame 0.61–0.65 s
-against 0.59–0.65; 60 fps on both. A chunk's trees (`treeMeshes`, as above, each tree's exposure
-worked out) take 0.19–0.20 ms on average and 0.34–0.36 ms at the 99th percentile against 0.19 and
-0.34–0.36. Every budget holds, the phone's heap with 3 MB to spare.
+average 9–21, against the seasons on `main` at cc6b55a4): heap after GC 148, 148 and 149 MB against
+147, 148 and 148; first frame 5.70, 5.64 and 5.63 s against 5.85, 5.69 and 5.63; longest task 161,
+155 and 160 ms against 177, 154 and 159; 4.916 MB over the wire against 4.915; 95th percentile
+frame 16.8 ms on both. Three desktop runs each: heap 146 MB in each against 146, 147 and 146; first
+frame 0.62–0.65 s against 0.63–0.64; 60 fps on both. A chunk's trees (`treeMeshes`, as above, each
+tree's exposure worked out) take 0.19–0.20 ms on average and 0.34–0.36 ms at the 99th percentile
+against 0.19 and 0.34–0.36. Every budget holds, the phone's heap with 1 MB to spare.
 
 The bus's lane class and the bus stops (map format 14, issue #174) cost little: the class's lanes
 are a byte or two each, indices into the one table of offsets every class shares (`lane-table.ts`),
