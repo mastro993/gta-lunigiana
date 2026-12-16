@@ -13,8 +13,8 @@
  * @module map/format/sections
  */
 
-/** The map files' format version (`MonzoneMap.version`): 3 cut the dense layers into tiles and baked the tables built from them, 4 the vectors, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the global file's line and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off it and the tiles' vector coordinates off theirs. */
-export const MAP_VERSION = 7
+/** The map files' format version (`MonzoneMap.version`): 3 cut the dense layers into tiles and baked the tables built from them, 4 the vectors, 5 gave the walls their levels, 6 moved the graph, the lanes and the residents off the global file's line and gave the lines their run-outs, 7 moved the parked spots, the farms, their centres and the lamps off it and the tiles' vector coordinates off theirs, 8 dropped the parked rests, the residents and the farms' centres from the global file (the game works them out where it reads them) and put the farms and the lamps in the tiles that hold them, 9 named the lanes' counts and the parked flags' bits by lane class, not by model, 10 stored each tree of a tile as its offset from its guess (`./tree-guess.ts`), 11 gave each tree its height and crown from the canopy in place of a scale (`treeSize` in `../kinds.ts`), 12 added the van's lane class: its lanes and its parked level bit, 13 the tractor's lane class (its lanes; it never parks). */
+export const MAP_VERSION = 13
 
 /**
  * One section of a layout, in a file whose line is `L`: packed from an `E`, decoded as a `D`. Both
@@ -95,7 +95,7 @@ const utf8 = new TextEncoder()
 const text = new TextDecoder()
 
 /** `parts` one after another. */
-const concat = (parts: ReadonlyArray<Uint8Array>): Uint8Array => {
+export const concat = (parts: ReadonlyArray<Uint8Array>): Uint8Array => {
   const out = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0))
   let at = 0
   for (const p of parts) {
@@ -133,7 +133,7 @@ export const encodeFile = <E, L>(
 }
 
 /** A file's JSON line, which must be of today's version (`what` names the file in the error), and the byte its sections start at. */
-const lineAt = (
+export const lineAt = (
   file: Uint8Array,
   what: string,
 ): { readonly line: unknown; readonly at: number } => {
@@ -150,16 +150,21 @@ const lineAt = (
 /** A file's JSON line alone, its sections left unread; it must be of today's version. */
 export const lineOf = (file: Uint8Array, what: string): unknown => lineAt(file, what).line
 
-/** A file's JSON line, of type `L`, the value of each section of `layout` (the file's first sections) and the byte after them; a section past the file's end throws. */
-const readFile = <L, S extends Layout<never, L>>(
+/**
+ * A file's JSON line, of type `L`, the value of each section of `layout` (the file's first sections) and the byte after them; a
+ * section past the file's end throws. Yields after the line and after each section, so that a host that must not hold its thread
+ * for the whole file (the browser's start-up) can pause between them.
+ */
+function* readSteps<L, S extends Layout<never, L>>(
   file: Uint8Array,
   layout: S,
   what: string,
-): { readonly line: L; readonly values: Decoded<S>; readonly at: number } => {
-  const read = lineAt(file, what),
-    line = read.line as L,
+  read: { readonly line: unknown; readonly at: number } = lineAt(file, what),
+): Generator<void, { readonly line: L; readonly values: Decoded<S>; readonly at: number }> {
+  const line = read.line as L,
     values: Record<string, unknown> = {}
   let at = read.at
+  yield
   for (const [name, section] of Object.entries(layout)) {
     const n = section.count(line),
       end = at + n * section.bytes
@@ -170,17 +175,30 @@ const readFile = <L, S extends Layout<never, L>>(
       )
     values[name] = section.decode(unpack(file, at, n, section.bytes, strideOf(section, line)), line)
     at = end
+    yield
   }
   return { line, values: values as Decoded<S>, at }
 }
 
-/** A file's JSON line, of type `L`, and the value of each section of `layout`, which must end with the file. */
-export const decodeFile = <L, S extends Layout<never, L>>(
+/** The result of `steps` run to its end, with no pause between them. */
+export const finished = <T>(steps: Generator<unknown, T>): T => {
+  for (;;) {
+    const next = steps.next()
+    if (next.done === true) return next.value
+  }
+}
+
+/**
+ * A file's JSON line, of type `L`, and the value of each section of `layout`, which must end with the file; yields after the line
+ * and after each section (`readSteps`). `read` is the file's line already read (`lineAt`), for a host that needed it before.
+ */
+export function* decodeFileSteps<L, S extends Layout<never, L>>(
   file: Uint8Array,
   layout: S,
   what: string,
-): { readonly line: L; readonly values: Decoded<S> } => {
-  const { line, values, at } = readFile<L, S>(file, layout, what)
+  read?: { readonly line: unknown; readonly at: number },
+): Generator<void, { readonly line: L; readonly values: Decoded<S> }> {
+  const { line, values, at } = yield* readSteps<L, S>(file, layout, what, read)
   if (at !== file.length)
     throw new Error(
       `map: ${what}'s sections end at byte ${at} of ${file.length}; the file and this decoder disagree`,
@@ -188,13 +206,21 @@ export const decodeFile = <L, S extends Layout<never, L>>(
   return { line, values }
 }
 
+/** `decodeFileSteps` run to its end. */
+export const decodeFile = <L, S extends Layout<never, L>>(
+  file: Uint8Array,
+  layout: S,
+  what: string,
+): { readonly line: L; readonly values: Decoded<S> } =>
+  finished(decodeFileSteps<L, S>(file, layout, what))
+
 /** A file's JSON line, of type `L`, and the value of each section of `head`, the file's first sections; those after them are left unread. */
 export const decodeHead = <L, S extends Layout<never, L>>(
   file: Uint8Array,
   head: S,
   what: string,
 ): { readonly line: L; readonly values: Decoded<S> } => {
-  const { line, values } = readFile<L, S>(file, head, what)
+  const { line, values } = finished(readSteps<L, S>(file, head, what))
   return { line, values }
 }
 
@@ -240,5 +266,5 @@ export const onGrid = (
 export const offGrid = (values: Int32Array, scale: number): Array<number> => {
   const out: Array<number> = []
   for (let k = 0; k < values.length; k++) out.push(values[k]! / scale)
-  return out
+  return out.slice()
 }

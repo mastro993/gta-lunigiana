@@ -1,7 +1,6 @@
-// The test regions `pnpm maps` builds into test-maps/, which the whole-map checks read beside
-// Lunigiana and Cesena: the L (`lunigiana-l`) and the coast (`magra-coast`). Without a region's
-// build its checks are left out, but in CI, which builds them, a missing build fails: a skip there
-// would pass with nothing checked.
+// The test region `pnpm maps` builds into test-maps/, which the whole-map checks read beside
+// Lunigiana and Cesena: the L (`lunigiana-l`). Without its build its checks are left out, but in
+// CI, which builds it, a missing build fails: a skip there would pass with nothing checked.
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import type { TestContext } from "node:test"
@@ -12,7 +11,6 @@ import { regionFromArgs } from "../region.ts"
 /** Each test region's name in the checks' lines and its build's global file. */
 export const TEST_MAPS: ReadonlyArray<readonly [string, URL]> = [
   ["the L", builtMapUrl(regionFromArgs(["--region", "lunigiana-l"]))],
-  ["the coast", builtMapUrl(regionFromArgs(["--region", "magra-coast"]))],
 ]
 
 /** Why a check of the region built at `url` is skipped (no build), or false; in CI (CI=true) a missing build throws. */

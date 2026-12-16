@@ -26,6 +26,8 @@ import { makeSpeaker } from "./audio/speaker.ts"
 import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./audio/synth/vehicles.ts"
 import { WORLD_SHOTS, WORLD_VOICES } from "./audio/synth/world.ts"
 import type { Shots, Voices } from "./audio/types.ts"
+import { handedOver } from "./handover.ts"
+import { makeGraphicsStore } from "./hud/graphics.ts"
 import { makeHandlingStore } from "./hud/handling.ts"
 import { makeHud, pausable, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
 import { makeSettings } from "./hud/settings.ts"
@@ -34,6 +36,8 @@ import { crashed, element, holdClock, step, stopped, titleReady } from "./hud/ti
 import { holdLandscape, makeTouchControls, withTouch } from "./hud/touch.ts"
 import { makeTrainStore } from "./hud/trains.ts"
 import { mapForSearch } from "./maps.ts"
+import { Blobs } from "./render/blobs.ts"
+import { applyGraphics } from "./render/graphics.ts"
 import { yOf } from "./render/ground.ts"
 import {
   Animals,
@@ -56,6 +60,7 @@ import { SeeThrough } from "./render/sightline.ts"
 import { SkyHost } from "./render/sky/host.ts"
 import { standIns } from "./render/stand-ins.ts"
 import { type Swing, swingView } from "./render/swing.ts"
+import { restoreTreeModels } from "./render/tree-models.ts"
 import { World } from "./render/world.ts"
 import { clearSpot } from "./sim/body.ts"
 import {
@@ -74,6 +79,7 @@ import {
   setup,
   SkyView,
   STEP,
+  TrafficView,
   TrainView,
   update,
 } from "./sim/index.ts"
@@ -89,6 +95,7 @@ import {
 } from "./sim/map/tiles.ts"
 import { DAY, daysFromCivil, utcFromRome } from "./sim/sky/calendar.ts"
 import { LOOK_AHEAD, QUARTER } from "./sim/view.ts"
+import { yielded } from "./slices.ts"
 import { makeTileStream } from "./stream.ts"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")
@@ -101,21 +108,30 @@ const renderer = new WebGLRenderer({
 })
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = BasicShadowMap
-renderer.info.autoReset = false // two renders per frame (scene + blit): reset once per frame instead
+renderer.info.autoReset = false // three renders per frame (scene, post, present): reset once per frame instead
+// A restored context uploads every geometry again, after three re-creates its state: the tree models
+// dropped their arrays on their first upload and get them back for it.
+canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 
 const scene = new Scene()
 // The sun (the moon at night) on its real arc, fixed in the sky, the sky light, the weather and the night lights: every light
 // and weather mesh is made here, before the first frame compiles the shaders (the clear colour too is the sky's, each frame).
 const skyHost = new SkyHost(scene, { reduced: () => reduceMotion.matches })
+// boot.ts imported this module while the start's tiles downloaded: the rest reads them, and the plan of their chunks.
+await handedOver
 await step(document, "Planting trees", 0.86)
 // A new game starts today (the browser's local date) at 08:00 in Rome; the woods wear that day's leaves all session.
 const today = new Date()
 const start = utcFromRome(
   daysFromCivil(today.getFullYear(), today.getMonth() + 1, today.getDate()) * DAY + 8 * 3600,
 )
-const world = new World(scene, crownsOn(start))
+const crowns = crownsOn(start)
+const world = new World(scene, crowns)
 // The tiles boot.ts handed over cover the start; from here on the stream brings them in round the player and the view.
-for (const key of residentTiles()) world.tileProvided(key)
+for (const key of residentTiles()) {
+  world.tileProvided(key)
+  await yielded()
+}
 const stream = makeTileStream({
   url: mapForSearch(location.search).tileUrl,
   over: tilesOver,
@@ -135,6 +151,8 @@ const view = new PixelView(renderer)
 const reach = () => Math.hypot(view.view.x, view.view.y) / 2 / WIDEST_ZOOM
 /** Milliseconds per frame spent building chunks (at least one chunk is built when any is missing). */
 const STREAM_BUDGET_MS = 4
+/** Milliseconds of chunks built between two pauses while the first view is made (the start's tasks stay short). */
+const FIRST_VIEW_SLICE_MS = 40
 // The page's box, not the window: a phone held upright lays the page out sideways (hud.css).
 const resize = () =>
   view.resize(document.body.clientWidth, document.body.clientHeight, devicePixelRatio)
@@ -156,6 +174,8 @@ const onDpr = () => {
 }
 dpr.addEventListener("change", onDpr, { once: true })
 
+// Each piece of the start below is a task of its own: the runtime's making and setup are over 100 ms apiece on a phone.
+await yielded()
 const keyboard = Keyboard.actions(window, bindings)
 const pad = document.documentElement.classList.contains("touch")
   ? makeTouchControls(document, canvas)
@@ -164,8 +184,10 @@ const controls = pad === undefined ? keyboard : withTouch(keyboard, pad.touch)
 const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
 const effects = makeEffects(scene)
+// The blob shadows under the actors, drawn while the graphics settings' Shadows is Off.
+const blobs = new Blobs(scene, { people, animals, vehicles })
 // The circle that opens round the player while the world hides them, sized in texels of the view.
-const cut = new SeeThrough(view, () => reduceMotion.matches)
+const cut = new SeeThrough(view, () => reduceMotion.matches, crowns)
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(
   window,
@@ -173,6 +195,7 @@ const speaker = makeSpeaker(
   { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots,
 )
 const director = makeDirector(speaker)
+await yielded()
 const made = makeRuntime({
   // `?seed=123` replays a world; otherwise every load is a new one.
   seed:
@@ -197,6 +220,7 @@ const made = makeRuntime({
 })
 if (!made.ok) throw new Error(`runtime: ${JSON.stringify(made.error)}`)
 const runtime = made.value
+await yielded()
 const ready = runtime.tick(setup)
 if (!ready.ok) throw new Error(`setup: ${JSON.stringify(ready.error)}`)
 // The game clock stands still behind the title card (the traffic and the people move on), so the game starts at 08:00 when the
@@ -213,7 +237,20 @@ const handling = makeHandlingStore({
     setItem: (key, value) => localStorage.setItem(key, value),
   },
 })
-const settings = makeSettings(document, handling)
+// The player's graphics, applied to the sky host and the blob shadows now and on every change, which the frame behind the
+// open settings shows at once (`redrawPaused`). A first launch starts at Medium in mobile mode (a coarse pointer), else High.
+const graphics = makeGraphicsStore({
+  device: pad === undefined ? "high" : "medium",
+  storage: {
+    getItem: (key) => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+  },
+  apply: (switches) => {
+    applyGraphics(switches, { sky: skyHost, blobs })
+    redrawPaused()
+  },
+})
+const settings = makeSettings(document, handling, graphics)
 /**
  * Whether a tile the next step reads is not in memory yet, set each animation frame after the
  * stream's update. Not at the start: boot.ts handed over every tile within `NEAR` of it, more than
@@ -224,8 +261,12 @@ let waiting = false
 let lost = false
 /** The full map and the settings pause the game, and so does a missing tile. */
 const paused = () => hud.mapOpen() || settings.open() || waiting
+// The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows.
 redrawPaused = () => {
-  if (!lost && settings.open()) view.render(scene)
+  if (lost || !settings.open()) return
+  skyHost.draw(view, renderer)
+  blobs.update(view)
+  view.render(scene)
 }
 // Before the first update: the audio system starts reading the Impact, Honk and Skid events from here on.
 const listening = runtime.tick(audio)
@@ -233,13 +274,11 @@ if (!listening.ok) throw new Error(`audio: ${JSON.stringify(listening.error)}`)
 await step(document, "Building the first view", 0.97)
 // Build everything the first frame shows now, so nothing pops in at the start.
 const spawn = runtime.inspect(PlayerView)
-if (spawn !== undefined)
-  world.update(
-    new Vector3(spawn.pose.x, yOf(spawn.z), -spawn.pose.y),
-    spawn.turns * QUARTER,
-    reach(),
-    Infinity,
-  )
+if (spawn !== undefined) {
+  const at = new Vector3(spawn.pose.x, yOf(spawn.z), -spawn.pose.y)
+  // A slice of chunks at a time, nearest first as one pass would, until none is missing.
+  while (world.update(at, spawn.turns * QUARTER, reach(), FIRST_VIEW_SLICE_MS) > 0) await yielded()
+}
 
 const camera = { x: 0, y: 0, elevation: 0, placed: false, zoom: 8 }
 /** The camera trails the player by at most about 26 m (its lead and its easing); farther than this (m) the player jumped. */
@@ -248,12 +287,22 @@ let swing: Swing = { yaw: view.yaw, rate: 0, by: "keys", seat: 0 }
 // The view swings through each quarter turn and follows the car, or jumps when the player asks for less motion.
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)")
 
-/** Draws the frame for `player` (the PlayerView before the render tick, which changes no world state). */
-const draw = (frame: FixedLoop.Frame, player: PlayerViewModel | undefined): void => {
+/**
+ * Draws the frame for `player` (the PlayerView before the render tick, which changes no world state).
+ * `ticked`: the render and audio schedules already ran for this frame (the first frame's run is a
+ * task of its own).
+ */
+const draw = (
+  frame: FixedLoop.Frame,
+  player: PlayerViewModel | undefined,
+  ticked = false,
+): void => {
   renderer.info.reset()
   renderClock.alpha = frame.alpha
-  const drawn = runtime.tick(render, audio)
-  if (!drawn.ok) console.error("render", drawn.error)
+  if (!ticked) {
+    const drawn = runtime.tick(render, audio)
+    if (!drawn.ok) console.error("render", drawn.error)
+  }
   if (player === undefined) return
   const { x, y, angle } = blend(player.prev, player.pose, frame.alpha)
   // After a jump (the respawn, a teleport) the camera cuts to the player instead of gliding over tiles no longer in memory.
@@ -285,6 +334,7 @@ const draw = (frame: FixedLoop.Frame, player: PlayerViewModel | undefined): void
       : (zoom - view.texelsPerMetre) * (1 - Math.exp(-3 * dt))
   skyHost.draw(view, renderer)
   world.update(view.focus, view.yaw, reach(), STREAM_BUDGET_MS)
+  blobs.update(view)
   view.render(scene)
   hud.update(player, x, y, angle, view.yaw, runtime.inspect(SkyView))
   pad?.draw(player)
@@ -298,7 +348,13 @@ const draw = (frame: FixedLoop.Frame, player: PlayerViewModel | undefined): void
 const warm = standIns()
 view.compile(scene, warm.group)
 warm.dispose()
-draw({ elapsedSeconds: 0, fixedSteps: 0, alpha: 0, droppedSeconds: 0 }, runtime.inspect(PlayerView))
+// The render schedule's first run makes a node for every actor in view: a task of its own, before the frame it belongs to.
+await yielded()
+const first = { elapsedSeconds: 0, fixedSteps: 0, alpha: 0, droppedSeconds: 0 }
+const rendered = runtime.tick(render, audio)
+if (!rendered.ok) throw new Error(`render: ${JSON.stringify(rendered.error)}`)
+await yielded()
+draw(first, runtime.inspect(PlayerView), true)
 // Keys pressed while loading arrive during the steps: drop their presses (held keys stay held).
 controls.snapshot()
 /**
@@ -427,6 +483,9 @@ if (import.meta.env.DEV) {
       scene,
       world,
       effects,
+      // The graphics settings' store (`gta.graphics.choose("low")`) and the blob shadows it shows with Shadows Off.
+      graphics,
+      blobs,
       // The terrain's height at (x, y): exact where its tile is in memory, else the coarse grid's (a spot far off still answers).
       heightAt: (x: number, y: number) =>
         isResidentAt(x, y) ? heightAt(x, y) : coarseHeightAt(x, y),
@@ -443,6 +502,8 @@ if (import.meta.env.DEV) {
       skyLook: () => skyHost.look,
       // The railway as the debug menu's Trains area shows it; `gta.trains.call()` calls the trains.
       trains: Object.assign(() => railway.now(), railway),
+      // The traffic, each vehicle's model and place: the playtest bot counts it.
+      traffic: () => runtime.inspect(TrafficView),
     },
   })
   const mountDebug = async () => {

@@ -58,7 +58,8 @@ interface SeamStep {
 }
 
 /**
- * Every seam of a rough terrain (`z` on a `cols` × `rows` grid, each node's source `src`), with its
+ * Every seam of a rough terrain (`z` on a `cols` × `rows` grid, each node's source `src`, an index
+ * into `names`: a typed array, as a whole box's nodes outrun the length of any plain array), with its
  * step and how far it passes the terrain's own. Rough ground has steps of its own wherever a
  * gully or a ledge of rock runs: so a pair's step is bounded by the differences up to ALONG nodes
  * either side on its own line and the lines beside it, each between two nodes of the source on its
@@ -70,7 +71,8 @@ export const seamSteps = (
   cols: number,
   rows: number,
   z: ArrayLike<number>,
-  src: ReadonlyArray<string>,
+  src: ArrayLike<number>,
+  names: ReadonlyArray<string>,
 ): Array<SeamStep> => {
   const inside = new Float64Array(cols * rows),
     seams: Array<{ pair: string; at: number; step: number }> = []
@@ -115,7 +117,8 @@ export const seamSteps = (
         const step = stepAt(a, d)
         if (step === undefined) continue
         if (src[a] === src[a + d]) inside[a] = Math.max(inside[a]!, step)
-        else seams.push({ pair: [src[a]!, src[a + d]!].sort().join("-"), at: a, step })
+        else
+          seams.push({ pair: [names[src[a]!]!, names[src[a + d]!]!].sort().join("-"), at: a, step })
       }
     }
   return seams.map(({ pair, at, step }) => {

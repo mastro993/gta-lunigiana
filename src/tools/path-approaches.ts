@@ -1,6 +1,6 @@
-// The paths and steps at grade that lead onto a path's or steps' bridge or into its tunnel: after the
-// path pass (PATH_PASS in profiles.ts) each one through a node of those decks is that deck's or
-// bore's approach, as a road's is. It meets the deck there at its level, and from a level off the
+// The paths and steps at grade that lead onto a bridge or into a path's or steps' tunnel: after the
+// path pass (PATH_PASS in profiles.ts) each one through a node of a path's or steps' deck or bore, or
+// of the end of a road's or rail's bridge, is that deck's or bore's approach, as a road's is. It meets the deck there at its level, and from a level off the
 // ground its offset from the terrain closes at its class's grade (`APPROACH_GRADE`) until it meets
 // it; that stretch is its fitted line, written into the grid (at the path pass's rank, under every
 // other claim), and the rest of it keeps the terrain. A vertex of the stretch is set as the

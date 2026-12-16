@@ -6,20 +6,33 @@
 //   a lattice from a corner fixed for good (`anchor`, trees.ts).
 // - Test regions (issue #7): other shapes and sizes built from Lunigiana's inputs, in its frame and
 //   on its anchor, into `test-maps/` (gitignored), to check the build; the game never loads them.
-//   One far from lucido has terrain (`ownTerrain`, issues #10 and #13) and OSM (`ownOsm`, issue
-//   #13) of its own; a part's Regione Liguria sources are its own anyway (`ligDir`, issue #12).
+//   None has buildings of its own today (`ownBuildings` went with `pontremoli-town`); a test
+//   region may have terrain (`ownTerrain`, issues #10 and #13) or OSM of its own (`ownOsm`, issue
+//   #13), as the retired `magra-coast` did, and a part's Regione Liguria sources are its own anyway
+//   (`ligDir`, issue #12).
 // - Parts (issue #3): the Lunigiana map grows one part at a time, each a key, a title and its
 //   rectangles in local metres, on 100 m multiples, and optionally a mask inside them. Today's map
-//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano` and
-//   `pontremoli`. The part tools (`rt-index`,
-//   `pick-sheets`, `pick-lidar`, `coverage`, `footprint-check`), `fetch-rt`, `fetch-lig` and
-//   `fetch-osm` take parts from here, and each part
-//   has an OSM extract of its own (`osmFile`), which the build merges with its region's others'.
+//   is parts `lucido`, `fivizzano`, `fosdinovo`, `aulla`, `sarzana`, `bagnone`, `comano`,
+//   `pontremoli`, `coast`, `cisa` and `zeri`. The part tools (`rt-index`, `pick-sheets`,
+//   `pick-lidar`, `coverage`, `footprint-check`), `fetch-rt`, `fetch-lig` and `fetch-osm` take parts
+//   from here, and each part has an OSM extract of its own (`osmFile`), which the build merges with
+//   its region's others'.
 
 // The game loads this module (through geometry.ts), so it imports no Node built-in
 // (`src/__tests__/browser.test.ts`).
 import type { MapId } from "../maps.ts"
 import { tileRange } from "../sim/map/kinds.ts"
+import {
+  AULLA_MASK,
+  BAGNONE_MASK,
+  CISA_MASK,
+  COAST_MASK,
+  COMANO_MASK,
+  FIVIZZANO_MASK,
+  FOSDINOVO_MASK,
+  SARZANA_MASK,
+  ZERI_MASK,
+} from "./part-masks.ts"
 
 /** A rectangle [minX, minY, maxX, maxY] in local metres. */
 export type Rect = readonly [number, number, number, number]
@@ -31,8 +44,8 @@ export interface Part {
   readonly rects: ReadonlyArray<Rect>
   /**
    * The part's play area where it is less than its rectangles: one simple counter-clockwise flat
-   * ring [x0, y0, x1, y1, ...] on 0.1 m, inside the rectangles (`checkMask`). Without one, the
-   * part plays over the whole of its rectangles.
+   * ring [x0, y0, x1, y1, ...] on 0.1 m, inside the rectangles (`checkMask`); Lunigiana's are kept
+   * in part-masks.ts. Without one, the part plays over the whole of its rectangles.
    */
   readonly mask?: ReadonlyArray<number>
 }
@@ -71,8 +84,8 @@ export interface Region {
   /** The 2 km tiles its parts' rectangles meet, south to north, then west to east: the trees cover these. */
   readonly tiles: ReadonlyArray<{ readonly i: number; readonly j: number }>
   /**
-   * The south-west corner of the tree lattice and its masks, local metres on the 4 m bank cells
-   * (trees.ts): set once, where the first part's corner was, and never moved, so no lattice tree
+   * The south-west corner of the tree lattice and the pixels it reads, local metres on the 4 m
+   * treetop cells (trees.ts): set once, where the first part's corner was, and never moved, so no lattice tree
    * moves and no tree changes its id as parts are added.
    */
   readonly anchor: { readonly x: number; readonly y: number }
@@ -247,7 +260,7 @@ export const tilesOf = (rects: ReadonlyArray<Rect>): Region["tiles"] => {
   return tiles.sort((a, b) => a.j - b.j || a.i - b.i)
 }
 
-/** A region of `parts` with its tree lattice at `anchor`, each mask checked, its bounds the box round every rectangle. */
+/** A region of `parts` with its tree lattice at `anchor`, its bounds the box round every rectangle. The masks are checked where one is built (`REGION`, and the test of every region's). */
 const regionOf = (
   {
     key,
@@ -264,7 +277,6 @@ const regionOf = (
   parts: ReadonlyArray<Part>,
   anchor: Region["anchor"],
 ): Region => {
-  for (const part of parts) checkMask(part)
   const rects = parts.flatMap((p) => p.rects)
   const [minX, minY, maxX, maxY] = rectsBox(rects)
   return {
@@ -293,9 +305,9 @@ export const PARTS: ReadonlyArray<Part> = [
   {
     key: "fivizzano",
     title: "Fivizzano, Casola and the upper Aulella",
-    // The issue's L (#17), and two rectangles of Lucca land the runbook's critic added (issue #3,
-    // step 1) so no permanent edge cuts a village: Pieve San Lorenzo, Novella and Renzano whole
-    // (x 5700…6700), and Magliano, Varliano and Montale (x 10100…10600).
+    // The issue's L (#17), and two rectangles of Lucca land the runbook's critic added (step 2.3 of
+    // the map-part skill) so no permanent edge cuts a village: Pieve San Lorenzo, Novella and
+    // Renzano whole (x 5700…6700), and Magliano, Varliano and Montale (x 10100…10600).
     rects: [
       [-5300, 3900, 10100, 13000],
       [4900, -900, 5700, 3900],
@@ -307,16 +319,7 @@ export const PARTS: ReadonlyArray<Part> = [
     // local frame to 0.1 m, from x 10100 to y 13000; round the summit, whose peak node 577763720 at
     // (9705.5, 12014.0) OSM puts 3.6 m beyond the border (the landmark point (9706, 12014) 4.1 m),
     // it bends out to (9726, 12014), so the summit plays.
-    mask: [
-      4900, -900, 5700, -900, 5700, 2900, 6700, 2900, 6700, 3900, 10100, 3900, 10100, 4600, 10600,
-      4600, 10600, 7800, 10100, 7800, 10100, 11909.4, 10029.7, 11854.3, 9924.6, 11826.6, 9756,
-      11948.9, 9730.6, 11968.6, 9726, 12014, 9703.5, 12042.7, 9685, 12202.9, 9664.6, 12284.8,
-      9637.1, 12311.8, 9611.9, 12346.1, 9568.7, 12370.3, 9515.7, 12425.9, 9464.3, 12475, 9452.4,
-      12482.6, 9366.5, 12544.1, 9324.9, 12579, 9262.6, 12597, 9221.6, 12619.4, 9147.2, 12669.2,
-      9124, 12762, 9091.3, 12779.6, 9048.6, 12851, 9008.5, 12876.5, 8992.6, 12901.4, 8978.2,
-      12918.1, 8966.6, 12942.4, 8954.2, 12968.3, 8939.6, 13000, -5300, 13000, -5300, 3900, 4900,
-      3900,
-    ],
+    mask: FIVIZZANO_MASK,
   },
   {
     key: "fosdinovo",
@@ -324,15 +327,10 @@ export const PARTS: ReadonlyArray<Part> = [
     rects: [[-11500, -6100, -2900, 3900]],
     // The rectangle less Carrara's corner (issue #18): south of the line 1 km beyond the extent's
     // comuni (OSM's admin_level 8 relations, fetched 2026-11-07 from the OSM API, buffered 1 km and
-    // simplified to 2 m) and east of x −4000, where the runbook's critic (issue #3, step 1) bent it
+    // simplified to 2 m) and east of x −4000, where the runbook's critic (step 2.3) bent it
     // out so that Castelpoggio, 1.3 km into Carrara, plays whole and the SP73 through it leaves the
     // play area once, toward Gragnana. Castelnuovo Magra, Sarzana and Luni play (#12 has landed).
-    mask: [
-      -11500, -6100, -4000, -6100, -4000, -5025.3, -3930.1, -5065.9, -3817.1, -5114.9, -3734.8,
-      -5140.8, -3650.5, -5159.4, -3517.6, -5174.5, -3368.6, -5196.5, -3293.7, -5202.3, -3213.7,
-      -5203.1, -3140.3, -5200.3, -3070, -5192.8, -2988.6, -5263.4, -2900, -5324.9, -2900, 3900,
-      -11500, 3900,
-    ],
+    mask: FOSDINOVO_MASK,
   },
   {
     key: "aulla",
@@ -343,26 +341,7 @@ export const PARTS: ReadonlyArray<Part> = [
     // 42908, fetched 2026-11-16 from the OSM API) draw it, simplified to 5 m. Bolano's land north of
     // y 3900 (relation 42917, fetched 2026-11-21, simplified to 5 m) plays since Sarzana's part
     // (issue #20) plays Bolano whole, so the two parts meet along y 3900 from x −21568.6 east.
-    mask: [
-      -15723.6, 3900, -5300, 3900, -5300, 13000, -22100, 13000, -22100, 11926.4, -22055, 11905.7,
-      -22066.8, 11851.6, -22025.1, 11782, -22021, 11327.1, -21923.8, 11223.1, -21926, 10833.3,
-      -21919.5, 10790.5, -21622.8, 10293.2, -21432.8, 9897, -21543.5, 9698.2, -21621.3, 9617.7,
-      -21638.1, 9492.3, -21602.5, 9348.5, -21582.3, 9179.8, -21525.4, 9013.9, -21504.2, 8907.9,
-      -21518.9, 8745, -21574.5, 8363.5, -21681, 8336.5, -21868.6, 8224.6, -21904.5, 8150.5, -21887,
-      8145.2, -21804.4, 8032.7, -21741.5, 7976.1, -21652.4, 7914.6, -21622.6, 7830.7, -21537.2,
-      7723.9, -21434.5, 7665.5, -21362.4, 7612.2, -21329.8, 7543.7, -21252.7, 7426.5, -21149.1,
-      7438.4, -21107.5, 7435.7, -21015.1, 7405, -20881.6, 7322, -20725.5, 7159, -20616.5, 7126,
-      -20580.1, 7105.7, -20582, 6920.2, -20599.6, 6746.8, -20627.1, 6634.8, -20647.8, 6476.8,
-      -20636.5, 6408.6, -20676.6, 6369.4, -20705.1, 6323.7, -20784.7, 6264.9, -20834.2, 5998.3,
-      -20860.2, 5946.8, -20861.1, 5840.4, -20891.6, 5732, -20885.4, 5691.6, -20858.9, 5647.2,
-      -20924.8, 5594.5, -20982.3, 5506.9, -21045.9, 5468.5, -21052.5, 5452.7, -21026.1, 5396,
-      -21029.4, 5371.9, -21132.9, 5279.1, -21147.7, 5210.1, -21141.3, 5086.4, -21148.7, 5039.3,
-      -21155.5, 5017.3, -21203.6, 4948, -21217.6, 4901, -21182.9, 4858.5, -21172.4, 4833.8,
-      -21178.8, 4786.6, -21199.3, 4732.7, -21202.8, 4685.7, -21214.6, 4661.2, -21250.1, 4631.6,
-      -21268.5, 4576.2, -21318.8, 4549.7, -21346.7, 4463.6, -21385.6, 4416.8, -21403.1, 4366.4,
-      -21452.8, 4296.8, -21463.5, 4238.1, -21456.8, 4160.9, -21545.7, 4023.4, -21550.8, 3950.3,
-      -21568.6, 3900, -20310.5, 3900,
-    ],
+    mask: AULLA_MASK,
   },
   {
     key: "sarzana",
@@ -374,73 +353,12 @@ export const PARTS: ReadonlyArray<Part> = [
     // Piano di Follo and Piana Battolla within 80 m, and Lerici east of x −17000, as their OSM
     // admin_level 8 relations draw them (fetched 2026-11-21 from the OSM API); La Spezia and the
     // rest of Lerici stop at the comune border on the ridge, and no sea lies within 1 km of the
-    // extent. Where an edge cut a cluster of buildings the runbook's critic (issue #3, step 1)
+    // extent. Where an edge cut a cluster of buildings the runbook's critic (step 2.3)
     // found, the edge bends round the cluster: out where most of it lay inside, in where most lay
     // outside, never into the extent's comuni. Simplified to 5 m. Where La Spezia's border runs down
     // Via San Venerio's centreline (x −22062…−22006), the edge runs 12 m west of it, so the road plays
     // whole and its traffic keeps clear of the outline's wall.
-    mask: [
-      -23100, -141.6, -23100, -1184.6, -23026.2, -1148.1, -22996.9, -1144.6, -23010.5, -1245,
-      -23042.3, -1323, -23038.2, -1348.3, -23000, -1386.7, -22979.9, -1420.6, -22907.6, -1701,
-      -22825.2, -1880.2, -22817.8, -1925.3, -22824.3, -1934.7, -22869.7, -1941.2, -22890.7, -1902.8,
-      -22924.3, -1891.6, -23003.7, -1958.9, -22929.3, -2080.6, -22896.1, -2070.7, -22777.3, -2060.5,
-      -22712.5, -2081.7, -22606.3, -2102.9, -22574.7, -2128.3, -22541.4, -2189.9, -22516.7, -2303.7,
-      -22436.5, -2479.2, -22443.8, -2490.1, -22478, -2472.8, -22486.7, -2480.2, -22485.7, -2492.3,
-      -22446.7, -2511.1, -22395.6, -2498.8, -22363.9, -2555.7, -22373.4, -2583.5, -22342.6, -2584.1,
-      -22275.2, -2617.7, -22261, -2640.8, -22316.5, -2777.8, -22297.9, -2822, -22328.1, -2889.6,
-      -22314.1, -2918.4, -22229, -2913.5, -22194.5, -2855.1, -22190.9, -2806.2, -22171.9, -2785,
-      -22128.6, -2786.6, -22090.9, -2816.9, -22061.8, -2820.5, -22055.2, -2879.4, -22040.2, -2898.2,
-      -22036.9, -2945.4, -22027.7, -2956.6, -22019.1, -2976.6, -22007.3, -2987, -22005.6, -3013.9,
-      -22035.4, -3076.3, -22002.1, -3125.5, -22005.5, -3173.1, -21993.9, -3213.6, -21949.6, -3255.6,
-      -21919.6, -3304.1, -21862.6, -3297.1, -21821.6, -3274.6, -21772.9, -3294.9, -21760, -3335.1,
-      -21805.2, -3374.6, -21807.2, -3407.9, -21768.9, -3457.7, -21689.8, -3494.5, -21653.2, -3493.5,
-      -21614.8, -3455.2, -21557.4, -3345.3, -21544.6, -3336, -21493.5, -3347.3, -21457.3, -3397.1,
-      -21423.9, -3397.3, -21404.2, -3377.9, -21379.9, -3294.4, -21360.8, -3281.4, -21280.4, -3366.9,
-      -21237.5, -3368.1, -21191.1, -3419.3, -21129.3, -3435.7, -21099.7, -3490.7, -21055.5, -3525.3,
-      -20947.7, -3544, -20911.9, -3535, -20864.1, -3544.9, -20837.4, -3541.7, -20786.4, -3579.2,
-      -20768.5, -3617.6, -20737.2, -3623.3, -20658.8, -3596.7, -20601.3, -3558.6, -20507, -3557,
-      -20453.6, -3581, -20396.1, -3619.3, -20324.5, -3644.5, -20277.2, -3640.8, -20245.2, -3680.9,
-      -20225.9, -3694.7, -20173.2, -3709.8, -20115.7, -3768, -19980.6, -3799.6, -19936.7, -3854.9,
-      -19893.3, -3872, -19888.1, -3903.5, -19948.6, -3936.1, -19959.5, -3955.2, -19953, -4011.7,
-      -19939.6, -4025, -19938.3, -4070.4, -19903.1, -4138.7, -19858.7, -4170.8, -19830.1, -4174.4,
-      -19813.2, -4192.5, -19766.6, -4213.9, -19761.6, -4224.4, -19779.4, -4254.8, -19779.3, -4268.1,
-      -19762.5, -4297.1, -19746.3, -4307.3, -19734.2, -4410, -19757.6, -4616.8, -19733.1, -4611.2,
-      -19716.7, -4616.5, -19679.4, -4691.5, -19678.7, -4760.3, -19666.9, -4784.7, -19697, -4869.3,
-      -19616.2, -5005.1, -19654.4, -5119.8, -19625.6, -5245.2, -19631, -5252.6, -19648, -5241.5,
-      -19677.2, -5241.5, -19720.3, -5275.4, -19773.1, -5276.5, -19838.2, -5355, -19837.5, -5397.4,
-      -19819.3, -5438.9, -19750.8, -5456.6, -19731.8, -5491.8, -19734.8, -5506, -19849.3, -5520.6,
-      -20090, -5529.1, -20118.9, -5559.9, -20122.7, -5576, -20062.8, -5713.6, -20023.6, -5761.3,
-      -20000.5, -5771.4, -19960.9, -5821.2, -19859.7, -5891, -19671.3, -5957.7, -19697.3, -6046.7,
-      -19649.4, -6071.7, -19617.7, -6146.6, -19622.9, -6167.6, -19607.6, -6188.4, -19530.3, -6233.7,
-      -19509.6, -6257, -19488.1, -6334.1, -19444.8, -6423.6, -19434.6, -6476.9, -19413.5, -6515,
-      -19411.1, -6557, -19392.7, -6590.8, -19360.1, -6622.5, -19300.3, -6661.3, -19281.4, -6685.9,
-      -19260.9, -6737.1, -19217.1, -6776.3, -19228.8, -6879, -19215.6, -6943.8, -19173.1, -7012.6,
-      -19136.2, -7044.6, -19131.9, -7069.3, -19094.5, -7102.9, -19087.1, -7191.2, -19062.6, -7205.3,
-      -19046.4, -7202.6, -19010.9, -7129.2, -18958.8, -7108, -18904, -7069.8, -18761.9, -7054,
-      -18726, -6997.1, -18656.4, -6945.4, -18647.7, -6922, -18625.3, -6914.8, -18609.6, -6894.5,
-      -18564.7, -6862.3, -18429.3, -6841.3, -18403.9, -6852.3, -18374, -6853.3, -18356.2, -6787.5,
-      -18344.2, -6768.2, -18330.9, -6767.4, -18122.4, -7023.1, -17899, -7355.2, -17907.3, -7387.1,
-      -17919.2, -7400.7, -17919.5, -7434.5, -17932.6, -7453.5, -17927.8, -7483.5, -17808.6, -7623.5,
-      -17752.8, -7648.8, -17733.8, -7670, -17708.4, -7784.7, -17673.3, -7832.2, -17657.6, -7876.1,
-      -17636.3, -7908.4, -17610.5, -7929.9, -17603.9, -7957, -17476, -8078.2, -17436, -8104.1,
-      -17428.9, -8119.3, -17399, -8124.5, -17391.8, -8144.4, -17341.4, -8171.2, -17317, -8204.9,
-      -17302.5, -8212, -17226.8, -8246.3, -17159.9, -8242.7, -17103.7, -8148.1, -17006.5, -8077.6,
-      -17004.6, -8063.8, -17026.1, -8020.5, -17023.6, -7993.8, -17001.8, -7979.6, -16994.9, -8012.7,
-      -16947.6, -7993.2, -16937.7, -7976.1, -16942.9, -7933.6, -16928.3, -7908.3, -16908, -7902.9,
-      -16882.9, -7917.4, -16859, -7988, -16878.3, -8062.5, -16933.7, -8095.7, -16963.1, -8156.7,
-      -17000, -8170.1, -17000, -8423.5, -16976.8, -8421.7, -16923.3, -8444.5, -16893.4, -8500,
-      -11500, -8500, -11500, 3900, -22356.5, 3900, -22366.1, 3848.4, -22402.1, 3828.8, -22435.9,
-      3846, -22486.5, 3849.2, -22515.7, 3900, -22812.1, 3900, -22843.5, 3785.6, -22859.6, 3662.5,
-      -22847.2, 3647.1, -22799, 3621.8, -22791.8, 3603, -22808.3, 3575.2, -22851.6, 3569.3,
-      -22862.1, 3560, -22842.4, 3382.9, -22783.8, 3180.7, -22751.5, 3093.1, -22627.8, 2848.7,
-      -22431.7, 2561.8, -22374.6, 2493.6, -22375.8, 2328.9, -22365.3, 2233, -22316.8, 2045.8,
-      -22279.4, 1957, -22214.7, 1834.8, -22137, 1714.7, -22067.8, 1588.9, -21978.8, 1471.7,
-      -21955.5, 1404.9, -21950, 1373, -21992.1, 1202.2, -21989, 1132.2, -22049.7, 1107.7, -22049.5,
-      1073, -22003.4, 985.9, -21943.9, 957.7, -21891.6, 753.8, -21872.7, 710.6, -21766.7, 605.4,
-      -21774.3, 562.7, -21842.7, 518.1, -21842.7, 490, -21832.1, 468, -21895, 368.9, -21982.6,
-      191.5, -22059.2, 123.6, -22196.5, 78.9, -22232, 110.2, -22264, 112, -22296.8, 53.7, -22402.6,
-      33.4, -22503.9, 2.3, -22673.8, -76.8, -22873.2, -90.6, -23057.4, -137.9,
-    ],
+    mask: SARZANA_MASK,
   },
   {
     key: "bagnone",
@@ -456,32 +374,7 @@ export const PARTS: ReadonlyArray<Part> = [
     // either side along the border, so each plays with 20 m round it (the user's choice, as
     // Belfiore's bend, #17). The east edge stays at x −4500 (the user's choice): Tavernelle,
     // Taponecco and Varano, 100–180 m east of it, are Comano's (#23), which joins it there.
-    mask: [
-      -13500, 13000, -4500, 13000, -4500, 22007.1, -4531.5, 22077.7, -4565.1, 22099.5, -4749.9,
-      22201, -4806.6, 22250.5, -4814.6, 22303.8, -4853.6, 22313, -4890.8, 22303.6, -5029.6, 22389.1,
-      -5067.6, 22396.7, -5115.3, 22421.7, -5160.9, 22474.5, -5165.5, 22492.4, -5231.2, 22562.6,
-      -5219.1, 22567.8, -5213.4, 22598.2, -5266.5, 22680.4, -5286.1, 22761.7, -5316.1, 22780.7,
-      -5309.5, 22814.3, -5325, 22851.2, -5346.7, 22891.6, -5359.5, 22914.4, -5383.1, 22905.6,
-      -5575.7, 23039.1, -5659.5, 23162.1, -5738.3, 23223.7, -5782.4, 23245.5, -5863.3, 23315, -5969,
-      23352.2, -6002.7, 23347, -6016.6, 23353.5, -6067.6, 23414, -6119.1, 23500.3, -6226.2, 23463,
-      -6304.4, 23494.4, -6357.5, 23483.5, -6446.2, 23488.9, -6483.4, 23483.4, -6555, 23513.6,
-      -6585.4, 23499.1, -6641.5, 23499.3, -6699.6, 23487.3, -6743.6, 23512.9, -6837, 23543, -6997.4,
-      23561.1, -7035.7, 23594.8, -7068.5, 23654, -7120.2, 23710.2, -7138.9, 23749.1, -7171.2,
-      23774.1, -7193.7, 23777.5, -7200.5, 23821.8, -7229.6, 23873.6, -7303.2, 23926.1, -7324.1,
-      23961.7, -7378.8, 24000, -7375.6, 24022.3, -7401.9, 24052.4, -7425.7, 24053.6, -7463.5,
-      24046.4, -7500.5, 24102.6, -7544.2, 24112, -7585.7, 24153.6, -7618.6, 24214.1, -7683.7,
-      24259.7, -7818.5, 24301.6, -7876.6, 24335.3, -7957.1, 24348.5, -8028.4, 24340.1, -8077.3,
-      24350.1, -8091.1, 24362.6, -8118.2, 24358.5, -8171.2, 24393, -8309.8, 24435.6, -8353.7,
-      24438.3, -8379, 24448.1, -8481.8, 24511.5, -8601, 24516, -8621.4, 24524.1, -8630.4, 24540.5,
-      -8658.2, 24543.2, -8683.2, 24556.2, -8735.8, 24627.6, -8716, 24671.7, -8728.3, 24709.8,
-      -8772.3, 24774.3, -8854.4, 24900, -8974.6, 24930.6, -9033.7, 24988.3, -9072.2, 24999.2,
-      -9162.5, 25048.7, -9203.2, 25052.1, -9243.2, 25033.6, -9333.4, 25057.5, -9384.8, 25094.5,
-      -9456.4, 25163.9, -9572.7, 25198.2, -9627.9, 25236.9, -9656.3, 25239.1, -9699.8, 25208.7,
-      -9737.7, 25383.4, -9805.7, 25488.5, -9806.6, 25532.8, -9856, 25629.4, -9882.3, 25701.4,
-      -9930.1, 25739.8, -10039.2, 25760.9, -10077.4, 25749.3, -10202.8, 25801.8, -10224.1, 25794.8,
-      -10241.2, 25816.5, -10243.9, 25847.2, -10260.1, 25849.2, -10279.1, 25880.7, -10321.1, 25905.1,
-      -10335.8, 25905.6, -10403.2, 25977.7, -10476, 26000, -13500, 26000,
-    ],
+    mask: BAGNONE_MASK,
   },
   {
     key: "comano",
@@ -509,50 +402,111 @@ export const PARTS: ReadonlyArray<Part> = [
     // cell's diagonal: each summit's node lies 20.3–20.4 m inside the edge, the bends take in 880,
     // 339 and 212 m² round La Nuda, Monte Alto and Punta Buffanaro and 0.0384 km² of Emilia at the
     // Cerreto, whose node lies 43.9 m inside the edge, and the ring has 201 vertices.
-    mask: [
-      -4500, 13000, 8939.6, 13000, 8822.4, 13034, 8719.3, 13106.8, 8599.6, 13271.7, 8599.9, 13273.1,
-      8604.9, 13278.6, 8607.7, 13285.6, 8607.7, 13293.6, 8604.9, 13300.6, 8600.1, 13306, 8593.3,
-      13309.5, 8584.8, 13310.2, 8579.3, 13308.7, 8577.3, 13309.2, 8373.9, 13711, 7991.8, 14925.3,
-      7709.8, 15383.9, 7638.8, 15380.2, 7620.9, 15391.4, 7589.9, 15424.5, 7563.4, 15501.5, 7556.1,
-      15514, 7547, 15523.9, 7488.8, 15572.4, 7475.4, 15588, 7396.9, 15710.5, 7318, 15802.9, 7305,
-      15812.6, 7289.8, 15821.4, 7244.3, 15836.4, 7141.3, 15873.9, 7127.5, 15875.4, 7112.5, 15874.9,
-      7071.3, 15862.4, 7067.8, 15863.7, 7050.3, 15858.1, 7047.9, 15859.8, 7042.9, 15871.8, 7038.8,
-      15875.4, 7035, 15876.6, 7028.5, 15875.9, 7019.3, 15872.1, 7013.8, 15866.6, 7012.3, 15866.1,
-      7009.6, 15867.8, 7007.1, 15876.3, 7005.1, 15880, 7002, 15882.9, 6997.5, 15884.6, 6992.5,
-      15884.4, 6978.8, 15880.4, 6975.3, 15878.4, 6971.8, 15874.4, 6970.3, 15873.9, 6961.8, 15878.9,
-      6955.3, 15879.4, 6952.3, 15878.6, 6947.8, 15876.1, 6943.4, 15871.5, 6929.1, 15847.5, 6926.6,
-      15840.5, 6922.4, 15836.5, 6920.6, 15833.5, 6919.6, 15829.8, 6919.9, 15825.3, 6921.6, 15821,
-      6925.4, 15816.5, 6924.8, 15813.6, 6622.7, 15705.9, 6576.7, 15678.1, 6568.1, 15658.5, 6482.1,
-      15621.5, 6445.7, 15574.3, 6381.6, 15564.5, 6251.6, 15612.1, 6229.8, 15649.8, 6213.5, 15796.1,
-      6075.9, 16201.2, 5717.5, 16819.3, 5874.4, 17505.2, 5869.9, 17524.1, 5793.4, 17572.5, 5692.1,
-      17575.3, 5620.7, 17597.7, 5592.8, 17625.4, 5125, 17834.3, 4822.3, 17959.6, 4727.7, 17900.3,
-      4631.2, 17773.5, 4608, 17766.5, 4586.3, 17772.5, 4511.5, 17719, 4502.7, 17723.5, 4494.2,
-      17724.2, 4489.2, 17723, 4480.7, 17717.7, 4455.5, 17732.7, 4371.6, 17703.7, 4309.9, 17730,
-      4270, 17722.7, 4205, 17780.6, 4074.9, 17840.8, 4036.7, 17849.5, 3972.5, 17911.4, 3960.3,
-      18004.7, 3967.5, 18126.6, 3922.3, 18183.5, 3877.7, 18205, 3833.5, 18253.8, 3749.5, 18318.7,
-      3692.4, 18375.9, 3639.4, 18410.8, 3590.5, 18384.1, 3545, 18381.1, 3520.7, 18392, 3482.3,
-      18371.6, 3481, 18371.8, 3476, 18376.3, 3471, 18378.6, 3465.5, 18379.6, 3464.1, 18380.7,
-      3462.8, 18388.1, 3439.6, 18417.2, 3419.5, 18476.8, 3384.1, 18497.4, 3253.8, 18541.1, 3141.2,
-      18591.1, 3101.7, 18617.1, 3058.9, 18677.9, 3007.8, 18772.3, 2998.4, 18819.3, 3011.4, 18865.4,
-      2962.1, 18965.4, 2983.9, 19018.2, 2981.7, 19037.2, 2945.1, 19048.5, 2852.5, 19103.8, 2834,
-      19132.7, 2800.4, 19145.2, 2777.7, 19178.8, 2733.5, 19196.6, 2710.4, 19253.7, 2669.6, 19295.3,
-      2684.2, 19333.2, 2673.4, 19386.8, 2657, 19420.2, 2627.1, 19440.9, 2593.1, 19450.8, 2643.7,
-      19543.7, 2655.4, 19584.3, 2758.9, 19738.8, 2575.8, 20123.9, 1108.7, 21295.5, 955.4, 21337.6,
-      767.3, 21334.2, 735, 21324.8, 699.6, 21329.2, 661.7, 21302.2, 649.1, 21301.3, 439.1, 21381,
-      -79.8, 21321.6, -206, 21340.9, -273.9, 21313.4, -350.8, 21266.5, -415.4, 21248.1, -594,
-      21260.3, -639, 21274.8, -748.5, 21287.3, -2078.2, 20811.3, -2251.6, 20759.9, -2255.8, 20707.3,
-      -2360.8, 20643.4, -2381, 20533, -2489.3, 20476.5, -2618.9, 20527.5, -2736.1, 20630.3, -2843,
-      20835.2, -2893, 20853.9, -2944, 21004.1, -2994.2, 21057.3, -3032.9, 21085.7, -3111.3, 21213.9,
-      -3175.4, 21269.8, -3335.5, 21309.9, -3385.2, 21330.2, -3423.5, 21357.1, -3475.3, 21409.2,
-      -3488.5, 21448.3, -3598.5, 21537.5, -3665.2, 21560, -3750, 21575.1, -3981, 21696.6, -3997.5,
-      21699.9, -4173.1, 21664.5, -4274.2, 21729.8, -4348.5, 21797.3, -4380.1, 21816.3, -4407.9,
-      21851.4, -4407.9, 21872.8, -4500, 22007.1,
-    ],
+    mask: COMANO_MASK,
   },
   {
     key: "pontremoli",
     title: "The middle Magra: Villafranca, Filattiera, Mulazzo and Pontremoli",
     rects: [[-24700, 11900, -13500, 26000]],
+  },
+  {
+    key: "coast",
+    title: "The coast: Bocca di Magra, Marinella, Luni and Montemarcello",
+    rects: [
+      [-15000, -15000, -4600, -6100],
+      [-15300, -11700, -15000, -10800],
+      [-4600, -9300, -4500, -9100],
+    ],
+    // The rectangle (issue #21) ∩ the extent's comuni + 1 km, with the sea west of the coast's
+    // perpendicular at the Parmignola's mouth, bent out once round the drivable road loops within 150 m
+    // (the user's choice, 2026-12-09, over the comune border, which drops Carrara's Avenza whole).
+    // The extent's comuni in the rectangle (Sarzana, Ameglia, Luni, Castelnuovo Magra, Arcola,
+    // Fosdinovo), as their OSM admin_level 8 relations draw them (fetched 2026-12-09 from the OSM
+    // API), buffered 1 km, and Sarzana's overlap (x −15000…−11500, y −8500…−6100) whole; the sea
+    // is what OSM's natural=coastline (Overpass, 2026-12-09) leaves on its right, kept west of the
+    // line from the Parmignola's mouth (−8888.8, −13014.4), where Regione Toscana's admin_level 4
+    // way 784022736 ends on the coast, perpendicular to it to (−10314.5, −15000). Simplified to 5
+    // m. Where a drivable road leaves the play area and comes back within 150 m of the edge (the
+    // runbook's critic, step 2.3), the edge bends out round it: the mask united with the
+    // road's centreline outside it, buffered by half its class width + 12 m (as Via San Venerio's
+    // and the Cerreto's bends), then simplified to 5 m again. One round only, by the user's choice:
+    // the 29 loops the critic finds on that mask within 150 m (+0.11 km²). The loops those bends
+    // cross (Marina di Carrara's streets, Viale Galileo Galilei, Via Battilana) stay cut, as do the
+    // loops reaching more than 150 m out (Via Moneta 805 m, Via Monteverde 790 m, Lerici's tracks up
+    // to 629 m). Two thin rectangles hold the bends over x −15000 (the SP28 at Zanego and three
+    // tracks) and x −4600 (Via Nuova di Fontia).
+    mask: COAST_MASK,
+  },
+  {
+    key: "cisa",
+    title:
+      "The Cisa, Brattello and Cirone passes: the upper Pontremolese and the source of the Magra",
+    rects: [[-28800, 26000, -9000, 35000]],
+    // The rectangle less Emilia-Romagna beyond the ridge (issue #25): Regione Toscana's regional
+    // border as OSM maps it (the admin_level 4 ways 783873487, 783892645, 783892643, 783892646
+    // and 783899191, fetched 2026-12-10), in the local frame, simplified to 5 m, from Bagnone's
+    // seam vertex (-10476, 26000) round to x -28800, which it meets at y 28133.5: 130.26 km².
+    // That ring is unioned with three kinds of bend:
+    // - round each landmark on the border (Passo della Cisa 2.2 m beyond it, the Santuario della
+    //   Madonna della Guardia 10.5 m and Monte Orsaro 3.5 m beyond, Passo di Cirone 8.4 m and
+    //   Monte Marmagna 4.7 m inside, `LANDMARKS` in districts.ts) a 20.6 m disc round its node,
+    //   so it plays with 20 m round it (Bagnone's and Comano's bends, #22 and #23);
+    // - at Passo della Cisa, where the pass's houses stand in Emilia (Berceto), the Cerreto's bend
+    //   (#23): the pass's two clusters and the Santuario with its neighbour (11 buildings, each
+    //   buffered 12 m), its steps and their landing (half their class's width + 12 m) and the SS62
+    //   from the pass to its last house, 144 m (3.5 + 12 m), so the pass plays as a place to stop
+    //   (the user's choice, issue #25); 0.011 km² of Emilia;
+    // - one round of bends round the 13 drivable loops the runbook's critic (step 2.3)
+    //   found leaving across the border and coming back within 150 m of it, all farm tracks: each
+    //   loop's stretch beyond the simplified border, buffered by half its class's width + 12 m,
+    //   and the pocket between it and the border filled, so the tracks drive whole (the coast's
+    //   rule, #21, the user's choice on issue #25); the loops these bends cross, and the longer
+    //   ones (the SP39's past Brattello, the SP108's at Cirone, tracks up to 809 m out), stay cut.
+    // The union is closed (dilated, then eroded, by 3 m, mitred), clipped to the rectangle and
+    // simplified to 0.5 m: 487 vertices, 130.38 km², 0.13 km² of them Emilia's.
+    mask: CISA_MASK,
+  },
+  {
+    key: "zeri",
+    title: "Zeri, the Gordana and Teglia valleys, the Rossano plateau and the Passo dei Due Santi",
+    rects: [
+      [-36300, 13400, -24700, 28200],
+      [-26000, 13300, -25800, 13400],
+    ],
+    // The rectangle (issue #26) ∩ the extent's comuni + 1 km, less Emilia-Romagna beyond the
+    // ridge: Zeri, Pontremoli and Mulazzo as their OSM admin_level 8 relations (43014, 43060,
+    // 43005) draw them, buffered 1 km, on this side of the border with Emilia-Romagna as OSM maps
+    // it (the admin_level 4 ways 27975327, 27975140, 783873488, 783873487 and 783892645), both
+    // fetched 2026-12-10, in the local frame, simplified to 5 m: 96.66 km². The rectangle's corner
+    // x −28800…−24700, y 26000…28200 is cisa's mask's, so the part meets cisa at y 26000 and at
+    // x −28800 up to the border's crossing, cisa's vertex (−28800, 28133.5), and pontremoli at
+    // x −24700, straight seams. That is unioned with:
+    // - round each landmark on the border (Monte Gottero 14.9 m beyond it, Fabei 0.9 m beyond, Foce
+    //   dei Tre Confini 1.0 m and the Passo dei Due Santi 42.0 m inside, `LANDMARKS` in
+    //   districts.ts) a 20.6 m disc round its node (Bagnone's, Comano's and the Cisa's bends);
+    // - at the Passo dei Due Santi, whose chapel (179875038) and its neighbour (1574261767) stand
+    //   1.4 and 8.7 m into Emilia (Albareto), the Cerreto's bend (#23): each + 12 m, and the track
+    //   from the pass to the last of them, 50.5 m (half its class's width + 12 m);
+    // - the same rule round the Zum Zeri ski area, whose piste 49049392 runs 88.1 m beyond the
+    //   border, up to 5.8 m: the OSM ski area (landuse=winter_sports 334551085, up to 39.4 m
+    //   beyond) and every piste and lift line + 12 m, 0.025 km² of Emilia, so every piste and lift
+    //   has 11.8 m or more of play round its line;
+    // - one round of bends round the 4 drivable loops the runbook's critic (step 2.3) found
+    //   leaving and coming back within 150 m (the coast's rule, #21): the tracks north of the pass
+    //   (449233122, 44367523, 1306105845; 107 m out), Il Pirolo's road (295027010, 335357101;
+    //   138 m), track 364110305 with 364114526 (46 m) and track 77388187 (3 m) below y 13400, which
+    //   the second, thin rectangle holds; each loop's stretch outside, buffered by half its class's
+    //   width + 12 m, the pockets between it and the edge filled.
+    // The union is closed (dilated, then eroded, by 3 m, mitred), clipped to the rectangles and
+    // simplified to 0.5 m: 338 vertices, 96.72 km² (Zeri 69.66, Pontremoli 10.60, Mulazzo 1.43,
+    // Liguria 14.99, Emilia 0.05). The SP5 over the Passo del Rastrello leaves the play area once and
+    // Rossano's road to Zeri (Via Rossano, the SP36) lies wholly in it. Known limits, the 15 loops
+    // one round leaves: the SP32's dips below y 13400 (267–779 m out, the extent's edge), the road
+    // past Il Pirolo's bend (328 m), Case Castellaro's roads (364125270 177 m, 229339733 422 m),
+    // Torpiana's tracks and streets (191–991 m, one the SP5 with track 1209190954), the SP25 by
+    // Airola (589 m), the SP5's tracks by Valgiuncata (1409 m) and Albareto's tracks from the
+    // Passo dei Due Santi (1527 m).
+    mask: ZERI_MASK,
   },
 ]
 
@@ -582,13 +536,6 @@ const lucido = PARTS[0]!.rects[0]!
  *   terrain is the tile files' where Lunigiana's grown box filled them (x ≈ −4050…6050, and north
  *   of y ≈ 1950 from x ≈ −5350 to 10650) and their edge drawn on elsewhere (`loadDtm`), for the
  *   build's memory and time and the cars round Monzone (docs/map.md, "Test regions").
- * - `magra-coast`: 6 × 4 km of the coast, x −14000…−8000 by y −15000…−11000, Liguria's but for
- *   Carrara's wedge east of the Parmignola: Punta Bianca and the cliffs under Montemarcello, the
- *   Magra's mouth between Bocca di Magra and Fiumaretta, and the sand of Marinella and Luni Mare,
- *   with the sea 0.7–2.2 km out to its south edge. Its terrain (Liguria's DTM, Massa-Carrara's
- *   10 m DTM in that wedge, the sea filled in), its OSM and Regione Liguria's sources are its own,
- *   so it builds a map of its own, which CI builds: it checks the sea, the beaches, the piers and
- *   the Magra's mouth (issue #13) before part 5 (#21) exists.
  */
 const TEST_REGIONS: ReadonlyArray<Region> = [
   regionOf(
@@ -621,25 +568,6 @@ const TEST_REGIONS: ReadonlyArray<Region> = [
         title: "Valle del Lucido between two of terrain only",
         rects: [[-10700, -6100, -2900, 3900], lucido, [4900, -6100, 12700, 3900]],
         mask: rectRing(lucido),
-      },
-    ],
-    LUNIGIANA_ANCHOR,
-  ),
-  regionOf(
-    {
-      key: "magra-coast",
-      id: "lunigiana",
-      file: "magra-coast",
-      test: true,
-      ownTerrain: true,
-      ownOsm: true,
-    },
-    LUNIGIANA_ORIGIN,
-    [
-      {
-        key: "magra-coast",
-        title: "The coast from Punta Bianca to Luni Mare",
-        rects: [[-14000, -15000, -8000, -11000]],
       },
     ],
     LUNIGIANA_ANCHOR,
@@ -682,7 +610,8 @@ export const regionFromArgs = (args: ReadonlyArray<string>): Region => {
 }
 
 /** Where the build writes `region`'s files, from the repository root: beside the game's map code, or a test region's in the gitignored `test-maps`. */
-export const mapDir = (region: Region): string => (region.test ? "test-maps" : "src/sim/map")
+export const mapDir = (region: Pick<Region, "test">): string =>
+  region.test ? "test-maps" : "src/sim/map"
 
 /** Where `fetch-rt` writes the DTM mosaic `region` is built on, from the repository root: its own folder, or Lunigiana's. */
 export const dtmDir = (region: Region): string =>
@@ -721,6 +650,8 @@ export const osmFiles = (region: Region): Array<string> =>
 
 /** Build region for this Node invocation, fixed before the geometry modules load. */
 export const REGION = regionFromArgs(globalThis.process?.argv?.slice(2) ?? [])
+// A tool fails here on a bad mask. The game (no `process`) takes the masks as data: checking them cost the phone 215 ms of every load.
+if (globalThis.process !== undefined) for (const part of REGION.parts) checkMask(part)
 
 /** Every part in Lunigiana's frame, each once (`lunigiana-lucido` shares lucido): its own, then its test regions'. */
 const LUNIGIANA_PARTS = [...new Set([...PARTS, ...TEST_REGIONS.flatMap((r) => r.parts)])]

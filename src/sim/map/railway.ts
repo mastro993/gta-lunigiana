@@ -59,7 +59,7 @@ export interface Station {
 export interface LevelCrossing {
   /** Index into `MAP.roads`. */
   readonly road: number
-  /** Indices into `graph.nodes`: each a vertex both the road and a rail piece have. */
+  /** Indices of the road graph's nodes: each a vertex both the road and a rail piece have. */
   readonly nodes: ReadonlyArray<number>
   /** The nodes' mean, m. */
   readonly x: number

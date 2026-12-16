@@ -1,14 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Random } from "@typeonce/ritmo-math"
+import { Ops, Random } from "@typeonce/ritmo-math"
 
+import { buildingCentre } from "../../map/building-centre.ts"
 import { MAP } from "../../map/index.ts"
 import { tileKey } from "../../map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../../map/source.ts"
-import { dropTile, provideTile, residentTiles } from "../../map/tiles.ts"
+import { dropTile, eachTile, provideTile, residentTiles } from "../../map/tiles.ts"
 import {
   buildingsNear,
+  type Farm,
   farmBuilding,
   farmsNear,
   grazing,
@@ -17,6 +19,7 @@ import {
   openGround,
   pasture,
 } from "../farms.ts"
+import { assertFarmOrder } from "./farm-order.ts"
 
 // The checks against one broad phase over the whole map are in farms.map-test.ts (pnpm test:map);
 // these read only the tiles round Monzone station.
@@ -64,4 +67,24 @@ test("the ground checks, the buildings near a point, the farms' buildings and th
   assert.ok(some((a) => a.ground[3]!) > 10, "pasture")
   assert.ok(some((a) => a.houses.length > 1) > 100, "houses")
   assert.ok(some((a) => a.farms.length > 1) > 100, "farms")
+})
+
+test("farmsNear round the farms by Monzone station answers as one grid over the list of those farms does, centres and order", () => {
+  emptied()
+  const { x, y } = { x: -493.8, y: 436.9 },
+    reach = 1500
+  // every farm of the tiles over the box round the station, which holds those within 250 m of any point of it
+  const all = new Map<number, Farm>()
+  eachTile(x - reach - 300, y - reach - 300, x + reach + 300, y + reach + 300, (tile) => {
+    const { ids, items } = tile.vectors.buildings
+    for (const farm of tile.data.farms)
+      all.set(farm.building, {
+        ...farm,
+        ...buildingCentre(items[ids.indexOf(farm.building)]!),
+      })
+  })
+  const list = [...all.values()].sort((a, b) => a.building - b.building)
+  const here = list.filter((f) => Ops.hypot(f.x - x, f.y - y) < reach)
+  assert.ok(here.length > 100, `${here.length} farms`)
+  assert.ok(assertFarmOrder(list, here, 250) > here.length)
 })

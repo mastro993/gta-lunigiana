@@ -4,7 +4,15 @@ import { Vec2 } from "@typeonce/ritmo-math"
 import { carCircles, carRadius, offBody } from "../body.ts"
 import { destroyed } from "../damage.ts"
 import { MAP } from "../map/index.ts"
-import { carOn, PARKED, PARKING, parkedOn, pristine, spotsWithin } from "../population/parked.ts"
+import {
+  asParked,
+  carOn,
+  PARKED,
+  PARKING,
+  parkedOn,
+  pristine,
+  spotsWithin,
+} from "../population/parked.ts"
 import {
   CarInput,
   Damage,
@@ -125,9 +133,12 @@ export const PopulateParked = Game.System(
       if (standing >= PARKED) break
       const spot = MAP.spawns.parked[index]!
       if (held.has(index) || !far(spot, PARKING.fill[0])) continue
-      const car = carOn(seed, index)
-      const pose = { x: spot.x, y: spot.y, angle: spot.angle }
-      if (car === undefined || !roomOn(car.model, pose, vehicles, bodies)) continue
+      const drawn = carOn(seed, index)
+      if (drawn === undefined) continue
+      // The room is the car's that parks: a Panda in a 500's place is 0.15 m longer.
+      const car = asParked(index, drawn),
+        pose = { x: spot.x, y: spot.y, angle: spot.angle }
+      if (!roomOn(car.model, pose, vehicles, bodies)) continue
       commands.spawn(parkedOn(index, car))
       vehicles.push({ model: car.model, pose })
       standing++

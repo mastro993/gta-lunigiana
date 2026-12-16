@@ -1,6 +1,6 @@
 // The effects host fed by its render system alone (`DrawEffects`), on a runtime of its own with a
 // Panda's node to lay skids for, which effects.test.ts (Lunigiana) and effects-coast.map-test.ts
-// (the coast) share. It reads the map as it loads: a process that provides another map imports it
+// (the coast's sea) share. It reads the map as it loads: a process that provides another map imports it
 // after that.
 import assert from "node:assert/strict"
 

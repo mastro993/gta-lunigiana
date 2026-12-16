@@ -40,7 +40,7 @@ const MONZONE: ReadonlyArray<District> = [
  * issue #20), the overlap named by the nearest rim: Foce del Cucco's by Monte Carboli's 63 m,
  * Castello di Bigliolo's by Fertigliana's 89 m and Sarzanello's by Bradia's 68 m (map.map-test.ts
  * lists them). The Carrara and Massa sides of the ridge are in the rectangle too.
- * And the coast's: the Magra's mouth and the headland of Punta Bianca, which no village names.
+ * And the coast's: the Magra's mouth, the headland of Punta Bianca, Roman Luni and Monte Bandita.
  */
 export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Torre di Monzone", x: 300, y: -2560, r: 380 },
@@ -165,10 +165,51 @@ export const LANDMARKS: ReadonlyArray<District> = [
   { name: "Monte Burello", x: -24142.3, y: 20876.6, r: 170 }, // peak 2570238458 (1102 m; the terrain 1090): the 60 m is out in 87-503 m, median 166
   { name: "Pieve di Sorano", x: -16014.8, y: 18959.2, r: 50 }, // OSM's Pieve di Santo Stefano (way 699298865, in the issue at (-16031, 18965)) and its walled churchyard, on the centre of the cemetery 255005833: the church's west end 30 m out, the walls 38-44 m; 100 m inside Filattiera's rim, 440 m from its node, so its rim names the pieve and the graves, and the museum 58 m off stays the village's
   { name: "Castello di Rocca Sigillina", x: -13904.5, y: 22791.8, r: 30 }, // the centre of the box of way 699299994 (the castle's unroofed walls, in the issue at (-13898, 22798)) and the ruin on its knoll (way -284275296537662), their corners 25.1 m out; 200 m inside the hamlet Rocca Sigillina's rim, 120 m from its node, the nearest house 42 m off stays the hamlet's
-  // The coast (#13): on OSM's coastline and its place nodes. Bocca di Magra, Fiumaretta, Marinella
-  // di Sarzana, Montemarcello and Luni Mare are OSM villages, with discs of their own.
-  { name: "Foce del Magra", x: -11297.7, y: -12785.1, r: 160 }, // the middle of the coastline's 322 m closure across the mouth (ways 1379669802 and 1379669801), between the jetties' heads: the mouth and its last reach; Bocca di Magra's node 321 m west
+  // The Cisa's part (#25): the three passes' and three peaks' nodes, each radius the median, to 10 m,
+  // over 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m
+  // above or below the node, as Bagnone's; the Santuario's disc is its church's. None overlaps a
+  // village's disc: the nearest, Montelungo Terme's, ends 107 m short of the Righetto's, and the
+  // Cisa's and the Santuario's nearest, Vallingasco's, 920 m from the Cisa's node to its rim. The
+  // border ones are inside the play area by their 20 m disc of the mask (their nodes stand 16-23 m
+  // from its edge; the Santuario's church 8 m), the discs reaching on into Emilia. Where a radius names buildings no village's disc
+  // holds, the nearest rim named them before and now names them by the closer one.
+  { name: "Passo della Cisa", x: -16117.4, y: 34426.7, r: 340 }, // saddle 767152113 (1041 m; the terrain 1040): the 60 m is out in 150-1135 m, median 335; its rim names the pass's houses, the Santuario's (by its own disc) and the SS62's down to the Casa cantoniera at km 55 (Vallingasco's rim, 920 m off, before)
+  { name: "Santuario della Madonna della Guardia", x: -16204.5, y: 34435.9, r: 85 }, // OSM's church (way 180288931, in the issue at (-16205, 34436)) and its second unit, on the mean of the way's nodes: 16.8 m to the farthest corner, which at 85 m scores 0.198 against the Passo della Cisa's 0.210 (71.6 m of its 340 m; the pass's node is 88 m off), and 85 m is the smallest 5 m at which every corner wins by 0.01, so it names the church and the ground within about 25 m of it and leaves the pass's houses (the nearest, 70 m east) to the pass, as the Pieve di Sorano's
+  { name: "Passo del Righetto", x: -16889.3, y: 32298.4, r: 420 }, // saddle 281422923 (972 m; the terrain 980; OSM's alt_name Passo del Righedo): the 60 m is out in 270-2115 m, median 423; ends 107 m short of Montelungo Terme's disc; names 7 buildings and 2 parked spots on the SS62 and its lanes no disc holds (Vallingasco's rim 6, Montelungo Terme's 2, Gravagna San Rocco's 1)
+  { name: "Passo di Cirone", x: -10142.2, y: 30785.4, r: 480 }, // saddle 587068753 (1266 m; the terrain 1267): the 60 m is out in 205-2395 m, median 475; names 9 ruins and 1 parked spot of the Parma side's track (Pracchiola's rim 3 km off before)
+  { name: "Passo del Brattello", x: -24415.8, y: 32947.2, r: 500 }, // saddle 577509293 (950 m; the terrain 947): the 60 m is out in 185-1500 m, median 498; names the pass's houses and barns and the SP39's (31 buildings, 2 parked spots: Bratto's rim 29, Braia's 4)
+  { name: "Monte Marmagna", x: -10684.3, y: 26133.9, r: 160 }, // peak 279303167 (1852 m; the terrain 1851): the 60 m is out in 70-370 m, median 160; the summit cross
+  { name: "Monte Orsaro", x: -11042.1, y: 27588.5, r: 140 }, // peak 4254283121 (1830 m): the 60 m is out in 95-265 m, median 143
+  { name: "Monte Molinatico", x: -21256.8, y: 34355.8, r: 240 }, // peak 577510663 (1550 m; the terrain 1544): the 60 m is out in 105-630 m, median 235; names 4 buildings (2 houses and 2 sheds on its flank, Bratto's rim before)
+  // Zeri's part (#26): the two passes' and three peaks' nodes, each radius the median, to 10 m, over
+  // 16 rays (every 22.5 degrees) of the distance out to where the built terrain stands 60 m above
+  // or below the node, as Bagnone's, and Lago degli Aracci on its OSM polygon. None reaches a
+  // village's disc but the lake's, inside Villaggio degli Aracci's: the nearest, Aracci's, ends 1.3
+  // km from the pass's rim. The border ones are inside the play area by their 20 m disc of the mask
+  // (Monte Gottero's node stands 20.1 m from its edge, the Foce dei Tre Confini's 20.1, Fabei's 37.8
+  // and the pass's 56.1 m), the discs reaching on into Liguria and Emilia. The issue's Zum Zeri
+  // (-28790, 24263) is the node of OSM's Villaggio degli Aracci, the ski village, left to its disc;
+  // the ski area, OSM's "Area Scistica Zum Zeri", is the landmark Zum Zeri (the user's choice,
+  // 2026-12-11), on its polygon. Fabei's and the pass's discs, which its pistes and lifts cross, are
+  // cut to the largest 5 m radius at which no point of them names the peak or the pass. Where a
+  // radius names buildings no village's disc holds, the nearest rim named them before and now names
+  // them by the closer one.
+  { name: "Passo dei Due Santi", x: -30176.3, y: 25208.3, r: 60 }, // saddle 563870587 (1392 m; the terrain 1392.5; OSM's loc_name Zum Zeri): the 60 m is out in 205-2380 m, median 370, but its rim is cut to the largest 5 m at which no point of the ski area names the pass (see Zum Zeri below: 65 m takes 9 of the pistes' and lifts' points, 60 m none), so Zum Zeri names 18 of the 23 buildings the 370 m disc named (the pass's houses, sheds and garages), the 5 within 60 m left to the pass, and no parked spot changes name
+  { name: "Foce dei Tre Confini", x: -35451.3, y: 22681, r: 310 }, // saddle 563722945 (1408 m; the terrain 1413.3): the 60 m is out in 145-920 m, median 312.5; no building or spot within 1.5 km
+  { name: "Fabei", x: -30918.3, y: 24856.3, r: 15 }, // peak 622125792 (1590 m; the terrain 1590.0): the 60 m is out in 160-725 m, median 205, but the summit stands inside the ski area (see Zum Zeri below), 40 m from the chair lift's top end, so its rim is cut to the largest 5 m at which no point of the ski area names it (20 m takes a vertex of 49049390's 20 m wide upper leg, 15 m none): the summit, naming none of the 3 sheds its 210 m disc named (the lift's top buildings, now Zum Zeri's)
+  { name: "Monte Colombo", x: -29351.3, y: 25388.6, r: 270 }, // peak 563887961 (1562 m; the terrain 1567.1): the 60 m is out in 140-745 m, median 272.5; no building or spot within 600 m
+  { name: "Monte Gottero", x: -36120.6, y: 22395.3, r: 150 }, // peak 26863874 (1639 m; the terrain 1629.5): the 60 m is out in 85-4000 m (one ray over 4 km along the ridge), median 152.5; no building or spot within 1.9 km
+  { name: "Lago degli Aracci", x: -28818.5, y: 24068.2, r: 75 }, // OSM's pond 136034709 (1168 m; the built lake 1170.4 m, 74 × 58 m), the box's centre: 75 m is the smallest 5 m at which every vertex and every 3 m point of the lake scores under Villaggio degli Aracci's disc (196 m off, 340 m) by 0.02 or more (70 m by -0.015), so it names the lake and its shore and no building or spot
+  { name: "Zum Zeri", x: -30504, y: 24890, r: 470 }, // landuse=winter_sports way 334551085 "Area Scistica Zum Zeri" (the user's choice, 2026-12-11: the HUD names the pistes Zum Zeri): the smallest circle holding its 18 vertices is (-30504, 24890) and 464.9 m, taken to 470 m. Its disc names every vertex of the pistes' bands and the lifts' lines and every 5 m of the polygon's edge (map.map-test.ts), the Fabei's and the pass's discs cut to hold none of them; the pass's node stands 457 m from its centre and the summit's 416 m, each naming itself. It overlaps no village's disc (Villaggio degli Aracci's rim is 1.1 km off) and names 25 buildings and no parked spot: the 18 of the pass's and the 3 sheds of the Fabei's, and by its rim 3 of Villaggio degli Aracci's and 1 of Zeri's, standing 1.1 to 1.9 km off in the ground between
+  // The coast (#13, #21): the Magra's mouth and the headland of Punta Bianca, which no village names,
+  // the Roman city of Luni and Monte Bandita. Bocca di Magra, Fiumaretta, Marinella di Sarzana,
+  // Montemarcello and Luni Mare are OSM villages, with discs of their own, and the Roman villa, the
+  // Torre di Montemarcello and the Castello dei Vescovi di Luni stand inside those of Bocca di
+  // Magra, Montemarcello and Castelnuovo Magra, left to them.
+  { name: "Foce del Magra", x: -11279.5, y: -12779.5, r: 160 }, // node 1038351330, the Magra's last on the coastline (way 23497642; OSM names no element): the mouth between the jetties' heads, whose closure (ways 1379669802 and 1379669801) is 322 m; 339 m from Bocca di Magra's node, inside its 520 m disc, and it names no building or spot (the nearest building is 245 m off)
   { name: "Punta Bianca", x: -12162.7, y: -13987.1, r: 150 }, // locality 3200895827: the headland's tip, the sea 35 m east and south of it, its rocky beach (way 176721000) out to 134 m west
+  { name: "Antica Città Romana di Luni", x: -8968, y: -10864, r: 250 }, // the centre of site relation 1174832 (OSM's name for it: "Luni" is the comune's town, 3.1 km north-east, and Luni Mare's), the relation's box (800 × 576 m) centred to 0.5 m: the Capitolium, the forum, the Casa dei Mosaici, the Domus degli affreschi, the national museum, the Grande Tempio (200 m) and the Teatro romano (214 m); the Anfiteatro, 389 m out, stays Portonetti's, whose rim is 334 m off. It names 87 buildings and 11 parked spots no village's disc holds (Provasco's 40, Portonetti's 34, Luni Mare's 12 and Tenuta di Marinella's 1 by their rims before)
+  { name: "Monte Bandita", x: -4698.7, y: -7601.9, r: 160 }, // peak 3203018097 (572 m; the terrain 565.6): the 60 m is out in 110-445 m over 16 rays, median 160, as Bagnone's; 98.7 m inside the mask's edge (x −4600) on the Luni and Carrara ridge, so part of its disc lies past it; no building or spot within 200 m
 ]
 
 /**
@@ -206,8 +247,7 @@ const RADIUS = { min: 80, max: 600 }
 
 /**
  * MONZONE, then a disc per OSM place outside it, in node id order, then LANDMARKS, those two lists
- * where the region's inputs reach (the box round its input parts: a test region of the coast holds
- * none of the mountains', Lunigiana none of the coast's). Each building outside MONZONE goes to the
+ * where the region's inputs reach (the box round its input parts: the L holds none of the coast's). Each building outside MONZONE goes to the
  * nearest place node within its reach (REACH, a town's TOWN_REACH); the disc covers FIT of them
  * (plus 10 m), clamped to RADIUS (a town's to its minimum alone) and rounded to 10 m.
  */

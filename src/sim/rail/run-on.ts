@@ -31,8 +31,8 @@ export interface RunOn {
  * The track past a terminal at height `z0`, out to `need` m from it: its stored run-out `out` (walked away from it, each
  * piece on from the last one's end) cut where it has run `need` m, and where that ends short, straight on along the
  * heading over its last `chord` m at its last height, at grade, but in a bore where the terminal or the stored track's last
- * stretch is one (`level0`, the terminal's own: the Pontremolese's lines leave the north edge in a tunnel, the hill 48.9 m over
- * the bed). `bx`, `by` are the line's own vertices from the terminal inward, which that heading takes in where the stored track
+ * stretch is one (`level0`, the terminal's own: the Pontremolese's lines leave the play area inside the Borgallo tunnel, as they
+ * left Pontremoli's north edge, the hill 48.9 m over the bed, before the Cisa's part). `bx`, `by` are the line's own vertices from the terminal inward, which that heading takes in where the stored track
  * runs shorter.
  */
 export const runOn = (

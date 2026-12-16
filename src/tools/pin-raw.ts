@@ -29,6 +29,8 @@ import {
   RAW_DIR,
   readLock,
   REPO,
+  sleep,
+  withRetries,
   writeLock,
 } from "./raw-lock.ts"
 
@@ -44,23 +46,6 @@ export const UPLOAD_PAUSE = 20_000
 /** How long to wait before sending a refused batch again, ms, each time in turn. */
 export const RETRY_WAITS: ReadonlyArray<number> = [60_000, 180_000, 600_000]
 
-/** Blocks for `ms` milliseconds: `gh` runs synchronously, and so does the pin. */
-const sleep = (ms: number): void => {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
-
-/** Runs `send`, and again after each of RETRY_WAITS while it throws; throws the last error. */
-const withRetries = (send: () => void, wait: (ms: number) => void): void => {
-  for (let k = 0; ; k++)
-    try {
-      send()
-      return
-    } catch (error) {
-      if (k >= RETRY_WAITS.length) throw error
-      wait(RETRY_WAITS[k]!)
-    }
-}
-
 /**
  * The release notes: what the release holds, that it is changed from its sources, and the credits
  * and licences they ask for (as the README's attribution section gives them).
@@ -70,7 +55,8 @@ export const NOTES = `Raw map inputs, pinned by \`pnpm pin-raw\`. \`data/raw.loc
 The files are changed from their sources: cut to a part's box, or the terrain to the 2 km map tiles, a file a tile; subset to the layers and classes the map uses; mosaicked, averaged or re-encoded. Credits and licences:
 
 - Map data © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0: https://www.openstreetmap.org/copyright
-- Fonte dei dati: Regione Toscana – Rilievi LIDAR. The Carta Tecnica Regionale 1:2000 (2019 and 2009), the Carta Tecnica Regionale 1:10 000 (2010), the Database Topografico scala 1:2000, the DSM 2021 ("Fonte dei dati: DSM_autocorrelazione_2021 – Regione Toscana") and the Uso e copertura del suolo 2019, Regione Toscana, under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), and the DTM 10x10 metri, Regione Toscana, under Creative Commons Attribution 3.0 Italia (https://creativecommons.org/licenses/by/3.0/it/), from the Geoscopio cartoteca: https://www502.regione.toscana.it/geoscopio/cartoteca.html
+- Fonte dei dati: Regione Toscana – Rilievi LIDAR. The Carta Tecnica Regionale 1:2000 (2019 and 2009), the Carta Tecnica Regionale 1:10 000 (2010), the Database Topografico scala 1:2000, the DSM 2021 ("Fonte dei dati: DSM_autocorrelazione_2021 – Regione Toscana"), the LiDAR surveys' surface models of 2010–12 and the Uso e copertura del suolo 2019, Regione Toscana, under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), and the DTM 10x10 metri, Regione Toscana, under Creative Commons Attribution 3.0 Italia (https://creativecommons.org/licenses/by/3.0/it/), from the Geoscopio cartoteca: https://www502.regione.toscana.it/geoscopio/cartoteca.html
+- Meta and World Resources Institude (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. Accessed 13 December 2026. Under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/): https://registry.opendata.aws/dataforgood-fb-forestsv2/
 - Contiene dati di Regione Liguria – Geoportale (DB Geotopografico NC5, DTM ed. 2023, Uso del Suolo ed. 2025, Spiagge, P.T.A.M.C. - C01 Batimetrie), CC BY 4.0: the DB Geotopografico National Core sc.1:5000 (NC5) - III Edizione 3D, the DTM - Modello Digitale del Terreno - Liguria ed. 2023, the Uso del Suolo della Regione Liguria sc. 1:10000 - ed. 2025, the Spiagge (2022) and the P.T.A.M.C. - C01 Batimetrie's isobaths (2023), Regione Liguria, under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/): https://geoportal.regione.liguria.it/
 - DTM 5x5 - ultima edizione, Regione Emilia-Romagna, under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/): https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-2
 
@@ -241,6 +227,7 @@ export const pinRaw = (
               ])
               first = false
             },
+            RETRY_WAITS,
             (ms) => {
               first = false
               wait(ms)

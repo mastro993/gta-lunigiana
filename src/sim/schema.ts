@@ -145,7 +145,7 @@ export const Footing = Descriptor.ConstructedComponent(v.object({ z: finite }))(
 export type FootingValue = Descriptor.Descriptor.Value<typeof Footing>
 
 /** Animal species: dogs and cats in the villages, cows and pigs on the farms. */
-export const SPECIES = ["dog", "cat", "cow", "pig"] as const
+const SPECIES = ["dog", "cat", "cow", "pig"] as const
 /** A species. */
 export type Species = (typeof SPECIES)[number]
 /** An animal: its species, coat and patch colours (sRGB hex; the patch is the coat on a plain coat), and size (× its species' usual). */

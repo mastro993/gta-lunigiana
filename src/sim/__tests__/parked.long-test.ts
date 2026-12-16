@@ -9,7 +9,7 @@ import { TRAFFIC } from "../systems/populate.ts"
 import { VIEW_REACH } from "../view.ts"
 import { go, inFirst, outFrom, spotPose, START, VILLAGES } from "./parking.ts"
 
-test("parking: driving across the map, every village has traffic and its spots their parked cars once the player nears it, new ones come out of view, and the vehicles stay within 200 parked and 10 traffic", () => {
+test("parking: driving across the map, every village has traffic and its spots their parked cars once the player nears it, new ones come out of view, and the vehicles stay within 200 parked and 20 traffic", () => {
   const game = inFirst()
   const seen = new Set(game.world().vehicles.map((v) => v.id))
   const check = () => {

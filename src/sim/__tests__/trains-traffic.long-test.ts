@@ -118,9 +118,10 @@ test("trains: no car drives onto Via Riolo's track with its arms down, nor onto 
   // The south-east way in starts at a junction past its own stop line: cars come in round its corner, from either arm.
   const se = wayInto(RIOLO, 1 - SIDE)
   assert.ok(se.stop < 0, "its stop line lies behind the way in's start")
-  const arms = graph.adjacency[se.from]!.filter(
-    (e) => e !== se.step.edge && graph.trafficEdges.includes(e),
-  ).map((edge) => ({ edge, forward: graph.edges[edge]!.b === se.from }))
+  const arms = graph
+    .edgesAt(se.from)
+    .filter((e) => e !== se.step.edge && graph.trafficEdges.includes(e))
+    .map((edge) => ({ edge, forward: graph.edgeB(edge) === se.from }))
   /** The nearest a car of `model` at `speed`, 20 m (or its arm's length) short of the junction, comes to the track in 20 s (stuck, it backs up and tries again). */
   const nearest = (
     model: VehicleModel,

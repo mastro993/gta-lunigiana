@@ -77,6 +77,42 @@ test("railBed raises the corners under the rail to 0.5 m below it, but not a roa
   assert.ok(Math.abs(result.fill - 6.5) < 1e-9)
 })
 
+// Regression (the coast's merge with Pontremoli's part): the hold of a path's cut under a deck
+// (build-grid.ts) kept the path 215212848's node at 213.5 m, 6.4 m under the rail at the end of the
+// bridge 171462124, a corner of the triangle the first metres of at-grade track stand on: the track
+// stood 1.5 m over the mesh. Luni's footway 677363075 under the Genova-Pisa's decks, which the hold
+// is for, has its cut at the corner of the cell its track's stretch stands off the mesh of.
+test("railBed raises a held node only where the mesh under the track reads it: the corners of the triangle a stretch lies in", () => {
+  // The rail at 10 m: the stretch from (22.5, 21) to (23.5, 23) lies in the south-east triangle of
+  // the cell x 20-24, y 20-24 (the lattice's (5, 5)), the one from (40.5, 21.5) to (41, 22.5) in the
+  // north-west triangle of the cell x 40-44, y 20-24 ((10, 5)). Each cell's fourth corner is held.
+  const g = flat()
+  const held = [
+    [6, 5], // the first cell's south-east corner, in its triangle
+    [5, 6], // its north-west corner, off it
+    [11, 5], // the second cell's south-east corner, off its triangle
+    [10, 6], // its north-west corner, in it
+  ] as const
+  for (const [i, j] of held) g.z[node(g, i, j)] = 3
+  const keep = (k: number, mesh: boolean) => !mesh && held.some(([i, j]) => k === node(g, i, j))
+  railBed(
+    g,
+    bedLimits(
+      g,
+      [
+        { pts: [22.5, 21, 23.5, 23], z: [10, 10] },
+        { pts: [40.5, 21.5, 41, 22.5], z: [10, 10] },
+      ],
+      [],
+    ),
+    keep,
+  )
+  assert.deepEqual(
+    held.map(([i, j]) => g.z[node(g, i, j)]),
+    [9.5, 3, 3, 9.5],
+  )
+})
+
 test("railBed moves only the nodes a line's bed may write: a run-out's, beyond the play area", () => {
   const g = flat()
   g.z.fill(11)

@@ -10,7 +10,9 @@ import { fromLocal } from "../geometry.ts"
 import {
   OUTSIDE,
   earlierParts,
-  elementsOverHoles,
+  elementsOver,
+  inHole,
+  inTiles,
   findHoles,
   keptAndPicked,
   needMask,
@@ -202,7 +204,7 @@ const element = (
 ) => ({ element: id, owner, status, polygons })
 
 test("the surface model's elements over a hole are kept, by number; one over written cells only is not", () => {
-  const kept = elementsOverHoles(
+  const kept = elementsOver(
     [
       element("234051", [box(1003, 2001, 1006, 2004)]),
       element("234012", [box(1000, 2000, 1004, 2004)]),
@@ -211,8 +213,26 @@ test("the surface model's elements over a hole are kept, by number; one over wri
     ],
     oneHole(),
     CROP,
+    inHole,
   )
   assert.deepEqual(kept, ["234011", "234051"])
+})
+
+test("the canopy's elements are those over any cell the tiles need, held or a hole, but none over cells past them", () => {
+  // CROP's west half past the tiles (OUTSIDE), its east half needed: written, and one hole.
+  const written = oneHole()
+  for (let r = 0; r < CROP.rows; r++) written.fill(OUTSIDE, r * CROP.cols, r * CROP.cols + 3)
+  const kept = elementsOver(
+    [
+      element("234051", [box(1003, 2001, 1006, 2004)]),
+      element("234012", [box(1000, 2000, 1002.9, 2004)]),
+      element("234013", [box(1005, 2000, 1006, 2001)]),
+    ],
+    written,
+    CROP,
+    inTiles,
+  )
+  assert.deepEqual(kept, ["234013", "234051"])
 })
 
 test("an element is kept only when its footprint holds a hole cell's centre, not when it just overlaps the cell", () => {
@@ -221,7 +241,7 @@ test("an element is kept only when its footprint holds a hole cell's centre, not
     element("234013", [box(1004.6, 2000, 1006, 2004)]),
     element("234014", [box(1003, 2002.6, 1006, 2004)]),
   ]
-  assert.deepEqual(elementsOverHoles(near, oneHole(), CROP), [])
+  assert.deepEqual(elementsOver(near, oneHole(), CROP, inHole), [])
 })
 
 test("an element not RT's, or whose archive did not answer 200, is never kept, though over a hole", () => {
@@ -232,8 +252,8 @@ test("an element not RT's, or whose archive did not answer 200, is never kept, t
     // No HEAD answer recorded.
     { element: "234013", owner: "RT", polygons: over },
   ]
-  assert.deepEqual(elementsOverHoles(others, oneHole(), CROP), [])
-  assert.deepEqual(elementsOverHoles([element("234014", over)], oneHole(), CROP), ["234014"])
+  assert.deepEqual(elementsOver(others, oneHole(), CROP, inHole), [])
+  assert.deepEqual(elementsOver([element("234014", over)], oneHole(), CROP, inHole), ["234014"])
 })
 
 // Regression: --write on a fetched part (lucido, once Fivizzano grew the box) stored only the tiles

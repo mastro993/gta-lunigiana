@@ -20,11 +20,17 @@
  *
  * @module map
  */
-import type { VehicleModel } from "../vehicles.ts"
 import type { Derived } from "./derived.ts"
 import type { VectorLayer } from "./format/tile-file.ts"
 import { MAP } from "./global.ts"
-import { anchorOf, BUILDING_STYLES, type BuildingStyle, type RailKind } from "./kinds.ts"
+import {
+  anchorOf,
+  BUILDING_STYLES,
+  type BuildingStyle,
+  type LiftKind,
+  type RailKind,
+} from "./kinds.ts"
+import type { LaneTable } from "./lane-table.ts"
 import { insideRings, ringsDistance } from "./outline.ts"
 import type { Railway } from "./railway.ts"
 import { cellNodes } from "./tiles.ts"
@@ -37,8 +43,11 @@ export {
   BUILDING_STYLES,
   type BuildingStyle,
   byTile,
+  CROWN_RADII,
+  crownOf,
   DECK_BALLAST,
   DECK_SLAB,
+  heightOf,
   isAreaKind,
   isDrivable,
   isMotorRoad,
@@ -46,6 +55,7 @@ export {
   isWood,
   LANE,
   laneOffset,
+  LIFT_SHAPES,
   OLIVE_TREES,
   RAIL_KINDS,
   RAIL_LIFT,
@@ -55,6 +65,7 @@ export {
   roadClassOf,
   shoulderOf,
   TILE,
+  treeSize,
   TRUNK,
   vergeOf,
 } from "./kinds.ts"
@@ -194,6 +205,12 @@ export interface Water {
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
   readonly area: ReadonlyArray<number>
+  /**
+   * The width the water spreads over per vertex (m), where a river polygon draws it wider than `w`
+   * (the build's `flowWidths`); none when no vertex is widened, and `w` is the flow width. The
+   * depth and the current read it, the carve and the reach `w`.
+   */
+  readonly span?: ReadonlyArray<number>
   /** The bed's elevation per vertex (m a.s.l.), baked by the build from the terrain under it (`bedOf` in src/sim/water/channel.ts). */
   readonly floor: ReadonlyArray<number>
 }
@@ -237,6 +254,24 @@ export interface Barrier {
   readonly pts: ReadonlyArray<number>
 }
 
+/**
+ * An aerialway (OSM `aerialway=*` on a way), drawn as cables on pylons with a station at each end, or,
+ * for a magic carpet, a conveyor belt (`LIFT_SHAPES`): `pts` runs flat (x, y) from its start through
+ * its pylons (OSM's `aerialway=pylon` nodes where the way has them, else spaced along it:
+ * src/tools/lifts.ts) to its end; a carpet has its two ends alone. `stations` says whether a
+ * station is drawn at the start and at the end: not where a building stands by it (OSM maps the
+ * stations of Zum Zeri's lifts as buildings). The lift is in the global file when it has any
+ * (`MonzoneMap.lifts`); a lift with an end outside the play area is left out.
+ */
+export interface Lift {
+  /** The OSM way's id. */
+  readonly id: number
+  readonly kind: LiftKind
+  readonly name?: string
+  readonly pts: ReadonlyArray<number>
+  readonly stations: readonly [start: boolean, end: boolean]
+}
+
 /** Point of interest; `kind` is `key=value` of the OSM tag (or `area:<kind>` for named polygons). */
 export interface Poi {
   readonly id: number
@@ -266,13 +301,19 @@ export type Rest = readonly [z: number, pitch: number, roll: number]
 
 /**
  * A parked spot, with what the build baked from the terrain and walls there
- * (src/sim/population/parked.ts reads them; `bake.map-test.ts` checks they are current): the rest of
- * each model that stands level
- * enough on it, and whether a truck fits (clear of the walls, and level).
+ * (src/sim/population/parked.ts reads them; `bake.map-test.ts` checks they are current): which
+ * parkable lane classes' models stand level enough on it (bit k for `PARKABLE_CLASSES[k]`, `standsLevel` in
+ * ./parked-spots.ts; a rest is worked out where a car is parked, `restOn` in src/sim/parking.ts), and whether a truck fits (clear of the walls, and level).
  */
 export interface ParkedSpot extends Spawn {
-  readonly rest: Partial<Record<VehicleModel, Rest>>
+  readonly level: number
   readonly truck?: true
+}
+
+/** A Carabinieri car's parking: the spot it stands on (its index in `spawns.parked`) and its rest, baked because its ground is not in memory where the game places it (at setup). */
+export interface CarabinieriSpot {
+  readonly spot: number
+  readonly rest: Rest
 }
 
 /** A farm, baked by the build from the land cover (src/sim/population/farms.ts): its building (index into the whole map's buildings, as the tiles' carry it), whether it is rural and whether pigs are kept by it. */
@@ -292,7 +333,7 @@ export interface Lamp {
   readonly kind: "wall" | "pole"
 }
 
-/** The global map as the game reads it: the global file with its sections decoded (the coarse grid, the graph, the lanes, the residents, the parked spots, the farms, their centres and the lamps: `./format/global-file.ts`). */
+/** The global map as the game reads it: the global file with its sections decoded (the coarse grid, the graph, the lanes and the parked spots: `./format/global-file.ts`). */
 export interface MonzoneMap {
   /** `MAP_VERSION` (`./format/sections.ts`): the decoders throw on any other. */
   readonly version: number
@@ -320,6 +361,8 @@ export interface MonzoneMap {
   readonly rail: ReadonlyArray<Rail>
   readonly railway: Railway
   readonly pois: ReadonlyArray<Poi>
+  /** The map's aerialways; the key is there only where the map has any (an older build, or a map with none, has no `lifts`). */
+  readonly lifts?: ReadonlyArray<Lift>
   readonly districts: ReadonlyArray<District>
   /** Road graph: `xy` node coords, `edges` flat (a, b, roadIndex) triples, `traffic`/`walk` edge indices. Use `graph` instead. */
   readonly graph: {
@@ -361,20 +404,20 @@ export interface MonzoneMap {
     readonly player: Spawn
     readonly parked: ReadonlyArray<ParkedSpot>
     /**
-     * The Carabinieri station the build chose (src/tools/build-world.ts): their two cars park at the
-     * level spots nearest it (`CARABINIERI` in src/sim/population/parked.ts). None where the play
-     * area leaves it out.
+     * The two spots nearest the Carabinieri station where a Carabinieri car stands level, with their
+     * rests, as the parked bake chose them (`pickCarabinieri` in ./parked-spots.ts): their cars are
+     * placed at setup and park nowhere else. None where the play area leaves the station out.
      */
+    readonly carabinieri: ReadonlyArray<CarabinieriSpot>
+    /** The Carabinieri station the build chose (src/tools/build-world.ts). None where the play area leaves it out. */
     readonly police?: { readonly x: number; readonly y: number }
   }
   /**
-   * Baked by the build (src/sim/lanes.ts; `bake.map-test.ts` checks they are current): per model, the lane
-   * offset of each traffic edge (`graph.traffic` order) travelled b → a, then a → b; −1 where the model
-   * may not drive it.
+   * Baked by the build (src/sim/lanes.ts; `bake.map-test.ts` checks they are current): per lane class, the lane
+   * offset of each traffic edge (`graph.traffic` order) travelled b → a, then a → b, fitted to its class
+   * model; −1 where the class may not drive it.
    */
-  readonly lanes: Readonly<Record<VehicleModel, ReadonlyArray<number>>>
-  readonly farms: ReadonlyArray<FarmEntry>
-  readonly lamps: ReadonlyArray<Lamp>
+  readonly lanes: LaneTable
   readonly derived: Derived
 }
 
@@ -437,32 +480,34 @@ export const heightAt = (x: number, y: number): number => {
 }
 
 /**
- * A straight graph edge. a -> b follows the vertex order of the road's line (`roadLineAt`; the OSM way
- * direction), so a `oneway` road may only be driven from a to b.
- */
-interface GraphEdge {
-  readonly a: number
-  readonly b: number
-  /** Index into `MAP.roads`. */
-  readonly road: number
-  /** Straight length a-b, m (edges are at most ~25 m). */
-  readonly length: number
-}
-
-/**
- * Road network for AI steering. Junctions come from shared OSM nodes; long edges are split so
- * none exceeds ~25 m. Where a road leaves the play area its dead end sits 8 m back from the
- * outline, beyond the road-exit caps: treat those degree-1 nodes as exits (despawn or U-turn).
+ * Road network for AI steering, in typed arrays: a node and an edge are indices into them, with
+ * no object each. Junctions come from shared OSM nodes; long edges are split
+ * so none exceeds ~25 m. An edge a -> b follows the vertex order of the road's line (`roadLineAt`;
+ * the OSM way direction), so a `oneway` road may only be driven from a to b. Where a road leaves
+ * the play area its dead end sits 8 m back from the outline, beyond the road-exit caps: treat
+ * those degree-1 nodes as exits (despawn or U-turn).
  */
 interface RoadGraph {
-  readonly nodes: ReadonlyArray<{ readonly x: number; readonly y: number }>
-  readonly edges: ReadonlyArray<GraphEdge>
-  /** node -> incident edge indices */
-  readonly adjacency: ReadonlyArray<ReadonlyArray<number>>
+  readonly nodeCount: number
+  readonly edgeCount: number
+  /** Node `node`'s x, m. */
+  nodeX(node: number): number
+  /** Node `node`'s y, m. */
+  nodeY(node: number): number
+  /** The node `edge` starts from. */
+  edgeA(edge: number): number
+  /** The node `edge` ends at. */
+  edgeB(edge: number): number
+  /** `edge`'s index into `MAP.roads`. */
+  edgeRoad(edge: number): number
+  /** Straight length a-b of `edge`, m (edges are at most ~25 m). */
+  edgeLength(edge: number): number
+  /** The edges incident to `node`, in edge order, in an array of their own. */
+  edgesAt(node: number): Array<number>
   /**
    * Edges AI cars may use: motorway..service, public, one connected component. Where a lane
    * crosses a footprint the house is clipped to ~2.4 m around it, so keep vehicles wider than
-   * ~2.2 m on the main and unclassified roads (`fitLanes` in lanes.ts fits each model to the walls).
+   * ~2.2 m on the main and unclassified roads (`fitLanes` in lanes.ts fits each lane class to the walls).
    */
   readonly trafficEdges: ReadonlyArray<number>
   /** Edges pedestrians may use: every road but motorways, trunk roads and their slip roads (`isMotorRoad`), out of tunnels, one connected component. */
@@ -471,25 +516,40 @@ interface RoadGraph {
 
 const buildGraph = (): RoadGraph => {
   const { xy, edges: flat, traffic, walk } = MAP.graph
-  const nodes: Array<{ readonly x: number; readonly y: number }> = []
-  for (let i = 0; i + 1 < xy.length; i += 2) nodes.push({ x: xy[i]!, y: xy[i + 1]! })
-  const adjacency: Array<Array<number>> = nodes.map(() => [])
-  const edges: Array<GraphEdge> = []
-  for (let i = 0; i + 2 < flat.length; i += 3) {
-    const a = flat[i]!,
-      b = flat[i + 1]!
-    const dx = nodes[b]!.x - nodes[a]!.x,
-      dy = nodes[b]!.y - nodes[a]!.y
-    adjacency[a]!.push(edges.length)
-    adjacency[b]!.push(edges.length)
-    edges.push({ a, b, road: flat[i + 2]!, length: Math.sqrt(dx * dx + dy * dy) })
+  const nodeCount = xy.length / 2,
+    edgeCount = flat.length / 3
+  const lengths = new Float64Array(edgeCount)
+  const start = new Int32Array(nodeCount + 1),
+    incident = new Int32Array(2 * edgeCount)
+  for (let e = 0; e < edgeCount; e++) {
+    const a = flat[3 * e]!,
+      b = flat[3 * e + 1]!,
+      dx = xy[2 * b]! - xy[2 * a]!,
+      dy = xy[2 * b + 1]! - xy[2 * a + 1]!
+    lengths[e] = Math.sqrt(dx * dx + dy * dy)
+    start[a + 1]!++
+    start[b + 1]!++
   }
-  // Each node's edges copied to an array of their own length, in push order: one grown by pushes
-  // keeps room for 17 (8-9 MB more of the heap over Lunigiana's 137,905 nodes).
+  for (let n = 0; n < nodeCount; n++) start[n + 1]! += start[n]!
+  const filled = start.slice(0, nodeCount)
+  for (let e = 0; e < edgeCount; e++) {
+    incident[filled[flat[3 * e]!]!++] = e
+    incident[filled[flat[3 * e + 1]!]!++] = e
+  }
   return {
-    nodes,
-    edges,
-    adjacency: adjacency.map((incident) => incident.slice()),
+    nodeCount,
+    edgeCount,
+    nodeX: (node) => xy[2 * node]!,
+    nodeY: (node) => xy[2 * node + 1]!,
+    edgeA: (edge) => flat[3 * edge]!,
+    edgeB: (edge) => flat[3 * edge + 1]!,
+    edgeRoad: (edge) => flat[3 * edge + 2]!,
+    edgeLength: (edge) => lengths[edge]!,
+    edgesAt: (node) => {
+      const edges: Array<number> = []
+      for (let k = start[node]!; k < start[node + 1]!; k++) edges.push(incident[k]!)
+      return edges
+    },
     trafficEdges: traffic,
     walkEdges: walk,
   }

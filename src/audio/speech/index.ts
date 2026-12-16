@@ -16,7 +16,6 @@ import type { Speech } from "./types.ts"
 
 export { lineFor } from "./lines.ts"
 export { lineSeconds } from "./plan.ts"
-export { renderSpeech } from "./render.ts"
 
 /**
  * The rate a line renders at on `ctx`, Hz: the device's, capped at 48 kHz like the crash (Web Audio resamples above it). Not

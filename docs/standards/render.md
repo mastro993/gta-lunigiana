@@ -18,7 +18,12 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   the player, a see-through circle opens round them with a crisp outlined edge (no dither), and
   shuts once they are in sight again; on the coast (2026-11-17), sand wet only under 0.2 m, the
   sea's foam a crisp band where it is under 0.3 m deep, river water the sea holds up in the sea's
-  colours, and the clear colour and the maps' background past the play area left forest green.
+  colours, and the clear colour and the maps' background past the play area left forest green;
+  graphics (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High and Ultra
+  presets and a switch per effect in Settings, Medium at a touch screen's first launch and High
+  elsewhere, never lowered by the game itself; shadows stay hard (`BasicShadowMap`): the 2048 map
+  at Medium and High, a 4096 one at Ultra (Shadows Sharp), and none at Low (Shadows Off), where a
+  dark disc fading at its rim lies under each standing person, animal and vehicle instead.
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a
@@ -42,10 +47,11 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   only by colour and intensity, never added, removed or hidden, nor its `castShadow` toggled: the
   light counts are part of every lit program's key, so a change recompiles every program at once.
 - **Draw order**: a transparent object takes its `renderOrder` from `DRAW_ORDER` in
-  `src/render/order.ts` (tyre marks 0, smoke and the x-ray 1, a wreck's flames and a blast's
-  flash 2, a blast's fireball and embers 3, bolts 4, rain and snow 5;
+  `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke and the x-ray 2, a wreck's flames
+  and a blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6;
   [architecture.md](../architecture.md), "Shader warm-up and draw order"): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update
-  architecture.md's numbers: first frame, JS heap after GC, chunk build times, and 60 fps with no
-  frame over 30 ms.
+  architecture.md's performance numbers: first frame, JS heap after GC, chunk build times, and
+  60 fps with no frame over 30 ms. They are the record the next render change measures against,
+  so they stay in the doc ([map.md](map.md) sends a map build's figures to the PR body).

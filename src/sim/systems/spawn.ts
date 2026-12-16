@@ -1,6 +1,7 @@
 import { firstFooting } from "../footing.ts"
 import { MAP } from "../map/index.ts"
 import {
+  asParked,
   CARABINIERI,
   carabinieriOn,
   carOn,
@@ -73,7 +74,7 @@ export const SpawnWorld = Game.System(
     const { seed } = resources.parking.get()
     for (const index of spotsWithin(start, PARKING.fill[1])) {
       const car = carOn(seed, index)
-      if (car !== undefined) commands.spawn(parkedOn(index, car))
+      if (car !== undefined) commands.spawn(parkedOn(index, asParked(index, car)))
     }
   },
 )

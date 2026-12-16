@@ -1,7 +1,8 @@
 /**
  * Where the animals live, from the map: the farms (the buildings that stand on open, unpaved land), which of them are
  * rural, and the ground checks the animal spawns run (indoors, pasture, open ground, a spot off a wall). The farms are
- * baked into the map (`bakeFarms`, `MAP.farms`, their centres `MAP.derived.farms`) and indexed on first use; the checks
+ * baked into the tiles that hold them (`bakeFarms`, `TileData.farms`: the build keeps each one's building and flags, the
+ * centre is worked out from the building where the tile's farms are first read) and gridded by tile on first use; the checks
  * read the buildings of the tiles round them (`buildingsIn`, `buildingAt`), in the whole map's order: static data shared
  * by every runtime, never written after.
  *
@@ -9,13 +10,16 @@
  */
 import { Ops, type Random } from "@typeonce/ritmo-math"
 
-import { pointInRing, segDist2, staticGrid } from "../collide.ts"
-import { distanceToEdge, edgeIndex } from "../edges.ts"
+import { pointInRing, segDist2 } from "../collide.ts"
+import { distanceToEdge, everyEdge } from "../edges.ts"
+import { buildingCentre } from "../map/building-centre.ts"
 import { type Cover, coverAt } from "../map/cover.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { ANCHOR, type Building, type FarmEntry, graph, heightAt, MAP } from "../map/index.ts"
+import { type CellGrid, cellBox, cellGrid, queryCells } from "../map/lattice.ts"
+import { derived, eachTile, type Tile } from "../map/tiles.ts"
 import { buildingAt, buildingsIn } from "../map/vectors.ts"
-import { buildingCentre, residentsNear } from "./density.ts"
+import { residentsNear } from "./density.ts"
 
 /** The buildings a farm can be: a farmhouse, its barn, shed, farm building or silo. */
 const FARM_KINDS: ReadonlySet<string> = new Set(["house", "barn", "shed", "farm_auxiliary", "silo"])
@@ -25,13 +29,14 @@ const PEN_KINDS: ReadonlySet<string> = new Set(["barn", "shed", "farm_auxiliary"
 const OPEN: ReadonlySet<Cover> = new Set([
   "meadow",
   "grassland",
+  "piste",
   "farmland",
   "farmyard",
   "vineyard",
   "olive",
 ])
 /** Where cows graze: open land but the farmyard, the vineyards and the olive groves. */
-const PASTURE: ReadonlySet<Cover> = new Set(["meadow", "grassland", "farmland"])
+const PASTURE: ReadonlySet<Cover> = new Set(["meadow", "grassland", "piste", "farmland"])
 /** A place with fewer residents than this within `RURAL_REACH` m is rural: cows and pigs are kept only there (TUNED). */
 export const RURAL = 60
 /** The reach of the residents count that tells rural from village, m. */
@@ -55,7 +60,7 @@ const FARM_CELL = 64
 
 /**
  * The farms among `buildings` (each with its index in the whole map's list, ascending: the whole map's at the build) for
- * the map file (`MAP.farms`): the farm kinds of building standing on open land (the land cover at its centre), rural
+ * the tiles (`TileData.farms`): the farm kinds of building standing on open land (the land cover at its centre), rural
  * where fewer than `RURAL` people live within `RURAL_REACH` m. It reads the land cover under every building, so the build
  * bakes it; `bake.map-test.ts` checks it is current (`bake.test.ts` the farms by Monzone).
  */
@@ -74,40 +79,65 @@ export const bakeFarms = ({ ids, items }: Layer<Building>): Array<FarmEntry> =>
     ]
   })
 
-const build = () => {
-  const centres = MAP.derived.farms,
-    list: Array<Farm> = MAP.farms.map((f, k) => ({
-      ...f,
-      x: centres[2 * k]!,
-      y: centres[2 * k + 1]!,
-    }))
-  const grid = staticGrid(
-    list.length,
-    (k) => [list[k]!.x, list[k]!.y, list[k]!.x, list[k]!.y],
-    FARM_CELL,
-    ANCHOR,
-  )
-  // Roads in tunnels run under the fields: they keep no herd off.
-  const roads = edgeIndex(
-    graph.edges.flatMap((e, k) => (MAP.roads[e.road]!.tunnel === true ? [] : [k])),
-  )
-  return { list, grid, roads }
+/** One tile's farms: each with its centre, and their grid on the lattice of `FARM_CELL` m cells from `ANCHOR`. */
+interface TileFarms {
+  readonly list: ReadonlyArray<Farm>
+  readonly grid: CellGrid
 }
-/**
- * Built on first use from the baked farms: 6,604 on the current map, 5,479 of them rural. The first fill
- * (`FillAnimals`, in `setup`) asks for farms, so the build happens behind the title card, not in play.
- */
-let built: ReturnType<typeof build> | undefined
-const data = () => (built ??= build())
 
-/** The farms whose centre is within `r` m of (x, y), in a fixed order. */
-export const farmsNear = (x: number, y: number, r: number): Array<Farm> => {
-  const { list, grid } = data()
-  const found: Array<Farm> = []
-  grid(x - r, y - r, x + r, y + r, (k) => {
-    const f = list[k]!
-    if ((f.x - x) ** 2 + (f.y - y) ** 2 <= r * r) found.push(f)
+/**
+ * A tile's farms, worked out on first use: each centre is `buildingCentre` of its building, which
+ * the tile holds (a farm lies in the tile that holds its centre, and a tile holds every building
+ * that reaches it), and each farm's id on the grid is its building's index, which ascends with the
+ * farm's in the whole map's list.
+ */
+const farmsOf = derived((tile: Tile): TileFarms => {
+  const { ids, items } = tile.vectors.buildings
+  let at = 0
+  const list = tile.data.farms.map((farm): Farm => {
+    while (ids[at] !== undefined && ids[at]! < farm.building) at++
+    if (ids[at] !== farm.building)
+      throw new Error(`map: farm building ${farm.building} is not in the tile that holds the farm`)
+    return { ...farm, ...buildingCentre(items[at]!) }
   })
+  return {
+    list,
+    grid: cellGrid(
+      list.length,
+      (k) => [list[k]!.x, list[k]!.y, list[k]!.x, list[k]!.y],
+      list.map((f) => f.building),
+      ANCHOR,
+      FARM_CELL,
+    ),
+  }
+})
+
+/** The edges farms keep no herd off: roads in tunnels run under the fields, so they are left out. A view of the grid of every edge. */
+const roads = everyEdge.view((edge) => MAP.roads[graph.edgeRoad(edge)]!.tunnel !== true)
+
+/**
+ * The farms whose centre is within `r` m of (x, y), in a fixed order: the cells of the lattice
+ * south to north and west to east, each cell's farms in the whole map's order. It reads the tiles
+ * its cells reach.
+ */
+export const farmsNear = (x: number, y: number, r: number): Array<Farm> => {
+  const found: Array<Farm> = [],
+    held: Array<TileFarms> = []
+  const [x0, y0, x1, y1] = cellBox(ANCHOR, FARM_CELL, x - r, y - r, x + r, y + r)
+  eachTile(x0, y0, x1, y1, (tile) => held.push(farmsOf(tile)))
+  queryCells(
+    held.map((h) => h.grid),
+    ANCHOR,
+    FARM_CELL,
+    x - r,
+    y - r,
+    x + r,
+    y + r,
+    (g, k) => {
+      const f = held[g]!.list[k]!
+      if ((f.x - x) ** 2 + (f.y - y) ** 2 <= r * r) found.push(f)
+    },
+  )
   return found
 }
 
@@ -161,7 +191,7 @@ export const openGround = (x: number, y: number): boolean =>
   OPEN.has(coverAt(x, y)) && slopeAt(x, y) <= STEEPEST && !indoors(x, y)
 
 /**
- * Whether (x, y) is a pasture for a herd: meadow, grassland or farmland, not too steep, `PASTURE_ROOM` clear of buildings
+ * Whether (x, y) is a pasture for a herd: meadow, grassland, a ski piste or farmland, not too steep, `PASTURE_ROOM` clear of buildings
  * and roads, near a rural farm.
  */
 export const pasture = (x: number, y: number): boolean => {
@@ -171,8 +201,8 @@ export const pasture = (x: number, y: number): boolean => {
     nearBuilding(x, y, PASTURE_ROOM.building)
   )
     return false
-  const road = data().roads.nearest(x, y)
-  if (distanceToEdge(road, x, y) - MAP.roads[graph.edges[road]!.road]!.w / 2 < PASTURE_ROOM.road)
+  const road = roads.nearest(x, y)
+  if (distanceToEdge(road, x, y) - MAP.roads[graph.edgeRoad(road)]!.w / 2 < PASTURE_ROOM.road)
     return false
   return farmsNear(x, y, PASTURE_ROOM.farm).some((f) => f.rural)
 }

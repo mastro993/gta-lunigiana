@@ -1,12 +1,13 @@
 /**
- * The lanes AI traffic drives, per vehicle model: the offset of each traffic edge's lane in either
- * direction, shrunk where walls crowd the road, or none where the model does not fit, plus the lane
+ * The lanes AI traffic drives, per lane class: the offset of each traffic edge's lane in either
+ * direction, shrunk where walls crowd the road, or none where the class does not fit, plus the lane
  * geometry the tables are measured on. Fitting reads every drive wall along every traffic edge, so
  * the build bakes the tables into the map (`bakeLanes`, `MAP.lanes`) and `route.ts` reads them;
  * `bake.map-test.ts` checks they are current. `route.ts` is the public home of what this module exports.
  *
  * @module lanes
  */
+import { type Bits, hasBit, newBits, setBit } from "./bits.ts"
 import { carRadius, crossesAny, meets } from "./body.ts"
 import { segmentDistance } from "./collide.ts"
 import { midpointOf } from "./edges.ts"
@@ -23,7 +24,16 @@ import {
   type Wall,
   wallsNear,
 } from "./map/index.ts"
-import { VEHICLE_MODELS, VEHICLES, type VehicleModel } from "./vehicles.ts"
+import { type LaneTable, packLanes } from "./map/lane-table.ts"
+import {
+  LANE_CLASS_SPECS,
+  LANE_CLASSES,
+  type LaneClass,
+  perLaneClass,
+  type RoadPolicy,
+  type VehicleSpec,
+  VEHICLES,
+} from "./vehicles.ts"
 
 /** An edge as travelled: start point, unit direction, length, and the right-hand normal. */
 export interface Lane {
@@ -38,17 +48,18 @@ export interface Lane {
 }
 
 /** The attributes of the road an edge belongs to (its line is in the tiles: `roadLineAt`). */
-export const roadOf = (edge: number): RoadInfo => MAP.roads[graph.edges[edge]!.road]!
+export const roadOf = (edge: number): RoadInfo => MAP.roads[graph.edgeRoad(edge)]!
 
 /** Edge `edge` travelled a -> b when `forward`, else b -> a. */
 export const laneOf = (edge: number, forward: boolean): Lane => {
-  const e = graph.edges[edge]!
-  const from = graph.nodes[forward ? e.a : e.b]!,
-    to = graph.nodes[forward ? e.b : e.a]!
-  const length = Math.max(e.length, 1e-6)
-  const dx = (to.x - from.x) / length,
-    dy = (to.y - from.y) / length
-  return { x: from.x, y: from.y, dx, dy, length, rx: dy, ry: -dx }
+  const from = forward ? graph.edgeA(edge) : graph.edgeB(edge),
+    to = forward ? graph.edgeB(edge) : graph.edgeA(edge)
+  const length = Math.max(graph.edgeLength(edge), 1e-6)
+  const x = graph.nodeX(from),
+    y = graph.nodeY(from)
+  const dx = (graph.nodeX(to) - x) / length,
+    dy = (graph.nodeY(to) - y) / length
+  return { x, y, dx, dy, length, rx: dy, ry: -dx }
 }
 
 /** The point `along` metres down the lane, `side` metres to its right. */
@@ -57,8 +68,8 @@ export const lanePoint = (lane: Lane, along: number, side: number) => ({
   y: lane.y + lane.dy * along + lane.ry * side,
 })
 
-/** The classes trucks may drive: the main roads and unclassified ones (lanes through the village arches are too narrow). */
-const TRUCK_CLASSES: ReadonlySet<string> = new Set<RoadClass>([
+/** The wide roads: the main roads and unclassified ones (an unknown class, a path, is none). */
+const WIDE_ROADS: ReadonlySet<string> = new Set<RoadClass>([
   "motorway",
   "trunk",
   "primary",
@@ -67,11 +78,12 @@ const TRUCK_CLASSES: ReadonlySet<string> = new Set<RoadClass>([
   "unclassified",
 ])
 
-/** Trucks keep to the wide roads (an unknown class, a path, is none); the Ape 50, a moped, keeps off motor roads (`isMotorRoad`, art. 175). */
-const classAllows = (edge: number, model: VehicleModel): boolean =>
-  model === "truck"
-    ? TRUCK_CLASSES.has(roadOf(edge).cls)
-    : model !== "ape" || !isMotorRoad(roadOf(edge))
+/** Whether each road policy lets a class use `road`. */
+const ROADS = {
+  any: () => true,
+  wide: (road) => WIDE_ROADS.has(road.cls),
+  offMotor: (road) => !isMotorRoad(road),
+} as const satisfies Record<RoadPolicy, (road: RoadInfo) => boolean>
 
 /** A choice of edge and direction leaving a node. */
 export interface Step {
@@ -84,36 +96,48 @@ export const stepKey = (step: Step) => step.edge * 2 + (step.forward ? 1 : 0)
 
 /**
  * Peels degree-1 nodes off the edges `usable` allows until only loops (and
- * the paths between them) remain: the edges peeled, and for each the key of
- * its direction toward the node it was peeled at (into a dead end).
+ * the paths between them) remain: of each edge peeled, the direction toward
+ * the node it was peeled at (into a dead end), as bits over `stepKey`s. An
+ * edge is peeled where one of its two directions is set.
  */
-export const peel = (usable: (edge: number) => boolean) => {
-  const degree = graph.adjacency.map((edges) => edges.filter(usable).length)
-  const removed = new Set<number>()
-  const toward = new Set<number>()
-  const leaves = degree.flatMap((d, node) => (d === 1 ? [node] : []))
+export const peel = (usable: (edge: number) => boolean): Bits => {
+  // Each edge asked once, its ends counted from the edge (a loop counts twice at its node, as `edgesAt` lists it twice): the
+  // route's four peels at load took 0.6 s on a 4× slowed CPU when every node filtered its own edges.
+  const open = new Uint8Array(graph.edgeCount)
+  const degree = new Int32Array(graph.nodeCount)
+  for (let e = 0; e < graph.edgeCount; e++)
+    if (usable(e)) {
+      open[e] = 1
+      degree[graph.edgeA(e)]!++
+      degree[graph.edgeB(e)]!++
+    }
+  const toward = newBits(2 * graph.edgeCount)
+  const leaves: Array<number> = []
+  for (let node = 0; node < graph.nodeCount; node++) if (degree[node] === 1) leaves.push(node)
   for (let leaf = leaves.pop(); leaf !== undefined; leaf = leaves.pop()) {
-    const edge = graph.adjacency[leaf]!.find((e) => usable(e) && !removed.has(e))
+    const edge = graph.edgesAt(leaf).find((e) => open[e] === 1)
     if (edge === undefined) continue
-    removed.add(edge)
-    const e = graph.edges[edge]!
-    const other = e.a === leaf ? e.b : e.a
-    toward.add(stepKey({ edge, forward: e.b === leaf }))
+    open[edge] = 0
+    const other = graph.edgeA(edge) === leaf ? graph.edgeB(edge) : graph.edgeA(edge)
+    setBit(toward, stepKey({ edge, forward: graph.edgeB(edge) === leaf }))
     if (--degree[other]! === 1) leaves.push(other)
   }
-  return { removed, toward }
+  return toward
 }
 
-/** Trucks cannot turn round on these roads, so they keep to the loops of their network: every spur peeled off. */
-const loopsOnly = (sides: Float64Array): Float64Array => {
-  for (const edge of peel((e) => sides[e * 2]! >= 0).removed) sides.fill(-1, edge * 2, edge * 2 + 2)
+/** A class that cannot turn round on these roads keeps to the loops of its network: every spur peeled off. */
+const loopsOf = (sides: Float64Array): Float64Array => {
+  const toward = peel((e) => sides[e * 2]! >= 0)
+  for (let edge = 0; edge < graph.edgeCount; edge++)
+    if (hasBit(toward, edge * 2) || hasBit(toward, edge * 2 + 1))
+      sides.fill(-1, edge * 2, edge * 2 + 2)
   return sides
 }
 
 /** A car's body must clear the walls every LANE_SAMPLE metres along the middle 80% of a lane; its offset shrinks by SIDE_STEP until it does. */
 const LANE_SAMPLE = 1.5
 const SIDE_STEP = 0.25
-/** A car passes an oncoming Panda (most traffic) where the drive walls across a lane are both bodies plus this much apart, m; the walls are looked for this far out. */
+/** A car passes an oncoming Panda-class car (most traffic) where the drive walls across a lane are both bodies plus this much apart, m; the walls are looked for this far out. */
 const PASS_MARGIN = 0.3
 const PASS_REACH = 3
 
@@ -126,16 +150,15 @@ const PASS_REACH = 3
  * sample they answer as they would over a query per sample and side step, at a fraction of the cost.
  */
 const wallsBeside = (edge: number, ab: Lane, pad: number): ReadonlyArray<Wall> => {
-  const { a, b } = graph.edges[edge]!,
-    p = graph.nodes[a]!,
-    q = graph.nodes[b]!
+  const a = graph.edgeA(edge),
+    b = graph.edgeB(edge)
   const across = (x: number, y: number) => (x - ab.x) * ab.rx + (y - ab.y) * ab.ry
   return wallsNear(
     "traffic",
-    Math.min(p.x, q.x) - pad,
-    Math.min(p.y, q.y) - pad,
-    Math.max(p.x, q.x) + pad,
-    Math.max(p.y, q.y) + pad,
+    Math.min(graph.nodeX(a), graph.nodeX(b)) - pad,
+    Math.min(graph.nodeY(a), graph.nodeY(b)) - pad,
+    Math.max(graph.nodeX(a), graph.nodeX(b)) + pad,
+    Math.max(graph.nodeY(a), graph.nodeY(b)) + pad,
   )
     .filter(
       (s) =>
@@ -153,7 +176,7 @@ const metAt = (
   y: number,
 ): ReadonlyArray<Wall> => {
   if (walls.every((s) => s.level === undefined)) return walls
-  const z = roadLevel(graph.edges[edge]!.road, x, y) ?? atGrade(x, y)
+  const z = roadLevel(graph.edgeRoad(edge), x, y) ?? atGrade(x, y)
   return walls.filter((s) => meets(s, z))
 }
 
@@ -192,27 +215,26 @@ const freeWidth = (walls: ReadonlyArray<Segment>, lane: Lane, along: number): nu
 
 /**
  * `sides` with only the largest connected part of its usable edges kept: where narrow roads cut a
- * model's network in two, it keeps off the smaller piece rather than bounce between its dead ends.
- * An edge joins the network where the model fits it both ways (≥ 0 each way, as `allowsModel` in
+ * class's network in two, it keeps off the smaller piece rather than bounce between its dead ends.
+ * An edge joins the network where the class fits it both ways (≥ 0 each way, as `allowsClass` in
  * route.ts asks): one it fits only one way (its body clears the walls on the centreline headed one
  * way alone) joined a piece to the rest that traffic could not then reach.
  */
 const largestPart = (sides: Float64Array): Float64Array => {
   const usable = (edge: number) => sides[edge * 2]! >= 0 && sides[edge * 2 + 1]! >= 0
-  const part = new Int32Array(graph.nodes.length).fill(-1)
+  const part = new Int32Array(graph.nodeCount).fill(-1)
   const sizes: Array<number> = []
-  graph.nodes.forEach((_, seed) => {
-    if (part[seed]! >= 0 || !graph.adjacency[seed]!.some(usable)) return
+  for (let seed = 0; seed < graph.nodeCount; seed++) {
+    if (part[seed]! >= 0 || !graph.edgesAt(seed).some(usable)) continue
     const id = sizes.length
     const open = [seed]
     part[seed] = id
     let size = 0
     for (let node = open.pop(); node !== undefined; node = open.pop()) {
       size++
-      for (const edge of graph.adjacency[node]!) {
+      for (const edge of graph.edgesAt(node)) {
         if (!usable(edge)) continue
-        const e = graph.edges[edge]!
-        const other = e.a === node ? e.b : e.a
+        const other = graph.edgeA(edge) === node ? graph.edgeB(edge) : graph.edgeA(edge)
         if (part[other]! < 0) {
           part[other] = id
           open.push(other)
@@ -220,79 +242,117 @@ const largestPart = (sides: Float64Array): Float64Array => {
       }
     }
     sizes.push(size)
-  })
+  }
   const main = sizes.indexOf(Math.max(...sizes))
-  graph.edges.forEach((e, edge) => {
-    if (usable(edge) && part[e.a] !== main) sides.fill(-1, edge * 2, edge * 2 + 2)
-  })
+  for (let edge = 0; edge < graph.edgeCount; edge++)
+    if (usable(edge) && part[graph.edgeA(edge)] !== main) sides.fill(-1, edge * 2, edge * 2 + 2)
   return sides
 }
 
 /**
- * Model `model`'s lane offset on traffic edge `edge` either way, into `sides` (by `stepKey`): the
- * nominal keep-right offset, shrunk toward the centreline until the body clears every wall along
- * the lane (houses that crowd one side of the road); left as it is (−1) where it does not fit even
- * on the centreline, two cars could not pass between the walls (they would meet head-on with no
- * room to back out or turn round), or its class is off limits.
+ * How far a lane's side keeps its body's edge from the centre line at least, m: two oncoming vehicles of the widest `offMotor` model
+ * (the tractor, 1.95 m) on a 5 m road then clear each other's braking cone (`CONE_CLEARANCE` in systems/traffic.ts, 0.15 m);
+ * at half their width each they would sit just inside it and brake for each other nose to nose.
  */
-const fitLanes = (model: VehicleModel, edge: number, sides: Float64Array): void => {
-  if (!classAllows(edge, model)) return
-  const { width, length } = VEHICLES[model],
-    r = carRadius(model)
-  const passing = width + VEHICLES.panda.width + PASS_MARGIN
+const CENTRE_MARGIN = 0.1
+
+/** The drive walls round `edge` for a lane class model of body length `length`: every wall `freeWidth` can meet within PASS_REACH, and every one a body circle can touch (half the body length out) at any side offset, with 1 m to spare. */
+const wallsAround = (edge: number, length: number): ReadonlyArray<Wall> =>
+  wallsBeside(
+    edge,
+    laneOf(edge, true),
+    Math.max(PASS_REACH, laneOffset(roadOf(edge)) + length / 2) + 1,
+  )
+
+/**
+ * Whether lane class `cls`'s model fits `edge` travelled `forward` at `side` m right of the centre line, among `walls`
+ * (`wallsAround`): the body's hull (the capsule its circles sweep along its axis, `offBody`) at least r from
+ * every wall a body meets at that sample's level. In plan, the hulls of consecutive samples,
+ * LANE_SAMPLE m apart at most, cover every pose between the first and the last sample (the
+ * middle 80%) under every class model's axis (the Ape's 1.5 m), so `carClear`'s circles clear those
+ * walls between the samples too, not only at them. Each sample reads its own level, so a wall
+ * met only at a level between two samples, or in an edge's end tenths, goes unchecked.
+ */
+const bodyFits = (
+  cls: LaneClass,
+  edge: number,
+  walls: ReadonlyArray<Wall>,
+): ((forward: boolean, side: number) => boolean) => {
+  const { length } = VEHICLES[LANE_CLASS_SPECS[cls].model],
+    r = carRadius(LANE_CLASS_SPECS[cls].model)
   // Samples every LANE_SAMPLE m over the middle 80%: the same points travelled either way.
-  const samples = Math.max(2, Math.ceil((graph.edges[edge]!.length * 0.8) / LANE_SAMPLE))
+  const samples = Math.max(2, Math.ceil((graph.edgeLength(edge) * 0.8) / LANE_SAMPLE))
+  return (forward, side) => {
+    const lane = laneOf(edge, forward)
+    const fx = lane.dx * (length / 2 - r),
+      fy = lane.dy * (length / 2 - r)
+    for (let i = 0; i <= samples; i++) {
+      const c = lanePoint(lane, lane.length * (0.1 + (0.8 * i) / samples), side),
+        axis = { ax: c.x - fx, ay: c.y - fy, bx: c.x + fx, by: c.y + fy }
+      if (!metAt(walls, edge, c.x, c.y).every((s) => apart(axis, s) >= r)) return false
+    }
+    return true
+  }
+}
+
+/** The test `fitLanes` fits lane class `cls`'s lanes on `edge` by: whether its model's body clears the walls travelling `forward` at `side` m right of the centre line. */
+export const laneFitter = (
+  cls: LaneClass,
+  edge: number,
+): ((forward: boolean, side: number) => boolean) =>
+  bodyFits(cls, edge, wallsAround(edge, VEHICLES[LANE_CLASS_SPECS[cls].model].length))
+
+/**
+ * Lane class `cls`'s lane offset on traffic edge `edge` either way, into `sides` (by `stepKey`): the
+ * side its model keeps nearer the centre line than the nominal keep-right offset (its `inset`, its body never over
+ * the centre line and `CENTRE_MARGIN` clear of it) where its body clears every wall along the lane there; else the
+ * nominal offset, shrunk toward the centreline until it does (houses that crowd one side of the road); left as
+ * it is (−1) where it does not fit even on the centreline, two cars could not pass between the walls (they
+ * would meet head-on with no room to back out or turn round), or its road policy keeps it off the road.
+ */
+const fitLanes = (cls: LaneClass, edge: number, sides: Float64Array): void => {
+  const { model, roads } = LANE_CLASS_SPECS[cls]
+  if (!ROADS[roads](roadOf(edge))) return
+  const { width, length, inset = 0 }: VehicleSpec = VEHICLES[model]
+  const passing = width + VEHICLES[LANE_CLASS_SPECS.panda.model].width + PASS_MARGIN
+  // Samples every LANE_SAMPLE m over the middle 80%: the same points travelled either way.
+  const samples = Math.max(2, Math.ceil((graph.edgeLength(edge) * 0.8) / LANE_SAMPLE))
   const at = (lane: Lane, i: number) => lane.length * (0.1 + (0.8 * i) / samples)
   const nominal = laneOffset(roadOf(edge))
   const ab = laneOf(edge, true)
-  // Every wall `freeWidth` can meet within PASS_REACH, and every one a body circle can touch (half the body length out) at any side offset, with 1 m to spare.
-  const walls = wallsBeside(edge, ab, Math.max(PASS_REACH, nominal + length / 2) + 1)
+  const walls = wallsAround(edge, length)
   let singleFile = false
   for (let i = 0; i <= samples && !singleFile; i++) {
     const c = lanePoint(ab, at(ab, i), 0)
     singleFile = freeWidth(metAt(walls, edge, c.x, c.y), ab, at(ab, i)) < passing
   }
   if (singleFile) return
+  const fits = bodyFits(cls, edge, walls)
+  const inner = Math.min(nominal, Math.max(width / 2 + CENTRE_MARGIN, nominal - inset))
   for (const forward of [false, true]) {
-    const lane = laneOf(edge, forward)
-    // The body's hull (the capsule its circles sweep along its axis, `offBody`) at least r from
-    // every wall a body meets at that sample's level: in plan, the hulls of consecutive samples,
-    // LANE_SAMPLE m apart at most, cover every pose between the first and the last sample (the
-    // middle 80%) under every model's axis (the Ape's 1.5 m), so `carClear`'s circles clear those
-    // walls between the samples too, not only at them. Each sample reads its own level, so a wall
-    // met only at a level between two samples, or in an edge's end tenths, goes unchecked.
-    const fx = lane.dx * (length / 2 - r),
-      fy = lane.dy * (length / 2 - r)
-    const fits = (side: number) => {
-      for (let i = 0; i <= samples; i++) {
-        const c = lanePoint(lane, at(lane, i), side),
-          axis = { ax: c.x - fx, ay: c.y - fy, bx: c.x + fx, by: c.y + fy }
-        if (!metAt(walls, edge, c.x, c.y).every((s) => apart(axis, s) >= r)) return false
-      }
-      return true
-    }
-    let side = nominal
-    while (side > 0 && !fits(side)) side = Math.max(0, side - SIDE_STEP)
-    if (side > 0 || fits(0)) sides[stepKey({ edge, forward })] = side
+    let side = inner < nominal && fits(forward, inner) ? inner : nominal
+    while (side > 0 && !fits(forward, side)) side = Math.max(0, side - SIDE_STEP)
+    if (side > 0 || fits(forward, 0)) sides[stepKey({ edge, forward })] = side
   }
 }
 
 /**
- * Every model's lanes for the map file: per traffic edge (in `graph.trafficEdges` order) its offset
- * travelled b → a, then a → b (`fitLanes`), −1 where the model may not drive it or the edge is cut
- * off from the rest of its network (`largestPart`; a truck's, from its loops too: `loopsOnly`)
- * (`MAP.lanes`). Every model is fitted to an edge in turn, the edges tile by tile (`byTile`).
+ * Every lane class's lanes for the map file: per traffic edge (in `graph.trafficEdges` order) its
+ * offset travelled b → a, then a → b (`fitLanes`), −1 where the class may not drive it or the edge
+ * is cut off from the rest of its network (`largestPart`; a class that keeps to loops, from its
+ * loops too: `loopsOf`) (`MAP.lanes`). Every class is fitted to an edge in turn, the edges tile by
+ * tile (`byTile`).
  */
-export const bakeLanes = (): Record<VehicleModel, Array<number>> => {
+export const bakeLanes = (): LaneTable => {
   const { trafficEdges } = graph
-  const sides = VEHICLE_MODELS.map(() => new Float64Array(graph.edges.length * 2).fill(-1))
+  const sides = perLaneClass(() => new Float64Array(graph.edgeCount * 2).fill(-1))
   for (const k of byTile(trafficEdges.length, (k) => midpointOf(trafficEdges[k]!)))
-    VEHICLE_MODELS.forEach((model, m) => fitLanes(model, trafficEdges[k]!, sides[m]!))
-  return Object.fromEntries(
-    VEHICLE_MODELS.map((model, m) => {
-      const part = largestPart(sides[m]!),
-        kept = model === "truck" ? loopsOnly(part) : part
-      return [model, trafficEdges.flatMap((edge) => [kept[edge * 2]!, kept[edge * 2 + 1]!])]
+    for (const cls of LANE_CLASSES) fitLanes(cls, trafficEdges[k]!, sides[cls])
+  return packLanes(
+    perLaneClass((cls) => {
+      const part = largestPart(sides[cls]),
+        kept = LANE_CLASS_SPECS[cls].loopsOnly ? loopsOf(part) : part
+      return trafficEdges.flatMap((edge) => [kept[edge * 2]!, kept[edge * 2 + 1]!])
     }),
-  ) as Record<VehicleModel, Array<number>>
+  )
 }

@@ -2,9 +2,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { coverAt } from "../../sim/map/cover.ts"
-import { heightAt, isWood, MAP } from "../../sim/map/index.ts"
-import { tileTrees } from "../../sim/map/tiles.ts"
-import { kindAt } from "../trees.ts"
+import { heightAt, isWood, MAP, TILE } from "../../sim/map/index.ts"
+import { HALO } from "../../sim/map/kinds.ts"
+import { placeAt, tileTrees } from "../../sim/map/tiles.ts"
+import { RIPARIAN, siteAt } from "../tree-species.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
 // Map checks (pnpm test:map): every tile's trees and every chunk; trees.test.ts checks a few tiles.
@@ -18,8 +19,18 @@ test("trees: each tile's ids ascend, and no two trees of the map share one (a lo
       `${key}: ids in the whole map's order`,
     )
   }
-  const ids = KEYS.flatMap((key) => Array.from(tileTrees(key).ids))
-  assert.equal(new Set(ids).size, ids.length)
+  // 18,207,421 trees today, more than a JS Set holds (2^24 = 16,777,216): the ids, sorted in one
+  // typed array, repeat nowhere when no neighbours are equal.
+  const tiles = KEYS.map((key) => tileTrees(key).ids)
+  const all = new Int32Array(tiles.reduce((n, ids) => n + ids.length, 0))
+  let at = 0
+  for (const ids of tiles) {
+    all.set(ids, at)
+    at += ids.length
+  }
+  all.sort()
+  for (let k = 1; k < all.length; k++)
+    if (all[k] === all[k - 1]) assert.fail(`two trees share the id ${all[k]}`)
 })
 
 test("trees: each chunk's from the tiles it reads are the whole map's bucket for it, apron mirrors and order included", () => {
@@ -49,13 +60,13 @@ test("trees: the beech's share of the woods' trees in each band of height is wit
     for (let k = 0; k < ids.length; k++) {
       const x = trees[3 * k]!,
         y = trees[3 * k + 1]!
-      // A bank tree out of the woods counts in no band.
+      // A tree out of the woods (a hedgerow's, a garden's) counts in no band.
       if (!isWood(coverAt(x, y))) continue
       const z = heightAt(x, y),
         band = bands[IFT_BEECH.findIndex(([from, to]) => z >= from && z < to)]
       if (band === undefined) continue
       band.all++
-      if (kindAt(x, y, 3 * ids[k]!) === "beech") band.beech++
+      if (siteAt(x, y, 3 * ids[k]!).kind === "beech") band.beech++
     }
   }
   IFT_BEECH.forEach(([from, to, share], b) => {
@@ -67,4 +78,16 @@ test("trees: the beech's share of the woods' trees in each band of height is wit
       `${from}–${to} m: ${got.toFixed(1)}% beech, the IFT ${share}%`,
     )
   })
+})
+
+test("trees: a tile holds the water within the riparian reach of its trees' banks: every stream 4 m wide or more fits the reach and its bank's half-width in HALO", () => {
+  let streams = 0
+  for (const { i, j } of MAP.tiles)
+    for (const water of placeAt(TILE * (i + 0.5), TILE * (j + 0.5)).vectors.water.items) {
+      if (water.w < RIPARIAN.wide) continue
+      streams++
+      const half = Math.max(water.w / 2, water.bed)
+      assert.ok(half + RIPARIAN.reach <= HALO, `a stream ${water.w} m wide on a bed ${water.bed} m`)
+    }
+  assert.ok(streams > 1000, `${streams} streams`)
 })

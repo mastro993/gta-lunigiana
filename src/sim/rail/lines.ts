@@ -42,7 +42,7 @@ export const runOut = (v: number): number => Math.max(DRAWN_RUN, strikeIn(v)) + 
  * −1 − (2·rail + end) for the run-out on past vertex `end` (0 its first, 1 its last) of
  * terminal piece `rail`), which the line walks from its own start toward its end when `forward`.
  */
-export interface TrackRun {
+interface TrackRun {
   readonly key: number
   readonly from: number
   readonly to: number
@@ -444,6 +444,21 @@ export interface LinePoint {
   readonly line: number
   readonly s: number
   readonly distance: number
+}
+
+/** Whether a line may pass within `reach` m of the box: false when none does (`linesNear` finds none at any point of it), true when the grid holds a segment by it. */
+export const linesMayPass = (
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+  reach: number,
+): boolean => {
+  let may = false
+  segmentsIn(minX - reach, minY - reach, maxX + reach, maxY + reach, () => {
+    may = true
+  })
+  return may
 }
 
 /** Each line passing within `reach` m of (x, y), at its point nearest there, in the order the grid meets them. */

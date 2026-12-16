@@ -7,53 +7,51 @@ never compares a change's map with the map before it, so these runs are yours.
 
 ## Every map change
 
-- Run `pnpm map` twice: the two print the same build hash, and the gunzipped files are
-  byte-identical (`for f in src/sim/map/monzone.bin src/sim/map/monzone/*.bin; do gunzip -c $f;
-  done | shasum`). Keep the build before (`cp -R src/sim/map/monzone.bin src/sim/map/monzone
-  /tmp/before/`): `pnpm map-diff /tmp/before/monzone.bin src/sim/map/monzone.bin` says what a change
-  moved. When a change may move only some categories, name them: `pnpm map-diff … --except trees`
-  still prints the trees' differences but exits 0 only when nothing else differs (a reorder of the
-  walls or the trees counts as a difference: the physics resolves contacts in wall order).
-  Buildings that differ only in their id print as one `ids:` line under buildings, and a farm on
-  one is no difference: a survey's ids encode its source and section (`survey-ids.ts`), so a change
-  to that encoding shows as that line alone, which `--except buildings` accepts. A change to the
-  file format (`MAP_VERSION` in `src/sim/map/format/sections.ts`) rewrites the reader of the version
-  before (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
+The rules a change to a map input meets. The map inputs follow the build's imports (`mapInputs` in
+`src/tools/map-key.ts`), so the bakes' code in `src/sim` and `src/render` and the full map's look
+(`src/render/map-style.ts`) are map inputs too. The [map-change
+skill](../../.claude/skills/map-change/SKILL.md) holds the steps: the build before, one build of
+each map, `pnpm map-diff`, the checks and the PR's headroom line.
+
+- **Determinism**: one local build of each map is enough, as CI's `reproducible` job builds the
+  maps again on arm64 and its `check` job compares the two builds' hashes. A change to ordering (a
+  `Map` or `Set` walk, a sort's ties, parallel work) also shows two local builds byte-identical.
+- **Format version**: a change to the file format (`MAP_VERSION` in
+  `src/sim/map/format/sections.ts`) rewrites the reader of the version before
+  (`src/tools/map-upgrade.ts`, which `readWholeMap` calls) for the version it replaces, so
   `pnpm map-diff` still compares the build before with the new one, and drops the reader of the
-  version before that: no build of it is left to compare. Today it reads version 6 as one of 7, and
-  version 7's move of the parked spots, the farms, their centres and the lamps into the global
-  file's sections, and of the tiles' vector coordinates into a section of their own, diffed as no
-  difference on Lunigiana, Cesena, the L and the coast. A change to the shape of a baked table's
-  entry (a mouth's new kind, or a field added, renamed or removed) is such a change, since a build
-  before it would be read wrong; a change to which entries the bake gives, in the same shape, is a
-  rebuild (`pnpm maps`) alone (the user's answer to issue #111's seventh question). The parked
-  spots, the farms and the lamps travel field by field in the global file's sections, so a field
-  added to one is such a change too: it fails to compile until `PARKED_FIELDS`, `FARM_FLAGS` or
-  `LAMP_WORDS` in `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on
-  a parked spot with a key `PARKED_FIELDS` lacks, which the file would drop.
-- Run `pnpm test:map` (or `pnpm check`) on the rebuilt map: the checks over every tile and feature
-  of the map live there, not in `pnpm test`, and so do the test regions' (the L and the coast:
-  `pnpm maps` builds them into `test-maps/`; without one its checks are skipped, but fail in CI,
-  which builds them).
-- Draw the changed area with `node src/tools/preview-map.ts` (a top-down PNG in `.research/`) and
-  look at it.
-- A rebuilt map shifts pinned positions: test coordinates, bot waypoints and screenshot spots.
-  Find them again by geometry.
-- Place hand-made tables (`STONE_CORES`, `LANDMARKS`, stream widths, district discs) on
-  orthophotos and OSM nodes, with a comment saying how. A width by reach, a threshold on a way's
-  mean ground (the Bardine's, the Bardinello's, the Osca's, the Penolo's and the Amola's in
-  `water-sizes.ts`) or on the km of watercourse draining into it (the Taverone's, where a mean
-  ground parts no branch from the other), takes the ways either side of its threshold, the nearest
-  on each branch it cuts, into a widths test of `src/sim/map/__tests__/water.map-test.ts`: nothing
-  else shows a typo in it, or a rebuild or a new extract that moves a way across it (the
-  Bardinello's gorge pair sits 1.3 and 1.7 m from its 267 m).
-- `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it. Fetch again
-  (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to change the
-  inputs on purpose: OSM returns current edits, so the map moves. Then run `pnpm pin-raw` and
-  commit the lock, or CI's `pnpm fetch-raw` fails. Ask the user before each `pnpm pin-raw`: it
-  publishes the files as release assets of the public repository. A contributor without write
-  access runs the same `pnpm pin-raw`, which pins to their fork; the Mirror raw inputs workflow
-  copies those files into this repository's releases on merge (`pnpm mirror-raw`).
+  version before that: no build of it is left to compare. Today it reads version 12 as one of 13. A
+  change to the shape of a baked table's entry (a mouth's new kind, or a field added, renamed or
+  removed) is such a change, since a build before it would be read wrong; a change to which entries
+  the bake gives, in the same shape, is a rebuild (`pnpm maps`) alone (the user's answer to issue
+  #111's seventh question). The parked spots travel field by field in the global file's sections,
+  the farms and the lamps in the tiles', so a field added to one is such a change too: it fails to
+  compile until `PARKED_FIELDS`, `FARM_FLAGS` or `LAMP_WORDS` in
+  `src/sim/map/format/baked-tables.ts` gives it its place, and the build throws on a parked spot
+  with a key `PARKED_FIELDS` lacks, which the file would drop.
+- **Pinned positions**: a rebuilt map shifts pinned positions: test coordinates, bot waypoints and
+  screenshot spots. Find them again by geometry. A test reads what a new part changes (the tiles,
+  the box, the outline, the extracts, the kinds of terrain seam, the names a fitted map leaves out)
+  from `PARTS` and the region's geometry, or asserts the rule it guards, never a literal a part must
+  re-pin; a literal stays only where a part's change is to be looked at first (the tunnels' counts).
+- **Hand tables**: place hand-made tables (`STONE_CORES`, `LANDMARKS`, `VILLAGES`, stream widths,
+  district discs, piste widths) on orthophotos and OSM nodes, with a comment saying how. A width by
+  reach, a threshold on a way's mean ground (each `…_BELOW` and `…_ABOVE` in `water-sizes.ts`) or on
+  the km of watercourse draining into it (the Taverone's, where a mean ground parts no branch from
+  the other), takes the ways either side of its threshold, the nearest on each branch it cuts, into
+  a widths test of `src/sim/map/__tests__/water.map-test.ts`: nothing else shows a typo in it, or a
+  rebuild or a new extract that moves a way across it (the Bardinello's gorge pair sits 1.3 and 1.7
+  m from its 267 m).
+- **Raw inputs**: `data/raw` is pinned by `data/raw.lock.json`; `pnpm fetch-raw` restores it.
+  Fetch again (`pnpm fetch-osm <part>`, `pnpm fetch-rt <part>`, `pnpm fetch-lig <part>`) only to
+  change the inputs on purpose: OSM returns current edits, so the map moves. `pnpm pin-raw`
+  publishes the files as release assets of the public repository, so ask the user once per part, in
+  the opening round, whether to pin its inputs when they are final. Ask once at the start of any
+  other change of the inputs. That answer covers each `pnpm pin-raw` the part or change runs. The
+  README's [Rebuilding the map](../../README.md#rebuilding-the-map) gives the steps to change an
+  input, a contributor's pin to their fork among them.
+- **Figures**: docs state rules, limits and their reasons. A figure measured on one build (a size,
+  count, peak, time or hash) goes in the PR body; a limit's own check holds its number.
 
 ## Data sources and requests
 
@@ -66,71 +64,73 @@ never compares a change's map with the map before it, so these runs are yours.
   Where two of a source's own statements name different licences (the CTR 1:2000's archive says CC
   BY 4.0, the cartoteca's GetFeatureInfo CC BY 3.0 IT), record both and credit the one its archive
   ships: the dataset's own licence file is what it is released under.
-- **Overpass** is often overloaded: the pipeline uses the OSM API's `/map` tiles, and the
-  kumi.systems mirror serves one-off queries.
+- **Overpass** is often overloaded: the pipeline and the scoping tools (`footprint-check`,
+  `coverage`, through `osm-box.ts`) read the pinned extracts and the OSM API's `/map` boxes, one
+  request at a time, and the kumi.systems mirror serves only a one-off query by hand.
 
 ## New map part or biome
 
-Follow issue #3 (the extent, the order of parts and the runbook), plus the checklist and
-acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
+The rules a new part of a region, a test region or a biome meets, on top of [Every map
+change](#every-map-change) and [Map checks for a part](#map-checks-for-a-part). The [map-part
+skill](../../.claude/skills/map-part/SKILL.md) holds the steps, from the headroom to the PR.
+Issue #3 holds the extent and the order of the parts; the part's issue (#17–#26) or the biome's
+(#13–#16) holds its checklist and acceptance criteria.
 
-- The runbook's tools are in `src/tools` and `package.json` ([Adding a
-  part](../map.md#adding-a-part)): `footprint-check`, `rt-index`, `pick-sheets`, `pick-lidar`,
-  `coverage`, `ortho`, `playtest.ts` and `map-diff`. `region.ts` holds the regions (Lunigiana,
-  Cesena), their parts' rectangles and masks (`checkMask` throws on a bad one), and `play-area.ts`
-  the outline of their union, which the map is clipped to and walled along (issue #7). A part's
-  mask comes with the part's own issue (#17 on), and may grow an earlier part's where it plays a
-  comune whole across their seam (Sarzana's part, #20, plays Bolano whole, so Aulla's mask took
-  Bolano's 3.36 km² north of y 3900: the user's choice). A part with Liguria's ground in its tiles,
-  in play or beyond it (Fosdinovo's in Castelnuovo Magra, Sarzana and Luni, Aulla's west corner,
-  Sarzana's 94.97 of its 119.22 km²), runs `fetch-lig` (#12) before `fetch-rt`, whose fallback
-  chain reads Liguria's DTM crops where no LiDAR flew, and a part whose tiles reach the sea (the
-  coast's, #21, and Sarzana's, with 4.75 km² of the gulf's corner beyond its play area)
-  `fetch-osm` between them, as the chain's sea step reads the coastline in the part's own extract
-  (#13: without it Emilia-Romagna's DTM fills the sea with junk and nothing fails). When one is
-  missing, name the issue that adds it and ask the user before building it.
-- The pick tools only print by default: run `--write` to change a manifest on purpose, then
-  `pnpm fetch-rt <part>`, `pnpm map`, and `pnpm map-diff` against the map before; `pnpm pin-raw`
-  then pins the part's new inputs. A part's older surveys (`ctr2009`, `ctr10k`, `dbt2k`) go into
-  its manifest by hand from `rt-index`'s lists ([Adding a part](../map.md#adding-a-part)); list a
-  CTR 1:10 000 section only where no finer survey maps the part's buildings, since its mapped area
-  drops every OSM building in it.
-- A part's OSM extract (`pnpm fetch-osm <part>`) holds the ground of its tiles and the ground its
-  box adds to the earlier parts' tiles (`partGround`), as `fetch-rt` completes their terrain tiles:
-  the trees cover every listed tile in the box, and keep off OSM's roads, buildings, water and rail
-  only where some extract holds them. The earlier parts' extracts stay as pinned, since fetching
-  one again brings OSM's current edits into its play area; `fetch-osm.test.ts` checks that the
-  lock's extracts hold every listed tile's ground in the box.
-- A failed scale check (tile size, build memory, first frame, heap) is engine work first.
+- **Headroom**: a part starts with 10% headroom on each figure of the last map PR's headroom line:
+  a build peak under 2.7 GB, a start heap under 220 MB and a largest tile under 0.63 MB, against
+  their [scale limits](#scale-limits), and each phone number more than 10% under a budget main
+  holds ([Start-up budgets](../architecture.md#start-up-budgets)). Short of it, the part waits for
+  an engine issue's PR to land. A budget main already breaks has its own engine issue (#176).
+- **Footprint**: a critic, an agent other than the one that drew the part, reads `pnpm
+  footprint-check`'s report and agrees with the edges. An edge moves in 100 m steps, or the mask
+  bends round each drivable loop that leaves across a border and comes back within 150 m. A part
+  runs one round of bends only, the user's choice on #21 and #25: the loops those bends cross, and
+  longer ones, stay cut. The mask bends, too, round each landmark on or beyond a border, 20 m round
+  its node, and round what a place on a border holds beyond it, its buildings, the way to them and a
+  ski area's pistes and lifts, each + 12 m, so the place plays whole (the user's choices on #17,
+  #22, #23, #25 and #26). Each finding left on a permanent edge is in [Known data
+  limitations](../map.md#known-data-limitations). A mask may grow an earlier part's where it plays
+  a comune whole across their seam: Sarzana's part (#20) plays Bolano whole, so Aulla's mask took
+  Bolano's land north of y 3900, the user's choice.
+- **Villages**: `VILLAGES` (`src/sim/map/__tests__/map.map-test.ts`) lists each village and hamlet
+  the part's traffic reaches, at its OSM place node to 0.1 m. The checks of traffic, parking and
+  district names cover only the villages it lists.
+- **Relief**: a part that adds relief checks the far plane (`FAR` in `src/render/pipeline.ts`) and
+  the shadow casters (`CASTERS` in `src/render/shadow-box.ts`) against it, as no test checks them:
+  the deepest ground in view lies inside the far plane, and no clear colour shows past the play
+  area. The check is a script that casts the view's rays over the part's coarse nodes in play, as a
+  look in the browser reaches only the spots it is taken at;
+  [Rendering](../architecture.md#rendering) shows how for the Cisa's and Zeri's parts (#25, #26).
+- **PR**: a part's PR carries `Closes #<issue>`, `pnpm coverage`'s table, the known limits, the
+  headroom line, and the before and after shots at each seam the issue draws and at its spots.
+
+## Map checks for a part
+
+The map checks a new part's build must pass, and what a part may move (the [map-part
+skill](../../.claude/skills/map-part/SKILL.md) runs them).
+
 - A new part's failures of the map checks are fixed by a rule for every feature alike, as each check
   below says; the failures three rounds of such fixes leave are its known limits, the one exception
   to each check's "never" below (the user's choice, issue #20, after the third round on Sarzana's
   part). The check lists each by OSM id, with a comment giving the reason no rule clears it, and
   asserts that it still fails, so a fix fails the check until the item is dropped; every other
   failure still fails the check. Each is listed in the part's PR and in [Known data
-  limitations](../map.md#known-data-limitations). Sarzana's part lists 8 crossings
-  (`levels.map-test.ts`), 2 joints (`joints.map-test.ts`; a third reads on its level since issue
-  #24), 3 links past their class grade and the shortfall of the `track`-class bridge 99473194 over
-  the A12 (`src/sim/map/__tests__/map.map-test.ts`), the climb beside the A15's viaduct 156568131
-  and the walled ends of the bridges 262912001 and 1149354824 (`under-decks.map-test.ts`), the
-  flooded verge of the footbridge 93746068 (`src/sim/__tests__/water.map-test.ts`) and 8 bridge
-  passes (`src/render/__tests__/ground.map-test.ts`). Pontremoli's part (issue #24) lists 3: the
-  shortfall of Via Ai Cappuccini's bridge 285979342 over the rail 54568025
-  (`src/sim/map/__tests__/map.map-test.ts`), the bridge pass of the stub deck 1244970950
-  (`src/render/__tests__/ground.map-test.ts`) and the rail 417863522 over the ground past its
-  bridge's end (`src/sim/map/__tests__/rail.map-test.ts`).
+  limitations](../map.md#known-data-limitations), with the check that lists it: Sarzana's crossings
+  in `levels.map-test.ts`, for one. A rule for every feature alike reaches the maps the part leaves
+  alone too, Cesena's among them: the moves it makes there are meant, and the part's PR names the
+  rule that made them.
 - Every bridge's deck keeps the ground out of it: `deck-ground.map-test.ts` reads every road and
-  rail deck of Lunigiana, Cesena, the L and the coast, and fails where the terrain stands within the
+  rail deck of Lunigiana, Cesena and the L, and fails where the terrain stands within the
   0.9 m slab under a deck's top more than 4 m in from its outer ends (a joint with the next piece of
   the bridge is none), or more than 0.05 m over its profile nearer them, but at its abutments
   ([Ground under the
-  decks](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
+  decks](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   The build lowers the ground (`deck-ground.ts`) for every deck from the shipped lines alone, so a
   failure on a new part is the data's (a bridge's ends or profile, two decks at odds) or the pass's:
   fix that for every deck alike, never with an exception for one bridge or one part but a known
   limit (above).
 - Every bridge's parapets hold on its deck's level and only there: `parapets.map-test.ts` reads
-  every drivable bridge of Lunigiana, Cesena, the L and the coast, and fails where a car on the deck
+  every drivable bridge of Lunigiana, Cesena and the L, and fails where a car on the deck
   meets no wall and no road on the deck's level (within 2 m of its top) reaches the parapet, where a
   car on a drivable road reaching it meets a parapet (a junction on the deck closed, a road under it
   walled off by a parapet's wrong level), or where a wall with no level stands on the parapet over a
@@ -140,8 +140,8 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   failure on a new part is the data's (a bridge's or a road's profile, a junction's roads at odds by
   2 m or more, a barrier drawn along a deck's edge) or the build's: fix that for every bridge alike,
   never with an exception for one bridge or one part but a known limit (above).
-- Nobody comes up onto a bridge's deck from under it: `under-decks.map-test.ts` and its Cesena, L
-  and coast twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
+- Nobody comes up onto a bridge's deck from under it: `under-decks.map-test.ts` and its Cesena and L
+  twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
   there is room to stand (2.7 m under its top) toward the ground near its top, drive a Panda
   (`groundZ`, `moveCar`) the same way under every drivable one, from where there is room for the
   tallest vehicle, and walk every road meeting its ends onto it, on its centreline and its verges,
@@ -159,29 +159,27 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   known limit (above).
 - What stands on a bridge stays apart from what runs under it:
   `src/sim/map/__tests__/levels.map-test.ts` reads every crossing of two ways on two levels with no
-  node in common on Lunigiana, Cesena, the L and the coast (a road, path or rail bridge over a road,
+  node in common on Lunigiana, Cesena and the L (a road, path or rail bridge over a road,
   a path, steps or the rail; a road, a path or the rail over a tunnel; rail over rail left out), and
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
   margin) over the one below between points of the two within 3.99 m of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana and one on the
-  coast test region, each of which must still fall short, and at a crossing on a path's or steps'
+  at the crossings it lists by OSM id, Sarzana's known limits (above) on Lunigiana,
+  each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
   grade it crosses free between the vertices it shares with another way (micro-mapped crossings too
   short from their ends, left out by rule: [Known data
   limitations](../map.md#known-data-limitations)). The level rule (`onOneLevel`) is code, so a
   failure on a new part is the data's (a deck too low over what it crosses, a crossing a fit could
   clear) or the profiles' pass's: fix that for every crossing alike, never by listing a new part's
-  crossing but a known limit (above; the coast is a test region, not a shipped part: part 5, #21,
-  which brings it into the shipped map, takes its 1 as its own failure, [Checks and
-  tools](../map.md#checks-and-tools)).
+  crossing but a known limit (above; [Checks and tools](../map.md#checks-and-tools)).
 - A motorway keeps its grade, its carriageways and tracks their twins' level, every way its
   class's grade and every deck its clearance:
   `src/sim/map/__tests__/carriageways.map-test.ts` joins every motorway's pieces into carriageways
   on every built region and fails where one climbs or falls more than the motorway pass's 6% over
   any 100 m, plus the 0.1 m rounding; `rail.map-test.ts` fails where two tracks side by side within
   6 m stand more than 0.3 m apart in level; `approaches.map-test.ts` where a path or steps at
-  grade meets its path's deck off its level; and `src/sim/map/__tests__/map.map-test.ts` where a
+  grade meets its path's deck off its level; and `src/sim/map/__tests__/profiles.map-test.ts` where a
   road climbs more than 1.5 times its pass's grade over 8 m, plus the 0.1 m rounding (the rail
   4.25%), but on a stretch drawn straight between two junctions over ground the survey reads
   steeper, and where a deck stands short of its clearance: 2.4 m over water, a road bridge 5.4 m
@@ -199,7 +197,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   a known limit (above).
 - A driver reads its way on its level onto and off every bridge and tunnel:
   `src/sim/map/__tests__/joints.map-test.ts`, `joints-cesena.map-test.ts`, `joints-l.map-test.ts`
-  and `joints-coast.map-test.ts` stand a driver on its lane up to 40 m before every joint where a
+  stand a driver on its lane up to 40 m before every joint where a
   Panda drives from a road onto or off a bridge or a tunnel, or from one bridge way onto the next,
   with no junction and no turn of 30° or more, and fail where it reads a Panda standing in its lane
   past the joint off its level (`onPathLevel`, `joint-checks.ts`), but at the joints the Lunigiana
@@ -209,7 +207,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (a joint whose two profiles meet a step apart, a deck whose start stands off its approach): fix
   that for every joint alike, never by listing a new part's joint but a known limit (above).
 - Every road tunnel is drawn at its floor under the hill, and no road runs into a bank:
-  `src/render/__tests__/tunnels.map-test.ts` and its Cesena, L and coast twins check every road in a
+  `src/render/__tests__/tunnels.map-test.ts` and its Cesena and L twins, and `tunnels-coast.map-test.ts` on the coast's nine tiles, check every road in a
   tunnel drawn at its floor along its whole line (every 0.5 m, 2 cm or less off it: a sharp bend's
   mitre tilted a covered alley of Fosdinovo's 10.3 cm off its floor between 2 m samples), its
   bore's dark walls under the hill along both its sides (none in a building passage), its mouths
@@ -227,7 +225,7 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   counts (roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls and open
   mouths by reason)
   ([Road and rail
-  profiles](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
+  profiles](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   A new part changes the counts: look at its tunnels drawn (its new head walls and open mouths
   in the browser too), then pin the new counts. A failure of the checks themselves is the data's (a
   tunnel's profile over the hill, a mouth's road, a ramp the ground does not hold) or the build's
@@ -257,231 +255,165 @@ acceptance criteria in the part's issue (#17–#26) or the biome's (#13–#16).
   (above).
 - Adding a part, or growing the built terrain's box (`BOUNDS`) with it, moves no lattice tree and
   changes no tree's id (its look's seed): the lattice starts at the region's fixed `anchor`
-  (`region.ts`), never at the box, and a tree's id is its lattice cell's number. Never move an
-  anchor: every tree would move and look different. A bank tree keeps its 9 m step along its OSM
-  way, but stands off its piece's bed, so it moves where the outline newly cuts a way sized by its
-  piece (the Lucido, the Caldanella, Cesena's measured rivers: [Trees in
+  (`region.ts`), never at the box, and a tree's id is its cell's number. Never move an
+  anchor: every tree would move and look different. The 2 m pixels the scatter reads (the canopy,
+  the land cover, the buildings) and the 4 m cells that number a treetop's tree start at the anchor
+  too, and the pinned canopy is fetched a pixel at a time that no later part's fetch changes, so a
+  part moves no other's trees ([Trees in
   map.md](../map.md#12-trees-spawns-districts-treests-spawnsts-districtsts)). Trees cover the
   region's tiles, beyond the play area too, 1 m inside the box; `pnpm map-diff` names a tree that
-  keeps its spot but not its id (`ids:` under trees). Each tile stores its trees in whole metres
-  from a point 100 m south-west of its corner. A survey's building keeps its id too: the id is its
-  source, its section's name and its record's own number (`survey-ids.ts`), never an index over the
-  map or a cut of the box, so `ids:` under buildings stays empty.
+  keeps its spot but not its id (`ids:` under trees). Each tile stores each tree's place and crown as
+  their offsets from its guess, the place its id gives and a lattice tree's closed-wood crown
+  (`tree-guess.ts`). A survey's building keeps its id
+  too: the id is its source, its section's name and its record's own number (`survey-ids.ts`),
+  never an index over the map or a cut of the box, so `ids:` under buildings stays empty.
 - Growing the box alone, with no new part beside the earlier ones, moves no bit of their terrain,
-  nor of their land cover more than 50 m in from their old edge, nor of a baked table farther in
-  than a count over the buildings across that edge reaches: the box no longer clips them, so it
-  keeps each whole or drops it (they reach up to 19.2 m in on the 3x), and the walkers' residents
-  count the homes within 60 m of a walk edge's midpoint (`EDGE_REACH`), a farm's rural flag those
-  within 140 m (`RURAL_REACH`). The DTM's projection lattice, every terrain and cover lookup, the
-  terrain's colour patches, the owls' squares and the ambience blocks count from the anchor too, and
-  so do the game's lookups whose order it draws on (`ANCHOR`: the traffic and walk edges round a
-  point, the parked spots and the farms near one). The buildings' and the walls' lattices do not
-  yet: they count from the lowest corner of their items (`MAP.vectors.lattice.buildings`,
-  `MAP.walls.lattice`), so a part reaching farther south or west reorders the houses a cat picks
-  from and the walls a body meets, and a seeded game round the earlier parts plays out anew
-  ([Where state lives](../architecture.md#where-state-lives)).
-  `x3-region.map-test.ts` checks the terrain, the land cover, and the lamps, water beds and parked
-  spots' rests on the 3x test region against lucido alone (`lunigiana-lucido`, as the shipped map
-  is no longer lucido). What the grown box alone does change (the place, the catchments, the
-  tiles' `zmin` and `zmax`, the walls near the old edge, the buildings, areas and farms across it,
-  and the residents of the walk edges near it: on the 3x, 13 of lucido's, their midpoints up to
-  54.5 m in, 7 of them crossing `PEOPLED`) is in [What growing a region
-  changes](../map.md#what-growing-a-region-changes).
+  nor of their land cover more than 50 m in from their old edge, nor of a baked table or a value
+  worked out when read farther in than a count over the buildings across that edge reaches: the box
+  no longer clips them, so it keeps each whole or drops it, and the walkers' residents count the
+  homes within 60 m of a walk edge's midpoint (`EDGE_REACH`), a farm's rural flag those within 140 m
+  (`RURAL_REACH`). The DTM's projection lattice, every terrain and cover lookup, the terrain's
+  colour patches, the owls' squares and the ambience blocks count from the anchor too, and so do the
+  game's lookups whose order it draws on (`ANCHOR`: the traffic and walk edges round a point, the
+  parked spots and the farms near one), and a bell's seed comes from its tower's id:
+  `far-part.long-test.ts` grows Lunigiana by a synthetic part beyond its south-west corner and finds
+  them all as they were round Monzone. The buildings' and the walls' lattices do not yet: they count
+  from the lowest corner of their items (`MAP.vectors.lattice.buildings`, `MAP.walls.lattice`), so a
+  part reaching farther south or west reorders the houses a cat picks from and the walls a body
+  meets, and a seeded game round the earlier parts plays out anew ([Where state
+  lives](../architecture.md#where-state-lives)). `x3-region.map-test.ts` checks the terrain, the
+  land cover, and the lamps, water beds and parked spots' levels on the 3x test region against
+  lucido alone (`lunigiana-lucido`, as the shipped map is no longer lucido). The grown box alone
+  does change the place, the catchments, the tiles' `zmin` and `zmax`, the walls near the old edge,
+  the buildings, areas and farms across it, and the residents of the walk edges near it ([Adding a
+  part](../map-parts.md#adding-a-part)).
 - A part's own data moves more, near it, since roads, rail and rivers are carved and fitted whole:
   the place and the catchments; terrain nodes within a few hundred metres of the seams, and along a
   line the seams no longer cut only where its refitted z moves (the line made whole is profiled
-  again, and the ground its core holds follows its new z), with the lamps and parked spots' rests
+  again, and the ground its core holds follows its new z), with the lamps and parked spots' levels
   there; land-cover cells, parked spots, their flags and the lanes by the seams; the district discs
   of the villages by the seams, as each building goes to the nearest place node in play within 600 m
-  (`REACH` in `districts.ts`), a town's within 1200 m (`TOWN_REACH`: Aulla's disc renamed 643
-  buildings and 126 parked spots from its neighbours' rims); walls and buildings along the old edge;
-  all that stands on the ground an earlier part's mask gains (Aulla's took Bolano's 3.36 km² north
-  of y 3900 with Sarzana's part); the tiles' `zmin` and `zmax`; the railway, and the ground beyond
-  the play area under a terminal's run-out where the grown box gives it real ground
-  (`rail-runouts.ts`, which writes no node in play: Fosdinovo's box gave Rometta's terminal, on
-  Fivizzano's west edge, ground past it, and its run-out moved 1,055 nodes there, up to 8.5 m); and
-  trees in the strip along the old box edges. [What
-  growing a region changes](../map.md#what-growing-a-region-changes) counts each for each part
-  (Fivizzano moved 9,422 of lucido's 4,879,451 terrain nodes, up to 12.3 m, all north of y 0, on
-  #17's build, which cored each road chain at its widest piece; Fosdinovo 869 of them, up to 13.3 m,
-  all in x −2900…−2368: 471 within 300 m of its west edge and 398, up to 2.5 m, along Via San Rocco
-  and via Botteghino by Viano, whose junctions refit with the roads it makes whole (Via San Rocco's
-  498.1 → 500.4 m); and 67 of Fivizzano's, all within 32 m of its south edge; Aulla's part, built
-  with its code's fixes in one pair, 12,670 of the 19.3 million nodes of the play area before it, up
-  to 10.6 m and 0.61 m RMS, most of them by those fixes, each measured where its rule is described;
-  Sarzana's, built with its code's fixes in one pair as well (2026-11-21), 9,897 of the 28.3
-  million nodes of the play area before it that lie off its rectangle, up to 9.1 m and 0.84 m RMS
-  (3,228 on −6_−3, −6_−2 and −6_−1, along its seam with Fosdinovo, and 1,269 on Aulla's −7_2),
-  with 13 land-cover cells, and 579 of the 3,871 on the seams, up to 5.6 m, with 8; and beyond
-  that play area, in Aulla's rectangle at x −22100…−15728, 13,891 more, up to 10.5 m, with 566
-  cells; Bagnone's part, 1,670 of the 45,298,176 shared nodes, up to 11.1 m and 0.959 m RMS, with
-  5 land-cover cells; and Comano's, 3,437 of the 42,531,546 nodes of the play area before it, up to
-  37.8 m and 8.99 m RMS, 2,555 of them in Bagnone's part, 720 in Fivizzano's and 162 in Aulla's,
-  2,066 within 100 m of a seam and the rest on the chains its seams made whole, with 3 land-cover
-  cells; and Pontremoli's, 11,180 of the 47,582,060 nodes of the play area before it, up to 11.2 m
-  and 0.790 m RMS, 7,998 in Bagnone's part (x −13500…−12316), 1,565 in Aulla's and 1,617 in
-  Sarzana's, 2,642 within 100 m of a new seam, with 503 land-cover cells, 494 of them in Bagnone's
-  part). Keep that list true when a part shows more, and treat any other move as a bug, since a
-  part's data reaches the earlier parts only across the seams and through the z of the lines it
-  makes whole, and through the order the profiles fit their chains in: `grown()` in `profiles.ts`
-  fits the longest chain touching a node an earlier one set, so a line made whole (Pontremoli's A15,
-  SS62, SP di Tresana and Pontremolese) fits earlier and moves the junction z of chains it never
-  touches, Sarzana's at Santo Stefano di Magra and Vezzano 9–15 km south (1,531 of Sarzana's and
-  1,728 of Aulla's nodes moved by the part's presence, up to 2.7 m but 13 single nodes at a core's
-  edge at 7.4 m; the rest by rules every map shares: `easeBends` 86 nodes by 0.2 m, the walker's
-  reach of `deckUnder` 13; traced on 2026-12-09 by comparing the two builds' fit order). A line's
-  core width never moves the ground: each piece is cored at its own width
+  (`REACH` in `districts.ts`), a town's within 1200 m (`TOWN_REACH`); walls and buildings along the
+  old edge; all that stands on the ground an earlier part's mask gains; the tiles' `zmin` and
+  `zmax`; the railway, and the ground beyond the play area under a terminal's run-out where the
+  grown box gives it real ground (`rail-runouts.ts`, which writes no node in play); and trees in
+  the strip along the old box edges. Keep that list true when a part shows more, and treat any
+  other move as a bug, since a part's data reaches the earlier parts only across the seams and
+  through the z of the lines it makes whole, and through the order the profiles fit their chains in:
+  `grownChains` in `chain-order.ts` fits the longest chain touching a node an earlier one set, so a
+  line made whole fits earlier and moves the junction z of chains it never touches (Pontremoli's
+  A15, SS62 and Pontremolese moved Sarzana's junctions at Santo Stefano di Magra and Vezzano
+  9–15 km south). A line's core width never moves the ground: each piece is cored at its own width
   (`Spec.w` in `profiles.ts`), not its chain's widest, so a part that joins a wider piece onto a
-  chain leaves the ground along the rest of it as it was. Cored at the widest, Fosdinovo's 8.4 m
-  519669896 widened the Strada comunale per Campo Cecina's core from 5.55 to 6.5 m a side as far
-  east as x −592, and moved 4,878 of lucido's nodes 4–16 m off a road whose line and z held.
+  chain leaves the ground along the rest of it as it was.
 - Every river leaves the play area down its own course, wherever the outline cuts it: the catchments
   (`catchment.ts`) burn the water beyond the play area too, owning no node, and keep the water that
   comes in from beyond the grid at its ground, so that an entry is no outlet for the water it joins
   ([section 6](../map.md#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)). An edge
   with ground past it, short of the box's edge or a notch, is no outlet: with the play area's water
   alone burned, the fill made a lake of a river cut there, and D8 drained it out along another
-  water's trench. Fosdinovo's north edge cut the Bardine, whose basin drained out up the Canale del
-  Torchio to the box's west edge, so that the Bardine read 117.3 km², twice its 58.1; Fivizzano's
-  west edge cut the Aulella, and a 2 m side stream by Soliera read 108.5. A new part's edges cut new
-  rivers: read the area each one leaves with against its basin, and the most any unnamed stream
-  reads (788514626's 11.41 km² today, 11.33 before Bagnone's part; Sarzana's own largest, 135653663,
-  reads 9.43 at the box's south edge, and Bagnone's, 1485034916, 3.77). A part lists in `OFF_MAP`
-  (`build-terrain.ts`) every stream OSM maps that brings more than 1 km² in over the grid's edge,
-  the box's or a notch's (tiles no part lists), and reaches the play area: at OSM's crossing, with
-  what a D8 on the ground beyond brings down it, the streams that join it before the play area and
-  the grid's own ground that leaves across an edge and comes back included, as the catchments add
-  none of that back (over the west edge Sarzana's part gave the box, x −23100: the Vara's 552.4 km²,
-  the Durasca's 11.0, the Fosso di Cambertano's 2.3 and the Gorda's 1.1; over the notch north of y
-  14000 beyond Bagnone's tiles: the Magra's 418.2, its tributary the Torrente Bagnone's 58.7 among
-  them, which leave the play area at x −13500 and the grid at x −14000 and come back with it, the
-  Taverone's 55.2 and the Rosaro's 9.5; over the notch at x 6000 by Pieve San Lorenzo the Fosso
-  Carpineto's 1.7; the rivulets under 1 km² each are left out). `catchment.ts` adds an entry only
-  where its point lies on the grid's edge, so a part that grows the grid past one measures it again at
-  the new edge, on a D8 over the ground beyond it (the build's own steps on a 10 m DEM of the Regione
-  Toscana's Massa-Carrara DTM and Liguria's DTM ed. 2023, with the extracts' water burned in; the
-  part's issue and `OFF_MAP`'s comment say which numbers it matched): Bagnone's grew it past y 13000,
-  where the Magra's, the Taverone's and the Rosaro's heads came in, those came in nowhere, and the
-  Magra left the play area with 1,148 km² of its 1,633 (issue #22); Comano's part (issue #23) grew it
-  past the Taverone's and the Rosaro's points, so their two entries went (the part's new edges, y
-  24000 and x 10000, bring in no stream over 1 km²: the 10 streams OSM maps across them flow out, and
-  a D8 brings at most 0.40 km² across them); Pontremoli's (issue #24) grew it west to x −24700 and
-  filled the notch west of x −13500, so the Vara's, the Durasca's, the Magra's and the Bagnone's
-  entries lay inside it (the Vara read 44.7 km² in play, the Magra 4.3), and the heads came in again
-  at the new edges: over the west edge the Vara's 552.6, the Gordana's 37.6, the Teglia's 13.3, the
-  Orsara's 9.5, the Betigna's 7.5 and the Durasca's 7.2, over the north edge the Magra's 54.1, the
-  Verde's 47.5, the Magriola's 22.8 and the Pilaca's two arms' 3.0 and 2.0 (the Cappelletto's 1.30 and
-  a stream OSM leaves unnamed, 5.2, have no piece in play). `src/sim/map/__tests__/water.map-test.ts`
-  checks the Aulella's 202.5 at Fivizzano's west edge, 199.9 at the Soliera gauge's sample (the D8's
-  200.7, ARPAL's 208) and 318.5 at its mouth, the Bardine's 65.3, the Rosaro's 14.5 at y 13000 and 83
-  at its mouth, the Magra's 54.1 (at y 26000) and the Taverone's 67.9 where it crosses x −4500, the
-  Taverone's 86.7 by its mouth (87.2 by the Autorità di bacino del Magra), the Torrente Bagnone's 59.9
-  where it meets the Magra (59 by the Autorità), the Magra's 930.5 at y 3900, the Vara's 556.6 in and
-  605.6 at the Magra, the Magra's 1,633.0 leaving at y −8500, and the streams by them, and that every
-  stream `OFF_MAP` lists is in play and reads its area (the Torrente Dorgia's 1.8 km² were listed, but no piece of the
-  Dorgia is in play: it runs down La Spezia's side to the gulf, so the build added its area nowhere
-  and nothing failed), and `catchment.test.ts` the rules; a failure is the catchments' code, so fix
-  it for every river
-  alike, never with an exception for one river or one part.
+  water's trench (Fosdinovo's north edge cut the Bardine, whose basin drained out up the Canale del
+  Torchio, so that the Bardine read twice its basin). A new part's edges cut new rivers: read the
+  area each one leaves with against its basin, and the most any unnamed stream reads. A part lists
+  in `OFF_MAP` (`off-map.ts`) every stream OSM maps that brings more than 1 km² in over the grid's
+  edge, the box's or a notch's (tiles no part lists), and reaches the play area: at OSM's crossing,
+  with what a D8 on the ground beyond brings down it, the streams that join it before the play area
+  and the grid's own ground that leaves across an edge and comes back included, as the catchments
+  add none of that back; the rivulets under 1 km² each are left out. `catchment.ts` adds an entry
+  only where its point lies on the grid's edge, so a part that grows the grid past one measures it
+  again at the new edge, on a D8 over the ground beyond it (the build's own steps on a 10 m DEM of
+  the Regione Toscana's Massa-Carrara DTM and Liguria's DTM ed. 2023, with no water burned in, as
+  OSM's lines lie tens of metres off the 10 m valleys; the part's issue and `OFF_MAP`'s comment say
+  which numbers it matched), and an entry that now lies inside the grid goes: a stale entry changes
+  no byte of the map, so `off-map.test.ts` fails each entry that lies on no edge of the grid. A
+  check that read the most any piece of an entry's name brought passed a lost entry: an entry no
+  piece starts at is read at the piece whose first sample is nearest it, and the check wants at
+  least what the entry brings. `src/sim/map/__tests__/water.map-test.ts` checks the main rivers' areas at the edges they
+  cross and at their mouths against their basins (the Autorità di bacino del Magra's, ARPAL's
+  gauge), and that every stream `OFF_MAP` lists is in play and reads its area (the Torrente
+  Dorgia's entry, whose stream runs down La Spezia's side to the gulf with no piece in play, added
+  its area nowhere and nothing failed), and `catchment.test.ts` the rules; a failure is the
+  catchments' code, so fix it for every river alike, never with an exception for one river or one
+  part.
 - No building stands twice: `src/tools/__tests__/overlap.map-test.ts` reads every building of
   Lunigiana and fails where two of different sources (by the id's slot, `survey-ids.ts`), or an
   old-schema ruin ring and an `AE_a` unit of its own sheet, share half the smaller one's area or
-  more (331 such pairs stood side by side with Fosdinovo's part, #18, and 442 with Aulla's, #19; 553
-  stand with Sarzana's, #20, 588 with Bagnone's, #22, of 83,647 buildings, 600 with Comano's,
-  #23, of 86,458, and 748 with Pontremoli's, #24, of 102,667). The build drops a
-  later source's copy by that share (`apartFrom` in `overlap.ts`): a centroid test had kept the
-  later copy of any building lying outside its own source's mapped area, and 70 pairs failed before
-  it, among them two 2019 CTR houses at the Liguria border with the NC5's copies. A failure on a new
+  more. The build drops a later source's copy by that share (`apartFrom` in `overlap.ts`): a
+  centroid test had kept the later copy of any building lying outside its own source's mapped area,
+  two 2019 CTR houses at the Liguria border with the NC5's copies among them. A failure on a new
   part or source is the merge's: fix it for every source alike, never by dropping one building by
   hand.
-- A tile is at most 0.7 MB gzipped (issue #3's scale checks; today's largest is 0.58 MB, Lunigiana's
-  −7_−3 by Sarzana, 584,448 B (2026-12-09; 562,801 B before Pontremoli's part, 562,885 B before
-  Comano's, 561,642 B before Bagnone's), where before Sarzana's
-  part it was −8_2 by Aulla, 499,103 B; the build prints it, and `src/__tests__/maps.map-test.ts`
-  fails past it). A tile's vector coordinates go in its first packed section (`TILE_LAYOUT` in
-  `src/sim/map/format/tile-file.ts`), never on its line: with them on it (format version 6) the
-  largest was −7_2's 648,583 B, with Aulla's part.
+
+## Scale limits
+
+The limits every map stays under, each with the check that holds its number. A failed scale check
+(tile size, build memory, first frame, heap) is engine work first. The engine work goes in its own
+PR, which lands before the part's, as for headroom under 10% ([New map part or
+biome](#new-map-part-or-biome)).
+
+- A tile is at most 0.7 MB gzipped (issue #3's engine scale check until 2026-12-11; the build
+  prints the largest, and
+  `src/__tests__/maps.map-test.ts` fails past it). A tile's vector coordinates go in its first
+  packed section (`TILE_LAYOUT` in `src/sim/map/format/tile-file.ts`), never on its line: as text
+  they took Sarzana's densest tile past the limit.
 - The global file's JSON line is at most 8 MB, 8,000,000 B (issue #5's map.json scale check, which
-  #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the
-  line with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed
-  section after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
-  Lunigiana's line is 2,427,812 B with Pontremoli's part (2026-12-09; 2,082,088 B with Comano's,
-  2,001,735 B with Bagnone's, 2026-12-08, 1,850,520 B with Sarzana's, 2026-11-21, and 892,288 B with
-  Aulla's) and Cesena's 340,524 B; with the parked spots, the farms, their centres and the lamps
-  still on it (format version 6) Lunigiana's was 4,560,301 B with Aulla's part, and with Fosdinovo's
-  part and the graph, the lanes and the residents too (format version 5) 8,319,700 B.
-- The build peaks under 3 GB resident (issue #3's scale check, CI's runners; `/usr/bin/time -l pnpm
-  map`, its maximum resident set size, and its peak memory footprint beside it, which memory
+  #18 asks; `src/__tests__/maps.map-test.ts` fails past it on either map): the game parses the line
+  with `JSON.parse` at load, its slowest step, so a bulk array or table goes in a packed section
+  after it (`GLOBAL_LAYOUT` in `src/sim/map/format/global-file.ts`), never on the line.
+- The build peaks under 3 GB resident (issue #3's engine scale check until 2026-12-11, for CI's
+  runners; `/usr/bin/time -l pnpm map`, its maximum resident set size, and its peak memory footprint beside it, which memory
   compression under other work does not lower, when node runs the build itself: under `pnpm map` the
-  footprint is pnpm's own): Lunigiana's peaked at 2.81 and 2.73 GB resident (2.57 and 2.58 GB of
-  footprint) with Pontremoli's part (2026-12-09, two builds of the final e416603b754494af in 639.8
-  and 693.9 s; 2.74 and 2.76 GB for 72f898643b9ef21f, before the review's fixes, in 703.9 and 787.8
-  s, `/usr/bin/time -l node --heap-growing-percent=20 src/tools/build-map.ts`, the prints peaking at
-  2,441 MB at the end of the rail stage and at 2,563 MB at the end of the spawns), from 3.00 and
-  3.19 GB on the part's first build (258 tiles listed, before the memory work below and before
-  Comano's part was merged in), at 2.91 GB resident with Comano's part (2026-12-09, `/usr/bin/time
-  -l pnpm maps`, the four builds in 540.7 s, the prints peaking at 2,800 MB at the end of the
-  railway), at 2.64 and 2.61 GB with Bagnone's part, at the end of the spawns (2026-12-08, two
-  builds of 4e96b6967cfb1b01, the `water` stage printing 2,416 and 2,361 MB), from 3.14 and 3.29 GB
-  at the end of the water stage on the part's first build, whose box grew by three fifths for a
-  sixth more data ([Pipeline](../map.md#pipeline)); with Sarzana's part it peaked at 2.32–2.36 GB
-  (2026-11-21, three builds at eacc0a79), from 4.20–4.27 GB before the memory work. A pass over the
-  grid's nodes works on the listed tiles' and leaves the box's others alone (the catchments' flood
-  holds no node outside the listed tiles but those beside one: pushing every one took 0.7 GB with
-  Bagnone's box), and the DTM holds each row's span of the tiles' cells, not the box's. What grows
+  footprint is pnpm's own). `pnpm map` and `pnpm maps` run node with `MallocLargeCache=0`,
+  `--max-semi-space-size=16` and `--heap-growing-percent=20`, each for its reason in [The build's
+  memory](../map.md#the-builds-memory): macOS's allocator keeps the last 64 or so freed blocks of a
+  megabyte or more resident (up to 0.7 GB), so no cut lowers the peak while it does; the prefix is
+  the one `pnpm test` already uses (`NODE_COMPILE_CACHE=…`) and is ignored off macOS. Judge a cut
+  with the cache off: with it on a build moves 0.1–0.3 GB from run to run with the allocator's
+  luck. The rules the cuts followed: `collect()` (`src/tools/collect.ts`, `gc` exposed at run time,
+  so `node src/tools/build-map.ts` needs no flag, in V8's last-resort flavour, which also returns the
+  pages it frees to the system) runs at each stage's end (`lap` in `build-map.ts`) and at each seam
+  where a phase's values have gone out of scope (after the sources, the profiles, the terrain and
+  the world, after the catchments' flood, after the verges, and after each OSM file), since V8
+  collects them only as the heap grows; a seam helps only where the values are unreachable, so a
+  phase's function returns them before it is called, and a running function holds everything it
+  declares until it returns (`solid`). A pass over the grid's nodes works on the listed tiles' and
+  leaves the box's others alone (the catchments' flood holds no node outside the listed tiles but
+  those beside one), and the DTM holds each row's span of the tiles' cells, not the box's. What grows
   with the box is held in typed arrays at the fewest bytes that keep its values bit for bit (the
   finished grid in decimetres, the trees in 32-bit integers, a node's or a cell's flags a bit each
-  in one byte), by the phase that reads it and no longer: macOS's allocator keeps large freed arrays
-  resident for reuse (0.4–0.6 GB of them through the build, the walls' four of 73 MB among them
-  before they shared a byte a cell). The allocator keeps the last 64 or so blocks it freed of 1 MB
-  or more, up to 0.7 GB (`MallocLargeCache=0` shows the live peak), so an array of 1 MB or more that
-  a phase lets go is made with `unmapped` (`unmapped.ts`: over a WebAssembly memory, which V8 unmaps
-  when it collects the array, and never one whose `buffer` is read whole): the DTM and its source
-  codes, the uncarved grid, the catchments' arrays, the walls' blocked cells, the platforms' masks
-  and depths, the indexes' buckets and their grown copies. A pass over the tiles' windows reuses one
-  buffer for them (`windowBuffer`), and `lap` in `build-map.ts` collects the heap at each stage's
-  end, so the memory of what a stage let go is back before the next one's arrays. A running function
-  holds everything it declares until it returns: the ground over the finished terrain is declared in
-  a function of its own (`solid`, which builds the walls, the trees and the graph), and the
-  catchments' routing in one, so each node's owner is made after it. The trees stay in a part for
-  each tile (merged they were held twice over), and the DTM is the first thing read, so its source
-  codes go before the heap fills. What a phase hands on to one that reads it later is held deflated
-  (the cut's tiles, through the bake and the write); a stage's indexes hold what its queries reach
-  (`nearBoxes`), and a deck's fields the nodes within reach of its segments (`bandOf`); a bake whose
-  items read the tiles round them takes them tile by tile (`byTile`), as the build keeps 16 tiles
-  decoded; and no `TypedArray.from` maps a grid, which lists every node first. `pnpm map` gives node
-  `--heap-growing-percent=20` on its command line, which takes 0.2 GB off the peak (2.57 GB without
-  it at eacc0a79; 3.04 GB at e5f7a67e, over the check).
-- The JS heap after GC at the start is at most 245 MB (issue #5's scale check; `pnpm playtest heap`
-  on a production build, three runs): Lunigiana's is 206–207 MB at `?seed=1` with Pontremoli's
-  part (2026-12-09; 232–233 MB standing at Pontremoli, after a teleport that alone holds about 3
-  MB, and 210–211 MB at Villafranca), from 242 MB with Comano's part (2026-12-09; 246 MB standing
-  in Comano, 236 MB at Passo del Lagastrello and 221 MB on Monte Alto), 230 MB with Bagnone's part
-  (2026-12-08; 232–233 MB standing at Bagnone and 214 MB at Monte Sillara), 209 MB with
-  Sarzana's and 160–161 MB with Aulla's (both 2026-11-21). Measure standing in the part's towns
-  too, as a tile's lookups grow with what it holds. What the game builds at load from the
-  whole map grows with every part: the road graph, the lookups over it and the static grids over the
-  whole map's box. So a new table per node or per edge goes in a typed array, and a set of edges is
-  a byte per edge (`isTrafficEdge`), never a `Set`; a table over every edge holds what every edge
-  has (a traffic edge's lanes stand in `MAP.lanes`, found through one edge table); a lookup works
-  out from `graph.nodes` what it can, with nothing built per edge, rather than store it; a grid over
-  the whole box keeps its empty cells as bits (`staticGrid`); what a lookup builds from a tile holds
-  only what a point or box that reads the tile can ask for (`placeRegion`, `tileRegion`), as a tile
-  holds whole every river whose polygon comes near it; and a build lets go of its scratch before a
-  closure keeps it. `graph.nodes` and `graph.edges` are still an object per node and per edge, and
-  `graph.adjacency` an array per node (41 MB with Pontremoli's part), the next cuts to make. The
-  cuts that took the start from 216 to 160–161 MB, with Aulla's part, and from 274 to 206 MB, with
-  Pontremoli's, are in [architecture.md](../architecture.md#start-up).
-- A change to the code that bakes the global file's tables (lanes, parking, water beds, farms,
-  lamps, and in `derived` the bells, the walkers' residents, the farms' centres and the road
-  tunnels' mouths) needs both `pnpm map` and `pnpm map --region cesena`: `bake.map-test.ts` and
-  `cesena-bake.map-test.ts` (`pnpm test:map`) fail until each is baked again, and `bake.test.ts`
-  and `cesena-bake.test.ts` (`pnpm test`) already for the parked spots, water beds and farms within
-  1 km of Monzone station and of Cesena's start. Some of that code is render code: the mouths'
-  portals and head walls take their shape from `src/render/mouths/shapes.ts`, their room from
-  `src/render/mouths/clear.ts`, the tunnels' lines and the houses over them from
-  `src/render/mouths/tunnel-lines.ts` and the bore's size from `src/render/bores.ts`
-  (`src/render/mouths/__tests__/mouths.test.ts` bakes four tunnels' mouths again in
-  `pnpm test`). A change to the full map's look
-  (`src/render/map-style.ts`, the palette, `src/tools/overview.ts`) likewise needs the maps built
-  again: `overview.map-test.ts` fails on a stale overview.
+  in one byte, a mask a stage only tests as bits (`landBits`), the walls in exact `Float64Array`s,
+  what few nodes of a grid a stage marks in a table), by the phase that reads it and no longer. What
+  a phase hands on to one that reads it later is held deflated (the cut's tiles, through the bake
+  and the write; the finished grid while the catchments run, `packed-grid.ts`) or in a file (the
+  uncarved grid, `double-file.ts`), and a pass lets go of its input once it has read it
+  (`takeTile`); a stage's indexes hold what its queries reach (`nearBoxes`), and a deck's fields
+  the nodes within reach of its segments (`bandOf`); a bake whose items read the tiles round them takes them tile by tile (`byTile`), as
+  the build keeps 16 tiles decoded; a closure's scope keeps every variable any closure of it reads,
+  so an index keeps no fill cursors once built (`staticSegs`); and no `TypedArray.from` maps a grid,
+  which lists every node first. The next cut is the sources' end ([The build's
+  memory](../map.md#the-builds-memory)).
+- The JS heap after GC at the start is at most 150 MB (issue #180's, issue #5's 245 MB before it;
+  `pnpm perf --desktop` on a production build, three runs). Measure standing in the part's towns
+  too, as a tile's lookups grow with what it holds. What the game builds at load from the whole map
+  grows with every part: the road graph, the lookups over it and the static grids over the whole
+  map's box. So a new table per node or per edge goes in a typed array, and a set of edges is a byte
+  per edge (`isTrafficEdge`), never a `Set`; a table over every edge holds what every edge has (a
+  traffic edge's lanes stand in `MAP.lanes`, found through one edge table, `trafficSlot`); a lookup
+  works out from `graph.nodeX`, `nodeY` and `edgeA`, `edgeB` what it can, with nothing built per
+  edge, rather than store it; a subset of the edges is a view of the one grid of every edge
+  (`everyEdge.view`, `where`), never a grid of its own (a grid is a 4–5 MB cell index over the whole
+  map's box however few edges it holds); a grid over the whole box keeps its empty cells as bits
+  (`staticGrid`); what a lookup builds from a tile holds only what a point or box that reads the
+  tile can ask for (`placeRegion`, `tileRegion`), as a tile holds whole every river whose polygon
+  comes near it; a build lets go of its scratch before a closure keeps it; and an array a decoder
+  grows by pushes is `slice()`d to its length, as it keeps up to half its length again spare.
+  `graph` is typed arrays, no object per node or per edge and no array of edges per node. The heap
+  this check reads counts typed arrays, so one saves the objects' and the arrays' overhead and no
+  more: a plain array of small integers is four bytes an entry as it is. What is left per node and
+  per edge is the decoded `MAP.graph` (`xy` 8 B a coordinate, `edges` 4 B an entry, `traffic` and
+  `walk`), each lane class's baked `MAP.lanes` (a byte an index, two past 256 offsets), the farm
+  edges' memo (`isFarmEdge`, a byte an edge) and the table of each edge's place among the traffic edges (`trafficSlot`, 4 B an edge). The cuts that took the
+  start under the limit are in [architecture.md](../architecture.md#start-up).
+- A part breaks no start-up budget main holds on the phone profile (`pnpm perf` on a production
+  build, three runs, [Start-up budgets](../architecture.md#start-up-budgets)): every map part grows
+  the global file each start downloads and decodes whole. The PR gives each number against main's.

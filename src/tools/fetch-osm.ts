@@ -2,7 +2,8 @@
 // merges with its region's other parts' (`osmFiles`, `readOsms` in osm.ts). Run: node
 // src/tools/fetch-osm.ts <part>  (pnpm fetch-osm <part>) for a Lunigiana part (`region.ts`), or
 // `--region cesena` for Cesena's one part. A test region's part is refused, as the region is built
-// from Lunigiana's parts' extracts, but for one with OSM of its own (`ownOsm`, `magra-coast`).
+// from Lunigiana's parts' extracts, but for one with OSM of its own (`ownOsm`, none today), which
+// gets its whole extract.
 // The extract covers the ground of the region's listed tiles in its box that the parts before it
 // leave to it (`partGround`): the trees cover that ground, beyond the play area too, and keep off
 // OSM's roads, buildings, water and rail there. The OSM API 0.6 `/map` call answers HTTP 400 for a
@@ -183,7 +184,7 @@ const clip = (a: Rect, b: Rect): Rect | undefined => {
 }
 
 /** The ground of `a` outside `b`: up to four rectangles, west and east strips the whole height. */
-const rectMinus = (a: Rect, b: Rect): Array<Rect> => {
+export const rectMinus = (a: Rect, b: Rect): Array<Rect> => {
   const c = clip(a, b)
   if (c === undefined) return [a]
   const pieces: Array<Rect> = [
@@ -276,6 +277,16 @@ export const partBoxes = (part: Part, parts: ReadonlyArray<Part>): Array<Bbox> =
 /** `bbox` as `/map`'s `bbox=` parameter, on 6 decimals (about 0.1 m). */
 const bboxParam = (bbox: Bbox): string => bbox.map((v) => v.toFixed(6)).join(",")
 
+/** The OSM API's `/map` answer over `bbox`, whatever its status (`fetchSplit` splits on a 400). */
+export const askMap = async (bbox: Bbox): Promise<Answer> => {
+  const res = await request(`${API}/map?bbox=${bboxParam(bbox)}`)
+  return { status: res.status, text: await res.text() }
+}
+
+/** Relation `id` whole, from the OSM API: it, its member nodes and ways, and their nodes. */
+export const askRelation = (id: number | string): Promise<string> =>
+  getText(`${API}/relation/${id}/full`)
+
 /**
  * The source the lock records for an extract over `boxes`: every `/map` box, then the area
  * multipolygons and local train routes fetched whole.
@@ -291,20 +302,16 @@ const main = async (): Promise<void> => {
   })
   const { part, region } = partToFetch(positionals),
     boxes = partBoxes(part, region.parts)
-  const get = async (b: Bbox): Promise<Answer> => {
-    const res = await request(`${API}/map?bbox=${bboxParam(b)}`)
-    return { status: res.status, text: await res.text() }
-  }
   // Into the same elements: where the rectangles meet, their boxes overlap by twice MARGIN.
   for (const box of boxes)
-    await fetchSplit(box, get, (b, xml) => {
+    await fetchSplit(box, askMap, (b, xml) => {
       absorb(xml)
       console.log(`box ${bboxParam(b)}: ${elements.node.size} nodes, ${elements.way.size} ways`)
     })
   for (const id of [...elements.relation]
     .filter(([, xml]) => isAreaRelation(xml))
     .map(([id]) => id)) {
-    absorb(await getText(`${API}/relation/${id}/full`))
+    absorb(await askRelation(id))
     console.log(`relation ${id}: ${elements.node.size} nodes, ${elements.way.size} ways`)
   }
   for (const id of trainRouteRelations(elements.relation, elements.way)) {

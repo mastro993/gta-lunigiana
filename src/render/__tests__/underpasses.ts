@@ -74,7 +74,7 @@ export const walkEdgeOf = (road: number, x: number, y: number): number | undefin
     distance = Number.MAX_VALUE
   // Edges are at most ~25 m: the one through (x, y) has its midpoint within 13 m of it.
   for (const edge of walkIndex.around(x, y, [0, 15])) {
-    if (graph.edges[edge]!.road !== road) continue
+    if (graph.edgeRoad(edge) !== road) continue
     const d = distanceToEdge(edge, x, y)
     if (d < distance) [best, distance] = [edge, d]
   }

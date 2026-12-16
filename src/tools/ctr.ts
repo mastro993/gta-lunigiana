@@ -27,6 +27,7 @@ import {
 } from "./geometry.ts"
 import { apartFrom } from "./overlap.ts"
 import type { Reach } from "./reach.ts"
+import type { Rect } from "./region.ts"
 import { type DbfEncoding, readShp, type ShpRecord } from "./shp.ts"
 import { localOf, section10k, sheet2k, type SurveySource, surveyId } from "./survey-ids.ts"
 
@@ -283,6 +284,35 @@ const closed = (line: ReadonlyArray<readonly [number, number]>): boolean =>
   line[0]![0] === line.at(-1)![0] && line[0]![1] === line.at(-1)![1]
 
 /**
+ * The polygons of `rec` clipped to `box` and, with a `reach`, to the rectangles it holds for `key` (a
+ * 1:10 000 section or a DBT comune: a key it lacks applies nowhere).
+ */
+export const clippedTo = (
+  reach: Reach | undefined,
+  key: string,
+  rec: ShpRecord,
+  project: (en: readonly [number, number]) => P,
+  box: Rect,
+): Array<Array<Array<number>>> =>
+  reach === undefined
+    ? polygonsOf(rec, project, box)
+    : (reach.get(key) ?? []).flatMap((r) =>
+        polygonsOf(rec, project, [
+          Math.max(box[0], r[0]),
+          Math.max(box[1], r[1]),
+          Math.min(box[2], r[2]),
+          Math.min(box[3], r[3]),
+        ]),
+      )
+
+/** Whether a building stands in the reach of `key`: its outline's centroid lies in a rectangle (always, with no reach). */
+export const inReachOf = (reach: Reach | undefined, key: string, b: SurveyBuilding): boolean => {
+  if (reach === undefined) return true
+  const [x, y] = centroid(b.outer)
+  return (reach.get(key) ?? []).some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])
+}
+
+/**
  * Adapter (b), the CTR's old schema in `dir`, as the CTR 1:2000 of 2009 (`ctr2009`, files by sheet,
  * `22D04_AE_a`) and the CTR 1:10 000 of 2010 (`ctr10k`, files by section, `249020_AE_a`) share it:
  * buildings (`AE_a`, `Codice` through `BUILDING_CODES`, `Quota_gr` the eave), ruins (the closed
@@ -300,24 +330,8 @@ export const readOldCtr = (
   box = TERRAIN_BOX,
   reach?: Reach,
 ): Survey => {
-  /** The polygons of a record of `section` clipped to `box` and, with a reach, to the section's rectangles. */
-  const clipped = (section: string, rec: ShpRecord) =>
-    reach === undefined
-      ? polygonsOf(rec, local, box)
-      : (reach.get(section) ?? []).flatMap((r) =>
-          polygonsOf(rec, local, [
-            Math.max(box[0], r[0]),
-            Math.max(box[1], r[1]),
-            Math.min(box[2], r[2]),
-            Math.min(box[3], r[3]),
-          ]),
-        )
-  /** Whether a building stands in its section's reach: its outline's centroid lies in a rectangle. */
-  const inReach = (section: string, b: SurveyBuilding) => {
-    if (reach === undefined) return true
-    const [x, y] = centroid(b.outer)
-    return (reach.get(section) ?? []).some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])
-  }
+  const clipped = (section: string, rec: ShpRecord) => clippedTo(reach, section, rec, local, box)
+  const inReach = (section: string, b: SurveyBuilding) => inReachOf(reach, section, b)
   /** Record `index` of layer `layer` (AE_a 0, ML_l 1) of `key`: its section and local number. */
   const unitOf = (key: string, layer: 0 | 1, index: number) => {
     if (source === "ctr10k") {

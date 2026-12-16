@@ -8,8 +8,7 @@ import { type Filler, type Mosaic, NONE } from "../fill-chain.ts"
 export const plane = (c: number, r: number): number => 5000 + 3 * c + r
 
 /** The filler's error, dm: 25 m off, bending by ±5 m over a few hundred metres. */
-export const error = (c: number, r: number): number =>
-  250 + 50 * Math.sin(c / 600) * Math.cos(r / 800)
+const error = (c: number, r: number): number => 250 + 50 * Math.sin(c / 600) * Math.cos(r / 800)
 
 /**
  * A `side` m square crop of `lidar` heights (the plane unless given) with a `hole` m square hole in

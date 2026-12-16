@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { tileRange } from "../../sim/map/kinds.ts"
+import { TILE } from "../../sim/map/kinds.ts"
 import { LANDMARKS } from "../districts.ts"
 import { pointInRing, segD2 } from "../geometry.ts"
 import {
@@ -49,62 +49,30 @@ test("a region's bounds, its built terrain, are the box round its parts' rectang
     const [minX, minY, maxX, maxY] = rectsBox(region.parts.flatMap((p) => p.rects))
     assert.deepEqual(region.bounds, { minX, minY, maxX, maxY }, id)
   }
-  const lunigiana = regionFromArgs([])
-  assert.equal(lunigiana.parts, PARTS)
-  // Pontremoli's rectangle to the west, Sarzana's to the south, Bagnone's and Pontremoli's to the
-  // north, Magliano's to the east
-  assert.deepEqual(lunigiana.bounds, { minX: -24700, minY: -8500, maxX: 10600, maxY: 26000 })
-  // One notch: ground in the box no part's rectangle holds, south of lucido and Fosdinovo and east
-  // of lucido (Sarzana's part filled the one west of Fosdinovo)
-  const rects = PARTS.flatMap((p) => p.rects)
-  assert.ok(!inRects(rects, 8000, 0) && !inRects(rects, 0, -8000) && !inRects(rects, -8000, -8000))
-  assert.ok(inRects(rects, 0, 0) && inRects(rects, -15000, 0) && inRects(rects, -8000, 8000))
+  assert.equal(regionFromArgs([]).parts, PARTS)
 })
 
-test("a region's tiles are those its parts' rectangles meet, and its tree anchor is its first part's south-west corner", () => {
-  const keys = (id: string) => regionFromArgs(["--region", id]).tiles.map(({ i, j }) => `${i}_${j}`)
-  // Lunigiana's 293 of the box's 342 (i −13…5, j −5…12), south to north, then west to east:
-  // Sarzana's i −12…−6 from j −5, then Fosdinovo's i −6…−3 and lucido's i −2…2 from j −4, then the
-  // rows j 1…4 from i −12, Aulla's rectangle's i −12…−3 and Fivizzano's i −3…5 from y 3900, where
-  // they meet Sarzana's, Fosdinovo's and lucido's, the whole rows j 5 and 6, where Pontremoli's
-  // rectangle from y 11900 adds i −13, then Pontremoli's i −13…−7 and Bagnone's i −7…−3 for j
-  // 7…12 and Comano's i −2…4 for j 7…11. Its notches, the 49 tiles no rectangle meets: i −13 for j
-  // −5…4, west of Sarzana and Aulla, i −5…5 for j −5, south of Fosdinovo and lucido, i 3…5 for j
-  // −4…0, east of lucido, i 5 for j 7…11, east of Comano, and i −2…5 for j 12, north of it.
-  const lunigiana = keys("lunigiana")
-  const { i0, i1, j0, j1 } = tileRange(regionFromArgs([]).bounds)
-  assert.deepEqual([i0, i1, j0, j1], [-13, 5, -5, 12])
-  assert.equal(lunigiana.length, 293)
-  assert.deepEqual(lunigiana.slice(0, 8), [
-    "-12_-5",
-    "-11_-5",
-    "-10_-5",
-    "-9_-5",
-    "-8_-5",
-    "-7_-5",
-    "-6_-5",
-    "-12_-4",
-  ])
-  assert.deepEqual(lunigiana.slice(81, 84), ["2_0", "-12_1", "-11_1"])
-  assert.equal(lunigiana.at(-1), "-3_12")
-  for (let j = j0; j <= j1; j++)
-    for (let i = i0; i <= i1; i++)
-      assert.equal(
-        lunigiana.includes(`${i}_${j}`),
-        j >= 7
-          ? i <= -3 || (j <= 11 && i >= -2 && i <= 4)
-          : j >= 5 || (i >= -12 && (j >= 1 || (j >= -4 && i <= 2) || i <= -6)),
-        `${i}_${j}`,
-      )
-  const cesena = regionFromArgs(["--region", "cesena"])
-  assert.equal(keys("cesena").length, cesena.tiles.length)
-  assert.equal(cesena.tiles.length, 255)
-  assert.deepEqual(regionFromArgs([]).anchor, { x: -2900, y: -6100 })
+const overlapsTile = ([x0, y0, x1, y1]: Rect, i: number, j: number) =>
+  x0 < (i + 1) * TILE && x1 > i * TILE && y0 < (j + 1) * TILE && y1 > j * TILE
+
+test("a region's tiles are those its parts' rectangles meet, south to north, then west to east, and its tree anchor is its first part's south-west corner", () => {
+  const region = regionFromArgs([]),
+    rects = PARTS.flatMap((p) => p.rects),
+    keys = region.tiles.map(({ i, j }) => `${i}_${j}`),
+    { minX, minY, maxX, maxY } = region.bounds,
+    want: Array<string> = []
+  for (let j = Math.floor(minY / TILE) - 1; j <= Math.ceil(maxY / TILE); j++)
+    for (let i = Math.floor(minX / TILE) - 1; i <= Math.ceil(maxX / TILE); i++)
+      if (rects.some((r) => overlapsTile(r, i, j))) want.push(`${i}_${j}`)
+  assert.deepEqual(keys, want)
+  assert.equal(regionFromArgs(["--region", "cesena"]).tiles.length, 255)
+  const [ax, ay] = PARTS[0]!.rects[0]!
+  assert.deepEqual(region.anchor, { x: ax, y: ay })
   assert.deepEqual(regionFromArgs(["--region", "cesena"]).anchor, { x: -2000, y: -2000 })
 })
 
 test("--region=<key> selects a region as --region <key> does", () => {
-  assert.equal(regionFromArgs(["--region=magra-coast"]).key, "magra-coast")
+  assert.equal(regionFromArgs(["--region=lunigiana-l"]).key, "lunigiana-l")
   assert.equal(regionFromArgs(["ctr", "--region=cesena"]).key, "cesena")
   assert.throws(() => regionFromArgs(["--region="]), /Unknown or missing region/)
 })
@@ -114,7 +82,7 @@ test("unknown regions and incomplete arguments fail before a fetch or build, nam
   assert.throws(() => regionFromArgs(["--region"]), /region/)
 })
 
-const TESTS = ["lunigiana-l", "lunigiana-3x", "magra-coast"] as const
+const TESTS = ["lunigiana-l", "lunigiana-3x"] as const
 const lucido = partOf("lucido").rects[0]!
 const area = ([x0, y0, x1, y1]: Rect) => (x1 - x0) * (y1 - y0)
 
@@ -171,59 +139,22 @@ test("ligDir is a part's folder under data/raw/lig: Sarzana's, the part with mos
   assert.equal(ligDir(partOf("lucido")), "data/raw/lig/lucido")
 })
 
-test("magra-coast: one part, 6 × 4 km of the coast on 9 tiles, with terrain, OSM and Liguria's sources of its own, and no Tuscan land cover", () => {
-  const coast = regionFromArgs(["--region", "magra-coast"])
-  assert.ok(coast.ownTerrain && coast.ownOsm && coast.test)
-  assert.deepEqual(
-    coast.parts.map((p) => [p.key, p.rects, p.mask]),
-    [["magra-coast", [[-14000, -15000, -8000, -11000]], undefined]],
-  )
-  assert.deepEqual(
-    coast.tiles.map(({ i, j }) => `${i}_${j}`),
-    ["-7_-8", "-6_-8", "-5_-8", "-7_-7", "-6_-7", "-5_-7", "-7_-6", "-6_-6", "-5_-6"],
-  )
-  assert.equal(mapDir(coast), "test-maps")
-  assert.equal(dtmDir(coast), "data/raw/rt/magra-coast")
-  assert.equal(ligDir(coast.parts[0]!), "data/raw/lig/magra-coast")
-  assert.deepEqual(osmFiles(coast), ["data/raw/osm/magra-coast.osm.gz"])
-  assert.deepEqual(ucsParts(coast), [])
-  for (const key of ["lunigiana", "cesena", "lunigiana-l"])
-    assert.ok(!regionFromArgs(["--region", key]).ownOsm, key)
-  for (const key of ["lunigiana", "cesena", "lunigiana-l", "lunigiana-3x"])
-    assert.ok(!regionFromArgs(["--region", key]).ownTerrain, key)
-})
-
-test("ucsParts: the parts whose Tuscan land cover a build reads, none for a region with terrain of its own", () => {
+test("ucsParts: the parts whose Tuscan land cover a build reads: Lunigiana's, for the test regions built from its inputs", () => {
   assert.deepEqual(ucsParts(regionFromArgs([])), PARTS)
   assert.deepEqual(ucsParts(regionFromArgs(["--region", "lunigiana-l"])), PARTS)
-  assert.deepEqual(ucsParts(regionFromArgs(["--region", "magra-coast"])), [])
 })
 
-test("dtmDir is a region's own folder when it has terrain of its own, else Lunigiana's", () => {
-  assert.equal(dtmDir(regionFromArgs(["--region", "magra-coast"])), "data/raw/rt/magra-coast")
-  for (const key of ["lunigiana", "lunigiana-l"])
+test("dtmDir is Lunigiana's folder for every region today: none has terrain of its own", () => {
+  for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
     assert.equal(dtmDir(regionFromArgs(["--region", key])), "data/raw/rt", key)
 })
 
 test("osmFile is a part's OSM extract under data/raw/osm, and osmFiles every extract a region's build merges, in build order", () => {
   assert.equal(osmFile(partOf("lucido")), "data/raw/osm/lucido.osm.gz")
-  const lunigiana = PARTS.map((p) => `data/raw/osm/${p.key}.osm.gz`)
-  assert.deepEqual(lunigiana, [
-    "data/raw/osm/lucido.osm.gz",
-    "data/raw/osm/fivizzano.osm.gz",
-    "data/raw/osm/fosdinovo.osm.gz",
-    "data/raw/osm/aulla.osm.gz",
-    "data/raw/osm/sarzana.osm.gz",
-    "data/raw/osm/bagnone.osm.gz",
-    "data/raw/osm/comano.osm.gz",
-    "data/raw/osm/pontremoli.osm.gz",
-  ])
-  // A test region is built from Lunigiana's inputs, its OSM included, but for its own OSM.
+  const lunigiana = PARTS.map(osmFile)
+  // A test region is built from Lunigiana's inputs, its OSM included, but for OSM of its own (`ownOsm`).
   for (const key of ["lunigiana", "lunigiana-l", "lunigiana-3x"])
     assert.deepEqual(osmFiles(regionFromArgs(["--region", key])), lunigiana, key)
-  assert.deepEqual(osmFiles(regionFromArgs(["--region", "magra-coast"])), [
-    "data/raw/osm/magra-coast.osm.gz",
-  ])
   assert.deepEqual(osmFiles(regionFromArgs(["--region", "cesena"])), ["data/raw/osm/cesena.osm.gz"])
 })
 
@@ -390,6 +321,124 @@ test("Comano's mask leaves the yard between the Passo del Cerreto's house and sh
     [7012, 15855],
     [7012.3, 15860],
     [7012, 15865],
+  ] as const)
+    assert.ok(pointInRing(x, y, mask), `(${x}, ${y}) in play`)
+})
+
+// The Cisa's mask (issue #25) is the rectangle less Emilia-Romagna with three kinds of bend, each
+// the user's choice, and nothing else shows a rebuilt mask dropping one: the pass's houses and the
+// farm tracks stand out of Tuscany, so a mask that is only the border puts them out of play.
+// Round each landmark on the border it plays with 20 m round its node (Bagnone's and Comano's rule).
+test("the Cisa's mask plays with 20 m round each landmark on its border", () => {
+  const mask = partOf("cisa").mask!
+  for (const name of [
+    "Passo della Cisa",
+    "Santuario della Madonna della Guardia",
+    "Monte Orsaro",
+    "Passo di Cirone",
+    "Monte Marmagna",
+  ]) {
+    const { x, y } = LANDMARKS.find((l) => l.name === name)!
+    assert.ok(pointInRing(x, y, mask), `${name} in play`)
+    let edge = Infinity
+    for (let i = 0; i < mask.length; i += 2) {
+      const j = (i + 2) % mask.length
+      edge = Math.min(edge, Math.sqrt(segD2(x, y, mask[i]!, mask[i + 1]!, mask[j]!, mask[j + 1]!)))
+    }
+    assert.ok(edge >= 20, `${name} ${edge.toFixed(2)} m from the edge`)
+  }
+})
+
+// Zeri's mask (issue #26) plays with 20 m round each landmark on or beside the border with Liguria
+// and Emilia-Romagna (Bagnone's, Comano's and the Cisa's rule), so the HUD's discs of Monte Gottero,
+// the Foce dei Tre Confini, Fabei and the Passo dei Due Santi name ground in play.
+test("Zeri's mask plays with 20 m round each landmark on its border", () => {
+  const mask = partOf("zeri").mask!
+  for (const name of [
+    "Monte Gottero",
+    "Foce dei Tre Confini",
+    "Fabei",
+    "Passo dei Due Santi",
+    "Monte Colombo",
+  ]) {
+    const { x, y } = LANDMARKS.find((l) => l.name === name)!
+    assert.ok(pointInRing(x, y, mask), `${name} in play`)
+    let edge = Infinity
+    for (let i = 0; i < mask.length; i += 2) {
+      const j = (i + 2) % mask.length
+      edge = Math.min(edge, Math.sqrt(segD2(x, y, mask[i]!, mask[i + 1]!, mask[j]!, mask[j + 1]!)))
+    }
+    assert.ok(edge >= 20, `${name} ${edge.toFixed(2)} m from the edge`)
+  }
+})
+
+// At the Passo della Cisa the pass's houses stand in Emilia (Berceto), and the pass plays as a place
+// to stop: the footprints (OSM ways, corners to 0.1 m) of its 11 buildings out of Tuscany, the
+// Santuario's church 180288931 and its neighbour 180293309 among them, and the SS62 from the pass
+// to its last house.
+test("the Cisa's mask plays the Passo della Cisa's houses, the Santuario and the SS62 between them", () => {
+  const mask = partOf("cisa").mask!
+  const footprints = {
+    180288931: [
+      -16213.3, 34434.1, -16213.1, 34439.6, -16209.4, 34442, -16198.5, 34441.2, -16198.8, 34438.4,
+      -16196.2, 34438.2, -16196.6, 34433.3, -16199.5, 34433.5, -16199.9, 34429.6, -16210.3, 34430.6,
+    ],
+    180293309: [-16219.2, 34439.7, -16219.1, 34443.5, -16213.8, 34443.3, -16213.9, 34439.6],
+    180290745: [-16131.5, 34457.4, -16132.9, 34460.9, -16129, 34462.4, -16127.7, 34458.9],
+    180297222: [
+      -16139.2, 34437.9, -16136.5, 34442, -16133.7, 34440.2, -16131.8, 34439, -16134.5, 34434.9,
+    ],
+    180293757: [-16116.1, 34460.5, -16103.5, 34464.5, -16096.7, 34443.3, -16109.3, 34439.3],
+    699290589: [
+      -16113.9, 34422.6, -16110.6, 34424.6, -16068.1, 34449.9, -16062.3, 34440.2, -16088.5, 34424.5,
+      -16081.2, 34412.5, -16079.6, 34409.8, -16087.9, 34404.9, -16091.6, 34411.1, -16095.9, 34418.2,
+      -16098.2, 34416.8, -16107.1, 34411.5,
+    ],
+    180291768: [-16028.3, 34460.7, -16021.5, 34464.5, -16018.8, 34459.9, -16025.6, 34456],
+    180293038: [-16031.2, 34465.9, -16024.4, 34469.7, -16021.5, 34464.5, -16028.3, 34460.7],
+    180291012: [-16024.4, 34469.7, -16022.9, 34470.6, -16019.9, 34465.4, -16021.5, 34464.5],
+    180296602: [
+      -16018.5, 34470.6, -16008.7, 34471.9, -16008.2, 34468.7, -15999.2, 34470, -15998.4, 34464.4,
+      -16017.3, 34461.7,
+    ],
+    1491289143: [-15987, 34488.2, -15983.4, 34489.3, -15982.1, 34485.3, -15985.7, 34484.2],
+  }
+  assert.equal(Object.keys(footprints).length, 11)
+  for (const [id, corners] of Object.entries(footprints))
+    for (let i = 0; i < corners.length; i += 2)
+      assert.ok(pointInRing(corners[i]!, corners[i + 1]!, mask), `building ${id} corner ${i / 2}`)
+  // The SS62's vertices from the pass (-16117.4, 34426.7) to the last house, 144 m.
+  for (const [x, y] of [
+    [-16117.4, 34426.7],
+    [-16078.3, 34449.5],
+    [-16054.1, 34465.3],
+    [-16042.9, 34474.1],
+    [-16021.1, 34485.1],
+    [-15995, 34502.5],
+  ] as const)
+    assert.ok(pointInRing(x, y, mask), `SS62 (${x}, ${y}) in play`)
+})
+
+// The 13 drivable loops of the runbook's critic (step 2.3) that leave across Emilia's border
+// and come back within 150 m of it, all farm tracks: each is bent round, so the track drives whole.
+// A point on each at its farthest from the border (the critic's `far`), 5-100 m out of Tuscany; the
+// tracks are OSM ways 144468383, 45419975, 136311928, 145527569, 145554682, 167177451 and 71340791.
+test("the Cisa's mask plays the 13 farm-track loops that leave across the Emilia border and come back", () => {
+  const mask = partOf("cisa").mask!
+  for (const [x, y] of [
+    [-12738, 32604],
+    [-24475, 33995],
+    [-24088, 34048],
+    [-23856, 34093],
+    [-11896, 31555],
+    [-11615, 31526],
+    [-23587, 34212],
+    [-23268, 34121],
+    [-11402, 31528],
+    [-12551, 32088],
+    [-12355, 31916],
+    [-12648, 32396],
+    [-12861, 33039],
   ] as const)
     assert.ok(pointInRing(x, y, mask), `(${x}, ${y}) in play`)
 })

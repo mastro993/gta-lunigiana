@@ -16,9 +16,12 @@ Carabinieri cars. The spots within 300 m of the start get the cars the spots' ha
 ([Parked cars](#parked-cars)), with a Panda reserved within 25 m of the Cesena start:
 9 cars for seed 1 in Lunigiana, in view as well as out of it, which the title card hides coming.
 Each car stands settled on its springs with the ground's slope. Settling reads the terrain at the
-spot, and a truck's clearance the walls, so the build works both out for every model on every spot
-(`bakeParked` in `src/sim/parking.ts`) and the map file keeps, per spot, each model's rest where it
-stands level and whether a truck fits (`MAP.spawns.parked`), which `SpawnWorld` reads. Then the first
+spot (`restOn` in `src/sim/parking.ts`, run where the car is parked, the tiles round the player
+being in memory), and a truck's clearance the walls, so the build works out for every parkable lane
+class's model
+on every spot where it stands level and whether a truck fits (`bakeParked`) and the map file keeps
+them (`MAP.spawns.parked`); `SpawnWorld` reads the Carabinieri's rests from it, whose ground is not
+in memory wherever the player is, and works the others out. Then the first
 fill puts the people and animals around the start out at once ([The first fill](#the-first-fill)),
 and each line's first train stands at its station nearest the start ([Trains](#trains)). The world's
 `Rng` makes every other choice but the trains' (`RailRng`), so `?seed=N` replays the same start. The
@@ -67,7 +70,8 @@ back once it rests on a seat.
   ground and snow slow only tyres, not feet.
 - The body is a circle of radius 0.35 m. It slides along the walk walls it meets on its footing's
   level and never passes through them (`walkBy` in `src/sim/body.ts`). Velocity is what actually
-  happened, so a wall stops it. Water is no wall.
+  happened, so a wall stops it. Water is no wall. A ski lift's pylons, ropes and stations raise no
+  wall, as a street lamp's pole raises none: the player walks and drives through them.
 - **Under a bridge** (issue #87) walls stand round the space where the deck's underside, 0.9 m under
   the road, is less than a person's height (1.8 m, `PERSON_HEIGHT`) over the ground, and round the
   ground that comes up to within 0.5 m of the deck, where the deck would take the footing: going up
@@ -255,8 +259,22 @@ mark alone; the audio plays both ([audio.md](audio.md)), and every crash
 `src/sim/vehicles.ts` holds each model as it is: kerb mass with a driver, wheels, centre of mass,
 tyres, brakes, engine and gearbox, from the Fiat Panda III 1.2 FIRE and Alfa Romeo Giulia 2.0
 Turbo data sheets, the Piaggio Ape 50 (1.8 kW two-stroke) and an Iveco Trakker 6x4 tipper laden
-with a marble block. Gear ratios are representative, set so each engine reaches its published top
-speed.
+with a marble block. The traffic's civilian cars take their makers' sheets, their published gear
+ratios and a magazine's measured stop from 100 km/h: the Fiat 500 1.2 69 CV of 2007, the Fiat
+Grande Punto 1.2 65 CV three-door, the Dacia Duster II dCi 110 4x2 with the six-speed manual
+(no stop is published for it: the Duster II's that TCS measured on the TCe 125 4x4) and the Fiat
+Tipo SW 1.6 MultiJet 120 of 2016. The van is a Fiat Ducato L2H2 30 2.3 MultiJet 130 panel van of
+2014: ADAC's catalogue and Fiat's sheets give its size, mass, tyres, gear ratios and 150 km/h, and
+Fiat's catalogue 15.0 s to 100 km/h for the cab-chassis 30; no stop and no 0–50 km/h is published
+for it, so it is held to the 43.7 m given for the 160 MultiJet, an estimate. The tractor is a New
+Holland T4.75 4WD with a cab and the 40 km/h mechanical gearbox: OECD test report 2/2 746 gives its
+engine, its tyres, its 2700 kg on its safety frame (the cab some 200 kg more, an estimate) and
+38.74 km/h in top gear at its rated 2300 rpm; it drives on the road in the top range of its four,
+its rear wheels driven, and no stop is published for it, so it is held to the 12.3 m from 40 km/h
+that type approval allows a tractor that fast (Regulation (EU) 2015/68), a ceiling rather than a
+measure. Gear ratios are representative, set so each engine reaches its published top speed. The
+models the realistic-traffic spec added (the four cars, the van and the tractor) are in
+`src/sim/traffic-models.ts`, which `VEHICLES` takes in.
 
 | Model | Label | Length × width (m) | Mass | Drive | Engine | Gears |
 |---|---|---|---|---|---|---|
@@ -264,6 +282,12 @@ speed.
 | `ape` | Piaggio Ape | 2.9 × 1.4, three wheels | 385 kg | rear | 50 cm³ two-stroke single, 3.4 N·m, 1.8 kW | 4 |
 | `truck` | Camion del marmo | 7.6 × 2.45 | 26,000 kg | rear tandem | 12,880 cm³ turbodiesel six, 2100 N·m, 302 kW | 12, limiter 90 km/h |
 | `carabinieri` | Alfa Romeo Giulia dei Carabinieri | 4.6 × 1.85 | 1580 kg | rear, ABS, traction control | 1995 cm³ turbo petrol four, 330 N·m, 147 kW | 8 |
+| `cinquecento` | Fiat 500 | 3.55 × 1.63 | 940 kg | front, ABS | 1242 cm³ petrol four, 102 N·m, 51 kW | 5 |
+| `punto` | Fiat Grande Punto | 4.03 × 1.69 | 1090 kg | front, ABS | 1242 cm³ petrol four, 102 N·m, 48 kW | 5 |
+| `duster` | Dacia Duster | 4.34 × 1.8 | 1280 kg | front, ABS, traction control | 1461 cm³ turbodiesel four, 260 N·m, 80 kW | 6 |
+| `tipo` | Fiat Tipo SW | 4.57 × 1.79 | 1465 kg | front, ABS, traction control | 1598 cm³ turbodiesel four, 320 N·m, 88 kW | 6 |
+| `van` | Fiat Ducato | 5.41 × 2.05 | 2000 kg | front, ABS, traction control | 2287 cm³ turbodiesel four, 320 N·m, 96 kW | 6 |
+| `tractor` | New Holland T4.75 | 3.9 × 1.95 | 2900 kg | rear (the front's drive off on the road) | 3200 cm³ turbodiesel four, 280 N·m, 46.3 kW | 4, the top range |
 
 What follows from them, measured on flat ground with `advance` (the physics tests in
 `src/sim/__tests__/physics.test.ts`; published figures in brackets):
@@ -274,6 +298,21 @@ What follows from them, measured on flat ground with `advance` (the physics test
 | `ape` | 0–30 km/h in 17 s | 41 km/h (37–45) | 9.6 m from 40 km/h, wheels locked | lifts a rear wheel past ≈ 0.4 g | 0.55 g static: a handbrake turn at its top speed |
 | `truck` | 0–50 km/h in 15.1 s | 90 km/h (limiter) | 56.9 m from 90 km/h, ABS | ≈ 0.5 g | 0.63 g static: full lock from 16 m/s (58 km/h) |
 | `carabinieri` | 6.5 s (6.6) | 242 km/h (235) | 39.4 m, ABS | ≈ 1.0 g | never on the flat (static 1.65 g) |
+| `cinquecento` | 12.5 s (12.9) | 166 km/h (160) | 39.9 m, ABS (37.4) | 0.91–1.06 g | never on the flat (static 1.33 g) |
+| `punto` | 14.0 s (14.5) | 164 km/h (155) | 41.6 m, ABS (40.5) | 0.90–0.92 g | never on the flat (static 1.41 g) |
+| `duster` | 10.8 s (11.8) | 171 km/h (171) | 40.1 m, ABS (37.1) | 0.83–1.06 g | never on the flat (static 1.30 g) |
+| `tipo` | 9.7 s (10.1) | 198 km/h (200) | 39.8 m, ABS (38.8) | 0.91–0.97 g | never on the flat (static 1.43 g) |
+| `van` | 14.9 s (15.0) | 151 km/h (150) | 45.8 m, ABS (43.7, an estimate) | 0.69–0.87 g | never on the flat (static 1.06 g) |
+| `tractor` | 0–30 km/h in 5.4 s | 41 km/h (40) | 12.0 m from 40 km/h, wheels locked (12.3, type approval's ceiling) | 0.64 g at its 8 m/s cruise | 0.8 g static: full lock from 8.5 m/s (31 km/h) |
+
+The physics tests hold each civilian car's and the van's 0–100 km/h, top speed and stop within 10%
+of its published ones, and every car and the van at full lock from 8 to 26 m/s on its wheels at
+0.6–1.1 g; the tractor's 0–30 km/h within 3–8 s (none is published), its top speed within 4 km/h
+of its 40 and its stop within 10% of type approval's 12.3 m, on its wheels at full lock up to its
+8 m/s cruise and over at its top speed. The van's frontal area and shift are not published: Cd·A
+1.7 m² and a 0.8 s shift bring it to its 150 km/h and 15.0 s. The
+Duster's centre of mass is not published: it sits 0.6 m up, as low as keeps it on its wheels there
+(at 0.62 m it rolls at 18 m/s).
 
 On gravel a Panda stops from 100 km/h in 68.4 m and on grass in 84.9 m; full throttle from rest
 spins its front wheels on gravel but not on asphalt, and after 10 s up a 15% grade it does 16 m/s
@@ -285,8 +324,10 @@ and the car at 0.01 m/s, where on Balanced (traction control, half the loss) it 
 stops from 100 km/h on sand in 70.2 m, 43.4 m on Balanced (`tyres.test.ts`). On a fully wet road
 it stops from 100 km/h in 56.1 m and on packed snow in 128 m. The Ape climbs 15% at 2.6 m/s.
 Adding a model to
-`VEHICLE_MODELS` fails to compile until it has data here, a durability ([Damage](#damage)), a mesh
-and an engine for its smoke and fire in `src/render/actors.ts`, and a trim in the audio.
+`VEHICLE_MODELS` fails to compile until it has data here, a rig (`RIGS` in `src/sim/chassis.ts`), a
+durability ([Damage](#damage)), a mesh and an engine for its smoke and fire in
+`src/render/actors.ts`, its tread (`src/render/marks.ts`), and in the audio its trim, knock and
+exhaust voicing, its level, horn, doors, starter and crash body.
 
 The camera zooms out with speed (6 texels/m in a car, 5 above 16 m/s). The HUD speedometer shows
 km/h.
@@ -312,8 +353,9 @@ game reads the map only round the player, where the browser keeps its tiles
 - **Trains** are never frozen: their lines are global data, so they run their whole line wherever
   the player is.
 - **People and animals** never get that far: `Populate` and `PopulateAnimals` despawn them beyond
-  140–180 m. After a jump (coming back at the start, a dev teleport) those left more than 500 m away
-  go at once (`LeaveBehind`).
+  140–180 m. After a jump (coming back at the start, a dev teleport) the people left more than 250 m
+  away and the animals left more than 500 m away go at once (`LeaveBehind`): a walker that far out
+  would choose its next edge by the residents up to 300 m past it, past the tiles in memory.
 
 ### Handling
 
@@ -503,7 +545,8 @@ its durability its crashes have used up, from 0 (as new) to 1 (destroyed). Nothi
   blows up ([Explosions](#explosions)), and the handling's self-righting leaves it where it lies.
   Nobody can get in (`vehicleInReach`, so the HUD offers nothing); a player inside can still get
   out. A traffic car is abandoned the step it is destroyed: its driver gets out at the first free
-  door and flees for 4 s, as from a carjacking, and it stops being traffic, its handbrake on.
+  door and flees for 4 s, as from a carjacking (a wreck more than 250 m from the player has no driver
+  to flee), and it stops being traffic, its handbrake on.
   `Populate` removes a wreck once it is out of view (farther than `VIEW_REACH`, 90 m), whoever it
   belonged to, so wrecks never pile up; a parked car's wreck goes the same way, in `PopulateParked`,
   which keeps its spot empty ([Parked cars](#parked-cars)).
@@ -514,8 +557,14 @@ crash (the handling does not change what a crash costs):
 | Model | Durability | 30 km/h | 50 | 70 | 90 | 110 | 130 | 150 |
 |---|---|---|---|---|---|---|---|---|
 | `ape` | 26 m/s (94 km/h) | 0.11 | 0.32 | 0.60 medium | 0.93 severe | destroyed | | |
+| `cinquecento` | 38 m/s (137 km/h) | 0.06 | 0.17 | 0.32 | 0.50 medium | 0.70 medium | 0.92 severe | destroyed |
 | `panda` | 40 m/s (144 km/h) | 0.05 | 0.16 | 0.30 | 0.46 medium | 0.64 medium | 0.84 severe | destroyed |
+| `punto` | 42 m/s (151 km/h) | 0.05 | 0.15 | 0.27 | 0.42 medium | 0.59 medium | 0.78 severe | 0.99 severe |
+| `duster` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
+| `tipo` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.72 severe | 0.91 severe |
+| `van` | 44 m/s (158 km/h) | 0.05 | 0.14 | 0.25 | 0.39 | 0.55 medium | 0.73 severe | 0.91 severe |
 | `carabinieri` | 46 m/s (166 km/h) | 0.04 | 0.13 | 0.24 | 0.37 | 0.51 medium | 0.67 medium | 0.85 severe |
+| `tractor` | 54 m/s (194 km/h) | 0.03 | 0.10 | 0.18 | 0.28 | 0.40 | 0.52 medium | 0.66 medium |
 | `truck` | 60 m/s (216 km/h) | 0.03 | 0.08 | 0.15 | 0.24 | 0.34 | 0.45 medium | 0.56 medium |
 
 So a Panda turns white after three crashes into a wall at 50 km/h, black after five and burns
@@ -536,8 +585,8 @@ by 1–4 s, except the Ape at 0.85, which reaches 30 km/h in 61–107 s:
 
 The Giulia's climb is held by its grip on the steepest grades (60% is as far as was tried), and the
 laden truck's by its tyres at about 15% whatever the damage. Traffic hardly wears itself out: with
-the player standing 3 minutes at the start while traffic fills the roads (seed 1, in Node), 8 of
-the 45 vehicles on the map in that time (23 at once) took any damage, at most 0.041.
+the player standing 3 minutes at the start while traffic fills the roads (seed 1, in Node), 10 of
+the 44 traffic vehicles on the map in that time (24 at once) took any damage, at most 0.065.
 
 ### Explosions
 
@@ -582,8 +631,13 @@ the lane helpers in `src/sim/route.ts`.
   0.2 m put a car on an 11 m motorway's hard shoulder. In the Lucido valley this moved the lanes of
   its 8 oneway roads: a 5 m one's from 1.45 to 0.75 m right of the centreline, a 3.5 m one's onto
   it. The offset shrinks in 0.25 m steps where houses crowd the road, until the body clears the
-  walls. Each model has its own lane table, worked out at build time (`bakeLanes` in
-  `src/sim/lanes.ts`) and kept in the map file (`MAP.lanes`), since fitting it reads every drive
+  walls. Each lane class has its own lane table, fitted to its class model (`LANE_CLASS_SPECS` in
+  `src/sim/vehicles.ts`, [ADR 0007](adr/0007-lanes-per-lane-class.md): `panda`, `ape`, `truck`,
+  `giulia`, the Carabinieri's, `van`, the Ducato's, and `tractor`, the T4.75's, each its own
+model's today), and a model
+  drives its class's
+  (`VEHICLES[model].laneClass`). The tables are worked out at build time (`bakeLanes` in
+  `src/sim/lanes.ts`) and kept in the map file (`MAP.lanes`), since fitting them reads every drive
   wall along every traffic edge: at each sample of the lane, the walls a body standing there meets,
   at its road's level there (`roadLevel`, else the ground at grade) as `carClear` reads them, its
   hull (the capsule its circles sweep along its axis) clearing them by its radius (since issue #19;
@@ -591,8 +645,9 @@ the lane helpers in `src/sim/route.ts`.
   there within 2 m of the wall's). Read
   at the road's point nearest the parapet's middle instead, Cesena's primary road 23635384, which
   passes 5.7 m under a bridge and climbs beside it, stood 1.5 m under one of its parapets there: its
-  lane under the bridge shut one way, and the truck's loop with it. A model only uses edges where it
-  fits, and where the drive walls across the road leave room for it and an oncoming Panda plus 0.3 m
+  lane under the bridge shut one way, and the truck's loop with it. A lane class only uses edges
+  where its class model fits, and where the drive walls across the road leave room for it and an
+  oncoming Panda plus 0.3 m
   (`PASS_MARGIN`): in single-file lanes between houses two cars met head-on with no room to back out
   or turn round. It only uses the largest connected part of the edges it fits both ways, so villages
   reached only by such lanes (Terma, Monte dei Bianchi, Vezzanello) get no AI traffic; the player
@@ -612,7 +667,21 @@ the lane helpers in `src/sim/route.ts`.
 - **Speed.** Cruising speed by class (`CRUISE` in `src/sim/route.ts`): motorway 30 m/s, trunk 25,
   primary 16, secondary 14, tertiary 12, unclassified 9, residential 7, service 5. Traffic on the
   SR445, primary since issue #8, cruises at 16 m/s (12 as a tertiary road), so a walker beside it
-  cries out at a car only past 19.2 m/s (1.2 × 16, [Reactions](#reactions)).
+  cries out at a car only past 19.2 m/s (1.2 × 16, [Reactions](#reactions)). A model may cruise
+  slower than its road (`cruiseFor`, its `cruiseCap`): the tractor at 8 m/s (29 km/h) at most, so
+  the cars behind it on the SR445 follow at its speed, the gap kept as behind any car (traffic
+  does not overtake).
+- **Lane.** Each car keeps to its lane class's line (`laneSide` in `src/sim/route.ts`, the side the
+  map's lanes bake). A model may keep nearer the centre (its `inset`, which `fitLanes` in
+  `src/sim/lanes.ts` applies to its class model): the tractor drives 0.5 m in from the nominal
+  line, but never with its body over the centre line and 0.1 m clear of it (`CENTRE_MARGIN`), so
+  1.45 m from the SR445's centre line (a Panda 1.95) and 1.075 m on a 5 m road (a Panda 1.45): two
+  tractors meeting on a 5 m road then clear each other's braking cone and pass, where at half their
+  width each they stopped nose to nose. The bake keeps that side only where the tractor's body clears
+  the walls there, as it does for any side (else its nominal line, shrunk until it clears), so no
+  step puts the body in a wall. Its outer wheels stay off the road's outer metre, where the map's
+  terrain can rise 0.2–0.5 m into the carriageway (issue #211): there a one-sided bump overturned it
+  within 5 s on the SR445 at its 8 m/s cruise.
   The car slows before sharp corners (down to 3 m/s) and when pointing away from its target, and
   never goes faster than the curve it steers allows in comfort: a sideways acceleration under
   3.5 m/s², or under 0.45 of what tips its vehicle over (the Ape ≈ 2.4 m/s², the laden truck
@@ -737,7 +806,13 @@ the lane helpers in `src/sim/route.ts`.
   13.9–22.2 km/h; on full snow cover, the clock stopped, 0.10, 0.08 and 0.17–0.39 at
   11.1–17.9 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in the six
   clear runs a Panda at 0.3 m/s at (1677, 704) near Equi Terme, the bank where Pandas overturn in
-  every weather, and an Ape at 1.5 m/s at (1790, 805).
+  every weather, and an Ape at 1.5 m/s at (1790, 805). A tractor overturns more often: staged
+  alone for 30 s on each of 120 farm edges, 6 overturned against a Panda's 2. Two are where the
+  Panda's did, junctions where a wheel rides up a bank 1–3 m above the others; the other four took
+  a turn on a residential road at 3.5–7.3 m/s with the wheel near full lock, from which it tips at
+  8.5 m/s on the flat and sooner on a cross slope. Before its `inset` 10 overturned, and as many
+  held to 6 or 4 m/s (6 and 8), most where a wheel rode up the terrain rising into the road's edge
+  (issue #211). The SR445's bend at (−414, 3862) overturns every model.
 
 ## People and their reactions
 
@@ -980,22 +1055,23 @@ settled.
 
 ## Population
 
-As many people are out around the player as live nearby, in parties on the streets they live on,
-and the traffic keeps the roads busy. `Populate` (`systems/populate.ts`) runs every 0.5 s around
-the player and spawns out of view, farther than `VIEW_REACH` (90 m, the farthest ground the camera
-shows). The animals have their own system ([Animals](#animals)), and so do the parked cars
-([Parked cars](#parked-cars)).
+As many people are out around the player as live nearby and the hour puts out, in parties on the
+streets they live on, and as much traffic as the place, the hour and the kind of day call for
+keeps the roads busy. `Populate` (`systems/populate.ts`) runs every 0.5 s around the player and
+spawns out of view, farther than `VIEW_REACH` (90 m, the farthest ground the camera shows). The animals have their own system
+([Animals](#animals)), and so do the parked cars ([Parked cars](#parked-cars)).
 
 | | Traffic | People |
 |---|---|---|
-| At most | 10 | `peopleOut` living people (below), never more than 22 |
+| At most | the traffic target ([Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)), never more than 20 | `peopleOut` living people (below), never more than 22 |
 | Spawn distance | 110–220 m (edge midpoint) | 90–120 m |
 | Spawns per run | 2 | 3 parties |
 | Despawn beyond | 320 m | 140 m, the dead too |
-| Also despawned, once beyond 90 m | more than 12 m off its road, or 4 unstick tries | a living walker blocked for more than 5 s; the followers, people and dogs, of a leader that has gone |
+| Also despawned, once beyond 90 m | more than 12 m off its road, or 4 unstick tries; over the target, the farthest first | a living walker blocked for more than 5 s; over the hour's count, a party wholly out of view, the farthest first; the followers, people and dogs, of a leader that has gone |
 
-- New traffic is 75% Pandas, 15% Apes and 10% trucks, falling back to a smaller model where one
-  does not fit. It spawns at least 15 m from any vehicle and from the middle of any level crossing
+- New traffic is a kind drawn by its edge's mix, then a model of it, falling back to a smaller
+  model where one does not fit ([Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)).
+  It spawns at least 15 m from any vehicle and from the middle of any level crossing
   (`SPAWN_CLEAR`, `rail/roads.ts`: brought out at an edge's middle, a car could stand on the box),
   clear of walls, heads out of dead-end spurs, and starts at 0.6 × cruising speed. Each rule turns
   a spot down after its draws, so a spot turned down draws what one in a wall would.
@@ -1006,11 +1082,117 @@ shows). The animals have their own system ([Animals](#animals)), and so do the p
   there) there is none, and the car settles at grade.
 - The player's car is never despawned. Stolen and carjacked cars are not traffic, so they stay
   where they are left, and so do parked cars once touched ([Parked cars](#parked-cars)). No traffic
-  comes while 210 vehicles stand (`PARKED` + `TRAFFIC.max`), so the vehicles never outnumber what
+  comes while 220 vehicles stand (`PARKED` + `TRAFFIC.max`), so the vehicles never outnumber what
   a game parked over the whole map before parking followed the player, plus the traffic. A
   destroyed vehicle, traffic, parked or not, goes once it is beyond 90 m (`VIEW_REACH`), out of
   view. A body lies where it fell until it is beyond 140 m, as the living do, so a player who drives
   off and turns back finds it still there with whoever stands by it.
+
+### Traffic by the place and the hour
+
+How many traffic vehicles keep round the player and which kinds come follow the place, the road,
+the Rome hour and the kind of day (`src/sim/population/traffic-demand.ts`, [ADR
+0008](adr/0008-traffic-demand.md), [the spec](specs/realistic-traffic.md)). The shares are estimates,
+to be tuned in playtests: no Italian hourly table was found, so the shapes are FHWA's (*Traffic
+Monitoring Guide*, 2022, appendix J), the morning peak's hours Telepass's.
+
+- **The kind of day** (`kindOfDay` in `src/sim/sky/holidays.ts`): a working day (Monday–Friday), a
+  Saturday, or a holiday: Sundays and Italy's national holidays (1 and 6 January, Easter Monday by
+  the Gregorian computus, 25 April, 1 May, 2 June, 15 August, 4 October from 2026 by law 151 of
+  8 October 2025, 1 November, 8, 25 and 26 December).
+- **The setting's target**: the peak by the residents within 140 m of the player (`residentsNear`,
+  as `peopleOut` reads them), 6 at 0, 10 at 30 and 20 at 250 and over, linear between, × the hour's
+  share, read linearly between whole hours. The share blends the rural row into the kind of day's
+  as the residents go from 0 to 30 (share = rural × (1 − t) + day × t, t = residents / 30 at most 1),
+  the rural row scaled by the day (working day 1, Saturday 0.8, holiday 0.6), so no threshold of
+  residents steps the count. Town (250 and over), village (30–249) and countryside (under 30) name
+  the ranges.
+- **The road's target**: the residents miss the roads that carry the through traffic, so within
+  150 m of a motorway or trunk edge the floor is 14, of a primary edge 10, fading linearly to 0 at
+  300 m (each edge's distance to its centreline; the largest of them) × the kind of day's share.
+- **The target** is the larger of the two, rounded, at most `TRAFFIC.max`. While fewer stand,
+  `Populate` brings 2 a run; while more do (the evening, leaving a town), the farthest beyond 90 m
+  (out of view) go, never one in view and never the player's own car.
+- **The cap**, 20, is a town's rush hour. Standing in Fivizzano's centre at 08:00 on a working day
+  with the clock held and 20 traffic vehicles round the player (`pnpm playtest perf --at --time
+  --traffic 20`, 3 runs of 30 s, 2026-12-12), the desktop holds 60 fps with no frame over 16.8 ms;
+  the phone profile (4× CPU) a p99 of 16.8 ms and a slowest frame of 50 ms (33 ms with 10). The
+  sim's mean step there is 0.65–0.68 ms against 0.38 ms with the mix of 10 before (`node
+  src/tools/sim-steps.ts`, 10,800 steps, 3 runs each, alternating), 1.73×; with 10 and 16 vehicles
+  this mix's is 0.33 and 0.52 ms, about 0.034 ms a vehicle. The spec asked for 1.5× at most (about
+  17 vehicles); the user kept 20, since the frame time holds.
+
+  | Hour | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | Working day | .15 | .08 | .05 | .05 | .07 | .15 | .40 | .85 | 1 | .80 | .70 | .70 | .75 | .70 | .70 | .75 | .85 | 1 | .95 | .70 | .45 | .35 | .25 | .20 |
+  | Saturday | .20 | .12 | .08 | .05 | .05 | .08 | .20 | .40 | .60 | .75 | .80 | .80 | .75 | .65 | .60 | .65 | .70 | .75 | .70 | .60 | .45 | .40 | .35 | .25 |
+  | Holiday | .25 | .15 | .10 | .07 | .05 | .05 | .10 | .20 | .30 | .40 | .50 | .55 | .55 | .45 | .45 | .55 | .60 | .60 | .55 | .45 | .35 | .30 | .25 | .20 |
+  | Rural (× the day's weight) | .05 | .05 | .05 | .05 | .05 | .10 | .25 | .50 | .70 | .80 | .85 | .90 | .90 | .85 | .85 | .90 | 1 | .95 | .80 | .55 | .35 | .25 | .15 | .10 |
+
+  The targets at the spots the tests and the playtests stand at (residents within 140 m):
+
+  | Spot | Working day 08:00 | Working day 03:00 | Holiday 12:00 |
+  |---|---|---|---|
+  | Fivizzano's walled centre (−526, 8474), 406, a town | 20 | 1 | 11 |
+  | Sarzana's centre (−13599, −5397), 581, and Pontremoli's (−19758, 23938), 442 | 20 | 1 | 11 |
+  | Aulla (−12975, 5867), 199 | 18 | 1 | 10 |
+  | Gragnola's centre (−1751, 3360), 194 | 17 | 1 | 10 |
+  | Vinca (2273, −2620), 167 | 16 | 1 | 9 |
+  | Monzone, the player's start (−413, 438), 97, and Equi Terme (1804, 721), 97 | 13 | 1 | 7 |
+  | The SR445 out in the country (−279, 3736), 0, on a primary road | 10 (the road's) | 1 (0.5 rounds up) | 6 (5.5) |
+  | The A15 between Aulla and Pontremoli (−14335, 12735), 0 | 14 (the road's) | 1 | 8 |
+  | A country road above Vinca (2700, −2820), 0, over 300 m from a main road | 4 | 0 | 3 |
+
+  Standing 3 minutes of game time at Fivizzano, Monzone and the SR445 with the clock held (seed 1,
+  `node src/tools/sim-steps.ts`), the traffic stands at the target all the time at all three hours,
+  and no marble truck comes at 12:00 on the Sunday (2026-12-12). Walking out of a town the target
+  can still step by 2–4 within 10 m where the last houses leave the 140 m circle (a block of 29 to 46
+  residents at once, below 30 residents 0.2 vehicles each): 14 of 24 walks out of Fivizzano's centre
+  (8 directions at 08:00 and 17:00 on a working day and at 12:00 on a holiday). None of it shows,
+  since the traffic over the target goes only out of view; the setting's target itself moves at
+  most 1 per resident.
+
+- **The mix**: each new vehicle's kind is drawn by its edge's setting: a motorway's, a trunk road's
+  or their slip roads' (`isMotorRoad`) column, else the residents within 60 m of the edge's middle
+  (`residentsAlong`; 0 off the walk network): a town edge from 45, a village edge from 6 (`PEOPLED`),
+  else a countryside edge.
+
+  | Kind | Town edge | Village edge | Countryside edge | Motor road | When |
+  |---|---|---|---|---|---|
+  | car | 78% | 72% | 70% | 75% | always |
+  | van | 15% | 10% | 6% | 8% | 07:00–19:00 on working days and Saturdays, a third of that otherwise |
+  | ape | 2% | 10% | 10% | 0 | 06:00–21:00 |
+  | truck (marble) | 2% | 3% | 6% | 17% | not in the truck ban |
+  | bus | 3% | 3% | 2% | 0 | 06:00–21:00, half on Saturdays, a quarter on holidays |
+  | tractor | 0 | 2% | 6% | 0 | 07:00–19:00 on working days and Saturdays, only on a farm edge |
+
+  What a kind gives up out of its hours goes to cars. The bus has no model yet, so it draws a car:
+  a car is drawn by the car shares (`CAR_SHARES`), a van is a Ducato, an ape an Ape, a truck the
+  marble truck and a tractor the T4.75 (each model's `kind` in `src/sim/vehicles.ts`). A tractor
+  is drawn only on a farm edge (`isFarmEdge` in `src/sim/route.ts`): a paved traffic edge (asphalt
+  by its OSM surface, as its tyres read it), no motor road, within 100 m of a field, a vineyard or
+  an olive grove, some 4 m cell of that land cover with its centre within 100 m of the edge's
+  centreline (the map has no orchard cover: the build draws an orchard as an olive grove or not at
+  all). No map file holds the farm edges: the game works each out on first use (`worksFarm` in
+  `src/sim/farm-edges.ts`, from the cover of the tiles round the edge, within the step reach) and
+  `isFarmEdge` keeps the answer, as it does a walk edge's residents ([ADR
+  0009](adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)). A model that does not fit the edge falls back to a car drawn by the
+  shares of the cars that fit it, then an Ape, the Ape only in its hours: a lane only an Ape fits
+  stays empty at night.
+
+  | Car | Share | Lane class |
+  |---|---|---|
+  | Fiat Panda | 35% | `panda` |
+  | Fiat Grande Punto | 20% | `giulia` |
+  | Fiat 500 | 15% | `panda` |
+  | Dacia Duster | 15% | `giulia` |
+  | Fiat Tipo SW | 15% | `giulia` |
+
+  On an edge the Giulia class does not fit (the build fits each class's lanes to its model's
+  footprint, [ADR 0007](adr/0007-lanes-per-lane-class.md)) a car is a Panda or a 500, 70:30.
+- **The truck ban** mirrors the ministry's yearly decree for goods vehicles over 7.5 t, simplified:
+  no marble truck on holidays from 09:00 to 22:00, from 07:00 on June–September Sundays, on every
+  road (the map has no town boundary). The decree's summer Fridays and Saturdays are left out.
 
 ### Parked cars
 
@@ -1041,14 +1223,30 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
   anew: Campiglione's held 7 cars before Fosdinovo's part, when its Via Provinciale (way
   175092604) began at lucido's west edge, x −2900; it now begins by Colla, at (−4985, 2559), and
   the build lays a road's kerbside candidates every 3 m from its start, so its spots moved.
-- **The models**: about 80% Pandas and 20% Apes, the Ape only where it stands level. On a
-  primary, secondary or tertiary road's spot where a truck fits, a roll under 10% makes a marble
-  truck instead: 28 of the 824 cars Lunigiana's spots hold for seed 1 (14–28 of 824–890 over
-  seeds 1, 2, 3, 7 and 11; 11–23 of 588–643 before Fosdinovo's part, 2–7 of 162–196 on lucido
-  alone), where the game that parked over the whole map held at most two.
+- **The models**: about 20% Apes, the Ape only where it stands level; 10% vans (the Ducato) on a
+  town's or a village's spot (its nearest traffic edge's setting,
+  [Traffic by the place and the hour](#traffic-by-the-place-and-the-hour)) where the van stands
+  level and clears the walls, which it is long enough to reach past the spot's box (`vanFits`,
+  worked out as the spot is read); and the rest cars drawn by the car shares among those whose lane
+  class stands level on the spot: the Grande Punto, the Duster and the Tipo SW park only where the
+  Giulia's class does, and elsewhere the Panda and the 500 share their draw. A van paints from the
+  vans' own paints, mostly white. The tractor never parks: its class holds no level bit (`parks`
+  in `src/sim/vehicles.ts`), so no spot stands it. For seed 1 the dice give Lunigiana's spots 5,707 cars: 1,113
+  Apes, 163 trucks, 352 vans, 1,402 Pandas, 851 Grande Puntos, 588 500s, 629 Dusters and 609 Tipo
+  SWs (34, 21, 14, 15 and 15% of the cars, the shares 35, 20, 15, 15 and 15). The van's bit holds on
+  21,380 of the 22,458 spots, and its 352 are 10.0% of the 3,536 cars on the town's and village's
+  spots where it fits, none in the countryside. A level bit is its class model's, so on a bank's edge
+  a model's own wheels can tilt it past the limit where its class's model stands level: there a
+  Panda parks in its place (`standing` in `src/sim/population/parked.ts`), on 16 of the 4,079 cars'
+  spots for seed 1 (8 500s, 5 Tipo SWs, 2 Dusters and a Grande Punto). On a primary, secondary or
+  tertiary road's spot where a truck fits, a roll under 10% makes a marble truck instead: the 163
+  above (28 of 824 when the map ended at Fosdinovo's part, 14–28 of 824–890 over seeds 1, 2, 3, 7
+  and 11 then; 2–7 of 162–196 on lucido alone), where the game that parked over the whole map held
+  at most two.
 - **Coming**: a spot 90–300 m from the player (`PARKING.fill`, out of view) that should hold a car
   and has none gets it, unless a vehicle's body, or a person or an animal within 1 m (`ROOM`), is in
-  the way: it is tried again every 0.5 s.
+  the way of the car that parks there, a Panda in another model's place measured as the Panda
+  (`asParked`): it is tried again every 0.5 s.
 - **Going**: a car still as it was parked goes once the player is more than 400 m away
   (`PARKING.despawn`), and its spot fills again when the player comes back. Still as it was parked
   means never entered, undamaged, and within 0.5 m and 0.1 rad of its spot. Getting into a car takes
@@ -1063,8 +1261,9 @@ The parked cars stand round the player, on the map's parked spots: `PopulatePark
 - **At most**: none comes while 200 vehicles that are not traffic stand (`PARKED`), the
   Carabinieri's, the stolen and the wrecked ones included. Driving across the map through the ten
   villages of lucido above, Monzone (Stazione) to Tenerano (seed 1, 50 m every half second from
-  400 m out of each), at most 24 vehicles stood at once, the player's car included, with at most
-  11 parked cars and 10 traffic.
+  400 m out of each), at most 29 vehicles stood at once, the player's car included, with at most
+  11 parked cars and 16 traffic (at the start's 08:00 on a working day, 2026-12-12; 24 and 10 when the
+  traffic was 10 everywhere).
 - **Limits**: after a jump (`Respawn` at the start, a dev teleport) the spots within 90 m of the
   player stay empty until it is 90 m away from them; back at the start after a death, Monzone's
   street holds only the cars that stayed. A car a flood floats off its spot, or a blast shoves, stays
@@ -1081,16 +1280,18 @@ fifth of the gross). Homes are the surveys' houses and the OSM homes (`house`, `
 map's 14,732 homes hold 15,323 residents (9,763 and 10,347 before Fosdinovo's part; lucido's alone
 3,234).
 
-`peopleOut` is 0.09 (`OUT_SHARE`, an estimate of the share of residents out on the street by day) ×
-the residents within 140 m of the player, rounded, at most 22. Only the living count. The sum
+`peopleOut` is 0.09 (`RESIDENTS_OUT`, an estimate of the share of residents out on the street at
+the busiest hour) × the residents within 140 m of the player × the hour's share of that most
+([By the hour and the kind of day](#by-the-hour-and-the-kind-of-day)), rounded, at most 22. Only the
+living count. The sum
 (`residentsNear`) works each home's residents out from its building in the tiles round the point
 (`buildingsIn` in `src/sim/map/vectors.ts`) and adds them in the whole map's order, so it is the
 same whichever tiles are in memory.
 
-| Spot | Residents within 140 m | People out |
+| Spot | Residents within 140 m | People out at the busiest hour |
 |---|---|---|
 | Fivizzano's walled centre (−526, 8474) | 406 | 22 (37 without the cap) |
-| Gragnola's centre (−1751, 3360) | 195 | 18 |
+| Gragnola's centre (−1751, 3360) | 194 | 17 |
 | Vinca (2273, −2620) | 167 | 15 |
 | Monzone Alto (−34, −300) | 115 | 10 |
 | Monzone, the player's start (−412, 438) | 97 | 9 |
@@ -1102,11 +1303,81 @@ same whichever tiles are in memory.
 The cap of 22 is the first prototype's ceiling (`PEDESTRIANS.max` in `src/sim/systems/populate.ts`).
 It binds only in Fivizzano's walled centre, the most anywhere on the map at (−526, 8474): on a 10 m
 grid over the map, the 524 points where 0.09 × the residents rounds past 22 all lie within 235 m of
-it. There the target is the cap, and a party's followers and neighbour count against it too
-(`placeParties`), so a party whose leader is the 21st or 22nd out leaves home the followers or
-neighbour that do not fit. Everywhere else the most is 19, on 8 points of the grid in Gragnola's
-centre round (−1700, 3380), which leaves room for them; Fosdinovo's part reaches 17 at most, on 19
-points of its centre round (−8910, −3090) (2026-11-07).
+it. Everywhere else the most is 19, on 8 points of the grid in Gragnola's centre round (−1700,
+3380); Fosdinovo's part reaches 17 at most, on 19 points of its centre round (−8910, −3090)
+(2026-11-07).
+
+A party's followers and neighbour count against the target too (`placeParties`): a party whose
+leader is the last the hour's count lets out leaves home the followers and neighbour that do not
+fit, so the people out never go over the count. Before, a family brought out into the last place
+went over it by two, and the cull below then sent another party home out of view, a chat's pair
+among them, at an hour that had not changed.
+
+#### By the hour and the kind of day
+
+The share of that most out follows the Rome hour of the game clock and the kind of day (`outShare` in
+`src/sim/population/outings.ts`), read straight between whole hours as the traffic's profile is; the
+kind of day is the traffic's (`kindOfDay`: a Sunday, Easter Monday or a national holiday is a
+holiday, whatever its weekday, so Liberation Day on Saturday 25 April 2026 reads the holiday row).
+The busiest hours (a Saturday's 11:00 and 18:00, a holiday's 17:00 and 18:00) are 1, so the counts
+above are the most, and the frame budget measured at them holds every hour.
+
+| Hour | Working day | Saturday | Holiday |
+|---|---|---|---|
+| 00:00 | 0.08 | 0.12 | 0.15 |
+| 01:00 | 0.03 | 0.06 | 0.08 |
+| 02:00 | 0.02 | 0.03 | 0.04 |
+| 03:00 | 0.02 | 0.02 | 0.02 |
+| 04:00 | 0.02 | 0.02 | 0.02 |
+| 05:00 | 0.05 | 0.03 | 0.02 |
+| 06:00 | 0.15 | 0.08 | 0.05 |
+| 07:00 | 0.40 | 0.25 | 0.12 |
+| 08:00 | 0.60 | 0.55 | 0.30 |
+| 09:00 | 0.70 | 0.80 | 0.55 |
+| 10:00 | 0.80 | 0.95 | 0.80 |
+| 11:00 | 0.85 | 1 | 0.95 |
+| 12:00 | 0.70 | 0.85 | 0.85 |
+| 13:00 | 0.40 | 0.45 | 0.40 |
+| 14:00 | 0.35 | 0.40 | 0.35 |
+| 15:00 | 0.50 | 0.60 | 0.60 |
+| 16:00 | 0.65 | 0.80 | 0.85 |
+| 17:00 | 0.80 | 0.95 | 1 |
+| 18:00 | 0.90 | 1 | 1 |
+| 19:00 | 0.80 | 0.90 | 0.85 |
+| 20:00 | 0.45 | 0.55 | 0.50 |
+| 21:00 | 0.35 | 0.45 | 0.40 |
+| 22:00 | 0.20 | 0.30 | 0.25 |
+| 23:00 | 0.12 | 0.20 | 0.15 |
+
+No Italian survey counts people on the street by the hour, so the rows are estimates, shaped by
+these sources:
+
+- ISTAT, *I tempi della vita quotidiana* (the 2013–14 time-use survey, 2016 report), section 5.3.4,
+  figure 5.19: the share of people aged 15 and over on the move at each time of day is 3.3 % at
+  06:40, 12.9 % at 07:50, 10.6 % at 12:00, 11.0 % at 13:00, 11.3 % at 16:00, at its most, 15.8 %,
+  at 18:00 and 14.8 % at 19:00, falling after. A working day's row climbs from 06:00 to a late
+  morning high and peaks again at 18:00.
+- Eurostat's HETUS 2010 round for Italy (ISTAT's 2008–09 survey), `tus_00startime`: 90 % of people
+  are asleep or in personal care at 00:00, 98.7 % at 03:00 and 88 % at 06:00, so next to nobody is
+  out from 02:00 to 04:00 (0.02, kept above none for the odd walker); household care, the shopping
+  in it, is most done at 10:00–11:00, the late morning's high.
+- The same round's `tus_00week`, a weekday against a weekend day: walking 16 against 32 minutes,
+  travel for leisure 22 against 50, visits 16 against 31, travel to work 32 against 10. A Saturday
+  and a holiday start later and fill more by late morning and evening than a working day; a
+  holiday's afternoon walk (the *passeggiata*) peaks from 17:00.
+- The dip from 13:00 to 15:00 is lunch and the rest after it at home, an estimate.
+
+| Spot and hour | Share | People out |
+|---|---|---|
+| Fivizzano's walled centre, 03:00 on a working day | 0.02 | 1 (36.5 × 0.02 = 0.7) |
+| Fivizzano's walled centre, 11:00 on a Saturday | 1 | 22, the cap (36.5) |
+| Monzone, the player's start, 08:00 on Thursday 22 October 2026 (the game's start) | 0.60 | 5 (8.7 × 0.6) |
+| Gragnola's centre at 09:00: a working day, a Saturday, a holiday | 0.70, 0.80, 0.55 | 12, 14, 10 |
+
+When the count falls (the evening, or the player walking out of a centre), `Populate` sends the
+people over it home out of view (`partiesHome` in `src/sim/population/outings.ts`): whole parties
+go, and only a party wholly beyond 90 m, its dog too, the farthest first, until the living out are
+within the count; nobody in view goes, nor a party with anyone in view, as with the traffic. When it rises (the morning), parties come out out of view, 3 a run.
 
 ### Where they come out
 
@@ -1115,13 +1386,18 @@ points of its centre round (−8910, −3090) (2026-11-07).
   `EDGE_REACH` = 60 m) never gets one: a lone house or two, the woods and the fields stay empty.
   53,475 of the map's 218,613 walk edges are peopled with Sarzana's part (2026-11-22; 23,664 of
   135,674 with Aulla's, 11,337 of 87,868 with Fosdinovo's, 7,877 of 61,091 before it).
-  Those sums read buildings all over the map, so the build works them out (`bakeResidents`) and
-  the map keeps one per walk edge (`MAP.derived.residents`).
+  A sum reads the buildings round the edge, so the game works it out the first time the edge is
+  asked and keeps it (`residentsAlong`); no map file holds it.
 - The leader stands on a verge at a random point along the edge, never inside a building (where a
   verge runs into houses that crowd the road) and clear of walk walls and the water's edge; 4
   spots are tried a party.
-- Each follower stands at its place beside the leader, or at the mirror place where that is taken;
-  with room for neither it stays home, so a kid never comes out alone.
+- Each follower stands at its place beside the leader, or at the mirror place where that is taken
+  or off the leader's level (its footing more than 0.5 m from the leader's, `SAME_LEVEL`: past the
+  edge of a bridge's deck, over the ground under it); with room for neither it stays home, so a kid
+  never comes out alone. A leader on a deck or in a tunnel stands on its floor (the level its way
+  gives, `firstFooting`), and so does a dog on its lead: a dog once came out on the stream's bank
+  under Via Borgo Lucido's bridge in Gragnola, beside its walker on the deck, and was left behind
+  there by the deck's end wall (`population.long-test.ts`).
 
 ### Parties
 
@@ -1139,6 +1415,11 @@ suggests.
 | A dog walker | 0.09 | an adult or an elder (42 %) with a dog on a lead 0.5 m to a side and 0.9 m back |
 | Neighbours | 0.12 | two grown-ups (each an elder 42 % of the time) stopped on the verge 1.1 m apart (`FACE_TO_FACE`), facing each other, chatting for 30–120 s (`DOORSTEP`, estimate: a chat on the doorstep); then each walks away from the other, the neighbour on up the lane, the leader back down it |
 
+- A party comes out on a spot out of the houses, clear of walls and off the railway's track at
+  grade (3 m or more off a line's centreline, `offTrack`, as the animals: before it, a walker and
+  their dog came out on the track where a path crosses Monzone's line, and a street over a level
+  crossing a party on the box, its dog 0.98 m off the centreline); a follower with no such spot at
+  its place, or its mirror, stays home.
 - A family is of one origin: its kids take the leader's, and its natural hair or one shade fairer
   (40 % of the time, `FAIRER`, estimate; red stays red). A kid whose grown-up has greyed or dyed
   hair draws from the kids' colours. A partner shares the leader's origin 90 % of the time
@@ -1172,14 +1453,17 @@ suggests.
 
 ### The first fill
 
-`setup` peoples the start before the first frame: `FillPeople` puts out `peopleOut` people in
+`setup` peoples the start before the first frame: `FillPeople` puts out the `peopleOut` people of
+the game's start hour (08:00 on a working day by default; a start at 03:00 puts out nobody) in
 parties from 4 m (`FILL_NEAR`: round the player, none on them) to 120 m, and `FillAnimals` the
 animals `PopulateAnimals` keeps, the cats out to 120 m and the farm animals to 140 m. The title card
-hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start:
-9.2 people out (the target is 9), 2.2 of them within 45 m (the residents there are 28 % of those
-within 140 m), 2 cats and 2.8 free dogs. Standing still 3 minutes (seeds 11–14), the player has 2.4
-people within 45 m on average at the start (0.8–3.8 a seed), and 1.5 in Gragnola's centre
-(0.8–2.4).
+hides them coming; after it, people and animals spawn only out of view. Over 40 seeds at the start
+(08:00 on a working day): 5 people out (the target is 5), 1.35 of them within 45 m (the residents
+there are 28 % of those within 140 m), 2 cats and 2.8 free dogs. Standing still 3 minutes (seeds
+11–14; the clock runs on from 08:00 to 11:00, the count rising from 5 to 7 at the start and from 10
+to 15 in Gragnola), the player has 2.4 people within 45 m on average at the start (0.9–4.1 a
+seed), and 0.35 in Gragnola's centre (0–0.8), where everyone comes out out of view and few walk
+that near in the time (2026-12-12).
 
 ### Limits
 
@@ -1189,9 +1473,13 @@ people within 45 m on average at the start (0.8–3.8 a seed), and 1.5 in Gragno
 - In Vinca's narrow alleys about half the walkers stall in place, blocked by the walk walls
   whatever way they choose: of 8 walkers staged at its centre, 4 never move in 2 minutes, with a
   random walk choice as with this one. Vinca's centre stays nearly empty.
-- The clock and the weather change nothing here: as many people and animals are out at 03:00 or
-  in a thunderstorm as on a fine morning (`OUT_SHARE` is a share by day), and nobody takes shelter
-  from the rain.
+- The weather changes nothing here: as many people and animals are out in a thunderstorm as on a
+  fine morning, and nobody takes shelter from the rain.
+- The hour changes how many are out, not who or what they do: the few out at 03:00 walk and chat
+  as by day, and the morning fills a village 3 parties a half second, out of view.
+- No walk wall edges the raised road past the end of Via Borgo Lucido's bridge in Gragnola, so a
+  walker fleeing along it can step off its side onto the stream's bank 5 m down, and a follower
+  with it; on seed 1's fill a dog walker and its dog end up there apart, each on its own level.
 
 ## Animals
 
@@ -1227,20 +1515,20 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 - **Roaming.** An animal rests (a cat 4–20 s, a dog 3–12, a cow 8–40 grazing, a pig 4–15; TUNED),
   then walks to a random point within its home range of home, in the play area (`inPlay`: a cow 3 m
   inside an L's notch once walked at a point past the outline), where it may stand: cows on pasture
-  cover (meadow, grassland, farmland), pigs on open ground, cats and dogs anywhere outdoors. A
-  point on the railway's track at grade or over it is brought back to the animal's side, 3 m off
-  the centreline beside where it was drawn (`ownSide`, `rail/bodies.ts`, with the same draws), so
-  animals never wander onto the line. A line on a bridge or in a tunnel is no barrier where the walk
-  meets it (passing under a viaduct), but one at grade there is, whatever the line does beside the
-  point drawn: judged beside the point, 210 of 212 walks from 8 m off the track 12 m short of a
-  bridge to 4 m off it on the other side 2 m onto the bridge, two at each of the 106 places on the
-  map's lines where a bridge 10 m long or more begins after 20 m at grade (counted along each line),
-  crossed the track at grade short of the bridge. Where two lines run side by side the one nearer
-  the animal counts first, as its walk meets it first: taken in the order the lines' grid met them,
-  408 of 1,059 points 8 m beside a track at grade with another 2.5–6 m beyond it, drawn 20 m across
-  both, came back short of 3 m off the nearer track's centreline, as near as 0.01 m, at Aulla and in
-  Sarzana's part (`bodies.test.ts`). Blocked for 1 s on the way it picks another point; with 4
-  points that will not do, it rests again.
+  cover (meadow, grassland, a ski piste, farmland), pigs on open ground, cats and dogs anywhere
+  outdoors. A point on the railway's track at grade or over it is brought back to the animal's side,
+  3 m off the centreline beside where it was drawn (`ownSide`, `rail/bodies.ts`, with the same
+  draws), so animals never wander onto the line. A line on a bridge or in a tunnel is no barrier
+  where the walk meets it (passing under a viaduct), but one at grade there is, whatever the line
+  does beside the point drawn: judged beside the point, 210 of 212 walks from 8 m off the track 12 m
+  short of a bridge to 4 m off it on the other side 2 m onto the bridge, two at each of the 106
+  places on the map's lines where a bridge 10 m long or more begins after 20 m at grade (counted
+  along each line), crossed the track at grade short of the bridge. Where two lines run side by side
+  the one nearer the animal counts first, as its walk meets it first: taken in the order the lines'
+  grid met them, 408 of 1,059 points 8 m beside a track at grade with another 2.5–6 m beyond it,
+  drawn 20 m across both, came back short of 3 m off the nearer track's centreline, as near as 0.01
+  m, at Aulla and in Sarzana's part (`bodies.test.ts`). Blocked for 1 s on the way it picks another
+  point; with 4 points that will not do, it rests again.
 - **Fear.** What scares each species (TUNED; a crash is `Startle`'s, below):
 
   | Species | A vehicle | A person | A horn | A train's whistle | A crash or a body struck | Cries out (`Cry`) |
@@ -1284,27 +1572,29 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 
 ### Where they live
 
-A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` or silo, not a ruin,
-whose centre lies on meadow, grassland, farmland, farmyard, vineyard or olive grove cover (a house in
-its olive grove is a farm, as it was when the grove was meadow). It is rural when fewer than 60
-residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is a barn, shed or
-`farm_auxiliary`, or stands on a farmyard. The map has 10,539 farms, 8,005 of them rural, 3,524
-pens and 3,028 rural pens (6,604, 5,479, 2,256 and 2,006 before Fosdinovo's part; 2,434, 1,747,
-804 and 659 on lucido alone). Finding them reads the land cover
-under every building, so the build does it (`bakeFarms`) and the global file keeps the list
-(`MAP.farms`, each with its building's index in the whole map's buildings) and each farm's centre
-(`MAP.derived.farms`); a farm's own building is read from the tile at its centre (`farmBuilding`). A
-pasture for a herd is meadow, grassland or farmland no steeper than 0.47 (25°, TUNED), 15 m from any
-building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a rural farm.
+A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` or silo, not a
+ruin, whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
+cover (a house in its olive grove is a farm, as it was when the grove was meadow). It is rural when
+fewer than 60 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is
+a barn, shed or `farm_auxiliary`, or stands on a farmyard. Finding them reads the land cover under
+every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
+building's centre it holds (`TileData.farms`, each with its building's index in the whole map's
+buildings); a farm's centre is worked out from its building where its tile's farms are first read
+(`buildingCentre`), and its own building is read from the tile at its centre (`farmBuilding`). A
+pasture for a herd is meadow, grassland, a ski piste or farmland no steeper than 0.47 (25°, TUNED),
+15 m from any building, 5 m from any road's edge (roads in tunnels left out) and within 250 m of a
+rural farm. A ski piste is grass cleared of its woods ([map.md](map.md#3-features-featurests)), so
+the Zum Zeri runs count as pasture and as open ground like the meadows beside them.
 
 `PopulateAnimals` runs every 0.5 s and keeps each kind's count near the player (`ANIMALS`); cows and
 pigs come out only where the player is out in the country, with fewer than 60 residents within
-140 m:
+140 m, and only from 07:00 to 19:00 Rome time, every day (`farmAnimalsOut` in
+`src/sim/population/outings.ts`, farm hours, an estimate); cats and free dogs are out at any hour:
 
 | Kind | How many | At most | Where they come out | Despawned beyond |
 |---|---|---|---|---|
 | Cats | 0.02 × the residents within 140 m (Italy keeps about 0.2 pet cats a resident, 11.9 M cats for 59 M people, Assalco–Zoomark 2025; about one in ten out on the street at a time is an estimate) | 5 | 90–120 m out, on a peopled walk edge's verge 0.3–1.2 m past the walkers' line, or 1–3 m off the wall of a house along it | 140 m |
-| Free dogs | 0.15 × the farms within 140 m (TUNED: about one farm in seven has its dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch has its building on a tile off the list), on open ground | 140 m |
+| Free dogs | 0.15 × the farms within 140 m (TUNED: about one farm in seven has its dog lying out in the yard) | 3 | 90–140 m out, 4–8 m off a farm building in the play area (`inPlay`: a farm in an L's notch is not in the play area), on open ground | 140 m |
 | Cows | 0.15 × the rural farms within 250 m (TUNED) | 8 | a herd of 2–5 around a middle 90–140 m out on pasture, each within 8 m of it on grass inside the play area (`inPlay`), 2.5 m apart | 180 m: a herd grazes up to 35 m from where it came out |
 | Pigs | 0.15 × the rural pens within 140 m (TUNED) | 5 | 1–3 by a pen in the play area, 5–15 m off it on open ground | 140 m |
 
@@ -1312,8 +1602,9 @@ pigs come out only where the player is out in the country, with fewer than 60 re
   walk walls, the water's edge and the railway's track at grade (3 m or more off a line's
   centreline, `offTrack` in `rail/bodies.ts`: 18 of 362 animals brought out along the line came out
   on it before, and a train braked for them). Every animal beyond its kind's reach is despawned, the
-  dead and dogs on a lead included. Dogs on a lead come with their walkers ([Parties](#parties)) and
-  count for no kind.
+  dead and dogs on a lead included. Outside the farm hours the living cows and pigs beyond 90 m go
+  in at once; those in view stay until the player leaves them behind. Dogs on a lead come with
+  their walkers ([Parties](#parties)) and count for no kind.
 - Free dogs come out in village outskirts too, where houses stand on meadow or grassland cover
   (Monzone's start has 65 farms within 140 m, Equi Terme 111, Gragnola's centre none).
 - With the player staged at each spot for 30 s: Gragnola's centre 4 cats; Vinca 3 cats; Monzone Alto
@@ -1360,23 +1651,33 @@ code:
     8493.3–8597.0, Gragnola at 11911.6–12057.8, the Fivizzano-Gassano halt at 14454.2–14550.9,
     Fivizzano-Rometta-Soliera at 17205.9–17295.4 and Aulla Lunigiana at 25659.4–25880.1 (16,854.7 m
     to Fivizzano's west edge by Rometta before Aulla's part);
-  - **the Pontremolese's**, from the north edge (on the box's edge: past it they run straight on,
-    1,409.1 m) through Aulla Lunigiana and Santo Stefano di Magra: the Parma–La Spezia's on its down
-    track through Vezzano Ligure to the west edge (21,430.6 m) and the La Spezia–Parma's on its up
-    track (21,265.9 m), and the Milano–Livorno's and Livorno–Milano's over the link at Santo Stefano
-    to the Genova–Pisa and through Sarzana to the south-east edge (27,789.1 and 27,795.3 m; the
-    Livorno–Milano's, on the westbound track, calls at Arcola's halt too), the four sharing the
+  - **the Pontremolese's**, from the north edge (the Borgallo tunnel's border end, where the track
+    runs on under Emilia: past it they run on 1,941.0 m) through Pontremoli, Filattiera,
+    Villafranca-Bagnone, Aulla Lunigiana and Santo Stefano di Magra: the Parma–La Spezia's on its
+    down track through Vezzano Ligure to the west edge (47,662.3 m; 39,988.1 m before the Cisa's
+    part and 21,430.6 m before Pontremoli's) and the La Spezia–Parma's on its up track (47,495.0 m;
+    39,821.1 and 21,265.9 m), and the Milano–Livorno's and Livorno–Milano's over the link at Santo
+    Stefano to the Genova–Pisa and through Sarzana to the south-east terminal at the coast's outline
+    (60,239.4 and 60,242.2 m; 52,565.2 and 52,568.3 m with the coast's and Pontremoli's parts,
+    before the Cisa's, 54,018.5
+    and 54,026.1 m to the south-east edge with the Cisa's and Pontremoli's, before the coast's,
+    34,009.9 and 34,011.3 m to the terminal with the coast's part alone, 46,344.4 and 46,352.2 m to
+    the edge before both, 27,789.1 and 27,795.3 m before Pontremoli's; the Livorno–Milano's, on the
+    westbound track, calls at Luni's and Arcola's halts too), the four sharing the
     single track north of P.P. Chiesaccia. At the link the Milano–Livorno's leave the down track,
     shared with the Parma–La Spezia's, for the Genova–Pisa's eastbound track, shared east of it with
     the La Spezia–Pietrasanta's, and the Livorno–Milano's leave the westbound track, shared with the
     Pietrasanta–La Spezia's, for the up track, shared with the La Spezia–Parma's
     ([map.md](map.md#9-the-railway-railwayts-platformsts-rail-clearts));
   - **the Genova–Pisa's two tracks**, the Pietrasanta–La Spezia's and the La Spezia–Pietrasanta's
-    (11,010.6 and 10,946.0 m), from the south-east edge through Sarzana, Arcola's halt (the
+    (17,226.7 and 17,166.9 m), from the south-east terminal through Luni's halt (the westbound; the
+    eastbound platform stands 3.17 m off its track, a walkway), Sarzana, Arcola's halt (the
     westbound) and Vezzano Ligure to the west edge. Past their ends there the run-outs follow OSM's
-    line 1,438–1,447 m to the box's south edge and 3,748–3,828 m to its west edge. Before Sarzana's
-    part the Pontremolese ran two lines, one a track, from the north edge to the south edge at y
-    3900 (9,715.8 and 9,715.4 m).
+    line 3,634–3,638 m past the south-east terminal and 5,735–5,828 m to the west edge (3,748–3,828
+    m with the box's west edge at x −23100). Before the coast's part they ended at the south-east
+    edge (11,010.6 and 10,946.0 m, run-outs 1,438–1,447 m), and before Sarzana's part the
+    Pontremolese ran two lines, one a track, from the north edge to the south edge at y 3900
+    (9,715.8 and 9,715.4 m).
 - **At a terminus** the train dwells as at any station, its driver changing ends as the dwell starts
   (`Dispatch` turns it round: its motion faces the other way and it is boarded at its far cab), and
   then runs back down the line, calling at every station again. It never leaves by the terminus:
@@ -2135,16 +2436,21 @@ speed along the contact.
 |---|---|
 | `src/sim/tuning.ts` | `ENTER_GAP`, `DOOR_GAP`, `PERSON_RADIUS`, `WALK_SPEED`, `SPRINT_SPEED`, `KNOCK_SPEED` |
 | `src/sim/handling.ts` | `HANDLING`: each handling knob's group, name, description, kind, range and step; `REAL_HANDLING`; `HANDLING_PRESETS`, the three presets; `DEFAULT_HANDLING` (a new game's: Balanced) |
-| `src/sim/vehicles.ts` | `VEHICLES`: each model's body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension; `CAR_COLORS` |
+| `src/sim/vehicles.ts` | `VEHICLES`: each model's kind, lane class, body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension |
+| `src/sim/traffic-models.ts` | the realistic-traffic spec's models (the 500, the Grande Punto, the Duster, the Tipo SW, the Ducato van and the T4.75 tractor), with their sources, which `VEHICLES` takes in |
+| `src/sim/farm-edges.ts` | the farm edges the tractors work by (`worksFarm`, which `isFarmEdge` in `src/sim/route.ts` works out on first use and keeps) |
+| `src/sim/spawning.ts` | `PAINTS`, the cars' paints and their shares (Italy's used cars: grey, white and black lead), `VAN_PAINTS`, the vans' (white 57%), and `TRACTOR_PAINTS`, the tractors' (their makers' blue, green, red and orange) |
 | `src/sim/systems/explosions.ts` | `FUSE` (how long a wreck burns before it blows), `BLAST` (who dies, falls, flees, how hard vehicles are hit and shoved), `WASTED` (how long the dead player lies) |
 | `src/sim/damage.ts` | `DURABILITY` per model, `SCUFF`, the stages (`STAGE_FROM`), how ground hits count (bump stops, tumbling), how long one crash lasts, the torque a worn engine keeps and how often it misfires |
 | `src/sim/tyres.ts` | `GRIP` per surface, wet (`WET`) and packed snow (`SNOW`), the slip curve, ABS and traction-control shares, load sensitivity, the static-friction speed |
 | `src/sim/dynamics.ts` | substeps, bump-stop travel, damper limit, the body's ground contacts, in-air tumbling damping, the ground-hit speed |
 | `src/sim/drivetrain.ts` | shift points, engine braking, driveline efficiency |
 | `src/sim/view.ts` | `screenAxes` (screen axes of the home view), `LOOK_AHEAD`, `VIEW_REACH` |
-| `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), truck road classes (`TRUCK_CLASSES`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
-| `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
-| `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `OUT_SHARE` (the residents out), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
+| `src/sim/lanes.ts` | lane offsets (the nominal one: `laneOffset` in `src/sim/map/kinds.ts`), passing room (`PASS_MARGIN`), the roads a truck keeps to (`WIDE_ROADS`; each lane class's road policy is in `LANE_CLASS_SPECS`, `src/sim/vehicles.ts`); baked into the map, so run `pnpm map` after a change (`bake.map-test.ts`, in `pnpm test:map`, fails until then) |
+| `src/sim/route.ts` | pedestrian verge, cruising speeds (`CRUISE`, a model's cap in `cruiseFor`), hairpin limit, the walk choice (`WALK_AHEAD`, `WALK_FLOOR`) |
+| `src/sim/systems/populate.ts` | `TRAFFIC` and `PEDESTRIANS` population limits and bands, `RESIDENTS_OUT` (the residents out at the busiest hour), `FACE_TO_FACE` (neighbours), `FILL_NEAR` (the first fill), spawn model mix |
+| `src/sim/population/traffic-demand.ts` | the mix (`MIX`) and its hours (`KEEP`), `CAR_SHARES` (the car each car draws, parked ones included, and a van or truck whose own model has no room) |
+| `src/sim/population/outings.ts` | `OUT_BY_HOUR` (the share of the most people out, by the hour and the kind of day), `FARM_HOURS` (cows and pigs out) |
 | `src/sim/population/density.ts` | residents per home (`HOMES`, `STOREY`, `GROSS_PER_RESIDENT`, `LIVED_IN`), the streets people come out on and walk (`EDGE_REACH`, `PEOPLED`) |
 | `src/sim/population/looks.ts` | `FEMALE`, `ELDERS`, `DARKER`, skins, hair and `FAIRER`, hairdos, outfits, clothes, `HEIGHT` |
 | `src/sim/population/parties.ts` | `PARTY_WEIGHTS`, `GRANDPARENT`, `SAME_ORIGIN`, `TWO_KIDS`, `DOORSTEP`, the followers' `PLACES` |
@@ -2158,7 +2464,8 @@ speed along the contact.
 | `src/sim/systems/populate-animals.ts` | `ANIMALS` (each kind's share, reach, cap and despawn), the spawn bands and spots |
 | `src/sim/population/parked.ts` | the most vehicles that are not traffic (`PARKED`), the parked cars' bands (`PARKING`: fill 90–300 m, gone beyond 400 m), each map's share of spots with a car (`SHARE`), the truck and Ape rolls (`TRUCK`, `APE`), how far a car may stand off its spot and still be as parked (`ON_SPOT`) |
 | `src/sim/systems/populate-parked.ts` | `ROOM`, how near a person or an animal a car is not brought out |
-| `src/sim/parking.ts` | `TILT_LIMIT`, the steepest tilt a parked car stands at; baked into the map, so run `pnpm map` after a change |
+| `src/sim/parking.ts` | `TILT_LIMIT`, the steepest tilt a parked car stands at; baked into the map for the level bits and the Carabinieri's rests, so run `pnpm map` after a change |
+| `src/sim/systems/reach.ts` | `PEOPLE_BEYOND` (how far from the player a jump leaves people: 250 m) |
 | `src/sim/map/tiles.ts` | `FROZEN_BEYOND` (how far from the player a vehicle still steps), `STEP_REACH` (the square of tiles the host keeps for a step) |
 | `src/sim/rail/models.ts` | `TRAINS`: the ATR 220's cars, bogies, mass, power, resistance, brakes and engines; `MOVING`, the speed over which a train counts as moving |
 | `src/sim/rail/lines.ts` | `DRAWN_RUN`, `runOut`, `CHORD`, `STOP_REACH` |

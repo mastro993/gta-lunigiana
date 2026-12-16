@@ -202,7 +202,7 @@ export interface Strike {
 
 /** Bolt meshes in the pool: three flashes can overlap. */
 const POOL = 3
-/** The bolt's linear colour × this: far past 1 in the HalfFloat target, so it shows at full brightness whatever the exposure (the post pass keeps its blue-white hue). */
+/** The bolt's linear colour × this: far past 1 in the HalfFloat target, so it shows at full brightness whatever the exposure (the present pass's limit keeps its blue-white hue). */
 const BOLT_HDR = 6
 /** WCAG 2.3.1: at most three scene flashes in any second, so a new pulse waits 0.4 s after the last (1/3 s would let four start in a closed second). */
 const FLASH_GAP = 0.4

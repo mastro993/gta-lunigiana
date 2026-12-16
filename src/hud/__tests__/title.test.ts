@@ -8,7 +8,7 @@ import { DEFAULT_START, SetClock, SkyView } from "../../sim/index.ts"
 import { start } from "../../sim/testing.ts"
 import { clockText } from "../clock.ts"
 import { startGuardedLoop } from "../hud.ts"
-import { crashed, holdClock, titleReady } from "../title.ts"
+import { crashed, holdClock, loadFailed, titleReady } from "../title.ts"
 
 const html = readFileSync(new URL("../../../index.html", import.meta.url), "utf8")
 const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8")
@@ -152,5 +152,30 @@ test("the opening warning only says the game is in early development", () => {
     ["README warning", warning],
   ] as const) {
     assert.doesNotMatch(text, /\bbugs?\b|\bcrashes?\b|\brough edges\b|\bglitch/i, name)
+  }
+})
+
+// Regression: a stored file the worker keeps serving failed every start, Retry's reload included.
+test("a failed start shows the error and runs the recovery once, and a recovery that fails leaves Retry on the card", async () => {
+  const { window, node } = page()
+  const silent = console.error
+  console.error = () => undefined
+  try {
+    const dropped: Array<string> = []
+    loadFailed(window.document, new Error("Failed to fetch"), () => {
+      dropped.push(node("title-error").textContent)
+      return Promise.reject(new Error("storage refused"))
+    })
+    await new Promise<void>((done) => {
+      setTimeout(done)
+    })
+    assert.deepEqual(
+      [dropped, node("title-error").textContent, node("title-retry").hidden],
+      [["Failed to start: Failed to fetch"], "Failed to start: Failed to fetch", false],
+      "run once, after the error is up, and the card still offers Retry",
+    )
+    loadFailed(window.document, new Error("no recovery given"))
+  } finally {
+    console.error = silent
   }
 })

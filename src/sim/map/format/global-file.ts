@@ -5,36 +5,23 @@
  * counts the line holds in their place, so the line that `JSON.parse` reads at load stays short
  * (issue #5's 8 MB). Decoding is exact: a graph coordinate or a parked spot's is an integer number
  * of decimetres divided by 10 and a spot's angle of milliradians divided by 1000, the same double
- * JSON would give for a one-decimal or three-decimal number, a lane is its table's double, a
- * resident its float32, and a rest, a farm's centre and a lamp's numbers come back to the bit from
- * their doubles' two int32 words. The sections decode as the plain arrays and objects the line gave
- * before them, keys in the same order, so the game reads the same values. The parked spots', the
- * farms' and the lamps' fields' places in their sections, the doubles' words and those tables built
- * back from their sections are in `./baked-tables.ts`.
+ * JSON would give for a one-decimal or three-decimal number, and a lane is its index in the table of
+ * doubles. The sections decode as the plain arrays and objects the line gave before them, keys in
+ * the same order, so the game reads the same values. The parked spots' fields' places in their
+ * sections and those spots built back from them are in `./baked-tables.ts`.
  *
  * @module map/format/global-file
  */
-import { VEHICLE_MODELS, type VehicleModel } from "../../vehicles.ts"
-import type { Derived } from "../derived.ts"
+import { type LaneClass, PARKABLE_CLASSES, type ParkableClass } from "../../vehicles.ts"
 import type { Coarse, MonzoneMap } from "../index.ts"
+import { type LaneSlots, newSlots } from "../lane-table.ts"
+import { flagsOf, PARKED_FIELDS, parkedOf } from "./baked-tables.ts"
 import {
-  FARM_FLAGS,
-  farmsOf,
-  fromWords,
-  LAMP_FIELDS,
-  LAMP_KINDS,
-  LAMP_WORDS,
-  lampsOf,
-  PARKED_FIELDS,
-  parkedOf,
-  restsOf,
-  toWords,
-  TRUCK,
-} from "./baked-tables.ts"
-import {
-  decodeFile,
+  decodeFileSteps,
   encodeFile,
+  finished,
   fromRowDeltas,
+  lineAt,
   type Layout,
   MAP_VERSION,
   offGrid,
@@ -45,47 +32,31 @@ import {
 
 /**
  * The JSON line that opens the global file: `MonzoneMap` with its bulk arrays and tables left to
- * the sections after it (the coarse grid's heights and cover, the graph, the lanes, the residents,
- * the parked spots, the farms, their centres and the lamps), and how many of each those sections
- * hold in their place.
+ * the sections after it (the coarse grid's heights and cover, the graph, the lanes and the parked spots), and how many of each those sections hold in their place.
  */
-export interface MonzoneMapJson extends Omit<
-  MonzoneMap,
-  "coarse" | "graph" | "lanes" | "spawns" | "farms" | "lamps" | "derived"
-> {
+interface MonzoneMapJson extends Omit<MonzoneMap, "coarse" | "graph" | "lanes" | "spawns"> {
   readonly coarse: Omit<Coarse, "heights" | "cover">
   /** How many values each of the graph's arrays holds. */
   readonly graph: Readonly<Record<keyof MonzoneMap["graph"], number>>
-  /** Every distinct lane offset, ascending (a lane is its index here), and how many lanes each model has, in the decoded map's order of the models. */
+  /** Every distinct lane offset, ascending (a lane is its index here), and how many lanes each lane class has, in the decoded map's order of the classes. */
   readonly lanes: {
     readonly table: ReadonlyArray<number>
-    readonly counts: Readonly<Record<VehicleModel, number>>
+    readonly counts: Readonly<Record<LaneClass, number>>
   }
-  /** `spawns` with how many parked spots and rests there are in their place, and the models a spot's flags name, bit by bit, in the order its `rest` lists them. */
+  /** `spawns` with how many parked spots there are in their place, and the parkable classes a spot's flags name, bit by bit. */
   readonly spawns: Omit<MonzoneMap["spawns"], "parked"> & {
     readonly parked: {
       readonly spots: number
-      readonly rests: number
-      readonly models: ReadonlyArray<VehicleModel>
+      readonly classes: ReadonlyArray<ParkableClass>
     }
-  }
-  /** How many farms there are. */
-  readonly farms: number
-  /** How many lamps there are. */
-  readonly lamps: number
-  /** `derived` with how many residents and farm centre values there are in their place. */
-  readonly derived: Omit<Derived, "residents" | "farms"> & {
-    readonly residents: number
-    readonly farms: number
   }
 }
 
 /** How many distinct lane offsets the table holds at most: an index fits 2 bytes zigzag-coded. */
 const LANE_TABLE = 0x8000
 
-/** Every distinct lane offset, ascending. */
-const laneTable = (lanes: MonzoneMap["lanes"]): Array<number> => {
-  const table = [...new Set(Object.values(lanes).flat())].sort((a, b) => a - b)
+/** The lanes' table of offsets: no more than their 2-byte indices hold. */
+const laneTable = ({ table }: MonzoneMap["lanes"]): ReadonlyArray<number> => {
   if (table.length > LANE_TABLE)
     throw new Error(
       `lanes: ${table.length} distinct values, past the ${LANE_TABLE} their 2-byte indices hold`,
@@ -93,11 +64,11 @@ const laneTable = (lanes: MonzoneMap["lanes"]): Array<number> => {
   return table
 }
 
-/** A section's integers as a plain array (a loop: a third of `Array.from`'s time). */
+/** A section's integers as a plain array of their length (a loop: a third of `Array.from`'s time; a pushed array keeps up to half its length again spare, which `slice` drops). */
 const listOf = (values: Int32Array): Array<number> => {
   const out: Array<number> = []
   for (let k = 0; k < values.length; k++) out.push(values[k]!)
-  return out
+  return out.slice()
 }
 
 /** A graph array's section: its integers as they are, ascending or (a, b, road) per edge. */
@@ -128,7 +99,7 @@ const byteSection = (
 })
 
 /** The global file's sections, in file order (docs/map.md, "The global file"). */
-const GLOBAL_LAYOUT = {
+export const GLOBAL_LAYOUT = {
   /** The coarse grid's nodes, decimetres, each row delta-coded from its first node, then from the node to the south. */
   heights: {
     label: "coarse heights",
@@ -159,49 +130,24 @@ const GLOBAL_LAYOUT = {
   edges: graphList("edges", 3),
   traffic: graphList("traffic", 1),
   walk: graphList("walk", 1),
-  /** Each model's lanes, model by model in the line's order: each lane's index in the line's table. */
+  /** Each lane class's lanes, class by class in the line's order: each lane's index in the line's table. */
   lanes: {
     label: "lanes",
     bytes: 2,
     stride: null,
     count: (line) => Object.values(line.lanes.counts).reduce((sum, n) => sum + n, 0),
-    encode: (map, line) => {
-      const index = new Map(line.lanes.table.map((v, k) => [v, k]))
-      return Object.values(map.lanes)
-        .flat()
-        .map((v) => index.get(v)!)
-    },
+    encode: (map) => Object.values(map.lanes.slots).flatMap((slots) => Array.from(slots)),
     decode: (indices, line): MonzoneMap["lanes"] => {
       const { table, counts } = line.lanes,
-        lanes: Partial<Record<VehicleModel, ReadonlyArray<number>>> = {}
+        slots: Partial<Record<LaneClass, LaneSlots>> = {}
       let at = 0
-      for (const [model, n] of Object.entries(counts) as Array<[VehicleModel, number]>) {
-        const of: Array<number> = []
-        for (const stop = at + n; at < stop; at++) of.push(table[indices[at]!]!)
-        lanes[model] = of
+      for (const [cls, n] of Object.entries(counts) as Array<[LaneClass, number]>) {
+        const of = newSlots(table, n)
+        of.set(indices.subarray(at, at + n))
+        slots[cls] = of
+        at += n
       }
-      return lanes as MonzoneMap["lanes"]
-    },
-  },
-  /** Per walk edge, its resident count's float32 bit pattern (`derived.residents`), so each comes back to the bit. */
-  residents: {
-    label: "residents",
-    bytes: 4,
-    stride: null,
-    count: (line) => line.derived.residents,
-    encode: (map, _, what) => {
-      const values = map.derived.residents,
-        f32 = Float32Array.from(values)
-      f32.forEach((v, k) => {
-        if (v !== values[k]) throw new Error(`${what}: ${values[k]} at ${k} is not a float32`)
-      })
-      return new Int32Array(f32.buffer)
-    },
-    decode: (bits) => {
-      const f32 = new Float32Array(bits.buffer, bits.byteOffset, bits.length),
-        out: Array<number> = []
-      for (let k = 0; k < f32.length; k++) out.push(f32[k]!)
-      return out
+      return { table, slots: slots as MonzoneMap["lanes"]["slots"] }
     },
   },
   /** Each parked spot's (x, y) in decimetres (the build rounds them to 0.1 m), each from the previous x or y; a spot's key not in `PARKED_FIELDS` throws. */
@@ -239,85 +185,11 @@ const GLOBAL_LAYOUT = {
       ),
     decode: (mrad) => mrad,
   },
-  /** Each parked spot's flags: bit k where the line's k-th model has a rest there, `TRUCK` where a truck fits. */
+  /** Each parked spot's flags: bit k where the line's k-th parkable class stands level there, `TRUCK` where a truck fits. */
   parkedFlags: byteSection(
     "parked flags",
     (line) => line.spawns.parked.spots,
-    (map, line, what) => {
-      const { models } = line.spawns.parked
-      if (1 << models.length > TRUCK)
-        throw new Error(`${what}: ${models.length} models, past the bits under the truck's`)
-      return map.spawns.parked.map(
-        (s) =>
-          models.reduce((bits, m, k) => bits | (s.rest[m] === undefined ? 0 : 1 << k), 0) |
-          (s.truck === true ? TRUCK : 0),
-      )
-    },
-  ),
-  /** Each rest's z, then each one's pitch, then each one's roll (spot by spot, model by model), as `toWords`. */
-  parkedRests: {
-    label: "parked rests",
-    bytes: 4,
-    stride: null,
-    count: (line) => 6 * line.spawns.parked.rests,
-    encode: (map, line, what) => {
-      const rests = restsOf(map.spawns.parked, line.spawns.parked.models, what)
-      return toWords(
-        [0, 1, 2].flatMap((c) => rests.map((r) => r[c]!)),
-        what,
-      )
-    },
-    decode: fromWords,
-  },
-  /** Each farm's building (its index in the whole map's), each from the previous farm's: they are ascending. */
-  farmBuildings: {
-    label: "farm buildings",
-    bytes: 4,
-    stride: 1,
-    count: (line) => line.farms,
-    encode: (map) => map.farms.map((f) => f.building),
-    decode: (buildings) => buildings,
-  },
-  /** Each farm's `FARM_FLAGS`: 1 where it is rural, 2 where pigs are kept by it. */
-  farmFlags: byteSection(
-    "farm flags",
-    (line) => line.farms,
-    (map) => map.farms.map((f) => (f.rural ? FARM_FLAGS.rural : 0) | (f.pen ? FARM_FLAGS.pen : 0)),
-  ),
-  /** Each farm's building centre (`derived.farms`, flat x, y), as `toWords`. */
-  farmCentres: {
-    label: "farm centres",
-    bytes: 4,
-    stride: null,
-    count: (line) => 2 * line.derived.farms,
-    encode: (map, _, what) => toWords(map.derived.farms, what),
-    decode: fromWords,
-  },
-  /** Every lamp's x, then every one's y, z, nx and ny (`LAMP_WORDS`), as `toWords`. */
-  lamps: {
-    label: "lamps",
-    bytes: 4,
-    stride: null,
-    count: (line) => 2 * LAMP_FIELDS.length * line.lamps,
-    encode: (map, _, what) => {
-      const n = map.lamps.length,
-        values = new Float64Array(LAMP_FIELDS.length * n)
-      for (const field of LAMP_FIELDS)
-        map.lamps.forEach((lamp, k) => (values[LAMP_WORDS[field] * n + k] = lamp[field]))
-      return toWords(values, what)
-    },
-    decode: fromWords,
-  },
-  /** Each lamp's kind, its index in `LAMP_KINDS`. */
-  lampKinds: byteSection(
-    "lamp kinds",
-    (line) => line.lamps,
-    (map, _, what) =>
-      map.lamps.map(({ kind }, k) => {
-        const index = LAMP_KINDS.indexOf(kind)
-        if (index < 0) throw new Error(`${what}: ${kind} at ${k} is not ${LAMP_KINDS.join(" or ")}`)
-        return index
-      }),
+    (map, line, what) => flagsOf(map.spawns.parked, line.spawns.parked.classes, what),
   ),
 } satisfies Layout<MonzoneMap, MonzoneMapJson>
 
@@ -330,7 +202,6 @@ export const encodeMap = (
     graph,
     lanes,
     spawns,
-    derived,
   } = map
   const line: MonzoneMapJson = {
     ...map,
@@ -345,30 +216,38 @@ export const encodeMap = (
     lanes: {
       table: laneTable(lanes),
       counts: Object.fromEntries(
-        Object.entries(lanes).map(([model, sides]) => [model, sides.length]),
+        Object.entries(lanes.slots).map(([cls, slots]) => [cls, slots.length]),
       ) as MonzoneMapJson["lanes"]["counts"],
     },
     spawns: {
       ...spawns,
-      parked: {
-        spots: spawns.parked.length,
-        rests: restsOf(spawns.parked, VEHICLE_MODELS, "parked rests").length,
-        models: VEHICLE_MODELS,
-      },
+      parked: { spots: spawns.parked.length, classes: PARKABLE_CLASSES },
     },
-    farms: map.farms.length,
-    lamps: map.lamps.length,
-    derived: { ...derived, residents: derived.residents.length, farms: derived.farms.length },
   }
   return encodeFile(GLOBAL_LAYOUT, line, map, "")
 }
 
-/** The global map from its gunzipped file. */
-export const decodeMap = (file: Uint8Array): MonzoneMap => {
-  const { line, values } = decodeFile<MonzoneMapJson, typeof GLOBAL_LAYOUT>(
+/** What the global file's line says before anything else is decoded (`globalHeadOf`): the line, and where its sections start. */
+export interface GlobalHead {
+  readonly line: MonzoneMapJson
+  readonly at: number
+}
+
+const WHAT = "the global map file"
+
+/** The global file's line, which must be of today's version: what a host that starts downloading tiles before the map is decoded reads. */
+export const globalHeadOf = (file: Uint8Array): GlobalHead => lineAt(file, WHAT) as GlobalHead
+
+/**
+ * The global map from its gunzipped file, yielding after its line and after each section (`decodeFileSteps`), the last step
+ * building the map; `head` is the file's line, if the host read it already (`globalHeadOf`).
+ */
+export function* decodeMapSteps(file: Uint8Array, head?: GlobalHead): Generator<void, MonzoneMap> {
+  const { line, values } = yield* decodeFileSteps<MonzoneMapJson, typeof GLOBAL_LAYOUT>(
     file,
     GLOBAL_LAYOUT,
-    "the global map file",
+    WHAT,
+    head,
   )
   return {
     ...line,
@@ -381,12 +260,11 @@ export const decodeMap = (file: Uint8Array): MonzoneMap => {
         values.parkedXy,
         values.parkedAngles,
         values.parkedFlags,
-        values.parkedRests,
-        line.spawns.parked.models,
+        line.spawns.parked.classes,
       ),
     },
-    farms: farmsOf(values.farmBuildings, values.farmFlags),
-    lamps: lampsOf(values.lamps, values.lampKinds),
-    derived: { ...line.derived, residents: values.residents, farms: values.farmCentres },
   }
 }
+
+/** The global map from its gunzipped file. */
+export const decodeMap = (file: Uint8Array): MonzoneMap => finished(decodeMapSteps(file))

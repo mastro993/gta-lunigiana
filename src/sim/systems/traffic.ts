@@ -12,11 +12,10 @@ import { type Level, onOneLevel, pitched } from "../one-level.ts"
 import { trainCars } from "../rail/bodies.ts"
 import { atCrossings, backRoom, busyBoxes, nearTrack, type Occupant } from "../rail/roads.ts"
 import {
-  allowsModel,
+  allowsClass,
   alongLane,
-  cruiseSpeed,
+  cruiseFor,
   distanceToEdge,
-  edgeIndex,
   endNode,
   facesForward,
   type Lane,
@@ -26,6 +25,7 @@ import {
   leadsToDeadEnd,
   nextTrafficEdge,
   roadOf,
+  trafficIndex,
   walkSide,
 } from "../route.ts"
 import {
@@ -59,7 +59,7 @@ import { airAt } from "../sky/climate.ts"
 import { underfoot } from "../sky/underfoot.ts"
 import { PERSON_RADIUS } from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
-import { VEHICLES, type VehicleModel } from "../vehicles.ts"
+import { perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { steerLimit } from "./physics.ts"
 import { inReach, playerPose } from "./reach.ts"
 
@@ -136,15 +136,8 @@ const ARRIVE = 4
 /** Farther than this from its edge, a car finds the nearest road again, m. */
 export const LOST = 12
 
-const usable = (model: VehicleModel) =>
-  edgeIndex(graph.trafficEdges.filter((e) => allowsModel(e, model)))
-/** Per model, the traffic edges it may drive, for finding the road again. */
-const usableByModel = {
-  panda: usable("panda"),
-  ape: usable("ape"),
-  truck: usable("truck"),
-  carabinieri: usable("carabinieri"),
-} satisfies Record<VehicleModel, ReturnType<typeof edgeIndex>>
+/** Per lane class, the traffic edges its models may drive, for finding the road again. */
+const usableByClass = perLaneClass((cls) => trafficIndex.where((e) => allowsClass(e, cls)))
 
 /**
  * The fastest an AI driver takes the curve it steers with `steer` at `speed` (m/s): its sideways acceleration within comfort. The
@@ -266,7 +259,7 @@ const lifted = (edge: number): boolean =>
 export const roomToTurn = (edge: number): boolean =>
   !lifted(edge) &&
   !nearTrack(edge) &&
-  [graph.edges[edge]!.a, graph.edges[edge]!.b].every((node) => !graph.adjacency[node]!.some(lifted))
+  [graph.edgeA(edge), graph.edgeB(edge)].every((node) => !graph.edgesAt(node).some(lifted))
 
 /** Throttle (or brake) toward a wanted speed. */
 const throttleFor = (want: number, speed: number): number =>
@@ -474,7 +467,7 @@ export const TrafficAI = Game.System(
       let route = data.route.get()
       let pilot = data.pilot.get()
       if (distanceToEdge(route.edge, pose.x, pose.y) > LOST) {
-        const edge = usableByModel[model].nearest(pose.x, pose.y)
+        const edge = usableByClass[spec.laneClass].nearest(pose.x, pose.y)
         const forward = roadOf(edge).oneway === true || facesForward(edge, pose.angle)
         const after = nextTrafficEdge(endNode(edge, forward), edge, model, random)
         route = { edge, forward, side: laneSide({ edge, forward }, model) }
@@ -579,7 +572,7 @@ export const TrafficAI = Game.System(
         continue
       }
 
-      const cruise = cruiseSpeed(roadOf(route.edge))
+      const cruise = cruiseFor(roadOf(route.edge), model)
       const sharp = (1 - (lane.dx * next.dx + lane.dy * next.dy)) / 2
       let want = Math.min(
         cruise,

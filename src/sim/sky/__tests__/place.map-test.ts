@@ -12,8 +12,8 @@ test("place: the sky's place is the one fitted over the listed tiles' heightmap,
   const listed = listedNodes(heightmap, MAP.tiles)
   const where = place()
   assert.deepEqual(where, placeFrom(MAP.origin, heightmap, listed))
-  const heights = Array.from(heightmap.data, (z) => z / 10)
-    .filter((_, k) => listed[k] === 1)
-    .sort((a, b) => a - b)
-  assert.equal(where.floor, heights[Math.floor(0.05 * (heights.length - 1))])
+  // A typed array: the whole box's nodes are more than a plain array holds.
+  const heights = Int32Array.from(heightmap.data).filter((_, k) => listed[k] === 1)
+  heights.sort()
+  assert.equal(where.floor, heights[Math.floor(0.05 * (heights.length - 1))]! / 10)
 })

@@ -16,7 +16,4 @@ test("fetch-rt refuses a test region with no terrain of its own before it asks f
     borrowed.stderr,
     /--region lunigiana-l is built from Lunigiana's inputs: fetch none for it/,
   )
-  const stage = fetchRt(["--region", "magra-coast", "ctr"])
-  assert.notEqual(stage.status, 0)
-  assert.match(stage.stderr, /--region magra-coast has terrain alone: run fetch-rt without a stage/)
 })

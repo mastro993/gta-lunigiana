@@ -27,7 +27,7 @@ import {
 import { VEHICLES } from "../vehicles.ts"
 import { fleeingDriver } from "./enter-exit.ts"
 import { FLEE_TIME } from "./pedestrians.ts"
-import { inReach, playerPose } from "./reach.ts"
+import { inReach, PEOPLE_BEYOND, playerPose } from "./reach.ts"
 
 /**
  * Crashes wear vehicles out: this step's Impacts add to every vehicle they struck the share of its
@@ -40,7 +40,8 @@ import { inReach, playerPose } from "./reach.ts"
  * dents the car, a cat does not). A traffic car destroyed, by a crash or by a blast (`Explode`), is abandoned:
  * its driver gets out at the first free door and flees, and it stays where it stops, its handbrake
  * on. A wreck beyond the player's reach (`inReach`) stands frozen, its driver in it, until the player comes within reach: the
- * driver's way out reads the walls there.
+ * driver's way out reads the walls there. One within reach but beyond `PEOPLE_BEYOND` (250 m) is abandoned with no driver, whom
+ * `LeaveBehind` would take a step on, after `Pedestrians` had moved him and read the map past what the host keeps.
  */
 export const CrashDamage = Game.System(
   "Lunigiana/CrashDamage",
@@ -159,11 +160,14 @@ export const CrashDamage = Game.System(
       data.input.set({ throttle: 0, steer: 0, handbrake: true })
       commands.remove(entity, Traffic, Route, Autopilot)
       const { model } = data.vehicle.get()
+      // Drawn whether or not a driver gets out, so the dice do not depend on how far the wreck is.
+      const dice = Random.draw(resources.rng)
+      if (!inReach(data.pose.get(), player, PEOPLE_BEYOND)) continue
       const driver = fleeingDriver(
         data.pose.get(),
         model,
         wheelsAt(VEHICLES[model], data.chassis.get()),
-        Random.draw(resources.rng),
+        dice,
         step + Clock.steps(FLEE_TIME),
       )
       if (driver !== undefined) commands.spawn(driver)

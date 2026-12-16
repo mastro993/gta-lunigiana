@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { test } from "node:test"
 
-import { catchments, type Inflow } from "../catchment.ts"
+import { burned, catchments, type Inflow, landBits } from "../catchment.ts"
 import type { Profile } from "../profile-fit.ts"
 import type { Grid } from "../terrain.ts"
 
@@ -158,7 +158,7 @@ test("catchments: an unlisted tile's nodes are outlets, as the box's edge is: th
         (x, y) => plane(x, y) - 0.5,
       ),
     ]
-    const [area] = catchments(g, wp, [["source", "mouth"]], mask)
+    const [area] = catchments(g, wp, [["source", "mouth"]], mask && landBits(mask))
     return { area: area!, nodes: g.z.filter((_, n) => listed[n] === 1) }
   }
   const masked = run(undefined, listed)
@@ -279,7 +279,7 @@ test("catchments: an inflow comes in down its stream where it crosses a notch's 
       { ...grid, z: Float64Array.from(grid.z) },
       [stream],
       [["head", "mouth"]],
-      listed,
+      landBits(listed),
       inflows,
     )[0]!
   const plain = run([])
@@ -326,7 +326,7 @@ test("catchments: the sea's nodes left out are outlets: its ground is never read
       ],
       (x, y) => plain(x, y) - 0.5,
     )
-    return catchments(g, [river], [["source", "mouth"]], mask)[0]!
+    return catchments(g, [river], [["source", "mouth"]], mask && landBits(mask))[0]!
   }
   const outlets = Uint8Array.from({ length: cols * rows }, (_, n) => (atSea(n) ? 0 : 1))
   const sea = run(2.5, outlets)
@@ -342,4 +342,17 @@ test("catchments: the sea's nodes left out are outlets: its ground is never read
   // its trench by the shore, burned 100 m deep, a lake that drains up it, the whole plain out there.
   const lake = run(2.5)
   assert.ok(lake[0]! > 0.046, `${lake[0]} km² at the head`)
+})
+
+test("burned gives each node its water, −2 where two burned it and −1 where none did, through its table's growth", () => {
+  const owner = burned()
+  // 100,000 nodes, far more than its first 65,536 slots hold at half full, scattered over 86 million.
+  const node = (k: number) => (k * 861) % 86_000_000
+  for (let k = 0; k < 100_000; k++) owner.burn(node(k), k % 4987)
+  for (let k = 0; k < 100_000; k += 7) owner.burn(node(k), k % 4987) // the same water again
+  for (let k = 0; k < 100_000; k += 5) owner.burn(node(k), (k + 1) % 4987) // another one
+  for (let k = 0; k < 100_000; k++)
+    assert.equal(owner.get(node(k)), k % 5 === 0 ? -2 : k % 4987, `node ${node(k)}`)
+  assert.equal(owner.get(1), -1)
+  assert.equal(owner.get(85_999_999), -1)
 })

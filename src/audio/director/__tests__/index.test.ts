@@ -28,6 +28,7 @@ import {
   HILLSIDE,
   HOUSE_WALL,
   MEADOW,
+  MEADOW_BANK,
   OPEN,
   PANDA,
   person,
@@ -429,10 +430,7 @@ test("a crash into a house wall knows its masonry and the cobbles under it, a sc
     ]
   }
   assert.deepEqual(hits(HOUSE_WALL), [[{ kind: "wall", material: "masonry" }, "stone"], "masonry"])
-  assert.deepEqual(hits(away(MEADOW, 10, SOUTH)), [
-    [{ kind: "wall", material: "earth" }, "grass"],
-    "earth",
-  ])
+  assert.deepEqual(hits(MEADOW_BANK), [[{ kind: "wall", material: "earth" }, "grass"], "earth"])
 })
 
 test("a car crash is the Impact's from either car: its body first, the other the one it hit", () => {
@@ -474,7 +472,7 @@ test("a car crash is the Impact's from either car: its body first, the other the
 
 test("what broke stays broken: a car's second crash on the same zone carries how hard the first one crushed it, another zone none", () => {
   const director = rig()
-  const at = away(MEADOW, 10, SOUTH)
+  const at = MEADOW_BANK
   const hit = (speed: number, zone: Zone) => {
     director.hear(
       world(MEADOW, {
@@ -513,7 +511,7 @@ test("a wall crash's debris lands on the ground under the car, not on the house 
 
 test("a scrape keeps its wall's material through a brief other contact (a tree along a bank), and switches once the new one has lasted 0.25 s", () => {
   const director = rig(),
-    at = away(MEADOW, 10, SOUTH)
+    at = MEADOW_BANK
   const rub = (wall: { readonly x: number; readonly y: number }, frames: number) => {
     director.hear(
       world(MEADOW, {

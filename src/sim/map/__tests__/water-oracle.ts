@@ -4,7 +4,7 @@
 // share their coast, every piece's here, less its closures across a river's or a lake's mouth,
 // and no river stands under the sea) and a river polygon's water read on its waterways where they
 // run in it (#20), which
-// ground.map-test.ts holds the tiled `waterAt` and `waterUnder` to, to the bit, over the map joined
+// ground-slice-N.map-test.ts holds the tiled `waterAt` and `waterUnder` to, to the bit, over the map joined
 // back from its tiles (`wholeMap`).
 import { Ops } from "@typeonce/ritmo-math"
 

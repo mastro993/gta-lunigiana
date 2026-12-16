@@ -21,7 +21,7 @@ import { VEHICLES, type VehicleModel } from "./vehicles.ts"
 /** Where a body brought out at (x, y) stands, m a.s.l.: on `route`'s road when that is lifted (a deck, a tunnel's floor), else at the terrain's level. */
 export const firstFooting = (x: number, y: number, route?: RouteValue): number => {
   if (route === undefined) return atGrade(x, y)
-  const road = graph.edges[route.edge]!.road,
+  const road = graph.edgeRoad(route.edge),
     { bridge, tunnel } = MAP.roads[road]!
   return bridge === true || tunnel === true
     ? (roadLevel(road, x, y) ?? atGrade(x, y))

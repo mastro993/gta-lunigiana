@@ -220,6 +220,52 @@ test("a deck's carriageway clips a footprint under it or beside it its whole w/2
   assert.ok(Math.abs(nearest(grade) - 1.2) < 0.2, `at grade: ${nearest(grade)} m`)
 })
 
+// Regression: a house of the CTR 10k in the Valdantena (−1140807738327325) had a corner 0.98 m from
+// the centreline of Toplecca's road (72223040) as shipped (0.9965 m from the unrounded road below),
+// inside its 1.2 m corridor but with no cell centre in it: left whole, its wall stood inside the
+// 1 m `map.map-test.ts` keeps every drive wall off a drivable road's centreline.
+test("a footprint a drivable road's corridor reaches by less than a cell, with no cell centre inside it, is clipped too", () => {
+  const road: RoadF = {
+    id: 72223040,
+    cls: "unclassified",
+    w: 5.6,
+    surface: "asphalt",
+    private: false,
+    pts: [
+      [-16477.179691, 27522.532676],
+      [-16481.259076, 27524.666091],
+      [-16485.122493, 27527.11063],
+      [-16493.921166, 27533.821998],
+      [-16503.463727, 27547.022504],
+      [-16506.575259, 27553.189407],
+    ].map(([x, y]) => ({ x: x!, y: y! })),
+  }
+  const house: BuildingF = {
+    id: -1140807738327325,
+    kind: "house",
+    h: 6,
+    style: "stone",
+    tint: 1,
+    outer: [
+      -16519.5, 27544.6, -16518.6, 27535.5, -16512.9, 27535.5, -16513.2, 27516.6, -16506.8, 27515.7,
+      -16507.8, 27503.2, -16499.9, 27502.5, -16499.3, 27508.7, -16497.9, 27522.2, -16500.8, 27522.6,
+      -16499.4, 27539.7, -16509.6, 27539.4, -16511.8, 27547.6,
+    ],
+  }
+  const nearest = clipBuildings([house], [road]).flatMap((b) =>
+    Array.from({ length: b.outer.length / 2 }, (_, k) =>
+      Math.min(
+        ...road.pts.slice(1).map((q, j) => {
+          const p = road.pts[j]!
+          return Math.sqrt(segDist2(b.outer[2 * k]!, b.outer[2 * k + 1]!, p.x, p.y, q.x, q.y).d2)
+        }),
+      ),
+    ),
+  )
+  assert.ok(nearest.length >= 13, `${nearest.length} vertices left: the house stays`)
+  assert.ok(Math.min(...nearest) >= 1.2, `${Math.min(...nearest)} m from the centreline`)
+})
+
 test("a breakwater's outline opens only where a drivable road's middle crosses it, as a guard rail does: a path onto it leaves it whole", () => {
   const road = (cls: RoadF["cls"], w: number, x: number): RoadF => ({
     id: 1,

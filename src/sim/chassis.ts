@@ -152,6 +152,12 @@ export const RIGS = {
   ape: rig("ape", REAL_HANDLING),
   truck: rig("truck", REAL_HANDLING),
   carabinieri: rig("carabinieri", REAL_HANDLING),
+  cinquecento: rig("cinquecento", REAL_HANDLING),
+  punto: rig("punto", REAL_HANDLING),
+  duster: rig("duster", REAL_HANDLING),
+  tipo: rig("tipo", REAL_HANDLING),
+  van: rig("van", REAL_HANDLING),
+  tractor: rig("tractor", REAL_HANDLING),
 } satisfies Record<VehicleModel, Rig>
 
 /** The last tuned rigs, by model and handling: the handling changes rarely, and a rig is cheap but not free to derive every step. */

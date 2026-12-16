@@ -1,28 +1,30 @@
 /**
  * Street lamps: wall-mounted lanterns on the houses along village streets. OSM has no lamp data
  * (two `street_lamp` nodes in the raw OSM), so they are placed here, deterministically from the
- * map's roads and buildings (the build runs `bakeLamps` over the whole map's roads and the map file
- * keeps the list: `MAP.lamps`): along primary,
+ * map's roads and buildings (the build runs `bakeLamps` over the whole map's roads and each tile file
+ * keeps the lamps that stand in it, with their indices in the whole list: `TileData.lamps`): along primary,
  * secondary, tertiary, unclassified, residential and service roads (`LIT`), every ≈ 28 m where a
  * house wall fronts the road within 6 m of the carriageway (the road point lies square in front of it) and at
  * least four buildings stand within 40 m (a village, not a lone farmhouse). Each lantern hangs
  * 0.6 m out from the wall, its bracket 4.5 m up, between two windows, in the open (not inside a
  * neighbour's house). A lamp is drawn into its chunk like any static piece: bracket, cap, body and
  * foot solid, the glass in the glow layer (lit at night, not drawn by day, when the dark body inside
- * it shows). `lampsIn` finds them for the night lights.
+ * it shows). `lampsIn` finds those of the tiles in memory for the night lights.
  *
  * @module render/sky/lamps
  */
-import { pointInRing, staticGrid } from "../../sim/collide.ts"
+import { pointInRing } from "../../sim/collide.ts"
 import {
+  ANCHOR,
   buildingStyleOf,
   byTile,
   type Lamp,
-  MAP,
   type Road,
   roadClassOf,
   type RoadClass,
 } from "../../sim/map/index.ts"
+import { cellGrid, queryCells } from "../../sim/map/lattice.ts"
+import { derived, residentTile, type Tile, tilesOver } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
 import { eaveOf, windowCount } from "../buildings.ts"
 import type { Piece, Sink } from "../geometry.ts"
@@ -235,7 +237,7 @@ export const placeLamps = (roads: ReadonlyArray<Road>): Array<StreetLamp> => {
 }
 
 /**
- * Every lamp of the map for the map file (`MAP.lamps`): the wall lanterns along `roads` (the whole map's, `placeLamps`)
+ * Every lamp of the map for the tiles that hold them (`TileData.lamps`): the wall lanterns along `roads` (the whole map's, `placeLamps`)
  * then the platforms' pole lamps (`platformLamps()`), their heights in m a.s.l. Placing them reads the terrain and the
  * buildings by every house that fronts a lit road, so the build bakes them; `bake.map-test.ts` checks they are current.
  */
@@ -252,26 +254,63 @@ export const bakeLamps = (roads: ReadonlyArray<Road>): Array<Lamp> =>
     })),
   ].map(({ h, ...lamp }) => ({ ...lamp, z: zOf(h) }))
 
-let placed: ReadonlyArray<StreetLamp> | undefined
-/** Every lamp, as the map holds them (`bakeLamps`), read on first use and shared (the world's chunks and the night lights read the same list); never write to it. */
-export const streetLamps = (): ReadonlyArray<StreetLamp> =>
-  (placed ??= MAP.lamps.map(({ z, ...lamp }) => ({ ...lamp, h: yOf(z) })))
+/** The lamp as the renderer holds it (`StreetLamp`): its height in render y in place of its z. */
+export const streetLampOf = ({ z, ...lamp }: Lamp): StreetLamp => ({ ...lamp, h: yOf(z) })
 
-let grid: ReturnType<typeof staticGrid> | undefined
+/** Cell side of the lamps' broad phase, m. */
+const LAMP_CELL = 32
+
+/** One tile's lamps, each with its id, and their grid on the lattice of `LAMP_CELL` m cells from `ANCHOR`. */
+interface TileLamps {
+  readonly ids: ReadonlyArray<number>
+  readonly lamps: ReadonlyArray<StreetLamp>
+  readonly grid: ReturnType<typeof cellGrid>
+}
+
+/** A tile's lamps as street lamps and their grid, made on first use. */
+const lampsOfTile = derived((tile: Tile): TileLamps => {
+  const { ids, items } = tile.data.lamps,
+    lamps = items.map(streetLampOf)
+  return {
+    ids,
+    lamps,
+    grid: cellGrid(
+      lamps.length,
+      (k) => [lamps[k]!.x, lamps[k]!.y, lamps[k]!.x, lamps[k]!.y],
+      ids,
+      ANCHOR,
+      LAMP_CELL,
+    ),
+  }
+})
+
 /**
- * Lamp broad phase (`staticGrid`, 32 m cells): calls `visit` with the index into `streetLamps()`
- * of every lamp in a cell the box overlaps; run the exact test. `visit` must not query again.
+ * Lamp broad phase over the tiles in memory (`LAMP_CELL` m cells): calls `visit` with the id (its
+ * index in the whole map's list) and the lamp of every lamp in a cell the box overlaps; run the
+ * exact test. `visit` must not query again.
  */
 export const lampsIn = (
   minX: number,
   minY: number,
   maxX: number,
   maxY: number,
-  visit: (lamp: number) => void,
+  visit: (id: number, lamp: StreetLamp) => void,
 ): void => {
-  const lamps = streetLamps()
-  grid ??= staticGrid(lamps.length, (i) => [lamps[i]!.x, lamps[i]!.y, lamps[i]!.x, lamps[i]!.y], 32)
-  grid(minX, minY, maxX, maxY, visit)
+  const held: Array<TileLamps> = []
+  for (const key of tilesOver(minX, minY, maxX, maxY)) {
+    const tile = residentTile(key)
+    if (tile !== undefined) held.push(lampsOfTile(tile))
+  }
+  queryCells(
+    held.map((h) => h.grid),
+    ANCHOR,
+    LAMP_CELL,
+    minX,
+    minY,
+    maxX,
+    maxY,
+    (g, k) => visit(held[g]!.ids[k]!, held[g]!.lamps[k]!),
+  )
 }
 
 /** Half sizes of the lantern's glass, m (out, up, across); its solid body stands 2 cm inside it. */
@@ -336,9 +375,8 @@ const drawLamp = (sink: Sink, lamp: StreetLamp): void => {
   block(sink.glow, x, lamp.h, z, ux, uz, GLASS.out, GLASS.up, GLASS.side, PALETTE.lampLight)
 }
 
-/** Every lamp as a piece anchored at its lantern (it goes whole into that chunk, its pole too). */
-export const lampPieces = (): Array<Piece> =>
-  streetLamps().map((lamp) => ({
-    pts: [lamp.x, lamp.y],
-    draw: (at) => drawLamp(at(lamp.x, lamp.y), lamp),
-  }))
+/** The lamp as a piece anchored at its lantern (it goes whole into that chunk, its pole too). */
+export const lampPiece = (lamp: StreetLamp): Piece => ({
+  pts: [lamp.x, lamp.y],
+  draw: (at) => drawLamp(at(lamp.x, lamp.y), lamp),
+})

@@ -1,0 +1,2473 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Building restyle prototype</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1b1c1e;
+        overflow: hidden;
+        font:
+          13px/1.3 system-ui,
+          sans-serif;
+        color: #eee;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        image-rendering: pixelated;
+      }
+      #ui {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .group {
+        display: flex;
+        background: rgba(20, 20, 22, 0.82);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .group button {
+        background: none;
+        border: 0;
+        color: #ddd;
+        padding: 6px 10px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .group button.on {
+        background: #e3d3ad;
+        color: #222;
+      }
+      .group button:hover:not(.on) {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      #caption {
+        position: fixed;
+        left: 8px;
+        bottom: 8px;
+        background: rgba(20, 20, 22, 0.78);
+        padding: 4px 8px;
+        border-radius: 4px;
+        max-width: 70vw;
+      }
+      #labels {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      #labels div {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        background: rgba(20, 20, 22, 0.85);
+        color: #fff;
+        padding: 1px 5px;
+        border-radius: 3px;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      body.noui #ui {
+        display: none;
+      }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <div id="ui">
+      <div class="group" id="scenes"></div>
+      <div class="group" id="variants"></div>
+      <div class="group">
+        <button id="ql" title="Turn left (Q)">⟲ Q</button
+        ><button id="qr" title="Turn right (E)">E ⟳</button>
+      </div>
+      <div class="group">
+        <button id="zo" title="Zoom out (-)">−</button
+        ><button id="zi" title="Zoom in (+)">+</button>
+      </div>
+      <div class="group">
+        <button id="lg" title="Label each building with its type (L)">Legend</button>
+      </div>
+    </div>
+    <div id="caption"></div>
+    <script type="module">
+      import * as THREE from "three"
+
+      // =====================================================================================================
+      // COLOURS (sRGB hex). The first block repeats the game's palette (src/render/palette.ts); the rest are
+      // new colours proposed for the restyle, named for what they paint so they can be tuned later.
+      // =====================================================================================================
+      const COL = {
+        // — game palette —
+        stoneDark: 0x5f5a51,
+        stoneMid: 0x8b8170,
+        stoneLight: 0xb3a78f,
+        limestone: 0xcfccc0,
+        marbleWhite: 0xf2efe6,
+        plasterGrey: 0xbdbbb6,
+        plasterCream: 0xe3d3ad,
+        plasterOchre: 0xd4a85e,
+        plasterPink: 0xd8a18c,
+        roofTileLight: 0xd98f6c,
+        roofTile: 0xb0664b,
+        woodBrown: 0x4a3222,
+        shutterGreen: 0x3d6155,
+        grass: 0x7d9447,
+        grassDry: 0xb4b06a,
+        forestLight: 0x62783f,
+        forest: 0x47592f,
+        forestDark: 0x2c3d22,
+        dirtTrack: 0x8f7a58,
+        asphalt: 0x4b4d50,
+        asphaltWorn: 0x74746f,
+        kerb: 0xc4bfb2,
+        waterShallow: 0x8db4b0,
+        windowGlass: 0x323a46,
+        carabinieriBlue: 0x1d2b4f,
+        signalRed: 0xb8312b,
+        signYellow: 0xf0c93c,
+        sun: 0xfff0d8,
+        skyNoon: 0xdbe8f5,
+        groundNoon: 0x9a8a68,
+
+        // — new: walls by building type —
+        stoneBorgoGrey: 0x87847b, // borgo / farm exposed stone, cool grey
+        stoneBorgoBrown: 0x7c6f5e, // borgo exposed stone, brown
+        stoneBorgoWarm: 0x9b8a72, // borgo exposed stone, warm sandstone
+        plasterFaded: 0xc8b89a, // old lime plaster on a borgo house, faded
+        metatoStone: 0x716a5e, // chestnut dryer, smoke-darkened stone
+        plasterPeach: 0xe9bd98, // villette pastels
+        plasterYellow: 0xead690,
+        plasterLightPink: 0xe8c4b8,
+        plasterWhite: 0xeeeadf,
+        plasterSalmon: 0xdfa98f, // 1980s villa
+        palazzoOchre: 0xd6a35e, // municipio
+        palazzoCream: 0xe6d6b0,
+        palazzoBase: 0xbba98a, // municipio rusticated ground floor (dettagli)
+        churchFacade: 0xe9e2cf, // church front (dettagli)
+        schoolGrey: 0xcfcdc6,
+        schoolWhite: 0xebe9e2,
+        caserma: 0xdccdb0, // Carabinieri station
+        posteWall: 0xd9d4c7,
+        condoBeige: 0xd9c6a2,
+        condoPeach: 0xe2b58f,
+        prefabGrey: 0xaaa9a2, // capannone panels
+        brickPillar: 0xa45d42, // fienile pillars (dettagli)
+
+        // — new: roofs —
+        coppiFaded: 0xa3654f, // old coppi, weathered
+        coppiOld: 0x8b5c49, // old coppi, mossy dark
+        coppiNew: 0xc9693f, // new coppi, bright orange
+        marsigliese: 0xd07a4c, // marsigliesi (flat interlocking tiles)
+        coppiCondo: 0xb9714f, // 1960s–70s condominio tiles
+        piagne: 0x7a7870, // grey sandstone slabs
+        piagneLight: 0x928f86,
+        metalRoof: 0x8e9599, // capannone sheet metal
+        flatGravel: 0x9d978b, // flat concrete roof with gravel
+        flatTar: 0x5d5a55, // flat tarred roof
+        coping: 0xd8d4ca, // parapet coping
+
+        // — new: openings —
+        shopGlass: 0x2b3440,
+        roller: 0xbfb39b, // tapparella (roller shutter), half drawn
+        shutterFaded: 0x687868, // borgo shutters, sun-faded green
+        shutterBrownMid: 0x6b4a30,
+        doorGreen: 0x2f4a3c,
+        garageDoor: 0x8a8478,
+        doorIndustrial: 0x667780,
+        interiorDark: 0x2a2623, // open barn interior, arches, belfry
+        archDark: 0x2e2a27,
+
+        // — new: details (dettagli) —
+        railingIron: 0x4f5853, // painted iron; darker reads as a hole at 4 texels/m
+        balconySlab: 0xd3cfc5,
+        cornice: 0xeee6d3,
+        chimneyCap: 0x5a534a,
+        awningRed: 0xa8392f,
+        awningGreen: 0x3e6a49,
+        awningBlue: 0x35578c,
+        awningCream: 0xe7dcc0,
+        gardenWall: 0xd8d0bd,
+        hedge: 0x4c6a33,
+        gateGreen: 0x2f4a3c,
+        flagGreen: 0x1f8a4c,
+        flagWhite: 0xf3f3ee,
+        flagRed: 0xcd2b37,
+        flagEuBlue: 0x1f3f99,
+        posteBlue: 0x1c3f8f,
+        signWhite: 0xf0efe8,
+        hay: 0xd4b765,
+        woodpile: 0x7a5a3a,
+        skylight: 0xc3d0d4,
+        umbrella: 0xece3cc,
+
+        // — new: ground —
+        pavingStone: 0xa59f92, // borgo lane, piazza
+        pavingLight: 0xbab3a3,
+        gravel: 0xa79c86, // farmyard (aia)
+        trunk: 0x4a3a2a,
+      }
+
+      // =====================================================================================================
+      // Today's algorithm (src/render/buildings.ts, roof.ts): wall colours by style and tint, windows per style.
+      // =====================================================================================================
+      const OGGI_WALLS = {
+        plaster: [COL.plasterCream, COL.plasterOchre, COL.plasterPink, COL.plasterGrey],
+        stone: [COL.stoneMid, COL.stoneLight, COL.stoneMid, COL.plasterGrey],
+        church: [COL.stoneLight, COL.plasterCream, COL.marbleWhite, COL.stoneLight],
+        tower: [COL.stoneLight, COL.stoneLight, COL.stoneMid, COL.stoneLight],
+        industrial: [COL.plasterGrey, COL.stoneLight, COL.asphaltWorn, COL.plasterGrey],
+      }
+      const OGGI_WINDOWS = {
+        plaster: true,
+        stone: true,
+        church: false,
+        tower: false,
+        industrial: false,
+      }
+      const OGGI_SHUTTERED = new Set(["shed", "garage", "barn", "farm_auxiliary"])
+
+      // =====================================================================================================
+      // Building types: today's style + kind, and the restyle's storey height, walls, roof and window pattern.
+      // roof.form: gable (ridge "t" = along the front, "n" = front to back), hip, shed (high side), flat, parapet.
+      // =====================================================================================================
+      const TYPES = {
+        schiera: {
+          label: "casa a schiera",
+          storeyH: 3.0,
+          plinth: 0.2,
+          oggi: { style: "stone", kind: "house" },
+          walls: [
+            COL.stoneBorgoGrey,
+            COL.stoneBorgoBrown,
+            COL.stoneBorgoWarm,
+            COL.stoneBorgoGrey,
+            COL.plasterFaded,
+          ],
+          roof: {
+            form: "gable",
+            ridge: "t",
+            pitch: 0.45,
+            os: 0.35,
+            oe: 0.0,
+            colours: [COL.coppiFaded, COL.coppiOld, COL.piagne, COL.coppiFaded],
+          },
+          win: {
+            w: 0.75,
+            h: 1.05,
+            sill: 1.0,
+            spacing: 2.6,
+            edges: "fb",
+            shutters: [COL.woodBrown, COL.shutterGreen, COL.shutterFaded, null],
+            open: 0.4,
+            jitter: 0.45,
+            vjitter: 0.15,
+            skip: 0.25,
+            door: { w: 1.0, h: 2.1, hex: COL.woodBrown },
+          },
+          chimneys: 1,
+        },
+        torre: {
+          label: "casa-torre",
+          storeyH: 3.0,
+          plinth: 0.2,
+          oggi: { style: "stone", kind: "house" },
+          walls: [COL.stoneBorgoWarm, COL.stoneBorgoGrey],
+          roof: { form: "hip", pitch: 0.35, os: 0.3, colours: [COL.piagne, COL.coppiOld] },
+          win: {
+            w: 0.65,
+            h: 0.85,
+            sill: 1.1,
+            spacing: 3.0,
+            edges: "all",
+            shutters: [COL.woodBrown],
+            open: 0.3,
+            jitter: 0.4,
+            vjitter: 0.2,
+            skip: 0.45,
+            door: { w: 1.1, h: 2.3, hex: COL.woodBrown, arch: true },
+          },
+          chimneys: 1,
+          cornice: true,
+        },
+        chiesaBorgo: {
+          label: "chiesa",
+          storeyH: 6.8,
+          plinth: 0,
+          oggi: { style: "church", kind: "church" },
+          walls: [COL.stoneBorgoWarm, COL.stoneLight],
+          roof: {
+            form: "gable",
+            ridge: "n",
+            pitch: 0.5,
+            os: 0.3,
+            oe: 0.25,
+            colours: [COL.piagne, COL.coppiFaded],
+          },
+          win: {
+            kind: "church",
+            w: 0.7,
+            h: 2.2,
+            door: { w: 1.6, h: 2.9, hex: COL.woodBrown, arch: true },
+          },
+          facade: COL.stoneLight,
+        },
+        campanile: {
+          label: "campanile",
+          storeyH: 17,
+          plinth: 0,
+          oggi: { style: "tower", kind: "bell_tower" },
+          walls: [COL.stoneBorgoWarm, COL.stoneLight],
+          roof: { form: "hip", pitch: 0.45, os: 0.25, colours: [COL.coppiFaded, COL.piagne] },
+          win: { kind: "slits" },
+        },
+        annesso: {
+          label: "annesso",
+          storeyH: 2.6,
+          plinth: 0.1,
+          oggi: { style: "stone", kind: "shed" },
+          walls: [COL.stoneBorgoBrown, COL.stoneBorgoGrey],
+          roof: {
+            form: "shed",
+            high: "back",
+            pitch: 0.3,
+            os: 0.3,
+            oe: 0.2,
+            colours: [COL.coppiOld, COL.piagne],
+          },
+          win: { kind: "none", door: { w: 1.0, h: 2.0, hex: COL.woodBrown } },
+        },
+        villetta: {
+          label: "villetta",
+          storeyH: 2.9,
+          plinth: 0.5,
+          oggi: { style: "plaster", kind: "house" },
+          walls: [
+            COL.plasterCream,
+            COL.plasterPeach,
+            COL.plasterYellow,
+            COL.plasterLightPink,
+            COL.plasterWhite,
+          ],
+          roof: {
+            form: "hip",
+            pitch: 0.45,
+            os: 0.6,
+            colours: [COL.coppiNew, COL.marsigliese, COL.coppiNew],
+          },
+          win: {
+            w: 1.0,
+            h: 1.35,
+            sill: 0.9,
+            spacing: 3.0,
+            edges: "all",
+            shutters: [COL.shutterGreen, COL.woodBrown, COL.shutterBrownMid],
+            open: 0.5,
+            door: { w: 1.1, h: 2.2, hex: COL.woodBrown },
+          },
+          chimneys: 1,
+        },
+        villa80: {
+          label: "villa anni '80",
+          storeyH: 3.0,
+          plinth: 0.6,
+          oggi: { style: "plaster", kind: "house" },
+          walls: [COL.plasterSalmon, COL.plasterWhite],
+          roof: { form: "hip", pitch: 0.35, os: 0.9, colours: [COL.marsigliese, COL.coppiNew] },
+          win: {
+            w: 1.6,
+            h: 1.5,
+            sill: 0.8,
+            spacing: 3.6,
+            edges: "all",
+            roller: true,
+            door: { w: 1.4, h: 2.3, hex: COL.woodBrown },
+          },
+          chimneys: 2,
+        },
+        garage: {
+          label: "garage",
+          storeyH: 2.7,
+          plinth: 0,
+          oggi: { style: "plaster", kind: "garage" },
+          walls: [COL.plasterCream, COL.plasterWhite],
+          roof: {
+            form: "shed",
+            high: "back",
+            pitch: 0.15,
+            os: 0.3,
+            oe: 0.2,
+            colours: [COL.coppiNew],
+          },
+          win: { kind: "none", ground: "garage" },
+        },
+        municipio: {
+          label: "municipio",
+          storeyH: 3.7,
+          plinth: 0.4,
+          oggi: { style: "plaster", kind: "townhall" },
+          walls: [COL.palazzoOchre, COL.palazzoCream],
+          roof: { form: "hip", pitch: 0.4, os: 0.7, colours: [COL.coppiFaded] },
+          win: {
+            w: 1.1,
+            h: 2.1,
+            sill: 0.8,
+            spacing: 3.3,
+            edges: "all",
+            shutters: [COL.shutterGreen],
+            open: 0.6,
+            door: { w: 1.8, h: 3.0, hex: COL.woodBrown },
+          },
+          chimneys: 2,
+          cornice: true,
+        },
+        scuola: {
+          label: "scuola",
+          storeyH: 3.5,
+          plinth: 0.5,
+          oggi: { style: "plaster", kind: "school" },
+          walls: [COL.schoolGrey, COL.schoolWhite],
+          roof: { form: "parapet", colours: [COL.flatGravel] },
+          win: {
+            w: 2.8,
+            h: 1.7,
+            sill: 0.9,
+            spacing: 3.4,
+            edges: "all",
+            glass: true,
+            door: { w: 2.4, h: 2.5, hex: COL.shopGlass },
+          },
+        },
+        carabinieri: {
+          label: "caserma Carabinieri",
+          storeyH: 3.1,
+          plinth: 0.4,
+          oggi: { style: "plaster", kind: "police" },
+          walls: [COL.caserma],
+          roof: { form: "hip", pitch: 0.35, os: 0.6, colours: [COL.coppiNew] },
+          win: {
+            w: 1.2,
+            h: 1.4,
+            sill: 0.9,
+            spacing: 3.2,
+            edges: "all",
+            roller: true,
+            door: { w: 1.6, h: 2.4, hex: COL.shopGlass },
+          },
+        },
+        poste: {
+          label: "Poste",
+          storeyH: 3.4,
+          plinth: 0.3,
+          oggi: { style: "plaster", kind: "post_office" },
+          walls: [COL.posteWall],
+          roof: { form: "parapet", colours: [COL.flatTar] },
+          win: {
+            w: 1.7,
+            h: 1.6,
+            sill: 0.9,
+            spacing: 3.3,
+            edges: "all",
+            glass: true,
+            door: { w: 2.0, h: 2.5, hex: COL.shopGlass },
+          },
+        },
+        condominio: {
+          label: "condominio + negozi",
+          storeyH: 3.0,
+          plinth: 0.3,
+          oggi: { style: "plaster", kind: "apartments" },
+          walls: [COL.condoBeige, COL.condoPeach],
+          roof: { form: "hip", pitch: 0.3, os: 0.5, colours: [COL.coppiCondo] },
+          win: {
+            w: 1.25,
+            h: 1.45,
+            sill: 0.9,
+            spacing: 3.0,
+            edges: "all",
+            roller: true,
+            ground: "shop",
+            door: { w: 1.4, h: 2.4, hex: COL.woodBrown },
+          },
+        },
+        chiesa: {
+          label: "chiesa",
+          storeyH: 9.5,
+          plinth: 0,
+          oggi: { style: "church", kind: "church" },
+          walls: [COL.stoneLight],
+          roof: {
+            form: "gable",
+            ridge: "n",
+            pitch: 0.45,
+            os: 0.35,
+            oe: 0.3,
+            colours: [COL.coppiFaded],
+          },
+          win: {
+            kind: "church",
+            w: 0.9,
+            h: 3.0,
+            door: { w: 2.0, h: 3.6, hex: COL.woodBrown, arch: true },
+          },
+          facade: COL.churchFacade,
+        },
+        bar: {
+          label: "bar",
+          storeyH: 3.2,
+          plinth: 0.2,
+          oggi: { style: "plaster", kind: "house" },
+          walls: [COL.plasterOchre, COL.plasterPink],
+          roof: {
+            form: "gable",
+            ridge: "t",
+            pitch: 0.42,
+            os: 0.4,
+            oe: 0.3,
+            colours: [COL.coppiFaded],
+          },
+          win: {
+            w: 0.9,
+            h: 1.3,
+            sill: 0.9,
+            spacing: 2.9,
+            edges: "all",
+            shutters: [COL.shutterGreen],
+            open: 0.5,
+            ground: "shop",
+            door: { w: 1.0, h: 2.3, hex: COL.woodBrown },
+          },
+          chimneys: 1,
+        },
+        casale: {
+          label: "casale",
+          storeyH: 3.2,
+          plinth: 0.2,
+          oggi: { style: "stone", kind: "farmhouse" },
+          walls: [COL.stoneBorgoGrey, COL.stoneBorgoWarm],
+          roof: {
+            form: "gable",
+            ridge: "t",
+            pitch: 0.42,
+            os: 0.5,
+            oe: 0.4,
+            colours: [COL.coppiFaded, COL.coppiOld],
+          },
+          win: {
+            w: 0.8,
+            h: 1.1,
+            sill: 1.0,
+            spacing: 3.2,
+            edges: "all",
+            shutters: [COL.woodBrown],
+            open: 0.4,
+            jitter: 0.25,
+            skip: 0.1,
+            door: { w: 1.3, h: 2.3, hex: COL.woodBrown },
+          },
+          chimneys: 2,
+        },
+        stalla: {
+          label: "stalla",
+          storeyH: 3.8,
+          plinth: 0.2,
+          oggi: { style: "stone", kind: "barn" },
+          walls: [COL.stoneBorgoBrown, COL.stoneBorgoGrey],
+          roof: {
+            form: "gable",
+            ridge: "t",
+            pitch: 0.4,
+            os: 0.45,
+            oe: 0.35,
+            colours: [COL.coppiOld],
+          },
+          win: {
+            w: 0.8,
+            h: 0.6,
+            sill: 2.4,
+            spacing: 3.3,
+            edges: "all",
+            shutters: null,
+            door: { w: 2.6, h: 2.9, hex: COL.woodBrown },
+          },
+        },
+        fienile: {
+          label: "fienile",
+          storeyH: 6.4,
+          plinth: 0.2,
+          oggi: { style: "stone", kind: "barn" },
+          walls: [COL.stoneBorgoGrey],
+          roof: {
+            form: "gable",
+            ridge: "t",
+            pitch: 0.4,
+            os: 0.6,
+            oe: 0.4,
+            colours: [COL.coppiOld, COL.coppiFaded],
+          },
+          win: { kind: "none", ground: "barn" },
+          openFront: true,
+        },
+        metato: {
+          label: "metato (seccatoio)",
+          storeyH: 2.5,
+          plinth: 0.2,
+          oggi: { style: "stone", kind: "farm_auxiliary" },
+          walls: [COL.metatoStone],
+          roof: {
+            form: "gable",
+            ridge: "n",
+            pitch: 0.55,
+            os: 0.3,
+            oe: 0.25,
+            colours: [COL.piagne, COL.piagneLight],
+          },
+          win: {
+            w: 0.5,
+            h: 0.5,
+            sill: 1.4,
+            spacing: 5,
+            minLen: 3,
+            edges: "all",
+            shutters: null,
+            door: { w: 0.9, h: 1.8, hex: COL.woodBrown },
+          },
+        },
+        capannone: {
+          label: "capannone",
+          storeyH: 7.5,
+          plinth: 0,
+          oggi: { style: "industrial", kind: "industrial" },
+          walls: [COL.prefabGrey],
+          roof: {
+            form: "gable",
+            ridge: "t",
+            pitch: 0.12,
+            os: 0.4,
+            oe: 0.4,
+            colours: [COL.metalRoof],
+          },
+          win: { kind: "none", ground: "industrial" },
+        },
+      }
+
+      // =====================================================================================================
+      // Helpers: hashing, colours, geometry sinks.
+      // =====================================================================================================
+      const hash01 = (...k) => {
+        let h = 0x811c9dc5
+        for (const v of k) {
+          h = Math.imul(h ^ (v | 0), 0x01000193)
+          h ^= h >>> 15
+          h = Math.imul(h, 0x2c1b3c6d)
+          h ^= h >>> 12
+        }
+        return (h >>> 0) / 4294967296
+      }
+      const pick = (arr, ...k) => arr[Math.floor(hash01(...k) * arr.length)]
+      const lin = new Map()
+      const linear = (hex) => {
+        let c = lin.get(hex)
+        if (!c) {
+          const k = new THREE.Color(hex)
+          c = [k.r, k.g, k.b]
+          lin.set(hex, c)
+        }
+        return c
+      }
+      /** Sim (east, north, up) → three (east, up, −north). */
+      const P = (x, y, z) => [x, z, -y]
+      /** A horizontal sim direction as a three normal. */
+      const N = (x, y) => [x, 0, -y]
+      const UP = [0, 1, 0]
+
+      class Sink {
+        constructor() {
+          this.p = []
+          this.c = []
+        }
+        tri(a, b, c, k) {
+          this.p.push(...a, ...b, ...c)
+          this.c.push(...k, ...k, ...k)
+        }
+        /** A convex polygon, wound so its normal agrees with `n`; `both` adds the back face too. */
+        face(pts, n, hex, both = false) {
+          this.faceK(pts, n, linear(hex), both)
+        }
+        faceK(pts, n, hex, both = false) {
+          let nx = 0,
+            ny = 0,
+            nz = 0
+          for (let i = 0; i < pts.length; i++) {
+            const a = pts[i],
+              b = pts[(i + 1) % pts.length]
+            nx += (a[1] - b[1]) * (a[2] + b[2])
+            ny += (a[2] - b[2]) * (a[0] + b[0])
+            nz += (a[0] - b[0]) * (a[1] + b[1])
+          }
+          const flip = nx * n[0] + ny * n[1] + nz * n[2] < 0
+          for (let i = 1; i + 1 < pts.length; i++) {
+            const a = pts[0],
+              b = pts[i],
+              c = pts[i + 1]
+            if (flip) this.tri(a, c, b, hex)
+            else this.tri(a, b, c, hex)
+            if (both) {
+              if (flip) this.tri(a, b, c, hex)
+              else this.tri(a, c, b, hex)
+            }
+          }
+        }
+        mesh(material, cast) {
+          const g = new THREE.BufferGeometry()
+          g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3))
+          g.setAttribute("color", new THREE.Float32BufferAttribute(this.c, 3))
+          g.computeVertexNormals()
+          const m = new THREE.Mesh(g, material)
+          m.castShadow = cast
+          m.receiveShadow = true
+          return m
+        }
+      }
+
+      /** An oriented box: axis u = (ux, uy), half sizes hu (along u) and hv (across), from z0 to z1. */
+      function obox(s, cx, cy, ux, uy, hu, hv, z0, z1, hex, o = {}) {
+        const vx = -uy,
+          vy = ux
+        const c = (su, sv, z) => P(cx + ux * su + vx * sv, cy + uy * su + vy * sv, z)
+        const omit = o.omit ?? []
+        if (!omit.includes("+u"))
+          s.face([c(hu, -hv, z0), c(hu, hv, z0), c(hu, hv, z1), c(hu, -hv, z1)], N(ux, uy), hex)
+        if (!omit.includes("-u"))
+          s.face(
+            [c(-hu, -hv, z0), c(-hu, hv, z0), c(-hu, hv, z1), c(-hu, -hv, z1)],
+            N(-ux, -uy),
+            hex,
+          )
+        if (!omit.includes("+v"))
+          s.face([c(-hu, hv, z0), c(hu, hv, z0), c(hu, hv, z1), c(-hu, hv, z1)], N(vx, vy), hex)
+        if (!omit.includes("-v"))
+          s.face(
+            [c(-hu, -hv, z0), c(hu, -hv, z0), c(hu, -hv, z1), c(-hu, -hv, z1)],
+            N(-vx, -vy),
+            hex,
+          )
+        if (!o.noTop)
+          s.face([c(-hu, -hv, z1), c(hu, -hv, z1), c(hu, hv, z1), c(-hu, hv, z1)], UP, o.top ?? hex)
+        if (o.bottom)
+          s.face([c(-hu, -hv, z0), c(hu, -hv, z0), c(hu, hv, z0), c(-hu, hv, z0)], [0, -1, 0], hex)
+      }
+
+      // A building: an oriented rectangle, front (edge 2) facing heading `ang`; w along the front, d deep.
+      // Edges (counter-clockwise): 0 back, 1 right (+t), 2 front, 3 left (−t). Each edge runs from a along (dx, dy);
+      // its outside is (nx, ny); s is metres along it.
+      let nextId = 1
+      function mk(type, cx, cy, w, d, angDeg, storeys, o = {}) {
+        const T = TYPES[type]
+        const a = (angDeg * Math.PI) / 180,
+          nx = Math.cos(a),
+          ny = Math.sin(a),
+          tx = ny,
+          ty = -nx
+        const storeyH = o.storeyH ?? T.storeyH,
+          plinth = o.plinth ?? T.plinth
+        const eave = o.eave ?? plinth + storeys * storeyH
+        const ring = [
+          [-w / 2, -d / 2],
+          [w / 2, -d / 2],
+          [w / 2, d / 2],
+          [-w / 2, d / 2],
+        ].map(([u, v]) => [cx + tx * u + nx * v, cy + ty * u + ny * v])
+        const edges = ring.map((p, i) => {
+          const q = ring[(i + 1) % 4],
+            len = Math.hypot(q[0] - p[0], q[1] - p[1])
+          const dx = (q[0] - p[0]) / len,
+            dy = (q[1] - p[1]) / len
+          return { i, ax: p[0], ay: p[1], dx, dy, nx: dy, ny: -dx, len }
+        })
+        return {
+          id: o.id ?? nextId++,
+          type,
+          T,
+          cx,
+          cy,
+          w,
+          d,
+          nx,
+          ny,
+          tx,
+          ty,
+          storeys,
+          storeyH,
+          plinth,
+          eave,
+          ring,
+          edges,
+          o,
+        }
+      }
+      /** Sim point at local (u along t, v along n). */
+      const LP = (b, u, v) => [b.cx + b.tx * u + b.nx * v, b.cy + b.ty * u + b.ny * v]
+      /** Sim point on edge e at s metres along, `out` metres outside. */
+      const EP = (e, s, out) => [e.ax + e.dx * s + e.nx * out, e.ay + e.dy * s + e.ny * out]
+      /** A quad on wall e from s0 to s1, z0 to z1, `out` metres off it. */
+      function wq(sink, e, s0, s1, z0, z1, out, hex) {
+        const a = EP(e, s0, out),
+          b = EP(e, s1, out)
+        sink.face(
+          [P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)],
+          N(e.nx, e.ny),
+          hex,
+        )
+      }
+      /** A convex polygon on wall e given as [s, z] pairs. */
+      function wpoly(sink, e, pts, out, hex, inward = false) {
+        sink.face(
+          pts.map(([s, z]) => {
+            const p = EP(e, s, out)
+            return P(p[0], p[1], z)
+          }),
+          inward ? N(-e.nx, -e.ny) : N(e.nx, e.ny),
+          hex,
+        )
+      }
+      /** A box against wall e: s0..s1 along, out0..out1 off it, z0..z1. */
+      function ebox(sink, e, s0, s1, out0, out1, z0, z1, hex, o = {}) {
+        const c = EP(e, (s0 + s1) / 2, (out0 + out1) / 2)
+        obox(sink, c[0], c[1], e.dx, e.dy, (s1 - s0) / 2, (out1 - out0) / 2, z0, z1, hex, o)
+      }
+      /** An arch-headed opening (rectangle + half circle), as [s, z] points. */
+      const archPts = (sc, w, z0, h) => {
+        const r = w / 2,
+          zc = z0 + h - r,
+          pts = [
+            [sc - r, z0],
+            [sc + r, z0],
+          ]
+        for (let k = 0; k <= 6; k++) {
+          const t = (k / 6) * Math.PI
+          pts.push([sc + r * Math.cos(t), zc + r * Math.sin(t)])
+        }
+        return pts
+      }
+      const circlePts = (sc, zc, r, n = 8) =>
+        Array.from({ length: n }, (_, k) => [
+          sc + r * Math.cos((k / n) * 2 * Math.PI + Math.PI / n),
+          zc + r * Math.sin((k / n) * 2 * Math.PI + Math.PI / n),
+        ])
+
+      /** The footprint's long-axis box (what today's orientedBox finds for a rectangle). */
+      const boxOf = (b) =>
+        b.w >= b.d
+          ? { cx: b.cx, cy: b.cy, ux: b.tx, uy: b.ty, a: b.w / 2, b: b.d / 2 }
+          : { cx: b.cx, cy: b.cy, ux: b.nx, uy: b.ny, a: b.d / 2, b: b.w / 2 }
+
+      /** A hip roof (game formula): eaves at `eEdge` round the box grown by `o`, rising `p` per metre. */
+      function hip(sink, box, o, p, eEdge, hex) {
+        const a = box.a + o,
+          bb = box.b + o,
+          r = a - bb,
+          top = eEdge + bb * p
+        const vx = -box.uy,
+          vy = box.ux
+        const Q = (su, sv, z) =>
+          P(box.cx + box.ux * su + vx * sv, box.cy + box.uy * su + vy * sv, z)
+        const c00 = Q(-a, -bb, eEdge),
+          c10 = Q(a, -bb, eEdge),
+          c11 = Q(a, bb, eEdge),
+          c01 = Q(-a, bb, eEdge),
+          r0 = Q(-r, 0, top),
+          r1 = Q(r, 0, top)
+        sink.face([c00, c10, r1, r0], UP, hex, true)
+        sink.face([c11, c01, r0, r1], UP, hex, true)
+        sink.face([c01, c00, r0], UP, hex, true)
+        sink.face([c10, c11, r1], UP, hex, true)
+        return top
+      }
+
+      // =====================================================================================================
+      // Variant 1 — oggi: today's algorithm.
+      // =====================================================================================================
+      function drawOggi(S, b) {
+        const { style, kind } = b.T.oggi
+        const tint = b.o.tint ?? Math.floor(hash01(b.id, 11) * 4)
+        const wall = OGGI_WALLS[style][tint]
+        const box = boxOf(b)
+        const hipped = style !== "industrial" && box.b < 12 // a rectangle always fills its box
+        const roofHex =
+          style === "industrial"
+            ? COL.plasterGrey
+            : hash01(b.id, 7) < 0.3
+              ? COL.roofTileLight
+              : COL.roofTile
+        obox(S.solid, b.cx, b.cy, b.tx, b.ty, b.w / 2, b.d / 2, -0.5, b.eave, wall, {
+          top: hipped ? wall : roofHex,
+        })
+        b.top = hipped ? hip(S.solid, box, 0.4, 0.4, b.eave, roofHex) : b.eave
+        if (!OGGI_WINDOWS[style]) return
+        const home = !OGGI_SHUTTERED.has(kind)
+        const shutter = hash01(b.id, 3) < 0.6 ? COL.shutterGreen : COL.woodBrown
+        // The door goes on the (first) longest wall; walk the ring from the front so ties land on it.
+        const order = [2, 3, 0, 1].map((i) => b.edges[i])
+        let longest = 0,
+          door = -1
+        for (const e of order) if (e.len > longest) [longest, door] = [e.len, e.i]
+        for (const e of order) {
+          const count = e.len < 2.5 ? 0 : Math.max(1, Math.floor(e.len / 3.2))
+          for (let w = 0; w < count; w++) {
+            const s = ((w + 0.5) * e.len) / count
+            for (let y = 1, storey = 0; y + 1.2 < b.eave - 0.5; y += 3, storey++) {
+              if (e.i === door && w === Math.floor(count / 2) && storey === 0) {
+                wq(S.decal, e, s - 0.6, s + 0.6, 0, 2.1, 0.05, COL.woodBrown)
+                continue
+              }
+              wq(S.decal, e, s - 0.45, s + 0.45, y, y + 1.2, 0.05, shutter)
+              if (home && hash01(b.id, e.i, w, storey) < 0.5)
+                wq(S.decal, e, s - 0.28, s + 0.28, y + 0.15, y + 1.05, 0.08, COL.windowGlass)
+            }
+          }
+        }
+      }
+
+      // =====================================================================================================
+      // Variant 2 — sagome: per-type silhouettes, materials and window patterns. Variant 3 — dettagli adds details.
+      // =====================================================================================================
+      function roofSpec(b, det) {
+        const R = { ...b.T.roof, ...(b.o.roof ?? {}) }
+        if (det && b.T.detRoof) Object.assign(R, b.T.detRoof)
+        return R
+      }
+      /** Gable or shed frame: ridge axis r, cross axis c (r turned left), half length L along r, half width W across. */
+      function roofFrame(b, R) {
+        if (R.form === "shed") {
+          const hs = R.high ?? "back"
+          const h =
+            hs === "back"
+              ? [-b.nx, -b.ny]
+              : hs === "front"
+                ? [b.nx, b.ny]
+                : hs === "+t"
+                  ? [b.tx, b.ty]
+                  : [-b.tx, -b.ty]
+          const W = hs === "back" || hs === "front" ? b.d / 2 : b.w / 2
+          return { r: [h[1], -h[0]], c: h, L: (hs === "back" || hs === "front" ? b.w : b.d) / 2, W }
+        }
+        const alongFront = R.ridge !== "n"
+        const r = alongFront ? [b.tx, b.ty] : [b.nx, b.ny]
+        return {
+          r,
+          c: [-r[1], r[0]],
+          L: (alongFront ? b.w : b.d) / 2,
+          W: (alongFront ? b.d : b.w) / 2,
+        }
+      }
+      function drawRoof(S, b, R, wall, roofHex) {
+        const e = b.eave,
+          p = R.pitch ?? 0.4
+        if (R.form === "hip") {
+          b.top = hip(S.solid, boxOf(b), R.os, p, e - R.os * p, roofHex)
+          return
+        }
+        if (R.form === "flat" || R.form === "parapet") {
+          b.top = e + (R.form === "parapet" ? 0.9 : 0)
+          return
+        }
+        const { r, c, L, W } = roofFrame(b, R),
+          os = R.os ?? 0.3,
+          oe = R.oe ?? 0.3
+        const Q = (sr, sc, z) => P(b.cx + r[0] * sr + c[0] * sc, b.cy + r[1] * sr + c[1] * sc, z)
+        if (R.form === "gable") {
+          const lo = e - os * p,
+            hi = e + W * p
+          for (const sg of [1, -1]) {
+            S.solid.face(
+              [
+                Q(-L - oe, sg * (W + os), lo),
+                Q(L + oe, sg * (W + os), lo),
+                Q(L + oe, 0, hi),
+                Q(-L - oe, 0, hi),
+              ],
+              UP,
+              roofHex,
+              true,
+            )
+            S.solid.face(
+              [Q(sg * L, -W, e), Q(sg * L, W, e), Q(sg * L, 0, hi)],
+              N(r[0] * sg, r[1] * sg),
+              wall,
+            )
+          }
+          b.top = hi
+        } else if (R.form === "shed") {
+          const z = (q) => e + (q + W) * p
+          S.solid.face(
+            [
+              Q(-L - oe, -W - os, z(-W - os)),
+              Q(L + oe, -W - os, z(-W - os)),
+              Q(L + oe, W + 0.1, z(W + 0.1)),
+              Q(-L - oe, W + 0.1, z(W + 0.1)),
+            ],
+            UP,
+            roofHex,
+            true,
+          )
+          for (const sg of [1, -1])
+            S.solid.face(
+              [Q(sg * L, -W, e), Q(sg * L, W, e), Q(sg * L, W, z(W))],
+              N(r[0] * sg, r[1] * sg),
+              wall,
+            )
+          S.solid.face(
+            [Q(-L, W, e), Q(L, W, e), Q(L, W, z(W)), Q(-L, W, z(W))],
+            N(c[0], c[1]),
+            wall,
+          )
+          b.top = z(W)
+        }
+      }
+      /** Roof surface height over sim point (x, y). */
+      function roofZ(b, R, x, y) {
+        const e = b.eave,
+          p = R.pitch ?? 0.4
+        if (R.form === "hip") {
+          const box = boxOf(b),
+            dx = x - box.cx,
+            dy = y - box.cy
+          const u = Math.abs(dx * box.ux + dy * box.uy),
+            v = Math.abs(-dx * box.uy + dy * box.ux)
+          return e + p * Math.min(box.b - v, box.a - u)
+        }
+        if (R.form !== "gable" && R.form !== "shed") return e
+        const { c, W } = roofFrame(b, R),
+          q = (x - b.cx) * c[0] + (y - b.cy) * c[1]
+        return R.form === "gable" ? e + p * (W - Math.abs(q)) : e + p * (q + W)
+      }
+      /** Walls plus a parapet round a flat roof. */
+      function parapetWalls(S, b, wall, roofHex, coping) {
+        const ph = 0.9,
+          t = 0.3,
+          e = b.eave
+        obox(S.solid, b.cx, b.cy, b.tx, b.ty, b.w / 2, b.d / 2, -0.5, e + ph, wall, { noTop: true })
+        const iu = b.w / 2 - t,
+          iv = b.d / 2 - t
+        const C = (u, v, z) => {
+          const q = LP(b, u, v)
+          return P(q[0], q[1], z)
+        }
+        S.solid.face([C(-iu, -iv, e), C(iu, -iv, e), C(iu, iv, e), C(-iu, iv, e)], UP, roofHex)
+        const ou = b.w / 2,
+          ov = b.d / 2,
+          z1 = e + ph
+        // inner faces
+        S.solid.face(
+          [C(-iu, iv, e), C(iu, iv, e), C(iu, iv, z1), C(-iu, iv, z1)],
+          N(-b.nx, -b.ny),
+          wall,
+        )
+        S.solid.face(
+          [C(-iu, -iv, e), C(iu, -iv, e), C(iu, -iv, z1), C(-iu, -iv, z1)],
+          N(b.nx, b.ny),
+          wall,
+        )
+        S.solid.face(
+          [C(iu, -iv, e), C(iu, iv, e), C(iu, iv, z1), C(iu, -iv, z1)],
+          N(-b.tx, -b.ty),
+          wall,
+        )
+        S.solid.face(
+          [C(-iu, -iv, e), C(-iu, iv, e), C(-iu, iv, z1), C(-iu, -iv, z1)],
+          N(b.tx, b.ty),
+          wall,
+        )
+        // coping ring
+        S.solid.face([C(-ou, iv, z1), C(ou, iv, z1), C(ou, ov, z1), C(-ou, ov, z1)], UP, coping)
+        S.solid.face([C(-ou, -ov, z1), C(ou, -ov, z1), C(ou, -iv, z1), C(-ou, -iv, z1)], UP, coping)
+        S.solid.face([C(iu, -iv, z1), C(ou, -iv, z1), C(ou, iv, z1), C(iu, iv, z1)], UP, coping)
+        S.solid.face([C(-ou, -iv, z1), C(-iu, -iv, z1), C(-iu, iv, z1), C(-ou, iv, z1)], UP, coping)
+      }
+
+      const reserved = (b, edge, f, s0, s1) =>
+        (b.o.reserve ?? []).some((r) => r.edge === edge && r.f === f && s1 > r.s0 && s0 < r.s1)
+
+      function drawWindow(S, b, Wn, e, s, z0, ww, hh, shutter, k) {
+        if (Wn.glass) {
+          wq(S.decal, e, s - ww / 2, s + ww / 2, z0, z0 + hh, 0.05, COL.windowGlass)
+          return
+        }
+        if (Wn.roller) {
+          wq(S.decal, e, s - ww / 2, s + ww / 2, z0, z0 + hh, 0.05, COL.windowGlass)
+          const f = 0.2 + 0.7 * hash01(b.id, ...k, 5)
+          wq(S.decal, e, s - ww / 2, s + ww / 2, z0 + hh * (1 - f), z0 + hh, 0.07, COL.roller)
+          return
+        }
+        if (shutter == null) {
+          wq(S.decal, e, s - ww / 2, s + ww / 2, z0, z0 + hh, 0.05, COL.windowGlass)
+          return
+        }
+        wq(S.decal, e, s - ww / 2, s + ww / 2, z0, z0 + hh, 0.05, shutter)
+        if (hash01(b.id, ...k, 6) < (Wn.open ?? 0.5))
+          wq(
+            S.decal,
+            e,
+            s - ww * 0.31,
+            s + ww * 0.31,
+            z0 + hh * 0.12,
+            z0 + hh * 0.9,
+            0.08,
+            COL.windowGlass,
+          )
+      }
+
+      function drawDoor(S, b, e, s, D, det) {
+        const z0 = 0,
+          h = D.h + (b.plinth > 0.3 ? b.plinth : 0)
+        if (det && D.arch) wpoly(S.decal, e, archPts(s, D.w, z0, h), 0.06, D.hex)
+        else wq(S.decal, e, s - D.w / 2, s + D.w / 2, z0, h, 0.05, D.hex)
+      }
+
+      function windowsSagome(S, b, det) {
+        const T = b.T,
+          Wn = { ...T.win, ...(b.o.win ?? {}) }
+        const front = b.edges[2]
+        const doorEdge = b.edges[Wn.doorEdge ?? 2]
+        // Ground-floor specials.
+        if (Wn.ground === "garage")
+          wq(S.decal, front, front.len / 2 - 1.3, front.len / 2 + 1.3, 0, 2.3, 0.05, COL.garageDoor)
+        if (Wn.ground === "industrial") {
+          const n = Math.max(1, Math.floor(front.len / 9))
+          for (let i = 0; i < n; i++) {
+            const s = ((i + 0.5) * front.len) / n
+            wq(S.decal, front, s - 2.3, s + 2.3, 0, 4.6, 0.05, COL.doorIndustrial)
+          }
+          const side = b.edges[3]
+          wq(
+            S.decal,
+            side,
+            side.len / 2 - 0.5,
+            side.len / 2 + 0.5,
+            0,
+            2.2,
+            0.05,
+            COL.doorIndustrial,
+          )
+        }
+        if (Wn.ground === "barn" && !(det && T.openFront)) {
+          const n = Math.max(1, Math.round(front.len / 4))
+          for (let i = 0; i < n; i++) {
+            const s0 = (i * front.len) / n + 0.45,
+              s1 = ((i + 1) * front.len) / n - 0.45
+            wq(S.decal, front, s0, s1, 0, b.eave - 0.7, 0.05, COL.interiorDark)
+          }
+        }
+        if (Wn.kind === "slits") {
+          for (const e of b.edges)
+            for (const z of [b.eave * 0.35, b.eave * 0.62])
+              wq(S.decal, e, e.len / 2 - 0.3, e.len / 2 + 0.3, z, z + 1.3, 0.05, COL.archDark)
+          return
+        }
+        if (Wn.kind === "church") {
+          // tall narrow windows high on the long sides, a door in the front
+          for (const e of b.edges) {
+            if (e.len < b.d - 0.1 && e.len < b.w - 0.1) continue
+            if (e.i === 2 || e.i === 0) continue
+            const n = Math.max(1, Math.floor(e.len / 4.5))
+            for (let i = 0; i < n; i++) {
+              const s = ((i + 0.5) * e.len) / n,
+                z0 = b.eave - 1.2 - Wn.h
+              if (det) wpoly(S.decal, e, archPts(s, Wn.w, z0, Wn.h), 0.05, COL.windowGlass)
+              else wq(S.decal, e, s - Wn.w / 2, s + Wn.w / 2, z0, z0 + Wn.h, 0.05, COL.windowGlass)
+            }
+          }
+          drawDoor(S, b, front, front.len / 2, Wn.door, det)
+          return
+        }
+        if (Wn.kind === "none") {
+          if (Wn.door) drawDoor(S, b, doorEdge, b.o.doorS ?? doorEdge.len / 2, Wn.door, det)
+          return
+        }
+        const allowed = Wn.edges === "fb" ? [0, 2] : Wn.edges === "f" ? [2] : [0, 1, 2, 3]
+        if (b.o.sideWindows) allowed.push(...b.o.sideWindows)
+        const shutter =
+          b.o.shutter !== undefined ? b.o.shutter : Wn.shutters ? pick(Wn.shutters, b.id, 3) : null
+        for (const e of b.edges) {
+          if (!allowed.includes(e.i)) continue
+          const count = e.len < (Wn.minLen ?? 2.5) ? 0 : Math.max(1, Math.floor(e.len / Wn.spacing))
+          const doorSlot = b.o.doorSlot ?? Math.floor(count / 2)
+          for (let f = 0; f < b.storeys; f++) {
+            const zf = b.plinth + f * b.storeyH
+            for (let i = 0; i < count; i++) {
+              let s = ((i + 0.5) * e.len) / count
+              if (f === 0 && e === doorEdge && i === doorSlot) {
+                const ds = b.o.doorS ?? s
+                if (!(det && reserved(b, e.i, 0, ds - 0.5, ds + 0.5)))
+                  drawDoor(S, b, e, b.o.doorS ?? s, Wn.door, det)
+                continue
+              }
+              if (f === 0 && e.i === 2 && Wn.ground === "shop") {
+                const bay = e.len / count
+                wq(
+                  S.decal,
+                  e,
+                  s - bay / 2 + 0.45,
+                  s + bay / 2 - 0.45,
+                  0.15,
+                  2.8,
+                  0.05,
+                  COL.shopGlass,
+                )
+                continue
+              }
+              const k = [e.i, i, f]
+              if (Wn.skip && hash01(b.id, ...k, 1) < Wn.skip) continue
+              s += (Wn.jitter ?? 0) * (hash01(b.id, ...k, 2) * 2 - 1)
+              const ww = Wn.w * (Wn.jitter ? 0.9 + 0.2 * hash01(b.id, ...k, 3) : 1),
+                hh = Wn.h
+              const z0 = zf + Wn.sill + (Wn.vjitter ?? 0) * (hash01(b.id, ...k, 4) * 2 - 1)
+              if (z0 + hh > b.eave - 0.3) continue
+              if (s - ww / 2 < 0.4 || s + ww / 2 > e.len - 0.4) continue
+              if (det && reserved(b, e.i, f, s - ww / 2, s + ww / 2)) continue
+              drawWindow(S, b, Wn, e, s, z0, ww, hh, shutter, k)
+            }
+          }
+        }
+      }
+
+      function drawSagome(S, b, det) {
+        const T = b.T,
+          R = roofSpec(b, det)
+        const wall = b.o.wall ?? pick(T.walls, b.id, 1)
+        const roofHex = b.o.roofHex ?? pick(R.colours, b.id, 2)
+        b.wall = wall
+        if (R.form === "parapet") parapetWalls(S, b, wall, roofHex, det ? COL.coping : wall)
+        else if (det && T.openFront) openBarn(S, b, wall)
+        else
+          obox(S.solid, b.cx, b.cy, b.tx, b.ty, b.w / 2, b.d / 2, -0.5, b.eave, wall, {
+            top: roofHex,
+            noTop: R.form !== "flat",
+          })
+        drawRoof(S, b, R, wall, roofHex)
+        windowsSagome(S, b, det)
+        if (det) details(S, b, R, wall)
+      }
+
+      // ---------------------------------------- dettagli ----------------------------------------
+      function chimneys(S, b, R, wall, n) {
+        const { r, L } =
+          R.form === "hip" ? { r: [boxOf(b).ux, boxOf(b).uy], L: boxOf(b).a } : roofFrame(b, R)
+        const c = [-r[1], r[0]]
+        const spots = n === 1 ? [0.45] : [-0.55, 0.55]
+        for (let k = 0; k < spots.length; k++) {
+          const sr = spots[k] * L * (hash01(b.id, 21) < 0.5 ? 1 : -1),
+            sc = (R.form === "shed" ? 0 : 0.8) * (k % 2 ? 1 : -1)
+          const x = b.cx + r[0] * sr + c[0] * sc,
+            y = b.cy + r[1] * sr + c[1] * sc
+          const z = roofZ(b, R, x, y),
+            top = Math.max(z + 1.3, b.top + 0.7)
+          obox(S.solid, x, y, r[0], r[1], 0.4, 0.4, z - 0.4, top, wall)
+          obox(S.solid, x, y, r[0], r[1], 0.55, 0.55, top, top + 0.3, COL.chimneyCap)
+        }
+      }
+      function cornice(S, b, z, h, out, hex) {
+        for (const e of b.edges) ebox(S.solid, e, -out, e.len + out, 0, out, z, z + h, hex)
+      }
+      function balcony(S, e, s, w, depth, z, railHex, slabHex = COL.balconySlab) {
+        ebox(S.solid, e, s - w / 2, s + w / 2, 0, depth, z - 0.2, z, slabHex, { bottom: true })
+        ebox(S.solid, e, s - w / 2, s + w / 2, depth - 0.12, depth, z, z + 1.0, railHex)
+        ebox(S.solid, e, s - w / 2, s - w / 2 + 0.12, 0, depth, z, z + 1.0, railHex)
+        ebox(S.solid, e, s + w / 2 - 0.12, s + w / 2, 0, depth, z, z + 1.0, railHex)
+      }
+      function flag(S, e, s, z) {
+        ebox(S.solid, e, s - 0.13, s + 0.13, 0, 2.5, z - 0.13, z + 0.13, COL.railingIron)
+        const parts = [COL.flagGreen, COL.flagWhite, COL.flagRed]
+        for (let k = 0; k < 3; k++)
+          ebox(
+            S.solid,
+            e,
+            s - 0.04,
+            s + 0.04,
+            0.35 + k * 0.7,
+            0.35 + (k + 1) * 0.7,
+            z - 1.5,
+            z - 0.1,
+            parts[k],
+          )
+      }
+      function sign(S, e, s, z, w, h, hex, stripe, stripeH = 0.45) {
+        ebox(S.solid, e, s - w / 2, s + w / 2, 0, 0.2, z, z + h, hex)
+        if (stripe)
+          wq(
+            S.decal,
+            e,
+            s - w / 2 + 0.25,
+            s + w / 2 - 0.25,
+            z + (h - stripeH) / 2,
+            z + (h + stripeH) / 2,
+            0.23,
+            stripe,
+          )
+      }
+      function awning(S, e, s0, s1, hex) {
+        const a0 = EP(e, s0, 0),
+          a1 = EP(e, s1, 0),
+          b0 = EP(e, s0, 1.5),
+          b1 = EP(e, s1, 1.5)
+        S.solid.face(
+          [
+            P(a0[0], a0[1], 3.05),
+            P(a1[0], a1[1], 3.05),
+            P(b1[0], b1[1], 2.55),
+            P(b0[0], b0[1], 2.55),
+          ],
+          UP,
+          hex,
+          true,
+        )
+        S.solid.face(
+          [
+            P(b0[0], b0[1], 2.55),
+            P(b1[0], b1[1], 2.55),
+            P(b1[0], b1[1], 2.1),
+            P(b0[0], b0[1], 2.1),
+          ],
+          N(e.nx, e.ny),
+          hex,
+          true,
+        )
+      }
+      function externalStair(S, b, e, s0, s1, topZ, hex) {
+        const n = 9,
+          ds = (s1 - s0) / n
+        for (let k = 0; k < n; k++)
+          ebox(
+            S.solid,
+            e,
+            s0 + k * ds,
+            s0 + (k + 1) * ds + 0.01,
+            0,
+            1.15,
+            -0.2,
+            ((k + 1) / n) * topZ,
+            hex,
+          )
+        ebox(S.solid, e, s1, s1 + 1.4, 0, 1.4, -0.2, topZ, hex)
+        ebox(S.solid, e, s0 + 0.3 * (s1 - s0), s1 + 1.4, 1.15, 1.4, topZ - 0.01, topZ + 0.9, hex) // parapet along the landing
+        wq(S.decal, e, s1 + 0.2, s1 + 1.2, topZ, topZ + 2.1, 0.05, COL.woodBrown)
+      }
+      function arcade(S, e, s0, s1, n, z0, h, w, hex) {
+        for (let k = 0; k < n; k++) {
+          const sc = s0 + ((k + 0.5) * (s1 - s0)) / n
+          wpoly(S.decal, e, archPts(sc, w, z0, h), 0.06, hex)
+        }
+      }
+      function openBarn(S, b, wall) {
+        // side + back walls only; a dark interior wall set back from the open front; pillars and a beam carry the roof
+        obox(S.solid, b.cx, b.cy, b.tx, b.ty, b.w / 2, b.d / 2, -0.5, b.eave, wall, {
+          noTop: true,
+          omit: ["+v"],
+        })
+        const inset = 3.2,
+          e = b.eave
+        const C = (u, v, z) => {
+          const q = LP(b, u, v)
+          return P(q[0], q[1], z)
+        }
+        const hu = b.w / 2 - 0.05,
+          vf = b.d / 2,
+          vb = b.d / 2 - inset
+        S.solid.face(
+          [C(-hu, vb, 0), C(hu, vb, 0), C(hu, vb, e), C(-hu, vb, e)],
+          N(b.nx, b.ny),
+          COL.interiorDark,
+        )
+        S.solid.face(
+          [C(hu, vb, 0), C(hu, vf, 0), C(hu, vf, e), C(hu, vb, e)],
+          N(-b.tx, -b.ty),
+          COL.interiorDark,
+        )
+        S.solid.face(
+          [C(-hu, vb, 0), C(-hu, vf, 0), C(-hu, vf, e), C(-hu, vb, e)],
+          N(b.tx, b.ty),
+          COL.interiorDark,
+        )
+        S.solid.face(
+          [C(-hu, vb, e), C(hu, vb, e), C(hu, vf, e), C(-hu, vf, e)],
+          [0, -1, 0],
+          COL.interiorDark,
+        )
+        const front = b.edges[2],
+          n = Math.max(2, Math.round(front.len / 4)) + 1
+        for (let k = 0; k < n; k++) {
+          const s = 0.45 + (k * (front.len - 0.9)) / (n - 1)
+          ebox(S.solid, front, s - 0.45, s + 0.45, -0.9, 0, -0.2, e, COL.brickPillar)
+        }
+        ebox(S.solid, front, 0, front.len, -0.9, 0, e - 0.7, e, COL.brickPillar)
+        // hay stacked inside
+        const hayV = vb + 1.3
+        for (let k = 0; k < 3; k++) {
+          const q = LP(b, -b.w / 2 + 2 + k * 2.6, hayV)
+          obox(S.solid, q[0], q[1], b.tx, b.ty, 1.1, 1.1, 0, 1.6 + (k % 2) * 1.4, COL.hay)
+        }
+      }
+      function plotWalls(S, plot, gate, det) {
+        // plot = [x0, y0, x1, y1]; street side 'N' or 'S'; gate = [xa, xb] gap on the street side
+        const [x0, y0, x1, y1, side] = plot
+        const ys = side === "N" ? y1 : y0,
+          yb = side === "N" ? y0 : y1
+        const seg = (xa, xb) => {
+          if (xb - xa < 0.3) return
+          obox(S.solid, (xa + xb) / 2, ys, 1, 0, (xb - xa) / 2, 0.15, 0, 0.7, COL.gardenWall)
+          obox(S.solid, (xa + xb) / 2, ys, 1, 0, (xb - xa) / 2, 0.05, 0.7, 1.5, COL.railingIron)
+        }
+        seg(x0, gate[0])
+        seg(gate[1], x1)
+        obox(
+          S.solid,
+          (gate[0] + gate[1]) / 2,
+          ys,
+          1,
+          0,
+          (gate[1] - gate[0]) / 2,
+          0.06,
+          0,
+          1.5,
+          COL.gateGreen,
+        )
+        // hedges on the sides and back
+        obox(S.solid, (x0 + x1) / 2, yb, 1, 0, (x1 - x0) / 2, 0.4, 0, 1.3, COL.hedge)
+        for (const x of [x0, x1])
+          obox(S.solid, x, (y0 + y1) / 2, 0, 1, Math.abs(y1 - y0) / 2, 0.4, 0, 1.3, COL.hedge)
+      }
+      function umbrella(S, x, y, hex) {
+        obox(S.solid, x, y, 1, 0, 0.1, 0.1, 0, 2.3, COL.railingIron)
+        const r = 1.3,
+          z0 = 2.1,
+          z1 = 2.7,
+          p = (dx, dy, z) => P(x + dx, y + dy, z)
+        S.solid.face([p(-r, -r, z0), p(r, -r, z0), p(0, 0, z1)], UP, hex, true)
+        S.solid.face([p(r, -r, z0), p(r, r, z0), p(0, 0, z1)], UP, hex, true)
+        S.solid.face([p(r, r, z0), p(-r, r, z0), p(0, 0, z1)], UP, hex, true)
+        S.solid.face([p(-r, r, z0), p(-r, -r, z0), p(0, 0, z1)], UP, hex, true)
+        obox(S.solid, x, y, 1, 0, 0.45, 0.45, 0, 0.75, COL.railingIron)
+      }
+
+      function details(S, b, R, wall) {
+        const T = b.T,
+          front = b.edges[2],
+          o = b.o
+        if (T.chimneys && R.form !== "flat" && R.form !== "parapet")
+          chimneys(S, b, R, wall, T.chimneys)
+        switch (b.type) {
+          case "schiera":
+            if (o.stair)
+              externalStair(
+                S,
+                b,
+                front,
+                o.stair[0],
+                o.stair[1],
+                b.plinth + b.storeyH,
+                COL.stoneLight,
+              )
+            if (o.balcony)
+              balcony(
+                S,
+                front,
+                o.balcony[0],
+                1.7,
+                0.8,
+                b.plinth + o.balcony[1] * b.storeyH,
+                COL.railingIron,
+                COL.stoneLight,
+              )
+            break
+          case "torre":
+            cornice(S, b, b.eave - 0.7, 0.7, 0.35, COL.stoneLight)
+            break
+          case "chiesa":
+          case "chiesaBorgo": {
+            // raised gable front with a round window, cornice along the nave
+            const W = b.w / 2,
+              rise = W * R.pitch,
+              e = b.eave
+            const fac = [
+              [-0.35, -0.2],
+              [front.len + 0.35, -0.2],
+              [front.len + 0.35, e + 0.4],
+              [front.len / 2, e + rise + 1.3],
+              [-0.35, e + 0.4],
+            ]
+            wpoly(S.solid, front, fac, 0.45, T.facade)
+            wpoly(S.solid, front, fac, 0.02, T.facade, true)
+            // close the facade slab's sides and top
+            const sl = (s0, z0, s1, z1) => {
+              const a = EP(front, s0, 0),
+                c = EP(front, s1, 0),
+                a2 = EP(front, s0, 0.45),
+                c2 = EP(front, s1, 0.45)
+              S.solid.face(
+                [P(a[0], a[1], z0), P(c[0], c[1], z1), P(c2[0], c2[1], z1), P(a2[0], a2[1], z0)],
+                [0, 1, 0],
+                T.facade,
+                true,
+              )
+            }
+            sl(-0.35, e + 0.4, front.len / 2, e + rise + 1.3)
+            sl(front.len / 2, e + rise + 1.3, front.len + 0.35, e + 0.4)
+            for (const s of [-0.35, front.len + 0.35]) {
+              const a = EP(front, s, 0),
+                c = EP(front, s, 0.45)
+              S.solid.face(
+                [
+                  P(a[0], a[1], -0.2),
+                  P(c[0], c[1], -0.2),
+                  P(c[0], c[1], e + 0.4),
+                  P(a[0], a[1], e + 0.4),
+                ],
+                N(front.dx, front.dy),
+                T.facade,
+                true,
+              )
+            }
+            wpoly(
+              S.decal,
+              front,
+              circlePts(front.len / 2, e - 1.0, b.type === "chiesa" ? 1.1 : 0.8),
+              0.5,
+              COL.windowGlass,
+            )
+            wpoly(
+              S.decal,
+              front,
+              archPts(front.len / 2, T.win.door.w + 0.6, 0, T.win.door.h + 0.6),
+              0.47,
+              COL.stoneMid,
+            )
+            wpoly(
+              S.decal,
+              front,
+              archPts(front.len / 2, T.win.door.w, 0, T.win.door.h),
+              0.5,
+              COL.woodBrown,
+            )
+            for (const e2 of [b.edges[1], b.edges[3]])
+              ebox(
+                S.solid,
+                e2,
+                0,
+                e2.len,
+                0,
+                0.3,
+                e - 0.5,
+                e,
+                b.type === "chiesa" ? COL.limestone : COL.stoneLight,
+              )
+            break
+          }
+          case "campanile": {
+            const e = b.eave
+            for (const ed of b.edges)
+              arcade(
+                S,
+                ed,
+                0.3,
+                ed.len - 0.3,
+                ed.len > 4.2 ? 2 : 1,
+                e - 3.6,
+                2.6,
+                1.3,
+                COL.interiorDark,
+              )
+            cornice(S, b, e - 0.6, 0.6, 0.3, COL.cornice)
+            cornice(S, b, e - 4.4, 0.5, 0.2, COL.cornice)
+            const tz = b.top
+            obox(S.solid, b.cx, b.cy, 1, 0, 0.13, 0.13, tz - 0.2, tz + 1.6, COL.railingIron)
+            obox(S.solid, b.cx, b.cy, b.tx, b.ty, 0.5, 0.13, tz + 0.9, tz + 1.15, COL.railingIron)
+            break
+          }
+          case "villetta":
+            balcony(S, front, front.len / 2, 2.8, 1.1, b.plinth + b.storeyH, COL.railingIron)
+            break
+          case "villa80":
+            balcony(
+              S,
+              front,
+              front.len / 2,
+              front.len * 0.6,
+              1.6,
+              b.plinth + b.storeyH,
+              COL.plasterWhite,
+              COL.balconySlab,
+            )
+            break
+          case "municipio": {
+            const e = b.eave
+            for (const ed of b.edges)
+              wq(S.decal, ed, 0, ed.len, -0.1, b.plinth + b.storeyH - 0.25, 0.03, COL.palazzoBase)
+            arcade(
+              S,
+              front,
+              0.8,
+              front.len - 0.8,
+              Math.floor(front.len / 3.3),
+              0,
+              3.3,
+              2.3,
+              COL.archDark,
+            )
+            cornice(S, b, b.plinth + b.storeyH - 0.3, 0.55, 0.15, COL.cornice)
+            cornice(S, b, e - 0.75, 0.75, 0.45, COL.cornice)
+            balcony(
+              S,
+              front,
+              front.len / 2,
+              3.6,
+              1.0,
+              b.plinth + b.storeyH + 0.25,
+              COL.cornice,
+              COL.cornice,
+            )
+            flag(S, front, front.len / 2 - 1.2, b.plinth + 2 * b.storeyH + 0.4)
+            break
+          }
+          case "scuola": {
+            const s = front.len / 2
+            ebox(S.solid, front, s - 3, s + 3, 0, 2.6, 3.0, 3.25, COL.balconySlab, { bottom: true })
+            for (const ps of [s - 2.7, s + 2.7])
+              ebox(S.solid, front, ps - 0.15, ps + 0.15, 2.3, 2.6, 0, 3.0, COL.balconySlab)
+            sign(S, front, s, 3.4, 4.2, 0.7, COL.signWhite, COL.posteBlue, 0.35)
+            break
+          }
+          case "carabinieri": {
+            const s = front.len / 2
+            sign(S, front, s, 2.9 + b.plinth, 4.0, 0.8, COL.carabinieriBlue, COL.signWhite)
+            flag(S, front, s + 1.6, b.plinth + 2 * b.storeyH - 0.2)
+            ebox(
+              S.solid,
+              front,
+              s - 1.4,
+              s + 1.4,
+              0,
+              1.4,
+              2.75 + b.plinth,
+              2.9 + b.plinth,
+              COL.balconySlab,
+              { bottom: true },
+            )
+            break
+          }
+          case "poste": {
+            const s = front.len / 2
+            sign(S, front, s, 3.0 + b.plinth, 3.6, 0.8, COL.signYellow, COL.posteBlue)
+            const side = b.edges[1]
+            sign(S, side, side.len - 1.4, 3.0 + b.plinth, 2.0, 0.8, COL.signYellow, COL.posteBlue)
+            ebox(S.solid, front, s + 1.8, s + 2.3, 0.2, 0.6, 0, 1.3, COL.signalRed) // letter box
+            break
+          }
+          case "condominio": {
+            const count = Math.max(1, Math.floor(front.len / 3.0)),
+              bay = front.len / count
+            const colours = [COL.awningRed, COL.awningGreen, COL.awningCream, COL.awningBlue]
+            for (let i = 0; i < count; i++) {
+              if (i === Math.floor(count / 2)) continue
+              awning(S, front, i * bay + 0.35, (i + 1) * bay - 0.35, colours[i % colours.length])
+            }
+            for (let f = 1; f < b.storeys; f++)
+              for (const fr of [0.25, 0.75])
+                balcony(
+                  S,
+                  front,
+                  front.len * fr,
+                  front.len * 0.3,
+                  1.2,
+                  b.plinth + f * b.storeyH,
+                  f % 2 ? COL.railingIron : COL.railingIron,
+                )
+            break
+          }
+          case "bar": {
+            awning(S, front, 0.5, front.len - 0.5, COL.awningRed)
+            sign(S, front, front.len * 0.3, 3.3, 2.4, 0.7, COL.signWhite, COL.signalRed, 0.35)
+            break
+          }
+          case "casale": {
+            if (o.stair)
+              externalStair(
+                S,
+                b,
+                front,
+                o.stair[0],
+                o.stair[1],
+                b.plinth + b.storeyH,
+                COL.stoneLight,
+              )
+            if (o.portico)
+              arcade(S, front, o.portico[0], o.portico[1], o.portico[2], 0, 2.9, 2.2, COL.archDark)
+            if (o.loggia)
+              arcade(
+                S,
+                front,
+                o.loggia[0],
+                o.loggia[1],
+                o.loggia[2],
+                b.plinth + 2 * b.storeyH + 0.3,
+                2.4,
+                1.8,
+                COL.archDark,
+              )
+            break
+          }
+          case "stalla": {
+            const s = front.len / 2
+            ebox(S.solid, front, s - 2.0, s + 2.0, 0, 1.6, 3.2, 3.35, COL.coppiOld, {
+              bottom: true,
+            }) // canopy over the door
+            break
+          }
+          case "metato": {
+            const side = b.edges[1]
+            for (let k = 0; k < 3; k++)
+              ebox(
+                S.solid,
+                side,
+                1 + k * 0.05,
+                side.len - 1,
+                0,
+                0.9,
+                k * 0.5,
+                k * 0.5 + 0.5,
+                k % 2 ? COL.woodpile : COL.trunk,
+              )
+            break
+          }
+          case "capannone": {
+            // skylight strips on both slopes, a company sign and a canopy over the doors
+            const { r, c, L, W } = roofFrame(b, R),
+              p = R.pitch
+            for (const sg of [1, -1])
+              for (const q0 of [0.25, 0.6]) {
+                const qa = q0 * W,
+                  qb = qa + 1.4
+                const z = (q) => b.eave + (W - q) * p + 0.06
+                const Q = (sr, q) =>
+                  P(b.cx + r[0] * sr + c[0] * q * sg, b.cy + r[1] * sr + c[1] * q * sg, z(q))
+                S.solid.face(
+                  [Q(-L + 2, qa), Q(L - 2, qa), Q(L - 2, qb), Q(-L + 2, qb)],
+                  UP,
+                  COL.skylight,
+                )
+              }
+            sign(
+              S,
+              front,
+              front.len * 0.5,
+              b.eave - 1.8,
+              6,
+              1.1,
+              COL.awningBlue,
+              COL.signWhite,
+              0.5,
+            )
+            ebox(S.solid, front, 2, front.len - 2, 0, 2.0, 5.0, 5.2, COL.metalRoof, {
+              bottom: true,
+            })
+            break
+          }
+        }
+      }
+
+      // =====================================================================================================
+      // Ground and props (identical in all variants, except where marked dettagli).
+      // =====================================================================================================
+      function groundGrid(S, seed) {
+        const n = 18,
+          cell = 74 / n
+        const base = linear(COL.grass),
+          dry = linear(COL.grassDry),
+          lightF = linear(COL.forestLight)
+        for (let i = 0; i < n; i++)
+          for (let j = 0; j < n; j++) {
+            const x0 = -37 + i * cell,
+              y0 = -37 + j * cell,
+              x1 = x0 + cell,
+              y1 = y0 + cell
+            for (const [t, pts] of [
+              [0, [P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0)]],
+              [1, [P(x0, y0, 0), P(x1, y1, 0), P(x0, y1, 0)]],
+            ]) {
+              const r = hash01(seed, i, j, t),
+                k = r < 0.5 ? [dry, r * 0.5] : [lightF, (r - 0.5) * 0.5]
+              S.faceK(
+                pts,
+                UP,
+                base.map((v, q) => v + (k[0][q] - v) * k[1]),
+              )
+            }
+          }
+        // a wide grass apron round the scene
+        S.face(
+          [P(-140, -140, -0.02), P(140, -140, -0.02), P(140, 140, -0.02), P(-140, 140, -0.02)],
+          UP,
+          COL.grass,
+        )
+      }
+      /** A flat polygon (sim ring) lifted `z` metres. */
+      function flat(S, ring, z, hex) {
+        const tris = THREE.ShapeUtils.triangulateShape(
+          ring.map(([x, y]) => new THREE.Vector2(x, y)),
+          [],
+        )
+        for (const [a, b, c] of tris)
+          S.face([P(...ring[a], z), P(...ring[b], z), P(...ring[c], z)], UP, hex)
+      }
+      const rectRing = (x0, y0, x1, y1) => [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ]
+      /** A ribbon along a polyline. */
+      function ribbon(S, pts, w, z, hex) {
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const [ax, ay] = pts[i],
+            [bx, by] = pts[i + 1],
+            l = Math.hypot(bx - ax, by - ay),
+            nx = (-(by - ay) / l) * (w / 2),
+            ny = ((bx - ax) / l) * (w / 2)
+          const ext = 0.2 / l,
+            ex = (bx - ax) * ext,
+            ey = (by - ay) * ext
+          S.face(
+            [
+              P(ax - nx - ex, ay - ny - ey, z),
+              P(bx - nx + ex, by - ny + ey, z),
+              P(bx + nx + ex, by + ny + ey, z),
+              P(ax + nx - ex, ay + ny - ey, z),
+            ],
+            UP,
+            hex,
+          )
+        }
+      }
+      const arc = (cx, cy, r, a0, a1, step = 3) => {
+        const pts = []
+        for (let a = a0; a <= a1 + 1e-6; a += step)
+          pts.push([cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)])
+        return pts
+      }
+      const ico = new THREE.IcosahedronGeometry(1, 0).getAttribute("position")
+      function tree(S, x, y, size, hex) {
+        obox(S, x, y, 1, 0, 0.25, 0.25, 0, size * 0.9, COL.trunk)
+        for (let i = 0; i < ico.count; i += 3) {
+          const v = (k) => [
+            x + ico.getX(i + k) * size,
+            size * 1.6 + ico.getY(i + k) * size * 0.95,
+            -y + ico.getZ(i + k) * size,
+          ]
+          const a = v(0),
+            b = v(1),
+            c = v(2),
+            cen = [
+              (a[0] + b[0] + c[0]) / 3 - x,
+              (a[1] + b[1] + c[1]) / 3 - size * 1.6,
+              (a[2] + b[2] + c[2]) / 3 + y,
+            ]
+          S.face([a, b, c], cen, hex)
+        }
+      }
+      function fountain(S, x, y) {
+        obox(S, x, y, 1, 0, 1.9, 1.9, 0, 0.6, COL.stoneLight)
+        S.face(
+          [
+            P(x - 1.6, y - 1.6, 0.61),
+            P(x + 1.6, y - 1.6, 0.61),
+            P(x + 1.6, y + 1.6, 0.61),
+            P(x - 1.6, y + 1.6, 0.61),
+          ],
+          UP,
+          COL.waterShallow,
+        )
+        obox(S, x, y, 1, 0, 0.35, 0.35, 0.6, 1.8, COL.stoneLight)
+      }
+
+      // =====================================================================================================
+      // Scenes: footprints and heights shared by every variant. Coordinates: metres east (x) and north (y).
+      // =====================================================================================================
+      const SCENES = {
+        borgo() {
+          nextId = 100
+          const B = [],
+            C0 = [35, -35],
+            R = 42,
+            rad = Math.PI / 180
+          const place = (thetaDeg, rf, w, d, s, type, o = {}, facing = 0) => {
+            const th = thetaDeg * rad,
+              sgn = facing ? -1 : 1,
+              rc = rf - sgn * (d / 2) - sgn * (o.setback ?? 0)
+            const b = mk(
+              type,
+              C0[0] + rc * Math.cos(th),
+              C0[1] + rc * Math.sin(th),
+              w,
+              d,
+              thetaDeg + (facing ? 180 : 0) + (o.skew ?? 0),
+              s,
+              o,
+            )
+            B.push(b)
+            return b
+          }
+          const row = (start, rf, list, facing = 0) => {
+            let th = start
+            for (const h of list) {
+              const dth = h.w / rf / rad
+              if (!h.gap)
+                h.b = place(th + dth / 2, rf, h.w, h.d, h.s, h.type ?? "schiera", h.o ?? {}, facing)
+              th += dth
+            }
+            return th
+          }
+          // inner row (fronts face the lane and the camera's home seat), the piazza, then the row again
+          row(97, R - 2.4, [
+            { w: 6, d: 9, s: 3, o: { skew: 2 } },
+            { w: 5, d: 10, s: 4, o: { setback: 0.4 } },
+            { w: 6.5, d: 8, s: 2, o: { balcony: [3.2, 1], skew: -2 } },
+            { w: 6, d: 6, s: 5, type: "torre", o: { setback: 1.2 } },
+            { w: 5.5, d: 9, s: 3, o: { setback: 0.2, skew: 3 } },
+          ])
+          const church = place(147, R - 2.4 - 6.5, 7, 13, 1, "chiesaBorgo")
+          const cp = LP(church, -(3.5 + 2.1), -6.5 + 2.2)
+          B.push(mk("campanile", cp[0], cp[1], 3.6, 3.6, 147, 1))
+          row(156, R - 2.4, [
+            {
+              w: 6.2,
+              d: 9,
+              s: 3,
+              o: {
+                stair: [0.6, 3.4],
+                reserve: [
+                  { edge: 2, f: 0, s0: 0, s1: 4.85 },
+                  { edge: 2, f: 1, s0: 3.2, s1: 5.2 },
+                ],
+                doorS: 5.4,
+                doorSlot: 1,
+              },
+            },
+            { w: 5, d: 8, s: 2, o: { skew: -3 } },
+            { w: 6.5, d: 10, s: 3, o: { setback: 0.5 } },
+          ])
+          // outer row: fronts face the lane, backs face the camera
+          const outer = []
+          row(
+            101,
+            R + 2.4,
+            outer.concat([
+              { w: 6, d: 8, s: 2 },
+              { w: 5.5, d: 9, s: 3, o: { skew: 2 } },
+              { w: 7, d: 8, s: 2, o: { setback: 0.6 } },
+              { w: 5, d: 9, s: 3 },
+            ]),
+            1,
+          )
+          // a lean-to against the back of the second outer house
+          const host = B[B.length - 3]
+          const an = LP(host, 0, -host.d / 2 - 1.6)
+          B.push(
+            mk(
+              "annesso",
+              an[0],
+              an[1],
+              4,
+              3.2,
+              (Math.atan2(-host.ny, -host.nx) * 180) / Math.PI,
+              1,
+              { roof: { high: "back" } },
+            ),
+          )
+          // a second row up the hill, behind the first
+          row(98, R - 2.4 - 12.5, [
+            { w: 6.5, d: 8, s: 3 },
+            { w: 6, d: 8, s: 2, o: { skew: 4 } },
+            { w: 6, d: 8, s: 3, o: { setback: 0.8 } },
+          ])
+          const ground = (S, X) => {
+            groundGrid(S, 1)
+            ribbon(S, arc(C0[0], C0[1], 58, 92, 180), 6, 0.03, COL.asphalt)
+            ribbon(S, arc(C0[0], C0[1], R, 90, 184), 4.2, 0.04, COL.pavingStone)
+            // the piazza in front of the church
+            const pz = [
+              ...arc(C0[0], C0[1], R - 1.5, 139, 155, 2),
+              ...arc(C0[0], C0[1], R - 2.4 - 6.6, 139, 155, 2).reverse(),
+            ]
+            flat(S, pz, 0.05, COL.pavingLight)
+            for (const [x, y, s, c] of [
+              [-28, 28, 2.4, COL.forest],
+              [-20, 31, 2.0, COL.forestLight],
+              [-31, 19, 2.6, COL.forest],
+              [29, -29, 2.6, COL.forest],
+              [20, -31, 2.0, COL.forestLight],
+              [31, -18, 2.2, COL.forest],
+              [-30, -30, 2.4, COL.forestDark],
+            ])
+              tree(X, x, y, s, c)
+          }
+          return { B, ground, props() {} }
+        },
+
+        villette() {
+          nextId = 200
+          const B = []
+          // south side: fronts face north (the camera's home seat sees them)
+          const s1 = mk("villetta", -26, -14.5, 11, 9, 90, 2, {
+            plot: [-34, -30, -18, -4.6, "N"],
+            gate: [-27, -25],
+          })
+          const s2 = mk("villetta", -11, -15, 9, 11, 90, 2, {
+            plot: [-17, -30, -1, -4.6, "N"],
+            gate: [-5.4, -1.6],
+          })
+          const g2 = mk("garage", -3.5, -12.5, 3.4, 6, 90, 1)
+          const s3 = mk("villetta", 8, -14, 10, 9, 90, 2, {
+            plot: [0, -30, 16, -4.6, "N"],
+            gate: [7, 9],
+          })
+          const s4 = mk("villetta", 25, -15.5, 9, 10, 90, 2, {
+            plot: [17, -30, 33, -4.6, "N"],
+            gate: [24, 26],
+          })
+          // north side: fronts face south (backs seen from the home seat)
+          const n1 = mk("villetta", -26, 14.5, 10, 9, -90, 2, {
+            plot: [-34, 4.6, -18, 30, "S"],
+            gate: [-27, -25],
+          })
+          const v = mk("villa80", -1, 16, 16, 12, -90, 2, {
+            plot: [-17, 4.6, 16, 32, "S"],
+            gate: [6, 10],
+          })
+          const n3 = mk("villetta", 25, 14, 11, 9, -90, 2, {
+            plot: [17, 4.6, 33, 30, "S"],
+            gate: [24, 26],
+          })
+          B.push(s1, s2, g2, s3, s4, n1, v, n3)
+          const ground = (S, X) => {
+            groundGrid(S, 2)
+            flat(S, rectRing(-40, -3, 40, 3), 0.03, COL.asphalt)
+            flat(S, rectRing(-40, 3, 40, 4.6), 0.05, COL.kerb)
+            flat(S, rectRing(-40, -4.6, 40, -3), 0.05, COL.kerb)
+            // driveways and paths
+            flat(S, rectRing(-5.2, -9.5, -1.8, -4.6), 0.04, COL.asphaltWorn)
+            for (const [x, y0, y1] of [
+              [-26, -10, -4.6],
+              [8, -9.5, -4.6],
+              [25, -10.5, -4.6],
+              [-26, 4.6, 10],
+              [8, 4.6, 10],
+              [25, 4.6, 9.5],
+            ])
+              flat(
+                S,
+                rectRing(x - 0.8, Math.min(y0, y1), x + 0.8, Math.max(y0, y1)),
+                0.04,
+                COL.pavingLight,
+              )
+            flat(S, rectRing(6, 4.6, 10, 10), 0.04, COL.asphaltWorn)
+            for (const [x, y, s, c] of [
+              [-31, -25, 2.2, COL.forest],
+              [-14, -26, 1.8, COL.forestLight],
+              [12, -25, 2.0, COL.forest],
+              [30, -26, 1.8, COL.forestLight],
+              [-31, 24, 2.0, COL.forestLight],
+              [12, 26, 2.2, COL.forest],
+              [29, 24, 1.8, COL.forest],
+            ])
+              tree(X, x, y, s, c)
+          }
+          const props = (S, det) => {
+            if (det) for (const b of B) if (b.o.plot) plotWalls(S, b.o.plot, b.o.gate, det)
+          }
+          return { B, ground, props }
+        },
+
+        centro() {
+          nextId = 300
+          const B = [
+            mk("carabinieri", -28, -13, 12, 10, 90, 2),
+            mk("chiesa", -13.5, -18, 11, 22, 90, 1),
+            mk("campanile", -5.5, -25, 4.5, 4.5, 90, 1, { eave: 21 }),
+            mk("bar", 0.5, -12, 9, 10, 90, 3),
+            mk("municipio", 21, -9, 22, 12, 180, 3, {
+              reserve: [{ edge: 2, f: 0, s0: 0, s1: 99 }],
+            }),
+            mk("condominio", 25, 9.5, 18, 12, 90, 5),
+            mk("scuola", -14, 31.2, 30, 9.5, -90, 2),
+            mk("poste", 21, 31.5, 9, 10, 180, 2),
+          ]
+          const ground = (S, X) => {
+            groundGrid(S, 3)
+            flat(S, rectRing(-40, 17, 40, 24), 0.03, COL.asphalt)
+            flat(S, rectRing(8, -40, 14, 40), 0.031, COL.asphalt)
+            flat(S, rectRing(-40, 15.5, 8, 17), 0.05, COL.kerb)
+            flat(S, rectRing(14, 15.5, 40, 17), 0.05, COL.kerb)
+            flat(S, rectRing(-40, 24, 8, 25.5), 0.05, COL.kerb)
+            flat(S, rectRing(14, 24, 40, 25.5), 0.05, COL.kerb)
+            flat(S, rectRing(14, -40, 15.5, 15.5), 0.05, COL.kerb)
+            flat(S, rectRing(-22, -7, 8, 15.5), 0.05, COL.pavingLight)
+            flat(S, rectRing(-34, -8, -22, -6), 0.05, COL.pavingStone)
+            flat(S, rectRing(-29, -6, -27, 15.5), 0.05, COL.pavingStone)
+            flat(S, rectRing(28, 26, 38, 37), 0.03, COL.asphaltWorn)
+            fountain(X, -7, 5)
+            for (const [x, y, s, c] of [
+              [-33, 2, 2.2, COL.forest],
+              [-24, 10, 2.0, COL.forestLight],
+              [-33, 12, 1.9, COL.forest],
+              [-24, 0, 1.8, COL.forest],
+              [33, -30, 2.2, COL.forest],
+              [-30, -30, 2.4, COL.forestDark],
+            ])
+              tree(X, x, y, s, c)
+          }
+          const props = (S, det) => {
+            if (!det) return
+            for (const [x, y, c] of [
+              [-2, -4.4, COL.umbrella],
+              [3, -4.4, COL.awningRed],
+            ])
+              umbrella(S, x, y, c)
+            // Carabinieri forecourt railing with a gate
+            obox(S.solid, -31, -6.6, 1, 0, 3, 0.1, 0, 1.6, COL.railingIron)
+            obox(S.solid, -24.5, -6.6, 1, 0, 2.5, 0.1, 0, 1.6, COL.railingIron)
+            obox(S.solid, -28, -6.6, 1, 0, 1.0, 0.08, 0, 1.6, COL.gateGreen)
+          }
+          return { B, ground, props }
+        },
+
+        campagna() {
+          nextId = 400
+          const B = [
+            mk("capannone", -13, 20, 28, 14, 180, 1),
+            mk("casale", 4, -15.5, 20, 11, 90, 3, {
+              stair: [9, 12.8],
+              portico: [15, 19.6, 2],
+              loggia: [0.6, 6.4, 3],
+              reserve: [
+                { edge: 2, f: 0, s0: 8.5, s1: 20 },
+                { edge: 2, f: 1, s0: 12.6, s1: 14.4 },
+                { edge: 2, f: 2, s0: 0, s1: 7 },
+              ],
+              doorS: 7,
+              doorSlot: 2,
+            }),
+            mk("annesso", 16.6, -15.5, 5, 7, 90, 1, {
+              roof: { high: "-t", pitch: 0.3 },
+              doorS: 2.5,
+            }),
+            mk("stalla", 27, -6, 20, 10, 180, 1),
+            mk("fienile", 26, 15, 12, 10, 180, 1),
+            mk("metato", -22, -24, 4.5, 5.5, 90, 2),
+          ]
+          const ground = (S, X) => {
+            groundGrid(S, 4)
+            flat(S, rectRing(-34, -40, -28, 40), 0.03, COL.asphalt)
+            flat(S, rectRing(-28, 4, -20, 36), 0.04, COL.asphaltWorn)
+            flat(S, rectRing(-28, -2, -14, 2), 0.04, COL.dirtTrack)
+            flat(S, rectRing(-14, -10, 22, 4), 0.04, COL.gravel)
+            flat(S, rectRing(18, 4, 22, 21), 0.04, COL.gravel)
+            ribbon(
+              S,
+              [
+                [-14, -6],
+                [-20, -14],
+                [-22, -20.5],
+              ],
+              1.6,
+              0.04,
+              COL.dirtTrack,
+            )
+            for (const [x, y, s, c] of [
+              [-26, -30, 2.6, COL.forest],
+              [-17, -31, 2.4, COL.forestDark],
+              [-29, -20, 2.2, COL.forest],
+              [-12, -28, 2.0, COL.forestLight],
+              [6, 26, 2.0, COL.forestLight],
+              [12, 30, 2.4, COL.forest],
+              [33, -28, 2.2, COL.forest],
+              [-2, 12, 1.6, COL.forestLight],
+            ])
+              tree(X, x, y, s, c)
+          }
+          return { B, ground, props() {} }
+        },
+      }
+
+      const VARIANTS = {
+        oggi: "today's algorithm",
+        sagome: "per-type roofs, materials, storeys, windows",
+        dettagli: "sagome + cheap geometric details",
+      }
+
+      // =====================================================================================================
+      // Renderer: low-res target, depth-edge outlines, nearest upscale (as src/render/pipeline.ts).
+      // =====================================================================================================
+      const Qs = new URLSearchParams(location.search)
+      const state = {
+        scene: SCENES[Qs.get("scene")] ? Qs.get("scene") : "borgo",
+        variant: VARIANTS[Qs.get("variant")] ? Qs.get("variant") : "oggi",
+        turns: Number(Qs.get("turn") ?? 0) | 0,
+        tpm: Number(Qs.get("zoom") ?? 4),
+        px: Qs.get("px") ? Number(Qs.get("px")) : 0, // 0 = the largest of 4, 3, 2 px per texel that fits the buildings
+        legend: Qs.get("legend") === "1",
+      }
+      if (Qs.get("ui") === "0") document.body.classList.add("noui")
+
+      const canvas = document.getElementById("c")
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false })
+      renderer.setPixelRatio(1)
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.BasicShadowMap
+      renderer.setClearColor(new THREE.Color(COL.skyNoon))
+
+      const scene = new THREE.Scene()
+      const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+      const hemi = new THREE.HemisphereLight(COL.skyNoon, COL.groundNoon, 1.8)
+      const sun = new THREE.DirectionalLight(COL.sun, 2)
+      // Afternoon sun from the west-south-west, 42° up, fixed in the world (it does not turn with the view).
+      const az = (245 * Math.PI) / 180,
+        el = (42 * Math.PI) / 180
+      sun.position.set(
+        ...P(
+          Math.sin(az) * Math.cos(el) * 150,
+          Math.cos(az) * Math.cos(el) * 150,
+          Math.sin(el) * 150,
+        ),
+      )
+      sun.castShadow = true
+      sun.shadow.mapSize.set(4096, 4096)
+      Object.assign(sun.shadow.camera, {
+        left: -70,
+        right: 70,
+        top: 70,
+        bottom: -70,
+        near: 1,
+        far: 400,
+      })
+      sun.shadow.bias = -0.0004
+      scene.add(hemi, sun, sun.target)
+
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900)
+      const target = new THREE.WebGLRenderTarget(1, 1, {
+        type: THREE.HalfFloatType,
+        minFilter: THREE.NearestFilter,
+        magFilter: THREE.NearestFilter,
+        depthTexture: new THREE.DepthTexture(1, 1),
+      })
+      const post = new THREE.ShaderMaterial({
+        uniforms: {
+          tColor: { value: target.texture },
+          tDepth: { value: target.depthTexture },
+          uRtSize: { value: new THREE.Vector2(1, 1) },
+          uScale: { value: 1 },
+          uDepthRange: { value: 899 },
+        },
+        depthTest: false,
+        depthWrite: false,
+        vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+        fragmentShader: /* glsl */ `
+    uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uRtSize; uniform float uScale; uniform float uDepthRange;
+    float depthAt(vec2 t) { return texture2D(tDepth, (t + 0.5) / uRtSize).r * uDepthRange; }
+    void main() {
+      vec2 t = floor(gl_FragCoord.xy / uScale);
+      vec4 c = texture2D(tColor, (t + 0.5) / uRtSize);
+      float d = depthAt(t);
+      float deeper = max(max(depthAt(t + vec2(1.0, 0.0)), depthAt(t - vec2(1.0, 0.0))), max(depthAt(t + vec2(0.0, 1.0)), depthAt(t - vec2(0.0, 1.0)))) - d;
+      if (deeper > 1.0) c.rgb *= 0.45;
+      float m = max(c.r, max(c.g, c.b)); if (m > 1.0) c.rgb /= m;
+      gl_FragColor = linearToOutputTexel(vec4(c.rgb, 1.0));
+    }`,
+      })
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post)
+      const postScene = new THREE.Scene()
+      postScene.add(quad)
+      const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+
+      let world = null,
+        buildings = []
+      function build() {
+        if (world) {
+          scene.remove(world)
+          world.traverse((o) => o.geometry?.dispose())
+        }
+        world = new THREE.Group()
+        const sc = SCENES[state.scene]()
+        buildings = sc.B
+        const S = { solid: new Sink(), decal: new Sink(), ground: new Sink() }
+        const det = state.variant === "dettagli"
+        for (const b of buildings) {
+          if (state.variant === "oggi") drawOggi(S, b)
+          else drawSagome(S, b, det)
+        }
+        sc.ground(S.ground, S.solid)
+        sc.props(S, det)
+        world.add(
+          S.solid.mesh(material, true),
+          S.decal.mesh(material, false),
+          S.ground.mesh(material, false),
+        )
+        scene.add(world)
+        makeLabels()
+      }
+
+      function makeLabels() {
+        const box = document.getElementById("labels")
+        box.innerHTML = ""
+        for (const b of buildings) {
+          const d = document.createElement("div")
+          d.textContent = b.T.label
+          b.label = d
+          box.appendChild(d)
+        }
+      }
+
+      function render() {
+        const W = window.innerWidth,
+          H = window.innerHeight
+        renderer.setSize(W, H, false)
+        canvas.style.width = W + "px"
+        canvas.style.height = H + "px"
+        const yaw = (state.turns * Math.PI) / 2,
+          c = Math.cos(Math.PI / 6)
+        const eye = new THREE.Vector3(-Math.SQRT1_2 * c, 0.5, -Math.SQRT1_2 * c).applyAxisAngle(
+          new THREE.Vector3(0, 1, 0),
+          yaw,
+        )
+        // centre the view on the buildings: their bounding box on the screen plane
+        const right = new THREE.Vector3(0, 1, 0).cross(eye).normalize(),
+          up = eye.clone().cross(right).normalize()
+        let r0 = Infinity,
+          r1 = -Infinity,
+          u0 = Infinity,
+          u1 = -Infinity
+        const pt = new THREE.Vector3()
+        for (const b of buildings)
+          for (const [x, y] of b.ring)
+            for (const z of [0, (b.top ?? b.eave) + 1]) {
+              pt.set(...P(x, y, z))
+              const r = pt.dot(right),
+                u = pt.dot(up)
+              r0 = Math.min(r0, r)
+              r1 = Math.max(r1, r)
+              u0 = Math.min(u0, u)
+              u1 = Math.max(u1, u)
+            }
+        const px =
+          state.px ||
+          [4, 3, 2].find((k) => (r1 - r0) * 4 * k <= W - 16 && (u1 - u0) * 4 * k <= H - 64) ||
+          2
+        const rw = Math.ceil(W / px),
+          rh = Math.ceil(H / px)
+        target.setSize(rw, rh)
+        post.uniforms.uRtSize.value.set(rw, rh)
+        post.uniforms.uScale.value = px
+        const hw = rw / state.tpm / 2,
+          hh = rh / state.tpm / 2
+        Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh })
+        camera.updateProjectionMatrix()
+        const focus = right
+          .multiplyScalar((r0 + r1) / 2)
+          .add(up.multiplyScalar((u0 + u1) / 2 - 22 / state.tpm / px))
+        camera.position.copy(focus).addScaledVector(eye, 450)
+        camera.lookAt(focus)
+        camera.updateMatrixWorld()
+        renderer.setRenderTarget(target)
+        renderer.render(scene, camera)
+        renderer.setRenderTarget(null)
+        renderer.render(postScene, postCam)
+        // labels
+        const v = new THREE.Vector3()
+        for (const b of buildings) {
+          b.label.style.display = state.legend ? "block" : "none"
+          if (!state.legend) continue
+          v.set(...P(b.cx, b.cy, (b.top ?? b.eave) + 1)).project(camera)
+          b.label.style.left = ((v.x + 1) / 2) * rw * px + "px"
+          b.label.style.top = ((1 - v.y) / 2) * rh * px + "px"
+        }
+        document.getElementById("caption").textContent =
+          `${state.scene} · ${state.variant} — ${VARIANTS[state.variant]}  ·  ${state.tpm} texels/m (${(3 * Math.cos(Math.PI / 6) * state.tpm).toFixed(1)} per 3 m storey), ${px} px/texel`
+      }
+
+      // ------------------------------------------------- UI -------------------------------------------------
+      function tabs(id, keys, key) {
+        const el = document.getElementById(id)
+        el.innerHTML = ""
+        for (const k of keys) {
+          const b = document.createElement("button")
+          b.textContent = k
+          b.className = state[key] === k ? "on" : ""
+          b.onclick = () => {
+            state[key] = k
+            sync(true)
+          }
+          el.appendChild(b)
+        }
+      }
+      function sync(rebuild) {
+        tabs("scenes", Object.keys(SCENES), "scene")
+        tabs("variants", Object.keys(VARIANTS), "variant")
+        document.getElementById("lg").className = state.legend ? "on" : ""
+        const q = new URLSearchParams(location.search)
+        q.set("scene", state.scene)
+        q.set("variant", state.variant)
+        history.replaceState(null, "", "?" + q)
+        if (rebuild) build()
+        render()
+      }
+      const turn = (d) => {
+        state.turns = (state.turns + d + 4) % 4
+        render()
+      }
+      const zoom = (d) => {
+        const z = [3, 4, 5, 6, 8],
+          i = Math.max(0, Math.min(z.length - 1, z.indexOf(state.tpm) + d))
+        state.tpm = z[i] ?? 4
+        render()
+      }
+      document.getElementById("ql").onclick = () => turn(1)
+      document.getElementById("qr").onclick = () => turn(-1)
+      document.getElementById("zo").onclick = () => zoom(-1)
+      document.getElementById("zi").onclick = () => zoom(1)
+      document.getElementById("lg").onclick = () => {
+        state.legend = !state.legend
+        sync(false)
+      }
+      addEventListener("keydown", (ev) => {
+        const k = ev.key.toLowerCase()
+        if (k === "q") turn(1)
+        else if (k === "e") turn(-1)
+        else if (k === "l") {
+          state.legend = !state.legend
+          sync(false)
+        } else if (k === "-") zoom(-1)
+        else if (k === "+" || k === "=") zoom(1)
+        else if (k >= "1" && k <= "3") {
+          state.variant = Object.keys(VARIANTS)[+k - 1]
+          sync(true)
+        }
+      })
+      addEventListener("resize", render)
+      sync(true)
+      window.__ready = true
+    </script>
+  </body>
+</html>

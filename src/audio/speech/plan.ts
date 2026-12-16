@@ -31,7 +31,7 @@ export interface Target {
 }
 
 /** How a speaker's voice sounds. */
-export interface Quality {
+interface Quality {
   /** Formant scale re an adult male tract. */
   readonly tract: number
   /** Nasal pole (the murmur's low resonance), Hz, in this tract. */

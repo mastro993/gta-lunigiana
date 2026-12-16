@@ -6,6 +6,7 @@ import { Keyboard } from "@typeonce/ritmo-browser"
 import { Determinism } from "@typeonce/ritmo-devtools"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
+import { clearOf } from "../body.ts"
 import { randomAnimal } from "../fauna.ts"
 import {
   Animal,
@@ -26,6 +27,7 @@ import {
   setup,
   update,
 } from "../index.ts"
+import { wallsNear } from "../map/index.ts"
 import { residentsNear } from "../population/density.ts"
 import { farmsNear, pasture, RURAL, RURAL_REACH } from "../population/farms.ts"
 import { noTrains } from "../rail/testing.ts"
@@ -85,15 +87,34 @@ test("a cow runs from a horn sounded 8 m away, away from it", () => {
   assert.ok(now.x - cow!.x > 2, `ran ${(now.x - cow!.x).toFixed(1)} m away from the horn`)
 })
 
+/**
+ * Where the dog on a lead's walker starts: the point on a 1 m grid nearest `MEADOW` with no walk wall within 6 m, where no
+ * trunk holds the dog off its place, found by geometry, as the canopy's trees stand on the pasture (issue #143).
+ */
+const LEAD = (() => {
+  for (let r = 0; r <= 60; r++)
+    for (let dx = -r; dx <= r; dx++)
+      for (let dy = -r; dy <= r; dy++) {
+        const x = Math.round(MEADOW.x) + dx,
+          y = Math.round(MEADOW.y) + dy
+        if (
+          Math.max(Math.abs(dx), Math.abs(dy)) === r &&
+          clearOf(wallsNear("walk", x - 6, y - 6, x + 6, y + 6), x, y, 6)
+        )
+          return { x, y, angle: 0 }
+      }
+  throw new Error("no room for a walker and its dog within 60 m of the meadow")
+})()
+
 test("a dog on a lead keeps by its walker; when the walker is killed it lets go and stays by the body", () => {
-  const route = { edge: walkIndex.nearest(MEADOW.x, MEADOW.y), forward: true, side: 0 }
-  const walker = pedestrian(LOOK, { ...MEADOW, angle: 0 }, route, {
+  const route = { edge: walkIndex.nearest(LEAD.x, LEAD.y), forward: true, side: 0 }
+  const walker = pedestrian(LOOK, { ...LEAD, angle: 0 }, route, {
     mood: "chat",
     until: 1_000_000,
-    fx: MEADOW.x + 1,
-    fy: MEADOW.y,
+    fx: LEAD.x + 1,
+    fy: LEAD.y,
   })
-  const game = listening([], [MEADOW, { peds: [walker] }])
+  const game = listening([], [LEAD, { peds: [walker] }])
   const leash = Game.Schedule(
     Game.System(
       "Test/Leash",

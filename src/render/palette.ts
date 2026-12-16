@@ -24,9 +24,17 @@ export const PALETTE = {
   grassDry: 0xb4b06a,
   grass: 0x7d9447,
   forestLight: 0x62783f,
+  // The chestnut woods' canopy (render/trees: the broadleaf's crown), and the reference the other woods' canopies are scaled
+  // from: on Regione Toscana's 2023 summer flight (rt_ofc.5k23) the 122 chestnut patches the oak was measured against and the
+  // 73 the conifer was (render/trees' OAK, conifer below).
   forest: 0x47592f,
   forestDark: 0x2c3d22,
-  conifer: 0x1b2c24,
+  // The conifer plantations' canopy (render/trees), their ground and their woods on the HUD's maps: forest scaled in linear light
+  // by the medians of the black pine, Douglas fir and silver fir woods above 600 m over the chestnut woods' (400–800 m), on
+  // Regione Toscana's 2023 summer flight (rt_ofc.5k23, CC BY 4.0): (0.82, 0.76, 0.83) over 44 conifer patches against 73
+  // chestnut ones, each a 30 m square round a sample point of Regione Toscana's forest inventory, at least 80% of it under
+  // canopy 3 m or taller, over its three nearest chestnut ones within 1.5 km, on a slope facing the same way within 45°.
+  conifer: 0x404e2a,
   // Beech and pine canopies (render/trees): forest scaled in linear light by their orthophoto medians over the chestnut woods'
   // (400–800 m, north faces), on Regione Toscana's 2021 and 2023 summer flights (rt_ofc.5k21 and 5k23, CC BY 4.0), each pair
   // in one flight strip and aspect: beech (0.82, 0.79, 0.57) over 17 patches above 1250 m; pine (0.59, 0.58, 0.86) over the
@@ -37,6 +45,13 @@ export const PALETTE = {
   // sunlit olive crowns' medians over the woods beside them, (1.90, 1.44, 1.81), on rt_ofc.5k23 over three groves round
   // Gragnola (250–460 m; the woods there low mixed broadleaf, not the chestnut woods beech and pine were scaled from).
   olive: 0x616a40,
+  // The riparian kinds' canopies (render/trees), measured as the conifer was, on rt_ofc.5k23, over the IFT's sample points
+  // whose first species is a poplar or a willow: the poplar (1.06, 1.10, 1.11) over 12 patches against 27 chestnut ones; the
+  // willow (1.07, 1.14, 1.12) over 11 against their chestnut ones within 3 km, its patches at least 50% under canopy (its
+  // strips are narrow: 5 pass the 80% test, reading (1.16, 1.23, 1.12)), a weak figure: the inventory's points are 400 m
+  // cells' centres, and some of its patches show mixed broadleaf, not willow crowns.
+  poplar: 0x495d32,
+  willow: 0x495f32,
   // Out of leaf (render/leaves): the grey-brown twigs of a bare chestnut or beech crown, the dull tan of the dead leaves a downy
   // oak holds through the winter, and the leaf litter on a broadleaf wood's floor. Design values, not measured.
   bareCrown: 0x7a6a5f,

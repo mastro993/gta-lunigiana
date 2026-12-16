@@ -1,8 +1,10 @@
 // The CDP bot of the map runbook: drives an already-running headless Chrome over its remote-debugging
 // port (start it as docs/standards/playtest.md step 2 says), each run in a new tab of its own,
-// closed at the end, at 1280×720 and a device pixel ratio of 1.
-// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-//      node src/tools/playtest.ts heap <url> [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]  (pnpm playtest …)
+// closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
+// src/tools/playtest-perf.ts).
+// Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset]
+//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset]
+//      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
 //   production one. It dismisses the title card, then for each spot shows only the canvas, pins the
@@ -10,13 +12,36 @@
 //   (x east, y north) in map metres, waits --wait s (6) for the world to stream and writes
 //   <outdir>/<name>.png. `map` opens the full map (M) with the HUD shown and writes map.png. With
 //   --date the game starts on that day (the page's clock is moved there before it loads), so its
-//   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky.
-// - heap works on dev and production builds (`pnpm build && pnpm preview`). It reports the first
-//   frame (s from navigation start to the card's "Press any key", which the game shows once its
-//   first frame is drawn), the slowest frame and the 99th percentile over --seconds s (10) after the
-//   card goes (ms between animation frames), and the JS heap after a forced GC (MB, 10^6 bytes), as
-//   one JSON line. --at (a dev build's: `gta.teleport`) measures standing at (x, y) once the tiles
-//   there are in memory, and --date on that day as shots does (a production build's clock runs on).
+//   snow and its trees' leaves are that day's, and the clock stands at noon under a clear sky;
+//   --time stands it at that Rome time instead (with or without --date); --weather holds that regime,
+//   settled, instead of the clear sky. --graphics plays at that graphics preset (low, medium, high,
+//   ultra; unset: high, a desktop's first launch, over whatever an earlier run left in the browser's
+//   storage), so a shot shows its look; a page without the graphics settings ignores it.
+// - frames needs a dev build that serves a base's `src` tree too (at <base src path>, src/tools/playtest-frames.ts).
+//   With the clock held (noon unless --time) and the weather too (clear unless --weather), for each
+//   spot it pins the view as shots does, pauses the game behind the settings, draws the scene with
+//   the base's pixel view and with the page's, writes <outdir>/<name>-base.png and <name>.png, and
+//   times each. It reports, as one JSON line, per spot the base against itself (the self-check: 0
+//   pixels differ, else exit 1), the base against the page (the pixels that differ, their share and the
+//   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer where the
+//   browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
+//   size (1280×720) at a device pixel ratio of 1. --graphics sets the preset both views draw the
+//   scene at, as shots' does: one run per preset times each preset's frame.
+// - perf works on dev and production builds (`pnpm build && pnpm preview`). It loads the page on a
+//   cold cache as a phone (or with --desktop as a desktop: the profiles in playtest-perf.ts) and
+//   reports, as one JSON line, the first frame (s from navigation start to the card's "Press any
+//   key", which the game shows once its first frame is drawn), the MB downloaded before it, the
+//   longest task before it, the frame rate, the 95th and 99th percentiles and the slowest frame over
+//   --seconds s (10) after the card goes (ms between animation frames), and the JS heap after a
+//   forced GC (MB, 10^6 bytes). It exits 1 when a number breaks its profile's budget, after the
+//   report, each broken budget on stderr. --at (a dev build's: `gta.teleport`) measures standing at
+//   (x, y) once the tiles there are in memory, and reports the traffic standing at the end
+//   (`gta.traffic`); --traffic N waits first until N traffic vehicles stand (60 s at most). --date and
+//   --time hold the clock as shots does (a production
+//   build's clock runs on). Every run first clears the origin's storage (an earlier run's service
+//   worker would make it a second visit). --warm (production builds) loads the page once, waits until
+//   the service worker holds its files, loads it again and reports that second load, counting the
+//   worker's own requests (src/tools/playtest-warm.ts).
 // - drive needs a dev build too (`gta.teleport`, `gta.tiles`). It dismisses the title card, puts the
 //   player at the route's start and waits for the resident tiles to hold still, then each animation
 //   frame teleports the player to where --speed m/s (40) has reached along the route (held at its
@@ -33,6 +58,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
+import type { GraphicsPresetId } from "../render/graphics.ts"
 import { evaluate, openTab, press, type Tab } from "./cdp.ts"
 import { type Command, type Day, parseCli, type Spot, USAGE } from "./playtest-cli.ts"
 import {
@@ -41,9 +67,26 @@ import {
   driveScript,
   endOf,
   type Frame,
-  frameStats,
   lengthOf,
 } from "./playtest-drive.ts"
+import { compareScript, framesReport, type Frames, pngOf } from "./playtest-frames.ts"
+import {
+  BYTES_BEFORE_FIRST_FRAME,
+  type Emulation,
+  longestBefore,
+  PERF_SCRIPT,
+  perfReport,
+  PROFILES,
+  tenths,
+} from "./playtest-perf.ts"
+import {
+  CONTROLLED_SCRIPT,
+  forgetOrigin,
+  KEPT_SCRIPT,
+  watchWorker,
+  type WorkerFetch,
+  workerBytesBy,
+} from "./playtest-warm.ts"
 
 /**
  * The script each new document runs first so the game starts on `date`: the page's clock moved there at this time of day, running
@@ -59,8 +102,16 @@ export const startOnScript = (date: Day): string => `(() => {
   }
 })()`
 
-/** The page script that stops the game's clock at noon (Rome) under a clear sky, settled (a dev build's sky store, `gta.sky`; a production build's clock runs on). */
-const NOON_SCRIPT = `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(12 * 3600), gta.sky.force("clear"), gta.sky.settle())`
+/** The page script that stops the game's clock at Rome's `second` of the day under `weather` (clear), settled (a dev build's sky store, `gta.sky`; a production build's clock runs on). */
+const holdScript = (second: number, weather = "clear"): string =>
+  `window.gta?.sky !== undefined && (gta.sky.setRate(0), gta.sky.setTime(${second}), gta.sky.force(${JSON.stringify(weather)}), gta.sky.settle())`
+
+/** The page script that plays at graphics `preset` (a dev build's store, `gta.graphics`; a page without the graphics settings ignores it). */
+const graphicsScript = (preset: GraphicsPresetId = "high"): string =>
+  `void window.gta?.graphics?.choose(${JSON.stringify(preset)})`
+/** The second of the day `command` holds the clock at: its --time, else noon with a --date; undefined: the clock runs. */
+const heldAt = (command: { readonly date?: Day; readonly time?: number }): number | undefined =>
+  command.time ?? (command.date === undefined ? undefined : 12 * 3600)
 
 /**
  * The page script for a spot: shows only the canvas, pins the zoom when the spot has one (and frees
@@ -83,16 +134,6 @@ export const spotScript = (spot: Extract<Spot, { kind: "spot" }>): string => `((
 
 /** Shows only the canvas and the HUD (the full map is in the HUD). */
 const MAP_SCRIPT = `for (const el of document.body.children) el.style.visibility = el.id === "game" || el.id === "hud" ? "" : "hidden"`
-
-/** Records when the title card's "Press any key" shows (`titleReady` in src/hud/title.ts), the game's first frame, in ms. */
-const FIRST_FRAME_SCRIPT = `new MutationObserver((records, observer) => {
-  for (const r of records)
-    if (r.target.id === "title-go" && !r.target.hidden) {
-      window.__firstFrame = performance.now()
-      observer.disconnect()
-      return
-    }
-}).observe(document, { subtree: true, attributes: true, attributeFilter: ["hidden"] })`
 
 /** Resolves to the ms between animation frames over `seconds` s (or, without frames, 5 s past them). */
 const framesScript = (seconds: number): string => `new Promise((done) => {
@@ -148,13 +189,17 @@ const READY_SCRIPT = `(() => {
   return document.getElementById("title-go")?.hidden === false ? "ready" : ""
 })()`
 
-/** What every load sets: the viewport the shots and docs/standards/playtest.md use. */
-const METRICS = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }
+/** What a load sets unless told otherwise: the desktop profile's viewport, which the shots and docs/standards/playtest.md use. */
+const METRICS = PROFILES.desktop.metrics
 /** Longest wait for the title card to say "Press any key": a cold dev server transforms every module first. */
 const LOAD_TIMEOUT_MS = 180_000
 
-/** Loads `url` at 1280×720 (running `init` first in each new document) and waits for "Press any key"; returns the s it took. */
-const load = async (tab: Tab, url: string, init?: string): Promise<number> => {
+/** Sets the tab up to load pages at `metrics` (1280×720), running `init` first in each new document. */
+export const prepare = async (
+  tab: Tab,
+  init?: string,
+  metrics: Emulation["metrics"] = METRICS,
+): Promise<void> => {
   tab.on("Runtime.exceptionThrown", (params) => {
     const details = params.exceptionDetails as {
       text: string
@@ -164,9 +209,13 @@ const load = async (tab: Tab, url: string, init?: string): Promise<number> => {
   })
   await tab.send("Page.enable")
   await tab.send("Runtime.enable")
-  await tab.send("Emulation.setDeviceMetricsOverride", METRICS)
+  await tab.send("Emulation.setDeviceMetricsOverride", metrics)
   await tab.send("Emulation.setFocusEmulationEnabled", { enabled: true })
   if (init !== undefined) await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: init })
+}
+
+/** Navigates the prepared tab to `url` and waits for "Press any key"; returns the s it took. */
+export const navigate = async (tab: Tab, url: string): Promise<number> => {
   const start = performance.now()
   const { errorText } = await tab.send<{ errorText?: string }>("Page.navigate", { url })
   if (errorText !== undefined) throw new Error(`cannot load ${url}: ${errorText}`)
@@ -178,6 +227,17 @@ const load = async (tab: Tab, url: string, init?: string): Promise<number> => {
     await sleep(100)
   }
   throw new Error(`the title card never said "Press any key" in ${LOAD_TIMEOUT_MS / 1000} s`)
+}
+
+/** Loads `url` at `metrics` (1280×720; running `init` first in each new document) and waits for "Press any key"; returns the s it took. */
+const load = async (
+  tab: Tab,
+  url: string,
+  init?: string,
+  metrics: Emulation["metrics"] = METRICS,
+): Promise<number> => {
+  await prepare(tab, init, metrics)
+  return navigate(tab, url)
 }
 
 /** Presses X (no binding) to dismiss the title card, and checks it went. */
@@ -207,16 +267,30 @@ const needDevBuild = async (
 const heapAfterGc = async (tab: Tab): Promise<number> => {
   await tab.send("HeapProfiler.enable")
   await tab.send("HeapProfiler.collectGarbage")
-  return Math.round((await evaluate<number>(tab, "performance.memory.usedJSHeapSize")) / 1e6)
+  return (await evaluate<number>(tab, "performance.memory.usedJSHeapSize")) / 1e6
 }
-
-/** A value in ms or s to a tenth, as the reports print it. */
-const tenths = (value: number): number => Math.round(value * 10) / 10
 
 const shoot = async (tab: Tab, path: string): Promise<void> => {
   const { data } = await tab.send<{ data: string }>("Page.captureScreenshot", { format: "png" })
   writeFileSync(path, Buffer.from(data, "base64"))
   console.log("shot", path)
+}
+
+/**
+ * Pins the view on `spot` and waits `waitS` s for the world to stream; returns the ground's elevation there. A spot off the tiles
+ * in memory gets the coarse grid's height first; the view's tiles then stream in, and the second pin stands the focus on the
+ * exact ground.
+ */
+const pin = async (
+  tab: Tab,
+  spot: Extract<Spot, { kind: "spot" }>,
+  waitS: number,
+): Promise<number> => {
+  await evaluate<number>(tab, spotScript(spot))
+  await sleep(2000)
+  const elevation = await evaluate<number>(tab, spotScript(spot))
+  await sleep(waitS * 1000)
+  return elevation
 }
 
 const shots = async (
@@ -231,9 +305,11 @@ const shots = async (
   console.log(`ready in ${seconds.toFixed(1)} s`)
   await needDevBuild(tab, "shots", ["heightAt"])
   await dismissTitle(tab)
-  if (command.date !== undefined) {
+  await evaluate(tab, graphicsScript(command.graphics))
+  const held = heldAt(command)
+  if (held !== undefined) {
     // After the card: its going sets the clock running. The game takes the requests on its next steps.
-    await evaluate(tab, NOON_SCRIPT)
+    await evaluate(tab, holdScript(held, command.weather))
     await sleep(1000)
   }
   mkdirSync(command.outdir, { recursive: true })
@@ -246,49 +322,132 @@ const shots = async (
       await press(tab, "m", "KeyM", 77)
       continue
     }
-    // A spot off the tiles in memory gets the coarse grid's height first; the view's tiles then stream in, and the second pin
-    // stands the focus on the exact ground.
-    await evaluate<number>(tab, spotScript(spot))
-    await sleep(2000)
-    const elevation = await evaluate<number>(tab, spotScript(spot))
+    const elevation = await pin(tab, spot, command.waitS)
     console.log(`${spot.name}: ${spot.x}, ${spot.y}, ground at ${elevation.toFixed(1)} m`)
-    await sleep(command.waitS * 1000)
     await shoot(tab, join(command.outdir, `${spot.name}.png`))
   }
   return undefined
 }
 
-const heap = async (tab: Tab, command: Extract<Command, { command: "heap" }>): Promise<string> => {
+const compareFrames = async (
+  tab: Tab,
+  command: Extract<Command, { command: "frames" }>,
+): Promise<Report> => {
+  const size = command.size ?? { width: METRICS.width, height: METRICS.height }
   await load(
     tab,
     command.url,
-    command.date === undefined
-      ? FIRST_FRAME_SCRIPT
-      : `${startOnScript(command.date)};${FIRST_FRAME_SCRIPT}`,
+    command.date === undefined ? undefined : startOnScript(command.date),
+    { ...size, deviceScaleFactor: 1, mobile: false },
   )
+  await needDevBuild(tab, "frames", ["heightAt"])
+  await dismissTitle(tab)
+  await evaluate(tab, graphicsScript(command.graphics))
+  await evaluate(tab, holdScript(command.time ?? 12 * 3600, command.weather))
+  await sleep(1000)
+  mkdirSync(command.outdir, { recursive: true })
+  const spots = []
+  for (const spot of command.spots) {
+    await pin(tab, spot, command.waitS)
+    // Behind the settings the game is paused: nothing else draws, and the actors stand still.
+    await press(tab, "Escape", "Escape", 27)
+    await sleep(500)
+    const drawn = await evaluate<Frames>(tab, compareScript(command.base), 300_000)
+    writeFileSync(join(command.outdir, `${spot.name}-base.png`), pngOf(drawn.basePng))
+    writeFileSync(join(command.outdir, `${spot.name}.png`), pngOf(drawn.branchPng))
+    await press(tab, "Escape", "Escape", 27)
+    spots.push(framesReport(spot.name, drawn))
+    console.error(`${spot.name}: ${drawn.width}×${drawn.height}`)
+  }
+  // A base that differs from itself measures nothing: the report still prints, and the run fails.
+  for (const spot of spots.filter((spot) => spot.itself.differ > 0)) {
+    console.error(`${spot.name}: the base differs from itself, so the comparison means nothing`)
+    process.exitCode = 1
+  }
+  return {
+    line: JSON.stringify({ url: command.url, base: command.base, ...size, spots }),
+    over: [],
+  }
+}
+
+/** Slows the tab's CPU and network as `emulation` says, with touch on a mobile screen, and turns its cache off: every load is a first visit. */
+const emulate = async (tab: Tab, emulation: Emulation): Promise<void> => {
+  await tab.send("Network.enable")
+  await tab.send("Network.setCacheDisabled", { cacheDisabled: true })
+  await tab.send("Emulation.setCPUThrottlingRate", { rate: emulation.cpuSlowdown })
+  if (emulation.network !== undefined)
+    await tab.send("Network.emulateNetworkConditions", { offline: false, ...emulation.network })
+  if (emulation.metrics.mobile)
+    await tab.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
+}
+
+const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): Promise<Report> => {
+  const emulation = PROFILES[command.profile]
+  await emulate(tab, emulation)
+  // Whatever an earlier run left (a service worker, its cache) would make this a second visit.
+  await forgetOrigin(tab, command.url)
+  await prepare(
+    tab,
+    command.date === undefined ? PERF_SCRIPT : `${startOnScript(command.date)};${PERF_SCRIPT}`,
+    emulation.metrics,
+  )
+  await navigate(tab, command.url)
+  // The second visit: once the worker holds the first one's files, with its own requests counted.
+  let worker: (() => ReadonlyArray<WorkerFetch>) | undefined
+  if (command.warm) {
+    const kept = await evaluate<number>(tab, KEPT_SCRIPT, 90_000)
+    console.error(`the service worker kept ${kept} files; loading again`)
+    // This page's worker, by its exact URL: another preview's in the shared Chrome would count other requests.
+    worker = await watchWorker(await tab.worker(new URL("sw.js", command.url).href))
+    await navigate(tab, command.url)
+    if (!(await evaluate<boolean>(tab, CONTROLLED_SCRIPT)))
+      throw new Error("the second visit is not controlled by the service worker")
+  }
   const firstFrame = await evaluate<number | undefined>(tab, "window.__firstFrame")
   if (firstFrame === undefined) throw new Error("the first frame went unrecorded")
   await dismissTitle(tab)
-  if (command.date !== undefined) await evaluate(tab, NOON_SCRIPT)
+  const held = heldAt(command)
+  if (held !== undefined) await evaluate(tab, holdScript(held))
   if (command.at !== undefined) {
-    await needDevBuild(tab, "heap --at", ["teleport", "tiles"])
+    await needDevBuild(tab, "perf --at", ["teleport", "tiles", "traffic"])
     await settle(tab, command.at.x, command.at.y, 0)
+    if (command.traffic !== undefined) await waitForTraffic(tab, command.traffic)
   }
   // The script resolves by seconds + 5 s: its command waits 5 s longer than that.
-  const { slowest, p99 } = frameStats(
-    await evaluate<Array<number>>(
-      tab,
-      framesScript(command.seconds),
-      command.seconds * 1000 + 10_000,
-    ),
+  const frames = await evaluate<Array<number>>(
+    tab,
+    framesScript(command.seconds),
+    command.seconds * 1000 + 10_000,
   )
-  return JSON.stringify({
-    url: command.url,
-    firstFrameS: Math.round(firstFrame / 10) / 100,
-    slowestFrameMs: tenths(slowest),
-    p99FrameMs: tenths(p99),
-    heapMB: await heapAfterGc(tab),
-  })
+  // After the frames: the observer hands the page its entries a task late, and the filter keeps those before the first frame.
+  const longTasks = await evaluate<Array<[number, number]>>(tab, "window.__longTasks")
+  // The files the worker fetched itself: its requests that ended by the first frame (page time to epoch s).
+  const timeOrigin = await evaluate<number>(tab, "performance.timeOrigin")
+  const workerBytes = workerBytesBy(worker?.() ?? [], (timeOrigin + firstFrame) / 1000)
+  const { numbers, over } = perfReport(
+    command.profile,
+    {
+      firstFrameS: firstFrame / 1000,
+      downloadMB: ((await evaluate<number>(tab, BYTES_BEFORE_FIRST_FRAME)) + workerBytes) / 1e6,
+      longestLoadTaskMs: longestBefore(longTasks, firstFrame),
+      frames,
+      heapMB: await heapAfterGc(tab),
+    },
+    command.warm,
+  )
+  return {
+    line: JSON.stringify({
+      url: command.url,
+      profile: command.profile,
+      ...(command.warm ? { warm: true } : {}),
+      ...numbers,
+      ...(command.at === undefined
+        ? {}
+        : { traffic: await evaluate<number>(tab, "gta.traffic().length") }),
+      over,
+    }),
+    over,
+  }
 }
 
 /** Puts the player at (x, y) facing `angle` and waits until the resident tiles hold still for 1 s (20 s at most). */
@@ -304,10 +463,19 @@ const settle = async (tab: Tab, x: number, y: number, angle: number): Promise<vo
   }
 }
 
+/** Waits until `count` traffic vehicles stand round the player (`gta.traffic`), 60 s at most. */
+const waitForTraffic = async (tab: Tab, count: number): Promise<void> => {
+  for (let k = 0; k < 240; k++) {
+    if ((await evaluate<number>(tab, "gta.traffic().length")) >= count) return
+    await sleep(250)
+  }
+  throw new Error(`fewer than ${count} traffic vehicles round the player after 60 s`)
+}
+
 const drive = async (
   tab: Tab,
   command: Extract<Command, { command: "drive" }>,
-): Promise<string> => {
+): Promise<Report> => {
   const route = command.route ?? defaultRoute()
   const length = lengthOf(route),
     seconds = command.seconds ?? length / command.speed
@@ -316,7 +484,7 @@ const drive = async (
   await dismissTitle(tab)
   const start = endOf(route, false)
   await settle(tab, start.x, start.y, Math.atan2(route[3]! - start.y, route[2]! - start.x))
-  // On stderr: stdout holds only the report's JSON line, as heap's does.
+  // On stderr: stdout holds only the report's JSON line, as perf's does.
   console.error(`driving ${Math.round(length)} m at ${command.speed} m/s for ${tenths(seconds)} s`)
   // The script resolves by seconds + 5 s: its command waits 5 s longer than that.
   const frames = await evaluate<Array<Frame>>(
@@ -326,30 +494,33 @@ const drive = async (
   )
   const { slowest, p99, seams, slow, maxTiles } = driveReport(frames)
   const tiles = await evaluate<Array<string>>(tab, "gta.tiles()")
-  return JSON.stringify({
-    url: command.url,
-    speed: command.speed,
-    routeM: Math.round(length),
-    seconds: tenths((frames.at(-1)?.[0] ?? 0) / 1000),
-    slowestFrameMs: tenths(slowest),
-    p99FrameMs: tenths(p99),
-    seamFrameMs: tenths(seams.reduce((m, seam) => Math.max(m, seam.slowest), 0)),
-    seams: seams.map(({ axis, at, t, slowest }) => ({
-      axis,
-      at,
-      t: tenths(t / 1000),
+  return {
+    line: JSON.stringify({
+      url: command.url,
+      speed: command.speed,
+      routeM: Math.round(length),
+      seconds: tenths((frames.at(-1)?.[0] ?? 0) / 1000),
       slowestFrameMs: tenths(slowest),
-    })),
-    framesOver30Ms: slow.map(({ t, x, y, dt }) => ({
-      t: tenths(t / 1000),
-      x: x === null ? null : Math.round(x),
-      y: y === null ? null : Math.round(y),
-      ms: tenths(dt),
-    })),
-    maxTiles,
-    tiles,
-    heapMB: await heapAfterGc(tab),
-  })
+      p99FrameMs: tenths(p99),
+      seamFrameMs: tenths(seams.reduce((m, seam) => Math.max(m, seam.slowest), 0)),
+      seams: seams.map(({ axis, at, t, slowest }) => ({
+        axis,
+        at,
+        t: tenths(t / 1000),
+        slowestFrameMs: tenths(slowest),
+      })),
+      framesOver30Ms: slow.map(({ t, x, y, dt }) => ({
+        t: tenths(t / 1000),
+        x: x === null ? null : Math.round(x),
+        y: y === null ? null : Math.round(y),
+        ms: tenths(dt),
+      })),
+      maxTiles,
+      tiles,
+      heapMB: Math.round(await heapAfterGc(tab)),
+    }),
+    over: [],
+  }
 }
 
 /** Rejects with the game's halt as soon as the page logs one (`haltOf`), its text on stderr at once. */
@@ -363,10 +534,17 @@ const halted = (tab: Tab): Promise<never> =>
     })
   })
 
+/** A mode's report: its JSON line, and the budgets its numbers broke (perf's; none for the others). */
+interface Report {
+  readonly line: string
+  readonly over: ReadonlyArray<string>
+}
+
 /**
  * Runs `command` in a new tab of the Chrome on its port, and closes the tab. It fails, printing no
  * report, as soon as the game halts, or when the Stopped card is up at the end (a halt that logs
- * nothing): a report from a stopped game measures nothing.
+ * nothing): a report from a stopped game measures nothing. Otherwise it prints the report, then each
+ * broken budget on stderr, which sets exit code 1.
  */
 const run = async (command: Command): Promise<void> => {
   const tab = await openTab(command.port)
@@ -375,15 +553,20 @@ const run = async (command: Command): Promise<void> => {
     const work =
       command.command === "shots"
         ? shots(tab, command)
-        : command.command === "heap"
-          ? heap(tab, command)
-          : drive(tab, command)
+        : command.command === "frames"
+          ? compareFrames(tab, command)
+          : command.command === "perf"
+            ? perf(tab, command)
+            : drive(tab, command)
     // Whichever loses the race fails later (the work once the tab is closed, a halt after the work): nothing is left to hear it.
     for (const late of [stop, work]) late.catch(() => undefined)
     const report = await Promise.race([work, stop])
     const reason = await evaluate<string>(tab, STOPPED_SCRIPT)
     if (reason !== "") throw new Error(`the game stopped while the bot ran: ${reason}`)
-    if (report !== undefined) console.log(report)
+    if (report === undefined) return
+    console.log(report.line)
+    for (const broken of report.over) console.error(`over budget: ${broken}`)
+    if (report.over.length > 0) process.exitCode = 1
   } finally {
     await tab.close()
   }

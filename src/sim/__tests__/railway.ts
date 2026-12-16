@@ -146,7 +146,7 @@ export const broughtOut = (from: number, to: number, step: number) => {
 export const entering = () => aiTrain(line.start + LENGTH, 1, speedAt(line, line.start + LENGTH))
 
 /** Where a train's leading end along `dir` is. */
-export const leading = (train: { s: number; facing: 1 | -1 }, dir: 1 | -1) =>
+const leading = (train: { s: number; facing: 1 | -1 }, dir: 1 | -1) =>
   dir > 0
     ? Math.max(train.s, train.s - train.facing * LENGTH)
     : Math.min(train.s, train.s - train.facing * LENGTH)

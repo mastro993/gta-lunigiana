@@ -63,6 +63,7 @@ export {
   type PlayerViewModel,
   SkyView,
   type SkyViewModel,
+  TrafficView,
 } from "./views.ts"
 
 const AdvanceTime = Clock.system(Game, { name: "Lunigiana/AdvanceTime", resource: Time })

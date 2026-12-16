@@ -372,9 +372,9 @@ export const openGround = (
 }
 
 /** The widest bump (or pit) of the surface model taken for a tree or a shrub, m: the side of the opening's square. */
-export const CANOPY_SIDE = 9
+const CANOPY_SIDE = 9
 /** How far a cell of the surface model stands above its opening to be canopy, or below its closing to be a pit, dm. */
-export const CANOPY_RISE = 7
+const CANOPY_RISE = 7
 /** How far round a canopy or pit cell the cells go with it, m: a crown's edge, under the rise but above the ground. */
 const FRINGE = 2
 /**

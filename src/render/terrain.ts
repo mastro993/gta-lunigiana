@@ -20,7 +20,7 @@ import { linear } from "./geometry.ts"
 import { terrainNodeY, zOf } from "./ground.ts"
 import type { Crown } from "./leaves.ts"
 import { PALETTE } from "./palette.ts"
-import type { TreeKind } from "./trees.ts"
+import type { TreeKind } from "./tree-species.ts"
 
 const hm = MAP.heightmap,
   { i: AI, j: AJ } = anchorOf(hm)
@@ -46,6 +46,8 @@ export const COVER_LOOK = {
   meadow: { base: PALETTE.grass, alt: PALETTE.grassDry, share: 0.3 },
   forest: { base: PALETTE.forestDark, alt: PALETTE.forest, share: 0.35 },
   grassland: { base: PALETTE.grassDry, alt: PALETTE.grass, share: 0.35 },
+  // A ski piste is the grass of the cut through the woods: it looks as the grassland does.
+  piste: { base: PALETTE.grassDry, alt: PALETTE.grass, share: 0.35 },
   scrub: { base: PALETTE.forestLight, alt: PALETTE.grassDry, share: 0.4 },
   sparse: { base: PALETTE.grassDry, alt: PALETTE.limestone, share: 0.45 },
   scree: { base: PALETTE.stoneLight, alt: PALETTE.limestone, share: 0.45 },
@@ -80,7 +82,7 @@ export const COVER_LOOK = {
   // The sea's cells are drawn under its water; a shore cell's part above the waterline is wet sand.
   sea: { base: PALETTE.sandWet, alt: PALETTE.sandWet, share: 0 },
   // Wet under 0.2 m a.s.l., the user's choice (2026-11-17), as the 2023 orthophoto shows the sand
-  // wet only in a band about 6 m wide along the water: on magra-coast 3.3 % of the beaches' cells,
+  // wet only in a band about 6 m wide along the water: on the first coast build 3.3 % of the beaches' cells,
   // the 0.2 m contour a median 2.4 m from the coastline, where issue #13's 0.8 m wet 57.6 % of
   // them and put it 30 m in.
   sand: {

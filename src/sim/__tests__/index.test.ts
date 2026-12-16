@@ -24,10 +24,11 @@ import {
   setup,
   Vehicle,
 } from "../index.ts"
+import { edgeAt, nodeAt } from "../map/__tests__/graph-at.ts"
 import { roadLevel } from "../map/ground.ts"
 import { graph, isDrivable, MAP, wallsNear } from "../map/index.ts"
 import { placeAt } from "../map/tiles.ts"
-import { carOn, PARKING, spotsWithin } from "../population/parked.ts"
+import { carOn, PARKING, spotsWithin, standing } from "../population/parked.ts"
 import { laneOf, lanePoint, laneSide, roadOf } from "../route.ts"
 import { parkedCar, trafficCar } from "../spawning.ts"
 import {
@@ -70,11 +71,12 @@ test("setup: the player at the map spawn, the cars the spots' hash parks within 
         s.x === v.x &&
         s.y === v.y &&
         s.angle === v.angle &&
-        car?.model === v.model &&
+        car !== undefined &&
+        standing(car.model, s)?.[0] === v.model &&
         car.color === v.color
       )
     }),
-    "each the car its spot's hash gives, on its spot",
+    "each the car its spot's hash gives (or a Panda in its place), on its spot",
   )
   assert.ok(
     vehicles.every((v) => uprightness(v.chassis) > Ops.cos(0.26)),
@@ -575,9 +577,9 @@ test("sleep: a car on its roof with its handbrake off comes to rest and sleeps",
 test("spawns: traffic on a tunnel edge or under a bridge starts on its own road", () => {
   // Whether a drivable bridge's carriageway is over the edge's midpoint: its tile holds every road that reaches it.
   const underDeck = (e: number) => {
-    const ed = graph.edges[e]!,
-      a = graph.nodes[ed.a]!,
-      b = graph.nodes[ed.b]!,
+    const ed = edgeAt(e),
+      a = nodeAt(ed.a),
+      b = nodeAt(ed.b),
       x = (a.x + b.x) / 2,
       y = (a.y + b.y) / 2
     const { ids, items } = placeAt(x, y).vectors.roads
@@ -616,7 +618,7 @@ test("spawns: traffic on a tunnel edge or under a bridge starts on its own road"
     )
     const { world } = start([], [FAR_AWAY, { traffic: [car] }])
     const v = world().vehicles[0]!,
-      road = roadLevel(graph.edges[edge]!.road, v.x, v.y)!
+      road = roadLevel(graph.edgeRoad(edge), v.x, v.y)!
     assert.ok(
       Math.abs(v.chassis.z - VEHICLES.panda.cg - road) < 0.3,
       `edge ${edge}: ${(v.chassis.z - VEHICLES.panda.cg).toFixed(2)} m against its road at ${road.toFixed(2)}`,

@@ -23,7 +23,6 @@ import type { DtmData } from "./dtm.ts"
 import { NONE } from "./fill-chain.ts"
 import { gaussBoagaBox } from "./geometry.ts"
 import { type Rect, tilesOf } from "./region.ts"
-import { unmapped } from "./unmapped.ts"
 
 /** The centre of the lattice's cell (0, 0) in EPSG:3003: lucido's mosaic's first cell. */
 export const LATTICE = { e: 1587397, n: 4884308 } as const
@@ -273,8 +272,8 @@ export const assembleTiles = (
     size += Math.max(0, hi[r]! - lo[r]! + 1)
   }
   const spans = { base, lo, hi }
-  const dm = unmapped(Int16Array, size),
-    codes = unmapped(Uint8Array, size).fill(NONE),
+  const dm = new Int16Array(size),
+    codes = new Uint8Array(size).fill(NONE),
     names: Array<string> = []
   for (const { key, cells, read } of tiles) {
     const tile = read()

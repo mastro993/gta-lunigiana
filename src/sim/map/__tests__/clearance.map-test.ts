@@ -8,6 +8,7 @@ import { pointInRing, segDist2 } from "../../collide.ts"
 import { allowsModel, laneSide, walkSide } from "../../route.ts"
 import { VEHICLE_MODELS } from "../../vehicles.ts"
 import { graph, MAP, type Road, vergeOf } from "../index.ts"
+import { edgeAt, nodeAt } from "./graph-at.ts"
 
 /** The roads and areas live in the tiles: these checks read them all, joined in the whole map's order. */
 const WHOLE = wholeMap()
@@ -55,7 +56,7 @@ const inBox = (x: number, y: number, road: number) =>
   MAP.railway.crossings.some((c) => {
     const box = WHOLE.roads[c.road]!
     return (
-      c.nodes.some((n) => Ops.hypot(graph.nodes[n]!.x - x, graph.nodes[n]!.y - y) <= 15) &&
+      c.nodes.some((n) => Ops.hypot(nodeAt(n).x - x, nodeAt(n).y - y) <= 15) &&
       (c.road === road || along(box, x, y).d <= vergeOf(box.cls, box.w) + 0.35)
     )
   })
@@ -87,9 +88,9 @@ test("rail: outside crossing boxes and platforms, no verge or lane comes within 
   const offenders: Array<string> = []
   /** Samples every 0.5 m along edge e, `off` m right of a -> b (negative: left). */
   const check = (e: number, off: number, what: string) => {
-    const { a, b, road } = graph.edges[e]!
-    const A = graph.nodes[a]!,
-      B = graph.nodes[b]!,
+    const { a, b, road } = edgeAt(e)
+    const A = nodeAt(a),
+      B = nodeAt(b),
       len = Ops.hypot(B.x - A.x, B.y - A.y)
     if (len === 0 || !close(A.x, A.y)) return
     const nx = (B.y - A.y) / len,
@@ -109,7 +110,7 @@ test("rail: outside crossing boxes and platforms, no verge or lane comes within 
     }
   }
   for (const e of graph.walkEdges) {
-    const verge = walkSide(WHOLE.roads[graph.edges[e]!.road]!)
+    const verge = walkSide(WHOLE.roads[graph.edgeRoad(e)]!)
     check(e, verge, "verge")
     check(e, -verge, "verge")
   }
@@ -125,7 +126,7 @@ test("rail: outside crossing boxes and platforms, no verge or lane comes within 
 
 // The car's box against the track: rail.test.ts.
 test("rail: no parked car within 20 m of a level crossing (Codice della Strada art. 158)", () => {
-  const nodes = MAP.railway.crossings.flatMap((c) => c.nodes.map((n) => graph.nodes[n]!))
+  const nodes = MAP.railway.crossings.flatMap((c) => c.nodes.map((n) => nodeAt(n)))
   for (const p of MAP.spawns.parked) {
     for (const n of nodes)
       assert.ok(

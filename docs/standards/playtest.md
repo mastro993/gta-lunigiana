@@ -25,12 +25,34 @@ this WebGL page, so drive headless Chrome over CDP:
    meter still reads its sound (`gta.audio.level()`: −38.3 to −43.7 dBFS at the spawn, `?seed=3`,
    over the 6 s after the card, on 2026-11-06). For sound, add
    `--autoplay-policy=no-user-gesture-required`.
-3. Drive it over CDP. For screenshots of map spots and the full map, for the first frame, the
-   slowest frame and the heap, and for a 40 m/s run across the map's tile seams (the slowest frame
+3. Drive it over CDP. For screenshots of map spots and the full map, for a cold start against
+   its budgets (the first frame, the bytes and the longest task before it, the frames after it and
+   the heap), and for a 40 m/s run across the map's tile seams (the slowest frame
    at each seam, the tiles in memory and the heap at the end), run
-   `pnpm playtest shots|heap|drive … --port <port>` ([docs/map.md](../map.md#adding-a-part));
-   `shots` and `heap` take `--date YYYY-MM-DD` to start the game on another day (its snow and its
-   woods' leaves), and `shots` and `drive` need the dev server. Every mode fails, exit 1 with no
+   `pnpm playtest shots|perf|drive … --port <port>`
+   ([docs/map-parts.md](../map-parts.md#adding-a-part)); `perf` loads on a cold cache as a phone,
+   or as a desktop with `--desktop` (`--warm`: a second visit, after the service worker kept the
+   first one's files, on a production build), and fails on a broken budget
+   ([Start-up budgets](../architecture.md#start-up-budgets)); `shots` and `perf` take
+   `--date YYYY-MM-DD` to start the game on another day (its snow and its woods' leaves) and
+   `--time HH:MM` to hold the clock at that Rome time (noon with `--date` alone; the game still
+   starts at 08:00, so the people and traffic in view of the start are 08:00's until they leave the
+   view; for the hour's crowd, `gta.teleport` the player over 140 m away and back first),
+   `perf --at` takes `--traffic N` to wait until N traffic vehicles stand round the player before it
+   measures, `shots` (with `--time` or `--date`) and `frames` take `--weather <regime>` to hold
+   that weather instead of the clear sky, `shots` and `frames` take `--graphics <preset>` (low,
+   medium, high, ultra; High unset, over whatever an earlier run stored) to play at that graphics
+   preset, so one `frames` run per preset times each preset's frame, and
+   `shots`, `frames`, `drive` and `perf --at` need the dev server. To show a render change keeps
+   today's frame, or to time it against the frame before it, write the base with
+   `node src/tools/playtest-frames.ts [<commit>]` (the merge-base with `origin/main` by default;
+   it writes `.research/base/src`), then run
+   `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. With the game paused, it
+   draws each spot with the base's pixel view and the page's, reports the pixels that differ and
+   the median ms per frame of each (`--size 3840x2160` for a 4K page), and fails when the base
+   differs from itself. The base links to the checkout's own files, so serve the checkout itself,
+   not an rsync snapshot, and save nothing while it runs. A negative coordinate takes the `=` form
+   (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
    report, once the game stops: at once when the page logs "game stopped" (the game loop catches a
    frame's error, so no exception reaches CDP), else when the Stopped card is up at the end (a tile
    gone for good logs nothing). For play,
@@ -51,7 +73,8 @@ this WebGL page, so drive headless Chrome over CDP:
    them; `undefined` at a foot crossing), `heightAt` (exact where its tile is in memory, else the coarse
    grid's height), `player()`, `tiles()` (the keys of the tiles in memory, in key order),
    `teleport(x, y, angle)` (below), `handling()` (the handling knobs in force), `audio` (`level()`
-   gives the output in dBFS), `sky`, `skyLook()`, `trains()` and `cut` (the see-through cut: `open`,
+   gives the output in dBFS), `sky`, `skyLook()`, `trains()`, `traffic()` (each traffic vehicle's
+   `model`, `x` and `y`: `TrafficView`) and `cut` (the see-through cut: `open`,
    and `follow`, which the render schedule calls with the player each frame; wrap it to pin the cut
    to a spot you shoot).
    Load `?seed=N`, wait for `gta`, then press a key to dismiss the title card.

@@ -20,6 +20,7 @@ export const CATEGORIES = [
   "areas",
   "barriers",
   "pois",
+  "lifts",
   "districts",
   "spawns",
   "graph",

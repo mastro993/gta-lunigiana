@@ -717,12 +717,40 @@ test("storm: lightning about 0.25 times a real second at full strength, 60% of i
 const onMap = (l: Pick<LightningValue, "x" | "y">) => inPlay(l.x, l.y)
 const onEdge = (l: Pick<LightningValue, "x" | "y">) => outlineDistance(l.x, l.y) === 0
 
+/**
+ * The points of the play area that stand within 450 m of its edge nearest each of its outline's four
+ * extreme vertices (west, south, east, north), found by geometry so a part that grows the map moves
+ * them with it: the first point of a 50 m search outward from the vertex that is in play, 400 m or
+ * more from the edge.
+ */
+const edgeWitnesses = (): Array<readonly [number, number]> => {
+  const ring = MAP.outline[0]!
+  const vertices = Array.from(
+    { length: ring.length / 2 },
+    (_, k) => [ring[2 * k]!, ring[2 * k + 1]!] as const,
+  )
+  const extreme = (key: (v: readonly [number, number]) => number) =>
+    vertices.reduce((a, b) => (key(b) < key(a) ? b : a))
+  return [
+    extreme(([x]) => x),
+    extreme(([, y]) => y),
+    extreme(([x]) => -x),
+    extreme(([, y]) => -y),
+  ].map(([vx, vy]) => {
+    for (let d = 0; d <= 2000; d += 50)
+      for (let degrees = 0; degrees < 360; degrees += 15) {
+        const x = vx + d * Ops.cos((degrees * Math.PI) / 180),
+          y = vy + d * Ops.sin((degrees * Math.PI) / 180)
+        if (inPlay(x, y, 400)) return [x, y] as const
+      }
+    return assert.fail(`no point 400 m inside the play area by (${vx}, ${vy})`)
+  })
+}
+
 test("storm: near the play area's edge bolts strike only inside it and none lie on its edge; flashes in the cloud stay where they were drawn, outside it too", () => {
-  for (const [x, y] of [
-    [-1751, 3360],
-    [-412, 438],
-    [1700, 800],
-  ] as const) {
+  // The witnesses stand by the play area's extremes, where the cloud, drifting 16 km in 180 s,
+  // always crosses the edge.
+  for (const [x, y] of edgeWitnesses()) {
     const witness = { x, y, ...screenAxes(0) },
       list: Array<LightningValue> = []
     for (const seed of [1, 2, 3, 4]) {
@@ -739,11 +767,10 @@ test("storm: near the play area's edge bolts strike only inside it and none lie 
       bolts.length > 20 && bolts.every(onMap) && !list.some(onEdge),
       `(${x}, ${y}): ${bolts.length} bolts`,
     )
-    if (x < -1000)
-      assert.ok(
-        list.some((l) => !l.bolt && !onMap(l)),
-        "by the edge some flashes light the cloud outside the play area",
-      )
+    assert.ok(
+      list.some((l) => !l.bolt && !onMap(l)),
+      `(${x}, ${y}): by the edge some flashes light the cloud outside the play area`,
+    )
   }
 })
 

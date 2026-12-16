@@ -75,6 +75,29 @@ test("the Giulia's sports exhaust voices it below its 2 l: darker than the Panda
   assert.ok(giulia < 0.8 * bySize && bySize < panda, `${giulia} / ${bySize} / ${panda} Hz`)
 })
 
+test("cars that share an engine, or nearly, play apart: the 500 over the Panda over the Grande Punto on the 1.2 FIRE, the Duster's dCi under the Tipo SW's MultiJet, the Ducato's 2.3 under both", () => {
+  const first = (model: (typeof VEHICLE_MODELS)[number]) => timbre(model).formants[0]![0]
+  // A variant moves the formants ±4 %: past 1.04 / 0.96 the two ranges never overlap, whatever their variants.
+  const apart = (high: number, low: number) => high * 0.96 > low * 1.04
+  assert.ok(apart(first("cinquecento"), first("panda")), "the 500 over the Panda")
+  assert.ok(apart(first("panda"), first("punto")), "the Panda over the Grande Punto")
+  assert.ok(apart(first("tipo"), first("duster")), "the Tipo SW over the Duster")
+  assert.ok(apart(first("duster"), first("van")), "the Duster over the Ducato")
+})
+
+test("the tractor's 3.2 l diesel and its stack play apart from the Ducato's 2.3 over it and the marble truck's under it", () => {
+  const first = (model: (typeof VEHICLE_MODELS)[number]) => timbre(model).formants[0]![0]
+  const apart = (high: number, low: number) => high * 0.96 > low * 1.04
+  assert.ok(
+    apart(first("van"), first("tractor")),
+    `the Ducato over the tractor: ${first("van")} / ${first("tractor")} Hz`,
+  )
+  assert.ok(
+    apart(first("tractor"), first("truck")),
+    `the tractor over the truck: ${first("tractor")} / ${first("truck")} Hz`,
+  )
+})
+
 test("idle is 11 dB under full load at the redline in gain, overrun in between, and darker", () => {
   const { idle, redline } = VEHICLES.panda.engine
   const full = at("panda", redline, 1),
@@ -124,7 +147,7 @@ test("two vehicles of one model differ a little: 4 % in pitch and 8 % in exhaust
 })
 
 test("an engine as new plays the law it played before damage: no wobble, jitter or knock, the gate open, every target as it was", () => {
-  // The targets before damage existed, for an engine as new: TRIM and the calibration renders rely on them.
+  // The targets before damage existed, for an engine as new (the models there were then): TRIM and the calibration renders rely on them.
   const before = {
     panda: [
       3000,
@@ -183,7 +206,7 @@ test("an engine as new plays the law it played before damage: no wobble, jitter 
       },
     ],
   } as const
-  for (const model of VEHICLE_MODELS) {
+  for (const model of Object.keys(before) as ReadonlyArray<keyof typeof before>) {
     const [rpm, load, law] = before[model]
     assert.deepEqual(
       at(model, rpm, load),

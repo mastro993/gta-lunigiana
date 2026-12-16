@@ -1,7 +1,8 @@
-// The geometry behind `footprint-check` (issue #3, runbook step 1): a part's play area (its mask, or
-// else its rectangles' union) as labelled edges with its seams, the built parts' play area a road
-// leaves, single-linkage clusters, and the stretches of a line that leave that area and come back,
-// or run to the edge of the box the lines were fetched over.
+// The geometry behind `footprint-check` (step 2.3 of the map-part skill,
+// .claude/skills/map-part/SKILL.md): a part's play area (its mask, or else its rectangles' union)
+// as labelled edges with its seams, the built parts' play area a road leaves, single-linkage
+// clusters, and the stretches of a line that leave that area and come back, or run to the edge of
+// the box the lines were fetched over.
 
 import { type Rings, insideRings, ringsDistance } from "../sim/map/outline.ts"
 import { type P, r1, segDist2 } from "./geometry.ts"
@@ -9,7 +10,7 @@ import { outlineOf } from "./play-area.ts"
 import { type Part, type Rect, inRects } from "./region.ts"
 
 /** A compass point: the way an edge faces out of the play area. */
-export type Side = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW"
+type Side = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW"
 
 /**
  * A straight piece of a part's play area's outline, local m, its ends in (x, y) order: `side` is

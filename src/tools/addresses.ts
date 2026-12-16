@@ -33,7 +33,7 @@ export const nameFromAddresses = (osm: Osm, roads: ReadonlyArray<RoadF>): void =
     [...pieces].flatMap(([id, of]) => (of.every((r) => r.name === undefined) ? [id] : [])),
   )
   // Every road way whole, its vertices flat (Lunigiana: 90,174 on 4,323 ways; Cesena: 16,550).
-  const ways = extractRoads(osm, (pts) => [{ pts: [...pts], from: 0 }])
+  const ways = extractRoads(osm, (pts) => [[...pts]])
   const count = ways.reduce((n, w) => n + w.pts.length, 0)
   const xs = new Float64Array(count),
     ys = new Float64Array(count),

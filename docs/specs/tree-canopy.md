@@ -63,6 +63,17 @@ Decisions (the user's, 2026-12-10):
    out of a wood's edge); each crown holds snow by its own height and aspect; a dry summer browns
    the exposed trees. Seasons and environment are their own slice, 6.
 
+Decisions (the user's, 2026-12-13, issue #146):
+
+8. **Beyond the 2021 model, Lunigiana first.** Lunigiana's pixels the 2021 surface model does not
+   reach read Regione Toscana's LiDAR surveys of 2010–12, each less its own survey's terrain, then
+   CHMv2 where no such LiDAR flew. Both fail slice 3's gate (their figures are in
+   [docs/map.md](../map.md)), and the user chose them over the flat canopy: outside the woods they
+   find two thirds and half of the trees, where the flat canopy finds none. The Ministry of the
+   Environment's surveys (CC BY-SA 3.0 IT), chosen on 2026-12-13, were dropped on 2026-12-14: their
+   share-alike would bind the map, which the ODbL binds. Cesena keeps the flat canopy until a slice
+   of its own.
+
 Rules that follow:
 
 - A tree stands where the canopy is 3 m or more, and nowhere else but an olive grove.
@@ -81,7 +92,7 @@ Rules that follow:
   its season and weather from the game's date, its height, its aspect and the weather; never from
   which tile brought it or when its chunk was built. So it looks the same from any tile, in any
   session, on any machine. A mirror reads all of these at its tree's point, back across the edge
-  (as `kindsOf` does), and its leans are mirrored with it.
+  (as `sitesOf` does), and its leans are mirrored with it.
 - Where the canopy gives a tree's height, age shows in its trunk's girth and its crown's form, never
   in a height the canopy does not hold; on the flat canopy the age class sets the height too.
 - A snag has no crown: no leaves, no season, no blossom, and it hides nothing from the sight lines.
@@ -128,7 +139,8 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   apart from the terrain. Emilia-Romagna: its LiDAR 2023–24 first-pulse DSM, once its licence and
   coverage are read at the source (its INSPIRE record names CC BY 4.0; unverified). Liguria: no
   surface model of its own was found; Meta and WRI's CHMv2 (CC BY 4.0 on its AWS registry page)
-  only if it passes slice 3's gate.
+  only if it passes slice 3's gate. Amended by decision 8: Lunigiana's ground past the 2021 model
+  reads Regione Toscana's LiDAR surveys of 2010–12, then CHMv2, though both fail it.
 - **Placement** (`trees.ts`): the anchored lattice stays, with its ids, so no tree moves as parts
   are added; a lattice point holds a tree where the canopy there is 3 m or more. Then the
   treetops:
@@ -148,23 +160,25 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 
   The trees stop keeping out of the other areas (fields, residential land); they keep the
   clearances of decision 3, plus the water areas, the sand and the sea.
-- **Height and crown**: a tree's height is the canopy's highest within 2 m of its point (dm); its
-  crown radius is the distance at which the canopy round it falls below half that height, but at
-  most half the distance to the nearest tree, clamped to 1.5–8 m (dm). On the flat canopy the
-  crown is half the way to the next lattice tree, about 3.5 m. The two pack into the tree's third
-  value (height × 128 + crown), which held the scale, so the tiles keep their triples. The
-  meaning changes, so `MAP_VERSION` goes from 7 to 8 with the upgrader of version 7 (map
+- **Height and crown**: a tree's height is the canopy's highest within 2 m of its point (dm), 50 m
+  at most (issue #145: the canopy reads higher only where its surface model errs, on steep wooded
+  slopes, and the renderer looks no higher over the ground); its crown radius is the distance at which the canopy round it falls below half that height, but at
+  most half the distance to the nearest tree, clamped to 1.5–8 m (dm). On the flat canopy the crown
+  is half the way to the next lattice tree, about 3.5 m. The two pack into the tree's third value
+  (height × 128 + crown), which held the scale, so the tiles keep their triples. The meaning
+  changes, so `MAP_VERSION` goes up by one with the upgrader of the version it replaces (map
   standards), which reads a scale s as a height of 10 × s m and a crown of 3.5 m. Every reader of
   the third value moves to it: the build (`trees.ts`, `walls.ts`, `spawns.ts`, `tile-map.ts`), the
-  tiles and the broad phase (`sim/map/tiles.ts`, `sim/map/walls.ts`, `sim/collide.ts`), the
-  renderer (`render/trees.ts` and its callers), `preview-map.ts` (each tree's dot) and `map-diff`.
+  tiles and the broad phase (`sim/map/tiles.ts`, `sim/map/walls.ts`, `sim/collide.ts`), the renderer
+  (`render/trees.ts` and its callers), `preview-map.ts` (each tree's dot) and `map-diff`.
 - **Species and colour**: the kind still comes from the land cover, the elevation and the aspect
-  (`speciesAt` in `src/render/trees.ts`); a tree outside the woods is a broadleaf, as today. The
-  kinds whose colour was not measured (broadleaf, oak, conifer) are measured on `rt_ofc.5k23` as
-  beech, pine and olive were (`PALETTE`). More species come from rules on the map's own data
-  (riparian kinds by the wider streams) and from a species source found and licence-checked in
-  slice 5.
-- **Models and variations** (`render/trees.ts`, slice 5): each kind's 3–4 variants are low-poly
+  (`speciesAt` in `src/render/tree-species.ts`); a tree outside the woods is a broadleaf, as today. The
+  conifer, whose colour was not measured, and the oak, measured over two flights, are measured on
+  `rt_ofc.5k23` as beech, pine and olive were (`PALETTE`); the broadleaf is the chestnut those
+  ratios are taken over, so it keeps `forest`, their reference. More species come from rules on
+  the map's own data (riparian kinds by the wider streams) and from a species source found and
+  licence-checked in slice 5.
+- **Models and variations** (`render/tree-models.ts`, `render/trees.ts`, slice 5): each kind's 3–4 variants are low-poly
   geometries built once and shared by every chunk, as the shapes are today (one blob, two or three
   lobes, a lopsided crown, a forked trunk; the conifers' cones in tiers or slender), each with its
   bare twin: the trunk and 3–5 forked branches (a design value), the twigs a sparse mass in the
@@ -175,7 +189,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
   many geometries) is the fallback only if the draw calls fail the frame budget, since it takes no
   custom per-instance attribute but through a data texture. The variations: a lean of up to 4° and a
   crown up to 10% of its radius off the axis (design values), a colour drawn smoothly over today's
-  three tints' range (`TINTS`, 0.75–1.35) rather than one of them, a trunk whose visible length and
+  three tints' range (0.75–1.35) rather than one of them, a trunk whose visible length and
   girth grow with the tree's height and age class, and the age class drawn from the seed: a sapling
   (slender, a narrow crown) and an old tree (thick trunk, broad lobed crown) at shares set in the
   slice, a snag at a share the Italian forest inventory's standing dead trees give (facts only),
@@ -206,7 +220,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
     shears in texel steps and the settled pixel look stays; the gusts' phase runs with the position
     downwind, so a gust rolls across the woods; a conifer bends less than a broadleaf, a bare tree's
     branches more; a storm bends harder than today's 0.12 m cap (`SWAY`), to a cap set in the slice.
-  - **Site**: from the ground under the tree, read as `kindAt` reads its aspect: within the top of the
+  - **Site**: from the ground under the tree, read as `siteAt` reads its aspect: within the top of the
     beech's belt near the local treeline and on exposed crests (the ground's curvature on its `SLOPE`
     square), crowns flatter and wider for their height (lower only on the flat canopy, whose heights
     are not the real ones) and leaning downwind; on slopes steeper than 30% (a design value) a
@@ -259,16 +273,16 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - **Pinned inputs**: about 0.15 MB a km² (measured on the 2010 LiDAR canopy, 2 m, zlib), so about
   130 MB for the Tuscan tiles, beside the 208 MB pinned today. Slice 1 measures it on the 2021
   canopy.
-- **Map format**: version 8, with every reader of the trees' third value moved, and every map
-  rebuilt.
+- **Map format**: the next format version, with every reader of the trees' third value moved, and
+  every map rebuilt.
 - **Render**: more meshes, faces and per-tree attributes a chunk (slices 5 and 6); no map format
   change and no rebuild, since every variant, variation and season comes from the seed, the ground
   and the date.
 
 ## Acceptance
 
-- `pnpm map` twice gives the same hash on every map. `pnpm map-diff <before> <after> --except
-  trees,spawns,graph` exits 0, and the PR names the spawn spots, parked spots and dead ends that
+- CI's x64 and arm64 builds give the same hash on every map. `pnpm map-diff <before> <after>
+  --except trees,spawns,graph` exits 0, and the PR names the spawn spots, parked spots and dead ends that
   moved to keep clear of the new trunks.
 - `pnpm test:map`: no tree stands where the canopy at its point is under 3 m, but an olive in a
   grove; every treetop has a tree within 4 m, or within 6 m a higher treetop or one as high with a
@@ -276,10 +290,11 @@ canopy sources, best first   ──▶ pinned canopy ──┐
 - On the probe's crop of Monzone's valley floor (local x −342…387, y 60…477, from the LiDAR sheet
   23d36), no tree stands on the meadows the 2023 orthophoto shows open, and the village's gardens
   hold trees.
-- Each tree's height is the canopy's highest within 2 m of it, to 0.5 m, and its crown 1.5–8 m and
+- Each tree's height is the canopy's highest within 2 m of it, to 0.5 m (50 m at most), and its crown 1.5–8 m and
   at most half the way to its nearest tree.
-- Each colour measured in slice 4 is the kind's orthophoto median scaled as beech's, pine's and
-  olive's were, its comment naming the flight and the patches counted.
+- Each colour measured in slice 4, the oak's and the conifer's, is the kind's orthophoto median
+  scaled as beech's, pine's and olive's were, its comment naming the flight and the patches
+  counted; the broadleaf's is `forest`, the chestnut reference they are scaled over.
 - A riparian kind stands only within the distance slice 5 sets of a stream 4 m wide or more, and
   the species source's licence is recorded in [docs/map.md](../map.md) and credited.
 - The map checks' budgets pass (tile size, build memory, first frame, heap), and the PR gives the
@@ -312,7 +327,7 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    the flat canopy elsewhere, the new placement, the bank trees deleted; scale still random.
    Checks: the first three of Acceptance, the budgets, the count. Needs `pnpm pin-raw`, asked
    first.
-2. **How tall and how wide.** Height and crown per tree, the format version 8 and its upgrader,
+2. **How tall and how wide.** Height and crown per tree, the next format version and its upgrader,
    every reader of the third value, the renderer sized by them. Checks: the height and crown
    check, `map-diff` across the versions, the screenshots. Depends on 1.
 3. **Beyond Tuscany.** Emilia-Romagna's DSM for Cesena and the Apennine ridge, after its licence
@@ -321,13 +336,21 @@ canopy sources, best first   ──▶ pinned canopy ──┐
    canopy and at least 85% of those are tree in it, on each sheet and on its ground outside the
    woods' polygons (WorldCover holds 57.8% on the probe's crop, so a WorldCover-like source fails).
    Each accepted source recorded in [docs/map.md](../map.md) and credited in the README, the three
-   credit blocks of `index.html` and `pin-raw`'s `NOTES`. Depends on 1.
-4. **Colours.** Broadleaf, oak and conifer measured on `rt_ofc.5k23`; the colour check;
-   screenshots. Independent.
+   credit blocks of `index.html` and `pin-raw`'s `NOTES`. Depends on 1. Amended by decision 8:
+   for Lunigiana, Regione Toscana's LiDAR surveys of 2010–12 and CHMv2, chosen though they fail
+   the gate.
+4. **Colours.** Oak and conifer measured on `rt_ofc.5k23` over the broadleaf's chestnut, the
+   reference; the colour check; screenshots. Independent.
 5. **More species, models and variations.** Riparian kinds by the wider streams; a species source
    (Regione Toscana's forest types or inventory) found, licence-checked and read; 3–4 variants per
    kind, each tree's variations, the age classes and snags, the bare trees' branches; the species,
-   variant and sight-line checks; screenshots before and after. Depends on 2.
+   variant and sight-line checks; screenshots before and after. Depends on 2. As built (#147), by
+   the user's choice: the riparian rule alone, with Liguria's forest types (CC BY 4.0) left to
+   #213, and each crown's height from its variant's shape within 35–80% of the tree's (50% at
+   least out of the woods). A shared model cannot know its tree's trunk, so `bend` rises from the
+   crown's base rather than the trunk's, and a crown's offset is its variant's, not its tree's. A
+   trunk's girth is its variant's share of the crown's width, so it follows the canopy's width and
+   the age class rather than the height; its visible length follows the height.
 6. **Trees through the year.** Leaves by the game's date in the shader (fresh green, summer,
    blossom, autumn colours, bare), the colouring and flowering fits, crowns bending in the wind,
    the site's shapes, snow by tree, the drought's browning, the rustle following the leaves; the

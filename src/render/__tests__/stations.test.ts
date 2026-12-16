@@ -12,6 +12,7 @@ import {
   checkTops,
   checkTrainsClear,
   checkYellowLines,
+  namesStation,
   stationsNear,
 } from "./station-checks.ts"
 
@@ -49,6 +50,18 @@ test("canopies, by Monzone station: one along a station building's track side wh
 // Regression: a table keyed by two of this map's station names decided which station drew which canopy.
 test("no render code names the stations by Monzone station: each is drawn from the map's data alone", () => {
   checkNoStationNamed(HERE)
+})
+
+// Regression: `"Lunigiana/RenderClock` in render/clock.ts read as naming the coast part's station Luni, as the check matched
+// the start of a word. It still finds each name a table of stations would key by: a string, a key, a phrase, a hyphenated name.
+test("the check for render code naming a station matches whole names", () => {
+  assert.equal(namesStation('Descriptor.Service<{}>()("Lunigiana/RenderClock")', "Luni"), false)
+  assert.equal(namesStation('const near = "Sarzanello"', "Sarzana"), false)
+  assert.equal(namesStation('const canopy = "Gragnola"', "Gragnola"), true)
+  assert.equal(namesStation("const canopies = { Gragnola: 1 }", "Gragnola"), true)
+  assert.equal(namesStation('const at = "Luni station"', "Luni"), true)
+  assert.equal(namesStation('name === "Fivizzano-Gassano"', "Fivizzano-Gassano"), true)
+  assert.equal(namesStation('const at = "Aulla Lunigiana"', "Aulla Lunigiana"), true)
 })
 
 type Placed = Platform & { readonly rings: ReadonlyArray<ReadonlyArray<number>> }

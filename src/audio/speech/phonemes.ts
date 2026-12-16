@@ -11,7 +11,7 @@
  */
 
 /** How a phoneme is made. */
-export type Manner =
+type Manner =
   | "vowel"
   | "stop"
   | "fricative"
@@ -69,7 +69,7 @@ const LABIAL = [250, 800, 2200, 3500] as const,
   POSTALVEOLAR = [250, 2000, 2700, 3500] as const
 
 /** Every phoneme the synth says, by symbol. */
-export const PHONEMES: Readonly<Record<string, Phoneme>> = {
+const PHONEMES: Readonly<Record<string, Phoneme>> = {
   i: vowel(280, 2250, 2900),
   e: vowel(400, 2050, 2650),
   ɛ: vowel(550, 1900, 2550),

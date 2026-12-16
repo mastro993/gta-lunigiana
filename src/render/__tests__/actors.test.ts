@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Color, GreaterDepth, Group, ShaderMaterial } from "three"
 
 import { LOOK } from "../../sim/testing.ts"
-import { VEHICLE_MODELS, VEHICLES } from "../../sim/vehicles.ts"
+import { VEHICLE_MODELS, type VehicleModel, VEHICLES } from "../../sim/vehicles.ts"
 import { vehicleNode } from "../actors.ts"
 import { solidMaterial } from "../geometry.ts"
 import { makeRegistries } from "../index.ts"
@@ -14,13 +14,22 @@ import { vehicleLampMaterials } from "../sky/glow.ts"
 import { SKY_UNIFORMS } from "../sky/uniforms.ts"
 import { shownProxy } from "../testing.ts"
 
+/**
+ * How far a model's lowest gear stands proud of the faces its lamps sit on (m): the tractor's front weight 0.16 m ahead of its
+ * bonnet's nose, its three-point hitch 0.4 m behind its cab and rear wings. Every other model's lamps sit on its ends.
+ */
+const PROUD: Partial<Record<VehicleModel, { readonly front: number; readonly back: number }>> = {
+  tractor: { front: 0.16, back: 0.4 },
+}
+
 test("every vehicle model has white head lamps on its front face and red tail lamps on its back, inside its x-ray box", () => {
   const white = new Color(PALETTE.marbleWhite),
     red = new Color(PALETTE.signalRed)
   for (const model of VEHICLE_MODELS) {
     const node = vehicleNode(model, 0x3d6155, solidMaterial),
       lamps = node.lamps.geometry,
-      half = VEHICLES[model].length / 2
+      half = VEHICLES[model].length / 2,
+      { front, back } = PROUD[model] ?? { front: 0, back: 0 }
     const position = lamps.getAttribute("position"),
       color = lamps.getAttribute("color")
     let heads = 0,
@@ -36,10 +45,10 @@ test("every vehicle model has white head lamps on its front face and red tail la
       assert.ok(isWhite || isRed, `${model}: lamp colours only`)
       if (isWhite) {
         heads++
-        assert.ok(position.getX(i) > half - 0.1, `${model}: a head lamp at the front`)
+        assert.ok(position.getX(i) > half - front - 0.1, `${model}: a head lamp at the front`)
       } else {
         tails++
-        assert.ok(position.getX(i) < -half + 0.1, `${model}: a tail lamp at the back`)
+        assert.ok(position.getX(i) < -half + back + 0.1, `${model}: a tail lamp at the back`)
       }
     }
     assert.ok(heads > 0 && tails > 0, `${model}: ${heads / 36} head and ${tails / 36} tail lamps`)

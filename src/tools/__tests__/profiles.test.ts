@@ -1019,3 +1019,102 @@ test("profile with ramps spans a bridge's deck between the humps over the ways i
   const bore = fit(true)
   assert.ok(bore(60) > 94 + 1, `${bore(60)}: the bore rises back between them`)
 })
+
+// Regression (#21): the A12's overpass 160009179 at Carrara, 187 m straight over the motorway 109 m
+// along, carried the clearance to both its ends: its far end stood 9 m over the ground, and the
+// 59.5 m link on to the roundabout climbed 18.8%, a tertiary road's 10% relaxed to 15%.
+test("profile humps a deck over a bound whose carrying to its ends leaves the road on past its grade; it lifts the ends where the road holds", () => {
+  const ground = () => 100
+  const run = (past: number) => {
+    // A bridge from x 300 to 500, the road on from it to a junction `past` m on, pinned at the
+    // ground: a bound of 110 m at least at x 400, a tilt bound as a crossing's.
+    const deck = { id: 2, bridge: true as const, pts: [v(300, 0, "b0"), v(500, 0, "b1")] }
+    const chain = [
+      { id: 1, pts: [v(0, 0), v(300, 0, "b0")] },
+      deck,
+      { id: 3, pts: [v(500, 0, "b1"), v(500 + past, 0, "far")] },
+    ].map((item) => ({ item, rev: false }))
+    const { profile, denseOf, zOf, nodeZ } = makeProfiler(ground)
+    nodeZ.set("far", 100)
+    profile(chain, { w: 10, rank: 1, grade: 0.1, half: 20, relax: 1.5 }, [
+      { x: 400, y: 0, z: 110, kind: "min", tilt: true, on: deck },
+    ])
+    return { dense: denseOf.get(deck)!, deck: zOf.get(deck)!, link: zOf.get(chain[2]!.item)! }
+  }
+  // 60 m of road on: lifted to 110 m the deck's far end falls 16.7% to the junction, past 15%. The
+  // deck stays at the ground at its ends and bends up to 110 m at the bound.
+  const short = run(60)
+  assert.ok(Math.abs(short.deck.at(-1)! - 100) < 1, `far end at ${short.deck.at(-1)}`)
+  const hump = short.dense.z.reduce((a, z) => Math.max(a, z), 0)
+  assert.ok(hump >= 110 - 1e-6, `the deck reaches ${hump} m over the bound`)
+  assert.ok(short.dense.pts.length > 2, "the deck bends")
+  // 300 m of road on: lifted, the road falls 3.3%, within its grade, so the deck stays straight.
+  const long = run(300)
+  assert.ok(long.deck.at(-1)! >= 110 - 1e-6, `far end at ${long.deck.at(-1)}`)
+  assert.equal(long.dense.pts.length, 2)
+})
+
+// Review of #21: the window refitted from the first to the last carried deck end, and humped every
+// deck on it, so a hump at one deck refitted and humped a second deck 3 km on that needed none.
+test("profile humps only the decks whose road the carried bound leaves past its grade", () => {
+  const ground = () => 100
+  const run = (far: boolean) => {
+    // A bridge from x 300 to 500 and a road 60 m on to a junction pinned at the ground (its bound
+    // of 110 m humps it, as above), then 3 km on a bridge from x 3560 to 3760 with a bound of 104 m
+    // its straight deck carries to both ends: the road round it falls 4%, within its 10%.
+    const deck = { id: 2, bridge: true as const, pts: [v(300, 0, "b0"), v(500, 0, "b1")] }
+    const deck2 = { id: 4, bridge: true as const, pts: [v(3560, 0, "c0"), v(3760, 0, "c1")] }
+    const chain = [
+      { id: 1, pts: [v(0, 0), v(300, 0, "b0")] },
+      deck,
+      { id: 3, pts: [v(500, 0, "b1"), v(560, 0, "far"), v(3560, 0, "c0")] },
+      deck2,
+      { id: 5, pts: [v(3760, 0, "c1"), v(4160, 0)] },
+    ].map((item) => ({ item, rev: false }))
+    const { profile, denseOf, nodeZ } = makeProfiler(ground)
+    nodeZ.set("far", 100)
+    profile(chain, { w: 10, rank: 1, grade: 0.1, half: 20, relax: 1.5 }, [
+      { x: 400, y: 0, z: 110, kind: "min", tilt: true, on: deck },
+      ...(far
+        ? [{ x: 3660, y: 0, z: 104, kind: "min" as const, tilt: true as const, on: deck2 }]
+        : []),
+    ])
+    return { near: denseOf.get(deck)!, far: denseOf.get(deck2)! }
+  }
+  const alone = run(false),
+    both = run(true)
+  assert.ok(both.near.pts.length > 2, "the near deck humps")
+  assert.ok(both.near.z.reduce((a, z) => Math.max(a, z), 0) >= 110 - 1e-6)
+  // The far deck stays straight at 104 m: a hump would drop its ends to the ground.
+  assert.equal(both.far.pts.length, 2, "the far deck stays straight")
+  assert.ok(
+    both.far.z.every((z) => Math.abs(z - 104) < 1e-6),
+    `the far deck's ends stand at ${both.far.z.join(", ")}`,
+  )
+  // The near deck is as without the far one.
+  assert.deepEqual(both.near.z, alone.near.z)
+})
+
+test("restore puts the fitted profiles back as save held them", () => {
+  const a = { id: 1, pts: [v(0, 0), v(300, 0)] }
+  const chain = [{ item: a, rev: false }]
+  const { profile, save, restore, zOf, denseOf, nodeZ } = makeProfiler(() => 100)
+  const before = save()
+  profile(chain, SPEC)
+  assert.ok(zOf.has(a) && denseOf.has(a))
+  restore(before)
+  assert.ok(!zOf.has(a) && !denseOf.has(a) && nodeZ.size === 0)
+})
+
+// Regression (#21): a footbridge under a rail bridge (the Sarzana path bridge 93746169 under the rail
+// 86258947) dipped to 18.1 m; filled between its humps it stood 19.9 m, 3.8 m under the rail.
+test("profile with ramps keeps a bridge's dip under a way over it: a `max` bound inside the deck is no hump to fill between", () => {
+  const piece = { bridge: true as const, pts: [v(0, 0, "a"), v(60, 0), v(120, 0, "b")] }
+  const { profile, denseOf } = makeProfiler(() => 100)
+  profile([{ item: piece, rev: false }], { w: 1.5, ...PATH_PASS, ramps: true, ends: () => 100 }, [
+    { x: 60, y: 0, z: 95, kind: "max", tilt: true, on: piece },
+  ])
+  const { pts, z } = denseOf.get(piece)!
+  const mid = z[pts.findIndex((p) => p.x === 60)]!
+  assert.ok(mid <= 95 + 1e-6, `${mid} under the way over it`)
+})

@@ -1,18 +1,21 @@
 // The playtest bot's drive mode, apart from its CDP plumbing: the default route (the SP59 from
 // Monzone to Vinca, chained from the map on disk, joined from its tiles), the page script that
 // teleports the player along a route every animation frame, and the report it makes of the frames
-// (the frame statistics heap mode shares). src/tools/playtest.ts runs it.
+// (the frame statistics perf mode shares, src/tools/playtest-perf.ts). src/tools/playtest.ts runs it.
 import { TILE } from "../sim/map/kinds.ts"
 import { wholeMap } from "./map-file.ts"
 
-/** The slowest of `deltas` and its 99th percentile (nearest rank), in their unit; 0 for none. */
-export const frameStats = (deltas: ReadonlyArray<number>): { slowest: number; p99: number } => {
-  const sorted = deltas.toSorted((a, b) => a - b)
-  return {
-    slowest: sorted.at(-1) ?? 0,
-    p99: sorted[Math.max(0, Math.ceil(sorted.length * 0.99) - 1)] ?? 0,
-  }
+/** The nearest-rank `p` quantile of `values` (1: the largest), in their unit; 0 for none. */
+export const quantile = (values: ReadonlyArray<number>, p: number): number => {
+  const sorted = values.toSorted((a, b) => a - b)
+  return sorted[Math.max(0, Math.ceil(sorted.length * p) - 1)] ?? 0
 }
+
+/** The slowest of `deltas` and its 99th percentile (nearest rank), in their unit; 0 for none. */
+export const frameStats = (deltas: ReadonlyArray<number>): { slowest: number; p99: number } => ({
+  slowest: quantile(deltas, 1),
+  p99: quantile(deltas, 0.99),
+})
 
 interface Point {
   readonly x: number

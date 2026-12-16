@@ -18,7 +18,7 @@ interface Built {
 /** The two shipped maps, as the game finds their files. */
 const SHIPPED: ReadonlyArray<Built> = [mapForSearch("?map=lunigiana"), mapForSearch("?map=cesena")]
 
-/** The test regions `pnpm maps` builds into test-maps/ (the L, the coast), each tile in the directory named after the map beside its global file. */
+/** The test regions `pnpm maps` builds into test-maps/ (the L), each tile in the directory named after the map beside its global file. */
 const testMaps = (t: Parameters<typeof builtTestMaps>[0]): Array<Built> =>
   builtTestMaps(t).map(([id, url]) => {
     const { name } = decodeMap(readMapFile(url))
@@ -35,7 +35,7 @@ test("every tile each map's global file lists has a file at its tile URL, in the
       const url = map.tileUrl(tileKey(i, j))
       assert.ok(url.pathname.endsWith(`/${name}/${tileKey(i, j)}.bin`), url.pathname)
       assert.ok(existsSync(url), `${map.id}: ${url.pathname}`)
-      // Issue #3's scale checks (#18, #21–#23): a tile download stays small.
+      // The tile's scale limit in docs/standards/map.md (#18, #21–#23): a tile download stays small.
       assert.ok(
         statSync(url).size <= 700_000,
         `${map.id}: ${url.pathname} is ${statSync(url).size} B`,

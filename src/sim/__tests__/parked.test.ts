@@ -19,6 +19,7 @@ import { parkedCar } from "../spawning.ts"
 import { TRAFFIC } from "../systems/populate.ts"
 import { door, start } from "../testing.ts"
 import { VIEW_REACH } from "../view.ts"
+import { byMonzone, drawsByClass, vanDraws } from "./parked-class-checks.ts"
 import { type Run, FIRST, go, inFirst, outFrom, spotPose, START, VILLAGES } from "./parking.ts"
 
 /** No car is parked within this of a person or an animal, m (`ROOM` in systems/populate-parked.ts). */
@@ -162,9 +163,10 @@ test("parking: a parked car destroyed goes once out of view, as every wreck does
   assert.deepEqual(onSpot(), [], "nor once the player has been far and come back")
 })
 
-test("parking: with more than 200 vehicles that are not traffic standing, no parked car comes, and traffic only up to 210 vehicles in all", () => {
-  // 205 cars 2 km south of the start (frozen there), the player at the start: parked spots and traffic edges all round.
-  const cars = Array.from({ length: PARKED + 5 }, (_, i) =>
+test("parking: with more than 200 vehicles that are not traffic standing, no parked car comes, and traffic only up to PARKED + TRAFFIC.max vehicles in all", () => {
+  // 5 short of the ceiling, 2 km south of the start (frozen there), the player at the start: parked spots and traffic edges all
+  // round, and the start's traffic target (13 at 08:00) over the 5 the ceiling leaves.
+  const cars = Array.from({ length: PARKED + TRAFFIC.max - 5 }, (_, i) =>
     parkedCar("panda", 0x8b8170, {
       x: START.x + 6 * (i % 15),
       y: START.y - 2000 + 6 * Math.floor(i / 15),
@@ -175,7 +177,7 @@ test("parking: with more than 200 vehicles that are not traffic standing, no par
   game.run(120)
   const { vehicles } = game.world()
   assert.equal(vehicles.length, PARKED + TRAFFIC.max)
-  assert.equal(vehicles.filter((v) => v.traffic).length, TRAFFIC.max - 5)
+  assert.equal(vehicles.filter((v) => v.traffic).length, 5)
   assert.ok(vehicles.every((v) => v.parked === undefined))
 })
 
@@ -192,4 +194,11 @@ test("parking: a spot holds the same car each time the player comes back in one 
   const other = start([], undefined, { seed: 2 })
   other.run(1)
   assert.notDeepEqual(looks(other, START), first)
+})
+
+// Check 10's draws by Monzone; parked.map-test.ts holds the shares over every spot of the map.
+test("parking: on the spots by Monzone for seed 1, no car parks where its lane class does not stand level, and no van on a countryside spot", () => {
+  const { n } = drawsByClass(byMonzone())
+  assert.ok(n > 10, `${n} cars`)
+  vanDraws(byMonzone())
 })

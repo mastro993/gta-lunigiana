@@ -177,9 +177,10 @@ test("roads: toward a box not open, a car stays out of the junction before the w
   assert.ok(held.limit < car.speed, "it holds")
   // It stands short of the junction by the widest road crossing its way there (and 0.5 m): 0.2 m short of that, held still.
   const crossing = Math.max(
-    ...graph.adjacency[way.from]!.filter(
-      (e) => e !== way.step.edge && e !== way.before.edge && graph.trafficEdges.includes(e),
-    ).map((e) => roadOf(e).w / 2),
+    ...graph
+      .edgesAt(way.from)
+      .filter((e) => e !== way.step.edge && e !== way.before.edge && graph.trafficEdges.includes(e))
+      .map((e) => roadOf(e).w / 2),
   )
   const short = panda(way.before, lane.length - 1.85 - crossing - 0.5 - 0.2, way.step, 0)
   assert.ok(atCrossings(short, queue, closed, none, S).limit < 0.5)

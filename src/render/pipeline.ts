@@ -1,16 +1,18 @@
 /**
  * Pixel-art isometric pipeline (three 0.186): an orthographic camera at 30° elevation sitting
  * opposite screen-up (north-west of the focus at the home seat, turned by `render/swing`), the
- * scene rendered into a low-res HalfFloat target (~270 texels tall), then one fullscreen pass that
- * draws depth-edge outlines, lays the sky's fog, haze, exposure and night grade over them
- * (`sky/post.ts`, per target texel), converts linear to sRGB and upscales by an integer factor with
- * a sub-texel scroll offset. The camera snaps to the texel grid, so the static world never shimmers
- * while the view still scrolls smoothly.
+ * scene rendered into a low-res HalfFloat target (~270 texels tall), then two fullscreen passes. The
+ * post pass runs once per texel into a texel-sized 32-bit float target: it draws depth-edge
+ * outlines and lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). The
+ * present pass upscales that by an integer factor with a sub-texel scroll offset, keeping each
+ * texel's hue past full brightness (`LIMIT_GLSL`) and converting linear to sRGB. The camera snaps to
+ * the texel grid, so the static world never shimmers while the view still scrolls smoothly.
  *
  * @module render/pipeline
  */
 import {
   DepthTexture,
+  FloatType,
   HalfFloatType,
   Matrix4,
   NearestFilter,
@@ -26,7 +28,7 @@ import {
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 
 import { screenAxes } from "../sim/view.ts"
-import { makePost, POST_GLSL } from "./sky/post.ts"
+import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 
 /** 30° elevation: world ground axes project to exact 2:1 pixel lines. */
 export const ELEVATION = Math.PI / 6
@@ -69,12 +71,11 @@ export const viewAxes = (
   return { right, up, back }
 }
 
-const FRAGMENT = /* glsl */ `
+/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): outlines, then the atmosphere, linear and unlimited. */
+const POST_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
   uniform vec2 uRtSize;
-  uniform float uScale;
-  uniform vec2 uOffset;
   uniform float uDepthRange;
   uniform float uOutlineMetres;
   uniform float uOutlineDarken;
@@ -84,7 +85,7 @@ const FRAGMENT = /* glsl */ `
   float depthAt(vec2 t) { return texture2D(tDepth, (t + 0.5) / uRtSize).r * uDepthRange; }
 
   void main() {
-    vec2 t = floor(gl_FragCoord.xy / uScale + uOffset);
+    vec2 t = floor(gl_FragCoord.xy);
     vec4 c = texture2D(tColor, (t + 0.5) / uRtSize);
     float d = depthAt(t);
     float deeper = max(
@@ -93,8 +94,38 @@ const FRAGMENT = /* glsl */ `
     if (deeper > uOutlineMetres) c.rgb *= uOutlineDarken;
     // After the outlines, so they fade into the fog with what they edge.
     c.rgb = atmosphere(c.rgb, t, d);
+    gl_FragColor = c;
+  }`
+
+/** Once per device pixel: the texel under it, limited and in the canvas's sRGB. */
+const PRESENT_FRAGMENT = /* glsl */ `
+  uniform sampler2D tGraded;
+  uniform vec2 uRtSize;
+  uniform float uScale;
+  uniform vec2 uOffset;
+  ${LIMIT_GLSL}
+
+  void main() {
+    vec2 t = floor(gl_FragCoord.xy / uScale + uOffset);
+    vec4 c = texture2D(tGraded, (t + 0.5) / uRtSize);
+    c.rgb = limit(c.rgb);
     gl_FragColor = linearToOutputTexel(c);
   }`
+
+/** A fullscreen pass of `fragmentShader` over `uniforms`, with no depth test or write. */
+const pass = (
+  uniforms: Record<string, { value: unknown }>,
+  fragmentShader: string,
+): FullScreenQuad =>
+  new FullScreenQuad(
+    new ShaderMaterial({
+      uniforms,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader,
+    }),
+  )
 
 /** The widest zoom `zoomFor` picks, texels per metre: the most ground the view ever shows. */
 export const WIDEST_ZOOM = 5
@@ -113,7 +144,7 @@ export const zoomFor = (speed: number | undefined, last: number): number => {
   return s > 16 || (s >= 13 && last === WIDEST_ZOOM) ? WIDEST_ZOOM : IN_CAR
 }
 
-/** The low-res render target, the camera that fills it and the blit to the canvas. */
+/** The low-res render target, the camera that fills it, the post pass and the present pass to the canvas. */
 export class PixelView {
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, NEAR, FAR)
   /** World point the view is centred on; host code moves it. */
@@ -131,9 +162,21 @@ export class PixelView {
 
   private readonly renderer: WebGLRenderer
   private readonly targetHeight: number
+  /** The scene, texel-sized with a margin, and its depth. */
   private readonly target: WebGLRenderTarget
-  private readonly blit: FullScreenQuad
-  private readonly material: ShaderMaterial
+  /**
+   * The post pass's output, texel for texel with `target`: 32-bit floats store its values exactly, so
+   * the frame matches the single pass it replaced to the byte; HalfFloat where the browser cannot
+   * render to 32-bit floats.
+   */
+  private readonly graded: WebGLRenderTarget
+  private readonly postPass: FullScreenQuad
+  private readonly presentPass: FullScreenQuad
+  /** Both passes' target size, texels. */
+  private readonly rtSize = new Vector2(1, 1)
+  private readonly scaleCell = { value: 1 }
+  /** Texels from the target's corner to the screen's: the margin plus the camera's sub-texel remainder. */
+  private readonly offset = new Vector2(MARGIN, MARGIN)
   private readonly right = new Vector3()
   private readonly up = new Vector3()
   private readonly back = new Vector3()
@@ -144,30 +187,38 @@ export class PixelView {
   constructor(renderer: WebGLRenderer, targetHeight = 270) {
     this.renderer = renderer
     this.targetHeight = targetHeight
+    const texels = { minFilter: NearestFilter, magFilter: NearestFilter } as const
     this.target = new WebGLRenderTarget(1, 1, {
+      ...texels,
       type: HalfFloatType,
-      minFilter: NearestFilter,
-      magFilter: NearestFilter,
       depthTexture: new DepthTexture(1, 1),
     })
-    this.material = new ShaderMaterial({
-      uniforms: {
+    this.graded = new WebGLRenderTarget(1, 1, {
+      ...texels,
+      type: renderer.extensions.has("EXT_color_buffer_float") ? FloatType : HalfFloatType,
+      depthBuffer: false,
+    })
+    this.postPass = pass(
+      {
         tColor: { value: this.target.texture },
         tDepth: { value: this.target.depthTexture },
-        uRtSize: { value: new Vector2(1, 1) },
-        uScale: { value: 1 },
-        uOffset: { value: new Vector2(MARGIN, MARGIN) },
+        uRtSize: { value: this.rtSize },
         uDepthRange: { value: FAR - NEAR },
         uOutlineMetres: { value: 1 },
         uOutlineDarken: { value: 0.45 },
         ...this.post,
       },
-      depthTest: false,
-      depthWrite: false,
-      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
-      fragmentShader: FRAGMENT,
-    })
-    this.blit = new FullScreenQuad(this.material)
+      POST_FRAGMENT,
+    )
+    this.presentPass = pass(
+      {
+        tGraded: { value: this.graded.texture },
+        uRtSize: { value: this.rtSize },
+        uScale: this.scaleCell,
+        uOffset: { value: this.offset },
+      },
+      PRESENT_FRAGMENT,
+    )
   }
 
   /** Fits the canvas to the CSS size and picks the integer upscale for ~`targetHeight` texels. */
@@ -177,10 +228,10 @@ export class PixelView {
     const device = this.renderer.getDrawingBufferSize(this.size)
     this.scale = Math.max(1, Math.round(device.y / this.targetHeight))
     this.view.set(Math.ceil(device.x / this.scale), Math.ceil(device.y / this.scale))
-    this.target.setSize(this.view.x + 2 * MARGIN, this.view.y + 2 * MARGIN)
-    const rtSize = this.material.uniforms["uRtSize"]!.value as Vector2
-    rtSize.set(this.target.width, this.target.height)
-    this.material.uniforms["uScale"]!.value = this.scale
+    this.rtSize.set(this.view.x + 2 * MARGIN, this.view.y + 2 * MARGIN)
+    this.target.setSize(this.rtSize.x, this.rtSize.y)
+    this.graded.setSize(this.rtSize.x, this.rtSize.y)
+    this.scaleCell.value = this.scale
   }
 
   /** Turns the camera and its axes to `yaw` if they are not there yet. */
@@ -202,7 +253,7 @@ export class PixelView {
     this.renderer.setRenderTarget(null)
   }
 
-  /** Renders one frame: camera turned to `yaw` and snapped to the texel grid, remainder handed to the blit. */
+  /** Renders one frame: camera turned to `yaw` and snapped to the texel grid, the remainder handed to the present pass. */
   render(scene: Scene): void {
     const texel = 1 / this.texelsPerMetre
     const cam = this.camera
@@ -222,8 +273,7 @@ export class PixelView {
       .addScaledVector(this.up, sy * texel)
       .addScaledVector(this.back, this.focus.dot(this.back) + DISTANCE)
     cam.updateMatrixWorld()
-    const offset = this.material.uniforms["uOffset"]!.value as Vector2
-    offset.set(MARGIN + fx - sx, MARGIN + fy - sy)
+    this.offset.set(MARGIN + fx - sx, MARGIN + fy - sy)
     const post = this.post
     post.uCamPos.value.copy(cam.position)
     post.uRight.value.copy(this.right)
@@ -232,7 +282,9 @@ export class PixelView {
     post.uTexel.value = texel
     this.renderer.setRenderTarget(this.target)
     this.renderer.render(scene, cam)
+    this.renderer.setRenderTarget(this.graded)
+    this.postPass.render(this.renderer)
     this.renderer.setRenderTarget(null)
-    this.blit.render(this.renderer)
+    this.presentPass.render(this.renderer)
   }
 }

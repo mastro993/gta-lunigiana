@@ -24,6 +24,7 @@ const COVER_SURFACE = {
   meadow: "grass",
   forest: "leaves",
   grassland: "grass",
+  piste: "grass",
   scrub: "leaves",
   sparse: "gravel",
   scree: "gravel",
@@ -75,6 +76,10 @@ const ROAD_SURFACE: Partial<Record<string, Surface>> = {
   grass: "dirt",
   sand: "sand", // the paths across a beach
 }
+
+/** What `road`'s carriageway is, by its OSM surface. */
+export const roadSurface = (road: Pick<RoadInfo, "surface">): Surface =>
+  ROAD_SURFACE[road.surface] ?? "asphalt"
 
 /** A foot or a wheel this far past a carriageway's edge is still on the road, m. */
 const VERGE = 0.5
@@ -148,5 +153,5 @@ export const surfaceAt = (x: number, y: number, level?: number): Surface => {
     const depth = r.w / 2 + VERGE - Math.sqrt(d2)
     if (depth >= deepest) [deepest, on] = [depth, r]
   }
-  return on === undefined ? COVER_SURFACE[coverAt(x, y)] : (ROAD_SURFACE[on.surface] ?? "asphalt")
+  return on === undefined ? COVER_SURFACE[coverAt(x, y)] : roadSurface(on)
 }

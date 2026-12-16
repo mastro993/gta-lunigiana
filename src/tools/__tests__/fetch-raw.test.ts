@@ -1,10 +1,18 @@
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, test } from "node:test"
 
-import { fetchRaw, planFetch } from "../fetch-raw.ts"
+import { FETCH_WAITS, fetchRaw, planFetch } from "../fetch-raw.ts"
 import { assetName, type Digest, digestOf, type Lock, rawFiles, REPO } from "../raw-lock.ts"
 
 /** The pin of `text` as file `path` in release `tag`. */
@@ -41,14 +49,17 @@ const contents = (raw: string) =>
 /**
  * A fake GitHub CLI serving `REPO`'s `releases` (tag → asset name → text) and, under `forks`, other
  * repositories' (repository → tag → asset name → text) to `release download <tag> --repo <repo>
- * --dir <dir> --pattern <name>…`, recording every download, and answering `REPO`'s `release list`
- * and `release view`.
+ * --dir <dir> --pattern <name>… --skip-existing`, recording every download and each file it wrote,
+ * and answering `REPO`'s `release list` and `release view`. Download k writes `cuts[k]` whole new
+ * files, then half of the next, and fails as a connection reset does (none cut past `cuts`).
  */
 const fakeGh = (
   releases: Record<string, Record<string, string>>,
   forks: Record<string, Record<string, Record<string, string>>> = {},
+  cuts: ReadonlyArray<number> = [],
 ) => {
-  const calls: Array<ReadonlyArray<string>> = []
+  const calls: Array<ReadonlyArray<string>> = [],
+    wrote: Array<Array<string>> = []
   const run = (args: ReadonlyArray<string>): string => {
     const [, verb, tag, , repo, , dir, ...rest] = args
     if (verb === "list" || verb === "view") assert.equal(args[args.indexOf("--repo") + 1], REPO)
@@ -62,15 +73,26 @@ const fakeGh = (
         .reduce((out, line) => out + line, "false\n")
     calls.push(args)
     assert.deepEqual(args.slice(0, 2), ["release", "download"])
-    const served = repo === REPO ? releases : forks[repo!]
-    for (let i = 0; i < rest.length; i += 2) {
+    assert.equal(rest.at(-1), "--skip-existing")
+    const served = repo === REPO ? releases : forks[repo!],
+      written: Array<string> = []
+    wrote.push(written)
+    const cut = cuts[calls.length - 1]
+    for (let i = 0; i < rest.length - 1; i += 2) {
       assert.equal(rest[i], "--pattern")
-      const text = served?.[tag!]?.[rest[i + 1]!]
-      if (text !== undefined) writeFileSync(join(dir!, rest[i + 1]!), text)
+      const name = rest[i + 1]!,
+        text = served?.[tag!]?.[name]
+      if (text === undefined || existsSync(join(dir!, name))) continue
+      if (written.length === cut) {
+        writeFileSync(join(dir!, name), text.slice(0, text.length >> 1))
+        throw new Error("read: connection reset by peer")
+      }
+      writeFileSync(join(dir!, name), text)
+      written.push(name)
     }
     return ""
   }
-  return { run, calls }
+  return { run, calls, wrote }
 }
 
 const quiet = () => undefined
@@ -230,4 +252,64 @@ test("fetched and unlisted files are reported and left alone", () => {
     "data/raw matches the lock: 1 files",
   ])
   assert.equal(contents(raw)["rt/ucs.json.gz"], "new ucs")
+})
+
+test("--prune deletes the files the lock does not list, after the lost check and before any download", () => {
+  const lock: Lock = {
+    "rt/dtm.bin": pin("rt/dtm.bin", "dtm"),
+    "osm/a.osm.gz": pin("osm/a.osm.gz", "a"),
+  }
+  const raw = rawWith({ "rt/dtm.bin": "dtm", "rt/old.bin": "stale", "osm/gone.osm.gz": "gone" })
+  const gh = fakeGh({ "raw-20261030": { "osm.a.osm.gz": "a" } })
+  const lines: Array<string> = []
+  fetchRaw(lock, raw, gh.run, (line) => lines.push(line), { prune: true })
+  assert.deepEqual(contents(raw), { "rt/dtm.bin": "dtm", "osm/a.osm.gz": "a" })
+  assert.deepEqual(lines.slice(0, 2), [
+    "not in the lock, deleted (--prune): osm/gone.osm.gz",
+    "not in the lock, deleted (--prune): rt/old.bin",
+  ])
+  const lost: Lock = { ...lock, "rt/ucs.json.gz": fetched("ucs") }
+  const kept = rawWith({ "rt/old.bin": "stale" })
+  assert.throws(() => fetchRaw(lost, kept, gh.run, quiet, { prune: true }), /no longer holds/)
+  assert.deepEqual(contents(kept), { "rt/old.bin": "stale" })
+})
+
+test("a download cut short goes again after each wait, keeping the files that check and fetching the rest", () => {
+  const lock: Lock = {
+    "a.bin": pin("a.bin", "first file"),
+    "b.bin": pin("b.bin", "second file"),
+    "c.bin": pin("c.bin", "third file"),
+  }
+  const gh = fakeGh(
+    { "raw-20261030": { "a.bin": "first file", "b.bin": "second file", "c.bin": "third file" } },
+    {},
+    [1],
+  )
+  const raw = rawWith({}),
+    waits: Array<number> = []
+  fetchRaw(lock, raw, gh.run, quiet, { wait: (ms) => waits.push(ms) })
+  assert.deepEqual(contents(raw), {
+    "a.bin": "first file",
+    "b.bin": "second file",
+    "c.bin": "third file",
+  })
+  assert.deepEqual(waits, FETCH_WAITS.slice(0, 1))
+  assert.deepEqual(gh.wrote, [["a.bin"], ["b.bin", "c.bin"]])
+})
+
+test("a download that keeps failing fails the run after the last wait, data/raw unchanged", () => {
+  const lock: Lock = { "a.bin": pin("a.bin", "first file"), "b.bin": pin("b.bin", "second file") }
+  const gh = fakeGh(
+    { "raw-20261030": { "a.bin": "first file", "b.bin": "second file" } },
+    {},
+    [0, 0, 0],
+  )
+  const raw = rawWith({}),
+    waits: Array<number> = []
+  assert.throws(
+    () => fetchRaw(lock, raw, gh.run, quiet, { wait: (ms) => waits.push(ms) }),
+    /connection reset by peer/,
+  )
+  assert.deepEqual(waits, FETCH_WAITS)
+  assert.deepEqual(contents(raw), {})
 })

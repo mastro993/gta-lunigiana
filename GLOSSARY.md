@@ -5,16 +5,62 @@ An open-world crime action game in the style of Grand Theft Auto, set on a real 
 ## Map build
 
 **Bake**:
-A table the map build works out by running the game's own code on the provisional map, because it reads what the game holds only near the player; the provisional map leaves it empty. A bake reads the provisional map and the whole map's vectors, never another bake (the farms' building centres are part of the farms bake).
+A table the map build works out by running the game's own code on the provisional map, because it reads what the game holds only near the player; the provisional map leaves it empty. A bake reads the provisional map and the whole map's vectors, never another bake. A table the game can work out where it reads it (a parked car's rest, a walk edge's residents, a farm's centre) is no bake: the map keeps none.
 _Avoid_: derived (the global file's table for readers far from the player, which also holds copies that are not bakes), precompute, cache
 
+**Worked out when read**:
+A per-place answer the game computes where it reads it, near the player, with the code the build would bake it with (a parked car's rest by `restOn`, a walk edge's residents by `residentsAlong`, kept in a memo per edge, a farm's centre by `buildingCentre`), instead of reading a table of a map file: the map keeps none. It reads only resident tiles.
+_Avoid_: lazy, on-demand, computed live
+
 **Landing**:
-Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`), or, for the water's floors alone, the water pieces in the tiles. The provisional map holds each landing's empty value.
+Where a bake's value goes in the map: a key of the global map or of one of its records (`derived.mouths`, `spawns.carabinieri`), or in the tiles: the water's floors on the water pieces, and the farms and the lamps, each in the tile that holds its point with its index in the whole map's list, as the trees lie. The provisional map holds each landing's empty value.
 _Avoid_: target, destination, slot
+
+**Map inputs**:
+The files whose change can move a built map: the raw lock, the parts' manifests, the package manifest and lock, and every file the build imports (`mapInputs` in `src/tools/map-key.ts`). CI's map cache key hashes them; the map stamp asks git whether they changed.
+_Avoid_: map sources (the surveys and OSM in `data/raw`), dependencies
+
+**Map change**:
+A change to a map input, which can move what a built map holds. Its rules are in [Every map change](docs/standards/map.md#every-map-change), its steps in the `map-change` skill ([.claude/skills/map-change/SKILL.md](.claude/skills/map-change/SKILL.md)).
+_Avoid_: map update, map edit (the built files are never edited by hand)
+
+**Map stamp**:
+The note a build leaves beside a map's tiles (`stamp.json`): the commit it started on, whether it is dirty (a map input had uncommitted changes, untracked files included, or `data/raw` did not hold what the lock pins, at the build's start or end, or a commit made while it ran moved a map input), and the build hash. It says whether a kept or copied map is the one a commit builds.
+_Avoid_: BUILT_FROM, build info, map version (the format version); not the build hash stamped into each `.bin` file (`stampMap` in `stamp-map.ts`)
 
 **Provisional map**:
 The map as cut, with every bake still empty, handed to the game's code during the build so the bakes can run on it.
 _Avoid_: draft map, unbaked map, partial map
+
+## Parts
+
+**Seam**:
+An edge of one part's rectangle or mask that another part's play area joins, so it is no edge of the outline: roads, water and houses run across it. Until the later part joins, the edge is outline, and each road that crosses it is capped there.
+_Avoid_: Border (a comune's or a region's), join, edge (any side of a rectangle or a mask)
+
+**Bend**:
+A stretch of a part's mask pushed out round a drivable road loop or a cluster of houses that the footprint critic found cut: the road's centreline buffered by half its class width and 12 m, united with the mask and simplified to 5 m again. It only adds ground.
+_Avoid_: Detour, bulge, notch (a run of unlisted tiles)
+
+**Runbook**:
+The numbered steps a new map part, region or biome follows, from its headroom to its PR, each a command or action with its done-check: the `map-part` skill ([.claude/skills/map-part/SKILL.md](.claude/skills/map-part/SKILL.md)), which hands each build to the `map-change` skill. Its rules are in [New map part or biome](docs/standards/map.md#new-map-part-or-biome). Issue #3 keeps the extent and the order of the parts.
+_Avoid_: playbook, checklist (a part issue's acceptance list)
+
+**Opening round**:
+The one round of questions to the user that starts a map part or biome, before its first fetch: every open product question its issue leaves after a read against the settled decisions, and whether to pin its inputs when they are final. That answer covers each `pnpm pin-raw` of the part.
+_Avoid_: kickoff questions, check-in (a question asked mid-run)
+
+**Headroom**:
+How far a map stands under its scale limits after a change, as a share of each: the build's peak against 3 GB, the start heap against 150 MB and the largest tile against 0.7 MB. Each map PR states it; under 10% on any of the three, the next part waits for an engine issue to land.
+_Avoid_: margin, slack, budget. Not the clearance under a bridge's deck or a tunnel's arch (`deck-walls.ts`, `bores.ts`).
+
+**Stream**:
+One agent's line of work on its own worktree and branch, beside others on the same repository: a part, a fix. `pnpm stream-setup` sets up its worktree.
+_Avoid_: lane, track, job (CI's). Not a watercourse's stream, nor the tiles' streaming (`src/stream.ts`).
+
+**Survey reach**:
+The ground a survey applies on: for each CTR 1:10 000 section and each DBT comune the parts' manifests list, the listing part's rectangles less every earlier part's, joined over the parts that list it (`sectionReach`, `comuneReach` in `reach.ts`). A survey's mapped zones drop the later sources' buildings only there.
+_Avoid_: Coverage (what `pnpm coverage` tallies), extent
 
 ## Map access
 
@@ -30,6 +76,14 @@ _Avoid_: loader, provider, store, map backend
 A listed tile that the host has handed over and not yet let go. Which tiles are resident is the host's business alone: no answer the game gives depends on it.
 _Avoid_: loaded tile, cached tile, streamed tile
 
+**Step reach**:
+The square round the player, 600 m either way, whose listed tiles are resident before each step; nothing the sim steps reads the map beyond it.
+_Code_: `STEP_REACH` · _Avoid_: load radius, view distance (what is drawn), stream range (what the host fetches, farther out)
+
+**Read reach**:
+How far from the player the map an answer reads can lie: how far its reader stands from the player, plus how far round its point it reads (a walk edge's residents for a walker 250 m out: 549 m). An answer whose read reach is inside the step reach is worked out when it is read; one beyond it is a bake ([ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+_Avoid_: range, radius, reach (alone: a wall's, an animal's and a query's are other distances)
+
 ## Map files
 
 **Map file**:
@@ -37,11 +91,11 @@ One of the files a built map ships as: the global file or a tile file.
 _Avoid_: bin, map blob
 
 **Global file**:
-The map file holding everything sparse and topological (roads' attributes, the graph, the railway, the tile list, the baked tables) and the coarse grid, read once at load.
+The map file holding everything sparse and topological (roads' attributes, the graph and its lanes, the parked spots, the railway, the tile list, the baked tables that readers far from the player need) and the coarse grid, read once at load. It grows by the graph, the roads' attributes, the spots and the POIs: no per-place table that the game works out where it reads it, or that lies in the tiles, is in it.
 _Avoid_: main file, index file
 
 **Tile file**:
-The map file of one tile: its square's dense layers and the vectors round it, read as the player nears it.
+The map file of one tile: its square's dense layers, the vectors round it and the farms and lamps that stand in it, read as the player nears it.
 _Avoid_: tile (alone, when the file and not the square is meant), chunk
 
 **Line**:
@@ -60,6 +114,10 @@ _Avoid_: schema, file order, spec
 The number a map file carries saying how its line and sections are laid out; the game refuses a file of any other.
 _Avoid_: map version, schema version
 
+**Guess**:
+A tree's place as its id alone gives it, as the scatter numbers and places trees: a lattice cell's or an olive cell's jittered point, the centre of a 4 m cell's south-west pixel; and a lattice tree's crown as a closed wood gives it, half the way to the nearest lattice point round its own. A tile file stores each tree's place and crown as their offsets from its guess (`tree-guess.ts`), so a tree on its guess costs almost nothing; its height has none.
+_Avoid_: prediction, expected position
+
 **Upgrader**:
 What reads a map file one format version back as one of today's, so two builds either side of a format change can be compared.
 _Avoid_: migration, converter
@@ -69,6 +127,10 @@ _Avoid_: migration, converter
 **Known limit**:
 A new part's failure of a map check left after three rounds of fixes, each a rule for every feature alike, which the user accepted (issue #20): the check lists it by OSM id with the reason no rule clears it and asserts that it still fails, so a fix fails the check until the item is dropped; every other failure still fails.
 _Avoid_: exception, exemption, allowlist, known misread; left out (a kind of feature a check's rule passes over, never one feature named by id)
+
+**Slice**:
+One of the files a map check too slow for one file is cut into (`ground-slice-1.map-test.ts` to `ground-slice-16.map-test.ts`): each takes its own share of the check's items (the ground slices walk all the points and compare their own blocks of them, to the inputs the whole check had; the chunk tiles' slice file K takes the spots k with k mod 4 = K − 1), so together the slices cover every item exactly once, and a test in `pnpm test` fails when a slice file is missing.
+_Avoid_: part (a part is a piece of the map), chunk, shard (CI's own split of the map checks across runners)
 
 ## Ground
 
@@ -92,16 +154,44 @@ _Avoid_: Canopy raster, CHM
 The canopy the map build fills where no source covers a cell: the woods at one height and the olive groves at another, from the build's own areas. It holds no treetops.
 _Avoid_: Fallback canopy, default woods
 
+**Canopy chain**:
+The canopy sources the pinned canopy reads, in order, each only for the pixels the ones before it leave (`canopy-sources.ts`): in Lunigiana, Regione Toscana's 2021 surface model, then the LiDAR sheets a part's manifest lists under `canopyLidar`, then CHMv2.
+_Avoid_: Canopy fallback
+
+**Canopy gate**:
+The test that measures a candidate canopy source: on three Tuscan LiDAR sheets with a valley floor, on the whole sheet and outside the woods, at least 85% of its tree pixels are tree in Regione Toscana's 2021 canopy (its precision), and it finds at least 85% of that canopy's tree pixels (its recall) (`node src/tools/canopy-gate.ts`). A source that fails it joins the canopy chain only by the user's choice, as Lunigiana's LiDAR sheets and CHMv2 did.
+_Avoid_: Liguria gate (it measures any candidate)
+
 **Treetop**:
 A cell of the pinned canopy, 3 m or more, where a tree may stand, that none of its eight neighbours tops: where the scatter gives a lone tree or a hedgerow's crown its own tree when the lattice puts none near it.
 _Avoid_: Peak, local maximum (its definition, not its name)
 
+**Tree size**:
+A tree's height over the ground and its crown's radius, which the canopy gives, each to the decimetre, packed in the tree's third value as height × 128 + crown (`treeSize` in `src/sim/map/kinds.ts`).
+_Avoid_: Scale (the random 0.8–1.3 it replaced)
+
+**Tree site**:
+What a tree's place makes it, worked out at the chunk's build (`siteAt` in `src/render/tree-species.ts`): its kind, whether it stands in a wood, and whether it is a snag.
+_Avoid_: Tree kind (one part of it)
+
+**Riparian kind**:
+A poplar or a willow: the kinds a tree of a broadleaf or mixed wood, or out of the woods, is at `RIPARIAN`'s share whatever its species, within its reach of the bank of a stream 4 m wide or more or of a river polygon; a conifer wood's trees stay.
+_Avoid_: Bank tree (the scatter's old trees along the banks, deleted with the canopy's first slice)
+
 **Variant**:
-One of a tree kind's low-poly models, picked by the tree's seed; each deciduous variant has a bare twin with its branches ([tree spec](docs/specs/tree-canopy.md)).
+One of a tree kind's 3–4 low-poly models, built in unit crown space and picked by the tree's seed through its age class (`src/render/tree-models.ts`).
 _Avoid_: Model (the whole tree as drawn), shape (the crowns before variants)
 
+**Age class**:
+A variant's age, young, grown or old (20, 60 and 20% of the trees): its form and its trunk's girth show it, never its height, which is the canopy's.
+_Avoid_: Size class, scale
+
+**Bare twin**:
+A deciduous variant's out-of-leaf geometry: its trunk, forked branches and twigs, all inside the leafy crown's hull, drawn when the season leaves the tree bare.
+_Avoid_: Bare crown (the twigs' colour, `bareCrown`), winter model
+
 **Snag**:
-A dead standing tree in the woods: a trunk and broken branches, no crown, no season.
+A dead standing tree in the woods, 7.2% of their trees: a trunk and broken branch stubs, no crown, no season, hiding nothing from the sight lines.
 _Avoid_: Dead tree (an oak holding its dead leaves is alive)
 
 **At grade**:
@@ -111,6 +201,14 @@ _Avoid_: Ground level, flat
 **Deck**:
 The level a bridge carries, its road's or its track's top.
 _Avoid_: Bridge (the whole structure), span
+
+**Hump**:
+A bridge deck's profile rising over the sample where a clearance bound that the deck carries to its ends is held, instead of the whole deck lying on a straight line between its ends (`deckKnots`): the fit humps a deck where the road beside it would climb past its class's grade.
+_Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
+
+**Stub deck**:
+A bridge deck that no road leads onto in line at one end, so a car or a walker meets it from the ground straight on: what `ground.map-test.ts` sets out onto the deck from.
+_Avoid_: Dead-end bridge, spur
 
 **Tunnel floor**:
 The level a tunnel carries, under the terrain.
@@ -122,8 +220,9 @@ A station platform or rail-level walkway whose top is ground.
 A road's or a track's elevation along its line, one value per vertex.
 _Avoid_: Z, elevation line
 
-**Lift**:
-How far a road's surface stands over its profile, by road class.
+**Road lift**:
+How far a road's surface stands over its profile, by road class (`ROAD_LIFT`).
+_Avoid_: Lift (a ski area's aerialway)
 
 **Drape**:
 How a road's ribbon at grade is drawn on its road's surface where the terrain would stand through it between its corners: cut along the terrain's folds, each piece on the surface (`drape`); a painted line lies on its ribbon as drawn the same way (`layOver`).
@@ -231,6 +330,32 @@ _Avoid_: Sunken mouth, underground portal
 A stretch of a tunnel by its mouth under a house standing at the road's level, which leaves that mouth open.
 _Avoid_: Arcade, building passage (that is a tunnel through a house)
 
+## Ski area
+
+**Piste**:
+A downhill ski run: an OSM `piste:type=downhill` way widened to its piste width and drawn as a `piste` area, grass with no trees, over the woods and under every other cover; snow lies on it as on all ground. Uphill, nordic and sled tracks are no pistes. The `piste` area also carries the lift corridors.
+_Avoid_: Slope (the ground's), run, trail, winter-sports area (`landuse=winter_sports`, the whole polygon, which the map leaves out)
+
+**Piste width**:
+How wide a piste is drawn, m: the width of the tree-free cut the way runs along, measured on the summer orthophotos and kept per OSM way (`PISTE_WIDTHS`), or the table's median (`PISTE_WIDTH`) for a way not in it; a stretch of a way between two of its nodes may have its own (`PISTE_LEGS`).
+_Avoid_: Piste size
+
+**Lift corridor**:
+The tree-free cut under a lift's line: a `piste` area as wide as the lift's shape measures on the orthophotos (`LIFT_CUT_WIDTHS`: ropeway 13 m, tow 6 m, carpet 6 m), made by `liftCuts` for every drawn lift, so no tree stands under a rope. It clears the woods and nothing else.
+_Avoid_: Lift cut (`liftCuts` is the function), ski run, piste (a downhill way)
+
+**Lift**:
+An aerialway of a drawn kind (`LIFT_SHAPES`), static: a chair lift, gondola or cable car (ropeway) is two ropes on masts, a drag lift, T-bar or platter (tow) one rope on low poles, a magic carpet (carpet) a belt on the ground, each with a lift station at its ends. A lift is a `Lift` of the global map, in no tile.
+_Avoid_: Cableway, ski lift, aerialway (OSM's key), barrier (the map's walls)
+
+**Pylon**:
+A mast or pole a lift's ropes run over: OSM's `aerialway=pylon` nodes on the way where it has them, else spaced along it (`PYLON_SPACING`).
+_Avoid_: Tower
+
+**Lift station**:
+The low-poly building at an end of a ropeway or tow, which the lift's `stations` flag draws unless a building stands within `STATION_ROOM` of that end (OSM maps Zum Zeri's stations as buildings); an end without one has a mast, where the ropes end.
+_Avoid_: Terminal, railway station (a stop on the line)
+
 ## Water
 
 **Sea**:
@@ -273,6 +398,10 @@ _Avoid_: Depth line, contour
 The sea floor's depth by the distance from the shore line, read where no isobath is near (`PROFILE` in `sea-floor.ts`), and as the shore line's own depth.
 _Avoid_: Shelf (the issue's EMODnet constants, the profile's far end), beach profile
 
+**Beach face**:
+The height of the ground under a beach by its distance from the waterline: 0 m at the waterline to 0.6 m 7.5 m in, the mirror of the sea's shoreface profile (`floorBeaches`). The build lifts the ground under every sand and pebble area to it.
+_Avoid_: Beach profile (the sea floor's), beach slope
+
 **Beach material**:
 What a beach is drawn and driven as: `sand`, `pebble` or `rock`, by Liguria's Spiagge where it covers half the beach, else by OSM's `surface`, else sand (`beachKind`).
 _Avoid_: Beach type, surface (that is OSM's tag, or what a foot or a tyre is on)
@@ -293,6 +422,10 @@ _Avoid_: Backwater, tide
 How much of the sea's look a water vertex takes (`sea`, `seaShare`): the sea's whole; a river held by the sea by how far the sea holds its own waterway's bed, none to 0.5 m and whole from 1.2 m; a lake or an inland river none.
 _Avoid_: Salinity, estuary blend, sea flag
 
+**Flow width**:
+The width a waterway's water spreads over at a vertex (`Water.span`, `flowWidths`): the line's `w`, or where the vertex lies in a river polygon the polygon's width there (the widest circle inside its outer ring that holds the vertex, less its islands' share, `polygonWidth`) when that is wider. The depth and the current read it; the carve and the reach read `w`.
+_Avoid_: Channel width (the line's `w`), span (the field's name), polygon width alone (a number for a point of the polygon, not for a vertex of a line)
+
 ## Railway
 
 **Terminal**:
@@ -306,3 +439,137 @@ _Avoid_: Terminal (on the outline), dead end, head station
 **Buffer stop**:
 The beam and red board across the track at a terminus, where a driven train stops dead; the drawn run's end past a terminal holds an unseen one.
 _Avoid_: Bumper, end block
+
+## Buildings
+
+**Building type**:
+What a building is, from a closed list (`BUILDING_TYPES`: `borgo`, `villetta`, `condominio`, `school`, `church`, `barn`, `industrial`…), which the map build gives it from its evidence first and infers from its place and form where the evidence is silent ([spec](docs/specs/building-types.md)). It decides how the building is drawn and who lives in it.
+_Avoid_: Style, kind (the fields it replaced), category, archetype
+
+**Evidence**:
+What a source says a building is: a survey's use, type or state (the CTR's `Dest_uso`, the DBT's and NC5's `edifc_*`), OSM's building tags, an OSM point of interest inside its footprint or within 10 m. A named use beats a class whatever the source, and within one level a survey's beats OSM's; generic evidence (residential, `yes`, `house`, a hut) sets no type, and the type is inferred.
+_Avoid_: Tags (OSM's alone), metadata
+
+**Recipe**:
+How the renderer draws a building type: its roof forms and materials, wall colours, storey height, window rhythm and details, each building varied inside it by its id.
+_Avoid_: Style, template, preset
+
+**Stone core**:
+A hand-traced disc round a village's historic centre (`STONE_CORES`): where no dated footprint reaches, a home in one, or in a hamlet or terrace block mostly in one, is old.
+_Avoid_: Old town, centro storico (a place's name for it), borgo (a building type)
+
+**Old**:
+A building standing by 1954: in Tuscany by Regione Toscana's dated footprints, elsewhere by standing in a stone core or in a hamlet or terrace block mostly in one. Old homes are `borgo`, `tower-house` or `palazzo`.
+_Avoid_: Historic, pre-war
+
+**Annex**:
+A unit touching a bigger one of the same family along a shared wall and lower than it, which takes that unit's look (`annexOf`): the CTR cuts one house into units at each change of height. Units the DBT or the NC5 give one building record share its look without the rule.
+_Avoid_: Extension, outbuilding (a `shed` or `barn` of its own)
+
+**Shared wall**:
+An edge of a building's outline that another building's touches: no window, door or overhang on it, and a gable's ends stand on it.
+_Avoid_: Party wall (the legal term), blind wall
+
+**Front**:
+The edge of a building's outline facing the nearest road within 30 m, which holds its door and any shop front.
+_Avoid_: Facade (any wall), entrance
+
+**Sign**:
+A tenant's mark on a building, drawn as blocks of colour with no text and lit at night: `post`, `pharmacy`, `bank`, `bar`, `shop`, `hotel`, `tobacco`, or a `shopfront` with no sign.
+_Avoid_: Label, logo, POI (where it comes from)
+
+**Piagne**:
+Lunigiana's roofs of grey sandstone slabs, on a share of the old houses and metati that rises up the valley.
+_Avoid_: Slate, stone tiles
+
+## Traffic
+
+**Lane class**:
+A footprint and its road policy (the road classes it may use, whether it keeps to loops), which the map build fits traffic lanes for and, for a class that parks, marks the parked spots it stands level on; every vehicle model reads its class's, and a new model joins the smallest class whose footprint holds its own and whose policy it shares ([ADR 0007](docs/adr/0007-lanes-per-lane-class.md), amended by [ADR 0009](docs/adr/0009-per-place-tables-worked-out-or-in-the-tiles.md)).
+_Code_: `VEHICLES[model].laneClass`, `LANE_CLASS_SPECS` · _Avoid_: model (the vehicle as built, looked and heard), size
+
+**Class model**:
+The vehicle model whose footprint and rig the map build fits a lane class's lanes to and stands on the parked spots for its level bit; no model of the class is longer or wider.
+_Code_: `LANE_CLASS_SPECS[cls].model` · _Avoid_: reference model, base model
+
+**Kind**:
+What a traffic vehicle is for the mix: car, van, ape, truck, bus or tractor; the mix draws a kind, then a model of it.
+_Code_: `Kind`, `VEHICLES[model].kind` in `src/sim/vehicles.ts` · _Avoid_: type, category
+
+**Car share**:
+How often a car drawn for traffic or a parked spot is each civilian car model: the Panda 35, the Grande Punto 20, the 500, the Duster and the Tipo SW 15 each, drawn among the cars whose lane class fits the edge or stands level on the spot.
+_Code_: `CAR_SHARES`, `drawCar` in `src/sim/population/traffic-demand.ts` · _Avoid_: car mix (the mix draws kinds), weight
+
+**Setting**:
+Town, village or countryside, by the residents round a point: round the player for the count (read smoothly between them), along a traffic edge for the mix and for whether a parked spot may hold a van.
+_Avoid_: area (an OSM area kind), zone, location
+
+**Kind of day**:
+Working day, Saturday or holiday (Sunday and Italy's national holidays, 4 October included from 2026), which picks the day's traffic profile, the people's outing row and the truck ban.
+_Code_: `kindOfDay` in `src/sim/sky/holidays.ts` · _Avoid_: day type, weekday (the calendar's day of the week)
+
+**Traffic demand**:
+How many traffic vehicles the player should have round them and the kind weights on an edge, from the setting, the hour and the kind of day ([ADR 0008](docs/adr/0008-traffic-demand.md)).
+_Code_: `src/sim/population/traffic-demand.ts` · _Avoid_: density, budget
+
+**Road floor**:
+The traffic a motorway, trunk or primary road carries through, whose edges have no residents: 14 vehicles within 150 m of a motorway or trunk edge, 10 of a primary one, fading to none at 300 m; the target is the larger of it (× the day's share) and the setting's.
+_Code_: `roadFloor` · _Avoid_: through traffic
+
+**Farm edge**:
+A paved traffic edge, no motor road, within 100 m of a field, a vineyard or an olive grove (the land cover's 4 m cells; the map's orchards are olive groves); the only edges a tractor spawns on, worked out where it is read, stored in no map file.
+_Code_: `worksFarm` in `src/sim/farm-edges.ts`, `isFarmEdge` in `src/sim/route.ts` · _Avoid_: field road, farm road (OSM's `track`, which is not paved)
+
+**Bus stop**:
+An OSM bus stop snapped to a traffic edge and an offset along it, where a bus stands 15–20 s.
+_Avoid_: Stop (a level crossing's stop line, a train's station stop)
+
+## People
+
+**People out**:
+How many living people `Populate` keeps round the player: 0.09 of the residents within 140 m × the outing share, at most 22.
+_Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)
+
+**Outing share**:
+The share of the most people out at a Rome hour on a kind of day, never above 1 (a Saturday's 11:00); with it, the farm hours the cows and pigs are out (07:00–19:00).
+_Code_: `outShare`, `farmAnimalsOut` in `src/sim/population/outings.ts` · _Avoid_: schedule (a Ritmo system's order), activity
+
+## Performance
+
+**Start-up budget**:
+The ceiling a cold start's number must stay within on a profile (the first frame, the MB downloaded and the longest task before it, the 95th-percentile frame after it, the JS heap after GC); `pnpm perf` fails when one is broken.
+_Avoid_: target (where a fix aims, below the budget), limit, threshold
+
+**Warm start**:
+A second visit to a production build, after the service worker kept the first visit's files (`pnpm perf --warm`); its budget is under 0.5 MB before the first frame.
+_Avoid_: cached start (the browser's HTTP cache stays off), repeat visit (the player's word for it)
+
+**Phone profile**:
+The device `pnpm perf` measures a cold start as by default: the CPU slowed 4×, 1.5 MB/s down at a 100 ms round trip, an 844×390 screen at a pixel ratio of 3, with touch. It never slows the GPU.
+_Avoid_: mobile mode (the game's touch layout, on any device with a coarse pointer), low-end device
+
+**Slice**:
+A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. The phone profile allows a task 200 ms.
+_Avoid_: chunk (a square of the streamed world), step (a start-up step named on the title card, or a 1/60 s step of the sim)
+
+**Hand-over** (the start's):
+The point where `boot.ts` has put the start tiles and the chunk plan in the map's stores and lets `main.ts`, imported while they downloaded, go on (`handedOver` in `src/handover.ts`).
+_Avoid_: the map's hand-over (`provideMap`, `provideDecodedMap`: the global file)
+
+## Graphics
+
+**Texel**:
+One pixel of the low-resolution target the scene renders into (about 270 texels tall), which the present pass upscales by a whole number of device pixels; every effect is computed per texel.
+_Avoid_: pixel (a device's), game pixel
+
+**Graphics preset**:
+One of Low, Medium, High and Ultra in Settings' Graphics section: a value for every graphics switch (`src/render/graphics.ts`).
+_Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicle physics' too)
+
+**Graphics switch**:
+The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, so changing it never compiles a shader.
+_Avoid_: toggle, option, flag
+
+**Blob shadow**:
+The dark disc, fading at its rim, laid under each standing person, animal and vehicle while the Shadows switch is Off and the sun casts none (`src/render/blobs.ts`).
+_Avoid_: fake shadow, contact shadow (ambient occlusion's)

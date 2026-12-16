@@ -4,17 +4,26 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { edgeIndex, midpointOf } from "../edges.ts"
+import { allNodes } from "../map/__tests__/graph-at.ts"
 import { graph } from "../map/index.ts"
 import {
   allowsModel,
+  cruiseFor,
   distanceToEdge,
   isTrafficEdge,
   isWalkEdge,
+  laneSide,
   roadOf,
   trafficIndex,
   walkIndex,
 } from "../route.ts"
-import { assertDeadEnds, assertLanesClear, assertNearest } from "./route-checks.ts"
+import {
+  assertDeadEnds,
+  assertLanesClear,
+  assertNearest,
+  assertViewsAsAlone,
+} from "./route-checks.ts"
+import { RURAL } from "./spots.ts"
 
 // route.map-test.ts (pnpm test:map) checks every node, lane and edge of the map; these, those by Monzone.
 /** Monzone station. */
@@ -23,12 +32,54 @@ const REACH = 800
 const near = (p: { readonly x: number; readonly y: number }) =>
   Ops.hypot(p.x - STATION.x, p.y - STATION.y) < REACH
 
+test("cruiseFor: AI traffic cruises at its road's speed, a tractor at most its 8 m/s", () => {
+  for (const [cls, panda, tractor] of [
+    ["primary", 16, 8],
+    ["tertiary", 12, 8],
+    ["unclassified", 9, 8],
+    ["residential", 7, 7],
+  ] as const) {
+    const edge = graph.trafficEdges.find((e) => roadOf(e).cls === cls)
+    assert.ok(edge !== undefined, cls)
+    assert.deepEqual(
+      [
+        cruiseFor(roadOf(edge), "panda"),
+        cruiseFor(roadOf(edge), "van"),
+        cruiseFor(roadOf(edge), "tractor"),
+      ],
+      [panda, panda, tractor],
+      cls,
+    )
+  }
+})
+
+test("laneSide: a tractor keeps half a metre nearer the centre than a Panda, its body never over the centre line and 0.1 m clear of it", () => {
+  const sr445 = trafficIndex.nearest(RURAL.x, RURAL.y),
+    narrow = graph.trafficEdges.find(
+      (e) =>
+        roadOf(e).w === 5 &&
+        allowsModel(e, "tractor") &&
+        laneSide({ edge: e, forward: true }, "panda") === 1.45,
+    )
+  assert.ok(narrow !== undefined, "a 5 m road a tractor may drive")
+  const sides = (edge: number) =>
+    [laneSide({ edge, forward: true }, "panda"), laneSide({ edge, forward: true }, "tractor")].map(
+      (side) => Math.round(side * 1000) / 1000,
+    )
+  assert.deepEqual(sides(sr445), [1.95, 1.45], "the SR445, 7 m wide")
+  assert.deepEqual(
+    sides(narrow),
+    [1.45, 1.075],
+    "a 5 m road: its 1.95 m body from 0.1 m off the centre line out",
+  )
+})
+
 test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzone", () => {
   const traffic = new Set(graph.trafficEdges),
     walk = new Set(graph.walkEdges)
   // Within 1.5 km, so that the tracks east of the station off both networks are in.
-  const edges = graph.nodes.flatMap((n, i) =>
-    Ops.hypot(n.x - STATION.x, n.y - STATION.y) < 1500 ? graph.adjacency[i]! : [],
+  const edges = allNodes().flatMap((n, i) =>
+    Ops.hypot(n.x - STATION.x, n.y - STATION.y) < 1500 ? graph.edgesAt(i) : [],
   )
   // Every mix: the motor roads and tunnels carry traffic alone, the paths walkers alone, and the
   // tracks cut off from both networks neither.
@@ -46,11 +97,11 @@ test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzo
     edges.filter((e) => isTrafficEdge(e) !== traffic.has(e) || isWalkEdge(e) !== walk.has(e)),
     [],
   )
-  assert.ok(!isTrafficEdge(graph.edges.length) && !isWalkEdge(graph.edges.length))
+  assert.ok(!isTrafficEdge(graph.edgeCount) && !isWalkEdge(graph.edgeCount))
 })
 
 test("dead ends: driving into a dead-end node is flagged, driving out of it is not, by Monzone", () => {
-  const nodes = graph.nodes.flatMap((n, i) => (near(n) ? [i] : []))
+  const nodes = allNodes().flatMap((n, i) => (near(n) ? [i] : []))
   assert.ok(assertDeadEnds(nodes) > 5)
 })
 
@@ -130,4 +181,16 @@ test("edgeIndex.around by Monzone hands the same edges in the same order over th
     assert.ok(whole.length > 100, `${whole.length} edges round the station`)
     assert.deepEqual(whole, alone)
   }
+})
+
+test("the traffic, walk and pasture views of the one grid of every edge answer nearest and around as an index of their edges alone does, in its order, by Monzone", () => {
+  // A 12 x 10 lattice over Monzone, and every 5th walk edge's midpoint there.
+  const points = Array.from({ length: 120 }, (_, k) => ({
+    x: STATION.x - REACH + (2 * REACH * (k % 12)) / 11,
+    y: STATION.y - REACH + (2 * REACH * Math.floor(k / 12)) / 9,
+  }))
+  for (const e of graph.walkEdges.filter((_, k) => k % 5 === 0))
+    if (near(midpointOf(e))) points.push(midpointOf(e))
+  assert.ok(points.length > 150, `${points.length} points`)
+  assert.ok(assertViewsAsAlone(points) > 500, "bands that hold edges")
 })

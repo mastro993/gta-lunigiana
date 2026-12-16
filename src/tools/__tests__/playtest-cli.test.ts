@@ -23,7 +23,7 @@ test("parseSpot: name, map metres and an optional zoom; map; bad spots throw", (
     assert.throws(() => parseSpot(bad), /bad/, bad)
 })
 
-test("parseCli: shots, heap and drive with their defaults and flags; bad lines throw", () => {
+test("parseCli: shots, perf and drive with their defaults and flags; bad lines throw", () => {
   assert.deepEqual(
     parseCli(["shots", "http://localhost:5174/?seed=1", "out", "a:1,2", "map", "--port", "9444"]),
     {
@@ -35,12 +35,19 @@ test("parseCli: shots, heap and drive with their defaults and flags; bad lines t
       waitS: 6,
     },
   )
-  assert.deepEqual(parseCli(["heap", "http://localhost:4173/", "--seconds", "3"]), {
-    command: "heap",
+  assert.deepEqual(parseCli(["perf", "http://localhost:4173/", "--seconds", "3"]), {
+    command: "perf",
     url: "http://localhost:4173/",
     port: 9333,
+    profile: "phone",
+    warm: false,
     seconds: 3,
   })
+  assert.equal((parseCli(["perf", "http://h/", "--warm"]) as { warm: boolean }).warm, true)
+  assert.equal(
+    (parseCli(["perf", "http://h/", "--desktop"]) as { profile: string }).profile,
+    "desktop",
+  )
   assert.equal(
     (parseCli(["shots", "http://h/", "o", "map", "--wait", "1.5"]) as { waitS: number }).waitS,
     1.5,
@@ -49,16 +56,57 @@ test("parseCli: shots, heap and drive with their defaults and flags; bad lines t
     (parseCli(["shots", "http://h/", "o", "map", "--date", "2027-03-01"]) as { date: object }).date,
     { year: 2027, month: 3, day: 1 },
   )
-  assert.deepEqual(parseCli(["heap", "http://h/", "--at", "4210,-2454", "--date", "2027-03-01"]), {
-    command: "heap",
+  assert.deepEqual(parseCli(["perf", "http://h/", "--at", "4210,-2454", "--date", "2027-03-01"]), {
+    command: "perf",
     url: "http://h/",
     port: 9333,
+    profile: "phone",
+    warm: false,
     seconds: 10,
     at: { x: 4210, y: -2454 },
     date: { year: 2027, month: 3, day: 1 },
   })
+  assert.deepEqual(
+    parseCli([
+      "perf",
+      "http://h/",
+      "--desktop",
+      // A negative x takes the = form (node:util's parseArgs reads "-526,…" as a flag).
+      "--at=-526,8474",
+      "--date",
+      "2026-10-22",
+      "--time",
+      "08:30",
+      "--traffic",
+      "20",
+    ]),
+    {
+      command: "perf",
+      url: "http://h/",
+      port: 9333,
+      profile: "desktop",
+      warm: false,
+      seconds: 10,
+      at: { x: -526, y: 8474 },
+      date: { year: 2026, month: 10, day: 22 },
+      time: 8.5 * 3600,
+      traffic: 20,
+    },
+  )
+  assert.equal(
+    (parseCli(["shots", "http://h/", "o", "map", "--time", "23:59"]) as { time: number }).time,
+    23 * 3600 + 59 * 60,
+  )
+  for (const bad of ["8:00", "24:00", "12:60", "noon"])
+    assert.throws(() => parseCli(["perf", "http://h/", "--time", bad]), /bad --time/)
+  for (const bad of ["0", "2.5", "-1"])
+    assert.throws(
+      () => parseCli(["perf", "http://h/", "--at", "1,2", `--traffic=${bad}`]),
+      /bad --traffic/,
+    )
+  assert.throws(() => parseCli(["perf", "http://h/", "--traffic", "5"]), /--traffic needs --at/)
   for (const bad of ["4210", "4210,", "a,b", "1,2,3"])
-    assert.throws(() => parseCli(["heap", "http://h/", "--at", bad]), /bad --at/)
+    assert.throws(() => parseCli(["perf", "http://h/", "--at", bad]), /bad --at/)
   for (const bad of ["2027-3-1", "2027-13-01", "1 March"])
     assert.throws(() => parseCli(["shots", "http://h/", "o", "map", "--date", bad]), /bad --date/)
   assert.deepEqual(parseCli(["drive", "http://h/"]), {
@@ -90,12 +138,12 @@ test("parseCli: shots, heap and drive with their defaults and flags; bad lines t
   for (const bad of [
     [],
     ["shots", "http://h/", "out"],
-    ["heap"],
-    ["heap", "http://h/", "extra"],
-    ["heap", "not a url"],
-    ["heap", "http://h/", "--port", "0"],
-    ["heap", "http://h/", "--port", "70000"],
-    ["heap", "http://h/", "--seconds=-1"],
+    ["perf"],
+    ["perf", "http://h/", "extra"],
+    ["perf", "not a url"],
+    ["perf", "http://h/", "--port", "0"],
+    ["perf", "http://h/", "--port", "70000"],
+    ["perf", "http://h/", "--seconds=-1"],
     ["drive"],
     ["drive", "http://h/", "extra"],
     ["drive", "http://h/", "--speed", "0"],
@@ -106,5 +154,73 @@ test("parseCli: shots, heap and drive with their defaults and flags; bad lines t
     ["drive", "http://h/", "--route", "1,2,,4"],
   ])
     assert.throws(() => parseCli(bad), /bad|missing or extra/, bad.join(" "))
-  assert.throws(() => parseCli(["heap", "http://h/", "--nope"]))
+  assert.throws(() => parseCli(["perf", "http://h/", "--nope"]))
+})
+
+test("parseCli: frames takes a base src path and spots, the held weather, a page size and a graphics preset; shots the weather and the preset", () => {
+  assert.deepEqual(
+    parseCli([
+      "frames",
+      "http://h/?seed=1",
+      "out",
+      "/.research/base/src/",
+      "monzone:-494,436.9,8",
+      "--time",
+      "23:00",
+      "--weather",
+      "storm",
+      "--size",
+      "3840x2160",
+      "--graphics",
+      "low",
+    ]),
+    {
+      command: "frames",
+      url: "http://h/?seed=1",
+      outdir: "out",
+      base: "/.research/base/src",
+      spots: [{ kind: "spot", name: "monzone", x: -494, y: 436.9, zoom: 8 }],
+      port: 9333,
+      waitS: 6,
+      time: 23 * 3600,
+      weather: "storm",
+      size: { width: 3840, height: 2160 },
+      graphics: "low",
+    },
+  )
+  assert.equal(
+    (
+      parseCli(["shots", "http://h/", "o", "map", "--time", "07:00", "--weather", "fog"]) as {
+        weather: string
+      }
+    ).weather,
+    "fog",
+  )
+  // The weather is held with the clock: without one, shots would get the live weather.
+  assert.throws(
+    () => parseCli(["shots", "http://h/", "o", "map", "--weather", "fog"]),
+    /--weather needs --time or --date/,
+  )
+  assert.throws(() => parseCli(["frames", "http://h/", "o", "/b", "map"]), /not the map/)
+  assert.throws(() => parseCli(["frames", "http://h/", "o", "/b"]), /missing or extra/)
+  for (const bad of ["sunny", ""])
+    assert.throws(
+      () => parseCli(["shots", "http://h/", "o", "map", "--time", "07:00", "--weather", bad]),
+      /bad --weather/,
+    )
+  assert.equal(
+    (parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", "ultra"]) as { graphics: string })
+      .graphics,
+    "ultra",
+  )
+  for (const bad of ["Low", "toString", ""])
+    assert.throws(
+      () => parseCli(["shots", "http://h/", "o", "a:1,2", "--graphics", bad]),
+      /bad --graphics/,
+    )
+  for (const bad of ["3840", "0x10", "10x", "axb"])
+    assert.throws(
+      () => parseCli(["frames", "http://h/", "o", "/b", "a:1,2", "--size", bad]),
+      /bad --size/,
+    )
 })

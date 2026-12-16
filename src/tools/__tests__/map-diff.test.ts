@@ -1,12 +1,27 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { test } from "node:test"
 
 import { MAP_VERSION } from "../../sim/map/format/sections.ts"
+import { packLanes } from "../../sim/map/lane-table.ts"
 import { exitCodeOf, parseArgs } from "../map-diff-args.ts"
 import { diffMaps, formatDiff } from "../map-diff.ts"
 import type { JoinedMap } from "../map-file.ts"
+import { tempDir } from "./git-repo.ts"
 
 type MonzoneMap = JoinedMap
+
+/** Each lane class's lane offsets per traffic edge, b → a then a → b. */
+const LANES = {
+  panda: [1.5, 1.5, -1, -1],
+  ape: [1, 1, 0.5, 0.5],
+  truck: [-1, -1, -1, -1],
+  giulia: [1.5, 1.25, -1, -1],
+  van: [1.25, 1.25, -1, -1],
+  tractor: [-1, -1, 1.5, 1.5],
+}
 
 const MAP: MonzoneMap = {
   version: MAP_VERSION,
@@ -106,14 +121,10 @@ const MAP: MonzoneMap = {
   treeIds: [3, 7],
   spawns: {
     player: { x: 1, y: 2, angle: 0 },
-    parked: [{ x: 3, y: 4, angle: 1, rest: { panda: [100.5, 0, 0.01] } }],
+    parked: [{ x: 3, y: 4, angle: 1, level: 0b1001 }],
+    carabinieri: [{ spot: 0, rest: [100.5, 0, 0.01] }],
   },
-  lanes: {
-    panda: [1.5, 1.5, -1, -1],
-    ape: [1, 1, 0.5, 0.5],
-    truck: [-1, -1, -1, -1],
-    carabinieri: [1.5, 1.25, -1, -1],
-  },
+  lanes: packLanes(LANES),
   farms: [{ building: 0, rural: true, pen: false }],
   lamps: [{ x: 1, y: 2, z: 104.5, nx: 0, ny: 1, kind: "wall" }],
 }
@@ -249,6 +260,11 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     /^ {2}changed poi 11 "Bar": name "Bar" -> "Caffè"$/,
   ],
   [
+    "lifts",
+    { lifts: [{ id: 7, kind: "chair_lift", pts: [0, 0, 100, 0], stations: [true, true] }] },
+    /^ {2}added lift 7$/,
+  ],
+  [
     "districts",
     { districts: [{ ...MAP.districts[0]!, r: 40 }] },
     /^ {2}changed district "Monzone": r 30 -> 40$/,
@@ -261,7 +277,7 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
   [
     "spawns",
     {
-      spawns: { ...MAP.spawns, parked: [...MAP.spawns.parked, { x: 9, y: 9, angle: 0, rest: {} }] },
+      spawns: { ...MAP.spawns, parked: [...MAP.spawns.parked, { x: 9, y: 9, angle: 0, level: 0 }] },
     },
     /^parked: 1 added, in x 9\.\.9, y 9\.\.9$/,
   ],
@@ -270,10 +286,17 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     {
       spawns: {
         ...MAP.spawns,
-        parked: [{ ...MAP.spawns.parked[0]!, rest: { panda: [100.6, 0, 0.01] } }],
+        parked: [{ ...MAP.spawns.parked[0]!, level: 0b0001 }],
       },
     },
     /^parked: 1 added, 1 removed, in x 3\.\.3, y 4\.\.4$/,
+  ],
+  [
+    "spawns",
+    {
+      spawns: { ...MAP.spawns, carabinieri: [{ spot: 0, rest: [100.6, 0, 0.01] }] },
+    },
+    /^carabinieri: 1 added, 1 removed, in x 3\.\.3, y 4\.\.4$/,
   ],
   ["spawns", { spawns: { ...MAP.spawns, police: { x: 5, y: 6 } } }, /^police: added at 5, 6$/],
 
@@ -285,7 +308,25 @@ const CASES: ReadonlyArray<readonly [string, Partial<MonzoneMap>, RegExp]> = [
     { cover: [0, 4] },
     /^cells: 1 of 2 shared cells differ, in x -46\.\.-46, y -22\.\.-22$/,
   ],
-  ["lanes", { lanes: { ...MAP.lanes, ape: [1, 1, 0.25, 0.5] } }, /^ape: 1 added, 1 removed$/],
+  [
+    "lanes",
+    { lanes: packLanes({ ...LANES, ape: [1, 1, 0.25, 0.5] }) },
+    /^ape: 1 added, 1 removed$/,
+  ],
+  [
+    // a build from before the tractor's class (format 12, read by the upgrader) holds none of its lanes
+    "lanes",
+    {
+      lanes: packLanes({
+        panda: LANES.panda,
+        ape: LANES.ape,
+        truck: LANES.truck,
+        giulia: LANES.giulia,
+        van: LANES.van,
+      } as typeof LANES),
+    },
+    /^tractor: 2 removed$/,
+  ],
   ["farms", { farms: [{ building: 0, rural: false, pen: false }] }, /^1 added, 1 removed/],
   ["walls", { walls: { ...MAP.walls, reach: 4 } }, /^reach: 3 -> 4$/],
   ["walls", { walls: { ...MAP.walls, counts: { walk: 2, drive: 2 } } }, /^counts: drive 1 -> 2$/],
@@ -589,12 +630,14 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
     graph: { ...MAP.graph, edges: [1, 2, 0, 0, 3, 1], traffic: [0], walk: [0, 1] },
     railway: { ...MAP.railway, crossings: [{ ...MAP.railway.crossings[0]!, road: 1 }] },
     // the lanes of the traffic edge left
-    lanes: {
-      panda: MAP.lanes.panda.slice(2),
-      ape: MAP.lanes.ape.slice(2),
-      truck: MAP.lanes.truck.slice(2),
-      carabinieri: MAP.lanes.carabinieri.slice(2),
-    },
+    lanes: packLanes({
+      panda: LANES.panda.slice(2),
+      ape: LANES.ape.slice(2),
+      truck: LANES.truck.slice(2),
+      giulia: LANES.giulia.slice(2),
+      van: LANES.van.slice(2),
+      tractor: LANES.tractor.slice(2),
+    }),
   }
   assert.deepEqual(diffMaps(MAP, removed), [
     { category: "roads", lines: ["1 removed, in x 0..10, y 0..0", "  removed road 7"] },
@@ -608,7 +651,14 @@ test("a removed road piece leaves the piece sharing its id matched; the graph lo
     },
     {
       category: "lanes",
-      lines: ["ape: 1 removed", "carabinieri: 1 removed", "panda: 1 removed", "truck: 1 removed"],
+      lines: [
+        "ape: 1 removed",
+        "giulia: 1 removed",
+        "panda: 1 removed",
+        "tractor: 1 removed",
+        "truck: 1 removed",
+        "van: 1 removed",
+      ],
     },
   ])
   assert.throws(() => diffMaps(MAP, { ...MAP, roads: [] }), /an index points at road 0 of 0/)
@@ -704,4 +754,23 @@ test("the report lists each block's lines, at most 10 per kind of change, then t
       "2 categories differ: trees, pois",
     ].join("\n"),
   )
+})
+
+test("a stamp map-diff cannot read is named unreadable, and map-diff goes on to read the maps", () => {
+  const dir = tempDir("map-diff-stamp-"),
+    a = join(dir, "a.bin"),
+    b = join(dir, "b.bin")
+  mkdirSync(join(dir, "a"))
+  writeFileSync(join(dir, "a", "stamp.json"), '{"head": "x"')
+  mkdirSync(join(dir, "b"))
+  writeFileSync(join(dir, "b", "stamp.json"), '{"head": "x", "dirty": false, "hash": "h"}')
+  const run = spawnSync(process.execPath, [join(import.meta.dirname, "../map-diff.ts"), a, b], {
+    encoding: "utf8",
+  })
+  const lines = run.stdout.split("\n")
+  for (const [i, bin] of [a, b].entries())
+    assert.ok(lines[i]?.startsWith(`${bin}: unreadable map stamp (`), run.stdout)
+  // neither map's global file exists, so the read that follows the stamps fails on a's
+  assert.equal(run.status, 2)
+  assert.ok(run.stderr.startsWith(`map-diff: ${a}: `), run.stderr)
 })

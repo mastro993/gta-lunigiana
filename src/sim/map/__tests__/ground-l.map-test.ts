@@ -18,7 +18,7 @@ test(
   "the L: the ground, the surface and the water read from the tiles answer as the whole map's broad phases did, over the notch too",
   { skip },
   () => {
-    const checked = checks!.assertGroundAsBefore(readWholeMap(URL_L), 65)
-    assert.ok(checked > 10_000, `${checked} points`)
+    const { points } = checks!.assertGroundAsBefore(readWholeMap(URL_L), 65)
+    assert.ok(points > 10_000, `${points} points`)
   },
 )

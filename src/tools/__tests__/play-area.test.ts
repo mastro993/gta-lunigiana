@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { clipRing, hash01, type P, r1, type V } from "../geometry.ts"
+import { ringsDistance } from "../../sim/map/outline.ts"
+import { hash01, pointInRing, r1, type V } from "../geometry.ts"
 import {
   OUTLINE,
   clipBeyond,
@@ -13,7 +14,15 @@ import {
   outlineEdgeAt,
   outlineOf,
 } from "../play-area.ts"
-import { PARTS, type Part, partOf, type Rect, rectRing, regionFromArgs } from "../region.ts"
+import {
+  inRects,
+  PARTS,
+  type Part,
+  partOf,
+  type Rect,
+  rectRing,
+  regionFromArgs,
+} from "../region.ts"
 
 /** A part of `rects`, with `mask` when given. */
 const part = (rects: ReadonlyArray<Rect>, mask?: ReadonlyArray<number>): Part => ({
@@ -27,15 +36,7 @@ const part = (rects: ReadonlyArray<Rect>, mask?: ReadonlyArray<number>): Part =>
 const L = [part([[0, 0, 200, 100]]), part([[0, 100, 100, 300]])]
 const L_RING = [0, 0, 200, 0, 200, 100, 100, 100, 100, 300, 0, 300]
 
-/** Lucido's rectangle, the region's first part, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks and Pontremoli's rectangle, the parts round it. */
-const LUCIDO = partOf("lucido"),
-  FIVIZZANO = partOf("fivizzano"),
-  FOSDINOVO = partOf("fosdinovo"),
-  AULLA = partOf("aulla"),
-  SARZANA = partOf("sarzana"),
-  BAGNONE = partOf("bagnone"),
-  COMANO = partOf("comano"),
-  PONTREMOLI = partOf("pontremoli")
+const LUCIDO = partOf("lucido")
 const [LX0, LY0, LX1, LY1] = LUCIDO.rects[0]!
 
 /** A flat ring's area, positive counter-clockwise. */
@@ -46,40 +47,70 @@ const areaOf = (ring: ReadonlyArray<number>) => {
   return a / 2
 }
 
+/**
+ * Points every 10 m along each side of a flat ring, a metre clear of its corners (where the 0.1 m
+ * lattice rounds a crossing), each with the unit normal to its right.
+ */
+const along = (ring: ReadonlyArray<number>) => {
+  const points: Array<{ x: number; y: number; nx: number; ny: number }> = []
+  for (let i = 0, n = ring.length; i < n; i += 2) {
+    const ax = ring[i]!,
+      ay = ring[i + 1]!,
+      dx = ring[(i + 2) % n]! - ax,
+      dy = ring[(i + 3) % n]! - ay,
+      length = Math.hypot(dx, dy)
+    for (let t = 1; t <= length - 1; t += 10)
+      points.push({
+        x: ax + (dx * t) / length,
+        y: ay + (dy * t) / length,
+        nx: dy / length,
+        ny: -dx / length,
+      })
+  }
+  return points
+}
+
 test("one rectangle's outline runs S, E, N, W from its south-west corner: lucido's is its rectangle", () => {
   assert.deepEqual(outlineOf([LUCIDO]), [[LX0, LY0, LX1, LY0, LX1, LY1, LX0, LY1]])
 })
 
-test("the region's outline is one ring round lucido's rectangle, Fivizzano's, Fosdinovo's, Aulla's, Sarzana's, Bagnone's and Comano's masks and Pontremoli's rectangle, from Sarzana's lowest south-west vertex", () => {
+test("the region's outline is one counter-clockwise ring round every part, from its lowest (y, x) vertex: ground is in play where some part's mask (or rectangles) holds it", () => {
   assert.deepEqual(OUTLINE, outlineOf(PARTS))
   assert.equal(OUTLINE.length, 1)
   const ring = OUTLINE[0]!
-  // Sarzana's south edge, y −8500, from where its mask leaves Lerici east of x −17000 to the
-  // rectangle's south-east corner.
-  const [, sy0, sx1] = SARZANA.rects[0]!
-  assert.deepEqual(ring.slice(0, 4), [-16893.4, sy0, sx1, sy0])
-  // The parts meet along their seams alone, but Pontremoli's rectangle overlaps Aulla's mask at
-  // y 11900…13000, so the union's area is theirs summed less that overlap (9.46 km²): within 2 m²,
-  // as the outline puts the points where Aulla's mask crosses y 11900 on 0.1 m and the clip does
-  // not (1.05 m² between them).
-  const pairs: Array<P> = []
-  for (let i = 0; i < AULLA.mask!.length; i += 2) pairs.push([AULLA.mask![i]!, AULLA.mask![i + 1]!])
-  const overlap = clipRing(pairs, PONTREMOLI.rects[0]!).flat()
-  assert.ok(areaOf(overlap) > 9e6, "Aulla's mask and Pontremoli's rectangle overlap")
-  assert.ok(
-    Math.abs(
-      areaOf(ring) -
-        areaOf(rectRing(LUCIDO.rects[0]!)) -
-        areaOf(FIVIZZANO.mask!) -
-        areaOf(FOSDINOVO.mask!) -
-        areaOf(AULLA.mask!) -
-        areaOf(SARZANA.mask!) -
-        areaOf(BAGNONE.mask!) -
-        areaOf(COMANO.mask!) -
-        areaOf(rectRing(PONTREMOLI.rects[0]!)) +
-        areaOf(overlap),
-    ) < 2,
-  )
+  assert.ok(areaOf(ring) > 0, "counter-clockwise")
+  for (let k = 2; k < ring.length; k += 2)
+    assert.ok(ring[k + 1]! > ring[1]! || (ring[k + 1] === ring[1] && ring[k]! > ring[0]!), `${k}`)
+  const held = (x: number, y: number) =>
+    PARTS.some((p) => inRects(p.rects, x, y) && (p.mask === undefined || pointInRing(x, y, p.mask)))
+  // The outline is the boundary of the parts' union, exact at the seams. Every point along it has
+  // ground in play half a metre to its left (rings run with the inside on their left) and none to
+  // its right, so it cuts no slit into the union along a seam. Every point along a part's side is on
+  // it or has ground in play 0.1 m to both sides, so it leaves out no sliver of a part: 0.1 m, as a
+  // part's side meets another's at an acute corner (Fivizzano's north side and Comano's mask at
+  // x 8939.6, 16° apart), where the ground between them is thinner than half a metre.
+  for (const r of OUTLINE)
+    for (const { x, y, nx, ny } of along(r))
+      assert.ok(held(x - nx / 2, y - ny / 2) && !held(x + nx / 2, y + ny / 2), `(${x}, ${y})`)
+  for (const p of PARTS)
+    for (const side of p.mask === undefined ? p.rects.map(rectRing) : [p.mask])
+      for (const { x, y, nx, ny } of along(side))
+        assert.ok(
+          (held(x - nx / 10, y - ny / 10) && held(x + nx / 10, y + ny / 10)) ||
+            ringsDistance(OUTLINE, x, y) < 0.2,
+          `${p.key} (${x}, ${y})`,
+        )
+  const { minX, minY, maxX, maxY } = regionFromArgs([]).bounds
+  let inside = 0,
+    outside = 0
+  for (let y = minY + 37.3; y < maxY; y += 300)
+    for (let x = minX + 53.1; x < maxX; x += 300) {
+      const play = inPlay(x, y)
+      if (play !== held(x, y)) assert.ok(ringsDistance(OUTLINE, x, y) < 1, `(${x}, ${y})`)
+      if (play) inside++
+      else outside++
+    }
+  assert.ok(inside > 1000 && outside > 0, `${inside} in play, ${outside} out`)
 })
 
 test("the outline of an L of two rectangles leaves out their seam", () => {
@@ -312,13 +343,12 @@ test("outside, clipPieces keeps what the area leaves out, and clipBeyond what of
   // along the outline is in, so not out
   assert.deepEqual(clipPieces(rings, [v(100, 150, "a"), v(100, 250, "b")], true), [])
   // From past the box's south side north across the ground south of lucido into lucido: that
-  // stretch, from the box's side to lucido's, 100 m along the line
+  // stretch, from the box's side to lucido's
   const { minY } = regionFromArgs([]).bounds
   assert.ok(minY < LY0 && !inPlay(0, (minY + LY0) / 2))
   const [beyond, ...more] = clipBeyond([v(0, minY - 100, "a"), v(0, 0, "b"), v(1000, 0, "c")])
   assert.deepEqual(more, [])
-  assert.deepEqual(beyond!.pts, [v(0, minY), v(0, LY0)])
-  assert.ok(Math.abs(beyond!.from - 100) < 1e-9, `${beyond!.from}`)
+  assert.deepEqual(beyond, [v(0, minY), v(0, LY0)])
   // wholly in the play area, nothing
   assert.deepEqual(clipBeyond([v(0, 0, "a"), v(LX1, LY1, "b")]), [])
 })

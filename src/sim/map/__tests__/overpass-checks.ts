@@ -1,4 +1,4 @@
-// The clearance check map.map-test.ts (the Lucido) and cesena.map-test.ts share: every drivable road
+// The clearance check profiles.map-test.ts (the Lucido) and cesena.map-test.ts share: every drivable road
 // under a road bridge keeps road-levels.ts's clearance under its deck; and the box and the crossings
 // it and levels.map-test.ts find ways by.
 import { Ops } from "@typeonce/ritmo-math"

@@ -86,7 +86,7 @@ const FileSchema = v.strictObject({
  */
 export type Pinned = v.InferOutput<typeof PinnedSchema>
 /** A file a fetch tool wrote and `pin-raw` has not uploaded: the digest of the bytes it wrote, and their source. */
-export type Fetched = v.InferOutput<typeof FetchedSchema>
+type Fetched = v.InferOutput<typeof FetchedSchema>
 /** A lock entry: pinned, or fetched and waiting for `pin-raw`. */
 export type Entry = Pinned | Fetched
 /** The lock: an entry per file, by its path under `data/raw`. */
@@ -196,6 +196,34 @@ export type Gh = (args: ReadonlyArray<string>) => string
 /** The GitHub CLI on the PATH (signed in, or GH_TOKEN set); its errors and progress go to stderr. */
 export const gh: Gh = (args) =>
   execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+
+/** Blocks for `ms` milliseconds: `gh` runs synchronously, and so do the tools that call it. */
+export const sleep = (ms: number): void => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/** Runs `send`, and again after each of `waits` (ms, through `wait`) while it throws; throws the last error. */
+export const withRetries = (
+  send: () => void,
+  waits: ReadonlyArray<number>,
+  wait: (ms: number) => void,
+): void => {
+  for (let k = 0; ; k++)
+    try {
+      send()
+      return
+    } catch (error) {
+      if (k >= waits.length) throw error
+      wait(waits[k]!)
+    }
+}
+
+/** The GitHub CLI's JSON reply to `args` through `run`, parsed by `schema`. */
+export const ghJson = <S extends v.GenericSchema>(
+  run: Gh,
+  schema: S,
+  args: ReadonlyArray<string>,
+): v.InferOutput<S> => v.parse(schema, JSON.parse(run(args)))
 
 /**
  * An asset of one of `REPO`'s releases: its digest, and whether anyone can download it (its upload
@@ -316,6 +344,10 @@ export const writeRaw = (
   }
   recordSource(file, source, raw, lockPath)
 }
+
+/** The source the lock records for `file` under data/raw; undefined when it records none. */
+export const lockedSource = (file: string): string | undefined =>
+  readLock()[relative(RAW_DIR, file).split(sep).join("/")]?.source
 
 /** Deletes `file` under `raw` (data/raw), an input its fetch tool no longer writes, and its lock entry. */
 export const dropRaw = (file: string, raw = RAW_DIR, lockPath = LOCK_PATH): void => {

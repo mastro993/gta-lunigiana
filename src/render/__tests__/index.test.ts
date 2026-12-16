@@ -694,7 +694,7 @@ test("under a road bridge's deck, the player after a jump, the camera, the cut, 
       const world = runtime.inspect(World)
       for (const ped of world.peds) {
         const s = standing(people.get(ped.id)!),
-          onDeck = graph.edges[ped.route.edge]!.road === u.bridge,
+          onDeck = graph.edgeRoad(ped.route.edge) === u.bridge,
           ground = onDeck ? roadLevel(u.bridge, s.x, s.y)! : atGrade(s.x, s.y)
         assert.ok(
           Math.abs(s.z - ground) < 0.5,

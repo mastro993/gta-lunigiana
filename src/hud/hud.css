@@ -257,6 +257,25 @@ body {
   border: 2px solid var(--accent);
   text-shadow: 2px 2px 0 var(--shadow);
 }
+/* Title on top, Resume at the foot, the body scrolling between them when the screen is short. */
+#settings[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+#settings .body {
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the focus ring, which the scroll box would clip. */
+  margin: 0 -6px;
+  padding: 0 6px 4px;
+}
+#settings section + section {
+  margin-top: 20px;
+}
+#settings fieldset + fieldset {
+  margin-top: 16px;
+}
 #settings::backdrop {
   background: rgb(23 22 26 / 0.55);
 }
@@ -286,7 +305,8 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-#settings-custom {
+#settings-custom,
+#settings-quality-custom {
   margin: 8px 0 0;
   font-size: 12px;
   color: var(--accent);
@@ -320,7 +340,8 @@ body {
   opacity: 0.85;
 }
 #settings button {
-  margin-top: 20px;
+  align-self: flex-start;
+  margin-top: 16px;
   padding: 2px 12px;
   font: inherit;
   color: var(--shadow);
@@ -572,7 +593,7 @@ html.touch .credits {
   font-size: 8px;
   text-align: center;
 }
-/* A phone's short screen scrolls the settings: smaller type, and Resume kept at the bottom edge. */
+/* A phone's short screen: smaller type, the body scrolling above Resume (#settings[open]). */
 html.touch #settings {
   padding: 16px 20px;
   font-size: 12px;
@@ -583,10 +604,6 @@ html.touch #settings h2 {
 }
 html.touch #settings .preset p {
   font-size: 10px;
-}
-html.touch #settings button {
-  position: sticky;
-  bottom: 0;
 }
 /* Top right: opens the settings, which pause the game as Esc does. */
 #hud-pause {

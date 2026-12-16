@@ -279,17 +279,29 @@ export const aftermath = (mix: Mix, hit: Hit, body: Crushed): void => {
   QUIRKS[body.model](mix, hit, body)
 }
 
-/** Each model's own: the Panda's hubcap wobbling down, the truck's marble and chain, the Giulia's light bar; the Ape's rattles are its `rattle`. */
+/** A hubcap knocked off in a hard hit wobbling down, Euler's disk: strikes ever closer together, from 0.15 s apart to 20 ms. */
+const hubcap = (mix: Mix, _hit: Hit, body: Crushed) => {
+  const { random } = mix
+  if (body.speed < 9 || random() > 0.4) return
+  const hz = between(random, 1200, 2000)
+  for (let t = between(random, 0.3, 0.8), gap = 0.15; gap > 0.02; t += gap, gap *= 0.85) {
+    for (const ratio of [1, 2.3, 3.9]) strike(mix, t, hz * ratio, 0.004, 0.006 * rayleigh(random))
+  }
+}
+
+/**
+ * Each model's own: a hubcap wobbling down off the small cars' steel wheels (the Panda's, the 500's, the Punto's and the van's), the truck's
+ * marble and chain, the Giulia's light bar; the Ape's rattles are its `rattle`, the Duster and the Tipo on alloys and the
+ * tractor on its bare rims have none.
+ */
 const QUIRKS: Record<Crushed["model"], (mix: Mix, hit: Hit, body: Crushed) => void> = {
-  panda: (mix, _hit, body) => {
-    const { random } = mix
-    if (body.speed < 9 || random() > 0.4) return
-    // Euler's disk: strikes ever closer together, from 0.15 s apart to 20 ms.
-    const hz = between(random, 1200, 2000)
-    for (let t = between(random, 0.3, 0.8), gap = 0.15; gap > 0.02; t += gap, gap *= 0.85) {
-      for (const ratio of [1, 2.3, 3.9]) strike(mix, t, hz * ratio, 0.004, 0.006 * rayleigh(random))
-    }
-  },
+  panda: hubcap,
+  cinquecento: hubcap,
+  punto: hubcap,
+  duster: () => {},
+  tipo: () => {},
+  van: hubcap,
+  tractor: () => {},
   ape: () => {},
   truck: (mix, hit, body) => {
     const { random } = mix

@@ -5,7 +5,7 @@
  * window, lantern and lamp on and off by writing `uLamps` once a frame. Unlit colours do not darken
  * with the lights, so their day colour is scaled by `uAmbient`. The lit colour is divided by the post
  * pass's exposure, so a lamp shines as bright on screen at dusk as at midnight; bright, it is spared
- * the night grade, and past full brightness the post pass dims it whole, so it keeps its hue.
+ * the night grade, and past full brightness the present pass dims it whole, so it keeps its hue.
  * By day the panes are not drawn at all: the windows keep their settled daytime look.
  *
  * @module render/sky/glow

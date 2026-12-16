@@ -12,6 +12,7 @@
  */
 import { BufferGeometry, Float32BufferAttribute, Group, type InstancedMesh, Mesh } from "three"
 
+import { treeSize } from "../sim/map/index.ts"
 import { VehicleNode } from "./actors.ts"
 import { bloodMaterial } from "./blood.ts"
 import {
@@ -44,7 +45,12 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
   const car = new VehicleNode("panda", 0xffffff, shape, actorMaterial)
   car.showXray(true) // x-ray boxes are built the first time they show
   // One broadleaf at the origin, on no ground (no tile need be in memory): an InstancedMesh with instance colours, as every chunk's trees are.
-  const trees: Array<InstancedMesh> = treeMeshes([0, 0, 1, 1], treeMaterial, () => 0, ["broadleaf"])
+  const trees: Array<InstancedMesh> = treeMeshes(
+    [0, 0, treeSize({ height: 12, crown: 3.5 }), 1],
+    treeMaterial,
+    () => 0,
+    [{ kind: "broadleaf", wood: false, snag: false }],
+  )
   group.add(
     ...[
       solidMaterial,

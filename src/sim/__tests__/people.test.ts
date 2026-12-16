@@ -5,7 +5,7 @@ import { Ops, Vec2 } from "@typeonce/ritmo-math"
 
 import { pointInRing } from "../collide.ts"
 import { type Look } from "../index.ts"
-import { graph } from "../map/index.ts"
+import { allNodes } from "../map/__tests__/graph-at.ts"
 import { buildingsIn } from "../map/vectors.ts"
 import { EDGE_REACH } from "../population/density.ts"
 import {
@@ -295,7 +295,7 @@ test("populate: pedestrians spawn in the villages, never inside a house, and non
     })
     return alone
   }
-  const woods = graph.nodes.find(
+  const woods = allNodes().find(
     (n) => walkIndex.around(n.x, n.y, PEDESTRIANS.spawn).length > 0 && lonely(n),
   )!
   for (const [at, some] of [

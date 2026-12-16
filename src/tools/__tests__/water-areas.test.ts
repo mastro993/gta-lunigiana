@@ -19,6 +19,7 @@ import { seaFloor } from "../sea-floor.ts"
 import { gridLattice, makeGrid, type Grid, type Span } from "../terrain.ts"
 import {
   carveAreas,
+  floorBeaches,
   holdsCell,
   raiseAreas,
   seaNodes,
@@ -96,7 +97,6 @@ const RIVER: WaterF = {
     { x: 180, y: 98, id: "c" },
     { x: 240, y: 100, id: "b" },
   ],
-  from: 0,
 }
 /** A tributary joining the river inside the east polygon. */
 const STREAM: WaterF = {
@@ -109,7 +109,6 @@ const STREAM: WaterF = {
     { x: 180, y: 200 },
     { x: 180, y: 98, id: "c" },
   ],
-  from: 0,
 }
 const WATER = [RIVER, STREAM]
 const AREAS: ReadonlyArray<Area> = [
@@ -244,6 +243,15 @@ test("water areas: a lake takes the median of the LiDAR inside it, no higher tha
   // 1,602 m, 4.1 m under the LiDAR's flat surface, issue #22).
   const under = waterAreas([{ kind: "lake", rings: [LAKE], level: 90 }], [], [], dem)
   assert.equal(under.areas[0]!.level, 94, "OSM's ele under its spill")
+  // Regression: an `ele` over every node of the lake raised its shore to it round water the LiDAR
+  // reads flat far under it (Lago Peloso's 1,244 m over the 1,240.2 m it reads, Lago Grande's 1,550
+  // m over its 1,522.3 m, issue #26). The island's 99 m is the highest node inside the lake: an `ele`
+  // up to it stands, over it the terrain's level does.
+  const over = (level: number) =>
+    waterAreas([{ kind: "lake", rings: [LAKE], level }], [], [], dem).areas[0]!.level
+  assert.equal(over(99), 99, "OSM's ele at the highest node inside the lake")
+  assert.equal(over(99.1), 94, "OSM's ele over every node inside the lake")
+  assert.equal(over(130), 94, "OSM's ele a long way over them")
   assert.deepEqual(
     areas.map((a) => [a.kind, a.level, a.waters]),
     [
@@ -377,7 +385,6 @@ test("water areas: a river polygon reads its waterways where they run in it, not
       { x: 0, y: 60 },
       { x: 240, y: 60 },
     ],
-    from: 0,
   }
   const ditch: WaterF = {
     id: 2,
@@ -390,7 +397,6 @@ test("water areas: a river polygon reads its waterways where they run in it, not
       { x: 200, y: 130 },
       { x: 200, y: 108 },
     ],
-    from: 0,
   }
   const both = [river, ditch],
     profiles = waterProfiles(both, plain.at)
@@ -503,7 +509,6 @@ test("water areas: a lake no node of whose cells lies inside its edge stands at 
       { x: 380, y: 98 },
       { x: 420, y: 98 },
     ],
-    from: 0,
   }
   const level = (water: ReadonlyArray<WaterF>) =>
     waterAreas([pond], water, waterProfiles(water, flat.at), flat).areas[0]!.level
@@ -533,7 +538,6 @@ test("water areas: a lake no node of whose cells lies inside its edge stands at 
       { x: 380, y: 91 },
       { x: 420, y: 91 },
     ],
-    from: 0,
   }
   const wp = waterProfiles([brook], falls.at),
     {
@@ -682,4 +686,56 @@ test("water areas: a breakwater raised in the sea stands at its top over the flo
   }
   // Its cells, centred at x 154…166 and y 10, touch 5 × 2 nodes.
   assert.equal(raised, 5 * 2)
+})
+
+// Regression: the MS 10 m DTM, bent onto the 2021 surface model, read Marina di Carrara's beach down
+// to −1.0 m and up to 3.6 m, 277 and 209 of the coast's sand cells outside the issue's 0–3 m.
+test("water areas: a beach's ground rises from the waterline to 0.6 m in 7.5 m and stands at 3 m at most within 200 m of the shore, the sea's nodes and sand far from the shore left", () => {
+  const SAND = [20, 31, 200, 31, 200, 120, 20, 120]
+  const shore = coastIndex([
+    {
+      pts: [
+        [-100, 31],
+        [500, 31],
+      ],
+      closed: false,
+    },
+  ])
+  const beaches = [{ rings: [SAND], box: ringBox(SAND), sand: true }]
+  const lifted = (dem: Dem, distance = shore.distance) => {
+    const g = dem.grid(WHOLE)
+    carveAreas(g, sea.carved, [], [], false)
+    floorBeaches(g, beaches, sea.carved, distance)
+    return { g }
+  }
+  // On the beach rising 5 % from 0.2 m under the waterline: 0.08 m a metre of the face up to 0.6 m.
+  const { g } = lifted(beach)
+  assert.equal(at(g, 100, 32), 0.08, "1 m from the shore")
+  assert.equal(at(g, 100, 36), 0.4, "5 m")
+  assert.equal(at(g, 100, 44), 0.6, "13 m, past the face, the ground under it")
+  assert.equal(at(g, 100, 80), at(beachBare, 100, 80), "49 m, the ground over it left")
+  assert.equal(at(g, 100, 24), at(seaFirst, 100, 24), "the sea's node")
+  assert.equal(at(g, 12, 36), at(beachBare, 12, 36), "off the beach")
+  // A dune of 3.5 m is held to 3 m within 200 m of the shore, a slope of 6 m the sand polygon
+  // overruns is left, and so is a dune where the shore is farther.
+  const dune = demOf((_x, y) => (y < 31 ? 0 : 3.5))
+  assert.equal(at(lifted(dune).g, 100, 100), 3, "a dune in reach")
+  assert.equal(at(lifted(demOf((_x, y) => (y < 31 ? 0 : 6))).g, 100, 100), 6, "a slope")
+  assert.equal(
+    at(lifted(dune, (_x, _y, cap) => cap ?? Infinity).g, 100, 100),
+    3.5,
+    "a dune out of it",
+  )
+  assert.equal(
+    at(
+      lifted(
+        demOf(() => -0.7),
+        (_x, _y, cap) => cap ?? Infinity,
+      ).g,
+      100,
+      100,
+    ),
+    0,
+    "a hollow out of reach, to the waterline",
+  )
 })

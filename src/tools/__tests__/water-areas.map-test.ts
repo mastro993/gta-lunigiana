@@ -4,24 +4,18 @@
 // left dry, the surface a river polygon is carved under falling downstream, its outer edge left as
 // the ground was, and no tree, parked car or player spawn in the water.
 import assert from "node:assert/strict"
-import { existsSync } from "node:fs"
-import { join } from "node:path"
 import { test } from "node:test"
 
 import { fillPolygon, insideSpans } from "../../sim/collide.ts"
-import type { Area, Water } from "../../sim/map/index.ts"
-import { heightAt } from "../../sim/map/index.ts"
+import { type Area, heightAt, type Water } from "../../sim/map/index.ts"
 import { anchorOf, IN_POLYGON, isWaterArea, reachOf } from "../../sim/map/kinds.ts"
 import { inRings, ringBox, segDist2 } from "../geometry.ts"
 import { BLEND, coreHalf } from "../grid-claims.ts"
 import { listedNodes } from "../grid-tiles.ts"
 import { type JoinedMap, wholeMap } from "../map-file.ts"
-import { inRects, ligDir, PARTS, REGION } from "../region.ts"
+import { inRects, PARTS, REGION } from "../region.ts"
 import { LINE_TOL } from "../water.ts"
-import { checkSeaUnderZero, floorErrors, shoreEdges } from "./sea-checks.ts"
-
-/** The repository's root, which the raw inputs' paths are read from. */
-const ROOT = join(import.meta.dirname, "../../..")
+import { checkSeaUnderZero, shoreEdges } from "./sea-checks.ts"
 
 /**
  * Each map, and the lakes in it the terrain reads no hollow under (a point inside each). A lake every
@@ -55,6 +49,12 @@ const MAPS: ReadonlyArray<readonly [string, JoinedMap, ReadonlyArray<readonly [n
         // A 10 × 13 m pool 1 km east of Lago Squincio (issue #23): 11 nodes, 10 of
         // them its edge, the one inside it a bank over its level, which is its spill, 1,239.3 m.
         [1671, 21137],
+        // A 627 m² pond in Zeri (issue #26), Regione Toscana's land cover of 2019 (UCS 512, id 9937;
+        // OSM maps nothing there): the 2010 LiDAR, the terrain there, reads a slope of 12 %, its 42
+        // inner nodes 868.2–872.3 m (median 870.4) over the 867.7 m of its lowest edge node, which is
+        // its spill. The part's other ponds and lakes (Lago degli Aracci, the Villaggio Aracci's pond,
+        // Lago Peloso, Lago Grande and the UCS's two more) hold water.
+        [-31680, 20152],
       ],
     ],
     ["Cesena", wholeMap("cesena"), []],
@@ -229,11 +229,29 @@ test("water areas: lucido's 8 OSM water polygons as 7 lakes with their levels an
   )
 })
 
+// Issue #25: OSM's two lakes in the Cisa's part, Lago Verde (way 47251615, 6,598 m²) and Lago di
+// Screvarezza (701 m²), stand at their water's level, the ground carved under it at their centre
+// (3.0 m under Lago Verde's 1,044.7, 0.2 m under Screvarezza's). Comano's Lago Verde shares the
+// first's name.
+test("water areas: the Cisa's Lago Verde and Lago di Screvarezza are lakes at their water's level", () => {
+  const [, map] = MAPS[0]!
+  for (const [name, x, y, level] of [
+    ["Lago Verde", -26662, 27492, 1044.7],
+    ["Lago di Screvarezza", -17984, 33846, 1221.1],
+  ] as const) {
+    const lake = map.areas.find((a) => a.kind === "lake" && inRings(a.rings, x, y))
+    assert.equal(lake?.name, name)
+    assert.ok(Math.abs(lake.level! - level) < 0.5, `${name} at ${lake.level} m`)
+    const under = level - heightAt(x, y)
+    assert.ok(under > 0 && under <= 5, `${name}: the ground ${under.toFixed(1)} m under it`)
+  }
+})
+
 for (const [name, map, dry] of MAPS) {
   // The lake's rules below are not the sea's: it is carved to its floor (sea-floor.ts), and a piece
   // the build cuts at a tile's side or the box's edge with no shore of its own (Lunigiana's at
   // (−23100, −8500), in the Gulf of La Spezia beyond the play area) stands over every node of it.
-  // coast-sea.map-test.ts checks the sea on the coast test region.
+  // coast-sea.map-test.ts checks the sea on the coast's tiles.
   const areas = map.areas.filter((a) => isWaterArea(a.kind))
   const nodes = areaNodes(map, areas)
 
@@ -387,9 +405,17 @@ for (const [name, map, dry] of MAPS) {
   })
 
   test(`water areas, ${name}: no tree, parked car or player spawn stands in the water`, () => {
+    // Each area's box over all its rings: a point outside it is outside every ring (the ray
+    // `inRings` casts crosses none or an even number of a closed ring's sides), so the box only
+    // spares the walk of the rings, which a tree far from every lake never needs.
+    const boxes = areas.map((a) => {
+      const [x0, y0, x1, y1] = ringBox(a.rings.flat())
+      return { x0, y0, x1, y1 }
+    })
     const inWater = (x: number, y: number) =>
-      areas.some((a) => {
-        if (!inRings(a.rings, x, y)) return false
+      areas.some((a, i) => {
+        const { x0, y0, x1, y1 } = boxes[i]!
+        if (x < x0 || x > x1 || y < y0 || y > y1 || !inRings(a.rings, x, y)) return false
         // A tree's mask is 2 m pixels and its spot a whole metre: one may stand that near the edge.
         for (const ring of a.rings)
           for (let k = 0, n = ring.length; k < n; k += 2)
@@ -409,26 +435,24 @@ for (const [name, map, dry] of MAPS) {
   })
 }
 
-// Sarzana's part (issue #20) grows Lunigiana's box over the Gulf of La Spezia beyond the play area,
-// so the shipped map holds the sea the coast test region checks (coast-sea.map-test.ts): the same
-// rules on it here. No isobath of Regione Liguria's survey lies in it (the nearest vertex 455 m south
-// of the box), so the floor is the shoreface profile's, blended to the survey's within 1 km of it
-// (sea-floor.ts): the survey check has nothing to read, and the day the survey reaches it, the check
-// below says so.
-test("the sea beyond the play area, Lunigiana: every node of its areas stands under 0 m but where the shore holds it, and no isobath of the survey lies in it", () => {
+// The sea of the whole shipped map: Sarzana's part (issue #20) grows Lunigiana's box over the Gulf
+// of La Spezia beyond the play area, and the coast's (issue #21) brings the sea off Marinella and
+// the Magra's mouth, so the shipped map holds the sea coast-sea.map-test.ts checks on the coast's
+// nine tiles, and these rules run on all of it. The Gulf's corner has no isobath of Regione
+// Liguria's survey (the nearest vertex 455 m south of the box), so its floor is the shoreface
+// profile's, blended to the survey's within 1 km of it (sea-floor.ts); the coast's survey is read
+// by coast-sea.map-test.ts, which holds its floor on the isobaths.
+test("the sea, Lunigiana: every node of its areas stands under 0 m but where the shore holds it", () => {
   const lunigiana = MAPS[0]![1]
   const { nodes, atCoast, tops } = checkSeaUnderZero(lunigiana, shoreEdges(REGION))
-  // 413,391 sea nodes, 979 at the coastline, 969 raised (measured 2026-12-09; 276,387, 683 and 45
-  // on 2026-11-21): Pontremoli's part grows the box 1.6 km west, over La Spezia's harbour, whose
-  // breakwaters and piers raise 924 of them, each to its top inside its area as checked above
+  // 2,082,674 sea nodes, 1,939 at the coastline, 2,995 raised (measured 2026-12-10): the Gulf's
+  // corner had 276,387, 683 and 45 (2026-11-21); Pontremoli's part grows the box 1.6 km west, over La
+  // Spezia's harbour, whose breakwaters and piers raise 924 of them, each to its top inside its area
+  // as checked above, and 506 more where the coast's extract holds the harbour's strip of Sarzana's
+  // tile −12_−5 south of y −8500; the coast's nine tiles have 695,905, 281 and 333, and the rest is
+  // the sea of the coast's part beyond them.
   assert.ok(
-    nodes > 400_000 && atCoast <= 1100 && tops <= 1100,
+    nodes > 2_000_000 && atCoast <= 2100 && tops <= 3100,
     `${nodes} sea nodes, ${atCoast} at the coastline, ${tops} raised`,
   )
-  const files = PARTS.map((part) => join(ROOT, ligDir(part), "isobaths.json.gz")).filter((f) =>
-    existsSync(f),
-  )
-  assert.ok(files.length > 0, "Regione Liguria's isobaths: pnpm fetch-raw restores them")
-  const errors = floorErrors(lunigiana, heightAt, files)
-  assert.equal(errors.length, 0, "isobath vertices in Lunigiana's sea: check its floor on them")
 })

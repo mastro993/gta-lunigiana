@@ -15,4 +15,4 @@ The ground rules (the terrain's diagonal split, the junction blend, decks and tu
 ## Consequences
 
 - A change to a ground rule changes the game and the next map build alike; baked walls and parapets follow it at the next rebake, never drifting.
-- `ground.map-test.ts` compares the two adapters, so it guards the tiling only; the rules are pinned by fast tests on hand-made scenes.
+- `ground-slice-N.map-test.ts` (16 slices) compare the two adapters, so it guards the tiling only; the rules are pinned by fast tests on hand-made scenes.

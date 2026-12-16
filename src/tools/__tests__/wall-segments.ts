@@ -5,5 +5,7 @@
  */
 
 /** The walls' segments as [ax, ay, bx, by] tuples. */
-export const segments = (flat: ReadonlyArray<number>) =>
-  Array.from({ length: flat.length / 4 }, (_, k) => flat.slice(4 * k, 4 * k + 4))
+export const segments = (flat: ArrayLike<number>) =>
+  Array.from({ length: flat.length / 4 }, (_, k) =>
+    Array.from({ length: 4 }, (_, i) => flat[4 * k + i]!),
+  )

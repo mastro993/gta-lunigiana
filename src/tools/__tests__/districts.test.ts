@@ -51,7 +51,7 @@ test("a village's disc covers 90% of its buildings within 600 m, clamped to 600 
   assert.equal(disc("neighbourhood").r, 600)
 })
 
-test("a region's district discs hold the landmarks its inputs reach: Lunigiana's the mountains', none of the coast's", () => {
+test("a region's district discs hold the landmarks its inputs reach: Lunigiana's the mountains' and, since the coast's part (issue #21), the coast's", () => {
   const names = new Set(
     fitDistricts({ nodes: new Map(), ways: new Map(), relations: new Map() }, []).map(
       (d) => d.name,
@@ -59,5 +59,28 @@ test("a region's district discs hold the landmarks its inputs reach: Lunigiana's
   )
   for (const name of ["Monzone Alto", "Monte Sagro", "Cima Belfiore", "Monte Grugola"])
     assert.ok(names.has(name), name)
-  for (const name of ["Foce del Magra", "Punta Bianca"]) assert.ok(!names.has(name), name)
+  for (const name of [
+    "Foce del Magra",
+    "Punta Bianca",
+    "Antica Città Romana di Luni",
+    "Monte Bandita",
+  ])
+    assert.ok(names.has(name), name)
+})
+
+test("Zum Zeri's ski area is a landmark over its pistes, and the peak's and the pass's discs it reaches into are cut small", () => {
+  // The user's choice of 2026-12-11: the HUD names the pistes Zum Zeri. Fabei's summit stands in its
+  // polygon and the Passo dei Due Santi 27 m beyond its edge, so their discs, 210 and 370 m before,
+  // hold only their own summit and saddle (map.map-test.ts checks no piste or lift point names them).
+  const discs = fitDistricts({ nodes: new Map(), ways: new Map(), relations: new Map() }, [])
+  const disc = (name: string) => discs.find((d) => d.name === name)!
+  const ski = disc("Zum Zeri")
+  for (const name of ["Fabei", "Passo dei Due Santi"]) {
+    const d = disc(name)
+    assert.ok(d.r <= 60, `${name} is cut to ${d.r} m`)
+    assert.ok(
+      Math.hypot(d.x - ski.x, d.y - ski.y) < ski.r,
+      `${name}'s centre is in the ski area's disc`,
+    )
+  }
 })

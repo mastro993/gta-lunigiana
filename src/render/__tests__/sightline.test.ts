@@ -5,7 +5,7 @@ import { Vector3 } from "three"
 
 import { pointInRing } from "../../sim/collide.ts"
 import { coarseHeightAt } from "../../sim/map/coarse.ts"
-import { MAP, treesIn } from "../../sim/map/index.ts"
+import { crownOf, heightOf, MAP, treesIn } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResidentAt } from "../../sim/map/tiles.ts"
 import { buildingsIn } from "../../sim/map/vectors.ts"
@@ -15,7 +15,8 @@ import { viewAxes } from "../pipeline.ts"
 import { CUT_UNIFORMS } from "../see-through.ts"
 import { SeeThrough, sight } from "../sightline.ts"
 import { residentAround, vectorsAround } from "../testing.ts"
-import { inCrown, kindAt } from "../trees.ts"
+import { siteAt } from "../tree-species.ts"
+import { inCrown } from "../trees.ts"
 
 const HOME = viewAxes(0).back
 const spawn = MAP.spawns.player
@@ -72,17 +73,26 @@ test("the player at the spawn, in the street, is not hidden", () => {
 })
 
 test("a person under a chestnut's crown is hidden by it", () => {
-  // The first broadleaf near the spawn (its crown from 1.7 m up a 2 m trunk; a pine's starts at 4.7 m): from its trunk,
-  // 1.5 m up (a head under the crown), the line climbs through the crown.
+  // The first living broadleaf near the spawn with a broad, low crown (12 m tall at most, 3.5 m across or more): from
+  // its trunk, 1.5 m up (a head under the crown), the home camera's line, 30° up, climbs through the crown.
   let tree: readonly [number, number, number, number] | undefined
-  treesIn(spawn.x - 300, spawn.y - 300, spawn.x + 300, spawn.y + 300, (x, y, scale, id) => {
-    if (tree === undefined && kindAt(x, y, 3 * id) === "broadleaf") tree = [x, y, scale, id]
+  treesIn(spawn.x - 300, spawn.y - 300, spawn.x + 300, spawn.y + 300, (x, y, size, id) => {
+    const { kind, snag } = siteAt(x, y, 3 * id)
+    if (tree !== undefined || kind !== "broadleaf" || snag) return
+    if (heightOf(size) <= 12 && crownOf(size) >= 3.5) tree = [x, y, size, id]
   })
   assert.ok(tree !== undefined)
-  const [x, y, scale] = tree
-  assert.ok(inCrown(...tree, x, y, terrainY(x, y) + 3.5 * scale))
+  const [x, y, size] = tree
+  // Over its trunk, somewhere in its top half (it may lean 4°).
+  assert.ok(
+    Array.from({ length: 20 }, (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size)).some(
+      (h) => inCrown(...tree!, x, y, h),
+    ),
+  )
   assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
   assert.ok(hidden(at(x, y, 1.5)))
+  // Out of leaf the crown's twigs hide nothing: the sight line takes the season the world wears.
+  assert.equal(sight(at(x, y, 1.5), HOME, () => "bare").hidden, false)
 })
 
 test("a point under the ground is hidden by the terrain", () => {

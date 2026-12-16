@@ -1,7 +1,7 @@
 // The checks tunnels.test.ts (the SR445's tunnel by Groppoli, the 196 m track east of Equi Terme,
 // the 87 m path under the line at Equi Terme, Pieve San Lorenzo's underpass and Via Casola's
-// building passage) and the tunnels map tests (every road tunnel of Lunigiana, Cesena, the L and
-// the coast) share: a road in a tunnel drawn at its floor, its bore's dark walls under the hill
+// building passage) and the tunnels map tests (every road tunnel of Lunigiana, Cesena and the L,
+// and tunnels-coast.map-test.ts's coast) share: a road in a tunnel drawn at its floor, its bore's dark walls under the hill
 // along both its sides, a portal or a head wall clear of every other road at every mouth the hill
 // stands over, or a reason for none (where they stand: src/render/mouths/__tests__/mouth-checks.ts;
 // as drawn: portal-checks.ts), a passage's road on under its house.
@@ -10,7 +10,7 @@ import assert from "node:assert/strict"
 import { segDist2 } from "../../sim/collide.ts"
 import { ROAD_LIFT } from "../../sim/map/ground.ts"
 import { MAP, type Road, roadClassOf } from "../../sim/map/index.ts"
-import { tileVectors } from "../../sim/map/tiles.ts"
+import { tileLamps, tileVectors } from "../../sim/map/tiles.ts"
 import { boreOf, isBored } from "../bores.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { CHUNKS, chunkOf } from "../chunks.ts"
@@ -374,12 +374,18 @@ const chunksOver = (minX: number, minY: number, maxX: number, maxY: number): Arr
  * their painted lines over them (`checkLaid`: the ground behind a mouth is held at the bore's floor,
  * as much as 7 m under the roads over a shallow bore); and the chunks over each road in a tunnel, 60
  * m round, built from the pieces of the map's tiles, keep exactly their cut of a whole-map build.
- * Returns the counts.
+ * Returns the counts. Only the tunnels of `whole` that lie wholly where `keep` says (a window's
+ * edge cuts the chunks the whole build is compared with) are checked.
  */
-export const checkTunnels = (whole: Vectors): TunnelCounts => {
+export const checkTunnels = (
+  whole: Vectors,
+  keep: (x: number, y: number) => boolean = () => true,
+): TunnelCounts => {
   const { roads } = whole,
     tunnels = roads.items.flatMap((road, k) =>
-      road.tunnel === true ? [[road, roads.ids[k]!] as const] : [],
+      road.tunnel === true && road.pts.every((v, q) => q % 2 === 1 || keep(v, road.pts[q + 1]!))
+        ? [[road, roads.ids[k]!] as const]
+        : [],
     )
   let metres = 0,
     walls = 0
@@ -392,8 +398,9 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
       metres += Math.hypot(road.pts[k]! - road.pts[k - 2]!, road.pts[k + 1]! - road.pts[k - 1]!)
   }
   // Every mouth the build baked is one, and every one is baked, in the roads' order.
-  const found = mouthsOf(roads),
-    baked = MAP.derived.mouths
+  const held = new Set(tunnels.map(([, id]) => id)),
+    found = mouthsOf(roads).filter(({ road }) => held.has(road)),
+    baked = MAP.derived.mouths.filter(({ road }) => held.has(road))
   assert.deepEqual(
     baked.map(({ road }) => road),
     found.map(({ road }) => road),
@@ -451,21 +458,26 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
   const plan = chunkTiles(),
     pieces = new Pieces(plan),
     build = wholeBuild(whole)
-  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key))
+  for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key), tileLamps(key))
+  // Each chunk once, by the tile that plans it: a call draws the whole build's pieces near its
+  // chunks whole (a long river's, for every tunnel along it), so the tunnels' chunks go a tile's
+  // at a time rather than a tunnel's.
+  const wanted = new Set<number>()
   for (const [road] of tunnels) {
     const xs = road.pts.filter((_, k) => k % 2 === 0),
       ys = road.pts.filter((_, k) => k % 2 === 1)
-    assertChunkCut(
-      build,
-      pieces,
-      chunksOver(
-        Math.min(...xs) - 60,
-        Math.min(...ys) - 60,
-        Math.max(...xs) + 60,
-        Math.max(...ys) + 60,
-      ),
-    )
+    for (const key of chunksOver(
+      Math.min(...xs) - 60,
+      Math.min(...ys) - 60,
+      Math.max(...xs) + 60,
+      Math.max(...ys) + 60,
+    ))
+      wanted.add(key)
   }
+  const byTile = plan.owned.map((chunks) => chunks.filter((key) => wanted.has(key)))
+  const unowned = [...wanted].filter((key) => !byTile.some((chunks) => chunks.includes(key)))
+  for (const chunks of [...byTile, unowned])
+    if (chunks.length > 0) assertChunkCut(build, pieces, chunks)
   return {
     tunnels: tunnels.length,
     passages: tunnels.filter(([road]) => road.passage === true).length,

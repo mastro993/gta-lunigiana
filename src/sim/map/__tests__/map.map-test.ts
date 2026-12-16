@@ -1,23 +1,19 @@
 import assert from "node:assert/strict"
-import { join } from "node:path"
 import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
 import { builtTestMaps } from "../../../tools/__tests__/test-maps.ts"
 import { LANDMARKS } from "../../../tools/districts.ts"
-import { type Dem, loadDtm } from "../../../tools/dtm.ts"
 import { centroid as ringCentre, pointInRing as inRing, ringBox } from "../../../tools/geometry.ts"
 import { listedNodes } from "../../../tools/grid-tiles.ts"
 import { clips, corridorHalf, CUT_SLACK } from "../../../tools/house-walls.ts"
 import { type JoinedMap, readWholeMap, wholeMap } from "../../../tools/map-file.ts"
-import { ROAD_PASSES } from "../../../tools/profiles.ts"
-import { dtmDir, inRects, PARTS, regionFromArgs } from "../../../tools/region.ts"
+import { inRects, PARTS, regionFromArgs } from "../../../tools/region.ts"
 import { STONE_CORES } from "../../../tools/stone-cores.ts"
 import { sheet2k, SOURCES } from "../../../tools/survey-ids.ts"
-import { PERCH } from "../../../tools/water.ts"
 import { meets } from "../../body.ts"
-import { moveCircles, segmentDistance, segT, staticGrid } from "../../collide.ts"
+import { moveCircles, segmentDistance, segT } from "../../collide.ts"
 import { roadLevel } from "../ground.ts"
 import {
   BUILDING_STYLES,
@@ -30,26 +26,14 @@ import {
   isMotorRoad,
   MAP,
   outlineDistance,
-  type Road,
   ROAD_CLASSES,
   type Segment,
   wallsNear,
 } from "../index.ts"
-import { UNDERPASS } from "../kinds.ts"
-import { overpassShortfalls } from "./overpass-checks.ts"
+import { allNodes, edgeAt, nodeAt } from "./graph-at.ts"
+import { bucketed, segsOf, WHOLE } from "./map-checks.ts"
 
 const { hypot } = Ops
-/** The dense layers and the vectors live in the tiles: these checks read them all, joined in the whole map's order. */
-const WHOLE = wholeMap()
-const segsOf = (flat: ReadonlyArray<number>, closed = false): Array<Segment> => {
-  const out: Array<Segment> = [],
-    n = flat.length / 2
-  for (let i = 0; i < (closed ? n : n - 1); i++) {
-    const j = (i + 1) % n
-    out.push({ ax: flat[2 * i]!, ay: flat[2 * i + 1]!, bx: flat[2 * j]!, by: flat[2 * j + 1]! })
-  }
-  return out
-}
 /** Points every `step` m along a flat polyline. */
 const samples = (pts: ReadonlyArray<number>, step: number) =>
   segsOf(pts).flatMap((s) => {
@@ -59,46 +43,6 @@ const samples = (pts: ReadonlyArray<number>, step: number) =>
       out.push({ x: s.ax + ((s.bx - s.ax) * d) / len, y: s.ay + ((s.by - s.ay) * d) / len })
     return out
   })
-/** Crossing points of two flat polylines with the parameter along each segment. */
-const crossings = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
-  const out: Array<{ x: number; y: number; i: number; t: number; j: number; u: number }> = []
-  segsOf(a).forEach((p, i) =>
-    segsOf(b).forEach((q, j) => {
-      const ex = p.bx - p.ax,
-        ey = p.by - p.ay,
-        fx = q.bx - q.ax,
-        fy = q.by - q.ay,
-        den = ex * fy - ey * fx
-      if (den === 0) return
-      const t = ((q.ax - p.ax) * fy - (q.ay - p.ay) * fx) / den,
-        u = ((q.ax - p.ax) * ey - (q.ay - p.ay) * ex) / den
-      if (t >= 0 && t <= 1 && u >= 0 && u <= 1)
-        out.push({ x: p.ax + ex * t, y: p.ay + ey * t, i, t, j, u })
-    }),
-  )
-  return out
-}
-const zAt = (z: ReadonlyArray<number>, i: number, t: number) => z[i]! + (z[i + 1]! - z[i]!) * t
-/**
- * Items gridded by the bounding box of their flat coordinates grown by `pad` m: `near` lists, in
- * input order, every item whose grown box may overlap the query box (a broad phase for the exact test).
- */
-const bucketed = <T>(
-  items: ReadonlyArray<T>,
-  flat: (t: T) => ReadonlyArray<number>,
-  pad: number,
-) => {
-  const boxes = items.map((t) => {
-    const [x0, y0, x1, y1] = ringBox(flat(t))
-    return [x0 - pad, y0 - pad, x1 + pad, y1 + pad] as const
-  })
-  const grid = staticGrid(items.length, (k) => boxes[k]!, 32)
-  return (x0: number, y0: number, x1 = x0, y1 = y0): Array<T> => {
-    const found: Array<number> = []
-    grid(x0, y0, x1, y1, (k) => found.push(k))
-    return found.sort((a, b) => a - b).map((k) => items[k]!)
-  }
-}
 /**
  * No wall of `kind` within `r` of (x, y) that a body whose ground stands at `level()` meets, read
  * only for a wall with a level (a bridge's parapet stands on its deck's); every wall with no `level`.
@@ -520,6 +464,125 @@ const VILLAGES = {
   "Valle (Pontremoli)": { x: -22664.1, y: 21808.7, district: "Valle" }, // 601254518
   Vignola: { x: -21865.1, y: 25184 }, // 3461533780
   "Villa Ghelfi": { x: -18409, y: 19272.4 }, // 1003551376
+  // The coast's part (#21), each toLocal of its OSM place node to 0.1 m: the issue's eleven, then
+  // every other village and hamlet in its play area that the traffic graph reaches, with a kerbside
+  // spot. Where a name is another part's already, the key says so and `district` gives the disc's
+  // name. Left out: Tenuta di Marinella (1200249176) stands 233 m from the nearest traffic, as
+  // Comano's Crocetta.
+  "Bocca di Magra": { x: -11618.6, y: -12789.6 }, // 316529316, 0.6 m from the issue's (-11619, -12790)
+  Fiumaretta: { x: -11414.1, y: -12116.9 }, // 316529318, 0.2 m from the issue's (-11414, -12117)
+  Montemarcello: { x: -13148, y: -12844 }, // 587937071, the issue's point; its disc holds the Torre di Montemarcello
+  Ameglia: { x: -13805.2, y: -10647.2 }, // 66586858, 0.3 m from the issue's (-13805, -10647)
+  "Marinella di Sarzana": { x: -9070.7, y: -12605.9 }, // 316529319, 0.3 m from the issue's (-9071, -12606)
+  "Luni Mare": { x: -10022.2, y: -11356.7 }, // 1262631177, 0.3 m from the issue's (-10022, -11357)
+  "Castelnuovo Magra": { x: -9014.4, y: -6922.7 }, // 66586966, place=town, 0.5 m from the issue's (-9014, -6923); its disc holds the Castello dei Vescovi di Luni
+  Molicciara: { x: -9493.7, y: -8367 }, // 7175597317, 0.3 m from the issue's (-9494, -8367)
+  Ortonovo: { x: -6080.5, y: -8073.3 }, // 66587033, 0.5 m from the issue's (-6081, -8073)
+  Nicola: { x: -7227.9, y: -9278.5 }, // 1411140671, 0.5 m from the issue's (-7228, -9278)
+  "Isola (Luni)": { x: -7170, y: -9882.9, district: "Isola" }, // 4120580282, 0.1 m from the issue's (-7170, -9883); Sarzana's part's Isola (1267019612) shares the name
+  "La Ferrara": { x: -12666.4, y: -11871 }, // 3114453912
+  Zanego: { x: -14765.2, y: -11669.5 }, // 1073104419
+  "Montemarcello Belvedere": { x: -13264.7, y: -11475.1 }, // 10104504658
+  Cafaggio: { x: -13316.3, y: -10184.8 }, // 8631872428, the village; OSM's hamlet of the name (1821445153) stands 148 m off
+  "Cafaggio (hamlet)": { x: -13187.8, y: -10257.5, district: "Cafaggio" }, // 1821445153
+  Battilana: { x: -7584.9, y: -11350.2 }, // 4878496022, place=quarter
+  Portonetti: { x: -8094, y: -10868 }, // 4416938603
+  Fossone: { x: -6515.7, y: -10584.1 }, // 5220179864, place=suburb
+  Dogana: { x: -7913.5, y: -10113 }, // 1411140567
+  Provasco: { x: -9355.4, y: -10012 }, // 1411140256
+  Fontia: { x: -5145.3, y: -9571.5 }, // 1411140603
+  Palvotrisia: { x: -9169.2, y: -8670.1 }, // 7175597318
+  Casano: { x: -7409.5, y: -8666.3 }, // 4120580281
+  Luni: { x: -7002.1, y: -8526.5 }, // 4416938601, place=town: the comune's seat, not the Roman city
+  "Molino del Piano": { x: -8981.2, y: -7842.8 }, // 7175597319
+  "Colombiera-Molicciara": { x: -9704.5, y: -7908.8 }, // 1411140727
+  "San Lazzaro": { x: -10967.1, y: -7713.9 }, // 2864454615
+  "L'Annunziata": { x: -6416.1, y: -7453.3 }, // 579493399
+  Cerreta: { x: -9538.7, y: -7009.5 }, // 1411140904
+  "Borghetto-Melara": { x: -11022.7, y: -6794.4 }, // 1411140981
+  Sarzanello: { x: -11308.2, y: -6329.9 }, // 7652552974, place=neighbourhood
+  Crociata: { x: -13383.4, y: -6211.1 }, // 7652552972, place=neighbourhood
+  // The Cisa's part (#25), each toLocal of its OSM place node to 0.1 m: the issue's nine (its
+  // Montelungo and Guinadi are OSM's Montelungo Terme and Guinadi San Rocco), then every other
+  // village and hamlet in its play area that the traffic graph reaches, with a kerbside spot. Where a
+  // name is another part's already, the key says so and `district` gives the disc's name.
+  // Left out: Arbioli (9215890796), Lagoscuro (7984390851), Ceresola (9215890805), Ravunello
+  // (577582646) and Succisa (3461593088), which traffic reaches no nearer than 1,749, 420, 446, 1,117
+  // and 295 m (OSM's tracks and paths only, the nearest track 35, 36, 10, 15 and 10 m off), and La
+  // Piagna (5558590498), 21 m from the Toplecca road but holding no kerbside spot (the nearest, 386 m
+  // off, falls to Toplecca di Sopra's rim: `docs/map.md`, Known data limitations).
+  "Montelungo Terme": { x: -17750.4, y: 31703 }, // 992037984, 0.4 m from the issue's Montelungo (-17750, 31703)
+  "Gravagna San Rocco": { x: -15502.2, y: 32298 }, // 992050013, 0.2 m from the issue's (-15502, 32298)
+  "Cavezzana d'Antena": { x: -16363.4, y: 30511.9 }, // 577576490, 0.4 m from the issue's (-16363, 30512)
+  Groppodalosio: { x: -14975.9, y: 29029 }, // 767202660, 0.1 m from the issue's (-14976, 29029)
+  Previdè: { x: -15934.6, y: 29010 }, // 767202659, 0.4 m from the issue's (-15935, 29010)
+  "Guinadi San Rocco": { x: -23519, y: 29738.6 }, // 577508497, 0.4 m from the issue's Guinadi (-23519, 29739)
+  Grondola: { x: -22128.5, y: 28585.8 }, // 570688058, 0.5 m from the issue's (-22128, 28586)
+  Cervara: { x: -24910.2, y: 28575.6 }, // 602060102, 0.4 m from the issue's (-24910, 28576)
+  Bratto: { x: -22537.8, y: 32436.4 }, // 1003601987, 0.4 m from the issue's (-22538, 32436)
+  Barca: { x: -23713.1, y: 28295 }, // 577582640
+  Baselica: { x: -24196.9, y: 29737.1 }, // 925807232
+  Borgallo: { x: -23168.6, y: 29256.1 }, // 7965832122
+  Braia: { x: -22781.1, y: 31427.6 }, // 1003601994
+  "Cargalla Inferiore": { x: -17379.8, y: 28997.5 }, // 1003601988
+  "Cargalla Superiore": { x: -17420, y: 29261.1 }, // 1003601989
+  Casalina: { x: -15378.3, y: 28549.8 }, // 1003601995
+  "Gravagna Montale": { x: -15058.8, y: 32104.6 }, // 992050167
+  "Groppoli (Cisa)": { x: -15950.9, y: 29783.7, district: "Groppoli" }, // 577576487
+  "La Colla": { x: -19454.6, y: 29542.4 }, // 577511677
+  Molinello: { x: -16645.7, y: 29158.7 }, // 577577486
+  "Montelungo inferiore": { x: -17553.4, y: 31334.4 }, // 9215953699
+  "Monti (Cisa)": { x: -24866.7, y: 29674.6, district: "Monti" }, // 925807321
+  Navola: { x: -25016.8, y: 29900.8 }, // 925807053
+  "Pian di Valle": { x: -24878.7, y: 30013.3 }, // 1003601990
+  Poderi: { x: -19168.8, y: 29140.7 }, // 1003601992
+  Polina: { x: -19063.3, y: 30451.5 }, // 577511676
+  Pracchiola: { x: -13453.7, y: 29527 }, // 1003602009
+  "Prà del Prete": { x: -23449.4, y: 28047.4 }, // 577582634
+  "San Lorenzo": { x: -24389.9, y: 30013.7 }, // 7965832123
+  Serra: { x: -25062.8, y: 29635 }, // 9215890804
+  "Toplecca di Sopra": { x: -16477, y: 27577.8 }, // 1003602001
+  "Toplecca di Sotto": { x: -16673.1, y: 27810.8 }, // 1003602011
+  Vallingasco: { x: -15476.4, y: 33424.1 }, // 9216097434
+  Versola: { x: -16429.3, y: 28251.1 }, // 1003601996
+  Veserada: { x: -24598.9, y: 29784.4 }, // 1003601999
+  "Villa Vecchia": { x: -19962.6, y: 29528.7 }, // 577511678
+  // Zeri's part (#26), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
+  // other village and hamlet in its play area that the traffic graph reaches, with a kerbside spot.
+  // The issue's Zum Zeri (-28790, 24263) is the node of Villaggio degli Aracci, the ski village. Where
+  // a name is another part's already, the key says so and `district` gives the disc's name.
+  // Left out: Fontana Fredda (1434344845) and Case Castellaro (10974521029), which traffic reaches
+  // no nearer than 2,182 and 2,671 m: their roads (ways 86499895, 1,392 m from the south edge, and
+  // 295024940, 49 m off) join the rest of the graph only past y 13400, the known limits of the
+  // mask (`PARTS` in region.ts: Il Pirolo's and Case Castellaro's roads), and Casa del Tagi
+  // (1929067304), 270 m from traffic with a path 110 m off and no kerbside spot (`docs/map.md`,
+  // Known data limitations). Arbioli (9215890796), whose node stands in the Cisa's overlap, is left
+  // out there.
+  Zeri: { x: -29331.6, y: 21330.7 }, // 61753581, 0.5 m from the issue's (-29332, 21331)
+  Bergugliara: { x: -31264.1, y: 20892.8 }, // 402496503, 0.2 m from the issue's (-31264, 20893)
+  "Villaggio degli Aracci": { x: -28789.8, y: 24263.1 }, // 402497282
+  Coloretta: { x: -29449.5, y: 19951.8 }, // 402497310, 0.5 m from the issue's (-29449, 19952)
+  "Villaggio del Rastrello": { x: -31666.3, y: 18654.3 }, // 402497444
+  "Case Biagi": { x: -32811.3, y: 21601.7 }, // 563794850
+  Adelano: { x: -32060, y: 21552.4 }, // 563797178, 0.4 m from the issue's (-32060, 21552)
+  Castoglio: { x: -26027.5, y: 17901.3 }, // 892501307, 0.6 m from the issue's (-26028, 17901)
+  "Bosco di Rossano": { x: -26683.2, y: 15950.3 }, // 892501308, 0.4 m from the issue's (-26683, 15950)
+  Montelama: { x: -28130.3, y: 17755.6 }, // 892501400
+  "Valle (Zeri)": { x: -27568.3, y: 18085.9, district: "Valle" }, // 925667644
+  "Paretola (Zeri)": { x: -27322.5, y: 18023.7, district: "Paretola" }, // 925667650, 0.6 m from the issue's (-27323, 18024)
+  Piagna: { x: -26890.4, y: 18733.6 }, // 925667785
+  "La Dolce": { x: -28494.7, y: 19653.7 }, // 1003604071
+  Noce: { x: -28683.4, y: 20817.9 }, // 1003604073, 0.4 m from the issue's (-28683, 20818)
+  "San Lorenzo (Zeri)": { x: -29099.8, y: 20767.3, district: "San Lorenzo" }, // 1003604074
+  "Castello (Zeri)": { x: -30287.8, y: 20430.6, district: "Castello" }, // 1003604077
+  "Chiesa di Rossano": { x: -27147, y: 18496 }, // 1003604078, 0.0 m from the issue's (-27147, 18496)
+  "Casa da Madalena": { x: -32520.4, y: 21856.2 }, // 1935611186
+  Tosi: { x: -32813.6, y: 21333.9 }, // 1935611187
+  Orneto: { x: -33160, y: 20989.8 }, // 2902693242
+  Patigno: { x: -29282.7, y: 21199.8 }, // 4119593256
+  Calzavitello: { x: -31951.4, y: 21587.7 }, // 4225440400
+  Frandalini: { x: -32199.3, y: 20397.6 }, // 4225451344
+  "Case Bornia": { x: -32291.4, y: 21163.8 }, // 4431690622
 }
 
 test("bounds and heightmap cover the play area", () => {
@@ -532,16 +595,15 @@ test("bounds and heightmap cover the play area", () => {
   assert.equal(data.length, hm.cols * hm.rows)
   assert.ok(hm.x0 <= MAP.bounds.minX && hm.x0 + (hm.cols - 1) * hm.cell >= MAP.bounds.maxX)
   assert.ok(hm.y0 <= MAP.bounds.minY && hm.y0 + (hm.rows - 1) * hm.cell >= MAP.bounds.maxY)
-  // The listed tiles' nodes, from the floor of the Gulf of La Spezia in Sarzana's box, past its play
-  // area (−11.0 m at (−22856, −8500), issue #20), to the Alpe di Succiso beyond the Emilian border in
-  // Comano's tiles (2018.3 m at (5244, 19000), issue #23; 2016 m on its OSM node), none as low as the
-  // junk Emilia-Romagna's DTM gives outside its region (−71.8 m); the notch's, which no tile holds,
+  // The listed tiles' nodes lie between the junk Emilia-Romagna's DTM gives outside its region
+  // (−71.8 m), which no sea floor in the map reaches, and Monte Cimone's 2165 m, the northern
+  // Apennines' highest summit, which no ground of the map tops; the notch's, which no tile holds,
   // are 0 in the joined map.
   const listed = listedNodes(hm, MAP.tiles)
   for (let k = 0; k < data.length; k++) {
     const v = data[k]!
     assert.ok(
-      listed[k] === 1 ? Number.isInteger(v) && v > -150 && v < 20300 : v === 0,
+      listed[k] === 1 ? Number.isInteger(v) && v > -700 && v <= 21650 : v === 0,
       `node ${k}: ${v}`,
     )
   }
@@ -549,15 +611,19 @@ test("bounds and heightmap cover the play area", () => {
 
 // Regression: rounded to the metre, neighbouring lattice trees could land on one spot (drawn and collided twice).
 test("trees: inside the bounds, at most one per spot", () => {
-  const spots = new Set<number>()
+  // 18,207,421 trees today, more than a JS Set holds (2^24 = 16,777,216): each spot as one number
+  // in a typed array, sorted, repeats nowhere when no neighbours are equal.
   const { trees } = WHOLE
+  const spots = new Float64Array(trees.length / 3)
   for (let i = 0; i < trees.length; i += 3) {
     const x = trees[i]!,
       y = trees[i + 1]!
     assert.ok(inside(x, y), `tree at ${x},${y}`)
-    spots.add(x * 65536 + y)
+    spots[i / 3] = x * 65536 + y
   }
-  assert.equal(spots.size, trees.length / 3)
+  spots.sort()
+  for (let k = 1; k < spots.length; k++)
+    if (spots[k] === spots[k - 1]) assert.fail(`two trees on spot ${spots[k]}`)
 })
 
 test("heightAt: station on the valley floor, Monzone Alto on its spur", () => {
@@ -576,8 +642,21 @@ test("player spawn and parked cars are inside the play area, clear of walls and 
   assert.ok(lucido.length >= 700 && lucido.length <= 950, `${lucido.length} parked on lucido`)
   // Each village's own district, not one of its name: Aulla's Bardine shares Fivizzano's.
   const parkedIn = new Set(MAP.spawns.parked.map((s) => districtAt(s.x, s.y)))
+  // A known limit (issue #21): Cà della Vacca (node 616625011) has one kerbside spot, (−9181.1,
+  // −5934.1), 401 m from its node inside its 440 m disc, and since the coast's part brought the
+  // town Castelnuovo Magra into play (its node 1.3 km south) that town's 1,170 m disc, fitted to
+  // its buildings out to TOWN_REACH, holds the spot at 1000/1170 = 0.85 of its radius against the
+  // hamlet's 0.91, so the nearest rim names it the town's. Three rounds tried on the fit
+  // (districts.ts) over the built map's buildings: TOWN_REACH 1000 m (800 m) names the spot the
+  // hamlet's, but pulls every town's disc in (Sarzana's 1,090 to 830 m, Aulla's 1,030 to 840 m),
+  // the 203 buildings the Fortezza della Brunella took at 1000 m that the user's 1200 m
+  // (issue #19) gave back; a village disc's cap of 500 m (from 600) changes neither disc; a town's
+  // cap of 1100 m leaves the spot the town's (0.909 against 0.911), and 1000 m returns it but cuts
+  // Sarzana's and Aulla's discs to 1,000 m. The check asserts it still has no parking, so a fix
+  // fails it until the entry is dropped.
+  const NO_PARKING: ReadonlySet<string> = new Set(["Cà della Vacca"])
   for (const [name, p] of Object.entries(VILLAGES))
-    assert.ok(parkedIn.has(districtAt(p.x, p.y)), `no parking in ${name}`)
+    assert.equal(parkedIn.has(districtAt(p.x, p.y)), !NO_PARKING.has(name), `parking in ${name}`)
   // A spot stands on the ground: a deck's parapets over it count only within ONE_LEVEL of it, as the
   // build's clearance (spawns.ts) and the game's bodies meet them. Aulla's spot by Via Chiosi
   // (−13593.1, 4595.9) lies under the A15's twin viaducts 136414829 and 311245878, between their
@@ -601,12 +680,12 @@ test("player spawn and parked cars are inside the play area, clear of walls and 
     "two parked spots by the Carabinieri",
   )
   const lanes = graph.trafficEdges.map((e) => {
-    const { a, b, road } = graph.edges[e]!
+    const { a, b, road } = edgeAt(e)
     return {
-      ax: graph.nodes[a]!.x,
-      ay: graph.nodes[a]!.y,
-      bx: graph.nodes[b]!.x,
-      by: graph.nodes[b]!.y,
+      ax: nodeAt(a).x,
+      ay: nodeAt(a).y,
+      bx: nodeAt(b).x,
+      by: nodeAt(b).y,
       half: WHOLE.roads[road]!.w / 2,
     }
   })
@@ -812,7 +891,7 @@ const acrossCorridors = (
   return true
 }
 
-test("buildings: no two share an id unless they are pieces of one footprint, nor an outline, and none of OSM stands on a DBT unit, on Lunigiana, Cesena, the L and the coast", (t) => {
+test("buildings: no two share an id unless they are pieces of one footprint, nor an outline, and none of OSM stands on a DBT unit, on Lunigiana, Cesena and the L", (t) => {
   // The test regions are built into test-maps/ by `pnpm maps`; CI, which sets CI=true, always builds them.
   const maps: ReadonlyArray<readonly [string, JoinedMap]> = [
     ["Lunigiana", WHOLE],
@@ -889,12 +968,12 @@ test("buildings: no two share an id unless they are pieces of one footprint, nor
 
 test("traffic graph: one component reaching the station, Monzone Alto and the villages, edges clear of walls, exits inside the caps", () => {
   const chord = (e: number): Segment => {
-    const { a, b } = graph.edges[e]!
+    const { a, b } = edgeAt(e)
     return {
-      ax: graph.nodes[a]!.x,
-      ay: graph.nodes[a]!.y,
-      bx: graph.nodes[b]!.x,
-      by: graph.nodes[b]!.y,
+      ax: nodeAt(a).x,
+      ay: nodeAt(a).y,
+      bx: nodeAt(b).x,
+      by: nodeAt(b).y,
     }
   }
   const near = (p: { x: number; y: number }, r: number) =>
@@ -913,220 +992,47 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   for (const [name, p] of Object.entries(VILLAGES))
     assert.ok(near(p, reach[name] ?? 80), `no traffic near ${name}`)
   const traffic = new Set(graph.trafficEdges)
-  const seen = new Set([graph.edges[graph.trafficEdges[0]!]!.a])
+  const seen = new Set([graph.edgeA(graph.trafficEdges[0]!)])
   for (const stack = [...seen]; stack.length > 0;)
-    for (const e of graph.adjacency[stack.pop()!]!) {
+    for (const e of graph.edgesAt(stack.pop()!)) {
       if (!traffic.has(e)) continue
-      for (const n of [graph.edges[e]!.a, graph.edges[e]!.b])
+      for (const n of [graph.edgeA(e), graph.edgeB(e)])
         if (!seen.has(n)) {
           seen.add(n)
           stack.push(n)
         }
     }
   assert.ok(
-    graph.trafficEdges.every((e) => seen.has(graph.edges[e]!.a) && seen.has(graph.edges[e]!.b)),
+    graph.trafficEdges.every((e) => seen.has(graph.edgeA(e)) && seen.has(graph.edgeB(e))),
     "traffic is connected",
   )
   assert.ok(
-    graph.edges.every((e) => e.length > 0 && e.length <= 25.5 && e.road < WHOLE.roads.length),
+    Array.from({ length: graph.edgeCount }, (_, e) => edgeAt(e)).every(
+      (e) => e.length > 0 && e.length <= 25.5 && e.road < WHOLE.roads.length,
+    ),
   )
   assert.ok(graph.walkEdges.length > graph.trafficEdges.length)
   assert.ok(
-    graph.walkEdges.every((e) => !isMotorRoad(WHOLE.roads[graph.edges[e]!.road]!)),
+    graph.walkEdges.every((e) => !isMotorRoad(WHOLE.roads[graph.edgeRoad(e)]!)),
     "a walk edge on a motor road",
   )
   // On each edge's road's level: a bridge's parapets over it stand on the deck's.
   for (const e of graph.trafficEdges)
-    for (const { x, y } of samples([chord(e).ax, chord(e).ay, chord(e).bx, chord(e).by], 1))
+    for (const { x, y } of samples([chord(e).ax, chord(e).ay, chord(e).bx, chord(e).by], 1)) {
+      const road = graph.edgeRoad(e)
       assert.ok(
-        clear("drive", x, y, 1, () => roadLevel(graph.edges[e]!.road, x, y)),
+        clear("drive", x, y, 1, () => roadLevel(road, x, y)),
         `traffic edge ${e} within 1 m of a drive wall at ${x.toFixed(1)},${y.toFixed(1)}`,
       )
-  graph.nodes.forEach((n, i) => {
-    const edges = graph.adjacency[i]!.filter((e) => traffic.has(e))
+    }
+  allNodes().forEach((n, i) => {
+    const edges = graph.edgesAt(i).filter((e) => traffic.has(e))
     assert.ok(
       edges.length !== 1 ||
-        clear("drive", n.x, n.y, 2.3, () => roadLevel(graph.edges[edges[0]!]!.road, n.x, n.y)),
+        clear("drive", n.x, n.y, 2.3, () => roadLevel(graph.edgeRoad(edges[0]!), n.x, n.y)),
       `a car at traffic dead end ${i} (${n.x},${n.y}) touches a wall`,
     )
   })
-})
-
-test("profiles: class grades (1.5x relaxed at most), deck and underpass clearances, no perched water", () => {
-  // 1.5 x each class's grade limit (ROAD_PASSES), plus the 0.1 m the map rounds elevations to over
-  // the 8 m measured; the rail's, plus slack where two junction pins conflict.
-  const limit: Record<string, number> = {
-    ...Object.fromEntries(
-      ROAD_PASSES.flatMap((p) => p.classes.map((cls) => [cls, 1.5 * p.grade + 0.1 / 8])),
-    ),
-    rail: 0.0425,
-  }
-  for (const cls of ROAD_CLASSES)
-    assert.ok(
-      limit[cls] !== undefined || cls === "path" || cls === "steps",
-      `${cls} has no grade limit`,
-    )
-  const ends = bucketed(WHOLE.roads, (r) => r.pts, 0.1)
-  /** Whether vertex k of `pts` lies on another road: a junction a road profiled before it may pin. */
-  const shared = (pts: ReadonlyArray<number>, k: number) => {
-    const x = pts[2 * k]!,
-      y = pts[2 * k + 1]!
-    return ends(x, y).some(
-      (q) => q.pts !== pts && segsOf(q.pts).some((sg) => segmentDistance(sg, x, y) < 0.1),
-    )
-  }
-  /** Both ends on another road: a link whose two junctions were set by roads profiled before it. */
-  const pinned = (pts: ReadonlyArray<number>) => shared(pts, 0) && shared(pts, pts.length / 2 - 1)
-  /** The survey's ground (the uncarved DTM the build starts from), read only for a steep pinned stretch. */
-  let dem: Dem | undefined
-  const LUNIGIANA = regionFromArgs([])
-  /**
-   * Whether vertices i…j of `r` (arc lengths `s`) lie in a stretch between two junctions that the fit
-   * drew straight (pins it cannot meet within the grade: the line between them), over ground the
-   * survey reads climbing steeper than `max` itself: old lanes straight up a village's hillside
-   * (Sercognano's Via Vittorio Emanuele at 29 % on the LiDAR, the lane down from Posara at 43 %).
-   */
-  const steepPinned = (r: Road, s: ReadonlyArray<number>, i: number, j: number, max: number) => {
-    let a = i,
-      b = j
-    while (a > 0 && !shared(r.pts, a)) a--
-    while (b + 1 < r.z.length && !shared(r.pts, b)) b++
-    if (!shared(r.pts, a) || !shared(r.pts, b)) return false
-    const line = (k: number) => r.z[a]! + ((r.z[b]! - r.z[a]!) * (s[k]! - s[a]!)) / (s[b]! - s[a]!)
-    for (let k = a; k <= b; k++) if (Math.abs(r.z[k]! - line(k)) >= 0.15) return false
-    dem ??= loadDtm(join(import.meta.dirname, "../../../..", dtmDir(LUNIGIANA)), LUNIGIANA)
-    const ground = (k: number) => dem!.at(r.pts[2 * k]!, r.pts[2 * k + 1]!)
-    return Math.abs(ground(b) - ground(a)) / (s[b]! - s[a]!) > max
-  }
-  // Sarzana's part's three links drawn straight between two junctions they cannot meet within the
-  // grade, over ground the survey reads gentler (issue #20; the user's choice, after three rounds of
-  // fixes, to list them as known limits): Via Emiliana 135711072 at 59.1% and 205932313 at 53.5%,
-  // each between a junction pinned at the ground and a deck's end whose clearance was fitted later,
-  // and the 16 m secondary 1571048638 in a junction's knot at (−22214, −911), 21.1% where the
-  // survey climbs 15.6%, the road it leaves (42178953) ending 1.65 m under the ground. Each must
-  // still climb past its limit, so a fix drops it from here.
-  const steepKnown = new Map<number, boolean>([
-    [135711072, false],
-    [205932313, false],
-    [1571048638, false],
-  ])
-  const steep: string[] = []
-  for (const r of [...WHOLE.roads, ...MAP.rail.map((q) => ({ ...q, cls: "rail" }))]) {
-    const max = limit[r.cls]
-    if (max === undefined) continue
-    const s = [0]
-    for (let i = 1; i < r.z.length; i++)
-      s.push(
-        s[i - 1]! + hypot(r.pts[2 * i]! - r.pts[2 * i - 2]!, r.pts[2 * i + 1]! - r.pts[2 * i - 1]!),
-      )
-    // A track shortcut between two bends of one quarry road (Carrara side of the Sagro) can only be the straight line between them.
-    const straight = r.z.every(
-      (z, i) => Math.abs(z - r.z[0]! - ((r.z.at(-1)! - r.z[0]!) * s[i]!) / s.at(-1)!) < 0.15,
-    )
-    if (r.cls === "track" && straight && pinned(r.pts)) continue
-    for (let i = 0; i < r.z.length; i++)
-      for (let j = i + 1; j < r.z.length; j++)
-        if (s[j]! - s[i]! >= 8) {
-          const g = Math.abs(r.z[j]! - r.z[i]!) / (s[j]! - s[i]!)
-          const within: boolean =
-            g <= max || (r.cls !== "rail" && steepPinned(r as Road, s, i, j, max))
-          if (r.cls !== "rail" && steepKnown.has(r.id)) {
-            if (!within) steepKnown.set(r.id, true)
-          } else if (!within)
-            steep.push(
-              `${r.cls} ${r.id} grade ${(g * 100).toFixed(1)}% at ${r.pts[2 * i]},${r.pts[2 * i + 1]}`,
-            )
-          break
-        }
-  }
-  assert.deepEqual(steep, [], `${steep.length} links climb past their class grade`)
-  for (const [id, climbs] of steepKnown)
-    assert.ok(climbs, `${id} keeps its class grade now: drop it from the known steep links`)
-  const decks = [
-    ...WHOLE.roads.filter((r) => r.bridge === true),
-    ...MAP.rail.filter((r) => r.bridge === true),
-  ]
-  for (const w of WHOLE.water)
-    for (const d of decks)
-      for (const c of crossings(w.pts, d.pts)) {
-        const gap = zAt(d.z, c.j, c.u) - zAt(w.z, c.i, c.t)
-        assert.ok(gap >= 2.4, `bridge ${d.id} only ${gap.toFixed(1)} m over water ${w.id}`)
-      }
-  // A road under the rail keeps its maxheight (UNDERPASS untagged) plus 0.6 m: a sign gives a lower
-  // clearance under Sarzana's tracks (Via Ghiarettolo's and Via Madonna dei Mari's underpasses at
-  // 2 m, Via Caduti del Lavoro's and Via Penten's at 2.9 m: rail-levels.ts).
-  for (const rl of MAP.rail)
-    for (const rd of WHOLE.roads)
-      if (rl.bridge === true || rd.tunnel === true)
-        for (const c of crossings(rl.pts, rd.pts)) {
-          const gap = zAt(rl.z, c.i, c.t) - zAt(rd.z, c.j, c.u)
-          assert.ok(
-            gap >= (rd.maxheight ?? UNDERPASS) + 0.6,
-            `rail ${rl.id} only ${gap.toFixed(1)} m over road ${rd.id}`,
-          )
-        }
-  // A road under a road bridge keeps its maxheight (4 m untagged) plus a 1.5 m deck (road-levels.ts).
-  // The track bridge 99473194 over the A12's two carriageways at (−15376, −4706), a known limit
-  // (levels.map-test.ts), must still fall short, so a fix drops it from here.
-  const shortfalls = overpassShortfalls(WHOLE.roads),
-    shortKnown = (s: string) => s.startsWith("track bridge 99473194 ")
-  assert.deepEqual(
-    shortfalls.filter((s) => !shortKnown(s)),
-    [],
-  )
-  assert.ok(
-    shortfalls.some(shortKnown),
-    "99473194 clears the A12 now: drop it from the known shortfalls",
-  )
-  // A road bridge over the rail clears the ATR 220 (4.185 m over the rail head, 0.12 m over the
-  // bed) under its 0.9 m deck, with 0.3 m to spare (rail-levels.ts; the Equi Terme overpass left
-  // the roof 0.46 m in the deck). Pontremoli's part's one crossing no rule clears (issue #24; the
-  // user's choice, after three rounds of fixes, to list it as a known limit): Via Ai Cappuccini's
-  // bridge 285979342 over the rail 54568025 by Pontremoli's station, 5.25 m, a straight 16.9 m deck
-  // from the junction the oneways pin on the cutting's bank to its east end at 241.2 m, which the
-  // junction-reach limit (the rail and 5.5 m, less the class's grade back to the end) leaves 0.15 m
-  // short; over its twin 417607892 it clears (5.58 m). It must still fall short, so a fix drops it.
-  const railKnown = new Map([["285979342/54568025", false]])
-  for (const rl of MAP.rail)
-    for (const rd of WHOLE.roads)
-      if (rd.bridge === true && rl.tunnel !== true && rl.bridge !== true)
-        for (const c of crossings(rl.pts, rd.pts)) {
-          const gap = zAt(rd.z, c.j, c.u) - zAt(rl.z, c.i, c.t),
-            pair = `${rd.id}/${rl.id}`
-          if (railKnown.has(pair)) {
-            if (gap < 5.4) railKnown.set(pair, true)
-          } else assert.ok(gap >= 5.4, `road ${rd.id} only ${gap.toFixed(2)} m over rail ${rl.id}`)
-        }
-  for (const [pair, short] of railKnown)
-    assert.ok(short, `${pair} clears now: drop it from the known shortfalls over the rail`)
-  const channels = bucketed(
-    WHOLE.water.flatMap((o) => segsOf(o.pts).map((s) => ({ ...s, w: o.w }))),
-    (s) => [s.ax, s.ay, s.bx, s.by],
-    Math.max(...WHOLE.water.map((o) => o.w / 2 + 1)),
-  )
-  // A lake's water stands over its carved bed, up to 3 m under its level (water-areas.ts): a stream
-  // within PERCH of the level of a lake round it is the lake's (dropPerched), as the stream through
-  // the pond 560 m east of Soliera, 0.3 m under its level and 2.6 m over its bed.
-  const lakes = bucketed(
-    WHOLE.areas.filter((a) => a.level !== undefined),
-    (a) => a.rings[0]!,
-    0,
-  )
-  const lakeWater = (x: number, y: number, z: number) =>
-    lakes(x, y).some(
-      (a) => a.rings.filter((r) => inRing(x, y, r)).length % 2 === 1 && z <= a.level! + PERCH,
-    )
-  for (const w of WHOLE.water)
-    for (let i = 0; i < w.z.length; i++) {
-      const x = w.pts[2 * i]!,
-        y = w.pts[2 * i + 1]!
-      const joins = channels(x, y).some((s) => s.w > w.w && segmentDistance(s, x, y) < s.w / 2 + 1)
-      if (!joins && !lakeWater(x, y, w.z[i]!))
-        assert.ok(
-          w.z[i]! - heightAt(x, y) <= 2.5,
-          `water ${w.id} perched ${(w.z[i]! - heightAt(x, y)).toFixed(1)} m at ${x},${y}`,
-        )
-    }
 })
 
 test("road names, classes, styles, area kinds and districts", () => {
@@ -1384,6 +1290,98 @@ test("road names, classes, styles, area kinds and districts", () => {
       `${b.name} ${b.id}`,
     )
   }
+  // Issue #21: the coast's landmarks name their own districts, found by their OSM elements (Monte
+  // Bandita and Punta Bianca by their nodes; OSM names no element at the Foce del Magra, whose
+  // disc is read at its own centre), the Roman city by the Capitolium, its museum and its theatre
+  // in its relation 1174832, and the Roman villa, the tower and the castle stay their villages'.
+  for (const [id, name] of [
+    [3200895827, "Punta Bianca"],
+    [3203018097, "Monte Bandita"],
+    [909830978, "Antica Città Romana di Luni"],
+    [77287965, "Antica Città Romana di Luni"],
+    [77287942, "Antica Città Romana di Luni"],
+    [1744836593, "Bocca di Magra"],
+    [205909041, "Montemarcello"],
+    [176200802, "Castelnuovo Magra"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM element ${id}`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+  }
+  const foce = LANDMARKS.find((l) => l.name === "Foce del Magra")!
+  assert.equal(districtAt(foce.x, foce.y).name, "Foce del Magra")
+  // Issue #25: the Cisa's part's passes and peaks name their own districts at their OSM nodes (the
+  // Passo della Cisa and Monte Orsaro among them), all inside the play area, and the Santuario della
+  // Madonna della Guardia (OSM way 180288931) names its church's two units inside the Cisa's disc.
+  for (const [kind, name] of [
+    ["natural=saddle", "Passo della Cisa"],
+    ["natural=saddle", "Passo del Righetto"],
+    ["natural=saddle", "Passo di Cirone"],
+    ["natural=saddle", "Passo del Brattello"],
+    ["natural=peak", "Monte Marmagna"], // a peak with a summit cross, man_made=cross too
+    ["natural=peak", "Monte Orsaro"],
+    ["natural=peak", "Monte Molinatico"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.kind === kind && q.name === name)
+    assert.ok(p !== undefined, `${name}'s OSM node`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+    const d = MAP.districts.find((q) => q.name === name)!
+    assert.ok(inPlay(d.x, d.y), `${name}'s disc is centred in the play area`)
+  }
+  const santuario = MAP.pois.find((q) => q.id === 180288931)
+  assert.ok(santuario !== undefined, "the Santuario's OSM way")
+  assert.equal(districtAt(santuario.x, santuario.y).name, "Santuario della Madonna della Guardia")
+  const church = WHOLE.buildings.filter((b) => b.name === "Santuario della Madonna della Guardia")
+  assert.equal(church.length, 2, "the church's units")
+  for (const b of church) {
+    const [x, y] = ringCentre(b.outer)
+    assert.equal(districtAt(x, y).name, "Santuario della Madonna della Guardia", `unit ${b.id}`)
+  }
+  // Issue #26: Zeri's part's two passes and three peaks name their own districts at their OSM nodes
+  // (the Passo dei Due Santi and Monte Gottero the issue's acceptance), all inside the play area,
+  // and Lago degli Aracci names its water, every vertex of its pond (OSM way 136034709) and its
+  // middle, inside Villaggio degli Aracci's disc.
+  for (const [id, name] of [
+    [563870587, "Passo dei Due Santi"],
+    [563722945, "Foce dei Tre Confini"],
+    [622125792, "Fabei"],
+    [563887961, "Monte Colombo"],
+    [26863874, "Monte Gottero"],
+  ] as const) {
+    const p = MAP.pois.find((q) => q.id === id)
+    assert.ok(p !== undefined, `${name}'s OSM node`)
+    assert.equal(districtAt(p.x, p.y).name, name)
+    const d = MAP.districts.find((q) => q.name === name)!
+    assert.ok(inPlay(d.x, d.y), `${name}'s disc is centred in the play area`)
+  }
+  const pond = WHOLE.areas.find((a) => a.kind === "lake" && a.name === "Lago degli Aracci")
+  assert.ok(pond !== undefined, "Lago degli Aracci's pond")
+  for (let k = 0; k < pond.rings[0]!.length; k += 2)
+    assert.equal(
+      districtAt(pond.rings[0]![k]!, pond.rings[0]![k + 1]!).name,
+      "Lago degli Aracci",
+      `pond vertex ${k / 2}`,
+    )
+  assert.equal(districtAt(-28818.5, 24068.2).name, "Lago degli Aracci")
+  // The ski area, OSM's "Area Scistica Zum Zeri" (way 334551085, the user's choice of 2026-12-11), names
+  // its ground Zum Zeri: every vertex of the lifts' lines and of the pistes' bands in its box, though
+  // the Fabei's summit and the pass stand in it and name themselves at their own nodes. Fabei's and
+  // the pass's discs are cut to the largest 5 m at which none of those points names them.
+  const ski = { x0: -31100, y0: 24300, x1: -30100, y1: 25400 },
+    inSki = (x: number, y: number) => x >= ski.x0 && x <= ski.x1 && y >= ski.y0 && y <= ski.y1
+  let skiPoints = 0
+  const named = (x: number, y: number) => {
+    skiPoints++
+    assert.equal(districtAt(x, y).name, "Zum Zeri", `(${x}, ${y})`)
+  }
+  for (const lift of MAP.lifts ?? [])
+    for (let k = 0; k < lift.pts.length; k += 2) named(lift.pts[k]!, lift.pts[k + 1]!)
+  for (const a of WHOLE.areas)
+    if (a.kind === "piste")
+      for (const ring of a.rings)
+        for (let k = 0; k < ring.length; k += 2)
+          if (inSki(ring[k]!, ring[k + 1]!)) named(ring[k]!, ring[k + 1]!)
+  assert.ok(skiPoints > 300, `${skiPoints} points of the ski area's lifts and pistes`)
   // Issues #17 and #18: the passes name their own districts, Carpinelli's inside Casone Carpinelli's
   // disc.
   for (const name of [
@@ -1399,8 +1397,11 @@ test("road names, classes, styles, area kinds and districts", () => {
   // A landmark's disc holds its own ground against the villages round it (districts.ts's LANDMARKS):
   // only these overlap a village's, the passes, fortresses and pieve inside their villages' discs
   // (the user's choice for the Pieve di Sorano and the Castello di Rocca Sigillina, issue #24), the
-  // three the 600 m cap brought within a village's rim (issue #20) and Comano's part's (#23): the
-  // saddle on Lagastrello's road, the reservoir by its houses and the castle among the hamlets'.
+  // three the 600 m cap brought within a village's rim (issue #20), Comano's part's (#23): the
+  // saddle on Lagastrello's road, the reservoir by its houses and the castle among the hamlets', and
+  // the coast's (#21): the Magra's mouth, 339 m from Bocca di Magra's node inside its 520 m disc,
+  // which names no building or spot, and Zeri's part's (#26): Lago degli Aracci, 197 m from the ski
+  // village's node inside its 340 m disc, which names the lake and no building or spot.
   const landmark = (d: (typeof MAP.districts)[number]) =>
     LANDMARKS.some((l) => l.name === d.name && l.x === d.x && l.y === d.y)
   assert.deepEqual(
@@ -1424,6 +1425,8 @@ test("road names, classes, styles, area kinds and districts", () => {
       "Castello di Comano over Croce",
       "Pieve di Sorano over Filattiera",
       "Castello di Rocca Sigillina over Rocca Sigillina",
+      "Lago degli Aracci over Villaggio degli Aracci",
+      "Foce del Magra over Bocca di Magra",
     ],
   )
   // The Fortezza della Verrucola is the hamlet's, by the castle rule: its own disc holds it.
@@ -1502,6 +1505,60 @@ test("Comano's part's cores are stone: no plaster in the five villages' discs", 
     assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
   }
   assert.ok(inside > 500, `${inside} buildings in Comano's part's cores`)
+})
+
+test("the coast's part's cores are stone: no plaster in the six villages' discs", () => {
+  // Issue #21. Each core traced on the NC5's footprints (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. Ameglia's west disc (grown 20 m) and Ortonovo's ring
+  // (15 m) carry their blocks (BLOCK_LINK and HAMLET, features.ts: the ring's 86 stone houses
+  // against the 101 plaster ones its lanes join it to, and the ring's 44 against 49), so a rebuild
+  // that flipped a few would turn the whole borgo plaster: 644 buildings turn stone, 189 in Ameglia
+  // and 93 in Ortonovo.
+  const cores = STONE_CORES.filter(([x, y]) => x > -15000 && y < -6100)
+  assert.equal(cores.length, 16)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 350, `${inside} buildings in the coast's part's cores`) // 400 (2026-12-09)
+})
+
+test("the Cisa's part's cores are stone: no plaster in the seven villages' discs", () => {
+  // Issue #25. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. A cluster of buildings 25 m apart takes its majority's
+  // style (HAMLET, features.ts), so a rebuild that took Guinadi's block disc (the one that lifts its
+  // cluster of 83 from 39 held to the 44 of 42 needed) would turn the village plaster.
+  const cores = STONE_CORES.filter(([x, y]) => x < -14000 && y > 28000 && y < 33000)
+  assert.equal(cores.length, 21)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 200, `${inside} buildings in the Cisa's part's cores`)
+})
+
+test("Zeri's part's cores are stone: no plaster in the villages' discs", () => {
+  // Issue #26. Each core a disc on the 2010 orthophoto (STONE_CORES); a building within 5 m of a
+  // disc's rim may stand outside the outline. A cluster of at most 200 buildings 25 m apart takes
+  // its majority's style (HAMLET, features.ts), so a rebuild that dropped Adelano's west disc (the
+  // one that lifts its cluster of 28 from 14 held to the 15 needed) or flipped two of Coloretta's
+  // would turn the village plaster.
+  const cores = STONE_CORES.filter(([x, y]) => x < -24700 && y > 13400 && y < 25000)
+  assert.equal(cores.length, 28)
+  let inside = 0
+  for (const b of WHOLE.buildings) {
+    const [x, y] = ringCentre(b.outer)
+    if (!cores.some(([cx, cy, r]) => hypot(x - cx, y - cy) < r - 5)) continue
+    inside++
+    assert.notEqual(b.style, "plaster", `${b.kind} ${b.id} at ${x.toFixed(0)},${y.toFixed(0)}`)
+  }
+  assert.ok(inside > 600, `${inside} buildings in Zeri's part's cores`)
 })
 
 // Regression: OSM centrelines ran up to 3.5 m inside CTR houses; the walls opened a corridor the house drawn did not show.

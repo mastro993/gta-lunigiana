@@ -22,9 +22,11 @@
 import { DBT_RESIDUAL, gaussBoagaToLatLon } from "./crs.ts"
 import {
   type BuildingSpec,
+  clippedTo,
   type CtrRecord,
   ctrRecords,
   buildingsOf,
+  inReachOf,
   polygonsOf,
   type RoadArea,
   type Survey,
@@ -32,6 +34,7 @@ import {
   streetName,
 } from "./ctr.ts"
 import { type P, signedArea, TERRAIN_BOX, toLocal } from "./geometry.ts"
+import type { Reach } from "./reach.ts"
 import type { ShpRecord } from "./shp.ts"
 import { comune, surveyId } from "./survey-ids.ts"
 
@@ -148,8 +151,14 @@ const layer = (dir: string, name: string): Array<CtrRecord> => {
   })
 }
 
-/** The DBT 1:2000 in `dir`, clipped to `box`: see the module header. */
-export const readDbt = (dir: string, box = TERRAIN_BOX): Survey => {
+/**
+ * The DBT 1:2000 in `dir`, clipped to `box`: see the module header. With a `reach`, a comune's
+ * records apply only inside its rectangles (`comuneReach`): a unit is kept whole where its outline's
+ * centroid lies in one, a road surface and a zone are clipped to them, and a comune the reach lacks
+ * applies nowhere. The archives are pinned cut to the boxes round every part that lists them, so
+ * past those a zone maps ground the DBT holds no unit of.
+ */
+export const readDbt = (dir: string, box = TERRAIN_BOX, reach?: Reach): Survey => {
   const buildings = [
     ...layer(dir, "un_vol").flatMap(({ sheet, rec }) => {
       const code = rec.attrs.un_vol_por === "01" ? kindOf(rec.attrs) : undefined
@@ -162,7 +171,7 @@ export const readDbt = (dir: string, box = TERRAIN_BOX): Survey => {
         av >= HEIGHT.min && av <= HEIGHT.max ? { ...s, h: av } : s,
         Number(rec.attrs.un_vol_qe),
         (k) => surveyId("dbt2k", comune(sheet), localId(0, serial, k)),
-      )
+      ).filter((b) => inReachOf(reach, sheet, b))
     }),
     ...layer(dir, "mn_ind").flatMap(({ sheet, rec }) => {
       const code = ARTEFACTS[rec.attrs.mn_ind_ty ?? ""]
@@ -173,7 +182,7 @@ export const readDbt = (dir: string, box = TERRAIN_BOX): Survey => {
         spec(code),
         Number(rec.attrs.mn_ind_qe),
         (k) => surveyId("dbt2k", comune(sheet), localId(ARTEFACTS_FROM, serial, k)),
-      )
+      ).filter((b) => inReachOf(reach, sheet, b))
     }),
   ]
   // A road's area holds its sidewalks wherever an archive maps a carriageway of it, its own copy read
@@ -183,27 +192,27 @@ export const readDbt = (dir: string, box = TERRAIN_BOX): Survey => {
       ctrRecords(dir, "ac_vei", "utf8").map(({ sheet, rec }) => `${sheet} ${rec.attrs.ar_str_id}`),
     )
   /** A record's road surfaces in the box, named from its `ar_str_uff` when that is a street name. */
-  const surfaces = (rec: ShpRecord, paved: boolean): Array<RoadArea> => {
+  const surfaces = (sheet: string, rec: ShpRecord, paved: boolean): Array<RoadArea> => {
     const name = streetName(rec.attrs.ar_str_uff ?? "")
-    return polygonsOf(rec, local, box).map((rings) => ({
+    return clippedTo(reach, sheet, rec, local, box).map((rings) => ({
       ...(name === undefined ? {} : { name }),
       paved,
       rings,
     }))
   }
   const roadAreas = [
-    ...carriageways.flatMap(({ rec }) =>
-      rec.attrs.ac_vei_sed === "06" ? [] : surfaces(rec, rec.attrs.ac_vei_fon !== "02"),
+    ...carriageways.flatMap(({ sheet, rec }) =>
+      rec.attrs.ac_vei_sed === "06" ? [] : surfaces(sheet, rec, rec.attrs.ac_vei_fon !== "02"),
     ),
     ...layer(dir, "ar_str").flatMap(({ sheet, rec }) =>
-      roadsWithOne.has(`${sheet} ${rec.attrs.ar_str_id}`) ? [] : surfaces(rec, true),
+      roadsWithOne.has(`${sheet} ${rec.attrs.ar_str_id}`) ? [] : surfaces(sheet, rec, true),
     ),
-    ...layer(dir, "ar_vms").flatMap(({ rec }) =>
-      polygonsOf(rec, local, box).map((rings) => ({ paved: false, rings })),
+    ...layer(dir, "ar_vms").flatMap(({ sheet, rec }) =>
+      clippedTo(reach, sheet, rec, local, box).map((rings) => ({ paved: false, rings })),
     ),
   ]
-  const mapped = layer(dir, "zona_r").flatMap(({ rec }) =>
-    polygonsOf(rec, local, box).map((rings) => rings[0]!),
+  const mapped = layer(dir, "zona_r").flatMap(({ sheet, rec }) =>
+    clippedTo(reach, sheet, rec, local, box).map((rings) => rings[0]!),
   )
   return { buildings, roadAreas, mapped }
 }

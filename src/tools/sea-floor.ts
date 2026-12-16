@@ -56,17 +56,17 @@ const shoreface = (d: number): number => {
 }
 
 /**
- * An isobath shorter than this, m, is left out. Of magra-coast's 1,636 open lines 1,497 are: every
+ * An isobath shorter than this, m, is left out. Of the coast's 1,902 open lines 1,715 are: every
  * line of 17–25 m (none 20 m long, stacked a depth a metre within a few metres where the survey's
  * rasters meet or end, as along N 4877234.7 and at Liguria's sea border by the Parmignola, E
- * 581513.3: a wall of water no sea floor holds) and the shallow lines' broken bits; and so are 315
- * of its 368 rings, under 16 m across, which the 4 m grid draws as a node's spike.
+ * 581513.3: a wall of water no sea floor holds) and the shallow lines' broken bits; and so are 411
+ * of its 510 rings, under 16 m across, which the 4 m grid draws as a node's spike.
  */
 const SHORT = 50
 /**
  * A contour counts within this of a point, m, its weight falling to nothing there; the survey's
- * floor fades into the profile from TRUST m from its nearest isobath to this. Every point of
- * magra-coast's sea but the Tuscan sea's far corner lies within 1.2 km of an isobath. `fetch-lig`
+ * floor fades into the profile from TRUST m from its nearest isobath to this. Of the coast's sea in its nine tiles (the tools' tests, coast-map.ts),
+ * 99 % lies within 1.45 km of an isobath (every 64 m node sampled: 2,769) and the rest, in its far south-east corner, within 1.73 km. `fetch-lig`
  * asks for the isobaths this far round a part, so a node by its edge reads the contours a bigger
  * region would.
  */

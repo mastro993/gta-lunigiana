@@ -9,7 +9,7 @@ import { readDbt } from "./dbt.ts"
 import { centroid, pointInRing, ringBox, TERRAIN_BOX } from "./geometry.ts"
 import { readNc5 } from "./nc5.ts"
 import { apartFrom } from "./overlap.ts"
-import type { Reach } from "./reach.ts"
+import type { SurveyReach } from "./reach.ts"
 
 /** A region with no survey: Cesena. */
 export const NO_SURVEY: Survey = { buildings: [], roadAreas: [], mapped: [] }
@@ -49,8 +49,9 @@ export const bySourcePriority = (surveys: ReadonlyArray<Survey>): Survey => {
  * Every survey under `rt` (data/raw/rt) and the parts' Liguria folders `lig` (data/raw/lig/<part>),
  * clipped to `box`, merged by `bySourcePriority` in the order of their precision and age: the CTR
  * 1:2000 of 2019, then the DBT 1:2000 (2010), then the CTR 1:2000 of 2009, then Liguria's NC5 1:5000
- * (2018), then the CTR 1:10 000 of 2010 (fetched only where a part's manifest lists it, and read
- * only inside `reach`, the ground the listing parts add). Regione Toscana's surveys stop at its
+ * (2018), then the CTR 1:10 000 of 2010. With a `reach`, the 1:10 000 sections and the DBT's comuni
+ * (fetched only where a part's manifest lists them) are read only inside it, the ground the
+ * listing parts add. Regione Toscana's surveys stop at its
  * border and the NC5 at Liguria's. OSM's buildings stand where none maps the ground (features.ts). `ctr2019` alone is the 2019 CTR, whose sheets also map the rail
  * (`ctr-rail.ts`).
  */
@@ -58,19 +59,19 @@ export const readSurveys = (
   rt: string,
   lig: ReadonlyArray<string>,
   box = TERRAIN_BOX,
-  reach?: Reach,
+  reach?: SurveyReach,
 ): { readonly survey: Survey; readonly ctr2019: Survey } => {
   const ctr2019 = readCtr(join(rt, "ctr"), box)
   return {
     survey: bySourcePriority([
       ctr2019,
-      readDbt(join(rt, "dbt2k"), box),
+      readDbt(join(rt, "dbt2k"), box, reach?.dbt2k),
       readOldCtr(join(rt, "ctr2009"), "ctr2009", box),
       readNc5(
         lig.map((dir) => join(dir, "nc5")),
         box,
       ),
-      readOldCtr(join(rt, "ctr10k"), "ctr10k", box, reach),
+      readOldCtr(join(rt, "ctr10k"), "ctr10k", box, reach?.ctr10k),
     ]),
     ctr2019,
   }

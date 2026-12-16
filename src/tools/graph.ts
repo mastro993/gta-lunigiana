@@ -52,19 +52,28 @@ const largest = (
   return ids.filter((e) => find(edges[3 * e]!) === root)
 }
 
-/** Drops edges hanging off a dead end (`end` is its dead-end node) while `drop` says so, repeatedly. */
+/**
+ * Drops edges hanging off a dead end (`end` is its dead-end node) while `drop` says so, repeatedly.
+ * Each pass counts the nodes' degrees in one array the passes share, not a `Map` for each: a spur
+ * many edges long takes as many passes, and Lunigiana's 307,390 nodes in a map each, garbage until
+ * V8 next collects, left the heap 70 MB fuller at the end of the graph's stage.
+ */
 const pruneSpurs = (
+  nodes: number,
   edges: ReadonlyArray<number>,
   ids: ReadonlyArray<number>,
   drop: (e: number, end: number) => boolean,
 ): Array<number> => {
   let kept = [...ids]
+  const deg = new Int32Array(nodes)
   for (;;) {
-    const deg = new Map<number, number>()
-    for (const e of kept)
-      for (const n of [edges[3 * e]!, edges[3 * e + 1]!]) deg.set(n, (deg.get(n) ?? 0) + 1)
+    deg.fill(0)
+    for (const e of kept) {
+      deg[edges[3 * e]!]!++
+      deg[edges[3 * e + 1]!]!++
+    }
     const next = kept.filter(
-      (e) => ![edges[3 * e]!, edges[3 * e + 1]!].some((n) => deg.get(n) === 1 && drop(e, n)),
+      (e) => ![edges[3 * e]!, edges[3 * e + 1]!].some((n) => deg[n] === 1 && drop(e, n)),
     )
     if (next.length === kept.length) return kept
     kept = next
@@ -81,6 +90,7 @@ export const buildGraph = (
   roads: ReadonlyArray<RoadF>,
   roomy: (x: number, y: number, road: number) => boolean,
   onRail: (x: number, y: number, road: number) => boolean = () => false,
+  clear: (x: number, y: number, road: number) => boolean = () => true,
 ): GraphOut => {
   const ids = new Map<string, number>()
   const xy: Array<number> = [],
@@ -122,12 +132,24 @@ export const buildGraph = (
   const nodes = xy.length / 2,
     all = Array.from({ length: edges.length / 3 }, (_, e) => e)
   const road = (e: number) => roads[edges[3 * e + 2]!]!
-  const drivable = all.filter((e) => isTraffic(road(e).cls) && !road(e).private)
+  const free = (e: number) => {
+    const ax = xy[2 * edges[3 * e]!]!,
+      ay = xy[2 * edges[3 * e]! + 1]!,
+      bx = xy[2 * edges[3 * e + 1]!]!,
+      by = xy[2 * edges[3 * e + 1]! + 1]!,
+      n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)))
+    for (let s = 0; s <= n; s++)
+      if (!clear(ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n, edges[3 * e + 2]!))
+        return false
+    return true
+  }
+  const drivable = all.filter((e) => isTraffic(road(e).cls) && !road(e).private && free(e))
   const railed = (e: number, n: number) => onRail(xy[2 * n]!, xy[2 * n + 1]!, edges[3 * e + 2]!)
   const traffic = largest(
     nodes,
     edges,
     pruneSpurs(
+      nodes,
       edges,
       drivable,
       (e, n) =>
@@ -140,6 +162,7 @@ export const buildGraph = (
     nodes,
     edges,
     pruneSpurs(
+      nodes,
       edges,
       all.filter((e) => road(e).tunnel !== true && !isMotorRoad(road(e))),
       railed,

@@ -42,8 +42,8 @@ const STILL_DEEP = { colour: new Color(PALETTE.waterDeep), from: 0.7, to: 2.5 } 
  * choice, 2026-11-17, over a soft one fading from 0.15 m). River water the sea holds up takes the colours by how far the
  * sea holds it (`seaShare`), but not the foam, the surf on the sea's own shore. None to `hold.from` m, so the plain's
  * ditches, their beds 0.07–0.50 m under the sea for kilometres inland, keep the river's look whole; whole from `hold.to`
- * m, so the Magra, its bed 1.0–1.3 m under the sea along the coast test region's 2.3 km of it and 3.2 m at its mouth,
- * reads as one water with the sea (TUNED by eye and to the coast test region's beds, 2026-11-17).
+ * m, so the Magra, its bed 1.0–1.3 m under the sea along the coast's 2.3 km of it and 3.2 m at its mouth,
+ * reads as one water with the sea (TUNED by eye and to the coast's beds, 2026-11-17).
  */
 const SEA = {
   deep: { colour: new Color(PALETTE.seaDeep), from: 0, to: 6 },

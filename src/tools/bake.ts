@@ -8,9 +8,8 @@
 import { bakeMouths } from "../render/mouths/index.ts"
 import { bakeLamps } from "../render/sky/lamps.ts"
 import { bakeLanes } from "../sim/lanes.ts"
-import type { Building, Road, Water } from "../sim/map/index.ts"
-import { bakeParked } from "../sim/parking.ts"
-import { bakeResidents, buildingCentre } from "../sim/population/density.ts"
+import { type Building, MAP, type Road, type Water } from "../sim/map/index.ts"
+import { bakeCarabinieri, bakeParked } from "../sim/parking.ts"
 import { bakeFarms } from "../sim/population/farms.ts"
 import { bedOf } from "../sim/water/channel.ts"
 import type { Bakes } from "./bake-landings.ts"
@@ -23,24 +22,17 @@ interface WholeVectors {
   readonly water: ReadonlyArray<Omit<Water, "floor">>
 }
 
-/** Each bake's run on the provisional map and the whole map's vectors: the lanes, parking and residents read `MAP` and the tiles alone. */
+/** Each bake's run on the provisional map and the whole map's vectors: the lanes and parking read `MAP` and the tiles alone. */
 const RUNS: { readonly [K in keyof Bakes]: (whole: WholeVectors) => Bakes[K] } = {
   lanes: () => ({ lanes: bakeLanes() }),
-  parked: () => ({ parked: bakeParked() }),
+  parked: () => {
+    const parked = bakeParked()
+    return { parked, carabinieri: bakeCarabinieri(parked, MAP.spawns.police) }
+  },
   floors: (whole) => whole.water.map(bedOf),
   bells: (whole) => ({ bells: bellsOf(whole.buildings) }),
-  residents: () => ({ residents: bakeResidents() }),
-  farms: (whole) => {
-    const farms = bakeFarms({ ids: [...whole.buildings.keys()], items: whole.buildings })
-    return {
-      farms,
-      centres: farms.flatMap((f) => {
-        const { x, y } = buildingCentre(whole.buildings[f.building]!)
-        return [x, y]
-      }),
-    }
-  },
-  lamps: (whole) => ({ lamps: bakeLamps(whole.roads) }),
+  farms: (whole) => bakeFarms({ ids: [...whole.buildings.keys()], items: whole.buildings }),
+  lamps: (whole) => bakeLamps(whole.roads),
   mouths: (whole) => ({
     mouths: bakeMouths({ ids: [...whole.roads.keys()], items: whole.roads }, whole.buildings),
   }),

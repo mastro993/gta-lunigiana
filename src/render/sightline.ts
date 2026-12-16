@@ -14,9 +14,10 @@ import { type Building, MAP, treesIn } from "../sim/map/index.ts"
 import { buildingsIn } from "../sim/map/vectors.ts"
 import { topOf } from "./buildings.ts"
 import { farTerrainY, yOf } from "./ground.ts"
+import type { Crowns } from "./leaves.ts"
 import { viewAxes } from "./pipeline.ts"
 import { CUT_UNIFORMS } from "./see-through.ts"
-import { inCrown } from "./trees.ts"
+import { CROWN_REACH, inCrown } from "./trees.ts"
 
 /** The cut's radius on screen, in texels (6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s). */
 const RADIUS_TEXELS = 54
@@ -31,8 +32,6 @@ const UNDER_TOP = 0.1
 const NEAR = { step: 0.75, reach: 100 } as const
 /** The terrain is sampled every `step` m from `from` m on, up to `reach` m: the camera stands 500 m from the focus (past the tiles in memory, on the coarse grid: `farTerrainY`). */
 const FAR = { from: 1, step: 2, reach: 500 } as const
-/** A tree crown is looked for within this many metres of each step: the widest drawn crown's radius. */
-const CROWN_REACH = 4.5
 /**
  * The terrain is cut from this many metres short of where a sight line first meets it (the march's
  * step: it met it somewhere in the last one), and never nearer the player's middle than `least` m,
@@ -56,16 +55,22 @@ const inBuilding = (i: number, b: Building, x: number, y: number, h: number): bo
   pointInRing(x, y, b.outer) &&
   !(b.holes ?? []).some((hole) => pointInRing(x, y, hole))
 
-/** Whether (x, y) at render height `h` is inside a building or a tree crown. */
-const blockedAt = (x: number, y: number, h: number): boolean => {
+/** Whether (x, y) at render height `h` is inside a building or a tree crown (as `crowns` dresses them). */
+const blockedAt = (x: number, y: number, h: number, crowns: Crowns | undefined): boolean => {
   let found = false
   buildingsIn(x, y, x, y, (i, b) => {
     found ||= inBuilding(i, b, x, y, h)
   })
   if (!found)
-    treesIn(x - CROWN_REACH, y - CROWN_REACH, x + CROWN_REACH, y + CROWN_REACH, (tx, ty, s, id) => {
-      found ||= inCrown(tx, ty, s, id, x, y, h)
-    })
+    treesIn(
+      x - CROWN_REACH,
+      y - CROWN_REACH,
+      x + CROWN_REACH,
+      y + CROWN_REACH,
+      (tx, ty, size, id) => {
+        found ||= inCrown(tx, ty, size, id, x, y, h, crowns)
+      },
+    )
   return found
 }
 
@@ -77,9 +82,10 @@ export interface Sight {
 
 /**
  * What stands on the line from `from` (three space) along `back` (the camera's back axis: toward
- * the camera, 30° up) within 500 m: a building, a tree crown or the terrain.
+ * the camera, 30° up) within 500 m: a building, a tree crown (as `crowns` dresses the trees: all in
+ * leaf by default) or the terrain.
  */
-export const sight = (from: Vector3, back: Vector3): Sight => {
+export const sight = (from: Vector3, back: Vector3, crowns?: Crowns): Sight => {
   // Map frame: x east, y north (three z is −north), h render y.
   const dx = back.x,
     dy = -back.z,
@@ -92,7 +98,7 @@ export const sight = (from: Vector3, back: Vector3): Sight => {
     if (farTerrainY(x0 + dx * t, y0 + dy * t) > h0 + dh * t) ground = t
   if (ground < Number.POSITIVE_INFINITY) return { hidden: true, ground }
   for (let t = NEAR.step; t <= NEAR.reach; t += NEAR.step)
-    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t)) return { hidden: true, ground }
+    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t, crowns)) return { hidden: true, ground }
   return { hidden: false, ground }
 }
 
@@ -119,10 +125,13 @@ export class SeeThrough {
   private ground = NO_GROUND
   private readonly view: CutView
   private readonly reduced: () => boolean
+  private readonly crowns: Crowns | undefined
 
-  constructor(view: CutView, reduced: () => boolean) {
+  /** The cut for `view`; `crowns` is what the world's trees wear (`World`'s), all in leaf when not given. */
+  constructor(view: CutView, reduced: () => boolean, crowns?: Crowns) {
     this.view = view
     this.reduced = reduced
+    this.crowns = crowns
   }
 
   /**
@@ -141,7 +150,7 @@ export class SeeThrough {
     let hidden = false,
       ground = Number.POSITIVE_INFINITY
     for (const over of [LOW, Math.max(LOW, height - UNDER_TOP)]) {
-      const seen = sight(point.set(x, feet + over, z), this.back)
+      const seen = sight(point.set(x, feet + over, z), this.back, this.crowns)
       hidden ||= seen.hidden
       // The line starts `over − height / 2` m above the middle: along the view, that much times the back axis's rise nearer.
       ground = Math.min(ground, seen.ground + (over - height / 2) * this.back.y)

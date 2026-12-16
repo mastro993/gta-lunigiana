@@ -9,9 +9,6 @@
  * @module map/kinds
  */
 
-/** The map's origin, degrees (north, east): x and y count metres east and north of it. The build projects with it and writes it as `MAP.origin`. */
-export const ORIGIN = { lat: 44.16175, lon: 10.13 } as const
-
 /** Side of a map tile, m: tile (i, j) is the square x 2000i … 2000(i + 1), y 2000j … 2000(j + 1) on the local origin. */
 export const TILE = 2000
 
@@ -307,8 +304,8 @@ export type BuildingStyle = (typeof BUILDING_STYLES)[number]
 
 /**
  * Land-use kinds the build emits: land covers (the woods among them, `WOODS`, and the olive groves,
- * `olive`), a river's gravel (`pebble`) and its water (`river`, `lake`), the sea (`sea`, at 0 m) and a
- * beach's sand (`sand`).
+ * `olive`), a river's gravel (`pebble`) and its water (`river`, `lake`), the sea (`sea`, at 0 m), a
+ * beach's sand (`sand`) and a ski piste's cut (`piste`, grass with no trees).
  */
 export const AREA_KINDS = [
   "forest",
@@ -339,12 +336,39 @@ export const AREA_KINDS = [
   "olive",
   "sea",
   "sand",
+  "piste",
 ] as const
 export type AreaKind = (typeof AREA_KINDS)[number]
 
 const areaKinds: ReadonlySet<string> = new Set(AREA_KINDS)
 /** Whether `kind` is one of AREA_KINDS. */
 export const isAreaKind = (kind: string): kind is AreaKind => areaKinds.has(kind)
+
+/**
+ * The aerialway kinds the map draws (OSM `aerialway=*` on a way), by how: a `ropeway` is a chair
+ * lift, gondola or cable car (a cable loop on pylons high over the ground), a `tow` a surface lift
+ * (a haul rope on low poles: drag lift, T-bar, J-bar, platter, rope tow), and a `carpet` a magic
+ * carpet, a conveyor belt on the ground with no cable or pylon. Any other value (a zip line, a goods
+ * lift, an untyped `yes`) is not drawn.
+ */
+export const LIFT_SHAPES = {
+  chair_lift: "ropeway",
+  gondola: "ropeway",
+  cable_car: "ropeway",
+  mixed_lift: "ropeway",
+  drag_lift: "tow",
+  "t-bar": "tow",
+  "j-bar": "tow",
+  platter: "tow",
+  rope_tow: "tow",
+  magic_carpet: "carpet",
+} as const
+/** An aerialway kind the map draws. */
+export type LiftKind = keyof typeof LIFT_SHAPES
+
+const liftKinds: ReadonlySet<string> = new Set(Object.keys(LIFT_SHAPES))
+/** Whether `kind` is one of `LIFT_SHAPES`. */
+export const isLiftKind = (kind: string): kind is LiftKind => liftKinds.has(kind)
 
 /** The woods, where the trees grow: broadleaf (`forest`, OSM's and the UCS's), and the UCS's conifer and mixed woods. */
 export const WOODS = ["forest", "conifer", "mixed"] as const satisfies ReadonlyArray<AreaKind>
@@ -358,6 +382,16 @@ export const isWood = (kind: string): kind is Wood => woods.has(kind)
 /** Whether an area of `kind` holds water: a river's polygon (its bed, as wide as it spreads), a lake or the sea; a river's gravel (`pebble`) and a beach's sand do not. */
 export const isWaterArea = (kind: string): kind is "river" | "lake" | "sea" =>
   kind === "river" || kind === "lake" || kind === "sea"
+
+/**
+ * The ground (m a.s.l.) under which a coast's plain lies (the Luni plain's 0-5 m, issue #21): a
+ * `waterway=canal` on it is a plain canal (`waterSize`, 4 m), and the beds of the water on it fall
+ * to the sea (`bedOf`).
+ */
+export const PLAIN = 5
+
+/** Half the rail bed's width, m (the map build profiles the track 4 m wide): water this near its centreline would stand on it. */
+export const TRACK = 2
 
 /** How far across its centreline `water` holds water, m: out to its gravel bed's half-width (`Water.bed`), or its own where wider. */
 export const reachOf = (water: { readonly bed: number; readonly w: number }): number =>
@@ -392,10 +426,41 @@ export const PLATFORM_EDGE = 2.2
 
 /**
  * The first olive tree's id: the olive groves' trees stand on a lattice of their own
- * (src/tools/trees.ts), numbered past every wood's and bank's tree (2^28 + 2^30), so a tree is an
- * olive by its id alone (`kindAt` in src/render/trees.ts).
+ * (src/tools/trees.ts), numbered past every lattice tree's and treetop's (2^28 + 2^30), so a tree is an
+ * olive by its id alone (`siteAt` in src/render/tree-species.ts).
  */
 export const OLIVE_TREES = 1_342_177_280
+
+/** A tree's crown radius, m: the build never makes one narrower than `least` nor wider than `most`. */
+export const CROWN_RADII = { least: 1.5, most: 8 } as const
+
+/**
+ * The tallest tree the build makes, m. The canopy reads higher only where its surface model errs (on
+ * Lunigiana's steep wooded slopes, up to 127 m), and the renderer looks this far over the ground for
+ * what stands on it (`HEADROOM` in src/render/chunks.ts, `NEAR` in src/render/sightline.ts).
+ */
+export const TALLEST_TREE = 50
+
+/** A size's crown in its low 7 bits, dm: up to 12.7 m, past `CROWN_RADII.most`. */
+const CROWN_BITS = 128
+
+/**
+ * A tree's size, as a tile's third value of each tree holds it: its height over the ground and its
+ * crown's radius, m, each to the decimetre, packed as height × 128 + crown (dm).
+ */
+export const treeSize = (size: { readonly height: number; readonly crown: number }): number => {
+  const height = Math.round(size.height * 10),
+    crown = Math.round(size.crown * 10)
+  if (height < 0 || crown < 0 || crown >= CROWN_BITS)
+    throw new Error(`a tree ${size.height} m tall with a crown of ${size.crown} m does not pack`)
+  return height * CROWN_BITS + crown
+}
+
+/** The height over the ground of a tree of size `size` (`treeSize`), m. */
+export const heightOf = (size: number): number => Math.floor(size / CROWN_BITS) / 10
+
+/** The crown's radius of a tree of size `size` (`treeSize`), m. */
+export const crownOf = (size: number): number => (size % CROWN_BITS) / 10
 
 /** Side of the square wall around every tree trunk, m. */
 export const TRUNK = 0.5

@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { WFS_PAD } from "../cartoteca.ts"
 import { CELL, blockOf, partTiles } from "../dtm-tiles.ts"
 import { gaussBoagaBox } from "../geometry.ts"
-import { type Part, partOf, regionFromArgs, rectsBox } from "../region.ts"
+import { type Part, partOf, rectsBox } from "../region.ts"
 import { checkIndexBox, indexBox } from "../rt-index-file.ts"
 
 /** The box rt-index asked over before the tiles: the rectangles' EPSG:3003 box + WFS_PAD, on whole metres outwards. */
@@ -54,9 +54,6 @@ test("the index box holds every cell the part's tiles need, past where its recta
 
 test("a test region with terrain of its own keeps its rectangles' box: it mosaics them, not tiles", () => {
   assert.deepEqual(indexBox(NORTH, { ...GROWN, ownTerrain: true }), rectsIndexBox(NORTH))
-  const coast = partOf("magra-coast")
-  assert.deepEqual(indexBox(coast), rectsIndexBox(coast))
-  assert.equal(regionFromArgs(["--region", "magra-coast"]).ownTerrain, true)
 })
 
 test("checkIndexBox takes an index over today's box or more, and refuses one over its rectangles' box alone", () => {

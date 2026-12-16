@@ -22,18 +22,34 @@ const holding =
     handbrake: false,
   })
 
+/** When `model`, from rest at full throttle, first reaches `mark` km/h (s), and the top speed it reaches in two minutes (km/h). */
+const timed = (model: VehicleModel, mark: number) => {
+  let at = -1,
+    top = 0
+  drive(model, 60 * 120, full, {
+    each: (frame, s) => {
+      top = Math.max(top, kmh(s))
+      if (at < 0 && kmh(s) >= mark) at = frame / 60
+    },
+  })
+  return { at, top }
+}
+/** How far `model` at `speed` m/s on `surface` goes with the brake held to stop (m), and the most a wheel locks on the way. */
+const stop = (model: VehicleModel, speed: number, surface: Surface) => {
+  let distance = -1,
+    locked = 0
+  drive(model, 60 * 12, () => ({ throttle: -1, steer: 0, handbrake: false }), {
+    speed,
+    surface,
+    each: (_, s, r) => {
+      if (distance < 0) for (const skid of r.skids) locked = Math.max(locked, skid.amount)
+      if (distance < 0 && forward(s) < 0.3) distance = s.pose.x
+    },
+  })
+  return { distance, locked }
+}
+
 test("acceleration and top speed come from each engine, gearbox and drag (published: Panda 0–100 km/h 14.2 s, 164 km/h; Giulia 6.6 s, 235 km/h; Ape 37–45 km/h; truck held to 90 km/h)", () => {
-  const timed = (model: VehicleModel, mark: number) => {
-    let at = -1,
-      top = 0
-    drive(model, 60 * 120, full, {
-      each: (frame, s) => {
-        top = Math.max(top, kmh(s))
-        if (at < 0 && kmh(s) >= mark) at = frame / 60
-      },
-    })
-    return { at, top }
-  }
   const panda = timed("panda", 100),
     giulia = timed("carabinieri", 100),
     ape = timed("ape", 30),
@@ -54,19 +70,6 @@ test("acceleration and top speed come from each engine, gearbox and drag (publis
 })
 
 test("braking: ABS stops a Panda from 100 km/h in about 40 m without locking a wheel, the Ape's drums lock, and loose ground stops longer", () => {
-  const stop = (model: VehicleModel, speed: number, surface: Surface) => {
-    let distance = -1,
-      locked = 0
-    drive(model, 60 * 12, () => ({ throttle: -1, steer: 0, handbrake: false }), {
-      speed,
-      surface,
-      each: (_, s, r) => {
-        if (distance < 0) for (const skid of r.skids) locked = Math.max(locked, skid.amount)
-        if (distance < 0 && forward(s) < 0.3) distance = s.pose.x
-      },
-    })
-    return { distance, locked }
-  }
   const panda = stop("panda", 27.8, "asphalt")
   assert.ok(panda.distance > 36 && panda.distance < 48, `Panda ${JSON.stringify(panda)}`)
   assert.ok(panda.locked <= 0.25, "ABS: at most the faint marks of a wheel held at its limit")
@@ -79,8 +82,48 @@ test("braking: ABS stops a Panda from 100 km/h in about 40 m without locking a w
   )
 })
 
-test("cornering: a car held at full lock turns at about its grip and stays on its wheels; the laden truck tips over flung into a full-lock turn fast, the Ape into a handbrake turn at its top speed", () => {
-  for (const model of ["panda", "carabinieri"] as const)
+/**
+ * Each civilian car's and the van's published 0–100 km/h (s) and top speed (km/h), the maker's, and its stop from 100 km/h on dry
+ * asphalt (m), a magazine's measured one; the van's an estimate, as no 0–50 and no measured stop is published for it (sources in
+ * traffic-models.ts).
+ */
+const PUBLISHED = {
+  punto: { sprint: 14.5, top: 155, stop: 40.5 },
+  cinquecento: { sprint: 12.9, top: 160, stop: 37.4 },
+  duster: { sprint: 11.8, top: 171, stop: 37.1 },
+  tipo: { sprint: 10.1, top: 200, stop: 38.8 },
+  van: { sprint: 15, top: 150, stop: 43.7 },
+} as const
+
+test("each civilian car's and the van's 0–100 km/h, top speed and stop from 100 km/h come within 10% of its published ones", () => {
+  const near = (got: number, published: number) => Math.abs(got - published) <= 0.1 * published
+  for (const [model, published] of Object.entries(PUBLISHED) as ReadonlyArray<
+    [VehicleModel, (typeof PUBLISHED)[keyof typeof PUBLISHED]]
+  >) {
+    const { at, top } = timed(model, 100),
+      { distance } = stop(model, 27.8, "asphalt")
+    assert.ok(
+      near(at, published.sprint) && near(top, published.top) && near(distance, published.stop),
+      `${model}: 0–100 in ${at.toFixed(1)} s, ${top.toFixed(0)} km/h, stops in ${distance.toFixed(1)} m`,
+    )
+  }
+})
+
+test("the tractor reaches its 40 km/h (38.74 at its rated revs), 30 km/h in a few seconds, and stops from 40 km/h within type approval's 12.3 m (sources in traffic-models.ts)", () => {
+  const { at, top } = timed("tractor", 30),
+    { distance } = stop("tractor", 40 / 3.6, "asphalt")
+  // No 0–30 km/h is published: 46 kW on 2.9 t, a quarter of the Panda's power to its mass, takes 3–8 s to put 30 km/h on it.
+  assert.ok(
+    at > 3 && at < 8 && Math.abs(top - 40) <= 4 && Math.abs(distance - 12.3) <= 1.23,
+    `tractor: 0–30 in ${at.toFixed(1)} s, ${top.toFixed(1)} km/h, stops in ${distance.toFixed(1)} m`,
+  )
+})
+
+/** The cars and the van: on a car's tyres and springs, they share its bands. */
+const CARS = VEHICLE_MODELS.filter((model) => ["car", "van"].includes(VEHICLES[model].kind))
+
+test("cornering: every car and the van held at full lock turns at about its grip and stays on its wheels; the laden truck tips over flung into a full-lock turn fast, the tractor at its top speed, the Ape into a handbrake turn at its top speed", () => {
+  for (const model of CARS)
     for (const speed of [8, 12, 18, 26]) {
       let lowest = 1,
         lateral = 0
@@ -109,6 +152,17 @@ test("cornering: a car held at full lock turns at about its grip and stays on it
       !overturned(drive("ape", 300, holding(speed, 1), { speed }).chassis),
       `the Ape at ${speed} m/s stays up`,
     )
+  // The tractor's high centre of mass over its narrow track: held at full lock it keeps its wheels up to its cruise (8 m/s),
+  // flung into it at its top speed it rolls, as tractors do.
+  for (const speed of [4, 6, 8])
+    assert.ok(
+      !overturned(drive("tractor", 300, holding(speed, 1), { speed }).chassis),
+      `the tractor at ${speed} m/s stays up`,
+    )
+  assert.ok(
+    overturned(drive("tractor", 300, holding(11, 1), { speed: 11 }).chassis),
+    "the tractor at 11 m/s tips over",
+  )
   const yanked = drive(
     "ape",
     240,
@@ -130,6 +184,12 @@ test("rollover thresholds follow the wheels' footprint: the Ape's three wheels a
     Math.abs(tipping.panda! - 0.725 / 0.56) < 1e-9,
     "a four-wheeler: half its track over its centre of mass's height",
   )
+  // A car's tyres give out before it tips on the flat, the Duster's and the van's high bodies too: 15% to spare over its grip.
+  for (const model of CARS)
+    assert.ok(
+      tipping[model]! > 1.15 * VEHICLES[model].tyres.grip,
+      `${model}: ${tipping[model]} over grip ${VEHICLES[model].tyres.grip}`,
+    )
 })
 
 test("steering: at walking pace full lock turns the centre of mass round each model's turning radius", () => {

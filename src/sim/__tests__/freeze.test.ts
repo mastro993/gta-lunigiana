@@ -1,14 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Ops, Random } from "@typeonce/ritmo-math"
+import { Ops, Random, type Vec2 } from "@typeonce/ritmo-math"
 
 import { RIGS, settle } from "../chassis.ts"
+import { isWalkEdge, midpointOf, walkIndex } from "../edges.ts"
 import { Game, SetClock, SetHandling, SetPlayer, SetWeather } from "../index.ts"
 import { graph, inPlay, MAP } from "../map/index.ts"
 import { tileKey } from "../map/kinds.ts"
 import { setTileSource, tileFromDisk } from "../map/source.ts"
 import { dropTile, FROZEN_BEYOND, provideTile, STEP_REACH, tilesOver } from "../map/tiles.ts"
+import { EDGE_REACH } from "../population/density.ts"
 import {
   allowsModel,
   cruiseSpeed,
@@ -19,17 +21,30 @@ import {
   lanePoint,
   laneSide,
   nextTrafficEdge,
+  nextWalkEdge,
   roadOf,
+  WALK_AHEAD,
+  walkSide,
 } from "../route.ts"
-import { Chassis } from "../schema.ts"
-import { parkedCar, rollingChassis, trafficCar } from "../spawning.ts"
-import { inReach } from "../systems/reach.ts"
-import { battistiTraffic, door, ON_BATTISTI, press, rolling, start, wear } from "../testing.ts"
+import { Chassis, Time } from "../schema.ts"
+import { parkedCar, pedestrian, rollingChassis, trafficCar } from "../spawning.ts"
+import { inReach, PEOPLE_BEYOND } from "../systems/reach.ts"
+import {
+  battistiTraffic,
+  door,
+  LOOK,
+  ON_BATTISTI,
+  press,
+  rolling,
+  start,
+  wear,
+} from "../testing.ts"
 
 const START = MAP.spawns.player
+/** How far from `a` along either axis `b` lies, m. */
+const apart = (a: Vec2.Vec2, b: Vec2.Vec2) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
 /** How far `p` is from the start along its farther axis, m. */
-const off = (p: { readonly x: number; readonly y: number }) =>
-  Math.max(Math.abs(p.x - START.x), Math.abs(p.y - START.y))
+const off = (p: Vec2.Vec2) => apart(p, START)
 /** The parked spot farthest from the start, found by geometry so the test survives a map rebuild: its tiles lie off the start's. */
 const FAR_SPOT = MAP.spawns.parked.reduce((a, b) => (off(b) > off(a) ? b : a))
 const AWAY = { x: FAR_SPOT.x, y: FAR_SPOT.y, angle: FAR_SPOT.angle }
@@ -40,19 +55,22 @@ const ahead = (pose: typeof AWAY, m: number) => ({
   y: pose.y + Ops.sin(pose.angle) * m,
 })
 /**
- * Where the player comes within reach of `AWAY`: 50 m inside `FROZEN_BEYOND` of it toward the start,
- * so in play whichever edge the far spot lies by (since Sarzana's part, 11 m in from the box's west
- * edge, heading east: a point behind it lay off the map, and `SetPlayer` keeps to the play area).
+ * The point `m` m from `AWAY` toward the start, so in play whichever edge the far spot lies by (since
+ * Sarzana's part, 11 m in from the box's west edge, heading east: a point behind it lay off the map,
+ * and `SetPlayer` keeps to the play area).
  */
-const WITHIN = (() => {
-  const d = Ops.hypot(START.x - AWAY.x, START.y - AWAY.y),
-    m = FROZEN_BEYOND - 50
+const toward = (m: number) => {
+  const d = Ops.hypot(START.x - AWAY.x, START.y - AWAY.y)
   return {
     x: AWAY.x + ((START.x - AWAY.x) * m) / d,
     y: AWAY.y + ((START.y - AWAY.y) * m) / d,
     angle: 0,
   }
-})()
+}
+/** Where the player comes within reach of `AWAY`'s vehicles: 50 m inside `FROZEN_BEYOND` of it. */
+const WITHIN = toward(FROZEN_BEYOND - 50)
+/** Where the player comes within reach of `AWAY`'s vehicles and people: 50 m inside `PEOPLE_BEYOND` of it. */
+const CLOSE = toward(PEOPLE_BEYOND - 50)
 
 test("reach: within FROZEN_BEYOND along both axes (Chebyshev), and everywhere with no player", () => {
   const p = { x: 100, y: -200 }
@@ -113,30 +131,59 @@ test("freeze: cars past FROZEN_BEYOND keep their state bit for bit and read no t
 })
 
 // Review of #64: CrashDamage abandoned every destroyed traffic car, and its fleeing driver read the walls there, frozen or not.
-test("a traffic wreck beyond reach is abandoned only once the player comes within reach: no tile read there before", () => {
+/** The people fleeing within 15 m of the wreck. */
+const fleeing = (game: ReturnType<typeof start>) =>
+  game.world().peds.filter((p) => p.mood === "flee" && Ops.hypot(p.x - AWAY.x, p.y - AWAY.y) < 15)
+
+/**
+ * A traffic wreck at `AWAY`, frozen with no tile read there, then the player jumps to `player`, the host holding only that
+ * square's tiles for two steps: the wreck and the drivers fleeing it after each.
+ */
+const wreckSeenFrom = (player: typeof AWAY) => {
   const game = start([], [{ ...START }, { traffic: [battistiTraffic(0xd4a85e, AWAY)] }])
   const wreck = () => game.world().vehicles.find((v) => off(v) > FROZEN_BEYOND)
-  const near = tilesOver(
-    START.x - STEP_REACH,
-    START.y - STEP_REACH,
-    START.x + STEP_REACH,
-    START.y + STEP_REACH,
-  )
-  try {
-    for (const key of near) provideTile(tileFromDisk(key))
+  const square = (at: Vec2.Vec2) =>
+    tilesOver(at.x - STEP_REACH, at.y - STEP_REACH, at.x + STEP_REACH, at.y + STEP_REACH)
+  const hold = (kept: ReadonlyArray<string>) => {
+    for (const key of kept) provideTile(tileFromDisk(key))
     setTileSource(undefined)
-    for (const { i, j } of MAP.tiles) if (!near.includes(tileKey(i, j))) dropTile(tileKey(i, j))
+    for (const { i, j } of MAP.tiles) if (!kept.includes(tileKey(i, j))) dropTile(tileKey(i, j))
+  }
+  try {
+    hold(square(START))
     assert.ok(game.runtime.tick(wear(1)).ok)
     game.run(10)
     assert.equal(wreck()?.traffic, true, "frozen, still traffic")
   } finally {
     setTileSource(tileFromDisk)
   }
-  game.runtime.send(SetPlayer, WITHIN)
-  game.run(2)
-  assert.equal(wreck()?.traffic, false, "abandoned")
-  assert.ok(
-    game.world().peds.some((p) => p.mood === "flee" && Ops.hypot(p.x - AWAY.x, p.y - AWAY.y) < 15),
+  const drivers: number[] = []
+  try {
+    hold(square(player))
+    game.runtime.send(SetPlayer, player)
+    for (let step = 0; step < 2; step++) {
+      game.run(1)
+      drivers.push(fleeing(game).length)
+    }
+  } finally {
+    setTileSource(tileFromDisk)
+  }
+  return { abandoned: wreck()?.traffic === false, drivers }
+}
+
+// A driver spawned beyond `PEOPLE_BEYOND` would be left behind a step later, after `Pedestrians` has moved him and
+// (reaching his lane's end) read the map up to 720 m out (`nextWalkEdge`), past the 600 m held (`STEP_REACH`).
+test("a traffic wreck beyond reach is abandoned once the player comes within reach, its driver fleeing only within PEOPLE_BEYOND", () => {
+  assert.ok(apart(WITHIN, AWAY) > PEOPLE_BEYOND && apart(CLOSE, AWAY) <= PEOPLE_BEYOND)
+  const near = wreckSeenFrom(CLOSE)
+  assert.ok(near.abandoned, "abandoned")
+  assert.deepEqual(near.drivers, [1, 1], "its driver flees")
+  const far = wreckSeenFrom(WITHIN)
+  assert.ok(far.abandoned, "abandoned")
+  assert.deepEqual(
+    far.drivers,
+    [0, 0],
+    "with no driver, whom the jump would leave behind a step on",
   )
 })
 
@@ -152,8 +199,8 @@ test("a jump: the people and animals left beyond reach go at once, and nothing r
   )
   game.runtime.send(SetPlayer, AWAY)
   game.run(1)
-  const kept = (p: { readonly x: number; readonly y: number }) => inReach(p, AWAY)
-  assert.ok(game.world().peds.every(kept) && game.world().animals.every(kept))
+  assert.ok(game.world().peds.every((p) => inReach(p, AWAY, PEOPLE_BEYOND)))
+  assert.ok(game.world().animals.every((a) => inReach(a, AWAY)))
   const there = tilesOver(
     AWAY.x - STEP_REACH,
     AWAY.y - STEP_REACH,
@@ -168,6 +215,132 @@ test("a jump: the people and animals left beyond reach go at once, and nothing r
   } finally {
     setTileSource(tileFromDisk)
   }
+})
+
+/** The end of `edge` a walker leaves it by going `forward` or back. */
+const endOf = (edge: number, forward: boolean) => (forward ? graph.edgeB(edge) : graph.edgeA(edge))
+
+/**
+ * A walker's way to be caught out by a jump, found by geometry: a parked spot far from where the other tests here play (the
+ * residents of an edge are worked out once, on first use, so the edges it reads must not have been asked yet), and a walk node
+ * 300 to 500 m from it (past `PEOPLE_BEYOND`, within `FROZEN_BEYOND`) where a way ahead that the walker weighs when it arrives
+ * (`wayAhead` in route.ts: the last edge of each way, where it stops at `WALK_AHEAD` m of path or at a dead end, read within
+ * `EDGE_REACH` m of its midpoint) reads a tile that is not over the spot's step reach.
+ */
+const findStranded = () => {
+  const reads = (edge: number, node: number, held: ReadonlySet<string>) => {
+    const queue = [{ edge, from: node, gone: graph.edgeLength(edge) }],
+      seen = new Set([edge])
+    for (let i = 0; i < queue.length; i++) {
+      const { edge: e, from, gone } = queue[i]!
+      const node = graph.edgeA(e) === from ? graph.edgeB(e) : graph.edgeA(e)
+      const on =
+        gone < WALK_AHEAD
+          ? graph.edgesAt(node).filter((next) => isWalkEdge(next) && !seen.has(next))
+          : []
+      if (on.length === 0) {
+        // The last edge of a way, the one `wayAhead` reads the residents of.
+        const mid = midpointOf(e)
+        if (
+          tilesOver(
+            mid.x - EDGE_REACH,
+            mid.y - EDGE_REACH,
+            mid.x + EDGE_REACH,
+            mid.y + EDGE_REACH,
+          ).some((key) => !held.has(key))
+        )
+          return true
+      }
+      for (const next of on) {
+        seen.add(next)
+        queue.push({ edge: next, from: node, gone: gone + graph.edgeLength(next) })
+      }
+    }
+    return false
+  }
+  for (const spot of MAP.spawns.parked) {
+    if (apart(spot, START) < 2 * STEP_REACH || apart(spot, AWAY) < 2 * STEP_REACH) continue
+    const held = new Set(
+      tilesOver(spot.x - STEP_REACH, spot.y - STEP_REACH, spot.x + STEP_REACH, spot.y + STEP_REACH),
+    )
+    for (const edge of walkIndex.around(spot.x, spot.y, [300, 500]))
+      for (const forward of [true, false]) {
+        const node = endOf(edge, forward),
+          at = { x: graph.nodeX(node), y: graph.nodeY(node) }
+        if (apart(at, spot) < 300 || apart(at, spot) > 500) continue
+        const options = graph.edgesAt(node).filter((e) => e !== edge && isWalkEdge(e))
+        if (options.some((e) => reads(e, node, held)))
+          return { spot: { x: spot.x, y: spot.y, angle: spot.angle }, edge, forward, held }
+      }
+  }
+  throw new Error("no walk node 300 to 500 m from a parked spot reads past its step reach")
+}
+
+/** Each step's number, as the clock counts it. */
+const StepNow = Game.Inspector(
+  "Test/StepNow",
+  { resources: { time: Game.System.readResource(Time) } },
+  ({ resources }) => resources.time.get().step,
+)
+
+/** A walker 0.32 m short of the end of the lane `findStranded` found, alone with the player on it, the memos cold. */
+const strandedWalker = () => {
+  const stranded = findStranded(),
+    { edge, forward } = stranded
+  const lane = laneOf(edge, forward)
+  // 0.32 m short of the lane's end: it arrives (within 0.3 m, `alongRoute`) a few steps after the jump's own, as it picks up its pace.
+  const at = {
+    ...lanePoint(lane, lane.length - 0.32, walkSide(roadOf(edge))),
+    angle: Ops.atan2(lane.dy, lane.dx),
+  }
+  const walker = pedestrian(
+    LOOK,
+    at,
+    { edge, forward, side: walkSide(roadOf(edge)) },
+    { mood: "walk", until: 0, fx: 0, fy: 0 },
+  )
+  const game = start([], [at, { peds: [walker] }], { alone: true })
+  // Populate's half-second sweep (which would take a walker this far out, and spawns people round the player) is 30 steps off, and the memos are cold.
+  assert.ok(game.runtime.inspect(StepNow) < 10)
+  return { ...stranded, at, game }
+}
+
+// Regression: people left 250 to 500 m behind by a jump kept stepping, and a walker arriving at a node weighed the ways on
+// by the residents up to 300 m farther out, past the 600 m the host keeps in memory: "map tile i_j not loaded".
+test("a jump: a walker left 300 to 500 m behind, about to choose its next way, goes at once, so no tile past the step reach is read", () => {
+  const { spot, edge, forward, held, game } = strandedWalker()
+  // The host holds the target's square and the old place's tiles for the jump's step, and lets the old ones go after it.
+  game.runtime.send(SetPlayer, spot)
+  game.run(1)
+  try {
+    for (const { i, j } of MAP.tiles) if (!held.has(tileKey(i, j))) dropTile(tileKey(i, j))
+    setTileSource(undefined)
+    game.run(20)
+    // The geometry holds: choosing there reads past the tiles in memory (a throw keeps nothing in the memos, so they were cold).
+    assert.throws(
+      () => nextWalkEdge(endOf(edge, forward), edge, Random.make(1)),
+      /map tile .* not loaded/,
+    )
+  } finally {
+    setTileSource(tileFromDisk)
+  }
+  assert.equal(game.world().peds.length, 0, "left behind")
+})
+
+// The control of the test above: the same walker and world, the player jumping to within `PEOPLE_BEYOND` of it, all tiles kept,
+// so it stays and chooses its next way: it is the jump that takes the walker away there, and it is at that node that it turns.
+test("a jump: the same walker, left within PEOPLE_BEYOND, stays on its edge for the jump's step and turns onto another within 20 steps", () => {
+  const { edge, forward, at, spot, game } = strandedWalker()
+  const d = apart(at, spot),
+    near = { x: at.x + ((spot.x - at.x) * 60) / d, y: at.y + ((spot.y - at.y) * 60) / d, angle: 0 }
+  assert.ok(inPlay(near.x, near.y) && apart(near, at) <= PEOPLE_BEYOND)
+  const routeOf = () => game.world().peds[0]?.route
+  game.runtime.send(SetPlayer, near)
+  game.run(1)
+  assert.equal(routeOf()?.edge, edge, "on its edge after the jump's step")
+  assert.equal(routeOf()?.forward, forward)
+  game.run(20)
+  assert.ok(routeOf() !== undefined && routeOf()!.edge !== edge, "turned onto another edge")
 })
 
 // Regression: the braking cone took in what stood near the far side of the circle the wheels steer, a few metres "ahead" across

@@ -1,8 +1,9 @@
 /**
  * Geometry plumbing and the lit materials shared by the world and actor builders. Everything is
  * non-indexed with exactly `position`, `normal` and `color` (linear), so any two pieces merge into
- * one draw call and get faceted normals; only the tree shapes add `canopy` (`trees.ts`: the crown
- * that sways). Each material is a surface-weather variant with its own program (`render/sky/surface`).
+ * one draw call and get faceted normals; only the tree models add theirs (`tree-models.ts`:
+ * `canopy`, the crown that sways and holds snow, `leaf` and `bend`). Each material is a
+ * surface-weather variant with its own program (`render/sky/surface`).
  *
  * @module render/geometry
  */
@@ -197,7 +198,7 @@ export class WaterTriangles extends Triangles {
 export interface Sink {
   /** Opaque world geometry (terrain-like depth). */
   readonly solid: Triangles
-  /** Opaque geometry under the hill (the road tunnels' walls): the solid's material, but it casts no shadow, as the terrain over it casts none. */
+  /** Opaque geometry that casts no shadow, in the solid's material: under the hill (the road tunnels' walls), where the terrain over it casts none, and the lifts' ropes, too thin for the shadow map's texels (0.3 m at its widest) to draw but as flicker. */
   readonly buried: Triangles
   /** Ground decals (roads, rail) drawn with a polygon offset over what they cover. */
   readonly decal: Triangles

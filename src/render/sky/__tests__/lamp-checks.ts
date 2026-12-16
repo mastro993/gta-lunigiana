@@ -1,5 +1,5 @@
 // The checks lamps.test.ts (the lamps by Monzone) and lamps.map-test.ts (every lamp of the map) share, each over the
-// lamps it is handed (indices into `streetLamps()`).
+// lamps it is handed.
 import assert from "node:assert/strict"
 
 import { pointInRing } from "../../../sim/collide.ts"
@@ -8,9 +8,9 @@ import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { eaveOf, windowCount } from "../../buildings.ts"
 import { emptySink, type Sink, type Triangles } from "../../geometry.ts"
 import { terrainY } from "../../ground.ts"
-import { lampPieces, LIT, streetLamps } from "../lamps.ts"
+import { lampPiece, LIT, type StreetLamp } from "../lamps.ts"
 
-type Lamp = ReturnType<typeof streetLamps>[number]
+type Lamp = StreetLamp
 
 /** The wall (building and edge) the lamp's bracket meets: the outer edge through its mount point with its outward normal. */
 const wallOf = (lamp: Lamp) => {
@@ -129,21 +129,17 @@ export const boxesOf = (tris: Triangles, lamp: Lamp) => {
   return found
 }
 
-/** Lamp `i`'s piece drawn into a sink of its own. */
-export const drawnLamp = (pieces: ReturnType<typeof lampPieces>, i: number): Sink => {
+/** `lamp`'s piece drawn into a sink of its own. */
+export const drawnLamp = (lamp: Lamp): Sink => {
   const sink = emptySink()
-  pieces[i]!.draw(() => sink, 0, 0)
+  lampPiece(lamp).draw(() => sink, 0, 0)
   return sink
 }
 
-/** Asserts that each lantern of `indices` (into `streetLamps()`) is whole by day: solid from its foot to its cap on its axis, all of it inside the glass lit at night. */
-export const assertLanternsWhole = (indices: Iterable<number>): void => {
-  const lamps = streetLamps(),
-    pieces = lampPieces()
-  assert.equal(pieces.length, lamps.length)
-  for (const i of indices) {
-    const lamp = lamps[i]!,
-      sink = drawnLamp(pieces, i)
+/** Asserts that each lantern of `lamps` is whole by day: solid from its foot to its cap on its axis, all of it inside the glass lit at night. */
+export const assertLanternsWhole = (lamps: ReadonlyArray<Lamp>): void => {
+  for (const [i, lamp] of lamps.entries()) {
+    const sink = drawnLamp(lamp)
     const solid = boxesOf(sink.solid, lamp),
       [glass] = boxesOf(sink.glow, lamp)
     assert.ok(glass !== undefined && sink.glow.position.length === 36 * 3, "one glass box")

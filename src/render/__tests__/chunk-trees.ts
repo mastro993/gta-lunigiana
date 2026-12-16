@@ -30,14 +30,14 @@ export const assertChunkTrees = (
   const { minX, minY, maxX, maxY } = MAP.bounds,
     reach = APRON * MAP.heightmap.cell
   const whole = new Map<number, Array<number>>()
-  const put = (x: number, y: number, scale: number, seed: number) => {
+  const put = (x: number, y: number, size: number, seed: number) => {
     const key = chunkOf(x, y)
     let list = whole.get(key)
     if (list === undefined) whole.set(key, (list = []))
-    list.push(x, y, scale, seed)
+    list.push(x, y, size, seed)
   }
-  for (const [x, y, scale, id] of trees) {
-    put(x, y, scale, 3 * id)
+  for (const [x, y, size, id] of trees) {
+    put(x, y, size, 3 * id)
     const xs = [
       x,
       ...(x - minX < reach ? [2 * minX - x] : []),
@@ -49,7 +49,7 @@ export const assertChunkTrees = (
       ...(maxY - y < reach ? [2 * maxY - y] : []),
     ]
     for (const mx of xs)
-      for (const my of ys) if (mx !== x || my !== y) put(mx, my, scale, 3 * id + 1)
+      for (const my of ys) if (mx !== x || my !== y) put(mx, my, size, 3 * id + 1)
   }
   const tiles = chunkTiles(),
     given = new Set(keys.map((key) => tiles.index.get(key)!)),

@@ -13,6 +13,8 @@
  * @module map/source
  */
 
+import type { MonzoneMap } from "./index.ts"
+
 /** The global file's URL in Node: beside this module, named after the default map. */
 export const MAP_URL: URL = new URL("./monzone.bin", import.meta.url)
 
@@ -39,6 +41,8 @@ type TileSource = (key: string) => Uint8Array
 let home: URL | undefined = node() === undefined ? undefined : MAP_URL
 /** The gunzipped global file handed over, until `./global.ts` takes it to decode. */
 let provided: Uint8Array | undefined
+/** The map the host decoded from that file itself, in slices (`provideDecodedMap`), until `./global.ts` takes it. */
+let predecoded: MonzoneMap | undefined
 /** Whether `./global.ts` has taken the global file: the map is chosen for good. */
 let decoded = false
 
@@ -63,8 +67,32 @@ export const provideMap = (bytes: Uint8Array, at?: URL): void => {
       "map: a map was handed over after the map was decoded; hand it over before anything imports src/sim/map/index.ts (a test: on its first line)",
     )
   provided = bytes
+  predecoded = undefined
   home = at
   source = at === undefined ? undefined : tileFromDisk
+}
+
+/**
+ * Hands over the global map the host decoded itself (`decodeMapSteps`, in slices a long task does not hold the page for), in
+ * place of the file: the browser host's, before anything imports `./index.ts`. Its tiles download as `provideMap`'s do.
+ */
+export const provideDecodedMap = (map: MonzoneMap): void => {
+  if (decoded)
+    throw new Error(
+      "map: a map was handed over after the map was decoded; hand it over before anything imports src/sim/map/index.ts",
+    )
+  provided = undefined
+  predecoded = map
+  home = undefined
+  source = undefined
+}
+
+/** The map the host decoded itself, for `./global.ts` to use (released here, as `mapFile` releases the file); undefined when it handed over the file. */
+export const takeDecodedMap = (): MonzoneMap | undefined => {
+  const map = predecoded
+  predecoded = undefined
+  if (map !== undefined) decoded = true
+  return map
 }
 
 /** Picks the built map whose global file is at `url` (Node only), its tiles read from disk beside it. */

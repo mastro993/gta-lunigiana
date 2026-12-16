@@ -30,7 +30,7 @@ import {
 } from "./geometry.ts"
 import { assembleRings, type Osm, type OsmWay, type Tags } from "./osm.ts"
 import { apartFrom } from "./overlap.ts"
-import { clipPieces, inPlay, OUTLINE, type Piece } from "./play-area.ts"
+import { clipToPlay, inPlay } from "./play-area.ts"
 import { REGION } from "./region.ts"
 import { STONE_CORES } from "./stone-cores.ts"
 import { upstreamKm, waterSize } from "./water-sizes.ts"
@@ -65,12 +65,6 @@ export interface WaterF {
   readonly bed: number
   readonly depth: number
   readonly pts: ReadonlyArray<V>
-  /**
-   * How far along its OSM way the piece starts, m (0 unless the play area's outline cut the way
-   * before it): the bank trees count their steps from the way's start, so the steps stay put as
-   * the play area grows (how far a tree stands from the centreline follows the piece's bed).
-   */
-  readonly from: number
 }
 /**
  * A `railway=rail` way (or a track only the CTR has, with a negative id) as the build carries it;
@@ -178,8 +172,8 @@ const classOf = (t: Tags): RoadClass | undefined => {
  * How the extractors cut a line into pieces: to the play area, for the map (the default), or to
  * what lies beyond it in the built terrain's box (`clipBeyond`), for the trees to keep off.
  */
-export type Clip = (pts: ReadonlyArray<V>) => Array<Piece>
-export const toPlay: Clip = (pts) => clipPieces(OUTLINE, pts)
+export type Clip = (pts: ReadonlyArray<V>) => Array<Array<V>>
+export const toPlay: Clip = clipToPlay
 
 /** The highways, cut by `clip`, each piece keeping its way's id and tags. */
 export const extractRoads = (osm: Osm, clip: Clip = toPlay): Array<RoadF> =>
@@ -200,7 +194,7 @@ export const extractRoads = (osm: Osm, clip: Clip = toPlay): Array<RoadF> =>
           t.junction === "circular"))
     const lanes = parseInt(t.lanes ?? "", 10),
       width = (lanes >= 1 ? laneWidth(cls, lanes) : undefined) ?? ROADS[cls].w
-    return clip(lineVertices(osm, w.nds)).map(({ pts }): RoadF => ({
+    return clip(lineVertices(osm, w.nds)).map((pts): RoadF => ({
       id: +w.id,
       cls,
       ...(t.name ? { name: t.name } : {}),
@@ -304,9 +298,9 @@ export const extractWater = (
     const line = lineVertices(osm, w.nds)
     if (t.tunnel === "culvert" && !open(line)) return []
     const upstream = drained(w)
-    return clip(line).map(({ pts, from }): WaterF => {
+    return clip(line).map((pts): WaterF => {
       const z = pts.reduce((s, p) => s + ground(p.x, p.y), 0) / pts.length
-      const size = waterSize(t.name, kind, z, upstream)
+      const size = waterSize(t.name, kind, z, upstream, t.waterway)
       const measured =
         kind === "river" && REGION.id === "cesena" ? mappedRiverWidth(pts, banks) : undefined
       return {
@@ -316,7 +310,6 @@ export const extractWater = (
         ...size,
         ...(measured === undefined ? {} : { w: measured, bed: measured / 2 + 1 }),
         pts,
-        from,
       }
     })
   })
@@ -327,7 +320,7 @@ export const extractRail = (osm: Osm, clip: Clip = toPlay): Array<RailF> =>
   [...osm.ways.values()]
     .filter((w) => w.tags.railway === "rail")
     .flatMap((w) =>
-      clip(lineVertices(osm, w.nds)).map(({ pts }): RailF => ({
+      clip(lineVertices(osm, w.nds)).map((pts): RailF => ({
         id: +w.id,
         ...(w.tags.bridge !== undefined && w.tags.bridge !== "no" ? { bridge: true } : {}),
         ...(w.tags.tunnel !== undefined && w.tags.tunnel !== "no" ? { tunnel: true } : {}),
@@ -705,7 +698,7 @@ export const extractBarriers = (osm: Osm): Array<Barrier> =>
         w.tags.barrier === "wall" || w.tags.barrier === "guard_rail" || w.tags.natural === "cliff",
     )
     .flatMap((w) =>
-      toPlay(lineVertices(osm, w.nds)).map(({ pts }) => ({
+      toPlay(lineVertices(osm, w.nds)).map((pts) => ({
         kind: w.tags.natural === "cliff" ? "cliff" : w.tags.barrier!,
         pts: flatLine(pts),
       })),
@@ -724,15 +717,22 @@ const POI_KEYS = [
   "highway",
 ]
 
+/**
+ * The map's points of interest: each node by the first of `POI_KEYS` its tags carry, but a peak is a
+ * peak whatever else it carries (Monte Marmagna's summit cross, Il Poggio's viewpoint: issue #25),
+ * then each named closed way at its centroid.
+ */
 export const extractPois = (osm: Osm): Array<Poi> => {
   const pois: Array<Poi> = []
   for (const n of osm.nodes.values()) {
-    const k = POI_KEYS.find((key) => n.tags[key] !== undefined)
+    const peak = n.tags.natural === "peak"
+    const k = peak ? "natural" : POI_KEYS.find((key) => n.tags[key] !== undefined)
     if (
       k === undefined ||
-      n.tags.tourism === "information" ||
-      n.tags.railway === "level_crossing" ||
-      n.tags.amenity === "bench"
+      (!peak &&
+        (n.tags.tourism === "information" ||
+          n.tags.railway === "level_crossing" ||
+          n.tags.amenity === "bench"))
     )
       continue
     if (k === "highway" && n.tags.highway !== "trailhead") continue // crossings, stops, street lamps

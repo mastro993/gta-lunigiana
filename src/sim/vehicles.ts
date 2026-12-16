@@ -10,10 +10,80 @@
  * Piaggio Ape 50 (1.8 kW two-stroke, 37–45 km/h), and an Iveco Trakker 6x4 tipper (Cursor 13,
  * 2100 Nm) laden with a marble block. Gear ratios are representative, set so each engine reaches
  * its published top speed; wheel positions, wheel sizes and roof heights match the meshes in
- * `src/render/actors.ts` (the drawn underbodies sit 0.1–0.2 m above `clearance`).
+ * `src/render/actors.ts` (the drawn underbodies sit 0.1–0.2 m above `clearance`). The models the
+ * realistic-traffic spec added, and their sources, are in `traffic-models.ts`.
  */
-export const VEHICLE_MODELS = ["panda", "ape", "truck", "carabinieri"] as const
+import { TRAFFIC_MODELS, wheel } from "./traffic-models.ts"
+
+/** Every vehicle model, in a fixed order. */
+export const VEHICLE_MODELS = [
+  "panda",
+  "ape",
+  "truck",
+  "carabinieri",
+  "cinquecento",
+  "punto",
+  "duster",
+  "tipo",
+  "van",
+  "tractor",
+] as const
 export type VehicleModel = (typeof VEHICLE_MODELS)[number]
+
+/** What a traffic vehicle is for the mix (GLOSSARY: Kind): the mix draws a kind, then a model of it. */
+export type Kind = "car" | "van" | "ape" | "truck" | "bus" | "tractor"
+
+/**
+ * The roads a lane class may use: every one; the wide ones, which a truck keeps to (lanes through
+ * the village arches are too narrow); or every one but the motor roads, which a moped keeps off
+ * (`isMotorRoad`, art. 175).
+ */
+export type RoadPolicy = "any" | "wide" | "offMotor"
+
+/** Every lane class, in the map file's order (ADR 0007, GLOSSARY: Lane class). */
+export const LANE_CLASSES = ["panda", "ape", "truck", "giulia", "van", "tractor"] as const
+export type LaneClass = (typeof LANE_CLASSES)[number]
+
+/** A value for each lane class, keys in `LANE_CLASSES`' order. */
+export const perLaneClass = <T>(of: (cls: LaneClass) => T): Record<LaneClass, T> =>
+  Object.fromEntries(LANE_CLASSES.map((cls) => [cls, of(cls)])) as Record<LaneClass, T>
+
+/**
+ * A lane class: the model whose footprint the map build fits its lanes to and stands on the parked
+ * spots, the roads it may use, whether it keeps to the loops of its network because it never turns
+ * round, and whether it parks (the build marks the spots it stands level on).
+ */
+interface LaneClassSpec {
+  readonly model: VehicleModel
+  readonly roads: RoadPolicy
+  readonly loopsOnly: boolean
+  readonly parks: boolean
+}
+
+/**
+ * Each lane class's spec. A model reads the lanes and the level bit of its class
+ * (`VEHICLES[model].laneClass`), and a new model joins the smallest class whose footprint holds its
+ * own and whose policy it shares, so it needs no rebake.
+ */
+export const LANE_CLASS_SPECS = {
+  panda: { model: "panda", roads: "any", loopsOnly: false, parks: true },
+  ape: { model: "ape", roads: "offMotor", loopsOnly: false, parks: true },
+  truck: { model: "truck", roads: "wide", loopsOnly: true, parks: true },
+  giulia: { model: "carabinieri", roads: "any", loopsOnly: false, parks: true },
+  van: { model: "van", roads: "any", loopsOnly: false, parks: true },
+  tractor: { model: "tractor", roads: "offMotor", loopsOnly: false, parks: false },
+} as const satisfies Record<LaneClass, LaneClassSpec>
+
+/** A lane class whose level bits the build marks on the parked spots. */
+export type ParkableClass = {
+  [C in LaneClass]: (typeof LANE_CLASS_SPECS)[C]["parks"] extends true ? C : never
+}[LaneClass]
+
+/** Whether lane class `cls` parks. */
+export const parks = (cls: LaneClass): cls is ParkableClass => LANE_CLASS_SPECS[cls].parks
+
+/** The parkable classes, in the map file's order: bit k of a spot's `level` is the k-th's. */
+export const PARKABLE_CLASSES = LANE_CLASSES.filter(parks)
 
 /** A wheel's contact point at rest, from the centre of mass (forward and left, m), and what it does. */
 export interface WheelSpec {
@@ -42,7 +112,7 @@ export interface EngineSpec {
 }
 
 /** An automatic (or automated) gearbox: forward ratios lowest first, reverse, final drive. */
-export interface GearboxSpec {
+interface GearboxSpec {
   readonly ratios: ReadonlyArray<number>
   readonly reverse: number
   readonly final: number
@@ -55,6 +125,9 @@ export interface GearboxSpec {
 /** One model's body, mass, wheels, tyres, brakes, engine, gearbox, drag and suspension: everything its handling follows from. */
 export interface VehicleSpec {
   readonly label: string
+  readonly kind: Kind
+  /** The lane class whose lanes it drives and whose level bit it parks by: its footprint is no larger than the class model's. */
+  readonly laneClass: LaneClass
   /** Body length and width in metres (collision is a row of circles along the length). */
   readonly length: number
   readonly width: number
@@ -83,6 +156,15 @@ export interface VehicleSpec {
   readonly drag: number
   /** Road-speed limiter, m/s (trucks are held to 90 km/h). */
   readonly limiter?: number
+  /** The most a traffic driver cruises it at, m/s, where its road's cruising speed is faster: the tractor's 8. */
+  readonly cruiseCap?: number
+  /**
+   * How much nearer its road's centre than the nominal keep-right offset the lane fit puts its lane class's lanes, m, where its
+   * body clears the walls there (`fitLanes` in lanes.ts; only its lane class's model counts), its body never over the centre
+   * line: the tractor's 0.5 keeps its outer wheels off the road's outer metre, where the terrain can rise into the carriageway
+   * (issue #211) and tip it over.
+   */
+  readonly inset?: number
   /**
    * Height of the engine's air intake above the ground at rest, m (estimates from each model's layout): water over it stalls the
    * engine. The Panda and the Giulia breathe behind the grille, the Ape under its seat, the truck through a stack behind the cab.
@@ -100,17 +182,12 @@ export interface VehicleSpec {
   }
 }
 
-const wheel = (x: number, y: number, steered: boolean, driven: boolean): WheelSpec => ({
-  x,
-  y,
-  steered,
-  driven,
-})
-
 /** Every model's spec. */
 export const VEHICLES = {
   panda: {
     label: "Fiat Panda",
+    kind: "car",
+    laneClass: "panda",
     length: 3.7,
     width: 1.65,
     height: 1.68,
@@ -156,6 +233,8 @@ export const VEHICLES = {
   },
   ape: {
     label: "Piaggio Ape",
+    kind: "ape",
+    laneClass: "ape",
     length: 2.9,
     width: 1.4,
     height: 1.4,
@@ -194,6 +273,8 @@ export const VEHICLES = {
   },
   truck: {
     label: "Camion del marmo",
+    kind: "truck",
+    laneClass: "truck",
     length: 7.6,
     width: 2.45,
     height: 2.65,
@@ -240,6 +321,8 @@ export const VEHICLES = {
   },
   carabinieri: {
     label: "Alfa Romeo Giulia dei Carabinieri",
+    kind: "car",
+    laneClass: "giulia",
     length: 4.6,
     width: 1.85,
     height: 1.55,
@@ -283,9 +366,5 @@ export const VEHICLES = {
     intake: 0.55,
     ride: { hz: 1.6, damping: 0.35, antiRoll: [0.8, 0.3] },
   },
+  ...TRAFFIC_MODELS,
 } as const satisfies Record<VehicleModel, VehicleSpec>
-
-/** Civilian paint colours (sRGB hex), picked with the world's Rng. */
-export const CAR_COLORS = [
-  0xb8312b, 0xf2efe6, 0x3d6155, 0x1d2b4f, 0xd4a85e, 0x74746f, 0x4a3222, 0x8db4b0,
-] as const

@@ -58,19 +58,54 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // ways under the station's tracks, about 220 m, whose ends meet inside the bore (no mouth at the
   // joints), crowded at the north mouth (-19621, 24416) and open at the south one (-19673, 24212),
   // where an unclassified road at grade stands 8 m over the bore 3 m past its face; and the passages
-  // under the old towns' houses. The A15's tunnels that end on the box's north edge, y 26000, have no
-  // mouth there (a line runs on past the play area's edge).
+  // under the old towns' houses. The Cisa part (issue #25) brought 24 tunnels, 10 of them building
+  // passages, 8264 m and 24 mouths. 20 of the mouths are portals, on the A15's tunnels: the Valico della Cisa's south mouths at
+  // (-15870.3, 33502.5) and (-15897, 33512.3) (its bores run on under Emilia, with no mouth at
+  // the border), Cucchero's, Polina's, Montelungo's and Punta Monte's twin bores (the A15's tunnels
+  // 39887758, 39887769, 122617258, 39887722, 39888037, 85489556, 85489569, 39888132, 85526644),
+  // and a service road's at (-20754, 27961) and (-20720, 27945) (85526654); they stand beside Pontremoli's Galleria
+  // Morana's in the browser (shots at 3 to 10 texels a metre: the same cut into the hill and
+  // portal face). The 4 open mouths are the two ends of two short tunnels at layer -1, a tertiary
+  // road's 10 m under the rail at (-22425, 27220) (607875348) and a track's 13 m at (-16364, 30544)
+  // (755443812): 2 housed and 2 low, no head wall, buried or crowded.
+  // The coast's part (issue #21) brought 46 tunnels, 619 m (drawn and looked at in the browser, 2026-12-09:
+  // the head walls at (-11152, -10020) and (-8005, -11980) square on the A12's embankment, the crowded
+  // mouth at (-9368, -9428), the low one at Luni's subway (-9083, -9689), a house-covered one at
+  // (-5126, -9517)): 26 building passages (20 footways and
+  // paths, 6 service roads: Castelnuovo Magra's (-9000, -7000), Ortonovo's (-5100, -9500),
+  // Montemarcello's (-13100, -12860) and Luni Mare's) and 20 others, the roads and tracks under the
+  // embankments of the A12 and the Genova-Pisa (the Luni subway 316839392 and the footway under Via
+  // Palmiro Togliatti 757275375 among them). Of their 40 mouths 14 are head walls, on 9 roads (the
+  // tracks 204103253, 204103255, 204103645 and 281573092, the service road 204103382, the
+  // unclassified 126255580, 135653677 and 205932312 and the residential 204102651), and 26 open: 8
+  // under a house, 14 under too low a bank and 4 crowded; no portal. The terrain the part moved
+  // changes an earlier open mouth from low to crowded (low 225 + 14 - 1, crowded 20 + 4 + 1); the
+  // portal of 1364364910 at (-18099, -1036), a head wall for a while once the A12's deck 84164887
+  // over the A15 stood 5.6 m low (the motorway pass fitted the longer A12 first, road-levels.ts's
+  // `unmet`), is a portal as before the part (portals 44, heads 44 + 14). The walls grow by 1287 triangles.
+  // The Coast's and Cisa's parts together (measured on the merged build, 2026-12-10) gave the sums of what each
+  // brought, every count and the walls to the triangle; the metres, each part's rounded, 1 under.
+  // Zeri's part (issue #26) brought 5 tunnels, 4 of them building passages, 70 m and 2 mouths (walls
+  // 69838 -> 69954: 116 triangles, 115 before paths at grade met every bridge's end at its level).
+  // The passages are OSM ways tagged tunnel=building_passage under
+  // Zeri's old houses: the service alleys 700612000 (4 m, at (-30327, 20333)), 700612004 (8 m, at
+  // (-29232, 21161)) and 910149483 (16 m, at (-28675, 20718)) and Via Sant' Agostino 1263084701
+  // (6 m, at (-30289, 20410)); each ends on a street at grade at both ends, so none has a mouth. The
+  // one with mouths is Via Braga's service driveway 851480950 (tunnel=yes, layer -1, 36 m, from
+  // (-27301, 18024) to (-27317, 18055)), which runs under the house at its middle by Via Rossano
+  // (-27309, 18039): both its mouths open housed, as the Cisa's short layer -1 tunnels' do (no
+  // portal, head wall, buried or crowded; mouths 627 -> 629, housed 146 -> 148).
   assert.deepEqual(checkTunnels(wholeVectors()), {
-    tunnels: 503,
-    passages: 195,
-    metres: 13287,
-    walls: 37995,
-    mouths: 563,
-    portals: 76,
-    heads: 51,
+    tunnels: 578,
+    passages: 235,
+    metres: 22239,
+    walls: 69954,
+    mouths: 629,
+    portals: 96,
+    heads: 65,
     buried: 3,
-    housed: 136,
-    low: 272,
-    crowded: 25,
+    housed: 148,
+    low: 287,
+    crowded: 30,
   })
 })

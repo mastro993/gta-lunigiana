@@ -16,12 +16,13 @@ registerHooks({
   },
 })
 
-test("map-free: the schema, the train models and the sky's calendar, astronomy, place, climate, odds, plan, regimes, clock, local weather and readout load no map", async () => {
+test("map-free: the schema, the train models and the sky's calendar, holidays, astronomy, place, climate, odds, plan, regimes, clock, local weather and readout load no map", async () => {
   const modules = [
     "../../schema.ts",
     "../regimes.ts",
     "../clock.ts",
     "../calendar.ts",
+    "../holidays.ts",
     "../astro.ts",
     "../place.ts",
     "../day.ts",
@@ -61,12 +62,9 @@ test("map-free: once the map is decoded the sky's place is the map's: its origin
     { lat: where.lat, lon: where.lon },
     { lat: REFERENCE_PLACE.lat, lon: REFERENCE_PLACE.lon },
   )
-  // The slope's direction compared round the circle: Aulla's part turned it to −3.130 rad, 0.011
-  // rad short of ±π, where a later part may tip its sign while hardly turning it (Sarzana's turned
-  // it back to −2.911, Bagnone's to −2.519, Comano's to −2.477 and Pontremoli's, with it, to −2.471).
   const turn = ((((where.downslope - REFERENCE_PLACE.downslope) % TAU) + TAU * 1.5) % TAU) - TAU / 2
   assert.ok(
     Math.abs(where.floor - REFERENCE_PLACE.floor) < 0.5 && Math.abs(turn) < 0.005,
-    JSON.stringify(where),
+    `refit REFERENCE_PLACE in place.ts to the shipped map's place: ${JSON.stringify(where)}`,
   )
 })

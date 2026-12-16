@@ -3,10 +3,10 @@
  * chunk is one terrain mesh, one solid mesh (buildings, roofs, bridges, platforms, street-lamp
  * brackets), one buried mesh (the road tunnels' walls: the solid's material, casting no shadow, as the
  * terrain over them casts none), one decal mesh (roads, rail), one water mesh (rivers and streams), one glow mesh
- * (window panes and lantern glass, lit at night) and an InstancedMesh per tree kind; empty layers
+ * (window panes and lantern glass, lit at night) and an InstancedMesh per tree model it holds; empty layers
  * make no mesh. As each map tile comes into memory (`tileProvided`) its buildings, roads and rivers
  * become pieces and its trees are bucketed per chunk (render/pieces, render/trees), so a build reads
- * only its own; the railway, stations and lamps are pieces from the start. Streaming has two levels:
+ * only its own; the railway, stations, lamps and lifts are pieces from the start. Streaming has two levels:
  * the tiles are planned first, by the screen distance of their boxes, then the chunks of the tiles
  * in reach, so a frame's cost does not grow with the map. A chunk builds once every tile its build
  * reads is in, which it knows once the tiles its pieces come from are (render/chunk-tiles).
@@ -23,8 +23,8 @@ import {
   type Vector3,
 } from "three"
 
-import { tileVectors } from "../sim/map/tiles.ts"
-import { chunkTiles } from "./chunk-tiles.ts"
+import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
+import { takePlan } from "./chunk-tiles.ts"
 import {
   CHUNKS,
   chunkOf,
@@ -45,12 +45,12 @@ import {
   treeMaterial,
   waterMaterial,
 } from "./geometry.ts"
-import type { Crown } from "./leaves.ts"
+import type { Crowns } from "./leaves.ts"
 import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
-import { bucketTileTrees, chunkTrees, treeMeshes, type TreeKind } from "./trees.ts"
+import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
 const staticMesh = (
@@ -83,7 +83,7 @@ export class World {
   /** The meshes of every built chunk, by key. */
   readonly loaded = new Map<number, ReadonlyArray<Mesh>>()
   private readonly parent: Object3D
-  private readonly tiles = chunkTiles()
+  private readonly tiles = takePlan()
   /** The pieces: the global ones from the start, those of each tile once it is in. */
   private readonly pieces = new Pieces(this.tiles)
   /** Per chunk, once every tile of its base is in: what it draws and reads (`drawnBy`). */
@@ -105,10 +105,10 @@ export class World {
   /** The view yaw `tileRects` were projected for. */
   private yaw = Number.NaN
   /** What each tree kind wears at each height for the session (`crownsOn`): fixed, so no chunk is built again for the season. */
-  private readonly crowns: ((kind: TreeKind, z: number) => Crown) | undefined
+  private readonly crowns: Crowns | undefined
 
   /** The world under `parent`, its woods in leaf, or as `crowns` says (`crownsOn` the day the game starts). */
-  constructor(parent: Object3D, crowns?: (kind: TreeKind, z: number) => Crown) {
+  constructor(parent: Object3D, crowns?: Crowns) {
     this.parent = parent
     this.crowns = crowns
   }
@@ -117,9 +117,9 @@ export class World {
    * Streams around `focus` (three space) for a view turned `yaw` rad (see `PixelView.yaw`). `reach`
    * is how far from its centre the view shows, in screen metres (see `radiiFor`). Drops chunks
    * beyond the unload radius, then builds the missing ones within the load radius whose tiles are
-   * all in, nearest first, until `budgetMs` is spent (always at least one).
+   * all in, nearest first, until `budgetMs` is spent (always at least one); gives how many it built.
    */
-  update(focus: Vector3, yaw: number, reach: number, budgetMs: number): void {
+  update(focus: Vector3, yaw: number, reach: number, budgetMs: number): number {
     const { keys, base, owned } = this.tiles
     if (yaw !== this.yaw) {
       this.axes = viewAxes(yaw)
@@ -160,12 +160,15 @@ export class World {
     const { build, drop } = plan(distances, this.loaded, radii)
     for (const key of drop) this.drop(key)
     const start = performance.now()
+    let built = 0
     for (const key of build) {
       const meshes = this.build(key)
       this.parent.add(...meshes)
       this.loaded.set(key, meshes)
+      built++
       if (performance.now() - start >= budgetMs) break
     }
+    return built
   }
 
   /** Whether chunk `key`'s box lies wholly behind the near plane of the camera looking at `focus` (`BEHIND`). */
@@ -205,7 +208,7 @@ export class World {
     const t = this.tileIndex(key)
     if (this.trees[t] !== undefined) return
     this.trees[t] = bucketTileTrees(key)
-    this.pieces.provide(t, tileVectors(key))
+    this.pieces.provide(t, tileVectors(key), tileLamps(key))
   }
 
   /**
@@ -237,7 +240,7 @@ export class World {
   private drop(key: number): void {
     for (const mesh of this.loaded.get(key) ?? []) {
       mesh.removeFromParent()
-      // Tree shapes are shared by every chunk: an InstancedMesh frees only its instance buffers.
+      // Tree models are shared by every chunk: an InstancedMesh frees only its instance buffers.
       if (mesh instanceof InstancedMesh) mesh.dispose()
       else mesh.geometry.dispose()
     }

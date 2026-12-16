@@ -4,8 +4,9 @@ import { test } from "node:test"
 import { ringBox } from "../../../tools/geometry.ts"
 import { wholeMap } from "../../../tools/map-file.ts"
 import { staticGrid } from "../../collide.ts"
+import { buildingCentre } from "../../map/building-centre.ts"
 import { MAP, TILE } from "../../map/index.ts"
-import { buildingCentre, residentsNear, residentsOf } from "../density.ts"
+import { residentsNear, residentsOf } from "../density.ts"
 
 // Map checks (pnpm test:map): the residents round points all over the map and along every tile seam,
 // against one broad phase over the whole map's buildings (`staticGrid`, as the sim had before the

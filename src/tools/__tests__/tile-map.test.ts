@@ -3,13 +3,13 @@ import { test } from "node:test"
 
 import { decodeMap } from "../../sim/map/format/global-file.ts"
 import { decodeTile, encodeTile } from "../../sim/map/format/tile-file.ts"
-import { joinTiles } from "../map-file.ts"
+import { joinTiles, joinWindow } from "../map-file.ts"
 import { stampMap } from "../stamp-map.ts"
 import { type BuiltMap, cutMap } from "../tile-map.ts"
-import { built, cover, data, withVectors } from "./built-map.ts"
+import { built, cover, data, SIZES, withVectors } from "./built-map.ts"
 
-/** `built`'s trees as the files hold them: their scales in metres. */
-const TREES = [-5, -5, 1.2, 0, 0, 0.9, 7, -3, 1]
+/** `built`'s trees as the files hold them, in id order. */
+const TREES = [-5, -5, SIZES[0], 0, 0, SIZES[1], 7, -3, SIZES[2]]
 
 /** The stamped global map and the files of `map` cut as the build cuts it: the global file under "", each tile under its key. */
 const filesOf = (map: BuiltMap) => {
@@ -79,9 +79,46 @@ test("cutMap writes the listed tiles alone: a wall or tree in an unlisted one go
   assert.deepEqual(Array.from(joined.trees), TREES)
 })
 
+test("cutMap puts each baked farm in the tile that holds its building's centre and each lamp in the one that holds it, with its index; one in an unlisted tile goes to the listed tile round it nearest it", () => {
+  const whole = withVectors(built(data)),
+    l: BuiltMap = { ...whole, tiles: whole.tiles.slice(0, 3) }
+  // building 0's centre (−293, −297) is in −1_−1; building 1's (103, 103) in 0_0, which is unlisted: 103 m from 0_−1 and from −1_0, the first in key order
+  const farms = [
+    { building: 0, rural: true, pen: false },
+    { building: 1, rural: false, pen: true },
+  ]
+  const lamps = [
+    { x: 1, y: -2.5, nx: 0, ny: 1, kind: "wall" as const, z: 304.5 },
+    { x: -8, y: 9, nx: 1, ny: 0, kind: "pole" as const, z: 301 },
+    { x: -6, y: -7, nx: 0, ny: -1, kind: "wall" as const, z: 302 },
+    { x: 7, y: 8, nx: 0, ny: -1, kind: "wall" as const, z: 303 },
+  ]
+  const cut = cutMap(l, "test"),
+    placed = new Map(
+      [...cut.tiles({ farms, lamps }).files].map(([key, file]) => [key, decodeTile(file)]),
+    )
+  assert.deepEqual(
+    [...placed].map(([key, t]) => [key, t.farms.map((f) => f.building), Array.from(t.lamps.ids)]),
+    [
+      ["-1_-1", [0], [2]],
+      ["0_-1", [1], [0]],
+      ["-1_0", [], [1, 3]],
+    ],
+  )
+  // (the lamp in the notch, (7, 8), is 7 m from −1_0 and 8 m from 0_−1: −1_0's)
+  const { files } = cut.tiles({ farms, lamps }),
+    stamped = stampMap(cut.global(), files.values())
+  const joined = joinTiles(
+    stamped.global,
+    [...files.values()].map((file) => decodeTile(stamped.tile(file))),
+  )
+  assert.deepEqual([joined.farms, joined.lamps], [farms, lamps])
+})
+
 test("a tile's trees are those of every part that fall in it, merged by id", () => {
   const whole = built(data)
   // Both parts have trees in -1_-1 (the south-west tile) and 0_0; ids ascend in each part, not across.
+  // Each size goes through as it is.
   const parts = [
     { trees: [-5, -5, 12, -3, -3, 8, 4, 4, 9], ids: [12, 90, 40_000] },
     { trees: [-6, -6, 10, 2, 2, 11], ids: [30, 95] },
@@ -94,7 +131,7 @@ test("a tile's trees are those of every part that fall in it, merged by id", () 
   )
   assert.deepEqual(
     Array.from(joinTiles(decodeMap(files.get("")!), tiles).trees),
-    [-5, -5, 1.2, -6, -6, 1, -3, -3, 0.8, 2, 2, 1.1, 4, 4, 0.9],
+    [-5, -5, 12, -6, -6, 10, -3, -3, 8, 2, 2, 11, 4, 4, 9],
   )
 })
 
@@ -227,5 +264,34 @@ test("cutMap refuses a road whose verge reaches past the halo", () => {
         "test",
       ),
     /road 9 reaches 36.3 m off its centreline, past the 32 m halo/,
+  )
+})
+
+test("joinWindow joins the tiles it is given alone: their grid, their vectors by their index in the whole map, each once", () => {
+  const map = withVectors(built(data))
+  const cut = cutMap(map, "test")
+  const { files } = cut.tiles()
+  const stamped = stampMap(cut.global(), files.values())
+  const decoded = new Map([...files].map(([key, f]) => [key, decodeTile(stamped.tile(f))]))
+  const whole = joinTiles(stamped.global, [...decoded.values()])
+  // The two tiles east of x 0: the grid's columns 3…6 (x 0…12), all its rows.
+  const east = joinWindow(stamped.global, [decoded.get("0_-1")!, decoded.get("0_0")!])
+  const { cols, rows, x0, y0 } = east.heightmap
+  assert.deepEqual([cols, rows, x0, y0], [4, 7, 0, -12])
+  assert.deepEqual(
+    Array.from(east.heightmap.data),
+    Array.from({ length: 7 }, (_, r) =>
+      Array.from(whole.heightmap.data).slice(7 * r + 3, 7 * r + 7),
+    ).flat(),
+  )
+  assert.deepEqual(east.roadIds, [0, 1])
+  assert.deepEqual(east.roads, whole.roads)
+  const west = joinWindow(stamped.global, [decoded.get("-1_-1")!])
+  assert.deepEqual(west.roadIds, [])
+  assert.deepEqual(west.buildings, [whole.buildings[0]])
+  assert.deepEqual(Array.from(west.walls.walk), [-10, -10, -8, -9])
+  assert.throws(
+    () => joinWindow(stamped.global, [{ ...decoded.get("0_0")!, i: 9 }]),
+    /tile 9_0 is not in the map/,
   )
 })

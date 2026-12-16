@@ -5,6 +5,7 @@ import { dirname, join } from "node:path"
 
 import { PALETTE } from "../render/palette.ts"
 import type { AreaKind, BuildingStyle, RoadClass } from "../sim/map/index.ts"
+import { crownOf } from "../sim/map/kinds.ts"
 import { fillRank } from "../sim/map/raster.ts"
 import { useDiskMap } from "../sim/map/source.ts"
 import { fillPolygon, segDist2 } from "./geometry.ts"
@@ -101,6 +102,7 @@ const AREA = {
   school: [240, 220, 120],
   ruins: [160, 120, 90],
   grassland: [170, 210, 120],
+  piste: [190, 225, 140],
   paved: [140, 140, 135],
   quarry: [250, 250, 245],
   rock: [215, 210, 195],
@@ -146,7 +148,7 @@ for (let p = 0; p < top.length; p++) {
     )
 }
 for (let i = 0; i + 2 < trees.length; i += 3)
-  dot(trees[i]!, trees[i + 1]!, 0.9 * trees[i + 2]!, [20, 70, 30], 0.8)
+  dot(trees[i]!, trees[i + 1]!, crownOf(trees[i + 2]!), [20, 70, 30], 0.8)
 for (const w of water) polyline(w.pts, w.w / 2, [60, 120, 220])
 const ROAD = {
   motorway: [230, 120, 60],
@@ -188,7 +190,7 @@ for (const r of MAP.rail) {
 for (const p of MAP.railway.platforms)
   fill(areas[p.area]!.rings, p.walkway === true ? [200, 180, 120] : [230, 230, 220], 0.9)
 for (const c of MAP.railway.crossings)
-  for (const n of c.nodes) dot(graph.nodes[n]!.x, graph.nodes[n]!.y, 1, [255, 255, 255])
+  for (const n of c.nodes) dot(graph.nodeX(n), graph.nodeY(n), 1, [255, 255, 255])
 const STYLE = {
   plaster: [235, 190, 140],
   stone: [170, 160, 145],
@@ -204,6 +206,11 @@ for (const b of buildings) {
     polyline([...ring, ring[0]!, ring[1]!], 0.25, [60, 40, 30])
 }
 for (const b of barriers) polyline(b.pts, 0.6, b.kind === "cliff" ? [90, 60, 60] : [100, 100, 100])
+// the lifts: a magenta line, a dot at each pylon
+for (const l of MAP.lifts ?? []) {
+  polyline(l.pts, 0.8, [200, 40, 200])
+  for (let k = 0; k < l.pts.length; k += 2) dot(l.pts[k]!, l.pts[k + 1]!, 3, [120, 0, 120])
+}
 const segs = (flat: ArrayLike<number>, c: RGB) => {
   for (let i = 0; i + 3 < flat.length; i += 4)
     line(flat[i]!, flat[i + 1]!, flat[i + 2]!, flat[i + 3]!, 0.15, c)
@@ -211,15 +218,9 @@ const segs = (flat: ArrayLike<number>, c: RGB) => {
 segs(walls.drive, [255, 150, 0])
 segs(walls.walk, [220, 0, 0])
 for (const e of graph.trafficEdges) {
-  const { a, b } = graph.edges[e]!
-  line(
-    graph.nodes[a]!.x,
-    graph.nodes[a]!.y,
-    graph.nodes[b]!.x,
-    graph.nodes[b]!.y,
-    0.3,
-    [200, 0, 200],
-  )
+  const a = graph.edgeA(e),
+    b = graph.edgeB(e)
+  line(graph.nodeX(a), graph.nodeY(a), graph.nodeX(b), graph.nodeY(b), 0.3, [200, 0, 200])
 }
 for (const p of MAP.spawns.parked) {
   const c = Math.cos(p.angle),

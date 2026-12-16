@@ -3,11 +3,16 @@
 // src/tools/playtest.ts runs.
 import { parseArgs } from "node:util"
 
+import { GRAPHICS_PRESET_IDS, type GraphicsPresetId } from "../render/graphics.ts"
+import { isRegime, type Regime } from "../sim/sky/regimes.ts"
+import type { Profile } from "./playtest-perf.ts"
+
 /** What the CLI prints after a bad line's error. */
-export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD]
-       node src/tools/playtest.ts heap <url> [--port N] [--seconds s] [--at x,y] [--date YYYY-MM-DD]
+export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset]
+       node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset]
+       node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
-shots and drive need a dev build (pnpm exec vite: window.gta); heap works on dev and production builds`
+shots, frames, drive and perf --at need a dev build (pnpm exec vite: window.gta); perf works on dev and production builds`
 
 /** A place to shoot: x east and y north in map metres, at `zoom` texels per metre when set; or the full map. */
 export type Spot =
@@ -31,16 +36,49 @@ export type Command =
       readonly waitS: number
       /** Unset: the day the game starts on. */
       readonly date?: Day
+      /** Rome's second of the day the clock is held at; unset: noon with a `date`, else the clock runs. */
+      readonly time?: number
+      /** The weather held while the clock is; unset: clear. */
+      readonly weather?: Regime
+      /** The graphics preset the page plays at; unset: High, a desktop's first launch. */
+      readonly graphics?: GraphicsPresetId
     }
   | {
-      readonly command: "heap"
+      readonly command: "frames"
+      readonly url: string
+      readonly outdir: string
+      /** The URL path of the base's `src` tree on the dev server, whose `render/pipeline.ts` draws the frames compared. */
+      readonly base: string
+      readonly spots: ReadonlyArray<Extract<Spot, { kind: "spot" }>>
+      readonly port: number
+      readonly waitS: number
+      readonly date?: Day
+      /** Rome's second of the day the clock is held at; unset: noon. */
+      readonly time?: number
+      /** The weather held; unset: clear. */
+      readonly weather?: Regime
+      /** The page's CSS size at a device pixel ratio of 1; unset: 1280×720. */
+      readonly size?: { readonly width: number; readonly height: number }
+      /** The graphics preset both views draw the scene at; unset: High, a desktop's first launch. */
+      readonly graphics?: GraphicsPresetId
+    }
+  | {
+      readonly command: "perf"
       readonly url: string
       readonly port: number
+      /** The device the cold start is measured as: the phone unless --desktop. */
+      readonly profile: Profile
+      /** Measure a second visit, after a first let the service worker keep the files (production builds only), not a first one. */
+      readonly warm: boolean
       readonly seconds: number
       /** Unset: where the game starts the player. */
       readonly at?: { readonly x: number; readonly y: number }
+      /** With `at`: wait until this many traffic vehicles stand round the player before measuring. */
+      readonly traffic?: number
       /** Unset: the day the game starts on. */
       readonly date?: Day
+      /** Rome's second of the day the clock is held at; unset: noon with a `date`, else the clock runs. */
+      readonly time?: number
     }
   | {
       readonly command: "drive"
@@ -70,6 +108,15 @@ const parseDay = (text: string): Day => {
   return { year: year!, month: month!, day: day! }
 }
 
+/** Parses `HH:MM` (00:00–23:59) into a second of the day. */
+const parseTime = (text: string): number => {
+  const match = /^(\d{2}):(\d{2})$/.exec(text)
+  const [hour, minute] = [match?.[1], match?.[2]].map(Number)
+  if (match === null || hour! > 23 || minute! > 59)
+    throw new Error(`bad --time "${text}": want HH:MM`)
+  return hour! * 3600 + minute! * 60
+}
+
 /** Parses `map` or `<name>:<x>,<y>[,<texels/m>]`; the name becomes a file name, so it holds only letters, digits, `_` and `-`. */
 export const parseSpot = (text: string): Spot => {
   if (text === "map") return { kind: "map" }
@@ -87,6 +134,28 @@ const positive = (text: string | undefined, fallback: number, flag: string): num
   const value = text === undefined ? fallback : Number(text)
   if (!(value > 0) || !Number.isFinite(value)) throw new Error(`bad ${flag} "${text}"`)
   return value
+}
+
+const parseWeather = (text: string): Regime => {
+  if (!isRegime(text))
+    throw new Error(`bad --weather "${text}": want a regime (clear, fog, storm, …)`)
+  return text
+}
+
+const parseGraphics = (text: string): GraphicsPresetId => {
+  const preset = GRAPHICS_PRESET_IDS.find((id) => id === text)
+  if (preset === undefined)
+    throw new Error(`bad --graphics "${text}": want ${GRAPHICS_PRESET_IDS.join(", ")}`)
+  return preset
+}
+
+/** Parses `WxH`, CSS pixels. */
+const parseSize = (text: string): { width: number; height: number } => {
+  const match = /^(\d+)x(\d+)$/.exec(text)
+  const [width, height] = [match?.[1], match?.[2]].map(Number)
+  if (match === null || !(width! > 0) || !(height! > 0))
+    throw new Error(`bad --size "${text}": want WxH`)
+  return { width: width!, height: height! }
 }
 
 const parseRoute = (text: string): Array<number> => {
@@ -108,7 +177,14 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       speed: { type: "string" },
       route: { type: "string" },
       date: { type: "string" },
+      time: { type: "string" },
+      weather: { type: "string" },
+      graphics: { type: "string" },
+      size: { type: "string" },
       at: { type: "string" },
+      traffic: { type: "string" },
+      desktop: { type: "boolean" },
+      warm: { type: "boolean" },
     },
   })
   const port = positive(values.port, 9333, "--port")
@@ -117,6 +193,9 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
   if (url !== undefined && !URL.canParse(url)) throw new Error(`bad url "${url}"`)
   if (command === "shots" && url !== undefined && rest.length >= 2) {
     const [outdir, ...spots] = rest as [string, ...Array<string>]
+    // The weather is held with the clock: a running clock leaves the weather to chance.
+    if (values.weather !== undefined && values.time === undefined && values.date === undefined)
+      throw new Error("--weather needs --time or --date")
     return {
       command,
       url,
@@ -125,19 +204,51 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       port,
       waitS: positive(values.wait, 6, "--wait"),
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
+      ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
+      ...(values.weather === undefined ? {} : { weather: parseWeather(values.weather) }),
+      ...(values.graphics === undefined ? {} : { graphics: parseGraphics(values.graphics) }),
     }
   }
-  if (command === "heap" && url !== undefined && rest.length === 0) {
+  if (command === "frames" && url !== undefined && rest.length >= 3) {
+    const [outdir, base, ...spots] = rest as [string, string, ...Array<string>]
+    return {
+      command,
+      url,
+      outdir,
+      base: base.replace(/\/+$/, ""),
+      spots: spots.map((text) => {
+        const spot = parseSpot(text)
+        if (spot.kind === "map") throw new Error("frames compares spots, not the map")
+        return spot
+      }),
+      port,
+      waitS: positive(values.wait, 6, "--wait"),
+      ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
+      ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
+      ...(values.weather === undefined ? {} : { weather: parseWeather(values.weather) }),
+      ...(values.size === undefined ? {} : { size: parseSize(values.size) }),
+      ...(values.graphics === undefined ? {} : { graphics: parseGraphics(values.graphics) }),
+    }
+  }
+  if (command === "perf" && url !== undefined && rest.length === 0) {
     const at = values.at?.split(",").map((v) => (v.trim() === "" ? Number.NaN : Number(v)))
     if (at !== undefined && (at.length !== 2 || !at.every(Number.isFinite)))
       throw new Error(`bad --at "${values.at}": want x,y`)
+    const traffic = values.traffic === undefined ? undefined : Number(values.traffic)
+    if (traffic !== undefined && !(Number.isInteger(traffic) && traffic > 0))
+      throw new Error(`bad --traffic "${values.traffic}": want a whole number over 0`)
+    if (traffic !== undefined && at === undefined) throw new Error("--traffic needs --at")
     return {
       command,
       url,
       port,
+      profile: values.desktop === true ? "desktop" : "phone",
+      warm: values.warm === true,
       seconds: positive(values.seconds, 10, "--seconds"),
       ...(at === undefined ? {} : { at: { x: at[0]!, y: at[1]! } }),
+      ...(traffic === undefined ? {} : { traffic }),
       ...(values.date === undefined ? {} : { date: parseDay(values.date) }),
+      ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
     }
   }
   if (command === "drive" && url !== undefined && rest.length === 0)

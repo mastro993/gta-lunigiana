@@ -1,10 +1,18 @@
 // The small map the cut's and the upgrader's tests build: four tiles meeting at the origin, with
 // vectors over them or without.
 import { MAP_VERSION } from "../../sim/map/format/sections.ts"
+import { treeSize } from "../../sim/map/kinds.ts"
 import type { BuiltMap } from "../tile-map.ts"
 
 /** The 6 × 6 cells' land cover. */
 export const cover = Array.from({ length: 36 }, (_, k) => k % 22)
+
+/** The trees' sizes, in id order: a 12 m tree with a 3.5 m crown, a 9 m one with a 4 m crown and a 10 m one with a 2 m crown. */
+export const SIZES = [
+  treeSize({ height: 12, crown: 3.5 }),
+  treeSize({ height: 9, crown: 4 }),
+  treeSize({ height: 10, crown: 2 }),
+] as const
 
 /** A 24 m map on the origin: its four tiles meet at (0, 0). */
 export const built = (data: ReadonlyArray<number>): BuiltMap => ({
@@ -38,12 +46,12 @@ export const built = (data: ReadonlyArray<number>): BuiltMap => ({
     drive: [-3, 5, 1, 5],
     levels: { walk: [NaN, NaN], drive: [148.5] },
   },
-  // Sparse ids, as the scatter numbers trees (lattice cells, bank trees past 2^28): in id order the
-  // trees are not in their tiles' order (0_0's comes before 0_-1's). Their scales in decimetres.
-  // Two parts, each in id order: the first tile's and the second's trees.
+  // Sparse ids, as the scatter numbers trees (lattice cells, treetops past 2^28): in id order the
+  // trees are not in their tiles' order (0_0's comes before 0_-1's). Two parts, each in id order:
+  // the first tile's and the second's trees.
   trees: [
-    { trees: [-5, -5, 12, 7, -3, 10], ids: [12, 2 ** 28 + 5] },
-    { trees: [0, 0, 9], ids: [40_000] },
+    { trees: [-5, -5, SIZES[0], 7, -3, SIZES[2]], ids: [12, 2 ** 28 + 5] },
+    { trees: [0, 0, SIZES[1]], ids: [40_000] },
   ],
   treeCorner: [-11, -11],
   cover: (b) =>

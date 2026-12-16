@@ -4,7 +4,7 @@
  * skid breaks it. The colour follows the surface (rubber on asphalt and stone, an earth rut on the
  * rest, the damp sand a rut turns up on a beach; a dark slush rut where snow lies), the opacity how far past its grip the tyre slid, and a mark
  * fades to nothing over `FADE` seconds of sim time. When the buffer is full, the oldest quad is
- * overwritten. The first transparent effect drawn (`DRAW_ORDER`: then smoke, fire, bolts, rain and snow).
+ * overwritten. Drawn after the blob shadows and before every other transparent effect (`DRAW_ORDER`: smoke, fire, bolts, rain and snow).
  *
  * @module render/marks
  */
@@ -31,11 +31,17 @@ const LIFT = 0.04
 /** Sim seconds between fade passes: each lowers an alpha by under 0.5 %, too little to see. */
 const REFADE = 0.25
 
-/** The tread each model's tyres leave, m (the truck's twin rear tyres). */
+/** The tread each model's tyres leave, m (the truck's twin rear tyres, the tractor's wide rear ones). */
 export const TREAD = {
   panda: 0.18,
   ape: 0.1,
   truck: 0.35,
+  cinquecento: 0.18,
+  punto: 0.18,
+  duster: 0.22,
+  tipo: 0.21,
+  van: 0.22,
+  tractor: 0.42,
   carabinieri: 0.22,
 } as const satisfies Record<VehicleModel, number>
 
@@ -68,8 +74,11 @@ interface Tip {
   readonly edges?: readonly [number, number, number, number]
 }
 
-// Like decalMaterial, pulled towards the camera in depth; lit, so marks darken in shadow (and under the clouds' shadows) like the road.
-const material = weatherMaterial(
+/**
+ * Like decalMaterial, pulled towards the camera in depth; lit, so marks darken in shadow (and under the clouds' shadows) like
+ * the road. The blob shadows share it, and its program (`render/blobs`).
+ */
+export const markMaterial = weatherMaterial(
   new MeshLambertMaterial({
     vertexColors: true,
     transparent: true,
@@ -119,7 +128,7 @@ export class Marks {
       .setAttribute("color", this.color)
     geometry.setIndex(new BufferAttribute(index, 1))
     geometry.setDrawRange(0, 0)
-    this.mesh = new Mesh(geometry, material)
+    this.mesh = new Mesh(geometry, markMaterial)
     this.mesh.frustumCulled = false // spread over the whole map, and the bounds would change every frame
     this.mesh.receiveShadow = true
     this.mesh.matrixAutoUpdate = false

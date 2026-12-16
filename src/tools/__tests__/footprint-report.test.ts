@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { footprintReport, reportLines } from "../footprint-report.ts"
+import { footprintElements, footprintReport, reportLines } from "../footprint-report.ts"
+import { fromLocal, toLocal } from "../geometry.ts"
+import type { Osm, Tags } from "../osm.ts"
 import { partOf } from "../region.ts"
 import {
   BESIDE,
@@ -195,4 +197,88 @@ test("a masked part is judged on its mask: its slanted edge cuts a cluster and a
     },
   ])
   assert.deepEqual(report.seams, { edges: ["E x=2000 y 0..400 (seam with beside)"] })
+})
+
+const osmOf = (
+  nodes: Readonly<Record<string, readonly [number, number, Tags?]>>,
+  ways: Readonly<Record<string, readonly [ReadonlyArray<string>, Tags]>>,
+  relations: Readonly<Record<string, readonly [ReadonlyArray<string>, Tags]>>,
+): Osm => ({
+  nodes: new Map(
+    Object.entries(nodes).map(([id, [x, y, tags]]) => {
+      const [lat, lon] = fromLocal(x, y)
+      return [id, { id, lat, lon, tags: tags ?? {} }]
+    }),
+  ),
+  ways: new Map(Object.entries(ways).map(([id, [nds, tags]]) => [id, { id, nds, tags }])),
+  relations: new Map(
+    Object.entries(relations).map(([id, [outers, tags]]) => [
+      id,
+      { id, tags, members: outers.map((ref) => ({ type: "way", ref, role: "outer" })) },
+    ]),
+  ),
+})
+
+test("footprintElements keeps the places, the buildings' centres and the roads and paths, as the Overpass query did", () => {
+  const osm = osmOf(
+    {
+      1: [0, 0, { place: "village", name: "Vinca" }],
+      2: [50, 0, { place: "square" }],
+      3: [100, 100],
+      4: [120, 100],
+      5: [120, 110],
+      6: [200, 200],
+      7: [240, 200],
+      8: [240, 220],
+    },
+    {
+      10: [["3", "4", "5", "3"], { building: "house" }],
+      11: [["6", "7", "8", "6"], {}],
+      30: [["1", "3"], { highway: "residential", name: "Via Uno" }],
+      31: [["3", "6"], { highway: "footway" }],
+      32: [["3", "4", "5", "3"], { highway: "pedestrian", area: "yes" }],
+      33: [["1", "6"], { highway: "proposed" }],
+    },
+    { 20: [["11"], { type: "multipolygon", building: "church" }] },
+  )
+  const elements = footprintElements(osm)
+  const local = (p: { readonly lat: number; readonly lon: number }) =>
+    toLocal(p.lat, p.lon).map((v) => Math.round(v))
+  assert.deepEqual(
+    elements.map((e) => [
+      e.type,
+      e.id,
+      e.lat === undefined ? null : local({ lat: e.lat, lon: e.lon! }),
+      e.center === undefined ? null : local(e.center),
+      e.geometry?.map((g) => local(g!)) ?? null,
+      e.tags ?? null,
+    ]),
+    [
+      ["node", 1, [0, 0], null, null, { place: "village", name: "Vinca" }],
+      ["way", 10, null, [110, 105], null, null],
+      ["relation", 20, null, [220, 210], null, null],
+      [
+        "way",
+        30,
+        null,
+        null,
+        [
+          [0, 0],
+          [100, 100],
+        ],
+        { highway: "residential", name: "Via Uno" },
+      ],
+      [
+        "way",
+        31,
+        null,
+        null,
+        [
+          [100, 100],
+          [200, 200],
+        ],
+        { highway: "footway" },
+      ],
+    ],
+  )
 })

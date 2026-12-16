@@ -10,10 +10,10 @@ import { providePlace } from "../sky/place.ts"
 import { decodeMap } from "./format/global-file.ts"
 import type { MonzoneMap } from "./index.ts"
 import { HALO } from "./kinds.ts"
-import { mapFile } from "./source.ts"
+import { mapFile, takeDecodedMap } from "./source.ts"
 
 /** The global map, as generated (`pnpm map`). */
-export const MAP: MonzoneMap = decodeMap(mapFile())
+export const MAP: MonzoneMap = takeDecodedMap() ?? decodeMap(mapFile())
 // The tiles hold the vectors within the halo of their squares: cut with another halo, a lookup at a
 // point could miss a road or a river beside it, and answer wrongly rather than fail.
 if (MAP.vectors.halo !== HALO)

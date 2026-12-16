@@ -242,3 +242,21 @@ export const SkyView = Game.Inspector(
     }
   },
 )
+
+/** The traffic, each vehicle's model and place, for the dev handle `gta.traffic` (the playtest bot's counts). */
+export const TrafficView = Game.Inspector(
+  "Lunigiana/TrafficView",
+  {
+    queries: {
+      traffic: Game.Query({
+        selection: { vehicle: Game.Query.read(Vehicle), pose: Game.Query.read(Pose) },
+        with: [Traffic],
+      }),
+    },
+  },
+  ({ queries }) =>
+    queries.traffic.each().map(({ data }) => {
+      const { x, y } = data.pose.get()
+      return { model: data.vehicle.get().model, x, y }
+    }),
+)

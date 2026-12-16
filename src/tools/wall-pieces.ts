@@ -6,6 +6,12 @@ import { r1 } from "./geometry.ts"
 import { simplifyLoop, traceLoops } from "./loops.ts"
 import type { DmGrid } from "./terrain.ts"
 
+/** Where wall pieces are pushed: a JS array, or a `FloatList` for the lists of tens of millions of numbers. */
+export interface Sink {
+  readonly length: number
+  push(...values: Array<number>): unknown
+}
+
 /** The longest wall piece, m. */
 const RUN = 16
 
@@ -76,7 +82,7 @@ export const opened = (
 
 /** Pushes a-b as pieces no longer than `run`. */
 export const pushSplit = (
-  out: Array<number>,
+  out: Sink,
   ax: number,
   ay: number,
   bx: number,
@@ -98,7 +104,7 @@ export const pushSplit = (
  * at most 64 m (so `walls.reach`, how far a wall sticks out of its midpoint, is 33 m). A rectangle
  * runs S, E, N, W from its south-west corner.
  */
-export const pushOutline = (outs: ReadonlyArray<Array<number>>, rings: Rings): void => {
+export const pushOutline = (outs: ReadonlyArray<Sink>, rings: Rings): void => {
   for (const out of outs)
     for (const ring of rings)
       for (let i = 0, n = ring.length / 2; i < n; i++) {
@@ -109,7 +115,7 @@ export const pushOutline = (outs: ReadonlyArray<Array<number>>, rings: Rings): v
 
 /** `pts`'s edges (and the closing one when `closed`) into `out`, as pieces of at most `run` m. */
 export const pushPolyline = (
-  out: Array<number>,
+  out: Sink,
   pts: ReadonlyArray<number>,
   closed: boolean,
   run = RUN,
@@ -122,7 +128,7 @@ export const pushPolyline = (
 }
 
 /** Appends `walls` to `out` one by one: spread into `push`, a list past about 120,000 numbers overflows the call stack. */
-export const append = (out: Array<number>, walls: ReadonlyArray<number>): void => {
+export const append = (out: Sink, walls: ReadonlyArray<number>): void => {
   for (const v of walls) out.push(v)
 }
 
@@ -130,7 +136,7 @@ export const append = (out: Array<number>, walls: ReadonlyArray<number>): void =
 export const boundary = (
   g: Pick<DmGrid, "cell" | "cols" | "rows" | "x0" | "y0">,
   blocked: Uint8Array,
-  outs: ReadonlyArray<Array<number>>,
+  outs: ReadonlyArray<Sink>,
   tol: number,
   bit = 1,
 ): void => {

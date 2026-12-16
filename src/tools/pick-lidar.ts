@@ -8,7 +8,7 @@
 // region with terrain of its own replays on its rectangles' crop (`cropOf`), all of it to fill,
 // as fetch-rt mosaics it. Then the candidates go in lot order (the lots named, 004 then 005 by
 // default), then by sheet, and a tile is kept when it writes at least one needed cell nothing wrote
-// before. Run: node src/tools/pick-lidar.ts <part> [--lots 004,005] [--write]
+// before. Run: node src/tools/pick-lidar.ts <part> [--lots 004,005] [--canopy] [--write]
 // (pnpm pick-lidar <part> …). Reads .research/<part>/index.json (`rt-index` writes it; refused when
 // its box is short of the one rt-index asks over today, `checkIndexBox`) and the tiles' archives
 // through the cache (`rt-cache.ts`; needs `unzip` on the PATH); an earlier part's tile the index does
@@ -17,10 +17,13 @@
 // the tiles skipped and why, the cells needed and held, each candidate's needed cells and cells
 // given first (1 m cells, m²), the holes no tile fills (the cells fetch-rt fills through the
 // fallback chain, `fill-chain.ts`: count, 4-connected holes, the largest), the 2021 surface model's
-// elements whose index footprint meets a hole (the chain's second step), and how the picks differ
-// from data/parts/<part>.json, order included. --write keeps the tiles and elements the manifest
-// lists, which wrote the cells its fetch holds, and adds the picks it lacks after them (`lidar`, in
-// priority order) and the elements (`dsm2021`, by number): once a part's fetch has run, its cells
+// elements whose index footprint meets a hole (the chain's second step), those whose footprint
+// meets any cell the part's tiles need (the pinned canopy's, `fetch-canopy.ts`), and how the picks
+// differ from data/parts/<part>.json, order included. --canopy lists the canopy's elements alone,
+// before the replay downloads a tile: a fetched part gains its canopy without the LiDAR. --write
+// keeps the tiles and elements the manifest lists, which wrote the cells its fetch holds, and adds
+// the picks it lacks after them (`lidar`, in priority order) and the elements (`dsm2021` and
+// `canopy`, by number; with --canopy, `canopy` alone): once a part's fetch has run, its cells
 // are held, so a run picks only the tiles a fetch would still take, where a grown region box adds
 // cells (lucido's when Fivizzano grew the box, issue #17). To pick a part from the start, empty its
 // `lidar` and `dsm2021` and delete its tiles' files first, as to fetch it again.
@@ -232,11 +235,16 @@ export const findHoles = (
   return { cells, count, ...(largest === undefined ? {} : { largest }) }
 }
 
+/** A mask cell of a hole (`findHoles` marks it 2): where the chain's surface model may fill the terrain. */
+export const inHole = (w: number): boolean => w === 2
+/** A mask cell a tile of the part needs, written or not: where its pinned canopy is fetched. */
+export const inTiles = (w: number): boolean => w !== OUTSIDE
+
 /**
  * The 2021 surface model's elements (RT's, archive answering 200) whose index footprint, EPSG:3003,
- * holds the centre of a hole cell (`written` 2, as `findHoles` marks them), by number.
+ * holds the centre of a cell of `written` that `over` takes (`inHole`, `inTiles`), by number.
  */
-export const elementsOverHoles = (
+export const elementsOver = (
   elements: ReadonlyArray<{
     readonly element: string
     readonly owner: string
@@ -245,6 +253,7 @@ export const elementsOverHoles = (
   }>,
   written: Uint8Array,
   crop: Crop,
+  over: (w: number) => boolean,
 ): Array<string> => {
   const block = { c0: 0, r0: 0, cols: crop.cols, rows: crop.rows }
   return elements
@@ -253,13 +262,19 @@ export const elementsOverHoles = (
       let meets = false
       for (const rings of polygons)
         fillPolygon(rings, crop.e0 - 0.5, crop.n0 - 0.5, 1, block, (k) => {
-          meets ||= written[k] === 2
+          meets ||= over(written[k]!)
         })
       return meets
     })
     .map((e) => e.element)
     .toSorted()
 }
+
+/** The elements a manifest lists and those found, each once, by number: a fetched part's list only grows. */
+export const mergedElements = (
+  listed: ReadonlyArray<string>,
+  found: ReadonlyArray<string>,
+): Array<string> => [...new Set([...listed, ...found])].toSorted()
 
 /**
  * What `--write` stores: the manifest's tiles as they are, which wrote the cells its fetch holds,
@@ -271,12 +286,16 @@ export const keptAndPicked = (
   dsm2021: ReadonlyArray<string>,
 ): { readonly lidar: Array<string>; readonly elements: Array<string> } => ({
   lidar: [...manifest.lidar, ...picks.filter((t) => !manifest.lidar.includes(t))],
-  elements: [...new Set([...manifest.dsm2021, ...dsm2021])].toSorted(),
+  elements: mergedElements(manifest.dsm2021, dsm2021),
 })
 
 if (import.meta.main) {
   const { values, positionals } = parseArgs({
-    options: { lots: { type: "string", default: "004,005" }, write: { type: "boolean" } },
+    options: {
+      lots: { type: "string", default: "004,005" },
+      canopy: { type: "boolean" },
+      write: { type: "boolean" },
+    },
     allowPositionals: true,
   })
   const lots = values.lots.split(",")
@@ -323,6 +342,23 @@ if (import.meta.main) {
         tiles.map((t) => t.need),
         filesOver(dir, blockOf(tiles.map((t) => t.need))),
       )
+  // The canopy's elements, over every cell the part's tiles need, before the replay marks the holes.
+  const path = relative(root, manifestPath(part.key))
+  const manifest = readManifest(part.key)
+  const canopy = region.ownTerrain
+    ? manifest.canopy
+    : mergedElements(manifest.canopy, elementsOver(index.dsm2021, written, crop, inTiles))
+  console.log(`the 2021 surface model's elements over the tiles: ${canopy.join(", ") || "none"}`)
+  if (values.canopy === true) {
+    for (const line of diffLines(diffList(manifest.canopy, canopy), `${path} canopy`))
+      console.log(line)
+    if (values.write === true) {
+      updateManifest(part.key, { canopy })
+      console.log(`wrote ${path}`)
+    }
+    process.exit(0)
+  }
+
   // The earlier parts' tiles over the crop: the index lists every tile that meets its box, which
   // holds the crop, so one it does not list writes no cell of it.
   const earlier = earlierParts(part),
@@ -379,19 +415,18 @@ if (import.meta.main) {
     )
   }
 
-  const dsm2021 = elementsOverHoles(index.dsm2021, written, crop)
+  const dsm2021 = elementsOver(index.dsm2021, written, crop, inHole)
   console.log(`the 2021 surface model's elements over the holes: ${dsm2021.join(", ") || "none"}`)
 
-  const path = relative(root, manifestPath(part.key))
-  const manifest = readManifest(part.key)
   const { lidar, elements } = keptAndPicked(manifest, picks, dsm2021)
   for (const line of [
     ...diffLines(diffList(manifest.lidar, lidar), path),
     ...diffLines(diffList(manifest.dsm2021, elements), `${path} dsm2021`),
+    ...diffLines(diffList(manifest.canopy, canopy), `${path} canopy`),
   ])
     console.log(line)
   if (values.write === true) {
-    updateManifest(part.key, { lidar, dsm2021: elements })
+    updateManifest(part.key, { lidar, dsm2021: elements, canopy })
     console.log(`wrote ${path}`)
   }
 }

@@ -26,7 +26,8 @@ export interface Level {
 
 /**
  * Engines at the redline under full load (pass-by levels, physics.md §8): every engine voice peaks alike, so the model's loudness
- * lives here. A train's is one power pack's: TSI Noise (Reg. 1304/2014) lets a diesel unit start at 82–83 dB(A) at 7.5 m with
+ * lives here. The 500 and the Punto share the Panda's 1.2 FIRE; the Duster's and the Tipo's small turbodiesels clatter 2 dB over
+ * the petrol fours (an estimate: no pass-by measurement of either found), and the Ducato's 2.3 turbodiesel a dB more, a bigger four under a van's thin floor. The tractor's 3.2 l turbodiesel, under a thin bonnet and out of a short stack, plays 2 dB over the Ducato (an estimate: Directive 2009/63/EC allows a tractor 89 dB(A) at 7.5 m, about 106 at 1 m, a limit, not a measurement). A train's is one power pack's: TSI Noise (Reg. 1304/2014) lets a diesel unit start at 82–83 dB(A) at 7.5 m with
  * both packs at full power, so one pack is about 80 there, 97 at 1 m (estimated: the limit, not a measurement of the ATR 220).
  */
 export const ENGINE = {
@@ -34,6 +35,12 @@ export const ENGINE = {
   ape: { db: 92, rMin: 2 },
   truck: { db: 98, rMin: 4 },
   carabinieri: { db: 93, rMin: 2.5 },
+  cinquecento: { db: 90, rMin: 2 },
+  punto: { db: 90, rMin: 2 },
+  duster: { db: 92, rMin: 2.5 },
+  tipo: { db: 92, rMin: 2.5 },
+  van: { db: 93, rMin: 3 },
+  tractor: { db: 95, rMin: 2.5 },
   atr220: { db: 97, rMin: 3 },
 } as const satisfies Record<EngineModel, Level>
 
@@ -194,7 +201,7 @@ export const MOUTH = { dog: 0.5, cat: 0.25, cow: 1.3, pig: 0.5 } as const satisf
  * How many dB a woman's or a child's voice is under a man's (`talk` and `yell` are a man's): Pearsons et al. 1977 measured women
  * and children 3 dB under men at normal effort (55 against 58 dB(A) at 1 m) and 7 dB under them shouting (82 against 89).
  */
-export const SOFTER = { talk: 3, yell: 7 } as const
+const SOFTER = { talk: 3, yell: 7 } as const
 
 /** The level of a line said (`talk`) or yelled (`yell`) by `speaker`. */
 export const speechLevel = (kind: "talk" | "yell", speaker: Speaker): Level =>

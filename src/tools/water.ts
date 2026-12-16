@@ -1,6 +1,7 @@
 // Water surfaces for the map build: monotone downstream profiles that meet at confluences and the
 // sea, never under its level, carved into the terrain, then kept below bridge decks and road
 // crossings.
+import { segDist2, staticGrid } from "../sim/collide.ts"
 import { reachOf } from "../sim/map/kinds.ts"
 import type { WaterF } from "./features.ts"
 import { type V } from "./geometry.ts"
@@ -330,16 +331,73 @@ export const dropPerched = (
 /** How far the output line of a water profile strays from its 2 m samples at most, m (`waterLine`). */
 export const LINE_TOL = 0.1
 
-/** Output polyline of a water profile: every OSM vertex plus the samples that keep the dips under decks and culverts, and the sample each is. */
+/** A step of the catchment area between two 2 m samples that the output line keeps, km² (`waterLine`): the water of a stream OSM leaves unjoined, which the D8 brings in mid-segment. */
+export const AREA_STEP = 0.1
+
+/**
+ * Output polyline of a water profile: every OSM vertex plus the samples that keep the dips under
+ * decks and culverts, the two either side of a step of the catchment area `area` (per sample) of
+ * AREA_STEP or more, those `near` the track (which `bedOf` lowers the bed at), the two either side
+ * of where the line crosses a river polygon's outline (`inside`: the flow width `Water.span` is read
+ * at the vertices, and a vertex far from the edge would stretch the polygon's width over the way
+ * to it), and the sample each is.
+ */
 export const waterLine = (
   pts: ReadonlyArray<V>,
   p: Profile,
+  area: ArrayLike<number> = [],
+  near: (x: number, y: number) => boolean = () => false,
+  inside: (x: number, y: number) => boolean = () => false,
 ): { pts: Array<V>; z: Array<number>; keep: Array<number> } => {
   const vertexAt = new Map(p.vertexSample.map((k, v) => [k, pts[v]!]))
-  const keep = keepSamples(p, p.vertexSample, LINE_TOL)
+  const keep = new Set(keepSamples(p, p.vertexSample, LINE_TOL))
+  for (let k = 1; k < area.length; k++)
+    if (area[k]! - area[k - 1]! >= AREA_STEP) {
+      keep.add(k - 1)
+      keep.add(k)
+    }
+  for (let k = 0; k < p.x.length; k++) if (near(p.x[k]!, p.y[k]!)) keep.add(k)
+  for (let k = 1; k < p.x.length; k++)
+    if (inside(p.x[k - 1]!, p.y[k - 1]!) !== inside(p.x[k]!, p.y[k]!)) {
+      keep.add(k - 1)
+      keep.add(k)
+    }
+  const kept = [...keep].sort((a, b) => a - b)
   return {
-    pts: keep.map((k) => vertexAt.get(k) ?? { x: p.x[k]!, y: p.y[k]! }),
-    z: keep.map((k) => p.z[k]!),
-    keep,
+    pts: kept.map((k) => vertexAt.get(k) ?? { x: p.x[k]!, y: p.y[k]! }),
+    z: kept.map((k) => p.z[k]!),
+    keep: kept,
+  }
+}
+
+/**
+ * A test of whether a point lies within `reach` m of the centreline of a track on the ground or on
+ * a bridge among `lines` (flat points; a tunnel's runs deep under the water).
+ */
+export const trackNear = (
+  lines: ReadonlyArray<{ readonly pts: ReadonlyArray<number>; readonly tunnel: boolean }>,
+): ((x: number, y: number, reach: number) => boolean) => {
+  const segments: Array<number> = []
+  for (const { pts, tunnel } of lines)
+    if (!tunnel)
+      for (let k = 0; k + 3 < pts.length; k += 2)
+        segments.push(pts[k]!, pts[k + 1]!, pts[k + 2]!, pts[k + 3]!)
+  const grid = staticGrid(
+    segments.length / 4,
+    (i) => [
+      Math.min(segments[4 * i]!, segments[4 * i + 2]!),
+      Math.min(segments[4 * i + 1]!, segments[4 * i + 3]!),
+      Math.max(segments[4 * i]!, segments[4 * i + 2]!),
+      Math.max(segments[4 * i + 1]!, segments[4 * i + 3]!),
+    ],
+    32,
+  )
+  return (x, y, reach) => {
+    let found = false
+    grid(x - reach, y - reach, x + reach, y + reach, (i) => {
+      const [ax, ay, bx, by] = segments.slice(4 * i, 4 * i + 4)
+      if (segDist2(x, y, ax!, ay!, bx!, by!).d2 <= reach * reach) found = true
+    })
+    return found
   }
 }

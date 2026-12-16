@@ -8,6 +8,9 @@ import { segD2, segT } from "../sim/collide.ts"
 import { latLonToGaussBoaga, latLonToUtm32 } from "./crs.ts"
 import { REGION, type Rect } from "./region.ts"
 
+/** The scatter's hash, the simulation's since the tiles store each tree from its guess. */
+export { hash01 } from "../sim/hash.ts"
+
 export type P = readonly [number, number]
 /** A polyline vertex; `id` is the OSM node id, absent for points made by clipping. */
 export interface V {
@@ -315,16 +318,4 @@ export const pointAt = (
     tx: (b.x - a.x) / len,
     ty: (b.y - a.y) / len,
   }
-}
-
-/** Deterministic hash of integers to [0, 1). */
-export const hash01 = (...ns: ReadonlyArray<number>): number => {
-  let h = 0x9e3779b9
-  for (const n of ns) {
-    h = Math.imul(h ^ (n | 0), 0x85ebca6b)
-    h ^= h >>> 13
-    h = Math.imul(h, 0xc2b2ae35)
-    h ^= h >>> 16
-  }
-  return (h >>> 0) / 4294967296
 }

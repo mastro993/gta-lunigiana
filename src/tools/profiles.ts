@@ -2,20 +2,14 @@
 // and tunnels included), smoothed, grade-fitted through junction and crossing pins, then written
 // into the terrain grid (except under bridges and tunnels).
 import type { RoadClass } from "../sim/map/kinds.ts"
+import { grownChains } from "./chain-order.ts"
 import { lifted, type Linear, type Link } from "./chains.ts"
+import { fitHumped, keepStrictest } from "./deck-humps.ts"
 import { along, arcLengths, type V } from "./geometry.ts"
 import { BLEND, type Claim, claimOf, type MouthEnd, mouthsAlong } from "./grid-claims.ts"
 import { type Graded, junctionReach } from "./junction-reach.ts"
-import { deckKnots, type Here, laidOut, levelLifted, onKnots } from "./lifted-runs.ts"
-import {
-  fitProfile,
-  keepSamples,
-  RELAX,
-  resample,
-  smooth,
-  type Pin,
-  type Profile,
-} from "./profile-fit.ts"
+import { deckKnots, laidOut, levelLifted, onKnots } from "./lifted-runs.ts"
+import { keepSamples, RELAX, resample, smooth, type Pin, type Profile } from "./profile-fit.ts"
 
 /** An elevation at a point of a chain (nearest sample); `min`/`max` only bind when the fit crosses them. */
 export interface Bound {
@@ -179,41 +173,6 @@ class NodeZ extends Map<string, number> {
   }
 }
 
-/** A binary min-heap of integers. */
-const minHeap = () => {
-  const items: Array<number> = []
-  return {
-    push(n: number) {
-      let k = items.length
-      items.push(n)
-      while (k > 0) {
-        const up = (k - 1) >> 1
-        if (items[up]! <= n) break
-        items[k] = items[up]!
-        k = up
-      }
-      items[k] = n
-    },
-    /** The least item, removed; undefined when empty. */
-    pop(): number | undefined {
-      const top = items[0],
-        last = items.pop()
-      if (last === undefined || items.length === 0) return top
-      let k = 0
-      for (;;) {
-        const l = 2 * k + 1
-        if (l >= items.length) break
-        const m = l + 1 < items.length && items[l + 1]! < items[l]! ? l + 1 : l
-        if (items[m]! >= last) break
-        items[k] = items[m]!
-        k = m
-      }
-      items[k] = last
-      return top
-    },
-  }
-}
-
 /**
  * Profiles chains against `ground` (the uncarved terrain) and records the claims they make on the
  * grid, in order (`replayClaims` writes them). Elevations set at shared nodes (`nodeZ`) pin every
@@ -259,6 +218,7 @@ export const makeProfiler = (
     const first: Array<number> = []
     for (let i = 0, v = 0; i < runs.length; v += runs[i]!.length - 1, i++) first.push(v)
     const p = resample(pts, 4, ground)
+    const ground0 = Float64Array.from(p.z)
     if (spec.start !== undefined) p.z[0] = spec.start
     const laid = laidOut(
       p,
@@ -304,12 +264,6 @@ export const makeProfiler = (
     // Bounds of a kind on one sample (a deck's end, under several crossings) keep the strictest: the
     // fit enforces one bound per sample.
     const strictest = new Map<string, Pin>()
-    const keep = (k: number, z: number, kind: "min" | "max") => {
-      const key = `${kind}:${k}`,
-        was = strictest.get(key)
-      if (was === undefined || (kind === "min" ? z > was.z : z < was.z))
-        strictest.set(key, { k, z, kind })
-    }
     // A junction this fit sets keeps within reach of those set before, along the roads fitted after
     // it, at its own vertex.
     if (spec.reach === true) {
@@ -321,47 +275,22 @@ export const makeProfiler = (
             ? undefined
             : junctions(v.id, (n) => nodeZ.get(n), open)
         if (r === undefined) return
-        keep(p.vertexSample[i]!, r[0], "min")
-        keep(p.vertexSample[i]!, r[1], "max")
+        keepStrictest(strictest, p.vertexSample[i]!, r[0], "min")
+        keepStrictest(strictest, p.vertexSample[i]!, r[1], "max")
       })
     }
-    // A bound inside a bridge or tunnel holds at both ends of its deck, straight between them (a
-    // `tilt` bound, shifted along the deck's slope); with `ramps`, or a `here` bound, at its own sample.
-    // A bound at a deck's end holds there alone: the straight deck keeps it, and carried to the other
-    // end along the slope before the fit it held that end too (the A15's road-levels twin bounds at a
-    // deck's ends, each from its twin's level there, would have bound each end twice).
-    /** The `here` bounds inside a straight deck, by the deck's first piece: what `bent` reads. */
-    const heres: Array<Here> = []
-    for (const b of bounds) {
-      // The samples it may take: its own piece's, from its first vertex to its last.
-      const on = b.on === undefined ? -1 : chain.findIndex((m) => m.item === b.on)
-      const from = on < 0 ? 0 : p.vertexSample[first[on]!]!,
-        to = on < 0 ? p.z.length - 1 : p.vertexSample[first[on]! + runs[on]!.length - 1]!
-      let best = from,
-        d2 = Number.MAX_VALUE
-      for (let k = from; k <= to; k++) {
-        const e = (p.x[k]! - b.x) ** 2 + (p.y[k]! - b.y) ** 2
-        if (e < d2) [best, d2] = [k, e]
-      }
-      const i = pieceOfSample(Math.min(best, p.z.length - 2))
-      const ends =
-        isLifted(i) && spec.ramps !== true && b.here !== true
-          ? deckEnds(deckOf(i)).map((v) => p.vertexSample[v]!)
-          : [best]
-      const at = ends.includes(best) ? [best] : ends
-      const [k0, k1] = [at[0]!, at.at(-1)!],
-        t = k1 === k0 ? 0 : (p.s[best]! - p.s[k0]!) / (p.s[k1]! - p.s[k0]!),
-        deck = p.z[k0]! + (p.z[k1]! - p.z[k0]!) * t
-      for (const k of at) {
-        const z = b.tilt === true ? b.z + p.z[k]! - deck : b.z
-        if (b.kind === undefined) pins.push({ k, z })
-        else keep(k, z, b.kind)
-      }
-      if (b.here === true && isLifted(i) && spec.ramps !== true)
-        heres.push({ deck: deckOf(i)[0], pin: { k: best, z: b.z, kind: b.kind } })
-    }
-    pins.push(...strictest.values())
-    fitProfile(p, spec.grade, pins, spec.relax)
+    // The bounds hold where the fit leaves them room, and where it does not, the decks they cross hump
+    // (`fitHumped`).
+    const placed = fitHumped({
+      laid,
+      items: chain.map((m) => m.item),
+      spec,
+      pins,
+      strictest,
+      bounds,
+      ground0,
+    })
+    const { heres } = placed
     // A deck ships straight between its ends, but bent where that line breaks a `here` bound inside
     // it (`deckKnots`).
     const knots = deckKnots(laid, heres, spec.tol ?? 0)
@@ -377,7 +306,8 @@ export const makeProfiler = (
         const [i0, i1] = deckOf(i)
         i = i1
         const [k0, k1] = deckEnds([i0, i1]).map((v) => p.vertexSample[v]!) as [number, number]
-        if (isTunnel(i0) || pins.some((q) => q.kind === "max" && q.k > k0 && q.k < k1)) continue
+        if (isTunnel(i0) || placed.pins.some((q) => q.kind === "max" && q.k > k0 && q.k < k1))
+          continue
         const after = Float64Array.from({ length: k1 - k0 + 1 }, (_, o) => p.z[k0 + o]!)
         for (let o = after.length - 2; o >= 0; o--) after[o] = Math.max(after[o]!, after[o + 1]!)
         for (let k = k0 + 1, before = p.z[k0]!; k < k1; k++) {
@@ -484,49 +414,9 @@ export const makeProfiler = (
       zOf.set(chain[i]!.item, chain[i]!.rev ? z.reverse() : z)
     })
   }
-  /**
-   * Chains in profiling order: next the longest one touching a node an earlier chain set, else the
-   * longest left. Elevations spread along the network from where it is already pinned, so a short
-   * link is not pinned at both ends by chains fitted apart (a lane between two levels would get a
-   * straight line far over its grade limit).
-   */
-  function* grown<T extends Linear>(
-    chains: ReadonlyArray<ReadonlyArray<Link<T>>>,
-  ): Generator<ReadonlyArray<Link<T>>> {
-    // The chains through each node id; a chain touches once any of its ids is set, and stays so.
-    const through = new Map<string, Array<number>>()
-    chains.forEach((c, i) => {
-      for (const { item } of c)
-        for (const v of item.pts) {
-          if (v.id === undefined) continue
-          const list = through.get(v.id)
-          if (list === undefined) through.set(v.id, [i])
-          else if (list.at(-1) !== i) list.push(i)
-        }
-    })
-    const used = new Uint8Array(chains.length),
-      touching = new Uint8Array(chains.length),
-      ready = minHeap()
-    let seen = 0,
-      first = 0
-    for (let n = 0; n < chains.length; n++) {
-      // The elevations set since the last chain (by it, or between passes) make more chains touch.
-      for (; seen < nodeZ.order.length; seen++)
-        for (const i of through.get(nodeZ.order[seen]!) ?? [])
-          if (touching[i] === 0) {
-            touching[i] = 1
-            ready.push(i)
-          }
-      let next = ready.pop()
-      while (next !== undefined && used[next] === 1) next = ready.pop()
-      if (next === undefined) {
-        while (used[first] === 1) first++
-        next = first
-      }
-      used[next] = 1
-      yield chains[next]!
-    }
-  }
+  /** Chains in profiling order, each from the elevations the earlier ones set (`grownChains`). */
+  const grown = <T extends Linear>(chains: ReadonlyArray<ReadonlyArray<Link<T>>>) =>
+    grownChains(chains, nodeZ)
   /**
    * A fitted line's level at arc length `s` along it, m: on its profile as written (`denseOf`, the
    * bends between its vertices kept), else between its vertices. Read on the chord between them,
@@ -539,5 +429,24 @@ export const makeProfiler = (
       ? along(arcLengths(l.pts), zOf.get(l)!, s)
       : along(arcLengths(d.pts), d.z, s)
   }
-  return { profile, claim, mouth, claims, grown, nodeZ, zOf, denseOf, zAt }
+  const save = () => ({
+    nodeZ: new Map(nodeZ),
+    zOf: new Map(zOf),
+    denseOf: new Map(denseOf),
+    claims: [...claims],
+    mouthClaims,
+  })
+  const restore = (saved: ReturnType<typeof save>) => {
+    nodeZ.clear()
+    nodeZ.order.length = 0
+    for (const [id, z] of saved.nodeZ) nodeZ.set(id, z)
+    zOf.clear()
+    for (const [l, z] of saved.zOf) zOf.set(l, z)
+    denseOf.clear()
+    for (const [l, d] of saved.denseOf) denseOf.set(l, d)
+    claims.length = 0
+    for (const c of saved.claims) claims.push(c)
+    mouthClaims = saved.mouthClaims
+  }
+  return { profile, claim, mouth, claims, grown, nodeZ, zOf, denseOf, zAt, save, restore }
 }

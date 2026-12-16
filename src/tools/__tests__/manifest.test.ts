@@ -4,7 +4,9 @@ import { tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import { test } from "node:test"
 
-import { manifestPath, readManifest } from "../manifest.ts"
+import { dbtRects, manifestPath, readManifest } from "../manifest.ts"
+import { readLock } from "../raw-lock.ts"
+import { type Part, PARTS } from "../region.ts"
 
 test("lucido's manifest lists its 25 CTR sheets, 101 LiDAR tiles and one 10 m DTM", () => {
   assert.ok(existsSync(manifestPath("lucido")))
@@ -44,7 +46,16 @@ test("lucido's LiDAR tiles put the 2010 flight before the 2012 flight, in each o
 })
 
 /** A manifest with every list empty. */
-const EMPTY = { ctr: [], lidar: [], dtm10: [], dsm2021: [], ctr2009: [], ctr10k: [], dbt2k: [] }
+const EMPTY = {
+  ctr: [],
+  lidar: [],
+  dtm10: [],
+  dsm2021: [],
+  canopy: [],
+  ctr2009: [],
+  ctr10k: [],
+  dbt2k: [],
+}
 
 test("a part without a manifest reads as empty lists", () => {
   assert.ok(!existsSync(manifestPath("no-such-part")))
@@ -63,7 +74,20 @@ test("lucido's manifest lists the 2021 surface model's five elements over its ho
   ])
 })
 
-test("a manifest written before the 2021 surface model and the older surveys reads them as none", (t) => {
+test("no part's terrain or canopy reads MATTM's LiDAR, whose CC BY-SA 3.0 IT the map's ODbL cannot take", () => {
+  // Lots 006 (2008) and 007 (2010), by the lot in an archive's name: `pick-lidar` and
+  // `pick-canopy` pick Regione Toscana's surveys alone, and no pinned file's source names one.
+  const mattm = /_(?:dsm|dtm)_00[67]_/
+  for (const { key } of PARTS) {
+    const { lidar, canopyLidar = [] } = readManifest(key)
+    for (const name of [...lidar, ...canopyLidar.flatMap(({ dsm, dtm }) => [dsm, dtm])])
+      assert.doesNotMatch(name, mattm, `${key} lists ${name}`)
+  }
+  for (const [path, { source }] of Object.entries(readLock()))
+    assert.doesNotMatch(source, mattm, path)
+})
+
+test("a manifest written before the 2021 surface model, its canopy and the older surveys reads them as none", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "manifest-"))
   t.after(() => rmSync(dir, { recursive: true }))
   writeFileSync(join(dir, "old.json"), JSON.stringify({ ctr: ["23D11"], lidar: [], dtm10: [] }))
@@ -98,4 +122,33 @@ test("lucido's manifest lists the 12 sheets of 2009 on the Carrara side whose ma
   // The CTR 1:10 000 only where a manifest lists it, so lucido keeps OSM's huts beyond the CTR 1:2000.
   assert.deepEqual(ctr10k, [])
   assert.deepEqual(dbt2k, [])
+})
+
+test("a comune's DBT is cut to the box round every part that lists it, and two parts list one survey of it", (t) => {
+  // fetch-rt pins a comune's DBT once, under its ISTAT code (rt/dbt2k/<ISTAT>_<layer>): cut to one
+  // part's box, the next part's fetch would drop the records the other's needs (Zeri's and
+  // Pontremoli's, listed by parts pontremoli and zeri, issue #26).
+  const zeri = "DBT2K_045017_ZERI_2010_2010_3003_9b57d34e019c1095c4e2ae7b64230f92"
+  const listing = PARTS.filter((p) => readManifest(p.key).dbt2k.includes(zeri))
+  assert.deepEqual(
+    listing.map((p) => p.key),
+    ["pontremoli", "zeri"],
+  )
+  assert.deepEqual(
+    dbtRects(zeri, PARTS),
+    listing.flatMap((p) => p.rects),
+  )
+  const dir = mkdtempSync(join(tmpdir(), "manifest-"))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const key = (name: string) => relative(dirname(manifestPath("x")), join(dir, name))
+  writeFileSync(join(dir, "a.json"), JSON.stringify({ ...EMPTY, dbt2k: [zeri] }))
+  writeFileSync(
+    join(dir, "b.json"),
+    JSON.stringify({ ...EMPTY, dbt2k: ["DBT2K_045017_ZERI_1999_1999_3003_0"] }),
+  )
+  const parts: ReadonlyArray<Part> = [
+    { key: key("a"), title: "a", rects: [[0, 0, 100, 100]] },
+    { key: key("b"), title: "b", rects: [[100, 0, 200, 100]] },
+  ]
+  assert.throws(() => dbtRects(zeri, parts), /two surveys of comune 045017/)
 })

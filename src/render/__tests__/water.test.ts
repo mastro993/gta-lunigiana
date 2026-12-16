@@ -23,13 +23,15 @@ import { boxOf, cellsOf, centreOf, chunksOf, drawn, holds, poolAreas, wetCells }
 const hm = MAP.heightmap
 /** A point in the box of the Aulella's river polygon, across lucido's north edge (y 3900). */
 const ON_AULELLA = { x: 4350, y: 3870 }
+/** A point in the box of Lago Curadi, 124 by 169 m: taller than a chunk (128 m), so across chunks wherever a part puts the box's corner. */
+const ON_CURADI = { x: -18460, y: -800 }
 
 /**
- * The vectors of the tiles round the Bozzetti pond by the Solco di Equi and the Aulella's river
- * polygon (found by geometry in them below), and their lakes and river polygons: never the whole
- * map's.
+ * The vectors of the tiles round the Bozzetti pond by the Solco di Equi, the Aulella's river
+ * polygon and Lago Curadi (found by geometry in them below), and their lakes and river polygons:
+ * never the whole map's.
  */
-const NEAR = vectorsAround([{ x: 2220, y: 880 }, ON_AULELLA], 300)
+const NEAR = vectorsAround([{ x: 2220, y: 880 }, ON_AULELLA, ON_CURADI], 300)
 const POOL_AREAS = poolAreas(NEAR)
 const { wetCell, wetCellsOf } = wetCells(POOL_AREAS)
 
@@ -56,18 +58,23 @@ const POND = (() => {
 })()
 
 /**
- * A lake across chunks, found by its cells: the smallest of those round the pond and the Aulella
- * whose cells lie in two chunks or more. The chunks count from the box's corner, so a part that
- * grows the box moves their squares over the lakes: Sarzana's put the pond in one chunk, and its
- * neighbour 150 m east, 78 by 38 m, across two.
+ * A lake across chunks, found by geometry: the lake whose box holds `ON_CURADI`. The chunks count
+ * from the box's corner, so a part that grows the box moves their squares over the lakes: Sarzana's
+ * put the pond in one chunk and its neighbour 150 m east, 78 by 38 m, across two, and the Cisa's
+ * (the corner 4100 m west, 4 m off the chunk lattice) put that neighbour in one again, with no lake
+ * within 2 km of the pond across chunks (two of 2 and 11 cells at 4 km). Lago Curadi, taller than
+ * a chunk, is across them wherever the corner lies.
  */
 const ACROSS = (() => {
-  const lakes = POOL_AREAS.filter((a) => a.level !== undefined)
-    .map(lakeOf)
-    .filter((lake) => lake.chunks.length >= 2)
-    .sort((a, b) => a.cells.length - b.cells.length)
-  assert.ok(lakes.length > 0, "a lake across chunks")
-  return lakes[0]!
+  const { x, y } = ON_CURADI
+  const area = POOL_AREAS.find((a) => {
+    const [x0, y0, x1, y1] = boxOf(a)
+    return a.level !== undefined && x0 <= x && x1 >= x && y0 <= y && y1 >= y
+  })
+  assert.ok(area !== undefined, "Lago Curadi")
+  const lake = lakeOf(area)
+  assert.ok(lake.chunks.length >= 2, "a lake across chunks")
+  return lake
 })()
 
 /** The Aulella's river polygon, found by geometry: the river polygon whose box holds `ON_AULELLA`. */

@@ -204,6 +204,38 @@ test("extractWater: a culvert is dropped but where `open` says it runs in the op
   )
 })
 
+// Issue #21: the Luni plain's canals are 4 m between their banks on the NC5 (a mountain stream's
+// is 2 m), under 5 m of mean ground; the Torrente Parmignola is 5 m along its whole course.
+test("extractWater: a canal on the plain is 4 m, a ditch there and a canal above it 2 m, the Torrente Parmignola 5 m", () => {
+  const tags: ReadonlyArray<Tags> = [
+    { waterway: "canal" },
+    { waterway: "ditch" },
+    { waterway: "drain" },
+    { waterway: "canal", name: "Canale Lunense" },
+    { waterway: "canal", name: "Canale Fossa Maestra" },
+    { waterway: "river", name: "Torrente Parmignola" },
+    { waterway: "stream", name: "Parmignola" },
+  ]
+  const sizes = (ground: number) =>
+    extractWater(osmOf(tags), () => ground, whole).map((w) => [w.w, w.bed, w.depth])
+  assert.deepEqual(sizes(4.9), [
+    [4, 3, 1],
+    [2, 3, 1],
+    [2, 3, 1],
+    [5, 3.5, 1],
+    [4, 3, 1],
+    [5, 3.5, 2.5],
+    [5, 3.5, 1],
+  ])
+  assert.deepEqual(sizes(5.1).slice(0, 5), [
+    [2, 3, 1],
+    [2, 3, 1],
+    [2, 3, 1],
+    [5, 3.5, 1],
+    [4, 3, 1],
+  ])
+})
+
 // Regression: the crest lines of a weir across the Taverone (way 1161664525) and of Fivizzano's dam
 // (172651758) were carved as 2 m streams along the crest, and burned into the catchments.
 test("extractWater: a watercourse is water, a weir's or a dam's crest across it and a riverbank's outline are not", () => {
@@ -337,6 +369,32 @@ test("extractPois: a named pond is an area:lake, a named river polygon an area:r
     [
       ["area:lake", "Lago Verde", 110, 110],
       ["area:river", "Magra", 210, 110],
+    ],
+  )
+})
+
+// Regression (issue #25): Monte Marmagna's node (279303167) is a peak with a summit cross on it,
+// `natural=peak` and `man_made=cross`, and Il Poggio's (2458245990) a peak that is a viewpoint; the
+// first POI key OSM's tags carry made them a cross and a viewpoint, so the full map, which names
+// the peaks the landmarks hold, left Marmagna out.
+test("extractPois: a node tagged natural=peak is a peak, whatever else it carries", () => {
+  const { osm } = areaOsm()
+  const node = (id: string, x: number, tags: Tags) => {
+    const [lat, lon] = fromLocal(x, 100)
+    osm.nodes.set(id, { id, lat, lon, tags })
+  }
+  node("1", 100, { natural: "peak", man_made: "cross", name: "Monte Marmagna" })
+  node("2", 200, { natural: "peak", tourism: "viewpoint", name: "Il Poggio" })
+  node("3", 300, { natural: "peak", tourism: "information", name: "Monte Fosco" })
+  node("4", 400, { man_made: "cross", name: "Croce" })
+  node("5", 500, { tourism: "information", name: "Bacheca" })
+  assert.deepEqual(
+    extractPois(osm).map((p) => [p.kind, p.name]),
+    [
+      ["natural=peak", "Monte Marmagna"],
+      ["natural=peak", "Il Poggio"],
+      ["natural=peak", "Monte Fosco"],
+      ["man_made=cross", "Croce"],
     ],
   )
 })

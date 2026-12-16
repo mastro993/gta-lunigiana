@@ -10,16 +10,20 @@
 // The phases (docs/map.md, "Pipeline") run one after another, each a function whose intermediates
 // go out of scope when it returns: the sources (build-sources.ts), the terrain (build-terrain.ts),
 // the railway, walls, trees, graph and spawns on it (build-world.ts), then the map put together,
-// cut into tiles, baked and written (build-output.ts), and the full map's overview painted from
-// its vectors into `<file>/overview.png` beside the tiles (overview.ts).
+// cut into tiles, baked and written (build-output.ts), the full map's overview painted from its
+// vectors into `<file>/overview.png` beside the tiles (overview.ts), and last the map stamp,
+// `<file>/stamp.json`: the commit the build started on, whether its map inputs had uncommitted
+// changes at its start or end or a commit made between them moved one, and the build hash
+// (map-stamp.ts).
 import { join } from "node:path"
 import { setFlagsFromString } from "node:v8"
-import { runInNewContext } from "node:vm"
 
 import { assembleMap, writeMap } from "./build-output.ts"
 import { readSources } from "./build-sources.ts"
 import { finishTerrain, profileTerrain } from "./build-terrain.ts"
 import { buildWorld } from "./build-world.ts"
+import { collect } from "./collect.ts"
+import { stampAcross, stampNow, writeStamp } from "./map-stamp.ts"
 import { writeOverview } from "./overview.ts"
 import { printRail, railSummary } from "./rail-report.ts"
 import { mapDir, REGION } from "./region.ts"
@@ -35,14 +39,15 @@ if (REGION.ownTerrain && !REGION.ownOsm)
 // heap, and the resident set with it, 0.6-0.9 GB past what was live (docs/map.md, "Pipeline").
 // `pnpm map` and `pnpm maps` give it on node's command line, V8's supported way; set here too for a
 // build run as `node src/tools/build-map.ts`, though V8 may ignore a flag set once it has started.
+// They give two more the same way, which no code here can set: `--max-semi-space-size=16` (V8's young
+// generation, 134 MB resident at its default) and, for macOS, `MallocLargeCache=0` (its allocator
+// keeps the last 64 or so freed blocks of a megabyte or more resident): 0.5 GB of the peak (docs/map.md).
 setFlagsFromString("--heap-growing-percent=20")
-// A full collection where a stage's arrays die (and at each stage's end, `lap`): the DTM's and the
-// uncarved grid's memory (WebAssembly's, `unmapped.ts`) goes back to the system when V8 collects
-// them, which it did when the heap next grew by a fifth, with the next stage's arrays beside them.
-setFlagsFromString("--expose-gc")
-const collect = runInNewContext("gc") as () => void
+const start = stampNow(ROOT)
 const t0 = performance.now()
-// Each stage's end: seconds from the start and the process's resident memory then.
+// Each stage's end: seconds from the start and the process's resident memory then, and a full
+// collection (`collect`): the stage's arrays go back to the system before the next stage's stand
+// beside them, not when the heap next grows by a fifth.
 const lap = (label: string) => {
   console.log(
     `${label.padEnd(10)} ${((performance.now() - t0) / 1000).toFixed(2).padStart(6)} s ${(process.memoryUsage.rss() / 1e6).toFixed(0).padStart(5)} MB`,
@@ -57,16 +62,18 @@ const lap = (label: string) => {
  */
 const sourcesAndProfiles = async () => {
   const { dem, terrainSources: sources, ...src } = await readSources(ROOT, lap)
+  collect()
   return { src, profiled: profileTerrain(src, dem, lap), sources }
 }
 
 /**
- * The sources and the finished terrain. The profiles and the uncarved grid (which the catchments
- * fill) live in this function's frame alone, so they go when it returns, before the world phase.
+ * The sources and the finished terrain. The profiles and the uncarved grid (a file the tile pass
+ * reads and the catchments take whole and fill) live in this function's frame alone, so they go when
+ * it returns, before the world phase.
  */
 const sourcesAndTerrain = async () => {
   const { src, profiled, sources } = await sourcesAndProfiles()
-  collect() // the DTM
+  collect()
   return { src, terrain: finishTerrain(src, profiled, lap), sources }
 }
 
@@ -78,6 +85,7 @@ const sourcesAndTerrain = async () => {
  */
 const assembled = async () => {
   const { src, terrain, sources } = await sourcesAndTerrain()
+  collect()
   const world = buildWorld(src, terrain, lap)
   const built = assembleMap(src, terrain, world)
   lap("map")
@@ -106,7 +114,7 @@ const assembled = async () => {
 /** The map cut into tiles, the vectors the overview paints, and what the report prints about the build; every other intermediate is gone once it returns. */
 const cutBuilt = async () => {
   const { built, report } = await assembled()
-  collect() // the sources, the terrain and the world
+  collect()
   const cut = cutMap(built, REGION.file)
   lap("cut")
   return {
@@ -137,6 +145,7 @@ const overviewBytes = writeOverview(
   overview.bounds,
 )
 lap("overview")
+writeStamp(join(dir, REGION.file), { ...stampAcross(ROOT, start, stampNow(ROOT)), hash: map.hash })
 
 printRail(report.rail, report.platforms)
 

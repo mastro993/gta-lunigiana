@@ -1,13 +1,15 @@
 // The differences between two built maps, category by category, for checking that a pipeline
 // change moves only what it should. Run: node src/tools/map-diff.ts <a.bin> <b.bin> [--except
 // <category,...>]  (pnpm map-diff …). Reads two global map files (monzone.bin), each with its tiles
-// in the directory named after the map beside it (copy both to keep a build: `cp -R
-// src/sim/map/monzone.bin src/sim/map/monzone /tmp/before/`), joins each whole (map-file.ts; the
-// decoders throw on another format version) and prints one block per category that differs, or "no
-// differences". Exits 0 when the maps are the same or differ only in the categories `--except`
-// accepts (still printed, and named as accepted), 1 when any other category differs, 2 on bad
-// arguments (a category it does not know among them) or a file it cannot read. The build hash is
-// not compared (it changes with anything else); the baked tables are.
+// in the directory named after the map beside it (copy both to keep a build: `mkdir -p
+// .research/before && cp -R src/sim/map/monzone.bin src/sim/map/monzone .research/before/`), prints
+// each one's map stamp (map-stamp.ts: the commit it was built from, or that it is unreadable),
+// joins each whole (map-file.ts; the decoders throw on another format version) and prints one
+// block per category that differs, or "no differences". Exits 0 when the maps are the same or
+// differ only in the categories `--except` accepts (still printed, and named as accepted), 1 when
+// any other category differs, 2 on bad arguments (a category it does not know among them) or a map
+// file it cannot read.
+// The build hash is not compared (it changes with anything else); the baked tables are.
 // - A key it does not compare, at the top level or inside a part it reads key by key (heightmap,
 //   graph, walls, railway, spawns, place), is listed under "unhandled keys" whether or not it differs, so
 //   a key a later map adds is never passed over as "no differences".
@@ -33,6 +35,8 @@
 //   the cells both share.
 import { pathToFileURL } from "node:url"
 
+import { offsetAt } from "../sim/map/lane-table.ts"
+import type { LaneClass } from "../sim/vehicles.ts"
 import {
   addFlat,
   type Bag,
@@ -51,6 +55,7 @@ import {
 import { type Category, exitCodeOf, parseArgs } from "./map-diff-args.ts"
 import { diffCoarse, diffCover, diffHeightmap, idLines, orderedLines } from "./map-diff-dense.ts"
 import { type JoinedMap, readWholeMap } from "./map-file.ts"
+import { stampLine } from "./map-stamp.ts"
 
 /** One category that differs: its name and the report's lines for it. */
 interface Block {
@@ -115,6 +120,7 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
         "areas",
         "barriers",
         "pois",
+        "lifts",
         "districts",
         "spawns",
         "graph",
@@ -128,7 +134,7 @@ const COMPARED: ReadonlyArray<readonly [string, (m: MonzoneMap) => object, Reado
     ["walls", (m) => m.walls, [...WALL_KINDS, "levels", "reach", "lattice", "counts"]],
     ["coarse", (m) => m.coarse, ["cell", "cols", "rows", "x0", "y0", "heights", "cover"]],
     ["railway", (m) => m.railway, RAILWAY_PARTS],
-    ["spawns", (m) => m.spawns, ["player", "parked", "police"]],
+    ["spawns", (m) => m.spawns, ["player", "parked", "police", "carabinieri"]],
     ["place", (m) => m.place, ["floor", "downslope"]],
   ]
 
@@ -328,7 +334,7 @@ const railwayParts = (m: MonzoneMap) => {
 }
 
 /**
- * The baked tables with their indices resolved: each model's lanes per traffic edge (its two ends
+ * The baked tables with their indices resolved: each lane class's lanes per traffic edge (its two ends
  * and road id, then the two sides), each farm by its building's id and first vertex; a building
  * `renamed` holds (by its index) goes by the id it gives, the other map's.
  */
@@ -340,9 +346,12 @@ const bakedParts = (
   const traffic = m.graph.traffic.map((_, k) => edges.slice(5 * k, 5 * k + 5))
   return {
     lanes: Object.fromEntries(
-      Object.entries(m.lanes).map(([model, sides]) => [
-        model,
-        traffic.map((edge, k) => ({ edge, sides: [sides[2 * k], sides[2 * k + 1]] })),
+      (Object.keys(m.lanes.slots) as Array<LaneClass>).map((cls) => [
+        cls,
+        traffic.map((edge, k) => ({
+          edge,
+          sides: [offsetAt(m.lanes, cls, 2 * k), offsetAt(m.lanes, cls, 2 * k + 1)],
+        })),
       ]),
     ),
     farms: m.farms.map((f) => {
@@ -351,6 +360,13 @@ const bakedParts = (
     }),
   }
 }
+
+/** The Carabinieri's cars' parking with each spot resolved to its pose and level, so a renumbered spot is no difference. */
+const carabinieri = (m: MonzoneMap) =>
+  m.spawns.carabinieri.map(({ spot, rest }) => ({
+    ...at(m.spawns.parked, spot, "parked spot"),
+    rest,
+  }))
 
 /** The name, origin, metres per degree, bounds and place. */
 const diffTop = (a: MonzoneMap, b: MonzoneMap): Array<string> => [
@@ -396,7 +412,7 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
   const ids = renumbered(a.buildings, b.buildings)
   const ba = bakedParts(a, ga.traffic, new Map(ids.pairs.map(([i, j]) => [i, b.buildings[j]!.id]))),
     bb = bakedParts(b, gb.traffic)
-  const models = [...new Set([...Object.keys(ba.lanes), ...Object.keys(bb.lanes)])].sort()
+  const classes = [...new Set([...Object.keys(ba.lanes), ...Object.keys(bb.lanes)])].sort()
   const blocks: ReadonlyArray<Block> = [
     { category: "unhandled keys", lines: unhandledKeys(a, b) },
     { category: "top level", lines: diffTop(a, b) },
@@ -433,6 +449,7 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
     { category: "areas", lines: kindLines(a.areas, b.areas) },
     { category: "barriers", lines: kindLines(a.barriers, b.barriers) },
     { category: "pois", lines: keyedLines("poi", a.pois, b.pois, (p) => p.id) },
+    { category: "lifts", lines: keyedLines("lift", a.lifts ?? [], b.lifts ?? [], (l) => l.id) },
     {
       category: "districts",
       lines: keyedLines("district", a.districts, b.districts, (d) => d.name),
@@ -442,7 +459,10 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
       lines: [
         ...(player.length > 0 ? [`player: ${player.join(", ")}`] : []),
         ...(police.length > 0 ? [`police: ${police.join(", ")}`] : []),
-        ...partLines([["parked", bagLine(a.spawns.parked, b.spawns.parked)[0]]]),
+        ...partLines([
+          ["parked", bagLine(a.spawns.parked, b.spawns.parked)[0]],
+          ["carabinieri", bagLine(carabinieri(a), carabinieri(b))[0]],
+        ]),
       ],
     },
     {
@@ -457,7 +477,7 @@ export const diffMaps = (a: MonzoneMap, b: MonzoneMap): ReadonlyArray<Block> => 
     {
       category: "lanes",
       lines: partLines(
-        models.map((model) => [model, bagLine(ba.lanes[model] ?? [], bb.lanes[model] ?? [])[0]]),
+        classes.map((cls) => [cls, bagLine(ba.lanes[cls] ?? [], bb.lanes[cls] ?? [])[0]]),
       ),
     },
     { category: "farms", lines: [bagLine(ba.farms, bb.farms)[0] ?? []].flat() },
@@ -496,6 +516,7 @@ const readMap = (path: string): MonzoneMap => {
 if (import.meta.main) {
   try {
     const { a, b, except } = parseArgs(process.argv.slice(2))
+    console.log(`${stampLine(a)}\n${stampLine(b)}`)
     const blocks = diffMaps(readMap(a), readMap(b))
     console.log(formatDiff(blocks, except))
     process.exitCode = exitCodeOf(blocks, except)

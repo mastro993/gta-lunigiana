@@ -171,7 +171,11 @@ test(
   { skip },
   () => {
     const { MAP, graph, inPlay, outlineDistance } = sim!
-    for (const n of graph.nodes) assert.ok(inPlay(n.x, n.y), `node at ${n.x}, ${n.y}`)
+    for (let n = 0; n < graph.nodeCount; n++) {
+      const x = graph.nodeX(n),
+        y = graph.nodeY(n)
+      assert.ok(inPlay(x, y), `node at ${x}, ${y}`)
+    }
     for (const p of MAP.railway.platforms)
       for (const ring of WHOLE!.areas[p.area]!.rings)
         for (let i = 0; i < ring.length; i += 2)
