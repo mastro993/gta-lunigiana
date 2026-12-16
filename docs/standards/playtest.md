@@ -52,7 +52,7 @@ this WebGL page, so drive headless Chrome over CDP:
    it writes `.research/base/src`), then run
    `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. With the game paused, it
    draws each spot with the base's pixel view and the page's, reports the pixels that differ and,
-   per graphics set, the median ms per frame of each (`--size 3840x2160` for a 4K page), and fails when the base
+   per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5; `--size 3840x2160` for a 4K page), and fails when the base
    differs from itself. The base links to the checkout's own files, so serve the checkout itself,
    not an rsync snapshot, and save nothing while it runs. A negative coordinate takes the `=` form
    (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no

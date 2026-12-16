@@ -2545,8 +2545,9 @@ order.
   blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
   material and vertex layout, so their program is the marks' and needs no stand-in of its own.
 - 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
-  the post and present passes; still 21 after every graphics preset and every Shadows level, in
-  play and behind the settings. The 21st, not in the list below, is the lamp program a second time:
+  the post and present passes; still 21 after every graphics preset, every Shadows level and both
+  effect switches each way, in play and behind the settings (2026-12-16: 22 clicks through the
+  dialog's inputs, then 52 changes in play). The 21st, not in the list below, is the lamp program a second time:
   each level crossing's lenses wait hidden on an empty geometry until their ground is in memory, and
   three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
   position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the

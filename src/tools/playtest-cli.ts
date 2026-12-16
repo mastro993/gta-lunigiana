@@ -16,7 +16,7 @@ import type { Profile } from "./playtest-perf.ts"
 
 /** What the CLI prints after a bad line's error. */
 export const USAGE = `usage: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
-       node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset[,switch=level…]] …
+       node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--rounds N] [--graphics preset[,switch=level…]] …
        node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]
        node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 shots, frames, drive and perf --at need a dev build (pnpm exec vite: window.gta); perf works on dev and production builds`
@@ -66,6 +66,8 @@ export type Command =
       readonly weather?: Regime
       /** The page's CSS size at a device pixel ratio of 1; unset: 1280×720. */
       readonly size?: { readonly width: number; readonly height: number }
+      /** Rounds of 30 frames timed per graphics set, each set taking its turn each round. */
+      readonly rounds: number
       /** The graphics switches both views draw the scene at, then every set timed in turns; unset: High's, a desktop's first launch. */
       readonly graphics?: ReadonlyArray<GraphicsSwitches>
     }
@@ -143,6 +145,13 @@ const positive = (text: string | undefined, fallback: number, flag: string): num
   return value
 }
 
+/** A whole `flag` of at least 1, `fallback` when unset. */
+const count = (text: string | undefined, fallback: number, flag: string): number => {
+  const value = positive(text, fallback, flag)
+  if (!Number.isInteger(value)) throw new Error(`bad ${flag} "${text}"`)
+  return value
+}
+
 const parseWeather = (text: string): Regime => {
   if (!isRegime(text))
     throw new Error(`bad --weather "${text}": want a regime (clear, fog, storm, …)`)
@@ -211,6 +220,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       weather: { type: "string" },
       graphics: { type: "string", multiple: true },
       size: { type: "string" },
+      rounds: { type: "string" },
       at: { type: "string" },
       traffic: { type: "string" },
       desktop: { type: "boolean" },
@@ -257,6 +267,7 @@ export const parseCli = (argv: ReadonlyArray<string>): Command => {
       ...(values.time === undefined ? {} : { time: parseTime(values.time) }),
       ...(values.weather === undefined ? {} : { weather: parseWeather(values.weather) }),
       ...(values.size === undefined ? {} : { size: parseSize(values.size) }),
+      rounds: count(values.rounds, 5, "--rounds"),
       ...(values.graphics === undefined ? {} : { graphics: values.graphics.map(parseGraphics) }),
     }
   }

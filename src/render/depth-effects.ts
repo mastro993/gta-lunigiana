@@ -105,10 +105,11 @@ export const DEPTH_GLSL = /* glsl */ `
     for (int i = 0; i < 4; i++) {
       vec2 a = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
       float dk = depthOf(t + a);
-      if (abs(dk - d) > uOutlineMetres) continue;
-      vec3 nk = normalOf(slopesAt(t + a, dk));
       vec3 across = (uRight * a.x + uUp * a.y) * uTexel - uBack * (dk - d);
-      if (dot(n, nk) < ${glsl(EDGE.crease)} && dot(across, n) < -${glsl(EDGE.fall)} && dot(n, lit) > dot(nk, lit)) return true;
+      // Most neighbours lie on the texel's own face: their normal's eight taps wait for one that falls behind it.
+      if (abs(dk - d) > uOutlineMetres || dot(across, n) >= -${glsl(EDGE.fall)}) continue;
+      vec3 nk = normalOf(slopesAt(t + a, dk));
+      if (dot(n, nk) < ${glsl(EDGE.crease)} && dot(n, lit) > dot(nk, lit)) return true;
     }
     return false;
   }

@@ -3,7 +3,7 @@
 // closed at the end, at 1280×720 and a device pixel ratio of 1 (perf's phone at its own,
 // src/tools/playtest-perf.ts).
 // Run: node src/tools/playtest.ts shots <url> <outdir> <name>:<x>,<y>[,<texels/m>] … [map] [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--graphics preset[,switch=level…]]
-//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--graphics preset[,switch=level…]] …
+//      node src/tools/playtest.ts frames <url> <outdir> <base src path> <name>:<x>,<y>[,<texels/m>] … [--port N] [--wait s] [--date YYYY-MM-DD] [--time HH:MM] [--weather regime] [--size WxH] [--rounds N] [--graphics preset[,switch=level…]] …
 //      node src/tools/playtest.ts perf <url> [--desktop] [--warm] [--port N] [--seconds s] [--at x,y [--traffic N]] [--date YYYY-MM-DD] [--time HH:MM]  (pnpm perf …)
 //      node src/tools/playtest.ts drive <url> [--port N] [--speed m/s] [--seconds s] [--route x1,y1,x2,y2,…]
 // - shots needs a dev build (`pnpm exec vite`), whose page has `window.gta`, and fails on a
@@ -27,7 +27,7 @@
 //   pixels differ, else exit 1), the base against the page (the pixels that differ, their share and the
 //   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer where the
 //   browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
-//   size (1280×720) at a device pixel ratio of 1. --graphics sets the switches both views draw the
+//   size (1280×720) at a device pixel ratio of 1. --rounds sets the rounds of 30 frames timed (5). --graphics sets the switches both views draw the
 //   scene at, as shots' does; given more than once, the frames are compared at the first set and
 //   every set is timed, the sets taking turns each round, so the GPU's clock (which moves more
 //   between runs than between presets) moves alike for each.
@@ -358,7 +358,7 @@ const compareFrames = async (
     await sleep(500)
     const drawn = await evaluate<Frames>(
       tab,
-      compareScript(command.base, command.graphics),
+      compareScript(command.base, command.graphics, command.rounds),
       300_000,
     )
     writeFileSync(join(command.outdir, `${spot.name}-base.png`), pngOf(drawn.basePng))
