@@ -114,38 +114,49 @@ export const checkHeadWallStands = (road: Road, mouth: MouthEntry): void => {
   )
 }
 
-/**
- * A portal stood `back` m into the tunnel from its mouth `end` (an end of road `road`): on the
- * road's line `back` m in, and facing out along it.
- */
-export const checkStoodBack = (road: Road, end: Mouth, at: Mouth, back: number): void => {
-  const first = end.x === road.pts[0] && end.y === road.pts[1],
-    n = road.z.length,
-    order = Array.from({ length: n }, (_, k) => (first ? k : n - 1 - k))
-  let left = back
-  for (let i = 0; i + 1 < n; i++) {
+/** The point `dist` m along `road`'s line from its first vertex in `order`, or its last vertex if it is shorter. */
+const alongLine = (
+  road: Road,
+  order: ReadonlyArray<number>,
+  dist: number,
+): readonly [number, number] => {
+  let left = dist
+  for (let i = 0; i + 1 < order.length; i++) {
     const a = order[i]!,
       b = order[i + 1]!,
       dx = road.pts[2 * b]! - road.pts[2 * a]!,
       dy = road.pts[2 * b + 1]! - road.pts[2 * a + 1]!,
       l = Math.hypot(dx, dy)
-    if (left > l) {
-      left -= l
-      continue
-    }
-    const x = road.pts[2 * a]! + (dx * left) / l,
-      y = road.pts[2 * a + 1]! + (dy * left) / l
-    assert.ok(
-      Math.hypot(at.x - x, at.y - y) < 1e-6,
-      `the portal ${back} m into road ${road.id}'s tunnel from (${end.x}, ${end.y}) stands on its line`,
-    )
-    assert.ok(
-      -(Math.cos(at.angle) * dx + Math.sin(at.angle) * dy) / l > 0.9,
-      `the portal ${back} m into road ${road.id}'s tunnel faces out along it`,
-    )
-    return
+    if (left <= l)
+      return [road.pts[2 * a]! + (dx * left) / l, road.pts[2 * a + 1]! + (dy * left) / l]
+    left -= l
   }
-  assert.fail(`road ${road.id}'s tunnel is shorter than ${back} m`)
+  const last = order.at(-1)!
+  return [road.pts[2 * last]!, road.pts[2 * last + 1]!]
+}
+
+/** How far behind a stood-back portal the line is read for the way it faces (`CHORD` in `mouths/index.ts`), m. */
+const CHORD = 5
+
+/**
+ * A portal stood `back` m into the tunnel from its mouth `end` (an end of road `road`): on the
+ * road's line `back` m in, and facing out along the line over the `CHORD` m behind it.
+ */
+export const checkStoodBack = (road: Road, end: Mouth, at: Mouth, back: number): void => {
+  const first = end.x === road.pts[0] && end.y === road.pts[1],
+    n = road.z.length,
+    order = Array.from({ length: n }, (_, k) => (first ? k : n - 1 - k)),
+    [x, y] = alongLine(road, order, back),
+    [bx, by] = alongLine(road, order, back + CHORD),
+    l = Math.hypot(x - bx, y - by)
+  assert.ok(
+    Math.hypot(at.x - x, at.y - y) < 1e-6,
+    `the portal ${back} m into road ${road.id}'s tunnel from (${end.x}, ${end.y}) stands on its line`,
+  )
+  assert.ok(
+    l > 0 && Math.cos(at.angle) * ((x - bx) / l) + Math.sin(at.angle) * ((y - by) / l) > 0.9,
+    `the portal ${back} m into road ${road.id}'s tunnel faces out along it`,
+  )
 }
 
 /** A track's bed, m either side of its centreline: its shoulders' foot (`BED` in render/rail). */

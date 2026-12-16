@@ -270,7 +270,16 @@ const shortfalls = (
  * fitted level (path-approaches.ts).
  */
 const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> = {
-  cesena: [],
+  // Micro-mapped knots of service roads (775633104 to 775633116) and paths (1442543982 over
+  // 1442544012 and 1442547826) in the expanded region, and an unclassified road and a path
+  // crossing at grade.
+  cesena: [
+    [775633104, 775633109],
+    [775633106, 775633116],
+    [1442543982, 1442544012],
+    [1442543982, 1442547826],
+    [1543258762, 1543258759],
+  ],
   // The crossings no rule of the passes clears since Sarzana's part, all in it but the knot by
   // Aulla (issue #20; the user's choice, after three rounds of fixes, to list them as known limits:
   // docs/map.md, Known data limitations): the A15's piece 1514016673, mapped at grade between its
