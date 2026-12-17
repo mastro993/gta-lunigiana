@@ -22,6 +22,7 @@ import {
   Player,
   Pose,
   PrevPose,
+  Rivers,
   SetClock,
   SetHandling,
   SetWeather,
@@ -136,17 +137,25 @@ const ApplyHandling = Game.System(
   },
 )
 
-/** Each `SetClock` request sets the game time and/or its rate, kept in range; one with no number in it is dropped. */
+/** Each `SetClock` request sets the game time and/or its rate, kept in range (one with no number in it is dropped); a new time starts the rivers' season low again. */
 const ApplyClock = Game.System(
   "Lunigiana/ApplyClock",
   {
-    resources: { clock: Game.System.writeResource(GameClock) },
+    resources: {
+      clock: Game.System.writeResource(GameClock),
+      rivers: Game.System.writeResource(Rivers),
+    },
     events: { requests: Game.System.readEvent(SetClock) },
   },
   ({ resources, events }) => {
     for (const request of events.requests.all()) {
-      const next = setClock(resources.clock.get(), request)
-      if (next !== undefined) resources.clock.set(next)
+      const before = resources.clock.get(),
+        next = setClock(before, request)
+      if (next === undefined) continue
+      resources.clock.set(next)
+      // A jump leaves the rivers where they are, so the season's low they carry is not this date's: start it again from the soil.
+      if (next.seconds !== before.seconds)
+        resources.rivers.update((rivers) => ({ ...rivers, low: rivers.soil }))
     }
   },
 )
