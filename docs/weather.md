@@ -1007,12 +1007,20 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   a tenth of the crown's height at its reach, less toward its axis by the square of the distance, as
   far as its base stands over the snow line at its face, all of it 300 m over (`HEAVY`, design
   values), its shadow too. A deciduous crown, in leaf or bare, stands as it is.
-- **A summer drought** browns the crowns in leaf. From May to September the woods are dry by how low
-  the catchments' soil store has run ([water.md](water.md#the-rivers-flow)): not at all while it
+- **A summer drought** browns the crowns in leaf. The woods are dry by the lowest the catchments'
+  soil store has run this season ([water.md](water.md#the-rivers-flow)): not at all while that low
   holds 6.15% of its 78 mm capacity or more, all the way at 4.3% and under (`DROUGHT` and
   `drynessOf` in `src/sim/water/flow.ts`). Under 30 years of the game's own weather the store's
   June–September low dips under 6.15% in two summers, the driest to 4.3%; its June–September median
-  is 40%, so a usual summer browns nothing. Each crown fades toward a dry olive-brown (`drought`, a
+  is 40%, so a usual summer browns nothing. Scorched leaves do not green again, so the browning
+  holds through a shower (a 1.5 mm one on the driest store leaves it where it was): the low is
+  kept in `Rivers.low`, following the soil down and never up, and starts again from the soil from
+  1 December to 1 May. The browning eases in over the three weeks from 1 May, holds to 10 November
+  and eases out over the three weeks after (`DRY_WINDOW`, design values), so no midnight steps it
+  (under 0.002 an hour). The autumn's colours take each crown over as they reach it, the lowlands
+  from 24 October (a face turns within ten days of its crown's day, a few more by its draw, so by
+  10 November), the heights a week or ten days earlier: a browned wood passes to them browned, not
+  green. Each crown fades toward a dry olive-brown (`drought`, a
   design value) by the dryness times its tree's exposure (`exposureOf` in
   `src/render/tree-species.ts`, held in its season code): all of it at 200 m and under, none at
   1000 m and over (`LOW`); in a wood all of it on a face whose normal points half south or more (a
@@ -1118,7 +1126,7 @@ Where each part of the weather is set:
 | `src/sim/tyres.ts`, `src/sim/handling.ts` | wet and snow grip (`WET`, `SNOW`), the `weatherGrip` knob and its presets |
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUSTS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
 | `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
-| `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its months (`DRY_MONTHS`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
+| `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its window (`DRY_WINDOW`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
 | `src/render/tree-shape.ts`, `src/render/trees.ts`, `src/render/tree-models.ts` | the site shapes: `STEEP`, `HIGH`, `CREST`, `FLATTEN`, `DOWNWIND`, `EDGE`; the most a tree leans (`LEAN` in `trees.ts`); how far a model's trunk runs under its crown (`DEPTH`) |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 
@@ -1190,7 +1198,7 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   `tree-species.test.ts` (each tree's phase height and face from its 20 m square; the site shapes'
   slope lean, flattening and edge lean), `tree-shape.test.ts` (each wood's tree's edge against a
   pair-by-pair count, from any box round it, and by the west edge with its mirrors), the water's
-  `flow.test.ts` (the drought's threshold on the 30 summers' soil lows), `trees.test.ts` (each
+  `flow.test.ts` (the drought's threshold on the 30 summers' soil lows, its hold through a shower, its eased edges and the 30 years' browning), `trees.test.ts` (each
   tree's phase, face and exposure, its shadow dropping its leaves and bowing with it, the crowns a
   sight line meets by the season, a flattened crown lower and wider with its height kept, the leans
   held within 4°, `inCrown` holding the shaped crowns and their mirrors), `chunk-tiles.test.ts` (a
@@ -1283,8 +1291,15 @@ What the model leaves out, or matches only roughly:
   whatever today's wind, and an olive takes no site shape.
 - **The drought** reads one soil store for the whole map, the catchments' at their mean height
   (667 m), so a wet valley floor and a dry ridge brown alike over their exposure; its threshold is
-  the 30-year run's, so a year's drought comes from its own weather. The colour and the exposure are
-  design values.
+  the 30-year run's, so a year's drought comes from its own weather. The colour, the exposure and
+  the window's edges are design values. The season's low is not replayed over a jump of the clock
+  (the rivers stay where they are, [water.md](water.md#the-rivers-flow)): a jump back, or into
+  another year, starts it again from the soil as it stands, so a jump into the middle of a drought
+  shows the soil's level then, not the dry weeks the jump skipped; a jump forward within the year
+  keeps the low it had. The low runs from May to the end of November, wider than the
+  June–September one the threshold is set on, so one summer in thirty shows a hair of browning
+  (under 0.01) beside the two that dip under it. An evergreen's browning, which no autumn colour
+  covers, fades out over the three weeks from 10 November.
 - **Storms on smaller maps.** The storm cell is placed by the player, so a smaller map drops more bolts
   off its edges; the bolt rates above are the shipped map's.
 - **Lightning needs a player**; without one the cell does not move and nothing flashes.
