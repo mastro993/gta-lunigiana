@@ -89,7 +89,7 @@ test("traffic: a tractor on the SR445 cruises at its 8 m/s, and a Panda coming 3
       gap: Ops.hypot(t.x - p.x, t.y - p.y) - bumpers,
     }
   }
-  // 20 s, the tractor's 160 m: just past them the SR445's bend at (−414, 3862) overturns every model (issue #211)
+  // 20 s, the tractor's 160 m down the SR445
   game.run(20 * 60, () => {
     const now = speeds()
     fastest = Math.max(fastest, now.tractor)

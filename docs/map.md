@@ -3159,10 +3159,32 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   has one width, its claim's box and writes are as before. A core that stopped at w/2 + 0.5 left
   the outer node of most cells the carriageway's edge crossed on the hillside, so the drawn road
   leaned across with it, enough to roll an Ape over; the wider core leaves that mostly at junctions
-  and road ends. A core a whole cell wider would cut road banks steep enough to paint as rock more
-  often, and a bank steeper than bare rock (50°) echoes. It would also bury more of the narrow
-  streams (under 4 m wide, which roads may write over), and houses on a bank above a road would
-  lose base. At junctions the lower rank keeps the cell, so the main roads (motorway to
+  and road ends. A core a whole cell wider would cut every road's banks back more, and a bank steeper
+  than bare rock (50°) echoes. So after every claim of a window is written, `capBanks`
+  (`src/tools/bank-cap.ts`, issue #211) lowers what the cores leave over a carriageway: each node
+  no road owns and no wide stream protects, that is a corner of a mesh triangle (a cell split along
+  its south-west to north-east diagonal, as the game draws it) the carriageway and `ROAD_PAD`
+  (0.3 m) run over, is cut down to the road's level at its projection when it stands over it by
+  more than 0.05 m. It only lowers, it runs after all the claims so the order of the claims moves
+  no node, and only the roads at grade claim it (`clear` in `Spec`): not the rail, the tracks only
+  the CTR has, a tunnel's mouth or a path's approach. Via Canossa's 5 m carriageway at
+  (−15615, 14412) had stood 0.18–0.41 m under the terrain 1–2 m off its centre line, and the
+  SR445's near (−311, 3772) and (−414, 3862) up to 0.46 m, so that a wheel rode up and a tractor
+  overturned. What it costs, on the Lunigiana map (the Cesena map in brackets): 578,000 nodes
+  lowered (364,000), 207,000 of them by 0.5 m or more (81,000); 62,000 more triangles
+  painted as rock within 14 m of a carriageway (9,500), +10% (+18%) of the rock there, of 19.1
+  million triangles (19.8 million); the bed nodes of 470 narrow streams moved 0.1 m or more
+  (10 of 8,642 (308)); the ground under 4,262 houses' footprints lowered 0.3 m or more
+  (1,006), 403 of them 1 m or more (104). The `road-edges.map-test.ts` check holds the
+  carriageway to 0.35 m: the road line's levels are simplified from the claim's profile and rounded
+  to 0.1 m, so that is the floor the map's own levels give. It leaves out what the cap does not
+  decide: the cells within reach of another road, the rail or a wide stream (their core or their
+  protection holds the node), a road's other leg a hairpin folds back (12 m along it), a sharp
+  bend (40° within a carriageway's half-width and the 8 m blend), a road's end and a cross-section
+  whose centre line is itself off its profile (a deck's end, a junction another rank owns). Where
+  the road climbs it allows 4 m × its grade more, the nodes round a point holding the profile's
+  level at their own projections. Two roads in Lunigiana still fail it (`KNOWN` in the test).
+  At junctions the lower rank keeps the cell, so the main roads (motorway to
   tertiary) beat the rail and the rail beats the rest. But an approach's core past its deck's end,
   in its own chain or where a deck of another chain ends, yields to any other core whatever the
   ranks; behind the end the approach keeps its core (issue #19): the A15's approaches, rank 0,
@@ -4788,7 +4810,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 | `walls` | `reach` (how far any wall sticks out of its midpoint along either axis, 33 m: the 64 m outline walls), `lattice` (each wall kind's and the trees' broad-phase corner, below) and `counts` (`walk`, `drive`) |
 | `vectors` | how the vectors are cut into the tiles: `halo` (32 m, `HALO`: each feature lies whole in every tile it comes that near), `counts` (how many roads, buildings, water pieces, areas and barriers the whole map has, which a feature's index runs up to) and `lattice`, the corners of the broad phases that answer a box query over the tiles in the whole map's order, where the whole map's broad phase put them: the buildings' (the lowest corner of any building's box) and the rivers' sound's (the lowest water vertex) |
 | `spawns` | `player`: `{ x, y, angle }`; `parked`: the parked spots, `{ x, y, angle, level, truck? }` decoded, `level` a bit per parkable lane class (`PARKABLE_CLASSES[k]` is bit k, `standsLevel` in `src/sim/map/parked-spots.ts`) whose class model stands within 15° of level there, `truck` where a truck also clears the walls (baked), which sections hold (below), the line holding `{ spots, classes }`: how many spots there are and the parkable lane classes a spot's flags name bit by bit (`PARKABLE_CLASSES` when it was built, so the file does not depend on that list's order; six at most, under the truck's bit); no rest is stored: the game works a car's rest out where it parks it, `restOn`; `carabinieri`: the two spots nearest the station (below) where a Panda and a Carabinieri car both stand level, each `{ spot, rest }` (`spot` indexes `parked`, `rest` the settled `[z, pitch, roll]`), baked because their cars are placed at setup, 1.8 km from the start on Cesena, with the station's ground not in memory (`bakeCarabinieri` in `src/sim/parking.ts`, the pick `pickCarabinieri` in `src/sim/map/parked-spots.ts`); `police?`: `{ x, y }`, the Carabinieri station the build chose (Lunigiana's POI 14183344901, Cesena's 806564311) |
-| `lanes` | baked: per lane class (`LANE_CLASSES` in `src/sim/vehicles.ts`, fitted to its class model, [ADR 0007](adr/0007-lanes-per-lane-class.md); the model's `inset` is applied in the fit, where its body clears the walls at the inset side, so the side a model drives is one the walls were checked at), each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the class may not drive it; a model reads its class's (`VEHICLES[model].laneClass`); the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each class's lanes in the order the decoded map lists the classes; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per class, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
+| `lanes` | baked: per lane class (`LANE_CLASSES` in `src/sim/vehicles.ts`, fitted to its class model, [ADR 0007](adr/0007-lanes-per-lane-class.md)), each traffic edge's lane offset travelled b → a then a → b (`graph.traffic` order), −1 where the class may not drive it; a model reads its class's (`VEHICLES[model].laneClass`); the line holds `table`, every distinct offset ascending (the lane fit's float noise such as 2.0500000000000003 among them, kept to the bit), and `counts`, each class's lanes in the order the decoded map lists the classes; the lanes themselves are a section of indices into the table, which the game keeps as they are: a `Uint8Array` per class, a `Uint16Array` past 256 offsets (`LaneTable`, `offsetAt` in `src/sim/map/lane-table.ts`) |
 | `derived` | what the build works out from the vectors for the readers far from the player, where the tiles holding them need not be in memory (`Derived` in `index.ts`): copies of what the railway points at, `crossings` (per level crossing, its road's line, which the trains and the crossings read anywhere), `platforms` (per platform, its area's rings, for the trains' look-out) and `stations` (per station, the first station building of its name, or null: its canopy's wall); and tables the game's own code bakes, `bells` (`{ id, x, y, z, h }`, the tallest church or tower of every district that has one, heard all over the map), and `mouths` (every road tunnel's mouth, by road and its first end first: `{ road, x, y, z, angle }` where its portal stands, and either `crown`, `throat` and `back` (how far it stands back into the tunnel from the road's end, m) for its portal, `head: true`, `throat` and `back` (0) for an underpass's head wall, or `open: true` at the road's end, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)) |
 
 The global file's sections follow its line in file order (each coded as a tile's are, [A
@@ -5335,6 +5357,14 @@ climbed past 6% out of the sag. Since the Cisa's part (issue #25) it covers the 
 the Valico bores, the Parma bore line among them, and `map.map-test.ts`'s deck check reads every
 road bridge, the A15's decks over the roads they cross at grade among them, against the clearance
 those roads need, less 0.1 m of rounding.
+`src/sim/map/__tests__/road-edges.map-test.ts` (issue #211) walks every road at grade the road passes
+profile, on Lunigiana, Cesena and each built test region, every metre along it and every 0.5 m across its
+carriageway, and fails where the terrain mesh stands more than 0.35 m, plus 4 m times the local grade, over
+the road's profile: the noise floor of the bank cap (0.05 m it leaves) and the 0.1 m roundings. The measure
+(`road-lifts.ts`) leaves out the places the grid holds another claim, which no cap can cure: within reach
+of another road, the rail, a wide stream or another leg of the same road, at a sharp bend or a road's end,
+and where the centreline is itself off the profile. The few places that still lift are listed by OSM id in
+the test, which asserts they still do, so a fix drops them from the list.
 `src/sim/map/__tests__/approaches.map-test.ts` checks, on Lunigiana, Cesena and each built test
 region (`regions.ts`), that every joint of a path or steps at grade with a path's or steps' bridge
 or tunnel or the end of a road's or rail's bridge, and with another path or steps at grade, ships both ways at one level, within half the

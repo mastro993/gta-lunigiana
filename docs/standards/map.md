@@ -187,7 +187,10 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   over the rail, a road bridge over a drivable road that road's `maxheight` (4 m untagged,
   `UNDERPASS`) plus the 1.5 m deck, and the rail over a road that road's `maxheight` plus 0.6 m
   (4.6 m untagged); but at Sarzana's known limits it lists (above), each of which must still fail
-  ([Checks and tools](../map.md#checks-and-tools)). The rail's clearance follows the road's sign
+  ([Checks and tools](../map.md#checks-and-tools)). `road-edges.map-test.ts` fails where terrain
+  stands more than 0.35 m over a road at grade's profile inside its carriageway (what `capBanks`
+  keeps off it: [Road and rail profiles](../map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
+  but at the roads it lists by OSM id, each of which must still fail. The rail's clearance follows the road's sign
   as the build fits it (`rail-levels.ts`: the sign plus the 1.5 m deck): the check asked 4.6 m
   over every road until issue #20, and Sarzana's tracks pass lower over the underpasses whose sign
   gives less, 2 m at Via Ghiarettolo's and Via Madonna dei Mari's and 2.9 m at Via Caduti del

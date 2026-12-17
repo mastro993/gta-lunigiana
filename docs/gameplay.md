@@ -663,9 +663,11 @@ the lane helpers in `src/sim/route.ts`.
   lanes in Turano for the Panda (each a tree of dead ends whose last edge was flagged one way) and
   49 edges by Vinca for the Carabinieri. Trucks and buses keep to the main roads (motorway to
   tertiary) and unclassified roads and to the loops of that network, because they cannot turn round.
-  Their outer wheels run in the road's outer metre, where the terrain can rise into the carriageway
-  (issue #211). Where it rises some half a metre into the lane, a truck or a bus can stick against
-  it and rock to and fro while the cars behind it queue (a known limit). Apes keep off
+  Their outer wheels run in the road's outer metre. The map keeps the terrain off the carriageway
+  there ([`capBanks`](map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
+  issue #211), but at a junction, a hairpin or beside the rail or a wide stream it can still rise
+  some half a metre into the lane, where a truck or a bus can stick against it and rock to and fro
+  while the cars behind it queue (a known limit). Apes keep off
   motor roads (`isMotorRoad`: motorways, trunk roads and their slip roads), which the Codice della
   Strada (art. 175) closes to mopeds such as the Ape 50.
 - **Steering.** The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.
@@ -682,16 +684,13 @@ the lane helpers in `src/sim/route.ts`.
   the cars behind it on the SR445 follow at its speed, the gap kept as behind any car (traffic
   does not overtake).
 - **Lane.** Each car keeps to its lane class's line (`laneSide` in `src/sim/route.ts`, the side the
-  map's lanes bake). A model may keep nearer the centre (its `inset`, which `fitLanes` in
-  `src/sim/lanes.ts` applies to its class model): the tractor drives 0.5 m in from the nominal
-  line, but never with its body over the centre line and 0.1 m clear of it (`CENTRE_MARGIN`), so
-  1.45 m from the SR445's centre line (a Panda 1.95) and 1.075 m on a 5 m road (a Panda 1.45): two
-  tractors meeting on a 5 m road then clear each other's braking cone and pass, where at half their
-  width each they stopped nose to nose. The bake keeps that side only where the tractor's body clears
-  the walls there, as it does for any side (else its nominal line, shrunk until it clears), so no
-  step puts the body in a wall. Its outer wheels stay off the road's outer metre, where the map's
-  terrain can rise 0.2–0.5 m into the carriageway (issue #211): there a one-sided bump overturned it
-  within 5 s on the SR445 at its 8 m/s cruise.
+  map's lanes bake): the nominal keep-right offset of its road, shrunk toward the centre line
+  (`fitLanes` in `src/sim/lanes.ts`) until the class model's body clears the walls along it, so no
+  step puts the body in a wall. The tractor once drove 0.5 m nearer the centre (an `inset`), to keep
+  its outer wheels off the road's outer metre, where the terrain rose 0.2–0.5 m into the
+  carriageway and overturned it within 5 s on the SR445 at its 8 m/s cruise (issue #211); the map
+  no longer lets it, and staged on the farm edges the tractor overturned as often with the inset as
+  without it (8 of 120), so the inset went.
   The car slows before sharp corners (down to 3 m/s) and when pointing away from its target, and
   never goes faster than the curve it steers allows in comfort: a sideways acceleration under
   3.5 m/s², or under 0.45 of what tips its vehicle over (the Ape ≈ 2.4 m/s², the laden truck
@@ -842,12 +841,12 @@ the lane helpers in `src/sim/route.ts`.
   11.1–17.9 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in the six
   clear runs a Panda at 0.3 m/s at (1677, 704) near Equi Terme, the bank where Pandas overturn in
   every weather, and an Ape at 1.5 m/s at (1790, 805). A tractor overturns more often: staged
-  alone for 30 s on each of 120 farm edges, 6 overturned against a Panda's 2. Two are where the
-  Panda's did, junctions where a wheel rides up a bank 1–3 m above the others; the other four took
-  a turn on a residential road at 3.5–7.3 m/s with the wheel near full lock, from which it tips at
-  8.5 m/s on the flat and sooner on a cross slope. Before its `inset` 10 overturned, and as many
-  held to 6 or 4 m/s (6 and 8), most where a wheel rode up the terrain rising into the road's edge
-  (issue #211). The SR445's bend at (−414, 3862) overturns every model.
+  alone for 30 s on each of 120 farm edges, 8 overturned against a Panda's 3. Two are where the
+  Panda's did, junctions where a wheel rides up a bank 1–3 m above the others; the other six took
+  a turn at 2.4–7.2 m/s with the wheel near full lock, from which it tips at 8.5 m/s on the flat
+  and sooner on a cross slope. Before the map kept the terrain off the carriageways, 10 overturned
+  (6 with the tractor's `inset`), and as many held to 6 or 4 m/s (6 and 8), most where a wheel rode
+  up the terrain rising into the road's edge (issue #211).
 
 ## People and their reactions
 
