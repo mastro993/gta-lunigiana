@@ -219,7 +219,7 @@ How much of a summer drought a tree shows, 0 to 1 (`exposureOf` in `src/render/t
 _Avoid_: Drought stress, sun exposure, `uExposure` (the light's)
 
 **Dryness**:
-How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): how far the catchments' soil store has run under `DROUGHT.from` toward `DROUGHT.full` at its lowest this season (`Rivers.low`: scorched leaves do not green again), eased in over May and out from 1 October to 15 November; none in a usual summer.
+How dry the woods are, 0 to 1 (`drynessOf` in `src/sim/water/flow.ts`): how far the catchments' soil store has run under `DROUGHT.from` toward `DROUGHT.full` at its lowest this season (`Rivers.low`: scorched leaves do not green again), eased in over the three weeks from 1 May, held to 10 November and eased out over the three weeks after; none in a usual summer.
 _Avoid_: Drought (the season it shows), wetness (the ground's, from the rain)
 
 **Gust front**:

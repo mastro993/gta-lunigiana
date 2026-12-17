@@ -156,7 +156,9 @@ test("the woods' drought: the soil store's June–September low stays above DROU
 
 test("the woods' drought over the 30 years: a usual summer browns nothing, the driest browns an exposed crown fully", () => {
   const { dryest } = run
-  assert.ok(dryest.filter((dry) => dry === 0).length >= 27, dryest.join(", "))
+  // Nine summers in ten brown nothing; the May–November low (wider than the June–September one the threshold is set on) leaves a hair of browning in one more.
+  assert.ok(dryest.filter((dry) => dry === 0).length >= 28, dryest.join(", "))
+  assert.ok(dryest[28]! < 0.01, dryest.join(", "))
   assert.equal(dryest.at(-1), 1, "the driest year's browning")
   assert.equal(dryest[dryest.length >> 1], 0, "the median year's")
 })
@@ -175,31 +177,31 @@ test("a drought holds through a shower: 1.5 mm of rain on the driest store leave
   assert.equal(drynessOf({ ...wet, low: wet.soil }, july), 0, "the soil as it stands reads green")
 })
 
-test("the season's low: it follows the soil down from May to November, and starts again from the soil while no browning shows", () => {
+test("the season's low: it follows the soil down from May to 1 December, and starts again from the soil while no browning shows", () => {
   const rain = { precip: 0, anomaly: 0 }
   assert.equal(riversAfter(store(0.2, 0.1), rain, at(2027, 7, 15), 3600).low, 0.1 * FLOW.capacity)
   assert.ok(riversAfter(store(0.05, 0.1), rain, at(2027, 7, 15), 3600).low < 0.05 * FLOW.capacity)
   for (const [month, day] of [
     [1, 15],
     [4, 20],
-    [12, 1],
+    [12, 2],
   ] as const) {
     const after = riversAfter(store(0.2, 0.1), rain, at(2027, month, day), 3600)
     assert.equal(after.low, after.soil, `${month}/${day}`)
   }
 })
 
-test("the woods' drought eases in over May and out over October and early November: no step from one hour to the next", () => {
+test("the woods' drought eases in over May, holds through the autumn's colouring to 10 November and eases out over three weeks: no step from one hour to the next", () => {
   const low = store(0)
   const hours = (from: number, to: number) => {
     const out: Array<number> = []
     for (let t = from; t <= to; t += 3600) out.push(drynessOf(low, t))
     return out
   }
-  const bound = 0.005
+  const bound = 0.002
   for (const walk of [
     hours(at(2027, 4, 20, 0), at(2027, 6, 5, 0)),
-    hours(at(2027, 9, 20, 0), at(2027, 11, 25, 0)),
+    hours(at(2027, 9, 20, 0), at(2027, 12, 5, 0)),
   ])
     walk.forEach(
       (dry, k) =>
@@ -209,9 +211,11 @@ test("the woods' drought eases in over May and out over October and early Novemb
   assert.equal(drynessOf(low, at(2027, 4, 30)), 0)
   assert.equal(drynessOf(low, at(2027, 6, 15)), 1)
   assert.equal(drynessOf(low, at(2027, 9, 30, 23)), 1)
-  const fading = drynessOf(low, at(2027, 10, 15))
-  assert.ok(fading > 0.3 && fading < 0.9, `${fading}`)
-  assert.equal(drynessOf(low, at(2027, 11, 20)), 0)
+  // Held through the plain's colouring (its crowns' faces turn by 10 November), fading after it.
+  assert.equal(drynessOf(low, at(2027, 11, 9)), 1)
+  const fading = drynessOf(low, at(2027, 11, 20))
+  assert.ok(fading > 0.3 && fading < 0.7, `${fading}`)
+  assert.equal(drynessOf(low, at(2027, 12, 2)), 0)
   assert.equal(drynessOf(low, at(2027, 1, 15)), 0)
 })
 

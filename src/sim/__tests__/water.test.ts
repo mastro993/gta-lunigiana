@@ -436,7 +436,7 @@ test("the rivers rise under rain and fall back after it", () => {
   assert.ok(after < 0.7 * peak, `and fell back to ${after.toFixed(3)}`)
 })
 
-test("a jump of the clock starts the season's low again from the soil as it stands; a change of rate leaves it", () => {
+test("a step back or into another year starts the season's low again from the soil as it stands; a change of rate or a step forward in the year leaves it", () => {
   const made = makeRuntime({
     seed: 3,
     services: Game.Runtime.services(
@@ -456,9 +456,21 @@ test("a jump of the clock starts the season's low again from the soil as it stan
   runtime.send(SetClock, { rate: 0 })
   assert.ok(runtime.tick(update).ok)
   assert.equal(runtime.inspect(World).rivers.low, 3, "a rate alone leaves the low")
-  runtime.send(SetClock, { seconds: utcFromRome(daysFromCivil(2031, 7, 15) * DAY), rate: 0 })
+  const july = utcFromRome(daysFromCivil(2031, 7, 15) * DAY)
+  runtime.send(SetClock, { seconds: july, rate: 0 })
   assert.ok(runtime.tick(update).ok)
-  assert.deepEqual(runtime.inspect(World).rivers, { snow: 0, soil: 10, low: 10, quick: 0, slow: 0 })
+  assert.deepEqual(
+    runtime.inspect(World).rivers,
+    { snow: 0, soil: 10, low: 10, quick: 0, slow: 0 },
+    "another year",
+  )
+  assert.ok(runtime.tick(drought).ok)
+  runtime.send(SetClock, { seconds: july + 6 * 3600, rate: 0 })
+  assert.ok(runtime.tick(update).ok)
+  assert.equal(runtime.inspect(World).rivers.low, 3, "six hours on the same day")
+  runtime.send(SetClock, { seconds: july - 6 * 3600, rate: 0 })
+  assert.ok(runtime.tick(update).ok)
+  assert.equal(runtime.inspect(World).rivers.low, 10, "six hours back")
 })
 
 test("saves: a snapshot taken mid-swim restores through JSON and plays on identically", () => {

@@ -1015,11 +1015,12 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   is 40%, so a usual summer browns nothing. Scorched leaves do not green again, so the browning
   holds through a shower (a 1.5 mm one on the driest store leaves it where it was): the low is
   kept in `Rivers.low`, following the soil down and never up, and starts again from the soil from
-  15 November to 1 May. The browning eases in over the three weeks from 1 May and out over the six
-  weeks from 1 October to 15 November (`DRY_WINDOW`, design values), so no midnight steps it (under
-  0.002 an hour); the autumn's colours take each crown over as they reach it, the lowlands from
-  24 October, the heights a week or ten days earlier, so a browned wood does not green again
-  before it turns. Each crown fades toward a dry olive-brown (`drought`, a
+  1 December to 1 May. The browning eases in over the three weeks from 1 May, holds to 10 November
+  and eases out over the three weeks after (`DRY_WINDOW`, design values), so no midnight steps it
+  (under 0.002 an hour). The autumn's colours take each crown over as they reach it, the lowlands
+  from 24 October (a face turns within ten days of its crown's day, a few more by its draw, so by
+  10 November), the heights a week or ten days earlier: a browned wood passes to them browned, not
+  green. Each crown fades toward a dry olive-brown (`drought`, a
   design value) by the dryness times its tree's exposure (`exposureOf` in
   `src/render/tree-species.ts`, held in its season code): all of it at 200 m and under, none at
   1000 m and over (`LOW`); in a wood all of it on a face whose normal points half south or more (a
@@ -1292,10 +1293,13 @@ What the model leaves out, or matches only roughly:
   (667 m), so a wet valley floor and a dry ridge brown alike over their exposure; its threshold is
   the 30-year run's, so a year's drought comes from its own weather. The colour, the exposure and
   the window's edges are design values. The season's low is not replayed over a jump of the clock
-  (the rivers stay where they are, [water.md](water.md#the-rivers-flow)): the jump starts it again
-  from the soil as it stands, so a jump into the middle of a drought shows the soil's level then,
-  not the dry weeks the jump skipped. An evergreen's browning, which no autumn colour covers, fades
-  out over the same six weeks.
+  (the rivers stay where they are, [water.md](water.md#the-rivers-flow)): a jump back, or into
+  another year, starts it again from the soil as it stands, so a jump into the middle of a drought
+  shows the soil's level then, not the dry weeks the jump skipped; a jump forward within the year
+  keeps the low it had. The low runs from May to the end of November, wider than the
+  June–September one the threshold is set on, so one summer in thirty shows a hair of browning
+  (under 0.01) beside the two that dip under it. An evergreen's browning, which no autumn colour
+  covers, fades out over the three weeks from 10 November.
 - **Storms on smaller maps.** The storm cell is placed by the player, so a smaller map drops more bolts
   off its edges; the bolt rates above are the shipped map's.
 - **Lightning needs a player**; without one the cell does not move and nothing flashes.

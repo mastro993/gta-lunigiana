@@ -26,8 +26,8 @@ water over the catchment:
   there) lies as snow and melts by 3 mm a day for each °C above 0 (a common degree-day factor).
 - **Soil** (HBV's routine): rain and melt wet it, and the share (soil / 78 mm)^1.9 of them runs
   off; it dries at the potential evapotranspiration down to 71 % of its capacity, slower below.
-  `low` is its lowest level since the woods could last show a drought (from 1 May to 15 November,
-  restarting from the soil outside them, and when the clock is set to a new time): a store that has
+  `low` is its lowest level since the woods could last show a drought (from 1 May to 1 December,
+  restarting from the soil outside them, and when the clock is set back or into another year): a store that has
   run under 6.15% of its capacity browns the woods' exposed crowns, and a shower does not green them
   again (`drynessOf`, [weather.md](weather.md#the-woods-leaves)).
 - **Quick runoff** and **groundwater**: half the runoff each, draining as linear reservoirs with
@@ -77,7 +77,7 @@ alone, so the rivers carry what the season and the last weeks' rain left. It tak
 Node, and is kept for the same start and seed. On 22 October 2026 the flow at Soliera starts at
 23.9, 3.9, 6.3, 1.9, 2.6 and 8.8 m³/s for seeds 1 to 6 (the month's mean is 7.02). A new game
 still starts on dry roads under a clear sky ([weather.md](weather.md)); a jump of the clock from
-the debug menu moves the rivers on from where they are (its season low starts again from the soil).
+the debug menu moves the rivers on from where they are (its season low starts again from the soil when it goes back or into another year).
 
 ## Depth and current
 

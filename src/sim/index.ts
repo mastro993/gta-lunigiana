@@ -54,7 +54,7 @@ import { SpawnWorld } from "./systems/spawn.ts"
 import { TrafficAI } from "./systems/traffic.ts"
 import { Wade } from "./systems/water.ts"
 import { followYaw, nearestSeat } from "./view.ts"
-import { initialRivers } from "./water/flow.ts"
+import { initialRivers, jumpRestartsLow } from "./water/flow.ts"
 
 export * from "./schema.ts"
 export { TrainView, type TrainViewModel } from "./rail/view.ts"
@@ -137,7 +137,7 @@ const ApplyHandling = Game.System(
   },
 )
 
-/** Each `SetClock` request sets the game time and/or its rate, kept in range (one with no number in it is dropped); a new time starts the rivers' season low again. */
+/** Each `SetClock` request sets the game time and/or its rate, kept in range (one with no number in it is dropped); a step back in time, or into another year, starts the rivers' season low again. */
 const ApplyClock = Game.System(
   "Lunigiana/ApplyClock",
   {
@@ -153,8 +153,8 @@ const ApplyClock = Game.System(
         next = setClock(before, request)
       if (next === undefined) continue
       resources.clock.set(next)
-      // A jump leaves the rivers where they are, so the season's low they carry is not this date's: start it again from the soil.
-      if (next.seconds !== before.seconds)
+      // A jump back or into another year leaves the rivers where they are, so the season's low they carry is not this date's: start it again from the soil.
+      if (jumpRestartsLow(before.seconds, next.seconds))
         resources.rivers.update((rivers) => ({ ...rivers, low: rivers.soil }))
     }
   },

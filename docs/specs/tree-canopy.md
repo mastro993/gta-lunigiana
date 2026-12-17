@@ -238,9 +238,9 @@ canopy sources, best first   ──▶ pinned canopy ──┐
     `flow.test.ts` runs it), set in the slice and recorded; above it no crown browns, so an ordinary
     summer stays green. A crown fades toward a dry olive-brown as the season's lowest store falls
     under that share (not the store as it stands: scorched leaves do not green again, so a shower
-    leaves the browning where it was), eased in over the three weeks from 1 May and out from 1
-    October to 15 November, when the autumn's colours have taken the broadleaves over (design
-    values, `DRY_WINDOW`).
+    leaves the browning where it was), eased in over the three weeks from 1 May, held to 10 November, when
+    the autumn's colours have taken the broadleaves over, and eased out over the three weeks after
+    (design values, `DRY_WINDOW`).
 
 ## Assumptions
 

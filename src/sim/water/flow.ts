@@ -114,20 +114,32 @@ const CATCHMENT_HEIGHT = 667
  */
 export const DROUGHT = { from: 0.0615, full: 0.043 } as const
 /**
- * When a crown shows a drought (design values): it eases in over the three weeks from 1 May, the woods just in leaf, and out
- * over the six from 1 October to 15 November, so no midnight steps it and the crowns pass to the autumn's colours (the
- * broadleaves colour from 24 October on the plain and a week or ten days earlier higher up, `sky/leaves`) browned, not green.
+ * When a crown shows a drought (design values): it eases in over the three weeks from 1 May, the woods just in leaf, holds to
+ * 10 November, and eases out over the three weeks after, so no midnight steps it. The broadleaves colour from 24 October on the
+ * plain (a week or ten days earlier higher up) and each crown's faces turn within ten days and a few more of that
+ * (`sky/leaves`, `render/sky/season`), the last by 10 November: till then a browned crown passes to its autumn colour browned,
+ * not green; what fades after is the evergreens' browning, which no autumn colour covers.
  */
-const DRY_WINDOW = { inDays: 21, outDays: 45 } as const
+const DRY_WINDOW = { inDays: 21, holdTo: { month: 11, day: 10 }, outDays: 21 } as const
 
-/** How far into its window the woods show a drought at UTC second `t`, 0 to 1: 0 from 15 November to 1 May, 1 from 22 May to 1 October. */
+/** How far into its window the woods show a drought at UTC second `t`, 0 to 1: 0 from 1 December to 1 May, 1 from 22 May to 10 November. */
 const windowOf = (t: number): number => {
   const { year } = civilFromDays(romeDay(t).day)
   const rome = (month: number, day: number) => utcFromRome(daysFromCivil(year, month, day) * DAY)
   const easedIn = (t - rome(5, 1)) / (DRY_WINDOW.inDays * DAY),
-    easedOut = (rome(10, 1) + DRY_WINDOW.outDays * DAY - t) / (DRY_WINDOW.outDays * DAY)
+    easedOut =
+      (rome(DRY_WINDOW.holdTo.month, DRY_WINDOW.holdTo.day) + DRY_WINDOW.outDays * DAY - t) /
+      (DRY_WINDOW.outDays * DAY)
   return Math.min(1, Math.max(0, Math.min(easedIn, easedOut)))
 }
+
+/**
+ * Whether the clock set from UTC second `from` to `to` starts the season's low again from the soil: a step back, or into
+ * another Rome year, where the low carried is not this season's. A step forward within the year skips time that could only have
+ * lowered the low, so it keeps it.
+ */
+export const jumpRestartsLow = (from: number, to: number): boolean =>
+  to < from || civilFromDays(romeDay(to).day).year !== civilFromDays(romeDay(from).day).year
 
 /**
  * How dry the woods are at UTC second `t` with the rivers `c`, 0 to 1: none while the season's lowest soil store (`c.low`, which
