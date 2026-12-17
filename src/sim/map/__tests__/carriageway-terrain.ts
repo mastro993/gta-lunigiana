@@ -1,7 +1,7 @@
 // Where a built map's terrain stands over a road's carriageway: every at-grade road's carriageway in
 // the pieces the build lids (`carriagewayPieces` in carriageway-lid.ts: w / 2 either side of each
-// segment, and the half discs past its ends but a joint and the wedges round its bends at the
-// vertex's level), each clipped against each triangle of the terrain's mesh (each 4 m cell split
+// segment, and the half discs past its ends and the wedges round its bends at the vertex's
+// level), each clipped against each triangle of the terrain's mesh (each 4 m cell split
 // along its south-west to north-east diagonal, `terrainZ` in ground-model.ts), the terrain compared
 // at each corner of the clipped piece with the road's level there, as it ships. The mesh and the
 // road's level are both linear over a piece, so the worst of a piece is at one of its corners: the
@@ -10,7 +10,9 @@ import { latticeGround } from "../../../tools/build-ground.ts"
 import {
   carriagewayPieces,
   clipConvex,
+  JOINT_REACH,
   jointAt,
+  jointsOf,
   MESH_TRIANGLES,
   withJoints,
 } from "../../../tools/carriageway-lid.ts"
@@ -143,8 +145,9 @@ const lakeEdges = (map: Pick<JoinedMap, "areas" | "heightmap">): Map<number, num
  * centreline runs in one of the node's cells, a line's run-out beyond the play area too, since the
  * rail bed keeps the track's cells (`railBed` in rail-bed.ts), where a road passes a rail bridge's
  * end or runs beside its embankment; at a lake's level on its edge; at any level within BED_CLEAR
- * of a level crossing (and the shipped crossing's decimetre), where the road's level decides the
- * ground. Only the points on the grid are judged, where the mesh is drawn: a road that runs on a
+ * of a level crossing, where the road's level decides the ground, or JOINT_REACH of a joint (an
+ * at-grade road's end where it goes on as a bridge or a tunnel), where the deck's end run, a
+ * mouth's held cells and the approaches shape it (each and a decimetre, for the shipped points). Only the points on the grid are judged, where the mesh is drawn: a road that runs on a
  * metre or two past the map's bounds reads the edge's nodes there, beyond the play area.
  */
 export const terrainOverCarriageways = (
@@ -209,24 +212,31 @@ export const terrainOverCarriageways = (
     return best
   }
   const lake = lakeEdges(map)
-  // The nodes round each level crossing.
-  const crossing = new Set<number>(),
-    near = BED_CLEAR + 0.1
-  for (const { x, y } of map.railway.crossings)
-    for (let j = Math.ceil((y - near - hm.y0) / cell); hm.y0 + j * cell <= y + near; j++)
-      for (let i = Math.ceil((x - near - hm.x0) / cell); hm.x0 + i * cell <= x + near; i++)
-        if ((hm.x0 + i * cell - x) ** 2 + (hm.y0 + j * cell - y) ** 2 <= near * near)
-          crossing.add(j * cols + i)
-  /** The highest a node may stand over a road, held by the build, m. */
-  const holdOf = (n: number, x: number, y: number) =>
-    crossing.has(n) ? Infinity : Math.max(heldAt(n, x, y), lake.get(n) ?? -Infinity)
   const joint = jointAt(
-    map.roads.filter((r) => r.bridge === true || r.tunnel === true).map((r) => r.pts),
+      map.roads.filter((r) => r.bridge === true || r.tunnel === true).map((r) => r.pts),
+    ),
+    roads = map.roads.map((r) => (atGradeRoad(r) ? withJoints(r, joint) : r))
+  // The nodes round each level crossing and each joint, and a decimetre for the shipped points.
+  const left = new Set<number>()
+  const leave = (points: Iterable<{ readonly x: number; readonly y: number }>, r: number) => {
+    for (const { x, y } of points)
+      for (let j = Math.ceil((y - r - hm.y0) / cell); hm.y0 + j * cell <= y + r; j++)
+        for (let i = Math.ceil((x - r - hm.x0) / cell); hm.x0 + i * cell <= x + r; i++)
+          if ((hm.x0 + i * cell - x) ** 2 + (hm.y0 + j * cell - y) ** 2 <= r * r)
+            left.add(j * cols + i)
+  }
+  leave(map.railway.crossings, BED_CLEAR + 0.1)
+  leave(
+    jointsOf(roads.filter(atGradeRoad)).map(([x, y]) => ({ x, y })),
+    JOINT_REACH + 0.1,
   )
+  /** The level up to which the build holds a node, m (its own where it leaves it; finite, so a corner weighing 0 adds 0). */
+  const holdOf = (n: number, x: number, y: number) =>
+    left.has(n) ? hm.data[n]! / 10 : Math.max(heldAt(n, x, y), lake.get(n) ?? -Infinity)
   const worst = new Map<number, Rise>()
-  map.roads.forEach((r, road) => {
+  roads.forEach((r, road) => {
     if (!atGradeRoad(r)) return
-    for (const { poly, level } of carriagewayPieces(withJoints(r, joint))) {
+    for (const { poly, level } of carriagewayPieces(r)) {
       // The piece, in cells from the anchor.
       const local = poly.map((c, k) => (c - (k % 2 === 0 ? AX : AY)) / cell)
       const us = local.filter((_, k) => k % 2 === 0),

@@ -7,20 +7,18 @@
 // never dips under the terrain, `roadZ`), up to 1.9 m in on the SR445's bend (issue #211).
 //
 // Each carriageway is read as the game reads a road (`groundZ`): w / 2 round each segment, at its
-// level along it, and round each vertex at the vertex's level (a bend's outer side, the road's ends),
-// but past an end where the road goes on as a bridge or a tunnel (a joint): there the ground is the
-// deck's end, where the game cuts the road's round end (`underCut` in ground-buckets.ts), or the
-// tunnel's mouth, the hill the bore enters. The game's road surface reaches a pad past w / 2
-// (`ROAD_PAD` in kinds.ts, 0.3 m), which the pass leaves to the terrain as it leaves the shoulder
-// past it. Clipped against each triangle of the
+// level along it, and round each vertex at the vertex's level (a bend's outer side, the road's ends).
+// The game's road surface reaches a pad past w / 2 (`ROAD_PAD` in kinds.ts, 0.3 m), which the pass
+// leaves to the terrain as it leaves the shoulder past it. Clipped against each triangle of the
 // mesh, the triangle's corners that stand over the road come down by the smallest common share of
 // their excess over it that brings the whole piece under it: the mesh and the road's level are both
 // linear over a piece, so its corners bound it. So only the corners the mesh needs move, only down,
-// and by no more than it needs, never under the road's level carried on to them; a corner the rail
-// bed holds (`floors`) stays at its floor, the rest of its triangles at most at the road's level. A
+// and by no more than it needs, never under the road's level carried on to them; a corner a floor
+// holds (`floors`) stays at it, the rest of its triangles at most at the road's level. A
 // node lowered is rounded to the decimetre, as every node ships (`decimetre` in terrain.ts): the
-// terrain ships within 0.05 m of the road's level, never further over it, but where the rail bed
-// holds a corner. The roads are taken in turn on the grid as lowered, so where two carriageways
+// terrain ships within 0.05 m of the road's level, never further over it, but where a floor holds a
+// corner (build-grid.ts gives them: the rail bed, a lake's edge, the ground round a level crossing
+// or a joint). The roads are taken in turn on the grid as lowered, so where two carriageways
 // overlap the lower road's level wins.
 import { Ops } from "@typeonce/ritmo-math"
 
@@ -51,6 +49,24 @@ export const jointAt = (
     ends.add(key(pts.at(-2)!, pts.at(-1)!))
   }
   return (x, y) => ends.has(key(x, y))
+}
+
+/**
+ * How far round a joint (m) the pass leaves the ground as the build shapes it there: the deck's end
+ * run (deck-ground.ts), the cells held behind a tunnel's mouth and the approaches' claims
+ * (grid-claims.ts), which the walkers' way onto a deck, the traffic's lanes past its end walls and
+ * the roads laid round a mouth read. The reach the map's tunnel check lays round each mouth.
+ */
+export const JOINT_REACH = 12
+
+/** The joints of `roads` (their ends marked `joints`), flat x, y. */
+export const jointsOf = (roads: Iterable<Carriageway>): Array<readonly [number, number]> => {
+  const out: Array<readonly [number, number]> = []
+  for (const { pts, joints } of roads) {
+    if (joints?.[0] === true) out.push([pts[0]!, pts[1]!])
+    if (joints?.[1] === true) out.push([pts.at(-2)!, pts.at(-1)!])
+  }
+  return out
 }
 
 /** `road`'s carriageway, its ends marked where `joint` says it goes on as a bridge or a tunnel. */
@@ -129,10 +145,10 @@ export interface Piece {
 /**
  * `road`'s carriageway as the game reads it (`groundZ`), in convex pieces: w / 2 either side of each
  * segment at its level along it, and round each vertex at the vertex's level its half disc past an
- * end but a joint and the wedge on a bend's outer side, between the two segments' edges (polygons
- * whose chords touch the circle, so they hold the whole arc).
+ * end and the wedge on a bend's outer side, between the two segments' edges (polygons whose chords
+ * touch the circle, so they hold the whole arc).
  */
-export const carriagewayPieces = ({ pts, z, w, joints }: Carriageway): Array<Piece> => {
+export const carriagewayPieces = ({ pts, z, w }: Carriageway): Array<Piece> => {
   const half = w / 2,
     n = z.length,
     pieces: Array<Piece> = []
@@ -177,8 +193,7 @@ export const carriagewayPieces = ({ pts, z, w, joints }: Carriageway): Array<Pie
       out = k + 1 < n ? direction(k) : undefined
     if (into === undefined && out === undefined) continue
     if (into === undefined || out === undefined) {
-      // An end: the half disc past it, but at a joint.
-      if (joints?.[k === 0 ? 0 : 1] === true) continue
+      // An end: the half disc past it.
       const [dx, dy] = into ?? [-out![0], -out![1]]
       arc(x, y, Ops.atan2(dy, dx) - Math.PI / 2, Math.PI, z[k]!)
       continue

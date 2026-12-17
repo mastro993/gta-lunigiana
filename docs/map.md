@@ -3591,12 +3591,18 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   mesh, and the mesh and the road's level are both linear over a piece, so its corners bound it: the
   triangle's corners that stand over the road come down by the least common share of their excess
   that brings the whole piece under it, rounded to the decimetre the nodes ship in. So the terrain
-  stands at most 0.05 m over any carriageway but beside the rail bed's track cells (below), and
+  stands at most 0.05 m over any carriageway but where the ground is held (below), and
   only the corners the mesh needs move, only down
   and no further than it needs: beside a steep road a corner comes down to the road's level beside
-  it, never to the level a cell further down. A node of the rail bed's track cells in play stays at
-  its floor (`bedLimits`), the triangle's other corners coming down further; a run-out's bed beyond
-  the play area gives way to a road that reaches the edge there, and the notch's nodes stay. The
+  it, never to the level a cell further down. A node of the rail bed's track cells stays at its
+  floor (`bedLimits`, a run-out's beyond the play area too), the triangle's other corners coming
+  down further; a lake's edge stays at the lake's level, so the shore still holds the water drawn
+  over its cells (`lakeEdges`); the nodes within 6 m of a level crossing stay as the crossing's
+  road leaves them (`BED_CLEAR`), where a road beside it on a lower level would have brought them
+  under the panel; the nodes within 12 m of a joint, where an at-grade road goes on as a bridge or
+  a tunnel (`JOINT_REACH`), stay as the deck's end run, the cells held behind a mouth and the
+  approaches' claims shape them, which a walker's way onto a deck, a truck's lane past a deck's end
+  walls and the roads laid round a mouth read; and the notch's nodes stay. The
   roads are taken one after another on the grid as lowered, so where carriageways overlap (a
   hairpin's arms, a junction, a road passing under a bridge's end) the lowest wins: the terrain
   comes down to the lower road, by up to some 14 m where it stood over it as a spike. The game
@@ -5503,11 +5509,13 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   it fails on most decks of every region.
 - `src/sim/map/__tests__/carriageway-terrain.map-test.ts`: on every region, no at-grade road's
   carriageway (the pieces the pass lids, `carriagewayPieces`: w/2 either side of each segment, an
-  end's half disc and a bend's outer wedge) has the drawn mesh more than 0.051 m over the
-  road's level (the decimetre rounding of a lowered node and a millimetre), each piece of it in each
-  mesh triangle judged at its corners, where a linear mesh over a linear level is worst
-  (`terrainOverCarriageways` in `carriageway-terrain.ts`); a corner may stand at an at-grade
-  rail's level where its line runs in one of the node's cells, the rail bed's track cells. It
+  end's half disc and a bend's outer wedge) has the drawn mesh more than 0.051 m over the road's
+  level (the decimetre rounding of a lowered node and a millimetre), each piece of it in each mesh
+  triangle judged at its corners, where a linear mesh over a linear level is worst
+  (`terrainOverCarriageways` in `carriageway-terrain.ts`); a corner may stand where the pass holds
+  it: at an at-grade rail's level (a run-out's too) where its line runs in one of the node's cells,
+  the rail bed's track cells, at a lake's level on its edge, and at any level within 6 m of a level
+  crossing or 12 m of a joint. It
   judges only the points on the grid, where the mesh is drawn: a road may run on a metre or two
   past the map's bounds, beyond the play area, where it reads the edge's nodes. On Lunigiana it
   checks that an at-grade road of its class still holds each of the issue's places: Via Canossa

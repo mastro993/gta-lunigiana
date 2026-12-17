@@ -123,19 +123,6 @@ test("lidCarriageways keeps the wedge round a left bend clear: the same hairpin 
   assert.ok(rise <= 0.05 + 1e-9, `${rise.toFixed(3)} m over at ${at}`)
 })
 
-test("lidCarriageways leaves the hill past an end that is a joint, where the road goes on into a tunnel's mouth or onto a deck, and brings it down past an open end", () => {
-  // A 5 m road along y 81 ending at x 80, where a hill rises 1 m a metre east.
-  const hill = (x: number) => (x > 80 ? 100 + (x - 80) : 100),
-    road: Carriageway = { pts: [20, 81, 80, 81], z: [100, 100], w: 5 }
-  const open = grid(hill)
-  lidCarriageways(open, [road], free)
-  assert.ok(zAt(open, 84, 80) < 104 && zAt(open, 84, 84) < 104, "the end's half disc")
-  const joined = grid(hill)
-  // Up to the joint the road lies on the ground already: nothing moves.
-  assert.deepEqual(lidCarriageways(joined, [{ ...road, joints: [false, true] }], free), [])
-  assert.equal(zAt(joined, 84, 80), 104)
-})
-
 test("lidCarriageways keeps a node at its floor (the rail bed's) and brings its triangles' other corners to the road", () => {
   const g = grid((_x, y) => (y > 83 ? 101 : 100)),
     road: Carriageway = { pts: [20, 81, 140, 81], z: [100, 100], w: 5 },

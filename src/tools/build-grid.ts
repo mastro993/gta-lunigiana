@@ -14,7 +14,7 @@
 // terrain is brought under the at-grade roads' carriageways (carriageway-lid.ts), which reads a
 // node's neighbours, and the ground under the decks is lowered (deck-ground.ts), where a deck
 // stands clear of the ground reads the ground along it: both on the whole grid, across the tiles.
-import { type Carriageway, lidCarriageways } from "./carriageway-lid.ts"
+import { type Carriageway, JOINT_REACH, jointsOf, lidCarriageways } from "./carriageway-lid.ts"
 import { landBits } from "./catchment.ts"
 import { deckGround, loweredReport, type Slab, slabNodes } from "./deck-ground.ts"
 import { doubleFile } from "./double-file.ts"
@@ -435,12 +435,14 @@ export const tileByTile = (
   // The carriageways and the ground under the decks, read as the game draws it: the notch's nodes
   // extend the edge. The carriageways leave the rail bed's floor (the track's cells, a run-out's
   // beyond the play area too), a lake's edge at its level, the ground round a level crossing, which
-  // the road's level there decides, and the notch.
+  // the road's level there decides, the ground round a joint, which the deck's end run, a mouth's
+  // held cells and the approaches shape, and the notch.
   extendEdges(grid, grid.dm, listed)
   const bedFloor = new Map(limits.map(([n, , floor]) => [n, floor]))
-  const crossing = nodesNear(lattice, levels, BED_CLEAR)
+  const crossing = nodesNear(lattice, levels, BED_CLEAR),
+    joint = nodesNear(lattice, jointsOf(carriageways), JOINT_REACH)
   const lidded = lidCarriageways(grid, carriageways, (n) =>
-    listed[n] === 0 || crossing.has(n)
+    listed[n] === 0 || crossing.has(n) || joint.has(n)
       ? Infinity
       : Math.max(bedFloor.get(n) ?? -Infinity, lakeFloor.get(n) ?? -Infinity),
   )
