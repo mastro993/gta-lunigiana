@@ -66,7 +66,7 @@ export const PALETTE = {
   autumnPoplar: 0x8a7828,
   autumnWillow: 0x767030,
   blossom: 0xb0a668,
-  // A drought (render/sky/season): the dry olive-brown an exposed crown fades toward once the soil store has run dry, held through the season to the autumn's colours.
+  // A drought (render/sky/season): the dry olive-brown an exposed crown fades toward while the soil store runs dry in summer.
   // A design value, as dark as the summer canopies, not measured.
   drought: 0x6f6a36,
   dirtTrack: 0x8f7a58,

@@ -386,7 +386,7 @@ const DrawSky = Game.System(
       resources.weather.get(),
       (resources.time.get().step + alpha) * STEP.dt,
       specificDischarge(resources.rivers.get(), FLOW),
-      drynessOf(resources.rivers.get(), seconds),
+      drynessOf(resources.rivers.get().soil, seconds),
     )
     for (const lightning of events.lightning.all()) sky.strike(lightning)
     const found = queries.player.singleOptional()

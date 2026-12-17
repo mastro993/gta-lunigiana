@@ -590,19 +590,16 @@ test("exposureOf: a drought shows the more the lower a tree stands, none from 10
   }
 })
 
-/** The rivers with `soil` mm in the soil, which is also the season's lowest. */
-const rivers = (soil: number) => ({ snow: 0, soil, low: soil, quick: 0, slow: 0 })
-
 test("the tree shader's colour: with the soil store empty in July a low crown in leaf on a south face is browner than one on a north face at its height, a broadleaf's as a conifer's, its trunk never; with the store full, or at the 30 summers' median store, both keep their summer green", () => {
   const july = utcFromRome(daysFromCivil(2027, 7, 15) * DAY + 12 * 3600),
     drought = linear(PALETTE.drought)
   /** How far a colour stands from the drought's, linear. */
   const away = (c: RGB) => Math.hypot(c[0] - drought[0], c[1] - drought[1], c[2] - drought[2])
-  assert.equal(drynessOf(rivers(0), july), 1, "an empty store is the fullest drought")
+  assert.equal(drynessOf(0, july), 1, "an empty store is the fullest drought")
   for (const kind of ["broadleaf", "conifer"] as const) {
     /** A crown in a wood on ground at 150 m facing `north`, the soil store holding `soil` mm: its leaf's colour, or its trunk's. */
     const crown = (north: number, soil: number, leaf = 1) => {
-      fronts(SUMMER, drynessOf(rivers(soil), july))
+      fronts(SUMMER, drynessOf(soil, july))
       const exposure = exposureOf(150, north, kind, true)
       return mirror().tree(tree(kind, { north, exposure }), leaf, leaf ? GREEN : BARK).colour
     }

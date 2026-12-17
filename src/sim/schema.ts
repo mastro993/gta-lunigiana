@@ -471,13 +471,12 @@ export const Weather = Descriptor.ConstructedResource(
 export type WeatherValue = Descriptor.Descriptor.Value<typeof Weather>
 /**
  * What the rivers carry (water/flow.ts): the catchments' water, mm over them, as snow lying, in the soil, running off quickly and in
- * the ground, and the soil's lowest level this dry season (`low`, which the woods' drought reads). Every river and stream runs at the discharge per km² it gives (`specificDischarge`) times its own catchment. Saved.
+ * the ground. Every river and stream runs at the discharge per km² it gives (`specificDischarge`) times its own catchment. Saved.
  */
 export const Rivers = Descriptor.ConstructedResource(
   v.object({
     snow: finite,
     soil: finite,
-    low: finite,
     quick: finite,
     slow: finite,
   }),

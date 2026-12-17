@@ -313,7 +313,6 @@ export const teleport = (at: PoseValue, footing?: number) =>
 const riversAt = (q: number): RiversValue => ({
   snow: 0,
   soil: FLOW.capacity / 2,
-  low: FLOW.capacity / 2,
   quick: 0,
   slow: (q * FLOW.slowTau) / 1000,
 })

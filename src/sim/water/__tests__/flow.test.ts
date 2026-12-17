@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { civilFromDays, DAY, daysFromCivil, romeDay, utcFromRome } from "../../sky/calendar.ts"
-import { orographic } from "../../sky/climate.ts"
 import { advanceWeather, initialWeather } from "../../sky/weather.ts"
 import {
   DROUGHT,
@@ -46,12 +45,11 @@ const run = (() => {
   const from = utcFromRome(daysFromCivil(2000, 1, 1) * DAY),
     start = from + 365 * DAY
   let weather = initialWeather(from, 12345),
-    rivers = { snow: 0, soil: FLOW.capacity / 2, low: FLOW.capacity / 2, quick: 0, slow: 0 }
+    rivers = { snow: 0, soil: FLOW.capacity / 2, quick: 0, slow: 0 }
   const flows: Array<number> = [],
     months: Array<number> = [],
     summer: Array<number> = [],
-    lows = new Map<number, number>(),
-    dryest = new Map<number, number>()
+    lows = new Map<number, number>()
   let pet = 0
   for (let t = from + STEP; t < start + YEARS * 365.25 * DAY; t += STEP) {
     const before = weather.precip
@@ -68,19 +66,11 @@ const run = (() => {
     flows.push(specificDischarge(rivers, FLOW) * SOLIERA.area)
     months.push(month - 1)
     pet += petAt(t)
-    dryest.set(year, Math.max(dryest.get(year) ?? 0, drynessOf(rivers, t)))
     if (month < 6 || month > 9) continue
     summer.push(share)
     lows.set(year, Math.min(lows.get(year) ?? 1, share))
   }
-  return {
-    flows,
-    months,
-    pet: pet / YEARS,
-    summer,
-    lows: [...lows.values()].sort((a, b) => a - b),
-    dryest: [...dryest.values()].sort((a, b) => a - b),
-  }
+  return { flows, months, pet: pet / YEARS, summer, lows: [...lows.values()].sort((a, b) => a - b) }
 })()
 
 test("the rivers' mean and their seasons: the Aulella at Soliera within 10 % over the year, wet winters, low summers", () => {
@@ -127,96 +117,33 @@ test("evapotranspiration: Thornthwaite's from the climate's normals at the catch
   assert.ok(Math.abs(run.pet - 685) < 5, `${run.pet.toFixed(0)} mm`)
 })
 
-/** The rivers with `share` of the soil store's capacity in the soil, and `low` the season's lowest so far (the soil's by default). */
-const store = (share: number, low = share) => ({
-  snow: 0,
-  soil: share * FLOW.capacity,
-  low: low * FLOW.capacity,
-  quick: 0,
-  slow: 0,
-})
-/** UTC second of Rome's `hour`:00 on a civil date. */
-const at = (year: number, month: number, day: number, hour = 12) =>
-  utcFromRome(daysFromCivil(year, month, day) * DAY + hour * 3600)
-
 test("the woods' drought: the soil store's June–September low stays above DROUGHT.from nine summers in ten, DROUGHT.full is the lowest, and the summers' median is no drought", () => {
   assert.equal(run.lows.length, YEARS)
   // Above it in 27 of the 30 summers: the third lowest of their lows.
   assert.ok(Math.abs(run.lows[2]! - DROUGHT.from) < 5e-4, `${run.lows[2]}`)
   assert.ok(Math.abs(run.lows[0]! - DROUGHT.full) < 5e-4, `${run.lows[0]}`)
   const median = [...run.summer].sort((a, b) => a - b)[run.summer.length >> 1]!
-  const july = at(2027, 7, 15)
-  assert.equal(drynessOf(store(median), july), 0, `median ${median}`)
-  assert.equal(drynessOf(store(DROUGHT.from), july), 0)
-  assert.equal(drynessOf(store(DROUGHT.full), july), 1)
-  assert.equal(drynessOf(store(0), july), 1)
-  // Halfway between the two, halfway dry.
-  assert.ok(Math.abs(drynessOf(store((DROUGHT.from + DROUGHT.full) / 2), july) - 0.5) < 1e-9)
-})
-
-test("the woods' drought over the 30 years: a usual summer browns nothing, the driest browns an exposed crown fully", () => {
-  const { dryest } = run
-  // Nine summers in ten brown nothing; the May–November low (wider than the June–September one the threshold is set on) leaves a hair of browning in one more.
-  assert.ok(dryest.filter((dry) => dry === 0).length >= 28, dryest.join(", "))
-  assert.ok(dryest[28]! < 0.01, dryest.join(", "))
-  assert.equal(dryest.at(-1), 1, "the driest year's browning")
-  assert.equal(dryest[dryest.length >> 1], 0, "the median year's")
-})
-
-test("a drought holds through a shower: 1.5 mm of rain on the driest store leaves the browning where it was, where the store as it stands would green it", () => {
-  const july = at(2027, 7, 15),
-    dry = store(DROUGHT.full)
-  const wet = riversAfter(
-    dry,
-    { precip: 1.5 / (orographic(667) * FLOW.gain), anomaly: 0 },
-    july,
-    3600,
-  )
-  assert.ok(wet.soil - dry.soil > 1, `${wet.soil - dry.soil} mm soaked in`)
-  assert.equal(drynessOf(wet, july), 1)
-  assert.equal(drynessOf({ ...wet, low: wet.soil }, july), 0, "the soil as it stands reads green")
-})
-
-test("the season's low: it follows the soil down from May to 1 December, and starts again from the soil while no browning shows", () => {
-  const rain = { precip: 0, anomaly: 0 }
-  assert.equal(riversAfter(store(0.2, 0.1), rain, at(2027, 7, 15), 3600).low, 0.1 * FLOW.capacity)
-  assert.ok(riversAfter(store(0.05, 0.1), rain, at(2027, 7, 15), 3600).low < 0.05 * FLOW.capacity)
-  for (const [month, day] of [
-    [1, 15],
-    [4, 20],
-    [12, 2],
-  ] as const) {
-    const after = riversAfter(store(0.2, 0.1), rain, at(2027, month, day), 3600)
-    assert.equal(after.low, after.soil, `${month}/${day}`)
-  }
-})
-
-test("the woods' drought eases in over May, holds through the autumn's colouring to 10 November and eases out over three weeks: no step from one hour to the next", () => {
-  const low = store(0)
-  const hours = (from: number, to: number) => {
-    const out: Array<number> = []
-    for (let t = from; t <= to; t += 3600) out.push(drynessOf(low, t))
-    return out
-  }
-  const bound = 0.002
-  for (const walk of [
-    hours(at(2027, 4, 20, 0), at(2027, 6, 5, 0)),
-    hours(at(2027, 9, 20, 0), at(2027, 12, 5, 0)),
-  ])
-    walk.forEach(
-      (dry, k) =>
-        k > 0 && assert.ok(Math.abs(dry - walk[k - 1]!) < bound, `${walk[k - 1]} to ${dry}`),
+  const july = utcFromRome(daysFromCivil(2027, 7, 15) * DAY + 12 * 3600),
+    january = utcFromRome(daysFromCivil(2027, 1, 15) * DAY + 12 * 3600)
+  assert.equal(drynessOf(median * FLOW.capacity, july), 0, `median ${median}`)
+  assert.equal(drynessOf(DROUGHT.from * FLOW.capacity, july), 0)
+  assert.equal(drynessOf(DROUGHT.full * FLOW.capacity, july), 1)
+  assert.equal(drynessOf(0, july), 1)
+  // Halfway between the two, halfway dry; never out of May to September.
+  const half = ((DROUGHT.from + DROUGHT.full) / 2) * FLOW.capacity
+  assert.ok(Math.abs(drynessOf(half, july) - 0.5) < 1e-9)
+  for (const [month, dry] of [
+    [4, 0],
+    [5, 1],
+    [9, 1],
+    [10, 0],
+  ] as const)
+    assert.equal(
+      drynessOf(0, utcFromRome(daysFromCivil(2027, month, 15) * DAY)),
+      dry,
+      `month ${month}`,
     )
-  assert.equal(drynessOf(low, at(2027, 4, 30, 23)), 0)
-  assert.equal(drynessOf(low, at(2027, 4, 30)), 0)
-  assert.equal(drynessOf(low, at(2027, 6, 15)), 1)
-  assert.equal(drynessOf(low, at(2027, 9, 30, 23)), 1)
-  // Held through the plain's colouring (its crowns' faces turn by 10 November), fading after it.
-  assert.equal(drynessOf(low, at(2027, 11, 9)), 1)
-  const fading = drynessOf(low, at(2027, 11, 20))
-  assert.ok(fading > 0.3 && fading < 0.7, `${fading}`)
-  assert.equal(drynessOf(low, at(2027, 12, 2)), 0)
-  assert.equal(drynessOf(low, at(2027, 1, 15)), 0)
+  assert.equal(drynessOf(0, january), 0)
 })
 
 test("a new game's rivers: the year before its start under the same weather, the same for the same start and seed", () => {

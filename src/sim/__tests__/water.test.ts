@@ -23,11 +23,9 @@ import {
 import { roadsNear } from "../map/__tests__/vectors-near.ts"
 import { placeAt } from "../map/tiles.ts"
 import { walkIndex } from "../route.ts"
-import { Rivers } from "../schema.ts"
-import { utcFromRome, daysFromCivil, DAY } from "../sky/calendar.ts"
 import { animal, parkedCar, pedestrian } from "../spawning.ts"
 import { stalled } from "../systems/physics.ts"
-import { door, flood, jsonSave, LOOK, press, start, type Timeline, World } from "../testing.ts"
+import { door, flood, jsonSave, LOOK, press, start, type Timeline } from "../testing.ts"
 import { WALK_SPEED } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
 import { waterUnder } from "../water/rivers.ts"
@@ -434,43 +432,6 @@ test("the rivers rise under rain and fall back after it", () => {
   const after = runtime.inspect(SkyView).flow
   assert.ok(peak > 1.5 * before, `${before.toFixed(3)} rose to ${peak.toFixed(3)} m³/s per km²`)
   assert.ok(after < 0.7 * peak, `and fell back to ${after.toFixed(3)}`)
-})
-
-test("a step back or into another year starts the season's low again from the soil as it stands; a change of rate or a step forward in the year leaves it", () => {
-  const made = makeRuntime({
-    seed: 3,
-    services: Game.Runtime.services(
-      Game.Runtime.service(KeyboardInput, Keyboard.scripted(bindings, [])),
-    ),
-  })
-  assert.ok(made.ok && made.value.tick(setup).ok)
-  const runtime = made.value
-  const drought = Game.Schedule(
-    Game.System(
-      "Test/Drought",
-      { resources: { rivers: Game.System.writeResource(Rivers) } },
-      ({ resources }) => resources.rivers.set({ snow: 0, soil: 10, low: 3, quick: 0, slow: 0 }),
-    ),
-  )
-  assert.ok(runtime.tick(drought).ok)
-  runtime.send(SetClock, { rate: 0 })
-  assert.ok(runtime.tick(update).ok)
-  assert.equal(runtime.inspect(World).rivers.low, 3, "a rate alone leaves the low")
-  const july = utcFromRome(daysFromCivil(2031, 7, 15) * DAY)
-  runtime.send(SetClock, { seconds: july, rate: 0 })
-  assert.ok(runtime.tick(update).ok)
-  assert.deepEqual(
-    runtime.inspect(World).rivers,
-    { snow: 0, soil: 10, low: 10, quick: 0, slow: 0 },
-    "another year",
-  )
-  assert.ok(runtime.tick(drought).ok)
-  runtime.send(SetClock, { seconds: july + 6 * 3600, rate: 0 })
-  assert.ok(runtime.tick(update).ok)
-  assert.equal(runtime.inspect(World).rivers.low, 3, "six hours on the same day")
-  runtime.send(SetClock, { seconds: july - 6 * 3600, rate: 0 })
-  assert.ok(runtime.tick(update).ok)
-  assert.equal(runtime.inspect(World).rivers.low, 10, "six hours back")
 })
 
 test("saves: a snapshot taken mid-swim restores through JSON and plays on identically", () => {
