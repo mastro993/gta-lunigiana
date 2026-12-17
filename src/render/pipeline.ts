@@ -98,7 +98,7 @@ const POST_FRAGMENT = /* glsl */ `
     if (deeper > uOutlineMetres) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
     // After the outlines and the depth effects, so they fade into the fog with what they mark.
-    c.rgb = distanceHaze(c.rgb, d);
+    c.rgb = distanceHaze(c.rgb, t);
     c.rgb = atmosphere(c.rgb, t, d);
     c.rgb = goldenHour(c.rgb);
     gl_FragColor = c;

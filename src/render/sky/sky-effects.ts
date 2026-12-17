@@ -37,16 +37,20 @@ const FOCUS_DEPTH = 500
 const glsl = (v: number): string => v.toFixed(4)
 
 /**
- * The GLSL: the switches' uniforms, `vec3 distanceHaze(vec3 c, float d)` for the linear colour `c` of a texel
- * at depth-buffer distance `d` (m past the near plane), and `vec3 goldenHour(vec3 c)`. The including shader
- * declares `uDepthRange` and `POST_GLSL`'s `uHazeColour` and `uGolden`.
+ * The GLSL: the switches' uniforms, `vec3 distanceHaze(vec3 c, vec2 t)` for the linear colour `c` of target texel `t`
+ * (it reads the texel's depth itself), and `vec3 goldenHour(vec3 c)`. The including shader
+ * declares `tDepth`, `uDepthRange` and `POST_GLSL`'s `uHazeColour` and `uGolden`.
  */
 export const SKY_EFFECTS_GLSL = /* glsl */ `
   uniform bool uDistanceHaze;
   uniform bool uGoldenHour;
 
-  vec3 distanceHaze(vec3 c, float d) {
-    if (!uDistanceHaze || d > uDepthRange - 1.0) return c;
+  // Its own fetch of the depth at target texel t, not the outlines' d: sharing it let the compiler rearrange the
+  // outline test, and a texel lost its outline with the haze off.
+  vec3 distanceHaze(vec3 c, vec2 t) {
+    if (!uDistanceHaze) return c;
+    float d = texelFetch(tDepth, ivec2(t), 0).r * uDepthRange;
+    if (d > uDepthRange - 1.0) return c;
     float beyond = 1.0 + d - ${glsl(FOCUS_DEPTH)};
     float share = ${glsl(HAZE.most)} * (1.0 - exp(-max(beyond - ${glsl(HAZE.clear)}, 0.0) / ${glsl(HAZE.scale)}));
     return mix(c, uHazeColour, share);

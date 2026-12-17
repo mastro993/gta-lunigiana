@@ -189,7 +189,15 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       weather: "storm",
       size: { width: 3840, height: 2160 },
       rounds: 24,
-      graphics: [{ shadows: "off", ambientOcclusion: false, edgeHighlights: false }],
+      graphics: [
+        {
+          shadows: "off",
+          ambientOcclusion: false,
+          edgeHighlights: false,
+          distanceHaze: false,
+          goldenHour: false,
+        },
+      ],
     },
   )
   assert.equal(
@@ -219,10 +227,18 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
     shadows: "sharp",
     ambientOcclusion: true,
     edgeHighlights: true,
+    distanceHaze: true,
+    goldenHour: true,
   })
   assert.deepEqual(
     graphics("medium,edgeHighlights=false,shadows=sharp"),
-    { shadows: "sharp", ambientOcclusion: false, edgeHighlights: false },
+    {
+      shadows: "sharp",
+      ambientOcclusion: false,
+      edgeHighlights: false,
+      distanceHaze: true,
+      goldenHour: true,
+    },
     "each switch after the preset set to its level",
   )
   assert.deepEqual(
