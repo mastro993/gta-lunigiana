@@ -97,6 +97,7 @@ const assembled = async () => {
       running: src.rail.length,
       extra: src.extra.length,
       bed: terrain.bed,
+      carriageways: terrain.carriageways,
       decks: terrain.decks,
       parapets: world.parapets,
       underDecks: world.underDecks,
@@ -196,6 +197,11 @@ console.log({
   offTrack: report.offTrack.map(
     (m) => `${m.road}: ${m.moved.toFixed(2)} m from (${m.at.map((v) => v.toFixed(0)).join(", ")})`,
   ),
+  // the terrain lowered under the at-grade roads' carriageways (carriageway-lid.ts): nodes, and the deepest cut, m
+  carriageways: {
+    nodes: report.carriageways.nodes,
+    deepest: +report.carriageways.deepest.toFixed(2),
+  },
   // the terrain lowered under the bridges' decks (deck-ground.ts): nodes, and the deepest cut, m
   decks: { nodes: report.decks.nodes, deepest: +report.decks.deepest.toFixed(2) },
   // the bridges' parapets (parapets.ts): their walls, and the bridges whose parapets close over a road on another level

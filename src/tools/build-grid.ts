@@ -11,8 +11,10 @@
 // the pass checks it. The nodes the paths' approaches' claims reach are worked again without those
 // claims, for the buildings' floors (`floors`). A tile of the bounds' box the region leaves off its
 // list (an L's notch) is never worked: no terrain is read there. Once every tile is written, the
-// ground under the decks is lowered on the whole grid (deck-ground.ts): where a deck stands clear of
-// the ground reads the ground along it, across the tiles.
+// terrain is brought under the at-grade roads' carriageways (carriageway-lid.ts), which reads a
+// node's neighbours, and the ground under the decks is lowered (deck-ground.ts), where a deck
+// stands clear of the ground reads the ground along it: both on the whole grid, across the tiles.
+import { type Carriageway, lidCarriageways } from "./carriageway-lid.ts"
 import { landBits } from "./catchment.ts"
 import { deckGround, deckReport, type Slab, slabNodes } from "./deck-ground.ts"
 import { doubleFile } from "./double-file.ts"
@@ -26,6 +28,7 @@ import { PATH_PASS, ROAD_RANKS } from "./profiles.ts"
 import { type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
 import { segIndex } from "./spatial-index.ts"
 import {
+  anchorNode,
   decimetre,
   type DmGrid,
   gridLattice,
@@ -92,6 +95,8 @@ export interface GridInput {
   /** The at-grade rail as shipped (the run-outs' beyond the play area alone), and the level crossings' nodes. */
   readonly rail: ReadonlyArray<BedLine>
   readonly levels: ReadonlyArray<readonly [number, number]>
+  /** The at-grade roads as shipped, but the paths and steps, which follow the terrain. */
+  readonly carriageways: ReadonlyArray<Carriageway>
 }
 
 /**
@@ -262,6 +267,7 @@ export const tileByTile = (
     slabs,
     rail,
     levels,
+    carriageways,
   }: GridInput,
 ) => {
   const lattice = gridLattice()
@@ -398,10 +404,40 @@ export const tileByTile = (
       }
     samples.delete(tile.key)
   }
-  // The ground under the decks, read as the game draws it: the notch's nodes extend the edge.
+  // The carriageways and the ground under the decks, read as the game draws it: the notch's nodes
+  // extend the edge. The carriageways leave the rail bed's floor in play (the track's cells) and the
+  // notch; a run-out's bed beyond the play area gives way to a road reaching the edge (the tertiary
+  // 611632446 under a rail bridge's end at (−6691, −11452) on Lunigiana).
   extendEdges(grid, grid.dm, listed)
+  const bedFloor = new Map(
+    bedLimits(
+      lattice,
+      rail.filter((l) => l.writes === undefined),
+      levels,
+    ).map(([n, , floor]) => [n, floor]),
+  )
+  const lidded = lidCarriageways(grid, carriageways, (n) =>
+    listed[n] === 0 ? Infinity : bedFloor.get(n),
+  )
   const lowered = deckGround(grid, slabs, (n) => cores.has(n) || listed[n] === 0)
-  if (lowered.length > 0) extendEdges(grid, grid.dm, listed)
+  if (lidded.length > 0 || lowered.length > 0) extendEdges(grid, grid.dm, listed)
+  // A water sample over a node the carriageways lowered reads the ground there as it ships now.
+  const lid = new Set(lidded.map(([n]) => n)),
+    [oi, oj] = anchorNode(lattice)
+  wp.forEach((p, i) => {
+    for (let k = 0; k < p.x.length; k++) {
+      const fi = Math.floor((p.x[k]! - lattice.ax) / lattice.cell) + oi,
+        fj = Math.floor((p.y[k]! - lattice.ay) / lattice.cell) + oj,
+        n = fj * lattice.cols + fi
+      if (
+        lid.has(n) ||
+        lid.has(n + 1) ||
+        lid.has(n + lattice.cols) ||
+        lid.has(n + lattice.cols + 1)
+      )
+        perched[i]![k] = Math.min(perched[i]![k]!, sampleGrid(grid, p.x[k]!, p.y[k]!))
+    }
+  })
   // A sample whose cell lies in an unlisted tile (one on the notch's west or south side, where the
   // play area cuts the water, reads the cell east or north of it) reads the finished grid there, as
   // the game does: on the side the notch's nodes weigh nothing, and past it they are the edge's.
@@ -418,6 +454,7 @@ export const tileByTile = (
     land: landBits(listed),
     perched,
     bed: bedReport(moved),
+    carriageways: deckReport(lidded),
     decks: deckReport(lowered),
   }
 }

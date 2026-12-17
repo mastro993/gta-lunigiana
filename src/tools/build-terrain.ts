@@ -336,6 +336,12 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
         ),
       ],
       levels: levels.map(({ v }) => [v.x, v.y] as const),
+      // The at-grade roads, the terrain kept off their carriageways; paths and steps follow it.
+      carriageways: roads.flatMap((r) =>
+        lifted(r) || r.cls === "path" || r.cls === "steps" || !(denseOf.has(r) || zOf.has(r))
+          ? []
+          : [{ ...lineOut(r, unread(`road ${r.id}`)), w: r.w }],
+      ),
     }),
     crossed,
     still: stillLevel(wet.carved),
@@ -432,6 +438,7 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
       return line ?? { pts: flatLine(roads[i]!.pts), z: roads[i]!.pts.map(onGrid) }
     }),
     bed: grid.bed,
+    carriageways: grid.carriageways,
     decks: grid.decks,
     levels: profiled.levels,
     water: water.map((w, i): Omit<Water, "floor"> => {
