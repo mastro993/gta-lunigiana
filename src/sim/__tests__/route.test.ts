@@ -53,7 +53,7 @@ test("cruiseFor: AI traffic cruises at its road's speed, a tractor at most its 8
   }
 })
 
-test("laneSide: a tractor keeps half a metre nearer the centre than a Panda, its body never over the centre line and 0.1 m clear of it", () => {
+test("laneSide: a tractor keeps the lane a Panda keeps, with no inset towards the centre", () => {
   const sr445 = trafficIndex.nearest(RURAL.x, RURAL.y),
     narrow = graph.trafficEdges.find(
       (e) =>
@@ -62,16 +62,16 @@ test("laneSide: a tractor keeps half a metre nearer the centre than a Panda, its
         laneSide({ edge: e, forward: true }, "panda") === 1.45,
     )
   assert.ok(narrow !== undefined, "a 5 m road a tractor may drive")
-  const sides = (edge: number) =>
-    [laneSide({ edge, forward: true }, "panda"), laneSide({ edge, forward: true }, "tractor")].map(
-      (side) => Math.round(side * 1000) / 1000,
-    )
-  assert.deepEqual(sides(sr445), [1.95, 1.45], "the SR445, 7 m wide")
-  assert.deepEqual(
-    sides(narrow),
-    [1.45, 1.075],
-    "a 5 m road: its 1.95 m body from 0.1 m off the centre line out",
-  )
+  for (const [edge, side] of [
+    [sr445, 1.95],
+    [narrow, 1.45],
+  ] as const)
+    for (const model of ["panda", "tractor"] as const)
+      assert.equal(
+        Math.round(laneSide({ edge, forward: true }, model) * 1000) / 1000,
+        side,
+        `${model} on a ${roadOf(edge).w} m road`,
+      )
 })
 
 test("isTrafficEdge and isWalkEdge: exactly the traffic and walk edges, by Monzone", () => {
