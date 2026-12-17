@@ -95,14 +95,19 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // (-27301, 18024) to (-27317, 18055)), which runs under the house at its middle by Via Rossano
   // (-27309, 18039): both its mouths open housed, as the Cisa's short layer -1 tunnels' do (no
   // portal, head wall, buried or crowded; mouths 627 -> 629, housed 146 -> 148).
+  // With the terrain brought under the at-grade carriageways (issue #211), the hill over the bores
+  // where such a road runs over them came down to it (walls 69954 -> 69864), and past the 12 m held
+  // round its joint the north mouth of the primary's tunnel 81880660 at (-13545.5, 6106), under the
+  // motorway's carriageway 311223875 5.7 m from it, takes a portal where it took a head wall (portals
+  // 96 -> 97, heads 65 -> 64).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69954,
+    walls: 69864,
     mouths: 629,
-    portals: 96,
-    heads: 65,
+    portals: 97,
+    heads: 64,
     buried: 3,
     housed: 148,
     low: 287,

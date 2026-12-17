@@ -3616,11 +3616,11 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   `floors`), the walls' slopes, the lanes and the water samples (the perched check,
   [section 8](#8-water-under-decks-waterts)). The decks' pass then reads where a deck stands clear
   of the ground as lowered, so beside a few decks it lowers the ground less than before, by up to
-  some 1.3 m. Its costs on Lunigiana, against
+  some 0.3 m. Its costs on Lunigiana, against
   the cores alone: three and a half times as many nodes within 1.5 m past a carriageway's edge stand
   more than 0.25 m under the road beside them (one in 28 of them), where a wheel off the edge drops;
   the rock triangles within 16 m of a road grow by a twentieth; a little less of the narrow streams
-  lies buried, the pass clearing more of them than it buries; one building floor in 17 comes down,
+  lies buried, the pass clearing more of them than it buries; one building floor in 18 comes down,
   one in some 2000 by more than 1 m (at most some 5 m, a tall block in a town), and none goes up. A
   core a whole cell wider still left most roads of the L test region over 0.1 m at their junctions
   and bends, and cut banks on both sides of every road steep enough to paint as rock, and a bank
@@ -6187,9 +6187,11 @@ the footbridge 93746169 −0.50 m over the path 1423036800 inside Via Aurelia's 
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano Ligure's
 subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The bus's reach (issue #174)
-adds two, each still over the 2 m rule but within the 0.5 m margin where the bus's end reaches:
-the SS63's bridge 48966619 2.26 m over the SP25dir (883152665) and the track bridge 99473194 2.45 m
-over the A12's carriageway 311538487 ([Known data limitations](#known-data-limitations)). The A12's foot and cycle bridge
+adds one, still over the 2 m rule but within the 0.5 m margin where the bus's end reaches: the
+SS63's bridge 48966619 2.26 m over the SP25dir (883152665); the track bridge 99473194, 2.45 m over
+the A12's carriageway 311538487 where the terrain stood over it, clears it since the terrain was
+brought under the carriageways (issue #211), which leaves one more inside the margin, the track 140773011 at grade 2.35 m over the railway's shallow bore 140772193 at
+(−11811, 5263) ([Known data limitations](#known-data-limitations)). The A12's foot and cycle bridge
 at Luni (ways 522153379, 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro
 Togliatti (381510717), straight between their ends at the terrain's level until the path pass fitted
 them, now clear what they cross. A part's crossings are listed only where the user chooses it once
@@ -6502,7 +6504,8 @@ run.
   id, each of which must still fail, so a fix drops it, while any other failure still fails the
   check ([Checks and tools](#checks-and-tools)).
   - Ten crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), eight
-    where the level rule takes the two ways for one level and two the bus's reach alone finds: the track bridge 99473194 1.94 m over the A12
+    where the level rule takes the two ways for one level, one the bus's reach alone finds and
+    one the terrain brought under the carriageways (issue #211) left inside its margin: the track bridge 99473194 1.94 m over the A12
     (300940651) and the A12 (311538487) 2.14 m over the track 99473496 by Santo Stefano di Magra,
     and the SS62 (238380861) 1.37 m over the service road 378473973, each a deck or bore whose end
     a road fitted in an earlier pass pinned at the ground before its clearance was fitted; Via
@@ -6514,10 +6517,11 @@ run.
     by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
     and bores no fit can part; and the footbridge 93746169 −0.50 m over the path 1423036800 inside
     Via Aurelia's carriageway, where it leaves the primary at its level. The bus's 5.53 m
-    half-diagonal (issue #174), past the truck's 3.99 m, reaches two more, both still over the 2 m
-    rule but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives,
-    2.26 m over the SP25dir (883152665), and the track bridge 99473194 2.45 m over the A12's
-    carriageway 311538487.
+    half-diagonal (issue #174), past the truck's 3.99 m, reaches one more, still over the 2 m rule
+    but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives, 2.26 m
+    over the SP25dir (883152665). The last is the track 140773011 at grade 2.35 m over the railway's shallow
+    bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
+    and held it 2.5 m up.
   - Two joints read a car past them off its level (`joints.map-test.ts`): the SS62's 308956561
     onto 301036802, at a junction pinned at the ground before its deck's clearance was fitted; and
     1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core
