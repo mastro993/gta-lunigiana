@@ -8,8 +8,6 @@ import { test } from "node:test"
 // the carriageway's edge crossed kept its outer corner in the blend back to the terrain, on a bank
 // well over the road: Via Canossa's ground stood 0.4 m over its centreline 2 m out, and a tractor on
 // its lane overturned there at 4 m/s as at 8 (issue #211).
-import { Ops } from "@typeonce/ritmo-math"
-
 import { wholeMap } from "../../../tools/map-file.ts"
 import { segDist2 } from "../../collide.ts"
 import { atGradeRoad, type Rise, terrainOverCarriageways } from "./carriageway-terrain.ts"
@@ -41,9 +39,9 @@ const PLACES = [
   ["the SR445's bend", -414, 3862, "primary"],
 ] as const
 
-test("carriageway terrain: on lunigiana, the terrain stands no higher than the road across Via Canossa and the SR445's bend, where it overturned vehicles", () => {
+test("carriageway terrain: on lunigiana, an at-grade road of its class holds each of the issue's places, which the test above judges with every road", () => {
   const map = wholeMap()
-  for (const [name, x, y, cls] of PLACES) {
+  for (const [name, x, y, cls] of PLACES)
     assert.ok(
       map.roads.some(
         (r) =>
@@ -65,10 +63,4 @@ test("carriageway terrain: on lunigiana, the terrain stands no higher than the r
       ),
       `no ${cls} road at grade holds ${name}'s point`,
     )
-    assert.deepEqual(
-      terrainOverCarriageways(map, OVER, (px, py) => Ops.hypot(px - x, py - y) < 20).map(line),
-      [],
-      name,
-    )
-  }
 })

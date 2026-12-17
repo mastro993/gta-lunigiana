@@ -28,7 +28,7 @@ const zAt = (g: DmGrid, x: number, y: number) => g.dm[node(g, x, y)]! / 10
 
 /**
  * How far the drawn mesh stands over `road` at most inside its carriageway (w / 2 round each
- * segment, as the game reads it: `groundZ`), sampled every 0.1 m, against the lowest level of the
+ * segment, as the game reads a road, `groundZ`, less its pad), sampled every 0.1 m, against the lowest level of the
  * segments holding a point, m; and where.
  */
 const worstRise = (g: DmGrid, road: Carriageway) => {
@@ -106,6 +106,18 @@ test("lidCarriageways keeps a hairpin's lower arm clear of the bank its upper ar
       w: 4,
     }
   assert.ok(worstRise(g, road).rise > 0.9, "the slope stands over the lower arm before")
+  lidCarriageways(g, [road], free)
+  const { rise, at } = worstRise(g, road)
+  assert.ok(rise <= 0.05 + 1e-9, `${rise.toFixed(3)} m over at ${at}`)
+})
+
+test("lidCarriageways keeps the wedge round a left bend clear: the same hairpin driven down from its upper arm", () => {
+  const g = grid((_x, y) => 70 + 0.5 * (y - 60)),
+    road: Carriageway = {
+      pts: [120, 70, 40, 70, 36, 65, 40, 60, 120, 60],
+      z: [79, 75, 74.5, 74, 70],
+      w: 4,
+    }
   lidCarriageways(g, [road], free)
   const { rise, at } = worstRise(g, road)
   assert.ok(rise <= 0.05 + 1e-9, `${rise.toFixed(3)} m over at ${at}`)
