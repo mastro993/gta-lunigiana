@@ -25,9 +25,9 @@ export type SkyEffects = ReturnType<typeof makeSkyEffects>
 
 /**
  * Distance haze: past `clear` m deeper than the focus plane the ground gives `most` of itself to the sky's
- * colour as 1 − e^(−(depth past `clear`) / `scale`), so ridges 500 m and 1 km beyond stand in distinct layers.
+ * colour as 1 − e^(−(depth past `clear`) / `scale`), so ground 150 m, 300 m and 600 m deeper stands in distinct layers.
  */
-const HAZE = { clear: 60, scale: 400, most: 0.65 } as const
+const HAZE = { clear: 60, scale: 200, most: 0.65 } as const
 /** Golden hour spares texels from `from` to `to` (linear, after the exposure) past which a lamp's light starts. */
 const SPARE = { from: 0.6, to: 1.2 } as const
 

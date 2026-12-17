@@ -28,7 +28,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   highlights light a one-texel line on the lit side of convex creases beside the dark outlines at
   Medium, High and Ultra; distance haze (ground deeper than the focus plane fading toward the sky's
   colour, so far ridges stand in layers) and the golden hour (warmer light at sunrise and sunset,
-  bluer at dusk, noon exactly untouched) at Medium, High and Ultra.
+  bluer at dusk, noon exactly untouched) and smooth gradients (a world-locked 4 × 4 dither of under
+  one 8-bit step after the sRGB step, so fog and the sea blend instead of banding) at Medium, High
+  and Ultra.
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a

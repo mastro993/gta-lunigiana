@@ -28,15 +28,18 @@ test("each effect's switch is a uniform bool declared in the shader, off by defa
     assert.equal(cells[key].value, false, `${key} starts off`)
     assert.match(SKY_EFFECTS_GLSL, new RegExp(`uniform bool ${key};`), `${key} declared`)
   }
-  assert.match(SKY_EFFECTS_GLSL, /vec3 distanceHaze\(vec3 c, float d\) \{\s+if \(!uDistanceHaze /)
+  assert.match(
+    SKY_EFFECTS_GLSL,
+    /vec3 distanceHaze\(vec3 c, vec2 t\) \{\s+if \(!uDistanceHaze\) return c;/,
+  )
   assert.match(SKY_EFFECTS_GLSL, /vec3 goldenHour\(vec3 c\) \{\s+if \(!uGoldenHour\) return c;/)
 })
 
-test("distance haze leaves the ground the flat view reaches alone and lays ridges in layers: more with each 500 m deeper, never past its cap", () => {
+test("distance haze leaves the ground the flat view reaches alone and lays ridges in layers: more with each layer deeper, never past its cap", () => {
   assert.equal(hazeShare(-60), 0)
   assert.equal(hazeShare(0), 0)
   assert.equal(hazeShare(50), 0, "the widest zoom's flat ground")
-  const layers = [250, 500, 1000, 1500].map(hazeShare)
+  const layers = [100, 200, 350, 600].map(hazeShare)
   for (const [i, share] of layers.entries()) {
     if (i > 0) assert.ok(share > layers[i - 1]! + 0.02, `layer ${i}: ${share}`)
     assert.ok(share < 0.7)

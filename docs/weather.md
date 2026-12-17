@@ -902,12 +902,13 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   locked to the world and drifting at 2.5 × the wind; the shaded share of the ground equals the
   cloud cover, so a cloudy sky keeps sunny gaps. At night the weather dims the sky's light only 0.15
   as much, as low cloud glows with the valley's lights.
-- **Golden hour and distance haze** (graphics switches, Medium and up): the picture warms toward
+- **Golden hour, distance haze and smooth gradients** (graphics switches, Medium and up): the picture warms toward
   amber while the sun rises or sets (from 2° under to 12° up, less under cloud) and cools toward blue
   in the twilight after (to 12° under); noon and the deep night are untouched. Ground deeper than
   the focus plane, seen across a valley from high ground, fades toward the sky's colour with its
   depth, so far ridges stand in lighter layers; the sky's colour is the hemisphere's, so it darkens
-  at dusk and greys in overcast. Both are in [architecture.md](architecture.md#post-pass).
+  at dusk and greys in overcast. Smooth gradients, a dither under one 8-bit step, keeps the fog's and
+  the sea's slow shades from stepping in bands. All three are in [architecture.md](architecture.md#post-pass).
 - **Fog** is drawn in the post pass from `fogLayers`, at most 0.6 at the focus (the player and the
   road stay readable) up to 0.92 for ground 400 m deeper, and thinner around the player. From a
   slope the low ground's fog reads as a white sea; it is lit mostly by the sky, so it turns warm

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { makeDepthEffects } from "../depth-effects.ts"
+import { makeDither } from "../dither.ts"
 import {
   applyGraphics,
   GRAPHICS_KEYS,
@@ -13,7 +14,7 @@ import {
 } from "../graphics.ts"
 import { makeSkyEffects } from "../sky/sky-effects.ts"
 
-test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion from High; edge highlights, distance haze and golden hour from Medium", () => {
+test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion from High; edge highlights, distance haze, golden hour and smooth gradients from Medium", () => {
   assert.deepEqual(
     Object.fromEntries(
       GRAPHICS_KEYS.map((key) => [
@@ -27,6 +28,7 @@ test("each preset sets the spec's column: Shadows Low off, Medium and High norma
       edgeHighlights: [false, true, true, true],
       distanceHaze: [false, true, true, true],
       goldenHour: [false, true, true, true],
+      smoothGradients: [false, true, true, true],
     },
   )
 })
@@ -47,15 +49,17 @@ test("applying the switches hands the Shadows level to the sky host, shows the b
     blobs = { visible: false },
     sky = { shadowLevel: (level: ShadowLevel) => void levels.push(level) },
     depthEffects = makeDepthEffects(),
-    skyEffects = makeSkyEffects()
+    skyEffects = makeSkyEffects(),
+    dither = makeDither()
   const apply = (switches: GraphicsSwitches) => {
-    applyGraphics(switches, { sky, blobs, depthEffects, skyEffects })
+    applyGraphics(switches, { sky, blobs, depthEffects, skyEffects, dither })
     return [
       blobs.visible,
       depthEffects.uAmbientOcclusion.value,
       depthEffects.uEdgeHighlights.value,
       skyEffects.uDistanceHaze.value,
       skyEffects.uGoldenHour.value,
+      dither.uSmoothGradients.value,
     ]
   }
   const off = {
@@ -63,23 +67,31 @@ test("applying the switches hands the Shadows level to the sky host, shows the b
     edgeHighlights: false,
     distanceHaze: false,
     goldenHour: false,
+    smoothGradients: false,
   }
   assert.deepEqual(
     [
       apply({ ...off, shadows: "off", edgeHighlights: true, goldenHour: true }),
-      apply({ ...off, shadows: "normal", ambientOcclusion: true, distanceHaze: true }),
+      apply({
+        ...off,
+        shadows: "normal",
+        ambientOcclusion: true,
+        distanceHaze: true,
+        smoothGradients: true,
+      }),
       apply({
         shadows: "sharp",
         ambientOcclusion: true,
         edgeHighlights: true,
         distanceHaze: true,
         goldenHour: true,
+        smoothGradients: true,
       }),
     ],
     [
-      [true, false, true, false, true],
-      [false, true, false, true, false],
-      [false, true, true, true, true],
+      [true, false, true, false, true, false],
+      [false, true, false, true, false, true],
+      [false, true, true, true, true, true],
     ],
   )
   assert.deepEqual(levels, ["off", "normal", "sharp"])

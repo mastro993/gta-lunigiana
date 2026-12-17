@@ -618,6 +618,10 @@ _Avoid_: aerial perspective, fog (the sim's layers), haze alone (the rain's)
 The post pass's warm tint of the picture while the sun rises or sets and cool tint in the twilight after, exactly none at noon and at night; the graphics switch, apart from the sun's own reddening (`goldenTint` in `src/render/sky/light.ts`).
 _Avoid_: sunset filter, colour grade
 
+**Smooth gradients**:
+The present pass's dither of under one 8-bit step, a 4 × 4 Bayer pattern locked to the world's texels and added after the sRGB step, so a slow gradient steps in a fixed pattern instead of bands (`src/render/dither.ts`).
+_Avoid_: noise, film grain, anti-banding
+
 **Edge highlight**:
 The one-texel light line the post pass draws on the lit side of a convex crease (a roof's hip or ridge, an eave, a wall's corner), the counterpart of the dark outlines (`src/render/depth-effects.ts`).
 _Avoid_: rim light, bevel, outline (the dark line's)

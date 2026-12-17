@@ -30,6 +30,7 @@ import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 
 import { screenAxes } from "../sim/view.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
+import { DITHER_GLSL, ditherOrigin, makeDither } from "./dither.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 import { makeSkyEffects, SKY_EFFECTS_GLSL } from "./sky/sky-effects.ts"
 
@@ -111,12 +112,15 @@ const PRESENT_FRAGMENT = /* glsl */ `
   uniform float uScale;
   uniform vec2 uOffset;
   ${LIMIT_GLSL}
+  ${DITHER_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy / uScale + uOffset);
     vec4 c = texture2D(tGraded, (t + 0.5) / uRtSize);
     c.rgb = limit(c.rgb);
-    gl_FragColor = linearToOutputTexel(c);
+    c = linearToOutputTexel(c);
+    c.rgb = dither(c.rgb, t);
+    gl_FragColor = c;
   }`
 
 /** A fullscreen pass of `fragmentShader` over `uniforms`, with no depth test or write. */
@@ -170,6 +174,8 @@ export class PixelView {
   readonly depthEffects = makeDepthEffects()
   /** The post pass's atmosphere-effect switches, written by `applyGraphics`. */
   readonly skyEffects = makeSkyEffects()
+  /** The present pass's smooth-gradients switch and the world-lock of its pattern. */
+  readonly dither = makeDither()
 
   private readonly renderer: WebGLRenderer
   private readonly targetHeight: number
@@ -237,6 +243,7 @@ export class PixelView {
         uRtSize: { value: this.rtSize },
         uScale: this.scaleCell,
         uOffset: { value: this.offset },
+        ...this.dither,
       },
       PRESENT_FRAGMENT,
     )
@@ -302,6 +309,7 @@ export class PixelView {
       .addScaledVector(this.back, this.focus.dot(this.back) + DISTANCE)
     cam.updateMatrixWorld()
     this.offset.set(this.margin + fx - sx, this.margin + fy - sy)
+    this.dither.uDitherOrigin.value.set(...ditherOrigin(sx, sy, this.margin))
     const post = this.post
     post.uCamPos.value.copy(cam.position)
     post.uRight.value.copy(this.right)

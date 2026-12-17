@@ -196,6 +196,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
           edgeHighlights: false,
           distanceHaze: false,
           goldenHour: false,
+          smoothGradients: false,
         },
       ],
     },
@@ -229,6 +230,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
     edgeHighlights: true,
     distanceHaze: true,
     goldenHour: true,
+    smoothGradients: true,
   })
   assert.deepEqual(
     graphics("medium,edgeHighlights=false,shadows=sharp"),
@@ -238,6 +240,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       edgeHighlights: false,
       distanceHaze: true,
       goldenHour: true,
+      smoothGradients: true,
     },
     "each switch after the preset set to its level",
   )

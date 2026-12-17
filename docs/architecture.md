@@ -1636,7 +1636,7 @@ The pixel pipeline (`src/render/pipeline.ts`):
   sky's atmosphere over each texel (distance haze, fog, haze, exposure, grades and the golden
   hour: [Post pass](#post-pass)). The
   present pass runs once per device pixel: it upscales by an integer factor, limits each texel
-  past full brightness and converts to sRGB.
+  past full brightness, converts to sRGB and, with Smooth gradients on, dithers under one step.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -2463,8 +2463,8 @@ High and Ultra), reading no neighbouring texel and no texture beyond the depth t
 has, so neither widens the margin:
 
 - **Distance haze** comes first. Ground deeper than the focus plane by more than 60 m gives
-  0.65 × (1 − e^(−(depth − 60) / 400)) of itself to the sky's colour: 0.25 at 250 m deeper, 0.43
-  at 500 m, 0.59 at 1 km and 0.63 at 1.5 km, so ridges stand in layers and the next one back is
+  0.65 × (1 − e^(−(depth − 60) / 200)) of itself to the sky's colour: 0.12 at 100 m deeper, 0.33
+  at 200 m, 0.50 at 350 m and 0.61 at 600 m, so ground stands in layers and the next one back is
   lighter. The sky's colour is the hemisphere's sky (flash included) as a white face returns it,
   `light.sky / π`, written each frame as `uHazeColour`. The flat ground a view reaches (at most
   about 50 m deeper at the widest zoom) lies inside the 60 m, so a plain town frame does not change;
@@ -2496,6 +2496,14 @@ has, so neither widens the margin:
 - **The limit** (`LIMIT_GLSL`, in the present pass): a texel past full brightness in any channel is
   scaled down whole, so it keeps its hue (at a night's exposure of 4 a lamp's pool would clip from
   amber to pale lemon). It comes last, so a light an effect adds is limited with the rest.
+- **Smooth gradients** (`dither.ts`, in the present pass, after the sRGB step): a 4 × 4 ordered
+  (Bayer) dither of ±0.47 of one 8-bit step, added to the canvas colour just before the canvas rounds
+  it. A slow gradient (fog, the sea, the dusk veil) then steps between two neighbouring levels in a
+  fixed pattern instead of in bands several texels wide; a colour that already sits on a level (a
+  flat face, a lamp's white) rounds to itself, so only gradients change. The pattern is keyed to the
+  world's texel: `uDitherOrigin`, the snapped camera's texel index mod 4, is written each frame
+  and added to the texel's place in the target, so the pattern scrolls with the ground and never
+  swims. Off, the pass returns the colour it always did.
 
 At exposure 1, with no fog, haze or grade, every texel within full brightness is left exactly as
 it was, so the outlines, the texel snapping and the integer upscale stay exact
@@ -3070,7 +3078,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze, Golden hour:
+  haze, Golden hour, Smooth gradients:
   [Post pass](#post-pass)). A set of switches no preset sets checks no preset and shows a Custom
   note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them

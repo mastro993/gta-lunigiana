@@ -111,7 +111,7 @@ test("a stored choice is untrusted: what the store cannot read falls back to the
   )
 })
 
-test("a choice stored before the haze and the golden hour existed keeps its switches and takes those from the device's preset", () => {
+test("a choice stored before the haze, the golden hour and the smooth gradients existed keeps its switches and takes those from the device's preset", () => {
   const { store } = fakes(
     JSON.stringify({ shadows: "normal", ambientOcclusion: false, edgeHighlights: false }),
     "high",
@@ -122,6 +122,7 @@ test("a choice stored before the haze and the golden hour existed keeps its swit
     edgeHighlights: false,
     distanceHaze: true,
     goldenHour: true,
+    smoothGradients: true,
   })
   assert.equal(store.preset(), undefined)
 })

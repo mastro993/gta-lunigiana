@@ -253,6 +253,7 @@ const graphics = makeGraphicsStore({
       blobs,
       depthEffects: view.depthEffects,
       skyEffects: view.skyEffects,
+      dither: view.dither,
     })
     redrawPaused()
   },

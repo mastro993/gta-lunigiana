@@ -11,6 +11,7 @@
  * @module render/graphics
  */
 import type { DepthEffects } from "./depth-effects.ts"
+import type { Dither } from "./dither.ts"
 import type { SkyEffects } from "./sky/sky-effects.ts"
 
 /** The Shadows levels, in the order Settings lists them. */
@@ -26,6 +27,7 @@ export interface GraphicsSwitches {
   readonly edgeHighlights: boolean
   readonly distanceHaze: boolean
   readonly goldenHour: boolean
+  readonly smoothGradients: boolean
 }
 
 /** A graphics switch's name. */
@@ -47,6 +49,7 @@ export const GRAPHICS_LEVELS: {
   edgeHighlights: ON_OFF,
   distanceHaze: ON_OFF,
   goldenHour: ON_OFF,
+  smoothGradients: ON_OFF,
 }
 
 /** The switches' names. */
@@ -76,6 +79,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: false,
       distanceHaze: false,
       goldenHour: false,
+      smoothGradients: false,
     },
   },
   medium: {
@@ -87,6 +91,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       goldenHour: true,
+      smoothGradients: true,
     },
   },
   high: {
@@ -98,6 +103,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       goldenHour: true,
+      smoothGradients: true,
     },
   },
   ultra: {
@@ -109,6 +115,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       goldenHour: true,
+      smoothGradients: true,
     },
   },
 }
@@ -158,6 +165,10 @@ export const EFFECT_ROWS: Readonly<
     label: "Golden hour",
     description: "Warmer light at sunrise and sunset, bluer at dusk; noon is untouched.",
   },
+  smoothGradients: {
+    label: "Smooth gradients",
+    description: "Fog, sea and sky blend from one shade to the next instead of stepping in bands.",
+  },
 }
 
 /** The effects' switches, in their rows' order. */
@@ -175,12 +186,13 @@ interface GraphicsParts {
   readonly blobs: { visible: boolean }
   readonly depthEffects: DepthEffects
   readonly skyEffects: SkyEffects
+  readonly dither: Dither
 }
 
 /** Applies `switches` to the parts; the next draw shows them. */
 export const applyGraphics = (
   switches: GraphicsSwitches,
-  { sky, blobs, depthEffects, skyEffects }: GraphicsParts,
+  { sky, blobs, depthEffects, skyEffects, dither }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
   blobs.visible = switches.shadows === "off"
@@ -188,4 +200,5 @@ export const applyGraphics = (
   depthEffects.uEdgeHighlights.value = switches.edgeHighlights
   skyEffects.uDistanceHaze.value = switches.distanceHaze
   skyEffects.uGoldenHour.value = switches.goldenHour
+  dither.uSmoothGradients.value = switches.smoothGradients
 }
