@@ -13,7 +13,7 @@
 import { Ops } from "@typeonce/ritmo-math"
 
 import type { RiversValue, WeatherValue } from "../schema.ts"
-import { civilFromDays, DAY, daysFromCivil, romeDay } from "../sky/calendar.ts"
+import { civilFromDays, DAY, daysFromCivil, romeDay, utcFromRome } from "../sky/calendar.ts"
 import { dailyMean, normalsAt, orographic, snowShare } from "../sky/climate.ts"
 import { place } from "../sky/place.ts"
 import { advanceWeather, initialWeather } from "../sky/weather.ts"
@@ -66,7 +66,7 @@ const catchmentAfter = (
     readonly pet: number
   },
   seconds: number,
-): RiversValue => {
+): Omit<RiversValue, "low"> => {
   if (seconds <= 0) return c
   const hours = seconds / 3600,
     fall = weather.precip * p.gain * hours
@@ -113,20 +113,31 @@ const CATCHMENT_HEIGHT = 667
  * an exposed crown has faded all the way (a design value: the driest summer of the 30 browns it).
  */
 export const DROUGHT = { from: 0.0615, full: 0.043 } as const
-/** The months a crown shows a drought, May to September: the woods in leaf (a design value). */
-const DRY_MONTHS = { from: 5, to: 9 } as const
+/**
+ * When a crown shows a drought (design values): it eases in over the three weeks from 1 May, the woods just in leaf, and out
+ * over the six from 1 October to 15 November, so no midnight steps it and the crowns pass to the autumn's colours (the
+ * broadleaves colour from 24 October on the plain and a week or ten days earlier higher up, `sky/leaves`) browned, not green.
+ */
+const DRY_WINDOW = { inDays: 21, outDays: 45 } as const
+
+/** How far into its window the woods show a drought at UTC second `t`, 0 to 1: 0 from 15 November to 1 May, 1 from 22 May to 1 October. */
+const windowOf = (t: number): number => {
+  const { year } = civilFromDays(romeDay(t).day)
+  const rome = (month: number, day: number) => utcFromRome(daysFromCivil(year, month, day) * DAY)
+  const easedIn = (t - rome(5, 1)) / (DRY_WINDOW.inDays * DAY),
+    easedOut = (rome(10, 1) + DRY_WINDOW.outDays * DAY - t) / (DRY_WINDOW.outDays * DAY)
+  return Math.min(1, Math.max(0, Math.min(easedIn, easedOut)))
+}
 
 /**
- * How dry the woods are at UTC second `t` with `soil` mm in the soil store, 0 to 1: none while the
- * store holds `DROUGHT.from` of its capacity or more, or out of May to September, all of it at
- * `DROUGHT.full` and under. The tree shader browns each crown by it times the tree's exposure.
+ * How dry the woods are at UTC second `t` with the rivers `c`, 0 to 1: none while the season's lowest soil store (`c.low`, which
+ * only falls through the window and holds through a shower: scorched leaves do not green again) is `DROUGHT.from` of its
+ * capacity or more, all of it at `DROUGHT.full` and under, times how far the window has eased in or out. The tree shader browns
+ * each crown by it times the tree's exposure.
  */
-export const drynessOf = (soil: number, t: number): number => {
-  const month = civilFromDays(romeDay(t).day).month
-  if (month < DRY_MONTHS.from || month > DRY_MONTHS.to) return 0
-  const share = soil / FLOW.capacity
-  return Math.min(1, Math.max(0, (DROUGHT.from - share) / (DROUGHT.from - DROUGHT.full)))
-}
+export const drynessOf = (c: RiversValue, t: number): number =>
+  windowOf(t) *
+  Math.min(1, Math.max(0, (DROUGHT.from - c.low / FLOW.capacity) / (DROUGHT.from - DROUGHT.full)))
 
 /** Thornthwaite's heat index and exponent from the twelve months' normals at `CATCHMENT_HEIGHT` and latitude `lat`, and the months' mean day lengths (h). */
 const thornthwaite = (lat: number) => {
@@ -164,7 +175,10 @@ export const petAt = (t: number, lat: number = place().lat): number => {
   return (16 * (tw.hours[month]! / 12) * Ops.pow((10 * celsius) / tw.heat, tw.a)) / (30 * 24)
 }
 
-/** The catchments after `seconds` of `weather` ending at UTC second `t`: its precipitation and air at their mean height. */
+/**
+ * The catchments after `seconds` of `weather` ending at UTC second `t`: its precipitation and air at their mean height. The
+ * soil's low follows it down while the woods can show a drought, and starts again from it while they cannot.
+ */
 export const riversAfter = (
   c: RiversValue,
   weather: Pick<WeatherValue, "precip" | "anomaly">,
@@ -172,7 +186,7 @@ export const riversAfter = (
   seconds: number,
 ): RiversValue => {
   const celsius = dailyMean(normalsAt(t), CATCHMENT_HEIGHT) + weather.anomaly
-  return catchmentAfter(
+  const next = catchmentAfter(
     c,
     FLOW,
     {
@@ -183,6 +197,7 @@ export const riversAfter = (
     },
     seconds,
   )
+  return { ...next, low: windowOf(t) === 0 ? next.soil : Math.min(c.low, next.soil) }
 }
 
 /** How far back a new game's rivers start, and the step they are brought on in (game seconds): a year, far past the groundwater's 49.5 days, an hour at a time. */
@@ -202,7 +217,7 @@ export const initialRivers = (start: number, seed: number): RiversValue => {
   if (known !== undefined) return known
   const from = start - SPIN
   let weather = initialWeather(from, seed),
-    c: RiversValue = { snow: 0, soil: FLOW.capacity / 2, quick: 0, slow: 0 }
+    c: RiversValue = { snow: 0, soil: FLOW.capacity / 2, low: FLOW.capacity / 2, quick: 0, slow: 0 }
   for (let t = from + SPIN_STEP; t <= start; t += SPIN_STEP) {
     const before = weather.precip
     weather = advanceWeather(weather, t, SPIN_STEP)
