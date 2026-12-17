@@ -2820,24 +2820,27 @@ held, the game paused behind the settings, load average about 9) cost this much 
 
 | Spot | Size | Low | Medium | High | Ultra | High, no distance haze | High, no golden hour |
 |---|---|---|---|---|---|---|---|
-| Monzone station | 1280×720 | 0.384 ms | 0.601 ms | 0.625 ms | 0.771 ms | 0.625 ms | 0.624 ms |
-| Sarzana | 1280×720 | 0.192 ms | 0.309 ms | 0.497 ms | 2.445 ms | 0.484 ms | 0.488 ms |
-| Fosdinovo | 1280×720 | 0.844 ms | 1.340 ms | 1.361 ms | 1.487 ms | 1.363 ms | 1.362 ms |
-| Monzone station | 3840×2160 | 0.635 ms | 0.890 ms | 0.932 ms | 1.736 ms | 0.932 ms | 0.934 ms |
-| Sarzana | 3840×2160 | 1.279 ms | 1.949 ms | 2.162 ms | 4.040 ms | 2.108 ms | 2.146 ms |
-| Fosdinovo | 3840×2160 | 1.089 ms | 1.572 ms | 1.648 ms | 1.789 ms | 1.645 ms | 1.644 ms |
+| Monzone station | 1280×720 | 0.387 ms | 0.609 ms | 0.632 ms | 0.814 ms | 0.634 ms | 0.633 ms |
+| Sarzana | 1280×720 | 0.192 ms | 0.314 ms | 0.448 ms | 2.628 ms | 0.411 ms | 0.387 ms |
+| Fosdinovo | 1280×720 | 0.859 ms | 1.349 ms | 1.370 ms | 1.509 ms | 1.368 ms | 1.372 ms |
+| Monzone station | 3840×2160 | 0.648 ms | 0.909 ms | 0.952 ms | 1.980 ms | 0.948 ms | 0.950 ms |
+| Sarzana | 3840×2160 | 1.403 ms | 2.011 ms | 2.253 ms | 4.234 ms | 2.204 ms | 2.227 ms |
+| Fosdinovo | 3840×2160 | 1.104 ms | 1.594 ms | 1.669 ms | 1.833 ms | 1.672 ms | 1.671 ms |
 
-- **Neither effect costs more than the noise.** High with one of them off reads within 0.06 ms
-  of High at every spot and size. Each is one branch on a uniform and a mix or a multiply per
-  texel of the post pass, which works out the depth past the focus plane already.
-- **Low is quicker than High everywhere:** by 0.24–0.52 ms at 1280×720 and by 0.30–0.88 ms at
+- **Neither effect costs more than the noise.** At Monzone station and Fosdinovo, High with one of
+  them off reads within 0.004 ms of High at both sizes. At Sarzana the gaps reach 0.06 ms, but
+  its High itself moved by 0.05 ms between two runs of the same sets (0.497 ms, then 0.448 ms at
+  1280×720). Each effect is one branch on a uniform and a few operations per texel of the post
+  pass, which works out the depth past the focus plane already.
+- **Low is quicker than High everywhere:** by 0.25–0.51 ms at 1280×720 and by 0.30–0.85 ms at
   3840×2160.
 - **The merge-base's column is not a preset's cost.** The lever copies the page's post cells to
   the merge-base's view once, at the first set (Low), and the depth effects' switches not at all,
   so only the page's numbers are given.
 
 `pnpm perf` on the production build held every budget, three runs each, the merge-base's build
-taking turns with it in one Chrome:
+taking turns with it in one Chrome (before lamps were spared the twilight's blue, which adds a
+`smoothstep` and a `mix` to the post pass):
 
 | Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
 |---|---|---|---|---|
