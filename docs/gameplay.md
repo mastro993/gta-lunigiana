@@ -665,7 +665,8 @@ the lane helpers in `src/sim/route.ts`.
   tertiary) and unclassified roads and to the loops of that network, because they cannot turn round.
   Their outer wheels run in the road's outer metre, which the map keeps clear of the terrain
   ([Map](map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
-  issue #211). Apes keep off
+  issue #211), but where an at-grade road on a lower level overlaps it the two surfaces blend and
+  the edge dips toward the lower one. Apes keep off
   motor roads (`isMotorRoad`: motorways, trunk roads and their slip roads), which the Codice della
   Strada (art. 175) closes to mopeds such as the Ape 50.
 - **Steering.** The car aims at a point 6 m + 0.6 s × speed ahead along this edge and the next.

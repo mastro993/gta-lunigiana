@@ -3583,23 +3583,34 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   Canossa 1.07 m at (−15615, 14412) and the SR445's bend 1.86 m at (−414, 3862), and a tractor with
   its outer wheels there overturned at 4 m/s as at 8. Once every tile is written, before the decks'
   pass, each at-grade road but the paths and steps is laid on the mesh as it ships (its line and
-  levels, `lineOut`) and as the game reads it (`groundZ`): w/2 either side of each segment at the
-  segment's level, and a disc w/2 round each vertex at the vertex's level, its outer wedge at a bend
-  and its half past an end (a polygon round the arc). Each is clipped against each triangle of the
+  levels, `lineOut`) and as the game reads a road (`groundZ`): w/2 either side of each segment at
+  the segment's level, and a disc w/2 round each vertex at the vertex's level, its outer wedge at a
+  bend and its half past an end (a polygon round the arc; `carriagewayPieces`). The game's road
+  surface reaches a pad 0.3 m past w/2 (`ROAD_PAD`), which the pass leaves to the terrain as it
+  leaves the shoulder past it. Each is clipped against each triangle of the
   mesh, and the mesh and the road's level are both linear over a piece, so its corners bound it: the
   triangle's corners that stand over the road come down by the least common share of their excess
   that brings the whole piece under it, rounded to the decimetre the nodes ship in. So the terrain
-  stands at most 0.05 m over any carriageway, and only the corners the mesh needs move, only down
+  stands at most 0.05 m over any carriageway but beside the rail bed's track cells (below), and
+  only the corners the mesh needs move, only down
   and no further than it needs: beside a steep road a corner comes down to the road's level beside
   it, never to the level a cell further down. A node of the rail bed's track cells in play stays at
   its floor (`bedLimits`), the triangle's other corners coming down further; a run-out's bed beyond
   the play area gives way to a road that reaches the edge there, and the notch's nodes stay. The
   roads are taken one after another on the grid as lowered, so where carriageways overlap (a
   hairpin's arms, a junction, a road passing under a bridge's end) the lowest wins: the terrain
-  comes down to the lower road, by up to some 14 m where it stood over it as a spike. The pass
+  comes down to the lower road, by up to some 14 m where it stood over it as a spike. The game
+  blends overlapping at-grade surfaces by how deep inside each a point is (`groundZ`), and the
+  terrain held the lower one up to the upper one's level there before, so the upper road's edge now
+  dips toward the lower one: about twice as many points on such edges stand more than 1 m under
+  their road, and about a third fewer on the lower roads stand more than 1 m over theirs (a known
+  limit, until two at-grade roads' profiles agree where their carriageways overlap). The pass
   lowers whatever stands there, a narrow stream's rock or a river's gravel bar, and what stands on
-  the ground follows it: a building's floor, the walls' slopes, the lanes and the water samples
-  (the perched check, [section 8](#8-water-under-decks-waterts)). Its costs on Lunigiana, against
+  the ground follows it: a building's floor (capped at a node the paths' approaches moved,
+  `floors`), the walls' slopes, the lanes and the water samples (the perched check,
+  [section 8](#8-water-under-decks-waterts)). The decks' pass then reads where a deck stands clear
+  of the ground as lowered, so beside a few decks it lowers the ground less than before, by up to
+  some 1.3 m. Its costs on Lunigiana, against
   the cores alone: three and a half times as many nodes within 1.5 m past a carriageway's edge stand
   more than 0.25 m under the road beside them (one in 28 of them), where a wheel off the edge drops;
   the rock triangles within 16 m of a road grow by a twentieth; a little less of the narrow streams
@@ -5491,16 +5502,17 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   approach's ground decides (section 7). Built without the pass, or with the pass's first end runs,
   it fails on most decks of every region.
 - `src/sim/map/__tests__/carriageway-terrain.map-test.ts`: on every region, no at-grade road's
-  carriageway (w/2 either side of each segment) has the drawn mesh more than 0.051 m over the
+  carriageway (the pieces the pass lids, `carriagewayPieces`: w/2 either side of each segment, an
+  end's half disc and a bend's outer wedge) has the drawn mesh more than 0.051 m over the
   road's level (the decimetre rounding of a lowered node and a millimetre), each piece of it in each
   mesh triangle judged at its corners, where a linear mesh over a linear level is worst
   (`terrainOverCarriageways` in `carriageway-terrain.ts`); a corner may stand at an at-grade
   rail's level where its line runs in one of the node's cells, the rail bed's track cells. It
   judges only the points on the grid, where the mesh is drawn: a road may run on a metre or two
   past the map's bounds, beyond the play area, where it reads the edge's nodes. On Lunigiana it
-  names the issue's places too: Via Canossa (−15615, 14412) and the SR445 at (−311, 3772) and on
-  its bend at (−414, 3862). Built without the pass, it names three in four of Lunigiana's at-grade
-  roads.
+  checks that an at-grade road of its class still holds each of the issue's places: Via Canossa
+  (−15615, 14412) and the SR445 at (−311, 3772) and on its bend at (−414, 3862). Built without the
+  pass, it names nine in ten of Lunigiana's at-grade roads.
 - `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena and the L, every
   drivable bridge's parapets read every 0.25 m along both sides of each deck segment
   (`parapetFaults` in `parapets.ts` beside it): a car on the deck meets a wall wherever no road on
