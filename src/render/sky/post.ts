@@ -18,14 +18,15 @@
  *   flat light takes some colour out (lamps keep theirs), and at night dark texels lose colour toward a
  *   scotopic blue, bright ones (lamps, windows, what they light) keep theirs.
  * - Golden hour (a graphics switch): a tint by the sun's elevation, warmer with the sun low, bluer in
- *   the twilight after sunset and before sunrise, none at noon or at night (`goldenTint`).
+ *   the twilight after sunset and before sunrise (lamps and lit windows keep their colour), none at
+ *   noon or at night (`goldenTint`).
  * - The limit (`LIMIT_GLSL`, in the present pass, once every effect has added its light): a texel past
  *   full brightness in any channel is scaled down whole to it, so it keeps its hue. At a night exposure
  *   of 4 a street lamp's pool would otherwise clip its amber to pale lemon, and a headlight's beam on
  *   the grass to lemon green.
  *
- * A clear dry sky at exposure 1 and no night leaves every texel within full brightness exactly as it
- * was (a settled day has none past it).
+ * A clear dry sky at exposure 1 and no night, with the distance haze and the golden hour off, leaves
+ * every texel within full brightness exactly as it was (a settled day has none past it).
  *
  * @module render/sky/post
  */
@@ -82,7 +83,8 @@ const DISTANCE_HAZE = { perMetre: 0.001 } as const
  * `warm.full[1]`, in from `warm.from` and gone by `warm.to`; `blue`, the twilight's, at full from
  * `blue.full[0]` down to `blue.full[1]`, in from `blue.from` and gone by `blue.to` (the night grade
  * has taken over). Each colour is scaled to a luminance of 1, so the tint moves the hue, not the
- * brightness.
+ * brightness. The warm, the low sun's, takes the whole frame; the twilight's blue spares bright
+ * texels as the grades do, so lamps and lit windows keep their colour at dusk.
  */
 const GOLDEN_HOUR = {
   warm: { colour: [1.15, 1, 0.75], from: -1, full: [2, 6], to: 15 },
@@ -116,9 +118,10 @@ export const makePost = () => ({
   /** The distance haze's switch (`applyGraphics`) and the sky's colour it fades toward. */
   uDistanceHaze: { value: false },
   uSkyColor: { value: new Color() },
-  /** The golden hour's switch (`applyGraphics`) and this frame's tint (`goldenTint`). */
+  /** The golden hour's switch (`applyGraphics`) and this frame's tints (`goldenTint`). */
   uGoldenHour: { value: false },
-  uGoldenTint: { value: new Color(1, 1, 1) },
+  uGoldenWarm: { value: new Color(1, 1, 1) },
+  uGoldenBlue: { value: new Color(1, 1, 1) },
 })
 /** One view's post uniforms. */
 export type PostUniforms = ReturnType<typeof makePost>
@@ -147,7 +150,8 @@ export const POST_GLSL = /* glsl */ `
   uniform bool uDistanceHaze;
   uniform vec3 uSkyColor;
   uniform bool uGoldenHour;
-  uniform vec3 uGoldenTint;
+  uniform vec3 uGoldenWarm;
+  uniform vec3 uGoldenBlue;
 
   // Fog in heights [a, b] per unit extinction: the valley layer (full under its top, falling off over it) and the cloud (full over its base, falling off under it).
   float valleyFog(float a, float b) {
@@ -178,7 +182,8 @@ export const POST_GLSL = /* glsl */ `
     c = mix(c, vec3(l), uGrey * (1.0 - smoothstep(0.3, 0.7, l)));
     // Night: dark texels shift toward a scotopic blue-grey; lamps and lit windows keep their colour.
     c = mix(c, l * vec3(${SCOTOPIC.tint.map((v) => v.toFixed(2)).join(", ")}), ${SCOTOPIC.weight.toFixed(2)} * uNight * (1.0 - smoothstep(${SCOTOPIC.from.toFixed(2)}, ${SCOTOPIC.to.toFixed(2)}, l)));
-    if (uGoldenHour) c *= uGoldenTint;
+    // Golden hour: the low sun warms the whole frame; the twilight's blue spares lamps and lit windows.
+    if (uGoldenHour) c *= uGoldenWarm * mix(uGoldenBlue, vec3(1.0), smoothstep(0.3, 0.7, l));
     return c;
   }
 `
@@ -241,12 +246,18 @@ const toLuminanceOne = (c: Rgb): Rgb => {
 const WARM = toLuminanceOne(GOLDEN_HOUR.warm.colour),
   BLUE = toLuminanceOne(GOLDEN_HOUR.blue.colour)
 
+/** The golden hour's two tints: the low sun's warm one and the twilight's blue one. */
+export interface GoldenTint {
+  readonly warm: Rgb
+  readonly blue: Rgb
+}
+
 /**
- * The golden hour's tint for the sun `elevation` degrees up, by the share of the sun's light the
- * clouds let through (`Lighting.direct`): warmer with the sun low, bluer in the twilight, exactly
- * white at noon and at night and under a full overcast.
+ * The golden hour's tints for the sun `elevation` degrees up, by the share of the sun's light the
+ * clouds let through (`Lighting.direct`): warmer with the sun low, bluer in the twilight, both
+ * exactly white at noon and at night and under a full overcast.
  */
-export const goldenTint = (elevation: number, direct: number): Rgb => {
+export const goldenTint = (elevation: number, direct: number): GoldenTint => {
   const { warm, blue } = GOLDEN_HOUR
   const w =
       direct *
@@ -256,16 +267,20 @@ export const goldenTint = (elevation: number, direct: number): Rgb => {
       direct *
       smooth(blue.from, blue.full[0], elevation) *
       (1 - smooth(blue.full[1], blue.to, elevation))
-  const tint = (k: 0 | 1 | 2) => (1 + (WARM[k] - 1) * w) * (1 + (BLUE[k] - 1) * b)
-  return [tint(0), tint(1), tint(2)]
+  const toward = (c: Rgb, share: number): Rgb => [
+    1 + (c[0] - 1) * share,
+    1 + (c[1] - 1) * share,
+    1 + (c[2] - 1) * share,
+  ]
+  return { warm: toward(WARM, w), blue: toward(BLUE, b) }
 }
 
-/** The exposure, the night and weather grades, the golden hour's tint and the focus (three space) the post pass takes besides the atmosphere. */
+/** The exposure, the night and weather grades, the golden hour's tints and the focus (three space) the post pass takes besides the atmosphere. */
 export interface PostView {
   readonly exposure: number
   readonly night: number
   readonly grey: number
-  readonly golden: Rgb
+  readonly golden: GoldenTint
   readonly x: number
   readonly y: number
   readonly z: number
@@ -283,5 +298,7 @@ export const writePost = (post: PostUniforms, a: Atmosphere, view: PostView): vo
   post.uGrey.value = view.grey
   post.uFocus.value.set(view.x, view.y, view.z)
   post.uSkyColor.value.setRGB(a.sky[0], a.sky[1], a.sky[2])
-  post.uGoldenTint.value.setRGB(view.golden[0], view.golden[1], view.golden[2])
+  const { warm, blue } = view.golden
+  post.uGoldenWarm.value.setRGB(warm[0], warm[1], warm[2])
+  post.uGoldenBlue.value.setRGB(blue[0], blue[1], blue[2])
 }

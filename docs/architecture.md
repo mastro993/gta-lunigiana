@@ -1633,9 +1633,10 @@ The pixel pipeline (`src/render/pipeline.ts`):
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
   then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
   (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
-  sky's atmosphere over each texel (fog, haze, exposure and grades: [Post pass](#post-pass)). The
-  present pass runs once per device pixel: it upscales by an integer factor, limits each texel
-  past full brightness and converts to sRGB.
+  sky's atmosphere over each texel (fog, haze, exposure and grades, and the distance haze and the
+  golden hour its switches turn on: [Post pass](#post-pass)). The present pass runs once per
+  device pixel: it upscales by an integer factor, limits each texel past full brightness and
+  converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -2381,7 +2382,7 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   horizon (fading in by 8° under, at 0.17 × its lit fraction^1.5 when full and high). One light and
   one shadow map at every hour, so the light count, and with it every program, never changes. The
   sun's colour comes from the clear sky's optical depth along its air mass, with half the real
-  dimming toward the horizon kept so the golden hour still warms the walls it faces; it sets over
+  dimming toward the horizon kept so the low sun still warms the walls it faces; it sets over
   2° to −1°. A `HemisphereLight` gives the sky and the ground's bounce, by keyframes of the sun's
   elevation from −18° (night) to 30° (the settled noon).
 - **Its aim moves in steps** of 0.75° (every 3–4 real seconds at the normal clock), so hard shadow
@@ -2475,20 +2476,22 @@ texture, so the fog is world-locked and costs no extra texture taps.
   overcast and 0.2 in rain), and at night dark texels move toward a scotopic blue (tint 0.66, 0.9,
   1.6 at weight 0.8). Both spare bright texels, so lamps, lit windows and what they light keep
   their colour.
-- **Golden hour** (a graphics switch, Medium, High and Ultra): the graded colour times a tint the
-  sky host works out each frame (`goldenTint`) from the sun's elevation and the share of its light
-  the clouds let through. Warm (1.15, 1, 0.75) from 15° down to 1° under the horizon, at full from
-  6° to 2°; blue (0.86, 0.96, 1.2) from the horizon to 10° under, at full from 3° to 6° under. Each
-  colour is scaled to a luminance of 1, so the tint moves the hue and never the brightness; it is
-  exactly white with the sun over 15° or under 10° below, and under a full overcast. It comes on
-  top of the low sun's own redder light, which every preset draws.
+- **Golden hour** (a graphics switch, Medium, High and Ultra): the graded colour times two tints
+  the sky host works out each frame (`goldenTint`) from the sun's elevation and the share of its
+  light the clouds let through. Warm (1.15, 1, 0.75) from 15° down to 1° under the horizon, at full
+  from 6° to 2°, over the whole frame; blue (0.86, 0.96, 1.2) from the horizon to 10° under, at
+  full from 3° to 6° under, sparing bright texels as the grades do, so lamps, lit windows and what
+  they light keep their colour at dusk. Each colour is scaled to a luminance of 1, so the tints move
+  the hue and never the brightness; both are exactly white with the sun over 15° or under 10°
+  below, and under a full overcast. They come on top of the low sun's own redder light, which every
+  preset draws.
 - **The limit** (`LIMIT_GLSL`, in the present pass): a texel past full brightness in any channel is
   scaled down whole, so it keeps its hue (at a night's exposure of 4 a lamp's pool would clip from
   amber to pale lemon). It comes last, so a light an effect adds is limited with the rest.
 
-At exposure 1, with no fog, haze or grade, every texel within full brightness is left exactly as
-it was, so the outlines, the texel snapping and the integer upscale stay exact
-(`pipeline.test.ts`).
+At exposure 1, with no fog, haze or grade and with the distance haze and the golden hour off, every
+texel within full brightness is left exactly as it was, so the outlines, the texel snapping and the
+integer upscale stay exact (`pipeline.test.ts`).
 
 #### Surface weather
 
@@ -3093,9 +3096,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
-  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights:
-  [Post pass](#post-pass)). A set of switches no preset sets checks no preset and shows a Custom
-  note.
+  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
+  haze, Golden hour: [Post pass](#post-pass)). A set of switches no preset sets checks no preset
+  and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
   uniforms) at once and on every change. It keeps them in `localStorage` under
