@@ -897,6 +897,13 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
 - **Night** stays readable: the exposure adapts part of the way, from 1 to at most 4, and dark
   texels move toward a scotopic blue (from the sun 3° up to 9° under), while lamps, lit windows and
   what they light keep their colour.
+- **Golden hour and distance haze** (graphics switches, on from Medium up;
+  [architecture.md](architecture.md#post-pass)). With the sun under 15° the whole frame warms,
+  most from 6° down to 2°, and from the horizon to 10° under it turns bluer, most from 3° to 6°
+  under; on a winter day that warms the morning until about 10:00 and the afternoon from about
+  14:30. Clouds thin it by the share of sunlight they let through, so an overcast sky keeps the
+  plain light. Ground lying far behind a crest fades toward the sky's colour, so ridges stand in
+  paler layers, warm ones with the sun low.
 - **Weather.** An overcast sky dims and greys the light and casts no shadows; rain greys and dims it
   further, a thunderstorm darkens it more and turns the lamps on. Clouds cast shadows straight down,
   locked to the world and drifting at 2.5 × the wind; the shaded share of the ground equals the

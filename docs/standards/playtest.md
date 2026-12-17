@@ -55,8 +55,8 @@ this WebGL page, so drive headless Chrome over CDP:
    per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
    `--size 3840x2160` for a 4K page), and fails when the base differs from itself. The base has
    none of the effects a later slice adds, so today's frame is the page's with them off:
-   `--graphics medium,edgeHighlights=false` (Shadows Normal, every effect off). The base links to
-   the checkout's own files, so serve the checkout itself,
+   `--graphics medium,edgeHighlights=false,distanceHaze=false,goldenHour=false` (Shadows Normal,
+   every effect off). The base links to the checkout's own files, so serve the checkout itself,
    not an rsync snapshot, and save nothing while it runs. A negative coordinate takes the `=` form
    (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
    report, once the game stops: at once when the page logs "game stopped" (the game loop catches a
