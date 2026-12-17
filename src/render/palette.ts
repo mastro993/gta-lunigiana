@@ -126,7 +126,7 @@ export const PALETTE = {
   snowFlake: 0xf4f6fa,
   bolt: 0xe4e9ff,
   // Sky light (render/sky/light): the sun at 50° (its hue then follows the air mass), the moon, the hemisphere's sky and
-  // ground by the sun's elevation (noon ≥ 30°, low sun, golden hour, sunset, blue hour, nautical twilight, night), the grey
+  // ground by the sun's elevation (noon ≥ 30°, low sun, golden, sunset, blue hour, nautical twilight, night), the grey
   // of an overcast sky, a lightning flash, fog (its albedo, ≈ 0.83 linear: a thick fog reflects most light), slush ruts in snow.
   sun: 0xfff0d8,
   moonlight: 0x9fb4e0,

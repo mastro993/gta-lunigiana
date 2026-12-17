@@ -8,7 +8,17 @@ import { initialWeather, setWeather } from "../../../sim/sky/weather.ts"
 import { linear } from "../../geometry.ts"
 import { yOf } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
-import { type Atmosphere, atmosphere, LIMIT_GLSL, makePost, POST_GLSL, writePost } from "../post.ts"
+import { luminance } from "../light.ts"
+import {
+  type Atmosphere,
+  atmosphere,
+  type GoldenTint,
+  goldenTint,
+  LIMIT_GLSL,
+  makePost,
+  POST_GLSL,
+  writePost,
+} from "../post.ts"
 
 /** A number the GLSL holds, by the pattern around it. */
 const read = (pattern: RegExp, group = 1): number => {
@@ -70,20 +80,33 @@ const onScreen = (() => {
   const grey = /c = mix\(c, vec3\(l\), uGrey \* \(1\.0 - smoothstep\(([\d.]+), ([\d.]+), l\)\)\);/
   const night =
     /c = mix\(c, l \* vec3\(([\d.]+), ([\d.]+), ([\d.]+)\), ([\d.]+) \* uNight \* \(1\.0 - smoothstep\(([\d.]+), ([\d.]+), l\)\)\);/
+  const golden =
+    /if \(uGoldenHour\) c \*= uGoldenWarm \* mix\(uGoldenBlue, vec3\(1\.0\), smoothstep\(([\d.]+), ([\d.]+), l\)\);/
   const g = [read(grey), read(grey, 2)],
     tint = [read(night), read(night, 2), read(night, 3)],
-    n = [read(night, 4), read(night, 5), read(night, 6)]
+    n = [read(night, 4), read(night, 5), read(night, 6)],
+    spare = [read(golden), read(golden, 2)]
   assert.ok(POST_GLSL.includes("c *= uExposure;"))
   const limited = LIMIT_GLSL.includes("return c / max(1.0, max(c.r, max(c.g, c.b)));")
   return (
     c: readonly number[],
-    view: { readonly exposure: number; readonly night: number; readonly grey: number },
+    view: {
+      readonly exposure: number
+      readonly night: number
+      readonly grey: number
+      readonly golden?: GoldenTint
+    },
   ): Array<number> => {
     let out = c.map((v) => v * view.exposure)
     const l = 0.2126 * out[0]! + 0.7152 * out[1]! + 0.0722 * out[2]!
     const wg = view.grey * (1 - smooth(g[0]!, g[1]!, l)),
       wn = n[0]! * view.night * (1 - smooth(n[1]!, n[2]!, l))
     out = out.map((v) => v + (l - v) * wg).map((v, k) => v + (l * tint[k]! - v) * wn)
+    if (view.golden !== undefined) {
+      const { warm, blue } = view.golden,
+        s = smooth(spare[0]!, spare[1]!, l)
+      out = out.map((v, k) => v * warm[k]! * (blue[k]! + (1 - blue[k]!) * s))
+    }
     const top = limited ? Math.max(1, ...out) : 1
     return out.map((v) => Math.min(1, v / top))
   }
@@ -185,7 +208,15 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
       { rain: 2, snow: 0 },
       lit,
     ),
-    { exposure: 2.5, night: 0.7, grey: 0.2, x: 1, y: 2, z: 3 },
+    {
+      exposure: 2.5,
+      night: 0.7,
+      grey: 0.2,
+      golden: { warm: [1.05, 1, 0.9], blue: [0.95, 1, 1.1] },
+      x: 1,
+      y: 2,
+      z: 3,
+    },
   )
   for (const key of Object.keys(cells) as Array<keyof typeof cells>)
     assert.equal(post[key], cells[key], `${key}: the same cell`)
@@ -193,6 +224,12 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
   assert.equal(post.uNight.value, 0.7)
   assert.equal(post.uGrey.value, 0.2)
   assert.deepEqual(post.uFocus.value.toArray(), [1, 2, 3])
+  assert.deepEqual(post.uGoldenWarm.value.toArray(), [1.05, 1, 0.9])
+  assert.deepEqual(post.uGoldenBlue.value.toArray(), [0.95, 1, 1.1])
+  assert.deepEqual(
+    post.uSkyColor.value.toArray(),
+    lit.sky.map((v) => v / Math.PI),
+  )
   assert.equal(post.uValley.value.x, yOf(400))
   for (const key of Object.keys(post))
     assert.match(POST_GLSL, new RegExp(`uniform \\w+ ${key};`), `${key} declared`)
@@ -200,11 +237,74 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
     exposure: 1,
     night: 0,
     grey: 0,
+    golden: goldenTint(50.4, 1),
     x: 0,
     y: 0,
     z: 0,
   })
   assert.deepEqual([post.uExposure.value, post.uNight.value, post.uGrey.value], [1, 0, 0])
+})
+
+test("distance haze fades ground deeper than the focus plane toward the sky's colour, more the deeper, and leaves the focus plane, the ground before it and the clear colour alone", () => {
+  const haze =
+    /if \(uDistanceHaze && d < uDepthRange - 1\.0\) c = mix\(c, uSkyColor, 1\.0 - exp\(-([\d.]+) \* max\(beyond, 0\.0\)\)\);/
+  const perMetre = read(haze)
+  const fade = (beyond: number) => 1 - Math.exp(-perMetre * Math.max(beyond, 0))
+  assert.equal(fade(0), 0, "the focus plane")
+  assert.equal(fade(-200), 0, "nearer the eye")
+  // A wood 500 m behind a crest and ground 1 km behind it stand apart; 2 km behind keeps some colour; a town's frame barely changes.
+  assert.ok(fade(500) > 0.3 && fade(1000) > fade(500) + 0.15, `${fade(500)} ${fade(1000)}`)
+  assert.ok(fade(2000) < 0.9, `${fade(2000)}`)
+  assert.ok(fade(50) < 0.05, `${fade(50)}`)
+  assert.ok(
+    POST_GLSL.indexOf("if (uDistanceHaze") < POST_GLSL.indexOf("c *= uExposure;"),
+    "before the exposure, as the fog",
+  )
+  assert.deepEqual(
+    atmosphere(none, { rain: 0, snow: 0 }, lit).sky,
+    lit.sky.map((v) => v / Math.PI),
+    "the sky's colour: the hemisphere's sky as a white face takes it",
+  )
+})
+
+test("golden hour: warmer with the sun low, bluer in the twilight, exactly white at noon, at night and under a full overcast, and never brighter or darker", () => {
+  const white = { warm: [1, 1, 1], blue: [1, 1, 1] }
+  for (const elevation of [50.4, 30, 20, -12, -30])
+    assert.deepEqual(goldenTint(elevation, 1), white, `the sun ${elevation}° up`)
+  assert.deepEqual(goldenTint(3, 0), white, "a full overcast")
+  const sunset = goldenTint(3, 1),
+    dusk = goldenTint(-4.5, 1)
+  assert.ok(sunset.warm[0] > 1.03 && sunset.warm[2] < 0.9, `sunset warmer: ${sunset.warm}`)
+  assert.deepEqual(sunset.blue, [1, 1, 1], "no twilight with the sun up")
+  assert.ok(dusk.blue[2] > 1.1 && dusk.blue[0] < 0.95, `dusk bluer: ${dusk.blue}`)
+  assert.deepEqual(dusk.warm, [1, 1, 1], "no warmth with the sun gone")
+  for (const tint of [sunset.warm, dusk.blue, goldenTint(10, 1).warm, goldenTint(-8, 0.6).blue])
+    assert.ok(Math.abs(luminance(tint) - 1) < 0.01, `the same brightness: ${tint}`)
+  const broken = goldenTint(3, 0.5).warm
+  assert.ok(broken[0] > 1 && broken[0] < sunset.warm[0], `a broken sky, half as warm: ${broken}`)
+  assert.ok(
+    POST_GLSL.indexOf("if (uGoldenHour)") > POST_GLSL.indexOf("uNight * (1.0 - smoothstep("),
+    "after the night grade",
+  )
+})
+
+test("golden hour on screen: the low sun warms a sunlit wall, the twilight blues the dark ground, and a lamp's pool at dusk keeps the lamp's colour", () => {
+  const day = { exposure: 1, night: 0, grey: 0 },
+    wall = [0.8, 0.75, 0.7],
+    warm = onScreen(wall, { ...day, golden: goldenTint(3, 1) })
+  assert.ok(warm[0]! / warm[2]! > (wall[0]! / wall[2]!) * 1.2, `the wall warmer: ${warm}`)
+  const dusk = { exposure: 2, night: 0.3, grey: 0, golden: goldenTint(-4.5, 1) },
+    ground = [0.05, 0.05, 0.05],
+    blue = onScreen(ground, dusk),
+    plain = onScreen(ground, { ...dusk, golden: goldenTint(50.4, 1) })
+  assert.ok(blue[2]! > plain[2]! * 1.1, `the dark ground bluer: ${blue} against ${plain}`)
+  const lamp = linear(PALETTE.lampLight),
+    pool = lamp.map((v) => (1.5 * v) / dusk.exposure)
+  assert.deepEqual(
+    onScreen(pool, dusk).map((v) => v.toFixed(6)),
+    onScreen(pool, { ...dusk, golden: goldenTint(50.4, 1) }).map((v) => v.toFixed(6)),
+    "the lamp's colour, not blued",
+  )
 })
 
 // Regression: at the night exposure (4) a street lamp's pool clipped per channel, its amber turned pale lemon and the wall

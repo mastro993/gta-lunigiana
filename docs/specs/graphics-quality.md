@@ -229,7 +229,10 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
 - **Sun shafts follow the shadows' direction**, cast from at least 20° up: a beam in the fog then
   lines up with the shadow it leaves on the ground.
 - **Smooth gradients** ship only if a preview shows banding in fog or sea gradients at Medium; with
-  none, the slice closes with its screenshots and no code for it.
+  none, the slice closes with its screenshots and no code for it. Slice 4 found none: Medium
+  frames of the valley fog at Aulla and Fosdinovo and of the sea off the Magra's mouth at noon,
+  sunset and night step by single 8-bit levels (about 0.5 L* in the darkest sea), with no band
+  visible at native scale, so it is not built.
 - **The splashes and sparkle twinkle** at most 3 times a second per texel over small areas, under
   WCAG 2.3.1's flash threshold.
 

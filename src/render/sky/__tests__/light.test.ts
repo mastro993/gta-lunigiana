@@ -64,7 +64,7 @@ test("the sun reddens and weakens toward the horizon and is gone just under it; 
   const [r, g, b] = sunLight(5).color
   assert.ok(b / r < 0.35 && g / r < 0.75, `golden at 5°: ${[r, g, b]}`)
   assert.equal(sunLight(-1).intensity, 0)
-  assert.ok(sunLight(3).intensity > 0.3, "the golden hour still warms the walls facing it")
+  assert.ok(sunLight(3).intensity > 0.3, "the low sun still warms the walls facing it")
 })
 
 test("night: the moon takes over the key light once the sun is well down, as bright as its phase; a moonless night is dark but readable", () => {

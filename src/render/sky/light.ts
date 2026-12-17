@@ -26,7 +26,7 @@ export const luminance = (c: Rgb): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0
 
 const RAD = Math.PI / 180
 /** `x` past `from` toward `to` (either order), smoothed, 0..1. */
-const smooth = (from: number, to: number, x: number): number => {
+export const smooth = (from: number, to: number, x: number): number => {
   const s = Math.max(0, Math.min(1, (x - from) / (to - from)))
   return s * s * (3 - 2 * s)
 }
@@ -46,7 +46,7 @@ const REFERENCE = {
 const TAU: Rgb = [0.14, 0.228, 0.417]
 /**
  * How much of the sun's real dimming toward the horizon is kept, as the power of its luminance ratio:
- * 0.5 keeps the hue but half the fall (in decibels), so the golden hour still warms the walls it faces.
+ * 0.5 keeps the hue but half the fall (in decibels), so the low sun still warms the walls it faces.
  */
 const GOLDEN = 0.5
 /** The sun's disc sets over these elevations, degrees: its light fades from full to none. */

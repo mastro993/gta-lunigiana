@@ -890,13 +890,20 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
 - **Light.** One key light, the sun, or the moon once the sun is under −4° (fully by −8°, × its lit
   fraction^1.5), so the number of lights and every shader stay the same (`src/render/sky/light.ts`).
   A clear sky with the sun 50.4° up gives exactly the game's settled daytime look; a lower sun is
-  redder and weaker, and the sky's light follows the sun's elevation from noon through the golden
-  hour, the blue hour and the night. Shadows are cast from at least 20° up (a lower light breaks a
+  redder and weaker, and the sky's light follows the sun's elevation from noon down through the low
+  sun, the blue hour and the night. Shadows are cast from at least 20° up (a lower light breaks a
   shadow's edge into dashes on walls), and the light's aim moves in 0.75° steps, every 3–4 real
   seconds, so shadow edges do not crawl.
 - **Night** stays readable: the exposure adapts part of the way, from 1 to at most 4, and dark
   texels move toward a scotopic blue (from the sun 3° up to 9° under), while lamps, lit windows and
   what they light keep their colour.
+- **Golden hour and distance haze** (graphics switches, on from Medium up;
+  [architecture.md](architecture.md#post-pass)). With the sun under 15° the whole frame warms, most
+  from 6° down to 2°, and from the horizon to 10° under it turns bluer, most from 3° to 6° under,
+  lamps and lit windows keeping their colour; on a winter day that warms the morning until about
+  10:00 and the afternoon from about 14:30. Clouds thin it by the share of sunlight they let
+  through, so an overcast sky keeps the plain light. Ground lying far behind a crest fades toward
+  the sky's colour, so ridges stand in paler layers, warm ones with the sun low.
 - **Weather.** An overcast sky dims and greys the light and casts no shadows; rain greys and dims it
   further, a thunderstorm darkens it more and turns the lamps on. Clouds cast shadows straight down,
   locked to the world and drifting at 2.5 × the wind; the shaded share of the ground equals the

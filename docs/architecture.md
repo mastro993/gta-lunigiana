@@ -1633,9 +1633,10 @@ The pixel pipeline (`src/render/pipeline.ts`):
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
   then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
   (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
-  sky's atmosphere over each texel (fog, haze, exposure and grades: [Post pass](#post-pass)). The
-  present pass runs once per device pixel: it upscales by an integer factor, limits each texel
-  past full brightness and converts to sRGB.
+  sky's atmosphere over each texel (fog, haze, exposure and grades, and the distance haze and the
+  golden hour its switches turn on: [Post pass](#post-pass)). The present pass runs once per
+  device pixel: it upscales by an integer factor, limits each texel past full brightness and
+  converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -2381,7 +2382,7 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   horizon (fading in by 8° under, at 0.17 × its lit fraction^1.5 when full and high). One light and
   one shadow map at every hour, so the light count, and with it every program, never changes. The
   sun's colour comes from the clear sky's optical depth along its air mass, with half the real
-  dimming toward the horizon kept so the golden hour still warms the walls it faces; it sets over
+  dimming toward the horizon kept so the low sun still warms the walls it faces; it sets over
   2° to −1°. A `HemisphereLight` gives the sky and the ground's bounce, by keyframes of the sun's
   elevation from −18° (night) to 30° (the settled noon).
 - **Its aim moves in steps** of 0.75° (every 3–4 real seconds at the normal clock), so hard shadow
@@ -2465,17 +2466,32 @@ texture, so the fog is world-locked and costs no extra texture taps.
   the key light as it falls on level ground through the clouds (a low sun only grazes its top),
   plus 0.8 of the sky and 0.2 of the ground's bounce.
 - **Haze** from the rain and snow falling at the focus, more on ground deeper than the focus plane.
+- **Distance haze** (a graphics switch, Medium, High and Ultra): ground deeper than the focus plane
+  fades toward the sky's colour (the hemisphere's sky light / π, as a white face takes it) by an
+  optical depth of 0.001 per metre past the plane. At the game's zoom a frame spans 30–54 m, so
+  only ground behind a crest lies far past the plane: the wood 500 m behind one takes 0.39 of the
+  sky's colour, ground 1 km behind 0.63, and a town's frame changes by under 5%. Texels with
+  nothing drawn keep the clear colour.
 - **Exposure**, then two grades: an overcast or rainy sky's flat light takes colour out (up to 0.4
   overcast and 0.2 in rain), and at night dark texels move toward a scotopic blue (tint 0.66, 0.9,
   1.6 at weight 0.8). Both spare bright texels, so lamps, lit windows and what they light keep
   their colour.
+- **Golden hour** (a graphics switch, Medium, High and Ultra): the graded colour times two tints
+  the sky host works out each frame (`goldenTint`) from the sun's elevation and the share of its
+  light the clouds let through. Warm (1.15, 1, 0.75) from 15° down to 1° under the horizon, at full
+  from 6° to 2°, over the whole frame; blue (0.86, 0.96, 1.2) from the horizon to 10° under, at
+  full from 3° to 6° under, sparing bright texels as the grades do, so lamps, lit windows and what
+  they light keep their colour at dusk. Each colour is scaled to a luminance of 1, so the tints move
+  the hue and never the brightness; both are exactly white with the sun over 15° or under 10°
+  below, and under a full overcast. They come on top of the low sun's own redder light, which every
+  preset draws.
 - **The limit** (`LIMIT_GLSL`, in the present pass): a texel past full brightness in any channel is
   scaled down whole, so it keeps its hue (at a night's exposure of 4 a lamp's pool would clip from
   amber to pale lemon). It comes last, so a light an effect adds is limited with the rest.
 
-At exposure 1, with no fog, haze or grade, every texel within full brightness is left exactly as
-it was, so the outlines, the texel snapping and the integer upscale stay exact
-(`pipeline.test.ts`).
+At exposure 1, with no fog, haze or grade and with the distance haze and the golden hour off, every
+texel within full brightness is left exactly as it was, so the outlines, the texel snapping and the
+integer upscale stay exact (`pipeline.test.ts`).
 
 #### Surface weather
 
@@ -2645,9 +2661,10 @@ order.
   blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
   material and vertex layout, so their program is the marks' and needs no stand-in of its own.
 - 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
-  the post and present passes; still 21 after every graphics preset, every Shadows level and both
-  effect switches each way, in play and behind the settings (2026-12-16: 22 clicks through the
-  dialog's inputs, then 52 changes in play). The 21st, not in the list below, is the lamp program
+  the post and present passes; still 21 after every graphics preset, every Shadows level and every
+  effect switch each way, in play and behind the settings (2026-12-17: each preset, Shadows level
+  and effect clicked in the dialog, then each changed in play). The 21st, not in the list below,
+  is the lamp program
   a second time: each level crossing's lenses wait hidden on an empty geometry until their ground
   is in memory, and
   three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
@@ -2796,6 +2813,43 @@ taking turns with it in one Chrome:
 With both effects off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
 at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
 medium,edgeHighlights=false`), and at Low in every run above.
+
+Distance haze and the golden hour (2026-12-17, the same Chrome, machine and lever, a clear noon
+held, the game paused behind the settings, load average about 9) cost this much GPU time for one
+`view.render`: the median of 24 rounds of 30 frames, the six sets taking turns in one page.
+
+| Spot | Size | Low | Medium | High | Ultra | High, no distance haze | High, no golden hour |
+|---|---|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.387 ms | 0.609 ms | 0.632 ms | 0.814 ms | 0.634 ms | 0.633 ms |
+| Sarzana | 1280×720 | 0.192 ms | 0.314 ms | 0.448 ms | 2.628 ms | 0.411 ms | 0.387 ms |
+| Fosdinovo | 1280×720 | 0.859 ms | 1.349 ms | 1.370 ms | 1.509 ms | 1.368 ms | 1.372 ms |
+| Monzone station | 3840×2160 | 0.648 ms | 0.909 ms | 0.952 ms | 1.980 ms | 0.948 ms | 0.950 ms |
+| Sarzana | 3840×2160 | 1.403 ms | 2.011 ms | 2.253 ms | 4.234 ms | 2.204 ms | 2.227 ms |
+| Fosdinovo | 3840×2160 | 1.104 ms | 1.594 ms | 1.669 ms | 1.833 ms | 1.672 ms | 1.671 ms |
+
+- **Neither effect costs more than the noise.** At Monzone station and Fosdinovo, High with one of
+  them off reads within 0.004 ms of High at both sizes. At Sarzana the gaps reach 0.06 ms, but
+  its High itself moved by 0.05 ms between two runs of the same sets (0.497 ms, then 0.448 ms at
+  1280×720). Each effect is one branch on a uniform and a few operations per texel of the post
+  pass, which works out the depth past the focus plane already.
+- **Low is quicker than High everywhere:** by 0.25–0.51 ms at 1280×720 and by 0.30–0.85 ms at
+  3840×2160.
+- **The merge-base's column is not a preset's cost.** The lever copies the page's post cells to
+  the merge-base's view once, at the first set (Low), and the depth effects' switches not at all,
+  so only the page's numbers are given.
+
+`pnpm perf` on the production build held every budget, three runs each, the merge-base's build
+taking turns with it in one Chrome (before lamps were spared the twilight's blue, which adds a
+`smoothstep` and a `mix` to the post pass):
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.63–0.65 s (0.64–0.67) | 16.7–16.8 ms (16.7) | 146 MB (146) | 4.921 MB (4.920) |
+| Phone at Medium | 5.71–5.75 s (5.70–5.71) | 16.7–16.8 ms (16.8) | 149 MB (148–149) | 4.921 MB (4.920) |
+
+With the new effects off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
+at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,goldenHour=false`), and at Low in every run above.
 
 ## Audio
 
@@ -3045,9 +3099,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
-  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights:
-  [Post pass](#post-pass)). A set of switches no preset sets checks no preset and shows a Custom
-  note.
+  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
+  haze, Golden hour: [Post pass](#post-pass)). A set of switches no preset sets checks no preset
+  and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
   uniforms) at once and on every change. It keeps them in `localStorage` under

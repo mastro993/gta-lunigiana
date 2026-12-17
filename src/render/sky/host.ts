@@ -42,7 +42,7 @@ import {
 } from "./light.ts"
 import { Bolts } from "./lightning.ts"
 import { type LitCar, NightLights } from "./night-lights.ts"
-import { atmosphere, writePost } from "./post.ts"
+import { atmosphere, goldenTint, writePost } from "./post.ts"
 import { Precipitation } from "./precipitation.ts"
 import { applySeason } from "./season.ts"
 import { applySurface, driftClouds, type GustFront, rollGusts } from "./surface.ts"
@@ -322,6 +322,7 @@ export class SkyHost {
       exposure,
       night: light.night * (1 - flash),
       grey: light.grey,
+      golden: goldenTint(sun.elevation, light.direct),
       x: focus.x,
       y: focus.y,
       z: focus.z,

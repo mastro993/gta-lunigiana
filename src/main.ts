@@ -248,7 +248,12 @@ const graphics = makeGraphicsStore({
     setItem: (key, value) => localStorage.setItem(key, value),
   },
   apply: (switches) => {
-    applyGraphics(switches, { sky: skyHost, blobs, depthEffects: view.depthEffects })
+    applyGraphics(switches, {
+      sky: skyHost,
+      blobs,
+      depthEffects: view.depthEffects,
+      post: view.post,
+    })
     redrawPaused()
   },
 })
