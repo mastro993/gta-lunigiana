@@ -26,7 +26,7 @@ export const luminance = (c: Rgb): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0
 
 const RAD = Math.PI / 180
 /** `x` past `from` toward `to` (either order), smoothed, 0..1. */
-const smooth = (from: number, to: number, x: number): number => {
+export const smooth = (from: number, to: number, x: number): number => {
   const s = Math.max(0, Math.min(1, (x - from) / (to - from)))
   return s * s * (3 - 2 * s)
 }

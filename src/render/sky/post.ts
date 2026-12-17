@@ -35,7 +35,7 @@ import type { FogLayers } from "../../sim/sky/local.ts"
 import { linear } from "../geometry.ts"
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
-import { luminance, type Rgb } from "./light.ts"
+import { luminance, type Rgb, smooth } from "./light.ts"
 
 /** Extinction of fog at density 1, per metre (about 100 m of visibility), × density²: a regime's mist (0.3) is a light haze, its fog (0.9) thick. */
 const EXTINCTION = 0.03
@@ -234,10 +234,6 @@ export const atmosphere = (
   }
 }
 
-const smooth = (from: number, to: number, x: number): number => {
-  const s = Math.max(0, Math.min(1, (x - from) / (to - from)))
-  return s * s * (3 - 2 * s)
-}
 const toLuminanceOne = (c: Rgb): Rgb => {
   const l = luminance(c)
   return [c[0] / l, c[1] / l, c[2] / l]
