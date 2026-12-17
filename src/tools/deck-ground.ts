@@ -447,7 +447,7 @@ export const deckGround = (
 }
 
 /** The nodes a pass lowered on the finished grid (`deckGround`, `lidCarriageways`) and the deepest cut, m. */
-export const deckReport = (
+export const loweredReport = (
   moved: ReadonlyArray<readonly [number, number]>,
 ): { nodes: number; deepest: number } => ({
   nodes: moved.length,

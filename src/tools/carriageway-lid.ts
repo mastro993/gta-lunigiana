@@ -6,15 +6,21 @@
 // part of the bank's height onto the carriageway, and every wheel read it there (an at-grade road
 // never dips under the terrain, `roadZ`), up to 1.9 m in on the SR445's bend (issue #211).
 //
-// Each carriageway is the game's (`groundZ`): w / 2 round each segment, at its level along it, and
-// round each vertex at the vertex's level (a bend's outer side, the road's ends). Clipped against
-// each triangle of the mesh, the triangle's corners that stand over the road come down by the
-// smallest common share of their excess over it that brings the whole piece under it: the mesh and
-// the road's level are both linear over a piece, so its corners bound it. So only the corners the
-// mesh needs move, only down, and by no more than it needs, never under the road beside them; a
-// corner the rail bed holds (`floors`) stays at its floor, the rest of its triangles at most at the
-// road's level. A node lowered is rounded to the decimetre, as every node ships (`decimetre` in
-// terrain.ts): the terrain ships within 0.05 m of the road's level, never further over it.
+// Each carriageway is read as the game reads a road (`groundZ`): w / 2 round each segment, at its
+// level along it, and round each vertex at the vertex's level (a bend's outer side, the road's ends).
+// The game's road surface reaches a pad past that (`ROAD_PAD` in kinds.ts, 0.3 m), which the pass
+// leaves to the terrain as it leaves the shoulder past it. Clipped against each triangle of the
+// mesh, the triangle's corners that stand over the road come down by the smallest common share of
+// their excess over it that brings the whole piece under it: the mesh and the road's level are both
+// linear over a piece, so its corners bound it. So only the corners the mesh needs move, only down,
+// and by no more than it needs, never under the road's level carried on to them; a corner the rail
+// bed holds (`floors`) stays at its floor, the rest of its triangles at most at the road's level. A
+// node lowered is rounded to the decimetre, as every node ships (`decimetre` in terrain.ts): the
+// terrain ships within 0.05 m of the road's level, never further over it, but where the rail bed
+// holds a corner. The roads are taken in turn on the grid as lowered, so where two carriageways
+// overlap the lower road's level wins.
+import { Ops } from "@typeonce/ritmo-math"
+
 import { anchorNode, type DmGrid } from "./terrain.ts"
 
 /** An at-grade road as shipped: its flat polyline, its level per vertex and its carriageway's width, m. */
@@ -81,6 +87,79 @@ const ARC_STEP = Math.PI / 32
 
 /** Excess under this, m, is none: the levels ship in decimetres. */
 const EPS = 1e-6
+
+/** A convex piece of a carriageway (flat x, y pairs) and the road's level over it, linear. */
+export interface Piece {
+  readonly poly: ReadonlyArray<number>
+  readonly level: (x: number, y: number) => number
+}
+
+/**
+ * `road`'s carriageway as the game reads it (`groundZ`), in convex pieces: w / 2 either side of each
+ * segment at its level along it, and round each vertex at the vertex's level its half disc past an
+ * end and the wedge on a bend's outer side, between the two segments' edges (polygons whose chords
+ * touch the circle, so they hold the whole arc).
+ */
+export const carriagewayPieces = ({ pts, z, w }: Carriageway): Array<Piece> => {
+  const half = w / 2,
+    n = z.length,
+    pieces: Array<Piece> = []
+  /** The disc of radius `half` round (x, y) from direction angle `from` on for `sweep` rad (≤ π), at `zv`. */
+  const arc = (x: number, y: number, from: number, sweep: number, zv: number) => {
+    const steps = Math.max(1, Math.ceil(sweep / ARC_STEP)),
+      step = sweep / steps,
+      r = half / Ops.cos(step / 2)
+    const poly = [x, y]
+    for (let k = 0; k <= steps; k++)
+      poly.push(x + r * Ops.cos(from + k * step), y + r * Ops.sin(from + k * step))
+    pieces.push({ poly, level: () => zv })
+  }
+  /** The unit direction of segment k, or undefined where it has no length. */
+  const direction = (k: number): readonly [number, number] | undefined => {
+    const dx = pts[2 * k + 2]! - pts[2 * k]!,
+      dy = pts[2 * k + 3]! - pts[2 * k + 1]!,
+      len = Math.hypot(dx, dy)
+    return len === 0 ? undefined : [dx / len, dy / len]
+  }
+  for (let k = 0; k + 1 < n; k++) {
+    const d = direction(k)
+    if (d === undefined) continue
+    const ax = pts[2 * k]!,
+      ay = pts[2 * k + 1]!,
+      bx = pts[2 * k + 2]!,
+      by = pts[2 * k + 3]!,
+      za = z[k]!,
+      zb = z[k + 1]!,
+      len = Math.hypot(bx - ax, by - ay),
+      nx = -d[1] * half,
+      ny = d[0] * half
+    pieces.push({
+      poly: [ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny],
+      level: (x, y) => za + ((zb - za) * ((x - ax) * d[0] + (y - ay) * d[1])) / len,
+    })
+  }
+  for (let k = 0; k < n; k++) {
+    const x = pts[2 * k]!,
+      y = pts[2 * k + 1]!,
+      into = k > 0 ? direction(k - 1) : undefined,
+      out = k + 1 < n ? direction(k) : undefined
+    if (into === undefined && out === undefined) continue
+    if (into === undefined || out === undefined) {
+      // An end: the half disc past it.
+      const [dx, dy] = into ?? [-out![0], -out![1]]
+      arc(x, y, Ops.atan2(dy, dx) - Math.PI / 2, Math.PI, z[k]!)
+      continue
+    }
+    // A bend: the wedge on its outer side, between the two segments' edges.
+    const cross = into[0] * out[1] - into[1] * out[0],
+      turn = Ops.atan2(Math.abs(cross), into[0] * out[0] + into[1] * out[1])
+    if (turn < EPS) continue
+    // Turning left, the outer edge is on the right and turns anticlockwise from the incoming one's.
+    const [ex, ey] = cross > 0 ? [into[1], -into[0]] : [-out[1], out[0]]
+    arc(x, y, Ops.atan2(ey, ex), turn, z[k]!)
+  }
+  return pieces
+}
 
 /**
  * Lowers the nodes of `g` so that no triangle of its drawn mesh stands over any of `roads` inside
@@ -158,64 +237,6 @@ export const lidCarriageways = (
         }
       }
   }
-  /** The disc of radius `half` round (x, y) from direction angle `from` on for `sweep` rad (≤ π), at `z`. */
-  const arc = (x: number, y: number, half: number, from: number, sweep: number, z: number) => {
-    const steps = Math.max(1, Math.ceil(sweep / ARC_STEP)),
-      step = sweep / steps,
-      // Its chords touch the circle: the polygon holds the whole arc.
-      r = half / Math.cos(step / 2)
-    const poly = [x, y]
-    for (let k = 0; k <= steps; k++)
-      poly.push(x + r * Math.cos(from + k * step), y + r * Math.sin(from + k * step))
-    lid(poly, () => z)
-  }
-  for (const { pts, z, w } of roads) {
-    const half = w / 2,
-      n = z.length
-    /** The unit direction of segment k, or undefined where it has no length. */
-    const direction = (k: number): readonly [number, number] | undefined => {
-      const dx = pts[2 * k + 2]! - pts[2 * k]!,
-        dy = pts[2 * k + 3]! - pts[2 * k + 1]!,
-        len = Math.hypot(dx, dy)
-      return len === 0 ? undefined : [dx / len, dy / len]
-    }
-    for (let k = 0; k + 1 < n; k++) {
-      const d = direction(k)
-      if (d === undefined) continue
-      const ax0 = pts[2 * k]!,
-        ay0 = pts[2 * k + 1]!,
-        bx = pts[2 * k + 2]!,
-        by = pts[2 * k + 3]!,
-        za = z[k]!,
-        zb = z[k + 1]!,
-        len = Math.hypot(bx - ax0, by - ay0),
-        nx = -d[1] * half,
-        ny = d[0] * half
-      lid(
-        [ax0 + nx, ay0 + ny, bx + nx, by + ny, bx - nx, by - ny, ax0 - nx, ay0 - ny],
-        (x, y) => za + ((zb - za) * ((x - ax0) * d[0] + (y - ay0) * d[1])) / len,
-      )
-    }
-    for (let k = 0; k < n; k++) {
-      const x = pts[2 * k]!,
-        y = pts[2 * k + 1]!,
-        into = k > 0 ? direction(k - 1) : undefined,
-        out = k + 1 < n ? direction(k) : undefined
-      if (into === undefined && out === undefined) continue
-      if (into === undefined || out === undefined) {
-        // An end: the half disc past it.
-        const [dx, dy] = into ?? [-out![0], -out![1]]
-        arc(x, y, half, Math.atan2(dy, dx) - Math.PI / 2, Math.PI, z[k]!)
-        continue
-      }
-      // A bend: the wedge on its outer side, between the two segments' edges.
-      const cross = into[0] * out[1] - into[1] * out[0],
-        turn = Math.atan2(Math.abs(cross), into[0] * out[0] + into[1] * out[1])
-      if (turn < EPS) continue
-      // Turning left, the outer edge is on the right and turns anticlockwise from the incoming one's.
-      const [ex, ey] = cross > 0 ? [into[1], -into[0]] : [-out[1], out[0]]
-      arc(x, y, half, Math.atan2(ey, ex), turn, z[k]!)
-    }
-  }
+  for (const road of roads) for (const { poly, level } of carriagewayPieces(road)) lid(poly, level)
   return [...was].sort((a, b) => a[0] - b[0]).map(([n, z]) => [n, g.dm[n]! / 10 - z] as const)
 }

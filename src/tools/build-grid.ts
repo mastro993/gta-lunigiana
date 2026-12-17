@@ -16,7 +16,7 @@
 // stands clear of the ground reads the ground along it: both on the whole grid, across the tiles.
 import { type Carriageway, lidCarriageways } from "./carriageway-lid.ts"
 import { landBits } from "./catchment.ts"
-import { deckGround, deckReport, type Slab, slabNodes } from "./deck-ground.ts"
+import { deckGround, loweredReport, type Slab, slabNodes } from "./deck-ground.ts"
 import { doubleFile } from "./double-file.ts"
 import type { Dem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
@@ -29,6 +29,7 @@ import { type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
 import { segIndex } from "./spatial-index.ts"
 import {
   anchorNode,
+  cellOf,
   decimetre,
   type DmGrid,
   gridLattice,
@@ -421,13 +422,19 @@ export const tileByTile = (
   )
   const lowered = deckGround(grid, slabs, (n) => cores.has(n) || listed[n] === 0)
   if (lidded.length > 0 || lowered.length > 0) extendEdges(grid, grid.dm, listed)
+  // A building's floor at a node the carriageways lowered reads it no higher than it ships: the
+  // ground without the approaches' claims stood there before the pass brought it under a road.
+  for (const [n] of lidded) {
+    const z = floors.get(n)
+    if (z !== undefined) floors.set(n, Math.min(z, grid.dm[n]! / 10))
+  }
   // A water sample over a node the carriageways lowered reads the ground there as it ships now.
   const lid = new Set(lidded.map(([n]) => n)),
     [oi, oj] = anchorNode(lattice)
   wp.forEach((p, i) => {
     for (let k = 0; k < p.x.length; k++) {
-      const fi = Math.floor((p.x[k]! - lattice.ax) / lattice.cell) + oi,
-        fj = Math.floor((p.y[k]! - lattice.ay) / lattice.cell) + oj,
+      const fi = cellOf((p.x[k]! - lattice.ax) / lattice.cell, oi, lattice.cols),
+        fj = cellOf((p.y[k]! - lattice.ay) / lattice.cell, oj, lattice.rows),
         n = fj * lattice.cols + fi
       if (
         lid.has(n) ||
@@ -454,7 +461,7 @@ export const tileByTile = (
     land: landBits(listed),
     perched,
     bed: bedReport(moved),
-    carriageways: deckReport(lidded),
-    decks: deckReport(lowered),
+    carriageways: loweredReport(lidded),
+    decks: loweredReport(lowered),
   }
 }
