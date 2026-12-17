@@ -99,7 +99,8 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69954,
+    // The bank cap (issue #211) lowers the terrain beside the roads at grade round the mouths: 69954 -> 68777 wall triangles.
+    walls: 68777,
     mouths: 629,
     portals: 96,
     heads: 65,

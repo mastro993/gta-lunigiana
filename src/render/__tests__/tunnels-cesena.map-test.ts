@@ -16,7 +16,8 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38742,
+    // The bank cap (issue #211) lowers the terrain beside the roads at grade round the mouths: 38742 -> 38049 wall triangles.
+    walls: 38049,
     mouths: 374,
     portals: 31,
     heads: 66,
