@@ -52,8 +52,7 @@ graph.trafficEdges.forEach((edge, k) => (trafficSlot[edge] = k))
 
 /**
  * Lane class `cls`'s lane offset on the edge and direction `key` (`stepKey`), baked into the map
- * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset (nearer the centre line by the class
- * model's `inset`, where its body clears the walls there), shrunk toward the centreline until the
+ * (`MAP.lanes`, `bakeLanes`): the nominal keep-right offset, shrunk toward the centreline until the
  * class model's body clears every wall along the lane; −1 where it does not fit even on the
  * centreline, two cars could not pass between the walls, its road policy keeps it off the road,
  * the edge is cut off from the rest (a class that never turns round keeps to the loops of its

@@ -161,13 +161,6 @@ export interface VehicleSpec {
   /** The most a traffic driver cruises it at, m/s, where its road's cruising speed is faster: the tractor's 8. */
   readonly cruiseCap?: number
   /**
-   * How much nearer its road's centre than the nominal keep-right offset the lane fit puts its lane class's lanes, m, where its
-   * body clears the walls there (`fitLanes` in lanes.ts; only its lane class's model counts), its body never over the centre
-   * line: the tractor's 0.5 keeps its outer wheels off the road's outer metre, where the terrain can rise into the carriageway
-   * (issue #211) and tip it over.
-   */
-  readonly inset?: number
-  /**
    * Height of the engine's air intake above the ground at rest, m (estimates from each model's layout): water over it stalls the
    * engine. The Panda and the Giulia breathe behind the grille, the Ape under its seat, the truck through a stack behind the cab.
    */

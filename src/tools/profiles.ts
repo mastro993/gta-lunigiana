@@ -141,6 +141,8 @@ interface Spec<T extends Linear> {
   readonly tol?: number
   readonly mouths?: true
   readonly reach?: true
+  /** Whether the terrain mesh is kept off the carriageway (`capBanks`): the roads', not the rail's. */
+  readonly clear?: true
   readonly start?: number
   readonly writes?: (x: number, y: number) => boolean
   readonly ramps?: true
@@ -345,6 +347,7 @@ export const makeProfiler = (
           (k) => isLifted(pieceOf[k]!),
           spec.writes,
           deckEnd,
+          spec.clear === true,
         ),
       )
     // A tunnel's mouths, with `mouths`, written first (`mouthsAlong`), each at its approach's width:

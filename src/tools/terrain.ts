@@ -182,7 +182,7 @@ export const cellSlope = (g: DmGrid, i: number, j: number): number => {
 }
 
 /** Visits the nodes `g` holds within `r` of segment a-b, by their index in `g.z`, with their distance, projection parameter and place. */
-const forNodesNear = (
+export const forNodesNear = (
   g: Grid,
   ax: number,
   ay: number,

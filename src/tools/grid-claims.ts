@@ -1,6 +1,8 @@
+import { ROAD_PAD } from "../sim/map/kinds.ts"
 // What a road or rail profile writes into the terrain grid (profiles.ts): its claims, each flattening
 // the nodes round its line (`flatten`) in the order they are made, and a road tunnel's mouths, which
 // hold the grid round each at the approach's level, written before every other claim.
+import { capBanks, writesAt } from "./bank-cap.ts"
 import { lifted } from "./chains.ts"
 import type { RoadF } from "./features.ts"
 import { segDist2, type V } from "./geometry.ts"
@@ -40,6 +42,12 @@ export interface Claim {
   readonly skip: Uint8Array
   /** The samples where its written line meets a bridge's deck (1), past which its core is under the deck (`flatten`); none with none. */
   readonly deckEnds?: Uint8Array
+  /**
+   * How far (m) from each segment's line the road's surface reaches (its carriageway and `ROAD_PAD`):
+   * set for the roads at grade, whose carriageways the terrain mesh is kept off (`capBanks`); none
+   * for the rail, the tracks only the CTR has, a tunnel's mouth and a path's approach.
+   */
+  readonly clear?: Float64Array
   /** The box its writes reach: [minX, minY, maxX, maxY]. */
   readonly box: readonly [number, number, number, number]
 }
@@ -70,25 +78,24 @@ export const replayClaims = (
     maxY = g.y0 + (j0 + rows - 1) * g.cell
   // The nodes a core holds past a deck's end, under the deck: any other core takes them (`flatten`).
   const capped = new Uint8Array(owner.length)
-  for (const { p, core, blend, ahead, writes, rank, skip, deckEnds, box } of claims)
-    if (box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY)
-      flatten(
-        g,
-        p,
-        core,
-        blend,
-        rank,
-        owner,
-        protect,
-        (k) => skip[k] === 1,
-        ahead === undefined
-          ? writes
-          : (x, y) =>
-              (x - ahead[0]) * ahead[2] + (y - ahead[1]) * ahead[3] >= 0 ||
-              (writes?.(x, y) ?? false),
-        deckEnds === undefined ? undefined : (k) => deckEnds[k] === 1,
-        capped,
-      )
+  const reaching = claims.filter(
+    ({ box }) => box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY,
+  )
+  for (const c of reaching)
+    flatten(
+      g,
+      c.p,
+      c.core,
+      c.blend,
+      c.rank,
+      owner,
+      protect,
+      (k) => c.skip[k] === 1,
+      c.ahead === undefined ? c.writes : (x, y) => writesAt(c, x, y),
+      c.deckEnds === undefined ? undefined : (k) => c.deckEnds![k] === 1,
+      capped,
+    )
+  capBanks(g, reaching, owner, protect)
 }
 
 /**
@@ -105,6 +112,7 @@ export const claimOf = (
   skip: (k: number) => boolean,
   writes?: (x: number, y: number) => boolean,
   deckEnd?: (k: number) => boolean,
+  clear = false,
 ): Claim => {
   const n = Math.max(0, p.z.length - 1),
     core = Float64Array.from({ length: n }, (_, k) => coreHalf(w(k), GRID_CELL))
@@ -130,6 +138,7 @@ export const claimOf = (
     core,
     blend,
     ...(writes === undefined ? {} : { writes }),
+    ...(clear ? { clear: Float64Array.from({ length: n }, (_, k) => w(k) / 2 + ROAD_PAD) } : {}),
     rank,
     skip: Uint8Array.from({ length: n }, (_, k) => (skip(k) ? 1 : 0)),
     ...(ends === undefined || !ends.includes(1) ? {} : { deckEnds: ends }),

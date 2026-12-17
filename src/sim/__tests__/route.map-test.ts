@@ -3,11 +3,10 @@ import { test } from "node:test"
 
 import { hasBit } from "../bits.ts"
 import { midpointOf } from "../edges.ts"
-import { laneFitter, peel } from "../lanes.ts"
+import { peel } from "../lanes.ts"
 import { graph, MAP } from "../map/index.ts"
 import {
   allowsModel,
-  laneSide,
   leadsToDeadEnd,
   readyDeadEnds,
   stepKey,
@@ -32,21 +31,6 @@ test("lanes: every lane AI traffic may drive keeps its body out of the walls, al
   const lanes = assertLanesClear(graph.trafficEdges)
   for (const [model, count] of Object.entries(lanes))
     assert.ok(count > 100, `${model}: ${count} lanes`)
-})
-
-// Regression: a tractor's side was the baked one less its inset, a side the fit never checked, where a few steps met a wall.
-test("lanes: every step a tractor may drive has its body clear of the walls at the side laneSide gives it, by the test the lanes were fitted with", () => {
-  let steps = 0
-  for (const edge of graph.trafficEdges) {
-    if (!allowsModel(edge, "tractor")) continue
-    const fits = laneFitter("tractor", edge)
-    for (const forward of [false, true]) {
-      steps++
-      const side = laneSide({ edge, forward }, "tractor")
-      assert.ok(fits(forward, side), `edge ${edge} ${forward ? "a -> b" : "b -> a"} at ${side} m`)
-    }
-  }
-  assert.ok(steps > 1000, `${steps} tractor steps`)
 })
 
 test("edgeIndex.nearest: the nearest edge by brute force (first on a tie), all over the map and far outside it", () => {

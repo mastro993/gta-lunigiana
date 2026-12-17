@@ -197,10 +197,11 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
       const order = new Map<ReadonlyArray<Link<RoadF>>, number>()
       for (const ch of grown(chains)) {
         order.set(ch, order.size)
-        profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
-          ...roadBounds(ch),
-          ...overpasses.bounds(ch),
-        ])
+        profile(
+          ch,
+          { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true, clear: true },
+          [...roadBounds(ch), ...overpasses.bounds(ch)],
+        )
       }
       const short = overpasses.unmet(chains, (ch) => order.get(ch)!)
       if (short.length === 0 || round === MAX_REFITS) break
