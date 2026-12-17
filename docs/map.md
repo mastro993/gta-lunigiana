@@ -241,7 +241,11 @@ long side is 4096 px whatever the map's size, so it costs nothing a tile.
   same car on seeds 1–6.
 - **What else moves**: in lucido's rectangle the 3x's terrain, its land cover more than 50 m in from
   the edge and the lamps, water beds and parked spots' levels it bakes are those of lucido alone
-  (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`); the place, the catchments, what
+  (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`), but a node on lucido's edge, which may
+  stand lower on the 3x: a carriageway's piece past the edge lies on the 3x's ground, which
+  lucido's grid does not reach, and the carriageways' pass ([section
+  7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
+  issue #211) lowers the node for it (4 nodes of the west edge, 0.1–0.3 m); the place, the catchments, what
   lucido's edge cuts and the walkers' residents near it differ ([Adding a
   part](map-parts.md#adding-a-part)).
 - **Lookups round the earlier parts** (`src/tools/__tests__/far-part.long-test.ts`, `pnpm
