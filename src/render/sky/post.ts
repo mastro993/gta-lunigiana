@@ -91,6 +91,10 @@ export const makePost = () => ({
   uExposure: { value: 1 },
   uNight: { value: 0 },
   uGrey: { value: 0 },
+  /** Distance haze's colour: the sky as a white face returns it (linear). */
+  uHazeColour: { value: new Color() },
+  /** Golden hour's tint of the picture (linear multiplier, exactly 1 at noon and at night). */
+  uGolden: { value: new Vector3(1, 1, 1) },
 })
 /** One view's post uniforms. */
 export type PostUniforms = ReturnType<typeof makePost>
@@ -116,6 +120,8 @@ export const POST_GLSL = /* glsl */ `
   uniform float uExposure;
   uniform float uNight;
   uniform float uGrey;
+  uniform vec3 uHazeColour;
+  uniform vec3 uGolden;
 
   // Fog in heights [a, b] per unit extinction: the valley layer (full under its top, falling off over it) and the cloud (full over its base, falling off under it).
   float valleyFog(float a, float b) {
@@ -163,6 +169,8 @@ export interface Atmosphere {
   readonly haze: { readonly veil: number; readonly perMetre: number }
   readonly most: number
   readonly colour: Rgb
+  /** Distance haze's colour: the sky as a white face returns it. */
+  readonly hazeColour: Rgb
 }
 
 /**
@@ -193,6 +201,7 @@ export const atmosphere = (
     haze: { veil: HAZE.veil * p ** 0.5, perMetre: HAZE.perMetre * p ** 0.7 },
     most: MOST.near,
     colour: [gather(0), gather(1), gather(2)],
+    hazeColour: [light.sky[0] / Math.PI, light.sky[1] / Math.PI, light.sky[2] / Math.PI],
   }
 }
 
@@ -201,6 +210,8 @@ export interface PostView {
   readonly exposure: number
   readonly night: number
   readonly grey: number
+  /** The golden hour's tint (`goldenTint`). */
+  readonly golden: Rgb
   readonly x: number
   readonly y: number
   readonly z: number
@@ -216,5 +227,7 @@ export const writePost = (post: PostUniforms, a: Atmosphere, view: PostView): vo
   post.uExposure.value = view.exposure
   post.uNight.value = view.night
   post.uGrey.value = view.grey
+  post.uHazeColour.value.setRGB(a.hazeColour[0], a.hazeColour[1], a.hazeColour[2])
+  post.uGolden.value.set(view.golden[0], view.golden[1], view.golden[2])
   post.uFocus.value.set(view.x, view.y, view.z)
 }

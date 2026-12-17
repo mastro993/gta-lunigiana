@@ -1633,7 +1633,8 @@ The pixel pipeline (`src/render/pipeline.ts`):
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
   then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
   (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
-  sky's atmosphere over each texel (fog, haze, exposure and grades: [Post pass](#post-pass)). The
+  sky's atmosphere over each texel (distance haze, fog, haze, exposure, grades and the golden
+  hour: [Post pass](#post-pass)). The
   present pass runs once per device pixel: it upscales by an integer factor, limits each texel
   past full brightness and converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
@@ -2456,7 +2457,30 @@ that is off taps no texture:
 
 The atmosphere (`post.ts`) runs after the outlines and the depth effects, so they fade into the fog
 with what they mark: the orthographic camera makes each texel's world point exact from the depth
-texture, so the fog is world-locked and costs no extra texture taps.
+texture, so the fog is world-locked and costs no extra texture taps. Two effects of
+`sky/sky-effects.ts` bracket it, each behind a graphics switch that is a `uniform bool` (Medium,
+High and Ultra), reading no neighbouring texel and no texture beyond the depth the pass already
+has, so neither widens the margin:
+
+- **Distance haze** comes first. Ground deeper than the focus plane by more than 60 m gives
+  0.65 × (1 − e^(−(depth − 60) / 400)) of itself to the sky's colour: 0.25 at 250 m deeper, 0.43
+  at 500 m, 0.59 at 1 km and 0.63 at 1.5 km, so ridges stand in layers and the next one back is
+  lighter. The sky's colour is the hemisphere's sky (flash included) as a white face returns it,
+  `light.sky / π`, written each frame as `uHazeColour`. The flat ground a view reaches (at most
+  about 50 m deeper at the widest zoom) lies inside the 60 m, so a plain town frame does not change;
+  a ridge seen across a valley does. The clear colour past the map's edge is skipped. It sits
+  before the fog, so the fog and the exposure veil it with the rest.
+- **Golden hour** comes last, after the exposure, the grades and the night grade. The picture is
+  multiplied by `uGolden`, the sun's tint (`goldenTint` in `light.ts`, of luminance 1, so the
+  exposure's ease at sunset is untouched): warm (1.09, 0.99, 0.81) from the sun 2° under the horizon,
+  full at 1° up and fading out from 5° to 12°, scaled from 0.25 under a full overcast to 1 in a clear
+  sky; cool (0.94, 1.00, 1.17) at half strength from 1° under the horizon, full at 4° under and
+  fading out from 8° to 12° under (the night grade already blues the dark from the sun at 3°); a
+  flash washes it out. With the sun 12° or more up, or 12° or more under, the tint is exactly (1, 1, 1), and
+  the grade is `1 + (tint − 1) × share`, never a `mix`, so noon is not touched by a rounding.
+  Texels past full brightness keep their colour (a lamp's pool, a lit window). The sun's own
+  colour already reddens toward the horizon (`GOLDEN` in `light.ts`: half the real dimming); the
+  golden hour grades the whole picture on top of it, shadows and sky-lit faces included.
 
 - **Fog**: the valley fog and the hill cloud of the sim's `fogLayers`. A point is veiled along 60 m
   of view ray plus its depth past the focus plane, at most 0.6 at the focus plane, rising to 0.92
@@ -3045,12 +3069,13 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   holds a radio button for each graphics preset (`GRAPHICS_PRESETS` in `src/render/graphics.ts`,
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
-  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights:
+  checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
+  haze, Golden hour:
   [Post pass](#post-pass)). A set of switches no preset sets checks no preset and shows a Custom
   note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
-  uniforms) at once and on every change. It keeps them in `localStorage` under
+  uniforms, the depth effects' and the atmosphere effects') at once and on every change. It keeps them in `localStorage` under
   `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
   presets set the same switches, so the preset shown is the one the switches match (`presetOf`):
   High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode

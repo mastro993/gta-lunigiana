@@ -4,7 +4,7 @@
  * scene rendered into a low-res HalfFloat target (~270 texels tall), then two fullscreen passes. The
  * post pass runs once per texel into a texel-sized 32-bit float target: it draws depth-edge
  * outlines, the edge highlights and ambient occlusion its switches turn on (`depth-effects.ts`), and
- * lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). The
+ * lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`), with the distance haze before and the golden hour after (`sky/sky-effects.ts`). The
  * present pass upscales that by an integer factor with a sub-texel scroll offset, keeping each
  * texel's hue past full brightness (`LIMIT_GLSL`) and converting linear to sRGB. The camera snaps to
  * the texel grid, so the static world never shimmers while the view still scrolls smoothly.
@@ -31,6 +31,7 @@ import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 import { screenAxes } from "../sim/view.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
+import { makeSkyEffects, SKY_EFFECTS_GLSL } from "./sky/sky-effects.ts"
 
 /** 30° elevation: world ground axes project to exact 2:1 pixel lines. */
 export const ELEVATION = Math.PI / 6
@@ -85,6 +86,7 @@ const POST_FRAGMENT = /* glsl */ `
   // Orthographic camera: the depth buffer is linear in [near, far].
   float depthAt(vec2 t) { return texture2D(tDepth, (t + 0.5) / uRtSize).r * uDepthRange; }
   ${DEPTH_GLSL}
+  ${SKY_EFFECTS_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy);
@@ -96,7 +98,9 @@ const POST_FRAGMENT = /* glsl */ `
     if (deeper > uOutlineMetres) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
     // After the outlines and the depth effects, so they fade into the fog with what they mark.
+    c.rgb = distanceHaze(c.rgb, d);
     c.rgb = atmosphere(c.rgb, t, d);
+    c.rgb = goldenHour(c.rgb);
     gl_FragColor = c;
   }`
 
@@ -164,6 +168,8 @@ export class PixelView {
   readonly post = makePost()
   /** The post pass's effect switches, written by `applyGraphics`. */
   readonly depthEffects = makeDepthEffects()
+  /** The post pass's atmosphere-effect switches, written by `applyGraphics`. */
+  readonly skyEffects = makeSkyEffects()
 
   private readonly renderer: WebGLRenderer
   private readonly targetHeight: number
@@ -221,6 +227,7 @@ export class PixelView {
         uOutlineDarken: { value: 0.45 },
         ...this.post,
         ...this.depthEffects,
+        ...this.skyEffects,
       },
       POST_FRAGMENT,
     )

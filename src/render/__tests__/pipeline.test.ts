@@ -116,3 +116,23 @@ test("the target reaches past the screen on every side by the texel the scroll c
     }
   }
 })
+
+test("the distance haze and the golden hour read no neighbouring texel: the target keeps the margin of 1 with both on", () => {
+  const rendered: Array<{ width: number; height: number } | null> = []
+  const renderer = {
+    setRenderTarget: (target: { width: number; height: number } | null) => rendered.push(target),
+    render: () => {},
+    setPixelRatio: () => {},
+    setSize: () => {},
+    getDrawingBufferSize: (size: { set(x: number, y: number): unknown }) => size.set(1280, 720),
+    extensions: { has: () => true },
+  }
+  const view = new PixelView(renderer as unknown as WebGLRenderer)
+  view.resize(1280, 720, 1)
+  view.skyEffects.uDistanceHaze.value = true
+  view.skyEffects.uGoldenHour.value = true
+  view.render(new Scene())
+  const target = rendered[0]
+  assert.ok(target, "the scene's target")
+  assert.deepEqual([target.width - view.view.x, target.height - view.view.y], [2, 2])
+})

@@ -49,6 +49,26 @@ const TAU: Rgb = [0.14, 0.228, 0.417]
  * 0.5 keeps the hue but half the fall (in decibels), so the golden hour still warms the walls it faces.
  */
 const GOLDEN = 0.5
+/**
+ * The golden hour's grade (`goldenTint`), by the sun's elevation in degrees: a warm tint that fades in
+ * over `in` and out over `out` (a clouded sky keeps `cloud` of it), and a cool one in the twilight under
+ * it, `share` as strong as its tint (the night grade already blues the dark from the sun at 3°). Both are
+ * multipliers of luminance 1, so the exposure's ease at sunset is untouched.
+ */
+const GOLDEN_HOUR = {
+  warm: {
+    tint: [1.09, 0.99, 0.81] as Rgb,
+    in: [-2, 1] as const,
+    out: [5, 12] as const,
+    cloud: 0.25,
+  },
+  cool: {
+    tint: [0.94, 1.0, 1.17] as Rgb,
+    in: [-1, -4] as const,
+    out: [-8, -12] as const,
+    share: 0.5,
+  },
+} as const
 /** The sun's disc sets over these elevations, degrees: its light fades from full to none. */
 const SETTING = [2, -1] as const
 /** Below this sun elevation, degrees, the key light is the moon; it fades in as the sun sinks from SWAP to MOON_IN. */
@@ -343,3 +363,28 @@ export const easeLog = (current: number, target: number, dt: number, tau: number
 /** `current` eased toward `target` over `dt` s with time constant `tau` s. */
 export const ease = (current: number, target: number, dt: number, tau: number): number =>
   current + (target - current) * (1 - Math.exp(-Math.max(0, dt) / tau))
+
+/**
+ * The golden hour's tint: a multiplier of luminance 1 the post pass lays over the picture, warm while the
+ * sun at `elevation` degrees rises or sets (as far as `direct`, the share of its light through the clouds,
+ * lets it), cool in the twilight after, exactly 1 at noon and at night; a lightning `flash` washes it out.
+ */
+export const goldenTint = (elevation: number, direct: number, flash: number): Rgb => {
+  const { warm, cool } = GOLDEN_HOUR
+  const w =
+      smooth(warm.in[0], warm.in[1], elevation) *
+      (1 - smooth(warm.out[0], warm.out[1], elevation)) *
+      (warm.cloud + (1 - warm.cloud) * direct),
+    c =
+      cool.share *
+      smooth(cool.in[0], cool.in[1], elevation) *
+      (1 - smooth(cool.out[0], cool.out[1], elevation))
+  if (w === 0 && c === 0) return [1, 1, 1]
+  const raw: Rgb = [
+    1 + w * (warm.tint[0] - 1) + c * (cool.tint[0] - 1),
+    1 + w * (warm.tint[1] - 1) + c * (cool.tint[1] - 1),
+    1 + w * (warm.tint[2] - 1) + c * (cool.tint[2] - 1),
+  ]
+  const keep = (1 - flash) / luminance(raw)
+  return [raw[0] * keep + flash, raw[1] * keep + flash, raw[2] * keep + flash]
+}

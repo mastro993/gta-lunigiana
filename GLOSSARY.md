@@ -610,6 +610,14 @@ _Avoid_: fake shadow, contact shadow (ambient occlusion's)
 The post pass's darkening of a texel, in hard steps, by the share of points within 1 m over its face that something drawn hides: where a wall meets the ground, under eaves, round a parked car (`src/render/depth-effects.ts`).
 _Avoid_: AO in prose, SSAO, contact shadow
 
+**Distance haze**:
+The post pass's fade of ground deeper than the focus plane toward the sky's colour by its depth, so far ridges stand in layers; the fog and the rain's haze are separate (`src/render/sky/sky-effects.ts`).
+_Avoid_: aerial perspective, fog (the sim's layers), haze alone (the rain's)
+
+**Golden hour**:
+The post pass's warm tint of the picture while the sun rises or sets and cool tint in the twilight after, exactly none at noon and at night; the graphics switch, apart from the sun's own reddening (`goldenTint` in `src/render/sky/light.ts`).
+_Avoid_: sunset filter, colour grade
+
 **Edge highlight**:
 The one-texel light line the post pass draws on the lit side of a convex crease (a roof's hip or ridge, an eave, a wall's corner), the counterpart of the dark outlines (`src/render/depth-effects.ts`).
 _Avoid_: rim light, bevel, outline (the dark line's)

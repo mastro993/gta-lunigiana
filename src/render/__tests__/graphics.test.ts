@@ -11,8 +11,9 @@ import {
   presetOf,
   type ShadowLevel,
 } from "../graphics.ts"
+import { makeSkyEffects } from "../sky/sky-effects.ts"
 
-test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion from High; edge highlights from Medium", () => {
+test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion from High; edge highlights, distance haze and golden hour from Medium", () => {
   assert.deepEqual(
     Object.fromEntries(
       GRAPHICS_KEYS.map((key) => [
@@ -24,6 +25,8 @@ test("each preset sets the spec's column: Shadows Low off, Medium and High norma
       shadows: ["off", "normal", "normal", "sharp"],
       ambientOcclusion: [false, false, true, true],
       edgeHighlights: [false, true, true, true],
+      distanceHaze: [false, true, true, true],
+      goldenHour: [false, true, true, true],
     },
   )
 })
@@ -32,6 +35,7 @@ test("a set of switches names the one preset it matches, and a mix none", () => 
   for (const id of GRAPHICS_PRESET_IDS) assert.equal(presetOf(GRAPHICS_PRESETS[id].switches), id)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, edgeHighlights: false }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.low.switches, ambientOcclusion: true }), undefined)
+  assert.equal(presetOf({ ...GRAPHICS_PRESETS.high.switches, goldenHour: false }), undefined)
   assert.equal(
     presetOf({ ...GRAPHICS_PRESETS.high.switches, shadows: "soft" as ShadowLevel }),
     undefined,
@@ -42,21 +46,40 @@ test("applying the switches hands the Shadows level to the sky host, shows the b
   const levels: Array<ShadowLevel> = [],
     blobs = { visible: false },
     sky = { shadowLevel: (level: ShadowLevel) => void levels.push(level) },
-    depthEffects = makeDepthEffects()
+    depthEffects = makeDepthEffects(),
+    skyEffects = makeSkyEffects()
   const apply = (switches: GraphicsSwitches) => {
-    applyGraphics(switches, { sky, blobs, depthEffects })
-    return [blobs.visible, depthEffects.uAmbientOcclusion.value, depthEffects.uEdgeHighlights.value]
+    applyGraphics(switches, { sky, blobs, depthEffects, skyEffects })
+    return [
+      blobs.visible,
+      depthEffects.uAmbientOcclusion.value,
+      depthEffects.uEdgeHighlights.value,
+      skyEffects.uDistanceHaze.value,
+      skyEffects.uGoldenHour.value,
+    ]
+  }
+  const off = {
+    ambientOcclusion: false,
+    edgeHighlights: false,
+    distanceHaze: false,
+    goldenHour: false,
   }
   assert.deepEqual(
     [
-      apply({ shadows: "off", ambientOcclusion: false, edgeHighlights: true }),
-      apply({ shadows: "normal", ambientOcclusion: true, edgeHighlights: false }),
-      apply({ shadows: "sharp", ambientOcclusion: true, edgeHighlights: true }),
+      apply({ ...off, shadows: "off", edgeHighlights: true, goldenHour: true }),
+      apply({ ...off, shadows: "normal", ambientOcclusion: true, distanceHaze: true }),
+      apply({
+        shadows: "sharp",
+        ambientOcclusion: true,
+        edgeHighlights: true,
+        distanceHaze: true,
+        goldenHour: true,
+      }),
     ],
     [
-      [true, false, true],
-      [false, true, false],
-      [false, true, true],
+      [true, false, true, false, true],
+      [false, true, false, true, false],
+      [false, true, true, true, true],
     ],
   )
   assert.deepEqual(levels, ["off", "normal", "sharp"])

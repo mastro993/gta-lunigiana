@@ -160,6 +160,14 @@ test("rain hazes the far ground more than the near, heavier rain more, snow more
   assert.ok(far(heavy) < 0.93, "capped")
 })
 
+test("distance haze fades toward the sky as a white face returns it: the hemisphere's sky colour over π, flash included", () => {
+  const a = atmosphere(none, { rain: 0, snow: 0 }, lit)
+  assert.deepEqual(a.hazeColour, [lit.sky[0] / Math.PI, lit.sky[1] / Math.PI, lit.sky[2] / Math.PI])
+  const post = makePost()
+  writePost(post, a, { exposure: 1, night: 0, grey: 0, golden: [1, 1, 1], x: 0, y: 0, z: 0 })
+  assert.deepEqual(post.uHazeColour.value.toArray(), [...a.hazeColour])
+})
+
 test("the fog is lit like the scene: darker at night, brighter in a flash", () => {
   const day = atmosphere(none, { rain: 0, snow: 0 }, lit).colour
   const night = atmosphere(
@@ -185,13 +193,14 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
       { rain: 2, snow: 0 },
       lit,
     ),
-    { exposure: 2.5, night: 0.7, grey: 0.2, x: 1, y: 2, z: 3 },
+    { exposure: 2.5, night: 0.7, grey: 0.2, golden: [1.1, 1, 0.8], x: 1, y: 2, z: 3 },
   )
   for (const key of Object.keys(cells) as Array<keyof typeof cells>)
     assert.equal(post[key], cells[key], `${key}: the same cell`)
   assert.equal(post.uExposure.value, 2.5)
   assert.equal(post.uNight.value, 0.7)
   assert.equal(post.uGrey.value, 0.2)
+  assert.deepEqual(post.uGolden.value.toArray(), [1.1, 1, 0.8])
   assert.deepEqual(post.uFocus.value.toArray(), [1, 2, 3])
   assert.equal(post.uValley.value.x, yOf(400))
   for (const key of Object.keys(post))
@@ -200,11 +209,13 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
     exposure: 1,
     night: 0,
     grey: 0,
+    golden: [1, 1, 1],
     x: 0,
     y: 0,
     z: 0,
   })
   assert.deepEqual([post.uExposure.value, post.uNight.value, post.uGrey.value], [1, 0, 0])
+  assert.deepEqual(post.uGolden.value.toArray(), [1, 1, 1], "noon's tint is 1")
 })
 
 // Regression: at the night exposure (4) a street lamp's pool clipped per channel, its amber turned pale lemon and the wall

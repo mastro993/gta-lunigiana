@@ -54,7 +54,10 @@ test("a switch set by hand names the preset its switches now match, else none (C
   assert.deepEqual(applied.at(-1), GRAPHICS_PRESETS.medium.switches)
   assert.deepEqual([store.preset(), stored()], ["medium", JSON.stringify("medium")])
   store.change("edgeHighlights", false)
-  const mix = { shadows: "normal", ambientOcclusion: false, edgeHighlights: false }
+  const mix = {
+    ...GRAPHICS_PRESETS.medium.switches,
+    edgeHighlights: false,
+  }
   assert.deepEqual([store.preset(), store.switches()], [undefined, mix])
   assert.deepEqual(JSON.parse(stored() ?? "null"), mix)
   const reloaded = fakes(stored()).store
@@ -89,7 +92,15 @@ test("a stored choice is untrusted: what the store cannot read falls back to the
     "missing switch",
   )
   assert.deepEqual(
-    loaded(JSON.stringify({ shadows: 1, ambientOcclusion: "yes", edgeHighlights: 0 })),
+    loaded(
+      JSON.stringify({
+        shadows: 1,
+        ambientOcclusion: "yes",
+        edgeHighlights: 0,
+        distanceHaze: null,
+        goldenHour: "on",
+      }),
+    ),
     ["high", GRAPHICS_PRESETS.high.switches],
     "values of the wrong kind",
   )
@@ -98,6 +109,21 @@ test("a stored choice is untrusted: what the store cannot read falls back to the
     ["ultra", GRAPHICS_PRESETS.ultra.switches],
     "the switches a choice stored before them fall back to the device's",
   )
+})
+
+test("a choice stored before the haze and the golden hour existed keeps its switches and takes those from the device's preset", () => {
+  const { store } = fakes(
+    JSON.stringify({ shadows: "normal", ambientOcclusion: false, edgeHighlights: false }),
+    "high",
+  )
+  assert.deepEqual(store.switches(), {
+    shadows: "normal",
+    ambientOcclusion: false,
+    edgeHighlights: false,
+    distanceHaze: true,
+    goldenHour: true,
+  })
+  assert.equal(store.preset(), undefined)
 })
 
 test("storage the browser blocks or that is full: the game starts at the device's preset and keeps the choice for the session", () => {

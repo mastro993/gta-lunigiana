@@ -8,8 +8,10 @@ import {
   aimToward,
   CLEAR,
   easeLog,
+  goldenTint,
   keyDirection,
   luminance,
+  type Rgb,
   SHADOW_FLOOR,
   skyLight,
   type SkyInput,
@@ -208,3 +210,29 @@ test("exposure eases in log space and settles; colours are finite everywhere", (
     assert.ok(new Color(...l.key.color).getHex() >= 0)
   }
 })
+
+test("golden hour: the tint is exactly 1 at noon and at night, warm over the sunrise and sunset sun, cool over dusk, always luminance 1", () => {
+  const same = (t: Rgb, to: number) => t.every((v) => v === to)
+  for (const e of [12, 30, 50, -12, -20, -90]) assert.ok(same(goldenTint(e, 1, 0), 1), `${e}°`)
+  const warm = goldenTint(0.5, 1, 0),
+    cool = goldenTint(-5, 1, 0)
+  assert.ok(warm[0] > 1 && warm[2] < 1 && warm[0] > warm[1], `warm ${warm}`)
+  assert.ok(cool[2] > 1 && cool[0] < 1, `cool ${cool}`)
+  for (const e of [-11, -8, -5, -3, -1.5, 0, 1, 3, 5, 8, 11])
+    near(luminance(goldenTint(e, 0.6, 0)), 1, 1e-9, `${e}° keeps the luminance`)
+})
+
+test("golden hour: clouds thin the warmth, a flash washes the tint out, and the tint is smooth in the sun's elevation", () => {
+  const strength = (t: Rgb) => t[0] - t[2]
+  assert.ok(strength(goldenTint(2, 0, 0)) < strength(goldenTint(2, 1, 0)), "overcast")
+  assert.ok(strength(goldenTint(2, 0, 0)) > 0, "a clouded sunset still warms a little")
+  assert.ok(same3(goldenTint(2, 1, 1)), "a full flash")
+  let last = goldenTint(-14, 1, 0)
+  for (let e = -14; e <= 14; e += 0.1) {
+    const t = goldenTint(e, 1, 0)
+    for (const c of [0, 1, 2] as const) assert.ok(Math.abs(t[c] - last[c]) < 0.02, `${e}° jumps`)
+    last = t
+  }
+})
+
+const same3 = (t: Rgb) => t.every((v) => Math.abs(v - 1) < 1e-12)
