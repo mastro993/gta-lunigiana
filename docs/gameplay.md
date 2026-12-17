@@ -844,7 +844,7 @@ the lane helpers in `src/sim/route.ts`.
   11.1–17.9 km/h. Now and then a car overturns, nearly always slowly on a steep bank: in the six
   clear runs a Panda at 0.3 m/s at (1677, 704) near Equi Terme, the bank where Pandas overturn in
   every weather, and an Ape at 1.5 m/s at (1790, 805). A tractor overturns more often: staged
-  alone for 30 s on each of 120 farm edges, 7 overturned against a Panda's 3, and 12 without its
+  alone for 30 s on each of 120 farm edges, 7 overturned against a Panda's 3, and 11 without its
   `inset`. Two are where the Panda overturns too, at (−4550, 8249) and (−5666, 5751); the other
   five took a bend of an unclassified, residential or service road at 2.5–8.4 m/s, two with the
   wheel at full lock, from which it tips at 8.5 m/s on the flat and sooner on a cross slope (a known
