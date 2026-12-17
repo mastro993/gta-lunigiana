@@ -489,6 +489,34 @@ export const carveAreas = (
   }
 }
 
+/**
+ * The nodes of the window `g` (by index in `g.z`) on a lake's edge, which `carveAreas` raises to its
+ * level so the shore holds the water drawn over its cells, with that level (the highest of two).
+ */
+export const lakeEdges = (
+  g: Grid,
+  areas: ReadonlyArray<CarvedArea>,
+): Array<readonly [number, number]> => {
+  const here = inWindow(g, areas),
+    whole = cellMask(g),
+    out = new Map<number, number>()
+  for (const area of here) fillCells(g, area.rings, whole)
+  for (const { rings, level, floor } of here) {
+    if (level === undefined || floor !== undefined) continue
+    const own = cellMask(g)
+    fillCells(g, rings, own)
+    eachNode(
+      g,
+      own,
+      (k, edge) => {
+        if (edge) out.set(k, Math.max(out.get(k) ?? -Infinity, level))
+      },
+      whole,
+    )
+  }
+  return [...out]
+}
+
 /** Whether each node of the window `g` (by its index in `g.z`) is the sea's: one `carveAreas` carves to its floor. */
 export const seaNodes = (g: Grid, areas: ReadonlyArray<CarvedArea>): Uint8Array => {
   const out = new Uint8Array(g.z.length)

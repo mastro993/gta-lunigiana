@@ -1,18 +1,25 @@
 // Where a built map's terrain stands over a road's carriageway: every at-grade road's carriageway in
 // the pieces the build lids (`carriagewayPieces` in carriageway-lid.ts: w / 2 either side of each
-// segment, and the half discs past its ends and the wedges round its bends at the vertex's level),
-// each clipped against each triangle of the terrain's mesh (each 4 m cell split along its south-west
-// to north-east diagonal, `terrainZ` in ground-model.ts), the terrain compared at each corner of the
-// clipped piece with the road's level there, as it ships. The mesh and the road's level are both
-// linear over a piece, so the worst of a piece is at one of its corners: the check misses no point
-// of the carriageway.
+// segment, and the half discs past its ends but a joint and the wedges round its bends at the
+// vertex's level), each clipped against each triangle of the terrain's mesh (each 4 m cell split
+// along its south-west to north-east diagonal, `terrainZ` in ground-model.ts), the terrain compared
+// at each corner of the clipped piece with the road's level there, as it ships. The mesh and the
+// road's level are both linear over a piece, so the worst of a piece is at one of its corners: the
+// check misses no point of the carriageway.
 import { latticeGround } from "../../../tools/build-ground.ts"
-import { carriagewayPieces, clipConvex, MESH_TRIANGLES } from "../../../tools/carriageway-lid.ts"
+import {
+  carriagewayPieces,
+  clipConvex,
+  jointAt,
+  MESH_TRIANGLES,
+  withJoints,
+} from "../../../tools/carriageway-lid.ts"
 import type { JoinedMap } from "../../../tools/map-file.ts"
-import { RAIL_TOL } from "../../../tools/rail-bed.ts"
-import { segDist2 } from "../../collide.ts"
+import { BED_CLEAR, RAIL_TOL } from "../../../tools/rail-bed.ts"
+import { fillPolygon, segDist2 } from "../../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../buckets.ts"
 import type { Road } from "../index.ts"
+import { anchorOf, isWaterArea } from "../kinds.ts"
 
 /** A road at grade: on the terrain, its surface never under it (`roadZ` in ground-model.ts). Paths and steps follow the terrain. */
 export const atGradeRoad = (r: Pick<Road, "cls" | "bridge" | "tunnel">): boolean =>
@@ -78,17 +85,70 @@ const runsThrough = (
 }
 
 /**
+ * The nodes of `map`'s grid on a lake's edge (a node of one of its cells, the cells whose centre its
+ * rings hold, with a cell in no water area), with its level, the highest of two: the build raises
+ * them to it (`carveAreas` in water-areas.ts), so the shore holds the water drawn over its cells.
+ */
+const lakeEdges = (map: Pick<JoinedMap, "areas" | "heightmap">): Map<number, number> => {
+  const hm = map.heightmap,
+    anchor = anchorOf(hm),
+    cols = hm.cols - 1
+  const water = map.areas.flatMap((a) => {
+    if (!isWaterArea(a.kind)) return []
+    const cells: Array<number> = []
+    fillPolygon(
+      a.rings,
+      anchor.x,
+      anchor.y,
+      hm.cell,
+      { c0: -anchor.i, r0: -anchor.j, cols, rows: hm.rows - 1 },
+      (k) => cells.push(k),
+    )
+    return [{ a, cells }]
+  })
+  const wet = new Set(water.flatMap(({ cells }) => cells)),
+    out = new Map<number, number>()
+  for (const { a, cells } of water) {
+    if (a.level === undefined || a.kind === "sea") continue
+    for (const k of cells) {
+      const i = k % cols,
+        j = (k - i) / cols
+      for (const [ni, nj] of [
+        [i, j],
+        [i + 1, j],
+        [i, j + 1],
+        [i + 1, j + 1],
+      ] as const)
+        if (
+          [
+            [ni - 1, nj - 1],
+            [ni, nj - 1],
+            [ni - 1, nj],
+            [ni, nj],
+          ].some(([ci, cj]) => !wet.has(cj! * cols + ci!))
+        ) {
+          const n = nj * hm.cols + ni
+          out.set(n, Math.max(out.get(n) ?? -Infinity, a.level))
+        }
+    }
+  }
+  return out
+}
+
+/**
  * Each at-grade road's worst point where the terrain stands more than `over` m over what it may
  * inside the road's carriageway, by road. Each corner of the mesh triangle under a piece may stand at
- * the piece's level carried on to the corner, or at the level of an at-grade rail whose centreline
- * runs in one of the node's cells: the rail bed keeps the track's cells (`railBed` in rail-bed.ts),
- * where a road passes a rail bridge's end or runs beside its embankment, and the carriageways leave
- * them (`lidCarriageways` in carriageway-lid.ts). Only the points on the grid are judged, where the
- * mesh is drawn: a road that runs on a metre or two past the map's bounds reads the edge's nodes
- * there, beyond the play area.
+ * the piece's level carried on to the corner, or where the build holds it (`lidCarriageways` in
+ * carriageway-lid.ts leaves it, from build-grid.ts): at the level of an at-grade rail whose
+ * centreline runs in one of the node's cells, a line's run-out beyond the play area too, since the
+ * rail bed keeps the track's cells (`railBed` in rail-bed.ts), where a road passes a rail bridge's
+ * end or runs beside its embankment; at a lake's level on its edge; at any level within BED_CLEAR
+ * of a level crossing (and the shipped crossing's decimetre), where the road's level decides the
+ * ground. Only the points on the grid are judged, where the mesh is drawn: a road that runs on a
+ * metre or two past the map's bounds reads the edge's nodes there, beyond the play area.
  */
 export const terrainOverCarriageways = (
-  map: Pick<JoinedMap, "roads" | "rail" | "heightmap">,
+  map: Pick<JoinedMap, "roads" | "rail" | "railway" | "areas" | "heightmap">,
   over: number,
 ): Array<Rise> => {
   const hm = map.heightmap,
@@ -101,7 +161,8 @@ export const terrainOverCarriageways = (
     Y1 = hm.y0 + (rows - 1) * cell
   const { terrainZ } = latticeGround(hm, (n) => hm.data[n]!)
   const buckets = emptyBuckets<Segment>(BUCKET)
-  for (const r of map.rail) {
+  const runOuts = map.railway.lines.flatMap((l) => l.runOuts.flat())
+  for (const r of [...map.rail, ...runOuts]) {
     if (r.bridge === true || r.tunnel === true) continue
     for (let i = 0; i + 1 < r.z.length; i++) {
       const s: Segment = {
@@ -147,10 +208,25 @@ export const terrainOverCarriageways = (
     }
     return best
   }
+  const lake = lakeEdges(map)
+  // The nodes round each level crossing.
+  const crossing = new Set<number>(),
+    near = BED_CLEAR + 0.1
+  for (const { x, y } of map.railway.crossings)
+    for (let j = Math.ceil((y - near - hm.y0) / cell); hm.y0 + j * cell <= y + near; j++)
+      for (let i = Math.ceil((x - near - hm.x0) / cell); hm.x0 + i * cell <= x + near; i++)
+        if ((hm.x0 + i * cell - x) ** 2 + (hm.y0 + j * cell - y) ** 2 <= near * near)
+          crossing.add(j * cols + i)
+  /** The highest a node may stand over a road, held by the build, m. */
+  const holdOf = (n: number, x: number, y: number) =>
+    crossing.has(n) ? Infinity : Math.max(heldAt(n, x, y), lake.get(n) ?? -Infinity)
+  const joint = jointAt(
+    map.roads.filter((r) => r.bridge === true || r.tunnel === true).map((r) => r.pts),
+  )
   const worst = new Map<number, Rise>()
   map.roads.forEach((r, road) => {
     if (!atGradeRoad(r)) return
-    for (const { poly, level } of carriagewayPieces(r)) {
+    for (const { poly, level } of carriagewayPieces(withJoints(r, joint))) {
       // The piece, in cells from the anchor.
       const local = poly.map((c, k) => (c - (k % 2 === 0 ? AX : AY)) / cell)
       const us = local.filter((_, k) => k % 2 === 0),
@@ -168,7 +244,7 @@ export const terrainOverCarriageways = (
                 n = j * cols + i,
                 x = AX + (fi + di) * cell,
                 y = AY + (fj + dj) * cell
-              return hm.data[n]! / 10 - Math.max(level(x, y), heldAt(n, x, y))
+              return hm.data[n]! / 10 - Math.max(level(x, y), holdOf(n, x, y))
             })
             for (let k = 0; k < piece.length; k += 2) {
               const u = piece[k]!,

@@ -25,7 +25,7 @@ import { type Claim, replayClaims } from "./grid-claims.ts"
 import { cellTile, extendEdges, gridTiles } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
 import { PATH_PASS, ROAD_RANKS } from "./profiles.ts"
-import { type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
+import { BED_CLEAR, type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
 import { segIndex } from "./spatial-index.ts"
 import {
   anchorNode,
@@ -42,6 +42,7 @@ import {
 import {
   carveAreas,
   floorBeaches,
+  lakeEdges,
   raiseAreas,
   seaNodes,
   waterNodes,
@@ -238,6 +239,28 @@ export const wetOf = (
     ((wet.covers(x, y) && !bankOf(x, y)) || (narrow.covers(x, y) && underDeck(x, y)))
 }
 
+/** The nodes of the grid's lattice `g` within `r` m of any of `points`, by whole-grid index. */
+const nodesNear = (
+  g: Omit<Grid, "z" | "span">,
+  points: ReadonlyArray<readonly [number, number]>,
+  r: number,
+): Set<number> => {
+  const out = new Set<number>()
+  for (const [x, y] of points)
+    for (
+      let j = Math.max(0, Math.ceil((y - r - g.y0) / g.cell));
+      j <= Math.min(g.rows - 1, Math.floor((y + r - g.y0) / g.cell));
+      j++
+    )
+      for (
+        let i = Math.max(0, Math.ceil((x - r - g.x0) / g.cell));
+        i <= Math.min(g.cols - 1, Math.floor((x + r - g.x0) / g.cell));
+        i++
+      )
+        if (Math.hypot(g.x0 + i * g.cell - x, g.y0 + j * g.cell - y) <= r) out.add(j * g.cols + i)
+  return out
+}
+
 /** A listed node (`tileByTile`'s `listed`): on land, or the sea's. */
 const LAND = 1,
   SEA = 2
@@ -352,10 +375,14 @@ export const tileByTile = (
   const others = claims.filter((c) => !approaches.has(c)),
     boxes = [...approaches].map((c) => c.box)
   const floors = new Map<number, number>()
+  // The lakes' edge nodes, at the level each holds (`lakeEdges`), by node.
+  const lakeFloor = new Map<number, number>()
   for (const tile of gridTiles(lattice)) {
     const { i0, j0, cols, rows } = tile.span
     const { win, owner, protect } = carved(tile.span, claims, tileBuffer),
       wet = seaNodes(win, areas)
+    for (const [k, level] of lakeEdges(win, areas))
+      lakeFloor.set((j0 + Math.floor(k / cols)) * lattice.cols + i0 + (k % cols), level)
     const own = samples.get(tile.key) ?? []
     for (let m = 0; m < own.length; m += 2) {
       const p = wp[own[m]!]!,
@@ -406,19 +433,16 @@ export const tileByTile = (
     samples.delete(tile.key)
   }
   // The carriageways and the ground under the decks, read as the game draws it: the notch's nodes
-  // extend the edge. The carriageways leave the rail bed's floor in play (the track's cells) and the
-  // notch; a run-out's bed beyond the play area gives way to a road reaching the edge (the tertiary
-  // 611632446 under a rail bridge's end at (−6691, −11452) on Lunigiana).
+  // extend the edge. The carriageways leave the rail bed's floor (the track's cells, a run-out's
+  // beyond the play area too), a lake's edge at its level, the ground round a level crossing, which
+  // the road's level there decides, and the notch.
   extendEdges(grid, grid.dm, listed)
-  const bedFloor = new Map(
-    bedLimits(
-      lattice,
-      rail.filter((l) => l.writes === undefined),
-      levels,
-    ).map(([n, , floor]) => [n, floor]),
-  )
+  const bedFloor = new Map(limits.map(([n, , floor]) => [n, floor]))
+  const crossing = nodesNear(lattice, levels, BED_CLEAR)
   const lidded = lidCarriageways(grid, carriageways, (n) =>
-    listed[n] === 0 ? Infinity : bedFloor.get(n),
+    listed[n] === 0 || crossing.has(n)
+      ? Infinity
+      : Math.max(bedFloor.get(n) ?? -Infinity, lakeFloor.get(n) ?? -Infinity),
   )
   const lowered = deckGround(grid, slabs, (n) => cores.has(n) || listed[n] === 0)
   if (lidded.length > 0 || lowered.length > 0) extendEdges(grid, grid.dm, listed)

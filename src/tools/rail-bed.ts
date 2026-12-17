@@ -26,7 +26,7 @@ export const BED = 0.05
  */
 const BANK = 0.5
 /** Within this distance of a level crossing (m), the road's level decides the terrain. */
-const BED_CLEAR = 6
+export const BED_CLEAR = 6
 /** The running track whose level an extra track takes lies within this distance, m (Equi's yard: 17 m). */
 const REACH = 40
 

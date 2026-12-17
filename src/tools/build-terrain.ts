@@ -10,6 +10,7 @@ import { reachOf, TRACK } from "../sim/map/kinds.ts"
 import { type GridInput, tileByTile, uncarvedGrid } from "./build-grid.ts"
 import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
+import { jointAt, withJoints } from "./carriageway-lid.ts"
 import { catchments } from "./catchment.ts"
 import { chainsOf, insideNodes, lifted, type Linear, type Link } from "./chains.ts"
 import { collect } from "./collect.ts"
@@ -283,6 +284,8 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
     throw new Error(`${what} has no profile`)
   }
   const railLines = allRail.map((r) => ({ r, ...lineOut(r, unread(`rail ${r.id}`)) }))
+  // Where an at-grade road goes on as a bridge or a tunnel: the lifted roads' ends.
+  const joint = jointAt(roads.filter(lifted).map((r) => lineOut(r, unread(`road ${r.id}`)).pts))
   const pieceOf = new Map(allRail.map((r, i) => [r, i])),
     roadOf = new Map(roads.map((r, i) => [r, i]))
   const uncarved = uncarvedGrid(dem)
@@ -340,7 +343,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
       carriageways: roads.flatMap((r) =>
         lifted(r) || r.cls === "path" || r.cls === "steps" || !(denseOf.has(r) || zOf.has(r))
           ? []
-          : [{ ...lineOut(r, unread(`road ${r.id}`)), w: r.w }],
+          : [withJoints({ ...lineOut(r, unread(`road ${r.id}`)), w: r.w }, joint)],
       ),
     }),
     crossed,

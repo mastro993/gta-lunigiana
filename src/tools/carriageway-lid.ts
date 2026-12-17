@@ -7,9 +7,12 @@
 // never dips under the terrain, `roadZ`), up to 1.9 m in on the SR445's bend (issue #211).
 //
 // Each carriageway is read as the game reads a road (`groundZ`): w / 2 round each segment, at its
-// level along it, and round each vertex at the vertex's level (a bend's outer side, the road's ends).
-// The game's road surface reaches a pad past that (`ROAD_PAD` in kinds.ts, 0.3 m), which the pass
-// leaves to the terrain as it leaves the shoulder past it. Clipped against each triangle of the
+// level along it, and round each vertex at the vertex's level (a bend's outer side, the road's ends),
+// but past an end where the road goes on as a bridge or a tunnel (a joint): there the ground is the
+// deck's end, where the game cuts the road's round end (`underCut` in ground-buckets.ts), or the
+// tunnel's mouth, the hill the bore enters. The game's road surface reaches a pad past w / 2
+// (`ROAD_PAD` in kinds.ts, 0.3 m), which the pass leaves to the terrain as it leaves the shoulder
+// past it. Clipped against each triangle of the
 // mesh, the triangle's corners that stand over the road come down by the smallest common share of
 // their excess over it that brings the whole piece under it: the mesh and the road's level are both
 // linear over a piece, so its corners bound it. So only the corners the mesh needs move, only down,
@@ -23,12 +26,41 @@ import { Ops } from "@typeonce/ritmo-math"
 
 import { anchorNode, type DmGrid } from "./terrain.ts"
 
-/** An at-grade road as shipped: its flat polyline, its level per vertex and its carriageway's width, m. */
+/**
+ * An at-grade road as shipped: its flat polyline, its level per vertex and its carriageway's width,
+ * m, and whether its first and its last end is a joint, where it goes on as a bridge or a tunnel.
+ */
 export interface Carriageway {
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
   readonly w: number
+  readonly joints?: readonly [boolean, boolean]
 }
+
+/**
+ * Whether a point is an end of one of the `lifted` roads' lines (flat x, y pairs: the bridges and
+ * the tunnels), to the decimetre the map ships them in: an at-grade road's end there is a joint.
+ */
+export const jointAt = (
+  lifted: Iterable<ReadonlyArray<number>>,
+): ((x: number, y: number) => boolean) => {
+  const key = (x: number, y: number) => `${Math.round(x * 10)},${Math.round(y * 10)}`
+  const ends = new Set<string>()
+  for (const pts of lifted) {
+    ends.add(key(pts[0]!, pts[1]!))
+    ends.add(key(pts.at(-2)!, pts.at(-1)!))
+  }
+  return (x, y) => ends.has(key(x, y))
+}
+
+/** `road`'s carriageway, its ends marked where `joint` says it goes on as a bridge or a tunnel. */
+export const withJoints = <R extends Carriageway>(
+  road: R,
+  joint: (x: number, y: number) => boolean,
+): R => ({
+  ...road,
+  joints: [joint(road.pts[0]!, road.pts[1]!), joint(road.pts.at(-2)!, road.pts.at(-1)!)],
+})
 
 /**
  * A convex polygon (flat u, v pairs) less its part where `f(u, v) < 0`, `f` linear
@@ -97,10 +129,10 @@ export interface Piece {
 /**
  * `road`'s carriageway as the game reads it (`groundZ`), in convex pieces: w / 2 either side of each
  * segment at its level along it, and round each vertex at the vertex's level its half disc past an
- * end and the wedge on a bend's outer side, between the two segments' edges (polygons whose chords
- * touch the circle, so they hold the whole arc).
+ * end but a joint and the wedge on a bend's outer side, between the two segments' edges (polygons
+ * whose chords touch the circle, so they hold the whole arc).
  */
-export const carriagewayPieces = ({ pts, z, w }: Carriageway): Array<Piece> => {
+export const carriagewayPieces = ({ pts, z, w, joints }: Carriageway): Array<Piece> => {
   const half = w / 2,
     n = z.length,
     pieces: Array<Piece> = []
@@ -145,7 +177,8 @@ export const carriagewayPieces = ({ pts, z, w }: Carriageway): Array<Piece> => {
       out = k + 1 < n ? direction(k) : undefined
     if (into === undefined && out === undefined) continue
     if (into === undefined || out === undefined) {
-      // An end: the half disc past it.
+      // An end: the half disc past it, but at a joint.
+      if (joints?.[k === 0 ? 0 : 1] === true) continue
       const [dx, dy] = into ?? [-out![0], -out![1]]
       arc(x, y, Ops.atan2(dy, dx) - Math.PI / 2, Math.PI, z[k]!)
       continue
