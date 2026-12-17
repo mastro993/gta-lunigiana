@@ -74,7 +74,7 @@ const near = (
  * Whether node (x, y) of a grid of `s` m cells is a corner of a mesh triangle (each cell split
  * along its south-west to north-east diagonal, as the game draws it) within `r` m of segment a-b.
  */
-export const touches = (
+const touches = (
   x: number,
   y: number,
   s: number,
