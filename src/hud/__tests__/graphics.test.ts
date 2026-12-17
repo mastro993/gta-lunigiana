@@ -54,7 +54,13 @@ test("a switch set by hand names the preset its switches now match, else none (C
   assert.deepEqual(applied.at(-1), GRAPHICS_PRESETS.medium.switches)
   assert.deepEqual([store.preset(), stored()], ["medium", JSON.stringify("medium")])
   store.change("edgeHighlights", false)
-  const mix = { shadows: "normal", ambientOcclusion: false, edgeHighlights: false }
+  const mix = {
+    shadows: "normal",
+    ambientOcclusion: false,
+    edgeHighlights: false,
+    distanceHaze: true,
+    goldenHour: true,
+  }
   assert.deepEqual([store.preset(), store.switches()], [undefined, mix])
   assert.deepEqual(JSON.parse(stored() ?? "null"), mix)
   const reloaded = fakes(stored()).store

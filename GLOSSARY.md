@@ -613,3 +613,11 @@ _Avoid_: AO in prose, SSAO, contact shadow
 **Edge highlight**:
 The one-texel light line the post pass draws on the lit side of a convex crease (a roof's hip or ridge, an eave, a wall's corner), the counterpart of the dark outlines (`src/render/depth-effects.ts`).
 _Avoid_: rim light, bevel, outline (the dark line's)
+
+**Distance haze**:
+The post pass's fade of ground lying deeper than the focus plane toward the sky's colour, more the deeper it lies, so far ridges stand in paler layers (`src/render/sky/post.ts`).
+_Avoid_: haze alone (the falling rain and snow's), fog (the sim's layers), aerial perspective
+
+**Golden hour**:
+The graphics switch's tint of the whole frame while the sun is low: warmer from 15° up to just under the horizon, bluer from the horizon to 10° below it, scaled by how much direct sun the clouds let through; none at noon or at night (`goldenTint` in `src/render/sky/post.ts`). It comes on top of the low sun's own redder light (the sky light's stops in `src/render/palette.ts`), which every preset draws.
+_Avoid_: sunset grade, colour grading in general

@@ -8,7 +8,16 @@ import { initialWeather, setWeather } from "../../../sim/sky/weather.ts"
 import { linear } from "../../geometry.ts"
 import { yOf } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
-import { type Atmosphere, atmosphere, LIMIT_GLSL, makePost, POST_GLSL, writePost } from "../post.ts"
+import { luminance } from "../light.ts"
+import {
+  type Atmosphere,
+  atmosphere,
+  goldenTint,
+  LIMIT_GLSL,
+  makePost,
+  POST_GLSL,
+  writePost,
+} from "../post.ts"
 
 /** A number the GLSL holds, by the pattern around it. */
 const read = (pattern: RegExp, group = 1): number => {
@@ -185,7 +194,7 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
       { rain: 2, snow: 0 },
       lit,
     ),
-    { exposure: 2.5, night: 0.7, grey: 0.2, x: 1, y: 2, z: 3 },
+    { exposure: 2.5, night: 0.7, grey: 0.2, golden: [1.05, 1, 0.9], x: 1, y: 2, z: 3 },
   )
   for (const key of Object.keys(cells) as Array<keyof typeof cells>)
     assert.equal(post[key], cells[key], `${key}: the same cell`)
@@ -193,6 +202,11 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
   assert.equal(post.uNight.value, 0.7)
   assert.equal(post.uGrey.value, 0.2)
   assert.deepEqual(post.uFocus.value.toArray(), [1, 2, 3])
+  assert.deepEqual(post.uGoldenTint.value.toArray(), [1.05, 1, 0.9])
+  assert.deepEqual(
+    post.uSkyColor.value.toArray(),
+    lit.sky.map((v) => v / Math.PI),
+  )
   assert.equal(post.uValley.value.x, yOf(400))
   for (const key of Object.keys(post))
     assert.match(POST_GLSL, new RegExp(`uniform \\w+ ${key};`), `${key} declared`)
@@ -200,11 +214,53 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
     exposure: 1,
     night: 0,
     grey: 0,
+    golden: [1, 1, 1],
     x: 0,
     y: 0,
     z: 0,
   })
   assert.deepEqual([post.uExposure.value, post.uNight.value, post.uGrey.value], [1, 0, 0])
+})
+
+test("distance haze fades ground deeper than the focus plane toward the sky's colour, more the deeper, and leaves the focus plane, the ground before it and the clear colour alone", () => {
+  const haze =
+    /if \(uDistanceHaze && d < uDepthRange - 1\.0\) c = mix\(c, uSkyColor, 1\.0 - exp\(-([\d.]+) \* max\(beyond, 0\.0\)\)\);/
+  const perMetre = read(haze)
+  const fade = (beyond: number) => 1 - Math.exp(-perMetre * Math.max(beyond, 0))
+  assert.equal(fade(0), 0, "the focus plane")
+  assert.equal(fade(-200), 0, "nearer the eye")
+  // A wood 500 m behind a crest and ground 1 km behind it stand apart; 2 km behind keeps some colour; a town's frame barely changes.
+  assert.ok(fade(500) > 0.3 && fade(1000) > fade(500) + 0.15, `${fade(500)} ${fade(1000)}`)
+  assert.ok(fade(2000) < 0.9, `${fade(2000)}`)
+  assert.ok(fade(50) < 0.05, `${fade(50)}`)
+  assert.ok(
+    POST_GLSL.indexOf("if (uDistanceHaze") < POST_GLSL.indexOf("c *= uExposure;"),
+    "before the exposure, as the fog",
+  )
+  assert.deepEqual(
+    atmosphere(none, { rain: 0, snow: 0 }, lit).sky,
+    lit.sky.map((v) => v / Math.PI),
+    "the sky's colour: the hemisphere's sky as a white face takes it",
+  )
+})
+
+test("golden hour: warmer with the sun low, bluer in the twilight, exactly white at noon, at night and under a full overcast, and never brighter or darker", () => {
+  for (const elevation of [50.4, 30, 20, -12, -30])
+    assert.deepEqual(goldenTint(elevation, 1), [1, 1, 1], `the sun ${elevation}° up`)
+  assert.deepEqual(goldenTint(3, 0), [1, 1, 1], "a full overcast")
+  const sunset = goldenTint(3, 1),
+    dusk = goldenTint(-4.5, 1)
+  assert.ok(sunset[0] > 1.03 && sunset[2] < 0.9, `sunset warmer: ${sunset}`)
+  assert.ok(dusk[2] > 1.1 && dusk[0] < 0.95, `dusk bluer: ${dusk}`)
+  for (const tint of [sunset, dusk, goldenTint(10, 1), goldenTint(-8, 0.6)])
+    assert.ok(Math.abs(luminance(tint) - 1) < 0.01, `the same brightness: ${tint}`)
+  const broken = goldenTint(3, 0.5)
+  assert.ok(broken[0] > 1 && broken[0] < sunset[0], `a broken sky, half as warm: ${broken}`)
+  assert.ok(
+    POST_GLSL.indexOf("if (uGoldenHour) c *= uGoldenTint;") >
+      POST_GLSL.indexOf("uNight * (1.0 - smoothstep("),
+    "after the night grade",
+  )
 })
 
 // Regression: at the night exposure (4) a street lamp's pool clipped per channel, its amber turned pale lemon and the wall
