@@ -2829,6 +2829,66 @@ With both effects off, `pnpm playtest frames` is byte-equal to the merge-base at
 at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
 medium,edgeHighlights=false`), and at Low in every run above.
 
+The atmosphere effects (2026-12-17, the same Chrome, machine and lever, Shadows Normal and the depth
+effects on, the sets taking turns in one page, load average 11–12): the median GPU time of one
+`view.render` over 48 rounds of 30 frames at 1280×720 and 24 at 3840×2160.
+
+| Spot | Size | All three off | Distance haze | Golden hour | Smooth gradients | All three |
+|---|---|---|---|---|---|---|
+| Monzone station, noon | 1280×720 | 0.640 ms | 0.642 ms | 0.642 ms | 0.646 ms | 0.648 ms |
+| Sarzana, a storm at 23:00 | 1280×720 | 0.889 ms | 0.924 ms | 0.888 ms | 1.014 ms | 1.155 ms |
+| Monzone station, noon | 3840×2160 | 0.969 ms | 0.968 ms | 0.965 ms | 0.985 ms | 0.987 ms |
+| Sarzana, a storm at 23:00 | 3840×2160 | 2.284 ms | 2.076 ms | 2.216 ms | 2.391 ms | 2.259 ms |
+
+- **The effects cost little where a frame is plain:** at Monzone station all three together add
+  0.008 ms at 1280×720 and 0.018 ms at 3840×2160.
+- **At Sarzana at night the dither reads dearest:** 0.125 ms at 1280×720, against 0.035 ms for the
+  haze and none for the golden hour, though all three together read 0.27 ms. The readings scatter
+  by that much: the 24-round run before this one differed from it by up to 0.12 ms at 1280×720
+  and by up to 0.6 ms at Sarzana at 3840×2160, where the haze reads quicker than none. Trust the
+  table's differences at 1280×720 only, to 0.1 ms.
+
+The presets in turns (the same runs):
+
+| Spot | Size | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.395 ms | 0.621 ms | 0.648 ms | 0.815 ms |
+| Sarzana | 1280×720 | 0.399 ms | 0.804 ms | 1.155 ms | 1.098 ms |
+| Monzone station | 3840×2160 | 1.126 ms | 0.938 ms | 0.987 ms | 3.094 ms |
+| Sarzana | 3840×2160 | 1.662 ms | 2.246 ms | 2.259 ms | 2.549 ms |
+
+- **Low is quicker than High** at 1280×720 at both spots (by 0.25 and 0.76 ms) and at Sarzana at
+  3840×2160 (by 0.60 ms).
+- **At Monzone station at 3840×2160 Low reads 0.14 ms slower than High**, in both runs (1.134 and
+  1.126 ms against 0.984 and 0.987). The merge-base's own Low read slower there too (0.910 ms
+  against its High 0.867), so it is not these effects: Shadows Off saves nothing where few shadow
+  casters stand, and the 4K readings move by 0.2–0.3 ms with a set's place in the round.
+- **The distance haze changes nothing in a flat view.** At Monzone, Sarzana, Aulla and the Magra's
+  mouth the haze's on-against-off difference is 0 pixels (the ground a flat view reaches lies
+  within 60 m of the focus plane); on a hillside whose ground drops away behind it differs by up to
+  95 levels of 255 in the far corner.
+- **Smooth gradients remove the bands they were shipped for.** On the 16 Medium frames of fog at
+  dawn, rain at sunset, a clear sunset and a night at the four spots, 0.1–27% of the pixels (22% at
+  Sarzana in the dawn fog, 27% on the sea at the Magra's mouth at sunset) lay in staircases of at
+  least three one-level steps, each held 16 pixels or more; with the dither 0.05% or fewer do. The
+  dither moves a channel by one level at most: 22% of channel values at Monzone at noon (12.9% down,
+  9.3% up).
+
+`pnpm perf` on the production build held every start-up budget, three runs each, the merge-base's
+build taking turns with it in one Chrome:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.63–0.70 s (0.63–0.71) | 16.7–16.8 ms (16.7) | 146 MB (145–147) | 4.921 MB (4.920) |
+| Phone at Medium | 5.75–5.77 s (5.69–5.77) | 16.7–16.8 ms (16.8) | 148–149 MB (148) | 4.921 MB (4.920) |
+
+With all five effect switches off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone
+station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,goldenHour=false,smoothGradients=false`), and at Low.
+Sharing the outlines' depth with the haze let the compiler rearrange the outline test (one texel at
+Monzone lost its outline at Low), so the haze fetches its own, as the depth effects do. Cycling the
+three switches and the presets leaves 21 programs, as at "Press any key".
+
 ## Audio
 
 The audio schedule (`src/audio/index.ts`) is host code beside render. Its one system,
