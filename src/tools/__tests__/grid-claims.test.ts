@@ -66,3 +66,37 @@ test("a road that keeps the terrain clear has none over its profile inside its c
     "the nodes of the cell the edge crosses join the core",
   )
 })
+
+/** The grid after the claims of a road along y −1.4 over a 45° bank, with `clear` and with every node `protected` or not. */
+const replayed = (clear: boolean, protectAll: boolean): Grid => {
+  const ground = (_x: number, y: number) => 100 + y
+  const { profile, claims } = makeProfiler(ground)
+  profile([{ item: { pts: [v(0, -1.4), v(600, -1.4)] }, rev: false }], {
+    w: 5,
+    rank: 1,
+    grade: 0.025,
+    half: 20,
+    tol: 0.03,
+    ...(clear ? { clear: true as const } : {}),
+  })
+  const g = grid(ground)
+  replayClaims(
+    g,
+    claims,
+    new Uint8Array(g.z.length).fill(255),
+    new Uint8Array(g.z.length).fill(protectAll ? 1 : 0),
+  )
+  return g
+}
+
+test("the cap only lowers, and leaves the nodes a wide stream protects", () => {
+  const plain = replayed(false, false),
+    capped = replayed(true, false)
+  let lowered = 0
+  for (let n = 0; n < plain.z.length; n++) {
+    assert.ok(capped.z[n]! <= plain.z[n]! + 1e-9, `node ${n} was raised`)
+    if (capped.z[n]! < plain.z[n]! - 1e-9) lowered++
+  }
+  assert.ok(lowered > 0, "the cap lowered nothing")
+  assert.deepEqual(replayed(true, true).z, replayed(false, true).z)
+})

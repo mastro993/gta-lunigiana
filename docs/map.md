@@ -3175,15 +3175,19 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   painted as rock within 14 m of a carriageway (9,500), +10% (+18%) of the rock there, of 19.1
   million triangles (19.8 million); the bed nodes of 470 narrow streams moved 0.1 m or more
   (10 of 8,642 (308)); the ground under 4,262 houses' footprints lowered 0.3 m or more
-  (1,006), 403 of them 1 m or more (104). The `road-edges.map-test.ts` check holds the
-  carriageway to 0.35 m: the road line's levels are simplified from the claim's profile and rounded
-  to 0.1 m, so that is the floor the map's own levels give. It leaves out what the cap does not
-  decide: the cells within reach of another road, the rail or a wide stream (their core or their
-  protection holds the node), a road's other leg a hairpin folds back (12 m along it), a sharp
-  bend (40° within a carriageway's half-width and the 8 m blend), a road's end and a cross-section
-  whose centre line is itself off its profile (a deck's end, a junction another rank owns). Where
-  the road climbs it allows 4 m × its grade more, the nodes round a point holding the profile's
-  level at their own projections. Two roads in Lunigiana still fail it (`KNOWN` in the test).
+  (1,006), 403 of them 1 m or more (104). The `road-edges.map-test.ts` check holds
+  a carriageway's two sides to 0.3 m of each other: what rolls a vehicle is one side standing over
+  the other, and the road line's levels are the claim's profile thinned to 0.25 m and rounded to
+  0.1 m, so the terrain the cap holds at the claim's level stands that far over or under the line
+  all across without rolling anything. It leaves out what the cap does not decide: the cells within
+  reach of another road, the rail or a wide stream (their core or their protection holds the
+  node), a road's other leg a hairpin folds back (12 m along it), a sharp bend (40° within a
+  carriageway's half-width and the 8 m blend), a road's end and a cross-section whose centre line
+  is itself off its profile (a deck's end, a junction another rank owns). The rail's bed pass
+  runs after the cap and can raise a node of a road back (the test leaves out the rail's 11 m).
+  Eight roads in Lunigiana and three in Cesena, farm tracks and service roads among them, still
+  fail it up to 0.6 m (`KNOWN` in the test, each bounded): the terrain tilts across the
+  carriageway at a neighbour's claim or the road's own other leg, within 2 m of the line.
   At junctions the lower rank keeps the cell, so the main roads (motorway to
   tertiary) beat the rail and the rail beats the rest. But an approach's core past its deck's end,
   in its own chain or where a deck of another chain ends, yields to any other core whatever the
@@ -5359,12 +5363,14 @@ road bridge, the A15's decks over the roads they cross at grade among them, agai
 those roads need, less 0.1 m of rounding.
 `src/sim/map/__tests__/road-edges.map-test.ts` (issue #211) walks every road at grade the road passes
 profile, on Lunigiana, Cesena and each built test region, every metre along it and every 0.5 m across its
-carriageway, and fails where the terrain mesh stands more than 0.35 m, plus 4 m times the local grade, over
-the road's profile: the noise floor of the bank cap (0.05 m it leaves) and the 0.1 m roundings. The measure
-(`road-lifts.ts`) leaves out the places the grid holds another claim, which no cap can cure: within reach
-of another road, the rail, a wide stream or another leg of the same road, at a sharp bend or a road's end,
-and where the centreline is itself off the profile. The few places that still lift are listed by OSM id in
-the test, which asserts they still do, so a fix drops them from the list.
+carriageway, and fails where the terrain's lift over the profile differs from one side of it to the other by
+more than 0.3 m: the cap leaves 0.05 m, the map rounds to 0.1 m, and a uniform offset (the line is the claim's
+profile thinned to 0.25 m) rolls nothing. The measure (`road-lifts.ts`) leaves out the places the grid holds
+another claim, which no cap can cure: within reach of another road, the rail, a wide stream or another leg of
+the same road, at a sharp bend or a road's end, and where the centreline is itself off the profile. The few
+roads that still lift are listed by OSM id in the test with the most each may, which asserts that each still
+lifts, so a fix drops it from the list; before the cap the test found 572 roads on Lunigiana and 168 on
+Cesena.
 `src/sim/map/__tests__/approaches.map-test.ts` checks, on Lunigiana, Cesena and each built test
 region (`regions.ts`), that every joint of a path or steps at grade with a path's or steps' bridge
 or tunnel or the end of a road's or rail's bridge, and with another path or steps at grade, ships both ways at one level, within half the

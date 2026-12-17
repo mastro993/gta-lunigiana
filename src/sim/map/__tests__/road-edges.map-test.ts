@@ -13,17 +13,25 @@ import { REGIONS } from "./regions.ts"
 import { type Lift, liftsOver, TOLERANCE } from "./road-lifts.ts"
 
 /**
- * The roads whose edge still has terrain over it (issue #211), by region and OSM id, each with
- * where: both still stand, 0.5–0.65 m over the carriageway on a flat bench, past what the build's
- * claims cover; the test fails when one is fixed, to drop it from here.
+ * The roads where one side of the carriageway still stands over the other by more than TOLERANCE
+ * (issue #211), by region and OSM id, and the most (m) each may: the farm tracks, service
+ * roads and a few unclassified ones of Lunigiana and Cesena the bank cap does not reach, where the terrain tilts across the
+ * carriageway by a neighbour's claim (another track's or road's core) or by the road's own
+ * other leg, within 2 m of the line. The test fails when one is fixed, to drop it from here, and
+ * when one rises past its bound.
  */
-const KNOWN: Readonly<Record<string, Readonly<Record<number, string>>>> = {
+const KNOWN: Readonly<Record<string, Readonly<Record<number, number>>>> = {
   lunigiana: {
-    34625970:
-      "residential, a bench at 1193 m near (−28819, 24199): a node 0.65 m over its north edge",
-    85957127:
-      "track near (−14000, 7102): a node 1.1 m over the plateau its road leaves, 0.5 m over its edge",
+    85957127: 0.6,
+    75134254: 0.45,
+    169449682: 0.4,
+    230906659: 0.4,
+    93721118: 0.4,
+    34625970: 0.4,
+    226916337: 0.35,
+    85526655: 0.35,
   },
+  cesena: { 386523128: 0.4, 241613748: 0.35, 767334018: 0.35 },
 }
 
 for (const [region, read, skip] of REGIONS)
@@ -38,14 +46,14 @@ for (const [region, read, skip] of REGIONS)
       const line = (l: Lift) =>
         `${l.road.cls} ${l.road.id} (${l.road.w} m) +${l.by.toFixed(2)} m at ${l.x.toFixed(0)}, ${l.y.toFixed(0)}`
       const lines = lifts
-        .filter((l) => known[l.road.id] === undefined)
+        .filter((l) => l.by > (known[l.road.id] ?? 0))
         .toSorted((a, b) => b.by - a.by)
         .slice(0, 50)
         .map(line)
       assert.deepEqual(
         lines,
         [],
-        `${lifts.length} roads have terrain over their profile; the worst:\n${lines.join("\n")}`,
+        `${lifts.length} roads have terrain over their profile, or one known past its bound; the worst:\n${lines.join("\n")}`,
       )
       const fixed = Object.keys(known).filter((id) => !lifts.some((l) => String(l.road.id) === id))
       assert.deepEqual(

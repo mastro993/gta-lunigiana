@@ -14,10 +14,13 @@ const ALONG = 1,
   ACROSS = 0.5
 
 /**
- * The most (m) terrain may stand over a profile: the cap leaves a node up to 0.05 m over it (`HELD` in
- * bank-cap.ts), and the map rounds the nodes' and the profile's elevations to 0.1 m, 0.05 m each way.
+ * The most (m) the terrain's lift over the profile may differ across a carriageway: what rolls a vehicle is
+ * one side standing higher than the other, not the whole width standing over the profile by the same
+ * (the road's line is the claim's profile thinned to 0.25 m, so the terrain the cap holds at the claim's
+ * level stands that much over or under it all across). The cap itself leaves 0.05 m (`HELD` in
+ * bank-cap.ts) and the map rounds each elevation to 0.1 m.
  */
-export const TOLERANCE = 0.35
+export const TOLERANCE = 0.3
 
 /** How far (m) along a road another point of it counts as another leg of it: a hairpin's legs, 12 m, a cell's three. */
 const NEAR_LEGS = 12
@@ -91,11 +94,7 @@ const neighbours = (
   }
 }
 
-/**
- * How far (m) from a point the mesh reads the nodes under it, a 4 m cell: where the road climbs,
- * the nodes round a point hold the profile's level at their own projections, up to REACH × its grade
- * off the one under the point.
- */
+/** How far (m) from a road's end, past its half-width, the ground still belongs to the road ahead of it: a 4 m cell. */
 const REACH = 4
 
 /** The road's turn (radians), summed over its vertices within `reach` m along it of the point at fraction `t` of its segment `k`. */
@@ -133,16 +132,9 @@ export interface Lift {
  * (x, y) is out of its carriageway or the nearest stretch is not near segment `k` along the road (a
  * hairpin's other leg: two carriageways overlap there, and the grid holds one of them).
  */
-const levelAt = (
-  road: Road,
-  half: number,
-  x: number,
-  y: number,
-  k: number,
-): { readonly z: number; readonly grade: number } | undefined => {
+const levelAt = (road: Road, half: number, x: number, y: number, k: number): number | undefined => {
   let d = Infinity,
     z = 0,
-    grade = 0,
     at = -1
   for (let j = 0; j + 1 < road.z.length; j++) {
     const ax = road.pts[2 * j]!,
@@ -159,19 +151,18 @@ const levelAt = (
     if (dist < d) {
       d = dist
       z = road.z[j]! + (road.z[j + 1]! - road.z[j]!) * t
-      grade = Math.abs(road.z[j + 1]! - road.z[j]!) / Math.max(Ops.hypot(dx, dy), 1e-9)
       at = j
     }
   }
-  return d <= half && Math.abs(at - k) <= 2 ? { z, grade } : undefined
+  return d <= half && Math.abs(at - k) <= 2 ? z : undefined
 }
 
 /**
- * Where the terrain (`terrain`, as the game draws it) stands more than TOLERANCE (and REACH × the grade) over the profile of
- * a road of `roads` at grade, inside its carriageway (every ACROSS m across it every ALONG m along
- * it, against the profile at the nearest point of the road): the highest of each road.
- * Left out: a place within reach of another road, a rail, a wide stream or another leg of its own, a sharp bend, a road's ends, and a cross-section whose centreline is itself off
- * its profile (a deck's end, a junction another rank owns): the grid there holds another claim.
+ * Where the terrain (`terrain`, as the game draws it) stands higher over the profile of a road of `roads` at grade on one side
+ * of its carriageway than on the other by more than TOLERANCE (every ACROSS m across it every ALONG m along it, against the
+ * profile at the nearest point of the road): the worst of each road.
+ * Left out: a place within reach of another road, a rail, a wide stream or another leg of its own, a sharp bend, a road's
+ * ends and a cross-section whose centreline is itself off its profile: the grid there holds another claim.
  */
 export const liftsOver = (
   roads: ReadonlyArray<Road>,
@@ -208,22 +199,30 @@ export const liftsOver = (
         // A road's end (the ground ahead of it is no road's): a carriageway's half-width and a cell in.
         if (along + l * t < half + REACH || length - along - l * t < half + REACH) continue
         if (bendNear(road, k, t, half + BLEND) > SHARP) continue
+        // A centreline far off its profile is a node another claim holds (a deck's end, a junction another rank owns).
         const mid = levelAt(road, half, cx, cy, k)
-        if (mid === undefined || Math.abs(terrain(cx, cy) - mid.z) > TOLERANCE) continue
-        for (let b = 0; b <= across; b++) {
+        if (mid === undefined || Math.abs(terrain(cx, cy) - mid) > TOLERANCE) continue
+        let hi = -Infinity,
+          lo = Infinity,
+          at: { x: number; y: number } | undefined,
+          crowd = false
+        for (let b = 0; b <= across && !crowd; b++) {
           const o = -half + (road.w * b) / across,
             x = cx - (dy / l) * o,
             y = cy + (dx / l) * o,
-            at = levelAt(road, half, x, y, k)
-          if (at === undefined) continue
-          const by = terrain(x, y) - at.z
-          if (
-            by > TOLERANCE + REACH * at.grade &&
-            by > (worst?.by ?? 0) &&
-            !crowded(road.id, along + l * t, x, y)
-          )
-            worst = { road, x, y, by }
+            level = levelAt(road, half, x, y, k)
+          if (level === undefined) continue
+          crowd = crowded(road.id, along + l * t, x, y)
+          // A road never dips under its profile (`roadZ`), so what stands under it lifts nothing.
+          const lift = Math.max(0, terrain(x, y) - level)
+          if (lift > hi) {
+            hi = lift
+            at = { x, y }
+          }
+          lo = Math.min(lo, lift)
         }
+        if (!crowd && at !== undefined && hi - lo > TOLERANCE && hi - lo > (worst?.by ?? 0))
+          worst = { road, ...at, by: hi - lo }
       }
       along += l
     }
