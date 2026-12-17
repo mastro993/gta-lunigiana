@@ -1,7 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { DITHER_GLSL, ditherAt, ditherOrigin, makeDither } from "../dither.ts"
+import { DITHER_GLSL, ditherOrigin, makeDither } from "../dither.ts"
+import { SKY_EFFECTS_GLSL } from "../sky/sky-effects.ts"
+
+/** The matrix and the peak (twice the share of a step either side) the shader holds. */
+const matrix = /float\[16\]\(([^)]*)\)/.exec(DITHER_GLSL)?.[1]?.split(",").map(Number) ?? []
+const peak = Number(/\* ([\d.]+) \/ 255\.0/.exec(DITHER_GLSL)?.[1])
+
+/** The offset, in 8-bit steps, the shader adds at the world's texel (`x`, `y`), read out of its matrix. */
+const ditherAt = (x: number, y: number): number =>
+  (((matrix[(y & 3) * 4 + (x & 3)] ?? NaN) + 0.5) / 16 - 0.5) * peak
 
 test("the dither's cells are declared in the shader, the switch off by default", () => {
   const cells = makeDither()
@@ -22,20 +31,20 @@ test("the dither has sixteen levels, evenly spread and under half a step either 
   assert.ok(sorted[0]! > -0.5 && sorted.at(-1)! < 0.5, `${sorted[0]} … ${sorted.at(-1)}`)
   assert.ok(Math.abs(sorted.reduce((a, b) => a + b, 0)) < 1e-9, "no net brightening")
   for (let i = 1; i < sorted.length; i++)
-    assert.ok(Math.abs(sorted[i]! - sorted[i - 1]! - (2 * 0.47) / 16) < 1e-9, "evenly spread")
+    assert.ok(Math.abs(sorted[i]! - sorted[i - 1]! - peak / 16) < 1e-9, "evenly spread")
 })
 
-test("the GLSL holds the same matrix and peak as ditherAt", () => {
-  const matrix = /float\[16\]\(([^)]*)\)/.exec(DITHER_GLSL)?.[1]?.split(",").map(Number) ?? []
-  assert.equal(matrix.length, 16)
-  const peak = Number(/\* ([\d.]+) \/ 255\.0/.exec(DITHER_GLSL)?.[1])
-  for (let i = 0; i < 16; i++)
-    assert.ok(
-      Math.abs(
-        (((matrix[i] ?? NaN) + 0.5) / 16 - 0.5) * peak - ditherAt(i % 4, Math.floor(i / 4)),
-      ) < 1e-9,
-      `entry ${i}`,
-    )
+test("the shader's matrix holds each threshold 0 … 15 once, and its peak is under half a step", () => {
+  assert.deepEqual(
+    [...matrix].sort((a, b) => a - b),
+    Array.from({ length: 16 }, (_, i) => i),
+  )
+  assert.ok(peak > 0 && peak < 1, `peak ${peak}`)
+})
+
+test("neither shader switch is a #define: the switches are uniforms, so turning one on or off compiles nothing", () => {
+  for (const glsl of [DITHER_GLSL, SKY_EFFECTS_GLSL])
+    assert.doesNotMatch(glsl, /#\s*(define|if|ifdef|ifndef)\b/)
 })
 
 test("the pattern is locked to the world's texels: moving the camera k texels moves each target texel's pattern k texels with it", () => {

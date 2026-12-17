@@ -6,8 +6,9 @@
  *
  * The pattern is keyed to the world's texel, not to the screen's: `ditherOrigin` is the snapped
  * camera's texel index (mod 4), added to the texel's place in the target, so the pattern scrolls
- * with the ground and never shimmers. It moves one level at most and never past it: a colour that
- * already sits on a level (a flat face, the lamp's white) rounds to itself, so only a gradient changes.
+ * with the ground and never shimmers. It moves a channel one level at most and never past it: a colour
+ * already on a level (the lamp's white) rounds to itself, and any other colour, a flat face included,
+ * may step to the next level in the pattern's texels.
  * The switch is a `uniform bool`, so turning it on compiles nothing and off the pass returns the colour
  * it always did.
  *
@@ -34,10 +35,6 @@ export const ditherOrigin = (sx: number, sy: number, margin: number): [number, n
   (((sx - margin) % 4) + 4) % 4,
   (((sy - margin) % 4) + 4) % 4,
 ]
-
-/** The offset, in 8-bit steps, the dither adds at the world's texel (`x`, `y`): −`PEAK` … +`PEAK`, sixteen levels. */
-export const ditherAt = (x: number, y: number): number =>
-  (((BAYER[(y & 3) * 4 + (x & 3)] as number) + 0.5) / 16 - 0.5) * 2 * PEAK
 
 /**
  * The GLSL: the switch's uniforms and `vec3 dither(vec3 srgb, vec2 t)`, the canvas colour `srgb` of the

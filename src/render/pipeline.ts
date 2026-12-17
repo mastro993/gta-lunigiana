@@ -4,10 +4,11 @@
  * scene rendered into a low-res HalfFloat target (~270 texels tall), then two fullscreen passes. The
  * post pass runs once per texel into a texel-sized 32-bit float target: it draws depth-edge
  * outlines, the edge highlights and ambient occlusion its switches turn on (`depth-effects.ts`), and
- * lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`), with the distance haze before and the golden hour after (`sky/sky-effects.ts`). The
- * present pass upscales that by an integer factor with a sub-texel scroll offset, keeping each
- * texel's hue past full brightness (`LIMIT_GLSL`) and converting linear to sRGB. The camera snaps to
- * the texel grid, so the static world never shimmers while the view still scrolls smoothly.
+ * lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`), with the distance haze
+ * before and the golden hour after (`sky/sky-effects.ts`). The present pass upscales that by an
+ * integer factor with a sub-texel scroll offset, keeping each texel's hue past full brightness
+ * (`LIMIT_GLSL`) and converting linear to sRGB. The camera snaps to the texel grid, so the static
+ * world never shimmers while the view still scrolls smoothly.
  *
  * @module render/pipeline
  */

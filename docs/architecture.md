@@ -2499,9 +2499,9 @@ has, so neither widens the margin:
 - **Smooth gradients** (`dither.ts`, in the present pass, after the sRGB step): a 4 × 4 ordered
   (Bayer) dither of ±0.47 of one 8-bit step, added to the canvas colour just before the canvas rounds
   it. A slow gradient (fog, the sea, the dusk veil) then steps between two neighbouring levels in a
-  fixed pattern instead of in bands several texels wide; a colour that already sits on a level (a
-  flat face, a lamp's white) rounds to itself, so only gradients change. The pattern is keyed to the
-  world's texel: `uDitherOrigin`, the snapped camera's texel index mod 4, is written each frame
+  fixed pattern instead of in bands several texels wide; a colour already on a level (a lamp's white)
+  rounds to itself, and any other, a flat face included, may step one level in the pattern's texels.
+  The pattern is keyed to the world's texel: `uDitherOrigin`, the snapped camera's texel index mod 4, is written each frame
   and added to the texel's place in the target, so the pattern scrolls with the ground and never
   swims. Off, the pass returns the colour it always did.
 
