@@ -316,12 +316,13 @@ export const outlineEdgeAt = (
 
 /**
  * How far past a segment's y range (m) its crossings' edges are looked for: an edge it crosses comes
- * within ON of that range (its end's slack), and rounding moves a crossing by far less.
+ * within ON of that range (its end's slack). An edge on the segment's own line beyond its rows is
+ * not looked at, where a walk over every edge could take a cut from rounding alone.
  */
 const REACH = 1
 
 /** Where along a → a + (dx, dy) the segment crosses an edge of the rings, in (0, 1), sorted, each once. */
-const crossingsOf = (rings: Rings, ax: number, ay: number, dx: number, dy: number) => {
+export const crossingsOf = (rings: Rings, ax: number, ay: number, dx: number, dy: number) => {
   const ts: Array<number> = []
   for (const ring of rings) {
     const n = ring.length / 2

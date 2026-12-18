@@ -124,6 +124,25 @@ const { areas, carved } = waterAreas(AREAS, WATER, wp, dem)
 /** The lake again with OSM's `ele` over its spill. */
 const ele = waterAreas([{ kind: "lake", rings: [LAKE], level: 95.5 }], [], [], dem)
 
+test("a waterway whose one point in a river polygon lies by the polygon's corner is its waterway", () => {
+  // The brook comes from the north and ends 0.5 m inside the east polygon's north-east corner.
+  const brook: WaterF = {
+    ...STREAM,
+    pts: [
+      { x: 219.5, y: 260 },
+      { x: 219.5, y: 159.5 },
+    ],
+  }
+  const profile = waterProfiles([brook], dem.at)[0]!
+  assert.equal(
+    profile.y.filter((y, k) => pointInRing(profile.x[k]!, y, EAST)).length,
+    1,
+    "one point in it",
+  )
+  const { areas } = waterAreas([{ kind: "river", rings: [EAST] }], [brook], [profile], dem)
+  assert.deepEqual(areas[0]!.waters, [0])
+})
+
 const bare = dem.grid(WHOLE)
 const carve = (these: ReadonlyArray<CarvedArea>, raiseBars: boolean, span = WHOLE): Grid => {
   const g = dem.grid(span)

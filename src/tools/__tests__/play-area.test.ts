@@ -1,13 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { ringsDistance } from "../../sim/map/outline.ts"
+import { Ops } from "@typeonce/ritmo-math"
+
+import { type Rings, ringsDistance } from "../../sim/map/outline.ts"
 import { hash01, pointInRing, r1, type V } from "../geometry.ts"
 import {
   OUTLINE,
   clipBeyond,
   clipLineTo,
   clipPieces,
+  crossingsOf,
   heldInPlay,
   inPlay,
   onOutline,
@@ -507,4 +510,72 @@ test("clipping to one rectangle's outline is Liang–Barsky's, to the bit, on ra
     [v(-2900.001394850508, -6085.315484118628, "a"), v(-2899.99818669434, -6119.089870645784, "b")],
   ])
     assert.deepEqual(clipLineTo(rings, pts), liangBarsky(box, pts), JSON.stringify(pts))
+})
+
+/** `crossingsOf` as a walk over every edge of every ring, which its bands replace (ON is 1e-6 m). */
+const everyCut = (rings: Rings, ax: number, ay: number, dx: number, dy: number) => {
+  const ts: Array<number> = []
+  for (const ring of rings)
+    for (let i = 0, n = ring.length / 2; i < n; i++) {
+      const j = (i + 1) % n,
+        [cx, cy, ex, ey] = [ring[2 * i]!, ring[2 * i + 1]!, ring[2 * j]!, ring[2 * j + 1]!]
+      let t = Number.NaN
+      if (cx === ex) {
+        if (dx === 0) continue
+        t = (cx - ax) / dx
+        const y = ay + t * dy
+        if (!(y >= Math.min(cy, ey) - 1e-6 && y <= Math.max(cy, ey) + 1e-6)) continue
+      } else if (cy === ey) {
+        if (dy === 0) continue
+        t = (cy - ay) / dy
+        const x = ax + t * dx
+        if (!(x >= Math.min(cx, ex) - 1e-6 && x <= Math.max(cx, ex) + 1e-6)) continue
+      } else {
+        const [fx, fy] = [ex - cx, ey - cy],
+          den = dx * fy - dy * fx,
+          slack = 1e-6 / Math.hypot(fx, fy)
+        if (den === 0) continue
+        t = ((cx - ax) * fy - (cy - ay) * fx) / den
+        const u = ((cx - ax) * dy - (cy - ay) * dx) / den
+        if (!(u >= -slack && u <= 1 + slack)) continue
+      }
+      if (t > 0 && t < 1) ts.push(t)
+    }
+  return [...new Set(ts.sort((p, q) => p - q))]
+}
+
+test("crossingsOf cuts a segment where a walk over every edge does, to the bit", () => {
+  let seed = 5
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  // slanted edges round a jagged disc, off the 0.1 m lattice, so a cut's last bits hang on each edge
+  const ring: Array<number> = []
+  for (let k = 0; k < 300; k++) {
+    const a = (2 * Math.PI * k) / 300,
+      r = 2000 + 600 * (random() - 0.5)
+    ring.push(r * Ops.cos(a), r * Ops.sin(a))
+  }
+  const segments: Array<readonly [number, number, number, number]> = []
+  for (let k = 0; k < 4000; k++) {
+    const reach = [5, 60, 800, 5000][k % 4]!
+    segments.push([
+      5000 * random() - 2500,
+      5000 * random() - 2500,
+      reach * (random() - 0.5),
+      reach * (random() - 0.5),
+    ])
+  }
+  for (let i = 0; i < 300; i++) segments.push([ring[2 * i]! - 7, ring[2 * i + 1]! - 3, 14, 6])
+  let cuts = 0
+  for (const [ax, ay, dx, dy] of segments) {
+    const ts = crossingsOf([ring], ax, ay, dx, dy)
+    assert.deepEqual(ts, everyCut([ring], ax, ay, dx, dy), `${ax}, ${ay} by ${dx}, ${dy}`)
+    cuts += ts.length
+  }
+  assert.ok(cuts > 1000, `${cuts} cuts`)
+  // Five vertices over y 0…100 make bands of 20 m: the notch's floor, 2e-7 m over the band at 40,
+  // has a segment 5e-7 m under it in the band below, within the 1e-6 m an edge's end reaches.
+  const notch = [0, 0, 100, 0, 100, 100, 50, 40 + 2e-7, 0, 100]
+  const under = crossingsOf([notch], 45, 40 - 3e-7, 10, 0)
+  assert.ok(under.length > 0)
+  assert.deepEqual(under, everyCut([notch], 45, 40 - 3e-7, 10, 0))
 })

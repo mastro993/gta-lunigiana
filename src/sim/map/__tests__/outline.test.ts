@@ -124,7 +124,7 @@ test("insideRings: on a winding outline of many vertices, answers as a walk over
 test("edgesAcross: every edge whose y range meets the rows asked is visited", () => {
   let seed = 3
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  // a ring winding up and down over y 0…1000, with flat steps and a vertex on each band's floor
+  // a ring winding up and down over y 0…1000, with flat steps
   const ring: Array<number> = []
   for (let k = 0; k < 200; k++)
     ring.push(10 * k, k % 7 === 0 ? (ring.at(-1) ?? 0) : 1000 * random())
