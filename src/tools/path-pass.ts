@@ -140,28 +140,21 @@ export const pathPass = ({
    * deck of any OSM level it stands on: the sidewalk 1474250671 (layer 1), drawn as its own bridge
    * along the SS62's 26498548 (layer 2) at Sarzana, fell 5.5 m in its last 4.3 m to the ground at
    * its dead end, 1.4 m from the sidewalk 1473703399 passing under it; else the uncarved ground's.
-   * Under the rail, no higher than the road's clearance under it, as in a profiled tunnel (the
-   * pedestrian underpass at Equi Terme station).
+   * The rail's clearance holds where the track crosses (`roadBounds`), never at an end: held at an
+   * end, under the rail's clearance, Cesena's Sottopasso del Mare (23605012) stood 5.4 m under Via
+   * del Mare at both the nodes it shares with it, and each mouth was buried.
    */
   const ends = new Map<string, number>()
   for (const r of roads)
     for (const v of new Set(r.pts.map((u) => u.id)))
       if (v !== undefined) ends.set(v, (ends.get(v) ?? 0) + 1)
-  const endLevel = (v: V, piece: RoadF) => {
-    const at =
-      nodeZ.get(v.id!) ??
-      overpasses.deckUnder(v, piece) ??
-      (leads.has(v.id!)
-        ? undefined
-        : ((ends.get(v.id!) === 1 ? overpasses.deckUnder(v, piece, true) : undefined) ??
-          ground(v.x, v.y)))
-    return at === undefined
+  const endLevel = (v: V, piece: RoadF) =>
+    nodeZ.get(v.id!) ??
+    overpasses.deckUnder(v, piece) ??
+    (leads.has(v.id!)
       ? undefined
-      : Math.min(
-          ...railRoad.filter((x) => x.rd === piece).map((x) => zAt(x.rl, x.c.sa) - x.clear),
-          at,
-        )
-  }
+      : ((ends.get(v.id!) === 1 ? overpasses.deckUnder(v, piece, true) : undefined) ??
+        ground(v.x, v.y)))
   // The paths' and steps' bridges and tunnels: each from its ends' levels over or under the ways it
   // crosses; then the paths and steps at grade that lead from their nodes, from those levels to the
   // ground.
