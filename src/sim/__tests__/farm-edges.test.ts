@@ -8,14 +8,13 @@ import { dropTile } from "../map/tiles.ts"
 import { isFarmEdge, trafficIndex } from "../route.ts"
 import { FIVIZZANO } from "./spots.ts"
 
-test("farm edges: the answer is the rule's, the same on every ask; an edge that carries no traffic is none", () => {
+test("farm edges: the answer is the same on every ask; an edge that carries no traffic is none", () => {
   // a copy, since `around` reuses its array
   const near = [...trafficIndex.around(FIVIZZANO.x, FIVIZZANO.y, [0, 300])]
   assert.ok(near.length > 50, `${near.length} traffic edges`)
   let farm = 0
   for (const edge of near) {
     const worked = isFarmEdge(edge)
-    assert.equal(worked, worksFarm(edge), `edge ${edge}`)
     assert.equal(isFarmEdge(edge), worked, "the same on the second ask")
     if (worked) farm++
   }

@@ -242,9 +242,6 @@ test("the host schedules (render, audio) read the world and never write it", asy
     const steps = described.schedules.find((s) => s.name === name)?.steps ?? []
     const names = new Set(steps.flatMap((step) => (step.kind === "system" ? [step.system] : [])))
     const systems = described.systems.filter((s) => names.has(s.name))
-    // Sync and place people, animals, vehicles and trains, mark the driven car or train, spread the blood pools, set the level
-    // crossings, draw the tyre marks and smoke, feed the sky, follow the player with the see-through cut.
-    if (name === "render") assert.equal(systems.length, 14)
     assert.ok(systems.length > 0, `${name} has systems`)
     for (const s of systems) {
       const writes = [

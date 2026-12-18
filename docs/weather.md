@@ -89,8 +89,8 @@ new map needs no weather data of its own.
   Aulla's part turned it to −3.130 rad, 0.011 rad short of ±π, where a later part may tip its sign
   while hardly turning it, Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477,
   Pontremoli's to −2.471, the coast's, with it, to −2.458, the Cisa's, with it but not the coast's,
-  to −2.329, and the three together to −2.326); `place.map-test.ts` (`pnpm test:map`) fits them
-  again over the listed tiles' nodes of the
+  to −2.329, and the three together to −2.326); `src/tools/__tests__/bake.map-test.ts`
+  (`pnpm test:map`) fits them again over the listed tiles' nodes of the
   heightmap joined from the tiles, the floor their 5th-percentile height, and `place.test.ts` checks
   that a notch holding 0 moves neither the floor nor the slope.
 - **Absolute or over the floor.** Temperature, precipitation, snow and the wind's growth with
@@ -1180,10 +1180,10 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   line), easing, the stopped clock's new day, wetting and drying, drizzle, the snow line and
   meltwater, snow lower on north faces and none on steep ones (which take the rain), the season's
   snow lasting within `SNOW_REACH` over the top, fog, the cloud bases, wind, the storm cell and
-  lightning, the readout, and the map's place; `underfoot.test.ts`: a wheel on a north face near
+  lightning, and the readout; `underfoot.test.ts`: a wheel on a north face near
   Monzone takes the snow it holds where level ground lies bare.
 - `mapfree.test.ts`: the modules the schema and the HUD import decode no map, and the place once
-  the map is decoded; `place.map-test.ts` (`pnpm test:map`): the place fitted again over every node
+  the map is decoded; `bake.map-test.ts` (`pnpm test:map`): the place fitted again over every node
   of the map's listed tiles; `place.test.ts`: the fit over the listed nodes alone, a notch holding 0
   moving neither the floor nor the slope.
 - `season-snow.map-test.ts` (`pnpm test:map`): a new game started in the snow season whitens Monte

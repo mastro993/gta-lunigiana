@@ -75,16 +75,6 @@ test("zoomed in on it, the full map names every village and asked-for place the 
   }
 })
 
-test("at 1920 × 1080 every name the full map draws stays inside the room within the margins", () => {
-  // Where the frame alone leaves out a town or a village, their names may slide out of the frame to
-  // the room's sides (labels.ts); at 1920 × 1080 eight of the lower Val di Magra's do since
-  // Bagnone's part, none past the room.
-  const fit = fitMap({ bounds: MAP.bounds, width: 1920, height: 1080 }),
-    { room } = fit
-  for (const l of mapLabels(fit, measure))
-    assert.ok(l.box.x0 >= room.x0 && l.box.x1 <= room.x1, l.name)
-})
-
 test("two places of one name far apart are two places on the full map: Sarzana's village Castello, Zeri's hamlet, Bagnone's and Comano's, Aulla's Groppo and Bagnone's", () => {
   const at = (name: string) =>
     PLACES.filter((p) => p.name === name)

@@ -208,7 +208,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   (a joint whose two profiles meet a step apart, a deck whose start stands off its approach): fix
   that for every joint alike, never by listing a new part's joint but a known limit (above).
 - Every road tunnel is drawn at its floor under the hill, and no road runs into a bank:
-  `src/render/__tests__/tunnels.map-test.ts` and its Cesena and L twins, and `tunnels-coast.map-test.ts` on the coast's nine tiles, check every road in a
+  `src/render/__tests__/tunnels.map-test.ts` and its Cesena and L twins check every road in a
   tunnel drawn at its floor along its whole line (every 0.5 m, 2 cm or less off it: a sharp bend's
   mitre tilted a covered alley of Fosdinovo's 10.3 cm off its floor between 2 m samples), its
   bore's dark walls under the hill along both its sides (none in a building passage), its mouths

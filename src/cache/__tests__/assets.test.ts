@@ -75,26 +75,21 @@ test("a hashed file of this deploy is fetched once, then answered from the cache
   assert.equal(fetched.length, 1)
 })
 
-test("a stored copy with the right digest is answered with status 200 and its file's own type", async () => {
-  const net = fake([MAP, STYLE])
-  await net.respond(net.request(MAP))
-  const hit = await net.respond(net.request(MAP))
-  assert.equal(hit!.status, 200)
-  assert.equal(hit!.headers.get("content-type"), "application/octet-stream")
-  assert.equal(await hit!.text(), bodyOf(MAP))
-  assert.equal(net.fetched.length, 1)
-})
-
 // The fourth verifier's cases: right bytes stored under a wrong type (a CDN's one bad answer) unstyled every visit, and a
 // stored 404 or 500 kept a tile from ever arriving.
 test("a stored copy's own type is never trusted: it is served with its file's type", async () => {
-  const { cached, types, fetched, request, respond } = fake([STYLE])
-  cached.set(url(STYLE), bodyOf(STYLE))
-  types.set(url(STYLE), "text/html")
-  const hit = await respond(request(STYLE))
-  assert.equal(hit!.headers.get("content-type"), "text/css")
-  assert.equal(await hit!.text(), bodyOf(STYLE))
-  assert.deepEqual(fetched, [])
+  for (const [file, type] of [
+    [STYLE, "text/css"],
+    [MAP, "application/octet-stream"],
+  ] as const) {
+    const { cached, types, fetched, request, respond } = fake([file])
+    cached.set(url(file), bodyOf(file))
+    types.set(url(file), "text/html")
+    const hit = await respond(request(file))
+    assert.equal(hit!.headers.get("content-type"), type, file)
+    assert.equal(await hit!.text(), bodyOf(file))
+    assert.deepEqual(fetched, [])
+  }
 })
 
 test("a stored copy with the right bytes but another status is evicted and answered, and replaced, from the network", async () => {
