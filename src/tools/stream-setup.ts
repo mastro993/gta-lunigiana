@@ -139,24 +139,39 @@ const BUILD = "src/tools/build-map.ts"
 
 /**
  * The maps of `root`'s `pnpm maps`, as [directory, file]: one for each run of `node … BUILD` in its
- * script, by its `--region`; none without the script. Throws on a script that runs no BUILD, whose
- * maps this cannot tell.
+ * script, by its `--region`; none without the script. A run whose region this checkout's region
+ * list lacks (the worktree's may be newer) goes in `unknown`, as its arguments. Throws on a script
+ * that runs no BUILD, whose maps this cannot tell.
  */
-const builtByMaps = (root: string): Array<readonly [string, string]> => {
+const builtByMaps = (
+  root: string,
+): {
+  readonly maps: ReadonlyArray<readonly [string, string]>
+  readonly unknown: ReadonlyArray<string>
+} => {
   const { scripts } = v.parse(
     PackageSchema,
     JSON.parse(readFileSync(join(root, "package.json"), "utf8")),
   )
-  if (scripts?.maps === undefined) return []
+  if (scripts?.maps === undefined) return { maps: [], unknown: [] }
   const runs = scripts.maps
     .split("&&")
     .map((run) => run.trim().split(/\s+/))
     .filter((words) => words.includes(BUILD))
   if (runs.length === 0)
     throw new Error(`pnpm maps in ${root} runs no ${BUILD}, so the maps it builds are unknown`)
-  return runs
-    .map((words) => regionFromArgs(words.slice(words.indexOf(BUILD) + 1)))
-    .map((region) => [mapDir(region), region.file] as const)
+  const maps: Array<readonly [string, string]> = [],
+    unknown: Array<string> = []
+  for (const words of runs) {
+    const args = words.slice(words.indexOf(BUILD) + 1)
+    try {
+      const region = regionFromArgs(args)
+      maps.push([mapDir(region), region.file])
+    } catch {
+      unknown.push(args.join(" "))
+    }
+  }
+  return { maps, unknown }
 }
 
 /** The maps checkout `from` has built, as [directory, file]. */
@@ -185,20 +200,23 @@ export const copyMaps = (
     if (!known.has(key)) known.set(key, staleness(stamp, to, head))
     return known.get(key)
   }
+  const { maps, unknown } = builtByMaps(to)
   const names = new Map(
-    [...builtByMaps(to), ...(from === undefined ? [] : held(from))].map((map) => [
-      map.join("/"),
-      map,
-    ]),
+    [...maps, ...(from === undefined ? [] : held(from))].map((map) => [map.join("/"), map]),
   )
-  return [...names.values()]
-    .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
-    .map(([dir, file]) => {
-      const line = dirty
-        ? "rebuild needed: the worktree's map inputs differ from its HEAD's, so its map is left as it is"
-        : copyMap(sources, to, dir, file, stale)
-      return `${dir}/${file}: ${line}`
-    })
+  return [
+    ...[...names.values()]
+      .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
+      .map(([dir, file]) => {
+        const line = dirty
+          ? "rebuild needed: the worktree's map inputs differ from its HEAD's, so its map is left as it is"
+          : copyMap(sources, to, dir, file, stale)
+        return `${dir}/${file}: ${line}`
+      }),
+    ...unknown.map(
+      (run) => `${run}: rebuild needed: this checkout's stream-setup does not know that region`,
+    ),
+  ]
 }
 
 /** Every other worktree of the repository `to` belongs to, its main checkout included, as `git worktree list` gives them. */
