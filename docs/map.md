@@ -6425,6 +6425,17 @@ run.
   within their grade; before, the ramp ran at the square's level, 0.24 m over the street. Cesena has
   no class-grade check. A garage's aisles tagged as a tunnel, or a bore fitted sample by sample as
   the paths' are (`ramps`), would let the ramp descend inside its bore.
+- **Via Gioco di Sopra at Gragnola runs through a garage.** OSM maps the road as a 52 m tunnel
+  (261445424, `layer` −1) under Via Nuova and the railway, its west end 4.5 m north of the road,
+  through the garage beside it (2019 CTR −284056253205744, which stands where the 2010 and 2024
+  orthophotos show it), so the build opens that mouth as a covered way under a house. The line
+  also gives the road its 10.4 m: of its 9 width stations, 7 cross Via Gioco di Sopra's own surface
+  at grade on a slant and 2 stand on Via Nuova's. The 2019 CTR and LiDAR show two bridges, not a
+  tunnel: Via Nuova's deck (`AVI` `Livello` 102, `Sede` 063, about 10 m) and the railway's (about
+  9 m, which the build already makes a bridge), with about 20 m open between them at the road's
+  level, and OSM's east end lies about 12 m past the rail bridge. Fixing it is an OSM edit (issue
+  #128): Via Nuova and the railway tagged bridges over the road, the road no tunnel, its west node
+  moved onto the road.
 - **Sarzana's part keeps the failures three rounds of fixes left, listed** (issue #20). After three
   rounds of general fixes, the user chose to list what no rule of the build clears on Sarzana's
   part, and one knot by Aulla the same round left, as known limits: each check names them by OSM
