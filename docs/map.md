@@ -902,9 +902,9 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   waves, tens of metres across a big hole. What the lattice leaves at the cells beside the fill (the
   better source's relief finer than 50 m, which a 10 m DTM lacks) is carried 50 m in by a membrane
   on the 1 m cells (over-relaxed sweeps, held at that leftover beside the rim and at 0 past 50 m).
-  Both cost a bounded amount per cell, so a hole fills in time linear in its cells, and a 5 km hole
-  leaves no step over 0.1 m at its rim (`fill-chain.long-test.ts`); the inverse-squared-distance
-  spread before cost the cells times the rim. Within 2 m, not only beside
+  Both cost a bounded amount per cell, so a hole fills in time linear in its cells, where the
+  inverse-squared-distance spread before cost the cells times the rim; a 5 km hole leaves no step
+  over 0.1 m at its rim (`fill-chain.long-test.ts`). Within 2 m, not only beside
   it: a pocket of surface model a cell or two off the LiDAR is bent onto it too, so the 10 m DTM
   between them finds them agreeing. Wider, the fit reads relief the hole does not share, and moves
   the fill metres off.

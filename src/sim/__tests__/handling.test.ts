@@ -60,15 +60,15 @@ const stopping = (
   return stopped ?? Infinity
 }
 
-test("knobs: each has a group, a name, a range holding its real value, and a step", () => {
+test("knobs: each has a group, a name, a description, a range holding its real value, and a step", () => {
   assert.deepEqual(
     [...HANDLING_KEYS].sort(),
     Object.keys(REAL_HANDLING).sort(),
     "a real value for every knob",
   )
   for (const key of HANDLING_KEYS) {
-    const { group, label, kind, min, max, step } = HANDLING[key]
-    assert.ok(group.length > 0 && label.length > 0, key)
+    const { group, label, description, kind, min, max, step } = HANDLING[key]
+    assert.ok(group.length > 0 && label.length > 0 && description.length > 0, key)
     assert.ok(
       min <= REAL_HANDLING[key] && REAL_HANDLING[key] <= max && step > 0,
       `${key}: the real value inside its range`,
@@ -87,8 +87,8 @@ test("presets: simulation is the real data, a new game starts on balanced, and e
   assert.deepEqual(start().world().handling, HANDLING_PRESETS.balanced.values)
   assert.equal(DEFAULT_HANDLING.looseGround, 0.5)
   for (const id of PRESET_IDS) {
-    const { label, values } = HANDLING_PRESETS[id]
-    assert.ok(label.length > 0, id)
+    const { label, description, values } = HANDLING_PRESETS[id]
+    assert.ok(label.length > 0 && description.length > 0, id)
     for (const key of HANDLING_KEYS)
       assert.equal(clampKnob(key, values[key]), values[key], `${id}: ${key} in range`)
     assert.equal(presetOf(values), id)

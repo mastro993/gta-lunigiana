@@ -80,9 +80,11 @@ export const CASES = {
   // A house wall at the speeds of the car–car and the road cases below.
   masonry10: { speed: 10 },
   masonry6: { speed: 6 },
-  // Bottoming out on the road after a jump, rolling onto it, a side into a house wall as hard.
+  // Bottoming out on the road after a jump, rolling onto it, a side into a house wall as hard; the laden truck: a nudge and a hard hit.
   landing: { speed: 6, zone: "under", against: "road" },
   roll: { speed: 8, zone: "side", against: "road" },
   side8: { speed: 8, zone: "side" },
+  truckNudge: { speed: 2, model: "truck" },
+  truck12: { speed: 12, model: "truck" },
 } as const satisfies Record<string, Spec>
 export type Case = keyof typeof CASES
