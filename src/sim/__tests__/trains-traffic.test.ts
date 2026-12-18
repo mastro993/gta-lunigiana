@@ -8,7 +8,7 @@ import { graph } from "../map/index.ts"
 import { OPEN } from "../rail/barriers.ts"
 import { APPROACHES, CROSSINGS } from "../rail/crossings.ts"
 import { linesNear } from "../rail/lines.ts"
-import { PATIENT_FOR } from "../rail/roads.ts"
+import { PATIENT_FOR, STOP_DECEL } from "../rail/roads.ts"
 import { trainDraft } from "../rail/service.ts"
 import { RIOLO, setCrossing, wayInto } from "../rail/testing.ts"
 import {
@@ -25,6 +25,7 @@ import {
 import { parkedCar, pedestrian } from "../spawning.ts"
 import { HONK_STEPS } from "../systems/traffic.ts"
 import { LOOK, start } from "../testing.ts"
+import { VEHICLE_TRAVEL_SCALE, vehicleWorldSpeed } from "../tuning.ts"
 import { AWAY, ENVELOPE, offTrack, panda, pastEntry, SIDE, way } from "./crossing-traffic.ts"
 import { box, LENGTH, line, riolo, S } from "./railway.ts"
 
@@ -176,13 +177,19 @@ test("trains: an open crossing is kept clear of a car standing in the middle of 
 })
 
 test("trains: a car that cannot stop gently when the bell starts clears the box, and one that can stops at the line", () => {
-  // Rolling at 7 m/s, 5 m and 12 m short of the stop line (4.3 and 2.1 m/s² to stop), the bell ringing from the first step.
+  // At road cruise: 5 m short cannot stop, one a gentle-stop distance plus margin can.
   const lane = laneOf(way.before.edge, way.before.forward)
-  const toLine = lane.length + way.stop - 1.85
+  const toLine = lane.length + way.stop - 1.85,
+    cruise = cruiseSpeed(roadOf(way.before.edge)),
+    worldSpeed = vehicleWorldSpeed(cruise),
+    gentleStop = worldSpeed ** 2 / (2 * STOP_DECEL * VEHICLE_TRAVEL_SCALE),
+    farEnough = gentleStop + 10
   const scene = (short: number) => {
-    const game = start([], [AWAY, { traffic: [panda(way.before, toLine - short, way.step, 7)] }], {
-      alone: true,
-    })
+    const game = start(
+      [],
+      [AWAY, { traffic: [panda(way.before, toLine - short, way.step, cruise)] }],
+      { alone: true },
+    )
     assert.ok(game.runtime.tick(setCrossing(RIOLO, { ...OPEN, phase: "warning" })).ok)
     let past = -Number.MAX_VALUE
     game.run(5 * S, () => {
@@ -191,9 +198,12 @@ test("trains: a car that cannot stop gently when the bell starts clears the box,
     return { past, world: game.world() }
   }
   const close = scene(5),
-    far = scene(12)
+    far = scene(farEnough)
   assert.ok(close.past > 5, `5 m short it went over (${close.past.toFixed(1)} m past)`)
-  assert.ok(far.past < -0.5, `12 m short it stopped short of the box (${far.past.toFixed(2)} m)`)
+  assert.ok(
+    far.past < -0.5,
+    `${farEnough.toFixed(2)} m short it stopped short of the box (${far.past.toFixed(2)} m)`,
+  )
   assert.ok(Ops.hypot(far.world.vehicles[0]!.vx, far.world.vehicles[0]!.vy) < 0.1, "and stands")
 })
 

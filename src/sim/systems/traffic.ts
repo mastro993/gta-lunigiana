@@ -60,7 +60,12 @@ import {
 } from "../schema.ts"
 import { airAt } from "../sky/climate.ts"
 import { underfoot } from "../sky/underfoot.ts"
-import { PERSON_RADIUS } from "../tuning.ts"
+import {
+  PERSON_RADIUS,
+  VEHICLE_TRAVEL_SCALE,
+  vehicleNominalSpeed,
+  vehicleWorldSpeed,
+} from "../tuning.ts"
 import { weatherFactor } from "../tyres.ts"
 import { LANE_CLASS_SPECS, perLaneClass, VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { steerLimit } from "./physics.ts"
@@ -416,7 +421,7 @@ export const TrafficAI = Game.System(
           ...pose,
           long: length / 2,
           wide: width / 2,
-          speed: Math.sqrt(vx * vx + vy * vy),
+          speed: vehicleWorldSpeed(Math.sqrt(vx * vx + vy * vy)),
           level: pitched(model, pose, data.chassis.get()),
         }
       })
@@ -526,7 +531,8 @@ export const TrafficAI = Game.System(
         along = alongLane(lane, pose.x, pose.y)
       }
       const next = laneOf(pilot.next, pilot.nextForward)
-      const ahead = Math.max(0, along) + LOOK_BASE + Math.max(0, speed) * LOOK_TIME
+      const ahead =
+        Math.max(0, along) + LOOK_BASE + Math.max(0, vehicleWorldSpeed(speed)) * LOOK_TIME
       const target =
         ahead <= lane.length
           ? lanePoint(lane, ahead, route.side)
@@ -611,13 +617,17 @@ export const TrafficAI = Game.System(
       let want = Math.min(
         cruise,
         Math.max(CORNER_MIN, cruise * (1 - 1.2 * sharp)) +
-          CORNER_RAMP * Math.max(0, lane.length - along),
+          (CORNER_RAMP / VEHICLE_TRAVEL_SCALE) * Math.max(0, lane.length - along),
       )
       // Pointing away from the target (turning round, a corner gone wide): corner speed, for the tightest circle.
       want = Math.min(want, CORNER_MIN + (cruise - CORNER_MIN) * Math.max(0, Ops.cos(error)))
       // Wet or snowy road: slower by the square root of the grip left, as the speed a curve allows goes.
       want = Math.min(want * Math.sqrt(grip), comfortSpeed(model, steer, speed, handling, grip))
-      const range = coneRange(speed, grip, spec.brakes.decel)
+      const range = coneRange(
+        vehicleWorldSpeed(speed),
+        grip,
+        spec.brakes.decel * VEHICLE_TRAVEL_SCALE,
+      )
       // The path the front wheels steer: a circle of radius `radius` m, its centre to the left (+) or right; nearly straight, a line (0).
       const bend = Ops.tan(chassis.steer) / RIGS[model].wheelbase,
         radius = Math.abs(bend) < 1e-3 ? 0 : 1 / bend
@@ -651,10 +661,12 @@ export const TrafficAI = Game.System(
             range + extent.along
         )
           continue
-        const limit = followSpeed(
-          front - spec.length / 2 - extent.along - GAP,
-          grip,
-          spec.brakes.decel,
+        const limit = vehicleNominalSpeed(
+          followSpeed(
+            front - spec.length / 2 - extent.along - GAP,
+            grip,
+            spec.brakes.decel * VEHICLE_TRAVEL_SCALE,
+          ),
         )
         if (limit < want && onPath(other.level, front, across, off, extent.across, radius))
           [want, forPerson] = [
@@ -670,7 +682,7 @@ export const TrafficAI = Game.System(
           x: pose.x,
           y: pose.y,
           angle: pose.angle,
-          speed,
+          speed: vehicleWorldSpeed(speed),
           length: spec.length,
           width: spec.width,
           side: route.side,
@@ -685,8 +697,9 @@ export const TrafficAI = Game.System(
         states,
         busy,
         step,
+        VEHICLE_TRAVEL_SCALE,
       )
-      want = Math.min(want, crossing.limit)
+      want = Math.min(want, vehicleNominalSpeed(crossing.limit))
       let dwells = step < pilot.leaves
       const { stop, served } =
         spec.kind !== "bus" || dwells
@@ -702,7 +715,12 @@ export const TrafficAI = Game.System(
         events.airBrake.emit({ car: entity.id, x: pose.x, y: pose.y })
         dwells = true
       } else if (stop !== undefined)
-        want = Math.min(want, followSpeed(stop.gap, grip, spec.brakes.decel))
+        want = Math.min(
+          want,
+          vehicleNominalSpeed(
+            followSpeed(stop.gap, grip, spec.brakes.decel * VEHICLE_TRAVEL_SCALE),
+          ),
+        )
       if (dwells) want = 0
       const queued = busesAtStops.some(
         (bus) => bus.id !== entity.id && queuedBehind(bus.pose, pose),
