@@ -3,6 +3,7 @@
 import assert from "node:assert/strict"
 
 import { pointInRing } from "../../../sim/collide.ts"
+import { boxOf } from "../../../sim/map/__tests__/overpass-checks.ts"
 import { type Building, buildingStyleOf, type Road, roadClassOf } from "../../../sim/map/index.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { eaveOf, windowCount } from "../../buildings.ts"
@@ -72,29 +73,19 @@ export const assertOnWalls = (walls: ReadonlyArray<Lamp>): void => {
 export const litOf = (roads: ReadonlyArray<Road>): Array<Road> =>
   roads.filter((r) => r.tunnel !== true && LIT[roadClassOf(r)] !== undefined)
 
+/** The farthest a wall lantern hangs from the edge of its lit carriageway, m. */
+const OFF_STREET = 6.6
+
 /** Asserts that each of the wall lanterns `walls` stands by a lit carriageway of `lit` in a village, and no two of them within 18 m. */
 export const assertOnLitStreets = (walls: ReadonlyArray<Lamp>, lit: ReadonlyArray<Road>): void => {
-  // Each road's box, grown by half its width and the 6.6 m a lamp may stand off: a road whose box
-  // a lamp is outside is too far to be its street, so only the others' segments are measured.
-  const boxes = lit.map((r) => {
-    const reach = r.w / 2 + 6.6
-    let x0 = Infinity,
-      y0 = Infinity,
-      x1 = -Infinity,
-      y1 = -Infinity
-    for (let k = 0; k + 1 < r.pts.length; k += 2) {
-      x0 = Math.min(x0, r.pts[k]!)
-      y0 = Math.min(y0, r.pts[k + 1]!)
-      x1 = Math.max(x1, r.pts[k]!)
-      y1 = Math.max(y1, r.pts[k + 1]!)
-    }
-    return [x0 - reach, y0 - reach, x1 + reach, y1 + reach] as const
-  })
+  const boxes = lit.map((r) => boxOf(r.pts))
   for (const lamp of walls) {
     let road = Number.MAX_VALUE
     for (const [i, r] of lit.entries()) {
-      const [x0, y0, x1, y1] = boxes[i]!
-      if (lamp.x < x0 || lamp.y < y0 || lamp.x > x1 || lamp.y > y1) continue
+      const [x0, y0, x1, y1] = boxes[i]!,
+        reach = r.w / 2 + OFF_STREET
+      if (lamp.x < x0 - reach || lamp.y < y0 - reach || lamp.x > x1 + reach || lamp.y > y1 + reach)
+        continue
       for (let k = 0; k + 3 < r.pts.length; k += 2) {
         const ax = r.pts[k]!,
           ay = r.pts[k + 1]!,
@@ -106,8 +97,8 @@ export const assertOnLitStreets = (walls: ReadonlyArray<Lamp>, lit: ReadonlyArra
       }
     }
     assert.ok(
-      road < 6.6,
-      `lamp at (${lamp.x}, ${lamp.y}) ${road === Number.MAX_VALUE ? "over 6.6" : road.toFixed(1)} m from the nearest lit carriageway`,
+      road < OFF_STREET,
+      `lamp at (${lamp.x}, ${lamp.y}) ${road === Number.MAX_VALUE ? `over ${OFF_STREET}` : road.toFixed(1)} m from the nearest lit carriageway`,
     )
     let near = 0
     buildingsIn(lamp.x - 40, lamp.y - 40, lamp.x + 40, lamp.y + 40, () => near++)
