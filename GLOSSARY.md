@@ -625,3 +625,11 @@ _Avoid_: sunset grade, colour grading in general; golden hour for the low sun's 
 **Bloom**:
 The graphics switch's spill of light round the texels past full brightness (lamps, lit windows, headlights, signal lamps, fire, blasts and bolts): their light past full brightness, gathered on a grid of 2 × 2 texels, blurred on one of 4 × 4, both keyed to the world's texels, and added to the texels round them before the limit (`src/render/bloom.ts`).
 _Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
+
+**Sun shafts**:
+The graphics switch's shadowed beams in the valley fog and the hill cloud: the post pass marches each fogged texel's view ray through the key light's shadow map, and fog the key light cannot reach darkens, so trunks, houses and ridges leave dark streaks in it (`src/render/sky/post.ts`). It needs Shadows on, and the march runs only while the sky host draws the shadow pass.
+_Avoid_: god rays, light shafts, volumetric light, crepuscular rays
+
+**Lamp beams**:
+The graphics switch's cones of light in the air at night in rain, snow or fog: one cone ahead of each of the night-light pool's headlights and one under each of its street lamps, drawn additively (`src/render/sky/beams.ts`).
+_Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`s, which light the ground)

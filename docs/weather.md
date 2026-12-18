@@ -913,6 +913,9 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   road stay readable) up to 0.92 for ground 400 m deeper, and thinner around the player. From a
   slope the low ground's fog reads as a white sea; it is lit mostly by the sky, so it turns warm
   only with the sun low (blue/red 0.70 with the sun 6° up, 0.92 at 10.7°). Rain and snow add a haze.
+  At High and Ultra (the Sun shafts switch, with Shadows on) the fog that trunks, houses and ridges
+  shade from the sun darkens, so they leave dark streaks in it along the sun's direction: up to
+  17/255 in the woods by Aulla on a fog morning at 09:30. Fog the sun reaches keeps its colour.
 - **The ground.** Snow lies above the sim's ragged edge, lower on the terrain's north faces, on
   faces flatter than the bare-rock cliffs, in a clumpy, world-locked stipple, with roads keeping 0.6
   of it and crowns flecked on their sides. Wet ground darkens (up to 0.4 of
@@ -936,7 +939,10 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   over the platform. Traffic and the player's car light their lamps, parked cars stay dark; 4
   headlight beams (the player's car or train and the 3 nearest lit traffic cars or AI trains) and 8
   lamp pools (the nearest street lamps) light the ground, fading over 0.35 s as they move between
-  cars, trains and lamps.
+  cars, trains and lamps. At High and Ultra (the Lamp beams switch) the air shows their light in
+  rain, snow or fog: a cone 16 m long ahead of each of those headlights and one from each of those
+  street lamps' lanterns down to the ground, brighter as the fog thickens to 0.6 at the focus or
+  the rain and snow reach 4 mm/h of water (snow counted three times).
 - **Lightning.** A bolt is a jagged, seeded channel with branches that flickers in 2–4 strokes
   30–120 ms apart. The scene flashes once per flash, a smooth pulse (a 50 ms rise, then a 0.25 s
   decay), fainter with distance and at 0.6 for a flash in the cloud; the strokes move it by ±5 % at
