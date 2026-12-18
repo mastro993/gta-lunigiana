@@ -21,6 +21,7 @@ import {
   carveAreas,
   floorBeaches,
   holdsCell,
+  lakeEdges,
   raiseAreas,
   seaNodes,
   waterAreas,
@@ -283,6 +284,21 @@ test("water areas: a lake is carved to its level less 0.1 m a metre from its sho
   // The pool no river reaches is carved as a lake.
   const pool = checkStill(raised, POOL, 104)
   assert.ok(pool.shelf > 10 && pool.bank === 0, JSON.stringify(pool))
+})
+
+test("water areas: a lake's edge (lakeEdges) is the nodes of its cells a dry cell touches, at its level, which the carve raises to it; no river polygon's", () => {
+  const edges = new Map(lakeEdges(dem.grid(WHOLE), carved))
+  for (const [x, y] of NODES) {
+    const level = onEdge(x, y)
+      ? touches(LAKE, x, y)
+        ? 94
+        : touches(POOL, x, y)
+          ? 104
+          : undefined
+      : undefined
+    assert.equal(edges.get((y / 4) * COLS + x / 4), level, `(${x}, ${y})`)
+  }
+  assert.ok(edges.size > 40, `${edges.size} edge nodes`)
 })
 
 test("water areas: a river polygon is carved to its waterways' floor at the nearest point, a bank over the river and its outer edge left, the ground outside untouched", () => {

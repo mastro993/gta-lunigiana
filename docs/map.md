@@ -241,7 +241,11 @@ long side is 4096 px whatever the map's size, so it costs nothing a tile.
   same car on seeds 1–6.
 - **What else moves**: in lucido's rectangle the 3x's terrain, its land cover more than 50 m in from
   the edge and the lamps, water beds and parked spots' levels it bakes are those of lucido alone
-  (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`); the place, the catchments, what
+  (`lunigiana-lucido`) to the bit (`x3-region.map-test.ts`), but a node on lucido's edge, which may
+  stand lower on the 3x: a carriageway's piece past the edge lies on the 3x's ground, which
+  lucido's grid does not reach, and the carriageways' pass ([section
+  7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
+  issue #211) lowers the node for it (4 nodes of the west edge, 0.1–0.3 m); the place, the catchments, what
   lucido's edge cuts and the walkers' residents near it differ ([Adding a
   part](map-parts.md#adding-a-part)).
 - **Lookups round the earlier parts** (`src/tools/__tests__/far-part.long-test.ts`, `pnpm
@@ -403,10 +407,12 @@ sampled before the pass into a file, which the pass reads a window at a time, ra
 from the LiDAR during it, and the catchments then take the grid whole and run on it, accumulating
 their areas in its buffer; the passes over the windows reuse one buffer for each (`windowBuffer`).
 Once
-every tile is written, the ground under the decks is lowered on the whole grid (`deck-ground.ts`,
-[section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)):
-where a deck stands clear of the ground is read along it, across the tiles' seams, so it is no
-window's work.
+every tile is written, the terrain is brought under the at-grade roads' carriageways
+(`carriageway-lid.ts`) and the ground under the decks is lowered (`deck-ground.ts`), on the whole
+grid ([section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)):
+a carriageway's triangle reads the nodes round it and where a deck stands clear of the ground is
+read along it, both across the tiles' seams, so neither is a window's work. A water sample over a
+cell the carriageways lowered reads its ground again after them, for the perched check.
 
 A tile of the box the region's parts leave out (an L's notch, [Map files](#map-files)) is never
 worked, so the build reads no terrain there and needs none there ([section
@@ -3158,11 +3164,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   bank above it at (52, −292) far under the LiDAR, under five houses. Where every piece of a chain
   has one width, its claim's box and writes are as before. A core that stopped at w/2 + 0.5 left
   the outer node of most cells the carriageway's edge crossed on the hillside, so the drawn road
-  leaned across with it, enough to roll an Ape over; the wider core leaves that mostly at junctions
-  and road ends. A core a whole cell wider would cut road banks steep enough to paint as rock more
-  often, and a bank steeper than bare rock (50°) echoes. It would also bury more of the narrow
-  streams (under 4 m wide, which roads may write over), and houses on a bank above a road would
-  lose base. At junctions the lower rank keeps the cell, so the main roads (motorway to
+  leaned across with it, enough to roll an Ape over. The wider core still leaves it wherever the
+  edge crosses a cell past the core, at junctions, bends and road ends as on banks, so once the grid
+  is built the terrain is brought under the carriageways (**Terrain under the carriageways**, below,
+  issue #211). At junctions the lower rank keeps the cell, so the main roads (motorway to
   tertiary) beat the rail and the rail beats the rest. But an approach's core past its deck's end,
   in its own chain or where a deck of another chain ends, yields to any other core whatever the
   ranks; behind the end the approach keeps its core (issue #19): the A15's approaches, rank 0,
@@ -3580,6 +3585,64 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   9) gets the same caps and floors beyond the play area alone (`BedLine.writes`), so no node in
   play moves for it. Where the bed lowers a corner under a carriageway, the road's ribbon stands
   over lower terrain at its edge.
+- **Terrain under the carriageways** (`carriageway-lid.ts`, issue #211): an at-grade road never
+  dips under the terrain (`roadZ` in `ground-model.ts`), and the mesh spans each 4 m cell from its
+  four nodes (`terrainZ`), so one corner standing over the road lifts the road's edge with it. The
+  claims' cores (above) left the corner of a cell the carriageway's edge crossed out in the blend
+  wherever the road cut across a slope, and at junctions, bends and road ends: three in four of
+  Lunigiana's at-grade roads had terrain more than 0.1 m over their carriageway, Via
+  Canossa 1.07 m at (−15615, 14412) and the SR445's bend 1.86 m at (−414, 3862), and a tractor with
+  its outer wheels there overturned at 4 m/s as at 8. Once every tile is written, before the decks'
+  pass, each at-grade road but the paths and steps is laid on the mesh as it ships (its line and
+  levels, `lineOut`) and as the game reads a road (`groundZ`): w/2 either side of each segment at
+  the segment's level, and a disc w/2 round each vertex at the vertex's level, its outer wedge at a
+  bend and its half past an end (a polygon round the arc; `carriagewayPieces`). The game's road
+  surface reaches a pad 0.3 m past w/2 (`ROAD_PAD`), which the pass leaves to the terrain as it
+  leaves the shoulder past it. Each is clipped against each triangle of the
+  mesh, and the mesh and the road's level are both linear over a piece, so its corners bound it: the
+  triangle's corners that stand over the road come down by the least common share of their excess
+  that brings the whole piece under it, rounded to the decimetre the nodes ship in. So the terrain
+  stands at most 0.05 m over any carriageway but where the ground is held (below), and
+  only the corners the mesh needs move, only down
+  and no further than it needs: beside a steep road a corner comes down to the road's level beside
+  it, never to the level a cell further down. A node of the rail bed's track cells stays at its
+  floor (`bedLimits`, a run-out's beyond the play area too), the triangle's other corners coming
+  down further; a lake's edge stays at the lake's level, so the shore still holds the water drawn
+  over its cells (`lakeEdges`); the nodes within 6 m of a level crossing stay as the crossing's
+  road leaves them (`BED_CLEAR`), where a road beside it on a lower level would have brought them
+  under the panel; the nodes within 12 m of a joint, where an at-grade road goes on as a bridge or
+  a tunnel (`JOINT_REACH`), stay as the deck's end run, the cells held behind a mouth and the
+  approaches' claims shape them, which a walker's way onto a deck, a truck's lane past a deck's end
+  walls and the roads laid round a mouth read; and the notch's nodes stay. The
+  roads are taken one after another on the grid as lowered, so where carriageways overlap (a
+  hairpin's arms, a junction, a road passing under a bridge's end) the lowest wins: the terrain
+  comes down to the lower road, by up to some 14 m where it stood over it as a spike. The game
+  blends overlapping at-grade surfaces by how deep inside each a point is (`groundZ`), and the
+  terrain held the lower one up to the upper one's level there before, so the upper road's edge now
+  dips toward the lower one: about twice as many points on such edges stand more than 1 m under
+  their road, and about a third fewer on the lower roads stand more than 1 m over theirs (a known
+  limit, until two at-grade roads' profiles agree where their carriageways overlap). The pass
+  lowers whatever stands there, a narrow stream's rock or a river's gravel bar, and what stands on
+  the ground follows it: a building's floor (capped at a node the paths' approaches moved,
+  `floors`), the walls' slopes, the lanes and the water samples (the perched check,
+  [section 8](#8-water-under-decks-waterts)). The decks' pass then reads where a deck stands clear
+  of the ground as lowered, so beside a few decks it lowers the ground less than before, by up to
+  some 0.3 m. Its costs on Lunigiana, against
+  the cores alone: three and a half times as many nodes within 1.5 m past a carriageway's edge stand
+  more than 0.25 m under the road beside them (one in 28 of them), where a wheel off the edge drops;
+  the rock triangles within 16 m of a road grow by a twentieth; a little less of the narrow streams
+  lies buried, the pass clearing more of them than it buries; one building floor in 18 comes down,
+  one in some 2000 by more than 1 m (at most some 5 m, a tall block in a town), and none goes up. A
+  core a whole cell wider still left most roads of the L test region over 0.1 m at their junctions
+  and bends, and cut banks on both sides of every road steep enough to paint as rock, and a bank
+  steeper than bare rock (50°) echoes; it buried more of the narrow streams (under 4 m wide, which
+  roads may write over), and houses on a bank above a road lost base. A lid in the claims
+  themselves, each node of a cell the carriageway runs in held under the segment's level carried
+  along its line, lowered every such node whole where one triangle needed only part of it: it sank
+  nearly twice as many nodes past the edge under the road as this pass, and the tractor overturned
+  more often ([ADR 0012](adr/0012-terrain-under-the-carriageways.md)).
+  `carriageway-terrain.map-test.ts` checks every
+  at-grade road of every region ([Checks and tools](#checks-and-tools)).
 - **Ground under the decks** (`deck-ground.ts`, issue #92): the bare-earth model has no decks, and
   nothing else writes the ground under one, so it reached into most of them more than 4 m from an
   end. On the SP59's bridge by Vinca (310573976, at (1003, −1884))
@@ -5454,6 +5517,20 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   deck and of the pieces joined to it is a corner of the triangle drawn there (its abutment) the
   approach's ground decides (section 7). Built without the pass, or with the pass's first end runs,
   it fails on most decks of every region.
+- `src/sim/map/__tests__/carriageway-terrain.map-test.ts`: on every region, no at-grade road's
+  carriageway (the pieces the pass lids, `carriagewayPieces`: w/2 either side of each segment, an
+  end's half disc and a bend's outer wedge) has the drawn mesh more than 0.051 m over the road's
+  level (the decimetre rounding of a lowered node and a millimetre), each piece of it in each mesh
+  triangle judged at its corners, where a linear mesh over a linear level is worst
+  (`terrainOverCarriageways` in `carriageway-terrain.ts`); a corner may stand where the pass holds
+  it: at an at-grade rail's level (a run-out's too) where its line runs in one of the node's cells,
+  the rail bed's track cells, at a lake's level on its edge, and at any level within 6 m of a level
+  crossing or 12 m of a joint. It
+  judges only the points on the grid, where the mesh is drawn: a road may run on a metre or two
+  past the map's bounds, beyond the play area, where it reads the edge's nodes. On Lunigiana it
+  checks that an at-grade road of its class still holds each of the issue's places: Via Canossa
+  (−15615, 14412) and the SR445 at (−311, 3772) and on its bend at (−414, 3862). Built without the
+  pass, it names nine in ten of Lunigiana's at-grade roads.
 - `src/tools/__tests__/parapets.map-test.ts`: on Lunigiana, Cesena and the L, every
   drivable bridge's parapets read every 0.25 m along both sides of each deck segment
   (`parapetFaults` in `parapets.ts` beside it): a car on the deck meets a wall wherever no road on
@@ -6018,6 +6095,11 @@ slab past `END_RUN` (4 m) though it first stands clear 19 m in, lowers the groun
 on it all along past its end runs, keeps a rail deck's ground off its ballast, lowers the ground at
 a joint between two pieces of a deck as under the deck whole (a deck 0.5 m off the joint's level is
 no piece of it), and flags the nodes round a slab abeam of its deck or behind its ends;
+`carriageway-lid.test.ts` brings a bank's triangles under a road off the grid's lines and leaves
+the bank past them and the downhill side, lowers a lump beside a steep road to the road's level
+beside it and nothing else, clears a hairpin's lower arm of the slope its upper arm climbs, keeps a
+node at its floor (the rail bed's) and brings the triangle's other corners down instead, and lowers
+nothing where the terrain stands under every road;
 `grid-tiles.test.ts` checks that the tiles' windows cover the grid, neighbours sharing their border
 nodes, and that the tile `cellTile` names for a point (on and off the seams and the grid's edge)
 holds the four nodes of the cell read there, a point at a corner of Lunigiana's box in a notch
@@ -6115,9 +6197,11 @@ the footbridge 93746169 −0.23 m over the path 1423036800 inside Via Aurelia's 
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano Ligure's
 subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The bus's reach (issue #174)
-adds two, each still over the 2 m rule but within the 0.5 m margin where the bus's end reaches:
-the SS63's bridge 48966619 2.26 m over the SP25dir (883152665) and the track bridge 99473194 2.45 m
-over the A12's carriageway 311538487 ([Known data limitations](#known-data-limitations)). The A12's foot and cycle bridge
+adds one, still over the 2 m rule but within the 0.5 m margin where the bus's end reaches: the
+SS63's bridge 48966619 2.26 m over the SP25dir (883152665); the track bridge 99473194, 2.45 m over
+the A12's carriageway 311538487 where the terrain stood over it, clears it since the terrain was
+brought under the carriageways (issue #211), which leaves one more inside the margin, the track 140773011 at grade 2.35 m over the railway's shallow bore 140772193 at
+(−11811, 5263) ([Known data limitations](#known-data-limitations)). The A12's foot and cycle bridge
 at Luni (ways 522153379, 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro
 Togliatti (381510717), straight between their ends at the terrain's level until the path pass fitted
 them, now clear what they cross. A part's crossings are listed only where the user chooses it once
@@ -6430,7 +6514,8 @@ run.
   id, each of which must still fail, so a fix drops it, while any other failure still fails the
   check ([Checks and tools](#checks-and-tools)).
   - Ten crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), eight
-    where the level rule takes the two ways for one level and two the bus's reach alone finds: the track bridge 99473194 1.94 m over the A12
+    where the level rule takes the two ways for one level, one the bus's reach alone finds and
+    one the terrain brought under the carriageways (issue #211) left inside its margin: the track bridge 99473194 1.94 m over the A12
     (300940651) and the A12 (311538487) 2.14 m over the track 99473496 by Santo Stefano di Magra,
     and the SS62 (238380861) 1.37 m over the service road 378473973, each a deck or bore whose end
     a road fitted in an earlier pass pinned at the ground before its clearance was fitted; Via
@@ -6442,10 +6527,11 @@ run.
     by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
     and bores no fit can part; and the footbridge 93746169 −0.23 m over the path 1423036800 inside
     Via Aurelia's carriageway, where it leaves the primary at its level. The bus's 5.53 m
-    half-diagonal (issue #174), past the truck's 3.99 m, reaches two more, both still over the 2 m
-    rule but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives,
-    2.26 m over the SP25dir (883152665), and the track bridge 99473194 2.45 m over the A12's
-    carriageway 311538487.
+    half-diagonal (issue #174), past the truck's 3.99 m, reaches one more, still over the 2 m rule
+    but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives, 2.26 m
+    over the SP25dir (883152665). The last is the track 140773011 at grade 2.35 m over the railway's shallow
+    bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
+    and held it 2.5 m up.
   - Two joints read a car past them off its level (`joints.map-test.ts`): the SS62's 308956561
     onto 301036802, at a junction pinned at the ground before its deck's clearance was fitted; and
     1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core

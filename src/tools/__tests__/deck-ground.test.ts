@@ -5,7 +5,7 @@ import { gridGround } from "../build-ground.ts"
 import {
   clearRun,
   deckGround,
-  deckReport,
+  loweredReport,
   END_RUN,
   jointsOf,
   railSlab,
@@ -71,7 +71,7 @@ test("deckGround lowers a hump between a deck's end runs to the slab's underside
     [5, 35].map((i) => zAt(g, node(g, i, 10))),
     [10, 10],
   )
-  const { nodes, deepest } = deckReport(moved)
+  const { nodes, deepest } = loweredReport(moved)
   assert.equal(nodes, 3)
   assert.ok(Math.abs(deepest - 0.6) < 1e-9, `${deepest}`)
   assert.deepEqual(short(g, deck), [])
