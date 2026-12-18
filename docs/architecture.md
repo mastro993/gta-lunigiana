@@ -3754,7 +3754,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     sends); `src/hud/__tests__/settings.test.ts`: the settings' keys (Esc on to the router, every
     other key kept from the game) and the preset they show (Custom for a hand-set mix);
     `src/hud/__tests__/hud.test.ts`: the Esc and M routing (`overlayKey`), the pause, and a
-    train's prompt as a car's, offering to get out only below `BOARD_SPEED`;
+    train's prompt offering to get out only below `BOARD_SPEED`;
     `src/hud/__tests__/minimap.test.ts`: the minimap turned screen-up to the top at every yaw, the
     tiles its turned square can reach, nearest first and none off the map, Monzone's tile canvas,
     painted from only its own vectors, getting every fill and stroke (points, colour, width,
@@ -4090,8 +4090,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
-    `src/sim/sky/__tests__/place.map-test.ts`: the place fitted again over every node of the
-    listed tiles; `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
+    `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
     15 January or 1 March and bare on 15 July (issue #23);
     `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and
     `crossings.test.ts`'s checks over every line, its run-outs included, station and level
@@ -4115,10 +4114,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     before the run-outs); `rail-cesena.map-test.ts` and `rail-l.map-test.ts`, each in a process of
     its own: on Cesena and the L, `checkTerminals` (`lines.test.ts`'s run-out checks) and
     `checkDrawnRuns` (1,536 and 768 points); `stations.map-test.ts`: `stations.test.ts`'s over every
-    platform and station; `tunnels.map-test.ts`, `tunnels-cesena.map-test.ts`,
-    `tunnels-l.map-test.ts` and `tunnels-coast.map-test.ts` (the coast's nine tiles), each in a
-    process of its own (`tunnel-checks.ts`): over every road in a tunnel of Lunigiana, Cesena, the L and
-    the coast's tiles, its
+    platform and station; `tunnels.map-test.ts`, `tunnels-cesena.map-test.ts` and
+    `tunnels-l.map-test.ts`, each in a
+    process of its own (`tunnel-checks.ts`): over every road in a tunnel of Lunigiana, Cesena and
+    the L, its
     ribbon at its floor every 0.5 m (a bend's mitre skews a ribbon within about a metre of its
     vertex, which 2 m samples passed over), its bore's walls as `tunnels.test.ts` checks the SR445's
     (none through a building passage), the baked mouths exactly the tunnels' mouths found again from
@@ -4152,14 +4151,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     wall between its windows, by a lit street and whole by day;
     `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
     getting every fill and stroke the whole map would draw on it, in order and alike;
-    `location.map-test.ts`: the road named the old answer over the whole map's roads, by every road
-    and along every tile seam; `worldmap.map-test.ts`: the names the full map draws over the whole
+    `worldmap.map-test.ts`: the names the full map draws over the whole
     map's places with the player at the start: every town on 1920 × 1080, 1280 × 720, 1280 × 800 and
     844 × 390 screens, and every one of the 11 asked-for places and most of the towns and villages
     (fewer than half left out for the zoom to name) at 1920 × 1080; zoomed on each village and
     asked-for place the fitted map leaves out (4 times at 1280 × 720, 3 times at 1280 × 800, 8
     times on the phone), the frame naming it, and some
-    being left out so the check checks something; every name inside the room within the margins at 1920 × 1080; two places of
+    being left out so the check checks something; two places of
     one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Zeri's hamlet,
     Aulla's Groppo and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each
     village's or asked-for place's district finding it named at all three sizes, but Monzone, whose

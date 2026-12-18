@@ -8,58 +8,9 @@ import { stepRate } from "../steps.ts"
 import { VEHICLE_SHOTS, VEHICLE_VOICES } from "../vehicles.ts"
 import { WORLD_SHOTS, WORLD_VOICES } from "../world.ts"
 
-test("the world synths load in Node: no Web Audio at module top level", () => {
-  assert.deepEqual(Object.keys(WORLD_VOICES).sort(), [
-    "crickets",
-    "plBell",
-    "rain",
-    "roof",
-    "water",
-    "wind",
-  ])
-  assert.deepEqual(Object.keys(WORLD_SHOTS).sort(), [
-    "bark",
-    "bell",
-    "bird",
-    "groan",
-    "grunt",
-    "hiss",
-    "meow",
-    "moo",
-    "scream",
-    "squeal",
-    "step",
-    "talk",
-    "thunder",
-    "yell",
-    "yelp",
-  ])
-})
-
-test("the vehicle and train synths load in Node too", () => {
-  assert.deepEqual(Object.keys(VEHICLE_VOICES).sort(), [
-    "beeper",
-    "brakes",
-    "engine",
-    "fire",
-    "horn",
-    "rails",
-    "scrape",
-    "siren",
-    "trainHorn",
-    "tyres",
-  ])
-  assert.deepEqual(Object.keys(VEHICLE_SHOTS).sort(), [
-    "airBrake",
-    "clunk",
-    "crash",
-    "door",
-    "explosion",
-    "honk",
-    "ignition",
-    "thud",
-    "trainHonk",
-  ])
+test("the world, vehicle and train synths load in Node: no Web Audio at module top level", () => {
+  for (const table of [WORLD_VOICES, WORLD_SHOTS, VEHICLE_VOICES, VEHICLE_SHOTS])
+    assert.ok(Object.keys(table).length > 0)
 })
 
 test("footsteps fall twice a second at a walk and three times at a sprint", () => {

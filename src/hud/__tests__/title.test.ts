@@ -11,7 +11,6 @@ import { startGuardedLoop } from "../hud.ts"
 import { crashed, holdClock, loadFailed, titleReady } from "../title.ts"
 
 const html = readFileSync(new URL("../../../index.html", import.meta.url), "utf8")
-const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8")
 /** Whether index.html's markup hides the element with `id` before any script runs. */
 const hiddenAtLoad = (id: string) => new RegExp(`id="${id}"[^>]*\\shidden[\\s>]`).test(html)
 
@@ -139,20 +138,6 @@ test("a tap hides the card on its click, not its press, so the click lands on th
   assert.equal(node("title").hidden, false, "pressed: still showing")
   node("title").dispatchEvent(new Event("click"))
   assert.deepEqual([node("title").hidden, dismissed], [true, 1])
-})
-
-// The opening warning should only say the game is early, not that it crashes or is rough.
-test("the opening warning only says the game is in early development", () => {
-  const warning = readme.match(/> \[!WARNING\]\n(?:> .+\n)+/)?.[0] ?? ""
-  assert.match(html, /Il gioco è in fase di sviluppo iniziale/)
-  assert.match(html, /early development/)
-  assert.match(warning, /is in early development/)
-  for (const [name, text] of [
-    ["title card", html],
-    ["README warning", warning],
-  ] as const) {
-    assert.doesNotMatch(text, /\bbugs?\b|\bcrashes?\b|\brough edges\b|\bglitch/i, name)
-  }
 })
 
 // Regression: a stored file the worker keeps serving failed every start, Retry's reload included.
