@@ -28,7 +28,7 @@ import {
   Time,
   Vehicle,
 } from "../schema.ts"
-import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
+import { KNOCK_SPEED, PERSON_RADIUS, VEHICLE_TRAVEL_SCALE, vehicleWorldSpeed } from "../tuning.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { FLEE_TIME, runFrom } from "./pedestrians.ts"
 import { inReach, playerPose } from "./reach.ts"
@@ -245,8 +245,8 @@ export const Contacts = Game.System(
         model,
         mass: VEHICLES[model].mass / 1000,
         r: carRadius(model),
-        vx: motion.vx,
-        vy: motion.vy,
+        vx: vehicleWorldSpeed(motion.vx),
+        vy: vehicleWorldSpeed(motion.vy),
         moved: false,
       }
       return [{ match, car }]
@@ -447,14 +447,19 @@ export const Contacts = Game.System(
       }
 
     for (const { match, car } of cars) {
+      const motion = match.data.motion.get()
       if (
         !car.moved &&
-        car.vx === match.data.motion.get().vx &&
-        car.vy === match.data.motion.get().vy
+        car.vx === vehicleWorldSpeed(motion.vx) &&
+        car.vy === vehicleWorldSpeed(motion.vy)
       )
         continue
       match.data.pose.set({ x: car.x, y: car.y, angle: car.angle })
-      match.data.motion.update((motion) => ({ ...motion, vx: car.vx, vy: car.vy }))
+      match.data.motion.update((current) => ({
+        ...current,
+        vx: car.vx / VEHICLE_TRAVEL_SCALE,
+        vy: car.vy / VEHICLE_TRAVEL_SCALE,
+      }))
     }
     for (const { match, body } of bodies) {
       if (

@@ -36,6 +36,7 @@ import {
   Whistle,
   Witness,
 } from "../schema.ts"
+import { vehicleWorldSpeed } from "../tuning.ts"
 import { FLEE_TIME, runFrom, sameRoute } from "./pedestrians.ts"
 import {
   alarm,
@@ -324,7 +325,7 @@ export const Perceive = Game.System(
         { model } = data.vehicle.get(),
         chassis = data.chassis.get()
       levels.set(entity.id, pitched(model, pose, chassis))
-      return [carOf(entity.id, model, pose, vx, vy, usual)]
+      return [carOf(entity.id, model, pose, vehicleWorldSpeed(vx), vehicleWorldSpeed(vy), usual)]
     })
     const positions = new Map(
       queries.vehicles.each().map(({ entity, data }) => [entity.id as number, data.pose.get()]),

@@ -34,6 +34,7 @@ import {
 } from "./schema.ts"
 import { type RomeTime, romeTime } from "./sky/calendar.ts"
 import { WASTED } from "./systems/explosions.ts"
+import { vehicleWorldSpeed } from "./tuning.ts"
 import { VEHICLES, type VehicleModel } from "./vehicles.ts"
 import { FLOW, specificDischarge } from "./water/flow.ts"
 
@@ -164,7 +165,10 @@ export const PlayerView = Game.Inspector(
     return {
       prev: data.prev.get(),
       pose,
-      velocity: { x: motion.vx, y: motion.vy },
+      velocity:
+        car?.ok === true
+          ? { x: vehicleWorldSpeed(motion.vx), y: vehicleWorldSpeed(motion.vy) }
+          : { x: motion.vx, y: motion.vy },
       mode:
         driving === undefined
           ? data.dead.present
