@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { DepthTexture, Matrix4, ShaderChunk } from "three"
+
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { fogLayers } from "../../../sim/sky/local.ts"
 import type { Regime } from "../../../sim/sky/regimes.ts"
@@ -216,6 +218,7 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
       x: 1,
       y: 2,
       z: 3,
+      shafts: undefined,
     },
   )
   for (const key of Object.keys(cells) as Array<keyof typeof cells>)
@@ -241,8 +244,86 @@ test("the post uniforms: one set per view, written in place; the shader reads ev
     x: 0,
     y: 0,
     z: 0,
+    shafts: undefined,
   })
   assert.deepEqual([post.uExposure.value, post.uNight.value, post.uGrey.value], [1, 0, 0])
+})
+
+test("fog the key light cannot reach loses three times the key light's share of its colour, at most half of it", () => {
+  const layers = { valleyTop: 400, valleyDensity: 0.9, cloudBase: 900, cloudDensity: 0.3 },
+    lowSun = { ...lit, key: [0.2, 0.15, 0.08] as const },
+    a = atmosphere(layers, { rain: 0, snow: 0 }, lowSun),
+    unlit = atmosphere(layers, { rain: 0, snow: 0 }, { ...lit, key: [0, 0, 0] })
+  for (const k of [0, 1, 2] as const) {
+    const share = a.colour[k] - unlit.colour[k]
+    assert.ok(share > 0, `a low sun lights the fog a little: channel ${k}`)
+    assert.ok(Math.abs(a.shade[k] - 3 * share) < 1e-12, `three times its share: channel ${k}`)
+  }
+  const noon = atmosphere(layers, { rain: 0, snow: 0 }, lit)
+  for (const k of [0, 1, 2] as const)
+    assert.ok(
+      Math.abs(noon.shade[k] - noon.colour[k] / 2) < 1e-12,
+      `a clear noon's sun: half of channel ${k}`,
+    )
+  assert.deepEqual(unlit.shade, [0, 0, 0], "a dark key light leaves no shade")
+})
+
+test("the march reads the shadow map as three's basic shadow test does: the bias added to the depth, lit where the point lies no deeper than the map's depth, and lit outside the map", () => {
+  const chunk = ShaderChunk.shadowmap_pars_fragment,
+    compare = "shadow = step( shadowCoord.z, depth );",
+    end = chunk.indexOf(compare) + compare.length,
+    start = chunk.lastIndexOf("float getShadow(", end)
+  for (const part of [
+    "shadowCoord.z += shadowBias;",
+    "shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0",
+    "inFrustum && shadowCoord.z <= 1.0",
+    compare,
+  ])
+    assert.ok(chunk.slice(start, end).includes(part), `three's test: ${part}`)
+  for (const part of [
+    "s.z += uShadowBias;",
+    "all(greaterThanEqual(s.xy, vec2(0.0))) && all(lessThanEqual(s.xy, vec2(1.0))) && s.z <= 1.0",
+    "inside ? step(s.z, textureLod(tShadow, s.xy, 0.0).r) : 1.0",
+  ])
+    assert.ok(POST_GLSL.includes(part), `the march: ${part}`)
+})
+
+test("the sun shafts march only when the sky host hands them the key light's shadow, reading its matrix in place, in 8 to 16 steps and only through fog", () => {
+  const post = makePost(),
+    a = atmosphere(
+      { valleyTop: 400, valleyDensity: 0.9, cloudBase: 900, cloudDensity: 0 },
+      { rain: 0, snow: 0 },
+      lit,
+    )
+  const map = new DepthTexture(2048, 2048),
+    matrix = new Matrix4().makeScale(2, 3, 4)
+  const view = {
+    exposure: 1,
+    night: 0,
+    grey: 0,
+    golden: goldenTint(30, 1),
+    x: 0,
+    y: 0,
+    z: 0,
+  }
+  writePost(post, a, { ...view, shafts: { map, matrix, bias: -0.0005 } })
+  assert.equal(post.uSunShafts.value, true)
+  assert.equal(post.tShadow.value, map)
+  assert.equal(
+    post.uShadowMatrix.value,
+    matrix,
+    "the key light's own matrix, which three works out in the shadow pass after the host's draw",
+  )
+  assert.equal(post.uShadowBias.value, -0.0005)
+  assert.deepEqual(post.uFogShade.value.toArray(), [...a.shade])
+  writePost(post, a, { ...view, shafts: undefined })
+  assert.equal(post.uSunShafts.value, false, "no shadow pass, no march")
+  assert.deepEqual(post.uFogShade.value.toArray(), [...a.shade], "written on or off")
+  const steps = /clamp\(ceil\(len \/ ([\d.]+)\), ([\d.]+), ([\d.]+)\)/
+  assert.deepEqual([read(steps, 2), read(steps, 3)], [8, 16], "the spec's 8 to 16 steps")
+  assert.ok(read(steps) > 0)
+  const gate = /if \(uSunShafts && fog > ([\d.]+)\)/
+  assert.ok(read(gate) > 0 && read(gate) < 1 / 255, "a texel with no fog skips the march")
 })
 
 test("distance haze fades ground deeper than the focus plane toward the sky's colour, more the deeper, and leaves the focus plane, the ground before it and the clear colour alone", () => {

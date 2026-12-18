@@ -198,6 +198,8 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
           shine: false,
           goldenHour: false,
           bloom: false,
+          sunShafts: false,
+          lampBeams: false,
         },
       ],
     },
@@ -233,9 +235,13 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
     shine: true,
     goldenHour: true,
     bloom: true,
+    sunShafts: true,
+    lampBeams: true,
   })
   assert.deepEqual(
-    graphics("medium,edgeHighlights=false,shadows=sharp,goldenHour=false,bloom=false"),
+    graphics(
+      "medium,edgeHighlights=false,shadows=sharp,goldenHour=false,bloom=false,lampBeams=true",
+    ),
     {
       shadows: "sharp",
       ambientOcclusion: false,
@@ -244,6 +250,8 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       shine: true,
       goldenHour: false,
       bloom: false,
+      sunShafts: false,
+      lampBeams: true,
     },
     "each switch after the preset set to its level",
   )
@@ -275,7 +283,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
     "toString",
     "",
     "high,",
-    "high,sunShafts=true",
+    "high,godRays=true",
     "high,shadows=soft",
     "high,edgeHighlights=yes",
     "high,toString=true",

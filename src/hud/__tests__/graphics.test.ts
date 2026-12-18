@@ -51,6 +51,9 @@ test("choosing a preset applies its switches, stores its name, tells every liste
 test("a switch set by hand names the preset its switches now match, else none (Custom): then the switches are stored and a reload keeps them", () => {
   const { store, applied, stored } = fakes()
   store.change("ambientOcclusion", false)
+  store.change("sunShafts", false)
+  assert.equal(store.preset(), undefined, "High less two of its effects is no preset")
+  store.change("lampBeams", false)
   assert.deepEqual(applied.at(-1), GRAPHICS_PRESETS.medium.switches)
   assert.deepEqual([store.preset(), stored()], ["medium", JSON.stringify("medium")])
   store.change("edgeHighlights", false)
@@ -62,6 +65,8 @@ test("a switch set by hand names the preset its switches now match, else none (C
     shine: true,
     goldenHour: true,
     bloom: true,
+    sunShafts: false,
+    lampBeams: false,
   }
   assert.deepEqual([store.preset(), store.switches()], [undefined, mix])
   assert.deepEqual(JSON.parse(stored() ?? "null"), mix)

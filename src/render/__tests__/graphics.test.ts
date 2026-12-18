@@ -5,16 +5,18 @@ import { makeBloom } from "../bloom.ts"
 import { makeDepthEffects } from "../depth-effects.ts"
 import {
   applyGraphics,
+  EFFECT_KEYS,
   GRAPHICS_KEYS,
   GRAPHICS_PRESET_IDS,
   GRAPHICS_PRESETS,
   type GraphicsSwitches,
   presetOf,
   type ShadowLevel,
+  whyBlocked,
 } from "../graphics.ts"
 import { makePost } from "../sky/post.ts"
 
-test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion from High; edge highlights, distance haze, shine, golden hour and bloom from Medium", () => {
+test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion, sun shafts and lamp beams from High; edge highlights, distance haze, shine, golden hour and bloom from Medium", () => {
   assert.deepEqual(
     Object.fromEntries(
       GRAPHICS_KEYS.map((key) => [
@@ -30,6 +32,8 @@ test("each preset sets the spec's column: Shadows Low off, Medium and High norma
       shine: [false, true, true, true],
       goldenHour: [false, true, true, true],
       bloom: [false, true, true, true],
+      sunShafts: [false, false, true, true],
+      lampBeams: [false, false, true, true],
     },
   )
 })
@@ -41,16 +45,22 @@ test("a set of switches names the one preset it matches, and a mix none", () => 
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.high.switches, goldenHour: false }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, shine: false }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, bloom: false }), undefined)
+  assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, sunShafts: true }), undefined)
+  assert.equal(presetOf({ ...GRAPHICS_PRESETS.high.switches, lampBeams: false }), undefined)
   assert.equal(
     presetOf({ ...GRAPHICS_PRESETS.high.switches, shadows: "soft" as ShadowLevel }),
     undefined,
   )
 })
 
-test("applying the switches hands the Shadows level to the sky host, shows the blob shadows only with it off, and sets the post pass's effects, the materials' shine and the bloom", () => {
+test("applying the switches hands the Shadows level, the sun shafts and the lamp beams to the sky host, shows the blob shadows only with Shadows off, and sets the post pass's effects, the materials' shine and the bloom", () => {
   const levels: Array<ShadowLevel> = [],
     blobs = { visible: false },
-    sky = { shadowLevel: (level: ShadowLevel) => void levels.push(level) },
+    sky = {
+      shadowLevel: (level: ShadowLevel) => void levels.push(level),
+      sunShafts: false,
+      lampBeams: false,
+    },
     depthEffects = makeDepthEffects(),
     post = makePost(),
     shine = { value: false },
@@ -65,6 +75,8 @@ test("applying the switches hands the Shadows level to the sky host, shows the b
       post.uGoldenHour.value,
       shine.value,
       bloom.uBloom.value,
+      sky.sunShafts,
+      sky.lampBeams,
     ]
   }
   const effects = { ambientOcclusion: true, edgeHighlights: true }
@@ -78,6 +90,8 @@ test("applying the switches hands the Shadows level to the sky host, shows the b
         shine: true,
         goldenHour: false,
         bloom: true,
+        sunShafts: true,
+        lampBeams: false,
       }),
       apply({
         shadows: "normal",
@@ -87,6 +101,8 @@ test("applying the switches hands the Shadows level to the sky host, shows the b
         shine: true,
         goldenHour: true,
         bloom: false,
+        sunShafts: false,
+        lampBeams: true,
       }),
       apply({
         shadows: "sharp",
@@ -95,13 +111,26 @@ test("applying the switches hands the Shadows level to the sky host, shows the b
         shine: false,
         goldenHour: true,
         bloom: true,
+        sunShafts: true,
+        lampBeams: true,
       }),
     ],
     [
-      [true, true, false, true, false, true, true],
-      [false, false, true, false, true, true, false],
-      [false, true, true, true, true, false, true],
+      [true, true, false, true, false, true, true, true, false],
+      [false, false, true, false, true, true, false, false, true],
+      [false, true, true, true, true, false, true, true, true],
     ],
   )
   assert.deepEqual(levels, ["off", "normal", "sharp"])
+})
+
+test("with Shadows Off the Sun shafts switch is blocked, so Settings disables it and says it needs Shadows, and no other effect is; with Normal or Sharp none is", () => {
+  const blocked = (switches: GraphicsSwitches) =>
+    EFFECT_KEYS.filter((key) => whyBlocked(key, switches) !== undefined)
+  const off = { ...GRAPHICS_PRESETS.high.switches, shadows: "off" } as const
+  assert.deepEqual(blocked(off), ["sunShafts"])
+  assert.match(whyBlocked("sunShafts", off)!, /^Needs Shadows/)
+  assert.deepEqual(blocked(GRAPHICS_PRESETS.low.switches), ["sunShafts"], "Low has Shadows Off")
+  assert.deepEqual(blocked(GRAPHICS_PRESETS.high.switches), [])
+  assert.deepEqual(blocked(GRAPHICS_PRESETS.ultra.switches), [])
 })

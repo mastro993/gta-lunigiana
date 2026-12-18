@@ -328,6 +328,10 @@ body {
 #settings .preset input:checked + label {
   color: var(--accent);
 }
+#settings .preset input:disabled + label {
+  cursor: default;
+  opacity: 0.5;
+}
 #settings .preset p {
   grid-column: 2;
   margin: 0;

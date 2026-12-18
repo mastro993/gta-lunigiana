@@ -32,7 +32,10 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   steps on the water, which sparkles, and on road vehicles' bodies, never on trains, while street
   lamps and headlights streak on wet roads toward the camera (shine), and lamps, lit windows,
   headlights, signal lamps, fire and bolts spill their light past full brightness into the texels
-  round them, stepping texel by texel (bloom).
+  round them, stepping texel by texel (bloom); at High and Ultra, trunks, houses and ridges leave
+  dark streaks in the sunlit valley fog and hill cloud (sun shafts, which need Shadows on), and at
+  night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
+  lamp (lamp beams).
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a
@@ -57,7 +60,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   light counts are part of every lit program's key, so a change recompiles every program at once.
 - **Draw order**: a transparent object takes its `renderOrder` from `DRAW_ORDER` in
   `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke and the x-ray 2, a wreck's flames
-  and a blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6;
+  and a blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp
+  beams 7;
   [architecture.md](../architecture.md), "Shader warm-up and draw order"): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update

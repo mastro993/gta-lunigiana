@@ -4,9 +4,9 @@
  * renderer's parts. The player's choice and where it is kept live in `hud/graphics.ts`.
  *
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
- * host's shadow decision, a mesh's `visible`, a uniform a pass or the lit materials branch on). A
- * depth effect's or the bloom's switch also moves the scene target's margin, so `PixelView` resizes
- * its targets on the next frame.
+ * host's shadow decision, which gates the sun shafts' march too, a mesh's `visible`, a uniform a
+ * pass or the lit materials branch on). A depth effect's or the bloom's switch also moves the scene
+ * target's margin, so `PixelView` resizes its targets on the next frame.
  *
  * @module render/graphics
  */
@@ -29,6 +29,8 @@ export interface GraphicsSwitches {
   readonly shine: boolean
   readonly goldenHour: boolean
   readonly bloom: boolean
+  readonly sunShafts: boolean
+  readonly lampBeams: boolean
 }
 
 /** A graphics switch's name. */
@@ -52,6 +54,8 @@ export const GRAPHICS_LEVELS: {
   shine: ON_OFF,
   goldenHour: ON_OFF,
   bloom: ON_OFF,
+  sunShafts: ON_OFF,
+  lampBeams: ON_OFF,
 }
 
 /** The switches' names. */
@@ -83,6 +87,8 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       shine: false,
       goldenHour: false,
       bloom: false,
+      sunShafts: false,
+      lampBeams: false,
     },
   },
   medium: {
@@ -96,6 +102,8 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       shine: true,
       goldenHour: true,
       bloom: true,
+      sunShafts: false,
+      lampBeams: false,
     },
   },
   high: {
@@ -109,6 +117,8 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       shine: true,
       goldenHour: true,
       bloom: true,
+      sunShafts: true,
+      lampBeams: true,
     },
   },
   ultra: {
@@ -122,6 +132,8 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       shine: true,
       goldenHour: true,
       bloom: true,
+      sunShafts: true,
+      lampBeams: true,
     },
   },
 }
@@ -149,10 +161,15 @@ export const SHADOWS_ROW: GraphicsSwitchRow<ShadowLevel> = {
   },
 }
 
-/** The effects' rows in Settings, in the spec's order: the name and what the player sees when it is on. */
-export const EFFECT_ROWS: Readonly<
-  Record<EffectKey, { readonly label: string; readonly description: string }>
-> = {
+/** An effect's row in Settings: its name, what the player sees when it is on, and, for an effect that reads the sun's shadow map, what the row says while Shadows is Off. */
+interface EffectRow {
+  readonly label: string
+  readonly description: string
+  readonly withoutShadows?: string
+}
+
+/** The effects' rows in Settings, in the spec's order. */
+export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
   ambientOcclusion: {
     label: "Ambient occlusion",
     description:
@@ -182,10 +199,28 @@ export const EFFECT_ROWS: Readonly<
     description:
       "Lamps, lit windows, headlights, signal lamps, fire and lightning spill light round them.",
   },
+  sunShafts: {
+    label: "Sun shafts",
+    description: "The sun through valley fog or hill cloud draws lit and shadowed beams.",
+    withoutShadows: "Needs Shadows: the beams are the sun's shadows in the fog.",
+  },
+  lampBeams: {
+    label: "Lamp beams",
+    description:
+      "At night in rain, snow or fog, headlight cones and street lamps' light show in the air.",
+  },
 }
 
 /** The effects' switches, in their rows' order. */
 export const EFFECT_KEYS = Object.keys(EFFECT_ROWS) as ReadonlyArray<EffectKey>
+
+/**
+ * Why effect `key` cannot draw with `switches` (what its row says instead), or undefined when it
+ * can: one that reads the sun's shadow map draws nothing with Shadows Off, so Settings disables its
+ * switch, which keeps its value for when Shadows is back.
+ */
+export const whyBlocked = (key: EffectKey, switches: GraphicsSwitches): string | undefined =>
+  switches.shadows === "off" ? EFFECT_ROWS[key].withoutShadows : undefined
 
 /** The preset `switches` match (no two presets set them alike), or undefined for a mix set by hand. */
 export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefined =>
@@ -194,11 +229,12 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
   )
 
 /**
- * The parts a set of switches reaches: the sky host's shadow decision, the blob shadows, the post
- * pass's effects, the lit materials' shine (`SKY_UNIFORMS.uShine`) and the bloom.
+ * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
+ * the lamp beams), the blob shadows, the post pass's effects, the lit materials' shine
+ * (`SKY_UNIFORMS.uShine`) and the bloom.
  */
 interface GraphicsParts {
-  readonly sky: { shadowLevel(level: ShadowLevel): void }
+  readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
   readonly blobs: { visible: boolean }
   readonly depthEffects: DepthEffects
   readonly post: Pick<PostUniforms, "uDistanceHaze" | "uGoldenHour">
@@ -212,6 +248,8 @@ export const applyGraphics = (
   { sky, blobs, depthEffects, post, shine, bloom }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
+  sky.sunShafts = switches.sunShafts
+  sky.lampBeams = switches.lampBeams
   blobs.visible = switches.shadows === "off"
   depthEffects.uAmbientOcclusion.value = switches.ambientOcclusion
   depthEffects.uEdgeHighlights.value = switches.edgeHighlights

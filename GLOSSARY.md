@@ -633,3 +633,11 @@ _Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflectio
 **Sparkle**:
 The water's part of Shine: each 0.25 m square of water tilts its face by a hash fixed in the world, re-rolled at most 3 times a second, so the sun or moon lights scattered texels rather than one disc. It holds still under reduced motion.
 _Avoid_: twinkle, glitter
+
+**Sun shafts**:
+The graphics switch's shadowed beams in the valley fog and the hill cloud: the post pass marches each fogged texel's view ray through the key light's shadow map, and fog the key light cannot reach darkens, so trunks, houses and ridges leave dark streaks in it (`src/render/sky/post.ts`). It needs Shadows on, and the march runs only while the sky host draws the shadow pass.
+_Avoid_: god rays, light shafts, volumetric light, crepuscular rays
+
+**Lamp beams**:
+The graphics switch's cones of light in the air at night in rain, snow or fog: one cone ahead of each of the night-light pool's headlights and one under each of its street lamps, drawn additively (`src/render/sky/beams.ts`).
+_Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`s, which light the ground)
