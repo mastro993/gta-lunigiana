@@ -3209,7 +3209,8 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   where the fit strays from the ground), over or under the ways it crosses (`road-levels.ts`:
   `maxheight`, else 2.5 m for a way only people use and 4 m for one vehicles do, plus the 1.5 m
   deck) and under the rail where the track crosses (`roadBounds` in `rail-levels.ts`: `maxheight`,
-  else 4 m, plus the deck), and straight between two pins it cannot meet within that grade (a
+  else 4 m, plus the deck, on the sample nearest the crossing, which an end's pin outranks when
+  that sample is the end), and straight between two pins it cannot meet within that grade (a
   stair). So a tunnel whose ramps OSM maps inside it dips in its bore from the roads at grade at
   its ends: held at the rail's clearance at an end where a road had set its level, Cesena's
   Sottopasso del Mare (23605012), the Sottopasso Ravennate's south end (69738415) and the
@@ -5344,8 +5345,7 @@ those roads need, less 0.1 m of rounding.
 `src/sim/map/__tests__/approaches.map-test.ts` checks, on Lunigiana, Cesena and each built test
 region (`regions.ts`), that every joint of a path or steps at grade with a path's or steps' bridge
 or tunnel or the end of a road's or rail's bridge, and with another path or steps at grade, ships both ways at one level, within half the
-0.1 m rounding (Cesena's Sottopasso del Mare known, by OSM id; a known joint that meets its deck
-fails until it is dropped): a path fitted once, before a later approach lifted a vertex it shares,
+0.1 m rounding: a path fitted once, before a later approach lifted a vertex it shares,
 stood 1.3 and 0.9 m off the steps and the path it meets at Aulla and Fosdinovo, and the coast's
 piers' dry pieces 0.2–0.4 m under their decks' ends. It also checks that a building an approach (or
 the way on from it) runs on, its far corners (15 m beyond those ways) on flat ground, stands no more
@@ -6111,7 +6111,7 @@ the Canale Lunense's bank path 159053025 (above); the A15's deck 374756512 2.35 
 the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more than
 the 4 m grid holds (4.00 m on their profile, [section
 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts));
-the footbridge 93746169 −0.50 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
+the footbridge 93746169 −0.23 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano Ligure's
 subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The bus's reach (issue #174)
@@ -6440,7 +6440,7 @@ run.
     the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more
     than the 4 m grid holds; the micro-mapped knots 717088457 over the footway tunnel 717088463,
     by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
-    and bores no fit can part; and the footbridge 93746169 −0.50 m over the path 1423036800 inside
+    and bores no fit can part; and the footbridge 93746169 −0.23 m over the path 1423036800 inside
     Via Aurelia's carriageway, where it leaves the primary at its level. The bus's 5.53 m
     half-diagonal (issue #174), past the truck's 3.99 m, reaches two more, both still over the 2 m
     rule but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives,

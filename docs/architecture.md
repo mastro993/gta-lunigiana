@@ -1936,13 +1936,7 @@ only its road, under its house. Where each mouth is and what stands there is dec
   not in the map's ground, so a face there would stand inside the ground, seen only through the
   see-through cut; the user's answer to issue #111's fifth question, for portals and head walls
   alike: Vezzano Ligure station's stair stubs 1419380924 and 1419380925 are buried under the stairs
-  over them). A path's or steps' tunnel meets the ways at grade at its ends on their level, and
-  where OSM maps its ramp inside the tunnel, the ramp dips in the bore from the mouth: Cesena's
-  Sottopasso del Mare between two ends of Via del Mare, and the Sottopasso Ravennate from Subborgo
-  Federico Comandini, each under the rail. Their mouths open under too low a bank or for want of
-  room (issue #127: held at the rail's clearance where a road at grade set their level, those ends
-  stood 5.4–5.8 m under that road, buried, and the bore stepped down at the node it shares with
-  it); a house stands over the way within the mouth's end of the tunnel at its level, the
+  over them); a house stands over the way within the mouth's end of the tunnel at its level, the
   ground under its lowest corner (`z0`) less than the bore's clear height over the road (a covered
   way, which the house hides as it hides a building passage: Cesena's arcades and covered ways, and
   Via Gioco di Sopra's west mouth, where a garage stands over the tunnel 1.5 m in, which issue #128
@@ -1953,7 +1947,13 @@ only its road, under its house. Where each mouth is and what stands there is dec
   its end 4.83 m at most); or no room for either (another road or the track in the way of the wall
   or its throat: Cesena's cycle path beside Via Spadolini, where a service road on its bank, 3.2–3.4
   m over its floor about 7 m in, stops each throat at 4 m, short of the bank, and the A15's twin
-  bores at Barbarasco, each face standing on the other carriageway). Each region's tunnels map test
+  bores at Barbarasco, each face standing on the other carriageway). A path's or steps' tunnel
+  meets the ways at grade at its ends on their level, and where OSM maps its ramp inside the
+  tunnel, the ramp dips in the bore from the mouth: Cesena's Sottopasso del Mare between two ends
+  of Via del Mare, and the Sottopasso Ravennate from Subborgo Federico Comandini, each under the
+  rail. Their mouths open under too low a bank or for want of room (issue #127: held at the rail's
+  clearance where a road at grade set their level, those ends stood 5.4–5.8 m under that road,
+  buried, and the bore stepped down at the node it shares with it). Each region's tunnels map test
   (`tunnels.map-test.ts` and its regions' twins) pins how many mouths have each. Before
   Sarzana's part, which brought 304 mouths (issue #20), Lunigiana's 123: 24 portals, 3 head walls,
   96 open (none buried, 27 under a house, 63 under too low a bank, 6 for want of room). Before
