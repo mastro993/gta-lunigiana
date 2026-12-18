@@ -2994,14 +2994,17 @@ turns in one page.
   frame 6.56–7.76 s against 6.47–7.91 s, longest task 221–268 ms against 216–286 ms, p95 33–67 ms
   against 50–83 ms. The phone's budgets are the M4 Pro's above.
 
-With Shine off, the lit materials draw every frame byte for byte as the merge-base's. `pnpm
-playtest frames` cannot show it, since both of its views draw the page's own materials. A scratch
-lever swapped the merge-base's materials onto the paused scene's meshes instead, and 0 pixels
-differed in 33 frames: Monzone station, Sarzana, the Magra's mouth and Aulla at noon, 16:15 and
-23:00 in clear weather and rain, Sarzana in a storm at 23:00, and Aulla in fog from 07:45 to 23:00.
-Over the bloom's merge-base, at High with the bloom on, 0 pixels differed in 24 more: the four
-spots at noon and 23:00 in clear weather and rain, and Sarzana and Aulla at 07:45 and 23:00 in a
-storm and in fog.
+With Shine off, the lit materials draw the merge-base's frames. `pnpm playtest frames` cannot show
+it, since both of its views draw the page's own materials. A scratch lever swapped the
+merge-base's materials onto the paused scene's meshes instead, and 0 pixels differed in 33 frames:
+Monzone station, Sarzana, the Magra's mouth and Aulla at noon, 16:15 and 23:00 in clear weather
+and rain, Sarzana in a storm at 23:00, and Aulla in fog from 07:45 to 23:00. Over the bloom's
+merge-base, at High with the bloom on, 0 pixels differed in 31 of 32 more: the four spots at noon,
+16:15 and 23:00 in clear weather and rain, and Sarzana and Aulla at 07:45 and 23:00 in a storm and
+in fog. At the Magra's mouth at 16:15 in clear weather, one texel, 9 of the frame's 921,600 pixels
+(0.001%), drew 1/255 greener, in every run and at Low without the bloom too. The same frame was
+byte-equal before the rebase, so it is the compiled shaders rounding differently, not light Shine
+adds.
 
 ## Audio
 
