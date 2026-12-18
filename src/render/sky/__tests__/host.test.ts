@@ -255,3 +255,21 @@ test("through an E turn the sky host holds the shadow box on its steps, changing
   const changes = halves.filter((half, k) => k > 0 && half !== halves[k - 1]).length
   assert.ok(changes > 0 && changes <= 4, `${changes} changes: ${halves.join(", ")}`)
 })
+
+test("the sky host runs the water's sparkle phase with sim time, 3 ticks a second, and holds it still where the player asks for less motion", () => {
+  const phases = (reduced: boolean) => {
+    const host = new SkyHost(new Group(), { reduced: () => reduced }),
+      v = view(),
+      r = renderer(),
+      w = weather("clear", at(12))
+    return [10, 10.1, 10.2, 10.45].map((now) => {
+      host.sky(at(12), 1, w, now, 0.04, 0)
+      host.draw(v, r)
+      return SKY_UNIFORMS.uSparkle.value
+    })
+  }
+  assert.deepEqual(phases(true), [0, 0, 0, 0])
+  const running = phases(false)
+  for (const [i, expected] of [0, 0.3, 0.6, 1.35].entries())
+    assert.ok(Math.abs(running[i]! - expected) < 1e-9, `${running[i]} at frame ${i}`)
+})

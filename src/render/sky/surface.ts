@@ -42,6 +42,15 @@ import {
   TREE_SEASON_PARS,
   TREE_SEASON_SHAPE,
 } from "./season.ts"
+import {
+  ROAD_SHINE,
+  SHINE_DIRECT,
+  SHINE_FRAGMENT,
+  SHINE_KEY_LIGHT,
+  SHINE_PARS,
+  isShining,
+  shineDefines,
+} from "./shine.ts"
 import { glslFloat as num, phaseLocked, SKY_UNIFORMS, TIME_WRAP } from "./uniforms.ts"
 import {
   applyWater,
@@ -63,8 +72,10 @@ export type Variant = (typeof VARIANTS)[number]
  * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
  * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`). Every variant takes cloud
- * shadows; actors (people, vehicles, tyre marks, smoke) take nothing else: a person crossing the snow
- * line stays dressed, the clouds shade everything the sun lights, and the cut never hides an actor.
+ * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
+ * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
+ * actor. The water, the roads and the actors shine (`SHINE`, `render/sky/shine`), the actors by
+ * their material's gloss, which only the vehicles' bodies have.
  */
 const DEFINES = {
   solid: ["WEATHER_GROUND", "CUT_ABOVE"],
@@ -296,6 +307,7 @@ ${WATER_FRAGMENT_PARS}
 #if defined( CUT_ABOVE ) || defined( CUT_GROUND )
 ${CUT_GLSL}
 #endif
+${SHINE_PARS}
 `
 
 /**
@@ -305,7 +317,8 @@ ${CUT_GLSL}
  * band below it where the air thaws, fully from MELT_FULL °C), snow only on faces flatter than the
  * cliffs, drawn as a world-locked stipple of 0.25 m grains clumped by 1.5 m patches (a crisp
  * pixel-art edge); puddles on flat road that mirror the sky (≈ 11 % of it, fully wet); the current's
- * streaks and rain rings on the water; and the cloud over this point, which `weatherSun` takes off the directional light below.
+ * streaks and rain rings on the water; the cloud over this point, which `weatherSun` takes off the directional light below;
+ * and how the fragment shines (`render/sky/shine`).
  */
 const fragmentSurface = (): string => /* glsl */ `
 vec3 weatherNormal = transformNormalByInverseViewMatrix(normal, viewMatrix);
@@ -345,6 +358,7 @@ vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
     float puddle = (1.0 - snow) * step(0.97, weatherNormal.y) * float(pool > 1.0 - 0.23 * smoothstep(0.3, 1.0, wet));
     diffuseColor.rgb *= 1.0 - 0.6 * puddle;
     totalEmissiveRadiance += uSkyColour * (0.35 * puddle);
+${ROAD_SHINE}
   #endif
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${num(SNOW.r)}, ${num(SNOW.g)}, ${num(SNOW.b)}), snow);
 }
@@ -353,6 +367,7 @@ vec2 weatherMap = vec2(vWeatherWorld.x, -vWeatherWorld.z);
 ${WATER_FRAGMENT}
 #endif
 float weatherSun = 1.0 - uCloudShade * smoothstep(uCloudCut - WEATHER_CLOUD_SOFT, uCloudCut + WEATHER_CLOUD_SOFT, weatherClouds(weatherMap - uCloudOffset));
+${SHINE_FRAGMENT}
 `
 
 /** Drops a fragment the see-through cut takes (`render/see-through`): view-space position from three's Lambert varying. */
@@ -373,14 +388,29 @@ const replaceOnce = (source: string, anchor: string, by: string): string => {
   return source.slice(0, at) + by + source.slice(at + anchor.length)
 }
 
-/** Rewrites a Lambert program's shaders as `variant` and hands it the shared `SKY_UNIFORMS` cells: pure, so a Node test runs it on `ShaderLib.lambert`. */
+/** A material's own uniform cells, beside the shared ones: how much it shines (`uGloss`: the vehicles' bodies, 0 for every other). */
+interface OwnUniforms {
+  readonly uGloss: { value: number }
+}
+
+/** A material's own cells, shining `gloss` (0: matte). */
+const ownUniforms = (gloss = 0): OwnUniforms => ({ uGloss: { value: gloss } })
+
+/**
+ * Rewrites a Lambert program's shaders as `variant` and hands it the shared `SKY_UNIFORMS` cells and
+ * the material's `own`: pure, so a Node test runs it on `ShaderLib.lambert`.
+ */
 export const patchShader = (
   shader: Pick<WebGLProgramParametersWithUniforms, "vertexShader" | "fragmentShader" | "uniforms">,
   variant: Variant,
+  own: OwnUniforms = ownUniforms(),
 ): void => {
-  // The cells themselves, so every program of every material updates together.
-  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS, SEASON_UNIFORMS)
-  const defines = DEFINES[variant].map((name) => `#define ${name}\n`).join("")
+  // The cells themselves, so every program of every material updates together; its own, so two
+  // materials sharing a program each set theirs when they draw.
+  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS, SEASON_UNIFORMS, own)
+  const defines =
+    DEFINES[variant].map((name) => `#define ${name}\n`).join("") +
+    (isShining(variant) ? shineDefines(variant) : "")
   let vertex = replaceOnce(
     shader.vertexShader,
     "#include <common>",
@@ -408,20 +438,35 @@ export const patchShader = (
     "#include <lights_lambert_fragment>",
     `${fragmentSurface()}\n#include <lights_lambert_fragment>`,
   )
+  // The glint, on the direct-light step three's Lambert defines just before.
+  fragment = replaceOnce(
+    fragment,
+    "#include <lights_lambert_pars_fragment>",
+    `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}`,
+  )
   // The cloud takes only the sun's (or moon's) light: the sky, headlights and street lamps still reach the ground under it.
+  // From here on the glint is the key light's (`SHINE_KEY`).
   const lights = replaceOnce(
     ShaderChunk.lights_fragment_begin,
     DIR_LIGHT,
-    `${DIR_LIGHT}\n\t\tdirectLight.color *= weatherSun;`,
+    `${DIR_LIGHT}\n\t\tdirectLight.color *= weatherSun;${SHINE_KEY_LIGHT}`,
   )
   fragment = replaceOnce(fragment, "#include <lights_fragment_begin>", lights)
   shader.vertexShader = vertex
   shader.fragmentShader = fragment
 }
 
-/** Makes `material` a weather-patched Lambert of `variant`, with its own program per variant. */
-export const weatherMaterial = <M extends Material>(material: M, variant: Variant): M => {
-  material.onBeforeCompile = (shader) => patchShader(shader, variant)
+/**
+ * Makes `material` a weather-patched Lambert of `variant`, with its own program per variant; an
+ * actor's shines by `gloss` (the vehicles' bodies), on the same program as every other actor's.
+ */
+export const weatherMaterial = <M extends Material>(
+  material: M,
+  variant: Variant,
+  gloss = 0,
+): M => {
+  const own = ownUniforms(gloss)
+  material.onBeforeCompile = (shader) => patchShader(shader, variant, own)
   // The default key is onBeforeCompile's source, the same for every variant: three would share the wrong program.
   material.customProgramCacheKey = () => `weather-${variant}`
   return material
@@ -453,6 +498,8 @@ export interface Surface {
   readonly viewRight: { readonly x: number; readonly y: number; readonly z: number }
   /** What a puddle mirrors: the sky's linear radiance (the hemisphere's sky colour × its intensity). */
   readonly skyColour: Color
+  /** The sparkle's phase on the water, ticks (`advanceSparkle` in render/sky/shine): held still under reduced motion. */
+  readonly sparkle: number
 }
 
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x))
@@ -493,6 +540,7 @@ export const applySurface = (s: Surface): void => {
   u.uCloudShade.value = cloudShade(cover)
   u.uCloudOffset.value.set(s.cloudOffset.x, s.cloudOffset.y)
   u.uSkyColour.value.copy(s.skyColour)
+  u.uSparkle.value = s.sparkle
   applyWater(s.rain, s.flow)
   u.uSway.value = Math.min(
     SWAY.most,
