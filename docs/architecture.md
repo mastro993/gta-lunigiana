@@ -2405,7 +2405,9 @@ hemisphere 0xdbe8f5 / 0x9a8a68 × 1.8, exposure 1).
   `shadowMap.needsUpdate`, and three resizes the map on that pass. Off keeps a 2048 map, so leaving
   Sharp frees the bigger one. The map is a colour target (RGBA8) with a 32-bit depth texture, 8
   bytes a texel: 32 MB at 2048, 128 MB at 4096 ([Measured](#measured)). No light changes, so no
-  level compiles a shader.
+  level compiles a shader. The sun shafts ([Post pass](#post-pass)) read the same decision: no
+  shadow pass, no march, and with Shadows Off the Sun shafts switch is disabled in Settings, its
+  note saying it needs Shadows (`whyBlocked` in `src/render/graphics.ts`).
 - **Clouds take the direct light only where their shadows fall** (the surface shader), so the key
   light keeps the clear sky's intensity and a cloudy sky keeps its sunny gaps. `Lighting.direct`,
   `throughClouds(cover)`, is the mean share through the clouds: it sets the irradiance, the
@@ -2470,6 +2472,19 @@ texture, so the fog is world-locked and costs no extra texture taps.
   the key light as it falls on level ground through the clouds (a low sun only grazes its top),
   plus 0.8 of the sky and 0.2 of the ground's bounce.
 - **Haze** from the rain and snow falling at the focus, more on ground deeper than the focus plane.
+- **Sun shafts** (a graphics switch, High and Ultra): a texel's fog path, the 16–240 m of view
+  ray its fog veil is taken along, is marched in a step per 15 m, 8 to 16 steps, each
+  step's world point tested against the key light's shadow map (`tShadow`, its depth texture, read
+  as three's basic shadow test does, a point outside the map lit) and weighted by its fog and the
+  fog between it and the eye. The share the key light cannot reach darkens the fog's colour by
+  three times the key light's share of it, at most half of each channel; lit fog keeps its colour.
+  The key light's share alone, as a level face takes it, changed Aulla's fog morning (2026-12-10,
+  seed 42) by at most 7/255 at 09:45: a low winter sun only grazes the fog. The map is cast from
+  at least 20° up ([Lights](#lights)), so a beam lines up with the shadow it leaves on the ground.
+  The sky host decides once a frame (`ShaftShadow`): the switch on, the shadow pass drawn and the
+  map made, else no march; a texel whose fog veils it under 0.2% skips it too. The matrix is the
+  key light's own, held by reference, since three works it out in the shadow pass after the sky
+  host's draw and before the post pass.
 - **Distance haze** (a graphics switch, Medium, High and Ultra): ground deeper than the focus plane
   fades toward the sky's colour (the hemisphere's sky light / π, as a white face takes it) by an
   optical depth of 0.001 per metre past the plane. At the game's zoom a frame spans 30–54 m, so
@@ -2647,6 +2662,18 @@ first frame.
   trailing cab's unlit head lamps show (134, 132, 127) at noon, where at 0.7 they showed (199,
   197, 189), a white dot as bright as a lit one (255, 252, 242). No light is added: a train's beam
   borrows the headlight pool, and the crossings' lights are emissive only.
+- **Lamp beams** (`beams.ts`, a graphics switch, High and Ultra): one `InstancedMesh` of 12 open
+  cones, one for each light of the pool, placed on it every frame. A headlight's opens 0.3 rad
+  round its beam's aim over 16 m; a street lamp's points down, 0.5 rad wide over 5 m, and the
+  ground cuts it (depth-tested, writing no depth). Each fades linearly from its lamp, brighter
+  through its middle than at its rim (each face by how squarely it faces the camera), in its
+  light's colour × the light's share of its full intensity × 0.3 (a headlight) or 0.35 (a street
+  lamp) × the air: fog at the focus shows them fully from 0.6, rain and snow (rain + 3 × snow,
+  mm/h of water) by the square root of the rate over 4 mm/h (`airFor`). Additive, divided by the
+  exposure as the lit windows are, so a beam shows as bright at dusk as at midnight. Drawn only
+  while the switch is on, the lamps are on and the air is above 0; a dark light's cone has a zero
+  scale. The mesh is in the scene from the sky host's construction, hidden, so the warm-up
+  compiles its program as it does the hidden crossings'.
 
 #### Rain, snow and lightning
 
@@ -2692,27 +2719,31 @@ order.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
   (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
-  blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
-  material and vertex layout, so their program is the marks' and needs no stand-in of its own.
-- 23 programs at "Press any key" (seed 42, 2026-12-18): the bloom's bright pass and blur (one
-  program the blur draws with twice) added 2 to the 21 before it, which were one more than before
-  the blit's split into the post and present passes. Still 23 after every graphics preset, every
-  Shadows level and every effect switch each way, in play and behind the settings, from a first
-  start at High and from a stored Low (2026-12-18: each preset, Shadows level and effect clicked in
-  the dialog, then each changed in play). One of them, not in the list below, is the lamp program
-  a second time: each level crossing's lenses wait hidden on an empty geometry until their ground
-  is in memory, and
-  three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
-  position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
-  houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the player in a night
-  storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of
-  the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
-  `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four times (people, animals,
-  cars, trains, the crossings' arms and blood pools; marks with vertex alpha; instanced smoke; a
-  blast's instanced debris); the glow and lamp materials (the vehicle and signal lamps share one);
-  rain and snow; the bolts' line material; the fire (a wreck's flames, a blast's flash, fireball
-  and embers); the x-ray; two depth programs; the post pass, the bloom's bright pass and blur, and
-  the present pass. All but the present pass write linear colour into a target.
+  blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams 7. The blob shadows draw
+  in the tyre marks' material and vertex layout, so their program is the marks' and needs no
+  stand-in of its own. The lamp beams need none either: their mesh waits hidden in the scene from
+  the sky host's construction, and three's `compile` builds hidden meshes too.
+- 24 programs at "Press any key" (seed 42, 2026-12-18): the lamp beams' cones added 1 to the 23
+  before them; the sun shafts add none, a branch of the post pass. The bloom's bright pass and blur
+  (one program the blur draws with twice) had added 2 to the 21 before them, which were one more
+  than before the blit's split into the post and present passes. Still 24 after every graphics
+  preset, every Shadows level and every effect switch each way, in play and behind the settings,
+  from a first start at High and from a stored Low (2026-12-18: each preset, Shadows level and
+  effect clicked in the dialog, then each changed in play; 45 counts each). One of them, not in the
+  list below, is the lamp program a second time: each level crossing's lenses wait hidden on an
+  empty geometry until their ground is in memory, and three's `compile` builds hidden meshes too, so
+  the lamp shader compiles once more without a position or a normal, a variant no frame draws. 19
+  when counted after the see-through cut, still 19 after 15 s behind the houses with the cut open
+  (18 before the cut's terrain variant, still 18 after a blast beside the player in a night storm;
+  10 before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of the
+  map's corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
+  `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four times (people,
+  animals, cars, trains, the crossings' arms and blood pools; marks with vertex alpha; instanced
+  smoke; a blast's instanced debris); the glow and lamp materials (the vehicle and signal lamps
+  share one); rain and snow; the lamp beams; the bolts' line material; the fire (a wreck's flames, a
+  blast's flash, fireball and embers); the x-ray; two depth programs; the post pass, the bloom's
+  bright pass and blur, and the present pass. All but the present pass write linear colour into a
+  target.
 
 #### Measured
 
@@ -2929,6 +2960,58 @@ and Fosdinovo at a clear noon, Sarzana at a clear 23:00.
 With the new switches off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
 at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
 medium,edgeHighlights=false,distanceHaze=false,goldenHour=false,bloom=false`).
+
+The sun shafts and the lamp beams were measured with the same Edge, machine and lever as the bloom
+(2026-12-18, the game paused behind the settings). GPU time for one `view.render`: the median of 24
+rounds of 30 frames at 1280×720 and 12 at 3840×2160, the six sets taking turns in one page. Monzone
+station and Fosdinovo at a clear noon; Aulla and the woods south-east of it (-12600, 4700) in the
+fog regime at 10:00, where the shafts march; Monzone station in rain at 23:00, where the beams
+draw under the platform lamps.
+
+| Spot | Size | Low | Medium | High | Ultra | High, no sun shafts | High, no lamp beams |
+|---|---|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.151 ms | 0.270 ms | 0.275 ms | 0.377 ms | 0.265 ms | 0.276 ms |
+| Fosdinovo | 1280×720 | 0.274 ms | 0.447 ms | 0.416 ms | 0.370 ms | 0.413 ms | 0.391 ms |
+| Aulla, fog | 1280×720 | 0.110 ms | 0.260 ms | 0.277 ms | 0.375 ms | 0.241 ms | 0.278 ms |
+| Woods, fog | 1280×720 | 0.146 ms | 0.253 ms | 0.264 ms | 0.434 ms | 0.260 ms | 0.276 ms |
+| Monzone station, 23:00 rain | 1280×720 | 0.160 ms | 0.187 ms | 0.197 ms | 0.197 ms | 0.202 ms | 0.194 ms |
+| Monzone station | 3840×2160 | 0.256 ms | 0.370 ms | 0.370 ms | 0.312 ms | 0.365 ms | 0.358 ms |
+| Fosdinovo | 3840×2160 | 0.362 ms | 0.387 ms | 0.415 ms | 0.443 ms | 0.404 ms | 0.413 ms |
+| Aulla, fog | 3840×2160 | 0.234 ms | 0.313 ms | 0.331 ms | 0.370 ms | 0.316 ms | 0.328 ms |
+| Woods, fog | 3840×2160 | 0.231 ms | 0.331 ms | 0.343 ms | 0.342 ms | 0.344 ms | 0.350 ms |
+| Monzone station, 23:00 rain | 3840×2160 | 0.263 ms | 0.294 ms | 0.320 ms | 0.292 ms | 0.287 ms | 0.293 ms |
+
+- **The noise is about 0.03 ms.** Two sets that draw the same frame read up to 0.033 ms apart:
+  High with and without the sun shafts at Monzone in rain at 23:00 at 3840×2160, where no fog
+  lies and the march does not run.
+- **The sun shafts cost at most 0.036 ms**, at Aulla in fog at 1280×720 (High 0.277 against
+  0.241 ms without them), about the noise. The march is up to 16 shadow-map reads for each fogged
+  texel of the post pass, about 100,000 texels at 1280×720 (scale 3). In the woods and at
+  3840×2160 the two read within 0.015 ms.
+- **The lamp beams' cost is under the noise**: 0.003 ms at 1280×720 and 0.027 ms at 3840×2160,
+  Monzone in rain at 23:00, where 12 cones are one draw. Where no beam draws (a clear noon), High
+  without them read up to 0.025 ms quicker (Fosdinovo at 1280×720).
+- **Low is quicker than High everywhere:** by 0.04–0.17 ms at 1280×720 and by 0.05–0.11 ms at
+  3840×2160.
+- Low is byte-equal to the merge-base at every spot and size of these runs, and so is the
+  "today's frame" set above (with both switches off) at Monzone station at noon, Sarzana in a
+  storm at 23:00 and Aulla in fog at 07:45.
+- **Ultra against High** moves both ways here (Fosdinovo at 1280×720 read Ultra 0.05 ms quicker):
+  as with the bloom, this GPU makes Sharp shadows cheap, and the gap is noise.
+
+`pnpm perf` on the production builds, the branch's and the merge-base's in turns in one Edge:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.70–0.73 s (0.69–0.79) | 16.9 ms (16.9) | 146–147 MB (146–147) | 4.925 MB (4.923) |
+| Phone at Medium | 6.39–6.49 s (6.39–6.43) | 33.1–33.2 ms (33.2–33.3) | 148–149 MB (149) | 4.925 MB (4.923) |
+
+- **The desktop holds every budget** in four of its five runs. The first run of all, right after
+  the two builds, read 1.14 s to its first frame; the merge-base's first read 0.79 s, and no later
+  run of either repeated it, two of them with the merge-base's build first.
+- **The phone breaks its budgets at the merge-base too** on this machine (first frame, p95 frame
+  and longest load task, three runs each). The branch's numbers lie within the merge-base's: its
+  longest load task 212–219 ms against 213–215 ms.
 
 ## Audio
 

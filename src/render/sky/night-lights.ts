@@ -43,6 +43,8 @@ const HEAD = {
  * standing 0.4 m further out than the lantern and 0.3 m under it.
  */
 const STREET = { candela: 2.6, range: 18, decay: 1, out: 0.4, down: 0.3 } as const
+/** Each kind of light's intensity at full night, fully faded in, cd: the lamp beams' brightness is a light's share of it. */
+export const FULL_CANDELA = { head: HEAD.candela, street: STREET.candela } as const
 /** Cars within `add` m of the focus get a free beam; a lit car keeps it within `keep` m. */
 const CAR_RANGE = { add: 80, keep: 110 } as const
 /** Street lamps within `add` m of the focus get a free light; a lit lamp keeps it within `keep` m. */

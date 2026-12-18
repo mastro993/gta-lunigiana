@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Color, Group, Vector2, Vector3 } from "three"
+import { Color, DepthTexture, Group, Vector2, Vector3, WebGLRenderTarget } from "three"
 
 import { heightAt } from "../../../sim/map/index.ts"
 import { moonAt, skyDirection, sunAt } from "../../../sim/sky/astro.ts"
@@ -157,6 +157,72 @@ test("the Shadows switch: Off skips the pass under a clear sun, zeroes the map's
   r.shadowMap.needsUpdate = false
   host.draw(v, r)
   assert.equal(r.shadowMap.needsUpdate, false, "no change, no forced redraw")
+})
+
+test("the sun shafts march only with their switch on and the shadow pass drawn from the map three made: not with Shadows Off, on a moonless night, under a full overcast or before the first shadow pass", () => {
+  /** One frame at Rome's `hour` with the weather settled on `regime`, the shafts' switch on; `set` changes the host first. */
+  const march = (hour: number, regime: Regime, set: (host: SkyHost) => void = () => {}) => {
+    const host = new SkyHost(new Group(), { reduced: () => false }),
+      v = view()
+    host.sunShafts = true
+    // The first shadow pass makes the map, in three's render: stand in for it.
+    host.key.shadow.map = new WebGLRenderTarget(2048, 2048, {
+      depthTexture: new DepthTexture(2048, 2048),
+    })
+    set(host)
+    host.sky(at(hour), 1, weather(regime, at(hour)), 10, 0.04, 0)
+    host.draw(v, renderer())
+    return { host, post: v.post }
+  }
+  const { host, post } = march(12, "clear")
+  assert.equal(post.uSunShafts.value, true, "a clear noon")
+  assert.equal(post.tShadow.value, host.key.shadow.map!.depthTexture)
+  assert.equal(post.uShadowMatrix.value, host.key.shadow.matrix, "the key light's own, in place")
+  assert.equal(post.uShadowBias.value, host.key.shadow.bias)
+  const marches = (hour: number, regime: Regime, set: (host: SkyHost) => void) =>
+    march(hour, regime, set).post.uSunShafts.value
+  assert.equal(
+    marches(12, "clear", (h) => (h.sunShafts = false)),
+    false,
+    "the switch off",
+  )
+  assert.equal(
+    marches(12, "clear", (h) => h.shadowLevel("off")),
+    false,
+    "Shadows Off",
+  )
+  assert.equal(
+    marches(12, "clear", (h) => (h.key.shadow.map = null)),
+    false,
+    "no map before the first shadow pass",
+  )
+  assert.equal(
+    marches(5.5, "clear", () => {}),
+    false,
+    "a moonless night skips the shadow pass",
+  )
+  assert.equal(
+    marches(12, "rain", () => {}),
+    false,
+    "a full overcast skips it too",
+  )
+})
+
+test("the lamp beams' mesh is in the scene from the host's construction, so it compiles at warm-up, and shows only with its switch on, the lamps on and rain, snow or fog in the air", () => {
+  const scene = new Group(),
+    host = new SkyHost(scene, { reduced: () => false })
+  assert.ok(scene.children.includes(host.beams.mesh))
+  const shows = (hour: number, regime: Regime, on: boolean) => {
+    host.lampBeams = on
+    host.sky(at(hour), 1, weather(regime, at(hour)), 10, 0.04, 0)
+    host.draw(view(), renderer())
+    return host.beams.mesh.visible
+  }
+  assert.equal(shows(23, "rain", true), true, "a rainy night")
+  assert.equal(shows(23, "rain", false), false, "the switch off")
+  assert.equal(shows(23, "clear", true), false, "clear dry air")
+  assert.equal(shows(12, "rain", true), false, "a rainy noon: the lamps are off")
+  assert.equal(host.frame!.lamps, 0)
 })
 
 test("the lamps and the exposure land at once on the first frame and after a clock jump, and ease otherwise", () => {
