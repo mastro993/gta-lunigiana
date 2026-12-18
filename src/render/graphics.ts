@@ -4,12 +4,13 @@
  * renderer's parts. The player's choice and where it is kept live in `hud/graphics.ts`.
  *
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
- * host's shadow decision, a mesh's `visible`, a uniform the post pass branches on). A depth
- * effect's switch also moves the scene target's margin, so `PixelView` resizes both of its targets
- * on the next frame.
+ * host's shadow decision, a mesh's `visible`, a uniform a pass branches on). A depth effect's or the
+ * bloom's switch also moves the scene target's margin, so `PixelView` resizes its targets on the
+ * next frame.
  *
  * @module render/graphics
  */
+import type { Bloom } from "./bloom.ts"
 import type { DepthEffects } from "./depth-effects.ts"
 import type { PostUniforms } from "./sky/post.ts"
 
@@ -26,6 +27,7 @@ export interface GraphicsSwitches {
   readonly edgeHighlights: boolean
   readonly distanceHaze: boolean
   readonly goldenHour: boolean
+  readonly bloom: boolean
 }
 
 /** A graphics switch's name. */
@@ -47,6 +49,7 @@ export const GRAPHICS_LEVELS: {
   edgeHighlights: ON_OFF,
   distanceHaze: ON_OFF,
   goldenHour: ON_OFF,
+  bloom: ON_OFF,
 }
 
 /** The switches' names. */
@@ -76,6 +79,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: false,
       distanceHaze: false,
       goldenHour: false,
+      bloom: false,
     },
   },
   medium: {
@@ -87,6 +91,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       goldenHour: true,
+      bloom: true,
     },
   },
   high: {
@@ -98,6 +103,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       goldenHour: true,
+      bloom: true,
     },
   },
   ultra: {
@@ -109,6 +115,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       goldenHour: true,
+      bloom: true,
     },
   },
 }
@@ -159,6 +166,11 @@ export const EFFECT_ROWS: Readonly<
     label: "Golden hour",
     description: "Warmer light at sunrise and sunset, bluer at dusk; noon untouched.",
   },
+  bloom: {
+    label: "Bloom",
+    description:
+      "Lamps, lit windows, headlights, signal lamps, fire and lightning spill light round them.",
+  },
 }
 
 /** The effects' switches, in their rows' order. */
@@ -170,18 +182,19 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
     GRAPHICS_KEYS.every((key) => GRAPHICS_PRESETS[id].switches[key] === switches[key]),
   )
 
-/** The parts a set of switches reaches: the sky host's shadow decision, the blob shadows and the post pass's effects. */
+/** The parts a set of switches reaches: the sky host's shadow decision, the blob shadows, the post pass's effects and the bloom. */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void }
   readonly blobs: { visible: boolean }
   readonly depthEffects: DepthEffects
   readonly post: Pick<PostUniforms, "uDistanceHaze" | "uGoldenHour">
+  readonly bloom: Pick<Bloom, "uBloom">
 }
 
 /** Applies `switches` to the parts; the next draw shows them. */
 export const applyGraphics = (
   switches: GraphicsSwitches,
-  { sky, blobs, depthEffects, post }: GraphicsParts,
+  { sky, blobs, depthEffects, post, bloom }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
   blobs.visible = switches.shadows === "off"
@@ -189,4 +202,5 @@ export const applyGraphics = (
   depthEffects.uEdgeHighlights.value = switches.edgeHighlights
   post.uDistanceHaze.value = switches.distanceHaze
   post.uGoldenHour.value = switches.goldenHour
+  bloom.uBloom.value = switches.bloom
 }

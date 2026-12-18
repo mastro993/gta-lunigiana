@@ -55,13 +55,13 @@ this WebGL page, so drive headless Chrome over CDP:
    per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
    `--size 3840x2160` for a 4K page), and fails when the base differs from itself. The base has
    none of the effects a later slice adds, so today's frame is the page's with them off:
-   `--graphics medium,edgeHighlights=false,distanceHaze=false,goldenHour=false` (Shadows Normal,
-   every effect off). The base links to the checkout's own files, so serve the checkout itself,
-   not an rsync snapshot, and save nothing while it runs. A negative coordinate takes the `=` form
-   (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
-   report, once the game stops: at once when the page logs "game stopped" (the game loop catches a
-   frame's error, so no exception reaches CDP), else when the Stopped card is up at the end (a tile
-   gone for good logs nothing). For play,
+   `--graphics medium,edgeHighlights=false,distanceHaze=false,goldenHour=false,bloom=false`
+   (Shadows Normal, every effect off). The base links to the checkout's own files, so serve the
+   checkout itself, not an rsync snapshot, and save nothing while it runs. A negative coordinate
+   takes the `=` form (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode
+   fails, exit 1 with no report, once the game stops: at once when the page logs "game stopped"
+   (the game loop catches a frame's error, so no exception reaches CDP), else when the Stopped card
+   is up at the end (a tile gone for good logs nothing). For play,
    `.research/playtest/bot.ts <seed>` walks, steals the Carabinieri car, drives and gets out;
    `cdp.ts` sends single steps. `.research/` is gitignored, so these scripts live only
    in the main checkout (`git worktree list`): copy them over, then change their hard-coded CDP port
