@@ -1,7 +1,51 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { advanceSparkle, SHINE_FRAGMENT, SPARKLE } from "../shine.ts"
+import {
+  advanceSparkle,
+  ROAD_SHINE,
+  SHINE_DIRECT,
+  SHINE_FRAGMENT,
+  SHINE_KEY_LIGHT,
+  SPARKLE,
+} from "../shine.ts"
+
+/** `glsl` with each block the switch gates, `if (uShine …) { … }`, cut out. */
+const ungated = (glsl: string): string => {
+  const gate = /if \( ?uShine\b/
+  let out = glsl
+  for (let at = out.search(gate); at >= 0; at = out.search(gate)) {
+    let depth = 0,
+      end = out.length
+    for (let i = out.indexOf("{", at); i < out.length; i++)
+      if (out[i] === "{") depth++
+      else if (out[i] === "}" && --depth === 0) {
+        end = i + 1
+        break
+      }
+    out = out.slice(0, at) + out.slice(end)
+  }
+  return out
+}
+
+/** The variables `glsl` assigns to, but those it declares. */
+const written = (glsl: string): Array<string> =>
+  [...glsl.matchAll(/^\s*([A-Za-z_][\w.]*)\s*[-+*/]?=(?!=)/gm)].map((m) => m[1]!)
+
+test("with Shine off the patch adds no light and changes nothing three's Lambert step reads: outside the switch's gate it writes only its own variables", () => {
+  assert.match(
+    SHINE_DIRECT,
+    /\{\n\s*RE_Direct_Lambert\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);\n/,
+    "the face lit as three's Lambert step lights it, first",
+  )
+  assert.ok(
+    written(SHINE_DIRECT).includes("reflectedLight.directDiffuse"),
+    "the glint adds to the light",
+  )
+  for (const glsl of [SHINE_KEY_LIGHT, SHINE_DIRECT, ROAD_SHINE, SHINE_FRAGMENT])
+    for (const name of written(ungated(glsl)))
+      assert.ok(name.startsWith("shine"), `${name} is written whether Shine is on or off`)
+})
 
 const tick = (phase: number, offset: number): number => Math.floor(phase + offset) % SPARKLE.wrap
 
