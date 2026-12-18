@@ -193,7 +193,10 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
     GRAPHICS_KEYS.every((key) => GRAPHICS_PRESETS[id].switches[key] === switches[key]),
   )
 
-/** The parts a set of switches reaches: the sky host's shadow decision, the blob shadows, the post pass's effects, the lit materials' shine (`SKY_UNIFORMS.uShine`) and the bloom. */
+/**
+ * The parts a set of switches reaches: the sky host's shadow decision, the blob shadows, the post
+ * pass's effects, the lit materials' shine (`SKY_UNIFORMS.uShine`) and the bloom.
+ */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void }
   readonly blobs: { visible: boolean }
