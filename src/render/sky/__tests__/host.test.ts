@@ -208,6 +208,23 @@ test("the sun shafts march only with their switch on and the shadow pass drawn f
   )
 })
 
+test("the lamp beams' mesh is in the scene from the host's construction, so it compiles at warm-up, and shows only with its switch on, the lamps on and rain, snow or fog in the air", () => {
+  const scene = new Group(),
+    host = new SkyHost(scene, { reduced: () => false })
+  assert.ok(scene.children.includes(host.beams.mesh))
+  const shows = (hour: number, regime: Regime, on: boolean) => {
+    host.lampBeams = on
+    host.sky(at(hour), 1, weather(regime, at(hour)), 10, 0.04, 0)
+    host.draw(view(), renderer())
+    return host.beams.mesh.visible
+  }
+  assert.equal(shows(23, "rain", true), true, "a rainy night")
+  assert.equal(shows(23, "rain", false), false, "the switch off")
+  assert.equal(shows(23, "clear", true), false, "clear dry air")
+  assert.equal(shows(12, "rain", true), false, "a rainy noon: the lamps are off")
+  assert.equal(host.frame!.lamps, 0)
+})
+
 test("the lamps and the exposure land at once on the first frame and after a clock jump, and ease otherwise", () => {
   const host = new SkyHost(new Group(), { reduced: () => false }),
     v = view(),

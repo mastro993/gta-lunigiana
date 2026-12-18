@@ -3,12 +3,13 @@
  * weather, the sim time, the steps' lightning and the cars with lamps on; once the camera has moved,
  * `draw` works out this frame's light (`light.ts`) and the sky frame every effect reads, then drives
  * the key light (the sun, or the moon at night) and its shadow box, the hemisphere, the clear colour,
- * the shared uniforms, the post pass's fog, sun shafts and exposure, the rain and snow, the bolts
- * and the night light pool, and hands the surface weather (snow, wet ground, cloud shadows, the
- * trees' bend) its uniforms. Every light and weather mesh is made here at construction, before the
- * first frame compiles the shaders, and is driven only by colour and intensity after. Host state
- * for the page's life: it is recomputed from the saved clock and weather each frame, and the shadow
- * box's held size starts afresh on the view's own step, so a loaded save needs nothing.
+ * the shared uniforms, the post pass's fog, sun shafts and exposure, the rain and snow, the bolts,
+ * the night light pool and its lamp beams, and hands the surface weather (snow, wet ground, cloud
+ * shadows, the trees' bend) its uniforms. Every light and weather mesh is made here at
+ * construction, before the first frame compiles the shaders, and is driven only by colour and
+ * intensity after. Host state for the page's life: it is recomputed from the saved clock and
+ * weather each frame, and the shadow box's held size starts afresh on the view's own step, so a
+ * loaded save needs nothing.
  *
  * @module render/sky/host
  */
@@ -27,6 +28,7 @@ import { farTerrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { type PixelView, viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
 import { followSun, type HeldBox, holdBox, shadowBase, shadowFit } from "../shadow-box.ts"
+import { airFor, LampBeams } from "./beams.ts"
 import { type SkyFrame } from "./frame.ts"
 import {
   aimToward,
@@ -112,6 +114,8 @@ export class SkyHost {
   readonly bolts: Bolts
   /** Headlight beams and street-lamp lights. */
   readonly lights: NightLights
+  /** The night lights' beams in rain, snow or fog. */
+  readonly beams = new LampBeams()
   /** The Sun shafts switch (graphics settings): the fog is marched through the shadow map only while the shadow pass runs too. */
   sunShafts = false
   /** The Lamp beams switch (graphics settings): the beams show only while the lamps are on in rain, snow or fog too. */
@@ -160,6 +164,7 @@ export class SkyHost {
       this.hemisphere,
       this.precipitation.object,
       this.bolts.object,
+      this.beams.mesh,
     )
     this.lights = new NightLights(scene)
   }
@@ -360,6 +365,7 @@ export class SkyHost {
       height: view.view.y / WIDEST_ZOOM,
     })
     this.lights.update(frame, focus, this.cars)
+    this.beams.update(this.lights, { on: this.lampBeams, lamps: frame.lamps, air: airFor(here) })
     this.look = {
       frame,
       sun: { elevation: sun.elevation, azimuth: sun.azimuth },
