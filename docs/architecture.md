@@ -2611,6 +2611,9 @@ never recompiles a shader.
     the pause and under `prefers-reduced-motion` (`advanceSparkle`).
   - **No compile.** `uShine` and `uGloss` are uniforms, so the switch compiles nothing, and cars
     share the actor program with the rest. Off, the wrap adds nothing to any light.
+  - **With the bloom.** A full glint of the sun can pass full brightness, so with the bloom on it
+    spills a faint halo round it as a lamp does ([Bloom](#bloom)): at the Magra's mouth at a clear
+    noon the switch then changes 42% of the frame, by 6/255 on average, against 1.5% without.
 
 #### Night lights and glow
 
@@ -2723,15 +2726,15 @@ order.
   the blit's split into the post and present passes. Still 23 after every graphics preset, every
   Shadows level and every effect switch each way, in play and behind the settings, from a first
   start at High and from a stored Low (2026-12-18: each preset, Shadows level and effect clicked in
-  the dialog, then each changed in play; Shine, before the bloom, kept 21 through every preset and
-  every switch's every level set in play through `gta.graphics`). One of them, not in the list
-  below, is the lamp program a second time: each level crossing's lenses wait hidden on an empty
-  geometry until their ground is in memory, and three's `compile` builds hidden meshes too, so the
-  lamp shader compiles once more without a position or a normal, a variant no frame draws. 19 when
-  counted after the see-through cut, still 19 after 15 s behind the houses with the cut open (18
-  before the cut's terrain variant, still 18 after a blast beside the player in a night storm; 10
-  before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of the map's
-  corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
+  the dialog, then each changed in play; Shine kept 21 before the bloom and 23 with it, through
+  every preset and every switch's every level set in play through `gta.graphics`). One of them, not
+  in the list below, is the lamp program a second time: each level crossing's lenses wait hidden on
+  an empty geometry until their ground is in memory, and three's `compile` builds hidden meshes too,
+  so the lamp shader compiles once more without a position or a normal, a variant no frame draws. 19
+  when counted after the see-through cut, still 19 after 15 s behind the houses with the cut open
+  (18 before the cut's terrain variant, still 18 after a blast beside the player in a night storm;
+  10 before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of the
+  map's corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
   `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four times (people,
   animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools; marks with vertex
   alpha; instanced smoke; a blast's instanced debris); the glow and lamp materials (the vehicle and
@@ -2996,6 +2999,9 @@ playtest frames` cannot show it, since both of its views draw the page's own mat
 lever swapped the merge-base's materials onto the paused scene's meshes instead, and 0 pixels
 differed in 33 frames: Monzone station, Sarzana, the Magra's mouth and Aulla at noon, 16:15 and
 23:00 in clear weather and rain, Sarzana in a storm at 23:00, and Aulla in fog from 07:45 to 23:00.
+Over the bloom's merge-base, at High with the bloom on, 0 pixels differed in 24 more: the four
+spots at noon and 23:00 in clear weather and rain, and Sarzana and Aulla at 07:45 and 23:00 in a
+storm and in fog.
 
 ## Audio
 
