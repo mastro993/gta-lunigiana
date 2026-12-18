@@ -23,7 +23,7 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 
-import { readCtr, readOldCtr, streetName, type Survey } from "../ctr.ts"
+import { fitRoads, pavedAreas, readCtr, readOldCtr, streetName, type Survey } from "../ctr.ts"
 import { centroid, pointInRing, ringBox, signedArea, type P } from "../geometry.ts"
 import { partOf, type Rect } from "../region.ts"
 import { shapefile } from "./shapefile.ts"
@@ -273,4 +273,98 @@ test("readOldCtr with a reach keeps a CTR 10k section's buildings whole where th
     roadAreas: [],
     mapped: [],
   })
+})
+
+test("readCtr marks the 2019 road surfaces in a tunnel (Sede 054)", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ctr2019-"))
+  t.after(() => rmSync(dir, { recursive: true }))
+  const [e, n] = [578000, 4884000]
+  const square = (x: number, s: number) =>
+    [
+      [x, 0],
+      [x + s, 0],
+      [x + s, s],
+      [x, s],
+      [x, 0],
+    ].map(([dx, dy]): readonly [number, number, number] => [e + dx!, n + dy!, 0])
+  const { shp, dbf } = shapefile(15, [
+    { parts: [square(0, 10)], attrs: { Cod_CTR: "0101", Sede: "060", Toponimo: "" } },
+    { parts: [square(20, 10)], attrs: { Cod_CTR: "0101", Sede: "054", Toponimo: "" } },
+  ])
+  writeFileSync(join(dir, "23D11_AVI.shp.gz"), gzipSync(shp))
+  writeFileSync(join(dir, "23D11_AVI.dbf.gz"), gzipSync(dbf))
+  assert.deepEqual(
+    readCtr(dir, ANYWHERE).roadAreas.map((a) => a.tunnel),
+    [undefined, true],
+  )
+})
+
+test("fitRoads measures a road in a tunnel on its tunnel's surface where the survey maps one, else at grade, and no other road on a surface in a tunnel", () => {
+  // Over 60 m each: along y = 0 a dirt street 7.8 m wide over a tunnel 5.8 m wide; along y = 100
+  // the street alone (an underpass's own surface, which the surveys map at grade under its bridge);
+  // along y = 200 the tunnel alone, listed first so an overlap would pick it.
+  const strip = (y: number, half: number) => [
+    -10,
+    y - half,
+    50,
+    y - half,
+    50,
+    y + half,
+    -10,
+    y + half,
+  ]
+  const areas = [
+    { name: "Via Nuova", paved: false, rings: [strip(0, 3.9)] },
+    { name: "Via Sotto", paved: true, tunnel: true as const, rings: [strip(0, 2.9)] },
+    { name: "Via Nuova", paved: false, rings: [strip(100, 3.9)] },
+    { name: "Via Sotto", paved: true, tunnel: true as const, rings: [strip(200, 2.9)] },
+  ]
+  const road = (y: number, tags: { tunnel?: true; passage?: true }) => ({
+    cls: "residential",
+    w: 4.5,
+    surface: "unpaved",
+    ...tags,
+    pts: [
+      { x: 0, y },
+      { x: 40, y },
+    ],
+  })
+  const roads = {
+    atGrade: road(0, {}),
+    passage: road(0, { tunnel: true, passage: true }),
+    bored: road(0, { tunnel: true }),
+    underpass: road(100, { tunnel: true }),
+    overTunnel: road(200, {}),
+  }
+  fitRoads(
+    Object.values(roads),
+    areas,
+    areas.map((a) => a.rings[0]!),
+  )
+  const fit = ({ w, surface, name }: { w: number; surface: string; name?: string }) => ({
+    w,
+    surface,
+    name,
+  })
+  const fits = Object.fromEntries(Object.entries(roads).map(([key, r]) => [key, fit(r)]))
+  const street = { w: 7.8, surface: "unpaved", name: "Via Nuova" }
+  assert.deepEqual(fits, {
+    atGrade: street,
+    passage: street,
+    bored: { w: 5.8, surface: "asphalt", name: "Via Sotto" },
+    underpass: street,
+    overTunnel: { w: 4.5, surface: "unpaved", name: undefined },
+  })
+})
+
+test("pavedAreas paves the ground under the survey's asphalt surfaces, not under its dirt ones nor those in a tunnel", () => {
+  const ring = [0, 0, 10, 0, 10, 10, 0, 10]
+  assert.deepEqual(
+    pavedAreas([
+      { name: "Piazza", paved: true, rings: [ring] },
+      { paved: false, rings: [ring] },
+      { paved: true, tunnel: true, rings: [ring] },
+    ]),
+    [{ kind: "paved", rings: [ring] }],
+  )
 })
