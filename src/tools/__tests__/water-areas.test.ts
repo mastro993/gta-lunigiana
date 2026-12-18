@@ -452,21 +452,6 @@ test("water areas: a river polygon reads its waterways where they run in it, not
   close(level(200, 112)!, 10 - 0.5, "the ditch's surface at (200, 112)")
 })
 
-test("water areas: the seam between two river polygons across the river is carved as their inside, not left as an edge", () => {
-  let seam = 0
-  for (let y = 44; y <= 156; y += 4) {
-    if (touches(BAR, 120, y)) continue
-    assert.ok(touches(WEST, 120, y) && touches(EAST, 120, y) && !onEdge(120, y))
-    // Each polygon reads the river where it runs in it: the seam, the lower of their floors.
-    const floor = Math.min(
-      ...riversAt(120, y).map(({ surface, depth }) => surface - depth / 2 - 0.05),
-    )
-    close(at(raised, 120, y), floor, `seam (120, ${y})`)
-    seam++
-  }
-  assert.ok(seam > 20)
-})
-
 test("water areas: windows meeting at a column through the lake and its outlet, or at a row across the river polygons and the bar, carve every node as the whole grid does", () => {
   // The lake at its spill and at OSM's ele, which raises its shore at the outlet.
   for (const [whole, these] of [

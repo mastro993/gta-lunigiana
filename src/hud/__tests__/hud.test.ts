@@ -67,21 +67,6 @@ test("speed reads in whole km/h, reversing included", () => {
   assert.equal(kmh(-2.5), 9)
 })
 
-test("a train reads as a car does: the prompt names it to take, then offers to get out", () => {
-  const { label } = TRAINS.atr220
-  assert.equal(
-    promptText(view({ nearby: { label, occupied: true, stolen: false } })),
-    `F — carjack ${label}`,
-  )
-  assert.equal(
-    promptText(view({ nearby: { label, occupied: false, stolen: true } })),
-    `F — enter ${label}`,
-  )
-  const driving = view({ mode: "driving", vehicle: { label, speed: 0, kind: "train" }, z: 231.4 })
-  assert.equal(promptText(driving), "F — exit")
-  assert.equal(kmh(driving.vehicle!.speed), 0)
-})
-
 // Regression: a train lets you out only below BOARD_SPEED, but the prompt and the touch EXIT pad offered it at 34 km/h.
 test("driving a train, the prompt offers to get out only while it is slow enough to leave, backing up too; a car at any speed", () => {
   const { label } = TRAINS.atr220

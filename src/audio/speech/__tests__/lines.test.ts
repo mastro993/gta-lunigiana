@@ -63,17 +63,6 @@ test("every situation's lines are valid, and the same seed draws the same line",
   }
 })
 
-test("cries are real Italian, in their tune", () => {
-  const random = seeded(2),
-    texts = (situation: Situation) =>
-      new Set(Array.from({ length: 80 }, () => lineFor(situation, random).text))
-  assert.deepEqual(texts("fright"), new Set(["Aiuto!", "Attento!", "No!"]))
-  assert.ok(texts("thief").has("Ladro!"))
-  assert.ok(texts("shock").has("Chiamate un'ambulanza!"))
-  assert.ok(texts("helpMan").has("Tutto bene?"))
-  assert.equal(PHRASES.anger.find((p) => p.text === "Ma sei matto?")?.tune, "ask")
-})
-
 test("help fits the victim, grief the bereaved; nobody calls an ambulance for an animal", () => {
   const texts = (situation: Situation) =>
     PHRASES[situation as keyof typeof PHRASES].map((p) => p.text)

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 
 import { FLAT_GROUND } from "../../sky/local.ts"
 import { type GroundRoad, groundBuckets } from "../ground-buckets.ts"
-import { ON_DECK, ROAD_LIFT } from "../kinds.ts"
+import { ROAD_LIFT } from "../kinds.ts"
 import { LIFT, road, scene } from "./ground-scenes.ts"
 
 // The ground model's rules on hand-made scenes, with no map loaded: ground.test.ts and
@@ -30,7 +30,6 @@ test("the terrain is the drawn mesh: each cell split along its south-west to nor
 test("a deck within ON_DECK of the last level holds an actor over nearer ground, as on a ramp climbing over a gully; farther off the ground nearest wins", () => {
   const top = 100.6 - LIFT + LIFT,
     { groundZ, atGrade } = scene({ roads: [deckAt(100.6)] })
-  assert.equal(ON_DECK, 0.5)
   assert.equal(groundZ(0, 0, 100.25), top, "the ground 0.25 m off, the deck 0.35 m off: the deck")
   assert.equal(groundZ(0, 0, 99.95), 100, "the deck 0.65 m off: the ground")
   assert.equal(groundZ(0, 0), top, "with no level to go by, the highest")

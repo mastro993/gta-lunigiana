@@ -25,12 +25,14 @@ import {
   snowCoverAt,
   snowEdge,
 } from "../../../sim/sky/local.ts"
+import { bloodMaterial } from "../../blood.ts"
 import {
   actorMaterial,
   decalMaterial,
   solidMaterial,
   terrainMaterial,
   treeMaterial,
+  vehicleMaterial,
   waterMaterial,
 } from "../../geometry.ts"
 import { yOf } from "../../ground.ts"
@@ -168,6 +170,60 @@ test("each world material is its own weather variant with its own program key, o
     waterMaterial.polygonOffset && decalMaterial.polygonOffset && !solidMaterial.polygonOffset,
     "water and roads lie over the ground they cover",
   )
+})
+
+test("the water, the roads and the actors shine through one wrap of three's direct-light step, every night light's and, but on the roads, the key light's; buildings, terrain and trees stay plain Lambert", () => {
+  for (const variant of VARIANTS) {
+    const shader = lambert()
+    patchShader(shader, variant)
+    const f = shader.fragmentShader,
+      shines = variant === "water" || variant === "road" || variant === "actor"
+    assert.equal(f.includes("#define SHINE\n"), shines, `${variant}: shines`)
+    const pars = f.indexOf("#include <lights_lambert_pars_fragment>"),
+      wrap = f.indexOf("#define RE_Direct RE_Direct_Shine")
+    assert.ok(pars >= 0 && wrap > pars, `${variant}: wrapped after three's Lambert step`)
+    assert.equal(count(f, "#define RE_Direct RE_Direct_Shine"), 1)
+    assert.ok(
+      f.indexOf("shineNormal = normal;") < f.indexOf("#include <lights_lambert_fragment>"),
+      `${variant}: the shine normal is set before the lights read it`,
+    )
+    const key = f.indexOf("shineLight = SHINE_KEY;")
+    assert.ok(
+      key > f.lastIndexOf("getPointLightInfo") &&
+        key > f.lastIndexOf("getSpotLightInfo") &&
+        key > f.indexOf("getDirectionalLightInfo"),
+      `${variant}: only the key light's glint is marked`,
+    )
+    if (shines)
+      assert.equal(
+        f.includes("#define SHINE_KEY 0.0\n"),
+        variant === "road",
+        `${variant}: the sun and the moon glint on the water and the vehicles, not on the roads`,
+      )
+  }
+})
+
+test("the vehicles' bodies shine on the actors' program by their material's own gloss; people, animals, trains, wrecks and blood stay matte", () => {
+  assert.equal(vehicleMaterial.customProgramCacheKey(), actorMaterial.customProgramCacheKey())
+  assert.equal(bloodMaterial.customProgramCacheKey(), actorMaterial.customProgramCacheKey())
+  const compiled = (material: MeshLambertMaterial) => {
+    const shader = lambert()
+    material.onBeforeCompile(shader as never, undefined as never)
+    return shader.uniforms
+  }
+  const vehicle = compiled(vehicleMaterial),
+    actor = compiled(actorMaterial),
+    blood = compiled(bloodMaterial)
+  assert.deepEqual(
+    [vehicle.uGloss?.value, actor.uGloss?.value, blood.uGloss?.value],
+    [1, 0, 0],
+    "each sets its own gloss when it draws",
+  )
+  assert.notEqual(vehicle.uGloss, actor.uGloss)
+  for (const uniforms of [vehicle, actor, compiled(waterMaterial), compiled(decalMaterial)]) {
+    assert.equal(uniforms.uShine, SKY_UNIFORMS.uShine)
+    assert.equal(uniforms.uSparkle, SKY_UNIFORMS.uSparkle)
+  }
 })
 
 /** The GLSL's lattice hash and value noise, verbatim: `lattice` and `mirror`'s noise copy them line for line. */
@@ -510,6 +566,7 @@ const calm: Surface = {
   texelsPerMetre: 8,
   viewRight: viewAxes(0).right,
   skyColour: new Color(0.4, 0.5, 0.6),
+  sparkle: 0,
 }
 
 test("cloud shadows cover the share of the ground the sky's cover says, darker under a thick sky, none under a clear one", () => {
@@ -849,7 +906,7 @@ test("the canopies lean downwind on the screen and sway along the camera's right
   }
 })
 
-test("applySurface writes the snow line in render y, the wetness, the sky a puddle shows and the rain rings, into the same cells", () => {
+test("applySurface writes the snow line in render y, the wetness, the sky a puddle shows, the rain rings and the sparkle's phase, into the same cells", () => {
   const cells = { ...SKY_UNIFORMS }
   applySurface({
     ...calm,
@@ -858,9 +915,11 @@ test("applySurface writes the snow line in render y, the wetness, the sky a pudd
     rain: 4,
     texelsPerMetre: 6,
     skyColour: new Color(0.2, 0.3, 0.4),
+    sparkle: 17.25,
   })
   assert.equal(SKY_UNIFORMS.uSnowLineY.value, yOf(1200))
   assert.equal(SKY_UNIFORMS.uWet.value, 0.7)
+  assert.equal(SKY_UNIFORMS.uSparkle.value, 17.25)
   assert.equal(SKY_UNIFORMS.uTexelsPerMetre.value, 6)
   assert.deepEqual(SKY_UNIFORMS.uSkyColour.value.toArray(), [0.2, 0.3, 0.4])
   const rings = SKY_UNIFORMS.uRipples.value

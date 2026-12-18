@@ -89,8 +89,8 @@ new map needs no weather data of its own.
   Aulla's part turned it to −3.130 rad, 0.011 rad short of ±π, where a later part may tip its sign
   while hardly turning it, Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477,
   Pontremoli's to −2.471, the coast's, with it, to −2.458, the Cisa's, with it but not the coast's,
-  to −2.329, and the three together to −2.326); `place.map-test.ts` (`pnpm test:map`) fits them
-  again over the listed tiles' nodes of the
+  to −2.329, and the three together to −2.326); `src/tools/__tests__/bake.map-test.ts`
+  (`pnpm test:map`) fits them again over the listed tiles' nodes of the
   heightmap joined from the tiles, the floor their 5th-percentile height, and `place.test.ts` checks
   that a notch holding 0 moves neither the floor nor the slope.
 - **Absolute or over the floor.** Temperature, precipitation, snow and the wind's growth with
@@ -922,6 +922,13 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   its albedo, walls less), flat roads gather puddles (about 11 % of them fully wet) that mirror the
   sky, and rain rings the rivers. Wetness and meltwater follow `groundAt`. The wind bends the
   crowns ([The woods' leaves](#the-woods-leaves)).
+- **Shine** (a graphics switch, on from Medium up;
+  [architecture.md](architecture.md#surface-weather)). A road shines by how wet it is, and not where
+  snow lies: street lamps and headlights mirror in it as streaks drawn out toward the camera. The
+  sun and the moon do not, as they would light a whole road at once. The asphalt's grain breaks a
+  glint into scattered texels, and a puddle mirrors it whole. Water sparkles under the sun and the
+  moon ([water.md](water.md#how-it-looks)), and the sun glints on the vehicles' bodies, but not on
+  the trains'.
 - **Rain and snow** fall as 1-texel streaks and 1–2-texel flakes over the whole view, slanted by the
   wind: 0.6 streaks per m² of the view at 10 mm/h, growing as the rate^0.6, and 0.7 flakes at 1 mm/h
   of water, as the rate^0.5, up to 12,288 streaks and 36,864 flakes; rain falls at 8 m/s and snow at
@@ -1173,10 +1180,10 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   line), easing, the stopped clock's new day, wetting and drying, drizzle, the snow line and
   meltwater, snow lower on north faces and none on steep ones (which take the rain), the season's
   snow lasting within `SNOW_REACH` over the top, fog, the cloud bases, wind, the storm cell and
-  lightning, the readout, and the map's place; `underfoot.test.ts`: a wheel on a north face near
+  lightning, and the readout; `underfoot.test.ts`: a wheel on a north face near
   Monzone takes the snow it holds where level ground lies bare.
 - `mapfree.test.ts`: the modules the schema and the HUD import decode no map, and the place once
-  the map is decoded; `place.map-test.ts` (`pnpm test:map`): the place fitted again over every node
+  the map is decoded; `bake.map-test.ts` (`pnpm test:map`): the place fitted again over every node
   of the map's listed tiles; `place.test.ts`: the fit over the listed nodes alone, a notch holding 0
   moving neither the floor nor the slope.
 - `season-snow.map-test.ts` (`pnpm test:map`): a new game started in the snow season whitens Monte

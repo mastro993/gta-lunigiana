@@ -626,6 +626,14 @@ _Avoid_: sunset grade, colour grading in general; golden hour for the low sun's 
 The graphics switch's spill of light round the texels past full brightness (lamps, lit windows, headlights, signal lamps, fire, blasts and bolts): their light past full brightness, gathered on a grid of 2 × 2 texels, blurred on one of 4 × 4, both keyed to the world's texels, and added to the texels round them before the limit (`src/render/bloom.ts`).
 _Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
 
+**Shine**:
+The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on a wet road, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads, and none is added. Dry roads, people, animals, trains and burnt-out wrecks stay matte.
+_Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)
+
+**Sparkle**:
+The water's part of Shine: each 0.25 m square of water tilts its face by a hash fixed in the world, re-rolled at most 3 times a second, so the sun or moon lights scattered texels rather than one disc. It holds still under reduced motion.
+_Avoid_: twinkle, glitter
+
 **Sun shafts**:
 The graphics switch's shadowed beams in the valley fog and the hill cloud: the post pass marches each fogged texel's view ray through the key light's shadow map, and fog the key light cannot reach darkens, so trunks, houses and ridges leave dark streaks in it (`src/render/sky/post.ts`). It needs Shadows on, and the march runs only while the sky host draws the shadow pass.
 _Avoid_: god rays, light shafts, volumetric light, crepuscular rays

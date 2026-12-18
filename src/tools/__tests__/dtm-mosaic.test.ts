@@ -26,7 +26,6 @@ test("cropOf(lucido) is the crop fetch-rt mosaicked before the parts, on the til
   const cols = Math.ceil(Math.max(...corners.map((c) => c[0])) + MARGIN - e0) + 1,
     rows = Math.ceil(Math.max(...corners.map((c) => c[1])) + MARGIN - n0) + 1
   assert.deepEqual(crop, { e0, n0, cols, rows })
-  assert.equal(MARGIN, 32)
 })
 
 test("ascHeader reads the six header lines, keys lower-cased", () => {

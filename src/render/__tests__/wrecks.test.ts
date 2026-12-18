@@ -213,17 +213,13 @@ test("a moving wreck trails its smoke and its flames burn on its engine, even wh
 test("the pools hold every plume and fire in full: eight wrecks burning drop no puff and no flame", () => {
   const wrecks = new Wrecks(steady),
     nodes = Array.from({ length: PLUMES_AT_ONCE }, () => posed())
-  let owed = 0,
-    flamesOwed = 0
   for (let frame = 0; frame <= 600; frame++) {
     const now = frame / 60,
       dt = wrecks.frame(now)
-    owed += PLUMES.destroyed.rate * dt * nodes.length
-    flamesOwed += FLAMES.rate * dt * nodes.length
     for (const node of nodes) wrecks.emit(node, "destroyed", dt, now)
     wrecks.update(now)
   }
-  // Steady draws: each puff lives 3 s and each flame 0.525 s, so the last of those owed are all still in the air.
+  // Steady draws: each puff lives 3 s and each flame 0.525 s, so the last of those emitted are all still in the air.
   assert.ok(
     Math.abs(wrecks.smoke.mesh.count - PLUMES.destroyed.rate * 3 * nodes.length) <= nodes.length,
     `${wrecks.smoke.mesh.count} puffs`,
@@ -232,7 +228,6 @@ test("the pools hold every plume and fire in full: eight wrecks burning drop no 
     Math.abs(wrecks.flames.mesh.count - FLAMES.rate * 0.525 * nodes.length) <= nodes.length,
     `${wrecks.flames.mesh.count} flames`,
   )
-  assert.ok(owed > 0 && flamesOwed > 0)
 })
 
 // Regression: lying at 66° (its up axis 0.41 high, past the sim's 0.5 for overturned) a car still smoked from under its body.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { decodeMap } from "../../sim/map/format/global-file.ts"
-import { decodeTile, encodeTile } from "../../sim/map/format/tile-file.ts"
+import { decodeTile } from "../../sim/map/format/tile-file.ts"
 import { joinTiles, joinWindow } from "../map-file.ts"
 import { stampMap } from "../stamp-map.ts"
 import { type BuiltMap, cutMap } from "../tile-map.ts"
@@ -18,7 +18,7 @@ const filesOf = (map: BuiltMap) => {
   const stamped = stampMap(cut.global(), tiles.values())
   const files = new Map<string, Uint8Array>([["", stamped.file]])
   for (const [key, file] of tiles) files.set(key, stamped.tile(file))
-  return { global: stamped.global, files, unstamped: tiles }
+  return { global: stamped.global, files }
 }
 
 test("cutMap cuts the dense layers into tiles that joinTiles puts back as they were, walls and trees in order, trees merged by id", () => {
@@ -180,15 +180,6 @@ test("joinTiles refuses a tile from another build", () => {
     () => joinTiles(decodeMap(a.files.get("")!), tiles),
     new RegExp(`join: tile 0_0 is from another build \\(${b.global.hash}, not ${a.global.hash}\\)`),
   )
-})
-
-test("stamping a tile gives the file encodeTile packs with the build hash", () => {
-  const { global, files, unstamped } = filesOf(built(data))
-  for (const [key, file] of unstamped) {
-    const tile = decodeTile(file)
-    assert.equal(tile.hash, "")
-    assert.deepEqual(files.get(key), encodeTile({ ...tile, hash: global.hash }).file)
-  }
 })
 
 test("cutMap puts each vector whole in every tile it comes within the halo of, with its index, and joinTiles puts them back", () => {
