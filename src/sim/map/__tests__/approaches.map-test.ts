@@ -19,13 +19,6 @@ import { REGIONS } from "./regions.ts"
 /** How far apart two levels of one node may ship, m: the profiles' 0.1 m rounding of one level. */
 const ROUNDING = 0.05
 
-/** A joint whose two ways ship apart: the OSM ids of the way at grade and the other, and a line saying where. */
-interface Step {
-  readonly path: number
-  readonly other: number
-  readonly line: string
-}
-
 type Road = JoinedMap["roads"][number]
 
 /** The heightmap of `map` at (x, y), bilinear between its nodes, m. */
@@ -48,13 +41,13 @@ const lifted = (r: Road) => r.bridge === true || r.tunnel === true
 /**
  * Every vertex a path or steps at grade of `map` shares with a path's or steps' deck, a road's or
  * rail's bridge's end (`decks`) or with another path or steps at grade (`paths`), where the two
- * stand more than ROUNDING apart.
+ * stand more than ROUNDING apart, each as a line saying where.
  */
 const steps = (
   map: JoinedMap,
 ): {
-  readonly decks: { readonly joints: number; readonly steps: Array<Step> }
-  readonly paths: { readonly joints: number; readonly steps: Array<Step> }
+  readonly decks: { readonly joints: number; readonly steps: Array<string> }
+  readonly paths: { readonly joints: number; readonly steps: Array<string> }
 } => {
   const at = new Map<string, Array<{ readonly r: Road; readonly z: number }>>()
   for (const r of map.roads) {
@@ -67,8 +60,8 @@ const steps = (
     }
   }
   const out = {
-    decks: { joints: 0, steps: [] as Array<Step> },
-    paths: { joints: 0, steps: [] as Array<Step> },
+    decks: { joints: 0, steps: [] as Array<string> },
+    paths: { joints: 0, steps: [] as Array<string> },
   }
   for (const [key, ways] of at)
     ways.forEach((a, i) => {
@@ -79,24 +72,12 @@ const steps = (
         const kind = lifted(b.r) ? out.decks : out.paths
         kind.joints++
         if (Math.abs(a.z - b.z) > ROUNDING)
-          kind.steps.push({
-            path: a.r.id,
-            other: b.r.id,
-            line: `${a.r.cls} ${a.r.id} at ${a.z} m meets ${b.r.id} at ${b.z} m at (${key})`,
-          })
+          kind.steps.push(
+            `${a.r.cls} ${a.r.id} at ${a.z} m meets ${b.r.id} at ${b.z} m at (${key})`,
+          )
       })
     })
   return out
-}
-
-/**
- * Joints a region's build keeps apart, by the OSM ids of the way at grade and the deck: Cesena's
- * Sottopasso del Mare (23605012) ends under the rail at its clearance under it, 5.2 m under the
- * unclassified road 201119224 meeting it there, and the path 587877842 meets the road's level.
- * Each must still stand apart, so a fix drops it from here.
- */
-const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> = {
-  cesena: [[587877842, 23605012]],
 }
 
 for (const [region, read, skip] of REGIONS)
@@ -104,24 +85,11 @@ for (const [region, read, skip] of REGIONS)
     `approaches: on ${region}, every path or steps at grade meets a bridge's end or a path's or steps' tunnel, and every other path or steps at grade, at its level`,
     { skip },
     () => {
-      const { decks, paths } = steps(read()),
-        known = KNOWN[region] ?? []
+      const { decks, paths } = steps(read())
       assert.ok(decks.joints > 0, "no joint with a deck to check")
       assert.ok(paths.joints > 0, "no joint between paths at grade to check")
-      const isKnown = (s: Step) => known.some(([path, deck]) => s.path === path && s.other === deck)
-      assert.deepEqual(
-        decks.steps.filter((s) => !isKnown(s)).map((s) => s.line),
-        [],
-      )
-      for (const [path, deck] of known)
-        assert.ok(
-          decks.steps.some((s) => s.path === path && s.other === deck),
-          `${path} meets ${deck} at its level now: drop it from KNOWN`,
-        )
-      assert.deepEqual(
-        paths.steps.map((s) => s.line),
-        [],
-      )
+      assert.deepEqual(decks.steps, [])
+      assert.deepEqual(paths.steps, [])
     },
   )
 

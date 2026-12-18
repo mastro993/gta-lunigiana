@@ -12,6 +12,10 @@
  *   reads as a white sea; inside it, as a veil capped near the player, and thinner around them.
  * - Haze: falling rain and snow veil everything a little, and the ground deeper than the focus plane
  *   (valleys seen from a ridge) more.
+ * - Sun shafts (a graphics switch): the fog's path is marched through the key light's shadow map, and
+ *   fog the key light cannot reach loses three times the key light's share of its colour (at most
+ *   half of it), so ridges, trees and houses cast shadowed beams through the valley fog and the hill
+ *   cloud. Only while the sky host draws the shadow pass (`ShaftShadow`), and only on texels with fog.
  * - Distance haze (a graphics switch): ground deeper than the focus plane fades toward the sky's
  *   colour by its depth past the plane, so ridges behind ridges stand in paler layers.
  * - Exposure (the eye's adaptation, from the sky's light), then the grades: an overcast or rainy sky's
@@ -30,7 +34,7 @@
  *
  * @module render/sky/post
  */
-import { Color, Vector2, Vector3 } from "three"
+import { Color, Matrix4, type Texture, Vector2, Vector3 } from "three"
 
 import type { FogLayers } from "../../sim/sky/local.ts"
 import { linear } from "../geometry.ts"
@@ -71,6 +75,15 @@ const FOG = { sky: 0.8, ground: 0.2 } as const
  * no palette colour (its blue is above 1); its own luminance, 0.90, also dims the dark a little.
  */
 const SCOTOPIC = { tint: [0.66, 0.9, 1.6], weight: 0.8, from: 0.05, to: 0.35 } as const
+/**
+ * The sun shafts' march along a texel's fog path: a step per `step` m of it, `least` to `most` steps
+ * (the path's 16 to 240 m), skipped where the fog layers' optical depth along it is under `fog` (a
+ * veil under 0.2%, less than one 8-bit step). Fog the key light cannot reach loses `gain` × the key
+ * light's share of its colour, at most `deepest` of each channel: the share alone, as a level face
+ * takes a low winter sun, changed Aulla's fog by at most 7/255 at 09:45 on a fog morning, so no beam
+ * showed. Fog the key light reaches keeps its colour.
+ */
+const SHAFTS = { step: 15, least: 8, most: 16, fog: 0.002, gain: 3, deepest: 0.5 } as const
 /**
  * Distance haze: ground past the focus plane fades toward the sky's colour (`Atmosphere.sky`) by an
  * optical depth of `perMetre` per metre past it, so a wood 500 m behind a crest takes 0.39 of the
@@ -122,6 +135,16 @@ export const makePost = () => ({
   uGoldenHour: { value: false },
   uGoldenWarm: { value: new Color(1, 1, 1) },
   uGoldenBlue: { value: new Color(1, 1, 1) },
+  /**
+   * The sun shafts: whether this frame marches the fog (the sky host's decision: the switch on and
+   * the shadow pass drawn), the key light's shadow map, its matrix and depth bias (`ShaftShadow`),
+   * and what fog in a shadow loses of the fog colour (`Atmosphere.shade`).
+   */
+  uSunShafts: { value: false },
+  tShadow: { value: null as Texture | null },
+  uShadowMatrix: { value: new Matrix4() },
+  uShadowBias: { value: 0 },
+  uFogShade: { value: new Color() },
 })
 /** One view's post uniforms. */
 export type PostUniforms = ReturnType<typeof makePost>
@@ -129,8 +152,9 @@ export type PostUniforms = ReturnType<typeof makePost>
 /**
  * The post pass's GLSL: the uniforms above and `vec3 atmosphere(vec3 c, vec2 t, float d)`, the
  * linear colour `c` of target texel `t` at depth-buffer distance `d` (m past the near plane) after
- * fog, haze, distance haze, exposure, the night grade and the golden hour, unlimited (past full
- * brightness where lamps light it). The including shader declares `uRtSize` and `uDepthRange`.
+ * fog with its sun shafts, haze, distance haze, exposure, the night grade and the golden hour,
+ * unlimited (past full brightness where lamps light it). The including shader declares `uRtSize` and
+ * `uDepthRange`.
  */
 export const POST_GLSL = /* glsl */ `
   uniform vec3 uCamPos;
@@ -152,6 +176,11 @@ export const POST_GLSL = /* glsl */ `
   uniform bool uGoldenHour;
   uniform vec3 uGoldenWarm;
   uniform vec3 uGoldenBlue;
+  uniform bool uSunShafts;
+  uniform sampler2D tShadow;
+  uniform mat4 uShadowMatrix;
+  uniform float uShadowBias;
+  uniform vec3 uFogShade;
 
   // Fog in heights [a, b] per unit extinction: the valley layer (full under its top, falling off over it) and the cloud (full over its base, falling off under it).
   float valleyFog(float a, float b) {
@@ -162,6 +191,29 @@ export const POST_GLSL = /* glsl */ `
     float base = uCloud.x, h = uCloud.z;
     return max(b - max(a, base), 0.0) + h * (exp(-(base - min(b, base)) / h) - exp(-(base - min(a, base)) / h));
   }
+  // Extinction per metre at height y: the valley layer's and the cloud's, what valleyFog and cloudFog integrate.
+  float fogDensity(float y) {
+    return uValley.y * exp(-max(y - uValley.x, 0.0) / uValley.z) + uCloud.y * exp(-max(uCloud.x - y, 0.0) / uCloud.z);
+  }
+  // Sun shafts: the share of the fog on the path from p toward the eye, up to height b, that the key light reaches, each
+  // step weighted by its fog and by the fog between it and the eye; 1 where nothing shadows it. The shadow camera is
+  // orthographic (w is 1), and a point outside its box is lit, as three's own lookup has it.
+  float sunlit(vec3 p, float b) {
+    float len = 2.0 * (b - p.y);
+    int n = int(clamp(ceil(len / ${SHAFTS.step.toFixed(1)}), ${SHAFTS.least.toFixed(1)}, ${SHAFTS.most.toFixed(1)}));
+    float ds = len / float(n), lit = 0.0, sum = 0.0, depth = 0.0;
+    for (int i = n - 1; i >= 0; i--) {
+      vec3 q = p + uBack * ((float(i) + 0.5) * ds);
+      float k = fogDensity(q.y), w = k * exp(-depth);
+      depth += k * ds;
+      vec3 s = (uShadowMatrix * vec4(q, 1.0)).xyz;
+      s.z += uShadowBias;
+      bool inside = all(greaterThanEqual(s.xy, vec2(0.0))) && all(lessThanEqual(s.xy, vec2(1.0))) && s.z <= 1.0;
+      lit += w * (inside ? step(s.z, textureLod(tShadow, s.xy, 0.0).r) : 1.0);
+      sum += w;
+    }
+    return sum > 0.0 ? lit / sum : 1.0;
+  }
 
   vec3 atmosphere(vec3 c, vec2 t, float d) {
     float dist = ${NEAR.toFixed(1)} + d;
@@ -170,10 +222,14 @@ export const POST_GLSL = /* glsl */ `
     float beyond = dist - ${FOCUS_DEPTH.toFixed(1)};
     // The view ray climbs at sin 30°: a path of 2h m spans h m of height.
     float b = p.y + 0.5 * clamp(${PATH.near.toFixed(1)} + beyond, ${PATH.least.toFixed(1)}, ${PATH.most.toFixed(1)});
-    float tau = 2.0 * (uValley.y * valleyFog(p.y, b) + uCloud.y * cloudFog(p.y, b)) + uHaze.x + uHaze.y * max(beyond, 0.0);
+    float fog = 2.0 * (uValley.y * valleyFog(p.y, b) + uCloud.y * cloudFog(p.y, b));
+    float tau = fog + uHaze.x + uHaze.y * max(beyond, 0.0);
     float most = mix(uFogMost, ${MOST.far.toFixed(2)}, smoothstep(0.0, ${MOST.over.toFixed(1)}, beyond));
     float bubble = mix(${BUBBLE.least.toFixed(2)}, 1.0, smoothstep(${BUBBLE.near.toFixed(1)}, ${BUBBLE.far.toFixed(1)}, length(p.xz - uFocus.xz)));
-    c = mix(c, uFogColor, min(1.0 - exp(-tau), most) * bubble);
+    vec3 fogColor = uFogColor;
+    // Sun shafts: the fog's share of the veil the key light cannot reach loses the shade.
+    if (uSunShafts && fog > ${SHAFTS.fog.toFixed(3)}) fogColor -= uFogShade * (1.0 - sunlit(p, b)) * fog / tau;
+    c = mix(c, fogColor, min(1.0 - exp(-tau), most) * bubble);
     // Distance haze: ground deeper than the focus plane fades toward the sky; where nothing is drawn the clear colour stays.
     if (uDistanceHaze && d < uDepthRange - 1.0) c = mix(c, uSkyColor, 1.0 - exp(-${DISTANCE_HAZE.perMetre.toFixed(5)} * max(beyond, 0.0)));
     c *= uExposure;
@@ -203,6 +259,8 @@ export interface Atmosphere {
   readonly haze: { readonly veil: number; readonly perMetre: number }
   readonly most: number
   readonly colour: Rgb
+  /** What fog the key light cannot reach loses of `colour` (the sun shafts): `SHAFTS.gain` × the key light's share, at most `SHAFTS.deepest` of it. */
+  readonly shade: Rgb
   /** What the distance haze fades toward: the hemisphere's sky as a white face takes it (its colour / π). */
   readonly sky: Rgb
 }
@@ -229,12 +287,15 @@ export const atmosphere = (
   const gather = (c: 0 | 1 | 2) =>
     (FOG_COLOUR[c] * (light.key[c] + FOG.sky * light.sky[c] + FOG.ground * light.ground[c])) /
     Math.PI
+  const shade = (c: 0 | 1 | 2) =>
+    Math.min((SHAFTS.gain * FOG_COLOUR[c] * light.key[c]) / Math.PI, SHAFTS.deepest * gather(c))
   return {
     valley: { top: yOf(layers.valleyTop), density: EXTINCTION * layers.valleyDensity ** 2 },
     cloud: { base: yOf(layers.cloudBase), density: EXTINCTION * layers.cloudDensity ** 2 },
     haze: { veil: HAZE.veil * p ** 0.5, perMetre: HAZE.perMetre * p ** 0.7 },
     most: MOST.near,
     colour: [gather(0), gather(1), gather(2)],
+    shade: [shade(0), shade(1), shade(2)],
     sky: [light.sky[0] / Math.PI, light.sky[1] / Math.PI, light.sky[2] / Math.PI],
   }
 }
@@ -275,7 +336,18 @@ export const goldenTint = (elevation: number, direct: number): GoldenTint => {
   return { warm: toward(WARM, w), blue: toward(BLUE, b) }
 }
 
-/** The exposure, the night and weather grades, the golden hour's tints and the focus (three space) the post pass takes besides the atmosphere. */
+/**
+ * What the sun shafts read this frame: the key light's shadow map (its depth texture), its matrix
+ * (the key light's own, held by reference: three works it out in the shadow pass, after the sky
+ * host's draw and before the post pass) and its depth bias.
+ */
+interface ShaftShadow {
+  readonly map: Texture
+  readonly matrix: Matrix4
+  readonly bias: number
+}
+
+/** The exposure, the night and weather grades, the golden hour's tints, the focus (three space) and the sun shafts' shadow the post pass takes besides the atmosphere. */
 export interface PostView {
   readonly exposure: number
   readonly night: number
@@ -284,6 +356,8 @@ export interface PostView {
   readonly x: number
   readonly y: number
   readonly z: number
+  /** The key light's shadow to march the fog through, or undefined when no march runs (the switch off, or no shadow pass drawn). */
+  readonly shafts: ShaftShadow | undefined
 }
 
 /** Writes `a` and `view` into `post`'s cells (in place: the post pass holds them), the switches' effects included, on or off. */
@@ -301,4 +375,11 @@ export const writePost = (post: PostUniforms, a: Atmosphere, view: PostView): vo
   const { warm, blue } = view.golden
   post.uGoldenWarm.value.setRGB(warm[0], warm[1], warm[2])
   post.uGoldenBlue.value.setRGB(blue[0], blue[1], blue[2])
+  post.uFogShade.value.setRGB(a.shade[0], a.shade[1], a.shade[2])
+  const shafts = view.shafts
+  post.uSunShafts.value = shafts !== undefined
+  if (shafts === undefined) return
+  post.tShadow.value = shafts.map
+  post.uShadowMatrix.value = shafts.matrix
+  post.uShadowBias.value = shafts.bias
 }
