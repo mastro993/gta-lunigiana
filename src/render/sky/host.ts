@@ -3,12 +3,12 @@
  * weather, the sim time, the steps' lightning and the cars with lamps on; once the camera has moved,
  * `draw` works out this frame's light (`light.ts`) and the sky frame every effect reads, then drives
  * the key light (the sun, or the moon at night) and its shadow box, the hemisphere, the clear colour,
- * the shared uniforms, the post pass's fog and exposure, the rain and snow, the bolts and the night
- * light pool, and hands the surface weather (snow, wet ground, cloud shadows, the trees' bend)
- * its uniforms. Every light and weather mesh is made here at construction, before the first frame
- * compiles the shaders, and is driven only by colour and intensity after. Host state for the page's
- * life: it is recomputed from the saved clock and weather each frame, and the shadow box's held size
- * starts afresh on the view's own step, so a loaded save needs nothing.
+ * the shared uniforms, the post pass's fog, sun shafts and exposure, the rain and snow, the bolts
+ * and the night light pool, and hands the surface weather (snow, wet ground, cloud shadows, the
+ * trees' bend) its uniforms. Every light and weather mesh is made here at construction, before the
+ * first frame compiles the shaders, and is driven only by colour and intensity after. Host state
+ * for the page's life: it is recomputed from the saved clock and weather each frame, and the shadow
+ * box's held size starts afresh on the view's own step, so a loaded save needs nothing.
  *
  * @module render/sky/host
  */
@@ -321,6 +321,12 @@ export class SkyHost {
     const through =
       key.intensity * light.direct * Math.max(0, Math.sin((key.elevation * Math.PI) / 180))
     const keyLight: Rgb = [key.color[0] * through, key.color[1] * through, key.color[2] * through]
+    // three makes the shadow map on the first shadow pass: no march before it.
+    const map = this.key.shadow.map?.depthTexture ?? null,
+      shafts =
+        this.sunShafts && shadows && map !== null
+          ? { map, matrix: this.key.shadow.matrix, bias: this.key.shadow.bias }
+          : undefined
     // A flash lights the dark too: the night grade lifts while it lasts.
     writePost(view.post, atmosphere(fog, here, { key: keyLight, sky, ground }), {
       exposure,
@@ -330,6 +336,7 @@ export class SkyHost {
       x: focus.x,
       y: focus.y,
       z: focus.z,
+      shafts,
     })
 
     applySeason(this.season!, read.dryness)
