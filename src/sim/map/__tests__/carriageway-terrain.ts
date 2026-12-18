@@ -12,7 +12,7 @@ import {
   clipConvex,
   JOINT_REACH,
   jointAt,
-  jointsOf,
+  carriagewayJoints,
   MESH_TRIANGLES,
   withJoints,
 } from "../../../tools/carriageway-lid.ts"
@@ -227,7 +227,7 @@ export const terrainOverCarriageways = (
   }
   leave(map.railway.crossings, BED_CLEAR + 0.1)
   leave(
-    jointsOf(roads.filter(atGradeRoad)).map(([x, y]) => ({ x, y })),
+    carriagewayJoints(roads.filter(atGradeRoad)).map(([x, y]) => ({ x, y })),
     JOINT_REACH + 0.1,
   )
   /** The level up to which the build holds a node, m (its own where it leaves it; finite, so a corner weighing 0 adds 0). */

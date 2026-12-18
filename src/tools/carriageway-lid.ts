@@ -60,7 +60,9 @@ export const jointAt = (
 export const JOINT_REACH = 12
 
 /** The joints of `roads` (their ends marked `joints`), flat x, y. */
-export const jointsOf = (roads: Iterable<Carriageway>): Array<readonly [number, number]> => {
+export const carriagewayJoints = (
+  roads: Iterable<Carriageway>,
+): Array<readonly [number, number]> => {
   const out: Array<readonly [number, number]> = []
   for (const { pts, joints } of roads) {
     if (joints?.[0] === true) out.push([pts[0]!, pts[1]!])

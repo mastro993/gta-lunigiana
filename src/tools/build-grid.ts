@@ -14,7 +14,12 @@
 // terrain is brought under the at-grade roads' carriageways (carriageway-lid.ts), which reads a
 // node's neighbours, and the ground under the decks is lowered (deck-ground.ts), where a deck
 // stands clear of the ground reads the ground along it: both on the whole grid, across the tiles.
-import { type Carriageway, JOINT_REACH, jointsOf, lidCarriageways } from "./carriageway-lid.ts"
+import {
+  type Carriageway,
+  JOINT_REACH,
+  carriagewayJoints,
+  lidCarriageways,
+} from "./carriageway-lid.ts"
 import { landBits } from "./catchment.ts"
 import { deckGround, loweredReport, type Slab, slabNodes } from "./deck-ground.ts"
 import { doubleFile } from "./double-file.ts"
@@ -440,7 +445,7 @@ export const tileByTile = (
   extendEdges(grid, grid.dm, listed)
   const bedFloor = new Map(limits.map(([n, , floor]) => [n, floor]))
   const crossing = nodesNear(lattice, levels, BED_CLEAR),
-    joint = nodesNear(lattice, jointsOf(carriageways), JOINT_REACH)
+    joint = nodesNear(lattice, carriagewayJoints(carriageways), JOINT_REACH)
   const lidded = lidCarriageways(grid, carriageways, (n) =>
     listed[n] === 0 || crossing.has(n) || joint.has(n)
       ? Infinity
