@@ -446,8 +446,8 @@ export const deckGround = (
   return [...was].sort((a, b) => a[0] - b[0]).map(([n, z]) => [n, g.dm[n]! / 10 - z] as const)
 }
 
-/** The nodes `deckGround` lowered and the deepest cut, m. */
-export const deckReport = (
+/** The nodes a pass lowered on the finished grid (`deckGround`, `lidCarriageways`) and the deepest cut, m. */
+export const loweredReport = (
   moved: ReadonlyArray<readonly [number, number]>,
 ): { nodes: number; deepest: number } => ({
   nodes: moved.length,

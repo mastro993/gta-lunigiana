@@ -11,10 +11,17 @@
 // the pass checks it. The nodes the paths' approaches' claims reach are worked again without those
 // claims, for the buildings' floors (`floors`). A tile of the bounds' box the region leaves off its
 // list (an L's notch) is never worked: no terrain is read there. Once every tile is written, the
-// ground under the decks is lowered on the whole grid (deck-ground.ts): where a deck stands clear of
-// the ground reads the ground along it, across the tiles.
+// terrain is brought under the at-grade roads' carriageways (carriageway-lid.ts), which reads a
+// node's neighbours, and the ground under the decks is lowered (deck-ground.ts), where a deck
+// stands clear of the ground reads the ground along it: both on the whole grid, across the tiles.
+import {
+  type Carriageway,
+  JOINT_REACH,
+  carriagewayJoints,
+  lidCarriageways,
+} from "./carriageway-lid.ts"
 import { landBits } from "./catchment.ts"
-import { deckGround, deckReport, type Slab, slabNodes } from "./deck-ground.ts"
+import { deckGround, loweredReport, type Slab, slabNodes } from "./deck-ground.ts"
 import { doubleFile } from "./double-file.ts"
 import type { Dem } from "./dtm.ts"
 import type { WaterF } from "./features.ts"
@@ -23,9 +30,11 @@ import { type Claim, replayClaims } from "./grid-claims.ts"
 import { cellTile, extendEdges, gridTiles } from "./grid-tiles.ts"
 import type { Profile } from "./profile-fit.ts"
 import { PATH_PASS, ROAD_RANKS } from "./profiles.ts"
-import { type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
+import { BED_CLEAR, type BedLine, bedLimits, bedReport, railBed } from "./rail-bed.ts"
 import { segIndex } from "./spatial-index.ts"
 import {
+  anchorNode,
+  cellOf,
   decimetre,
   type DmGrid,
   gridLattice,
@@ -38,6 +47,7 @@ import {
 import {
   carveAreas,
   floorBeaches,
+  lakeEdges,
   raiseAreas,
   seaNodes,
   waterNodes,
@@ -92,6 +102,8 @@ export interface GridInput {
   /** The at-grade rail as shipped (the run-outs' beyond the play area alone), and the level crossings' nodes. */
   readonly rail: ReadonlyArray<BedLine>
   readonly levels: ReadonlyArray<readonly [number, number]>
+  /** The at-grade roads as shipped, but the paths and steps, which follow the terrain. */
+  readonly carriageways: ReadonlyArray<Carriageway>
 }
 
 /**
@@ -232,6 +244,28 @@ export const wetOf = (
     ((wet.covers(x, y) && !bankOf(x, y)) || (narrow.covers(x, y) && underDeck(x, y)))
 }
 
+/** The nodes of the grid's lattice `g` within `r` m of any of `points`, by whole-grid index. */
+const nodesNear = (
+  g: Omit<Grid, "z" | "span">,
+  points: ReadonlyArray<readonly [number, number]>,
+  r: number,
+): Set<number> => {
+  const out = new Set<number>()
+  for (const [x, y] of points)
+    for (
+      let j = Math.max(0, Math.ceil((y - r - g.y0) / g.cell));
+      j <= Math.min(g.rows - 1, Math.floor((y + r - g.y0) / g.cell));
+      j++
+    )
+      for (
+        let i = Math.max(0, Math.ceil((x - r - g.x0) / g.cell));
+        i <= Math.min(g.cols - 1, Math.floor((x + r - g.x0) / g.cell));
+        i++
+      )
+        if (Math.hypot(g.x0 + i * g.cell - x, g.y0 + j * g.cell - y) <= r) out.add(j * g.cols + i)
+  return out
+}
+
 /** A listed node (`tileByTile`'s `listed`): on land, or the sea's. */
 const LAND = 1,
   SEA = 2
@@ -262,6 +296,7 @@ export const tileByTile = (
     slabs,
     rail,
     levels,
+    carriageways,
   }: GridInput,
 ) => {
   const lattice = gridLattice()
@@ -345,10 +380,14 @@ export const tileByTile = (
   const others = claims.filter((c) => !approaches.has(c)),
     boxes = [...approaches].map((c) => c.box)
   const floors = new Map<number, number>()
+  // The lakes' edge nodes, at the level each holds (`lakeEdges`), by node.
+  const lakeFloor = new Map<number, number>()
   for (const tile of gridTiles(lattice)) {
     const { i0, j0, cols, rows } = tile.span
     const { win, owner, protect } = carved(tile.span, claims, tileBuffer),
       wet = seaNodes(win, areas)
+    for (const [k, level] of lakeEdges(win, areas))
+      lakeFloor.set((j0 + Math.floor(k / cols)) * lattice.cols + i0 + (k % cols), level)
     const own = samples.get(tile.key) ?? []
     for (let m = 0; m < own.length; m += 2) {
       const p = wp[own[m]!]!,
@@ -398,10 +437,45 @@ export const tileByTile = (
       }
     samples.delete(tile.key)
   }
-  // The ground under the decks, read as the game draws it: the notch's nodes extend the edge.
+  // The carriageways and the ground under the decks, read as the game draws it: the notch's nodes
+  // extend the edge. The carriageways leave the rail bed's floor (the track's cells, a run-out's
+  // beyond the play area too), a lake's edge at its level, the ground round a level crossing, which
+  // the road's level there decides, the ground round a joint, which the deck's end run, a mouth's
+  // held cells and the approaches shape, and the notch.
   extendEdges(grid, grid.dm, listed)
+  const bedFloor = new Map(limits.map(([n, , floor]) => [n, floor]))
+  const crossing = nodesNear(lattice, levels, BED_CLEAR),
+    joint = nodesNear(lattice, carriagewayJoints(carriageways), JOINT_REACH)
+  const lidded = lidCarriageways(grid, carriageways, (n) =>
+    listed[n] === 0 || crossing.has(n) || joint.has(n)
+      ? Infinity
+      : Math.max(bedFloor.get(n) ?? -Infinity, lakeFloor.get(n) ?? -Infinity),
+  )
   const lowered = deckGround(grid, slabs, (n) => cores.has(n) || listed[n] === 0)
-  if (lowered.length > 0) extendEdges(grid, grid.dm, listed)
+  if (lidded.length > 0 || lowered.length > 0) extendEdges(grid, grid.dm, listed)
+  // A building's floor at a node the carriageways lowered reads it no higher than it ships: the
+  // ground without the approaches' claims stood there before the pass brought it under a road.
+  for (const [n] of lidded) {
+    const z = floors.get(n)
+    if (z !== undefined) floors.set(n, Math.min(z, grid.dm[n]! / 10))
+  }
+  // A water sample over a node the carriageways lowered reads the ground there as it ships now.
+  const lid = new Set(lidded.map(([n]) => n)),
+    [oi, oj] = anchorNode(lattice)
+  wp.forEach((p, i) => {
+    for (let k = 0; k < p.x.length; k++) {
+      const fi = cellOf((p.x[k]! - lattice.ax) / lattice.cell, oi, lattice.cols),
+        fj = cellOf((p.y[k]! - lattice.ay) / lattice.cell, oj, lattice.rows),
+        n = fj * lattice.cols + fi
+      if (
+        lid.has(n) ||
+        lid.has(n + 1) ||
+        lid.has(n + lattice.cols) ||
+        lid.has(n + lattice.cols + 1)
+      )
+        perched[i]![k] = Math.min(perched[i]![k]!, sampleGrid(grid, p.x[k]!, p.y[k]!))
+    }
+  })
   // A sample whose cell lies in an unlisted tile (one on the notch's west or south side, where the
   // play area cuts the water, reads the cell east or north of it) reads the finished grid there, as
   // the game does: on the side the notch's nodes weigh nothing, and past it they are the edge's.
@@ -418,6 +492,7 @@ export const tileByTile = (
     land: landBits(listed),
     perched,
     bed: bedReport(moved),
-    decks: deckReport(lowered),
+    carriageways: loweredReport(lidded),
+    decks: loweredReport(lowered),
   }
 }

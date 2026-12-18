@@ -95,19 +95,24 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // (-27301, 18024) to (-27317, 18055)), which runs under the house at its middle by Via Rossano
   // (-27309, 18039): both its mouths open housed, as the Cisa's short layer -1 tunnels' do (no
   // portal, head wall, buried or crowded; mouths 627 -> 629, housed 146 -> 148).
+  // With the terrain brought under the at-grade carriageways (issue #211), the hill over the bores
+  // where such a road runs over them came down to it (walls 69954 -> 69864), and past the 12 m held
+  // round its joint the north mouth of the primary's tunnel 81880660 at (-13545.5, 6106), under the
+  // motorway's carriageway 311223875 5.7 m from it, takes a portal where it took a head wall (portals
+  // 96 -> 97, heads 65 -> 64).
   // Since the 2019 CTR's road surfaces in a tunnel fit only the roads in a tunnel (issue #128), Via
   // Torre's bore 85960328 takes its own 5.8 m (4.5 before) and the service road's 81203382 3.8 m
   // (3.5), and the SP di Tresana over the Galleria Barbarasco 6.8 m (11), so the portal of 85957092's
   // south mouth stands at the mouth, no longer 34 m back from its face wall on the SP (no mouth
-  // changes kind; walls 69954 -> 69960).
+  // changes kind; walls 69864 -> 69870).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69960,
+    walls: 69870,
     mouths: 629,
-    portals: 96,
-    heads: 65,
+    portals: 97,
+    heads: 64,
     buried: 3,
     housed: 148,
     low: 287,

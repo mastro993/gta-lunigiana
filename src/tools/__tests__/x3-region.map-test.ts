@@ -38,19 +38,29 @@ const inFromEdge = (x: number, y: number) => {
   return Math.min(x - x0, x1 - x, y - y0, y1 - y)
 }
 
-test("every terrain node in lucido's rectangle is lucido's on the 3x", { skip }, () => {
-  const { heightmap: a } = maps().lucido,
-    { heightmap: b } = maps().x3
-  const [x0, y0, x1, y1] = LUCIDO
-  const z = (m: typeof a, x: number, y: number) =>
-    m.data[((y - m.y0) / m.cell) * m.cols + (x - m.x0) / m.cell]
-  let nodes = 0
-  for (let y = y0; y <= y1; y += a.cell)
-    for (let x = x0; x <= x1; x += a.cell, nodes++)
-      if (z(a, x, y) !== z(b, x, y))
-        assert.fail(`node (${x}, ${y}): ${z(a, x, y)} dm on lucido, ${z(b, x, y)} on the 3x`)
-  assert.equal(nodes, 1951 * 2501)
-})
+// On the edge, a carriageway's piece past it lies on the 3x's ground, which lucido's grid does not
+// reach, so the carriageways' pass (carriageway-lid.ts, issue #211) may bring the node there lower on
+// the 3x.
+test(
+  "every terrain node in lucido's rectangle is lucido's on the 3x, but on its edge no higher",
+  { skip },
+  () => {
+    const { heightmap: a } = maps().lucido,
+      { heightmap: b } = maps().x3
+    const [x0, y0, x1, y1] = LUCIDO
+    const z = (m: typeof a, x: number, y: number) =>
+      m.data[((y - m.y0) / m.cell) * m.cols + (x - m.x0) / m.cell]!
+    let nodes = 0
+    for (let y = y0; y <= y1; y += a.cell)
+      for (let x = x0; x <= x1; x += a.cell, nodes++) {
+        const own = z(a, x, y),
+          x3 = z(b, x, y)
+        if (x3 !== own && !(inFromEdge(x, y) === 0 && x3 < own))
+          assert.fail(`node (${x}, ${y}): ${own} dm on lucido, ${x3} on the 3x`)
+      }
+    assert.equal(nodes, 1951 * 2501)
+  },
+)
 
 // By the edge, an area lucido's box cuts has its cut rounded to 0.1 m, and a building across it is
 // clipped on lucido and dropped on the 3x, its paved front with it (docs/map.md, "Test regions").

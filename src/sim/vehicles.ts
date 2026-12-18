@@ -163,8 +163,8 @@ export interface VehicleSpec {
   /**
    * How much nearer its road's centre than the nominal keep-right offset the lane fit puts its lane class's lanes, m, where its
    * body clears the walls there (`fitLanes` in lanes.ts; only its lane class's model counts), its body never over the centre
-   * line: the tractor's 0.5 keeps its outer wheels off the road's outer metre, where the terrain can rise into the carriageway
-   * (issue #211) and tip it over.
+   * line: the tractor's 0.5 keeps its outer wheels off the road's outer metre, so a wheel that strays seldom drops past the
+   * edge onto ground the map lowered to keep the terrain under the carriageway (issue #211) and tips it over.
    */
   readonly inset?: number
   /**
