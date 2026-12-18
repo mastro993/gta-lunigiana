@@ -481,6 +481,13 @@ runs beside them, and a parked car off a beach's sand.
 - **The current**: streaks 1.6 m long and 0.3 m wide carried downstream at the water's speed
   (`uRiverSpeed` = q^0.453), two phases 2 s apart dissolving into each other cell by cell; 2 % of
   them show on still water, up to 30 % at 3 m/s and over (TUNED by eye).
+- **The sparkle** (the graphics settings' Shine, Medium and up;
+  [architecture.md](architecture.md#surface-weather)): rivers, lakes and the sea glint where the
+  sun, the moon, a street lamp or a headlight mirrors in them toward the camera, in two hard steps. Each 0.25 m square tilts its face by a hash fixed in the world, so the glint is
+  scattered texels rather than one disc. The tilt re-rolls at most 3 times a second, each square at
+  its own moment, so the water twinkles without flashing, and it holds still in the pause and under
+  reduced motion. The sun sparkles only when it stands beyond the water, on the far side from the
+  camera, as on real water, so a quarter turn of the view can bring it in or take it away.
 - **Swimmers**: a person swimming crawls (two frames, a stroke every 1.25 s), floating with its
   feet 0.66 of its height under the surface, so the water reaches its shoulders; an animal paddles
   with its trunk half under; the down and the dead float (a person 0.15 m under the surface, an

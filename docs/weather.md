@@ -919,6 +919,13 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   its albedo, walls less), flat roads gather puddles (about 11 % of them fully wet) that mirror the
   sky, and rain rings the rivers. Wetness and meltwater follow `groundAt`. The wind bends the
   crowns ([The woods' leaves](#the-woods-leaves)).
+- **Shine** (a graphics switch, on from Medium up;
+  [architecture.md](architecture.md#surface-weather)). A road shines by how wet it is, and not
+  where snow lies: street lamps and headlights mirror in it as streaks drawn out toward the camera,
+  and so does the sun or the moon standing beyond it. The asphalt's grain breaks a glint into
+  scattered texels, and a puddle mirrors it whole. Water sparkles under the sun and the moon
+  ([water.md](water.md#how-it-looks)), and the sun glints on the vehicles' bodies, but not on the
+  trains'.
 - **Rain and snow** fall as 1-texel streaks and 1–2-texel flakes over the whole view, slanted by the
   wind: 0.6 streaks per m² of the view at 10 mm/h, growing as the rate^0.6, and 0.7 flakes at 1 mm/h
   of water, as the rate^0.5, up to 12,288 streaks and 36,864 flakes; rain falls at 8 m/s and snow at
