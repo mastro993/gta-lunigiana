@@ -47,6 +47,7 @@ import { type LitCar, NightLights } from "./night-lights.ts"
 import { atmosphere, goldenTint, writePost } from "./post.ts"
 import { Precipitation } from "./precipitation.ts"
 import { applySeason } from "./season.ts"
+import { advanceSparkle } from "./shine.ts"
 import { applySurface, driftClouds, type GustFront, rollGusts } from "./surface.ts"
 import { applyFrame } from "./uniforms.ts"
 
@@ -150,8 +151,10 @@ export class SkyHost {
   private readonly clouds = new Vector2()
   /** The trees' gust front, turned with the wind round the player. */
   private readonly gusts: GustFront = { downwind: new Vector3(), shift: 0 }
+  /** The water's sparkle phase, ticks (`advanceSparkle`). */
+  private sparkle = 0
 
-  /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering). */
+  /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering, the water's sparkle holds still). */
   constructor(scene: Object3D, options: { readonly reduced: () => boolean }) {
     this.reduced = options.reduced
     this.key.castShadow = true
@@ -359,6 +362,7 @@ export class SkyHost {
       viewRight: this.axes.right,
       // A mirror shows the sky's radiance: a white Lambert face under the hemisphere's sky colour (× its intensity 1) returns it / π.
       skyColour: this.skyRadiance.copy(this.hemisphere.color).multiplyScalar(1 / Math.PI),
+      sparkle: (this.sparkle = advanceSparkle(this.sparkle, dt, this.reduced())),
     })
     this.precipitation.update(frame, focus, this.axes, view.texelsPerMetre, {
       width: view.view.x / WIDEST_ZOOM,

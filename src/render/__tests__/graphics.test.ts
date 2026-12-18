@@ -16,7 +16,7 @@ import {
 } from "../graphics.ts"
 import { makePost } from "../sky/post.ts"
 
-test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion, sun shafts and lamp beams from High; edge highlights, distance haze, golden hour and bloom from Medium", () => {
+test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; ambient occlusion, sun shafts and lamp beams from High; edge highlights, distance haze, shine, golden hour and bloom from Medium", () => {
   assert.deepEqual(
     Object.fromEntries(
       GRAPHICS_KEYS.map((key) => [
@@ -29,6 +29,7 @@ test("each preset sets the spec's column: Shadows Low off, Medium and High norma
       ambientOcclusion: [false, false, true, true],
       edgeHighlights: [false, true, true, true],
       distanceHaze: [false, true, true, true],
+      shine: [false, true, true, true],
       goldenHour: [false, true, true, true],
       bloom: [false, true, true, true],
       sunShafts: [false, false, true, true],
@@ -42,6 +43,7 @@ test("a set of switches names the one preset it matches, and a mix none", () => 
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, edgeHighlights: false }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.low.switches, ambientOcclusion: true }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.high.switches, goldenHour: false }), undefined)
+  assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, shine: false }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, bloom: false }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, sunShafts: true }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.high.switches, lampBeams: false }), undefined)
@@ -51,7 +53,7 @@ test("a set of switches names the one preset it matches, and a mix none", () => 
   )
 })
 
-test("applying the switches hands the Shadows level, the sun shafts and the lamp beams to the sky host, shows the blob shadows only with Shadows off, and sets the post pass's effects and the bloom", () => {
+test("applying the switches hands the Shadows level, the sun shafts and the lamp beams to the sky host, shows the blob shadows only with Shadows off, and sets the post pass's effects, the materials' shine and the bloom", () => {
   const levels: Array<ShadowLevel> = [],
     blobs = { visible: false },
     sky = {
@@ -61,15 +63,17 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
     },
     depthEffects = makeDepthEffects(),
     post = makePost(),
+    shine = { value: false },
     bloom = makeBloom()
   const apply = (switches: GraphicsSwitches) => {
-    applyGraphics(switches, { sky, blobs, depthEffects, post, bloom })
+    applyGraphics(switches, { sky, blobs, depthEffects, post, shine, bloom })
     return [
       blobs.visible,
       depthEffects.uAmbientOcclusion.value,
       depthEffects.uEdgeHighlights.value,
       post.uDistanceHaze.value,
       post.uGoldenHour.value,
+      shine.value,
       bloom.uBloom.value,
       sky.sunShafts,
       sky.lampBeams,
@@ -83,6 +87,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
         ...effects,
         edgeHighlights: false,
         distanceHaze: true,
+        shine: true,
         goldenHour: false,
         bloom: true,
         sunShafts: true,
@@ -93,6 +98,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
         ...effects,
         ambientOcclusion: false,
         distanceHaze: false,
+        shine: true,
         goldenHour: true,
         bloom: false,
         sunShafts: false,
@@ -102,6 +108,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
         shadows: "sharp",
         ...effects,
         distanceHaze: true,
+        shine: false,
         goldenHour: true,
         bloom: true,
         sunShafts: true,
@@ -109,9 +116,9 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
       }),
     ],
     [
-      [true, true, false, true, false, true, true, false],
-      [false, false, true, false, true, false, false, true],
-      [false, true, true, true, true, true, true, true],
+      [true, true, false, true, false, true, true, true, false],
+      [false, false, true, false, true, true, false, false, true],
+      [false, true, true, true, true, false, true, true, true],
     ],
   )
   assert.deepEqual(levels, ["off", "normal", "sharp"])
