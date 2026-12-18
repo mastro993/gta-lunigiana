@@ -627,7 +627,7 @@ The graphics switch's spill of light round the texels past full brightness (lamp
 _Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
 
 **Shine**:
-The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on a wet road, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, and none is added. Dry roads, people, animals, trains and burnt-out wrecks stay matte.
+The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on a wet road, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads, and none is added. Dry roads, people, animals, trains and burnt-out wrecks stay matte.
 _Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)
 
 **Sparkle**:

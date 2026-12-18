@@ -2590,16 +2590,18 @@ never recompiles a shader.
   0.24–0.26 ms unpatched, 640 × 317 target, about 92 draw calls).
 - **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road and actor
   variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
-  After the diffuse light, each light that reaches the face's front adds a glint in two steps: 0.4
-  of the light's colour where the half vector lies within the outer cone of the shine normal, all
-  of it within the inner one. The key light (sun or moon, clouded), the 4 headlight spots and the 8
-  lamp points all take it, so the night lights glint with no light added.
+  After the diffuse light, each light that reaches the face's front adds a glint in two steps:
+  `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
+  of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
+  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and the
+  8 lamp points all take it, so the night lights glint with no light added; on the roads the key
+  light does not (`SHINE_KEY`), as it would whiten every wet road at once.
   - **How much shines.** The water shines whole. A road shines by its wetness off the snow
     (`wet · (1 − snow)`), so a dry road stays matte. An actor shines by its material's own `uGloss`
-    uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`,
-    the blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay
-    matte, and a burnt-out wreck goes back to `actorMaterial`.
-  - **The streak.** On the road the cone is 5 times longer toward the camera than across
+    uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`, the
+    blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay matte,
+    and a burnt-out wreck goes back to `actorMaterial`.
+  - **The streak.** On the road the cone is 8 times longer toward the camera than across
     (`SHINE_STRETCH`), so a lamp's glint draws out toward the viewer.
   - **The sparkle.** Each 0.25 m square of water tilts its shine normal by a lattice hash of its
     place on the map, so the sun lights scattered texels rather than one disc. A wet road's grain
@@ -2723,20 +2725,20 @@ order.
   start at High and from a stored Low (2026-12-18: each preset, Shadows level and effect clicked in
   the dialog, then each changed in play; Shine, before the bloom, kept 21 through every preset and
   every switch's every level set in play through `gta.graphics`). One of them, not in the list
-  below, is the lamp program
-  a second time: each level crossing's lenses wait hidden on an empty geometry until their ground
-  is in memory, and
-  three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
-  position or a normal, a variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
-  houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the player in a night
-  storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of
-  the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
-  `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four times (people, animals,
-  cars in `vehicleMaterial`, trains, the crossings' arms and blood pools; marks with vertex alpha; instanced smoke; a
-  blast's instanced debris); the glow and lamp materials (the vehicle and signal lamps share one);
-  rain and snow; the bolts' line material; the fire (a wreck's flames, a blast's flash, fireball
-  and embers); the x-ray; two depth programs; the post pass, the bloom's bright pass and blur, and
-  the present pass. All but the present pass write linear colour into a target.
+  below, is the lamp program a second time: each level crossing's lenses wait hidden on an empty
+  geometry until their ground is in memory, and three's `compile` builds hidden meshes too, so the
+  lamp shader compiles once more without a position or a normal, a variant no frame draws. 19 when
+  counted after the see-through cut, still 19 after 15 s behind the houses with the cut open (18
+  before the cut's terrain variant, still 18 after a blast beside the player in a night storm; 10
+  before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of the map's
+  corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
+  `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four times (people,
+  animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools; marks with vertex
+  alpha; instanced smoke; a blast's instanced debris); the glow and lamp materials (the vehicle and
+  signal lamps share one); rain and snow; the bolts' line material; the fire (a wreck's flames, a
+  blast's flash, fireball and embers); the x-ray; two depth programs; the post pass, the bloom's
+  bright pass and blur, and the present pass. All but the present pass write linear colour into a
+  target.
 
 #### Measured
 
@@ -3247,16 +3249,15 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   haze, Golden hour: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Bloom:
   [Bloom](#bloom)). A set of switches no preset sets checks no preset and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
-  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
-  uniforms, the lit materials' `uShine` and the bloom's) at once and on every change. It keeps
-  them in `localStorage` under
-  `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
-  presets set the same switches, so the preset shown is the one the switches match (`presetOf`):
-  High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode
-  (a coarse pointer) and High elsewhere; a stored choice it cannot read (an unknown preset, a
-  missing or unknown switch, a
-  value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
-  storage the choice lasts until a reload. It is host state, never in a save.
+  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect uniforms,
+  the lit materials' `uShine` and the bloom's) at once and on every change. It keeps them in
+  `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches match it, else
+  the switches. No two presets set the same switches, so the preset shown is the one the switches
+  match (`presetOf`): High with Ambient occlusion unchecked is Medium. A first launch starts at
+  Medium in mobile mode (a coarse pointer) and High elsewhere; a stored choice it cannot read (an
+  unknown preset, a missing or unknown switch, a value of the wrong kind) falls back to that preset
+  switch by switch; where the browser blocks storage the choice lasts until a reload. It is host
+  state, never in a save.
 - The handling store (`src/hud/handling.ts`) holds the player's handling for the settings and the
   debug menu, so both show the same choice: it sends each change as `SetHandling` events and
   keeps it in `localStorage` under `gta-lunigiana/handling`. A preset is stored by its name, so a
