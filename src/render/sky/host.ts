@@ -112,6 +112,10 @@ export class SkyHost {
   readonly bolts: Bolts
   /** Headlight beams and street-lamp lights. */
   readonly lights: NightLights
+  /** The Sun shafts switch (graphics settings): the fog is marched through the shadow map only while the shadow pass runs too. */
+  sunShafts = false
+  /** The Lamp beams switch (graphics settings): the beams show only while the lamps are on in rain, snow or fog too. */
+  lampBeams = false
   /** Toward the key light this frame, three space, where it really stands (cast from at least SHADOW_FLOOR up). */
   readonly toKey = new Vector3()
   /** The sky frame drawn last. */
