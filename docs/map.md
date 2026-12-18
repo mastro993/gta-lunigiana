@@ -574,7 +574,9 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
     24D25, 24D33 and 24D57 Fivizzano's). `crs.ts` converts their EPSG:6707
     (RDN2008 / UTM 32N) coordinates. Its layers: `AED` (the volumetric units, `Qt_grmax` the highest
     eave), `AGE` (garages and ruins, beside the rail's areas), `AVI` (road surfaces, 0101 asphalt
-    and 0102 dirt, named by `Toponimo`) and `AZR` (the area each sheet maps). The 2019 sheets map
+    and 0102 dirt, named by `Toponimo`; the 13 in a tunnel, `Sede` 054, among them the A15's
+    Galleria Calcinara and Barbarasco, are marked, pave no ground and fit only roads in a tunnel)
+    and `AZR` (the area each sheet maps). The 2019 sheets map
     the villages and the settled valley floors (Vinca, Tenerano, Ugliancaldo and the Solco quarries
     included, none of Sillano Giuncugnano, Carrara or Luni); the mountains between them are
     unmapped. A sheet with no garages or road
@@ -1661,8 +1663,13 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     station on a surface measures the surface across the centreline. Stations with more than 10 m on
     either side (squares, car parks) are skipped. A road with at least half its stations, and three
     or more, on a surface takes the median width (clamped to 3–12 m) and asphalt or dirt by most
-    stations. It takes the street name most stations share (the survey's upper-case toponym when it
-    begins VIA, VIALE, PIAZZA, PIAZZALE, PIAZZETTA, VICOLO, LARGO or SALITA, cased like
+    stations. A surface in a tunnel (the 2019 CTR's `Sede` 054) is measured only by a road in a
+    tunnel (not a building passage), at the stations where it lies under the road's line; that
+    road's other stations measure the surfaces at grade, as the surveys map an underpass at grade
+    under its bridge. Measured by any road, the A15's surface in the Galleria Barbarasco gave the
+    SP di Tresana over it (OSM 85957072) 11 m, where its own surfaces give 6.8 m (issue #128). It
+    takes the street name most stations share (the survey's upper-case toponym when it begins VIA,
+    VIALE, PIAZZA, PIAZZALE, PIAZZETTA, VICOLO, LARGO or SALITA, cased like
     "Via Castel dell'Aquila", "Via XX Settembre", "Via Sant'Antonio", "Via del Prà" and
     "Via G.B. Natali": an article lower-case, elided or not, both sides of any other apostrophe
     title-cased, a final vowel and apostrophe the vowel with a grave accent, as the surveys' ASCII
@@ -6508,6 +6515,17 @@ run.
   within their grade; before, the ramp ran at the square's level, 0.24 m over the street. Cesena has
   no class-grade check. A garage's aisles tagged as a tunnel, or a bore fitted sample by sample as
   the paths' are (`ramps`), would let the ramp descend inside its bore.
+- **Via Gioco di Sopra at Gragnola runs through a garage.** OSM maps the road as a 52 m tunnel
+  (261445424, `layer` −1) under Via Nuova and the railway, its west end 4.5 m north of the road,
+  through the garage beside it (2019 CTR −284056253205744, which stands where the 2010 and 2024
+  orthophotos show it), so the build opens that mouth as a covered way under a house. The line
+  also gives the road its 10.4 m: of its 9 width stations, 7 cross Via Gioco di Sopra's own surface
+  at grade on a slant and 2 stand on Via Nuova's. The 2019 CTR and LiDAR show two bridges, not a
+  tunnel: Via Nuova's deck (`AVI` `Livello` 102, `Sede` 063, about 10 m) and the railway's (about
+  9 m, which the build already makes a bridge), with about 20 m open between them at the road's
+  level, and OSM's east end lies about 12 m past the rail bridge. Fixing it is an OSM edit (issue
+  #128): Via Nuova and the railway tagged bridges over the road, the road no tunnel, its west node
+  moved onto the road.
 - **Sarzana's part keeps the failures three rounds of fixes left, listed** (issue #20). After three
   rounds of general fixes, the user chose to list what no rule of the build clears on Sarzana's
   part, and one knot by Aulla the same round left, as known limits: each check names them by OSM

@@ -9,6 +9,7 @@ import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 
 import { staticGrid } from "../sim/collide.ts"
+import type { Area } from "../sim/map/index.ts"
 import type { BuildingStyle } from "../sim/map/kinds.ts"
 import { utm32ToLatLon } from "./crs.ts"
 import {
@@ -89,8 +90,17 @@ export interface SurveyBuilding {
 export interface RoadArea {
   readonly name?: string
   readonly paved: boolean
+  /** Inside a tunnel (the 2019 CTR's `Sede` 054; the other surveys leave theirs out): no ground to pave, and only a road in a tunnel runs on it. */
+  readonly tunnel?: true
   readonly rings: ReadonlyArray<ReadonlyArray<number>>
 }
+
+/** The `Sede` of a road surface in a tunnel, in both CTR schemas (`ctr-rail.ts` reads the rail's the same way). */
+const IN_TUNNEL = "054"
+
+/** The ground the survey's asphalt surfaces pave (squares, lay-bys): none in a tunnel, which has no ground over it to pave. */
+export const pavedAreas = (areas: ReadonlyArray<RoadArea>): Array<Area> =>
+  areas.filter((a) => a.paved && a.tunnel !== true).map((a) => ({ kind: "paved", rings: a.rings }))
 
 /** What a survey source maps: its buildings, road surfaces and mapped area. */
 export interface Survey {
@@ -261,6 +271,7 @@ export const readCtr = (dir: string, box = TERRAIN_BOX): Survey => {
     return polygonsOf(rec, local, box).map((rings) => ({
       ...(name === undefined ? {} : { name }),
       paved: rec.attrs.Cod_CTR === "0101",
+      ...(rec.attrs.Sede === IN_TUNNEL ? { tunnel: true as const } : {}),
       rings,
     }))
   })
@@ -272,8 +283,6 @@ export const readCtr = (dir: string, box = TERRAIN_BOX): Survey => {
 
 /** The old schema's road surfaces: 0101 asphalt, 0102 dirt (not 0114, track in a tunnel, nor 0140, the rail bed). */
 const OLD_ROAD_CODES: ReadonlySet<string> = new Set(["0101", "0102"])
-/** The old schema's `Sede` of a road surface in a tunnel: no ground to pave (`ctr-rail.ts` reads the rail's the same way). */
-const IN_TUNNEL = "054"
 /** The old schema's code of a ruin, a line in `ML_l`: a closed one outlines its walls. */
 const RUIN = "0205"
 /** A 1:10 000 section's records are numbered under this in each layer: AE_a's from 0, ML_l's from it. */
@@ -425,7 +434,10 @@ const GENERIC_SURFACES: ReadonlySet<string> = new Set(["asphalt", "unpaved"])
  * the width and surface when at least half its stations, and three or more, are on a surface. It
  * takes the name when that holds for its stations inside the area the sheets map (`mapped`): a
  * road that runs on into the unmapped mountains keeps the name its village stretch shows. OSM
- * names and specific OSM surfaces (cobblestone, gravel...) stay.
+ * names and specific OSM surfaces (cobblestone, gravel...) stay. A surface in a tunnel is measured
+ * only by a road in a tunnel (not a building passage), at the stations where it lies under the
+ * road's line; such a road's other stations measure the surfaces at grade, as the surveys map an
+ * underpass under its bridge. So a road over a tunnel never takes the tunnel's surface.
  */
 export const fitRoads = (
   roads: ReadonlyArray<{
@@ -433,6 +445,8 @@ export const fitRoads = (
     name?: string
     w: number
     surface: string
+    readonly tunnel?: true
+    readonly passage?: true
     readonly pts: ReadonlyArray<V>
   }>,
   areas: ReadonlyArray<RoadArea>,
@@ -446,14 +460,15 @@ export const fitRoads = (
     mappedIn(x, y, x, y, (k) => (hit ||= pointInRing(x, y, mapped[k]!)))
     return hit
   }
-  /** The surface under (x, y), the first by index on an overlap, or -1. */
-  const under = (x: number, y: number): number => {
+  /** The surface under (x, y) in a tunnel (`tunnel`) or not, the first by index on an overlap, or -1. */
+  const under = (x: number, y: number, tunnel: boolean): number => {
     let hit = -1
     grid(x, y, x, y, (k) => {
       const [x0, y0, x1, y1] = box[k]!,
         [outer, ...holes] = areas[k]!.rings
       if (
         hit < 0 &&
+        (areas[k]!.tunnel === true) === tunnel &&
         x >= x0 &&
         x <= x1 &&
         y >= y0 &&
@@ -465,14 +480,15 @@ export const fitRoads = (
     })
     return hit
   }
-  const edge = (x: number, y: number, dx: number, dy: number) => {
+  const edge = (x: number, y: number, dx: number, dy: number, tunnel: boolean) => {
     let d = 0
-    while (d < REACH && under(x + dx * (d + MARCH), y + dy * (d + MARCH)) >= 0) d += MARCH
+    while (d < REACH && under(x + dx * (d + MARCH), y + dy * (d + MARCH), tunnel) >= 0) d += MARCH
     return d
   }
   for (const road of roads) {
     if (!SURFACED.has(road.cls)) continue
-    const arc = arcLengths(road.pts),
+    const bored = road.tunnel === true && road.passage !== true,
+      arc = arcLengths(road.pts),
       length = arc.at(-1)!
     const widths: Array<number> = [],
       names = new Map<string, number>()
@@ -481,11 +497,13 @@ export const fitRoads = (
       paved = 0
     for (let at = END; at <= length - END; at += STATION, stations++) {
       const { x, y, tx, ty } = pointAt(road.pts, arc, at),
-        k = under(x, y)
+        inTunnel = bored ? under(x, y, true) : -1,
+        tunnel = inTunnel >= 0,
+        k = tunnel ? inTunnel : under(x, y, false)
       if (k >= 0 || inMapped(x, y)) surveyed++
       if (k < 0) continue
-      const left = edge(x, y, -ty, tx),
-        right = edge(x, y, ty, -tx)
+      const left = edge(x, y, -ty, tx, tunnel),
+        right = edge(x, y, ty, -tx, tunnel)
       if (left >= REACH || right >= REACH) continue
       widths.push(left + right + MARCH)
       if (areas[k]!.paved) paved++

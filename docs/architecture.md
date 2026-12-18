@@ -1880,12 +1880,13 @@ only its road, under its house. Where each mouth is and what stands there is dec
   roads and old stone on the rest, as their bridges (`bridgeHex`). A portal stands where the ground
   over its tunnel rises, somewhere along it, as high over the road as the springing and the face
   wall (`leastCover`: 6.2 m untagged); under a lower hill than its arch needs (an underpass through
-  an embankment) the arch rises only as far as leaves its face wall under that ground (Via Gioco di
-  Sopra's east mouth: its crown 4.83 m, the railway's proportions giving 7.6 m). The throat runs in
-  from 3 m, a metre at a time, until the hill stands 0.5 m over its top, at most 40 m and never
-  past the tunnel's middle, all baked: the SR445's 12 and 13 m, the 196 m track's south mouth 6 m
-  and its north mouth 40 m, where the ground over the first 50 m of the tunnel stands 2.7 m over
-  the track at most, so its throat stands out of the slope as a lined gallery.
+  an embankment) the arch rises only as far as leaves its face wall under that ground (the east
+  mouth of the 16 m underpass under the SS63, OSM 145347886: its crown 5.41 m, the railway's
+  proportions giving 6.25 m). The throat runs in from 3 m, a metre at a time, until the hill stands
+  0.5 m over its top, at most 40 m and never past the tunnel's middle, all baked: the SR445's 12 and
+  13 m, the 196 m track's south mouth 6 m and its north mouth 40 m, where the ground over the first
+  50 m of the tunnel stands 2.7 m over the track at most, so its throat stands out of the slope as a
+  lined gallery.
 - **Clear of the roads round it**: no part of a portal stands on another road. The build tests its
   footprint (the face wall under its cornice, which stands 0.2 m proud of it all round, and the
   throat; `clearance` in `src/render/mouths/clear.ts`) against every road's carriageway but those of
@@ -1939,8 +1940,9 @@ only its road, under its house. Where each mouth is and what stands there is dec
   over them); a house stands over the way within the mouth's end of the tunnel at its level, the
   ground under its lowest corner (`z0`) less than the bore's clear height over the road (a covered
   way, which the house hides as it hides a building passage: Cesena's arcades and covered ways, and
-  Via Gioco di Sopra's west mouth, where a garage stands over the tunnel 1.5 m in, which issue #128
-  is to check against the orthophotos; a house on the hill over a bore keeps its mouth's portal);
+  Via Gioco di Sopra's west mouth at Gragnola, where OSM draws the tunnel 4.5 m north of the road,
+  through the garage beside it: [map.md](map.md#known-data-limitations); a house on the hill over a
+  bore keeps its mouth's portal);
   the ground over that end never rises to `leastWall` (a road under a rail bridge, whose deck stands
   over the lowered ground, or under a cover the map's ground does not hold: Via S. Nicola's 19 m in
   Gragnola, and Pieve San Lorenzo's north mouth, which runs under the rail decks, the ground over
