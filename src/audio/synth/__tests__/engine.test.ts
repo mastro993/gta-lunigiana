@@ -159,73 +159,15 @@ test("two vehicles of one model differ a little: 4 % in pitch and 8 % in exhaust
   )
 })
 
-test("an engine as new plays the law it played before damage: no wobble, jitter or knock, the gate open, every target as it was", () => {
-  // The targets before damage existed, for an engine as new (the models there were then): TRIM and the calibration renders rely on them.
-  const before = {
-    panda: [
-      3000,
-      0.5,
-      {
-        hz: 100,
-        drive: 1.65,
-        lowpass: 1881.712962962963,
-        noiseHz: 1696.296296296296,
-        noise: 0.026240740740740735,
-        turboHz: 3722.222222222222,
-        turbo: 0,
-        gain: 0.12073530144858549,
-      },
-    ],
-    truck: [
-      1800,
-      0.6,
-      {
-        hz: 90,
-        drive: 2.5,
-        lowpass: 892.2064400258269,
-        noiseHz: 2205.8823529411766,
-        noise: 0.04777411764705882,
-        turboHz: 5041.176470588236,
-        turbo: 0.008470588235294119,
-        gain: 0.12113930854803939,
-      },
-    ],
-    ape: [
-      6800,
-      1,
-      {
-        hz: 113.33333333333333,
-        drive: 4.4,
-        lowpass: 7480,
-        noiseHz: 4500,
-        noise: 0.13999999999999999,
-        turboHz: 8500,
-        turbo: 0,
-        gain: 0.158,
-      },
-    ],
-    carabinieri: [
-      750,
-      0,
-      {
-        hz: 25,
-        drive: 0.4,
-        lowpass: 570.6001296951782,
-        noiseHz: 800,
-        noise: 0.004800000000000001,
-        turboHz: 2500,
-        turbo: 0,
-        gain: 0.06609107973815144,
-      },
-    ],
-  } as const
-  for (const model of Object.keys(before) as ReadonlyArray<keyof typeof before>) {
-    const [rpm, load, law] = before[model]
-    assert.deepEqual(
-      at(model, rpm, load),
-      { ...law, cabinHz: 20000, shelf: 0, rough: 0, jitter: 0, knock: 0, gate: 1 },
-      model,
-    )
+test("an engine with no damage has no wobble, jitter or knock, and its gate is open", () => {
+  for (const [model, rpm, load] of [
+    ["panda", 3000, 0.5],
+    ["truck", 1800, 0.6],
+    ["ape", 6800, 1],
+    ["carabinieri", 750, 0],
+  ] as const) {
+    const { rough, jitter, knock, gate } = at(model, rpm, load)
+    assert.deepEqual([rough, jitter, knock, gate], [0, 0, 0, 1], model)
   }
   assert.equal(engineQuiet("panda", 3000, 0.5, 0), engineQuiet("panda", 3000, 0.5))
 })

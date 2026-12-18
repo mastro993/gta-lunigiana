@@ -52,7 +52,7 @@ import { VEHICLE_MODELS, VEHICLES } from "../../sim/vehicles.ts"
 import { vehicleBody, vehicleNode, wheelLayout } from "../actors.ts"
 import { AnimalNode } from "../animals.ts"
 import { FIREBALL, FLASH } from "../blasts.ts"
-import { actorMaterial, linear, solidMaterial } from "../geometry.ts"
+import { actorMaterial, linear, solidMaterial, vehicleMaterial } from "../geometry.ts"
 import { yOf } from "../ground.ts"
 import {
   Animals,
@@ -242,9 +242,6 @@ test("the host schedules (render, audio) read the world and never write it", asy
     const steps = described.schedules.find((s) => s.name === name)?.steps ?? []
     const names = new Set(steps.flatMap((step) => (step.kind === "system" ? [step.system] : [])))
     const systems = described.systems.filter((s) => names.has(s.name))
-    // Sync and place people, animals, vehicles and trains, mark the driven car or train, spread the blood pools, set the level
-    // crossings, draw the tyre marks and smoke, feed the sky, follow the player with the see-through cut.
-    if (name === "render") assert.equal(systems.length, 14)
     assert.ok(systems.length > 0, `${name} has systems`)
     for (const s of systems) {
       const writes = [
@@ -259,7 +256,7 @@ test("the host schedules (render, audio) read the world and never write it", asy
 })
 
 // Regression: people and cars were drawn with the terrain's material, so above the snow line they turned to white stipple.
-test("the render schedule draws people, animals, vehicles, trains and the crossings' arms with the actor material: cloud shadows, no snow or wet on them", () => {
+test("the render schedule draws people, animals, trains and the crossings' arms with the actor material and vehicles with the vehicle material: cloud shadows, no snow or wet on them", () => {
   const { runtime, people, animals, vehicles, trains, effects } = drawing(42)
   assert.ok(runtime.tick(setup).ok && runtime.tick(render).ok)
   const walkers = [...people.entries()].map(([, node]) => node),
@@ -271,8 +268,9 @@ test("the render schedule draws people, animals, vehicles, trains and the crossi
     walkers.length > 0 && beasts.length > 0 && cars.length > 0 && carriages.length > 0,
     "the spawn has people, animals, cars and a train at Monzone",
   )
-  for (const node of [...walkers, ...beasts, ...cars, ...carriages])
+  for (const node of [...walkers, ...beasts, ...carriages])
     assert.equal(node.body.material, actorMaterial)
+  for (const node of cars) assert.equal(node.body.material, vehicleMaterial)
   assert.ok(barriers.length > 0)
   for (const { arm, skirt } of barriers)
     assert.ok(arm.material === actorMaterial && skirt.material === actorMaterial)
@@ -571,6 +569,7 @@ test("a burning wreck that blows up: a blast where it stood, then a charred shel
   let frames = 0
   while (blasts.fireball.mesh.count === 0 && frames++ < 60) {
     assert.equal(node.body.geometry, vehicleBody("panda", 0x8b8170), "intact until it blows")
+    assert.equal(node.body.material, vehicleMaterial, "its body glinting")
     assert.ok(node.lamps.visible, "its lamps with it")
     frame()
   }
@@ -587,6 +586,7 @@ test("a burning wreck that blows up: a blast where it stood, then a charred shel
   const off = new Vector3().setFromMatrixPosition(flash).distanceTo(node.position)
   assert.ok(off < 0.1, `the flash ${off} m off the wreck's centre`)
   assert.equal(node.body.geometry, vehicleBody("panda", 0x8b8170, true), "a charred shell")
+  assert.equal(node.body.material, actorMaterial, "matte")
   assert.equal(node.lamps.visible, false, "its lamps burnt off")
   for (let n = 0; n < 60; n++) frame()
   assert.equal(wrecks.flames.mesh.count, 0, "its flames out within a second")

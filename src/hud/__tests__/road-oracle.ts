@@ -1,7 +1,6 @@
 // What location.ts answered when the global file held every road's line, for location.test.ts
-// (the roads of the tiles round Monzone) and location.map-test.ts (the whole map's) to compare
-// `locationAt` with: every road the HUD can name, in the whole map's order, every segment, the
-// first nearest within 15 m.
+// (the roads of the tiles round Monzone) to compare `locationAt` with: every road the HUD can
+// name, in the whole map's order, every segment, the first nearest within 15 m.
 import { isRoadClass } from "../../sim/map/kinds.ts"
 import { segDist2 } from "../../tools/geometry.ts"
 

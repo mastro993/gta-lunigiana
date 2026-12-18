@@ -28,11 +28,14 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   highlights light a one-texel line on the lit side of convex creases beside the dark outlines at
   Medium, High and Ultra; at Medium, High and Ultra too, ground far behind a crest fades toward
   the sky's colour (distance haze), the frame warms with the sun low and turns bluer at dusk,
-  noon and night untouched (golden hour), and lamps, lit windows, headlights, signal lamps, fire
-  and bolts spill their light past full brightness into the texels round them, stepping texel by
-  texel (bloom); at High and Ultra, trunks, houses and ridges leave dark streaks in the sunlit
-  valley fog and hill cloud (sun shafts, which need Shadows on), and at night in rain, snow or fog
-  a cone of light shows ahead of each headlight and under each street lamp (lamp beams).
+  noon and night untouched (golden hour), the sun, the moon and the night lights glint in two hard
+  steps on the water, which sparkles, and on road vehicles' bodies, never on trains, while street
+  lamps and headlights streak on wet roads toward the camera (shine), and lamps, lit windows,
+  headlights, signal lamps, fire and bolts spill their light past full brightness into the texels
+  round them, stepping texel by texel (bloom); at High and Ultra, trunks, houses and ridges leave
+  dark streaks in the sunlit valley fog and hill cloud (sun shafts, which need Shadows on), and at
+  night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
+  lamp (lamp beams).
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a

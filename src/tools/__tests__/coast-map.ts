@@ -19,12 +19,9 @@ const COAST_TILES: ReadonlyArray<string> = [-8, -7, -6].flatMap((j) =>
   [-7, -6, -5].map((i) => tileKey(i, j)),
 )
 
-/** Whether (x, y) lies in `COAST`, `inset` m or more from its edge. */
-export const inCoast = ({ x, y }: { readonly x: number; readonly y: number }, inset = 0): boolean =>
-  x >= COAST.minX + inset &&
-  x <= COAST.maxX - inset &&
-  y >= COAST.minY + inset &&
-  y <= COAST.maxY - inset
+/** Whether (x, y) lies in `COAST`. */
+export const inCoast = ({ x, y }: { readonly x: number; readonly y: number }): boolean =>
+  x >= COAST.minX && x <= COAST.maxX && y >= COAST.minY && y <= COAST.maxY
 
 /** The middle of each tile of `COAST_TILES`: `vectorsAround` them, 999 m round, reads those tiles and no other. */
 export const COAST_SPOTS: ReadonlyArray<{ readonly x: number; readonly y: number }> =

@@ -108,7 +108,7 @@ test("railTwins binds tracks on one formation, none more than SIDE apart between
   assert.ok(Math.abs(slackOn([a, b, c]) - TWIN) < 1e-9)
   // With nothing between, they part by a 2:3 bank over the 4 m past SIDE; and so with a deck between them, no track of their
   // formation.
-  assert.ok(Math.abs(slackOn([a, c]) - twinSlack(10)) < 1e-9)
-  assert.ok(Math.abs(slackOn([a, { ...b, bridge: true }, c]) - twinSlack(10)) < 1e-9)
-  assert.ok(twinSlack(10) > TWIN + 2.6)
+  const parted = TWIN + (4 * 2) / 3
+  assert.ok(Math.abs(slackOn([a, c]) - parted) < 1e-9)
+  assert.ok(Math.abs(slackOn([a, { ...b, bridge: true }, c]) - parted) < 1e-9)
 })

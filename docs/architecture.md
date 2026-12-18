@@ -1328,8 +1328,7 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   (0.5 m lying), driving their car's ground (`cg` under the node) and its spec's height, driving
   a train its leading cab at the driver's place (the crew door's 2.5 m behind the nose), on the rail
   head, and the train's height; with no player it shuts the cut. Like every render system it writes
-  nothing: `src/render/__tests__/index.test.ts` counts the schedule's 14 systems and checks their
-  declared access.
+  nothing: `src/render/__tests__/index.test.ts` checks the schedule's declared access.
 
 People and animals (`src/render/people.ts`, `src/render/animals.ts`, sharing `figure.ts` and
 `blood.ts`) are low-poly box figures built from their look, one geometry per frame:
@@ -2366,7 +2365,8 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
 - **Shared uniforms** (`uniforms.ts`, `SKY_UNIFORMS`): the `{ value }` cells every patched and
   glowing material holds by reference. Three gives each program its own uniforms object, so a cell
   replaced or cloned would reach no material: write `.value` only. They are `uLamps`, `uNight`,
-  `uAmbient`, `uExposure`, `uTime` and the 16 surface-weather cells. `uTime` is sim seconds modulo
+  `uAmbient`, `uExposure`, `uTime`, the 16 surface-weather cells, and Shine's switch and the water's
+  sparkle phase (`uShine`, `uSparkle`). `uTime` is sim seconds modulo
   600 (`TIME_WRAP`), and every sine on it turns a whole number of times in 600 s (`phaseLocked`),
   so nothing jumps at the wrap (`uniforms.test.ts` and `surface.test.ts` check every shader).
 - **Season uniforms** (`season.ts`, `SEASON_UNIFORMS`): the day's season fronts, the leaf-out per
@@ -2552,10 +2552,11 @@ never recompiles a shader.
 |---|---|---|---|
 | `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows |
-| `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows |
-| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows; no snow, no darkening |
+| `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
+| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle; no snow, no darkening |
 | `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
-| `actorMaterial` | `actor` | people, animals, vehicles, tyre marks, smoke | cloud shadows only |
+| `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
+| `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
 | `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
 
 - `onBeforeCompile` replaces each anchor chunk exactly once (it throws on a missing or repeated
@@ -2602,6 +2603,32 @@ never recompiles a shader.
   no frame over 16.8 ms (2026-11-17).
 - Cost: +0.015 ms a render at Monzone with snow, wet, clouds and wind on (0.25–0.27 ms against
   0.24–0.26 ms unpatched, 640 × 317 target, about 92 draw calls).
+- **Shine** (a graphics switch, Medium, High and Ultra; `shine.ts`). The water, road and actor
+  variants define `SHINE`, and their direct-light step (`RE_Direct`) wraps three's Lambert one.
+  After the diffuse light, each light that reaches the face's front adds a glint in two steps:
+  `SHINE_GAIN × SHINE_HALF` of the light's colour where the half vector lies within the outer cone
+  of the shine normal, `SHINE_GAIN` within the inner one (0.175 and 0.5 on the water and the roads,
+  0.06 and 0.4 on the vehicles). The key light (sun or moon, clouded), the 4 headlight spots and the
+  8 lamp points all take it, so the night lights glint with no light added; on the roads the key
+  light does not (`SHINE_KEY`), as it would whiten every wet road at once.
+  - **How much shines.** The water shines whole. A road shines by its wetness off the snow
+    (`wet · (1 − snow)`), so a dry road stays matte. An actor shines by its material's own `uGloss`
+    uniform, as the lamp materials' `uDay` is one: 1 on `vehicleMaterial`, 0 on `actorMaterial`, the
+    blood, the tyre marks and the smoke. So cars glint while people, animals and trains stay matte,
+    and a burnt-out wreck goes back to `actorMaterial`.
+  - **The streak.** On the road the cone is 8 times longer toward the camera than across
+    (`SHINE_STRETCH`), so a lamp's glint draws out toward the viewer.
+  - **The sparkle.** Each 0.25 m square of water tilts its shine normal by a lattice hash of its
+    place on the map, so the sun lights scattered texels rather than one disc. A wet road's grain
+    tilts less and holds still, and a puddle not at all. The water's tilt re-rolls once per tick of
+    `uSparkle`, at the square's own offset in the tick: 3 ticks a second of sim time
+    (`SPARKLE.hz`), under WCAG 2.3.1's three flashes (`shine.test.ts`). The phase stands still in
+    the pause and under `prefers-reduced-motion` (`advanceSparkle`).
+  - **No compile.** `uShine` and `uGloss` are uniforms, so the switch compiles nothing, and cars
+    share the actor program with the rest. Off, the wrap adds nothing to any light.
+  - **With the bloom.** A full glint of the sun can pass full brightness, so with the bloom on it
+    spills a faint halo round it as a lamp does ([Bloom](#bloom)): at the Magra's mouth at a clear
+    noon the switch then changes 42% of the frame, by 6/255 on average, against 1.5% without.
 
 #### Night lights and glow
 
@@ -2724,26 +2751,28 @@ order.
   stand-in of its own. The lamp beams need none either: their mesh waits hidden in the scene from
   the sky host's construction, and three's `compile` builds hidden meshes too.
 - 24 programs at "Press any key" (seed 42, 2026-12-18): the lamp beams' cones added 1 to the 23
-  before them; the sun shafts add none, a branch of the post pass. The bloom's bright pass and blur
-  (one program the blur draws with twice) had added 2 to the 21 before them, which were one more
-  than before the blit's split into the post and present passes. Still 24 after every graphics
-  preset, every Shadows level and every effect switch each way, in play and behind the settings,
-  from a first start at High and from a stored Low (2026-12-18: each preset, Shadows level and
-  effect clicked in the dialog, then each changed in play; 45 counts each). One of them, not in the
-  list below, is the lamp program a second time: each level crossing's lenses wait hidden on an
-  empty geometry until their ground is in memory, and three's `compile` builds hidden meshes too, so
-  the lamp shader compiles once more without a position or a normal, a variant no frame draws. 19
-  when counted after the see-through cut, still 19 after 15 s behind the houses with the cut open
-  (18 before the cut's terrain variant, still 18 after a blast beside the player in a night storm;
-  10 before the day cycle; 16 with it before the wrecks and blasts, still 16 after a tour of the
-  map's corners, Monte Sagro and Viano at every hour and regime, bolts and a night drive):
-  `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four times (people,
-  animals, cars, trains, the crossings' arms and blood pools; marks with vertex alpha; instanced
-  smoke; a blast's instanced debris); the glow and lamp materials (the vehicle and signal lamps
-  share one); rain and snow; the lamp beams; the bolts' line material; the fire (a wreck's flames, a
-  blast's flash, fireball and embers); the x-ray; two depth programs; the post pass, the bloom's
-  bright pass and blur, and the present pass. All but the present pass write linear colour into a
-  target.
+  before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
+  share the actors' program. The bloom's bright pass and blur (one program the blur draws with
+  twice) had added 2 to the 21 before them, which were one more than before the blit's split into
+  the post and present passes. Still 24 after every graphics preset, every Shadows level and every
+  effect switch each way, in play and behind the settings, from a first start at High and from a
+  stored Low (2026-12-18: each preset, Shadows level and effect clicked in the dialog, then each
+  changed in play; 45 counts each; Shine kept 21 before the bloom, 23 with it and 24 with the lamp
+  beams, through every preset and every switch's every level set in play through `gta.graphics`).
+  One of them, not in the list below, is the lamp program a second time: each level crossing's
+  lenses wait hidden on an empty geometry until their ground is in memory, and three's `compile`
+  builds hidden meshes too, so the lamp shader compiles once more without a position or a normal, a
+  variant no frame draws. 19 when counted after the see-through cut, still 19 after 15 s behind the
+  houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the
+  player in a night storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still
+  16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
+  night drive): `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four
+  times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
+  marks with vertex alpha; instanced smoke; a blast's instanced debris); the glow and lamp materials
+  (the vehicle and signal lamps share one); rain and snow; the lamp beams; the bolts' line material;
+  the fire (a wreck's flames, a blast's flash, fireball and embers); the x-ray; two depth programs;
+  the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
+  write linear colour into a target.
 
 #### Measured
 
@@ -3013,6 +3042,53 @@ draw under the platform lamps.
   and longest load task, three runs each). The branch's numbers lie within the merge-base's: its
   longest load task 212–219 ms against 213–215 ms.
 
+Shine was measured on the bloom's machine before the bloom was merged (2026-12-18, dev server,
+High, the game paused behind the settings): GPU time for one `view.render`, by
+`EXT_disjoint_timer_query_webgl2`, the median of 24 rounds of 30 frames, Shine off and on taking
+turns in one page.
+
+| Spot | What shines | 1280×720 | 3840×2160 |
+|---|---|---|---|
+| The Magra's mouth, clear noon | the sea sparkles, 1.5% of the frame | 0.181 → 0.201 ms | 0.272 → 0.268 ms |
+| Monzone station, rain at 23:00 | a lamp's streak on the wet road, 0.1% | 0.195 → 0.240 ms | 0.299 → 0.330 ms |
+
+- **It costs at most 0.05 ms.** The glint is a branch on `uShine` and a few operations per light
+  in the lit fragments of the water, the roads and the vehicles, at texel resolution, so the
+  frame's size changes little.
+- **Low is quicker than High** at every spot and size, the four presets taking turns
+  (`pnpm playtest frames`, 24 rounds at 1280×720 and 12 at 3840×2160; the lever times each set
+  twice a round, and both timings agree on the order):
+
+  | Spot | Size | Low | Medium | High | Ultra |
+  |---|---|---|---|---|---|
+  | Monzone station | 1280×720 | 0.162 ms | 0.260 ms | 0.263 ms | 0.362 ms |
+  | Sarzana | 1280×720 | 0.092 ms | 0.269 ms | 0.233 ms | 0.368 ms |
+  | The Magra's mouth | 1280×720 | 0.089 ms | 0.196 ms | 0.202 ms | 0.251 ms |
+  | Monzone station | 3840×2160 | 0.276 ms | 0.338 ms | 0.342 ms | 0.286 ms |
+  | Sarzana | 3840×2160 | 0.184 ms | 0.290 ms | 0.295 ms | 0.271 ms |
+  | The Magra's mouth | 3840×2160 | 0.183 ms | 0.268 ms | 0.246 ms | 0.332 ms |
+
+  Ultra at 3840×2160 read 0.393 and 0.414 ms in the same rounds' other timing at Monzone station
+  and Sarzana: on this GPU the noise is as large as the gap between the upper presets.
+- **`pnpm perf` on the production build** held every budget on the desktop profile at High, three
+  runs: first frame 0.71–0.73 s, p95 16.8 ms, heap 146–147 MB, 4.923 MB downloaded (the
+  merge-base's 4.921). The phone profile at Medium broke the first frame, the longest load task and
+  the p95 frame on this machine for the merge-base and the branch alike, runs taking turns: first
+  frame 6.56–7.76 s against 6.47–7.91 s, longest task 221–268 ms against 216–286 ms, p95 33–67 ms
+  against 50–83 ms. The phone's budgets are the M4 Pro's above.
+
+With Shine off, the lit materials draw the merge-base's frames. `pnpm playtest frames` cannot show
+it, since both of its views draw the page's own materials. A scratch lever swapped the
+merge-base's materials onto the paused scene's meshes instead, and 0 pixels differed in 33 frames:
+Monzone station, Sarzana, the Magra's mouth and Aulla at noon, 16:15 and 23:00 in clear weather
+and rain, Sarzana in a storm at 23:00, and Aulla in fog from 07:45 to 23:00. Over the bloom's
+merge-base, at High with the bloom on, 0 pixels differed in 31 of 32 more: the four spots at noon,
+16:15 and 23:00 in clear weather and rain, and Sarzana and Aulla at 07:45 and 23:00 in a storm and
+in fog. At the Magra's mouth at 16:15 in clear weather, one texel, 9 of the frame's 921,600 pixels
+(0.001%), drew 1/255 greener, in every run and at Low without the bloom too. The same frame was
+byte-equal before the rebase, so it is the compiled shaders rounding differently, not light Shine
+adds.
+
 ## Audio
 
 The audio schedule (`src/audio/index.ts`) is host code beside render. Its one system,
@@ -3262,18 +3338,18 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze, Golden hour: [Post pass](#post-pass); Bloom: [Bloom](#bloom)). A set of switches no preset
-  sets checks no preset and shows a Custom note.
+  haze, Golden hour: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Bloom:
+  [Bloom](#bloom)). A set of switches no preset sets checks no preset and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
-  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
-  uniforms and the bloom's) at once and on every change. It keeps them in `localStorage` under
-  `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
-  presets set the same switches, so the preset shown is the one the switches match (`presetOf`):
-  High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode
-  (a coarse pointer) and High elsewhere; a stored choice it cannot read (an unknown preset, a
-  missing or unknown switch, a
-  value of the wrong kind) falls back to that preset switch by switch; where the browser blocks
-  storage the choice lasts until a reload. It is host state, never in a save.
+  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect uniforms,
+  the lit materials' `uShine` and the bloom's) at once and on every change. It keeps them in
+  `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches match it, else
+  the switches. No two presets set the same switches, so the preset shown is the one the switches
+  match (`presetOf`): High with Ambient occlusion unchecked is Medium. A first launch starts at
+  Medium in mobile mode (a coarse pointer) and High elsewhere; a stored choice it cannot read (an
+  unknown preset, a missing or unknown switch, a value of the wrong kind) falls back to that preset
+  switch by switch; where the browser blocks storage the choice lasts until a reload. It is host
+  state, never in a save.
 - The handling store (`src/hud/handling.ts`) holds the player's handling for the settings and the
   debug menu, so both show the same choice: it sends each change as `SetHandling` events and
   keeps it in `localStorage` under `gta-lunigiana/handling`. A preset is stored by its name, so a
@@ -3677,7 +3753,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     sends); `src/hud/__tests__/settings.test.ts`: the settings' keys (Esc on to the router, every
     other key kept from the game) and the preset they show (Custom for a hand-set mix);
     `src/hud/__tests__/hud.test.ts`: the Esc and M routing (`overlayKey`), the pause, and a
-    train's prompt as a car's, offering to get out only below `BOARD_SPEED`;
+    train's prompt offering to get out only below `BOARD_SPEED`;
     `src/hud/__tests__/minimap.test.ts`: the minimap turned screen-up to the top at every yaw, the
     tiles its turned square can reach, nearest first and none off the map, Monzone's tile canvas,
     painted from only its own vectors, getting every fill and stroke (points, colour, width,
@@ -3722,12 +3798,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     the odds readout equal to `oddsAt`, and the regime's countdown;
     `src/hud/__tests__/title.test.ts`: the clock held behind the title card while the world moves
     on.
-  - `src/render/__tests__/index.test.ts`: every system of every
-    described schedule (`render`,
-    14 systems, and `audio`) declares no writes; a detached node frees its frames, pool and
-    proxies, not a vehicle's or a train's shared bodies; people, animals, vehicles, trains and the
-    crossings' arms draw with the actor material; traffic and the player's car shine and get the
-    headlight beams, parked cars stay dark; the player's and an AI train shine, the player's beam
+  - `src/render/__tests__/index.test.ts`: every system of every described schedule (`render` and
+    `audio`) declares no writes; a detached node frees its frames, pool and proxies, not a
+    vehicle's or a train's shared bodies; people, animals, vehicles, trains and the crossings' arms
+    draw with the actor material; traffic and the player's car shine and get the headlight beams,
+    parked cars stay dark; the player's and an AI train shine, the player's beam
     in the driven slot from its leading nose, its x-ray shown and the cut at its cab, a train left
     alone dark; a crossing drawn as `LevelCrossings` has it at the drawn moment, step plus alpha;
     under the decks over roads within 1.5 km of the SR445 viaduct west of Gragnola (found by
@@ -4013,8 +4088,7 @@ or builds them from the pinned inputs and checks a second build on another runne
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
-    `src/sim/sky/__tests__/place.map-test.ts`: the place fitted again over every node of the
-    listed tiles; `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
+    `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
     15 January or 1 March and bare on 15 July (issue #23);
     `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and
     `crossings.test.ts`'s checks over every line, its run-outs included, station and level
@@ -4038,10 +4112,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     before the run-outs); `rail-cesena.map-test.ts` and `rail-l.map-test.ts`, each in a process of
     its own: on Cesena and the L, `checkTerminals` (`lines.test.ts`'s run-out checks) and
     `checkDrawnRuns` (1,536 and 768 points); `stations.map-test.ts`: `stations.test.ts`'s over every
-    platform and station; `tunnels.map-test.ts`, `tunnels-cesena.map-test.ts`,
-    `tunnels-l.map-test.ts` and `tunnels-coast.map-test.ts` (the coast's nine tiles), each in a
-    process of its own (`tunnel-checks.ts`): over every road in a tunnel of Lunigiana, Cesena, the L and
-    the coast's tiles, its
+    platform and station; `tunnels.map-test.ts`, `tunnels-cesena.map-test.ts` and
+    `tunnels-l.map-test.ts`, each in a
+    process of its own (`tunnel-checks.ts`): over every road in a tunnel of Lunigiana, Cesena and
+    the L, its
     ribbon at its floor every 0.5 m (a bend's mitre skews a ribbon within about a metre of its
     vertex, which 2 m samples passed over), its bore's walls as `tunnels.test.ts` checks the SR445's
     (none through a building passage), the baked mouths exactly the tunnels' mouths found again from
@@ -4075,14 +4149,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     wall between its windows, by a lit street and whole by day;
     `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
     getting every fill and stroke the whole map would draw on it, in order and alike;
-    `location.map-test.ts`: the road named the old answer over the whole map's roads, by every road
-    and along every tile seam; `worldmap.map-test.ts`: the names the full map draws over the whole
+    `worldmap.map-test.ts`: the names the full map draws over the whole
     map's places with the player at the start: every town on 1920 × 1080, 1280 × 720, 1280 × 800 and
     844 × 390 screens, and every one of the 11 asked-for places and most of the towns and villages
     (fewer than half left out for the zoom to name) at 1920 × 1080; zoomed on each village and
     asked-for place the fitted map leaves out (4 times at 1280 × 720, 3 times at 1280 × 800, 8
     times on the phone), the frame naming it, and some
-    being left out so the check checks something; every name inside the room within the margins at 1920 × 1080; two places of
+    being left out so the check checks something; two places of
     one name far apart being two (Sarzana's village Castello and Bagnone's hamlet, Zeri's hamlet,
     Aulla's Groppo and Bagnone's, while OSM's two Argigliano nodes stay one); and a player in each
     village's or asked-for place's district finding it named at all three sizes, but Monzone, whose
