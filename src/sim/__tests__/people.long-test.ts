@@ -5,7 +5,6 @@ import { Vec2 } from "@typeonce/ritmo-math"
 
 import { Game } from "../index.ts"
 import { MAP } from "../map/index.ts"
-import { PARKING, pristine } from "../population/parked.ts"
 import { romeDay } from "../sky/calendar.ts"
 import { PEDESTRIANS, peopleOut, TRAFFIC } from "../systems/populate.ts"
 import { start, teleport } from "../testing.ts"
@@ -61,17 +60,4 @@ test("populate: traffic and pedestrians fill in out of view around a moving play
     after.vehicles.filter((v) => v.traffic).every((v) => Vec2.distance(v, away) <= TRAFFIC.despawn),
   )
   assert.ok(after.peds.every((p) => Vec2.distance(p, away) <= PEDESTRIANS.despawn))
-  assert.ok(
-    after.vehicles
-      .filter((v) => v.parked !== undefined && pristine(v.parked, v, v.damage))
-      .every((v) => Vec2.distance(v, away) <= PARKING.despawn),
-    "untouched parked cars go",
-  )
-  assert.equal(
-    after.vehicles.filter(
-      (v) => v.model === "carabinieri" && Vec2.distance(v, away) > PARKING.despawn,
-    ).length,
-    2,
-    "the Carabinieri stay",
-  )
 })

@@ -6352,7 +6352,7 @@ the whole map's roads); `cdp.test.ts`, on a fake Chrome, a command's own timeout
 closed when a tab cannot open; `map-diff.test.ts` each category's change on small maps, a key it
 does not compare, walls and trees in another order (the fewest moved counted, copies of a removed
 segment left out), a tree on a spot both maps plant with another id there, buildings equal but for
-their id as one `ids:` line (a farm on one no difference, `--except buildings` accepting it; one
+their id as one `ids:` line (a farm on one no difference; one
 that also changed removed and added; pieces sharing an id and identical copies paired one to one in
 order), a wall that only took a level as another wall, a map from before the outline and
 `--except`, and its run on a stamp it cannot read; `map-diff-args.test.ts` its command line;

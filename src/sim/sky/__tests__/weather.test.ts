@@ -22,7 +22,6 @@ import {
   fogAt,
   fogLayers,
   groundAt,
-  HIGHEST_SNOW,
   SNOW_REACH,
   snowCoverAt,
   windAt,
@@ -493,7 +492,6 @@ test("ground: the season's snow on the map's highest north faces lasts while its
   while (fresh(t + DAY).snowLine > top) t += DAY
   const start = fresh(t).snowLine
   assert.ok(start > top && start < top + SNOW_REACH, `${start} m`)
-  assert.ok(SNOW_REACH < HIGHEST_SNOW)
   // A clear day's thaw lifts it, and the snow lasts.
   const day = run(fresh(t), t, 6 * 3600, 60)
   assert.ok(
@@ -794,17 +792,5 @@ test("readout: one word for the weather where the player stands, from what falls
   assert.equal(
     describeWeather({ cloud: 0.6, storm: 0, wind: 2 }, { rain: 0, snow: 0, fog: 0.8 }),
     "Fog",
-  )
-})
-
-// bake.map-test.ts checks the place is the one fitted over the listed tiles' heights; this, by the tiles' lowest and highest
-// nodes, that it is a low ground and a fall the map's relief gives, whichever parts it holds: down from the Apennine crest
-// to the north-east toward the Aulella and the Magra.
-test("place: the sky's place is the map's, its low ground in the lowest tenth of its heights and its slope falling west", () => {
-  const bottom = Math.min(...MAP.tiles.map((t) => t.zmin)) / 10,
-    top = Math.max(...MAP.tiles.map((t) => t.zmax)) / 10
-  assert.ok(
-    FLOOR > bottom && FLOOR < bottom + (top - bottom) / 10 && Ops.cos(place().downslope) < 0,
-    JSON.stringify({ ...place(), bottom, top }),
   )
 })

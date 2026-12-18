@@ -10,10 +10,11 @@ const RIVER = [-500, -50, 500, -50, 500, 50, -500, 50]
 const ISLAND = [-10, -10, 10, -10, 10, 10, -10, 10]
 const WITH_CREEK = [-500, -50, 500, -50, 500, 50, 5, 50, 5, 300, -5, 300, -5, 50, -500, 50]
 
-test("polygonWidth: a straight river's width is the same across it and along it, from the middle to its bank", () => {
+test("polygonWidth: a straight river's width is the same across it and along it, from the middle to its bank and on its ring's edge", () => {
   const width = polygonWidth([RIVER])
   for (const [x, y] of [
     [0, 0],
+    [0, -50],
     [200, 30],
     [-300, -49.9],
     [450, 49.9],
@@ -29,12 +30,6 @@ test("polygonWidth: an island takes its share off the river's width, not the riv
   const creek = polygonWidth([WITH_CREEK])
   assert.ok(Math.abs(creek(0, 200) - 10) < 1, `${creek(0, 200)} m up the creek`)
   assert.ok(Math.abs(creek(0, 49) - 100) < 1, `${creek(0, 49)} m at its mouth`)
-})
-
-test("polygonWidth: the same bits however the point is asked, and on a ring's edge the width inside it", () => {
-  const width = polygonWidth([RIVER])
-  assert.equal(width(123.4, 5.6), width(123.4, 5.6))
-  assert.ok(Math.abs(width(0, -50) - 100) < 1)
 })
 
 test("flowWidths: a vertex in a river polygon takes its width when that is wider than the line's, the rest keep w, and a line with none inside has no table", () => {

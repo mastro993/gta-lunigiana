@@ -1180,7 +1180,7 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   line), easing, the stopped clock's new day, wetting and drying, drizzle, the snow line and
   meltwater, snow lower on north faces and none on steep ones (which take the rain), the season's
   snow lasting within `SNOW_REACH` over the top, fog, the cloud bases, wind, the storm cell and
-  lightning, the readout, and the map's place; `underfoot.test.ts`: a wheel on a north face near
+  lightning, and the readout; `underfoot.test.ts`: a wheel on a north face near
   Monzone takes the snow it holds where level ground lies bare.
 - `mapfree.test.ts`: the modules the schema and the HUD import decode no map, and the place once
   the map is decoded; `bake.map-test.ts` (`pnpm test:map`): the place fitted again over every node

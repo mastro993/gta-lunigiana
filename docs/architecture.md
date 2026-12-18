@@ -1328,8 +1328,7 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   (0.5 m lying), driving their car's ground (`cg` under the node) and its spec's height, driving
   a train its leading cab at the driver's place (the crew door's 2.5 m behind the nose), on the rail
   head, and the train's height; with no player it shuts the cut. Like every render system it writes
-  nothing: `src/render/__tests__/index.test.ts` counts the schedule's 14 systems and checks their
-  declared access.
+  nothing: `src/render/__tests__/index.test.ts` checks the schedule's declared access.
 
 People and animals (`src/render/people.ts`, `src/render/animals.ts`, sharing `figure.ts` and
 `blood.ts`) are low-poly box figures built from their look, one geometry per frame:
@@ -3799,12 +3798,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     the odds readout equal to `oddsAt`, and the regime's countdown;
     `src/hud/__tests__/title.test.ts`: the clock held behind the title card while the world moves
     on.
-  - `src/render/__tests__/index.test.ts`: every system of every
-    described schedule (`render`,
-    14 systems, and `audio`) declares no writes; a detached node frees its frames, pool and
-    proxies, not a vehicle's or a train's shared bodies; people, animals, vehicles, trains and the
-    crossings' arms draw with the actor material; traffic and the player's car shine and get the
-    headlight beams, parked cars stay dark; the player's and an AI train shine, the player's beam
+  - `src/render/__tests__/index.test.ts`: every system of every described schedule (`render` and
+    `audio`) declares no writes; a detached node frees its frames, pool and proxies, not a
+    vehicle's or a train's shared bodies; people, animals, vehicles, trains and the crossings' arms
+    draw with the actor material; traffic and the player's car shine and get the headlight beams,
+    parked cars stay dark; the player's and an AI train shine, the player's beam
     in the driven slot from its leading nose, its x-ray shown and the cut at its cab, a train left
     alone dark; a crossing drawn as `LevelCrossings` has it at the drawn moment, step plus alpha;
     under the decks over roads within 1.5 km of the SR445 viaduct west of Gragnola (found by
