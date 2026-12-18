@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { pointInRing, segDist2 } from "../../collide.ts"
-import { edgeDistance, insideRings, type Rings, ringsDistance } from "../outline.ts"
+import { edgeDistance, edgesAcross, insideRings, type Rings, ringsDistance } from "../outline.ts"
 
 /**
  * `insideRings` as a walk over every edge of every ring, which its bands replace: the even-odd
@@ -119,6 +119,33 @@ test("insideRings: on a winding outline of many vertices, answers as a walk over
     Object.values(answers).every((n) => n > 100),
     JSON.stringify(answers),
   )
+})
+
+test("edgesAcross: every edge whose y range meets the rows asked is visited", () => {
+  let seed = 3
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  // a ring winding up and down over y 0…1000, with flat steps and a vertex on each band's floor
+  const ring: Array<number> = []
+  for (let k = 0; k < 200; k++)
+    ring.push(10 * k, k % 7 === 0 ? (ring.at(-1) ?? 0) : 1000 * random())
+  const n = ring.length / 2
+  for (const [y0, y1] of [
+    ...Array.from({ length: 2000 }, () => [1100 * random() - 50, 0] as const).map(
+      ([y, d]) => [y, y + d + 30 * random()] as const,
+    ),
+    [-1e9, -10],
+    [500, 500],
+    [ring[1]!, ring[1]!],
+  ]) {
+    const seen = new Set<number>()
+    edgesAcross(ring, y0, y1, (i) => seen.add(i))
+    for (let i = 0; i < n; i++) {
+      const ya = ring[2 * i + 1]!,
+        yb = ring[2 * ((i + n - 1) % n) + 1]!
+      if (Math.max(ya, yb) >= y0 && Math.min(ya, yb) <= y1)
+        assert.ok(seen.has(i), `edge ${i} for rows ${y0}…${y1}`)
+    }
+  }
 })
 
 test("insideRings: a point a hair under a vertex on its band's floor lies on the vertex's edges", () => {

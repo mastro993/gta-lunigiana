@@ -6,7 +6,13 @@
 // sqrt, so every architecture builds the same outline; on vertical and horizontal edges the
 // clipping cuts where Liang–Barsky's does, to the bit (a vertex on one 0.1 m point with the cut
 // beside it gives way to the cut).
-import { edgeDistance, insideRings, ringsDistance, type Rings } from "../sim/map/outline.ts"
+import {
+  edgeDistance,
+  edgesAcross,
+  insideRings,
+  ringsDistance,
+  type Rings,
+} from "../sim/map/outline.ts"
 import { centroid, pointInRing, r1, segDist2, TERRAIN_BOX, type V } from "./geometry.ts"
 import { type Part, rectRing, REGION } from "./region.ts"
 
@@ -308,12 +314,20 @@ export const outlineEdgeAt = (
   return best
 }
 
+/**
+ * How far past a segment's y range (m) its crossings' edges are looked for: an edge it crosses comes
+ * within ON of that range (its end's slack), and rounding moves a crossing by far less.
+ */
+const REACH = 1
+
 /** Where along a → a + (dx, dy) the segment crosses an edge of the rings, in (0, 1), sorted, each once. */
 const crossingsOf = (rings: Rings, ax: number, ay: number, dx: number, dy: number) => {
   const ts: Array<number> = []
-  for (const ring of rings)
-    for (let i = 0, n = ring.length / 2; i < n; i++) {
-      const j = (i + 1) % n,
+  for (const ring of rings) {
+    const n = ring.length / 2
+    // Each edge from vertex i to j near the segment's rows; one met twice gives its t twice.
+    edgesAcross(ring, Math.min(ay, ay + dy) - REACH, Math.max(ay, ay + dy) + REACH, (j) => {
+      const i = j === 0 ? n - 1 : j - 1,
         cx = ring[2 * i]!,
         cy = ring[2 * i + 1]!,
         ex = ring[2 * j]!,
@@ -321,27 +335,28 @@ const crossingsOf = (rings: Rings, ax: number, ay: number, dx: number, dy: numbe
       let t = Number.NaN
       // A vertical or horizontal edge as Liang–Barsky has it: t = (X − a.x) / dx.
       if (cx === ex) {
-        if (dx === 0) continue
+        if (dx === 0) return
         t = (cx - ax) / dx
         const y = ay + t * dy
-        if (!(y >= Math.min(cy, ey) - ON && y <= Math.max(cy, ey) + ON)) continue
+        if (!(y >= Math.min(cy, ey) - ON && y <= Math.max(cy, ey) + ON)) return
       } else if (cy === ey) {
-        if (dy === 0) continue
+        if (dy === 0) return
         t = (cy - ay) / dy
         const x = ax + t * dx
-        if (!(x >= Math.min(cx, ex) - ON && x <= Math.max(cx, ex) + ON)) continue
+        if (!(x >= Math.min(cx, ex) - ON && x <= Math.max(cx, ex) + ON)) return
       } else {
         const fx = ex - cx,
           fy = ey - cy,
           den = dx * fy - dy * fx,
           slack = ON / Math.hypot(fx, fy)
-        if (den === 0) continue
+        if (den === 0) return
         t = ((cx - ax) * fy - (cy - ay) * fx) / den
         const u = ((cx - ax) * dy - (cy - ay) * dx) / den
-        if (!(u >= -slack && u <= 1 + slack)) continue
+        if (!(u >= -slack && u <= 1 + slack)) return
       }
       if (t > 0 && t < 1) ts.push(t)
-    }
+    })
+  }
   return [...new Set(ts.sort((p, q) => p - q))]
 }
 

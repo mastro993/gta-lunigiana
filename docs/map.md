@@ -1587,22 +1587,23 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   i −19…−16 for j 15…17 ([Map files](#map-files)). A later part fills a notch when its rectangles
   cover it.
 - **Lines** (roads, water, rail, barriers and the CTR's tracks) are clipped to the play area
-  (`clipToPlay`): each segment is cut where it crosses the outline and each stretch kept by its
-  middle. Original vertices keep their OSM ids and cut points have none, which is how the
-  road-exit caps, the graph's exits and the rail's terminals find where a line leaves
-  (`clipPieces` also gives each piece's start along the whole line, which only a pier's runs read,
-  to keep their wet and dry stretches in order, `shore.ts`). On a vertical or horizontal
-  edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on the same 0.1 m point (the
-  grid the map is written on) as the vertex beside it takes that vertex's place, the vertex's id
-  dropped from that line (the cut keeps none, which is how those stages find where it leaves; no
-  such vertex is a junction today), and a piece left on one point is dropped, so no piece ships a
-  segment of no length, which as a road-graph edge of 0 m breaks the traffic graph's and the rail's
-  checks (an edge passing a few centimetres from a vertex made one). A stretch shorter than 10 µm
-  between two crossings is a corner passed, too short for its middle to tell: past a convex corner
-  it is left out, as Liang–Barsky takes the later of two entries, and past a reflex one (both
-  stretches beside it in play) it is kept, so a road round an L's inner corner is not cut in two.
-  The roads, water and rail are also cut to what lies beyond the outline in the box (`clipBeyond`),
-  for the trees there to keep off ([section
+  (`clipToPlay`): each segment is cut where it crosses the outline (tested against the outline's
+  edges in the bands its rows reach and a metre round them, `edgesAcross`, which finds every cut a
+  walk over all of them does) and each stretch kept by its middle. Original vertices keep their OSM
+  ids and cut points have none, which is how the road-exit caps, the graph's exits and the rail's
+  terminals find where a line leaves (`clipPieces` also gives each piece's start along the whole
+  line, which only a pier's runs read, to keep their wet and dry stretches in order, `shore.ts`). On
+  a vertical or horizontal edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on
+  the same 0.1 m point (the grid the map is written on) as the vertex beside it takes that vertex's
+  place, the vertex's id dropped from that line (the cut keeps none, which is how those stages find
+  where it leaves; no such vertex is a junction today), and a piece left on one point is dropped, so
+  no piece ships a segment of no length, which as a road-graph edge of 0 m breaks the traffic
+  graph's and the rail's checks (an edge passing a few centimetres from a vertex made one). A
+  stretch shorter than 10 µm between two crossings is a corner passed, too short for its middle to
+  tell: past a convex corner it is left out, as Liang–Barsky takes the later of two entries, and
+  past a reflex one (both stretches beside it in play) it is kept, so a road round an L's inner
+  corner is not cut in two. The roads, water and rail are also cut to what lies beyond the outline
+  in the box (`clipBeyond`), for the trees there to keep off ([section
   12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), and the water for the catchments to
   burn, so a river the outline cuts drains on down it ([section
   6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); the map never carries
@@ -6411,7 +6412,8 @@ against Liang–Barsky on 4000 random lines and lines through its corners;
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
 clockwise hole, its answers on a winding ring of 449 vertices and a hole of 100, on and round each
 vertex and at random, equal to a walk over every edge (it tests only the edges in the point's
-bands), and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
+bands), `edgesAcross` giving every edge whose y range meets the rows asked (the edges a segment's
+cuts are looked for on), and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
 closing the L and a rectangle's running south, east, north, west, and a guard rail kept whole along
 its road inside its w/2 but opened where a drivable road's middle 1.2 m reaches it, to the last free
 0.25 m sample, as OSM's by Tendola needs, while a wall drawn the same, standing in the road, goes;

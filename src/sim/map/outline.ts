@@ -98,6 +98,24 @@ const bandsOf = (ring: ReadonlyArray<number>): Bands => {
 }
 
 /**
+ * Calls `visit` with each edge of `ring` (by its end vertex `i`, the edge from vertex `i − 1`) whose
+ * y range meets [y0, y1], an edge in several of the bands it spans once for each, and some edges of
+ * those bands that miss it: a caller tests each edge it is given, and finds every one it would find
+ * over all of them. Its bands are made on the ring's first test, as `insideRings`'.
+ */
+export const edgesAcross = (
+  ring: ReadonlyArray<number>,
+  y0: number,
+  y1: number,
+  visit: (i: number) => void,
+): void => {
+  const bands = bandsOf(ring),
+    { starts, edges } = bands
+  for (let b = bandOf(bands, y0), hi = bandOf(bands, y1); b <= hi; b++)
+    for (let e = starts[b]!; e < starts[b + 1]!; e++) visit(edges[e]!)
+}
+
+/**
  * Whether (x, y) lies in the area the rings bound (an edge counts as in it) with no edge closer
  * than `margin` m (≥ 0). On a rectangle this is `x >= minX + margin && x <= maxX − margin` and the
  * same in y, to the bit. Even-odd over each ring's edges that cross y's band (an edge that misses
