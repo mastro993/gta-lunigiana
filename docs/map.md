@@ -568,7 +568,9 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
     24D25, 24D33 and 24D57 Fivizzano's). `crs.ts` converts their EPSG:6707
     (RDN2008 / UTM 32N) coordinates. Its layers: `AED` (the volumetric units, `Qt_grmax` the highest
     eave), `AGE` (garages and ruins, beside the rail's areas), `AVI` (road surfaces, 0101 asphalt
-    and 0102 dirt, named by `Toponimo`) and `AZR` (the area each sheet maps). The 2019 sheets map
+    and 0102 dirt, named by `Toponimo`; the 13 in a tunnel, `Sede` 054, among them the A15's
+    Galleria Calcinara and Barbarasco, are marked, pave no ground and fit only roads in a tunnel)
+    and `AZR` (the area each sheet maps). The 2019 sheets map
     the villages and the settled valley floors (Vinca, Tenerano, Ugliancaldo and the Solco quarries
     included, none of Sillano Giuncugnano, Carrara or Luni); the mountains between them are
     unmapped. A sheet with no garages or road
@@ -1655,8 +1657,13 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     station on a surface measures the surface across the centreline. Stations with more than 10 m on
     either side (squares, car parks) are skipped. A road with at least half its stations, and three
     or more, on a surface takes the median width (clamped to 3–12 m) and asphalt or dirt by most
-    stations. It takes the street name most stations share (the survey's upper-case toponym when it
-    begins VIA, VIALE, PIAZZA, PIAZZALE, PIAZZETTA, VICOLO, LARGO or SALITA, cased like
+    stations. A surface in a tunnel (the 2019 CTR's `Sede` 054) is measured only by a road in a
+    tunnel (not a building passage), at the stations where it lies under the road's line; that
+    road's other stations measure the surfaces at grade, as the surveys map an underpass at grade
+    under its bridge. Measured by any road, the A15's surface in the Galleria Barbarasco gave the
+    SP di Tresana over it (OSM 85957072) 11 m, where its own surfaces give 6.8 m (issue #128). It
+    takes the street name most stations share (the survey's upper-case toponym when it begins VIA,
+    VIALE, PIAZZA, PIAZZALE, PIAZZETTA, VICOLO, LARGO or SALITA, cased like
     "Via Castel dell'Aquila", "Via XX Settembre", "Via Sant'Antonio", "Via del Prà" and
     "Via G.B. Natali": an article lower-case, elided or not, both sides of any other apostrophe
     title-cased, a final vowel and apostrophe the vowel with a grave accent, as the surveys' ASCII
