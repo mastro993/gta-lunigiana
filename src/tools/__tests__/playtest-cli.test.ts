@@ -195,6 +195,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
           ambientOcclusion: false,
           edgeHighlights: false,
           distanceHaze: false,
+          shine: false,
           goldenHour: false,
           bloom: false,
         },
@@ -229,6 +230,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
     ambientOcclusion: true,
     edgeHighlights: true,
     distanceHaze: true,
+    shine: true,
     goldenHour: true,
     bloom: true,
   })
@@ -239,6 +241,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       ambientOcclusion: false,
       edgeHighlights: false,
       distanceHaze: true,
+      shine: true,
       goldenHour: false,
       bloom: false,
     },

@@ -57,6 +57,7 @@ import {
 import { PixelView, WIDEST_ZOOM, zoomFor } from "./render/pipeline.ts"
 import { SeeThrough } from "./render/sightline.ts"
 import { SkyHost } from "./render/sky/host.ts"
+import { SKY_UNIFORMS } from "./render/sky/uniforms.ts"
 import { standIns } from "./render/stand-ins.ts"
 import { type Swing, swingView } from "./render/swing.ts"
 import { restoreTreeModels } from "./render/tree-models.ts"
@@ -239,7 +240,7 @@ const handling = makeHandlingStore({
     setItem: (key, value) => localStorage.setItem(key, value),
   },
 })
-// The player's graphics, applied to the sky host, the blob shadows, the post pass and the bloom now and on every change, which the frame behind the
+// The player's graphics, applied to the sky host, the blob shadows, the post pass, the lit materials and the bloom now and on every change, which the frame behind the
 // open settings shows at once (`redrawPaused`). A first launch starts at Medium in mobile mode (a coarse pointer), else High.
 const graphics = makeGraphicsStore({
   device: pad === undefined ? "high" : "medium",
@@ -253,6 +254,7 @@ const graphics = makeGraphicsStore({
       blobs,
       depthEffects: view.depthEffects,
       post: view.post,
+      shine: SKY_UNIFORMS.uShine,
       bloom: view.bloom,
     })
     redrawPaused()

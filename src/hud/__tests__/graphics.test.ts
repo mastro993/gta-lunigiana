@@ -59,6 +59,7 @@ test("a switch set by hand names the preset its switches now match, else none (C
     ambientOcclusion: false,
     edgeHighlights: false,
     distanceHaze: true,
+    shine: true,
     goldenHour: true,
     bloom: true,
   }
