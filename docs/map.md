@@ -3204,12 +3204,18 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   where the hiking path 291684761 at grade met it). Their bridges and
   tunnels are profiled last (`PATH_PASS`
   in `profiles.ts`, run by `path-pass.ts`), each chain from the levels set at its ends: the way it meets at grade (a
-  fitted road's level), the deck of its OSM `layer` it joins, else the ground; under the rail at
-  most the clearance below it. Each is fitted sample by sample (`ramps`), as a road at grade is,
-  at the service and track roads' 20% (30% where the fit strays from the ground), over or under
-  the ways it crosses (`road-levels.ts`: `maxheight`, else 2.5 m for a way only people use and
-  4 m for one vehicles do, plus the 1.5 m deck), and straight between two pins it cannot meet
-  within that grade (a stair). Unsmoothed, a deck is the line between its ends before the fit.
+  fitted road's level), the deck of its OSM `layer` it joins, else the ground. Each is fitted
+  sample by sample (`ramps`), as a road at grade is, at the service and track roads' 20% (30%
+  where the fit strays from the ground), over or under the ways it crosses (`road-levels.ts`:
+  `maxheight`, else 2.5 m for a way only people use and 4 m for one vehicles do, plus the 1.5 m
+  deck) and under the rail where the track crosses (`roadBounds` in `rail-levels.ts`: `maxheight`,
+  else 4 m, plus the deck), and straight between two pins it cannot meet within that grade (a
+  stair). So a tunnel whose ramps OSM maps inside it dips in its bore from the roads at grade at
+  its ends: held at the rail's clearance at an end where a road had set its level, Cesena's
+  Sottopasso del Mare (23605012), the Sottopasso Ravennate's south end (69738415) and the
+  underpass 64924424 by Via Sant'Andrea stood 5.4–5.8 m under the road they share a node with, and
+  their mouths were buried (issue #127). Unsmoothed, a deck is the line between its ends before the
+  fit.
   A bridge's deck then spans between its humps, each sample raised to the lower of the highest
   before it and the highest after it (a bore keeps its dip, and so does a deck held under a way over
   it): fitted sample by sample, the coast's 153 m cycle footbridge 522153380 fell from 7.7 m over a
