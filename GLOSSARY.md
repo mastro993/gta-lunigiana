@@ -621,3 +621,7 @@ _Avoid_: haze alone (the falling rain and snow's), fog (the sim's layers), aeria
 **Golden hour**:
 The graphics switch's tint of the whole frame while the sun is low: warmer from 15° up to just under the horizon, bluer from the horizon to 10° below it (lamps and lit windows keep their colour), scaled by how much direct sun the clouds let through; none at noon or at night (`goldenTint` in `src/render/sky/post.ts`). It comes on top of the low sun's own redder light (the sky light's stops in `src/render/palette.ts`), which every preset draws.
 _Avoid_: sunset grade, colour grading in general; golden hour for the low sun's own light (say the low sun)
+
+**Bloom**:
+The graphics switch's spill of light round the texels past full brightness (lamps, lit windows, headlights, signal lamps, fire, blasts and bolts): their light past full brightness, gathered on a grid of 2 × 2 texels, blurred on one of 4 × 4, both keyed to the world's texels, and added to the texels round them before the limit (`src/render/bloom.ts`).
+_Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
