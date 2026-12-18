@@ -304,7 +304,9 @@ relation that lacks a member way or one of its nodes.
   passes the same test: the build is deterministic, so any such map is the one `pnpm maps` would
   build. A copy that fails, or after which the source's stamp is no longer the one it judged (a
   build there removes the tiles, stamp and all, before it writes, and stamps last), is dropped for
-  the next checkout. A `maps` script that runs no `src/tools/build-map.ts` stops it. With none, it
+  the next checkout. A `maps` script that runs no `src/tools/build-map.ts` stops it; a run whose
+  `--region` the running checkout's region list lacks (the worktree's may be newer) gets a
+  `rebuild needed` line naming that region, and the other maps go on. With none, it
   prints `rebuild needed` and the first checkout's reason: no stamp, a stamp it cannot read (with
   the reason; a worktree map whose own stamp it cannot read it leaves as it is), inputs that differ
   from its commit's, a commit the worktree does not have, or the inputs that changed since, and
