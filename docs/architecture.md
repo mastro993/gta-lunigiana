@@ -1937,11 +1937,8 @@ only its road, under its house. Where each mouth is and what stands there is dec
   already stands the bore's clear height (4 m untagged) over the road's surface, buried (its ramp is
   not in the map's ground, so a face there would stand inside the ground, seen only through the
   see-through cut; the user's answer to issue #111's fifth question, for portals and head walls
-  alike: Cesena's Sottopasso Ravennate, 5.84 and 5.41 m, and the path under the station by Piazza
-  Giorgio Sanguinetti, OSM 43076054, 6.03 and 5.64 m, lost their head walls, the Sottopasso Cervese,
-  6.20 and 5.10 m, and the Sottopasso del Mare, 5.14 m, their portals; Vezzano Ligure station's
-  stair stubs 1419380924 and 1419380925 are buried under the stairs over them; issue #127 is to cut
-  their ramps); a house stands over the way within the mouth's end of the tunnel at its level, the
+  alike: Vezzano Ligure station's stair stubs 1419380924 and 1419380925 are buried under the stairs
+  over them); a house stands over the way within the mouth's end of the tunnel at its level, the
   ground under its lowest corner (`z0`) less than the bore's clear height over the road (a covered
   way, which the house hides as it hides a building passage: Cesena's arcades and covered ways, and
   Via Gioco di Sopra's west mouth at Gragnola, where OSM draws the tunnel 4.5 m north of the road,
@@ -1952,11 +1949,15 @@ only its road, under its house. Where each mouth is and what stands there is dec
   Gragnola, and Pieve San Lorenzo's north mouth, which runs under the rail decks, the ground over
   its end 4.83 m at most); or no room for either (another road or the track in the way of the wall
   or its throat: Cesena's cycle path beside Via Spadolini, where a service road on its bank, 3.2–3.4
-  m over its floor about 7 m in, stops each throat at 4 m, short of the bank). Lunigiana's 427
-  mouths: 42 portals, 44 head walls, 341 open (2 buried, 105 under a house, 214 under too low a
-  bank, 20 for want of room, among them the A15's twin bores at Barbarasco, each face standing on
-  the other carriageway); Cesena's 76: 6, 4, 66 (2, 46, 14, 4); the L's 12: 3, 0, 9 (0, 1, 8, 0);
-  the coast's 4: 0, 1, 3 (0, 0, 2, 1) (`tunnels.map-test.ts` and its regions' twins). Before
+  m over its floor about 7 m in, stops each throat at 4 m, short of the bank, and the A15's twin
+  bores at Barbarasco, each face standing on the other carriageway). A path's or steps' tunnel
+  meets the ways at grade at its ends on their level, and where OSM maps its ramp inside the
+  tunnel, the ramp dips in the bore from the mouth: Cesena's Sottopasso del Mare between two ends
+  of Via del Mare, and the Sottopasso Ravennate from Subborgo Federico Comandini, each under the
+  rail. Their mouths open under too low a bank or for want of room (issue #127: held at the rail's
+  clearance where a road at grade set their level, those ends stood 5.4–5.8 m under that road,
+  buried, and the bore stepped down at the node it shares with it). Each region's tunnels map test
+  (`tunnels.map-test.ts` and its regions' twins) pins how many mouths have each. Before
   Sarzana's part, which brought 304 mouths (issue #20), Lunigiana's 123: 24 portals, 3 head walls,
   96 open (none buried, 27 under a house, 63 under too low a bank, 6 for want of room). Before
   Aulla's part, and the paths' approaches that cut some of Cesena's (issue #19), Lunigiana's 56: 12
@@ -3974,12 +3975,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     ribbon's triangles meet (`checkLaid`: [Roads at grade](#roads-at-grade)), and the chunks within
     60 m of every road in a tunnel built from the tiles' pieces as a whole-map build cuts them; each
     pins its counts (roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls
-    and the open mouths buried, under a house, under too low a bank and with no room: Lunigiana 452,
-    179, 11,337 m, 31,847, 501, 43, 59, 2, 134, 238, 25; Cesena 64, 22, 5,264 m, 18,480, 76, 6, 4,
-    2, 46, 14, 4; the L 7, 1, 194 m, 645, 12, 3, 0, 0, 1, 8, 0; the coast 6, 4, 83 m, 226, 4, 0, 1,
-    0, 0, 2, 1), so a new part's tunnels show, and so does a change to the ground by their mouths
+    and the open mouths buried, under a house, under too low a bank and with no room), so a new
+    part's tunnels show, and so does a change to the ground by their mouths
     (the wall triangles were 3,459 and 633 while each road was cored at its chain's widest piece).
-    Lunigiana's two buried mouths are Vezzano Ligure station's stair stubs 1419380924 and
+    Among Lunigiana's buried mouths are Vezzano Ligure station's stair stubs 1419380924 and
     1419380925: the path pass (issue #20) fits the subway's stairs over them at grade from their
     clearance over the bores ([map.md section
     7](map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
