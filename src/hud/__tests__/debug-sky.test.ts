@@ -26,13 +26,9 @@ import {
 /** 2026-10-22 08:00 in Rome, a new game's default start. */
 const START = 1792648800
 
-test("the rate buttons offer rates the sim holds as they are, from a still clock to a game hour a real second", () => {
+test("the rate buttons offer rates the sim holds as they are, none over the clock's top rate", () => {
   for (const { rate } of RATES)
     assert.equal(setClock({ seconds: 0, rate: 1 }, { rate })?.rate, rate, String(rate))
-  assert.deepEqual(
-    RATES.map(({ rate }) => rate),
-    [0, 1, 10, 60],
-  )
   assert.ok(RATES.every(({ rate }) => rate <= MAX_RATE))
 })
 

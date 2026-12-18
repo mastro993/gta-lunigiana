@@ -59,7 +59,7 @@ import { AnimalNode } from "./animals.ts"
 import { RenderClock } from "./clock.ts"
 import { DrawCrossings } from "./crossings.ts"
 import { DrawEffects } from "./effects.ts"
-import { actorMaterial } from "./geometry.ts"
+import { actorMaterial, vehicleMaterial } from "./geometry.ts"
 import { yOf } from "./ground.ts"
 import { PersonNode } from "./people.ts"
 import { Animals, People, Vehicles } from "./registries.ts"
@@ -156,11 +156,12 @@ const SyncVehicles = RenderSync.system(Game, {
   registry: Vehicles,
   select: { damage: Game.Query.read(Damage) },
   redrawOn: [Damage],
-  create: ({ renderable }) => vehicleNode(renderable.model, renderable.color, actorMaterial),
-  // A wreck that blew up is left a charred shell, its lamps burnt off with it.
+  create: ({ renderable }) => vehicleNode(renderable.model, renderable.color, vehicleMaterial),
+  // A wreck that blew up is left a charred shell, matte, its lamps burnt off with it.
   apply: (node, { renderable, data }) => {
     const exploded = data.damage.get().exploded
     node.body.geometry = vehicleBody(renderable.model, renderable.color, exploded)
+    node.body.material = exploded ? actorMaterial : vehicleMaterial
     node.lamps.visible = !exploded
   },
 })

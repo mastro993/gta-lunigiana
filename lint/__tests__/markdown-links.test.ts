@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { dirname, join, normalize } from "node:path"
+import { join, posix } from "node:path"
 import { test } from "node:test"
 
 const root = join(import.meta.dirname, "..", "..")
@@ -91,7 +91,9 @@ const brokenLink = (
   const file =
     path === ""
       ? from
-      : normalize(pathText.startsWith("/") ? pathText.slice(1) : join(dirname(from), pathText))
+      : posix.normalize(
+          pathText.startsWith("/") ? pathText.slice(1) : posix.join(posix.dirname(from), pathText),
+        )
   if (!paths.has(file.replace(/\/$/u, ""))) return `${file} is not a tracked file or folder`
   if (anchorText == null || !file.endsWith(".md")) return null
   return anchors(file).has(anchorText) ? null : `${file} has no heading #${anchor}`

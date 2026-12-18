@@ -56,7 +56,7 @@ test("map-free: once the map is decoded the sky's place is the map's: its origin
   const { place, REFERENCE_PLACE } = await import("../place.ts")
   const { MAP } = await import("../../map/index.ts")
   const where = place()
-  // The build fitted the place over the whole heightmap (MAP.place; place.map-test.ts fits it again).
+  // The build fitted the place over the whole heightmap (MAP.place; bake.map-test.ts fits it again).
   assert.deepEqual(where, { ...MAP.origin, ...MAP.place })
   // The shipped map is the reference site: the same origin, its floor and slope to the rounding the default keeps.
   assert.deepEqual(

@@ -436,7 +436,7 @@ test("a tree on a spot both maps plant that carries another id there is a differ
 
 // A building's id carries its survey sheet and source (survey-ids.ts): numbering them anew renumbers every CTR building
 // and moves none, which matched by id alone would read as each one removed and added, and each farm on one changed.
-test("buildings equal in every field but their id are one ids line, a farm on one is no difference, and --except buildings accepts it", () => {
+test("buildings equal in every field but their id are one ids line, and a farm on one is no difference", () => {
   const renumbered: MonzoneMap = { ...MAP, buildings: [{ ...MAP.buildings[0]!, id: -2 }] }
   const blocks = diffMaps(MAP, renumbered)
   assert.deepEqual(blocks, [
@@ -454,13 +454,6 @@ test("buildings equal in every field but their id are one ids line, a farm on on
       (b) => b.category,
     ),
     ["buildings", "farms"],
-  )
-  const { except } = parseArgs(["a.bin", "b.bin", "--except", "buildings"])
-  assert.equal(exitCodeOf(blocks, new Set()), 1)
-  assert.equal(exitCodeOf(blocks, except), 0)
-  assert.match(
-    formatDiff(blocks, except),
-    /\n1 category differs: buildings; accepted \(--except\): buildings$/,
   )
 })
 

@@ -5,8 +5,8 @@
  *
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
  * host's shadow decision, which gates the sun shafts' march too, a mesh's `visible`, a uniform a
- * pass branches on). A depth effect's or the bloom's switch also moves the scene target's margin,
- * so `PixelView` resizes its targets on the next frame.
+ * pass or the lit materials branch on). A depth effect's or the bloom's switch also moves the scene
+ * target's margin, so `PixelView` resizes its targets on the next frame.
  *
  * @module render/graphics
  */
@@ -26,6 +26,7 @@ export interface GraphicsSwitches {
   readonly ambientOcclusion: boolean
   readonly edgeHighlights: boolean
   readonly distanceHaze: boolean
+  readonly shine: boolean
   readonly goldenHour: boolean
   readonly bloom: boolean
   readonly sunShafts: boolean
@@ -50,6 +51,7 @@ export const GRAPHICS_LEVELS: {
   ambientOcclusion: ON_OFF,
   edgeHighlights: ON_OFF,
   distanceHaze: ON_OFF,
+  shine: ON_OFF,
   goldenHour: ON_OFF,
   bloom: ON_OFF,
   sunShafts: ON_OFF,
@@ -82,6 +84,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: false,
       edgeHighlights: false,
       distanceHaze: false,
+      shine: false,
       goldenHour: false,
       bloom: false,
       sunShafts: false,
@@ -96,6 +99,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: false,
       edgeHighlights: true,
       distanceHaze: true,
+      shine: true,
       goldenHour: true,
       bloom: true,
       sunShafts: false,
@@ -110,6 +114,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: true,
       edgeHighlights: true,
       distanceHaze: true,
+      shine: true,
       goldenHour: true,
       bloom: true,
       sunShafts: true,
@@ -124,6 +129,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       ambientOcclusion: true,
       edgeHighlights: true,
       distanceHaze: true,
+      shine: true,
       goldenHour: true,
       bloom: true,
       sunShafts: true,
@@ -179,6 +185,11 @@ export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
     description:
       "Ground far behind the focus fades toward the sky's colour, so ridges stand in layers.",
   },
+  shine: {
+    label: "Shine",
+    description:
+      "The sun and moon sparkle on water, lamps streak on wet roads, the sun glints on cars.",
+  },
   goldenHour: {
     label: "Golden hour",
     description: "Warmer light at sunrise and sunset, bluer at dusk; noon untouched.",
@@ -217,19 +228,24 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
     GRAPHICS_KEYS.every((key) => GRAPHICS_PRESETS[id].switches[key] === switches[key]),
   )
 
-/** The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and the lamp beams), the blob shadows, the post pass's effects and the bloom. */
+/**
+ * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
+ * the lamp beams), the blob shadows, the post pass's effects, the lit materials' shine
+ * (`SKY_UNIFORMS.uShine`) and the bloom.
+ */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
   readonly blobs: { visible: boolean }
   readonly depthEffects: DepthEffects
   readonly post: Pick<PostUniforms, "uDistanceHaze" | "uGoldenHour">
+  readonly shine: { value: boolean }
   readonly bloom: Pick<Bloom, "uBloom">
 }
 
 /** Applies `switches` to the parts; the next draw shows them. */
 export const applyGraphics = (
   switches: GraphicsSwitches,
-  { sky, blobs, depthEffects, post, bloom }: GraphicsParts,
+  { sky, blobs, depthEffects, post, shine, bloom }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
   sky.sunShafts = switches.sunShafts
@@ -239,5 +255,6 @@ export const applyGraphics = (
   depthEffects.uEdgeHighlights.value = switches.edgeHighlights
   post.uDistanceHaze.value = switches.distanceHaze
   post.uGoldenHour.value = switches.goldenHour
+  shine.value = switches.shine
   bloom.uBloom.value = switches.bloom
 }

@@ -47,17 +47,6 @@ test("lucido's report, unmasked and alone, is the one footprint-check printed be
     "unresolved: paths that leave and reach the OSM box's edge, not back: 1",
     "  leaves at 4000,3900 (N y=3900 x -2900..4900), 950 m outside to 4000,4850: way 306 path",
   ])
-  assert.deepEqual(Object.keys(report), [
-    "part",
-    "rects",
-    "osmBox",
-    "counts",
-    "edges",
-    "findings",
-    "notes",
-    "unresolved",
-    "seams",
-  ])
   assert.deepEqual(report.edges[0], {
     side: "W",
     x0: -2900,

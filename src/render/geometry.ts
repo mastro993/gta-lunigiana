@@ -10,6 +10,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute, MeshLambertMaterial } from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
+import { VEHICLE_GLOSS } from "./sky/shine.ts"
 import { weatherMaterial } from "./sky/surface.ts"
 
 /** Vertex colours, flat Lambert: the look of every lit mesh. */
@@ -35,8 +36,10 @@ export const decalMaterial = weatherMaterial(decal(), "road")
 export const waterMaterial = weatherMaterial(decal(), "water")
 /** The trees (instanced): snow on the canopies' tops, wet, cloud shadows, crowns bending by whole texels in the wind. */
 export const treeMaterial = weatherMaterial(flat(), "tree")
-/** People, animals and vehicles: cloud shadows only (no snow on a passer-by's head or a car's roof). */
+/** People, animals, trains and wrecks: cloud shadows only (no snow on a passer-by's head or a car's roof), matte. */
 export const actorMaterial = weatherMaterial(flat(), "actor")
+/** The road vehicles' bodies: the actors' program, but the sun and the lamps glint on their paint and glass (`render/sky/shine`). */
+export const vehicleMaterial = weatherMaterial(flat(), "actor", VEHICLE_GLOSS)
 
 const linearCache = new Map<number, readonly [number, number, number]>()
 /** Linear RGB of an sRGB hex colour (vertex colours are linear). */

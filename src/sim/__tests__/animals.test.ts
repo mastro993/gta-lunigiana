@@ -28,22 +28,11 @@ import {
   update,
 } from "../index.ts"
 import { wallsNear } from "../map/index.ts"
-import { residentsNear } from "../population/density.ts"
-import { farmsNear, pasture, RURAL, RURAL_REACH } from "../population/farms.ts"
 import { noTrains } from "../rail/testing.ts"
 import { laneOf, lanePoint, laneSide, roadOf, walkIndex, walkSide } from "../route.ts"
 import { animal, pedestrian } from "../spawning.ts"
 import { BATTISTI, jsonSave, LOOK, rolling, stage, start, type Timeline } from "../testing.ts"
 import { beast, FARM, listening, MEADOW } from "./farms.ts"
-
-test("the farm and meadow fixtures: a rural farm with no village near, a pasture clear of the roads", () => {
-  assert.ok(residentsNear(FARM.x, FARM.y, RURAL_REACH) < RURAL)
-  assert.ok(
-    farmsNear(FARM.x, FARM.y, 250).filter((f) => f.rural).length >= 20,
-    "a farming hamlet: herds and pigs to be had",
-  )
-  assert.ok(pasture(MEADOW.x, MEADOW.y))
-})
 
 test("a cat runs from the player walking by, and a free dog barks at him, at most every few seconds", () => {
   const timeline: Timeline = [

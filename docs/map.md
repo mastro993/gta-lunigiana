@@ -128,7 +128,7 @@ the shipped map's terrain ([Checks and tools](#checks-and-tools)). The coast tes
 the shipped map's coast now, the nine tiles x −14000…−8000 by y −16000…−10000 (`COAST` in
 `coast-map.ts`: `readMapWindow` joins them, the game's lookups read the tiles they ask for) and run
 in `pnpm test:map`: `coast-sea.map-test.ts` and `coast-shore.map-test.ts`, and the render checks
-`water-coast`, `terrain-coast`, `effects-coast` and `tunnels-coast` ([Checks and
+`water-coast`, `terrain-coast` and `effects-coast` ([Checks and
 tools](#checks-and-tools)). The terrain chain's own-terrain and own-OSM machinery (`ownTerrain`,
 `ownOsm`: the mosaic fetch, `readDtm`) stays, with no region using it, for the next far test region.
 
@@ -502,7 +502,7 @@ With them the peak stands at the sources' end (the features stage) and at the tr
 that brings the build back near the check takes its next cut from the sources' end.
 
 A plain JS array holds about 134 million entries, fewer than Lunigiana's grid has nodes, so
-whatever reads the whole box's grid (the build, `place.map-test.ts`, `terrain-seams.map-test.ts`)
+whatever reads the whole box's grid (the build, `terrain-seams.map-test.ts`)
 holds it in typed arrays: a plain array throws `RangeError: Invalid array length`.
 
 ### 1. Sources (`osm.ts`, `ctr.ts`, `dbt.ts`, `nc5.ts`, `ctr-rail.ts`, `shp.ts`, `ucs.ts`, `crs.ts`)
@@ -902,9 +902,9 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   waves, tens of metres across a big hole. What the lattice leaves at the cells beside the fill (the
   better source's relief finer than 50 m, which a 10 m DTM lacks) is carried 50 m in by a membrane
   on the 1 m cells (over-relaxed sweeps, held at that leftover beside the rim and at 0 past 50 m).
-  Both cost a bounded amount per cell, so a hole fills in time linear in its cells, with no step
-  over 0.1 m at its rim (`fill-chain.long-test.ts`); the inverse-squared-distance spread before cost
-  the cells times the rim. Within 2 m, not only beside
+  Both cost a bounded amount per cell, so a hole fills in time linear in its cells, where the
+  inverse-squared-distance spread before cost the cells times the rim; a 5 km hole leaves no step
+  over 0.1 m at its rim (`fill-chain.long-test.ts`). Within 2 m, not only beside
   it: a pocket of surface model a cell or two off the LiDAR is bent onto it too, so the 10 m DTM
   between them finds them agreeing. Wider, the fit reads relief the hole does not share, and moves
   the fill metres off.
@@ -3429,7 +3429,7 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   leading out of a mouth crowds it where it passes between the wall's foot (`wallFoot`: 0.5 m under
   the lower of the road's surface and the ground at the face's ends) and its top. A part's road
   tunnels need nothing more: the build finds and bakes their mouths in any region, and
-  `src/render/__tests__/tunnels.map-test.ts` (with its Cesena, L and coast twins) checks every one
+  `src/render/__tests__/tunnels.map-test.ts` (with its Cesena and L twins) checks every one
   drawn, finds again by geometry why each open one is open, checks the roads at grade round each
   mouth lie over the terrain and their painted lines over them, and pins each region's counts of
   roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls and open mouths by
@@ -5602,10 +5602,9 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   just the tiles that run read handed over, in key order and reversed, and no tile source, the
   residents, the ground checks, the buildings near a point, the farms' buildings and the spots off
   their walls come out the same.
-- `src/hud/__tests__/location.map-test.ts`: the road the HUD names, read from the roads of the
-  player's place, is the old answer over the whole map's roads, by every fourth vertex of every
-  road, on it and off it, and along every tile seam; `location.test.ts` checks the same round
-  Monzone in two residency orders, and that it names nothing where the place is not in memory.
+- `src/hud/__tests__/location.test.ts`: the road the HUD names, read from the roads of the
+  player's place, is the old answer round Monzone in two residency orders, and it names nothing
+  where the place is not in memory.
 - `src/audio/places/__tests__/water.map-test.ts`: the rivers' sound's reaches, built per tile and
   gridded at 32 m on `vectors.lattice.water`, are those of one grid over every reach of the whole
   map's water, the same in the same order, each once, with their geometry (1,500 boxes 1–800 m
@@ -5908,12 +5907,10 @@ its whole build until it retired:
   they share and wholly in the sea's look there, and the ribbons of the rivers whose bed dips
   under 0 m never drawn under it ([water.md](water.md#how-it-looks)), and a cat swimming under the
   pier off Bocca di Magra drawn in the water, not on the deck over it; `effects-coast.map-test.ts`
-  a tyre spinning on the sand under the sea off Marinella throwing up no dust;
+  a tyre spinning on the sand under the sea off Marinella throwing up no dust; and
   `terrain-coast.map-test.ts` the faces round the beach by the Parmignola's mouth (the 200 m
   holding most of the wet cells) in their cells' look, its sand wet only under 0.2 m, and the
-  coast's beaches wet under a tenth of their cells; and `tunnels-coast.map-test.ts` the roads in a
-  tunnel in the nine tiles, inset 100 m, drawn at their floors with their mouths clear,
-  `checkTunnels` taking the roads of the window and the baked mouths of those tunnels alone;
+  coast's beaches wet under a tenth of their cells;
 - the shore's ground: `floorBeaches` (`water-areas.ts`, in the tile pass's first carving, after
   the sea is carved and before the beds) lifts every node a sand or pebble area's cells touch,
   but the sea's, to the beach face's height at its distance from the shore, 0 m at the waterline to
@@ -6287,7 +6284,7 @@ at its rim), carries a 20 m ripple the lattice cannot fit through the band, keep
 `where` and its data, bends a second filler onto the LiDAR and a first filler a cell off it, and
 keeps a filler with a `fade` to its own heights 1.3 km from a strip of LiDAR, where unfaded it is
 lifted onto the LiDAR all over (proven red with the fade ignored; `fill-chain.long-test.ts`: a 5 km
-hole, linear in its cells); `terrain-sources.test.ts` reads ASCII grid windows (corner and centre
+hole, no step over 0.1 m at its rim); `terrain-sources.test.ts` reads ASCII grid windows (corner and centre
 registered), a GeoTIFF in EPSG:7791 and Liguria's in EPSG:3003 (GeoServer's own keys and model
 transformation, `fixtures/lig`: the 200 m square of the DTM by Piazza Matteotti and two crops of it
 that overlap, each as the WCS gave it; its rows rising north as the town does), a 7791 file and
@@ -6355,7 +6352,7 @@ the whole map's roads); `cdp.test.ts`, on a fake Chrome, a command's own timeout
 closed when a tab cannot open; `map-diff.test.ts` each category's change on small maps, a key it
 does not compare, walls and trees in another order (the fewest moved counted, copies of a removed
 segment left out), a tree on a spot both maps plant with another id there, buildings equal but for
-their id as one `ids:` line (a farm on one no difference, `--except buildings` accepting it; one
+their id as one `ids:` line (a farm on one no difference; one
 that also changed removed and added; pieces sharing an id and identical copies paired one to one in
 order), a wall that only took a level as another wall, a map from before the outline and
 `--except`, and its run on a stamp it cannot read; `map-diff-args.test.ts` its command line;

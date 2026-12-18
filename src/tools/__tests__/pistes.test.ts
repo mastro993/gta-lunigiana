@@ -178,7 +178,6 @@ test("a piste's bends and hairpins leave no hole and no gap along the way", () =
   const areas = extractPistes(osmOf([["999001", way, DOWNHILL]]))
   assert.ok(areas.length > 1, "split where the band crossed itself")
   assert.ok(areas.every((a) => simple(a.rings[0]!)))
-  const half = PISTE_WIDTH / 2
   let checked = 0
   for (let k = 0; k + 1 < way.length; k++) {
     const [ax, ay] = way[k]!,
@@ -191,7 +190,7 @@ test("a piste's bends and hairpins leave no hole and no gap along the way", () =
       checked++
     }
   }
-  assert.ok(checked > 400 && half > 0)
+  assert.ok(checked > 400)
 })
 
 test("a piste mapped as a closed area is its polygon", () => {

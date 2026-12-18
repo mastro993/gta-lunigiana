@@ -246,12 +246,10 @@ test("approaches: the hillside rule still finds a station an approach sank 4.8 m
   const map = REGIONS.find(([name]) => name === "cesena")![1]()
   const station = map.buildings.find((b) => b.id === 185180766)
   assert.ok(station !== undefined, "Cesena's station 185180766")
-  const sunken = {
-    ...map,
-    buildings: map.buildings.map((b) => (b === station ? { ...b, z0: b.z0 - 4.8 } : b)),
-  }
+  const sunken = { ...map, buildings: [{ ...station, z0: station.z0 - 4.8 }] }
+  const lines = sunk(sunken)
   assert.ok(
-    sunk(sunken).some((line) => line.includes("185180766")),
-    `the station ${station.z0 - 4.8} m: ${sunk(sunken).join("; ")}`,
+    lines.some((line) => line.includes("185180766")),
+    `the station ${station.z0 - 4.8} m: ${lines.join("; ")}`,
   )
 })
