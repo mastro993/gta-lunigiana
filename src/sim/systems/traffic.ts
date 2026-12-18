@@ -617,7 +617,7 @@ export const TrafficAI = Game.System(
       let want = Math.min(
         cruise,
         Math.max(CORNER_MIN, cruise * (1 - 1.2 * sharp)) +
-          CORNER_RAMP * Math.max(0, lane.length - along),
+          (CORNER_RAMP / VEHICLE_TRAVEL_SCALE) * Math.max(0, lane.length - along),
       )
       // Pointing away from the target (turning round, a corner gone wide): corner speed, for the tightest circle.
       want = Math.min(want, CORNER_MIN + (cruise - CORNER_MIN) * Math.max(0, Ops.cos(error)))
@@ -682,7 +682,7 @@ export const TrafficAI = Game.System(
           x: pose.x,
           y: pose.y,
           angle: pose.angle,
-          speed,
+          speed: vehicleWorldSpeed(speed),
           length: spec.length,
           width: spec.width,
           side: route.side,
@@ -697,8 +697,9 @@ export const TrafficAI = Game.System(
         states,
         busy,
         step,
+        VEHICLE_TRAVEL_SCALE,
       )
-      want = Math.min(want, crossing.limit)
+      want = Math.min(want, vehicleNominalSpeed(crossing.limit))
       let dwells = step < pilot.leaves
       const { stop, served } =
         spec.kind !== "bus" || dwells
