@@ -209,6 +209,23 @@ test("each map pnpm maps builds comes from the first checkout whose map fits the
   assert.ok(!existsSync(join(to, "test-maps/magra-coast.bin")))
 })
 
+test("a region pnpm maps builds that this checkout does not know needs a rebuild, and the other maps are copied", () => {
+  const { root: to } = mapRepo()
+  write(to, {
+    "package.json": JSON.stringify({
+      scripts: {
+        maps: "node src/tools/build-map.ts --region lunigiana-l && node src/tools/build-map.ts --region podenzana",
+      },
+    }),
+  })
+  const head = commit(to, "a region newer than this checkout")
+  const from = built(clean(head))
+  assert.deepEqual(copyMaps(undefined, [from], to), [
+    `test-maps/lunigiana-l: copied from ${from} (built from ${head.slice(0, 12)})`,
+    "--region podenzana: rebuild needed: this checkout's stream-setup does not know that region",
+  ])
+})
+
 test("with no checkout's map fitting, the line gives the first one's reason", () => {
   const { root: to, first } = mapRepo()
   write(to, { "src/tools/terrain.ts": "export const CELL = 2" })
