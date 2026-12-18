@@ -3785,7 +3785,7 @@ or builds them from the pinned inputs and checks a second build on another runne
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
   failure and on a listed one that passes, so a fix drops it from the list. They are, in
-  `src/sim/map/__tests__`, `levels.map-test.ts`'s eight crossings, `joints.map-test.ts`'s three
+  `src/sim/map/__tests__`, `levels.map-test.ts`'s ten crossings, `joints.map-test.ts`'s three
   joints and `profiles.map-test.ts`'s three links past their class's grade and the track bridge
   99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto

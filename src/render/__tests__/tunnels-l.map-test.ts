@@ -26,8 +26,10 @@ test(
       // Equi Terme's footway underpass 1133296350 now rises to its approach 1306844336 at 264.2 m (it
       // ended 1.7 m under it, at 262.9) (+4). 650 -> 655 wall triangles. A mouth holding at its floor
       // the corners behind it of the cells its approach's carriageway runs in (issue #20) cuts the
-      // bores' walls where the ground over their first metres is lower: 645.
-      walls: 645,
+      // bores' walls where the ground over their first metres is lower: 645. The terrain brought
+      // under the at-grade carriageways (issue #211) lowers the hill over a bore where such a road
+      // runs over it: 643.
+      walls: 643,
       mouths: 12,
       portals: 3,
       heads: 0,

@@ -292,10 +292,14 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
   // bridge level with the bank, which would dip into the canal; two micro-mapped knots of paths,
   // stubs and bores no fit can part, by Vezzano Ligure's station and, in Aulla's part, at (−16497,
   // 5329); and the footbridge 93746169 leaving Via Aurelia at its level over the path inside the
-  // primary's carriageway. Two more only the bus's reach finds (its 5.53 m half-diagonal, past the
-  // truck's 3.99), both still over ONE_LEVEL, within MARGIN only (issue #174, a known limit): the
-  // SS63's bridge 48966619, a bus's road, 2.26 m over the SP25dir (883152665), and the track bridge
-  // 99473194 2.45 m over the A12's carriageway 311538487.
+  // primary's carriageway. One more only the bus's reach finds (its 5.53 m half-diagonal, past the
+  // truck's 3.99), still over ONE_LEVEL, within MARGIN only (issue #174, a known limit): the
+  // SS63's bridge 48966619, a bus's road, 2.26 m over the SP25dir (883152665); the track bridge
+  // 99473194, 2.45 m over the A12's carriageway 311538487 where the terrain stood over it, clears it
+  // since the terrain was brought under the carriageways (issue #211). And the track 140773011 at grade 2.35 m
+  // over the railway's shallow bore 140772193 at (−11811, 5263), over ONE_LEVEL within MARGIN only:
+  // its profile was fitted under the terrain, which stood over it there and held it 2.5 m up until
+  // the terrain was brought under the carriageways (issue #211).
   lunigiana: [
     [374756512, 374756566],
     [99473194, 300940651],
@@ -306,7 +310,7 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
     [717088457, 717088463],
     [93746169, 1423036800],
     [48966619, 883152665],
-    [99473194, 311538487],
+    [140773011, 140772193],
   ],
 }
 
