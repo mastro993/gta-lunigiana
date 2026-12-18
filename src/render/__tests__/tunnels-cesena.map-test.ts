@@ -11,18 +11,20 @@ import { checkTunnels } from "./tunnel-checks.ts"
 test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill along both sides, a portal or a head wall clear of every other road at every mouth the hill stands over, else a reason by geometry for none, the roads at grade round each mouth over the terrain and their painted lines over them, its chunks as a whole-map build cuts them", () => {
   // The whole region, from the Adriatic coast to Mercato Saraceno: the Secante's cut and cover and
   // the arcades of Cesena's centre, underpasses under the railways and the roads, and the hills'
-  // tunnels inland. Counted on the map as built (2026-12-16).
+  // tunnels inland. Counted on the map as built (2026-12-18). No mouth is buried: the path tunnels
+  // that end where a road at grade meets them (the Sottopasso del Mare, the Sottopasso Ravennate)
+  // meet it on its level and dip inside, their ramps in the tunnel as OSM maps them (issue #127).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38742,
+    walls: 38550,
     mouths: 374,
     portals: 31,
     heads: 66,
-    buried: 5,
+    buried: 0,
     housed: 130,
-    low: 110,
-    crowded: 32,
+    low: 113,
+    crowded: 34,
   })
 })
