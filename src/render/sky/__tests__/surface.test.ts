@@ -179,7 +179,6 @@ test("the water, the roads and the actors shine through one wrap of three's dire
     const f = shader.fragmentShader,
       shines = variant === "water" || variant === "road" || variant === "actor"
     assert.equal(f.includes("#define SHINE\n"), shines, `${variant}: shines`)
-    // The wrap stands after three's Lambert step it calls, and redefines the name every light's loop calls.
     const pars = f.indexOf("#include <lights_lambert_pars_fragment>"),
       wrap = f.indexOf("#define RE_Direct RE_Direct_Shine")
     assert.ok(pars >= 0 && wrap > pars, `${variant}: wrapped after three's Lambert step`)
@@ -188,7 +187,6 @@ test("the water, the roads and the actors shine through one wrap of three's dire
       f.indexOf("shineNormal = normal;") < f.indexOf("#include <lights_lambert_fragment>"),
       `${variant}: the shine normal is set before the lights read it`,
     )
-    // The key light's loop marks its glint, and runs after the lamps' and the headlights', which keep theirs whole.
     const key = f.indexOf("shineLight = SHINE_KEY;")
     assert.ok(
       key > f.lastIndexOf("getPointLightInfo") &&
@@ -222,7 +220,6 @@ test("the vehicles' bodies shine on the actors' program by their material's own 
     "each sets its own gloss when it draws",
   )
   assert.notEqual(vehicle.uGloss, actor.uGloss)
-  // The switch and the sparkle's phase are the shared cells, written once a frame for every program.
   for (const uniforms of [vehicle, actor, compiled(waterMaterial), compiled(decalMaterial)]) {
     assert.equal(uniforms.uShine, SKY_UNIFORMS.uShine)
     assert.equal(uniforms.uSparkle, SKY_UNIFORMS.uSparkle)

@@ -388,12 +388,10 @@ const replaceOnce = (source: string, anchor: string, by: string): string => {
   return source.slice(0, at) + by + source.slice(at + anchor.length)
 }
 
-/** A material's own uniform cells, beside the shared ones: how much it shines (`uGloss`: the vehicles' bodies, 0 for every other). */
 interface OwnUniforms {
   readonly uGloss: { value: number }
 }
 
-/** A material's own cells, shining `gloss` (0: matte). */
 const ownUniforms = (gloss = 0): OwnUniforms => ({ uGloss: { value: gloss } })
 
 /**
@@ -438,14 +436,12 @@ export const patchShader = (
     "#include <lights_lambert_fragment>",
     `${fragmentSurface()}\n#include <lights_lambert_fragment>`,
   )
-  // The glint, on the direct-light step three's Lambert defines just before.
   fragment = replaceOnce(
     fragment,
     "#include <lights_lambert_pars_fragment>",
     `#include <lights_lambert_pars_fragment>\n${SHINE_DIRECT}`,
   )
   // The cloud takes only the sun's (or moon's) light: the sky, headlights and street lamps still reach the ground under it.
-  // From here on the glint is the key light's (`SHINE_KEY`).
   const lights = replaceOnce(
     ShaderChunk.lights_fragment_begin,
     DIR_LIGHT,

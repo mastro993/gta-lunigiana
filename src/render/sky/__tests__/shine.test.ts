@@ -3,7 +3,6 @@ import { test } from "node:test"
 
 import { advanceSparkle, SHINE_FRAGMENT, SPARKLE } from "../shine.ts"
 
-/** A water cell's tick at `phase`, as the shader takes it: the phase plus the cell's own offset in [0, 1), floored, modulo the wrap. */
 const tick = (phase: number, offset: number): number => Math.floor(phase + offset) % SPARKLE.wrap
 
 test("the shader re-rolls a water cell's normal on its tick: the sparkle's phase plus the cell's offset, floored, modulo the wrap", () => {

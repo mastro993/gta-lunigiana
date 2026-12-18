@@ -1,13 +1,14 @@
 /**
  * Shine in the lit materials (the graphics settings' Shine): a specular term on the weather
- * variants' direct-light step (`render/sky/surface`), for the key light and the night lights alike,
- * quantised to two steps (a half glint and a full one) so it reads as the game's pixels do. The sun
- * and the moon sparkle on the water, whose normal a world-locked hash tilts cell by cell and re-rolls
- * as the sparkle's phase runs (`advanceSparkle`); lamps and headlights streak on wet roads, the
- * highlight stretched toward the camera over the asphalt's grain, and the puddles mirror them whole;
- * the sun glints on the vehicles' bodies, through their own material on the actor program
- * (`uGloss`). Only the water, road and actor variants shine (`SHINE`); off (`uShine`, a uniform the
- * whole frame shares, never a `#define`), they light every fragment as before.
+ * variants' direct-light step (`render/sky/surface`), for the key light and the night lights alike
+ * (on the roads, the night lights only), quantised to two steps (a half glint and a full one) so it
+ * reads as the game's pixels do. The sun and the moon sparkle on the water, whose normal a
+ * world-locked hash tilts cell by cell and re-rolls as the sparkle's phase runs (`advanceSparkle`);
+ * lamps and headlights streak on wet roads, the highlight stretched toward the camera over the
+ * asphalt's grain, and the puddles mirror them whole; the sun glints on the vehicles' bodies,
+ * through their own material on the actor program (`uGloss`). Only the water, road and actor
+ * variants shine (`SHINE`); off (`uShine`, a uniform the whole frame shares, never a `#define`),
+ * they light every fragment as before.
  *
  * @module render/sky/shine
  */
@@ -28,13 +29,6 @@ export const SPARKLE = { hz: 3, wrap: 64 } as const
  * streak running toward the viewer, as lamps draw on a wet road). A world-locked hash tilts the
  * normal by up to `tilt` (a slope, each way along the map's axes) per `cell` m square. `key` is how
  * much the key light (the sun or the moon) glints, against the night lights' 1.
- *
- * - The water's waves tilt as far as 45° each way, so the sun sparkles wherever it stands beyond the
- *   water from the camera, on about 1% of the water's texels, not only where it mirrors exactly.
- * - The road's grain is fine (under 2°) and its glint stretched 8 times, so a lamp draws a narrow
- *   streak toward the camera; the key light takes no part, since the sun lights every texel of a road
- *   at once and would whiten the whole road for the minutes it stood in line with the view.
- * - A vehicle's faces are flat, so a face glints whole: within 14° a faint tone, within 6° near white.
  */
 const SHINE = {
   water: {
@@ -60,7 +54,6 @@ const SHINE = {
   actor: { outer: 0.25, inner: 0.1, half: 0.15, gain: 0.4, stretch: 1, tilt: 0, cell: 1, key: 1 },
 } as const
 
-/** The variants that shine: water, roads and actors (whose `uGloss` is 0 but for the vehicles'). */
 type Shining = keyof typeof SHINE
 
 /** Whether the weather variant `variant` shines; the rest are lit as plain Lambert. */
@@ -69,7 +62,7 @@ export const isShining = (variant: string): variant is Shining => Object.hasOwn(
 /** How much a vehicle's body shines: its material's own `uGloss` (every other actor's is 0). */
 export const VEHICLE_GLOSS = 1
 
-/** The GLSL defines of a shining variant's highlight: its thresholds as the tangent's square, so the shader takes no trigonometry. */
+/** The GLSL defines of a shining variant's highlight, its cones' thresholds as the tangent's square. */
 export const shineDefines = (variant: Shining): string => {
   const { outer, inner, half, gain, stretch, tilt, cell, key } = SHINE[variant]
   return [
