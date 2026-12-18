@@ -1634,9 +1634,10 @@ The pixel pipeline (`src/render/pipeline.ts`):
   then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
   (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
   sky's atmosphere over each texel (fog, haze, exposure and grades, and the distance haze and the
-  golden hour its switches turn on: [Post pass](#post-pass)). The present pass runs once per
-  device pixel: it upscales by an integer factor, limits each texel past full brightness and
-  converts to sRGB.
+  golden hour its switches turn on: [Post pass](#post-pass)). With its switch on, the bloom
+  gathers the light past full brightness and blurs it ([Bloom](#bloom)). The present pass runs
+  once per device pixel: it upscales by an integer factor, adds the bloom, limits each texel past
+  full brightness and converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -2420,7 +2421,7 @@ target's size, not once per device pixel: at a scale of 4 (a 1080p screen, a pho
 times fewer runs. Its output is stored in 32-bit floats, which hold every value it computes
 exactly, so the frame is the one a single pass per device pixel drew; a browser that cannot
 render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
-pixel, applies the limit and converts to sRGB.
+pixel, adds the bloom ([Bloom](#bloom)), applies the limit and converts to sRGB.
 
 The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
 (`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a
@@ -2452,10 +2453,10 @@ that is off taps no texture:
 - **The margin**: the scene's target reaches past the screen on each side by the texel the
   sub-texel scroll consumes, plus the farthest texel the effects that are on read at the nearest
   zoom (8 texels/m): 3 with edge highlights (a neighbour's slopes), 8 with ambient occlusion (its
-  1 m). With both off it stays 1: whole texels on both sides keep each texel's world point, but a
-  bigger target changes the projection's rounding, and at a 9-texel margin shadow edges flipped
-  (Monzone at noon: 1,830 texels, 30 of them past 1/255). A switch's change resizes both targets on
-  the next frame.
+  1 m), 13 with the bloom ([Bloom](#bloom)). With all three off it stays 1: whole texels on both
+  sides keep each texel's world point, but a bigger target changes the projection's rounding, and
+  at a 9-texel margin shadow edges flipped (Monzone at noon: 1,830 texels, 30 of them past 1/255).
+  A switch's change resizes the targets on the next frame.
 
 The atmosphere (`post.ts`) runs after the outlines and the depth effects, so they fade into the fog
 with what they mark: the orthographic camera makes each texel's world point exact from the depth
@@ -2491,9 +2492,39 @@ texture, so the fog is world-locked and costs no extra texture taps.
   scaled down whole, so it keeps its hue (at a night's exposure of 4 a lamp's pool would clip from
   amber to pale lemon). It comes last, so a light an effect adds is limited with the rest.
 
-At exposure 1, with no fog, haze or grade and with the distance haze and the golden hour off, every
-texel within full brightness is left exactly as it was, so the outlines, the texel snapping and the
-integer upscale stay exact (`pipeline.test.ts`).
+At exposure 1, with no fog, haze or grade and with the distance haze, the golden hour and the bloom
+off, every texel within full brightness is left exactly as it was, so the outlines, the texel
+snapping and the integer upscale stay exact (`pipeline.test.ts`).
+
+#### Bloom
+
+The bloom (a graphics switch, Medium, High and Ultra; `bloom.ts`) lets the light the limit would
+dim away spill into the texels round it: lamps, lit windows, headlights, signal lamps, fire, blasts
+and bolts glow. Its three draws run between the post pass and the present pass, and only while the
+switch is on; `PixelView.compile` draws them once, so turning it on compiles nothing.
+
+- **Bright pass, at ½**: each cell of 2 × 2 texels takes the mean of their light past full
+  brightness, `c − limit(c)`, the part the limit would scale away, in the texel's own hue. At a
+  clear noon only the signal lamps (their colour × 3) top full brightness: 6 texels at Monzone
+  station (the train's tail lamp, red up to 2.3), none at Sarzana, Fosdinovo or the Magra's mouth.
+  At sunset a few faces turned to the low sun top it too and glow faintly (Aulla at 16:15: 247
+  texels of 121,940, red up to 1.13). At 23:00, 0.4–1% of the texels top it at Monzone station,
+  Sarzana and Fosdinovo, most by under 0.5 (warm windows at 1.2, amber light at 1.05); a train's
+  headlight reaches 3.5.
+- **Blur, at ¼**: two draws of one program. The first halves the ½ grid along x (the mean of two
+  cells) and blurs along x, the second does the same along y, into a grid of 4 × 4-texel cells. The
+  blur is a Gaussian of σ 1 cell cut at 2 cells, its weights summing to 1, so it moves the light
+  and adds none.
+- **Present**: each texel adds the ¼ grid's light, read bilinearly at the texel's centre, before the
+  limit. One value per texel, so the glow steps texel by texel and never blurs inside one.
+- **World-locked cells**: the ½ cells start on even world texels and the ¼ cells on multiples of
+  4, not on the target's corner. `uBloomPhase` is the world texel of the target's corner mod 4,
+  from the snapped camera (`sx − ⌊width / 2⌋`), so a lamp's glow keeps its shape as the view
+  scrolls and as the margin changes.
+- **Its reach** is 13 texels: a lit texel's light fills its own ¼ cell (up to 3 texels on), the
+  blur carries it 2 cells of 4 texels on, and the bilinear read takes a cell's light up to 2
+  texels past its edge. The margin grows to it while the bloom is on, so a lamp just off the screen
+  still lights its edge.
 
 #### Surface weather
 
@@ -2662,11 +2693,12 @@ order.
   (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
   blast's fireball and embers 4, bolts 5, rain and snow 6. The blob shadows draw in the tyre marks'
   material and vertex layout, so their program is the marks' and needs no stand-in of its own.
-- 21 programs at "Press any key" (seed 42, 2026-12-15), one more than before the blit's split into
-  the post and present passes; still 21 after every graphics preset, every Shadows level and every
-  effect switch each way, in play and behind the settings (2026-12-17: each preset, Shadows level
-  and effect clicked in the dialog, then each changed in play). The 21st, not in the list below,
-  is the lamp program
+- 23 programs at "Press any key" (seed 42, 2026-12-18): the bloom's bright pass and blur (one
+  program the blur draws with twice) added 2 to the 21 before it, which were one more than before
+  the blit's split into the post and present passes. Still 23 after every graphics preset, every
+  Shadows level and every effect switch each way, in play and behind the settings, from a first
+  start at High and from a stored Low (2026-12-18: each preset, Shadows level and effect clicked in
+  the dialog, then each changed in play). One of them, not in the list below, is the lamp program
   a second time: each level crossing's lenses wait hidden on an empty geometry until their ground
   is in memory, and
   three's `compile` builds hidden meshes too, so the lamp shader compiles once more without a
@@ -2678,8 +2710,8 @@ order.
   cars, trains, the crossings' arms and blood pools; marks with vertex alpha; instanced smoke; a
   blast's instanced debris); the glow and lamp materials (the vehicle and signal lamps share one);
   rain and snow; the bolts' line material; the fire (a wreck's flames, a blast's flash, fireball
-  and embers); the x-ray; two depth programs; the post and present passes. All but the present
-  pass write linear colour into a target.
+  and embers); the x-ray; two depth programs; the post pass, the bloom's bright pass and blur, and
+  the present pass. All but the present pass write linear colour into a target.
 
 #### Measured
 
@@ -2852,6 +2884,50 @@ taking turns with it in one Chrome (before lamps were spared the twilight's blue
 With the new effects off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
 at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
 medium,edgeHighlights=false,distanceHaze=false,goldenHour=false`), and at Low in every run above.
+
+The bloom was measured on another machine, so compare its numbers only with each other: headless
+Edge 159 on Windows, ANGLE D3D11, an AMD Radeon RX 9070 XT, 2026-12-18, seed 42, dev server, the
+game paused behind the settings. GPU time for one `view.render`: the median of 24 rounds of 30
+frames at 1280×720 and 12 at 3840×2160, the five sets taking turns in one page, Monzone station
+and Fosdinovo at a clear noon, Sarzana at a clear 23:00.
+
+| Spot | Size | Low | Medium | High | Ultra | High, no bloom |
+|---|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.230 ms | 0.400 ms | 0.416 ms | 0.450 ms | 0.376 ms |
+| Fosdinovo | 1280×720 | 0.338 ms | 0.547 ms | 0.586 ms | 0.595 ms | 0.527 ms |
+| Sarzana, 23:00 | 1280×720 | 0.123 ms | 0.268 ms | 0.292 ms | 0.382 ms | 0.229 ms |
+| Monzone station | 3840×2160 | 0.281 ms | 0.438 ms | 0.462 ms | 0.523 ms | 0.422 ms |
+| Fosdinovo | 3840×2160 | 0.381 ms | 0.594 ms | 0.589 ms | 0.588 ms | 0.596 ms |
+| Sarzana, 23:00 | 3840×2160 | 0.210 ms | 0.295 ms | 0.312 ms | 0.442 ms | 0.283 ms |
+
+- **The bloom costs 0.03–0.06 ms**, High against High without it: 0.040–0.063 ms at 1280×720 and
+  0.029–0.040 ms at 3840×2160. At Fosdinovo at 3840×2160 the two read within 0.007 ms, under the
+  noise. Its three draws run over the ½ and ¼ grids, so their work does not grow with the screen;
+  the present pass adds one texture read per device pixel.
+- **Low is quicker than High everywhere:** by 0.17–0.25 ms at 1280×720 and by 0.10–0.21 ms at
+  3840×2160.
+- **This GPU makes Sharp shadows cheap:** Ultra costs at most 0.13 ms more than High here, against
+  1.5–2.0 ms on the M4 Pro above.
+- Low is byte-equal to the merge-base at every spot and size of these runs.
+
+`pnpm perf` on the production builds, the branch's and the merge-base's in turns in one Edge:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.76–0.79 s (0.75–0.76) | 16.8 ms (16.8) | 146–148 MB (146) | 4.923 MB (4.921) |
+| Phone at Medium | 6.74–6.93 s (6.53–7.17) | 33.3–33.4 ms (33.3–33.4) | 148–149 MB (149–150) | 4.923 MB (4.921) |
+
+- **The desktop holds every budget.** These are two runs each. A third pair ran while the map
+  tests were running beside it and read 1.02 s on the branch (0.84 s on the merge-base).
+- **This machine's phone breaks the budgets at the merge-base too**, under the 4× CPU slowdown.
+  In six runs its first frame and its p95 frame broke them every time, and its longest load task
+  (165–261 ms) in five. The branch's numbers lie within the merge-base's spread, except in the
+  first pair, which ran beside the map tests (p95 50 ms on the branch, 33.4 ms on the merge-base).
+  The phone half of the budgets was last shown on the M4 Pro above.
+
+With the new switches off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station
+at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,goldenHour=false,bloom=false`).
 
 ## Audio
 
@@ -3102,11 +3178,11 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze, Golden hour: [Post pass](#post-pass)). A set of switches no preset sets checks no preset
-  and shows a Custom note.
+  haze, Golden hour: [Post pass](#post-pass); Bloom: [Bloom](#bloom)). A set of switches no preset
+  sets checks no preset and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect
-  uniforms) at once and on every change. It keeps them in `localStorage` under
+  uniforms and the bloom's) at once and on every change. It keeps them in `localStorage` under
   `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
   presets set the same switches, so the preset shown is the one the switches match (`presetOf`):
   High with Ambient occlusion unchecked is Medium. A first launch starts at Medium in mobile mode
