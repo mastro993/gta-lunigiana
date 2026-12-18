@@ -12,6 +12,8 @@
  *
  * @module render/sky/shine
  */
+import { Ops } from "@typeonce/ritmo-math"
+
 import { glslFloat as num } from "./uniforms.ts"
 
 /**
@@ -67,8 +69,8 @@ export const shineDefines = (variant: Shining): string => {
   const { outer, inner, half, gain, stretch, tilt, cell, key } = SHINE[variant]
   return [
     "#define SHINE",
-    `#define SHINE_OUTER ${num(Math.tan(outer) ** 2)}`,
-    `#define SHINE_INNER ${num(Math.tan(inner) ** 2)}`,
+    `#define SHINE_OUTER ${num(Ops.tan(outer) ** 2)}`,
+    `#define SHINE_INNER ${num(Ops.tan(inner) ** 2)}`,
     `#define SHINE_HALF ${num(half)}`,
     `#define SHINE_GAIN ${num(gain)}`,
     `#define SHINE_STRETCH ${num(stretch)}`,
