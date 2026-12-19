@@ -4,8 +4,10 @@ import { test } from "node:test"
 import { Vector3 } from "three"
 
 import { DEPTH_GLSL } from "../depth-effects.ts"
+import { waterMaterial } from "../geometry.ts"
 import { viewAxes } from "../pipeline.ts"
 import { REFLECTIONS_GLSL } from "../reflections.ts"
+import { WATER_FRAGMENT } from "../sky/water-shader.ts"
 
 /** A number the reflections' GLSL holds, by the pattern around it. */
 const read = (pattern: RegExp): number => {
@@ -17,8 +19,15 @@ const REACH = read(/i <= (\d+); i\+\+/),
   THICKNESS = read(/gap < ([\d.]+)\)/),
   FADE = read(/edge \/ ([\d.]+), 0\.0, 1\.0/)
 
+const MIRROR = Number(/float waterMirror = ([\d.]+);/.exec(WATER_FRAGMENT)?.[1])
+assert.ok(MIRROR > 0 && MIRROR < 1, "the water's mirror share")
+
 const TEXEL = 1 / 8
 const { right, up, back } = viewAxes(0)
+/** How much nearer the camera the water draws than it lies, in depth slopes (its polygon offset). */
+const OFFSET = -waterMaterial.polygonOffsetFactor
+/** Level water's depth slope: m deeper a texel up the screen. */
+const WATER_SLOPE = Math.abs((up.y * TEXEL) / back.y)
 /** The ground's way away from the camera, three space. */
 const away = new Vector3(-back.x, 0, -back.z).normalize()
 
@@ -45,7 +54,8 @@ const cast = (faces: ReadonlyArray<Face>, o: Vector3, v: Vector3) => {
 
 /**
  * A frame of `faces` seen by the orthographic camera, `size` texels square: each texel's depth
- * (m from the camera's plane, the clear colour's far off), what it shows and its mirror share.
+ * (m from the camera's plane, the clear colour's far off, level water's pulled toward the camera
+ * by its polygon offset), what it shows and its mirror share.
  */
 const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number) => {
   const toPlane = 400
@@ -57,7 +67,9 @@ const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number) => {
     const hit = cast(faces, o, back.clone().negate())
     return hit === undefined
       ? { depth: 3000, shows: undefined, alpha: 1 }
-      : { depth: hit.s, shows: hit, alpha: hit.face === "water" ? 1 - mirror : 1 }
+      : hit.face === "water"
+        ? { depth: hit.s - OFFSET * WATER_SLOPE, shows: hit, alpha: 1 - mirror }
+        : { depth: hit.s, shows: hit, alpha: 1 }
   })
   return { size, toPlane, column }
 }
@@ -65,10 +77,12 @@ type Frame = ReturnType<typeof frame>
 
 /** `waterReflection` on the CPU, as the GLSL has it, over `f` (the same all along the camera's right): what texel row `y` shows after its mirror, or the texel it mirrors with its weight. */
 const mirrored = (f: Frame, y: number, on = true) => {
-  assert.ok(REFLECTIONS_GLSL.includes("vec3 r = reflect(-uBack, normalOf(slopesAt(t, d)));"))
+  assert.ok(REFLECTIONS_GLSL.includes("if (!uWaterReflections || share <= 0.0) return c.rgb;"))
+  assert.ok(REFLECTIONS_GLSL.includes("vec3 r = reflect(-uBack, normalOf(s));"))
+  assert.ok(REFLECTIONS_GLSL.includes("float surface = d + max(abs(s.x), abs(s.y));"))
   assert.ok(REFLECTIONS_GLSL.includes("float deeper = -dot(r, uBack) * uTexel / along;"))
   assert.ok(
-    REFLECTIONS_GLSL.includes("float gap = d + deeper * float(i) - depthOf(floor(q));") &&
+    REFLECTIONS_GLSL.includes("float gap = surface + deeper * float(i) - depthOf(floor(q));") &&
       REFLECTIONS_GLSL.includes("if (gap >= 0.0 && gap < "),
   )
   const depthOf = (ty: number) => f.column[ty]?.depth ?? 3000
@@ -83,6 +97,7 @@ const mirrored = (f: Frame, y: number, on = true) => {
     f1 = depthOf(y + 1),
     f2 = depthOf(y + 2)
   const sy = Math.abs(2 * b1 - b2 - d) < Math.abs(2 * f1 - f2 - d) ? d - b1 : f1 - d
+  const surface = d + Math.abs(sy)
   const n = up.clone().multiplyScalar(sy).addScaledVector(back, TEXEL).normalize()
   const r = back.clone().negate().reflect(n)
   const sx = r.dot(right),
@@ -90,11 +105,12 @@ const mirrored = (f: Frame, y: number, on = true) => {
   if (sy2 <= 0) return undefined
   const along = Math.max(Math.abs(sx), sy2)
   const deeper = (-r.dot(back) * TEXEL) / along
-  let qy = y + 0.5
-  for (let i = 1; i <= REACH; i++) {
+  assert.ok(REFLECTIONS_GLSL.includes("vec2 q = t + 0.5 + stride;\n    for (int i = 2; i <= "))
+  let qy = y + 0.5 + sy2 / along
+  for (let i = 2; i <= REACH; i++) {
     qy += sy2 / along
     if (qy >= f.size) return undefined
-    const gap = d + deeper * i - depthOf(Math.floor(qy))
+    const gap = surface + deeper * i - depthOf(Math.floor(qy))
     if (gap >= 0 && gap < THICKNESS) {
       const weight = share * Math.min(1, Math.max(0, (f.size - qy) / FADE))
       return { texel: Math.floor(qy), weight }
@@ -184,8 +200,8 @@ test("a bridge's deck mirrors in the water under it where the reflected ray meet
   assert.ok(decks > 5 && beyond > 5, `${decks} rows mirror the deck, ${beyond} the wall past it`)
 })
 
-test("the water mirrors by its share, fading over the texels next to the target's top; dry ground, or the switch off, mirrors nothing", () => {
-  const f = frame(house, 400, 0.4)
+test("the water mirrors by the share its shader writes, fading over the texels next to the target's top; dry ground, or the switch off, mirrors nothing", () => {
+  const f = frame(house, 400, MIRROR)
   const shares = new Set<number>()
   for (let y = 0; y < f.size; y++) {
     const got = mirrored(f, y)
@@ -196,10 +212,12 @@ test("the water mirrors by its share, fading over the texels next to the target'
     assert.equal(mirrored(f, y, false), undefined, "off")
     if (got !== undefined) shares.add(Number(got.weight.toFixed(6)))
   }
-  assert.deepEqual([...shares], [0.4])
-  const near = frame(house, 140, 0.4)
+  assert.deepEqual([...shares], [MIRROR])
+  const near = frame(house, 140, MIRROR)
   const weights = Array.from({ length: near.size }, (_, y) => mirrored(near, y)?.weight).filter(
     (w): w is number => w !== undefined,
   )
-  assert.ok(Math.min(...weights) < 0.4 && Math.max(...weights) <= 0.4 && Math.min(...weights) > 0)
+  assert.ok(
+    Math.min(...weights) < MIRROR && Math.max(...weights) <= MIRROR && Math.min(...weights) > 0,
+  )
 })

@@ -3,18 +3,22 @@
  * in the sea, lakes and rivers, worked out in the post pass from the frame itself (`pipeline.ts`).
  *
  * - The water marks how much it mirrors in the scene target's alpha (`render/sky/water-shader`):
- *   every other opaque material writes 1, and smoke, rain or a beam blended over the water raises
- *   it, so less mirrors under them. A texel mirrors `1 − alpha` of what its reflected ray meets.
+ *   every other opaque material writes 1, and smoke or rain blended over the water raises it, so
+ *   less mirrors under them; a lamp beam adds its light and leaves it. A texel mirrors `1 − alpha`
+ *   of what its reflected ray meets.
  * - The ray: the view's direction reflected about the texel's normal from depth (`depth-effects.ts`).
  *   The camera is orthographic, so every texel looks along the same direction, and level water's
  *   ray climbs straight up the texel's screen column at 30°, its depth growing 1/√3 of a texel's
  *   metres a texel. A ray that would run down the screen mirrors nothing.
- * - The march: one texel a step along the screen (`REFLECT.reach` at most, and never past the
- *   target), meeting the first drawn surface that stands in front of the ray by less than
- *   `REFLECT.thickness` m; one further in front is something nearer the camera that the ray passes
- *   behind. What the ray meets is mirrored as the scene drew it, before the outlines and the
- *   atmosphere, which then mark the water texel as any other. A ray that meets nothing leaves the
- *   water as drawn: the sky is never on screen, and the water's own colour already holds its light.
+ * - The march: from the water's surface, which draws one depth slope nearer the camera than it lies
+ *   (a decal's polygon offset, `render/geometry`), so the march starts a texel on, past the
+ *   neighbour that offset brings in front of the ray; then one texel a step along the screen
+ *   (`REFLECT.reach` at most, and never past the target), meeting the first drawn surface that
+ *   stands in front of the ray by less than `REFLECT.thickness` m; one further in front is something
+ *   nearer the camera that the ray passes behind. What the ray meets is mirrored as the scene drew
+ *   it, before the outlines and the atmosphere, which then mark the water texel as any other. A ray
+ *   that meets nothing leaves the water as drawn: the sky is never on screen, and the water's own
+ *   colour already holds its light.
  * - Near the target's edge the mirror fades over `REFLECT.fade` texels, so what scrolls off the
  *   screen leaves the water gradually. Off, the pass taps nothing (a uniform the whole frame shares,
  *   so the switch compiles nothing), and the margin never grows for it.
@@ -52,7 +56,9 @@ export const REFLECTIONS_GLSL = /* glsl */ `
     float share = clamp(1.0 - c.a, 0.0, 1.0);
     if (!uWaterReflections || share <= 0.0) return c.rgb;
     float d = depthOf(t);
-    vec3 r = reflect(-uBack, normalOf(slopesAt(t, d)));
+    vec2 s = slopesAt(t, d);
+    vec3 r = reflect(-uBack, normalOf(s));
+    float surface = d + max(abs(s.x), abs(s.y));
     // The ray's move on the screen, m a metre along it; one down the screen mirrors what lies nearer the camera.
     vec2 screen = vec2(dot(r, uRight), dot(r, uUp));
     if (screen.y <= 0.0) return c.rgb;
@@ -60,11 +66,11 @@ export const REFLECTIONS_GLSL = /* glsl */ `
     // A step: one texel along the screen's main axis, and the ray's depth it adds.
     vec2 stride = screen / along;
     float deeper = -dot(r, uBack) * uTexel / along;
-    vec2 q = t + 0.5;
-    for (int i = 1; i <= ${REFLECT.reach}; i++) {
+    vec2 q = t + 0.5 + stride;
+    for (int i = 2; i <= ${REFLECT.reach}; i++) {
       q += stride;
       if (q.x < 0.0 || q.x >= uRtSize.x || q.y >= uRtSize.y) break;
-      float gap = d + deeper * float(i) - depthOf(floor(q));
+      float gap = surface + deeper * float(i) - depthOf(floor(q));
       if (gap >= 0.0 && gap < ${glsl(REFLECT.thickness)}) {
         float edge = min(min(q.x, uRtSize.x - q.x), uRtSize.y - q.y);
         return mix(c.rgb, texelFetch(tColor, ivec2(q), 0).rgb, share * clamp(edge / ${glsl(REFLECT.fade)}, 0.0, 1.0));

@@ -2440,7 +2440,11 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
   behind the water mirrors in the texel 10 m of screen below the point the ray meets, 5.8 m up the
   wall. A ray that would run down the screen mirrors nothing.
-- **The march** takes a texel a step along the screen, at most 256, and stops at the target's edge.
+- **The march** starts from the water's surface, not its drawn depth: the water is a decal
+  (`render/geometry`), pulled one depth slope toward the camera by its polygon offset, so from its
+  drawn depth every mirror would land 1.5 texels high on a wall. From its surface the water's own
+  neighbour up the screen, drawn as near, stands in front of the ray, so the march begins a texel
+  on. It takes a texel a step along the screen, at most 256, and stops at the target's edge.
   The first texel whose drawn surface stands in front of the ray by under 3 m is what the water
   mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
   share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
