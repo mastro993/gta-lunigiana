@@ -2788,8 +2788,10 @@ order.
   the sky host's construction, and three's `compile` builds hidden meshes too.
 - 24 programs at "Press any key" (seed 42, 2026-12-18): the lamp beams' cones added 1 to the 23
   before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
-  share the actors' program. The bloom's bright pass and blur (one program the blur draws with
-  twice) had added 2 to the 21 before them, which were one more than before the blit's split into
+  share the actors' program. The water reflections add none either (2026-12-19), a branch of the
+  post pass and a line of the water variant, and 24 held after each preset, Shadows level and
+  effect switch each way in the dialog and in play. The bloom's bright pass and blur (one program
+  the blur draws with twice) had added 2 to the 21 before them, which were one more than before the blit's split into
   the post and present passes. Still 24 after every graphics preset, every Shadows level and every
   effect switch each way, in play and behind the settings, from a first start at High and from a
   stored Low (2026-12-18: each preset, Shadows level and effect clicked in the dialog, then each
@@ -3124,6 +3126,77 @@ in fog. At the Magra's mouth at 16:15 in clear weather, one texel, 9 of the fram
 (0.001%), drew 1/255 greener, in every run and at Low without the bloom too. The same frame was
 byte-equal before the rebase, so it is the compiled shaders rounding differently, not light Shine
 adds.
+
+The water reflections were measured on 2026-12-19 in headless Chrome 159 (ANGLE Metal, an M4 Pro,
+seed 42, dev server, a clear noon held, the game paused). GPU time is for one `view.render`, by
+`EXT_disjoint_timer_query_webgl2`: the median of 24 rounds of 30 frames at 1280×720 and 12 at
+3840×2160, the five sets taking turns in one page. The spots are Monzone station (-494, 437),
+Sarzana (-13599, -5397) and the open sea off the Magra's mouth (-11420, -12560). Chrome reads
+slower than the Edge above, so compare within this table only.
+
+| Spot | Size | Low | Medium | High | Ultra | High, no reflections |
+|---|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.405 ms | 0.654 ms | 0.710 ms | 0.853 ms | 0.706 ms |
+| Sarzana | 1280×720 | 0.253 ms | 0.672 ms | 0.863 ms | 2.100 ms | 0.862 ms |
+| The Magra's mouth | 1280×720 | 0.433 ms | 0.977 ms | 2.482 ms | 3.450 ms | 1.121 ms |
+| Monzone station | 3840×2160 | 1.230 ms | 0.956 ms | 1.006 ms | 2.175 ms | 1.011 ms |
+| Sarzana | 3840×2160 | 1.659 ms | 1.689 ms | 1.827 ms | 2.970 ms | 1.829 ms |
+| The Magra's mouth | 3840×2160 | 1.723 ms | 1.839 ms | 3.114 ms | 4.043 ms | 1.930 ms |
+
+- **The mirror costs where water fills the frame:** 1.36 ms at the Magra's mouth at 1280×720
+  (High 2.482 against 1.121 ms without it) and 1.18 ms at 3840×2160. That frame is 97% open sea,
+  and each water texel's ray marches to the target's top and meets nothing: about 100,000 texels,
+  each reading up to 270 depths. A river in a town costs under 0.01 ms. The target is the size of
+  the texels, so the screen's size changes the cost little.
+- **A coarser march was tried and dropped.** It read every 4th texel, and every texel of a run
+  that started or ended near a drawn surface. That cut the sea's cost to 0.75 ms (every 8th: 0.51
+  ms), but a bare tree's thin branches stand far clear of the ground behind them, so it drew the
+  tree's mirror at Sarzana in stripes. Against the fine march in one page, 1,656 pixels differed,
+  where a step of 1 differs by 9–63 pixels of float rounding. A pyramid of each block's nearest
+  depth would skip empty texels exactly, at the price of a pass, a target and a program.
+- **Low is quicker than High** at every spot and size except Monzone station at 3840×2160. There
+  Low reads 1.230 against 1.006 ms, and the merge-base's view reads the same way (1.544 against
+  0.847 ms). Shadows Off costs 0.4–0.5 ms there: Medium reads 0.952 ms, 1.429 ms with Shadows Off,
+  and Low with Normal shadows 0.858 ms. Off still samples the map, and the graphics presets'
+  run above found Low no quicker than High at Monzone station either, so this slice did not
+  cause it.
+- **Ultra's Sharp shadows** cost up to 1.2 ms more than High here, as the 4096 pass did above.
+- **The merge-base's view differs at the Magra's mouth only in alpha:** 97% of the pixels, by at
+  most 102 of 255, which is 0.4 × 255. The frames lever's base view draws the page's water
+  material, and the merge-base's present pass hands that material's mirror share to the canvas. The materials
+  lever below checks the colour.
+
+With the new switch off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone
+station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false`). The
+water material writes its mirror share whatever the switch says. Swapped for the merge-base's on
+the paused scene's water meshes, it drew 0 pixels differently in 32 frames: the four preview
+spots at noon, at 16:15 in rain, at 23:00 in a storm and at 07:45 in fog, each at today's set
+and at High without the reflections.
+
+The switch changes the frame only on the water. Across 28 previews (Monzone's Via delle Cave
+bridge, a Sarzana canal, the pier at the Magra's mouth and the Magra at Aulla, at noon, 16:15
+and 23:00 in clear weather and rain, and at 07:45 in fog), no pixel changed more than 2 pixels
+from the water. The share of the water that mirrors something:
+
+| Spot | Mirrored share of the water |
+|---|---|
+| Monzone, Via delle Cave bridge | 92–94% |
+| Aulla, the Magra | 43–51% |
+| Sarzana canal | 22–27% |
+| The Magra's mouth, open sea | 1.4–2.6% |
+
+`pnpm perf` on the production builds, the branch's and the merge-base's in turns, three runs
+each:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.63–0.64 s (0.63–0.72) | 16.7 ms (16.7–16.8) | 145–147 MB (146–147) | 4.927 MB (4.926) |
+| Phone at Medium | 5.63–5.78 s (5.65–5.73) | 16.8 ms (16.7–16.8) | 148–149 MB (149) | 4.927 MB (4.926) |
+
+- **The desktop holds every budget.**
+- **The phone's longest load task breaks its 200 ms budget at the merge-base too** on this
+  machine: 221–233 ms against 223–224 ms. Every other phone number holds.
 
 ## Audio
 
