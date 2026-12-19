@@ -14,6 +14,7 @@ import { QUARTER } from "../../sim/view.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import {
   CHUNKS,
+  chunkOf,
   exactBox,
   radiiFor,
   screenDistance,
@@ -545,4 +546,31 @@ test("world streaming: with Ground cover on, every built chunk lays its tufts, f
   world.update(ground(x + 2000, y + 1500), 0, REACH, Infinity)
   assert.equal(gone.size, mine.length)
   assert.ok(mine.every(({ mesh }) => mesh.parent === null))
+})
+
+test("world streaming: the ground cover lays nearest the focus first, not in the order its chunks were built", () => {
+  const parent = new Group(),
+    world = new World(parent)
+  const { x, y } = MAP.spawns.player
+  // Built round the spawn first, then round a point 300 m east: the chunks there come last.
+  streamAround(world, ground(x, y))
+  const focus = ground(x + 300, y)
+  streamAround(world, focus)
+  world.groundCover = true
+  world.update(focus, 0, REACH, Infinity)
+  // Each cover mesh's chunk's screen distance from the focus, as the world measures it: the first is the least.
+  const { right, up } = viewAxes(0)
+  const distance = ({ mesh }: { readonly mesh: Mesh }) => {
+    const { x: cx, z: cz } = mesh.geometry.boundingSphere!.center,
+      key = chunkOf(cx, -cz)
+    if (!measured.has(key)) {
+      exactBox(exact, key)
+      measured.add(key)
+    }
+    return screenDistance(exact, key, right, up, focus.dot(right), focus.dot(up))
+  }
+  const laid = covers(parent).map(distance)
+  assert.ok(laid.length > 0, "cover laid")
+  assert.equal(laid[0], Math.min(...laid), "the nearest chunk's cover first")
+  assert.ok(laid.some((d) => d > laid[0]!))
 })

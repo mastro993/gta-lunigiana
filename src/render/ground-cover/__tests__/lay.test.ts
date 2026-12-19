@@ -6,6 +6,7 @@ import { type Cover, coverAt } from "../../../sim/map/cover.ts"
 import { facingAt } from "../../../sim/map/ground.ts"
 import { MAP } from "../../../sim/map/index.ts"
 import { anchorOf, reachOf } from "../../../sim/map/kinds.ts"
+import { type Surface, surfaceAt } from "../../../sim/map/surface.ts"
 import { tilesOver, tileVectors } from "../../../sim/map/tiles.ts"
 import { daysFromCivil, DAY, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { ROCK_NORMAL_Y, snowCoverAt } from "../../../sim/sky/local.ts"
@@ -263,6 +264,41 @@ test("ground cover by Monzone station: none on an at-grade carriageway, on the t
     `${platformsBare} spots on Monzone's platforms with nothing in the way`,
   )
   assert.ok(near > 50, `${near} spots within 6 m of the track`)
+})
+
+test("ground cover by Monzone station: no spot stands where the sim's surfaceAt answers a road, the verge and the deck's level the blockers copy", () => {
+  // Each land cover's own surface: what surfaceAt answers at most of its spots, which lie off the roads.
+  const tally = new Map<Cover, Map<Surface, number>>()
+  for (const s of SPOTS) {
+    const cover = coverAt(s.x, s.y),
+      by = tally.get(cover) ?? new Map<Surface, number>(),
+      surface = surfaceAt(s.x, s.y, zOf(s.h))
+    by.set(surface, (by.get(surface) ?? 0) + 1)
+    tally.set(cover, by)
+  }
+  const own = new Map(
+    [...tally].map(([cover, by]) => [cover, [...by].sort((a, b) => b[1] - a[1])[0]![0]]),
+  )
+  /** Whether surfaceAt answers a road at (x, y) on terrain z, and still does 1 cm round it (a spot's float32 place rounds by a millimetre). */
+  const onRoad = (x: number, y: number, z: number): boolean =>
+    [
+      [0, 0],
+      [0.01, 0],
+      [-0.01, 0],
+      [0, 0.01],
+      [0, -0.01],
+    ].every(([dx, dy]) => surfaceAt(x + dx!, y + dy!, z) !== own.get(coverAt(x + dx!, y + dy!)))
+  for (const s of SPOTS)
+    assert.ok(
+      !onRoad(s.x, s.y, zOf(s.h)),
+      `${s.kind} on a road's ${surfaceAt(s.x, s.y, zOf(s.h))} at ${s.x}, ${s.y}`,
+    )
+  // Not a vacuous check: with nothing in the way, spots stand on the roads.
+  const none = { near: () => false, blocks: () => false } as unknown as Blockers
+  const onRoads = LAID.flatMap(({ cells }) => spotsOf(layCover(cells, none))).filter((s) =>
+    onRoad(s.x, s.y, zOf(s.h)),
+  ).length
+  assert.ok(onRoads > 50, `${onRoads} spots on the roads with nothing in the way`)
 })
 
 test("ground cover: the meadow over a road tunnel keeps its tufts", () => {
