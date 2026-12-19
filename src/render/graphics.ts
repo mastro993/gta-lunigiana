@@ -5,9 +5,10 @@
  *
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
  * host's shadow decision, which gates the sun shafts' march too, a mesh's `visible`, a uniform a
- * pass or the lit materials branch on, the trails' level). A depth effect's or the bloom's switch
- * also moves the scene target's margin, so `PixelView` resizes its targets on the next frame; the
- * water reflections' and Weather detail's do not.
+ * pass or the lit materials branch on, the trails' level, whether the world lays the ground
+ * cover). A depth effect's or the bloom's switch also moves the scene target's margin, so
+ * `PixelView` resizes its targets on the next frame; the water reflections' and Weather detail's do
+ * not.
  *
  * @module render/graphics
  */
@@ -42,6 +43,7 @@ export interface GraphicsSwitches {
   readonly bloom: boolean
   readonly sunShafts: boolean
   readonly lampBeams: boolean
+  readonly groundCover: boolean
 }
 
 /** A graphics switch's name. */
@@ -69,6 +71,7 @@ export const GRAPHICS_LEVELS: {
   bloom: ON_OFF,
   sunShafts: ON_OFF,
   lampBeams: ON_OFF,
+  groundCover: ON_OFF,
 }
 
 /** The switches' names. */
@@ -104,6 +107,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       bloom: false,
       sunShafts: false,
       lampBeams: false,
+      groundCover: false,
     },
   },
   medium: {
@@ -121,6 +125,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       bloom: true,
       sunShafts: false,
       lampBeams: false,
+      groundCover: false,
     },
   },
   high: {
@@ -138,6 +143,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       bloom: true,
       sunShafts: true,
       lampBeams: true,
+      groundCover: true,
     },
   },
   ultra: {
@@ -155,6 +161,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       bloom: true,
       sunShafts: true,
       lampBeams: true,
+      groundCover: true,
     },
   },
 }
@@ -252,6 +259,11 @@ export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
     description:
       "At night in rain, snow or fog, headlight cones and street lamps' light show in the air.",
   },
+  groundCover: {
+    label: "Ground cover",
+    description:
+      "Grass tufts in meadows and gardens, flowers among them in spring, stones on scree and river gravel.",
+  },
 }
 
 /** The effects' switches, in their rows' order. */
@@ -274,8 +286,8 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
 /**
  * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
  * the lamp beams), the blob shadows, the post pass's effects, its water reflections and its rain
- * splashes, the lit materials' shine (`SKY_UNIFORMS.uShine`), the bloom, and the effects host's
- * weather detail (the snow tracks, and the spray and dust).
+ * splashes, the lit materials' shine (`SKY_UNIFORMS.uShine`), the bloom, the effects host's
+ * weather detail (the snow tracks, and the spray and dust), and the world's ground cover.
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
@@ -287,12 +299,24 @@ interface GraphicsParts {
   readonly shine: { value: boolean }
   readonly bloom: Pick<Bloom, "uBloom">
   readonly trails: { detail(level: WeatherDetail): void }
+  readonly world: { groundCover: boolean }
 }
 
 /** Applies `switches` to the parts; the next draw shows them. */
 export const applyGraphics = (
   switches: GraphicsSwitches,
-  { sky, blobs, depthEffects, reflections, splashes, post, shine, bloom, trails }: GraphicsParts,
+  {
+    sky,
+    blobs,
+    depthEffects,
+    reflections,
+    splashes,
+    post,
+    shine,
+    bloom,
+    trails,
+    world,
+  }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
   sky.sunShafts = switches.sunShafts
@@ -307,4 +331,5 @@ export const applyGraphics = (
   post.uGoldenHour.value = switches.goldenHour
   shine.value = switches.shine
   bloom.uBloom.value = switches.bloom
+  world.groundCover = switches.groundCover
 }

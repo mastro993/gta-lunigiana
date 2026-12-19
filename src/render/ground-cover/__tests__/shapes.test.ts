@@ -1,0 +1,34 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { MeshBasicMaterial, Vector3 } from "three"
+
+import { KINDS } from "../lay.ts"
+import { coverMesh, PARTS } from "../shapes.ts"
+
+test("a stone's faces are wound to face out and lit by their own normal; a blade's, a stem's and a head's normal points up", () => {
+  const material = new MeshBasicMaterial()
+  // A point inside the stone: every face of a convex shape faces away from it.
+  const inside = new Vector3(0, 0.03, 0)
+  for (const kind of KINDS) {
+    const { geometry } = coverMesh(kind, new Float32Array(4), material)
+    const p = geometry.getAttribute("position"),
+      n = geometry.getAttribute("normal"),
+      part = geometry.getAttribute("part")
+    for (let v = 0; v < p.count; v += 3) {
+      const a = new Vector3().fromBufferAttribute(p, v),
+        b = new Vector3().fromBufferAttribute(p, v + 1),
+        c = new Vector3().fromBufferAttribute(p, v + 2)
+      const normal = new Vector3().fromBufferAttribute(n, v)
+      if (part.getX(v) !== PARTS.stone) {
+        assert.deepEqual(normal.toArray(), [0, 1, 0], `${kind} triangle ${v / 3}`)
+        continue
+      }
+      const centre = a.clone().add(b).add(c).divideScalar(3)
+      const wound = b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+      assert.ok(wound.dot(centre.sub(inside)) > 0, `stone triangle ${v / 3} faces out`)
+      assert.ok(normal.distanceTo(wound) < 1e-6, `stone triangle ${v / 3} is lit by its face`)
+    }
+    geometry.dispose()
+  }
+})

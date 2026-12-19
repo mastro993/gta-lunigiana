@@ -747,7 +747,8 @@ to the byte, tree instances included ([Start-up budgets](#start-up-budgets)).
   builds, as the tree models do (`staticMesh` in `src/render/world.ts`): nothing on the CPU reads
   them after. A lost WebGL context takes their buffers with it, so the world then drops every chunk
   in memory (`World.contextLost`, on `webglcontextlost` in `src/main.ts`), and the restore builds
-  every chunk the view shows again at once (`buildView`), in play or behind the paused settings,
+  every chunk the view shows again at once (`buildView`, which lays their ground cover too while
+  its switch is on: [Ground cover](#ground-cover)), in play or behind the paused settings,
   whose frame it draws again: no frame streams them in while the game is paused, and in play the
   first frame after it would only build a few. Dropped while the context is lost, their buffers'
   deletes are no-ops, not calls on a context already back.
@@ -2351,6 +2352,80 @@ nodes set from the sim's cycle; both draw with materials compiled before the fir
   12 loads and none over 16.8 ms in the others (the build before showed one of 33.3 ms too, in a
   reused tab).
 
+### Ground cover
+
+While the Ground cover switch is on (High and Ultra; [the graphics spec](specs/graphics-quality.md),
+[ADR 0013](adr/0013-ground-cover-is-laid-per-chunk-while-on.md)), each built chunk lays grass
+tufts, flowers and stones on its terrain (`src/render/ground-cover/`), and off, the world holds no
+byte of them.
+
+- **Where, and what** (`layCover` in `lay.ts`): each 4 m cell inside the map's bounds has 12
+  spots, each placed in its cell, given its kind and its code by a hash of the cell counted from
+  the region's anchor (`anchorOf`) and the spot's number, so a chunk's cover is the cut of any
+  larger block's. The cell's land cover gives each kind's share of its spots (`GROWS`: a meadow
+  55% tufts and 8% flowers, grassland and pistes 50% and 5%, parks and olive groves 40% and 4%,
+  gardens, schools, scrub and vineyards 30–35% tufts, loose stone, rock and gravel 12–25% stones; woods,
+  fields, yards, paving, water and sand nothing); a triangle drawn as bare rock grows rock's
+  stones, and a school's, a vineyard's or an olive grove's cell drawn in its bare variant grows
+  nothing. A spot stands on the drawn triangle under it (the cell split south-west to north-east,
+  from `terrainNodeY`).
+- **Where none grows** (`Blockers` in `blockers.ts`): the features of the tiles the chunk's terrain
+  reads, each once, and the railway near it, listed per 4 m cell: a road's carriageway out to
+  `surfaceAt`'s 0.5 m verge (a deck's or a tunnel's only where its profile runs within 1 m of the
+  terrain, so the meadow over a road tunnel keeps its tufts), the track bed out to its foot
+  (`trackNear`, `BED.foot` from the track; a bridge only at grade), a river line's drawn water
+  (`reachOf` wide, whatever the flow) and a building's footprint. Nothing live is read, so a
+  chunk's cover never changes while it is in memory.
+- **Meshes** (`coverMesh` in `shapes.ts`): one instanced draw per kind per chunk, a plain `Mesh`
+  over an `InstancedBufferGeometry` (`instanceCount`) with its own copies of the shape's
+  attributes, so freeing a chunk's frees no other's. A tuft is seven blades fanned round its root,
+  0.22–0.34 m tall (42 vertices, each blade drawn from both sides), a flower four shorter blades,
+  a stem and a head of two crossed squares (54), a stone four sides and a wide flat top, 0.45 m
+  across and 0.1 m high (30). A blade's, a stem's and a head's normal points up, so they take the
+  light the ground under them takes; a stone's faces are lit as faces. Each instance is one `vec4`,
+  its place (x, height, −y) and its code (seed, size and tint, and its ground's north part and
+  snow share, `CODE`), which leaves the heap once three has uploaded it, the bounding sphere worked
+  out first. The cover receives the sun's shadows and casts none.
+- **The material** (`coverMaterial` in `material.ts`): Lambert with vertex colours, patched as the
+  terrain's weather variant (snow, wet darkening, cloud shadows, the see-through cut) without the
+  wood floor's litter, on a key of its own (`weather-cover`); its stand-in compiles it behind the
+  title card. The vertex shader turns the shape by its seed (64 steps), sizes it 0.75–1.25 by its
+  size step and tints it; folds a flower's stem and head into its root outside its days (the
+  flowers' front, `uFlowers`, the height whose flowers open that day and how far it climbs a day,
+  which the sky host writes each frame, `applyFlowers`: open from 10 April at sea level, 5 days
+  later per 100 m, for 42 days, each flower ±7 days by its seed); sinks the whole shape where the
+  terrain shows snow at its root, by the terrain's rule from its height, `weatherSnowEdge` and the
+  code's north part and snow share, by its height and 0.25 m more; turns the blades toward straw
+  by 0.7 of the summer's dryness (`uDryness`); and sways the blades' and the flowers' tips along
+  the camera's right in whole texels, by a quarter of the crowns' sway (`uSway`, `uSwayLean`) on a
+  flutter of its own (2.6 rad/s, a wave rolling 18 m long downwind, each 1 m cell lagged by the
+  lattice).
+- **No outline rings a tuft.** The tallest shape, a flower's head at size 1.25, tops out at
+  0.46 m, so the ground behind it from the 30° view lies under 1 m deeper and the depth outlines
+  ([Post pass](#post-pass)) leave it alone; the cover marks no alpha.
+- **Laid as the switch says** (`World.groundCover` in `src/render/world.ts`, set by
+  `applyGraphics`): on, `World.update` lays the cover of the built chunks that have none after its
+  builds, nearest first, in what is left of the same budget, so in play it comes in over the next
+  frames inside the 4 ms they share, and behind the paused settings `buildView` lays every chunk's
+  at once before the frame is drawn again. Off drops every chunk's cover and frees its buffers. A
+  chunk dropped drops its cover; a lost WebGL context drops both, and they build again together.
+- **Cost** (2026-12-19, headless Chrome 159 with ANGLE Metal on an M4 Pro). Laying a chunk's cover
+  (`chunkCover`: its blockers, the lay and its meshes) over the 992 chunks the four tiles by
+  Monzone own, 1,205,747 spots, takes 0.31 ms on average, 0.71–0.78 ms at the 99th percentile and
+  2.9–3.7 ms at most (Node, two runs of five passes), so a frame that lays the slowest can run that
+  far past what its builds left of the 4 ms. At a meadow by Monzone (-194, 617) on 10 May at High,
+  the 27 chunks in memory lay 73 meshes and 79,590 tufts, flowers and stones; behind the settings
+  three draws 14 more geometries with the cover on, and the heap after GC reads 1.2 MB more (the
+  meshes not yet drawn keep their instances until three uploads them) and the same as before it
+  once it is off again. GPU time per frame at High with the cover and without (`pnpm playtest
+  frames`, a clear noon on 10 May): 0.92 and 0.64 ms at Monzone station and 1.31 and 1.00 ms at the
+  meadow at 1280×720, 1.25 and 1.16 ms and 1.55 and 1.25 ms at 3840×2160. `pnpm perf` holds every
+  budget, three runs of each build in turn against the merge-base (42902076, production builds,
+  load average 2.5–3.5): the phone at Medium, the cover off, 130 MB of heap in each run (130),
+  first frame 5.54–5.57 s (5.55–5.63), longest task 141–144 ms (146–150), p95 frame 16.8 ms
+  (16.8); the desktop at High, the cover on, 128 MB in each (127), first frame 0.60–0.63 s
+  (0.60–0.61), p95 frame 16.7 ms (16.7); 4.934 MB downloaded (4.917).
+
 ### See-through cut
 
 While the world hides the player, a circle round them on screen opens and the world inside it that
@@ -2714,6 +2789,7 @@ never recompiles a shader.
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
 | `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
+| `coverMaterial` | `terrain`, keyed `weather-cover` | the ground cover's tufts, flowers and stones ([Ground cover](#ground-cover)) | as the terrain, the snow sinking each shape at its root; no wood floor's litter |
 
 - `onBeforeCompile` replaces each anchor chunk exactly once (it throws on a missing or repeated
   anchor) and `customProgramCacheKey` returns `weather-<variant>`, so each variant is one program.
@@ -2909,7 +2985,10 @@ order.
   dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
   tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
   the sky host's construction, and three's `compile` builds hidden meshes too.
-- 24 programs at "Press any key" (seed 42, 2026-12-18): the lamp beams' cones added 1 to the 23
+- 25 programs at "Press any key" (seed 42, 2026-12-19): the ground cover's `weather-cover` added 1
+  to the 24 before it, compiled by its stand-in whether the switch is on or off; 25 held once the
+  cover had drawn at High, and after every switch's every level set in play and behind the
+  settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23
   before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
   share the actors' program. The water reflections add none either (2026-12-19), a branch of the
   post pass and a line of the water variant, and 24 held after each preset, Shadows level and
@@ -2930,7 +3009,7 @@ order.
   houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the
   player in a night storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still
   16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
-  night drive): `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four
+  night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
   times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
   marks with vertex alpha; instanced smoke; a blast's instanced debris); the glow and lamp materials
   (the vehicle and signal lamps share one); rain and snow; the lamp beams; the bolts' line material;

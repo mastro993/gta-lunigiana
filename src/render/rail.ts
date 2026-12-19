@@ -38,7 +38,7 @@ const RAIL = 0.24
  * crossing it stay in sight; the sim's ground has no track), its top's half width, and its shoulders' foot, out from
  * the centreline and at least `drop` under the top, down to the terrain where the line runs on a bank.
  */
-const BED = { top: 0.02, half: 1.6, foot: 2.1, drop: 0.25 } as const
+export const BED = { top: 0.02, half: 1.6, foot: 2.1, drop: 0.25 } as const
 /** The bed stops this far short of a box's carriageway, m. */
 const BED_CLEAR = 1
 /** How far over the road ribbon a crossing's panel (`PANEL` m across the track), its rails and the stop lines lie, m. */

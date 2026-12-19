@@ -250,19 +250,20 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   | stones | scree, rock, sparse, quarry, pebble, river, ruins |
   | nothing | forest, conifer, mixed, farmland, farmyard, pitch, cemetery, parking, industrial, paved, platform, lake, sea, sand, and every apron cell past the map's bounds |
 
-  A cell has a fixed number of spots (slice 11's previews set it), each placed, given its kind and
+  A cell has 12 spots (slice 11's previews set it), each placed, given its kind and
   sized by a hash of the cell's index counted from the region's anchor (`anchorOf`) and the spot's
   number, so a chunk's cover is the whole-map build's cut. A spot grows nothing where an at-grade
-  road's carriageway or paving lies over it at the terrain's height (a test beside `surfaceAt`, on
-  its `roadsOf` buckets, that skips a deck or a tunnel off that height: `surfaceAt` alone answers
-  "gravel" or "stone" for a track and a scree alike), on the track bed out to its foot
+  road's carriageway or paving lies over it at the terrain's height (a test beside `surfaceAt`,
+  built: on the roads of the tiles the chunk's terrain reads, each once, out to `surfaceAt`'s 0.5 m
+  verge, skipping a deck or a tunnel more than 1 m off the terrain as `surfaceAt` does: `surfaceAt`
+  alone answers "gravel" or "stone" for a track and a scree alike), on the track bed out to its foot
   (`trackNear` in `src/render/track-index.ts`), inside a river line's drawn water (the ribbon
   `waterPiece` lays, `reachOf` wide whatever the flow) or inside a building's footprint. The river
   cover's stones lie on its bed whatever the day's flow, under the water when it runs high, so no
   lay reads the live discharge. The lifts' stations and carpets stand on few cells, and a tuft may
   stand under one: a known limit. Each spot stands on the drawn terrain's triangle under it
   (`terrainNodeY`, the cell split south-west to north-east). A chunk draws each kind as one
-  instanced draw of a shared low-poly shape (a tuft of three or four blades, a flower on its stem,
+  instanced draw of a shared low-poly shape (a tuft of seven blades, built: three or four read as one-texel specks on slice 11's previews, a flower on its stem,
   a stone), with one `vec4` an instance: its place, and a code holding its seed, size, tint and
   ground face (whether it faces north, for the snow, as a tree's face rides in its phase's
   fraction); the array leaves the heap once uploaded. The world lays the cover as the flows say
@@ -271,11 +272,13 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   stand-in (render standards, "Lit materials"): tufts receive the sun's shadows and cast none,
   sink away where the terrain shows snow (the terrain's rule, by height and the face in the code),
   dry toward straw with the summer drought (`uDryness`), and sway at their tips with the crowns'
-  wind (`VERTEX_SWAY`). A flower is open from 10 April at sea level, 5 days later per 100 m up (25 June
-  at 1,500 m), for 42 days, its own days drawn within ±7 by its seed, and is drawn as a tuft
-  outside them. Where the depth outlines would ring each tuft with dark texels, the cover marks
-  the target's alpha, as the actors' 2 does, and the outlines skip it (slice 11's previews settle
-  whether they do).
+  wind (built: the crowns' sway uniforms, its amplitude, lean and axis, with a flutter of their own
+  in place of `VERTEX_SWAY`'s gust front, whose constants sit in a map input). A flower is open
+  from 10 April at sea level, 5 days later per 100 m up (24 June at 1,500 m), for 42 days, its own days drawn within ±7 by its seed, and is drawn as a tuft
+  outside them. The depth outlines would ring a shape whose top stands over about 0.5 m, as the
+  ground behind it from the 30° view lies twice its height deeper, past the outlines' 1 m; the
+  tallest stands 0.46 m, so none is ringed and the cover marks no alpha (settled on slice 11's
+  previews).
 - **Ambient life is two pools near the player**, made at start in the effects host
   (`src/render/effects.ts`) and fed each frame by `DrawEffects`, held still while the game is
   paused as the smoke is. Falling leaves: 128 small quads, each its tree's autumn colour, given

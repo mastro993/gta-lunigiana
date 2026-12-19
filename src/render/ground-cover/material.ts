@@ -1,0 +1,222 @@
+/**
+ * The ground cover's material: the terrain's lit weather variant (its wet ground, snow, cloud
+ * shadows and see-through cut, `patchShader` in render/sky/surface) without the wood floor's
+ * litter, whose vertex shader stands each shape on its spot (`layCover`)
+ * turned and sized by its code. A tuft, a flower or a stone sinks away where the terrain shows
+ * snow, by the terrain's rule at its root (`sinkOf`); the grass dries toward straw with the summer
+ * drought (`uDryness`); a flower's stem and head show only while it is open (`flowerOpen`), else it
+ * is a tuft; and the blades' and flowers' tips sway in whole texels with the crowns' wind (the
+ * sway uniforms the sky host writes). No switch compiles it: it is warmed with the stand-ins.
+ *
+ * @module render/ground-cover/material
+ */
+import { Color, MeshLambertMaterial, Vector2 } from "three"
+
+import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts"
+import { FEATHER, snowEdge, SNOW_ASPECT } from "../../sim/sky/local.ts"
+import { yOf, zOf } from "../ground.ts"
+import { patchShader } from "../sky/surface.ts"
+import { glslFloat as num, phaseLocked } from "../sky/uniforms.ts"
+import { CODE, decode } from "./lay.ts"
+import { PARTS } from "./shapes.ts"
+
+/**
+ * The flowers' window: open from `opens` (month, day) at sea level, `perDay` m higher each day after
+ * (5 days later per 100 m), for `lasts` days, each flower's own days `draw` early or late by its
+ * seed (the seed modulo 15, less 7).
+ */
+const FLOWERS = { opens: { month: 4, day: 10 }, perDay: 20, lasts: 42, draw: 7 } as const
+
+/** The flowers' front on a day: the render height whose flowers open that day, and how far it climbs a day, m. */
+export interface FlowerFront {
+  readonly y: number
+  readonly rate: number
+}
+
+/** The flowers' front on the Rome day UTC second `t` falls on. */
+export const flowerFront = (t: number): FlowerFront => {
+  const today = romeDay(t).day,
+    { year } = civilFromDays(today)
+  const days = today - daysFromCivil(year, FLOWERS.opens.month, FLOWERS.opens.day)
+  return { y: yOf(days * FLOWERS.perDay), rate: FLOWERS.perDay }
+}
+
+/** Whether a flower of seed `seed` at render height `y` is open under `front`: the shader's rule. */
+export const flowerOpen = (front: FlowerFront, y: number, seed: number): boolean => {
+  const since = (front.y - y) / front.rate - ((seed % (2 * FLOWERS.draw + 1)) - FLOWERS.draw)
+  return since >= 0 && since < FLOWERS.lasts
+}
+
+const smooth = (from: number, to: number, x: number): number => {
+  const s = Math.max(0, Math.min(1, (x - from) / (to - from)))
+  return s * s * (3 - 2 * s)
+}
+
+/**
+ * How far a spot of code `code` at map point (x, y), render height `height`, has sunk under a snow
+ * line at `snowLine` m a.s.l., 0 to 1 of its height: the terrain's snow cover at its root, as the
+ * sim's `snowCoverAt` has it on the face its code holds. The shader's rule.
+ */
+export const sinkOf = (
+  code: number,
+  x: number,
+  y: number,
+  height: number,
+  snowLine: number,
+): number => {
+  const { north, settles } = decode(code)
+  return (
+    smooth(-FEATHER, FEATHER, zOf(height) + snowEdge(x, y) + SNOW_ASPECT * north - snowLine) *
+    settles
+  )
+}
+
+/** The cells the sky host writes each frame: the flowers' front (`flowerFront`), as (render y, m a day). */
+const COVER_UNIFORMS = { uFlowers: { value: new Vector2(yOf(-1e4), FLOWERS.perDay) } }
+
+/** Writes the flowers' front on UTC second `t` into `COVER_UNIFORMS`: the sky host calls it each frame. */
+export const applyFlowers = (t: number): void => {
+  const { y, rate } = flowerFront(t)
+  COVER_UNIFORMS.uFlowers.value.set(y, rate)
+}
+
+/**
+ * A shape's size: its code's size step scales it from `least` up by `step` a step. The tallest tuft
+ * stands 0.43 m, a flower's head 0.46 m: the ground behind its top on screen, twice its height deeper
+ * from the 30° view, is under the 1 m past which the depth outlines darken a texel (render/pipeline).
+ */
+const SIZE = { least: 0.75, step: 0.5 / 7 } as const
+/** How far a shape's root sinks under its root when the snow covers it, m past its own height: it hides wholly on a slope. */
+const BURY = 0.25
+/** A shape's tallest point, m at size 1 (a flower's head). */
+const TOP = 0.37
+/** The blades' height their sway is measured against, m: a tip there moves by the wind's sway share. */
+const BLADE = 0.3
+/** How far a blade's tip sways, in the crowns' sway amplitudes (TUNED on the previews). */
+const SWAY = 0.25
+/** The grass's flutter, rad/s (locked to the shaders' clock wrap), and the wave it rolls downwind in, m. */
+const FLUTTER = { omega: phaseLocked(2.6), wave: 18 } as const
+/** The share of the summer drought's dryness the grass takes toward straw. */
+const DRY = 0.7
+
+/** Linear GLSL `vec3` of `hex`. */
+const vec3 = (hex: number): string => {
+  const c = new Color(hex)
+  return `vec3(${num(c.r)}, ${num(c.g)}, ${num(c.b)})`
+}
+/** Colours (TUNED on the previews): straw, and each tint step's flower head, a poppy red most, then daisy white and buttercup yellow, a violet rarely. */
+const STRAW = 0xc9b874
+const PETALS = [0xc8231e, 0xc8231e, 0xd8301e, 0xf2f0e4, 0xf2f0e4, 0xf0c419, 0xe8b818, 0x8a5ab8]
+
+/** A code field read in GLSL, as a whole number. */
+const field = ({ at, bits }: { readonly at: number; readonly bits: number }): string =>
+  `((coverCode >> ${at}) & ${(1 << bits) - 1})`
+
+const VERTEX_PARS = /* glsl */ `
+attribute vec4 spot;
+attribute float part;
+uniform vec2 uFlowers;
+uniform float uSnowLineY;
+uniform float uDryness;
+uniform float uTime;
+uniform float uSway;
+uniform float uSwayLean;
+uniform float uTexelsPerMetre;
+uniform vec3 uSwayAxis;
+uniform vec3 uDownwind;
+`
+
+/** After `color_vertex`: the code read, and the colour its tint, the drought and the head's colour give. */
+const VERTEX_COLOUR = /* glsl */ `
+int coverCode = int(spot.w + 0.5);
+float coverSeed = float(${field(CODE.seed)});
+float coverScale = ${num(SIZE.least)} + float(${field(CODE.size)}) * ${num(SIZE.step)};
+int coverTint = ${field(CODE.tint)};
+float coverTurn = coverSeed * ${num((2 * Math.PI) / (1 << CODE.seed.bits))};
+mat2 coverSpin = mat2(cos(coverTurn), sin(coverTurn), -sin(coverTurn), cos(coverTurn));
+{
+  float t = float(coverTint) / ${num((1 << CODE.tint.bits) - 1)};
+  if (part > ${num(PARTS.head + 0.5)}) {
+    vColor.rgb *= mix(0.8, 1.15, t);
+  } else if (part > ${num(PARTS.stem + 0.5)}) {
+    const vec3 petals[${PETALS.length}] = vec3[${PETALS.length}](${PETALS.map(vec3).join(", ")});
+    vColor.rgb *= petals[coverTint];
+  } else {
+    vColor.rgb *= mix(vec3(0.85, 0.9, 0.85), vec3(1.1, 1.08, 0.92), t);
+    vColor.rgb = mix(vColor.rgb, ${vec3(STRAW)}, uDryness * ${num(DRY)});
+  }
+}
+`
+
+/** After `beginnormal_vertex`: the normal turned with its shape. */
+const VERTEX_NORMAL = /* glsl */ `
+objectNormal.xz = coverSpin * objectNormal.xz;
+`
+
+/**
+ * After `begin_vertex`, before the weather's rest pose: the shape sized, turned and stood on its spot,
+ * a flower's stem and head folded into its root outside its days, and the whole sunk by the snow
+ * the terrain shows at its root.
+ */
+const VERTEX_PLACE = /* glsl */ `
+{
+  vec3 p = position * coverScale;
+  if (part > ${num(PARTS.head + 0.5)}) p.x *= 1.0 + float(coverCode & 3) * 0.2;
+  if (part > ${num(PARTS.blade + 0.5)} && part < ${num(PARTS.head + 0.5)}) {
+    float since = (uFlowers.x - spot.y) / uFlowers.y - (mod(coverSeed, ${num(2 * FLOWERS.draw + 1)}) - ${num(FLOWERS.draw)});
+    if (since < 0.0 || since >= ${num(FLOWERS.lasts)}) p = vec3(0.0);
+  }
+  p.xz = coverSpin * p.xz;
+  float north = float(${field(CODE.north)}) / ${num((1 << CODE.north.bits) - 1)} * ${num(2 * CODE.north.span)} - ${num(CODE.north.span)};
+  float settles = float(${field(CODE.settles)}) / ${num((1 << CODE.settles.bits) - 1)};
+  float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + ${num(SNOW_ASPECT)} * north - uSnowLineY;
+  float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * settles;
+  transformed = spot.xyz + p - vec3(0.0, sink * (${num(TOP)} * coverScale + ${num(BURY)}), 0.0);
+}
+`
+
+/** After the rest pose: a blade's or a flower's tip sways with the wind along the camera's right, in whole texels; a stone stays. */
+const VERTEX_SWAY = /* glsl */ `
+if (part < ${num(PARTS.head + 0.5)}) {
+  float lag = 0.6 * weatherLattice(floor(spot.xz) + vec2(coverSeed, 0.0)) - ${num((2 * Math.PI) / FLUTTER.wave)} * dot(spot.xyz, uDownwind);
+  float flutter = uSwayLean + sin(uTime * ${num(FLUTTER.omega)} + lag);
+  float bend = position.y / ${num(BLADE)};
+  float texels = floor(uSway * ${num(SWAY)} * bend * flutter * uTexelsPerMetre + 0.5);
+  transformed += uSwayAxis * (texels / uTexelsPerMetre);
+}
+`
+
+/** `source` with its only `anchor` followed by `after`: throws when a three upgrade or the weather patch moves it. */
+const after = (source: string, anchor: string, text: string): string => {
+  const at = source.indexOf(anchor)
+  if (at < 0 || source.includes(anchor, at + anchor.length))
+    throw new Error(`ground cover: shader anchor not found exactly once: ${anchor}`)
+  const end = at + anchor.length
+  return source.slice(0, end) + text + source.slice(end)
+}
+
+/** `source` without its only `#define` of `name`. */
+const undefine = (source: string, name: string): string => {
+  const line = `#define ${name}\n`,
+    at = source.indexOf(line)
+  if (at < 0) throw new Error(`ground cover: no ${name} to take out`)
+  return source.slice(0, at) + source.slice(at + line.length)
+}
+
+/** The ground cover's material: every chunk's tufts, flowers and stones draw with it. */
+export const coverMaterial = new MeshLambertMaterial({ vertexColors: true })
+coverMaterial.onBeforeCompile = (shader) => {
+  patchShader(shader, "terrain")
+  Object.assign(shader.uniforms, COVER_UNIFORMS)
+  // No wood floor: the cover's shapes carry no litter.
+  let vertex = undefine(shader.vertexShader, "WEATHER_LITTER")
+  vertex = after(vertex, "#include <color_pars_vertex>", VERTEX_PARS)
+  vertex = after(vertex, "#include <color_vertex>", VERTEX_COLOUR)
+  vertex = after(vertex, "#include <beginnormal_vertex>", VERTEX_NORMAL)
+  vertex = after(vertex, "#include <begin_vertex>", VERTEX_PLACE)
+  vertex = after(vertex, "vec3 weatherRest = transformed;", VERTEX_SWAY)
+  shader.vertexShader = vertex
+  shader.fragmentShader = undefine(shader.fragmentShader, "WEATHER_LITTER")
+}
+// The default key is onBeforeCompile's source: its own, as each weather variant has.
+coverMaterial.customProgramCacheKey = () => "weather-cover"

@@ -37,7 +37,11 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
   lamp (lamp beams), and banks, bridges, houses and boats mirror in the sea, lakes and rivers,
   where the frame shows them, by 0.4 of the water's colour, never on foam, the current's streaks
-  or rain rings (water reflections); Weather detail, a level of its own (Off at Low, Low at
+  or rain rings (water reflections), and grass tufts stand in the meadows, pastures, gardens and
+  olive groves, swaying at their tips, drying to straw in a summer drought and sinking under
+  snow, with poppy red, daisy white, buttercup yellow and a few violet flowers among them for six
+  weeks from 10 April, later the higher, and stones lie on scree, bare rock and the rivers' gravel
+  (ground cover); Weather detail, a level of its own (Off at Low, Low at
   Medium, High at High and Ultra): from Low, rain splashes as pale texels on the ground and roofs
   that change 3 times a second and hold still under reduced motion, and wheels leave tracks in
   the snow; at High, cars also throw pale spray on wet roads and dust on dry unpaved ones.

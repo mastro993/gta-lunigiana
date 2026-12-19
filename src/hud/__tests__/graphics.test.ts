@@ -54,10 +54,11 @@ test("a switch set by hand names the preset its switches now match, else none (C
   store.change("sunShafts", false)
   store.change("waterReflections", false)
   store.change("weatherDetail", "low")
+  store.change("groundCover", false)
   assert.equal(
     store.preset(),
     undefined,
-    "High less three of its effects and its spray is no preset",
+    "High less four of its effects and its spray is no preset",
   )
   store.change("lampBeams", false)
   assert.deepEqual(applied.at(-1), GRAPHICS_PRESETS.medium.switches)
@@ -75,6 +76,7 @@ test("a switch set by hand names the preset its switches now match, else none (C
     bloom: true,
     sunShafts: false,
     lampBeams: false,
+    groundCover: false,
   }
   assert.deepEqual([store.preset(), store.switches()], [undefined, mix])
   assert.deepEqual(JSON.parse(stored() ?? "null"), mix)

@@ -156,8 +156,9 @@ const STREAM_BUDGET_MS = 4
 /** Milliseconds of chunks built between two pauses while the first view is made (the start's tasks stay short). */
 const FIRST_VIEW_SLICE_MS = 40
 /**
- * Builds every missing chunk the view shows at once, with no budget, where no frame streams them in: behind the paused
- * settings, and when a restored WebGL context draws first after its loss dropped every chunk (`World.contextLost`).
+ * Builds every missing chunk the view shows, and lays every missing ground cover, at once, with no budget, where no frame
+ * streams them in: behind the paused settings (where the Ground cover switch turns on), and when a restored WebGL context
+ * draws first after its loss dropped every chunk (`World.contextLost`).
  */
 const buildView = (): void => {
   world.update(view.focus, view.yaw, reach(), Infinity)
@@ -251,9 +252,9 @@ const handling = makeHandlingStore({
   },
 })
 // The player's graphics, applied to the sky host, the blob shadows, the post pass, the lit materials,
-// the bloom and the wheels' trails now and on every change, which the frame behind the open settings
-// shows at once (`redrawPaused`). A first launch starts at Medium in mobile mode (a coarse pointer),
-// else High.
+// the bloom, the wheels' trails and the world's ground cover now and on every change, which the
+// frame behind the open settings shows at once (`redrawPaused`). A first launch starts at Medium in
+// mobile mode (a coarse pointer), else High.
 const graphics = makeGraphicsStore({
   device: pad === undefined ? "high" : "medium",
   storage: {
@@ -271,6 +272,7 @@ const graphics = makeGraphicsStore({
       shine: SKY_UNIFORMS.uShine,
       bloom: view.bloom,
       trails: effects.trails,
+      world,
     })
     redrawPaused()
   },

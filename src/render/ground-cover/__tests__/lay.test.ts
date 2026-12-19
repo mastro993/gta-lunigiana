@@ -1,0 +1,304 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { segDist2 } from "../../../sim/collide.ts"
+import { type Cover, coverAt } from "../../../sim/map/cover.ts"
+import { facingAt } from "../../../sim/map/ground.ts"
+import { MAP } from "../../../sim/map/index.ts"
+import { anchorOf, reachOf } from "../../../sim/map/kinds.ts"
+import { tilesOver, tileVectors } from "../../../sim/map/tiles.ts"
+import { daysFromCivil, DAY, utcFromRome } from "../../../sim/sky/calendar.ts"
+import { ROCK_NORMAL_Y, snowCoverAt } from "../../../sim/sky/local.ts"
+import { CHUNKS, chunkCells, chunkOf } from "../../chunks.ts"
+import { terrainNodeY, terrainY, yOf, zOf } from "../../ground.ts"
+import { BED } from "../../rail.ts"
+import { COVER_LOOK, cellSlope, shade } from "../../terrain.ts"
+import { vectorsAround } from "../../testing.ts"
+import { trackNear } from "../../track-index.ts"
+import { Blockers, type Cells } from "../blockers.ts"
+import { decode, KINDS, type Kind, type Laid, layCover } from "../lay.ts"
+import { flowerFront, flowerOpen, sinkOf } from "../material.ts"
+
+/** Monzone station. */
+const STATION = { x: -493.8, y: 436.9 }
+const hm = MAP.heightmap,
+  { i: AI, j: AJ } = anchorOf(hm)
+/** The roads, rivers and buildings round the station, from the four tiles by it, and the railway. */
+const NEAR = vectorsAround([STATION], 600)
+
+/** The spec's table: what each land cover grows. */
+const GROWS: Readonly<Record<Kind, ReadonlyArray<Cover>>> = {
+  tuft: [
+    "meadow",
+    "grassland",
+    "piste",
+    "park",
+    "olive",
+    "residential",
+    "school",
+    "scrub",
+    "sparse",
+    "vineyard",
+    "ruins",
+  ],
+  flower: ["meadow", "grassland", "piste", "park", "olive"],
+  stone: ["scree", "rock", "sparse", "quarry", "pebble", "river", "ruins"],
+}
+
+/** A spot laid: its kind, map point, render height and code. */
+interface Spot {
+  readonly kind: Kind
+  readonly x: number
+  readonly y: number
+  readonly h: number
+  readonly code: number
+}
+
+const spotsOf = (laid: Laid): Array<Spot> =>
+  KINDS.flatMap((kind) => {
+    const a = laid[kind],
+      out: Array<Spot> = []
+    for (let k = 0; k < a.length; k += 4)
+      out.push({ kind, x: a[k]!, y: -a[k + 2]!, h: a[k + 1]!, code: a[k + 3]! })
+    return out
+  })
+
+/** Cells' tile vectors: those of the tiles under them, as a chunk reads them. */
+const vectorsOver = ({ i0, j0, i1, j1 }: Cells) =>
+  tilesOver(
+    hm.x0 + i0 * hm.cell,
+    hm.y0 + j0 * hm.cell,
+    hm.x0 + i1 * hm.cell - 0.01,
+    hm.y0 + j1 * hm.cell - 0.01,
+  ).map(tileVectors)
+
+const lay = (cells: Cells): Laid => layCover(cells, new Blockers(cells, vectorsOver(cells)))
+
+/** The 3 × 3 chunks round the station, and the block of their cells. */
+const MIDDLE = chunkOf(STATION.x, STATION.y)
+const ROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => MIDDLE + dy * CHUNKS.x + dx))
+const BLOCK: Cells = {
+  i0: chunkCells(ROUND[0]!).i0,
+  j0: chunkCells(ROUND[0]!).j0,
+  i1: chunkCells(ROUND[8]!).i1,
+  j1: chunkCells(ROUND[8]!).j1,
+}
+const LAID = ROUND.map((key) => ({ key, cells: chunkCells(key), laid: lay(chunkCells(key)) }))
+const SPOTS = LAID.flatMap(({ laid }) => spotsOf(laid))
+
+test("ground cover by Monzone station: thousands of tufts, flowers and stones, and a chunk's cover is the same cells' cut from a larger block's", () => {
+  const counts = Object.fromEntries(
+    KINDS.map((kind) => [kind, SPOTS.filter((s) => s.kind === kind).length]),
+  )
+  assert.ok(
+    counts.tuft! > 5000 && counts.flower! > 500 && counts.stone! > 300,
+    JSON.stringify(counts),
+  )
+  const block = lay(BLOCK)
+  for (const { cells, laid } of LAID)
+    for (const kind of KINDS) {
+      const a = block[kind],
+        cut: Array<number> = []
+      const x0 = hm.x0 + cells.i0 * hm.cell,
+        x1 = hm.x0 + cells.i1 * hm.cell,
+        y0 = hm.y0 + cells.j0 * hm.cell,
+        y1 = hm.y0 + cells.j1 * hm.cell
+      for (let k = 0; k < a.length; k += 4) {
+        const x = a[k]!,
+          y = -a[k + 2]!
+        if (x >= x0 && x < x1 && y >= y0 && y < y1) cut.push(a[k]!, a[k + 1]!, a[k + 2]!, a[k + 3]!)
+      }
+      assert.deepEqual(Array.from(laid[kind]), cut)
+    }
+})
+
+test("ground cover by Monzone station: each spot stands on the drawn terrain, and grows only what its cover grows, stones on a triangle drawn as bare rock, nothing on a cell drawn bare", () => {
+  let rock = 0
+  for (const s of SPOTS) {
+    assert.ok(
+      Math.abs(s.h - terrainY(s.x, s.y)) < 1e-3,
+      `${s.kind} at ${s.x}, ${s.y} off the terrain`,
+    )
+    const face = facingAt(s.x, s.y, zOf(s.h))
+    if (face.up < ROCK_NORMAL_Y) {
+      rock++
+      assert.equal(s.kind, "stone", `a ${s.kind} on bare rock at ${s.x}, ${s.y}`)
+      continue
+    }
+    const cover = coverAt(s.x, s.y)
+    assert.ok(GROWS[s.kind].includes(cover), `a ${s.kind} on ${cover} at ${s.x}, ${s.y}`)
+    if (cover === "school" || cover === "vineyard" || cover === "olive") {
+      const i = Math.floor((s.x - hm.x0) / hm.cell),
+        j = Math.floor((s.y - hm.y0) / hm.cell)
+      const { z, slope } = cellSlope(
+        terrainNodeY(i, j),
+        terrainNodeY(i + 1, j),
+        terrainNodeY(i, j + 1),
+        terrainNodeY(i + 1, j + 1),
+      )
+      const look = COVER_LOOK[cover]
+      assert.notEqual(shade(look, i - AI, j - AJ, z, slope), look.alt, `${cover} drawn bare`)
+    }
+  }
+  assert.ok(rock > 0, "some stones on bare rock")
+})
+
+/** Calls `each` with the index of every box of `boxes` (min x, min y, max x, max y) holding map point (x, y), through a 32 m grid. */
+const boxIndex = (boxes: ReadonlyArray<readonly [number, number, number, number]>) => {
+  const grid = new Map<string, Array<number>>()
+  boxes.forEach(([x0, y0, x1, y1], n) => {
+    for (let gx = Math.floor(x0 / 32); gx <= Math.floor(x1 / 32); gx++)
+      for (let gy = Math.floor(y0 / 32); gy <= Math.floor(y1 / 32); gy++) {
+        const key = `${gx} ${gy}`
+        grid.set(key, [...(grid.get(key) ?? []), n])
+      }
+  })
+  return (x: number, y: number, each: (n: number) => void) => {
+    for (const n of grid.get(`${Math.floor(x / 32)} ${Math.floor(y / 32)}`) ?? []) {
+      const [x0, y0, x1, y1] = boxes[n]!
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) each(n)
+    }
+  }
+}
+
+test("ground cover by Monzone station: none on an at-grade carriageway, on the track bed, in a river line's drawn water or inside a building", () => {
+  const { roads, water, buildings } = NEAR
+  /** Every road and river segment: its ends, its reach, and a road's profile at its ends where it may run off the terrain. */
+  const segs: Array<{
+    a: [number, number]
+    b: [number, number]
+    reach: number
+    what: string
+    z?: [number, number]
+  }> = []
+  for (const road of roads.items)
+    for (let k = 0; k + 3 < road.pts.length; k += 2)
+      segs.push({
+        a: [road.pts[k]!, road.pts[k + 1]!],
+        b: [road.pts[k + 2]!, road.pts[k + 3]!],
+        reach: road.w / 2,
+        what: `road ${road.name ?? ""}`,
+        ...(road.bridge === true || road.tunnel === true
+          ? { z: [road.z[k / 2]!, road.z[k / 2 + 1]!] as [number, number] }
+          : {}),
+      })
+  for (const w of water.items)
+    for (let k = 0; k + 3 < w.pts.length; k += 2)
+      segs.push({
+        a: [w.pts[k]!, w.pts[k + 1]!],
+        b: [w.pts[k + 2]!, w.pts[k + 3]!],
+        reach: reachOf(w),
+        what: "a river",
+      })
+  const nearSeg = boxIndex(
+    segs.map(({ a, b, reach }) => [
+      Math.min(a[0], b[0]) - reach,
+      Math.min(a[1], b[1]) - reach,
+      Math.max(a[0], b[0]) + reach,
+      Math.max(a[1], b[1]) + reach,
+    ]),
+  )
+  const nearBuilding = boxIndex(
+    buildings.items.map(({ outer }) => {
+      const xs = outer.filter((_, k) => k % 2 === 0),
+        ys = outer.filter((_, k) => k % 2 === 1)
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+    }),
+  )
+  let near = 0
+  for (const s of SPOTS) {
+    const z = zOf(s.h)
+    nearSeg(s.x, s.y, (n) => {
+      const { a, b, reach, what, z: level } = segs[n]!
+      const { d2, t } = segDist2(s.x, s.y, a[0], a[1], b[0], b[1])
+      if (d2 >= reach ** 2) return
+      assert.ok(
+        level !== undefined && Math.abs(level[0] + (level[1] - level[0]) * t - z) > 1,
+        `${s.kind} on ${what} at ${s.x}, ${s.y}`,
+      )
+    })
+    for (const seg of trackNear(s.x, s.y, BED.foot))
+      assert.ok(seg.rail.bridge === true, `${s.kind} on the track bed at ${s.x}, ${s.y}`)
+    nearBuilding(s.x, s.y, (n) => {
+      const b = buildings.items[n]!
+      let odd = false
+      for (const ring of [b.outer, ...(b.holes ?? [])])
+        for (let k = 0, l = ring.length - 2; k < ring.length; l = k, k += 2)
+          if (
+            ring[k + 1]! > s.y !== ring[l + 1]! > s.y &&
+            s.x <
+              ((ring[l]! - ring[k]!) * (s.y - ring[k + 1]!)) / (ring[l + 1]! - ring[k + 1]!) +
+                ring[k]!
+          )
+            odd = !odd
+      assert.ok(!odd, `${s.kind} in building ${b.id} at ${s.x}, ${s.y}`)
+    })
+    if (trackNear(s.x, s.y, 6).length > 0) near++
+  }
+  // Not a vacuous check: the station's roads, track, river and houses each keep cover off ground that would grow it.
+  const bare = LAID.map(({ cells }) => spotsOf(layCover(cells, new Blockers(cells, []))).length)
+  assert.ok(
+    LAID.every(({ laid }, n) => spotsOf(laid).length < bare[n]!),
+    "every chunk's features keep some cover off",
+  )
+  assert.ok(near > 50, `${near} spots within 6 m of the track`)
+})
+
+test("ground cover: the meadow over a road tunnel keeps its tufts", () => {
+  // The first road tunnel by the station whose meadow or grassland stands over 3 m above it.
+  let found: { x: number; y: number; w: number } | undefined
+  for (const road of NEAR.roads.items) {
+    if (road.tunnel !== true || found !== undefined) continue
+    for (let k = 0; k < road.pts.length / 2 && found === undefined; k++) {
+      const x = road.pts[2 * k]!,
+        y = road.pts[2 * k + 1]!
+      if (["meadow", "grassland"].includes(coverAt(x, y)) && zOf(terrainY(x, y)) - road.z[k]! > 3)
+        found = { x, y, w: road.w }
+    }
+  }
+  assert.ok(found !== undefined, "a road tunnel under a meadow")
+  const cells = chunkCells(chunkOf(found.x, found.y))
+  const over = spotsOf(lay(cells)).filter(
+    (s) => s.kind !== "stone" && Math.hypot(s.x - found.x, s.y - found.y) < 6,
+  )
+  assert.ok(over.length > 5, `${over.length} tufts over the tunnel at ${found.x}, ${found.y}`)
+})
+
+test("a flower is open from 10 April at sea level, 5 days later per 100 m up, for 42 days, its own days within ±7 by its seed; a tuft outside them", () => {
+  const flowers = SPOTS.filter((s) => s.kind === "flower").slice(0, 400)
+  const year = 2027,
+    opens = daysFromCivil(year, 4, 10)
+  for (const { h, code } of flowers) {
+    const { seed } = decode(code),
+      draw = (seed % 15) - 7,
+      z = zOf(h)
+    assert.ok(Math.abs(draw) <= 7)
+    for (let day = opens - 30; day < opens + 120; day++) {
+      const noon = utcFromRome(day * DAY + 12 * 3600),
+        since = day - (opens + z / 20 + draw)
+      assert.equal(flowerOpen(flowerFront(noon), h, seed), since >= 0 && since < 42, `day ${day}`)
+    }
+  }
+  // At 1,500 m a flower with no draw opens 75 days after 10 April: on 24 June.
+  const june24 = utcFromRome(daysFromCivil(year, 6, 24) * DAY + 12 * 3600)
+  assert.ok(flowerOpen(flowerFront(june24), yOf(1500), 7))
+  assert.ok(!flowerOpen(flowerFront(june24 - DAY), yOf(1500), 7))
+})
+
+test("ground cover by Monzone station: a tuft on a north face sinks under snow as far as the terrain shows snow there", () => {
+  const north = SPOTS.filter((s) => s.kind === "tuft" && decode(s.code).north > 0.3).slice(0, 200)
+  assert.ok(north.length > 20, `${north.length} tufts on north faces`)
+  for (const s of north) {
+    const z = zOf(s.h),
+      face = facingAt(s.x, s.y, z)
+    assert.ok(face.north > 0.25)
+    for (let line = z - 600; line <= z + 400; line += 5) {
+      const terrain = snowCoverAt(line, s.x, s.y, z, () => face),
+        sink = sinkOf(s.code, s.x, s.y, s.h, line)
+      assert.ok(Math.abs(sink - terrain) < 0.12, `${sink} against ${terrain} at ${line} m`)
+    }
+    // Wholly under the snow where it lies fully, untouched below its edge.
+    assert.equal(sinkOf(s.code, s.x, s.y, s.h, z - 1000), decode(s.code).settles)
+    assert.equal(sinkOf(s.code, s.x, s.y, s.h, z + 1000), 0)
+  }
+})

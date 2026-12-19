@@ -29,6 +29,7 @@ import {
   treeMaterial,
   waterMaterial,
 } from "../geometry.ts"
+import { coverMaterial } from "../ground-cover/material.ts"
 import { terrainY } from "../ground.ts"
 import { SR445 } from "../mouths/__tests__/tunnels.ts"
 import { PALETTE } from "../palette.ts"
@@ -483,4 +484,65 @@ test("world streaming: a chunk's meshes let their arrays go once uploaded, keepi
   assert.equal(parent.children.length, 0)
   world.update(focus, 0, REACH, Infinity)
   assert.deepEqual(shapes(world), before)
+})
+
+/** The ground cover's meshes under `parent`, and each one's spots, in the order they were added. */
+const covers = (parent: Group) =>
+  parent.children
+    .filter((m): m is Mesh => (m as Mesh).material === coverMaterial)
+    .map((m) => ({ mesh: m, spots: m.geometry.getAttribute("spot").array }))
+
+test("world streaming: with Ground cover on, every built chunk lays its tufts, flowers and stones; off, they go at once and are freed; a dropped chunk's go with it; their spots let go once uploaded, and after a lost WebGL context they lay again as they were", () => {
+  const parent = new Group(),
+    world = new World(parent)
+  const { x, y } = MAP.spawns.player,
+    focus = ground(x, y)
+  streamAround(world, focus)
+  assert.equal(covers(parent).length, 0, "off at first: no cover")
+  world.groundCover = true
+  // Behind the paused settings: everything in memory at once, nothing built again.
+  const built = new Map(world.loaded)
+  assert.ok(world.update(focus, 0, REACH, Infinity) > 0)
+  assert.deepEqual(new Map(world.loaded), built)
+  const laid = covers(parent)
+  assert.ok(laid.length > 0, "the spawn's village grows cover")
+  assert.equal(world.update(focus, 0, REACH, Infinity), 0, "each chunk lays its cover once")
+  const freed = new Set<object>()
+  for (const { mesh } of laid) mesh.geometry.addEventListener("dispose", () => freed.add(mesh))
+  world.groundCover = false
+  assert.equal(covers(parent).length, 0)
+  assert.equal(freed.size, laid.length, "every cover mesh freed")
+  assert.deepEqual(new Map(world.loaded), built, "the chunks stay")
+  world.groundCover = true
+  world.update(focus, 0, REACH, Infinity)
+  const again = covers(parent)
+  assert.deepEqual(
+    again.map(({ spots }) => spots),
+    laid.map(({ spots }) => spots),
+    "laid again as it was",
+  )
+  // Once uploaded, a mesh's spots leave the heap; the shape it shares with every chunk stays for the next to copy.
+  for (const { mesh } of again) {
+    const { spot, position } = mesh.geometry.attributes
+    assert.ok(spot instanceof BufferAttribute && position instanceof BufferAttribute)
+    spot.onUploadCallback()
+    position.onUploadCallback()
+    assert.equal(spot.array, null)
+    assert.ok(position.array.length > 0, "the shape kept")
+    assert.ok(mesh.geometry.boundingSphere !== null && !mesh.castShadow && mesh.receiveShadow)
+  }
+  world.contextLost()
+  assert.equal(parent.children.length, 0)
+  world.update(focus, 0, REACH, Infinity)
+  assert.deepEqual(
+    covers(parent).map(({ spots }) => spots),
+    laid.map(({ spots }) => spots),
+  )
+  // Leaving: the dropped chunks' cover goes with them.
+  const gone = new Set<object>(),
+    mine = covers(parent)
+  for (const { mesh } of mine) mesh.geometry.addEventListener("dispose", () => gone.add(mesh))
+  world.update(ground(x + 2000, y + 1500), 0, REACH, Infinity)
+  assert.equal(gone.size, mine.length)
+  assert.ok(mine.every(({ mesh }) => mesh.parent === null))
 })
