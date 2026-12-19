@@ -131,7 +131,7 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
             │
             ▼
         post pass (texel res) ──► graded (texel res, 32-bit float, linear, before the limit)
-          outlines · edge highlights · ambient occlusion · water reflections · rain splashes ·
+          water reflections · outlines · edge highlights · ambient occlusion · rain splashes ·
           fog · haze · distance haze · sun shafts · exposure · overcast and night grades ·
           golden hour
             │
@@ -152,7 +152,10 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   occlusion's radius at the nearest zoom, the bloom's blur), so nothing pops in at the screen's
   edge. The margin grows by whole texels on both sides, so every texel's world point is unchanged,
   and only while an effect that reads past the screen is on: a bigger target changes the
-  projection's rounding, and shadow edges flip (slice 3 measured it).
+  projection's rounding, and shadow edges flip (slice 3 measured it). The water reflections are
+  the exception: a ray reads up to 256 texels up the screen, more than any margin would hold, so
+  the margin never grows for them and a mirror fades out over the last 16 texels before the
+  target's edge (slice 8).
 - **Normals from depth.** The orthographic camera makes each texel's world point exact from the
   depth texture (the fog already uses it), and flat shading makes each face's normal the cross of
   its neighbours' differences, taking on each axis the side whose two texels continue the texel's
@@ -166,8 +169,10 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
 - **Water's mirror share in the target's alpha.** three's opaque materials write alpha 1
   (`opaque_fragment` under `OPAQUE`); the water variant's patch sets `gl_FragColor.a` after that
   chunk, below 1 by how much the water mirrors. Every other opaque material keeps 1, and smoke or
-  rain blended over water raises it, so less mirrors under them. The post pass reflects where
-  alpha is under 1; the present pass writes alpha 1 to the canvas (the renderer has no alpha).
+  rain blended over water raises it, so less mirrors under them; the lamp beams add to the colour
+  only and leave it. The post pass reflects first, where alpha is under 1, from the scene as drawn
+  (before the outlines and the atmosphere); the present pass writes alpha 1 to the canvas (the
+  renderer has no alpha).
 - **Shine in the materials.** One patch of the lit variants' direct-light step
   (`src/render/sky/surface.ts`) adds a specular term, quantised to two steps, for the key light and
   the night lights alike, scaled per variant: the water's sparkle (its normal jittered by a
