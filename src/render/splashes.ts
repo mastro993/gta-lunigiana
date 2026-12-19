@@ -4,8 +4,9 @@
  * geometry.
  *
  * - Where: texels on a face turned up (the normal from depth, `depth-effects.ts`): ground, roads,
- *   roofs, decks and car roofs; not walls, nor the water, which draws its own rain rings and marks
- *   itself by its mirror share in the target's alpha (`render/sky/water-shader`).
+ *   roofs, decks and car roofs; not walls, nor water that mirrors, which draws its own rain rings
+ *   and marks itself by its mirror share in the target's alpha (`render/sky/water-shader`): its
+ *   rings, foam and streaks mirror nothing, so a splash can land on them.
  * - Which: each world cell of `SPLASH.cell` m, keyed by the texel's world point (exact from the
  *   depth: the camera is orthographic), splashes in a tick when an integer hash of the cell and the
  *   tick falls under the rain's share (`splashShare`, from the rain at the focus). The hash is

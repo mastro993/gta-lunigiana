@@ -1250,6 +1250,20 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     puff swells, rises, drifts and thins away over 1–2 s; when all 256 are in the air, the puffs owed
     meanwhile are dropped. Being transparent it draws after every opaque mesh, the x-ray
     silhouettes included, and after the marks (render order 1), and it writes no depth.
+  - Trails (`src/render/trails.ts`, Weather detail; [weather.md](weather.md#what-it-looks-like)):
+    each frame `DrawEffects` hands it every vehicle within the view's reach of the player that
+    moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt`,
+    the grip's `groundAt`, `surfaceAt` and `waterAt`). From Low, a wheel on ground with at least
+    0.1 of snow lays a point every 0.3 m or more into a second ring of 4,096 quads in the tyre
+    marks' program, a strip per wheel a tyre wide in the slush rut's colour at 0.45 × the snow's
+    cover, fading over the marks' 60 s; a point over 2 m from its strip's end (a jump, a teleport)
+    or bare ground starts a new strip, and a strip's end is kept as long as it takes to fade, so a
+    car stopped in the snow carries its tracks on. At High, a rear wheel (behind the centre of mass)
+    of a vehicle over 4 m/s throws puffs into a second pool of 256 in the smoke's program: 2.5 a
+    second per m/s over 4 × the road's wet as pale spray (0.5–1 s), or off dry gravel, dirt or
+    sand 1.5, 2 and 2.5 × how dry and bare it is as dust in the ground's colour (1.5–3 s); none
+    from a wheel under water, and no frame throws for more than 0.25 s. Off feeds and shows
+    neither; the rings keep what they hold, shown again when the level returns.
   - Marks and smoke are lit like the people and cars (the `actor` weather variant: cloud shadows,
     no snow, no wet darkening), so they are not left sunlit under an overcast sky.
   - Damaged engines (`src/render/wrecks.ts`), by the stage of damage
@@ -2500,7 +2514,30 @@ that is off taps no texture:
   at a 9-texel margin shadow edges flipped (Monzone at noon: 1,830 texels, 30 of them past 1/255).
   A switch's change resizes the targets on the next frame.
 
-The atmosphere (`post.ts`) runs after the outlines and the depth effects, so they fade into the fog
+The rain splashes (`splashes.ts`, Weather detail Low and High) come after the depth effects, behind
+their own `uniform bool`, with no geometry:
+
+- **Where**: a texel whose face turns up (its normal from depth has an up part of 0.8 or more,
+  about 37° of slope): ground, roads, roofs, decks and car roofs, not walls. A water texel that
+  mirrors (alpha under 1, its mirror share) is skipped, as the water draws its own rain rings
+  ([water.md](water.md#how-it-looks)); its rings, foam and streaks mirror nothing, so a splash can
+  land on them.
+- **Which**: the texel's world point (exact from the depth: the camera is orthographic) falls in a
+  cell of 0.25 m. An integer hash of the cell and the tick (pcg3d, the same on every GPU) splashes a
+  share of the cells: 2% at 10 mm/h of rain at the focus, growing as the rate's square root, at
+  most 5%. The cell is the world's, so a splash stays where it fell as the view scrolls.
+- **When**: the tick is the water sparkle's phase (`advanceSparkle`, 3 a second of sim time, [Surface
+  weather](#surface-weather)) plus the cell's own offset, so a texel turns on or off at most 3
+  times a second (WCAG 2.3.1), and the splashes hold still under reduced motion and while paused.
+- **How**: a splash lifts its texel 1.8 times, and at least to the sky's light on a white face, so
+  it shows on a dark road as on a pale roof, at night too (the exposure lifts it with the rest),
+  and more under a lamp.
+- **Cost**: off, or with no rain, it taps nothing; the hash comes first, so only the cells that
+  splash (at most 5%) read their slopes. Those read 2 texels each side, and the margin does not grow
+  for them: at the target's edge the side outside it reads 0 and its slope loses to the side
+  inside.
+
+The atmosphere (`post.ts`) runs after the outlines, the depth effects and the splashes, so they fade into the fog
 with what they mark: the orthographic camera makes each texel's world point exact from the depth
 texture, so the fog is world-locked and costs no extra texture taps.
 
@@ -2788,13 +2825,18 @@ order.
   (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
   blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams 7. The blob shadows draw
   in the tyre marks' material and vertex layout, so their program is the marks' and needs no
-  stand-in of its own. The lamp beams need none either: their mesh waits hidden in the scene from
+  stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
+  dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
+  tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
   the sky host's construction, and three's `compile` builds hidden meshes too.
 - 24 programs at "Press any key" (seed 42, 2026-12-18): the lamp beams' cones added 1 to the 23
   before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
   share the actors' program. The water reflections add none either (2026-12-19), a branch of the
   post pass and a line of the water variant, and 24 held after each preset, Shadows level and
-  effect switch each way in the dialog and in play. The bloom's bright pass and blur (one program
+  effect switch each way in the dialog and in play. Weather detail adds none (2026-12-19): the
+  splashes are a branch of the post pass, the snow tracks a second ring in the tyre marks' program
+  and the spray and dust a second pool in the smoke's; 24 held in a storm after each of its levels
+  in the dialog and in play, with every preset, Shadows level and effect switch. The bloom's bright pass and blur (one program
   the blur draws with twice) had added 2 to the 21 before them, which were one more than before the blit's split into
   the post and present passes. Still 24 after every graphics preset, every Shadows level and every
   effect switch each way, in play and behind the settings, from a first start at High and from a
@@ -3201,6 +3243,49 @@ each:
 - **The desktop holds every budget.**
 - **The phone's longest load task breaks its 200 ms budget at the merge-base too** on this
   machine: 221–233 ms against 223–224 ms. Every other phone number holds.
+
+Weather detail was measured on 2026-12-19 with the same Chrome, machine and lever as the water
+reflections, a storm at noon held (the rain the splashes need), the game paused: GPU time for one
+`view.render`, the median of 24 rounds of 30 frames at 1280×720 and 12 at 3840×2160, the six sets
+taking turns in one page, at the same three spots.
+
+| Spot | Size | Low | Medium | High | Ultra | High, detail Off | High, detail Low |
+|---|---|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.406 ms | 0.485 ms | 0.584 ms | 0.593 ms | 0.545 ms | 0.579 ms |
+| Sarzana | 1280×720 | 0.405 ms | 0.787 ms | 0.947 ms | 0.980 ms | 0.931 ms | 0.956 ms |
+| The Magra's mouth | 1280×720 | 0.445 ms | 0.778 ms | 2.447 ms | 2.449 ms | 2.443 ms | 2.458 ms |
+| Monzone station | 3840×2160 | 1.135 ms | 1.489 ms | 1.639 ms | 1.683 ms | 1.638 ms | 1.701 ms |
+| Sarzana | 3840×2160 | 1.655 ms | 1.502 ms | 1.673 ms | 1.630 ms | 1.676 ms | 1.680 ms |
+| The Magra's mouth | 3840×2160 | 1.837 ms | 1.607 ms | 3.062 ms | 3.028 ms | 3.048 ms | 3.092 ms |
+
+- **The splashes cost at most 0.04 ms** (Monzone station at 1280×720, High against High with the
+  detail Off), and within the noise elsewhere: the hash comes first, and only the 5% of cells
+  that splash read their slopes. The paused frame lays no trails, so the table times the splashes
+  alone; the trails draw at most 4,096 more quads and 256 more puffs in programs the frame
+  already runs.
+- **Low is quicker than High** at every spot and size. Ultra costs no more than High in a storm:
+  the overcast skips the shadow pass, Sharp's 4096 map included.
+
+With the switch off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station at
+noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off`).
+Across 28 previews (Monzone station, Sarzana, the Magra's mouth and Aulla, at noon, 16:15 and
+23:00 in clear weather and rain, and at 07:45 in fog), the switch changed the frame only in the
+rain, by single texels on the ground and roofs, and on the water only where it mirrors nothing.
+
+`pnpm perf` on the production builds, the branch's and the merge-base's in turns, three runs
+each, while other work kept the machine's load average at 13–26:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.61–0.68 s (0.61–0.63) | 16.7–16.8 ms (16.7) | 146 MB (145) | 4.929 MB (4.927) |
+| Phone at Medium | 5.96–6.43 s (5.93–6.20) | 16.8 ms (16.8) | 148–149 MB (147–148) | 4.929 MB (4.927) |
+
+- **The desktop holds every budget.**
+- **The phone's first frame passed its 6 s budget in 2 runs of 3 on each build** under that load
+  (the water reflections' runs read 5.63–5.78 s): the merge-base's too, so this slice did not
+  cause it. Its longest load task held (167–172 ms against 167–183 ms), as did every other phone
+  number.
 
 ## Audio
 
