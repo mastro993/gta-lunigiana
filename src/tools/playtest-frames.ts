@@ -40,6 +40,27 @@ export interface Frames {
 }
 
 /**
+ * The page script's step that sets the base's post cells (`PixelView.post`) to the page's: a vector
+ * or a colour copied into the base's own, a texture or a null taken as it is (both views draw with
+ * one renderer, and the base's fresh view holds null where the page holds the sun shafts' shadow
+ * map), any other value assigned, a cell the base lacks skipped. The page script runs its source,
+ * so it reads nothing from outside itself.
+ */
+export const copyCells = (
+  from: Readonly<Record<string, { readonly value: unknown }>>,
+  to: Readonly<Partial<Record<string, { value: unknown }>>>,
+): void => {
+  for (const [key, cell] of Object.entries(from)) {
+    const into = to[key]
+    if (into === undefined) continue
+    const value = cell.value
+    if (typeof value === "object" && value !== null && !("isTexture" in value))
+      (into.value as { copy(from: object): void }).copy(value)
+    else into.value = value
+  }
+}
+
+/**
  * The page script (a dev build's `gta`, the game paused so nothing else draws) that imports the
  * base's `PixelView` from `<base>/render/pipeline.ts`, sets it as the page's view stands (the size,
  * the focus, the yaw, the zoom and the post pass's cells), then draws the scene with it twice and
@@ -61,12 +82,7 @@ export const compareScript = (
   other.yaw = view.yaw
   other.texelsPerMetre = view.texelsPerMetre
   other.focus.copy(view.focus)
-  for (const [key, cell] of Object.entries(view.post)) {
-    const to = other.post[key]
-    if (to === undefined) continue
-    if (typeof cell.value === "object" && cell.value !== null && !cell.value.isTexture) to.value.copy(cell.value)
-    else to.value = cell.value
-  }
+  ;(${copyCells.toString()})(view.post, other.post)
   const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight
   const draw = (v) => {
     v.render(scene)
