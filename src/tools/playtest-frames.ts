@@ -27,7 +27,7 @@ export interface Frames {
   readonly itself: Difference
   /** The base's frame against the page's. */
   readonly branch: Difference
-  /** "timer": EXT_disjoint_timer_query_webgl2, the GPU's own time; "sync": the wall time of a draw and a read back, no vsync. */
+  /** "timer": EXT_disjoint_timer_query_webgl2, the GPU's own time of a frame drawn alone; "sync": the wall time of a draw and a read back, no vsync. */
   readonly clock: "timer" | "sync"
   /** Per graphics set timed (one when none is given), ms per frame, one per round: the base's, and the page's in the same round. */
   readonly timed: ReadonlyArray<{
@@ -60,12 +60,87 @@ export const copyCells = (
   }
 }
 
+/** The calls `timeFrames` makes on the page's WebGL2 context and its `EXT_disjoint_timer_query_webgl2`. */
+export interface TimedGl {
+  readonly RGBA: number
+  readonly UNSIGNED_BYTE: number
+  readonly QUERY_RESULT: number
+  readonly QUERY_RESULT_AVAILABLE: number
+  readPixels(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    format: number,
+    type: number,
+    out: Uint8Array,
+  ): void
+  createQuery(): object
+  beginQuery(target: number, query: object): void
+  endQuery(target: number): void
+  deleteQuery(query: object): void
+  getQueryParameter(query: object, name: number): number | boolean
+  getParameter(name: number): unknown
+}
+/** The timer extension's constants `timeFrames` reads. */
+export interface Timer {
+  readonly TIME_ELAPSED_EXT: number
+  readonly GPU_DISJOINT_EXT: number
+}
+
+/**
+ * The page script's step that draws `frames` frames with `render` and resolves to the mean ms per
+ * frame: the GPU's own time by `timer`, NaN when the GPU's clock was disjoint, or without the
+ * timer the wall time of each draw and its read back. Each frame is drawn alone, as the game draws
+ * one a display refresh: a 1 px read back after it waits until the GPU has finished it. ANGLE's
+ * Metal timer adds up the GPU spans of a query's command buffers, and a frame queued behind another
+ * overlaps it on the GPU, so its span would take in its neighbour's work: queued, Shadows Off at
+ * Monzone station at 3840×2160 read 0.62 ms dearer than Normal; drawn alone, 0.21 ms cheaper. The
+ * page script runs its source, so it reads nothing from outside itself.
+ */
+export const timeFrames = async (
+  gl: TimedGl,
+  timer: Timer | null,
+  render: () => void,
+  frames: number,
+): Promise<number> => {
+  const one = new Uint8Array(4)
+  const drain = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one)
+  drain()
+  if (timer === null) {
+    const start = performance.now()
+    for (let k = 0; k < frames; k++) {
+      render()
+      drain()
+    }
+    return (performance.now() - start) / frames
+  }
+  const queries: Array<object> = []
+  for (let k = 0; k < frames; k++) {
+    const query = gl.createQuery()
+    gl.beginQuery(timer.TIME_ELAPSED_EXT, query)
+    render()
+    gl.endQuery(timer.TIME_ELAPSED_EXT)
+    drain()
+    queries.push(query)
+  }
+  const last = queries.at(-1)!
+  while (!gl.getQueryParameter(last, gl.QUERY_RESULT_AVAILABLE))
+    await new Promise((go) => {
+      setTimeout(go, 5)
+    })
+  const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT) === true
+  const ns = queries.map((query) => Number(gl.getQueryParameter(query, gl.QUERY_RESULT)))
+  for (const query of queries) gl.deleteQuery(query)
+  return disjoint ? NaN : ns.reduce((a, b) => a + b, 0) / ns.length / 1e6
+}
+
 /**
  * The page script (a dev build's `gta`, the game paused so nothing else draws) that imports the
  * base's `PixelView` from `<base>/render/pipeline.ts`, sets it as the page's view stands (the size,
  * the focus, the yaw, the zoom and the post pass's cells), then draws the scene with it twice and
  * with the page's view once at the page's graphics switches, each read back in the task that drew
- * it. It times `rounds` rounds of `perRound` frames of each, alternating, at each set of `sets` in
+ * it. It times `rounds` rounds of `perRound` frames of each, each frame drawn alone, alternating, at each set of `sets` in
  * turn (`gta.graphics`; the page's own switches when `sets` is empty), so the GPU's clock moves
  * alike for every set, and leaves the page at the first set. It resolves to `Frames`.
  */
@@ -103,28 +178,8 @@ export const compareScript = (
   const branch = compare(first, draw(view))
   const png = (v) => { v.render(scene); return canvas.toDataURL("image/png") }
   const basePng = png(other), branchPng = png(view)
-  const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2"), one = new Uint8Array(4)
-  const time = async (v) => {
-    if (timer === null) {
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one)
-      const start = performance.now()
-      for (let k = 0; k < ${perRound}; k++) { v.render(scene); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one) }
-      return (performance.now() - start) / ${perRound}
-    }
-    const queries = []
-    for (let k = 0; k < ${perRound}; k++) {
-      const q = gl.createQuery()
-      gl.beginQuery(timer.TIME_ELAPSED_EXT, q)
-      v.render(scene)
-      gl.endQuery(timer.TIME_ELAPSED_EXT)
-      queries.push(q)
-    }
-    while (!gl.getQueryParameter(queries.at(-1), gl.QUERY_RESULT_AVAILABLE)) await new Promise((go) => setTimeout(go, 5))
-    const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT)
-    const ns = queries.map((q) => gl.getQueryParameter(q, gl.QUERY_RESULT))
-    for (const q of queries) gl.deleteQuery(q)
-    return disjoint ? NaN : ns.reduce((a, b) => a + b, 0) / ns.length / 1e6
-  }
+  const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2")
+  const time = (v) => (${timeFrames.toString()})(gl, timer, () => v.render(scene), ${perRound})
   const sets = ${JSON.stringify(sets)}
   const play = (set) => { for (const [key, level] of Object.entries(set ?? {})) gta.graphics.change(key, level) }
   const timed = (sets.length === 0 ? [undefined] : sets).map((set) => ({ set, baseMs: [], branchMs: [] }))

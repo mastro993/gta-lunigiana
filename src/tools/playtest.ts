@@ -25,8 +25,8 @@
 //   the base's pixel view and with the page's, writes <outdir>/<name>-base.png and <name>.png, and
 //   times each. It reports, as one JSON line, per spot the base against itself (the self-check: 0
 //   pixels differ, else exit 1), the base against the page (the pixels that differ, their share and the
-//   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer where the
-//   browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
+//   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer for each
+//   frame drawn alone where the browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
 //   size (1280×720) at a device pixel ratio of 1. --rounds sets the rounds of 30 frames timed (5). --graphics sets the switches both views draw the
 //   scene at, as shots' does; given more than once, the frames are compared at the first set and
 //   every set is timed, the sets taking turns each round, so the GPU's clock (which moves more
