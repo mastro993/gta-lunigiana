@@ -2920,16 +2920,18 @@ Round by round, Low against High:
 - **Sarzana:** Low is 0.08 ms quicker at 1280×720, quicker in 23 rounds of 24. At 3840×2160 it is
   0.26 ms quicker, in 16 of 24.
 - **Monzone station:** a tie, Low 0.04 and 0.03 ms slower, quicker in only 10 and 11 of 24.
-  - Few shadow casters there make the 2048 pass cost less than the noise.
+  - The tie came from the timing: these frames were queued back to back. Timed alone, Low is
+    quicker there too (Timing each frame alone, at the end of this section).
   - Medium against High (the same switches before the depth effects) puts the noise at about
     0.03 ms.
   - Off still samples the map in every lit program: only `shadow.intensity` drops to 0, so
     nothing compiles.
   - The blob shadows add one draw.
 
-Sharp's 4096 pass costs 1.5–2.0 ms more than Normal's everywhere. It also takes 96 MB more of
-graphics memory in Chrome's GPU process (macOS `footprint`: 195 → 291 MB), back to 195 MB at Off or
-Normal.
+Timed queued, Sharp's 4096 pass read 1.5–2.0 ms more than Normal's everywhere; timed alone it
+costs at most 0.21 ms more (Timing each frame alone, at the end of this section). It also takes
+96 MB more of graphics memory in Chrome's GPU process (macOS `footprint`: 195 → 291 MB), back to
+195 MB at Off or Normal.
 
 With Shadows Normal, `pnpm playtest frames` is byte-equal to the merge-base at three spots:
 Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45.
@@ -2963,12 +2965,13 @@ median of 24 rounds of 30 frames, the four sets taking turns in one page, Shadow
   ms to the scene pass for the wider margin.
 - **How much of that a whole frame shows depends on its size.** The whole frame shows 0.075 ms of
   it at 1920×1080 and 0.63 ms at 3840×2160. Reversing the sets' order gave 1.080, 1.433, 1.598
-  and 1.707 ms at 3840×2160.
+  and 1.707 ms at 3840×2160. These frames were queued back to back, and the timer counted their
+  overlap on the GPU (Timing each frame alone, at the end of this section).
 - **Sarzana costs more than Monzone at 1280×720.** Its roofs, walls and kerbs put more texels next
   to a step that falls away, and only those texels work out a neighbour's normal.
-- **Compare 4K numbers only within the page's own runs.** At 3840×2160 the merge-base's view,
-  timed first in each round, read 0.19–0.30 ms slower than the page's for the same frame (both
-  effects off). At 1280×720 the two agree within 0.004 ms.
+- **The merge-base's view read slower than the page's for the same frame.** Timed first in each
+  round, it read 0.19–0.30 ms slower at 3840×2160 (both effects off), and within 0.004 ms at
+  1280×720. That too was the queued timing: timed alone, the two agree.
 
 The presets in turns (1280×720 over 24 rounds, 3840×2160 over 12):
 
@@ -2983,8 +2986,8 @@ The presets in turns (1280×720 over 24 rounds, 3840×2160 over 12):
   3840×2160 (by 0.43 and 0.45 ms).
 - **At Monzone station at 1280×720 the two tie.** Three runs read Low 0.481, 0.479 and 0.415 ms
   against High 0.471, 0.481 and 0.469 ms. The merge-base's own Low read 0.50–0.54 ms there against
-  its High 0.42 ms: Shadows Off was no cheaper than Normal at that spot before the effects (see
-  the presets above).
+  its High 0.42 ms. Timed queued, Shadows Off read no cheaper than Normal at that spot; timed
+  alone, it is quicker.
 - **The effects add little to Medium and High there:** 0.026 ms with edge highlights alone, 0.049
   ms with both.
 - **The edge test's early-out cut the cost.** The edge test checks that a neighbour falls behind
@@ -3061,8 +3064,9 @@ and Fosdinovo at a clear noon, Sarzana at a clear 23:00.
   the present pass adds one texture read per device pixel.
 - **Low is quicker than High everywhere:** by 0.17–0.25 ms at 1280×720 and by 0.10–0.21 ms at
   3840×2160.
-- **This GPU makes Sharp shadows cheap:** Ultra costs at most 0.13 ms more than High here, against
-  1.5–2.0 ms on the M4 Pro above.
+- **Sharp shadows are cheap here too:** Ultra costs at most 0.13 ms more than High, as on the M4
+  Pro once each frame is timed alone (at most 0.21 ms; the M4 Pro's queued 1.5–2.0 ms above came
+  from the timing).
 - Low is byte-equal to the merge-base at every spot and size of these runs.
 
 `pnpm perf` on the production builds, the branch's and the merge-base's in turns in one Edge:
@@ -3211,11 +3215,10 @@ slower than the Edge above, so compare within this table only.
   where a step of 1 differs by 9–63 pixels of float rounding. A pyramid of each block's nearest
   depth would skip empty texels exactly, at the price of a pass, a target and a program.
 - **Low is quicker than High** at every spot and size except Monzone station at 3840×2160. There
-  Low reads 1.230 against 1.006 ms, and the merge-base's view reads the same way (1.544 against
-  0.847 ms). Shadows Off costs 0.4–0.5 ms there: Medium reads 0.952 ms, 1.429 ms with Shadows Off,
-  and Low with Normal shadows 0.858 ms. Off still samples the map, and the graphics presets'
-  run above found Low no quicker than High at Monzone station either, so this slice did not
-  cause it.
+  Low read 1.230 against 1.006 ms, and the merge-base's view read the same way (1.544 against
+  0.847 ms). Shadows Off read 0.4–0.5 ms dearer there: Medium 0.952 ms, 1.429 ms with Shadows Off,
+  and Low with Normal shadows 0.858 ms. The queued timing caused it, not Shadows Off: timed alone,
+  Low is quicker there too (Timing each frame alone, at the end of this section).
 - **Ultra's Sharp shadows** cost up to 1.2 ms more than High here, as the 4096 pass did above.
 - **The merge-base's view differs at the Magra's mouth only in alpha:** 97% of the pixels, by at
   most 102 of 255, which is 0.4 × 255. The frames lever's base view draws the page's water
@@ -3305,6 +3308,55 @@ machine's load average at 13–26:
   (the water reflections' runs read 5.63–5.78 s): the merge-base's too, so this slice did not
   cause it. Its longest load task held (167–172 ms against 167–183 ms), as did every other phone
   number.
+
+Timing each frame alone (2026-12-19, the same Chrome, machine and lever, seed 42, dev server, a
+clear noon held, the game paused behind the settings) puts Low below High everywhere, Monzone
+station at 3840×2160 included. Until this date the frames lever timed 30 frames queued back to
+back. ANGLE's Metal timer adds up the GPU spans of the command buffers inside a query
+(`QueryMtl.mm`, `mtl_command_buffer.mm` in ANGLE), and a frame queued behind another overlaps it
+on the GPU, so its span takes in its neighbour's work. At Monzone station at 3840×2160, 30 queued
+frames of High with Shadows Off took 0.497 ms a frame from the first draw to the last read back,
+while their queries added up to 1.633 ms a frame. The lever now drains the GPU after each timed
+frame with a 1 px read back, as the game draws one frame a display refresh. High against High
+with Shadows Off there, 12 rounds of 30 frames in turns in one page:
+
+| Timing | High | High, Shadows Off |
+|---|---|---|
+| Queued (the lever before) | 1.012 ms | 1.633 ms |
+| Each frame alone (the lever now) | 0.836 ms | 0.620 ms |
+| Wall time of a draw and a read back | 1.833 ms | 1.393 ms |
+
+- **Skipping the shadow pass is what read dearer.** Off's three parts timed apart: the pass
+  skipped alone read 1.716 ms queued against High's 1.020 ms; the map's darkening at 0 and the
+  blob shadows each read within 0.007 ms of High. Timed alone, the skipped pass saves 0.21 ms.
+- **The views agree once each frame is timed alone.** At Low, where both views draw the same
+  work, the merge-base's view and the page's read 1.456 and 1.222 ms queued, and 0.532 and
+  0.526 ms timed alone. At the other sets the merge-base's view reads lower, because the lever
+  copies only the post pass's cells into it, so its depth effects and bloom stay off.
+
+The presets timed alone, the median of 24 rounds of 30 frames at 1280×720 and 12 at 3840×2160,
+the five sets taking turns in one page, load average 3:
+
+| Spot | Size | Low | Medium | High | Ultra | High, Shadows Off |
+|---|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.497 ms | 0.904 ms | 0.882 ms | 0.869 ms | 0.474 ms |
+| Sarzana | 1280×720 | 0.343 ms | 0.719 ms | 0.560 ms | 0.726 ms | 0.412 ms |
+| The Magra's mouth | 1280×720 | 0.139 ms | 0.342 ms | 0.839 ms | 0.932 ms | 0.585 ms |
+| Monzone station | 3840×2160 | 0.524 ms | 0.811 ms | 0.845 ms | 0.969 ms | 0.626 ms |
+| Sarzana | 3840×2160 | 0.381 ms | 0.705 ms | 0.741 ms | 0.955 ms | 0.458 ms |
+| The Magra's mouth | 3840×2160 | 0.287 ms | 0.476 ms | 0.967 ms | 1.038 ms | 0.662 ms |
+
+- **Low is quicker than High at every spot and size**, here and in two more runs taken while
+  other work kept the load average at 6–11: by 0.15 ms at the least (Sarzana at 1280×720, 0.467
+  against 0.619 ms).
+- **Shadows Off is quicker than Normal everywhere**, in all three runs: 0.15–0.41 ms below High
+  in this one.
+- **Sharp shadows cost at most 0.21 ms**, Ultra against High.
+- **Runs differ by up to 0.77 ms under load** (Medium at Monzone station at 3840×2160: 0.811,
+  1.037 and 1.578 ms), so compare sets only within one run. Medium read above High at Sarzana at
+  1280×720 in this run, and below it in the other two and in a separate page with the presets in
+  both orders (0.390 and 0.375 against 0.414 and 0.438 ms).
+- The tables above keep their numbers as measured, queued.
 
 ## Audio
 

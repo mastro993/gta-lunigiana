@@ -27,7 +27,7 @@ export interface Frames {
   readonly itself: Difference
   /** The base's frame against the page's. */
   readonly branch: Difference
-  /** "timer": EXT_disjoint_timer_query_webgl2, the GPU's own time; "sync": the wall time of a draw and a read back, no vsync. */
+  /** "timer": EXT_disjoint_timer_query_webgl2, the GPU's own time of a frame drawn alone; "sync": the wall time of a draw and a read back, no vsync. */
   readonly clock: "timer" | "sync"
   /** Per graphics set timed (one when none is given), ms per frame, one per round: the base's, and the page's in the same round. */
   readonly timed: ReadonlyArray<{
@@ -65,7 +65,7 @@ export const copyCells = (
  * base's `PixelView` from `<base>/render/pipeline.ts`, sets it as the page's view stands (the size,
  * the focus, the yaw, the zoom and the post pass's cells), then draws the scene with it twice and
  * with the page's view once at the page's graphics switches, each read back in the task that drew
- * it. It times `rounds` rounds of `perRound` frames of each, alternating, at each set of `sets` in
+ * it. It times `rounds` rounds of `perRound` frames of each, each frame drawn alone, alternating, at each set of `sets` in
  * turn (`gta.graphics`; the page's own switches when `sets` is empty), so the GPU's clock moves
  * alike for every set, and leaves the page at the first set. It resolves to `Frames`.
  */
@@ -104,19 +104,26 @@ export const compareScript = (
   const png = (v) => { v.render(scene); return canvas.toDataURL("image/png") }
   const basePng = png(other), branchPng = png(view)
   const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2"), one = new Uint8Array(4)
+  // A 1 px read back waits for the GPU to finish every frame drawn so far.
+  const drain = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one)
   const time = async (v) => {
+    drain()
     if (timer === null) {
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one)
       const start = performance.now()
-      for (let k = 0; k < ${perRound}; k++) { v.render(scene); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one) }
+      for (let k = 0; k < ${perRound}; k++) { v.render(scene); drain() }
       return (performance.now() - start) / ${perRound}
     }
+    // Each frame drawn alone, as the game draws one a display refresh. ANGLE's Metal timer sums its
+    // command buffers' spans, and a frame queued behind another overlaps it on the GPU, so its span
+    // takes in its neighbour's work: Shadows Off at Monzone station at 3840×2160 read 0.7 ms dearer
+    // than Normal queued, and 0.21 ms cheaper drained.
     const queries = []
     for (let k = 0; k < ${perRound}; k++) {
       const q = gl.createQuery()
       gl.beginQuery(timer.TIME_ELAPSED_EXT, q)
       v.render(scene)
       gl.endQuery(timer.TIME_ELAPSED_EXT)
+      drain()
       queries.push(q)
     }
     while (!gl.getQueryParameter(queries.at(-1), gl.QUERY_RESULT_AVAILABLE)) await new Promise((go) => setTimeout(go, 5))
