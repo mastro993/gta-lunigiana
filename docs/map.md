@@ -1587,22 +1587,24 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   i −19…−16 for j 15…17 ([Map files](#map-files)). A later part fills a notch when its rectangles
   cover it.
 - **Lines** (roads, water, rail, barriers and the CTR's tracks) are clipped to the play area
-  (`clipToPlay`): each segment is cut where it crosses the outline and each stretch kept by its
-  middle. Original vertices keep their OSM ids and cut points have none, which is how the
-  road-exit caps, the graph's exits and the rail's terminals find where a line leaves
-  (`clipPieces` also gives each piece's start along the whole line, which only a pier's runs read,
-  to keep their wet and dry stretches in order, `shore.ts`). On a vertical or horizontal
-  edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on the same 0.1 m point (the
-  grid the map is written on) as the vertex beside it takes that vertex's place, the vertex's id
-  dropped from that line (the cut keeps none, which is how those stages find where it leaves; no
-  such vertex is a junction today), and a piece left on one point is dropped, so no piece ships a
-  segment of no length, which as a road-graph edge of 0 m breaks the traffic graph's and the rail's
-  checks (an edge passing a few centimetres from a vertex made one). A stretch shorter than 10 µm
-  between two crossings is a corner passed, too short for its middle to tell: past a convex corner
-  it is left out, as Liang–Barsky takes the later of two entries, and past a reflex one (both
-  stretches beside it in play) it is kept, so a road round an L's inner corner is not cut in two.
-  The roads, water and rail are also cut to what lies beyond the outline in the box (`clipBeyond`),
-  for the trees there to keep off ([section
+  (`clipToPlay`): each segment is cut where it crosses the outline (tested against the outline's
+  edges in the bands its rows reach and a metre round them, `edgesAcross`, which hold every edge it
+  crosses; an edge on the segment's own line beyond its rows is left out, where a walk over all of
+  them could cut from rounding alone) and each stretch kept by its middle. Original vertices keep
+  their OSM ids and cut points have none, which is how the road-exit caps, the graph's exits and the
+  rail's terminals find where a line leaves (`clipPieces` also gives each piece's start along the
+  whole line, which only a pier's runs read, to keep their wet and dry stretches in order,
+  `shore.ts`). On a vertical or horizontal edge the cut is Liang–Barsky's to the bit (t = (X − a.x)
+  / dx). A cut on the same 0.1 m point (the grid the map is written on) as the vertex beside it
+  takes that vertex's place, the vertex's id dropped from that line (the cut keeps none, which is
+  how those stages find where it leaves; no such vertex is a junction today), and a piece left on
+  one point is dropped, so no piece ships a segment of no length, which as a road-graph edge of 0 m
+  breaks the traffic graph's and the rail's checks (an edge passing a few centimetres from a vertex
+  made one). A stretch shorter than 10 µm between two crossings is a corner passed, too short for
+  its middle to tell: past a convex corner it is left out, as Liang–Barsky takes the later of two
+  entries, and past a reflex one (both stretches beside it in play) it is kept, so a road round an
+  L's inner corner is not cut in two. The roads, water and rail are also cut to what lies beyond the
+  outline in the box (`clipBeyond`), for the trees there to keep off ([section
   12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), and the water for the catchments to
   burn, so a river the outline cuts drains on down it ([section
   6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); the map never carries
@@ -4849,7 +4851,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
-| `outline` | the play area's outline (`src/tools/play-area.ts`): flat rings on 0.1 m, outer counter-clockwise, holes clockwise (the play area left of every edge), each from its lowest (y, x) vertex; `insideRings` and `ringsDistance` (`src/sim/map/outline.ts`) test points against it. Lunigiana's is one ring, Cesena's one ring, `bounds` itself. The game tests a point against the play area with it (`inPlay` and `outlineDistance` in `src/sim/map/index.ts`: teleports, bolts, herds, tunnel portals), the minimap clips to it, and the build's overview is transparent outside it; `bounds` is only the heightmap's extent |
+| `outline` | the play area's outline (`src/tools/play-area.ts`): flat rings on 0.1 m, outer counter-clockwise, holes clockwise (the play area left of every edge), each from its lowest (y, x) vertex; `insideRings` and `ringsDistance` (`src/sim/map/outline.ts`) test points against it, `insideRings` on the edges of the horizontal bands near the point (one band a vertex: the point's band for the even-odd test, and the bands within its margin and a metre for the edges it may lie on), which answers as a walk over every edge does: the build tests every cell of the walls and the terrain's sources against it. A ring's bands are made on its first test, so a ring must not change once tested. Lunigiana's is one ring, Cesena's one ring, `bounds` itself. The game tests a point against the play area with it (`inPlay` and `outlineDistance` in `src/sim/map/index.ts`: teleports, bolts, herds, tunnel portals), the minimap clips to it, and the build's overview is transparent outside it; `bounds` is only the heightmap's extent |
 | `heightmap` | the terrain lattice: `cell` (4 m), `cols`, `rows`, `x0`, `y0`, and `ax`, `ay`, the region's anchor (`region.ts`), only where it is not (x0, y0); its nodes are the tiles'. The lookups (`heightAt`, `terrainZ`, `coverAt`) and the land cover's raster (`coverBlocks`: its scanline and its cells near a wall or a road) measure a point's cell from the anchor (`anchorOf` in `src/sim/map/kinds.ts`), so a point keeps its height and its cover to the bit, and the bake its tables, when a part grows the box west or south and brings no data near the point ([Adding a part](map-parts.md#adding-a-part)); Lunigiana's names lucido's corner, `ax` −2900, `ay` −6100, its box's corner lying at x −11500 since Fosdinovo (x −5300 with Fivizzano), and Cesena's anchor is its corner, so its file names none |
 | `tiles` | `{ i, j, zmin, zmax }` per tile, south to north then west to east: its lowest and highest node, decimetres |
 | `place` | `floor` and `downslope`, the sky's place ([weather.md](weather.md)), fitted at build time over every node the listed tiles hold (`listedNodes` in `grid-tiles.ts`: an L's notch has none) |
@@ -5789,8 +5791,8 @@ over both; its bed shelving from the shore to 3 m, an island over it left, its e
 it), two river polygons meeting across a river and a tributary (carved to the floor at the nearest
 point, the seam between them carved as their inside, a bank over the river and the outer edge
 left, but raised to the floor where a ditch along it lies under it in the pass before the claims, a
-gravel bar raised only in the pass that raises bars) and a river polygon no river reaches
-(still water); that windows meeting at a column through the lake and its outlet, or at a row across
+gravel bar raised only in the pass that raises bars), a river polygon no river reaches
+(still water) and one whose waterway reaches it only by its corner, 0.5 m inside (a waterway still); that windows meeting at a column through the lake and its outlet, or at a row across
 the river polygons and the bar, carve every node as the whole grid does (red with the ring of cells
 round a window left out); and which nodes the roads may not claim. `water.test.ts` checks that
 `dropPerched` keeps a lake's samples, and drops a surface more than `PERCH` (1 m) over a lake's
@@ -6410,9 +6412,14 @@ the map ships it, repeats a vertex, Lunigiana's outline one counter-clockwise ri
 each part's side either the outline or ground in play 0.1 m to both sides, so no slit or sliver
 along a seam passes), and every 300 m across the box in play where some part's own mask (or
 rectangles) holds the point, within a metre of the outline aside, and clipping to one rectangle
-against Liang–Barsky on 4000 random lines and lines through its corners;
+against Liang–Barsky on 4000 random lines and lines through its corners, and `crossingsOf`'s cuts
+equal to a walk over every edge's, to the bit, on a jagged ring off the lattice and a segment a hair
+under a notch's floor across a band's edge;
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
-clockwise hole, and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
+clockwise hole, its answers on a winding ring of 449 vertices and a hole of 100, on and round each
+vertex and at random, equal to a walk over every edge (it tests only the edges in the point's
+bands), `edgesAcross` giving every edge whose y range meets the rows asked (the edges a segment's
+cuts are looked for on), and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
 closing the L and a rectangle's running south, east, north, west, and a guard rail kept whole along
 its road inside its w/2 but opened where a drivable road's middle 1.2 m reaches it, to the last free
 0.25 m sample, as OSM's by Tendola needs, while a wall drawn the same, standing in the road, goes;

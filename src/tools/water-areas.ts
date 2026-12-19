@@ -98,6 +98,16 @@ const shore2 = (rings: ReadonlyArray<ReadonlyArray<number>>, x: number, y: numbe
   return best
 }
 
+/**
+ * The box of flat points [x0, y0, x1, y1, ...], a metre wider each way. A point outside such a box
+ * of rings is in none of them, to the bit: so far out, no edge crosses its row in `inRings`, or each
+ * one that does crosses it to its east, an even count.
+ */
+const nearBox = (points: ReadonlyArray<number>): readonly [number, number, number, number] => {
+  const [x0, y0, x1, y1] = ringBox(points)
+  return [x0 - 1, y0 - 1, x1 + 1, y1 + 1]
+}
+
 /** Whether two boxes (minX, minY, maxX, maxY) meet. */
 const meet = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) =>
   a[0]! <= b[2]! && b[0]! <= a[2]! && a[1]! <= b[3]! && b[1]! <= a[3]!
@@ -118,11 +128,23 @@ const inWindow = <A extends { readonly box: CarvedArea["box"] }>(
 }
 
 /**
- * The cells of `rings` over `g`'s window and the ring of cells round it, filled from the anchor as
- * the land cover is (so a cell comes out the same in every window that holds it), into `cells`
- * (`span.cols + 1` × `span.rows + 1`, from the cell south-west of the window's first node).
+ * Cells over `g`'s window and the ring of cells round it: `filled` (`span.cols + 1` by
+ * `span.rows + 1`, from the cell south-west of the window's first node) holds 1 for each cell
+ * `fillCells` filled, and rows r0…r1, columns c0…c1 bound those cells (none while r0 > r1).
  */
-const fillCells = (g: Grid, rings: ReadonlyArray<ReadonlyArray<number>>, cells: Uint8Array) => {
+interface Cells {
+  readonly filled: Uint8Array
+  r0: number
+  r1: number
+  c0: number
+  c1: number
+}
+
+/**
+ * The cells of `rings` over `g`'s window and the ring of cells round it, filled from the anchor as
+ * the land cover is (so a cell comes out the same in every window that holds it), into `cells`.
+ */
+const fillCells = (g: Grid, rings: ReadonlyArray<ReadonlyArray<number>>, cells: Cells) => {
   const span = g.span ?? { i0: 0, j0: 0, cols: g.cols, rows: g.rows }
   const [ai, aj] = anchorNode(g)
   fillPolygon(
@@ -131,14 +153,28 @@ const fillCells = (g: Grid, rings: ReadonlyArray<ReadonlyArray<number>>, cells: 
     g.ay,
     g.cell,
     { c0: span.i0 - 1 - ai, r0: span.j0 - 1 - aj, cols: span.cols + 1, rows: span.rows + 1 },
-    (k) => (cells[k] = 1),
+    (k) => {
+      const r = Math.floor(k / (span.cols + 1)),
+        c = k - r * (span.cols + 1)
+      cells.filled[k] = 1
+      cells.r0 = Math.min(cells.r0, r)
+      cells.r1 = Math.max(cells.r1, r)
+      cells.c0 = Math.min(cells.c0, c)
+      cells.c1 = Math.max(cells.c1, c)
+    },
   )
 }
 
-/** A fresh cell mask for `g`'s window and the ring round it (`fillCells`). */
-const cellMask = (g: Grid) => {
+/** Fresh cells for `g`'s window and the ring round it, none filled (`fillCells`). */
+const cellMask = (g: Grid): Cells => {
   const span = g.span ?? { i0: 0, j0: 0, cols: g.cols, rows: g.rows }
-  return new Uint8Array((span.cols + 1) * (span.rows + 1))
+  return {
+    filled: new Uint8Array((span.cols + 1) * (span.rows + 1)),
+    r0: Infinity,
+    r1: -1,
+    c0: Infinity,
+    c1: -1,
+  }
 }
 
 /**
@@ -148,20 +184,20 @@ const cellMask = (g: Grid) => {
  */
 const eachNode = (
   g: Grid,
-  cells: Uint8Array,
+  cells: Cells,
   set: (k: number, edge: boolean) => void,
-  whole: Uint8Array = cells,
+  whole: Cells = cells,
 ): void => {
   const span = g.span ?? { i0: 0, j0: 0, cols: g.cols, rows: g.rows }
-  const cols = span.cols + 1
-  for (let r = 0; r < span.rows; r++)
-    for (let c = 0; c < span.cols; c++) {
+  const cols = span.cols + 1,
+    { filled } = cells,
+    all = whole.filled
+  // Node (c, r) touches cells c and c + 1 of rows r and r + 1: past the filled cells' box, none.
+  for (let r = Math.max(0, cells.r0 - 1); r <= Math.min(span.rows - 1, cells.r1); r++)
+    for (let c = Math.max(0, cells.c0 - 1); c <= Math.min(span.cols - 1, cells.c1); c++) {
       const k = r * cols + c
-      if (cells[k]! + cells[k + 1]! + cells[k + cols]! + cells[k + cols + 1]! > 0)
-        set(
-          r * span.cols + c,
-          whole[k]! + whole[k + 1]! + whole[k + cols]! + whole[k + cols + 1]! < 4,
-        )
+      if (filled[k]! + filled[k + 1]! + filled[k + cols]! + filled[k + cols + 1]! > 0)
+        set(r * span.cols + c, all[k]! + all[k + 1]! + all[k + cols]! + all[k + cols + 1]! < 4)
     }
 }
 
@@ -279,14 +315,17 @@ export const waterAreas = (
     .filter((a) => a.kind === "pebble")
     .map((a) => ({ rings: a.rings, box: ringBox(a.rings[0]!) }))
   const carved: Array<CarvedArea> = []
+  const lines = wp.map((p) => nearBox(p.x.flatMap((x, k) => [x, p.y[k]!])))
   const out = areas.map((a): Area => {
     if (!isWaterArea(a.kind)) return a
-    const box = ringBox(a.rings[0]!)
+    const box = ringBox(a.rings[0]!),
+      near = { rings: a.rings, box: nearBox(a.rings.flat()) }
     const waters =
       a.kind === "river"
         ? water.flatMap((_, i) => {
             const p = wp[i]!
-            for (let k = 0; k < p.x.length; k++) if (inRings(a.rings, p.x[k]!, p.y[k]!)) return [i]
+            if (meet(lines[i]!, near.box))
+              for (let k = 0; k < p.x.length; k++) if (holds(near, p.x[k]!, p.y[k]!)) return [i]
             return []
           })
         : []
