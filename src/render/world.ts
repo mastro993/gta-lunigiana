@@ -15,6 +15,7 @@
  * @module render/world
  */
 import {
+  BufferAttribute,
   InstancedMesh,
   Mesh,
   type BufferGeometry,
@@ -52,12 +53,23 @@ import { terrainChunk } from "./terrain.ts"
 import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
+/**
+ * A chunk's mesh of `geometry`, kept on the GPU as the tree models are (`onGpu` in render/tree-models): it keeps the
+ * bounding sphere culling reads, and its arrays leave the heap once three has uploaded them, as nothing on the CPU reads
+ * them after. A lost WebGL context takes the buffers with it, so the world then builds the chunk again (`contextLost`).
+ */
 const staticMesh = (
   geometry: BufferGeometry,
   material: Material,
   cast: boolean,
   receive = true,
 ): Mesh => {
+  geometry.computeBoundingSphere()
+  for (const attribute of Object.values(geometry.attributes))
+    if (attribute instanceof BufferAttribute)
+      attribute.onUpload(() => {
+        ;(attribute as { array: unknown }).array = null
+      })
   const mesh = new Mesh(geometry, material)
   mesh.castShadow = cast
   mesh.receiveShadow = receive
@@ -89,8 +101,8 @@ export class World {
   private readonly drawn: Array<Drawn | undefined> = []
   /** Per tile, the chunks whose build reads it, of those whose needs are known. */
   private readonly readers: ReadonlyArray<Set<number>> = this.tiles.keys.map(() => new Set())
-  /** Each chunk's box: from its tiles' lowest and highest nodes until its terrain is in, then exact (`exact`). */
-  private readonly boxes = this.tiles.boxes.slice()
+  /** Each chunk's box: from its tiles' lowest and highest nodes until its terrain is in, then exact (`exact`); the plan's own, which this world alone took. */
+  private readonly boxes = this.tiles.boxes
   private readonly exact = new Uint8Array(CHUNKS.x * CHUNKS.y)
   /** Per tile (index into `MAP.tiles`): its trees by chunk once the host has handed it over. */
   private readonly trees: Array<ReturnType<typeof bucketTileTrees> | undefined> =
@@ -222,6 +234,14 @@ export class World {
     this.trees[t] = undefined
   }
 
+  /**
+   * The WebGL context is lost, and every buffer with it: drops every built chunk, whose arrays left the heap once uploaded
+   * (`staticMesh`), so each builds again (`update`) for the restored context to upload.
+   */
+  contextLost(): void {
+    for (const key of this.loaded.keys()) this.drop(key)
+  }
+
   /** Whether tile `t` has been handed over (and not let go since). */
   private readonly isIn = (t: number): boolean => this.trees[t] !== undefined
 
@@ -258,7 +278,7 @@ export class World {
     if (!sink.water.empty) meshes.push(staticMesh(sink.water.geometry(), waterMaterial, false))
     // Unlit: it neither casts nor receives (an unlit program has no use for the shadow map).
     if (!sink.glow.empty) meshes.push(staticMesh(sink.glow.geometry(), glowMaterial, false, false))
-    const trees = chunkTrees(needs.map((t) => this.trees[t]?.get(key)))
+    const trees = chunkTrees(needs.map((t) => [this.tiles.keys[t]!, this.trees[t]?.get(key)]))
     return trees === undefined ? meshes : [...meshes, ...treeMeshes(trees, treeMaterial)]
   }
 }

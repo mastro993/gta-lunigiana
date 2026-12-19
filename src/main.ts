@@ -109,9 +109,6 @@ const renderer = new WebGLRenderer({
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = BasicShadowMap
 renderer.info.autoReset = false // three renders per frame (scene, post, present): reset once per frame instead
-// A restored context uploads every geometry again, after three re-creates its state: the tree models
-// dropped their arrays on their first upload and get them back for it.
-canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 
 const scene = new Scene()
 // The sun (the moon at night) on its real arc, fixed in the sky, the sky light, the weather and the night lights: every light
@@ -126,6 +123,11 @@ const start = utcFromRome(
   daysFromCivil(today.getFullYear(), today.getMonth() + 1, today.getDate()) * DAY + 8 * 3600,
 )
 const world = new World(scene)
+// A lost context takes every buffer with it, and a restored one uploads every geometry again, after three re-creates its
+// state. The world's chunks and the tree models dropped their arrays on their first upload: the world drops every chunk,
+// which builds again, and the models, which every chunk shares, get their arrays back.
+canvas.addEventListener("webglcontextlost", () => world.contextLost())
+canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 // The tiles boot.ts handed over cover the start; from here on the stream brings them in round the player and the view.
 for (const key of residentTiles()) {
   world.tileProvided(key)

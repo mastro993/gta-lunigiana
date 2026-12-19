@@ -161,7 +161,6 @@ test("cut into chunks, a lift's triangles are drawn once each: none twice, none 
     rope = 0,
     chunks = 0
   buckets.forEach((entries, key) => {
-    if (entries.length === 0) return
     chunks++
     const sink = emptySink(),
       elsewhere = emptySink()
@@ -188,7 +187,6 @@ test("a span running along a chunk's edge keeps both its ropes", () => {
   const whole = drawn(l)
   let rope = 0
   bucketPieces([piece]).forEach((entries, key) => {
-    if (entries.length === 0) return
     const sink = emptySink(),
       elsewhere = emptySink()
     const at = (x: number, py: number): Sink => (chunkOf(x, py) === key ? sink : elsewhere)

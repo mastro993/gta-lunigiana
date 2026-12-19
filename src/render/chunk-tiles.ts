@@ -41,7 +41,10 @@ export interface ChunkTiles {
   readonly bases: ReadonlyArray<ReadonlyArray<number>>
   /** Per tile, the chunks it plans: those whose middle it holds. */
   readonly owned: ReadonlyArray<ReadonlyArray<number>>
-  /** Every chunk's box from its terrain tiles' lowest and highest nodes (`boundBox`): never smaller than its exact box. */
+  /**
+   * Every chunk's box from its terrain tiles' lowest and highest nodes (`boundBox`): never smaller than its exact box. The
+   * `World` that takes the plan (`takePlan`) narrows a chunk's to its exact box once its terrain is in (`exactBox`).
+   */
   readonly boxes: Float32Array
   /** Every tile's box (the layout of `boxes`): round the boxes of the chunks it plans. */
   readonly tileBoxes: Float32Array

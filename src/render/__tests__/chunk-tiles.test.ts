@@ -14,7 +14,7 @@ import { checkPlan } from "./chunk-tile-checks.ts"
 const plan = chunkTiles()
 /** The tiles chunk `key` reads drawing its part of `piece` alone. */
 const needsWith = (key: number, piece: Piece) =>
-  plan.needs(key, bucketPieces([piece])[key]!, () => piece)
+  plan.needs(key, bucketPieces([piece]).get(key)!, () => piece)
 
 test("chunk tiles: a chunk's base holds its terrain's tiles; one tile plans each chunk, its box round the chunk's, in the four tiles round (0, 0) by Monzone", () => {
   const tiles = ["-1_-1", "0_-1", "-1_0", "0_0"].map((key) => plan.index.get(key)!),

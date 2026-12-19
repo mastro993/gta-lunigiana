@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Group, InstancedMesh, type Mesh, Vector2, Vector3 } from "three"
+import { BufferAttribute, Group, InstancedMesh, type Mesh, Vector2, Vector3 } from "three"
 
 import { MAP } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
@@ -449,4 +449,38 @@ test("world streaming: handed its tiles in either order, or one let go and hande
   second.tileProvided("0_0")
   second.update(focus, 0, REACH, Infinity)
   assert.deepEqual(shapes(second), shapes(first))
+})
+
+test("world streaming: a chunk's meshes let their arrays go once uploaded, keeping the bounding sphere culling reads, and after a lost WebGL context every chunk in view builds again, vertex for vertex", () => {
+  const parent = new Group(),
+    world = new World(parent)
+  const { x, y } = MAP.spawns.player,
+    focus = ground(x, y)
+  streamAround(world, focus)
+  const before = shapes(world)
+  // The tree meshes' models are shared (tree-models.test.ts): here, every chunk's own geometry.
+  const own = [...world.loaded.values()].flat().filter((m) => !(m instanceof InstancedMesh))
+  const spheres = own.map((m) => {
+    const copy = m.geometry.clone()
+    copy.boundingSphere = null
+    copy.computeBoundingSphere()
+    return copy.boundingSphere!
+  })
+  // What three calls once it has copied an attribute to the GPU.
+  for (const m of own)
+    for (const attribute of Object.values(m.geometry.attributes)) {
+      assert.ok(attribute instanceof BufferAttribute)
+      attribute.onUploadCallback()
+    }
+  for (const [k, m] of own.entries()) {
+    for (const [name, { array }] of Object.entries(m.geometry.attributes))
+      assert.equal(array, null, `${name} left the heap`)
+    assert.ok(m.geometry.boundingSphere?.equals(spheres[k]!), "the sphere culling reads is kept")
+  }
+  // A lost context takes the buffers with it: every chunk goes, and builds again as it was.
+  world.contextLost()
+  assert.equal(world.loaded.size, 0)
+  assert.equal(parent.children.length, 0)
+  world.update(focus, 0, REACH, Infinity)
+  assert.deepEqual(shapes(world), before)
 })

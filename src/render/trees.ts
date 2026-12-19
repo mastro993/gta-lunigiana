@@ -219,43 +219,67 @@ export const inCrown = (
 type ChunkTrees = ArrayLike<number>
 
 /**
- * The trees of tile `key` (in memory) bucketed by chunk, each tree within the apron width of a map
- * edge with its mirror images across it: the whole map's buckets cut by tile.
+ * A tile's trees in one chunk (`bucketTileTrees`), one code a tree: tree k of its tile's list (`tileTrees`) as `IMAGES` × k
+ * plus which image of it stands in the chunk: 3 × its x image plus its y image, each 0 (where it stands), 1 (mirrored
+ * across the map's low edge) or 2 (across its high one).
  */
-export const bucketTileTrees = (key: string): Map<number, ChunkTrees> => {
+type Bucket = Int32Array
+/** How many images of a tree a bucket's code tells apart (`Bucket`). */
+const IMAGES = 9
+
+/** Image `image` (0, 1 or 2: `Bucket`) of coordinate `v`, the map's edges at `min` and `max`. */
+const imageOf = (v: number, image: number, min: number, max: number): number =>
+  image === 0 ? v : image === 1 ? 2 * min - v : 2 * max - v
+
+/**
+ * The trees of tile `key` (in memory) bucketed by chunk, each tree within the apron width of a map
+ * edge with its mirror images across it: the whole map's buckets cut by tile, a code a tree (`Bucket`).
+ */
+export const bucketTileTrees = (key: string): Map<number, Bucket> => {
   const { minX, minY, maxX, maxY } = MAP.bounds
   const reach = APRON * MAP.heightmap.cell
   const { trees, ids } = tileTrees(key)
   const chunks = new Map<number, Array<number>>()
-  const visit = (x: number, y: number, size: number, seed: number) => {
+  const visit = (x: number, y: number, code: number) => {
     const chunk = chunkOf(x, y)
     let bucket = chunks.get(chunk)
     if (bucket === undefined) chunks.set(chunk, (bucket = []))
-    bucket.push(x, y, size, seed)
+    bucket.push(code)
   }
   for (let k = 0; k < ids.length; k++) {
     const x = trees[3 * k]!,
-      y = trees[3 * k + 1]!,
-      size = trees[3 * k + 2]!,
-      seed = 3 * ids[k]!
-    visit(x, y, size, seed)
+      y = trees[3 * k + 1]!
+    visit(x, y, IMAGES * k)
     // Most trees are far from every edge: no mirrors, so skip building the lists below.
     if (x - minX >= reach && maxX - x >= reach && y - minY >= reach && maxY - y >= reach) continue
-    const xs = [
-      x,
-      ...(x - minX < reach ? [2 * minX - x] : []),
-      ...(maxX - x < reach ? [2 * maxX - x] : []),
-    ]
-    const ys = [
-      y,
-      ...(y - minY < reach ? [2 * minY - y] : []),
-      ...(maxY - y < reach ? [2 * maxY - y] : []),
-    ]
-    for (const mx of xs)
-      for (const my of ys) if (mx !== x || my !== y) visit(mx, my, size, seed + 1)
+    const xs = [0, ...(x - minX < reach ? [1] : []), ...(maxX - x < reach ? [2] : [])]
+    const ys = [0, ...(y - minY < reach ? [1] : []), ...(maxY - y < reach ? [2] : [])]
+    for (const ix of xs) {
+      const mx = imageOf(x, ix, minX, maxX)
+      for (const iy of ys) {
+        const my = imageOf(y, iy, minY, maxY)
+        if (mx !== x || my !== y) visit(mx, my, IMAGES * k + 3 * ix + iy)
+      }
+    }
   }
   // Packed: a bucket is read, never grown again.
-  return new Map([...chunks].map(([chunk, bucket]) => [chunk, Float64Array.from(bucket)]))
+  return new Map([...chunks].map(([chunk, bucket]) => [chunk, Int32Array.from(bucket)]))
+}
+
+/** The (x, y, size, seed) quadruples of tile `key`'s bucket `codes`, in its order: a mirror's seed is its tree's (3 × its id) plus one. */
+const decodeBucket = (key: string, codes: Bucket): Float64Array => {
+  const { minX, minY, maxX, maxY } = MAP.bounds
+  const { trees, ids } = tileTrees(key)
+  const out = new Float64Array(4 * codes.length)
+  for (let n = 0; n < codes.length; n++) {
+    const k = Math.floor(codes[n]! / IMAGES),
+      image = codes[n]! % IMAGES
+    out[4 * n] = imageOf(trees[3 * k]!, Math.floor(image / 3), minX, maxX)
+    out[4 * n + 1] = imageOf(trees[3 * k + 1]!, image % 3, minY, maxY)
+    out[4 * n + 2] = trees[3 * k + 2]!
+    out[4 * n + 3] = 3 * ids[k]! + (image === 0 ? 0 : 1)
+  }
+  return out
 }
 
 /** `a`'s and `b`'s (x, y, size, seed) quadruples merged in seed order (a tree's mirrors share its seed and stay in their order). */
@@ -276,14 +300,18 @@ const mergeBySeed = (a: ArrayLike<number>, b: ArrayLike<number>): Float64Array =
   return out
 }
 
-/** A chunk's trees from its buckets in the tiles it draws trees from (`bucketTileTrees`), in seed order as one whole-map bucket holds them; undefined when it has none. */
+/**
+ * A chunk's trees from its buckets in the tiles it draws trees from (`bucketTileTrees`), each beside its tile's key, in
+ * seed order as one whole-map bucket holds them; undefined when it has none.
+ */
 export const chunkTrees = (
-  buckets: ReadonlyArray<ChunkTrees | undefined>,
+  buckets: ReadonlyArray<readonly [tile: string, bucket: Bucket | undefined]>,
 ): ChunkTrees | undefined => {
   let merged: ChunkTrees | undefined
-  for (const bucket of buckets) {
+  for (const [tile, bucket] of buckets) {
     if (bucket === undefined) continue
-    merged = merged === undefined ? bucket : mergeBySeed(merged, bucket)
+    const trees = decodeBucket(tile, bucket)
+    merged = merged === undefined ? trees : mergeBySeed(merged, trees)
   }
   return merged
 }

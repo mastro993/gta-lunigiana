@@ -731,6 +731,30 @@ before to the byte):
   apiece where the bits take one bit. The tractor's class (issue #173) had taken the phone's heap
   after GC past the budget.
 
+The render's own hold on the start heap was cut too, to make room for the ground cover and the
+ambient life under the budget (issue #224, the graphics spec's slice 10). The heap reading counts
+every `ArrayBuffer`'s backing store, so the cuts are typed arrays, each drawing exactly as before:
+every chunk round Monzone station, Sarzana and Aulla builds the meshes the world built before them,
+to the byte, tree instances included ([Start-up budgets](#start-up-budgets)).
+
+- The world's tree buckets hold one `Int32` a tree, its index in its tile's list and which of its
+  images stands in the chunk (itself, or a mirror across one or two map edges), where they held its
+  x, y, size and seed as four `Float64`s; a chunk's build works the four out from it (`chunkTrees`
+  in `src/render/trees.ts`). The four start tiles' 278,453 trees and mirrors took 8.9 MB and take
+  1.1 MB.
+- A chunk's static meshes (its terrain, solid, buried, decal, water and glow) drop their arrays once
+  three has uploaded them, keeping the bounding sphere culling reads, as the tree models do
+  (`staticMesh` in `src/render/world.ts`): nothing on the CPU reads them after. A lost WebGL context
+  takes their buffers with it, so the world then drops every chunk in memory (`World.contextLost`,
+  on `webglcontextlost` in `src/main.ts`), and each builds again for the restored context to
+  upload. Dropped while the context is lost, their buffers' deletes are no-ops, not calls on a
+  context already back.
+- The world reads the chunk plan's boxes, narrowing a chunk's to its exact box in place once its
+  terrain is in, where it kept a copy: six `Float32`s for each of 145,780 chunks, 3.5 MB (`takePlan`
+  hands the plan to that world alone).
+- The global pieces by chunk are a map over the 867 chunks the railway, the stations and the lifts
+  reach, not an array of lists over all 145,780 (`bucketPieces` in `src/render/pieces.ts`).
+
 One way of saving more held more: `edgeIndex` copying the edges it is given into an `Int32Array`
 (a dead end's steps as a byte per direction did too, before their bits). A typed array counts in the heap this check reads, and a plain array of small integers is four bytes an
 entry as it is, so only a set's or an object's overhead goes. To find what grows, take heap
@@ -891,6 +915,26 @@ are a byte or two each, indices into the one table of offsets every class shares
 and the stops are points in the global file, snapped to their lanes in play on the first bus's step,
 not in the file. Every phone budget holds with them; the figures measured on each build are in its
 pull request.
+
+The render's heap cuts ([Start-up](#start-up), issue #224) took the phone's heap after GC from
+148–149 MB to 129–130 MB, and the desktop's from 146 MB to 127 MB. Three runs of each build in
+turn (production builds served by `vite preview`, headless Chrome 159 with `--mute-audio` on an M4
+Pro, 2026-12-19, load average 2–4, against `main` at 6c565f9f):
+
+| Profile | Heap (main) | First frame (main) | Longest task (main) | p95 frame (main) | Downloaded (main) |
+|---|---|---|---|---|---|
+| Phone at Medium | 130, 129, 130 MB (148, 149, 149) | 5.58, 5.57, 5.66 s (5.60, 5.57, 5.56) | 143, 142, 154 ms (142, 139, 142) | 16.8 ms (16.8) | 4.929 MB (4.929) |
+| Desktop at High | 127 MB in each (146 in each) | 0.61, 0.62, 0.61 s (0.63, 0.64, 0.66) | 59–66 ms (58–67) | 16.7–16.8 ms (16.7–16.8) | 4.929 MB (4.929) |
+
+Every budget holds, the phone's heap with 20 MB to spare. The cuts change nothing else: the saves
+of seeds 1, 7 and 42 hash as `main`'s every 600 steps over 3,600 steps; a `World` of `main` and
+one with the cuts, in one Node process, build the same 764 chunks within 400 m of Monzone station,
+Sarzana and Aulla (at two view headings), the same 8,904 meshes attribute for attribute and the
+same 118,381 tree instances; and a context lost (`WEBGL_lose_context`) and restored 0.5 s later
+draws the paused frame byte for byte at Monzone station and Aulla (headless Chrome), every chunk
+in view built again while the context was lost. `main` keeps its chunks over the loss and deletes
+their old buffers on the restored context as they stream out: 266 WebGL "object does not belong
+to this context" warnings over the two spots, until Chrome stops reporting them, against 12.
 
 ### Repeat visits
 
@@ -1492,7 +1536,9 @@ tall wood's narrow tree as a spindle. The models live on the GPU: each variant's
 built when a chunk first draws it and shared by every chunk,
 its arrays leave the heap once three has uploaded it, it keeps the
 bounding sphere its instances' culling reads, and `restoreTreeModels` builds the arrays afresh for
-a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A 192 m apron of extra chunks continues
+a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A chunk's own
+meshes drop their arrays once uploaded too, so a lost context drops every chunk in memory, and each
+builds again (`World.contextLost`, [Start-up](#start-up)). A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear
@@ -1573,8 +1619,10 @@ build reads is in memory.
   and tree instances included, the chunk a world with every tile in builds, and a read of a tile
   not handed over throws "map tile … not loaded".
 - **Trees per tile**: `tileProvided(key)` also buckets that tile's trees per chunk, the apron's
-  mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as `Float64Array` quadruples of x,
-  y, size and seed. A chunk's build works out each tree's site (`siteAt`: an olive by its id, else
+  mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as one `Int32` a tree: its index
+  in the tile's list and which of its images stands in the chunk, itself or a mirror across one or
+  two map edges. A chunk's build works out each tree's x, y, size and seed from it (`chunkTrees`),
+  then each tree's site (`siteAt`: an olive by its id, else
   its land cover, and its height and aspect on its tile's 20 m squares, each square's corners read
   once a build, and its banks, indexed once per place in 64 m cells: the place's own stream and
   ring points, referenced, and each cell's segments packed in typed arrays, only those that reach
@@ -3305,6 +3353,31 @@ machine's load average at 13–26:
   (the water reflections' runs read 5.63–5.78 s): the merge-base's too, so this slice did not
   cause it. Its longest load task held (167–172 ms against 167–183 ms), as did every other phone
   number.
+
+The heap cut (slice 10) changes no draw call, buffer or program: its figures are under [Start-up
+budgets](#start-up-budgets). With every new switch off, `pnpm playtest frames` is byte-equal to the
+merge-base at Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45. The
+cut cannot move the GPU's time, and Low against High reads as on the merge-base (2026-12-19, same
+Chrome, machine and lever, seed 42, dev server, the game paused; the median of 24 rounds of 30
+frames at 1280×720 and 12 at 3840×2160, Low and High taking turns, run once in each order; each
+range spans the lever's two views):
+
+| Spot | Size | Low | High |
+|---|---|---|---|
+| Monzone station, clear noon | 1280×720 | 0.41–0.45 ms | 0.59–0.72 ms |
+| Sarzana, a storm at 23:00 | 1280×720 | 0.36–0.39 ms | 0.55–0.94 ms |
+| Aulla, fog at 07:45 | 1280×720 | 0.50–0.60 ms | 0.67–1.03 ms |
+| Monzone station, clear noon | 3840×2160 | 1.23–1.52 ms | 0.85–1.02 ms |
+| Sarzana, a storm at 23:00 | 3840×2160 | 1.58–2.22 ms | 1.67–2.34 ms |
+| Aulla, fog at 07:45 | 3840×2160 | 1.75–2.16 ms | 1.68–2.35 ms |
+
+- **Low is quicker than High at 1280×720** at every spot, in both orders.
+- **At 3840×2160, Low is not quicker at Monzone station in a clear noon**, in either order, and
+  the merge-base reads the same (Low 1.24–1.57 ms, High 0.86–1.02 ms): the presets' doing, not the
+  cut's. At Sarzana and Aulla the two overlap within the noise.
+- At High, the lever's two views differ by 38,934 pixels at Monzone station at 1280×720 whether
+  the base is the merge-base's or the page's own `src`, so the difference comes from the base's
+  view being fresh, not from the cut.
 
 ## Audio
 
