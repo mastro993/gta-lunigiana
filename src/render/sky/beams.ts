@@ -5,7 +5,9 @@
  * headlight's opens from the lamp toward its beam's aim, a street lamp's points straight down.
  *
  * - Unlit and additive, depth-tested but writing no depth, so a wall in front hides a beam and the
- *   ground cuts it, and drawn last (`DRAW_ORDER.beams`, after the rain and snow).
+ *   ground cuts it, and drawn last (`DRAW_ORDER.beams`, after the rain and snow). It adds to the
+ *   colour only: the target's alpha, the water's mirror share (`render/reflections`), stays as it
+ *   was, as the water under a beam in the air still mirrors.
  * - A beam is brightest at its lamp and fades out along its length, and brighter through its middle
  *   than at its rim, where the eye looks through less of it (both faces drawn, each by how squarely
  *   it faces the camera).
@@ -18,17 +20,21 @@
  * @module render/sky/beams
  */
 import {
-  AdditiveBlending,
+  AddEquation,
   BufferGeometry,
   Color,
+  CustomBlending,
   DoubleSide,
   Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
+  OneFactor,
   Quaternion,
   ShaderMaterial,
+  SrcAlphaFactor,
   Vector3,
+  ZeroFactor,
 } from "three"
 
 import type { Conditions } from "../../sim/sky/local.ts"
@@ -128,7 +134,12 @@ export class LampBeams {
       uniforms: { uExposure: SKY_UNIFORMS.uExposure },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      blending: AdditiveBlending,
+      blending: CustomBlending,
+      blendEquation: AddEquation,
+      blendSrc: SrcAlphaFactor,
+      blendDst: OneFactor,
+      blendSrcAlpha: ZeroFactor,
+      blendDstAlpha: OneFactor,
       transparent: true,
       depthWrite: false,
       side: DoubleSide,

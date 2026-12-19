@@ -2433,8 +2433,9 @@ The water's mirror comes first (water reflections, a graphics switch at High and
 - **The mirror share** is the scene target's alpha. three's opaque materials write 1, and the
   water variant writes 1 less how much it mirrors after three's `opaque_fragment`: 0.4, none where
   the sea foams or on the current's streaks and the rain's rings ([water.md](water.md#how-it-looks)).
-  Smoke, rain, a lamp beam or the x-ray blended over the water raise the alpha, so less mirrors
-  under them. The clear colour's alpha is 1.
+  Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
+  the lamp beams add their light and leave it (their blending adds to the colour only), as the
+  water under a beam in the air still mirrors. The clear colour's alpha is 1.
 - **The ray** is the view's direction reflected about the texel's normal from depth (below). The
   camera is orthographic, so on level water the reflected ray climbs straight up the texel's
   screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
@@ -2730,11 +2731,12 @@ first frame.
   through its middle than at its rim (each face by how squarely it faces the camera), in its
   light's colour × the light's share of its full intensity × 0.3 (a headlight) or 0.35 (a street
   lamp) × the air: fog at the focus shows them fully from 0.6, rain and snow (rain + 3 × snow,
-  mm/h of water) by the square root of the rate over 4 mm/h (`airFor`). Additive, divided by the
-  exposure as the lit windows are, so a beam shows as bright at dusk as at midnight. Drawn only
-  while the switch is on, the lamps are on and the air is above 0; a dark light's cone has a zero
-  scale. The mesh is in the scene from the sky host's construction, hidden, so the warm-up
-  compiles its program as it does the hidden crossings'.
+  mm/h of water) by the square root of the rate over 4 mm/h (`airFor`). Added to the colour,
+  leaving the target's alpha (the water's mirror share, [Post pass](#post-pass)) as it was, and
+  divided by the exposure as the lit windows are, so a beam shows as bright at dusk as at
+  midnight. Drawn only while the switch is on, the lamps are on and the air is above 0; a dark
+  light's cone has a zero scale. The mesh is in the scene from the sky host's construction,
+  hidden, so the warm-up compiles its program as it does the hidden crossings'.
 
 #### Rain, snow and lightning
 
