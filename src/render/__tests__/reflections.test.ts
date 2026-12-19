@@ -3,9 +3,10 @@ import { test } from "node:test"
 
 import { Vector3 } from "three"
 
+import { DECK_SLAB } from "../../sim/map/kinds.ts"
 import { DEPTH_GLSL } from "../depth-effects.ts"
 import { waterMaterial } from "../geometry.ts"
-import { viewAxes } from "../pipeline.ts"
+import { viewAxes, ZOOMS } from "../pipeline.ts"
 import { REFLECTIONS_GLSL } from "../reflections.ts"
 import { WATER_FRAGMENT } from "../sky/water-shader.ts"
 
@@ -22,12 +23,9 @@ const REACH = read(/i <= (\d+); i\+\+/),
 const MIRROR = Number(/float waterMirror = ([\d.]+);/.exec(WATER_FRAGMENT)?.[1])
 assert.ok(MIRROR > 0 && MIRROR < 1, "the water's mirror share")
 
-const TEXEL = 1 / 8
 const { right, up, back } = viewAxes(0)
 /** How much nearer the camera the water draws than it lies, in depth slopes (its polygon offset). */
 const OFFSET = -waterMaterial.polygonOffsetFactor
-/** Level water's depth slope: m deeper a texel up the screen. */
-const WATER_SLOPE = Math.abs((up.y * TEXEL) / back.y)
 /** The ground's way away from the camera, three space. */
 const away = new Vector3(-back.x, 0, -back.z).normalize()
 
@@ -53,25 +51,28 @@ const cast = (faces: ReadonlyArray<Face>, o: Vector3, v: Vector3) => {
 }
 
 /**
- * A frame of `faces` seen by the orthographic camera, `size` texels square: each texel's depth
- * (m from the camera's plane, the clear colour's far off, level water's pulled toward the camera
- * by its polygon offset), what it shows and its mirror share.
+ * A frame of `faces` seen by the orthographic camera, `size` texels square at `texel` m a texel (8
+ * texels a metre on foot, 5 at the widest zoom): each texel's depth (m from the camera's plane, the
+ * clear colour's far off, level water's pulled toward the camera by its polygon offset), what it
+ * shows and its mirror share.
  */
-const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number) => {
+const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number, texel = 1 / 8) => {
   const toPlane = 400
+  /** Level water's depth slope: m deeper a texel up the screen. */
+  const waterSlope = Math.abs((up.y * texel) / back.y)
   const column = Array.from({ length: size }, (_, y) => {
     const o = up
       .clone()
-      .multiplyScalar((y + 0.5 - size / 2) * TEXEL)
+      .multiplyScalar((y + 0.5 - size / 2) * texel)
       .addScaledVector(back, toPlane)
     const hit = cast(faces, o, back.clone().negate())
     return hit === undefined
       ? { depth: 3000, shows: undefined, alpha: 1 }
       : hit.face === "water"
-        ? { depth: hit.s - OFFSET * WATER_SLOPE, shows: hit, alpha: 1 - mirror }
+        ? { depth: hit.s - OFFSET * waterSlope, shows: hit, alpha: 1 - mirror }
         : { depth: hit.s, shows: hit, alpha: 1 }
   })
-  return { size, toPlane, column }
+  return { size, texel, toPlane, column }
 }
 type Frame = ReturnType<typeof frame>
 
@@ -98,13 +99,13 @@ const mirrored = (f: Frame, y: number, on = true) => {
     f2 = depthOf(y + 2)
   const sy = Math.abs(2 * b1 - b2 - d) < Math.abs(2 * f1 - f2 - d) ? d - b1 : f1 - d
   const surface = d + Math.abs(sy)
-  const n = up.clone().multiplyScalar(sy).addScaledVector(back, TEXEL).normalize()
+  const n = up.clone().multiplyScalar(sy).addScaledVector(back, f.texel).normalize()
   const r = back.clone().negate().reflect(n)
   const sx = r.dot(right),
     sy2 = r.dot(up)
   if (sy2 <= 0) return undefined
   const along = Math.max(Math.abs(sx), sy2)
-  const deeper = (-r.dot(back) * TEXEL) / along
+  const deeper = (-r.dot(back) * f.texel) / along
   assert.ok(REFLECTIONS_GLSL.includes("vec2 q = t + 0.5 + stride;\n    for (int i = 2; i <= "))
   let qy = y + 0.5 + sy2 / along
   for (let i = 2; i <= REACH; i++) {
@@ -162,42 +163,47 @@ test("level water mirrors what its reflected ray meets first, wherever the frame
     const shown = f.column[got.texel]!.shows!
     assert.equal(shown.face, want.face, `row ${y}`)
     assert.ok(
-      Math.abs(shown.height - want.height) < 2 * TEXEL,
+      Math.abs(shown.height - want.height) < 2 * f.texel,
       `row ${y}: ${shown.height} for ${want.height}`,
     )
     if (want.face === "wall") walls++
   }
   const metresOfWater = 6 / Math.tan(Math.PI / 6),
-    rowsAMetre = Math.sin(Math.PI / 6) / TEXEL
+    rowsAMetre = Math.sin(Math.PI / 6) / f.texel
   assert.ok(
     walls >= Math.floor(metresOfWater * rowsAMetre) - 1 && misses > 10,
     `${walls} rows mirror the wall, ${misses} clear the roof`,
   )
 })
 
-test("a bridge's deck mirrors in the water under it where the reflected ray meets its underside, and water whose ray passes well under it mirrors the wall beyond", () => {
+test("a bridge's deck, a slab as deep as the map's, mirrors in the water under it where the reflected ray meets its underside, at every zoom, and water whose ray passes well under it mirrors the wall beyond", () => {
   const deck: ReadonlyArray<Face> = [
     { name: "deck", level: 4, from: 2, to: 5 },
-    { name: "deck", level: 3, from: 2, to: 5 },
-    { name: "deck", at: 2, from: 3, to: 4 },
-    { name: "deck", at: 5, from: 3, to: 4 },
+    { name: "deck", level: 4 - DECK_SLAB.depth, from: 2, to: 5 },
+    { name: "deck", at: 2, from: 4 - DECK_SLAB.depth, to: 4 },
+    { name: "deck", at: 5, from: 4 - DECK_SLAB.depth, to: 4 },
   ]
   const faces = [...house, ...deck]
-  const f = frame(faces, 400, 1)
-  let decks = 0,
-    beyond = 0
-  for (let y = 0; y < f.size; y++) {
-    if (f.column[y]!.shows?.face !== "water") continue
-    const want = truth(faces, f, y),
-      got = mirrored(f, y)
-    const shown = got === undefined ? undefined : f.column[got.texel]!.shows
-    if (want?.face === "deck") {
-      assert.equal(shown?.face, "deck", `row ${y}`)
-      decks++
+  for (const zoom of ZOOMS) {
+    const f = frame(faces, 400, 1, 1 / zoom)
+    let decks = 0,
+      beyond = 0
+    for (let y = 0; y < f.size; y++) {
+      if (f.column[y]!.shows?.face !== "water") continue
+      const want = truth(faces, f, y),
+        got = mirrored(f, y)
+      const shown = got === undefined ? undefined : f.column[got.texel]!.shows
+      if (want?.face === "deck") {
+        assert.equal(shown?.face, "deck", `${zoom} texels a metre, row ${y}`)
+        decks++
+      }
+      if (want?.face === "wall" && shown?.face === "wall") beyond++
     }
-    if (want?.face === "wall" && shown?.face === "wall") beyond++
+    assert.ok(
+      decks > 5 && beyond > 5,
+      `${zoom} texels a metre: ${decks} rows mirror the deck, ${beyond} the wall past it`,
+    )
   }
-  assert.ok(decks > 5 && beyond > 5, `${decks} rows mirror the deck, ${beyond} the wall past it`)
 })
 
 test("the water mirrors by the share its shader writes, fading over the texels next to the target's top; dry ground, or the switch off, mirrors nothing", () => {
