@@ -17,7 +17,7 @@
 import { type Cover, coverIndexAt, coverName } from "../../sim/map/cover.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { anchorOf } from "../../sim/map/kinds.ts"
-import { ROCK_NORMAL_Y, SNOW_SETTLES } from "../../sim/sky/local.ts"
+import { ROCK_NORMAL_Y } from "../../sim/sky/local.ts"
 import { terrainNodeY, zOf } from "../ground.ts"
 import { cellSlope, COVER_LOOK, shade } from "../terrain.ts"
 import type { Blockers, Cells } from "./blockers.ts"
@@ -81,57 +81,40 @@ const BARE_VARIANT: ReadonlySet<Cover> = new Set(["school", "vineyard", "olive"]
 
 /**
  * How a spot's code (a whole number under 2²⁴, exact in a float) packs its seed (its turn, and a
- * flower's own days), size and tint, and its ground's face: the north part of the triangle's
- * normal over ±`span`, and how much snow settles on it (`SNOW_SETTLES`), each in `bits` from `at`.
+ * flower's own days), size and tint, and its ground's face: the north and east parts of the
+ * triangle's unit normal over ±`span` (`faceSteps`), from which the shader works out its up part,
+ * the light it takes and the snow that settles on it, each in `bits` from `at`. The north part
+ * moves the snow's edge 440 m a unit (`SNOW_ASPECT`), so it takes the most bits, 1.4 m of edge a
+ * step at most, and the east part enough that the up part, and with it the snow that settles,
+ * reads within a few hundredths of the terrain's; 16 turns are enough for a tuft. A face past the
+ * span is steeper than bare rock's (its up part under 0.6), and read at the span it still holds
+ * no snow.
  */
 export const CODE = {
-  seed: { at: 0, bits: 6 },
-  size: { at: 6, bits: 3 },
-  tint: { at: 9, bits: 3 },
-  north: { at: 12, bits: 8, span: 0.8 },
-  settles: { at: 20, bits: 4 },
+  seed: { at: 0, bits: 4 },
+  size: { at: 4, bits: 3 },
+  tint: { at: 7, bits: 3 },
+  north: { at: 10, bits: 8, span: 0.8 },
+  east: { at: 18, bits: 6, span: 0.8 },
 } as const
 
-/** The most a field of `bits` holds. */
-const most = (bits: number): number => (1 << bits) - 1
+/** The code's bits under its face: its seed, size and tint, which a spot's hash fills. */
+const HASHED = (1 << CODE.north.at) - 1
 
-/** What a spot's code holds: its seed, size and tint steps, and its ground's north part and snow share as the shader reads them. */
-export interface Code {
-  readonly seed: number
-  readonly size: number
-  readonly tint: number
-  readonly north: number
-  readonly settles: number
-}
+/**
+ * The steps a face part of `bits` takes over its span: one under the most the field holds, an even
+ * number, so level ground's 0 is a step and reads exactly.
+ */
+export const faceSteps = (bits: number): number => (1 << bits) - 2
 
-/** `code` unpacked (`CODE`): the shader's reading of it. */
-export const decode = (code: number): Code => {
-  const field = ({ at, bits }: { readonly at: number; readonly bits: number }) =>
-    (code >>> at) & most(bits)
-  const { north, settles } = CODE
-  return {
-    seed: field(CODE.seed),
-    size: field(CODE.size),
-    tint: field(CODE.tint),
-    north: (field(north) / most(north.bits)) * 2 * north.span - north.span,
-    settles: field(settles) / most(settles.bits),
-  }
-}
+/** A face part as its field (`CODE`'s `north` or `east`). */
+const facePart = (v: number, { bits, span }: { readonly bits: number; readonly span: number }) =>
+  Math.round(((Math.max(-span, Math.min(span, v)) + span) / (2 * span)) * faceSteps(bits))
 
-/** How much snow settles on a face whose normal's up part is `up`, as the terrain has it: all of it on gentle ground, none on bare rock. */
-const settlesOn = (up: number): number => {
-  const s = Math.max(0, Math.min(1, (up - ROCK_NORMAL_Y) / (SNOW_SETTLES - ROCK_NORMAL_Y)))
-  return s * s * (3 - 2 * s)
-}
-
-/** The face part of a code: a triangle's normal's north and up parts, quantised (`CODE`). */
-const faceCode = (north: number, up: number): number => {
-  const { north: n, settles: s } = CODE
-  const q = Math.round(
-    ((Math.max(-n.span, Math.min(n.span, north)) + n.span) / (2 * n.span)) * most(n.bits),
-  )
-  return q * (1 << n.at) + Math.round(settlesOn(up) * most(s.bits)) * (1 << s.at)
-}
+/** The face part of a code: a triangle's unit normal's north and east parts, quantised (`CODE`). */
+const faceCode = (north: number, east: number): number =>
+  facePart(north, CODE.north) * (1 << CODE.north.at) +
+  facePart(east, CODE.east) * (1 << CODE.east.at)
 
 /** A 32-bit hash of three whole numbers (a cell counted from the anchor and a salt), unsigned. */
 const hash = (a: number, b: number, c: number): number => {
@@ -164,11 +147,12 @@ const kindOf = (growth: Growth, pick: number): number => {
   return -1
 }
 
-/** A triangle's unit normal's up and north parts (`face`'s answer). */
-const FACE = { up: 0, north: 0 }
+/** A triangle's unit normal's up, north and east parts (`face`'s answer). */
+const FACE = { up: 0, north: 0, east: 0 }
 /**
- * The up and north parts of triangle a-b-c's unit normal (map x, y and render height each), worked
- * out as the terrain mesh does (render/terrain), so a spot reads bare rock where the terrain draws it.
+ * The up, north and east parts of triangle a-b-c's unit normal (map x, y and render height each),
+ * worked out as the terrain mesh does (render/terrain), so a spot reads bare rock where the terrain
+ * draws it.
  */
 const face = (
   ax: number,
@@ -194,6 +178,7 @@ const face = (
   FACE.up = ny / l
   // Three's z points south.
   FACE.north = -nz / l
+  FACE.east = nx / l
   return FACE
 }
 
@@ -231,10 +216,10 @@ export const layCover = (cells: Cells, blockers: Blockers): Laid => {
       // Split along the south-west → north-east diagonal, as the terrain is: (sw, se, ne) and (sw, ne, nw).
       const low = face(x, y, sw, x1, y, se, x1, y1, ne),
         lowRock = low.up < ROCK_NORMAL_Y,
-        lowFace = faceCode(low.north, low.up)
+        lowFace = faceCode(low.north, low.east)
       const high = face(x, y, sw, x1, y1, ne, x, y1, nw),
         highRock = high.up < ROCK_NORMAL_Y,
-        highFace = faceCode(high.north, high.up)
+        highFace = faceCode(high.north, high.east)
       let growth = GROWTH_AT[index]!
       const cover = coverName(index)
       if (BARE_VARIANT.has(cover)) {
@@ -266,7 +251,7 @@ export const layCover = (cells: Cells, blockers: Blockers): Laid => {
         a[o] = sx
         a[o + 1] = height
         a[o + 2] = -sy
-        a[o + 3] = (hash(ci, cj, s + SPOTS) & 0xfff) + (upper ? highFace : lowFace)
+        a[o + 3] = (hash(ci, cj, s + SPOTS) & HASHED) + (upper ? highFace : lowFace)
         count[k]!++
       }
     }

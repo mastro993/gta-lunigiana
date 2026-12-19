@@ -25,8 +25,9 @@ export const PARTS = { blade: 0, stem: 1, head: 2, stone: 3 } as const
 
 /**
  * A shape's vertices, flat, three a triangle: position (m), normal, colour (linear) and part. A stone's
- * normal is its face's; a blade's, a stem's and a head's points up, so they take the light the ground
- * under them takes and their colours draw their shape, at any hour.
+ * normal is its face's; a blade's, a stem's and a head's points up here, and the shader swaps it for
+ * the ground face the spot's code holds (render/ground-cover/material), so they take the light the
+ * ground under them takes and their colours draw their shape, at any hour.
  */
 interface Shape {
   readonly position: Float32Array

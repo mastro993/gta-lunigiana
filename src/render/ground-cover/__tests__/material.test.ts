@@ -3,10 +3,13 @@ import { test } from "node:test"
 
 import { type IUniform, ShaderLib } from "three"
 
+import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../../sim/sky/local.ts"
 import { terrainMaterial } from "../../geometry.ts"
 import { SEASON_UNIFORMS } from "../../sky/season.ts"
-import { SKY_UNIFORMS } from "../../sky/uniforms.ts"
+import { glslFloat as num, SKY_UNIFORMS } from "../../sky/uniforms.ts"
+import { CODE, faceSteps } from "../lay.ts"
 import { coverMaterial } from "../material.ts"
+import { FLOWER_DAYS } from "./mirror.ts"
 
 /** The cover's program source as three hands it to `onBeforeCompile`, patched. */
 const patched = () => {
@@ -35,4 +38,38 @@ test("the ground cover's material is the terrain's weather variant without the w
   assert.ok(uniforms.uFlowers !== undefined)
   assert.notEqual(coverMaterial.customProgramCacheKey(), terrainMaterial.customProgramCacheKey())
   assert.ok(coverMaterial.vertexColors)
+})
+
+test("the cover's shader holds the rules the tests' mirrors check: the code's fields and ground face, a flower's days and the snow's sink", () => {
+  const { vertexShader: v } = patched()
+  for (const { at, bits } of Object.values(CODE))
+    assert.equal(count(v, `((coverCode >> ${at}) & ${(1 << bits) - 1})`), 1, `field at ${at}`)
+  for (const { at, bits, span } of [CODE.north, CODE.east])
+    assert.equal(
+      count(
+        v,
+        `(float(((coverCode >> ${at}) & ${(1 << bits) - 1})) / ${num(faceSteps(bits))} * ${num(2 * span)} - ${num(span)})`,
+      ),
+      1,
+    )
+  for (const line of [
+    "float coverUp = sqrt(max(0.0, 1.0 - coverNorth * coverNorth - coverEast * coverEast));",
+    `float coverSettles = smoothstep(${num(ROCK_NORMAL_Y)}, ${num(SNOW_SETTLES)}, coverUp);`,
+    `float since = (uFlowers.x - spot.y) / uFlowers.y - (mod(coverSeed, ${num(FLOWER_DAYS.cycle)}) - ${num(FLOWER_DAYS.draw)});`,
+    `if (since < 0.0 || since >= ${num(FLOWER_DAYS.lasts)}) p = vec3(0.0);`,
+    `float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + ${num(SNOW_ASPECT)} * coverNorth - uSnowLineY;`,
+    `float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * coverSettles;`,
+  ])
+    assert.equal(count(v, line), 1, line)
+})
+
+test("the cover's fragments draw the snow by the ground face the code holds, as the shape sinks, not by their own normal; a blade is lit by that face", () => {
+  const { vertexShader: v, fragmentShader: f } = patched()
+  assert.equal(count(f, "float north = -weatherNormal.z;"), 0)
+  assert.equal(count(f, "float north = vCoverNorth;"), 1)
+  assert.equal(count(f, "float rock = vCoverSettles;"), 1)
+  assert.equal(count(f, "weatherNormal.y);\n  float wet"), 0)
+  assert.equal(count(v, "vCoverNorth = coverNorth;"), 1)
+  assert.equal(count(v, "vCoverSettles = coverSettles;"), 1)
+  assert.equal(count(v, "else objectNormal = vec3(coverEast, coverUp, -coverNorth);"), 1)
 })

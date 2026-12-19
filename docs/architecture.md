@@ -2383,24 +2383,27 @@ byte of them.
   attributes, so freeing a chunk's frees no other's. A tuft is seven blades fanned round its root,
   0.22–0.34 m tall (42 vertices, each blade drawn from both sides), a flower four shorter blades,
   a stem and a head of two crossed squares (54), a stone four sides and a wide flat top, 0.45 m
-  across and 0.1 m high (30). A blade's, a stem's and a head's normal points up, so they take the
-  light the ground under them takes; a stone's faces are lit as faces. Each instance is one `vec4`,
-  its place (x, height, −y) and its code (seed, size and tint, and its ground's north part and
-  snow share, `CODE`), which leaves the heap once three has uploaded it, the bounding sphere worked
-  out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
+  across and 0.1 m high (30). A blade's, a stem's and a head's normal is the ground face's the
+  code holds, so they take the light the ground under them takes; a stone's faces are lit as
+  faces. Each instance is one `vec4`, its place (x, height, −y) and its code (`CODE`: a seed of 16
+  steps, size and tint, and its ground face's north part in 8 bits and east part in 6, each over
+  ±0.8, with level ground exact; a steeper face is bare rock's, which holds no snow read at the
+  span), which leaves the heap once three has uploaded it, the bounding sphere worked out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
   silhouettes (`DRAW_ORDER.cover`), which three draws in the opaque list before it: a silhouette
   lights where something nearer already wrote depth, and a tuft in front of the player's legs must
   hide them as grass.
 - **The material** (`coverMaterial` in `material.ts`): Lambert with vertex colours, patched as the
   terrain's weather variant (snow, wet darkening, cloud shadows, the see-through cut) without the
   wood floor's litter, on a key of its own (`weather-cover`); its stand-in compiles it behind the
-  title card. The vertex shader turns the shape by its seed (64 steps), sizes it 0.75–1.25 by its
-  size step and tints it; folds a flower's stem and head into its root outside its days (the
+  title card. The vertex shader reads the ground face from the code (its up part from the north
+  and east, and the snow that settles on it from the up part, as the terrain's fragments have it),
+  turns the shape by its seed (16 steps), sizes it 0.75–1.25 by its size step and tints it; folds a flower's stem and head into its root outside its days (the
   flowers' front, `uFlowers`, the height whose flowers open that day and how far it climbs a day,
   which the sky host writes each frame, `applyFlowers`: open from 10 April at sea level, 5 days
   later per 100 m, for 42 days, each flower ±7 days by its seed); sinks the whole shape where the
   terrain shows snow at its root, by the terrain's rule from its height, `weatherSnowEdge` and the
-  code's north part and snow share, by its height and 0.25 m more; turns the blades toward straw
+  code's face, by its height and 0.25 m more, and hands that face to the fragments, whose snow
+  takes it in place of their own normal, so a blade on a bare south face stays green; turns the blades toward straw
   by 0.7 of the summer's dryness (`uDryness`); and sways the blades' and the flowers' tips along
   the camera's right in whole texels, by a quarter of the crowns' sway (`uSway`, `uSwayLean`) on a
   flutter of its own (2.6 rad/s, a wave rolling 18 m long downwind, each 1 m cell lagged by the

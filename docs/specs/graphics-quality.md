@@ -268,7 +268,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   instanced draw of a shared low-poly shape (a tuft of seven blades, built: three or four read as one-texel specks on slice 11's previews, a flower on its stem,
   a stone), with one `vec4` an instance: its place, and a code holding its seed, size, tint and
   ground face (whether it faces north, for the snow, as a tree's face rides in its phase's
-  fraction); the array leaves the heap once uploaded. The world lays the cover as the flows say
+  fraction; built: its north and east parts, which also light the blades as the ground under them
+  and draw their snow by the ground's face, not their own normal); the array leaves the heap once uploaded. The world lays the cover as the flows say
   ("Ground cover on and off"), drops it when the switch turns off, and builds it again with the
   chunks after a lost WebGL context (slice 10). Its material is a lit weather variant with a
   stand-in (render standards, "Lit materials"): tufts receive the sun's shadows and cast none,

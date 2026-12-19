@@ -7,7 +7,7 @@ import { DRAW_ORDER } from "../../order.ts"
 import { KINDS } from "../lay.ts"
 import { coverMesh, PARTS } from "../shapes.ts"
 
-test("a stone's faces are wound to face out and lit by their own normal; a blade's, a stem's and a head's normal points up", () => {
+test("a stone's faces are wound to face out and lit by their own normal; a blade's, a stem's and a head's normal points up until the shader gives it the ground's", () => {
   const material = new MeshBasicMaterial()
   // A point inside the stone: every face of a convex shape faces away from it.
   const inside = new Vector3(0, 0.03, 0)

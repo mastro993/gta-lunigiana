@@ -1,23 +1,25 @@
 /**
  * The ground cover's material: the terrain's lit weather variant (its wet ground, snow, cloud
  * shadows and see-through cut, `patchShader` in render/sky/surface) without the wood floor's
- * litter, whose vertex shader stands each shape on its spot (`layCover`)
- * turned and sized by its code. A tuft, a flower or a stone sinks away where the terrain shows
- * snow, by the terrain's rule at its root (`sinkOf`); the grass dries toward straw with the summer
- * drought (`uDryness`); a flower's stem and head show only while it is open (`flowerOpen`), else it
- * is a tuft; and the blades' and flowers' tips sway in whole texels with the crowns' wind (the
- * sway uniforms the sky host writes). No switch compiles it: it is warmed with the stand-ins.
+ * litter, whose vertex shader stands each shape on its spot (`layCover`) turned and sized by its
+ * code. A blade, a stem and a head take the light of the ground face they stand on (the code's
+ * north and east parts), a stone its own faces'. A tuft, a flower or a stone sinks away where the
+ * terrain shows snow, by the terrain's rule at its root, and its fragments draw the snow by that
+ * face too, not by their own normal; the grass dries toward straw with the summer drought
+ * (`uDryness`); a flower's stem and head show only while it is open, else it is a tuft; and the
+ * blades' and flowers' tips sway in whole texels with the crowns' wind (the sway uniforms the sky
+ * host writes). No switch compiles it: it is warmed with the stand-ins.
  *
  * @module render/ground-cover/material
  */
 import { Color, MeshLambertMaterial, Vector2 } from "three"
 
 import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts"
-import { FEATHER, snowEdge, SNOW_ASPECT } from "../../sim/sky/local.ts"
-import { yOf, zOf } from "../ground.ts"
+import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../sim/sky/local.ts"
+import { yOf } from "../ground.ts"
 import { patchShader } from "../sky/surface.ts"
 import { glslFloat as num, phaseLocked } from "../sky/uniforms.ts"
-import { CODE, decode } from "./lay.ts"
+import { CODE, faceSteps } from "./lay.ts"
 import { PARTS } from "./shapes.ts"
 
 /**
@@ -39,36 +41,6 @@ export const flowerFront = (t: number): FlowerFront => {
     { year } = civilFromDays(today)
   const days = today - daysFromCivil(year, FLOWERS.opens.month, FLOWERS.opens.day)
   return { y: yOf(days * FLOWERS.perDay), rate: FLOWERS.perDay }
-}
-
-/** Whether a flower of seed `seed` at render height `y` is open under `front`: the shader's rule. */
-export const flowerOpen = (front: FlowerFront, y: number, seed: number): boolean => {
-  const since = (front.y - y) / front.rate - ((seed % (2 * FLOWERS.draw + 1)) - FLOWERS.draw)
-  return since >= 0 && since < FLOWERS.lasts
-}
-
-const smooth = (from: number, to: number, x: number): number => {
-  const s = Math.max(0, Math.min(1, (x - from) / (to - from)))
-  return s * s * (3 - 2 * s)
-}
-
-/**
- * How far a spot of code `code` at map point (x, y), render height `height`, has sunk under a snow
- * line at `snowLine` m a.s.l., 0 to 1 of its height: the terrain's snow cover at its root, as the
- * sim's `snowCoverAt` has it on the face its code holds. The shader's rule.
- */
-export const sinkOf = (
-  code: number,
-  x: number,
-  y: number,
-  height: number,
-  snowLine: number,
-): number => {
-  const { north, settles } = decode(code)
-  return (
-    smooth(-FEATHER, FEATHER, zOf(height) + snowEdge(x, y) + SNOW_ASPECT * north - snowLine) *
-    settles
-  )
 }
 
 /** The cells the sky host writes each frame: the flowers' front (`flowerFront`), as (render y, m a day). */
@@ -114,6 +86,8 @@ const field = ({ at, bits }: { readonly at: number; readonly bits: number }): st
 
 const VERTEX_PARS = /* glsl */ `
 attribute vec4 spot;
+varying float vCoverNorth;
+varying float vCoverSettles;
 attribute float part;
 uniform vec2 uFlowers;
 uniform float uSnowLineY;
@@ -126,9 +100,27 @@ uniform vec3 uSwayAxis;
 uniform vec3 uDownwind;
 `
 
-/** After `color_vertex`: the code read, and the colour its tint, the drought and the head's colour give. */
+/** A face part of the code (`CODE`) read in GLSL, over its span. */
+const facePart = (f: {
+  readonly at: number
+  readonly bits: number
+  readonly span: number
+}): string =>
+  `(float(${field(f)}) / ${num(faceSteps(f.bits))} * ${num(2 * f.span)} - ${num(f.span)})`
+
+/**
+ * After `color_vertex`: the code read, its ground face (its unit normal, and the share of the snow
+ * that settles on it, all of it on gentle ground, none on bare rock, as the terrain has it) handed to
+ * the fragments, and the colour its tint, the drought and the head's colour give.
+ */
 const VERTEX_COLOUR = /* glsl */ `
 int coverCode = int(spot.w + 0.5);
+float coverNorth = ${facePart(CODE.north)};
+float coverEast = ${facePart(CODE.east)};
+float coverUp = sqrt(max(0.0, 1.0 - coverNorth * coverNorth - coverEast * coverEast));
+float coverSettles = smoothstep(${num(ROCK_NORMAL_Y)}, ${num(SNOW_SETTLES)}, coverUp);
+vCoverNorth = coverNorth;
+vCoverSettles = coverSettles;
 float coverSeed = float(${field(CODE.seed)});
 float coverScale = ${num(SIZE.least)} + float(${field(CODE.size)}) * ${num(SIZE.step)};
 int coverTint = ${field(CODE.tint)};
@@ -148,9 +140,10 @@ mat2 coverSpin = mat2(cos(coverTurn), sin(coverTurn), -sin(coverTurn), cos(cover
 }
 `
 
-/** After `beginnormal_vertex`: the normal turned with its shape. */
+/** After `beginnormal_vertex`: a stone's normal turned with it; a blade's, a stem's and a head's the ground face's (three z is south). */
 const VERTEX_NORMAL = /* glsl */ `
-objectNormal.xz = coverSpin * objectNormal.xz;
+if (part > ${num(PARTS.head + 0.5)}) objectNormal.xz = coverSpin * objectNormal.xz;
+else objectNormal = vec3(coverEast, coverUp, -coverNorth);
 `
 
 /**
@@ -167,10 +160,8 @@ const VERTEX_PLACE = /* glsl */ `
     if (since < 0.0 || since >= ${num(FLOWERS.lasts)}) p = vec3(0.0);
   }
   p.xz = coverSpin * p.xz;
-  float north = float(${field(CODE.north)}) / ${num((1 << CODE.north.bits) - 1)} * ${num(2 * CODE.north.span)} - ${num(CODE.north.span)};
-  float settles = float(${field(CODE.settles)}) / ${num((1 << CODE.settles.bits) - 1)};
-  float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + ${num(SNOW_ASPECT)} * north - uSnowLineY;
-  float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * settles;
+  float above = spot.y + weatherSnowEdge(vec2(spot.x, -spot.z)) + ${num(SNOW_ASPECT)} * coverNorth - uSnowLineY;
+  float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * coverSettles;
   transformed = spot.xyz + p - vec3(0.0, sink * (${num(TOP)} * coverScale + ${num(BURY)}), 0.0);
 }
 `
@@ -195,6 +186,21 @@ const after = (source: string, anchor: string, text: string): string => {
   return source.slice(0, end) + text + source.slice(end)
 }
 
+/** `source` with the line starting at its only `start` replaced by `line`: throws when the weather patch moves it. */
+const replaceLine = (source: string, start: string, line: string): string => {
+  const at = source.indexOf(start)
+  if (at < 0 || source.includes(start, at + start.length))
+    throw new Error(`ground cover: shader line not found exactly once: ${start}`)
+  const end = source.indexOf("\n", at)
+  return source.slice(0, at) + line + source.slice(end)
+}
+
+/** The fragments' snow: by the ground face the code holds, as the shape sinks, not by the fragment's own normal. */
+const FRAGMENT_PARS = /* glsl */ `
+varying float vCoverNorth;
+varying float vCoverSettles;
+`
+
 /** `source` without its only `#define` of `name`. */
 const undefine = (source: string, name: string): string => {
   const line = `#define ${name}\n`,
@@ -216,7 +222,11 @@ coverMaterial.onBeforeCompile = (shader) => {
   vertex = after(vertex, "#include <begin_vertex>", VERTEX_PLACE)
   vertex = after(vertex, "vec3 weatherRest = transformed;", VERTEX_SWAY)
   shader.vertexShader = vertex
-  shader.fragmentShader = undefine(shader.fragmentShader, "WEATHER_LITTER")
+  let fragment = undefine(shader.fragmentShader, "WEATHER_LITTER")
+  fragment = after(fragment, "#include <color_pars_fragment>", FRAGMENT_PARS)
+  fragment = replaceLine(fragment, "float north = -weatherNormal.z;", "float north = vCoverNorth;")
+  fragment = replaceLine(fragment, "float rock = smoothstep(", "float rock = vCoverSettles;")
+  shader.fragmentShader = fragment
 }
 // The default key is onBeforeCompile's source: its own, as each weather variant has.
 coverMaterial.customProgramCacheKey = () => "weather-cover"

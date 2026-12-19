@@ -16,8 +16,9 @@ import { COVER_LOOK, cellSlope, shade } from "../../terrain.ts"
 import { vectorsAround } from "../../testing.ts"
 import { trackNear } from "../../track-index.ts"
 import { Blockers, type Cells } from "../blockers.ts"
-import { decode, KINDS, type Kind, type Laid, layCover } from "../lay.ts"
-import { flowerFront, flowerOpen, sinkOf } from "../material.ts"
+import { KINDS, type Kind, type Laid, layCover } from "../lay.ts"
+import { flowerFront } from "../material.ts"
+import { decode, flowerOpen, sinkOf } from "./mirror.ts"
 
 /** Monzone station. */
 const STATION = { x: -493.8, y: 436.9 }
