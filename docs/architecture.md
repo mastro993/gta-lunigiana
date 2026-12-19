@@ -2364,8 +2364,9 @@ byte of them.
   the region's anchor (`anchorOf`) and the spot's number, so a chunk's cover is the cut of any
   larger block's. The cell's land cover gives each kind's share of its spots (`GROWS`: a meadow
   55% tufts and 8% flowers, grassland and pistes 50% and 5%, parks and olive groves 40% and 4%,
-  gardens, schools, scrub and vineyards 30–35% tufts, loose stone, rock and gravel 12–25% stones; woods,
-  fields, yards, paving, water and sand nothing); a triangle drawn as bare rock grows rock's
+  gardens, schools, scrub and vineyards 30–35% tufts, sparse ground and ruins 25% tufts with 12%
+  and 15% stones, scree, rock, quarries and gravel 15–25% stones; woods, fields, yards, paving,
+  water and sand nothing); a triangle drawn as bare rock grows rock's
   stones, and a school's, a vineyard's or an olive grove's cell drawn in its bare variant grows
   nothing. A spot stands on the drawn triangle under it (the cell split south-west to north-east,
   from `terrainNodeY`).
@@ -2391,7 +2392,9 @@ byte of them.
   span), which leaves the heap once three has uploaded it, the bounding sphere worked out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
   silhouettes (`DRAW_ORDER.cover`), which three draws in the opaque list before it: a silhouette
   lights where something nearer already wrote depth, and a tuft in front of the player's legs must
-  hide them as grass.
+  hide them as grass. Stepping the player 0.25 m at a time 45 m across the meadow by Monzone
+  (-194, 617) at High, the x-ray lit no texel more with the cover than with it hidden; drawn
+  before the x-ray, the cover lit it yellow at 21 of the 180 steps (2026-12-19).
 - **The material** (`coverMaterial` in `material.ts`): Lambert with vertex colours, patched as the
   terrain's weather variant (snow, wet darkening, cloud shadows, the see-through cut) without the
   wood floor's litter, on a key of its own (`weather-cover`); its stand-in compiles it behind the
@@ -2415,7 +2418,10 @@ byte of them.
   the open flower heads and 18% of the tufts (slice 11's review). So the cover writes
   `COVER_ALPHA` (16) into the scene target's alpha after three's `opaque_fragment`, and the post
   pass darkens no texel so marked ([Post pass](#post-pass)); the rain splashes leave it too, as the
-  tips sway through the world's cells, and the water mirrors none of it.
+  tips sway through the world's cells, and the water mirrors none of it. Drawn with the outline's
+  darkening and without it, at that meadow and at a 20° one facing north (-1534, 677), at 8 and
+  16 texels a metre, the outline darkened none of the 17,922–63,975 texels the cover draws
+  (2026-12-19, 10 May at a clear noon, High).
 - **Laid as the switch says** (`World.groundCover` in `src/render/world.ts`, set by
   `applyGraphics`): on, `World.update` lays the cover of the built chunks that have none after its
   builds, nearest first, in what is left of the same budget, so in play it comes in over the next
@@ -2424,20 +2430,29 @@ byte of them.
   chunk dropped drops its cover; a lost WebGL context drops both, and they build again together.
 - **Cost** (2026-12-19, headless Chrome 159 with ANGLE Metal on an M4 Pro). Laying a chunk's cover
   (`chunkCover`: its blockers, the lay and its meshes) over the 992 chunks the four tiles by
-  Monzone own, 1,205,747 spots, takes 0.31 ms on average, 0.71–0.78 ms at the 99th percentile and
-  2.9–3.7 ms at most (Node, two runs of five passes), so a frame that lays the slowest can run that
-  far past what its builds left of the 4 ms. At a meadow by Monzone (-194, 617) on 10 May at High,
-  the 27 chunks in memory lay 73 meshes and 79,590 tufts, flowers and stones; behind the settings
-  three draws 14 more geometries with the cover on, and the heap after GC reads 1.2 MB more (the
-  meshes not yet drawn keep their instances until three uploads them) and the same as before it
-  once it is off again. GPU time per frame at High with the cover and without (`pnpm playtest
+  Monzone own, 1,205,635 spots, takes 0.33–0.36 ms on average, 0.77–0.90 ms at the 99th
+  percentile (1.28 ms in one pass of the ten) and 3.3–4.2 ms at most (Node, two runs of five
+  passes, after the review's fixes added the platforms and the face's east part), so a frame that
+  lays the slowest can run that far past what its builds left of the 4 ms. At a meadow by Monzone
+  (-194, 617) on 10 May at High, the 27 chunks in memory lay 73 meshes and 79,536 tufts, flowers
+  and stones; behind the settings three draws 14 more geometries with the cover on, and the heap
+  after GC reads 1.2 MB more (the meshes not yet drawn keep their instances until three uploads
+  them) and the same as before it once it is off again. GPU time per frame at High with the cover and without (`pnpm playtest
   frames`, a clear noon on 10 May): 0.92 and 0.64 ms at Monzone station and 1.31 and 1.00 ms at the
   meadow at 1280×720, 1.25 and 1.16 ms and 1.55 and 1.25 ms at 3840×2160. `pnpm perf` holds every
   budget, three runs of each build in turn against the merge-base (42902076, production builds,
   load average 2.5–3.5): the phone at Medium, the cover off, 130 MB of heap in each run (130),
   first frame 5.54–5.57 s (5.55–5.63), longest task 141–144 ms (146–150), p95 frame 16.8 ms
   (16.8); the desktop at High, the cover on, 128 MB in each (127), first frame 0.60–0.63 s
-  (0.60–0.61), p95 frame 16.7 ms (16.7); 4.934 MB downloaded (4.917).
+  (0.60–0.61), p95 frame 16.7 ms (16.7); 4.934 MB downloaded (4.917). A 40 m/s drive at High
+  through the meadows by Monzone (`pnpm playtest drive --route=-2000,1000,1000,1000,-549,500,2049,2000`,
+  7,628 m in 190.7 s, dev server, six runs with the cover and four without, in turns) draws at
+  60 fps, 16.8 ms at the 99th percentile either way, and breaks the render standards' 30 ms with
+  or without it: each run, with the cover or not, has the same four frames of 33–67 ms, three
+  60 s apart (the frame [map.md](map.md)'s known limits give every 60 s of play) and one as the
+  route crosses the x = 0 tile seam. In one run of the six with the cover, one more frame took
+  83 ms at (606, 1167), which no other run repeated. The heap after GC at the end reads 178–181 MB
+  with the cover and 176–180 MB without.
 
 ### See-through cut
 
@@ -3501,6 +3516,14 @@ range spans the lever's two views):
   the base is the merge-base's or the page's own `src`, so the difference comes from the base's
   view being fresh, not from the cut.
 
+The ground cover (slice 11) has its lay time, GPU time, heap, budgets and slowest frame in
+[Ground cover](#ground-cover)'s Cost bullet. With its switch off, `pnpm playtest frames` is
+byte-equal to the merge-base (42902076) at Monzone station at noon, Sarzana in a storm at 23:00
+and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false`;
+2026-12-19, run again after its review's fixes, which test the cover's alpha in the post pass and
+draw it after the x-ray).
+
 ## Audio
 
 The audio schedule (`src/audio/index.ts`) is host code beside render. Its one system,
@@ -3750,11 +3773,16 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze, Golden hour: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Bloom:
-  [Bloom](#bloom)). A set of switches no preset sets checks no preset and shows a Custom note.
+  haze, Water reflections, Golden hour, Sun shafts: [Post pass](#post-pass); Shine: [Surface
+  weather](#surface-weather); Bloom: [Bloom](#bloom); Lamp beams: [Night lights and
+  glow](#night-lights-and-glow); Ground cover: [Ground cover](#ground-cover)), then Weather
+  detail's radio buttons (Off, Low, High: the rain splashes in the [Post pass](#post-pass), the
+  trails). A set of switches no preset sets checks no preset and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
-  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect uniforms,
-  the lit materials' `uShine` and the bloom's) at once and on every change. It keeps them in
+  (`applyGraphics`: the sky host's Shadows level, sun shafts and lamp beams, the blob shadows, the
+  post pass's effect uniforms, its water reflections and rain splashes, the lit materials' `uShine`,
+  the bloom's, the trails' weather detail and the world's ground cover, `World.groundCover`) at
+  once and on every change. It keeps them in
   `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches match it, else
   the switches. No two presets set the same switches, so the preset shown is the one the switches
   match (`presetOf`): High with Ambient occlusion unchecked is Medium. A first launch starts at
