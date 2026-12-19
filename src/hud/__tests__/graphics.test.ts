@@ -53,7 +53,12 @@ test("a switch set by hand names the preset its switches now match, else none (C
   store.change("ambientOcclusion", false)
   store.change("sunShafts", false)
   store.change("waterReflections", false)
-  assert.equal(store.preset(), undefined, "High less three of its effects is no preset")
+  store.change("weatherDetail", "low")
+  assert.equal(
+    store.preset(),
+    undefined,
+    "High less three of its effects and its spray is no preset",
+  )
   store.change("lampBeams", false)
   assert.deepEqual(applied.at(-1), GRAPHICS_PRESETS.medium.switches)
   assert.deepEqual([store.preset(), stored()], ["medium", JSON.stringify("medium")])
@@ -65,6 +70,7 @@ test("a switch set by hand names the preset its switches now match, else none (C
     distanceHaze: true,
     shine: true,
     waterReflections: false,
+    weatherDetail: "low",
     goldenHour: true,
     bloom: true,
     sunShafts: false,
@@ -94,7 +100,7 @@ test("a stored choice is untrusted: what the store cannot read falls back to the
   ])
     assert.deepEqual(loaded(text, "medium"), ["medium", GRAPHICS_PRESETS.medium.switches], text)
   assert.deepEqual(
-    loaded(JSON.stringify({ shadows: "soft", bloom: true })),
+    loaded(JSON.stringify({ shadows: "soft", weatherDetail: "max", bloom: true })),
     ["high", GRAPHICS_PRESETS.high.switches],
     "unknown value, unknown switch",
   )
@@ -104,7 +110,14 @@ test("a stored choice is untrusted: what the store cannot read falls back to the
     "missing switch",
   )
   assert.deepEqual(
-    loaded(JSON.stringify({ shadows: 1, ambientOcclusion: "yes", edgeHighlights: 0 })),
+    loaded(
+      JSON.stringify({
+        shadows: 1,
+        ambientOcclusion: "yes",
+        edgeHighlights: 0,
+        weatherDetail: true,
+      }),
+    ),
     ["high", GRAPHICS_PRESETS.high.switches],
     "values of the wrong kind",
   )

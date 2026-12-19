@@ -21,6 +21,7 @@ import {
   type PoseValue,
   PrevPose,
   SetPlayer,
+  SetWeather,
   setup,
   STEP,
   update,
@@ -53,6 +54,7 @@ import { vehicleBody, vehicleNode, wheelLayout } from "../actors.ts"
 import { AnimalNode } from "../animals.ts"
 import { FIREBALL, FLASH } from "../blasts.ts"
 import { actorMaterial, linear, solidMaterial, vehicleMaterial } from "../geometry.ts"
+import type { WeatherDetail } from "../graphics.ts"
 import { yOf } from "../ground.ts"
 import {
   Animals,
@@ -745,4 +747,25 @@ test("driving, after a jump under a road bridge's deck the camera and the cut st
       `${at}: the cut round the car's ground at ${feet.at(-1)! - yOf(0)}`,
     )
   }
+})
+
+test("DrawEffects feeds the trails from the vehicles in view: traffic driving through a storm throws spray from Weather detail High, none at Low or Off", () => {
+  const sprayed = (level: WeatherDetail) => {
+    const { runtime, effects } = drawing(1)
+    assert.ok(runtime.tick(setup).ok)
+    assert.ok(
+      runtime.tick(stage(door(on(55)), { traffic: [battistiTraffic(0xb8312b, on(0), 12)] })).ok,
+    )
+    runtime.send(SetWeather, { regime: "storm", settle: true })
+    effects.trails.detail(level)
+    let most = 0
+    for (let n = 0; n < 60; n++) {
+      assert.ok(runtime.tick(update, render).ok)
+      most = Math.max(most, effects.trails.spray.mesh.count)
+    }
+    return most
+  }
+  assert.ok(sprayed("high") > 0, "High")
+  assert.equal(sprayed("low"), 0, "Low")
+  assert.equal(sprayed("off"), 0, "Off")
 })

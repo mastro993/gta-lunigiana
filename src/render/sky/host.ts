@@ -3,7 +3,7 @@
  * weather, the sim time, the steps' lightning and the cars with lamps on; once the camera has moved,
  * `draw` works out this frame's light (`light.ts`) and the sky frame every effect reads, then drives
  * the key light (the sun, or the moon at night) and its shadow box, the hemisphere, the clear colour,
- * the shared uniforms, the post pass's fog, sun shafts and exposure, the rain and snow, the bolts,
+ * the shared uniforms, the post pass's fog, sun shafts, exposure and rain splashes, the rain and snow, the bolts,
  * the night light pool and its lamp beams, and hands the surface weather (snow, wet ground, cloud
  * shadows, the trees' bend) its uniforms. Every light and weather mesh is made here at
  * construction, before the first frame compiles the shaders, and is driven only by colour and
@@ -28,6 +28,7 @@ import { farTerrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { type PixelView, viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
 import { followSun, type HeldBox, holdBox, shadowBase, shadowFit } from "../shadow-box.ts"
+import { writeSplashes } from "../splashes.ts"
 import { airFor, LampBeams } from "./beams.ts"
 import { type SkyFrame } from "./frame.ts"
 import {
@@ -80,8 +81,8 @@ interface SkyRead {
   readonly dryness: number
 }
 
-/** What the sky host reads of the view (a `PixelView`): where it looks, its turn and zoom, its size and its post uniforms. */
-type HostView = Pick<PixelView, "focus" | "yaw" | "texelsPerMetre" | "view" | "post">
+/** What the sky host reads of the view (a `PixelView`): where it looks, its turn and zoom, its size, its post uniforms and its rain splashes'. */
+type HostView = Pick<PixelView, "focus" | "yaw" | "texelsPerMetre" | "view" | "post" | "splashes">
 /** What the sky host sets on the renderer (a `WebGLRenderer`): the shadow pass's switch and the clear colour. */
 interface HostRenderer {
   readonly shadowMap: { autoUpdate: boolean; needsUpdate: boolean }
@@ -151,10 +152,10 @@ export class SkyHost {
   private readonly clouds = new Vector2()
   /** The trees' gust front, turned with the wind round the player. */
   private readonly gusts: GustFront = { downwind: new Vector3(), shift: 0 }
-  /** The water's sparkle phase, ticks (`advanceSparkle`). */
+  /** The water's sparkle phase, ticks (`advanceSparkle`), which the rain splashes tick on too. */
   private sparkle = 0
 
-  /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering, the water's sparkle holds still). */
+  /** Makes every light and weather mesh and adds them to `scene`; `reduced` says, each frame, whether the player asks for less motion (bolts stop flickering, the water's sparkle and the rain splashes hold still). */
   constructor(scene: Object3D, options: { readonly reduced: () => boolean }) {
     this.reduced = options.reduced
     this.key.castShadow = true
@@ -346,6 +347,8 @@ export class SkyHost {
       z: focus.z,
       shafts,
     })
+    const sparkle = (this.sparkle = advanceSparkle(this.sparkle, dt, this.reduced()))
+    writeSplashes(view.splashes, here.rain, sparkle)
 
     applySeason(this.season!, read.dryness)
     applySurface({
@@ -362,7 +365,7 @@ export class SkyHost {
       viewRight: this.axes.right,
       // A mirror shows the sky's radiance: a white Lambert face under the hemisphere's sky colour (× its intensity 1) returns it / π.
       skyColour: this.skyRadiance.copy(this.hemisphere.color).multiplyScalar(1 / Math.PI),
-      sparkle: (this.sparkle = advanceSparkle(this.sparkle, dt, this.reduced())),
+      sparkle,
     })
     this.precipitation.update(frame, focus, this.axes, view.texelsPerMetre, {
       width: view.view.x / WIDEST_ZOOM,

@@ -2,9 +2,10 @@
  * The game settings (markup in index.html), in every build: a modal dialog, opened and closed by
  * Esc (`routeOverlayKeys` in hud.ts), opened in mobile mode by the pause button (#hud-pause), and
  * closed by its Resume button. Two sections: Gameplay's vehicle physics preset, chosen through the
- * store the debug menu shares (`hud/handling.ts`), and Graphics' preset, Shadows level and effect
- * checkboxes, through the graphics store (`hud/graphics.ts`); an effect that cannot draw with the
- * switches set (the sun shafts with Shadows Off, `whyBlocked`) is disabled, and its line says why.
+ * store the debug menu shares (`hud/handling.ts`), and Graphics' preset, Shadows level, effect
+ * checkboxes and Weather detail level, through the graphics store (`hud/graphics.ts`); an effect
+ * that cannot draw with the switches set (the sun shafts with Shadows Off, `whyBlocked`) is
+ * disabled, and its line says why.
  * While it is open the host pauses the game and leaves the last frame drawn dim behind it
  * (`main.ts`), drawn again on a graphics change.
  *
@@ -17,6 +18,8 @@ import {
   GRAPHICS_PRESETS,
   SHADOW_LEVELS,
   SHADOWS_ROW,
+  WEATHER_DETAIL_LEVELS,
+  WEATHER_DETAIL_ROW,
   whyBlocked,
 } from "../render/graphics.ts"
 import { HANDLING_PRESETS, PRESET_IDS } from "../sim/handling.ts"
@@ -116,12 +119,21 @@ export const makeSettings = (document: Document, store: HandlingStore, graphics:
     EFFECT_KEYS.map((id) => ({ id, ...EFFECT_ROWS[id] })),
     (key, on) => graphics.change(key, on),
   )
+  const weather = inputRows(
+    document,
+    element(document, "settings-weather"),
+    "radio",
+    "weather",
+    WEATHER_DETAIL_LEVELS.map((id) => ({ id, ...WEATHER_DETAIL_ROW.levels[id] })),
+    (level) => graphics.change("weatherDetail", level),
+  )
   const qualityCustom = element(document, "settings-quality-custom")
   const effectLines = effects.map((input) => element(document, `${input.id}-about`))
   const showGraphics = () => {
     const switches = graphics.switches()
     markPreset(quality, qualityCustom, graphics.preset())
     for (const radio of shadows) radio.checked = radio.value === switches.shadows
+    for (const radio of weather) radio.checked = radio.value === switches.weatherDetail
     for (const [i, key] of EFFECT_KEYS.entries()) {
       const why = whyBlocked(key, switches)
       effects[i]!.checked = switches[key]

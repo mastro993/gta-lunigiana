@@ -5,9 +5,9 @@
  *
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
  * host's shadow decision, which gates the sun shafts' march too, a mesh's `visible`, a uniform a
- * pass or the lit materials branch on). A depth effect's or the bloom's switch also moves the scene
- * target's margin, so `PixelView` resizes its targets on the next frame; the water reflections'
- * does not.
+ * pass or the lit materials branch on, the trails' level). A depth effect's or the bloom's switch
+ * also moves the scene target's margin, so `PixelView` resizes its targets on the next frame; the
+ * water reflections' and Weather detail's do not.
  *
  * @module render/graphics
  */
@@ -15,6 +15,7 @@ import type { Bloom } from "./bloom.ts"
 import type { DepthEffects } from "./depth-effects.ts"
 import type { Reflections } from "./reflections.ts"
 import type { PostUniforms } from "./sky/post.ts"
+import type { Splashes } from "./splashes.ts"
 
 /** The Shadows levels, in the order Settings lists them. */
 export const SHADOW_LEVELS = ["off", "normal", "sharp"] as const
@@ -22,7 +23,13 @@ export const SHADOW_LEVELS = ["off", "normal", "sharp"] as const
 /** How the sun's shadows are drawn: none (a blob shadow under each actor instead), today's 2048 map, or a 4096 one. */
 export type ShadowLevel = (typeof SHADOW_LEVELS)[number]
 
-/** Every graphics switch, set together by a preset or one by one: Shadows has levels, the effects are on or off. */
+/** The Weather detail levels, in the order Settings lists them. */
+export const WEATHER_DETAIL_LEVELS = ["off", "low", "high"] as const
+
+/** What the weather leaves: nothing; rain splashes on the ground and snow tracks behind wheels; those and spray and dust behind cars. */
+export type WeatherDetail = (typeof WEATHER_DETAIL_LEVELS)[number]
+
+/** Every graphics switch, set together by a preset or one by one: Shadows and Weather detail have levels, the effects are on or off. */
 export interface GraphicsSwitches {
   readonly shadows: ShadowLevel
   readonly ambientOcclusion: boolean
@@ -30,6 +37,7 @@ export interface GraphicsSwitches {
   readonly distanceHaze: boolean
   readonly shine: boolean
   readonly waterReflections: boolean
+  readonly weatherDetail: WeatherDetail
   readonly goldenHour: boolean
   readonly bloom: boolean
   readonly sunShafts: boolean
@@ -56,6 +64,7 @@ export const GRAPHICS_LEVELS: {
   distanceHaze: ON_OFF,
   shine: ON_OFF,
   waterReflections: ON_OFF,
+  weatherDetail: WEATHER_DETAIL_LEVELS,
   goldenHour: ON_OFF,
   bloom: ON_OFF,
   sunShafts: ON_OFF,
@@ -90,6 +99,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       distanceHaze: false,
       shine: false,
       waterReflections: false,
+      weatherDetail: "off",
       goldenHour: false,
       bloom: false,
       sunShafts: false,
@@ -106,6 +116,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       distanceHaze: true,
       shine: true,
       waterReflections: false,
+      weatherDetail: "low",
       goldenHour: true,
       bloom: true,
       sunShafts: false,
@@ -122,6 +133,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       distanceHaze: true,
       shine: true,
       waterReflections: true,
+      weatherDetail: "high",
       goldenHour: true,
       bloom: true,
       sunShafts: true,
@@ -138,6 +150,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       distanceHaze: true,
       shine: true,
       waterReflections: true,
+      weatherDetail: "high",
       goldenHour: true,
       bloom: true,
       sunShafts: true,
@@ -165,6 +178,24 @@ export const SHADOWS_ROW: GraphicsSwitchRow<ShadowLevel> = {
     sharp: {
       label: "Sharp",
       description: "Hard sun shadows, 0.15 m a texel; takes more GPU memory.",
+    },
+  },
+}
+
+/** The Weather detail row. */
+export const WEATHER_DETAIL_ROW: GraphicsSwitchRow<WeatherDetail> = {
+  levels: {
+    off: {
+      label: "Off",
+      description: "Rain, snow and the roads' dust leave no mark of their own.",
+    },
+    low: {
+      label: "Low",
+      description: "Rain splashes on the ground, and wheels leave tracks in the snow.",
+    },
+    high: {
+      label: "High",
+      description: "Also spray behind cars on wet roads, and dust behind them on unpaved ones.",
     },
   },
 }
@@ -242,23 +273,26 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
 
 /**
  * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
- * the lamp beams), the blob shadows, the post pass's effects and its water reflections, the lit
- * materials' shine (`SKY_UNIFORMS.uShine`) and the bloom.
+ * the lamp beams), the blob shadows, the post pass's effects, its water reflections and its rain
+ * splashes, the lit materials' shine (`SKY_UNIFORMS.uShine`), the bloom, and the effects host's
+ * weather detail (the snow tracks, and the spray and dust).
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
   readonly blobs: { visible: boolean }
   readonly depthEffects: DepthEffects
   readonly reflections: Reflections
+  readonly splashes: Pick<Splashes, "uSplashes">
   readonly post: Pick<PostUniforms, "uDistanceHaze" | "uGoldenHour">
   readonly shine: { value: boolean }
   readonly bloom: Pick<Bloom, "uBloom">
+  readonly trails: { detail(level: WeatherDetail): void }
 }
 
 /** Applies `switches` to the parts; the next draw shows them. */
 export const applyGraphics = (
   switches: GraphicsSwitches,
-  { sky, blobs, depthEffects, reflections, post, shine, bloom }: GraphicsParts,
+  { sky, blobs, depthEffects, reflections, splashes, post, shine, bloom, trails }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
   sky.sunShafts = switches.sunShafts
@@ -267,6 +301,8 @@ export const applyGraphics = (
   depthEffects.uAmbientOcclusion.value = switches.ambientOcclusion
   depthEffects.uEdgeHighlights.value = switches.edgeHighlights
   reflections.uWaterReflections.value = switches.waterReflections
+  splashes.uSplashes.value = switches.weatherDetail !== "off"
+  trails.detail(switches.weatherDetail)
   post.uDistanceHaze.value = switches.distanceHaze
   post.uGoldenHour.value = switches.goldenHour
   shine.value = switches.shine

@@ -197,6 +197,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
           distanceHaze: false,
           shine: false,
           waterReflections: false,
+          weatherDetail: "off",
           goldenHour: false,
           bloom: false,
           sunShafts: false,
@@ -235,6 +236,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
     distanceHaze: true,
     shine: true,
     waterReflections: true,
+    weatherDetail: "high",
     goldenHour: true,
     bloom: true,
     sunShafts: true,
@@ -242,7 +244,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
   })
   assert.deepEqual(
     graphics(
-      "medium,edgeHighlights=false,shadows=sharp,goldenHour=false,bloom=false,lampBeams=true",
+      "medium,edgeHighlights=false,shadows=sharp,weatherDetail=off,goldenHour=false,bloom=false,lampBeams=true",
     ),
     {
       shadows: "sharp",
@@ -251,6 +253,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       distanceHaze: true,
       shine: true,
       waterReflections: false,
+      weatherDetail: "off",
       goldenHour: false,
       bloom: false,
       sunShafts: false,

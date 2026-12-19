@@ -21,6 +21,7 @@ import { viewAxes } from "../pipeline.ts"
 import { shadowFit } from "../shadow-box.ts"
 import { SkyHost } from "../sky/host.ts"
 import { makePost } from "../sky/post.ts"
+import { makeSplashes } from "../splashes.ts"
 import { followToward, turnToward } from "../swing.ts"
 import { residentAround } from "../testing.ts"
 import { nextStep, stepFor } from "./shadow-steps.ts"
@@ -114,10 +115,11 @@ export const framesAt = (spot: Spot, poses: ReadonlyArray<Pose>): Array<Frame> =
   )!
   const focus = new Vector3(spot.x, farTerrainY(spot.x, spot.y), -spot.y),
     groundAt = (x: number, z: number) => farTerrainY(x, -z),
-    post = makePost()
+    post = makePost(),
+    splashes = makeSplashes()
   return poses.map(({ yaw, texelsPerMetre }, k) => {
     host.sky(MORNING + k * FRAME, 1, weather, 10 + k * FRAME, 0.04, 0)
-    host.draw({ focus, yaw, texelsPerMetre, view: SCREEN, post }, renderer)
+    host.draw({ focus, yaw, texelsPerMetre, view: SCREEN, post, splashes }, renderer)
     const width = SCREEN.x / texelsPerMetre,
       height = SCREEN.y / texelsPerMetre
     return {
