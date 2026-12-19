@@ -87,7 +87,11 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
       "#include <worldpos_vertex>",
     ])
       assert.equal(count(v, anchor), 1, `${variant}: ${anchor} kept once`)
-    for (const anchor of ["#include <common>", "#include <lights_lambert_fragment>"])
+    for (const anchor of [
+      "#include <common>",
+      "#include <lights_lambert_fragment>",
+      "#include <opaque_fragment>",
+    ])
       assert.equal(count(f, anchor), 1, `${variant}: ${anchor} kept once`)
     assert.ok(
       !v.includes("$&") && !f.includes("$&"),
@@ -114,6 +118,14 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     assert.equal(f.includes("#define WEATHER_ROAD"), variant === "road")
     assert.equal(v.includes("#define WEATHER_TREE"), variant === "tree")
     assert.equal(f.includes("#define WEATHER_WATER"), variant === "water")
+    // The water's mirror share overwrites the opaque alpha three writes; only the water variant defines it.
+    const alpha = f.indexOf("gl_FragColor.a = 1.0 - waterMirror;")
+    assert.equal(count(f, "gl_FragColor.a = "), 1, `${variant}: one alpha write`)
+    assert.ok(alpha > f.indexOf("#include <opaque_fragment>"), `${variant}: after three's`)
+    assert.ok(
+      f.lastIndexOf("#ifdef WEATHER_WATER", alpha) > f.lastIndexOf("#endif", alpha),
+      `${variant}: the water's alone`,
+    )
   }
 })
 
