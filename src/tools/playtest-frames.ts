@@ -64,7 +64,8 @@ export const compareScript = (
   for (const [key, cell] of Object.entries(view.post)) {
     const to = other.post[key]
     if (to === undefined) continue
-    if (typeof cell.value === "object") to.value.copy(cell.value)
+    // A texture (the sun shafts' shadow map, null until the shadow pass draws) is shared, not copied.
+    if (typeof cell.value === "object" && cell.value !== null && !cell.value.isTexture) to.value.copy(cell.value)
     else to.value = cell.value
   }
   const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight
