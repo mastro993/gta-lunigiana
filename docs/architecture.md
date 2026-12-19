@@ -2456,8 +2456,11 @@ The water's mirror comes first (water reflections, a graphics switch at High and
 - **What it cannot mirror**: only what the frame shows. A ray that meets nothing on screen leaves
   the water as drawn (the sky is never on screen, and the water's own colour already holds its
   light); a point hidden behind something nearer, such as a deck's underside, mirrors as the
-  surface drawn over it. The mirror fades over the 16 texels next to the target's edge, so what
-  scrolls off the screen leaves the water gradually.
+  surface drawn over it. The mirror fades over the ray's last 16 steps before it would leave the
+  target, by the top or by the side it climbs toward, so what scrolls off the screen leaves the
+  water gradually. Level water's ray climbs its own column, so only the top fades it: what it
+  meets leaves by a side together with the water, and the water at the screen's sides mirrors in
+  full.
 - **The margin** does not grow for it: a bigger target changes the projection's rounding and flips
   shadow edges (below), and a ray reads up to 256 texels, far past any margin the target could
   keep, so the mirror fades at the target's edge instead.

@@ -154,8 +154,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   and only while an effect that reads past the screen is on: a bigger target changes the
   projection's rounding, and shadow edges flip (slice 3 measured it). The water reflections are
   the exception: a ray reads up to 256 texels up the screen, more than any margin would hold, so
-  the margin never grows for them and a mirror fades out over the last 16 texels before the
-  target's edge (slice 8).
+  the margin never grows for them and a mirror fades out over the ray's last 16 steps before it
+  would leave the target, by the top or by the side it climbs toward (slice 8).
 - **Normals from depth.** The orthographic camera makes each texel's world point exact from the
   depth texture (the fog already uses it), and flat shading makes each face's normal the cross of
   its neighbours' differences, taking on each axis the side whose two texels continue the texel's

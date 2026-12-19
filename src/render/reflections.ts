@@ -19,8 +19,10 @@
  *   it, before the outlines and the atmosphere, which then mark the water texel as any other. A ray
  *   that meets nothing leaves the water as drawn: the sky is never on screen, and the water's own
  *   colour already holds its light.
- * - Near the target's edge the mirror fades over `REFLECT.fade` texels, so what scrolls off the
- *   screen leaves the water gradually. Off, the pass taps nothing (a uniform the whole frame shares,
+ * - The mirror fades over the ray's last `REFLECT.fade` steps before it would leave the target, by
+ *   its top or by the side it climbs toward, so what scrolls off the screen leaves the water
+ *   gradually. Level water's ray climbs its own column, so only the top fades it: what it meets
+ *   leaves by a side with the water. Off, the pass taps nothing (a uniform the whole frame shares,
  *   so the switch compiles nothing), and the margin never grows for it.
  *
  * @module render/reflections
@@ -33,7 +35,7 @@ export type Reflections = ReturnType<typeof makeReflections>
 
 /**
  * The march: at most `reach` texels a ray, a hit where the drawn surface stands in front of the ray
- * by under `thickness` m, and the mirror fading over the `fade` texels next to the target's edge. A
+ * by under `thickness` m, and the mirror fading over the ray's last `fade` steps in the target. A
  * wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over. A ray
  * passing under a slab (a bridge's deck) goes behind the slab's drawn front first, so the deck
  * mirrors from its lower edge on the screen, a few texels below where the ray meets its underside.
@@ -74,7 +76,9 @@ export const REFLECTIONS_GLSL = /* glsl */ `
       if (q.x < 0.0 || q.x >= uRtSize.x || q.y >= uRtSize.y) break;
       float gap = surface + deeper * float(i) - depthOf(floor(q));
       if (gap >= 0.0 && gap < ${glsl(REFLECT.thickness)}) {
-        float edge = min(min(q.x, uRtSize.x - q.x), uRtSize.y - q.y);
+        // Steps left before the ray leaves the target, by its top or by the side it climbs toward.
+        float side = stride.x < 0.0 ? q.x : uRtSize.x - q.x;
+        float edge = min((uRtSize.y - q.y) / stride.y, side / max(abs(stride.x), 1e-4));
         return mix(c.rgb, texelFetch(tColor, ivec2(q), 0).rgb, share * clamp(edge / ${glsl(REFLECT.fade)}, 0.0, 1.0));
       }
     }

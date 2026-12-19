@@ -76,8 +76,8 @@ const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number, texel =
 }
 type Frame = ReturnType<typeof frame>
 
-/** `waterReflection` on the CPU, as the GLSL has it, over `f` (the same all along the camera's right): what texel row `y` shows after its mirror, or the texel it mirrors with its weight. */
-const mirrored = (f: Frame, y: number, on = true) => {
+/** `waterReflection` on the CPU, as the GLSL has it, over `f` (the same all along the camera's right, `f.size` texels wide): what the texel at row `y` and column `x` shows after its mirror, or the row it mirrors with its weight. */
+const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
   assert.ok(REFLECTIONS_GLSL.includes("if (!uWaterReflections || share <= 0.0) return c.rgb;"))
   assert.ok(REFLECTIONS_GLSL.includes("vec3 r = reflect(-uBack, normalOf(s));"))
   assert.ok(REFLECTIONS_GLSL.includes("float surface = d + max(abs(s.x), abs(s.y));"))
@@ -107,14 +107,27 @@ const mirrored = (f: Frame, y: number, on = true) => {
   const along = Math.max(Math.abs(sx), sy2)
   const deeper = (-r.dot(back) * f.texel) / along
   assert.ok(REFLECTIONS_GLSL.includes("vec2 q = t + 0.5 + stride;\n    for (int i = 2; i <= "))
-  let qy = y + 0.5 + sy2 / along
+  assert.ok(
+    REFLECTIONS_GLSL.includes("if (q.x < 0.0 || q.x >= uRtSize.x || q.y >= uRtSize.y) break;"),
+  )
+  assert.ok(
+    REFLECTIONS_GLSL.includes("float side = stride.x < 0.0 ? q.x : uRtSize.x - q.x;") &&
+      REFLECTIONS_GLSL.includes(
+        "float edge = min((uRtSize.y - q.y) / stride.y, side / max(abs(stride.x), 1e-4));",
+      ),
+  )
+  const stride = { x: sx / along, y: sy2 / along }
+  let qx = x + 0.5 + stride.x,
+    qy = y + 0.5 + stride.y
   for (let i = 2; i <= REACH; i++) {
-    qy += sy2 / along
-    if (qy >= f.size) return undefined
+    qx += stride.x
+    qy += stride.y
+    if (qx < 0 || qx >= f.size || qy >= f.size) return undefined
     const gap = surface + deeper * i - depthOf(Math.floor(qy))
     if (gap >= 0 && gap < THICKNESS) {
-      const weight = share * Math.min(1, Math.max(0, (f.size - qy) / FADE))
-      return { texel: Math.floor(qy), weight }
+      const side = stride.x < 0 ? qx : f.size - qx
+      const edge = Math.min((f.size - qy) / stride.y, side / Math.max(Math.abs(stride.x), 1e-4))
+      return { texel: Math.floor(qy), weight: share * Math.min(1, Math.max(0, edge / FADE)) }
     }
   }
   return undefined
@@ -226,4 +239,17 @@ test("the water mirrors by the share its shader writes, fading over the texels n
   assert.ok(
     Math.min(...weights) < MIRROR && Math.max(...weights) <= MIRROR && Math.min(...weights) > 0,
   )
+})
+
+test("level water at the target's sides mirrors as it does mid-frame: its ray climbs its own column, so what it meets leaves by a side with the water and only the top fades it", () => {
+  const f = frame(house, 400, MIRROR)
+  let rows = 0
+  for (let y = 0; y < f.size; y++) {
+    const middle = mirrored(f, y)
+    if (middle === undefined) continue
+    for (const x of [0, f.size - 1])
+      assert.deepEqual(mirrored(f, y, true, x), middle, `row ${y}, column ${x}`)
+    rows++
+  }
+  assert.ok(rows > 10, `${rows} rows mirror`)
 })
