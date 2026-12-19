@@ -938,7 +938,25 @@ redrawn at Monzone station and Aulla, while in play one restored as soon as Chro
 every chunk in reach built before its first frame (headless Chrome, nothing streaming the world
 but the game). `main` keeps its chunks over the loss and deletes their old buffers on the
 restored context as they stream out: 266 WebGL "object does not belong to this context" warnings
-over the two spots, until Chrome stops reporting them, against 12.
+over the two spots, until Chrome stops reporting them, against 12. Over the 10 s after the card
+the phone's slowest frame read 100–117 ms against 67–150 ms, at 59 fps on both, and the
+desktop's 16.8 ms on both, at 60 fps.
+
+A chunk's build (`World`'s: its pieces, water, terrain, static meshes and trees), over the 992
+chunks the four tiles by Monzone own and their 283,326 trees, in Node, `main`'s `World` and the
+cut's in one process, a warm-up pass then five passes each in turn, two runs (the second with the
+cut first), load average 3:
+
+| | Average | 99th percentile | Most |
+|---|---|---|---|
+| The cut | 0.891–0.964 ms | 2.52–2.99 ms | 4.06–5.33 ms |
+| `main` at 6c565f9f | 0.825–0.896 ms | 2.29–2.86 ms | 3.74–5.29 ms |
+
+The 0.05–0.10 ms more on average, pass for pass, is the static meshes' bounding spheres, 0.068 ms a chunk on average
+(0.20–0.22 ms at the 99th percentile), which three worked out on the chunk's first draw before (its
+frustum test computes a missing one): the cost moved into the build, inside the frame's 4 ms of
+building, rather than coming on top. Working a chunk's trees out of their codes and merging them
+(`chunkTrees`) takes 0.004 ms on average against 0.001 ms for `main`'s merge alone.
 
 ### Repeat visits
 
