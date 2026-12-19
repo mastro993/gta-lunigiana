@@ -37,8 +37,9 @@ export type Reflections = ReturnType<typeof makeReflections>
  * wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over. A ray
  * passing under a slab (a bridge's deck) goes behind the slab's drawn front first, so the deck
  * mirrors from its lower edge on the screen, a few texels below where the ray meets its underside.
- * The 3 m is no more than the decks need (1.5 m mirrors them as well); a ray passing behind
- * something nearer by more than that goes on to what lies past it.
+ * The decks need no more than 1.5 m (the deck test mirrors them at 1.5 m as at 3 m); 3 m is what
+ * the previews were judged with. A ray passing behind something nearer by more than that goes on
+ * to what lies past it.
  */
 const REFLECT = { reach: 256, thickness: 3, fade: 16 } as const
 
