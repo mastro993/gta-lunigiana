@@ -95,7 +95,7 @@ export interface Timer {
  * one a display refresh: a 1 px read back after it waits until the GPU has finished it. ANGLE's
  * Metal timer adds up the GPU spans of a query's command buffers, and a frame queued behind another
  * overlaps it on the GPU, so its span would take in its neighbour's work: queued, Shadows Off at
- * Monzone station at 3840×2160 read 0.7 ms dearer than Normal; drawn alone, 0.21 ms cheaper. The
+ * Monzone station at 3840×2160 read 0.62 ms dearer than Normal; drawn alone, 0.21 ms cheaper. The
  * page script runs its source, so it reads nothing from outside itself.
  */
 export const timeFrames = async (
