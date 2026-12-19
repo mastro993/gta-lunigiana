@@ -2449,9 +2449,10 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   The first texel whose drawn surface stands in front of the ray by under 3 m is what the water
   mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
   share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
-  Under a bridge's deck the drawn top stands in front of the ray by twice the deck's depth over
-  where the ray meets its underside, so 3 m mirrors a deck up to 1.5 m deep (`DECK_SLAB` is
-  0.9 m). A surface further in front is something nearer the camera that the ray passes behind.
+  A ray passing under a bridge's deck goes behind the deck's drawn front first, so the deck
+  mirrors from its lower edge on the screen: in the deck test (`DECK_SLAB`, 0.9 m, at every zoom)
+  up to 12 texels below where the ray meets the underside. 1.5 m mirrors the decks as well as
+  3 m does. A surface further in front is something nearer the camera that the ray passes behind.
 - **What it cannot mirror**: only what the frame shows. A ray that meets nothing on screen leaves
   the water as drawn (the sky is never on screen, and the water's own colour already holds its
   light); a point hidden behind something nearer, such as a deck's underside, mirrors as the
@@ -3170,19 +3171,19 @@ With the new switch off, `pnpm playtest frames` is byte-equal to the merge-base 
 station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
 medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false`). The
 water material writes its mirror share whatever the switch says. Swapped for the merge-base's on
-the paused scene's water meshes, it drew 0 pixels differently in 32 frames: the four preview
-spots at noon, at 16:15 in rain, at 23:00 in a storm and at 07:45 in fog, each at today's set
-and at High without the reflections.
+the paused scene's water meshes, it drew 0 pixels differently in 32 frames: Monzone station,
+Sarzana, the Magra's mouth and Aulla (-12975, 5867) at noon, at 16:15 in rain, at 23:00 in a
+storm and at 07:45 in fog, each at today's set and at High without the reflections.
 
 The switch changes the frame only on the water. Across 28 previews (Monzone's Via delle Cave
-bridge, a Sarzana canal, the pier at the Magra's mouth and the Magra at Aulla, at noon, 16:15
-and 23:00 in clear weather and rain, and at 07:45 in fog), no pixel changed more than 2 pixels
-from the water. The share of the water that mirrors something:
+bridge, a Sarzana canal, the pier at the Magra's mouth and pools on a gravel bank at Aulla, at
+noon, 16:15 and 23:00 in clear weather and rain, and at 07:45 in fog), no pixel changed more than
+2 pixels from the water. The share of the water that mirrors something:
 
 | Spot | Mirrored share of the water |
 |---|---|
 | Monzone, Via delle Cave bridge | 92–94% |
-| Aulla, the Magra | 43–51% |
+| Aulla, pools on a gravel bank | 43–51% |
 | Sarzana canal | 22–27% |
 | The Magra's mouth, open sea | 1.4–2.6% |
 

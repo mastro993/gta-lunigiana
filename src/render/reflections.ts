@@ -34,10 +34,11 @@ export type Reflections = ReturnType<typeof makeReflections>
 /**
  * The march: at most `reach` texels a ray, a hit where the drawn surface stands in front of the ray
  * by under `thickness` m, and the mirror fading over the `fade` texels next to the target's edge. A
- * wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over. Under a
- * level slab (a bridge's deck) the drawn top stands in front of the ray by twice the slab's depth
- * over where the ray meets its underside: 3 m mirrors a deck up to 1.5 m deep, and a ray passing
- * under it by more than 1.5 m less its depth goes on to what lies past it.
+ * wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over. A ray
+ * passing under a slab (a bridge's deck) goes behind the slab's drawn front first, so the deck
+ * mirrors from its lower edge on the screen, a few texels below where the ray meets its underside.
+ * The 3 m is no more than the decks need (1.5 m mirrors them as well); a ray passing behind
+ * something nearer by more than that goes on to what lies past it.
  */
 const REFLECT = { reach: 256, thickness: 3, fade: 16 } as const
 
