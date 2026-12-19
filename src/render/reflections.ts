@@ -17,8 +17,7 @@
  *   water as drawn: the sky is never on screen, and the water's own colour already holds its light.
  * - Near the target's edge the mirror fades over `REFLECT.fade` texels, so what scrolls off the
  *   screen leaves the water gradually. Off, the pass taps nothing (a uniform the whole frame shares,
- *   so the switch compiles nothing), and the margin never grows for it: the ray reads up the screen,
- *   past any margin.
+ *   so the switch compiles nothing), and the margin never grows for it.
  *
  * @module render/reflections
  */

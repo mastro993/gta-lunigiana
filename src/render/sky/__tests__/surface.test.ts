@@ -118,7 +118,6 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     assert.equal(f.includes("#define WEATHER_ROAD"), variant === "road")
     assert.equal(v.includes("#define WEATHER_TREE"), variant === "tree")
     assert.equal(f.includes("#define WEATHER_WATER"), variant === "water")
-    // The water's mirror share overwrites the opaque alpha three writes; only the water variant defines it.
     const alpha = f.indexOf("gl_FragColor.a = 1.0 - waterMirror;")
     assert.equal(count(f, "gl_FragColor.a = "), 1, `${variant}: one alpha write`)
     assert.ok(alpha > f.indexOf("#include <opaque_fragment>"), `${variant}: after three's`)

@@ -74,7 +74,6 @@ const mirrored = (f: Frame, y: number, on = true) => {
   const depthOf = (ty: number) => f.column[ty]?.depth ?? 3000
   const share = Math.min(1, Math.max(0, 1 - f.column[y]!.alpha))
   if (!on || share <= 0) return undefined
-  // DEPTH_GLSL's slopes and normal: along the camera's right the frame does not change.
   assert.ok(
     DEPTH_GLSL.includes("abs(2.0 * b1 - b2 - d) < abs(2.0 * f1 - f2 - d) ? d - b1 : f1 - d"),
   )
@@ -146,19 +145,21 @@ test("level water mirrors what its reflected ray meets first, wherever the frame
     assert.ok(got !== undefined, `row ${y} mirrors ${want.face}`)
     const shown = f.column[got.texel]!.shows!
     assert.equal(shown.face, want.face, `row ${y}`)
-    // Within a texel's height of the point the ray meets: the wall closes on the ray by about 0.14 m a texel.
     assert.ok(
       Math.abs(shown.height - want.height) < 2 * TEXEL,
       `row ${y}: ${shown.height} for ${want.height}`,
     )
     if (want.face === "wall") walls++
   }
-  // Water within 6 m / tan 30° = 10.4 m of the wall mirrors it: 4 rows a metre of water.
-  assert.ok(walls >= 40 && misses > 10, `${walls} rows mirror the wall, ${misses} clear the roof`)
+  const metresOfWater = 6 / Math.tan(Math.PI / 6),
+    rowsAMetre = Math.sin(Math.PI / 6) / TEXEL
+  assert.ok(
+    walls >= Math.floor(metresOfWater * rowsAMetre) - 1 && misses > 10,
+    `${walls} rows mirror the wall, ${misses} clear the roof`,
+  )
 })
 
 test("a bridge's deck mirrors in the water under it where the reflected ray meets its underside, and water whose ray passes well under it mirrors the wall beyond", () => {
-  // A deck 1 m deep, its underside 3 m over the water, from 2 to 5 m away.
   const deck: ReadonlyArray<Face> = [
     { name: "deck", level: 4, from: 2, to: 5 },
     { name: "deck", level: 3, from: 2, to: 5 },
@@ -196,7 +197,6 @@ test("the water mirrors by its share, fading over the texels next to the target'
     if (got !== undefined) shares.add(Number(got.weight.toFixed(6)))
   }
   assert.deepEqual([...shares], [0.4])
-  // A short frame, the house's wall near its top: the mirror fades toward the edge.
   const near = frame(house, 140, 0.4)
   const weights = Array.from({ length: near.size }, (_, y) => mirrored(near, y)?.weight).filter(
     (w): w is number => w !== undefined,

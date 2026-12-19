@@ -103,7 +103,6 @@ const POST_FRAGMENT = /* glsl */ `
   void main() {
     vec2 t = floor(gl_FragCoord.xy);
     vec4 c = texture2D(tColor, (t + 0.5) / uRtSize);
-    // The water's mirror first, so the outlines and the depth effects mark it as any other colour.
     c.rgb = waterReflection(c, t);
     float d = depthAt(t);
     float deeper = max(

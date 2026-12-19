@@ -449,7 +449,6 @@ export const patchShader = (
     `${DIR_LIGHT}\n\t\tdirectLight.color *= weatherSun;${SHINE_KEY_LIGHT}`,
   )
   fragment = replaceOnce(fragment, "#include <lights_fragment_begin>", lights)
-  // The water's mirror share in the target's alpha, over the 1 three writes for an opaque material.
   fragment = replaceOnce(
     fragment,
     "#include <opaque_fragment>",

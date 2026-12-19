@@ -2445,14 +2445,16 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
   share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
   Under a bridge's deck the drawn top stands in front of the ray by twice the deck's depth over
-  where the ray meets its underside, so 3 m mirrors a deck up to 1.5 m deep. A surface further in
-  front is something nearer the camera that the ray passes behind.
+  where the ray meets its underside, so 3 m mirrors a deck up to 1.5 m deep (`DECK_SLAB` is
+  0.9 m). A surface further in front is something nearer the camera that the ray passes behind.
 - **What it cannot mirror**: only what the frame shows. A ray that meets nothing on screen leaves
   the water as drawn (the sky is never on screen, and the water's own colour already holds its
   light); a point hidden behind something nearer, such as a deck's underside, mirrors as the
   surface drawn over it. The mirror fades over the 16 texels next to the target's edge, so what
   scrolls off the screen leaves the water gradually.
-- **The margin** does not grow for it: its rays read up the screen, past any margin.
+- **The margin** does not grow for it: a bigger target changes the projection's rounding and flips
+  shadow edges (below), and a ray reads up to 256 texels, far past any margin the target could
+  keep, so the mirror fades at the target's edge instead.
 
 The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
 (`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a

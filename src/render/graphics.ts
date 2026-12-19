@@ -7,7 +7,7 @@
  * host's shadow decision, which gates the sun shafts' march too, a mesh's `visible`, a uniform a
  * pass or the lit materials branch on). A depth effect's or the bloom's switch also moves the scene
  * target's margin, so `PixelView` resizes its targets on the next frame; the water reflections'
- * does not, as their rays read up the screen, past any margin.
+ * does not.
  *
  * @module render/graphics
  */
