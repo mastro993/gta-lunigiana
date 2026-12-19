@@ -17,6 +17,7 @@ import {
 } from "three"
 
 import { linear } from "../geometry.ts"
+import { DRAW_ORDER } from "../order.ts"
 import type { Kind } from "./lay.ts"
 
 /** What a vertex is part of: a grass blade, a flower's stem or its head, or a stone. */
@@ -182,7 +183,8 @@ const REACH = 1
 
 /**
  * A chunk's mesh of `kind` at `spots` (a `vec4` each, `layCover`'s), drawn with `material`: it receives the
- * sun's shadows and casts none. Its own copies of the shape's attributes, so freeing it frees no other
+ * sun's shadows and casts none, and draws after the x-ray silhouettes (`DRAW_ORDER.cover`), so its tufts
+ * never light one. Its own copies of the shape's attributes, so freeing it frees no other
  * chunk's; its spots' array leaves the heap once three has uploaded it, as a chunk's do (`staticMesh` in
  * render/world), and the bounding sphere culling reads is worked out first.
  */
@@ -204,6 +206,7 @@ export const coverMesh = (kind: Kind, spots: Float32Array, material: Material): 
   mesh.castShadow = false
   mesh.receiveShadow = true
   mesh.matrixAutoUpdate = false
+  mesh.renderOrder = DRAW_ORDER.cover
   return mesh
 }
 

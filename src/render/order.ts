@@ -6,6 +6,11 @@
  * embers through them); the bolts; the rain and snow; and the lamp beams last, light added over
  * everything, the rain and snow they light included.
  *
+ * Two opaque things take an order too, as three draws the opaque list by it before the transparent
+ * one: the x-ray silhouettes after the opaque world, so the depth they test is complete, and the
+ * ground cover after them, so a tuft in front of the player's legs hides them as grass, never
+ * lighting the silhouette (render/ground-cover/shapes).
+ *
  * @module render/order
  */
 export const DRAW_ORDER = {
@@ -13,6 +18,7 @@ export const DRAW_ORDER = {
   marks: 1,
   smoke: 2,
   xray: 2,
+  cover: 3,
   flames: 3,
   fireball: 4,
   bolt: 5,

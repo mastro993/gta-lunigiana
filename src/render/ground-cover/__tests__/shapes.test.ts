@@ -3,6 +3,7 @@ import { test } from "node:test"
 
 import { MeshBasicMaterial, Vector3 } from "three"
 
+import { DRAW_ORDER } from "../../order.ts"
 import { KINDS } from "../lay.ts"
 import { coverMesh, PARTS } from "../shapes.ts"
 
@@ -30,5 +31,14 @@ test("a stone's faces are wound to face out and lit by their own normal; a blade
       assert.ok(normal.distanceTo(wound) < 1e-6, `stone triangle ${v / 3} is lit by its face`)
     }
     geometry.dispose()
+  }
+})
+
+test("a chunk's cover draws after the x-ray silhouettes, which test the depth the opaque world left, so a tuft never lights one", () => {
+  const material = new MeshBasicMaterial()
+  for (const kind of KINDS) {
+    const mesh = coverMesh(kind, new Float32Array(4), material)
+    assert.ok(mesh.renderOrder > DRAW_ORDER.xray, kind)
+    mesh.geometry.dispose()
   }
 })

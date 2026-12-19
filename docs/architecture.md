@@ -2385,7 +2385,10 @@ byte of them.
   light the ground under them takes; a stone's faces are lit as faces. Each instance is one `vec4`,
   its place (x, height, −y) and its code (seed, size and tint, and its ground's north part and
   snow share, `CODE`), which leaves the heap once three has uploaded it, the bounding sphere worked
-  out first. The cover receives the sun's shadows and casts none.
+  out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
+  silhouettes (`DRAW_ORDER.cover`), which three draws in the opaque list before it: a silhouette
+  lights where something nearer already wrote depth, and a tuft in front of the player's legs must
+  hide them as grass.
 - **The material** (`coverMaterial` in `material.ts`): Lambert with vertex colours, patched as the
   terrain's weather variant (snow, wet darkening, cloud shadows, the see-through cut) without the
   wood floor's litter, on a key of its own (`weather-cover`); its stand-in compiles it behind the
@@ -2979,7 +2982,10 @@ order.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
   (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
-  blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams 7. The blob shadows draw
+  blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams 7. The x-ray proxies and
+  the ground cover are opaque, and three draws the opaque list by the same order before the
+  transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
+  lights a proxy. The blob shadows draw
   in the tyre marks' material and vertex layout, so their program is the marks' and needs no
   stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
   dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
