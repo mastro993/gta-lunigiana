@@ -599,7 +599,7 @@ One of Low, Medium, High and Ultra in Settings' Graphics section: a value for ev
 _Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicle physics' too)
 
 **Graphics switch**:
-The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, so changing it never compiles a shader.
+The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, or for Ground cover whether the world lays its meshes, so changing it never compiles a shader.
 _Avoid_: toggle, option, flag
 
 **Blob shadow**:
@@ -661,3 +661,11 @@ _Avoid_: wake, tracks alone for spray and dust, skid marks
 **Mirror share**:
 How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
 _Avoid_: reflectivity, Fresnel, alpha alone
+
+**Ground cover**:
+The graphics switch's grass tufts, flowers and stones standing on the terrain, each 4 m cell growing what its land cover says, laid by each chunk while the switch is on ([ADR 0013](docs/adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). Not the land cover itself, which colours the terrain on every preset.
+_Avoid_: grass alone (a surface's, `Surface`), vegetation, foliage, land cover (the map's cells)
+
+**Ambient life**:
+The graphics switch's small life round the player: leaves falling from the broadleaf trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
+_Avoid_: particles, wildlife (the sim's animals), critters
