@@ -3254,8 +3254,9 @@ each:
 - **The phone's longest load task breaks its 200 ms budget at the merge-base too** on this
   machine: 221–233 ms against 223–224 ms. Every other phone number holds.
 
-Weather detail was measured on 2026-12-19 with the same Chrome, machine and lever as the water
-reflections, a storm at noon held (the rain the splashes need), the game paused: GPU time for one
+Weather detail was measured on 2026-12-19, before the review fix in 9d75393a (an alpha and an
+outline test in the splashes' early exit, no texture tap), with the same Chrome, machine and lever
+as the water reflections, a storm at noon held (the rain the splashes need), the game paused: GPU time for one
 `view.render`, the median of 24 rounds of 30 frames at 1280×720 and 12 at 3840×2160, the six sets
 taking turns in one page, at the same three spots.
 
@@ -3279,12 +3280,20 @@ taking turns in one page, at the same three spots.
 With the switch off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone station at
 noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
 medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off`).
-Across 28 previews (Monzone station, Sarzana, the Magra's mouth and Aulla, at noon, 16:15 and
-23:00 in clear weather and rain, and at 07:45 in fog), the switch changed the frame only in the
-rain, by single texels on the ground and roofs, and on the water only where it mirrors nothing.
+That lever draws both views with the page's materials, so it cannot see the actors' new alpha:
+the merge-base's actor materials swapped onto the paused scene's opaque actor meshes drew 0
+pixels differently with Weather detail Off, today's set and High's, at the same four spots as
+the water reflections' materials check, at noon, 16:15 in rain, 23:00 in a storm, noon in rain
+and 07:45 in fog (40 frames). At High in rain they differed at Monzone station by 267–477
+pixels: the splashes the merge-base's material let land on the actors there.
+Across 28 previews (Monzone's Via delle Cave bridge, a Sarzana canal, the Magra's mouth and
+Aulla, at noon, 16:15 and 23:00 in clear weather and rain, and at 07:45 in fog), the switch
+changed the frame only in the rain, by single texels on the ground and roofs, and on the water
+only where it mirrors nothing.
 
-`pnpm perf` on the production builds, the branch's and the merge-base's in turns, three runs
-each, while other work kept the machine's load average at 13–26:
+`pnpm perf` on the production builds, the branch's (before the review fix in 9d75393a, which
+adds no load work) and the merge-base's in turns, three runs each, while other work kept the
+machine's load average at 13–26:
 
 | Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
 |---|---|---|---|---|
