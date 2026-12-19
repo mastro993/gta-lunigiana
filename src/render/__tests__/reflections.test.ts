@@ -1,0 +1,205 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { Vector3 } from "three"
+
+import { DEPTH_GLSL } from "../depth-effects.ts"
+import { viewAxes } from "../pipeline.ts"
+import { REFLECTIONS_GLSL } from "../reflections.ts"
+
+/** A number the reflections' GLSL holds, by the pattern around it. */
+const read = (pattern: RegExp): number => {
+  const found = pattern.exec(REFLECTIONS_GLSL)?.[1]
+  assert.ok(found !== undefined, `${pattern} in REFLECTIONS_GLSL`)
+  return Number(found)
+}
+const REACH = read(/i <= (\d+); i\+\+/),
+  THICKNESS = read(/gap < ([\d.]+)\)/),
+  FADE = read(/edge \/ ([\d.]+), 0\.0, 1\.0/)
+
+const TEXEL = 1 / 8
+const { right, up, back } = viewAxes(0)
+/** The ground's way away from the camera, three space. */
+const away = new Vector3(-back.x, 0, -back.z).normalize()
+
+/** A face of a scene drawn the same all along the camera's right: a span of `along` (m away from the focus) at height `height`, or of height at `along`. */
+type Face =
+  | { readonly name: string; readonly level: number; readonly from: number; readonly to: number }
+  | { readonly name: string; readonly at: number; readonly from: number; readonly to: number }
+
+/** Where a ray from `o` along `v` (three space) first meets one of `faces`: its distance along the ray, the face and the point (m away, m up). */
+const cast = (faces: ReadonlyArray<Face>, o: Vector3, v: Vector3) => {
+  const oa = o.dot(away),
+    va = v.dot(away)
+  let best: { s: number; face: string; along: number; height: number } | undefined
+  for (const face of faces) {
+    const s = "level" in face ? (face.level - o.y) / v.y : (face.at - oa) / va
+    if (!(s > 1e-6) || (best !== undefined && s >= best.s)) continue
+    const along = oa + s * va,
+      height = o.y + s * v.y
+    const on = "level" in face ? along : height
+    if (on >= face.from && on <= face.to) best = { s, face: face.name, along, height }
+  }
+  return best
+}
+
+/**
+ * A frame of `faces` seen by the orthographic camera, `size` texels square: each texel's depth
+ * (m from the camera's plane, the clear colour's far off), what it shows and its mirror share.
+ */
+const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number) => {
+  const toPlane = 400
+  const column = Array.from({ length: size }, (_, y) => {
+    const o = up
+      .clone()
+      .multiplyScalar((y + 0.5 - size / 2) * TEXEL)
+      .addScaledVector(back, toPlane)
+    const hit = cast(faces, o, back.clone().negate())
+    return hit === undefined
+      ? { depth: 3000, shows: undefined, alpha: 1 }
+      : { depth: hit.s, shows: hit, alpha: hit.face === "water" ? 1 - mirror : 1 }
+  })
+  return { size, toPlane, column }
+}
+type Frame = ReturnType<typeof frame>
+
+/** `waterReflection` on the CPU, as the GLSL has it, over `f` (the same all along the camera's right): what texel row `y` shows after its mirror, or the texel it mirrors with its weight. */
+const mirrored = (f: Frame, y: number, on = true) => {
+  assert.ok(REFLECTIONS_GLSL.includes("vec3 r = reflect(-uBack, normalOf(slopesAt(t, d)));"))
+  assert.ok(REFLECTIONS_GLSL.includes("float deeper = -dot(r, uBack) * uTexel / along;"))
+  assert.ok(
+    REFLECTIONS_GLSL.includes("float gap = d + deeper * float(i) - depthOf(floor(q));") &&
+      REFLECTIONS_GLSL.includes("if (gap >= 0.0 && gap < "),
+  )
+  const depthOf = (ty: number) => f.column[ty]?.depth ?? 3000
+  const share = Math.min(1, Math.max(0, 1 - f.column[y]!.alpha))
+  if (!on || share <= 0) return undefined
+  // DEPTH_GLSL's slopes and normal: along the camera's right the frame does not change.
+  assert.ok(
+    DEPTH_GLSL.includes("abs(2.0 * b1 - b2 - d) < abs(2.0 * f1 - f2 - d) ? d - b1 : f1 - d"),
+  )
+  const d = depthOf(y),
+    b1 = depthOf(y - 1),
+    b2 = depthOf(y - 2),
+    f1 = depthOf(y + 1),
+    f2 = depthOf(y + 2)
+  const sy = Math.abs(2 * b1 - b2 - d) < Math.abs(2 * f1 - f2 - d) ? d - b1 : f1 - d
+  const n = up.clone().multiplyScalar(sy).addScaledVector(back, TEXEL).normalize()
+  const r = back.clone().negate().reflect(n)
+  const sx = r.dot(right),
+    sy2 = r.dot(up)
+  if (sy2 <= 0) return undefined
+  const along = Math.max(Math.abs(sx), sy2)
+  const deeper = (-r.dot(back) * TEXEL) / along
+  let qy = y + 0.5
+  for (let i = 1; i <= REACH; i++) {
+    qy += sy2 / along
+    if (qy >= f.size) return undefined
+    const gap = d + deeper * i - depthOf(Math.floor(qy))
+    if (gap >= 0 && gap < THICKNESS) {
+      const weight = share * Math.min(1, Math.max(0, (f.size - qy) / FADE))
+      return { texel: Math.floor(qy), weight }
+    }
+  }
+  return undefined
+}
+
+/** Where the level water at row `y` truly mirrors: what its reflected ray meets first. */
+const truth = (faces: ReadonlyArray<Face>, f: Frame, y: number) => {
+  const shown = f.column[y]!.shows!
+  const point = away
+    .clone()
+    .multiplyScalar(shown.along)
+    .add(new Vector3(0, shown.height, 0))
+  return cast(
+    faces,
+    point,
+    back
+      .clone()
+      .negate()
+      .reflect(new Vector3(0, 1, 0)),
+  )
+}
+
+/** Level water up to a house's wall 10 m away and 6 m tall, its flat roof 8 m deep, then ground. */
+const house: ReadonlyArray<Face> = [
+  { name: "water", level: 0, from: -200, to: 10 },
+  { name: "wall", at: 10, from: 0, to: 6 },
+  { name: "roof", level: 6, from: 10, to: 18 },
+  { name: "ground", level: 0, from: 18, to: 200 },
+]
+
+test("level water mirrors what its reflected ray meets first, wherever the frame shows that point: the house's wall at the height the ray climbs to, the sky (nothing) where the ray clears the roof", () => {
+  const f = frame(house, 400, 1)
+  let walls = 0,
+    misses = 0
+  for (let y = 0; y < f.size; y++) {
+    const water = f.column[y]!.shows
+    if (water?.face !== "water") continue
+    const want = truth(house, f, y),
+      got = mirrored(f, y)
+    if (want === undefined) {
+      assert.equal(got, undefined, `row ${y}: the ray clears the house`)
+      misses++
+      continue
+    }
+    assert.ok(got !== undefined, `row ${y} mirrors ${want.face}`)
+    const shown = f.column[got.texel]!.shows!
+    assert.equal(shown.face, want.face, `row ${y}`)
+    // Within a texel's height of the point the ray meets: the wall closes on the ray by about 0.14 m a texel.
+    assert.ok(
+      Math.abs(shown.height - want.height) < 2 * TEXEL,
+      `row ${y}: ${shown.height} for ${want.height}`,
+    )
+    if (want.face === "wall") walls++
+  }
+  // Water within 6 m / tan 30° = 10.4 m of the wall mirrors it: 4 rows a metre of water.
+  assert.ok(walls >= 40 && misses > 10, `${walls} rows mirror the wall, ${misses} clear the roof`)
+})
+
+test("a bridge's deck mirrors in the water under it where the reflected ray meets its underside, and water whose ray passes well under it mirrors the wall beyond", () => {
+  // A deck 1 m deep, its underside 3 m over the water, from 2 to 5 m away.
+  const deck: ReadonlyArray<Face> = [
+    { name: "deck", level: 4, from: 2, to: 5 },
+    { name: "deck", level: 3, from: 2, to: 5 },
+    { name: "deck", at: 2, from: 3, to: 4 },
+    { name: "deck", at: 5, from: 3, to: 4 },
+  ]
+  const faces = [...house, ...deck]
+  const f = frame(faces, 400, 1)
+  let decks = 0,
+    beyond = 0
+  for (let y = 0; y < f.size; y++) {
+    if (f.column[y]!.shows?.face !== "water") continue
+    const want = truth(faces, f, y),
+      got = mirrored(f, y)
+    const shown = got === undefined ? undefined : f.column[got.texel]!.shows
+    if (want?.face === "deck") {
+      assert.equal(shown?.face, "deck", `row ${y}`)
+      decks++
+    }
+    if (want?.face === "wall" && shown?.face === "wall") beyond++
+  }
+  assert.ok(decks > 5 && beyond > 5, `${decks} rows mirror the deck, ${beyond} the wall past it`)
+})
+
+test("the water mirrors by its share, fading over the texels next to the target's top; dry ground, or the switch off, mirrors nothing", () => {
+  const f = frame(house, 400, 0.4)
+  const shares = new Set<number>()
+  for (let y = 0; y < f.size; y++) {
+    const got = mirrored(f, y)
+    if (f.column[y]!.shows?.face !== "water") {
+      assert.equal(got, undefined, `row ${y} is no water`)
+      continue
+    }
+    assert.equal(mirrored(f, y, false), undefined, "off")
+    if (got !== undefined) shares.add(Number(got.weight.toFixed(6)))
+  }
+  assert.deepEqual([...shares], [0.4])
+  // A short frame, the house's wall near its top: the mirror fades toward the edge.
+  const near = frame(house, 140, 0.4)
+  const weights = Array.from({ length: near.size }, (_, y) => mirrored(near, y)?.weight).filter(
+    (w): w is number => w !== undefined,
+  )
+  assert.ok(Math.min(...weights) < 0.4 && Math.max(...weights) <= 0.4 && Math.min(...weights) > 0)
+})

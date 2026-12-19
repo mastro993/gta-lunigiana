@@ -641,3 +641,11 @@ _Avoid_: god rays, light shafts, volumetric light, crepuscular rays
 **Lamp beams**:
 The graphics switch's cones of light in the air at night in rain, snow or fog: one cone ahead of each of the night-light pool's headlights and one under each of its street lamps, drawn additively (`src/render/sky/beams.ts`).
 _Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`s, which light the ground)
+
+**Water reflections**:
+The graphics switch's mirror of the frame in the sea, lakes and rivers: the post pass follows each water texel's reflected ray up the screen through the depth texture and mixes in the first drawn surface it meets, by the texel's mirror share (`src/render/reflections.ts`). It mirrors only what the frame shows.
+_Avoid_: SSR in prose, planar reflections, shine (the glint's)
+
+**Mirror share**:
+How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
+_Avoid_: reflectivity, Fresnel, alpha alone

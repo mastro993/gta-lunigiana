@@ -2424,7 +2424,35 @@ target's size, not once per device pixel: at a scale of 4 (a 1080p screen, a pho
 times fewer runs. Its output is stored in 32-bit floats, which hold every value it computes
 exactly, so the frame is the one a single pass per device pixel drew; a browser that cannot
 render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
-pixel, adds the bloom ([Bloom](#bloom)), applies the limit and converts to sRGB.
+pixel, adds the bloom ([Bloom](#bloom)), applies the limit and converts to sRGB, and writes an
+alpha of 1: the scene target's alpha holds the water's mirror share, and the canvas has none.
+
+The water's mirror comes first (water reflections, a graphics switch at High and Ultra;
+`reflections.ts`), so the outlines and the depth effects then mark a water texel as any other:
+
+- **The mirror share** is the scene target's alpha. three's opaque materials write 1, and the
+  water variant writes 1 less how much it mirrors after three's `opaque_fragment`: 0.4, none where
+  the sea foams or on the current's streaks and the rain's rings ([water.md](water.md#how-it-looks)).
+  Smoke, rain, a lamp beam or the x-ray blended over the water raise the alpha, so less mirrors
+  under them. The clear colour's alpha is 1.
+- **The ray** is the view's direction reflected about the texel's normal from depth (below). The
+  camera is orthographic, so on level water the reflected ray climbs straight up the texel's
+  screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
+  behind the water mirrors in the texel 10 m of screen below the point the ray meets, 5.8 m up the
+  wall. A ray that would run down the screen mirrors nothing.
+- **The march** takes a texel a step along the screen, at most 256, and stops at the target's edge.
+  The first texel whose drawn surface stands in front of the ray by under 3 m is what the water
+  mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
+  share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
+  Under a bridge's deck the drawn top stands in front of the ray by twice the deck's depth over
+  where the ray meets its underside, so 3 m mirrors a deck up to 1.5 m deep. A surface further in
+  front is something nearer the camera that the ray passes behind.
+- **What it cannot mirror**: only what the frame shows. A ray that meets nothing on screen leaves
+  the water as drawn (the sky is never on screen, and the water's own colour already holds its
+  light); a point hidden behind something nearer, such as a deck's underside, mirrors as the
+  surface drawn over it. The mirror fades over the 16 texels next to the target's edge, so what
+  scrolls off the screen leaves the water gradually.
+- **The margin** does not grow for it: its rays read up the screen, past any margin.
 
 The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
 (`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a
@@ -2553,7 +2581,7 @@ never recompiles a shader.
 | `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
-| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle; no snow, no darkening |
+| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](#post-pass)); no snow, no darkening |
 | `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |

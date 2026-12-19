@@ -33,9 +33,11 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   lamps and headlights streak on wet roads toward the camera (shine), and lamps, lit windows,
   headlights, signal lamps, fire and bolts spill their light past full brightness into the texels
   round them, stepping texel by texel (bloom); at High and Ultra, trunks, houses and ridges leave
-  dark streaks in the sunlit valley fog and hill cloud (sun shafts, which need Shadows on), and at
+  dark streaks in the sunlit valley fog and hill cloud (sun shafts, which need Shadows on), at
   night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
-  lamp (lamp beams).
+  lamp (lamp beams), and banks, bridges, houses and boats mirror in the sea, lakes and rivers,
+  where the frame shows them, by 0.4 of the water's colour, never on foam, the current's streaks
+  or rain rings (water reflections).
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a

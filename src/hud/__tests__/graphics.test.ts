@@ -52,7 +52,8 @@ test("a switch set by hand names the preset its switches now match, else none (C
   const { store, applied, stored } = fakes()
   store.change("ambientOcclusion", false)
   store.change("sunShafts", false)
-  assert.equal(store.preset(), undefined, "High less two of its effects is no preset")
+  store.change("waterReflections", false)
+  assert.equal(store.preset(), undefined, "High less three of its effects is no preset")
   store.change("lampBeams", false)
   assert.deepEqual(applied.at(-1), GRAPHICS_PRESETS.medium.switches)
   assert.deepEqual([store.preset(), stored()], ["medium", JSON.stringify("medium")])
@@ -63,6 +64,7 @@ test("a switch set by hand names the preset its switches now match, else none (C
     edgeHighlights: false,
     distanceHaze: true,
     shine: true,
+    waterReflections: false,
     goldenHour: true,
     bloom: true,
     sunShafts: false,
