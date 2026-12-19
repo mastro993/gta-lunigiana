@@ -260,7 +260,7 @@ Every script runs with `pnpm`:
 | `pnpm lint` | type-aware `oxlint` with the Ritmo plugin and the project's own (`lint/`), warnings failing, then `ritmo-devtools lint src/lint.ts`, then `knip --exports` for exports nothing imports |
 | `pnpm test` | `node --test` over `src/**/*.test.ts`, `lint/**/*.test.ts` and `.claude/hooks/**/*.test.ts`, each in a `__tests__` folder beside the module it tests; none of them checks every tile or feature of the map or takes 0.4 s or more alone, so it runs in about 18 s on a 14-core Mac (2026-11-22) |
 | `pnpm test:long` | `node --test` over `src/**/*.long-test.ts`: the long checks (joyrides and replays, statistics over many seeds or renders, the weather calibration), each about 0.4 s or more alone |
-| `pnpm test:map` | `node --test` over `src/**/*.map-test.ts`: the map checks, over every tile, chunk and feature of the built maps (run it after `pnpm map`) |
+| `pnpm test:map` | `node --test` over `src/**/*.map-test.ts`: the map checks, over every tile, chunk and feature of the built maps (run it after `pnpm map`), half as many files at once as the machine has cores |
 | `pnpm maps` | builds both maps and the L test region: `pnpm map`, then `pnpm map --region cesena`, then `pnpm map --region lunigiana-l` |
 | `pnpm map` | rebuilds `src/sim/map/monzone.bin` and its tiles (`src/sim/map/monzone/`) from `data/raw`, baking the tables the game reads from them, paints the full map's picture beside the tiles (`src/sim/map/monzone/overview.png`) and writes its map stamp there (`stamp.json`) |
 | `pnpm map --region cesena` | rebuilds the separate `src/sim/map/cesena.bin`, its tiles and its full map's picture from pinned Cesena inputs |

@@ -4010,7 +4010,17 @@ or builds them from the pinned inputs and checks a second build on another runne
 - `node --test` over every `*.map-test.ts` in `src` (`pnpm test:map`): the map checks, each over
   every tile, chunk or feature of a layer of the shipped maps, so their cost grows with the map;
   where one guards code rather than data, `pnpm test` keeps it over the tiles or features round
-  Monzone station. The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
+  Monzone station. `pnpm test:map` runs half as many files at once as the machine has cores
+  (`--test-concurrency`, `os.availableParallelism()` halved, 7 on a 14-core Mac), not `node
+  --test`'s one fewer than the cores: its files are long and each loads the whole map, so all the
+  cores but one held the machine for its whole run, from every worktree running it. Over its 313
+  tests on the 14-core Apple-silicon Mac (10 performance and 4 efficiency cores, 2026-12-18), 13 at
+  once (within a `pnpm check`) took about 550 s of wall clock and 5,400 s of CPU on 12–13 cores; 7
+  at once 628 s and 4,711 s on 7.5; 4 at once 939 s and 4,452 s on 4.7. Fewer at once spend less CPU
+  on the same tests, and half the cores keeps the wall clock within 15% of all but one. The peak
+  memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
+  in six shards of its own (`--test-shard`), not through this script.
+  The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
   a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint
   rule above), and their shared checks in helper modules there (`route-checks.ts`,
   `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`,
