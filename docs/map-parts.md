@@ -292,16 +292,25 @@ relation that lacks a member way or one of its nodes.
   not.
 - **`pnpm stream-setup <worktree> [--from <checkout>]`** (`stream-setup.ts`) sets up a stream's
   worktree. In it, it runs `pnpm install --frozen-lockfile`; clones `data/raw` from the checkout
-  `--from` names when the worktree has none, copy-on-write where the disk can (`cp -c` on macOS),
-  never as a symlink, which the raw-lock test refuses; and runs `pnpm fetch-raw`, which brings it to
-  the worktree's lock and downloads nothing when it matches. Then, for each map the checkout has
-  built (`src/sim/map/*.bin`, `test-maps/*.bin`), it keeps the worktree's own where its stamp is
-  clean and its map inputs equal the HEAD's (`git diff <stamp's commit> HEAD -- <map inputs>`), or
-  else copies the checkout's, global file and tiles' directory as files of their own, when that
-  map's stamp passes the same test, or prints `rebuild needed` and why: no stamp, a stamp it cannot
-  read (with the reason; a worktree map whose own stamp it cannot read it leaves as it is), inputs
-  that differ from its commit's, a commit the worktree does not have, or the inputs that changed
-  since, and goes on to the next map. It leaves every map alone in a worktree whose own map inputs
+  `--from` names, or else from the first other worktree of the repository that holds one, when the
+  worktree has none, copy-on-write where the disk can (`cp -c` on macOS), never as a symlink, which
+  the raw-lock test refuses; and runs `pnpm fetch-raw`, which brings it to the worktree's lock and
+  downloads nothing when it matches. Then, for each map its `pnpm maps` builds (each run of the
+  build in that script, by its `--region`) and each the `--from` checkout has built
+  (`src/sim/map/*.bin`, `test-maps/*.bin`), it keeps the worktree's own where its stamp is clean and
+  its map inputs equal the HEAD's (`git diff <stamp's commit> HEAD -- <map inputs>`), or else copies
+  one, global file and tiles' directory as files of their own, from the `--from` checkout or else
+  the first other worktree (`git worktree list`, the main checkout included) whose map's stamp
+  passes the same test: the build is deterministic, so any such map is the one `pnpm maps` would
+  build. A copy that fails, or after which the source's stamp is no longer the one it judged (a
+  build there removes the tiles, stamp and all, before it writes, and stamps last), is dropped for
+  the next checkout. A `maps` script that runs no `src/tools/build-map.ts` stops it; a run whose
+  `--region` the running checkout's region list lacks (the worktree's may be newer) gets a
+  `rebuild needed` line naming that region, and the other maps go on. With none, it
+  prints `rebuild needed` and the first checkout's reason: no stamp, a stamp it cannot read (with
+  the reason; a worktree map whose own stamp it cannot read it leaves as it is), inputs that differ
+  from its commit's, a commit the worktree does not have, or the inputs that changed since, and
+  goes on to the next map. It leaves every map alone in a worktree whose own map inputs
   differ from its HEAD's, and never
   replaces a map the worktree built from such inputs: either may hold the stream's own work, which
   only `pnpm maps` there rebuilds. A second run changes nothing. `stream-setup.test.ts` checks each
