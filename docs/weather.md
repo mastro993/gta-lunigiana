@@ -937,7 +937,8 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
 - **Weather detail** (a graphics setting: Off at Low, Low at Medium, High at High and Ultra;
   [architecture.md](architecture.md#post-pass)). From Low, rain splashes on the ground, roads and
-  roofs (not on people, animals, vehicles or trains) as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
+  roofs (not on people, animals, vehicles or trains, nor on a blood pool, a crossing's arm or a
+  blast's debris, which share their material) as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
   10 mm/h at the focus, at most 5%), changing 3 times a second and held still under reduced motion;
   and every wheel rolling where snow lies on the road (`groundAt`, as the grip reads it) leaves a
   track a tyre wide in the slush rut's colour, darker as the snow is deeper, that fades over 60 s.

@@ -6,9 +6,10 @@
  * - Where: texels on a face turned up (the normal from depth, `depth-effects.ts`): ground, roads,
  *   roofs and decks; not walls, nor a texel the outlines darkened (a roof's edge stays a line).
  *   Only texels of alpha 1: the water that mirrors draws its own rain rings and marks itself by its
- *   mirror share, under 1 (`render/sky/water-shader`), and the actors (people, animals, vehicles,
- *   trains) write 2 (`ACTOR_ALPHA`, `render/sky/surface`), as a moving roof would carry its texels
- *   through the world's cells and re-roll them every frame. The water's rings, foam and streaks
+ *   mirror share, under 1 (`render/sky/water-shader`), and the actor variant (people, animals,
+ *   vehicles, trains, and the blood pools, crossing arms and blast debris that share their
+ *   material) writes 2 (`ACTOR_ALPHA`, `render/sky/surface`), as a moving roof would carry its
+ *   texels through the world's cells and re-roll them every frame. The water's rings, foam and streaks
  *   mirror nothing, so a splash can land on them, and comes and goes with a ring.
  * - Which: each world cell of `SPLASH.cell` m, keyed by the texel's world point (exact from the
  *   depth: the camera is orthographic), splashes in a tick when an integer hash of the cell and the

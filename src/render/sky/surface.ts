@@ -89,11 +89,12 @@ const DEFINES = {
 } as const satisfies Record<Variant, ReadonlyArray<string>>
 
 /**
- * The scene target's alpha on an opaque actor's texel (people, animals, vehicles, trains; not the
- * tyre marks or smoke, which blend): over the 1 every other opaque material writes, so the post
- * pass's rain splashes (`render/splashes`) skip it, as a moving roof would carry its texels through
- * the world's cells. The water's reflections read it as no mirror share, and the present pass
- * writes 1.
+ * The scene target's alpha on an opaque texel of the actor variant: people, animals, vehicles and
+ * trains, and what shares their material, the blood pools, a crossing's arm and skirt and a
+ * blast's debris (not the tyre marks or smoke, which blend). It is over the 1 every other opaque
+ * material writes, so the post pass's rain splashes (`render/splashes`) skip it, as a moving roof
+ * would carry its texels through the world's cells; a blood pool lying in the rain takes none
+ * either. The water's reflections read it as no mirror share, and the present pass writes 1.
  */
 const ACTOR_ALPHA = 2
 

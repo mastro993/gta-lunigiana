@@ -2451,8 +2451,9 @@ The water's mirror comes first (water reflections, a graphics switch at High and
 - **The mirror share** is the scene target's alpha. three's opaque materials write 1, and the
   water variant writes 1 less how much it mirrors after three's `opaque_fragment`: 0.4, none where
   the sea foams or on the current's streaks and the rain's rings ([water.md](water.md#how-it-looks)).
-  An opaque actor (a person, an animal, a vehicle, a train) writes 2, for the rain splashes
-  (below), which the mirror reads as no share.
+  An opaque material of the actor variant (a person, an animal, a vehicle, a train, and the blood
+  pools, crossing arms and blast debris that share their material) writes 2, for the rain
+  splashes (below), which the mirror reads as no share.
   Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
   the lamp beams add their light and leave it (their blending adds to the colour only), as the
   water under a beam in the air still mirrors. The clear colour's alpha is 1.
@@ -2529,7 +2530,8 @@ their own `uniform bool`, with no geometry:
   share) is skipped, as the water draws its own rain rings ([water.md](water.md#how-it-looks)); its
   rings, foam and streaks mirror nothing, so a splash can land on them and comes and goes with a
   ring. An actor (alpha 2) is skipped: a moving roof would carry its texels through the world's
-  cells and re-roll them every frame.
+  cells and re-roll them every frame. So are the blood pools, crossing arms and blast debris,
+  which share the actors' material.
 - **Which**: the texel's world point (exact from the depth: the camera is orthographic) falls in a
   cell of 0.25 m. An integer hash of the cell and the tick (pcg3d, the same on every GPU) splashes a
   share of the cells: 2% at 10 mm/h of rain at the focus, growing as the rate's square root, at
