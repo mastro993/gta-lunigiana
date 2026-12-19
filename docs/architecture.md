@@ -1648,13 +1648,15 @@ The pixel pipeline (`src/render/pipeline.ts`):
   Carabinieri car round a corner with the view following: 60 fps, no frame over 16.8 ms, at most
   0.017 rad of turn in a frame; out of the car the view landed exactly on its seat.
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
-  then runs once per texel into a texel-sized 32-bit float target: it darkens depth edges
-  (outlines), adds the ambient occlusion and edge highlights its switches turn on, and lays the
-  sky's atmosphere over each texel (fog, haze, exposure and grades, and the distance haze and the
-  golden hour its switches turn on: [Post pass](#post-pass)). With its switch on, the bloom
-  gathers the light past full brightness and blurs it ([Bloom](#bloom)). The present pass runs
-  once per device pixel: it upscales by an integer factor, adds the bloom, limits each texel past
-  full brightness and converts to sRGB.
+  then runs once per texel into a texel-sized 32-bit float target ([Post pass](#post-pass)). In
+  order, it mirrors the scene in the water (water reflections), darkens depth edges (outlines),
+  adds the ambient occlusion and edge highlights, draws the rain splashes (Weather detail), and lays
+  the sky's atmosphere over each texel: fog with its sun shafts, haze, distance haze, exposure,
+  grades and golden hour. Each step but the outlines, fog, haze, exposure and grades runs only
+  while its graphics switch is on. With its switch on, the bloom gathers the light past full
+  brightness and blurs it ([Bloom](#bloom)). The present pass runs once per device pixel: it
+  upscales by an integer factor, adds the bloom, limits each texel past full brightness and
+  converts to sRGB.
 - The camera snaps to the texel grid and the remainder becomes a sub-texel scroll offset. The
   static world never shimmers, but the view still scrolls smoothly.
 - Zoom (`zoomFor`): 8 texels/m on foot, 6 in a car, 5 above 16 m/s (back to 6 below 13 m/s).
@@ -3616,13 +3618,20 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   with its description) and under it a row per graphics switch, each level with its "what you
   see" line: Shadows' radio buttons (Off, Normal, Sharp: [Lights](#lights)), then an Effects
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
-  haze, Golden hour: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Bloom:
-  [Bloom](#bloom)). A set of switches no preset sets checks no preset and shows a Custom note.
+  haze: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Water reflections,
+  Golden hour: [Post pass](#post-pass); Bloom: [Bloom](#bloom); Sun shafts: [Post
+  pass](#post-pass); Lamp beams: [Night lights and glow](#night-lights-and-glow)), then Weather
+  detail's radio buttons (Off, Low, High: the rain splashes in [Post pass](#post-pass), the trails
+  in [weather.md](weather.md#what-it-looks-like)). With Shadows Off the Sun shafts checkbox is
+  disabled, and its line says it needs Shadows (`whyBlocked`). A set of switches no preset sets
+  checks no preset and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
-  (`applyGraphics`: the sky host's Shadows level, the blob shadows, the post pass's effect uniforms,
-  the lit materials' `uShine` and the bloom's) at once and on every change. It keeps them in
-  `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches match it, else
-  the switches. No two presets set the same switches, so the preset shown is the one the switches
+  (`applyGraphics`: the sky host's Shadows level and its Sun shafts and Lamp beams switches, the
+  blob shadows, the post pass's depth effects, water reflections, rain splashes, distance haze and
+  golden hour, the lit materials' `uShine`, the bloom's switch and the trails' Weather detail
+  level) at once and on every change. It keeps them in `localStorage` under
+  `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
+  presets set the same switches, so the preset shown is the one the switches
   match (`presetOf`): High with Ambient occlusion unchecked is Medium. A first launch starts at
   Medium in mobile mode (a coarse pointer) and High elsewhere; a stored choice it cannot read (an
   unknown preset, a missing or unknown switch, a value of the wrong kind) falls back to that preset
