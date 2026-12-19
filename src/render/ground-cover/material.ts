@@ -17,6 +17,7 @@ import { Color, MeshLambertMaterial, Vector2 } from "three"
 import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts"
 import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../sim/sky/local.ts"
 import { yOf } from "../ground.ts"
+import { COVER_ALPHA } from "../pipeline.ts"
 import { patchShader } from "../sky/surface.ts"
 import { glslFloat as num, phaseLocked } from "../sky/uniforms.ts"
 import { CODE, faceSteps } from "./lay.ts"
@@ -52,11 +53,7 @@ export const applyFlowers = (t: number): void => {
   COVER_UNIFORMS.uFlowers.value.set(y, rate)
 }
 
-/**
- * A shape's size: its code's size step scales it from `least` up by `step` a step. The tallest tuft
- * stands 0.43 m, a flower's head 0.46 m: the ground behind its top on screen, twice its height deeper
- * from the 30° view, is under the 1 m past which the depth outlines darken a texel (render/pipeline).
- */
+/** A shape's size: its code's size step scales it from `least` up by `step` a step (the tallest tuft stands 0.43 m, a flower's head 0.46 m). */
 const SIZE = { least: 0.75, step: 0.5 / 7 } as const
 /** How far a shape's root sinks under its root when the snow covers it, m past its own height: it hides wholly on a slope. */
 const BURY = 0.25
@@ -226,6 +223,12 @@ coverMaterial.onBeforeCompile = (shader) => {
   fragment = after(fragment, "#include <color_pars_fragment>", FRAGMENT_PARS)
   fragment = replaceLine(fragment, "float north = -weatherNormal.z;", "float north = vCoverNorth;")
   fragment = replaceLine(fragment, "float rock = smoothstep(", "float rock = vCoverSettles;")
+  // The cover's mark in the target's alpha: the post pass outlines none of it, nor splashes it.
+  fragment = after(
+    fragment,
+    "#include <opaque_fragment>",
+    `\ngl_FragColor.a = ${num(COVER_ALPHA)};`,
+  )
   shader.fragmentShader = fragment
 }
 // The default key is onBeforeCompile's source: its own, as each weather variant has.

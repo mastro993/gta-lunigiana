@@ -86,7 +86,16 @@ export const viewAxes = (
   return { right, up, back }
 }
 
-/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines, the depth effects and the rain splashes, then the atmosphere, linear and unlimited. */
+/**
+ * The scene target's alpha on a ground cover texel (render/ground-cover/material): over the actors'
+ * 2 and every other opaque material's 1, so the post pass leaves the tufts, flowers and stones
+ * unoutlined, as they stand on the ground, and the rain splashes leave them, as their tips sway
+ * through the world's cells. Smoke or rain blended over a texel lowers its alpha toward theirs, so
+ * the mark is read as anything over 2.5: a blend under 0.9 still leaves it.
+ */
+export const COVER_ALPHA = 16
+
+/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines (not on the ground cover's texels, `COVER_ALPHA`), the depth effects and the rain splashes, then the atmosphere, linear and unlimited. */
 const POST_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -110,7 +119,7 @@ const POST_FRAGMENT = /* glsl */ `
     float deeper = max(
       max(depthAt(t + vec2(1.0, 0.0)), depthAt(t - vec2(1.0, 0.0))),
       max(depthAt(t + vec2(0.0, 1.0)), depthAt(t - vec2(0.0, 1.0)))) - d;
-    if (deeper > uOutlineMetres) c.rgb *= uOutlineDarken;
+    if (deeper > uOutlineMetres && c.a < 2.5) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
     c.rgb = rainSplashes(c, t, d, deeper > uOutlineMetres);
     // After the outlines, the depth effects and the splashes, so they fade into the fog with what they mark.

@@ -279,9 +279,12 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   in place of `VERTEX_SWAY`'s gust front, whose constants sit in a map input). A flower is open
   from 10 April at sea level, 5 days later per 100 m up (24 June at 1,500 m), for 42 days, its own days drawn within ±7 by its seed, and is drawn as a tuft
   outside them. The depth outlines would ring a shape whose top stands over about 0.5 m, as the
-  ground behind it from the 30° view lies twice its height deeper, past the outlines' 1 m; the
-  tallest stands 0.46 m, so none is ringed and the cover marks no alpha (settled on slice 11's
-  previews).
+  ground behind it from the 30° view lies twice its height deeper, past the outlines' 1 m (built:
+  the texel over a top lies a texel further down the ground, and a slope falling away from the
+  view adds more, so a top over about 0.43 m is ringed on level ground at 8 texels a metre; slice
+  11's review found 34% of the open flower heads and 18% of the tufts ringed on a meadow). So the
+  cover marks its texels in the scene target's alpha (16, over the actors' 2), and the post pass
+  outlines none of them; the rain splashes leave them as they leave the actors'.
 - **Ambient life is two pools near the player**, made at start in the effects host
   (`src/render/effects.ts`) and fed each frame by `DrawEffects`, held still while the game is
   paused as the smoke is. Falling leaves: 128 small quads, each its tree's autumn colour, given

@@ -5,6 +5,7 @@ import { type IUniform, ShaderLib } from "three"
 
 import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../../sim/sky/local.ts"
 import { terrainMaterial } from "../../geometry.ts"
+import { COVER_ALPHA } from "../../pipeline.ts"
 import { SEASON_UNIFORMS } from "../../sky/season.ts"
 import { glslFloat as num, SKY_UNIFORMS } from "../../sky/uniforms.ts"
 import { CODE, faceSteps } from "../lay.ts"
@@ -72,4 +73,11 @@ test("the cover's fragments draw the snow by the ground face the code holds, as 
   assert.equal(count(v, "vCoverNorth = coverNorth;"), 1)
   assert.equal(count(v, "vCoverSettles = coverSettles;"), 1)
   assert.equal(count(v, "else objectNormal = vec3(coverEast, coverUp, -coverNorth);"), 1)
+})
+
+test("the cover marks its texels in the scene target's alpha, over the actors' 2, so the post pass outlines none and splashes none", () => {
+  const { fragmentShader: f } = patched()
+  assert.equal(count(f, `#include <opaque_fragment>\ngl_FragColor.a = ${num(COVER_ALPHA)};`), 1)
+  // Rain or smoke blended over a texel (srcAlpha + dstAlpha · (1 − srcAlpha)) leaves the mark over 2.5 under a share of 0.9.
+  assert.ok(0.89 + COVER_ALPHA * (1 - 0.89) > 2.5)
 })

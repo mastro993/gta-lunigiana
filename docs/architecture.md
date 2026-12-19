@@ -2408,9 +2408,13 @@ byte of them.
   the camera's right in whole texels, by a quarter of the crowns' sway (`uSway`, `uSwayLean`) on a
   flutter of its own (2.6 rad/s, a wave rolling 18 m long downwind, each 1 m cell lagged by the
   lattice).
-- **No outline rings a tuft.** The tallest shape, a flower's head at size 1.25, tops out at
-  0.46 m, so the ground behind it from the 30° view lies under 1 m deeper and the depth outlines
-  ([Post pass](#post-pass)) leave it alone; the cover marks no alpha.
+- **No outline rings a tuft.** The texel over a shape's top shows ground more than 1 m deeper
+  wherever the top stands over about 0.43 m on level ground at 8 texels a metre, less on a slope
+  falling away from the view: on the meadow at (-194, 617) the outlines would have darkened 34% of
+  the open flower heads and 18% of the tufts (slice 11's review). So the cover writes
+  `COVER_ALPHA` (16) into the scene target's alpha after three's `opaque_fragment`, and the post
+  pass darkens no texel so marked ([Post pass](#post-pass)); the rain splashes leave it too, as the
+  tips sway through the world's cells, and the water mirrors none of it.
 - **Laid as the switch says** (`World.groundCover` in `src/render/world.ts`, set by
   `applyGraphics`): on, `World.update` lays the cover of the built chunks that have none after its
   builds, nearest first, in what is left of the same budget, so in play it comes in over the next
@@ -2606,7 +2610,9 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   the sea foams or on the current's streaks and the rain's rings ([water.md](water.md#how-it-looks)).
   An opaque material of the actor variant (a person, an animal, a vehicle, a train, and the blood
   pools, crossing arms and blast debris that share their material) writes 2, for the rain
-  splashes (below), which the mirror reads as no share.
+  splashes (below), which the mirror reads as no share, and the ground cover 16 (`COVER_ALPHA`),
+  which the outlines and the splashes leave; smoke or rain blended over it lowers it, and a blend
+  under 0.9 still reads over 2.5.
   Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
   the lamp beams add their light and leave it (their blending adds to the colour only), as the
   water under a beam in the air still mirrors. The clear colour's alpha is 1.
@@ -2640,7 +2646,9 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   keep, so the mirror fades at the target's edge instead.
 
 The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
-(`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a
+(`uOutlineMetres`, ×0.45), except a ground cover texel (alpha over 2.5, `COVER_ALPHA`), whose
+tufts stand on the ground ([Ground cover](#ground-cover)); the depth effects and the splashes still
+read the edge there as before. The depth effects (`depth-effects.ts`) come next, each behind a
 graphics switch that is a `uniform bool` of the pass, so a switch compiles nothing and an effect
 that is off taps no texture:
 
@@ -2684,7 +2692,8 @@ their own `uniform bool`, with no geometry:
   rings, foam and streaks mirror nothing, so a splash can land on them and comes and goes with a
   ring. An actor (alpha 2) is skipped: a moving roof would carry its texels through the world's
   cells and re-roll them every frame. So are the blood pools, crossing arms and blast debris,
-  which share the actors' material.
+  which share the actors' material, and the ground cover (alpha 16), whose tips sway through the
+  world's cells.
 - **Which**: the texel's world point (exact from the depth: the camera is orthographic) falls in a
   cell of 0.25 m. An integer hash of the cell and the tick (pcg3d, the same on every GPU) splashes a
   share of the cells: 2% at 10 mm/h of rain at the focus, growing as the rate's square root, at
