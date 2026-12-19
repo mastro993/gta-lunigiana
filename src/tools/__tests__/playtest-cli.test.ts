@@ -203,6 +203,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
           sunShafts: false,
           lampBeams: false,
           groundCover: false,
+          ambientLife: false,
         },
       ],
     },
@@ -243,6 +244,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
     sunShafts: true,
     lampBeams: true,
     groundCover: true,
+    ambientLife: true,
   })
   assert.deepEqual(
     graphics(
@@ -261,6 +263,7 @@ test("parseCli: frames takes a base src path and spots, the held weather, a page
       sunShafts: false,
       lampBeams: true,
       groundCover: true,
+      ambientLife: true,
     },
     "each switch after the preset set to its level",
   )

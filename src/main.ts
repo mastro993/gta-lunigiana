@@ -193,7 +193,8 @@ const pad = document.documentElement.classList.contains("touch")
 const controls = pad === undefined ? keyboard : withTouch(keyboard, pad.touch)
 const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
-const effects = makeEffects(scene)
+// The ambient life's fireflies glow steadily for a player who asks for less motion.
+const effects = makeEffects(scene, { reduced: () => reduceMotion.matches })
 // The blob shadows under the actors, drawn while the graphics settings' Shadows is Off.
 const blobs = new Blobs(scene, { people, animals, vehicles })
 // The circle that opens round the player while the world hides them, sized in texels of the view.
@@ -252,8 +253,8 @@ const handling = makeHandlingStore({
   },
 })
 // The player's graphics, applied to the sky host, the blob shadows, the post pass, the lit materials,
-// the bloom, the wheels' trails and the world's ground cover now and on every change, which the
-// frame behind the open settings shows at once (`redrawPaused`). A first launch starts at Medium in
+// the bloom, the wheels' trails, the world's ground cover and the ambient life now and on every
+// change, which the frame behind the open settings shows at once (`redrawPaused`). A first launch starts at Medium in
 // mobile mode (a coarse pointer), else High.
 const graphics = makeGraphicsStore({
   device: pad === undefined ? "high" : "medium",
@@ -273,6 +274,7 @@ const graphics = makeGraphicsStore({
       bloom: view.bloom,
       trails: effects.trails,
       world,
+      life: effects.life,
     })
     redrawPaused()
   },

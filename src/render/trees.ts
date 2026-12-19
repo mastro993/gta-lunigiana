@@ -215,6 +215,32 @@ export const inCrown = (
   return inHull(variant.hull, point.x, point.y, point.z)
 }
 
+/** How a tree wears the season (`treeSeason`): its kind, its phase height (m), its draw (days late) and whether it is an oak that holds its dead leaves. */
+export interface TreeSeason {
+  readonly kind: TreeKind
+  readonly phase: number
+  readonly draw: number
+  readonly marcescent: boolean
+}
+
+/**
+ * How the tree of id `id` at (x, y) wears the season, as a chunk draws it (its tile in memory), or
+ * undefined for a snag, which has no crown. Its site is read without the trees round it, which
+ * only lean it.
+ */
+export const treeSeason = (x: number, y: number, id: number): TreeSeason | undefined => {
+  const seed = 3 * id,
+    site = siteAt(x, y, seed, cornerHeight, () => Number.NaN)
+  return site.snag
+    ? undefined
+    : {
+        kind: site.kind,
+        phase: site.phase,
+        draw: drawOf(seed),
+        marcescent: marcescentOf(site, seed),
+      }
+}
+
 /** One chunk's trees: flat (x, y, size, seed) quadruples, in seed order. */
 type ChunkTrees = ArrayLike<number>
 

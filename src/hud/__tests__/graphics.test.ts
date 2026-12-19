@@ -77,6 +77,7 @@ test("a switch set by hand names the preset its switches now match, else none (C
     sunShafts: false,
     lampBeams: false,
     groundCover: false,
+    ambientLife: true,
   }
   assert.deepEqual([store.preset(), store.switches()], [undefined, mix])
   assert.deepEqual(JSON.parse(stored() ?? "null"), mix)

@@ -137,8 +137,10 @@ test("the beams draw last, after the rain and snow, added to what is behind them
   const { mesh } = new LampBeams()
   assert.equal(mesh.renderOrder, DRAW_ORDER.beams)
   assert.ok(
-    Object.entries(DRAW_ORDER).every(([key, order]) => key === "beams" || order < DRAW_ORDER.beams),
-    "the last slot",
+    Object.entries(DRAW_ORDER).every(
+      ([key, order]) => key === "beams" || key === "fireflies" || order < DRAW_ORDER.beams,
+    ),
+    "the last slot, which only the fireflies' light shares",
   )
   const material = mesh.material
   assert.equal(material.blending, CustomBlending)

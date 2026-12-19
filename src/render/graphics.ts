@@ -6,9 +6,9 @@
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
  * host's shadow decision, which gates the sun shafts' march too, a mesh's `visible`, a uniform a
  * pass or the lit materials branch on, the trails' level, whether the world lays the ground
- * cover). A depth effect's or the bloom's switch also moves the scene target's margin, so
- * `PixelView` resizes its targets on the next frame; the water reflections' and Weather detail's do
- * not.
+ * cover, whether the effects host shows and feeds the ambient life). A depth effect's or the
+ * bloom's switch also moves the scene target's margin, so `PixelView` resizes its targets on the
+ * next frame; the water reflections' and Weather detail's do not.
  *
  * @module render/graphics
  */
@@ -44,6 +44,7 @@ export interface GraphicsSwitches {
   readonly sunShafts: boolean
   readonly lampBeams: boolean
   readonly groundCover: boolean
+  readonly ambientLife: boolean
 }
 
 /** A graphics switch's name. */
@@ -72,6 +73,7 @@ export const GRAPHICS_LEVELS: {
   sunShafts: ON_OFF,
   lampBeams: ON_OFF,
   groundCover: ON_OFF,
+  ambientLife: ON_OFF,
 }
 
 /** The switches' names. */
@@ -108,6 +110,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       sunShafts: false,
       lampBeams: false,
       groundCover: false,
+      ambientLife: false,
     },
   },
   medium: {
@@ -126,6 +129,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       sunShafts: false,
       lampBeams: false,
       groundCover: false,
+      ambientLife: true,
     },
   },
   high: {
@@ -144,6 +148,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       sunShafts: true,
       lampBeams: true,
       groundCover: true,
+      ambientLife: true,
     },
   },
   ultra: {
@@ -162,6 +167,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       sunShafts: true,
       lampBeams: true,
       groundCover: true,
+      ambientLife: true,
     },
   },
 }
@@ -264,6 +270,11 @@ export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
     description:
       "Grass tufts in meadows and gardens, flowers among them in spring, stones on scree and river gravel.",
   },
+  ambientLife: {
+    label: "Ambient life",
+    description:
+      "Leaves falling from the trees in autumn, and fireflies over the meadows on early-summer nights.",
+  },
 }
 
 /** The effects' switches, in their rows' order. */
@@ -287,7 +298,8 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
  * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
  * the lamp beams), the blob shadows, the post pass's effects, its water reflections and its rain
  * splashes, the lit materials' shine (`SKY_UNIFORMS.uShine`), the bloom, the effects host's
- * weather detail (the snow tracks, and the spray and dust), and the world's ground cover.
+ * weather detail (the snow tracks, and the spray and dust) and ambient life (the falling leaves
+ * and the fireflies), and the world's ground cover.
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
@@ -300,6 +312,7 @@ interface GraphicsParts {
   readonly bloom: Pick<Bloom, "uBloom">
   readonly trails: { detail(level: WeatherDetail): void }
   readonly world: { groundCover: boolean }
+  readonly life: { show(on: boolean): void }
 }
 
 /** Applies `switches` to the parts; the next draw shows them. */
@@ -316,6 +329,7 @@ export const applyGraphics = (
     bloom,
     trails,
     world,
+    life,
   }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
@@ -332,4 +346,5 @@ export const applyGraphics = (
   shine.value = switches.shine
   bloom.uBloom.value = switches.bloom
   world.groundCover = switches.groundCover
+  life.show(switches.ambientLife)
 }

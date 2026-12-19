@@ -19,7 +19,7 @@ import { makeReflections } from "../reflections.ts"
 import { makePost } from "../sky/post.ts"
 import { makeSplashes } from "../splashes.ts"
 
-test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; Weather detail Low off, Medium low, High and Ultra high; ambient occlusion, sun shafts, lamp beams, water reflections and ground cover from High; edge highlights, distance haze, shine, golden hour and bloom from Medium", () => {
+test("each preset sets the spec's column: Shadows Low off, Medium and High normal, Ultra sharp; Weather detail Low off, Medium low, High and Ultra high; ambient occlusion, sun shafts, lamp beams, water reflections and ground cover from High; edge highlights, distance haze, shine, golden hour, bloom and ambient life from Medium", () => {
   assert.deepEqual(
     Object.fromEntries(
       GRAPHICS_KEYS.map((key) => [
@@ -40,6 +40,7 @@ test("each preset sets the spec's column: Shadows Low off, Medium and High norma
       sunShafts: [false, false, true, true],
       lampBeams: [false, false, true, true],
       groundCover: [false, false, true, true],
+      ambientLife: [false, true, true, true],
     },
   )
 })
@@ -58,13 +59,15 @@ test("a set of switches names the one preset it matches, and a mix none", () => 
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, weatherDetail: "off" }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.high.switches, groundCover: false }), undefined)
   assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, groundCover: true }), undefined)
+  assert.equal(presetOf({ ...GRAPHICS_PRESETS.medium.switches, ambientLife: false }), undefined)
+  assert.equal(presetOf({ ...GRAPHICS_PRESETS.low.switches, ambientLife: true }), undefined)
   assert.equal(
     presetOf({ ...GRAPHICS_PRESETS.high.switches, shadows: "soft" as ShadowLevel }),
     undefined,
   )
 })
 
-test("applying the switches hands the Shadows level, the sun shafts and the lamp beams to the sky host, shows the blob shadows only with Shadows off, sets the post pass's effects, its water reflections, the materials' shine and the bloom, turns the rain splashes on from Weather detail Low, hands its level to the trails, and tells the world whether to lay the ground cover", () => {
+test("applying the switches hands the Shadows level, the sun shafts and the lamp beams to the sky host, shows the blob shadows only with Shadows off, sets the post pass's effects, its water reflections, the materials' shine and the bloom, turns the rain splashes on from Weather detail Low, hands its level to the trails, tells the world whether to lay the ground cover, and shows the ambient life or hides it", () => {
   const levels: Array<ShadowLevel> = [],
     blobs = { visible: false },
     sky = {
@@ -80,7 +83,8 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
     splashes = makeSplashes(),
     details: Array<WeatherDetail> = [],
     trails = { detail: (level: WeatherDetail) => void details.push(level) },
-    world = { groundCover: false }
+    world = { groundCover: false },
+    life = { on: false, show: (on: boolean) => void (life.on = on) }
   const apply = (switches: GraphicsSwitches) => {
     applyGraphics(switches, {
       sky,
@@ -93,6 +97,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
       bloom,
       trails,
       world,
+      life,
     })
     return [
       blobs.visible,
@@ -107,6 +112,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
       reflections.uWaterReflections.value,
       splashes.uSplashes.value,
       world.groundCover,
+      life.on,
     ]
   }
   const effects = { ambientOcclusion: true, edgeHighlights: true }
@@ -125,6 +131,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
         sunShafts: true,
         lampBeams: false,
         groundCover: true,
+        ambientLife: true,
       }),
       apply({
         shadows: "normal",
@@ -139,6 +146,7 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
         sunShafts: false,
         lampBeams: true,
         groundCover: false,
+        ambientLife: false,
       }),
       apply({
         shadows: "sharp",
@@ -152,12 +160,13 @@ test("applying the switches hands the Shadows level, the sun shafts and the lamp
         sunShafts: true,
         lampBeams: true,
         groundCover: true,
+        ambientLife: true,
       }),
     ],
     [
-      [true, true, false, true, false, true, true, true, false, true, false, true],
-      [false, false, true, false, true, true, false, false, true, false, true, false],
-      [false, true, true, true, true, false, true, true, true, true, true, true],
+      [true, true, false, true, false, true, true, true, false, true, false, true, true],
+      [false, false, true, false, true, true, false, false, true, false, true, false, false],
+      [false, true, true, true, true, false, true, true, true, true, true, true, true],
     ],
   )
   assert.deepEqual(levels, ["off", "normal", "sharp"])
