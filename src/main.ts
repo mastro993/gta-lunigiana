@@ -254,6 +254,7 @@ const graphics = makeGraphicsStore({
       sky: skyHost,
       blobs,
       depthEffects: view.depthEffects,
+      reflections: view.reflections,
       post: view.post,
       shine: SKY_UNIFORMS.uShine,
       bloom: view.bloom,

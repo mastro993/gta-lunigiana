@@ -2,8 +2,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { Script } from "node:vm"
 
+import { Texture, Vector3 } from "three"
+
 import { GRAPHICS_PRESETS } from "../../render/graphics.ts"
-import { compareScript, type Frames, framesReport, pngOf } from "../playtest-frames.ts"
+import { compareScript, copyCells, type Frames, framesReport, pngOf } from "../playtest-frames.ts"
 
 test("compareScript is one script the page can run, importing the base's pixel view", () => {
   for (const sets of [[], [GRAPHICS_PRESETS.low.switches, GRAPHICS_PRESETS.high.switches]]) {
@@ -12,6 +14,32 @@ test("compareScript is one script the page can run, importing the base's pixel v
     assert.doesNotThrow(() => new Script(script))
     assert.ok(script.includes(`import("/.research/base/src/render/pipeline.ts")`))
   }
+})
+
+test("copyCells, as the page script runs it, copies a vector into the base's own and takes a texture or a null as it is", () => {
+  const shadowMap = new Texture()
+  const page = {
+    tShadow: { value: shadowMap },
+    uBack: { value: new Vector3(1, 2, 3) },
+    tGone: { value: null },
+    uOn: { value: true },
+    uNew: { value: 1 },
+  }
+  const back = new Vector3()
+  // The base's fresh view: no shadow map yet, a texture the page has dropped, no cell the page added.
+  const base: Record<string, { value: unknown }> = {
+    tShadow: { value: null },
+    uBack: { value: back },
+    tGone: { value: new Texture() },
+    uOn: { value: false },
+  }
+  new Script(`(${copyCells.toString()})(page, base)`).runInNewContext({ page, base })
+  assert.equal(base.tShadow?.value, shadowMap)
+  assert.equal(base.uBack?.value, back)
+  assert.deepEqual(back.toArray(), [1, 2, 3])
+  assert.equal(base.tGone?.value, null)
+  assert.equal(base.uOn?.value, true)
+  assert.equal(base.uNew, undefined)
 })
 
 test("framesReport: the share of pixels that differ and per set timed the median ms of each view, a disjoint round dropped", () => {

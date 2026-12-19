@@ -196,3 +196,25 @@ test("the bloom's cells keep their world texels as the view scrolls and its targ
   }
   assert.equal(cells.size, 1)
 })
+
+test("the water reflections' switch leaves the target as it is: a bigger target would move the shadows' edges", () => {
+  const bound: Array<{ width: number; height: number } | null> = []
+  const renderer = {
+    setRenderTarget: (target: { width: number; height: number } | null) => bound.push(target),
+    render: () => {},
+    setPixelRatio: () => {},
+    setSize: () => {},
+    getDrawingBufferSize: (size: { set(x: number, y: number): unknown }) => size.set(1280, 720),
+    extensions: { has: () => true },
+  }
+  const view = new PixelView(renderer as unknown as WebGLRenderer)
+  view.resize(1280, 720, 1)
+  const sizes = [false, true, false].map((on) => {
+    view.reflections.uWaterReflections.value = on
+    bound.length = 0
+    view.render(new Scene())
+    return [bound[0]?.width, bound[0]?.height]
+  })
+  assert.ok(sizes[0]![0]! > 0, "a target bound")
+  assert.deepEqual(sizes, [sizes[0], sizes[0], sizes[0]])
+})

@@ -1,7 +1,19 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { AdditiveBlending, Color, DoubleSide, Matrix4, PointLight, SpotLight, Vector3 } from "three"
+import {
+  AddEquation,
+  Color,
+  CustomBlending,
+  DoubleSide,
+  Matrix4,
+  OneFactor,
+  PointLight,
+  SpotLight,
+  SrcAlphaFactor,
+  Vector3,
+  ZeroFactor,
+} from "three"
 
 import { linear } from "../../geometry.ts"
 import { DRAW_ORDER } from "../../order.ts"
@@ -121,7 +133,7 @@ test("how thick the air is for the beams: none in clear dry air; more in heavier
   assert.equal(air(0.9, 20, 5), 1, "at most 1")
 })
 
-test("the beams draw last, after the rain and snow, added to what is behind them, hidden by what stands in front, writing no depth; never culled, casting no shadow; dimmed by the shared exposure cell", () => {
+test("the beams draw last, after the rain and snow, added to what is behind them, the target's alpha (the water's mirror share) left as it was, hidden by what stands in front, writing no depth; never culled, casting no shadow; dimmed by the shared exposure cell", () => {
   const { mesh } = new LampBeams()
   assert.equal(mesh.renderOrder, DRAW_ORDER.beams)
   assert.ok(
@@ -129,7 +141,33 @@ test("the beams draw last, after the rain and snow, added to what is behind them
     "the last slot",
   )
   const material = mesh.material
-  assert.equal(material.blending, AdditiveBlending)
+  assert.equal(material.blending, CustomBlending)
+  const factor = (f: number, src: number) => {
+    const factors: Record<number, number> = {
+      [ZeroFactor]: 0,
+      [OneFactor]: 1,
+      [SrcAlphaFactor]: src,
+    }
+    assert.ok(f in factors, `factor ${f}`)
+    return factors[f]!
+  }
+  assert.equal(material.blendEquation, AddEquation)
+  assert.equal(material.blendEquationAlpha ?? material.blendEquation, AddEquation)
+  const beam = [0.5, 0.5, 0.25, 1],
+    water = [0.2, 0.3, 0.4, 0.6]
+  const out = [0, 1, 2].map(
+    (i) =>
+      beam[i]! * factor(material.blendSrc, beam[3]!) +
+      water[i]! * factor(material.blendDst, beam[3]!),
+  )
+  const alpha =
+    beam[3]! * factor(material.blendSrcAlpha ?? material.blendSrc, beam[3]!) +
+    water[3]! * factor(material.blendDstAlpha ?? material.blendDst, beam[3]!)
+  assert.deepEqual(
+    out.map((v) => Number(v.toFixed(6))),
+    [0.7, 0.8, 0.65],
+  )
+  assert.equal(alpha, 0.6)
   assert.equal(material.transparent, true)
   assert.equal(material.depthTest, true)
   assert.equal(material.depthWrite, false)

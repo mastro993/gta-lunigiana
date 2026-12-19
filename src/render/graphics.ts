@@ -6,12 +6,14 @@
  * A switch never compiles a shader: each one is an input a part already reads every frame (the sky
  * host's shadow decision, which gates the sun shafts' march too, a mesh's `visible`, a uniform a
  * pass or the lit materials branch on). A depth effect's or the bloom's switch also moves the scene
- * target's margin, so `PixelView` resizes its targets on the next frame.
+ * target's margin, so `PixelView` resizes its targets on the next frame; the water reflections'
+ * does not.
  *
  * @module render/graphics
  */
 import type { Bloom } from "./bloom.ts"
 import type { DepthEffects } from "./depth-effects.ts"
+import type { Reflections } from "./reflections.ts"
 import type { PostUniforms } from "./sky/post.ts"
 
 /** The Shadows levels, in the order Settings lists them. */
@@ -27,6 +29,7 @@ export interface GraphicsSwitches {
   readonly edgeHighlights: boolean
   readonly distanceHaze: boolean
   readonly shine: boolean
+  readonly waterReflections: boolean
   readonly goldenHour: boolean
   readonly bloom: boolean
   readonly sunShafts: boolean
@@ -52,6 +55,7 @@ export const GRAPHICS_LEVELS: {
   edgeHighlights: ON_OFF,
   distanceHaze: ON_OFF,
   shine: ON_OFF,
+  waterReflections: ON_OFF,
   goldenHour: ON_OFF,
   bloom: ON_OFF,
   sunShafts: ON_OFF,
@@ -85,6 +89,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: false,
       distanceHaze: false,
       shine: false,
+      waterReflections: false,
       goldenHour: false,
       bloom: false,
       sunShafts: false,
@@ -100,6 +105,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       shine: true,
+      waterReflections: false,
       goldenHour: true,
       bloom: true,
       sunShafts: false,
@@ -115,6 +121,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       shine: true,
+      waterReflections: true,
       goldenHour: true,
       bloom: true,
       sunShafts: true,
@@ -130,6 +137,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsPresetId, GraphicsPreset>
       edgeHighlights: true,
       distanceHaze: true,
       shine: true,
+      waterReflections: true,
       goldenHour: true,
       bloom: true,
       sunShafts: true,
@@ -190,6 +198,10 @@ export const EFFECT_ROWS: Readonly<Record<EffectKey, EffectRow>> = {
     description:
       "The sun and moon sparkle on water, lamps streak on wet roads, the sun glints on cars.",
   },
+  waterReflections: {
+    label: "Water reflections",
+    description: "Banks, bridges, houses and boats mirrored in the sea, lakes and rivers.",
+  },
   goldenHour: {
     label: "Golden hour",
     description: "Warmer light at sunrise and sunset, bluer at dusk; noon untouched.",
@@ -230,13 +242,14 @@ export const presetOf = (switches: GraphicsSwitches): GraphicsPresetId | undefin
 
 /**
  * The parts a set of switches reaches: the sky host (its shadow decision, the sun shafts' march and
- * the lamp beams), the blob shadows, the post pass's effects, the lit materials' shine
- * (`SKY_UNIFORMS.uShine`) and the bloom.
+ * the lamp beams), the blob shadows, the post pass's effects and its water reflections, the lit
+ * materials' shine (`SKY_UNIFORMS.uShine`) and the bloom.
  */
 interface GraphicsParts {
   readonly sky: { shadowLevel(level: ShadowLevel): void; sunShafts: boolean; lampBeams: boolean }
   readonly blobs: { visible: boolean }
   readonly depthEffects: DepthEffects
+  readonly reflections: Reflections
   readonly post: Pick<PostUniforms, "uDistanceHaze" | "uGoldenHour">
   readonly shine: { value: boolean }
   readonly bloom: Pick<Bloom, "uBloom">
@@ -245,7 +258,7 @@ interface GraphicsParts {
 /** Applies `switches` to the parts; the next draw shows them. */
 export const applyGraphics = (
   switches: GraphicsSwitches,
-  { sky, blobs, depthEffects, post, shine, bloom }: GraphicsParts,
+  { sky, blobs, depthEffects, reflections, post, shine, bloom }: GraphicsParts,
 ): void => {
   sky.shadowLevel(switches.shadows)
   sky.sunShafts = switches.sunShafts
@@ -253,6 +266,7 @@ export const applyGraphics = (
   blobs.visible = switches.shadows === "off"
   depthEffects.uAmbientOcclusion.value = switches.ambientOcclusion
   depthEffects.uEdgeHighlights.value = switches.edgeHighlights
+  reflections.uWaterReflections.value = switches.waterReflections
   post.uDistanceHaze.value = switches.distanceHaze
   post.uGoldenHour.value = switches.goldenHour
   shine.value = switches.shine

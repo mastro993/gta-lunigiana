@@ -2424,7 +2424,46 @@ target's size, not once per device pixel: at a scale of 4 (a 1080p screen, a pho
 times fewer runs. Its output is stored in 32-bit floats, which hold every value it computes
 exactly, so the frame is the one a single pass per device pixel drew; a browser that cannot
 render to 32-bit floats gets HalfFloat. The present pass then reads the texel under each device
-pixel, adds the bloom ([Bloom](#bloom)), applies the limit and converts to sRGB.
+pixel, adds the bloom ([Bloom](#bloom)), applies the limit and converts to sRGB, and writes an
+alpha of 1: the scene target's alpha holds the water's mirror share, and the canvas has none.
+
+The water's mirror comes first (water reflections, a graphics switch at High and Ultra;
+`reflections.ts`), so the outlines and the depth effects then mark a water texel as any other:
+
+- **The mirror share** is the scene target's alpha. three's opaque materials write 1, and the
+  water variant writes 1 less how much it mirrors after three's `opaque_fragment`: 0.4, none where
+  the sea foams or on the current's streaks and the rain's rings ([water.md](water.md#how-it-looks)).
+  Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
+  the lamp beams add their light and leave it (their blending adds to the colour only), as the
+  water under a beam in the air still mirrors. The clear colour's alpha is 1.
+- **The ray** is the view's direction reflected about the texel's normal from depth (below). The
+  camera is orthographic, so on level water the reflected ray climbs straight up the texel's
+  screen column at 30°, and its depth grows by 1/√3 of a texel's metres a texel: a wall 10 m
+  behind the water mirrors in the texel 10 m of screen below the point the ray meets, 5.8 m up the
+  wall. A ray that would run down the screen mirrors nothing.
+- **The march** starts from the water's surface, not its drawn depth: the water is a decal
+  (`render/geometry`), pulled one depth slope toward the camera by its polygon offset, so from its
+  drawn depth every mirror would land 1.5 texels high on a wall. From its surface the water's own
+  neighbour up the screen, drawn as near, stands in front of the ray, so the march begins a texel
+  on. It takes a texel a step along the screen, at most 256, and stops at the target's edge.
+  The first texel whose drawn surface stands in front of the ray by under 3 m is what the water
+  mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
+  share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
+  A ray passing under a bridge's deck goes behind the deck's drawn front first, so the deck
+  mirrors from its lower edge on the screen: in the deck test (`DECK_SLAB`, 0.9 m, at every zoom)
+  up to 12 texels below where the ray meets the underside. 1.5 m mirrors the decks as well as
+  3 m does. A surface further in front is something nearer the camera that the ray passes behind.
+- **What it cannot mirror**: only what the frame shows. A ray that meets nothing on screen leaves
+  the water as drawn (the sky is never on screen, and the water's own colour already holds its
+  light); a point hidden behind something nearer, such as a deck's underside, mirrors as the
+  surface drawn over it. The mirror fades over the ray's last 16 steps before it would leave the
+  target, by the top or by the side it climbs toward, so what scrolls off the screen leaves the
+  water gradually. Level water's ray climbs its own column, so only the top fades it: what it
+  meets leaves by a side together with the water, and the water at the screen's sides mirrors in
+  full.
+- **The margin** does not grow for it: a bigger target changes the projection's rounding and flips
+  shadow edges (below), and a ray reads up to 256 texels, far past any margin the target could
+  keep, so the mirror fades at the target's edge instead.
 
 The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
 (`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a
@@ -2553,7 +2592,7 @@ never recompiles a shader.
 | `solidMaterial` | `solid` | buildings, bridges, the ballast bed, platforms, canopies, name boards, crossing housings, tunnel portals, the road tunnels' walls, the lamps' iron and poles | snow, wet darkening, cloud shadows |
 | `terrainMaterial` | `terrain` | the terrain | snow (lower on north faces), wet darkening, cloud shadows |
 | `decalMaterial` | `road` | roads, sleepers and rails, crossing panels and stop lines, platform lines | snow (0.6 of it), wet darkening, puddles, cloud shadows; Shine by its wetness |
-| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle; no snow, no darkening |
+| `waterMaterial` | `water` | rivers, streams, lakes, the sea | the level and the current's streaks the rivers run at, the sea's colour by its depth (river water the sea holds up's too) and its foam, rain rings, cloud shadows, Shine's sparkle, its mirror share in the target's alpha ([Post pass](#post-pass)); no snow, no darkening |
 | `treeMaterial` | `tree` | the instanced trees | snow on the canopy tops and half of it on their sides, wet darkening, cloud shadows, the bend in the wind |
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
@@ -2696,11 +2735,12 @@ first frame.
   through its middle than at its rim (each face by how squarely it faces the camera), in its
   light's colour × the light's share of its full intensity × 0.3 (a headlight) or 0.35 (a street
   lamp) × the air: fog at the focus shows them fully from 0.6, rain and snow (rain + 3 × snow,
-  mm/h of water) by the square root of the rate over 4 mm/h (`airFor`). Additive, divided by the
-  exposure as the lit windows are, so a beam shows as bright at dusk as at midnight. Drawn only
-  while the switch is on, the lamps are on and the air is above 0; a dark light's cone has a zero
-  scale. The mesh is in the scene from the sky host's construction, hidden, so the warm-up
-  compiles its program as it does the hidden crossings'.
+  mm/h of water) by the square root of the rate over 4 mm/h (`airFor`). Added to the colour,
+  leaving the target's alpha (the water's mirror share, [Post pass](#post-pass)) as it was, and
+  divided by the exposure as the lit windows are, so a beam shows as bright at dusk as at
+  midnight. Drawn only while the switch is on, the lamps are on and the air is above 0; a dark
+  light's cone has a zero scale. The mesh is in the scene from the sky host's construction,
+  hidden, so the warm-up compiles its program as it does the hidden crossings'.
 
 #### Rain, snow and lightning
 
@@ -2752,8 +2792,10 @@ order.
   the sky host's construction, and three's `compile` builds hidden meshes too.
 - 24 programs at "Press any key" (seed 42, 2026-12-18): the lamp beams' cones added 1 to the 23
   before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
-  share the actors' program. The bloom's bright pass and blur (one program the blur draws with
-  twice) had added 2 to the 21 before them, which were one more than before the blit's split into
+  share the actors' program. The water reflections add none either (2026-12-19), a branch of the
+  post pass and a line of the water variant, and 24 held after each preset, Shadows level and
+  effect switch each way in the dialog and in play. The bloom's bright pass and blur (one program
+  the blur draws with twice) had added 2 to the 21 before them, which were one more than before the blit's split into
   the post and present passes. Still 24 after every graphics preset, every Shadows level and every
   effect switch each way, in play and behind the settings, from a first start at High and from a
   stored Low (2026-12-18: each preset, Shadows level and effect clicked in the dialog, then each
@@ -3088,6 +3130,77 @@ in fog. At the Magra's mouth at 16:15 in clear weather, one texel, 9 of the fram
 (0.001%), drew 1/255 greener, in every run and at Low without the bloom too. The same frame was
 byte-equal before the rebase, so it is the compiled shaders rounding differently, not light Shine
 adds.
+
+The water reflections were measured on 2026-12-19 in headless Chrome 159 (ANGLE Metal, an M4 Pro,
+seed 42, dev server, a clear noon held, the game paused). GPU time is for one `view.render`, by
+`EXT_disjoint_timer_query_webgl2`: the median of 24 rounds of 30 frames at 1280×720 and 12 at
+3840×2160, the five sets taking turns in one page. The spots are Monzone station (-494, 437),
+Sarzana (-13599, -5397) and the open sea off the Magra's mouth (-11420, -12560). Chrome reads
+slower than the Edge above, so compare within this table only.
+
+| Spot | Size | Low | Medium | High | Ultra | High, no reflections |
+|---|---|---|---|---|---|---|
+| Monzone station | 1280×720 | 0.405 ms | 0.654 ms | 0.710 ms | 0.853 ms | 0.706 ms |
+| Sarzana | 1280×720 | 0.253 ms | 0.672 ms | 0.863 ms | 2.100 ms | 0.862 ms |
+| The Magra's mouth | 1280×720 | 0.433 ms | 0.977 ms | 2.482 ms | 3.450 ms | 1.121 ms |
+| Monzone station | 3840×2160 | 1.230 ms | 0.956 ms | 1.006 ms | 2.175 ms | 1.011 ms |
+| Sarzana | 3840×2160 | 1.659 ms | 1.689 ms | 1.827 ms | 2.970 ms | 1.829 ms |
+| The Magra's mouth | 3840×2160 | 1.723 ms | 1.839 ms | 3.114 ms | 4.043 ms | 1.930 ms |
+
+- **The mirror costs where water fills the frame:** 1.36 ms at the Magra's mouth at 1280×720
+  (High 2.482 against 1.121 ms without it) and 1.18 ms at 3840×2160. That frame is 97% open sea,
+  and each water texel's ray marches to the target's top and meets nothing: about 100,000 texels,
+  each reading up to 270 depths. A river in a town costs under 0.01 ms. The target is the size of
+  the texels, so the screen's size changes the cost little.
+- **A coarser march was tried and dropped.** It read every 4th texel, and every texel of a run
+  that started or ended near a drawn surface. That cut the sea's cost to 0.75 ms (every 8th: 0.51
+  ms), but a bare tree's thin branches stand far clear of the ground behind them, so it drew the
+  tree's mirror at Sarzana in stripes. Against the fine march in one page, 1,656 pixels differed,
+  where a step of 1 differs by 9–63 pixels of float rounding. A pyramid of each block's nearest
+  depth would skip empty texels exactly, at the price of a pass, a target and a program.
+- **Low is quicker than High** at every spot and size except Monzone station at 3840×2160. There
+  Low reads 1.230 against 1.006 ms, and the merge-base's view reads the same way (1.544 against
+  0.847 ms). Shadows Off costs 0.4–0.5 ms there: Medium reads 0.952 ms, 1.429 ms with Shadows Off,
+  and Low with Normal shadows 0.858 ms. Off still samples the map, and the graphics presets'
+  run above found Low no quicker than High at Monzone station either, so this slice did not
+  cause it.
+- **Ultra's Sharp shadows** cost up to 1.2 ms more than High here, as the 4096 pass did above.
+- **The merge-base's view differs at the Magra's mouth only in alpha:** 97% of the pixels, by at
+  most 102 of 255, which is 0.4 × 255. The frames lever's base view draws the page's water
+  material, and the merge-base's present pass hands that material's mirror share to the canvas. The materials
+  lever below checks the colour.
+
+With the new switch off, `pnpm playtest frames` is byte-equal to the merge-base at Monzone
+station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false`). The
+water material writes its mirror share whatever the switch says. Swapped for the merge-base's on
+the paused scene's water meshes, it drew 0 pixels differently in 32 frames: Monzone station,
+Sarzana, the Magra's mouth and Aulla (-12975, 5867) at noon, at 16:15 in rain, at 23:00 in a
+storm and at 07:45 in fog, each at today's set and at High without the reflections.
+
+The switch changes the frame only on the water. Across 28 previews (Monzone's Via delle Cave
+bridge, a Sarzana canal, the pier at the Magra's mouth and pools on a gravel bank at Aulla, at
+noon, 16:15 and 23:00 in clear weather and rain, and at 07:45 in fog), no pixel changed more than
+2 pixels from the water. The share of the water that mirrors something:
+
+| Spot | Mirrored share of the water |
+|---|---|
+| Monzone, Via delle Cave bridge | 92–94% |
+| Aulla, pools on a gravel bank | 43–51% |
+| Sarzana canal | 22–27% |
+| The Magra's mouth, open sea | 1.4–2.6% |
+
+`pnpm perf` on the production builds, the branch's and the merge-base's in turns, three runs
+each:
+
+| Profile | First frame (merge-base) | p95 frame (merge-base) | Heap (merge-base) | Downloaded (merge-base) |
+|---|---|---|---|---|
+| Desktop at High | 0.63–0.64 s (0.63–0.72) | 16.7 ms (16.7–16.8) | 145–147 MB (146–147) | 4.927 MB (4.926) |
+| Phone at Medium | 5.63–5.78 s (5.65–5.73) | 16.8 ms (16.7–16.8) | 148–149 MB (149) | 4.927 MB (4.926) |
+
+- **The desktop holds every budget.**
+- **The phone's longest load task breaks its 200 ms budget at the merge-base too** on this
+  machine: 221–233 ms against 223–224 ms. Every other phone number holds.
 
 ## Audio
 

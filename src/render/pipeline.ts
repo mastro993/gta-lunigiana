@@ -2,9 +2,10 @@
  * Pixel-art isometric pipeline (three 0.186): an orthographic camera at 30° elevation sitting
  * opposite screen-up (north-west of the focus at the home seat, turned by `render/swing`), the
  * scene rendered into a low-res HalfFloat target (~270 texels tall), then fullscreen passes. The post
- * pass runs once per texel into a texel-sized 32-bit float target: it draws depth-edge
- * outlines, the edge highlights and ambient occlusion its switches turn on (`depth-effects.ts`), and
- * lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). With its switch on,
+ * pass runs once per texel into a texel-sized 32-bit float target: it mirrors the scene in the water
+ * where its switch is on (`reflections.ts`), draws depth-edge outlines, the edge highlights and ambient
+ * occlusion its switches turn on (`depth-effects.ts`), and lays the sky's fog, haze, exposure and
+ * night grade over them (`sky/post.ts`). With its switch on,
  * the bloom's passes gather the light past full brightness at ½ and blur it at ¼ (`bloom.ts`). The
  * present pass upscales the post pass's output by an integer factor with a sub-texel scroll offset,
  * adds the bloom, keeps each texel's hue past full brightness (`LIMIT_GLSL`) and converts linear to
@@ -41,6 +42,7 @@ import {
   makeBloom,
 } from "./bloom.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
+import { makeReflections, REFLECTIONS_GLSL } from "./reflections.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 
 /** 30° elevation: world ground axes project to exact 2:1 pixel lines. */
@@ -83,7 +85,7 @@ export const viewAxes = (
   return { right, up, back }
 }
 
-/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): outlines and the depth effects, then the atmosphere, linear and unlimited. */
+/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines and the depth effects, then the atmosphere, linear and unlimited. */
 const POST_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -96,10 +98,12 @@ const POST_FRAGMENT = /* glsl */ `
   // Orthographic camera: the depth buffer is linear in [near, far].
   float depthAt(vec2 t) { return texture2D(tDepth, (t + 0.5) / uRtSize).r * uDepthRange; }
   ${DEPTH_GLSL}
+  ${REFLECTIONS_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy);
     vec4 c = texture2D(tColor, (t + 0.5) / uRtSize);
+    c.rgb = waterReflection(c, t);
     float d = depthAt(t);
     float deeper = max(
       max(depthAt(t + vec2(1.0, 0.0)), depthAt(t - vec2(1.0, 0.0))),
@@ -111,7 +115,7 @@ const POST_FRAGMENT = /* glsl */ `
     gl_FragColor = c;
   }`
 
-/** Once per device pixel: the texel under it with the bloom's light, limited and in the canvas's sRGB. */
+/** Once per device pixel: the texel under it with the bloom's light, limited and in the canvas's sRGB, opaque (the target's alpha is the water's mirror share). */
 const PRESENT_FRAGMENT = /* glsl */ `
   uniform sampler2D tGraded;
   uniform vec2 uRtSize;
@@ -124,8 +128,7 @@ const PRESENT_FRAGMENT = /* glsl */ `
     vec2 t = floor(gl_FragCoord.xy / uScale + uOffset);
     vec4 c = texture2D(tGraded, (t + 0.5) / uRtSize);
     if (uBloom) c.rgb += bloomAt(t);
-    c.rgb = limit(c.rgb);
-    gl_FragColor = linearToOutputTexel(c);
+    gl_FragColor = linearToOutputTexel(vec4(limit(c.rgb), 1.0));
   }`
 
 /** `k` mod 4, from 0 to 3 for a negative `k` too. */
@@ -180,6 +183,8 @@ export class PixelView {
   readonly post = makePost()
   /** The post pass's effect switches, written by `applyGraphics`. */
   readonly depthEffects = makeDepthEffects()
+  /** The water reflections' switch, written by `applyGraphics`. */
+  readonly reflections = makeReflections()
   /** The bloom's switch, written by `applyGraphics`, and the phase of its cells, by `render`. */
   readonly bloom = makeBloom()
 
@@ -259,6 +264,7 @@ export class PixelView {
         uOutlineDarken: { value: 0.45 },
         ...this.post,
         ...this.depthEffects,
+        ...this.reflections,
       },
       POST_FRAGMENT,
     )

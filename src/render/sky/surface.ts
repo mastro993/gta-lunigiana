@@ -54,6 +54,7 @@ import {
 import { glslFloat as num, phaseLocked, SKY_UNIFORMS, TIME_WRAP } from "./uniforms.ts"
 import {
   applyWater,
+  WATER_ALPHA,
   WATER_FRAGMENT,
   WATER_FRAGMENT_PARS,
   WATER_VERTEX,
@@ -448,6 +449,11 @@ export const patchShader = (
     `${DIR_LIGHT}\n\t\tdirectLight.color *= weatherSun;${SHINE_KEY_LIGHT}`,
   )
   fragment = replaceOnce(fragment, "#include <lights_fragment_begin>", lights)
+  fragment = replaceOnce(
+    fragment,
+    "#include <opaque_fragment>",
+    `#include <opaque_fragment>\n#ifdef WEATHER_WATER\n${WATER_ALPHA}\n#endif`,
+  )
   shader.vertexShader = vertex
   shader.fragmentShader = fragment
 }
