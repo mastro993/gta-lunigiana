@@ -2920,8 +2920,9 @@ Round by round, Low against High:
 - **Sarzana:** Low is 0.08 ms quicker at 1280×720, quicker in 23 rounds of 24. At 3840×2160 it is
   0.26 ms quicker, in 16 of 24.
 - **Monzone station:** a tie, Low 0.04 and 0.03 ms slower, quicker in only 10 and 11 of 24.
-  - The tie came from the timing: these frames were queued back to back. Timed alone, Low is
-    quicker there too (Timing each frame alone, at the end of this section).
+  - Timed alone, Low is quicker there today (Timing each frame alone, at the end of this
+    section). Queued timing turns the result over only at 3840×2160: today it reads Shadows Off
+    quicker at 1280×720 too, so what made these runs tie is not known.
   - Medium against High (the same switches before the depth effects) puts the noise at about
     0.03 ms.
   - Off still samples the map in every lit program: only `shadow.intensity` drops to 0, so
@@ -2965,13 +2966,15 @@ median of 24 rounds of 30 frames, the four sets taking turns in one page, Shadow
   ms to the scene pass for the wider margin.
 - **How much of that a whole frame shows depends on its size.** The whole frame shows 0.075 ms of
   it at 1920×1080 and 0.63 ms at 3840×2160. Reversing the sets' order gave 1.080, 1.433, 1.598
-  and 1.707 ms at 3840×2160. These frames were queued back to back, and the timer counted their
-  overlap on the GPU (Timing each frame alone, at the end of this section).
+  and 1.707 ms at 3840×2160. These frames were queued back to back. Timed alone (Timing each
+  frame alone, at the end of this section; 2026-12-19, 12 rounds, load average 6–8), both effects
+  add 0.076 ms at 1920×1080 and 0.185 ms at 3840×2160.
 - **Sarzana costs more than Monzone at 1280×720.** Its roofs, walls and kerbs put more texels next
   to a step that falls away, and only those texels work out a neighbour's normal.
-- **The merge-base's view read slower than the page's for the same frame.** Timed first in each
-  round, it read 0.19–0.30 ms slower at 3840×2160 (both effects off), and within 0.004 ms at
-  1280×720. That too was the queued timing: timed alone, the two agree.
+- **Compare numbers only within the page's own view.** At 3840×2160 the merge-base's view,
+  timed first in each round, read 0.19–0.30 ms slower than the page's for the same frame (both
+  effects off). At 1280×720 the two agree within 0.004 ms. Timed alone, the gap changes side and
+  stays up to 0.13 ms (Timing each frame alone).
 
 The presets in turns (1280×720 over 24 rounds, 3840×2160 over 12):
 
@@ -2986,8 +2989,8 @@ The presets in turns (1280×720 over 24 rounds, 3840×2160 over 12):
   3840×2160 (by 0.43 and 0.45 ms).
 - **At Monzone station at 1280×720 the two tie.** Three runs read Low 0.481, 0.479 and 0.415 ms
   against High 0.471, 0.481 and 0.469 ms. The merge-base's own Low read 0.50–0.54 ms there against
-  its High 0.42 ms. Timed queued, Shadows Off read no cheaper than Normal at that spot; timed
-  alone, it is quicker.
+  its High 0.42 ms. Timed alone today, Shadows Off is quicker there; queued timing today reads
+  it quicker at 1280×720 too, so what made these runs tie is not known.
 - **The effects add little to Medium and High there:** 0.026 ms with edge highlights alone, 0.049
   ms with both.
 - **The edge test's early-out cut the cost.** The edge test checks that a neighbour falls behind
@@ -3124,7 +3127,7 @@ draw under the platform lamps.
   "today's frame" set above (with both switches off) at Monzone station at noon, Sarzana in a
   storm at 23:00 and Aulla in fog at 07:45.
 - **Ultra against High** moves both ways here (Fosdinovo at 1280×720 read Ultra 0.05 ms quicker):
-  as with the bloom, this GPU makes Sharp shadows cheap, and the gap is noise.
+  as with the bloom, Sharp shadows cost little here, and the gap is noise.
 
 `pnpm perf` on the production builds, the branch's and the merge-base's in turns in one Edge:
 
@@ -3203,23 +3206,27 @@ slower than the Edge above, so compare within this table only.
 | Sarzana | 3840×2160 | 1.659 ms | 1.689 ms | 1.827 ms | 2.970 ms | 1.829 ms |
 | The Magra's mouth | 3840×2160 | 1.723 ms | 1.839 ms | 3.114 ms | 4.043 ms | 1.930 ms |
 
-- **The mirror costs where water fills the frame:** 1.36 ms at the Magra's mouth at 1280×720
-  (High 2.482 against 1.121 ms without it) and 1.18 ms at 3840×2160. That frame is 97% open sea,
-  and each water texel's ray marches to the target's top and meets nothing: about 100,000 texels,
-  each reading up to 270 depths. A river in a town costs under 0.01 ms. The target is the size of
-  the texels, so the screen's size changes the cost little.
+- **The mirror costs where water fills the frame:** at the Magra's mouth, 1.36 ms at 1280×720
+  (High 2.482 against 1.121 ms without it) and 1.18 ms at 3840×2160 timed queued, and 0.45 and
+  0.39 ms timed alone (High 0.955 against 0.509 ms, and 0.937 against 0.543 ms: Timing each
+  frame alone, 24 and 12 rounds, load average 8). That frame is 97% open sea, and each water
+  texel's ray marches to the target's top and meets nothing: about 100,000 texels, each reading
+  up to 270 depths. A river in a town (Sarzana) costs under the noise in both timings. The target
+  is the size of the texels, so the screen's size changes the cost little.
 - **A coarser march was tried and dropped.** It read every 4th texel, and every texel of a run
-  that started or ended near a drawn surface. That cut the sea's cost to 0.75 ms (every 8th: 0.51
-  ms), but a bare tree's thin branches stand far clear of the ground behind them, so it drew the
-  tree's mirror at Sarzana in stripes. Against the fine march in one page, 1,656 pixels differed,
-  where a step of 1 differs by 9–63 pixels of float rounding. A pyramid of each block's nearest
-  depth would skip empty texels exactly, at the price of a pass, a target and a program.
+  that started or ended near a drawn surface. Timed queued, that cut the sea's cost to 0.75 ms
+  (every 8th: 0.51 ms), but a bare tree's thin branches stand far clear of the ground behind
+  them, so it drew the tree's mirror at Sarzana in stripes. Against the fine march in one page,
+  1,656 pixels differed, where a step of 1 differs by 9–63 pixels of float rounding. A pyramid
+  of each block's nearest depth would skip empty texels exactly, at the price of a pass, a target
+  and a program.
 - **Low is quicker than High** at every spot and size except Monzone station at 3840×2160. There
   Low read 1.230 against 1.006 ms, and the merge-base's view read the same way (1.544 against
   0.847 ms). Shadows Off read 0.4–0.5 ms dearer there: Medium 0.952 ms, 1.429 ms with Shadows Off,
   and Low with Normal shadows 0.858 ms. The queued timing caused it, not Shadows Off: timed alone,
   Low is quicker there too (Timing each frame alone, at the end of this section).
-- **Ultra's Sharp shadows** cost up to 1.2 ms more than High here, as the 4096 pass did above.
+- **Ultra's Sharp shadows** read up to 1.2 ms more than High here timed queued, and at most
+  0.21 ms timed alone (Timing each frame alone).
 - **The merge-base's view differs at the Magra's mouth only in alpha:** 97% of the pixels, by at
   most 102 of 255, which is 0.4 × 255. The frames lever's base view draws the page's water
   material, and the merge-base's present pass hands that material's mirror share to the canvas. The materials
@@ -3329,13 +3336,15 @@ with Shadows Off there, 12 rounds of 30 frames in turns in one page:
 - **Skipping the shadow pass is what read dearer.** Off's three parts timed apart: the pass
   skipped alone read 1.716 ms queued against High's 1.020 ms; the map's darkening at 0 and the
   blob shadows each read within 0.007 ms of High. Timed alone, the skipped pass saves 0.21 ms.
-- **The views agree once each frame is timed alone.** At Low, where both views draw the same
-  work, the merge-base's view and the page's read 1.456 and 1.222 ms queued, and 0.532 and
-  0.526 ms timed alone. At the other sets the merge-base's view reads lower, because the lever
-  copies only the post pass's cells into it, so its depth effects and bloom stay off.
+- **The lever's two views still read apart, so compare sets within one view.** At Low both draw
+  the same frame byte for byte. At Monzone station at 3840×2160 the merge-base's view and the
+  page's read 1.456 and 1.222 ms queued, and 0.532 and 0.526 ms timed alone. Across the three
+  runs below, timed alone, the page's view reads from 0.02 ms quicker to 0.13 ms slower. At the
+  other sets the merge-base's view reads lower still: the lever copies only the post pass's
+  cells into it, so its depth effects and bloom stay off.
 
 The presets timed alone, the median of 24 rounds of 30 frames at 1280×720 and 12 at 3840×2160,
-the five sets taking turns in one page, load average 3:
+the five sets taking turns in one page, load average 3–4:
 
 | Spot | Size | Low | Medium | High | Ultra | High, Shadows Off |
 |---|---|---|---|---|---|---|
