@@ -16,12 +16,12 @@ import { type Rolling, Trails, type Underfoot } from "../trails.ts"
 /** The same draw every time: puffs where they are asked for, the middle of every range. */
 const steady = () => 0.5
 
-/** Ground that is `weather` and `surface` everywhere, flooded where `flooded` says. */
+/** Level ground 300 m a.s.l. that is `weather` and `surface` everywhere, flooded where `flooded` says. */
 const ground = (
   weather: GroundWeather,
   surface: Surface = "asphalt",
   flooded = (_x: number, _y: number) => false,
-): Underfoot => ({ weather: () => weather, surface: () => surface, flooded })
+): Underfoot => ({ ground: () => 300, weather: () => weather, surface: () => surface, flooded })
 
 /** A Panda heading east along y = 0 at `speed` m/s, at x = `x`, on ground 300 m a.s.l. */
 const panda = (x: number, speed = 15): Rolling => ({
@@ -110,6 +110,7 @@ test("a wheel's track ends where the snow does and starts again past it: no quad
   trails.detail("low")
   // Snow, then 1 m bare from x = 3 to 4 (within the 2 m a track bridges after a jump), then snow again.
   const patchy: Underfoot = {
+    ground: () => 300,
     weather: (x) => (x > 3 && x < 4 ? DRY : SNOW),
     surface: () => "asphalt",
     flooded: () => false,
@@ -123,6 +124,42 @@ test("a wheel's track ends where the snow does and starts again past it: no quad
     assert.ok(to - from < 0.6, `quad ${q} spans ${from.toFixed(2)}–${to.toFixed(2)}`)
     assert.ok(!(from < 3.5 && to > 3.5), `quad ${q} bridges the bare patch`)
   }
+})
+
+// Regression: a car jumping a crest painted one unbroken track along the snow under its whole flight.
+test("a car in the air lays no track and throws nothing; its tracks start again where it lands", () => {
+  const trails = new Trails(steady)
+  trails.detail("high")
+  // The road drops 1 m from x = 3 to 6 under a car holding its height: in the air over it.
+  const ditch: Underfoot = {
+    ground: (x) => (x > 3 && x < 6 ? 299 : 300),
+    weather: () => ({ wet: 1, snow: 1 }),
+    surface: () => "asphalt",
+    flooded: () => false,
+  }
+  roll(trails, ditch, 9)
+  const level = new Trails(steady)
+  level.detail("high")
+  roll(level, ground({ wet: 1, snow: 1 }), 9)
+  // 18 quads a wheel over 9 m on level ground; over the ditch each wheel misses the 3 m (6 quads) the car flies.
+  const wheels = RIGS.panda.wheels.length
+  assert.equal(level.tracks.count, wheels * 18)
+  assert.ok(trails.tracks.count <= wheels * 12, `${trails.tracks.count} quads`)
+  const p = trails.tracks.mesh.geometry.getAttribute("position").array
+  for (let q = 0; q < trails.tracks.count; q++) {
+    const long = Math.hypot(p[q * 12]! - p[q * 12 + 6]!, p[q * 12 + 2]! - p[q * 12 + 8]!)
+    assert.ok(long < 0.6, `quad ${q} bridges the flight: ${long.toFixed(2)} m`)
+  }
+  assert.ok(trails.tracks.count >= wheels * 10, "tracks before and after")
+  const sprayed = (under: Underfoot) => {
+    const t = new Trails(steady)
+    t.detail("high")
+    t.frame(0)
+    t.roll(panda(4.5), under, 0.25, t.frame(0.25))
+    return t.spray.mesh.count
+  }
+  assert.ok(sprayed(ground({ wet: 1, snow: 0 })) > 0)
+  assert.equal(sprayed({ ...ditch, weather: () => ({ wet: 1, snow: 0 }) }), 0, "none in the air")
 })
 
 test("at High a car on a wet road throws pale spray from its rear wheels, and dust in its ground's colour off dry gravel, dirt and sand; none off dry asphalt or grass", () => {

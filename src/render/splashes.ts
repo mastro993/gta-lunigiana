@@ -4,9 +4,12 @@
  * geometry.
  *
  * - Where: texels on a face turned up (the normal from depth, `depth-effects.ts`): ground, roads,
- *   roofs, decks and car roofs; not walls, nor water that mirrors, which draws its own rain rings
- *   and marks itself by its mirror share in the target's alpha (`render/sky/water-shader`): its
- *   rings, foam and streaks mirror nothing, so a splash can land on them.
+ *   roofs and decks; not walls, nor a texel the outlines darkened (a roof's edge stays a line).
+ *   Only texels of alpha 1: the water that mirrors draws its own rain rings and marks itself by its
+ *   mirror share, under 1 (`render/sky/water-shader`), and the actors (people, animals, vehicles,
+ *   trains) write 2 (`ACTOR_ALPHA`, `render/sky/surface`), as a moving roof would carry its texels
+ *   through the world's cells and re-roll them every frame. The water's rings, foam and streaks
+ *   mirror nothing, so a splash can land on them, and comes and goes with a ring.
  * - Which: each world cell of `SPLASH.cell` m, keyed by the texel's world point (exact from the
  *   depth: the camera is orthographic), splashes in a tick when an integer hash of the cell and the
  *   tick falls under the rain's share (`splashShare`, from the rain at the focus). The hash is
@@ -67,9 +70,10 @@ export const writeSplashes = (splashes: Splashes, rain: number, phase: number): 
 const glsl = (v: number): string => v.toFixed(4)
 
 /**
- * The GLSL: the cells' uniforms and `vec3 rainSplashes(vec4 c, vec2 t, float d)`, the colour of
- * target texel `t` (its alpha the water's mirror share, at depth-buffer distance `d`) with a splash
- * where one falls this tick. The including shader declares `uRtSize`, `uDepthRange`, `POST_GLSL`'s
+ * The GLSL: the cells' uniforms and `vec3 rainSplashes(vec4 c, vec2 t, float d, bool outlined)`,
+ * the colour of target texel `t` (at depth-buffer distance `d`; its alpha 1 but on water that
+ * mirrors and on actors) with a splash where one falls this tick, none on a texel the outlines
+ * darkened. The including shader declares `uRtSize`, `uDepthRange`, `POST_GLSL`'s
  * camera uniforms and `uSkyColor` (`sky/post.ts`), and `DEPTH_GLSL`'s `slopesAt` and `normalOf`
  * (`depth-effects.ts`).
  */
@@ -89,8 +93,8 @@ export const SPLASHES_GLSL = /* glsl */ `
   // A hash's top 24 bits as a number in [0, 1).
   float splashUnit(uint h) { return float(h >> 8u) / 16777216.0; }
 
-  vec3 rainSplashes(vec4 c, vec2 t, float d) {
-    if (!uSplashes || uSplashShare <= 0.0 || c.a < 1.0 || d > uDepthRange - 1.0) return c.rgb;
+  vec3 rainSplashes(vec4 c, vec2 t, float d, bool outlined) {
+    if (!uSplashes || uSplashShare <= 0.0 || c.a != 1.0 || outlined || d > uDepthRange - 1.0) return c.rgb;
     vec2 plane = (t + 0.5 - 0.5 * uRtSize) * uTexel;
     vec3 p = uCamPos + uRight * plane.x + uUp * plane.y - uBack * (1.0 + d);
     ivec2 cell = ivec2(floor(p.xz / ${glsl(SPLASH.cell)}));

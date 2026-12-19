@@ -91,7 +91,7 @@ interface Strips {
   readonly hold: number
 }
 
-/** The skid marks' strips: a wheel spinning on the spot carries its strip on, and only the last step's ends are kept. */
+/** The skid marks' strips: a wheel spinning on the spot carries its strip on, and an end is kept two steps, so the next step's skid can join it. */
 const SKIDS: Strips = { spacing: 1e-3, hold: 2 * STEP.dt }
 
 /** A strip's end: the wheel's last point and, once the strip has a direction, the edges (left x, y, right x, y) the next quad starts from. */
@@ -116,7 +116,7 @@ export const markMaterial = weatherMaterial(
   "actor",
 )
 
-/** Every tyre mark on the map. Host state for the page's life: nothing loads a save in the browser. */
+/** A ring of tyre marks over the whole map: the skid marks, or the snow tracks (`render/trails`). Host state for the page's life: nothing loads a save in the browser. */
 export class Marks {
   readonly mesh: Mesh
   private readonly capacity: number

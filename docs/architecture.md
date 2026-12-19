@@ -1218,8 +1218,9 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   chord's sagitta) for a 20 m step on the Lucca–Aulla line's sharpest curve (151 m in radius, at
   grade by Pian del Molino). Below, [Trains](#trains-and-crossings).
 - `SpreadPools` spreads each dead body's blood pool under its node as placed this frame (below).
-- `DrawEffects` reads the `Skid` and `Explosion` events since the last frame and every vehicle's
-  `Damage`, and feeds the effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
+- `DrawEffects` reads the `Skid` and `Explosion` events since the last frame, every vehicle's
+  `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
+  and `GameClock` for the trails (below), and feeds the effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
   marks, the smoke and the flames age by sim time (`Time.step` plus the render alpha), so they stand
   still while the game is paused. They are host state for the page's life: nothing loads a save in
@@ -1253,11 +1254,14 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   - Trails (`src/render/trails.ts`, Weather detail; [weather.md](weather.md#what-it-looks-like)):
     each frame `DrawEffects` hands it every vehicle within the view's reach of the player that
     moves and stands on its wheels, with the ground under each wheel (`underfoot` over `airAt`,
-    the grip's `groundAt`, `surfaceAt` and `waterAt`). From Low, a wheel on ground with at least
+    the grip's `groundAt`, `surfaceAt` and `waterAt`, and `groundZ`). A vehicle whose wheels'
+    level (`wheelsAt`) stands over the ground under its middle by more than its springs' sag,
+    where a wheel there would carry no load, is in the air: it leaves nothing, and its tracks end
+    there. From Low, a wheel on ground with at least
     0.1 of snow lays a point every 0.3 m or more into a second ring of 4,096 quads in the tyre
     marks' program, a strip per wheel a tyre wide in the slush rut's colour at 0.45 × the snow's
-    cover, fading over the marks' 60 s; a point over 2 m from its strip's end (a jump, a teleport)
-    or bare ground starts a new strip, and a strip's end is kept as long as it takes to fade, so a
+    cover, fading over the marks' 60 s; a point over 2 m from its strip's end (a teleport, a long
+    frame), bare ground or a landing starts a new strip, and a strip's end is kept as long as it takes to fade, so a
     car stopped in the snow carries its tracks on. At High, a rear wheel (behind the centre of mass)
     of a vehicle over 4 m/s throws puffs into a second pool of 256 in the smoke's program: 2.5 a
     second per m/s over 4 × the road's wet as pale spray (0.5–1 s), or off dry gravel, dirt or
@@ -2447,6 +2451,8 @@ The water's mirror comes first (water reflections, a graphics switch at High and
 - **The mirror share** is the scene target's alpha. three's opaque materials write 1, and the
   water variant writes 1 less how much it mirrors after three's `opaque_fragment`: 0.4, none where
   the sea foams or on the current's streaks and the rain's rings ([water.md](water.md#how-it-looks)).
+  An opaque actor (a person, an animal, a vehicle, a train) writes 2, for the rain splashes
+  (below), which the mirror reads as no share.
   Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
   the lamp beams add their light and leave it (their blending adds to the colour only), as the
   water under a beam in the air still mirrors. The clear colour's alpha is 1.
@@ -2517,11 +2523,13 @@ that is off taps no texture:
 The rain splashes (`splashes.ts`, Weather detail Low and High) come after the depth effects, behind
 their own `uniform bool`, with no geometry:
 
-- **Where**: a texel whose face turns up (its normal from depth has an up part of 0.8 or more,
-  about 37° of slope): ground, roads, roofs, decks and car roofs, not walls. A water texel that
-  mirrors (alpha under 1, its mirror share) is skipped, as the water draws its own rain rings
-  ([water.md](water.md#how-it-looks)); its rings, foam and streaks mirror nothing, so a splash can
-  land on them.
+- **Where**: a texel of alpha 1 whose face turns up (its normal from depth has an up part of 0.8
+  or more, about 37° of slope) and that the outlines left: ground, roads, roofs and decks, not
+  walls, and a roof's edge stays a line. A water texel that mirrors (alpha under 1, its mirror
+  share) is skipped, as the water draws its own rain rings ([water.md](water.md#how-it-looks)); its
+  rings, foam and streaks mirror nothing, so a splash can land on them and comes and goes with a
+  ring. An actor (alpha 2) is skipped: a moving roof would carry its texels through the world's
+  cells and re-roll them every frame.
 - **Which**: the texel's world point (exact from the depth: the camera is orthographic) falls in a
   cell of 0.25 m. An integer hash of the cell and the tick (pcg3d, the same on every GPU) splashes a
   share of the cells: 2% at 10 mm/h of rain at the focus, growing as the rate's square root, at

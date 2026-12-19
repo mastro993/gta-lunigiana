@@ -118,12 +118,21 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
     assert.equal(f.includes("#define WEATHER_ROAD"), variant === "road")
     assert.equal(v.includes("#define WEATHER_TREE"), variant === "tree")
     assert.equal(f.includes("#define WEATHER_WATER"), variant === "water")
-    const alpha = f.indexOf("gl_FragColor.a = 1.0 - waterMirror;")
-    assert.equal(count(f, "gl_FragColor.a = "), 1, `${variant}: one alpha write`)
+    // After three's opaque alpha of 1: the water's 1 less its mirror share, an opaque actor's 2 (the splashes leave it).
+    assert.equal(f.includes("#define WEATHER_ACTOR"), variant === "actor")
+    const alpha = f.indexOf("gl_FragColor.a = 1.0 - waterMirror;"),
+      actor = f.indexOf("gl_FragColor.a = 2.0;")
+    assert.equal(count(f, "gl_FragColor.a = "), 2, `${variant}: two alpha writes`)
     assert.ok(alpha > f.indexOf("#include <opaque_fragment>"), `${variant}: after three's`)
+    assert.ok(actor > alpha, `${variant}: the actor's after three's`)
     assert.ok(
       f.lastIndexOf("#ifdef WEATHER_WATER", alpha) > f.lastIndexOf("#endif", alpha),
       `${variant}: the water's alone`,
+    )
+    assert.ok(
+      f.lastIndexOf("#if defined(WEATHER_ACTOR) && defined(OPAQUE)", actor) >
+        f.lastIndexOf("#endif", actor),
+      `${variant}: an opaque actor's alone, not the marks' or the smoke's`,
     )
   }
 })

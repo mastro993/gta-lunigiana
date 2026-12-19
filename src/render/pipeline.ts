@@ -112,7 +112,7 @@ const POST_FRAGMENT = /* glsl */ `
       max(depthAt(t + vec2(0.0, 1.0)), depthAt(t - vec2(0.0, 1.0)))) - d;
     if (deeper > uOutlineMetres) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
-    c.rgb = rainSplashes(c, t, d);
+    c.rgb = rainSplashes(c, t, d, deeper > uOutlineMetres);
     // After the outlines, the depth effects and the splashes, so they fade into the fog with what they mark.
     c.rgb = atmosphere(c.rgb, t, d);
     gl_FragColor = c;

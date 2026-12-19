@@ -29,6 +29,7 @@ import {
   Vehicle,
   Weather,
 } from "../sim/index.ts"
+import { groundZ } from "../sim/map/ground.ts"
 import { surfaceAt } from "../sim/map/surface.ts"
 import { airAt } from "../sim/sky/climate.ts"
 import { underfoot } from "../sim/sky/underfoot.ts"
@@ -142,6 +143,7 @@ export const DrawEffects = Game.System(
     if (at !== undefined) {
       const weather = resources.weather.get(),
         under = {
+          ground: groundZ,
           weather: underfoot(weather, airAt(resources.clock.get().seconds, weather)),
           surface: surfaceAt,
           flooded: (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,

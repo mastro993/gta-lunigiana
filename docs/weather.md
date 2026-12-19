@@ -936,14 +936,14 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   high ground (the plan's 15 mm/h at sea level, ×2 from about 1670 m: 30 mm/h of water), rain to
   about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
 - **Weather detail** (a graphics setting: Off at Low, Low at Medium, High at High and Ultra;
-  [architecture.md](architecture.md#post-pass)). From Low, rain splashes on the ground, roads,
-  roofs and car roofs as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
+  [architecture.md](architecture.md#post-pass)). From Low, rain splashes on the ground, roads and
+  roofs (not on people, animals, vehicles or trains) as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
   10 mm/h at the focus, at most 5%), changing 3 times a second and held still under reduced motion;
   and every wheel rolling where snow lies on the road (`groundAt`, as the grip reads it) leaves a
   track a tyre wide in the slush rut's colour, darker as the snow is deeper, that fades over 60 s.
   At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels on a wet road and
   dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
-  a wheel under water.
+  a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.
 - **Night lights.** The lamps come on as the light falls from 0.125 to 0.08 of the settled noon's,
   about ten minutes after sunset, and in storms and thick fog. A home's windows are half lit, by a
   hash per window; sheds, garages and barns keep their shutters closed, and the panes are not drawn

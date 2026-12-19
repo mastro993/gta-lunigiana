@@ -1,5 +1,3 @@
-import { RIGS } from "../sim/chassis.ts"
-import type { Surface } from "../sim/map/surface.ts"
 /**
  * What the wheels leave in the weather (the graphics settings' Weather detail): from Low, tracks
  * behind every wheel that rolls where snow lies on the ground (the sim's `groundAt`, as the grip
@@ -11,6 +9,8 @@ import type { Surface } from "../sim/map/surface.ts"
  *
  * @module render/trails
  */
+import { RIGS } from "../sim/chassis.ts"
+import type { Surface } from "../sim/map/surface.ts"
 import type { GroundWeather } from "../sim/sky/local.ts"
 import type { VehicleModel } from "../sim/vehicles.ts"
 import { linear } from "./geometry.ts"
@@ -22,9 +22,10 @@ import { type PuffLook, Smoke } from "./smoke.ts"
 
 /**
  * The snow tracks (TUNED by eye): a wheel lays a point every `spacing` m it rolls; one farther than
- * `gap` m from its track's end (a jump, a long frame) starts a new track; ground at least `snow`
- * covered takes one, the slush rut's colour at `alpha` × the cover. A track's end is kept as long
- * as the track takes to fade, so a car stopped in the snow carries its tracks on when it moves off.
+ * `gap` m from its track's end (a teleport, a long frame) starts a new track, as does landing from
+ * a jump; ground at least `snow` covered takes one, the slush rut's colour at `alpha` × the cover.
+ * A track's end is kept as long as the track takes to fade, so a car stopped in the snow carries
+ * its tracks on when it moves off.
  */
 const TRACK = { spacing: 0.3, gap: 2, snow: 0.1, alpha: 0.45 } as const
 const RUT = linear(PALETTE.snowRut)
@@ -58,8 +59,9 @@ export interface Rolling {
   readonly speed: number
 }
 
-/** The ground under a wheel at (x, y) on the level nearest `level` (m a.s.l.): its weather and its surface, and whether water covers it there. */
+/** The ground at (x, y) on the level nearest `level` (m a.s.l.): its height (m a.s.l.), its weather and its surface, and whether water covers it there. */
 export interface Underfoot {
+  readonly ground: (x: number, y: number, level: number) => number
   readonly weather: (x: number, y: number, level: number) => GroundWeather
   readonly surface: (x: number, y: number, level: number) => Surface
   readonly flooded: (x: number, y: number, level: number) => boolean
@@ -96,13 +98,22 @@ export class Trails {
     return dt
   }
 
-  /** What `car`'s wheels leave this frame at sim time `now` (s), `dt` s after the last, on the ground `under` says. */
+  /**
+   * What `car`'s wheels leave this frame at sim time `now` (s), `dt` s after the last, on the ground
+   * `under` says: nothing while it is in the air, its wheels' ground over the ground under its middle
+   * by more than its springs' sag (where a wheel there would carry no load), which ends its tracks.
+   */
   roll(car: Rolling, under: Underfoot, now: number, dt: number): void {
     if (this.level === "off") return
+    const rig = RIGS[car.model]
+    if (car.level - under.ground(car.x, car.y, car.level) > rig.sag) {
+      for (const i of rig.wheels.keys()) this.tracks.cut(car.car * 16 + i)
+      return
+    }
     const c = Math.cos(car.angle),
       s = Math.sin(car.angle),
       over = this.level === "high" ? Math.abs(car.speed) - THROWN.from : 0
-    for (const [i, wheel] of RIGS[car.model].wheels.entries()) {
+    for (const [i, wheel] of rig.wheels.entries()) {
       const x = car.x + wheel.at.f * c - wheel.at.l * s,
         y = car.y + wheel.at.f * s + wheel.at.l * c,
         key = car.car * 16 + i,

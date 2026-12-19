@@ -76,7 +76,8 @@ export type Variant = (typeof VARIANTS)[number]
  * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
  * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
  * actor. The water, the roads and the actors shine (`SHINE`, `render/sky/shine`), the actors by
- * their material's gloss, which only the vehicles' bodies have.
+ * their material's gloss, which only the vehicles' bodies have. An opaque actor writes an alpha of
+ * `ACTOR_ALPHA` (`ACTOR`), so the post pass's rain splashes leave the things that move.
  */
 const DEFINES = {
   solid: ["WEATHER_GROUND", "CUT_ABOVE"],
@@ -84,8 +85,17 @@ const DEFINES = {
   road: ["WEATHER_GROUND", "WEATHER_ROAD", "CUT_GROUND"],
   tree: ["WEATHER_GROUND", "WEATHER_TREE", "CUT_ABOVE"],
   water: ["WEATHER_WATER", "CUT_GROUND"],
-  actor: [],
+  actor: ["WEATHER_ACTOR"],
 } as const satisfies Record<Variant, ReadonlyArray<string>>
+
+/**
+ * The scene target's alpha on an opaque actor's texel (people, animals, vehicles, trains; not the
+ * tyre marks or smoke, which blend): over the 1 every other opaque material writes, so the post
+ * pass's rain splashes (`render/splashes`) skip it, as a moving roof would carry its texels through
+ * the world's cells. The water's reflections read it as no mirror share, and the present pass
+ * writes 1.
+ */
+const ACTOR_ALPHA = 2
 
 /** Share of the snow that clings to a crown's sides, where it is too steep to settle on (TUNED by eye: a flocked conifer, its green showing through). */
 const CANOPY_SNOW = 0.5
@@ -452,7 +462,7 @@ export const patchShader = (
   fragment = replaceOnce(
     fragment,
     "#include <opaque_fragment>",
-    `#include <opaque_fragment>\n#ifdef WEATHER_WATER\n${WATER_ALPHA}\n#endif`,
+    `#include <opaque_fragment>\n#ifdef WEATHER_WATER\n${WATER_ALPHA}\n#endif\n#if defined(WEATHER_ACTOR) && defined(OPAQUE)\ngl_FragColor.a = ${ACTOR_ALPHA.toFixed(1)};\n#endif`,
   )
   shader.vertexShader = vertex
   shader.fragmentShader = fragment

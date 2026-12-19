@@ -651,7 +651,7 @@ The graphics switch's level (Off, Low, High) for what the weather leaves in the 
 _Avoid_: weather effects (the rain, snow, fog and lightning every preset draws), particles
 
 **Rain splash**:
-A pale texel the post pass lights on a face turned up where a drop bursts this tick: a share of 0.25 m world cells by the rain at the focus, re-rolled on the sparkle's ticks, so at most 3 times a second, and held still under reduced motion (`src/render/splashes.ts`).
+A pale texel the post pass lights on a face of the still world turned up (not on an actor) where a drop bursts this tick: a share of 0.25 m world cells by the rain at the focus, re-rolled on the sparkle's ticks, so at most 3 times a second, and held still under reduced motion (`src/render/splashes.ts`).
 _Avoid_: rain rings (the water's own), droplets, ripples
 
 **Trail**:
