@@ -1,10 +1,12 @@
 /**
- * Tyre marks: one dynamic mesh for the whole map, a ring buffer of quads laid from the sim's Skid
- * events. Each wheel of each car draws a strip that joins its consecutive steps; a step without a
- * skid breaks it. The colour follows the surface (rubber on asphalt and stone, an earth rut on the
+ * Tyre marks: a dynamic mesh for the whole map, a ring buffer of quads, each wheel of each car
+ * drawing a strip of them through the points it lays (`Marks.lay`). The skid marks are one ring,
+ * laid from the sim's Skid events: a wheel's strip joins its consecutive steps, and a step without
+ * a skid breaks it. The colour follows the surface (rubber on asphalt and stone, an earth rut on the
  * rest, the damp sand a rut turns up on a beach; a dark slush rut where snow lies), the opacity how far past its grip the tyre slid, and a mark
  * fades to nothing over `FADE` seconds of sim time. When the buffer is full, the oldest quad is
- * overwritten. Drawn after the blob shadows and before every other transparent effect (`DRAW_ORDER`: smoke, fire, bolts, rain and snow).
+ * overwritten. The snow tracks are a second ring in the same program (`render/trails`), so they
+ * never evict a skid mark. Drawn after the blob shadows and before every other transparent effect (`DRAW_ORDER`: smoke, fire, bolts, rain and snow).
  *
  * @module render/marks
  */
@@ -60,18 +62,41 @@ const MARK = {
 /** What a sliding tyre leaves in snow (Skid.snow 1): a dark rut of slush, plainer on the white. */
 const RUT = { hex: PALETTE.snowRut, alpha: 0.9 } as const
 
-/** The colour (linear) and full-slide opacity of `skid`'s mark: the surface's, turning to a slush rut with the snow on it. */
+/** The colour (linear) and opacity of `skid`'s mark: the surface's, turning to a slush rut with the snow on it, as dark as the tyre slid. */
 const markOf = (skid: SkidValue): readonly [number, number, number, number] => {
   const m = MARK[skid.surface],
     [r, g, b] = linear(m.hex),
     [sr, sg, sb] = linear(RUT.hex),
     k = skid.snow
-  return [r + (sr - r) * k, g + (sg - g) * k, b + (sb - b) * k, m.alpha + (RUT.alpha - m.alpha) * k]
+  return [
+    r + (sr - r) * k,
+    g + (sg - g) * k,
+    b + (sb - b) * k,
+    (m.alpha + (RUT.alpha - m.alpha) * k) * skid.amount,
+  ]
 }
 
-/** A strip's end: the wheel's last skid and, once the strip has a direction, the edges (left x, y, right x, y) the next quad starts from. */
+/** A point a wheel lays its strip through: map x, y and its ground's height z (m a.s.l.), its colour (linear) and opacity, and when (sim s). */
+export interface MarkPoint {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly colour: readonly [number, number, number, number]
+  readonly time: number
+}
+
+/** How a ring's strips go on: a point within `spacing` m of its strip's end only moves the end's time on, and an end laid over `hold` s of sim time ago is let go. */
+interface Strips {
+  readonly spacing: number
+  readonly hold: number
+}
+
+/** The skid marks' strips: a wheel spinning on the spot carries its strip on, and an end is kept two steps, so the next step's skid can join it. */
+const SKIDS: Strips = { spacing: 1e-3, hold: 2 * STEP.dt }
+
+/** A strip's end: the wheel's last point and, once the strip has a direction, the edges (left x, y, right x, y) the next quad starts from. */
 interface Tip {
-  readonly skid: SkidValue
+  readonly point: MarkPoint
   readonly edges?: readonly [number, number, number, number]
 }
 
@@ -91,7 +116,7 @@ export const markMaterial = weatherMaterial(
   "actor",
 )
 
-/** Every tyre mark on the map. Host state for the page's life: nothing loads a save in the browser. */
+/** A ring of tyre marks over the whole map: the skid marks, or the snow tracks (`render/trails`). Host state for the page's life: nothing loads a save in the browser. */
 export class Marks {
   readonly mesh: Mesh
   private readonly capacity: number
@@ -100,17 +125,18 @@ export class Marks {
   /** Each vertex's alpha before fading, and each quad's sim time of birth (s). */
   private readonly base: Float32Array
   private readonly born: Float64Array
+  private readonly strips: Strips
   /** Quads ever written, and how many of them are on the GPU. */
   private written = 0
   private uploaded = 0
-  /** Sim time of the last fade pass, and the latest step a skid came from. */
+  /** Sim time of the last fade pass. */
   private faded = -Infinity
-  private latest = 0
   /** Each (car, wheel)'s strip end. */
   private readonly tips = new Map<number, Tip>()
 
-  constructor(capacity = 4096) {
+  constructor(capacity = 4096, strips: Strips = SKIDS) {
     this.capacity = capacity
+    this.strips = strips
     this.base = new Float32Array(capacity * 4)
     this.born = new Float64Array(capacity)
     const geometry = new BufferGeometry()
@@ -143,32 +169,56 @@ export class Marks {
 
   /** One step of a sliding tyre `width` m wide: extends its wheel's strip when the wheel slid the step before too. */
   add(skid: SkidValue, width: number): void {
-    const key = skid.car * 16 + skid.wheel,
-      tip = this.tips.get(key)
-    this.latest = Math.max(this.latest, skid.step)
-    if (tip === undefined || skid.step !== tip.skid.step + 1) {
-      this.tips.set(key, { skid })
+    const time = skid.step * STEP.dt,
+      before = (skid.step - 1) * STEP.dt
+    this.lay(
+      skid.car * 16 + skid.wheel,
+      { x: skid.x, y: skid.y, z: skid.z, colour: markOf(skid), time },
+      width,
+      (end) => end.time === before,
+    )
+  }
+
+  /**
+   * Lays strip `key`'s next `point`, `width` m wide: a quad on from its end when `joins` says the end
+   * leads on to it, else a new strip from here. A point within the ring's spacing of the end only
+   * moves the end's time on: a wheel spinning on the spot has no direction to draw along.
+   */
+  lay(key: number, point: MarkPoint, width: number, joins: (end: MarkPoint) => boolean): void {
+    const tip = this.tips.get(key)
+    if (tip === undefined || !joins(tip.point)) {
+      this.tips.set(key, { point })
       return
     }
-    const dx = skid.x - tip.skid.x,
-      dy = skid.y - tip.skid.y,
+    const dx = point.x - tip.point.x,
+      dy = point.y - tip.point.y,
       d = Math.hypot(dx, dy)
-    // Spinning on the spot: no direction to draw along, the strip just carries on.
-    if (d < 1e-3) {
-      this.tips.set(key, { ...tip, skid: { ...tip.skid, step: skid.step } })
+    if (d < this.strips.spacing) {
+      this.tips.set(key, { ...tip, point: { ...tip.point, time: point.time } })
       return
     }
     const nx = (-dy / d) * (width / 2),
       ny = (dx / d) * (width / 2)
-    const start = tip.edges ?? [tip.skid.x + nx, tip.skid.y + ny, tip.skid.x - nx, tip.skid.y - ny]
-    const end = [skid.x + nx, skid.y + ny, skid.x - nx, skid.y - ny] as const
-    this.quad(start, tip.skid, end, skid)
-    this.tips.set(key, { skid, edges: end })
+    const start = tip.edges ?? [
+      tip.point.x + nx,
+      tip.point.y + ny,
+      tip.point.x - nx,
+      tip.point.y - ny,
+    ]
+    const end = [point.x + nx, point.y + ny, point.x - nx, point.y - ny] as const
+    this.quad(start, tip.point, end, point)
+    this.tips.set(key, { point, edges: end })
   }
 
-  /** Fades the marks to sim time `now` (s) and hands the GPU what changed. */
+  /** Ends strip `key`: its next point starts a new one. */
+  cut(key: number): void {
+    this.tips.delete(key)
+  }
+
+  /** Fades the marks to sim time `now` (s), lets go of the strips' ends laid too long ago, and hands the GPU what changed. */
   update(now: number): void {
-    for (const [key, tip] of this.tips) if (tip.skid.step < this.latest - 1) this.tips.delete(key)
+    for (const [key, tip] of this.tips)
+      if (tip.point.time < now - this.strips.hold) this.tips.delete(key)
     const runs = this.fresh()
     for (const [first, count] of runs) this.position.addUpdateRange(first * 12, count * 12)
     if (runs.length > 0) this.position.needsUpdate = true
@@ -202,12 +252,12 @@ export class Marks {
         ]
   }
 
-  /** Writes the quad from skid `a`'s edges to skid `b`'s into the next slot: start left, start right, end right, end left. */
+  /** Writes the quad from point `a`'s edges to point `b`'s into the next slot: start left, start right, end right, end left. */
   private quad(
     start: readonly [number, number, number, number],
-    a: SkidValue,
+    a: MarkPoint,
     end: readonly [number, number, number, number],
-    b: SkidValue,
+    b: MarkPoint,
   ): void {
     const q = this.written++ % this.capacity
     // On the ribbon as drawn: the wheel's ground blends a junction's (or a hairpin's) overlapping ribbons, the highest is the one seen.
@@ -218,12 +268,10 @@ export class Marks {
       [start[0], ya, -start[1], start[2], ya, -start[3], end[2], yb, -end[3], end[0], yb, -end[1]],
       q * 12,
     )
-    const [ar, ag, ab, am] = markOf(a),
-      [br, bg, bb, bm] = markOf(b)
-    const aa = am * a.amount,
-      ba = bm * b.amount
+    const [ar, ag, ab, aa] = a.colour,
+      [br, bg, bb, ba] = b.colour
     this.color.array.set([ar, ag, ab, aa, ar, ag, ab, aa, br, bg, bb, ba, br, bg, bb, ba], q * 16)
     this.base.set([aa, aa, ba, ba], q * 4)
-    this.born[q] = b.step * STEP.dt
+    this.born[q] = b.time
   }
 }

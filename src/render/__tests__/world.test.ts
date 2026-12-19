@@ -38,6 +38,7 @@ import { SkyHost } from "../sky/host.ts"
 import { lampsIn } from "../sky/lamps.ts"
 import { makePost } from "../sky/post.ts"
 import { SEASON_UNIFORMS } from "../sky/season.ts"
+import { makeSplashes } from "../splashes.ts"
 import { streamAround } from "../testing.ts"
 import { SNAGS } from "../tree-models.ts"
 import { World } from "../world.ts"
@@ -174,7 +175,14 @@ test("world streaming: the clock moved across the seasons turns the woods in the
     shadowMap: { autoUpdate: true, needsUpdate: false },
     setClearColor: () => {},
   }
-  const view = { focus, yaw: 0, texelsPerMetre: 8, view: new Vector2(427, 240), post: makePost() }
+  const view = {
+    focus,
+    yaw: 0,
+    texelsPerMetre: 8,
+    view: new Vector2(427, 240),
+    post: makePost(),
+    splashes: makeSplashes(),
+  }
   // Whether the broadleaf at 400 m wears its leaves, as its shader reads the fronts (`seasonInLeaf`, render/sky/season).
   const inLeaf = () => {
     const [out, fall] = [

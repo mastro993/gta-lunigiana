@@ -37,7 +37,10 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
   lamp (lamp beams), and banks, bridges, houses and boats mirror in the sea, lakes and rivers,
   where the frame shows them, by 0.4 of the water's colour, never on foam, the current's streaks
-  or rain rings (water reflections).
+  or rain rings (water reflections); Weather detail, a level of its own (Off at Low, Low at
+  Medium, High at High and Ultra): from Low, rain splashes as pale texels on the ground and roofs
+  that change 3 times a second and hold still under reduced motion, and wheels leave tracks in
+  the snow; at High, cars also throw pale spray on wet roads and dust on dry unpaved ones.
 - **Axes**: Three.js world axes are (east, up, −north), so the map point (x, y) at height h is
   (x, h, −y).
 - **Streaming**: a chunk build keeps giving the same result as cutting the same area from a

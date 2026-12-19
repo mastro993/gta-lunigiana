@@ -646,6 +646,18 @@ _Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`
 The graphics switch's mirror of the frame in the sea, lakes and rivers: the post pass follows each water texel's reflected ray up the screen through the depth texture and mixes in the first drawn surface it meets, by the texel's mirror share (`src/render/reflections.ts`). It mirrors only what the frame shows.
 _Avoid_: SSR in prose, planar reflections, shine (the glint's)
 
+**Weather detail**:
+The graphics switch's level (Off, Low, High) for what the weather leaves in the frame: from Low the rain splashes and the snow tracks, at High also the trails' spray and dust (`src/render/splashes.ts`, `src/render/trails.ts`).
+_Avoid_: weather effects (the rain, snow, fog and lightning every preset draws), particles
+
+**Rain splash**:
+A pale texel the post pass lights on a face of the still world turned up (not on an actor, nor on the blood pools, crossing arms and blast debris that share an actor's material) where a drop bursts this tick: a share of 0.25 m world cells by the rain at the focus, re-rolled on the sparkle's ticks, so at most 3 times a second, and held still under reduced motion (`src/render/splashes.ts`).
+_Avoid_: rain rings (the water's own), droplets, ripples
+
+**Trail**:
+What a vehicle's wheels leave in the weather as it rolls: a track in the snow, and spray off a wet road or dust off a dry unpaved one (`src/render/trails.ts`). A skid's tyre marks and smoke are not trails.
+_Avoid_: wake, tracks alone for spray and dust, skid marks
+
 **Mirror share**:
 How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
 _Avoid_: reflectivity, Fresnel, alpha alone

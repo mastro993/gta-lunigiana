@@ -14,6 +14,7 @@ import { QUARTER } from "../../../sim/view.ts"
 import { ladder } from "../../__tests__/shadow-steps.ts"
 import { yOf } from "../../ground.ts"
 import { shadowBase } from "../../shadow-box.ts"
+import { makeSplashes } from "../../splashes.ts"
 import { turnToward } from "../../swing.ts"
 import { SkyHost } from "../host.ts"
 import { SHADOW_FLOOR } from "../light.ts"
@@ -27,7 +28,7 @@ const X = -412.9,
 const view = (x = X, y = Y, yaw = 0) => {
   const focus = new Vector3(x, yOf(heightAt(x, y)), -y),
     size = new Vector2(427, 240)
-  return { focus, yaw, texelsPerMetre: 8, view: size, post: makePost() }
+  return { focus, yaw, texelsPerMetre: 8, view: size, post: makePost(), splashes: makeSplashes() }
 }
 const renderer = () => ({
   shadowMap: { autoUpdate: true, needsUpdate: false },
@@ -338,4 +339,39 @@ test("the sky host runs the water's sparkle phase with sim time, 3 ticks a secon
   const running = phases(false)
   for (const [i, expected] of [0, 0.3, 0.6, 1.35].entries())
     assert.ok(Math.abs(running[i]! - expected) < 1e-9, `${running[i]} at frame ${i}`)
+})
+
+test("the rain splashes tick on the water sparkle's phase, so they hold still where the player asks for less motion, and splash a share of the ground only while it rains", () => {
+  const frames = (reduced: boolean, regime: Regime) => {
+    const host = new SkyHost(new Group(), { reduced: () => reduced }),
+      v = view(),
+      r = renderer(),
+      w = weather(regime, at(12))
+    return [10, 10.1, 10.2, 10.45].map((now) => {
+      host.sky(at(12), 1, w, now, 0.04, 0)
+      host.draw(v, r)
+      return [
+        v.splashes.uSplashPhase.value,
+        SKY_UNIFORMS.uSparkle.value,
+        v.splashes.uSplashShare.value,
+      ]
+    })
+  }
+  const held = frames(true, "storm")
+  assert.deepEqual(
+    held.map(([phase]) => phase),
+    [0, 0, 0, 0],
+    "held under reduced motion",
+  )
+  assert.ok(
+    held.every(([, , share]) => share! > 0),
+    "a storm splashes",
+  )
+  const running = frames(false, "storm")
+  for (const [phase, sparkle] of running) assert.equal(phase, sparkle)
+  assert.ok(running[3]![0]! > running[0]![0]!, "the phase runs")
+  assert.ok(
+    frames(false, "clear").every(([, , share]) => share === 0),
+    "no rain, no splash",
+  )
 })
