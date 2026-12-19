@@ -296,16 +296,17 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   `main` at b5be179b, 2026-12-19), each cut answering exactly as before, as the cuts under
   [Start-up](../architecture.md#start-up) did. The reading (`usedJSHeapSize`) counts every
   ArrayBuffer's backing store, and typed arrays held 60% of it, so the cuts are there:
-  - the world's tree buckets hold one `Int32` a tree (its index and whether it is the mirror),
-    where they held four `Float64`s, and a chunk's build works out its trees' place, size and seed
-    from them (`bucketTileTrees` in `src/render/trees.ts`): 7.8 MB;
+  - the world's tree buckets hold one `Int32` a tree (its index in its tile's list and which of
+    its nine images, itself or a mirror, stands in the chunk), where they held four `Float64`s,
+    and a chunk's build works out its trees' place, size and seed from them (`bucketTileTrees` in
+    `src/render/trees.ts`): 7.8 MB;
   - a chunk's static meshes drop their arrays once three has uploaded them (`staticMesh` in
     `src/render/world.ts`), as the tree models' do; nothing on the CPU reads them, and after a
     lost WebGL context the world drops every chunk in memory, so each builds again, its ground
     cover with it: 4.9 MB at the start, more as more chunks are drawn;
   - the world reads the chunk plan's boxes rather than a copy of them (`src/render/world.ts`):
     3.5 MB;
-  - the global pieces by chunk are a map over the 397 chunks a piece reaches, not an array over
+  - the global pieces by chunk are a map over the 867 chunks a piece reaches, not an array over
     all 145,780 (`bucketPieces` in `src/render/pieces.ts`): 2.8 MB.
 
   A prototype holding these and the tile trees as `Int32` read 126.1 MB against 148.8 (three runs
