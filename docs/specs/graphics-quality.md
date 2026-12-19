@@ -276,7 +276,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   sink away where the terrain shows snow (the terrain's rule, by height and the face in the code),
   dry toward straw with the summer drought (`uDryness`), and sway at their tips with the crowns'
   wind (built: the crowns' sway uniforms, its amplitude, lean and axis, with a flutter of their own
-  in place of `VERTEX_SWAY`'s gust front, whose constants sit in a map input). A flower is open
+  in place of `VERTEX_SWAY`'s gust front, whose constants sit in a map input: a 20 m wave, half
+  the front's, shifted by its `uGustShift` as the wind turns). A flower is open
   from 10 April at sea level, 5 days later per 100 m up (24 June at 1,500 m), for 42 days, its own days drawn within ±7 by its seed, and is drawn as a tuft
   outside them. The depth outlines would ring a shape whose top stands over about 0.5 m, as the
   ground behind it from the 30° view lies twice its height deeper, past the outlines' 1 m (built:

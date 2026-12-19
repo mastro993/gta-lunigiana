@@ -2406,8 +2406,9 @@ byte of them.
   takes it in place of their own normal, so a blade on a bare south face stays green; turns the blades toward straw
   by 0.7 of the summer's dryness (`uDryness`); and sways the blades' and the flowers' tips along
   the camera's right in whole texels, by a quarter of the crowns' sway (`uSway`, `uSwayLean`) on a
-  flutter of its own (2.6 rad/s, a wave rolling 18 m long downwind, each 1 m cell lagged by the
-  lattice).
+  flutter of its own (2.6 rad/s, a wave rolling 20 m long downwind, each 1 m cell lagged by the
+  lattice, shifted by twice the trees' gust-front shift, `uGustShift`, so the blades by the player
+  keep their phase as the wind turns however far they are from the map's origin).
 - **No outline rings a tuft.** The texel over a shape's top shows ground more than 1 m deeper
   wherever the top stands over about 0.43 m on level ground at 8 texels a metre, less on a slope
   falling away from the view: on the meadow at (-194, 617) the outlines would have darkened 34% of

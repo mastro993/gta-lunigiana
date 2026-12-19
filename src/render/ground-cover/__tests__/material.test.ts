@@ -1,12 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { type IUniform, ShaderLib } from "three"
+import { type IUniform, ShaderLib, Vector3 } from "three"
 
 import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../../sim/sky/local.ts"
 import { terrainMaterial } from "../../geometry.ts"
 import { COVER_ALPHA } from "../../pipeline.ts"
 import { SEASON_UNIFORMS } from "../../sky/season.ts"
+import { rollGusts } from "../../sky/surface.ts"
 import { glslFloat as num, SKY_UNIFORMS } from "../../sky/uniforms.ts"
 import { CODE, faceSteps } from "../lay.ts"
 import { coverMaterial } from "../material.ts"
@@ -80,4 +81,32 @@ test("the cover marks its texels in the scene target's alpha, over the actors' 2
   assert.equal(count(f, `#include <opaque_fragment>\ngl_FragColor.a = ${num(COVER_ALPHA)};`), 1)
   // Rain or smoke blended over a texel (srcAlpha + dstAlpha · (1 − srcAlpha)) leaves the mark over 2.5 under a share of 0.9.
   assert.ok(0.89 + COVER_ALPHA * (1 - 0.89) > 2.5)
+})
+
+test("the grass's flutter keeps its phase by the player as the wind turns 10 km from the map's origin, through the gust front's wrap", () => {
+  const { vertexShader: v, uniforms } = patched()
+  assert.equal(uniforms.uGustShift, SKY_UNIFORMS.uGustShift as unknown as IUniform)
+  const lag = /- ([\d.]+) \* dot\(spot\.xyz, uDownwind\) \+ ([\d.]+) \* uGustShift;/.exec(v)
+  assert.ok(lag !== null, "the flutter's lag takes the gust front's shift")
+  const perMetre = Number(lag[1]),
+    perShift = Number(lag[2])
+  // A blade by the player, 10 km out (three space: x east, z south).
+  const front = { downwind: new Vector3(), shift: 0 },
+    focus = new Vector3(8000, 300, -6000)
+  const phase = () => perShift * front.shift - perMetre * front.downwind.dot(focus)
+  rollGusts(front, { x: 6, y: 0 }, focus)
+  let was = phase(),
+    wraps = 0,
+    last = front.shift
+  for (let k = 1; k <= 120; k++) {
+    rollGusts(front, { x: 6 * Math.cos(k * 0.05), y: 6 * Math.sin(k * 0.05) }, focus)
+    if (front.shift < last - 1) wraps++
+    last = front.shift
+    const now = phase(),
+      turn = 2 * Math.PI,
+      moved = ((((now - was) % turn) + turn * 1.5) % turn) - turn / 2
+    assert.ok(Math.abs(moved) < 1e-6, `${moved} rad at step ${k}`)
+    was = now
+  }
+  assert.ok(wraps > 0, "the shift wrapped")
 })
