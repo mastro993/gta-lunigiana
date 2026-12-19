@@ -258,7 +258,9 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   verge, skipping a deck or a tunnel more than 1 m off the terrain as `surfaceAt` does: `surfaceAt`
   alone answers "gravel" or "stone" for a track and a scree alike), on the track bed out to its foot
   (`trackNear` in `src/render/track-index.ts`), inside a river line's drawn water (the ribbon
-  `waterPiece` lays, `reachOf` wide whatever the flow) or inside a building's footprint. The river
+  `waterPiece` lays, `reachOf` wide whatever the flow), inside a building's footprint or on a
+  station platform, whose slab stands over the terrain (built: the copy of its rings the map keeps,
+  `MAP.derived.platforms`; slice 11's review found 827 spots standing through the slabs). The river
   cover's stones lie on its bed whatever the day's flow, under the water when it runs high, so no
   lay reads the live discharge. The lifts' stations and carpets stand on few cells, and a tuft may
   stand under one: a known limit. Each spot stands on the drawn terrain's triangle under it
@@ -396,7 +398,7 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
    draws again.
 8. **Ground cover where it belongs.** Over the chunks round Monzone station (found by geometry),
    no tuft, flower or stone stands on an at-grade carriageway or paving, on the track bed, inside a
-   river line's drawn water or inside a building, while the meadow over a road tunnel keeps its
+   river line's drawn water, inside a building or on a platform, while the meadow over a road tunnel keeps its
    tufts; each stands on the drawn terrain; each cover and each rock-drawn triangle grows only its
    kinds; a chunk's cover equals the same area cut from a whole-map build; a flower is open only
    inside its window at its height, and a tuft on a north face sinks under snow at the height

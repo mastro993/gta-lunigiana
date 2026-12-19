@@ -2370,11 +2370,13 @@ byte of them.
   nothing. A spot stands on the drawn triangle under it (the cell split south-west to north-east,
   from `terrainNodeY`).
 - **Where none grows** (`Blockers` in `blockers.ts`): the features of the tiles the chunk's terrain
-  reads, each once, and the railway near it, listed per 4 m cell: a road's carriageway out to
+  reads, each once, the platforms and the railway near it, listed per 4 m cell: a road's carriageway out to
   `surfaceAt`'s 0.5 m verge (a deck's or a tunnel's only where its profile runs within 1 m of the
   terrain, so the meadow over a road tunnel keeps its tufts), the track bed out to its foot
   (`trackNear`, `BED.foot` from the track; a bridge only at grade), a river line's drawn water
-  (`reachOf` wide, whatever the flow) and a building's footprint. Nothing live is read, so a
+  (`reachOf` wide, whatever the flow), a building's footprint and a station platform's, whose slab
+  stands over the terrain (the copy of its rings the map keeps, `MAP.derived.platforms`, so no tile
+  is read for it). Nothing live is read, so a
   chunk's cover never changes while it is in memory.
 - **Meshes** (`coverMesh` in `shapes.ts`): one instanced draw per kind per chunk, a plain `Mesh`
   over an `InstancedBufferGeometry` (`instanceCount`) with its own copies of the shape's

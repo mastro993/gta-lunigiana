@@ -161,7 +161,24 @@ const boxIndex = (boxes: ReadonlyArray<readonly [number, number, number, number]
   }
 }
 
-test("ground cover by Monzone station: none on an at-grade carriageway, on the track bed, in a river line's drawn water or inside a building", () => {
+/** Whether map point (x, y) is inside `rings` (flat x, y each) by the even-odd rule. */
+const insideRings = (
+  rings: ReadonlyArray<ReadonlyArray<number>>,
+  x: number,
+  y: number,
+): boolean => {
+  let odd = false
+  for (const ring of rings)
+    for (let k = 0, l = ring.length - 2; k < ring.length; l = k, k += 2)
+      if (
+        ring[k + 1]! > y !== ring[l + 1]! > y &&
+        x < ((ring[l]! - ring[k]!) * (y - ring[k + 1]!)) / (ring[l + 1]! - ring[k + 1]!) + ring[k]!
+      )
+        odd = !odd
+  return odd
+}
+
+test("ground cover by Monzone station: none on an at-grade carriageway, on the track bed, in a river line's drawn water, inside a building or on a platform", () => {
   const { roads, water, buildings } = NEAR
   /** Every road and river segment: its ends, its reach, and a road's profile at its ends where it may run off the terrain. */
   const segs: Array<{
@@ -221,25 +238,28 @@ test("ground cover by Monzone station: none on an at-grade carriageway, on the t
       assert.ok(seg.rail.bridge === true, `${s.kind} on the track bed at ${s.x}, ${s.y}`)
     nearBuilding(s.x, s.y, (n) => {
       const b = buildings.items[n]!
-      let odd = false
-      for (const ring of [b.outer, ...(b.holes ?? [])])
-        for (let k = 0, l = ring.length - 2; k < ring.length; l = k, k += 2)
-          if (
-            ring[k + 1]! > s.y !== ring[l + 1]! > s.y &&
-            s.x <
-              ((ring[l]! - ring[k]!) * (s.y - ring[k + 1]!)) / (ring[l + 1]! - ring[k + 1]!) +
-                ring[k]!
-          )
-            odd = !odd
-      assert.ok(!odd, `${s.kind} in building ${b.id} at ${s.x}, ${s.y}`)
+      assert.ok(
+        !insideRings([b.outer, ...(b.holes ?? [])], s.x, s.y),
+        `${s.kind} in building ${b.id} at ${s.x}, ${s.y}`,
+      )
     })
+    for (const rings of MAP.derived.platforms)
+      assert.ok(!insideRings(rings, s.x, s.y), `${s.kind} on a platform at ${s.x}, ${s.y}`)
     if (trackNear(s.x, s.y, 6).length > 0) near++
   }
-  // Not a vacuous check: the station's roads, track, river and houses each keep cover off ground that would grow it.
+  // Not a vacuous check: the station's roads, track, river, houses and platforms each keep cover off ground that would grow it.
   const bare = LAID.map(({ cells }) => spotsOf(layCover(cells, new Blockers(cells, []))).length)
   assert.ok(
     LAID.every(({ laid }, n) => spotsOf(laid).length < bare[n]!),
     "every chunk's features keep some cover off",
+  )
+  const none = { near: () => false, blocks: () => false } as unknown as Blockers
+  const platformsBare = LAID.flatMap(({ cells }) => spotsOf(layCover(cells, none))).filter((s) =>
+    MAP.derived.platforms.some((rings) => insideRings(rings, s.x, s.y)),
+  ).length
+  assert.ok(
+    platformsBare > 10,
+    `${platformsBare} spots on Monzone's platforms with nothing in the way`,
   )
   assert.ok(near > 50, `${near} spots within 6 m of the track`)
 })

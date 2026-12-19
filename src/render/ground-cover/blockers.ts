@@ -2,9 +2,11 @@
  * Where no ground cover grows over a block of terrain cells: an at-grade road's carriageway (a deck
  * or a tunnel only where it runs within `OFF_LEVEL` of the terrain, as `surfaceAt` skips one off
  * its level), the track bed out to its foot (`trackNear`, a bridge only where it runs at grade),
- * a river line's drawn water (`reachOf` wide, whatever the flow) and a building's footprint. Each
- * reads the map's vectors and the railway, never live state, so the whole map's cover and a
- * chunk's agree. The features are listed per 4 m cell they reach, so a spot asks only its cell's.
+ * a river line's drawn water (`reachOf` wide, whatever the flow), a building's footprint and a
+ * station platform's, whose slab stands over the terrain (the copy of its rings the map keeps,
+ * `MAP.derived.platforms`). Each reads the map's vectors and the railway, never live state, so the
+ * whole map's cover and a chunk's agree. The features are listed per 4 m cell they reach, so a
+ * spot asks only its cell's.
  *
  * @module render/ground-cover/blockers
  */
@@ -43,7 +45,7 @@ export class Blockers {
   private readonly x0: number
   private readonly y0: number
 
-  /** The blockers of `cells` among the features `vectors` hold (each feature once, however many hold it) and the railway near them. */
+  /** The blockers of `cells` among the features `vectors` hold (each feature once, however many hold it), the platforms and the railway near them. */
   constructor(cells: Cells, vectors: ReadonlyArray<TileVectors>) {
     this.cols = cells.i1 - cells.i0
     this.rows = cells.j1 - cells.j0
@@ -74,6 +76,7 @@ export class Blockers {
         this.footprint(holes === undefined ? [outer] : [outer, ...holes])
       })
     }
+    for (const rings of MAP.derived.platforms) this.footprint(rings)
     const half = (Math.max(this.cols, this.rows) * CELL) / 2
     for (const s of trackNear(
       this.x0 + (this.cols * CELL) / 2,
