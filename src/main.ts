@@ -125,7 +125,8 @@ const start = utcFromRome(
 const world = new World(scene)
 // A lost context takes every buffer with it, and a restored one uploads every geometry again, after three re-creates its
 // state. The world's chunks and the tree models dropped their arrays on their first upload: the world drops every chunk,
-// which builds again, and the models, which every chunk shares, get their arrays back.
+// which builds again (at once on the restore, `buildView` below), and the models, which every chunk shares, get their
+// arrays back.
 canvas.addEventListener("webglcontextlost", () => world.contextLost())
 canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 // The tiles boot.ts handed over cover the start; from here on the stream brings them in round the player and the view.
@@ -154,6 +155,13 @@ const reach = () => Math.hypot(view.view.x, view.view.y) / 2 / WIDEST_ZOOM
 const STREAM_BUDGET_MS = 4
 /** Milliseconds of chunks built between two pauses while the first view is made (the start's tasks stay short). */
 const FIRST_VIEW_SLICE_MS = 40
+/**
+ * Builds every missing chunk the view shows at once, with no budget, where no frame streams them in: behind the paused
+ * settings, and when a restored WebGL context draws first after its loss dropped every chunk (`World.contextLost`).
+ */
+const buildView = (): void => {
+  world.update(view.focus, view.yaw, reach(), Infinity)
+}
 // The page's box, not the window: a phone held upright lays the page out sideways (hud.css).
 const resize = () =>
   view.resize(document.body.clientWidth, document.body.clientHeight, devicePixelRatio)
@@ -278,9 +286,11 @@ let waiting = false
 let lost = false
 /** The full map and the settings pause the game, and so does a missing tile. */
 const paused = () => hud.mapOpen() || settings.open() || waiting
-// The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows.
+// The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows, and
+// first the view's missing chunks, which no frame streams in while the game is paused.
 redrawPaused = () => {
   if (lost || !settings.open()) return
+  buildView()
   skyHost.draw(view, renderer)
   blobs.update(view)
   view.render(scene)
@@ -372,6 +382,13 @@ const rendered = runtime.tick(render, audio)
 if (!rendered.ok) throw new Error(`render: ${JSON.stringify(rendered.error)}`)
 await yielded()
 draw(first, runtime.inspect(PlayerView), true)
+// From the first frame on (before it, the first view's build above makes every chunk), a restored context's first frame
+// draws the whole view, in play and paused: every chunk the loss dropped is built at once, after the tree models get their
+// arrays back, and the frame behind the open settings is drawn again, as a lost context's canvas is blank.
+canvas.addEventListener("webglcontextrestored", () => {
+  buildView()
+  redrawPaused()
+})
 // Keys pressed while loading arrive during the steps: drop their presses (held keys stay held).
 controls.snapshot()
 /**

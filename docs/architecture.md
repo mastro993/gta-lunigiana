@@ -743,12 +743,14 @@ to the byte, tree instances included ([Start-up budgets](#start-up-budgets)).
   in `src/render/trees.ts`). The four start tiles' 278,453 trees and mirrors took 8.9 MB and take
   1.1 MB.
 - A chunk's static meshes (its terrain, solid, buried, decal, water and glow) drop their arrays once
-  three has uploaded them, keeping the bounding sphere culling reads, as the tree models do
-  (`staticMesh` in `src/render/world.ts`): nothing on the CPU reads them after. A lost WebGL context
-  takes their buffers with it, so the world then drops every chunk in memory (`World.contextLost`,
-  on `webglcontextlost` in `src/main.ts`), and each builds again for the restored context to
-  upload. Dropped while the context is lost, their buffers' deletes are no-ops, not calls on a
-  context already back.
+  three has uploaded them, keeping the bounding sphere culling reads, worked out as the chunk
+  builds, as the tree models do (`staticMesh` in `src/render/world.ts`): nothing on the CPU reads
+  them after. A lost WebGL context takes their buffers with it, so the world then drops every chunk
+  in memory (`World.contextLost`, on `webglcontextlost` in `src/main.ts`), and the restore builds
+  every chunk the view shows again at once (`buildView`), in play or behind the paused settings,
+  whose frame it draws again: no frame streams them in while the game is paused, and in play the
+  first frame after it would only build a few. Dropped while the context is lost, their buffers'
+  deletes are no-ops, not calls on a context already back.
 - The world reads the chunk plan's boxes, narrowing a chunk's to its exact box in place once its
   terrain is in, where it kept a copy: six `Float32`s for each of 145,780 chunks, 3.5 MB (`takePlan`
   hands the plan to that world alone).
@@ -930,11 +932,13 @@ Every budget holds, the phone's heap with 20 MB to spare. The cuts change nothin
 of seeds 1, 7 and 42 hash as `main`'s every 600 steps over 3,600 steps; a `World` of `main` and
 one with the cuts, in one Node process, build the same 764 chunks within 400 m of Monzone station,
 Sarzana and Aulla (at two view headings), the same 8,904 meshes attribute for attribute and the
-same 118,381 tree instances; and a context lost (`WEBGL_lose_context`) and restored 0.5 s later
-draws the paused frame byte for byte at Monzone station and Aulla (headless Chrome), every chunk
-in view built again while the context was lost. `main` keeps its chunks over the loss and deletes
-their old buffers on the restored context as they stream out: 266 WebGL "object does not belong
-to this context" warnings over the two spots, until Chrome stops reporting them, against 12.
+same 118,381 tree instances; and a context lost (`WEBGL_lose_context`) behind the open settings
+and restored 0.5 s later draws the paused frame again on its own, the same to the byte once
+redrawn at Monzone station and Aulla, while in play one restored as soon as Chrome allows finds
+every chunk in reach built before its first frame (headless Chrome, nothing streaming the world
+but the game). `main` keeps its chunks over the loss and deletes their old buffers on the
+restored context as they stream out: 266 WebGL "object does not belong to this context" warnings
+over the two spots, until Chrome stops reporting them, against 12.
 
 ### Repeat visits
 
@@ -1537,8 +1541,8 @@ built when a chunk first draws it and shared by every chunk,
 its arrays leave the heap once three has uploaded it, it keeps the
 bounding sphere its instances' culling reads, and `restoreTreeModels` builds the arrays afresh for
 a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A chunk's own
-meshes drop their arrays once uploaded too, so a lost context drops every chunk in memory, and each
-builds again (`World.contextLost`, [Start-up](#start-up)). A 192 m apron of extra chunks continues
+meshes drop their arrays once uploaded too, so a lost context drops every chunk in memory, and the
+restore builds those the view shows again at once (`World.contextLost`, [Start-up](#start-up)). A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear
