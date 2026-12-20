@@ -268,7 +268,8 @@ relation that lacks a member way or one of its nodes.
   `--date` (a working day's 08:00, for the traffic), and `shots --weather <regime>` holds that
   weather, settled, instead of the clear sky. `frames <url> <outdir> <base src path> <spots>`
   ([docs/standards/playtest.md](standards/playtest.md)) holds the clock (noon unless `--time`) and
-  the weather (`--weather`), pauses the game at each spot, and compares the frame a base commit's
+  the weather (`--weather`), puts the player at each spot and pauses the game there (dev builds
+  only: it needs `gta.teleport` and `gta.tiles`), and compares the frame a base commit's
   pixel view draws with the page's, byte for byte, timing each (`--size WxH` for the page). Both
   take `--graphics <preset>` (High unset). `shots` pins each spot twice: first on the
   coarse grid's height where its tile is not in memory (`gta.heightAt` falls back to it), then, 2 s
