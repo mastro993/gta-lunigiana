@@ -1104,11 +1104,12 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   puts before its fall as its own draw meets them (`since` on `season.colour`), to its fall day,
   rising straight from 0.015 a second to 0.1, and a marcescent oak in its dead leaves a tenth of
   that mean from its fall to its leaf-out (`leafRate` in `src/render/ambient-life/leaves.ts`); each
-  m/s of wind adds a quarter more at the peak of a gust rolling down the wind as the crowns' first
-  gust does (40 m long). Each falls in its crown's autumn colour, or the oaks' tan (`oakDead`),
-  drifting at 0.6 of the wind, and lies 3 s on the ground where it comes down. The floor's litter
-  is the woods' own (`litter`): the leaves gather in no pile. Conifers, pines, olives and snags
-  give off none.
+  m/s of wind adds a quarter more at the peak of a gust rolling down the wind, of the crowns' first
+  gust's length and pace (40 m) but not in step with it. Each falls in its crown's autumn colour,
+  or the oaks' tan (`oakDead`), drifting at 0.6 of the wind, and lies 3 s on the ground where it
+  comes down; one the wind carries out of view, 90 m from the player, shrinks away in the air. The
+  floor's litter is the woods' own (`litter`): the leaves gather in no pile. Conifers, pines,
+  olives and snags give off none.
 - **The fit.** The constants rest on MeteoSwiss's phenology network, 1991–2020 (CC BY 4.0), each
   number checked again from its station files: 138 stations' beech leaf-out (101.8 days + 2.22 a 100
   m), the chestnut 6 days behind it (the median of 1,081 station-years, 1991–2025), the daily-mean
@@ -1168,6 +1169,7 @@ Where each part of the weather is set:
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUSTS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
 | `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
 | `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its window (`DRY_WINDOW`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
+| `src/render/ambient-life/` | the ambient life: the falling leaves (`leaves.ts`: how many a tree gives off, `RATE`; the gusts' share, `GUST`; how a leaf falls and lies, `FALL`; its size, `SIZE`; how its landing is found, `MARCH`) and the fireflies (`fireflies.ts`: their season, `SEASON`; their hours, `HOURS`; their weather, `NIGHT`; their flash, `FLASH`; their flight, `FLIGHT`; their light, `LIGHT`) |
 | `src/render/tree-shape.ts`, `src/render/trees.ts`, `src/render/tree-models.ts` | the site shapes: `STEEP`, `HIGH`, `CREST`, `FLATTEN`, `DOWNWIND`, `EDGE`; the most a tree leans (`LEAN` in `trees.ts`); how far a model's trunk runs under its crown (`DEPTH`) |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 

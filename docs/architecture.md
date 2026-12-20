@@ -1383,26 +1383,42 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     draws the car's edges as faint lines through it for about 0.2 s.
   - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
     [the graphics spec](specs/graphics-quality.md)): two pools round the player, in the scene
-    from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`; off, both
-    hide and nothing is worked out for them). The trees within 40 m and the firefly cells within
-    50 m are gathered again once the player has moved 4 m, the game minute has changed or the
-    fireflies' night has begun or ended; the weather is read at the player's ground.
+    from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`, with the
+    weather, the wind and the air at the player's ground, the air as `DrawEffects` has it). Turned
+    off, both pools empty and hide and nothing is worked out for them; turned on, the fireflies
+    show at once for the last frame's player and time, so the frame behind the paused settings
+    (`redrawPaused`) shows them, while the leaves start falling with play. The trees within 40 m
+    and the firefly cells within 50 m are gathered again once the player has moved 4 m, the Rome
+    day has changed or the fireflies' night has begun or ended: nothing they hold changes within a
+    day.
     - Falling leaves (`leaves.ts`): each tree of a kind that drops its leaves (`SEASONAL`) within
       40 m (`treesIn`; its season as its chunk draws it, `treeSeason`, kept by id while it is near)
       gives off 0.015 leaves a second on its colouring day (`since(season.colour)`, 23 days before
       its fall), rising straight to 0.1 on its fall day, and a marcescent oak in its dead leaves
       (`Crown` "dead") a tenth of their mean from its fall to its leaf-out (`leafRate`); a gust
-      rolling downwind (40 m long, 1.7 rad/s) adds a quarter of that per m/s of wind at its peak,
-      and a frame stands for at most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
+      rolling downwind adds a quarter of that per m/s of wind at its peak, of the crowns' first
+      gust's length and pace (40 m, 1.7 rad/s) but not in step with it, and a frame stands for at
+      most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
       chestnut leaf so it reads as 2–3 texels at 5–8 texels a metre, drawn on both faces in its
       tree's autumn colour (the crowns', `oakDead` for the dead leaves) × 0.85–1.15. It is born in
-      the crown, 0.55–0.95 of the tree's height up, falls at about 0.8–1.4 m/s drifting at 0.6 of
-      the wind, swinging 0.15–0.4 m to and fro at 2–4 rad/s and tumbling, and sinks to the drawn
-      ground where it comes down (found twice as it is born: a slope moves it), lies there 3 s and
-      shrinks away over 0.5 s. 128 at most: when all are out, a tree's next leaf waits. Their
-      material is the smoke's at opacity 1, so its program (`weather-actor`), transparent at render
-      order 2 and writing no depth, so the outline pass draws no line round a leaf in the air
-      (the lines of what lies behind it still cross it, as they cross the smoke).
+      the crown, 0.55–0.95 of the tree's height up (none where that spot is under the ground of a
+      steep slope), falls at 0.8–1.4 m/s drifting at 0.6 of the wind, swinging 0.15–0.4 m to and
+      fro at 2–4 rad/s and tumbling, until it meets the drawn ground, lies there 3 s and shrinks
+      away over 0.5 s. Where it meets the ground is found as it is born: its fall is marched in
+      steps of at most 0.5 s and 2 m of travel and the step that meets the ground halved six
+      times, so a slope up or down the wind moves it, and a leaf still in the air 90 m from the
+      player it was born for (past the farthest ground the view shows, `VIEW_REACH`) or after 60 s
+      (one drifting down a slope as steep as its fall) shrinks away in the air over its last
+      0.5 s. So every ground it reads stands within 90 m of the player, well inside the tiles a
+      step needs in memory (`STEP_REACH`, 600 m), and the pool holds no leaf long out of view.
+      128 at most: when all are out, a tree's next leaf waits. Their material is the smoke's at
+      opacity 1, so its program (`weather-actor`, the blend being the GPU's state, not
+      the program's), transparent at render order 2 and writing no depth, so the outline pass draws
+      no line round a leaf in the air (the lines of what lies behind it still cross it, as they
+      cross the smoke). It covers the colour behind it, and the target's alpha keeps the higher of
+      the leaf's 1 and its own (`MaxEquation`): over the ground cover (16) or an actor (2) a leaf
+      keeps their mark, so the outlines and the rain splashes leave it as they leave them, and
+      over the water (under 1) it hides the mirror.
     - Fireflies (`fireflies.ts`): a lattice of 8 m cells keyed to the map's anchor, each with a
       spot hashed in it, within 50 m of the player (`fireflyCells`). A cell holds one when its hash
       falls under 0.4, its spot's cover is meadow, grassland, scrub, olive grove, park or sparse
@@ -1424,7 +1440,9 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     - Cost (2026-12-20, headless Chrome 159 with ANGLE Metal on an M4 Pro). Gathering the trees
       (`leafTrees`) takes 0.05 ms on average walking through the chestnut wood at (-1300, 8700),
       0.36 ms at the 99th percentile and 0.12 ms from cold, and the firefly cells about 0.02 ms
-      (0.05 ms at the 99th; Node), at most once a game minute or every 4 m. GPU time per frame at
+      (0.05 ms at the 99th; Node), at most once a Rome day, at the night's turns or every 4 m.
+      Finding where a leaf comes down takes 8–11 µs a leaf (Node, the chestnut wood's 99 trees, a
+      calm, the Rain regime's wind and the Windy one's). GPU time per frame at
       High with Ambient life and without (`pnpm playtest frames`' timer, the game paused, the
       median of 24 rounds at 1280×720 and 12 at 3840×2160): at the meadow by the Magra (600, 800)
       at 22:30 on 20 June with 43 fireflies, 1.427 and 1.427 ms at 1280×720 and 1.783 and 1.773 ms
@@ -3084,10 +3102,11 @@ order.
 - 26 programs at "Press any key" (seed 42, 2026-12-20): the fireflies' points added 1 to the 25
   before them, and the falling leaves none; 26 held with 43 fireflies drawn on a June night by the
   Magra and with 49 leaves in the air at a wood's edge on 5 November, each after every switch's
-  every level set in play and behind the settings. 25 before it (2026-12-19): the ground cover's `weather-cover` added 1
-  to the 24 before it, compiled by its stand-in whether the switch is on or off; 25 held once the
-  cover had drawn at High, and after every switch's every level set in play and behind the
-  settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23
+  every level set in play and behind the settings; still 26 once the leaves kept the higher alpha
+  (a blend, not a program), with 119 leaves in the Windy regime there. 25 before it (2026-12-19):
+  the ground cover's `weather-cover` added 1 to the 24 before it, compiled by its stand-in whether
+  the switch is on or off; 25 held once the cover had drawn at High, and after every switch's
+  every level set in play and behind the settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23
   before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
   share the actors' program. The water reflections add none either (2026-12-19), a branch of the
   post pass and a line of the water variant, and 24 held after each preset, Shadows level and

@@ -293,7 +293,8 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   fall (the 23 days `COLOURING` puts before the fall, each tree's days by its draw, as `leavesOf`
   meets them), more as its fall day nears and in a gust; a marcescent oak, whose dead leaves hang
   on (`Crown` "dead"), gives off a tenth as many from its fall to its leaf-out. A leaf flutters
-  down drifting with the wind, lies on the ground under it for 3 s and shrinks away. Fireflies: 64
+  down drifting with the wind, lies on the ground under it for 3 s and shrinks away (built: one the
+  wind carries out of view, 90 m from the player, shrinks away in the air). Fireflies: 64
   unlit points of one texel, bright enough for the bloom to spill round them, kept on a lattice of
   8 m cells keyed to the world within 50 m of the player: a cell qualifies when its cover is
   meadow, grassland, scrub, olive, park or sparse, or a wood's within 8 m of open ground, inside
