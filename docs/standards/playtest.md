@@ -53,8 +53,11 @@ this WebGL page, so drive headless Chrome over CDP:
    `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. With the game paused, it
    draws each spot with the base's pixel view and the page's, reports the pixels that differ and,
    per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
-   `--size 3840x2160` for a 4K page), and fails when the base differs from itself. The base has
-   none of the effects a later slice adds, so today's frame is the page's with them off:
+   `--size 3840x2160` for a 4K page), and fails when the base differs from itself. It times each
+   frame alone, the GPU drained after it: ANGLE's Metal timer adds up whole command buffers, and
+   frames queued back to back overlap on the GPU, so each would take in its neighbour's work.
+   The base has none of the effects a later slice adds, so today's frame is the page's with them
+   off:
    `--graphics medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
    (Shadows Normal, every effect off). Both views draw the page's own lit materials, so a change to
    a material's shader (`src/render/sky/surface.ts`) does not show in the comparison. The base links

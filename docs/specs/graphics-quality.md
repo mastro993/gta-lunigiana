@@ -40,8 +40,9 @@ each slice's before/after previews show its effect at several map areas and cond
 ## Scope
 
 In: a Graphics section in Settings with four graphics presets and a graphics switch per effect;
-the post pass moved to texel resolution; eleven effects and a Shadows switch, each in the table
-under Behavior; and, from issue #224, a cut of the start heap, then ground cover (grass tufts,
+the post pass moved to texel resolution; ten effects and a Shadows switch, each in the table
+under Behavior (a planned eleventh effect, Smooth gradients, was dropped in slice 4:
+Assumptions); and, from issue #224, a cut of the start heap, then ground cover (grass tufts,
 flowers, stones) and ambient life (falling leaves, fireflies), a switch each (decisions 7 to 9).
 
 Out: chimney smoke (decision 10). Out for good, as they fight the settled look (decision 6):
@@ -94,7 +95,6 @@ Decisions (the user's, 2026-12-19, issue #224):
 | Water reflections | Banks, bridges, houses and boats mirrored in the sea, lakes and rivers | off | off | on | on |
 | Weather detail | Off; Low: rain splashes on the ground and snow tracks behind wheels; High: also spray behind cars on wet roads and dust behind them on unpaved ones | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
-| Smooth gradients | A dither under one colour step, locked to the world's texels, that removes banding in fog and sea gradients | off | on | on | on |
 | Ground cover | Grass tufts standing in the meadows, pastures, gardens and olive groves, flowers among them in spring and early summer, and stones on scree, bare rock and the rivers' gravel | off | off | on | on |
 | Ambient life | Leaves falling from the broadleaf trees round the player while they drop them in autumn, and fireflies blinking over meadows and wood edges on warm early-summer nights | off | on | on | on |
 
@@ -121,8 +121,10 @@ Decisions (the user's, 2026-12-19, issue #224):
   to the player.
 - **A switch that is off costs little.** Its passes are not rendered, and its shader code sits
   behind a branch on a uniform the whole frame shares, so its texture taps are skipped. Changing a
-  switch compiles no shader: no frame hitches when the player changes it, during play or behind
-  the dialog.
+  switch compiles no shader, during play or behind the dialog. A change can still reallocate GPU
+  memory on the next frame: when Ambient occlusion, Edge highlights or Bloom moves the target's
+  margin, `PixelView` resizes the scene target, `graded` and the bloom's grids (`fit`), and a
+  change to or from Sharp resizes the shadow map on the next shadow pass.
 - **Ground cover on and off.** Turning Ground cover on behind the dialog, where the game is paused
   and nothing streams, lays the tufts, flowers and stones of every chunk in memory at once (about
   1 ms a chunk) before the frame behind is drawn again, so the player sees them before resuming;
@@ -160,7 +162,7 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
             │
             ├──► bloom (only when on): bright pass at ½, blur at ¼, grids on the world's texels
             ▼
-        present pass (device res): graded[texel] + bloom ─► limit ─► sRGB ─► dither, sub-texel offset
+        present pass (device res): graded[texel] + bloom ─► limit ─► sRGB, sub-texel offset
 ```
 
 - **Post at texel resolution.** The post pass renders into a texel-sized 32-bit float target
@@ -185,17 +187,20 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   own face (the nearer neighbour picked the flatter face at a crease), so an edge never bends it.
   Ambient occlusion, edge highlights, splashes and reflections read these normals (slice 3 builds
   them); no material writes a second buffer.
-- **World-locked grids.** Every pattern an effect lays down (the bloom's ½ and ¼ cells, the
-  dither, the splashes' and sparkle's hashes) is keyed to the snapped camera's texel index (the
-  world's texels), not the target's, so the static world never shimmers as the view scrolls, as
-  `pipeline.ts` promises today.
+- **World-locked grids.** Every pattern an effect lays down is keyed to the world, not to the
+  target, so the static world never shimmers as the view scrolls, as `pipeline.ts` promises today.
+  The bloom's ½ and ¼ cells are keyed to the snapped camera's texel index (the world's texels,
+  `uBloomPhase`). The splashes' and the sparkle's hashes are keyed to cells of 0.25 m on the map
+  (`SPLASH.cell` in `src/render/splashes.ts`, `SHINE.water.cell` in `src/render/sky/shine.ts`).
 - **Water's mirror share in the target's alpha.** three's opaque materials write alpha 1
   (`opaque_fragment` under `OPAQUE`); the water variant's patch sets `gl_FragColor.a` after that
-  chunk, below 1 by how much the water mirrors. Every other opaque material keeps 1, and smoke or
-  rain blended over water raises it, so less mirrors under them; the lamp beams add to the colour
-  only and leave it. The post pass reflects first, where alpha is under 1, from the scene as drawn
-  (before the outlines and the atmosphere); the present pass writes alpha 1 to the canvas (the
-  renderer has no alpha).
+  chunk, below 1 by how much the water mirrors. The actor variant's patch writes 2 (`ACTOR_ALPHA`
+  in `src/render/sky/surface.ts`, slice 9): the rain splashes skip the people, animals, vehicles
+  and trains, and the reflections read it as no mirror share. Every other opaque material keeps 1,
+  and smoke or rain blended over water raises it, so less mirrors under them; the lamp beams add to
+  the colour only and leave it. The post pass reflects first, where alpha is under 1, from the
+  scene as drawn (before the outlines and the atmosphere); the present pass writes alpha 1 to the
+  canvas (the renderer has no alpha).
 - **Shine in the materials.** One patch of the lit variants' direct-light step
   (`src/render/sky/surface.ts`) adds a specular term, quantised to two steps, for the key light and
   the night lights alike, scaled per variant: the water's sparkle (its normal jittered by a
@@ -225,8 +230,10 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   8 street lamps, placed each frame from the pool, drawn only when the lamps are on, the air holds
   rain, snow, fog or haze, and the switch is on.
 - **Draw order.** Two new transparent objects take `DRAW_ORDER` slots (`src/render/order.ts`): the
-  blob shadows with the ground decals, before the tyre marks; the lamp beams last, after rain and
-  snow. Both materials compile at warm-up through `src/render/stand-ins.ts`.
+  blob shadows first, before the tyre marks; the lamp beams last, after rain and snow. Neither
+  needs a stand-in (`src/render/stand-ins.ts`): the blob shadows draw in the tyre marks' material,
+  so they share its program, and the lamp beams' mesh is in the scene from the sky host's
+  construction, so the warm-up compiles it with the scene.
 - **Weather detail.** Splashes are drawn in the post pass on up-facing texels, hashed by world cell
   and sim time and scaled by the rain at the focus, with no geometry. Spray and dust are a pool of
   256 puffs of their own in the smoke's instanced program (`src/render/smoke.ts`), emitted by the
@@ -234,8 +241,6 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   one. Snow tracks are a second ring buffer of 4,096 quads in the tyre marks' program
   (`src/render/marks.ts`), fed by every wheel of a vehicle in view that rolls where the sim's snow
   on the road (`groundAt`) covers it, so they never evict the skid marks.
-- **Dither after the transfer.** Smooth gradients adds a 4 × 4 ordered dither of under one 8-bit
-  step after the sRGB step, where one step is the same in the dark and the light.
 - **Ground cover is laid per chunk while it is on**
   ([ADR 0013](../adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). A spot grows what the
   terrain draws under it: a triangle drawn as bare rock (its normal under `ROCK_NORMAL_Y`) grows
@@ -345,11 +350,12 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
 - **Ultra is High with Sharp shadows.** A further Ultra-only knob waits until an effect needs one.
 - **Sun shafts follow the shadows' direction**, cast from at least 20° up: a beam in the fog then
   lines up with the shadow it leaves on the ground.
-- **Smooth gradients** ship only if a preview shows banding in fog or sea gradients at Medium; with
-  none, the slice closes with its screenshots and no code for it. Slice 4 found none: Medium
-  frames of the valley fog at Aulla and Fosdinovo and of the sea off the Magra's mouth at noon,
-  sunset and night step by single 8-bit levels (about 0.5 L* in the darkest sea), with no band
-  visible at native scale, so it is not built.
+- **Smooth gradients**, a 4 × 4 ordered dither of under one 8-bit step after the sRGB step, was to
+  ship only if a preview showed banding in fog or sea gradients at Medium; with none, the slice
+  closed with its screenshots and no code for it. Slice 4 found none: Medium frames of the valley
+  fog at Aulla and Fosdinovo and of the sea off the Magra's mouth at noon, sunset and night step by
+  single 8-bit levels (about 0.5 L* in the darkest sea), with no band visible at native scale, so it
+  is not built.
 - **The splashes and sparkle twinkle** at most 3 times a second per texel over small areas, under
   WCAG 2.3.1's flash threshold; a firefly flashes about once a second in one texel, under it too.
 - **What grows where** follows the terrain's covers as Design lists them; how dense the tufts
@@ -437,7 +443,8 @@ turns on by default.
    on 1.
 3. **Ambient occlusion and edge highlights**, with the normals from depth and the wider margin.
    Acceptance 1, 2, 3, 5. Depends on 2.
-4. **Distance haze, golden hour and smooth gradients.** Acceptance 1, 2, 3, 5. Depends on 3.
+4. **Distance haze and golden hour.** Acceptance 1, 2, 3, 5. Depends on 3. Smooth gradients was
+   planned here too and dropped (Assumptions).
 5. **Bloom.** Acceptance 1, 2, 3, 5. Depends on 4.
 6. **Sun shafts and lamp beams.** Acceptance 1 to 5. Depends on 5.
 7. **Shine** (water sparkle, wet roads, vehicles). Acceptance 1, 2, 3, 5, 6. Depends on 2.
