@@ -150,9 +150,10 @@ export const DrawEffects = Game.System(
     if (at !== undefined) {
       const weather = resources.weather.get(),
         seconds = resources.clock.get().seconds,
+        air = airAt(seconds, weather),
         under = {
           ground: groundZ,
-          weather: underfoot(weather, airAt(seconds, weather)),
+          weather: underfoot(weather, air),
           surface: surfaceAt,
           flooded: (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,
         }
@@ -168,7 +169,7 @@ export const DrawEffects = Game.System(
           level = wheelsAt(RIGS[model].spec, chassis)
         trails.roll({ car: entity.id, model, ...pose, level, speed }, under, now, spent)
       }
-      life.frame(at.x, at.y, seconds, weather, now)
+      life.frame(at.x, at.y, seconds, weather, air, now)
     }
     for (const blast of events.explosions.all()) {
       // A wreck despawned since (out of view) is not drawn.

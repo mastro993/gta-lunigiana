@@ -30,14 +30,12 @@ import {
 } from "three"
 
 import { hash01 } from "../../sim/hash.ts"
-import type { WeatherValue } from "../../sim/index.ts"
 import { type Cover, coverAt } from "../../sim/map/cover.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { anchorOf, isWood } from "../../sim/map/kinds.ts"
 import { civilFromDays, daysFromCivil, romeDay } from "../../sim/sky/calendar.ts"
-import { airAt, celsiusAt, orographic } from "../../sim/sky/climate.ts"
+import { type Air, celsiusAt, orographic } from "../../sim/sky/climate.ts"
 import { sunTimes } from "../../sim/sky/day.ts"
-import { windAt } from "../../sim/sky/local.ts"
 import { terrainY, zOf } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { lampsIn, type StreetLamp } from "../sky/lamps.ts"
@@ -69,11 +67,15 @@ const ROUND = [-2, -1, 0, 1, 2]
   .flatMap((a) => [-2, -1, 0, 1, 2].map((b) => [4 * a, 4 * b] as const))
   .filter(([a, b]) => (a !== 0 || b !== 0) && Math.hypot(a, b) <= EDGE)
 
-/** The lattice's cell, m; the reach round the player, m; the share of the cells that hold one; the most drawn; and how near a street lamp none flies, m. */
+/** The lattice's cell, m. */
 const CELL = 8
+/** How far from the player the cells that may hold a firefly reach, m. */
 export const FIREFLY_REACH = 50
+/** The share of the cells that hold one. */
 const SHARE = 0.4
+/** The most drawn at once, the nearest. */
 export const FIREFLIES = 64
+/** How near a street lamp none flies, m. */
 const LAMP = 25
 
 const { x: AX, y: AY } = anchorOf(MAP.heightmap)
@@ -88,20 +90,22 @@ const inHours = (t: number): boolean => {
   return dusk.sunset !== undefined && t >= dusk.sunset + HOURS.afterSunset && second < HOURS.until
 }
 
-/**
- * Whether the fireflies fly at UTC second `t` under `weather`, its rain, wind and air taken at `z`
- * m a.s.l. (the player's ground): in their hours, no rain or snow falling, the wind under 4 m/s and
- * the air at 15 °C or more.
- */
-export const fireflyNight = (
-  t: number,
-  weather: Pick<WeatherValue, "precip" | "wind" | "windAngle" | "cloud" | "anomaly">,
-  z: number,
-): boolean => {
-  if (!inHours(t) || weather.precip * orographic(z) >= NIGHT.trace) return false
-  const wind = windAt(weather, z)
-  return Math.hypot(wind.x, wind.y) < NIGHT.wind && celsiusAt(airAt(t, weather), z) >= NIGHT.celsius
+/** The night's weather the fireflies read at the player's ground: the regime's rain or snow (mm/h, before the height's share), the wind there (m/s, `windAt`) and the air (`airAt`). */
+export interface FireflyWeather {
+  readonly precip: number
+  readonly wind: { readonly x: number; readonly y: number }
+  readonly air: Air
 }
+
+/**
+ * Whether the fireflies fly at UTC second `t` in `weather` at `z` m a.s.l. (the player's ground):
+ * in their hours, no rain or snow falling there, the wind under 4 m/s and the air at 15 °C or more.
+ */
+export const fireflyNight = (t: number, weather: FireflyWeather, z: number): boolean =>
+  inHours(t) &&
+  weather.precip * orographic(z) < NIGHT.trace &&
+  Math.hypot(weather.wind.x, weather.wind.y) < NIGHT.wind &&
+  celsiusAt(weather.air, z) >= NIGHT.celsius
 
 /** Whether ground `z` m a.s.l. is in the fireflies' season on the Rome day of UTC second `t`. */
 export const inFireflySeason = (t: number, z: number): boolean => {
@@ -252,6 +256,12 @@ export class Fireflies {
   /** How many are drawn. */
   get count(): number {
     return this.points.geometry.drawRange.count
+  }
+
+  /** Draws none, as the switch turns off: none is left to show when it turns on again. */
+  clear(): void {
+    this.points.geometry.setDrawRange(0, 0)
+    this.drawn = false
   }
 
   /** Flies the nearest `FIREFLIES` of `cells` (nearest first) at sim time `now` (s); `reduced`: they glow steadily. */

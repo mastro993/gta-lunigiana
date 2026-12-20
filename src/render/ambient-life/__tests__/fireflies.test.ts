@@ -4,7 +4,9 @@ import { test } from "node:test"
 import { type Cover, coverAt } from "../../../sim/map/cover.ts"
 import { isWood } from "../../../sim/map/kinds.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
+import { airAt } from "../../../sim/sky/climate.ts"
 import { sunTimes } from "../../../sim/sky/day.ts"
+import { windAt } from "../../../sim/sky/local.ts"
 import { terrainY, zOf } from "../../ground.ts"
 import { lampsIn, type StreetLamp } from "../../sky/lamps.ts"
 import { residentAround } from "../../testing.ts"
@@ -25,13 +27,19 @@ const at = (month: number, day: number, hour: number): number =>
 
 /** A calm, mild night: no rain, a breeze, a few clouds, the usual air. */
 const CALM = { precip: 0, wind: 1, windAngle: 0, cloud: 0.2, anomaly: 0 } as const
+type Regime = Record<keyof typeof CALM, number>
 
-/** A meadow by the Magra (265 m) with no street lamp within 100 m; grassland on the ridge (1,424 m); deep in a chestnut wood; Monzone station. */
+/** Whether they fly at `t` under `weather` for a player at `z` m a.s.l., its wind and air worked out as `DrawEffects` has them. */
+const night = (t: number, weather: Regime, z: number): boolean =>
+  fireflyNight(t, { precip: weather.precip, wind: windAt(weather, z), air: airAt(t, weather) }, z)
+
+/** A meadow by the Magra (265 m) with no street lamp within 100 m; the wood's edge south of it; grassland on the ridge (1,424 m); deep in a chestnut wood; Monzone station. */
 const MEADOW = { x: 600, y: 800 },
+  EDGE = { x: 600, y: 650 },
   RIDGE = { x: 6000, y: -2800 },
   WOOD = { x: -1300, y: 8700 },
   STATION = { x: -493.8, y: 436.9 }
-residentAround([MEADOW, RIDGE, WOOD, STATION], 150)
+residentAround([MEADOW, EDGE, RIDGE, WOOD, STATION], 150)
 
 /** No street lamps anywhere. */
 const unlit = () => {}
@@ -81,7 +89,7 @@ test("their hours: from an hour after sunset to 23:30, Rome time", () => {
   const sunset = sunTimes(at(6, 20, 12))!.sunset
   assert.deepEqual(
     [sunset + 3599, sunset + 3600, at(6, 20, 23.5) - 1, at(6, 20, 23.5), at(6, 21, 2)].map((t) =>
-      fireflyNight(t, CALM, 265),
+      night(t, CALM, 265),
     ),
     [false, true, true, false, false],
   )
@@ -89,14 +97,13 @@ test("their hours: from an hour after sunset to 23:30, Rome time", () => {
 
 test("their weather: none in rain or drizzle, in a wind of 4 m/s or more, or in air under 15 °C", () => {
   const t = at(6, 20, 22.5),
-    night = (weather: Partial<Record<keyof typeof CALM, number>>, z = 265) =>
-      fireflyNight(t, { ...CALM, ...weather }, z)
-  assert.equal(night({}), true)
-  assert.equal(night({ precip: 3 }), false, "rain")
-  assert.equal(night({ precip: 0.03 }), false, "overcast drizzle")
-  assert.equal(night({ wind: 3.9 }, 0), true)
-  assert.equal(night({ wind: 4 }, 0), false, "a 4 m/s wind")
-  assert.equal(night({ anomaly: -6 }), false, "a cold night")
+    flies = (weather: Partial<Regime>, z = 265) => night(t, { ...CALM, ...weather }, z)
+  assert.equal(flies({}), true)
+  assert.equal(flies({ precip: 3 }), false, "rain")
+  assert.equal(flies({ precip: 0.03 }), false, "overcast drizzle")
+  assert.equal(flies({ wind: 3.9 }, 0), true)
+  assert.equal(flies({ wind: 4 }, 0), false, "a 4 m/s wind")
+  assert.equal(flies({ anomaly: -6 }), false, "a cold night")
 })
 
 test("an open meadow's 50 m holds about 49: the cells whose hash falls under 0.4, each kept to its place in the world, nearest first", () => {
@@ -139,16 +146,22 @@ test("none within 25 m of a street lamp, and the street lamps by Monzone station
 test("they fly over open ground and a wood's edge, never deep in a wood or over paving", () => {
   const t = at(6, 20, 22.5)
   assert.equal(fireflyCells(WOOD.x, WOOD.y, t, unlit).length, 0, "deep in the chestnut wood")
-  // By the station, with its lamps out of the way: meadow, pitch, paving, platform and the river's pebbles.
-  const cells = fireflyCells(STATION.x, STATION.y, t, unlit)
-  assert.ok(cells.length > 10)
   const ring = (x: number, y: number) => {
     for (let a = -8; a <= 8; a += 4)
       for (let b = -8; b <= 8; b += 4)
         if (Math.hypot(a, b) <= 8 && OPEN.has(coverAt(x + a, y + b))) return true
     return false
   }
-  for (const { x, y } of cells) {
+  // By the station, with its lamps out of the way: meadow, pitch, paving, platform and the river's
+  // pebbles; and the meadow's edge with the wood south of it.
+  const station = fireflyCells(STATION.x, STATION.y, t, unlit),
+    edge = fireflyCells(EDGE.x, EDGE.y, t, unlit)
+  assert.ok(station.length > 10)
+  assert.ok(
+    edge.filter(({ x, y }) => isWood(coverAt(x, y))).length >= 3,
+    "the wood's edge holds some",
+  )
+  for (const { x, y } of [...station, ...edge]) {
     const cover = coverAt(x, y)
     assert.ok(
       OPEN.has(cover) || (isWood(cover) && ring(x, y)),
