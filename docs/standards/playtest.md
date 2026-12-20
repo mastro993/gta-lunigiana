@@ -52,7 +52,11 @@ this WebGL page, so drive headless Chrome over CDP:
    it writes `.research/base/src`), then run
    `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. It puts the player at each
    spot first (`gta.teleport`, then waits for `gta.tiles()` to hold still), since the ambient life
-   gathers round the player and not round the view. With the game paused, it
+   gathers round the player and not round the view, and fails when the player stands over 60 m
+   from a spot (`clearSpot`'s reach), since the teleport then did not land. A set that turns
+   Ambient life off lets the leaves go, and the paused game gives off no more, so every later
+   round times no leaves: time them by showing and hiding `gta.effects.life.leaves.mesh`
+   instead. With the game paused, it
    draws each spot with the base's pixel view and the page's, reports the pixels that differ and,
    per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
    `--size 3840x2160` for a 4K page), and fails when the base differs from itself. It times each

@@ -1443,14 +1443,16 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
       (0.05 ms at the 99th; Node), at most once a Rome day, at the night's turns or every 4 m.
       Finding where a leaf comes down takes 8–11 µs a leaf (Node, the chestnut wood's 99 trees, a
       calm, the Rain regime's wind and the Windy one's). The pools cost no GPU time the timer can
-      see: Ambient life on against off at High reads from 0.014 ms quicker to 0.011 ms slower in
-      every run (2026-12-20, `pnpm playtest frames`, each frame timed alone with the player at the
-      spot, the game paused, three runs of the median of 24 rounds at 1280×720 and 12 at
-      3840×2160, load average 2–6). At the meadow at Mezzana (600, 800) at 22:30 on 20 June with
-      43 fireflies, 1.340–1.375 against 1.341–1.386 ms at 1280×720 and 1.565–1.582 against
-      1.579–1.587 ms at 3840×2160; at a chestnut wood's edge (-2380, 10080) at noon on 5 November
-      with 59 leaves in the air, 1.284–1.324 against 1.281–1.324 ms and 1.439–1.475 against
-      1.437–1.464 ms. The pools hold under 30 KB.
+      see: with them drawn and without, a frame at High reads from 0.033 ms quicker to 0.016 ms
+      slower in every run (2026-12-20, each frame timed alone with the player at the spot, the
+      game paused, three runs of the median of 24 rounds at 1280×720 and 12 at 3840×2160, load
+      average 2–6). The fireflies, by `pnpm playtest frames` with Ambient life on against off at
+      the meadow at Mezzana (600, 800) at 22:30 on 20 June, 43 in view every round: 1.340–1.375
+      against 1.341–1.386 ms at 1280×720 and 1.565–1.582 against 1.579–1.587 ms at 3840×2160. The
+      leaves, by their mesh shown against hidden, as turning the switch off lets them go and the
+      paused game gives off no more: at a chestnut wood's edge (-2380, 10080) at noon on 5
+      November, 42–65 leaves in the air, 1.286–1.322 against 1.285–1.334 ms and 1.471–1.501
+      against 1.456–1.504 ms. The pools hold under 30 KB.
       `pnpm perf`, three runs of each build in turn against the merge-base (a5a12195, production
       builds), Ambient life on: the phone at Medium, under a load average of 4–14, 129–130 MB of
       heap (130), first frame 5.74–5.83 s (5.69–6.07), longest task 162–167 ms (159–178), p95 frame

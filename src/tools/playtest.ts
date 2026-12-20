@@ -21,7 +21,8 @@
 //   without a switch ignores that switch.
 // - frames needs a dev build that serves a base's `src` tree too (at <base src path>, src/tools/playtest-frames.ts).
 //   With the clock held (noon unless --time) and the weather too (clear unless --weather), for each
-//   spot it puts the player there (`gta.teleport`) and waits until the resident tiles hold still, so
+//   spot it puts the player there (`gta.teleport`; it fails when they stand over 60 m away after)
+//   and waits until the resident tiles hold still, so
 //   what the game draws round the player (the ambient life) is in view, as the camera follows the
 //   player in play, then pins the view as shots does, pauses the game behind the settings, draws the scene with
 //   the base's pixel view and with the page's, writes <outdir>/<name>-base.png and <name>.png, and
