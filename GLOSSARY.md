@@ -331,7 +331,7 @@ The slope the terrain model reads over a cutting before a tunnel's mouth, where 
 _Avoid_: Head wall (that is what stands there), cutting
 
 **Portal**:
-The arched face wall and its throat that stand at a mouth the hill rises high enough over.
+The arched face wall and its throat that stand round an open mouth the hill rises high enough over: the road or the track is seen running in under the throat, as far as the dark at its far end.
 _Avoid_: Mouth, arch
 
 **Head wall**:
@@ -343,7 +343,7 @@ A mouth where neither a portal nor a head wall stands.
 _Avoid_: Bare mouth, missing portal
 
 **Throat**:
-The lined box a portal or a head wall runs back into the hill, until the hill stands over it.
+The lined box a portal or a head wall runs back into the hill round its mouth, until the hill stands over it; the terrain inside it is not drawn (`render/throats`).
 _Avoid_: Box (alone), gallery, lining
 
 **Bore**:

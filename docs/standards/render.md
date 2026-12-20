@@ -19,6 +19,8 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   shuts once they are in sight again; on the coast (2026-11-17), sand wet only under 0.2 m, the
   sea's foam a crisp band where it is under 0.3 m deep, river water the sea holds up in the sea's
   colours, and the clear colour and the maps' background past the play area left forest green;
+  tunnel mouths open (2026-12-20): the road or the track is seen running in under the throat's
+  dark lining, and a car or a train going in, as far as the dark at the throat's far end;
   graphics (2026-12-14, [the spec](../specs/graphics-quality.md)): Low, Medium, High and Ultra
   presets and a switch per effect in Settings, Medium at a touch screen's first launch and High
   elsewhere, never lowered by the game itself; shadows stay hard (`BasicShadowMap`): the 2048 map

@@ -52,6 +52,7 @@ import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
+import { followThroats } from "./throats.ts"
 import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
@@ -148,10 +149,12 @@ export class World {
    * beyond the unload radius, then builds the missing ones within the load radius whose tiles are
    * all in, nearest first, until `budgetMs` is spent (always at least one), then, while the ground
    * cover is on and time is left, lays that of the built chunks that have none, nearest first;
-   * gives how many chunks it built and covers it laid.
+   * gives how many chunks it built and covers it laid. The terrain is clipped by the throats in
+   * sight nearest `focus` (render/throats).
    */
   update(focus: Vector3, yaw: number, reach: number, budgetMs: number): number {
     const { keys, base, owned } = this.tiles
+    followThroats(focus.x, -focus.z, reach)
     if (yaw !== this.yaw) {
       this.axes = viewAxes(yaw)
       screenRects(this.tiles.tileBoxes, this.axes.right, this.axes.up, this.tileRects)

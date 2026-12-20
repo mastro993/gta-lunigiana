@@ -54,8 +54,8 @@ test("rail: the bed's top stands 0.15 m or less over the terrain on 90 % of the 
   checkBed(ALL, 10_000)
 })
 
-test("rail: a portal at every tunnel mouth inside the map, its dark mouth facing out of the hill", () => {
-  checkPortals(ALL, 2)
+test("rail: a portal at every tunnel mouth inside the map, or one round a double track's two, its mouth open to the dark at its throat's end", () => {
+  checkPortals(ALL, 2, 30)
 })
 
 test("rail: past every terminal of the map's lines two rails drawn where its trains ride, over the drawn run", () => {

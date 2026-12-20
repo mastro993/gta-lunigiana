@@ -43,7 +43,7 @@ test("rail, by Monzone station: people walk over the bed: its top stands 0.15 m 
   checkBed(HERE, 10_000)
 })
 
-test("rail, by Monzone station: a portal at every tunnel mouth, its dark mouth facing out of the hill", () => {
+test("rail, by Monzone station: a portal at every tunnel mouth, its mouth open to the dark at its throat's end", () => {
   checkPortals(HERE, 2)
 })
 

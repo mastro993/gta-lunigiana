@@ -1,6 +1,7 @@
 /**
  * Tunnel mouths: where each tunnel's line comes out of the hill, and what stands there. At the
- * railway's, inside the play area, a portal round a single track, found from `MAP.rail` when asked;
+ * railway's, inside the play area, a portal round a single track or a double track's two, found
+ * from `MAP.rail` when asked;
  * at each road tunnel's, a portal, an underpass's head wall or neither (an open mouth), which the
  * build bakes into `MAP.derived.mouths` (`bakeMouths`, from src/tools/bake.ts). `standing` gives
  * what stands, for render/portals to draw; the ground under a face wall and a throat's length
@@ -34,7 +35,8 @@ import {
   overThroat,
   type Portal,
   portalRound,
-  RAIL_PORTAL,
+  railPortal,
+  SIDE_BY_SIDE,
   THICK,
   THROAT,
 } from "./shapes.ts"
@@ -171,19 +173,89 @@ const standOf = (mouth: MouthEntry): Standing | undefined => {
   }
 }
 
-/** A portal at each railway tunnel mouth, then a portal or a head wall at each road tunnel mouth the build baked one at (`MAP.derived.mouths`). Reads no map tile. */
-export const standing = (): Array<Standing> => [
-  ...mouthsOf(
+/** Each railway tunnel's mouth inside the play area: its line (index in `MAP.rail`) and end, its vertex, and the heading out of the hill. */
+export const railMouths = () =>
+  mouthsOf(
     MAP.rail,
     (rail) => rail.tunnel === true,
     (rail) => rail.tunnel === true,
-  ).map(({ line, end, x, y, angle }) => ({
-    x,
-    y,
-    z: MAP.rail[line]!.z[end]! + RAIL_LIFT,
+  )
+
+/** A railway tunnel's mouth: its line's end, and the heading out of the hill. */
+type RailMouth = ReturnType<typeof railMouths>[number]
+
+/** Mouths heading out within this of each other (the cosine of 25°) can stand side by side. */
+const SAME_WAY = 0.9
+
+/** Whether mouth `b` stands side by side with mouth `a`: heading the same way, and nearer than SIDE_BY_SIDE across `a`'s heading and along it. */
+const sideBySide = (a: RailMouth, b: RailMouth): boolean => {
+  const ux = Ops.cos(a.angle),
+    uy = Ops.sin(a.angle),
+    dx = b.x - a.x,
+    dy = b.y - a.y
+  return (
+    Ops.cos(b.angle - a.angle) > SAME_WAY &&
+    Math.abs(dx * ux + dy * uy) < SIDE_BY_SIDE &&
+    Math.abs(dy * ux - dx * uy) < SIDE_BY_SIDE
+  )
+}
+
+/**
+ * The portal round mouths side by side (one, or a double track's two): heading their mean way, its
+ * face wall on the outermost's, its mouth over all their centrelines (`railPortal`), its floor the
+ * lowest rail head.
+ */
+const portalOver = (group: ReadonlyArray<RailMouth>): Standing => {
+  const first = group[0]!,
+    angle =
+      group.length === 1
+        ? first.angle
+        : Ops.atan2(
+            group.reduce((sum, m) => sum + Ops.sin(m.angle), 0),
+            group.reduce((sum, m) => sum + Ops.cos(m.angle), 0),
+          ),
+    ux = Ops.cos(angle),
+    uy = Ops.sin(angle),
+    along = group.map((m) => (m.x - first.x) * ux + (m.y - first.y) * uy),
+    across = group.map((m) => (m.y - first.y) * ux - (m.x - first.x) * uy),
+    out = Math.max(...along),
+    low = Math.min(...across),
+    high = Math.max(...across),
+    mid = (low + high) / 2
+  return {
+    x: first.x + ux * out - uy * mid,
+    y: first.y + uy * out + ux * mid,
+    z: Math.min(...group.map((m) => MAP.rail[m.line]!.z[m.end]!)) + RAIL_LIFT,
     angle,
-    portal: RAIL_PORTAL,
-  })),
+    portal: railPortal(high - low),
+  }
+}
+
+/**
+ * A portal at each railway tunnel mouth, or one round the mouths of tracks side by side (a double
+ * track's, which the map holds as two tunnels): mouths stand together where each stands side by
+ * side with another of them (`sideBySide`).
+ */
+const railPortals = (): Array<Standing> => {
+  const mouths = railMouths(),
+    // Each mouth's group, by its first mouth's index: the mouths joined pair by pair.
+    group = mouths.map((_, i) => i)
+  const root = (i: number): number => (group[i] === i ? i : root(group[i]!))
+  for (let i = 0; i < mouths.length; i++)
+    for (let j = i + 1; j < mouths.length; j++)
+      if (sideBySide(mouths[i]!, mouths[j]!))
+        group[Math.max(root(i), root(j))] = Math.min(root(i), root(j))
+  const groups = new Map<number, Array<RailMouth>>()
+  mouths.forEach((mouth, i) => {
+    const key = root(i)
+    groups.set(key, [...(groups.get(key) ?? []), mouth])
+  })
+  return [...groups.values()].map(portalOver)
+}
+
+/** A portal at each railway tunnel mouth (`railPortals`), then a portal or a head wall at each road tunnel mouth the build baked one at (`MAP.derived.mouths`). Reads no map tile. */
+export const standing = (): Array<Standing> => [
+  ...railPortals(),
   ...MAP.derived.mouths.flatMap((mouth) => standOf(mouth) ?? []),
 ]
 

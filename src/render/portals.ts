@@ -1,10 +1,14 @@
 /**
- * Tunnel portals, drawn chunk by chunk, each whole in its chunk: a face wall and its cornice, the
- * dark mouth, and a lined throat into the hill, or an underpass's head wall in the same pieces over
- * a flat-lintelled opening, wherever render/mouths stands one (at the railway's tunnel mouths, in old
- * stone round a single track, and at the road tunnels' mouths the build baked one at), coloured like
- * the road's bridges (`bridgeHex`). A train or a car passing a mouth vanishes behind its dark face;
- * the throat hides it where the hill over the tunnel is too low to.
+ * Tunnel portals, drawn chunk by chunk, each whole in its chunk: a face wall and its cornice round
+ * an open mouth, and a lined throat into the hill round it, or an underpass's head wall in the same
+ * pieces round a flat-lintelled opening, wherever render/mouths stands one (at the railway's tunnel
+ * mouths, in old stone round a single track or two, and at the road tunnels' mouths the build
+ * baked one at), coloured like the road's bridges (`bridgeHex`). Through the mouth the road or the
+ * track is seen running in under the throat's lining, and a car or a train going in with it, as
+ * far as the dark at the throat's far end: across the whole mouth on the railway, whose tunnels
+ * have only their track's first metres drawn (render/rail), and on a road only over the bore's
+ * walls, between which its road runs on. The terrain inside the throat, where the hill over the
+ * tunnel is lower than the throat's top, is not drawn (render/throats).
  *
  * @module render/portals
  */
@@ -17,6 +21,7 @@ import { bridgeHex } from "./lines.ts"
 import { measured, type Standing, standing } from "./mouths/index.ts"
 import { PALETTE } from "./palette.ts"
 import { block } from "./ribbons.ts"
+import { holdThroat } from "./throats.ts"
 
 /** What a portal is built of: its face wall, cornice and throat. */
 interface Stone {
@@ -36,6 +41,14 @@ const CONCRETE: Stone = {
   cornice: PALETTE.limestone,
   throat: PALETTE.stoneDark,
 }
+
+/** How far under the floor the mouth's sill lies, m: the road's or the track's surface runs in over it. */
+const SILL = 0.3
+/**
+ * How far inside its arch's steps the mouth's sides stand, m: in front of a road tunnel's bore
+ * walls (render/bores), which stand on its first step's plane and would flicker through the lining.
+ */
+const INSET = 0.03
 
 /** A three-space point. */
 type Point3 = readonly [number, number, number]
@@ -58,55 +71,61 @@ const portalPiece = (standing: Standing, stone: Stone): Piece => ({
       h,
       -(y + uy * a + ux * b),
     ]
-    const foot = Math.min(yOf(low), floor) - 0.5
-    const centre = (a: number) => [x + ux * a, -(y + uy * a)] as const
-    const [wx, wz] = centre(-thick / 2)
-    block(
-      tris,
-      wx,
-      (foot + top) / 2,
-      wz,
-      ux,
-      -uy,
-      thick / 2,
-      (top - foot) / 2,
-      portal.half,
-      stone.face,
-    )
-    block(
-      tris,
-      wx,
-      top + cornice.high / 2,
-      wz,
-      ux,
-      -uy,
-      thick / 2 + cornice.proud,
-      cornice.high / 2,
-      portal.half + cornice.proud,
+    const foot = Math.min(yOf(low), floor) - 0.5,
+      sill = floor - SILL
+    // The box `a0`–`a1` m out of the hill along the line, `b0`–`b1` m to its left and `h0`–`h1` high (render y), in `hex`.
+    const box = (
+      a0: number,
+      a1: number,
+      b0: number,
+      b1: number,
+      h0: number,
+      h1: number,
+      hex: number,
+    ) => {
+      if (a1 - a0 < 1e-6 || b1 - b0 < 1e-6 || h1 - h0 < 1e-6) return
+      const [cx, , cz] = p((a0 + a1) / 2, (b0 + b1) / 2, 0)
+      block(tris, cx, (h0 + h1) / 2, cz, ux, -uy, (a1 - a0) / 2, (h1 - h0) / 2, (b1 - b0) / 2, hex)
+    }
+    // A wall `a0`–`a1` m out of the hill round the open mouth, `half` m either side of the line and
+    // up to `over` (render y): under the mouth's sill, beside each step of its arch, and over its crown.
+    const round = (a0: number, a1: number, half: number, over: number, hex: number) => {
+      box(a0, a1, -half, half, foot, sill, hex)
+      let bottom = sill
+      for (const [w, step] of portal.mouth) {
+        box(a0, a1, w - INSET, half, bottom, floor + step, hex)
+        box(a0, a1, -half, INSET - w, bottom, floor + step, hex)
+        bottom = floor + step
+      }
+      box(a0, a1, -half, half, bottom, over, hex)
+    }
+    round(-thick, 0, portal.half, top, stone.face)
+    const { proud } = cornice
+    box(
+      -thick - proud,
+      proud,
+      -portal.half - proud,
+      portal.half + proud,
+      top,
+      top + cornice.high,
       stone.cornice,
     )
-    // The throat runs into the hill until the hill stands over it (a lined cut and cover where the map's ground is low).
-    const { half, high } = portal.throat
-    const [tx, tz] = centre(-thick - deep / 2)
-    block(
-      tris,
-      tx,
-      (foot + floor + high) / 2,
-      tz,
-      ux,
-      -uy,
-      deep / 2,
-      (floor + high - foot) / 2,
-      half,
-      stone.throat,
-    )
-    let bottom = floor - 0.3
-    for (const [w, step] of portal.mouth) {
+    // The throat runs into the hill until the hill stands over it (a lined cut and cover where the
+    // map's ground is low), lined round the mouth as the face wall is.
+    const { half, high } = portal.throat,
+      end = -thick - deep
+    round(end, -thick, half, floor + high, stone.throat)
+    holdThroat({ x, y, ux, uy, end, half, top: floor + high, sill })
+    // Past its end the dark: the whole mouth on a railway, whose track alone is drawn in its throat;
+    // on a road, over the bore's walls (its first step) alone, under which its road runs on between them.
+    const [first, ...over] = portal.mouth
+    let bottom = standing.road === undefined ? sill : floor + first![1]
+    for (const [w, step] of standing.road === undefined ? portal.mouth : over) {
       tris.face(
-        p(0.02, -w, bottom),
-        p(0.02, w, bottom),
-        p(0.02, w, floor + step),
-        p(0.02, -w, floor + step),
+        p(end, -w, bottom),
+        p(end, w, bottom),
+        p(end, w, floor + step),
+        p(end, -w, floor + step),
         [ux, 0, -uy],
         PALETTE.tunnelDark,
       )

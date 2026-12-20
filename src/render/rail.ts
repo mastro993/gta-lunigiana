@@ -1,7 +1,8 @@
 /**
  * The railway's static parts, drawn chunk by chunk like the roads: every `MAP.rail` piece (the
- * lines' running track, loops and sidings) and the lines' run-outs over the drawn run past their
- * terminals (render/drawn-runs), the fixed parts of each level crossing, and the tunnel portals
+ * lines' running track, loops and sidings; a tunnel's only as far in from its mouths as a portal's
+ * open mouth shows it) and the lines' run-outs over the drawn run past their terminals
+ * (render/drawn-runs), the fixed parts of each level crossing, and the tunnel portals
  * (render/portals). Drawn widths are reading widths, not real ones: at 5 texels/m, the zoom a
  * driven train lives at, a real sleeper every 0.6 m is 1.5 texels a period on the screen's vertical
  * and breaks into a crawling moiré, and a real 0.07 m rail head flickers (at 0.18 m, 0.9 texel,
@@ -22,6 +23,8 @@ import { drawnTrack } from "./drawn-runs.ts"
 import { type Box, emptySink, type Piece, type Sink, type Triangles } from "./geometry.ts"
 import { atGradeY, surfaceY, terrainY, yOf } from "./ground.ts"
 import { deck } from "./lines.ts"
+import { railMouths } from "./mouths/index.ts"
+import { THICK, THROAT } from "./mouths/shapes.ts"
 import { PALETTE } from "./palette.ts"
 import { portalPieces } from "./portals.ts"
 import { append, block, strips, surfaceNear, surfaceReads } from "./ribbons.ts"
@@ -92,14 +95,17 @@ const section = (x: number, y: number, z: number, [nx, ny]: readonly [number, nu
   return { lt: edge(1, BED.half, top), rt: edge(-1, BED.half, top), lf: foot(1), rf: foot(-1) }
 }
 
+/** A line's points and its profile. */
+interface Line {
+  readonly pts: ReadonlyArray<number>
+  readonly z: ReadonlyArray<number>
+}
+
 /**
  * The ballast bed under segments k0..k1 of an at-grade line, densified every 2 m, each stretch in the chunk of its
  * midpoint: a top `BED.half` m either side and shoulders sloping to the terrain, no corner of it within `BED_CLEAR` m of a box.
  */
-const bed = (line: {
-  readonly pts: ReadonlyArray<number>
-  readonly z: ReadonlyArray<number>
-}): Piece => ({
+const bed = (line: Line): Piece => ({
   pts: line.pts,
   draw: (at, k0, k1) => {
     const { pts, z } = line,
@@ -139,49 +145,106 @@ const bed = (line: {
 })
 
 /**
- * Every rail piece's track and the lines' drawn runs past their terminals (`drawnTrack`): the bed at grade (a deck on a
- * bridge), sleepers (wooden on a siding) and rails; tunnels are dark.
+ * How far into a tunnel from its mouth its track is drawn, m: as far as a portal's throat can run
+ * past its face wall (render/mouths), where the open mouth shows it; past the throat's end the
+ * dark there and the hill hide it.
  */
-const track = (): Array<Piece> =>
-  drawnTrack().flatMap((rail) => {
-    if (rail.tunnel === true) return []
-    const lifted = rail.bridge === true,
-      line = { pts: rail.pts, z: rail.z }
-    const y = (lift: number) => (x: number, y: number, z: number) => surfaceY(z, x, y, lift, lifted)
-    const inBox = (x: number, y: number) => boxAt(x, y, 0) >= 0
-    const sleepers = rail.kind === "siding" ? PALETTE.woodBrown : PALETTE.sleeperConcrete
-    return [
-      lifted
-        ? deck(
-            rail.pts,
-            (k) => yOf(rail.z[k]!) + DECK_BALLAST.lift,
-            DECK_BALLAST.width,
-            PALETTE.stoneMid,
-          )
-        : bed(line),
-      strips(line, [
-        ...(lifted
-          ? [{ ...line, width: DECK_BALLAST.width, hex: PALETTE.ballast, y: y(DECK_BALLAST.lift) }]
-          : []),
-        {
-          ...line,
-          width: SLEEPER.width,
-          hex: sleepers,
-          dash: SLEEPER.dash,
-          y: y(SLEEPER.lift),
-          skip: inBox,
-        },
-        ...[-1, 1].map((side) => ({
-          ...line,
-          width: RAIL,
-          hex: PALETTE.railSteel,
-          offset: (side * GAUGE) / 2,
-          y: y(RAIL_LIFT),
-          skip: inBox,
-        })),
-      ]),
-    ]
+const INTO_MOUTH = THICK + THROAT.longest
+
+/** Line `line`'s first `reach` m from its start. */
+const headOf = ({ pts, z }: Line, reach: number): Line => {
+  const head = [pts[0]!, pts[1]!],
+    profile = [z[0]!]
+  let left = reach
+  for (let k = 0; k + 1 < z.length && left > 0; k++) {
+    const dx = pts[2 * k + 2]! - pts[2 * k]!,
+      dy = pts[2 * k + 3]! - pts[2 * k + 1]!,
+      length = Math.hypot(dx, dy),
+      t = Math.min(1, left / (length || 1))
+    head.push(pts[2 * k]! + dx * t, pts[2 * k + 1]! + dy * t)
+    profile.push(z[k]! + (z[k + 1]! - z[k]!) * t)
+    left -= length
+  }
+  return { pts: head, z: profile }
+}
+
+/** Line `line` run the other way. */
+const reversed = ({ pts, z }: Line): Line => ({
+  pts: pts.map((_, i) => pts[pts.length - 2 - i + 2 * (i % 2)]!),
+  z: z.toReversed(),
+})
+
+/**
+ * The stretches of tunnel piece `line` its portals' open mouths show: INTO_MOUTH m in from each of
+ * its ends that is a mouth (`mouths`, by its vertex), at most half its length where both are.
+ */
+const inMouths = (line: Line, mouths: ReadonlySet<string>): Array<Line> => {
+  const n = line.z.length,
+    ends = [line, reversed(line)].filter(({ pts }) => mouths.has(`${pts[0]},${pts[1]}`))
+  let length = 0
+  for (let k = 0; k + 1 < n; k++)
+    length += Math.hypot(
+      line.pts[2 * k + 2]! - line.pts[2 * k]!,
+      line.pts[2 * k + 3]! - line.pts[2 * k + 1]!,
+    )
+  return ends.map((end) => headOf(end, Math.min(INTO_MOUTH, length / ends.length)))
+}
+
+/**
+ * The track laid along `line`, its sleepers `sleepers`: the bed (a deck on a bridge), sleepers and
+ * rails, at grade over the terrain, on a bridge or in a tunnel on the line's profile.
+ */
+const laid = (line: Line, on: "grade" | "bridge" | "tunnel", sleepers: number): Array<Piece> => {
+  const lifted = on !== "grade"
+  const y = (lift: number) => (x: number, y: number, z: number) => surfaceY(z, x, y, lift, lifted)
+  const inBox = (x: number, y: number) => boxAt(x, y, 0) >= 0
+  return [
+    on === "bridge"
+      ? deck(
+          line.pts,
+          (k) => yOf(line.z[k]!) + DECK_BALLAST.lift,
+          DECK_BALLAST.width,
+          PALETTE.stoneMid,
+        )
+      : bed(line),
+    strips(line, [
+      ...(on === "bridge"
+        ? [{ ...line, width: DECK_BALLAST.width, hex: PALETTE.ballast, y: y(DECK_BALLAST.lift) }]
+        : []),
+      {
+        ...line,
+        width: SLEEPER.width,
+        hex: sleepers,
+        dash: SLEEPER.dash,
+        y: y(SLEEPER.lift),
+        skip: inBox,
+      },
+      ...[-1, 1].map((side) => ({
+        ...line,
+        width: RAIL,
+        hex: PALETTE.railSteel,
+        offset: (side * GAUGE) / 2,
+        y: y(RAIL_LIFT),
+        skip: inBox,
+      })),
+    ]),
+  ]
+}
+
+/**
+ * Every rail piece's track and the lines' drawn runs past their terminals (`drawnTrack`), wooden
+ * sleepers on a siding (`laid`); a tunnel's only where its portals' open mouths show it (`inMouths`).
+ */
+const track = (): Array<Piece> => {
+  const mouths = new Set(railMouths().map(({ x, y }) => `${x},${y}`))
+  return drawnTrack().flatMap((rail) => {
+    const line = { pts: rail.pts, z: rail.z },
+      sleepers = rail.kind === "siding" ? PALETTE.woodBrown : PALETTE.sleeperConcrete
+    if (rail.tunnel === true)
+      return inMouths(line, mouths).flatMap((stretch) => laid(stretch, "tunnel", sleepers))
+    return laid(line, rail.bridge === true ? "bridge" : "grade", sleepers)
   })
+}
 
 /** A flat quad over the road from (ax, ay) to (bx, by), `width` m across, `offset` left, `over` m over `surface`. */
 const overRoad = (

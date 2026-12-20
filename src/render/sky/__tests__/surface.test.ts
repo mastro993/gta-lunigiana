@@ -38,6 +38,7 @@ import {
 import { yOf } from "../../ground.ts"
 import { viewAxes } from "../../pipeline.ts"
 import { CUT_UNIFORMS } from "../../see-through.ts"
+import { THROAT_UNIFORMS } from "../../throats.ts"
 import { treeValues } from "../season.ts"
 import {
   applySurface,
@@ -115,6 +116,14 @@ test("patchShader rewrites three's Lambert program at each anchor exactly once, 
       f.indexOf("cutAway(-vViewPosition") < f.indexOf("float weatherSun = "),
       `${variant}: cut before it is shaded`,
     )
+    // The terrain alone is not drawn inside the portals' throats (render/throats), so their open mouths show their floor.
+    assert.equal(f.includes("#define CLIP_THROATS"), variant === "terrain", `${variant}: throats`)
+    assert.equal(count(f, "if (inThroat(vWeatherWorld)) discard;"), 1)
+    assert.ok(
+      f.indexOf("inThroat(vWeatherWorld)") < f.indexOf("float weatherSun = "),
+      `${variant}: clipped before it is shaded`,
+    )
+    assert.equal(shader.uniforms.uThroats, THROAT_UNIFORMS.uThroats, "the shared cells")
     assert.equal(f.includes("#define WEATHER_ROAD"), variant === "road")
     assert.equal(v.includes("#define WEATHER_TREE"), variant === "tree")
     assert.equal(f.includes("#define WEATHER_WATER"), variant === "water")

@@ -12,7 +12,7 @@ import { type Bore, boreOf, UNDER } from "../bores.ts"
 /**
  * A portal's shape, m: the face wall's half width and height over the floor, and its thickness and
  * the cornice on it (how far it stands proud of the wall all round, and its height); the lined
- * throat's half width and height over the floor; and the dark mouth as steps of an arch (half
+ * throat's half width and height over the floor; and the open mouth as steps of an arch (half
  * width, top over the floor).
  */
 export interface Portal {
@@ -58,8 +58,23 @@ export const portalRound = (
   }
 }
 
-/** A single-track tunnel's portal: its mouth 4.8 m wide, springing 4.6 m over the rail head, 5.8 m to its crown. */
-export const RAIL_PORTAL = portalRound({ half: 2.4, spring: 4.6 })
+/** A single track's bore, m: its half width, and its springing over the rail head. */
+const RAIL_BORE = { half: 2.4, spring: 4.6 } as const
+
+/**
+ * A railway tunnel's portal round tracks side by side whose outer centrelines lie `spread` m apart
+ * (none for a single track's: its mouth 4.8 m wide, springing 4.6 m over the rail head, 5.8 m to
+ * its crown): a single track's bore widened by the spread, springing as high.
+ */
+export const railPortal = (spread = 0): Portal =>
+  portalRound({ half: RAIL_BORE.half + spread / 2, spring: RAIL_BORE.spring })
+
+/**
+ * Tracks coming out of the hill closer than this side by side, m, come out of one portal (a double
+ * track's, mapped as two tunnels): nearer, a single track's face wall would stand in front of its
+ * neighbour's mouth.
+ */
+export const SIDE_BY_SIDE = railPortal().half + RAIL_BORE.half
 
 /**
  * An underpass's head wall, m: how far it stands past its opening's sides (over the box's lining,

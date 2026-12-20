@@ -1,8 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import { Ops } from "@typeonce/ritmo-math"
+
 import type { Road } from "../../sim/map/index.ts"
-import { endsOf, type Mouth } from "../mouths/__tests__/mouth-checks.ts"
+import { VIEW_REACH } from "../../sim/view.ts"
+import { yOf } from "../ground.ts"
+import { endsOf, type Mouth, standingAt } from "../mouths/__tests__/mouth-checks.ts"
 import {
   bakedAt,
   CASOLA,
@@ -12,8 +16,10 @@ import {
   TRACK,
   tunnelAt,
 } from "../mouths/__tests__/tunnels.ts"
+import { measured } from "../mouths/index.ts"
 import { PALETTE } from "../palette.ts"
-import { checkHeadWall, checkNoPortal, checkPortal } from "./portal-checks.ts"
+import { followThroats, THROAT_UNIFORMS } from "../throats.ts"
+import { checkHeadWall, checkNoPortal, checkPortal, drawn, portalAt } from "./portal-checks.ts"
 import { checkBore, checkRibbon } from "./tunnel-checks.ts"
 
 // Road tunnels as drawn, found by geometry (src/render/mouths/__tests__/tunnels.ts): the SR445's
@@ -30,23 +36,54 @@ test("the SR445's tunnel by Groppoli: its road drawn through the hill at its flo
   assert.ok(walls > 100, `${walls} wall triangles`)
 })
 
-test("both mouths of the SR445's tunnel by Groppoli: a concrete portal, its dark mouth facing out of the hill", () => {
+test("both mouths of the SR445's tunnel by Groppoli: a concrete portal, its mouth open to its throat's end", () => {
   const [road, id] = tunnelAt(SR445)
   for (const mouth of endsOf(road, id)) checkPortal(road, mouth, PALETTE.plasterGrey)
 })
 
-test("both mouths of the 196 m track's tunnel: an old stone portal, its dark mouth facing out of the hill", () => {
+// Regression: with the mouth open, the hill's surface ran through the SR445's west throat, over
+// its road, as the map's ground over a tunnel's first metres stands lower than a throat's top.
+test("both mouths of the SR445's tunnel by Groppoli: each portal, drawn, hands the terrain's clip its throat, from its sill to its top, while it is the nearest the focus in sight, and none out of sight", () => {
+  const [road, id] = tunnelAt(SR445)
+  for (const mouth of endsOf(road, id)) {
+    drawn(portalAt(mouth.x, mouth.y))
+    const at = standingAt(mouth.x, mouth.y),
+      { thick, throat } = at.portal,
+      [face, box] = THROAT_UNIFORMS.uThroats.value
+    followThroats(mouth.x, mouth.y, VIEW_REACH)
+    assert.deepEqual(
+      [face!.x, face!.y, face!.z, face!.w],
+      [at.x, -at.y, Ops.cos(at.angle), Ops.sin(at.angle)],
+      "its face and the way out of the hill",
+    )
+    assert.deepEqual(
+      [box!.x, box!.y, box!.z, box!.w],
+      [
+        -thick - measured(at).throat,
+        throat.half,
+        yOf(at.z) + throat.high,
+        // the sill, 0.3 m under the floor
+        yOf(at.z) - 0.3,
+      ],
+      "its far end, its half width, its top and its sill",
+    )
+    followThroats(mouth.x + 2000, mouth.y, VIEW_REACH)
+    assert.equal(box!.y, 0, "none 2 km off")
+  }
+})
+
+test("both mouths of the 196 m track's tunnel: an old stone portal, its mouth open to its throat's end", () => {
   const [road, id] = tunnelAt(TRACK)
   assert.equal(road.cls, "track")
   for (const mouth of endsOf(road, id)) checkPortal(road, mouth, PALETTE.stoneMid)
 })
 
-test("the 87 m path under the line at Equi Terme: an old stone portal where each stands, its dark mouth facing out of the hill", () => {
+test("the 87 m path under the line at Equi Terme: an old stone portal where each stands, its mouth open to its throat's end", () => {
   const [road, id] = tunnelAt(PATH)
   for (const end of endsOf(road, id)) checkPortal(road, bakedAt(end, id), PALETTE.stoneMid)
 })
 
-test("Pieve San Lorenzo's underpass under the station: an old stone head wall at its south mouth, its opening at the road's clear height facing out of the bank; no portal at its north mouth", () => {
+test("Pieve San Lorenzo's underpass under the station: an old stone head wall at its south mouth, its opening open at the road's clear height to its throat's end; no portal at its north mouth", () => {
   const [road, id] = tunnelAt(PIEVE)
   const [south, north] = endsOf(road, id).sort((a, b) => a.y - b.y) as [Mouth, Mouth]
   checkHeadWall(road, south, PALETTE.stoneMid)
