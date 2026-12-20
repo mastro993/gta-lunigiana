@@ -356,6 +356,11 @@ const compareFrames = async (
   for (const spot of command.spots) {
     // The ambient life gathers round the player, not the view: with the player left at the spawn, a spot's frame lacks it.
     await settle(tab, spot.x, spot.y, 0)
+    const stand = await evaluate<{ x: number; y: number } | null>(tab, PLAYER_SCRIPT)
+    if (stand === null || Math.hypot(stand.x - spot.x, stand.y - spot.y) > NEAR_SPOT)
+      throw new Error(
+        `${spot.name}: the player stands at ${stand === null ? "nowhere" : `(${Math.round(stand.x)}, ${Math.round(stand.y)})`}, not within ${NEAR_SPOT} m of (${spot.x}, ${spot.y}): the teleport did not land, so what gathers round the player would be missing`,
+      )
     await pin(tab, spot, command.waitS)
     // Behind the settings the game is paused: nothing else draws, and the actors stand still.
     await press(tab, "Escape", "Escape", 27)
@@ -467,6 +472,12 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
     over,
   }
 }
+
+/** How far (m) the player may stand from a frames spot after `settle`: `clearSpot`'s reach (`CLEAR_WITHIN`, src/sim/body.ts), which moves a teleport out of walls and buildings. */
+const NEAR_SPOT = 60
+
+/** The page script that gives the player's map position, or null when the game has no player view yet. */
+const PLAYER_SCRIPT = `(() => { const p = gta.player(); return p === undefined ? null : { x: p.pose.x, y: p.pose.y } })()`
 
 /** Puts the player at (x, y) facing `angle` and waits until the resident tiles hold still for 1 s (20 s at most). */
 const settle = async (tab: Tab, x: number, y: number, angle: number): Promise<void> => {
