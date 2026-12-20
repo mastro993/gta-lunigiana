@@ -3,9 +3,13 @@ import { test } from "node:test"
 
 import { Matrix4, Quaternion, Vector3 } from "three"
 
-import { treesIn } from "../../../sim/map/index.ts"
+import { heightAt, treesIn } from "../../../sim/map/index.ts"
+import { setTileSource, tileFromDisk } from "../../../sim/map/source.ts"
+import { STEP_REACH } from "../../../sim/map/tiles.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { leavesOf, type Season, seasonOn, since } from "../../../sim/sky/leaves.ts"
+import { windAt } from "../../../sim/sky/local.ts"
+import { VIEW_REACH } from "../../../sim/view.ts"
 import { drawnY, terrainY } from "../../ground.ts"
 import { PALETTE } from "../../palette.ts"
 import { residentAround } from "../../testing.ts"
@@ -142,8 +146,18 @@ test("in early November the wood's broadleaf trees within 40 m give off leaves o
     assert.ok(AUTUMN.has(t.hex), `colour ${t.hex.toString(16)}`)
     assert.ok(t.rate > 0 && t.height > 0 && t.crown > 0)
   }
-  const wider = leafTrees(WOOD.x, WOOD.y, season, new Map(), LEAF_REACH + 10)
-  assert.ok(wider.some((t) => Math.hypot(t.x - WOOD.x, t.y - WOOD.y) > LEAF_REACH))
+  // Trees that give off leaves stand just past 40 m too.
+  const past: Array<readonly [number, number, number]> = []
+  treesIn(WOOD.x - 50, WOOD.y - 50, WOOD.x + 50, WOOD.y + 50, (x, y, _size, id) => {
+    const away = Math.hypot(x - WOOD.x, y - WOOD.y)
+    if (away > LEAF_REACH && away <= LEAF_REACH + 10) past.push([x, y, id])
+  })
+  assert.ok(
+    past.some(([x, y, id]) => {
+      const tree = treeSeason(x, y, id)
+      return tree !== undefined && leafRate(season, tree) > 0
+    }),
+  )
   // Moving on 200 m: the trees left behind are forgotten.
   const kept = seasons.size
   leafTrees(WOOD.x + 200, WOOD.y, season, seasons)
@@ -172,6 +186,38 @@ const leavesNow = (leaves: Leaves) => {
   })
 }
 
+/**
+ * Plays `leaves` frame by frame from sim time `from` until all are gone. A leaf that keeps still
+ * lies on the drawn ground (`near`: the tree's ground); returns those that lay, when the first lay
+ * down and when the first went.
+ */
+const settle = (leaves: Leaves, near: number, from: number) => {
+  let before = leavesNow(leaves),
+    lay: number | undefined,
+    went: number | undefined
+  const lying: Array<{ x: number; z: number }> = []
+  for (let now = from; now < from + 60 && leaves.count > 0; now += 0.05) {
+    leaves.update(now)
+    const leavesThen = leavesNow(leaves)
+    if (leavesThen.length < before.length) went ??= now
+    else
+      leavesThen.forEach((leaf, i) => {
+        const was = before[i]!
+        if (leaf.x !== was.x || leaf.y !== was.y || leaf.z !== was.z) return
+        const under = drawnY(leaf.x, -leaf.z, near)
+        assert.ok(
+          Math.abs(leaf.y - under) < 0.06,
+          `${(leaf.y - under).toFixed(3)} m off the ground`,
+        )
+        lay ??= now
+        lying.push(leaf)
+      })
+    before = leavesThen
+  }
+  assert.equal(leaves.count, 0, "each shrinks and goes")
+  return { lying, lay, went }
+}
+
 test("a leaf flutters down from its tree's crown, drifting with the wind, lies on the ground under it for 3 s and shrinks away", () => {
   // A chestnut on the wood's steep slope.
   const ground = terrainY(WOOD.x, WOOD.y),
@@ -198,31 +244,8 @@ test("a leaf flutters down from its tree's crown, drifting with the wind, lies o
       assert.ok(Math.hypot(leaf.x - WOOD.x, -leaf.z - WOOD.y) < chestnut.crown + 1)
       assert.ok(leaf.y > ground + 0.5 * chestnut.height && leaf.y < ground + chestnut.height)
     }
-    // Frame by frame until all are gone: a leaf that keeps still lies on the drawn ground, and the
-    // first goes no sooner than 3 s after the first lies down.
-    let before = born,
-      lay: number | undefined,
-      went: number | undefined
-    const lying: Array<{ x: number; z: number }> = []
-    for (let now = 0.25; now < 40 && leaves.count > 0; now += 0.05) {
-      leaves.update(now)
-      const leavesThen = leavesNow(leaves)
-      if (leavesThen.length < before.length) went ??= now
-      else
-        leavesThen.forEach((leaf, i) => {
-          const was = before[i]!
-          if (leaf.x !== was.x || leaf.y !== was.y || leaf.z !== was.z) return
-          const under = drawnY(leaf.x, -leaf.z, ground)
-          assert.ok(
-            Math.abs(leaf.y - under) < 0.06,
-            `${(leaf.y - under).toFixed(3)} m off the ground`,
-          )
-          lay ??= now
-          lying.push(leaf)
-        })
-      before = leavesThen
-    }
-    assert.equal(leaves.count, 0, "each shrinks and goes")
+    // Frame by frame until all are gone: the first goes no sooner than 3 s after the first lies down.
+    const { lying, lay, went } = settle(leaves, ground, 0.25)
     assert.ok(lay !== undefined && went !== undefined && went - lay >= 2.9, `${went} − ${lay}`)
     // Downwind of the trunk in the wind, round it in a calm.
     const east = lying.reduce((sum, leaf) => sum + leaf.x - WOOD.x, 0) / lying.length
@@ -233,9 +256,83 @@ test("a leaf flutters down from its tree's crown, drifting with the wind, lies o
 
 test("a tree giving off none drops none, and the pool holds at most 128", () => {
   const leaves = new Leaves(seeded(3)),
-    tree = { x: WOOD.x, y: WOOD.y, ground: 0, height: 10, crown: 3, hex: 0, rate: 0 }
+    tree = {
+      x: WOOD.x,
+      y: WOOD.y,
+      ground: terrainY(WOOD.x, WOOD.y),
+      height: 10,
+      crown: 3,
+      hex: 0,
+      rate: 0,
+    }
   for (let f = 0; f <= 600; f++) leaves.emit([tree], { x: 5, y: 0 }, f / 60)
   assert.equal(leaves.count, 0)
   for (let f = 0; f <= 600; f++) leaves.emit([{ ...tree, rate: 1000 }], { x: 0, y: 0 }, 10 + f / 60)
   assert.equal(leaves.count, 128)
+})
+
+test("on the wood's slope with the wind blowing up it, each leaf flutters down from its crown at 0.8–1.4 m/s, never born lying, and lies on the ground where it comes down", () => {
+  const ground = terrainY(WOOD.x, WOOD.y),
+    gx = (terrainY(WOOD.x + 5, WOOD.y) - terrainY(WOOD.x - 5, WOOD.y)) / 10,
+    gy = (terrainY(WOOD.x, WOOD.y + 5) - terrainY(WOOD.x, WOOD.y - 5)) / 10,
+    slope = Math.hypot(gx, gy)
+  assert.ok(slope > 0.3, `a slope of ${slope.toFixed(2)}`)
+  const chestnut: LeafTree = {
+    x: WOOD.x,
+    y: WOOD.y,
+    ground,
+    height: 14,
+    crown: 4,
+    hex: PALETTE.autumnBroadleaf,
+    rate: 40,
+  }
+  // The Rain regime's 5 m/s and the Windy regime's 11, up the slope.
+  for (const speed of [5, 11]) {
+    const wind = { x: (gx / slope) * speed, y: (gy / slope) * speed },
+      leaves = new Leaves(seeded(11))
+    leaves.emit([chestnut], wind, 0)
+    leaves.emit([chestnut], wind, 0.2)
+    leaves.update(0.25)
+    const first = leavesNow(leaves)
+    leaves.update(0.45)
+    const then = leavesNow(leaves)
+    assert.ok(first.length >= 6 && then.length === first.length, `${first.length} leaves`)
+    first.forEach((leaf, i) => {
+      assert.ok(leaf.y - drawnY(leaf.x, -leaf.z, ground) > 0.5, "in the air")
+      const sinks = (leaf.y - then[i]!.y) / 0.2
+      assert.ok(sinks > 0.75 && sinks < 1.45, `sinks at ${sinks.toFixed(2)} m/s`)
+    })
+    assert.ok(settle(leaves, ground, 0.5).lying.length > 0)
+  }
+})
+
+test("a leaf the wind carries down a mountain's slope goes in the air out of view, and reads no ground outside the tiles in memory", () => {
+  // The beech wood at (4200, -2400), 1,672 m, on 15 October in the Windy regime's targets (11 m/s
+  // toward the south-west at the low ground, 2.4 times that up here): the slope falls downwind.
+  const spot = { x: 4200, y: -2400 },
+    windy = { wind: 11, windAngle: (5 * Math.PI) / 4 }
+  // What the browser holds round a player there, and no more: a read of any other tile throws.
+  residentAround([spot], STEP_REACH)
+  setTileSource(undefined)
+  try {
+    const trees = leafTrees(spot.x, spot.y, seasonOn(noon(10, 15)), new Map()),
+      wind = windAt(windy, heightAt(spot.x, spot.y)),
+      leaves = new Leaves(seeded(7))
+    assert.ok(trees.length > 10, `${trees.length} trees`)
+    let most = 0,
+      far = 0
+    for (let f = 0; f <= 60 * 120; f++) {
+      leaves.emit(trees, wind, f / 60)
+      leaves.update(f / 60)
+      most = Math.max(most, leaves.count)
+      if (f % 10 === 0)
+        for (const leaf of leavesNow(leaves))
+          far = Math.max(far, Math.hypot(leaf.x - spot.x, -leaf.z - spot.y))
+    }
+    assert.ok(most > 10, `${most} leaves at most`)
+    // A trunk within 40 m of the player, and its leaves within 130 m of it.
+    assert.ok(far <= 2 * LEAF_REACH + VIEW_REACH, `a leaf ${far.toFixed(0)} m from the player`)
+  } finally {
+    setTileSource(tileFromDisk)
+  }
 })

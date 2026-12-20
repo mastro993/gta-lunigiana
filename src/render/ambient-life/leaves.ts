@@ -4,24 +4,30 @@
  * and in a gust, and a marcescent oak a tenth as many of its dead ones from its fall to its
  * leaf-out (`leafRate`, the days as `leavesOf` meets them in sim/sky/leaves). A leaf is one small
  * quad of its tree's colour in a pool of its own in the smoke's program: it flutters down
- * drifting with the wind, lies on the ground under it for a few seconds and shrinks away, all by
- * sim time, so it hangs still while the game is paused. Host state for the page's life.
+ * drifting with the wind, lies on the ground where it comes down for a few seconds and shrinks
+ * away, all by sim time, so it hangs still while the game is paused; one the wind carries out of
+ * view, or still in the air after a minute, shrinks away there. Host state for the page's life.
  *
  * @module render/ambient-life/leaves
  */
 import {
   BufferGeometry,
   Color,
+  CustomBlending,
   Float32BufferAttribute,
   type InstancedMesh,
   Matrix4,
+  MaxEquation,
   MeshLambertMaterial,
+  OneMinusSrcAlphaFactor,
   Quaternion,
+  SrcAlphaFactor,
   Vector3,
 } from "three"
 
 import { crownOf, heightOf, treesIn } from "../../sim/map/index.ts"
 import { leavesOf, type Season, type Seasonal, seasonal, since } from "../../sim/sky/leaves.ts"
+import { VIEW_REACH } from "../../sim/view.ts"
 import { drawnY, terrainY } from "../ground.ts"
 import { DRAW_ORDER } from "../order.ts"
 import { PALETTE } from "../palette.ts"
@@ -40,8 +46,9 @@ const LEAVES = 128
  */
 const RATE = { peak: 0.1, first: 0.15, dead: 0.1 } as const
 /**
- * The wind's part (TUNED): each m/s at the focus adds `perMs` to the rate at a gust's peak, the
- * gusts rolling downwind `wave` m long at `omega` rad/s, the crowns' first gust's.
+ * The wind's part (TUNED): each m/s at the player's ground adds `perMs` to the rate at a gust's
+ * peak, the gusts rolling downwind `wave` m long at `omega` rad/s: the length and pace of the
+ * crowns' first gust (render/sky/surface), not in step with it.
  */
 const GUST = { perMs: 0.25, wave: 40, omega: 1.7 } as const
 /**
@@ -66,6 +73,22 @@ const FALL = {
 const SIZE = { long: 0.4, wide: 0.25 } as const
 /** Spawns a frame stands for at most, s: a stalled tab does not dump a shower. */
 const LONGEST = 0.25
+/**
+ * How a leaf's landing is found as it is born: its fall is marched in steps of at most `step` s
+ * and `metres` m of travel, so no rise of the ground between two reads is missed, then the step
+ * that meets the drawn ground is halved `halves` times. A leaf still in the air after `longest` s
+ * (one drifting down a slope as steep as its fall), or `drift` m from its trunk, shrinks away there
+ * over its fall's last `FALL.shrink` s: `drift` is past the view of a player within `LEAF_REACH`
+ * of the trunk, and keeps the ground it reads within 170 m of the player, well inside the tiles in
+ * memory (`STEP_REACH`, 600 m).
+ */
+const MARCH = {
+  step: 0.5,
+  metres: 2,
+  halves: 6,
+  longest: 60,
+  drift: VIEW_REACH + LEAF_REACH,
+} as const
 
 /** Each falling kind's autumn colour, as its crown's (render/sky/season); a marcescent oak's dead leaves `oakDead`. */
 const AUTUMN = {
@@ -110,7 +133,7 @@ export interface LeafTree {
 const found: Array<number> = []
 
 /**
- * The trees within `reach` m of (x, y) (their tiles in memory) giving off leaves in `season`,
+ * The trees within `LEAF_REACH` of (x, y) (their tiles in memory) giving off leaves in `season`,
  * each its leaves' colour and rate (`leafRate`). `seasons` keeps each tree's season by id (null:
  * a snag) for the next call; trees no longer near are dropped from it.
  */
@@ -119,8 +142,8 @@ export const leafTrees = (
   y: number,
   season: Season,
   seasons: Map<number, TreeSeason | null>,
-  reach = LEAF_REACH,
 ): Array<LeafTree> => {
+  const reach = LEAF_REACH
   found.length = 0
   treesIn(x - reach, y - reach, x + reach, y + reach, (tx, ty, size, id) => {
     if (Math.hypot(tx - x, ty - y) <= reach) found.push(tx, ty, size, id)
@@ -169,8 +192,11 @@ const leafShape = (): BufferGeometry => {
 
 /**
  * The leaves' material: the smoke's (`render/smoke`), lit by the actor variant (cloud shadows, no
- * snow), transparent and writing no depth, so the outlines leave a leaf in the air alone, but
- * opaque to the eye. Its program is the smoke's: nothing new compiles.
+ * snow), transparent and writing no depth, so the outlines draw no line round a leaf in the air,
+ * but opaque to the eye. The target's alpha keeps the higher of the leaf's 1 and its own, so a
+ * leaf over the ground cover (`COVER_ALPHA`) or an actor (2) keeps their mark and the outlines and
+ * the rain splashes leave it as they leave them, and one over the water hides its mirror. Its
+ * program is the smoke's (the blend is the GPU's state, not the program's): nothing new compiles.
  */
 const material = weatherMaterial(
   new MeshLambertMaterial({
@@ -179,15 +205,20 @@ const material = weatherMaterial(
     transparent: true,
     opacity: 1,
     depthWrite: false,
+    blending: CustomBlending,
+    blendSrc: SrcAlphaFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    blendEquationAlpha: MaxEquation,
   }),
   "actor",
 )
 
 /**
  * Where each of a leaf's floats sits in its slot: its spawn (three space: x, the height it falls
- * from, z), its drift (m/s, three x and z), the height it lies at, its birth (sim s), the age it
- * lands at (s), its swing (m) and beat (rad/s), its tumble's axis (three floats, a unit vector) and rate (rad/s),
- * its yaw lying down, its size (× `SIZE`) and its swing's phase (rad).
+ * from, z), its drift (m/s, three x and z), the height it ends its fall at, its birth (sim s), the
+ * age it ends its fall at (s), its swing (m) and beat (rad/s), its tumble's axis (three floats, a
+ * unit vector) and rate (rad/s), its yaw lying down, its size (× `SIZE`), its swing's phase (rad)
+ * and whether it lies on the ground at the end of its fall (1) or shrinks away in the air (0).
  */
 const F = {
   x: 0,
@@ -205,9 +236,10 @@ const F = {
   yaw: 14,
   size: 15,
   phase: 16,
+  lies: 17,
 } as const
 /** Floats per leaf. */
-const STRIDE = 17
+const STRIDE = 18
 
 const matrix = new Matrix4(),
   at = new Vector3(),
@@ -215,7 +247,8 @@ const matrix = new Matrix4(),
   turn = new Quaternion(),
   scale = new Vector3(),
   up = new Vector3(0, 1, 0),
-  tint = new Color()
+  tint = new Color(),
+  spot = { x: 0, y: 0 }
 
 /** A draw from `random` in [min, max). */
 const between = (random: () => number, [min, max]: readonly [number, number]): number =>
@@ -265,14 +298,23 @@ export class Leaves {
     }
   }
 
-  /** One leaf from `tree`'s crown at sim time `now`, falling in `wind`; none when the pool is full. */
+  /** Lets every leaf go, as the switch turns off: none is left to show when it turns on again. */
+  clear(): void {
+    this.pool.clear()
+    this.last = undefined
+  }
+
+  /**
+   * One leaf from `tree`'s crown at sim time `now`, falling in `wind`: none when the pool is full,
+   * nor where its crown's spot is under the ground of a steep slope. Its fall is marched until it
+   * meets the drawn ground (`MARCH`), where it will lie, or until it ends in the air.
+   */
   private leaf(
     tree: LeafTree,
     wind: { readonly x: number; readonly y: number },
     now: number,
   ): void {
-    const i = this.pool.take()
-    if (i < 0) return
+    if (this.pool.mesh.count >= LEAVES) return
     const r = this.random,
       round = r() * 2 * Math.PI,
       out = tree.crown * Math.sqrt(r()) * 0.9,
@@ -285,27 +327,51 @@ export class Leaves {
       swing = between(r, FALL.swing),
       beat = between(r, FALL.beat),
       phase = r() * 2 * Math.PI
-    // Where it comes down at `t` s: drifted and swung across.
-    const down = (t: number) => {
+    // Where it is `t` s after its birth (map x, y, into `spot`): drifted, and swung to and fro.
+    const place = (t: number): void => {
       const off = swing * Math.sin(beat * t + phase)
-      return drawnY(
-        x + vx * t + off * Math.cos(phase),
-        y + vy * t - off * Math.sin(phase),
-        tree.ground,
-      )
+      spot.x = x + vx * t + off * Math.cos(phase)
+      spot.y = y + vy * t - off * Math.sin(phase)
     }
-    // When it lands: on the ground where it comes down, found twice (a slope moves it); then it
-    // sinks to the ground found there over its fall, so it lands on it.
-    let lands = Math.max(0, from - drawnY(x, y, tree.ground)) / fall
-    lands = Math.max(0, from - down(lands)) / fall
-    const slot = this.pool.data.subarray(i * STRIDE, (i + 1) * STRIDE)
+    // How far over the drawn ground at `spot` it is `t` s after its birth, m.
+    const over = (t: number): number =>
+      from - fall * t - drawnY(spot.x, spot.y, tree.ground) - FALL.lift
+    place(0)
+    if (over(0) <= 0) return
+    const step = Math.min(MARCH.step, MARCH.metres / (Math.hypot(vx, vy) + swing * beat))
+    let lands = 0,
+      lies = false
+    for (let t = 0; ; t += step) {
+      const next = t + step
+      place(next)
+      if (next > MARCH.longest || Math.hypot(spot.x - tree.x, spot.y - tree.y) > MARCH.drift) {
+        lands = t
+        break
+      }
+      if (over(next) > 0) continue
+      // It meets the ground within this step: halve it.
+      let high = t,
+        low = next
+      for (let k = 0; k < MARCH.halves; k++) {
+        const mid = (high + low) / 2
+        place(mid)
+        if (over(mid) > 0) high = mid
+        else low = mid
+      }
+      lands = low
+      lies = true
+      break
+    }
+    place(lands)
+    const i = this.pool.take(),
+      slot = this.pool.data.subarray(i * STRIDE, (i + 1) * STRIDE)
     axis.set(r() - 0.5, r() - 0.5, r() - 0.5).normalize()
     slot[F.x] = x
     slot[F.from] = from
     slot[F.z] = -y
     slot[F.vx] = vx
     slot[F.vz] = -vy
-    slot[F.lie] = down(lands) + FALL.lift
+    slot[F.lie] = lies ? drawnY(spot.x, spot.y, tree.ground) + FALL.lift : from - fall * lands
     slot[F.born] = now
     slot[F.lands] = lands
     slot[F.swing] = swing
@@ -315,36 +381,45 @@ export class Leaves {
     slot[F.yaw] = r() * 2 * Math.PI
     slot[F.size] = 0.8 + 0.4 * r()
     slot[F.phase] = phase
+    slot[F.lies] = lies ? 1 : 0
     this.pool.mesh.setColorAt(i, tint.setHex(tree.hex).multiplyScalar(0.85 + 0.3 * r()))
   }
 
-  /** Moves every leaf to sim time `now` (s): falling, lying, shrinking; lets the ones gone go. */
+  /**
+   * Moves every leaf to sim time `now` (s): falling, lying, shrinking; lets go the ones gone, a fall
+   * that ends in the air at its end.
+   */
   update(now: number): void {
     if (this.pool.idle) return
     const { mesh, data: p } = this.pool
     for (let i = 0; i < mesh.count;) {
-      const leaf = p.subarray(i * STRIDE, (i + 1) * STRIDE),
-        age = Math.max(0, now - leaf[F.born]!),
-        lands = leaf[F.lands]!,
+      const o = i * STRIDE,
+        age = Math.max(0, now - p[o + F.born]!),
+        lands = p[o + F.lands]!,
         gone = age - lands - FALL.rest
-      if (gone >= FALL.shrink) {
+      const lies = p[o + F.lies] === 1
+      if (lies ? gone >= FALL.shrink : age >= lands) {
         this.pool.drop(i)
         continue
       }
-      // Drifting with the wind and swinging to and fro as it sinks to where it lies, then lying there.
+      // Drifting with the wind and swinging to and fro as it sinks to where its fall ends, then lying
+      // there; shrinking away once it has lain `rest` s, or over the end of a fall that ends in the air.
       const t = Math.min(age, lands),
-        size = leaf[F.size]! * (gone > 0 ? 1 - gone / FALL.shrink : 1),
-        swing = leaf[F.swing]! * Math.sin(leaf[F.beat]! * t + leaf[F.phase]!),
-        from = leaf[F.from]!,
-        lie = leaf[F.lie]!
+        phase = p[o + F.phase]!,
+        size =
+          p[o + F.size]! *
+          (lies ? Math.min(1, 1 - gone / FALL.shrink) : Math.min(1, (lands - age) / FALL.shrink)),
+        swing = p[o + F.swing]! * Math.sin(p[o + F.beat]! * t + phase),
+        from = p[o + F.from]!,
+        lie = p[o + F.lie]!
       at.set(
-        leaf[F.x]! + leaf[F.vx]! * t + swing * Math.cos(leaf[F.phase]!),
+        p[o + F.x]! + p[o + F.vx]! * t + swing * Math.cos(phase),
         age < lands ? from + ((lie - from) * age) / lands : lie,
-        leaf[F.z]! + leaf[F.vz]! * t + swing * Math.sin(leaf[F.phase]!),
+        p[o + F.z]! + p[o + F.vz]! * t + swing * Math.sin(phase),
       )
       // Tumbling in the air, flat on the ground.
-      if (age < lands) turn.setFromAxisAngle(axis.fromArray(leaf, F.axis), leaf[F.spin]! * age)
-      else turn.setFromAxisAngle(up, leaf[F.yaw]!)
+      if (age < lands) turn.setFromAxisAngle(axis.fromArray(p, o + F.axis), p[o + F.spin]! * age)
+      else turn.setFromAxisAngle(up, p[o + F.yaw]!)
       mesh.setMatrixAt(i, matrix.compose(at, turn, scale.set(size, size, size)))
       i++
     }
