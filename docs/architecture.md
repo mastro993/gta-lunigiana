@@ -1449,12 +1449,13 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
       at 3840×2160; at a chestnut wood's edge (-2380, 10080) at noon on 5 November with 57 and 42
       leaves in the air, 1.338 and 1.342 ms and 1.620 and 1.607 ms. The pools hold under 30 KB.
       `pnpm perf`, three runs of each build in turn against the merge-base (a5a12195, production
-      builds), under a load average of 19–35 from another job on the machine: the phone at Medium,
-      Ambient life on, 129–131 MB of heap (130), first frame 6.00–6.27 s (5.94–6.28), longest task
-      174–179 ms (164–176), p95 frame 16.8 ms (16.8); the desktop at High, 128–129 MB (129), first
-      frame 0.69–0.71 s (0.69–1.36), p95 frame 16.7–16.8 ms (16.7–16.8); 4.938 MB downloaded
-      (4.935). The phone's first frame passed its 6 s budget in 2 runs of 3 on each build under
-      that load, the merge-base's too; every other budget held.
+      builds), Ambient life on: the phone at Medium, under a load average of 4–14, 129–130 MB of
+      heap (130), first frame 5.74–5.83 s (5.69–6.07), longest task 162–167 ms (159–178), p95 frame
+      16.8 ms (16.8), 4.939 MB downloaded (4.935); the desktop at High, measured before a leaf's
+      landing was marched and under a load average of 19–35 from another job on the machine,
+      128–129 MB (129), first frame 0.69–0.71 s (0.69–1.36), p95 frame 16.7–16.8 ms (16.7–16.8).
+      Every budget held, but for the merge-base's phone first frame in 1 run of 3 (6.07 s against
+      6 s).
   - Measured in headless Chrome on an M4 Pro, 1280×720, dev server, seed 7: "Press any key" at
     ≈ 0.66–0.69 s (0.68–0.85 s before the change); JS heap after GC at the spawn 96.1–96.6 MB
     (96.0 MB before), 97.2 MB with a full ring of marks and the smoke at its cap; 60 fps and no
