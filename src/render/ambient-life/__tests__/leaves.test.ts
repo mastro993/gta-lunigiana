@@ -235,8 +235,8 @@ test("a leaf flutters down from its tree's crown, drifting with the wind, lies o
     { x: 3, y: 0 },
   ]) {
     const leaves = new Leaves(seeded(7))
-    leaves.emit([chestnut], wind, 0)
-    leaves.emit([chestnut], wind, 0.2)
+    leaves.emit([chestnut], wind, 0, WOOD)
+    leaves.emit([chestnut], wind, 0.2, WOOD)
     leaves.update(0.2)
     const born = leavesNow(leaves)
     assert.ok(born.length >= 6, `${born.length} leaves`)
@@ -265,9 +265,10 @@ test("a tree giving off none drops none, and the pool holds at most 128", () => 
       hex: 0,
       rate: 0,
     }
-  for (let f = 0; f <= 600; f++) leaves.emit([tree], { x: 5, y: 0 }, f / 60)
+  for (let f = 0; f <= 600; f++) leaves.emit([tree], { x: 5, y: 0 }, f / 60, WOOD)
   assert.equal(leaves.count, 0)
-  for (let f = 0; f <= 600; f++) leaves.emit([{ ...tree, rate: 1000 }], { x: 0, y: 0 }, 10 + f / 60)
+  for (let f = 0; f <= 600; f++)
+    leaves.emit([{ ...tree, rate: 1000 }], { x: 0, y: 0 }, 10 + f / 60, WOOD)
   assert.equal(leaves.count, 128)
 })
 
@@ -290,8 +291,8 @@ test("on the wood's slope with the wind blowing up it, each leaf flutters down f
   for (const speed of [5, 11]) {
     const wind = { x: (gx / slope) * speed, y: (gy / slope) * speed },
       leaves = new Leaves(seeded(11))
-    leaves.emit([chestnut], wind, 0)
-    leaves.emit([chestnut], wind, 0.2)
+    leaves.emit([chestnut], wind, 0, WOOD)
+    leaves.emit([chestnut], wind, 0.2, WOOD)
     leaves.update(0.25)
     const first = leavesNow(leaves)
     leaves.update(0.45)
@@ -322,7 +323,7 @@ test("a leaf the wind carries down a mountain's slope goes in the air out of vie
     let most = 0,
       far = 0
     for (let f = 0; f <= 60 * 120; f++) {
-      leaves.emit(trees, wind, f / 60)
+      leaves.emit(trees, wind, f / 60, spot)
       leaves.update(f / 60)
       most = Math.max(most, leaves.count)
       if (f % 10 === 0)
@@ -330,8 +331,7 @@ test("a leaf the wind carries down a mountain's slope goes in the air out of vie
           far = Math.max(far, Math.hypot(leaf.x - spot.x, -leaf.z - spot.y))
     }
     assert.ok(most > 10, `${most} leaves at most`)
-    // A trunk within 40 m of the player, and its leaves within 130 m of it.
-    assert.ok(far <= 2 * LEAF_REACH + VIEW_REACH, `a leaf ${far.toFixed(0)} m from the player`)
+    assert.ok(far <= VIEW_REACH, `a leaf ${far.toFixed(0)} m from the player`)
   } finally {
     setTileSource(tileFromDisk)
   }

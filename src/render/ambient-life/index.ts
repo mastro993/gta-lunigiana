@@ -101,7 +101,7 @@ export class AmbientLife {
     const z = heightAt(x, y),
       wind = windAt(weather, z),
       { trees, cells } = this.gather(seen, z, wind)
-    this.leaves.emit(trees, wind, now)
+    this.leaves.emit(trees, wind, now, seen)
     this.fireflies.update(cells, now, this.reduced())
   }
 

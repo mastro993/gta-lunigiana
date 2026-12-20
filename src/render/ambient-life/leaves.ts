@@ -77,18 +77,12 @@ const LONGEST = 0.25
  * How a leaf's landing is found as it is born: its fall is marched in steps of at most `step` s
  * and `metres` m of travel, so no rise of the ground between two reads is missed, then the step
  * that meets the drawn ground is halved `halves` times. A leaf still in the air after `longest` s
- * (one drifting down a slope as steep as its fall), or `drift` m from its trunk, shrinks away there
- * over its fall's last `FALL.shrink` s: `drift` is past the view of a player within `LEAF_REACH`
- * of the trunk, and keeps the ground it reads within 170 m of the player, well inside the tiles in
- * memory (`STEP_REACH`, 600 m).
+ * (one drifting down a slope as steep as its fall), or `reach` m from the player where it was born,
+ * past the farthest ground the view shows (`VIEW_REACH`), shrinks away there over its fall's last
+ * `FALL.shrink` s; so the ground it reads stays within `reach` of the player, well inside the tiles
+ * in memory (`STEP_REACH`, 600 m), and the pool holds no leaf long out of view.
  */
-const MARCH = {
-  step: 0.5,
-  metres: 2,
-  halves: 6,
-  longest: 60,
-  drift: VIEW_REACH + LEAF_REACH,
-} as const
+const MARCH = { step: 0.5, metres: 2, halves: 6, longest: 60, reach: VIEW_REACH } as const
 
 /** Each falling kind's autumn colour, as its crown's (render/sky/season); a marcescent oak's dead leaves `oakDead`. */
 const AUTUMN = {
@@ -277,12 +271,14 @@ export class Leaves {
 
   /**
    * Gives off the leaves `trees` owe since the last frame, at sim time `now` (s), in the wind
-   * (m/s, map x east, y north), more as a gust rolls downwind through each tree's crown.
+   * (m/s, map x east, y north), more as a gust rolls downwind through each tree's crown, for the
+   * player at `player` (map x, y).
    */
   emit(
     trees: ReadonlyArray<LeafTree>,
     wind: { readonly x: number; readonly y: number },
     now: number,
+    player: { readonly x: number; readonly y: number },
   ): void {
     const dt = this.last === undefined ? 0 : Math.min(LONGEST, Math.max(0, now - this.last))
     this.last = now
@@ -294,7 +290,7 @@ export class Leaves {
       const along = tree.x * ex + tree.y * ey,
         wave = 0.5 + 0.5 * Math.sin(GUST.omega * now - (2 * Math.PI * along) / GUST.wave),
         owed = tree.rate * (1 + GUST.perMs * speed * wave) * dt
-      for (let n = Math.floor(owed + this.random()); n > 0; n--) this.leaf(tree, wind, now)
+      for (let n = Math.floor(owed + this.random()); n > 0; n--) this.leaf(tree, wind, now, player)
     }
   }
 
@@ -305,14 +301,16 @@ export class Leaves {
   }
 
   /**
-   * One leaf from `tree`'s crown at sim time `now`, falling in `wind`: none when the pool is full,
-   * nor where its crown's spot is under the ground of a steep slope. Its fall is marched until it
-   * meets the drawn ground (`MARCH`), where it will lie, or until it ends in the air.
+   * One leaf from `tree`'s crown at sim time `now`, falling in `wind`, for the player at `player`:
+   * none when the pool is full, nor where its crown's spot is under the ground of a steep slope. Its
+   * fall is marched until it meets the drawn ground (`MARCH`), where it will lie, or until it ends
+   * in the air.
    */
   private leaf(
     tree: LeafTree,
     wind: { readonly x: number; readonly y: number },
     now: number,
+    player: { readonly x: number; readonly y: number },
   ): void {
     if (this.pool.mesh.count >= LEAVES) return
     const r = this.random,
@@ -344,7 +342,7 @@ export class Leaves {
     for (let t = 0; ; t += step) {
       const next = t + step
       place(next)
-      if (next > MARCH.longest || Math.hypot(spot.x - tree.x, spot.y - tree.y) > MARCH.drift) {
+      if (next > MARCH.longest || Math.hypot(spot.x - player.x, spot.y - player.y) > MARCH.reach) {
         lands = t
         break
       }
