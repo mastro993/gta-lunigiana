@@ -137,10 +137,9 @@ export const leafTrees = (
   season: Season,
   seasons: Map<number, TreeSeason | null>,
 ): Array<LeafTree> => {
-  const reach = LEAF_REACH
   found.length = 0
-  treesIn(x - reach, y - reach, x + reach, y + reach, (tx, ty, size, id) => {
-    if (Math.hypot(tx - x, ty - y) <= reach) found.push(tx, ty, size, id)
+  treesIn(x - LEAF_REACH, y - LEAF_REACH, x + LEAF_REACH, y + LEAF_REACH, (tx, ty, size, id) => {
+    if (Math.hypot(tx - x, ty - y) <= LEAF_REACH) found.push(tx, ty, size, id)
   })
   const out: Array<LeafTree> = [],
     near = new Set<number>()

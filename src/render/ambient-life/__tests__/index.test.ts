@@ -14,6 +14,7 @@ import {
 
 import { DAY, daysFromCivil, utcFromRome } from "../../../sim/sky/calendar.ts"
 import { airAt } from "../../../sim/sky/climate.ts"
+import { VIEW_REACH } from "../../../sim/view.ts"
 import { DRAW_ORDER } from "../../order.ts"
 import { residentAround } from "../../testing.ts"
 import { AmbientLife } from "../index.ts"
@@ -27,8 +28,8 @@ const CALM = { precip: 0, wind: 1, windAngle: 0, cloud: 0.2, anomaly: 0 } as con
 /** A chestnut wood (423 m); a meadow by the Magra (265 m) with no street lamp near. */
 const WOOD = { x: -1300, y: 8700 },
   MEADOW = { x: 600, y: 800 }
-// A leaf reads the ground up to 130 m from its trunk.
-residentAround([WOOD, MEADOW], 200)
+// A leaf reads the ground up to `VIEW_REACH` from the player.
+residentAround([WOOD, MEADOW], VIEW_REACH)
 
 /** One frame for the player at `spot` at game time `t` and sim time `now`, as `DrawEffects` feeds it. */
 const frame = (life: AmbientLife, spot: { x: number; y: number }, t: number, now: number) =>
