@@ -33,7 +33,7 @@ type Regime = Record<keyof typeof CALM, number>
 const night = (t: number, weather: Regime, z: number): boolean =>
   fireflyNight(t, { precip: weather.precip, wind: windAt(weather, z), air: airAt(t, weather) }, z)
 
-/** A meadow by the Magra (265 m) with no street lamp within 100 m; the wood's edge south of it; grassland on the ridge (1,424 m); deep in a chestnut wood; Monzone station. */
+/** A meadow at Mezzana (265 m) with no street lamp within 100 m; the wood's edge south of it; grassland on the ridge (1,424 m); deep in a chestnut wood; Monzone station. */
 const MEADOW = { x: 600, y: 800 },
   EDGE = { x: 600, y: 650 },
   RIDGE = { x: 6000, y: -2800 },

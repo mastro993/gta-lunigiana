@@ -25,7 +25,7 @@ const at = (month: number, day: number, hour: number): number =>
 
 /** A calm, mild night. */
 const CALM = { precip: 0, wind: 1, windAngle: 0, cloud: 0.2, anomaly: 0 } as const
-/** A chestnut wood (423 m); a meadow by the Magra (265 m) with no street lamp near. */
+/** A chestnut wood (423 m); a meadow at Mezzana (265 m) with no street lamp near. */
 const WOOD = { x: -1300, y: 8700 },
   MEADOW = { x: 600, y: 800 }
 // A leaf reads the ground up to `VIEW_REACH` from the player.
