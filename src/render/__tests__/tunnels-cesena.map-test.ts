@@ -17,15 +17,18 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // the primary 25784269's carriageway 6 m from it, too low for a head wall now. No mouth is
   // buried: the path tunnels that end where a road at grade meets them (the Sottopasso del Mare,
   // the Sottopasso Ravennate) meet it on its level and dip inside, their ramps in the tunnel as OSM
-  // maps them (issue #127).
+  // maps them (issue #127). With the roads lying on their hillsides up to their relaxed grade (ADR
+  // 0014), the primary 25785528 7.8 m from the tertiary tunnel 509621260's mouth at (18246.7,
+  // -19723.2) lies up to 1.6 m higher, and the ground over the mouth with it: a portal (crown
+  // 4.72 m) where it took a head wall (portals 31 -> 32, heads 66 -> 65, walls 38460 -> 38464).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38460,
+    walls: 38464,
     mouths: 374,
-    portals: 31,
-    heads: 66,
+    portals: 32,
+    heads: 65,
     buried: 0,
     housed: 130,
     low: 114,

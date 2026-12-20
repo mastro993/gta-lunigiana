@@ -41,25 +41,42 @@ export interface Bound {
 /**
  * The road passes after the rail's, in order: the classes each profiles, their rank (lower keeps a
  * grid cell where two cores meet), grade limit, smoothing half-window (m), and how far its fit may
- * raise its grade limit to stay near the ground (`relax`). Motorways and trunk roads come first and
- * keep their cells against every road and the rail (rank 0), with a gentle grade and the rail's
- * long smoothing, and never steeper, as on an embankment: the A15's Parma carriageway at Calcinara,
- * at grade over a dip the survey reads 13 m under its twin 12 m beside it, relaxed to 8.5% over 8
- * m and 6.7% over 100 m into it and out. Primary and secondary share tertiary's pass and rank, so the
+ * raise its grade limit to stay near the ground (`relax`). Every road but the motorways and trunk
+ * roads follows the ground's climb (`climbs`): it climbs its hillside as the survey reads it, up to
+ * its relaxed grade (`Fit.climbs` in profile-fit.ts). Motorways and trunk roads come first and keep
+ * their cells against every road and the rail (rank 0), with a gentle grade and the rail's long
+ * smoothing, and never steeper, as on an embankment: the A15's Parma carriageway at Calcinara, at
+ * grade over a dip the survey reads 13 m under its twin 12 m beside it, relaxed to 8.5% over 8 m and
+ * 6.7% over 100 m into it and out. Primary and secondary share tertiary's pass and rank, so the
  * SR445 keeps the profile it had as a tertiary road. Paths and steps at grade are not profiled: they
  * follow the terrain (their bridges and tunnels are, after every road: PATH_PASS).
  */
 export const ROAD_PASSES = [
   { classes: ["motorway", "trunk"], rank: 0, grade: 0.06, half: 100, relax: 1 },
-  { classes: ["primary", "secondary", "tertiary"], rank: 1, grade: 0.1, half: 20, relax: RELAX },
-  { classes: ["unclassified", "residential"], rank: 3, grade: 0.15, half: 20, relax: RELAX },
-  { classes: ["service", "track"], rank: 4, grade: 0.2, half: 20, relax: RELAX },
+  {
+    classes: ["primary", "secondary", "tertiary"],
+    rank: 1,
+    grade: 0.1,
+    half: 20,
+    relax: RELAX,
+    climbs: true,
+  },
+  {
+    classes: ["unclassified", "residential"],
+    rank: 3,
+    grade: 0.15,
+    half: 20,
+    relax: RELAX,
+    climbs: true,
+  },
+  { classes: ["service", "track"], rank: 4, grade: 0.2, half: 20, relax: RELAX, climbs: true },
 ] as const satisfies ReadonlyArray<{
   readonly classes: ReadonlyArray<Exclude<RoadClass, "path" | "steps">>
   readonly rank: number
   readonly grade: number
   readonly half: number
   readonly relax: number
+  readonly climbs?: true
 }>
 
 /**
@@ -138,6 +155,8 @@ interface Spec<T extends Linear> {
   readonly half: number
   /** How far the fit may raise `grade` to stay near the ground (`fitProfile`): RELAX when unset. */
   readonly relax?: number
+  /** Whether the fit follows the ground's climb where it is steeper than `grade` (`Fit.climbs`): the roads' but the motorways'. */
+  readonly climbs?: true
   readonly tol?: number
   readonly mouths?: true
   readonly reach?: true

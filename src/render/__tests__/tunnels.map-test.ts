@@ -104,12 +104,14 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // Torre's bore 85960328 takes its own 5.8 m (4.5 before) and the service road's 81203382 3.8 m
   // (3.5), and the SP di Tresana over the Galleria Barbarasco 6.8 m (11), so the portal of 85957092's
   // south mouth stands at the mouth, no longer 34 m back from its face wall on the SP (no mouth
-  // changes kind; walls 69864 -> 69870).
+  // changes kind; walls 69864 -> 69870). With the roads lying on their hillsides up to their
+  // relaxed grade (ADR 0014), the ground over some bores beside them moved (no mouth changes kind;
+  // walls 69870 -> 69894).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69870,
+    walls: 69894,
     mouths: 629,
     portals: 97,
     heads: 64,

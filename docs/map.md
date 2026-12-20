@@ -3142,14 +3142,28 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   carriageway at Calcinara, at grade over a dip the survey reads 13 m under its twin 12 m beside it,
   relaxed, climbed 8.5% over 8 m and 6.7% over 100 m into it and out. Junction-reach links take
   their pass's `relax` too.
+- Every road but the motorways and trunk roads follows the ground's climb (`climbs` in
+  `ROAD_PASSES`, `climbOf` in `profile-fit.ts`, [ADR
+  0014](adr/0014-roads-follow-the-grounds-climb.md)): each segment's grade limit rises to 1.5 times
+  the grade of the smoothed ground between the points 40 m either side of it, where that is steeper
+  than the class's grade, up to the same 1.5× the class limit the fit relaxes to. A hillside climbs
+  over the whole 80 m, so the road lies on it; a step in the survey shorter than that (the gap an
+  unmapped bridge's deck leaves in the LiDAR, a wall its line crosses) climbs only its height over
+  the 80 m, and the road bridges a low one at its class's grade (up to about 5 m on a main road, 8 m
+  on a lane, 10 m on a track; a taller one up to the relaxed grade). Held to its class's grade until
+  it strayed 4 m, a road climbing a steeper hillside ran in a cutting up it and on a bank down it.
+  The steepest each class may climb is what it was, though more of its length climbs near that.
+  Without the ceiling the road followed the survey's ground wherever it climbed, and where an OSM
+  line leaves its road's bench (the inside of a hairpin) or crosses a cliff, it climbed past what
+  the traffic climbs (ADR 0014 holds the measures).
 
 | Pass (in order, `RAIL_PASS` and `ROAD_PASSES` in `profiles.ts`) | Grade limit | Smoothing half-window | Rank |
 |---|---|---|---|
 | rail | 2.5% | 100 m | 2 |
 | motorway, trunk | 6% | 100 m | 0 |
-| primary, secondary, tertiary (the SR445 is primary) | 10% | 20 m | 1 |
-| unclassified, residential | 15% | 20 m | 3 |
-| service, track | 20% | 20 m | 4 |
+| primary, secondary, tertiary (the SR445 is primary) | 10%, up to 15% on a steeper hillside | 20 m | 1 |
+| unclassified, residential | 15%, up to 22.5% on a steeper hillside | 20 m | 3 |
+| service, track | 20%, up to 30% on a steeper hillside | 20 m | 4 |
 | tracks only the CTR has (written after every road) | the nearest running track's level | – | 5 |
 | paths and steps: their bridges and tunnels, and the paths and steps at grade that lead onto them (`PATH_PASS`, after every road) | 20% (30% relaxed) | none | 6 |
 
@@ -6824,9 +6838,13 @@ run.
   Via Riolo's 2.28 m keeps its walkers 0.12 m inside the carriageway's edge for all its 182 m,
   Piazza della Liberazione's 3.37 m 0.13 m inside for all its 44 m and a service road's by Gassano
   (140780574) 2.55 m 0.15 m inside for all its 153 m, not only along the line.
-- **Roads are profiled, not copied.** Road surfaces follow the LiDAR within 0.5 m on Monzone's
-  provincial roads (90th percentile), but the steep lanes of the hill villages are steeper than
-  the 15% class limit and are fitted up to 3 m off the terrain there. Bridges come from the OSM
+- **Roads are profiled, not copied.** Road surfaces follow the LiDAR within 0.29–0.54 m on
+  Lunigiana's roads but the motorways and tracks (90th percentile: primary 0.29 m, secondary 0.38,
+  tertiary 0.47, unclassified 0.50, residential 0.52, service 0.54), the tracks within 0.95 m, but
+  a road climbs its hillside only up to 1.5 times its class's grade ([ADR
+  0014](adr/0014-roads-follow-the-grounds-climb.md)), so the steep lanes of the hill villages past
+  22.5% are fitted off the terrain there: 2.96% of the residential roads' length stands more than
+  1 m off the LiDAR, 0.68% more than 2 m. Bridges come from the OSM
   tags: the LiDAR terrain has no decks, so the build lowers the ground under them ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   Where a deck lies on the ground near its ends (an OSM bridge drawn over the bank, the SP59's by
@@ -7148,7 +7166,7 @@ run.
   are listed with the service bridge 205066208 in `src/sim/__tests__/water.map-test.ts`, where they
   must still flood ([water.md](water.md#known-limits)).
 - **The steep tracks' profile fit departs from the LiDAR, by up to 44 m on Apella's.** A road or
-  track is profiled to its class's grade ([section
+  track is profiled to at most 1.5 times its class's grade ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
   so where the LiDAR's slope is 70–80% the profile leaves the LiDAR's ground: Apella's three forest
   tracks (93319989, 93319983 and 93320016), which x −4500 cut in two until Comano's part made them
@@ -7237,7 +7255,7 @@ run.
   settled buildings stood 80.8% in a disc; with the cap at 600 m and the sheds left out of the
   count, most of them ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
 - **The SP57's hairpin below Ponzanello is the steepest secondary road.** Way 706390974 climbs 16.7%
-  over 4 m (the build's summary) and 15.9% over 8 m at (−10485, 217), within the 1.5 × 10% the fit
+  over 4 m and 15.5% over 8 m at (−10479, 214), within the 1.5 × 10% the fit
   may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `profiles.map-test.ts`), while
   the LiDAR's ground between its vertices 8 m apart there climbs 62%. The SP72's hairpins, issue
   #18's measure, stay within 11.7% (way 706146404 at (−8400, −1596)), under the 15% a primary road

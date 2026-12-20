@@ -211,21 +211,54 @@ const heldPins = (
   return [...hard.keys()].map((k) => ({ k, z: at.get(k)! }))
 }
 
+/** How far either side of a segment the ground's climb is read over (`climbOf`), m. */
+const CLIMB_REACH = 40
+/** How many times the ground's climb a road's grade limit rises to where that is steeper (`Fit.climbs`). */
+const CLIMB_ROOM = 1.5
+
 /**
- * Grade-limited fit of the (smoothed) profile through `pins`. Violated bounds become pins, held
- * within the grade of the pins beside them (`heldPins`), and the fit is redone; where it strays more
- * than CAP m from the smoothed ground, the grade limit of the surrounding RELAX_REACH m is raised
- * step by step, up to `relax` times `grade`.
+ * The ground's climb at each segment of `p` (its levels `z`): the grade between the samples
+ * CLIMB_REACH m either side of it, the window cut at the profile's ends (ADR 0014).
+ */
+const climbOf = (p: Profile, z: Float64Array): Float64Array => {
+  const n = z.length,
+    out = new Float64Array(Math.max(0, n - 1))
+  for (let j = 0, a = 0, b = 1; j + 1 < n; j++) {
+    while (p.s[j]! - p.s[a]! > CLIMB_REACH) a++
+    while (b + 1 < n && p.s[b + 1]! - p.s[j + 1]! <= CLIMB_REACH) b++
+    out[j] = Math.abs(z[b]! - z[a]!) / (p.s[b]! - p.s[a]! || 1)
+  }
+  return out
+}
+
+/** What a fit holds a profile to: the grade limit, how far it may rise to stay near the ground, and whether it follows the ground's climb. */
+export interface Fit {
+  readonly grade: number
+  /** How many times `grade` the fit may raise the limit to stay within CAP m of the ground: RELAX when unset. */
+  readonly relax?: number
+  /** Whether the limit at each segment rises to CLIMB_ROOM times the ground's climb there (`climbOf`) where that is steeper, up to `relax` times `grade`: a road's (ADR 0014). */
+  readonly climbs?: true
+}
+
+/**
+ * Grade-limited fit of the (smoothed) profile through `pins`, each segment's limit `grade` or, with
+ * `climbs`, CLIMB_ROOM times the ground's climb where that is steeper, up to `relax` times `grade`.
+ * Violated bounds become pins, held within the grade of the pins beside them (`heldPins`), and the
+ * fit is redone; where it strays more than CAP m from the smoothed ground, the grade limit of the
+ * surrounding RELAX_REACH m is raised step by step, up to `relax` times `grade`.
  */
 export const fitProfile = (
   p: Profile,
-  grade: number,
+  { grade, relax = RELAX, climbs }: Fit,
   pins: ReadonlyArray<Pin>,
-  relax = RELAX,
 ): void => {
   const natural = Float64Array.from(p.z),
     n = p.z.length
   const g = new Float64Array(Math.max(0, n - 1)).fill(grade)
+  if (climbs === true)
+    climbOf(p, natural).forEach(
+      (c, j) => (g[j] = Math.min(grade * relax, Math.max(grade, CLIMB_ROOM * c))),
+    )
   const hard = new Map<number, number>()
   for (const pn of pins) if (pn.kind === undefined && !hard.has(pn.k)) hard.set(pn.k, pn.z)
   const bounds = pins.filter((pn) => pn.kind !== undefined)

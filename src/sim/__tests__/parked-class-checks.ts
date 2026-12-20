@@ -28,8 +28,13 @@ export const byMonzone = (): Array<number> =>
     Ops.hypot(s.x - MONZONE.x, s.y - MONZONE.y) <= REACH ? [index] : [],
   )
 
-/** At most this share of the spots a model's class's bit marks have a Panda park in its place (under 1% over Lunigiana's). */
-const IN_ITS_PLACE = 0.02
+/**
+ * At most this share of the spots a model's class's bit marks have a Panda park in its place: under
+ * 0.5% over Lunigiana's (the 500's 85 of 21,083), but 3 of the 139 spots by Monzone for the 500
+ * (2.2%), one spot there 0.7 points, since the lanes lie on their hillsides (ADR 0014) and Via
+ * Vittorio Veneto at Collecchia climbs 17% beside its spot at (-125.0, -464.4).
+ */
+const IN_ITS_PLACE = 0.025
 
 /** Asserts every model, or a Panda in its place, parks upright on each of `spots` where its lane class's bit says it does, visiting them tile by tile; returns how many it checked. */
 export const assertParksByClass = (spots: ReadonlyArray<ParkedSpot>): number => {

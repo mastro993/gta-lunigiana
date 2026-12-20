@@ -437,6 +437,51 @@ test("profile keeps a motorway within its grade limit over a dip, where a local 
   assert.ok(tertiary > 0.1 + 1e-3, `the tertiary road at ${(tertiary * 100).toFixed(2)}%`)
 })
 
+// Regression: a road climbing a hillside steeper than its class's grade was held to that grade until
+// it strayed 4 m, so it ran in a cutting up the hill and on a bank down it, with banks beside it
+// (10.8% of Lunigiana's tertiary roads climb steeper than its 10% on the survey's ground).
+test("profile lays a road on a hillside steeper than its class's grade, up to its relaxed grade", () => {
+  // Level ground at 100 m, climbing `slope` over x 100–300, then level again.
+  const hill = (slope: number) => (x: number) => 100 + slope * Math.min(200, Math.max(0, x - 100))
+  const fitted = (pass: (typeof ROAD_PASSES)[number], ground: (x: number) => number) => {
+    const line = { pts: [v(0, 0), v(150, 0), v(200, 0), v(250, 0), v(400, 0)] }
+    const { profile, zOf } = makeProfiler((x) => ground(x))
+    profile([{ item: line, rev: false }], { w: 6, ...pass })
+    return zOf.get(line)!
+  }
+  for (const pass of ROAD_PASSES.slice(1)) {
+    const ground = hill(1.4 * pass.grade),
+      z = fitted(pass, ground)
+    for (const [i, x] of [150, 200, 250].entries())
+      assert.ok(
+        Math.abs(z[i + 1]! - ground(x)) < 0.05,
+        `${pass.classes[0]} at ${z[i + 1]!.toFixed(2)} m at x ${x}, the ground at ${ground(x)}`,
+      )
+  }
+  // However steep the hillside, no road climbs past its relaxed grade, and a motorway past its own.
+  for (const pass of ROAD_PASSES) {
+    const z = fitted(pass, hill(0.5)),
+      climb = (z[2]! - z[1]!) / 50
+    assert.ok(
+      climb <= pass.grade * pass.relax + 1e-9,
+      `${pass.classes[0]} climbs ${(climb * 100).toFixed(1)}%`,
+    )
+  }
+  // A step in the survey shorter than the climb's reach (a 5 m wall the line crosses, an unmapped
+  // bridge's gap) is bridged at the class's grade, not climbed as the smoothed ground climbs it.
+  const main = ROAD_PASSES[1],
+    wall = (x: number) => (x < 200 ? 100 : 105),
+    line = { pts: Array.from({ length: 101 }, (_, k) => v(4 * k, 0)) },
+    { profile, zOf } = makeProfiler((x) => wall(x))
+  profile([{ item: line, rev: false }], { w: 6, ...main })
+  const z = zOf.get(line)!,
+    steepest = Math.max(...z.slice(2).map((h, k) => Math.abs(h - z[k]!) / 8))
+  assert.ok(
+    steepest <= main.grade + 1e-9,
+    `${main.classes[0]} climbs ${(steepest * 100).toFixed(1)}% over the wall`,
+  )
+})
+
 // Regression: the SS63's bridge over the Rosaro at Soliera is two OSM ways; taken piece by piece,
 // their joint fell toward the ground 12 m under it, and the deck sagged 4.9 m there (12 % and 6 %).
 // So did the rail's, past the reach of its smoothing: the Pontremolese's second track crosses the

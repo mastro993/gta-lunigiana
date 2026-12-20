@@ -191,14 +191,14 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   // A road crossing another on two levels keeps the clearance under it (road-levels.ts).
   const overpasses = roadLevels({ roads, ground, fitted: (l) => zOf.has(l), zAt })
   for (const [rd, limits] of roadLimits()) railLimits.set(rd, limits)
-  for (const { classes, rank, grade, half, relax } of ROAD_PASSES) {
+  for (const { classes, ...pass } of ROAD_PASSES) {
     const chains = chainsOf(ofClass(classes)),
       before = save()
     for (let round = 0; ; round++) {
       const order = new Map<ReadonlyArray<Link<RoadF>>, number>()
       for (const ch of grown(chains)) {
         order.set(ch, order.size)
-        profile(ch, { w: (r) => r.w, rank, grade, half, relax, mouths: true, reach: true }, [
+        profile(ch, { w: (r) => r.w, ...pass, mouths: true, reach: true }, [
           ...roadBounds(ch),
           ...overpasses.bounds(ch),
         ])
