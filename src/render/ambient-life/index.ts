@@ -26,7 +26,7 @@ export class AmbientLife {
   private on = false
   /** Each tree near the player's season by id, kept between gatherings. */
   private readonly seasons = new Map<number, TreeSeason | null>()
-  /** What was gathered last: where, on which Rome day and game minute, and the trees and cells found. */
+  /** What was gathered last: where, at which game minute, whether it was the fireflies' night, and the trees and cells found. */
   private gathered:
     | {
         readonly x: number
@@ -55,7 +55,8 @@ export class AmbientLife {
   /**
    * One frame for the player at map (x, y) at game time `seconds` (UTC s) under `weather`, at sim
    * time `now` (s): the leaves the trees near them give off, and the fireflies' cells, gathered
-   * again once the player has moved `MOVE` m or the game minute or the night's weather changed.
+   * again once the player has moved `MOVE` m, the game minute has changed or the fireflies' night
+   * has begun or ended.
    */
   frame(
     x: number,

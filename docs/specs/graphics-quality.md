@@ -449,8 +449,8 @@ turns on by default.
     on game dates that show each kind: a meadow on 10 May, a snow day, a dry August afternoon and
     a scree slope and a river's gravel at noon. Depends on 10.
 12. **Ambient life**: its switch and row, the falling leaves and the fireflies. Acceptance 1, 2, 3,
-    5, 6, 9, its previews on a chestnut wood in early November and a meadow at 22:00 on 20 June.
-    Depends on 10.
+    5, 6, 9, its previews on a chestnut wood in early November and a meadow at 22:30 on 20 June
+    (built: 22:00 falls before the fireflies' hour, the sun setting there at 21:06). Depends on 10.
 
 Slices 3 to 6, 8 and 9 edit the post pass and run one after another; slice 7 edits the materials
 and can run beside slices 3 to 6. Slices 11 and 12 both add a switch to `src/render/graphics.ts`

@@ -673,3 +673,7 @@ _Avoid_: bloom (the graphics switch's spill of light), flowering season alone
 **Ambient life**:
 The graphics switch's small life round the player: leaves falling from the broadleaf trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
 _Avoid_: particles, wildlife (the sim's animals), critters
+
+**Firefly cell**:
+One 8 m square of the lattice keyed to the map's anchor that the fireflies fly over: it holds one when its hash falls under 0.4, the spot hashed in it draws them (open ground, or a wood within 8 m of it), the day is in their season at its height and no street lamp stands within 25 m (`fireflyCells` in `src/render/ambient-life/fireflies.ts`). Whether they fly tonight is the night's (`fireflyNight`), not the cell's.
+_Avoid_: firefly spot (the place hashed in the cell), swarm

@@ -1098,6 +1098,17 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
   in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops
   rustling ([audio.md](audio.md)).
+- **Falling leaves** (the graphics switch Ambient life, on from Medium;
+  [architecture.md](architecture.md), `DrawEffects`): within 40 m of the player each tree of a kind
+  that drops its leaves (`SEASONAL`) gives them off from its colouring day, the 23 days `COLOURING`
+  puts before its fall as its own draw meets them (`since` on `season.colour`), to its fall day,
+  rising straight from 0.015 a second to 0.1, and a marcescent oak in its dead leaves a tenth of
+  that mean from its fall to its leaf-out (`leafRate` in `src/render/ambient-life/leaves.ts`); each
+  m/s of wind adds a quarter more at the peak of a gust rolling down the wind as the crowns' first
+  gust does (40 m long). Each falls in its crown's autumn colour, or the oaks' tan (`oakDead`),
+  drifting at 0.6 of the wind, and lies 3 s on the ground where it comes down. The floor's litter
+  is the woods' own (`litter`): the leaves gather in no pile. Conifers, pines, olives and snags
+  give off none.
 - **The fit.** The constants rest on MeteoSwiss's phenology network, 1991–2020 (CC BY 4.0), each
   number checked again from its station files: 138 stations' beech leaf-out (101.8 days + 2.22 a 100
   m), the chestnut 6 days behind it (the median of 1,081 station-years, 1991–2025), the daily-mean

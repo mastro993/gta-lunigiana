@@ -1287,11 +1287,12 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
 - `SpreadPools` spreads each dead body's blood pool under its node as placed this frame (below).
 - `DrawEffects` reads the `Skid` and `Explosion` events since the last frame, every vehicle's
   `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
-  and `GameClock` for the trails (below), and feeds the effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
+  and `GameClock` for the trails and the ambient life round the player (below), and feeds the
+  effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke and the flames age by sim time (`Time.step` plus the render alpha), so they stand
-  still while the game is paused. They are host state for the page's life: nothing loads a save in
-  the browser.
+  marks, the smoke, the flames, the falling leaves and the fireflies age by sim time (`Time.step`
+  plus the render alpha), so they stand still while the game is paused. They are host state for the
+  page's life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
     steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto
@@ -1380,6 +1381,62 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     adding one would recompile them all. All the meshes are in the scene from the first frame, so
     their programs compile behind the title card. The flash writes no depth, so the outline pass
     draws the car's edges as faint lines through it for about 0.2 s.
+  - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
+    [the graphics spec](specs/graphics-quality.md)): two pools round the player, in the scene
+    from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`; off, both
+    hide and nothing is worked out for them). The trees within 40 m and the firefly cells within
+    50 m are gathered again once the player has moved 4 m, the game minute has changed or the
+    fireflies' night has begun or ended; the weather is read at the player's ground.
+    - Falling leaves (`leaves.ts`): each tree of a kind that drops its leaves (`SEASONAL`) within
+      40 m (`treesIn`; its season as its chunk draws it, `treeSeason`, kept by id while it is near)
+      gives off 0.015 leaves a second on its colouring day (`since(season.colour)`, 23 days before
+      its fall), rising straight to 0.1 on its fall day, and a marcescent oak in its dead leaves
+      (`Crown` "dead") a tenth of their mean from its fall to its leaf-out (`leafRate`); a gust
+      rolling downwind (40 m long, 1.7 rad/s) adds a quarter of that per m/s of wind at its peak,
+      and a frame stands for at most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
+      chestnut leaf so it reads as 2–3 texels at 5–8 texels a metre, drawn on both faces in its
+      tree's autumn colour (the crowns', `oakDead` for the dead leaves) × 0.85–1.15. It is born in
+      the crown, 0.55–0.95 of the tree's height up, falls at about 0.8–1.4 m/s drifting at 0.6 of
+      the wind, swinging 0.15–0.4 m to and fro at 2–4 rad/s and tumbling, and sinks to the drawn
+      ground where it comes down (found twice as it is born: a slope moves it), lies there 3 s and
+      shrinks away over 0.5 s. 128 at most: when all are out, a tree's next leaf waits. Their
+      material is the smoke's at opacity 1, so its program (`weather-actor`), transparent at render
+      order 2 and writing no depth, so the outline pass draws no line round a leaf in the air
+      (the lines of what lies behind it still cross it, as they cross the smoke).
+    - Fireflies (`fireflies.ts`): a lattice of 8 m cells keyed to the map's anchor, each with a
+      spot hashed in it, within 50 m of the player (`fireflyCells`). A cell holds one when its hash
+      falls under 0.4, its spot's cover is meadow, grassland, scrub, olive grove, park or sparse
+      ground, or a wood's within 8 m of one, its ground is inside the fireflies' season at its
+      height (25 May to 10 July at sea level, 3.5 days later per 100 m up) and no street lamp stands
+      within 25 m (`lampsIn`: the lamps come on about 10 minutes after sunset, so every one counts
+      as lit through the fireflies' hours); an open meadow's 50 m holds about 49 (43 at (600, 800)
+      by the Magra). They fly only on their nights (`fireflyNight`): from an hour after sunset to
+      23:30 Rome time, no rain or snow falling (under 0.01 mm/h at the player's ground), the wind
+      there under 4 m/s and the air at 15 °C or more, which on a clear August night at 1,400 m
+      (14–15 °C at 22:30) lets them fly on the mild ones only. The nearest 64 are unlit points of
+      one texel (`Fireflies`), each drifting 0.5–2 m over its spot's ground and up to 1.5 m from
+      it, flashing every 0.85–1.15 s by its seed, lit for 0.45 s in a sin² pulse (`glowOf`), and
+      glowing a steady half under reduced motion. Their light, linear (2.4, 5, 0.6) × the glow ÷
+      the exposure (as the lit windows'), is past full brightness, so the bloom spills a soft glow
+      some 6 texels round a lit one; they draw last with the lamp beams (render order 7), added to
+      the colour with the target's alpha left as it was, and write no depth, so the outline pass
+      leaves them alone. Their points are the one program the slice adds.
+    - Cost (2026-12-20, headless Chrome 159 with ANGLE Metal on an M4 Pro). Gathering the trees
+      (`leafTrees`) takes 0.05 ms on average walking through the chestnut wood at (-1300, 8700),
+      0.36 ms at the 99th percentile and 0.12 ms from cold, and the firefly cells about 0.02 ms
+      (0.05 ms at the 99th; Node), at most once a game minute or every 4 m. GPU time per frame at
+      High with Ambient life and without (`pnpm playtest frames`' timer, the game paused, the
+      median of 24 rounds at 1280×720 and 12 at 3840×2160): at the meadow by the Magra (600, 800)
+      at 22:30 on 20 June with 43 fireflies, 1.427 and 1.427 ms at 1280×720 and 1.783 and 1.773 ms
+      at 3840×2160; at a chestnut wood's edge (-2380, 10080) at noon on 5 November with 57 and 42
+      leaves in the air, 1.338 and 1.342 ms and 1.620 and 1.607 ms. The pools hold under 30 KB.
+      `pnpm perf`, three runs of each build in turn against the merge-base (a5a12195, production
+      builds), under a load average of 19–35 from another job on the machine: the phone at Medium,
+      Ambient life on, 129–131 MB of heap (130), first frame 6.00–6.27 s (5.94–6.28), longest task
+      174–179 ms (164–176), p95 frame 16.8 ms (16.8); the desktop at High, 128–129 MB (129), first
+      frame 0.69–0.71 s (0.69–1.36), p95 frame 16.7–16.8 ms (16.7–16.8); 4.938 MB downloaded
+      (4.935). The phone's first frame passed its 6 s budget in 2 runs of 3 on each build under
+      that load, the merge-base's too; every other budget held.
   - Measured in headless Chrome on an M4 Pro, 1280×720, dev server, seed 7: "Press any key" at
     ≈ 0.66–0.69 s (0.68–0.85 s before the change); JS heap after GC at the spawn 96.1–96.6 MB
     (96.0 MB before), 97.2 MB with a full ring of marks and the smoke at its cap; 60 fps and no
@@ -3011,8 +3068,9 @@ order.
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
-  (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
-  blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams 7. The x-ray proxies and
+  (tyres, engines, blasts), the falling leaves and the x-ray proxies 2, a wreck's flames and a
+  blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams and the
+  fireflies 7. The x-ray proxies and
   the ground cover are opaque, and three draws the opaque list by the same order before the
   transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
   lights a proxy. The blob shadows draw
@@ -3020,8 +3078,13 @@ order.
   stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
   dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
   tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
-  the sky host's construction, and three's `compile` builds hidden meshes too.
-- 25 programs at "Press any key" (seed 42, 2026-12-19): the ground cover's `weather-cover` added 1
+  the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
+  leaves and the fireflies: both wait in the scene from `makeEffects`, the leaves in the smoke's
+  program and the fireflies' points with their own, whether Ambient life is on or off.
+- 26 programs at "Press any key" (seed 42, 2026-12-20): the fireflies' points added 1 to the 25
+  before them, and the falling leaves none; 26 held with 43 fireflies drawn on a June night by the
+  Magra and with 49 leaves in the air at a wood's edge on 5 November, each after every switch's
+  every level set in play and behind the settings. 25 before it (2026-12-19): the ground cover's `weather-cover` added 1
   to the 24 before it, compiled by its stand-in whether the switch is on or off; 25 held once the
   cover had drawn at High, and after every switch's every level set in play and behind the
   settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23
@@ -3047,8 +3110,9 @@ order.
   16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
   night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
   times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
-  marks with vertex alpha; instanced smoke; a blast's instanced debris); the glow and lamp materials
-  (the vehicle and signal lamps share one); rain and snow; the lamp beams; the bolts' line material;
+  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris); the
+  glow and lamp materials (the vehicle and signal lamps share one); rain and snow; the lamp beams;
+  the fireflies' points; the bolts' line material;
   the fire (a wreck's flames, a blast's flash, fireball and embers); the x-ray; two depth programs;
   the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
   write linear colour into a target.
@@ -3524,6 +3588,13 @@ medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloo
 2026-12-19, run again after its review's fixes, which test the cover's alpha in the post pass and
 draw it after the x-ray).
 
+The ambient life (slice 12) has its gathering, GPU time, heap and budgets in its Cost bullet under
+`DrawEffects` ([Rendering](#rendering)). With its switch off, `pnpm playtest frames` is byte-equal
+to the merge-base (a5a12195) at Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in
+fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`;
+2026-12-20).
+
 ## Audio
 
 The audio schedule (`src/audio/index.ts`) is host code beside render. Its one system,
@@ -3775,13 +3846,15 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
   haze, Water reflections, Golden hour, Sun shafts: [Post pass](#post-pass); Shine: [Surface
   weather](#surface-weather); Bloom: [Bloom](#bloom); Lamp beams: [Night lights and
-  glow](#night-lights-and-glow); Ground cover: [Ground cover](#ground-cover)), then Weather
+  glow](#night-lights-and-glow); Ground cover: [Ground cover](#ground-cover); Ambient life: the
+  falling leaves and the fireflies, under `DrawEffects` in [Rendering](#rendering)), then Weather
   detail's radio buttons (Off, Low, High: the rain splashes in the [Post pass](#post-pass), the
   trails). A set of switches no preset sets checks no preset and shows a Custom note.
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level, sun shafts and lamp beams, the blob shadows, the
   post pass's effect uniforms, its water reflections and rain splashes, the lit materials' `uShine`,
-  the bloom's, the trails' weather detail and the world's ground cover, `World.groundCover`) at
+  the bloom's, the trails' weather detail, the world's ground cover, `World.groundCover`, and the
+  ambient life, `AmbientLife.show`) at
   once and on every change. It keeps them in
   `localStorage` under `gta-lunigiana/graphics`: a preset's name while the switches match it, else
   the switches. No two presets set the same switches, so the preset shown is the one the switches
