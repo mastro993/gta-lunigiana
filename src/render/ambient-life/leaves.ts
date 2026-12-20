@@ -38,7 +38,7 @@ const LEAVES = 128
  * of that on its colouring day, rising straight between; a marcescent oak in its dead leaves `dead`
  * of the mean between them.
  */
-const RATE = { peak: 0.02, first: 0.15, dead: 0.1 } as const
+const RATE = { peak: 0.1, first: 0.15, dead: 0.1 } as const
 /**
  * The wind's part (TUNED): each m/s at the focus adds `perMs` to the rate at a gust's peak, the
  * gusts rolling downwind `wave` m long at `omega` rad/s, the crowns' first gust's.
@@ -59,8 +59,11 @@ const FALL = {
   lift: 0.03,
   shrink: 0.5,
 } as const
-/** A leaf's size, m along and across (TUNED: a chestnut's is 15–25 cm long), drawn × 0.8–1.2. */
-const SIZE = { long: 0.24, wide: 0.15 } as const
+/**
+ * A leaf's size, m along and across, drawn × 0.8–1.2 (TUNED: about twice a chestnut's 15–25 cm, so
+ * one reads as 2–3 texels at the 5–8 texels a metre the view draws).
+ */
+const SIZE = { long: 0.4, wide: 0.25 } as const
 /** Spawns a frame stands for at most, s: a stalled tab does not dump a shower. */
 const LONGEST = 0.25
 
@@ -328,7 +331,7 @@ export class Leaves {
         this.pool.drop(i)
         continue
       }
-      // Drifting with the wind and swinging across it as it sinks to where it lies, then lying there.
+      // Drifting with the wind and swinging to and fro as it sinks to where it lies, then lying there.
       const t = Math.min(age, lands),
         size = leaf[F.size]! * (gone > 0 ? 1 - gone / FALL.shrink : 1),
         swing = leaf[F.swing]! * Math.sin(leaf[F.beat]! * t + leaf[F.phase]!),

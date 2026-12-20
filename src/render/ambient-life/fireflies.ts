@@ -177,7 +177,7 @@ export const fireflyCells = (
 }
 
 /** The flash (TUNED): every `period` s ± `spread` of it by its seed, lit for `on` s; under reduced motion a steady `steady`. */
-const FLASH = { period: 1, spread: 0.15, on: 0.35, steady: 0.5 } as const
+const FLASH = { period: 1, spread: 0.15, on: 0.45, steady: 0.5 } as const
 
 /**
  * How bright the firefly of `seed` glows at sim time `now` (s), 0 to 1: a flash about once a
@@ -195,7 +195,7 @@ export const glowOf = (seed: number, now: number, reduced: boolean): number => {
 const FLIGHT = { low: 0.5, high: 2, wander: 1.5, pace: 0.4 } as const
 
 /** A firefly's light on screen, linear, at full glow (TUNED): Luciola's yellow-green, past full brightness so the bloom spills it. */
-const LIGHT = new Color(0.9, 1.6, 0.2)
+const LIGHT = new Color(2.4, 5, 0.6)
 
 /**
  * The points' material: one texel each, unlit, its light × its glow over the exposure (as the lit
