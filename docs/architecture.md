@@ -1426,7 +1426,7 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
       height (25 May to 10 July at sea level, 3.5 days later per 100 m up) and no street lamp stands
       within 25 m (`lampsIn`: the lamps come on about 10 minutes after sunset, so every one counts
       as lit through the fireflies' hours); an open meadow's 50 m holds about 49 (43 at (600, 800)
-      by the Magra). They fly only on their nights (`fireflyNight`): from an hour after sunset to
+      at Mezzana). They fly only on their nights (`fireflyNight`): from an hour after sunset to
       23:30 Rome time, no rain or snow falling (under 0.01 mm/h at the player's ground), the wind
       there under 4 m/s and the air at 15 °C or more, which on a clear August night at 1,400 m
       (14–15 °C at 22:30) lets them fly on the mild ones only. The nearest 64 are unlit points of
@@ -1444,7 +1444,7 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
       Finding where a leaf comes down takes 8–11 µs a leaf (Node, the chestnut wood's 99 trees, a
       calm, the Rain regime's wind and the Windy one's). GPU time per frame at
       High with Ambient life and without (`pnpm playtest frames`' timer, frames queued back to back
-      as the lever timed them before it drained each, the game paused, the median of 24 rounds at 1280×720 and 12 at 3840×2160): at the meadow by the Magra (600, 800)
+      as the lever timed them before it drained each, the game paused, the median of 24 rounds at 1280×720 and 12 at 3840×2160): at the meadow at Mezzana (600, 800)
       at 22:30 on 20 June with 43 fireflies, 1.427 and 1.427 ms at 1280×720 and 1.783 and 1.773 ms
       at 3840×2160; at a chestnut wood's edge (-2380, 10080) at noon on 5 November with 57 and 42
       leaves in the air, 1.338 and 1.342 ms and 1.620 and 1.607 ms. The pools hold under 30 KB.
