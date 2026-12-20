@@ -7,6 +7,7 @@ import { lifted, type Linear, type Link } from "./chains.ts"
 import { fitHumped, keepStrictest } from "./deck-humps.ts"
 import { along, arcLengths, type V } from "./geometry.ts"
 import { BLEND, type Claim, claimOf, type MouthEnd, mouthsAlong } from "./grid-claims.ts"
+import { type Met, overlapPins, overlapsOf, stuckOverlaps } from "./junction-overlaps.ts"
 import { type Graded, junctionReach } from "./junction-reach.ts"
 import { deckKnots, laidOut, levelLifted, onKnots } from "./lifted-runs.ts"
 import { keepSamples, RELAX, resample, smooth, type Pin, type Profile } from "./profile-fit.ts"
@@ -175,6 +176,12 @@ interface Spec<T extends Linear> {
    * its approach falling 14.8% into it; no gully's guard (`levelLifted`) holds that.
    */
   readonly faces?: true
+  /**
+   * Whether the chain meets the roads at grade fitted before it with `meets` on one surface: from a
+   * junction with one, it keeps that road's level for as long as it lies on that road's carriageway
+   * (its junction overlap, junction-overlaps.ts). The road passes set it.
+   */
+  readonly meets?: true
 }
 
 /** A piece as written to the map: its OSM vertices plus the profile samples where the elevation bends between them. */
@@ -213,6 +220,8 @@ export const makeProfiler = (
   const nodeZ = new NodeZ()
   const zOf = new Map<Linear, Array<number>>()
   const denseOf = new Map<Linear, Dense>()
+  /** The roads at grade fitted with `meets` through each node, by id: the ones a later chain's junction overlaps lie on. */
+  const metAt = new Map<string, Array<Met>>()
   /** The claims in the order they are written: the tunnels' mouths first, then the rest as made. */
   const claims: Array<Claim> = []
   const junctions = junctionReach(links, ground)
@@ -236,7 +245,21 @@ export const makeProfiler = (
     const pts = runs.flatMap((r, i) => (i === 0 ? r : r.slice(1)))
     const first: Array<number> = []
     for (let i = 0, v = 0; i < runs.length; v += runs[i]!.length - 1, i++) first.push(v)
-    const p = resample(pts, 4, ground)
+    // The chain's junction overlaps, each ending at a sample of its own.
+    const overlaps =
+      spec.meets === true
+        ? overlapsOf(
+            pts,
+            (j) => !lifted(chain[first.findLastIndex((f) => f <= j)]!.item),
+            (id) => metAt.get(id) ?? [],
+          )
+        : []
+    const p = resample(
+      pts,
+      4,
+      ground,
+      overlaps.map((o) => o.end),
+    )
     const ground0 = Float64Array.from(p.z)
     if (spec.start !== undefined) p.z[0] = spec.start
     const laid = laidOut(
@@ -280,6 +303,10 @@ export const makeProfiler = (
       const z = v.id === undefined ? undefined : nodeZ.get(v.id)
       if (z !== undefined) pins.push({ k: p.vertexSample[i]!, z })
     })
+    // Each junction overlap keeps the level of the road it lies on, its last sample kept in the
+    // line as written.
+    let held = overlapPins(p, overlaps, pins)
+    pins.push(...held.flatMap((h) => h.pins))
     // Bounds of a kind on one sample (a deck's end, under several crossings) keep the strictest: the
     // fit enforces one bound per sample.
     const strictest = new Map<string, Pin>()
@@ -300,15 +327,27 @@ export const makeProfiler = (
     }
     // The bounds hold where the fit leaves them room, and where it does not, the decks they cross hump
     // (`fitHumped`).
-    const placed = fitHumped({
-      laid,
-      items: chain.map((m) => m.item),
-      spec,
-      pins,
-      strictest,
-      bounds,
-      ground0,
-    })
+    const unfitted = Float64Array.from(p.z)
+    const fit = (using: ReadonlyArray<Pin>) =>
+      fitHumped({
+        laid,
+        items: chain.map((m) => m.item),
+        spec,
+        pins: using,
+        strictest,
+        bounds,
+        ground0,
+      })
+    let placed = fit(pins)
+    // An overlap that breaks a bound the fit holds, or that the fit left past the grade limit by
+    // its end, gives way, and the chain is fitted again without it (`stuckOverlaps`).
+    const stuck = stuckOverlaps(p, held, spec.grade * (spec.relax ?? RELAX), placed.pins)
+    if (stuck.length > 0) {
+      const gone = new Set(stuck.flatMap((h) => h.pins))
+      held = held.filter((h) => !stuck.includes(h))
+      p.z.set(unfitted)
+      placed = fit(pins.filter((q) => !gone.has(q)))
+    }
     const { heres } = placed
     // A deck ships straight between its ends, but bent where that line breaks a `here` bound inside
     // it (`deckKnots`).
@@ -418,9 +457,14 @@ export const makeProfiler = (
       const vks = r.map((_, j) => p.vertexSample[first[i]! + j]!)
       // A straight deck ships its vertices, a bent one its knots too, the rest their bends.
       const bends = (bent ?? []).filter((q) => q.k > vks[0]! && q.k < vks.at(-1)!)
+      const ends = held.map((h) => h.end).filter((k) => k > vks[0]! && k < vks.at(-1)!)
       const ks = straight
         ? [...new Set([...vks, ...bends.map((q) => q.k)])].sort((a, b) => a - b)
-        : keepSamples(p, vks, spec.tol)
+        : keepSamples(
+            p,
+            [...new Set([...vks, ...ends])].sort((a, b) => a - b),
+            spec.tol,
+          )
       const vertexAt = new Map(vks.map((k, j) => [k, j])),
         knotAt = new Map(bends.map((q) => [q.k, q.z]))
       const dense = ks.map((k) =>
@@ -429,8 +473,13 @@ export const makeProfiler = (
           : { v: { x: p.x[k]!, y: p.y[k]! }, z: knotAt.get(k) ?? p.z[k]! },
       )
       if (chain[i]!.rev) dense.reverse()
-      denseOf.set(chain[i]!.item, { pts: dense.map((d) => d.v), z: dense.map((d) => d.z) })
+      const written = { pts: dense.map((d) => d.v), z: dense.map((d) => d.z) }
+      denseOf.set(chain[i]!.item, written)
       zOf.set(chain[i]!.item, chain[i]!.rev ? z.reverse() : z)
+      if (spec.meets === true && !isLifted(i))
+        for (const v of r)
+          if (v.id !== undefined)
+            metAt.set(v.id, [...(metAt.get(v.id) ?? []), { ...written, w: widthOf(i) }])
     })
   }
   /** Chains in profiling order, each from the elevations the earlier ones set (`grownChains`). */
@@ -452,6 +501,7 @@ export const makeProfiler = (
     nodeZ: new Map(nodeZ),
     zOf: new Map(zOf),
     denseOf: new Map(denseOf),
+    metAt: new Map(metAt),
     claims: [...claims],
     mouthClaims,
   })
@@ -463,6 +513,8 @@ export const makeProfiler = (
     for (const [l, z] of saved.zOf) zOf.set(l, z)
     denseOf.clear()
     for (const [l, d] of saved.denseOf) denseOf.set(l, d)
+    metAt.clear()
+    for (const [id, m] of saved.metAt) metAt.set(id, m)
     claims.length = 0
     for (const c of saved.claims) claims.push(c)
     mouthClaims = saved.mouthClaims

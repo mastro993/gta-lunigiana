@@ -13,10 +13,22 @@ export interface Profile {
   readonly vertexSample: Array<number>
 }
 
+/**
+ * An `extra` arc length this near a vertex takes the vertex's sample, and this near an even sample
+ * moves that sample to it, m: the map stores points to 0.1 m, so a sample nearer another would be
+ * written onto it.
+ */
+const EXTRA_GAP = 0.5
+
+/**
+ * Resamples `pts` every ~`step` m, each vertex a sample, plus a sample at each of the `extra` arc
+ * lengths along it (a junction overlap's end, junction-overlaps.ts), its level `zAt` there.
+ */
 export const resample = (
   pts: ReadonlyArray<V>,
   step: number,
   zAt: (x: number, y: number) => number,
+  extra: ReadonlyArray<number> = [],
 ): Profile => {
   const s = arcLengths(pts)
   const x: Array<number> = [],
@@ -31,11 +43,23 @@ export const resample = (
     if (i + 1 === pts.length) break
     const len = s[i + 1]! - s[i]!,
       n = Math.floor(len / step)
-    for (let k = 1; k < n; k++) {
-      const t = k / n
+    // The even samples between the two vertices, and the `extra` arc lengths strictly between them,
+    // each in place of the even sample within EXTRA_GAP of it.
+    const even = Array.from({ length: Math.max(0, n - 1) }, (_, k) => ((k + 1) / n) * len),
+      added: Array<number> = []
+    for (const e of extra) {
+      const o = e - s[i]!
+      if (o <= EXTRA_GAP || o >= len - EXTRA_GAP) continue
+      if (added.some((a) => Math.abs(a - o) <= EXTRA_GAP)) continue
+      const j = even.findIndex((a) => Math.abs(a - o) <= EXTRA_GAP)
+      if (j >= 0) even.splice(j, 1)
+      added.push(o)
+    }
+    for (const o of [...even, ...added].sort((a, b) => a - b)) {
+      const t = o / len
       x.push(pts[i]!.x + (pts[i + 1]!.x - pts[i]!.x) * t)
       y.push(pts[i]!.y + (pts[i + 1]!.y - pts[i]!.y) * t)
-      ss.push(s[i]! + len * t)
+      ss.push(s[i]! + o)
     }
   }
   return { x, y, s: ss, z: Float64Array.from(x, (xi, k) => zAt(xi, y[k]!)), vertexSample }
@@ -92,6 +116,13 @@ export interface Pin {
   readonly k: number
   readonly z: number
   readonly kind?: "min" | "max"
+  /**
+   * Whether a hard pin pulls the profile round it toward its level before the fit (over FADE m):
+   * false holds its own sample alone. A junction overlap's pins hold so (junction-overlaps.ts): a
+   * few side by side pulled with their full weight, and the road past them, dragged toward the
+   * junction's level for 30 m, fell 2 m below its own line and climbed back at 25%.
+   */
+  readonly pulls?: false
 }
 
 const FADE = 30 // m over which a pin pulls the profile before the grade fit
@@ -111,18 +142,20 @@ const envelope = (t: Float64Array, z: Float64Array, dir: 1 | -1): Float64Array =
   return e
 }
 
-/** One fit through hard pins: pins pulled in over FADE m, midpoint of the two grade envelopes (cut and fill split evenly), then each stretch clamped into its two pins' cones. */
+/** One fit through hard pins: pins pulled in over FADE m (but those at the samples `still`), midpoint of the two grade envelopes (cut and fill split evenly), then each stretch clamped into its two pins' cones. */
 const fitOnce = (
   p: Profile,
   natural: Float64Array,
   t: Float64Array,
   pins: ReadonlyArray<Pin>,
+  still: ReadonlySet<number>,
 ): void => {
   const z = Float64Array.from(natural)
   for (let k = 0; k < z.length; k++) {
     let wsum = 0,
       dsum = 0
     for (const pn of pins) {
+      if (still.has(pn.k)) continue
       const w = Math.max(0, 1 - Math.abs(p.s[k]! - p.s[pn.k]!) / FADE)
       wsum += w
       dsum += w * (pn.z - natural[pn.k]!)
@@ -261,13 +294,16 @@ export const fitProfile = (
     )
   const hard = new Map<number, number>()
   for (const pn of pins) if (pn.kind === undefined && !hard.has(pn.k)) hard.set(pn.k, pn.z)
+  const still = new Set(
+    pins.filter((pn) => pn.kind === undefined && pn.pulls === false).map((pn) => pn.k),
+  )
   const bounds = pins.filter((pn) => pn.kind !== undefined)
   /** The kind of each bound broken and pinned, by its sample. */
   const kinds = new Map<number, "min" | "max">()
   for (let round = 0; round < 12; round++) {
     const t = new Float64Array(n)
     for (let k = 1; k < n; k++) t[k] = t[k - 1]! + g[k - 1]! * (p.s[k]! - p.s[k - 1]!)
-    fitOnce(p, natural, t, heldPins(hard, kinds, t, reachOf(pins, t)))
+    fitOnce(p, natural, t, heldPins(hard, kinds, t, reachOf(pins, t)), still)
     const broken = bounds.filter(
       (b) => !hard.has(b.k) && (b.kind === "min" ? p.z[b.k]! < b.z - 1e-6 : p.z[b.k]! > b.z + 1e-6),
     )

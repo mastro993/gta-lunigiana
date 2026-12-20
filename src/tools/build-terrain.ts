@@ -198,7 +198,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
       const order = new Map<ReadonlyArray<Link<RoadF>>, number>()
       for (const ch of grown(chains)) {
         order.set(ch, order.size)
-        profile(ch, { w: (r) => r.w, ...pass, mouths: true, reach: true }, [
+        profile(ch, { w: (r) => r.w, ...pass, mouths: true, reach: true, meets: true }, [
           ...roadBounds(ch),
           ...overpasses.bounds(ch),
         ])

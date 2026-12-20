@@ -106,12 +106,13 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // south mouth stands at the mouth, no longer 34 m back from its face wall on the SP (no mouth
   // changes kind; walls 69864 -> 69870). With the roads lying on their hillsides up to their
   // relaxed grade (ADR 0014), the ground over some bores beside them moved (no mouth changes kind;
-  // walls 69870 -> 69894).
+  // walls 69870 -> 69894), and again with side roads held at the main road's level across its
+  // carriageway (junction overlaps: walls 69894 -> 69909).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69894,
+    walls: 69909,
     mouths: 629,
     portals: 97,
     heads: 64,

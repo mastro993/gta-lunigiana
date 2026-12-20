@@ -21,11 +21,13 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // 0014), the primary 25785528 7.8 m from the tertiary tunnel 509621260's mouth at (18246.7,
   // -19723.2) lies up to 1.6 m higher, and the ground over the mouth with it: a portal (crown
   // 4.72 m) where it took a head wall (portals 31 -> 32, heads 66 -> 65, walls 38460 -> 38464).
+  // With side roads held at the main road's level across its carriageway (junction overlaps), the
+  // ground over a bore moved (no mouth changes kind; walls 38464 -> 38463).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38464,
+    walls: 38463,
     mouths: 374,
     portals: 32,
     heads: 65,

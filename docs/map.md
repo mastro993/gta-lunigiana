@@ -3113,6 +3113,47 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   every bridge's end rose: Cesena's Viadotto John Fitzgerald Kennedy and Via Cavalcavia, which
   cleared the rail, by up to 4.4 m. The rail keeps its own grade: the roads meet it at level
   crossings.
+- A road at grade keeps the level of each road at grade fitted before it that it meets at a
+  junction across that road's surface (within w/2 + `ROAD_PAD` of its centreline, as the game reads
+  a road): its junction overlap (`overlapsOf`, `overlapPins` and `stuckOverlaps` in
+  `junction-overlaps.ts`, `Spec.meets`). From the junction, each of its samples there is pinned at
+  the level of the other road's line nearest it, as written, out to a sample of its own at the
+  first point off that surface (found to 0.1 m, and kept in the line as written), so the road
+  climbs or falls only from the other road's edge. Pinned at the shared node alone, with its next
+  sample 4 m on, a road climbing or falling from a junction did so from the other road's
+  centreline: inside that road's carriageway it stood over or under the other with its slope, its
+  ribbon laid over the main road, and the game's blend of the two surfaces (`groundZ`) put a step
+  in the road fitted first. The terrain under the carriageways (below), coming down to the lowest
+  road where carriageways overlap, took away the terrain that had held a falling road up to the
+  main road's level there, and made such steps more common. Four rules keep the road on its own
+  line past the overlap:
+  - An overlap's pins hold their own samples alone (`Pin.pulls`): the fit pulls the profile toward
+    a pin's level over 30 m round it, and a few pins side by side pulled with their full weight,
+    dragging the road past them toward the junction's level.
+  - A road still on the other's surface at twice that surface's reach from their junction (`CROSS`)
+    runs along it, forking off at less than 30°, and has no overlap: their carriageways overlap
+    there only because their widths are rounded up, and held at the other's level along them, a
+    ramp off a motorway was pushed off its own ground.
+  - A road meets no road that ends at their junction where it carries that road on (the same
+    street split into two ways there, turning by less than 60°), nor a side road ending on it where
+    it passes through the junction (`metOn`): the surface round such an end is that road's end, not
+    a carriageway the road crosses, and held to it, the far half of a split street and a through
+    road past each side road ending on it were held flat at the junction's level.
+  - An overlap the fit leaves steeper than the pass's relaxed grade on leaving it lets go, and the
+    chain is fitted again without it: there the road meets another level close by, another road's
+    junction or a tunnel's portal pinned, or a deck humped over a clearance, and the overlap left it
+    too little room to reach it.
+
+  Limits stay. A road's ribbon is level across its line, so where it meets a road on a grade its
+  edges stand off that road's surface by about the grade times its own half width (0.25 m for a
+  5 m road on a 10% road), more where it is the wider road. A road forking off at a shallow angle,
+  or one let go, still meets the other with its own slope. On ground steeper than the road's
+  relaxed grade, a road leaving an overlap reaches its own line only past it, so near the junction
+  it runs up to about the overlap's length times its grade off that line (some 1 m on 30% ground).
+  Which road is fitted first, and so keeps its own line, is the order of the fit (`grownChains`):
+  by pass, then within a pass the longest chain touching a level already set, not the roads'
+  classes. The paths and steps at grade, which follow the
+  terrain, are not held so.
 - The profile is then fitted to a grade limit through hard pins: elevations already set at shared
   nodes by earlier chains, and the rail's, the overpasses' and the junctions' bounds. The fit is the
   midpoint of the two grade envelopes, so cut and fill split evenly. A bound the fit breaks (a road
@@ -3643,8 +3684,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   blends overlapping at-grade surfaces by how deep inside each a point is (`groundZ`), and the
   terrain held the lower one up to the upper one's level there before, so the upper road's edge now
   dips toward the lower one: about twice as many points on such edges stand more than 1 m under
-  their road, and about a third fewer on the lower roads stand more than 1 m over theirs (a known
-  limit, until two at-grade roads' profiles agree where their carriageways overlap). The pass
+  their road, and about a third fewer on the lower roads stand more than 1 m over theirs. A road
+  now keeps the level of a road it crosses from a junction across that road's carriageway (its
+  junction overlap, above), so the two profiles agree there; where one forks off the other at a
+  shallow angle, or its overlap let go, they still do not (a known limit). The pass
   lowers whatever stands there, a narrow stream's rock or a river's gravel bar, and what stands on
   the ground follows it: a building's floor (capped at a node the paths' approaches moved,
   `floors`), the walls' slopes, the lanes and the water samples (the perched check,

@@ -272,6 +272,10 @@ _Avoid_: Slope (the terrain's across a cell), gradient
 The way at grade that leads onto a deck or into a tunnel and meets it at its level: a road's, and since issue #19 a path's or steps', which closes its offset from the terrain at its class's grade from the deck's level until it meets the ground. A path or steps at grade passing under a deck or over a bore is fitted the same way from its clearance there (issue #20), approach or not.
 _Avoid_: Ramp (a motorway or trunk link), access, lead-in
 
+**Junction overlap**:
+The stretch of a road at grade, from its junction with a road at grade fitted before it, across that road's surface (within w/2 + `ROAD_PAD` of its centreline): it keeps that road's level there and climbs or falls only from its edge (`overlapsOf`, `overlapPins`), so the two meet on one surface. A road still on the surface at twice that reach runs along it and has none, a road carrying on a road that ends at the junction, or passing a side road that ends there, meets no surface at that end (`metOn`), and one the fit cannot leave within the relaxed grade limit lets go (`stuckOverlaps`).
+_Avoid_: Junction apron, mouth (a tunnel's)
+
 **Twin carriageways**:
 Two carriageways of one road, each its own oneway way, that overlap in plan: they keep within 1.5 m of each other's level where they overlap (`TWINS`).
 _Avoid_: Dual road, double road, parallel roads
