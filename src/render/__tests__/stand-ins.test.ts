@@ -9,6 +9,7 @@ import { LOOK } from "../../sim/testing.ts"
 import { vehicleNode } from "../actors.ts"
 import { makeCrossings } from "../crossings.ts"
 import { actorMaterial, vehicleMaterial } from "../geometry.ts"
+import { coverMaterial } from "../ground-cover/material.ts"
 import { terrainY } from "../ground.ts"
 import { PersonNode } from "../people.ts"
 import { signalLampMaterials, vehicleLampMaterials } from "../sky/glow.ts"
@@ -26,12 +27,13 @@ const meshes = (root: Object3D): Array<Mesh> => {
   return found
 }
 
-test("the stand-ins hold every material the streamed world, the actors, the trains and the crossings draw, trees instanced with instance colours as in a chunk", () => {
+test("the stand-ins hold every material the streamed world (its ground cover too), the actors, the trains and the crossings draw, trees instanced with instance colours as in a chunk", () => {
   const { group, dispose } = standIns()
   const warmed = new Set<Material>(meshes(group).map((m) => m.material as Material))
   // The world around the spawn (a village, a river, woods) and the Sagro summit; people, a car with its lamps both ways.
   const parent = new Group(),
     world = new World(parent)
+  world.groundCover = true
   for (const [x, y] of [
     [MAP.spawns.player.x, MAP.spawns.player.y],
     [2364, -5129],
@@ -88,5 +90,9 @@ test("the stand-ins hold every material the streamed world, the actors, the trai
     "instanced with instance colours: the chunks' program",
   )
   assert.ok(meshes(parent).some((m) => m instanceof InstancedMesh && m.instanceColor !== null))
+  assert.ok(
+    meshes(parent).some((m) => m.material === coverMaterial),
+    "the ground cover streams with them",
+  )
   dispose()
 })

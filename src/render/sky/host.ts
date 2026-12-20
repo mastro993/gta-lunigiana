@@ -24,6 +24,7 @@ import { conditionsAt, type FogLayers, fogLayers, windAt } from "../../sim/sky/l
 import { place } from "../../sim/sky/place.ts"
 import { linear } from "../geometry.ts"
 import type { ShadowLevel } from "../graphics.ts"
+import { applyFlowers } from "../ground-cover/material.ts"
 import { farTerrainY, yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { type PixelView, viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
@@ -351,6 +352,7 @@ export class SkyHost {
     writeSplashes(view.splashes, here.rain, sparkle)
 
     applySeason(this.season!, read.dryness)
+    applyFlowers(seconds)
     applySurface({
       snowLine: weather.snowLine,
       wet: weather.wet,

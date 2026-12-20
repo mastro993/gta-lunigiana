@@ -1,10 +1,11 @@
 /**
  * Stand-ins for the shader warm-up: one tiny mesh per material the streamed world and the actors
  * draw, built the way the real meshes are (vertex colours; trees instanced with instance colours; a
- * car in the vehicles' material with its x-ray box and its lamps on and off; the signal lamps a train
- * and a crossing light), so `PixelView.compile` builds every program before the first frame. The
- * first view need not hold a river, a tree, a lit car or a train: wherever the player goes later,
- * nothing compiles mid-game. The effects (marks, smoke, rain, snow, bolts) are in the scene from the
+ * tuft of the ground cover, its one spot instanced as a chunk's are; a car in the vehicles'
+ * material with its x-ray box and its lamps on and off; the signal lamps a train and a crossing
+ * light), so `PixelView.compile` builds every program before the first frame. The first view need
+ * not hold a river, a tree, a lit car or a train: wherever the player goes later, nothing compiles
+ * mid-game. The effects (marks, smoke, rain, snow, bolts) are in the scene from the
  * start and compile with it; the level crossings' arms and lights, hidden until their ground is in
  * memory, take the actors' and the signal lamps' programs warmed here.
  *
@@ -24,6 +25,8 @@ import {
   vehicleMaterial,
   waterMaterial,
 } from "./geometry.ts"
+import { coverMaterial } from "./ground-cover/material.ts"
+import { coverMesh } from "./ground-cover/shapes.ts"
 import {
   cabinLightMaterial,
   glowMaterial,
@@ -52,6 +55,7 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
     () => 0,
     [{ kind: "broadleaf", wood: false, snag: false, phase: 0, north: 0, lean: [0, 0], flat: 0 }],
   )
+  const tuft = coverMesh("tuft", new Float32Array(4), coverMaterial)
   group.add(
     ...[
       solidMaterial,
@@ -68,6 +72,7 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
     ].map((material) => new Mesh(shape, material)),
     car,
     ...trees,
+    tuft,
   )
   return {
     group,
@@ -75,6 +80,7 @@ export const standIns = (): { readonly group: Group; readonly dispose: () => voi
       shape.dispose()
       car.dispose()
       for (const tree of trees) tree.dispose()
+      tuft.geometry.dispose()
     },
   }
 }

@@ -28,7 +28,7 @@ interface Spot {
  */
 export const skidding = () => {
   const scene = new Group(),
-    effects = makeEffects(scene),
+    effects = makeEffects(scene, { reduced: () => false }),
     { vehicles } = makeRegistries(scene)
   const made = makeRuntime({
     seed: 1,

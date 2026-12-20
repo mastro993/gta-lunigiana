@@ -731,6 +731,33 @@ before to the byte):
   apiece where the bits take one bit. The tractor's class (issue #173) had taken the phone's heap
   after GC past the budget.
 
+The render's own hold on the start heap was cut too, to make room for the ground cover and the
+ambient life under the budget (issue #224, the graphics spec's slice 10). The heap reading counts
+every `ArrayBuffer`'s backing store, so the cuts are typed arrays, each drawing exactly as before:
+every chunk round Monzone station, Sarzana and Aulla builds the meshes the world built before them,
+to the byte, tree instances included ([Start-up budgets](#start-up-budgets)).
+
+- The world's tree buckets hold one `Int32` a tree, its index in its tile's list and which of its
+  images stands in the chunk (itself, or a mirror across one or two map edges), where they held its
+  x, y, size and seed as four `Float64`s; a chunk's build works the four out from it (`chunkTrees`
+  in `src/render/trees.ts`). The four start tiles' 278,453 trees and mirrors took 8.9 MB and take
+  1.1 MB.
+- A chunk's static meshes (its terrain, solid, buried, decal, water and glow) drop their arrays once
+  three has uploaded them, keeping the bounding sphere culling reads, worked out as the chunk
+  builds, as the tree models do (`staticMesh` in `src/render/world.ts`): nothing on the CPU reads
+  them after. A lost WebGL context takes their buffers with it, so the world then drops every chunk
+  in memory (`World.contextLost`, on `webglcontextlost` in `src/main.ts`), and the restore builds
+  every chunk the view shows again at once (`buildView`, which lays their ground cover too while
+  its switch is on: [Ground cover](#ground-cover)), in play or behind the paused settings,
+  whose frame it draws again: no frame streams them in while the game is paused, and in play the
+  first frame after it would only build a few. Dropped while the context is lost, their buffers'
+  deletes are no-ops, not calls on a context already back.
+- The world reads the chunk plan's boxes, narrowing a chunk's to its exact box in place once its
+  terrain is in, where it kept a copy: six `Float32`s for each of 145,780 chunks, 3.5 MB (`takePlan`
+  hands the plan to that world alone).
+- The global pieces by chunk are a map over the 867 chunks the railway, the stations and the lifts
+  reach, not an array of lists over all 145,780 (`bucketPieces` in `src/render/pieces.ts`).
+
 One way of saving more held more: `edgeIndex` copying the edges it is given into an `Int32Array`
 (a dead end's steps as a byte per direction did too, before their bits). A typed array counts in the heap this check reads, and a plain array of small integers is four bytes an
 entry as it is, so only a set's or an object's overhead goes. To find what grows, take heap
@@ -891,6 +918,46 @@ are a byte or two each, indices into the one table of offsets every class shares
 and the stops are points in the global file, snapped to their lanes in play on the first bus's step,
 not in the file. Every phone budget holds with them; the figures measured on each build are in its
 pull request.
+
+The render's heap cuts ([Start-up](#start-up), issue #224) took the phone's heap after GC from
+148–149 MB to 129–130 MB, and the desktop's from 146 MB to 127 MB. Three runs of each build in
+turn (production builds served by `vite preview`, headless Chrome 159 with `--mute-audio` on an M4
+Pro, 2026-12-19, load average 2–4, against `main` at 6c565f9f):
+
+| Profile | Heap (main) | First frame (main) | Longest task (main) | p95 frame (main) | Downloaded (main) |
+|---|---|---|---|---|---|
+| Phone at Medium | 130, 129, 130 MB (148, 149, 149) | 5.58, 5.57, 5.66 s (5.60, 5.57, 5.56) | 143, 142, 154 ms (142, 139, 142) | 16.8 ms (16.8) | 4.929 MB (4.929) |
+| Desktop at High | 127 MB in each (146 in each) | 0.61, 0.62, 0.61 s (0.63, 0.64, 0.66) | 59–66 ms (58–67) | 16.7–16.8 ms (16.7–16.8) | 4.929 MB (4.929) |
+
+Every budget holds, the phone's heap with 20 MB to spare. The cuts change nothing else: the saves
+of seeds 1, 7 and 42 hash as `main`'s every 600 steps over 3,600 steps; a `World` of `main` and
+one with the cuts, in one Node process, build the same 764 chunks within 400 m of Monzone station,
+Sarzana and Aulla (at two view headings), the same 8,904 meshes attribute for attribute and the
+same 118,381 tree instances; and a context lost (`WEBGL_lose_context`) behind the open settings
+and restored 0.5 s later draws the paused frame again on its own, the same to the byte once
+redrawn at Monzone station and Aulla, while in play one restored as soon as Chrome allows finds
+every chunk in reach built before its first frame (headless Chrome, nothing streaming the world
+but the game). `main` keeps its chunks over the loss and deletes their old buffers on the
+restored context as they stream out: 266 WebGL "object does not belong to this context" warnings
+over the two spots, until Chrome stops reporting them, against 12. Over the 10 s after the card
+the phone's slowest frame read 100–117 ms against 67–150 ms, at 59 fps on both, and the
+desktop's 16.8 ms on both, at 60 fps.
+
+A chunk's build (`World`'s: its pieces, water, terrain, static meshes and trees), over the 992
+chunks the four tiles by Monzone own and their 283,326 trees, in Node, `main`'s `World` and the
+cut's in one process, a warm-up pass then five passes each in turn, two runs (the second with the
+cut first), load average 3:
+
+| | Average | 99th percentile | Most |
+|---|---|---|---|
+| The cut | 0.891–0.964 ms | 2.52–2.99 ms | 4.06–5.33 ms |
+| `main` at 6c565f9f | 0.825–0.896 ms | 2.29–2.86 ms | 3.74–5.29 ms |
+
+The 0.05–0.10 ms more on average, pass for pass, is the static meshes' bounding spheres, 0.068 ms a chunk on average
+(0.20–0.22 ms at the 99th percentile), which three worked out on the chunk's first draw before (its
+frustum test computes a missing one): the cost moved into the build, inside the frame's 4 ms of
+building, rather than coming on top. Working a chunk's trees out of their codes and merging them
+(`chunkTrees`) takes 0.004 ms on average against 0.001 ms for `main`'s merge alone.
 
 ### Repeat visits
 
@@ -1220,11 +1287,12 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
 - `SpreadPools` spreads each dead body's blood pool under its node as placed this frame (below).
 - `DrawEffects` reads the `Skid` and `Explosion` events since the last frame, every vehicle's
   `Damage`, and the `Vehicle`, `Pose`, `Motion` and `Chassis` of every vehicle with the `Weather`
-  and `GameClock` for the trails (below), and feeds the effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
+  and `GameClock` for the trails and the ambient life round the player (below), and feeds the
+  effects host (`makeEffects` in `src/render/effects.ts`, made in `main.ts`
   beside the registries, passed as the `Effects` service, and `gta.effects` in dev builds). The
-  marks, the smoke and the flames age by sim time (`Time.step` plus the render alpha), so they stand
-  still while the game is paused. They are host state for the page's life: nothing loads a save in
-  the browser.
+  marks, the smoke, the flames, the falling leaves and the fireflies age by sim time (`Time.step`
+  plus the render alpha), so they stand still while the game is paused. They are host state for the
+  page's life: nothing loads a save in the browser.
   - Tyre marks (`src/render/marks.ts`): one dynamic mesh for the whole map, a ring buffer of 4,096
     quads, the oldest overwritten first. Each (car, wheel) draws a strip joining its consecutive
     steps; a step without a skid breaks it. Width by model's tread (Panda, 500 and Grande Punto
@@ -1313,6 +1381,81 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
     adding one would recompile them all. All the meshes are in the scene from the first frame, so
     their programs compile behind the title card. The flash writes no depth, so the outline pass
     draws the car's edges as faint lines through it for about 0.2 s.
+  - Ambient life (`src/render/ambient-life/`, its graphics switch, on from Medium;
+    [the graphics spec](specs/graphics-quality.md)): two pools round the player, in the scene
+    from the first frame and fed by `DrawEffects` while the switch is on (`AmbientLife`, with the
+    weather, the wind and the air at the player's ground, the air as `DrawEffects` has it). Turned
+    off, both pools empty and hide and nothing is worked out for them; turned on, the fireflies
+    show at once for the last frame's player and time, so the frame behind the paused settings
+    (`redrawPaused`) shows them, while the leaves start falling with play. The trees within 40 m
+    and the firefly cells within 50 m are gathered again once the player has moved 4 m, the Rome
+    day has changed or the fireflies' night has begun or ended: nothing they hold changes within a
+    day.
+    - Falling leaves (`leaves.ts`): each tree of a kind that drops its leaves (`SEASONAL`) within
+      40 m (`treesIn`; its season as its chunk draws it, `treeSeason`, kept by id while it is near)
+      gives off 0.015 leaves a second on its colouring day (`since(season.colour)`, 23 days before
+      its fall), rising straight to 0.1 on its fall day, and a marcescent oak in its dead leaves
+      (`Crown` "dead") a tenth of their mean from its fall to its leaf-out (`leafRate`); a gust
+      rolling downwind adds a quarter of that per m/s of wind at its peak, of the crowns' first
+      gust's length and pace (40 m, 1.7 rad/s) but not in step with it, and a frame stands for at
+      most 0.25 s of them. A leaf is a quad 0.4 × 0.25 m, twice a
+      chestnut leaf so it reads as 2–3 texels at 5–8 texels a metre, drawn on both faces in its
+      tree's autumn colour (the crowns', `oakDead` for the dead leaves) × 0.85–1.15. It is born in
+      the crown, 0.55–0.95 of the tree's height up (none where that spot is under the ground of a
+      steep slope), falls at 0.8–1.4 m/s drifting at 0.6 of the wind, swinging 0.15–0.4 m to and
+      fro at 2–4 rad/s and tumbling, until it meets the drawn ground, lies there 3 s and shrinks
+      away over 0.5 s. Where it meets the ground is found as it is born: its fall is marched in
+      steps of at most 0.5 s and 2 m of travel and the step that meets the ground halved six
+      times, so a slope up or down the wind moves it, and a leaf still in the air 90 m from the
+      player it was born for (past the farthest ground the view shows, `VIEW_REACH`) or after 60 s
+      (one drifting down a slope as steep as its fall) shrinks away in the air over its last
+      0.5 s. So every ground it reads stands within 90 m of the player, well inside the tiles a
+      step needs in memory (`STEP_REACH`, 600 m), and the pool holds no leaf long out of view.
+      128 at most: when all are out, a tree's next leaf waits. Their material is the smoke's at
+      opacity 1, so its program (`weather-actor`, the blend being the GPU's state, not
+      the program's), transparent at render order 2 and writing no depth, so the outline pass draws
+      no line round a leaf in the air (the lines of what lies behind it still cross it, as they
+      cross the smoke). It covers the colour behind it, and the target's alpha keeps the higher of
+      the leaf's 1 and its own (`MaxEquation`): over the ground cover (16) or an actor (2) a leaf
+      keeps their mark, so the outlines and the rain splashes leave it as they leave them, and
+      over the water (under 1) it hides the mirror.
+    - Fireflies (`fireflies.ts`): a lattice of 8 m cells keyed to the map's anchor, each with a
+      spot hashed in it, within 50 m of the player (`fireflyCells`). A cell holds one when its hash
+      falls under 0.4, its spot's cover is meadow, grassland, scrub, olive grove, park or sparse
+      ground, or a wood's within 8 m of one, its ground is inside the fireflies' season at its
+      height (25 May to 10 July at sea level, 3.5 days later per 100 m up) and no street lamp stands
+      within 25 m (`lampsIn`: the lamps come on about 10 minutes after sunset, so every one counts
+      as lit through the fireflies' hours); an open meadow's 50 m holds about 49 (43 at (600, 800)
+      at Mezzana). They fly only on their nights (`fireflyNight`): from an hour after sunset to
+      23:30 Rome time, no rain or snow falling (under 0.01 mm/h at the player's ground), the wind
+      there under 4 m/s and the air at 15 °C or more, which on a clear August night at 1,400 m
+      (14–15 °C at 22:30) lets them fly on the mild ones only. The nearest 64 are unlit points of
+      one texel (`Fireflies`), each drifting 0.5–2 m over its spot's ground and up to 1.5 m from
+      it, flashing every 0.85–1.15 s by its seed, lit for 0.45 s in a sin² pulse (`glowOf`), and
+      glowing a steady half under reduced motion. Their light, linear (2.4, 5, 0.6) × the glow ÷
+      the exposure (as the lit windows'), is past full brightness, so the bloom spills a soft glow
+      some 6 texels round a lit one; they draw last with the lamp beams (render order 7), added to
+      the colour with the target's alpha left as it was, and write no depth, so the outline pass
+      leaves them alone. Their points are the one program the slice adds.
+    - Cost (2026-12-20, headless Chrome 159 with ANGLE Metal on an M4 Pro). Gathering the trees
+      (`leafTrees`) takes 0.05 ms on average walking through the chestnut wood at (-1300, 8700),
+      0.36 ms at the 99th percentile and 0.12 ms from cold, and the firefly cells about 0.02 ms
+      (0.05 ms at the 99th; Node), at most once a Rome day, at the night's turns or every 4 m.
+      Finding where a leaf comes down takes 8–11 µs a leaf (Node, the chestnut wood's 99 trees, a
+      calm, the Rain regime's wind and the Windy one's). GPU time per frame at
+      High with Ambient life and without (`pnpm playtest frames`' timer, frames queued back to back
+      as the lever timed them before it drained each, the game paused, the median of 24 rounds at 1280×720 and 12 at 3840×2160): at the meadow at Mezzana (600, 800)
+      at 22:30 on 20 June with 43 fireflies, 1.427 and 1.427 ms at 1280×720 and 1.783 and 1.773 ms
+      at 3840×2160; at a chestnut wood's edge (-2380, 10080) at noon on 5 November with 57 and 42
+      leaves in the air, 1.338 and 1.342 ms and 1.620 and 1.607 ms. The pools hold under 30 KB.
+      `pnpm perf`, three runs of each build in turn against the merge-base (a5a12195, production
+      builds), Ambient life on: the phone at Medium, under a load average of 4–14, 129–130 MB of
+      heap (130), first frame 5.74–5.83 s (5.69–6.07), longest task 162–167 ms (159–178), p95 frame
+      16.8 ms (16.8), 4.939 MB downloaded (4.935); the desktop at High, measured before a leaf's
+      landing was marched and under a load average of 19–35 from another job on the machine,
+      128–129 MB (129), first frame 0.69–0.71 s (0.69–1.36), p95 frame 16.7–16.8 ms (16.7–16.8).
+      Every budget held, but for the merge-base's phone first frame in 1 run of 3 (6.07 s against
+      6 s).
   - Measured in headless Chrome on an M4 Pro, 1280×720, dev server, seed 7: "Press any key" at
     ≈ 0.66–0.69 s (0.68–0.85 s before the change); JS heap after GC at the spawn 96.1–96.6 MB
     (96.0 MB before), 97.2 MB with a full ring of marks and the smoke at its cap; 60 fps and no
@@ -1492,7 +1635,9 @@ tall wood's narrow tree as a spindle. The models live on the GPU: each variant's
 built when a chunk first draws it and shared by every chunk,
 its arrays leave the heap once three has uploaded it, it keeps the
 bounding sphere its instances' culling reads, and `restoreTreeModels` builds the arrays afresh for
-a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A 192 m apron of extra chunks continues
+a restored WebGL context to upload again (`webglcontextrestored`, in `src/main.ts`). A chunk's own
+meshes drop their arrays once uploaded too, so a lost context drops every chunk in memory, and the
+restore builds those the view shows again at once (`World.contextLost`, [Start-up](#start-up)). A 192 m apron of extra chunks continues
 the terrain, lines, trees and water areas beyond the map bounds, the built terrain's box (its edge
 nodes' heights, the sea floor's below 0 m too, so the sea runs on over the apron at the edge's
 depth: 10.0 m at x −9072 on the retired coast test region's south edge; past the apron the clear
@@ -1573,8 +1718,10 @@ build reads is in memory.
   and tree instances included, the chunk a world with every tile in builds, and a read of a tile
   not handed over throws "map tile … not loaded".
 - **Trees per tile**: `tileProvided(key)` also buckets that tile's trees per chunk, the apron's
-  mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as `Float64Array` quadruples of x,
-  y, size and seed. A chunk's build works out each tree's site (`siteAt`: an olive by its id, else
+  mirrors included (`bucketTileTrees` in `src/render/trees.ts`), as one `Int32` a tree: its index
+  in the tile's list and which of its images stands in the chunk, itself or a mirror across one or
+  two map edges. A chunk's build works out each tree's x, y, size and seed from it (`chunkTrees`),
+  then each tree's site (`siteAt`: an olive by its id, else
   its land cover, and its height and aspect on its tile's 20 m squares, each square's corners read
   once a build, and its banks, indexed once per place in 64 m cells: the place's own stream and
   ring points, referenced, and each cell's segments packed in typed arrays, only those that reach
@@ -2283,6 +2430,110 @@ nodes set from the sim's cycle; both draw with materials compiled before the fir
   12 loads and none over 16.8 ms in the others (the build before showed one of 33.3 ms too, in a
   reused tab).
 
+### Ground cover
+
+While the Ground cover switch is on (High and Ultra; [the graphics spec](specs/graphics-quality.md),
+[ADR 0013](adr/0013-ground-cover-is-laid-per-chunk-while-on.md)), each built chunk lays grass
+tufts, flowers and stones on its terrain (`src/render/ground-cover/`), and off, the world holds no
+byte of them.
+
+- **Where, and what** (`layCover` in `lay.ts`): each 4 m cell inside the map's bounds has 12
+  spots, each placed in its cell, given its kind and its code by a hash of the cell counted from
+  the region's anchor (`anchorOf`) and the spot's number, so a chunk's cover is the cut of any
+  larger block's. The cell's land cover gives each kind's share of its spots (`GROWS`: a meadow
+  55% tufts and 8% flowers, grassland and pistes 50% and 5%, parks and olive groves 40% and 4%,
+  gardens, schools, scrub and vineyards 30–35% tufts, sparse ground and ruins 25% tufts with 12%
+  and 15% stones, scree, rock, quarries and gravel 15–25% stones; woods, fields, yards, paving,
+  water and sand nothing); a triangle drawn as bare rock grows rock's
+  stones, and a school's, a vineyard's or an olive grove's cell drawn in its bare variant grows
+  nothing. A spot stands on the drawn triangle under it (the cell split south-west to north-east,
+  from `terrainNodeY`).
+- **Where none grows** (`Blockers` in `blockers.ts`): the features of the tiles the chunk's terrain
+  reads, each once, the platforms and the railway near it, listed per 4 m cell: a road's carriageway out to
+  `surfaceAt`'s 0.5 m verge (a deck's or a tunnel's only where its profile runs within 1 m of the
+  terrain, so the meadow over a road tunnel keeps its tufts), the track bed out to its foot
+  (`trackNear`, `BED.foot` from the track; a bridge only at grade), a river line's drawn water
+  (`reachOf` wide, whatever the flow), a building's footprint and a station platform's, whose slab
+  stands over the terrain (the copy of its rings the map keeps, `MAP.derived.platforms`, so no tile
+  is read for it). Nothing live is read, so a
+  chunk's cover never changes while it is in memory.
+- **Meshes** (`coverMesh` in `shapes.ts`): one instanced draw per kind per chunk, a plain `Mesh`
+  over an `InstancedBufferGeometry` (`instanceCount`) with its own copies of the shape's
+  attributes, so freeing a chunk's frees no other's. A tuft is seven blades fanned round its root,
+  0.22–0.34 m tall (42 vertices, each blade drawn from both sides), a flower four shorter blades,
+  a stem and a head of two crossed squares (54), a stone four sides and a wide flat top, 0.45 m
+  across and 0.1 m high (30). A blade's, a stem's and a head's normal is the ground face's the
+  code holds, so they take the light the ground under them takes; a stone's faces are lit as
+  faces. Each instance is one `vec4`, its place (x, height, −y) and its code (`CODE`: a seed of 16
+  steps, size and tint, and its ground face's north part in 8 bits and east part in 6, each over
+  ±0.8, with level ground exact; a steeper face is bare rock's, which holds no snow read at the
+  span), which leaves the heap once three has uploaded it, the bounding sphere worked out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
+  silhouettes (`DRAW_ORDER.cover`), which three draws in the opaque list before it: a silhouette
+  lights where something nearer already wrote depth, and a tuft in front of the player's legs must
+  hide them as grass. Stepping the player 0.25 m at a time 45 m across the meadow by Monzone
+  (-194, 617) at High, the x-ray lit no texel more with the cover than with it hidden; drawn
+  before the x-ray, the cover lit it yellow at 21 of the 180 steps (2026-12-19).
+- **The material** (`coverMaterial` in `material.ts`): Lambert with vertex colours, patched as the
+  terrain's weather variant (snow, wet darkening, cloud shadows, the see-through cut) without the
+  wood floor's litter, on a key of its own (`weather-cover`); its stand-in compiles it behind the
+  title card. The vertex shader reads the ground face from the code (its up part from the north
+  and east, and the snow that settles on it from the up part, as the terrain's fragments have it),
+  turns the shape by its seed (16 steps), sizes it 0.75–1.25 by its size step and tints it; folds a flower's stem and head into its root outside its days (the
+  flowers' front, `uFlowers`, the height whose flowers open that day and how far it climbs a day,
+  which the sky host writes each frame, `applyFlowers`: open from 10 April at sea level, 5 days
+  later per 100 m, for 42 days, each flower ±7 days by its seed); sinks the whole shape where the
+  terrain shows snow at its root, by the terrain's rule from its height, `weatherSnowEdge` and the
+  code's face, by its height and 0.25 m more, and hands that face to the fragments, whose snow
+  takes it in place of their own normal, so a blade on a bare south face stays green; turns the blades toward straw
+  by 0.7 of the summer's dryness (`uDryness`); and sways the blades' and the flowers' tips along
+  the camera's right in whole texels, by a quarter of the crowns' sway (`uSway`, `uSwayLean`) on a
+  flutter of its own (2.6 rad/s, a wave rolling 20 m long downwind, each 1 m cell lagged by the
+  lattice, shifted by twice the trees' gust-front shift, `uGustShift`, so the blades by the player
+  keep their phase as the wind turns however far they are from the map's origin).
+- **No outline rings a tuft.** The texel over a shape's top shows ground more than 1 m deeper
+  wherever the top stands over about 0.43 m on level ground at 8 texels a metre, less on a slope
+  falling away from the view: on the meadow at (-194, 617) the outlines would have darkened 34% of
+  the open flower heads and 18% of the tufts (slice 11's review). So the cover writes
+  `COVER_ALPHA` (16) into the scene target's alpha after three's `opaque_fragment`, and the post
+  pass darkens no texel so marked ([Post pass](#post-pass)); the rain splashes leave it too, as the
+  tips sway through the world's cells, and the water mirrors none of it. Drawn with the outline's
+  darkening and without it, at that meadow and at a 20° one facing north (-1534, 677), at 8 and
+  16 texels a metre, the outline darkened none of the 17,922–63,975 texels the cover draws
+  (2026-12-19, 10 May at a clear noon, High).
+- **Laid as the switch says** (`World.groundCover` in `src/render/world.ts`, set by
+  `applyGraphics`): on, `World.update` lays the cover of the built chunks that have none after its
+  builds, nearest first, in what is left of the same budget, so in play it comes in over the next
+  frames inside the 4 ms they share, and behind the paused settings `buildView` lays every chunk's
+  at once before the frame is drawn again. Off drops every chunk's cover, frees its buffers and lets
+  go of the lays' scratch (`freeScratch`, a chunk's spots per kind, about 576 KiB). A
+  chunk dropped drops its cover; a lost WebGL context drops both, and they build again together.
+- **Cost** (2026-12-19, headless Chrome 159 with ANGLE Metal on an M4 Pro). Laying a chunk's cover
+  (`chunkCover`: its blockers, the lay and its meshes) over the 992 chunks the four tiles by
+  Monzone own, 1,205,635 spots, takes 0.33–0.36 ms on average, 0.77–0.90 ms at the 99th
+  percentile (1.28 ms in one pass of the ten) and 3.3–4.2 ms at most (Node, two runs of five
+  passes, after the review's fixes added the platforms and the face's east part), so a frame that
+  lays the slowest can run that far past what its builds left of the 4 ms. At a meadow by Monzone
+  (-194, 617) on 10 May at High, the 27 chunks in memory lay 73 meshes and 79,536 tufts, flowers
+  and stones; behind the settings three draws 14 more geometries with the cover on, and the heap
+  after GC reads 1.2 MB more (the meshes not yet drawn keep their instances until three uploads
+  them) and the same as before it once it is off again. GPU time per frame at High with the cover and without (`pnpm playtest
+  frames`, frames queued back to back as the lever timed them before it drained each, a clear noon
+  on 10 May): 0.92 and 0.64 ms at Monzone station and 1.31 and 1.00 ms at the
+  meadow at 1280×720, 1.25 and 1.16 ms and 1.55 and 1.25 ms at 3840×2160. `pnpm perf` holds every
+  budget, three runs of each build in turn against the merge-base (42902076, production builds,
+  load average 2.5–3.5): the phone at Medium, the cover off, 130 MB of heap in each run (130),
+  first frame 5.54–5.57 s (5.55–5.63), longest task 141–144 ms (146–150), p95 frame 16.8 ms
+  (16.8); the desktop at High, the cover on, 128 MB in each (127), first frame 0.60–0.63 s
+  (0.60–0.61), p95 frame 16.7 ms (16.7); 4.934 MB downloaded (4.917). A 40 m/s drive at High
+  through the meadows by Monzone (`pnpm playtest drive --route=-2000,1000,1000,1000,-549,500,2049,2000`,
+  7,628 m in 190.7 s, dev server, six runs with the cover and four without, in turns) draws at
+  60 fps, 16.8 ms at the 99th percentile either way, and breaks the render standards' 30 ms with
+  or without it: each run, with the cover or not, has the same four frames of 33–67 ms, three
+  60 s apart (the frame [map.md](map.md)'s known limits give every 60 s of play) and one as the
+  route crosses the x = 0 tile seam. In one run of the six with the cover, one more frame took
+  83 ms at (606, 1167), which no other run repeated. The heap after GC at the end reads 178–181 MB
+  with the cover and 176–180 MB without.
+
 ### See-through cut
 
 While the world hides the player, a circle round them on screen opens and the world inside it that
@@ -2455,7 +2706,9 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   the sea foams or on the current's streaks and the rain's rings ([water.md](water.md#how-it-looks)).
   An opaque material of the actor variant (a person, an animal, a vehicle, a train, and the blood
   pools, crossing arms and blast debris that share their material) writes 2, for the rain
-  splashes (below), which the mirror reads as no share.
+  splashes (below), which the mirror reads as no share, and the ground cover 16 (`COVER_ALPHA`),
+  which the outlines and the splashes leave; smoke or rain blended over it lowers it, and a blend
+  under 0.9 still reads over 2.5.
   Smoke, rain or the x-ray blended over the water raise the alpha, so less mirrors under them;
   the lamp beams add their light and leave it (their blending adds to the colour only), as the
   water under a beam in the air still mirrors. The clear colour's alpha is 1.
@@ -2489,7 +2742,9 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   keep, so the mirror fades at the target's edge instead.
 
 The outlines darken a texel whose nearest neighbour on any side lies over 1 m deeper
-(`uOutlineMetres`, ×0.45). The depth effects (`depth-effects.ts`) come next, each behind a
+(`uOutlineMetres`, ×0.45), except a ground cover texel (alpha over 2.5, `COVER_ALPHA`), whose
+tufts stand on the ground ([Ground cover](#ground-cover)); the depth effects and the splashes still
+read the edge there as before. The depth effects (`depth-effects.ts`) come next, each behind a
 graphics switch that is a `uniform bool` of the pass, so a switch compiles nothing and an effect
 that is off taps no texture:
 
@@ -2533,7 +2788,8 @@ their own `uniform bool`, with no geometry:
   rings, foam and streaks mirror nothing, so a splash can land on them and comes and goes with a
   ring. An actor (alpha 2) is skipped: a moving roof would carry its texels through the world's
   cells and re-roll them every frame. So are the blood pools, crossing arms and blast debris,
-  which share the actors' material.
+  which share the actors' material, and the ground cover (alpha 16), whose tips sway through the
+  world's cells.
 - **Which**: the texel's world point (exact from the depth: the camera is orthographic) falls in a
   cell of 0.25 m. An integer hash of the cell and the tick (pcg3d, the same on every GPU) splashes a
   share of the cells: 2% at 10 mm/h of rain at the focus, growing as the rate's square root, at
@@ -2646,6 +2902,7 @@ never recompiles a shader.
 | `actorMaterial` | `actor` | people, animals, trains, burnt-out wrecks, tyre marks, smoke | cloud shadows only |
 | `vehicleMaterial` | `actor` | road vehicles, until one burns out | cloud shadows, Shine |
 | `bloodMaterial` | `actor` | blood pools, pulled toward the camera like the decals | cloud shadows only |
+| `coverMaterial` | `terrain`, keyed `weather-cover` | the ground cover's tufts, flowers and stones ([Ground cover](#ground-cover)) | as the terrain, the snow sinking each shape at its root; no wood floor's litter |
 
 - `onBeforeCompile` replaces each anchor chunk exactly once (it throws on a missing or repeated
   anchor) and `customProgramCacheKey` returns `weather-<variant>`, so each variant is one program.
@@ -2834,14 +3091,27 @@ order.
   is missing from the stand-ins.
 - Transparent objects draw in an explicit `renderOrder` (`DRAW_ORDER` in `src/render/order.ts`),
   so their order never depends on three's sort by distance: blob shadows 0, tyre marks 1, smoke
-  (tyres, engines, blasts) and the x-ray proxies 2, a wreck's flames and a blast's flash 3, a
-  blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams 7. The blob shadows draw
+  (tyres, engines, blasts), the falling leaves and the x-ray proxies 2, a wreck's flames and a
+  blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp beams and the
+  fireflies 7. The x-ray proxies and
+  the ground cover are opaque, and three draws the opaque list by the same order before the
+  transparent one: the proxies after the opaque world, the cover (3) after them, so a tuft never
+  lights a proxy. The blob shadows draw
   in the tyre marks' material and vertex layout, so their program is the marks' and needs no
   stand-in of its own. The snow tracks share the tyre marks' order and program, and the spray and
   dust the smoke's (`render/trails`); three draws a tie in the order the meshes were made, and the
   tracks are made first, so a skid mark shows over the track it crosses. The lamp beams need none either: their mesh waits hidden in the scene from
-  the sky host's construction, and three's `compile` builds hidden meshes too.
-- 24 programs at "Press any key" (seed 42, 2026-12-18): the lamp beams' cones added 1 to the 23
+  the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
+  leaves and the fireflies: both wait in the scene from `makeEffects`, the leaves in the smoke's
+  program and the fireflies' points with their own, whether Ambient life is on or off.
+- 26 programs at "Press any key" (seed 42, 2026-12-20): the fireflies' points added 1 to the 25
+  before them, and the falling leaves none; 26 held with 43 fireflies drawn on a June night by the
+  Magra and with 49 leaves in the air at a wood's edge on 5 November, each after every switch's
+  every level set in play and behind the settings; still 26 once the leaves kept the higher alpha
+  (a blend, not a program), with 119 leaves in the Windy regime there. 25 before it (2026-12-19):
+  the ground cover's `weather-cover` added 1 to the 24 before it, compiled by its stand-in whether
+  the switch is on or off; 25 held once the cover had drawn at High, and after every switch's
+  every level set in play and behind the settings. 24 before it (2026-12-18): the lamp beams' cones added 1 to the 23
   before them; the sun shafts add none, a branch of the post pass, and Shine none, as the vehicles
   share the actors' program. The water reflections add none either (2026-12-19), a branch of the
   post pass and a line of the water variant, and 24 held after each preset, Shadows level and
@@ -2862,10 +3132,11 @@ order.
   houses with the cut open (18 before the cut's terrain variant, still 18 after a blast beside the
   player in a night storm; 10 before the day cycle; 16 with it before the wrecks and blasts, still
   16 after a tour of the map's corners, Monte Sagro and Viano at every hour and regime, bolts and a
-  night drive): `weather-solid`, `-terrain`, `-road`, `-water` and `-tree`; `weather-actor` four
+  night drive): `weather-solid`, `-terrain`, `-cover` (the ground cover's, since 2026-12-19), `-road`, `-water` and `-tree`; `weather-actor` four
   times (people, animals, cars in `vehicleMaterial`, trains, the crossings' arms and blood pools;
-  marks with vertex alpha; instanced smoke; a blast's instanced debris); the glow and lamp materials
-  (the vehicle and signal lamps share one); rain and snow; the lamp beams; the bolts' line material;
+  marks with vertex alpha; instanced smoke and the falling leaves; a blast's instanced debris); the
+  glow and lamp materials (the vehicle and signal lamps share one); rain and snow; the lamp beams;
+  the fireflies' points; the bolts' line material;
   the fire (a wreck's flames, a blast's flash, fireball and embers); the x-ray; two depth programs;
   the post pass, the bloom's bright pass and blur, and the present pass. All but the present pass
   write linear colour into a target.
@@ -3369,6 +3640,25 @@ the five sets taking turns in one page, load average 3–4:
   both orders (0.390 and 0.375 against 0.414 and 0.438 ms).
 - The tables above keep their numbers as measured, queued.
 
+The heap cut (slice 10) changes no draw call, buffer or program: its figures are under [Start-up
+budgets](#start-up-budgets). With every new switch off, `pnpm playtest frames` is byte-equal to the
+merge-base at Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in fog at 07:45.
+
+The ground cover (slice 11) has its lay time, GPU time, heap, budgets and slowest frame in
+[Ground cover](#ground-cover)'s Cost bullet. With its switch off, `pnpm playtest frames` is
+byte-equal to the merge-base (42902076) at Monzone station at noon, Sarzana in a storm at 23:00
+and Aulla in fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false`;
+2026-12-19, run again after its review's fixes, which test the cover's alpha in the post pass and
+draw it after the x-ray).
+
+The ambient life (slice 12) has its gathering, GPU time, heap and budgets in its Cost bullet under
+`DrawEffects` ([Rendering](#rendering)). With its switch off, `pnpm playtest frames` is byte-equal
+to the merge-base (a5a12195) at Monzone station at noon, Sarzana in a storm at 23:00 and Aulla in
+fog at 07:45 (`--graphics
+medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`;
+2026-12-20).
+
 ## Audio
 
 The audio schedule (`src/audio/index.ts`) is host code beside render. Its one system,
@@ -3620,7 +3910,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   checkbox for each on/off switch (`EFFECT_ROWS`: Ambient occlusion, Edge highlights, Distance
   haze: [Post pass](#post-pass); Shine: [Surface weather](#surface-weather); Water reflections,
   Golden hour: [Post pass](#post-pass); Bloom: [Bloom](#bloom); Sun shafts: [Post
-  pass](#post-pass); Lamp beams: [Night lights and glow](#night-lights-and-glow)), then Weather
+  pass](#post-pass); Lamp beams: [Night lights and glow](#night-lights-and-glow); Ground cover: [Ground
+  cover](#ground-cover); Ambient life: the falling leaves and the fireflies, under `DrawEffects` in
+  [Rendering](#rendering)), then Weather
   detail's radio buttons (Off, Low, High: the rain splashes in [Post pass](#post-pass), the trails
   in [weather.md](weather.md#what-it-looks-like)). With Shadows Off the Sun shafts checkbox is
   disabled, and its line says it needs Shadows (`whyBlocked`). A set of switches no preset sets
@@ -3628,8 +3920,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
 - The graphics store (`src/hud/graphics.ts`) holds the player's graphics switches and applies them
   (`applyGraphics`: the sky host's Shadows level and its Sun shafts and Lamp beams switches, the
   blob shadows, the post pass's depth effects, water reflections, rain splashes, distance haze and
-  golden hour, the lit materials' `uShine`, the bloom's switch and the trails' Weather detail
-  level) at once and on every change. It keeps them in `localStorage` under
+  golden hour, the lit materials' `uShine`, the bloom's switch, the trails' Weather detail
+  level, the world's ground cover (`World.groundCover`) and the ambient life (`AmbientLife.show`)) at once and on every change. It keeps them in `localStorage` under
   `gta-lunigiana/graphics`: a preset's name while the switches match it, else the switches. No two
   presets set the same switches, so the preset shown is the one the switches
   match (`presetOf`): High with Ambient occlusion unchecked is Medium. A first launch starts at

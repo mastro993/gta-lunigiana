@@ -58,7 +58,7 @@ this WebGL page, so drive headless Chrome over CDP:
    frames queued back to back overlap on the GPU, so each would take in its neighbour's work.
    The base has none of the effects a later slice adds, so today's frame is the page's with them
    off:
-   `--graphics medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false`
+   `--graphics medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
    (Shadows Normal, every effect off). Both views draw the page's own lit materials, so a change to
    a material's shader (`src/render/sky/surface.ts`) does not show in the comparison. The base links
    to the checkout's own files, so serve the checkout itself, not an rsync snapshot, and save

@@ -56,6 +56,11 @@ export class Pool {
     return last
   }
 
+  /** Lets every piece go. */
+  clear(): void {
+    this.mesh.count = 0
+  }
+
   /** Uploads this frame's matrices and colours, and notes whether any piece is drawn. */
   upload(): void {
     this.mesh.instanceMatrix.needsUpdate = true

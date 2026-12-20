@@ -1,10 +1,11 @@
 /**
  * The effects host and the render system that feeds it: the map's tyre marks and smoke, what the
  * wheels leave in the weather (snow tracks, spray and dust), the damaged engines' smoke and flames,
- * the blasts and the level crossings' arms and lights, made once for the page's life
- * (`makeEffects`), and `DrawEffects`, which lays the steps' skids, feeds the trails of the vehicles
- * in view, sets off the blasts near the player and gives off the damaged engines' smoke and fire
- * each frame.
+ * the blasts, the level crossings' arms and lights and the ambient life (falling leaves and
+ * fireflies), made once for the page's life (`makeEffects`), and `DrawEffects`, which lays the
+ * steps' skids, feeds the trails of the vehicles in view, sets off the blasts near the player,
+ * gives off the damaged engines' smoke and fire and feeds the ambient life round the player each
+ * frame.
  *
  * @module render/effects
  */
@@ -36,6 +37,7 @@ import { underfoot } from "../sim/sky/underfoot.ts"
 import { VIEW_REACH } from "../sim/view.ts"
 import { FLOW, specificDischarge } from "../sim/water/flow.ts"
 import { waterAt } from "../sim/water/rivers.ts"
+import { AmbientLife } from "./ambient-life/index.ts"
 import { Blasts } from "./blasts.ts"
 import { RenderClock } from "./clock.ts"
 import { makeCrossings } from "./crossings.ts"
@@ -47,10 +49,11 @@ import { Trails } from "./trails.ts"
 import { PLUMES_AT_ONCE, type WreckState, Wrecks } from "./wrecks.ts"
 
 /**
- * The map's tyre marks and smoke, the wheels' trails, the damaged engines' smoke and flames, the blasts and the level crossings'
- * arms and lights, under `parent` for the page's life: in the scene from the first frame, so their programs compile before play.
+ * The map's tyre marks and smoke, the wheels' trails, the damaged engines' smoke and flames, the blasts, the level crossings'
+ * arms and lights and the ambient life, under `parent` for the page's life: in the scene from the first frame, so their programs
+ * compile before play. `reduced` says, each frame, whether the player asks for less motion.
  */
-export const makeEffects = (parent: Object3D) => {
+export const makeEffects = (parent: Object3D, { reduced }: { readonly reduced: () => boolean }) => {
   // The trails first: their snow tracks share the skid marks' draw order, and three draws a tie in the order the meshes were made,
   // so a skid shows over the track it crosses.
   const trails = new Trails()
@@ -61,6 +64,7 @@ export const makeEffects = (parent: Object3D) => {
     wrecks: new Wrecks(),
     blasts: new Blasts(),
     crossings: makeCrossings(parent),
+    life: new AmbientLife(reduced),
   }
   parent.add(
     effects.trails.tracks.mesh,
@@ -70,10 +74,12 @@ export const makeEffects = (parent: Object3D) => {
     effects.wrecks.smoke.mesh,
     effects.wrecks.flames.mesh,
     ...effects.blasts.meshes,
+    effects.life.leaves.mesh,
+    effects.life.fireflies.points,
   )
   return effects
 }
-/** The host's tyre marks and smoke, the trails, the wrecks' smoke and fire and the blasts (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
+/** The host's tyre marks and smoke, the trails, the wrecks' smoke and fire, the blasts and the ambient life (`makeEffects`), fed by the render schedule; its `crossings` go in as the `Crossings` service. */
 export const Effects = Descriptor.Service<ReturnType<typeof makeEffects>>()("Lunigiana/Effects")
 
 /** Damaged engines and blasts farther than this from the player (m) are not drawn: past the view's reach, with room for a tall plume. */
@@ -93,7 +99,8 @@ const PRIORITY = { destroyed: 0, severe: 1, medium: 1, burnt: 2 } as const satis
  * a blast for each Explosion near the player at the drawn moment, gives off the smoke and fire of
  * the damaged engines near the player since the last frame, the burning ones first (by their stage
  * of damage, or the thin smoke of a shell that blew up, from their nodes as placed this frame),
- * then moves them all to the drawn moment's sim time.
+ * feeds the ambient life round the player (while its switch is on), then moves them all to the
+ * drawn moment's sim time.
  */
 export const DrawEffects = Game.System(
   "Lunigiana/DrawEffects",
@@ -124,7 +131,7 @@ export const DrawEffects = Game.System(
     },
   },
   ({ queries, resources, events, services }) => {
-    const { marks, smoke, trails, wrecks, blasts } = services.effects
+    const { marks, smoke, trails, wrecks, blasts, life } = services.effects
     const q = specificDischarge(resources.rivers.get(), FLOW)
     for (const skid of events.skids.all()) {
       // A vehicle despawned since leaves no more marks.
@@ -142,9 +149,11 @@ export const DrawEffects = Game.System(
     const spent = trails.frame(now)
     if (at !== undefined) {
       const weather = resources.weather.get(),
+        seconds = resources.clock.get().seconds,
+        air = airAt(seconds, weather),
         under = {
           ground: groundZ,
-          weather: underfoot(weather, airAt(resources.clock.get().seconds, weather)),
+          weather: underfoot(weather, air),
           surface: surfaceAt,
           flooded: (x: number, y: number, level: number) => waterAt(x, y, level, q) !== undefined,
         }
@@ -160,6 +169,7 @@ export const DrawEffects = Game.System(
           level = wheelsAt(RIGS[model].spec, chassis)
         trails.roll({ car: entity.id, model, ...pose, level, speed }, under, now, spent)
       }
+      life.frame(at.x, at.y, seconds, weather, air, now)
     }
     for (const blast of events.explosions.all()) {
       // A wreck despawned since (out of view) is not drawn.
@@ -196,5 +206,6 @@ export const DrawEffects = Game.System(
     trails.update(now)
     wrecks.update(now)
     blasts.update(now)
+    life.update(now)
   },
 )

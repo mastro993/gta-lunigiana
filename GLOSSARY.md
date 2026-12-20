@@ -599,7 +599,7 @@ One of Low, Medium, High and Ultra in Settings' Graphics section: a value for ev
 _Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicle physics' too)
 
 **Graphics switch**:
-The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, so changing it never compiles a shader.
+The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, or for Ground cover whether the world lays its meshes, so changing it never compiles a shader.
 _Avoid_: toggle, option, flag
 
 **Blob shadow**:
@@ -661,3 +661,19 @@ _Avoid_: wake, tracks alone for spray and dust, skid marks
 **Mirror share**:
 How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
 _Avoid_: reflectivity, Fresnel, alpha alone
+
+**Ground cover**:
+The graphics switch's grass tufts, flowers and stones standing on the terrain, each 4 m cell growing what its land cover says, laid by each chunk while the switch is on ([ADR 0013](docs/adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). Not the land cover itself, which colours the terrain on every preset.
+_Avoid_: grass alone (a surface's, `Surface`), vegetation, foliage, land cover (the map's cells)
+
+**Flowers' front**:
+The height whose ground cover flowers open on a given day, climbing from sea level on 10 April by 100 m every 5 days; each flower is open for 42 days from the day the front passes its root, ±7 by its seed (`flowerFront` in `src/render/ground-cover/material.ts`, `uFlowers` in the shader).
+_Avoid_: bloom (the graphics switch's spill of light), flowering season alone
+
+**Ambient life**:
+The graphics switch's small life round the player: leaves falling from the broadleaf trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
+_Avoid_: particles, wildlife (the sim's animals), critters
+
+**Firefly cell**:
+One 8 m square of the lattice keyed to the map's anchor that the fireflies fly over: it holds one when its hash falls under 0.4, the spot hashed in it draws them (open ground, or a wood within 8 m of it), the day is in their season at its height and no street lamp stands within 25 m (`fireflyCells` in `src/render/ambient-life/fireflies.ts`). Whether they fly tonight is the night's (`fireflyNight`), not the cell's.
+_Avoid_: firefly spot (the place hashed in the cell), swarm

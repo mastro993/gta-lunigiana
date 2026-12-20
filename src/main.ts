@@ -109,9 +109,6 @@ const renderer = new WebGLRenderer({
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = BasicShadowMap
 renderer.info.autoReset = false // three renders per frame (scene, post, present): reset once per frame instead
-// A restored context uploads every geometry again, after three re-creates its state: the tree models
-// dropped their arrays on their first upload and get them back for it.
-canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 
 const scene = new Scene()
 // The sun (the moon at night) on its real arc, fixed in the sky, the sky light, the weather and the night lights: every light
@@ -126,6 +123,12 @@ const start = utcFromRome(
   daysFromCivil(today.getFullYear(), today.getMonth() + 1, today.getDate()) * DAY + 8 * 3600,
 )
 const world = new World(scene)
+// A lost context takes every buffer with it, and a restored one uploads every geometry again, after three re-creates its
+// state. The world's chunks and the tree models dropped their arrays on their first upload: the world drops every chunk,
+// which builds again (at once on the restore, `buildView` below), and the models, which every chunk shares, get their
+// arrays back.
+canvas.addEventListener("webglcontextlost", () => world.contextLost())
+canvas.addEventListener("webglcontextrestored", restoreTreeModels)
 // The tiles boot.ts handed over cover the start; from here on the stream brings them in round the player and the view.
 for (const key of residentTiles()) {
   world.tileProvided(key)
@@ -152,6 +155,14 @@ const reach = () => Math.hypot(view.view.x, view.view.y) / 2 / WIDEST_ZOOM
 const STREAM_BUDGET_MS = 4
 /** Milliseconds of chunks built between two pauses while the first view is made (the start's tasks stay short). */
 const FIRST_VIEW_SLICE_MS = 40
+/**
+ * Builds every missing chunk the view shows, and lays every missing ground cover, at once, with no budget, where no frame
+ * streams them in: behind the paused settings (where the Ground cover switch turns on), and when a restored WebGL context
+ * draws first after its loss dropped every chunk (`World.contextLost`).
+ */
+const buildView = (): void => {
+  world.update(view.focus, view.yaw, reach(), Infinity)
+}
 // The page's box, not the window: a phone held upright lays the page out sideways (hud.css).
 const resize = () =>
   view.resize(document.body.clientWidth, document.body.clientHeight, devicePixelRatio)
@@ -182,7 +193,8 @@ const pad = document.documentElement.classList.contains("touch")
 const controls = pad === undefined ? keyboard : withTouch(keyboard, pad.touch)
 const renderClock = { alpha: 0 }
 const { people, animals, vehicles, trains } = makeRegistries(scene)
-const effects = makeEffects(scene)
+// The ambient life's fireflies glow steadily for a player who asks for less motion.
+const effects = makeEffects(scene, { reduced: () => reduceMotion.matches })
 // The blob shadows under the actors, drawn while the graphics settings' Shadows is Off.
 const blobs = new Blobs(scene, { people, animals, vehicles })
 // The circle that opens round the player while the world hides them, sized in texels of the view.
@@ -241,9 +253,9 @@ const handling = makeHandlingStore({
   },
 })
 // The player's graphics, applied to the sky host, the blob shadows, the post pass, the lit materials,
-// the bloom and the wheels' trails now and on every change, which the frame behind the open settings
-// shows at once (`redrawPaused`). A first launch starts at Medium in mobile mode (a coarse pointer),
-// else High.
+// the bloom, the wheels' trails, the world's ground cover and the ambient life now and on every
+// change, which the frame behind the open settings shows at once (`redrawPaused`). A first launch starts at Medium in
+// mobile mode (a coarse pointer), else High.
 const graphics = makeGraphicsStore({
   device: pad === undefined ? "high" : "medium",
   storage: {
@@ -261,6 +273,8 @@ const graphics = makeGraphicsStore({
       shine: SKY_UNIFORMS.uShine,
       bloom: view.bloom,
       trails: effects.trails,
+      world,
+      life: effects.life,
     })
     redrawPaused()
   },
@@ -276,9 +290,11 @@ let waiting = false
 let lost = false
 /** The full map and the settings pause the game, and so does a missing tile. */
 const paused = () => hud.mapOpen() || settings.open() || waiting
-// The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows.
+// The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows, and
+// first the view's missing chunks, which no frame streams in while the game is paused.
 redrawPaused = () => {
   if (lost || !settings.open()) return
+  buildView()
   skyHost.draw(view, renderer)
   blobs.update(view)
   view.render(scene)
@@ -370,6 +386,13 @@ const rendered = runtime.tick(render, audio)
 if (!rendered.ok) throw new Error(`render: ${JSON.stringify(rendered.error)}`)
 await yielded()
 draw(first, runtime.inspect(PlayerView), true)
+// From the first frame on (before it, the first view's build above makes every chunk), a restored context's first frame
+// draws the whole view, in play and paused: every chunk the loss dropped is built at once, after the tree models get their
+// arrays back, and the frame behind the open settings is drawn again, as a lost context's canvas is blank.
+canvas.addEventListener("webglcontextrestored", () => {
+  buildView()
+  redrawPaused()
+})
 // Keys pressed while loading arrive during the steps: drop their presses (held keys stay held).
 controls.snapshot()
 /**

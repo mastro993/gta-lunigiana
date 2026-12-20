@@ -90,7 +90,7 @@ import { type Underpass, underpassesAround, walkEdgeOf } from "./underpasses.ts"
 const drawing = (seed: number, keys: Timeline = []) => {
   const scene = new Group(),
     registries = makeRegistries(scene),
-    effects = makeEffects(scene),
+    effects = makeEffects(scene, { reduced: () => false }),
     sky = new SkyHost(scene, { reduced: () => false }),
     cut = new SeeThrough({ yaw: 0, texelsPerMetre: 8 }, () => false),
     clock = { alpha: 0 }

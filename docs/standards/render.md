@@ -37,7 +37,17 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   night in rain, snow or fog a cone of light shows ahead of each headlight and under each street
   lamp (lamp beams), and banks, bridges, houses and boats mirror in the sea, lakes and rivers,
   where the frame shows them, by 0.4 of the water's colour, never on foam, the current's streaks
-  or rain rings (water reflections); Weather detail, a level of its own (Off at Low, Low at
+  or rain rings (water reflections), and grass tufts stand in the meadows, pastures, gardens and
+  olive groves, swaying at their tips, drying to straw in a summer drought and sinking under
+  snow, with poppy red, daisy white, buttercup yellow and a few violet flowers among them for six
+  weeks from 10 April, later the higher, and stones lie on scree, bare rock and the rivers' gravel
+  (ground cover); at Medium, High and Ultra, leaves in their tree's autumn colour fall from the
+  broadleaf trees round the player from each tree's colouring to its fall, and a few from the
+  marcescent oaks' dead leaves until spring, drifting with the wind and lying a few seconds where
+  they land, and fireflies flash yellow-green about once a second over meadows and wood edges,
+  away from street lamps, on dry, calm, mild nights of their early-summer season (later the
+  higher) from an hour after sunset to 23:30, one texel each with the bloom round it, glowing
+  steadily under reduced motion (ambient life); Weather detail, a level of its own (Off at Low, Low at
   Medium, High at High and Ultra): from Low, rain splashes as pale texels on the ground and roofs
   that change 3 times a second and hold still under reduced motion, and wheels leave tracks in
   the snow; at High, cars also throw pale spray on wet roads and dust on dry unpaved ones.
@@ -64,9 +74,9 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   only by colour and intensity, never added, removed or hidden, nor its `castShadow` toggled: the
   light counts are part of every lit program's key, so a change recompiles every program at once.
 - **Draw order**: a transparent object takes its `renderOrder` from `DRAW_ORDER` in
-  `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke and the x-ray 2, a wreck's flames
-  and a blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow 6, the lamp
-  beams 7;
+  `src/render/order.ts` (blob shadows 0, tyre marks 1, smoke, the falling leaves and the x-ray 2,
+  a wreck's flames and a blast's flash 3, a blast's fireball and embers 4, bolts 5, rain and snow
+  6, the lamp beams and the fireflies 7;
   [architecture.md](../architecture.md), "Shader warm-up and draw order"): three otherwise sorts
   transparents by distance, and their order flips as the camera moves.
 - **Performance**: measure in the browser ([playtest.md](playtest.md)) and update

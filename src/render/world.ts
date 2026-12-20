@@ -4,7 +4,8 @@
  * brackets), one buried mesh (the road tunnels' walls: the solid's material, casting no shadow, as the
  * terrain over them casts none), one decal mesh (roads, rail), one water mesh (rivers and streams), one glow mesh
  * (window panes and lantern glass, lit at night) and an InstancedMesh per tree model it holds; empty layers
- * make no mesh. As each map tile comes into memory (`tileProvided`) its buildings, roads and rivers
+ * make no mesh. While the Ground cover switch is on (`groundCover`), each built chunk lays its ground cover too, a
+ * mesh per kind it grows (render/ground-cover), after the chunks in the same budget. As each map tile comes into memory (`tileProvided`) its buildings, roads and rivers
  * become pieces and its trees are bucketed per chunk (render/pieces, render/trees), so a build reads
  * only its own; the railway, stations, lamps and lifts are pieces from the start. Streaming has two levels:
  * the tiles are planned first, by the screen distance of their boxes, then the chunks of the tiles
@@ -15,6 +16,7 @@
  * @module render/world
  */
 import {
+  BufferAttribute,
   InstancedMesh,
   Mesh,
   type BufferGeometry,
@@ -45,6 +47,7 @@ import {
   treeMaterial,
   waterMaterial,
 } from "./geometry.ts"
+import { chunkCover, freeScratch } from "./ground-cover/index.ts"
 import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
@@ -52,12 +55,23 @@ import { terrainChunk } from "./terrain.ts"
 import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
+/**
+ * A chunk's mesh of `geometry`, kept on the GPU as the tree models are (`onGpu` in render/tree-models): it keeps the
+ * bounding sphere culling reads, and its arrays leave the heap once three has uploaded them, as nothing on the CPU reads
+ * them after. A lost WebGL context takes the buffers with it, so the world then builds the chunk again (`contextLost`).
+ */
 const staticMesh = (
   geometry: BufferGeometry,
   material: Material,
   cast: boolean,
   receive = true,
 ): Mesh => {
+  geometry.computeBoundingSphere()
+  for (const attribute of Object.values(geometry.attributes))
+    if (attribute instanceof BufferAttribute)
+      attribute.onUpload(() => {
+        ;(attribute as { array: unknown }).array = null
+      })
   const mesh = new Mesh(geometry, material)
   mesh.castShadow = cast
   mesh.receiveShadow = receive
@@ -81,6 +95,9 @@ interface Drawn {
 export class World {
   /** The meshes of every built chunk, by key. */
   readonly loaded = new Map<number, ReadonlyArray<Mesh>>()
+  /** The ground cover of every built chunk that has laid it, by key: none while the switch is off. */
+  private readonly covered = new Map<number, ReadonlyArray<Mesh>>()
+  private cover = false
   private readonly parent: Object3D
   private readonly tiles = takePlan()
   /** The pieces: the global ones from the start, those of each tile once it is in. */
@@ -89,8 +106,8 @@ export class World {
   private readonly drawn: Array<Drawn | undefined> = []
   /** Per tile, the chunks whose build reads it, of those whose needs are known. */
   private readonly readers: ReadonlyArray<Set<number>> = this.tiles.keys.map(() => new Set())
-  /** Each chunk's box: from its tiles' lowest and highest nodes until its terrain is in, then exact (`exact`). */
-  private readonly boxes = this.tiles.boxes.slice()
+  /** Each chunk's box: from its tiles' lowest and highest nodes until its terrain is in, then exact (`exact`); the plan's own, which this world alone took. */
+  private readonly boxes = this.tiles.boxes
   private readonly exact = new Uint8Array(CHUNKS.x * CHUNKS.y)
   /** Per tile (index into `MAP.tiles`): its trees by chunk once the host has handed it over. */
   private readonly trees: Array<ReturnType<typeof bucketTileTrees> | undefined> =
@@ -108,11 +125,30 @@ export class World {
     this.parent = parent
   }
 
+  /** Whether the built chunks lay their ground cover (the Ground cover switch). */
+  get groundCover(): boolean {
+    return this.cover
+  }
+
+  /**
+   * Turned on, `update` lays the ground cover of every built chunk, nearest first, in its budget (behind the paused
+   * settings, with none, all at once); turned off, every chunk's goes at once and its buffers and the lays' scratch are
+   * freed.
+   */
+  set groundCover(on: boolean) {
+    this.cover = on
+    if (on) return
+    for (const key of this.covered.keys()) this.dropCover(key)
+    freeScratch()
+  }
+
   /**
    * Streams around `focus` (three space) for a view turned `yaw` rad (see `PixelView.yaw`). `reach`
    * is how far from its centre the view shows, in screen metres (see `radiiFor`). Drops chunks
    * beyond the unload radius, then builds the missing ones within the load radius whose tiles are
-   * all in, nearest first, until `budgetMs` is spent (always at least one); gives how many it built.
+   * all in, nearest first, until `budgetMs` is spent (always at least one), then, while the ground
+   * cover is on and time is left, lays that of the built chunks that have none, nearest first;
+   * gives how many chunks it built and covers it laid.
    */
   update(focus: Vector3, yaw: number, reach: number, budgetMs: number): number {
     const { keys, base, owned } = this.tiles
@@ -162,6 +198,19 @@ export class World {
       this.loaded.set(key, meshes)
       built++
       if (performance.now() - start >= budgetMs) break
+    }
+    if (!this.cover || this.covered.size === this.loaded.size) return built
+    const bare = [...this.loaded.keys()].filter((key) => !this.covered.has(key))
+    bare.sort((a, b) => distances.get(a)! - distances.get(b)!)
+    for (const key of bare) {
+      if (performance.now() - start >= budgetMs) break
+      const meshes = chunkCover(
+        key,
+        this.tiles.terrain[key]!.map((t) => tileVectors(keys[t]!)),
+      )
+      if (meshes.length > 0) this.parent.add(...meshes)
+      this.covered.set(key, meshes)
+      built++
     }
     return built
   }
@@ -222,6 +271,15 @@ export class World {
     this.trees[t] = undefined
   }
 
+  /**
+   * The WebGL context is lost, and every buffer with it: drops every built chunk and its ground cover, whose arrays left
+   * the heap once uploaded (`staticMesh`, `coverMesh` in render/ground-cover), so each builds and lays again (`update`)
+   * for the restored context to upload.
+   */
+  contextLost(): void {
+    for (const key of this.loaded.keys()) this.drop(key)
+  }
+
   /** Whether tile `t` has been handed over (and not let go since). */
   private readonly isIn = (t: number): boolean => this.trees[t] !== undefined
 
@@ -231,8 +289,18 @@ export class World {
     return t
   }
 
-  /** Removes chunk `key`'s meshes from the scene and frees them. */
+  /** Removes chunk `key`'s ground cover from the scene and frees it. */
+  private dropCover(key: number): void {
+    for (const mesh of this.covered.get(key) ?? []) {
+      mesh.removeFromParent()
+      mesh.geometry.dispose()
+    }
+    this.covered.delete(key)
+  }
+
+  /** Removes chunk `key`'s meshes and its ground cover from the scene and frees them. */
   private drop(key: number): void {
+    this.dropCover(key)
     for (const mesh of this.loaded.get(key) ?? []) {
       mesh.removeFromParent()
       // Tree models are shared by every chunk: an InstancedMesh frees only its instance buffers.
@@ -258,7 +326,7 @@ export class World {
     if (!sink.water.empty) meshes.push(staticMesh(sink.water.geometry(), waterMaterial, false))
     // Unlit: it neither casts nor receives (an unlit program has no use for the shadow map).
     if (!sink.glow.empty) meshes.push(staticMesh(sink.glow.geometry(), glowMaterial, false, false))
-    const trees = chunkTrees(needs.map((t) => this.trees[t]?.get(key)))
+    const trees = chunkTrees(needs.map((t) => [this.tiles.keys[t]!, this.trees[t]?.get(key)]))
     return trees === undefined ? meshes : [...meshes, ...treeMeshes(trees, treeMaterial)]
   }
 }
