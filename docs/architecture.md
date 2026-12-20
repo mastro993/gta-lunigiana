@@ -2504,7 +2504,8 @@ byte of them.
   `applyGraphics`): on, `World.update` lays the cover of the built chunks that have none after its
   builds, nearest first, in what is left of the same budget, so in play it comes in over the next
   frames inside the 4 ms they share, and behind the paused settings `buildView` lays every chunk's
-  at once before the frame is drawn again. Off drops every chunk's cover and frees its buffers. A
+  at once before the frame is drawn again. Off drops every chunk's cover, frees its buffers and lets
+  go of the lays' scratch (`freeScratch`, a chunk's spots per kind, about 576 KiB). A
   chunk dropped drops its cover; a lost WebGL context drops both, and they build again together.
 - **Cost** (2026-12-19, headless Chrome 159 with ANGLE Metal on an M4 Pro). Laying a chunk's cover
   (`chunkCover`: its blockers, the lay and its meshes) over the 992 chunks the four tiles by

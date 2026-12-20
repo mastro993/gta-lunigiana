@@ -47,7 +47,7 @@ import {
   treeMaterial,
   waterMaterial,
 } from "./geometry.ts"
-import { chunkCover } from "./ground-cover/index.ts"
+import { chunkCover, freeScratch } from "./ground-cover/index.ts"
 import { Pieces } from "./pieces.ts"
 import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
@@ -132,11 +132,14 @@ export class World {
 
   /**
    * Turned on, `update` lays the ground cover of every built chunk, nearest first, in its budget (behind the paused
-   * settings, with none, all at once); turned off, every chunk's goes at once and its buffers are freed.
+   * settings, with none, all at once); turned off, every chunk's goes at once and its buffers and the lays' scratch are
+   * freed.
    */
   set groundCover(on: boolean) {
     this.cover = on
-    if (!on) for (const key of this.covered.keys()) this.dropCover(key)
+    if (on) return
+    for (const key of this.covered.keys()) this.dropCover(key)
+    freeScratch()
   }
 
   /**

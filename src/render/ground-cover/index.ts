@@ -14,6 +14,8 @@ import { KINDS, layCover } from "./lay.ts"
 import { coverMaterial } from "./material.ts"
 import { coverMesh } from "./shapes.ts"
 
+export { freeScratch } from "./lay.ts"
+
 /** Chunk `key`'s ground cover, one mesh per kind it grows, from the vectors of the tiles under it (which must be in memory). */
 export const chunkCover = (key: number, vectors: ReadonlyArray<TileVectors>): Array<Mesh> => {
   const cells = chunkCells(key),

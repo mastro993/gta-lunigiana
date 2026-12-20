@@ -185,6 +185,11 @@ const face = (
 /** Spot `vec4`s per kind, reused by every lay and cut to each one's count. */
 let scratch = KINDS.map(() => new Float32Array(0))
 
+/** Lets go of the lays' scratch (a chunk's worth of spots per kind, about 576 KiB), so the Ground cover switched off holds no byte (ADR 0013). */
+export const freeScratch = (): void => {
+  scratch = KINDS.map(() => new Float32Array(0))
+}
+
 /**
  * The ground cover of cells `cells` (whose tiles must be in memory) where `blockers` let it grow: the
  * spots of every cell inside the map's bounds, in cell order (rows south to north, each west to

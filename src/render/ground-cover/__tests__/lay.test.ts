@@ -17,7 +17,7 @@ import { COVER_LOOK, cellSlope, shade } from "../../terrain.ts"
 import { vectorsAround } from "../../testing.ts"
 import { trackNear } from "../../track-index.ts"
 import { Blockers, type Cells } from "../blockers.ts"
-import { KINDS, type Kind, type Laid, layCover } from "../lay.ts"
+import { freeScratch, KINDS, type Kind, type Laid, layCover } from "../lay.ts"
 import { flowerFront } from "../material.ts"
 import { decode, flowerOpen, sinkOf } from "./mirror.ts"
 
@@ -112,6 +112,13 @@ test("ground cover by Monzone station: thousands of tufts, flowers and stones, a
       }
       assert.deepEqual(Array.from(laid[kind]), cut)
     }
+})
+
+test("ground cover: a lay after the scratch is let go (the switch turned off) gives the same cover", () => {
+  const { cells, laid } = LAID[0]!
+  freeScratch()
+  const again = lay(cells)
+  for (const kind of KINDS) assert.deepEqual(Array.from(again[kind]), Array.from(laid[kind]))
 })
 
 test("ground cover by Monzone station: each spot stands on the drawn terrain, and grows only what its cover grows, stones on a triangle drawn as bare rock, nothing on a cell drawn bare", () => {
