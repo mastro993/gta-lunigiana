@@ -5,7 +5,7 @@ import type { BuildingF, RoadF } from "../features.ts"
 import { segDist2 } from "../geometry.ts"
 import { clipBuildings } from "../house-walls.ts"
 import { outlineOf } from "../play-area.ts"
-import { pushOutline } from "../wall-pieces.ts"
+import { pushLevelled, pushOutline } from "../wall-pieces.ts"
 import { barrierWalls, boresOf, openBarriers } from "../walls.ts"
 import { segments } from "./wall-segments.ts"
 
@@ -287,4 +287,17 @@ test("a breakwater's outline opens only where a drivable road's middle crosses i
   assert.equal(rest.length, 1)
   assert.deepEqual([south!.pts[0], south!.pts.at(-2)! < 30 - 1.2], [0, true])
   assert.deepEqual([rest[0]!.pts[0]! > 30 + 1.2 - 0.25, rest[0]!.pts.at(-2)], [true, 40])
+})
+
+test("levelled wall pieces are 0.5 m long at least where their level climbs faster than LEVEL_STEP in that, and a segment shorter than that stands whole", () => {
+  const walls: Array<number> = [],
+    levels: Array<number> = []
+  // 2 m climbing 3.9 m, as the 1.4 m path tunnel 717088463 climbs, and a 0.3 m stub on the flat.
+  pushLevelled(walls, levels, [{ pts: [0, 0, 2, 0] }, { pts: [10, 0, 10.3, 0] }], (x) =>
+    x < 5 ? 100 + 1.95 * x : 100,
+  )
+  assert.deepEqual(
+    levels.map((_, w) => Math.round((walls[4 * w + 2]! - walls[4 * w]!) * 100) / 100),
+    [0.5, 0.5, 0.5, 0.5, 0.3],
+  )
 })

@@ -1,6 +1,7 @@
 // What a road or rail profile writes into the terrain grid (profiles.ts): its claims, each flattening
 // the nodes round its line (`flatten`) in the order they are made, and a road tunnel's mouths, which
 // hold the grid round each at the approach's level, written before every other claim.
+import { BORE_KERB } from "../sim/map/kinds.ts"
 import { lifted } from "./chains.ts"
 import type { RoadF } from "./features.ts"
 import { segDist2, type V } from "./geometry.ts"
@@ -46,9 +47,6 @@ export interface Claim {
 
 /** Metres a claim's writes reach past its core: the blend back to the terrain. */
 export const BLEND = 8
-
-/** How far a road tunnel's bore reaches past its carriageway's edge, m: its kerbs (`KERB` in src/render/bores.ts). */
-const BORE_SIDE = 1
 
 /** The rank of a tunnel mouth's claim: every other claim's equal or above, and it is written first. */
 const MOUTH_RANK = 0
@@ -233,7 +231,7 @@ const carriagewayCells = (
  * m, and the node between them, which the junction there holds 0.4 m over the SS63's profile, stood
  * through its ribbon, which read the ground at its corners alone then. A path or steps at grade over
  * the bore keeps the cells of its vertices behind the mouth too (`footways`, their vertices within a
- * distance of a point; within the bore's kerbs, `BORE_SIDE` past its carriageway, of its line): it
+ * distance of a point; within the bore's kerbs, `BORE_KERB` past its carriageway, of its line): it
  * follows the terrain, and held at the floor, the cell under the footway 1484690678, 5.5 m behind
  * the east mouth of the service tunnel 376037643 at Sarzana, dropped it 2.6 m, to 1.7 m over the
  * road in the bore. One beside the bore keeps nothing: the footway 1462688623, 3.7 m off the axis of
@@ -277,7 +275,7 @@ export const mouthClaim = (
     // reaches their cells. The bore's line, not the approach's heading: the road out of that
     // tunnel's east mouth turns 55° off it.
     const behind = into.x.length - 1,
-      reach = w / 2 + BORE_SIDE
+      reach = w / 2 + BORE_KERB
     const overBore = (v: V) => {
       for (let i = 0; i < behind; i++)
         if (segDist2(v.x, v.y, x[i]!, y[i]!, x[i + 1]!, y[i + 1]!).d2 <= reach * reach) return true

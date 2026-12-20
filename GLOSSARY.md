@@ -323,7 +323,7 @@ A road vehicle's level as read toward a point: along its pitch out to its bumper
 ## Tunnels
 
 **Mouth**:
-An end of a tunnel's line that no other line in a tunnel goes on from or runs through: where a road or the railway enters the hill.
+An end of a tunnel's line that no other line in a tunnel (a building passage among them) goes on from or runs through: where a road or the railway enters the hill. Where only a building passage goes on from a road tunnel's end, no portal stands, but its floor and its bore walls stop there as at a mouth (`mouthAt` in `ground-buckets.ts`, `bore-walls.ts`).
 _Avoid_: Portal (that is what stands there), entrance, tunnel end
 
 **Hill's face**:
@@ -349,6 +349,14 @@ _Avoid_: Box (alone), gallery, lining
 **Bore**:
 A road tunnel's cross-section and the dark walls along it through the hill.
 _Avoid_: Tube, tunnel walls
+
+**Bore wall**:
+A drive wall along a bore's side where its dark wall is drawn, 1 m past the carriageway (`BORE_KERB`) on the floor's level: it stops the cars in the bore and no one on the hill over it (`bore-walls.ts`).
+_Avoid_: Tunnel wall, kerb wall
+
+**Room**:
+Where a car has the way round a road on its level, which a bore wall never closes: a bore's out to its walls (`SLACK`, 0.15 m, short of them, so its own walls stand), another road's its carriageway, each ending square where its road ends on a road running on through, and a bore's at a joint of bores, where the joint's disc, out to the narrowest one's walls (SLACK short of them), joins them (`bore-walls.ts`).
+_Avoid_: Space, clearance (that is a portal's, `clearance` in src/render/mouths/clear.ts)
 
 **Stand back**:
 A portal set into its tunnel along the line, away from its mouth, to keep clear of the roads round it.

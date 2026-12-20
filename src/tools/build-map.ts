@@ -100,6 +100,7 @@ const assembled = async () => {
       carriageways: terrain.carriageways,
       decks: terrain.decks,
       parapets: world.parapets,
+      bores: world.bores,
       underDecks: world.underDecks,
       lines: world.lines,
       platforms: world.platforms,
@@ -206,6 +207,8 @@ console.log({
   decks: { nodes: report.decks.nodes, deepest: +report.decks.deepest.toFixed(2) },
   // the bridges' parapets (parapets.ts): their walls, and the bridges whose parapets close over a road on another level
   parapets: report.parapets,
+  // the road tunnels' bore walls (bore-walls.ts): their walls
+  bores: report.bores,
   // the walls under the bridges' decks (deck-walls.ts): walk and drive walls, and the decks they wall
   underDecks: report.underDecks,
   areas: map.vectors.counts.areas,

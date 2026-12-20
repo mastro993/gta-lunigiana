@@ -77,7 +77,7 @@ const ROAD_SURFACE: Partial<Record<string, Surface>> = {
 export const oracle = (map: JoinedMap) => {
   const hm = map.heightmap,
     { x, y, i: ai, j: aj } = anchorOf(hm)
-  const roads = map.roads.map(({ pts, z, cls, w, verge, bridge, tunnel }) => ({
+  const roads = map.roads.map(({ pts, z, cls, w, verge, bridge, tunnel, passage }) => ({
     pts,
     z,
     cls,
@@ -85,6 +85,7 @@ export const oracle = (map: JoinedMap) => {
     verge,
     bridge,
     tunnel,
+    passage,
   }))
   const { platformTop, groundZ, deckNear, footZ, roadLevel, atGrade, drawnZ } = wholeGround({
     anchor: { x, y },

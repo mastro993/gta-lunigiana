@@ -435,9 +435,11 @@ walk, sorts it first:
   and keeps the first of equal-time hits, so another order would move collisions at corners. It
   reuses its answer array and the segment objects in it until the next call of the same kind: copy
   the coordinates to keep them. Each wall it hands carries its level when it has one (a bridge's
-  parapet stands at its deck's top, a wall under a deck at the ground's level there,
-  [map.md](map.md#10-collision-walls-wallsts-parapetsts-deck-wallsts)), and the query answers every
-  level: `wallsAlong` (`src/sim/body.ts`) keeps the walls a body meets standing at the level it is
+  parapet stands at its deck's top, a bore wall at its tunnel's floor, a wall under a deck at the
+  ground's level there,
+  [map.md](map.md#10-collision-walls-wallsts-parapetsts-bore-wallsts-deck-wallsts)), and the query
+  answers every level: `wallsAlong` (`src/sim/body.ts`) keeps the walls a body meets standing at the
+  level it is
   given (`meets`: a wall with no level, or one on one level with it, `onOneLevel`), every wall when
   it is given none. The physics, the contacts and the trains' strikes give a car's wheels
   (`wheelsAt`), `carClear` the level it is asked at (a traffic spawn's road surface, a parked spot's
@@ -500,9 +502,11 @@ walk, sorts it first:
   diagonal), or a station platform's top where that is higher (`platformTop`, from
   `MAP.railway.platforms` and the rings `MAP.derived.platforms` keeps, so it reads no tile),
   at-grade roads `ROAD_LIFT` above their profile (blended where several overlap, so a junction's
-  ground stays continuous where their profiles disagree; a road at grade meeting a deck's end stops
-  there under the deck, inside the width of any deck segment, and keeps its rounded end beside it,
-  as the track 173044034 does at its 78° joint with the bridge 697036175: `underCut`; where a road
+  ground stays continuous where their profiles disagree; a road at grade meeting a deck's end or a
+  road tunnel's end stops there, under the deck inside the width of any deck segment and in the bore
+  inside its walls, and keeps its rounded end beside them, as the track 173044034 does at its 78°
+  joint with the bridge 697036175: `underCut`, so an approach's round end lifts no wheel in a bore
+  to the hill's level, issue #265; where a road
   at grade goes on in line (a turn under 30°) from a narrower one, no third road at the joint, it
   reaches behind the joint no farther than the narrower one, `behind`, so a widening starts at its
   joint; in front of a tunnel's mouth or a deck's end a road at grade over the approach's last
@@ -510,12 +514,39 @@ walk, sorts it first:
   `approachUnder`; all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
   model reads),
   and bridge decks
-  and tunnels kept to the level nearest the caller's previous height (with `verges`, a deck or a
-  tunnel reaching out to its walkers' verges alongside it, and past its ends no farther along it
+  and tunnels kept to the level nearest the caller's previous height (a wheel on a deck or in a
+  building passage `ROAD_PAD` past its carriageway, in a road tunnel's bore out to `BORE_PAD`, 0.8
+  m, past its bore walls, which stand `BORE_KERB`, 1 m, past its carriageway, so a car's side in
+  the kerbs, or its body's corner past the circles that meet a bore wall, its roof's as it rolls,
+  stands on the floor, not on the hill over it, issue #265 (`wheelReach`); past a mouth, where its
+  walls end and no other road tunnel ends or runs on through (a building passage going on or not),
+  none, so the approach keeps its own level up to the mouth (past both lines across the mouth,
+  square to its end segment, where its drawn bore ends, and to the way in to its vertex 5 m or more
+  off in a straight line, which a portal at the mouth faces, `chordIn`, out to that reach either
+  side, `pastMouth`, on each of its segments within twice the floor's reach and `ONE_LEVEL` of the
+  mouth, so no segment's round end reaches past it: past a 1.4 m first segment the next one's did, a
+  step over Cesena's 161037266's approach; dropped instead, the round ends at the bend of
+  Lunigiana's 4 m path tunnel 1326730181, near both its mouths, left the outside of the bend no
+  floor; past the end segment's line alone, a car 0.24 m inside the portal past a 0.9 m end segment
+  turning 37° stood 2 m under the floor, Cesena's path tunnel 305071288, and past the chord's alone,
+  where no portal stands, the hill stood up to 4.2 m over the floor inside the drawn bore,
+  Lunigiana's path tunnel 1311831121; where only a building passage goes on, the floor's round end
+  reached 2.5 m on into the hill beside the passage, Cesena's 1564622924); with `verges`, a deck or
+  a tunnel reaching out to its walkers' verges alongside it (a road tunnel out to its floor's reach
+  at least, round its ends too, so a walker inside its walls stands on its floor: cut to the
+  carriageway's half past each segment's end, the outside of a bend held no one on foot, who stood
+  9.4 m up on the hill round Cesena's path tunnel 615269461), and else past its ends no farther
+  along it
   than a wheel's reach, so the verges at a span's end hold no walker on its level over the next
   span rising from there; where several are within `ON_DECK` of that height, a fork or the joint of
   two spans, they blend, each weighted by the square of how far inside its reach the point lies, as
-  a share of that reach, and by how much nearer than `ON_DECK` it stands). `footZ` is where someone
+  a share of that reach, and by how much nearer than `ON_DECK` it stands; with none, a caller inside
+  a road tunnel's walls (`wallsOf`) less than `ONE_LEVEL` over its floor, where no road at grade is,
+  stands on the floor: the hill the bore is dug through is no ground in it, where at a shallow end
+  it lies lower than that, the portal's throat, as a car's wheel thrown up 0.9 m off the SR445's
+  approach found it, issue #265 (a way over a tunnel stands more than `ONE_LEVEL` over its floor,
+  `levels.map-test.ts`);
+  `atGrade` keeps the hill there). `footZ` is where someone
   on foot stands: given their previous height, the ground nearest it with the decks out to their
   verges (what `FindFooting` keeps in `Footing`, through `settleFooting`, and where getting out of a
   train steps down, nearest the rail head); with none to go by, on a road bridge's deck or in a road
@@ -2040,7 +2071,10 @@ only its road, under its house. Where each mouth is and what stands there is dec
   walls ([See-through cut](#see-through-cut)). A building passage (`passage`, OSM's
   `tunnel=building_passage`) has no bore: its house hides its road, and the cut shows it
   (`tunnels.map-test.ts` counts the bores and their triangles). The walls follow the ground over a
-  bore's sides, so a change to the terrain by its mouths changes them.
+  bore's sides, so a change to the terrain by its mouths changes them. The cars meet them: the map
+  build stands a bore wall on the floor's level wherever one is drawn over the floor, and the floor
+  reaches 0.8 m past it
+  ([map.md](map.md#10-collision-walls-wallsts-parapetsts-bore-wallsts-deck-wallsts), issue #265).
 - **Portals**: at each road tunnel mouth (`MAP.derived.mouths`, which the build bakes:
   [map.md](map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts))
   with a portal, the railway's shape round the bore
@@ -4234,6 +4268,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     residential road under it, either way, stays on the deck (before, it dropped 8 m onto that
     road), and a traffic car on that road passes under it (with the parapets meeting every level,
     it stops 9.1 m off the deck's centreline).
+  - `src/sim/__tests__/tunnels.test.ts` (bore walls, issue #265, in the SR445's straight tunnel
+    south-east of Gragnola, 552592651): a Panda and a bus with their sides 0.5 m into the kerbs,
+    either side, from just inside its east mouth, drive on along the floor with no impact (before,
+    they met the hill over the tunnel, rolled onto their roof or were thrown back out), a Panda
+    coming in off the approach at 43 km/h in either lane or on the centreline meets nothing in it
+    (before, a step at the mouth, or the hill over it), and a Panda steered into either wall meets
+    a wall, no ground, its wheels on the floor.
   - `src/sim/__tests__/under-decks.test.ts` (issue #87): under the decks of Via Nuova in Gragnola,
     Via Borgo Lucido and Via delle Cave (each the road bridge nearest the point the issue walked
     from), the player walking up the bank with the arrow keys, from beside the wall where there is
@@ -4607,13 +4648,13 @@ or builds them from the pinned inputs and checks a second build on another runne
   memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
   in six shards of its own (`--test-shard`), not through this script.
   The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
-  a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint
-  rule above), and their shared checks in helper modules there (`route-checks.ts`,
-  `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`,
-  `chunk-cut.ts`, `slices.ts`, `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`,
-  `rail-bed.ts`, `bridges.ts`, `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`, `parapets.ts`,
-  `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`, `ground-slices.ts`, `ground-oracle.ts`,
-  `ground-scenes.ts`, `vectors-near.ts`,
+  a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule
+  above), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
+  `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
+  `slices.ts`, `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`,
+  `bridges.ts`, `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`,
+  `parapets.ts`, `bore-walls.ts`, `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`,
+  `ground-slices.ts`, `ground-oracle.ts`, `ground-scenes.ts`, `vectors-near.ts`,
   `road-oracle.ts`, `shadow-turns.ts`, `joint-checks.ts`). A few name the failures Sarzana's part
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other

@@ -222,7 +222,13 @@ Simulation preset). A new game starts on the Balanced preset ([Presets](#presets
 - **Walls**: the body is a row of circles of radius width/2 along its length. Its planar move sweeps
   against the drive walls on its level: a bridge's parapets stand at the deck's top and stop a car
   whose wheels stand within 2 m of it (`meets`), on the deck, and not one on a road under it (issue
-  #91; [map.md](map.md#10-collision-walls-wallsts-parapetsts-deck-wallsts)); under a deck, walls on
+  #91; [map.md](map.md#10-collision-walls-wallsts-parapetsts-bore-wallsts-deck-wallsts)); a road
+  tunnel's bore walls stand at its floor 1 m past its carriageway, where its dark walls are drawn,
+  and stop a car in the bore, not one on the hill over it: a car scrapes along them and drives on,
+  where before it met the hill over the tunnel with its body's corners and was stopped dead or
+  thrown out of the mouth (issue #265); where at a shallow end the hill stands less than 2 m over
+  the floor inside the walls, the floor holds anyone there, so a car or a walker on that hill drops
+  into the bore; under a deck, walls on
   the ground's level stop a car where the deck's underside stands lower over the ground than the
   truck's 2.65 m (issue #87), the tallest vehicle's but the bus's: walls fitted to the bus's 3.46 m
   would close to every car the roads under decks only it does not clear, so a bus passes under a

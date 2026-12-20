@@ -1,5 +1,5 @@
 // The collision walls' pieces: lines and traced outlines cut into flat (ax, ay, bx, by) segments of
-// at most RUN m (walls.ts, house-walls.ts, parapets.ts, deck-walls.ts).
+// at most RUN m (walls.ts, house-walls.ts, parapets.ts, bore-walls.ts, deck-walls.ts).
 import type { Barrier } from "../sim/map/index.ts"
 import type { Rings } from "../sim/map/outline.ts"
 import { r1 } from "./geometry.ts"
@@ -17,6 +17,22 @@ const RUN = 16
 
 /** Sample spacing along a barrier when looking for roads through it, m. */
 const OPEN_STEP = 0.25
+
+/**
+ * The most a levelled wall's surface (a parapet's deck top, a bore wall's floor) rises or falls along
+ * a piece, m: with its level the surface at its middle to 0.1 m, a piece stands within LEVEL_STEP of
+ * it all along. Pieces of 16 m stood up to 1.21 m off the decks they sloped with, and 0.51 m on the
+ * A15's 6% bridge 136455102 at Aulla, where a car on its twin 491154922 beside it, 2.25 m over the
+ * top, met it.
+ */
+export const LEVEL_STEP = 0.1
+/** How far apart `pushLevelled` reads a line's surface, m: what it rises and falls over a segment, with a sag or a crest within it. */
+const LEVEL_READ = 1
+/**
+ * The shortest piece `pushLevelled` cuts, m: a 1.4 m path tunnel climbing 3.9 m (Lunigiana's
+ * 717088463) cut every LEVEL_STEP left pieces 4 cm long, nothing once on 0.1 m.
+ */
+const SHORTEST = 0.5
 
 /**
  * A barrier's line `pts` (flat x, y) in runs by the class `classOf` gives its OPEN_STEP m samples:
@@ -124,6 +140,48 @@ export const pushPolyline = (
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const j = (i + 1) % n
     pushSplit(out, pts[2 * i]!, pts[2 * i + 1]!, pts[2 * j]!, pts[2 * j + 1]!, run)
+  }
+}
+
+/**
+ * `lines`' walls into `walls`, flat (ax, ay, bx, by) pieces of at most RUN m, and SHORTEST at least
+ * but a segment shorter than that, pushed whole, along which `level` (m a.s.l.) rises or falls
+ * LEVEL_STEP at most where it changes evenly, and each piece's level at its middle, to 0.1 m, into
+ * `levels`: a bridge's parapets (parapets.ts) and a tunnel's bore walls (bore-walls.ts). A segment
+ * is cut by all its surface rises and falls, read
+ * every LEVEL_READ m: Cesena's 111 m path tunnel 23605012 sags 5.4 m and back, and cut by its
+ * ends' levels alone its walls stood in 16 m pieces up to 2.2 m off its floor.
+ */
+export const pushLevelled = (
+  walls: Array<number>,
+  levels: Array<number>,
+  lines: ReadonlyArray<{ readonly pts: ReadonlyArray<number> }>,
+  level: (x: number, y: number) => number,
+): void => {
+  for (const { pts } of lines) {
+    const from = walls.length
+    for (let k = 0; k + 3 < pts.length; k += 2) {
+      const ax = pts[k]!,
+        ay = pts[k + 1]!,
+        bx = pts[k + 2]!,
+        by = pts[k + 3]!,
+        len = Math.hypot(bx - ax, by - ay),
+        reads = Math.max(1, Math.ceil(len / LEVEL_READ)),
+        ends = Math.abs(level(bx, by) - level(ax, ay))
+      let swing = 0,
+        last = level(ax, ay)
+      for (let s = 1; s <= reads; s++) {
+        const z = level(ax + ((bx - ax) * s) / reads, ay + ((by - ay) * s) / reads)
+        swing += Math.abs(z - last)
+        last = z
+      }
+      // Where it only rises or only falls, by its ends' levels, as the parapets were cut before.
+      const rise = swing - ends < 1e-6 ? ends : swing,
+        cuts = Math.max(1, Math.min(Math.ceil(rise / LEVEL_STEP), Math.floor(len / SHORTEST)))
+      pushPolyline(walls, [ax, ay, bx, by], false, Math.min(RUN, len / cuts))
+    }
+    for (let w = from; w < walls.length; w += 4)
+      levels.push(r1(level((walls[w]! + walls[w + 2]!) / 2, (walls[w + 1]! + walls[w + 3]!) / 2)))
   }
 }
 

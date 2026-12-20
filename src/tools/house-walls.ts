@@ -2,7 +2,14 @@
 // it on its level (a passage, steps under an arch, a tunnel's bore), and the footprints the drivable
 // roads cut, where OSM and the CTR disagree by a metre or two.
 import { segT, staticGrid } from "../sim/collide.ts"
-import { isDrivable, isMotorRoad, ONE_LEVEL, UNDERPASS } from "../sim/map/kinds.ts"
+import {
+  BORE_KERB,
+  isBored,
+  isDrivable,
+  isMotorRoad,
+  ONE_LEVEL,
+  UNDERPASS,
+} from "../sim/map/kinds.ts"
 import type { BuildingF, RoadF } from "./features.ts"
 import { flatRing, pointInRing, r1, ringBox, segD2, signedArea } from "./geometry.ts"
 import { simplifyLoop, traceLoops } from "./loops.ts"
@@ -23,8 +30,6 @@ export const CUT_SLACK = FOOTPRINT_RES + 2 * TRACE_TOL
 const REACH_PAD = FOOTPRINT_RES / 2 + TRACE_TOL
 /** Smallest piece of a clipped footprint kept, m². */
 const MIN_PIECE = 4
-/** The kerb either side of a bore's carriageway, m, as its walls are drawn (`boreOf` in src/render/bores.ts). */
-export const KERB = 1
 /**
  * The most the ground along a house's wall with a level spans, m: a wall meets the grounds within
  * ONE_LEVEL of its level, half a metre in from either end of that (`SPAN` in deck-walls.ts).
@@ -75,7 +80,7 @@ const corridors = (roads: ReadonlyArray<RoadF>, keep: (r: RoadF) => boolean, bor
   const cuts: Array<Cut> = []
   roads.forEach((r, i) => {
     if (!keep(r)) return
-    const bore = bores && r.tunnel === true && r.passage !== true
+    const bore = bores && isBored(r)
     for (let k = 0; k + 1 < r.pts.length; k++)
       cuts.push([
         r.pts[k]!.x,
@@ -305,7 +310,7 @@ export const levelled = (
  * are grown by half a raster cell and the trace's tolerance, as the slope walls' road buffers are,
  * so no traced wall comes back inside one: ungrown, a footway in Giucano cut one cell into a house,
  * and the trace left its wall 0.54 m from the footway's centreline, inside its 0.75 m. Over a bore
- * deep under the house, the walls within its corridor and a KERB (where the bore's traffic goes)
+ * deep under the house, the walls within its corridor and BORE_KERB (where the bore's traffic goes)
  * take the level of the `terrain` along them (`levelled`), so they stop anyone on the hill round
  * the house and nothing in the bore; the rest stand at every level. Levelled whole at the ground at
  * its middle, a wall of a house over the Galleria Fresonara stood 2.59 m off its level at one end
@@ -332,7 +337,7 @@ export const houseWalls = (
   for (let w = 0; w < traced.length; w += 4) {
     const [ax, ay, bx, by] = [traced[w]!, traced[w + 1]!, traced[w + 2]!, traced[w + 3]!]
     const reached = deep.some(
-      ([cx, cy, dx, dy, h]) => segSegDist2(ax, ay, bx, by, cx, cy, dx, dy) < (h + KERB) ** 2,
+      ([cx, cy, dx, dy, h]) => segSegDist2(ax, ay, bx, by, cx, cy, dx, dy) < (h + BORE_KERB) ** 2,
     )
     for (const [px, py, qx, qy, z] of reached
       ? levelled(ax, ay, bx, by, terrain)

@@ -22,7 +22,8 @@ import {
   type Road,
   roadClassOf,
 } from "../../sim/map/index.ts"
-import { boreOf, isBored } from "../bores.ts"
+import { chordIn, isBored, MOUTH_CHORD } from "../../sim/map/kinds.ts"
+import { boreOf } from "../bores.ts"
 import { clearance, type Footprint, nearMouth } from "./clear.ts"
 import {
   CORNICE,
@@ -49,8 +50,6 @@ import {
 
 export { leastWall } from "./shapes.ts"
 
-/** A tunnel's mouth faces along its line over this chord, m. */
-const CHORD = 5
 /** A road portal stands back at most this far into its tunnel, m, to keep off the roads at its mouth. */
 const SETBACK = 40
 
@@ -64,7 +63,7 @@ interface Line {
  * The mouths of `lines` that `mouthy` keeps: each end that no other line in a tunnel (`tunnel`)
  * ends at or runs through (a branch off a bore inside it, such as a ramp off an underpass), off the
  * play area's edge (farther than 0.5 m from its outline, where a line runs on past it), with its
- * vertex and the heading out along the line over CHORD m.
+ * vertex and the heading out along the line over MOUTH_CHORD m (`chordIn`).
  */
 const mouthsOf = <L extends Line>(
   lines: ReadonlyArray<L>,
@@ -92,15 +91,7 @@ const mouthsOf = <L extends Line>(
       const x = line.pts[2 * end]!,
         y = line.pts[2 * end + 1]!
       if (ends.get(`${x},${y}`) !== 1 || outlineDistance(x, y) <= 0.5) return []
-      // Into the tunnel along the line, over CHORD m.
-      const step = end === 0 ? 1 : -1
-      let k = end + step
-      while (
-        k > 0 &&
-        k < n - 1 &&
-        Math.hypot(line.pts[2 * k]! - x, line.pts[2 * k + 1]! - y) < CHORD
-      )
-        k += step
+      const k = chordIn(line.pts, n, end)
       return [
         {
           line: i,
@@ -297,9 +288,9 @@ export const bakeMouths = (
           back === 0 || back <= Math.min(setback, own - 1, length / 2 - THICK - 1);
           back++
         ) {
-          // Stood back, it faces out along the line over the CHORD m behind it.
+          // Stood back, it faces out along the line over the MOUTH_CHORD m behind it.
           const at = inFrom(road, end, back),
-            behind = inFrom(road, end, back + CHORD),
+            behind = inFrom(road, end, back + MOUTH_CHORD),
             heading = back === 0 ? angle : Ops.atan2(at.y - behind.y, at.x - behind.x),
             ux = Ops.cos(heading),
             uy = Ops.sin(heading),

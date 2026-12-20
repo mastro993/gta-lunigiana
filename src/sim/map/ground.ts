@@ -32,9 +32,9 @@ export const terrainNodeZ = (i: number, j: number): number => clampedNode(i, j) 
 const roadsOf = derived((place: Place): ReadonlyArray<GroundRoad> => {
   const { ids, items } = place.vectors.roads
   return Array.from(ids, (index, n): GroundRoad => {
-    const { cls, w, verge, bridge, tunnel } = MAP.roads[index]!,
+    const { cls, w, verge, bridge, tunnel, passage } = MAP.roads[index]!,
       { pts, z } = items[n]!
-    return { index, pts, z, cls, w, verge, bridge, tunnel }
+    return { index, pts, z, cls, w, verge, bridge, tunnel, passage }
   })
 })
 

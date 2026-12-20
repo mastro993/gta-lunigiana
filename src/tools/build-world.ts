@@ -3,6 +3,7 @@
 // The clearance indexes the spawns and the graph's dead ends are checked against go out of scope
 // here.
 import { isDrivable } from "../sim/map/kinds.ts"
+import { boreWalls } from "./bore-walls.ts"
 import { gridGround, levelOn } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import type { Terrain } from "./build-terrain.ts"
@@ -74,11 +75,16 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     const ground = gridGround(grid, roads, roadLines, platforms),
       level = levelOn(ground)
     const decks = parapets(roads, level),
+      bores = boreWalls(roads, level, ground.terrainZ),
       under = deckWalls(ground, roads, roadLines)
     // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
     // bore opens a house's walls only where it passes the house at its level.
     const floors = floorsOf(grid, terrain.floors, buildings)
-    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, decks, under, {
+    const onLevels = {
+      walls: [...decks.walls, ...bores.walls],
+      levels: [...decks.levels, ...bores.levels],
+    }
+    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, onLevels, under, {
       floors,
       level,
       terrain: ground.terrainZ,
@@ -113,11 +119,22 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       track,
       graph,
       parapetsReport: { walls: decks.levels.length, over: decks.over },
+      boresReport: { walls: bores.levels.length },
       underReport: under.report,
     }
   }
-  const { walls, trees, floors, walkClear, driveClear, track, graph, parapetsReport, underReport } =
-    solid()
+  const {
+    walls,
+    trees,
+    floors,
+    walkClear,
+    driveClear,
+    track,
+    graph,
+    parapetsReport,
+    boresReport,
+    underReport,
+  } = solid()
   // Level crossings: boxes of crossing nodes on one road; then no verge or lane beside the running track.
   const crossingNodes = levels.map(({ road, piece, v, vertex }) => ({
     road,
@@ -209,6 +226,8 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
     },
     /** The parapets' walls, and the bridges whose parapets close over a road on another level, for the build's report. */
     parapets: parapetsReport,
+    /** The road tunnels' bore walls, for the build's report. */
+    bores: boresReport,
     /** The walls under the decks, walk and drive, and the decks they wall, for the build's report. */
     underDecks: underReport,
     /** Each building's floor (`floorsOf`). */

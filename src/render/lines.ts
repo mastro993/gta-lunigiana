@@ -18,9 +18,9 @@ import {
   shoulderOf,
   type Water,
 } from "../sim/map/index.ts"
-import { reachOf } from "../sim/map/kinds.ts"
+import { isBored, reachOf } from "../sim/map/kinds.ts"
 import { channelOf } from "../sim/water/channel.ts"
-import { borePiece, isBored } from "./bores.ts"
+import { borePiece } from "./bores.ts"
 import type { Flowing, Piece, SinkAt } from "./geometry.ts"
 import { surfaceY, yOf } from "./ground.ts"
 import { PALETTE } from "./palette.ts"
