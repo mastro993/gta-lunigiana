@@ -1442,12 +1442,17 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
       0.36 ms at the 99th percentile and 0.12 ms from cold, and the firefly cells about 0.02 ms
       (0.05 ms at the 99th; Node), at most once a Rome day, at the night's turns or every 4 m.
       Finding where a leaf comes down takes 8–11 µs a leaf (Node, the chestnut wood's 99 trees, a
-      calm, the Rain regime's wind and the Windy one's). GPU time per frame at
-      High with Ambient life and without (`pnpm playtest frames`' timer, frames queued back to back
-      as the lever timed them before it drained each, the game paused, the median of 24 rounds at 1280×720 and 12 at 3840×2160): at the meadow at Mezzana (600, 800)
-      at 22:30 on 20 June with 43 fireflies, 1.427 and 1.427 ms at 1280×720 and 1.783 and 1.773 ms
-      at 3840×2160; at a chestnut wood's edge (-2380, 10080) at noon on 5 November with 57 and 42
-      leaves in the air, 1.338 and 1.342 ms and 1.620 and 1.607 ms. The pools hold under 30 KB.
+      calm, the Rain regime's wind and the Windy one's). The pools cost no GPU time the timer can
+      see: with them drawn and without, a frame at High reads from 0.033 ms quicker to 0.016 ms
+      slower in every run (2026-12-20, each frame timed alone with the player at the spot, the
+      game paused, three runs of the median of 24 rounds at 1280×720 and 12 at 3840×2160, load
+      average 2–6). The fireflies, by `pnpm playtest frames` with Ambient life on against off at
+      the meadow at Mezzana (600, 800) at 22:30 on 20 June, 43 in view every round: 1.340–1.375
+      against 1.341–1.386 ms at 1280×720 and 1.565–1.582 against 1.579–1.587 ms at 3840×2160. The
+      leaves, by their mesh shown against hidden, as turning the switch off lets them go and the
+      paused game gives off no more: at a chestnut wood's edge (-2380, 10080) at noon on 5
+      November, 42–65 leaves in the air, 1.286–1.322 against 1.285–1.334 ms and 1.471–1.501
+      against 1.456–1.504 ms. The pools hold under 30 KB.
       `pnpm perf`, three runs of each build in turn against the merge-base (a5a12195, production
       builds), Ambient life on: the phone at Medium, under a load average of 4–14, 129–130 MB of
       heap (130), first frame 5.74–5.83 s (5.69–6.07), longest task 162–167 ms (159–178), p95 frame
@@ -2516,10 +2521,12 @@ byte of them.
   (-194, 617) on 10 May at High, the 27 chunks in memory lay 73 meshes and 79,536 tufts, flowers
   and stones; behind the settings three draws 14 more geometries with the cover on, and the heap
   after GC reads 1.2 MB more (the meshes not yet drawn keep their instances until three uploads
-  them) and the same as before it once it is off again. GPU time per frame at High with the cover and without (`pnpm playtest
-  frames`, frames queued back to back as the lever timed them before it drained each, a clear noon
-  on 10 May): 0.92 and 0.64 ms at Monzone station and 1.31 and 1.00 ms at the
-  meadow at 1280×720, 1.25 and 1.16 ms and 1.55 and 1.25 ms at 3840×2160. `pnpm perf` holds every
+  them) and the same as before it once it is off again. The cover adds about 0.3 ms of GPU time a
+  frame at High (2026-12-20, `pnpm playtest frames`, each frame timed alone with the player at
+  the spot, a clear noon on 10 May, three runs, load average 2–6): at 1280×720, 0.26–0.32 ms at
+  Monzone station (0.866–0.976 against 0.593–0.658 ms) and 0.29–0.32 ms at the meadow
+  (1.272–1.282 against 0.967–0.985 ms); at 3840×2160, 0.28–0.29 ms (1.089–1.109 against
+  0.813–0.820 ms) and 0.30 ms (1.441–1.459 against 1.140–1.155 ms). `pnpm perf` holds every
   budget, three runs of each build in turn against the merge-base (42902076, production builds,
   load average 2.5–3.5): the phone at Medium, the cover off, 130 MB of heap in each run (130),
   first frame 5.54–5.57 s (5.55–5.63), longest task 141–144 ms (146–150), p95 frame 16.8 ms
