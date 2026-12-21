@@ -3,7 +3,7 @@
 // check accepts, with their bounds held at their own sample.
 import type { Linear } from "./chains.ts"
 import { type Here, type Laid } from "./lifted-runs.ts"
-import { fitProfile, RELAX_REACH, type Pin, type Profile } from "./profile-fit.ts"
+import { type Fit, fitProfile, RELAX_REACH, type Pin, type Profile } from "./profile-fit.ts"
 import type { Bound } from "./profiles.ts"
 
 /** How far past a deck a hump refits the profile, m. */
@@ -13,9 +13,7 @@ const HUMP_REACH = 150
 const CHECKED = 1.5
 
 /** The part of a pass's `Spec` (profiles.ts) the fit reads. */
-interface FitSpec {
-  readonly grade: number
-  readonly relax?: number
+interface FitSpec extends Fit {
   readonly ramps?: true
 }
 
@@ -138,7 +136,7 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
     return worst
   }
   let placed = place(new Set())
-  fitProfile(p, spec.grade, placed.pins, spec.relax)
+  fitProfile(p, spec, placed.pins)
   // Only the decks whose neighbourhood stands in excess hump, and only the stretch within
   // HUMP_REACH of them is fitted again (decks whose stretches meet, as one): a chain is one fit,
   // and refitting a far deck that needed none moved it.
@@ -185,7 +183,7 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
     for (const k of [a, b])
       if (!held.some((q) => q.k === k - a && q.kind === undefined))
         held.push({ k: k - a, z: flat[k]! })
-    fitProfile(window, spec.grade, held, spec.relax)
+    fitProfile(window, spec, held)
     p.z.set(window.z, a)
     if (excess(ends) < was) for (const d of decks) humped.add(d)
     else p.z.set(flat)

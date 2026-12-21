@@ -437,6 +437,294 @@ test("profile keeps a motorway within its grade limit over a dip, where a local 
   assert.ok(tertiary > 0.1 + 1e-3, `the tertiary road at ${(tertiary * 100).toFixed(2)}%`)
 })
 
+// Regression: a road climbing a hillside steeper than its class's grade was held to that grade until
+// it strayed 4 m, so it ran in a cutting up the hill and on a bank down it, with banks beside it
+// (10.8% of Lunigiana's tertiary roads climb steeper than its 10% on the survey's ground).
+test("profile lays a road on a hillside steeper than its class's grade, up to its relaxed grade", () => {
+  // Level ground at 100 m, climbing `slope` over x 100–300, then level again.
+  const hill = (slope: number) => (x: number) => 100 + slope * Math.min(200, Math.max(0, x - 100))
+  const fitted = (pass: (typeof ROAD_PASSES)[number], ground: (x: number) => number) => {
+    const line = { pts: [v(0, 0), v(150, 0), v(200, 0), v(250, 0), v(400, 0)] }
+    const { profile, zOf } = makeProfiler((x) => ground(x))
+    profile([{ item: line, rev: false }], { w: 6, ...pass })
+    return zOf.get(line)!
+  }
+  for (const pass of ROAD_PASSES.slice(1)) {
+    const ground = hill(1.4 * pass.grade),
+      z = fitted(pass, ground)
+    for (const [i, x] of [150, 200, 250].entries())
+      assert.ok(
+        Math.abs(z[i + 1]! - ground(x)) < 0.05,
+        `${pass.classes[0]} at ${z[i + 1]!.toFixed(2)} m at x ${x}, the ground at ${ground(x)}`,
+      )
+  }
+  // However steep the hillside, no road climbs past its relaxed grade, and a motorway past its own.
+  for (const pass of ROAD_PASSES) {
+    const z = fitted(pass, hill(0.5)),
+      climb = (z[2]! - z[1]!) / 50
+    assert.ok(
+      climb <= pass.grade * pass.relax + 1e-9,
+      `${pass.classes[0]} climbs ${(climb * 100).toFixed(1)}%`,
+    )
+  }
+  // A step in the survey shorter than the climb's reach (a 5 m wall the line crosses, an unmapped
+  // bridge's gap) is bridged at the class's grade, not climbed as the smoothed ground climbs it.
+  // Within the reach of the line's ends, where the window is cut (`climbOf`), it reads steeper and
+  // is climbed up to the relaxed grade.
+  const main = ROAD_PASSES[1],
+    line = { pts: Array.from({ length: 101 }, (_, k) => v(4 * k, 0)) }
+  for (const [at, limit] of [
+    [200, main.grade],
+    [20, main.grade * main.relax],
+    [380, main.grade * main.relax],
+  ] as const) {
+    const wall = (x: number) => (x < at ? 100 : 105),
+      { profile, zOf } = makeProfiler((x) => wall(x))
+    profile([{ item: line, rev: false }], { w: 6, ...main })
+    const z = zOf.get(line)!,
+      steepest = Math.max(...z.slice(2).map((h, k) => Math.abs(h - z[k]!) / 8))
+    assert.ok(
+      steepest <= limit + 1e-9,
+      `${main.classes[0]} climbs ${(steepest * 100).toFixed(1)}% over the wall at x ${at}`,
+    )
+  }
+})
+
+/** A road pass's spec without its classes: the one that fits `cls`. */
+const passOf = (cls: string) => {
+  const { classes: _, ...rest } = ROAD_PASSES.find((p) =>
+    (p.classes as ReadonlyArray<string>).includes(cls),
+  )!
+  return rest
+}
+
+// Regression: a side road climbing or falling from a junction did so from the node on the main
+// road's centreline, so inside the main road's carriageway it stood up to 1.2 m over or under the
+// main road: its ribbon lay over the main road with its slope, and the game's blend of the two
+// surfaces put a step in the main road (Monzone's lanes off the SP10 and the SP59). Held there by
+// pins that pulled the profile round them, the road past them was dragged toward the junction's
+// level: service road 1446757675 fell 2 m below its own line and climbed back at 25%.
+test("profile keeps a road at the level of a road fitted before it across that road's carriageway from their junction, and on its own line past its edge", () => {
+  // Ground climbing 10% north of y 0 and falling 10% south of it; a main road 8 m wide along it,
+  // and two lanes from its junction at x 100, one up the hill, one down.
+  const ground = (_x: number, y: number) => 100 + 0.1 * y
+  for (const y of [60, -60]) {
+    /** The lane's level `s` m from the junction, and the main road's there, every road fitted with `meets` or none. */
+    const laneAt = (meets: boolean) => {
+      const main = { pts: [v(0, 0, "m0"), v(100, 0, "j"), v(200, 0, "m1")] },
+        lane = { pts: [v(100, 0, "j"), v(100, y)] }
+      const { profile, zAt } = makeProfiler(ground)
+      const also = meets ? { meets: true as const } : {}
+      profile([{ item: main, rev: false }], { w: 8, ...passOf("tertiary"), ...also })
+      profile([{ item: lane, rev: false }], { w: 5, ...passOf("residential"), ...also })
+      return { at: (s: number) => zAt(lane, s), level: zAt(main, 100) }
+    }
+    const held = laneAt(true),
+      own = laneAt(false).at
+    const name = y > 0 ? "up" : "down"
+    // Across the main road's surface (4 m, and the game's 0.3 m pad past its edge) the lane keeps
+    // its level; from 16 m out, it climbs or falls on the line it has without.
+    const on = Math.max(
+      ...Array.from({ length: 44 }, (_, k) => Math.abs(held.at(k / 10) - held.level)),
+    )
+    assert.ok(
+      on < 0.01,
+      `${name} up to ${on.toFixed(2)} m off the main road's ${held.level.toFixed(2)} m on its surface`,
+    )
+    const off = Math.max(
+      ...Array.from({ length: 45 }, (_, k) => Math.abs(held.at(16 + k) - own(16 + k))),
+    )
+    assert.ok(off < 0.15, `${name} up to ${off.toFixed(2)} m off its own line from 16 m out`)
+  }
+})
+
+// Regression: a road forking off at a shallow angle lies on the other's carriageway for as far as
+// their rounded-up widths overlap; held at the motorway's level all 35 m of that, primary 157169407
+// then fell 15% to its own ground, 3.9 m above it on a new embankment, and held for the first
+// 10.6 m, the on-ramp 237655834 dipped 2.9 m under its own line and climbed back at 16%.
+test("profile leaves a road forking off another at a shallow angle on its own line", () => {
+  // A ridge along y 0 falling 30% each side; a main road 8 m wide along its top, and a lane forking
+  // off it at 10°, on the main road's surface (4.3 m off its centreline) for 24.8 m.
+  const ground = (_x: number, y: number) => 100 - 0.3 * Math.abs(y)
+  const a = (10 * Math.PI) / 180
+  /** The lane's level `s` m from the junction, every road fitted with `meets` or none. */
+  const laneAt = (meets: boolean) => {
+    const main = { pts: [v(0, 0, "m0"), v(100, 0, "j"), v(200, 0, "m1")] },
+      lane = { pts: [v(100, 0, "j"), v(100 + 60 * Math.cos(a), 60 * Math.sin(a))] }
+    const { profile, zAt } = makeProfiler(ground)
+    const also = meets ? { meets: true as const } : {}
+    profile([{ item: main, rev: false }], { w: 8, ...passOf("tertiary"), ...also })
+    profile([{ item: lane, rev: false }], { w: 5, ...passOf("residential"), ...also })
+    return (s: number) => zAt(lane, s)
+  }
+  const held = laneAt(true),
+    own = laneAt(false)
+  const off = Math.max(...Array.from({ length: 61 }, (_, k) => Math.abs(held(k) - own(k))))
+  assert.ok(off < 0.01, `up to ${off.toFixed(2)} m off its own line`)
+})
+
+// Regression: the game reads a road's surface round its end too, and held flat on that round end at
+// the node's level, a road split into two chains at a junction stood 0.4 m under its own line past
+// it, and so did a road fitted after a lane ending on it.
+test("profile leaves a road on its own line where it carries on a road fitted before it, or passes one ending on it", () => {
+  // Ground climbing 8% east; a road along it split at x 100 into two chains, and a lane 8 m wide
+  // ending on a second road at x 100, the lane fitted first.
+  const ground = (x: number) => 100 + 0.08 * x
+  /** The far chain's and the second road's levels `s` m along them, every road fitted with `meets` or none. */
+  const fitted = (meets: boolean) => {
+    const near = { pts: [v(0, 0, "a0"), v(100, 0, "n")] },
+      far = { pts: [v(100, 0, "n"), v(200, 0, "a1")] },
+      lane = { pts: [v(100, 100, "l0"), v(100, 20, "t")] },
+      through = { pts: [v(0, 20, "t0"), v(100, 20, "t"), v(200, 20, "t1")] }
+    const { profile, zAt } = makeProfiler(ground)
+    const also = meets ? { meets: true as const } : {}
+    for (const [road, w] of [
+      [near, 8],
+      [far, 8],
+      [lane, 8],
+      [through, 5],
+    ] as const)
+      profile([{ item: road, rev: false }], { w, ...passOf("tertiary"), ...also })
+    return { far: (s: number) => zAt(far, s), through: (s: number) => zAt(through, s) }
+  }
+  const held = fitted(true),
+    own = fitted(false)
+  for (const [name, at, from] of [
+    ["the far chain", "far", 0],
+    ["the road the lane ends on", "through", 90],
+  ] as const) {
+    const off = Math.max(
+      ...Array.from({ length: 21 }, (_, k) => Math.abs(held[at](from + k) - own[at](from + k))),
+    )
+    assert.ok(off < 0.01, `${name} up to ${off.toFixed(2)} m off its own line`)
+  }
+})
+
+// Regression: an overlap's pin holds its sample however a bound there falls, and one reaching a
+// bridge's end held the deck 2 m under the clearance carried there from its middle.
+test("profile lets go of a junction overlap that would break a bound the fit holds", () => {
+  // Flat ground at 100; a lane from a main road 8 m wide onto a bridge 3 m from their junction,
+  // whose deck clears 104 m at its middle.
+  const main = { pts: [v(0, 0, "m0"), v(100, 0, "j"), v(200, 0, "m1")] },
+    lane = { pts: [v(100, 0, "j"), v(100, 3, "b0")] },
+    deck = { pts: [v(100, 3, "b0"), v(100, 33, "b1")], bridge: true as const },
+    on = { pts: [v(100, 33, "b1"), v(100, 90)] }
+  const { profile, zAt } = makeProfiler(() => 100)
+  profile([{ item: main, rev: false }], { w: 8, ...passOf("tertiary"), meets: true })
+  profile(
+    [lane, deck, on].map((item) => ({ item, rev: false })),
+    { w: 5, ...passOf("residential"), meets: true },
+    [{ x: 100, y: 18, z: 104, kind: "min", tilt: true, on: deck }],
+  )
+  for (const s of [0, 15, 30])
+    assert.ok(zAt(deck, s) >= 104 - 1e-6, `the deck ${s} m on at ${zAt(deck, s).toFixed(2)} m`)
+})
+
+// Regression (review of #266): an overlap let go after the first fit refits the chain and can hump
+// its decks differently, breaking a bound another overlap still holds; checked once, that overlap
+// held the deck's end at 100 m under its 104 m clearance.
+test("profile lets go of a junction overlap that would break a bound the fit holds after a refit", () => {
+  // Flat ground at 100 m; two 8 m tertiary roads at y 0 and y 103; a 5 m residential chain at x 100
+  // across a bridge from y 3 to 83, with a bound of 104 m at its middle and one of 100.2 m on its
+  // far approach.
+  const south = { pts: [v(0, 0, "s0"), v(100, 0, "a"), v(200, 0, "s1")] },
+    north = { pts: [v(0, 103, "n0"), v(100, 103, "c"), v(200, 103, "n1")] },
+    lane = { pts: [v(100, 0, "a"), v(100, 3, "b0")] },
+    deck = { pts: [v(100, 3, "b0"), v(100, 83, "b1")], bridge: true as const },
+    on = { pts: [v(100, 83, "b1"), v(100, 103, "c"), v(100, 163)] }
+  const { profile, zAt } = makeProfiler(() => 100)
+  for (const road of [south, north])
+    profile([{ item: road, rev: false }], { w: 8, ...passOf("tertiary"), meets: true })
+  profile(
+    [lane, deck, on].map((item) => ({ item, rev: false })),
+    { w: 5, ...passOf("residential"), meets: true },
+    [
+      { x: 100, y: 43, z: 104, kind: "min", tilt: true, on: deck },
+      { x: 100, y: 98.7, z: 100.2, kind: "min", on },
+    ],
+  )
+  for (let s = 0; s <= 80; s += 0.5)
+    assert.ok(zAt(deck, s) >= 104 - 1e-6, `the deck ${s} m on at ${zAt(deck, s).toFixed(2)} m`)
+})
+
+// Regression (review of #266): on the inside of a bend, an overlap's held samples take levels from
+// different segments of the earlier road, and checked only where it left its last sample, the
+// branch fell 41.04% between its two inner vertices, past the residential road's 22.5%.
+test("profile lets go of a junction overlap that climbs past the road's grade inside it", () => {
+  // Ground climbing 16% north; an 8 m tertiary road through (−50, −86.6), (0, 0) and (−50, 86.6),
+  // and a 5 m residential branch from the junction through (−3.5, 0.25) and (−5, −0.25) west.
+  const ground = (_x: number, y: number) => 100 + 0.16 * y
+  const main = { pts: [v(-50, -86.6, "m0"), v(0, 0, "j"), v(-50, 86.6, "m1")] },
+    branch = { pts: [v(0, 0, "j"), v(-3.5, 0.25), v(-5, -0.25), v(-60, 0, "e")] }
+  const { profile, zAt } = makeProfiler(ground)
+  profile([{ item: main, rev: false }], { w: 8, ...passOf("tertiary"), meets: true })
+  const spec = passOf("residential")
+  profile([{ item: branch, rev: false }], { w: 5, ...spec, meets: true })
+  const steepest = Math.max(
+    ...Array.from(
+      { length: 600 },
+      (_, k) => Math.abs(zAt(branch, (k + 1) / 10) - zAt(branch, k / 10)) * 10,
+    ),
+  )
+  assert.ok(
+    steepest <= spec.grade * spec.relax + 1e-4,
+    `${(100 * steepest).toFixed(2)}% at its steepest, its limit ${(100 * spec.grade * spec.relax).toFixed(1)}%`,
+  )
+})
+
+// Regression: where two roads fitted before overlap at different levels, a road joining them could
+// not lie on both: held at the first one's level up to 0.14 m from its junction with the second,
+// the 3.8 m Viale Giuseppe Mazzini (596582111) stepped 0.6 m there.
+test("profile lets go of a junction overlap the fit cannot leave within the road's grade limit", () => {
+  // Ground climbing 1/6 north; two roads 8 m wide along x at y 0 and y 6, 1 m apart in level and
+  // overlapping between y 1.7 and 4.3, and a 6 m lane from one to the other.
+  const ground = (_x: number, y: number) => 100 + y / 6
+  const south = { pts: [v(0, 0, "s0"), v(100, 0, "a"), v(200, 0, "s1")] },
+    north = { pts: [v(0, 6, "n0"), v(100, 6, "b"), v(200, 6, "n1")] },
+    lane = { pts: [v(100, 0, "a"), v(100, 6, "b")] }
+  const { profile, zAt } = makeProfiler(ground)
+  for (const road of [south, north])
+    profile([{ item: road, rev: false }], { w: 8, ...passOf("tertiary"), meets: true })
+  const spec = passOf("residential")
+  profile([{ item: lane, rev: false }], { w: 5, ...spec, meets: true })
+  const steepest = Math.max(
+    ...Array.from(
+      { length: 60 },
+      (_, k) => Math.abs(zAt(lane, (k + 1) / 10) - zAt(lane, k / 10)) * 10,
+    ),
+  )
+  assert.ok(
+    steepest <= spec.grade * spec.relax + 1e-4,
+    `${(100 * steepest).toFixed(2)}% at its steepest, its limit ${(100 * spec.grade * spec.relax).toFixed(1)}%`,
+  )
+})
+
+// Regression: track 169640539 runs 246 m straight down a 30 % hillside between two junctions; the
+// overlap at its foot took 1.8 m of that run, and the rest climbed 30.7 %, past its relaxed grade.
+test("profile lets go of a junction overlap that leaves its road past its grade limit by any amount", () => {
+  // Ground climbing 29.5 % north; two 3 m tracks along x at y 0 and y 100, and a track up the hill
+  // from one to the other: straight it climbs 29.5 %, held level across both tracks' surfaces 30.6 %.
+  const ground = (_x: number, y: number) => 100 + 0.295 * y
+  const south = { pts: [v(0, 0, "s0"), v(100, 0, "a"), v(200, 0, "s1")] },
+    north = { pts: [v(0, 100, "n0"), v(100, 100, "b"), v(200, 100, "n1")] },
+    up = { pts: [v(100, 0, "a"), v(100, 100, "b")] }
+  const { profile, zAt } = makeProfiler(ground)
+  const spec = passOf("track")
+  for (const road of [south, north])
+    profile([{ item: road, rev: false }], { w: 3, ...spec, meets: true })
+  profile([{ item: up, rev: false }], { w: 3, ...spec, meets: true })
+  const steepest = Math.max(
+    ...Array.from(
+      { length: 1000 },
+      (_, k) => Math.abs(zAt(up, (k + 1) / 10) - zAt(up, k / 10)) * 10,
+    ),
+  )
+  assert.ok(
+    steepest <= spec.grade * spec.relax + 1e-4,
+    `${(100 * steepest).toFixed(2)}% at its steepest, its limit ${(100 * spec.grade * spec.relax).toFixed(1)}%`,
+  )
+})
+
 // Regression: the SS63's bridge over the Rosaro at Soliera is two OSM ways; taken piece by piece,
 // their joint fell toward the ground 12 m under it, and the deck sagged 4.9 m there (12 % and 6 %).
 // So did the rail's, past the reach of its smoothing: the Pontremolese's second track crosses the

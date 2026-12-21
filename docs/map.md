@@ -3113,6 +3113,47 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   every bridge's end rose: Cesena's Viadotto John Fitzgerald Kennedy and Via Cavalcavia, which
   cleared the rail, by up to 4.4 m. The rail keeps its own grade: the roads meet it at level
   crossings.
+- A road at grade keeps the level of each road at grade fitted before it that it meets at a
+  junction across that road's surface (within w/2 + `ROAD_PAD` of its centreline, as the game reads
+  a road): its junction overlap (`overlapsOf`, `overlapPins` and `stuckOverlaps` in
+  `junction-overlaps.ts`, `Spec.meets`). From the junction, each of its samples there is pinned at
+  the level of the other road's line nearest it, as written, out to a sample of its own at the
+  first point off that surface (found to 0.1 m, and kept in the line as written), so the road
+  climbs or falls only from the other road's edge. Pinned at the shared node alone, with its next
+  sample 4 m on, a road climbing or falling from a junction did so from the other road's
+  centreline: inside that road's carriageway it stood over or under the other with its slope, its
+  ribbon laid over the main road, and the game's blend of the two surfaces (`groundZ`) put a step
+  in the road fitted first. The terrain under the carriageways (below), coming down to the lowest
+  road where carriageways overlap, took away the terrain that had held a falling road up to the
+  main road's level there, and made such steps more common. Four rules keep the road on its own
+  line past the overlap:
+  - An overlap's pins hold their own samples alone (`Pin.pulls`): the fit pulls the profile toward
+    a pin's level over 30 m round it, and a few pins side by side pulled with their full weight,
+    dragging the road past them toward the junction's level.
+  - A road still on the other's surface at twice that surface's reach from their junction (`CROSS`)
+    runs along it, forking off at less than 30°, and has no overlap: their carriageways overlap
+    there only because their widths are rounded up, and held at the other's level along them, a
+    ramp off a motorway was pushed off its own ground.
+  - A road meets no road that ends at their junction where it carries that road on (the same
+    street split into two ways there, turning by less than 60°), nor a side road ending on it where
+    it passes through the junction (`metOn`): the surface round such an end is that road's end, not
+    a carriageway the road crosses, and held to it, the far half of a split street and a through
+    road past each side road ending on it were held flat at the junction's level.
+  - An overlap the fit leaves steeper than the pass's relaxed grade on leaving it lets go, and the
+    chain is fitted again without it: there the road meets another level close by, another road's
+    junction or a tunnel's portal pinned, or a deck humped over a clearance, and the overlap left it
+    too little room to reach it.
+
+  Limits stay. A road's ribbon is level across its line, so where it meets a road on a grade its
+  edges stand off that road's surface by about the grade times its own half width (0.25 m for a
+  5 m road on a 10% road), more where it is the wider road. A road forking off at a shallow angle,
+  or one let go, still meets the other with its own slope. On ground steeper than the road's
+  relaxed grade, a road leaving an overlap reaches its own line only past it, so near the junction
+  it runs up to about the overlap's length times its grade off that line (some 1 m on 30% ground).
+  Which road is fitted first, and so keeps its own line, is the order of the fit (`grownChains`):
+  by pass, then within a pass the longest chain touching a level already set, not the roads'
+  classes. The paths and steps at grade, which follow the
+  terrain, are not held so.
 - The profile is then fitted to a grade limit through hard pins: elevations already set at shared
   nodes by earlier chains, and the rail's, the overpasses' and the junctions' bounds. The fit is the
   midpoint of the two grade envelopes, so cut and fill split evenly. A bound the fit breaks (a road
@@ -3142,14 +3183,31 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   carriageway at Calcinara, at grade over a dip the survey reads 13 m under its twin 12 m beside it,
   relaxed, climbed 8.5% over 8 m and 6.7% over 100 m into it and out. Junction-reach links take
   their pass's `relax` too.
+- Every road but the motorways and trunk roads follows the ground's climb (`climbs` in
+  `ROAD_PASSES`, `climbOf` in `profile-fit.ts`, [ADR
+  0014](adr/0014-roads-follow-the-grounds-climb.md)): each segment's grade limit rises to 1.5 times
+  the grade of the smoothed ground between the points 40 m either side of it, where that is steeper
+  than the class's grade, up to the same 1.5× the class limit the fit relaxes to. A hillside climbs
+  over the whole 80 m, so the road lies on it; a step in the survey shorter than that (the gap an
+  unmapped bridge's deck leaves in the LiDAR, a wall its line crosses) climbs only its height over
+  the 80 m, and the road bridges a low one at its class's grade (up to about 5 m on a main road, 8 m
+  on a lane, 10 m on a track; a taller one up to the relaxed grade). Within 40 m of a chain's end
+  the window is cut there, so the road follows the climb of the ground beside its end, and a low
+  step there reads steeper and may be climbed up to the relaxed grade: shifted inward to keep its
+  80 m, the window read a lane's climb up a bank from its junction over the flatter ground past the
+  bank's top, and held the lane under the bank. Held to its class's grade until it strayed 4 m, a road climbing a steeper hillside ran in
+  a cutting up it and on a bank down it. The steepest each class may climb is what it was, though
+  more of its length climbs near that. Without the ceiling the road followed the survey's ground
+  wherever it climbed, and where an OSM line leaves its road's bench (the inside of a hairpin) or
+  crosses a cliff, it climbed past what the traffic climbs (ADR 0014 holds the measures).
 
 | Pass (in order, `RAIL_PASS` and `ROAD_PASSES` in `profiles.ts`) | Grade limit | Smoothing half-window | Rank |
 |---|---|---|---|
 | rail | 2.5% | 100 m | 2 |
 | motorway, trunk | 6% | 100 m | 0 |
-| primary, secondary, tertiary (the SR445 is primary) | 10% | 20 m | 1 |
-| unclassified, residential | 15% | 20 m | 3 |
-| service, track | 20% | 20 m | 4 |
+| primary, secondary, tertiary (the SR445 is primary) | 10%, up to 15% on a steeper hillside | 20 m | 1 |
+| unclassified, residential | 15%, up to 22.5% on a steeper hillside | 20 m | 3 |
+| service, track | 20%, up to 30% on a steeper hillside | 20 m | 4 |
 | tracks only the CTR has (written after every road) | the nearest running track's level | – | 5 |
 | paths and steps: their bridges and tunnels, and the paths and steps at grade that lead onto them (`PATH_PASS`, after every road) | 20% (30% relaxed) | none | 6 |
 
@@ -3629,8 +3687,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   blends overlapping at-grade surfaces by how deep inside each a point is (`groundZ`), and the
   terrain held the lower one up to the upper one's level there before, so the upper road's edge now
   dips toward the lower one: about twice as many points on such edges stand more than 1 m under
-  their road, and about a third fewer on the lower roads stand more than 1 m over theirs (a known
-  limit, until two at-grade roads' profiles agree where their carriageways overlap). The pass
+  their road, and about a third fewer on the lower roads stand more than 1 m over theirs. A road
+  now keeps the level of a road it crosses from a junction across that road's carriageway (its
+  junction overlap, above), so the two profiles agree there; where one forks off the other at a
+  shallow angle, or its overlap let go, they still do not (a known limit). The pass
   lowers whatever stands there, a narrow stream's rock or a river's gravel bar, and what stands on
   the ground follows it: a building's floor (capped at a node the paths' approaches moved,
   `floors`), the walls' slopes, the lanes and the water samples (the perched check,
@@ -6824,9 +6884,10 @@ run.
   Via Riolo's 2.28 m keeps its walkers 0.12 m inside the carriageway's edge for all its 182 m,
   Piazza della Liberazione's 3.37 m 0.13 m inside for all its 44 m and a service road's by Gassano
   (140780574) 2.55 m 0.15 m inside for all its 153 m, not only along the line.
-- **Roads are profiled, not copied.** Road surfaces follow the LiDAR within 0.5 m on Monzone's
-  provincial roads (90th percentile), but the steep lanes of the hill villages are steeper than
-  the 15% class limit and are fitted up to 3 m off the terrain there. Bridges come from the OSM
+- **Roads are profiled, not copied.** Road surfaces follow the LiDAR smoothed along their line (20 m
+  either side, a motorway's or trunk road's 100 m), and a road climbs its hillside only up to 1.5
+  times its class's grade ([ADR 0014](adr/0014-roads-follow-the-grounds-climb.md)), so the hill
+  villages' lanes steeper than that are fitted off the terrain there. Bridges come from the OSM
   tags: the LiDAR terrain has no decks, so the build lowers the ground under them ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   Where a deck lies on the ground near its ends (an OSM bridge drawn over the bank, the SP59's by
@@ -7148,7 +7209,7 @@ run.
   are listed with the service bridge 205066208 in `src/sim/__tests__/water.map-test.ts`, where they
   must still flood ([water.md](water.md#known-limits)).
 - **The steep tracks' profile fit departs from the LiDAR, by up to 44 m on Apella's.** A road or
-  track is profiled to its class's grade ([section
+  track is profiled to at most 1.5 times its class's grade ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
   so where the LiDAR's slope is 70–80% the profile leaves the LiDAR's ground: Apella's three forest
   tracks (93319989, 93319983 and 93320016), which x −4500 cut in two until Comano's part made them
@@ -7237,7 +7298,7 @@ run.
   settled buildings stood 80.8% in a disc; with the cap at 600 m and the sheds left out of the
   count, most of them ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
 - **The SP57's hairpin below Ponzanello is the steepest secondary road.** Way 706390974 climbs 16.7%
-  over 4 m (the build's summary) and 15.9% over 8 m at (−10485, 217), within the 1.5 × 10% the fit
+  over 4 m and 15.5% over 8 m at (−10479, 214), within the 1.5 × 10% the fit
   may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `profiles.map-test.ts`), while
   the LiDAR's ground between its vertices 8 m apart there climbs 62%. The SP72's hairpins, issue
   #18's measure, stay within 11.7% (way 706146404 at (−8400, −1596)), under the 15% a primary road

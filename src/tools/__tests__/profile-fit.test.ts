@@ -23,12 +23,12 @@ test("fitProfile raises a broken minimum toward the bound beside it no higher th
   const twin: Array<Pin> = []
   for (let k = 11; k < n - 1; k++)
     twin.push({ k, z: 100 - T, kind: "min" }, { k, z: 100 + T, kind: "max" })
-  fitProfile(
-    p,
-    0.0375,
-    [{ k: 0, z: 100 }, { k: n - 1, z: 100 }, { k: 10, z: 104, kind: "min" }, ...twin],
-    1,
-  )
+  fitProfile(p, { grade: 0.0375, relax: 1 }, [
+    { k: 0, z: 100 },
+    { k: n - 1, z: 100 },
+    { k: 10, z: 104, kind: "min" },
+    ...twin,
+  ])
   assert.ok(p.z[10]! >= 104 - 1e-6, `the deck's end at ${p.z[10]}`)
   for (const { k, z, kind } of twin)
     assert.ok(

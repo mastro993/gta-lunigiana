@@ -264,9 +264,17 @@ _Avoid_: Conform, project, snap
 How far either side of a deck or a tunnel's line someone on foot is still on its level.
 _Avoid_: Sidewalk, kerb
 
+**Ground's climb**:
+The grade of the survey's ground along a road between the points 40 m either side of it, on its smoothed profile, the window cut at a chain's end (`climbOf`): a road's grade limit rises to 1.5 times it where it is steeper than its class's grade, up to the class's relaxed grade, so the road lies on its hillside as the survey reads it and bridges a low, short step (an unmapped bridge's gap, a wall its line crosses) at its class's grade. Motorways, trunk roads and the rail keep their own grade.
+_Avoid_: Slope (the terrain's across a cell), gradient
+
 **Approach**:
 The way at grade that leads onto a deck or into a tunnel and meets it at its level: a road's, and since issue #19 a path's or steps', which closes its offset from the terrain at its class's grade from the deck's level until it meets the ground. A path or steps at grade passing under a deck or over a bore is fitted the same way from its clearance there (issue #20), approach or not.
 _Avoid_: Ramp (a motorway or trunk link), access, lead-in
+
+**Junction overlap**:
+The stretch of a road at grade, from its junction with a road at grade fitted before it, across that road's surface (within w/2 + `ROAD_PAD` of its centreline): it keeps that road's level there and climbs or falls only from its edge (`overlapsOf`, `overlapPins`), so the two meet on one surface. A road still on the surface at twice that reach runs along it and has none, a road carrying on a road that ends at the junction, or passing a side road that ends there, meets no surface at that end (`metOn`), and one the fit cannot leave within the relaxed grade limit lets go (`stuckOverlaps`).
+_Avoid_: Junction apron, mouth (a tunnel's)
 
 **Twin carriageways**:
 Two carriageways of one road, each its own oneway way, that overlap in plan: they keep within 1.5 m of each other's level where they overlap (`TWINS`).
