@@ -145,6 +145,8 @@ export const makePost = () => ({
   uShadowMatrix: { value: new Matrix4() },
   uShadowBias: { value: 0 },
   uFogShade: { value: new Color() },
+  /** The hill's rock where the see-through cut leaves nothing drawn (`CUT_ROCK_GLSL`), lit like the ground: the sky host writes it. */
+  uCutRock: { value: new Color() },
 })
 /** One view's post uniforms. */
 export type PostUniforms = ReturnType<typeof makePost>
@@ -181,6 +183,7 @@ export const POST_GLSL = /* glsl */ `
   uniform mat4 uShadowMatrix;
   uniform float uShadowBias;
   uniform vec3 uFogShade;
+  uniform vec3 uCutRock;
 
   // Fog in heights [a, b] per unit extinction: the valley layer (full under its top, falling off over it) and the cloud (full over its base, falling off under it).
   float valleyFog(float a, float b) {

@@ -282,6 +282,39 @@ test("an actor in a road tunnel's bore, inside its walls and within ONE_LEVEL ov
   assert.equal(low(10, 0, 90.6), 91 + LIFT, "on a road at grade over it")
 })
 
+test("boreAt: inside a road tunnel's walls and short of its mouth, on the level within ONE_LEVEL of the one asked, its floor and grade, the nearest point of its line and the way it runs; nothing past its walls or its mouth, on another level or off every tunnel", () => {
+  // A 6 m bore, its walls 4 m off its line, its floor at 90 m under a hill at 100 m from its mouth
+  // at x 0, and a bridge's deck crossing over it at 99 m.
+  const tunnel = road({ from: [0, 0], to: [50, 0], z: [90 - LIFT, 90 - LIFT], tunnel: true }),
+    deck = road({ from: [20, -30], to: [20, 30], z: [99 - LIFT, 99 - LIFT], bridge: true })
+  const { boreAt } = scene({ terrain: (x) => (x < 0 ? 90 : 100), roads: [tunnel, deck] })
+  const floor = (x: number, y: number, near: number) => boreAt(x, y, near)?.floor
+  assert.equal(floor(10, 0, 90), 90, "on its line")
+  assert.equal(floor(10, 3.9, 91.5), 90, "by its wall, 1.5 m up")
+  assert.equal(floor(10, 4.1, 90), undefined, "past its wall")
+  assert.equal(floor(-1, 0, 90), undefined, "past its mouth")
+  assert.equal(floor(10, 0, 92.1), undefined, "more than ONE_LEVEL over its floor")
+  assert.equal(floor(20, 0, 99), undefined, "on the deck over it")
+  assert.equal(floor(20, 0, 90), 90, "under the deck")
+  assert.equal(floor(60, 0, 90), undefined, "off every tunnel")
+  // A bore climbing 5 m over its 50 m from (0, 0) to (30, 40), read 2 m left of its middle.
+  const climbing = road({ from: [0, 0], to: [30, 40], z: [90 - LIFT, 95 - LIFT], tunnel: true }),
+    at = scene({ terrain: () => 120, roads: [climbing] }).boreAt(13.4, 21.2, 92.5)
+  assert.ok(at !== undefined)
+  for (const [key, want] of Object.entries({
+    floor: 92.5,
+    grade: 0.1,
+    x: 15,
+    y: 20,
+    ux: 0.6,
+    uy: 0.8,
+  }))
+    assert.ok(
+      Math.abs(at[key as keyof typeof at] - want) < 1e-9,
+      `${key}: ${at[key as keyof typeof at]}`,
+    )
+})
+
 // Regression (#265): the round end of an approach at grade reached half its width into the bore, at
 // the hill's level (`roadZ`), and held a wheel thrown up there on the hill.
 test("an approach at grade stops at a road tunnel's mouth: a wheel thrown up 2 m in, under a hill 0.8 m over the floor, comes down on the floor", () => {

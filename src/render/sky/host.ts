@@ -67,7 +67,8 @@ const MAX_DT = 0.25
 /** A full lightning flash adds this much up-face light on screen (× the flash colour, over the exposure): about a clear noon's, briefly. */
 const FLASH_LIGHT = 2.4
 const FLASH = linear(PALETTE.flash)
-const FOREST = linear(PALETTE.forestDark)
+const FOREST = linear(PALETTE.forestDark),
+  ROCK = linear(PALETTE.stoneDark)
 
 /** The sim's sky this frame, as DrawSky reads it. */
 interface SkyRead {
@@ -312,8 +313,9 @@ export class SkyHost {
     setRgb(this.hemisphere.groundColor, ground)
     this.hemisphere.intensity = 1
     const irradiance = light.irradiance + flashLight * luminance(FLASH)
-    // Where nothing is drawn (off the map), dark forest lit like the ground.
+    // Where nothing is drawn (off the map), dark forest lit like the ground; within the see-through cut, inside a hill, its rock.
     renderer.setClearColor(setRgb(this.clear, FOREST, irradiance / noonLight()))
+    setRgb(view.post.uCutRock.value, ROCK, irradiance / noonLight())
 
     const frame: SkyFrame = {
       now,

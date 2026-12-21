@@ -54,6 +54,18 @@ export interface GroundData {
   readonly platforms: ReadonlyArray<GroundPlatform>
 }
 
+/** Where a point lies in a road tunnel's bore (`boreAt`). */
+export interface InBore {
+  /** The bore's floor there, m a.s.l., and its grade along (ux, uy). */
+  readonly floor: number
+  readonly grade: number
+  /** The nearest point of the bore's line, and the way the line runs there (a unit). */
+  readonly x: number
+  readonly y: number
+  readonly ux: number
+  readonly uy: number
+}
+
 /** A platform's rings, its box and its top along its axis. */
 interface PlatformShape {
   readonly rings: ReadonlyArray<ReadonlyArray<number>>
@@ -288,6 +300,36 @@ export const groundModel = (data: GroundData) => {
     surfaceZ(x, y, near, verges, true)
 
   /**
+   * Where (x, y) lies in a road tunnel's bore (`InBore`): inside its walls (`wallsOf`), short of the
+   * lines across its mouths (`pastMouth`), on the level nearest `near` within ONE_LEVEL of it;
+   * undefined out of every bore. The see-through cut reads it to open over a tunnel ahead
+   * (src/render/bore-ahead.ts).
+   */
+  const boreAt = (x: number, y: number, near: number): InBore | undefined => {
+    let bore: RoadSegment | undefined,
+      floor = 0,
+      off = ONE_LEVEL
+    for (const s of segmentsIn(Math.floor(x / BUCKET), Math.floor(y / BUCKET))) {
+      const walls = wallsOf(s),
+        h = walls === undefined ? undefined : onSegment(s, x, y, walls)
+      if (h !== undefined && Math.abs(h - near) < off)
+        [bore, floor, off] = [s, h, Math.abs(h - near)]
+    }
+    if (bore === undefined) return undefined
+    const { ax, ay, bx, by, za, zb } = bore,
+      l = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2),
+      { t } = segDist2(x, y, ax, ay, bx, by)
+    return {
+      floor,
+      grade: (zb - za) / l,
+      x: ax + (bx - ax) * t,
+      y: ay + (by - ay) * t,
+      ux: (bx - ax) / l,
+      uy: (by - ay) / l,
+    }
+  }
+
+  /**
    * The ground a wheel standing on ground at `z` (m a.s.l.) at (x0, y0) comes to rolling straight to (x1, y1), m a.s.l.: read every
    * STRIDE along the way, each the level nearest the last (`surface`, by default `groundZ` with the decks and tunnels out to their
    * walkers' verges), as a wheel finds its ground, so it keeps to the deck or the road it rolls on through a sag onto a deck or over
@@ -434,6 +476,7 @@ export const groundModel = (data: GroundData) => {
     platformTop,
     roadZ,
     groundZ,
+    boreAt,
     rolledTo,
     facingAt,
     deckNear,

@@ -2065,10 +2065,10 @@ only its road, under its house. Where each mouth is and what stands there is dec
   it: a wall never stands out of the hill, between its corners as at them (cut every 2 m alone, a
   top crossed folds between its ends and stood up to 0.59 m out of the grass). It reaches on to
   where the hill meets the floor, and none stands where the ground over a road under a bridge is
-  lower still. No roof and no lamps. While the hill hides the player the see-through cut takes the
-  ground nearer the camera than where their sight line meets it, so it shows the road and the car on
-  it inside the hill, the far wall whole and the near one a stub above the feet, as a building's
-  walls ([See-through cut](#see-through-cut)). A building passage (`passage`, OSM's
+  lower still. No roof and no lamps. In the bore, and from two to three seconds before its mouth,
+  the see-through cut opens over it and takes everything over its floor between its mouths, so it
+  shows the road, the cars on it and its walls' stubs on the hill's rock
+  ([See-through cut](#see-through-cut)). A building passage (`passage`, OSM's
   `tunnel=building_passage`) has no bore: its house hides its road, and the cut shows it
   (`tunnels.map-test.ts` counts the bores and their triangles). The walls follow the ground over a
   bore's sides, so a change to the terrain by its mouths changes them. The cars meet them: the map
@@ -2220,10 +2220,12 @@ only its road, under its house. Where each mouth is and what stands there is dec
   builds of them all, two runs), 0.99–1.02 ms with the head wall left out, against 1.04–1.06 ms for
   the 14 so near Monzone station and 0.58–0.59 ms for the 22 so near the SR445's tunnel, counted
   the same way that day.
-- **Limits**: inside a throat the car is hidden behind its lining from a view that does not look
-  into its mouth, as a train is, since the cut opens only where the terrain, a building or a tree
-  hides the player; through the mouth it is seen as far as the dark at the throat's end, over the
-  bore's walls alone on a road. Past the 16 throats in sight nearest the focus the terrain is drawn
+- **Limits**: inside a rail tunnel's throat the train is hidden behind its lining from a view that
+  does not look into its mouth, since the cut opens there only where the terrain, a building or a
+  tree hides the player; through the mouth it is seen as far as the dark at the throat's end. A
+  road tunnel's cut opens over its throat before the car goes in
+  ([See-through cut](#see-through-cut)). Past the 16 throats in sight nearest the focus the terrain
+  is drawn
   in a throat again: a 17th mouth in view shows the hill in its arch. Where a road's bore bends
   inside the throat its walls, which follow the road, cross the lining. At the A15's twin bores
   (3 pairs, their mouths 13.8–14.4 m apart) the end of one portal's face wall stands 0.35–0.77 m
@@ -2620,7 +2622,8 @@ byte of them.
 
 While the world hides the player, a circle round them on screen opens and the world inside it that
 stands between them and the camera is not drawn, so the player and the ground they are heading for
-show behind houses, trees and hills.
+show behind houses, trees and hills. In a road tunnel, and heading into one, it opens over the bore
+whether or not they are hidden, and shows its road inside the hill.
 
 - **When** (`SeeThrough` in `src/render/sightline.ts`): each frame two sight lines run from the
   player toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m
@@ -2665,13 +2668,43 @@ show behind houses, trees and hills.
     rule cut only the ground above the player's feet on screen, which left a half disc under a
     mountain. With the clear colour painted magenta, a path at a cliff's foot (the terrain 1–3 m
     off) and a mountain road under a ridge 135 m off showed no hole.
+- **Tunnels** (`boreAhead` in `src/render/bore-ahead.ts`, the user's choice of 2026-12-21): in a
+  road tunnel's bore, and heading into one whose mouth lies up to 4 radii ahead (27–43 m, two to
+  three seconds at each zoom's speeds) on the ground the player goes on, the cut opens whether or
+  not the world hides them. The heading is the way they moved since the last frame while they move
+  at 1 m/s or more, kept while they stand and forgotten after a jump of over 25 m; with none, only
+  the bore they stand in counts. The ground model's `boreAt` says where a point lies in a bore
+  (inside its walls, short of its mouths, on the level nearest the one asked within `ONE_LEVEL`):
+  its floor, its grade and its line's way. The look ahead reads it every 1 m, each step on the level
+  of the ground there (`groundZ`), as the SR445's east approach climbs 3–4 m to its mouth over its
+  last 20–30 m. From where the player's way meets the bore, its line is followed both ways every 0.5
+  m, each step along the way the line runs there, to its mouths or 2.5 radii past where the circle
+  reaches. The circle stands half a radius past the player, or past the mouth ahead, along their
+  heading (sliding there at 25 m/s), short of the far mouth. Inside it, every cut material's
+  fragment more than 0.4 m over the floor's plane (`uCutFloor`: its height and grade where the
+  circle stands) between the mouths along the bore's way (`uCutAlong`) is dropped, near or far: the
+  hill, the throats' lining, the portal at the near mouth and the walls above their stubs go, while
+  the road, the cars on it, the approaches outside the mouths and whatever stands past the far one
+  stay, and the ground's depth rule is off. Followed along the bore, not along the heading, the
+  stretch keeps its walls cut for a player heading across it or round its bend: marched along the
+  heading it ended at the wall, which then stood as a black band at the circle's edge after a car
+  spun at the SR445's east mouth. `boreAhead` costs 8–18 µs a frame (Node, 2026-12-21: off every
+  tunnel at the spawn, 20 m short of the SR445's east mouth and 20 m inside).
+- **Rock**: where the cut leaves nothing drawn, inside a hill, the post pass paints the hill's rock
+  (`CUT_ROCK_GLSL`: `stoneDark`, lit like the ground as the clear colour is, `uCutRock`) and lays
+  the atmosphere over it at the depth of the circle's centre, so the haze of the far plane does not
+  turn it to the sky. Before, the clear colour's dark forest showed round the road in a bore, and
+  under a hill wherever the cut took the ground and nothing lay behind it (a train in a rail
+  tunnel).
 - **Look**: the edge is hard, and the outline pass (which darkens a texel whose neighbour lies over
   1 m deeper) draws it as a crisp ring; a dithered edge would have left outline specks. The shadow
   pass draws the whole world, so the cut moves no shadow. People, animals, vehicles, the marks and
   the blood are never cut. The x-ray silhouette still shows where the cut leaves the player hidden.
 - **Cost**: every cut material reads the shared `CUT_UNIFORMS` cells (`uCutCentre`, `uCutFeet`,
-  `uCutRadius`, 0 while shut, `uCutGround`) and picks its rule by a `#define` fixed at compile time, so opening it
-  recompiles nothing. The terrain left `solidMaterial` for its own `terrain` variant, one program
+  `uCutRadius`, 0 while shut, `uCutGround`, `uCutFloor`, `uCutAlong`) and picks its rule by a
+  `#define` fixed at compile time, so opening it recompiles nothing; the post pass reads the centre
+  and the radius for the rock. The terrain left `solidMaterial` for its own `terrain` variant, one
+  program
   more (19 at "Press any key"). Measured in headless Chrome (M4 Pro, 1280×720, dev server, seed 7,
   a fresh profile per run, walking behind the houses at the spawn with the cut open for 15 s),
   against `main`: "Press any key" at 806–850 ms (809–812 ms), JS heap after GC 103.8–104.2 MB
@@ -2680,7 +2713,10 @@ show behind houses, trees and hills.
   wall keeps the cut shut (the x-ray shows the rear). Inside a cut house the floor is the terrain
   under it, and walls standing below the player's feet (a house downhill) stay whole. The ground
   cut is one depth for the whole circle, from the lines through the body: a hill off to one side of
-  them, nearer than that depth, stays.
+  them, nearer than that depth, stays. A tunnel's floor is cut over as one plane, straight along the
+  bore's way where the circle stands: round a bend, or where its grade changes, the road can lie a
+  little over or under it. A rail tunnel has no bore in the ground model: in a train the player
+  gets the cut of a hidden player, and the rock round them.
 
 ### The sky
 
@@ -2704,8 +2740,8 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
      seconds beyond the clock's own run (the dev menu);
   3. strikes the steps' lightning and takes the scene flash;
   4. aims, colours and fits the key light and its shadow box (its size held in steps, `holdBox`),
-     and sets the hemisphere (which carries the flash) and the clear colour (dark forest, lit like
-     the ground, where nothing is drawn);
+     and sets the hemisphere (which carries the flash), the clear colour (dark forest, lit like
+     the ground, where nothing is drawn) and the see-through cut's rock (stone lit the same);
   5. builds the `SkyFrame` every effect reads (sim time, night and lamp levels, ambient light,
      flash, wind, rain and snow at the focus), writes the shared uniforms (`applyFrame`), the post
      pass (`writePost`), the day's season fronts (`applySeason`) and the surface weather
@@ -2916,7 +2952,8 @@ texture, so the fog is world-locked and costs no extra texture taps.
   optical depth of 0.001 per metre past the plane. At the game's zoom a frame spans 30–54 m, so
   only ground behind a crest lies far past the plane: the wood 500 m behind one takes 0.39 of the
   sky's colour, ground 1 km behind 0.63, and a town's frame changes by under 5%. Texels with
-  nothing drawn keep the clear colour.
+  nothing drawn keep the clear colour, and the see-through cut's rock is hazed as deep as the
+  circle's centre ([See-through cut](#see-through-cut)).
 - **Exposure**, then two grades: an overcast or rainy sky's flat light takes colour out (up to 0.4
   overcast and 0.2 in rain), and at night dark texels move toward a scotopic blue (tint 0.66, 0.9,
   1.6 at weight 0.8). Both spare bright texels, so lamps, lit windows and what they light keep

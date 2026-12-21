@@ -74,6 +74,8 @@ export const platformTop = ground.platformTop
 export const roadZ = ground.roadZ
 /** Where an actor at (x, y) stands, m a.s.l., on the level nearest `near` (`groundModel`). */
 export const groundZ = ground.groundZ
+/** Where (x, y) lies in a road tunnel's bore, on the level nearest `near`, or undefined (`groundModel`). */
+export const boreAt = ground.boreAt
 /** The ground a wheel on ground at `z` at (x0, y0) comes to rolling straight to (x1, y1) (`groundModel`). */
 export const rolledTo = ground.rolledTo
 /** Which way the ground at (x, y) on the level nearest `near` faces (`groundModel`). */
