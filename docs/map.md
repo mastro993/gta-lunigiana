@@ -6882,13 +6882,10 @@ run.
   Via Riolo's 2.28 m keeps its walkers 0.12 m inside the carriageway's edge for all its 182 m,
   Piazza della Liberazione's 3.37 m 0.13 m inside for all its 44 m and a service road's by Gassano
   (140780574) 2.55 m 0.15 m inside for all its 153 m, not only along the line.
-- **Roads are profiled, not copied.** Road surfaces follow the LiDAR within 0.29–0.54 m on
-  Lunigiana's roads but the motorways and tracks (90th percentile: primary 0.29 m, secondary 0.38,
-  tertiary 0.47, unclassified 0.50, residential 0.52, service 0.54), the tracks within 0.95 m, but
-  a road climbs its hillside only up to 1.5 times its class's grade ([ADR
-  0014](adr/0014-roads-follow-the-grounds-climb.md)), so the steep lanes of the hill villages past
-  22.5% are fitted off the terrain there: 2.96% of the residential roads' length stands more than
-  1 m off the LiDAR, 0.68% more than 2 m. Bridges come from the OSM
+- **Roads are profiled, not copied.** Road surfaces follow the LiDAR smoothed over 20 m either
+  side, and a road climbs its hillside only up to 1.5 times its class's grade ([ADR
+  0014](adr/0014-roads-follow-the-grounds-climb.md)), so the hill villages' lanes steeper than that
+  are fitted off the terrain there. Bridges come from the OSM
   tags: the LiDAR terrain has no decks, so the build lowers the ground under them ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   Where a deck lies on the ground near its ends (an OSM bridge drawn over the bank, the SP59's by
