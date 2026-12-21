@@ -468,18 +468,23 @@ test("profile lays a road on a hillside steeper than its class's grade, up to it
     )
   }
   // A step in the survey shorter than the climb's reach (a 5 m wall the line crosses, an unmapped
-  // bridge's gap) is bridged at the class's grade, not climbed as the smoothed ground climbs it,
-  // with the window shifted inward at the line's ends rather than cut.
+  // bridge's gap) is bridged at the class's grade, not climbed as the smoothed ground climbs it.
+  // Within the reach of the line's ends, where the window is cut (`climbOf`), it reads steeper and
+  // is climbed up to the relaxed grade.
   const main = ROAD_PASSES[1],
     line = { pts: Array.from({ length: 101 }, (_, k) => v(4 * k, 0)) }
-  for (const at of [20, 200, 380]) {
+  for (const [at, limit] of [
+    [200, main.grade],
+    [20, main.grade * main.relax],
+    [380, main.grade * main.relax],
+  ] as const) {
     const wall = (x: number) => (x < at ? 100 : 105),
       { profile, zOf } = makeProfiler((x) => wall(x))
     profile([{ item: line, rev: false }], { w: 6, ...main })
     const z = zOf.get(line)!,
       steepest = Math.max(...z.slice(2).map((h, k) => Math.abs(h - z[k]!) / 8))
     assert.ok(
-      steepest <= main.grade + 1e-9,
+      steepest <= limit + 1e-9,
       `${main.classes[0]} climbs ${(steepest * 100).toFixed(1)}% over the wall at x ${at}`,
     )
   }

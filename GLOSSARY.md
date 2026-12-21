@@ -265,7 +265,7 @@ How far either side of a deck or a tunnel's line someone on foot is still on its
 _Avoid_: Sidewalk, kerb
 
 **Ground's climb**:
-The grade of the survey's ground along a road between the points 40 m either side of it, on its smoothed profile, the window shifted inward to keep its length at a chain's end (`climbOf`): a road's grade limit rises to 1.5 times it where it is steeper than its class's grade, up to the class's relaxed grade, so the road lies on its hillside as the survey reads it and bridges a low, short step (an unmapped bridge's gap, a wall its line crosses) at its class's grade. Motorways, trunk roads and the rail keep their own grade.
+The grade of the survey's ground along a road between the points 40 m either side of it, on its smoothed profile, the window cut at a chain's end (`climbOf`): a road's grade limit rises to 1.5 times it where it is steeper than its class's grade, up to the class's relaxed grade, so the road lies on its hillside as the survey reads it and bridges a low, short step (an unmapped bridge's gap, a wall its line crosses) at its class's grade. Motorways, trunk roads and the rail keep their own grade.
 _Avoid_: Slope (the terrain's across a cell), gradient
 
 **Approach**:

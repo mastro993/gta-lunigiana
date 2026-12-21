@@ -3187,13 +3187,15 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   `ROAD_PASSES`, `climbOf` in `profile-fit.ts`, [ADR
   0014](adr/0014-roads-follow-the-grounds-climb.md)): each segment's grade limit rises to 1.5 times
   the grade of the smoothed ground between the points 40 m either side of it, where that is steeper
-  than the class's grade, up to the same 1.5× the class limit the fit relaxes to. Near a chain's
-  end the window shifts inward to start or end there so it keeps its length (the whole chain where
-  that is shorter). A hillside climbs over the whole window, so the road lies on it; a step in the
-  survey shorter than that (the gap an unmapped bridge's deck leaves in the LiDAR, a wall its line
-  crosses) climbs only its height over the 80 m, and the road bridges a low one at its class's grade
-  (up to about 5 m on a main road, 8 m on a lane, 10 m on a track; a taller one up to the relaxed
-  grade). Held to its class's grade until it strayed 4 m, a road climbing a steeper hillside ran in
+  than the class's grade, up to the same 1.5× the class limit the fit relaxes to. A hillside climbs
+  over the whole 80 m, so the road lies on it; a step in the survey shorter than that (the gap an
+  unmapped bridge's deck leaves in the LiDAR, a wall its line crosses) climbs only its height over
+  the 80 m, and the road bridges a low one at its class's grade (up to about 5 m on a main road, 8 m
+  on a lane, 10 m on a track; a taller one up to the relaxed grade). Within 40 m of a chain's end
+  the window is cut there, so the road follows the climb of the ground beside its end, and a low
+  step there reads steeper and may be climbed up to the relaxed grade: shifted inward to keep its
+  80 m, the window read a lane's climb up a bank from its junction over the flatter ground past the
+  bank's top, and held the lane under the bank. Held to its class's grade until it strayed 4 m, a road climbing a steeper hillside ran in
   a cutting up it and on a bank down it. The steepest each class may climb is what it was, though
   more of its length climbs near that. Without the ceiling the road followed the survey's ground
   wherever it climbed, and where an OSM line leaves its road's bench (the inside of a hairpin) or
