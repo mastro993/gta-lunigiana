@@ -11,22 +11,29 @@ import { checkTunnels } from "./tunnel-checks.ts"
 test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill along both sides, a portal or a head wall clear of every other road at every mouth the hill stands over, else a reason by geometry for none, the roads at grade round each mouth over the terrain and their painted lines over them, its chunks as a whole-map build cuts them", () => {
   // The whole region, from the Adriatic coast to Mercato Saraceno: the Secante's cut and cover and
   // the arcades of Cesena's centre, underpasses under the railways and the roads, and the hills'
-  // tunnels inland. Counted on the map as built (2026-12-16). With the terrain brought under the
+  // tunnels inland. Counted on the map as built (2026-12-18). With the terrain brought under the
   // at-grade carriageways (issue #211), the hill over the bores where such a road runs over them
-  // came down to it (walls 38742 -> 38662), and over the footway tunnel 984450800's mouth at
-  // (16300.2, -22060.1), under the primary 25784269's carriageway 6 m from it, too low for a head
-  // wall now (crowded 32 -> 31, low 110 -> 111).
+  // came down to it, and over the footway tunnel 984450800's mouth at (16300.2, -22060.1), under
+  // the primary 25784269's carriageway 6 m from it, too low for a head wall now. No mouth is
+  // buried: the path tunnels that end where a road at grade meets them (the Sottopasso del Mare,
+  // the Sottopasso Ravennate) meet it on its level and dip inside, their ramps in the tunnel as OSM
+  // maps them (issue #127). With the roads lying on their hillsides up to their relaxed grade (ADR
+  // 0014), the primary 25785528 7.8 m from the tertiary tunnel 509621260's mouth at (18246.7,
+  // -19723.2) lies up to 1.6 m higher, and the ground over the mouth with it: a portal (crown
+  // 4.72 m) where it took a head wall (portals 31 -> 32, heads 66 -> 65, walls 38460 -> 38464).
+  // With side roads held at the main road's level across its carriageway (junction overlaps), the
+  // ground over a bore moved (no mouth changes kind; walls 38464 -> 38463).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38662,
+    walls: 38463,
     mouths: 374,
-    portals: 31,
-    heads: 66,
-    buried: 5,
+    portals: 32,
+    heads: 65,
+    buried: 0,
     housed: 130,
-    low: 111,
-    crowded: 31,
+    low: 114,
+    crowded: 33,
   })
 })

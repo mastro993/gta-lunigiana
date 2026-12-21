@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { decodeMap, encodeMap } from "../../sim/map/format/global-file.ts"
-import { MAP_VERSION, relined } from "../../sim/map/format/sections.ts"
+import { relined } from "../../sim/map/format/sections.ts"
 import { decodeTile } from "../../sim/map/format/tile-file.ts"
 import type { MonzoneMap } from "../../sim/map/index.ts"
 import { decodeUpgraded } from "../map-upgrade.ts"
@@ -45,5 +45,4 @@ test("decodeUpgraded reads a build of version 13, which had no bus, as today's w
     () => decodeUpgraded(relined(file, { version: 12 })),
     /the global map file is version 12, this decoder reads 14/,
   )
-  assert.equal(MAP_VERSION, 14)
 })

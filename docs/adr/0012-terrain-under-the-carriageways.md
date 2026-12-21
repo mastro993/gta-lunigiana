@@ -4,6 +4,16 @@ status: accepted (2026-12-17)
 
 # The finished grid is brought under each carriageway by the least share of its corners' excess
 
+Amended (2026-12-20, PR #266): the known limit below, the upper road's edge dipping toward the
+lower where at-grade carriageways overlap on different levels, put a step in a main road wherever a
+side road climbed or fell from their junction, as the side road was pinned to the main road only at
+the shared node on its centreline. A road now keeps the level of the road it meets across that
+road's carriageway from their junction (its junction overlap, [docs/map.md](../map.md)), so the two
+profiles agree there. They still differ where a road forks off another at less than 30°, where an
+overlap let go as the fit could not leave it within the relaxed grade, by a side road's level
+ribbon on a graded main road (about the grade times its half width at its edges), and on the paths
+and steps, which follow the terrain.
+
 The terrain mesh spans each 4 m cell from its four nodes (`terrainZ`), and an at-grade road never dips under the terrain (`roadZ`), so one cell corner standing over a road lifts the road's edge with it. A road's claim cores the grid to max(w/2 + 2.3, 3) m and blends back past that, which left the corner of a cell the carriageway's edge crossed out in the blend wherever the road cut across a slope, and at junctions, bends and road ends: 13355 of Lunigiana's 17712 at-grade roads had terrain more than 0.1 m over their carriageway, Via Canossa 1.07 m and the SR445's bend at (−414, 3862) 1.86 m, and a tractor with its outer wheels there overturned at 4 m/s as at 8 (issue #211). We decided that once every tile of the grid is written, one pass (`lidCarriageways` in `src/tools/carriageway-lid.ts`) lays each at-grade road but the paths and steps on the mesh as it ships and as the game reads a road (`groundZ`: w/2 round each segment at its level, a disc round each vertex at the vertex's level, less the 0.3 m pad the game's road surface reaches past that, `ROAD_PAD`), clips it against each mesh triangle, and lowers the triangle's corners over the road by the least common share of their excess that brings the piece under it, each node rounded to its decimetre. The mesh and the road's level are both linear over a piece, so its corners bound it, and only the corners the mesh needs move, only down, by no more than it needs. The rail bed's track cells keep their floor (a run-out's too), a lake's edge its level, the ground within 6 m of a level crossing and 12 m of a joint (where an at-grade road goes on as a bridge or a tunnel: the deck's end run, a mouth's held cells and the approaches shape it there) its height, and the notch its nodes: the map check allows the same.
 
 ## Considered

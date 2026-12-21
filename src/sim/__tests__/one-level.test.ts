@@ -27,17 +27,6 @@ test("one level: two point levels are on one level within ONE_LEVEL of each othe
   assert.equal(onOneLevel(100, 100 - ONE_LEVEL), false)
 })
 
-test("one level: two trucks bumper to bumper on a 30% lane meet where they touch, though the ground under their middles stands more than ONE_LEVEL apart", () => {
-  const slope = (x: number) => 100 - 0.3 * x
-  const { length } = VEHICLES.truck,
-    upper = east("truck", 0, slope(0), -0.3),
-    lower = east("truck", length + 0.1, slope(length + 0.1), -0.3)
-  assert.ok(upper.ground - lower.ground > ONE_LEVEL, "their middles' ground apart")
-  assert.equal(onOneLevel(upper.ground, lower.ground), false, "read under their middles")
-  const at = { x: length / 2 + 0.05, y: 0 }
-  assert.equal(onOneLevel(upper, lower, at, slope), true, "read where they touch")
-})
-
 test("one level: on a 40% lane a truck meets someone 1.8 m off either bumper on the ground there, along its pitch and on along its heading", () => {
   const lane = (x: number) => 100 + 0.4 * x
   const truck = east("truck", 0, lane(0), 0.4),

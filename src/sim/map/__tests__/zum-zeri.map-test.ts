@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import { test } from "node:test"
+import { fileURLToPath } from "node:url"
 
 import { LIFT_CUT_WIDTHS } from "../../../tools/lifts.ts"
 import { readOsm } from "../../../tools/osm.ts"
@@ -73,7 +74,7 @@ test("Zum Zeri: every downhill piste is a piste area (13 ways in OSM make 24 pol
 test("Zum Zeri: the table's piste ids are downhill ways of the part's OSM extract", () => {
   const file = new URL("../../../../data/raw/osm/zeri.osm.gz", import.meta.url)
   assert.ok(existsSync(file), "the zeri part's OSM extract (pnpm fetch-raw)")
-  const osm = readOsm(file.pathname)
+  const osm = readOsm(fileURLToPath(file))
   for (const id of Object.keys(PISTE_WIDTHS))
     assert.equal(osm.ways.get(id)?.tags["piste:type"], "downhill", `way ${id}`)
   // and a stretch's two nodes are on its way, the first before the second

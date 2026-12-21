@@ -3,12 +3,13 @@ import { test } from "node:test"
 
 import type { RailF, RoadF, WaterF } from "../features.ts"
 import type { V } from "../geometry.ts"
-import { clearancesAtGrade, waterTopOf } from "../path-pass.ts"
+import { clearancesAtGrade, pathPass, waterTopOf } from "../path-pass.ts"
 import { resample } from "../profile-fit.ts"
-import type { Bound } from "../profiles.ts"
-import type { Clearance } from "../road-levels.ts"
+import { type Bound, makeProfiler, RAIL_PASS } from "../profiles.ts"
+import { railLevels } from "../rail-levels.ts"
+import { type Clearance, roadLevels } from "../road-levels.ts"
 
-const v = (x: number, y: number): V => ({ x, y })
+const v = (x: number, y: number, id?: string): V => (id === undefined ? { x, y } : { x, y, id })
 // A 4 m stream along y 0 whose surface falls from 20 to 19 m over x 0–100, its gravel bed 3 m
 // either side of its centreline.
 const stream: WaterF = {
@@ -74,4 +75,71 @@ test("clearancesAtGrade: a path or steps at grade keeps the rail bridge's cleara
   // A wet deck drops its own, not another's; nor does a step past its reach alone over the water.
   assert.deepEqual(kinds(clears(deck(18, 2), deck(18, 12))), ["max 18.0", "min 17.0", "max 24.5"])
   assert.deepEqual(kinds(clears(deck(18, 7, [7, 9]))), ["max 18.0", "min 17.0", "max 24.5"])
+})
+
+// Regression (#127): Cesena's Sottopasso del Mare (23605012), between two ends of Via del Mare
+// at grade, and the Sottopasso Ravennate (69738415), from a vertex of Subborgo Federico Comandini,
+// each run under the rail. Each end where a road at grade had set its level was held at the
+// rail's clearance under the track, 5.4–5.8 m under that road at the node they share, and its mouth
+// buried.
+test("pathPass: a path's tunnel meets each road at grade it ends at on that road's level, and dips under the rail between", () => {
+  const ground = () => 100
+  const road = (id: number, a: V, b: V): RoadF => ({
+    id,
+    cls: "unclassified",
+    w: 5,
+    surface: "asphalt",
+    private: false,
+    pts: [a, b],
+  })
+  const west = road(1, v(-60, 0, "w"), v(0, 0, "a")),
+    east = road(3, v(100, 0, "b"), v(160, 0, "e"))
+  const tunnel: RoadF = {
+    id: 2,
+    cls: "path",
+    w: 1.5,
+    surface: "asphalt",
+    private: false,
+    tunnel: true,
+    pts: [v(0, 0, "a"), v(100, 0, "b")],
+  }
+  // The track at grade across it 30 m from its west end.
+  const rail: RailF = { id: 9, pts: [v(30, -100), v(30, 100)] }
+  const roads = [west, tunnel, east]
+  const profiler = makeProfiler(ground)
+  profiler.profile([{ item: rail, rev: false }], { w: 4, ...RAIL_PASS })
+  for (const r of [west, east])
+    profiler.profile([{ item: r, rev: false }], { w: 5, rank: 3, grade: 0.15, half: 20 })
+  const { railRoad, roadBounds } = railLevels({
+    allRail: [rail],
+    roads,
+    water: [],
+    wp: [],
+    ground,
+    zAt: profiler.zAt,
+  })
+  pathPass({
+    roads,
+    ground,
+    bridgeEnds: new Set(),
+    profiler,
+    zAt: profiler.zAt,
+    rail: { railRoad, roadBounds },
+    overpasses: roadLevels({
+      roads,
+      ground,
+      fitted: (l) => profiler.zOf.has(l),
+      zAt: profiler.zAt,
+    }),
+    levelAt: () => undefined,
+    waterTop: () => undefined,
+  })
+  const [za, zb] = profiler.zOf.get(tunnel)!
+  assert.deepEqual([za, zb], [100, 100], "level with the roads at its ends")
+  // Its clearance under the track, 5.5 m, at its sample nearest the crossing (every 4 m), within the
+  // track's 2 m half-width of it.
+  const { pts, z } = profiler.denseOf.get(tunnel)!,
+    low = z.indexOf(Math.min(...z))
+  assert.ok(z[low]! <= 100 - 5.5 + 1e-6, `its floor ${z[low]!.toFixed(2)} m under the track`)
+  assert.ok(Math.abs(pts[low]!.x - 30) <= 2, `its lowest at x ${pts[low]!.x.toFixed(1)}`)
 })

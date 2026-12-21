@@ -69,7 +69,6 @@ test("zoomed in, the map names only the places on its frame, inside it, and name
 })
 
 test("the whole map's names stay inside the room within the margins across, a hamlet's or a peak's inside the frame", () => {
-  // worldmap.map-test.ts checks where the towns' and villages' names reach past the frame.
   for (const [width, height] of [
     [1920, 1080],
     [1280, 720],

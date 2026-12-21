@@ -58,7 +58,7 @@ export const assertChunkTrees = (
     mirrored = 0
   for (let key = 0; key < count; key++) {
     if (!tiles.base[key]!.every((t) => given.has(t))) continue
-    const got = chunkTrees(tiles.base[key]!.map((t) => buckets.get(t)!.get(key)))
+    const got = chunkTrees(tiles.base[key]!.map((t) => [tiles.keys[t]!, buckets.get(t)!.get(key)]))
     const expected = whole.get(key) ?? []
     if (got === undefined) {
       assert.equal(expected.length, 0, `chunk ${key} has trees`)

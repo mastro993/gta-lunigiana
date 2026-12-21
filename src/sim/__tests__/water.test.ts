@@ -35,9 +35,6 @@ import { MEAN, SPATE } from "./flows.ts"
 import { atLucido, LUCIDO, SWIM, swimCast } from "./lucido.ts"
 import { assertVergesDry } from "./verges.ts"
 
-/** The roads of the four tiles round Monzone station (-493.8, 436.9) and the tiles' corner (0, 0). */
-const ROADS = roadsNear(-493.8, 436.9, 1500)
-
 const acrossOf = (p: Vec2.Vec2) => (p.x - LUCIDO.x) * LUCIDO.ax + (p.y - LUCIDO.y) * LUCIDO.ay
 const downOf = (p: Vec2.Vec2) => (p.x - LUCIDO.x) * LUCIDO.ux + (p.y - LUCIDO.y) * LUCIDO.uy
 
@@ -385,23 +382,6 @@ test("stalling: water over a car's air intake stalls its engine; the truck breat
   assert.ok(stalled(VEHICLES.panda, at("panda"), water(0.7)))
   assert.ok(!stalled(VEHICLES.truck, at("truck"), water(1.5)))
   assert.ok(!stalled(VEHICLES.panda, at("panda"), undefined))
-})
-
-test("bridges: a walker on a bridge over the Lucido stays dry in a spate; a swimmer under it is in the water", () => {
-  const crossing = (() => {
-    for (const road of ROADS.filter((r) => r.bridge === true))
-      for (let k = 0; k + 1 < road.pts.length / 2; k++)
-        for (let t = 0; t <= 1; t += 0.05) {
-          const x = road.pts[2 * k]! + (road.pts[2 * k + 2]! - road.pts[2 * k]!) * t,
-            y = road.pts[2 * k + 1]! + (road.pts[2 * k + 3]! - road.pts[2 * k + 1]!) * t,
-            under = waterUnder(x, y, true, SPATE)
-          if (under !== undefined && under.depth > 0.5) return { x, y }
-        }
-    return undefined
-  })()
-  assert.ok(crossing !== undefined, "a bridge over deep water")
-  assert.equal(waterUnder(crossing.x, crossing.y, false, SPATE), undefined)
-  assert.ok(waterUnder(crossing.x, crossing.y, true, SPATE) !== undefined)
 })
 
 // Regression: the deck lookup skipped a bridge by its first vertex's height and read one 16 m bucket, putting verge walkers

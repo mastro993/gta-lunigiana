@@ -14,7 +14,7 @@ import { lifted } from "./chains.ts"
 import { coastIndex, coastLines, seaAreas, shoreLines } from "./coast.ts"
 import { conflateRail } from "./conflate.ts"
 import { readCtrRail, splitIn } from "./ctr-rail.ts"
-import { fitRoads } from "./ctr.ts"
+import { fitRoads, pavedAreas } from "./ctr.ts"
 import { extractCulverts } from "./culverts.ts"
 import { fitDistricts } from "./districts.ts"
 import { type Dem, loadDtm, loadGeoDtm, sourceAreas } from "./dtm.ts"
@@ -171,7 +171,7 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
           ...offBeaches(readUcs(lig.map((dir) => join(dir, "uds.json.gz"))), beaches),
         ].filter((a) => !isWaterArea(a.kind) || !drawnWater.some((o) => overlap(a, o)))
       : []),
-    ...survey.roadAreas.filter((a) => a.paved).map((a) => ({ kind: "paved", rings: a.rings })), // squares, lay-bys
+    ...pavedAreas(survey.roadAreas),
     // The beaches, the piers' decks and the breakwaters, and the sea over them.
     ...shore.areas,
     ...sea,

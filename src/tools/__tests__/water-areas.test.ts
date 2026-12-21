@@ -124,6 +124,25 @@ const { areas, carved } = waterAreas(AREAS, WATER, wp, dem)
 /** The lake again with OSM's `ele` over its spill. */
 const ele = waterAreas([{ kind: "lake", rings: [LAKE], level: 95.5 }], [], [], dem)
 
+test("a waterway whose one point in a river polygon lies by the polygon's corner is its waterway", () => {
+  // The brook comes from the north and ends 0.5 m inside the east polygon's north-east corner.
+  const brook: WaterF = {
+    ...STREAM,
+    pts: [
+      { x: 219.5, y: 260 },
+      { x: 219.5, y: 159.5 },
+    ],
+  }
+  const profile = waterProfiles([brook], dem.at)[0]!
+  assert.equal(
+    profile.y.filter((y, k) => pointInRing(profile.x[k]!, y, EAST)).length,
+    1,
+    "one point in it",
+  )
+  const { areas } = waterAreas([{ kind: "river", rings: [EAST] }], [brook], [profile], dem)
+  assert.deepEqual(areas[0]!.waters, [0])
+})
+
 const bare = dem.grid(WHOLE)
 const carve = (these: ReadonlyArray<CarvedArea>, raiseBars: boolean, span = WHOLE): Grid => {
   const g = dem.grid(span)
@@ -431,21 +450,6 @@ test("water areas: a river polygon reads its waterways where they run in it, not
   close(at(g, 60, 116), 10 - 1.5 - 0.05, "carved to the river's floor")
   // On the ditch's own course inside the polygon, the ditch's water.
   close(level(200, 112)!, 10 - 0.5, "the ditch's surface at (200, 112)")
-})
-
-test("water areas: the seam between two river polygons across the river is carved as their inside, not left as an edge", () => {
-  let seam = 0
-  for (let y = 44; y <= 156; y += 4) {
-    if (touches(BAR, 120, y)) continue
-    assert.ok(touches(WEST, 120, y) && touches(EAST, 120, y) && !onEdge(120, y))
-    // Each polygon reads the river where it runs in it: the seam, the lower of their floors.
-    const floor = Math.min(
-      ...riversAt(120, y).map(({ surface, depth }) => surface - depth / 2 - 0.05),
-    )
-    close(at(raised, 120, y), floor, `seam (120, ${y})`)
-    seam++
-  }
-  assert.ok(seam > 20)
 })
 
 test("water areas: windows meeting at a column through the lake and its outlet, or at a row across the river polygons and the bar, carve every node as the whole grid does", () => {

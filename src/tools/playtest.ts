@@ -21,12 +21,14 @@
 //   without a switch ignores that switch.
 // - frames needs a dev build that serves a base's `src` tree too (at <base src path>, src/tools/playtest-frames.ts).
 //   With the clock held (noon unless --time) and the weather too (clear unless --weather), for each
-//   spot it pins the view as shots does, pauses the game behind the settings, draws the scene with
+//   spot it puts the player there (`gta.teleport`; it fails when they stand over 60 m away after)
+//   and waits until the resident tiles hold still, so what the game draws round the player (the
+//   ambient life) is in view, as the camera follows the player in play, then pins the view as shots does, pauses the game behind the settings, draws the scene with
 //   the base's pixel view and with the page's, writes <outdir>/<name>-base.png and <name>.png, and
 //   times each. It reports, as one JSON line, per spot the base against itself (the self-check: 0
 //   pixels differ, else exit 1), the base against the page (the pixels that differ, their share and the
-//   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer where the
-//   browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
+//   most a channel differs) and the median ms per frame of each (null when every round was disjoint), by the GPU's timer for each
+//   frame drawn alone where the browser has one, else by the wall time of a draw and a read back. --size WxH sets the page's
 //   size (1280×720) at a device pixel ratio of 1. --rounds sets the rounds of 30 frames timed (5). --graphics sets the switches both views draw the
 //   scene at, as shots' does; given more than once, the frames are compared at the first set and
 //   every set is timed, the sets taking turns each round, so the GPU's clock (which moves more
@@ -344,7 +346,7 @@ const compareFrames = async (
     command.date === undefined ? undefined : startOnScript(command.date),
     { ...size, deviceScaleFactor: 1, mobile: false },
   )
-  await needDevBuild(tab, "frames", ["heightAt"])
+  await needDevBuild(tab, "frames", ["heightAt", "teleport", "tiles"])
   await dismissTitle(tab)
   await evaluate(tab, graphicsScript(command.graphics?.[0]))
   await evaluate(tab, holdScript(command.time ?? 12 * 3600, command.weather))
@@ -352,6 +354,13 @@ const compareFrames = async (
   mkdirSync(command.outdir, { recursive: true })
   const spots = []
   for (const spot of command.spots) {
+    // The ambient life gathers round the player, not the view: with the player left at the spawn, a spot's frame lacks it.
+    await settle(tab, spot.x, spot.y, 0)
+    const stand = await evaluate<{ x: number; y: number } | null>(tab, PLAYER_SCRIPT)
+    if (stand === null || Math.hypot(stand.x - spot.x, stand.y - spot.y) > NEAR_SPOT)
+      throw new Error(
+        `${spot.name}: the player stands at ${stand === null ? "nowhere" : `(${Math.round(stand.x)}, ${Math.round(stand.y)})`}, not within ${NEAR_SPOT} m of (${spot.x}, ${spot.y}): the teleport did not land, so what gathers round the player would be missing`,
+      )
     await pin(tab, spot, command.waitS)
     // Behind the settings the game is paused: nothing else draws, and the actors stand still.
     await press(tab, "Escape", "Escape", 27)
@@ -463,6 +472,12 @@ const perf = async (tab: Tab, command: Extract<Command, { command: "perf" }>): P
     over,
   }
 }
+
+/** How far (m) the player may stand from a frames spot after `settle`: `clearSpot`'s reach (`CLEAR_WITHIN`, src/sim/body.ts), which moves a teleport out of walls and buildings. */
+const NEAR_SPOT = 60
+
+/** The page script that gives the player's map position, or null when the game has no player view yet. */
+const PLAYER_SCRIPT = `(() => { const p = gta.player(); return p === undefined ? null : { x: p.pose.x, y: p.pose.y } })()`
 
 /** Puts the player at (x, y) facing `angle` and waits until the resident tiles hold still for 1 s (20 s at most). */
 const settle = async (tab: Tab, x: number, y: number, angle: number): Promise<void> => {

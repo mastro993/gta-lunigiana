@@ -1,13 +1,16 @@
 /**
  * Pixel-art isometric pipeline (three 0.186): an orthographic camera at 30° elevation sitting
  * opposite screen-up (north-west of the focus at the home seat, turned by `render/swing`), the
- * scene rendered into a low-res HalfFloat target (~270 texels tall), then two fullscreen passes. The
- * post pass runs once per texel into a texel-sized 32-bit float target: it draws depth-edge
- * outlines, the edge highlights and ambient occlusion its switches turn on (`depth-effects.ts`), and
- * lays the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). The
- * present pass upscales that by an integer factor with a sub-texel scroll offset, keeping each
- * texel's hue past full brightness (`LIMIT_GLSL`) and converting linear to sRGB. The camera snaps to
- * the texel grid, so the static world never shimmers while the view still scrolls smoothly.
+ * scene rendered into a low-res HalfFloat target (~270 texels tall), then fullscreen passes. The post
+ * pass runs once per texel into a texel-sized 32-bit float target: it mirrors the scene in the water
+ * where its switch is on (`reflections.ts`), draws depth-edge outlines, the edge highlights and ambient
+ * occlusion its switches turn on (`depth-effects.ts`) and the rain splashes (`splashes.ts`), and lays
+ * the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). With its switch on,
+ * the bloom's passes gather the light past full brightness at ½ and blur it at ¼ (`bloom.ts`). The
+ * present pass upscales the post pass's output by an integer factor with a sub-texel scroll offset,
+ * adds the bloom, keeps each texel's hue past full brightness (`LIMIT_GLSL`) and converts linear to
+ * sRGB. The camera snaps to the texel grid, so the static world never shimmers while the view still
+ * scrolls smoothly.
  *
  * @module render/pipeline
  */
@@ -15,6 +18,7 @@ import {
   DepthTexture,
   FloatType,
   HalfFloatType,
+  LinearFilter,
   Matrix4,
   NearestFilter,
   Object3D,
@@ -29,8 +33,18 @@ import {
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
 
 import { screenAxes } from "../sim/view.ts"
+import {
+  BLOOM_GLSL,
+  bloomReach,
+  bloomSizes,
+  BLUR_FRAGMENT,
+  BRIGHT_FRAGMENT,
+  makeBloom,
+} from "./bloom.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
+import { makeReflections, REFLECTIONS_GLSL } from "./reflections.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
+import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
 
 /** 30° elevation: world ground axes project to exact 2:1 pixel lines. */
 export const ELEVATION = Math.PI / 6
@@ -72,7 +86,16 @@ export const viewAxes = (
   return { right, up, back }
 }
 
-/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): outlines and the depth effects, then the atmosphere, linear and unlimited. */
+/**
+ * The scene target's alpha on a ground cover texel (render/ground-cover/material): over the actors'
+ * 2 and every other opaque material's 1, so the post pass leaves the tufts, flowers and stones
+ * unoutlined, as they stand on the ground, and the rain splashes leave them, as their tips sway
+ * through the world's cells. Smoke or rain blended over a texel lowers its alpha toward theirs, so
+ * the mark is read as anything over 2.5: a blend under 0.9 still leaves it.
+ */
+export const COVER_ALPHA = 16
+
+/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines (not on the ground cover's texels, `COVER_ALPHA`), the depth effects and the rain splashes, then the atmosphere, linear and unlimited. */
 const POST_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -85,35 +108,43 @@ const POST_FRAGMENT = /* glsl */ `
   // Orthographic camera: the depth buffer is linear in [near, far].
   float depthAt(vec2 t) { return texture2D(tDepth, (t + 0.5) / uRtSize).r * uDepthRange; }
   ${DEPTH_GLSL}
+  ${REFLECTIONS_GLSL}
+  ${SPLASHES_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy);
     vec4 c = texture2D(tColor, (t + 0.5) / uRtSize);
+    c.rgb = waterReflection(c, t);
     float d = depthAt(t);
     float deeper = max(
       max(depthAt(t + vec2(1.0, 0.0)), depthAt(t - vec2(1.0, 0.0))),
       max(depthAt(t + vec2(0.0, 1.0)), depthAt(t - vec2(0.0, 1.0)))) - d;
-    if (deeper > uOutlineMetres) c.rgb *= uOutlineDarken;
+    if (deeper > uOutlineMetres && c.a < 2.5) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
-    // After the outlines and the depth effects, so they fade into the fog with what they mark.
+    c.rgb = rainSplashes(c, t, d, deeper > uOutlineMetres);
+    // After the outlines, the depth effects and the splashes, so they fade into the fog with what they mark.
     c.rgb = atmosphere(c.rgb, t, d);
     gl_FragColor = c;
   }`
 
-/** Once per device pixel: the texel under it, limited and in the canvas's sRGB. */
+/** Once per device pixel: the texel under it with the bloom's light, limited and in the canvas's sRGB, opaque (the target's alpha is the water's mirror share). */
 const PRESENT_FRAGMENT = /* glsl */ `
   uniform sampler2D tGraded;
   uniform vec2 uRtSize;
   uniform float uScale;
   uniform vec2 uOffset;
   ${LIMIT_GLSL}
+  ${BLOOM_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy / uScale + uOffset);
     vec4 c = texture2D(tGraded, (t + 0.5) / uRtSize);
-    c.rgb = limit(c.rgb);
-    gl_FragColor = linearToOutputTexel(c);
+    if (uBloom) c.rgb += bloomAt(t);
+    gl_FragColor = linearToOutputTexel(vec4(limit(c.rgb), 1.0));
   }`
+
+/** `k` mod 4, from 0 to 3 for a negative `k` too. */
+const mod4 = (k: number): number => ((k % 4) + 4) % 4
 
 /** A fullscreen pass of `fragmentShader` over `uniforms`, with no depth test or write. */
 const pass = (
@@ -147,7 +178,7 @@ export const zoomFor = (speed: number | undefined, last: number): number => {
   return s > 16 || (s >= 13 && last === WIDEST_ZOOM) ? WIDEST_ZOOM : IN_CAR
 }
 
-/** The low-res render target, the camera that fills it, the post pass and the present pass to the canvas. */
+/** The low-res render target, the camera that fills it, the post pass, the bloom's passes and the present pass to the canvas. */
 export class PixelView {
   readonly camera = new OrthographicCamera(-1, 1, 1, -1, NEAR, FAR)
   /** World point the view is centred on; host code moves it. */
@@ -164,6 +195,12 @@ export class PixelView {
   readonly post = makePost()
   /** The post pass's effect switches, written by `applyGraphics`. */
   readonly depthEffects = makeDepthEffects()
+  /** The water reflections' switch, written by `applyGraphics`. */
+  readonly reflections = makeReflections()
+  /** The rain splashes' switch, written by `applyGraphics`, and their rain and phase, by the sky host (`writeSplashes`). */
+  readonly splashes = makeSplashes()
+  /** The bloom's switch, written by `applyGraphics`, and the phase of its cells, by `render`. */
+  readonly bloom = makeBloom()
 
   private readonly renderer: WebGLRenderer
   private readonly targetHeight: number
@@ -175,17 +212,28 @@ export class PixelView {
    * render to 32-bit floats.
    */
   private readonly graded: WebGLRenderTarget
+  /** The bloom's grids: the bright pass's ½ cells, the blur along x (¼ wide, ½ tall), then along y (¼ by ¼, read linearly). */
+  private readonly half: WebGLRenderTarget
+  private readonly wide: WebGLRenderTarget
+  private readonly quarter: WebGLRenderTarget
   private readonly postPass: FullScreenQuad
+  private readonly brightPass: FullScreenQuad
+  private readonly blurX: FullScreenQuad
+  private readonly blurY: FullScreenQuad
   private readonly presentPass: FullScreenQuad
   /** Both passes' target size, texels. */
   private readonly rtSize = new Vector2(1, 1)
+  /** The bloom's grids' sizes, cells. */
+  private readonly halfSize = new Vector2(1, 1)
+  private readonly wideSize = new Vector2(1, 1)
+  private readonly quarterSize = new Vector2(1, 1)
   private readonly scaleCell = { value: 1 }
   /**
    * Extra target texels per side: the one the sub-texel offset consumes, and the reach of the depth
-   * effects that are on at the nearest zoom, so every texel on screen reads only drawn texels round
-   * it. Whole texels on both sides keep each screen texel's world point, but not the projection's
-   * rounding, so a shadow's edge texel can flip: with the effects off the margin stays 1, and the
-   * frame stays the one drawn before them.
+   * effects that are on at the nearest zoom or of the bloom, so every texel on screen reads only
+   * drawn texels round it. Whole texels on both sides keep each screen texel's world point, but not
+   * the projection's rounding, so a shadow's edge texel can flip: with the effects off the margin
+   * stays 1, and the frame stays the one drawn before them.
    */
   private margin = 1
   /** Texels from the target's corner to the screen's: the margin plus the camera's sub-texel remainder. */
@@ -211,6 +259,15 @@ export class PixelView {
       type: renderer.extensions.has("EXT_color_buffer_float") ? FloatType : HalfFloatType,
       depthBuffer: false,
     })
+    const cells = { ...texels, type: HalfFloatType, depthBuffer: false } as const
+    this.half = new WebGLRenderTarget(1, 1, cells)
+    this.wide = new WebGLRenderTarget(1, 1, cells)
+    this.quarter = new WebGLRenderTarget(1, 1, {
+      ...cells,
+      minFilter: LinearFilter,
+      magFilter: LinearFilter,
+    })
+    const phase = this.bloom.uBloomPhase
     this.postPass = pass(
       {
         tColor: { value: this.target.texture },
@@ -221,15 +278,40 @@ export class PixelView {
         uOutlineDarken: { value: 0.45 },
         ...this.post,
         ...this.depthEffects,
+        ...this.reflections,
+        ...this.splashes,
       },
       POST_FRAGMENT,
     )
+    this.brightPass = pass(
+      {
+        tGraded: { value: this.graded.texture },
+        uRtSize: { value: this.rtSize },
+        uBloomPhase: phase,
+      },
+      BRIGHT_FRAGMENT,
+    )
+    const blur = (from: WebGLRenderTarget, size: Vector2, axis: Vector2) =>
+      pass(
+        {
+          tFrom: { value: from.texture },
+          uFromSize: { value: size },
+          uAxis: { value: axis },
+          uBloomPhase: phase,
+        },
+        BLUR_FRAGMENT,
+      )
+    this.blurX = blur(this.half, this.halfSize, new Vector2(1, 0))
+    this.blurY = blur(this.wide, this.wideSize, new Vector2(0, 1))
     this.presentPass = pass(
       {
         tGraded: { value: this.graded.texture },
         uRtSize: { value: this.rtSize },
         uScale: this.scaleCell,
         uOffset: { value: this.offset },
+        tBloom: { value: this.quarter.texture },
+        uBloomSize: { value: this.quarterSize },
+        ...this.bloom,
       },
       PRESENT_FRAGMENT,
     )
@@ -246,12 +328,24 @@ export class PixelView {
     this.fit()
   }
 
-  /** Sizes both targets to the screen plus the margin the effects that are on need. */
+  /** The margin the effects that are on need: the scroll's texel and the farthest any of them reads. */
+  private wanted(): number {
+    return 1 + Math.max(depthReach(this.depthEffects, ON_FOOT), bloomReach(this.bloom))
+  }
+
+  /** Sizes the targets to the screen plus the margin the effects that are on need, and the bloom's grids to cover them. */
   private fit(): void {
-    this.margin = 1 + depthReach(this.depthEffects, ON_FOOT)
+    this.margin = this.wanted()
     this.rtSize.set(this.view.x + 2 * this.margin, this.view.y + 2 * this.margin)
     this.target.setSize(this.rtSize.x, this.rtSize.y)
     this.graded.setSize(this.rtSize.x, this.rtSize.y)
+    const { half, quarter } = bloomSizes(this.rtSize)
+    this.halfSize.copy(half)
+    this.wideSize.set(quarter.x, half.y)
+    this.quarterSize.copy(quarter)
+    this.half.setSize(half.x, half.y)
+    this.wide.setSize(quarter.x, half.y)
+    this.quarter.setSize(quarter.x, quarter.y)
   }
 
   /** Turns the camera and its axes to `yaw` if they are not there yet. */
@@ -265,17 +359,30 @@ export class PixelView {
    * Compiles every program `scene` and `extra` (stand-ins never drawn, `render/stand-ins`) need, lit by
    * `scene`'s lights, as `render` draws them: into the linear HalfFloat target. Compiled for the canvas
    * instead, each would be an sRGB-output twin no frame uses, and the real one would compile later.
+   * The bloom's passes are drawn once, so turning the bloom on later (a stored Low starts with it
+   * off) compiles nothing.
    */
   compile(scene: Scene, extra: Object3D): void {
     this.renderer.setRenderTarget(this.target)
     this.renderer.compile(scene, this.camera)
     this.renderer.compile(extra, this.camera, scene)
+    this.drawBloom()
     this.renderer.setRenderTarget(null)
+  }
+
+  /** The bloom's passes: the light past full brightness into the ½ grid, blurred along x, then along y into the ¼ grid. */
+  private drawBloom(): void {
+    this.renderer.setRenderTarget(this.half)
+    this.brightPass.render(this.renderer)
+    this.renderer.setRenderTarget(this.wide)
+    this.blurX.render(this.renderer)
+    this.renderer.setRenderTarget(this.quarter)
+    this.blurY.render(this.renderer)
   }
 
   /** Renders one frame: camera turned to `yaw` and snapped to the texel grid, the remainder handed to the present pass. */
   render(scene: Scene): void {
-    if (1 + depthReach(this.depthEffects, ON_FOOT) !== this.margin) this.fit()
+    if (this.wanted() !== this.margin) this.fit()
     const texel = 1 / this.texelsPerMetre
     const cam = this.camera
     this.aim()
@@ -295,6 +402,11 @@ export class PixelView {
       .addScaledVector(this.back, this.focus.dot(this.back) + DISTANCE)
     cam.updateMatrixWorld()
     this.offset.set(this.margin + fx - sx, this.margin + fy - sy)
+    // The world texel of the target's corner: the snapped camera's, less half the target's texels.
+    this.bloom.uBloomPhase.value.set(
+      mod4(sx - Math.floor(this.target.width / 2)),
+      mod4(sy - Math.floor(this.target.height / 2)),
+    )
     const post = this.post
     post.uCamPos.value.copy(cam.position)
     post.uRight.value.copy(this.right)
@@ -305,6 +417,7 @@ export class PixelView {
     this.renderer.render(scene, cam)
     this.renderer.setRenderTarget(this.graded)
     this.postPass.render(this.renderer)
+    if (this.bloom.uBloom.value) this.drawBloom()
     this.renderer.setRenderTarget(null)
     this.presentPass.render(this.renderer)
   }

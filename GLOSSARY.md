@@ -264,9 +264,17 @@ _Avoid_: Conform, project, snap
 How far either side of a deck or a tunnel's line someone on foot is still on its level.
 _Avoid_: Sidewalk, kerb
 
+**Ground's climb**:
+The grade of the survey's ground along a road between the points 40 m either side of it, on its smoothed profile, the window cut at a chain's end (`climbOf`): a road's grade limit rises to 1.5 times it where it is steeper than its class's grade, up to the class's relaxed grade, so the road lies on its hillside as the survey reads it and bridges a low, short step (an unmapped bridge's gap, a wall its line crosses) at its class's grade. Motorways, trunk roads and the rail keep their own grade.
+_Avoid_: Slope (the terrain's across a cell), gradient
+
 **Approach**:
 The way at grade that leads onto a deck or into a tunnel and meets it at its level: a road's, and since issue #19 a path's or steps', which closes its offset from the terrain at its class's grade from the deck's level until it meets the ground. A path or steps at grade passing under a deck or over a bore is fitted the same way from its clearance there (issue #20), approach or not.
 _Avoid_: Ramp (a motorway or trunk link), access, lead-in
+
+**Junction overlap**:
+The stretch of a road at grade, from its junction with a road at grade fitted before it, across that road's surface (within w/2 + `ROAD_PAD` of its centreline): it keeps that road's level there and climbs or falls only from its edge (`overlapsOf`, `overlapPins`), so the two meet on one surface. A road still on the surface at twice that reach runs along it and has none, a road carrying on a road that ends at the junction, or passing a side road that ends there, meets no surface at that end (`metOn`), and one the fit cannot leave within the relaxed grade limit lets go (`stuckOverlaps`).
+_Avoid_: Junction apron, mouth (a tunnel's)
 
 **Twin carriageways**:
 Two carriageways of one road, each its own oneway way, that overlap in plan: they keep within 1.5 m of each other's level where they overlap (`TWINS`).
@@ -599,7 +607,7 @@ One of Low, Medium, High and Ultra in Settings' Graphics section: a value for ev
 _Avoid_: quality level, profile (a `pnpm perf` device), preset alone (the vehicle physics' too)
 
 **Graphics switch**:
-The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, so changing it never compiles a shader.
+The player's setting for one effect, on or off, or a level for Shadows and Weather detail; it drives a uniform, or for Ground cover whether the world lays its meshes, so changing it never compiles a shader.
 _Avoid_: toggle, option, flag
 
 **Blob shadow**:
@@ -621,3 +629,59 @@ _Avoid_: haze alone (the falling rain and snow's), fog (the sim's layers), aeria
 **Golden hour**:
 The graphics switch's tint of the whole frame while the sun is low: warmer from 15° up to just under the horizon, bluer from the horizon to 10° below it (lamps and lit windows keep their colour), scaled by how much direct sun the clouds let through; none at noon or at night (`goldenTint` in `src/render/sky/post.ts`). It comes on top of the low sun's own redder light (the sky light's stops in `src/render/palette.ts`), which every preset draws.
 _Avoid_: sunset grade, colour grading in general; golden hour for the low sun's own light (say the low sun)
+
+**Bloom**:
+The graphics switch's spill of light round the texels past full brightness (lamps, lit windows, headlights, signal lamps, fire, blasts and bolts): their light past full brightness, gathered on a grid of 2 × 2 texels, blurred on one of 4 × 4, both keyed to the world's texels, and added to the texels round them before the limit (`src/render/bloom.ts`).
+_Avoid_: glow alone (the glow layer's lit windows and lanterns), halo, light bleed
+
+**Shine**:
+The graphics switch's glint of a light off a shining surface, in two hard steps (a half glint and a full one): the sun and moon sparkling on the water, street lamps and headlights streaking on a wet road, the sun glinting on a vehicle's body (`src/render/sky/shine.ts`). Every light the lit materials take glints, but the sun and moon on roads, and none is added. Dry roads, people, animals, trains and burnt-out wrecks stay matte.
+_Avoid_: specular in prose, gloss (a material's own amount, `uGloss`), reflection (the water's mirror)
+
+**Sparkle**:
+The water's part of Shine: each 0.25 m square of water tilts its face by a hash fixed in the world, re-rolled at most 3 times a second, so the sun or moon lights scattered texels rather than one disc. It holds still under reduced motion.
+_Avoid_: twinkle, glitter
+
+**Sun shafts**:
+The graphics switch's shadowed beams in the valley fog and the hill cloud: the post pass marches each fogged texel's view ray through the key light's shadow map, and fog the key light cannot reach darkens, so trunks, houses and ridges leave dark streaks in it (`src/render/sky/post.ts`). It needs Shadows on, and the march runs only while the sky host draws the shadow pass.
+_Avoid_: god rays, light shafts, volumetric light, crepuscular rays
+
+**Lamp beams**:
+The graphics switch's cones of light in the air at night in rain, snow or fog: one cone ahead of each of the night-light pool's headlights and one under each of its street lamps, drawn additively (`src/render/sky/beams.ts`).
+_Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`s, which light the ground)
+
+**Water reflections**:
+The graphics switch's mirror of the frame in the sea, lakes and rivers: the post pass follows each water texel's reflected ray up the screen through the depth texture and mixes in the first drawn surface it meets, by the texel's mirror share (`src/render/reflections.ts`). It mirrors only what the frame shows.
+_Avoid_: SSR in prose, planar reflections, shine (the glint's)
+
+**Weather detail**:
+The graphics switch's level (Off, Low, High) for what the weather leaves in the frame: from Low the rain splashes and the snow tracks, at High also the trails' spray and dust (`src/render/splashes.ts`, `src/render/trails.ts`).
+_Avoid_: weather effects (the rain, snow, fog and lightning every preset draws), particles
+
+**Rain splash**:
+A pale texel the post pass lights on a face of the still world turned up (not on an actor, nor on the blood pools, crossing arms and blast debris that share an actor's material) where a drop bursts this tick: a share of 0.25 m world cells by the rain at the focus, re-rolled on the sparkle's ticks, so at most 3 times a second, and held still under reduced motion (`src/render/splashes.ts`).
+_Avoid_: rain rings (the water's own), droplets, ripples
+
+**Trail**:
+What a vehicle's wheels leave in the weather as it rolls: a track in the snow, and spray off a wet road or dust off a dry unpaved one (`src/render/trails.ts`). A skid's tyre marks and smoke are not trails.
+_Avoid_: wake, tracks alone for spray and dust, skid marks
+
+**Mirror share**:
+How much a water texel mirrors, which the water variant writes into the scene target's alpha as 1 less it: 0.4, none on foam, the current's streaks and rain rings. Anything blended over the water raises the alpha, so less mirrors under it.
+_Avoid_: reflectivity, Fresnel, alpha alone
+
+**Ground cover**:
+The graphics switch's grass tufts, flowers and stones standing on the terrain, each 4 m cell growing what its land cover says, laid by each chunk while the switch is on ([ADR 0013](docs/adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). Not the land cover itself, which colours the terrain on every preset.
+_Avoid_: grass alone (a surface's, `Surface`), vegetation, foliage, land cover (the map's cells)
+
+**Flowers' front**:
+The height whose ground cover flowers open on a given day, climbing from sea level on 10 April by 100 m every 5 days; each flower is open for 42 days from the day the front passes its root, ±7 by its seed (`flowerFront` in `src/render/ground-cover/material.ts`, `uFlowers` in the shader).
+_Avoid_: bloom (the graphics switch's spill of light), flowering season alone
+
+**Ambient life**:
+The graphics switch's small life round the player: leaves falling from the broadleaf trees as they drop them, and fireflies over the meadows and wood edges on early-summer nights. The people and the animals are the sim's, on every preset.
+_Avoid_: particles, wildlife (the sim's animals), critters
+
+**Firefly cell**:
+One 8 m square of the lattice keyed to the map's anchor that the fireflies fly over: it holds one when its hash falls under 0.4, the spot hashed in it draws them (open ground, or a wood within 8 m of it), the day is in their season at its height and no street lamp stands within 25 m (`fireflyCells` in `src/render/ambient-life/fireflies.ts`). Whether they fly tonight is the night's (`fireflyNight`), not the cell's.
+_Avoid_: firefly spot (the place hashed in the cell), swarm

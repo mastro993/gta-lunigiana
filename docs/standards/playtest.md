@@ -50,18 +50,29 @@ this WebGL page, so drive headless Chrome over CDP:
    today's frame, or to time it against the frame before it, write the base with
    `node src/tools/playtest-frames.ts [<commit>]` (the merge-base with `origin/main` by default;
    it writes `.research/base/src`), then run
-   `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. With the game paused, it
+   `pnpm playtest frames <url> <outdir> /.research/base/src <spots> …`. It puts the player at each
+   spot first (`gta.teleport`, then waits for `gta.tiles()` to hold still), since the ambient life
+   gathers round the player and not round the view, and fails when the player stands over 60 m
+   from a spot (`clearSpot`'s reach), since the teleport then did not land. A set that turns
+   Ambient life off lets the leaves go, and the paused game gives off no more, so every later
+   round times no leaves: time them by showing and hiding `gta.effects.life.leaves.mesh`
+   instead. With the game paused, it
    draws each spot with the base's pixel view and the page's, reports the pixels that differ and,
    per graphics set, the median ms per frame of each over `--rounds` rounds of 30 frames (5;
-   `--size 3840x2160` for a 4K page), and fails when the base differs from itself. The base has
-   none of the effects a later slice adds, so today's frame is the page's with them off:
-   `--graphics medium,edgeHighlights=false,distanceHaze=false,goldenHour=false` (Shadows Normal,
-   every effect off). The base links to the checkout's own files, so serve the checkout itself,
-   not an rsync snapshot, and save nothing while it runs. A negative coordinate takes the `=` form
-   (`--at=-526,8474`): the command line reads `-526,…` as a flag. Every mode fails, exit 1 with no
-   report, once the game stops: at once when the page logs "game stopped" (the game loop catches a
-   frame's error, so no exception reaches CDP), else when the Stopped card is up at the end (a tile
-   gone for good logs nothing). For play,
+   `--size 3840x2160` for a 4K page), and fails when the base differs from itself. It times each
+   frame alone, the GPU drained after it: ANGLE's Metal timer adds up whole command buffers, and
+   frames queued back to back overlap on the GPU, so each would take in its neighbour's work.
+   The base has none of the effects a later slice adds, so today's frame is the page's with them
+   off:
+   `--graphics medium,edgeHighlights=false,distanceHaze=false,shine=false,goldenHour=false,bloom=false,weatherDetail=off,groundCover=false,ambientLife=false`
+   (Shadows Normal, every effect off). Both views draw the page's own lit materials, so a change to
+   a material's shader (`src/render/sky/surface.ts`) does not show in the comparison. The base links
+   to the checkout's own files, so serve the checkout itself, not an rsync snapshot, and save
+   nothing while it runs. A negative coordinate takes the `=` form (`--at=-526,8474`): the command
+   line reads `-526,…` as a flag. Every mode fails, exit 1 with no report, once the game stops: at
+   once when the page logs "game stopped" (the game loop catches a frame's error, so no exception
+   reaches CDP), else when the Stopped card is up at the end (a tile gone for good logs nothing).
+   For play,
    `.research/playtest/bot.ts <seed>` walks, steals the Carabinieri car, drives and gets out;
    `cdp.ts` sends single steps. `.research/` is gitignored, so these scripts live only
    in the main checkout (`git worktree list`): copy them over, then change their hard-coded CDP port

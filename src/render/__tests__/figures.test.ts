@@ -236,8 +236,9 @@ test("a blood pool by a bridge deck's edge lies flat on the deck, and one on a s
               number,
             ],
             len = Math.hypot(bx - ax, by - ay)
-          return len > 6 && (z1 - road.z[k]!) / len > 0.2
-            ? [{ x: (ax + bx) / 2, y: (ay + by) / 2, angle: Math.atan2(by - ay, bx - ax) }]
+          const grade = (z1 - road.z[k]!) / len
+          return len > 6 && grade > 0.2
+            ? [{ x: (ax + bx) / 2, y: (ay + by) / 2, angle: Math.atan2(by - ay, bx - ax), grade }]
             : []
         }),
   )[0]!
@@ -246,8 +247,21 @@ test("a blood pool by a bridge deck's edge lies flat on the deck, and one on a s
     const over = c.y - drawnY(c.x, -c.z, node.position.y)
     assert.ok(over > 0.04 && over < 0.06, `on the steep road a corner ${over} m over the ground`)
   }
-  const rises = corners.map((c) => c.y)
-  assert.ok(Math.max(...rises) - Math.min(...rises) > 0.3, "the pool slopes with the road")
+  // The corners climb along the road about as steeply as the road (a least-squares slope): the
+  // pool's full size spans too little of a 20 % road for its rise alone to tell.
+  const along = corners.map(
+    (c) => (c.x - steep.x) * Math.cos(steep.angle) + (-c.z - steep.y) * Math.sin(steep.angle),
+  )
+  const mean = (v: ReadonlyArray<number>) => v.reduce((a, b) => a + b, 0) / v.length
+  const ma = mean(along),
+    my = mean(corners.map((c) => c.y))
+  const slope =
+    mean(corners.map((c, i) => (along[i]! - ma) * (c.y - my))) /
+    mean(along.map((a) => (a - ma) ** 2))
+  assert.ok(
+    slope > steep.grade * 0.75,
+    `the pool slopes with the road: ${slope} along a road climbing ${steep.grade}`,
+  )
 })
 
 test("a dead body lies flat on the ground, a person on its face along its heading, an animal on its side", () => {

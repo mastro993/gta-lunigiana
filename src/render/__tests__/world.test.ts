@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Group, InstancedMesh, type Mesh, Vector2, Vector3 } from "three"
+import { BufferAttribute, Group, InstancedMesh, type Mesh, Vector2, Vector3 } from "three"
 
 import { MAP } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
@@ -14,6 +14,7 @@ import { QUARTER } from "../../sim/view.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import {
   CHUNKS,
+  chunkOf,
   exactBox,
   radiiFor,
   screenDistance,
@@ -29,6 +30,7 @@ import {
   treeMaterial,
   waterMaterial,
 } from "../geometry.ts"
+import { coverMaterial } from "../ground-cover/material.ts"
 import { terrainY } from "../ground.ts"
 import { SR445 } from "../mouths/__tests__/tunnels.ts"
 import { PALETTE } from "../palette.ts"
@@ -38,6 +40,7 @@ import { SkyHost } from "../sky/host.ts"
 import { lampsIn } from "../sky/lamps.ts"
 import { makePost } from "../sky/post.ts"
 import { SEASON_UNIFORMS } from "../sky/season.ts"
+import { makeSplashes } from "../splashes.ts"
 import { streamAround } from "../testing.ts"
 import { SNAGS } from "../tree-models.ts"
 import { World } from "../world.ts"
@@ -174,7 +177,14 @@ test("world streaming: the clock moved across the seasons turns the woods in the
     shadowMap: { autoUpdate: true, needsUpdate: false },
     setClearColor: () => {},
   }
-  const view = { focus, yaw: 0, texelsPerMetre: 8, view: new Vector2(427, 240), post: makePost() }
+  const view = {
+    focus,
+    yaw: 0,
+    texelsPerMetre: 8,
+    view: new Vector2(427, 240),
+    post: makePost(),
+    splashes: makeSplashes(),
+  }
   // Whether the broadleaf at 400 m wears its leaves, as its shader reads the fronts (`seasonInLeaf`, render/sky/season).
   const inLeaf = () => {
     const [out, fall] = [
@@ -441,4 +451,126 @@ test("world streaming: handed its tiles in either order, or one let go and hande
   second.tileProvided("0_0")
   second.update(focus, 0, REACH, Infinity)
   assert.deepEqual(shapes(second), shapes(first))
+})
+
+test("world streaming: a chunk's meshes let their arrays go once uploaded, keeping the bounding sphere culling reads, and after a lost WebGL context every chunk in view builds again, vertex for vertex", () => {
+  const parent = new Group(),
+    world = new World(parent)
+  const { x, y } = MAP.spawns.player,
+    focus = ground(x, y)
+  streamAround(world, focus)
+  const before = shapes(world)
+  // The tree meshes' models are shared (tree-models.test.ts): here, every chunk's own geometry.
+  const own = [...world.loaded.values()].flat().filter((m) => !(m instanceof InstancedMesh))
+  const spheres = own.map((m) => {
+    const copy = m.geometry.clone()
+    copy.boundingSphere = null
+    copy.computeBoundingSphere()
+    return copy.boundingSphere!
+  })
+  // What three calls once it has copied an attribute to the GPU.
+  for (const m of own)
+    for (const attribute of Object.values(m.geometry.attributes)) {
+      assert.ok(attribute instanceof BufferAttribute)
+      attribute.onUploadCallback()
+    }
+  for (const [k, m] of own.entries()) {
+    for (const [name, { array }] of Object.entries(m.geometry.attributes))
+      assert.equal(array, null, `${name} left the heap`)
+    assert.ok(m.geometry.boundingSphere?.equals(spheres[k]!), "the sphere culling reads is kept")
+  }
+  // A lost context takes the buffers with it: every chunk goes, and builds again as it was.
+  world.contextLost()
+  assert.equal(world.loaded.size, 0)
+  assert.equal(parent.children.length, 0)
+  world.update(focus, 0, REACH, Infinity)
+  assert.deepEqual(shapes(world), before)
+})
+
+/** The ground cover's meshes under `parent`, and each one's spots, in the order they were added. */
+const covers = (parent: Group) =>
+  parent.children
+    .filter((m): m is Mesh => (m as Mesh).material === coverMaterial)
+    .map((m) => ({ mesh: m, spots: m.geometry.getAttribute("spot").array }))
+
+test("world streaming: with Ground cover on, every built chunk lays its tufts, flowers and stones; off, they go at once and are freed; a dropped chunk's go with it; their spots let go once uploaded, and after a lost WebGL context they lay again as they were", () => {
+  const parent = new Group(),
+    world = new World(parent)
+  const { x, y } = MAP.spawns.player,
+    focus = ground(x, y)
+  streamAround(world, focus)
+  assert.equal(covers(parent).length, 0, "off at first: no cover")
+  world.groundCover = true
+  // Behind the paused settings: everything in memory at once, nothing built again.
+  const built = new Map(world.loaded)
+  assert.ok(world.update(focus, 0, REACH, Infinity) > 0)
+  assert.deepEqual(new Map(world.loaded), built)
+  const laid = covers(parent)
+  assert.ok(laid.length > 0, "the spawn's village grows cover")
+  assert.equal(world.update(focus, 0, REACH, Infinity), 0, "each chunk lays its cover once")
+  const freed = new Set<object>()
+  for (const { mesh } of laid) mesh.geometry.addEventListener("dispose", () => freed.add(mesh))
+  world.groundCover = false
+  assert.equal(covers(parent).length, 0)
+  assert.equal(freed.size, laid.length, "every cover mesh freed")
+  assert.deepEqual(new Map(world.loaded), built, "the chunks stay")
+  world.groundCover = true
+  world.update(focus, 0, REACH, Infinity)
+  const again = covers(parent)
+  assert.deepEqual(
+    again.map(({ spots }) => spots),
+    laid.map(({ spots }) => spots),
+    "laid again as it was",
+  )
+  // Once uploaded, a mesh's spots leave the heap; the shape it shares with every chunk stays for the next to copy.
+  for (const { mesh } of again) {
+    const { spot, position } = mesh.geometry.attributes
+    assert.ok(spot instanceof BufferAttribute && position instanceof BufferAttribute)
+    spot.onUploadCallback()
+    position.onUploadCallback()
+    assert.equal(spot.array, null)
+    assert.ok(position.array.length > 0, "the shape kept")
+    assert.ok(mesh.geometry.boundingSphere !== null && !mesh.castShadow && mesh.receiveShadow)
+  }
+  world.contextLost()
+  assert.equal(parent.children.length, 0)
+  world.update(focus, 0, REACH, Infinity)
+  assert.deepEqual(
+    covers(parent).map(({ spots }) => spots),
+    laid.map(({ spots }) => spots),
+  )
+  // Leaving: the dropped chunks' cover goes with them.
+  const gone = new Set<object>(),
+    mine = covers(parent)
+  for (const { mesh } of mine) mesh.geometry.addEventListener("dispose", () => gone.add(mesh))
+  world.update(ground(x + 2000, y + 1500), 0, REACH, Infinity)
+  assert.equal(gone.size, mine.length)
+  assert.ok(mine.every(({ mesh }) => mesh.parent === null))
+})
+
+test("world streaming: the ground cover lays nearest the focus first, not in the order its chunks were built", () => {
+  const parent = new Group(),
+    world = new World(parent)
+  const { x, y } = MAP.spawns.player
+  // Built round the spawn first, then round a point 300 m east: the chunks there come last.
+  streamAround(world, ground(x, y))
+  const focus = ground(x + 300, y)
+  streamAround(world, focus)
+  world.groundCover = true
+  world.update(focus, 0, REACH, Infinity)
+  // Each cover mesh's chunk's screen distance from the focus, as the world measures it: the first is the least.
+  const { right, up } = viewAxes(0)
+  const distance = ({ mesh }: { readonly mesh: Mesh }) => {
+    const { x: cx, z: cz } = mesh.geometry.boundingSphere!.center,
+      key = chunkOf(cx, -cz)
+    if (!measured.has(key)) {
+      exactBox(exact, key)
+      measured.add(key)
+    }
+    return screenDistance(exact, key, right, up, focus.dot(right), focus.dot(up))
+  }
+  const laid = covers(parent).map(distance)
+  assert.ok(laid.length > 0, "cover laid")
+  assert.equal(laid[0], Math.min(...laid), "the nearest chunk's cover first")
+  assert.ok(laid.some((d) => d > laid[0]!))
 })

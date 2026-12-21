@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Color, Group, Vector2, Vector3 } from "three"
+import { Color, DepthTexture, Group, Vector2, Vector3, WebGLRenderTarget } from "three"
 
 import { heightAt } from "../../../sim/map/index.ts"
 import { moonAt, skyDirection, sunAt } from "../../../sim/sky/astro.ts"
@@ -14,6 +14,7 @@ import { QUARTER } from "../../../sim/view.ts"
 import { ladder } from "../../__tests__/shadow-steps.ts"
 import { yOf } from "../../ground.ts"
 import { shadowBase } from "../../shadow-box.ts"
+import { makeSplashes } from "../../splashes.ts"
 import { turnToward } from "../../swing.ts"
 import { SkyHost } from "../host.ts"
 import { SHADOW_FLOOR } from "../light.ts"
@@ -27,7 +28,7 @@ const X = -412.9,
 const view = (x = X, y = Y, yaw = 0) => {
   const focus = new Vector3(x, yOf(heightAt(x, y)), -y),
     size = new Vector2(427, 240)
-  return { focus, yaw, texelsPerMetre: 8, view: size, post: makePost() }
+  return { focus, yaw, texelsPerMetre: 8, view: size, post: makePost(), splashes: makeSplashes() }
 }
 const renderer = () => ({
   shadowMap: { autoUpdate: true, needsUpdate: false },
@@ -159,6 +160,72 @@ test("the Shadows switch: Off skips the pass under a clear sun, zeroes the map's
   assert.equal(r.shadowMap.needsUpdate, false, "no change, no forced redraw")
 })
 
+test("the sun shafts march only with their switch on and the shadow pass drawn from the map three made: not with Shadows Off, on a moonless night, under a full overcast or before the first shadow pass", () => {
+  /** One frame at Rome's `hour` with the weather settled on `regime`, the shafts' switch on; `set` changes the host first. */
+  const march = (hour: number, regime: Regime, set: (host: SkyHost) => void = () => {}) => {
+    const host = new SkyHost(new Group(), { reduced: () => false }),
+      v = view()
+    host.sunShafts = true
+    // The first shadow pass makes the map, in three's render: stand in for it.
+    host.key.shadow.map = new WebGLRenderTarget(2048, 2048, {
+      depthTexture: new DepthTexture(2048, 2048),
+    })
+    set(host)
+    host.sky(at(hour), 1, weather(regime, at(hour)), 10, 0.04, 0)
+    host.draw(v, renderer())
+    return { host, post: v.post }
+  }
+  const { host, post } = march(12, "clear")
+  assert.equal(post.uSunShafts.value, true, "a clear noon")
+  assert.equal(post.tShadow.value, host.key.shadow.map!.depthTexture)
+  assert.equal(post.uShadowMatrix.value, host.key.shadow.matrix, "the key light's own, in place")
+  assert.equal(post.uShadowBias.value, host.key.shadow.bias)
+  const marches = (hour: number, regime: Regime, set: (host: SkyHost) => void) =>
+    march(hour, regime, set).post.uSunShafts.value
+  assert.equal(
+    marches(12, "clear", (h) => (h.sunShafts = false)),
+    false,
+    "the switch off",
+  )
+  assert.equal(
+    marches(12, "clear", (h) => h.shadowLevel("off")),
+    false,
+    "Shadows Off",
+  )
+  assert.equal(
+    marches(12, "clear", (h) => (h.key.shadow.map = null)),
+    false,
+    "no map before the first shadow pass",
+  )
+  assert.equal(
+    marches(5.5, "clear", () => {}),
+    false,
+    "a moonless night skips the shadow pass",
+  )
+  assert.equal(
+    marches(12, "rain", () => {}),
+    false,
+    "a full overcast skips it too",
+  )
+})
+
+test("the lamp beams' mesh is in the scene from the host's construction, so it compiles at warm-up, and shows only with its switch on, the lamps on and rain, snow or fog in the air", () => {
+  const scene = new Group(),
+    host = new SkyHost(scene, { reduced: () => false })
+  assert.ok(scene.children.includes(host.beams.mesh))
+  const shows = (hour: number, regime: Regime, on: boolean) => {
+    host.lampBeams = on
+    host.sky(at(hour), 1, weather(regime, at(hour)), 10, 0.04, 0)
+    host.draw(view(), renderer())
+    return host.beams.mesh.visible
+  }
+  assert.equal(shows(23, "rain", true), true, "a rainy night")
+  assert.equal(shows(23, "rain", false), false, "the switch off")
+  assert.equal(shows(23, "clear", true), false, "clear dry air")
+  assert.equal(shows(12, "rain", true), false, "a rainy noon: the lamps are off")
+  assert.equal(host.frame!.lamps, 0)
+})
+
 test("the lamps and the exposure land at once on the first frame and after a clock jump, and ease otherwise", () => {
   const host = new SkyHost(new Group(), { reduced: () => false }),
     v = view(),
@@ -254,4 +321,57 @@ test("through an E turn the sky host holds the shadow box on its steps, changing
     )
   const changes = halves.filter((half, k) => k > 0 && half !== halves[k - 1]).length
   assert.ok(changes > 0 && changes <= 4, `${changes} changes: ${halves.join(", ")}`)
+})
+
+test("the sky host runs the water's sparkle phase with sim time, 3 ticks a second, and holds it still where the player asks for less motion", () => {
+  const phases = (reduced: boolean) => {
+    const host = new SkyHost(new Group(), { reduced: () => reduced }),
+      v = view(),
+      r = renderer(),
+      w = weather("clear", at(12))
+    return [10, 10.1, 10.2, 10.45].map((now) => {
+      host.sky(at(12), 1, w, now, 0.04, 0)
+      host.draw(v, r)
+      return SKY_UNIFORMS.uSparkle.value
+    })
+  }
+  assert.deepEqual(phases(true), [0, 0, 0, 0])
+  const running = phases(false)
+  for (const [i, expected] of [0, 0.3, 0.6, 1.35].entries())
+    assert.ok(Math.abs(running[i]! - expected) < 1e-9, `${running[i]} at frame ${i}`)
+})
+
+test("the rain splashes tick on the water sparkle's phase, so they hold still where the player asks for less motion, and splash a share of the ground only while it rains", () => {
+  const frames = (reduced: boolean, regime: Regime) => {
+    const host = new SkyHost(new Group(), { reduced: () => reduced }),
+      v = view(),
+      r = renderer(),
+      w = weather(regime, at(12))
+    return [10, 10.1, 10.2, 10.45].map((now) => {
+      host.sky(at(12), 1, w, now, 0.04, 0)
+      host.draw(v, r)
+      return [
+        v.splashes.uSplashPhase.value,
+        SKY_UNIFORMS.uSparkle.value,
+        v.splashes.uSplashShare.value,
+      ]
+    })
+  }
+  const held = frames(true, "storm")
+  assert.deepEqual(
+    held.map(([phase]) => phase),
+    [0, 0, 0, 0],
+    "held under reduced motion",
+  )
+  assert.ok(
+    held.every(([, , share]) => share! > 0),
+    "a storm splashes",
+  )
+  const running = frames(false, "storm")
+  for (const [phase, sparkle] of running) assert.equal(phase, sparkle)
+  assert.ok(running[3]![0]! > running[0]![0]!, "the phase runs")
+  assert.ok(
+    frames(false, "clear").every(([, , share]) => share === 0),
+    "no rain, no splash",
+  )
 })

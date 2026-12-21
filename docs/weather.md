@@ -89,8 +89,8 @@ new map needs no weather data of its own.
   Aulla's part turned it to −3.130 rad, 0.011 rad short of ±π, where a later part may tip its sign
   while hardly turning it, Sarzana's back to −2.911, Bagnone's to −2.519, Comano's to −2.477,
   Pontremoli's to −2.471, the coast's, with it, to −2.458, the Cisa's, with it but not the coast's,
-  to −2.329, and the three together to −2.326); `place.map-test.ts` (`pnpm test:map`) fits them
-  again over the listed tiles' nodes of the
+  to −2.329, and the three together to −2.326); `src/tools/__tests__/bake.map-test.ts`
+  (`pnpm test:map`) fits them again over the listed tiles' nodes of the
   heightmap joined from the tiles, the floor their 5th-percentile height, and `place.test.ts` checks
   that a notch holding 0 moves neither the floor nor the slope.
 - **Absolute or over the floor.** Temperature, precipitation, snow and the wind's growth with
@@ -913,18 +913,38 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   road stay readable) up to 0.92 for ground 400 m deeper, and thinner around the player. From a
   slope the low ground's fog reads as a white sea; it is lit mostly by the sky, so it turns warm
   only with the sun low (blue/red 0.70 with the sun 6° up, 0.92 at 10.7°). Rain and snow add a haze.
+  At High and Ultra (the Sun shafts switch, with Shadows on) the fog that trunks, houses and ridges
+  shade from the sun darkens, so they leave dark streaks in it along the sun's direction: up to
+  17/255 in the woods by Aulla on a fog morning at 09:30. Fog the sun reaches keeps its colour.
 - **The ground.** Snow lies above the sim's ragged edge, lower on the terrain's north faces, on
   faces flatter than the bare-rock cliffs, in a clumpy, world-locked stipple, with roads keeping 0.6
   of it and crowns flecked on their sides. Wet ground darkens (up to 0.4 of
   its albedo, walls less), flat roads gather puddles (about 11 % of them fully wet) that mirror the
   sky, and rain rings the rivers. Wetness and meltwater follow `groundAt`. The wind bends the
   crowns ([The woods' leaves](#the-woods-leaves)).
+- **Shine** (a graphics switch, on from Medium up;
+  [architecture.md](architecture.md#surface-weather)). A road shines by how wet it is, and not where
+  snow lies: street lamps and headlights mirror in it as streaks drawn out toward the camera. The
+  sun and the moon do not, as they would light a whole road at once. The asphalt's grain breaks a
+  glint into scattered texels, and a puddle mirrors it whole. Water sparkles under the sun and the
+  moon ([water.md](water.md#how-it-looks)), and the sun glints on the vehicles' bodies, but not on
+  the trains'.
 - **Rain and snow** fall as 1-texel streaks and 1–2-texel flakes over the whole view, slanted by the
   wind: 0.6 streaks per m² of the view at 10 mm/h, growing as the rate^0.6, and 0.7 flakes at 1 mm/h
   of water, as the rate^0.5, up to 12,288 streaks and 36,864 flakes; rain falls at 8 m/s and snow at
   1 m/s. Over the widest 1080p view they keep thickening past the heaviest the weather sends on
   high ground (the plan's 15 mm/h at sea level, ×2 from about 1670 m: 30 mm/h of water), rain to
   about 57 mm/h at 16:9 and 38 at 21:9, snow to about 54 and 33.
+- **Weather detail** (a graphics setting: Off at Low, Low at Medium, High at High and Ultra;
+  [architecture.md](architecture.md#post-pass)). From Low, rain splashes on the ground, roads and
+  roofs (not on people, animals, vehicles or trains, nor on a blood pool, a crossing's arm or a
+  blast's debris, which share their material) as pale single texels, more as it rains harder (2% of 0.25 m cells a tick at
+  10 mm/h at the focus, at most 5%), changing 3 times a second and held still under reduced motion;
+  and every wheel rolling where snow lies on the road (`groundAt`, as the grip reads it) leaves a
+  track a tyre wide in the slush rut's colour, darker as the snow is deeper, that fades over 60 s.
+  At High a vehicle faster than 4 m/s also throws pale spray from its rear wheels on a wet road and
+  dust in the ground's colour on a dry gravel, dirt or sand one, more the faster it goes; none from
+  a wheel under water or from a vehicle in the air, whose tracks end where it leaves the ground.
 - **Night lights.** The lamps come on as the light falls from 0.125 to 0.08 of the settled noon's,
   about ten minutes after sunset, and in storms and thick fog. A home's windows are half lit, by a
   hash per window; sheds, garages and barns keep their shutters closed, and the panes are not drawn
@@ -936,7 +956,10 @@ sim functions; how the sky host, the materials and the post pass fit in the fram
   over the platform. Traffic and the player's car light their lamps, parked cars stay dark; 4
   headlight beams (the player's car or train and the 3 nearest lit traffic cars or AI trains) and 8
   lamp pools (the nearest street lamps) light the ground, fading over 0.35 s as they move between
-  cars, trains and lamps.
+  cars, trains and lamps. At High and Ultra (the Lamp beams switch) the air shows their light in
+  rain, snow or fog: a cone 16 m long ahead of each of those headlights and one from each of those
+  street lamps' lanterns down to the ground, brighter as the fog thickens to 0.6 at the focus or
+  the rain and snow reach 4 mm/h of water (snow counted three times).
 - **Lightning.** A bolt is a jagged, seeded channel with branches that flickers in 2–4 strokes
   30–120 ms apart. The scene flashes once per flash, a smooth pulse (a 50 ms rise, then a 0.25 s
   decay), fainter with distance and at 0.6 for a flash in the cloud; the strokes move it by ±5 % at
@@ -1075,6 +1098,18 @@ another day ([map-parts.md](map-parts.md#adding-a-part)).
   evergreen share (a conifer wood all of it, a mixed one its conifers') and its broadleaf share as far
   in leaf as the broadleaf at the ears' height is over its draws (`leafShare`), so a bare wood stops
   rustling ([audio.md](audio.md)).
+- **Falling leaves** (the graphics switch Ambient life, on from Medium;
+  [architecture.md](architecture.md), `DrawEffects`): within 40 m of the player each tree of a kind
+  that drops its leaves (`SEASONAL`) gives them off from its colouring day, the 23 days `COLOURING`
+  puts before its fall as its own draw meets them (`since` on `season.colour`), to its fall day,
+  rising straight from 0.015 a second to 0.1, and a marcescent oak in its dead leaves a tenth of
+  that mean from its fall to its leaf-out (`leafRate` in `src/render/ambient-life/leaves.ts`); each
+  m/s of wind adds a quarter more at the peak of a gust rolling down the wind, of the crowns' first
+  gust's length and pace (40 m) but not in step with it. Each falls in its crown's autumn colour,
+  or the oaks' tan (`oakDead`), drifting at 0.6 of the wind, and lies 3 s on the ground where it
+  comes down; one the wind carries out of view, 90 m from the player, shrinks away in the air. The
+  floor's litter is the woods' own (`litter`): the leaves gather in no pile. Conifers, pines,
+  olives and snags give off none.
 - **The fit.** The constants rest on MeteoSwiss's phenology network, 1991–2020 (CC BY 4.0), each
   number checked again from its station files: 138 stations' beech leaf-out (101.8 days + 2.22 a 100
   m), the chestnut 6 days behind it (the median of 1,081 station-years, 1991–2025), the daily-mean
@@ -1134,6 +1169,7 @@ Where each part of the weather is set:
 | `src/render/sky/` | the look: `light.ts` (dimming, lamps, night), `post.ts` (fog, grades), `surface.ts` (snow, `CANOPY_SNOW`, wet, clouds, the wind in the crowns: `SWAY`, `LEAN`, `GUSTS`, `GUST_FRONT`, `BENDS`), `precipitation.ts`, `lightning.ts`, `lamps.ts`, `night-lights.ts` |
 | `src/sim/sky/leaves.ts`, `src/render/sky/season.ts`, `src/render/trees.ts`, `src/render/tree-models.ts`, `src/render/palette.ts` | the woods' leaves: `LEAF_OUT`, `LAG`, `FALL`, `COLOURING`, `FLOWERING`, `DRAW`, `ASPECT`; `FRESH`, `TURNING`, `BLOSSOM`; `MARCESCENT`, `CHESTNUT`; each model's bare tree; `bareCrown`, `oakDead`, `litter`, the autumn colours, `blossom` |
 | `src/sim/water/flow.ts`, `src/render/tree-species.ts`, `src/render/sky/season.ts`, `src/render/palette.ts` | the drought and the snow's weight: `DROUGHT` and its window (`DRY_WINDOW`); `LOW`, `SOUTH`, `SHELTERED`; `HEAVY`; `drought` |
+| `src/render/ambient-life/` | the ambient life: the falling leaves (`leaves.ts`: how many a tree gives off, `RATE`; the gusts' share, `GUST`; how a leaf falls and lies, `FALL`; its size, `SIZE`; how its landing is found, `MARCH`) and the fireflies (`fireflies.ts`: their season, `SEASON`; their hours, `HOURS`; their weather, `NIGHT`; their flash, `FLASH`; their flight, `FLIGHT`; their light, `LIGHT`) |
 | `src/render/tree-shape.ts`, `src/render/trees.ts`, `src/render/tree-models.ts` | the site shapes: `STEEP`, `HIGH`, `CREST`, `FLATTEN`, `DOWNWIND`, `EDGE`; the most a tree leans (`LEAN` in `trees.ts`); how far a model's trunk runs under its crown (`DEPTH`) |
 | `src/audio/director/sky.ts` | how the time of day and the weather move the sounds |
 
@@ -1167,10 +1203,10 @@ node --test src/sim/sky/__tests__/*.long-test.ts src/sim/__tests__/sky.long-test
   line), easing, the stopped clock's new day, wetting and drying, drizzle, the snow line and
   meltwater, snow lower on north faces and none on steep ones (which take the rain), the season's
   snow lasting within `SNOW_REACH` over the top, fog, the cloud bases, wind, the storm cell and
-  lightning, the readout, and the map's place; `underfoot.test.ts`: a wheel on a north face near
+  lightning, and the readout; `underfoot.test.ts`: a wheel on a north face near
   Monzone takes the snow it holds where level ground lies bare.
 - `mapfree.test.ts`: the modules the schema and the HUD import decode no map, and the place once
-  the map is decoded; `place.map-test.ts` (`pnpm test:map`): the place fitted again over every node
+  the map is decoded; `bake.map-test.ts` (`pnpm test:map`): the place fitted again over every node
   of the map's listed tiles; `place.test.ts`: the fit over the listed nodes alone, a notch holding 0
   moving neither the floor nor the slope.
 - `season-snow.map-test.ts` (`pnpm test:map`): a new game started in the snow season whitens Monte

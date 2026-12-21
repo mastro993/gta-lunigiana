@@ -31,7 +31,7 @@ import {
   type TreeKind,
   type TreeSite,
 } from "../tree-species.ts"
-import { bucketTileTrees, inCrown, treeMeshes } from "../trees.ts"
+import { bucketTileTrees, chunkTrees, inCrown, treeMeshes } from "../trees.ts"
 import { assertChunkTrees } from "./chunk-trees.ts"
 
 /**
@@ -132,7 +132,8 @@ test("treeMeshes: a chunk draws each tree as its site (siteAt), and a tree mirro
   const where = new Map(Array.from(ids, (id, k) => [3 * id, k]))
   let mirrors = 0,
     leaning = 0
-  for (const trees of bucketTileTrees(key!).values()) {
+  for (const bucket of bucketTileTrees(key!).values()) {
+    const trees = chunkTrees([[key!, bucket]])!
     const sites: Array<TreeSite> = []
     for (let n = 0; n < trees.length; n += 4) {
       const seed = trees[n + 3]!,

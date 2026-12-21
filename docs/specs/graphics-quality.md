@@ -23,11 +23,16 @@ code shows today:
   at 4K (scale 8). Every effect added to that pass would pay the same factor.
 - **A weak computer has no way out.** The shadow pass is the costliest GPU item
   ([architecture](../architecture.md#lights)), and only the night turns it off.
+- **The ground is bare and still.** A meadow, a river's gravel or a scree slope is one colour per
+  4 m cell (`COVER_LOOK` in `src/render/terrain.ts`), with nothing standing on it at the camera's
+  12–20 cm texels, and the countryside has no small life: no leaves falling in autumn, no
+  fireflies over the meadows on a June night.
 
 ## Outcome
 
 On a strong computer the world looks richer: contact shade, lit crease edges, distance haze, lamps
-that glow, light in the fog, water, wet roads and cars that shine, rain that splashes. On a weak
+that glow, light in the fog, water, wet roads and cars that shine, rain that splashes, grass tufts,
+flowers and stones on the ground, leaves falling in autumn and fireflies on summer nights. On a weak
 one the player opens Settings, picks Low, and the game drops its shadows and every new effect, and
 takes less GPU time per frame than at High. We know it when the checks under Acceptance pass and
 each slice's before/after previews show its effect at several map areas and conditions.
@@ -35,22 +40,22 @@ each slice's before/after previews show its effect at several map areas and cond
 ## Scope
 
 In: a Graphics section in Settings with four graphics presets and a graphics switch per effect;
-the post pass moved to texel resolution; eleven effects and a Shadows switch, each in the table
-under Behavior.
+the post pass moved to texel resolution; ten effects and a Shadows switch, each in the table
+under Behavior (a planned eleventh effect, Smooth gradients, was dropped in slice 4:
+Assumptions); and, from issue #224, a cut of the start heap, then ground cover (grass tufts,
+flowers, stones) and ambient life (falling leaves, fireflies), a switch each (decisions 7 to 9).
 
-Out (decision 1): ground cover (grass tufts, flowers, stones) and ambient life (autumn leaves,
-fireflies, chimney smoke), a follow-up issue, since the start heap stands at 144–146 MB of its
-150 MB budget. Out for good, as they fight the settled look (decision 6): antialiasing, soft
-shadows, a higher internal resolution, depth of field, motion blur, film grain, chromatic
-aberration, filmic tone mapping, lens flare and screen-space god rays. Out: lowering the quality by
-itself (decision 3).
+Out: chimney smoke (decision 10). Out for good, as they fight the settled look (decision 6):
+antialiasing, soft shadows, a higher internal resolution, depth of field, motion blur, film grain,
+chromatic aberration, filmic tone mapping, lens flare and screen-space god rays. Out: lowering the
+quality by itself (decision 3).
 
 ## Behavior
 
 Decisions (the user's, 2026-12-14):
 
 1. **The set.** Every effect in the table below, each with its own switch. Ground cover and ambient
-   life wait for a follow-up issue, behind the heap budget.
+   life wait for a follow-up issue, behind the heap budget (issue #224, decided in 7 to 10).
 2. **The first launch** picks the preset by device: Medium where the pointer is coarse (the game's
    mobile mode, phones and tablets), High elsewhere. A choice the player made wins from then on.
 3. **No automatic lowering.** Only the player changes the quality; the game never steps it down on
@@ -63,6 +68,17 @@ Decisions (the user's, 2026-12-14):
    effect blurs across the texel grid or swims as the view scrolls.
 6. **Not built**: the techniques under Scope's "Out for good", for the reasons in
    [ADR 0010](../adr/0010-graphics-presets-of-switches.md).
+
+Decisions (the user's, 2026-12-19, issue #224):
+
+7. **The heap first.** A slice of its own cuts the start heap before either new effect is built,
+   with the game's behaviour unchanged, so they land with room under the 150 MB budget.
+8. **Two switches.** Ground cover (grass tufts, flowers and stones) and Ambient life (falling
+   leaves and fireflies), each a checkbox like the other effects, not one per thing.
+9. **Their presets.** Ground cover is on at High and Ultra only, so a phone's first launch
+   (Medium) draws none of its tufts; Ambient life is on from Medium.
+10. **No chimney smoke.** No building has a chimney yet (they come with the building types' slice 3,
+    issue #162), and ambient life is the falling leaves and the fireflies.
 
 ### The switches
 
@@ -79,7 +95,8 @@ Decisions (the user's, 2026-12-14):
 | Water reflections | Banks, bridges, houses and boats mirrored in the sea, lakes and rivers | off | off | on | on |
 | Weather detail | Off; Low: rain splashes on the ground and snow tracks behind wheels; High: also spray behind cars on wet roads and dust behind them on unpaved ones | Off | Low | High | High |
 | Golden hour | Warmer light at sunrise and sunset, bluer at dusk; noon untouched | off | on | on | on |
-| Smooth gradients | A dither under one colour step, locked to the world's texels, that removes banding in fog and sea gradients | off | on | on | on |
+| Ground cover | Grass tufts standing in the meadows, pastures, gardens and olive groves, flowers among them in spring and early summer, and stones on scree, bare rock and the rivers' gravel | off | off | on | on |
+| Ambient life | Leaves falling from the broadleaf trees round the player while they drop them in autumn, and fireflies blinking over meadows and wood edges on warm early-summer nights | off | on | on | on |
 
 ### Flows
 
@@ -104,10 +121,18 @@ Decisions (the user's, 2026-12-14):
   to the player.
 - **A switch that is off costs little.** Its passes are not rendered, and its shader code sits
   behind a branch on a uniform the whole frame shares, so its texture taps are skipped. Changing a
-  switch compiles no shader: no frame hitches when the player changes it, during play or behind
-  the dialog.
+  switch compiles no shader, during play or behind the dialog. A change can still reallocate GPU
+  memory on the next frame: when Ambient occlusion, Edge highlights or Bloom moves the target's
+  margin, `PixelView` resizes the scene target, `graded` and the bloom's grids (`fit`), and a
+  change to or from Sharp resizes the shadow map on the next shadow pass.
+- **Ground cover on and off.** Turning Ground cover on behind the dialog, where the game is paused
+  and nothing streams, lays the tufts, flowers and stones of every chunk in memory at once (about
+  1 ms a chunk) before the frame behind is drawn again, so the player sees them before resuming;
+  turned on in play, it lays them over the next frames, nearest first, inside the 4 ms a frame the
+  chunks share. Turning it off removes them at once and frees their buffers. No shader compiles
+  either way.
 - **Reduced motion.** Under `prefers-reduced-motion` the water's sparkle and the rain's splashes
-  hold still instead of twinkling.
+  hold still instead of twinkling, and the fireflies glow steadily instead of blinking.
 
 ## UX
 
@@ -131,13 +156,13 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
             │
             ▼
         post pass (texel res) ──► graded (texel res, 32-bit float, linear, before the limit)
-          outlines · edge highlights · ambient occlusion · water reflections · rain splashes ·
+          water reflections · outlines · edge highlights · ambient occlusion · rain splashes ·
           fog · haze · distance haze · sun shafts · exposure · overcast and night grades ·
           golden hour
             │
             ├──► bloom (only when on): bright pass at ½, blur at ¼, grids on the world's texels
             ▼
-        present pass (device res): graded[texel] + bloom ─► limit ─► sRGB ─► dither, sub-texel offset
+        present pass (device res): graded[texel] + bloom ─► limit ─► sRGB, sub-texel offset
 ```
 
 - **Post at texel resolution.** The post pass renders into a texel-sized 32-bit float target
@@ -152,22 +177,30 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   occlusion's radius at the nearest zoom, the bloom's blur), so nothing pops in at the screen's
   edge. The margin grows by whole texels on both sides, so every texel's world point is unchanged,
   and only while an effect that reads past the screen is on: a bigger target changes the
-  projection's rounding, and shadow edges flip (slice 3 measured it).
+  projection's rounding, and shadow edges flip (slice 3 measured it). The water reflections are
+  the exception: a ray reads up to 256 texels up the screen, more than any margin would hold, so
+  the margin never grows for them and a mirror fades out over the ray's last 16 steps before it
+  would leave the target, by the top or by the side it climbs toward (slice 8).
 - **Normals from depth.** The orthographic camera makes each texel's world point exact from the
   depth texture (the fog already uses it), and flat shading makes each face's normal the cross of
   its neighbours' differences, taking on each axis the side whose two texels continue the texel's
   own face (the nearer neighbour picked the flatter face at a crease), so an edge never bends it.
   Ambient occlusion, edge highlights, splashes and reflections read these normals (slice 3 builds
   them); no material writes a second buffer.
-- **World-locked grids.** Every pattern an effect lays down (the bloom's ½ and ¼ cells, the
-  dither, the splashes' and sparkle's hashes) is keyed to the snapped camera's texel index (the
-  world's texels), not the target's, so the static world never shimmers as the view scrolls, as
-  `pipeline.ts` promises today.
+- **World-locked grids.** Every pattern an effect lays down is keyed to the world, not to the
+  target, so the static world never shimmers as the view scrolls, as `pipeline.ts` promises today.
+  The bloom's ½ and ¼ cells are keyed to the snapped camera's texel index (the world's texels,
+  `uBloomPhase`). The splashes' and the sparkle's hashes are keyed to cells of 0.25 m on the map
+  (`SPLASH.cell` in `src/render/splashes.ts`, `SHINE.water.cell` in `src/render/sky/shine.ts`).
 - **Water's mirror share in the target's alpha.** three's opaque materials write alpha 1
   (`opaque_fragment` under `OPAQUE`); the water variant's patch sets `gl_FragColor.a` after that
-  chunk, below 1 by how much the water mirrors. Every other opaque material keeps 1, and smoke or
-  rain blended over water raises it, so less mirrors under them. The post pass reflects where
-  alpha is under 1; the present pass writes alpha 1 to the canvas (the renderer has no alpha).
+  chunk, below 1 by how much the water mirrors. The actor variant's patch writes 2 (`ACTOR_ALPHA`
+  in `src/render/sky/surface.ts`, slice 9): the rain splashes skip the people, animals, vehicles
+  and trains, and the reflections read it as no mirror share. Every other opaque material keeps 1,
+  and smoke or rain blended over water raises it, so less mirrors under them; the lamp beams add to
+  the colour only and leave it. The post pass reflects first, where alpha is under 1, from the
+  scene as drawn (before the outlines and the atmosphere); the present pass writes alpha 1 to the
+  canvas (the renderer has no alpha).
 - **Shine in the materials.** One patch of the lit variants' direct-light step
   (`src/render/sky/surface.ts`) adds a specular term, quantised to two steps, for the key light and
   the night lights alike, scaled per variant: the water's sparkle (its normal jittered by a
@@ -197,8 +230,10 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   8 street lamps, placed each frame from the pool, drawn only when the lamps are on, the air holds
   rain, snow, fog or haze, and the switch is on.
 - **Draw order.** Two new transparent objects take `DRAW_ORDER` slots (`src/render/order.ts`): the
-  blob shadows with the ground decals, before the tyre marks; the lamp beams last, after rain and
-  snow. Both materials compile at warm-up through `src/render/stand-ins.ts`.
+  blob shadows first, before the tyre marks; the lamp beams last, after rain and snow. Neither
+  needs a stand-in (`src/render/stand-ins.ts`): the blob shadows draw in the tyre marks' material,
+  so they share its program, and the lamp beams' mesh is in the scene from the sky host's
+  construction, so the warm-up compiles it with the scene.
 - **Weather detail.** Splashes are drawn in the post pass on up-facing texels, hashed by world cell
   and sim time and scaled by the rain at the focus, with no geometry. Spray and dust are a pool of
   256 puffs of their own in the smoke's instanced program (`src/render/smoke.ts`), emitted by the
@@ -206,8 +241,95 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
   one. Snow tracks are a second ring buffer of 4,096 quads in the tyre marks' program
   (`src/render/marks.ts`), fed by every wheel of a vehicle in view that rolls where the sim's snow
   on the road (`groundAt`) covers it, so they never evict the skid marks.
-- **Dither after the transfer.** Smooth gradients adds a 4 × 4 ordered dither of under one 8-bit
-  step after the sRGB step, where one step is the same in the dark and the light.
+- **Ground cover is laid per chunk while it is on**
+  ([ADR 0013](../adr/0013-ground-cover-is-laid-per-chunk-while-on.md)). A spot grows what the
+  terrain draws under it: a triangle drawn as bare rock (its normal under `ROCK_NORMAL_Y`) grows
+  stones, as rock does, and a cell drawn in its cover's bare variant (a school's asphalt, a
+  vineyard's dirt rows, an olive grove's terrace strips) grows nothing; otherwise its 4 m cell's
+  land cover decides:
+
+  | Grows | Covers |
+  |---|---|
+  | grass tufts, flowers among them | meadow, grassland, piste, park, olive |
+  | grass tufts | residential, school, scrub, sparse, vineyard, ruins |
+  | stones | scree, rock, sparse, quarry, pebble, river, ruins |
+  | nothing | forest, conifer, mixed, farmland, farmyard, pitch, cemetery, parking, industrial, paved, platform, lake, sea, sand, and every apron cell past the map's bounds |
+
+  A cell has 12 spots (slice 11's previews set it), each placed, given its kind and
+  sized by a hash of the cell's index counted from the region's anchor (`anchorOf`) and the spot's
+  number, so a chunk's cover is the whole-map build's cut. A spot grows nothing where an at-grade
+  road's carriageway or paving lies over it at the terrain's height (a test beside `surfaceAt`,
+  built: on the roads of the tiles the chunk's terrain reads, each once, out to `surfaceAt`'s 0.5 m
+  verge, skipping a deck or a tunnel more than 1 m off the terrain as `surfaceAt` does: `surfaceAt`
+  alone answers "gravel" or "stone" for a track and a scree alike), on the track bed out to its foot
+  (`trackNear` in `src/render/track-index.ts`), inside a river line's drawn water (the ribbon
+  `waterPiece` lays, `reachOf` wide whatever the flow), inside a building's footprint or on a
+  station platform, whose slab stands over the terrain (built: the copy of its rings the map keeps,
+  `MAP.derived.platforms`; slice 11's review found 827 spots standing through the slabs). The river
+  cover's stones lie on its bed whatever the day's flow, under the water when it runs high, so no
+  lay reads the live discharge. The lifts' stations and carpets stand on few cells, and a tuft may
+  stand under one: a known limit. Each spot stands on the drawn terrain's triangle under it
+  (`terrainNodeY`, the cell split south-west to north-east). A chunk draws each kind as one
+  instanced draw of a shared low-poly shape (a tuft of seven blades, built: three or four read as one-texel specks on slice 11's previews, a flower on its stem,
+  a stone), with one `vec4` an instance: its place, and a code holding its seed, size, tint and
+  ground face (whether it faces north, for the snow, as a tree's face rides in its phase's
+  fraction; built: its north and east parts, which also light the blades as the ground under them
+  and draw their snow by the ground's face, not their own normal); the array leaves the heap once uploaded. The world lays the cover as the flows say
+  ("Ground cover on and off"), drops it when the switch turns off, and builds it again with the
+  chunks after a lost WebGL context (slice 10). Its material is a lit weather variant with a
+  stand-in (render standards, "Lit materials"): tufts receive the sun's shadows and cast none,
+  sink away where the terrain shows snow (the terrain's rule, by height and the face in the code),
+  dry toward straw with the summer drought (`uDryness`), and sway at their tips with the crowns'
+  wind (built: the crowns' sway uniforms, its amplitude, lean and axis, with a flutter of their own
+  in place of `VERTEX_SWAY`'s gust front, whose constants sit in a map input: a 20 m wave, half
+  the front's, shifted by its `uGustShift` as the wind turns). A flower is open
+  from 10 April at sea level, 5 days later per 100 m up (24 June at 1,500 m), for 42 days, its own days drawn within ±7 by its seed, and is drawn as a tuft
+  outside them. The depth outlines would ring a shape whose top stands over about 0.5 m, as the
+  ground behind it from the 30° view lies twice its height deeper, past the outlines' 1 m (built:
+  the texel over a top lies a texel further down the ground, and a slope falling away from the
+  view adds more, so a top over about 0.43 m is ringed on level ground at 8 texels a metre; slice
+  11's review found 34% of the open flower heads and 18% of the tufts ringed on a meadow). So the
+  cover marks its texels in the scene target's alpha (16, over the actors' 2), and the post pass
+  outlines none of them; the rain splashes leave them as they leave the actors'.
+- **Ambient life is two pools near the player**, made at start in the effects host
+  (`src/render/effects.ts`) and fed each frame by `DrawEffects`, held still while the game is
+  paused as the smoke is. Falling leaves: 128 small quads, each its tree's autumn colour, given
+  off by the broadleaf trees within 40 m of the player from each tree's colouring day to its leaf
+  fall (the 23 days `COLOURING` puts before the fall, each tree's days by its draw, as `leavesOf`
+  meets them), more as its fall day nears and in a gust; a marcescent oak, whose dead leaves hang
+  on (`Crown` "dead"), gives off a tenth as many from its fall to its leaf-out. A leaf flutters
+  down drifting with the wind, lies on the ground under it for 3 s and shrinks away (built: one the
+  wind carries out of view, 90 m from the player, shrinks away in the air). Fireflies: 64
+  unlit points of one texel, bright enough for the bloom to spill round them, kept on a lattice of
+  8 m cells keyed to the world within 50 m of the player: a cell qualifies when its cover is
+  meadow, grassland, scrub, olive, park or sparse, or a wood's within 8 m of open ground, inside
+  the fireflies' season at its height, from an hour after sunset to 23:30, with no rain falling,
+  the wind under 4 m/s, the air at 15 °C or more and no lit street lamp within 25 m (`lampsIn`),
+  and holds one when its hash falls under 0.4: about 49 in an open meadow, of the 123 cells within
+  50 m, and past 64 the farthest stay dark. Each drifts 0.5–2 m over the ground and flashes about
+  once a second.
+- **The heap cut** (slice 10) frees about 19 MB of the phone's start heap at Medium (148.8 MB on
+  `main` at b5be179b, 2026-12-19), each cut answering exactly as before, as the cuts under
+  [Start-up](../architecture.md#start-up) did. The reading (`usedJSHeapSize`) counts every
+  ArrayBuffer's backing store, and typed arrays held 60% of it, so the cuts are there:
+  - the world's tree buckets hold one `Int32` a tree (its index in its tile's list and which of
+    its nine images, itself or a mirror, stands in the chunk), where they held four `Float64`s,
+    and a chunk's build works out its trees' place, size and seed from them (`bucketTileTrees` in
+    `src/render/trees.ts`): 7.8 MB;
+  - a chunk's static meshes drop their arrays once three has uploaded them (`staticMesh` in
+    `src/render/world.ts`), as the tree models' do; nothing on the CPU reads them, and after a
+    lost WebGL context the world drops every chunk in memory, so each builds again, its ground
+    cover with it: 4.9 MB at the start, more as more chunks are drawn;
+  - the world reads the chunk plan's boxes rather than a copy of them (`src/render/world.ts`):
+    3.5 MB;
+  - the global pieces by chunk are a map over the 867 chunks a piece reaches, not an array over
+    all 145,780 (`bucketPieces` in `src/render/pieces.ts`): 2.8 MB.
+
+  A prototype holding these and the tile trees as `Int32` read 126.1 MB against 148.8 (three runs
+  each, alternating, production builds, headless Chrome on an M4 Pro), its first frame, longest
+  task, p95 frame and download unchanged. The tile trees as `Int32` (3.3 MB, map-format code the
+  map build imports), each edge's length worked out when read (3.3 MB) and the walk edges' list
+  dropped once flagged (1.6 MB) are left for later: the four cuts clear the bar without them.
 - **The settings.** The presets and the switches' type live in `src/render/graphics.ts`, with the
   one function that applies a set of switches to the view, the sky host and the effects; the
   player's choice lives in a store in `src/hud/graphics.ts`, kept in `localStorage` as
@@ -228,13 +350,30 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
 - **Ultra is High with Sharp shadows.** A further Ultra-only knob waits until an effect needs one.
 - **Sun shafts follow the shadows' direction**, cast from at least 20° up: a beam in the fog then
   lines up with the shadow it leaves on the ground.
-- **Smooth gradients** ship only if a preview shows banding in fog or sea gradients at Medium; with
-  none, the slice closes with its screenshots and no code for it. Slice 4 found none: Medium
-  frames of the valley fog at Aulla and Fosdinovo and of the sea off the Magra's mouth at noon,
-  sunset and night step by single 8-bit levels (about 0.5 L* in the darkest sea), with no band
-  visible at native scale, so it is not built.
+- **Smooth gradients**, a 4 × 4 ordered dither of under one 8-bit step after the sRGB step, was to
+  ship only if a preview showed banding in fog or sea gradients at Medium; with none, the slice
+  closed with its screenshots and no code for it. Slice 4 found none: Medium frames of the valley
+  fog at Aulla and Fosdinovo and of the sea off the Magra's mouth at noon, sunset and night step by
+  single 8-bit levels (about 0.5 L* in the darkest sea), with no band visible at native scale, so it
+  is not built.
 - **The splashes and sparkle twinkle** at most 3 times a second per texel over small areas, under
-  WCAG 2.3.1's flash threshold.
+  WCAG 2.3.1's flash threshold; a firefly flashes about once a second in one texel, under it too.
+- **What grows where** follows the terrain's covers as Design lists them; how dense the tufts
+  stand, their sizes and the flowers' colours (poppy red, daisy white, buttercup yellow, a few
+  violet) are tuned on slice 11's previews, where the user can veto them (decision 4).
+- **No ground cover in the woods, on roofs, decks or in tunnels**: the woods' floors keep their
+  litter and undergrowth, and the cover grows on the terrain alone. Grass does not bend under feet
+  or wheels.
+- **The fireflies' season and hours** are the Italian species' (Luciola italica and lusitanica,
+  Lampyris noctiluca: [lampyridae.it](https://www.lampyridae.it/en/notes-on-biology-of-italian-taxa/),
+  [kraugh.it](https://www.kraugh.it/lucciole/)): from the end of May on the plain to the end of
+  August at 1,300–1,500 m, from about an hour after sunset to 23:30, over meadows, hedgerows, wood
+  edges and stream banks, shunning lit streets. The window is set from 25 May to 10 July at sea
+  level, 3.5 days later per 100 m up (13 July to 28 August at 1,400 m); the rain, wind and 15 °C
+  limits are ours.
+- **Leaves fall only from the broadleaf trees** that drop them (`SEASONAL` in
+  `src/sim/sky/leaves.ts`), not from evergreens, and gather in no pile: the woods' floor already
+  turns to litter as they fall (`litterOf`).
 
 ## Acceptance
 
@@ -246,7 +385,9 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
    compiler reorder float maths, at most 1/255 per channel, and the PR states the share of texels
    that differ.
 2. **No compile on a change.** Cycling every switch on and off behind the Settings dialog and in
-   play leaves `gta.renderer.info.programs.length` as it was at "Press any key".
+   play leaves `gta.renderer.info.programs.length` as it was at "Press any key", read once each
+   effect has drawn with its switch on (Ground cover with its tufts in view, Ambient life with a
+   firefly or a leaf in view).
 3. **Budgets and GPU time.** `pnpm perf` holds every start-up budget on the desktop profile at High
    and on the phone profile at Medium ([Start-up budgets](../architecture.md#start-up-budgets)),
    and the GPU time per frame (Design, "Measuring the GPU") at Low is below High's at the desktop
@@ -260,7 +401,30 @@ scene ──► target (texel res + margin, HalfFloat, depth; water's mirror sha
    of on against off, at Monzone, Sarzana, the Magra's mouth and a valley in fog, at noon, at sunset
    and at night, in clear weather and in rain or snow.
 6. **Reduced motion.** Under `prefers-reduced-motion` the sparkle's and the splashes' phase uniform
-   holds still (unit test).
+   holds still, and a firefly glows at a steady level instead of flashing (unit tests).
+7. **Room in the heap.** The phone profile's JS heap after GC at Medium reads at least 15 MB under
+   the merge-base's (production builds, three runs of each, alternating), and the cut changes
+   nothing else: the saves of seeds 1, 7 and 42 hash as the merge-base's every 600 steps over
+   3,600 steps, acceptance 1's shots are byte-equal, a chunk's trees are the whole-map build's
+   cut, and after a lost and restored WebGL context (`WEBGL_lose_context`) every chunk in view
+   draws again.
+8. **Ground cover where it belongs.** Over the chunks round Monzone station (found by geometry),
+   no tuft, flower or stone stands on an at-grade carriageway or paving, on the track bed, inside a
+   river line's drawn water, inside a building or on a platform, while the meadow over a road tunnel keeps its
+   tufts; each stands on the drawn terrain; each cover and each rock-drawn triangle grows only its
+   kinds; a chunk's cover equals the same area cut from a whole-map build; a flower is open only
+   inside its window at its height, and a tuft on a north face sinks under snow at the height
+   the terrain shows it there (unit tests). A chunk's cover takes at most 1 ms on average and
+   2 ms at the 99th percentile to lay (Node, the four tiles by Monzone, as `treeMeshes` is
+   measured). Turning the switch off, and a chunk with cover dropping, bring
+   `gta.renderer.info.memory.geometries` back to its count before, and the heap after GC back to
+   its reading with the switch off; after a lost and restored WebGL context (`WEBGL_lose_context`)
+   the cover draws again.
+9. **Ambient life when and where.** A firefly cell holds one only inside the season at its height,
+   the hours, the weather and away from lit lamps, never in a wood's interior or on a paved cover,
+   and an open meadow's 50 m holds about 49; leaves fall only from a broadleaf crown between its
+   colouring day and its fall, and from a marcescent oak a tenth as many until its leaf-out, never
+   in summer, nor from evergreens (unit tests).
 
 ## Slices
 
@@ -279,17 +443,27 @@ turns on by default.
    on 1.
 3. **Ambient occlusion and edge highlights**, with the normals from depth and the wider margin.
    Acceptance 1, 2, 3, 5. Depends on 2.
-4. **Distance haze, golden hour and smooth gradients.** Acceptance 1, 2, 3, 5. Depends on 3.
+4. **Distance haze and golden hour.** Acceptance 1, 2, 3, 5. Depends on 3. Smooth gradients was
+   planned here too and dropped (Assumptions).
 5. **Bloom.** Acceptance 1, 2, 3, 5. Depends on 4.
 6. **Sun shafts and lamp beams.** Acceptance 1 to 5. Depends on 5.
 7. **Shine** (water sparkle, wet roads, vehicles). Acceptance 1, 2, 3, 5, 6. Depends on 2.
 8. **Water reflections**, with the mirror share in the target's alpha. Acceptance 1, 2, 3, 5.
    Depends on 6 and 7 (the post pass and the water variant).
 9. **Weather detail.** Acceptance 1, 2, 3, 5, 6. Depends on 8.
+10. **Room in the heap** (issue #224, decision 7). The heap cut (Design). Acceptance 1, 3, 7.
+    Depends on 9.
+11. **Ground cover**, its switch and its row in Settings. Acceptance 1, 2, 3, 5, 8, its previews
+    on game dates that show each kind: a meadow on 10 May, a snow day, a dry August afternoon and
+    a scree slope and a river's gravel at noon. Depends on 10.
+12. **Ambient life**: its switch and row, the falling leaves and the fireflies. Acceptance 1, 2, 3,
+    5, 6, 9, its previews on a chestnut wood in early November and a meadow at 22:30 on 20 June
+    (built: 22:00 falls before the fireflies' hour, the sun setting there at 21:06). Depends on 10.
 
 Slices 3 to 6, 8 and 9 edit the post pass and run one after another; slice 7 edits the materials
-and can run beside slices 3 to 6. A follow-up issue holds ground cover and ambient life, behind the
-heap budget.
+and can run beside slices 3 to 6. Slices 11 and 12 both add a switch to `src/render/graphics.ts`
+and Settings, so they run one after the other, ground cover first, as it holds the most risk
+(the chunks' build time and the look).
 
 ## Open questions
 

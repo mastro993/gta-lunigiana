@@ -68,6 +68,11 @@ export const SKY_UNIFORMS = {
   uGustShift: { value: 0 },
   /** The view's zoom, texels per metre. */
   uTexelsPerMetre: { value: 8 },
+  // Shine (render/sky/shine): the graphics settings' switch, and the sparkle's phase `applySurface` writes.
+  /** Whether the water, wet roads and vehicles shine (the graphics settings' Shine). */
+  uShine: { value: false },
+  /** The sparkle's phase on the water, ticks (`advanceSparkle`): held still under reduced motion. */
+  uSparkle: { value: 0 },
 }
 
 /** Copies this frame and the post pass's `exposure` into `SKY_UNIFORMS`: the sky host calls it once per frame, before the scene renders. */

@@ -8,7 +8,8 @@ import { CROSSINGS } from "../../sim/rail/crossings.ts"
 import { LOOK } from "../../sim/testing.ts"
 import { vehicleNode } from "../actors.ts"
 import { makeCrossings } from "../crossings.ts"
-import { actorMaterial } from "../geometry.ts"
+import { actorMaterial, vehicleMaterial } from "../geometry.ts"
+import { coverMaterial } from "../ground-cover/material.ts"
 import { terrainY } from "../ground.ts"
 import { PersonNode } from "../people.ts"
 import { signalLampMaterials, vehicleLampMaterials } from "../sky/glow.ts"
@@ -26,18 +27,19 @@ const meshes = (root: Object3D): Array<Mesh> => {
   return found
 }
 
-test("the stand-ins hold every material the streamed world, the actors, the trains and the crossings draw, trees instanced with instance colours as in a chunk", () => {
+test("the stand-ins hold every material the streamed world (its ground cover too), the actors, the trains and the crossings draw, trees instanced with instance colours as in a chunk", () => {
   const { group, dispose } = standIns()
   const warmed = new Set<Material>(meshes(group).map((m) => m.material as Material))
   // The world around the spawn (a village, a river, woods) and the Sagro summit; people, a car with its lamps both ways.
   const parent = new Group(),
     world = new World(parent)
+  world.groundCover = true
   for (const [x, y] of [
     [MAP.spawns.player.x, MAP.spawns.player.y],
     [2364, -5129],
   ] as const)
     streamAround(world, new Vector3(x, terrainY(x, y), -y))
-  const car = vehicleNode("panda", 0xb8312b, actorMaterial),
+  const car = vehicleNode("panda", 0xb8312b, vehicleMaterial),
     walker = new PersonNode(LOOK, actorMaterial)
   car.setLamps(true)
   // The player and the car they drive show their x-ray boxes, built the first time they show.
@@ -78,11 +80,19 @@ test("the stand-ins hold every material the streamed world, the actors, the trai
       `${mesh.name || mesh.type}: its material is warmed up`,
     )
   assert.ok(warmed.has(vehicleLampMaterials.off) && warmed.has(vehicleLampMaterials.on))
+  assert.ok(
+    warmed.has(vehicleMaterial) && warmed.has(actorMaterial),
+    "the vehicles' and the actors'",
+  )
   const trees = meshes(group).filter((m) => m instanceof InstancedMesh)
   assert.ok(
     trees.length > 0 && trees.every((t) => t instanceof InstancedMesh && t.instanceColor !== null),
     "instanced with instance colours: the chunks' program",
   )
   assert.ok(meshes(parent).some((m) => m instanceof InstancedMesh && m.instanceColor !== null))
+  assert.ok(
+    meshes(parent).some((m) => m.material === coverMaterial),
+    "the ground cover streams with them",
+  )
   dispose()
 })

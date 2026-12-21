@@ -128,7 +128,7 @@ the shipped map's terrain ([Checks and tools](#checks-and-tools)). The coast tes
 the shipped map's coast now, the nine tiles x −14000…−8000 by y −16000…−10000 (`COAST` in
 `coast-map.ts`: `readMapWindow` joins them, the game's lookups read the tiles they ask for) and run
 in `pnpm test:map`: `coast-sea.map-test.ts` and `coast-shore.map-test.ts`, and the render checks
-`water-coast`, `terrain-coast`, `effects-coast` and `tunnels-coast` ([Checks and
+`water-coast`, `terrain-coast` and `effects-coast` ([Checks and
 tools](#checks-and-tools)). The terrain chain's own-terrain and own-OSM machinery (`ownTerrain`,
 `ownOsm`: the mosaic fetch, `readDtm`) stays, with no region using it, for the next far test region.
 
@@ -502,7 +502,7 @@ With them the peak stands at the sources' end (the features stage) and at the tr
 that brings the build back near the check takes its next cut from the sources' end.
 
 A plain JS array holds about 134 million entries, fewer than Lunigiana's grid has nodes, so
-whatever reads the whole box's grid (the build, `place.map-test.ts`, `terrain-seams.map-test.ts`)
+whatever reads the whole box's grid (the build, `terrain-seams.map-test.ts`)
 holds it in typed arrays: a plain array throws `RangeError: Invalid array length`.
 
 ### 1. Sources (`osm.ts`, `ctr.ts`, `dbt.ts`, `nc5.ts`, `ctr-rail.ts`, `shp.ts`, `ucs.ts`, `crs.ts`)
@@ -574,7 +574,9 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
     24D25, 24D33 and 24D57 Fivizzano's). `crs.ts` converts their EPSG:6707
     (RDN2008 / UTM 32N) coordinates. Its layers: `AED` (the volumetric units, `Qt_grmax` the highest
     eave), `AGE` (garages and ruins, beside the rail's areas), `AVI` (road surfaces, 0101 asphalt
-    and 0102 dirt, named by `Toponimo`) and `AZR` (the area each sheet maps). The 2019 sheets map
+    and 0102 dirt, named by `Toponimo`; the 13 in a tunnel, `Sede` 054, among them the A15's
+    Galleria Calcinara and Barbarasco, are marked, pave no ground and fit only roads in a tunnel)
+    and `AZR` (the area each sheet maps). The 2019 sheets map
     the villages and the settled valley floors (Vinca, Tenerano, Ugliancaldo and the Solco quarries
     included, none of Sillano Giuncugnano, Carrara or Luni); the mountains between them are
     unmapped. A sheet with no garages or road
@@ -900,9 +902,9 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
   waves, tens of metres across a big hole. What the lattice leaves at the cells beside the fill (the
   better source's relief finer than 50 m, which a 10 m DTM lacks) is carried 50 m in by a membrane
   on the 1 m cells (over-relaxed sweeps, held at that leftover beside the rim and at 0 past 50 m).
-  Both cost a bounded amount per cell, so a hole fills in time linear in its cells, with no step
-  over 0.1 m at its rim (`fill-chain.long-test.ts`); the inverse-squared-distance spread before cost
-  the cells times the rim. Within 2 m, not only beside
+  Both cost a bounded amount per cell, so a hole fills in time linear in its cells, where the
+  inverse-squared-distance spread before cost the cells times the rim; a 5 km hole leaves no step
+  over 0.1 m at its rim (`fill-chain.long-test.ts`). Within 2 m, not only beside
   it: a pocket of surface model a cell or two off the LiDAR is bent onto it too, so the 10 m DTM
   between them finds them agreeing. Wider, the fit reads relief the hole does not share, and moves
   the fill metres off.
@@ -1585,22 +1587,24 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   i −19…−16 for j 15…17 ([Map files](#map-files)). A later part fills a notch when its rectangles
   cover it.
 - **Lines** (roads, water, rail, barriers and the CTR's tracks) are clipped to the play area
-  (`clipToPlay`): each segment is cut where it crosses the outline and each stretch kept by its
-  middle. Original vertices keep their OSM ids and cut points have none, which is how the
-  road-exit caps, the graph's exits and the rail's terminals find where a line leaves
-  (`clipPieces` also gives each piece's start along the whole line, which only a pier's runs read,
-  to keep their wet and dry stretches in order, `shore.ts`). On a vertical or horizontal
-  edge the cut is Liang–Barsky's to the bit (t = (X − a.x) / dx). A cut on the same 0.1 m point (the
-  grid the map is written on) as the vertex beside it takes that vertex's place, the vertex's id
-  dropped from that line (the cut keeps none, which is how those stages find where it leaves; no
-  such vertex is a junction today), and a piece left on one point is dropped, so no piece ships a
-  segment of no length, which as a road-graph edge of 0 m breaks the traffic graph's and the rail's
-  checks (an edge passing a few centimetres from a vertex made one). A stretch shorter than 10 µm
-  between two crossings is a corner passed, too short for its middle to tell: past a convex corner
-  it is left out, as Liang–Barsky takes the later of two entries, and past a reflex one (both
-  stretches beside it in play) it is kept, so a road round an L's inner corner is not cut in two.
-  The roads, water and rail are also cut to what lies beyond the outline in the box (`clipBeyond`),
-  for the trees there to keep off ([section
+  (`clipToPlay`): each segment is cut where it crosses the outline (tested against the outline's
+  edges in the bands its rows reach and a metre round them, `edgesAcross`, which hold every edge it
+  crosses; an edge on the segment's own line beyond its rows is left out, where a walk over all of
+  them could cut from rounding alone) and each stretch kept by its middle. Original vertices keep
+  their OSM ids and cut points have none, which is how the road-exit caps, the graph's exits and the
+  rail's terminals find where a line leaves (`clipPieces` also gives each piece's start along the
+  whole line, which only a pier's runs read, to keep their wet and dry stretches in order,
+  `shore.ts`). On a vertical or horizontal edge the cut is Liang–Barsky's to the bit (t = (X − a.x)
+  / dx). A cut on the same 0.1 m point (the grid the map is written on) as the vertex beside it
+  takes that vertex's place, the vertex's id dropped from that line (the cut keeps none, which is
+  how those stages find where it leaves; no such vertex is a junction today), and a piece left on
+  one point is dropped, so no piece ships a segment of no length, which as a road-graph edge of 0 m
+  breaks the traffic graph's and the rail's checks (an edge passing a few centimetres from a vertex
+  made one). A stretch shorter than 10 µm between two crossings is a corner passed, too short for
+  its middle to tell: past a convex corner it is left out, as Liang–Barsky takes the later of two
+  entries, and past a reflex one (both stretches beside it in play) it is kept, so a road round an
+  L's inner corner is not cut in two. The roads, water and rail are also cut to what lies beyond the
+  outline in the box (`clipBeyond`), for the trees there to keep off ([section
   12](#12-trees-spawns-districts-treests-spawnsts-districtsts)), and the water for the catchments to
   burn, so a river the outline cuts drains on down it ([section
   6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)); the map never carries
@@ -1661,8 +1665,13 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     station on a surface measures the surface across the centreline. Stations with more than 10 m on
     either side (squares, car parks) are skipped. A road with at least half its stations, and three
     or more, on a surface takes the median width (clamped to 3–12 m) and asphalt or dirt by most
-    stations. It takes the street name most stations share (the survey's upper-case toponym when it
-    begins VIA, VIALE, PIAZZA, PIAZZALE, PIAZZETTA, VICOLO, LARGO or SALITA, cased like
+    stations. A surface in a tunnel (the 2019 CTR's `Sede` 054) is measured only by a road in a
+    tunnel (not a building passage), at the stations where it lies under the road's line; that
+    road's other stations measure the surfaces at grade, as the surveys map an underpass at grade
+    under its bridge. Measured by any road, the A15's surface in the Galleria Barbarasco gave the
+    SP di Tresana over it (OSM 85957072) 11 m, where its own surfaces give 6.8 m (issue #128). It
+    takes the street name most stations share (the survey's upper-case toponym when it begins VIA,
+    VIALE, PIAZZA, PIAZZALE, PIAZZETTA, VICOLO, LARGO or SALITA, cased like
     "Via Castel dell'Aquila", "Via XX Settembre", "Via Sant'Antonio", "Via del Prà" and
     "Via G.B. Natali": an article lower-case, elided or not, both sides of any other apostrophe
     title-cased, a final vowel and apostrophe the vowel with a grave accent, as the surveys' ASCII
@@ -3104,6 +3113,47 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   every bridge's end rose: Cesena's Viadotto John Fitzgerald Kennedy and Via Cavalcavia, which
   cleared the rail, by up to 4.4 m. The rail keeps its own grade: the roads meet it at level
   crossings.
+- A road at grade keeps the level of each road at grade fitted before it that it meets at a
+  junction across that road's surface (within w/2 + `ROAD_PAD` of its centreline, as the game reads
+  a road): its junction overlap (`overlapsOf`, `overlapPins` and `stuckOverlaps` in
+  `junction-overlaps.ts`, `Spec.meets`). From the junction, each of its samples there is pinned at
+  the level of the other road's line nearest it, as written, out to a sample of its own at the
+  first point off that surface (found to 0.1 m, and kept in the line as written), so the road
+  climbs or falls only from the other road's edge. Pinned at the shared node alone, with its next
+  sample 4 m on, a road climbing or falling from a junction did so from the other road's
+  centreline: inside that road's carriageway it stood over or under the other with its slope, its
+  ribbon laid over the main road, and the game's blend of the two surfaces (`groundZ`) put a step
+  in the road fitted first. The terrain under the carriageways (below), coming down to the lowest
+  road where carriageways overlap, took away the terrain that had held a falling road up to the
+  main road's level there, and made such steps more common. Four rules keep the road on its own
+  line past the overlap:
+  - An overlap's pins hold their own samples alone (`Pin.pulls`): the fit pulls the profile toward
+    a pin's level over 30 m round it, and a few pins side by side pulled with their full weight,
+    dragging the road past them toward the junction's level.
+  - A road still on the other's surface at twice that surface's reach from their junction (`CROSS`)
+    runs along it, forking off at less than 30°, and has no overlap: their carriageways overlap
+    there only because their widths are rounded up, and held at the other's level along them, a
+    ramp off a motorway was pushed off its own ground.
+  - A road meets no road that ends at their junction where it carries that road on (the same
+    street split into two ways there, turning by less than 60°), nor a side road ending on it where
+    it passes through the junction (`metOn`): the surface round such an end is that road's end, not
+    a carriageway the road crosses, and held to it, the far half of a split street and a through
+    road past each side road ending on it were held flat at the junction's level.
+  - An overlap the fit leaves steeper than the pass's relaxed grade on leaving it lets go, and the
+    chain is fitted again without it: there the road meets another level close by, another road's
+    junction or a tunnel's portal pinned, or a deck humped over a clearance, and the overlap left it
+    too little room to reach it.
+
+  Limits stay. A road's ribbon is level across its line, so where it meets a road on a grade its
+  edges stand off that road's surface by about the grade times its own half width (0.25 m for a
+  5 m road on a 10% road), more where it is the wider road. A road forking off at a shallow angle,
+  or one let go, still meets the other with its own slope. On ground steeper than the road's
+  relaxed grade, a road leaving an overlap reaches its own line only past it, so near the junction
+  it runs up to about the overlap's length times its grade off that line (some 1 m on 30% ground).
+  Which road is fitted first, and so keeps its own line, is the order of the fit (`grownChains`):
+  by pass, then within a pass the longest chain touching a level already set, not the roads'
+  classes. The paths and steps at grade, which follow the
+  terrain, are not held so.
 - The profile is then fitted to a grade limit through hard pins: elevations already set at shared
   nodes by earlier chains, and the rail's, the overpasses' and the junctions' bounds. The fit is the
   midpoint of the two grade envelopes, so cut and fill split evenly. A bound the fit breaks (a road
@@ -3133,14 +3183,31 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   carriageway at Calcinara, at grade over a dip the survey reads 13 m under its twin 12 m beside it,
   relaxed, climbed 8.5% over 8 m and 6.7% over 100 m into it and out. Junction-reach links take
   their pass's `relax` too.
+- Every road but the motorways and trunk roads follows the ground's climb (`climbs` in
+  `ROAD_PASSES`, `climbOf` in `profile-fit.ts`, [ADR
+  0014](adr/0014-roads-follow-the-grounds-climb.md)): each segment's grade limit rises to 1.5 times
+  the grade of the smoothed ground between the points 40 m either side of it, where that is steeper
+  than the class's grade, up to the same 1.5× the class limit the fit relaxes to. A hillside climbs
+  over the whole 80 m, so the road lies on it; a step in the survey shorter than that (the gap an
+  unmapped bridge's deck leaves in the LiDAR, a wall its line crosses) climbs only its height over
+  the 80 m, and the road bridges a low one at its class's grade (up to about 5 m on a main road, 8 m
+  on a lane, 10 m on a track; a taller one up to the relaxed grade). Within 40 m of a chain's end
+  the window is cut there, so the road follows the climb of the ground beside its end, and a low
+  step there reads steeper and may be climbed up to the relaxed grade: shifted inward to keep its
+  80 m, the window read a lane's climb up a bank from its junction over the flatter ground past the
+  bank's top, and held the lane under the bank. Held to its class's grade until it strayed 4 m, a road climbing a steeper hillside ran in
+  a cutting up it and on a bank down it. The steepest each class may climb is what it was, though
+  more of its length climbs near that. Without the ceiling the road followed the survey's ground
+  wherever it climbed, and where an OSM line leaves its road's bench (the inside of a hairpin) or
+  crosses a cliff, it climbed past what the traffic climbs (ADR 0014 holds the measures).
 
 | Pass (in order, `RAIL_PASS` and `ROAD_PASSES` in `profiles.ts`) | Grade limit | Smoothing half-window | Rank |
 |---|---|---|---|
 | rail | 2.5% | 100 m | 2 |
 | motorway, trunk | 6% | 100 m | 0 |
-| primary, secondary, tertiary (the SR445 is primary) | 10% | 20 m | 1 |
-| unclassified, residential | 15% | 20 m | 3 |
-| service, track | 20% | 20 m | 4 |
+| primary, secondary, tertiary (the SR445 is primary) | 10%, up to 15% on a steeper hillside | 20 m | 1 |
+| unclassified, residential | 15%, up to 22.5% on a steeper hillside | 20 m | 3 |
+| service, track | 20%, up to 30% on a steeper hillside | 20 m | 4 |
 | tracks only the CTR has (written after every road) | the nearest running track's level | – | 5 |
 | paths and steps: their bridges and tunnels, and the paths and steps at grade that lead onto them (`PATH_PASS`, after every road) | 20% (30% relaxed) | none | 6 |
 
@@ -3209,12 +3276,19 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   where the hiking path 291684761 at grade met it). Their bridges and
   tunnels are profiled last (`PATH_PASS`
   in `profiles.ts`, run by `path-pass.ts`), each chain from the levels set at its ends: the way it meets at grade (a
-  fitted road's level), the deck of its OSM `layer` it joins, else the ground; under the rail at
-  most the clearance below it. Each is fitted sample by sample (`ramps`), as a road at grade is,
-  at the service and track roads' 20% (30% where the fit strays from the ground), over or under
-  the ways it crosses (`road-levels.ts`: `maxheight`, else 2.5 m for a way only people use and
-  4 m for one vehicles do, plus the 1.5 m deck), and straight between two pins it cannot meet
-  within that grade (a stair). Unsmoothed, a deck is the line between its ends before the fit.
+  fitted road's level), the deck of its OSM `layer` it joins, else the ground. Each is fitted
+  sample by sample (`ramps`), as a road at grade is, at the service and track roads' 20% (30%
+  where the fit strays from the ground), over or under the ways it crosses (`road-levels.ts`:
+  `maxheight`, else 2.5 m for a way only people use and 4 m for one vehicles do, plus the 1.5 m
+  deck) and under the rail where the track crosses (`roadBounds` in `rail-levels.ts`: `maxheight`,
+  else 4 m, plus the deck, on the sample nearest the crossing, which an end's pin outranks when
+  that sample is the end), and straight between two pins it cannot meet within that grade (a
+  stair). So a tunnel whose ramps OSM maps inside it dips in its bore from the roads at grade at
+  its ends: held at the rail's clearance at an end where a road had set its level, Cesena's
+  Sottopasso del Mare (23605012), the Sottopasso Ravennate's south end (69738415) and the
+  underpass 64924424 by Via Sant'Andrea stood 5.4–5.8 m under the road they share a node with, and
+  their mouths were buried (issue #127). Unsmoothed, a deck is the line between its ends before the
+  fit.
   A bridge's deck then spans between its humps, each sample raised to the lower of the highest
   before it and the highest after it (a bore keeps its dip, and so does a deck held under a way over
   it): fitted sample by sample, the coast's 153 m cycle footbridge 522153380 fell from 7.7 m over a
@@ -3415,7 +3489,7 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   leading out of a mouth crowds it where it passes between the wall's foot (`wallFoot`: 0.5 m under
   the lower of the road's surface and the ground at the face's ends) and its top. A part's road
   tunnels need nothing more: the build finds and bakes their mouths in any region, and
-  `src/render/__tests__/tunnels.map-test.ts` (with its Cesena, L and coast twins) checks every one
+  `src/render/__tests__/tunnels.map-test.ts` (with its Cesena and L twins) checks every one
   drawn, finds again by geometry why each open one is open, checks the roads at grade round each
   mouth lie over the terrain and their painted lines over them, and pins each region's counts of
   roads in tunnels, passages, metres, wall triangles, mouths, portals, head walls and open mouths by
@@ -3613,8 +3687,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   blends overlapping at-grade surfaces by how deep inside each a point is (`groundZ`), and the
   terrain held the lower one up to the upper one's level there before, so the upper road's edge now
   dips toward the lower one: about twice as many points on such edges stand more than 1 m under
-  their road, and about a third fewer on the lower roads stand more than 1 m over theirs (a known
-  limit, until two at-grade roads' profiles agree where their carriageways overlap). The pass
+  their road, and about a third fewer on the lower roads stand more than 1 m over theirs. A road
+  now keeps the level of a road it crosses from a junction across that road's carriageway (its
+  junction overlap, above), so the two profiles agree there; where one forks off the other at a
+  shallow angle, or its overlap let go, they still do not (a known limit). The pass
   lowers whatever stands there, a narrow stream's rock or a river's gravel bar, and what stands on
   the ground follows it: a building's floor (capped at a node the paths' approaches moved,
   `floors`), the walls' slopes, the lanes and the water samples (the perched check,
@@ -4835,7 +4911,7 @@ y1, ...]` arrays. Rings are open: outer rings counter-clockwise, holes clockwise
 | `name`, `hash` | the map's file name (`monzone`, `cesena`: its tiles are in the directory of that name) and the build hash |
 | `origin`, `mPerDeg` | projection origin (lat, lon) and metres per degree |
 | `bounds` | the built terrain's box `minX`, `minY`, `maxX`, `maxY` (m): the box round every part's rectangles, which the heightmap spans |
-| `outline` | the play area's outline (`src/tools/play-area.ts`): flat rings on 0.1 m, outer counter-clockwise, holes clockwise (the play area left of every edge), each from its lowest (y, x) vertex; `insideRings` and `ringsDistance` (`src/sim/map/outline.ts`) test points against it. Lunigiana's is one ring, Cesena's one ring, `bounds` itself. The game tests a point against the play area with it (`inPlay` and `outlineDistance` in `src/sim/map/index.ts`: teleports, bolts, herds, tunnel portals), the minimap clips to it, and the build's overview is transparent outside it; `bounds` is only the heightmap's extent |
+| `outline` | the play area's outline (`src/tools/play-area.ts`): flat rings on 0.1 m, outer counter-clockwise, holes clockwise (the play area left of every edge), each from its lowest (y, x) vertex; `insideRings` and `ringsDistance` (`src/sim/map/outline.ts`) test points against it, `insideRings` on the edges of the horizontal bands near the point (one band a vertex: the point's band for the even-odd test, and the bands within its margin and a metre for the edges it may lie on), which answers as a walk over every edge does: the build tests every cell of the walls and the terrain's sources against it. A ring's bands are made on its first test, so a ring must not change once tested. Lunigiana's is one ring, Cesena's one ring, `bounds` itself. The game tests a point against the play area with it (`inPlay` and `outlineDistance` in `src/sim/map/index.ts`: teleports, bolts, herds, tunnel portals), the minimap clips to it, and the build's overview is transparent outside it; `bounds` is only the heightmap's extent |
 | `heightmap` | the terrain lattice: `cell` (4 m), `cols`, `rows`, `x0`, `y0`, and `ax`, `ay`, the region's anchor (`region.ts`), only where it is not (x0, y0); its nodes are the tiles'. The lookups (`heightAt`, `terrainZ`, `coverAt`) and the land cover's raster (`coverBlocks`: its scanline and its cells near a wall or a road) measure a point's cell from the anchor (`anchorOf` in `src/sim/map/kinds.ts`), so a point keeps its height and its cover to the bit, and the bake its tables, when a part grows the box west or south and brings no data near the point ([Adding a part](map-parts.md#adding-a-part)); Lunigiana's names lucido's corner, `ax` −2900, `ay` −6100, its box's corner lying at x −11500 since Fosdinovo (x −5300 with Fivizzano), and Cesena's anchor is its corner, so its file names none |
 | `tiles` | `{ i, j, zmin, zmax }` per tile, south to north then west to east: its lowest and highest node, decimetres |
 | `place` | `floor` and `downslope`, the sky's place ([weather.md](weather.md)), fitted at build time over every node the listed tiles hold (`listedNodes` in `grid-tiles.ts`: an L's notch has none) |
@@ -5401,8 +5477,7 @@ those roads need, less 0.1 m of rounding.
 `src/sim/map/__tests__/approaches.map-test.ts` checks, on Lunigiana, Cesena and each built test
 region (`regions.ts`), that every joint of a path or steps at grade with a path's or steps' bridge
 or tunnel or the end of a road's or rail's bridge, and with another path or steps at grade, ships both ways at one level, within half the
-0.1 m rounding (Cesena's Sottopasso del Mare known, by OSM id; a known joint that meets its deck
-fails until it is dropped): a path fitted once, before a later approach lifted a vertex it shares,
+0.1 m rounding: a path fitted once, before a later approach lifted a vertex it shares,
 stood 1.3 and 0.9 m off the steps and the path it meets at Aulla and Fosdinovo, and the coast's
 piers' dry pieces 0.2–0.4 m under their decks' ends. It also checks that a building an approach (or
 the way on from it) runs on, its far corners (15 m beyond those ways) on flat ground, stands no more
@@ -5589,10 +5664,9 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   just the tiles that run read handed over, in key order and reversed, and no tile source, the
   residents, the ground checks, the buildings near a point, the farms' buildings and the spots off
   their walls come out the same.
-- `src/hud/__tests__/location.map-test.ts`: the road the HUD names, read from the roads of the
-  player's place, is the old answer over the whole map's roads, by every fourth vertex of every
-  road, on it and off it, and along every tile seam; `location.test.ts` checks the same round
-  Monzone in two residency orders, and that it names nothing where the place is not in memory.
+- `src/hud/__tests__/location.test.ts`: the road the HUD names, read from the roads of the
+  player's place, is the old answer round Monzone in two residency orders, and it names nothing
+  where the place is not in memory.
 - `src/audio/places/__tests__/water.map-test.ts`: the rivers' sound's reaches, built per tile and
   gridded at 32 m on `vectors.lattice.water`, are those of one grid over every reach of the whole
   map's water, the same in the same order, each once, with their geometry (1,500 boxes 1–800 m
@@ -5777,8 +5851,8 @@ over both; its bed shelving from the shore to 3 m, an island over it left, its e
 it), two river polygons meeting across a river and a tributary (carved to the floor at the nearest
 point, the seam between them carved as their inside, a bank over the river and the outer edge
 left, but raised to the floor where a ditch along it lies under it in the pass before the claims, a
-gravel bar raised only in the pass that raises bars) and a river polygon no river reaches
-(still water); that windows meeting at a column through the lake and its outlet, or at a row across
+gravel bar raised only in the pass that raises bars), a river polygon no river reaches
+(still water) and one whose waterway reaches it only by its corner, 0.5 m inside (a waterway still); that windows meeting at a column through the lake and its outlet, or at a row across
 the river polygons and the bar, carve every node as the whole grid does (red with the ring of cells
 round a window left out); and which nodes the roads may not claim. `water.test.ts` checks that
 `dropPerched` keeps a lake's samples, and drops a surface more than `PERCH` (1 m) over a lake's
@@ -5895,12 +5969,10 @@ its whole build until it retired:
   they share and wholly in the sea's look there, and the ribbons of the rivers whose bed dips
   under 0 m never drawn under it ([water.md](water.md#how-it-looks)), and a cat swimming under the
   pier off Bocca di Magra drawn in the water, not on the deck over it; `effects-coast.map-test.ts`
-  a tyre spinning on the sand under the sea off Marinella throwing up no dust;
+  a tyre spinning on the sand under the sea off Marinella throwing up no dust; and
   `terrain-coast.map-test.ts` the faces round the beach by the Parmignola's mouth (the 200 m
   holding most of the wet cells) in their cells' look, its sand wet only under 0.2 m, and the
-  coast's beaches wet under a tenth of their cells; and `tunnels-coast.map-test.ts` the roads in a
-  tunnel in the nine tiles, inset 100 m, drawn at their floors with their mouths clear,
-  `checkTunnels` taking the roads of the window and the baked mouths of those tunnels alone;
+  coast's beaches wet under a tenth of their cells;
 - the shore's ground: `floorBeaches` (`water-areas.ts`, in the tile pass's first carving, after
   the sea is carved and before the beds) lifts every node a sand or pebble area's cells touch,
   but the sea's, to the beach face's height at its distance from the shore, 0 m at the waterline to
@@ -6187,7 +6259,7 @@ the Canale Lunense's bank path 159053025 (above); the A15's deck 374756512 2.35 
 the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more than
 the 4 m grid holds (4.00 m on their profile, [section
 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts));
-the footbridge 93746169 −0.50 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
+the footbridge 93746169 −0.23 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano Ligure's
 subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The bus's reach (issue #174)
@@ -6274,7 +6346,7 @@ at its rim), carries a 20 m ripple the lattice cannot fit through the band, keep
 `where` and its data, bends a second filler onto the LiDAR and a first filler a cell off it, and
 keeps a filler with a `fade` to its own heights 1.3 km from a strip of LiDAR, where unfaded it is
 lifted onto the LiDAR all over (proven red with the fade ignored; `fill-chain.long-test.ts`: a 5 km
-hole, linear in its cells); `terrain-sources.test.ts` reads ASCII grid windows (corner and centre
+hole, no step over 0.1 m at its rim); `terrain-sources.test.ts` reads ASCII grid windows (corner and centre
 registered), a GeoTIFF in EPSG:7791 and Liguria's in EPSG:3003 (GeoServer's own keys and model
 transformation, `fixtures/lig`: the 200 m square of the DTM by Piazza Matteotti and two crops of it
 that overlap, each as the WCS gave it; its rows rising north as the town does), a 7791 file and
@@ -6342,7 +6414,7 @@ the whole map's roads); `cdp.test.ts`, on a fake Chrome, a command's own timeout
 closed when a tab cannot open; `map-diff.test.ts` each category's change on small maps, a key it
 does not compare, walls and trees in another order (the fewest moved counted, copies of a removed
 segment left out), a tree on a spot both maps plant with another id there, buildings equal but for
-their id as one `ids:` line (a farm on one no difference, `--except buildings` accepting it; one
+their id as one `ids:` line (a farm on one no difference; one
 that also changed removed and added; pieces sharing an id and identical copies paired one to one in
 order), a wall that only took a level as another wall, a map from before the outline and
 `--except`, and its run on a stamp it cannot read; `map-diff-args.test.ts` its command line;
@@ -6400,9 +6472,14 @@ the map ships it, repeats a vertex, Lunigiana's outline one counter-clockwise ri
 each part's side either the outline or ground in play 0.1 m to both sides, so no slit or sliver
 along a seam passes), and every 300 m across the box in play where some part's own mask (or
 rectangles) holds the point, within a metre of the outline aside, and clipping to one rectangle
-against Liang–Barsky on 4000 random lines and lines through its corners;
+against Liang–Barsky on 4000 random lines and lines through its corners, and `crossingsOf`'s cuts
+equal to a walk over every edge's, to the bit, on a jagged ring off the lattice and a segment a hair
+under a notch's floor across a band's edge;
 `src/sim/map/__tests__/outline.test.ts` `insideRings`'s margins round the L's inner corner, a
-clockwise hole, and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
+clockwise hole, its answers on a winding ring of 449 vertices and a hole of 100, on and round each
+vertex and at random, equal to a walk over every edge (it tests only the edges in the point's
+bands), `edgesAcross` giving every edge whose y range meets the rows asked (the edges a segment's
+cuts are looked for on), and `edgeDistance` beside and past an edge; `walls.test.ts` the outline walls
 closing the L and a rectangle's running south, east, north, west, and a guard rail kept whole along
 its road inside its w/2 but opened where a drivable road's middle 1.2 m reaches it, to the last free
 0.25 m sample, as OSM's by Tendola needs, while a wall drawn the same, standing in the road, goes;
@@ -6502,6 +6579,17 @@ run.
   within their grade; before, the ramp ran at the square's level, 0.24 m over the street. Cesena has
   no class-grade check. A garage's aisles tagged as a tunnel, or a bore fitted sample by sample as
   the paths' are (`ramps`), would let the ramp descend inside its bore.
+- **Via Gioco di Sopra at Gragnola runs through a garage.** OSM maps the road as a 52 m tunnel
+  (261445424, `layer` −1) under Via Nuova and the railway, its west end 4.5 m north of the road,
+  through the garage beside it (2019 CTR −284056253205744, which stands where the 2010 and 2024
+  orthophotos show it), so the build opens that mouth as a covered way under a house. The line
+  also gives the road its 10.4 m: of its 9 width stations, 7 cross Via Gioco di Sopra's own surface
+  at grade on a slant and 2 stand on Via Nuova's. The 2019 CTR and LiDAR show two bridges, not a
+  tunnel: Via Nuova's deck (`AVI` `Livello` 102, `Sede` 063, about 10 m) and the railway's (about
+  9 m, which the build already makes a bridge), with about 20 m open between them at the road's
+  level, and OSM's east end lies about 12 m past the rail bridge. Fixing it is an OSM edit (issue
+  #128): Via Nuova and the railway tagged bridges over the road, the road no tunnel, its west node
+  moved onto the road.
 - **Sarzana's part keeps the failures three rounds of fixes left, listed** (issue #20). After three
   rounds of general fixes, the user chose to list what no rule of the build clears on Sarzana's
   part, and one knot by Aulla the same round left, as known limits: each check names them by OSM
@@ -6519,7 +6607,7 @@ run.
     the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more
     than the 4 m grid holds; the micro-mapped knots 717088457 over the footway tunnel 717088463,
     by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
-    and bores no fit can part; and the footbridge 93746169 −0.50 m over the path 1423036800 inside
+    and bores no fit can part; and the footbridge 93746169 −0.23 m over the path 1423036800 inside
     Via Aurelia's carriageway, where it leaves the primary at its level. The bus's 5.53 m
     half-diagonal (issue #174), past the truck's 3.99 m, reaches one more, still over the 2 m rule
     but inside the check's 0.5 m margin: the SS63's bridge 48966619, which the bus drives, 2.26 m
@@ -6796,9 +6884,10 @@ run.
   Via Riolo's 2.28 m keeps its walkers 0.12 m inside the carriageway's edge for all its 182 m,
   Piazza della Liberazione's 3.37 m 0.13 m inside for all its 44 m and a service road's by Gassano
   (140780574) 2.55 m 0.15 m inside for all its 153 m, not only along the line.
-- **Roads are profiled, not copied.** Road surfaces follow the LiDAR within 0.5 m on Monzone's
-  provincial roads (90th percentile), but the steep lanes of the hill villages are steeper than
-  the 15% class limit and are fitted up to 3 m off the terrain there. Bridges come from the OSM
+- **Roads are profiled, not copied.** Road surfaces follow the LiDAR smoothed along their line (20 m
+  either side, a motorway's or trunk road's 100 m), and a road climbs its hillside only up to 1.5
+  times its class's grade ([ADR 0014](adr/0014-roads-follow-the-grounds-climb.md)), so the hill
+  villages' lanes steeper than that are fitted off the terrain there. Bridges come from the OSM
   tags: the LiDAR terrain has no decks, so the build lowers the ground under them ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)).
   Where a deck lies on the ground near its ends (an OSM bridge drawn over the bank, the SP59's by
@@ -7120,7 +7209,7 @@ run.
   are listed with the service bridge 205066208 in `src/sim/__tests__/water.map-test.ts`, where they
   must still flood ([water.md](water.md#known-limits)).
 - **The steep tracks' profile fit departs from the LiDAR, by up to 44 m on Apella's.** A road or
-  track is profiled to its class's grade ([section
+  track is profiled to at most 1.5 times its class's grade ([section
   7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
   so where the LiDAR's slope is 70–80% the profile leaves the LiDAR's ground: Apella's three forest
   tracks (93319989, 93319983 and 93320016), which x −4500 cut in two until Comano's part made them
@@ -7209,7 +7298,7 @@ run.
   settled buildings stood 80.8% in a disc; with the cap at 600 m and the sheds left out of the
   count, most of them ([section 12](#12-trees-spawns-districts-treests-spawnsts-districtsts)).
 - **The SP57's hairpin below Ponzanello is the steepest secondary road.** Way 706390974 climbs 16.7%
-  over 4 m (the build's summary) and 15.9% over 8 m at (−10485, 217), within the 1.5 × 10% the fit
+  over 4 m and 15.5% over 8 m at (−10479, 214), within the 1.5 × 10% the fit
   may relax a secondary road to plus the 0.1 m rounding (16.25% over 8 m, `profiles.map-test.ts`), while
   the LiDAR's ground between its vertices 8 m apart there climbs 62%. The SP72's hairpins, issue
   #18's measure, stay within 11.7% (way 706146404 at (−8400, −1596)), under the 15% a primary road

@@ -54,13 +54,19 @@ const rangesOf = (pts: ReadonlyArray<number>): Array<number> => {
   return [...range].flatMap(([key, [k0, k1]]) => [key, k0, k1])
 }
 
-/** Pieces per chunk key: flat (piece, k0, k1) triples in the pieces' order, k0..k1 the piece's segments whose bounding box reaches the chunk (`rangesOf`). */
-export const bucketPieces = (pieces: ReadonlyArray<Piece>): Array<Array<number>> => {
-  const chunks = Array.from({ length: CHUNKS.x * CHUNKS.y }, (): Array<number> => [])
+/**
+ * Pieces per chunk key, of the chunks a piece reaches: flat (piece, k0, k1) triples in the pieces' order, k0..k1 the
+ * piece's segments whose bounding box reaches the chunk (`rangesOf`).
+ */
+export const bucketPieces = (pieces: ReadonlyArray<Piece>): Map<number, Array<number>> => {
+  const chunks = new Map<number, Array<number>>()
   pieces.forEach((piece, p) => {
     const ranges = rangesOf(piece.pts)
-    for (let n = 0; n < ranges.length; n += 3)
-      chunks[ranges[n]!]!.push(p, ranges[n + 1]!, ranges[n + 2]!)
+    for (let n = 0; n < ranges.length; n += 3) {
+      let list = chunks.get(ranges[n]!)
+      if (list === undefined) chunks.set(ranges[n]!, (list = []))
+      list.push(p, ranges[n + 1]!, ranges[n + 2]!)
+    }
   })
   return chunks
 }
@@ -198,7 +204,7 @@ export class Pieces {
       order.sort((a, b) => a[0] - b[0])
       for (const [k, k0, k1] of order) if (out.at(-3) !== k) out.push(k, k0, k1)
     }
-    const global = this.globalChunks[key]!
+    const global = this.globalChunks.get(key) ?? []
     let lamps = 0
     while (lamps < out.length && out[lamps]! < this.lampBase) lamps += 3
     const afterGlobal = out.splice(lamps)

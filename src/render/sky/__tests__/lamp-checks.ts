@@ -3,6 +3,7 @@
 import assert from "node:assert/strict"
 
 import { pointInRing } from "../../../sim/collide.ts"
+import { boxOf } from "../../../sim/map/__tests__/overpass-checks.ts"
 import { type Building, buildingStyleOf, type Road, roadClassOf } from "../../../sim/map/index.ts"
 import { buildingsIn } from "../../../sim/map/vectors.ts"
 import { eaveOf, windowCount } from "../../buildings.ts"
@@ -72,11 +73,19 @@ export const assertOnWalls = (walls: ReadonlyArray<Lamp>): void => {
 export const litOf = (roads: ReadonlyArray<Road>): Array<Road> =>
   roads.filter((r) => r.tunnel !== true && LIT[roadClassOf(r)] !== undefined)
 
+/** The farthest a wall lantern hangs from the edge of its lit carriageway, m. */
+const OFF_STREET = 6.6
+
 /** Asserts that each of the wall lanterns `walls` stands by a lit carriageway of `lit` in a village, and no two of them within 18 m. */
 export const assertOnLitStreets = (walls: ReadonlyArray<Lamp>, lit: ReadonlyArray<Road>): void => {
+  const boxes = lit.map((r) => boxOf(r.pts))
   for (const lamp of walls) {
     let road = Number.MAX_VALUE
-    for (const r of lit)
+    for (const [i, r] of lit.entries()) {
+      const [x0, y0, x1, y1] = boxes[i]!,
+        reach = r.w / 2 + OFF_STREET
+      if (lamp.x < x0 - reach || lamp.y < y0 - reach || lamp.x > x1 + reach || lamp.y > y1 + reach)
+        continue
       for (let k = 0; k + 3 < r.pts.length; k += 2) {
         const ax = r.pts[k]!,
           ay = r.pts[k + 1]!,
@@ -86,7 +95,11 @@ export const assertOnLitStreets = (walls: ReadonlyArray<Lamp>, lit: ReadonlyArra
         const t = Math.min(1, Math.max(0, ((lamp.x - ax) * dx + (lamp.y - ay) * dy) / l2))
         road = Math.min(road, Math.hypot(ax + dx * t - lamp.x, ay + dy * t - lamp.y) - r.w / 2)
       }
-    assert.ok(road < 6.6, `lamp ${road.toFixed(1)} m from the nearest lit carriageway`)
+    }
+    assert.ok(
+      road < OFF_STREET,
+      `lamp at (${lamp.x}, ${lamp.y}) ${road === Number.MAX_VALUE ? `over ${OFF_STREET}` : road.toFixed(1)} m from the nearest lit carriageway`,
+    )
     let near = 0
     buildingsIn(lamp.x - 40, lamp.y - 40, lamp.x + 40, lamp.y + 40, () => near++)
     assert.ok(near >= 4, "in a village")

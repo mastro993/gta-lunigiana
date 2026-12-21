@@ -9,7 +9,7 @@
     "lint": "oxlint --deny-warnings --report-unused-disable-directives && ritmo-devtools lint src/lint.ts && knip --exports --no-progress",
     "test": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node --test \"src/**/*.test.ts\" \"lint/**/*.test.ts\" \".claude/hooks/**/*.test.ts\"",
     "test:long": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node --test \"src/**/*.long-test.ts\"",
-    "test:map": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node --test \"src/**/*.map-test.ts\"",
+    "test:map": "NODE_COMPILE_CACHE=node_modules/.cache/node-compile node --test --test-concurrency=$(node -p 'Math.max(1, os.availableParallelism() >> 1)') \"src/**/*.map-test.ts\"",
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm test:long && pnpm test:map",
     "map": "MallocLargeCache=0 node --heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts",
     "maps": "MallocLargeCache=0 node --heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts && MallocLargeCache=0 node --heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts --region cesena && MallocLargeCache=0 node --heap-growing-percent=20 --max-semi-space-size=16 src/tools/build-map.ts --region lunigiana-l",

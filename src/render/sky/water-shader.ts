@@ -2,9 +2,10 @@
  * The water variant's part of the surface weather (`render/sky/surface`, `WEATHER_WATER`): the
  * rivers lifted to the level they run at, never under the sea's; the colour of shallow running
  * water, of a lake by its depth and of the sea by its depth with foam at its shore, which river
- * water the sea holds up takes by its share of it (`sea`); the current's streaks; and rain rings.
- * Its attributes are `WaterTriangles`' (`render/geometry`), its uniforms the shared `SKY_UNIFORMS`
- * cells, written once a frame by `applyWater`.
+ * water the sea holds up takes by its share of it (`sea`); the current's streaks; rain rings; and
+ * how much it mirrors, which the scene target's alpha carries to the post pass's water reflections
+ * (`render/reflections`). Its attributes are `WaterTriangles`' (`render/geometry`), its uniforms the
+ * shared `SKY_UNIFORMS` cells, written once a frame by `applyWater`.
  *
  * @module render/sky/water-shader
  */
@@ -59,6 +60,12 @@ export const seaShare = (hold: number): number => {
   return t * t * (3 - 2 * t)
 }
 const SEA_SHALLOW = new Color(PALETTE.seaShallow)
+/**
+ * The mirror share (TUNED by eye, 2026-12-19): how much of what its reflected ray meets the water
+ * mixes into its colour. None where the sea foams, nor on the current's streaks and the rain's
+ * rings, which break the surface.
+ */
+const MIRROR = 0.4
 
 /** A colour as a GLSL vec3 of its linear channels. */
 const vec3 = (c: Color): string => `vec3(${glslFloat(c.r)}, ${glslFloat(c.g)}, ${glslFloat(c.b)})`
@@ -110,6 +117,7 @@ uniform float uRiverSpeed;
  * depth, the current's streaks and rain rings.
  */
 export const WATER_FRAGMENT = /* glsl */ `
+float waterMirror = ${glslFloat(MIRROR)};
 // The river's and the lake's look, as much as the sea's share of it (vSea) leaves.
 if (vSea < 1.0) {
   // Shallow water shows the pebbles through it; the water's own colour, and the dark channel's, only where it is deep.
@@ -123,6 +131,7 @@ if (vSea > 0.0) {
   vec3 sea = mix(${vec3(SEA_SHALLOW)}, ${vec3(SEA.deep.colour)}, smoothstep(${glslFloat(SEA.deep.from)}, ${glslFloat(SEA.deep.to)}, vRiverDepth));
   if (vLift <= 0.0) sea = mix(${vec3(SEA.foam.colour)}, sea, step(${glslFloat(SEA.foam.below)}, vRiverDepth));
   diffuseColor.rgb = mix(diffuseColor.rgb, sea, vSea);
+  if (vLift <= 0.0) waterMirror *= 1.0 - vSea * (1.0 - step(${glslFloat(SEA.foam.below)}, vRiverDepth));
 }
 {
   // The current: streaks carried downstream at the water's mean speed there, two phases crossfaded.
@@ -141,13 +150,23 @@ if (vSea > 0.0) {
     streak = max(streak, on * float(life < 1.0 - abs(2.0 * phase - 1.0)));
   }
   totalEmissiveRadiance += uSkyColour * (0.5 * streak);
+  waterMirror *= 1.0 - streak;
 }
 {
   vec2 cell = floor(weatherMap * 5.0);
   float tick = floor(WEATHER_TICKS * uTime + WEATHER_TICKS * (0.5 + 0.5 * weatherLattice(cell)));
   float ring = float(0.5 + 0.5 * weatherLattice(cell + vec2(7.0, 13.0) * tick) < uRipples);
   totalEmissiveRadiance += uSkyColour * (0.6 * ring);
+  waterMirror *= 1.0 - ring;
 }
+`
+
+/**
+ * After three's `opaque_fragment` has written the opaque alpha of 1: the water's alpha is 1 less its
+ * mirror share, which the post pass's water reflections read (`render/reflections`).
+ */
+export const WATER_ALPHA = /* glsl */ `
+gl_FragColor.a = 1.0 - waterMirror;
 `
 
 /**

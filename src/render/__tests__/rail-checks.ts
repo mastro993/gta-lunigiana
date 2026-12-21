@@ -161,7 +161,7 @@ export const checkPanelsOverRoads = ({ all, crossings, lines }: Railway): void =
       key = chunkOf(crossing.x, crossing.y),
       chunk = emptySink(),
       elsewhere = emptySink()
-    const entries = byChunk[key]!
+    const entries = byChunk.get(key) ?? []
     for (let n = 0; n < entries.length; n += 3)
       lines[entries[n]!]!.draw(
         (x, y) => (chunkOf(x, y) === key ? chunk : elsewhere),
