@@ -250,9 +250,10 @@ export const overlapPins = (
 /**
  * The overlaps of `held` the fit of `p` broke: one holding a sample under a `min` or over a `max`
  * of `bounds` there (a bound on a pinned sample does not hold: a deck's clearance carried to its
- * end, a rail's or an overpass's), or left steeper than `grade` on leaving its last sample, where
- * the road meets another level close by, a junction's or a portal's pinned or a deck's humped over
- * a bound, that its pins left it too little room to reach. Pinned on, the service road on Via
+ * end, a rail's or an overpass's), or left steeper than `grade` on any segment it holds, from the
+ * sample before its first pin (its junction's) through each pin to the segment leaving its last,
+ * where the road meets another level close by, a junction's or a portal's pinned or a deck's humped
+ * over a bound, that its pins left it too little room to reach. Pinned on, the service road on Via
  * Emiliana (135711071), ending at a tunnel's portal 1.9 m past a junction 1.4 m above it, stepped
  * down the 1.4 m in no length at all, and service road 378584339 climbed the 5.4 m to its bridge's
  * humped deck at 120% in place of 82%.
@@ -270,13 +271,11 @@ export const stuckOverlaps = (
     const breaks = pins.some(({ k, z }) =>
       (boundsAt.get(k) ?? []).some((b) => (b.kind === "min" ? z < b.z - 1e-6 : z > b.z + 1e-6)),
     )
-    const a = Math.min(end, end + dir),
-      b = a + 1
-    return (
-      breaks ||
-      (a >= 0 &&
-        b < p.z.length &&
-        Math.abs(p.z[b]! - p.z[a]!) > (grade + STUCK) * (p.s[b]! - p.s[a]!))
-    )
+    if (breaks) return true
+    const from = Math.min(pins[0]!.k - dir, end + dir),
+      to = Math.max(pins[0]!.k - dir, end + dir)
+    for (let k = Math.max(0, from); k < Math.min(to, p.z.length - 1); k++)
+      if (Math.abs(p.z[k + 1]! - p.z[k]!) > (grade + STUCK) * (p.s[k + 1]! - p.s[k]!)) return true
+    return false
   })
 }

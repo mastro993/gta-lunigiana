@@ -612,6 +612,58 @@ test("profile lets go of a junction overlap that would break a bound the fit hol
     assert.ok(zAt(deck, s) >= 104 - 1e-6, `the deck ${s} m on at ${zAt(deck, s).toFixed(2)} m`)
 })
 
+// Regression (review of #266): an overlap let go after the first fit refits the chain and can hump
+// its decks differently, breaking a bound another overlap still holds; checked once, that overlap
+// held the deck's end at 100 m under its 104 m clearance.
+test("profile lets go of a junction overlap that would break a bound the fit holds after a refit", () => {
+  // Flat ground at 100 m; two 8 m tertiary roads at y 0 and y 103; a 5 m residential chain at x 100
+  // across a bridge from y 3 to 83, with a bound of 104 m at its middle and one of 100.2 m on its
+  // far approach.
+  const south = { pts: [v(0, 0, "s0"), v(100, 0, "a"), v(200, 0, "s1")] },
+    north = { pts: [v(0, 103, "n0"), v(100, 103, "c"), v(200, 103, "n1")] },
+    lane = { pts: [v(100, 0, "a"), v(100, 3, "b0")] },
+    deck = { pts: [v(100, 3, "b0"), v(100, 83, "b1")], bridge: true as const },
+    on = { pts: [v(100, 83, "b1"), v(100, 103, "c"), v(100, 163)] }
+  const { profile, zAt } = makeProfiler(() => 100)
+  for (const road of [south, north])
+    profile([{ item: road, rev: false }], { w: 8, ...passOf("tertiary"), meets: true })
+  profile(
+    [lane, deck, on].map((item) => ({ item, rev: false })),
+    { w: 5, ...passOf("residential"), meets: true },
+    [
+      { x: 100, y: 43, z: 104, kind: "min", tilt: true, on: deck },
+      { x: 100, y: 98.7, z: 100.2, kind: "min", on },
+    ],
+  )
+  for (let s = 0; s <= 80; s += 0.5)
+    assert.ok(zAt(deck, s) >= 104 - 1e-6, `the deck ${s} m on at ${zAt(deck, s).toFixed(2)} m`)
+})
+
+// Regression (review of #266): on the inside of a bend, an overlap's held samples take levels from
+// different segments of the earlier road, and checked only where it left its last sample, the
+// branch fell 41.04% between its two inner vertices, past the residential road's 22.5%.
+test("profile lets go of a junction overlap that climbs past the road's grade inside it", () => {
+  // Ground climbing 16% north; an 8 m tertiary road through (−50, −86.6), (0, 0) and (−50, 86.6),
+  // and a 5 m residential branch from the junction through (−3.5, 0.25) and (−5, −0.25) west.
+  const ground = (_x: number, y: number) => 100 + 0.16 * y
+  const main = { pts: [v(-50, -86.6, "m0"), v(0, 0, "j"), v(-50, 86.6, "m1")] },
+    branch = { pts: [v(0, 0, "j"), v(-3.5, 0.25), v(-5, -0.25), v(-60, 0, "e")] }
+  const { profile, zAt } = makeProfiler(ground)
+  profile([{ item: main, rev: false }], { w: 8, ...passOf("tertiary"), meets: true })
+  const spec = passOf("residential")
+  profile([{ item: branch, rev: false }], { w: 5, ...spec, meets: true })
+  const steepest = Math.max(
+    ...Array.from(
+      { length: 600 },
+      (_, k) => Math.abs(zAt(branch, (k + 1) / 10) - zAt(branch, k / 10)) * 10,
+    ),
+  )
+  assert.ok(
+    steepest <= spec.grade * spec.relax + 1e-4,
+    `${(100 * steepest).toFixed(2)}% at its steepest, its limit ${(100 * spec.grade * spec.relax).toFixed(1)}%`,
+  )
+})
+
 // Regression: where two roads fitted before overlap at different levels, a road joining them could
 // not lie on both: held at the first one's level up to 0.14 m from its junction with the second,
 // the 3.8 m Viale Giuseppe Mazzini (596582111) stepped 0.6 m there.

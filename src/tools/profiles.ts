@@ -339,14 +339,19 @@ export const makeProfiler = (
         ground0,
       })
     let placed = fit(pins)
-    // An overlap that breaks a bound the fit holds, or that the fit left past the grade limit by
-    // its end, gives way, and the chain is fitted again without it (`stuckOverlaps`).
-    const stuck = stuckOverlaps(p, held, spec.grade * (spec.relax ?? RELAX), placed.pins)
-    if (stuck.length > 0) {
+    // An overlap that breaks a bound the fit holds, or that the fit left past the grade limit
+    // anywhere it holds, gives way, and the chain is fitted again without it; a refit can hump a
+    // deck differently and break another overlap's bound, so each fit is checked again
+    // (`stuckOverlaps`) until none is stuck.
+    let using = pins
+    for (;;) {
+      const stuck = stuckOverlaps(p, held, spec.grade * (spec.relax ?? RELAX), placed.pins)
+      if (stuck.length === 0) break
       const gone = new Set(stuck.flatMap((h) => h.pins))
       held = held.filter((h) => !stuck.includes(h))
+      using = using.filter((q) => !gone.has(q))
       p.z.set(unfitted)
-      placed = fit(pins.filter((q) => !gone.has(q)))
+      placed = fit(using)
     }
     const { heres } = placed
     // A deck ships straight between its ends, but bent where that line breaks a `here` bound inside
