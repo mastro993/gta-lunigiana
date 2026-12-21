@@ -3187,16 +3187,17 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   `ROAD_PASSES`, `climbOf` in `profile-fit.ts`, [ADR
   0014](adr/0014-roads-follow-the-grounds-climb.md)): each segment's grade limit rises to 1.5 times
   the grade of the smoothed ground between the points 40 m either side of it, where that is steeper
-  than the class's grade, up to the same 1.5× the class limit the fit relaxes to. A hillside climbs
-  over the whole 80 m, so the road lies on it; a step in the survey shorter than that (the gap an
-  unmapped bridge's deck leaves in the LiDAR, a wall its line crosses) climbs only its height over
-  the 80 m, and the road bridges a low one at its class's grade (up to about 5 m on a main road, 8 m
-  on a lane, 10 m on a track; a taller one up to the relaxed grade). Held to its class's grade until
-  it strayed 4 m, a road climbing a steeper hillside ran in a cutting up it and on a bank down it.
-  The steepest each class may climb is what it was, though more of its length climbs near that.
-  Without the ceiling the road followed the survey's ground wherever it climbed, and where an OSM
-  line leaves its road's bench (the inside of a hairpin) or crosses a cliff, it climbed past what
-  the traffic climbs (ADR 0014 holds the measures).
+  than the class's grade, up to the same 1.5× the class limit the fit relaxes to. Near a chain's
+  end the window shifts inward to start or end there so it keeps its length (the whole chain where
+  that is shorter). A hillside climbs over the whole window, so the road lies on it; a step in the
+  survey shorter than that (the gap an unmapped bridge's deck leaves in the LiDAR, a wall its line
+  crosses) climbs only its height over the 80 m, and the road bridges a low one at its class's grade
+  (up to about 5 m on a main road, 8 m on a lane, 10 m on a track; a taller one up to the relaxed
+  grade). Held to its class's grade until it strayed 4 m, a road climbing a steeper hillside ran in
+  a cutting up it and on a bank down it. The steepest each class may climb is what it was, though
+  more of its length climbs near that. Without the ceiling the road followed the survey's ground
+  wherever it climbed, and where an OSM line leaves its road's bench (the inside of a hairpin) or
+  crosses a cliff, it climbed past what the traffic climbs (ADR 0014 holds the measures).
 
 | Pass (in order, `RAIL_PASS` and `ROAD_PASSES` in `profiles.ts`) | Grade limit | Smoothing half-window | Rank |
 |---|---|---|---|

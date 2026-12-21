@@ -249,16 +249,53 @@ const CLIMB_REACH = 40
 /** How many times the ground's climb a road's grade limit rises to where that is steeper (`Fit.climbs`). */
 const CLIMB_ROOM = 1.5
 
+/** Index of the first sample of `p` at or after `at` m along it. */
+const sampleAtOrAfter = (p: Profile, at: number): number => {
+  let lo = 0,
+    hi = p.s.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (p.s[mid]! < at) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
+/** Index of the last sample of `p` at or before `at` m along it. */
+const sampleAtOrBefore = (p: Profile, at: number): number => {
+  let lo = 0,
+    hi = p.s.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (p.s[mid]! > at) hi = mid - 1
+    else lo = mid
+  }
+  return lo
+}
+
 /**
  * The ground's climb at each segment of `p` (its levels `z`): the grade between the samples
- * CLIMB_REACH m either side of it, the window cut at the profile's ends (ADR 0014).
+ * CLIMB_REACH m either side of it, its window shifted inward where it reaches past an end of the
+ * profile so it keeps its length (the whole profile where that is shorter) (ADR 0014).
  */
 const climbOf = (p: Profile, z: Float64Array): Float64Array => {
   const n = z.length,
-    out = new Float64Array(Math.max(0, n - 1))
-  for (let j = 0, a = 0, b = 1; j + 1 < n; j++) {
-    while (p.s[j]! - p.s[a]! > CLIMB_REACH) a++
-    while (b + 1 < n && p.s[b + 1]! - p.s[j + 1]! <= CLIMB_REACH) b++
+    out = new Float64Array(Math.max(0, n - 1)),
+    s0 = p.s[0]!,
+    s1 = p.s[n - 1]!
+  for (let j = 0; j + 1 < n; j++) {
+    const span = p.s[j + 1]! - p.s[j]!,
+      width = span + 2 * CLIMB_REACH
+    let a = 0,
+      b = n - 1
+    if (s1 - s0 > width) {
+      let l = p.s[j]! - CLIMB_REACH,
+        r = p.s[j + 1]! + CLIMB_REACH
+      if (l < s0) [l, r] = [s0, s0 + width]
+      else if (r > s1) [l, r] = [s1 - width, s1]
+      a = sampleAtOrAfter(p, l)
+      b = sampleAtOrBefore(p, r)
+    }
     out[j] = Math.abs(z[b]! - z[a]!) / (p.s[b]! - p.s[a]! || 1)
   }
   return out
