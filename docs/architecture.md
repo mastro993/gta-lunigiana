@@ -2671,7 +2671,9 @@ whether or not they are hidden, and shows its road inside the hill.
 - **Tunnels** (`boreAhead` in `src/render/bore-ahead.ts`, the user's choice of 2026-12-21): in a
   road tunnel's bore, and heading into one whose mouth lies up to 4 radii ahead (27–43 m, two to
   three seconds at each zoom's speeds) on the ground the player goes on, the cut opens whether or
-  not the world hides them. The heading is the way they moved since the last frame while they move
+  not the world hides them. Out of the bore, while the world hides them (or did within 0.4 s), the
+  hidden player comes first: the circle stands round them and cuts the ground by depth as anywhere,
+  and the bore's rule below takes what falls within it. The heading is the way they moved since the last frame while they move
   at 1 m/s or more, kept while they stand and forgotten after a jump of over 25 m; with none, only
   the bore they stand in counts. The ground model's `boreAt` says where a point lies in a bore
   (inside its walls, short of its mouths, on the level nearest the one asked within `ONE_LEVEL`):
@@ -2679,8 +2681,13 @@ whether or not they are hidden, and shows its road inside the hill.
   of the ground there (`groundZ`), as the SR445's east approach climbs 3–4 m to its mouth over its
   last 20–30 m. From where the player's way meets the bore, its line is followed both ways every 0.5
   m, each step along the way the line runs there, to its mouths or 2.5 radii past where the circle
-  reaches. The circle stands half a radius past the player, or past the mouth ahead, along their
-  heading (sliding there at 25 m/s), short of the far mouth. Inside it, every cut material's
+  reaches. Each step goes on from the last one's point, brought back onto the line only sideways:
+  snapped to the line's nearest point, a step just past a joint fell back on the joint, which the
+  last segment's round end holds, so the march stuck there and the stretch ran on past the mouth of
+  a bent bore. The circle stands half a radius past the player, or past the mouth ahead, along their
+  heading, short of the far mouth. Its offset from the player slides there as one vector at 25 m/s,
+  so a heading turned about (a car bouncing off a wall, the player getting out) swings it across
+  rather than flipping it; back onto a hidden player it slides within 0.2 s. Inside it, every cut material's
   fragment more than 0.4 m over the floor's plane (`uCutFloor`: its height and grade where the
   circle stands) between the mouths along the bore's way (`uCutAlong`) is dropped, near or far: the
   hill, the throats' lining, the portal at the near mouth and the walls above their stubs go, while
@@ -2690,9 +2697,10 @@ whether or not they are hidden, and shows its road inside the hill.
   heading it ended at the wall, which then stood as a black band at the circle's edge after a car
   spun at the SR445's east mouth. `boreAhead` costs 8–18 µs a frame (Node, 2026-12-21: off every
   tunnel at the spawn, 20 m short of the SR445's east mouth and 20 m inside).
-- **Rock**: where the cut leaves nothing drawn, inside a hill, the post pass paints the hill's rock
-  (`CUT_ROCK_GLSL`: `stoneDark`, lit like the ground as the clear colour is, `uCutRock`) and lays
-  the atmosphere over it at the depth of the circle's centre, so the haze of the far plane does not
+- **Rock**: where the cut leaves nothing drawn, inside a hill, the post pass shifts the clear colour
+  to the hill's rock (`CUT_ROCK_GLSL`: `stoneDark` less `forestDark`, lit like the ground as the
+  clear colour is, `uCutRock`), so the smoke and the beams blended over it stay, and lays the
+  atmosphere over it at the depth of the circle's centre, so the haze of the far plane does not
   turn it to the sky. Before, the clear colour's dark forest showed round the road in a bore, and
   under a hill wherever the cut took the ground and nothing lay behind it (a train in a rail
   tunnel).
@@ -2716,7 +2724,8 @@ whether or not they are hidden, and shows its road inside the hill.
   them, nearer than that depth, stays. A tunnel's floor is cut over as one plane, straight along the
   bore's way where the circle stands: round a bend, or where its grade changes, the road can lie a
   little over or under it. A rail tunnel has no bore in the ground model: in a train the player
-  gets the cut of a hidden player, and the rock round them.
+  gets the cut of a hidden player, and the rock round them. Within the circle, past the map's edge
+  or over a chunk not built yet, the rock shows where the forest would.
 
 ### The sky
 

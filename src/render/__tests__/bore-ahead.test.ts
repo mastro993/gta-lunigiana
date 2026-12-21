@@ -1,17 +1,17 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { groundZ } from "../../sim/map/ground.ts"
+import { boreAt, groundZ } from "../../sim/map/ground.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { AHEAD, boreAhead } from "../bore-ahead.ts"
-import { SR445, tunnelAt } from "../mouths/__tests__/tunnels.ts"
+import { PATH, SR445, tunnelAt } from "../mouths/__tests__/tunnels.ts"
 import { residentAround } from "../testing.ts"
 
 // The road tunnel the see-through cut opens over, on the SR445's 172 m tunnel by Groppoli
 // (src/render/mouths/__tests__/tunnels.ts), from its east mouth, whose approach climbs to it 3–4 m
 // over its last 20–30 m: under a cut 9 m across, as in a car.
 const spawn = MAP.spawns.player
-residentAround([SR445, spawn], 300)
+residentAround([SR445, PATH, spawn], 300)
 const RADIUS = 9
 const [, id] = tunnelAt(SR445)
 const east = MAP.derived.mouths.filter((m) => m.road === id).reduce((a, b) => (b.x > a.x ? b : a))
@@ -63,4 +63,36 @@ test("in a tunnel, its stretch runs along the bore to its mouths however the pla
     assert.ok(Math.abs(bore.floor - along.floor) < 0.05, `heading (${hx}, ${hy}): floor`)
   }
   assert.equal(boreAhead(x, y, z, 0, 0, RADIUS)!.ahead, 0, "no heading: on the player")
+})
+
+test("in a bent tunnel, its stretch runs on past each joint of its line to the mouth: the 87 m path at Equi Terme, on foot, from either end", () => {
+  const [road, pathId] = tunnelAt(PATH),
+    line: (readonly [number, number])[] = []
+  for (let i = 0; i + 1 < road.pts.length; i += 2) line.push([road.pts[i]!, road.pts[i + 1]!])
+  for (const mouth of MAP.derived.mouths.filter((m) => m.road === pathId)) {
+    const [first, last] = [line[0]!, line.at(-1)!],
+      fromFirst =
+        (first[0] - mouth.x) ** 2 + (first[1] - mouth.y) ** 2 <
+        (last[0] - mouth.x) ** 2 + (last[1] - mouth.y) ** 2,
+      walk = fromFirst ? line : line.toReversed()
+    for (const d of [5, 10, 15]) {
+      // `d` m in along the line from this mouth's end, heading back out to it.
+      let left = d,
+        k = 0
+      const len = (k: number) =>
+        Math.sqrt((walk[k + 1]![0] - walk[k]![0]) ** 2 + (walk[k + 1]![1] - walk[k]![1]) ** 2)
+      while (k + 2 < walk.length && len(k) < left) [left, k] = [left - len(k), k + 1]
+      const [[ax, ay], [bx, by]] = [walk[k]!, walk[k + 1]!],
+        l = len(k),
+        x = ax + ((bx - ax) * left) / l,
+        y = ay + ((by - ay) * left) / l,
+        floor = boreAt(x, y, mouth.z)?.floor
+      assert.ok(floor !== undefined, `${d} m in from (${mouth.x}, ${mouth.y})`)
+      const bore = boreAhead(x, y, floor, -(bx - ax) / l, -(by - ay) / l, 6.75)
+      assert.ok(
+        Math.abs(bore!.to - d) <= 1,
+        `${d} m in from (${mouth.x}, ${mouth.y}): to ${bore!.to}`,
+      )
+    }
+  }
 })

@@ -48,7 +48,10 @@ const SITES = 4096
 const MOVING = 1
 /** A move farther than this in one frame is a jump (a teleport, the respawn), m: the heading is forgotten. */
 const JUMP = 25
-/** How fast the cut's centre slides along the heading to where it stands, m/s: it never jumps under the player. */
+/**
+ * How fast the cut's centre slides to where it stands, m/s: it never jumps. Back onto a player the
+ * world hides it slides faster, there within EASE s.
+ */
 const SLIDE = 25
 
 /** Each building's top, render y (`topOf`), by its index in the whole map's buildings, worked out the first time a line passes over it. */
@@ -150,6 +153,8 @@ export class SeeThrough {
   /** How far the cut is open, 0 shut … 1 open. */
   open = 0
   private hiddenAt = Number.NEGATIVE_INFINITY
+  /** When the world last hid the player from the camera (`hidden`), apart from a tunnel the cut opens over. */
+  private coveredAt = Number.NEGATIVE_INFINITY
   private last: number | undefined = undefined
   private yaw = Number.NaN
   private back = new Vector3()
@@ -159,8 +164,8 @@ export class SeeThrough {
   private x = Number.NaN
   private y = Number.NaN
   private heading: readonly [number, number] | undefined = undefined
-  /** How far past the player along the heading the cut stands, m: eased toward a tunnel's (`boreAhead`), 0 out of one. */
-  private ahead = 0
+  /** Where the cut's centre stands from the player, map x and y, m: eased toward a tunnel's (`boreAhead`) along the heading, (0, 0) out of one. */
+  private offset: [number, number] = [0, 0]
   private readonly view: CutView
   private readonly reduced: () => boolean
   private readonly season: () => Season | undefined
@@ -185,9 +190,11 @@ export class SeeThrough {
    * the terrain hides them, the ground is cut from GROUND.short m short of where it first meets
    * either line, measured along the view from the middle of their body. In a road tunnel, or
    * heading into one whose mouth lies a little way ahead (`boreAhead`), it opens however they are
-   * seen, stands AHEAD radii past them or past the mouth along their heading (sliding there at
-   * SLIDE m/s), and cuts everything over the bore's floor between its mouths, the ground by depth
-   * not at all: the hill, the throats' lining and the walls go, the road and whoever is on it stay.
+   * seen and cuts everything over the bore's floor between its mouths: the hill, the throats'
+   * lining and the walls go, the road and whoever is on it stay. There it stands AHEAD radii past
+   * them or past the mouth along their heading and cuts the ground by depth not at all, unless
+   * they are still out of the bore and the world hides them (or did HOLD s ago): then it stands
+   * round them and cuts the ground as anywhere. Its centre slides to where it stands (SLIDE).
    */
   follow(x: number, feet: number, z: number, height: number, now: number): void {
     if (this.view.yaw !== this.yaw) {
@@ -196,22 +203,29 @@ export class SeeThrough {
     }
     // Sim time went back (a state restored, as the devtools' replay does): the old timings lie ahead of `now`.
     if (this.last !== undefined && now < this.last) {
-      this.hiddenAt = Number.NEGATIVE_INFINITY
+      this.hiddenAt = this.coveredAt = Number.NEGATIVE_INFINITY
       this.last = undefined
     }
     const dt = this.last === undefined ? 0 : Math.max(0, now - this.last)
     this.steer(x, -z, dt)
     const radius = RADIUS_TEXELS / this.view.texelsPerMetre,
       [hx, hy] = this.heading ?? [0, 0],
-      bore = boreAhead(x, -z, zOf(feet), hx, hy, radius)
+      bore = boreAhead(x, -z, zOf(feet), hx, hy, radius),
+      out = bore === undefined || bore.from > 0
+    if (out && this.hidden(x, feet, z, height)) {
+      this.hiddenAt = this.coveredAt = now
+      if (bore === undefined) {
+        CUT_UNIFORMS.uCutFloor.value.copy(NO_FLOOR.floor)
+        CUT_UNIFORMS.uCutAlong.value.copy(NO_FLOOR.along)
+      }
+    }
+    // Out of a bore, the world hiding the player comes first: the cut stands round them, as
+    // anywhere, and shows a bore ahead only where it reaches.
+    const covered = out && now - this.coveredAt < HOLD
     if (bore !== undefined) {
       this.hiddenAt = now
-      this.ground = NO_GROUND
+      if (!covered) this.ground = NO_GROUND
       cutOver(bore, x, -z)
-    } else if (this.hidden(x, feet, z, height)) {
-      this.hiddenAt = now
-      CUT_UNIFORMS.uCutFloor.value.copy(NO_FLOOR.floor)
-      CUT_UNIFORMS.uCutAlong.value.copy(NO_FLOOR.along)
     }
     const target = now - this.hiddenAt < HOLD ? 1 : 0
     this.last = now
@@ -219,17 +233,21 @@ export class SeeThrough {
       ? target
       : this.open +
         Math.sign(target - this.open) * Math.min(Math.abs(target - this.open), dt / EASE)
-    const want = bore?.ahead ?? 0
-    this.ahead =
-      this.open === 0 || this.reduced()
-        ? want
-        : this.ahead +
-          Math.sign(want - this.ahead) * Math.min(Math.abs(want - this.ahead), SLIDE * dt)
-    const middle =
-      bore === undefined
-        ? feet + height / 2
-        : yOf(bore.floor + bore.grade * this.ahead * (bore.ux * hx + bore.uy * hy)) + height / 2
-    CUT_UNIFORMS.uCutCentre.value.set(x + hx * this.ahead, middle, z - hy * this.ahead)
+    const tunnel = bore !== undefined && !covered ? bore : undefined,
+      ahead = tunnel?.ahead ?? 0,
+      [ox, oy] = this.offset,
+      dx = hx * ahead - ox,
+      dy = hy * ahead - oy,
+      gap = Math.hypot(dx, dy),
+      speed = tunnel === undefined ? Math.max(SLIDE, gap / EASE) : SLIDE,
+      slid = this.open === 0 || this.reduced() || gap <= speed * dt ? 1 : (speed * dt) / gap
+    this.offset = [ox + dx * slid, oy + dy * slid]
+    const [cx, cy] = this.offset,
+      middle =
+        tunnel === undefined
+          ? feet + height / 2
+          : yOf(tunnel.floor + tunnel.grade * (tunnel.ux * cx + tunnel.uy * cy)) + height / 2
+    CUT_UNIFORMS.uCutCentre.value.set(x + cx, middle, z - cy)
     CUT_UNIFORMS.uCutFeet.value = feet
     CUT_UNIFORMS.uCutGround.value = this.ground
     CUT_UNIFORMS.uCutRadius.value = this.open * radius
@@ -273,13 +291,13 @@ export class SeeThrough {
   /** Shuts the cut at once: there is no player to show. */
   shut(): void {
     this.open = 0
-    this.hiddenAt = Number.NEGATIVE_INFINITY
+    this.hiddenAt = this.coveredAt = Number.NEGATIVE_INFINITY
     this.last = undefined
     this.ground = NO_GROUND
     this.x = Number.NaN
     this.y = Number.NaN
     this.heading = undefined
-    this.ahead = 0
+    this.offset = [0, 0]
     CUT_UNIFORMS.uCutRadius.value = 0
     CUT_UNIFORMS.uCutFloor.value.copy(NO_FLOOR.floor)
     CUT_UNIFORMS.uCutAlong.value.copy(NO_FLOOR.along)

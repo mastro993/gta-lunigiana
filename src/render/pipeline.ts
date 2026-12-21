@@ -125,9 +125,10 @@ const POST_FRAGMENT = /* glsl */ `
     if (deeper > uOutlineMetres && c.a < 2.5) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
     c.rgb = rainSplashes(c, t, d, deeper > uOutlineMetres);
-    // The hill's rock where the see-through cut leaves nothing drawn, as deep as the cut's centre in the fog.
+    // The hill's rock where the see-through cut leaves nothing drawn, as deep as the cut's centre in the fog:
+    // shifted from the clear colour, so the smoke and the beams blended over it stay.
     if (cutRock(t, d)) {
-      c.rgb = uCutRock;
+      c.rgb = max(c.rgb + uCutRock, 0.0);
       d = dot(uCamPos - uCutCentre, uBack) - ${NEAR.toFixed(1)};
     }
     // After the outlines, the depth effects and the splashes, so they fade into the fog with what they mark.

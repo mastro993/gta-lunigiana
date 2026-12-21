@@ -85,11 +85,21 @@ export const boreAhead = (
   const follow = (way: 1 | -1, most: number): number => {
     let [px, py, wx, wy, on] = [first.x, first.y, way * ux, way * uy, first.floor]
     for (let s = STEP; s <= most; s += STEP) {
-      const next = boreAt(px + wx * STEP, py + wy * STEP, on)
-      if (next === undefined) return alongOf(px + wx * STEP, py + wy * STEP)
-      // On along the line as it runs there, the way it ran.
-      const k = next.ux * wx + next.uy * wy < 0 ? -1 : 1
-      ;[px, py, wx, wy, on] = [next.x, next.y, k * next.ux, k * next.uy, next.floor]
+      const qx = px + wx * STEP,
+        qy = py + wy * STEP,
+        next = boreAt(qx, qy, on)
+      if (next === undefined) return alongOf(qx, qy)
+      // On the way the line runs there, the way it ran, brought back onto it only sideways: just
+      // past a joint the last segment's round end still holds the step, its nearest point the joint.
+      const k = next.ux * wx + next.uy * wy < 0 ? -1 : 1,
+        off = (qy - next.y) * next.ux - (qx - next.x) * next.uy
+      ;[px, py, wx, wy, on] = [
+        qx + off * next.uy,
+        qy - off * next.ux,
+        k * next.ux,
+        k * next.uy,
+        next.floor,
+      ]
       stations.push({ along: alongOf(px, py), floor: on, grade: turn(next) * next.grade })
     }
     return way * Number.POSITIVE_INFINITY

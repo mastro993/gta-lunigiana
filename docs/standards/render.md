@@ -18,7 +18,7 @@ Checks for a change in `src/render`, the camera, the view or the keys, on top of
   the player, a see-through circle opens round them with a crisp outlined edge (no dither), and
   shuts once they are in sight again; in a road tunnel and heading into one (2026-12-21), the
   circle opens over the bore whether or not the world hides the player, two to three seconds
-  before its mouth, and shows its road, the cars in it and its walls' stubs on the hill's rock;
+  before its mouth (round the player while the world still hides them short of it), and shows its road, the cars in it and its walls' stubs on the hill's rock;
   on the coast (2026-11-17), sand wet only under 0.2 m, the
   sea's foam a crisp band where it is under 0.3 m deep, river water the sea holds up in the sea's
   colours, and the clear colour and the maps' background past the play area left forest green;

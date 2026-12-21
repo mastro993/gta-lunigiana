@@ -145,7 +145,7 @@ export const makePost = () => ({
   uShadowMatrix: { value: new Matrix4() },
   uShadowBias: { value: 0 },
   uFogShade: { value: new Color() },
-  /** The hill's rock where the see-through cut leaves nothing drawn (`CUT_ROCK_GLSL`), lit like the ground: the sky host writes it. */
+  /** What the hill's rock adds to the clear colour where the see-through cut leaves nothing drawn (`CUT_ROCK_GLSL`), lit like the ground: the sky host writes it. */
   uCutRock: { value: new Color() },
 })
 /** One view's post uniforms. */
