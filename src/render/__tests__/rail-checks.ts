@@ -12,8 +12,9 @@ import { BARRIER, ROAD_LIGHT } from "../crossings.ts"
 import { boxOver, emptySink, linear, type Piece, type Sink, type Triangles } from "../geometry.ts"
 import { atGradeY, terrainY, yOf } from "../ground.ts"
 import { holding } from "../mouths/__tests__/mouth-checks.ts"
-import { type Standing, standing } from "../mouths/index.ts"
+import { measured, type Standing, standing } from "../mouths/index.ts"
 import { railPortal, THICK, THROAT } from "../mouths/shapes.ts"
+import { inFrom } from "../mouths/tunnel-lines.ts"
 import { PALETTE } from "../palette.ts"
 import { bucketPieces } from "../pieces.ts"
 import { railPieces } from "../rail.ts"
@@ -103,6 +104,21 @@ export const heightIn = ([a, b, c]: Tri, x: number, y: number): number | undefin
     l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d,
     l3 = 1 - l1 - l2
   return l1 >= -1e-9 && l2 >= -1e-9 && l3 >= -1e-9 ? l1 * a[1] + l2 * b[1] + l3 * c[1] : undefined
+}
+/** A floor's points, map x and y with the floor's render height `h` there: none of `tris` lies over one, from the floor to 1 m over it (a car's or a train's lower half). */
+export const checkFloorShows = (
+  tris: ReadonlyArray<Tri>,
+  floor: ReadonlyArray<{ readonly x: number; readonly y: number; readonly h: number }>,
+  where: string,
+): void => {
+  for (const { x, y, h } of floor)
+    for (const tri of tris) {
+      const over = (heightIn(tri, x, y) ?? Number.NEGATIVE_INFINITY) - h
+      assert.ok(
+        over < 0.01 || over > 1,
+        `${where}: its lining ${over.toFixed(2)} m over its floor at (${x.toFixed(1)}, ${y.toFixed(1)})`,
+      )
+    }
 }
 /** How far map point (x, y) lies from crossing `b`'s road centreline near the box, and its half width. */
 const offRoad = (b: number, x: number, y: number) => {
@@ -404,8 +420,8 @@ const intoLine = (pts: ReadonlyArray<number>, end: number, d: number) => {
  * A portal at each of its tunnel mouths inside the map (at least `least`), or one round two tracks
  * side by side (at least `sideBySide` of them), its mouth open: a level line into it over each
  * track's middle and either side, and over a train's top, meets nothing until the dark at its
- * throat's end (3 m or more in), none of it in front of the face nor a neighbour's face wall; and
- * the track's rails run in under its lining.
+ * throat's end (3 m or more in), none of it in front of the face nor a neighbour's face wall; the
+ * track's rails run in under its lining, and no lining over them as far as its throat runs.
  */
 export const checkPortals = (
   { all, rail: track, holds }: Railway,
@@ -415,6 +431,7 @@ export const checkPortals = (
   const tunnels = track.filter((i) => MAP.rail[i]!.tunnel === true),
     portals = standing().filter((s) => s.road === undefined),
     rails = trianglesOf(all.decal, PALETTE.railSteel),
+    lining = trianglesOf(all.solid, PALETTE.stoneDark),
     wide = new Set<Standing>()
   let mouths = 0
   for (const i of tunnels) {
@@ -449,6 +466,14 @@ export const checkPortals = (
           `${where}, ${b} m left at ${h} m over the rail head: met ${hit.dark ? "the dark" : "a wall"} ${hit.at.toFixed(2)} m in`,
         )
       }
+      checkFloorShows(
+        lining.filter(([a]) => Math.hypot(a[0] - x, -a[2] - y) < 60),
+        Array.from({ length: THICK + measured(held.at).throat }, (_, k) => {
+          const p = inFrom(rail, end, k + 1)
+          return { x: p.x, y: p.y, h: yOf(p.z + RAIL_LIFT) }
+        }),
+        where,
+      )
       // The track runs in under the lining: both rails at the rail head, 1–3.5 m in along its line.
       const head = yOf(rail.z[end]! + RAIL_LIFT),
         near = rails.filter(([a]) => Math.hypot(a[0] - x, -a[2] - y) < 15)

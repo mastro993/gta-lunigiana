@@ -13,6 +13,7 @@ import {
   PATH,
   PIEVE,
   SR445,
+  SS665,
   TRACK,
   tunnelAt,
 } from "../mouths/__tests__/tunnels.ts"
@@ -24,8 +25,8 @@ import { checkBore, checkRibbon } from "./tunnel-checks.ts"
 
 // Road tunnels as drawn, found by geometry (src/render/mouths/__tests__/tunnels.ts): the SR445's
 // 172 m tunnel by Groppoli, west of Gragnola, the 196 m track tunnel south-east of Equi Terme, the
-// 87 m path under the line at Equi Terme, Pieve San Lorenzo's 29 m underpass under the station and
-// Via Casola's building passage in Casola; where their portals stand is render/mouths' test
+// 87 m path under the line at Equi Terme, Pieve San Lorenzo's 29 m underpass under the station,
+// Via Casola's building passage in Casola and the SS665's 36 m tunnel; where their portals stand is render/mouths' test
 // (mouths.test.ts), and the tunnels map tests check every road tunnel of each built region.
 
 test("the SR445's tunnel by Groppoli: its road drawn through the hill at its floor, between dark walls that never stand out of it", () => {
@@ -62,14 +63,26 @@ test("both mouths of the SR445's tunnel by Groppoli: each portal, drawn, hands t
         -thick - measured(at).throat,
         throat.half,
         yOf(at.z) + throat.high,
-        // the sill, 0.3 m under the floor
-        yOf(at.z) - 0.3,
+        // the sill, 0.3 m under the floor, falling with it to the far end
+        yOf(at.z) - 0.3 - measured(at).fall * (thick + measured(at).throat),
       ],
       "its far end, its half width, its top and its sill",
     )
     followThroats(mouth.x + 2000, mouth.y, VIEW_REACH)
     assert.equal(box!.y, 0, "none 2 km off")
   }
+})
+
+// Regression (PR #267 review): the throat's sill lay level with the mouth, over a road falling into the hill.
+test("both mouths of the SS665's tunnel, whose road falls 1 m over its first 17 m in: the road shows over its throat's sill to the throat's end", () => {
+  const [road, id] = tunnelAt(SS665)
+  const falls = endsOf(road, id).map((end) => {
+    const mouth = bakedAt(end, id),
+      { fall, throat } = measured(standingAt(mouth.x, mouth.y))
+    checkPortal(road, mouth, PALETTE.plasterGrey)
+    return fall * throat
+  })
+  assert.ok(Math.max(...falls) > 0.5, `falls ${falls.map((f) => f.toFixed(2)).join(" and ")} m`)
 })
 
 test("both mouths of the 196 m track's tunnel: an old stone portal, its mouth open to its throat's end", () => {

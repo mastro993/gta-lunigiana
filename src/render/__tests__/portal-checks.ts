@@ -5,6 +5,7 @@
 // none stands, are render/mouths' (src/render/mouths/__tests__/mouth-checks.ts).
 import assert from "node:assert/strict"
 
+import { boreAt } from "../../sim/map/ground.ts"
 import type { Road } from "../../sim/map/index.ts"
 import { boreOf } from "../bores.ts"
 import { emptySink, type Piece, type Sink } from "../geometry.ts"
@@ -13,7 +14,10 @@ import { type Mouth, standingAt } from "../mouths/__tests__/mouth-checks.ts"
 import { measured } from "../mouths/index.ts"
 import { PALETTE } from "../palette.ts"
 import { portalPieces } from "../portals.ts"
-import { intoMouth, trianglesOf } from "./rail-checks.ts"
+import { checkFloorShows, intoMouth, trianglesOf } from "./rail-checks.ts"
+
+/** How far the camera's line falls a metre along the ground: it looks 30° down (render/pipeline). */
+const VIEW_FALL = Math.tan(Math.PI / 6)
 
 /** `piece` drawn whole into one sink. */
 export const drawn = (piece: Piece): Sink => {
@@ -32,7 +36,10 @@ export const portalAt = (x: number, y: number): Piece => {
 /**
  * The portal or head wall standing at `mouth`, drawn, open: a level line into it (`intoMouth`) at
  * each of `open` (m left of its line, m over its floor) meets nothing of it short of its throat's
- * end, and at each of `shut` meets its face. Gives where the open ones end: in the dark or not.
+ * end, and at each of `shut` meets its face; and nothing of it lies over the road's surface in its
+ * throat (`boreAt`), on its line and by the walls: all along where the road falls, and where it
+ * rises as far in as the view, 30° down, sees it under the mouth's crown (a track's rises 4.3 m over
+ * its 40 m, its lining's sides level). Gives where the open ones end: in the dark or not.
  */
 const checkOpen = (
   mouth: Mouth,
@@ -48,6 +55,22 @@ const checkOpen = (
     const hit = intoMouth(solid, at, b, floor + h)
     assert.ok(hit.at < 1e-3, `${where}, ${b} m left at ${h} m: open, met ${hit.at.toFixed(2)} m in`)
   }
+  const ux = Math.cos(at.angle),
+    uy = Math.sin(at.angle),
+    by = at.portal.mouth[0]![0] - 0.2,
+    crown = at.portal.mouth.at(-1)![1],
+    road = [-by, 0, by].flatMap((b) => {
+      let near = at.z
+      return Array.from({ length: Math.floor(end) }, (_, k) => {
+        const d = k + 1,
+          x = at.x - ux * d - uy * b,
+          y = at.y - uy * d + ux * b
+        // Out of the bore round its bend: the last height read, which the lining keeps under.
+        near = boreAt(x, y, near)?.floor ?? near
+        return { x, y, h: yOf(near), d }
+      }).filter(({ h, d }) => h <= floor || h + d * VIEW_FALL <= floor + crown)
+    })
+  checkFloorShows(trianglesOf(solid, PALETTE.stoneDark), road, where)
   return open.map(([b, h]) => {
     const hit = intoMouth(solid, at, b, floor + h)
     assert.ok(
@@ -87,14 +110,18 @@ const checkTop = (solid: Sink["solid"], mouth: Mouth): void => {
  * The portal at `mouth` of road `road` (where it stands: the road's end, or stood back into the
  * tunnel): its mouth open over its road as wide as the bore and over the road's clearance (OSM's
  * `maxheight`, 4 m untagged) to its throat's end, the dark there only over the bore's walls (its
- * arch's springing) and facing out of the hill, its face round the mouth in `face`'s colour
+ * arch's springing over the floor there) and facing out of the hill, its face round the mouth in `face`'s colour
  * (concrete on the main, provincial and unclassified roads, old stone on the rest), its top where
  * its shape puts it.
  */
 export const checkPortal = (road: Road, mouth: Mouth, face: number): void => {
   const { solid } = drawn(portalAt(mouth.x, mouth.y)),
-    { portal } = standingAt(mouth.x, mouth.y),
+    at = standingAt(mouth.x, mouth.y),
+    { portal } = at,
+    { throat, fall } = measured(at),
     [[half, spring]] = portal.mouth as [[number, number]],
+    // The bore's walls over the floor at the throat's end, over the mouth's.
+    walls = spring - fall * (portal.thick + throat),
     crown = portal.mouth.at(-1)![1],
     clear = road.maxheight ?? 4
   const ends = checkOpen(
@@ -113,7 +140,7 @@ export const checkPortal = (road: Road, mouth: Mouth, face: number): void => {
   )
   assert.deepEqual(
     ends,
-    [false, false, false, false, crown - 0.1 > spring],
+    [1, 1, 1, clear + 0.1, crown - 0.1].map((h) => h > walls),
     "the dark past its throat over the bore's walls alone",
   )
   assert.ok(checkDark(solid, mouth) >= 2, "the dark over the bore's walls")

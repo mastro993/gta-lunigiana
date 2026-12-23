@@ -42,7 +42,7 @@ const CONCRETE: Stone = {
   throat: PALETTE.stoneDark,
 }
 
-/** How far under the floor the mouth's sill lies, m: the road's or the track's surface runs in over it. */
+/** How far under the floor the mouth's sill lies, m: the road's or the track's surface runs in over it, and the throat's falls with it. */
 const SILL = 0.3
 /**
  * How far inside its arch's steps the mouth's sides stand, m: in front of a road tunnel's bore
@@ -58,7 +58,7 @@ const portalPiece = (standing: Standing, stone: Stone): Piece => ({
   pts: [standing.x, standing.y],
   draw: (at) => {
     const { x, y, angle, portal } = standing,
-      { low, throat: deep } = measured(standing),
+      { low, throat: deep, fall } = measured(standing),
       { thick, cornice } = portal,
       floor = yOf(standing.z),
       tris = at(x, y).solid,
@@ -88,10 +88,17 @@ const portalPiece = (standing: Standing, stone: Stone): Piece => ({
       block(tris, cx, (h0 + h1) / 2, cz, ux, -uy, (a1 - a0) / 2, (h1 - h0) / 2, (b1 - b0) / 2, hex)
     }
     // A wall `a0`–`a1` m out of the hill round the open mouth, `half` m either side of the line and
-    // up to `over` (render y): under the mouth's sill, beside each step of its arch, and over its crown.
-    const round = (a0: number, a1: number, half: number, over: number, hex: number) => {
-      box(a0, a1, -half, half, foot, sill, hex)
-      let bottom = sill
+    // up to `over` (render y): under its sill `under`, beside each step of its arch, and over its crown.
+    const round = (
+      a0: number,
+      a1: number,
+      half: number,
+      under: number,
+      over: number,
+      hex: number,
+    ) => {
+      box(a0, a1, -half, half, Math.min(foot, under - SILL), under, hex)
+      let bottom = under
       for (const [w, step] of portal.mouth) {
         box(a0, a1, w - INSET, half, bottom, floor + step, hex)
         box(a0, a1, -half, INSET - w, bottom, floor + step, hex)
@@ -99,7 +106,7 @@ const portalPiece = (standing: Standing, stone: Stone): Piece => ({
       }
       box(a0, a1, -half, half, bottom, over, hex)
     }
-    round(-thick, 0, portal.half, top, stone.face)
+    round(-thick, 0, portal.half, sill, top, stone.face)
     const { proud } = cornice
     box(
       -thick - proud,
@@ -111,15 +118,27 @@ const portalPiece = (standing: Standing, stone: Stone): Piece => ({
       stone.cornice,
     )
     // The throat runs into the hill until the hill stands over it (a lined cut and cover where the
-    // map's ground is low), lined round the mouth as the face wall is.
+    // map's ground is low), lined round the mouth as the face wall is, over a sill that falls with
+    // its floor.
     const { half, high } = portal.throat,
-      end = -thick - deep
-    round(end, -thick, half, floor + high, stone.throat)
-    holdThroat({ x, y, ux, uy, end, half, top: floor + high, sill })
+      end = -thick - deep,
+      lowest = sill + fall * end
+    round(end, -thick, half, lowest, floor + high, stone.throat)
+    if (fall > 0)
+      tris.face(
+        p(-thick, -half, sill - fall * thick),
+        p(-thick, half, sill - fall * thick),
+        p(end, half, lowest),
+        p(end, -half, lowest),
+        [0, 1, 0],
+        stone.throat,
+      )
+    holdThroat({ x, y, ux, uy, end, half, top: floor + high, sill: lowest })
     // Past its end the dark: the whole mouth on a railway, whose track alone is drawn in its throat;
-    // on a road, over the bore's walls (its first step) alone, under which its road runs on between them.
+    // on a road, over the bore's walls (its first step over the floor there) alone, under which its
+    // road runs on between them.
     const [first, ...over] = portal.mouth
-    let bottom = standing.road === undefined ? sill : floor + first![1]
+    let bottom = standing.road === undefined ? lowest : floor + fall * end + first![1]
     for (const [w, step] of standing.road === undefined ? portal.mouth : over) {
       tris.face(
         p(end, -w, bottom),

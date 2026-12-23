@@ -296,6 +296,26 @@ test("heading into a road tunnel, in sight, the cut opens over its bore past its
   assert.equal(cut.open, 0)
 })
 
+// Regression (PR #267 review): the cut slid from the player to the mouth as it opened, and took
+// 0.75 s of the two seconds before a car went in.
+test("a shut cut opens over a road tunnel ahead at once, past its mouth: it slides only while open", () => {
+  // Up the SR445's east approach at 16 m/s, 60 frames a second, the camera behind the car.
+  const { out, behind } = groppoli()
+  const cut = new SeeThrough({ yaw: behind, texelsPerMetre: 6 }, () => false)
+  let opened: number | undefined
+  for (let i = 0; i < 90 && cut.open < 1; i++) {
+    const { x, y, z } = out(45 - (16 * i) / 60)
+    cut.follow(x, yOf(z), -y, 1.5, 1 + i / 60)
+    if (cut.open === 0) continue
+    opened ??= i
+    assert.ok(
+      offCentre(out(-AHEAD_M)) < 1,
+      `${i - opened} frames open: half a radius past the mouth`,
+    )
+  }
+  assert.equal(cut.open, 1, "open before the mouth")
+})
+
 // Regression (PR #267 review): out of the bore, a player the world hid stood out of the cut while it stood past the mouth.
 test("heading into a road tunnel while the world hides the player, the cut stands round them and cuts the ground as anywhere, its bore's floor where it reaches; in the bore it stands past them", () => {
   // From the home seat, trees and the hill by the east mouth hide the approach 10 m out.

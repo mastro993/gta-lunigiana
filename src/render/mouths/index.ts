@@ -4,16 +4,17 @@
  * from `MAP.rail` when asked;
  * at each road tunnel's, a portal, an underpass's head wall or neither (an open mouth), which the
  * build bakes into `MAP.derived.mouths` (`bakeMouths`, from src/tools/bake.ts). `standing` gives
- * what stands, for render/portals to draw; the ground under a face wall and a throat's length
- * where none is baked are read on its first draw (`measured`), as a chunk builds only once the
- * tiles it reads are in.
+ * what stands, for render/portals to draw; the ground under a face wall, a throat's length where
+ * none is baked and how its floor falls are read on its first draw (`measured`), as a chunk builds
+ * only once the tiles it reads are in.
  *
  * @module render/mouths
  */
 import { Ops } from "@typeonce/ritmo-math"
 
+import { segDist2 } from "../../sim/collide.ts"
 import type { Layer } from "../../sim/map/format/tile-file.ts"
-import { ROAD_LIFT, terrainZ } from "../../sim/map/ground.ts"
+import { boreAt, ROAD_LIFT, terrainZ } from "../../sim/map/ground.ts"
 import {
   type Building,
   MAP,
@@ -259,17 +260,75 @@ export const standing = (): Array<Standing> => [
   ...MAP.derived.mouths.flatMap((mouth) => standOf(mouth) ?? []),
 ]
 
+/** A track in a throat stands this near the last height read along it at most, m: one on another level is not its. */
+const SAME_LEVEL = 3
+
+/**
+ * The floor in the throat of what stands at `at`, `deep` m long, as heights to read along it: over
+ * map (x, y) near height `near` (m a.s.l.), the road's surface in its bore (`boreAt`), or the lowest
+ * rail head of the tracks its mouth holds; undefined off them.
+ */
+const floorIn = (
+  at: Standing,
+  deep: number,
+): ((x: number, y: number, near: number) => number | undefined) => {
+  if (at.road !== undefined) return (x, y, near) => boreAt(x, y, near)?.floor
+  const half = at.portal.mouth[0]![0],
+    reach = (THICK + deep + half) ** 2,
+    track = MAP.rail.flatMap(({ tunnel, pts, z }) =>
+      tunnel === true
+        ? z.slice(1).flatMap((zb, k) => {
+            const [ax, ay, bx, by] = pts.slice(2 * k, 2 * k + 4) as [number, number, number, number]
+            return segDist2(at.x, at.y, ax, ay, bx, by).d2 < reach
+              ? [{ ax, ay, bx, by, za: z[k]!, zb }]
+              : []
+          })
+        : [],
+    )
+  return (x, y, near) => {
+    let floor: number | undefined
+    for (const s of track) {
+      const { d2, t } = segDist2(x, y, s.ax, s.ay, s.bx, s.by),
+        head = s.za + (s.zb - s.za) * t + RAIL_LIFT
+      if (d2 < half * half && Math.abs(head - near) < SAME_LEVEL)
+        floor = Math.min(floor ?? head, head)
+    }
+    return floor
+  }
+}
+
+/**
+ * How steeply the floor of what stands at `at` falls into the hill over its throat, `deep` m long
+ * (m a metre, 0 where it never lies under its height at the mouth): the least grade that, from the
+ * mouth on, stays at or under it all along (read every metre, `floorIn`).
+ */
+const fallOf = (at: Standing, ux: number, uy: number, deep: number): number => {
+  const floor = floorIn(at, deep)
+  let near = at.z,
+    fall = 0
+  for (let d = THICK; d <= THICK + deep; d++) {
+    near = floor(at.x - ux * d, at.y - uy * d, near) ?? near
+    fall = Math.max(fall, (at.z - near) / d)
+  }
+  return fall
+}
+
 /**
  * What a portal or a head wall standing at `at` reads of the ground, on its first draw: the lower
- * of the terrain's heights under its face wall's ends (m a.s.l.), and how far its throat runs in
- * (as baked, else until the hill stands over it).
+ * of the terrain's heights under its face wall's ends (m a.s.l.), how far its throat runs in (as
+ * baked, else until the hill stands over it), and how steeply its sill falls into the hill, so the
+ * road or the track stays over it (`fallOf`).
  */
-export const measured = (at: Standing): { readonly low: number; readonly throat: number } => {
+export const measured = (
+  at: Standing,
+): { readonly low: number; readonly throat: number; readonly fall: number } => {
   const ux = Ops.cos(at.angle),
-    uy = Ops.sin(at.angle)
+    uy = Ops.sin(at.angle),
+    throat = at.throat ?? throatOf(at.x, at.y, ux, uy, overThroat(at.z, at.portal), THROAT.longest)
   return {
     low: sidesLow(at.x, at.y, ux, uy, at.portal.half),
-    throat: at.throat ?? throatOf(at.x, at.y, ux, uy, overThroat(at.z, at.portal), THROAT.longest),
+    throat,
+    fall: fallOf(at, ux, uy, throat),
   }
 }
 

@@ -2086,14 +2086,19 @@ only its road, under its house. Where each mouth is and what stands there is dec
   ([Track and stations](#track-and-stations)).
   The mouth is open (the user's choice, 2026-12-20, on PR #267): the face wall and the throat stand
   round it, so the road is seen running in under the throat's lining and a car going in with it.
+  The throat's sill falls into the hill with its floor: one plane from 0.3 m under the floor at the
+  mouth, at the least grade that keeps it under the floor all along (`measured`'s `fall`, read
+  every metre off the bore's floor or the tracks' rail heads). Level, it covered a
+  road or a track that falls into the hill; where a floor rises the sill stays level, and so does
+  the lining's arch either way.
   At the throat's far end the dark stands only over the bore's walls (the arch's steps over its
-  springing), where nothing else is drawn under the hill, and the road runs on between the walls
+  springing, over the floor there), where nothing else is drawn under the hill, and the road runs on between the walls
   under it; a head wall's opening, no higher than the walls, has none. The terrain inside a throat
   is not drawn (`render/throats`, the terrain's `CLIP_THROATS`): the map's ground over a tunnel's
   first metres stands lower than the throat's top (why the throat is there), and its surface would
   run through the throat over the road. A portal records its throat when it is drawn, its length
   read off the ground; the terrain (and the ground cover laid on it, drawn as the terrain) is
-  clipped from the throat's sill, 0.3 m under its floor, to its top, so where the hill falls away
+  clipped from the throat's sill at its lowest to its top, so where the hill falls away
   under a throat its ground still shows. The 16 throats nearest the camera's focus are clipped
   among those in sight (their face within twice the view's reach, the ground foreshortened from 30°
   up, and a throat's 41 m past it), picked again once the focus moves 8 m, the view's reach changes
@@ -2685,9 +2690,10 @@ whether or not they are hidden, and shows its road inside the hill.
   snapped to the line's nearest point, a step just past a joint fell back on the joint, which the
   last segment's round end holds, so the march stuck there and the stretch ran on past the mouth of
   a bent bore. The circle stands half a radius past the player, or past the mouth ahead, along their
-  heading, short of the far mouth. Its offset from the player slides there as one vector at 25 m/s,
+  heading, short of the far mouth. A shut cut opens where it stands; open, its offset from the player slides there as one vector at 25 m/s,
   so a heading turned about (a car bouncing off a wall, the player getting out) swings it across
-  rather than flipping it; back onto a hidden player it slides within 0.2 s. Inside it, every cut material's
+  rather than flipping it; back onto a hidden player it slides within 0.2 s. Sliding from the player
+  as it opened, it reached the mouth 0.75 s into the 2.2 s a car at 70 km/h has before going in. Inside it, every cut material's
   fragment more than 0.4 m over the floor's plane (`uCutFloor`: its height and grade where the
   circle stands) between the mouths along the bore's way (`uCutAlong`) is dropped, near or far: the
   hill, the throats' lining, the portal at the near mouth and the walls above their stubs go, while
@@ -4584,7 +4590,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     one, on both sides every 2 m where the hill stands 0.5 m over the floor and every edge of them,
     every 0.1 m, 0.2 m or more under the terrain; a concrete portal at both its mouths, an old stone
     one at both of the 196 m track's and where each of the path's stands, each mouth open to its
-    throat's end over the road and over its clearance, the dark there over the bore's walls alone
+    throat's end over the road and over its clearance, no lining over the road in its throat (as on
+    the SS665's by Comano, whose road falls into the hill), the dark there over the bore's walls alone
     and facing out of the hill, and each throat clipping the terrain while it is the nearest the
     focus (`checkPortal` in `src/render/__tests__/portal-checks.ts`, its top where its shape puts
     it); Pieve San Lorenzo's old stone head wall (`checkHeadWall`: its opening as wide as the bore

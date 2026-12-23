@@ -1,25 +1,26 @@
 // Lunigiana's road tunnels the tests of their mouths (mouths.test.ts) and of their drawing
 // (src/render/__tests__/tunnels.test.ts) share, found by geometry: the SR445's 172 m tunnel by
 // Groppoli, west of Gragnola, the 196 m track tunnel south-east of Equi Terme, the 87 m path under
-// the line at Equi Terme, Pieve San Lorenzo's 29 m underpass under the station and Via Casola's
-// building passage in Casola.
+// the line at Equi Terme, Pieve San Lorenzo's 29 m underpass under the station, Via Casola's
+// building passage in Casola and the SS665's 36 m tunnel, whose road falls from its south-west mouth.
 import assert from "node:assert/strict"
 
 import { segDist2 } from "../../../sim/collide.ts"
 import { MAP, type MouthEntry, type Road } from "../../../sim/map/index.ts"
 import { type Vectors, vectorsAround } from "../../testing.ts"
 
-/** Inside each: the SR445's tunnel, the track's, the path's, Pieve San Lorenzo's underpass and Via Casola's passage. */
+/** Inside each: the SR445's tunnel, the track's, the path's, Pieve San Lorenzo's underpass, Via Casola's passage and the SS665's. */
 export const SR445 = { x: -2330, y: 4420 },
   TRACK = { x: 2855, y: 65 },
   PATH = { x: 1969, y: 920 },
   PIEVE = { x: 5040, y: 3620 },
-  CASOLA = { x: 3577, y: 4152 }
+  CASOLA = { x: 3577, y: 4152 },
+  SS665 = { x: -2106, y: 18206 }
 
 let around: Vectors | undefined
 /** The roads and buildings of the tiles round them (every one within 300 m), read when first asked: a test that only names a point reads no tile. */
 export const aroundTunnels = (): Vectors =>
-  (around ??= vectorsAround([SR445, TRACK, PATH, PIEVE, CASOLA], 300))
+  (around ??= vectorsAround([SR445, TRACK, PATH, PIEVE, CASOLA, SS665], 300))
 
 /** The road in a tunnel whose line passes nearest `at`, within 20 m, and its index in the whole map's roads. */
 export const tunnelAt = (at: {

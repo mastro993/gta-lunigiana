@@ -19,9 +19,9 @@ const NEAREST = 16
 /**
  * A throat, as the terrain is clipped by it: its portal's face at map point (x, y), the way out of
  * the hill (ux, uy), how far along that way its far end lies (m, below 0: into the hill), how far it
- * reaches either side of the line (m), and its top and its sill (render y): under the sill the
- * portal's foot hides the terrain, or the terrain is the ground under a throat the hill falls away
- * from.
+ * reaches either side of the line (m), and its top and its sill at its lowest (render y): under the
+ * sill the portal's foot hides the terrain, or the terrain is the ground under a throat the hill
+ * falls away from.
  */
 export interface Throat {
   readonly x: number

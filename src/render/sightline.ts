@@ -49,7 +49,7 @@ const MOVING = 1
 /** A move farther than this in one frame is a jump (a teleport, the respawn), m: the heading is forgotten. */
 const JUMP = 25
 /**
- * How fast the cut's centre slides to where it stands, m/s: it never jumps. Back onto a player the
+ * How fast the open cut's centre slides to where it stands, m/s: it never jumps. Back onto a player the
  * world hides it slides faster, there within EASE s.
  */
 const SLIDE = 25
@@ -194,7 +194,8 @@ export class SeeThrough {
    * lining and the walls go, the road and whoever is on it stay. There it stands AHEAD radii past
    * them or past the mouth along their heading and cuts the ground by depth not at all, unless
    * they are still out of the bore and the world hides them (or did HOLD s ago): then it stands
-   * round them and cuts the ground as anywhere. Its centre slides to where it stands (SLIDE).
+   * round them and cuts the ground as anywhere. Shut, it opens where it stands; open, its centre
+   * slides there (SLIDE).
    */
   follow(x: number, feet: number, z: number, height: number, now: number): void {
     if (this.view.yaw !== this.yaw) {
@@ -227,7 +228,8 @@ export class SeeThrough {
       if (!covered) this.ground = NO_GROUND
       cutOver(bore, x, -z)
     }
-    const target = now - this.hiddenAt < HOLD ? 1 : 0
+    const target = now - this.hiddenAt < HOLD ? 1 : 0,
+      shut = this.open === 0
     this.last = now
     this.open = this.reduced()
       ? target
@@ -240,7 +242,7 @@ export class SeeThrough {
       dy = hy * ahead - oy,
       gap = Math.hypot(dx, dy),
       speed = tunnel === undefined ? Math.max(SLIDE, gap / EASE) : SLIDE,
-      slid = this.open === 0 || this.reduced() || gap <= speed * dt ? 1 : (speed * dt) / gap
+      slid = shut || this.reduced() || gap <= speed * dt ? 1 : (speed * dt) / gap
     this.offset = [ox + dx * slid, oy + dy * slid]
     const [cx, cy] = this.offset,
       middle =
