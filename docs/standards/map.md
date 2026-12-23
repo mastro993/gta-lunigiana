@@ -135,11 +135,23 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   car on a drivable road reaching it meets a parapet (a junction on the deck closed, a road under it
   walled off by a parapet's wrong level), or where a wall with no level stands on the parapet over a
   road under or over the deck ([Collision
-  walls](../map.md#10-collision-walls-wallsts-parapetsts-deck-wallsts)). The build (`parapets.ts`)
-  opens and levels every parapet from the shipped roads and the terrain alone (`roadLevel`), so a
-  failure on a new part is the data's (a bridge's or a road's profile, a junction's roads at odds by
-  2 m or more, a barrier drawn along a deck's edge) or the build's: fix that for every bridge alike,
-  never with an exception for one bridge or one part but a known limit (above).
+  walls](../map.md#10-collision-walls-wallsts-parapetsts-bore-wallsts-deck-wallsts)). The build
+  (`parapets.ts`) opens and levels every parapet from the shipped roads and the terrain alone
+  (`roadLevel`), so a failure on a new part is the data's (a bridge's or a road's profile, a
+  junction's roads at odds by 2 m or more, a barrier drawn along a deck's edge) or the build's: fix
+  that for every bridge alike, never with an exception for one bridge or one part but a known limit
+  (above).
+- Every road tunnel's bore walls hold on its floor's level and only there: `bore-walls.map-test.ts`
+  reads every bore of Lunigiana, Cesena and the L, and fails where a car on the floor meets no wall
+  on 0.5 m or more of the edge of the room the bores and the roads on its level leave, under a hill
+  standing more than 0.4 m over the floor (the build's `COVER`, 0.25 m, and 0.15 m for the profiles
+  stored on 0.1 m), or where a bore wall (a wall on a bore's floor by it) stands inside a drivable
+  road's carriageway on its level anywhere a car touching it stands (`REACH` along the road), or
+  where a car or someone on foot on a bore's floor anywhere inside its walls stands `ON_DECK` (0.5
+  m) or more off it or on the bare hill, or a wheel thrown up off it lands on the hill (issue #265).
+  The build (`bore-walls.ts`) opens and levels every bore wall from the shipped roads and the
+  terrain alone, and the ground model (`groundZ`) holds a car on the floor: fix a failure for every
+  tunnel alike, never with an exception for one tunnel or one part but a known limit (above).
 - Nobody comes up onto a bridge's deck from under it: `under-decks.map-test.ts` and its Cesena and L
   twins walk the game's own walker (`footZ`, `walkBy`) under every road deck, from where
   there is room to stand (2.7 m under its top) toward the ground near its top, drive a Panda

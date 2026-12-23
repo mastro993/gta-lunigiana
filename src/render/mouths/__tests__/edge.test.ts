@@ -30,18 +30,21 @@ editMap((map) => {
 })
 const { bakeMouths, standing } = await import("../index.ts")
 const { outlineDistance } = await import("../../../sim/map/index.ts")
+const { holding } = await import("./mouth-checks.ts")
 
 test("a tunnel ending on the play area's edge has no portal there, every other mouth has one", () => {
   assert.ok(cut[0] < maxX - 100, `the cut at ${cut[0]}, 100 m or more inside the bounds' edge`)
-  const stand = standing().map(({ x, y }) => [x, y] as const)
+  const stand = standing()
   assert.ok(stand.length >= 4, `${stand.length} portals`)
   // an end within 0.5 m of the outline, the cut's and any line's the box's edge clips (the A15's
   // Valico della Cisa and the railway's Borgallo tunnels at the Emilia border), is where a line runs on past it
-  assert.deepEqual(
-    stand,
-    mouths.filter(([x, y]) => outlineDistance(x, y) > 0.5),
-  )
-  assert.ok(mouths.length - stand.length >= 1 && mouths.includes(cut), "the cut's end stands out")
+  const inside = mouths.filter(([x, y]) => outlineDistance(x, y) > 0.5)
+  assert.ok(inside.length < mouths.length && !inside.includes(cut), "the cut's end stands out")
+  // each portal round the mouths inside, one track's or two side by side
+  const held = inside.map(([x, y]) => holding(stand, x, y)?.at)
+  assert.ok(!held.includes(undefined), "a portal round every mouth inside")
+  assert.equal(new Set(held).size, stand.length)
+  assert.ok(stand.length < inside.length, "some portals round two tracks")
 })
 
 test("a road tunnel ending on the play area's edge has no mouth there, and one at its other end", () => {

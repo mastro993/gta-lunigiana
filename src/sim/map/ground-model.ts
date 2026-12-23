@@ -20,10 +20,13 @@ import {
   groundBuckets,
   approachUnder,
   type RoadBuckets,
+  pastMouth,
+  wallsOf,
+  wheelReach,
   type RoadSegment,
   underCut,
 } from "./ground-buckets.ts"
-import { HALO, ON_DECK, ROAD_LIFT, roadClassOf } from "./kinds.ts"
+import { HALO, ON_DECK, ONE_LEVEL, ROAD_LIFT, roadClassOf } from "./kinds.ts"
 
 /** A station platform or rail-level walkway: its rings (outer, then holes) and its top along its axis, m a.s.l. */
 export interface GroundPlatform {
@@ -49,6 +52,18 @@ export interface GroundData {
   readonly road: (index: number, x: number, y: number) => GroundRoad | undefined
   /** Every platform, in the map's order. */
   readonly platforms: ReadonlyArray<GroundPlatform>
+}
+
+/** Where a point lies in a road tunnel's bore (`boreAt`). */
+export interface InBore {
+  /** The bore's floor there, m a.s.l., and its grade along (ux, uy). */
+  readonly floor: number
+  readonly grade: number
+  /** The nearest point of the bore's line, and the way the line runs there (a unit). */
+  readonly x: number
+  readonly y: number
+  readonly ux: number
+  readonly uy: number
 }
 
 /** A platform's rings, its box and its top along its axis. */
@@ -154,18 +169,29 @@ export const groundModel = (data: GroundData) => {
   const roadZ = (z: number, x: number, y: number, lift: number, lifted: boolean): number =>
     (lifted ? z : Math.max(z, terrainZ(x, y))) + lift
 
-  /** Surface elevation of segment `s` at (x, y), or undefined when (x, y) lies farther than `reach` m off it. */
-  const onSegment = (s: RoadSegment, x: number, y: number, reach = s.half): number | undefined => {
-    const { d2, t } = segDist2(x, y, s.ax, s.ay, s.bx, s.by)
-    return d2 > reach * reach ? undefined : roadZ(s.za + (s.zb - s.za) * t, x, y, s.lift, s.lifted)
+  /**
+   * Surface elevation of segment `s` at (x, y), or undefined when (x, y) lies farther than `reach` m
+   * off it, by default a wheel's (`wheelReach`), or past the lines across one of its mouths
+   * (`pastMouth`), where the approach's own ground lies. Held flat at the mouth's level out to `half` past it, a road tunnel's
+   * floor stood 0.5 m over the SR445's approach climbing 13% to its east mouth (issue #265).
+   */
+  const onSegment = (s: RoadSegment, x: number, y: number, reach?: number): number | undefined => {
+    const { d2, t } = segDist2(x, y, s.ax, s.ay, s.bx, s.by),
+      r = reach ?? wheelReach(s)
+    return d2 > r * r || pastMouth(s, x, y)
+      ? undefined
+      : roadZ(s.za + (s.zb - s.za) * t, x, y, s.lift, s.lifted)
   }
 
   /**
    * Surface elevation of bridge or tunnel segment `s` at (x, y) for someone on foot, or undefined beyond its walkers' verges: within
-   * `foot` m of it, and past its ends no farther along it than its carriageway's `half` (a wheel's reach), so the verges at a span's
-   * end do not hold a walker on its level over the next span rising from there (consecutive bridge ways), where a wheel goes on.
+   * `foot` m of it, and past its ends no farther along it than its carriageway's `half` (a wheel's reach at grade), so the verges at a span's
+   * end do not hold a walker on its level over the next span rising from there (consecutive bridge ways), where a wheel goes on; none past a
+   * tunnel's mouth (`onSegment`). A road tunnel's floor reaches round its ends as a wheel's does: cut to `half` there, the outside of a
+   * bore's bend held no walker, who stood 9.4 m up on the hill round Cesena's path tunnel 615269461 (issue #265).
    */
   const onVerge = (s: RoadSegment, x: number, y: number): number | undefined => {
+    if (s.bore !== undefined) return onSegment(s, x, y, s.foot)
     const ex = s.bx - s.ax,
       ey = s.by - s.ay,
       l2 = ex * ex + ey * ey,
@@ -174,30 +200,14 @@ export const groundModel = (data: GroundData) => {
     return past * past * l2 > s.half * s.half ? undefined : onSegment(s, x, y, s.foot)
   }
 
-  /**
-   * Where an actor at (x, y) stands, m a.s.l. On a platform the ground is its top (`platformTop`), or
-   * the terrain where that stands higher (the back of Monzone's north platform rises to the street);
-   * elsewhere the terrain. At-grade roads are part of the ground (one ending where its line carries
-   * on as a bridge's deck stops there under the deck, `underCut`, one widening at a joint in line
-   * with a narrower one reaches behind the joint only as far as the narrower one does, `behind`, and
-   * one reaching over a tunnel's approach in front of its mouth on another level, with no junction
-   * with it, stops there where the approach's surface lies nearer `near`, `approachUnder`):
-   * where several overlap (a junction), their surfaces blend, each weighted by the square of how deep
-   * inside its carriageway the point is, so the ground stays continuous where their profiles disagree
-   * (by up to a few metres); then the higher of that and the platform or terrain. Bridge decks and
-   * tunnels compete with that ground for the one nearest `near`, the actor's previous elevation, so it
-   * stays on the level it was on; without `near`, the highest wins. A deck within ON_DECK of `near`
-   * wins outright: on a ramp over a gully the ground below can be nearer than the climbing deck, and
-   * the actor must not drop onto it. Where several decks or tunnels are within ON_DECK of it (a fork,
-   * the joint of two spans) they blend, each weighted by the square of how far inside its reach the
-   * point lies, as a share of that reach, and by how much nearer than ON_DECK it stands, so the actor
-   * keeps to the deck it is on, not to the one nearer its last level: at the SS1's fork by Sarzana
-   * (86257908 climbing 8.3%, the tertiary 23277539 flat) the nearer kept a car's wheels 0.4 m and a
-   * walker 0.6 m under the SS1's deck; weighted by the depth in metres, the SS1's 12 m carriageway
-   * drew a car on the tertiary 0.5 m over its deck. With `verges`, for someone on foot, a deck or a
-   * tunnel reaches out to its walkers' verges.
-   */
-  const groundZ = (x: number, y: number, near?: number, verges = false): number => {
+  /** `groundZ` below, the bores holding an actor in them only with `bores` (not `atGrade`). */
+  const surfaceZ = (
+    x: number,
+    y: number,
+    near: number | undefined,
+    verges: boolean,
+    bores: boolean,
+  ): number => {
     const segments = segmentsIn(Math.floor(x / BUCKET), Math.floor(y / BUCKET))
     const terrain = terrainZ(x, y)
     let best = Math.max(terrain, platformTop(x, y) ?? terrain),
@@ -224,7 +234,10 @@ export const groundModel = (data: GroundData) => {
       held = 0,
       first = 0,
       heldSum = 0,
-      heldWeights = 0
+      heldWeights = 0,
+      // The floor of the road tunnel whose bore (x, y, `near`) lies in, nearest `near`, with `bores`.
+      bored: number | undefined,
+      boredOff = Infinity
     for (const s of segments) {
       if (!s.lifted) continue
       const h = verges ? onVerge(s, x, y) : onSegment(s, x, y)
@@ -236,16 +249,84 @@ export const groundModel = (data: GroundData) => {
       const off = Math.abs(h - near)
       if (off >= ON_DECK) {
         if (off < score) [best, score] = [h, off]
+        if (bores && weights === 0 && near > h && off < ONE_LEVEL && off < boredOff) {
+          const walls = wallsOf(s)
+          if (walls !== undefined && segD2(x, y, s.ax, s.ay, s.bx, s.by) <= walls * walls)
+            [bored, boredOff] = [h, off]
+        }
         continue
       }
       const inside =
-          1 - Math.sqrt(segD2(x, y, s.ax, s.ay, s.bx, s.by)) / (verges ? s.foot : s.half),
+          1 - Math.sqrt(segD2(x, y, s.ax, s.ay, s.bx, s.by)) / (verges ? s.foot : wheelReach(s)),
         weight = inside * inside * (ON_DECK - off) + 1e-9
       if (held++ === 0) first = h
       heldSum += weight * h
       heldWeights += weight
     }
-    return held === 0 ? best : held === 1 ? first : heldSum / heldWeights
+    return held === 0 ? (bored ?? best) : held === 1 ? first : heldSum / heldWeights
+  }
+
+  /**
+   * Where an actor at (x, y) stands, m a.s.l. On a platform the ground is its top (`platformTop`), or
+   * the terrain where that stands higher (the back of Monzone's north platform rises to the street);
+   * elsewhere the terrain. At-grade roads are part of the ground (one ending where its line carries
+   * on as a bridge's deck stops there under the deck, `underCut`, one widening at a joint in line
+   * with a narrower one reaches behind the joint only as far as the narrower one does, `behind`, and
+   * one reaching over a tunnel's approach in front of its mouth on another level, with no junction
+   * with it, stops there where the approach's surface lies nearer `near`, `approachUnder`):
+   * where several overlap (a junction), their surfaces blend, each weighted by the square of how deep
+   * inside its carriageway the point is, so the ground stays continuous where their profiles disagree
+   * (by up to a few metres); then the higher of that and the platform or terrain. Bridge decks and
+   * tunnels compete with that ground for the one nearest `near`, the actor's previous elevation, so it
+   * stays on the level it was on; without `near`, the highest wins. A deck within ON_DECK of `near`
+   * wins outright: on a ramp over a gully the ground below can be nearer than the climbing deck, and
+   * the actor must not drop onto it. Where several decks or tunnels are within ON_DECK of it (a fork,
+   * the joint of two spans) they blend, each weighted by the square of how far inside its reach the
+   * point lies, as a share of that reach, and by how much nearer than ON_DECK it stands, so the actor
+   * keeps to the deck it is on, not to the one nearer its last level: at the SS1's fork by Sarzana
+   * (86257908 climbing 8.3%, the tertiary 23277539 flat) the nearer kept a car's wheels 0.4 m and a
+   * walker 0.6 m under the SS1's deck; weighted by the depth in metres, the SS1's 12 m carriageway
+   * drew a car on the tertiary 0.5 m over its deck. With none within ON_DECK, an actor in a road
+   * tunnel's bore, inside its walls (`wallsOf`) less than ONE_LEVEL over its floor, with no road at
+   * grade there, stands on its floor (`bores`): the hill the bore is dug through is no ground in it,
+   * where at a shallow end it lies lower than the bore's top (the portal's throat stands there), and
+   * a way over it stands more than ONE_LEVEL over its floor (levels.map-test.ts). In the 5 m in from the
+   * SR445's east mouth (552592651) the hill lay 0.2–1 m over the floor, and a car's wheel thrown
+   * 0.55 m up off the 13% approach climbed it and rolled the car over (issue #265); wheels were
+   * thrown up to 0.9 m there in either lane, 1.8 m in the kerbs. With `verges`, for someone on foot,
+   * a deck or a tunnel reaches out to its walkers' verges.
+   */
+  const groundZ = (x: number, y: number, near?: number, verges = false): number =>
+    surfaceZ(x, y, near, verges, true)
+
+  /**
+   * Where (x, y) lies in a road tunnel's bore (`InBore`): inside its walls (`wallsOf`), short of the
+   * lines across its mouths (`pastMouth`), on the level nearest `near` within ONE_LEVEL of it;
+   * undefined out of every bore. The see-through cut reads it to open over a tunnel ahead
+   * (src/render/bore-ahead.ts).
+   */
+  const boreAt = (x: number, y: number, near: number): InBore | undefined => {
+    let bore: RoadSegment | undefined,
+      floor = 0,
+      off = ONE_LEVEL
+    for (const s of segmentsIn(Math.floor(x / BUCKET), Math.floor(y / BUCKET))) {
+      const walls = wallsOf(s),
+        h = walls === undefined ? undefined : onSegment(s, x, y, walls)
+      if (h !== undefined && Math.abs(h - near) < off)
+        [bore, floor, off] = [s, h, Math.abs(h - near)]
+    }
+    if (bore === undefined) return undefined
+    const { ax, ay, bx, by, za, zb } = bore,
+      l = Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2),
+      { t } = segDist2(x, y, ax, ay, bx, by)
+    return {
+      floor,
+      grade: (zb - za) / l,
+      x: ax + (bx - ax) * t,
+      y: ay + (by - ay) * t,
+      ux: (bx - ax) / l,
+      uy: (by - ay) / l,
+    }
   }
 
   /**
@@ -366,8 +447,11 @@ export const groundModel = (data: GroundData) => {
     )
   }
 
-  /** The ground at (x, y) on the level of the terrain there: a road at grade, never a deck above or a tunnel below. */
-  const atGrade = (x: number, y: number): number => groundZ(x, y, terrainZ(x, y))
+  /**
+   * The ground at (x, y) on the level of the terrain there: a road at grade, never a deck above or a
+   * tunnel below, nor the floor of a bore the terrain lies in at a shallow end.
+   */
+  const atGrade = (x: number, y: number): number => surfaceZ(x, y, terrainZ(x, y), false, false)
 
   /**
    * What shows on top over ground `near` at (x, y): the highest at-grade road ribbon as it is drawn (each at its own profile), or the
@@ -392,6 +476,7 @@ export const groundModel = (data: GroundData) => {
     platformTop,
     roadZ,
     groundZ,
+    boreAt,
     rolledTo,
     facingAt,
     deckNear,

@@ -1,18 +1,20 @@
 /**
  * Tunnel mouths: where each tunnel's line comes out of the hill, and what stands there. At the
- * railway's, inside the play area, a portal round a single track, found from `MAP.rail` when asked;
+ * railway's, inside the play area, a portal round a single track or a double track's two, found
+ * from `MAP.rail` when asked;
  * at each road tunnel's, a portal, an underpass's head wall or neither (an open mouth), which the
  * build bakes into `MAP.derived.mouths` (`bakeMouths`, from src/tools/bake.ts). `standing` gives
- * what stands, for render/portals to draw; the ground under a face wall and a throat's length
- * where none is baked are read on its first draw (`measured`), as a chunk builds only once the
- * tiles it reads are in.
+ * what stands, for render/portals to draw; the ground under a face wall, a throat's length where
+ * none is baked and how its floor falls are read on its first draw (`measured`), as a chunk builds
+ * only once the tiles it reads are in.
  *
  * @module render/mouths
  */
 import { Ops } from "@typeonce/ritmo-math"
 
+import { segDist2 } from "../../sim/collide.ts"
 import type { Layer } from "../../sim/map/format/tile-file.ts"
-import { ROAD_LIFT, terrainZ } from "../../sim/map/ground.ts"
+import { boreAt, ROAD_LIFT, terrainZ } from "../../sim/map/ground.ts"
 import {
   type Building,
   MAP,
@@ -22,7 +24,8 @@ import {
   type Road,
   roadClassOf,
 } from "../../sim/map/index.ts"
-import { boreOf, isBored } from "../bores.ts"
+import { chordIn, isBored, MOUTH_CHORD } from "../../sim/map/kinds.ts"
+import { boreOf } from "../bores.ts"
 import { clearance, type Footprint, nearMouth } from "./clear.ts"
 import {
   CORNICE,
@@ -33,7 +36,8 @@ import {
   overThroat,
   type Portal,
   portalRound,
-  RAIL_PORTAL,
+  railPortal,
+  SIDE_BY_SIDE,
   THICK,
   THROAT,
 } from "./shapes.ts"
@@ -49,8 +53,6 @@ import {
 
 export { leastWall } from "./shapes.ts"
 
-/** A tunnel's mouth faces along its line over this chord, m. */
-const CHORD = 5
 /** A road portal stands back at most this far into its tunnel, m, to keep off the roads at its mouth. */
 const SETBACK = 40
 
@@ -64,7 +66,7 @@ interface Line {
  * The mouths of `lines` that `mouthy` keeps: each end that no other line in a tunnel (`tunnel`)
  * ends at or runs through (a branch off a bore inside it, such as a ramp off an underpass), off the
  * play area's edge (farther than 0.5 m from its outline, where a line runs on past it), with its
- * vertex and the heading out along the line over CHORD m.
+ * vertex and the heading out along the line over MOUTH_CHORD m (`chordIn`).
  */
 const mouthsOf = <L extends Line>(
   lines: ReadonlyArray<L>,
@@ -92,15 +94,7 @@ const mouthsOf = <L extends Line>(
       const x = line.pts[2 * end]!,
         y = line.pts[2 * end + 1]!
       if (ends.get(`${x},${y}`) !== 1 || outlineDistance(x, y) <= 0.5) return []
-      // Into the tunnel along the line, over CHORD m.
-      const step = end === 0 ? 1 : -1
-      let k = end + step
-      while (
-        k > 0 &&
-        k < n - 1 &&
-        Math.hypot(line.pts[2 * k]! - x, line.pts[2 * k + 1]! - y) < CHORD
-      )
-        k += step
+      const k = chordIn(line.pts, n, end)
       return [
         {
           line: i,
@@ -180,33 +174,161 @@ const standOf = (mouth: MouthEntry): Standing | undefined => {
   }
 }
 
-/** A portal at each railway tunnel mouth, then a portal or a head wall at each road tunnel mouth the build baked one at (`MAP.derived.mouths`). Reads no map tile. */
-export const standing = (): Array<Standing> => [
-  ...mouthsOf(
+/** Each railway tunnel's mouth inside the play area: its line (index in `MAP.rail`) and end, its vertex, and the heading out of the hill. */
+export const railMouths = () =>
+  mouthsOf(
     MAP.rail,
     (rail) => rail.tunnel === true,
     (rail) => rail.tunnel === true,
-  ).map(({ line, end, x, y, angle }) => ({
-    x,
-    y,
-    z: MAP.rail[line]!.z[end]! + RAIL_LIFT,
+  )
+
+/** A railway tunnel's mouth: its line's end, and the heading out of the hill. */
+type RailMouth = ReturnType<typeof railMouths>[number]
+
+/** Mouths heading out within this of each other (the cosine of 25°) can stand side by side. */
+const SAME_WAY = 0.9
+
+/** Whether mouth `b` stands side by side with mouth `a`: heading the same way, and nearer than SIDE_BY_SIDE across `a`'s heading and along it. */
+const sideBySide = (a: RailMouth, b: RailMouth): boolean => {
+  const ux = Ops.cos(a.angle),
+    uy = Ops.sin(a.angle),
+    dx = b.x - a.x,
+    dy = b.y - a.y
+  return (
+    Ops.cos(b.angle - a.angle) > SAME_WAY &&
+    Math.abs(dx * ux + dy * uy) < SIDE_BY_SIDE &&
+    Math.abs(dy * ux - dx * uy) < SIDE_BY_SIDE
+  )
+}
+
+/**
+ * The portal round mouths side by side (one, or a double track's two): heading their mean way, its
+ * face wall on the outermost's, its mouth over all their centrelines (`railPortal`), its floor the
+ * lowest rail head.
+ */
+const portalOver = (group: ReadonlyArray<RailMouth>): Standing => {
+  const first = group[0]!,
+    angle =
+      group.length === 1
+        ? first.angle
+        : Ops.atan2(
+            group.reduce((sum, m) => sum + Ops.sin(m.angle), 0),
+            group.reduce((sum, m) => sum + Ops.cos(m.angle), 0),
+          ),
+    ux = Ops.cos(angle),
+    uy = Ops.sin(angle),
+    along = group.map((m) => (m.x - first.x) * ux + (m.y - first.y) * uy),
+    across = group.map((m) => (m.y - first.y) * ux - (m.x - first.x) * uy),
+    out = Math.max(...along),
+    low = Math.min(...across),
+    high = Math.max(...across),
+    mid = (low + high) / 2
+  return {
+    x: first.x + ux * out - uy * mid,
+    y: first.y + uy * out + ux * mid,
+    z: Math.min(...group.map((m) => MAP.rail[m.line]!.z[m.end]!)) + RAIL_LIFT,
     angle,
-    portal: RAIL_PORTAL,
-  })),
+    portal: railPortal(high - low),
+  }
+}
+
+/**
+ * A portal at each railway tunnel mouth, or one round the mouths of tracks side by side (a double
+ * track's, which the map holds as two tunnels): mouths stand together where each stands side by
+ * side with another of them (`sideBySide`).
+ */
+const railPortals = (): Array<Standing> => {
+  const mouths = railMouths(),
+    // Each mouth's group, by its first mouth's index: the mouths joined pair by pair.
+    group = mouths.map((_, i) => i)
+  const root = (i: number): number => (group[i] === i ? i : root(group[i]!))
+  for (let i = 0; i < mouths.length; i++)
+    for (let j = i + 1; j < mouths.length; j++)
+      if (sideBySide(mouths[i]!, mouths[j]!))
+        group[Math.max(root(i), root(j))] = Math.min(root(i), root(j))
+  const groups = new Map<number, Array<RailMouth>>()
+  mouths.forEach((mouth, i) => {
+    const key = root(i)
+    groups.set(key, [...(groups.get(key) ?? []), mouth])
+  })
+  return [...groups.values()].map(portalOver)
+}
+
+/** A portal at each railway tunnel mouth (`railPortals`), then a portal or a head wall at each road tunnel mouth the build baked one at (`MAP.derived.mouths`). Reads no map tile. */
+export const standing = (): Array<Standing> => [
+  ...railPortals(),
   ...MAP.derived.mouths.flatMap((mouth) => standOf(mouth) ?? []),
 ]
 
+/** A track in a throat stands this near the last height read along it at most, m: one on another level is not its. */
+const SAME_LEVEL = 3
+
+/**
+ * The floor in the throat of what stands at `at`, `deep` m long, as heights to read along it: over
+ * map (x, y) near height `near` (m a.s.l.), the road's surface in its bore (`boreAt`), or the lowest
+ * rail head of the tracks its mouth holds; undefined off them.
+ */
+const floorIn = (
+  at: Standing,
+  deep: number,
+): ((x: number, y: number, near: number) => number | undefined) => {
+  if (at.road !== undefined) return (x, y, near) => boreAt(x, y, near)?.floor
+  const half = at.portal.mouth[0]![0],
+    reach = (THICK + deep + half) ** 2,
+    track = MAP.rail.flatMap(({ tunnel, pts, z }) =>
+      tunnel === true
+        ? z.slice(1).flatMap((zb, k) => {
+            const [ax, ay, bx, by] = pts.slice(2 * k, 2 * k + 4) as [number, number, number, number]
+            return segDist2(at.x, at.y, ax, ay, bx, by).d2 < reach
+              ? [{ ax, ay, bx, by, za: z[k]!, zb }]
+              : []
+          })
+        : [],
+    )
+  return (x, y, near) => {
+    let floor: number | undefined
+    for (const s of track) {
+      const { d2, t } = segDist2(x, y, s.ax, s.ay, s.bx, s.by),
+        head = s.za + (s.zb - s.za) * t + RAIL_LIFT
+      if (d2 < half * half && Math.abs(head - near) < SAME_LEVEL)
+        floor = Math.min(floor ?? head, head)
+    }
+    return floor
+  }
+}
+
+/**
+ * How steeply the floor of what stands at `at` falls into the hill over its throat, `deep` m long
+ * (m a metre, 0 where it never lies under its height at the mouth): the least grade that, from the
+ * mouth on, stays at or under it all along (read every metre, `floorIn`).
+ */
+const fallOf = (at: Standing, ux: number, uy: number, deep: number): number => {
+  const floor = floorIn(at, deep)
+  let near = at.z,
+    fall = 0
+  for (let d = THICK; d <= THICK + deep; d++) {
+    near = floor(at.x - ux * d, at.y - uy * d, near) ?? near
+    fall = Math.max(fall, (at.z - near) / d)
+  }
+  return fall
+}
+
 /**
  * What a portal or a head wall standing at `at` reads of the ground, on its first draw: the lower
- * of the terrain's heights under its face wall's ends (m a.s.l.), and how far its throat runs in
- * (as baked, else until the hill stands over it).
+ * of the terrain's heights under its face wall's ends (m a.s.l.), how far its throat runs in (as
+ * baked, else until the hill stands over it), and how steeply its sill falls into the hill, so the
+ * road or the track stays over it (`fallOf`).
  */
-export const measured = (at: Standing): { readonly low: number; readonly throat: number } => {
+export const measured = (
+  at: Standing,
+): { readonly low: number; readonly throat: number; readonly fall: number } => {
   const ux = Ops.cos(at.angle),
-    uy = Ops.sin(at.angle)
+    uy = Ops.sin(at.angle),
+    throat = at.throat ?? throatOf(at.x, at.y, ux, uy, overThroat(at.z, at.portal), THROAT.longest)
   return {
     low: sidesLow(at.x, at.y, ux, uy, at.portal.half),
-    throat: at.throat ?? throatOf(at.x, at.y, ux, uy, overThroat(at.z, at.portal), THROAT.longest),
+    throat,
+    fall: fallOf(at, ux, uy, throat),
   }
 }
 
@@ -297,9 +419,9 @@ export const bakeMouths = (
           back === 0 || back <= Math.min(setback, own - 1, length / 2 - THICK - 1);
           back++
         ) {
-          // Stood back, it faces out along the line over the CHORD m behind it.
+          // Stood back, it faces out along the line over the MOUTH_CHORD m behind it.
           const at = inFrom(road, end, back),
-            behind = inFrom(road, end, back + CHORD),
+            behind = inFrom(road, end, back + MOUTH_CHORD),
             heading = back === 0 ? angle : Ops.atan2(at.y - behind.y, at.x - behind.x),
             ux = Ops.cos(heading),
             uy = Ops.sin(heading),

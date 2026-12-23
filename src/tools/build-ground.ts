@@ -57,14 +57,21 @@ export const latticeGround = (
  */
 export const gridGround = (
   g: Grid | DmGrid,
-  roads: ReadonlyArray<Pick<GroundRoad, "cls" | "w" | "bridge" | "tunnel">> = [],
+  roads: ReadonlyArray<Pick<GroundRoad, "cls" | "w" | "bridge" | "tunnel" | "passage">> = [],
   lines: ReadonlyArray<Pick<GroundRoad, "pts" | "z">> = [],
   platforms: ReadonlyArray<Pick<PlatformOut, "rings" | "axis" | "top">> = [],
 ): Ground =>
   latticeGround(
     g,
     "dm" in g ? (n) => g.dm[n]! : (n) => Math.round(g.z[n]! * 10),
-    roads.map(({ cls, w, bridge, tunnel }, i) => ({ cls, w, bridge, tunnel, ...lines[i]! })),
+    roads.map(({ cls, w, bridge, tunnel, passage }, i) => ({
+      cls,
+      w,
+      bridge,
+      tunnel,
+      passage,
+      ...lines[i]!,
+    })),
     platforms,
   )
 

@@ -239,8 +239,52 @@ export const isMotorRoad = (road: { readonly cls: string; readonly ramp?: boolea
 export const vergeOf = (cls: string, w: number): number =>
   cls === "path" || cls === "steps" || cls === "track" ? 0.3 : w / 2 + 0.8
 
-/** How far past its carriageway a road's surface reaches, m: where a wheel stands on it (`groundZ` in `./ground-model.ts`). */
+/** How far past its carriageway a road's surface reaches, m: where a wheel stands on it (`groundZ` in `./ground-model.ts`), but in a road tunnel's bore (BORE_PAD). */
 export const ROAD_PAD = 0.3
+
+/** Whether `road` has a bore: in a tunnel, and not a building passage, whose house stands over its road. */
+export const isBored = (road: { readonly tunnel?: boolean; readonly passage?: boolean }): boolean =>
+  road.tunnel === true && road.passage !== true
+
+/**
+ * How far past its carriageway's edge a road tunnel's bore reaches, m: its kerbs, out to its walls,
+ * which the renderer draws there (`boreOf` in src/render/bores.ts) and the cars meet there
+ * (src/tools/bore-walls.ts).
+ */
+export const BORE_KERB = 1
+
+/**
+ * How far past its walls a road tunnel's floor reaches, m: where a wheel or a body's corner stands on
+ * it (`groundZ` in `./ground-model.ts`). A body meets a wall with the circles along its axis, so its
+ * box's corners reach up to (√2 − 1) of its half width past the wall, 0.53 m the bus's, and its roof's
+ * further as it rolls: 0.76 m at 6° on the bus, its roof 2.21 m over its centre of mass. Out to
+ * ROAD_PAD alone, a car with its side in the kerbs stood on the hill over the tunnel (issue #265).
+ */
+export const BORE_PAD = 0.8
+
+/**
+ * A tunnel's mouth faces out along its line over this chord, m: its portal (src/render/mouths), and
+ * one of the two lines across it past which a road tunnel's floor stops (`pastMouth` in
+ * ./ground-buckets.ts).
+ */
+export const MOUTH_CHORD = 5
+
+/**
+ * The vertex of a tunnel's line `pts` (`n` vertices) its mouth at its end `end` (0 or n − 1) faces
+ * out from: the first MOUTH_CHORD m or more off it in a straight line, else its other end.
+ */
+export const chordIn = (pts: ArrayLike<number>, n: number, end: number): number => {
+  const x = pts[2 * end]!,
+    y = pts[2 * end + 1]!,
+    step = end === 0 ? 1 : -1
+  let k = end + step
+  for (; k > 0 && k < n - 1; k += step) {
+    const dx = pts[2 * k]! - x,
+      dy = pts[2 * k + 1]! - y
+    if (Math.sqrt(dx * dx + dy * dy) >= MOUTH_CHORD) break
+  }
+  return k
+}
 
 /**
  * How far either side of a bridge's or tunnel's centreline someone on foot is on it, m: half a metre

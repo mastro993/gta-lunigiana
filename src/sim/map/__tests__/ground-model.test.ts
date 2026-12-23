@@ -4,9 +4,11 @@ import { dirname, resolve } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
+import { Ops } from "@typeonce/ritmo-math"
+
 import { FLAT_GROUND } from "../../sky/local.ts"
 import { type GroundRoad, groundBuckets } from "../ground-buckets.ts"
-import { ROAD_LIFT } from "../kinds.ts"
+import { BORE_KERB, BORE_PAD, ROAD_LIFT, ROAD_PAD } from "../kinds.ts"
 import { LIFT, road, scene } from "./ground-scenes.ts"
 
 // The ground model's rules on hand-made scenes, with no map loaded: ground.test.ts and
@@ -59,6 +61,272 @@ test("a tunnel's floor is where people walk through it, never a deck, and the te
   assert.deepEqual(facingAt(0, 0, floor), FLAT_GROUND)
   assert.equal(deckNear(0, 0, 1), undefined, "a tunnel's floor under the hill is no deck")
   assert.equal(scene({ roads: [deckAt(104)] }).deckNear(0, 4, 1), 104 - LIFT + LIFT)
+})
+
+// Regression (#265): a tunnel's floor reached ROAD_PAD past its carriageway, so a car with its side
+// in the kerbs, inside the walls the renderer draws BORE_KERB past it, stood on the hill over it.
+test("a wheel in a road tunnel stands on its floor out to BORE_PAD past its bore's walls, and on the hill beyond; under a building passage, ROAD_PAD past its carriageway", () => {
+  const floor = 90 - LIFT + LIFT,
+    tunnel = road({ from: [-50, 0], to: [50, 0], z: [90 - LIFT, 90 - LIFT], tunnel: true })
+  const { groundZ } = scene({ roads: [tunnel] }),
+    wall = tunnel.w / 2 + BORE_KERB
+  assert.equal(groundZ(0, tunnel.w / 2 + 0.5, floor), floor, "in the kerbs")
+  assert.equal(groundZ(0, -wall - BORE_PAD + 0.05, floor), floor, "a body's corner past a wall")
+  assert.equal(groundZ(0, wall + BORE_PAD + 0.05, floor), 100, "beyond it: the hill")
+  const passage = scene({ roads: [{ ...tunnel, passage: true }] }).groundZ
+  assert.equal(passage(0, tunnel.w / 2 + ROAD_PAD + 0.05, floor), 100, "past a passage's surface")
+})
+
+// A body's corner 0.5 m past a 6 m bore's carriageway, abeam the vertex at (50, 0) but past it: 3.64 m
+// from it, inside a bore's floor's reach (4.8 m).
+test("past a road tunnel's mouth it has no floor; at a joint of bores, a bore running on through its end or a loop's own ends, its floor reaches BORE_PAD past its walls", () => {
+  const z = 90 - LIFT,
+    floor = 90,
+    bore = (pts: ReadonlyArray<number>, w = 6) => ({
+      pts,
+      z: pts.filter((_, i) => i % 2 === 0).map(() => z),
+      cls: "secondary",
+      w,
+      tunnel: true,
+    }),
+    groundOf = (...roads: ReadonlyArray<ReturnType<typeof bore>>) => scene({ roads }).groundZ
+  const alone = groundOf(bore([0, 0, 50, 0]))
+  assert.equal(alone(49, 3.5, floor), floor, "inside, abeam its kerb")
+  assert.equal(alone(51, -3.5, floor), 100, "past its mouth: the hill")
+  // On into a second way turning 45° left there: the corner's outside.
+  assert.equal(
+    groundOf(bore([0, 0, 50, 0]), bore([50, 0, 85, 35]))(51, -3.5, floor),
+    floor,
+    "a joint",
+  )
+  // A 3 m bore running north–south through (50, 0), its own floor 3.3 m off its line.
+  assert.equal(
+    groundOf(bore([0, 0, 50, 0]), bore([50, -30, 50, 0, 50, 30], 3))(54, 1, floor),
+    floor,
+    "a bore running on through its end",
+  )
+  assert.equal(
+    groundOf(bore([0, 0, 40, 0, 40, 40, 0, 40, 0, 0]))(-1, -3.5, floor),
+    floor,
+    "a loop's ends",
+  )
+})
+
+// Regression (#265): a tunnel's floor reached on past its mouth at the mouth's level, and stood 0.5 m
+// over the SR445's approach climbing 13% to its east mouth: a car on the approach met it as a step.
+// Regression (#265): with its first segment shorter than its floor's reach, the next segment's round
+// end reached past the mouth at the floor's level, 0.5 m over an approach climbing 14% to it
+// (Cesena's tunnel 161037266, its first segment 1.4 m long).
+test("an approach climbing to a road tunnel's mouth keeps its own level up to the mouth, not the floor's, for a wheel and on foot, past a first segment however short", () => {
+  for (const first of [50, 1]) {
+    const tunnel = road({ from: [0, 0], to: [50, 0], z: [90 - LIFT, 90 - LIFT], tunnel: true })
+    const { groundZ, footZ } = scene({
+      terrain: (x) => (x < 4 ? 80 : 100),
+      roads: [
+        road({ from: [-40, 0], to: [0, 0], z: [85 - LIFT, 90 - LIFT] }),
+        { ...tunnel, pts: [0, 0, first, 0, 50, 0], z: [90 - LIFT, 90 - LIFT, 90 - LIFT] },
+      ],
+    })
+    for (const out of [1, 3]) {
+      const approach = 90 - (out * 5) / 40
+      assert.ok(
+        Math.abs(groundZ(-out, 0, approach) - approach) < 1e-9,
+        `${out} m short of the mouth, its first segment ${first} m`,
+      )
+      assert.ok(Math.abs(footZ(-out, 0, approach) - approach) < 1e-9, `on foot, ${first} m`)
+    }
+    assert.equal(groundZ(3, 0, 90), 90, `3 m in, ${first} m`)
+  }
+})
+
+// Regression (#265): round the 85° bend of a 4 m path tunnel, within its floor's reach of both
+// mouths (Lunigiana's 1326730181), both segments' round ends were dropped at the bend, and the
+// outside of the bend had no floor; cut to its carriageway's half past each end for someone on foot,
+// it had none for them (Cesena's 615269461).
+test("a short road tunnel bent near both its mouths keeps its floor round the outside of its bend, for a car and someone on foot, and none past its mouths", () => {
+  const a = (85 * Math.PI) / 180,
+    floor = 90 + ROAD_LIFT.path,
+    path = road({ cls: "path", w: 1.5, from: [0, 0], to: [2, 0], z: [90, 90], tunnel: true })
+  const { groundZ, footZ } = scene({
+    terrain: () => 91,
+    roads: [{ ...path, pts: [0, 0, 2, 0, 2 + 2 * Ops.cos(a), 2 * Ops.sin(a)], z: [90, 90, 90] }],
+  })
+  assert.equal(groundZ(2.8, -0.8, floor), floor, "outside the bend, under the hill")
+  // 1.66 m out on the bend's outside, inside its walls 1.75 m off, 1.12 m past both segments' ends.
+  for (const [z, by] of [
+    [groundZ(3.12, -1.22, floor), "a car"],
+    [footZ(3.12, -1.22, floor), "on foot"],
+    [footZ(3.12, -1.22), "on foot with no level to go by"],
+  ] as const)
+    assert.equal(z, floor, `${by} round the outside of the bend`)
+  assert.equal(groundZ(-0.5, 0, floor), 91, "past its first mouth")
+  assert.equal(footZ(-0.5, 0, floor), 91, "on foot past its first mouth")
+  assert.equal(groundZ(2.2, 2.6, floor), 91, "past its second mouth")
+})
+
+test("a road tunnel turning back past the line across its own mouth keeps its floor there, beside the mouth, behind it or under it on another level", () => {
+  // Flat, turning back 12 m to the side of its west mouth; and climbing down, back 4 m beside it 6 m
+  // lower, under a hill at 100 m.
+  for (const [side, z] of [
+    [12, [90, 90, 90, 90]],
+    [4, [90, 88, 86, 84]],
+  ] as const) {
+    const tunnel = road({ from: [0, 0], to: [30, 0], z: [z[0], z[1]], tunnel: true })
+    const { groundZ } = scene({
+      terrain: () => 100,
+      roads: [{ ...tunnel, pts: [0, 0, 30, 0, 30, side, -20, side], z }],
+    })
+    const floor = z[3] + ((z[2] - z[3]) * 15) / 50 + LIFT
+    assert.ok(Math.abs(groundZ(-5, side, floor) - floor) < 1e-9, `${side} m beside it`)
+  }
+  // Flat, turning back across the line 12 m behind its west mouth, over twice its floor's reach off.
+  const tunnel = road({ from: [0, 0], to: [30, 0], z: [90, 90], tunnel: true })
+  const { groundZ } = scene({
+    terrain: () => 100,
+    roads: [{ ...tunnel, pts: [0, 0, 30, 0, 30, 20, -12, 20, -12, -20], z: [90, 90, 90, 90, 90] }],
+  })
+  assert.equal(groundZ(-11, 0, 90 + LIFT), 90 + LIFT, "12 m behind it")
+})
+
+// Regression (#265): the line across a mouth reached on past the floor's reach either side: across a
+// 0.4 m last segment turning off a bore 3 m on (Cesena's path tunnel 1564622924) it took the floor
+// of the bore beside it; and where a building passage goes on from it, its floor's round end reached
+// 2.5 m on into the hill beside the passage.
+test("a road tunnel's floor stops past the line across its mouth only within its floor's reach either side, and stops there where a building passage goes on, whose own way goes on", () => {
+  const floor = 90 + ROAD_LIFT.path,
+    path = road({ cls: "path", w: 1.5, from: [0, 0], to: [0, 3], z: [90, 90], tunnel: true })
+  // Its floor's reach 2.55 m: north 3 m, then east 0.4 m to its mouth at (0.4, 3), under a hill.
+  const { groundZ } = scene({
+    terrain: () => 91,
+    roads: [{ ...path, pts: [0, -20, 0, 3, 0.4, 3], z: [90, 90, 90] }],
+  })
+  assert.equal(groundZ(0.7, 0.3, floor), floor, "beside its last segment, 2.7 m off its way in")
+  assert.equal(groundZ(1, 3, floor), 91, "out of its mouth")
+  // On from its end, a building passage on its level, 1.05 m to its surface's edge.
+  const passage = {
+    ...road({ cls: "path", w: 1.5, from: [0.4, 3], to: [10, 3], z: [90, 90], tunnel: true }),
+    passage: true,
+  }
+  const on = scene({
+    terrain: () => 91,
+    roads: [{ ...path, pts: [0, -20, 0, 3, 0.4, 3], z: [90, 90, 90] }, passage],
+  }).groundZ
+  assert.equal(on(1, 4.5, floor), 91, "beside the passage, past its own reach")
+  assert.equal(on(1, 3.8, floor), floor, "on the passage")
+})
+
+// Regression (#265): along its end segment alone, the line across a mouth stood off its portal's
+// face, which faces out along the line over MOUTH_CHORD m: past a 0.9 m first segment turning 37°, a
+// car 0.24 m inside the portal stood 2 m under the floor (Cesena's path tunnel 305071288).
+test("a road tunnel's floor reaches past its end segment's line to its portal's face, square to its way in over MOUTH_CHORD m", () => {
+  const a = (37 * Math.PI) / 180,
+    floor = 90 + ROAD_LIFT.path,
+    path = road({ cls: "path", w: 1.5, from: [0, 0], to: [0.9, 0], z: [90, 90], tunnel: true })
+  const { groundZ } = scene({
+    terrain: () => 91,
+    roads: [
+      { ...path, pts: [0, 0, 0.9, 0, 0.9 + 20 * Ops.cos(a), 20 * Ops.sin(a)], z: [90, 90, 90] },
+    ],
+  })
+  assert.equal(groundZ(-0.3, 1, floor), floor, "inside the portal's face, behind its end segment's")
+  assert.equal(groundZ(-1, -0.5, floor), 91, "outside it")
+})
+
+// Regression (#265): square to its way in over MOUTH_CHORD m alone, where no portal faces that way,
+// the line across a mouth cut the floor inside the drawn bore: past a 2.1 m segment and a 0.41 m end
+// turning 90° (Cesena's path tunnel 1564622925, 85°), the hill stood round the outside of its bend.
+test("a road tunnel's floor stops only past both lines across its mouth, square to its way in over MOUTH_CHORD m and to its end segment", () => {
+  const floor = 90 + ROAD_LIFT.path,
+    path = road({ cls: "path", w: 1.5, from: [0, 2.1], to: [0, 0], z: [90, 90], tunnel: true })
+  const { groundZ, footZ } = scene({
+    terrain: () => 92,
+    roads: [{ ...path, pts: [0, 2.1, 0, 0, 0.41, 0], z: [90, 90, 90] }],
+  })
+  assert.equal(groundZ(-0.8, -0.8, floor), floor, "a car round the outside of its bend")
+  assert.equal(footZ(-0.8, -0.8, floor), floor, "someone on foot there")
+  assert.equal(groundZ(1.2, -0.3, floor), 92, "past both")
+})
+
+// Regression (#265): in the 5 m in from the SR445's east mouth the hill lay 0.2–1 m over the floor, and
+// a car's wheel thrown 0.55 m up there climbed it and rolled the car over.
+test("an actor in a road tunnel's bore, inside its walls and within ONE_LEVEL over its floor, stands on its floor; outside the walls, higher, on a road at grade or at the terrain's level (atGrade), not", () => {
+  // A 6 m bore, its walls 4 m off its line, under a hill 1 m over its floor, and from x 20 under a
+  // residential street 5 m wide crossing it at grade 3 m over its floor.
+  const terrain = (x: number) => (x < 20 ? 91 : 93),
+    tunnel = road({ from: [0, 0], to: [50, 0], z: [90 - LIFT, 90 - LIFT], tunnel: true })
+  const street = road({ cls: "residential", w: 5, from: [30, -20], to: [30, 20], z: [93, 93] })
+  const { groundZ, footZ, atGrade } = scene({ terrain, roads: [tunnel, street] })
+  assert.equal(groundZ(10, 0, 90.6), 90, "a wheel thrown 0.6 m up under the hill")
+  assert.equal(groundZ(10, 3.9, 91.9), 90, "1.9 m up, by the wall")
+  assert.equal(groundZ(10, 4.4, 90.6), 91, "outside the wall")
+  assert.equal(atGrade(10, 0), 91, "at the terrain's level")
+  // In a gully 1.5 m under the floor, where OSM draws the tunnel on out of its hill, the bore's
+  // floor overhead holds no one.
+  const gully = scene({ terrain: (x) => (x < 20 ? 91 : 88.5), roads: [tunnel] }).groundZ
+  assert.equal(gully(30, 0, 88.5), 88.5, "in a gully under the floor")
+  // On foot in a path's bore, 1.5 m off its line: past its walkers' verge (1.05 m), inside its walls
+  // (1.75 m).
+  const floor = 90 + ROAD_LIFT.path,
+    path = road({ cls: "path", w: 1.5, from: [0, 0], to: [50, 0], z: [90, 90], tunnel: true })
+  assert.equal(
+    scene({ terrain, roads: [path] }).footZ(10, 1.5, floor),
+    floor,
+    "a walker in a path's bore",
+  )
+  assert.equal(groundZ(33, 0, 93), 93, "a wheel on the street's verge, 3 m over the floor")
+  assert.equal(footZ(33, 0, 93), 93, "a walker there")
+  const low = scene({
+    terrain,
+    roads: [tunnel, road({ from: [10, -20], to: [10, 20], z: [91, 91] })],
+  }).groundZ
+  assert.equal(low(10, 0, 90.6), 91 + LIFT, "on a road at grade over it")
+})
+
+test("boreAt: inside a road tunnel's walls and short of its mouth, on the level within ONE_LEVEL of the one asked, its floor and grade, the nearest point of its line and the way it runs; nothing past its walls or its mouth, on another level or off every tunnel", () => {
+  // A 6 m bore, its walls 4 m off its line, its floor at 90 m under a hill at 100 m from its mouth
+  // at x 0, and a bridge's deck crossing over it at 99 m.
+  const tunnel = road({ from: [0, 0], to: [50, 0], z: [90 - LIFT, 90 - LIFT], tunnel: true }),
+    deck = road({ from: [20, -30], to: [20, 30], z: [99 - LIFT, 99 - LIFT], bridge: true })
+  const { boreAt } = scene({ terrain: (x) => (x < 0 ? 90 : 100), roads: [tunnel, deck] })
+  const floor = (x: number, y: number, near: number) => boreAt(x, y, near)?.floor
+  assert.equal(floor(10, 0, 90), 90, "on its line")
+  assert.equal(floor(10, 3.9, 91.5), 90, "by its wall, 1.5 m up")
+  assert.equal(floor(10, 4.1, 90), undefined, "past its wall")
+  assert.equal(floor(-1, 0, 90), undefined, "past its mouth")
+  assert.equal(floor(10, 0, 92.1), undefined, "more than ONE_LEVEL over its floor")
+  assert.equal(floor(20, 0, 99), undefined, "on the deck over it")
+  assert.equal(floor(20, 0, 90), 90, "under the deck")
+  assert.equal(floor(60, 0, 90), undefined, "off every tunnel")
+  // A bore climbing 5 m over its 50 m from (0, 0) to (30, 40), read 2 m left of its middle.
+  const climbing = road({ from: [0, 0], to: [30, 40], z: [90 - LIFT, 95 - LIFT], tunnel: true }),
+    at = scene({ terrain: () => 120, roads: [climbing] }).boreAt(13.4, 21.2, 92.5)
+  assert.ok(at !== undefined)
+  for (const [key, want] of Object.entries({
+    floor: 92.5,
+    grade: 0.1,
+    x: 15,
+    y: 20,
+    ux: 0.6,
+    uy: 0.8,
+  }))
+    assert.ok(
+      Math.abs(at[key as keyof typeof at] - want) < 1e-9,
+      `${key}: ${at[key as keyof typeof at]}`,
+    )
+})
+
+// Regression (#265): the round end of an approach at grade reached half its width into the bore, at
+// the hill's level (`roadZ`), and held a wheel thrown up there on the hill.
+test("an approach at grade stops at a road tunnel's mouth: a wheel thrown up 2 m in, under a hill 0.8 m over the floor, comes down on the floor", () => {
+  const { groundZ } = scene({
+    terrain: (x) => (x < 0 ? 85 : 90.8),
+    roads: [
+      road({ from: [-30, 0], to: [0, 0], z: [90 - LIFT, 90 - LIFT] }),
+      road({ from: [0, 0], to: [50, 0], z: [90 - LIFT, 90 - LIFT], tunnel: true }),
+    ],
+  })
+  assert.equal(groundZ(2, 1, 90.6), 90, "2 m in")
+  assert.equal(groundZ(-2, 1, 90), 90, "on the approach, 2 m short of the mouth")
 })
 
 test("where two roads at grade cross at different profiles the ground blends them, continuous, and shows the higher ribbon on top", () => {

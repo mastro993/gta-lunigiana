@@ -7,7 +7,8 @@
 import { segD2, segT } from "../sim/collide.ts"
 import type { V } from "./geometry.ts"
 
-interface Buffered<T> {
+/** A segment `segIndex` hands its queries: its ends, its buffer radius and its data. */
+export interface Buffered<T> {
   readonly ax: number
   readonly ay: number
   readonly bx: number

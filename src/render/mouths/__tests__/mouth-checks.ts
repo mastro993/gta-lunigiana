@@ -15,11 +15,12 @@ import {
   type Road,
   roadClassOf,
 } from "../../../sim/map/index.ts"
+import { isBored, MOUTH_CHORD } from "../../../sim/map/kinds.ts"
 import { buildingBox } from "../../../sim/map/vectors.ts"
 import { boreOf, UNDER } from "../../bores.ts"
 import type { Vectors } from "../../testing.ts"
 import { leastWall, measured, type Standing, standing, wallFoot } from "../index.ts"
-import { headWall, THICK, THROAT } from "../shapes.ts"
+import { headWall, SIDE_BY_SIDE, THICK, THROAT } from "../shapes.ts"
 
 /** A road tunnel's mouth: its road (index in the whole map's roads), its end and the heading out of the hill (rad). */
 export interface Mouth {
@@ -63,15 +64,15 @@ export const mouthsOf = ({ ids, items }: Layer<Road>): Array<Mouth> => {
         else through.add(key)
       }
   return items.flatMap((road, n) =>
-    road.tunnel !== true || road.passage === true
-      ? []
-      : ([0, 1] as const).flatMap((end) => {
+    isBored(road)
+      ? ([0, 1] as const).flatMap((end) => {
           const { x, y, angle } = endOf(road, end),
             key = `${x},${y}`
           return ends.get(key) === 1 && !through.has(key) && outlineDistance(x, y) > 0.5
             ? [{ road: ids[n]!, x, y, angle }]
             : []
-        }),
+        })
+      : [],
   )
 }
 
@@ -80,6 +81,32 @@ export const standingAt = (x: number, y: number): Standing => {
   const at = standing().find((s) => s.road !== undefined && s.x === x && s.y === y)
   assert.ok(at !== undefined, `no portal or head wall at (${x}, ${y})`)
   return at
+}
+
+/**
+ * The railway's portal (of `stands`) whose mouth holds a track's tunnel mouth (x, y): at its face
+ * or behind it, by less than SIDE_BY_SIDE, and inside its mouth's sides; and how far left of the
+ * portal's centre the track's end lies, m.
+ */
+export const holding = (
+  stands: ReadonlyArray<Standing>,
+  x: number,
+  y: number,
+): { readonly at: Standing; readonly left: number } | undefined => {
+  for (const at of stands) {
+    const ux = Math.cos(at.angle),
+      uy = Math.sin(at.angle),
+      along = (x - at.x) * ux + (y - at.y) * uy,
+      left = (y - at.y) * ux - (x - at.x) * uy
+    if (
+      at.road === undefined &&
+      along <= 1e-6 &&
+      along > -SIDE_BY_SIDE &&
+      Math.abs(left) < at.portal.mouth[0]![0]
+    )
+      return { at, left }
+  }
+  return undefined
 }
 
 /** The portal baked at road `road`'s mouth `mouth` (where it stands: the road's end, or stood back into the tunnel): its arch crowned over the road's clear height (OSM's `maxheight`, 4 m untagged). */
@@ -135,19 +162,16 @@ const alongLine = (
   return [road.pts[2 * last]!, road.pts[2 * last + 1]!]
 }
 
-/** How far behind a stood-back portal the line is read for the way it faces (`CHORD` in `mouths/index.ts`), m. */
-const CHORD = 5
-
 /**
  * A portal stood `back` m into the tunnel from its mouth `end` (an end of road `road`): on the
- * road's line `back` m in, and facing out along the line over the `CHORD` m behind it.
+ * road's line `back` m in, and facing out along the line over the `MOUTH_CHORD` m behind it.
  */
 export const checkStoodBack = (road: Road, end: Mouth, at: Mouth, back: number): void => {
   const first = end.x === road.pts[0] && end.y === road.pts[1],
     n = road.z.length,
     order = Array.from({ length: n }, (_, k) => (first ? k : n - 1 - k)),
     [x, y] = alongLine(road, order, back),
-    [bx, by] = alongLine(road, order, back + CHORD),
+    [bx, by] = alongLine(road, order, back + MOUTH_CHORD),
     l = Math.hypot(x - bx, y - by)
   assert.ok(
     Math.hypot(at.x - x, at.y - y) < 1e-6,

@@ -4,14 +4,14 @@
 // road-exit caps. Flat (ax, ay, bx, by) arrays.
 import { fillPolygon } from "../sim/collide.ts"
 import type { Area, Barrier } from "../sim/map/index.ts"
-import { isDrivable, isWaterArea, UNDERPASS } from "../sim/map/kinds.ts"
+import { BORE_KERB, isBored, isDrivable, isWaterArea, UNDERPASS } from "../sim/map/kinds.ts"
 import { collect } from "./collect.ts"
 import { exitCaps } from "./exit-caps.ts"
 import type { BuildingF, RoadF, WaterF } from "./features.ts"
 import { FloatList } from "./float-list.ts"
 import { ringBox } from "./geometry.ts"
 import { gridTiles } from "./grid-tiles.ts"
-import { ARCH, houseArches, houseWalls, KERB, type Level, levelled } from "./house-walls.ts"
+import { ARCH, houseArches, houseWalls, type Level, levelled } from "./house-walls.ts"
 import { inPlay, OUTLINE } from "./play-area.ts"
 import { segIndex } from "./spatial-index.ts"
 import { anchorNode, cellSlope, type DmGrid } from "./terrain.ts"
@@ -77,12 +77,12 @@ interface Bore {
   readonly clear: number
 }
 
-/** The road tunnels' bores (no building passage) of `roads`, each segment reaching its carriageway and a KERB either side, where its traffic goes. */
+/** The road tunnels' bores (no building passage) of `roads`, each segment reaching its carriageway and BORE_KERB either side, where its traffic goes. */
 export const boresOf = (roads: ReadonlyArray<RoadF>) => {
   const bores = segIndex<Bore>()
   roads.forEach((r, road) => {
-    if (r.tunnel === true && r.passage !== true)
-      bores.addLine(r.pts, r.w / 2 + KERB, {
+    if (isBored(r))
+      bores.addLine(r.pts, r.w / 2 + BORE_KERB, {
         road,
         half: r.w / 2,
         lane: isDrivable(r.cls) ? Math.min(r.w / 2, ARCH) : 0,
@@ -99,7 +99,7 @@ export const boresOf = (roads: ReadonlyArray<RoadF>) => {
  * its road, `level`), it opens the barrier as a road at grade does (`openBarriers`: a wall or a cliff
  * over its w/2, a guard rail or a breakwater over its middle min(w/2, ARCH) on a drivable way only);
  * where one passes the clear height or more under that terrain, the barrier within its carriageway
- * and a KERB, where its traffic goes, takes the terrain's level along it (`levelled`), as a house's
+ * and BORE_KERB, where its traffic goes, takes the terrain's level along it (`levelled`), as a house's
  * walls over a bore deep under it do (`houseWalls`), so it stops anyone on the ground there and
  * nothing in the bore; the rest stands at every level. Walled at every level, the jersey barrier
  * 887066016 between the underpasses of Via Alcide De Gasperi and the container terminal's service
@@ -153,13 +153,14 @@ interface Walls {
   readonly walk: Float64Array
   /** The water's edge (the lines' beds, the lakes, river polygons and the sea), which people and animals keep to by choice (none where a road crosses). */
   readonly shore: Float64Array
-  /** What stops a vehicle: `walk`'s plus slopes over 25°, guard rails, breakwaters, parapets and road-exit caps; water is no wall. */
+  /** What stops a vehicle: `walk`'s plus slopes over 25°, guard rails, breakwaters, parapets, bore walls and road-exit caps; water is no wall. */
   readonly drive: Float64Array
   /** The water's edge for `drive` (open where a drivable road crosses): kept clear by traffic's dead ends and the spawns, never stored. */
   readonly driveShore: Float64Array
   /**
-   * Each walk and drive wall's level, m a.s.l.: a parapet's is its deck's top, a wall under a deck's
-   * and a house's or a barrier's over a bore deep under it the ground's there, and it stops only a body whose
+   * Each walk and drive wall's level, m a.s.l.: a parapet's is its deck's top, a bore wall's its
+   * tunnel's floor, a wall under a deck's and a house's or a barrier's over a bore deep under it the
+   * ground's there, and it stops only a body whose
    * ground stands within ONE_LEVEL of it; NaN for every other wall, which stops anyone.
    */
   readonly levels: { readonly walk: Float64Array; readonly drive: Float64Array }
@@ -189,7 +190,8 @@ export interface Levelled {
 }
 
 /**
- * The walls on grid `g` (`Walls`): the bridges' `parapets` (parapets.ts) among the drive walls, and
+ * The walls on grid `g` (`Walls`): the drive walls with a level `onLevels` (the bridges' parapets,
+ * parapets.ts, and the road tunnels' bore walls, bore-walls.ts) among the drive walls, and
  * the walls `under` the decks (deck-walls.ts) last of the walk and the drive walls.
  */
 export const buildWalls = (
@@ -199,7 +201,7 @@ export const buildWalls = (
   buildings: ReadonlyArray<BuildingF>,
   barriers: ReadonlyArray<Barrier>,
   areas: ReadonlyArray<Area>,
-  parapets: Levelled,
+  onLevels: Levelled,
   under: { readonly walk: Levelled; readonly drive: Levelled },
   heights: {
     /** Each building's floor, m a.s.l. (`floorsOf` in floors.ts). */
@@ -389,17 +391,17 @@ export const buildWalls = (
     }
   }
   const first = drive.length / 4
-  append(drive, parapets.walls)
+  append(drive, onLevels.walls)
   pushOutline([walk, drive], OUTLINE)
   // Road-block caps a few metres inside the outline where drivable roads leave the play area.
   for (const cap of exitCaps(roads)) pushSplit(drive, ...cap)
-  // The parapets' levels, and the walls under the decks' after every other; every other wall
+  // The parapets' and bore walls' levels, and the walls under the decks' after every other; every other wall
   // stands at every level.
   const levels = {
     walk: levelsOf(walk.length / 4, (w) => walkLevels.get(w) ?? NaN, under.walk.levels),
     drive: levelsOf(
       drive.length / 4,
-      (w) => parapets.levels[w - first] ?? driveLevels.get(w) ?? NaN,
+      (w) => onLevels.levels[w - first] ?? driveLevels.get(w) ?? NaN,
       under.drive.levels,
     ),
   }

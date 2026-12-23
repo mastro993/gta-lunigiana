@@ -7,9 +7,20 @@
  *
  * @module map/ground-buckets
  */
-import { segD2 } from "../collide.ts"
+import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, type Buckets, emptyBuckets } from "./buckets.ts"
-import { footReach, HALO, ROAD_LIFT, ROAD_PAD, roadClassOf } from "./kinds.ts"
+import {
+  BORE_KERB,
+  BORE_PAD,
+  chordIn,
+  footReach,
+  HALO,
+  isBored,
+  ONE_LEVEL,
+  ROAD_LIFT,
+  ROAD_PAD,
+  roadClassOf,
+} from "./kinds.ts"
 
 /** A road as the ground reads it: its index in the map's road list, its line (flat points, its profile per vertex) and what its class, width and kind make of it. */
 export interface GroundRoad {
@@ -22,6 +33,8 @@ export interface GroundRoad {
   readonly verge?: number
   readonly bridge?: boolean
   readonly tunnel?: boolean
+  /** A tunnel under a building (OSM's `tunnel=building_passage`): no bore (`isBored`). */
+  readonly passage?: boolean
 }
 
 /**
@@ -65,17 +78,27 @@ export interface RoadSegment {
   readonly by: number
   readonly za: number
   readonly zb: number
+  /** How far either side of its centreline its surface reaches, m: ROAD_PAD past its carriageway. */
   readonly half: number
+  /**
+   * Off a road tunnel (`isBored`) none; on a road tunnel's segment, the tunnel's mouths its floor
+   * stops at (`BoreMouth`), empty for most: each one the segment passes within twice its floor's
+   * reach (`wheelReach`) of, on its level (within ONE_LEVEL), where the approach's ground lies past
+   * the lines across the mouth. Its walls' and its floor's reach are worked out of it and `half`
+   * (`wallsOf`, `wheelReach`) rather than kept in two fields more per segment, for the heap's budget.
+   */
+  readonly bore: ReadonlyArray<BoreMouth> | undefined
   readonly lift: number
   /** Bridge or tunnel: the surface is the profile, never the terrain. */
   readonly lifted: boolean
   /** A bridge's deck. */
   readonly deck: boolean
-  /** A bridge's or a tunnel's reach either side of its centreline to its walkers' verge (m): within it, someone on foot is on the deck or in the tunnel; 0 for a road at grade. */
+  /** A bridge's or a tunnel's reach either side of its centreline to its walkers' verge (m), a road tunnel's out to its floor's reach at least (`wheelReach`): within it, someone on foot is on the deck or in the tunnel; 0 for a road at grade. */
   readonly foot: number
   /**
-   * Which ends of a road at grade's last segments meet a bridge's deck's end (`a` 1, `b` 2, both 3;
-   * else 0): past one its surface reaches no farther along under a deck (`underCut`).
+   * Which ends of a road at grade's last segments meet a bridge's deck's end or a road tunnel's end
+   * (`a` 1, `b` 2, both 3; else 0): past one its surface reaches no farther along under a deck or
+   * into a bore (`underCut`).
    */
   readonly cut: number
   /** The joints of a road at grade where it widens within `half` of this segment (`behind`); none for most. */
@@ -98,6 +121,71 @@ interface Vertex {
   readonly y: number
   readonly ends: Array<{ readonly road: GroundRoad; readonly k: number }>
   through: boolean
+  /** A road tunnel (`isBored`) runs on through it: a junction in a tunnel, never its mouth. */
+  bored: boolean
+}
+
+/**
+ * A road tunnel's mouth to the ground, an end where no other road tunnel ends or runs on through
+ * (`mouthAt`): the mouth (x, y), the way in to the vertex MOUTH_CHORD m or more off it in a straight
+ * line (ux, uy, a unit, `chordIn`), which a portal standing at the mouth faces, and the way in along
+ * its end segment (ex, ey, a unit), where its drawn bore ends square. A floor stops past both lines
+ * across it (`pastMouth`), where the bore's walls end and the approach's ground lies. Past the end
+ * segment's line alone, a car 0.24 m inside the portal past a 0.9 m end segment stood 2 m under the
+ * floor (Cesena's path tunnel 305071288); past the chord's alone, where no portal stands, the hill
+ * stood up to 4.2 m over the floor inside the drawn bore (Lunigiana's path tunnel 1311831121, 51°
+ * off). Each segment's round end dropped at a mouth (the mouth's own, and the next one's within the
+ * floor's reach of it) still reached past it along a short first segment's side, and left no floor
+ * round a bend near both mouths of a 4 m path tunnel (Lunigiana's 1326730181).
+ */
+interface BoreMouth {
+  readonly x: number
+  readonly y: number
+  readonly ux: number
+  readonly uy: number
+  readonly ex: number
+  readonly ey: number
+}
+
+/** A road tunnel's segment far from its mouths: none to stop its floor at. */
+const INSIDE: ReadonlyArray<BoreMouth> = []
+
+/**
+ * How far either side of segment `s`'s centreline its bore's walls stand, m, BORE_KERB past its
+ * carriageway, where the renderer draws them; undefined off a road tunnel.
+ */
+export const wallsOf = (s: RoadSegment): number | undefined =>
+  s.bore === undefined ? undefined : s.half - ROAD_PAD + BORE_KERB
+
+/**
+ * How far either side of segment `s`'s centreline a wheel stands on it, m: `half`, but a road
+ * tunnel's floor reaches BORE_PAD past its bore's walls.
+ */
+export const wheelReach = (s: RoadSegment): number => {
+  const walls = wallsOf(s)
+  return walls === undefined ? s.half : walls + BORE_PAD
+}
+
+/**
+ * Whether (x, y) lies past the lines across one of road tunnel segment `s`'s mouths (`bore`), out of
+ * its bore: behind both, square to the way in along the chord and along the end segment, and within
+ * the floor's reach (`wheelReach`) either side of the chord, the lines' ends. There its floor stops.
+ * Unbounded, the line of a 0.4 m last segment turning off the bore 3 m on (Cesena's path tunnel
+ * 1564622924) took the floor of the bore's bend.
+ */
+export const pastMouth = (s: RoadSegment, x: number, y: number): boolean => {
+  const reach = wheelReach(s)
+  for (const m of s.bore ?? INSIDE) {
+    const dx = x - m.x,
+      dy = y - m.y
+    if (
+      dx * m.ux + dy * m.uy <= 0 &&
+      dx * m.ex + dy * m.ey <= 0 &&
+      Math.abs(dx * m.uy - dy * m.ux) <= reach
+    )
+      return true
+  }
+  return false
 }
 
 /** No joints: a segment's `joints` but near a widening. */
@@ -108,7 +196,7 @@ const UNHELD: ReadonlyArray<Hold> = []
 
 /**
  * Roads' segments in 16 m buckets by their carriageway's box, or a bridge's or tunnel's out to its
- * walkers' verges, by road then vertex: a bucket lists them in the order the ground blends them.
+ * walkers' verges or a road tunnel's out to its floor's reach (`wheelReach`), by road then vertex: a bucket lists them in the order the ground blends them.
  * `roads` come in ascending `index`; it throws on any other order, which would change the blend's bits.
  */
 export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => {
@@ -126,13 +214,15 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
         y = road.pts[2 * k + 1]!,
         column = vertices.get(x) ?? vertices.set(x, []).get(x)!,
         here = column.find((c) => c.y === y)
-      if (here === undefined) column.push({ y, ends: [{ road, k }], through: false })
+      if (here === undefined) column.push({ y, ends: [{ road, k }], through: false, bored: false })
       else here.ends.push({ road, k })
     }
-  for (const { pts, z } of roads)
-    for (let k = 1; k + 1 < z.length; k++) {
-      const here = vertexAt(pts, k)
-      if (here !== undefined) here.through = true
+  for (const road of roads)
+    for (let k = 1; k + 1 < road.z.length; k++) {
+      const here = vertexAt(road.pts, k)
+      if (here === undefined) continue
+      here.through = true
+      here.bored ||= isBored(road)
     }
   /** Road `road`'s way on from its end at vertex `k` (its first or its last), unnormalised. */
   const away = ({ pts, z }: GroundRoad, k: number): readonly [number, number] => {
@@ -158,9 +248,43 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
       return undefined
     return { x: road.pts[2 * k]!, y: road.pts[2 * k + 1]!, ux, uy, reach }
   }
-  /** Whether a bridge's deck ends at road `road`'s vertex `k`. */
-  const deckEnd = (road: GroundRoad, k: number) =>
-    vertexAt(road.pts, k)!.ends.some((e) => e.road.bridge === true)
+  /**
+   * Whether road tunnel `road`'s end `k` is its mouth to the ground: no other road tunnel ends there
+   * or runs on through it, nor its own other end (a loop). A building passage going on from it has
+   * no bore: its own way goes on, no wider than its carriageway, and the bore's floor stops square
+   * there as at a mouth, as its walls do; its round end reached 2.5 m on into the hill beside the
+   * passage (Cesena's path tunnel 1564622924), where nothing is drawn.
+   */
+  const mouthAt = (road: GroundRoad, k: number) => {
+    const here = vertexAt(road.pts, k)!
+    return !here.bored && !here.ends.some((e) => (e.road !== road || e.k !== k) && isBored(e.road))
+  }
+  /** Road tunnel `road`'s end `k` (0 or its last vertex) as a mouth (`BoreMouth`), if it is one, its level `z`. */
+  const boreMouth = (road: GroundRoad, k: number) => {
+    if (!mouthAt(road, k)) return undefined
+    const { pts } = road,
+      x = pts[2 * k]!,
+      y = pts[2 * k + 1]!,
+      /** The unit way in from the mouth to vertex `j`, if it lies off the mouth. */
+      wayTo = (j: number) => {
+        const dx = pts[2 * j]! - x,
+          dy = pts[2 * j + 1]! - y,
+          len = Math.sqrt(dx * dx + dy * dy)
+        return len === 0 ? undefined : ([dx / len, dy / len] as const)
+      },
+      chord = wayTo(chordIn(pts, road.z.length, k)),
+      step = k === 0 ? 1 : -1
+    // Along its end segment: the first vertex in off the mouth (a zero-length one passed over).
+    let end: readonly [number, number] | undefined
+    for (let j = k + step; end === undefined && j >= 0 && j < road.z.length; j += step)
+      end = wayTo(j)
+    if (chord === undefined || end === undefined) return undefined
+    const mouth: BoreMouth = { x, y, ux: chord[0], uy: chord[1], ex: end[0], ey: end[1] }
+    return { mouth, z: road.z[k]! }
+  }
+  /** Whether a bridge's deck or a road tunnel (`isBored`) ends at road `road`'s vertex `k`. */
+  const liftedEnd = (road: GroundRoad, k: number) =>
+    vertexAt(road.pts, k)!.ends.some((e) => e.road.bridge === true || isBored(e.road))
   // Where a road at grade ends at a tunnel's or a deck's end: the approach's last segment, in front
   // of it (`approachUnder`), in buckets by the box it covers.
   const holds = emptyBuckets<Hold>(BUCKET)
@@ -232,9 +356,30 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
     const lifted = road.bridge === true || road.tunnel === true
     const lift = ROAD_LIFT[roadClassOf(road)],
       verge = footReach(roadClassOf(road), road.w, road.verge),
-      half = road.w / 2 + ROAD_PAD
+      half = road.w / 2 + ROAD_PAD,
+      bored = isBored(road),
+      // A road tunnel's floor's reach, `wheelReach`.
+      floorReach = road.w / 2 + BORE_KERB + BORE_PAD
     const n = z.length - 1
-    const cut = lifted ? 0 : (deckEnd(road, 0) ? 1 : 0) | (deckEnd(road, n) ? 2 : 0)
+    const cut = lifted ? 0 : (liftedEnd(road, 0) ? 1 : 0) | (liftedEnd(road, n) ? 2 : 0),
+      mouths = bored ? [boreMouth(road, 0), boreMouth(road, n)].filter((m) => m !== undefined) : []
+    // The lists of mouths its segments stop at, one per set, shared along the road.
+    const lists = new Map<number, ReadonlyArray<BoreMouth>>([[0, INSIDE]])
+    /** The mouths segment (ax, ay)–(bx, by), its profile `za`–`zb`, passes within twice the floor's reach of on its level. */
+    const mouthsBy = (ax: number, ay: number, bx: number, by: number, za: number, zb: number) => {
+      let set = 0
+      mouths.forEach(({ mouth, z: level }, m) => {
+        const { d2, t } = segDist2(mouth.x, mouth.y, ax, ay, bx, by)
+        if (d2 < 4 * floorReach * floorReach && Math.abs(za + (zb - za) * t - level) < ONE_LEVEL)
+          set |= 1 << m
+      })
+      if (!lists.has(set))
+        lists.set(
+          set,
+          mouths.filter((_, m) => (set & (1 << m)) !== 0).map((m) => m.mouth),
+        )
+      return lists.get(set)!
+    }
     const first = lifted ? undefined : jointAt(road, 0, half),
       end = lifted ? undefined : jointAt(road, n, half)
     for (let k = 0; k < n; k++) {
@@ -254,10 +399,11 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
         za: z[k]!,
         zb: z[k + 1]!,
         half,
+        bore: bored ? mouthsBy(ax, ay, bx, by, z[k]!, z[k + 1]!) : undefined,
         lift,
         lifted,
         deck: road.bridge === true,
-        foot: lifted ? verge : 0,
+        foot: lifted ? (bored ? Math.max(verge, floorReach) : verge) : 0,
         cut: (k === 0 ? cut & 1 : 0) | (k + 1 === n ? cut & 2 : 0),
         joints: joints.length === 0 ? NONE : joints,
         holds: lifted
@@ -270,7 +416,7 @@ export const groundBuckets = (roads: ReadonlyArray<GroundRoad>): RoadBuckets => 
               Math.max(ay, by) + half,
             ),
       }
-      const reach = Math.max(s.half, s.foot)
+      const reach = Math.max(wheelReach(s), s.foot)
       addToBuckets(
         out,
         s,
@@ -351,12 +497,15 @@ const abeam = (s: RoadSegment, x: number, y: number, reach: number): boolean => 
 }
 
 /**
- * Whether (x, y) lies past an end of road at grade `s` that meets a bridge's deck's end (`cut`),
- * under a deck's carriageway among `segments` (abeam one of its segments): there its surface
- * stops, and the deck holds. Its round end reached half its width under the deck and lifted the
- * ground at the terrain's level there to the deck's: the A15's at Aulla up to 8 m over the tracks
- * passing under its decks' ends, which ran into it. Beside the deck it stays, the outside of a
- * joint's bend (the track 173044034 turns 78° onto its bridge 697036175).
+ * Whether (x, y) lies past an end of road at grade `s` that meets a bridge's deck's end or a road
+ * tunnel's end (`cut`), under a deck's carriageway or inside a bore's walls among `segments` (abeam
+ * one of its segments): there its surface stops, and the deck or the floor holds. Its round end
+ * reached half its width under the deck and lifted the ground at the terrain's level there to the
+ * deck's: the A15's at Aulla up to 8 m over the tracks passing under its decks' ends, which ran into
+ * it. Into a bore it reached half its width past the mouth at the hill's level (`roadZ`, never
+ * under the terrain), and held a car's wheel thrown up there on a hill under the bore's top (issue
+ * #265). Beside the deck or the bore it stays, the outside of a joint's bend (the track 173044034
+ * turns 78° onto its bridge 697036175).
  */
 export const underCut = (
   s: RoadSegment,
@@ -369,5 +518,8 @@ export const underCut = (
     ey = s.by - s.ay,
     u = (x - s.ax) * ex + (y - s.ay) * ey
   if (!(((s.cut & 1) !== 0 && u < 0) || ((s.cut & 2) !== 0 && u > ex * ex + ey * ey))) return false
-  return segments.some((d) => d.deck && abeam(d, x, y, d.half))
+  return segments.some((d) => {
+    const walls = wallsOf(d)
+    return d.deck ? abeam(d, x, y, d.half) : walls !== undefined && abeam(d, x, y, walls)
+  })
 }

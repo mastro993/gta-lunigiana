@@ -4,8 +4,9 @@
  * scene rendered into a low-res HalfFloat target (~270 texels tall), then fullscreen passes. The post
  * pass runs once per texel into a texel-sized 32-bit float target: it mirrors the scene in the water
  * where its switch is on (`reflections.ts`), draws depth-edge outlines, the edge highlights and ambient
- * occlusion its switches turn on (`depth-effects.ts`) and the rain splashes (`splashes.ts`), and lays
- * the sky's fog, haze, exposure and night grade over them (`sky/post.ts`). With its switch on,
+ * occlusion its switches turn on (`depth-effects.ts`) and the rain splashes (`splashes.ts`), paints the
+ * hill's rock where the see-through cut leaves nothing drawn (`see-through.ts`), and lays the sky's
+ * fog, haze, exposure and night grade over them (`sky/post.ts`). With its switch on,
  * the bloom's passes gather the light past full brightness at ½ and blur it at ¼ (`bloom.ts`). The
  * present pass upscales the post pass's output by an integer factor with a sub-texel scroll offset,
  * adds the bloom, keeps each texel's hue past full brightness (`LIMIT_GLSL`) and converts linear to
@@ -43,6 +44,7 @@ import {
 } from "./bloom.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
 import { makeReflections, REFLECTIONS_GLSL } from "./reflections.ts"
+import { CUT_ROCK_GLSL, CUT_UNIFORMS } from "./see-through.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
 
@@ -95,7 +97,7 @@ export const viewAxes = (
  */
 export const COVER_ALPHA = 16
 
-/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines (not on the ground cover's texels, `COVER_ALPHA`), the depth effects and the rain splashes, then the atmosphere, linear and unlimited. */
+/** Once per texel (the target is texel-sized, so `gl_FragCoord` is the texel): the water's mirror, outlines (not on the ground cover's texels, `COVER_ALPHA`), the depth effects, the rain splashes and the hill's rock in the see-through cut, then the atmosphere, linear and unlimited. */
 const POST_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -110,6 +112,7 @@ const POST_FRAGMENT = /* glsl */ `
   ${DEPTH_GLSL}
   ${REFLECTIONS_GLSL}
   ${SPLASHES_GLSL}
+  ${CUT_ROCK_GLSL}
 
   void main() {
     vec2 t = floor(gl_FragCoord.xy);
@@ -122,6 +125,12 @@ const POST_FRAGMENT = /* glsl */ `
     if (deeper > uOutlineMetres && c.a < 2.5) c.rgb *= uOutlineDarken;
     c.rgb = depthEffects(c.rgb, t, deeper > uOutlineMetres);
     c.rgb = rainSplashes(c, t, d, deeper > uOutlineMetres);
+    // The hill's rock where the see-through cut leaves nothing drawn, as deep as the cut's centre in the fog:
+    // shifted from the clear colour, so the smoke and the beams blended over it stay.
+    if (cutRock(t, d)) {
+      c.rgb = max(c.rgb + uCutRock, 0.0);
+      d = dot(uCamPos - uCutCentre, uBack) - ${NEAR.toFixed(1)};
+    }
     // After the outlines, the depth effects and the splashes, so they fade into the fog with what they mark.
     c.rgb = atmosphere(c.rgb, t, d);
     gl_FragColor = c;
@@ -280,6 +289,8 @@ export class PixelView {
         ...this.depthEffects,
         ...this.reflections,
         ...this.splashes,
+        uCutCentre: CUT_UNIFORMS.uCutCentre,
+        uCutRadius: CUT_UNIFORMS.uCutRadius,
       },
       POST_FRAGMENT,
     )

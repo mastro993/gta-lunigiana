@@ -435,9 +435,11 @@ walk, sorts it first:
   and keeps the first of equal-time hits, so another order would move collisions at corners. It
   reuses its answer array and the segment objects in it until the next call of the same kind: copy
   the coordinates to keep them. Each wall it hands carries its level when it has one (a bridge's
-  parapet stands at its deck's top, a wall under a deck at the ground's level there,
-  [map.md](map.md#10-collision-walls-wallsts-parapetsts-deck-wallsts)), and the query answers every
-  level: `wallsAlong` (`src/sim/body.ts`) keeps the walls a body meets standing at the level it is
+  parapet stands at its deck's top, a bore wall at its tunnel's floor, a wall under a deck at the
+  ground's level there,
+  [map.md](map.md#10-collision-walls-wallsts-parapetsts-bore-wallsts-deck-wallsts)), and the query
+  answers every level: `wallsAlong` (`src/sim/body.ts`) keeps the walls a body meets standing at the
+  level it is
   given (`meets`: a wall with no level, or one on one level with it, `onOneLevel`), every wall when
   it is given none. The physics, the contacts and the trains' strikes give a car's wheels
   (`wheelsAt`), `carClear` the level it is asked at (a traffic spawn's road surface, a parked spot's
@@ -500,9 +502,11 @@ walk, sorts it first:
   diagonal), or a station platform's top where that is higher (`platformTop`, from
   `MAP.railway.platforms` and the rings `MAP.derived.platforms` keeps, so it reads no tile),
   at-grade roads `ROAD_LIFT` above their profile (blended where several overlap, so a junction's
-  ground stays continuous where their profiles disagree; a road at grade meeting a deck's end stops
-  there under the deck, inside the width of any deck segment, and keeps its rounded end beside it,
-  as the track 173044034 does at its 78° joint with the bridge 697036175: `underCut`; where a road
+  ground stays continuous where their profiles disagree; a road at grade meeting a deck's end or a
+  road tunnel's end stops there, under the deck inside the width of any deck segment and in the bore
+  inside its walls, and keeps its rounded end beside them, as the track 173044034 does at its 78°
+  joint with the bridge 697036175: `underCut`, so an approach's round end lifts no wheel in a bore
+  to the hill's level, issue #265; where a road
   at grade goes on in line (a turn under 30°) from a narrower one, no third road at the joint, it
   reaches behind the joint no farther than the narrower one, `behind`, so a widening starts at its
   joint; in front of a tunnel's mouth or a deck's end a road at grade over the approach's last
@@ -510,12 +514,39 @@ walk, sorts it first:
   `approachUnder`; all in `src/sim/map/ground-buckets.ts`, which builds the road segments the
   model reads),
   and bridge decks
-  and tunnels kept to the level nearest the caller's previous height (with `verges`, a deck or a
-  tunnel reaching out to its walkers' verges alongside it, and past its ends no farther along it
+  and tunnels kept to the level nearest the caller's previous height (a wheel on a deck or in a
+  building passage `ROAD_PAD` past its carriageway, in a road tunnel's bore out to `BORE_PAD`, 0.8
+  m, past its bore walls, which stand `BORE_KERB`, 1 m, past its carriageway, so a car's side in
+  the kerbs, or its body's corner past the circles that meet a bore wall, its roof's as it rolls,
+  stands on the floor, not on the hill over it, issue #265 (`wheelReach`); past a mouth, where its
+  walls end and no other road tunnel ends or runs on through (a building passage going on or not),
+  none, so the approach keeps its own level up to the mouth (past both lines across the mouth,
+  square to its end segment, where its drawn bore ends, and to the way in to its vertex 5 m or more
+  off in a straight line, which a portal at the mouth faces, `chordIn`, out to that reach either
+  side, `pastMouth`, on each of its segments within twice the floor's reach and `ONE_LEVEL` of the
+  mouth, so no segment's round end reaches past it: past a 1.4 m first segment the next one's did, a
+  step over Cesena's 161037266's approach; dropped instead, the round ends at the bend of
+  Lunigiana's 4 m path tunnel 1326730181, near both its mouths, left the outside of the bend no
+  floor; past the end segment's line alone, a car 0.24 m inside the portal past a 0.9 m end segment
+  turning 37° stood 2 m under the floor, Cesena's path tunnel 305071288, and past the chord's alone,
+  where no portal stands, the hill stood up to 4.2 m over the floor inside the drawn bore,
+  Lunigiana's path tunnel 1311831121; where only a building passage goes on, the floor's round end
+  reached 2.5 m on into the hill beside the passage, Cesena's 1564622924); with `verges`, a deck or
+  a tunnel reaching out to its walkers' verges alongside it (a road tunnel out to its floor's reach
+  at least, round its ends too, so a walker inside its walls stands on its floor: cut to the
+  carriageway's half past each segment's end, the outside of a bend held no one on foot, who stood
+  9.4 m up on the hill round Cesena's path tunnel 615269461), and else past its ends no farther
+  along it
   than a wheel's reach, so the verges at a span's end hold no walker on its level over the next
   span rising from there; where several are within `ON_DECK` of that height, a fork or the joint of
   two spans, they blend, each weighted by the square of how far inside its reach the point lies, as
-  a share of that reach, and by how much nearer than `ON_DECK` it stands). `footZ` is where someone
+  a share of that reach, and by how much nearer than `ON_DECK` it stands; with none, a caller inside
+  a road tunnel's walls (`wallsOf`) less than `ONE_LEVEL` over its floor, where no road at grade is,
+  stands on the floor: the hill the bore is dug through is no ground in it, where at a shallow end
+  it lies lower than that, the portal's throat, as a car's wheel thrown up 0.9 m off the SR445's
+  approach found it, issue #265 (a way over a tunnel stands more than `ONE_LEVEL` over its floor,
+  `levels.map-test.ts`);
+  `atGrade` keeps the hill there). `footZ` is where someone
   on foot stands: given their previous height, the ground nearest it with the decks out to their
   verges (what `FindFooting` keeps in `Footing`, through `settleFooting`, and where getting out of a
   train steps down, nearest the rail head); with none to go by, on a road bridge's deck or in a road
@@ -2034,20 +2065,50 @@ only its road, under its house. Where each mouth is and what stands there is dec
   it: a wall never stands out of the hill, between its corners as at them (cut every 2 m alone, a
   top crossed folds between its ends and stood up to 0.59 m out of the grass). It reaches on to
   where the hill meets the floor, and none stands where the ground over a road under a bridge is
-  lower still. No roof and no lamps. While the hill hides the player the see-through cut takes the
-  ground nearer the camera than where their sight line meets it, so it shows the road and the car on
-  it inside the hill, the far wall whole and the near one a stub above the feet, as a building's
-  walls ([See-through cut](#see-through-cut)). A building passage (`passage`, OSM's
+  lower still. No roof and no lamps. In the bore, and from two to three seconds before its mouth,
+  the see-through cut opens over it and takes everything over its floor between its mouths, so it
+  shows the road, the cars on it and its walls' stubs on the hill's rock
+  ([See-through cut](#see-through-cut)). A building passage (`passage`, OSM's
   `tunnel=building_passage`) has no bore: its house hides its road, and the cut shows it
   (`tunnels.map-test.ts` counts the bores and their triangles). The walls follow the ground over a
-  bore's sides, so a change to the terrain by its mouths changes them.
+  bore's sides, so a change to the terrain by its mouths changes them. The cars meet them: the map
+  build stands a bore wall on the floor's level wherever one is drawn over the floor, and the floor
+  reaches 0.8 m past it
+  ([map.md](map.md#10-collision-walls-wallsts-parapetsts-bore-wallsts-deck-wallsts), issue #265).
 - **Portals**: at each road tunnel mouth (`MAP.derived.mouths`, which the build bakes:
   [map.md](map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts))
   with a portal, the railway's shape round the bore
-  (`portalRound`): the dark mouth as wide as the bore, its arch springing at the springing and
+  (`portalRound`): the mouth as wide as the bore, its arch springing at the springing and
   rising half the bore's half width over it in three steps, the face wall 2.6 m past the mouth's
   sides and 1.7 m over its crown with its cornice, and the lined throat 0.8 m past and 0.4 m over;
-  the railway's single-track portal is the same shape round a 2.4 m half width springing at 4.6 m.
+  the railway's single-track portal is the same shape round a 2.4 m half width springing at 4.6 m,
+  and a double track's as much wider as its tracks lie apart
+  ([Track and stations](#track-and-stations)).
+  The mouth is open (the user's choice, 2026-12-20, on PR #267): the face wall and the throat stand
+  round it, so the road is seen running in under the throat's lining and a car going in with it.
+  The throat's sill falls into the hill with its floor: one plane from 0.3 m under the floor at the
+  mouth, at the least grade that keeps it under the floor all along (`measured`'s `fall`, read
+  every metre off the bore's floor or the tracks' rail heads). Level, it covered a
+  road or a track that falls into the hill; where a floor rises the sill stays level, and so does
+  the lining's arch either way.
+  At the throat's far end the dark stands only over the bore's walls (the arch's steps over its
+  springing, over the floor there), where nothing else is drawn under the hill, and the road runs on between the walls
+  under it; a head wall's opening, no higher than the walls, has none unless its floor falls. The terrain inside a throat
+  is not drawn (`render/throats`, the terrain's `CLIP_THROATS`): the map's ground over a tunnel's
+  first metres stands lower than the throat's top (why the throat is there), and its surface would
+  run through the throat over the road. A portal records its throat when it is drawn, its length
+  read off the ground; the terrain (and the ground cover laid on it, drawn as the terrain) is
+  clipped from the throat's sill at its lowest to its top, so where the hill falls away
+  under a throat its ground still shows. The 16 throats nearest the camera's focus are clipped
+  among those in sight (their face within twice the view's reach, the ground foreshortened from 30°
+  up, and a throat's 41 m past it), picked again once the focus moves 8 m, the view's reach changes
+  or a portal is drawn; the terrain's fragments loop only over those, often none. The mouth's sides
+  stand 3 cm inside its arch's steps, in front of the bore's walls on the first step's plane, which
+  flickered through the lining. Against the commit before (2026-12-20, production builds on one
+  loaded machine, 7 alternating runs each): the phone's first frame 6.30–6.56 s (median 6.39)
+  against 6.23–6.55 s (6.35), its longest task 266–313 ms against 260–298 ms, 4.941 MB before
+  it against 4.927, heap 130–131 MB against 129–130; on the desktop by the Galleria Albiano's
+  mouths 60 fps, p95 16.7–16.8 ms on both.
   It is concrete (`plasterGrey`, a `limestone` cornice) on the main, provincial and unclassified
   roads and old stone on the rest, as their bridges (`bridgeHex`). A portal stands where the ground
   over its tunnel rises, somewhere along it, as high over the road as the springing and the face
@@ -2164,8 +2225,17 @@ only its road, under its house. Where each mouth is and what stands there is dec
   builds of them all, two runs), 0.99–1.02 ms with the head wall left out, against 1.04–1.06 ms for
   the 14 so near Monzone station and 0.58–0.59 ms for the 22 so near the SR445's tunnel, counted
   the same way that day.
-- **Limits**: inside a throat the car is hidden behind its lining, as a train is, since the cut
-  opens only where the terrain, a building or a tree hides the player. Through the cut the bore's
+- **Limits**: inside a rail tunnel's throat the train is hidden behind its lining from a view that
+  does not look into its mouth, since the cut opens there only where the terrain, a building or a
+  tree hides the player; through the mouth it is seen as far as the dark at the throat's end. A
+  road tunnel's cut opens over its throat before the car goes in
+  ([See-through cut](#see-through-cut)). Past the 16 throats in sight nearest the focus the terrain
+  is drawn
+  in a throat again: a 17th mouth in view shows the hill in its arch. Where a road's bore bends
+  inside the throat its walls, which follow the road, cross the lining. At the A15's twin bores
+  (3 pairs, their mouths 13.8–14.4 m apart) the end of one portal's face wall stands 0.35–0.77 m
+  inside the other's mouth, over its shoulder: the bake places each clear of the other's road, not
+  of its mouth. Through the cut the bore's
   road lies in the sun as the road outside, the hill and its walls casting no shadow on it (before
   the walls left the solid mesh, the sun-side wall shaded part of it; by the SR445, whose hill is
   gentler than the shadows' 20° floor, that was all their shadows reached, 2026-11-06). The bore's road gets the
@@ -2277,17 +2347,29 @@ nodes ([Trains and crossings](#trains-and-crossings)).
 - **Tunnel portals**, at each end of a tunnel piece that no other tunnel piece carries on and that
   is not within 0.5 m of the play area's edge, where the line runs on past it (`outlineDistance`;
   8 on this map): a stone face wall 10 m wide and 7.5 m over the rail head with a cornice, the
-  dark mouth of a single-track tunnel (4.8 m wide, an arch in three steps to 5.8 m) on its face
-  (`portalRound`, which shapes the road tunnels' portals too: [Road tunnels](#road-tunnels)),
-  and behind it a lined throat 6.4 m wide and 6.2 m tall that runs into the hill until the hill
+  open mouth of a single-track tunnel (4.8 m wide, an arch in three steps to 5.8 m) in its face
+  (`railPortal`, through `portalRound`, which shapes the road tunnels' portals too:
+  [Road tunnels](#road-tunnels)), and behind it a lined throat 6.4 m wide and 6.2 m tall that runs
+  into the hill until the hill
   stands over its centreline (3–40 m): the map's ground over the first 5–15 m of a tunnel is too
-  low to hide a train. A train passing the mouth vanishes behind its dark face.
+  low to hide a train. Through the mouth the track is seen running in under the lining, and a
+  train going in, as far as the dark across the whole mouth at the throat's far end: a tunnel's
+  track is drawn 41 m in from each of its mouths, as far as a throat can run (`inMouths`, at most
+  half the piece where both its ends are mouths), on its profile, and nowhere else in it; the
+  terrain inside the throat is not drawn, as at a road's.
   Where the hill falls away across the throat it still shows: at the 271 m tunnel's east mouth
   (s 5575) the cover over the rail head every 4 m in from the mouth is −0.7, −1.6, 0.3, 4.7 and
   6.9 m against the throat's 6.2 m, so seen from the opposite quarter its downhill side stands out
   of the slope as a dark block about 16 m long; the home view's hill hides it. Ending the throat
   where its downhill side's cover reaches its height, or the tunnel piece where the cover reaches
-  about 4.5 m in the map, would hide it.
+  about 4.5 m in the map, would hide it. The map holds a double track's tunnel as two, their
+  mouths 3–7 m apart, where each single-track portal's face wall would stand in front of the
+  other's mouth: mouths heading the same way (within 25°) nearer than 7.4 m across and along
+  (`SIDE_BY_SIDE`, a face wall's half width and a mouth's) stand in one portal (`standing`), its
+  face wall on the outermost mouth's line, its mouth widened by the spread of their centrelines
+  (springing as high, its crown as much higher as half the widening), its floor the lowest rail
+  head. In Lunigiana 96 mouths stand in 60 portals, 32 of them round two tracks or more (spread
+  3–12.5 m).
 - **Platforms** (`MAP.railway.platforms`): each ring (holes included, from the copy of its area the
   global file keeps, `MAP.derived.platforms`, so no tile is read) is triangulated, then cut
   into strips every 2 m along the platform's axis, each corner at the map's platform top over it
@@ -2545,7 +2627,8 @@ byte of them.
 
 While the world hides the player, a circle round them on screen opens and the world inside it that
 stands between them and the camera is not drawn, so the player and the ground they are heading for
-show behind houses, trees and hills.
+show behind houses, trees and hills. In a road tunnel, and heading into one, it opens over the bore
+whether or not they are hidden, and shows its road inside the hill.
 
 - **When** (`SeeThrough` in `src/render/sightline.ts`): each frame two sight lines run from the
   player toward the camera (along its back axis, 30° up), one 0.4 m over their feet and one 0.1 m
@@ -2590,13 +2673,52 @@ show behind houses, trees and hills.
     rule cut only the ground above the player's feet on screen, which left a half disc under a
     mountain. With the clear colour painted magenta, a path at a cliff's foot (the terrain 1–3 m
     off) and a mountain road under a ridge 135 m off showed no hole.
+- **Tunnels** (`boreAhead` in `src/render/bore-ahead.ts`, the user's choice of 2026-12-21): in a
+  road tunnel's bore, and heading into one whose mouth lies up to 4 radii ahead (27–43 m, two to
+  three seconds at each zoom's speeds) on the ground the player goes on, the cut opens whether or
+  not the world hides them. Out of the bore, while the world hides them (or did within 0.4 s), the
+  hidden player comes first: the circle stands round them and cuts the ground by depth as anywhere,
+  and the bore's rule below takes what falls within it. The heading is the way they moved since the last frame while they move
+  at 1 m/s or more, kept while they stand and forgotten after a jump of over 25 m; with none, only
+  the bore they stand in counts. The ground model's `boreAt` says where a point lies in a bore
+  (inside its walls, short of its mouths, on the level nearest the one asked within `ONE_LEVEL`):
+  its floor, its grade and its line's way. The look ahead reads it every 1 m, each step on the level
+  of the ground there (`groundZ`), as the SR445's east approach climbs 3–4 m to its mouth over its
+  last 20–30 m. From where the player's way meets the bore, its line is followed both ways every 0.5
+  m, each step along the way the line runs there, to its mouths or 2.5 radii past where the circle
+  reaches. Each step goes on from the last one's point, brought back onto the line only sideways:
+  snapped to the line's nearest point, a step just past a joint fell back on the joint, which the
+  last segment's round end holds, so the march stuck there and the stretch ran on past the mouth of
+  a bent bore. The circle stands half a radius past the player, or past the mouth ahead, along their
+  heading, short of the far mouth. A shut cut opens where it stands; open, its offset from the player slides there as one vector at 25 m/s,
+  so a heading turned about (a car bouncing off a wall, the player getting out) swings it across
+  rather than flipping it; back onto a hidden player it slides within 0.2 s. Sliding from the player
+  as it opened, it reached the mouth 0.75 s into the 2.2 s a car at 70 km/h has before going in. Inside it, every cut material's
+  fragment more than 0.4 m over the floor's plane (`uCutFloor`: its height and grade where the
+  circle stands) between the mouths along the bore's way (`uCutAlong`) is dropped, near or far: the
+  hill, the throats' lining, the portal at the near mouth and the walls above their stubs go, while
+  the road, the cars on it, the approaches outside the mouths and whatever stands past the far one
+  stay, and the ground's depth rule is off. Followed along the bore, not along the heading, the
+  stretch keeps its walls cut for a player heading across it or round its bend: marched along the
+  heading it ended at the wall, which then stood as a black band at the circle's edge after a car
+  spun at the SR445's east mouth. `boreAhead` costs 8–18 µs a frame (Node, 2026-12-21: off every
+  tunnel at the spawn, 20 m short of the SR445's east mouth and 20 m inside).
+- **Rock**: where the cut leaves nothing drawn, inside a hill, the post pass shifts the clear colour
+  to the hill's rock (`CUT_ROCK_GLSL`: `stoneDark` less `forestDark`, lit like the ground as the
+  clear colour is, `uCutRock`), so the smoke and the beams blended over it stay, and lays the
+  atmosphere over it at the depth of the circle's centre, so the haze of the far plane does not
+  turn it to the sky. Before, the clear colour's dark forest showed round the road in a bore, and
+  under a hill wherever the cut took the ground and nothing lay behind it (a train in a rail
+  tunnel).
 - **Look**: the edge is hard, and the outline pass (which darkens a texel whose neighbour lies over
   1 m deeper) draws it as a crisp ring; a dithered edge would have left outline specks. The shadow
   pass draws the whole world, so the cut moves no shadow. People, animals, vehicles, the marks and
   the blood are never cut. The x-ray silhouette still shows where the cut leaves the player hidden.
 - **Cost**: every cut material reads the shared `CUT_UNIFORMS` cells (`uCutCentre`, `uCutFeet`,
-  `uCutRadius`, 0 while shut, `uCutGround`) and picks its rule by a `#define` fixed at compile time, so opening it
-  recompiles nothing. The terrain left `solidMaterial` for its own `terrain` variant, one program
+  `uCutRadius`, 0 while shut, `uCutGround`, `uCutFloor`, `uCutAlong`) and picks its rule by a
+  `#define` fixed at compile time, so opening it recompiles nothing; the post pass reads the centre
+  and the radius for the rock. The terrain left `solidMaterial` for its own `terrain` variant, one
+  program
   more (19 at "Press any key"). Measured in headless Chrome (M4 Pro, 1280×720, dev server, seed 7,
   a fresh profile per run, walking behind the houses at the spawn with the cut open for 15 s),
   against `main`: "Press any key" at 806–850 ms (809–812 ms), JS heap after GC 103.8–104.2 MB
@@ -2605,7 +2727,11 @@ show behind houses, trees and hills.
   wall keeps the cut shut (the x-ray shows the rear). Inside a cut house the floor is the terrain
   under it, and walls standing below the player's feet (a house downhill) stay whole. The ground
   cut is one depth for the whole circle, from the lines through the body: a hill off to one side of
-  them, nearer than that depth, stays.
+  them, nearer than that depth, stays. A tunnel's floor is cut over as one plane, straight along the
+  bore's way where the circle stands: round a bend, or where its grade changes, the road can lie a
+  little over or under it. A rail tunnel has no bore in the ground model: in a train the player
+  gets the cut of a hidden player, and the rock round them. Within the circle, past the map's edge
+  or over a chunk not built yet, the rock shows where the forest would.
 
 ### The sky
 
@@ -2629,8 +2755,8 @@ atmosphere and the weather on screen every frame; the parts it drives live besid
      seconds beyond the clock's own run (the dev menu);
   3. strikes the steps' lightning and takes the scene flash;
   4. aims, colours and fits the key light and its shadow box (its size held in steps, `holdBox`),
-     and sets the hemisphere (which carries the flash) and the clear colour (dark forest, lit like
-     the ground, where nothing is drawn);
+     and sets the hemisphere (which carries the flash), the clear colour (dark forest, lit like
+     the ground, where nothing is drawn) and the see-through cut's rock (stone lit the same);
   5. builds the `SkyFrame` every effect reads (sim time, night and lamp levels, ambient light,
      flash, wind, rain and snow at the focus), writes the shared uniforms (`applyFrame`), the post
      pass (`writePost`), the day's season fronts (`applySeason`) and the surface weather
@@ -2841,7 +2967,8 @@ texture, so the fog is world-locked and costs no extra texture taps.
   optical depth of 0.001 per metre past the plane. At the game's zoom a frame spans 30–54 m, so
   only ground behind a crest lies far past the plane: the wood 500 m behind one takes 0.39 of the
   sky's colour, ground 1 km behind 0.63, and a town's frame changes by under 5%. Texels with
-  nothing drawn keep the clear colour.
+  nothing drawn keep the clear colour, and the see-through cut's rock is hazed as deep as the
+  circle's centre ([See-through cut](#see-through-cut)).
 - **Exposure**, then two grades: an overcast or rainy sky's flat light takes colour out (up to 0.4
   overcast and 0.2 in rain), and at night dark texels move toward a scotopic blue (tint 0.66, 0.9,
   1.6 at weight 0.8). Both spare bright texels, so lamps, lit windows and what they light keep
@@ -4234,6 +4361,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     residential road under it, either way, stays on the deck (before, it dropped 8 m onto that
     road), and a traffic car on that road passes under it (with the parapets meeting every level,
     it stops 9.1 m off the deck's centreline).
+  - `src/sim/__tests__/tunnels.test.ts` (bore walls, issue #265, in the SR445's straight tunnel
+    south-east of Gragnola, 552592651): a Panda and a bus with their sides 0.5 m into the kerbs,
+    either side, from just inside its east mouth, drive on along the floor with no impact (before,
+    they met the hill over the tunnel, rolled onto their roof or were thrown back out), a Panda
+    coming in off the approach at 43 km/h in either lane or on the centreline meets nothing in it
+    (before, a step at the mouth, or the hill over it), and a Panda steered into either wall meets
+    a wall, no ground, its wheels on the floor.
   - `src/sim/__tests__/under-decks.test.ts` (issue #87): under the decks of Via Nuova in Gragnola,
     Via Borgo Lucido and Via delle Cave (each the road bridge nearest the point the issue walked
     from), the player walking up the bank with the arrow keys, from beside the wall where there is
@@ -4423,8 +4557,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     the bed stopping a metre short of it; each panel, its rails and the stop lines over the road
     ribbon, and no road's centre dash under a panel (the roads within 25 m of a crossing drawn);
     sleepers and rails at reading widths; the bed's top within 0.15 m of the terrain on 90 % of the
-    line at grade; a portal at every tunnel mouth, facing out of the hill; each arm hinged on its
-    housing and the road light's plate behind its lens, all clear of the trains.
+    line at grade; a portal at every tunnel mouth, its mouth open to the dark at its throat's end;
+    each arm hinged on its housing and the road light's plate behind its lens, all clear of the
+    trains.
     `src/render/__tests__/drawn-runs.test.ts`: `drawnRun`, the track past a terminal as its trains
     ride it over the drawn run, walked away from the terminal in stretches of one level, at the bed
     under the rail head (the walk on along OSM's track that stores it is the build's,
@@ -4454,13 +4589,16 @@ or builds them from the pinned inputs and checks a second build on another runne
     floor every 0.5 m, its bore's dark walls in the chunk's buried layer, nothing of it in the solid
     one, on both sides every 2 m where the hill stands 0.5 m over the floor and every edge of them,
     every 0.1 m, 0.2 m or more under the terrain; a concrete portal at both its mouths, an old stone
-    one at both of the 196 m track's and where each of the path's stands, each dark mouth facing out
-    of the hill with its crown over the clearance (`checkPortal` in
-    `src/render/__tests__/portal-checks.ts`, its top where its shape puts it); Pieve San Lorenzo's
-    old stone head wall (`checkHeadWall`: its opening facing out, as wide as the bore and flat at
-    its clear height) and no portal at its north mouth; Via Casola's building passage drawn at its
-    floor with no wall and no portal; and a ribbon on its profile, a tunnel's and a deck's, holding
-    it along its line through a sharp bend on a slope (Giucano's path 1326730181 as a line of its
+    one at both of the 196 m track's and where each of the path's stands, each mouth open to its
+    throat's end over the road and over its clearance, no lining over the road in its throat (as on
+    the SS665's by Comano, whose road falls into the hill), the dark there over the bore's walls alone
+    and facing out of the hill, and each throat clipping the terrain while it is the nearest the
+    focus (`checkPortal` in `src/render/__tests__/portal-checks.ts`, its top where its shape puts
+    it); Pieve San Lorenzo's old stone head wall (`checkHeadWall`: its opening as wide as the bore
+    and flat at its clear height, open to its throat's end, with no dark) and no portal at its
+    north mouth; Via Casola's building passage drawn at its floor with no wall and no portal; and
+    a ribbon on its profile, a tunnel's and a deck's, holding it along its line through a sharp bend
+    on a slope (Giucano's path 1326730181 as a line of its
     own, 12% down through an 85° turn, 3 cm under its profile past the bend when its quads were
     drawn whole).
   - `src/render/__tests__/drape.test.ts`: a ribbon's triangle over the road's surface everywhere
@@ -4607,13 +4745,13 @@ or builds them from the pinned inputs and checks a second build on another runne
   memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
   in six shards of its own (`--test-shard`), not through this script.
   The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
-  a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint
-  rule above), and their shared checks in helper modules there (`route-checks.ts`,
-  `trunk-corners.ts`, `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`,
-  `chunk-cut.ts`, `slices.ts`, `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`,
-  `rail-bed.ts`, `bridges.ts`, `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`, `parapets.ts`,
-  `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`, `ground-slices.ts`, `ground-oracle.ts`,
-  `ground-scenes.ts`, `vectors-near.ts`,
+  a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule
+  above), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
+  `verges.ts`, `chunk-tile-checks.ts`, `chunk-tile-spots.ts`, `chunk-trees.ts`, `chunk-cut.ts`,
+  `slices.ts`, `rail-checks.ts`, `station-checks.ts`, `railway-checks.ts`, `rail-bed.ts`,
+  `bridges.ts`, `lamp-checks.ts`, `tile-paint.ts`, `track-checks.ts`, `bakes.ts`, `decks.ts`,
+  `parapets.ts`, `bore-walls.ts`, `under-decks.ts`, `overpass-checks.ts`, `ground-checks.ts`,
+  `ground-slices.ts`, `ground-oracle.ts`, `ground-scenes.ts`, `vectors-near.ts`,
   `road-oracle.ts`, `shadow-turns.ts`, `joint-checks.ts`). A few name the failures Sarzana's part
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
@@ -4715,11 +4853,12 @@ or builds them from the pinned inputs and checks a second build on another runne
     ribbon at its floor every 0.5 m (a bend's mitre skews a ribbon within about a metre of its
     vertex, which 2 m samples passed over), its bore's walls as `tunnels.test.ts` checks the SR445's
     (none through a building passage), the baked mouths exactly the tunnels' mouths found again from
-    the roads, a stood-back portal on its road's line facing out along it, a portal facing out of
-    the hill in its road bridges' colour, or a head wall at its road's end as `mouths.test.ts`
-    checks Pieve San Lorenzo's, either clear of every other road and the track, at each with one,
-    none at an open one and a reason for it from a closed set, by geometry (`whyOpen`: the ground at
-    the mouth the clear height over the road, buried; a house over the way at its level within the
+    the roads, a stood-back portal on its road's line facing out along it, a portal with its mouth
+    open to its throat's end in its road bridges' colour, or a head wall at its road's end as
+    `mouths.test.ts` checks Pieve San Lorenzo's, either clear of every other road and the track, at
+    each with one, none at an open one and a reason for it from a closed set, by geometry
+    (`whyOpen`: the ground at the mouth the clear height over the road, buried; a house over the way
+    at its level within the
     mouth's end of the tunnel, the ground over that end lower than `leastWall`, or another road or
     the track in the room a head wall and its box would take, a road leading out of the mouth among
     them where its carriageway reaches past the arch's side, else it fails), round each mouth, 12 m,

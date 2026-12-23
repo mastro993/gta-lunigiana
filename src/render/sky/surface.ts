@@ -34,6 +34,7 @@ import {
 import { yOf } from "../ground.ts"
 import { PALETTE } from "../palette.ts"
 import { CUT_GLSL, CUT_UNIFORMS } from "../see-through.ts"
+import { THROAT_GLSL, THROAT_UNIFORMS } from "../throats.ts"
 import {
   FLOOR_SEASON,
   FLOOR_SEASON_PARS,
@@ -72,7 +73,9 @@ export type Variant = (typeof VARIANTS)[number]
  * (`LITTER`), roads half cleared of snow with puddles (`ROAD`), crowns that bend, hold snow on
  * their sides and wear the season (`TREE`), rain rings (`WATER`), and how
  * the see-through cut takes it (`render/see-through`): buildings and trees above the player's feet
- * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`). Every variant takes cloud
+ * (`CUT_ABOVE`), the ground above their feet on screen (`CUT_GROUND`); and the terrain not drawn
+ * inside the tunnel portals' throats, so their open mouths show their floor (`CLIP_THROATS`,
+ * `render/throats`; the ground cover, drawn as the terrain, too). Every variant takes cloud
  * shadows; actors (people, vehicles, tyre marks, smoke) take no other weather: a person crossing the
  * snow line stays dressed, the clouds shade everything the sun lights, and the cut never hides an
  * actor. The water, the roads and the actors shine (`SHINE`, `render/sky/shine`), the actors by
@@ -81,7 +84,7 @@ export type Variant = (typeof VARIANTS)[number]
  */
 const DEFINES = {
   solid: ["WEATHER_GROUND", "CUT_ABOVE"],
-  terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "WEATHER_LITTER", "CUT_GROUND"],
+  terrain: ["WEATHER_GROUND", "WEATHER_ASPECT", "WEATHER_LITTER", "CUT_GROUND", "CLIP_THROATS"],
   road: ["WEATHER_GROUND", "WEATHER_ROAD", "CUT_GROUND"],
   tree: ["WEATHER_GROUND", "WEATHER_TREE", "CUT_ABOVE"],
   water: ["WEATHER_WATER", "CUT_GROUND"],
@@ -319,6 +322,9 @@ ${WATER_FRAGMENT_PARS}
 #if defined( CUT_ABOVE ) || defined( CUT_GROUND )
 ${CUT_GLSL}
 #endif
+#ifdef CLIP_THROATS
+${THROAT_GLSL}
+#endif
 ${SHINE_PARS}
 `
 
@@ -382,10 +388,13 @@ float weatherSun = 1.0 - uCloudShade * smoothstep(uCloudCut - WEATHER_CLOUD_SOFT
 ${SHINE_FRAGMENT}
 `
 
-/** Drops a fragment the see-through cut takes (`render/see-through`): view-space position from three's Lambert varying. */
+/** Drops a fragment the see-through cut takes (`render/see-through`): view-space position from three's Lambert varying; and the terrain's inside a throat (`render/throats`). */
 const CUT_FRAGMENT = /* glsl */ `
 #if defined( CUT_ABOVE ) || defined( CUT_GROUND )
   if (cutAway(-vViewPosition, vWeatherWorld.y)) discard;
+#endif
+#ifdef CLIP_THROATS
+  if (inThroat(vWeatherWorld)) discard;
 #endif
 `
 
@@ -417,7 +426,7 @@ export const patchShader = (
 ): void => {
   // The cells themselves, so every program of every material updates together; its own, so two
   // materials sharing a program each set theirs when they draw.
-  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS, SEASON_UNIFORMS, own)
+  Object.assign(shader.uniforms, SKY_UNIFORMS, CUT_UNIFORMS, SEASON_UNIFORMS, THROAT_UNIFORMS, own)
   const defines =
     DEFINES[variant].map((name) => `#define ${name}\n`).join("") +
     (isShining(variant) ? shineDefines(variant) : "")

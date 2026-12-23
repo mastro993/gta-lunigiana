@@ -10,7 +10,7 @@ import { join } from "node:path"
 
 import { staticGrid } from "../sim/collide.ts"
 import type { Area } from "../sim/map/index.ts"
-import type { BuildingStyle } from "../sim/map/kinds.ts"
+import { type BuildingStyle, isBored } from "../sim/map/kinds.ts"
 import { utm32ToLatLon } from "./crs.ts"
 import {
   arcLengths,
@@ -487,7 +487,7 @@ export const fitRoads = (
   }
   for (const road of roads) {
     if (!SURFACED.has(road.cls)) continue
-    const bored = road.tunnel === true && road.passage !== true,
+    const bored = isBored(road),
       arc = arcLengths(road.pts),
       length = arc.at(-1)!
     const widths: Array<number> = [],

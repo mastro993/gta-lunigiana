@@ -8,18 +8,10 @@ import { isDrivable, ONE_LEVEL } from "../sim/map/kinds.ts"
 import type { RoadF } from "./features.ts"
 import { grownBox, lineBox, nearBoxes, r1 } from "./geometry.ts"
 import { segIndex } from "./spatial-index.ts"
-import { opened, pushPolyline } from "./wall-pieces.ts"
+import { LEVEL_STEP, opened, pushLevelled } from "./wall-pieces.ts"
 
 /** A bridge's parapets stand this far beyond half its carriageway, m: where `lines.ts` draws them. */
 export const PARAPET = 0.25
-/**
- * The most a parapet piece's deck top rises or falls along it, m: with its level the top at its
- * middle to 0.1 m, a piece stands within LEVEL_STEP of the top all along it. Pieces of 16 m stood up
- * to 1.21 m off the decks they sloped with, and 0.51 m on the A15's 6% bridge 136455102 at Aulla,
- * where a car on its twin 491154922 beside it, 2.25 m over the top, met it.
- */
-const LEVEL_STEP = 0.1
-
 /**
  * The parapets' walls, flat (ax, ay, bx, by) pieces of at most 16 m along which the deck's top rises
  * LEVEL_STEP at most, and each one's level: its deck's top at its middle, m a.s.l.; and how many
@@ -105,26 +97,7 @@ export const parapets = (
       },
     )
     if (closesOver) over++
-    for (const p of pieces) {
-      const from = walls.length
-      for (let k = 0; k + 3 < p.pts.length; k += 2) {
-        const ax = p.pts[k]!,
-          ay = p.pts[k + 1]!,
-          bx = p.pts[k + 2]!,
-          by = p.pts[k + 3]!,
-          cuts = Math.max(1, Math.ceil(Math.abs(level(i, bx, by) - level(i, ax, ay)) / LEVEL_STEP))
-        pushPolyline(
-          walls,
-          [ax, ay, bx, by],
-          false,
-          Math.min(16, Math.hypot(bx - ax, by - ay) / cuts),
-        )
-      }
-      for (let w = from; w < walls.length; w += 4)
-        levels.push(
-          r1(level(i, (walls[w]! + walls[w + 2]!) / 2, (walls[w + 1]! + walls[w + 3]!) / 2)),
-        )
-    }
+    pushLevelled(walls, levels, pieces, (x, y) => level(i, x, y))
   })
   return { walls, levels, over }
 }

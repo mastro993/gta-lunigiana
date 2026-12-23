@@ -5,6 +5,7 @@ import { Group, Vector3 } from "three"
 
 import { pointInRing } from "../../sim/collide.ts"
 import { coarseHeightAt } from "../../sim/map/coarse.ts"
+import { boreAt, groundZ } from "../../sim/map/ground.ts"
 import { crownOf, heightOf, MAP, treesIn } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResidentAt } from "../../sim/map/tiles.ts"
@@ -12,8 +13,10 @@ import { buildingsIn } from "../../sim/map/vectors.ts"
 import { DAY, daysFromCivil, utcFromRome } from "../../sim/sky/calendar.ts"
 import { seasonOn } from "../../sim/sky/leaves.ts"
 import { initialWeather } from "../../sim/sky/weather.ts"
+import { AHEAD } from "../bore-ahead.ts"
 import { topOf } from "../buildings.ts"
 import { terrainResident, terrainY, yOf } from "../ground.ts"
+import { SR445, tunnelAt } from "../mouths/__tests__/tunnels.ts"
 import { viewAxes } from "../pipeline.ts"
 import { CUT_UNIFORMS } from "../see-through.ts"
 import { SeeThrough, sight } from "../sightline.ts"
@@ -64,6 +67,8 @@ const behindHouse = (() => {
   return found
 })()
 
+/** Half the cut's radius in a car (`AHEAD` × 9 m): how far past a tunnel's mouth ahead the cut stands. */
+const AHEAD_M = AHEAD * 9
 const OPEN = at(spawn.x, spawn.y, 0.4),
   BEHIND = behindHouse
 
@@ -231,6 +236,104 @@ test("under reduced motion the cut opens and shuts at once; with no player it sh
   assert.equal(CUT_UNIFORMS.uCutRadius.value, 9, "54 texels at 6 texels a metre: wider in a car")
   cut.shut()
   assert.equal(CUT_UNIFORMS.uCutRadius.value, 0)
+})
+
+/**
+ * The SR445's tunnel by Groppoli, its tiles read when first asked: the way out of its east mouth,
+ * the ground `d` m out of it along that way (in the bore where negative), the yaw that puts the
+ * camera behind a car heading in, as the driving view does, and whether the cut's rule over a
+ * bore's floor (see-through.ts) takes the point `over` m above that ground.
+ */
+const groppoli = () => {
+  residentAround([SR445], 300)
+  const [, id] = tunnelAt(SR445)
+  const east = MAP.derived.mouths.filter((m) => m.road === id).reduce((a, b) => (b.x > a.x ? b : a))
+  const [ox, oy] = [Math.cos(east.angle), Math.sin(east.angle)]
+  const out = (d: number) => {
+    const x = east.x + ox * d,
+      y = east.y + oy * d
+    return { x, y, z: d < 0 ? boreAt(x, y, east.z)!.floor : groundZ(x, y, east.z) }
+  }
+  const gone = (d: number, over: number) => {
+    const { x, y, z } = out(d),
+      p = new Vector3(x, yOf(z + over), -y),
+      floor = CUT_UNIFORMS.uCutFloor.value,
+      along = CUT_UNIFORMS.uCutAlong.value,
+      a = along.x * p.x + along.y * p.z
+    return (
+      a >= along.z && a <= along.w && floor.x * p.x + floor.y * p.y + floor.z * p.z + floor.w > 0
+    )
+  }
+  return { out, gone, behind: Math.atan2(oy, ox) - Math.atan2(-HOME.z, HOME.x) }
+}
+
+/** How far the cut's centre stands from map (x, y), m. */
+const offCentre = ({ x, y }: { readonly x: number; readonly y: number }) =>
+  Math.hypot(CUT_UNIFORMS.uCutCentre.value.x - x, -CUT_UNIFORMS.uCutCentre.value.z - y)
+
+test("heading into a road tunnel, in sight, the cut opens over its bore past its mouth: everything over its floor between its mouths goes, near or far, its road and its approach stay; heading out it shuts", () => {
+  // Up the approach to the east mouth at 10 m/s, in a car, the camera behind it.
+  const { out, gone, behind } = groppoli()
+  const cut = new SeeThrough({ yaw: behind, texelsPerMetre: 6 }, () => true),
+    drive = (d: number, now: number) => {
+      const { x, y, z } = out(d)
+      cut.follow(x, yOf(z), -y, 1.5, now)
+    }
+  drive(21, 1)
+  drive(20, 1.1)
+  assert.equal(cut.open, 1, "open with the player in sight")
+  assert.ok(offCentre(out(-AHEAD_M)) < 1, "half a radius past the mouth")
+  assert.equal(CUT_UNIFORMS.uCutGround.value, 1e6, "no ground cut by depth")
+  assert.ok(gone(-10, 1), "a car's roof 10 m in")
+  assert.ok(gone(-10, 30), "the hill over it")
+  assert.ok(gone(-60, 1), "far in, past the cut's reach")
+  assert.equal(gone(-10, 0.3), false, "its road and its walls' stubs")
+  assert.equal(gone(3, 1), false, "the approach 3 m out of the mouth")
+  // Heading back out: no tunnel ahead, the player in sight, shut once HOLD has passed.
+  drive(21, 1.2)
+  assert.equal(cut.open, 1, "held")
+  drive(22, 2)
+  assert.equal(cut.open, 0)
+})
+
+// Regression (PR #267 review): the cut slid from the player to the mouth as it opened, and took
+// 0.75 s of the two seconds before a car went in.
+test("a shut cut opens over a road tunnel ahead at once, past its mouth: it slides only while open", () => {
+  // Up the SR445's east approach at 16 m/s, 60 frames a second, the camera behind the car.
+  const { out, behind } = groppoli()
+  const cut = new SeeThrough({ yaw: behind, texelsPerMetre: 6 }, () => false)
+  let opened: number | undefined
+  for (let i = 0; i < 90 && cut.open < 1; i++) {
+    const { x, y, z } = out(45 - (16 * i) / 60)
+    cut.follow(x, yOf(z), -y, 1.5, 1 + i / 60)
+    if (cut.open === 0) continue
+    opened ??= i
+    assert.ok(
+      offCentre(out(-AHEAD_M)) < 1,
+      `${i - opened} frames open: half a radius past the mouth`,
+    )
+  }
+  assert.equal(cut.open, 1, "open before the mouth")
+})
+
+// Regression (PR #267 review): out of the bore, a player the world hid stood out of the cut while it stood past the mouth.
+test("heading into a road tunnel while the world hides the player, the cut stands round them and cuts the ground as anywhere, its bore's floor where it reaches; in the bore it stands past them", () => {
+  // From the home seat, trees and the hill by the east mouth hide the approach 10 m out.
+  const { out, gone } = groppoli()
+  const cut = new SeeThrough({ yaw: 0, texelsPerMetre: 6 }, () => true),
+    drive = (d: number, now: number) => {
+      const { x, y, z } = out(d)
+      cut.follow(x, yOf(z), -y, 1.5, now)
+    }
+  drive(11, 1)
+  drive(10, 1.1)
+  assert.equal(cut.open, 1)
+  assert.ok(offCentre(out(10)) < 1e-6, "round the player")
+  assert.ok(gone(-10, 30), "the hill over the bore")
+  assert.ok(gone(-1, 1), "a car's roof just in, within the cut")
+  drive(-4, 1.5)
+  assert.ok(offCentre(out(-4 - AHEAD_M)) < 1, "in the bore, half a radius past the player")
+  assert.equal(CUT_UNIFORMS.uCutGround.value, 1e6, "no ground cut by depth in the bore")
 })
 
 test("past the tiles in memory a sight line reads the coarse grid's terrain, and never a tile that is out", () => {
