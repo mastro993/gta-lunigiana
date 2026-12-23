@@ -137,9 +137,9 @@ const portalPiece = (standing: Standing, stone: Stone): Piece => ({
     // Past its end the dark: the whole mouth on a railway, whose track alone is drawn in its throat;
     // on a road, over the bore's walls (its first step over the floor there) alone, under which its
     // road runs on between them.
-    const [first, ...over] = portal.mouth
-    let bottom = standing.road === undefined ? lowest : floor + fall * end + first![1]
-    for (const [w, step] of standing.road === undefined ? portal.mouth : over) {
+    let bottom = standing.road === undefined ? lowest : floor + fall * end + portal.mouth[0]![1]
+    for (const [w, step] of portal.mouth) {
+      if (floor + step - bottom < 1e-6) continue
       tris.face(
         p(end, -w, bottom),
         p(end, w, bottom),

@@ -2093,7 +2093,7 @@ only its road, under its house. Where each mouth is and what stands there is dec
   the lining's arch either way.
   At the throat's far end the dark stands only over the bore's walls (the arch's steps over its
   springing, over the floor there), where nothing else is drawn under the hill, and the road runs on between the walls
-  under it; a head wall's opening, no higher than the walls, has none. The terrain inside a throat
+  under it; a head wall's opening, no higher than the walls, has none unless its floor falls. The terrain inside a throat
   is not drawn (`render/throats`, the terrain's `CLIP_THROATS`): the map's ground over a tunnel's
   first metres stands lower than the throat's top (why the throat is there), and its surface would
   run through the throat over the road. A portal records its throat when it is drawn, its length

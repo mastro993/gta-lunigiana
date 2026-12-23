@@ -151,7 +151,7 @@ export const checkPortal = (road: Road, mouth: Mouth, face: number): void => {
 /**
  * The head wall at `mouth`, the end of road `road`: its opening as wide as the bore and flat at its
  * clear height (OSM's `maxheight`, 4 m untagged) over its floor, open to its throat's end with no
- * dark past it (its road runs on between the bore's walls); a face in `face`'s colour (concrete on
+ * dark past it (its road runs on between the bore's walls) but over them where its floor falls; a face in `face`'s colour (concrete on
  * the main, provincial and unclassified roads, old stone on the rest); and its top where its shape
  * puts it.
  */
@@ -172,7 +172,8 @@ export const checkHeadWall = (road: Road, mouth: Mouth, face: number): void => {
       [-half - 0.05, 1],
     ],
   )
-  assert.equal(checkDark(solid, mouth), 0, `${where}: no dark`)
+  const falls = measured(standingAt(mouth.x, mouth.y)).fall > 0
+  assert.equal(checkDark(solid, mouth), falls ? 2 : 0, `${where}: dark over a falling floor alone`)
   assert.ok(trianglesOf(solid, face).length >= 6, `${where}: its face in the road bridges' colour`)
   checkTop(solid, mouth)
 }
