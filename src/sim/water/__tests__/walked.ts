@@ -1,5 +1,5 @@
 // The check rivers.test.ts (a sample), rivers-walked.map-test.ts (all of Lunigiana) and
-// rivers-walked-cesena.map-test.ts run on the river polygons of a tile: where the point lookup reads
+// rivers-walked-cesena.map-test.ts run on the water areas of a tile: where the point lookup reads
 // only the edges in the point's band of y and the reaches near its 32 m square (`waterIndex`), it
 // answers to the bit as a walk over every edge and every reach does. The points are those a band or
 // a square would lose: on each vertex and edge, and where an edge crosses a band's or a square's side.
@@ -95,8 +95,8 @@ export interface Walked {
 }
 
 /**
- * Asserts that `waterAt` and `Pool.surface` answer as the walks do at the hard points of the river
- * polygons in tile (i, j) and on the corners of its squares over them, adding what it compared to
+ * Asserts that `waterAt` and a river polygon's `Pool.surface` answer as the walks do at the hard points
+ * of tile (i, j)'s water areas and on the corners of its squares over them, adding what it compared to
  * `sum`. The walk's lookup is the oracle's (`mainWater`), over the tile's own water.
  */
 export const assertTileWalked = (i: number, j: number, sum: Walked): void => {
@@ -104,8 +104,8 @@ export const assertTileWalked = (i: number, j: number, sum: Walked): void => {
     y0 = j * TILE,
     mx = x0 + TILE / 2,
     my = y0 + TILE / 2
-  const rivers = poolsAt(mx, my).filter((p) => p.kind === "river")
-  if (rivers.length === 0) return
+  const pools = poolsAt(mx, my)
+  if (pools.length === 0) return
   const { water, areas } = placeAt(mx, my).vectors
   // The oracle finds a polygon's waterways by their index in the list it is given, not in the map's.
   const at = new Map(water.ids.map((id, k) => [id, k]))
@@ -115,7 +115,7 @@ export const assertTileWalked = (i: number, j: number, sum: Walked): void => {
       a.waters === undefined ? a : { ...a, waters: a.waters.map((id) => at.get(id)!) },
     ),
   )
-  for (const pool of rivers) {
+  for (const pool of pools) {
     const points = hardPoints(pool.rings),
       [minX, minY, maxX, maxY] = pool.box
     if (minX > x0 + TILE || maxX < x0 || minY > y0 + TILE || maxY < y0) continue
@@ -137,7 +137,7 @@ export const assertTileWalked = (i: number, j: number, sum: Walked): void => {
       // Over a floor 100 m down every water holds the point, a gravel bar's too.
       const under = waterAt(x, y, floor - 100, 0)
       assert.deepStrictEqual(under, walked.at(x, y, floor - 100, 0), `under (${x}, ${y})`)
-      assertSurfaceWalked(pool, x, y)
+      if (pool.level === undefined) assertSurfaceWalked(pool, x, y)
       sum.points++
       if (under !== undefined) sum.over++
       if (wet[2] === true && wet[0] === false) sum.flooded++

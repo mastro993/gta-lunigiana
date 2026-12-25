@@ -18,7 +18,7 @@
 import { Ops } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
-import { insideSpans, segDist2 } from "../collide.ts"
+import { insideSpans, segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { atGrade, deckNear, groundZ } from "../map/ground.ts"
@@ -149,10 +149,18 @@ const nearestIn = (own: ReadonlyArray<Reach>) => {
     if (near.length === 0) {
       const mx = (cx + 0.5) * CELL,
         my = (cy + 0.5) * CELL,
-        off = own.map((r) => Math.sqrt(segDist2(mx, my, r.ax, r.ay, r.bx, r.by).d2)),
-        far = off.reduce((least, d) => Math.min(least, d), Infinity) + CELL_SPAN
+        off2 = new Float64Array(own.length)
+      let least = Infinity
+      // A plain loop: a `least` a callback writes is allocated anew at each write.
+      for (let k = 0; k < own.length; k++) {
+        const r = own[k]!,
+          d2 = segD2(mx, my, r.ax, r.ay, r.bx, r.by)
+        off2[k] = d2
+        if (d2 < least) least = d2
+      }
+      const far2 = (Math.sqrt(least) + CELL_SPAN) ** 2
       own.forEach((r, k) => {
-        if (off[k]! <= far) addToBuckets(squares, r, mx, my, mx, my)
+        if (off2[k]! <= far2) addToBuckets(squares, r, mx, my, mx, my)
       })
       near = bucketItems(squares, cx, cy)
     }
