@@ -3,7 +3,7 @@
 // levels pass through, and a build that joins ways by their nodes set them all at one height there;
 // and a bore ending at a basement's door ends under the ground, never at a mouth in it. Such an end
 // takes an id of its own, by its OSM level, so it joins only what goes on from it on that level, and
-// the path pass leaves its height to the fit (`isIndoor`).
+// the path pass runs its deck or bore level to it (`isIndoor`).
 import type { RoadF } from "./features.ts"
 import type { Osm, Tags } from "./osm.ts"
 

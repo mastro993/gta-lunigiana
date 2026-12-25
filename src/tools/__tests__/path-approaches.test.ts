@@ -9,6 +9,7 @@ import {
   type ApproachLine,
   pathApproaches,
   pathsAtGrade,
+  shippedLevel,
 } from "../path-approaches.ts"
 import type { Grid } from "../terrain.ts"
 
@@ -506,4 +507,40 @@ test("pathApproaches ships a deck's level across a deck the path runs over, and 
   assert.ok(on.length > 0 && on.every((z) => z === 101), `${line.z}`)
   assert.deepEqual([line.z[0], line.z.at(-1)], [undefined, undefined], "its ends on the grid")
   assert.deepEqual(claims, [])
+})
+
+// Regression (#247): out of the lift on Vezzano Ligure's platform the footway 1419380935, over the
+// subway's stub, shipped its uncarved 30.9 m where the station's ground is cut to 30.45 m, 4.4 m
+// over the bore: it stood 0.41 m over the platform.
+test("pathApproaches lets a path over a bore lie on the finished grid where that keeps its clearance, and keeps its level where the grid sinks under it", () => {
+  const path = way(1, "path", [v(0, 0, "a"), v(20, 0, "x"), v(40, 0, "b")]),
+    on = way(2, "path", [v(20, 0, "x"), v(20, 30, "t")])
+  const { lines, leastAt } = pathApproaches(
+    pathsAtGrade([path, on]),
+    [],
+    new Map(),
+    (piece) =>
+      piece === path ? [18, 20, 22].map((x) => ({ x, y: 0, z: 98, kind: "min" as const })) : [],
+    { ground: flat },
+    [path],
+  )
+  for (const piece of [path, on]) {
+    const line = lines.get(piece)!,
+      k = line.pts.findIndex((p) => p.id === "x"),
+      level = (grid: number) => shippedLevel(line, k, grid, leastAt)
+    assert.equal(level(99.5), 99.5, "on the platform's cut, 1.5 m over the clearance")
+    assert.equal(level(97), 100, "over the bore's mouth, whose hold sinks the grid under it")
+  }
+  // Where the fit raises it to its clearance, it ships that whatever the grid.
+  const raised = pathApproaches(
+    pathsAtGrade([path]),
+    [],
+    new Map(),
+    () => [{ x: 20, y: 0, z: 103, kind: "min" as const }],
+    { ground: flat },
+    [path],
+  )
+  const line = raised.lines.get(path)!,
+    k = line.pts.findIndex((p) => p.id === "x")
+  assert.equal(shippedLevel(line, k, 104, raised.leastAt), 103)
 })

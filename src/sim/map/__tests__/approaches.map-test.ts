@@ -8,11 +8,16 @@
 // joints, the sidewalk and the footway off two footbridges standing on the SS62's deck 7.7 and 9.9 m
 // under them, and paths off footbridges over streams 2.5–3.6 m under them, in the bank's carve.
 import assert from "node:assert/strict"
+import { join } from "node:path"
 import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
+import { extractRoads } from "../../../tools/features.ts"
+import { indoorEnds, isIndoor } from "../../../tools/indoor-ends.ts"
 import type { JoinedMap } from "../../../tools/map-file.ts"
+import { readOsms } from "../../../tools/osm.ts"
+import { osmFiles, regionFromArgs } from "../../../tools/region.ts"
 import { pointInRing, segDist2 } from "../../collide.ts"
 import { REGIONS } from "./regions.ts"
 
@@ -38,23 +43,60 @@ const groundAt = ({ heightmap: h }: JoinedMap, x: number, y: number): number => 
 const isPath = (r: Road) => r.cls === "path" || r.cls === "steps"
 const lifted = (r: Road) => r.bridge === true || r.tunnel === true
 
+const ROOT = join(import.meta.dirname, "../../../..")
+
+/**
+ * The ends of `region`'s paths' and steps' decks and bores that OSM maps indoors, at a lift or a
+ * door (indoor-ends.ts), each as its way's id and "first" or "last": a lift joins two levels there,
+ * so no way at grade meets the deck. Read off data/raw, which `pnpm fetch-raw` restores.
+ */
+const indoorOf = (region: string): ReadonlySet<string> => {
+  const key = region === "the L" ? "lunigiana-l" : region,
+    osm = readOsms(osmFiles(regionFromArgs(["--region", key])).map((f) => join(ROOT, f)))
+  const inside = (id: string | undefined) => id !== undefined && isIndoor(id)
+  return new Set(
+    // Whole, not cut to the play area, which is this process's region's.
+    indoorEnds(
+      osm,
+      extractRoads(osm, (pts) => [[...pts]]),
+    ).flatMap(({ id, pts }) => [
+      ...(inside(pts[0]!.id) ? [`${id} first`] : []),
+      ...(inside(pts.at(-1)!.id) ? [`${id} last`] : []),
+    ]),
+  )
+}
+
 /**
  * Every vertex a path or steps at grade of `map` shares with a path's or steps' deck, a road's or
  * rail's bridge's end (`decks`) or with another path or steps at grade (`paths`), where the two
- * stand more than ROUNDING apart, each as a line saying where.
+ * stand more than ROUNDING apart, each as a line saying where. A deck's end `indoor` holds
+ * (`indoorOf`) is no joint: the street over Vezzano Ligure's subway shares its lift's node, 4 m up
+ * the shaft.
  */
 const steps = (
   map: JoinedMap,
+  indoor: ReadonlySet<string>,
 ): {
   readonly decks: { readonly joints: number; readonly steps: Array<string> }
   readonly paths: { readonly joints: number; readonly steps: Array<string> }
 } => {
   const at = new Map<string, Array<{ readonly r: Road; readonly z: number }>>()
+  // A way's pieces in the map keep its order: its first vertex opens the first, its last ends the last.
+  const first = new Map<number, Road>(),
+    last = new Map<number, Road>()
+  for (const r of map.roads) {
+    if (!first.has(r.id)) first.set(r.id, r)
+    last.set(r.id, r)
+  }
+  const isIndoors = (r: Road, k: number) =>
+    (k === 0 && first.get(r.id) === r && indoor.has(`${r.id} first`)) ||
+    (k === r.z.length - 1 && last.get(r.id) === r && indoor.has(`${r.id} last`))
   for (const r of map.roads) {
     // A path's or steps' way all along; a road's bridge at its two ends alone.
     if (!isPath(r) && r.bridge !== true) continue
     for (let k = 0; k < r.z.length; k++) {
       if (!isPath(r) && k !== 0 && k !== r.z.length - 1) continue
+      if (lifted(r) && isIndoors(r, k)) continue
       const key = `${r.pts[2 * k]},${r.pts[2 * k + 1]}`
       at.set(key, [...(at.get(key) ?? []), { r, z: r.z[k]! }])
     }
@@ -85,7 +127,7 @@ for (const [region, read, skip] of REGIONS)
     `approaches: on ${region}, every path or steps at grade meets a bridge's end or a path's or steps' tunnel, and every other path or steps at grade, at its level`,
     { skip },
     () => {
-      const { decks, paths } = steps(read())
+      const { decks, paths } = steps(read(), indoorOf(region))
       assert.ok(decks.joints > 0, "no joint with a deck to check")
       assert.ok(paths.joints > 0, "no joint between paths at grade to check")
       assert.deepEqual(decks.steps, [])

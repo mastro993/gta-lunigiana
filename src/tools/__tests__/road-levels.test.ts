@@ -507,3 +507,43 @@ test("roadLevels: a path inside the carriageway of the road a footbridge leaves 
     [2, 3],
   ])
 })
+
+// Where issue #245's rule for a road under a deck's edge meets issue #247's two for paths: a bridge
+// with a road along under its edge and a path across it, and a footbridge leaving that road over its
+// sidewalk.
+test("roadLevels: beside one deck, the road under its edge dips and the path across it reads the deck's top, neither taking the other's level", () => {
+  const deck = road(70, "residential", [v(0, 0, "a"), v(100, 0, "b")], {
+      bridge: true,
+      layer: 2,
+      w: 12,
+    }),
+    lane = road(71, "residential", [v(20, 7), v(60, 7, "f"), v(80, 7)], { w: 8 }),
+    bank = road(72, "path", [v(50, -30), v(50, 30)], { w: 1.5 }),
+    foot = road(73, "path", [v(60, 7, "f"), v(60, 60)], { bridge: true, w: 1.5 }),
+    sidewalk = road(74, "path", [v(20, 10), v(80, 10)], { w: 1.5 })
+  const levels = (up: RoadF) =>
+    roadLevels({
+      roads: [up, lane, bank, foot, sidewalk],
+      ground: () => 100,
+      fitted: (l: Linear) => l === up,
+      zAt: () => 100.2,
+    })
+  const { over, bounds, clearances } = levels(deck)
+  assert.deepEqual(
+    over.map((o) => [o.up.id, o.down.id, o.beside]),
+    [
+      [70, 72, false],
+      [70, 71, true],
+    ],
+  )
+  assert.deepEqual(new Set(zs(bounds([{ item: lane }]))), new Set(["max 94.7"]))
+  // The road takes no level a path may run over: only the path's clearance has the deck's top.
+  const kept = clearances()
+  assert.deepEqual([...kept.keys()], [bank])
+  assert.deepEqual(new Set(kept.get(bank)![0]!.deck.map((b) => b.z)), new Set([100.2]))
+  assert.deepEqual(new Set(zs(kept.get(bank)![0]!.bounds)), new Set(["max 96.2"]))
+  // On the footbridge's own level the road keeps its own, and the path still reads the deck.
+  const level = levels({ ...deck, layer: 1 })
+  assert.deepEqual(level.bounds([{ item: lane }]), [])
+  assert.deepEqual([...level.clearances().keys()], [bank])
+})

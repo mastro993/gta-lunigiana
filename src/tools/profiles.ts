@@ -150,8 +150,9 @@ export const beatsRail = (cls: string): boolean =>
  * paths' and steps' decks), its bridges and tunnels are fitted sample by sample, as a road at grade
  * is, from their ends' levels (`ends`, pinned at the chain's ends that have an id and a level), rather than
  * straight from end to end: a footbridge rises over what it crosses and an underpass dips under it
- * between their ends, and a bound in either holds at its own sample. With `inside` (the rail's), a
- * chain's end inside a bore or on a deck runs its deck level from the chains before it.
+ * between their ends, and a bound in either holds at its own sample. With `inside` (the rail's,
+ * and the paths' at a lift or a door), a chain's end inside a bore or on a deck runs its deck level
+ * from the chains before it.
  */
 interface Spec<T extends Linear> {
   /**

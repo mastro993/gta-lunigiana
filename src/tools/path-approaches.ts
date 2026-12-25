@@ -40,6 +40,26 @@ export const APPROACH_GRADE = {
 export interface ApproachLine {
   readonly pts: ReadonlyArray<V>
   readonly z: ReadonlyArray<number | undefined>
+  /** By vertex, where the fit left it on the ground over a bore: the least level that keeps its clearance (`shippedLevel`). */
+  readonly least: ReadonlyArray<number | undefined>
+}
+
+/**
+ * The level vertex `k` of an approach's `line` ships over the finished `grid`: the grid's where it
+ * lies on the terrain, and over a bore too where that keeps its clearance (`least`, or `leastAt` by
+ * node, so every way through a node takes one level); else the fit's. The footway 1419380935 out of
+ * the lift on Vezzano Ligure's platform, over the subway's stub, shipped its uncarved 30.9 m on
+ * ground cut to 30.45 m, 4.4 m over the bore, and stood 0.41 m over the platform.
+ */
+export const shippedLevel = (
+  line: ApproachLine,
+  k: number,
+  grid: number,
+  leastAt: ReadonlyMap<string, number>,
+): number => {
+  const id = line.pts[k]!.id,
+    least = line.least[k] ?? (id === undefined ? undefined : leastAt.get(id))
+  return least !== undefined && grid >= least ? grid : (line.z[k] ?? grid)
 }
 
 /** The paths and steps at grade (neither bridge nor tunnel) through each node id. */
@@ -230,11 +250,19 @@ const fitApproach = (
   // So do the vertices between two such samples: the footway 717088457 by Aulla has one 0.9 m from
   // the bore under it, between its two ends 0.6 and 1.1 m off, and it shipped the grid the steps
   // down to the bore sink, 3 m under both.
+  // Where the finished grid keeps the clearance, though, it lies on that (`least`, `shippedLevel`).
   const over = new Set(between(clears, at, (b) => b.kind === "min")),
-    held = new Uint8Array(n)
+    held = new Uint8Array(n),
+    least = new Map<number, number>()
   for (const k of [...at, ...over])
-    if (off[k] === 1 || over.has(k)) off[k] = 1
-    else held[k] = 1
+    if (off[k] === 1) continue
+    else if (over.has(k)) {
+      const near = clears.filter(
+        (b) => b.kind === "min" && Ops.hypot(b.x - p.x[k]!, b.y - p.y[k]!) <= 2 * SPREAD,
+      )
+      least.set(k, Math.max(...near.map((b) => b.z)))
+    } else held[k] = 1
+  for (const k of least.keys()) off[k] = 1
   // Across a deck it runs over it ships the deck's level, whatever stretch reaches there.
   const decks = levels.filter((b) => b.kind === undefined),
     deckAt = decks.map(nearest),
@@ -289,6 +317,7 @@ const fitApproach = (
     line: {
       pts: keep.map((k) => piece.pts[vertexAt.get(k)!] ?? { x: p.x[k]!, y: p.y[k]! }),
       z: keep.map((k) => (ships(k) ? p.z[k]! : undefined)),
+      least: keep.map((k) => (onDeck.has(k) || pins.has(k) ? undefined : least.get(k))),
     },
     // The stretch first: its core keeps the nodes the round end of a hold's core reaches too.
     claims: [
@@ -334,6 +363,8 @@ export const pathApproaches = (
   readonly lines: ReadonlyMap<RoadF, ApproachLine>
   readonly claims: Array<Claim>
   readonly mouths: Array<Claim>
+  /** The least level over a bore of each node a path at grade was left on the ground at (`shippedLevel`). */
+  readonly leastAt: ReadonlyMap<string, number>
 } => {
   const fits = new Map<RoadF, Fit>(),
     queue = [...seeds],
@@ -361,10 +392,18 @@ export const pathApproaches = (
   for (let q = 0; q < queue.length; q++)
     for (const piece of through.get(queue[q]!) ?? []) if (!fits.has(piece)) take(piece)
   const all = [...fits.values()],
-    ordered = [...all.filter((f) => f.crosses), ...all.filter((f) => !f.crosses)]
+    ordered = [...all.filter((f) => f.crosses), ...all.filter((f) => !f.crosses)],
+    leastAt = new Map<string, number>()
+  for (const { line } of all)
+    line.pts.forEach(({ id }, k) => {
+      const least = line.least[k]
+      if (id !== undefined && least !== undefined)
+        leastAt.set(id, Math.max(least, leastAt.get(id) ?? -Infinity))
+    })
   return {
     lines: new Map([...fits].map(([piece, fit]) => [piece, fit.line])),
     claims: ordered.flatMap((fit) => fit.claims),
     mouths: all.flatMap((fit) => fit.mouths),
+    leastAt,
   }
 }

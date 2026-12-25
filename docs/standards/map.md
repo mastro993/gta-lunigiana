@@ -176,7 +176,9 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
   margin) over the one below between points of the two within 5.53 m (the bus's half-diagonal) of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's known limits (above) and the two only the bus's
+  where the two are on one level (a sidewalk inside the carriageway a footbridge leaves, and a path
+  running over the top of a bridge over water), at the crossings it lists by OSM id, Sarzana's
+  known limits (above) and the two only the bus's
   reach finds on Lunigiana,
   each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at

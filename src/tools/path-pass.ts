@@ -84,13 +84,14 @@ const RAIL_SIDE = DECK_BALLAST.width / 2 + DECK_SLAB.margin
  * over it (`railRoad`, rail-levels.ts), across the rail's slab as a road's deck's (`clearanceAcross`:
  * bound where the lines cross alone, the sidewalk 1473703387 by the SS62 at Sarzana kept the rail
  * bridge 86258970's 5.5 m there and 4.33 m within the levels check's reach). A crossing under a deck
- * that would take it under the water within its core's reach (`waterTop`, `coreHalf`) keeps none,
- * and it keeps the ground there as before: the bank path 159053025 along the Canale Lunense, under
- * Via Fonda's bridge (647881621) level with its bank, would have dipped to the canal's surface
- * there, and shipped its natural level, 0.5 m over the deck; the coast's bank path 326011444 along
- * the Fossa Maestra, 3.99 m under Via Bassagrande's bridge (463589363), at −1.53 m, beside the
- * canal near the sea's level. Only that crossing's: one deck's bound 0.6 m under the water dropped
- * all six of the path 1134003774's.
+ * that would take it under the water within its core's reach (`waterTop`, `coreHalf`) keeps none.
+ * Where the uncarved ground (`ground`) stands on the deck's own level all across it, it runs over
+ * the deck instead, on its top (`Clearance.deck`): the bank path 159053025 along the Canale Lunense
+ * meets Via Fonda's bridge (647881621) level with its bank, its clearance under the canal's surface.
+ * Elsewhere it keeps the ground there: the coast's bank path 326011444 along the Fossa Maestra,
+ * 3.99 m under Via Bassagrande's bridge (463589363), at −1.53 m, beside the canal near the sea's
+ * level. Only that crossing's: one deck's bound 0.6 m under the water dropped all six of the path
+ * 1134003774's.
  */
 export const clearancesAtGrade = (
   clears: ReadonlyMap<RoadF, ReadonlyArray<Clearance>>,
@@ -149,15 +150,17 @@ export const pathPass = ({
    * fitted before it there, else of the road deck of its OSM level it stands on (`deckUnder`: the
    * sidewalk 1414943238, drawn as its own bridge along the SS62's 92904169 at Aulla, ends on that
    * deck 11 m short of its end, over a track 8 m under it); else, where a path or steps at grade
-   * leads on from it, or it ends indoors (`isIndoor`), none: the fit sets it and its approach climbs or dips from there to the ground
-   * (pinned at the ground's level, the ramp 1408285960 out of Aulla Lunigiana station's underpass
-   * climbed 6.3 m in its 18.4 m, 34%, past its grade limit); else, at a dead end, that of a road
-   * deck of any OSM level it stands on: the sidewalk 1474250671 (layer 1), drawn as its own bridge
-   * along the SS62's 26498548 (layer 2) at Sarzana, fell 5.5 m in its last 4.3 m to the ground at
-   * its dead end, 1.4 m from the sidewalk 1473703399 passing under it; else the uncarved ground's.
-   * The rail's clearance holds where the track crosses (`roadBounds`), never at an end: held at an
-   * end, under the rail's clearance, Cesena's Sottopasso del Mare (23605012) stood 5.4 m under Via
-   * del Mare at both the nodes it shares with it, and each mouth was buried.
+   * leads on from it, or it ends indoors (`isIndoor`), none: the fit sets it (indoors, level with its
+   * deck's or bore's other end where nothing it crosses bends it, `Spec.inside`) and its approach
+   * climbs or dips from there to the ground (pinned at the ground's level, the ramp 1408285960 out
+   * of Aulla Lunigiana station's underpass climbed 6.3 m in its 18.4 m, 34%, past its grade limit);
+   * else, at a dead end, that of a road deck of any OSM level it stands on: the sidewalk 1474250671
+   * (layer 1), drawn as its own bridge along the SS62's 26498548 (layer 2) at Sarzana, fell 5.5 m
+   * in its last 4.3 m to the ground at its dead end, 1.4 m from the sidewalk 1473703399 passing
+   * under it; else the uncarved ground's. The rail's clearance holds where the track crosses
+   * (`roadBounds`), never at an end: held at an end, under the rail's clearance, Cesena's
+   * Sottopasso del Mare (23605012) stood 5.4 m under Via del Mare at both the nodes it shares with
+   * it, and each mouth was buried.
    */
   const ends = new Map<string, number>()
   for (const r of roads)
@@ -178,7 +181,7 @@ export const pathPass = ({
       lifted(r) && r.pier !== true && (PATH_PASS.classes as ReadonlyArray<string>).includes(r.cls),
   )
   for (const ch of grown(chainsOf(pathDecks)))
-    profile(ch, { w: (r) => r.w, ...PATH_PASS, ramps: true, ends: endLevel }, [
+    profile(ch, { w: (r) => r.w, ...PATH_PASS, ramps: true, ends: endLevel, inside: isIndoor }, [
       ...roadBounds(ch),
       ...overpasses.bounds(ch),
     ])

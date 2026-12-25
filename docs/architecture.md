@@ -5040,7 +5040,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     `map-checks.ts`), `water.map-test.ts`, `rail.map-test.ts`,
     `railway.map-test.ts`, `clearance.map-test.ts`, `levels.map-test.ts`, `carriageways.map-test.ts`
     (every region's motorways within their grade) and `approaches.map-test.ts` (every path at
-    grade meeting its path deck at its level): the generated map's invariants, read whole,
+    grade meeting its path deck at its level, but at an end OSM's tags put indoors, at a lift or a
+    door, which it reads off `data/raw`): the generated map's invariants, read whole,
     its tiles joined, every vector layer included (see [map.md](map.md#checks-and-tools));
     `rail.map-test.ts` also keeps every line within the rail pass's 2.5 % over any 100 m, and the
     lines reaching y 32,100, the Borgallo tunnel's end at the Emilia border;

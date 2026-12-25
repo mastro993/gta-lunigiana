@@ -250,6 +250,23 @@ test("pathPass: a footway leaving a lift over the bore that ends at it stays on 
     high = Math.min(...line(roads[4]!).z.map((z) => z ?? 100))
   assert.ok(high >= 100 - 1e-6, `the footway at ${high.toFixed(2)} m`)
   assert.ok(high - low > 2.5, `${(high - low).toFixed(2)} m over the bore`)
+  const [floor, landing] = line(roads[3]!).z
+  assert.equal(landing, floor, "the stub's landing at the lift level with the subway")
+})
+
+// Regression (#247): the goods lifts' bridges 838329916 and 838329918 fell from their hillside
+// toward the ground under their open ends, 3.8 m in 12.7 m.
+test("pathPass: a bridge ending at a lift runs level to it", () => {
+  const bridge = way(1, "path", [v(0, 0, "a"), v(12, 0, "lift")], { bridge: true, layer: 1 }),
+    path = way(2, "path", [v(-20, 0, "s"), v(0, 0, "a")])
+  const osm = {
+    nodes: new Map([["lift", { id: "lift", lat: 0, lon: 0, tags: { highway: "elevator" } }]]),
+    ways: new Map(),
+    relations: new Map(),
+  }
+  const roads = indoorEnds(osm, [bridge, path])
+  const { z } = passed(roads, (x) => (x <= 0 ? 100 : 100 - 1.6 * x))(roads[0]!)
+  assert.ok(Math.abs(z.at(-1)! - z[0]!) < 0.05, `from ${z[0]} to ${z.at(-1)} m`)
 })
 
 // Regression (#247): the 1.4 m bore 717088463 ends at a basement's door by Aulla, and was pinned
