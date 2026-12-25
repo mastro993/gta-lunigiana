@@ -1704,13 +1704,28 @@ cover (grass, `COVER_LOOK` as grassland), an olive grove over a wood, grassland,
 residential land, a beach's sand over the open ground and under rock and every cover after it, and
 the sea last, so the shore drawn is OSM's coastline: [map.md](map.md#3-features-featurests)).
 
-Streaming has two levels: the tiles in memory are planned first, then the chunks of the tiles in
-reach, so a frame's cost does not grow with the map, and a chunk builds only once every tile its
-build reads is in memory.
+Each frame finds the chunks in reach of the view and asks for the tiles their builds read, and a
+chunk builds only once every tile its build reads is in memory.
 
+- **The chunks in reach** (`chunksWithin` in `src/render/chunk-tiles.ts`): the chunk grid is cut
+  into blocks of 64 × 64 chunks (8.2 km) and those into blocks of 8 × 8 (1 km), each with a box
+  round its chunks' boxes. A frame measures the big blocks, then the small ones in those within
+  reach, then the chunks in those: at most 704 chunks over any spot of a 1 km grid on Lunigiana,
+  looking each of the four ways, and 512 on Cesena's 500 m one (`mostMeasured` in
+  `chunk-tile-checks.ts`). A block is a square of the grid, not a tile: the ground over the unlisted
+  tiles (a notch, the apron) belongs to a listed tile beside it, so one tile owns 11,686 chunks
+  where most own about 256, and while the chunks were found tile by tile, a frame near a notch
+  measured up to 14,600. The chunks come by the tile that owns them, then by key, so the tiles are
+  asked for in that order. `World.update` with nothing to build, standing, in Node (2026-12-25, a
+  4-core Linux container, two runs each in turn, medians): 0.045–0.046 ms at Sarzana, 0.034–0.057 at
+  Ceparana and 0.043 at Lagastrello, against 0.86–0.87, 0.99–1.10 and 0.54–0.60 ms tile by tile, and
+  0.036 ms or less at Monzone, Aulla and Marinella against 0.087–0.089, 0.067 and 0.054. In headless
+  Chrome there (a production build, no GPU, the GL draws stubbed) it means 0.14–0.16 ms a frame at
+  Sarzana against 1.7–1.9, 2 % of the frame's main-thread time against 21 %. The plan's build in
+  Node takes 184–187 ms against 195–208, its longest step 3–4 ms against 13–14.
 - `new World(scene)` prepares, once, and reads no map tile (it once made every piece of the map,
   five times as slow, and built the whole map's land cover and tree buckets): the chunk plan (which
-  tiles each chunk reads and which tile plans it, `chunkTiles` in `src/render/chunk-tiles.ts`, with
+  tiles each chunk reads, and the blocks' boxes, `chunkTiles` in `src/render/chunk-tiles.ts`, with
   no terrain read) and the global pieces, bucketed per chunk with the range of segments that reach
   it. A `Piece` is an anchor polyline plus a `draw` function; the global ones are the track, the
   crossings' fixed parts, the tunnel portals (the railway's, then the road tunnels' portals and head
@@ -4648,11 +4663,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     when one goes, the same chunks vertex for vertex with the tiles handed in either order or one
     let go and handed back, and the tiles only chunks behind the near plane read not wanted;
     `chunk-tiles.test.ts` (and `chunk-tiles.long-test.ts`): a chunk's base holding its terrain's
-    tiles and one tile planning each chunk with its box round the chunk's over the four tiles round
-    (0, 0), a chunk's build reading the ground round the segments it draws past its square and
-    across a seam, a piece's own reads box across a seam making its chunk read that tile, and with
-    only some tiles in every chunk that builds reading only those and building as with every tile
-    in, round (0, 0), the x = 0 seam east of Monzone station and its level crossing and platforms;
+    tiles and one tile owning each chunk over the four tiles round (0, 0), a view finding the chunks
+    that measuring every chunk finds, in the same order, and a frame measuring at most 1,000 chunks,
+    by Monzone and by the unlisted tiles, a chunk's build reading the ground round the segments it
+    draws past its square and across a seam, a piece's own reads box across a seam making its chunk
+    read that tile, and with only some tiles in every chunk that builds reading only those and
+    building as with every tile in, round (0, 0), the x = 0 seam east of Monzone station and its
+    level crossing and platforms;
     `trees.test.ts`: each chunk's trees from its tiles the whole map's bucket for it, the apron's
     mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
     its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
@@ -4829,7 +4846,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     crossing; `roads.map-test.ts`:
     the middle of every traffic step into a box inside its clearance, or the step long.
   - `src/render/__tests__/chunk-tiles.map-test.ts`: a chunk's base holding its terrain's tiles and
-    one tile planning each chunk with its box round the chunk's, every chunk's build reading its
+    one tile owning each chunk, a view finding the chunks that measuring every chunk finds and a
+    frame measuring at most 1,000 wherever on the map it looks (`chunk-tiles-cesena.map-test.ts`:
+    on Cesena), every chunk's build reading its
     base and some chunk reading past its square (a crossing's chunk the ground under its road
     ribbons); `chunk-tiles-slice-1.map-test.ts` to `chunk-tiles-slice-4.map-test.ts`: with only some
     tiles in every chunk that builds reading only those and building as with every tile in, at every

@@ -454,7 +454,7 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
     pieces = new Pieces(plan),
     build = wholeBuild(whole)
   for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key), tileLamps(key))
-  // Each chunk once, by the tile that plans it: a call draws the whole build's pieces near its
+  // Each chunk once, by the tile that owns it: a call draws the whole build's pieces near its
   // chunks whole (a long river's, for every tunnel along it), so the tunnels' chunks go a tile's
   // at a time rather than a tunnel's.
   const wanted = new Set<number>()
@@ -469,10 +469,8 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
     ))
       wanted.add(key)
   }
-  const byTile = plan.owned.map((chunks) => chunks.filter((key) => wanted.has(key)))
-  const unowned = [...wanted].filter((key) => !byTile.some((chunks) => chunks.includes(key)))
-  for (const chunks of [...byTile, unowned])
-    if (chunks.length > 0) assertChunkCut(build, pieces, chunks)
+  for (const chunks of Map.groupBy(wanted, (key) => plan.owner[key]!).values())
+    assertChunkCut(build, pieces, chunks)
   return {
     tunnels: tunnels.length,
     passages: tunnels.filter(([road]) => road.passage === true).length,
