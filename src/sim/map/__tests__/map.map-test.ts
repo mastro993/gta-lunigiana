@@ -989,6 +989,8 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   // (way 1116520102) 87.5 m west-south-west of Arcola's. Castiglione del Terziere's lanes are paths
   // too (OSM ways 462517204 and 1204961998): the road, Via Chiappucci (way 66745286), ends 133.5 m
   // north-north-east of its node.
+  // Vecchietto's node stands among paths alone, 103.0 m from the nearest road traffic drives;
+  // Casa Borsi's nearest (way 131315525) passes 91.2 m from its node.
   const reach: Readonly<Record<string, number>> = {
     Sarzana: 110,
     Arcola: 90,
