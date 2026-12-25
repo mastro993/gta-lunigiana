@@ -97,3 +97,35 @@ test("a source aloft (thunder's channel) takes no ground effect; snow on the gro
     "nothing of the ground under a channel kilometres up",
   )
 })
+
+// The hour's bells are ranked by it (`loudestTowers` in world.ts): not by a hair may the way in the clear be the quieter one.
+test("what stands in the way only takes away: no edge and no woods make a source louder than in the clear, whatever else is on the way", () => {
+  for (const metres of [0, 1, 7.3, 90, 812.7, 5000, 41234.5])
+    for (const height of [0, 1.6, 23.4, 300])
+      for (const snow of [0, 0.37, 1])
+        for (const cabin of [undefined, CABIN.ape, CABIN.atr220])
+          for (const loss of [undefined, 12.3]) {
+            const level = (delta: number, forest: number) =>
+              hear({
+                ears,
+                source: { x: metres * 0.6, y: metres * -0.8, z: EAR_HEIGHT + height },
+                db: 118,
+                rMin: 5,
+                height,
+                snow,
+                loss,
+                delta,
+                forest,
+                ambient: 35,
+                street: 0,
+                cabin,
+              }).level
+            const clear = level(0, 0)
+            for (const delta of [0, 1e-12, 0.003, 0.05, 0.3, 1, 1.01, 900])
+              for (const forest of [0, 9.9, 10, 19.9, 20, 133.3, 200, 9000])
+                assert.ok(
+                  level(delta, forest) <= clear,
+                  `${metres} m off, ${delta} m deep, ${forest} m of woods`,
+                )
+          }
+})
