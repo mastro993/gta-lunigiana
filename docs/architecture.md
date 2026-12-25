@@ -1831,7 +1831,8 @@ The pixel pipeline (`src/render/pipeline.ts`):
   Carabinieri car round a corner with the view following: 60 fps, no frame over 16.8 ms, at most
   0.017 rad of turn in a frame; out of the car the view landed exactly on its seat.
 - The scene renders into a low-resolution HalfFloat target about 270 texels tall. The post pass
-  then runs once per texel into a texel-sized 32-bit float target ([Post pass](#post-pass)). In
+  then runs once per texel into a texel-sized 32-bit float target ([Post pass](#post-pass)). With
+  the water reflections on, a pass before it writes the depth blocks their march steps over. In
   order, it mirrors the scene in the water (water reflections), darkens depth edges (outlines),
   adds the ambient occlusion and edge highlights, draws the rain splashes (Weather detail), and lays
   the sky's atmosphere over each texel: fog with its sun shafts, haze, distance haze, exposure,
@@ -2854,7 +2855,8 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   (`render/geometry`), pulled one depth slope toward the camera by its polygon offset, so from its
   drawn depth every mirror would land 1.5 texels high on a wall. From its surface the water's own
   neighbour up the screen, drawn as near, stands in front of the ray, so the march begins a texel
-  on. It takes a texel a step along the screen, at most 256, and stops at the target's edge.
+  on. It takes a texel a step along the screen, at most 256, and stops at the target's edge
+  (stepping over whole depth blocks where it can: below).
   The first texel whose drawn surface stands in front of the ray by under 3 m is what the water
   mirrors, as the scene drew it (before the outlines and the atmosphere), mixed in by the mirror
   share. A wall closes on a level ray by about 0.15–0.25 m a texel, so it is never stepped over.
@@ -2862,6 +2864,28 @@ The water's mirror comes first (water reflections, a graphics switch at High and
   mirrors from its lower edge on the screen: in the deck test (`DECK_SLAB`, 0.9 m, at every zoom)
   up to 12 texels below where the ray meets the underside. 1.5 m mirrors the decks as well as
   3 m does. A surface further in front is something nearer the camera that the ray passes behind.
+- **The depth blocks** (`BLOCKS_VERTEX`, `BLOCKS_FRAGMENT`; `drawBlocks` in `pipeline.ts`) spare the
+  march most of its depth reads, as over open water almost no ray meets anything. With the switch
+  on, a pass between the scene and the post pass writes the nearest and the farthest depth of each
+  block of 2 × 8 texels into a 32-bit float target. A ray at a block's first row steps over all 8
+  rows where the whole block lies behind it, or over 3 m in front of it: no texel there can be a
+  hit, so the frame is the one a texel a step draws. A ray that drifts reads the block beside too,
+  and marches a texel a step where it drifts past that one. The step adds the ray's stride 8 times,
+  as the march does: added once, multiplied by 8, it rounds otherwise, and the ray can meet the
+  texel a column away ([Measured](#measured)).
+- **The skip leaves room for a GPU's own rounding.** A driver may reorder sums, so each
+  addition of the step passes through an XOR with a 0 the shader compiler cannot know (`plus`), which
+  keeps it an addition. A block is stepped over only with 1 cm to spare past the hit test
+  (`BLOCK.slack`): with every sum and product of the march and of the skip 3 floats off the worst
+  way, at every depth to the camera's far plane (3,000 m), no block that holds a hit is stepped over
+  (`reflections.test.ts`; 2 mm falls short there).
+- **The blocks are written only where they pay.** Writing them reads every depth once, whatever the
+  water. The pass's vertex stage samples the target's alpha at 32 × 18 texels, so nothing is read
+  back and the CPU decides nothing: it writes no block where the water found would save fewer
+  depths than the blocks read, and none under the lowest water found. A ray that finds no block
+  written marches a texel a step, so what the samples miss changes the cost and never the frame. A
+  browser that cannot render to 32-bit floats writes none, and a driver that finds the target
+  incomplete cannot: it stays the 0 it is made with, no block written.
 - **What it cannot mirror**: only what the frame shows. A ray that meets nothing on screen leaves
   the water as drawn (the sky is never on screen, and the water's own colour already holds its
   light); a point hidden behind something nearer, such as a deck's underside, mirrors as the
@@ -3238,9 +3262,11 @@ order.
   the sky host's construction, and three's `compile` builds hidden meshes too. Nor do the falling
   leaves and the fireflies: both wait in the scene from `makeEffects`, the leaves in the smoke's
   program and the fireflies' points with their own, whether Ambient life is on or off.
-- 26 programs at "Press any key" (seed 42, 2026-12-20): the fireflies' points added 1 to the 25
-  before them, and the falling leaves none; 26 held with 43 fireflies drawn on a June night by the
-  Magra and with 49 leaves in the air at a wood's edge on 5 November, each after every switch's
+- 27 programs at "Press any key" (seed 42, 2026-12-25): the water reflections' depth blocks added 1
+  to the 26 before them, drawn once behind the title card whether the switch is on or off; 27 held
+  after the switch went off and on in play and behind the settings. 26 before it (2026-12-20): the
+  fireflies' points added 1 to the 25 before them, and the falling leaves none; 26 held with 43
+  fireflies drawn on a June night by the Magra and with 49 leaves in the air at a wood's edge on 5 November, each after every switch's
   every level set in play and behind the settings; still 26 once the leaves kept the higher alpha
   (a blend, not a program), with 119 leaves in the Windy regime there. 25 before it (2026-12-19):
   the ground cover's `weather-cover` added 1 to the 24 before it, compiled by its stand-in whether
@@ -3624,9 +3650,9 @@ slower than the Edge above, so compare within this table only.
   that started or ended near a drawn surface. Timed queued, that cut the sea's cost to 0.75 ms
   (every 8th: 0.51 ms), but a bare tree's thin branches stand far clear of the ground behind
   them, so it drew the tree's mirror at Sarzana in stripes. Against the fine march in one page,
-  1,656 pixels differed, where a step of 1 differs by 9–63 pixels of float rounding. A pyramid
-  of each block's nearest depth would skip empty texels exactly, at the price of a pass, a target
-  and a program.
+  1,656 pixels differed, where a step of 1 differs by 9–63 pixels of float rounding. The depth
+  blocks (2026-12-25, below) skip empty texels exactly, at the price of a pass, a target and a
+  program.
 - **Low is quicker than High** at every spot and size except Monzone station at 3840×2160. There
   Low read 1.230 against 1.006 ms, and the merge-base's view read the same way (1.544 against
   0.847 ms). Shadows Off read 0.4–0.5 ms dearer there: Medium 0.952 ms, 1.429 ms with Shadows Off,
@@ -3670,6 +3696,43 @@ each:
 - **The desktop holds every budget.**
 - **The phone's longest load task breaks its 200 ms budget at the merge-base too** on this
   machine: 221–233 ms against 223–224 ms. Every other phone number holds.
+
+The depth blocks were measured on 2026-12-25 in a Linux container of 4 cores with no GPU: headless
+Chromium on SwiftShader, 1280×720, High, a clear noon held, the game paused. The shaders counted
+their own depth reads: a march of a texel a step, against the blocks' march with the reads that write them.
+This is the cost of this one pass, not of the frame.
+
+| View (heading 0) | Water, share of the frame | A texel a step | With the blocks | Fewer |
+|---|---|---|---|---|
+| The Magra's mouth (-11420, -12560) | 91% | 14.51 M | 2.75 M | 5.3× |
+| The Magra by Aulla (-13281, 6491) | 73% | 10.90 M | 2.17 M | 5.0× |
+| The same, upstream (-13321, 5745) | 49% | 7.67 M | 1.79 M | 4.3× |
+| Sarzana's river (-13709, -5158) | 25% | 3.78 M | 0.83 M | 4.6× |
+| A lake (625, 20232), heading 2.1 | 75% | 13.61 M | 2.48 M | 5.5× |
+| Monzone's river (-483, 370) | 26% | 3.60 M | 0.86 M | 4.2× |
+| Monzone, a sloping reach (-751, 474) | 6% | 1.20 M | 0.63 M | 1.9× |
+| Aulla, little water (-13418, 5732), heading 4 | 3% | 0.253 M | 0.259 M | none written |
+| Monzone station, Sarzana, Aulla | none | 0 | 1,728 | none written |
+
+- **The frame is the same to the byte** as the merge-base's view draws, in all 348 frames compared
+  (318 with water in view, a lake's among them): at noon, in rain at 16:15, fog at 07:45 and a storm
+  at 23:00, at headings 0, 2.1 and 4, at all three zooms, at 1280×720 and at 1003×617. The last 192
+  had the skip's 1 cm to spare and `plus`; the table and the other 156 came before them, and both can
+  only step over less.
+- **What it costs where it cannot help:** at most 7,528 reads more than a texel a step, in views with
+  little water or none: the 1,728 samples and one block read a water texel.
+- **SwiftShader's times** are a hint only, as it runs shaders on the CPU. Over 7 rounds of 3
+  frames in turns, the Magra's mouth took a median 109.1 ms (100.5–110.2) against the merge-base's
+  153.4 (146.3–154.6), and 88 to 89 with the switch off, so the mirror took 20.5 ms against 65.2; the
+  Magra by Aulla (-13321, 5745) 138.3 (131.3–141.2) against 161.0 (157.8–163.2), the mirror 10.6
+  against 33.3. With no water in view the ranges overlap: Sarzana 140.2 against 131.6 ms, Monzone
+  station 222.9 against 214.6. GPU times are not measured.
+- **The step has to add the stride as the march does.** A prototype that jumped by the stride times 8
+  drew 18 pixels differently, by up to 12 of 255, at Monzone (-483, 370), heading 2.1. The water's
+  depths round, so level water's ray drifts too, there by 0.007 texel a step; after 69 steps the
+  march's ray stood at column 138.9999 and the jumped one at 139.0002, and the two met neighbouring
+  texels. On that frame's depths, worked through in 32-bit floats, 14 rays met another texel with
+  the product, and none with the additions.
 
 Weather detail was measured on 2026-12-19, before the review fix in 9d75393a (an alpha and an
 outline test in the splashes' early exit, no texture tap), with the same Chrome, machine and lever

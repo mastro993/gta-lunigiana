@@ -19,6 +19,12 @@
  *   it, before the outlines and the atmosphere, which then mark the water texel as any other. A ray
  *   that meets nothing leaves the water as drawn: the sky is never on screen, and the water's own
  *   colour already holds its light.
+ * - The skip: over open water almost no ray meets anything, so before the post pass a pass writes the
+ *   nearest and the farthest depth of each block of `BLOCK` texels. A ray entering a block steps over
+ *   it whole where every texel of it lies behind the ray, or over `REFLECT.thickness` m in front of
+ *   it: the march can meet nothing there, so the frame stays the one-texel march's to the byte. The
+ *   pass reads every depth once, so it reads none where the water in view is too little to pay for
+ *   that, and none below the water (`BLOCKS_VERTEX`).
  * - The mirror fades over the ray's last `REFLECT.fade` steps before it would leave the target, by
  *   its top or by the side it climbs toward, so what scrolls off the screen leaves the water
  *   gradually. Level water's ray climbs its own column, so only the top fades it: what it meets
@@ -27,6 +33,7 @@
  *
  * @module render/reflections
  */
+import { Vector2 } from "three"
 
 /** The switch's cell, which the post pass holds by reference: write `.value` only. */
 export const makeReflections = () => ({ uWaterReflections: { value: false } })
@@ -45,16 +52,93 @@ export type Reflections = ReturnType<typeof makeReflections>
  */
 const REFLECT = { reach: 256, thickness: 3, fade: 16 } as const
 
+/**
+ * A depth block, texels: as tall as pays on open sea, and narrow, so a trunk or a post keeps only its
+ * own columns from being stepped over. A ray that drifts reads the block beside too, and marches a
+ * texel a step where it drifts past that one. It clears a block's depths by `slack` m more than the
+ * march asks, as a GPU may round the two sums apart: 41 of a 32-bit float's steps at 3,000 m, the
+ * farthest depth drawn, where the sums can part by some 15.
+ */
+const BLOCK = { width: 2, height: 8, slack: 0.01 } as const
+
+/** The blocks that cover a target of `size` texels, its edge cutting the last of them. */
+export const blocksSize = (size: Vector2): Vector2 =>
+  new Vector2(Math.ceil(size.x / BLOCK.width), Math.ceil(size.y / BLOCK.height))
+
+/**
+ * The texels sampled for water, `across` × `up` of them spread evenly over the target, and the depths
+ * a water texel is taken to save with the blocks: 30, under what most rivers save (50 to 100) and the
+ * sea (108), so a view with little water seldom pays for blocks it hardly uses.
+ */
+const SAMPLES = { across: 32, up: 18, saves: 30 } as const
+
 const glsl = (v: number): string => v.toFixed(4)
+/** The GLSL of `x` after `n` of the march's steps, each added on its own (`plus`). */
+const steps = (x: string, n: number): string => (n === 0 ? x : `plus(${steps(x, n - 1)}, stride.x)`)
+
+/**
+ * The blocks' vertex stage: `vFrom`, the texel row the blocks are written from, off a few hundred
+ * samples of the scene target's alpha. It lies a row of samples under the lowest water found, or at
+ * the target's top (no block at all) where the water found would save fewer depths than the blocks
+ * read. What the samples miss changes only the cost: a ray marches a texel a step where no block is
+ * written.
+ */
+export const BLOCKS_VERTEX = /* glsl */ `
+  uniform sampler2D tColor;
+  uniform vec2 uRtSize;
+  flat varying float vFrom;
+
+  void main() {
+    vec2 apart = uRtSize / vec2(${glsl(SAMPLES.across)}, ${glsl(SAMPLES.up)});
+    float water = 0.0, lowest = uRtSize.y;
+    for (int y = 0; y < ${SAMPLES.up}; y++) {
+      for (int x = 0; x < ${SAMPLES.across}; x++) {
+        vec2 t = (vec2(x, y) + 0.5) * apart;
+        if (texelFetch(tColor, ivec2(t), 0).a >= 1.0) continue;
+        water++;
+        lowest = min(lowest, max(t.y - apart.y, 0.0));
+      }
+    }
+    float saved = water * apart.x * apart.y * ${glsl(SAMPLES.saves)};
+    vFrom = saved > uRtSize.x * (uRtSize.y - lowest) ? lowest : uRtSize.y;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`
+
+/** The blocks' fragment stage, once per block (`gl_FragCoord` is the block): its texels' nearest and farthest depth as the depth texture holds them, or 0 for a block under `vFrom`, which no ray steps over. */
+export const BLOCKS_FRAGMENT = /* glsl */ `
+  uniform highp sampler2D tDepth;
+  uniform vec2 uRtSize;
+  flat varying float vFrom;
+
+  void main() {
+    const ivec2 BLOCK = ivec2(${BLOCK.width}, ${BLOCK.height});
+    ivec2 first = ivec2(gl_FragCoord.xy) * BLOCK, end = min(first + BLOCK, ivec2(uRtSize));
+    gl_FragColor = vec4(0.0);
+    if (float(end.y) <= vFrom) return;
+    vec2 ends = vec2(1.0, 0.0);
+    for (int y = first.y; y < end.y; y++) {
+      for (int x = first.x; x < end.x; x++) {
+        float d = texelFetch(tDepth, ivec2(x, y), 0).r;
+        ends = vec2(min(ends.x, d), max(ends.y, d));
+      }
+    }
+    gl_FragColor.rg = ends;
+  }`
 
 /**
  * The GLSL: the switch's uniform and `vec3 waterReflection(vec4 c, vec2 t)`, the scene colour of
  * target texel `t` (its alpha the water's mirror share) with what its reflected ray meets mixed in.
- * The including shader declares `tColor`, `uRtSize`, `POST_GLSL`'s camera uniforms (`sky/post.ts`)
- * and `DEPTH_GLSL`'s `depthOf`, `slopesAt` and `normalOf` (`depth-effects.ts`).
+ * `tBlocks` is the depth blocks' target (`BLOCKS_FRAGMENT`). The including shader declares `tColor`,
+ * `uRtSize`, `POST_GLSL`'s camera uniforms (`sky/post.ts`) and `DEPTH_GLSL`'s `depthOf`, `slopesAt`
+ * and `normalOf` (`depth-effects.ts`).
  */
 export const REFLECTIONS_GLSL = /* glsl */ `
   uniform bool uWaterReflections;
+  uniform highp sampler2D tBlocks;
+
+  // a + b, rounded. The target is under 65,536 texels wide, so the XOR is with 0, but no compiler can know it: one that
+  // may reorder sums would otherwise fold a run of these into a product, which rounds apart from the march.
+  float plus(float a, float b) { return uintBitsToFloat(floatBitsToUint(a + b) ^ (uint(uRtSize.x) >> 16)); }
 
   vec3 waterReflection(vec4 c, vec2 t) {
     float share = clamp(1.0 - c.a, 0.0, 1.0);
@@ -71,9 +155,33 @@ export const REFLECTIONS_GLSL = /* glsl */ `
     vec2 stride = screen / along;
     float deeper = -dot(r, uBack) * uTexel / along;
     vec2 q = t + 0.5 + stride;
+    bool blocks = screen.y >= abs(screen.x);
     for (int i = 2; i <= ${REFLECT.reach}; i++) {
       q += stride;
       if (q.x < 0.0 || q.x >= uRtSize.x || q.y >= uRtSize.y) break;
+      if (blocks && int(q.y) % ${BLOCK.height} == 0) {
+        // The ray at the block's last row, by the march's own additions: a product rounds otherwise, and the ray would
+        // end a column from the texel the march meets. Its rows are whole steps, exact either way.
+        vec2 last = vec2(${steps("q.x", BLOCK.height - 1)}, q.y + ${glsl(BLOCK.height - 1)} * stride.y);
+        ivec2 at = ivec2(q) / ivec2(${BLOCK.width}, ${BLOCK.height});
+        int beside = int(clamp(last.x, 0.0, uRtSize.x - 1.0)) / ${BLOCK.width};
+        if (abs(beside - at.x) <= 1) {
+          vec2 ends = texelFetch(tBlocks, at, 0).rg;
+          // None written here, so none the ray enters next is worth a read.
+          blocks = ends.x > 0.0;
+          if (blocks && beside != at.x) {
+            vec2 other = texelFetch(tBlocks, ivec2(beside, at.y), 0).rg;
+            ends = vec2(min(ends.x, other.x), max(ends.y, other.y));
+          }
+          ends *= uDepthRange;
+          float enters = surface + deeper * float(i), leaves = surface + deeper * float(i + ${BLOCK.height - 1});
+          if (blocks && (max(enters, leaves) < ends.x - ${glsl(BLOCK.slack)} || min(enters, leaves) > ends.y + ${glsl(REFLECT.thickness + BLOCK.slack)})) {
+            q = last;
+            i += ${BLOCK.height - 1};
+            continue;
+          }
+        }
+      }
       float gap = surface + deeper * float(i) - depthOf(floor(q));
       if (gap >= 0.0 && gap < ${glsl(REFLECT.thickness)}) {
         // Steps left before the ray leaves the target, by its top or by the side it climbs toward.
