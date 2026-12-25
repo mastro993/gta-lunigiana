@@ -1,5 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { setImmediate } from "node:timers/promises"
+import { setFlagsFromString } from "node:v8"
+import { runInNewContext } from "node:vm"
 
 import { moveCircles } from "../../sim/collide.ts"
 import { ON_DECK, ONE_LEVEL, ROAD_LIFT } from "../../sim/map/kinds.ts"
@@ -180,4 +183,34 @@ test("a road leading into a tunnel's mouth takes the cells it runs in from the s
   assert.equal(nodeAt(g, -160, 4), 100)
   // Nor behind the mouth, over the bore: under the A14 by Cesena a node 4.4 m in fell 5.5 m.
   assert.equal(nodeAt(g, 4, 4), 100, "(4, 4), over the bore")
+})
+
+// The build lets its terrain model go before it fills the grid (docs/map.md, The build's memory), and
+// a claim's test of its nodes held the profiler and the model with it: 0.3 GB more at the peak.
+test("a claim into a tunnel's mouth does not keep the ground its road was fitted to", async () => {
+  setFlagsFromString("--expose-gc")
+  const collect = runInNewContext("gc") as () => void
+  const made = () => {
+    const ground = () => 100
+    const bore = road(1, "tertiary", 6, [v(0, 0, "a"), v(60, 0, "b")], { tunnel: true }),
+      out = road(2, "tertiary", 6, [v(60, 0, "b"), v(160, 0)])
+    const { profile, claims } = makeProfiler(ground)
+    const tertiary = ROAD_PASSES.find(({ classes }) =>
+      (classes as ReadonlyArray<string>).includes("tertiary"),
+    )
+    const { classes: _, ...pass } = tertiary!
+    profile(
+      [
+        { item: bore, rev: false },
+        { item: out, rev: false },
+      ],
+      { w: 6, ...pass, mouths: true, reach: true, meets: true },
+    )
+    return { claims, ground: new WeakRef(ground) }
+  }
+  const { claims, ground } = made()
+  assert.ok(claims.some((c) => c.past !== undefined))
+  await setImmediate()
+  collect()
+  assert.equal(ground.deref(), undefined)
 })

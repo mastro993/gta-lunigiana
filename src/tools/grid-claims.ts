@@ -321,6 +321,16 @@ export const mouthClaim = (
 }
 
 /**
+ * Whether any of `cells` holds a node. Made here, not where a claim is: a closure keeps all its
+ * scope's closures use, and one made in `sinking` kept the profiler, by `atGrade`, and with it the
+ * terrain model through the grid stage: 0.3 GB more at the build's peak.
+ */
+const anyOf =
+  (cells: ReadonlyArray<(x: number, y: number) => boolean>) =>
+  (x: number, y: number): boolean =>
+    cells.some((is) => is(x, y))
+
+/**
  * `claim` with the segments that lead into one of the mouths `ends` (samples of its profile, and the
  * way out of the bore from each) marked as sinking (`Claim.sinks`): `reach` m out of each at most,
  * while `atGrade` holds. Behind a mouth, it takes the corners of the cells its carriageway runs in
@@ -348,7 +358,7 @@ export const sinking = (
     const [a, b] = k - step >= 0 && k - step < p.z.length ? [k - step, k] : [k, k + step]
     return [carriagewayCells(out, w, p.x[b]! - p.x[a]!, p.y[b]! - p.y[a]!)]
   })
-  return { ...claim, sinks, past: (x, y) => cells.some((is) => is(x, y)) }
+  return { ...claim, sinks, past: anyOf(cells) }
 }
 
 /** The floor of the bore from sample `k0` to sample `k1` of `p` as shipped, by sample: straight from end to end. */
