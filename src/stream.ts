@@ -5,15 +5,16 @@
  * (round the player and round an `extra` point: the respawn point while the player is dead), then
  * every listed tile within `NEAR` of the player, those the renderer's view needs (`wanted`) and
  * those within `NEAR` of `extra`, in that order. It keeps at most `IN_FLIGHT` downloads going,
- * gives each `DEADLINE` ms and cancels one nothing needs any more, retries a failed one after a wait
- * that doubles (shorter for a tile the next step reads, and over once the browser is `online` again:
- * `Failure`), hands over at most one downloaded tile a frame (decoding one takes a few
- * milliseconds), and lets a tile go only once it lies farther than `KEEP` from the player and
- * neither the view nor `extra` needs it, two updates running: the frame's render and audio read
- * the events its steps left round where the last update found the player (after a jump, the old
- * place: a skid, a crash). A tile that cannot ever come (the server has no such file,
- * as after a new build replaced the site, or the file is from another build) is `gone`: `main.ts`
- * offers a reload. Residency is the host's alone: the sim's answers never depend on it.
+ * cancels one that brings fewer than `PROGRESS` bytes in `DEADLINE` ms or that nothing needs any
+ * more, retries a failed one after a wait that doubles (shorter for a tile the next step reads, and
+ * over once the browser is `online` again: `Failure`), hands over at most one downloaded tile a
+ * frame (decoding one takes a few milliseconds), and lets a tile go only once it lies farther than
+ * `KEEP` from the player and neither the view nor `extra` needs it, two updates running: the
+ * frame's render and audio read the events its steps left round where the last update found the
+ * player (after a jump, the old place: a skid, a crash). A tile that cannot ever come (the server
+ * has no such file, as after a new build replaced the site, or the file is from another build) is
+ * `gone`: `main.ts` offers a reload. Residency is the host's alone: the sim's answers never depend
+ * on it.
  *
  * It imports no sim module (the tile store comes in through `TileStreamHost`), so `boot.ts` shares
  * its download before the map is loaded.
@@ -38,8 +39,14 @@ const RETRY = 500
 const RETRY_MAX = 16_000
 /** The longest wait (ms) for a tile the next step reads when no answer came: the game stands still for it. */
 const RETRY_URGENT = 2000
-/** A download still running after this (ms) is cancelled and tried again: a stalled connection must not hold a slot for good. */
+/**
+ * A download that brings fewer than `PROGRESS` bytes in `DEADLINE` ms is cancelled and tried again: a
+ * stalled connection, or one that trickles, must not hold a slot for good. A slow one that moves goes
+ * on, as cancelling it throws away what has come. 16 kB in 15 s is 1.1 kB/s: three downloads sharing
+ * 5 kB/s (GPRS) pass, and the largest tile a map may hold (0.7 MB) is in or cancelled within about 11 min.
+ */
 const DEADLINE = 15_000
+const PROGRESS = 16_000
 
 /** An HTTP error: the file and the status. */
 export class HttpError extends Error {
@@ -89,9 +96,19 @@ export const gunzipped = async (
   )
 }
 
-/** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`). */
-const download = async (url: URL, signal: AbortSignal): Promise<Uint8Array> =>
-  gunzipped(await fetchFile(url, signal))
+/** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`); `count` hears the size of each compressed chunk. */
+const download = async (
+  url: URL,
+  signal: AbortSignal,
+  count: (bytes: number) => void,
+): Promise<Uint8Array> => gunzipped(await fetchFile(url, signal), count)
+
+/** A tile downloading: when its `DEADLINE` started (ms), the bytes come since, and how to cancel it. */
+interface Loading {
+  since: number
+  bytes: number
+  readonly abort: AbortController
+}
 
 /**
  * A tile whose last try failed: how many tries failed, when the last did and when the next may start
@@ -124,8 +141,12 @@ interface TileStreamHost {
   readonly onProvided?: (key: string) => void
   /** Called just before tile `key` goes. */
   readonly onDropped?: (key: string) => void
-  /** Downloads and gunzips a tile file, cancelled by the signal (default: `fetchFile`, then `gunzipped`). */
-  readonly load?: (url: URL, signal: AbortSignal) => Promise<Uint8Array>
+  /** Downloads and gunzips a tile file, cancelled by the signal, telling `count` of the bytes as they come (default: `fetchFile`, then `gunzipped`). */
+  readonly load?: (
+    url: URL,
+    signal: AbortSignal,
+    count: (bytes: number) => void,
+  ) => Promise<Uint8Array>
   /** Milliseconds, for the retry waits (default: `performance.now`). */
   readonly now?: () => number
   /** Where the browser says `online`, the connection back (default: the window). */
@@ -142,8 +163,7 @@ export const makeTileStream = (host: TileStreamHost) => {
     now = () => performance.now(),
     network = window,
   } = host
-  /** Tiles downloading: since when (ms), and how to cancel the download. */
-  const loading = new Map<string, { readonly since: number; readonly abort: AbortController }>()
+  const loading = new Map<string, Loading>()
   /** Tiles downloaded and not yet handed over. */
   const arrived = new Map<string, Uint8Array>()
   const failed = new Map<string, Failure>()
@@ -180,9 +200,14 @@ export const makeTileStream = (host: TileStreamHost) => {
   }
   const start = (key: string) => {
     const abort = new AbortController(),
-      download = { since: now(), abort }
+      download: Loading = { since: now(), bytes: 0, abort }
     loading.set(key, download)
-    load(url(key), abort.signal)
+    load(url(key), abort.signal, (bytes) => {
+      download.bytes += bytes
+      if (download.bytes < PROGRESS) return
+      download.since = now()
+      download.bytes = 0
+    })
       .then(
         (file) => {
           if (abort.signal.aborted) return
@@ -249,7 +274,7 @@ export const makeTileStream = (host: TileStreamHost) => {
       for (const [key, { since, abort }] of loading) {
         if (!need.has(key)) abort.abort("unneeded")
         else if (t - since > DEADLINE) {
-          const error = new Error(`no answer in ${DEADLINE} ms`)
+          const error = new Error(`under ${PROGRESS} bytes in ${DEADLINE} ms`)
           abort.abort(error)
           fail(key, error)
         } else continue

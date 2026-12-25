@@ -27,7 +27,11 @@ const fake = (resident: ReadonlyArray<string> = []) => {
   const here = new Set(resident)
   const pending = new Map<
     string,
-    { ok: (file: Uint8Array) => void; fail: (error: Error) => void }
+    {
+      ok: (file: Uint8Array) => void
+      fail: (error: Error) => void
+      count: (bytes: number) => void
+    }
   >()
   const requested: Array<string> = []
   const calls: Array<string> = []
@@ -48,11 +52,11 @@ const fake = (resident: ReadonlyArray<string> = []) => {
     reach: STEP_REACH,
     onProvided: (key: string) => calls.push(`provided ${key}`),
     onDropped: (key: string) => calls.push(`dropped ${key}`),
-    load: (url: URL, signal: AbortSignal) =>
+    load: (url: URL, signal: AbortSignal, count: (bytes: number) => void) =>
       new Promise<Uint8Array>((ok, fail) => {
         const key = url.pathname.slice(1, -".bin".length)
         requested.push(key)
-        pending.set(key, { ok, fail })
+        pending.set(key, { ok, fail, count })
         // As fetch does: a cancelled download fails with the signal's reason.
         signal.addEventListener("abort", () => {
           pending.delete(key)
@@ -78,6 +82,8 @@ const fake = (resident: ReadonlyArray<string> = []) => {
       pending.delete(key)
     },
     pending: () => [...pending.keys()],
+    /** `bytes` more of the file of `key` come. */
+    bring: (key: string, bytes: number) => pending.get(key)!.count(bytes),
     /** The browser says the connection is back. */
     online: () => host.network.dispatchEvent(new Event("online")),
     wait: (ms: number) => (clock += ms),
@@ -377,6 +383,30 @@ test("a download that stalls past its deadline is cancelled and tried again; one
   await settle()
   stream.update(near, undefined, none)
   assert.deepEqual(net.pending().slice(0, 1), ["0_0"])
+})
+
+test("a slow download goes on while it brings 16 kB in every 15 s; one that trickles is cancelled after 15 s", async (t) => {
+  t.mock.method(console, "warn", () => {})
+  const net = fake()
+  const stream = makeTileStream(net.host)
+  stream.update(near, undefined, none)
+  assert.deepEqual(net.pending(), ["0_0", "-1_-1", "0_-1"])
+  // 0_0 at 1.1 kB/s in chunks, for the 10 min a 0.7 MB tile takes so; -1_-1 brings a byte every 14 s, 0_-1 nothing.
+  for (let s = 0; s < 600; s += 7) {
+    net.wait(7000)
+    assert.ok(net.pending().includes("0_0"), `0_0 still runs after ${s + 7} s`)
+    net.bring("0_0", 8000)
+    if (s % 14 === 7 && net.pending().includes("-1_-1")) net.bring("-1_-1", 1)
+    stream.update(near, undefined, none)
+    await settle()
+    const running = net.pending().filter((key) => key === "-1_-1" || key === "0_-1")
+    if (s === 7) assert.equal(running.length, 2, "both still run after 14 s")
+    if (s === 14) assert.equal(running.length, 0, "both are cancelled after 21 s")
+  }
+  // It stops moving: 15 s later its slot is free.
+  net.wait(15_001)
+  stream.update(near, undefined, none)
+  assert.ok(!net.pending().includes("0_0"))
 })
 
 test("a download that lands once nothing needs it is let go, not handed over", async () => {

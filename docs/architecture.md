@@ -1199,18 +1199,18 @@ so every tile a step reads is there before the step runs; the sim never sees whi
 - **What it asks for**: each animation frame `update(player, extra, wanted)` asks, most urgent
   first, for the tiles a step reads round the player and round `extra`, then every listed tile
   within `NEAR` (1000 m) of the player, the renderer's `wanted()` tiles and those within 1000 m of
-  `extra`. At most 3 downloads run at once. One still running after 15 s (`DEADLINE`: a stalled
-  connection must not hold a slot for good) is cancelled and counts as failed, and one nothing needs
-  any more is cancelled with no failure, so the urgent tiles get the slots. A failed one is tried
-  again after 0.5 s, the wait doubling with each failure up to 16 s (`console.warn` names the tile),
-  and a failure nothing needs any more is forgotten once its wait is over.
-  A tile that can never come is `gone` and tried no more (`console.error` names it): the server has
-  no such file (HTTP 404 or 410, as when a new build has replaced the site since the page loaded,
-  every tile's hashed name changing with the build hash), or `provideTile` refuses it (a tile from
-  another build). `main.ts` then puts the title card back up with "The map changed since this page
-  loaded … reload to play on." and a reload button. At most one downloaded tile a frame goes to
-  `provideTile`, the most urgent first, as decoding one takes milliseconds ([Start-up](#start-up));
-  a download nothing needs any more when it lands is let go unread.
+  `extra`. At most 3 downloads run at once. One that brings fewer than 16 kB (`PROGRESS`) in 15 s
+  (`DEADLINE`) is cancelled and counts as failed, and one nothing needs any more is cancelled with
+  no failure, so the urgent tiles get the slots. A failed one is tried again after 0.5 s, the wait
+  doubling with each failure up to 16 s (`console.warn` names the tile), and a failure nothing needs
+  any more is forgotten once its wait is over. A tile that can never come is `gone` and tried no
+  more (`console.error` names it): the server has no such file (HTTP 404 or 410, as when a new build
+  has replaced the site since the page loaded, every tile's hashed name changing with the build
+  hash), or `provideTile` refuses it (a tile from another build). `main.ts` then puts the title card
+  back up with "The map changed since this page loaded … reload to play on." and a reload button. At
+  most one downloaded tile a frame goes to `provideTile`, the most urgent first, as decoding one
+  takes milliseconds ([Start-up](#start-up)); a download nothing needs any more when it lands is let
+  go unread.
 - **After a dropped connection**: with no answer (the connection was down, or the server refused it)
   the browser's `online` event ends the waits: each tile that failed so may start 0.5 s after its
   last failure, with its waits counted from the first again, so a link that flaps starts a tile
@@ -1225,8 +1225,20 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   renderer's own tiles left out): from its return until the player moves again took 8.3 s in the
   median and 16.1 s at most with the backoff alone; it takes 0.7 s and 1.4 s with the event, 1.3 s
   and 2.4 s without. The whole stop goes only from 35.7 to 27.9 s on average, since most of it is
-  the drop itself. A 10 min outage of a server that answers 503 brings 82 requests from a stopped
+  the drop itself. In the whole game in Chrome, a player sent to tiles not in memory got there 14.1 s
+  after a 35 s drop with the backoff alone and 1.4 s now (one run each); after a 30 s drop, whose end
+  fell just before a retry, 2.9 s and 1.7 s. A 10 min outage of a server that answers 503 brings 82 requests from a stopped
   player, as before; of one that refuses the connection 327, where the backoff alone made 82.
+- **On a slow connection**: a download goes on for as long as it moves, since cancelling one throws
+  away what has come. Cancelled after 15 s whatever had come, as it once was, a tile over 250 kB (321
+  of the 419) could not land while three downloads shared 50 kB/s, unless the browser kept the part it
+  had and went on from there. In the whole game in Chrome, a jump into Sarzana at 50 kB/s with the
+  browser's cache off had not landed after 75 s and 16 downloads, where it now takes 33 s and 4; with
+  the cache on it took 38 s and 9 downloads, now 33 s and 4 (one run each). In the simulated drive,
+  which keeps no part, the player stopped for good after 0.8 km, and now covers 30.8 km of its 36, with
+  16 stops of 7 to 12 s. The bound is on the bytes, not on silence alone, as a server that sends a byte
+  every 14 s would hold a slot for good: 16 kB in 15 s is 1.1 kB/s, which three downloads sharing
+  5 kB/s pass and at which the largest tile (0.7 MB) takes 11 min, the longest a slot can be held.
 - **What it keeps and drops**: a tile goes only once it lies outside [player ± `KEEP`]² (1500 m),
   the view does not want it and it is not within 1000 m of `extra`, at two updates running (the
   frame's render and audio read the events of steps run round where the last update found the
@@ -4458,16 +4470,17 @@ or builds them from the pinned inputs and checks a second build on another runne
     failed download tried again after a wait that doubles, within half a second once the browser is
     `online`, within 2 s without it when the next step reads the tile, and no sooner when the server
     answered with an error; the `online` listener there only while a failed tile waits, and not once
-    one is gone; one stalled past 15 s cancelled and tried again, one nothing needs any more
-    cancelled with no failure; a tile the store refuses or the server has not (404) gone, named and
-    never asked for again; a download that lands once nothing needs it let go; the files gunzipped
-    as they arrive, their bytes counted; a failed download naming the file and its status.
-    `src/__tests__/maps.test.ts`: a tile each map's global file lists has its file at its tile URL,
-    in the map's own directory. `src/__tests__/browser.test.ts`: no module the pages load
-    (`src/boot.ts`'s and `src/audio/lab.ts`'s imports, followed by `importClosure` in `map-key.ts`:
-    240 for the game) imports a Node built-in, which Vite leaves out of the page, so the game would
-    fail to start on reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`),
-    and through it `region.ts`.
+    one is gone; one stalled for 15 s, or that trickles, cancelled and tried again, one that brings
+    16 kB in every 15 s never; one nothing needs any more cancelled with no failure; a tile the
+    store refuses or the server has not (404) gone, named and never asked for again; a download that
+    lands once nothing needs it let go; the files gunzipped as they arrive, their bytes counted; a
+    failed download naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's
+    global file lists has its file at its tile URL, in the map's own directory.
+    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s and
+    `src/audio/lab.ts`'s imports, followed by `importClosure` in `map-key.ts`: 240 for the game)
+    imports a Node built-in, which Vite leaves out of the page, so the game would fail to start on
+    reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`), and through it
+    `region.ts`.
   - The `notch.test.ts` beside each runtime reader of the map's tiles and play area, each on
     Lunigiana's global file rewritten before the map module decodes it (`notchMap` in
     `src/sim/map/__tests__/edit-map.ts`), cut to lucido's rectangle with its four tiles north-east
