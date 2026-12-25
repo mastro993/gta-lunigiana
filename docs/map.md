@@ -3075,16 +3075,14 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
 - Once every pass is fitted, a deck or a bore whose end an earlier chain pinned asks its two ends'
   junctions to make room, and the roads are fitted again from the start, up to 3 times
   (`road-passes.ts`, `deck-limits.ts`, issue #244). A road fitted first sets the junction a deck
-  ends
-  at, or one a few metres from its end, at the ground, and the deck's own fit cannot move it: the
-  deck stands short, or its end rises and the road from there to the junction is drawn straight,
+  ends at, or one a few metres from its end, at the ground, and the deck's own fit cannot move it:
+  the deck stands short, or its end rises and the road from there to the junction is drawn straight,
   however steep. Two kinds of end ask: both ends of a bridge short of its clearance over a road, or
   of a tunnel short under one, by more than 0.1 m (`short` in `road-levels.ts`), and an end a road
-  at
-  grade leaves past the steepest grade its fit draws and past the ground's own climb. Each asks the
-  level its clearance gives it (`Ask` in `deck-humps.ts`): the whole of it where the road from it is
-  too steep, else its share, less the further it lies from the crossing than the deck's other end;
-  and the junctions round it are fitted within reach of that level (`limits`, below). By Santo
+  at grade leaves past the steepest grade its fit draws and past the ground's own climb. Each asks
+  the level its clearance gives it (`Ask` in `deck-humps.ts`): the whole of it where the road from
+  it is too steep, else its share, less the further it lies from the crossing than the deck's other
+  end; and the junctions round it are fitted within reach of that level (`limits`, below). By Santo
   Stefano di Magra the track bridge 99473194 stood 1.94 m over the A12, pinned at both ends; at
   Sarzana the SS62's deck 301036802 ended 3.8 m from a junction the primary 871112399 had set at the
   ground. A deck that clears as first fitted asks nothing: asked of every deck, the roads round the
