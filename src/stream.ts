@@ -6,7 +6,8 @@
  * every listed tile within `NEAR` of the player, those the renderer's view needs (`wanted`) and
  * those within `NEAR` of `extra`, in that order. It keeps at most `IN_FLIGHT` downloads going,
  * gives each `DEADLINE` ms and cancels one nothing needs any more, retries a failed one after a wait
- * that doubles, hands over at most one downloaded tile a frame (decoding one takes a few
+ * that doubles (shorter for a tile the next step reads, and over once the browser is `online` again:
+ * `Failure`), hands over at most one downloaded tile a frame (decoding one takes a few
  * milliseconds), and lets a tile go only once it lies farther than `KEEP` from the player and
  * neither the view nor `extra` needs it, two updates running: the frame's render and audio read
  * the events its steps left round where the last update found the player (after a jump, the old
@@ -35,6 +36,8 @@ const IN_FLIGHT = 3
 /** The wait (ms) before the first retry of a failed tile; each failure doubles it, up to `RETRY_MAX`. */
 const RETRY = 500
 const RETRY_MAX = 16_000
+/** The longest wait (ms) for a tile the next step reads when no answer came: the game stands still for it. */
+const RETRY_URGENT = 2000
 /** A download still running after this (ms) is cancelled and tried again: a stalled connection must not hold a slot for good. */
 const DEADLINE = 15_000
 
@@ -90,6 +93,19 @@ export const gunzipped = async (
 const download = async (url: URL, signal: AbortSignal): Promise<Uint8Array> =>
   gunzipped(await fetchFile(url, signal))
 
+/**
+ * A tile whose last try failed: how many tries failed, when the last did and when the next may start
+ * (ms). `answered` is a server that answered with an error or a file the store could not read: it
+ * keeps the whole wait, so a server in trouble is not asked more often by the players who stand
+ * still for it. With no answer the connection may be down, and its return ends the wait.
+ */
+interface Failure {
+  readonly tries: number
+  readonly at: number
+  readonly until: number
+  readonly answered: boolean
+}
+
 /** What the stream works on: the map's tile store (`src/sim/map/tiles.ts`) and where its tiles download from. */
 interface TileStreamHost {
   /** Where tile `key` downloads from (`src/maps.ts`). */
@@ -112,34 +128,54 @@ interface TileStreamHost {
   readonly load?: (url: URL, signal: AbortSignal) => Promise<Uint8Array>
   /** Milliseconds, for the retry waits (default: `performance.now`). */
   readonly now?: () => number
+  /** Where the browser says `online`, the connection back (default: the window). */
+  readonly network?: EventTarget
 }
 
 /** A tile stream over `host`: `update` it every animation frame, and step the game only while it is `ready`. */
 export const makeTileStream = (host: TileStreamHost) => {
   const { url, over, resident, provide, drop, reach } = host
-  const { onProvided, onDropped, load = download, now = () => performance.now() } = host
+  const {
+    onProvided,
+    onDropped,
+    load = download,
+    now = () => performance.now(),
+    network = window,
+  } = host
   /** Tiles downloading: since when (ms), and how to cancel the download. */
   const loading = new Map<string, { readonly since: number; readonly abort: AbortController }>()
   /** Tiles downloaded and not yet handed over. */
   const arrived = new Map<string, Uint8Array>()
-  /** Tiles whose last try failed: how many tries failed, and when the next may start (ms). */
-  const failed = new Map<string, { readonly tries: number; readonly until: number }>()
+  const failed = new Map<string, Failure>()
   /** Tiles that will never come: tried no more. */
   const gone = new Set<string>()
   /** The tiles the last update kept. */
   let kept: ReadonlySet<string> = new Set()
   const around = (p: Point, r: number) => over(p.x - r, p.y - r, p.x + r, p.y + r)
-  const fail = (key: string, error: unknown) => {
+  /** The connection is back: a tile it failed waits as after a first failure, so a link that flaps starts it twice a second at most. */
+  const online = () => {
+    for (const [key, { at, answered }] of failed)
+      if (!answered) failed.set(key, { tries: 1, at, until: at + RETRY, answered })
+  }
+  /** Listens for `online` only while a failed tile the player still needs waits, and no more once one is `gone`: only a reload helps then. */
+  const listen = () => {
+    if (failed.size > 0 && gone.size === 0) network.addEventListener("online", online)
+    else network.removeEventListener("online", online)
+  }
+  const fail = (key: string, error: unknown, answered = error instanceof HttpError) => {
     if (permanent(error)) {
       gone.add(key)
+      listen()
       console.error(`map tile ${key}: ${error instanceof Error ? error.message : String(error)}`)
       return
     }
     const tries = (failed.get(key)?.tries ?? 0) + 1
     const wait = Math.min(RETRY_MAX, RETRY * 2 ** (tries - 1))
-    failed.set(key, { tries, until: now() + wait })
+    const at = now()
+    failed.set(key, { tries, at, until: at + wait, answered })
+    listen()
     console.warn(
-      `map tile ${key}: ${error instanceof Error ? error.message : String(error)}; retrying in ${wait} ms`,
+      `map tile ${key}: ${error instanceof Error ? error.message : String(error)}; retrying within ${wait} ms`,
     )
   }
   const start = (key: string) => {
@@ -172,9 +208,12 @@ export const makeTileStream = (host: TileStreamHost) => {
      * animation frame, also while the game is paused, so the downloads go on.
      */
     update: (player: Point, extra: Point | undefined, wanted: ReadonlySet<string>): void => {
-      const need = new Set([
+      const urgent = new Set([
         ...around(player, reach),
         ...(extra === undefined ? [] : around(extra, reach)),
+      ])
+      const need = new Set([
+        ...urgent,
         ...around(player, NEAR),
         ...wanted,
         ...(extra === undefined ? [] : around(extra, NEAR)),
@@ -191,7 +230,7 @@ export const makeTileStream = (host: TileStreamHost) => {
           here.add(key)
           onProvided?.(key)
         } catch (error) {
-          fail(key, error)
+          fail(key, error, true)
         }
         break
       }
@@ -216,10 +255,17 @@ export const makeTileStream = (host: TileStreamHost) => {
         } else continue
         loading.delete(key)
       }
+      // Once its wait is over, a failure nothing needs any more is forgotten.
+      for (const [key, { until }] of failed) if (until <= t && !need.has(key)) failed.delete(key)
+      listen()
       for (const key of need) {
         if (loading.size >= IN_FLIGHT) break
         if (here.has(key) || loading.has(key) || arrived.has(key) || gone.has(key)) continue
-        if ((failed.get(key)?.until ?? 0) > t) continue
+        const failure = failed.get(key)
+        if (failure !== undefined && failure.until > t) {
+          const soon = urgent.has(key) && !failure.answered
+          if (!soon || failure.at + RETRY_URGENT > t) continue
+        }
         start(key)
       }
     },
