@@ -66,6 +66,11 @@ const OUTSIDE = [0.25, 0.5] as const
 const SPAN = 2 * ONE_LEVEL - 1
 /** How far past a deck's end, along it, someone walking onto it along a road meeting the end may go, m: the walk walls round it open that far, and a body's radius farther beside the deck (`open`). */
 const ONTO = 2
+/** The points round someone's body, from its middle, m: eight on its circle. */
+const BODY = Array.from({ length: 8 }, (_, k) => [
+  PERSON_RADIUS * Math.cos((k * Math.PI) / 4),
+  PERSON_RADIUS * Math.sin((k * Math.PI) / 4),
+]) as ReadonlyArray<readonly [number, number]>
 /** How far past its carriageway a car on a road reaches, m. */
 const CAR_PAD = 0.5
 /**
@@ -369,24 +374,24 @@ const wallsOf = (
     // top: a pedestrian walks on along its verge, which climbs to the deck's level there. Beside
     // the decks they open PERSON_RADIUS past ONTO, as `onto` reaches past the verge: cut at ONTO, a
     // wall's end stood in the way of the walker 1.9 m past the end of 262912001, whose road turns 78°
-    // onto it (issue #246). Under a deck they open to ONTO alone, and farther in they stay, so nobody
-    // comes up onto it from under its end: opened as far there, 849844664's let a walker with headroom
-    // under it up onto its end.
+    // onto it (issue #246). They open to ONTO alone under a deck, and where the ground drops a level
+    // or more within a body of the wall (`sheer`), and farther in they stay, so nobody comes up onto
+    // it from under its end: opened as far there, 849844664's let a walker with headroom under it up
+    // onto its end, and 427139263's let one up the 3.7 m side of the road at its end.
     const beside = (x: number, y: number) =>
       cluster.every((di) => decks[di]!.segs.every((s) => offSegment(s, x, y).d > sides[di]! - RES))
+    const sheer = (x: number, y: number) => {
+      const z = ground(x, y)
+      return BODY.some(([dx, dy]) => z - ground(x + dx, y + dy) >= ONE_LEVEL)
+    }
     const mine = new Set(cluster.map((di) => decks[di]!.road))
     const open = (level: number) => (x: number, y: number) => {
       const under = passing[nearest(x, y).deck]!
-      const past = ONTO + (beside(x, y) ? PERSON_RADIUS : 0)
       let through = false
       meeting.within(x, y, ({ data: { road, end } }) => {
-        if (
-          !mine.has(road) &&
-          !under.has(road) &&
-          (x - end.x) * end.ux + (y - end.y) * end.uy <= past &&
-          end.top - ground(x, y) < ONE_LEVEL
-        )
-          through = true
+        if (mine.has(road) || under.has(road) || end.top - ground(x, y) >= ONE_LEVEL) return
+        const past = (x - end.x) * end.ux + (y - end.y) * end.uy - ONTO
+        if (past <= 0 || (past <= PERSON_RADIUS && beside(x, y) && !sheer(x, y))) through = true
       })
       if (through) return true
       ways.within(x, y, ({ data: { road, seg } }, d2, t) => {

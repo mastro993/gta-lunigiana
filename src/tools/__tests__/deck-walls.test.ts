@@ -352,3 +352,19 @@ test("deckWalls: a road reaching a deck's end over a short last segment leads it
   assert.ok(Math.abs(at - top) < 0.02, `the walker ends at ${at} m, the top ${top}`)
   assert.equal(met, undefined, `it meets a wall at (${met?.x}, ${met?.y})`)
 })
+
+test("deckWalls: nobody beside a deck comes up the sheer side of the road at its end", () => {
+  // A path's deck falling away from a service road 7 m wide, whose carriageway ends flat round the
+  // deck's end over ground 2 m lower and more: the walker leaves the deck's shade 2 m past the end
+  // (issue #246: 427139263 by Sarzana, where the road's side is 3.7 m high).
+  const { met } = walkOnto(
+    (x) => 8 - 0.2 * Math.max(0, Math.min(x, 8)),
+    [
+      road(1, "path", 1.5, [0, 0, 7.4, 0], [10, 8.5], true),
+      road(2, "service", 7, [-30, 0, 0, 0], [10, 10]),
+    ],
+    [4, 0, 2, -0.6, 2, -1.6],
+    7.2,
+  )
+  assert.ok(met !== undefined, "no wall between the ground under the deck and the road's edge")
+})

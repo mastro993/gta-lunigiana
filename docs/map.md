@@ -4406,8 +4406,10 @@ deck only from its level, along the road at its ends.
   of a walker's body: cut at `ONTO`, a wall's end stood in the way of the walker 1.9 m past the end
   of 262912001, whose road 814776139 turns 78° onto it. Under a deck they open to `ONTO` alone:
   opened as far there, they let a walker with headroom under 849844664 up onto its end, where the
-  under-decks check, which leaves out a deck's last 4 m, does not look. Farther under the deck the
-  walls stay: opening as far as the walkers' reach round the end let a walker up onto bridge
+  under-decks check, which leaves out a deck's last 4 m, does not look. So they do where the ground
+  drops 2 m or more within a body's radius of the wall: opened there, they let a walker from beside
+  427139263 up the 3.7 m side of the service road's carriageway at its end. Farther under the deck
+  the walls stay: opening as far as the walkers' reach round the end let a walker up onto bridge
   798008343 5.1 m from its end. A verge that dips 2 m or more under the end on its way (a ditch: 6.7
   m under 102308011's), or runs beside the deck more than 2 m past its end (a road turning back
   along it, as 145347889 by 1362959048), still meets the walls, as anyone under or beside a deck
