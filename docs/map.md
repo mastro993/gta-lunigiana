@@ -1362,10 +1362,15 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   edge bends round it, out where most of the cluster lay inside and in where most lay outside, never
   into the extent's comuni: so La Spezia's ground at Carozzo plays. Where La Spezia's border runs
   down Via San Venerio's centreline (x −22062…−22006), the edge runs 12 m west of it, so the road
-  plays whole: on the border its traffic edge stood under a metre from the outline's wall. Most of
-  it lies in Liguria. The user chose it over the rectangle less everything past 1 km of the extent
-  (which played much of La Spezia and left Bolano's village in a hole) and over R′ bent round the
-  Termo ribbon too, which stays cut.
+  plays whole: on the border its traffic edge stood under a metre from the outline's wall. Round the
+  link roads of Valeriano, Canarbino and Monti di San Lorenzo, which reached the rest of the network
+  only past the ring, it bends out so that traffic reaches the three villages (the user's choice,
+  issue #249): Via Montalbano, Via Canarbino along the ridge and Località Monti San Lorenzo, each
+  buffered by half its class's width + 12 m, with the pocket between the road and the ring filled,
+  as a mask is one simple ring. That takes in 0.56 km² of La Spezia and Lerici, 0.46 of them the
+  hillside inside Via Canarbino's loop. Most of the part lies in Liguria. The user chose R′ over the
+  rectangle less everything past 1 km of the extent (which played much of La Spezia and left
+  Bolano's village in a hole) and over R′ bent round the Termo ribbon too, which stays cut.
 - **`bagnone`** ("Bagnone and its valley up to the Sillara–Matto–Marmagna ridge", issue #22), north
   of Aulla's and Fivizzano's parts (lat 44.2787–44.3957, lon 9.9612–10.0737): the
   rectangle x −13500…−4500, y 13000…26000 (9.0 × 13.0 km: the Torrente Bagnone from the
@@ -5512,16 +5517,15 @@ shares Aulla's name; and Aulla's 93: the issue's eleven first, Aulla, Podenzana,
 Barbarasco, Tresana, Lusuolo, Licciana Nardi, Monti, Pontebosio, Bastia and Serricciolo, then every
 other village and hamlet in its play area the traffic graph reaches, each on its OSM place node:
 Monti's 393.7 m south of the issue's point, its castle, Pontebosio's 56.8 m and Bastia's 21.7 m off
-theirs; and Sarzana's 58: the issue's ten first, Sarzana, Santo Stefano di Magra, Ponzano Magra,
+theirs; and Sarzana's 63: the issue's ten first, Sarzana, Santo Stefano di Magra, Ponzano Magra,
 Falcinello, Vezzano Inferiore, Vezzano Superiore, Arcola, Romito Magra, Caprigliola and Ceparana,
 then every other village and hamlet in its play area the traffic graph reaches, Montebello di Cima,
 Bolano's north of y 3900 in Aulla's part, among them, each on its OSM place node: Caprigliola's
 166.1 m east-south-east of the issue's point, its walls' node, and Sarzana's and Arcola's in their
 pedestrian centres, which the map walks as paths, 106.1 and 87.5 m from traffic (Via
 Circonvallazione north of the one, a residential street, 1116520102, west-south-west of the other),
-where the check lets them reach 110 and 90 m, 80 m for the rest; Vecchietto and Casa Borsi, 103.0
-and 91.2 m from traffic, are left out, and so are Valeriano, Canarbino and Monti di San Lorenzo,
-whose roads reach the rest of the network only past the play area: [Known data
+where the check lets them reach 110 and 90 m, 80 m for the rest but Vecchietto and Casa Borsi,
+103.0 and 91.2 m from traffic, which reach 105 and 95 m: [Known data
 limitations](#known-data-limitations)); and Bagnone's 44: the issue's nine first, Bagnone,
 Castiglione del Terziere, Malgrate, Virgoletta, Treschietto, Vico, Corlaga, Gabbiana and Lusana,
 then every other village and hamlet in its play area the traffic graph reaches, each on its OSM
@@ -6974,7 +6978,7 @@ run.
   clears a wood by its rough crowns, and the second pass its edge.
 - **Liguria's sources are coarser than Tuscany's** (issue #12; Fosdinovo's part's in Castelnuovo
   Magra, Sarzana and Luni, 561 of its buildings and 2.23 km² of its terrain, and most of Sarzana's
-  part, 94.97 of its 119.22 km² and 54.6% of its terrain). Its DTM ed. 2023 is a 5 m grid of whole
+  part, 95.53 of its 119.78 km² and 54.6% of its terrain). Its DTM ed. 2023 is a 5 m grid of whole
   metres interpolated from the NC5's 1:5000 restitution, metres RMS from the 2010 LiDAR where both
   cover Sarzana's town (issue #12), smoothed between its metres, so a terrace
   wall or an embankment a few metres wide is a slope there. Within about 1 km of the LiDAR the chain
@@ -7282,17 +7286,17 @@ run.
   104–111 m past x −4000, and the SP73 leaves once, at (−4000, −5563), toward Gragnana (`pnpm
   footprint-check fosdinovo`, [Adding a part](map-parts.md#adding-a-part)).
 - **Sarzana's permanent edges cut La Spezia's and Lerici's suburbs.** Its edges along La Spezia's
-  border and Lerici's at x −17000 face the Gulf of La Spezia's towns, and the 1 km line round
-  Follo and Calice al Cornoviglio the rest of the Val di Vara, which no part of Lunigiana takes
-  (mask R′, the user's choice, issue #20; [section
-  2](#2-projection-and-play-area-geometryts-play-areats)). The footprint critic
-  (`pnpm footprint-check sarzana`) found 11 places within 300 m of an edge that is no seam, 107
-  clusters, 70 drivable roads that leave and come back, 12 path notes and 6 unresolved roads (the
-  A12's two carriageways north toward Brugnato, which leave across y 3900 west of Aulla's mask,
-  and south across y −8500, an unclassified road north of y 3900 and the SP15 west of x −23100);
-  the one large cut is Termo's ribbon of houses at La Spezia's border, 735 of its 1,549
-  buildings inside, which the user chose not to bend the mask round. La Spezia's 0.18 km² by
-  Carozzo play, where the mask bends out for its hamlet.
+  border and Lerici's at x −17000 face the Gulf of La Spezia's towns, and the 1 km line round Follo
+  and Calice al Cornoviglio the rest of the Val di Vara, which no part of Lunigiana takes (mask R′,
+  the user's choice, issue #20, bent since round three villages' link roads, issue #249; [section
+  2](#2-projection-and-play-area-geometryts-play-areats)). The footprint critic (`pnpm
+  footprint-check sarzana`) finds 9 places within 300 m of an edge that is no seam, 88 clusters, 41
+  drivable roads that leave and come back, 11 path notes and 4 unresolved roads (the A12's two
+  carriageways north toward Brugnato, which leave across y 3900 west of Aulla's mask, an
+  unclassified road north of y 3900 and the SP15 west of x −23100); the one large cut is Termo's
+  ribbon of houses at La Spezia's border, 735 of its 1,549 buildings inside, which the user chose
+  not to bend the mask round. La Spezia's 0.18 km² by Carozzo play, where the mask bends out for its
+  hamlet.
 - **Bagnone's ridge edge leaves Emilia out.** Along the ridge the mask follows OSM's regional
   border, so Emilia's part of the rectangle is terrain only, its cirque lakes (Sillara, I Lagoni,
   Lago Scuro, Lago del Bicchiere, Lago Guadine) among them.
@@ -7443,15 +7447,10 @@ run.
   Villafranca (17 sections), so the one pair gives the same 25 m of water to reaches whose gravel
   spans 6 m to over 100 m. Above Previdè the Magra's 40 ways take the wooded torrent's class ([section
   6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)).
-- **Three of Sarzana's villages are out of the traffic's reach, and two out of the check's.**
-  Valeriano (Vezzano Ligure, OSM 1221791152), Canarbino (Arcola, 8631872422) and Monti di San
-  Lorenzo (Lerici, 1724215146) stand 508.3, 257.1 and 738.0 m from the traffic graph: their roads
-  are networks of their own that reach the rest only past the play area, Valeriano's through La
-  Spezia (leaving it at (−22485, −2486) and (−22558, −2144)), Canarbino's at (−17903, −7394) and
-  Monti di San Lorenzo's at (−16936, −8118), on the mask's edge by x −17000, so no car
-  reaches them, and `map.map-test.ts`'s `VILLAGES` leaves them out; the mask would have to bend
-  round their link roads. Vecchietto and Casa Borsi, 103.0 and 91.2 m from traffic, past the
-  check's 80 m, are left out too, as Aulla's Barco was.
+- **Traffic keeps off two of Sarzana's villages by more than the check's 80 m.** Vecchietto (OSM
+  1267021713) stands among paths alone, 103.0 m from the nearest road traffic takes, and Casa Borsi
+  (1445480557) 91.2 m from its nearest (way 131315525), so `map.map-test.ts` gives each its own
+  reach, 105 and 95 m, as it does Sarzana's and Arcola's pedestrian centres.
 - **Cima Belfiore's summit plays past OSM's border.** OSM puts the summit node (577763720, at
   (9705.5, 12014.0)) 3.6 m inside Emilia-Romagna (Ventasso), and the landmark point (9706, 12014)
   4.1 m; the mask bends out to (9726, 12014) round both, so the summit and a sliver of Emilia round
