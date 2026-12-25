@@ -6,6 +6,7 @@ import { Texture, Vector3 } from "three"
 
 import { GRAPHICS_PRESETS } from "../../render/graphics.ts"
 import {
+  CELLS,
   compareScript,
   copyCells,
   type Frames,
@@ -23,6 +24,55 @@ test("compareScript is one script the page can run, importing the base's pixel v
     assert.doesNotThrow(() => new Script(script))
     assert.ok(script.includes(`import("/.research/base/src/render/pipeline.ts")`))
   }
+})
+
+// Regression: the base's view took the atmosphere's cells alone, so High against High drew the base with every effect off.
+test("compareScript draws the base at the page's effect switches: before the frames compared, and after each set it times", async () => {
+  const seen: Array<ReadonlyArray<boolean>> = []
+  const makeView = (on: boolean) => {
+    const cells = CELLS.map((group) => ({ group, uOn: { value: on } }))
+    return {
+      ...Object.fromEntries(cells.map(({ group, uOn }) => [group, { uOn }])),
+      focus: { copy: () => {} },
+      resize: () => {},
+      render: () => void seen.push(cells.map(({ uOn }) => uOn.value)),
+      turn: (to: boolean) => {
+        for (const { uOn } of cells) uOn.value = to
+      },
+    }
+  }
+  const view = makeView(true)
+  const gl = {
+    drawingBufferWidth: 1,
+    drawingBufferHeight: 1,
+    readPixels: () => {},
+    getExtension: () => null,
+  }
+  const page = {
+    gta: {
+      view,
+      scene: {},
+      renderer: { getContext: () => gl, domElement: { toDataURL: () => "" } },
+      graphics: { change: (_: string, level: boolean) => view.turn(level) },
+    },
+    base: {
+      PixelView: function PixelView() {
+        return makeView(false)
+      },
+    },
+    document: { body: {} },
+    devicePixelRatio: 1,
+    performance,
+  }
+  const sets = [{ bloom: true }, { bloom: false }] as unknown as Parameters<typeof compareScript>[1]
+  const script = compareScript("/base", sets, 1, 1).replace(/await import\([^)]*\)/, "base")
+  await new Script(script).runInNewContext(page)
+  // Five frames compared or shot, then per set the base's and the page's timed; the page's frame last, at the first set.
+  const expected = [true, true, true, true, true, true, true, false, false, true]
+  assert.deepEqual(
+    seen,
+    expected.map((on) => CELLS.map(() => on)),
+  )
 })
 
 /** A WebGL2 context that logs the calls `timeFrames` makes; each query reports `ns` once ended. */
