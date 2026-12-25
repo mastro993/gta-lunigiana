@@ -3181,6 +3181,15 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   by pass, then within a pass the longest chain touching a level already set, not the roads'
   classes. The paths and steps at grade, which follow the
   terrain, are not held so.
+- A road's bridge that forks off a bridge fitted before it, at a vertex they share at one of its
+  ends, keeps that bridge's level until its line leaves its surface (w/2 + `ROAD_PAD`), and runs
+  straight from there to its other end (`forksOf` and `forkBends` in `deck-forks.ts`, issue #245),
+  unless the rest of it would then climb past the pass's relaxed grade. The game blends or picks one
+  of the two decks where they overlap (`groundZ`), so a ramp falling from the shared vertex itself
+  stood far enough under the other deck, where its line left it, for a car on it to be on the other
+  deck: the ramps 182148403 off the A12 and 225715149 off the SS1, falling 11–13%, left it
+  2.2 and 1.8 m under it. Unlike a road at grade forking off at a shallow angle (above), which
+  would leave its own ground, a deck is held along the whole overlap.
 - The profile is then fitted to a grade limit through hard pins: elevations already set at shared
   nodes by earlier chains, and the rail's, the overpasses' and the junctions' bounds. The fit is the
   midpoint of the two grade envelopes, so cut and fill split evenly. A bound the fit breaks (a road
@@ -3266,6 +3275,16 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   in its own chain or where a deck of another chain ends, yields to any other core whatever the
   ranks; behind the end the approach keeps its core (issue #19): the A15's approaches, rank 0,
   held the track 137475085 under the Parma carriageway 491154909 up at the deck's level.
+  And a way that sinks beside another takes the nodes its core reaches from the other's shoulder,
+  the part of its core past its carriageway's edge, whatever the ranks, where the other stands more
+  than `ONE_LEVEL` over it there (`Claim.sinks`, `Claim.half` and `flatten`'s `shoulder`, issue
+  #245): a road at grade out from a tunnel's mouth, as far as it climbs a bore's cover (5.5 m) at
+  its pass's steepest (`sinking` in `grid-claims.ts`; behind the mouth only the corners of the cells
+  its carriageway runs in ahead of it, as its mouth's claim does), and a path or steps at grade
+  under a deck (`path-approaches.ts`). The nodes in the other's own carriageway stay its. The yard's
+  tracks by Vezzano held the road 1352409569's approach to its mouth at the rail's level by their
+  cores, so a driver read a car past the mouth off its level, and the A15 held the steps 374756566's
+  cell under its deck (below).
 - The tracks only the CTR has take, point by point, the elevation of the nearest running track
   (the old yards lie level with the line; Equi's sidings are 17 m from it), set right after the
   rail pass so a road crossing one is pinned to it there. They are written last (rank 5), into
@@ -3398,18 +3417,15 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   the DTM reads 0.6 m under it, where a walk wall closed them (`map.map-test.ts`'s "walls: none on
   a road"). Via Mazzini now runs 3.50 m under the arch (2.58 m on the ground, where the arch's end
   node 2.4 m off it holds the mesh at the arch's 24.6 m), the path 5.27 and 5.97 m under the A12's
-  decks, on the ground too, and the steps' profile 4.00 m under the A15's, but the ground 2.35 m:
+  decks, on the ground too, and the steps 4.00 m under the A15's, on their profile and on the ground:
   the A15's northbound carriageway 1514016673, at grade (OSM's `layer` 2, no `bridge` tag) for
-  126.5 m between its Prati and Vezzano viaducts, holds the grid node 2.3 m off the steps' line at
-  its 48.98 m (rank 0, 7.3 m core), which `deck-ground.ts` lowers to the slab's underside, 46.9 m,
-  and a 5.4 m drop across the 2.9 m between its carriageway's edge and the steps is a wall the 4 m
-  grid does not hold ([Checks and tools](#checks-and-tools)). A dip under a deck that lowered
-  another road's core past its carriageway's edge cleared them on the ground by 4.00 m too, but its
-  5 m step at that carriageway's walkers' reach let a
-  walker in the cut under the deck come up onto it at (−18771.4, −3701.9)
-  (`under-decks.map-test.ts`), so the build has no such rule. Fitted before the
-  approaches out of a bore's mouth,
-  the paths over the bore rise over it: Vezzano Ligure station's subway stairs 1419380930 and
+  126.5 m between its Prati and Vezzano viaducts, held the grid node 2.3 m off the steps' line at
+  its 48.98 m by its core (rank 0, 7.3 m), 1.5 m past its carriageway's edge, which the steps take
+  since issue #245. The step in the ground at that carriageway's edge is walled from the cut under
+  the deck ([Walls under the decks](#walls-under-the-decks)): with the walls opened there for the
+  carriageway's own walkers, a level over them, a walker in the cut came up onto the deck at
+  (−18771.4, −3701.9) (`under-decks.map-test.ts`). Fitted before the approaches out of a bore's
+  mouth, the paths over the bore rise over it: Vezzano Ligure station's subway stairs 1419380930 and
   1419380931 stood 0.4 and 0.2 m over its stubs (1419380925, 1419380924) and clear them by 4.5 and
   4.2 m, and Aulla's footway 1311831119 clears the tunnel 1311831121 by 4.0 m (0.4 m). A road's
   bridge takes no bound from a path or steps at grade under it, its approaches keeping their level.
@@ -3626,7 +3642,17 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   its profile as written, the bends between its vertices kept (`zAt` in `profiles.ts`, issue #20):
   read on the chord between its OSM vertices, the A12's 420870862, three of them over 1.4 km, stood
   17.6 m over the track's tunnel 205932308 at (−16017, −3846), where its fit dips to 11.3 m, and the
-  tunnel, bound 5.5 m under the chord, ran 0.90 m under it. Each bound holds on its own road's
+  tunnel, bound 5.5 m under the chord, ran 0.90 m under it. A road at grade that runs along under a
+  bridge's edge, its centreline never crossing the bridge's, is under it as well where the deck
+  covers the middle of its nearer lane (within half the deck's width and a quarter of the road's of
+  its line: `laneReach` and `lanesUnderDecks` in `deck-lanes.ts`, issue #245), all along that stretch
+  and abeam of the deck: it dips under a deck fitted before it, and a deck fitted after it rises over
+  it. Bound by its crossings alone, Sarzana's 9.8 m road 491595994, 6.35 m off the line of the A15's
+  11.4 m viaduct 156568131, ran at the deck's level under its edge, and a walker or a car on it came
+  up onto the deck. A deck fitted before the road is not raised over it as over a road it crosses:
+  the ground beside a deck may be the bank its road came on. A road that meets the deck at a node,
+  the other carriageway of the deck's road, one within 4 m (`END_RUN`) of an end where the bridge
+  meets the ground, and a path take no such bound. Each bound holds on its own road's
   samples (`on` in `profiles.ts`): where a chain crosses itself, the chain's nearest sample may lie
   on the other level, and the bridge's bound lifted the loop to it. And it holds at the profile
   samples on both sides of the crossing (2 m either way), as one at the nearest sample left 0.1–0.2
@@ -4410,7 +4436,10 @@ deck only from its level, along the road at its ends.
   drops 2 m or more within a body's radius of the wall: opened there, they let a walker from beside
   427139263 up the 3.7 m side of the service road's carriageway at its end. Farther under the deck
   the walls stay: opening as far as the walkers' reach round the end let a walker up onto bridge
-  798008343 5.1 m from its end. A verge that dips 2 m or more under the end on its way (a ditch: 6.7
+  798008343 5.1 m from its end. A wall at the edge of a cut in the verge, where the ground drops 2 m
+  or more within a body's radius, stays wherever it stands (`atCut`, issue #245), if none of the
+  verge's ground that near lies within 2 m of its level: nobody on the verge meets it, and it stops
+  whoever stands in the cut. A verge that dips 2 m or more under the end on its way (a ditch: 6.7
   m under 102308011's), or runs beside the deck more than 2 m past its end (a road turning back
   along it, as 145347889 by 1362959048), still meets the walls, as anyone under or beside a deck
   does: 5 of Lunigiana's deck ends and 1 of Cesena's.
@@ -5826,9 +5855,7 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   out of reach). On Lunigiana it lists what no rule clears, each item of which must still
   fail, so a fix drops it, while any other failure fails it ([Known data
   limitations](#known-data-limitations)): the steps' bridge 717897184's last end, in a
-  micro-mapped knot by Aulla; and Sarzana's, by the user's choice after three rounds of fixes
-  (issue #20): the A15's viaduct 156568131, which a walker and a car climb from the road
-  491595994 beside it.
+  micro-mapped knot by Aulla.
 - `src/sim/population/__tests__/density.map-test.ts` sums the residents at 6,000 points, half of
   them within 40 m of a seam, by 4 reaches (45, 60, 140 and 250 m), and `farms.map-test.ts` reads
   the buildings near 20,000 points and every farm by 3 reaches (10, 25 and 40 m), whether each
@@ -6303,8 +6330,11 @@ at a level crossing (no pin) and over a river, a 2 m stream and a 4 m one, and n
 under the ground where a road bridge crosses it (the road rises over it instead);
 `road-levels.test.ts` bounds a road under a bridge by its `maxheight` (4 m untagged) plus the 1.5 m
 deck, 2 m either side of the crossing, a bridge or tunnel in an earlier pass by the other road's
-natural level, and never a road at grade over a tunnel, and binds a chain that crosses itself from
-one natural level, its bridge clear over the road below; `build-terrain.test.ts`, on the built map
+natural level, and never a road at grade over a tunnel, binds a road running along under a bridge's
+edge, and binds a chain that crosses itself from one natural level, its bridge clear over the road
+below; `carriageway-footprints.test.ts` walks and drives such a road, built with its deck, its ground
+and its walls, and finds no way up onto the deck, and has a road into a tunnel's mouth take the nodes
+a higher road's core holds past its carriageway; `build-terrain.test.ts`, on the built map
 within 12 m of the mouths of Sarzana's service tunnel 376037643, found by geometry, has no vertex of
 the paths and steps at grade there under the terrain as drawn (within 0.05 m; a path over the bore
 keeps its own level, over the mouth's held cut, as the path pass fits it) and none climbing more
@@ -6422,15 +6452,11 @@ under the deck (issue #20, [section
 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
 and `levels.map-test.ts` lists no crossing of the coast.
 The knot by Aulla it listed, the footway 1311831119 over the tunnel 1311831121, clears ([Known data
-limitations](#known-data-limitations)). Issue #20's build leaves five short on Lunigiana, four on
+limitations](#known-data-limitations)). Issue #20's build leaves four short on Lunigiana, three on
 Sarzana's part and a micro-mapped knot by Aulla, which `KNOWN.lunigiana` lists by the user's choice
 after three rounds of fixes, each of which must still fall short, so a fix drops it ([Known data
 limitations](#known-data-limitations)): Via Fonda's bridge 647881621 1.35 m over
-the Canale Lunense's bank path 159053025 (above); the A15's deck 374756512 2.35 m over the steps
-374756566 on the ground, as the A15's piece 1514016673, mapped at grade between its viaducts, holds
-the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more than
-the 4 m grid holds (4.00 m on their profile, [section
-7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts));
+the Canale Lunense's bank path 159053025 (above);
 the footbridge 93746169 −0.23 m over the path 1423036800 inside Via Aurelia's carriageway, 2.9 m
 from where it leaves the road at its level; and the micro-mapped knots 717088457 over the 1.4 m
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano Ligure's
@@ -6460,13 +6486,8 @@ along both, on its level, rolled along the arc it steers to it (`onPathLevel`, w
 to the carriageways; `joint-checks.ts`). 40 m covers a Panda at the primary roads' 16 m/s, which
 starts braking for a car standing 27.1 m ahead. Read nearest the driver's ground carried along its
 lane's slope, the check failed on every region (the SR445 coming down 15% onto its viaduct from the
-east among them); rolled, it fails on Lunigiana only at Sarzana's part's one joint no rule clears,
-which it lists by the user's choice after three
-rounds of fixes (issue #20) and which must still fail, so a fix drops it ([Known data
-limitations](#known-data-limitations)): 1352409569 onto 1352409570, where it runs into its mouth
-beside the yard's tracks, whose core
-holds the cells under it at the rail's level. Pieve San Lorenzo's underpass (756577583), which it
-listed till then, reads on its level since that round, and Via Alta's bore 106907873 into 107843275,
+east among them); rolled, it fails on none. Pieve San Lorenzo's underpass (756577583), listed till issue #20's
+round of fixes, reads on its level since, and Via Alta's bore 106907873 into 107843275,
 under the service road 378584357 at grade 2.5 m behind its south mouth, since a road at grade over a
 tunnel's approach with no junction with it is another level (issue #24,
 [Footing](gameplay.md#footing)): the rule that cleared the SS62's approach 607889306 into its bore
@@ -6768,15 +6789,12 @@ run.
   part, and one knot by Aulla the same round left, as known limits: each check names them by OSM
   id, each of which must still fail, so a fix drops it, while any other failure still fails the
   check ([Checks and tools](#checks-and-tools)).
-  - Seven crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), five
+  - Six crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), four
     where the level rule takes the two ways for one level, one the bus's reach alone finds and
     one the terrain brought under the carriageways (issue #211) left inside its margin: Via Fonda's
     bridge 647881621 1.35 m over the Canale Lunense's bank path 159053025, which, under a
-    bridge level with the bank, would dip into the canal; the A15's deck 374756512 2.35 m over the
-    steps 374756566, as the A15's piece 1514016673, mapped at grade between its viaducts, holds
-    the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more
-    than the 4 m grid holds; the micro-mapped knots 717088457 over the footway tunnel 717088463,
-    by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
+    bridge level with the bank, would dip into the canal; the micro-mapped knots 717088457 over the
+    footway tunnel 717088463, by Aulla in Aulla's part, and 1419380935 over Vezzano Ligure's subway 1419380923, paths, stubs
     and bores no fit can part; and the footbridge 93746169 −0.23 m over the path 1423036800 inside
     Via Aurelia's carriageway, where it leaves the primary at its level. The bus's 5.53 m
     half-diagonal (issue #174), past the truck's 3.99 m, reaches one more, still over the 2 m rule
@@ -6784,20 +6802,6 @@ run.
     over the SP25dir (883152665). The last is the track 140773011 at grade 2.35 m over the railway's shallow
     bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
     and held it 2.5 m up.
-  - One joint reads a car past it off its level (`joints.map-test.ts`): 1352409569 onto 1352409570,
-    where it runs into its mouth beside the yard's tracks, whose core
-    holds the cells under it at the rail's level. Via Alta's bore 106907873 into 107843275, listed
-    with it, reads on its level since issue #24's ground rule at tunnels' approaches.
-  - A walker and a car come up onto the A15's viaduct 156568131 from beside it
-    (`under-decks.map-test.ts`): Sarzana's road 491595994, 9.8 m wide on the survey's
-    carriageways, runs beside it at (−19607.5, −5037.8), its centreline 6.35 m off the deck's,
-    outside the deck's 5.7 m half-width, so no clearance bound holds it, and its carriageway
-    overlaps the deck's edge by up to 4.25 m on terrain at the deck's level.
-  - Two passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
-    and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
-    decks fork off the A12's and the SS1's at a shared vertex and leave their level while the
-    carriageways still overlap, where the ground reads the flatter deck. They are 182148403 a → b
-    and 225715149 b → a.
 
   Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
   (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
