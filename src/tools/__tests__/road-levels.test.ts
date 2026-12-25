@@ -455,6 +455,21 @@ test("roadLevels: a road running along under a bridge's edge, its nearer lane's 
   const beside = (ref: string) => bounds(viaduct, lane(7, { oneway: true, ref }), viaduct)
   assert.deepEqual(beside("A15"), [])
   assert.deepEqual(zs(beside("SP1")), ["max 104.5"])
+  // Nor where it leads onto another bridge level with the deck, a footbridge beside a road's: it is
+  // on their level there, unless the deck passes over that bridge too.
+  const onto = road(65, "track", [v(20, 40), v(40, 7), v(60, 7, "f")], { w: 8 })
+  const foot = (layer: number) =>
+    road(66, "path", [v(60, 7, "f"), v(80, 7)], { bridge: true, layer, w: 1.5 })
+  const over = { ...deck, layer: 2 }
+  assert.deepEqual(bounds(over, onto, over, [foot(2)]), [])
+  // As well where they meet between the footbridge's ends.
+  const through = road(67, "path", [v(50, 7), v(60, 7, "f"), v(80, 7)], {
+    bridge: true,
+    layer: 2,
+    w: 1.5,
+  })
+  assert.deepEqual(bounds(over, onto, over, [through]), [])
+  assert.deepEqual(zs(bounds(over, onto, over, [foot(1)])), ["max 104.5"])
   // Nor on a path beside it, which follows its own rule.
   assert.deepEqual(bounds(deck, { ...lane(7), cls: "path" }, deck), [])
 })

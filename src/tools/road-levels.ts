@@ -349,9 +349,14 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
         const half = laneReach(up, down)
         if (has(up) === has(down)) return []
         if (has(down) && fitted(up))
-          return [
-            ...clearanceAcross(down, c.sb, up, half, (at) => zAt(up, at) - clear, "max").bounds,
-          ]
+          return clearanceAcross(
+            down,
+            c.sb,
+            up,
+            half,
+            (at) => zAt(up, at) - clear,
+            "max",
+          ).bounds.map((b) => ({ ...b, pulls: false }))
         if (has(up) && fitted(down))
           return [
             ...clearanceAcross(up, c.sa, down, half, (at) => zAt(down, at) + clear, "min").bounds,

@@ -24,12 +24,16 @@ export const laneReach = (deck: { readonly w: number }, road: { readonly w: numb
  * None of a road that meets the deck at a node (it climbs onto it) or that crosses it there (its
  * crossing binds it), of a path (it follows its own rule: `clearances`), or within END_RUN of an end
  * of the bridge (`outer`: its first and its last end, no other bridge going on from it), where the
- * deck still meets the ground: a side road beside a bridge's end is on its level.
+ * deck still meets the ground: a side road beside a bridge's end is on its level. Nor a stretch the
+ * road leads onto another bridge from (`onto`, by node) that the deck does not pass over: it is on
+ * the level of both, as Cesena's track 1501218485 onto the footbridge 1446448275 beside the
+ * bridge 191640668.
  */
 const lanesUnder = (
   deck: RoadF,
   road: RoadF,
   outer: readonly [boolean, boolean],
+  onto: (id: string) => boolean,
 ): Array<Crossing> => {
   const nodes = new Set(deck.pts.flatMap((v) => (v.id === undefined ? [] : [v.id])))
   if (road.pts.some((v) => v.id !== undefined && nodes.has(v.id))) return []
@@ -39,10 +43,16 @@ const lanesUnder = (
     from = outer[0] ? END_RUN : 0,
     to = arcDeck.at(-1)! - (outer[1] ? END_RUN : 0)
   const out: Array<Crossing> = []
+  const leads = road.pts.flatMap((v, i) => (v.id !== undefined && onto(v.id) ? [arc[i]!] : []))
   let best: (Crossing & { readonly d: number }) | undefined,
+    since = 0,
     sides = new Set<boolean>()
-  const close = () => {
-    if (best !== undefined && sides.size === 1) {
+  const close = (at: number) => {
+    if (
+      best !== undefined &&
+      sides.size === 1 &&
+      !leads.some((s) => s > since - STEP && s < at + STEP)
+    ) {
       const { d: _, ...at } = best
       out.push(at)
     }
@@ -53,13 +63,14 @@ const lanesUnder = (
     const { x, y } = pointAt(road.pts, arc, sb),
       o = nearestAlong(deck.pts, arcDeck, x, y)
     if (o.d > reach || o.s <= from || o.s >= to) {
-      close()
+      close(sb)
       continue
     }
+    if (best === undefined) since = sb
     sides.add(o.left)
     if (best === undefined || o.d < best.d) best = { x, y, sa: o.s, sb, d: o.d }
   }
-  close()
+  close(arc.at(-1)!)
   return out
 }
 
@@ -79,12 +90,14 @@ export const lanesUnderDecks = (
   roads: ReadonlyArray<RoadF>,
   over: (up: RoadF, down: RoadF) => boolean,
 ): Array<LaneUnder> => {
-  const ends = new Map<string, number>()
+  // The bridges by their nodes, those between their ends too: Cesena's track 1501218485 meets the
+  // footbridge 1446448275 at one 7 m short of its end.
+  const bridges = new Map<string, Array<RoadF>>()
   for (const r of roads)
     if (r.bridge === true)
-      for (const v of [r.pts[0]!, r.pts.at(-1)!])
-        if (v.id !== undefined) ends.set(v.id, (ends.get(v.id) ?? 0) + 1)
-  const outer = (id: string | undefined) => id === undefined || ends.get(id) === 1
+      for (const id of new Set(r.pts.map((v) => v.id)))
+        if (id !== undefined) bridges.set(id, [...(bridges.get(id) ?? []), r])
+  const outer = (id: string | undefined) => id === undefined || bridges.get(id)!.length === 1
   const atGrade = roads
     .filter((r) => !lifted(r) && isDrivable(r.cls))
     .map((r) => ({ r, box: lineBox(r.pts) }))
@@ -92,11 +105,12 @@ export const lanesUnderDecks = (
     if (up.bridge !== true || !isDrivable(up.cls)) return []
     const [x0, y0, x1, y1] = lineBox(up.pts),
       open = [outer(up.pts[0]!.id), outer(up.pts.at(-1)!.id)] as const
+    const onto = (id: string) => bridges.get(id)?.some((r) => !over(up, r)) === true
     return atGrade.flatMap(({ r: down, box }) => {
       const reach = laneReach(up, down)
       if (!boxesMeet([x0 - reach, y0 - reach, x1 + reach, y1 + reach], box)) return []
       if (!over(up, down) || oneRoad(up, down)) return []
-      return lanesUnder(up, down, open).map((c) => ({ up, down, c }))
+      return lanesUnder(up, down, open, onto).map((c) => ({ up, down, c }))
     })
   })
 }

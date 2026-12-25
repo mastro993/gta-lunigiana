@@ -39,6 +39,11 @@ export interface Bound {
    * ends and its line between them alike.
    */
   readonly here?: true
+  /**
+   * False where the bound holds its own sample alone (`Pin.pulls`): bounds side by side all along a
+   * deck's edge pulled the road 491595994 past the A15's 1.7 m farther down than under it.
+   */
+  readonly pulls?: false
 }
 
 /**

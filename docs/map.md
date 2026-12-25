@@ -3652,7 +3652,12 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   up onto the deck. A deck fitted before the road is not raised over it as over a road it crosses:
   the ground beside a deck may be the bank its road came on. A road that meets the deck at a node,
   the other carriageway of the deck's road, one within 4 m (`END_RUN`) of an end where the bridge
-  meets the ground, and a path take no such bound. Each bound holds on its own road's
+  meets the ground, and a path take no such bound. Nor does one that leads there onto another
+  bridge the deck does not pass over: bound, Cesena's track 1501218485 ended 5.4 m under the
+  footbridge 1446448275 it leads onto, beside the bridge 191640668. The bounds under an edge hold
+  their own samples alone (`Bound.pulls`): each pulling the road round it toward its level, as a
+  crossing's few do, they took 491595994 1.7 m lower past the deck than under it, and back up at
+  20%. Each bound holds on its own road's
   samples (`on` in `profiles.ts`): where a chain crosses itself, the chain's nearest sample may lie
   on the other level, and the bridge's bound lifted the loop to it. And it holds at the profile
   samples on both sides of the crossing (2 m either way), as one at the nearest sample left 0.1–0.2

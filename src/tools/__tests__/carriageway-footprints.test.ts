@@ -128,6 +128,22 @@ test("a walker and a car on a road running along under a deck's edge stay under 
   }
 })
 
+// Regression (issue #245): with every one of its bounds side by side pulling the profile round it, the
+// road 491595994 fell 1.7 m farther past the A15's deck, where nothing passes over it, and climbed
+// back at 20%.
+test("a road running along under a deck's edge dips no farther past the deck than under it", () => {
+  // A bank at the deck's level, 3 m lower past its edge.
+  const ground = (_x: number, y: number) => 106 - 3 * Math.min(1, Math.max(0, (y - 10) / 15))
+  const deck = road(1, "motorway", 11.4, [v(-190, 0), v(190, 0)], { bridge: true, layer: 1 }),
+    beside = road(2, "unclassified", 9.8, [v(-190, 7), v(30, 7), v(60, 30), v(190, 30)])
+  const [d, r] = built([deck, beside], ground).lines
+  const least = d!.z[0]! - 5.5
+  assert.ok(
+    Math.abs(Math.min(...r!.z) - least) < 0.15,
+    `${Math.min(...r!.z)} m, held at ${least} m`,
+  )
+})
+
 // Regression (issue #245): the core of a way reaches 2.3 m past its carriageway, and held there the
 // cells a lower way beside it runs in: the yard's tracks by the road 1352409569's mouth at Vezzano,
 // and the A15's carriageway at grade by the steps 374756566 under its deck.
