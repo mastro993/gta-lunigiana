@@ -47,9 +47,21 @@ export class HttpError extends Error {
   }
 }
 
-/** The response for `url` (cancelled by `signal`); throws, naming the file, on an HTTP error. */
+/**
+ * The connection failed under a download: the request never got an answer, or its body broke off.
+ * Never the file's own fault: bytes that arrive whole and are wrong fail in the gunzip or the decode.
+ */
+export class ConnectionError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause })
+  }
+}
+
+/** The response for `url` (cancelled by `signal`); throws, naming the file, on an HTTP error, and a `ConnectionError` with no answer. */
 export const fetchFile = async (url: URL, signal?: AbortSignal): Promise<Response> => {
-  const response = await fetch(url, { signal })
+  const response = await fetch(url, { signal }).catch((error: unknown) => {
+    throw new ConnectionError(error)
+  })
   if (!response.ok || response.body === null) throw new HttpError(url, response.status)
   return response
 }
@@ -63,27 +75,35 @@ const permanent = (error: unknown): boolean =>
 /**
  * The gzipped body of `response`, gunzipped as it arrives; `count` hears the size of each
  * compressed chunk (the loading bar's bytes). The files are named `.bin`, so no server labels them
- * `Content-Encoding: gzip` and the browser leaves them for this to gunzip.
+ * `Content-Encoding: gzip` and the browser leaves them for this to gunzip. A body that breaks off
+ * throws a `ConnectionError`; the browser's own error is a `TypeError` for that and for bad gzip alike.
  */
 export const gunzipped = async (
   response: Response,
   count?: (bytes: number) => void,
 ): Promise<Uint8Array> => {
-  const body = response.body!
-  const counted =
-    count === undefined
-      ? body
-      : body.pipeThrough(
-          new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-            transform(chunk, out) {
-              count(chunk.byteLength)
-              out.enqueue(chunk)
-            },
-          }),
-        )
-  return new Uint8Array(
-    await new Response(counted.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
-  )
+  const reader = response.body!.getReader()
+  let lost: ConnectionError | undefined
+  const counted = new ReadableStream<Uint8Array<ArrayBuffer>>({
+    pull: async (out) => {
+      const { done, value } = await reader.read().catch((error: unknown) => {
+        lost = new ConnectionError(error)
+        throw lost
+      })
+      if (done) return out.close()
+      count?.(value.byteLength)
+      out.enqueue(value)
+    },
+    cancel: (reason) => reader.cancel(reason),
+  })
+  try {
+    return new Uint8Array(
+      await new Response(counted.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+    )
+  } catch (error) {
+    // Not what the pipe throws: a browser may put an error of its own in the place of the stream's.
+    throw lost ?? error
+  }
 }
 
 /** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`). */
