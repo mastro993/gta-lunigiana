@@ -66,11 +66,19 @@ const OUTSIDE = [0.25, 0.5] as const
 const SPAN = 2 * ONE_LEVEL - 1
 /** How far past a deck's end, along it, someone walking onto it along a road meeting the end may go, m: the walk walls round it open that far, and a body's radius farther beside the deck (`open`). */
 const ONTO = 2
+/** An eighth of the way round someone's body from its side, along either axis, m. */
+const DIAGONAL = PERSON_RADIUS * Math.SQRT1_2
 /** The points round someone's body, from its middle, m: eight on its circle. */
-const BODY = Array.from({ length: 8 }, (_, k) => [
-  PERSON_RADIUS * Math.cos((k * Math.PI) / 4),
-  PERSON_RADIUS * Math.sin((k * Math.PI) / 4),
-]) as ReadonlyArray<readonly [number, number]>
+const BODY = [
+  [PERSON_RADIUS, 0],
+  [DIAGONAL, DIAGONAL],
+  [0, PERSON_RADIUS],
+  [-DIAGONAL, DIAGONAL],
+  [-PERSON_RADIUS, 0],
+  [-DIAGONAL, -DIAGONAL],
+  [0, -PERSON_RADIUS],
+  [DIAGONAL, -DIAGONAL],
+] as const
 /** How far past its carriageway a car on a road reaches, m. */
 const CAR_PAD = 0.5
 /**
