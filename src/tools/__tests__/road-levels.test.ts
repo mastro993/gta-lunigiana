@@ -485,3 +485,25 @@ test("roadLevels: a road running along under a bridge's edge, its nearer lane's 
   // Nor on a path beside it, which follows its own rule.
   assert.deepEqual(bounds(deck, { ...lane(7), cls: "path" }, deck), [])
 })
+
+// Regression (#247): the footbridge 93746169 leaves Via Aurelia over the footway 1423036800, 3.4 m
+// off the primary's centreline inside its 9.2 m carriageway: the bridge rose 4.7 m in 5 m to clear
+// it, and it dipped 1.5 m under the road.
+test("roadLevels: a path inside the carriageway of the road a footbridge leaves is no crossing under it", () => {
+  const aurelia = road(1, "primary", [v(-40, 0), v(0, 0, "a"), v(40, 0)], { w: 9.2 }),
+    bridge = road(2, "path", [v(0, 0, "a"), v(0, 60)], { bridge: true }),
+    sidewalk = road(3, "path", [v(-40, 3.4), v(40, 3.4)]),
+    beyond = road(4, "path", [v(-40, 20), v(40, 20)])
+  const over = (roads: ReadonlyArray<RoadF>) =>
+    roadLevels({ roads, ground: () => 100, fitted: () => false, zAt: () => 100 }).over.map((o) => [
+      o.up.id,
+      o.down.id,
+    ])
+  assert.deepEqual(over([aurelia, bridge, sidewalk, beyond]), [[2, 4]])
+  // Beside a road the bridge does not leave, it is a crossing, as the road is.
+  const apart = { ...aurelia, pts: [v(-40, 0), v(40, 0)] }
+  assert.deepEqual(over([apart, bridge, sidewalk]), [
+    [2, 1],
+    [2, 3],
+  ])
+})

@@ -488,3 +488,22 @@ test("pathApproaches holds a sample at the tightest of the clearances on it, wha
     assert.equal(line.z[line.pts.findIndex((p) => p.x === 20)], 106, `${order}`)
   }
 })
+
+// Regression (#247): the bank path 159053025 over Via Fonda's bridge, on the bank's own level.
+test("pathApproaches ships a deck's level across a deck the path runs over, and writes nothing there", () => {
+  const path = way(1, "path", [v(-40, 0, "a"), v(40, 0, "b")])
+  const deck = [-4, -2, 0, 2, 4].map((x) => ({ x, y: 0, z: 101 }))
+  const { lines, claims } = pathApproaches(
+    pathsAtGrade([path]),
+    [],
+    new Map(),
+    () => deck,
+    { ground: flat },
+    [path],
+  )
+  const line = lines.get(path)!
+  const on = line.pts.flatMap((p, k) => (Math.abs(p.x) <= 2 ? [line.z[k]] : []))
+  assert.ok(on.length > 0 && on.every((z) => z === 101), `${line.z}`)
+  assert.deepEqual([line.z[0], line.z.at(-1)], [undefined, undefined], "its ends on the grid")
+  assert.deepEqual(claims, [])
+})
