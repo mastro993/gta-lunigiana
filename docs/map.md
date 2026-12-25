@@ -4371,7 +4371,7 @@ deck only from its level, along the road at its ends.
   holds, on it or on the road at its ends, passes every wall, and anyone on the ground below,
   within 2 m of that level, meets them. So a deck's ends stay open to its road's level by the walls'
   level alone. A wall within the walkers' reach of a road meeting a deck's end (`footReach` +
-  `PERSON_RADIUS`, behind the end and up to `ONTO` past it: what `open` reads below) stands that
+  `PERSON_RADIUS`, round the road's line to the end: what `open` reads below) stands that
   far under the end's top too, and where several decks end at one node (a road bridge and the
   sidewalks' bridges drawn beside it, 0.7 m higher) the end's top is the lowest of theirs: the
   ends are keyed by their node, and the last deck's top was kept. By Filattiera the secondary bridge
@@ -4398,8 +4398,13 @@ deck only from its level, along the road at its ends.
   verge a few tenths of a metre to a metre under the end's top lies in the low space, so the walk
   walls round the end stopped them there (18 of Lunigiana's deck ends, 7 of Cesena's, 2 of the L's).
   A road meeting a deck's end (a vertex of its at the end) opens the walk walls round it as far as
-  its walkers go (`footReach` + `PERSON_RADIUS`), behind the end and up to `ONTO` (2 m) past it,
-  where the ground stands within 2 m (`ONE_LEVEL`) of the end's top. Farther under the deck the
+  its walkers go (`footReach` + `PERSON_RADIUS`), behind the end and up to `ONTO` (2 m) and
+  `PERSON_RADIUS` (0.35 m) past it, where the ground stands within 2 m (`ONE_LEVEL`) of the end's
+  top. The opening follows the road's line out to the walls, whatever its segments' lengths. Both
+  come of two of Sarzana's short decks (issue #246): cut at `ONTO`, a wall's end stood in the way
+  of the walker 1.9 m past the end of 262912001, whose road 814776139 turns 78° onto it; and
+  followed over one segment, 0.5 m long on the service road 1149354825, the walls of the deck
+  1149354823 beside 1149354824 shut its verge 5 m before the end. Farther under the deck the
   walls stay: opening as far as the walkers' reach round the end let a walker up onto bridge
   798008343 5.1 m from its end. A verge that dips 2 m or more under the end on its way (a ditch: 6.7
   m under 102308011's), or runs beside the deck more than 2 m past its end (a road turning back
@@ -5819,9 +5824,7 @@ broad phase over the whole map joined from the tiles (`wholeMap`), as the game h
   limitations](#known-data-limitations)): the steps' bridge 717897184's last end, in a
   micro-mapped knot by Aulla; and Sarzana's, by the user's choice after three rounds of fixes
   (issue #20): the A15's viaduct 156568131, which a walker and a car climb from the road
-  491595994 beside it, and the ends of two short decks over ditches, the residential bridge
-  262912001's first and the service bridge 1149354824's first, whose verges meet the walls under
-  them.
+  491595994 beside it.
 - `src/sim/population/__tests__/density.map-test.ts` sums the residents at 6,000 points, half of
   them within 40 m of a seam, by 4 reaches (45, 60, 140 and 250 m), and `farms.map-test.ts` reads
   the buildings near 20,000 points and every farm by 3 reaches (10, 25 and 40 m), whether each
@@ -6785,12 +6788,7 @@ run.
     (`under-decks.map-test.ts`): Sarzana's road 491595994, 9.8 m wide on the survey's
     carriageways, runs beside it at (−19607.5, −5037.8), its centreline 6.35 m off the deck's,
     outside the deck's 5.7 m half-width, so no clearance bound holds it, and its carriageway
-    overlaps the deck's edge by up to 4.25 m on terrain at the deck's level. And at two short decks
-    over ditches a verge meets the walls under the deck before its end: the right verge of the
-    residential road 814776139 sinks 1.46 m under the 10.7 m bridge 262912001's top at (−11882,
-    −5592), short of the 2 m that would make it a ditch, and meets the wall 4.3 m before the end;
-    the left verge of the service road 1149354825 meets the 19 m bridge 1149354824's, 0.6 m under
-    its top, 5 m before its end at (−13108, −6415).
+    overlaps the deck's edge by up to 4.25 m on terrain at the deck's level.
   - Two passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
     and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
     decks fork off the A12's and the SS1's at a shared vertex and leave their level while the

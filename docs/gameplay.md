@@ -78,13 +78,12 @@ back once it rests on a seat.
   a bank under a deck, the player stops where the headroom runs out, and comes onto the deck only at
   its level, along the road at its ends. The walls stand at the ground's level, 2.5 m or more under
   the deck, so nobody on the deck or on the road onto it meets them
-  ([map.md](map.md#walls-under-the-decks)). Sarzana's part leaves three places that do otherwise,
-  which the user chose after three rounds of fixes to list as known limits (issue #20,
+  ([map.md](map.md#walls-under-the-decks)). Sarzana's part leaves one place that does otherwise,
+  which the user chose after three rounds of fixes to list as a known limit (issue #20,
   [map.md](map.md#known-data-limitations); `under-decks.map-test.ts`, which fails on any other and
-  on these once they are fixed): the road 491595994 runs beside the A15's viaduct 156568131, its
+  on this one once it is fixed): the road 491595994 runs beside the A15's viaduct 156568131, its
   carriageway over the deck's edge on ground at the deck's level, so a walker or a car on it comes
-  up onto the deck there; and a verge of the roads onto the bridges 262912001 and 1149354824, short
-  decks over ditches, meets the wall under the deck 4.3 and 5 m before its end.
+  up onto the deck there.
 - Knocked down, the player cannot steer and slides to a stop (10 m/s²).
 - **In a river, a stream, a lake or the sea** the player wades, slower the deeper it is (a sprint
   most of all) and pushed by the current, until the water reaches his chest or the current takes
