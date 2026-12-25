@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { RoadF } from "../features.ts"
 import type { V } from "../geometry.ts"
-import { replayClaims } from "../grid-claims.ts"
+import { claimOf, replayClaims } from "../grid-claims.ts"
 import {
   APPROACH_GRADE,
   type ApproachLine,
@@ -312,6 +312,55 @@ test("pathApproaches writes its level where it crosses under a bridge on the gro
     { ground: flat },
   ).lines.get(lane)!
   assert.equal(over.z[over.pts.findIndex((p) => p.x === 20)], 100, "its level over the bore")
+})
+
+// Regression (issue #245): the A15's carriageway at grade by its deck at Santo Stefano di Magra held
+// a cell of the steps 374756566 under that deck by its core, 2.3 m past its edge, 3.4 m over them.
+test("pathApproaches takes the ground a path under a deck runs in from the shoulder of a higher road's core, and a path under none leaves it", () => {
+  // A road at grade 8 m wide along y −6 at 106 m, its core reaching y 0.3, and a path along y 0.
+  const lane = way(2, "path", [v(0, 0), v(40, 0)])
+  const at = (kind: "min" | "max", y: number) => {
+    const { claims } = pathApproaches(
+      pathsAtGrade([lane]),
+      [],
+      new Map(),
+      () => [{ x: 20, y: 0, z: kind === "max" ? 104 : 96, kind }],
+      { ground: flat },
+      [lane],
+    )
+    const x = [-20, 60],
+      road = { x, y: [-6, -6], s: [0, 80], z: Float64Array.of(106, 106), vertexSample: [0, 1] }
+    const cols = 21,
+      g: Grid = {
+        cell: 4,
+        cols,
+        rows: 11,
+        x0: -20,
+        y0: -20,
+        ax: -20,
+        ay: -20,
+        z: new Float64Array(cols * 11).fill(103),
+      }
+    replayClaims(
+      g,
+      [
+        claimOf(
+          road,
+          () => 8,
+          0,
+          8,
+          () => false,
+        ),
+        ...claims,
+      ],
+      new Uint8Array(cols * 11).fill(255),
+      new Uint8Array(cols * 11),
+    )
+    return g.z[((y + 20) / 4) * cols + (20 + 20) / 4]
+  }
+  assert.equal(at("max", 0), 100, "under a deck, the path's level")
+  assert.equal(at("min", 0), 106, "over a bore, the road's")
+  assert.equal(at("max", -4), 106, "in the road's carriageway, the road's")
 })
 
 // Regression: an approach's core round a footbridge's end held the ground under the deck at the

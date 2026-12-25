@@ -233,6 +233,17 @@ const fitApproach = (
     const id = piece.pts[vertexAt.get(k) ?? -1]?.id
     return lead.has(k) && id !== undefined && deckEndAt(id)
   }
+  const stretch = claimOf(
+    p,
+    () => piece.w,
+    PATH_PASS.rank,
+    BLEND,
+    (k) => (off[k]! | off[k + 1]! | held[k]! | held[k + 1]!) === 0,
+    undefined,
+    deckEnd,
+  )
+  // Under a deck, its core takes the nodes a higher way's core holds past its carriageway's edge.
+  const under = clears.some((b) => b.kind === "max")
   return {
     line: {
       pts: keep.map((k) => piece.pts[vertexAt.get(k)!] ?? { x: p.x[k]!, y: p.y[k]! }),
@@ -241,17 +252,7 @@ const fitApproach = (
     // The stretch first: its core keeps the nodes the round end of a hold's core reaches too.
     claims: [
       ...(off.includes(1) || held.includes(1)
-        ? [
-            claimOf(
-              p,
-              () => piece.w,
-              PATH_PASS.rank,
-              BLEND,
-              (k) => (off[k]! | off[k + 1]! | held[k]! | held[k + 1]!) === 0,
-              undefined,
-              deckEnd,
-            ),
-          ]
+        ? [under ? { ...stretch, sinks: new Uint8Array(n).fill(1) } : stretch]
         : []),
       ...holds,
     ],

@@ -223,6 +223,32 @@ export const grownBox = (
   r: number,
 ): [number, number, number, number] => [x0 - r, y0 - r, x1 + r, y1 + r]
 
+/**
+ * The point of polyline `pts` (arc lengths `arc`) nearest (x, y): its distance and arc length, and
+ * whether (x, y) lies on the line's left there.
+ */
+export const nearestAlong = (
+  pts: ReadonlyArray<V>,
+  arc: ReadonlyArray<number>,
+  x: number,
+  y: number,
+): { readonly d: number; readonly s: number; readonly left: boolean } => {
+  let d = Infinity,
+    s = 0,
+    left = false
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const a = pts[k]!,
+      ex = pts[k + 1]!.x - a.x,
+      ey = pts[k + 1]!.y - a.y,
+      l2 = ex * ex + ey * ey,
+      t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * ex + (y - a.y) * ey) / l2)) : 0,
+      e = Math.hypot(a.x + ex * t - x, a.y + ey * t - y)
+    if (e < d)
+      [d, s, left] = [e, arc[k]! + (arc[k + 1]! - arc[k]!) * t, ex * (y - a.y) - ey * (x - a.x) > 0]
+  }
+  return { d, s, left }
+}
+
 export interface Crossing {
   readonly x: number
   readonly y: number

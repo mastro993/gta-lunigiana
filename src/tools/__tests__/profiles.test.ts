@@ -725,6 +725,54 @@ test("profile lets go of a junction overlap that leaves its road past its grade 
   )
 })
 
+// Regression (#245): the ramps 182148403 and 225715149 fork off the A15's viaduct at 16° and 22° and
+// fell 11 % from the shared vertex on, 2.2 and 1.8 m under it where their lines left its surface,
+// and a car on either ramp's own line rode the viaduct 0.5 m over it.
+/** A viaduct 10 m wide at 140 m along y 0, its spans joined at x 100, and a ramp of `length` m off that joint at about 20° down to the ground at 100 m + `foot`. */
+const forking = (length: number, foot: number) => {
+  const west = { pts: [v(0, 0, "w"), v(100, 0, "j")], bridge: true as const },
+    east = { pts: [v(100, 0, "j"), v(400, 0, "e")], bridge: true as const },
+    at = (s: number, id: string) => v(100 + 0.94 * s, -0.342 * s, id),
+    ramp = { pts: [at(0, "j"), at(length / 2, "m"), at(length, "f")], bridge: true as const }
+  const { profile, zAt, zOf } = makeProfiler((x, y) => (y < -1 ? 100 + foot : 140))
+  profile(
+    [west, east].map((item) => ({ item, rev: false })),
+    { w: 10, ...passOf("motorway"), meets: true },
+  )
+  profile([{ item: ramp, rev: false }], { w: 6, ...passOf("primary"), meets: true })
+  return { ramp: (s: number) => zAt(ramp, s), foot: zOf.get(ramp)!.at(-1)! }
+}
+
+test("profile holds a deck forking off another at that deck's level as far as it lies on its surface", () => {
+  // The ramp's line leaves the viaduct's surface, 5.3 m off its line, 15.5 m on; it falls 24 m in 200.
+  const { ramp, foot } = forking(200, 16)
+  for (let s = 0; s <= 15; s++)
+    assert.ok(
+      Math.abs(ramp(s) - 140) < 0.02,
+      `${s} m on at ${ramp(s).toFixed(2)} m, the viaduct at 140`,
+    )
+  assert.ok(Math.abs(ramp(200) - foot) < 0.02 && foot < 118, `its foot at ${foot.toFixed(2)} m`)
+  for (const s of [60, 120, 180]) {
+    const line = 140 + ((foot - 140) * (s - 15.5)) / (200 - 15.5)
+    assert.ok(
+      Math.abs(ramp(s) - line) < 0.05,
+      `${s} m on at ${ramp(s).toFixed(2)} m, straight ${line.toFixed(2)}`,
+    )
+  }
+})
+
+test("profile leaves a deck forking off another straight where it could not leave it within its road's grade", () => {
+  // It falls 14.5 % in its 100 m, and from 15.5 m on would fall 17 %, past the primary's 15 %.
+  const { ramp, foot } = forking(100, 25.5)
+  for (const s of [10, 50, 90]) {
+    const line = 140 + ((foot - 140) * s) / 100
+    assert.ok(
+      Math.abs(ramp(s) - line) < 0.05,
+      `${s} m on at ${ramp(s).toFixed(2)} m, straight ${line.toFixed(2)}`,
+    )
+  }
+})
+
 // Regression: the SS63's bridge over the Rosaro at Soliera is two OSM ways; taken piece by piece,
 // their joint fell toward the ground 12 m under it, and the deck sagged 4.9 m there (12 % and 6 %).
 // So did the rail's, past the reach of its smoothing: the Pontremolese's second track crosses the
