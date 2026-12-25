@@ -287,24 +287,18 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
   // Aulla (issue #20; the user's choice, after three rounds of fixes, to list them as known limits:
   // docs/map.md, Known data limitations): the A15's piece 1514016673, mapped at grade between its
   // viaducts, holds the cell 2.3 m from its steps, which drop 5.4 m in the 2.9 m past the
-  // carriageway's edge, more than the 4 m grid holds; three ends pinned at the ground by a road
-  // fitted first, before the deck's or bore's clearance; the Canale Lunense's bank path under a
+  // carriageway's edge, more than the 4 m grid holds; the Canale Lunense's bank path under a
   // bridge level with the bank, which would dip into the canal; two micro-mapped knots of paths,
   // stubs and bores no fit can part, by Vezzano Ligure's station and, in Aulla's part, at (−16497,
   // 5329); and the footbridge 93746169 leaving Via Aurelia at its level over the path inside the
   // primary's carriageway. One more only the bus's reach finds (its 5.53 m half-diagonal, past the
   // truck's 3.99), still over ONE_LEVEL, within MARGIN only (issue #174, a known limit): the
-  // SS63's bridge 48966619, a bus's road, 2.26 m over the SP25dir (883152665); the track bridge
-  // 99473194, 2.45 m over the A12's carriageway 311538487 where the terrain stood over it, clears it
-  // since the terrain was brought under the carriageways (issue #211). And the track 140773011 at grade 2.35 m
+  // SS63's bridge 48966619, a bus's road, 2.26 m over the SP25dir (883152665). And the track 140773011 at grade 2.35 m
   // over the railway's shallow bore 140772193 at (−11811, 5263), over ONE_LEVEL within MARGIN only:
   // its profile was fitted under the terrain, which stood over it there and held it 2.5 m up until
   // the terrain was brought under the carriageways (issue #211).
   lunigiana: [
     [374756512, 374756566],
-    [99473194, 300940651],
-    [311538487, 99473496],
-    [238380861, 378473973],
     [647881621, 159053025],
     [1419380935, 1419380923],
     [717088457, 717088463],
