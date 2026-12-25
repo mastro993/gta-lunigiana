@@ -140,6 +140,21 @@ test("ready: every tile a step reads round the player and round the extra point 
   assert.equal(stream.ready(near, respawn), true)
 })
 
+test("a tile the next step reads starts at once though three others hold every slot: one more at a time, and none for the others", async () => {
+  const net = fake(["0_0"])
+  const stream = makeTileStream(net.host)
+  stream.update(near, undefined, new Set(["2_0"]))
+  assert.deepEqual(net.pending(), ["-1_-1", "0_-1", "-1_0"], "the kilometre round the player")
+  // The player dies: the game stands still for the respawn's tile, and no slow download need end first.
+  const respawn = { x: -1000, y: -3000 }
+  stream.update(near, respawn, new Set(["2_0"]))
+  assert.deepEqual(net.pending(), ["-1_-1", "0_-1", "-1_0", "-1_-2"])
+  net.answer("-1_-1")
+  await settle()
+  stream.update(near, respawn, new Set(["2_0"]))
+  assert.deepEqual(net.pending(), ["0_-1", "-1_0", "-1_-2"], "three run: 2_0 waits its turn")
+})
+
 test("a tile is let go only past 1.5 km from the player, never while the view or the extra point needs it, and the host hears first", () => {
   const net = fake(["0_0", "1_1", "2_0", "-2_-2"])
   const stream = makeTileStream(net.host)

@@ -4,7 +4,8 @@
  * until it is). Each animation frame, paused or not, `update` asks for the tiles the next step reads
  * (round the player and round an `extra` point: the respawn point while the player is dead), then
  * every listed tile within `NEAR` of the player, those the renderer's view needs (`wanted`) and
- * those within `NEAR` of `extra`, in that order. It keeps at most `IN_FLIGHT` downloads going,
+ * those within `NEAR` of `extra`, in that order. It keeps at most `IN_FLIGHT` downloads going
+ * (one more for a tile the next step reads, when none of them is one),
  * cancels one that brings fewer than `PROGRESS` bytes in `DEADLINE` ms or that nothing needs any
  * more, retries a failed one after a wait that doubles (shorter for a tile the next step reads, and
  * over once the browser is `online` again: `Failure`), hands over at most one downloaded tile a
@@ -32,7 +33,7 @@ export interface Point {
 export const NEAR = 1000
 /** A tile is let go only once it lies farther than this (m, along either axis) from the player. */
 export const KEEP = 1500
-/** Downloads running at once, at most. */
+/** Downloads running at once, at most: one more for a tile the next step reads, while none that runs is one. */
 const IN_FLIGHT = 3
 /** The wait (ms) before the first retry of a failed tile; each failure doubles it, up to `RETRY_MAX`. */
 const RETRY = 500
@@ -284,7 +285,9 @@ export const makeTileStream = (host: TileStreamHost) => {
       for (const [key, { until }] of failed) if (until <= t && !need.has(key)) failed.delete(key)
       listen()
       for (const key of need) {
-        if (loading.size >= IN_FLIGHT) break
+        // The game stands still for an urgent tile: it does not wait for a slow download of one that is not.
+        const spare = urgent.has(key) && ![...loading.keys()].some((k) => urgent.has(k)) ? 1 : 0
+        if (loading.size >= IN_FLIGHT + spare) break
         if (here.has(key) || loading.has(key) || arrived.has(key) || gone.has(key)) continue
         const failure = failed.get(key)
         if (failure !== undefined && failure.until > t) {
