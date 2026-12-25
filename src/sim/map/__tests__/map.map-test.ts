@@ -243,12 +243,12 @@ const VILLAGES = {
   Boschetto: { x: -21202.3, y: 2228.1 }, // 1445480746
   Bottagna: { x: -20101.2, y: -854.8 }, // 7395969782
   Buonviaggio: { x: -21677, y: -1925.6 }, // 8566712344
+  Canarbino: { x: -17483, y: -7475.4 }, // 8631872422, by Via Canarbino, which the mask bends round (issue #249)
   Carignano: { x: -11606, y: -1538.8 }, // 1088681747
   Carozzo: { x: -21704.2, y: -3322.7 }, // 1701180014, La Spezia: the mask bends out for it
+  "Casa Borsi": { x: -21524.8, y: 3537 }, // 1445480557
   "Casa Scattina": { x: -20199.9, y: 3055.5 }, // 1445480537
   "Casesa -Pantano": { x: -13319.5, y: 73.5 }, // 12610476327, OSM's name as tagged
-  Canarbino: { x: -17483, y: -7475.4 }, // 8631872422, by Via Canarbino, which the mask bends round (issue #249)
-  "Casa Borsi": { x: -21524.8, y: 3537 }, // 1445480557
   Castello: { x: -22177.9, y: 2585.3 }, // 6822457806, Follo; Follo's hamlet Castello (1389734280) lies outside the play area
   Cerri: { x: -16957.8, y: -7318.8 }, // 1193262139
   Chiamici: { x: -15362.9, y: 2000.7 }, // 6715770051
@@ -264,10 +264,10 @@ const VILLAGES = {
   "Montebello di Cima": { x: -19596.3, y: 4122.4 }, // 1445480005, Bolano's land in Aulla's rectangle, played since this part plays Bolano whole
   "Montebello di Mezzo": { x: -20047, y: 3762.2 }, // 1445480724
   "Monti di Arcola": { x: -18983.5, y: -4673.8 }, // 4706304354
+  "Monti di San Lorenzo": { x: -16290.2, y: -8184.3 }, // 1724215146, Lerici: the mask bends round its road (issue #249)
   Paghezzana: { x: -11660.5, y: -3875.5 }, // 1411140308
   Pagliadiccio: { x: -21290.8, y: 3262.9 }, // 1445480953
   Panigale: { x: -19246, y: 2947.5 }, // 1445480131
-  "Monti di San Lorenzo": { x: -16290.2, y: -8184.3 }, // 1724215146, Lerici: the mask bends round its road (issue #249)
   "Piana Battolla": { x: -22216.3, y: 3562.4 }, // 290590223, Follo
   "Piano di Arcola": { x: -17344.9, y: -4031.8 }, // 8631872420
   "Piano di Follo": { x: -21206, y: -147.8 }, // 316052360, Follo
