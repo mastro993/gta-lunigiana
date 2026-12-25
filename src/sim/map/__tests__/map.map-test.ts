@@ -247,6 +247,8 @@ const VILLAGES = {
   Carozzo: { x: -21704.2, y: -3322.7 }, // 1701180014, La Spezia: the mask bends out for it
   "Casa Scattina": { x: -20199.9, y: 3055.5 }, // 1445480537
   "Casesa -Pantano": { x: -13319.5, y: 73.5 }, // 12610476327, OSM's name as tagged
+  Canarbino: { x: -17483, y: -7475.4 }, // 8631872422, by Via Canarbino, which the mask bends round (issue #249)
+  "Casa Borsi": { x: -21524.8, y: 3537 }, // 1445480557
   Castello: { x: -22177.9, y: 2585.3 }, // 6822457806, Follo; Follo's hamlet Castello (1389734280) lies outside the play area
   Cerri: { x: -16957.8, y: -7318.8 }, // 1193262139
   Chiamici: { x: -15362.9, y: 2000.7 }, // 6715770051
@@ -265,6 +267,7 @@ const VILLAGES = {
   Paghezzana: { x: -11660.5, y: -3875.5 }, // 1411140308
   Pagliadiccio: { x: -21290.8, y: 3262.9 }, // 1445480953
   Panigale: { x: -19246, y: 2947.5 }, // 1445480131
+  "Monti di San Lorenzo": { x: -16290.2, y: -8184.3 }, // 1724215146, Lerici: the mask bends round its road (issue #249)
   "Piana Battolla": { x: -22216.3, y: 3562.4 }, // 290590223, Follo
   "Piano di Arcola": { x: -17344.9, y: -4031.8 }, // 8631872420
   "Piano di Follo": { x: -21206, y: -147.8 }, // 316052360, Follo
@@ -281,6 +284,8 @@ const VILLAGES = {
   Stadano: { x: -16349.5, y: 3078.1 }, // 1267019518
   Tirolo: { x: -17769.6, y: 2181 }, // 1445480436
   Trebiano: { x: -16534.3, y: -6562.7 }, // 1193262135
+  Valeriano: { x: -21874.3, y: -1389.7 }, // 1221791152, by Via Montalbano, which the mask bends round (issue #249)
+  Vecchietto: { x: -12060.3, y: 2252.5 }, // 1267021713
   Villa: { x: -19057.5, y: 1930.1 }, // 1445480571
   // Bagnone's part (#22), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
   // other village and hamlet in its play area that the traffic graph reaches. Where a name is
@@ -987,6 +992,8 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   const reach: Readonly<Record<string, number>> = {
     Sarzana: 110,
     Arcola: 90,
+    Vecchietto: 105,
+    "Casa Borsi": 95,
     "Castiglione del Terziere": 140,
   }
   for (const [name, p] of Object.entries(VILLAGES))

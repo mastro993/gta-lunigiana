@@ -442,3 +442,48 @@ test("the Cisa's mask plays the 13 farm-track loops that leave across the Emilia
   ] as const)
     assert.ok(pointInRing(x, y, mask), `(${x}, ${y}) in play`)
 })
+
+// The user's choice on issue #249: Sarzana's mask bends round the link roads of three villages whose
+// roads reached the rest of the network only past it, so traffic reaches them. The road's vertices
+// (every fourth of Via Canarbino's), from the village's own roads to the network's.
+test("Sarzana's mask plays the link roads of Valeriano, Canarbino and Monti di San Lorenzo whole", () => {
+  const mask = partOf("sarzana").mask!
+  const links = {
+    // Via Montalbano (OSM way 299446212), tertiary.
+    Valeriano: [
+      -22484.2, -2492.4, -22482.6, -2494.9, -22479.1, -2497.6, -22474.4, -2499.7, -22466.4, -2501.3,
+      -22457.3, -2504.3, -22453.3, -2506.3, -22448.9, -2508.2, -22444.2, -2510, -22440.9, -2510.1,
+      -22436.8, -2509.3, -22420.7, -2502.1,
+    ],
+    // Via Canarbino along the ridge, unclassified (299444618, 299444611, 545825813, 299444615,
+    // 323886876, 545825814, 86814823 and 1340323995).
+    Canarbino: [
+      -17890.8, -7397.7, -17951.9, -7394.8, -17991.6, -7437.7, -17998.9, -7493.4, -18009.6, -7499.8,
+      -18065.9, -7401, -18077.4, -7401, -18075.8, -7415.2, -18043.3, -7479.1, -18036, -7538.7,
+      -18032.7, -7595.1, -18015.6, -7623.4, -17993.5, -7627.9, -17990.5, -7633.5, -18024.2, -7636.3,
+      -18052.8, -7613.9, -18053.3, -7586.4, -18061.5, -7547.8, -18092.6, -7511.4, -18092.9, -7458.9,
+      -18123.3, -7428.6, -18170, -7419, -18248.2, -7449.7, -18322.6, -7468.8, -18414.8, -7454.4,
+      -18441.6, -7479.3, -18462.7, -7493.5, -18508.7, -7484.8, -18540.7, -7477.6, -18579.2, -7555.5,
+      -18597.2, -7557.4, -18649.8, -7469, -18662.1, -7419.5, -18655.3, -7367.6, -18669.8, -7349.2,
+      -18739.6, -7363.3, -18815.1, -7376.4, -18880.6, -7384.2, -18929, -7377.5, -19015, -7326.4,
+      -19046.9, -7304.2, -19043.6, -7272.8, -19012.7, -7208.7, -19018.7, -7176.4, -19034.5, -7168.3,
+    ],
+    // Località Monti San Lorenzo (129307162), unclassified.
+    "Monti di San Lorenzo": [
+      -16934.2, -8118.2, -16957.3, -8114.3, -16964.4, -8113.7, -16974.5, -8115.3, -16991.3, -8122,
+      -17007.6, -8128.8, -17033.3, -8140.4, -17061.2, -8154.1, -17087.4, -8166.9, -17103.9, -8174.5,
+      -17109.7, -8176.2, -17113.7, -8175.9, -17119.2, -8173.8,
+    ],
+  }
+  for (const [name, line] of Object.entries(links))
+    for (let k = 0; k < line.length; k += 2) {
+      const x = line[k]!,
+        y = line[k + 1]!
+      assert.ok(pointInRing(x, y, mask), `${name}'s link (${x}, ${y}) in play`)
+      for (let i = 0; i < mask.length; i += 2) {
+        const j = (i + 2) % mask.length
+        const edge = Math.sqrt(segD2(x, y, mask[i]!, mask[i + 1]!, mask[j]!, mask[j + 1]!))
+        assert.ok(edge >= 10, `${name}'s link (${x}, ${y}) ${edge.toFixed(2)} m from the edge`)
+      }
+    }
+})
