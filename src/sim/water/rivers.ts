@@ -18,12 +18,13 @@
 import { Ops } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
-import { inRings, insideSpans, segDist2 } from "../collide.ts"
+import { insideSpans, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { atGrade, deckNear, groundZ } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, reachOf } from "../map/kinds.ts"
+import { edgesAcross, type Rings } from "../map/outline.ts"
 import { derived, eachTile, type Place, placeAt, placeRegion, type Region } from "../map/tiles.ts"
 import { coastOf, edgesOf, shoreward } from "./banks.ts"
 import { channelOf, SEA_LEVEL, SPEED, STAGE } from "./channel.ts"
@@ -62,7 +63,7 @@ interface PoolSurface {
 interface Pool {
   readonly id: number
   readonly kind: "river" | "lake" | "sea"
-  readonly rings: ReadonlyArray<ReadonlyArray<number>>
+  readonly rings: Rings
   /** The box of its outer ring: minX, minY, maxX, maxY. */
   readonly box: readonly [number, number, number, number]
   /** Still water's level, m a.s.l. */
@@ -71,6 +72,8 @@ interface Pool {
   readonly banks: ReadonlyArray<number>
   /** A river polygon's reaches inside it (`insideOf`), by piece then vertex, when it has no `level`. */
   readonly reaches: ReadonlyArray<Reach>
+  /** The nearest of `reaches` to (x, y), however far (`nearestIn`). */
+  readonly nearest: (x: number, y: number) => Nearest
   /** Its surface at (x, y) whatever the flow: its level, or its nearest waterway's bed, stage and flow there. */
   readonly surface: (x: number, y: number) => PoolSurface
 }
@@ -96,6 +99,12 @@ export interface WaterHere {
   readonly bankY: number
 }
 
+/** The nearest of some reaches to a point, and where along it. */
+interface Nearest {
+  readonly reach: Reach
+  readonly t: number
+}
+
 /** Where along which reach a point's water comes from (none: still water's), and the water area it lies in. */
 interface Hit {
   readonly reach: Reach | undefined
@@ -108,7 +117,7 @@ const whole = <T>(items: ReadonlyArray<T> | Layer<T>): Layer<T> =>
   "ids" in items ? items : { ids: items.map((_, k) => k), items }
 
 /** The nearest reach of `own` (by piece then vertex) to (x, y), however far, and where along it: the first on a tie. */
-const nearestOf = (own: ReadonlyArray<Reach>, x: number, y: number) => {
+const nearestOf = (own: ReadonlyArray<Reach>, x: number, y: number): Nearest => {
   let best = own[0]!,
     bestD2 = Number.MAX_VALUE,
     bestT = 0
@@ -117,6 +126,57 @@ const nearestOf = (own: ReadonlyArray<Reach>, x: number, y: number) => {
     if (d2 < bestD2) [best, bestD2, bestT] = [r, d2, t]
   }
   return { reach: best, t: bestT }
+}
+
+/**
+ * How much farther than the nearest from the middle of a `CELL` square a reach can lie and still be
+ * the nearest to a point of the square, m: twice the half diagonal such a point lies off the
+ * middle, and a millimetre for the rounding.
+ */
+const CELL_SPAN = CELL * Math.SQRT2 + 1e-3
+
+/**
+ * `nearestOf` over `own` for any point, the same answer to the bit: it asks only the reaches that can
+ * be the nearest to a point of the point's `CELL` square, in their order, gathered by one walk over
+ * them all on the square's first lookup. The Magra's polygon has 2,302 reaches, a square a few.
+ */
+const nearestIn = (own: ReadonlyArray<Reach>) => {
+  const squares = emptyBuckets<Reach>(CELL)
+  return (x: number, y: number): Nearest => {
+    const cx = Math.floor(x / CELL),
+      cy = Math.floor(y / CELL)
+    let near = bucketItems(squares, cx, cy)
+    if (near.length === 0) {
+      const mx = (cx + 0.5) * CELL,
+        my = (cy + 0.5) * CELL,
+        off = own.map((r) => Math.sqrt(segDist2(mx, my, r.ax, r.ay, r.bx, r.by).d2)),
+        far = off.reduce((least, d) => Math.min(least, d), Infinity) + CELL_SPAN
+      own.forEach((r, k) => {
+        if (off[k]! <= far) addToBuckets(squares, r, mx, my, mx, my)
+      })
+      near = bucketItems(squares, cx, cy)
+    }
+    return nearestOf(near, x, y)
+  }
+}
+
+/**
+ * Whether (x, y) is inside `rings`, as `inRings` answers to the bit, reading only the edges in the
+ * point's band of y (`edgesAcross`: one band, so each edge once): the others do not cross its row. A
+ * river polygon lies whole in every tile it comes near, the Magra's with 1,632 vertices on its outline.
+ */
+const holds = (rings: Rings, x: number, y: number): boolean => {
+  let inside = false
+  for (const ring of rings)
+    edgesAcross(ring, y, y, (i) => {
+      const j = i === 0 ? ring.length / 2 - 1 : i - 1,
+        xi = ring[2 * i]!,
+        yi = ring[2 * i + 1]!,
+        xj = ring[2 * j]!,
+        yj = ring[2 * j + 1]!
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+    })
+  return inside
 }
 
 /** The reaches of `w`'s pieces, by piece then vertex (a zero-length one holds none). */
@@ -189,15 +249,15 @@ const insideOf = (
 }
 
 /**
- * `Pool.surface` of still water at `level`, or of a river polygon with its waterways' `reaches`:
+ * `Pool.surface` of still water at `level`, or of a river polygon by its `nearest` reach:
  * made here, apart from `poolsOf`, whose scope it would keep alive with every reach and edge of the
  * tile (2 MB a tile round Pontremoli).
  */
 const surfaceOf =
-  (level: number | undefined, reaches: ReadonlyArray<Reach>) =>
+  (level: number | undefined, nearest: Pool["nearest"]) =>
   (x: number, y: number): PoolSurface => {
     if (level !== undefined) return { bed: level, stage: 0, ux: 1, uy: 0, speed: 0 }
-    const { reach: r, t } = nearestOf(reaches, x, y)
+    const { reach: r, t } = nearest(x, y)
     return {
       bed: r.bedA + (r.bedB - r.bedA) * t,
       stage: r.stageA + (r.stageB - r.stageA) * t,
@@ -242,12 +302,13 @@ const poolsOf = (a: Layer<Area>, reaches: ReadonlyArray<Reach>): Array<Pool> => 
       const ways = new Set(area.waters ?? []),
         { level } = area
       const ownReaches =
-        level === undefined
-          ? insideOf(
-              reaches.filter((r) => ways.has(r.piece)),
-              area.rings,
-            )
-          : []
+          level === undefined
+            ? insideOf(
+                reaches.filter((r) => ways.has(r.piece)),
+                area.rings,
+              )
+            : [],
+        nearest = nearestIn(ownReaches)
       return [
         {
           id: a.ids[k]!,
@@ -257,7 +318,8 @@ const poolsOf = (a: Layer<Area>, reaches: ReadonlyArray<Reach>): Array<Pool> => 
           ...(level === undefined ? {} : { level }),
           banks: shore.length > 0 ? shore : (own?.all ?? []),
           reaches: ownReaches,
-          surface: surfaceOf(level, ownReaches),
+          nearest,
+          surface: surfaceOf(level, nearest),
         },
       ]
     })
@@ -344,11 +406,10 @@ export const waterIndex = (
   const hitAt = (x: number, y: number): Hit | undefined => {
     const pool = pools.find(
       ({ box, rings }) =>
-        x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && inRings(rings, x, y),
+        x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && holds(rings, x, y),
     )
     if (pool?.level !== undefined) return { reach: undefined, t: 0, pool }
-    if (pool !== undefined && pool.reaches.length > 0)
-      return { ...nearestOf(pool.reaches, x, y), pool }
+    if (pool !== undefined && pool.reaches.length > 0) return { ...pool.nearest(x, y), pool }
     let nearest: Reach | undefined,
       nearestD2 = Number.MAX_VALUE,
       nearestT = 0

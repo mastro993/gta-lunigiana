@@ -483,7 +483,9 @@ walk, sorts it first:
   speed per unit discharge (`channelOf` in `src/sim/water/channel.ts`, from each water's baked bed,
   `Water.floor`), built from the whole pieces and areas the tile holds the first time a query
   reaches it; in a river polygon, the nearest reach of its own waterways where they run in it, each
-  cut at its edge (the cut puts them in every tile the polygon lies in). Of equally near reaches it
+  cut at its edge (the cut puts them in every tile the polygon lies in). It reads only the polygon's
+  edges in the point's band of y and the reaches near its 32 m square, gathered on first use
+  ([water.md](water.md#depth-and-current)). Of equally near reaches it
   keeps the first in (water piece, vertex) order, as one grid over the whole map did. `waterUnder`
   and `walkDry` read them the same way, and `waterIndex` builds these lookups over any water and
   areas: a test's, or the whole map's as the map checks' oracle. `initialRivers` keeps the rivers it
@@ -4822,6 +4824,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
+    `rivers-walked.map-test.ts` and `rivers-walked-cesena.map-test.ts` beside it: the water in and by
+    every river polygon as a walk over all its edges and reaches answers;
     `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
     15 January or 1 March and bare on 15 July (issue #23);
     `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and
