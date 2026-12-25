@@ -3088,7 +3088,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   ground. A deck that clears as first fitted asks nothing: asked of every deck, the roads round the
   coast's bridge 160009179 over the A12, which it clears on its hump, rose by up to 7.9 m; and asked
   whole of both ends, the far end of Cesena's service bridge 1202071335 rose 8.0 m, where its share
-  is 2.45 m.
+  is 2.45 m. So a deck crossed well off its middle can stay short after the refit: the near end asks
+  no more than the whole level, which does not make up for the far end's smaller share. That bridge,
+  crossed about 10 m from one end of its 62 m, went from 4.42 m over the road under it to 4.83 m,
+  of 5.5 m, and stays on `cesena.map-test.ts`'s list.
 - The rail's chains run on through its switches (`chainsOf` with `through`): at a node where three
   or more tracks end, the two leaving it most nearly opposite, turning 60° or less as a line's walk
   does (`MAX_TURN`, headings over `HEADING_SPAN`'s 5 m, `rail-graph.ts`), are one track, so a switch
