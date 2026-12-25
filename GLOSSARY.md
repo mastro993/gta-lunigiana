@@ -122,6 +122,14 @@ _Avoid_: prediction, expected position
 What reads a map file one format version back as one of today's, so two builds either side of a format change can be compared.
 _Avoid_: migration, converter
 
+**Overview**:
+The full map's picture of the whole play area, painted once by the map build beside the tiles (`overview.png`, `src/tools/overview.ts`).
+_Avoid_: world map image, thumbnail
+
+**Small overview**:
+The overview at half its size each way in 64 colours, which the full map shows first and keeps where it is as sharp. The page's build makes it from the overview (`src/tools/vite-overview.ts`), so it is no map file.
+_Avoid_: preview (the build's `preview-map.ts`), thumbnail, low-res map
+
 ## Map checks
 
 **Known limit**:

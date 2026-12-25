@@ -587,7 +587,7 @@ in memory (`density.test.ts`, `density.map-test.ts`).
 
 Host state stays in the host: which map tiles are in memory and the tile stream's downloads
 (`src/stream.ts`), the camera, the render clock, the three.js scene and nodes, the streamed world's
-chunks and the pieces and trees of its tiles, the minimap's tile canvases, the full map's overview
+chunks and the pieces and trees of its tiles, the minimap's tile canvases, the full map's overviews
 while it is open, the tyre marks and smoke, the wrecks' smoke and flames, the level crossings' arms and lights (set every frame from the saved `LevelCrossings`), the
 sky host (its lights, the eased exposure and lamps, the clouds' drift and the shared sky uniforms,
 worked out again from the saved clock and weather every frame, and the shadow box's held size and
@@ -3952,9 +3952,19 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   (`imageSmoothingQuality` "high"). So its lines are as wide as the live paint drew them before the
   overview on a map that long, scale with the map elsewhere (narrower in a 1280 × 720 window, wider
   in a 1920 × 1080 one), and are antialiased where the live paint drew them crisp at screen
-  resolution. The overview downloads the first time M opens (a failed download is tried again at
-  the next opening), is decoded with `createImageBitmap` at each opening and released when the map
-  closes (`overviewBitmap`): decoded, it holds 4 B a pixel, tens of MB. The frame, the labels, the
+  resolution. The first time M opens, the small overview downloads and is shown
+  ([map.md](map.md#the-small-overview)), then the overview's own file downloads behind it
+  (`overviewPicture`): 777 kB, then 8.0 MB. From the key to the picture took 0.76 s at 1.5 MB/s and
+  100 ms of latency and 2.46 s at 0.4 MB/s and 400 ms, against 5.69 and 20.68 s with the overview
+  alone (one run each at 1280 × 720, headless Chrome on a 4-core machine with no GPU, 2026-12-25). The
+  overview is decoded and takes the small one's place only once the map is shown at more than 1 device pixel for 1.5 of the
+  small one's (`SHARP`): zoomed in past 2.3 times at 1280 × 720 and 1.4 at 1920 × 1080, or at once
+  in a window whose map is over 1,280 device pixels wide. If the small one does not come, the
+  overview is shown as soon as it does; if the overview does not, the small one stays. A failed
+  download is tried again at the next opening, and the overview's at a zoom that wants it too. Each
+  is decoded with `createImageBitmap` at each opening that shows it and released when the map closes
+  (`overviewBitmap`): decoded, a picture holds 4 B a pixel, 63 MB for Lunigiana's overview and
+  15.7 MB for its small one. The frame, the labels, the
   north arrow, the scale bar and the player are painted live at screen resolution over it. It names
   the OSM towns, villages and hamlets (`place=*` POIs, localities left out), then the peaks inside a
   HUD landmark district of their name (Monte Sagro, Pizzo d'Uccello...), once per place: two of one
@@ -4021,7 +4031,7 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   arrow in a red ring (no label is red), drawn on its own canvas over
   the map so CSS blinks it (steady under `prefers-reduced-motion`; zoomed away from the player, it
   is not drawn), with a scale bar and the player's district in the header. It is repainted on open,
-  on resize, when the pixel ratio changes, when the overview arrives while it is open, and at the
+  on resize, when the pixel ratio changes, when either overview arrives while it is open, and at the
   next frame after a zoom or a pan. The dialog takes focus when it opens, so screen readers announce
   its title and the district. The data credits (`.credits`) show along its bottom edge; hud.css
   hides them while the map is closed, so play keeps a clear screen.
@@ -4495,7 +4505,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     its screen the map point painted there, the zoom about the cursor, the pan never past the map's
     edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
     after one that failed while the map was shut), decode (at each opening) and release (at each
-    closing, a late one included);
+    closing, a late one included), and the small overview shown before it, kept where it is as
+    sharp, and shown alone when the overview's download drops; `src/tools/__tests__/vite-overview.test.ts`:
+    the small overview's size, palette and clear ground, and the plugin that emits and serves it;
     `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the overview's size under
     Safari's 16.7 MP, the full map's look in it (grass on the play area only, roads by class
     narrowest first, a tunnel dashed, buildings on top, the sea's pieces with no seam on the tile
