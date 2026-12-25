@@ -19,7 +19,8 @@
 // cell, and a road at grade overlapping it climbs into it); any other road opens the walls
 // across its carriageway where its surface is on their level, so no wall stands on a road. A road
 // meeting a deck's end opens the walk walls round it along its verges too, where pedestrians walk
-// onto the deck, up to ONTO past the end where the ground stands within ONE_LEVEL of its top.
+// onto the deck, clear of a walker up to ONTO past the end where the ground stands within ONE_LEVEL
+// of its top.
 import type { Ground } from "../sim/map/ground-model.ts"
 import { DECK_SLAB, footReach, isDrivable, ON_DECK, ONE_LEVEL } from "../sim/map/kinds.ts"
 import { PERSON_HEIGHT, PERSON_RADIUS } from "../sim/tuning.ts"
@@ -63,7 +64,7 @@ const UNDER_TOP = ONE_LEVEL + ON_DECK
 const OUTSIDE = [0.25, 0.5] as const
 /** The most the ground outside one wall may span below a deck's level, m: a wall meets the grounds within ONE_LEVEL of its level, half a metre in from either end of that. */
 const SPAN = 2 * ONE_LEVEL - 1
-/** How far past a deck's end, along it, a road meeting the end opens the walk walls round it, m (`open`). */
+/** How far past a deck's end, along it, someone walking onto it along a road meeting the end may go, m: the walk walls round it open that far and a body's radius (`open`). */
 const ONTO = 2
 /** How far past its carriageway a car on a road reaches, m. */
 const CAR_PAD = 0.5
@@ -186,8 +187,10 @@ const wallsOf = (
     }
   })
   // The decks' ends: each one's top, and the way into its deck from it (a unit vector). The roads
-  // meeting one (a vertex of theirs there): each of their segments from it, out to the widest walls
-  // round an end, as far as its bodies walk onto the deck (`onto`), with the end.
+  // meeting one (a vertex of theirs there): their line from it either way, out to the widest walls
+  // round an end, as far as its bodies walk onto the deck (`onto`), with the end. Along its line, not
+  // its one segment there: the last of the service road 1149354825 is 0.5 m long, and the walls of
+  // the deck beside its end shut its verge 5 m before it (issue #246).
   interface End {
     readonly x: number
     readonly y: number
@@ -218,12 +221,18 @@ const wallsOf = (
     for (let k = 0; 2 * k < pts.length; k++) {
       const end = ends.get(`${pts[2 * k]},${pts[2 * k + 1]}`)
       if (end === undefined) continue
-      for (const j of [k - 1, k + 1]) {
-        if (j < 0 || 2 * j >= pts.length) continue
-        const dx = pts[2 * j]! - end.x,
-          dy = pts[2 * j + 1]! - end.y,
-          f = Math.min(1, (widest + onto) / (Math.hypot(dx, dy) || 1))
-        meeting.add(end.x, end.y, end.x + dx * f, end.y + dy * f, onto, { road: i, end })
+      for (const step of [-1, 1]) {
+        let left = widest + onto
+        for (let j = k; left > 0 && j + step >= 0 && 2 * (j + step) < pts.length; j += step) {
+          const x = pts[2 * j]!,
+            y = pts[2 * j + 1]!,
+            dx = pts[2 * (j + step)]! - x,
+            dy = pts[2 * (j + step) + 1]! - y,
+            len = Math.hypot(dx, dy),
+            f = Math.min(1, left / (len || 1))
+          meeting.add(x, y, x + dx * f, y + dy * f, onto, { road: i, end })
+          left -= len
+        }
       }
     }
   })
@@ -357,8 +366,10 @@ const wallsOf = (
     // it in. One passing under the nearest deck opens none of its walls: it keeps its corridor.
     // A road meeting a deck at its end opens them behind the end as far as its bodies walk onto the
     // deck (`onto`: its verges, for walkers), where the ground stands within ONE_LEVEL of the end's
-    // top: a pedestrian walks on along its verge, which climbs to the deck's level there. Under the
-    // deck they stay, so nobody comes up onto it from under its end.
+    // top: a pedestrian walks on along its verge, which climbs to the deck's level there. They open
+    // PERSON_RADIUS past ONTO, as `onto` reaches past the verge: cut at ONTO, a wall's end stood in the
+    // way of the walker 1.9 m past the end of 262912001, whose road turns 78° onto it (issue #246).
+    // Farther under the deck they stay, so nobody comes up onto it from under its end.
     const mine = new Set(cluster.map((di) => decks[di]!.road))
     const open = (level: number) => (x: number, y: number) => {
       const under = passing[nearest(x, y).deck]!
@@ -367,7 +378,7 @@ const wallsOf = (
         if (
           !mine.has(road) &&
           !under.has(road) &&
-          (x - end.x) * end.ux + (y - end.y) * end.uy <= ONTO &&
+          (x - end.x) * end.ux + (y - end.y) * end.uy <= ONTO + PERSON_RADIUS &&
           end.top - ground(x, y) < ONE_LEVEL
         )
           through = true
