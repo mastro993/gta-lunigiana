@@ -288,20 +288,23 @@ const walkOnto = (
 /**
  * A residential road 4.5 m wide coming from the south, 13° off square, to the start at (0, 0) of a
  * deck 10.7 m long along x, over ground falling `slope` m a metre from the deck's end on; and its
- * walker on the verge on the deck's side, 1.95 m past the end, then on along the deck's verge.
+ * walker along `path`, set out at `from` m a.s.l.: by default on the verge on the deck's side, 1.95 m
+ * past the end, then on along the deck's verge.
  */
-const cornerWalk = (slope: number) => {
-  const verge = vergeOf("residential", 4.5)
-  return walkOnto(
+const cornerWalk = (
+  slope: number,
+  path: ReadonlyArray<number> = [1.95, -6, 1.95, -2.4, 6, -vergeOf("residential", 4.5)],
+  from = 10,
+) =>
+  walkOnto(
     (x) => 10 - slope * Math.max(0, Math.min(x, 6)),
     [
       road(1, "residential", 4.5, [0, 0, 10.7, 0], [10, 10], true),
       road(2, "residential", 4.5, [-9, -39, 0, 0], [10, 10]),
     ],
-    [1.95, -6, 1.95, -2.4, 6, -verge],
-    10,
+    path,
+    from,
   )
-}
 /** The residential deck's top, m. */
 const CORNER_TOP = 10 + ROAD_LIFT.residential
 
@@ -317,6 +320,18 @@ test("deckWalls: a verge dipping a level or more under a deck's end meets the wa
   const { met } = cornerWalk(1.1)
   assert.ok(met !== undefined, "no wall over the ditch")
   assert.ok(Math.abs(met.y + 3.55 + PERSON_RADIUS) < 0.15, `it meets a wall at y ${met.y}`)
+})
+
+test("deckWalls: nobody under a deck comes up onto the road at its end where its verge's walkers go by", () => {
+  // Straight back to the end from under the deck: from 2.3 m under its top, inside the low space, and
+  // from 5.3 m under it, with headroom, on steeper ground.
+  for (const [slope, x, y, from] of [
+    [0.8, 2.7, -1.2, 7.8],
+    [1.3, 4, -2, 4.8],
+  ] as const) {
+    const { met } = cornerWalk(slope, [x, y, 0, y], from)
+    assert.ok(met !== undefined, `no wall between the ground at (${x}, ${y}) and the deck's end`)
+  }
 })
 
 test("deckWalls: a road reaching a deck's end over a short last segment leads its verge's walker past the walls of the deck beside it", () => {

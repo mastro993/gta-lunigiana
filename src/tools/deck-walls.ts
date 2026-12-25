@@ -64,7 +64,7 @@ const UNDER_TOP = ONE_LEVEL + ON_DECK
 const OUTSIDE = [0.25, 0.5] as const
 /** The most the ground outside one wall may span below a deck's level, m: a wall meets the grounds within ONE_LEVEL of its level, half a metre in from either end of that. */
 const SPAN = 2 * ONE_LEVEL - 1
-/** How far past a deck's end, along it, someone walking onto it along a road meeting the end may go, m: the walk walls round it open that far and a body's radius (`open`). */
+/** How far past a deck's end, along it, someone walking onto it along a road meeting the end may go, m: the walk walls round it open that far, and a body's radius farther beside the deck (`open`). */
 const ONTO = 2
 /** How far past its carriageway a car on a road reaches, m. */
 const CAR_PAD = 0.5
@@ -366,19 +366,24 @@ const wallsOf = (
     // it in. One passing under the nearest deck opens none of its walls: it keeps its corridor.
     // A road meeting a deck at its end opens them behind the end as far as its bodies walk onto the
     // deck (`onto`: its verges, for walkers), where the ground stands within ONE_LEVEL of the end's
-    // top: a pedestrian walks on along its verge, which climbs to the deck's level there. They open
-    // PERSON_RADIUS past ONTO, as `onto` reaches past the verge: cut at ONTO, a wall's end stood in the
-    // way of the walker 1.9 m past the end of 262912001, whose road turns 78° onto it (issue #246).
-    // Farther under the deck they stay, so nobody comes up onto it from under its end.
+    // top: a pedestrian walks on along its verge, which climbs to the deck's level there. Beside
+    // the decks they open PERSON_RADIUS past ONTO, as `onto` reaches past the verge: cut at ONTO, a
+    // wall's end stood in the way of the walker 1.9 m past the end of 262912001, whose road turns 78°
+    // onto it (issue #246). Under a deck they open to ONTO alone, and farther in they stay, so nobody
+    // comes up onto it from under its end: opened as far there, 849844664's let a walker with headroom
+    // under it up onto its end.
+    const beside = (x: number, y: number) =>
+      cluster.every((di) => decks[di]!.segs.every((s) => offSegment(s, x, y).d > sides[di]! - RES))
     const mine = new Set(cluster.map((di) => decks[di]!.road))
     const open = (level: number) => (x: number, y: number) => {
       const under = passing[nearest(x, y).deck]!
+      const past = ONTO + (beside(x, y) ? PERSON_RADIUS : 0)
       let through = false
       meeting.within(x, y, ({ data: { road, end } }) => {
         if (
           !mine.has(road) &&
           !under.has(road) &&
-          (x - end.x) * end.ux + (y - end.y) * end.uy <= ONTO + PERSON_RADIUS &&
+          (x - end.x) * end.ux + (y - end.y) * end.uy <= past &&
           end.top - ground(x, y) < ONE_LEVEL
         )
           through = true

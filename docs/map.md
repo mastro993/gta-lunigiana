@@ -4398,13 +4398,15 @@ deck only from its level, along the road at its ends.
   verge a few tenths of a metre to a metre under the end's top lies in the low space, so the walk
   walls round the end stopped them there (18 of Lunigiana's deck ends, 7 of Cesena's, 2 of the L's).
   A road meeting a deck's end (a vertex of its at the end) opens the walk walls round it as far as
-  its walkers go (`footReach` + `PERSON_RADIUS`), behind the end and up to `ONTO` (2 m) and
-  `PERSON_RADIUS` (0.35 m) past it, where the ground stands within 2 m (`ONE_LEVEL`) of the end's
-  top. The opening follows the road's line out to the walls, whatever its segments' lengths. Both
-  come of two of Sarzana's short decks (issue #246): cut at `ONTO`, a wall's end stood in the way
-  of the walker 1.9 m past the end of 262912001, whose road 814776139 turns 78° onto it; and
-  followed over one segment, 0.5 m long on the service road 1149354825, the walls of the deck
-  1149354823 beside 1149354824 shut its verge 5 m before the end. Farther under the deck the
+  its walkers go (`footReach` + `PERSON_RADIUS`), behind the end and up to `ONTO` (2 m) past it,
+  where the ground stands within 2 m (`ONE_LEVEL`) of the end's top. It follows the road's line out
+  to the walls, whatever its segments' lengths: followed over one, 0.5 m long on the service road
+  1149354825, the walls of the deck 1149354823 beside 1149354824 shut its verge 5 m before the end
+  (issue #246). Beside the decks the walls open `PERSON_RADIUS` (0.35 m) farther past the end, clear
+  of a walker's body: cut at `ONTO`, a wall's end stood in the way of the walker 1.9 m past the end
+  of 262912001, whose road 814776139 turns 78° onto it. Under a deck they open to `ONTO` alone:
+  opened as far there, they let a walker with headroom under 849844664 up onto its end, where the
+  under-decks check, which leaves out a deck's last 4 m, does not look. Farther under the deck the
   walls stay: opening as far as the walkers' reach round the end let a walker up onto bridge
   798008343 5.1 m from its end. A verge that dips 2 m or more under the end on its way (a ditch: 6.7
   m under 102308011's), or runs beside the deck more than 2 m past its end (a road turning back
