@@ -6752,14 +6752,12 @@ run.
     −5592), short of the 2 m that would make it a ditch, and meets the wall 4.3 m before the end;
     the left verge of the service road 1149354825 meets the 19 m bridge 1149354824's, 0.6 m under
     its top, 5 m before its end at (−13108, −6415).
-  - Eight passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
+  - Four passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
     and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
     decks fork off the A12's and the SS1's at a shared vertex and leave their level while the
-    carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
-    junction pinned at the ground before their clearance was fitted; and four dead-end stub decks no
-    road leads onto in line, which the check sets out onto from the ground straight on. They are
-    182148403 a → b, 225715149 b → a, 301036802 a → b, 378584336 a → b, 373319164 b → a, 647881614 a
-    → b, 1196314490 a → b and 1455968359 b → a.
+    carriageways still overlap, where the ground reads the flatter deck; and two decks whose end a
+    junction pinned at the ground before their clearance was fitted. They are 182148403 a → b,
+    225715149 b → a, 301036802 a → b and 378584336 a → b.
 
   Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
   (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
@@ -6776,18 +6774,13 @@ run.
     leaves 0.15 m short; over its twin 417607892 it clears (5.58 m). Held at the full clearance at
     both ends of every bridge over the rail, it cleared, but Cesena's viaducts over its tracks rose
     up to 4.4 m.
-  - The track bridge 1244970950 "Ponte Antico" (`layer` 1, its two nodes on no other way, mapped
-    in the changeset that retagged the SP32's wooden bridge 96833269) starts 1.9 m off that deck's
-    centreline at (−22364.6, 14551.7), inside its 7.4 m carriageway and 4.3 m under its top: a
-    dead-end stub deck no road leads onto, so `ground.map-test.ts` sets out from the SP32 straight
-    on and stays on its deck (`1244970950 a → b`). The 2023 orthophoto shows the one bridge.
   - The rail 417863522 stands 1.0 m over the ground at (−21000.4, 23949.6), 0.5 m past the east
     end of its bridge over the track 210633854's bore (`rail.map-test.ts`): the Fosso dell'Ardoglia
     (788274659, sized 4 m) runs under the bridge at 58°, and its bed node (−21004, 23948), 2.2 m
     off its line, which no claim writes, is a corner of the 4 m cell the at-grade track enters.
     The 2023 orthophoto shows an embankment unbroken past the bridge.
-- **The coast's part keeps nine limits that no rule for every feature alike clears** (issue #21).
-  The checks list the first six (by OSM id where they read features, each of which must still fail,
+- **The coast's part keeps eight limits that no rule for every feature alike clears** (issue #21).
+  The checks list the first five (by OSM id where they read features, each of which must still fail,
   so a fix drops it, while any other failure still fails the check: [Checks and
   tools](#checks-and-tools)), the footprint critic the next two and the playtest the last. The
   part's first build listed four more, which rules for every feature alike cleared: the footway
@@ -6840,12 +6833,6 @@ run.
     at (−17922.5, −2696.9) before), and gives the canal's two vertices in the polygon 247 and 280 m,
     120 m below the bridge, which it does not reach. No rule of the OSM data or the polygons does,
     and the NC5's channels are not among the raw inputs.
-  - **Two dead-end stub decks** (`ground.map-test.ts`): no road leads onto them in line, which the
-    check sets out onto from the
-    ground straight on, and they join Sarzana's four: the track bridge 519322932 b → a,
-    flat at 0.9–1.0 m over a ditch whose far bank stands at 0.2 m, the wheels at 0.13 m at its end
-    (−10280.2, −11910.7); and the service bridge 928481023 b → a by Ortonovo at 106.5–106.8 m, 1.7
-    m over the ground at its end (−6257.7, −7465.8), the wheels 0.75 m under it.
   - **Luni's station is 45.7 m long**, shorter than a train, the ATR 220's 55.6 m
     (`railway.map-test.ts`'s `SHORT`), and its
     eastbound platform is a walkway ([section 9](#9-the-railway-railwayts-platformsts-rail-clearts)), so only the westbound lines call there. OSM draws the
