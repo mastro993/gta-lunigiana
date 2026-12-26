@@ -5325,8 +5325,9 @@ rail, the roads by class, narrowest first and at least `OVERVIEW_MIN` px wide, a
 The small overview is the overview at half its size each way in 64 colours, a tenth of its bytes,
 which the full map shows first ([architecture.md](architecture.md)). It is no file of a built map:
 a Vite plugin (`src/tools/vite-overview.ts`) makes it from `overview.png` with
-`src/tools/overview-small.ts`, 1.5 to 3.5 s of a page build for each map, and the dev server when it
-is asked for. So neither file is a map input, and a change to them rebuilds no map. Each pixel is
+`src/tools/overview-small.ts`, 4 to 6 s of a page build for the two maps, and the dev server when it
+is asked for. So neither file is a map input, and a change to them rebuilds no map. In a checkout
+with no maps the page still builds, with a warning that names the missing overview. Each pixel is
 the mean of the 2 × 2 it stands for, clear where they are mostly clear, in a palette cut from the
 picture's own colours (median cut).
 

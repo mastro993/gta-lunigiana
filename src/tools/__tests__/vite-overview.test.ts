@@ -63,9 +63,11 @@ test("a build emits the small overview the page names, and the dev server makes 
   try {
     mkdirSync(join(root, "map/monzone"), { recursive: true })
     writeFileSync(join(root, "map/monzone/overview.png"), overview())
-    const emitted: Array<{ name: string; source: Buffer }> = []
+    const emitted: Array<{ name: string; source: Buffer }> = [],
+      warned: Array<string> = []
     const host = {
       emitFile: (file: { name: string; source: Buffer }) => `ref${emitted.push(file)}`,
+      warn: (message: string) => void warned.push(message),
     }
     type Next = () => void
     interface Answer {
@@ -96,6 +98,10 @@ test("a build emits the small overview the page names, and the dev server makes 
       /overview-small\.png/,
       "a URL written so that the plugin would miss it",
     )
+    const unbuilt = code.replace("monzone", "cesena")
+    assert.equal(plugin("build").transform.call(host, unbuilt, id)?.code, unbuilt, "no maps built")
+    assert.equal(warned.length, 1)
+    assert.match(warned[0]!, /cesena\/overview\.png is missing/)
     assert.equal(plugin("build").transform.call(host, "const a = 1", id), undefined)
     assert.equal(plugin("serve").transform.call(host, code, id), undefined)
 

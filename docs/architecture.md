@@ -4506,8 +4506,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
     after one that failed while the map was shut), decode (at each opening) and release (at each
     closing, a late one included), and the small overview shown before it, kept where it is as
-    sharp, and shown alone when the overview's download drops; `src/tools/__tests__/vite-overview.test.ts`:
-    the small overview's size, palette and clear ground, and the plugin that emits and serves it;
+    sharp, and shown alone when the overview's download drops, the overview alone when the small one
+    is missing, drops or does not decode, one decode however often the map is zoomed, and nothing
+    held once it closes; `src/tools/__tests__/vite-overview.test.ts`: the small overview's size,
+    palette and clear ground, and the plugin that emits and serves it (`vite-overview.long-test.ts`:
+    a build with the project's config holds both maps' under hashed names, listed in `sw.js`);
     `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the overview's size under
     Safari's 16.7 MP, the full map's look in it (grass on the play area only, roads by class
     narrowest first, a tunnel dashed, buildings on top, the sea's pieces with no seam on the tile
