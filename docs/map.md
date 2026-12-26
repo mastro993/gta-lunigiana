@@ -4965,7 +4965,7 @@ of one JSON line, a newline, then packed sections. A run gets its map files from
 decodes it in slices (`decodeMapSteps`) and hands the map to `provideDecodedMap` (or the bytes to `provideMap`) before anything
 imports the map module, then hands each tile to
 `provideTile` (`src/sim/map/tiles.ts`) as the player moves ([architecture.md](architecture.md),
-"Tile streaming"); the full map downloads the overview itself the first time it opens. Node (the
+"Tile streaming"); the full map downloads its overviews itself the first time it opens. Node (the
 tests, the tools, `ritmo-devtools lint`) reads Lunigiana's global file from disk, or another built
 map's (`useDiskMap`; a test picks Cesena by importing `src/sim/map/__tests__/use-cesena.ts` on its
 first line), and a lookup in a tile not in memory reads that tile from disk beside it
@@ -5345,6 +5345,38 @@ rail, the roads by class, narrowest first and at least `OVERVIEW_MIN` px wide, a
   box's land the play area leaves out ([section
   2](#2-projection-and-play-area-geometryts-play-areats)). Cesena's play area is its bounds, so
   every pixel of its overview is opaque.
+
+#### The small overview
+
+The small overview is the overview at half its size each way in 64 colours, a tenth of its bytes,
+which the full map shows first ([architecture.md](architecture.md)). It is no file of a built map:
+a Vite plugin (`src/tools/vite-overview.ts`) makes it from `overview.png` with
+`src/tools/overview-small.ts`, 4 to 6 s of a page build for the two maps, and the dev server when it
+is asked for. So neither file is a map input, and a change to them rebuilds no map. In a checkout
+with no maps the page still builds, with a warning that names the missing overview. Each pixel is
+the mean of the 2 × 2 it stands for, clear where they are mostly clear, in a palette cut from the
+picture's own colours (median cut).
+
+Its size was chosen by how far a map drawn from it lies from one drawn from the overview, as PSNR
+over the opaque pixels, both drawn on a canvas as the full map draws them (headless Chrome 159,
+2026-12-25; Lunigiana's; a map 600 px tall is a 1280 × 720 window's, 960 px a 1920 × 1080 one's,
+810 px an 844 × 390 phone's at 3 device pixels a px):
+
+| Size, px | Colours | Bytes | 600 px | 810 px | 960 px | 1320 px | 2040 px |
+|---|---|---|---|---|---|---|---|
+| 961 × 1024 | 64 | 277 kB | 34.5 dB | 32.5 dB | 31.5 dB | 28.0 dB | 25.1 dB |
+| 961 × 1024 | 255 | 366 kB | 35.0 dB | 32.9 dB | 31.9 dB | 28.2 dB | 25.3 dB |
+| 1281 × 1366 | 64 | 439 kB | 33.6 dB | 33.0 dB | 32.2 dB | 30.3 dB | 27.6 dB |
+| 1921 × 2048 | 32 | 677 kB | 44.0 dB | 42.7 dB | 41.8 dB | 39.5 dB | 33.8 dB |
+| **1921 × 2048** | **64** | **777 kB** | **48.4 dB** | **47.0 dB** | **45.9 dB** | **43.4 dB** | **34.8 dB** |
+| 1921 × 2048 | 128 | 875 kB | 50.8 dB | 49.6 dB | 48.7 dB | 46.3 dB | 35.2 dB |
+| 1921 × 2048 | all, RGBA | 3,327 kB | 55.6 dB | 55.6 dB | 55.6 dB | 55.6 dB | 35.6 dB |
+
+In all its colours the halved picture draws nearly as the overview does up to 1320 px (55.6 dB at
+each size), so up to there only the palette tells them apart; the smaller ones are softer at every
+size but a few hundred px. With 64 colours at
+most 0.1% of the pixels are more than 16 of 255 off up to 1320 px, against 2.5% to 18.7% for the
+277 kB one. Cesena's is 885 kB and 45 to 50 dB over the same sizes.
 
 ## Checks and tools
 
