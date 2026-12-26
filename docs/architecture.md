@@ -2711,7 +2711,7 @@ byte of them.
   stands over the terrain (the copy of its rings the map keeps, `MAP.derived.platforms`, so no tile
   is read for it). Nothing live is read, so a
   chunk's cover never changes while it is in memory.
-- **Meshes** (`coverMesh` in `shapes.ts`): one instanced draw per kind per chunk, a plain `Mesh`
+- **Meshes** (`coverMesh` in `shapes.ts`): one instanced draw per kind per chunk, a `Mesh`
   over an `InstancedBufferGeometry` (`instanceCount`) with its own copies of the shape's
   attributes, so freeing a chunk's frees no other's. A tuft is seven blades fanned round its root,
   0.22–0.34 m tall (42 vertices, each blade drawn from both sides), a flower four shorter blades,
@@ -2721,12 +2721,33 @@ byte of them.
   faces. Each instance is one `vec4`, its place (x, height, −y) and its code (`CODE`: a seed of 16
   steps, size and tint, and its ground face's north part in 8 bits and east part in 6, each over
   ±0.8, with level ground exact; a steeper face is bare rock's, which holds no snow read at the
-  span), which leaves the heap once three has uploaded it, the bounding sphere worked out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
+  span), which leaves the heap once three has uploaded it, the bounding spheres worked out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
   silhouettes (`DRAW_ORDER.cover`), which three draws in the opaque list before it: a silhouette
   lights where something nearer already wrote depth, and a tuft in front of the player's legs must
   hide them as grass. Stepping the player 0.25 m at a time 45 m across the meadow by Monzone
   (-194, 617) at High, the x-ray lit no texel more with the cover than with it hidden; drawn
   before the x-ray, the cover lit it yellow at 21 of the 180 steps (2026-12-19).
+- **Drawn by the run** (`CoverMesh` in `shapes.ts`): a chunk's spots of a kind lie in the buffer by
+  blocks of 16 m, row by row, each block with its bounding sphere. As three tests the mesh against
+  the view, it finds the first block in the view and the last, and draws the spots from the one to
+  the other: one draw, or none where the view meets only the sphere round the chunk. WebGL 2 draws
+  instances from the first of an attribute alone, so a run that starts at another block takes
+  another view of the same buffer (an `InterleavedBufferAttribute` from the block's first spot on),
+  and nothing is uploaded again. A chunk is 128 m wide and the view on foot 57 × 67 m of level
+  ground, so drawn whole, most of the cover lay off the view. Against that build, on 10 May at
+  High (2026-12-25, headless Chromium on SwiftShader, 4 cores, no GPU): on foot at noon a frame
+  submits 31,786–51,504 of the cover's triangles at Monzone (213,860–267,168 before, four
+  headings), 8,890–16,576 at Aulla (131,844–182,716, two) and 67,832 at the meadow (-194, 617)
+  (236,764), in 6–10 fewer draws, and at the widest zoom under a low sun 70,294–88,800 at that
+  meadow (219,686–458,856, four headings); every frame compared was the same to the byte.
+  The JS of `view.render` stays within the runs' spread, medians of the rounds taken in turns: at
+  the meadow 2.6 ms a frame (2.9 before) and 11.5 ms with the CPU slowed 4 times (12.3), at Monzone
+  station 2.0 ms (2.0) and 8.9 ms (8.3), turning there 2.2 ms (2.4) and 10.0 ms (11.5). Meshes of
+  64 m blocks, measured beside it, took more draws than whole chunks and longer than both: 3.3 ms
+  at the meadow, 14.8 ms slowed. Ordering the spots makes a lay longer: 0.76–0.84 ms a chunk on
+  average against 0.61–0.77 on that machine (Node, the 992 chunks below, two runs of five passes
+  each, in turns), and 2.0–2.3 ms against 1.4–3.8 at the 99th percentile. The heap after GC at the
+  start reads 129–131 MB (128–130; production builds, desktop, three loads of each in turns).
 - **The material** (`coverMaterial` in `material.ts`): Lambert with vertex colours, patched as the
   terrain's weather variant (snow, wet darkening, cloud shadows, the see-through cut) without the
   wood floor's litter, on a key of its own (`weather-cover`); its stand-in compiles it behind the
