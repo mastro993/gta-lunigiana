@@ -27,9 +27,12 @@
       </div>
       <button id="hud-pause" class="for-touch" type="button" aria-label="Pause">II</button>
       <div id="hud-prompt" class="for-keys" hidden></div>
+      <meter id="hud-health" min="0" max="100" value="100" aria-label="Health" hidden></meter>
+      <p id="hud-combat-caption" lang="it" role="status" hidden></p>
       <div id="hud-loading" role="status" hidden>Loading map…</div>
       <div id="hud-wasted" role="alert" hidden>
-        <p>Sei morto <small>wasted</small></p>
+        <p id="hud-killed">Sei morto <small>wasted</small></p>
+        <p id="hud-knocked-out" hidden>Al tappeto <small>knocked out</small></p>
       </div>
       <div id="hud-speedo" hidden>
         <span id="hud-speed">0</span><span class="unit">km/h</span>
@@ -69,6 +72,9 @@
         <div class="pad driving pedal" id="hud-touch-down">Brake</div>
         <div class="pad" id="hud-touch-action"></div>
         <div class="pad on-foot" id="hud-touch-sprint">Run</div>
+        <div class="pad melee" id="hud-touch-punch">Strike</div>
+        <div class="pad melee" id="hud-touch-heavyPunch">Heavy</div>
+        <div class="pad melee" id="hud-touch-guard">Guard</div>
         <div class="pad driving" id="hud-touch-handbrake">Hand<br />brake</div>
         <div class="pad driving" id="hud-touch-horn">Horn</div>
         <div class="pad turn" id="hud-touch-turnLeft">↺</div>
@@ -94,6 +100,13 @@
           <fieldset id="settings-physics">
             <legend>Vehicle physics</legend>
             <p id="settings-custom" hidden>Custom: set in the debug menu</p>
+          </fieldset>
+          <fieldset>
+            <legend>Dialogue</legend>
+            <div class="preset">
+              <input id="settings-combat-captions" type="checkbox" />
+              <label for="settings-combat-captions">Italian combat subtitles</label>
+            </div>
           </fieldset>
         </section>
         <section aria-labelledby="settings-graphics">
@@ -165,6 +178,10 @@
           <div>
             <dt>F / Enter</dt>
             <dd>enter · exit · steal</dd>
+          </div>
+          <div>
+            <dt>J / K / L</dt>
+            <dd>punch or kick · heavy punch · guard</dd>
           </div>
           <div>
             <dt>Q / E</dt>

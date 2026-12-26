@@ -123,6 +123,44 @@ export const Down = Descriptor.ConstructedComponent(v.object({ until: integer })
  */
 export const Dead = Descriptor.ConstructedComponent(v.object({ since: integer }))("Lunigiana/Dead")
 
+const FISTS = ["left", "right"] as const
+const STRIKES = [...FISTS, "heavy", "kick"] as const
+/** A committed melee strike. */
+export type Strike = (typeof STRIKES)[number]
+/** Full health for a character who has not taken melee damage. */
+export const FULL_HEALTH = 100
+/** Melee health and the next light strike in the sequence; absent until first used or hit. */
+export const Fighter = Descriptor.ConstructedComponent(
+  v.object({
+    health: v.pipe(integer, v.minValue(0), v.maxValue(FULL_HEALTH)),
+    next: v.picklist([...FISTS, "kickLeft", "kickRight"]),
+  }),
+)("Lunigiana/Fighter")
+const timing = { since: integer, until: integer }
+const timed = v.object(timing)
+const timedStrike = v.object({ ...timing, kind: v.picklist(STRIKES) })
+/** The person's temporary combat phase, timed in fixed simulation steps. */
+export const CombatMove = Descriptor.EntityState("Lunigiana/CombatMove", {
+  windup: timedStrike,
+  recovery: timedStrike,
+  guard: timed,
+  dodge: timed,
+  counter: timed,
+  stagger: timed,
+  fall: v.object({ ...timing, fx: finite, fy: finite }),
+})
+/** A CombatMove value. */
+export type CombatMoveValue = Descriptor.Descriptor.Value<typeof CombatMove>
+/** The attacker a pedestrian remembers, its response, its first reaction step and when it gives up. */
+export const Grudge = Descriptor.ConstructedComponent(
+  v.object({
+    attacker: handle(Entity.isHandle(Root, Player)),
+    retaliates: v.boolean(),
+    ready: integer,
+    until: integer,
+  }),
+)("Lunigiana/Grudge")
+
 /**
  * Standing or swimming in a river or stream (the player on foot, a pedestrian or an animal): `swimming` once the water lifts it
  * off its feet or the current takes them from under it, else wading. While it has this it is in the water under a bridge, not on
@@ -620,6 +658,17 @@ export const Explosion = Descriptor.Event<{
   readonly z: number
 }>()("Lunigiana/Explosion")
 
+/** Whether a committed punch swung, landed or met a guard. */
+export type MeleeContact = "swing" | "hit" | "block"
+/** A short positional melee cue, at torso height. */
+export const MeleeSound = Descriptor.Event<{
+  readonly kind: MeleeContact
+  readonly heavy: boolean
+  readonly x: number
+  readonly y: number
+  readonly z: number
+}>()("Lunigiana/MeleeSound")
+
 /** Player controls. Keys are host detail, but they live here so `Controls` has one home. */
 export const bindings = {
   up: ["ArrowUp", Keyboard.code("KeyW")],
@@ -629,6 +678,9 @@ export const bindings = {
   sprint: ["Shift"],
   handbrake: [Keyboard.code("Space")],
   action: [Keyboard.code("KeyF"), "Enter"],
+  punch: [Keyboard.code("KeyJ")],
+  heavyPunch: [Keyboard.code("KeyK")],
+  guard: [Keyboard.code("KeyL")],
   turnLeft: [Keyboard.code("KeyQ")],
   turnRight: [Keyboard.code("KeyE")],
   // Only the audio host hears it: no gameplay effect.
@@ -655,6 +707,9 @@ export const Game = Schema.bind(
       Witness,
       Down,
       Dead,
+      Fighter,
+      CombatMove,
+      Grudge,
       Footing,
       Animal,
       Roam,
@@ -697,6 +752,7 @@ export const Game = Schema.bind(
       Skid,
       Lightning,
       Explosion,
+      MeleeSound,
       Whistle,
       SetHandling,
       SetClock,
@@ -714,6 +770,9 @@ export const Game = Schema.bind(
       Schema.requires(Traffic, Vehicle, Route, Autopilot),
       Schema.requires(Parked, Vehicle),
       Schema.requires(Dead, Down),
+      Schema.requires(Fighter, Pose, Motion, Footing),
+      Schema.requires(CombatMove, Pose, Motion, Footing),
+      Schema.requires(Grudge, Pedestrian),
       Schema.requires(InWater, Pose, Motion),
       Schema.requires(Train, TrainMotion, CarInput),
       Schema.requires(TrainRun, Train),

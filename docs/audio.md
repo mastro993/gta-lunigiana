@@ -1244,6 +1244,14 @@ the id's 32-bit words: a survey's ids differ from section to section above 2^32 
 sheets, shared a seed and struck the hour together (Comano's part, issue #23). Hashing the whole id
 moved every tower's lag once, by 0.01–5.61 s.
 
+### Melee
+
+`MeleeSound` marks the contact frame of each committed punch. The audio schedule passes on
+its position and whether it was a swing, a hit or a block. The people director plays short
+synthesised cloth sweeps, dull body impacts and sharper guarded contacts, with heavier
+punches pitched lower. They are positional one-shots, separate from vehicle impacts.
+The director's voice tests check that swing, block and impact play in increasing loudness.
+
 ### Explosions
 
 A burning wreck's blast is rendered in pure TypeScript (`synth/explosion.ts`) with the crash's
@@ -1426,6 +1434,14 @@ tests' measurements, not by ear.
   but the formants near Nyquist brighten the 2.8–5.6 kHz octave by 2–3 dB.
 
 ### Conversations and cries
+
+**Combat dialogue.** The audio projection reads combat phases, health, and grudges. The
+director picks a real Italian line for a new attack, threat, hit, retreat, or victory, and
+for the opening of a fight. It drops old cues, gives outcomes priority, and starts one
+combat line at a time. A cooldown applies to each speaker and the same cue does not
+repeat its previous line. Lines are synthesized in each character's established voice
+and placed at their mouth through the normal acoustic path. Optional Italian subtitles
+follow the audible line. Ambient conversation still uses its existing speech rules.
 
 The director decides who says what, and when: `director/talk.ts` voices conversations,
 `director/people.ts` cries and calls, `director/animals.ts` the animals.
@@ -1851,6 +1867,7 @@ it. They never hold the whole map: `places.map-test.ts` and `places/__tests__/wa
 | `src/audio/director/__tests__/bridges.test.ts` (the SR445's viaduct west of Gragnola, `src/sim/__tests__/viaduct.ts`) | on foot on the road under the deck, a kid's steps, scream and thud and a dog's bark from the road 3.5–2.1 m off heard 7.7–14.1 dB louder than the same from the deck 6.1 m over it: the listener and the voices on their own level, not the deck's |
 | `src/audio/director/__tests__/wrecks.test.ts` | fires and blasts on the director's rig (`director/testing.ts`): a burning car's fire held with its engine, horn and siren dead (an intact one never burning, the own one through its cabin), at most two fires, the nearest; a wreck's blast played once at once from its centre of mass, 5.4 dB over a crash from the same point, its debris on the ground under it, and its fire out; the listener thrown out by their own car's blast hearing it and no door; a blast 300 m away after its travel time, one under a rock face echoing later and fainter, one 5 m away at its cap |
 | `src/audio/director/__tests__/voices.test.ts` (on the shared rig of `director/testing.ts`) | conversations: a greeting each, alternating lines 0.2–0.9 s apart and a goodbye each as the pair walks on; a chat under way before the sound starts opening with both greetings once it does; none when something breaks it off; couples in a lull taking no voice from a chat nearby, and talking now and then as they walk; cries: a child screams in fright, a grown-up screams or yells, in their own voice, one cue every few seconds; shock, anger and surprise yell a line, the dead are silent; the thief line within 15 m, not at 40; gatherers' lines, fitting a man, a woman or a child, and grief, "Mamma!" or "Nonna!" by one of their own, nothing by an empty spot; pity, not an ambulance, for an animal; a crowd's cries a few a frame, the nearest first, every one said; a fatal hit with no groan; animals calling on their own (none while fleeing), each species' cry, at most two calls a frame, a struck animal's pain and a killed one's silence |
+| `src/audio/director/__tests__/voices.test.ts` (melee) | swing, block and impact play as separate positioned cues, with the impact louder than the block and the block louder than the swing |
 | `src/audio/synth/__tests__/animals.test.ts` | every call at its nominal 0.5 (a plain meow `MEOW_QUIET` under its yowl), finite, starting and ending silent; a moo 1–2 s at 100–160 Hz and lower for a bigger cow; a meow at 500–800 Hz, a grunt low and short, a squeal high and long; a hiss between 2 and 8 kHz, a dog's two to four high yelps; each call the same per seed, and an echo replaying its render |
 | `src/audio/speech/__tests__/*.test.ts` and `*.long-test.ts` (every line rendered, 200,000 gibberish words) | the lexicon spelt in known phonemes; every situation's lines valid and the same per seed; help fitting the victim, grief the bereaved, no ambulance for an animal; chat 1–3 s with ≈ 15 % fillers, replies shorter; gibberish following the phonotactics, spelt the Italian way, and never a profanity or a slur in 200,000 words; a laugh's 3–6 calls; the plan contiguous, padded with silence and as long as `lineSeconds`; geminates, stress and phrase-final lengthening; chat near 7 syllables a second; children, elders and yells slower; each tune's melody and each speaker's pitch; every line rendered at a 0.5 peak, finite, silent at both ends and ringing out with no step where the speech ends; the same seed the same samples; men lower than women, women lower than children; a question ending higher and a statement lower; a yell higher and brighter; /s/ brighter than /a/ and under it, /ʃ/ darker than /s/; a release burst in its own band |
 | `src/audio/director/__tests__/hearing.test.ts`, `occluder.test.ts` | the reverb send: none in the open, in a street by distance (capped), gaps and the cabin, even for a sound of the own car that skips it; a source aloft (thunder's channel) takes no ground effect, and snow on the ground up to 12 dB more and half the street's reverb; no edge nor woods ever louder than the clear way; the obstacle cache's refresh and forgetting |

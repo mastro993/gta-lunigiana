@@ -2,6 +2,7 @@ import { Clock } from "@typeonce/ritmo"
 import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 
 import { crossesAny, walkBy, wallsAlong, wrapAngle } from "../body.ts"
+import { meleeVelocity } from "../melee.ts"
 import { MEAN_HEIGHT } from "../population/looks.ts"
 import {
   alongLane,
@@ -14,17 +15,20 @@ import {
   walkSide,
 } from "../route.ts"
 import {
+  CombatMove,
   Dead,
   Down,
   Follows,
   Footing,
   Game,
+  Grudge,
   InWater,
   type Look,
   Motion,
   Pedestrian,
   type PedestrianValue,
   Person,
+  Player,
   Pose,
   type PoseValue,
   Rivers,
@@ -238,6 +242,8 @@ export const Pedestrians = Game.System(
           dead: Game.Query.optional(Dead),
           wet: Game.Query.optional(InWater),
           footing: Game.Query.read(Footing),
+          combat: Game.Query.optional(CombatMove),
+          grudge: Game.Query.optional(Grudge),
         },
       }),
       leaders: Game.Query({
@@ -249,6 +255,10 @@ export const Pedestrians = Game.System(
           dead: Game.Query.optional(Dead),
         },
         with: [Pedestrian],
+      }),
+      opponents: Game.Query({
+        selection: { pose: Game.Query.read(Pose) },
+        with: [Player],
       }),
     },
     resources: {
@@ -334,6 +344,39 @@ export const Pedestrians = Game.System(
       // The heading to turn to when (all but) still; undefined: keep facing the way it moves.
       let face: number | undefined
       let velocity: Vec2.Vec2
+      const combat = data.combat.value(),
+        grudge = data.grudge.value(),
+        opponent = grudge?.retaliates ? queries.opponents.getHandle(grudge.attacker) : undefined,
+        forced = meleeVelocity(combat, { x: motion.vx, y: motion.vy }, dt)
+      const fighting = opponent?.ok === true && mood.mood !== "flee"
+      if (forced !== undefined || fighting || combat?._tag === "guard") {
+        const target = fighting ? opponent.value.data.pose.get() : pose
+        const delta = Vec2.subtract(target, pose)
+        const gap = Vec2.length(delta)
+        const charge = (combat === undefined || combat._tag === "counter") && gap > 0.89
+        const wanted = charge
+          ? Vec2.scale(delta, Math.min(2.65, (gap - 0.89) * 6) / gap)
+          : Vec2.zero
+        velocity = forced ?? Vec2.moveToward({ x: motion.vx, y: motion.vy }, wanted, 15 * dt)
+        const moved = walkDry(
+          pose,
+          Vec2.scale(velocity, dt),
+          PERSON_RADIUS,
+          true,
+          wet !== undefined,
+          q,
+          ground,
+        )
+        const real = Vec2.scale(Vec2.subtract(moved.position, pose), 1 / dt)
+        const angle =
+          gap > 0.001 &&
+          (combat === undefined || combat._tag === "guard" || combat._tag === "counter")
+            ? turnToward(pose.angle, Ops.atan2(delta.y, delta.x), 12 * dt)
+            : pose.angle
+        data.pose.set({ ...moved.position, angle })
+        data.motion.set({ vx: real.x, vy: real.y, spin: 0 })
+        continue
+      }
       if (follows !== undefined && leader !== undefined) {
         const at = leader.pose.get(),
           going = leader.motion.get()

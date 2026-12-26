@@ -84,6 +84,7 @@ export const LEVELS = {
   // at 7 m from the body, 89 at 1 m (a limit, not a measurement), from valves along its underside.
   airBrake: { db: 89, rMin: 1.5 },
   step: { db: 62, rMin: 0.5 },
+  melee: { db: 74, rMin: 0.65 },
   // A man's speech at 1 m (Pearsons, Bennett and Fidell 1977, EPA-600/1-77-025, anechoic): normal effort 58 dB(A), shouted 89.
   talk: { db: 58, rMin: 1 },
   yell: { db: 89, rMin: 1 },
@@ -149,6 +150,7 @@ export const ROLLING = { lw: 99.9, rMin: 1 } as const
 export const MOST_DB = {
   crash: 8,
   explosion: 10,
+  melee: 4,
   thunder: 2,
   trainHonk: 2,
 } as const satisfies Partial<Record<OneShot["kind"], number>>

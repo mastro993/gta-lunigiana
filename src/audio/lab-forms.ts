@@ -7,7 +7,7 @@
  * @module audio/lab-forms
  */
 import { TRAIN_MODELS } from "../sim/rail/models.ts"
-import { AGES } from "../sim/schema.ts"
+import { AGES, type MeleeContact } from "../sim/schema.ts"
 import { VEHICLE_MODELS } from "../sim/vehicles.ts"
 import { EAR_HEIGHT } from "./acoustics.ts"
 import {
@@ -45,6 +45,7 @@ export const OPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
   "engine.model": [...VEHICLE_MODELS, ...TRAIN_MODELS],
   surface: SURFACES,
   material: MATERIALS,
+  contact: Object.keys({ swing: 0, hit: 0, block: 0 } satisfies Record<MeleeContact, 0>),
   zone: ZONES,
   struck: ZONES,
   against: [...MATERIALS, ...VEHICLE_MODELS],
@@ -160,6 +161,7 @@ export const PLAYED = {
   crash: CRASH,
   explosion: { kind: "explosion", surface: "asphalt" },
   thud: { kind: "thud", speed: 8 },
+  melee: { kind: "melee", contact: "hit", heavy: false },
   clunk: { kind: "clunk", speed: 3, heavy: false },
   door: { kind: "door", model: "panda", open: false },
   ignition: { kind: "ignition", model: "panda" },

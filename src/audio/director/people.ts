@@ -119,6 +119,17 @@ export const makePeople = () => {
     hear: (frame: Frame): void => {
       const { heard, ears, now } = frame
       frames++
+      for (const sound of heard.happenings)
+        if (sound.kind === "melee") {
+          const quieter =
+            (sound.contact === "swing" ? 11 : sound.contact === "block" ? 4 : 0) +
+            (sound.heavy ? 0 : 3)
+          const level = { ...LEVELS.melee, db: LEVELS.melee.db - quieter }
+          frame.play(
+            sound,
+            frame.path(`melee:${Math.round(sound.x)}:${Math.round(sound.y)}`, sound, level),
+          )
+        }
       /** `p` screams now, or cries out a line for `situation` once its frame comes, yelled unless `loud` says otherwise of it: at most once per `CUE_GAP` s. */
       const cue = (
         p: HeardPerson,
@@ -191,7 +202,12 @@ export const makePeople = () => {
           }
           walkers.set(p.id, fresh)
           // Already running off when first heard: the driver just pulled out of their car.
-          if (p.mood === "flee" && !p.dead && Math.hypot(p.x - ears.x, p.y - ears.y) < THIEF_NEAR)
+          if (
+            p.mood === "flee" &&
+            !p.dead &&
+            p.combat?.grudge === undefined &&
+            Math.hypot(p.x - ears.x, p.y - ears.y) < THIEF_NEAR
+          )
             cue(p, fresh, "thief")
           continue
         }

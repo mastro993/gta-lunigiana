@@ -164,7 +164,10 @@ export interface Played {
 }
 
 /** A director on a recording speaker whose clock (from `t`; 0 is no context yet) the test advances by `dt` per `hear`. */
-export const rig = (t = 1) => {
+export const rig = (
+  t = 1,
+  combatCaption?: (text: string, delay: number, seconds: number) => void,
+) => {
   let holding = new Map<string, { readonly sound: Continuous; readonly at: Placement }>()
   let held = holding
   const plays: Array<Played> = [],
@@ -179,7 +182,10 @@ export const rig = (t = 1) => {
       holding = new Map()
     },
   }
-  const director = makeDirector(speaker, { random: seeded(7) })
+  const director = makeDirector(speaker, {
+    random: seeded(7),
+    ...(combatCaption === undefined ? {} : { combatCaption }),
+  })
   return {
     plays,
     /** The one-shots stopped, and when. */

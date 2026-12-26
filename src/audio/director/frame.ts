@@ -60,7 +60,7 @@ export interface Frame {
   /** Offers continuous voice `key` this frame (ignored when inaudible). */
   readonly hold: (key: string, sound: Continuous, at: Hearing) => void
   /** Plays a one-shot `after` s past its travel time (ignored when inaudible). */
-  readonly play: (sound: OneShot, at: Hearing, after?: number) => void
+  readonly play: (sound: OneShot, at: Hearing, after?: number) => boolean
   /** Fades out what is left of one-shot `sound`, played earlier, and of its echoes. */
   readonly stop: (sound: OneShot) => void
 }
@@ -108,7 +108,7 @@ export const makeFrame = (setup: Setup): Frame => {
   const cabin = inside === undefined ? undefined : CABIN[inside]
   const play = (sound: OneShot, at: Hearing, after = 0) => {
     const delay = at.delay + after
-    if (!at.audible || !finite(at.placement) || !Number.isFinite(delay)) return
+    if (!at.audible || !finite(at.placement) || !Number.isFinite(delay)) return false
     // The direct sound only: its echoes, far under it, keep the way's own level.
     const most = MOST[sound.kind]
     speaker.play(
@@ -118,7 +118,7 @@ export const makeFrame = (setup: Setup): Frame => {
         : { ...at.placement, gain: Math.min(at.placement.gain, dbToGain(most)) },
       delay,
     )
-    if (!echoes(sound)) return
+    if (!echoes(sound)) return true
     for (const echo of setup.echoes) {
       // The echo's extra way past the direct sound, never closer than `ECHO_MIN_DB` under it; in a street the facades
       // hide all but the open share of the faces. It comes back from outside, through the cabin a sound of the own car skipped.
@@ -142,6 +142,7 @@ export const makeFrame = (setup: Setup): Frame => {
       }
       if (finite(placement)) speaker.play(sound, placement, delay + echo.delay)
     }
+    return true
   }
   return {
     heard: setup.heard,
