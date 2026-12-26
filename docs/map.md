@@ -3185,8 +3185,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   ends, keeps that bridge's level until its line leaves its surface (w/2 + `ROAD_PAD`), and runs
   straight from there to its other end (`forksOf` and `forkBends` in `deck-forks.ts`, issue #245),
   unless the rest of it would then climb past the pass's relaxed grade, or the deck, so bent, would
-  break a clearance of its own over or under a road it crosses. The game blends or picks one
-  of the two decks where they overlap (`groundZ`), so a ramp falling from the shared vertex itself
+  break a clearance of its own over or under a road it crosses. One that forks off others at both its
+  ends keeps first to the one it would miss most if it ran straight, and to the other only where the
+  line so bent leaves it the grade and the clearances. The game blends or picks one of the two decks
+  where they overlap (`groundZ`), so a ramp falling from the shared vertex itself
   stood far enough under the other deck, where its line left it, for a car on it to be on the other
   deck: the ramps 182148403 off the A12 and 225715149 off the SS1, falling 11–13%, left it
   2.2 and 1.8 m under it. Unlike a road at grade forking off at a shallow angle (above), which

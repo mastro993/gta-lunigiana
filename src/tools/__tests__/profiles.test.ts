@@ -773,6 +773,46 @@ test("profile leaves a deck forking off another straight where it could not leav
   }
 })
 
+test("profile bends a deck forking off others at both its ends within its road's grade, the same drawn either way", () => {
+  /** A ramp `length` m long at about 20° from a viaduct at 140 m along y 0 to one `fall` m lower, its levels by the metre from the upper. */
+  const between = (length: number, fall: number, drawnUp: boolean) => {
+    const [x, y] = [100 + 0.94 * length, -0.342 * length],
+      ramp = { pts: [v(100, 0, "j"), v(x, y, "k")], bridge: true as const }
+    if (drawnUp) ramp.pts.reverse()
+    const { profile, zAt } = makeProfiler((_, at) => (at < y / 2 ? 140 - fall : 140))
+    for (const [jx, jy, id] of [
+      [100, 0, "j"],
+      [x, y, "k"],
+    ] as const)
+      profile(
+        [
+          { pts: [v(jx - 100, jy), v(jx, jy, id)], bridge: true as const },
+          { pts: [v(jx, jy, id), v(jx + 300, jy)], bridge: true as const },
+        ].map((item) => ({ item, rev: false })),
+        { w: 10, ...passOf("motorway"), meets: true },
+      )
+    profile([{ item: ramp, rev: false }], { w: 6, ...passOf("primary"), meets: true })
+    return Array.from({ length: length + 1 }, (_, s) => zAt(ramp, drawnUp ? length - s : s))
+  }
+  const steepest = (z: ReadonlyArray<number>) =>
+    Math.max(...z.slice(1).map((e, i) => Math.abs(e - z[i]!)))
+  // Bent at both ends it would fall 15.8 % and 22.6 % between them, past the primary's 15 %.
+  for (const [length, fall] of [
+    [120, 14],
+    [60, 6.5],
+  ] as const) {
+    const down = between(length, fall, false),
+      up = between(length, fall, true)
+    assert.ok(steepest(down) <= 0.151, `${(100 * steepest(down)).toFixed(1)}% over ${length} m`)
+    down.forEach((z, s) => assert.ok(Math.abs(z - up[s]!) < 0.02, `${s} m on, drawn up and down`))
+  }
+  // It keeps to one of them where that leaves it room, and to both where they do.
+  const one = between(120, 14, false)
+  assert.ok(Math.abs(one[14]! - 140) < 0.02 || Math.abs(one[106]! - 126) < 0.02)
+  const both = between(120, 8, false)
+  assert.ok(Math.abs(both[14]! - 140) < 0.02 && Math.abs(both[106]! - 132) < 0.02)
+})
+
 test("profile leaves a deck forking off another straight where, bent, it would break a clearance the fit gave it", () => {
   // It falls from 140 to 116 m in its 200 m, under a way that leaves it 0.2 m over that line 30 m on;
   // held level for 15.5 m, it would stand 1.7 m higher there.
