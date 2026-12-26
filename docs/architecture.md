@@ -483,7 +483,9 @@ walk, sorts it first:
   speed per unit discharge (`channelOf` in `src/sim/water/channel.ts`, from each water's baked bed,
   `Water.floor`), built from the whole pieces and areas the tile holds the first time a query
   reaches it; in a river polygon, the nearest reach of its own waterways where they run in it, each
-  cut at its edge (the cut puts them in every tile the polygon lies in). Of equally near reaches it
+  cut at its edge (the cut puts them in every tile the polygon lies in). It reads only the polygon's
+  edges in the point's band of y and the reaches near its 32 m square, gathered on first use
+  ([water.md](water.md#depth-and-current)). Of equally near reaches it
   keeps the first in (water piece, vertex) order, as one grid over the whole map did. `waterUnder`
   and `walkDry` read them the same way, and `waterIndex` builds these lookups over any water and
   areas: a test's, or the whole map's as the map checks' oracle. `initialRivers` keeps the rivers it
@@ -593,6 +595,8 @@ sky host (its lights, the eased exposure and lamps, the clouds' drift and the sh
 worked out again from the saved clock and weather every frame, and the shadow box's held size and
 its wait to shrink, `holdBox`, which a fresh host starts on the view's own step, so a loaded save
 needs nothing), the
+tile worker and the tiles it is decoding (`src/tile-decoder.ts`; the worker itself keeps nothing
+between two tiles), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
 by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
 `localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
@@ -1224,13 +1228,14 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   line, a building by its index. A box over buildings (`buildingsIn`) reads every tile its 64 m
   cells reach and answers in the whole map's order, each building once. What a lookup builds from a
   tile (a building broad phase, road and river buckets) it builds from that tile alone, on first
-  use, and drops with it, so residency stays unobservable: `vectors.map-test.ts` checks that each
-  tile holds exactly the features within the halo of it and that `buildingsIn` answers as one broad
-  phase over the whole map did, and `ground-slice-N.map-test.ts` that the ground, the surface and
-  the water answer as the whole map's lookups did. A large area lies whole in every tile it comes
-  near, so the build cuts the UCS's woods on 500 m squares. Readers far from the player, where no
-  tile need be in memory, read the copies the global file keeps instead (`MAP.derived`, [Where state
-  lives](#where-state-lives)).
+  use, and drops with it (a river polygon's reaches, the same from each tile that holds it, are
+  worked out once for those in memory: `riversHere` in `src/sim/water/rivers.ts`), so residency
+  stays unobservable: `vectors.map-test.ts` checks that each tile holds exactly the features within
+  the halo of it and that `buildingsIn` answers as one broad phase over the whole map did, and
+  `ground-slice-N.map-test.ts` that the ground, the surface and the water answer as the whole map's
+  lookups did. A large area lies whole in every tile it comes near, so the build cuts the UCS's
+  woods on 500 m squares. Readers far from the player, where no tile need be in memory, read the
+  copies the global file keeps instead (`MAP.derived`, [Where state lives](#where-state-lives)).
 - **What it asks for**: each animation frame `update(player, extra, wanted)` asks, most urgent
   first, for the tiles a step reads round the player and round `extra`, then every listed tile
   within `NEAR` (1000 m) of the player, the renderer's `wanted()` tiles and those within 1000 m of
@@ -1244,9 +1249,41 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   (HTTP 404 or 410, as when a new build has replaced the site since the page loaded, every tile's
   hashed name changing with the build hash), or `provideTile` refuses it (a tile from another
   build). `main.ts` then puts the title card back up with "The map changed since this page loaded …
-  reload to play on." and a reload button. At most one downloaded tile a frame goes to
-  `provideTile`, the most urgent first, as decoding one takes milliseconds ([Start-up](#start-up));
-  a download nothing needs any more when it lands is let go unread.
+  reload to play on." and a reload button. At most one downloaded tile a frame goes into memory, the
+  most urgent first (the next bullets); a download nothing needs any more when it lands is let go
+  unread, and so is one half put together.
+- **Decoding off the main thread**: decoding a tile takes 22 ms in one block (median of 142 of
+  Lunigiana's tiles in Node, 29 ms at most), and 130 to 140 ms in the whole game in Chrome with the
+  CPU slowed 4×, so a tile that streams in is decoded by the tile worker (`src/tile-worker.ts`,
+  which the first such tile starts, never the start of the game) with the same `decodeTile`. It
+  posts the tile back in parts (`split` in `src/tile-parts.ts`): the dense layers and all the
+  vectors' coordinates as transferred arrays, the rest of the features as JSON text in chunks. The
+  page puts the features together again (`assembled`) for 2 ms a frame (`SLICE`), or an eighth of
+  the time since the last frame where they come slower, 8 ms at most, and `provideDecoded` takes the
+  tile into memory. A plain structured clone would not do: the clone of a dense town's features cost
+  the page nearly as much as decoding them (17.7 ms for Sarzana's tile). What comes out is
+  `decodeTile`'s tile to the bit, and its objects and arrays have the same hidden classes to the
+  engine: put together from mapped arrays and the clone's own objects instead, it made each step
+  after a crossing about 4% slower. All of a tile's work on the page is 2.5 ms (8.3 ms at most) in
+  steps of 0.3 ms. In a drive at 120 m/s in Chrome (4 cores, no GPU; medians of 5 runs or more on
+  each of two lines, Sarzana and Pontremoli) the longest piece of it went from 130 and 139 ms to 8
+  and 10 ms at 4×. In exchange a tile is in memory later after it lands, as its slices wait for
+  frames: 0.7 s instead of 0.3 s at 4×, where a frame took about 90 ms, and 0.4 s instead of 0.1 s
+  unslowed (with 2 ms a frame alone). No step waits for it (the next bullet). The longest frame of
+  the drive is shorter only once the rivers' index is no block of 230 to 260 ms (#283): with that,
+  at 4×, it went from 305 to 197 ms on the line through Sarzana and from 256 to 175 ms on the one
+  through Pontremoli (medians of 8 runs), and the frames over 200 ms from 4 and 5 a drive to none.
+  The worker holds 23 to 66 MB while it decodes and 4 MB once idle; the page's own heap stays as it
+  was.
+- **A tile the game stands still for** (one the next step reads round the player, or that the last
+  `ready` found missing) goes to `provideTile` whole, on the page, the frame after it lands, as every
+  tile did before the worker: no frame is there to spoil, and it never comes later than it did. That
+  holds for one the worker is still busy with, since the page keeps the file until the tile is in.
+- **When the worker fails** (no workers, none of modules, a script that does not load because the
+  connection is down or a new deploy replaced it, a crash, no answer in 5 s) it is ended for the
+  visit, and `provideTile` decodes every tile on the page from the files it still has; no tile is
+  downloaded again for it. A file the worker could not decode goes to `provideTile` too, whose error
+  alone decides whether the tile is `gone`.
 - **After a dropped connection**: with no answer (the connection was down, or the server refused it)
   the browser's `online` event ends the waits: each tile that failed so may start 0.5 s after its
   last failure, with its waits counted from the first again, so a link that flaps starts a tile
@@ -1283,7 +1320,7 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   the view does not want it and it is not within 1000 m of `extra`, at two updates running (the
   frame's render and audio read the events of steps run round where the last update found the
   player), so walking back and forth over a seam never fetches a tile twice. The world hears of each
-  change: `tileProvided` after `provideTile`, `tileDropped` before `dropTile`
+  change: `tileProvided` once a tile is in memory, `tileDropped` before `dropTile`
   ([Rendering](#rendering)). A tile in memory is its decoded arrays (walls and trees decode to
   8-byte numbers) and its vectors, plus what lookups build from it once they reach it and the
   world's pieces and tree buckets. `pnpm playtest drive` reports, for a drive across tile seams, the
@@ -1320,7 +1357,8 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   the same tiles) `main.ts` sends `SetPlayer`. With no such spot it is dropped, with a console
   warning.
 - **Its host**: the tile store comes in through `TileStreamHost` (`tilesOver`, `residentTiles`,
-  `provideTile`, `dropTile`, `STEP_REACH`), so `src/stream.ts` imports no sim module: `boot.ts`
+  `provideTile`, `dropTile`, `STEP_REACH`, the decoder), so `src/stream.ts`
+  imports no sim module: `boot.ts`
   shares its download and gunzip (`fetchFile`, `gunzipped`) before the map is loaded, and
   `src/__tests__/stream.test.ts` runs it on fakes. Each map's `tileUrl(key)` in `src/maps.ts` is a
   template, ``new URL(`./sim/map/<name>/${key}.bin`, import.meta.url)``, which Vite turns into a
@@ -1883,6 +1921,23 @@ build reads is in memory.
   do not grow with the map's area, as only the tiles round the view are built. Load times and heap
   are under [Start-up](#start-up), and a drive across tile seams under [Tile
   streaming](#tile-streaming).
+- Beside the Magra a node of the river's polygon asks only the reaches near it
+  ([water.md](water.md#how-it-looks)). Measured on 2026-12-25, against a build that also lacked the
+  lookup by bands and squares, in a 4-core Linux container with no GPU, the builds before and after
+  taking turns, each drive from no tile in memory. In Node, `World.update` at 20 m/s for 40 s (five
+  rounds, medians, over the frames that build): on the A15 by Aulla (38 of them) the worst 78 → 60
+  ms, the 95th percentile 60 → 57, those over 16.7 ms 8 → 2 and all of them 480 → 326 ms; by Sarzana
+  (44) the worst 64 → 62 ms, the 95th percentile 35 → 20, those over 16.7 ms 16 → 5 and all of them
+  608 → 401 ms. In headless Chrome with the draw calls stubbed, on the A15 at 40 m/s for 10 s (two
+  laps), the worst update went from 115–123 to 69–72 ms, and with the CPU slowed 4 times from
+  663–854 to 320–326 ms.
+- What still overruns the 4 ms there, measured the same day: the first chunk of a tile that reads
+  its water works out the tile's rivers whole (`waterIndex`, 65–72 ms of two chunks' 88 and 75 ms
+  under the profiler, 45–56 of it `insideOf` cutting the river to its polygon, which reads only the
+  edges near each reach since); a chunk of many overlapping roads in Sarzana's plain, at (−14412,
+  −6552), takes 26 ms with its tiles warm, most of it draping the ribbons one over another
+  (`layOver` in `src/render/drape.ts`, 15 ms); and one by the river at (−15436, −5912) 15 ms, half
+  of it asking each ribbon's corners whether a river polygon holds them (`inPool`, 7.5 ms).
 
 The pixel pipeline (`src/render/pipeline.ts`):
 
@@ -4521,13 +4576,24 @@ or builds them from the pinned inputs and checks a second build on another runne
     16 kB in every 15 s never; one nothing needs any more cancelled with no failure; a tile the
     store refuses or the server has not (404) gone, named and never asked for again; a download that
     lands once nothing needs it let go; the files gunzipped as they arrive, their bytes counted; a
-    failed download naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's
+    failed download naming the file and its status. With a decoder off the page: a tile put together
+    2 ms a frame, more on a slow host, one at a time; one the game stands still for, a jump's four, or that the player
+    comes to while it is away or half together, in memory at once; one that could not be decoded
+    there decoded on the page from the file it has; one from another build gone with the store's
+    words; one nothing needs any more let go at either stage and downloaded again when needed.
+    `src/__tests__/tile-decoder.test.ts`: the tile worker started by the first tile and never before,
+    and each way it can fail giving every tile back. `src/__tests__/tile-parts.test.ts`: Monzone's
+    tile through the worker's parts the one `decodeTile` gives, to the bit and key for key, and of the
+    same hidden classes to the engine;
+    `tile-parts.map-test.ts`: every tile of both maps and the test region.
+    `src/__tests__/maps.test.ts`: a tile each map's
     global file lists has its file at its tile URL, in the map's own directory.
-    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s and
-    `src/audio/lab.ts`'s imports, followed by `importClosure` in `map-key.ts`: 240 for the game)
-    imports a Node built-in, which Vite leaves out of the page, so the game would fail to start on
-    reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`), and through it
-    `region.ts`.
+    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s,
+    `src/audio/lab.ts`'s and the tile worker's imports, followed by `importClosure` in `map-key.ts`)
+    imports a Node built-in, which Vite leaves out of the page, so the game would
+    fail to start on reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`),
+    and through it `region.ts`; and `main.ts` starts the tile worker by the literal URL Vite needs to
+    build its script, `boot.ts` not at all.
   - The `notch.test.ts` beside each runtime reader of the map's tiles and play area, each on
     Lunigiana's global file rewritten before the map module decodes it (`notchMap` in
     `src/sim/map/__tests__/edit-map.ts`), cut to lucido's rectangle with its four tiles north-east
@@ -4904,6 +4970,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
+    `spans.map-test.ts` beside it: where every waterway runs in its river polygons, to the bit as
+    `insideSpans` finds it; `rivers-shared.map-test.ts`: the river polygons a tile takes from the
+    others in memory, to the bit those it works out alone;
+    `rivers-walked.map-test.ts` and `rivers-walked-cesena.map-test.ts` beside it: the water in and by
+    every river polygon as a walk over all its edges and reaches answers;
     `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
     15 January or 1 March and bare on 15 July (issue #23);
     `src/sim/rail/__tests__/lines.map-test.ts` and `crossings.map-test.ts`: `lines.test.ts`'s and

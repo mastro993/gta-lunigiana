@@ -7,6 +7,8 @@ import { MEAN } from "../../sim/__tests__/flows.ts"
 import { terrainNodeZ } from "../../sim/map/ground.ts"
 import { type Area, MAP } from "../../sim/map/index.ts"
 import { heldBySea, SEA_LEVEL, STAGE } from "../../sim/water/channel.ts"
+import { poolsAt } from "../../sim/water/rivers.ts"
+import { chunkOf } from "../chunks.ts"
 import { emptySink, type Flowing, type Triangles } from "../geometry.ts"
 import { yOf, zOf } from "../ground.ts"
 import { waterPiece } from "../lines.ts"
@@ -16,6 +18,7 @@ import { seaShare } from "../sky/water-shader.ts"
 import { residentAround, vectorsAround } from "../testing.ts"
 import { inPool } from "../water.ts"
 import { boxOf, cellsOf, centreOf, chunksOf, drawn, holds, poolAreas, wetCells } from "./pools.ts"
+import { assertSearched, type Searched } from "./searched.ts"
 
 // water-cesena.test.ts checks the apron's water on Cesena, whose Savio reaches its map's edge: since
 // Fivizzano joined, every lake and river polygon of Lunigiana stands inside its bounds.
@@ -89,6 +92,9 @@ const AULELLA = (() => {
   return { area, cells, chunks: chunksOf(cells) }
 })()
 
+/** A point in the Magra by Ponte Magra, in its river polygon, 33 km long with the Vara's. */
+const ON_MAGRA = { x: -14924, y: 14440 }
+
 /** The quads of `tris` (drawn by `quad`: a-b-c, a-c-d) as their four corners' map (x, y). */
 const ribbonQuads = (tris: Triangles): Array<ReadonlyArray<readonly [number, number]>> => {
   const p = tris.position,
@@ -160,6 +166,31 @@ test("poolWater: neighbouring chunks draw the same water at the nodes they share
         }
     assert.ok(shared > 0, `${name}: chunks sharing nodes`)
   }
+})
+
+// water-searched.map-test.ts checks every chunk a river polygon's water is drawn in.
+test("poolWater: the Aulella's and the Magra's water is drawn, to the bit, as a search of every reach of the polygon gives it at each node", () => {
+  const sum: Searched = { chunks: 0, nodes: 0, ties: 0 }
+  for (const key of [...AULELLA.chunks.slice(0, 4), chunkOf(ON_MAGRA.x, ON_MAGRA.y)])
+    assertSearched(key, sum)
+  assert.ok(sum.chunks === 5 && sum.nodes > 1000 && sum.ties > 0, JSON.stringify(sum))
+})
+
+test("poolWater: a chunk on the Magra asks each node the reaches near it, not every reach of its 33 km", () => {
+  const { x, y } = ON_MAGRA
+  const pool = poolsAt(x, y).find((p) => p.level === undefined && holds(p.rings, x, y))
+  assert.ok(pool !== undefined && pool.reaches.length > 1000, "the Magra's polygon")
+  let read = 0
+  for (const reach of pool.reaches) {
+    const { ax } = reach
+    Object.defineProperty(reach, "ax", { get: () => (read++, ax) })
+  }
+  const nodes = new Set(
+    drawn(chunkOf(x, y)).flatMap(({ corners }) => corners.map((c) => `${c.i},${c.j}`)),
+  )
+  // Each reach is asked twice for the chunk's middle, as any river's and as its own course's.
+  const perNode = (read - 2 * pool.reaches.length) / nodes.size
+  assert.ok(nodes.size > 100 && perNode < 100, `${read} reads at ${nodes.size} nodes`)
 })
 
 test("inPool: a cell whose centre a water area holds is pool all over, a cell beside it whose centre none holds is none of it", () => {
