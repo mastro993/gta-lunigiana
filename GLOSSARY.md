@@ -239,7 +239,7 @@ A bridge deck's profile rising over the sample where a clearance bound that the 
 _Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
 
 **Stub deck**:
-A bridge deck that no road leads onto in line at one end, so a car or a walker meets it from the ground straight on: what `ground.map-test.ts` sets out onto the deck from.
+A bridge deck with an end that no drivable road reaches, at the road's own end or partway along it, so nothing drives on from there: `ground.map-test.ts` makes no pass from that end.
 _Avoid_: Dead-end bridge, spur
 
 **Tunnel floor**:
