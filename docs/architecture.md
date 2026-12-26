@@ -4204,8 +4204,14 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   0.9 px a letter wider than the tests measure it, measured and drawn alike, so the game named
   fewer places than the tests check. `placeGroup` (`labels.ts`, which places one group: the majors
   together, or one rank) counts the free sides once a group and keeps the counts up to date:
-  counted afresh at every step, the placement took ten times as long. A pan frame places the labels
-  again. The placement takes more in the browser, which measures the text. The player is a red
+  counted afresh at every step, the placement took ten times as long. It files the boxes by the
+  16 px rows they cross (`filed`), tests each only against those level with it, and drops at once
+  the places whose dot something taken covers, with their sides. A zoom or a pan places the labels
+  again every frame. With every box tested against every other, placing the whole map's 626 places
+  took 42.1 ms at 844 × 390 and 40.7 ms at 1280 × 720 in Node (medians, on a 4-core container,
+  2026-12-26); it takes 6.2 ms and 8.8 ms. The browser measures each name once (`widthOf` in
+  `worldmap.ts`), where the whole map took 1253 measurements a frame: neither the pixel ratio nor
+  the zoom moves a width, and the font is the system's, so none arrives late. The player is a red
   arrow in a red ring (no label is red), drawn on its own canvas over
   the map, which a timer shows and hides every half second ([Host loop](#host-loop); steady under
   `prefers-reduced-motion`; zoomed away from the player, it
@@ -4698,10 +4704,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     dot under a name going with its label; the majors named together, a town's name taking its
     second side to leave a village its only one, on the side that leaves the hamlets the most room,
     rank by rank, the town first, when together they leave out a town, and together still when a
-    village or the player's place no order names is left out); `map-view.test.ts`: the fit inside
-    the margins, centred, north up and its aspect kept, and the room within the margins, a point on
-    its screen the map point painted there, the zoom about the cursor, the pan never past the map's
-    edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
+    village or the player's place no order names is left out; crowded, where the same rule tested on
+    every pair of boxes puts them, and twice as many for about twice the tests);
+    `map-view.test.ts`: the fit inside the margins, centred, north up and its aspect kept, and the
+    room within the margins, a point on its screen the map point painted there, the zoom about the
+    cursor, the pan never past the map's edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
     after one that failed while the map was shut), decode (at each opening) and release (at each
     closing, a late one included);
     `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the overview's size under
