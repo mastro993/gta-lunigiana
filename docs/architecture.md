@@ -599,7 +599,9 @@ tile worker and the tiles it is decoding (`src/tile-decoder.ts`; the worker itse
 between two tiles), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
 by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
-`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
+`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the mark a failed start leaves
+in `localStorage` until one succeeds (`src/cache/drop.ts`, [Repeat visits](#repeat-visits)), the dev
+sky store (nothing stored), and the audio context, live voices
 and the director's memory of each sound source, thunders on their way included (pruned as sources
 go; see [audio.md](audio.md#where-state-lives)).
 
@@ -690,11 +692,12 @@ once the first frame is drawn.
 6. If any step throws (the download, a missing WebGL), the card keeps the step's name, shows the
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
    until a reload. A failure also drops the service worker's cache (`dropAssets`,
-   [Repeat visits](#repeat-visits)), so the reload reads the network. Retry stops Enter and Space
-   from reaching the game's keyboard, which cancels them at the window. When the scripts
-   themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
-   for removed assets), a small inline script in `index.html` shows the same error and Retry, and
-   drops the cache the same way.
+   [Repeat visits](#repeat-visits)), so the reload reads the network, unless a map file's download
+   lost its connection for the first time in a row (`ConnectionError` in `src/stream.ts`). Retry
+   stops Enter and Space from reaching the game's keyboard, which cancels them at the window. When
+   the scripts themselves fail to load (a network error, or an `index.html` cached from before a
+   deploy asking for removed assets), a small inline script in `index.html` shows the same error and
+   Retry, and drops the cache the same way.
 
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
@@ -1051,9 +1054,30 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   throwing where the storage is missing, blocked or refuses) once the card shows the error, and so
   does the inline script in `index.html` when a script does not load, so the reload (Retry, or the
   player's own) reads the network and stores the files again. That drop is a last resort and has a
-  cost: any failed start (a dropped connection too) clears the cache, and the files come over the
-  wire once more. A network that answers with other bytes for a file (a proxy that rewrites it)
-  gets the file passed on and never stored: the game loads as without the worker, and starts cold.
+  cost: the files come over the wire once more. A network that answers with other bytes for a file
+  (a proxy that rewrites it) gets the file passed on and never stored: the game loads as without the
+  worker, and starts cold.
+- **A lost connection keeps the files.** A start that failed because a map file's download got no
+  answer, or its body broke off (`ConnectionError` in `src/stream.ts`), drops nothing: the retry
+  needs every stored file. With one 0.49 MB start tile missing (evicted, or changed by a deploy) and
+  the connection lost as the start asked for it, the retry downloaded 0.491 MB and was ready in 4.3
+  and 4.7 s, where the drop made it 4.999 MB and 7.8 and 8.4 s (production builds, headless Chrome
+  with software WebGL on a 4-core container, 1.5 MB/s and 100 ms, the server sending `no-store`,
+  2026-12-25, two runs each, alternating). Within the `max-age` of the first download the browser's
+  own HTTP cache still answers and the drop costs less. Every other failure drops as before: an HTTP
+  error; bytes that arrive whole and are wrong (cut short, garbled, a captive portal's page), whose
+  gunzip fails with a `TypeError` like a lost connection's, so `gunzipped` notes the body's own
+  error; and a script that does not load, for a lost connection too, as a browser says the same of a
+  script it refuses. No stored file can be behind a `ConnectionError`: the worker answers from the
+  network whatever the storage holds or refuses to do, so the page's request fails only when the
+  network's does (`src/cache/__tests__/assets.test.ts` tries each kind of bad copy;
+  `src/__tests__/stream.test.ts` that bytes which arrive whole and are wrong never read as one).
+  Should that ever prove wrong, the files are still not kept for good: only the first failure in a
+  row keeps them. A failed start leaves a mark in `localStorage` (`gta-lunigiana/start-failed`),
+  which a retry in another tab finds too; the first frame clears it (`started`), and a start that
+  fails while it is there, or where the browser blocks its storage, drops the files whatever the
+  error. In a long outage Retry does not count as a second failure: `index.html` is never stored, so
+  the browser shows its own no-connection page and the game does not start.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
