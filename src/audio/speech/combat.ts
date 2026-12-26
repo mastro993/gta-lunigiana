@@ -3,6 +3,7 @@ import type { Tune } from "./types.ts"
 
 const line = (text: string, ipa: string, tune: Tune = "exclaim") => fixed({ text, ipa, tune })
 
+/** Italian dialogue variants for each combat cue. */
 export const COMBAT_LINES = {
   attack: [
     line("Prendi questo!", "prˈɛndi kwˈesto"),
@@ -75,4 +76,5 @@ export const COMBAT_LINES = {
   challenge: [line("Scendi e affrontami!", "ʃˈendi e afrːˈontami")],
 } as const
 
+/** A combat event that can prompt an Italian line. */
 export type CombatCue = keyof typeof COMBAT_LINES

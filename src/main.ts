@@ -226,7 +226,13 @@ const speaker = makeSpeaker(
   { ...WORLD_VOICES, ...VEHICLE_VOICES } satisfies Voices,
   { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots,
 )
-const director = makeDirector(speaker, { combatCaption: makeCombatCaptions(document) })
+// Read localStorage on demand: access itself can throw where storage is blocked.
+const storage = {
+  getItem: (key: string) => localStorage.getItem(key),
+  setItem: (key: string, value: string) => localStorage.setItem(key, value),
+}
+const captions = makeCombatCaptions(document, storage, speaker.now)
+const director = makeDirector(speaker, { combatCaption: captions.show })
 await yielded()
 const made = makeRuntime({
   // `?seed=123` replays a world; otherwise every load is a new one.
@@ -263,11 +269,7 @@ const play = holdClock((request) => runtime.send(SetClock, request))
 const handling = makeHandlingStore({
   read: () => runtime.inspect(HandlingView),
   set: (key, value) => runtime.send(SetHandling, { key, value }),
-  // Read at each call: where the browser blocks storage, `localStorage` itself throws (the store catches it).
-  storage: {
-    getItem: (key) => localStorage.getItem(key),
-    setItem: (key, value) => localStorage.setItem(key, value),
-  },
+  storage,
 })
 // The player's graphics, applied to the sky host, the blob shadows, the post pass, the lit materials,
 // the bloom, the wheels' trails, the world's ground cover and the ambient life now and on every
@@ -275,10 +277,7 @@ const handling = makeHandlingStore({
 // mobile mode (a coarse pointer), else High.
 const graphics = makeGraphicsStore({
   device: pad === undefined ? "high" : "medium",
-  storage: {
-    getItem: (key) => localStorage.getItem(key),
-    setItem: (key, value) => localStorage.setItem(key, value),
-  },
+  storage,
   apply: (switches) => {
     applyGraphics(switches, {
       sky: skyHost,
@@ -367,6 +366,7 @@ const draw = (
     const drawn = runtime.tick(render, audio)
     if (!drawn.ok) console.error("render", drawn.error)
   }
+  captions.update()
   if (player === undefined) return
   const { x, y, angle } = blend(player.prev, player.pose, frame.alpha)
   // After a jump (the respawn, a teleport) the camera cuts to the player instead of gliding over tiles no longer in memory.

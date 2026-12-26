@@ -380,7 +380,6 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   /** In a river: the water hides what is under its surface, and no x-ray shows it. */
   wet = false
   combat: CombatMoveValue | undefined
-  private dead = false
   private blendShape: BufferGeometry | undefined
   private xrayed = false
 
@@ -416,7 +415,7 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     this.body.geometry = this.frames.get(frame)
     const combat = this.combat
     if (combat !== undefined && !this.wet && this.visible) {
-      const [from, to, blend, tip] = combatPose(combat, this.clock / STEP.dt + alpha - 1, this.dead)
+      const [from, to, blend, tip] = combatPose(combat, this.clock / STEP.dt + alpha - 1)
       this.body.geometry =
         blend === 0 || from === to ? this.frames.get(from) : this.blendFrames(from, to, blend)
       this.body.rotation.z = this.lies.turn[2] * tip
@@ -437,7 +436,6 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
 
   /** A melee knockout falls like the original downed pose but does not leave a blood pool. */
   override lie(down: boolean, dead: boolean): void {
-    this.dead = dead
     super.lie(down, dead && this.combat?._tag !== "fall")
   }
 

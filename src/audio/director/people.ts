@@ -116,7 +116,7 @@ export const makePeople = () => {
   }
 
   return {
-    hear: (frame: Frame, combatSpeaking = false): void => {
+    hear: (frame: Frame): void => {
       const { heard, ears, now } = frame
       frames++
       for (const sound of heard.happenings)
@@ -137,7 +137,7 @@ export const makePeople = () => {
         situation: Situation | "scream",
         loud: (line: Line) => boolean = () => true,
       ) => {
-        if (combatSpeaking || now - walker.cue < CUE_GAP) return
+        if (now - walker.cue < CUE_GAP) return
         walker.cue = now
         if (situation === "scream")
           frame.play(
@@ -259,8 +259,7 @@ export const makePeople = () => {
       const due = waiting
         .filter((w) => now - w.since <= STALE && byId.get(w.id)?.dead === false)
         .sort((a, b) => distance(a) - distance(b))
-      const slots = combatSpeaking ? 0 : LINES_PER_FRAME
-      for (const { id, situation, loud } of due.slice(0, slots)) {
+      for (const { id, situation, loud } of due.slice(0, LINES_PER_FRAME)) {
         const p = byId.get(id)!,
           speaker = speakerOf(p),
           line = lineFor(situation, frame.random),
@@ -270,7 +269,7 @@ export const makePeople = () => {
           frame.path(`person:${id}`, mouthOf(p), speechLevel(kind, speaker)),
         )
       }
-      waiting = due.slice(slots)
+      waiting = due.slice(LINES_PER_FRAME)
       // Gone (despawned, or the listener in a car): a person seen again starts afresh.
       for (const [id, walker] of walkers) if (walker.seen !== frames) walkers.delete(id)
     },

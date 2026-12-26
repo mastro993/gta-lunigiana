@@ -8,12 +8,10 @@ import {
   type Age,
   Animal,
   Chassis,
-  CombatMove,
   Dead,
   Down,
   Driving,
   Follows,
-  Fighter,
   Footing,
   Game,
   Impact,
@@ -496,7 +494,6 @@ export const Recover = Game.System(
           pose: Game.Query.read(Pose),
           ped: Game.Query.write(Pedestrian),
           route: Game.Query.write(Route),
-          combat: Game.Query.optional(CombatMove),
         },
         without: [Dead],
       }),
@@ -516,7 +513,7 @@ export const Recover = Game.System(
       vehicles: Game.Query({ selection: { pose: Game.Query.read(Pose) }, with: [Vehicle] }),
     },
     resources: { time: Game.System.thisTick(Game.System.readResource(Time)) },
-    commands: Game.System.commands(Game.System.removes(Down, CombatMove, Fighter)),
+    commands: Game.System.commands(Game.System.removes(Down)),
   },
   ({ queries, resources, commands }) => {
     const { step } = resources.time.get()
@@ -524,11 +521,8 @@ export const Recover = Game.System(
     for (const { entity, data } of queries.peds.each()) {
       if (step < data.down.get().until) continue
       commands.remove(entity, Down)
-      const combat = data.combat.value()
-      if (combat?._tag === "fall") commands.remove(entity, CombatMove, Fighter)
       const at = data.pose.get()
-      const threat =
-        combat?._tag === "fall" ? { x: combat.fx, y: combat.fy } : nearestOf(at, vehicles)
+      const threat = nearestOf(at, vehicles)
       if (threat !== undefined) data.route.set(runFrom(data.route.get(), at, threat))
       data.ped.set({
         mood: "flee",

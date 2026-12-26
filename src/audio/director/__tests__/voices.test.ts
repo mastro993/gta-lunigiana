@@ -108,6 +108,24 @@ test("combat gives fighters and witnesses one spatial voice slot, with matching 
   assert.ok(captions.every((caption, i) => i === 0 || caption.starts >= captions[i - 1]!.ends))
 })
 
+test("a nearby child screams in fright even while a combat line plays", () => {
+  const director = rig()
+  const fighter = person(101, MEADOW, { player: true })
+  const opponent = person(102, away(MEADOW, 2, SCREEN_RIGHT))
+  const child = person(103, away(MEADOW, 3, SOUTH), { age: "kid" })
+  director.hear(world(MEADOW, { people: [fighter, opponent, child] }))
+  const wounded = { ...opponent, combat: { move: undefined, health: 64, grudge: true } }
+  director.hear(world(MEADOW, { people: [fighter, wounded, child] }))
+  assert.equal(lines(director.plays).length, 1)
+  director.hear(
+    world(MEADOW, {
+      people: [fighter, wounded, child],
+      happenings: [{ kind: "cry", who: child.id, x: child.x, y: child.y, feeling: "fright" }],
+    }),
+  )
+  assert.equal(director.take("scream").length, 1)
+})
+
 /** Two people `a` and `b` metres from the listener, side by side and facing each other, in `mood`. */
 const pair = (
   a: number,

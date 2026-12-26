@@ -115,7 +115,8 @@ Clean hits stagger and push the victim using the existing on-foot collisions. Fr
 reduce the damage; a dodge can avoid it. Repeated hits kill a pedestrian or animal when
 their melee health reaches zero; they fall and do not get back up. A knocked-out player returns at the
 normal map start with full health. Melee does not count toward the traffic score or leave a
-blood pool. The player's health meter appears after taking damage.
+blood pool. The player's health meter appears after taking damage. Health does not recover
+between fights; only respawning restores it.
 
 Fighters speak Italian when a fight starts, they attack or retaliate, they take a hit, they
 flee, or they win. Witnesses who flee or join can speak too. Turn on **Italian combat subtitles**

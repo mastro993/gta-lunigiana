@@ -36,7 +36,7 @@ export const makeCombatVoices = (caption?: Caption) => {
   const opened = new Set<number>()
   const lastLine: Partial<Record<CombatCue, number>> = {}
 
-  return (frame: Frame): boolean => {
+  return (frame: Frame): void => {
     const { heard, ears, now } = frame
     const byId = new Map(heard.people.map((person) => [person.id, person]))
     const player = heard.people.find((person) => person.player)
@@ -115,7 +115,7 @@ export const makeCombatVoices = (caption?: Caption) => {
         pending.delete(id)
     }
     for (const id of lastSpoken.keys()) if (!byId.has(id)) lastSpoken.delete(id)
-    if (now < busyUntil) return true
+    if (now < busyUntil) return
     const due = [...pending]
       .flatMap(([id, entry]) => {
         const person = byId.get(id)
@@ -145,8 +145,7 @@ export const makeCombatVoices = (caption?: Caption) => {
       lastSpoken.set(person.id, now)
       busyUntil = now + at.delay + seconds + GAP
       caption?.(line.text, at.delay, seconds)
-      return true
+      return
     }
-    return false
   }
 }

@@ -91,17 +91,6 @@ export const COMBAT_STANCES = {
       [-0.54, 0.39],
     ],
   },
-  rise: {
-    lean: 0.7,
-    legs: [
-      [0.85, 1.75],
-      [0.71, 1.53],
-    ],
-    arms: [
-      [0.71, 0.57],
-      [0.92, 0.37],
-    ],
-  },
 } as const satisfies Record<string, Stance>
 
 type Frame = "stand" | keyof typeof COMBAT_STANCES
@@ -121,7 +110,6 @@ const ease = (t: number): number => {
 export const combatPose = (
   move: CombatMoveValue,
   step: number,
-  dead: boolean,
 ): readonly [Frame, Frame, number, number] => {
   const elapsed = step - move.since,
     p = elapsed / (move.until - move.since)
@@ -142,12 +130,9 @@ export const combatPose = (
       return ["guard", "stand", ease(p), 0]
     case "stagger":
       return ["stand", "stagger", p < 0.24 ? ease(p / 0.24) : ease((1 - p) / 0.76), 0]
-    case "fall": {
-      if (elapsed < 13) return ["stagger", "stand", ease(elapsed / 13), ease(elapsed / 13)]
-      const left = move.until - step
-      if (dead || left > 28) return ["stand", "stand", 0, 1]
-      if (left > 13) return ["stand", "rise", ease((28 - left) / 15), 1 - ease((28 - left) / 15)]
-      return ["rise", "stand", ease((13 - left) / 13), 0]
-    }
+    case "fall":
+      return elapsed < 13
+        ? ["stagger", "stand", ease(elapsed / 13), ease(elapsed / 13)]
+        : ["stand", "stand", 0, 1]
   }
 }

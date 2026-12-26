@@ -604,7 +604,8 @@ tile worker and the tiles it is decoding (`src/tile-decoder.ts`; the worker itse
 between two tiles), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
 by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
-`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the mark a failed start leaves
+`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the combat subtitle choice
+(kept in `localStorage` by `src/hud/combat-captions.ts`), the mark a failed start leaves
 in `localStorage` until one succeeds (`src/cache/drop.ts`, [Repeat visits](#repeat-visits)), the dev
 sky store (nothing stored), and the audio context, live voices
 and the director's memory of each sound source, thunders on their way included (pruned as sources
@@ -4319,6 +4320,9 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   keeps it in `localStorage` under `gta-lunigiana/handling`. A preset is stored by its name, so a
   preset retuned in a later build reaches the player; knobs set by hand are stored as the knobs.
   At load it sends the stored handling before the first step.
+- The combat subtitles checkbox keeps its on/off choice in `localStorage` under
+  `gta-lunigiana/combat-captions`. With storage unavailable it lasts until a reload.
+  Subtitle timing follows the AudioContext clock so both speech and text pause together.
 - While the full map or the settings are open, or a tile the next step reads is still downloading
   ([Host loop](#host-loop)), the host pauses the game: `pausable`
   (`src/hud/hud.ts`) skips the sim update and `main.ts` skips the frame
