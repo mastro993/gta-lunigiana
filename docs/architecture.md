@@ -1887,21 +1887,22 @@ build reads is in memory.
   are under [Start-up](#start-up), and a drive across tile seams under [Tile
   streaming](#tile-streaming).
 - Beside the Magra a node of the river's polygon asks only the reaches near it
-  ([water.md](water.md#how-it-looks)). Measured on 2026-12-25 in a 4-core Linux container with no
-  GPU, the builds before and after taking turns, each drive from no tile in memory. In Node,
-  `World.update` at 20 m/s for 40 s (five rounds, medians, over the frames that build): on the A15
-  by Aulla (38 of them) the worst 78 → 60 ms, the 95th percentile 60 → 57, those over 16.7 ms
-  8 → 2 and all of them 480 → 326 ms; by Sarzana (44) the worst 64 → 62 ms, the 95th percentile
-  35 → 20, those over 16.7 ms 16 → 5 and all of them 608 → 401 ms. In headless Chrome with the draw
-  calls stubbed, on the A15 at 40 m/s for 10 s (two laps), the worst update went from 115–123 to
-  69–72 ms, and with the CPU slowed 4 times from 663–854 to 320–326 ms.
+  ([water.md](water.md#how-it-looks)). Measured on 2026-12-25, against a build that also lacked the
+  lookup by bands and squares, in a 4-core Linux container with no GPU, the builds before and after
+  taking turns, each drive from no tile in memory. In Node, `World.update` at 20 m/s for 40 s (five
+  rounds, medians, over the frames that build): on the A15 by Aulla (38 of them) the worst 78 → 60
+  ms, the 95th percentile 60 → 57, those over 16.7 ms 8 → 2 and all of them 480 → 326 ms; by Sarzana
+  (44) the worst 64 → 62 ms, the 95th percentile 35 → 20, those over 16.7 ms 16 → 5 and all of them
+  608 → 401 ms. In headless Chrome with the draw calls stubbed, on the A15 at 40 m/s for 10 s (two
+  laps), the worst update went from 115–123 to 69–72 ms, and with the CPU slowed 4 times from
+  663–854 to 320–326 ms.
 - What still overruns the 4 ms there, measured the same day: the first chunk of a tile that reads
   its water works out the tile's rivers whole (`waterIndex`, 65–72 ms of two chunks' 88 and 75 ms
-  under the profiler, 45–56 of it `insideOf` cutting the river to its polygon); a chunk of many
-  overlapping roads in Sarzana's plain, at (−14412, −6552), takes 26 ms with its tiles warm, most of
-  it draping the ribbons one over another (`layOver` in `src/render/drape.ts`, 15 ms); and one by
-  the river at (−15436, −5912) 15 ms, half of it asking each ribbon's corners whether a river
-  polygon holds them (`inPool`, 7.5 ms).
+  under the profiler, 45–56 of it `insideOf` cutting the river to its polygon, which reads only the
+  edges near each reach since); a chunk of many overlapping roads in Sarzana's plain, at (−14412,
+  −6552), takes 26 ms with its tiles warm, most of it draping the ribbons one over another
+  (`layOver` in `src/render/drape.ts`, 15 ms); and one by the river at (−15436, −5912) 15 ms, half
+  of it asking each ribbon's corners whether a river polygon holds them (`inPool`, 7.5 ms).
 
 The pixel pipeline (`src/render/pipeline.ts`):
 

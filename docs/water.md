@@ -491,11 +491,12 @@ runs beside them, and a parked car off a beach's sand.
   node there than the one nearest the middle, so the water drawn is that of a search of them all, a
   tie too, to the bit. The Magra's and the Vara's polygon has 2,302 reaches, and a search of them
   all at every node made a chunk beside the Magra overrun the stream's 4 ms a frame alone. Measured
-  on 2026-12-25 in Node in a 4-core Linux container, `poolWater` alone over 331 of the 1,333 chunks
-  a river polygon's outline crosses (the median of 7 builds each, the two builds taking turns): the
-  median chunk 3.9 → 0.9 ms, the 95th percentile 23.4 → 2.1, the slowest 39.4 → 2.8, all of them
-  2.40 → 0.35 s, and 165 → 0 of them over 4 ms. Whole frames gain less, as a chunk builds more than
-  its water ([architecture.md](architecture.md#rendering)).
+  on 2026-12-26 in Node in a 4-core Linux container, on top of the lookup by bands and squares,
+  `poolWater` alone over 331 of the 1,333 chunks a river polygon's outline crosses (the median of 5
+  builds each, the two builds taking turns): the median chunk 1.7 → 0.9 ms, the 95th percentile 4.9
+  → 2.2, the slowest 7.7 → 3.8, all of them 0.71 → 0.37 s, and 40 → 0 of them over 4 ms. Whole
+  frames gain less, as a chunk builds more than its water
+  ([architecture.md](architecture.md#rendering)).
 - **The colour**: the water's own colour (and the darker channel's) shows from 0.05 m of mean depth
   and fully from 0.7 m; shallower, it is the limestone pebbles seen through it, tinted 0.6 of the
   way to the water's green (TUNED by eye), so an ankle-deep torrent reads as wet gravel with the
