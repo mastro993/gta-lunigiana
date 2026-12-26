@@ -117,10 +117,11 @@ export interface Pin {
   readonly z: number
   readonly kind?: "min" | "max"
   /**
-   * Whether a hard pin pulls the profile round it toward its level before the fit (over FADE m):
+   * Whether a hard pin, or a bound the fit broke, pulls the profile round it toward its level before the fit (over FADE m):
    * false holds its own sample alone. A junction overlap's pins hold so (junction-overlaps.ts): a
    * few side by side pulled with their full weight, and the road past them, dragged toward the
-   * junction's level for 30 m, fell 2 m below its own line and climbed back at 25%.
+   * junction's level for 30 m, fell 2 m below its own line and climbed back at 25%. So do the bounds
+   * of a road all along a deck's edge (`Bound.pulls`).
    */
   readonly pulls?: false
 }
@@ -314,6 +315,7 @@ export const fitProfile = (
     for (const b of broken) {
       hard.set(b.k, b.z)
       kinds.set(b.k, b.kind!)
+      if (b.pulls === false) still.add(b.k)
     }
     let relaxed = false
     for (let k = 0; k < n; k++) {

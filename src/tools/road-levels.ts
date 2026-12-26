@@ -9,15 +9,27 @@
 // tunnel under a path or steps at grade, which no road pass fits. A road at grade never rises over a
 // tunnel, and no road takes a bound from a path's or steps' bridge or tunnel, nor a road's bridge
 // from a path or steps at grade under it: their pass (PATH_PASS) comes after every road's, and they
-// take it (`clearances`, path-approaches.ts). One chain crossing itself takes both
-// bounds from one natural level. Each bound holds across the other way's carriageway, from its
+// take it (`clearances`, path-approaches.ts). A road at grade whose centreline never crosses a
+// bridge's, but which runs along under its edge as far as the middle of its nearer lane
+// (deck-lanes.ts), is under it too: it dips under the deck fitted before it. One chain crossing
+// itself takes both bounds from one natural level. Each bound holds across the other way's carriageway, from its
 // level abeam. And two carriageways of one road that overlap in plan keep on one level there
 // (`TWINS`), a deck or a bore of one at both its ends.
 import { footReach, isDrivable, ONE_LEVEL, UNDERPASS } from "../sim/map/kinds.ts"
-import { type Linear, lifted } from "./chains.ts"
+import { DECK, type Linear, lifted } from "./chains.ts"
+import { laneReach, lanesUnderDecks } from "./deck-lanes.ts"
 import { CORRIDOR, walkSide } from "./deck-space.ts"
 import type { RoadF } from "./features.ts"
-import { along, arcLengths, boxesMeet, crossings, lineBox, pointAt, type V } from "./geometry.ts"
+import {
+  along,
+  arcLengths,
+  boxesMeet,
+  crossings,
+  lineBox,
+  nearestAlong,
+  pointAt,
+  type V,
+} from "./geometry.ts"
 import { type Bound, ROAD_PASSES } from "./profiles.ts"
 
 /**
@@ -26,8 +38,6 @@ import { type Bound, ROAD_PASSES } from "./profiles.ts"
  * 1.8 m (`PERSON_HEIGHT`).
  */
 const PERSON = 2.5
-/** A bridge's structure above the clear height under it, m. */
-export const DECK = 1.5
 /** Half the spacing of the profile samples, m (`resample` in profiles.ts: at most 4 m apart). */
 const SPREAD = 2
 /** The step a way is walked by to find how far it runs under or over another's carriageway, m. */
@@ -95,27 +105,6 @@ export const passesOver = (
   b: { readonly bridge?: boolean; readonly tunnel?: boolean; readonly layer?: number },
 ): boolean => (a.bridge === true || b.tunnel === true) && levelOf(a) > levelOf(b)
 
-/** The point of polyline `pts` (arc lengths `arc`) nearest (x, y): its distance and arc length. */
-const nearest = (
-  pts: ReadonlyArray<V>,
-  arc: ReadonlyArray<number>,
-  x: number,
-  y: number,
-): { readonly d: number; readonly s: number } => {
-  let d = Infinity,
-    s = 0
-  for (let k = 0; k + 1 < pts.length; k++) {
-    const a = pts[k]!,
-      ex = pts[k + 1]!.x - a.x,
-      ey = pts[k + 1]!.y - a.y,
-      l2 = ex * ex + ey * ey,
-      t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * ex + (y - a.y) * ey) / l2)) : 0,
-      e = Math.hypot(a.x + ex * t - x, a.y + ey * t - y)
-    if (e < d) [d, s] = [e, arc[k]! + (arc[k + 1]! - arc[k]!) * t]
-  }
-  return { d, s }
-}
-
 /**
  * Bounds on `l` where it crosses `other` at arc length `s`: every SPREAD m along it from `s` as far
  * as it runs under or over `other`'s carriageway (within `other.w` / 2 of its centreline), and
@@ -138,7 +127,7 @@ const across = (
   const at = (d: number) => pointAt(l.pts, arc, Math.min(end, Math.max(0, d)))
   const abeam = (d: number) => {
     const { x, y } = at(d)
-    return nearest(other.pts, arcOther, x, y)
+    return nearestAlong(other.pts, arcOther, x, y)
   }
   /** How many SPREAD steps from `s` toward `dir` reach past the carriageway, and one more. */
   const steps = (dir: 1 | -1) => {
@@ -182,7 +171,7 @@ export const clearanceAcross = (
     bounds: Array<Bound> = [],
     under: Array<Bound> = []
   for (const b of across(l, s, { pts: other.pts, w: 2 * half }, level, kind)) {
-    const o = nearest(other.pts, arc, b.x, b.y)
+    const o = nearestAlong(other.pts, arc, b.x, b.y)
     if (o.s <= 0 || o.s >= end) continue
     bounds.push(b)
     if (o.d <= half) under.push(b)
@@ -251,7 +240,7 @@ const twinsOf = (roads: ReadonlyArray<RoadF>) => {
           arcB = arcLengths(b.pts)
         for (let s = 0; s <= arcA.at(-1)!; s += SPREAD) {
           const { x, y } = pointAt(a.pts, arcA, s),
-            o = nearest(b.pts, arcB, x, y)
+            o = nearestAlong(b.pts, arcB, x, y)
           if (o.d < reach) out.push({ on: a, other: b, x, y, at: o.s })
         }
       }
@@ -271,7 +260,8 @@ interface LevelsInput {
  * over or under a path's or steps' bridge or tunnel, or a road's bridge over a path or steps at
  * grade, which keeps its approaches' level as the path dips under it: `clearances`), and the bounds they
  * put on a chain's profile: a way below a fitted one, or a tunnel below a later pass's road or a
- * path at grade (at its natural level), its clearance under it (`max`); a bridge, its clearance over
+ * path at grade (at its natural level), its clearance under it (`max`), one that runs along under a
+ * fitted deck's edge (`lanesUnderDecks`) all along it; a bridge, its clearance over
  * the way below, fitted or, in a later pass or at grade, at its natural level, and a tunnel over a
  * fitted way below it (`min`), each across the other's carriageway (`across`); and a carriageway,
  * within TWINS of its twin's fitted level where they overlap at grade, and at both ends of a deck
@@ -306,11 +296,14 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     const clear = (down.maxheight ?? (isDrivable(down.cls) ? UNDERPASS : PERSON)) + DECK
     return crossings(up.pts, down.pts)
       .filter((c) => !shared(up, down, c.x, c.y))
-      .map((c) => ({ up, down, c, clear }))
+      .map((c) => ({ up, down, c, clear, beside: false }))
   })
+  // And the roads that run along under a bridge's edge, their centrelines never crossing its own.
+  for (const { up, down, c } of lanesUnderDecks(roads, passesOver))
+    over.push({ up, down, c, clear: (down.maxheight ?? UNDERPASS) + DECK, beside: true })
+  const twins = twinsOf(roads)
   /** Whether `a` is fitted after `b` for sure: in a later pass, or never (a path or steps at grade). */
   const later = (a: RoadF, b: RoadF) => passOf(a) > passOf(b)
-  const twins = twinsOf(roads)
   /** The bounds on `chain` from the crossings it has a road of, and from its carriageways' twins. */
   const bounds = (chain: Chain): Array<Bound> => {
     const has = (l: Linear) => chain.some((m) => m.item === l)
@@ -344,12 +337,32 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
         let least = Infinity,
           z = 0
         for (const other of partners) {
-          const o = nearest(other.pts, arcLengths(other.pts), v.x, v.y)
+          const o = nearestAlong(other.pts, arcLengths(other.pts), v.x, v.y)
           if (o.d < least) [least, z] = [o.d, zAt(other, o.s)]
         }
         level.push(...within(v.x, v.y, z, on))
       }
-    const crossed = over.flatMap(({ up, down, c, clear }): Array<Bound> => {
+    const crossed = over.flatMap(({ up, down, c, clear, beside }): Array<Bound> => {
+      if (beside) {
+        // The road under the edge dips under a fitted deck as far as it runs under it, and a deck
+        // fitted after the road climbs over it. A deck fitted before it keeps its level.
+        const half = laneReach(up, down)
+        if (has(up) === has(down)) return []
+        if (has(down) && fitted(up))
+          return clearanceAcross(
+            down,
+            c.sb,
+            up,
+            half,
+            (at) => zAt(up, at) - clear,
+            "max",
+          ).bounds.map((b) => ({ ...b, pulls: false }))
+        if (has(up) && fitted(down))
+          return [
+            ...clearanceAcross(up, c.sa, down, half, (at) => zAt(down, at) + clear, "min").bounds,
+          ]
+        return []
+      }
       if (has(up) && has(down)) {
         // A chain over itself (the SR445's loop at Gassano runs under its own bridge, 13.6 m from
         // where it leaves it): one fit sets both, so both are bound from one natural level, the
@@ -391,11 +404,11 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     })
     return [...crossed, ...level]
   }
-  /** The bridges short of their clearance over a fitted road under them, and the tunnels under a fitted one over them, by more than UNMET. */
+  /** The bridges short of their clearance over a fitted road crossing under them, and the tunnels under a fitted one over them, by more than UNMET. */
   const short = (): Set<Linear> => {
     const out = new Set<Linear>()
-    for (const { up, down, c, clear } of over)
-      if (fitted(up) && fitted(down) && zAt(up, c.sa) - zAt(down, c.sb) < clear - UNMET)
+    for (const { up, down, c, clear, beside } of over)
+      if (!beside && fitted(up) && fitted(down) && zAt(up, c.sa) - zAt(down, c.sb) < clear - UNMET)
         out.add(up.bridge === true ? up : down)
     return out
   }
@@ -407,10 +420,16 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     const chainOf = new Map<Linear, C>()
     for (const chain of chains) for (const { item } of chain) chainOf.set(item, chain)
     const short = new Set<C>()
-    for (const { up, down, c, clear } of over) {
+    for (const { up, down, c, clear, beside } of over) {
       const above = chainOf.get(up),
         below = chainOf.get(down)
-      if (up.bridge !== true || above === undefined || below === undefined || above === below)
+      if (
+        beside ||
+        up.bridge !== true ||
+        above === undefined ||
+        below === undefined ||
+        above === below
+      )
         continue
       if (rank(above) < rank(below) && zAt(up, c.sa) - zAt(down, c.sb) < clear - UNMET)
         short.add(below)
@@ -471,7 +490,7 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
         [x0, y0, x1, y1] = box[i]!
       if (v.x < x0 - reach || v.x > x1 + reach || v.y < y0 - reach || v.y > y1 + reach) return
       const arc = arcLengths(r.pts),
-        { d, s } = nearest(r.pts, arc, v.x, v.y)
+        { d, s } = nearestAlong(r.pts, arc, v.x, v.y)
       if (d < reach && d < least) [level, least] = [zAt(r, s), d]
     })
     return level

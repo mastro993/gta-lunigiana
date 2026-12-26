@@ -2,11 +2,12 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { ONE_LEVEL, UNDERPASS } from "../../sim/map/kinds.ts"
+import { DECK } from "../chains.ts"
 import type { RoadF } from "../features.ts"
 import { arcLengths, type V } from "../geometry.ts"
 import { makeProfiler, ROAD_PASSES } from "../profiles.ts"
 import { railLevels } from "../rail-levels.ts"
-import { DECK, roadLevels } from "../road-levels.ts"
+import { roadLevels } from "../road-levels.ts"
 import { roadLinks, roadPasses } from "../road-passes.ts"
 
 const v = (x: number, y: number, id?: string): V => (id === undefined ? { x, y } : { x, y, id })

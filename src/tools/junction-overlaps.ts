@@ -129,7 +129,7 @@ const distance2 = (x: number, y: number, ax: number, ay: number, bx: number, by:
 }
 
 /** The level of the centreline of `near` nearest (x, y). */
-const levelAt = (near: ReadonlyArray<Segment>, x: number, y: number): number => {
+export const levelAt = (near: ReadonlyArray<Segment>, x: number, y: number): number => {
   let best = { d2: Infinity, z: 0 }
   for (const s of near) {
     const { d2, t } = distance2(x, y, s.ax, s.ay, s.bx, s.by)
@@ -153,12 +153,13 @@ export interface Overlap {
  * The junction overlaps of a chain through `pts`: from each vertex where `metAt` names roads fitted
  * before (a junction with them) that it lies on (`metOn`), along the chain either way while it lies
  * on any of their surfaces and at grade (`atGrade`, by segment), out to where it leaves the last of
- * them, found to FINE m, if it does within CROSS times the widest one's reach.
+ * them, found to FINE m, if it does within `cross` times the widest one's reach.
  */
 export const overlapsOf = (
   pts: ReadonlyArray<V>,
   atGrade: (segment: number) => boolean,
   metAt: (id: string) => ReadonlyArray<Met>,
+  cross = CROSS,
 ): Array<Overlap> => {
   const s = arcLengths(pts),
     total = s.at(-1) ?? 0
@@ -174,7 +175,7 @@ export const overlapsOf = (
   pts.forEach((v, i) => {
     const met = v.id === undefined ? [] : metOn(pts, i, metAt(v.id))
     if (met.length === 0) return
-    const longest = CROSS * Math.max(...met.map((m) => m.w / 2 + ROAD_PAD))
+    const longest = cross * Math.max(...met.map((m) => m.w / 2 + ROAD_PAD))
     const near = segmentsNear(met, v.x, v.y, longest)
     for (const dir of [-1, 1] as const) {
       // The segment leaving the junction this way must be at grade.

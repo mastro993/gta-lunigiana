@@ -106,12 +106,10 @@ export const approachTo = (
  * onto it (`approachTo`), setting out on its level.
  * The car's wheels are the sim's: each keeps to the level of its previous contact, as the drive physics does;
  * the walker's footing is settled as `FindFooting` settles it (`settleFooting`) and it stands where the renderer draws it on that.
- * Every pass off its deck fails but the `known` ("<id> a -> b" or "<id> b -> a"), each of which must still leave it.
  */
 export const assertBridgesCarry = (
   roads: ReadonlyArray<Road>,
   around: ReadonlyArray<Road>,
-  known: ReadonlyArray<string> = [],
 ): number => {
   // Each pass's first point off the deck, by "<id> a -> b" or "<id> b -> a".
   const off = new Map<string, string>()
@@ -207,11 +205,6 @@ export const assertBridgesCarry = (
       passes++
     }
   }
-  assert.deepEqual(
-    [...off].filter(([pass]) => !known.includes(pass)).map(([, line]) => line),
-    [],
-  )
-  for (const pass of known)
-    assert.ok(off.has(pass), `road ${pass} stays on its deck now: drop it from the known passes`)
+  assert.deepEqual([...off.values()], [])
   return passes
 }

@@ -410,3 +410,78 @@ test("roadLevels: the chain under a bridge of a chain fitted before it, short of
     assert.ok(zs.length > 0 && zs.every((z) => Math.abs(z - (100 + 0.3 + 5.5)) < 1e-9), `${zs}`)
   }
 })
+
+// Regression (issue #245): Sarzana's road 491595994, 9.8 m wide, runs beside the A15's 11.4 m viaduct
+// 156568131, 6.35 m off its line: outside its half-width, it took no bound, and ran at its level.
+test("roadLevels: a road running along under a bridge's edge, its nearer lane's middle under it, keeps the clearance as one crossing it does", () => {
+  const deck = road(60, "motorway", [v(0, 0, "a"), v(100, 0, "b")], { bridge: true, w: 12 })
+  /** A road at grade 8 m wide along y `y`, from x 20 to x 80. */
+  const lane = (y: number, more: Partial<RoadF> = {}) =>
+    road(61, "residential", [v(20, y), v(80, y)], { w: 8, ...more })
+  const bounds = (up: RoadF, down: RoadF, first: RoadF, more: ReadonlyArray<RoadF> = []) =>
+    roadLevels({
+      roads: [up, down, ...more],
+      ground: () => 100,
+      fitted: (l: Linear) => l === first,
+      zAt: () => 110,
+    }).bounds([{ item: first === up ? down : up }])
+  // The deck's half-width and a quarter of the road's, 8 m, is as far as it is under the deck.
+  const under = bounds(deck, lane(7.9), deck)
+  assert.deepEqual(zs(under), ["max 104.5"])
+  assert.deepEqual(
+    [Math.min(...under.map((b) => b.x)), Math.max(...under.map((b) => b.x))],
+    [20, 80],
+  )
+  assert.deepEqual(bounds(deck, lane(8.1), deck), [])
+  // A bridge fitted after the road climbs over it; one fitted before it takes nothing from it.
+  const low = lane(7)
+  assert.deepEqual(zs(bounds(deck, low, low)), ["min 115.5"])
+  assert.deepEqual(
+    roadLevels({ roads: [deck, low], ground: () => 100, fitted: () => false, zAt: () => 0 }).bounds(
+      [{ item: deck }],
+    ),
+    [],
+  )
+  // None on a road that meets the deck at a node, nor on one beside the deck's end alone, where it
+  // still meets the ground, unless the bridge goes on from there.
+  const ramp = road(62, "residential", [v(100, 0, "b"), v(80, 7), v(20, 7)], { w: 8 })
+  assert.deepEqual(bounds(deck, ramp, deck), [])
+  const atEnd = road(63, "residential", [v(97, 7), v(97, 60)], { w: 8 })
+  assert.deepEqual(bounds(deck, atEnd, deck), [])
+  const next = road(64, "motorway", [v(100, 0, "b"), v(200, 0, "c")], { bridge: true, w: 12 })
+  assert.deepEqual(zs(bounds(deck, atEnd, deck, [next])), ["max 104.5"])
+  // Nor on the other carriageway of the deck's road, at grade beside its viaduct.
+  const viaduct = { ...deck, oneway: true as const, ref: "A15" }
+  const beside = (ref: string) => bounds(viaduct, lane(7, { oneway: true, ref }), viaduct)
+  assert.deepEqual(beside("A15"), [])
+  assert.deepEqual(zs(beside("SP1")), ["max 104.5"])
+  // Nor where it leads onto another bridge level with the deck, a footbridge beside a road's: it is
+  // on their level there, unless the deck passes over that bridge too.
+  const onto = road(65, "track", [v(20, 40), v(40, 7), v(60, 7, "f")], { w: 8 })
+  const foot = (layer: number) =>
+    road(66, "path", [v(60, 7, "f"), v(80, 7)], { bridge: true, layer, w: 1.5 })
+  const over = { ...deck, layer: 2 }
+  assert.deepEqual(bounds(over, onto, over, [foot(2)]), [])
+  // As well where they meet between the footbridge's ends.
+  const through = road(67, "path", [v(50, 7), v(60, 7, "f"), v(80, 7)], {
+    bridge: true,
+    layer: 2,
+    w: 1.5,
+  })
+  assert.deepEqual(bounds(over, onto, over, [through]), [])
+  assert.deepEqual(zs(bounds(over, onto, over, [foot(1)])), ["max 104.5"])
+  // One that crosses under the deck and then runs on along its edge keeps the clearance there too,
+  // which its crossing's bounds end short of; one that crosses it and leaves takes no more.
+  const xs = (down: RoadF) => {
+    const [least, most] = [Math.min, Math.max].map((f) =>
+      f(...bounds(deck, down, deck).map((b) => b.x)),
+    )
+    return [Math.round(least!), Math.round(most!)]
+  }
+  const along = road(68, "residential", [v(30, -40), v(40, 7), v(80, 7)], { w: 8 })
+  assert.equal(xs(along)[1], 80)
+  const across = road(69, "residential", [v(40, -40), v(40, 40)], { w: 8 })
+  assert.equal(bounds(deck, across, deck).filter((b) => b.pulls === false).length, 0)
+  // Nor on a path beside it, which follows its own rule.
+  assert.deepEqual(bounds(deck, { ...lane(7), cls: "path" }, deck), [])
+})

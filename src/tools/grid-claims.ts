@@ -28,6 +28,8 @@ export interface Claim {
   readonly p: Profile
   /** The core's half-width (`coreHalf`) of the segment from each sample, m: its own piece's. */
   readonly core: Float64Array
+  /** The carriageway's half-width of the segment from each sample, m: past it, its core is its shoulder (`flatten`). */
+  readonly half: Float64Array
   /** Metres its writes reach past its core, blending back to the terrain. */
   readonly blend: number
   /**
@@ -41,6 +43,10 @@ export interface Claim {
   readonly skip: Uint8Array
   /** The samples where its written line meets a bridge's deck (1), past which its core is under the deck (`flatten`); none with none. */
   readonly deckEnds?: Uint8Array
+  /** The samples whose segment leads into a tunnel's mouth or passes under a deck (1), which takes the nodes of its core from a higher way's shoulder (`flatten`); none with none. */
+  readonly sinks?: Uint8Array
+  /** Whether a segment that sinks takes the node at (x, y) past the end of its stretch, behind a mouth (`flatten`); none with none. */
+  readonly past?: (x: number, y: number) => boolean
   /** The box its writes reach: [minX, minY, maxX, maxY]. */
   readonly box: readonly [number, number, number, number]
 }
@@ -67,8 +73,11 @@ export const replayClaims = (
     maxX = g.x0 + (i0 + cols - 1) * g.cell,
     maxY = g.y0 + (j0 + rows - 1) * g.cell
   // The nodes a core holds past a deck's end, under the deck: any other core takes them (`flatten`).
-  const capped = new Uint8Array(owner.length)
-  for (const { p, core, blend, ahead, writes, rank, skip, deckEnds, box } of claims)
+  const capped = new Uint8Array(owner.length),
+    // The nodes a core holds past its carriageway's edge: a way sinking under it takes them.
+    shoulder = new Uint8Array(owner.length)
+  for (const claim of claims) {
+    const { p, core, half, blend, ahead, writes, rank, skip, deckEnds, sinks, past, box } = claim
     if (box[0] <= maxX && box[2] >= minX && box[1] <= maxY && box[3] >= minY)
       flatten(
         g,
@@ -86,7 +95,12 @@ export const replayClaims = (
               (writes?.(x, y) ?? false),
         deckEnds === undefined ? undefined : (k) => deckEnds[k] === 1,
         capped,
+        (k) => half[k]!,
+        sinks === undefined ? undefined : (k) => sinks[k] === 1,
+        shoulder,
+        past,
       )
+  }
 }
 
 /**
@@ -105,7 +119,8 @@ export const claimOf = (
   deckEnd?: (k: number) => boolean,
 ): Claim => {
   const n = Math.max(0, p.z.length - 1),
-    core = Float64Array.from({ length: n }, (_, k) => coreHalf(w(k), GRID_CELL))
+    core = Float64Array.from({ length: n }, (_, k) => coreHalf(w(k), GRID_CELL)),
+    half = Float64Array.from({ length: n }, (_, k) => w(k) / 2)
   let minX = Infinity,
     minY = Infinity,
     maxX = -Infinity,
@@ -126,6 +141,7 @@ export const claimOf = (
   return {
     p,
     core,
+    half,
     blend,
     ...(writes === undefined ? {} : { writes }),
     rank,
@@ -302,6 +318,47 @@ export const mouthClaim = (
     ),
     ahead: [out.x[0]!, out.y[0]!, dx, dy],
   }
+}
+
+/**
+ * Whether any of `cells` holds a node. Made here, not where a claim is: a closure keeps all its
+ * scope's closures use, and one made in `sinking` kept the profiler, by `atGrade`, and with it the
+ * terrain model through the grid stage: 0.3 GB more at the build's peak.
+ */
+const anyOf =
+  (cells: ReadonlyArray<(x: number, y: number) => boolean>) =>
+  (x: number, y: number): boolean =>
+    cells.some((is) => is(x, y))
+
+/**
+ * `claim` with the segments that lead into one of the mouths `ends` (samples of its profile, and the
+ * way out of the bore from each) marked as sinking (`Claim.sinks`): `reach` m out of each at most,
+ * while `atGrade` holds. Behind a mouth, it takes the corners of the cells its carriageway runs in
+ * ahead of the mouth's face (`Claim.past`), as the mouth's own claim does.
+ */
+export const sinking = (
+  claim: Claim,
+  ends: ReadonlyArray<MouthEnd>,
+  reach: number,
+  atGrade: (segment: number) => boolean,
+): Claim => {
+  if (ends.length === 0) return claim
+  const { p } = claim,
+    sinks = new Uint8Array(claim.core.length)
+  for (const { k, step } of ends)
+    for (let o = k; o + step >= 0 && o + step < p.z.length; o += step) {
+      const segment = Math.min(o, o + step)
+      if (!atGrade(segment) || Math.abs(p.s[o]! - p.s[k]!) >= reach) break
+      sinks[segment] = 1
+    }
+  const cells = ends.flatMap(({ k, step, w }) => {
+    const out = stretch(p, k, step, MOUTH, atGrade)
+    if (out.x.length === 1) return []
+    // The way out of the bore at its mouth: the bore's own, or the approach's where `p` ends there.
+    const [a, b] = k - step >= 0 && k - step < p.z.length ? [k - step, k] : [k, k + step]
+    return [carriagewayCells(out, w, p.x[b]! - p.x[a]!, p.y[b]! - p.y[a]!)]
+  })
+  return { ...claim, sinks, past: anyOf(cells) }
 }
 
 /** The floor of the bore from sample `k0` to sample `k1` of `p` as shipped, by sample: straight from end to end. */

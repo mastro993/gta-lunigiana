@@ -71,7 +71,7 @@ const onGround = (w: Way) => !rail(w) && w.bridge !== true && w.tunnel !== true
  * Points of `w` every STEP m within REACH of (x, y): x, y and z, its profile's, but a way at grade's
  * never under the terrain's mesh (`terrain`), where the game stands on it: under the A15's deck at
  * Santo Stefano di Magra the steps 374756566's profile dipped 4.00 m under it and the ground the
- * game reads 2.35 m, a slab's grid node 2.3 m off their line held at 46.9 m.
+ * game reads 2.35 m, until they took the grid node 2.3 m off their line from the A15 (issue #245).
  */
 const near = (w: Way, x: number, y: number, terrain?: Terrain) => {
   const out: Array<readonly [number, number, number]> = []
@@ -283,9 +283,7 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
   ],
   // The crossings no rule of the passes clears since Sarzana's part, all in it but the knot by
   // Aulla (issue #20; the user's choice, after three rounds of fixes, to list them as known limits:
-  // docs/map.md, Known data limitations): the A15's piece 1514016673, mapped at grade between its
-  // viaducts, holds the cell 2.3 m from its steps, which drop 5.4 m in the 2.9 m past the
-  // carriageway's edge, more than the 4 m grid holds; the Canale Lunense's bank path under a
+  // docs/map.md, Known data limitations): the Canale Lunense's bank path under a
   // bridge level with the bank, which would dip into the canal; two micro-mapped knots of paths,
   // stubs and bores no fit can part, by Vezzano Ligure's station and, in Aulla's part, at (−16497,
   // 5329); and the footbridge 93746169 leaving Via Aurelia at its level over the path inside the
@@ -296,7 +294,6 @@ const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> 
   // its profile was fitted under the terrain, which stood over it there and held it 2.5 m up until
   // the terrain was brought under the carriageways (issue #211).
   lunigiana: [
-    [374756512, 374756566],
     [647881621, 159053025],
     [1419380935, 1419380923],
     [717088457, 717088463],

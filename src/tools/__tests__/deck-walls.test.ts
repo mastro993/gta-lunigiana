@@ -371,3 +371,102 @@ test("deckWalls: nobody beside a deck comes up the sheer side of the road at its
   )
   assert.ok(met !== undefined, "no wall between the ground under the deck and the road's edge")
 })
+
+// Regression (issue #245): the walls round the cut of the steps 374756566, beside the A15's
+// carriageway at grade between two decks at Santo Stefano di Magra, were opened for the walkers on
+// that carriageway's verge 4 m over them, and a walker in the cut came up onto the deck.
+test("deckWalls: a road meeting a deck's end opens no wall round it that lies a level under its own ground", () => {
+  // The deck's far road, at its level, over ground 5 m lower from the deck's end on.
+  const ways = [
+    road(1, "tertiary", 6.5, [-30, 0, 0, 0, 30, 0], [10, 10, 10], true),
+    road(2, "tertiary", 6.5, [-60, 0, -30, 0], [10, 10]),
+    road(3, "tertiary", 6.5, [30, 0, 60, 0], [10, 10]),
+  ]
+  const roads = ways.map(([r]) => r),
+    lines = ways.map(([, l]) => l)
+  const ground = gridGround(
+    grid((x) => (x < 0 ? VALLEY(x) : 5)),
+    roads,
+    lines,
+  )
+  const walk = each(deckWalls(ground, roads, lines).walk)
+  for (const side of [-1, 1])
+    for (let x = 30.5; x <= 32; x += 0.5) {
+      const near = walk.filter((w) => segmentDistance(w, x, side * 3.6) < 0.5)
+      assert.ok(
+        near.some((w) => Math.abs(w.level - 5) < ONE_LEVEL),
+        `no wall stops a walker on the ground at (${x}, ${side * 3.6}) from the road over it`,
+      )
+      assert.ok(
+        near.every((w) => TOP - w.level >= ONE_LEVEL),
+        `a wall stops a walker on the road's verge at (${x}, ${side * 3.6})`,
+      )
+    }
+})
+
+// Regression (issue #245): with every wall a level or more under the ground kept, whoever walked a verge
+// that slopes down off its road met the next piece of it: 60 of Cesena's deck ends were shut.
+test("deckWalls: a road meeting a deck's end opens the walls round it all down a verge that slopes away", () => {
+  const ways = [
+    road(1, "tertiary", 6.5, [-30, 0, 0, 0, 30, 0], [10, 10, 10], true),
+    road(2, "tertiary", 6.5, [-60, 0, -30, 0], [10, 10]),
+    road(3, "tertiary", 6.5, [30, 0, 60, 0], [10, 10]),
+  ]
+  const roads = ways.map(([r]) => r),
+    lines = ways.map(([, l]) => l)
+  const ground = gridGround(
+    grid((x, y) => VALLEY(x) - 0.2 * Math.abs(y)),
+    roads,
+    lines,
+  )
+  const walk = each(deckWalls(ground, roads, lines).walk),
+    verge = footReach("tertiary", 6.5)
+  for (const side of [-1, 1])
+    for (let x = 29; x <= 34; x += 0.25)
+      for (let y = 3.5; y <= verge; y += 0.1) {
+        const z = ground.atGrade(x, side * y)
+        if (TOP - z >= ONE_LEVEL) continue
+        assert.ok(
+          walk.every(
+            (w) =>
+              Math.abs(w.level - z) >= ONE_LEVEL ||
+              segmentDistance(w, x, side * y) >= PERSON_RADIUS,
+          ),
+          `a wall stops a walker on the verge at (${x}, ${side * y})`,
+        )
+      }
+})
+
+// Regression (issue #245): at Lunigiana's bridges 798008334 and 849844664 a node 6 m lower lies under
+// the deck's end, and a wall kept for the drop beside it reached the verge halfway down the bank.
+test("deckWalls: a road meeting a deck's end opens the walls round it on the bank over a hole under its deck", () => {
+  const ways = [
+    road(1, "tertiary", 6.5, [-30, 0, 0, 0, 31, 0], [10, 10, 10], true),
+    road(2, "tertiary", 6.5, [-60, 0, -30, 0], [10, 10]),
+    road(3, "tertiary", 6.5, [31, 0, 60, 0], [10, 10]),
+  ]
+  const roads = ways.map(([r]) => r),
+    lines = ways.map(([, l]) => l)
+  const ground = gridGround(
+    grid((x, y) => (x > 20 && x <= 32 && Math.abs(y) <= 4 ? 7 : 10)),
+    roads,
+    lines,
+  )
+  const walk = each(deckWalls(ground, roads, lines).walk)
+  const met = []
+  for (const side of [-1, 1])
+    for (let x = 30; x <= 35; x += 0.25)
+      for (let y = 3.5; y <= footReach("tertiary", 6.5); y += 0.1) {
+        const z = ground.atGrade(x, side * y)
+        // Farther down, over 2 m past the end, its walkers are in the hole.
+        if (z < 8.4) continue
+        if (
+          walk.some(
+            (w) =>
+              Math.abs(w.level - z) < ONE_LEVEL && segmentDistance(w, x, side * y) < PERSON_RADIUS,
+          )
+        )
+          met.push([x, (side * y).toFixed(1), z.toFixed(2)].join("/"))
+      }
+  assert.deepEqual(met, [])
+})

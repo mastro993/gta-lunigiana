@@ -386,6 +386,11 @@ const wallsOf = (
     // or more within a body of the wall (`sheer`), and farther in they stay, so nobody comes up onto
     // it from under its end: opened as far there, 849844664's let a walker with headroom under it up
     // onto its end, and 427139263's let one up the 3.7 m side of the road at its end.
+    // Nor does a wall anywhere at the edge of a cut in that verge open, its level ONE_LEVEL or more
+    // under the ground there and under all of the verge within a body of it: nobody on the verge
+    // meets it, and it stops whoever stands in the cut (`atCut`). Opened there, the walls round the
+    // steps 374756566's cut under the A15's deck at Santo Stefano di Magra let a walker in it up onto
+    // the deck (issue #245). On a verge that slopes down they open, as its walkers go down it.
     const beside = (x: number, y: number) =>
       cluster.every((di) => decks[di]!.segs.every((s) => offSegment(s, x, y).d > sides[di]! - RES))
     const sheer = (x: number, y: number) => {
@@ -393,11 +398,23 @@ const wallsOf = (
       return BODY.some(([dx, dy]) => z - ground(x + dx, y + dy) >= ONE_LEVEL)
     }
     const mine = new Set(cluster.map((di) => decks[di]!.road))
+    /**
+     * Whether a wall of `level` at (x, y) stands at the edge of a cut in the verge of a deck's end,
+     * its top `top`: the ground beside it drops `sheer`, and none of the verge's within a body of it
+     * lies within ONE_LEVEL of its level, for its walkers to meet it.
+     */
+    const atCut = (level: number, top: number, x: number, y: number) =>
+      sheer(x, y) &&
+      [[0, 0] as const, ...BODY].every(([dx, dy]) => {
+        const z = ground(x + dx, y + dy)
+        return top - z >= ONE_LEVEL || z - level >= ONE_LEVEL
+      })
     const open = (level: number) => (x: number, y: number) => {
       const under = passing[nearest(x, y).deck]!
       let through = false
       meeting.within(x, y, ({ data: { road, end } }) => {
         if (mine.has(road) || under.has(road) || end.top - ground(x, y) >= ONE_LEVEL) return
+        if (atCut(level, end.top, x, y)) return
         const past = (x - end.x) * end.ux + (y - end.y) * end.uy - ONTO
         if (past <= 0 || (past <= PERSON_RADIUS && beside(x, y) && !sheer(x, y))) through = true
       })
