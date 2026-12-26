@@ -4804,7 +4804,7 @@ or builds them from the pinned inputs and checks a second build on another runne
   flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
   of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
   2026-12-11); and in `src/render/__tests__`,
-  `ground.map-test.ts`'s eight passes off their decks:
+  `ground.map-test.ts`'s four passes off their decks:
   - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
     underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in
     `map-checks.ts`), `water.map-test.ts`, `rail.map-test.ts`,

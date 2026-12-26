@@ -2128,15 +2128,16 @@ what people and animals run from ([Reactions](#reactions), [Animals](#animals)) 
   span rising from there: 0.54 m under its deck between OSM ways 689547598 and 1312766682, the one
   joint of the 297 crossings of every drivable bridge, both ways, from 12 m before it, where a
   walker kept to its footing strayed 0.5 m or more from the deck (`ground.map-test.ts` in
-  `src/render`, which since issue #19 sets out along the road leading onto the bridge, no turn of
-  30° or more, straight on where none leads on in line, on that road's level). Eight passes on
-  Sarzana's part still leave their deck, which the user chose after three rounds of fixes to list
-  as known limits (issue #20, [map.md](map.md#known-data-limitations); `KNOWN` in that test, which
-  fails on any other pass off its deck and on these once they keep to it): two ramps whose decks
+  `src/render`, which since issue #19 sets out along the road leading onto the bridge, on that
+  road's level: the one most nearly in line at the deck's end, at whatever angle, then those that
+  lead on with no turn of 30° or more, straight on where none does. It makes no pass from a stub
+  deck's end, which no drivable road reaches, issue #248). Four passes on Sarzana's part still
+  leave their deck, which the user chose after three rounds of fixes to list as known limits (issue
+  #20, [map.md](map.md#known-data-limitations); `KNOWN` in that test, which fails on any other pass
+  off its deck and on these once they keep to it): two ramps whose decks
   fork off the A12's and the SS1's at a shared vertex and leave their level while the
-  carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
-  junction pinned at the ground before their clearance was fitted; and four dead-end stub decks no
-  road leads onto in line, which the check sets out onto from the ground straight on.
+  carriageways still overlap, where the ground reads the flatter deck; and two decks whose end a
+  junction pinned at the ground before their clearance was fitted.
 - **Over a tunnel's or a deck's approach.** In front of a tunnel's mouth or a deck's end, abeam the
   last segment of the road at grade running onto it, a road at grade that meets that segment at
   neither end (no junction with it) runs on another level (on the cutting's bank, over the bore,
