@@ -3,9 +3,11 @@ import { test } from "node:test"
 
 import { Ops } from "@typeonce/ritmo-math"
 
+import { mainWater } from "../../map/__tests__/water-oracle.ts"
 import { type Area, MAP, TILE, type Water } from "../../map/index.ts"
 import { channelOf, SPEED, STAGE } from "../channel.ts"
 import { waterIndex } from "../rivers.ts"
+import { assertSurfaceWalked, assertTileWalked, hardPoints, type Walked } from "./walked.ts"
 
 /** A water piece along `pts` (flat), its surface `z`, floor `floor` and catchment `area` per vertex. */
 const piece = (
@@ -138,6 +140,70 @@ test("rivers: a water area's surface whatever the flow, as the render draws it",
   assert.ok(s.stage > 0 && s.speed > 0 && s.ux === 1)
   const level = index.at(140, 130, 96, Q)!.level
   assert.ok(Math.abs(level - (s.bed + s.stage * Ops.pow(Q, STAGE))) < 1e-9, "the level it rises to")
+})
+
+// A river polygon of 160 vertices winding 2.6 km east on the 32 m lattice, an island in it, and two
+// waterways 64 m apart down it, so the points midway lie as near one as the other.
+const BENDS = Array.from({ length: 80 }, (_, k) => [32 * k, 32 * ((k >> 2) % 3)] as const)
+const LONG_WATER = [0, 64].map((off, n) =>
+  piece(
+    5 + n,
+    BENDS.flatMap(([x, y]) => [x, y + off]),
+    BENDS.map((_, k) => 50 - k / 10 - n),
+    BENDS.map((_, k) => 49 - k / 10 - n),
+  ),
+)
+const LONG_OUTLINE = [
+  ...BENDS.flatMap(([x, y]) => [x, y - 48]),
+  ...BENDS.toReversed().flatMap(([x, y]) => [x + 5, y + 112]),
+]
+const LONG_ISLAND = [1600, 90, 1610, 80, 1632, 96, 1610, 110]
+const longRiver = (outline: ReadonlyArray<number>): Area => ({
+  kind: "river",
+  rings: [outline, LONG_ISLAND],
+  waters: [0, 1],
+})
+
+test("rivers: a long river polygon answers as a walk over every edge and reach of it does, to the bit, on its vertices and edges, where they cross its bands' and squares' sides, and midway between its waterways", () => {
+  const areas = [longRiver(LONG_OUTLINE)],
+    index = waterIndex(LONG_WATER, areas),
+    walked = mainWater(LONG_WATER, areas),
+    points = hardPoints(areas[0]!.rings)
+  for (let x = -40; x <= 2600; x += 8) for (let y = -56; y <= 184; y += 8) points.push([x, y])
+  let wet = 0
+  for (const [x, y] of points) {
+    const here = index.at(x, y, 0, Q)
+    assert.deepStrictEqual(here, walked.at(x, y, 0, Q), `at (${x}, ${y})`)
+    assertSurfaceWalked(index.pools[0]!, x, y)
+    if (here !== undefined) wet++
+  }
+  assert.ok(wet > 4_000 && points.length - wet > 2_000, `${wet} of ${points.length} in the water`)
+})
+
+// rivers-walked.map-test.ts checks every river polygon of the map.
+test("rivers: in and by the Tassonaro's polygon by Argigliano a point answers as a walk over every edge and reach does, to the bit, at the mean flow, in a spate and in a great flood", () => {
+  const sum: Walked = { points: 0, over: 0, flooded: 0 }
+  assertTileWalked(Math.floor(4343 / TILE), Math.floor(3873 / TILE), sum)
+  assert.ok(sum.points > 1000 && sum.over > 0 && sum.flooded > 0, JSON.stringify(sum))
+})
+
+test("rivers: a lookup in a long river polygon reads the edges and the reaches near the point, not the whole river", () => {
+  let read = 0
+  const outline = new Proxy(LONG_OUTLINE, {
+    get: (ring, key) => (read++, Reflect.get(ring, key) as unknown),
+  })
+  const index = waterIndex(LONG_WATER, [longRiver(outline)]),
+    { reaches } = index.pools[0]!
+  for (const reach of reaches) {
+    const { ax } = reach
+    Object.defineProperty(reach, "ax", { get: () => (read++, ax) })
+  }
+  const whole = LONG_OUTLINE.length + reaches.length
+  // The first lookup gathers the outline's bands and the square's reaches; the second is the game's.
+  assert.ok(index.at(1300, 40, 0, Q) !== undefined, "in the river")
+  read = 0
+  assert.ok(index.at(1301, 41, 0, Q) !== undefined, "a metre on")
+  assert.ok(read > 0 && read < whole / 10, `${read} reads of a river of ${whole}`)
 })
 
 // The sea as the map build cuts it: a piece per tile, each a tile's square cut to the map's bounds.
