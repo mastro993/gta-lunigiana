@@ -294,6 +294,8 @@ export const CRANK = {
 const STARTER = 0.15
 /** How long the catch is heard before the running engine voice carries on, s. */
 const CATCH = 0.9
+/** Room for a clip that is played while it still bakes to end late, s. */
+const LATE = 0.5
 
 const renderIgnition = (rate: number, kit: Kit, model: VehicleModel) =>
   bake(rate, CRANK[model].seconds + CATCH, (ctx) => {
@@ -349,24 +351,44 @@ const renderIgnition = (rate: number, kit: Kit, model: VehicleModel) =>
     }
   })
 
-const ignitions = perContext(
-  async (ctx, kit) =>
-    new Map(
-      await Promise.all(
-        VEHICLE_MODELS.map(
-          async (model) =>
-            [model, peaking(ctx, 0.4)(await renderIgnition(ctx.sampleRate, kit, model))] as const,
-        ),
-      ),
-    ),
-)
+/** A model's ignition on one context: its bake, and the clip once that is done. */
+interface Ignition {
+  readonly bake: Promise<AudioBuffer>
+  clip?: AudioBuffer
+}
+const ignitions = new WeakMap<BaseAudioContext, Map<VehicleModel, Ignition>>()
+
+/** `model`'s ignition on `ctx`, its bake started now unless it was before: each model is baked once. */
+const ignitionOf = (ctx: BaseAudioContext, kit: Kit, model: VehicleModel): Ignition => {
+  const made = ignitions.get(ctx) ?? new Map<VehicleModel, Ignition>()
+  ignitions.set(ctx, made)
+  const known = made.get(model)
+  if (known !== undefined) return known
+  const fresh: Ignition = {
+    bake: renderIgnition(ctx.sampleRate, kit, model)
+      .then(peaking(ctx, 0.4))
+      .then((clip) => (fresh.clip = clip)),
+  }
+  made.set(model, fresh)
+  return fresh
+}
 
 /** The starter until the engine catches (`CRANK` seconds), then the catch fading under the running engine. */
 export const ignition: Shot<Extract<OneShot, { readonly kind: "ignition" }>> = {
-  prepare: ignitions.prepare,
+  // One model after another: a bake builds its whole graph before its first await, so starting all of
+  // them at once built every engine in one long task, a stall on the first key press.
+  prepare: async (ctx, kit) => {
+    for (const model of VEHICLE_MODELS) await ignitionOf(ctx, kit, model).bake
+  },
   play: (io, sound, when) => {
-    const buffer = ignitions.get(io.ctx)?.get(sound.model)
-    return buffer ? playBuffer(io, buffer, when) : when
+    const { bake: baking, clip } = ignitionOf(io.ctx, io.kit, sound.model)
+    if (clip !== undefined) return playBuffer(io, clip, when)
+    // Asked for before its turn: it bakes now and plays whole as soon as it is there.
+    baking.then(
+      (late) => playBuffer(io, late, when),
+      () => {}, // `prepare` awaits the same bake and reports it.
+    )
+    return when + CRANK[sound.model].seconds + CATCH + LATE
   },
 }
 

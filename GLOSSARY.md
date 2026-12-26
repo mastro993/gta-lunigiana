@@ -76,6 +76,10 @@ _Avoid_: loader, provider, store, map backend
 A listed tile that the host has handed over and not yet let go. Which tiles are resident is the host's business alone: no answer the game gives depends on it.
 _Avoid_: loaded tile, cached tile, streamed tile
 
+**Tile worker**:
+The browser worker that decodes the tile files which come while the player moves, off the main thread, and posts each back in parts the page puts together; without one, or when it fails, the page decodes them.
+_Code_: `src/tile-worker.ts`, `src/tile-decoder.ts` · _Avoid_: worker (alone: the service worker keeps the files), decoder thread
+
 **Step reach**:
 The square round the player, 600 m either way, whose listed tiles are resident before each step; nothing the sim steps reads the map beyond it.
 _Code_: `STEP_REACH` · _Avoid_: load radius, view distance (what is drawn), stream range (what the host fetches, farther out)
@@ -141,6 +145,10 @@ _Avoid_: Surface (that is the material underfoot), floor, height
 **Terrain**:
 The land as its mesh is drawn, each 4 m cell split along its south-west to north-east diagonal.
 _Avoid_: DEM, heightmap (those are its sources), ground
+
+**Terrain ceiling**:
+A height the terrain stays under all over one 80 m block of a resident tile, so a march over it reads the terrain only where the line is lower (`terrainAgainst` in `src/render/terrain-ceiling.ts`).
+_Avoid_: max height alone, bound, roof
 
 **Canopy**:
 The height of what grows over the terrain, in 2 m cells, from a region's best canopy source (a surface model less the terrain, or the woods' polygons as a flat canopy where none covers it): it decides where trees stand and how tall they are ([ADR 0004](docs/adr/0004-trees-from-canopy-height.md)).
@@ -239,7 +247,7 @@ A bridge deck's profile rising over the sample where a clearance bound that the 
 _Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
 
 **Stub deck**:
-A bridge deck that no road leads onto in line at one end, so a car or a walker meets it from the ground straight on: what `ground.map-test.ts` sets out onto the deck from.
+A bridge deck with an end that no drivable road reaches, at the road's own end or partway along it, so nothing drives on from there: `ground.map-test.ts` makes no pass from that end.
 _Avoid_: Dead-end bridge, spur
 
 **Tunnel floor**:
@@ -597,8 +605,12 @@ The device `pnpm perf` measures a cold start as by default: the CPU slowed 4×, 
 _Avoid_: mobile mode (the game's touch layout, on any device with a coarse pointer), low-end device
 
 **Slice**:
-A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. The phone profile allows a task 200 ms.
+A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. The phone profile allows a task 200 ms. In play, a frame's share (2 to 8 ms) of putting a streamed tile together (`SLICE` in `src/stream.ts`).
 _Avoid_: chunk (a square of the streamed world), step (a start-up step named on the title card, or a 1/60 s step of the sim)
+
+**Resting loop**:
+The host loop while the map or the settings pause the game and a frame would find nothing to do: it asks the browser for no animation frame until something wakes it (`restingSource` in `src/hud/hud.ts`).
+_Avoid_: stopped (a game that failed, for good), parked (a car), idle loop, suspended (the AudioContext)
 
 **Hand-over** (the start's):
 The point where `boot.ts` has put the start tiles and the chunk plan in the map's stores and lets `main.ts`, imported while they downloaded, go on (`handedOver` in `src/handover.ts`).

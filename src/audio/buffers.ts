@@ -8,26 +8,32 @@
 import type { Kit } from "./types.ts"
 
 type Colour = "white" | "pink" | "brown"
+/** What a noise's filter carries from one sample to the next: pink's seven terms, brown's last value. */
+type Filter = readonly [number, number, number, number, number, number, number, number]
+const REST: Filter = [0, 0, 0, 0, 0, 0, 0, 0]
 
-/** `n` samples of `colour` noise, about ±1 peak, looping without a click. */
-export const noiseSamples = (
+/** A render in short steps: it yields between them and returns its samples. */
+export type Steps = Generator<undefined, Float32Array<ArrayBuffer>, undefined>
+
+/** The samples of a render whose steps all run now. */
+export const allOf = (steps: Steps): Float32Array<ArrayBuffer> => {
+  let step = steps.next()
+  while (step.done !== true) step = steps.next()
+  return step.value
+}
+
+/** Fills `raw` from sample `from` to `to` with `colour` noise, its filter going on from `filter`; returns the filter after it. */
+const fillNoise = (
   colour: Colour,
-  n: number,
-  sampleRate: number,
-  random: () => number = Math.random,
-): Float32Array<ArrayBuffer> => {
-  const fade = Math.min(Math.floor(sampleRate * 0.05), Math.floor(n / 4))
-  const raw = new Float32Array(n + fade)
+  raw: Float32Array,
+  from: number,
+  to: number,
+  filter: Filter,
+  random: () => number,
+): Filter => {
   // Pink: Paul Kellet's filter; brown: a leaky integrator.
-  let b0 = 0,
-    b1 = 0,
-    b2 = 0,
-    b3 = 0,
-    b4 = 0,
-    b5 = 0,
-    b6 = 0,
-    last = 0
-  for (let i = 0; i < raw.length; i++) {
+  let [b0, b1, b2, b3, b4, b5, b6, last] = filter
+  for (let i = from; i < to; i++) {
     const w = random() * 2 - 1
     if (colour === "white") raw[i] = w * 0.5
     else if (colour === "pink") {
@@ -44,8 +50,17 @@ export const noiseSamples = (
       raw[i] = last * 3.5
     }
   }
-  const out = raw.slice(0, n)
-  // Equal-power cross-fade of the overshoot into the head: the last sample flows into the first.
+  return [b0, b1, b2, b3, b4, b5, b6, last]
+}
+
+/** The samples past a loop's end that fade into its head. */
+const overshoot = (n: number, sampleRate: number): number =>
+  Math.min(Math.floor(sampleRate * 0.05), Math.floor(n / 4))
+
+/** The first `n` samples of `raw` as a loop, the rest faded into its head at equal power: the last sample flows into the first. */
+const looped = (raw: Float32Array<ArrayBuffer>, n: number): Float32Array<ArrayBuffer> => {
+  const out = raw.slice(0, n),
+    fade = raw.length - n
   for (let i = 0; i < fade; i++) {
     const t = (i / fade) * (Math.PI / 2)
     out[i] = raw[n + i]! * Math.cos(t) + raw[i]! * Math.sin(t)
@@ -53,13 +68,68 @@ export const noiseSamples = (
   return out
 }
 
-/** `n` samples of sparse noise grains (1–5 ms, Poisson at `grainsPerSecond`): gravel, leaves, crackle. */
-export const crackleSamples = (
+/** `n` samples of `colour` noise, about ±1 peak, looping without a click. */
+export const noiseSamples = (
+  colour: Colour,
+  n: number,
+  sampleRate: number,
+  random: () => number = Math.random,
+): Float32Array<ArrayBuffer> => {
+  const raw = new Float32Array(n + overshoot(n, sampleRate))
+  fillNoise(colour, raw, 0, raw.length, REST, random)
+  return looped(raw, n)
+}
+
+/** A step of `noiseSteps` draws this many samples: usually under a millisecond. */
+const STEP = 8192
+
+/** `noiseSamples` in short steps. */
+export function* noiseSteps(
+  colour: Colour,
+  n: number,
+  sampleRate: number,
+  random: () => number,
+): Steps {
+  const raw = new Float32Array(n + overshoot(n, sampleRate))
+  let filter = REST
+  for (let i = 0; i < raw.length; i += STEP) {
+    filter = fillNoise(colour, raw, i, Math.min(raw.length, i + STEP), filter, random)
+    yield
+  }
+  return looped(raw, n)
+}
+
+/** The gain that brings `samples` to RMS `to` (0 if silent). */
+export const gainTo = (to: number, samples: Float32Array): number => {
+  let energy = 0
+  for (let i = 0; i < samples.length; i++) energy += samples[i]! * samples[i]!
+  return energy > 0 ? to / Math.sqrt(energy / samples.length) : 0
+}
+
+/** Scales `samples` by `gain` in place. */
+export const scale = (samples: Float32Array, gain: number): void => {
+  for (let i = 0; i < samples.length; i++) samples[i]! *= gain
+}
+
+/** Adds a grain of noise `a` strong to the loop `out` from sample `i0` on, fading over `len` samples. */
+const grain = (
+  out: Float32Array,
+  i0: number,
+  len: number,
+  a: number,
+  random: () => number,
+): void => {
+  const n = out.length
+  for (let j = 0; j < len; j++) out[(i0 + j) % n]! += a * (random() * 2 - 1) * (1 - j / len)
+}
+
+/** `n` samples of sparse noise grains (1–5 ms, Poisson at `grainsPerSecond`), a grain a step: gravel, leaves, crackle. */
+export function* crackleSteps(
   n: number,
   sampleRate: number,
   grainsPerSecond = 400,
   random: () => number = Math.random,
-): Float32Array<ArrayBuffer> => {
+): Steps {
   const out = new Float32Array(n)
   const seconds = n / sampleRate
   for (
@@ -70,10 +140,16 @@ export const crackleSamples = (
     const i0 = Math.floor(t * sampleRate),
       len = Math.floor(sampleRate * (0.001 + random() * 0.004)),
       a = random() ** 2
-    for (let j = 0; j < len; j++) out[(i0 + j) % n]! += a * (random() * 2 - 1) * (1 - j / len)
+    grain(out, i0, len, a, random)
+    yield
   }
   return out
 }
+
+/** `crackleSteps` made in one go. */
+export const crackleSamples = (
+  ...args: Parameters<typeof crackleSteps>
+): Float32Array<ArrayBuffer> => allOf(crackleSteps(...args))
 
 /** `n` samples of a slow control signal in −1…1: a few sines with whole cycles over the loop (gusts, surges). */
 export const gustSamples = (

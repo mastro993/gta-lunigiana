@@ -5,12 +5,13 @@ import { type IUniform, ShaderLib, Vector3 } from "three"
 
 import { FEATHER, ROCK_NORMAL_Y, SNOW_ASPECT, SNOW_SETTLES } from "../../../sim/sky/local.ts"
 import { terrainMaterial } from "../../geometry.ts"
-import { COVER_ALPHA } from "../../pipeline.ts"
+import { COVER_ALPHA, WIDEST_ZOOM } from "../../pipeline.ts"
 import { SEASON_UNIFORMS } from "../../sky/season.ts"
 import { rollGusts } from "../../sky/surface.ts"
 import { glslFloat as num, SKY_UNIFORMS } from "../../sky/uniforms.ts"
-import { CODE, faceSteps } from "../lay.ts"
+import { CODE, faceSteps, KINDS } from "../lay.ts"
 import { coverMaterial } from "../material.ts"
+import { coverMesh, PARTS } from "../shapes.ts"
 import { FLOWER_DAYS } from "./mirror.ts"
 
 /** The cover's program source as three hands it to `onBeforeCompile`, patched. */
@@ -63,6 +64,41 @@ test("the cover's shader holds the rules the tests' mirrors check: the code's fi
     `float sink = smoothstep(${num(-FEATHER)}, ${num(FEATHER)}, above) * coverSettles;`,
   ])
     assert.equal(count(v, line), 1, line)
+})
+
+test("no shape is drawn past the sphere its spot is culled by: at the largest size, stretched, sunk under snow or swaying in the strongest wind", () => {
+  const { vertexShader: v } = patched()
+  const read = (line: RegExp): Array<number> => {
+    const found = line.exec(v)
+    assert.ok(found !== null, `${line}`)
+    return found.slice(1).map(Number)
+  }
+  const [least, step] = read(/float coverScale = ([\d.]+) \+ .* \* ([\d.]+);/),
+    [stretch] = read(/p\.x \*= 1\.0 \+ float\(coverCode & 3\) \* ([\d.]+);/),
+    [top, bury] = read(/sink \* \(([\d.]+) \* coverScale \+ ([\d.]+)\)/),
+    [blade] = read(/float bend = position\.y \/ ([\d.]+);/),
+    [share] = read(/float texels = floor\(uSway \* ([\d.]+) \* bend \* flutter/)
+  const size = least! + ((1 << CODE.size.bits) - 1) * step!
+  // The crowns' sway is 0.6 m at most, and its lean 0.5 (render/sky/surface): the flutter adds 1, and the rounding half a texel.
+  const sway = (y: number) => (0.6 * share! * y * 1.5) / blade! + 0.5 / WIDEST_ZOOM
+  for (const kind of KINDS) {
+    const { geometry } = coverMesh(kind, new Float32Array(4), coverMaterial),
+      at = geometry.getAttribute("position"),
+      part = geometry.getAttribute("part"),
+      { radius } = geometry.boundingSphere!
+    for (let k = 0; k < at.count; k++) {
+      const stone = part.getX(k) === PARTS.stone,
+        across = Math.hypot(at.getX(k) * (stone ? 1 + 3 * stretch! : 1), at.getZ(k)) * size,
+        y = at.getY(k) * size,
+        sunk = y - (top! * size + bury!)
+      const reach = Math.hypot(
+        across + (stone ? 0 : sway(at.getY(k))),
+        Math.max(Math.abs(y), Math.abs(sunk)),
+      )
+      assert.ok(reach <= radius, `${kind} vertex ${k}: ${reach} of ${radius} m`)
+    }
+    geometry.dispose()
+  }
 })
 
 test("the cover's fragments draw the snow by the ground face the code holds, as the shape sinks, not by their own normal; a blade is lit by that face", () => {

@@ -120,6 +120,8 @@ const PAD = 2 // px around a label's box
 
 /** The most zoom, px/m (1 km 2000 px): a street and its houses across a good part of the screen. */
 const MAX_SCALE = 2
+/** How long the player marker shows, then hides, ms. */
+const BLINK = 500
 /** How long the map holds still before its detail is painted again for where it stands, ms. */
 const SETTLE = 120
 
@@ -275,7 +277,8 @@ export const makeWorldMap = (
   const root = element(document, "hud-map"),
     here = element(document, "hud-map-here")
   const window = document.defaultView!
-  // The player marker has its own canvas over the map, so CSS can blink it (hud.css) without repainting.
+  // The player marker has its own canvas over the map, so it blinks without repainting it: by a timer, twice a
+  // second (hud.css hides it), as a CSS animation makes the page draw every frame of the screen.
   const canvas = document.createElement("canvas"),
     marker = document.createElement("canvas")
   marker.className = "marker"
@@ -290,12 +293,30 @@ export const makeWorldMap = (
     /** The repaint `schedule` asked for, until its frame comes. */
     pending = 0,
     /** The detail's painting `refine` waits to make, until the map holds still. */
-    settling: ReturnType<typeof setTimeout> | undefined
+    settling: ReturnType<typeof setTimeout> | undefined,
+    /** The marker's blinking, while the map is open. */
+    blinking: ReturnType<typeof setInterval> | undefined
 
   // The dialog's own box, not the window's: a phone held upright lays the page out sideways (hud.css).
   const screen = () => ({ bounds: MAP.bounds, width: root.clientWidth, height: root.clientHeight })
   /** The most zoom: MAX_SCALE, as a zoom of the whole map. */
   const most = (): number => MAX_SCALE / fitMap(screen()).scale
+
+  /**
+   * Each text's width, px, by its size and itself, measured once: a zoom or a pan places the names
+   * every frame. No pixel ratio or zoom moves it, and FONT holds no web font that could arrive late.
+   */
+  const widths = new Map<string, number>()
+  const widthOf = (text: string, size: number): number => {
+    const key = `${size} ${text}`
+    let width = widths.get(key)
+    if (width === undefined) {
+      ctx!.font = `700 ${size}px ${FONT}`
+      width = ctx!.measureText(text).width
+      widths.set(key, width)
+    }
+    return width
+  }
 
   const paint = () => {
     if (ctx === null || mark === null) return
@@ -349,14 +370,7 @@ export const makeWorldMap = (
     // Place names: a dot on the place, the name beside it; names that would collide are left out.
     ctx.textAlign = "center"
     ctx.textBaseline = "bottom"
-    const labels = mapLabels(
-      fit,
-      (text, size) => {
-        ctx.font = `700 ${size}px ${FONT}`
-        return ctx.measureText(text).width
-      },
-      district,
-    )
+    const labels = mapLabels(fit, widthOf, district)
     // A place without its name is just a dot that reads as someone else's: dots go with their labels.
     for (const l of labels) {
       ctx.fillStyle = css(PALETTE.outline)
@@ -469,7 +483,10 @@ export const makeWorldMap = (
     show: (x: number, y: number, angle: number): void => {
       player = { x, y, angle }
       district = here.textContent = Number.isFinite(x) ? districtAt(x, y).name : ""
-      if (root.hidden) view = wholeMap(MAP.bounds)
+      if (root.hidden) {
+        view = wholeMap(MAP.bounds)
+        blinking = setInterval(() => marker.classList.toggle("off"), BLINK)
+      }
       root.hidden = false
       root.focus({ preventScroll: true }) // the dialog takes focus, so screen readers announce it
       settle()
@@ -492,6 +509,8 @@ export const makeWorldMap = (
     hide: (): void => {
       root.hidden = true
       clearTimeout(settling)
+      clearInterval(blinking)
+      marker.classList.remove("off")
       overviewMap.release()
       detail.release()
       window.removeEventListener("resize", onResize)

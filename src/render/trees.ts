@@ -92,6 +92,8 @@ const reachOf = (crown: number, height: number): number =>
   crown * (1 + FLATTEN.wide) + (height + SINK) * Math.sin(LEAN)
 /** How far from its trunk a crown reaches at most, m: the widest crown, and the tallest tree's lean. */
 export const CROWN_REACH = reachOf(CROWN_RADII.most, TALLEST_TREE)
+/** How far from its trunk the crown of a tree of size `size` reaches at most, m. */
+export const crownReach = (size: number): number => reachOf(crownOf(size), heightOf(size))
 
 const crownHeight = (variant: Variant, crown: number, height: number, wood: boolean): number =>
   Math.min(
@@ -175,44 +177,50 @@ SHADOW.onBeforeCompile = (shader) => {
 }
 SHADOW.customProgramCacheKey = () => "tree-shadow"
 
-const inverse = new Matrix4(),
-  point = new Vector3()
+const point = new Vector3()
 /**
- * Whether the point (x, y) at render height `h` lies in the crown of the tree at (tx, ty) of size
- * `size` and seed `seed` as a chunk draws it (3 × the id `treesIn` gives; a mirror's one more, past
+ * The test whether a point (x, y) at render height `h` lies in the crown of the tree at (tx, ty) of
+ * size `size` and seed `seed` as a chunk draws it (3 × the id `treesIn` gives; a mirror's one more, past
  * a map edge): its variant's hull, as drawn with its leans and its site's flattening. Its site and
  * the trees round it are read (`drawnSite`), their tiles in memory, and kept in `sites` by seed
  * when given, for a caller that tests a tree again. A snag's has none, nor has a tree out of leaf
- * in `season` (every tree in leaf when none is given): its twigs hide nothing.
+ * in `season` (every tree in leaf when none is given): its twigs hide nothing. The tree is placed
+ * once, on the first point asked of it that its crown can reach.
  */
 export const inCrown = (
   tx: number,
   ty: number,
   size: number,
   seed: number,
-  x: number,
-  y: number,
-  h: number,
   season?: Season,
   sites?: Map<number, TreeSite>,
-): boolean => {
-  if (Math.hypot(x - tx, y - ty) >= reachOf(crownOf(size), heightOf(size))) return false
-  let site = sites?.get(seed)
-  if (site === undefined) {
-    site = drawnSite(tx, ty, seed)
-    sites?.set(seed, site)
+): ((x: number, y: number, h: number) => boolean) => {
+  const reach = crownReach(size)
+  /** The way into the crown's space and its hull; null for a tree with no crown to hide in. */
+  let crown: { readonly into: Matrix4; readonly hull: Variant["hull"] } | null | undefined
+  const placed = () => {
+    let site = sites?.get(seed)
+    if (site === undefined) {
+      site = drawnSite(tx, ty, seed)
+      sites?.set(seed, site)
+    }
+    if (site.snag) return null
+    if (
+      season !== undefined &&
+      leavesOf(season, site.kind, site.phase, drawOf(seed), marcescentOf(site, seed)) === "bare"
+    )
+      return null
+    const variant = variantOf(site.kind, hash01(seed, 7)),
+      into = placement(variant, site, tx, ty, size, seed, baseY(tx, ty), new Matrix4()).invert()
+    return { into, hull: variant.hull }
   }
-  if (site.snag) return false
-  if (
-    season !== undefined &&
-    leavesOf(season, site.kind, site.phase, drawOf(seed), marcescentOf(site, seed)) === "bare"
-  )
-    return false
-  const variant = variantOf(site.kind, hash01(seed, 7)),
-    base = baseY(tx, ty)
-  placement(variant, site, tx, ty, size, seed, base, inverse).invert()
-  point.set(x, h, -y).applyMatrix4(inverse)
-  return inHull(variant.hull, point.x, point.y, point.z)
+  return (x, y, h) => {
+    if ((x - tx) ** 2 + (y - ty) ** 2 >= reach * reach) return false
+    if (crown === undefined) crown = placed()
+    if (crown === null) return false
+    point.set(x, h, -y).applyMatrix4(crown.into)
+    return inHull(crown.hull, point.x, point.y, point.z)
+  }
 }
 
 /** How a tree wears the season (`treeSeason`): its kind, its phase height (m), its draw (days late) and whether it is an oak that holds its dead leaves. */
