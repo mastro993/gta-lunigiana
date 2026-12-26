@@ -753,12 +753,11 @@ the lane helpers in `src/sim/route.ts`.
   one 6.5 m onto its deck at 11.7 m/s; rolled there, it stops 6.1–6.4 m short. With a lane's slope
   for the pitch, that reading lost such a car at 30 of Lunigiana's 463 joints between a road and a
   bridge or a tunnel, 7 of Cesena's 105 and 8 of the L's 63 before #18 (541 and 67 joints now,
-  2026-11-07); rolled, at none but two of Sarzana's part, which the user chose after three rounds
-  of fixes to list as known limits (issue #20, [map.md](map.md#known-data-limitations)): the SS62
-  (308956561 to 301036802) meets a junction pinned at the ground before its deck's clearance was
-  fitted; and 1352409569 runs into its mouth beside the yard's tracks, whose core holds the cells
-  under it at the rail's level (`joints.map-test.ts`, which fails on any other misread and on these
-  once they read on their level). The mouth of Pieve San Lorenzo's underpass, listed before, reads
+  2026-11-07); rolled, at none but one of Sarzana's part, which the user chose after three rounds
+  of fixes to list as a known limit (issue #20, [map.md](map.md#known-data-limitations)): 1352409569
+  runs into its mouth beside the yard's tracks, whose core holds the cells
+  under it at the rail's level (`joints.map-test.ts`, which fails on any other misread and on this
+  one once it reads on its level). The mouth of Pieve San Lorenzo's underpass, listed before, reads
   on its level now, and so does Via Alta's bore (106907873 to 107843275), under the service road
   378584357 at grade 2.5 m behind its south mouth, since the ground rule at a tunnel's approach
   (below, issue #24). Rolled to the obstacle's
@@ -2131,13 +2130,12 @@ what people and animals run from ([Reactions](#reactions), [Animals](#animals)) 
   `src/render`, which since issue #19 sets out along the road leading onto the bridge, on that
   road's level: the one most nearly in line at the deck's end, at whatever angle, then those that
   lead on with no turn of 30° or more, straight on where none does. It makes no pass from a stub
-  deck's end, which no drivable road reaches, issue #248). Four passes on Sarzana's part still
+  deck's end, which no drivable road reaches, issue #248). Two passes on Sarzana's part still
   leave their deck, which the user chose after three rounds of fixes to list as known limits (issue
   #20, [map.md](map.md#known-data-limitations); `KNOWN` in that test, which fails on any other pass
-  off its deck and on these once they keep to it): two ramps whose decks
-  fork off the A12's and the SS1's at a shared vertex and leave their level while the
-  carriageways still overlap, where the ground reads the flatter deck; and two decks whose end a
-  junction pinned at the ground before their clearance was fitted.
+  off its deck and on these once they keep to it): two ramps whose decks fork off the A12's and the
+  SS1's at a shared vertex and leave their level while the carriageways still overlap, where the
+  ground reads the flatter deck.
 - **Over a tunnel's or a deck's approach.** In front of a tunnel's mouth or a deck's end, abeam the
   last segment of the road at grade running onto it, a road at grade that meets that segment at
   neither end (no junction with it) runs on another level (on the cutting's bank, over the bore,
