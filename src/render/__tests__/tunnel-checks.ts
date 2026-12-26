@@ -117,7 +117,10 @@ const LAID_REACH = 12
  * The highest step (m) in ribbon `tris` (three space) within `reach` m of map point (x, y), and
  * where: a corner of one of them lying on another's side, seen from above, off that side's height
  * there, a crack the terrain shows through (`drape` once cut a triangle along a side the triangle
- * across it drew straight).
+ * across it drew straight). Not at a corner of a triangle that turns clockwise seen from above: there
+ * a sharp bend's mitre folds the ribbon back over itself, its inner corner behind the section before
+ * it, and the quads before and after overlap, with no crack between them (Cesena's service road
+ * 775633106 at (17075.4, -20861.8), folded 0.1 m).
  */
 const stepIn = (
   tris: ReadonlyArray<Tri>,
@@ -125,12 +128,17 @@ const stepIn = (
   y: number,
   reach: number,
 ): { readonly by: number; readonly at: string } => {
-  const near = bucketed(tris)
+  const near = bucketed(tris),
+    folded = new Set(
+      tris
+        .filter(([a, b, c]) => (b[0] - a[0]) * (a[2] - c[2]) - (a[2] - b[2]) * (c[0] - a[0]) < 0)
+        .flatMap((tri) => tri.map(([vx, , vz]) => `${vx},${vz}`)),
+    )
   let worst = { by: 0, at: "none" }
   for (const tri of tris)
     for (const [vx, vh, vz] of tri) {
       const vy = -vz
-      if (Math.hypot(vx - x, vy - y) > reach) continue
+      if (Math.hypot(vx - x, vy - y) > reach || folded.has(`${vx},${vz}`)) continue
       for (const other of near(vx, vy))
         for (let k = 0; k < 3; k++) {
           const [px, ph, pz] = other[k]!,
@@ -454,7 +462,7 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
     pieces = new Pieces(plan),
     build = wholeBuild(whole)
   for (const [t, key] of plan.keys.entries()) pieces.provide(t, tileVectors(key), tileLamps(key))
-  // Each chunk once, by the tile that plans it: a call draws the whole build's pieces near its
+  // Each chunk once, by the tile that owns it: a call draws the whole build's pieces near its
   // chunks whole (a long river's, for every tunnel along it), so the tunnels' chunks go a tile's
   // at a time rather than a tunnel's.
   const wanted = new Set<number>()
@@ -469,10 +477,8 @@ export const checkTunnels = (whole: Vectors): TunnelCounts => {
     ))
       wanted.add(key)
   }
-  const byTile = plan.owned.map((chunks) => chunks.filter((key) => wanted.has(key)))
-  const unowned = [...wanted].filter((key) => !byTile.some((chunks) => chunks.includes(key)))
-  for (const chunks of [...byTile, unowned])
-    if (chunks.length > 0) assertChunkCut(build, pieces, chunks)
+  for (const chunks of Map.groupBy(wanted, (key) => plan.owner[key]!).values())
+    assertChunkCut(build, pieces, chunks)
   return {
     tunnels: tunnels.length,
     passages: tunnels.filter(([road]) => road.passage === true).length,

@@ -1,49 +1,114 @@
 // The checks chunk-tiles.test.ts (the tiles and spots round Monzone), chunk-tiles.map-test.ts
-// (every tile and chunk) and chunk-tiles-slice-N.map-test.ts (every spot on the map where a build
-// reads past its square) share: the streaming plan's tiles and chunks, and with only some of the
-// tiles a world wants in memory, every chunk that builds reading only those, its vectors too.
+// (every tile and chunk), chunk-tiles-cesena.map-test.ts (Cesena's views) and
+// chunk-tiles-slice-N.map-test.ts (every spot on the map where a build reads past its square)
+// share: the streaming plan's tiles and chunks, the chunks a view finds and how many it measures,
+// and with only some of the tiles a world wants in memory, every chunk that builds reading only
+// those, its vectors too.
 import assert from "node:assert/strict"
 
 import { Group, InstancedMesh, type Mesh, Vector3 } from "three"
 
+import { coarseHeightAt } from "../../sim/map/coarse.ts"
 import { MAP } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, isResident, provideTile } from "../../sim/map/tiles.ts"
-import type { chunkTiles } from "../chunk-tiles.ts"
-import { terrainY } from "../ground.ts"
+import { type chunkTiles, chunksWithin, providePlan } from "../chunk-tiles.ts"
+import { screenDistance } from "../chunks.ts"
+import { terrainY, yOf } from "../ground.ts"
+import { viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
 import { streamAround } from "../testing.ts"
 import { World } from "../world.ts"
 
 /**
  * Checks `plan` over `tiles` (indices into `MAP.tiles`) and `chunks` (keys, the chunks whose
- * middle the tiles hold): the tiles plan those chunks, each once and in a box round its own; each
- * lies on the tiles, and its base holds its terrain's tiles, each of which lists it.
+ * middle the tiles hold, ascending): the tiles own those chunks and no other; each lies on its
+ * owner, and its base holds its terrain's tiles, each of which lists it.
  */
 export const checkPlan = (
   plan: ReturnType<typeof chunkTiles>,
   tiles: ReadonlyArray<number>,
   chunks: ReadonlyArray<number>,
 ): void => {
-  const planned = new Map<number, number>()
-  for (const t of tiles)
-    for (const key of plan.owned[t]!) {
-      assert.equal(planned.get(key), undefined, `chunk ${key} planned twice`)
-      planned.set(key, t)
-      for (let k = 0; k < 6; k++)
-        assert.ok(
-          k % 2 === 0
-            ? plan.tileBoxes[t * 6 + k]! <= plan.boxes[key * 6 + k]!
-            : plan.tileBoxes[t * 6 + k]! >= plan.boxes[key * 6 + k]!,
-          `tile ${plan.keys[t]} holds chunk ${key}`,
-        )
-    }
-  assert.equal(planned.size, chunks.length, "the tiles plan as many chunks as they hold")
+  const owners = new Set(tiles)
+  assert.deepEqual(
+    [...plan.owner.keys()].filter((key) => owners.has(plan.owner[key]!)),
+    chunks,
+  )
   for (const key of chunks) {
-    assert.ok(planned.has(key), `chunk ${key} planned`)
-    assert.ok(plan.terrain[key]!.length > 0, `chunk ${key} lies on the tiles`)
+    assert.ok(plan.terrain[key]!.includes(plan.owner[key]!), `chunk ${key} lies on its owner`)
     for (const t of plan.terrain[key]!) assert.ok(plan.base[key]!.includes(t))
     for (const t of plan.base[key]!) assert.ok(plan.bases[t]!.includes(key))
   }
+}
+
+/** How far a 1280 × 720 window's view reaches from its centre at the widest zoom, screen metres (`reach` in src/main.ts). */
+const VIEW = Math.hypot(640, 360) / 2 / WIDEST_ZOOM
+
+/** The camera focus over map point (x, y), its height off the coarse grid: no tile is read. */
+const focusOver = ([x, y]: readonly [number, number]) =>
+  new Vector3(x, yOf(coarseHeightAt(x, y)), -y)
+
+/**
+ * Checks that `chunksWithin` finds over each spot, for a view turned an eighth more at each, the
+ * chunks that measuring every chunk of the map finds, by owner, then key.
+ */
+export const checkWithin = (
+  plan: ReturnType<typeof chunkTiles>,
+  spots: ReadonlyArray<readonly [number, number]>,
+): void => {
+  for (const [n, spot] of spots.entries()) {
+    const axes = viewAxes((n * Math.PI) / 4),
+      focus = focusOver(spot),
+      r = focus.dot(axes.right),
+      u = focus.dot(axes.up)
+    const every = [...plan.owner.keys()].filter(
+      (key) => screenDistance(plan.boxes, key, axes.right, axes.up, r, u) <= VIEW,
+    )
+    assert.ok(every.length > 0, `some chunk over ${spot.join(", ")}`)
+    assert.deepEqual(
+      chunksWithin(plan, axes, r, u, VIEW),
+      every.sort((a, b) => plan.owner[a]! - plan.owner[b]! || a - b),
+    )
+  }
+}
+
+/** Spots every `step` m over the map's bounds, the notches' unlisted tiles too. */
+export const spotsEvery = (step: number): Array<readonly [number, number]> => {
+  const { minX, minY, maxX, maxY } = MAP.bounds,
+    spots: Array<readonly [number, number]> = []
+  for (let x = minX + step / 2; x < maxX; x += step)
+    for (let y = minY + step / 2; y < maxY; y += step) spots.push([x, y])
+  return spots
+}
+
+/**
+ * The most chunks one `World.update` may measure over any spot of any map: with room over the 704 it does on
+ * Lunigiana and the 512 on Cesena.
+ */
+export const MOST_MEASURED = 1000
+
+/** The most chunks one `World.update` on `plan` measures over any of `spots`, looking each of the four ways, no tile in. */
+export const mostMeasured = (
+  plan: ReturnType<typeof chunkTiles>,
+  spots: ReadonlyArray<readonly [number, number]>,
+): number => {
+  const measured = new Set<number>()
+  const boxes = new Proxy(plan.boxes, {
+    get: (target, at) => {
+      measured.add(Math.floor(Number(at) / 6))
+      return target[Number(at)]
+    },
+  })
+  providePlan({ ...plan, boxes })
+  const world = new World(new Group())
+  let most = 0
+  for (const spot of spots)
+    for (let turns = 0; turns < 4; turns++) {
+      measured.clear()
+      world.update(focusOver(spot), (turns * Math.PI) / 2, VIEW, 0)
+      most = Math.max(most, measured.size)
+    }
+  return most
 }
 
 /** A built chunk's meshes as their vertices (a tree mesh's instances). */

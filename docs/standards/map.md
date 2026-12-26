@@ -198,7 +198,8 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   steeper, and where a deck stands short of its clearance: 2.4 m over water, a road bridge 5.4 m
   over the rail, a road bridge over a drivable road that road's `maxheight` (4 m untagged,
   `UNDERPASS`) plus the 1.5 m deck, and the rail over a road that road's `maxheight` plus 0.6 m
-  (4.6 m untagged); but at Sarzana's known limits it lists (above), each of which must still fail
+  (4.6 m untagged); but at the one crossing it lists, Pontremoli's known limit (above), the bridge
+  285979342 over the rail, which must still fall short
   ([Checks and tools](../map.md#checks-and-tools)). The rail's clearance follows the road's sign
   as the build fits it (`rail-levels.ts`: the sign plus the 1.5 m deck): the check asked 4.6 m
   over every road until issue #20, and Sarzana's tracks pass lower over the underpasses whose sign
@@ -256,11 +257,11 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   alike, never by loosening the bounds for one region or one part.
 - A car's wheels and a walker crossing a bridge stay on its deck:
   `src/render/__tests__/ground.map-test.ts` crosses every drivable bridge of Lunigiana both ways
-  from 12 m before it along the road leading onto it (no turn of 30° or more; straight on where none
-  leads on in line), setting out on that road's level, each wheel keeping to the level of its last
-  contact as the drive physics does and the walker to its footing as `FindFooting` does, drawn where
-  the renderer draws it, and fails where the wheels or the walker stand 0.5 m or more off the deck's
-  top, but on a bridge starting at a tunnel's mouth or the play area's edge, and on the passes it
+  from 12 m before it along the road that reaches its end, at whatever angle, and those leading on
+  to that one (no turn of 30° or more; straight on where none leads on in line), setting out on that
+  road's level, each wheel keeping to the level of its last contact as the drive physics does and the
+  walker to its footing as `FindFooting` does, drawn where the renderer draws it, and fails where the wheels or the walker stand 0.5 m or more off the deck's
+  top, but from a tunnel's mouth, the play area's edge or a stub deck's end, and on the passes it
   lists, Sarzana's known limits (above), each of which must still leave its deck
   ([Footing](../gameplay.md#footing)). A failure on a new part is the data's (a bridge's ends or
   profile off its approach, two spans at odds where they join) or the ground's (`groundZ`, `footZ`,
