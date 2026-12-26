@@ -107,18 +107,26 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // changes kind; walls 69864 -> 69870). With the roads lying on their hillsides up to their
   // relaxed grade (ADR 0014), the ground over some bores beside them moved (no mouth changes kind;
   // walls 69870 -> 69894), and again with side roads held at the main road's level across its
-  // carriageway (junction overlaps: walls 69894 -> 69909).
+  // carriageway (junction overlaps: walls 69894 -> 69909). With the roads fitted again where a
+  // pinned junction left a bore short (issue #244), the track's bore 99473496 and 99473497 and the
+  // service road's 378473973 sink up to 5.3 m to pass under what they cross, and the north joint of
+  // the service bore 438625870 comes down 1 m: a bank now stands over their mouths. The track's
+  // north mouth (-15539.7, -4373.8), 378473973's north (-15778.3, -2658.5) and 438625870's north
+  // (-21109.4, 1923.7, crowded before) get head walls; the track's south (-15555.2, -4421.3) and
+  // 378473973's south (-15791.7, -2673.1) have a way climbing beside them, so stay open (heads
+  // 64 -> 67, low 287 -> 283, crowded 30 -> 31). Their walls and those of five bores whose ground
+  // moved: 69909 -> 69901.
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69909,
+    walls: 69901,
     mouths: 629,
     portals: 97,
-    heads: 64,
+    heads: 67,
     buried: 3,
     housed: 148,
-    low: 287,
-    crowded: 30,
+    low: 283,
+    crowded: 31,
   })
 })

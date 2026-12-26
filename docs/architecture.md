@@ -1132,6 +1132,41 @@ every tile within 1 km, 400 m past what a step reads: 10 s of driving at 40 m/s.
 Chrome (M-series Mac, the network throttled to 1.5 MB/s and 40 ms): a 2.9 km dev teleport showed the
 hint at 354 ms and landed at 714 ms; with the tiles in the HTTP cache it took 172 ms, with no hint.
 
+With the map or the settings open, a frame that leaves nothing to do is the last the page asks for:
+the loop rests (`idle` in `main.ts`, `restingSource` in `src/hud/hud.ts`). Nothing is left once every
+tile the player and the view need is in memory (`stream.settled()`) and no dev teleport waits to be
+sent; while a tile is missing, offline too, the frames go on. `frames.wake` sets the loop going
+again, and does nothing while it runs:
+
+- when the map or the settings open or close: a `MutationObserver` watches the attributes that say
+  so (`hidden` on `#hud-map`, `open` on `#settings`), the ones `mapOpen` and `settings.open` read, so
+  whatever closes them (a key, a tap, a button, a script) wakes the loop with no call of its own;
+- when the view behind them changes (`redrawPaused`: a resize, a turned phone, another pixel ratio, a
+  graphics change, a restored WebGL context), as it may need other tiles;
+- at a dev teleport.
+
+An overlay that is added to `paused` alone never lets the loop rest, which costs frames, not a stuck
+game. The first frame after a wake reports 0 ms, as the loop's first does, so it steps nothing and
+the next steps one frame's time, after a second at rest or an hour; the presses made meanwhile are
+dropped, as a paused step drops them. A loop that stopped for good is not woken.
+
+The full map's marker blinks by a timer (`BLINK` in `src/hud/worldmap.ts`) for the same reason: with
+a CSS animation the page drew every frame of the screen by itself, though the loop rested.
+
+Measured in production builds in headless Chrome (a 4-core container with no GPU; five 1 s samples of
+each build, in turns; median and range):
+
+| Per second paused | Main thread before | Main thread after | Frames asked for |
+|---|---|---|---|
+| Settings, 1280×720 | 33 ms (32–36) | 0.8 ms (0.8–2.1) | 59 → 0 |
+| Full map, 1280×720 | 99 ms (99–102) | 4.5 ms (4.2–11) | 59 → 0 |
+| Settings, phone profile, CPU slowed 4x | 123 ms (111–127) | 3.3 ms (2.0–7.6) | 59 → 0 |
+| Full map, phone profile, CPU slowed 4x | 906 ms (840–931) | 40 ms (38–47) | 50 → 0 |
+
+The closed map keeps its two canvases (24 MB at 844×390 with a pixel ratio of 3). Emptying them on
+closing made the map take 335 ms (272–390) to open again against 259 (198–273) with the CPU slowed
+4x, so they stay.
+
 A frame that fails stops the game for good. Ritmo lets a throw through: `runtime.tick` rethrows a
 system's throw after its rollback, `FixedLoop` catches neither `update` nor `render`, and a throw
 from the tick source's callback skips its next `requestAnimationFrame`, which would leave the last
@@ -1199,17 +1234,51 @@ so every tile a step reads is there before the step runs; the sim never sees whi
 - **What it asks for**: each animation frame `update(player, extra, wanted)` asks, most urgent
   first, for the tiles a step reads round the player and round `extra`, then every listed tile
   within `NEAR` (1000 m) of the player, the renderer's `wanted()` tiles and those within 1000 m of
-  `extra`. At most 3 downloads run at once. One still running after 15 s (`DEADLINE`: a stalled
-  connection must not hold a slot for good) is cancelled and counts as failed, and one nothing needs
-  any more is cancelled with no failure, so the urgent tiles get the slots. A failed one is tried
-  again after 0.5 s, the wait doubling with each failure up to 16 s (`console.warn` names the tile).
-  A tile that can never come is `gone` and tried no more (`console.error` names it): the server has
-  no such file (HTTP 404 or 410, as when a new build has replaced the site since the page loaded,
-  every tile's hashed name changing with the build hash), or `provideTile` refuses it (a tile from
-  another build). `main.ts` then puts the title card back up with "The map changed since this page
-  loaded … reload to play on." and a reload button. At most one downloaded tile a frame goes to
+  `extra`. At most 3 downloads run at once, and one more for a tile a step reads while none of them
+  is one, so the player never waits for a slow download of a tile merely near. One that brings fewer
+  than 16 kB (`PROGRESS`) in 15 s (`DEADLINE`) is cancelled and counts as failed, and one nothing
+  needs any more is cancelled with no failure, so the urgent tiles get the slots. A failed one is
+  tried again after 0.5 s, the wait doubling with each failure up to 16 s (`console.warn` names the
+  tile), and a failure nothing needs any more is forgotten once its wait is over. A tile that can
+  never come is `gone` and tried no more (`console.error` names it): the server has no such file
+  (HTTP 404 or 410, as when a new build has replaced the site since the page loaded, every tile's
+  hashed name changing with the build hash), or `provideTile` refuses it (a tile from another
+  build). `main.ts` then puts the title card back up with "The map changed since this page loaded …
+  reload to play on." and a reload button. At most one downloaded tile a frame goes to
   `provideTile`, the most urgent first, as decoding one takes milliseconds ([Start-up](#start-up));
   a download nothing needs any more when it lands is let go unread.
+- **After a dropped connection**: with no answer (the connection was down, or the server refused it)
+  the browser's `online` event ends the waits: each tile that failed so may start 0.5 s after its
+  last failure, with its waits counted from the first again, so a link that flaps starts a tile
+  twice a second at most. The event is not to be relied on (behind a VPN or a captive portal the
+  connection comes and goes without it), so a tile the next step reads, for which the game stands
+  still, waits 2 s at most (`RETRY_URGENT`) after such a failure, event or not. A server that
+  answers with an error (a 5xx) keeps the whole backoff through both, as `navigator.onLine` stays
+  true through its outage and every player it stopped would come back at once. The stream listens
+  for `online` only while a failed tile the player still needs waits, and no more once a tile is
+  `gone`. Measured on the real `src/stream.ts` in simulated time over the built map's tiles (40 m/s
+  from Sarzana towards Aulla, 1.5 MB/s, 100 ms), the connection refused for 60 s at 24 places (the
+  renderer's own tiles left out): from its return until the player moves again took 8.3 s in the
+  median and 16.1 s at most with the backoff alone; it takes 0.7 s and 1.4 s with the event, 1.3 s
+  and 2.4 s without. The whole stop goes only from 35.7 to 27.9 s on average, since most of it is
+  the drop itself. In the whole game in Chrome, a player sent to tiles not in memory got there 14.1
+  s after a 35 s drop with the backoff alone and 1.4 s now (one run each); after a 30 s drop, whose
+  end fell just before a retry, 2.9 s and 1.7 s. A 10 min outage of a server that answers 503 brings
+  82 requests from a stopped player, as before; of one that refuses the connection 327, where the
+  backoff alone made 82.
+- **On a slow connection**: a download goes on for as long as it moves, since cancelling one throws
+  away what has come. Cancelled after 15 s whatever had come, as it once was, a tile over 250 kB
+  (321 of the 419) could not land while three downloads shared 50 kB/s, unless the browser kept the
+  part it had and went on from there. In the whole game in Chrome, a jump into Sarzana at 50 kB/s
+  with the browser's cache off had not landed after 75 s and 16 downloads, where it now takes 33 s
+  and 4; with the cache on it took 38 s and 9 downloads, now 33 s and 4 (one run each). In the
+  simulated drive, which keeps no part, the player stopped for good after 0.8 km, and now covers
+  30.8 km of its 36, with 16 stops of 7 to 12 s. A respawn's 375 kB tile asked for 3 s into three
+  slow background downloads comes after 27 s at 50 kB/s in simulated time (37 s with no fourth slot,
+  never with the old cut). The bound is on the bytes, not on silence alone, as a server that sends a
+  byte every 14 s would hold a slot for good: 16 kB in 15 s is 1.1 kB/s, which three downloads
+  sharing 5 kB/s pass and at which the largest tile (0.7 MB) takes 11 min, the longest a slot can be
+  held.
 - **What it keeps and drops**: a tile goes only once it lies outside [player ± `KEEP`]² (1500 m),
   the view does not want it and it is not within 1000 m of `extra`, at two updates running (the
   frame's render and audio read the events of steps run round where the last update found the
@@ -1220,9 +1289,9 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   world's pieces and tree buckets. `pnpm playtest drive` reports, for a drive across tile seams, the
   tiles in memory, the slowest frame within 1 s of each seam and the heap at its end; a PR that adds
   a part or changes the tiles quotes that drive. A seam costs no frame over 30 ms (the [render
-  standard](standards/render.md)'s limit), and the heap stays under the 150 MB budget
-  ([map.md](map.md#known-data-limitations) lists the frames of 33–83 ms that come every 60 s off the
-  seams).
+  standard](standards/render.md)'s limit), and the heap stays under the 150 MB budget.
+  Off the seams, drives before the hour's bells were picked without walking the way to every tower
+  show a frame of 33–83 ms every 60 s of play, one game hour ([audio.md](audio.md#voice-caps)).
 - **Unlisted tiles**: the listed tiles need not fill the box round them (a region of parts in an L
   leaves its notch unlisted, [map.md](map.md#map-files)). A terrain or land-cover lookup in an
   unlisted tile reads the nearest node or cell of the listed tiles round it, and a wall, tree or
@@ -1236,6 +1305,10 @@ so every tile a step reads is there before the step runs; the sim never sees whi
 - **`ready(player, extra)`**: whether every listed tile a step reads round the player, and round
   `extra` when given, is in memory; `main.ts` pauses the game while it is not ([Host
   loop](#host-loop)).
+- **`settled()`**: whether the next update for the same player, `extra` and view would do nothing:
+  every tile the last one asked for is in memory or `gone`, none that arrived waits to be handed
+  over, and it has none to let go. The paused loop may then rest ([Host loop](#host-loop)), so any
+  other wait added between a download and `onProvided` must count here too.
 - **The extras**: while the player is dead `extra` is the respawn point: its tiles download from
   the moment of death, and the game waits for them only in the last second before `Respawn`
   (`PlayerView.respawnIn`, the steps left, ≤ 60), so dying far from the start never freezes the
@@ -2618,7 +2691,7 @@ byte of them.
   7,628 m in 190.7 s, dev server, six runs with the cover and four without, in turns) draws at
   60 fps, 16.8 ms at the 99th percentile either way, and breaks the render standards' 30 ms with
   or without it: each run, with the cover or not, has the same four frames of 33–67 ms, three
-  60 s apart (the frame [map.md](map.md)'s known limits give every 60 s of play) and one as the
+  60 s apart (the hour's bells, since made cheaper: [audio.md](audio.md#voice-caps)) and one as the
   route crosses the x = 0 tile seam. In one run of the six with the cover, one more frame took
   83 ms at (606, 1167), which no other run repeated. The heap after GC at the end reads 178–181 MB
   with the cover and 176–180 MB without.
@@ -4019,7 +4092,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   counted afresh at every step, the placement took ten times as long. A pan frame places the labels
   again. The placement takes more in the browser, which measures the text. The player is a red
   arrow in a red ring (no label is red), drawn on its own canvas over
-  the map so CSS blinks it (steady under `prefers-reduced-motion`; zoomed away from the player, it
+  the map, which a timer shows and hides every half second ([Host loop](#host-loop); steady under
+  `prefers-reduced-motion`; zoomed away from the player, it
   is not drawn), with a scale bar and the player's district in the header. It is repainted on open,
   on resize, when the pixel ratio changes, when the overview arrives while it is open, and at the
   next frame after a zoom or a pan. The dialog takes focus when it opens, so screen readers announce
@@ -4069,11 +4143,12 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   preset retuned in a later build reaches the player; knobs set by hand are stored as the knobs.
   At load it sends the stored handling before the first step.
 - While the full map or the settings are open, or a tile the next step reads is still downloading
-  ([Host loop](#host-loop)), the host pauses the game: the FixedLoop keeps running, but `pausable`
+  ([Host loop](#host-loop)), the host pauses the game: `pausable`
   (`src/hud/hud.ts`) skips the sim update and `main.ts` skips the frame
   (no world render, so actors do not jitter between `PrevPose` and `Pose`, and no audio tick) and
   suspends the AudioContext (`speaker.pause`). With no update the game clock stops too. Each
-  skipped update drains the controls' press edges, keys and touch, so a key tapped on the map (F,
+  skipped update drains the controls' press edges, keys and touch, and so does waking the loop, which
+  rests while a paused frame has nothing to do, so a key tapped on the map (F,
   Enter) does nothing on resume, while a key held through the pause is still held.
 - The debug menu exists in dev builds only: `main.ts` loads it inside its `import.meta.env.DEV`
   block, beside the Ritmo monitor, so production builds leave it out. P or the Debug button beside
@@ -4435,19 +4510,24 @@ or builds them from the pinned inputs and checks a second build on another runne
     farms within 1 km of Monzone station and of Cesena's start are what the game's code makes of
     them now ([map.md](map.md#checks-and-tools)).
   - `src/__tests__/stream.test.ts`: the tile stream on fakes: the tiles the next step reads asked
-    for first, then the rest within 1 km, three at a time; `ready` round the player and the extra
+    for first, then the rest within 1 km, three at a time, with a fourth for a tile
+    the next step reads when the three are not; `ready` round the player and the extra
     point; a tile let go only past 1.5 km, never while the view or the extra point needs it and only
     at the second update that would let it go (the frame after a jump), the world told first; a
-    failed download tried again after a wait that doubles and bypassing the stored copy, one stalled past 15 s cancelled and tried
-    again, one nothing needs any more cancelled with no failure; a tile the store refuses or the
-    server has not (404) gone, named and never asked for again; a download that lands once nothing
-    needs it let go; the files gunzipped as they arrive, their bytes counted; a failed download
-    naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's global file
-    lists has its file at its tile URL, in the map's own directory. `src/__tests__/browser.test.ts`:
-    no module the pages load (`src/boot.ts`'s and `src/audio/lab.ts`'s imports, followed by
-    `importClosure` in `map-key.ts`: 240 for the game) imports a Node built-in, which Vite leaves
-    out of the page, so the game would fail to start on reading it: the game reads the map tools'
-    `geometry.ts` (`hash01`, `segDist2`), and through it `region.ts`.
+    failed download tried again after a wait that doubles, within half a second once the browser is
+    `online`, within 2 s without it when the next step reads the tile, and no sooner when the server
+    answered with an error; the `online` listener there only while a failed tile waits, and not once
+    one is gone; one stalled for 15 s, or that trickles, cancelled and tried again, one that brings
+    16 kB in every 15 s never; one nothing needs any more cancelled with no failure; a tile the
+    store refuses or the server has not (404) gone, named and never asked for again; a download that
+    lands once nothing needs it let go; the files gunzipped as they arrive, their bytes counted; a
+    failed download naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's
+    global file lists has its file at its tile URL, in the map's own directory.
+    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s and
+    `src/audio/lab.ts`'s imports, followed by `importClosure` in `map-key.ts`: 240 for the game)
+    imports a Node built-in, which Vite leaves out of the page, so the game would fail to start on
+    reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`), and through it
+    `region.ts`.
   - The `notch.test.ts` beside each runtime reader of the map's tiles and play area, each on
     Lunigiana's global file rewritten before the map module decodes it (`notchMap` in
     `src/sim/map/__tests__/edit-map.ts`), cut to lucido's rectangle with its four tiles north-east
@@ -4472,8 +4552,9 @@ or builds them from the pinned inputs and checks a second build on another runne
   - `src/hud/__tests__/handling.test.ts`: the handling store (what it stores, restores and
     sends); `src/hud/__tests__/settings.test.ts`: the settings' keys (Esc on to the router, every
     other key kept from the game) and the preset they show (Custom for a hand-set mix);
-    `src/hud/__tests__/hud.test.ts`: the Esc and M routing (`overlayKey`), the pause, and a
-    train's prompt offering to get out only below `BOARD_SPEED`;
+    `src/hud/__tests__/hud.test.ts`: the Esc and M routing (`overlayKey`), the pause, the loop's rest
+    and its waking (`restingSource`), and a train's prompt offering to get out only below
+    `BOARD_SPEED`;
     `src/hud/__tests__/minimap.test.ts`: the minimap turned screen-up to the top at every yaw, the
     tiles its turned square can reach, nearest first and none off the map, Monzone's tile canvas,
     painted from only its own vectors, getting every fill and stroke (points, colour, width,
@@ -4485,7 +4566,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     for, one place each, each in play and in the HUD district of its name; zoomed in, only the
     places on the frame named, inside it, some the whole map leaves out among them; the whole map's
     names inside the room within the margins and a hamlet's or a peak's inside the frame; and the
-    full map's canvases free of the HUD's letter-spacing; `labels.test.ts`: the labels (ranks in
+    full map's canvases free of the HUD's letter-spacing, and the player marker's blinking, which
+    ends with the map's closing; `labels.test.ts`: the labels (ranks in
     order, the fewest free sides first, each name on its first free side and never over a dot, a
     dot under a name going with its label; the majors named together, a town's name taking its
     second side to leave a village its only one, on the side that leaves the hamlets the most room,
@@ -4743,7 +4825,8 @@ or builds them from the pinned inputs and checks a second build on another runne
   at once 628 s and 4,711 s on 7.5; 4 at once 939 s and 4,452 s on 4.7. Fewer at once spend less CPU
   on the same tests, and half the cores keeps the wall clock within 15% of all but one. The peak
   memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
-  in six shards of its own (`--test-shard`), not through this script.
+  in six shards of its own (`--test-shard`), not through this script, two at once: three of the
+  ground's slices, about 5.5 GB each at their peak, took down its 16 GB runners.
   The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
   a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule
   above), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
@@ -4756,15 +4839,14 @@ or builds them from the pinned inputs and checks a second build on another runne
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
   failure and on a listed one that passes, so a fix drops it from the list. They are, in
-  `src/sim/map/__tests__`, `levels.map-test.ts`'s ten crossings, `joints.map-test.ts`'s three
-  joints and `profiles.map-test.ts`'s three links past their class's grade and the track bridge
-  99473194's shortfall over the A12's two carriageways; in `src/sim/__tests__`,
+  `src/sim/map/__tests__`, `levels.map-test.ts`'s seven crossings and `joints.map-test.ts`'s joint;
+  in `src/sim/__tests__`,
   `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
   its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
   flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
   of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
   2026-12-11); and in `src/render/__tests__`,
-  `ground.map-test.ts`'s eight passes off their decks:
+  `ground.map-test.ts`'s two passes off their decks:
   - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
     underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in
     `map-checks.ts`), `water.map-test.ts`, `rail.map-test.ts`,
@@ -5064,13 +5146,13 @@ against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
 - `raw inputs`: `data/raw`, fetched once for the run ([map.md](map.md#pinned-inputs-and-ci)).
 - `maps`, and `reproducible` when the key misses the cache: the x64 and arm64 builds side by
   side.
-- `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests
-  1/6` to `6/6` (`node --test --test-shard=<i>/6` over the `*.map-test.ts` files, every sixth file
-  a runner), once the maps are in. A shard waits for its slowest file, so a map check that takes
-  over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull request skips
-  the long and the map tests, which read no Markdown, and keeps lint and `pnpm test`, which checks
-  every Markdown link and anchor (`markdown-links.test.ts`) and two of whose tests read README.md
-  (`pin-raw.test.ts`, `title.test.ts`).
+- `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests 1/6`
+  to `6/6` (`node --test --test-concurrency=2 --test-shard=<i>/6` over the `*.map-test.ts` files,
+  every sixth file a runner), once the maps are in. A shard waits for its slowest file, so a map
+  check that takes over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull
+  request skips the long and the map tests, which read no Markdown, and keeps lint and `pnpm test`,
+  which checks every Markdown link and anchor (`markdown-links.test.ts`) and two of whose tests read
+  README.md (`pin-raw.test.ts`, `title.test.ts`).
 - `check`, the job the ruleset requires: it fails when a job before it failed or was cancelled,
   when a job the change needs was skipped, or when the two builds' hashes differ. Then it caches
   the new maps, and on a pull request it uploads an artifact named `tested-<tree>`.

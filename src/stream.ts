@@ -4,15 +4,18 @@
  * until it is). Each animation frame, paused or not, `update` asks for the tiles the next step reads
  * (round the player and round an `extra` point: the respawn point while the player is dead), then
  * every listed tile within `NEAR` of the player, those the renderer's view needs (`wanted`) and
- * those within `NEAR` of `extra`, in that order. It keeps at most `IN_FLIGHT` downloads going,
- * gives each `DEADLINE` ms and cancels one nothing needs any more, retries a failed one after a wait
- * that doubles, hands over at most one downloaded tile a frame (decoding one takes a few
- * milliseconds), and lets a tile go only once it lies farther than `KEEP` from the player and
- * neither the view nor `extra` needs it, two updates running: the frame's render and audio read
- * the events its steps left round where the last update found the player (after a jump, the old
- * place: a skid, a crash). A tile that cannot ever come (the server has no such file,
- * as after a new build replaced the site, or the file is from another build) is `gone`: `main.ts`
- * offers a reload. Residency is the host's alone: the sim's answers never depend on it.
+ * those within `NEAR` of `extra`, in that order. It keeps at most `IN_FLIGHT` downloads going
+ * (one more for a tile the next step reads, when none of them is one),
+ * cancels one that brings fewer than `PROGRESS` bytes in `DEADLINE` ms or that nothing needs any
+ * more, retries a failed one after a wait that doubles (shorter for a tile the next step reads, and
+ * over once the browser is `online` again: `Failure`), hands over at most one downloaded tile a
+ * frame (decoding one takes a few milliseconds), and lets a tile go only once it lies farther than
+ * `KEEP` from the player and neither the view nor `extra` needs it, two updates running: the
+ * frame's render and audio read the events its steps left round where the last update found the
+ * player (after a jump, the old place: a skid, a crash). A tile that cannot ever come (the server
+ * has no such file, as after a new build replaced the site, or the file is from another build) is
+ * `gone`: `main.ts` offers a reload. Residency is the host's alone: the sim's answers never depend
+ * on it.
  *
  * It imports no sim module (the tile store comes in through `TileStreamHost`), so `boot.ts` shares
  * its download before the map is loaded.
@@ -30,13 +33,21 @@ export interface Point {
 export const NEAR = 1000
 /** A tile is let go only once it lies farther than this (m, along either axis) from the player. */
 export const KEEP = 1500
-/** Downloads running at once, at most. */
+/** Downloads running at once, at most: one more for a tile the next step reads, while none that runs is one. */
 const IN_FLIGHT = 3
 /** The wait (ms) before the first retry of a failed tile; each failure doubles it, up to `RETRY_MAX`. */
 const RETRY = 500
 const RETRY_MAX = 16_000
-/** A download still running after this (ms) is cancelled and tried again: a stalled connection must not hold a slot for good. */
+/** The longest wait (ms) for a tile the next step reads when no answer came: the game stands still for it. */
+const RETRY_URGENT = 2000
+/**
+ * A download that brings fewer than `PROGRESS` bytes in `DEADLINE` ms is cancelled and tried again: a
+ * stalled connection, or one that trickles, must not hold a slot for good. A slow one that moves goes
+ * on, as cancelling it throws away what has come. 16 kB in 15 s is 1.1 kB/s: three downloads sharing
+ * 5 kB/s (GPRS) pass, and the largest tile a map may hold (0.7 MB) is in or cancelled within about 11 min.
+ */
 const DEADLINE = 15_000
+const PROGRESS = 16_000
 
 /** An HTTP error: the file and the status. */
 export class HttpError extends Error {
@@ -86,9 +97,32 @@ export const gunzipped = async (
   )
 }
 
-/** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`). */
-const download = async (url: URL, signal: AbortSignal): Promise<Uint8Array> =>
-  gunzipped(await fetchFile(url, signal))
+/** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`); `count` hears the size of each compressed chunk. */
+const download = async (
+  url: URL,
+  signal: AbortSignal,
+  count: (bytes: number) => void,
+): Promise<Uint8Array> => gunzipped(await fetchFile(url, signal), count)
+
+/** A tile downloading: when its `DEADLINE` started (ms), the bytes come since, and how to cancel it. */
+interface Loading {
+  since: number
+  bytes: number
+  readonly abort: AbortController
+}
+
+/**
+ * A tile whose last try failed: how many tries failed, when the last did and when the next may start
+ * (ms). `answered` is a server that answered with an error or a file the store could not read: it
+ * keeps the whole wait, so a server in trouble is not asked more often by the players who stand
+ * still for it. With no answer the connection may be down, and its return ends the wait.
+ */
+interface Failure {
+  readonly tries: number
+  readonly at: number
+  readonly until: number
+  readonly answered: boolean
+}
 
 /** What the stream works on: the map's tile store (`src/sim/map/tiles.ts`) and where its tiles download from. */
 interface TileStreamHost {
@@ -108,45 +142,75 @@ interface TileStreamHost {
   readonly onProvided?: (key: string) => void
   /** Called just before tile `key` goes. */
   readonly onDropped?: (key: string) => void
-  /** Downloads and gunzips a tile file, cancelled by the signal (default: `fetchFile`, then `gunzipped`). */
-  readonly load?: (url: URL, signal: AbortSignal) => Promise<Uint8Array>
+  /** Downloads and gunzips a tile file, cancelled by the signal, telling `count` of the bytes as they come (default: `fetchFile`, then `gunzipped`). */
+  readonly load?: (
+    url: URL,
+    signal: AbortSignal,
+    count: (bytes: number) => void,
+  ) => Promise<Uint8Array>
   /** Milliseconds, for the retry waits (default: `performance.now`). */
   readonly now?: () => number
+  /** Where the browser says `online`, the connection back (default: the window). */
+  readonly network?: EventTarget
 }
 
 /** A tile stream over `host`: `update` it every animation frame, and step the game only while it is `ready`. */
 export const makeTileStream = (host: TileStreamHost) => {
   const { url, over, resident, provide, drop, reach } = host
-  const { onProvided, onDropped, load = download, now = () => performance.now() } = host
-  /** Tiles downloading: since when (ms), and how to cancel the download. */
-  const loading = new Map<string, { readonly since: number; readonly abort: AbortController }>()
+  const {
+    onProvided,
+    onDropped,
+    load = download,
+    now = () => performance.now(),
+    network = window,
+  } = host
+  const loading = new Map<string, Loading>()
   /** Tiles downloaded and not yet handed over. */
   const arrived = new Map<string, Uint8Array>()
-  /** Tiles whose last try failed: how many tries failed, and when the next may start (ms). */
-  const failed = new Map<string, { readonly tries: number; readonly until: number }>()
+  const failed = new Map<string, Failure>()
   /** Tiles that will never come: tried no more. */
   const gone = new Set<string>()
   /** The tiles the last update kept. */
   let kept: ReadonlySet<string> = new Set()
+  /** The tiles the last update asked for. */
+  let needed: ReadonlySet<string> = new Set()
   const around = (p: Point, r: number) => over(p.x - r, p.y - r, p.x + r, p.y + r)
-  const fail = (key: string, error: unknown) => {
+  /** The connection is back: a tile it failed waits as after a first failure, so a link that flaps starts it twice a second at most. */
+  const online = () => {
+    for (const [key, { at, answered }] of failed)
+      if (!answered) failed.set(key, { tries: 1, at, until: at + RETRY, answered })
+  }
+  /** Listens for `online` only while a failed tile the player still needs waits, and no more once one is `gone`: only a reload helps then. */
+  const listen = () => {
+    if (failed.size > 0 && gone.size === 0) network.addEventListener("online", online)
+    else network.removeEventListener("online", online)
+  }
+  const fail = (key: string, error: unknown, answered = error instanceof HttpError) => {
     if (permanent(error)) {
       gone.add(key)
+      listen()
       console.error(`map tile ${key}: ${error instanceof Error ? error.message : String(error)}`)
       return
     }
     const tries = (failed.get(key)?.tries ?? 0) + 1
     const wait = Math.min(RETRY_MAX, RETRY * 2 ** (tries - 1))
-    failed.set(key, { tries, until: now() + wait })
+    const at = now()
+    failed.set(key, { tries, at, until: at + wait, answered })
+    listen()
     console.warn(
-      `map tile ${key}: ${error instanceof Error ? error.message : String(error)}; retrying in ${wait} ms`,
+      `map tile ${key}: ${error instanceof Error ? error.message : String(error)}; retrying within ${wait} ms`,
     )
   }
   const start = (key: string) => {
     const abort = new AbortController(),
-      download = { since: now(), abort }
+      download: Loading = { since: now(), bytes: 0, abort }
     loading.set(key, download)
-    load(url(key), abort.signal)
+    load(url(key), abort.signal, (bytes) => {
+      download.bytes += bytes
+      if (download.bytes < PROGRESS) return
+      download.since = now()
+      download.bytes = 0
+    })
       .then(
         (file) => {
           if (abort.signal.aborted) return
@@ -172,9 +236,12 @@ export const makeTileStream = (host: TileStreamHost) => {
      * animation frame, also while the game is paused, so the downloads go on.
      */
     update: (player: Point, extra: Point | undefined, wanted: ReadonlySet<string>): void => {
-      const need = new Set([
+      const urgent = new Set([
         ...around(player, reach),
         ...(extra === undefined ? [] : around(extra, reach)),
+      ])
+      const need = new Set([
+        ...urgent,
         ...around(player, NEAR),
         ...wanted,
         ...(extra === undefined ? [] : around(extra, NEAR)),
@@ -191,7 +258,7 @@ export const makeTileStream = (host: TileStreamHost) => {
           here.add(key)
           onProvided?.(key)
         } catch (error) {
-          fail(key, error)
+          fail(key, error, true)
         }
         break
       }
@@ -206,25 +273,48 @@ export const makeTileStream = (host: TileStreamHost) => {
           drop(key)
         }
       kept = keep
+      needed = need
       const t = now()
       for (const [key, { since, abort }] of loading) {
         if (!need.has(key)) abort.abort("unneeded")
         else if (t - since > DEADLINE) {
-          const error = new Error(`no answer in ${DEADLINE} ms`)
+          const error = new Error(`under ${PROGRESS} bytes in ${DEADLINE} ms`)
           abort.abort(error)
           fail(key, error)
         } else continue
         loading.delete(key)
       }
+      // Once its wait is over, a failure nothing needs any more is forgotten.
+      for (const [key, { until }] of failed) if (until <= t && !need.has(key)) failed.delete(key)
+      listen()
       for (const key of need) {
-        if (loading.size >= IN_FLIGHT) break
+        // The game stands still for an urgent tile: it does not wait for a slow download of one that is not.
+        const spare = urgent.has(key) && ![...loading.keys()].some((k) => urgent.has(k)) ? 1 : 0
+        if (loading.size >= IN_FLIGHT + spare) break
         if (here.has(key) || loading.has(key) || arrived.has(key) || gone.has(key)) continue
-        if ((failed.get(key)?.until ?? 0) > t) continue
+        const failure = failed.get(key)
+        if (failure !== undefined && failure.until > t) {
+          const soon = urgent.has(key) && !failure.answered
+          if (!soon || failure.at + RETRY_URGENT > t) continue
+        }
         start(key)
       }
     },
     /** The tiles that will never come (`gone`), in the order they failed: a reload is the way on. */
     gone: (): ReadonlyArray<string> => [...gone],
+    /**
+     * Whether the next `update` for the same player, `extra` and view would do nothing: every tile the last one needed is
+     * in memory or gone, none waits to be handed over and none is to be let go. A paused loop rests on it (`main.ts`), so
+     * any new wait between a download and `onProvided` counts here too.
+     */
+    settled: (): boolean => {
+      const here = new Set(resident())
+      return (
+        arrived.size === 0 &&
+        [...needed].every((key) => here.has(key) || gone.has(key)) &&
+        [...here].every((key) => kept.has(key))
+      )
+    },
     /** Whether every listed tile a step reads round `player`, and round `extra` when given, is in memory. */
     ready: (player: Point, extra: Point | undefined): boolean => {
       const here = new Set(resident())
