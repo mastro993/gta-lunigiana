@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
+import { mapForSearch } from "../../maps.ts"
 import { districtAt, inPlay, MAP } from "../../sim/map/index.ts"
 import { fitMap, wholeMap } from "../map-view.ts"
 import { makeWorldMap, mapLabels, PLACES } from "../worldmap.ts"
@@ -124,8 +125,7 @@ test("the player marker shows for half a second and hides for half a second whil
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] })
   t.mock.method(globalThis, "fetch", () => Promise.reject(new Error("offline")))
   const { document, marker } = mapPage(),
-    url = new URL("https://map.test/"),
-    map = makeWorldMap(document, { overview: url, tileUrl: () => url })
+    map = makeWorldMap(document, mapForSearch(""))
   const blinks = (count: number) =>
     Array.from({ length: count }, () => {
       t.mock.timers.tick(500)
