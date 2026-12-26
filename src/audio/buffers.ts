@@ -111,13 +111,25 @@ export const scale = (samples: Float32Array, gain: number): void => {
   for (let i = 0; i < samples.length; i++) samples[i]! *= gain
 }
 
-/** `n` samples of sparse noise grains (1–5 ms, Poisson at `grainsPerSecond`): gravel, leaves, crackle. */
-export const crackleSamples = (
+/** Adds a grain of noise `a` strong to the loop `out` from sample `i0` on, fading over `len` samples. */
+const grain = (
+  out: Float32Array,
+  i0: number,
+  len: number,
+  a: number,
+  random: () => number,
+): void => {
+  const n = out.length
+  for (let j = 0; j < len; j++) out[(i0 + j) % n]! += a * (random() * 2 - 1) * (1 - j / len)
+}
+
+/** `n` samples of sparse noise grains (1–5 ms, Poisson at `grainsPerSecond`), a grain a step: gravel, leaves, crackle. */
+export function* crackleSteps(
   n: number,
   sampleRate: number,
   grainsPerSecond = 400,
   random: () => number = Math.random,
-): Float32Array<ArrayBuffer> => {
+): Steps {
   const out = new Float32Array(n)
   const seconds = n / sampleRate
   for (
@@ -128,10 +140,16 @@ export const crackleSamples = (
     const i0 = Math.floor(t * sampleRate),
       len = Math.floor(sampleRate * (0.001 + random() * 0.004)),
       a = random() ** 2
-    for (let j = 0; j < len; j++) out[(i0 + j) % n]! += a * (random() * 2 - 1) * (1 - j / len)
+    grain(out, i0, len, a, random)
+    yield
   }
   return out
 }
+
+/** `crackleSteps` made in one go. */
+export const crackleSamples = (
+  ...args: Parameters<typeof crackleSteps>
+): Float32Array<ArrayBuffer> => allOf(crackleSteps(...args))
 
 /** `n` samples of a slow control signal in −1…1: a few sines with whole cycles over the loop (gusts, surges). */
 export const gustSamples = (

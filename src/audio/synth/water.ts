@@ -1,6 +1,6 @@
 /**
  * Running water, three layers over one graph: a loop of bubbles (the drops and plinks, from
- * `bubbleTexture`), a filtered pink bed (the hiss of broken water) and, in the river, a brown
+ * `bubbleLoop`), a filtered pink bed (the hiss of broken water) and, in the river, a brown
  * boulder rumble, the bed and rumble surging slowly. The fountain is a spout splashing into a stone
  * basin, the stream a trickle over pebbles, the river the Lucido's rapids.
  *
@@ -10,10 +10,10 @@
  *
  * @module audio/synth/water
  */
-import { loop, type Steps } from "../buffers.ts"
+import { loop } from "../buffers.ts"
 import type { Continuous, VoiceFactory } from "../types.ts"
-import { type Bubbles, bubbleSteps } from "./bubbles.ts"
-import { fadeOut, normalise, outlet, unit } from "./graph.ts"
+import { type Bubbles, bubbleLoop } from "./bubbles.ts"
+import { fadeOut, outlet, unit } from "./graph.ts"
 import { loopsOf } from "./loops.ts"
 
 type Water = Extract<Continuous, { readonly kind: "water" }>
@@ -82,16 +82,10 @@ const LOOP_SECONDS = 3
 /** Smoothing of `flow` changes, s: water does not jump. */
 const TAU = 0.5
 
-/** `body`'s bubble loop at `sampleRate`, peaking at 1, in short steps. */
-function* bubblesOf(body: Body, sampleRate: number): Steps {
-  const samples = yield* bubbleSteps(sampleRate, LOOP_SECONDS, BUBBLES[body])
-  yield
-  normalise([samples], 1)
-  return samples
-}
-
 /** Every body's bubble loop, the likeliest to be heard first. */
-const textures = loopsOf(["river", "stream", "fountain"], bubblesOf)
+const textures = loopsOf(["river", "stream", "fountain"], (body, sampleRate) =>
+  bubbleLoop(sampleRate, LOOP_SECONDS, BUBBLES[body]),
+)
 
 /** A fountain, stream or river; the body's bubbles are swapped in if the held body ever changes. */
 export const water: VoiceFactory<Water> = ({ ctx, out, cents, kit }) => {
