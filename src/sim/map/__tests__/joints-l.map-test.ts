@@ -15,6 +15,6 @@ test(
   "joints: on the L, a driver coming onto or off a bridge or a tunnel reads a car standing in its lane past the joint on its level",
   { skip },
   () => {
-    checks!.assertJoints([], 5_000)
+    checks!.assertJoints(5_000)
   },
 )

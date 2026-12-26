@@ -1,14 +1,14 @@
 /**
  * The full map (M or a tap on the minimap; Esc or a tap closes it): the whole play area north-up
  * over the screen, the build's overview of it (src/tools/overview.ts, downloaded when the map first
- * opens) scaled to fit, with the frame, the cities, towns, villages and hamlets named, the scale
+ * opens, its small copy first) scaled to fit, with the frame, the cities, towns, villages and hamlets named, the scale
  * bar and the player as an arrow painted afresh at screen resolution over it. The wheel or a pinch zooms it and a drag
  * pans it (`map-view.ts`). While it is open the host stops ticking the simulation and drawing the
  * world (`main.ts`).
  *
  * @module hud/worldmap
  */
-import { mapForSearch } from "../maps.ts"
+import { type MapId, mapForSearch } from "../maps.ts"
 import { css, PALETTE } from "../render/palette.ts"
 import { districtAt, inPlay, MAP } from "../sim/map/index.ts"
 import { fetchFile } from "../stream.ts"
@@ -25,7 +25,7 @@ import {
   zoomView,
 } from "./map-view.ts"
 import { paintArrow } from "./minimap.ts"
-import { overviewBitmap } from "./overview-bitmap.ts"
+import { overviewPicture, SMALL_OVERVIEWS } from "./overview-bitmap.ts"
 import { element } from "./title.ts"
 
 /**
@@ -270,9 +270,11 @@ export const mapLabels = (
  */
 export const makeWorldMap = (
   document: Document,
-  map: { readonly overview: URL; readonly tileUrl: (key: string) => URL } = mapForSearch(
-    document.defaultView!.location.search,
-  ),
+  map: {
+    readonly id: MapId
+    readonly overview: URL
+    readonly tileUrl: (key: string) => URL
+  } = mapForSearch(document.defaultView!.location.search),
 ) => {
   const root = element(document, "hud-map"),
     here = element(document, "hud-map-here")
@@ -302,6 +304,22 @@ export const makeWorldMap = (
   /** The most zoom: MAX_SCALE, as a zoom of the whole map. */
   const most = (): number => MAX_SCALE / fitMap(screen()).scale
 
+  /**
+   * Each text's width, px, by its size and itself, measured once: a zoom or a pan places the names
+   * every frame. No pixel ratio or zoom moves it, and FONT holds no web font that could arrive late.
+   */
+  const widths = new Map<string, number>()
+  const widthOf = (text: string, size: number): number => {
+    const key = `${size} ${text}`
+    let width = widths.get(key)
+    if (width === undefined) {
+      ctx!.font = `700 ${size}px ${FONT}`
+      width = ctx!.measureText(text).width
+      widths.set(key, width)
+    }
+    return width
+  }
+
   const paint = () => {
     if (ctx === null || mark === null) return
     const s = screen(),
@@ -325,7 +343,7 @@ export const makeWorldMap = (
       py = (y: number) => fit.oy + (bounds.maxY - y) * fit.scale
     // The overview spans the bounds exactly: the part of it under the frame is drawn there,
     // smoothed, as it is drawn smaller than it is (zoomed in, larger: the detail then covers it).
-    const image = overviewMap.bitmap
+    const image = overviewMap.at((bounds.maxX - bounds.minX) * fit.scale * dpr)
     if (image !== undefined) {
       const ix = image.width / ((bounds.maxX - bounds.minX) * fit.scale),
         iy = image.height / ((bounds.maxY - bounds.minY) * fit.scale)
@@ -354,14 +372,7 @@ export const makeWorldMap = (
     // Place names: a dot on the place, the name beside it; names that would collide are left out.
     ctx.textAlign = "center"
     ctx.textBaseline = "bottom"
-    const labels = mapLabels(
-      fit,
-      (text, size) => {
-        ctx.font = `700 ${size}px ${FONT}`
-        return ctx.measureText(text).width
-      },
-      district,
-    )
+    const labels = mapLabels(fit, widthOf, district)
     // A place without its name is just a dot that reads as someone else's: dots go with their labels.
     for (const l of labels) {
       ctx.fillStyle = css(PALETTE.outline)
@@ -424,8 +435,9 @@ export const makeWorldMap = (
       paintArrow(mark, 18, PALETTE.signalRed)
     }
   }
-  const overviewMap = overviewBitmap(
-    async () => (await fetchFile(map.overview)).blob(),
+  const fileAt = (url: URL) => async () => (await fetchFile(url)).blob()
+  const overviewMap = overviewPicture(
+    { small: fileAt(SMALL_OVERVIEWS[map.id]), full: fileAt(map.overview) },
     (file) => createImageBitmap(file),
     paint,
   )

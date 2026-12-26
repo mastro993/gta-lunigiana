@@ -7,5 +7,5 @@ import { assertJoints } from "./joint-checks.ts"
 // (joints.map-test.ts checks Lunigiana).
 
 test("joints: on Cesena, a driver coming onto or off a bridge or a tunnel reads a car standing in its lane past the joint on its level", () => {
-  assertJoints([], 10_000)
+  assertJoints(10_000)
 })

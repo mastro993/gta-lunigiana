@@ -11,6 +11,8 @@ export interface Linear {
   readonly bridge?: true
   readonly tunnel?: true
 }
+/** A bridge's structure above the clear height under it, m. */
+export const DECK = 1.5
 /** Whether a piece stands off the ground: a bridge or a tunnel. */
 export const lifted = (l: Linear): boolean => l.bridge === true || l.tunnel === true
 

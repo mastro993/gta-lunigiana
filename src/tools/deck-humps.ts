@@ -26,10 +26,12 @@ export const keepStrictest = (
   k: number,
   z: number,
   kind: "min" | "max",
+  pulls?: false,
 ) => {
   const key = `${kind}:${k}`,
     was = held.get(key)
-  if (was === undefined || (kind === "min" ? z > was.z : z < was.z)) held.set(key, { k, z, kind })
+  if (was === undefined || (kind === "min" ? z > was.z : z < was.z))
+    held.set(key, { k, z, kind, ...(pulls === false ? { pulls } : {}) })
 }
 
 /**
@@ -118,7 +120,7 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
         const z = b.tilt === true ? b.z + p.z[k]! - deck : b.z
         if (b.kind === undefined) all.push({ k, z })
         else {
-          keepStrictest(held, k, z, b.kind)
+          keepStrictest(held, k, z, b.kind, b.pulls)
           if (!isLifted(i) || own) continue
           const off = z - p.z[k]!,
             lever = at.length === 1 ? 1 : k === k0 ? (1 - t) / t : t / (1 - t)

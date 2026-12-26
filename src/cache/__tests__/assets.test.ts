@@ -210,6 +210,44 @@ test("a network error reaches the page as it does without the cache", async () =
   )
 })
 
+// A start that failed for the connection keeps the stored files (src/cache/drop.ts), so no stored file may look like one.
+test("while the network answers, nothing the storage holds or does makes a request fail", async () => {
+  const kept = bodyOf(MAP)
+  const copies: Record<string, () => Response> = {
+    "cut short": () => new Response(kept.slice(0, 5)),
+    garbled: () => new Response(`x${kept.slice(1)}`),
+    "a captive portal's page": () =>
+      new Response("<!doctype html>", { headers: { "content-type": "text/html" } }),
+    "the wrong type": () => new Response(kept, { headers: { "content-type": "text/html" } }),
+    "an encoding it does not have": () =>
+      new Response(kept, { headers: { "content-encoding": "gzip" } }),
+    "an error's status": () => new Response(kept, { status: 500 }),
+    "no body": () => new Response(null, { status: 204 }),
+    unreadable: () =>
+      new Response(new ReadableStream({ start: (body) => body.error(new TypeError("io")) })),
+    "an error": () => Response.error(),
+  }
+  const refuse = () => Promise.reject(new TypeError("Failed to fetch"))
+  for (const [name, copy] of Object.entries(copies))
+    for (const change of [() => Promise.resolve(true), refuse]) {
+      const { request, respond } = fake([MAP], {
+        open: () =>
+          Promise.resolve({
+            match: () => Promise.resolve(copy()),
+            put: () => change().then(() => undefined),
+            keys: refuse,
+            delete: change,
+          }),
+      })
+      const answer = (await respond(request(MAP)))!
+      assert.deepEqual([answer.status, await answer.text()], [200, kept], name)
+    }
+  const { request, respond } = fake([MAP], {
+    open: () => Promise.resolve({ match: refuse, put: refuse, keys: refuse, delete: refuse }),
+  })
+  assert.equal(await (await respond(request(MAP)))!.text(), kept, "a storage that refuses it all")
+})
+
 test("activating deletes this scope's files that the new deploy does not list, and only those", async () => {
   const { worker, cached } = fake([MAP, TILE])
   const old = url("assets/monzone-OLD0.bin")

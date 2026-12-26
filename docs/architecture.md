@@ -589,15 +589,19 @@ in memory (`density.test.ts`, `density.map-test.ts`).
 
 Host state stays in the host: which map tiles are in memory and the tile stream's downloads
 (`src/stream.ts`), the camera, the render clock, the three.js scene and nodes, the streamed world's
-chunks and the pieces and trees of its tiles, the minimap's tile canvases, the full map's overview
+chunks and the pieces and trees of its tiles, the minimap's tile canvases, the full map's overviews
 while it is open, the tyre marks and smoke, the wrecks' smoke and flames, the level crossings' arms and lights (set every frame from the saved `LevelCrossings`), the
 sky host (its lights, the eased exposure and lamps, the clouds' drift and the shared sky uniforms,
 worked out again from the saved clock and weather every frame, and the shadow box's held size and
 its wait to shrink, `holdBox`, which a fresh host starts on the view's own step, so a loaded save
 needs nothing), the
+tile worker and the tiles it is decoding (`src/tile-decoder.ts`; the worker itself keeps nothing
+between two tiles), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
 by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
-`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
+`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the mark a failed start leaves
+in `localStorage` until one succeeds (`src/cache/drop.ts`, [Repeat visits](#repeat-visits)), the dev
+sky store (nothing stored), and the audio context, live voices
 and the director's memory of each sound source, thunders on their way included (pruned as sources
 go; see [audio.md](audio.md#where-state-lives)).
 
@@ -688,11 +692,12 @@ once the first frame is drawn.
 6. If any step throws (the download, a missing WebGL), the card keeps the step's name, shows the
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
    until a reload. A failure also drops the service worker's cache (`dropAssets`,
-   [Repeat visits](#repeat-visits)), so the reload reads the network. Retry stops Enter and Space
-   from reaching the game's keyboard, which cancels them at the window. When the scripts
-   themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
-   for removed assets), a small inline script in `index.html` shows the same error and Retry, and
-   drops the cache the same way.
+   [Repeat visits](#repeat-visits)), so the reload reads the network, unless a map file's download
+   lost its connection for the first time in a row (`ConnectionError` in `src/stream.ts`). Retry
+   stops Enter and Space from reaching the game's keyboard, which cancels them at the window. When
+   the scripts themselves fail to load (a network error, or an `index.html` cached from before a
+   deploy asking for removed assets), a small inline script in `index.html` shows the same error and
+   Retry, and drops the cache the same way.
 
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
@@ -1049,9 +1054,30 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   throwing where the storage is missing, blocked or refuses) once the card shows the error, and so
   does the inline script in `index.html` when a script does not load, so the reload (Retry, or the
   player's own) reads the network and stores the files again. That drop is a last resort and has a
-  cost: any failed start (a dropped connection too) clears the cache, and the files come over the
-  wire once more. A network that answers with other bytes for a file (a proxy that rewrites it)
-  gets the file passed on and never stored: the game loads as without the worker, and starts cold.
+  cost: the files come over the wire once more. A network that answers with other bytes for a file
+  (a proxy that rewrites it) gets the file passed on and never stored: the game loads as without the
+  worker, and starts cold.
+- **A lost connection keeps the files.** A start that failed because a map file's download got no
+  answer, or its body broke off (`ConnectionError` in `src/stream.ts`), drops nothing: the retry
+  needs every stored file. With one 0.49 MB start tile missing (evicted, or changed by a deploy) and
+  the connection lost as the start asked for it, the retry downloaded 0.491 MB and was ready in 4.3
+  and 4.7 s, where the drop made it 4.999 MB and 7.8 and 8.4 s (production builds, headless Chrome
+  with software WebGL on a 4-core container, 1.5 MB/s and 100 ms, the server sending `no-store`,
+  2026-12-25, two runs each, alternating). Within the `max-age` of the first download the browser's
+  own HTTP cache still answers and the drop costs less. Every other failure drops as before: an HTTP
+  error; bytes that arrive whole and are wrong (cut short, garbled, a captive portal's page), whose
+  gunzip fails with a `TypeError` like a lost connection's, so `gunzipped` notes the body's own
+  error; and a script that does not load, for a lost connection too, as a browser says the same of a
+  script it refuses. No stored file can be behind a `ConnectionError`: the worker answers from the
+  network whatever the storage holds or refuses to do, so the page's request fails only when the
+  network's does (`src/cache/__tests__/assets.test.ts` tries each kind of bad copy;
+  `src/__tests__/stream.test.ts` that bytes which arrive whole and are wrong never read as one).
+  Should that ever prove wrong, the files are still not kept for good: only the first failure in a
+  row keeps them. A failed start leaves a mark in `localStorage` (`gta-lunigiana/start-failed`),
+  which a retry in another tab finds too; the first frame clears it (`started`), and a start that
+  fails while it is there, or where the browser blocks its storage, drops the files whatever the
+  error. In a long outage Retry does not count as a second failure: `index.html` is never stored, so
+  the browser shows its own no-connection page and the game does not start.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
@@ -1247,9 +1273,41 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   (HTTP 404 or 410, as when a new build has replaced the site since the page loaded, every tile's
   hashed name changing with the build hash), or `provideTile` refuses it (a tile from another
   build). `main.ts` then puts the title card back up with "The map changed since this page loaded …
-  reload to play on." and a reload button. At most one downloaded tile a frame goes to
-  `provideTile`, the most urgent first, as decoding one takes milliseconds ([Start-up](#start-up));
-  a download nothing needs any more when it lands is let go unread.
+  reload to play on." and a reload button. At most one downloaded tile a frame goes into memory, the
+  most urgent first (the next bullets); a download nothing needs any more when it lands is let go
+  unread, and so is one half put together.
+- **Decoding off the main thread**: decoding a tile takes 22 ms in one block (median of 142 of
+  Lunigiana's tiles in Node, 29 ms at most), and 130 to 140 ms in the whole game in Chrome with the
+  CPU slowed 4×, so a tile that streams in is decoded by the tile worker (`src/tile-worker.ts`,
+  which the first such tile starts, never the start of the game) with the same `decodeTile`. It
+  posts the tile back in parts (`split` in `src/tile-parts.ts`): the dense layers and all the
+  vectors' coordinates as transferred arrays, the rest of the features as JSON text in chunks. The
+  page puts the features together again (`assembled`) for 2 ms a frame (`SLICE`), or an eighth of
+  the time since the last frame where they come slower, 8 ms at most, and `provideDecoded` takes the
+  tile into memory. A plain structured clone would not do: the clone of a dense town's features cost
+  the page nearly as much as decoding them (17.7 ms for Sarzana's tile). What comes out is
+  `decodeTile`'s tile to the bit, and its objects and arrays have the same hidden classes to the
+  engine: put together from mapped arrays and the clone's own objects instead, it made each step
+  after a crossing about 4% slower. All of a tile's work on the page is 2.5 ms (8.3 ms at most) in
+  steps of 0.3 ms. In a drive at 120 m/s in Chrome (4 cores, no GPU; medians of 5 runs or more on
+  each of two lines, Sarzana and Pontremoli) the longest piece of it went from 130 and 139 ms to 8
+  and 10 ms at 4×. In exchange a tile is in memory later after it lands, as its slices wait for
+  frames: 0.7 s instead of 0.3 s at 4×, where a frame took about 90 ms, and 0.4 s instead of 0.1 s
+  unslowed (with 2 ms a frame alone). No step waits for it (the next bullet). The longest frame of
+  the drive is shorter only once the rivers' index is no block of 230 to 260 ms (#283): with that,
+  at 4×, it went from 305 to 197 ms on the line through Sarzana and from 256 to 175 ms on the one
+  through Pontremoli (medians of 8 runs), and the frames over 200 ms from 4 and 5 a drive to none.
+  The worker holds 23 to 66 MB while it decodes and 4 MB once idle; the page's own heap stays as it
+  was.
+- **A tile the game stands still for** (one the next step reads round the player, or that the last
+  `ready` found missing) goes to `provideTile` whole, on the page, the frame after it lands, as every
+  tile did before the worker: no frame is there to spoil, and it never comes later than it did. That
+  holds for one the worker is still busy with, since the page keeps the file until the tile is in.
+- **When the worker fails** (no workers, none of modules, a script that does not load because the
+  connection is down or a new deploy replaced it, a crash, no answer in 5 s) it is ended for the
+  visit, and `provideTile` decodes every tile on the page from the files it still has; no tile is
+  downloaded again for it. A file the worker could not decode goes to `provideTile` too, whose error
+  alone decides whether the tile is `gone`.
 - **After a dropped connection**: with no answer (the connection was down, or the server refused it)
   the browser's `online` event ends the waits: each tile that failed so may start 0.5 s after its
   last failure, with its waits counted from the first again, so a link that flaps starts a tile
@@ -1286,7 +1344,7 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   the view does not want it and it is not within 1000 m of `extra`, at two updates running (the
   frame's render and audio read the events of steps run round where the last update found the
   player), so walking back and forth over a seam never fetches a tile twice. The world hears of each
-  change: `tileProvided` after `provideTile`, `tileDropped` before `dropTile`
+  change: `tileProvided` once a tile is in memory, `tileDropped` before `dropTile`
   ([Rendering](#rendering)). A tile in memory is its decoded arrays (walls and trees decode to
   8-byte numbers) and its vectors, plus what lookups build from it once they reach it and the
   world's pieces and tree buckets. `pnpm playtest drive` reports, for a drive across tile seams, the
@@ -1323,7 +1381,8 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   the same tiles) `main.ts` sends `SetPlayer`. With no such spot it is dropped, with a console
   warning.
 - **Its host**: the tile store comes in through `TileStreamHost` (`tilesOver`, `residentTiles`,
-  `provideTile`, `dropTile`, `STEP_REACH`), so `src/stream.ts` imports no sim module: `boot.ts`
+  `provideTile`, `dropTile`, `STEP_REACH`, the decoder), so `src/stream.ts`
+  imports no sim module: `boot.ts`
   shares its download and gunzip (`fetchFile`, `gunzipped`) before the map is loaded, and
   `src/__tests__/stream.test.ts` runs it on fakes. Each map's `tileUrl(key)` in `src/maps.ts` is a
   template, ``new URL(`./sim/map/<name>/${key}.bin`, import.meta.url)``, which Vite turns into a
@@ -1345,8 +1404,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   three.js node per entity with a `Person`, an `Animal`, a `Vehicle` or a `Train`, in the `People`,
   `Animals`, `Vehicles` and `Trains` node registries (the services `Lunigiana/PeopleNodes`,
   `Lunigiana/AnimalNodes`, `Lunigiana/VehicleNodes` and `Lunigiana/TrainNodes`, which
-  `makeRegistries` makes in `main.ts`). A detached node frees what it owns: its frames, its blood
-  pool and its x-ray proxies; a vehicle node frees only its proxy, since its body is shared per
+  `makeRegistries` makes in `main.ts`). A detached node frees what it owns: the frames it made, its
+  blood pool and its x-ray proxies; a vehicle node frees only its proxy, since its body is shared per
   model and paint, and a train node only its cars' proxies, since its bodies and lamps are shared
   per model and car. A person in a car is hidden. `SyncPeople` hands
   each node the person's mood, speed (from `Motion`, so a follower catching up is drawn running)
@@ -1604,10 +1663,12 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   nothing: `src/render/__tests__/index.test.ts` checks the schedule's declared access.
 
 People and animals (`src/render/people.ts`, `src/render/animals.ts`, sharing `figure.ts` and
-`blood.ts`) are low-poly box figures built from their look, one geometry per frame:
+`blood.ts`) are low-poly box figures built from their look, one geometry per frame, made the first
+time the frame is shown (`Frames`, below):
 
-- **People** have seven frames: `stand`, `walk1`, `walk2`, `run1`, `run2`, `shock` (hands to the
-  head) and `talk` (a forearm raised). The proportions are stylised, since a big head reads at the
+- **People** have nine frames: `stand`, `walk1`, `walk2`, `run1`, `run2`, `shock` (hands to the
+  head), `talk` (a forearm raised), `swim1` and `swim2` (a crawl's two strokes). The
+  proportions are stylised, since a big head reads at the
   game's pixel size: an adult's head is 0.19 of its height and its legs 0.47; a kid's head is
   0.3·√(h / 1.2) m and its legs 0.42 of its height (the artists' canon: a 6-year-old is about six
   heads tall, an adult seven and a half). Widths go as √(h / 1.75 m) (a kid's as 1.1 × h / 1.75 m,
@@ -1659,9 +1720,23 @@ People and animals (`src/render/people.ts`, `src/render/animals.ts`, sharing `fi
   frames, which the player never shows, are left out: one box round all seven frames reached
   0.31 m into a wall the 0.35 m body touches, where the walking box reaches 0.06 m. Every proxy
   keeps its bottom 0.15 m over the ground (`XRAY_FLOOR`).
-- **Measured**: in Node, a person (a skirt, long hair) builds in 0.92 ms with 192 triangles a
-  frame, a patched cow in 0.62 ms with 348. In headless Chrome (M4 Pro, 1280×720, dev server, seed
-  7, at the player's start, before the day cycle) the JS heap after GC is 101.1–101.5 MB
+- **Frames made when first shown**: a node makes only its standing frame; `Frames.get` makes any
+  other the first time the node shows it and keeps it until the node is freed, which makes none. A
+  frame depends on the look and the seed alone, so its bytes are the same whatever was shown before.
+  Made all at once, a person's nine cost 1.2 ms on the tick it appeared.
+- **A fright's frames made ahead**: `PlacePeople` makes at most one of `run1`, `run2` and `shock` a
+  render tick, the newest person's first (nobody's in a car, down or dead), and none on a tick that
+  had to make a frame people show. So a crowd that takes fright at once finds its frames made: 22
+  people, the most there are, have theirs after some 70 ticks. Animals make none ahead.
+- **Measured**, main against this, in Node on a 4-core container (medians of 5 and 4 rounds): carried
+  through Sarzana at 14 m/s, a render tick that brings new people fell from 4.4 to 1.8 ms, and the
+  drive's worst tick from 9.2 to 4.7 ms. 22 people frightened 3 s after they came out cost 1.0 ms at
+  most on both (5.6–6.8 ms without the frames made ahead). A tick that makes one ahead costs 1.1 ms,
+  a usual one 0.7. Calm people hold 127 KB of frames each, not 203. At 11 frames a second (Chrome,
+  the CPU slowed 4x) 3 s are too few ticks: 10 and 16 frames were still missing.
+- **Size**: a person (a skirt, long hair) has 192 triangles a frame, a patched cow 348. In
+  headless Chrome (M4 Pro, 1280×720, dev server, seed 7, at the player's start,
+  before the day cycle) the JS heap after GC is 101.1–101.5 MB
   (98.9–99.1 MB with the earlier box figures and pedestrians), and the game holds 60 fps with no
   frame over 16.8 ms for 20 s at the start and for 30 s in Gragnola's centre (19 people, 5
   animals).
@@ -1780,13 +1855,28 @@ cover (grass, `COVER_LOOK` as grassland), an olive grove over a wood, grassland,
 residential land, a beach's sand over the open ground and under rock and every cover after it, and
 the sea last, so the shore drawn is OSM's coastline: [map.md](map.md#3-features-featurests)).
 
-Streaming has two levels: the tiles in memory are planned first, then the chunks of the tiles in
-reach, so a frame's cost does not grow with the map, and a chunk builds only once every tile its
-build reads is in memory.
+Each frame finds the chunks in reach of the view and asks for the tiles their builds read, and a
+chunk builds only once every tile its build reads is in memory.
 
+- **The chunks in reach** (`chunksWithin` in `src/render/chunk-tiles.ts`): the chunk grid is cut
+  into blocks of 64 × 64 chunks (8.2 km) and those into blocks of 8 × 8 (1 km), each with a box
+  round its chunks' boxes. A frame measures the big blocks, then the small ones in those within
+  reach, then the chunks in those: at most 704 chunks over any spot of a 1 km grid on Lunigiana,
+  looking each of the four ways, and 512 on Cesena's 500 m one (`mostMeasured` in
+  `chunk-tile-checks.ts`). A block is a square of the grid, not a tile: the ground over the unlisted
+  tiles (a notch, the apron) belongs to a listed tile beside it, so one tile owns 11,686 chunks
+  where most own about 256, and while the chunks were found tile by tile, a frame near a notch
+  measured up to 14,600. The chunks come by the tile that owns them, then by key, so the tiles are
+  asked for in that order. `World.update` with nothing to build, standing, in Node (2026-12-25, a
+  4-core Linux container, two runs each in turn, medians): 0.045–0.046 ms at Sarzana, 0.034–0.057 at
+  Ceparana and 0.043 at Lagastrello, against 0.86–0.87, 0.99–1.10 and 0.54–0.60 ms tile by tile, and
+  0.036 ms or less at Monzone, Aulla and Marinella against 0.087–0.089, 0.067 and 0.054. In headless
+  Chrome there (a production build, no GPU, the GL draws stubbed) it means 0.14–0.16 ms a frame at
+  Sarzana against 1.7–1.9, 2 % of the frame's main-thread time against 21 %. The plan's build in
+  Node takes 184–187 ms against 195–208, its longest step 3–4 ms against 13–14.
 - `new World(scene)` prepares, once, and reads no map tile (it once made every piece of the map,
   five times as slow, and built the whole map's land cover and tree buckets): the chunk plan (which
-  tiles each chunk reads and which tile plans it, `chunkTiles` in `src/render/chunk-tiles.ts`, with
+  tiles each chunk reads, and the blocks' boxes, `chunkTiles` in `src/render/chunk-tiles.ts`, with
   no terrain read) and the global pieces, bucketed per chunk with the range of segments that reach
   it. A `Piece` is an anchor polyline plus a `draw` function; the global ones are the track, the
   crossings' fixed parts, the tunnel portals (the railway's, then the road tunnels' portals and head
@@ -1809,6 +1899,14 @@ build reads is in memory.
   tiles came in (`rail.map-test.ts` checks every chunk of the map against its cut of the whole build
   of every tile's vectors joined, the tiles handed in reverse key order; `rail.long-test.ts` the
   chunks by Monzone station, the tiles handed both ways).
+- **What a build throws away**: the triangles outside the chunk go to a sink of their own
+  (`thrownSink` in `src/render/thrown.ts`), and roads and rivers leave them out before working
+  them out (`cutStrips` in `src/render/lines.ts`), but for a ribbon with painted lines over it,
+  which a line in the chunk can lie on across its edge. Before, 70–76% of the quads of painted lines
+  and of the rivers' pool checks round Sarzana were worked out to be thrown away, 54–55% round
+  Aulla. On a 1.5 km drive by Sarzana at 20 m/s (Node, 4 cores, 5 runs each in turn, medians) the 44
+  updates that build a chunk now take 409 ms in all, against 591, and 4.0 ms at the median, against
+  12.5; the worst stays at 65 ms, a tile's rivers sorted at its first use.
 - **The tiles a chunk reads**: its terrain reads the tiles under its square (an apron chunk's, the
   edge tiles it clamps to; a notch chunk's, the listed tiles round the notch, `tilesOver`), which
   hold every building, road and river it draws. Its base is those and, for an apron chunk, the tiles
@@ -1886,6 +1984,23 @@ build reads is in memory.
   do not grow with the map's area, as only the tiles round the view are built. Load times and heap
   are under [Start-up](#start-up), and a drive across tile seams under [Tile
   streaming](#tile-streaming).
+- Beside the Magra a node of the river's polygon asks only the reaches near it
+  ([water.md](water.md#how-it-looks)). Measured on 2026-12-25, against a build that also lacked the
+  lookup by bands and squares, in a 4-core Linux container with no GPU, the builds before and after
+  taking turns, each drive from no tile in memory. In Node, `World.update` at 20 m/s for 40 s (five
+  rounds, medians, over the frames that build): on the A15 by Aulla (38 of them) the worst 78 → 60
+  ms, the 95th percentile 60 → 57, those over 16.7 ms 8 → 2 and all of them 480 → 326 ms; by Sarzana
+  (44) the worst 64 → 62 ms, the 95th percentile 35 → 20, those over 16.7 ms 16 → 5 and all of them
+  608 → 401 ms. In headless Chrome with the draw calls stubbed, on the A15 at 40 m/s for 10 s (two
+  laps), the worst update went from 115–123 to 69–72 ms, and with the CPU slowed 4 times from
+  663–854 to 320–326 ms.
+- What still overruns the 4 ms there, measured the same day: the first chunk of a tile that reads
+  its water works out the tile's rivers whole (`waterIndex`, 65–72 ms of two chunks' 88 and 75 ms
+  under the profiler, 45–56 of it `insideOf` cutting the river to its polygon, which reads only the
+  edges near each reach since); a chunk of many overlapping roads in Sarzana's plain, at (−14412,
+  −6552), takes 26 ms with its tiles warm, most of it draping the ribbons one over another
+  (`layOver` in `src/render/drape.ts`, 15 ms); and one by the river at (−15436, −5912) 15 ms, half
+  of it asking each ribbon's corners whether a river polygon holds them (`inPool`, 7.5 ms).
 
 The pixel pipeline (`src/render/pipeline.ts`):
 
@@ -1940,7 +2055,17 @@ The pixel pipeline (`src/render/pipeline.ts`):
   valley. The depth bias stays 0.45 m whatever the depth range. The rays, which reach up to 2.5 km
   off, read the terrain through `farTerrainY` (`src/render/ground.ts`): the exact terrain where the
   tiles of the cell's four nodes are in memory (`terrainResident`), else the coarse 64 m grid's
-  height, so nothing changes near the player.
+  height, so nothing changes near the player. Most of a ray hangs far over the ground, so it asks
+  `terrainAgainst` (`src/render/terrain-ceiling.ts`), which reads the terrain only where the ray is
+  under the ceiling of its 80 m block. That takes a fit from 0.29 to 0.11–0.13 ms at the median, and
+  a sight line that nothing blocks, whose far march asks it too, from 0.029–0.036 to 0.016–0.025 ms
+  (Node, 2026-12-26, a 4-core container, round Monzone, Sarzana and Aulla).
+- A terrain ceiling is a decimetre over a block's highest terrain node, and over the coarse nodes
+  round it, which the tile's last row and column fall back to while the next tile is out: it holds
+  whichever tiles come and go. Each is worked out from its tile alone when a march first crosses the
+  block, not when the tile arrives (about 1.4 µs a block, 0.9 ms if a march ever crossed all of a
+  tile's), and is kept beside the tile and dropped with it: 1,250 bytes a tile, 25 × 25 blocks. Off
+  the listed tiles, and where the tile is out, the terrain is read as before.
 - The box's size changes only in a few fixed steps per zoom (`holdBox`), so the shadows hold still
   through a turn. The texel snap holds a shadow edge still only while the box keeps its size: each
   change of size rescales the map (2048 at Shadows Normal) and moves its texel grid, which redraws every edge at once.
@@ -2621,7 +2746,7 @@ byte of them.
   stands over the terrain (the copy of its rings the map keeps, `MAP.derived.platforms`, so no tile
   is read for it). Nothing live is read, so a
   chunk's cover never changes while it is in memory.
-- **Meshes** (`coverMesh` in `shapes.ts`): one instanced draw per kind per chunk, a plain `Mesh`
+- **Meshes** (`coverMesh` in `shapes.ts`): one instanced draw per kind per chunk, a `Mesh`
   over an `InstancedBufferGeometry` (`instanceCount`) with its own copies of the shape's
   attributes, so freeing a chunk's frees no other's. A tuft is seven blades fanned round its root,
   0.22–0.34 m tall (42 vertices, each blade drawn from both sides), a flower four shorter blades,
@@ -2631,12 +2756,33 @@ byte of them.
   faces. Each instance is one `vec4`, its place (x, height, −y) and its code (`CODE`: a seed of 16
   steps, size and tint, and its ground face's north part in 8 bits and east part in 6, each over
   ±0.8, with level ground exact; a steeper face is bare rock's, which holds no snow read at the
-  span), which leaves the heap once three has uploaded it, the bounding sphere worked out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
+  span), which leaves the heap once three has uploaded it, the bounding spheres worked out first. The cover receives the sun's shadows and casts none, and draws after the x-ray
   silhouettes (`DRAW_ORDER.cover`), which three draws in the opaque list before it: a silhouette
   lights where something nearer already wrote depth, and a tuft in front of the player's legs must
   hide them as grass. Stepping the player 0.25 m at a time 45 m across the meadow by Monzone
   (-194, 617) at High, the x-ray lit no texel more with the cover than with it hidden; drawn
   before the x-ray, the cover lit it yellow at 21 of the 180 steps (2026-12-19).
+- **Drawn by the run** (`CoverMesh` in `shapes.ts`): a chunk's spots of a kind lie in the buffer by
+  blocks of 16 m, row by row, each block with its bounding sphere. As three tests the mesh against
+  the view, it finds the first block in the view and the last, and draws the spots from the one to
+  the other: one draw, or none where the view meets only the sphere round the chunk. WebGL 2 draws
+  instances from the first of an attribute alone, so a run that starts at another block takes
+  another view of the same buffer (an `InterleavedBufferAttribute` from the block's first spot on),
+  and nothing is uploaded again. A chunk is 128 m wide and the view on foot 57 × 67 m of level
+  ground, so drawn whole, most of the cover lay off the view. Against that build, on 10 May at
+  High (2026-12-25, headless Chromium on SwiftShader, 4 cores, no GPU): on foot at noon a frame
+  submits 31,786–51,504 of the cover's triangles at Monzone (213,860–267,168 before, four
+  headings), 8,890–16,576 at Aulla (131,844–182,716, two) and 67,832 at the meadow (-194, 617)
+  (236,764), in 6–10 fewer draws, and at the widest zoom under a low sun 70,294–88,800 at that
+  meadow (219,686–458,856, four headings); every frame compared was the same to the byte.
+  The JS of `view.render` stays within the runs' spread, medians of the rounds taken in turns: at
+  the meadow 2.6 ms a frame (2.9 before) and 11.5 ms with the CPU slowed 4 times (12.3), at Monzone
+  station 2.0 ms (2.0) and 8.9 ms (8.3), turning there 2.2 ms (2.4) and 10.0 ms (11.5). Meshes of
+  64 m blocks, measured beside it, took more draws than whole chunks and longer than both: 3.3 ms
+  at the meadow, 14.8 ms slowed. Ordering the spots makes a lay longer: 0.76–0.84 ms a chunk on
+  average against 0.61–0.77 on that machine (Node, the 992 chunks below, two runs of five passes
+  each, in turns), and 2.0–2.3 ms against 1.4–3.8 at the 99th percentile. The heap after GC at the
+  start reads 129–131 MB (128–130; production builds, desktop, three loads of each in turns).
 - **The material** (`coverMaterial` in `material.ts`): Lambert with vertex colours, patched as the
   terrain's weather variant (snow, wet darkening, cloud shadows, the see-through cut) without the
   wood floor's litter, on a key of its own (`weather-cover`); its stand-in compiles it behind the
@@ -2715,24 +2861,24 @@ whether or not they are hidden, and shows its road inside the hill.
   `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
   of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
-  shapes included, and size, each looked for within `CROWN_REACH`, 13.5 m, of the point: the widest
-  crown widened and leaning its most; each tree's site read once and kept by its seed, across
+  shapes included, and size, each tree's site read once and kept by its seed, across
   frames, up to 4,096 before they are forgotten at once (`SITES`); a snag hides nothing,
   nor does a tree out of leaf: the season is the one the trees wore last
-  frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings come through `buildingsIn`, which reads the tiles under the
-  64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
-  within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
+  frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings (`buildingsIn`) and the trees (`treesIn`)
+  in the box round those 100 m, 87 m over the ground, are looked up once a line, the trees with
+  `CROWN_REACH`, 13.5 m, to spare: the widest crown widened and leaning its most. Each is then tested
+  only at the line's steps near it (`hiddenNear`), a crown placed once for all of them. The lookups
+  read the tiles under the buildings' 64 m cells, within 151 m of the player along either axis,
+  inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
   hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
   it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
   forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
-  sight line costs 0.115 ms at the median and 0.39–0.45 ms at most with the sites it kept from the
-  frames before (0.12 ms and 0.47–0.54 ms reading every site afresh), two a frame: from 441 points
-  on a 50 m grid round the spawn, 0.4 m up (0.20 ms at the median of the 258 that nothing blocks,
-  which march the whole 100 m; 0.22 afresh), against 0.094–0.095 ms and 0.35–0.47 ms (0.150 ms
-  unblocked) before the site shapes (Node, 2026-12-16, three runs each in turn under a load average
-  of 8, the lines of 3 passes after a warm-up); the wider `CROWN_REACH` is most of the cost. Before
-  the variants' hulls they cost 0.034 ms and 0.33–0.48 ms (0.097 ms unblocked; 2026-12-15).
+  sight line that nothing blocks costs 0.016–0.025 ms at the median, two a frame, and one a house or
+  a crown blocks 0.011–0.023 ms; looking the buildings and the trees up afresh at each step, placing
+  each crown at each, and reading the terrain all along the far march, they cost 0.19–0.30 ms and
+  0.023–0.071 ms (Node, 2026-12-26, a 4-core container, 722 lines round each of Monzone, Sarzana and
+  Aulla, 7 rounds in turn).
   Baldur's Gate 3 traces from its characters toward
   the camera the same way.
 - **What** (`src/render/see-through.ts`): a circle of 54 texels' radius on screen (6.75 m on foot,
@@ -4091,9 +4237,20 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   (`imageSmoothingQuality` "high"). So its lines are as wide as the live paint drew them before the
   overview on a map that long, scale with the map elsewhere (narrower in a 1280 × 720 window, wider
   in a 1920 × 1080 one), and are antialiased where the live paint drew them crisp at screen
-  resolution. The overview downloads the first time M opens (a failed download is tried again at
-  the next opening), is decoded with `createImageBitmap` at each opening and released when the map
-  closes (`overviewBitmap`): decoded, it holds 4 B a pixel, tens of MB. The frame, the labels, the
+  resolution. The first time M opens, the small overview downloads and is shown
+  ([map.md](map.md#the-small-overview)), then the overview's own file downloads behind it
+  (`overviewPicture`): 777 kB, then 8.0 MB. From the key to the picture took 0.76 s at 1.5 MB/s and
+  100 ms of latency and 2.46 s at 0.4 MB/s and 400 ms, against 5.69 and 20.68 s with the overview
+  alone (one run each at 1280 × 720, headless Chrome on a 4-core machine with no GPU, 2026-12-25).
+  The overview is decoded and takes the small one's place only once the map is shown at more than 1
+  device pixel for 1.5 of the small one's (`SHARP`): zoomed in past 2.3 times at 1280 × 720 and 1.4
+  at 1920 × 1080, or at once in a window whose map is over 1,280 device pixels wide. If the small
+  one does not come, the overview is shown as soon as it does; if the overview does not, the small
+  one stays. A failed download is tried again at the next opening; the overview's also at the first
+  zoom that wants it, if it failed before the map was shown that large, so on a map that wants it
+  from the start only the next opening does. Each is decoded with `createImageBitmap` at each
+  opening that shows it and released when the map closes (`overviewBitmap`): decoded, a picture
+  holds 4 B a pixel, 63 MB for Lunigiana's overview and 15.7 MB for its small one. The frame, the labels, the
   north arrow, the scale bar and the player are painted live at screen resolution over it. It names
   the OSM towns, villages and hamlets (`place=*` POIs, localities left out), then the peaks inside a
   HUD landmark district of their name (Monte Sagro, Pizzo d'Uccello...), once per place: two of one
@@ -4155,13 +4312,19 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   0.9 px a letter wider than the tests measure it, measured and drawn alike, so the game named
   fewer places than the tests check. `placeGroup` (`labels.ts`, which places one group: the majors
   together, or one rank) counts the free sides once a group and keeps the counts up to date:
-  counted afresh at every step, the placement took ten times as long. A pan frame places the labels
-  again. The placement takes more in the browser, which measures the text. The player is a red
+  counted afresh at every step, the placement took ten times as long. It files the boxes by the
+  16 px rows they cross (`filed`), tests each only against those level with it, and drops at once
+  the places whose dot something taken covers, with their sides. A zoom or a pan places the labels
+  again every frame. With every box tested against every other, placing the whole map's 626 places
+  took 42.1 ms at 844 × 390 and 40.7 ms at 1280 × 720 in Node (medians, on a 4-core container,
+  2026-12-26); it takes 6.2 ms and 8.8 ms. The browser measures each name once (`widthOf` in
+  `worldmap.ts`), where the whole map took 1253 measurements a frame: neither the pixel ratio nor
+  the zoom moves a width, and the font is the system's, so none arrives late. The player is a red
   arrow in a red ring (no label is red), drawn on its own canvas over
   the map, which a timer shows and hides every half second ([Host loop](#host-loop); steady under
   `prefers-reduced-motion`; zoomed away from the player, it
   is not drawn), with a scale bar and the player's district in the header. It is repainted on open,
-  on resize, when the pixel ratio changes, when the overview arrives while it is open, and at the
+  on resize, when the pixel ratio changes, when either overview arrives while it is open, and at the
   next frame after a zoom or a pan. The dialog takes focus when it opens, so screen readers announce
   its title and the district. The data credits (`.credits`) show along its bottom edge; hud.css
   hides them while the map is closed, so play keeps a clear screen.
@@ -4587,13 +4750,24 @@ or builds them from the pinned inputs and checks a second build on another runne
     16 kB in every 15 s never; one nothing needs any more cancelled with no failure; a tile the
     store refuses or the server has not (404) gone, named and never asked for again; a download that
     lands once nothing needs it let go; the files gunzipped as they arrive, their bytes counted; a
-    failed download naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's
+    failed download naming the file and its status. With a decoder off the page: a tile put together
+    2 ms a frame, more on a slow host, one at a time; one the game stands still for, a jump's four, or that the player
+    comes to while it is away or half together, in memory at once; one that could not be decoded
+    there decoded on the page from the file it has; one from another build gone with the store's
+    words; one nothing needs any more let go at either stage and downloaded again when needed.
+    `src/__tests__/tile-decoder.test.ts`: the tile worker started by the first tile and never before,
+    and each way it can fail giving every tile back. `src/__tests__/tile-parts.test.ts`: Monzone's
+    tile through the worker's parts the one `decodeTile` gives, to the bit and key for key, and of the
+    same hidden classes to the engine;
+    `tile-parts.map-test.ts`: every tile of both maps and the test region.
+    `src/__tests__/maps.test.ts`: a tile each map's
     global file lists has its file at its tile URL, in the map's own directory.
-    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s and
-    `src/audio/lab.ts`'s imports, followed by `importClosure` in `map-key.ts`: 240 for the game)
-    imports a Node built-in, which Vite leaves out of the page, so the game would fail to start on
-    reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`), and through it
-    `region.ts`.
+    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s,
+    `src/audio/lab.ts`'s and the tile worker's imports, followed by `importClosure` in `map-key.ts`)
+    imports a Node built-in, which Vite leaves out of the page, so the game would
+    fail to start on reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`),
+    and through it `region.ts`; and `main.ts` starts the tile worker by the literal URL Vite needs to
+    build its script, `boot.ts` not at all.
   - The `notch.test.ts` beside each runtime reader of the map's tiles and play area, each on
     Lunigiana's global file rewritten before the map module decodes it (`notchMap` in
     `src/sim/map/__tests__/edit-map.ts`), cut to lucido's rectangle with its four tiles north-east
@@ -4638,12 +4812,18 @@ or builds them from the pinned inputs and checks a second build on another runne
     dot under a name going with its label; the majors named together, a town's name taking its
     second side to leave a village its only one, on the side that leaves the hamlets the most room,
     rank by rank, the town first, when together they leave out a town, and together still when a
-    village or the player's place no order names is left out); `map-view.test.ts`: the fit inside
-    the margins, centred, north up and its aspect kept, and the room within the margins, a point on
-    its screen the map point painted there, the zoom about the cursor, the pan never past the map's
-    edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
+    village or the player's place no order names is left out; crowded, where the same rule tested on
+    every pair of boxes puts them, and twice as many for about twice the tests);
+    `map-view.test.ts`: the fit inside the margins, centred, north up and its aspect kept, and the
+    room within the margins, a point on its screen the map point painted there, the zoom about the
+    cursor, the pan never past the map's edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
     after one that failed while the map was shut), decode (at each opening) and release (at each
-    closing, a late one included);
+    closing, a late one included), and the small overview shown before it, kept where it is as
+    sharp, and shown alone when the overview's download drops, the overview alone when the small one
+    is missing, drops or does not decode, one decode however often the map is zoomed, and nothing
+    held once it closes; `src/tools/__tests__/vite-overview.test.ts`: the small overview's size,
+    palette and clear ground, and the plugin that emits and serves it (`vite-overview.long-test.ts`:
+    a build with the project's config holds both maps' under hashed names, listed in `sw.js`);
     `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the overview's size under
     Safari's 16.7 MP, the full map's look in it (grass on the play area only, roads by class
     narrowest first, a tunnel dashed, buildings on top, the sea's pieces with no seam on the tile
@@ -4796,11 +4976,13 @@ or builds them from the pinned inputs and checks a second build on another runne
     when one goes, the same chunks vertex for vertex with the tiles handed in either order or one
     let go and handed back, and the tiles only chunks behind the near plane read not wanted;
     `chunk-tiles.test.ts` (and `chunk-tiles.long-test.ts`): a chunk's base holding its terrain's
-    tiles and one tile planning each chunk with its box round the chunk's over the four tiles round
-    (0, 0), a chunk's build reading the ground round the segments it draws past its square and
-    across a seam, a piece's own reads box across a seam making its chunk read that tile, and with
-    only some tiles in every chunk that builds reading only those and building as with every tile
-    in, round (0, 0), the x = 0 seam east of Monzone station and its level crossing and platforms;
+    tiles and one tile owning each chunk over the four tiles round (0, 0), a view finding the chunks
+    that measuring every chunk finds, in the same order, and a frame measuring at most 1,000 chunks,
+    by Monzone and by the unlisted tiles, a chunk's build reading the ground round the segments it
+    draws past its square and across a seam, a piece's own reads box across a seam making its chunk
+    read that tile, and with only some tiles in every chunk that builds reading only those and
+    building as with every tile in, round (0, 0), the x = 0 seam east of Monzone station and its
+    level crossing and platforms;
     `trees.test.ts`: each chunk's trees from its tiles the whole map's bucket for it, the apron's
     mirrors and order included, over the six tiles by Monzone and on the west edge, each drawn as
     its site's kind and a mirror as its tree, a variant and its variations drawn from the seed, each
@@ -4825,12 +5007,18 @@ or builds them from the pinned inputs and checks a second build on another runne
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to
-    its footing as `FindFooting` settles it, drawn by `footY` on that); `index.test.ts`:
+    its footing as `FindFooting` settles it, drawn by `footY` on that); `terrain-ceiling.test.ts`:
+    `terrainAgainst` answering as `farTerrainY` does over a tile seam, at a notch's edge, past the
+    map and as tiles go and come back, and the shadow box (`shadow-box.test.ts`) fitted against it
+    as on the terrain itself, on a mountain and a plain; `index.test.ts`:
     no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
     a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
     nothing, and the cut opens under it in July and not in January from the sky host's day) or
     under the ground is hidden, the player at the
-    spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, and
+    spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, 60
+    lines round it, in leaf and bare, meet what a look round each of their steps meets
+    (`stepByStep`), as do lines that keep what the ones before read while the day, the view, the
+    town, the height and the tiles in memory change, and
     the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
   - the audio tests, in Node without Web Audio (see [audio.md](audio.md#tests)).
   - `lint/__tests__/markdown-links.test.ts`: every relative link and `#anchor` in the tracked
@@ -4905,20 +5093,18 @@ or builds them from the pinned inputs and checks a second build on another runne
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
   failure and on a listed one that passes, so a fix drops it from the list. They are, in
-  `src/sim/map/__tests__`, `levels.map-test.ts`'s seven crossings and `joints.map-test.ts`'s joint;
-  in `src/sim/__tests__`,
-  `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
-  its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
+  `src/sim/map/__tests__`, `levels.map-test.ts`'s six crossings; and in `src/sim/__tests__`,
+  `water.map-test.ts`'s
   flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
   of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
-  2026-12-11); and in `src/render/__tests__`,
-  `ground.map-test.ts`'s two passes off their decks:
+  2026-12-11):
   - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
     underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in
     `map-checks.ts`), `water.map-test.ts`, `rail.map-test.ts`,
     `railway.map-test.ts`, `clearance.map-test.ts`, `levels.map-test.ts`, `carriageways.map-test.ts`
     (every region's motorways within their grade) and `approaches.map-test.ts` (every path at
-    grade meeting its path deck at its level): the generated map's invariants, read whole,
+    grade meeting its path deck at its level, but at an end OSM's tags put indoors, at a lift or a
+    door, which it reads off `data/raw`): the generated map's invariants, read whole,
     its tiles joined, every vector layer included (see [map.md](map.md#checks-and-tools));
     `rail.map-test.ts` also keeps every line within the rail pass's 2.5 % over any 100 m, and the
     lines reaching y 32,100, the Borgallo tunnel's end at the Emilia border;
@@ -4982,7 +5168,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     crossing; `roads.map-test.ts`:
     the middle of every traffic step into a box inside its clearance, or the step long.
   - `src/render/__tests__/chunk-tiles.map-test.ts`: a chunk's base holding its terrain's tiles and
-    one tile planning each chunk with its box round the chunk's, every chunk's build reading its
+    one tile owning each chunk, a view finding the chunks that measuring every chunk finds and a
+    frame measuring at most 1,000 wherever on the map it looks (`chunk-tiles-cesena.map-test.ts`:
+    on Cesena), every chunk's build reading its
     base and some chunk reading past its square (a crossing's chunk the ground under its road
     ribbons); `chunk-tiles-slice-1.map-test.ts` to `chunk-tiles-slice-4.map-test.ts`: with only some
     tiles in every chunk that builds reading only those and building as with every tile in, at every
@@ -5030,10 +5218,15 @@ or builds them from the pinned inputs and checks a second build on another runne
     so the stubs sink under the stairs and the ground at their mouths stands the bores' clear height
     over them; the same pass moves the ground round three mouths, one of which gets a portal and two
     of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
-    crowded before it); `ground.map-test.ts`: every drivable bridge; `shadow-box.map-test.ts` and
+    crowded before it); `ground.map-test.ts`: every drivable bridge;
+    `terrain-ceiling.map-test.ts` and `terrain-ceiling-cesena.map-test.ts`: no terrain node standing
+    over its block's ceiling, nor the coarse grid along a tile's last row and column;
+    `shadow-box.map-test.ts` and
     `shadow-box-cesena.map-test.ts`: the shadow box through whole turns at the map's steepest fall,
     deepest gully and flattest ground, found over its whole coarse lattice (Lunigiana's and
-    Cesena's); `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
+    Cesena's); `sightline.map-test.ts` and `sightline-cesena.map-test.ts`: on every tile, by its
+    seam and its first bridge and tunnel too, a sight line meeting what a look round each of its
+    steps meets; `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
     wall between its windows, by a lit street and whole by day;
     `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
     getting every fill and stroke the whole map would draw on it, in order and alike;

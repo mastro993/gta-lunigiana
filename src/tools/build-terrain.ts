@@ -31,6 +31,7 @@ import {
 import { boreEnds, footwaysNear } from "./grid-claims.ts"
 import { OFF_MAP } from "./off-map.ts"
 import { packGrid, unpackGrid } from "./packed-grid.ts"
+import { shippedLevel } from "./path-approaches.ts"
 import { pathPass, waterTopOf } from "./path-pass.ts"
 import { inPlay, onOutline } from "./play-area.ts"
 import { resample } from "./profile-fit.ts"
@@ -338,6 +339,8 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
     ),
     /** The approaches' lines by road (path-approaches.ts), their z undefined where the finished grid's drawn mesh gives it. */
     approaches: approaches.lines,
+    /** The least level over a bore of each node the approaches left on the ground there (`shippedLevel`). */
+    leastAt: approaches.leastAt,
     /** The level crossings: the road and rail piece sharing a vertex (with its index in the piece's output polyline). */
     levels: levels.map(({ rl, rd, v }) => ({
       road: roadOf.get(rd)!,
@@ -407,7 +410,10 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
       const onGrid = (v: V) => r1(onMesh(r1(v.x), r1(v.y)))
       const a = profiled.approaches.get(roads[i]!)
       if (a !== undefined)
-        return { pts: flatLine(a.pts), z: a.pts.map((v, k) => r1(a.z[k] ?? onGrid(v))) }
+        return {
+          pts: flatLine(a.pts),
+          z: a.pts.map((v, k) => r1(shippedLevel(a, k, onGrid(v), profiled.leastAt))),
+        }
       return line ?? { pts: flatLine(roads[i]!.pts), z: roads[i]!.pts.map(onGrid) }
     }),
     bed: grid.bed,

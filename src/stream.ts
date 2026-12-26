@@ -9,13 +9,17 @@
  * cancels one that brings fewer than `PROGRESS` bytes in `DEADLINE` ms or that nothing needs any
  * more, retries a failed one after a wait that doubles (shorter for a tile the next step reads, and
  * over once the browser is `online` again: `Failure`), hands over at most one downloaded tile a
- * frame (decoding one takes a few milliseconds), and lets a tile go only once it lies farther than
- * `KEEP` from the player and neither the view nor `extra` needs it, two updates running: the
- * frame's render and audio read the events its steps left round where the last update found the
- * player (after a jump, the old place: a skid, a crash). A tile that cannot ever come (the server
- * has no such file, as after a new build replaced the site, or the file is from another build) is
- * `gone`: `main.ts` offers a reload. Residency is the host's alone: the sim's answers never depend
- * on it.
+ * frame, and lets a tile go only once it lies farther than `KEEP` from the player and neither the
+ * view nor `extra` needs it, two updates running: the frame's render and audio read the events its
+ * steps left round where the last update found the player (after a jump, the old place: a skid, a
+ * crash). A tile that cannot ever come (the server has no such file, as after a new build replaced
+ * the site, or the file is from another build) is `gone`: `main.ts` offers a reload. Residency is the
+ * host's alone: the sim's answers never depend on it.
+ *
+ * Decoding a tile takes tens of milliseconds, over 100 with the CPU slowed 4×, so the host decodes it
+ * off the page (`decode`) and the stream puts it into memory a slice a frame (`SLICE`). It holds the
+ * file until the tile is in: where `decode` could not, or the game stands still for the tile, it hands
+ * the file to `provide`, which decodes it whole in that frame.
  *
  * It imports no sim module (the tile store comes in through `TileStreamHost`), so `boot.ts` shares
  * its download before the map is loaded.
@@ -49,6 +53,14 @@ const RETRY_URGENT = 2000
 const DEADLINE = 15_000
 const PROGRESS = 16_000
 
+/**
+ * How long (ms) a frame works on putting a tile into memory, one step past it at most: an eighth of the
+ * time since the last frame, within these. At 60 frames a second that is the least; a host that draws
+ * slowly does more a frame, or its tiles would come seconds later than they land.
+ */
+const SLICE = 2
+const SLICE_MAX = 8
+
 /** An HTTP error: the file and the status. */
 export class HttpError extends Error {
   readonly status: number
@@ -58,9 +70,21 @@ export class HttpError extends Error {
   }
 }
 
-/** The response for `url` (cancelled by `signal`); throws, naming the file, on an HTTP error. */
+/**
+ * The connection failed under a download: the request never got an answer, or its body broke off.
+ * Never the file's own fault: bytes that arrive whole and are wrong fail in the gunzip or the decode.
+ */
+export class ConnectionError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause })
+  }
+}
+
+/** The response for `url` (cancelled by `signal`); throws, naming the file, on an HTTP error, and a `ConnectionError` with no answer. */
 export const fetchFile = async (url: URL, signal?: AbortSignal): Promise<Response> => {
-  const response = await fetch(url, { signal })
+  const response = await fetch(url, { signal }).catch((error: unknown) => {
+    throw new ConnectionError(error)
+  })
   if (!response.ok || response.body === null) throw new HttpError(url, response.status)
   return response
 }
@@ -74,27 +98,35 @@ const permanent = (error: unknown): boolean =>
 /**
  * The gzipped body of `response`, gunzipped as it arrives; `count` hears the size of each
  * compressed chunk (the loading bar's bytes). The files are named `.bin`, so no server labels them
- * `Content-Encoding: gzip` and the browser leaves them for this to gunzip.
+ * `Content-Encoding: gzip` and the browser leaves them for this to gunzip. A body that breaks off
+ * throws a `ConnectionError`; the browser's own error is a `TypeError` for that and for bad gzip alike.
  */
 export const gunzipped = async (
   response: Response,
   count?: (bytes: number) => void,
 ): Promise<Uint8Array> => {
-  const body = response.body!
-  const counted =
-    count === undefined
-      ? body
-      : body.pipeThrough(
-          new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-            transform(chunk, out) {
-              count(chunk.byteLength)
-              out.enqueue(chunk)
-            },
-          }),
-        )
-  return new Uint8Array(
-    await new Response(counted.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
-  )
+  const reader = response.body!.getReader()
+  let lost: ConnectionError | undefined
+  const counted = new ReadableStream<Uint8Array<ArrayBuffer>>({
+    pull: async (out) => {
+      const { done, value } = await reader.read().catch((error: unknown) => {
+        lost = new ConnectionError(error)
+        throw lost
+      })
+      if (done) return out.close()
+      count?.(value.byteLength)
+      out.enqueue(value)
+    },
+    cancel: (reason) => reader.cancel(reason),
+  })
+  try {
+    return new Uint8Array(
+      await new Response(counted.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
+    )
+  } catch (error) {
+    // Not what the pipe throws: a browser may put an error of its own in the place of the stream's.
+    throw lost ?? error
+  }
 }
 
 /** The tile file at `url`, downloaded and gunzipped (cancelled by `signal`); `count` hears the size of each compressed chunk. */
@@ -124,6 +156,16 @@ interface Failure {
   readonly answered: boolean
 }
 
+/** A tile decoded off the page: each `next` puts a piece of it together, the last puts it into memory, or throws as `provide` does. */
+type Steps = Iterator<unknown>
+
+/** A tile downloaded and not in memory yet: its file, whether it is being decoded off the page, and its steps once it is. */
+interface Arrived {
+  readonly file: Uint8Array
+  away: boolean
+  steps?: Steps | undefined
+}
+
 /** What the stream works on: the map's tile store (`src/sim/map/tiles.ts`) and where its tiles download from. */
 interface TileStreamHost {
   /** Where tile `key` downloads from (`src/maps.ts`). */
@@ -134,6 +176,8 @@ interface TileStreamHost {
   readonly resident: () => ReadonlyArray<string>
   /** Takes a downloaded tile file into memory (`provideTile`); may throw (a tile from another build). */
   readonly provide: (file: Uint8Array) => void
+  /** Decodes a tile file off the page; `undefined` when it could not, never a rejection (default: `provide` decodes every tile). */
+  readonly decode?: (file: Uint8Array) => Promise<Steps | undefined>
   /** Lets tile `key` go (`dropTile`). */
   readonly drop: (key: string) => void
   /** Half the side of the square round the player whose tiles a step reads (`STEP_REACH`), m. */
@@ -156,7 +200,7 @@ interface TileStreamHost {
 
 /** A tile stream over `host`: `update` it every animation frame, and step the game only while it is `ready`. */
 export const makeTileStream = (host: TileStreamHost) => {
-  const { url, over, resident, provide, drop, reach } = host
+  const { url, over, resident, provide, decode, drop, reach } = host
   const {
     onProvided,
     onDropped,
@@ -166,7 +210,9 @@ export const makeTileStream = (host: TileStreamHost) => {
   } = host
   const loading = new Map<string, Loading>()
   /** Tiles downloaded and not yet handed over. */
-  const arrived = new Map<string, Uint8Array>()
+  const arrived = new Map<string, Arrived>()
+  /** The tiles the game stands still for: those the last `ready` found missing. */
+  let missing: ReadonlySet<string> = new Set()
   const failed = new Map<string, Failure>()
   /** Tiles that will never come: tried no more. */
   const gone = new Set<string>()
@@ -215,7 +261,14 @@ export const makeTileStream = (host: TileStreamHost) => {
         (file) => {
           if (abort.signal.aborted) return
           failed.delete(key)
-          arrived.set(key, file)
+          const tile: Arrived = { file, away: false }
+          arrived.set(key, tile)
+          if (decode === undefined || missing.has(key)) return
+          tile.away = true
+          void decode(file).then((steps) => {
+            tile.away = false
+            tile.steps = steps
+          })
         },
         (error: unknown) => {
           // A cancelled download was settled where it was cancelled: no failure when nothing needs it any more, one at once
@@ -227,7 +280,24 @@ export const makeTileStream = (host: TileStreamHost) => {
         if (loading.get(key) === download) loading.delete(key)
       })
   }
-  const allIn = (here: ReadonlySet<string>, p: Point) => around(p, reach).every((k) => here.has(k))
+  /** When the last update began (ms), and how long this one works on putting a tile into memory. */
+  let updated = now(),
+    slice = SLICE
+  /** Puts a tile into memory, `whole` or a frame's slice of its steps, and says whether it is in; may throw, as `provide` does. */
+  const putIn = ({ file, steps }: Arrived, whole: boolean): boolean => {
+    try {
+      const until = whole ? Infinity : now() + slice
+      if (steps !== undefined)
+        for (;;) {
+          if (steps.next().done === true) return true
+          if (now() >= until) return false
+        }
+    } catch {
+      // `provide` decodes the file afresh, and says what is wrong with it if anything is.
+    }
+    provide(file)
+    return true
+  }
 
   return {
     /**
@@ -236,6 +306,9 @@ export const makeTileStream = (host: TileStreamHost) => {
      * animation frame, also while the game is paused, so the downloads go on.
      */
     update: (player: Point, extra: Point | undefined, wanted: ReadonlySet<string>): void => {
+      const began = now()
+      slice = Math.min(SLICE_MAX, Math.max(SLICE, (began - updated) / 8))
+      updated = began
       const urgent = new Set([
         ...around(player, reach),
         ...(extra === undefined ? [] : around(extra, reach)),
@@ -248,18 +321,19 @@ export const makeTileStream = (host: TileStreamHost) => {
       ])
       const here = new Set(resident())
       for (const key of arrived.keys()) if (!need.has(key) || here.has(key)) arrived.delete(key)
-      // The most urgent download first; one a frame, as decoding takes a few milliseconds.
+      // The most urgent first, one a frame. One the game stands still for, or would now, does not wait for its decode elsewhere.
+      const pressing = new Set([...missing, ...around(player, reach)])
       for (const key of need) {
-        const file = arrived.get(key)
-        if (file === undefined) continue
-        arrived.delete(key)
+        const tile = arrived.get(key)
+        if (tile === undefined || (tile.away && !pressing.has(key))) continue
         try {
-          provide(file)
+          if (!putIn(tile, pressing.has(key))) break
           here.add(key)
           onProvided?.(key)
         } catch (error) {
           fail(key, error, true)
         }
+        arrived.delete(key)
         break
       }
       const keep = new Set([
@@ -318,7 +392,9 @@ export const makeTileStream = (host: TileStreamHost) => {
     /** Whether every listed tile a step reads round `player`, and round `extra` when given, is in memory. */
     ready: (player: Point, extra: Point | undefined): boolean => {
       const here = new Set(resident())
-      return allIn(here, player) && (extra === undefined || allIn(here, extra))
+      const read = [...around(player, reach), ...(extra === undefined ? [] : around(extra, reach))]
+      missing = new Set(read.filter((key) => !here.has(key)))
+      return missing.size === 0
     },
   }
 }

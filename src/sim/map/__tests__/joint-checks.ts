@@ -100,19 +100,12 @@ const onCarriageway = (
   return true
 }
 
-/** A joint where a driver reads a car past it off its level: the OSM ids of the road before it and the one past it, and a line saying where. */
-interface Misread {
-  readonly from: number
-  readonly onto: number
-  readonly line: string
-}
-
 /**
  * The joints of the map this process loaded and the driver's and car's places checked there (`pairs`), and every joint where a
  * driver reads a Panda standing in its lane past it off its level (one per joint, the first place found).
  */
 const jointMisreads = () => {
-  const out: Array<Misread> = []
+  const out: Array<string> = []
   let joints = 0,
     pairs = 0
   for (let node = 0; node < graph.nodeCount; node++) {
@@ -155,29 +148,16 @@ const jointMisreads = () => {
             if (!onPathLevel(driver, { front, across, off: 0, wide: 0, circle }, z))
               miss = `${MAP.roads[ri]!.cls} ${MAP.roads[ri]!.id} onto ${MAP.roads[ro]!.cls} ${MAP.roads[ro]!.id} at ${q.x.toFixed(0)},${q.y.toFixed(0)}: from ${d} m before the joint (its way at ${ground.toFixed(2)} m), a car ${s} m past it (at ${z.toFixed(2)} m) off its level`
           }
-        if (miss !== undefined)
-          out.push({ from: MAP.roads[ri]!.id, onto: MAP.roads[ro]!.id, line: miss })
+        if (miss !== undefined) out.push(miss)
       }
   }
   return { joints, pairs, misreads: out }
 }
 
-/**
- * Asserts the joint check over the map this process loaded: no misread but the `known` ones (OSM ids of the road before the joint
- * and the one past it), each of which must still misread, and at least `least` places checked, so the check is not empty.
- */
-export const assertJoints = (known: ReadonlyArray<readonly [number, number]>, least: number) => {
+/** Asserts the joint check over the map this process loaded: no misread, and at least `least` places checked, so the check is not empty. */
+export const assertJoints = (least: number) => {
   const { joints, pairs, misreads } = jointMisreads()
   assert.ok(pairs >= least, `${pairs} places at ${joints} joints`)
-  const isKnown = (m: Misread) => known.some(([from, onto]) => m.from === from && m.onto === onto)
-  assert.deepEqual(
-    misreads.filter((m) => !isKnown(m)).map((m) => m.line),
-    [],
-  )
-  for (const [from, onto] of known)
-    assert.ok(
-      misreads.some((m) => m.from === from && m.onto === onto),
-      `${from} onto ${onto} reads on its level now: drop it from the known limits`,
-    )
+  assert.deepEqual(misreads, [])
   return { joints, pairs }
 }
