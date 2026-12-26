@@ -2030,7 +2030,17 @@ The pixel pipeline (`src/render/pipeline.ts`):
   valley. The depth bias stays 0.45 m whatever the depth range. The rays, which reach up to 2.5 km
   off, read the terrain through `farTerrainY` (`src/render/ground.ts`): the exact terrain where the
   tiles of the cell's four nodes are in memory (`terrainResident`), else the coarse 64 m grid's
-  height, so nothing changes near the player.
+  height, so nothing changes near the player. Most of a ray hangs far over the ground, so it asks
+  `terrainAgainst` (`src/render/terrain-ceiling.ts`), which reads the terrain only where the ray is
+  under the ceiling of its 80 m block. That takes a fit from 0.29 to 0.11–0.13 ms at the median, and
+  a sight line that nothing blocks, whose far march asks it too, from 0.029–0.036 to 0.016–0.025 ms
+  (Node, 2026-12-26, a 4-core container, round Monzone, Sarzana and Aulla).
+- A terrain ceiling is a decimetre over a block's highest terrain node, and over the coarse nodes
+  round it, which the tile's last row and column fall back to while the next tile is out: it holds
+  whichever tiles come and go. Each is worked out from its tile alone when a march first crosses the
+  block, not when the tile arrives (about 1.4 µs a block, 0.9 ms if a march ever crossed all of a
+  tile's), and is kept beside the tile and dropped with it: 1,250 bytes a tile, 25 × 25 blocks. Off
+  the listed tiles, and where the tile is out, the terrain is read as before.
 - The box's size changes only in a few fixed steps per zoom (`holdBox`), so the shadows hold still
   through a turn. The texel snap holds a shadow edge still only while the box keeps its size: each
   change of size rescales the map (2048 at Shadows Normal) and moves its texel grid, which redraws every edge at once.
@@ -2826,24 +2836,24 @@ whether or not they are hidden, and shows its road inside the hill.
   `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
   of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
-  shapes included, and size, each looked for within `CROWN_REACH`, 13.5 m, of the point: the widest
-  crown widened and leaning its most; each tree's site read once and kept by its seed, across
+  shapes included, and size, each tree's site read once and kept by its seed, across
   frames, up to 4,096 before they are forgotten at once (`SITES`); a snag hides nothing,
   nor does a tree out of leaf: the season is the one the trees wore last
-  frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings come through `buildingsIn`, which reads the tiles under the
-  64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
-  within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
+  frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings (`buildingsIn`) and the trees (`treesIn`)
+  in the box round those 100 m, 87 m over the ground, are looked up once a line, the trees with
+  `CROWN_REACH`, 13.5 m, to spare: the widest crown widened and leaning its most. Each is then tested
+  only at the line's steps near it (`hiddenNear`), a crown placed once for all of them. The lookups
+  read the tiles under the buildings' 64 m cells, within 151 m of the player along either axis,
+  inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
   hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
   it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
   forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
-  sight line costs 0.115 ms at the median and 0.39–0.45 ms at most with the sites it kept from the
-  frames before (0.12 ms and 0.47–0.54 ms reading every site afresh), two a frame: from 441 points
-  on a 50 m grid round the spawn, 0.4 m up (0.20 ms at the median of the 258 that nothing blocks,
-  which march the whole 100 m; 0.22 afresh), against 0.094–0.095 ms and 0.35–0.47 ms (0.150 ms
-  unblocked) before the site shapes (Node, 2026-12-16, three runs each in turn under a load average
-  of 8, the lines of 3 passes after a warm-up); the wider `CROWN_REACH` is most of the cost. Before
-  the variants' hulls they cost 0.034 ms and 0.33–0.48 ms (0.097 ms unblocked; 2026-12-15).
+  sight line that nothing blocks costs 0.016–0.025 ms at the median, two a frame, and one a house or
+  a crown blocks 0.011–0.023 ms; looking the buildings and the trees up afresh at each step, placing
+  each crown at each, and reading the terrain all along the far march, they cost 0.19–0.30 ms and
+  0.023–0.071 ms (Node, 2026-12-26, a 4-core container, 722 lines round each of Monzone, Sarzana and
+  Aulla, 7 rounds in turn).
   Baldur's Gate 3 traces from its characters toward
   the camera the same way.
 - **What** (`src/render/see-through.ts`): a circle of 54 texels' radius on screen (6.75 m on foot,
@@ -4894,12 +4904,18 @@ or builds them from the pinned inputs and checks a second build on another runne
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to
-    its footing as `FindFooting` settles it, drawn by `footY` on that); `index.test.ts`:
+    its footing as `FindFooting` settles it, drawn by `footY` on that); `terrain-ceiling.test.ts`:
+    `terrainAgainst` answering as `farTerrainY` does over a tile seam, at a notch's edge, past the
+    map and as tiles go and come back, and the shadow box (`shadow-box.test.ts`) fitted against it
+    as on the terrain itself, on a mountain and a plain; `index.test.ts`:
     no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
     a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
     nothing, and the cut opens under it in July and not in January from the sky host's day) or
     under the ground is hidden, the player at the
-    spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, and
+    spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, 60
+    lines round it, in leaf and bare, meet what a look round each of their steps meets
+    (`stepByStep`), as do lines that keep what the ones before read while the day, the view, the
+    town, the height and the tiles in memory change, and
     the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
   - the audio tests, in Node without Web Audio (see [audio.md](audio.md#tests)).
   - `lint/__tests__/markdown-links.test.ts`: every relative link and `#anchor` in the tracked
@@ -5101,10 +5117,15 @@ or builds them from the pinned inputs and checks a second build on another runne
     so the stubs sink under the stairs and the ground at their mouths stands the bores' clear height
     over them; the same pass moves the ground round three mouths, one of which gets a portal and two
     of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
-    crowded before it); `ground.map-test.ts`: every drivable bridge; `shadow-box.map-test.ts` and
+    crowded before it); `ground.map-test.ts`: every drivable bridge;
+    `terrain-ceiling.map-test.ts` and `terrain-ceiling-cesena.map-test.ts`: no terrain node standing
+    over its block's ceiling, nor the coarse grid along a tile's last row and column;
+    `shadow-box.map-test.ts` and
     `shadow-box-cesena.map-test.ts`: the shadow box through whole turns at the map's steepest fall,
     deepest gully and flattest ground, found over its whole coarse lattice (Lunigiana's and
-    Cesena's); `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
+    Cesena's); `sightline.map-test.ts` and `sightline-cesena.map-test.ts`: on every tile, by its
+    seam and its first bridge and tunnel too, a sight line meeting what a look round each of its
+    steps meets; `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
     wall between its windows, by a lit street and whole by day;
     `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
     getting every fill and stroke the whole map would draw on it, in order and alike;

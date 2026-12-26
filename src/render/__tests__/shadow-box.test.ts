@@ -3,8 +3,11 @@ import { test } from "node:test"
 
 import { Vector2, Vector3 } from "three"
 
+import { farTerrainY } from "../ground.ts"
 import { viewAxes } from "../pipeline.ts"
 import { type HeldBox, holdBox, shadowBase, shadowFit } from "../shadow-box.ts"
+import { terrainAgainst } from "../terrain-ceiling.ts"
+import { residentAround } from "../testing.ts"
 import { ladder } from "./shadow-steps.ts"
 
 // Regression: sized for flat ground, the shadow box left most of a mountain view unshadowed.
@@ -41,6 +44,30 @@ test("the shadow box reaches ground that shows only between the view's edges", (
   const gully = (x: number, z: number) =>
     Math.abs(x * right.x + z * right.z - 25) < 3 && x * ahead.x + z * ahead.z > 0 ? -800 : 0
   assert.ok(shadowFit(focus, axes, 100, 60, toSun, gully).below < -400)
+})
+
+test("the shadow box fitted against the terrain's ceilings is the one fitted on the terrain itself, at every zoom and heading, from a mountain to a plain and back", () => {
+  let k = 0
+  for (const { x, y } of [
+    { x: -412, y: 438 },
+    { x: -13599, y: -5397 },
+    { x: -412, y: 438 },
+  ]) {
+    residentAround([{ x, y }], 600)
+    for (let n = 0; n < 12; n++, k++) {
+      const focus = new Vector3(x + 90 * Math.cos(k), 0, -y + 90 * Math.sin(k)),
+        zoom = [5, 6, 8][k % 3]!,
+        toSun = new Vector3(Math.cos(k), 0.2 + (k % 5) / 4, Math.sin(k)).normalize()
+      focus.y = farTerrainY(focus.x, -focus.z)
+      const fit = (groundAt: (x: number, z: number, y: number) => number) =>
+        shadowFit(focus, viewAxes(0.7 * k), 427 / zoom, 240 / zoom, toSun, groundAt)
+      assert.deepEqual(
+        fit((gx, gz, h) => terrainAgainst(gx, -gz, h)),
+        fit((gx, gz) => farTerrainY(gx, -gz)),
+        `view ${k} at (${x}, ${y})`,
+      )
+    }
+  }
 })
 
 /** A 1280 × 720 screen's view, texels; the steps on foot (50.2, 70.9, 100.3, 141.9, 200.6 and 300 m); a sun 50° up. */

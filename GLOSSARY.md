@@ -146,6 +146,10 @@ _Avoid_: Surface (that is the material underfoot), floor, height
 The land as its mesh is drawn, each 4 m cell split along its south-west to north-east diagonal.
 _Avoid_: DEM, heightmap (those are its sources), ground
 
+**Terrain ceiling**:
+A height the terrain stays under all over one 80 m block of a resident tile, so a march over it reads the terrain only where the line is lower (`terrainAgainst` in `src/render/terrain-ceiling.ts`).
+_Avoid_: max height alone, bound, roof
+
 **Canopy**:
 The height of what grows over the terrain, in 2 m cells, from a region's best canopy source (a surface model less the terrain, or the woods' polygons as a flat canopy where none covers it): it decides where trees stand and how tall they are ([ADR 0004](docs/adr/0004-trees-from-canopy-height.md)).
 _Avoid_: Tree cover (a land cover class, such as WorldCover's), CHM, woods (the land cover's polygons)
