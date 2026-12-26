@@ -89,6 +89,7 @@ import { heightAt, MAP } from "./sim/map/index.ts"
 import {
   dropTile,
   isResidentAt,
+  provideDecoded,
   provideTile,
   residentTiles,
   STEP_REACH,
@@ -98,6 +99,8 @@ import { DAY, daysFromCivil, utcFromRome } from "./sim/sky/calendar.ts"
 import { LOOK_AHEAD, QUARTER } from "./sim/view.ts"
 import { yielded } from "./slices.ts"
 import { makeTileStream } from "./stream.ts"
+import { makeTileDecoder } from "./tile-decoder.ts"
+import { assembled, type TileParts } from "./tile-parts.ts"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")
 if (canvas === null) throw new Error("index.html lacks canvas#game")
@@ -135,11 +138,22 @@ for (const key of residentTiles()) {
   world.tileProvided(key)
   await yielded()
 }
+/** The tiles that stream in are decoded in a worker, which the first of them starts: the page puts each together from its parts. */
+const decodeTile = makeTileDecoder(
+  () => new Worker(new URL("./tile-worker.ts", import.meta.url), { type: "module" }),
+)
+const putTogether = function* (parts: TileParts): Generator<void, void> {
+  provideDecoded(yield* assembled(parts))
+}
 const stream = makeTileStream({
   url: mapForSearch(location.search).tileUrl,
   over: tilesOver,
   resident: residentTiles,
   provide: provideTile,
+  decode: async (file) => {
+    const parts = await decodeTile(file)
+    return parts && putTogether(parts)
+  },
   drop: dropTile,
   reach: STEP_REACH,
   onProvided: (key) => world.tileProvided(key),
@@ -207,7 +221,8 @@ const cut = new SeeThrough(
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(
   window,
-  { ...VEHICLE_VOICES, ...WORLD_VOICES } satisfies Voices,
+  // The world's first: the water is heard sooner than a wall scraped, and the voices prepare in this order.
+  { ...WORLD_VOICES, ...VEHICLE_VOICES } satisfies Voices,
   { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots,
 )
 const director = makeDirector(speaker)

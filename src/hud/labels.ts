@@ -10,6 +10,35 @@ import type { Box } from "./map-view.ts"
 const apart = (a: Box, b: Box): boolean =>
   a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0
 
+/** The height of the rows `filed` files boxes by, px: about a name's, so a name lies in two or three. */
+const ROW = 16
+const rowOf = (y: number): number => Math.floor(y / ROW)
+
+/**
+ * `items` filed by the rows their boxes cross. Given a box, it answers with those whose boxes
+ * overlap it, each once, having tested only the ones level with it.
+ */
+const filed = <T extends { readonly box: Box }>(
+  items: ReadonlyArray<T>,
+): ((box: Box) => Array<T>) => {
+  const rows = new Map<number, Array<T>>()
+  for (const item of items)
+    for (let r = rowOf(item.box.y0); r <= rowOf(item.box.y1); r++) {
+      const row = rows.get(r)
+      if (row === undefined) rows.set(r, [item])
+      else row.push(item)
+    }
+  return (box) => {
+    const found: Array<T> = [],
+      first = rowOf(box.y0)
+    for (let r = first; r <= rowOf(box.y1); r++)
+      for (const item of rows.get(r) ?? [])
+        // A pair that shares several rows counts in the first of them.
+        if (!apart(box, item.box) && r === Math.max(first, rowOf(item.box.y0))) found.push(item)
+    return found
+  }
+}
+
 /**
  * A place's label to place: its rank (the order labels are placed in; -1 for the player's place,
  * `mapLabels`), whether it is a major (the player's place, a city, town or village: named together,
@@ -25,16 +54,16 @@ export interface Label {
 }
 
 /**
- * How much room a name in `box` takes from the labels of `spare`: each of their sides it overlaps,
- * and all of a label's sides when it covers that label's dot, which leaves the label out.
+ * How much room a name in a box takes from `labels`: each of their sides it overlaps, and all of a
+ * label's sides when it covers that label's dot, which leaves the label out.
  */
-const roomTaken = (labels: ReadonlyArray<Label>, spare: ReadonlyArray<number>, box: Box): number =>
-  spare.reduce((sum, i) => {
-    const { dot, sides } = labels[i]!
-    return apart(dot, box)
-      ? sides.reduce((n, side) => n + (apart(side, box) ? 0 : 1), sum)
-      : sum + sides.length
-  }, 0)
+const roomTaken = (labels: ReadonlyArray<Label>): ((box: Box) => number) => {
+  const dots = filed(labels.map(({ dot, sides }) => ({ box: dot, sides: sides.length }))),
+    sides = filed(labels.flatMap(({ dot, sides }) => sides.map((box) => ({ box, dot }))))
+  return (box) =>
+    dots(box).reduce((sum, dot) => sum + dot.sides, 0) +
+    sides(box).filter((side) => apart(side.dot, box)).length
+}
 
 /**
  * Names the labels of `group` in what `taken` leaves and adds each name placed and its dot to
@@ -52,55 +81,62 @@ const placeGroup = (
   placed: Array<number | undefined>,
   spare: ReadonlyArray<number> = [],
 ): void => {
-  const n = group.length,
-    of = (a: number) => labels[group[a]!]!
-  // Per label and side: whether something taken or its own dot blocks it, and how many dots of the
-  // group still to place lie under it; per label, the sides over its dot. Counted once here and kept
-  // up to date as labels go, so a group of hundreds is placed in milliseconds.
-  const blocked = group.map((_, a) =>
-      of(a).sides.map((side) => !apart(side, of(a).dot) || taken.some((b) => !apart(side, b))),
+  const dots = group.map((i, a) => ({ box: labels[i]!.dot, a })),
+    before = filed(taken.map((box) => ({ box }))),
+    roomIn = roomTaken(spare.map((i) => labels[i]!))
+  // Per label, whether something taken lies over its dot, which leaves it out, and its sides that
+  // nothing taken nor its own dot blocks: per side, whether a name placed since blocks it and how many
+  // dots of the group still to place lie under it. Per label again, the sides over its dot. Counted once
+  // here and kept up to date as labels go, testing only the boxes level with each other (`filed`), so a
+  // group of hundreds is placed in milliseconds.
+  const out = dots.map((dot) => before(dot.box).length > 0),
+    sides = dots.map((dot, a) =>
+      out[a]
+        ? []
+        : labels[group[a]!]!.sides.map((box, s) => ({
+            box,
+            a,
+            s,
+            blocked: false,
+            under: 0,
+          })).filter(({ box }) => apart(box, dot.box) && before(box).length === 0),
     ),
-    under = group.map((_, a) => of(a).sides.map(() => 0)),
-    over = group.map((): Array<readonly [number, number]> => [])
-  for (let a = 0; a < n; a++)
-    for (const [s, side] of of(a).sides.entries())
-      for (let b = 0; b < n; b++)
-        if (b !== a && !apart(side, of(b).dot)) {
-          under[a]![s]!++
-          over[b]!.push([a, s])
-        }
-  const isFree = (a: number, s: number) => !blocked[a]![s] && under[a]![s] === 0
-  const out = group.map((_, a) => taken.some((b) => !apart(of(a).dot, b))),
-    free = group.map((_, a) => of(a).sides.filter((_, s) => isFree(a, s)).length),
+    over = group.map((): Array<(typeof sides)[number][number]> => [])
+  const dotsUnder = filed(dots),
+    sidesUnder = filed(sides.flat())
+  for (const side of sides.flat())
+    for (const dot of dotsUnder(side.box)) {
+      side.under++
+      over[dot.a]!.push(side)
+    }
+  const free = sides.map((own) => own.filter((side) => side.under === 0).length),
     open = group.map(() => true)
   const sidesLeft = (a: number) => (out[a] ? 0 : free[a]!)
-  for (let step = 0; step < n; step++) {
-    let next = -1
-    for (let a = 0; a < n; a++)
-      if (open[a] && (next < 0 || sidesLeft(a) < sidesLeft(next))) next = a
+  for (let step = 0; step < group.length; step++) {
+    let next = -1,
+      fewest = Number.POSITIVE_INFINITY
+    for (let a = 0; a < group.length && fewest > 0; a++)
+      if (open[a] && sidesLeft(a) < fewest) [next, fewest] = [a, sidesLeft(a)]
     open[next] = false
-    for (const [a, s] of over[next]!) if (--under[a]![s]! === 0 && !blocked[a]![s]) free[a]!++
-    if (sidesLeft(next) === 0) continue
-    let side = -1,
+    for (const side of over[next]!) if (--side.under === 0 && !side.blocked) free[side.a]!++
+    if (fewest === 0) continue
+    let name = sides[next]![0]!,
       least = Number.POSITIVE_INFINITY
-    for (const [s, box] of of(next).sides.entries()) {
-      if (!isFree(next, s)) continue
-      const room = roomTaken(labels, spare, box)
-      if (room < least) [side, least] = [s, room]
+    for (const side of sides[next]!) {
+      if (side.blocked || side.under > 0) continue
+      const room = roomIn(side.box)
+      if (room < least) [name, least] = [side, room]
       if (room === 0) break
     }
-    placed[group[next]!] = side
-    const dot = of(next).dot,
-      name = of(next).sides[side]!
-    taken.push(dot, name)
-    for (let a = 0; a < n; a++) {
-      if (!open[a]) continue
-      if (!apart(of(a).dot, dot) || !apart(of(a).dot, name)) out[a] = true
-      for (const [s, box] of of(a).sides.entries())
-        if (!blocked[a]![s] && (!apart(box, dot) || !apart(box, name))) {
-          blocked[a]![s] = true
-          if (under[a]![s] === 0) free[a]!--
-        }
+    placed[group[next]!] = name.s
+    for (const { box } of [dots[next]!, name]) {
+      taken.push(box)
+      for (const dot of dotsUnder(box)) out[dot.a] = true
+      for (const side of sidesUnder(box)) {
+        if (side.blocked) continue
+        side.blocked = true
+        if (side.under === 0) free[side.a]!--
+      }
     }
   }
 }

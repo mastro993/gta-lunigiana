@@ -4969,7 +4969,8 @@ imports the map module, then hands each tile to
 tests, the tools, `ritmo-devtools lint`) reads Lunigiana's global file from disk, or another built
 map's (`useDiskMap`; a test picks Cesena by importing `src/sim/map/__tests__/use-cesena.ts` on its
 first line), and a lookup in a tile not in memory reads that tile from disk beside it
-(`tileFromDisk`).
+(`tileFromDisk`). A tile the page's tile worker has decoded goes to `provideDecoded` instead, the rest
+of `provideTile`.
 
 The build hash (`hash`, 16 hex digits of SHA-256 over every `.bin` file unstamped) is in the
 global file and in every tile: `provideTile` refuses a tile from another build ("map tile i_j is

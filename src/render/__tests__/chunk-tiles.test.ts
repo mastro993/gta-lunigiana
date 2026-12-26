@@ -1,13 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { TILE } from "../../sim/map/index.ts"
+import { MAP, TILE } from "../../sim/map/index.ts"
+import { tileKey } from "../../sim/map/kinds.ts"
 import { chunkTiles } from "../chunk-tiles.ts"
 import { CHUNKS, chunkOf, chunkRect } from "../chunks.ts"
 import type { Piece } from "../geometry.ts"
 import { bucketPieces } from "../pieces.ts"
 import { EDGE } from "../tree-shape.ts"
-import { checkPlan } from "./chunk-tile-checks.ts"
+import { checkPlan, checkWithin, MOST_MEASURED, mostMeasured } from "./chunk-tile-checks.ts"
 
 // chunk-tiles.map-test.ts and chunk-tiles-slice-N.map-test.ts (pnpm test:map) check every tile,
 // chunk and spot of the map; these, the tiles and spots round Monzone.
@@ -16,7 +17,7 @@ const plan = chunkTiles()
 const needsWith = (key: number, piece: Piece) =>
   plan.needs(key, bucketPieces([piece]).get(key)!, () => piece)
 
-test("chunk tiles: a chunk's base holds its terrain's tiles; one tile plans each chunk, its box round the chunk's, in the four tiles round (0, 0) by Monzone", () => {
+test("chunk tiles: a chunk's base holds its terrain's tiles; one tile owns each chunk, in the four tiles round (0, 0) by Monzone", () => {
   const tiles = ["-1_-1", "0_-1", "-1_0", "0_0"].map((key) => plan.index.get(key)!),
     lo = chunkOf(-TILE, -TILE),
     hi = chunkOf(TILE, TILE),
@@ -30,6 +31,26 @@ test("chunk tiles: a chunk's base holds its terrain's tiles; one tile plans each
     }
   assert.ok(chunks.length > 900, `${chunks.length} chunks`)
   checkPlan(plan, tiles, chunks)
+})
+
+/** Every tenth listed tile with an unlisted one beside it: at a notch, or on the play area's edge. */
+const BY_UNLISTED = MAP.tiles
+  .filter(({ i, j }) =>
+    [tileKey(i - 1, j), tileKey(i + 1, j), tileKey(i, j - 1), tileKey(i, j + 1)].some(
+      (key) => !plan.index.has(key),
+    ),
+  )
+  .filter((_, n) => n % 10 === 0)
+  .map(({ i, j }) => [(i + 0.5) * TILE, (j + 0.5) * TILE] as const)
+
+test("chunk tiles: a view finds the chunks in its reach that measuring every chunk finds, in the same order, by Monzone and by the unlisted tiles", () => {
+  checkWithin(plan, [[0, 0], ...BY_UNLISTED])
+})
+
+// Regression: a tile at a notch's edge owned every chunk over the notch, 11,686 of them, and each frame measured them all.
+test("chunk tiles: a frame measures few chunks, by the unlisted tiles too", () => {
+  const most = mostMeasured(plan, [[0, 0], ...BY_UNLISTED])
+  assert.ok(most <= MOST_MEASURED, `${most} chunks measured`)
 })
 
 test("chunk tiles: a chunk's build reads the ground round the segments it draws, past its square and across a seam", () => {
