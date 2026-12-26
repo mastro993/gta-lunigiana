@@ -3,8 +3,8 @@
  * TypeScript on the main thread, at the device's rate up to 48 kHz (`rendered` in graph.ts). A render
  * is kept per params object, so the director's echoes of one crash (the same object, played again
  * later and fainter) replay it instead of rendering anew.
- * ponytail: main-thread render (a few ms; the heaviest, a 40 m/s wreck or two trucks, 15–20 ms); move
- * it to a Worker if the browser shows long tasks.
+ * Not in the sound worker (a few ms; the heaviest, a 40 m/s wreck or two trucks, 15–20 ms): from there a
+ * crash started too long after the hit on a slow device (docs/audio.md, "The sound worker").
  *
  * @module audio/synth/crash
  */

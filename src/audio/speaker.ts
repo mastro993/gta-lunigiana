@@ -10,6 +10,8 @@
 import { makeKit } from "./buffers.ts"
 import { makeEmitter, type Emitter } from "./emitter.ts"
 import { makeMixer, SILENCE_DB, type Mixer } from "./mixer.ts"
+import { makeSoundRenderer, type SoundWorker } from "./sound-renderer.ts"
+import { renderRate } from "./synth/graph.ts"
 import type {
   Continuous,
   Kit,
@@ -63,15 +65,21 @@ interface Held {
 interface Playing {
   readonly sound: OneShot
   readonly gain: number
-  readonly end: number
+  /** The context time it ends: never, while its samples are still to come. */
+  end: number
   readonly emitter: Emitter
 }
 
-/** The speaker for `host`'s page, playing `voices` and `shots`; `pause` it while the game is paused. */
+/** The sound worker, named by a literal URL, which is how the build finds its script. */
+const soundWorker = (): SoundWorker =>
+  new Worker(new URL("./sound-worker.ts", import.meta.url), { type: "module" })
+
+/** The speaker for `host`'s page, playing `voices` and `shots` (rendered on the worker `makeWorker` starts, where they can be); `pause` it while the game is paused. */
 export const makeSpeaker = (
   host: Window,
   voices: Voices,
   shots: Shots,
+  makeWorker = soundWorker,
 ): Speaker & {
   /** Suspends the context while `paused` (idempotent; call every frame). */
   readonly pause: (paused: boolean) => void
@@ -85,6 +93,7 @@ export const makeSpeaker = (
   const holding = new Map<string, Held>()
   let playing: Array<Playing> = []
   const broken = new Set<string>()
+  const samplesOf = makeSoundRenderer(makeWorker)
 
   const fail = (kind: string, error: unknown) => {
     if (broken.has(kind)) return
@@ -178,6 +187,25 @@ export const makeSpeaker = (
     entry.emitter.release(now)
   }
 
+  /** Starts `shot` at context time `when`, from its `samples` or rendered here. */
+  const sounded = (
+    { ctx, kit }: Live,
+    shot: Playing,
+    when: number,
+    samples?: Float32Array<ArrayBuffer>,
+  ): void => {
+    const { sound, emitter } = shot
+    try {
+      const synth = shots[sound.kind] as Shot<OneShot>
+      shot.end = synth.play({ ctx, out: emitter.input, kit }, sound, when, samples)
+      emitter.free(shot.end + 0.1)
+    } catch (error) {
+      playing = playing.filter((other) => other !== shot)
+      emitter.free(ctx.currentTime)
+      fail(sound.kind, error)
+    }
+  }
+
   return {
     now: () => live?.ctx.currentTime ?? 0,
     hold: (key, sound, at) => {
@@ -205,7 +233,8 @@ export const makeSpeaker = (
     },
     play: (sound, at, delay) => {
       if (live === undefined || broken.has(sound.kind)) return
-      const { ctx, kit, mixer } = live,
+      const on = live,
+        { ctx, mixer } = live,
         now = ctx.currentTime
       playing = playing.filter((shot) => shot.end > now)
       const victim = crowded(playing, at.gain)
@@ -214,18 +243,23 @@ export const makeSpeaker = (
         victim.emitter.release(now)
         playing = playing.filter((shot) => shot !== victim)
       }
-      let emitter: Emitter | undefined
+      let shot: Playing
       try {
         // Inside the try: a non-finite placement throws here, and must not reach the game loop.
-        emitter = makeEmitter(ctx, mixer, at)
-        const shot = shots[sound.kind] as Shot<OneShot>
-        const end = shot.play({ ctx, out: emitter.input, kit }, sound, now + Math.max(0, delay))
-        emitter.free(end + 0.1)
-        playing.push({ sound, gain: at.gain, end, emitter })
+        shot = { sound, gain: at.gain, end: Infinity, emitter: makeEmitter(ctx, mixer, at) }
       } catch (error) {
-        emitter?.free(now)
         fail(sound.kind, error)
+        return
       }
+      playing.push(shot)
+      const when = now + Math.max(0, delay),
+        samples = samplesOf(sound, renderRate(ctx))
+      if (samples === undefined) sounded(on, shot, when)
+      else
+        void samples.then((made) => {
+          // Not one stopped, or replaced by a louder one, while its samples were to come.
+          if (playing.includes(shot)) sounded(on, shot, Math.max(when, ctx.currentTime), made)
+        })
     },
     stop: (sound) => {
       if (live === undefined) return

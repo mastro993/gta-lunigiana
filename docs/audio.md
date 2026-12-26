@@ -196,12 +196,13 @@ Input (horn) ──────────────────────�
 4. **The speaker** (`src/audio/speaker.ts`) plays the requests with Web Audio. `hold(key, sound,
    at)` keeps one live voice per key, built from the `Voices` table on the first frame it is held
    and updated every frame after; at `flush` every voice not held since the last flush fades out
-   and is freed. `play(sound, at, delay)` schedules a one-shot from the `Shots` table. At most 32
-   one-shots play (or wait to) at once: a new one replaces the quietest if it is louder, else it is
-   dropped. `stop(sound)` fades out every play of that params object, its echoes included, with a
-   0.25 s time constant (`STOP_FADE`: a tail under a louder sound ebbs away, 35 dB a second); the
-   director stops a thunder so. A synth that throws is logged once and that kind is muted for the
-   session; the game loop never sees the error.
+   and is freed. `play(sound, at, delay)` schedules a one-shot from the `Shots` table; talk,
+   animal calls and explosions first wait for their samples from the
+   [sound worker](#the-sound-worker). At most 32 one-shots play (or wait to) at once: a new one
+   replaces the quietest if it is louder, else it is dropped. `stop(sound)` fades out every play of
+   that params object, its echoes included, with a 0.25 s time constant (`STOP_FADE`: a tail under a
+   louder sound ebbs away, 35 dB a second); the director stops a thunder so. A synth that throws is
+   logged once and that kind is muted for the session; the game loop never sees the error.
 5. **Emitters and the mixer.** Each voice or one-shot plays through its own emitter
    (`emitter.ts`): a lowpass (Butterworth, at the placement's cutoff), the placement gain, a
    stereo pan, and a send to the shared reverb. A started `ConstantSourceNode` carries the Doppler
@@ -243,9 +244,9 @@ Input (horn) ──────────────────────�
     rolling, until they end;
   - the occluder: the obstacles of each source's path, forgotten 2 s after nobody asks for them;
   - the echoes around the ears, looked up again every 1 s or 10 m.
-- **The speaker:** the live voices by key, the one-shots playing, and the kinds muted after a
-  failure. The crash, explosion, thunder, speech and animal-call shots keep each render per params
-  object (a `WeakMap`), so an echo replays its sound.
+- **The speaker:** the live voices by key, the one-shots playing or waiting for their samples, the
+  sound worker, and the kinds muted after a failure. The crash, explosion, thunder, speech and
+  animal-call shots keep each render per params object (a `WeakMap`), so an echo replays its sound.
 - **Static data** never changes once built. The bells come with the map (`MAP.derived.bells`): the
   build finds them over the whole map's buildings (`src/tools/bells.ts`), since they ring all over
   it and a tile holds only the buildings round it. Each line's switches are found on the first train
@@ -1220,8 +1221,8 @@ a Panda into a tree at 40, a Giulia–truck head-on at 62, two trucks at 40) in 
 in headless Chrome 3.5 ms and 7–13.5 ms (14.5 worst). In the game (headless Chrome, `?seed=3`,
 90 s at Monzone station and the player's Panda driven into houses, a stone wall and a tree, 115
 crash plays) a play took 2 ms (median; 4.6 for nine in ten, 8.8 at most) and no long task fell
-within a second of one. ponytail: the render runs on the main thread; move it to a Worker if the
-browser shows long tasks.
+within a second of one. Every crash renders on the main thread, not in the
+[sound worker](#the-sound-worker): from there it started too long after the hit on a slow device.
 
 The bells are the tallest church or tower of each district (the district disc its box's centre
 lies in; the first of the tallest), 261 in all (27 on lucido alone, 84 before Fosdinovo's part, 109
@@ -1421,9 +1422,10 @@ tests' measurements, not by ear.
   5.2 kHz. His `ask` rises 116 → 138 Hz and his `say` falls 121 → 97 Hz; yelled, his vowels'
   centroid goes from 730 to 991 Hz.
 - **Cost.** `speechShot` renders at the context's rate up to 48 kHz, once per speech object (an echo
-  replays it), on the main thread: in Node a chat line takes 5.7–6.0 ms (2.9 ms per second of
-  speech) and a shock yell 2.4 ms. Not lower than 48 kHz: at 24 kHz a line renders in half the time,
-  but the formants near Nyquist brighten the 2.8–5.6 kHz octave by 2–3 dB.
+  replays it), a line of talk in the [sound worker](#the-sound-worker) and a yell on the main
+  thread: in Node a chat line takes 5.7–6.0 ms (2.9 ms per second of speech) and a shock yell 2.4
+  ms. Not lower than 48 kHz: at 24 kHz a line renders in half the time, but the formants near
+  Nyquist brighten the 2.8–5.6 kHz octave by 2–3 dB.
 
 ### Conversations and cries
 
@@ -1454,12 +1456,12 @@ The director decides who says what, and when: `director/talk.ts` voices conversa
   animal's, they say nothing.
 - **A robbed driver.** A pedestrian first heard already running away within 15 m of the listener
   (`THIEF_NEAR`) yells after the thief.
-- **A frame's budget.** Lines render on the main thread, so at most 3 start in a frame
+- **A frame's budget.** Yells render on the main thread, so at most 3 lines start in a frame
   (`LINES_PER_FRAME`, TUNED), the nearest first; one waiting over 0.5 s, or whose speaker is dead or
   gone, is dropped. A death draws a cry from every witness in one step: of 12 shocked witnesses the
   3 nearest are heard in the first frame and the other 9 within 3 frames, and the worst frame, 3
-  yells, takes about 7 ms on a desktop (15 at once took 51 ms). Conversations' lines are not
-  counted in it.
+  yells, takes about 7 ms on a desktop (15 at once took 51 ms). Conversations' lines are not counted
+  in it.
 - **Hits.** A person or an animal hit thuds; a person who lives groans 0.25 s later.
 - **Animals.** Cows moo on their own about every 40 s, pigs grunt every 6 s and cats meow every
   60 s (TUNED), none while it runs; dogs call only when they cry out (and the farm dogs of the world
@@ -1472,7 +1474,7 @@ The director decides who says what, and when: `director/talk.ts` voices conversa
 
 ### Animal calls
 
-`synth/animals.ts` renders each call in pure TypeScript at its first play, like the crash, and
+`synth/animals.ts` renders each call in pure TypeScript when it first plays, like the crash, and
 keeps it per params object, so an echo replays it. Each voiced call is a source-filter voice: a
 Rosenberg glottal pulse train on an F0 contour, with jitter, shimmer, period doubling and breath
 noise, through four cascaded formant resonators (Klatt 1980) gliding between targets, and a
@@ -1741,6 +1743,50 @@ driving, a train too.
 - **Failures.** A non-finite placement or delay is never sent (it would mute its kind for the
   session); a synth that throws mutes only its own kind.
 
+## The sound worker
+
+One-shots that are new every time are dear to render, and rendered on the main thread they stop the
+game for that long. `src/audio/sound-worker.ts` renders some of them in a browser worker with the
+synths' own functions, which are plain arithmetic on arrays (no Web Audio, which a worker lacks),
+and hands the samples over without a copy: the same sound, sample for sample, for the same random
+numbers. `src/audio/sound-renderer.ts` is the page's side.
+
+- **What it renders:** `explosion`, `talk` and the animals' calls, the kinds whose longest
+  main-thread task got clearly shorter both at full speed and on a slow device ("slow" below).
+- **What it does not:** a worker's samples come back only once the page is done with its frame, so
+  its sounds start later. A `crash` on a slow device started 28 ms later alone and 82 ms later in a
+  pile-up, too long after the hit; crashes past 40 m, whose travel time hides that ([Propagation
+  delay](#propagation-delay)), did not clearly shorten a pile-up's task at full speed. A `yell`
+  started 17 ms later there (median) and the task it is in did not get clearly shorter. The thunder,
+  the footsteps and every live voice stay on the page too.
+- **When it starts:** with the first one-shot of any kind after the first key, a footstep or a bird,
+  never while the game loads. It then renders a blast, a line and a meow twice with nobody waiting
+  (`WARM_UP`), since a render's first run takes two to five times as long. Until it is ready
+  (0.2–0.9 s; 1–2 s when slow) the page renders.
+- **At most two at once** (`HOLDS`): the page renders any more itself, so none waits behind a long
+  queue.
+- **While the samples come** the one-shot already has its place among the 32 and its emitter, so
+  `stop` and a louder sound still take it away, and it then never plays. An echo waits for the same
+  samples. A sound with travel time starts when it is due, any other when its samples come.
+- **When it fails,** in any way (a browser without workers, a script that does not load or throws,
+  no answer for 1.1 s), the page renders the sounds the worker held, once each, and every later one,
+  and the console warns once. It is not started again before the page reloads. A single render that
+  throws comes back to the page, which mutes the kind if it throws there too.
+- **What it saves and costs in time,** in headless Chrome (4 cores, no graphics card, drawing
+  stubbed out), rendered on the main thread → in the worker: the longest main-thread task of the
+  event, median; and the sound's start after its frame's, median and worst. "Slow" is the main
+  thread at a quarter of its speed with a worker that renders everything four times.
+
+  | Event | Longest task | Longest task, slow | Start | Start, slow |
+  |---|---|---|---|---|
+  | explosion | 32 → 16 ms | 138 → 65 ms | 28, 37 → 32, 60 ms | 120, 154 → 140, 189 ms |
+  | an animal struck | 17 → 8 ms | 72 → 38 ms | 10, 21 → 12, 43 ms | 43, 90 → 54, 227 ms |
+  | a line of talk | 12 → 7 ms | 50 → 37 ms | 6, 7 → 6, 12 ms | 18, 43 → 33, 105 ms |
+
+- **Its other costs:** a 21 kB script (9 kB compressed), kept by the service worker with the
+  game's other files, so it works offline; about 20 MB in the worker 20 s after it started, 5.2 of
+  them its own copy of the crash's noise loops.
+
 ## The audition page
 
 `pnpm dev` also serves the audition page at http://localhost:5173/lab.html (`lab.html`,
@@ -1871,6 +1917,7 @@ it. They never hold the whole map: `places.map-test.ts` and `places/__tests__/wa
 | `src/audio/places/__tests__/animals.test.ts` (the tiles within 1.5 km of Monzone station) | each owl within 1 km of the station in its 500 m square counted from the region's anchor, not the box's corner |
 | `src/audio/places/__tests__/track.test.ts` | a joint every 36 m along the line within 4 km of Monzone station and a switch only where a piece of track off the line ends on it (the Gragnola loop's found); a tunnel's two portals with the depths that sum to its length, none out of a tunnel |
 | `src/audio/places/__tests__/track.map-test.ts` (`pnpm test:map`) | the joints and switches along every line of the map, end to end |
+| `src/audio/__tests__/sound-renderer.test.ts`, `sound-worker.test.ts`, `sound-worker.long-test.ts` (every line, call and blast) and `speaker.test.ts` (with a worker) | the page's side on a stand-in worker: started by the first one-shot, the page rendering until it is ready and past two sounds held, an echo waiting for its sound's samples; a render that throws; each way a worker fails (no workers, a script that does not load, an error, an unreadable answer, a post that throws, silence) giving back what it held, once, and one that keeps answering not counting as silent; the worker's own script in a thread: its samples the page's bit for bit at 48 and 44.1 kHz; the speaker starting a sound when its samples come and its echo when due from the same buffer, counting one that waits in the one-shot cap, never playing one stopped or replaced meanwhile, and playing the sounds a failing worker held once each |
 
 ### In a browser
 
@@ -2029,9 +2076,14 @@ task, no console error, no non-finite placement.
 - **The road and the shells' clank are tuned by measured features only:** no recording of a car
   landing or rolling onto the road, nor of two cars' shells, was measured; their levels (`ROAD`,
   `SHELL`) are set so each kind stands apart from a house wall in the features above.
-- **Crashes and explosions render on the main thread** when they play: a crash 2–9 ms, the
-  heaviest reachable (two trucks head-on at 40 m/s) about 15 ms in Node and 13.5 in Chrome; a
-  blast 7.9 ms in Chrome (9.8 the worst).
+- **Crashes render on the main thread** when they play, 2–9 ms each, the heaviest reachable (two
+  trucks head-on at 40 m/s) about 15 ms in Node and 13.5 in Chrome, so a pile-up stops the game for
+  as long as its crashes take together.
+- **Yells render on the main thread** too, 2.4 ms each in Node, at most 3 lines a frame.
+- **Explosions, talk and calls start as late as they take to render**, in the
+  [sound worker](#the-sound-worker) or, without it, on the main thread, which then stands still: a
+  blast 7.9 ms in Chrome (9.8 the worst), a chat line about 6 ms and a call 1.4–4.1 ms in Node;
+  several times that on a phone.
 - **An explosion's level is estimated.** 124 dB(A) at 1 m is a guess with no recording measured,
   set so a blast stands clear of the loudest crash; every blast sounds alike whatever blew up (the
   sim's blast is the same for every model) and whatever fuel was left. Within about 20 m in the
@@ -2058,9 +2110,7 @@ task, no console error, no non-finite placement.
 - **Some animal levels are estimates:** no measurement at 1 m was found for a moo, a yelp, a yowl,
   a meow or a hiss.
 - **An animal's thud plays at a person's height** (1 m), whatever its size.
-- **Speech and calls render on the main thread** at their first play: a chat line about 6 ms, a
-  yell 2.4 ms, a call 1.4–4.1 ms in Node, several times that on a phone. At most 3 lines and 2 calls
-  start in a frame, but a conversation's lines are not counted in that budget.
+- **A conversation's lines are not counted** in the 3 lines and 2 calls that start in a frame.
 - **Trains are estimated by numbers, not recordings.** A power pack's 97 dB(A) is TSI Noise's
   limit shared by two, the wheels' 99.9 dB per metre its pass-by limit less the engines, the
   brakes' 95 a guess, the cab's 24 dB a guess sized to TSI's 95 dB(A) under the horn, the own
