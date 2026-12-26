@@ -282,6 +282,9 @@ test("streets: Gragnola's centre is enclosed, a meadow is open; the forest lines
   assert.equal(streetAt(MEADOW.x, MEADOW.y), 0)
   assert.ok(Math.abs(forestAlong(FOREST.x, FOREST.y, FOREST.x + 40, FOREST.y) - 40) < 1e-9)
   assert.equal(forestAlong(MEADOW.x, MEADOW.y, MEADOW.x + 40, MEADOW.y), 0)
+  // Counted up to `enough` m: exact under it, from it up any length that reaches it.
+  assert.equal(forestAlong(FOREST.x, FOREST.y, FOREST.x + 40, FOREST.y, 41), 40)
+  assert.equal(forestAlong(FOREST.x, FOREST.y, FOREST.x + 40, FOREST.y, 16), 16)
 })
 
 test("echoes at Equi Terme come off the rock faces around it, finite and in range, 10 dB lost on the rock; none on the open meadow or off slopes short of rock", () => {

@@ -116,9 +116,12 @@ export const groundLoss = (r: number, meanHeight: number): number =>
 export const snowLoss = (r: number, cover: number): number =>
   cover * Math.min(12, 8 * Math.log10(Math.max(1, r)))
 
-/** Loss through `metres` of foliage at 1 kHz, dB (ISO 9613-2 Annex A, §3): 1 dB for 10–20 m, then 0.06 dB/m up to 200 m. */
+/** This much foliage on the way, m, takes all that foliage can (`foliageLoss`). */
+export const THICKEST = 200
+
+/** Loss through `metres` of foliage at 1 kHz, dB (ISO 9613-2 Annex A, §3): 1 dB for 10–20 m, then 0.06 dB/m up to `THICKEST`. */
 export const foliageLoss = (metres: number): number =>
-  metres < 10 ? 0 : metres < 20 ? 1 : Math.min(12, 0.06 * metres)
+  metres < 10 ? 0 : metres < 20 ? 1 : 0.06 * Math.min(THICKEST, metres)
 
 /** Path difference δ (m) → diffraction loss (dB, the 250 Hz Maekawa value, capped) and one-pole cutoff (Hz) matching the tilt (§4). */
 const DIFFRACTION: ReadonlyArray<readonly [number, number, number]> = [
@@ -130,7 +133,10 @@ const DIFFRACTION: ReadonlyArray<readonly [number, number, number]> = [
   [1, 15, 2800],
 ]
 
-/** Loss and lowpass of an edge `delta` m of path difference into the shadow; past 1 m the last row holds (15 dB cap). */
+/** Past this path difference, m, an edge takes all that an edge can: `diffraction`'s last row. */
+export const DEEPEST = DIFFRACTION.at(-1)![0]
+
+/** Loss and lowpass of an edge `delta` m of path difference into the shadow; past `DEEPEST` the last row holds (15 dB cap). */
 export const diffraction = (delta: number): { readonly loss: number; readonly cutoff: number } => {
   for (let i = 1; i < DIFFRACTION.length; i++) {
     const [d1, loss1, f1] = DIFFRACTION[i]!
@@ -142,6 +148,10 @@ export const diffraction = (delta: number): { readonly loss: number; readonly cu
   const [, loss, cutoff] = DIFFRACTION.at(-1)!
   return { loss, cutoff }
 }
+
+/** A path difference, m, past which an edge takes `loss` dB or more: that of the first row of `DIFFRACTION` to take it, Infinity past the cap. */
+export const deltaTaking = (loss: number): number =>
+  DIFFRACTION.find(([, takes]) => takes >= loss)?.[0] ?? Infinity
 
 /**
  * Doppler shift, cents, of a source at (sx, sy) moving (svx, svy) heard at (lx, ly) moving

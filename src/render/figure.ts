@@ -135,6 +135,49 @@ export const seeded = (seed: number): (() => number) => {
   }
 }
 
+/** A figure's frames, each made by `make` the first time it is asked for and kept: most figures show only a few of theirs. */
+export class Frames<Frame extends string> {
+  private readonly make: (frame: Frame) => BufferGeometry
+  private readonly made = new Map<Frame, BufferGeometry>()
+  private asked = false
+
+  constructor(make: (frame: Frame) => BufferGeometry) {
+    this.make = make
+  }
+
+  /** The geometry of `frame`. */
+  get(frame: Frame): BufferGeometry {
+    const kept = this.made.get(frame)
+    if (kept !== undefined) return kept
+    this.asked = true
+    const geometry = this.make(frame)
+    this.made.set(frame, geometry)
+    return geometry
+  }
+
+  /** Whether `frame` is made. */
+  has(frame: Frame): boolean {
+    return this.made.has(frame)
+  }
+
+  /** Makes `frame`, not yet made, before it is asked for. */
+  prepare(frame: Frame): void {
+    this.made.set(frame, this.make(frame))
+  }
+
+  /** Whether `get` had to make a frame since this was last called. */
+  takeAsked(): boolean {
+    const asked = this.asked
+    this.asked = false
+    return asked
+  }
+
+  /** Frees the frames made so far. */
+  dispose(): void {
+    for (const geometry of this.made.values()) geometry.dispose()
+  }
+}
+
 /** How a figure lies when down or dead: its body's Euler turn and offset in the node's frame. */
 export interface Lying {
   readonly turn: Vec
@@ -154,7 +197,7 @@ export interface Bleeding {
  * the node stays upright so the pool under it lies flat), and its blood pool. It owns and frees its frames, proxies and pool.
  */
 export class FigureNode<Frame extends string> extends ActorNode {
-  readonly frames: Readonly<Record<Frame, BufferGeometry>>
+  readonly frames: Frames<Frame>
   readonly pool: BloodPool
   /** Metres covered (they drive the gait's frame). */
   walked = 0
@@ -171,13 +214,13 @@ export class FigureNode<Frame extends string> extends ActorNode {
   private spread: readonly [number, number, number, number, number] | undefined = undefined
 
   constructor(
-    frames: Readonly<Record<Frame, BufferGeometry>>,
+    frames: Frames<Frame>,
     rest: Frame,
     material: Material,
     lies: Lying,
     bleeding: Bleeding,
   ) {
-    super(frames[rest], material)
+    super(frames.get(rest), material)
     this.frames = frames
     this.lies = lies
     this.bleeding = bleeding
@@ -241,10 +284,10 @@ export class FigureNode<Frame extends string> extends ActorNode {
     )
   }
 
-  /** Frees the node's own geometry: x-ray proxies, frames and pool. */
+  /** Frees the node's own geometry: x-ray proxies, the frames made and pool. */
   override dispose(): void {
     super.dispose()
-    for (const frame of Object.values<BufferGeometry>(this.frames)) frame.dispose()
+    this.frames.dispose()
     this.pool.geometry.dispose()
   }
 }

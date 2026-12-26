@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { Random } from "@typeonce/ritmo-math"
-import { Box3, Vector3, type BufferGeometry } from "three"
+import { Box3, BufferGeometry, Vector3 } from "three"
 
 import type { AnimalValue, Look } from "../../sim/index.ts"
 import { atGrade } from "../../sim/map/ground.ts"
@@ -50,7 +50,7 @@ test("a person stands on the ground in every frame, as tall as its look (the hai
   ]) {
     const node = new PersonNode(look, solidMaterial)
     for (const frame of PERSON_FRAMES) {
-      const box = bounds(node.frames[frame])
+      const box = bounds(node.frames.get(frame))
       assert.ok(
         Math.abs(box.min.y) < 1e-6,
         `${look.age} ${frame}: the lowest foot on the ground, not ${box.min.y}`,
@@ -64,10 +64,80 @@ test("a person stands on the ground in every frame, as tall as its look (the hai
   }
 })
 
+/** How many geometries `work` makes: three gives each the next `id`. */
+const geometriesMade = (work: () => void): number => {
+  const before = new BufferGeometry().id
+  work()
+  return new BufferGeometry().id - before - 1
+}
+
+// Regression: every person who appeared had all nine frames built at once, 1.2 ms and 198 KB, though most show a few.
+test("a frame is made when it is first shown, and freeing a figure makes none", () => {
+  const cow: AnimalValue = { species: "cow", coat: 0xf2f0ea, patch: 0x1c1c1c, size: 1 }
+  for (const [who, make] of [
+    ["a person", () => new PersonNode(LOOK, solidMaterial, 3)],
+    ["a cow", () => new AnimalNode(cow, solidMaterial, 3)],
+  ] as const) {
+    let node: PersonNode | AnimalNode = make()
+    assert.equal(
+      geometriesMade(() => (node = make())),
+      2,
+      `${who}: the standing frame and the pool`,
+    )
+    const shows = (speed: number, at: number) => {
+      node.speed = speed
+      node.walked = at
+      return geometriesMade(() => node.pose())
+    }
+    assert.equal(shows(0, 0), 0, `${who}: standing, nothing more`)
+    assert.equal(shows(1.4, 0), 1, `${who}: the first step it takes`)
+    assert.equal(shows(1.4, 0.01), 0, `${who}: the same step again`)
+    assert.equal(
+      geometriesMade(() => node.dispose()),
+      0,
+      `${who}: freed`,
+    )
+  }
+})
+
+test("a figure's frames are the same bytes whatever order they are first shown in", () => {
+  const bytes = (geometry: BufferGeometry) => {
+    assert.equal(geometry.index, null, "no index")
+    return ["position", "normal", "color"].map((name) => geometry.getAttribute(name).array)
+  }
+  const same = <Frame extends string>(
+    names: ReadonlyArray<Frame>,
+    make: () => { readonly frames: { get: (frame: Frame) => BufferGeometry } },
+    what: string,
+  ) => {
+    const forward = make(),
+      backward = make(),
+      want = new Map(names.map((name) => [name, bytes(forward.frames.get(name))]))
+    for (const name of names.toReversed()) {
+      assert.deepEqual(bytes(backward.frames.get(name)), want.get(name), `${what} ${name}`)
+      assert.deepEqual(bytes(make().frames.get(name)), want.get(name), `${what} ${name} alone`)
+    }
+  }
+  const random = Random.make(5)
+  for (const age of ["kid", "adult", "elder"] as const)
+    for (let k = 0; k < 4; k++) {
+      const look = lookOf(random, age)
+      same(PERSON_FRAMES, () => new PersonNode(look, solidMaterial, k), `${age} ${k}`)
+    }
+  // A cow's patches are drawn from its seed: every frame has them in the same places.
+  for (const species of ["dog", "cat", "cow", "pig"] as const)
+    same(
+      ["stand", "step1", "step2"] as const,
+      () =>
+        new AnimalNode({ species, coat: 0xf2f0ea, patch: 0x1c1c1c, size: 1.1 }, solidMaterial, 9),
+      species,
+    )
+})
+
 test("a kid is narrower than an adult; an elder stoops", () => {
   const shoulders = (look: Look) => {
     const node = new PersonNode(look, solidMaterial),
-      box = bounds(node.frames.stand)
+      box = bounds(node.frames.get("stand"))
     return { width: box.max.z - box.min.z, front: box.max.x }
   }
   assert.ok(shoulders(KID).width < shoulders(LOOK).width, "a kid is narrower")
@@ -287,7 +357,7 @@ test("a dead body lies flat on the ground, a person on its face along its headin
 
 test("animal models are their species' size, scaled by the animal's, in their markings", () => {
   const size = (a: AnimalValue) => {
-    const box = bounds(new AnimalNode(a, solidMaterial).frames.stand)
+    const box = bounds(new AnimalNode(a, solidMaterial).frames.get("stand"))
     return { long: box.max.x - box.min.x, tall: box.max.y, low: box.min.y }
   }
   const near = (got: number, want: number, what: string) =>
@@ -342,7 +412,7 @@ test("the player's x-ray proxy fits the gait shown: the walk's strides walking, 
   node.showXray(true)
   const walk = gait(1.4, 0)
   for (const frame of ["stand", "walk1", "walk2"] as const)
-    encloses(walk, bounds(node.frames[frame]), frame)
+    encloses(walk, bounds(node.frames.get(frame)), frame)
   for (const walked of [0.2, 0.4, 0.55, 0.75])
     assert.ok(
       gait(1.4, walked).equals(walk),
@@ -358,7 +428,8 @@ test("the player's x-ray proxy fits the gait shown: the walk's strides walking, 
     `its bottom ${walk.min.y} m over the ground at the feet`,
   )
   const run = gait(4, 0)
-  for (const frame of ["run1", "run2"] as const) encloses(run, bounds(node.frames[frame]), frame)
+  for (const frame of ["run1", "run2"] as const)
+    encloses(run, bounds(node.frames.get(frame)), frame)
   assert.ok(
     run.max.z < 0.45 && run.min.z > -0.45,
     `running, it reaches ${run.min.z}…${run.max.z} m sideways`,

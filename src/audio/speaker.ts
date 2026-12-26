@@ -107,6 +107,16 @@ export const makeSpeaker = (
     void (wanted() ? live.ctx.resume() : live.ctx.suspend())
   }
 
+  /** Makes the voices' buffers ahead, one voice after another. */
+  const prepareVoices = async (ctx: AudioContext): Promise<void> => {
+    for (const { prepare } of Object.values(voices))
+      try {
+        await prepare?.(ctx)
+      } catch {
+        // Not muted for it: the voice makes the buffer itself when it is heard, and `hold` reports it if that throws too.
+      }
+  }
+
   const start = (): Live => {
     const ctx = new AudioContext()
     try {
@@ -114,15 +124,14 @@ export const makeSpeaker = (
         mixer = makeMixer(ctx)
       // Each in its own task, so building the offline graphs never stalls the gesture's frame; a throw inside
       // `prepare` rejects like a failed render.
-      for (const [kind, shot] of Object.entries(shots)) {
-        host.setTimeout(
-          () =>
-            void Promise.resolve()
-              .then(() => shot.prepare?.(ctx, kit))
-              .catch((error: unknown) => fail(kind, error)),
-          0,
-        )
-      }
+      const prepared = Object.entries(shots).map(([kind, shot]) =>
+        new Promise<void>((resolve) => {
+          host.setTimeout(resolve, 0)
+        })
+          .then(() => shot.prepare?.(ctx, kit))
+          .catch((error: unknown) => fail(kind, error)),
+      )
+      void Promise.all(prepared).then(() => prepareVoices(ctx))
       return { ctx, kit, mixer }
     } catch (error) {
       // A context left running would hold the audio device for the rest of the session.

@@ -78,13 +78,7 @@ back once it rests on a seat.
   a bank under a deck, the player stops where the headroom runs out, and comes onto the deck only at
   its level, along the road at its ends. The walls stand at the ground's level, 2.5 m or more under
   the deck, so nobody on the deck or on the road onto it meets them
-  ([map.md](map.md#walls-under-the-decks)). Sarzana's part leaves three places that do otherwise,
-  which the user chose after three rounds of fixes to list as known limits (issue #20,
-  [map.md](map.md#known-data-limitations); `under-decks.map-test.ts`, which fails on any other and
-  on these once they are fixed): the road 491595994 runs beside the A15's viaduct 156568131, its
-  carriageway over the deck's edge on ground at the deck's level, so a walker or a car on it comes
-  up onto the deck there; and a verge of the roads onto the bridges 262912001 and 1149354824, short
-  decks over ditches, meets the wall under the deck 4.3 and 5 m before its end.
+  ([map.md](map.md#walls-under-the-decks)), which `under-decks.map-test.ts` checks at every deck.
 - Knocked down, the player cannot steer and slides to a stop (10 m/s²).
 - **In a river, a stream, a lake or the sea** the player wades, slower the deeper it is (a sprint
   most of all) and pushed by the current, until the water reaches his chest or the current takes
@@ -753,15 +747,9 @@ the lane helpers in `src/sim/route.ts`.
   one 6.5 m onto its deck at 11.7 m/s; rolled there, it stops 6.1–6.4 m short. With a lane's slope
   for the pitch, that reading lost such a car at 30 of Lunigiana's 463 joints between a road and a
   bridge or a tunnel, 7 of Cesena's 105 and 8 of the L's 63 before #18 (541 and 67 joints now,
-  2026-11-07); rolled, at none but two of Sarzana's part, which the user chose after three rounds
-  of fixes to list as known limits (issue #20, [map.md](map.md#known-data-limitations)): the SS62
-  (308956561 to 301036802) meets a junction pinned at the ground before its deck's clearance was
-  fitted; and 1352409569 runs into its mouth beside the yard's tracks, whose core holds the cells
-  under it at the rail's level (`joints.map-test.ts`, which fails on any other misread and on these
-  once they read on their level). The mouth of Pieve San Lorenzo's underpass, listed before, reads
-  on its level now, and so does Via Alta's bore (106907873 to 107843275), under the service road
-  378584357 at grade 2.5 m behind its south mouth, since the ground rule at a tunnel's approach
-  (below, issue #24). Rolled to the obstacle's
+  2026-11-07); rolled, at none (`joints.map-test.ts`). Via Alta's bore (106907873 to 107843275),
+  under the service road 378584357 at grade 2.5 m behind its south mouth, reads on its level since
+  the ground rule at a tunnel's approach (below, issue #24). Rolled to the obstacle's
   middle, a train's car passing under a road bridge may lie off the deck: a car on the SR445's deck
   over the railway, 340 m east of the dip, then changed its way for a train passing under it at 16
   of 26 timings (from 60 m before the deck to 60 m past it every 10 m, both ways), and now goes on
@@ -2128,15 +2116,10 @@ what people and animals run from ([Reactions](#reactions), [Animals](#animals)) 
   span rising from there: 0.54 m under its deck between OSM ways 689547598 and 1312766682, the one
   joint of the 297 crossings of every drivable bridge, both ways, from 12 m before it, where a
   walker kept to its footing strayed 0.5 m or more from the deck (`ground.map-test.ts` in
-  `src/render`, which since issue #19 sets out along the road leading onto the bridge, no turn of
-  30° or more, straight on where none leads on in line, on that road's level). Eight passes on
-  Sarzana's part still leave their deck, which the user chose after three rounds of fixes to list
-  as known limits (issue #20, [map.md](map.md#known-data-limitations); `KNOWN` in that test, which
-  fails on any other pass off its deck and on these once they keep to it): two ramps whose decks
-  fork off the A12's and the SS1's at a shared vertex and leave their level while the
-  carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
-  junction pinned at the ground before their clearance was fitted; and four dead-end stub decks no
-  road leads onto in line, which the check sets out onto from the ground straight on.
+  `src/render`, which since issue #19 sets out along the road leading onto the bridge, on that
+  road's level: the one most nearly in line at the deck's end, at whatever angle, then those that
+  lead on with no turn of 30° or more, straight on where none does. It makes no pass from a stub
+  deck's end, which no drivable road reaches, issue #248).
 - **Over a tunnel's or a deck's approach.** In front of a tunnel's mouth or a deck's end, abeam the
   last segment of the road at grade running onto it, a road at grade that meets that segment at
   neither end (no junction with it) runs on another level (on the cutting's bank, over the bore,
@@ -2171,7 +2154,10 @@ what people and animals run from ([Reactions](#reactions), [Animals](#animals)) 
   climbing 8.3% from its fork with the flat tertiary 23277539 by Sarzana (−15552, −6175), up to
   0.48 m under it, and a walker 0.93 m (`ground.map-test.ts` failed there); now 0.10 and 0.13 m,
   and on the tertiary 0.11 and 0.07 m (0.02 and 0.03 before). Weighted by the depth in metres,
-  the SS1's 12 m carriageway drew a car on the tertiary 0.5 m over its deck. And where a road at
+  the SS1's 12 m carriageway drew a car on the tertiary 0.5 m over its deck. The build keeps a deck
+  that forks off another at that deck's level until it leaves its surface ([map.md, section
+  7](map.md#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts),
+  issue #245), so the two part only where the body stands on one of them. And where a road at
   grade goes on in line (a turn under 30°) from a narrower one, no third road ending at the joint
   or running on through it, the wider reaches behind the joint no farther than the narrower one,
   along every segment of it within its half-width of the joint (`behind` in `ground-buckets.ts`):

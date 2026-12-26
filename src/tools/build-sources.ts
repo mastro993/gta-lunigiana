@@ -31,6 +31,7 @@ import {
 } from "./features.ts"
 import { centroid, flatLine, pointInRing, r1, type V } from "./geometry.ts"
 import { clipBuildings } from "./house-walls.ts"
+import { indoorEnds } from "./indoor-ends.ts"
 import { builtNear, extractLifts, liftCuts, liftLines } from "./lifts.ts"
 import { ligFolders } from "./liguria.ts"
 import { readOsms } from "./osm.ts"
@@ -122,11 +123,12 @@ export const readSources = async (root: string, lap: (label: string) => void) =>
   // OSM's rail on the CTR's surveyed tracks, plus the tracks only the CTR has but where OSM maps
   // the rails gone; level-crossing nodes slide along their roads with it, and what its bridges span
   // stays under them (water widths depend on the way's mean ground, so the terrain is loaded first).
-  // A road OSM lays under the track with no tunnel tag runs under it (`underRail`).
+  // A road OSM lays under the track with no tunnel tag runs under it (`underRail`), and a path's
+  // bridge or bore ending at a lift or a door ends there on a level of its own (`indoorEnds`).
   const osmRail = extractRail(osm)
   const { rail, extra, roads, water, moves, report } = conflateRail(
     osmRail,
-    underRail(extractRoads(osm), osmRail),
+    underRail(indoorEnds(osm, extractRoads(osm)), osmRail),
     extractWater(osm, dem.at, undefined, openCulvert),
     { ...ctrRail, crossings },
     lunigiana ? undefined : { drop: new Set(), reserved: new Set(), swap: new Map() },

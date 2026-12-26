@@ -22,8 +22,9 @@ import { CUT_UNIFORMS } from "../see-through.ts"
 import { SeeThrough, sight } from "../sightline.ts"
 import { SkyHost } from "../sky/host.ts"
 import { residentAround, vectorsAround } from "../testing.ts"
-import { siteAt } from "../tree-species.ts"
+import { siteAt, type TreeSite } from "../tree-species.ts"
 import { inCrown } from "../trees.ts"
+import { stepByStep } from "./sight-checks.ts"
 
 const HOME = viewAxes(0).back
 const spawn = MAP.spawns.player
@@ -114,10 +115,10 @@ test("a person under a chestnut's crown is hidden by it", () => {
   // Over its trunk, somewhere in its top half (it may lean 4°).
   assert.ok(
     Array.from({ length: 20 }, (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size)).some(
-      (h) => inCrown(...tree, x, y, h),
+      (h) => inCrown(...tree)(x, y, h),
     ),
   )
-  assert.equal(inCrown(...tree, x + 10, y, terrainY(x, y) + 4), false)
+  assert.equal(inCrown(...tree)(x + 10, y, terrainY(x, y) + 4), false)
 })
 
 test("the cut sees through the crowns the sky host's day has bare, from the first frame on: under a chestnut the player is hidden in July and in sight in January", () => {
@@ -149,6 +150,61 @@ test("the cut sees through the crowns the sky host's day has bare, from the firs
 
 test("a point under the ground is hidden by the terrain", () => {
   assert.ok(hidden(at(spawn.x, spawn.y, -3)))
+})
+
+test("a sight line, its buildings and trees looked up once, meets what a look round each of its steps does: in the street, behind houses, in the woods, in leaf and bare, whichever way the view looks", () => {
+  const met = { open: 0, hill: 0, other: 0 }
+  for (let k = 0; k < 60; k++) {
+    // A spiral out to 460 m from the spawn, a new way to look each time.
+    const x = spawn.x + 60 * Math.sqrt(k) * Math.cos(2.4 * k),
+      y = spawn.y + 60 * Math.sqrt(k) * Math.sin(2.4 * k),
+      from = at(x, y, k % 2 === 0 ? 0.4 : 1.6),
+      back = viewAxes(1.1 * k).back,
+      season = [undefined, seasonOn(on(1, 15)), seasonOn(on(11, 8))][k % 3],
+      seen = sight(from, back, season)
+    assert.deepEqual(seen, stepByStep(from, back, season), `from (${x}, ${y})`)
+    met[seen.ground < Number.POSITIVE_INFINITY ? "hill" : seen.hidden ? "other" : "open"]++
+  }
+  assert.ok(Math.min(met.open, met.hill, met.other) >= 3, JSON.stringify(met))
+})
+
+/** Sarzana's and Aulla's middles, a wood by Monzone, the SR445's tunnel by Groppoli, and the seam of the tiles west and east of x = 0. */
+const PLACES = {
+  Sarzana: { x: -13599, y: -5397 },
+  Aulla: { x: -12975, y: 5867 },
+  Groppoli: SR445,
+  seam: { x: 0, y: 500 },
+}
+
+// What the lines keep from one frame to the next never tells: through
+// a season's turn, a turn of the view, a jump to another town, a seat in a train and a tile gone and back.
+test("a sight line that keeps what the lines before it read meets what one that keeps nothing does, as the day, the view, the place, the height and the tiles in memory change between them", () => {
+  const sites = new Map<number, TreeSite>(),
+    days = [on(1, 15), on(7, 15), on(11, 8)].map(seasonOn)
+  let k = 0,
+    hidden = 0
+  const look = ({ x, y }: { readonly x: number; readonly y: number }) => {
+    for (let n = 0; n < 6; n++, k++) {
+      const from = at(x + 23 * Math.cos(k), y + 23 * Math.sin(k), [0.4, 1.6, 3.4][k % 3]!),
+        back = viewAxes(0.9 * k).back,
+        season = days[(k >> 1) % 3],
+        seen = sight(from, back, season, sites)
+      assert.deepEqual(seen, stepByStep(from, back, season), `line ${k} from ${from.toArray()}`)
+      if (seen.hidden) hidden++
+    }
+  }
+  for (const place of [PLACES.Sarzana, PLACES.Aulla, PLACES.Groppoli, PLACES.Sarzana]) {
+    residentAround([place], 600)
+    look(place)
+  }
+  // By the seam, the tile 800 m south goes and comes back: the lines' far ends stand on the coarse grid meanwhile.
+  residentAround([PLACES.seam], 600)
+  look(PLACES.seam)
+  dropTile("0_-1")
+  look(PLACES.seam)
+  residentAround([{ x: 100, y: -100 }], 50)
+  look(PLACES.seam)
+  assert.ok(hidden > 5 && hidden < k - 5, `${hidden} of ${k} hidden`)
 })
 
 /** The first road point within `LOOK` of the spawn, with no building within 60 m, that a hill hides from the home camera, 20–150 m off along the sight line. */

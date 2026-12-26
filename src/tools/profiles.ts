@@ -1,12 +1,14 @@
 // Road and rail elevations for the map build: pieces chained through shared end nodes (bridges
 // and tunnels included), smoothed, grade-fitted through junction and crossing pins, then written
 // into the terrain grid (except under bridges and tunnels).
-import type { RoadClass } from "../sim/map/kinds.ts"
+import { type RoadClass, UNDERPASS } from "../sim/map/kinds.ts"
 import { grownChains } from "./chain-order.ts"
-import { lifted, type Linear, type Link } from "./chains.ts"
+import { DECK, lifted, type Linear, type Link } from "./chains.ts"
+import { forkBends, forksOf } from "./deck-forks.ts"
 import { fitHumped, keepStrictest } from "./deck-humps.ts"
-import { along, arcLengths, type V } from "./geometry.ts"
-import { BLEND, type Claim, claimOf, type MouthEnd, mouthsAlong } from "./grid-claims.ts"
+import type { DeckEnd } from "./deck-limits.ts"
+import { along, arcLengths, pointAt, type V } from "./geometry.ts"
+import { BLEND, type Claim, claimOf, type MouthEnd, mouthsAlong, sinking } from "./grid-claims.ts"
 import { type Met, overlapPins, overlapsOf, stuckOverlaps } from "./junction-overlaps.ts"
 import { type Graded, junctionReach } from "./junction-reach.ts"
 import { deckKnots, laidOut, levelLifted, onKnots } from "./lifted-runs.ts"
@@ -37,6 +39,11 @@ export interface Bound {
    * ends and its line between them alike.
    */
   readonly here?: true
+  /**
+   * False where the bound holds its own sample alone (`Pin.pulls`): bounds side by side all along a
+   * deck's edge pulled the road 491595994 past the A15's 1.7 m farther down than under it.
+   */
+  readonly pulls?: false
 }
 
 /**
@@ -112,6 +119,9 @@ export const EXTRA_RANK = 5
 /** The ranks the road passes write: a grid cell one of them owns is a road's core. */
 export const ROAD_RANKS: ReadonlySet<number> = new Set(ROAD_PASSES.map((p) => p.rank))
 
+/** How far a way over a road's bore stands over its floor, m: the clear height of an untagged one and a deck (`road-levels.ts`). */
+const COVER = UNDERPASS + DECK
+
 /** Whether a road of `cls` keeps the grid cells under its core against the rail (its rank is lower). */
 export const beatsRail = (cls: string): boolean =>
   ROAD_PASSES.some(
@@ -140,8 +150,9 @@ export const beatsRail = (cls: string): boolean =>
  * paths' and steps' decks), its bridges and tunnels are fitted sample by sample, as a road at grade
  * is, from their ends' levels (`ends`, pinned at the chain's ends that have an id and a level), rather than
  * straight from end to end: a footbridge rises over what it crosses and an underpass dips under it
- * between their ends, and a bound in either holds at its own sample. With `inside` (the rail's), a
- * chain's end inside a bore or on a deck runs its deck level from the chains before it.
+ * between their ends, and a bound in either holds at its own sample. With `inside` (the rail's,
+ * and the paths' at a lift or a door), a chain's end inside a bore or on a deck runs its deck level
+ * from the chains before it.
  */
 interface Spec<T extends Linear> {
   /**
@@ -179,7 +190,9 @@ interface Spec<T extends Linear> {
   /**
    * Whether the chain meets the roads at grade fitted before it with `meets` on one surface: from a
    * junction with one, it keeps that road's level for as long as it lies on that road's carriageway
-   * (its junction overlap, junction-overlaps.ts). The road passes set it.
+   * (its junction overlap, junction-overlaps.ts); and a bridge of it forking off one fitted before
+   * it with `meets` keeps that one's level as far as it lies on its surface (deck-forks.ts). The
+   * road passes set it.
    */
   readonly meets?: true
 }
@@ -220,8 +233,15 @@ export const makeProfiler = (
   const nodeZ = new NodeZ()
   const zOf = new Map<Linear, Array<number>>()
   const denseOf = new Map<Linear, Dense>()
+  /**
+   * The ends of the roads' bridges and tunnels, by the piece each ends, with what the last fit's
+   * bounds asked there: kept through `restore`, for the fit after it (deck-limits.ts).
+   */
+  const deckEndsOf = new Map<Linear, ReadonlyArray<DeckEnd>>()
   /** The roads at grade fitted with `meets` through each node, by id: the ones a later chain's junction overlaps lie on. */
   const metAt = new Map<string, Array<Met>>()
+  /** The bridges fitted with `meets` through each node, by id: the ones a later chain's bridge forks off. */
+  const decksAt = new Map<string, Array<Met>>()
   /** The claims in the order they are written: the tunnels' mouths first, then the rest as made. */
   const claims: Array<Claim> = []
   const junctions = junctionReach(links, ground)
@@ -245,20 +265,31 @@ export const makeProfiler = (
     const pts = runs.flatMap((r, i) => (i === 0 ? r : r.slice(1)))
     const first: Array<number> = []
     for (let i = 0, v = 0; i < runs.length; v += runs[i]!.length - 1, i++) first.push(v)
-    // The chain's junction overlaps, each ending at a sample of its own.
+    /** The piece the chain's segment `j` lies on. */
+    const itemOf = (j: number) => chain[first.findLastIndex((f) => f <= j)]!.item
+    // The chain's junction overlaps and its bridges' forks, each ending at a sample of its own.
     const overlaps =
       spec.meets === true
         ? overlapsOf(
             pts,
-            (j) => !lifted(chain[first.findLastIndex((f) => f <= j)]!.item),
+            (j) => !lifted(itemOf(j)),
             (id) => metAt.get(id) ?? [],
+          )
+        : []
+    const forks =
+      spec.meets === true
+        ? forksOf(
+            pts,
+            (j) => itemOf(j).bridge === true,
+            (id) => decksAt.get(id) ?? [],
+            (s) => pointAt(pts, arcLengths(pts), s),
           )
         : []
     const p = resample(
       pts,
       4,
       ground,
-      overlaps.map((o) => o.end),
+      [...overlaps, ...forks].map((o) => o.end),
     )
     const ground0 = Float64Array.from(p.z)
     if (spec.start !== undefined) p.z[0] = spec.start
@@ -353,9 +384,32 @@ export const makeProfiler = (
       p.z.set(unfitted)
       placed = fit(using)
     }
-    const { heres } = placed
+    const heres = [
+      ...placed.heres,
+      ...forkBends(laid, forks, spec.grade * (spec.relax ?? RELAX), (i0, i1) =>
+        bounds.filter((b) => chain.slice(i0, i1 + 1).some(({ item }) => (b.on ?? item) === item)),
+      ),
+    ]
+    // What each deck's bounds asked of its ends, for the roads' junctions round them.
+    for (let i = 0; spec.reach === true && i < runs.length; i++) {
+      if (!isLifted(i)) continue
+      const [i0, i1] = deckOf(i),
+        pieces = new Set<Linear>(chain.slice(i0, i1 + 1).map((m) => m.item)),
+        [v0, v1] = deckEnds([i0, i1])
+      i = i1
+      for (const at of new Set([i0, i1])) deckEndsOf.set(chain[at]!.item, [])
+      for (const [at, v, last] of [
+        [i0, v0, false],
+        [i1, v1, true],
+      ] as const) {
+        const { item, rev } = chain[at]!,
+          s = last === rev ? 0 : arcLengths(item.pts).at(-1)!
+        const asks = placed.asks.filter((a) => a.k === p.vertexSample[v]).map((a) => ({ ...a, s }))
+        deckEndsOf.set(item, [...deckEndsOf.get(item)!, { v: pts[v]!, pieces, asks }])
+      }
+    }
     // A deck ships straight between its ends, but bent where that line breaks a `here` bound inside
-    // it (`deckKnots`).
+    // it (`deckKnots`), or where it leaves the deck it forks off.
     const knots = deckKnots(laid, heres, spec.tol ?? 0)
     // With `ramps`, a bridge's deck spans between its humps: each sample of it as high as the lower
     // of the highest before it and the highest after it on the deck, a fill that keeps the fit's
@@ -384,7 +438,8 @@ export const makeProfiler = (
     const pieceOf = Int32Array.from({ length: Math.max(0, p.z.length - 1) }, (_, k) =>
       pieceOfSample(k),
     )
-    const last = p.z.length - 1
+    const last = p.z.length - 1,
+      atGrade = (k: number) => !isLifted(pieceOf[k]!)
     // Where the line at grade meets a bridge's deck: between a segment at grade and one on the deck,
     // or at the chain's end where a deck of another chain ends (a junction at its end, a road of
     // another pass carrying on over it).
@@ -397,24 +452,11 @@ export const makeProfiler = (
         id = (k === 0 ? pts[0] : pts.at(-1))!.id
       return piece !== undefined && !isLifted(piece) && id !== undefined && bridgeEnds.has(id)
     }
-    // A chain all on decks and in bores writes no cell, and makes no claim.
-    if (pieceOf.some((i) => !isLifted(i)))
-      claims.push(
-        claimOf(
-          p,
-          (k) => widthOf(pieceOf[k]!),
-          spec.rank,
-          BLEND,
-          (k) => isLifted(pieceOf[k]!),
-          spec.writes,
-          deckEnd,
-        ),
-      )
     // A tunnel's mouths, with `mouths`, written first (`mouthsAlong`), each at its approach's width:
     // the piece out of it, none past the chain's ends (an end the outline cut is no mouth); and a
     // mouth of another chain's bore where this one ends at grade.
+    const ends: Array<MouthEnd> = []
     if (spec.mouths === true) {
-      const ends: Array<MouthEnd> = []
       for (let i = 0; i < runs.length; i++) {
         if (!isTunnel(i)) continue
         const [i0, i1] = deckOf(i)
@@ -436,8 +478,28 @@ export const makeProfiler = (
         if (id !== undefined && tunnelEnds.has(id) && !isLifted(i))
           ends.push({ k, step, w: widthOf(i) })
       }
-      for (const m of mouthsAlong(p, ends, (k) => !isLifted(pieceOf[k]!), footways)) mouth(m)
+      for (const m of mouthsAlong(p, ends, atGrade, footways)) mouth(m)
     }
+    // A chain all on decks and in bores writes no cell, and makes no claim. Its approach to a mouth,
+    // as far out as it climbs a bore's cover in at the pass's steepest, sinks beside what stands over
+    // the bore (`sinking`).
+    if (pieceOf.some((i) => !isLifted(i)))
+      claims.push(
+        sinking(
+          claimOf(
+            p,
+            (k) => widthOf(pieceOf[k]!),
+            spec.rank,
+            BLEND,
+            (k) => isLifted(pieceOf[k]!),
+            spec.writes,
+            deckEnd,
+          ),
+          ends,
+          COVER / (spec.grade * (spec.relax ?? RELAX)),
+          atGrade,
+        ),
+      )
     runs.forEach((r, i) => {
       const z = r.map((_, j) => p.z[p.vertexSample[first[i]! + j]!]!),
         straight = isLifted(i) && spec.ramps !== true,
@@ -481,10 +543,11 @@ export const makeProfiler = (
       const written = { pts: dense.map((d) => d.v), z: dense.map((d) => d.z) }
       denseOf.set(chain[i]!.item, written)
       zOf.set(chain[i]!.item, chain[i]!.rev ? z.reverse() : z)
-      if (spec.meets === true && !isLifted(i))
+      const met = isLifted(i) ? (isTunnel(i) ? undefined : decksAt) : metAt
+      if (spec.meets === true && met !== undefined)
         for (const v of r)
           if (v.id !== undefined)
-            metAt.set(v.id, [...(metAt.get(v.id) ?? []), { ...written, w: widthOf(i) }])
+            met.set(v.id, [...(met.get(v.id) ?? []), { ...written, w: widthOf(i) }])
     })
   }
   /** Chains in profiling order, each from the elevations the earlier ones set (`grownChains`). */
@@ -507,6 +570,7 @@ export const makeProfiler = (
     zOf: new Map(zOf),
     denseOf: new Map(denseOf),
     metAt: new Map(metAt),
+    decksAt: new Map(decksAt),
     claims: [...claims],
     mouthClaims,
   })
@@ -520,9 +584,24 @@ export const makeProfiler = (
     for (const [l, d] of saved.denseOf) denseOf.set(l, d)
     metAt.clear()
     for (const [id, m] of saved.metAt) metAt.set(id, m)
+    decksAt.clear()
+    for (const [id, m] of saved.decksAt) decksAt.set(id, m)
     claims.length = 0
     for (const c of saved.claims) claims.push(c)
     mouthClaims = saved.mouthClaims
   }
-  return { profile, claim, mouth, claims, grown, nodeZ, zOf, denseOf, zAt, save, restore }
+  return {
+    profile,
+    claim,
+    mouth,
+    claims,
+    grown,
+    nodeZ,
+    zOf,
+    denseOf,
+    deckEndsOf,
+    zAt,
+    save,
+    restore,
+  }
 }

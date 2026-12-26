@@ -12,11 +12,10 @@ import { gridGround } from "./build-ground.ts"
 import type { Sources } from "./build-sources.ts"
 import { jointAt, withJoints } from "./carriageway-lid.ts"
 import { catchments } from "./catchment.ts"
-import { chainsOf, insideNodes, lifted, type Linear, type Link } from "./chains.ts"
+import { chainsOf, insideNodes, lifted, type Linear } from "./chains.ts"
 import { collect } from "./collect.ts"
 import { railSlab, roadSlab } from "./deck-ground.ts"
 import type { Dem } from "./dtm.ts"
-import type { RoadF } from "./features.ts"
 import {
   along,
   arcLengths,
@@ -30,9 +29,9 @@ import {
   type V,
 } from "./geometry.ts"
 import { boreEnds, footwaysNear } from "./grid-claims.ts"
-import type { Limit } from "./junction-reach.ts"
 import { OFF_MAP } from "./off-map.ts"
 import { packGrid, unpackGrid } from "./packed-grid.ts"
+import { shippedLevel } from "./path-approaches.ts"
 import { pathPass, waterTopOf } from "./path-pass.ts"
 import { inPlay, onOutline } from "./play-area.ts"
 import { resample } from "./profile-fit.ts"
@@ -43,6 +42,7 @@ import { railLevels } from "./rail-levels.ts"
 import { continuations } from "./rail-runouts.ts"
 import { railTwins, twinBounds } from "./rail-twins.ts"
 import { roadLevels } from "./road-levels.ts"
+import { roadLinks, roadPasses } from "./road-passes.ts"
 import { PIER_DECK } from "./shore.ts"
 import { inAreas, stillLevel, waterAreas, waterLevel } from "./water-areas.ts"
 import { flowWidths, polygonWidth } from "./water-span.ts"
@@ -72,9 +72,6 @@ const takeTile = (held: { tile: GridInput | undefined }): GridInput => {
   return tile!
 }
 
-/** The most times a road pass is fitted again in another order (`unmet`). */
-const MAX_REFITS = 3
-
 /** Whether a node lies beyond the play area, off its outline: where a run-out may write the grid. */
 const beyond = (x: number, y: number) => !inPlay(x, y)
 
@@ -100,15 +97,8 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   // platform's area is its index there), and the sea on its floor.
   const wet = waterAreas(src.areas, water, wp0, dem, src.seaFloor)
   wet.areas.forEach((a, i) => (src.areas[i] = a))
-  // Every road a pass profiles, at the steepest grade its fit draws: a junction keeps within reach
-  // of the junctions set before along the roads not yet fitted, and of their clearances from the
-  // rail (`railLimits`, set once the rail's levels are; junction-reach.ts).
-  const railLimits = new Map<Linear, Array<Limit>>()
-  const links = ROAD_PASSES.flatMap(({ classes, grade, relax }) =>
-    roads
-      .filter((r) => (classes as ReadonlyArray<string>).includes(r.cls))
-      .map((piece) => ({ piece, grade: relax * grade, limits: () => railLimits.get(piece) ?? [] })),
-  )
+  // The roads a junction keeps within reach of the levels past it along (junction-reach.ts).
+  const reach = roadLinks(roads)
   // Where each road and rail bridge's deck ends: a line meeting it there runs on under it.
   const bridgeEnds = new Set(
     [...roads, ...allRail].flatMap((l) =>
@@ -117,12 +107,12 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   )
   const profiler = makeProfiler(
     ground,
-    links,
+    reach.links,
     bridgeEnds,
     boreEnds(roads, new Set(ROAD_PASSES.flatMap(({ classes }) => classes))),
     footwaysNear(roads),
   )
-  const { profile, claim, claims, grown, nodeZ, zOf, denseOf, zAt, save, restore } = profiler
+  const { profile, claim, claims, grown, nodeZ, zOf, denseOf, zAt } = profiler
 
   const { railRoad, levels, roadBounds, railBounds, roadLimits } = railLevels({
     allRail,
@@ -132,9 +122,8 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
     ground,
     zAt,
   })
-  const ofClass = (cls: ReadonlyArray<string>) => roads.filter((r) => cls.includes(r.cls))
   // The rail goes first (its grade limit is the strictest; roads dip under it and meet it at level
-  // crossings), then roads by class (ROAD_PASSES). Ranks decide grid cells: the main roads beat
+  // crossings), then roads by class (road-passes.ts). Ranks decide grid cells: the main roads beat
   // the rail, and the rail beats the rest.
   // A track runs on through its switches as one chain, the way a train runs on (rail-graph.ts); only
   // the track that diverges ends there. A switch in a tunnel or on a bridge is no portal or
@@ -190,25 +179,7 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
   )
   // A road crossing another on two levels keeps the clearance under it (road-levels.ts).
   const overpasses = roadLevels({ roads, ground, fitted: (l) => zOf.has(l), zAt })
-  for (const [rd, limits] of roadLimits()) railLimits.set(rd, limits)
-  for (const { classes, ...pass } of ROAD_PASSES) {
-    const chains = chainsOf(ofClass(classes)),
-      before = save()
-    for (let round = 0; ; round++) {
-      const order = new Map<ReadonlyArray<Link<RoadF>>, number>()
-      for (const ch of grown(chains)) {
-        order.set(ch, order.size)
-        profile(ch, { w: (r) => r.w, ...pass, mouths: true, reach: true, meets: true }, [
-          ...roadBounds(ch),
-          ...overpasses.bounds(ch),
-        ])
-      }
-      const short = overpasses.unmet(chains, (ch) => order.get(ch)!)
-      if (short.length === 0 || round === MAX_REFITS) break
-      for (const ch of short) overpasses.rise(ch)
-      restore(before)
-    }
-  }
+  roadPasses({ roads, ground, reach, profiler, rail: { roadBounds, roadLimits }, overpasses })
   // The paths' and steps' bridges and tunnels and the piers, after every road, and the paths and
   // steps at grade leading from them (path-pass.ts).
   const levelAt = waterLevel(wet.carved, water, wp0)
@@ -368,6 +339,8 @@ export const profileTerrain = (src: Sources, dem: Dem, lap: (label: string) => v
     ),
     /** The approaches' lines by road (path-approaches.ts), their z undefined where the finished grid's drawn mesh gives it. */
     approaches: approaches.lines,
+    /** The least level over a bore of each node the approaches left on the ground there (`shippedLevel`). */
+    leastAt: approaches.leastAt,
     /** The level crossings: the road and rail piece sharing a vertex (with its index in the piece's output polyline). */
     levels: levels.map(({ rl, rd, v }) => ({
       road: roadOf.get(rd)!,
@@ -437,7 +410,10 @@ export const finishTerrain = (src: Sources, profiled: Profiled, lap: (label: str
       const onGrid = (v: V) => r1(onMesh(r1(v.x), r1(v.y)))
       const a = profiled.approaches.get(roads[i]!)
       if (a !== undefined)
-        return { pts: flatLine(a.pts), z: a.pts.map((v, k) => r1(a.z[k] ?? onGrid(v))) }
+        return {
+          pts: flatLine(a.pts),
+          z: a.pts.map((v, k) => r1(shippedLevel(a, k, onGrid(v), profiled.leastAt))),
+        }
       return line ?? { pts: flatLine(roads[i]!.pts), z: roads[i]!.pts.map(onGrid) }
     }),
     bed: grid.bed,

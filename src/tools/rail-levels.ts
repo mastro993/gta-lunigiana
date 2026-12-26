@@ -4,13 +4,13 @@
 // keeps its own grade and the road, profiled after it, meets it there (a rail pinned to the road's
 // level made a V of up to 5% in its grade).
 import { UNDERPASS } from "../sim/map/kinds.ts"
-import type { Linear } from "./chains.ts"
+import { DECK, type Linear } from "./chains.ts"
 import type { RailF, RoadF, WaterF } from "./features.ts"
 import { along, arcLengths, boxesMeet, crossings, lineBox, type V } from "./geometry.ts"
 import type { Limit } from "./junction-reach.ts"
 import type { Profile } from "./profile-fit.ts"
 import { type Bound, ROAD_PASSES } from "./profiles.ts"
-import { DECK, naturalAt } from "./road-levels.ts"
+import { naturalAt } from "./road-levels.ts"
 
 /** What the bounds are read from: the rail, the roads, the water with its surface profiles, the uncarved ground, and each profiled line's z at arc length s. */
 interface LevelsInput {

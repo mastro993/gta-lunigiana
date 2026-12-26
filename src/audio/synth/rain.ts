@@ -12,11 +12,12 @@
  *
  * @module audio/synth/rain
  */
-import { bufferOf, crackleSamples, loop, smoothstep } from "../buffers.ts"
+import { crackleSteps, gainTo, loop, scale, smoothstep, type Steps } from "../buffers.ts"
 import type { Continuous, VoiceFactory } from "../types.ts"
-import { bubbleTexture } from "./bubbles.ts"
+import { bubbleLoop, ring } from "./bubbles.ts"
 import { rayleigh } from "./crash/dsp.ts"
-import { fadeOut, glide, normalise, outlet, shuffled, unit } from "./graph.ts"
+import { fadeOut, glide, outlet, shuffled, unit } from "./graph.ts"
+import { loopsOf } from "./loops.ts"
 
 type Rain = Extract<Continuous, { readonly kind: "rain" }>
 type Roof = Extract<Continuous, { readonly kind: "roof" }>
@@ -113,31 +114,17 @@ export const rainMix = (sound: Rain): RainMix => {
   }
 }
 
-/** Rain on water: small bubbles (the type I, about 15 kHz, and the larger type II drops' 2–10 kHz plinks), Poisson at 1500 a second (Medwin and Nystuen 1992; `bubbleTexture` above γ 5 sounds like rain). */
+/** Rain on water: small bubbles (the type I, about 15 kHz, and the larger type II drops' 2–10 kHz plinks), Poisson at 1500 a second (Medwin and Nystuen 1992; `bubbleSteps` above γ 5 sounds like rain). */
 const RAIN_ON_WATER = { rate: 1500, rMin: 0.0002, rMax: 0.0015, gamma: 5.5, xi: 0.1 } as const
 /** Seconds per texture loop: long enough not to be heard repeating under the hiss. */
 const LOOP_SECONDS = 6
 
-/** A buffer `make` makes once per context, on first use (a few ms on the main thread, the first time that voice plays). */
-const once = (make: (ctx: BaseAudioContext) => AudioBuffer) => {
-  const made = new WeakMap<BaseAudioContext, AudioBuffer>()
-  return (ctx: BaseAudioContext): AudioBuffer => {
-    let buffer = made.get(ctx)
-    if (buffer === undefined) made.set(ctx, (buffer = make(ctx)))
-    return buffer
-  }
-}
-
-/** Sparse drops near the ears. */
-const sparseOf = once((ctx) =>
-  bufferOf(ctx, crackleSamples(ctx.sampleRate * LOOP_SECONDS, ctx.sampleRate, SPARSE)),
+/** Its loops: sparse drops near the ears, and the bubbles where it falls on water. */
+const falling = loopsOf(["drops", "bubbles"], (key, sampleRate) =>
+  key === "drops"
+    ? crackleSteps(sampleRate * LOOP_SECONDS, sampleRate, SPARSE)
+    : bubbleLoop(sampleRate, LOOP_SECONDS / 2, RAIN_ON_WATER),
 )
-/** Rain on water, peaking at 1. */
-const bubblesOf = once((ctx) => {
-  const samples = bubbleTexture(ctx.sampleRate, LOOP_SECONDS / 2, RAIN_ON_WATER)
-  normalise([samples], 1)
-  return bufferOf(ctx, samples)
-})
 
 /** Rain around the listener: `rate` mm/h on leaves, roofs and paving, open ground and water in the shares given. */
 export const rain: VoiceFactory<Rain> = ({ ctx, out, kit }) => {
@@ -167,7 +154,7 @@ export const rain: VoiceFactory<Rain> = ({ ctx, out, kit }) => {
     .connect(roar)
     .connect(sheets)
   // The drops near the ears: a sparse layer of big ones and the kit's dense grains, through what they land on.
-  const big = loop(ctx, sparseOf(ctx)),
+  const big = loop(ctx, falling.get(ctx, "drops")),
     sparse = layer(),
     dense = layer(),
     small = shuffled(ctx, kit.crackle, dense),
@@ -190,7 +177,7 @@ export const rain: VoiceFactory<Rain> = ({ ctx, out, kit }) => {
     .connect(new BiquadFilterNode(ctx, { type: "highpass", frequency: 900, Q: 0.7 }))
     .connect(ground)
     .connect(sheets)
-  const bubbles = loop(ctx, bubblesOf(ctx)),
+  const bubbles = loop(ctx, falling.get(ctx, "bubbles")),
     water = layer()
   bubbles.connect(water).connect(sheets)
   let first = true
@@ -214,6 +201,7 @@ export const rain: VoiceFactory<Rain> = ({ ctx, out, kit }) => {
     stop: (now) => fadeOut(level, [pink, gust, brown, big, small.control, bubbles], now),
   }
 }
+rain.prepare = falling.prepare
 
 /**
  * The modes a drop rings on a car (Hz, Q): the roof panel, damped steel on bitumen pads (95–560 Hz, Q 6–8), and the windscreen
@@ -237,16 +225,16 @@ const DRUM_RATE = 16000
 const DRUMS = 40
 
 /**
- * `seconds` of drops striking a car's roof and windscreen, `perSecond` (Poisson) at `sampleRate`: each drop a click of its impact,
- * then every mode ringing as strongly as where it landed lets it, most drops small and a few big; RMS 0.2, looping seamlessly
- * (a mode ringing past the end wraps to the start).
+ * `seconds` of drops striking a car's roof and windscreen, `perSecond` (Poisson) at `sampleRate`, in short steps: each drop a click
+ * of its impact, then every mode ringing as strongly as where it landed lets it, most drops small and a few big; RMS 0.2, looping
+ * seamlessly (a mode ringing past the end wraps to the start).
  */
-export const drumSamples = (
+export function* drumSteps(
   sampleRate: number,
   seconds: number,
   perSecond: number,
   random: () => number = Math.random,
-): Float32Array<ArrayBuffer> => {
+): Steps {
   const n = Math.floor(sampleRate * seconds),
     out = new Float32Array(n)
   for (
@@ -260,33 +248,25 @@ export const drumSamples = (
       out[(i0 + j) % n]! += 0.3 * size * (random() * 2 - 1)
     for (const [hz, q, gain] of MODES) {
       if (hz >= 0.45 * sampleRate) continue
-      // A damped sine by its two-term recurrence, until 40 dB down.
+      // A damped sine until 40 dB down, a Rayleigh draw strong: how much a drop landing at a random spot excites this mode.
       const decay = (Math.PI * hz) / q,
-        r = Math.exp(-decay / sampleRate),
-        w = (2 * Math.PI * hz) / sampleRate
-      const c = 2 * r * Math.cos(w),
-        k2 = r * r,
-        length = Math.min(n, Math.ceil((Math.log(100) / decay) * sampleRate))
-      // A Rayleigh draw: how strongly a drop landing at a random spot excites this mode.
-      let prev = 0,
-        cur = size * gain * rayleigh(random) * Math.sin(w)
-      for (let j = 0, i = i0 % n; j < length; j++, i = i + 1 === n ? 0 : i + 1) {
-        out[i]! += cur
-        const next = c * cur - k2 * prev
-        prev = cur
-        cur = next
-      }
+        length = Math.min(n, Math.ceil((Math.log(100) / decay) * sampleRate)),
+        strength = size * gain * rayleigh(random)
+      const w = (2 * Math.PI * hz) / sampleRate
+      ring(out, i0 % n, length, strength, w, Math.exp(-decay / sampleRate), 0, sampleRate)
     }
+    yield
   }
-  let energy = 0
-  for (const v of out) energy += v * v
-  const gain = energy > 0 ? 0.2 / Math.sqrt(energy / n) : 0
-  for (let i = 0; i < n; i++) out[i]! *= gain
+  scale(out, gainTo(0.2, out))
   return out
 }
 
 /** The drumming loop. */
-const drumsOf = once((ctx) => bufferOf(ctx, drumSamples(DRUM_RATE, LOOP_SECONDS, DRUMS), DRUM_RATE))
+const drumming = loopsOf(
+  ["drums"],
+  (_, sampleRate) => drumSteps(sampleRate, LOOP_SECONDS, DRUMS),
+  DRUM_RATE,
+)
 
 /**
  * The roof's layers by rate: separate drops drumming, the dense patter ringing the panel, the sheet's roar, as shares of one level
@@ -322,9 +302,9 @@ export const roof: VoiceFactory<Roof> = ({ ctx, out, kit }) => {
   cabin.connect(law).connect(level)
   const layer = () => new GainNode(ctx, { gain: 0 })
   // Two copies of the drumming loop at different paces, so the pattern never repeats within a minute.
-  const drumming = drumsOf(ctx),
-    one = loop(ctx, drumming),
-    two = loop(ctx, drumming, 1.13),
+  const drops = drumming.get(ctx, "drums"),
+    one = loop(ctx, drops),
+    two = loop(ctx, drops, 1.13),
     drums = layer()
   one.connect(drums)
   two.connect(drums)
@@ -360,3 +340,4 @@ export const roof: VoiceFactory<Roof> = ({ ctx, out, kit }) => {
     stop: (now) => fadeOut(level, [one, two, grains.control, pink], now),
   }
 }
+roof.prepare = drumming.prepare
