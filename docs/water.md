@@ -230,10 +230,13 @@ follow from the discharge per km², q.
 - **What a tile's first water lookup works out**: which parts of a river polygon's waterways run in
   it. Each reach is cut and tested against the outline's edges in its bands of y alone
   (`bandedSpans` in `src/sim/water/spans.ts`), to the bit as the build's `insideSpans` over the
-  whole outline. It is one step's or frame's work: in Node on a 4-core cloud container, over the 133
-  tiles with a river polygon, a tile's whole water takes 19 ms (32 ms the slowest, on the Magra),
-  and took 54 ms (69 ms) with the outline walked whole for each reach (medians of 5 builds, the code
-  compiled).
+  whole outline. A polygon a tile in memory has worked out already is taken from that tile
+  (`riversHere` in `rivers.ts`): each tile it lies in holds it and its waterways whole, so each
+  would work out the same, and it goes with the last tile in memory that holds it. It is one step's
+  or frame's work: in Node on a 4-core cloud container, over the 133 tiles with a river polygon, a
+  tile's whole water takes 18 ms as the first tile to hold its polygons (30 ms the slowest) and 7.5
+  ms as a later one (17 ms), 2 of the 133 over 16 ms, and took 53 ms (64 ms), 90 of them over 16 ms,
+  with the outline walked whole for each reach (medians of 5 builds, the code compiled).
 - **What a lookup reads of a river polygon** (`holds` in `spans.ts`, `nearestIn` in `rivers.ts`): a
   polygon and its waterways lie whole in every tile the polygon lies in, the Magra's with 1,632
   vertices on its outline and 2,302 reaches, and every vehicle, parked ones too, person and animal
@@ -242,14 +245,18 @@ follow from the discharge per km², q.
   reach is sought among those that can be the nearest to a point of its 32 m square: the ones no
   farther from the square's middle than the nearest and the square's diagonal. A ring's bands are
   gathered on its first lookup and a square's reaches on the square's, by one walk over them all, as
-  every lookup took before; both go with the tile. The answers are the full walk's to the bit, of
-  equally near reaches the first still.
+  every lookup took before; both go with the last tile that holds the polygon. The answers are the
+  full walk's to the bit, of equally near reaches the first still.
   In Node on a 4-core cloud container a lookup at a road point takes 0.55 µs in Sarzana's tile (4.40
   walking them all), 0.48 µs in one of the Magra's higher up (5.39) and 0.18 µs in Monzone's (0.21),
   and a step on foot in Sarzana 2.51 ms (3.10; medians of three runs' means). A square's first
   lookup took 0.2 ms, 0.38 at most, as traffic crossed two of the Magra's bridges, one in a step.
   The lists take 22 KB a tile (median of 65 with a river polygon), 250 KB at most, once every square
-  has been looked up.
+  has been looked up. A shared polygon gathers the lists of every square the player has passed for
+  as long as a tile near the river is in memory: on a drive down the whole Magra (58.8 km, 6,311 of
+  its polygon's 6,340 squares looked up), the heap after a collection ended at 67.7 MB and peaked at
+  77.1 MB, 67.6 and 77.9 MB with each tile keeping its own and no lists, and stood at 56.2 and 56.1
+  MB once every tile was dropped.
 - **A river polygon's flow width** (`Water.span`, `src/tools/water-span.ts`, issue #21): the depth and
   the current of a waterway where it runs in a river polygon follow the polygon's width, not the
   line's `w`, which is one number a way. The Magra is one OSM way of 25 m from Aulla to the sea and
@@ -563,6 +570,8 @@ papers' ([weather.md](weather.md#the-climate-sources-record)); none of their dat
 | `src/sim/water/__tests__/channel.map-test.ts` (`pnpm test:map`) | the whole rail bed of the map dry where a stream crosses it, at the same three flows |
 | `src/sim/water/__tests__/spans.test.ts` | `bandedSpans` giving `insideSpans`' parts to the bit, for segments on a polygon's edges and vertices, across them, by them and clear of them |
 | `src/sim/water/__tests__/spans.map-test.ts` (`pnpm test:map`) | the same for every waterway of every river polygon |
+| `src/sim/water/__tests__/rivers-shared.test.ts` | the Tassonaro's polygon worked out once for the two tiles it lies in, the same whichever came first, and again once every tile that held it is dropped (red with each tile working out its own) |
+| `src/sim/water/__tests__/rivers-shared.map-test.ts` (`pnpm test:map`) | in every tile, the river polygons it takes from the others to the bit those it works out alone |
 | `src/sim/water/__tests__/swim.test.ts` | the hold (an adult's 1.2 m²/s, a child's 0.4), off the feet and back on, a swimmer's feet 0.7 of its height under the surface and never under the bed, wading's slowing, a sprint slowed to a wade by knee depth |
 | `src/sim/__tests__/water.test.ts` | the Lucido's depth and current at the mean and in a spate; the player wading across, swept, swimming and out, and dry once he gets into a car in the water; people and animals swimming out and the dead drifting; a calm dog stopping at a spate's edge; a Panda holding in the Lucido and floating off in a spate; buoyancy at 0.3 and 0.7 m; a Panda ploughing to a third slower in a second of ankle-deep water, the truck hardly; stalling; a bridge keeping a walker dry, on every verge over the water of the bridges within 2 km of Monzone; the rivers rising under rain and falling back; determinism and a save mid-swim (determinism in `water.long-test.ts`) |
 | `src/tools/__tests__/water-span.test.ts`, `water.test.ts` (`waterLine`) | a polygon's width the same along a straight river and across it, an island taking its share off it (95 m of a 100 m river with a 20 m island), a creek running in from the side the river's width at its mouth and its own 10 m up it; a vertex in a polygon taking its width where wider than the line's, none for a line with no vertex widened; the samples either side of a polygon's edge kept |
