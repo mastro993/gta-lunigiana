@@ -692,6 +692,10 @@ _Avoid_: light cones, volumetric lights, headlight beams (the pool's `SpotLight`
 The graphics switch's mirror of the frame in the sea, lakes and rivers: the post pass follows each water texel's reflected ray up the screen through the depth texture and mixes in the first drawn surface it meets, by the texel's mirror share (`src/render/reflections.ts`). It mirrors only what the frame shows.
 _Avoid_: SSR in prose, planar reflections, shine (the glint's)
 
+**Depth block**:
+The nearest and the farthest depth of 2 × 8 texels of the scene's target, which a pass writes while the water reflections are on, so a reflected ray steps over the whole block where nothing in it can be what it meets (`src/render/reflections.ts`).
+_Avoid_: tile, cell, mip, pyramid
+
 **Weather detail**:
 The graphics switch's level (Off, Low, High) for what the weather leaves in the frame: from Low the rain splashes and the snow tracks, at High also the trails' spray and dust (`src/render/splashes.ts`, `src/render/trails.ts`).
 _Avoid_: weather effects (the rain, snow, fog and lightning every preset draws), particles

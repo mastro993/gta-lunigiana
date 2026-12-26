@@ -60,17 +60,17 @@ const recorder = (width: number, height: number) => {
 
 // Regression: compiled while the canvas was bound, every program was an sRGB-output twin no frame used
 // (26 programs against 16), and the ones the frames draw with compiled mid-game.
-test("compile builds the programs into the target the scene renders into and draws the bloom's passes once, then binds the canvas again", () => {
+test("compile builds the programs into the target the scene renders into and draws the water reflections' blocks and the bloom's passes once, then binds the canvas again", () => {
   const { renderer, compiled, rendered, bound } = recorder(640, 360)
   const view = new PixelView(renderer),
     scene = new Scene()
   view.resize(640, 360, 1)
   view.compile(scene, new Group())
   assert.equal(bound(), null, "the canvas bound again")
-  const bloom = rendered.splice(0)
+  const warmed = rendered.splice(0)
   assert.ok(
-    bloom.length === 3 && new Set(bloom).size === 3 && !bloom.includes(null),
-    "the bright pass and the two blurs, each into its own grid, with the bloom off",
+    warmed.length === 4 && new Set(warmed).size === 4 && !warmed.includes(null),
+    "the blocks, the bright pass and the two blurs, each into its own target, with both switches off",
   )
   view.render(scene)
   const [target, graded, canvas] = rendered
@@ -97,6 +97,32 @@ test("no bloom pass renders while the bloom is off; on, its bright pass and two 
     assert.equal(rendered.length, on ? 6 : 3, `${rendered.length} passes with the bloom ${on}`)
     assert.equal(new Set(rendered).size, rendered.length, "each pass into its own target")
     assert.equal(rendered.at(-1), null, "the present pass last, to the canvas")
+  }
+})
+
+test("no blocks' pass renders while the water reflections are off; on, one renders into its own target between the scene and the post pass, and none where the browser renders to no 32-bit float target", () => {
+  for (const floats of [true, false]) {
+    const { renderer, rendered } = recorder(1280, 720)
+    Object.assign(renderer, { extensions: { has: () => floats } })
+    const view = new PixelView(renderer),
+      scene = new Scene()
+    view.resize(1280, 720, 1)
+    view.render(scene)
+    const [target, graded, canvas] = rendered
+    for (const on of [false, true, false]) {
+      view.reflections.uWaterReflections.value = on
+      rendered.length = 0
+      view.render(scene)
+      if (!on || !floats) {
+        assert.deepEqual(rendered, [target, graded, canvas], `${on}, ${floats}`)
+        continue
+      }
+      assert.equal(rendered.length, 4)
+      assert.deepEqual([rendered[0], rendered[2], rendered[3]], [target, graded, canvas])
+      const blocks = rendered[1] as { width: number; height: number },
+        { width, height } = target as { width: number; height: number }
+      assert.deepEqual([blocks.width, blocks.height], [Math.ceil(width / 2), Math.ceil(height / 8)])
+    }
   }
 })
 

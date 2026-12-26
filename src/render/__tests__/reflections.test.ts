@@ -1,13 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { Vector3 } from "three"
+import { Vector2, Vector3 } from "three"
 
 import { DECK_SLAB } from "../../sim/map/kinds.ts"
 import { DEPTH_GLSL } from "../depth-effects.ts"
 import { waterMaterial } from "../geometry.ts"
-import { viewAxes, ZOOMS } from "../pipeline.ts"
-import { REFLECTIONS_GLSL } from "../reflections.ts"
+import { FAR, viewAxes, ZOOMS } from "../pipeline.ts"
+import { BLOCKS_FRAGMENT, BLOCKS_VERTEX, blocksSize, REFLECTIONS_GLSL } from "../reflections.ts"
 import { WATER_FRAGMENT } from "../sky/water-shader.ts"
 
 /** A number the reflections' GLSL holds, by the pattern around it. */
@@ -16,6 +16,7 @@ const read = (pattern: RegExp): number => {
   assert.ok(found !== undefined, `${pattern} in REFLECTIONS_GLSL`)
   return Number(found)
 }
+const f32 = Math.fround
 const REACH = read(/i <= (\d+); i\+\+/),
   THICKNESS = read(/gap < ([\d.]+)\)/),
   FADE = read(/edge \/ ([\d.]+), 0\.0, 1\.0/)
@@ -72,9 +73,363 @@ const frame = (faces: ReadonlyArray<Face>, size: number, mirror: number, texel =
         ? { depth: hit.s - OFFSET * waterSlope, shows: hit, alpha: 1 - mirror }
         : { depth: hit.s, shows: hit, alpha: 1 }
   })
-  return { size, texel, toPlane, column }
+  const depths = { width: size, height: size, at: (_: number, y: number) => column[y]!.depth }
+  return { size, texel, toPlane, column, depths, blocks: blocksOf(depths) }
 }
 type Frame = ReturnType<typeof frame>
+
+/** A block's rows and columns, and the metres past its depths a ray must clear, as the GLSL has them. */
+const ROWS = read(/int\(q\.y\) % (\d+) == 0/),
+  COLUMNS = read(/ivec2\(q\) \/ ivec2\((\d+), /),
+  SLACK = read(/ends\.x - ([\d.]+) \|\|/)
+
+/** A target `width` × `height` texels with a depth (m) for each. */
+interface Depths {
+  readonly width: number
+  readonly height: number
+  readonly at: (x: number, y: number) => number
+}
+/** A ray as `waterReflection` sets it out: its texel, its step on the screen, the water's depth and what a step adds. */
+interface Ray {
+  readonly x: number
+  readonly y: number
+  readonly stride: { readonly x: number; readonly y: number }
+  readonly surface: number
+  readonly deeper: number
+}
+
+/** `BLOCKS_FRAGMENT` on the CPU: a block's nearest and farthest depth, 0 under texel row `from`, worked out when it is read. */
+const blocksOf = (f: Depths, from = 0) => {
+  assert.ok(BLOCKS_FRAGMENT.includes("ends = vec2(min(ends.x, d), max(ends.y, d));"))
+  assert.ok(BLOCKS_FRAGMENT.includes("if (float(end.y) <= vFrom) return;"))
+  const { x: across, y: up } = blocksSize(new Vector2(f.width, f.height))
+  return (column: number, row: number) => {
+    if (column < 0 || column >= across || row < 0 || row >= up)
+      assert.fail(`block ${column}, ${row} is off the ${across} × ${up} target`)
+    const x0 = column * COLUMNS,
+      y0 = row * ROWS
+    let near = Infinity,
+      far = 0
+    if (Math.min(y0 + ROWS, f.height) <= from) return { near: 0, far: 0 }
+    for (let y = y0; y < Math.min(y0 + ROWS, f.height); y++)
+      for (let x = x0; x < Math.min(x0 + COLUMNS, f.width); x++) {
+        near = Math.min(near, f.at(x, y))
+        far = Math.max(far, f.at(x, y))
+      }
+    return { near, far }
+  }
+}
+
+/**
+ * `waterReflection`'s march on the CPU: where on the screen the ray meets something, and the depths
+ * and blocks it read. Without `blocks`, a texel a step. Each sum goes through `round`, a 32-bit
+ * float's rounding as the GPU's unless given.
+ */
+const march = (
+  f: Depths,
+  ray: Ray,
+  blocks?: ReturnType<typeof blocksOf>,
+  round: (v: number) => number = Math.fround,
+) => {
+  const { stride, surface, deeper } = ray
+  const depthOfRay = (i: number) => round(surface + round(deeper * i))
+  let x = round(ray.x + 0.5 + stride.x),
+    y = round(ray.y + 0.5 + stride.y),
+    reads = 0,
+    written = blocks !== undefined && stride.y >= Math.abs(stride.x)
+  for (let i = 2; i <= REACH; i++) {
+    x = round(x + stride.x)
+    y = round(y + stride.y)
+    if (x < 0 || x >= f.width || y >= f.height) break
+    if (written && Math.floor(y) % ROWS === 0) {
+      let lastX = x,
+        lastY = y
+      for (let k = 1; k < ROWS; k++) {
+        lastX = round(lastX + stride.x)
+        lastY = round(lastY + stride.y)
+      }
+      const column = Math.floor(x / COLUMNS),
+        row = Math.floor(y / ROWS),
+        beside = Math.floor(Math.min(Math.max(lastX, 0), f.width - 1) / COLUMNS)
+      if (Math.abs(beside - column) <= 1) {
+        let { near, far } = blocks!(column, row)
+        reads++
+        written = near > 0
+        if (written && beside !== column) {
+          const other = blocks!(beside, row)
+          reads++
+          near = Math.min(near, other.near)
+          far = Math.max(far, other.far)
+        }
+        const enters = depthOfRay(i),
+          leaves = depthOfRay(i + ROWS - 1)
+        if (
+          written &&
+          (Math.max(enters, leaves) < near - SLACK ||
+            Math.min(enters, leaves) > far + THICKNESS + SLACK)
+        ) {
+          x = lastX
+          y = lastY
+          i += ROWS - 1
+          continue
+        }
+      }
+    }
+    reads++
+    const gap = round(depthOfRay(i) - f.at(Math.floor(x), Math.floor(y)))
+    if (gap >= 0 && gap < THICKNESS) return { met: { x, y }, reads }
+  }
+  return { met: undefined, reads }
+}
+
+test("the march in the shader is the one these tests run", () => {
+  for (const line of [
+    "vec2 q = t + 0.5 + stride;\n    bool blocks = screen.y >= abs(screen.x);\n    for (int i = 2; i <= ",
+    "if (q.x < 0.0 || q.x >= uRtSize.x || q.y >= uRtSize.y) break;",
+    "float plus(float a, float b) { return uintBitsToFloat(floatBitsToUint(a + b) ^ (uint(uRtSize.x) >> 16)); }",
+    `vec2 last = vec2(${"plus(".repeat(ROWS - 1)}q.x${", stride.x)".repeat(ROWS - 1)}, q.y + ${(ROWS - 1).toFixed(4)} * stride.y);`,
+    `ivec2 at = ivec2(q) / ivec2(${COLUMNS}, ${ROWS});`,
+    `int beside = int(clamp(last.x, 0.0, uRtSize.x - 1.0)) / ${COLUMNS};`,
+    "if (abs(beside - at.x) <= 1) {",
+    "vec2 ends = texelFetch(tBlocks, at, 0).rg;",
+    "blocks = ends.x > 0.0;",
+    "if (blocks && beside != at.x) {",
+    "vec2 other = texelFetch(tBlocks, ivec2(beside, at.y), 0).rg;",
+    "ends = vec2(min(ends.x, other.x), max(ends.y, other.y));",
+    `float enters = surface + deeper * float(i), leaves = surface + deeper * float(i + ${ROWS - 1});`,
+    `if (blocks && (max(enters, leaves) < ends.x - ${SLACK.toFixed(4)} || min(enters, leaves) > ends.y + ${(THICKNESS + SLACK).toFixed(4)})) {`,
+    `q = last;\n            i += ${ROWS - 1};\n            continue;`,
+    "float gap = surface + deeper * float(i) - depthOf(floor(q));",
+    "if (gap >= 0.0 && gap < ",
+  ])
+    assert.ok(REFLECTIONS_GLSL.includes(line), line)
+})
+
+/** Numbers in [0, 1) off `seed` (mulberry32), the same each run. */
+const dice = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+
+test("stepping over blocks never passes a texel the one-texel march meets: over frames of water, banks, thin branches and things nearer the camera, every ray, straight or drifting, meets the same texel at the same point", () => {
+  const roll = dice(263)
+  const width = 451,
+    height = 266
+  let met = 0,
+    drifted = 0,
+    steps = 0,
+    skipped = 0
+  for (let n = 0; n < 12; n++) {
+    // Ground falling away up the screen from 400 m, 1.7 times a texel's metres a row as level ground does, with boxes on
+    // it: nearer than it by 1 to 40 m, from one texel wide to a wall.
+    const depth = new Float32Array(width * height)
+    for (let y = 0; y < height; y++) depth.fill(400 + 0.2165 * y, y * width, (y + 1) * width)
+    for (let k = 0; k < 40; k++) {
+      const wide = 1 + Math.floor(roll() ** 3 * 60),
+        tall = 1 + Math.floor(roll() ** 2 * 60),
+        x0 = Math.floor(roll() * width),
+        y0 = Math.floor(roll() * height),
+        nearer = 1 + roll() ** 2 * 40
+      for (let y = y0; y < Math.min(y0 + tall, height); y++)
+        for (let x = x0; x < Math.min(x0 + wide, width); x++)
+          depth[y * width + x] = 400 + 0.2165 * y0 - nearer * roll()
+    }
+    const f = { width, height, at: (x: number, y: number) => depth[y * width + x]! },
+      blocks = blocksOf(f)
+    for (let k = 0; k < 4000; k++) {
+      // Level water's ray drifts by its depths' rounding alone; a sloping river's by up to a texel a step.
+      const drift = (roll() - 0.5) * [0, 0.006, 0.1, 2][k % 4]!
+      const ray = {
+        x: Math.floor(roll() * width),
+        y: Math.floor(roll() * height * 0.8),
+        stride: { x: f32(drift), y: 1 },
+        surface: 0,
+        deeper: f32(0.0722 * (1 + (roll() - 0.5) * (k % 4))),
+      }
+      const from = { ...ray, surface: f32(f.at(ray.x, ray.y) + 0.2165) }
+      const slow = march(f, from),
+        fast = march(f, from, blocks)
+      assert.deepEqual(fast.met, slow.met, `frame ${n}, ${JSON.stringify(from)}`)
+      if (slow.met !== undefined) {
+        met++
+        if (Math.floor(slow.met.x) !== ray.x) drifted++
+      }
+      steps += slow.reads
+      skipped += fast.reads
+    }
+  }
+  assert.ok(
+    met > 5000 && drifted > 1000,
+    `${met} rays meet something, ${drifted} in another column`,
+  )
+  assert.ok(skipped < steps / 2, `${skipped} reads for ${steps}`)
+})
+
+/** The 32-bit float `n` steps above `v` (below for a negative `n`). */
+const ulps = (v: number, n: number): number => {
+  FLOAT[0] = v
+  BITS[0] = BITS[0]! + (v < 0 ? -n : n)
+  return FLOAT[0]
+}
+const FLOAT = new Float32Array(1),
+  BITS = new Int32Array(FLOAT.buffer)
+
+test("on targets of any size, down to one texel, the blocks meet what the one-texel march meets where depths stand right at the ray and right at the thickness behind it, at blocks' and the target's edges", () => {
+  const roll = dice(1963)
+  const pick = <T>(of: ReadonlyArray<T>): T => of[Math.floor(roll() * of.length)]!
+  let met = 0,
+    top = 0,
+    side = 0,
+    skips = 0
+  for (const [width, height] of [
+    [1, 1],
+    [1, 40],
+    [2, 8],
+    [3, 5],
+    [7, 9],
+    [16, 16],
+    [17, 33],
+    [33, 267],
+    [320, 7],
+    [455, 268],
+    [451, 271],
+  ] as const) {
+    for (let n = 0; n < 1500; n++) {
+      const drift = f32((roll() - 0.5) * pick([0, 1e-7, 1e-4, 0.014, 0.25, 2]))
+      const ray: Ray = {
+        x: pick([0, width - 1, Math.floor(roll() * width)]),
+        y: pick([0, Math.floor(roll() * height)]),
+        stride: { x: drift, y: 1 },
+        surface: f32(pick([2, 60, 400, 1500, 2900]) + roll()),
+        deeper: f32(pick([0, 0.0722, -0.0722, 0.4, -0.4, roll() - 0.5])),
+      }
+      // Every depth far behind the ray but for a few texels on its path, each a hair either side of a hit.
+      const path = new Map<number, number>()
+      const behind = f32(ray.surface + 200),
+        last = Math.min(REACH, height + 1)
+      let x = f32(ray.x + 0.5 + drift)
+      for (let i = 2; i <= last; i++) {
+        x = f32(x + drift)
+        if (roll() > 0.05) continue
+        const at = f32(ray.surface + f32(ray.deeper * i)),
+          depth = f32(at - pick([0, THICKNESS]))
+        path.set((ray.y + i) * width + Math.floor(x), ulps(depth, pick([-2, -1, 0, 1, 2])))
+      }
+      const f = {
+        width,
+        height,
+        at: (cx: number, cy: number) => path.get(cy * width + cx) ?? behind,
+      }
+      const slow = march(f, ray),
+        fast = march(f, ray, blocksOf(f))
+      assert.deepEqual(fast.met, slow.met, `${width}×${height}, ${JSON.stringify(ray)}`)
+      if (slow.met !== undefined) {
+        met++
+        if (slow.met.y > height - 1) top++
+        if (slow.met.x < 1 || slow.met.x > width - 1) side++
+      }
+      if (fast.reads < slow.reads) skips++
+    }
+  }
+  assert.ok(
+    met > 1000 && top > 20 && side > 100 && skips > 1000,
+    `${met} met, ${top} in the top row, ${side} in a side column, ${skips} read less`,
+  )
+})
+
+test("no block is stepped over that holds a hit, though a GPU rounds every sum and product of the march and of the skip 3 floats apart the worst way, at every depth the camera draws", () => {
+  const off = 3
+  // Each sum the shader makes, as low and as high as that leaves it.
+  const [low, high] = [-off, off].map((n) => (v: number) => ulps(f32(v), n)) as [
+    (v: number) => number,
+    (v: number) => number,
+  ]
+  const ray = (to: (v: number) => number, surface: number, deeper: number, i: number) =>
+    to(surface + to(deeper * i))
+  let close = 0
+  for (let range = 4; range <= FAR; range += 29)
+    for (const deeper of [0, 0.0722, -0.0722, 0.4, -0.4, 1.3])
+      for (let row = 0; row < ROWS; row++)
+        for (const edge of [0, THICKNESS])
+          for (let n = -80; n <= 80; n += 5) {
+            const i = 2 + 8 * (range % 31),
+              surface = f32(range),
+              at = f32(surface + f32(deeper * (i + row)))
+            const depth = ulps(f32(at - edge), n)
+            if (depth < 1 || at > FAR) continue
+            const hit =
+              high(ray(high, surface, deeper, i + row) - low(depth)) >= 0 &&
+              low(ray(low, surface, deeper, i + row) - high(depth)) < THICKNESS
+            if (!hit) continue
+            close++
+            const ends = [i, i + ROWS - 1],
+              nearest = Math.max(...ends.map((k) => ray(low, surface, deeper, k))),
+              farthest = Math.min(...ends.map((k) => ray(high, surface, deeper, k)))
+            if (
+              nearest < high(high(depth) - SLACK) ||
+              farthest > low(low(depth) + f32(THICKNESS + SLACK))
+            )
+              assert.fail(`a texel ${depth} m deep, ${edge} m from the ray at ${at} m`)
+          }
+  assert.ok(close > 10_000, `${close} depths near a hit`)
+})
+
+test("a ray over open water reads under a fifth of the depths, and one where no block is written a single block more than all of them", () => {
+  const sea = { width: 455, height: 268, at: (_: number, y: number) => 400 + 0.2165 * y }
+  const ray = { x: 200, y: 3, stride: { x: 0, y: 1 }, surface: 400.9, deeper: 0.0722 }
+  const slow = march(sea, ray).reads
+  assert.equal(slow, REACH - 1)
+  const { reads } = march(sea, ray, blocksOf(sea))
+  assert.ok(reads < slow / 5, `${reads} reads for ${slow}`)
+  assert.equal(march(sea, ray, blocksOf(sea, sea.height)).reads, slow + 1)
+})
+
+/** `BLOCKS_VERTEX` on the CPU: the texel row the blocks are written from, for a target whose texels `water` picks. */
+const writtenFrom = (width: number, height: number, water: (x: number, y: number) => boolean) => {
+  const [, across, up] = /apart = uRtSize \/ vec2\(([\d.]+), ([\d.]+)\);/
+    .exec(BLOCKS_VERTEX)!
+    .map(Number)
+  const saves = Number(/apart\.x \* apart\.y \* ([\d.]+);/.exec(BLOCKS_VERTEX)?.[1])
+  for (const line of [
+    "vec2 t = (vec2(x, y) + 0.5) * apart;",
+    "if (texelFetch(tColor, ivec2(t), 0).a >= 1.0) continue;",
+    "lowest = min(lowest, max(t.y - apart.y, 0.0));",
+    "vFrom = saved > uRtSize.x * (uRtSize.y - lowest) ? lowest : uRtSize.y;",
+  ])
+    assert.ok(BLOCKS_VERTEX.includes(line), line)
+  const apart = { x: width / across!, y: height / up! }
+  let found = 0,
+    lowest = height
+  for (let y = 0; y < up!; y++)
+    for (let x = 0; x < across!; x++) {
+      const t = { x: (x + 0.5) * apart.x, y: (y + 0.5) * apart.y }
+      if (!water(Math.floor(t.x), Math.floor(t.y))) continue
+      found++
+      lowest = Math.min(lowest, Math.max(t.y - apart.y, 0))
+    }
+  return found * apart.x * apart.y * saves > width * (height - lowest) ? lowest : height
+}
+
+test("no block is written, so no depth read for one, with no water in view or too little to pay for them; a frame of sea writes them all, and a river across the screen those from just under it up", () => {
+  const from = (water: (x: number, y: number) => boolean) => writtenFrom(455, 268, water)
+  assert.equal(
+    from(() => false),
+    268,
+  )
+  assert.equal(
+    from((x, y) => x < 20 && y < 20),
+    268,
+    "a puddle",
+  )
+  assert.equal(
+    from(() => true),
+    0,
+  )
+  const river = from((_, y) => y >= 100 && y < 140)
+  assert.ok(river > 70 && river <= 100, `from row ${river}`)
+})
 
 /** `waterReflection` on the CPU, as the GLSL has it, over `f` (the same all along the camera's right, `f.size` texels wide): what the texel at row `y` and column `x` shows after its mirror, or the row it mirrors with its weight. */
 const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
@@ -82,10 +437,6 @@ const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
   assert.ok(REFLECTIONS_GLSL.includes("vec3 r = reflect(-uBack, normalOf(s));"))
   assert.ok(REFLECTIONS_GLSL.includes("float surface = d + max(abs(s.x), abs(s.y));"))
   assert.ok(REFLECTIONS_GLSL.includes("float deeper = -dot(r, uBack) * uTexel / along;"))
-  assert.ok(
-    REFLECTIONS_GLSL.includes("float gap = surface + deeper * float(i) - depthOf(floor(q));") &&
-      REFLECTIONS_GLSL.includes("if (gap >= 0.0 && gap < "),
-  )
   const depthOf = (ty: number) => f.column[ty]?.depth ?? 3000
   const share = Math.min(1, Math.max(0, 1 - f.column[y]!.alpha))
   if (!on || share <= 0) return undefined
@@ -106,10 +457,6 @@ const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
   if (sy2 <= 0) return undefined
   const along = Math.max(Math.abs(sx), sy2)
   const deeper = (-r.dot(back) * f.texel) / along
-  assert.ok(REFLECTIONS_GLSL.includes("vec2 q = t + 0.5 + stride;\n    for (int i = 2; i <= "))
-  assert.ok(
-    REFLECTIONS_GLSL.includes("if (q.x < 0.0 || q.x >= uRtSize.x || q.y >= uRtSize.y) break;"),
-  )
   assert.ok(
     REFLECTIONS_GLSL.includes("float side = stride.x < 0.0 ? q.x : uRtSize.x - q.x;") &&
       REFLECTIONS_GLSL.includes(
@@ -117,20 +464,14 @@ const mirrored = (f: Frame, y: number, on = true, x = f.size / 2) => {
       ),
   )
   const stride = { x: sx / along, y: sy2 / along }
-  let qx = x + 0.5 + stride.x,
-    qy = y + 0.5 + stride.y
-  for (let i = 2; i <= REACH; i++) {
-    qx += stride.x
-    qy += stride.y
-    if (qx < 0 || qx >= f.size || qy >= f.size) return undefined
-    const gap = surface + deeper * i - depthOf(Math.floor(qy))
-    if (gap >= 0 && gap < THICKNESS) {
-      const side = stride.x < 0 ? qx : f.size - qx
-      const edge = Math.min((f.size - qy) / stride.y, side / Math.max(Math.abs(stride.x), 1e-4))
-      return { texel: Math.floor(qy), weight: share * Math.min(1, Math.max(0, edge / FADE)) }
-    }
-  }
-  return undefined
+  const ray = { x, y, stride, surface, deeper },
+    exact = (v: number) => v
+  const { met } = march(f.depths, ray, undefined, exact)
+  assert.deepEqual(march(f.depths, ray, f.blocks, exact).met, met, `row ${y}, with the blocks`)
+  if (met === undefined) return undefined
+  const side = stride.x < 0 ? met.x : f.size - met.x
+  const edge = Math.min((f.size - met.y) / stride.y, side / Math.max(Math.abs(stride.x), 1e-4))
+  return { texel: Math.floor(met.y), weight: share * Math.min(1, Math.max(0, edge / FADE)) }
 }
 
 /** Where the level water at row `y` truly mirrors: what its reflected ray meets first. */

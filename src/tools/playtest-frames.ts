@@ -11,6 +11,7 @@ import { mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path"
 
 import type { GraphicsSwitches } from "../render/graphics.ts"
+import type { PixelView } from "../render/pipeline.ts"
 import { quantile } from "./playtest-drive.ts"
 
 /** Two frames compared: the pixels whose RGBA differ, and the most any channel differs (of 255). */
@@ -39,8 +40,17 @@ export interface Frames {
   readonly branchPng: string
 }
 
+/** The pixel view's cells the page script sets on the base's view: the atmosphere's, and each effect's switch, so both draw at the page's graphics switches. */
+export const CELLS = [
+  "post",
+  "depthEffects",
+  "reflections",
+  "splashes",
+  "bloom",
+] as const satisfies ReadonlyArray<keyof PixelView>
+
 /**
- * The page script's step that sets the base's post cells (`PixelView.post`) to the page's: a vector
+ * The page script's step that sets a group of the base's cells (`CELLS`) to the page's: a vector
  * or a colour copied into the base's own, a texture or a null taken as it is (both views draw with
  * one renderer, and the base's fresh view holds null where the page holds the sun shafts' shadow
  * map), any other value assigned, a cell the base lacks skipped. The page script runs its source,
@@ -138,7 +148,7 @@ export const timeFrames = async (
 /**
  * The page script (a dev build's `gta`, the game paused so nothing else draws) that imports the
  * base's `PixelView` from `<base>/render/pipeline.ts`, sets it as the page's view stands (the size,
- * the focus, the yaw, the zoom and the post pass's cells), then draws the scene with it twice and
+ * the focus, the yaw, the zoom and its cells, `CELLS`, again after each change of the switches), then draws the scene with it twice and
  * with the page's view once at the page's graphics switches, each read back in the task that drew
  * it. It times `rounds` rounds of `perRound` frames of each, each frame drawn alone, alternating, at each set of `sets` in
  * turn (`gta.graphics`; the page's own switches when `sets` is empty), so the GPU's clock moves
@@ -157,7 +167,8 @@ export const compareScript = (
   other.yaw = view.yaw
   other.texelsPerMetre = view.texelsPerMetre
   other.focus.copy(view.focus)
-  ;(${copyCells.toString()})(view.post, other.post)
+  const cells = () => { for (const group of ${JSON.stringify(CELLS)}) (${copyCells.toString()})(view[group], other[group] ?? {}) }
+  cells()
   const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight
   const draw = (v) => {
     v.render(scene)
@@ -181,7 +192,7 @@ export const compareScript = (
   const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2")
   const time = (v) => (${timeFrames.toString()})(gl, timer, () => v.render(scene), ${perRound})
   const sets = ${JSON.stringify(sets)}
-  const play = (set) => { for (const [key, level] of Object.entries(set ?? {})) gta.graphics.change(key, level) }
+  const play = (set) => { for (const [key, level] of Object.entries(set ?? {})) gta.graphics.change(key, level); cells() }
   const timed = (sets.length === 0 ? [undefined] : sets).map((set) => ({ set, baseMs: [], branchMs: [] }))
   for (let r = 0; r < ${rounds}; r++)
     for (const t of timed) { play(t.set); t.baseMs.push(await time(other)); t.branchMs.push(await time(view)) }

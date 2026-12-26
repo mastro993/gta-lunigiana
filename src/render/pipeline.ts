@@ -1,8 +1,9 @@
 /**
  * Pixel-art isometric pipeline (three 0.186): an orthographic camera at 30° elevation sitting
  * opposite screen-up (north-west of the focus at the home seat, turned by `render/swing`), the
- * scene rendered into a low-res HalfFloat target (~270 texels tall), then fullscreen passes. The post
- * pass runs once per texel into a texel-sized 32-bit float target: it mirrors the scene in the water
+ * scene rendered into a low-res HalfFloat target (~270 texels tall), then fullscreen passes. With the
+ * water reflections on, a pass writes the blocks of depth their march steps over (`reflections.ts`).
+ * The post pass runs once per texel into a texel-sized 32-bit float target: it mirrors the scene in the water
  * where its switch is on (`reflections.ts`), draws depth-edge outlines, the edge highlights and ambient
  * occlusion its switches turn on (`depth-effects.ts`) and the rain splashes (`splashes.ts`), paints the
  * hill's rock where the see-through cut leaves nothing drawn (`see-through.ts`), and lays the sky's
@@ -24,6 +25,7 @@ import {
   NearestFilter,
   Object3D,
   OrthographicCamera,
+  RGFormat,
   ShaderMaterial,
   Vector2,
   Vector3,
@@ -43,7 +45,13 @@ import {
   makeBloom,
 } from "./bloom.ts"
 import { DEPTH_GLSL, depthReach, makeDepthEffects } from "./depth-effects.ts"
-import { makeReflections, REFLECTIONS_GLSL } from "./reflections.ts"
+import {
+  BLOCKS_FRAGMENT,
+  BLOCKS_VERTEX,
+  blocksSize,
+  makeReflections,
+  REFLECTIONS_GLSL,
+} from "./reflections.ts"
 import { CUT_ROCK_GLSL, CUT_UNIFORMS } from "./see-through.ts"
 import { LIMIT_GLSL, makePost, POST_GLSL } from "./sky/post.ts"
 import { makeSplashes, SPLASHES_GLSL } from "./splashes.ts"
@@ -159,13 +167,14 @@ const mod4 = (k: number): number => ((k % 4) + 4) % 4
 const pass = (
   uniforms: Record<string, { value: unknown }>,
   fragmentShader: string,
+  vertexShader = "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
 ): FullScreenQuad =>
   new FullScreenQuad(
     new ShaderMaterial({
       uniforms,
       depthTest: false,
       depthWrite: false,
-      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      vertexShader,
       fragmentShader,
     }),
   )
@@ -221,10 +230,19 @@ export class PixelView {
    * render to 32-bit floats.
    */
   private readonly graded: WebGLRenderTarget
+  /** Whether the browser renders to 32-bit float targets. */
+  private readonly floats: boolean
+  /**
+   * The water reflections' blocks: each one's nearest and farthest depth (`reflections.ts`), in 32-bit
+   * floats so neither is rounded. A browser that cannot render to them never writes the target, which
+   * then reads 0, no block written, and each ray marches a texel a step.
+   */
+  private readonly blocks: WebGLRenderTarget
   /** The bloom's grids: the bright pass's ½ cells, the blur along x (¼ wide, ½ tall), then along y (¼ by ¼, read linearly). */
   private readonly half: WebGLRenderTarget
   private readonly wide: WebGLRenderTarget
   private readonly quarter: WebGLRenderTarget
+  private readonly blocksPass: FullScreenQuad
   private readonly postPass: FullScreenQuad
   private readonly brightPass: FullScreenQuad
   private readonly blurX: FullScreenQuad
@@ -258,6 +276,7 @@ export class PixelView {
     this.renderer = renderer
     this.targetHeight = targetHeight
     const texels = { minFilter: NearestFilter, magFilter: NearestFilter } as const
+    this.floats = renderer.extensions.has("EXT_color_buffer_float")
     this.target = new WebGLRenderTarget(1, 1, {
       ...texels,
       type: HalfFloatType,
@@ -265,7 +284,13 @@ export class PixelView {
     })
     this.graded = new WebGLRenderTarget(1, 1, {
       ...texels,
-      type: renderer.extensions.has("EXT_color_buffer_float") ? FloatType : HalfFloatType,
+      type: this.floats ? FloatType : HalfFloatType,
+      depthBuffer: false,
+    })
+    this.blocks = new WebGLRenderTarget(1, 1, {
+      ...texels,
+      type: FloatType,
+      format: RGFormat,
       depthBuffer: false,
     })
     const cells = { ...texels, type: HalfFloatType, depthBuffer: false } as const
@@ -277,6 +302,15 @@ export class PixelView {
       magFilter: LinearFilter,
     })
     const phase = this.bloom.uBloomPhase
+    this.blocksPass = pass(
+      {
+        tColor: { value: this.target.texture },
+        tDepth: { value: this.target.depthTexture },
+        uRtSize: { value: this.rtSize },
+      },
+      BLOCKS_FRAGMENT,
+      BLOCKS_VERTEX,
+    )
     this.postPass = pass(
       {
         tColor: { value: this.target.texture },
@@ -288,6 +322,7 @@ export class PixelView {
         ...this.post,
         ...this.depthEffects,
         ...this.reflections,
+        tBlocks: { value: this.blocks.texture },
         ...this.splashes,
         uCutCentre: CUT_UNIFORMS.uCutCentre,
         uCutRadius: CUT_UNIFORMS.uCutRadius,
@@ -350,6 +385,8 @@ export class PixelView {
     this.rtSize.set(this.view.x + 2 * this.margin, this.view.y + 2 * this.margin)
     this.target.setSize(this.rtSize.x, this.rtSize.y)
     this.graded.setSize(this.rtSize.x, this.rtSize.y)
+    const blocks = blocksSize(this.rtSize)
+    this.blocks.setSize(blocks.x, blocks.y)
     const { half, quarter } = bloomSizes(this.rtSize)
     this.halfSize.copy(half)
     this.wideSize.set(quarter.x, half.y)
@@ -370,15 +407,23 @@ export class PixelView {
    * Compiles every program `scene` and `extra` (stand-ins never drawn, `render/stand-ins`) need, lit by
    * `scene`'s lights, as `render` draws them: into the linear HalfFloat target. Compiled for the canvas
    * instead, each would be an sRGB-output twin no frame uses, and the real one would compile later.
-   * The bloom's passes are drawn once, so turning the bloom on later (a stored Low starts with it
-   * off) compiles nothing.
+   * The blocks' and the bloom's passes are drawn once, so turning the water reflections or the bloom
+   * on later (a stored Low starts with them off) compiles nothing.
    */
   compile(scene: Scene, extra: Object3D): void {
     this.renderer.setRenderTarget(this.target)
     this.renderer.compile(scene, this.camera)
     this.renderer.compile(extra, this.camera, scene)
+    this.drawBlocks()
     this.drawBloom()
     this.renderer.setRenderTarget(null)
+  }
+
+  /** The water reflections' blocks, off the scene target's depth. */
+  private drawBlocks(): void {
+    if (!this.floats) return
+    this.renderer.setRenderTarget(this.blocks)
+    this.blocksPass.render(this.renderer)
   }
 
   /** The bloom's passes: the light past full brightness into the ½ grid, blurred along x, then along y into the ¼ grid. */
@@ -426,6 +471,7 @@ export class PixelView {
     post.uTexel.value = texel
     this.renderer.setRenderTarget(this.target)
     this.renderer.render(scene, cam)
+    if (this.reflections.uWaterReflections.value) this.drawBlocks()
     this.renderer.setRenderTarget(this.graded)
     this.postPass.render(this.renderer)
     if (this.bloom.uBloom.value) this.drawBloom()
