@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { crackleSamples } from "../../buffers.ts"
+import { allOf, crackleSamples } from "../../buffers.ts"
 import { measure } from "../../measure.ts"
 import { seeded } from "../crash/dsp.ts"
 import { bandEnergy } from "../crash/testing.ts"
-import { DOWNPOUR, drumSamples, rainMix, rainQuiet, roofMix } from "../rain.ts"
+import { DOWNPOUR, drumSteps, rainMix, rainQuiet, roofMix } from "../rain.ts"
 
 const rain = (
   rate: number,
@@ -77,7 +77,7 @@ test("on a car's roof a shower is drops you can count, a downpour a roar", () =>
 
 test("the roof drums low and tonal where the drops outside tick bright: the panel's and the glass's modes, under 1 kHz", () => {
   const rate = 16000,
-    drums = drumSamples(rate, 4, 40, seeded(3)),
+    drums = allOf(drumSteps(rate, 4, 40, seeded(3))),
     ticks = crackleSamples(rate * 4, rate, 30, seeded(3))
   const m = measure([drums], rate)
   assert.ok(

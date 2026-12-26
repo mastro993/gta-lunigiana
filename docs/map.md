@@ -2882,9 +2882,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   its namesake since issue #20, [section 3](#3-features-featurests); the Savio's in Cesena), which
   the game's water takes its level and current from where they run in it
   ([water.md](water.md#depth-and-current)): each 2 m sample segment of a waterway (each reach in the
-  game) is cut where it crosses the polygon's edges (`insideSpans` in `sim/collide.ts`) and its
-  parts inside it, 1 m long at least (`IN_POLYGON`), are read alone (`nearestOn`, issue #20). Read
-  on the waterways' whole courses, a ditch on the terrace beside the Magra's polygon on the plain
+  game) is cut where it crosses the polygon's edges (`insideSpans` in `sim/collide.ts` for the
+  build; `bandedSpans` in `sim/water/spans.ts` for the game, to the bit the same) and its parts
+  inside it, 1 m long at least (`IN_POLYGON`), are read alone (`nearestOn`, issue #20). Read on the
+  waterways' whole courses, a ditch on the terrace beside the Magra's polygon on the plain
   (1070845492), 259 m off outside it, held the polygon's water at (−15744, −4608) at 8.6 m, 7.3 m
   over the Magra's and 2.6 m deep; two streams mapped to end on its outline (373093507, 377807332),
   which rounding left 0.1 m inside it, held the floodplain round them at 3.2 m, 1.9 m over the
@@ -3072,6 +3073,26 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   viaducts at Aulla, 10 km on, keep their levels: a rule that raises every bridge over a road fitted
   after it moved the SS63's bridge at Comano 1.4 m, over the lane check's bound, and one that put
   the road under every bridge first moved the A15's twin viaducts at Aulla up to 8 m.
+- Once every pass is fitted, a deck or a bore whose end an earlier chain pinned asks its two ends'
+  junctions to make room, and the roads are fitted again from the start, up to 3 times
+  (`road-passes.ts`, `deck-limits.ts`, issue #244). A road fitted first sets the junction a deck
+  ends at, or one a few metres from its end, at the ground, and the deck's own fit cannot move it:
+  the deck stands short, or its end rises and the road from there to the junction is drawn straight,
+  however steep. Two kinds of end ask: both ends of a bridge short of its clearance over a road, or
+  of a tunnel short under one, by more than 0.1 m (`short` in `road-levels.ts`), and an end a road
+  at grade leaves past the steepest grade its fit draws and past the ground's own climb. Each asks
+  the level its clearance gives it (`Ask` in `deck-humps.ts`): the whole of it where the road from
+  it is too steep, else its share, less the further it lies from the crossing than the deck's other
+  end; and the junctions round it are fitted within reach of that level (`limits`, below). By Santo
+  Stefano di Magra the track bridge 99473194 stood 1.94 m over the A12, pinned at both ends; at
+  Sarzana the SS62's deck 301036802 ended 3.8 m from a junction the primary 871112399 had set at the
+  ground. A deck that clears as first fitted asks nothing: asked of every deck, the roads round the
+  coast's bridge 160009179 over the A12, which it clears on its hump, rose by up to 7.9 m; and asked
+  whole of both ends, the far end of Cesena's service bridge 1202071335 rose 8.0 m, where its share
+  is 2.45 m. So a deck crossed well off its middle can stay short after the refit: the near end asks
+  no more than the whole level, which does not make up for the far end's smaller share. That bridge,
+  crossed about 10 m from one end of its 62 m, went from 4.42 m over the road under it to 4.83 m,
+  of 5.5 m, and stays on `cesena.map-test.ts`'s list.
 - The rail's chains run on through its switches (`chainsOf` with `through`): at a node where three
   or more tracks end, the two leaving it most nearly opposite, turning 60° or less as a line's walk
   does (`MAX_TURN`, headings over `HEADING_SPAN`'s 5 m, `rail-graph.ts`), are one track, so a switch
@@ -3092,14 +3113,18 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   held so, about half the ends still ended free, each waiting on another, and no check moved.
 - A junction a road's fit sets stays within reach of each junction already set that a road not
   yet fitted leads it to (`junction-reach.ts`): that road's steepest grade (1.5× its class limit)
-  over the way there, along it and on through joints no other road meets, or the ground's own
-  climb between the two where that is steeper. A link fitted after both its ends were set is the
+  over the way there, along it and on through joints no other road meets, and within 30 m (`KNOT`)
+  through junctions not yet set, along every road of them, or the ground's own climb between the two
+  where that is steeper. (Stopped at the first junction, the reach missed a knot's far side: by
+  (−22214, −911) two junctions 18.5 m of links apart were set 5.8 m apart in level, and the 16 m
+  secondary 1571048638 between them climbed 21.1%; it now climbs 15.0%.) A link fitted after both
+  its ends were set is the
   straight line between them, however steep: east of Collegnago the fit of a road round a hill,
   one end pinned, left its free junction 3.3 m over the ground, and the 12 m unclassified link
   from there to the junction an earlier fit set climbed 53% where the ground climbs 18%; it now
   climbs 22%. So too of each level such
   a road keeps on the way there, at its grade: the rail's clearance over it (`limits`, `railLimits`
-  in `build-terrain.ts`, issue #20). The junction 295750004 of the primaries 188216040 and
+  in `road-passes.ts`, issue #20). The junction 295750004 of the primaries 188216040 and
   1295717961, 3.4 m from the Pontremolese's bridge 617064928 over the primary 1295717964 by
   Vezzano Ligure, stood at 22.0 m, set by the primary fitted before it, and the road, dipping to its
   5.5 m from it, ran 2.27 m under the deck within the levels check's reach. A road bridge over the
@@ -4944,7 +4969,8 @@ imports the map module, then hands each tile to
 tests, the tools, `ritmo-devtools lint`) reads Lunigiana's global file from disk, or another built
 map's (`useDiskMap`; a test picks Cesena by importing `src/sim/map/__tests__/use-cesena.ts` on its
 first line), and a lookup in a tile not in memory reads that tile from disk beside it
-(`tileFromDisk`).
+(`tileFromDisk`). A tile the page's tile worker has decoded goes to `provideDecoded` instead, the rest
+of `provideTile`.
 
 The build hash (`hash`, 16 hex digits of SHA-256 over every `.bin` file unstamped) is in the
 global file and in every tile: `provideTile` refuses a tile from another build ("map tile i_j is
@@ -5438,15 +5464,13 @@ the 8 m measured (every class but paths and steps has one; a track shortcut pinn
 the bends of one quarry road may only be the straight line between them, and so may any road's
 stretch between two junctions where the uncarved DTM between them climbs steeper than that itself:
 Sercognano's Via Vittorio Emanuele at 29%, the lane down from Posara at 43%, a track at Pieve San
-Lorenzo at 37%; Sarzana's three links that climb past it are listed as known limits, each of which
-must still climb past its limit, so a fix drops it, while any other fails: [Known data
-limitations](#known-data-limitations)), bridge and underpass clearances (a road bridge 5.4 m or more
+Lorenzo at 37%; any other that climbs past it fails), bridge and underpass clearances (a road bridge
+5.4 m or more
 over the rail's bed; the rail over a road the road's `maxheight` plus 0.6 m, 4.6 m untagged
 (`UNDERPASS`, 4 m), as a sign gives a lower clearance under Sarzana's tracks: Via Ghiarettolo's and
 Via Madonna dei Mari's underpasses are signed 2 m, Via Caduti del Lavoro's and Via Penten's 2.9 m,
 where a blanket 4.6 m failed them; a drivable road under a road bridge its `maxheight`, 4 m
-untagged, plus the 1.5 m deck, less that rounding, but the track bridge 99473194 over the A12's two
-carriageways at (−15376, −4706), a known limit that must still fall short), no perched water (but a
+untagged, plus the 1.5 m deck, less that rounding), no perched water (but a
 lake's own, within 1 m of its level, over its carved bed: the stream through the pond 560 m east of
 Soliera stands 2.6 m over its bed), and valid names, classes, styles, area kinds and districts (each
 of those villages is its own HUD name, Equi Terme's station and spa included, the Fortezza della
@@ -6359,13 +6383,10 @@ under the deck (issue #20, [section
 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)),
 and `levels.map-test.ts` lists no crossing of the coast.
 The knot by Aulla it listed, the footway 1311831119 over the tunnel 1311831121, clears ([Known data
-limitations](#known-data-limitations)). Issue #20's build leaves eight short on Lunigiana, seven on
+limitations](#known-data-limitations)). Issue #20's build leaves five short on Lunigiana, four on
 Sarzana's part and a micro-mapped knot by Aulla, which `KNOWN.lunigiana` lists by the user's choice
 after three rounds of fixes, each of which must still fall short, so a fix drops it ([Known data
-limitations](#known-data-limitations)): the track 99473194 1.94 m over the A12 (300940651) and the
-A12 (311538487) 2.14 m over the track 99473496 by Santo Stefano di Magra, and the SS62 (238380861)
-1.37 m over the service road 378473973, each a deck or bore whose end a road fitted in an earlier
-pass pinned at the ground before its clearance was fitted; Via Fonda's bridge 647881621 1.35 m over
+limitations](#known-data-limitations)): Via Fonda's bridge 647881621 1.35 m over
 the Canale Lunense's bank path 159053025 (above); the A15's deck 374756512 2.35 m over the steps
 374756566 on the ground, as the A15's piece 1514016673, mapped at grade between its viaducts, holds
 the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more than
@@ -6376,9 +6397,10 @@ from where it leaves the road at its level; and the micro-mapped knots 717088457
 footway tunnel 717088463 (1.80 m) by Aulla, at (−16497, 5329), and 1419380935 over Vezzano Ligure's
 subway 1419380923 (1.02 m), paths, stubs and bores no fit can part. The bus's reach (issue #174)
 adds one, still over the 2 m rule but within the 0.5 m margin where the bus's end reaches: the
-SS63's bridge 48966619 2.26 m over the SP25dir (883152665); the track bridge 99473194, 2.45 m over
-the A12's carriageway 311538487 where the terrain stood over it, clears it since the terrain was
-brought under the carriageways (issue #211), which leaves one more inside the margin, the track 140773011 at grade 2.35 m over the railway's shallow bore 140772193 at
+SS63's bridge 48966619 2.26 m over the SP25dir (883152665); and since the terrain was brought under
+the carriageways
+(issue #211) one more stands inside the margin, the track 140773011 at grade 2.35 m over the
+railway's shallow bore 140772193 at
 (−11811, 5263) ([Known data limitations](#known-data-limitations)). The A12's foot and cycle bridge
 at Luni (ways 522153379, 522153380 and 522153381) and the footway tunnel 757275375 under Via Palmiro
 Togliatti (381510717), straight between their ends at the terrain's level until the path pass fitted
@@ -6399,11 +6421,11 @@ along both, on its level, rolled along the arc it steers to it (`onPathLevel`, w
 to the carriageways; `joint-checks.ts`). 40 m covers a Panda at the primary roads' 16 m/s, which
 starts braking for a car standing 27.1 m ahead. Read nearest the driver's ground carried along its
 lane's slope, the check failed on every region (the SR445 coming down 15% onto its viaduct from the
-east among them); rolled, it fails on Lunigiana only at Sarzana's part's two joints no rule clears,
-which it lists by the user's choice after three rounds of fixes (issue #20), each of which must
-still fail, so a fix drops it ([Known data limitations](#known-data-limitations)): the SS62's
-308956561 onto 301036802, at a junction pinned at the ground before its deck's clearance was fitted;
-and 1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core
+east among them); rolled, it fails on Lunigiana only at Sarzana's part's one joint no rule clears,
+which it lists by the user's choice after three
+rounds of fixes (issue #20) and which must still fail, so a fix drops it ([Known data
+limitations](#known-data-limitations)): 1352409569 onto 1352409570, where it runs into its mouth
+beside the yard's tracks, whose core
 holds the cells under it at the rail's level. Pieve San Lorenzo's underpass (756577583), which it
 listed till then, reads on its level since that round, and Via Alta's bore 106907873 into 107843275,
 under the service road 378584357 at grade 2.5 m behind its south mouth, since a road at grade over a
@@ -6707,13 +6729,10 @@ run.
   part, and one knot by Aulla the same round left, as known limits: each check names them by OSM
   id, each of which must still fail, so a fix drops it, while any other failure still fails the
   check ([Checks and tools](#checks-and-tools)).
-  - Ten crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), eight
+  - Seven crossings stand within the level rule's reach (`levels.map-test.ts`'s `KNOWN`), five
     where the level rule takes the two ways for one level, one the bus's reach alone finds and
-    one the terrain brought under the carriageways (issue #211) left inside its margin: the track bridge 99473194 1.94 m over the A12
-    (300940651) and the A12 (311538487) 2.14 m over the track 99473496 by Santo Stefano di Magra,
-    and the SS62 (238380861) 1.37 m over the service road 378473973, each a deck or bore whose end
-    a road fitted in an earlier pass pinned at the ground before its clearance was fitted; Via
-    Fonda's bridge 647881621 1.35 m over the Canale Lunense's bank path 159053025, which, under a
+    one the terrain brought under the carriageways (issue #211) left inside its margin: Via Fonda's
+    bridge 647881621 1.35 m over the Canale Lunense's bank path 159053025, which, under a
     bridge level with the bank, would dip into the canal; the A15's deck 374756512 2.35 m over the
     steps 374756566, as the A15's piece 1514016673, mapped at grade between its viaducts, holds
     the cell 2.3 m from the steps, which drop 5.4 m in the 2.9 m past its carriageway's edge, more
@@ -6726,22 +6745,10 @@ run.
     over the SP25dir (883152665). The last is the track 140773011 at grade 2.35 m over the railway's shallow
     bore 140772193 at (−11811, 5263), its profile fitted under the terrain that stood over it there
     and held it 2.5 m up.
-  - Two joints read a car past them off its level (`joints.map-test.ts`): the SS62's 308956561
-    onto 301036802, at a junction pinned at the ground before its deck's clearance was fitted; and
-    1352409569 onto 1352409570, where it runs into its mouth beside the yard's tracks, whose core
+  - One joint reads a car past it off its level (`joints.map-test.ts`): 1352409569 onto 1352409570,
+    where it runs into its mouth beside the yard's tracks, whose core
     holds the cells under it at the rail's level. Via Alta's bore 106907873 into 107843275, listed
-    with them, reads on its level since issue #24's ground rule at tunnels' approaches.
-  - Three links climb past their class grade (`profiles.map-test.ts`), drawn straight between two
-    junctions they cannot meet within it, over ground the survey reads gentler: Via Emiliana
-    135711072 at 59.1% and 205932313 at 53.5%, each between a junction pinned at the ground and a
-    deck's end whose clearance was fitted later, and the 16 m secondary 1571048638 in a junction's
-    knot at (−22214, −911), 21.1% where the survey climbs 15.6%, the road it leaves (42178953)
-    ending 1.65 m under the ground.
-  - The track bridge 99473194 by Santo Stefano di Magra stands short over the A12's two
-    carriageways (300940651, 311538487) at (−15376, −4706) (`profiles.map-test.ts`'s overpass check:
-    only 2.21 and 2.83 m over them, where it asks their `maxheight`, 4 m untagged, plus the 1.5 m
-    deck), its end pinned at the ground by a road fitted in an earlier pass, as at the crossings
-    above.
+    with it, reads on its level since issue #24's ground rule at tunnels' approaches.
   - A walker and a car come up onto the A15's viaduct 156568131 from beside it
     (`under-decks.map-test.ts`): Sarzana's road 491595994, 9.8 m wide on the survey's
     carriageways, runs beside it at (−19607.5, −5037.8), its centreline 6.35 m off the deck's,
@@ -6752,14 +6759,11 @@ run.
     −5592), short of the 2 m that would make it a ditch, and meets the wall 4.3 m before the end;
     the left verge of the service road 1149354825 meets the 19 m bridge 1149354824's, 0.6 m under
     its top, 5 m before its end at (−13108, −6415).
-  - Eight passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
+  - Two passes leave a bridge's deck (`src/render/__tests__/ground.map-test.ts`, a car's wheels
     and a walker crossing every drivable bridge both ways from 12 m before it): two ramps whose
     decks fork off the A12's and the SS1's at a shared vertex and leave their level while the
-    carriageways still overlap, where the ground reads the flatter deck; two decks whose end a
-    junction pinned at the ground before their clearance was fitted; and four dead-end stub decks no
-    road leads onto in line, which the check sets out onto from the ground straight on. They are
-    182148403 a → b, 225715149 b → a, 301036802 a → b, 378584336 a → b, 373319164 b → a, 647881614 a
-    → b, 1196314490 a → b and 1455968359 b → a.
+    carriageways still overlap, where the ground reads the flatter deck. They are 182148403 a → b
+    and 225715149 b → a.
 
   Pieve San Lorenzo's underpass (756577583), whose joint with the road out of one mouth
   (1191727402), 0.9 m over its floor, `joints.map-test.ts` listed before, reads on its level since
@@ -6776,18 +6780,13 @@ run.
     leaves 0.15 m short; over its twin 417607892 it clears (5.58 m). Held at the full clearance at
     both ends of every bridge over the rail, it cleared, but Cesena's viaducts over its tracks rose
     up to 4.4 m.
-  - The track bridge 1244970950 "Ponte Antico" (`layer` 1, its two nodes on no other way, mapped
-    in the changeset that retagged the SP32's wooden bridge 96833269) starts 1.9 m off that deck's
-    centreline at (−22364.6, 14551.7), inside its 7.4 m carriageway and 4.3 m under its top: a
-    dead-end stub deck no road leads onto, so `ground.map-test.ts` sets out from the SP32 straight
-    on and stays on its deck (`1244970950 a → b`). The 2023 orthophoto shows the one bridge.
   - The rail 417863522 stands 1.0 m over the ground at (−21000.4, 23949.6), 0.5 m past the east
     end of its bridge over the track 210633854's bore (`rail.map-test.ts`): the Fosso dell'Ardoglia
     (788274659, sized 4 m) runs under the bridge at 58°, and its bed node (−21004, 23948), 2.2 m
     off its line, which no claim writes, is a corner of the 4 m cell the at-grade track enters.
     The 2023 orthophoto shows an embankment unbroken past the bridge.
-- **The coast's part keeps nine limits that no rule for every feature alike clears** (issue #21).
-  The checks list the first six (by OSM id where they read features, each of which must still fail,
+- **The coast's part keeps eight limits that no rule for every feature alike clears** (issue #21).
+  The checks list the first five (by OSM id where they read features, each of which must still fail,
   so a fix drops it, while any other failure still fails the check: [Checks and
   tools](#checks-and-tools)), the footprint critic the next two and the playtest the last. The
   part's first build listed four more, which rules for every feature alike cleared: the footway
@@ -6840,12 +6839,6 @@ run.
     at (−17922.5, −2696.9) before), and gives the canal's two vertices in the polygon 247 and 280 m,
     120 m below the bridge, which it does not reach. No rule of the OSM data or the polygons does,
     and the NC5's channels are not among the raw inputs.
-  - **Two dead-end stub decks** (`ground.map-test.ts`): no road leads onto them in line, which the
-    check sets out onto from the
-    ground straight on, and they join Sarzana's four: the track bridge 519322932 b → a,
-    flat at 0.9–1.0 m over a ditch whose far bank stands at 0.2 m, the wheels at 0.13 m at its end
-    (−10280.2, −11910.7); and the service bridge 928481023 b → a by Ortonovo at 106.5–106.8 m, 1.7
-    m over the ground at its end (−6257.7, −7465.8), the wheels 0.75 m under it.
   - **Luni's station is 45.7 m long**, shorter than a train, the ATR 220's 55.6 m
     (`railway.map-test.ts`'s `SHORT`), and its
     eastbound platform is a walkway ([section 9](#9-the-railway-railwayts-platformsts-rail-clearts)), so only the westbound lines call there. OSM draws the
@@ -6871,9 +6864,6 @@ run.
     there holds the SP28 and three tracks, which a thin rectangle (x −15300…−15000) lets out past x
     −15000: the user's rule bends the mask round road loops within 150 m, never round a cluster of
     buildings. Zanego is one of the coast's 33 villages.
-  - **A frame of 33–83 ms comes every 60 s of play** (`pnpm playtest drive`, dev build), wherever
-    the player is, off the tile seams, whose slowest frames stay at 16.8 ms; its cause is not
-    traced.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:

@@ -7,10 +7,10 @@
  * make no mesh. While the Ground cover switch is on (`groundCover`), each built chunk lays its ground cover too, a
  * mesh per kind it grows (render/ground-cover), after the chunks in the same budget. As each map tile comes into memory (`tileProvided`) its buildings, roads and rivers
  * become pieces and its trees are bucketed per chunk (render/pieces, render/trees), so a build reads
- * only its own; the railway, stations, lamps and lifts are pieces from the start. Streaming has two levels:
- * the tiles are planned first, by the screen distance of their boxes, then the chunks of the tiles
- * in reach, so a frame's cost does not grow with the map. A chunk builds once every tile its build
- * reads is in, which it knows once the tiles its pieces come from are (render/chunk-tiles).
+ * only its own; the railway, stations, lamps and lifts are pieces from the start. Each frame finds
+ * the chunks in reach by the boxes round blocks of them (`chunksWithin` in render/chunk-tiles), so
+ * its cost does not grow with the map. A chunk builds once every tile its build reads is in, which
+ * it knows once the tiles its pieces come from are (render/chunk-tiles).
  * Dynamic actors are not here (see render/index.ts).
  *
  * @module render/world
@@ -26,17 +26,8 @@ import {
 } from "three"
 
 import { tileLamps, tileVectors } from "../sim/map/tiles.ts"
-import { takePlan } from "./chunk-tiles.ts"
-import {
-  CHUNKS,
-  chunkOf,
-  exactBox,
-  plan,
-  radiiFor,
-  screenDistance,
-  screenDistances,
-  screenRects,
-} from "./chunks.ts"
+import { chunksWithin, takePlan } from "./chunk-tiles.ts"
+import { CHUNKS, chunkOf, exactBox, plan, radiiFor, screenDistance } from "./chunks.ts"
 import {
   decalMaterial,
   emptySink,
@@ -114,13 +105,11 @@ export class World {
   /** Per tile (index into `MAP.tiles`): its trees by chunk once the host has handed it over. */
   private readonly trees: Array<ReturnType<typeof bucketTileTrees> | undefined> =
     this.tiles.keys.map(() => undefined)
-  private readonly tileRects = new Float32Array(this.tiles.keys.length * 4)
-  private readonly tileDistances = new Float32Array(this.tiles.keys.length)
   /** This frame's screen distance of every chunk in reach and every built one. */
   private readonly distances = new Map<number, number>()
   private readonly wanting = new Set<string>()
   private axes = viewAxes(0)
-  /** The view yaw `tileRects` were projected for. */
+  /** The view yaw `axes` are for. */
   private yaw = Number.NaN
   /** The world under `parent`: its woods wear the day's season in their shaders (render/sky/season), so no chunk is built again for it. */
   constructor(parent: Object3D) {
@@ -154,11 +143,10 @@ export class World {
    * sight nearest `focus` (render/throats).
    */
   update(focus: Vector3, yaw: number, reach: number, budgetMs: number): number {
-    const { keys, base, owned } = this.tiles
+    const { keys, base } = this.tiles
     followThroats(focus.x, -focus.z, reach)
     if (yaw !== this.yaw) {
       this.axes = viewAxes(yaw)
-      screenRects(this.tiles.tileBoxes, this.axes.right, this.axes.up, this.tileRects)
       this.yaw = yaw
     }
     const { right, up } = this.axes,
@@ -166,31 +154,24 @@ export class World {
       u = focus.dot(up),
       radii = radiiFor(reach),
       distances = this.distances
-    screenDistances(this.tileRects, r, u, this.tileDistances)
     distances.clear()
     this.wanting.clear()
     for (const key of this.loaded.keys())
       distances.set(key, screenDistance(this.boxes, key, right, up, r, u))
-    for (const [t, chunks] of owned.entries()) {
-      // A tile's box holds its chunks' boxes: none of them is nearer than it.
-      if (!(this.tileDistances[t]! <= radii.load)) continue
-      for (const key of chunks) {
-        let d = screenDistance(this.boxes, key, right, up, r, u)
+    for (const key of chunksWithin(this.tiles, this.axes, r, u, radii.load)) {
+      let d = screenDistance(this.boxes, key, right, up, r, u)
+      if (this.exact[key] === 0 && this.tiles.terrain[key]!.every(this.isIn)) {
+        exactBox(this.boxes, key)
+        this.exact[key] = 1
+        d = screenDistance(this.boxes, key, right, up, r, u)
         if (d > radii.load) continue
-        if (this.exact[key] === 0 && this.tiles.terrain[key]!.every(this.isIn)) {
-          exactBox(this.boxes, key)
-          this.exact[key] = 1
-          d = screenDistance(this.boxes, key, right, up, r, u)
-          if (d > radii.load) continue
-        }
-        // Until its base is in, a chunk does not know what it draws: it wants its base, then what its pieces read too.
-        const needs = this.drawnBy(key)?.needs
-        // A chunk wholly behind the camera's near plane shows nowhere: built if its tiles are in (it may cast a shadow), but
-        // never the reason to fetch one (the follow camera would swing such tiles in and out again and again).
-        if (!this.behind(key, focus))
-          for (const n of needs ?? base[key]!) this.wanting.add(keys[n]!)
-        if (!this.loaded.has(key) && needs?.every(this.isIn) === true) distances.set(key, d)
       }
+      // Until its base is in, a chunk does not know what it draws: it wants its base, then what its pieces read too.
+      const needs = this.drawnBy(key)?.needs
+      // A chunk wholly behind the camera's near plane shows nowhere: built if its tiles are in (it may cast a shadow), but
+      // never the reason to fetch one (the follow camera would swing such tiles in and out again and again).
+      if (!this.behind(key, focus)) for (const n of needs ?? base[key]!) this.wanting.add(keys[n]!)
+      if (!this.loaded.has(key) && needs?.every(this.isIn) === true) distances.set(key, d)
     }
     const { build, drop } = plan(distances, this.loaded, radii)
     for (const key of drop) this.drop(key)
