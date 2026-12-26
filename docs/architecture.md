@@ -595,7 +595,9 @@ its wait to shrink, `holdBox`, which a fresh host starts on the view's own step,
 needs nothing), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
 by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
-`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
+`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the mark a failed start leaves
+in `localStorage` until one succeeds (`src/cache/drop.ts`, [Repeat visits](#repeat-visits)), the dev
+sky store (nothing stored), and the audio context, live voices
 and the director's memory of each sound source, thunders on their way included (pruned as sources
 go; see [audio.md](audio.md#where-state-lives)).
 
@@ -687,11 +689,11 @@ once the first frame is drawn.
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
    until a reload. A failure also drops the service worker's cache (`dropAssets`,
    [Repeat visits](#repeat-visits)), so the reload reads the network, unless a map file's download
-   lost its connection for the first time in a row (`ConnectionError` in `src/stream.ts`). Retry stops Enter and Space
-   from reaching the game's keyboard, which cancels them at the window. When the scripts
-   themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
-   for removed assets), a small inline script in `index.html` shows the same error and Retry, and
-   drops the cache the same way.
+   lost its connection for the first time in a row (`ConnectionError` in `src/stream.ts`). Retry
+   stops Enter and Space from reaching the game's keyboard, which cancels them at the window. When
+   the scripts themselves fail to load (a network error, or an `index.html` cached from before a
+   deploy asking for removed assets), a small inline script in `index.html` shows the same error and
+   Retry, and drops the cache the same way.
 
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
@@ -4462,9 +4464,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     failed download tried again after a wait that doubles and bypassing the stored copy, one stalled past 15 s cancelled and tried
     again, one nothing needs any more cancelled with no failure; a tile the store refuses or the
     server has not (404) gone, named and never asked for again; a download that lands once nothing
-    needs it let go; the files gunzipped as they arrive, their bytes counted; a failed download
-    naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's global file
-    lists has its file at its tile URL, in the map's own directory. `src/__tests__/browser.test.ts`:
+    needs it let go; the files gunzipped as they arrive, their bytes counted; a request with no
+    answer and a body that breaks off told apart (`ConnectionError`) from bytes that are not the
+    file's; a failed download naming the file and its status. `src/__tests__/maps.test.ts`: a tile
+    each map's global file lists has its file at its tile URL, in the map's own directory. `src/__tests__/browser.test.ts`:
     no module the pages load (`src/boot.ts`'s and `src/audio/lab.ts`'s imports, followed by
     `importClosure` in `map-key.ts`: 240 for the game) imports a Node built-in, which Vite leaves
     out of the page, so the game would fail to start on reading it: the game reads the map tools'
