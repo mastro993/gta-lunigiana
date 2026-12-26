@@ -42,8 +42,10 @@ export const smallOverviews = (): Plugin => {
           this.warn(`${overview} is missing (pnpm maps builds it): the page has no small overview`)
           return url
         }
-        const source = smallOverview(readFileSync(overview))
-        return `new URL(import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: "asset", name: NAME, source })})`
+        const source = smallOverview(readFileSync(overview)),
+          file = this.emitFile({ type: "asset", name: NAME, source })
+        // Vite gives the file's path from the site's root, which is no URL without a base.
+        return `new URL(import.meta.ROLLUP_FILE_URL_${file}, import.meta.url)`
       })
       return { code: built, map: null }
     },

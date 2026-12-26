@@ -3,14 +3,16 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { test } from "node:test"
+import { pathToFileURL } from "node:url"
 
 import { build } from "vite"
 
+import type { SMALL_OVERVIEWS } from "../../hud/overview-bitmap.ts"
 import { pngData } from "../png.ts"
 
 const ROOT = resolve(import.meta.dirname, "../../..")
 
-test("a production build holds each map's small overview under a hashed name, which its script and the service worker name", async () => {
+test("a production build holds each map's small overview under a hashed name, which its script asks for and the service worker names", async () => {
   // The module that names them alone, built with the project's own config: the whole game adds nothing to it.
   const outDir = mkdtempSync(join(tmpdir(), "gta-overview-"))
   try {
@@ -41,6 +43,17 @@ test("a production build holds each map's small overview under a hashed name, wh
       assert.ok(worker.includes(`assets/${name}`), `the worker lists ${name}`)
     }
     assert.doesNotMatch(scripts, /overview-small\.png|ROLLUP_FILE_URL/, "none left unresolved")
+    // Regression: the build wrote `new URL("/assets/…")` with no base, which throws, so the game did not start.
+    const entry = files.find((name) => /^overview-bitmap-.*\.js$/.test(name))!,
+      page = (await import(pathToFileURL(join(outDir, "assets", entry)).href)) as {
+        readonly SMALL_OVERVIEWS: typeof SMALL_OVERVIEWS
+      }
+    assert.deepEqual(
+      Object.values(page.SMALL_OVERVIEWS)
+        .map((url) => url.pathname)
+        .sort(),
+      small.map((name) => `/assets/${name}`).sort(),
+    )
   } finally {
     rmSync(outDir, { recursive: true, force: true })
   }

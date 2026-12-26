@@ -89,7 +89,7 @@ test("a build emits the small overview the page names, and the dev server makes 
     const id = join(root, "page.ts")
     assert.equal(
       plugin("build").transform.call(host, code, id)?.code,
-      "const a = new URL(import.meta.ROLLUP_FILE_URL_ref1)",
+      "const a = new URL(import.meta.ROLLUP_FILE_URL_ref1, import.meta.url)",
     )
     assert.equal(emitted[0]!.name, "overview-small.png")
     assert.ok(emitted[0]!.source.equals(smallOverview(overview())))
