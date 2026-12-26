@@ -6862,9 +6862,6 @@ run.
     there holds the SP28 and three tracks, which a thin rectangle (x −15300…−15000) lets out past x
     −15000: the user's rule bends the mask round road loops within 150 m, never round a cluster of
     buildings. Zanego is one of the coast's 33 villages.
-  - **A frame of 33–83 ms comes every 60 s of play** (`pnpm playtest drive`, dev build), wherever
-    the player is, off the tile seams, whose slowest frames stay at 16.8 ms; its cause is not
-    traced.
 - **The olive groves and vineyards are the land cover's of 2019, abandoned ones included.** On the
   2023 orthophoto many of the UCS's olive groves round Gragnola are groves going back
   to wood or to oak-dotted pasture, and of 115 ha it draws under OSM's forest 44% is closed wood:

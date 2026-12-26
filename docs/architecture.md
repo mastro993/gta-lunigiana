@@ -1254,9 +1254,9 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   world's pieces and tree buckets. `pnpm playtest drive` reports, for a drive across tile seams, the
   tiles in memory, the slowest frame within 1 s of each seam and the heap at its end; a PR that adds
   a part or changes the tiles quotes that drive. A seam costs no frame over 30 ms (the [render
-  standard](standards/render.md)'s limit), and the heap stays under the 150 MB budget
-  ([map.md](map.md#known-data-limitations) lists the frames of 33–83 ms that come every 60 s off the
-  seams).
+  standard](standards/render.md)'s limit), and the heap stays under the 150 MB budget.
+  Off the seams, drives before the hour's bells were picked without walking the way to every tower
+  show a frame of 33–83 ms every 60 s of play, one game hour ([audio.md](audio.md#voice-caps)).
 - **Unlisted tiles**: the listed tiles need not fill the box round them (a region of parts in an L
   leaves its notch unlisted, [map.md](map.md#map-files)). A terrain or land-cover lookup in an
   unlisted tile reads the nearest node or cell of the listed tiles round it, and a wall, tree or
@@ -2652,7 +2652,7 @@ byte of them.
   7,628 m in 190.7 s, dev server, six runs with the cover and four without, in turns) draws at
   60 fps, 16.8 ms at the 99th percentile either way, and breaks the render standards' 30 ms with
   or without it: each run, with the cover or not, has the same four frames of 33–67 ms, three
-  60 s apart (the frame [map.md](map.md)'s known limits give every 60 s of play) and one as the
+  60 s apart (the hour's bells, since made cheaper: [audio.md](audio.md#voice-caps)) and one as the
   route crosses the x = 0 tile seam. In one run of the six with the cover, one more frame took
   83 ms at (606, 1167), which no other run repeated. The heap after GC at the end reads 178–181 MB
   with the cover and 176–180 MB without.
