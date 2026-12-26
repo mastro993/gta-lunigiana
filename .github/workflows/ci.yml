@@ -200,7 +200,8 @@ jobs:
 
   # pnpm test:map in six shards, each a runner: node gives each shard every sixth test file. Six
   # keep the slowest shard near 7 min (docs/specs/faster-merges.md), and two runs' jobs under the
-  # 20 a free account runs at once.
+  # 20 a free account runs at once. A shard runs two files at once, not node's three on 4 cores: one
+  # file peaks near 5.8 GB, and three together can pass the runner's 16 GB.
   map-tests:
     name: map tests ${{ matrix.shard }}/6
     needs: [plan, raw, maps]
@@ -220,7 +221,7 @@ jobs:
         with:
           name: raw
           path: data/raw
-      - run: node --test --test-shard=${{ matrix.shard }}/6 "src/**/*.map-test.ts"
+      - run: node --test --test-concurrency=2 --test-shard=${{ matrix.shard }}/6 "src/**/*.map-test.ts"
 
   # The check the ruleset requires. It passes only when every job before it passed or was skipped as
   # the plan says, and the two builds of new maps match; then it caches what this run checked.

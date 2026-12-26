@@ -5065,10 +5065,13 @@ against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
 - `maps`, and `reproducible` when the key misses the cache: the x64 and arm64 builds side by
   side.
 - `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests
-  1/6` to `6/6` (`node --test --test-shard=<i>/6` over the `*.map-test.ts` files, every sixth file
-  a runner), once the maps are in. A shard waits for its slowest file, so a map check that takes
-  over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull request skips
-  the long and the map tests, which read no Markdown, and keeps lint and `pnpm test`, which checks
+  1/6` to `6/6` (`node --test --test-concurrency=2 --test-shard=<i>/6` over the `*.map-test.ts`
+  files, every sixth file a runner), once the maps are in. A shard runs two files at once, not
+  `node --test`'s three on a runner's 4 cores: `profiles`, `ground-slice-4` and `ground-slice-13`
+  peak at 5.7–5.8 GB each (2026-12-25), so three together can pass the runner's 16 GB, and a shard
+  running those three was shut down that day. A shard waits for its slowest file, so a map check
+  that takes over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull
+  request skips the long and the map tests, which read no Markdown, and keeps lint and `pnpm test`, which checks
   every Markdown link and anchor (`markdown-links.test.ts`) and two of whose tests read README.md
   (`pin-raw.test.ts`, `title.test.ts`).
 - `check`, the job the ruleset requires: it fails when a job before it failed or was cancelled,
