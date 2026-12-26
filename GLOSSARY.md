@@ -578,6 +578,14 @@ _Code_: `MAP.busStops`, `stopAhead` in `src/sim/bus-stops.ts` · _Avoid_: Stop (
 
 ## People
 
+**Melee knockout**:
+The player falls at zero melee health and returns at the map start. At zero melee health, a pedestrian dies instead.
+_Code_: `Melee` and `Respawn` · _Avoid_: traffic knockdown (a vehicle's hit).
+
+**Grudge**:
+A pedestrian's memory of the player who attacked, with the reaction delay and expiry. A pedestrian may retaliate or flee.
+_Code_: `Grudge` in `src/sim/schema.ts`
+
 **People out**:
 How many living people `Populate` keeps round the player: 0.09 of the residents within 140 m × the outing share, at most 22.
 _Code_: `peopleOut` in `src/sim/systems/populate.ts` · _Avoid_: crowd, density (the residents' sum)

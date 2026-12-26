@@ -94,6 +94,33 @@ back once it rests on a seat.
   current takes him. The rivers' depth and current follow the rain; a lake stands still at its
   level, the sea at 0 m ([water.md](water.md)).
 
+## Melee
+
+On dry ground, face a character and press **J** for a punch, then a kick, alternating
+left and right hands between kicks. Press
+**K** for a slower, stronger punch. Hold **L** to guard from the front and move at a reduced
+pace. The touch buttons do the same. An attack commits the character through its wind-up and
+recovery. It checks for one target at contact, not when the button goes down: stepping out of
+range, behind the punch, onto another level or behind a wall can make it miss.
+
+Pedestrians remember the player who struck them. Timid pedestrians flee; brawlers press in,
+while defensive fighters can read a wind-up, block or dodge it, and counter. Nearby witnesses
+who see the fight may run or join on the pedestrian's side. Several can engage at once; they
+give up when the player gets away, becomes unavailable or the fight goes quiet. All
+pedestrians and animals can be hit, regardless of visual height. Children and elders flee
+rather than retaliate, and animals use their existing flight behavior. Melee is unavailable
+in a vehicle, in water or while knocked down.
+
+Clean hits stagger and push the victim using the existing on-foot collisions. Frontal guards
+reduce the damage; a dodge can avoid it. Repeated hits kill a pedestrian or animal when
+their melee health reaches zero; they fall and do not get back up. A knocked-out player returns at the
+normal map start with full health. Melee does not count toward the traffic score or leave a
+blood pool. The player's health meter appears after taking damage.
+
+Fighters speak Italian when a fight starts, they attack or retaliate, they take a hit, they
+flee, or they win. Witnesses who flee or join can speak too. Turn on **Italian combat subtitles**
+under **Settings → Gameplay** to read the same lines.
+
 ## Entering, stealing, carjacking, exiting
 
 `EnterExit` (`systems/enter-exit.ts`) handles the action key (F or Enter), once per press. A

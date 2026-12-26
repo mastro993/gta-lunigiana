@@ -108,6 +108,8 @@ replays with the seed.
 | 15 | `Explode` | `systems/explosions.ts` | lights a burning wreck's fuse; a wreck whose fuse has burnt down blows up (`Explosion`): hits and shoves the vehicles near it, kills, knocks down and scares the people; a vehicle beyond the player's reach (`inReach`) is left as it is: its fuse waits and no blast reaches it |
 | 16 | `Wade` | `systems/water.ts` | who is in the water: every person on foot and every animal in a river, a stream, a lake or the sea gets `InWater`, swimming once off its feet, and loses it on dry ground |
 | 17 | `applyDeferred` | | applies the blast's deaths and knockdowns and who is in the water, before anything moves |
+| 17a | `Melee` | `systems/melee.ts` | advances strikes and NPC decisions, resolves contact, health and falls, and emits `MeleeSound` |
+| 17b | `applyDeferred` | | makes new combat poses and knockdowns visible to the foot controllers |
 | 18 | `PlayerFoot` | `systems/foot.ts` | player walking, sprinting, sliding when down; in the water wading or swimming with the current |
 | 19 | `PlayerDrive` | `systems/drive.ts` | player keys into the driven car's or train's `CarInput` |
 | 20 | `Crossings` | `rail/systems.ts` | each level crossing moves on through its cycle (`LevelCrossings`: open, warning, lowering, closed, raising) from whether a train demands it now: moving at it, standing ready (an AI train about to go, the player's with its lever forward) or on it |
@@ -188,11 +190,14 @@ Saved world state (in snapshots), declared in `src/sim/schema.ts`:
 | `Motion` | every body | velocity vx, vy (m/s) and spin (rad/s) |
 | `Player` | the player | tag |
 | `Person` | player, pedestrians | look and build (immutable): skin, hair, shirt and `pants` colours, age group (`kid`, `adult`, `elder`), sex, outfit (`trousers`, `shorts`, `skirt`, `dress`), hairdo (`short`, `long`, `bun`, `bald`, `cap`), height (m) |
+| `Fighter` | people who have fought | melee health and the hand for their next light punch; absent means full health and left hand |
+| `CombatMove` | people in a combat pose | current wind-up, recovery, guard, dodge, counter, stagger or fall, with its timing in simulation steps |
+| `Grudge` | engaged pedestrians | the player's handle and the reaction and expiry steps; removed when the fight ends |
 | `Pedestrian` | pedestrians | mood (`walk`, `chat`, `look`, `shock`, `gather`, `flee`), the step it ends (for a walk, the end of its cooldown), the point (fx, fy) it is about, steps blocked |
 | `Follows` | a party's kids, partner, dog on a lead | handle of the leader (a pedestrian), and the place beside it: `side` m to its right, `back` m behind |
 | `Witness` | pedestrians | tag: saw a person killed or came on a body; its shock ends in the choice to gather or run |
 | `Down` | knocked-down and dead people and animals | step at which they get up; for the `Dead`, the step they died, and `Recover` never lifts them |
-| `Dead` | the killed: pedestrians and animals a vehicle struck, people and animals on foot a train struck, people on foot by a blast, the player in a wreck that blew up | step they died (`since`); always with `Down` |
+| `Dead` | the killed, or the player at zero melee health | step of death or knockout (`since`); always with `Down`; the player respawns |
 | `Footing` | the player, pedestrians and animals, from their spawn | the ground it stands on, m a.s.l., where its pose is at the end of the step (`FindFooting`), kept on the level it was on; swimming, where its feet hang in the water (0.7 of its height under the surface, never under the bed); for the player driving, the ground under the car on its wheels' ground or the rail head under the train's cab. Spawned on its first footing (`firstFooting` in `footing.ts`: its `Route`'s road where that is a deck or a tunnel's floor, else at the terrain's level). The movers, the contacts, the railway's rules and `Perceive` read it, getting out stands the player beside the vehicle on its level, the render stands each figure on its level at its drawn place (`footY`, through `settleFooting`), the audio voices each on it (the player's ears too), and `PlayerView.z` is the player's, for the camera |
 | `Animal` | animals | species (`dog`, `cat`, `cow`, `pig`), coat and patch colours, size × the species' usual (immutable) |
 | `InWater` | the player on foot, pedestrians, animals in a river, a stream, a lake or the sea | `swimming`: off its feet; while it has it, it is in the water under a bridge, not on its deck |
@@ -615,8 +620,9 @@ go; see [audio.md](audio.md#where-state-lives)).
    boarding a train) lets go of its keys.
 2. `CaptureInput` (Ritmo's `InputCapture.system`) copies its snapshot into the `Input` resource
    at the start of each step.
-3. Systems read `Input`: `held` for movement, steering and handbrake, `pressed` (once per press)
-   for the action and turn keys. No sim system reads `horn` (H): only the audio schedule does.
+3. Systems read `Input`: `held` for movement, steering, handbrake and guard; `pressed` (once per
+   press) for the action, turn and punch keys. No sim system reads `horn` (H): only the audio
+   schedule does.
 
 `bindings` in `src/sim/schema.ts` is the only list of keys. Tests and replays use the same path:
 `Keyboard.scripted(bindings, timeline)` replaces the live keyboard.
@@ -1390,6 +1396,9 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   (`vehicleBody` in `src/render/actors.ts`): its body's geometry with every vertex colour turned to
   its luminance and blended 90% toward `PALETTE.outline`, cached per model and paint like the
   intact one and never disposed.
+- For a `CombatMove`, `PersonNode` blends keyed box-figure poses at the interpolated simulation
+  step. A melee fall eases into the lying pose without a blood pool. A pedestrian who dies
+  stays down; the player respawns. The node owns and disposes its blend geometry.
 - `MarkDriven` shows the x-ray silhouette (drawn only where the world hides the actor) on the
   player's car or train and no other (the driven one found by `Game.Entity.id(driving.vehicle)`,
   since `Driving` holds a `CarInput` handle for both). `SyncPeople` shows it on the player's
@@ -3990,7 +3999,8 @@ whether their wheels are down), the people on foot (who they are, their mood, wh
 and their `Footing`, the player's the ears' on foot), the animals (on theirs too),
 every train car by car (its power packs' revs and load from `trainRevs`, its brakes, its cab and
 which cars stand in a tunnel), the `LevelCrossings` (whose bells ring, by
-`crossingAt`), the `Impact`, `Skid`, `Honk`, `Cry`, `Lightning`, `Explosion` and `Whistle` events (a
+`crossingAt`), the `Impact`, `Skid`, `Honk`, `Cry`, `Lightning`, `Explosion`, `Whistle` and
+`MeleeSound` events (a
 hit with a train in it rewritten as bodies the director knows, `railImpact`), the horn key, the
 view's turns (the stereo image turns with the screen), the game clock (the Rome day, the time of day
 and the sun's elevation, `skyAt`) and a copy of the `Weather`, and hands them as plain `Heard` data
@@ -4016,7 +4026,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   player's `Footing` (`z`, m a.s.l.: on foot the ground they stand on; driving a car the ground
   under it on its wheels' ground, `wheelsAt`; driving a train the rail head under the active cab),
   the vehicle or train in reach (label, occupied by a driver, stolen), and the view's quarter
-  turns. The `Score` is not in it: the HUD shows no score until its design is settled.
+  turns. It includes melee health when below full and distinguishes a knockout from a fatal
+  incident. The `Score` is not in it: the HUD shows no score until its design is settled.
 - `TrainView` (`src/sim/rail/view.ts`) returns a `TrainViewModel` for the dev trains store, which
   the debug menu's Trains area and `gta.trains()` read: per line the seconds until its next train
   may enter (null when none is due) and the end it enters from; per train its id, label, line, s,
