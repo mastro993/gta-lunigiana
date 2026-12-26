@@ -171,7 +171,7 @@ const clipsOf = async (t: TestContext, first: ReadonlyArray<VehicleModel>) => {
   return new Map(VEHICLE_MODELS.map((model, i) => [model, played[i]!.clip.graph]))
 }
 
-// Regression: every model's engine graph was built in one task, a stall on the first key press (470 ms with the CPU slowed 4x).
+// Regression: every model's engine graph was built in one task, a stall on the first key press (333 ms with the CPU slowed 4x).
 test("the ignitions bake one model at a time, each only once however often they are asked for", async (t) => {
   const { renders, kit, live } = webAudio(t),
     ctx = live()
