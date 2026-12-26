@@ -1303,10 +1303,10 @@ the listener outside (`rain`), and the drumming on the roof of the car the liste
   +2.4 dB at 8 kHz at 4–8 mm/h), the loudest never louder than a downpour's, and the roar takes
   them from 20 mm/h.
 - **On the roof**: each drop rings the roof panel's and the windscreen's modes (a texture made
-  [ahead](#start-pause-and-hidden-tabs) in plain TypeScript), over the kit's dense grains through the panel's
-  three strongest modes, shuffled, so the cabin drums low and tonal, then roars: a
-  centroid near 0.6 kHz and 97–99 % of the energy under 1 kHz, against 4.3–8.2 kHz and 20–44 %
-  for the drops outside.
+  [ahead](#start-pause-and-hidden-tabs) in plain TypeScript), over the kit's dense grains through
+  the panel's three strongest modes, shuffled, so the cabin drums low and tonal, then roars: a
+  centroid near 0.6 kHz and 97–99 % of the energy under 1 kHz, against 4.3–8.2 kHz and 20–44 % for
+  the drops outside.
 - Measured offline (Node with `node-web-audio-api`, four renders each): the outside voice keeps
   within 1.5 dB of its law on every ground at every rate, and the roof within 0.7 dB; a downpour
   peaks 0.46–0.60 outside and 0.45 on the roof; a shower's crest is 22.5 dB.
@@ -1715,19 +1715,20 @@ driving, a train too.
   again (unless the map or the settings are open).
 - **Loops made ahead.** The scrape's nine surfaces, the running water's three bubble textures, the
   rain's drops and bubbles and its drumming on a car are rendered in plain TypeScript, 3–6 s each
-  (`loopsOf`, `synth/loops.ts`), 9 MB in all at 44.1 or 48 kHz. Once every one-shot has pre-rendered its buffers, the speaker calls the voices'
-  own `prepare`, one voice after another: it makes the loops one at a time, in tasks that start no
-  step later than 2 ms in (`SLICE`), a message apart (`yielded`: a hidden tab holds timers back),
-  and goes on while the game is paused. One heard before its turn is made, or finished, in the frame
-  that plays it, never twice: at the spawn that is the river, heard in the first frame after the
-  key, and the rain if it is raining. The rain and its drumming go first: in rain the drumming is
-  wanted as soon as the player gets into a car, and no stream or fountain is heard at the spawn. A `prepare` that fails mutes nothing: the voice makes the loop itself when it is heard. In
-  Chrome on a 4-core container without a GPU (medians of 5 presses, range in brackets) the loops
-  take some 130 tasks of 2.1 ms, 6 at worst, and are ready 3.5 s (2.8–4.2) after the key, and a
-  wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of 27.5 (0.7–62.7); the
-  first rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its first drumming 0.9 (0.8–1.2)
-  instead of 15.8 (15–20.9). With the CPU slowed 4x the rain's are ready some 13 s after the key,
-  all of them only some 35–45 s after it.
+  (`loopsOf`, `synth/loops.ts`), 9 MB in all at 44.1 or 48 kHz. Once every one-shot has pre-rendered
+  its buffers, the speaker calls the voices' own `prepare`, one voice after another: it makes the
+  loops one at a time, in tasks that start no step later than 2 ms in (`SLICE`), a message apart
+  (`yielded`: a hidden tab holds timers back), and goes on while the game is paused. One heard
+  before its turn is made, or finished, in the frame that plays it, never twice: at the spawn that
+  is the river, heard in the first frame after the key, and the rain if it is raining. The rain and
+  its drumming go first: in rain the drumming is wanted as soon as the player gets into a car, and
+  no stream or fountain is heard at the spawn. A `prepare` that fails mutes nothing: the voice makes
+  the loop itself when it is heard. In Chrome on a 4-core container without a GPU (medians of 5
+  presses, range in brackets) the loops take some 130 tasks of 2.1 ms, 6 at worst, and are ready 3.5
+  s (2.8–4.2) after the key, and a wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame
+  instead of 27.5 (0.7–62.7); the first rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its
+  first drumming 0.9 (0.8–1.2) instead of 15.8 (15–20.9). With the CPU slowed 4x the rain's are
+  ready some 13 s after the key, all of them only some 35–45 s after it.
 - **Failures.** A non-finite placement or delay is never sent (it would mute its kind for the
   session); a synth that throws mutes only its own kind.
 
