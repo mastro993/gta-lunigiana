@@ -168,10 +168,12 @@ export const rig = (t = 1) => {
   let holding = new Map<string, { readonly sound: Continuous; readonly at: Placement }>()
   let held = holding
   const plays: Array<Played> = [],
-    stops: Array<{ readonly sound: OneShot; readonly t: number }> = []
+    stops: Array<{ readonly sound: OneShot; readonly t: number }> = [],
+    renders: Array<{ readonly sound: OneShot; readonly soon: boolean; readonly t: number }> = []
   const speaker: Speaker = {
     now: () => t,
     hold: (key, sound, at) => void holding.set(key, { sound, at }),
+    render: (sound, soon) => void renders.push({ sound, soon, t }),
     play: (sound, at, delay) => void plays.push({ sound, at, delay, t }),
     stop: (sound) => void stops.push({ sound, t }),
     flush: () => {
@@ -182,6 +184,8 @@ export const rig = (t = 1) => {
   const director = makeDirector(speaker, { random: seeded(7) })
   return {
     plays,
+    /** The one-shots asked for ahead of their play, and when. */
+    renders,
     /** The one-shots stopped, and when. */
     stops,
     /** The speaker's time now. */

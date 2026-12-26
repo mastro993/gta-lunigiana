@@ -14,7 +14,7 @@ import { CABIN, dbToGain, gainToDb, mixGain, NIGHT_DB, SPEED_OF_SOUND } from "..
 import { smoothstep } from "../../buffers.ts"
 import { skyAt } from "../../index.ts"
 import { ambienceAt, bells, owlsNear, streetAt } from "../../places.ts"
-import { thunderRender } from "../../synth/thunder.ts"
+import { thunderTiming } from "../../synth/thunder.ts"
 import { residentAround } from "../../testing.ts"
 import type { Happening, Heard, OneShot } from "../../types.ts"
 import { BEDS, GALE_DB, MOST_DB, windDb } from "../levels.ts"
@@ -140,7 +140,7 @@ test("thunder waits its travel time: a bolt 3.4 km away is first heard about 10 
     strike.y - MEADOW.y,
     groundZ(strike.x, strike.y) - ears,
   )
-  const first = flashed + range / SPEED_OF_SOUND - thunderRender(sound).lead
+  const first = flashed + range / SPEED_OF_SOUND - thunderTiming(sound).lead
   assert.ok(
     Math.abs(played.t + played.delay - first) < 1e-6 && played.delay <= 0.1 + FRAME,
     `${played.t + played.delay} s against ${first} s`,
@@ -175,6 +175,42 @@ test("a thunder renders on a frame after its flash's, where the bolt is drawn, o
   )
 })
 
+test("a thunder is asked for on the frame after its flash, one a frame, at once only when it is first heard within 0.2 s", () => {
+  const director = rig()
+  director.hear(
+    world(MEADOW, {
+      happenings: [3000, 1200, 150, 60, 30].map((metres, seed) =>
+        flash(away(MEADOW, metres, SOUTH), { seed }),
+      ),
+    }),
+  )
+  assert.equal(director.renders.length, 0, "nothing on the flash's own frame")
+  const flashed = director.now()
+  director.hear(world(MEADOW), 12 * 60)
+  assert.deepEqual(
+    director.renders.map(({ sound, soon, t }) => [
+      Math.round((sound as Thunder).distance),
+      soon,
+      Math.round((t - flashed) / FRAME),
+    ]),
+    [
+      [3000, false, 1],
+      [1200, false, 2],
+      [150, false, 3],
+      [60, true, 4],
+      [30, true, 5],
+    ],
+  )
+  const asked = new Map(director.renders.map(({ sound, t }) => [sound, t])),
+    played = director.take("thunder")
+  assert.ok(played.length >= 2)
+  // Asked for with `soon` false, the worker has 0.2 s at least before the thunder is first heard.
+  for (const { sound, t, delay } of played) {
+    const left = t + delay - asked.get(sound)!
+    assert.ok((sound as Thunder).distance > 100 ? left > 0.2 : left <= 0.2, `${left} s`)
+  }
+})
+
 test("on a ridge a bolt in the valley below is heard as high as the ears stand over it, from the trunk passing at their height", () => {
   // The lowest ground 500 m from the ridge, found by looking around it.
   const below = Array.from({ length: 64 }, (_, k) =>
@@ -195,7 +231,7 @@ test("on a ridge a bolt in the valley below is heard as high as the ears stand o
   const foot = Math.hypot(500, drop) / SPEED_OF_SOUND,
     first = played.t + played.delay - flashed
   assert.ok(
-    Math.abs(first - (foot - thunderRender(sound).lead)) < 1e-6 && first < foot - 0.3,
+    Math.abs(first - (foot - thunderTiming(sound).lead)) < 1e-6 && first < foot - 0.3,
     `${first} s against the foot's ${foot} s`,
   )
 })
@@ -321,7 +357,7 @@ test("an approaching storm never rolls more than two thunders at once: a louder 
       start,
       end: Math.min(
         stopped.get(p.sound) ?? Infinity,
-        start + thunderRender(p.sound as Thunder).seconds,
+        start + thunderTiming(p.sound as Thunder).seconds,
       ),
       distance: (p.sound as Thunder).distance,
     }

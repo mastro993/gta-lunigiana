@@ -12,13 +12,13 @@
  * takes (`thunderQuiet`); the distance and the ears' height over the flash's ground move its shape
  * (onset, length, spectrum: a ridge hears a valley bolt's trunk before its foot), the director its
  * level (`LEVELS.thunder`, the cap `MOST_DB.thunder`). Rendered once per params object
- * (`thunderRender`), in pure TypeScript on the main thread: the director renders it on a frame after
- * the flash's, seconds before the sound arrives, so the frame that plays it only copies a buffer. At
- * 16 kHz for a bolt within 1 km (past 100 m the air leaves nothing above 4 kHz; 4–8 ms) and 8 kHz
- * past it and for an in-cloud flash, whose channel starts 3 km up (nothing above 700 Hz, 900 from a
- * summit 1.8 km over its ground; half that); the flash's seed draws the channel, so one flash
- * always thunders alike.
- * ponytail: main-thread render, like the crash's; move it to a Worker if phones show long tasks.
+ * (`thunderRender`), in pure TypeScript, in the sound worker or on the main thread: the director asks
+ * for it on a frame after the flash's, seconds before the sound arrives, so the frame that plays it
+ * only copies a buffer. When it is due and how long it lasts come from its channel alone
+ * (`thunderTiming`), with no samples, a twentieth of the work. At 16 kHz for a bolt within 1 km (past
+ * 100 m the air leaves nothing above 4 kHz) and 8 kHz past it and for an in-cloud flash, whose
+ * channel starts 3 km up (nothing above 700 Hz, 900 from a summit 1.8 km over its ground; half the
+ * work); the flash's seed draws the channel, so one flash always thunders alike.
  *
  * @module audio/synth/thunder
  */
@@ -268,9 +268,42 @@ const roll = (x: Float32Array, rate: number): void => {
 }
 
 /**
- * A thunder's samples; how long its first sound comes before the sound of its reference point, s: the strike point, or the start
- * of an in-cloud flash, `height` m above the point under it (0 for a bolt).
+ * What a thunder's channel tells before any sample is rendered: how long its first sound comes before the sound of its reference
+ * point (`lead`, s: the strike point, or the start of an in-cloud flash, `height` m above the point under it, 0 for a bolt), and
+ * what its render starts from: how far every pearl is from the ears and the nearest of them (m), the strokes, the samples it
+ * takes at the rate asked, whether `LONGEST` cuts it, and the flash's random draws from there on.
  */
+const outline = (sound: Thunder, rate: number) => {
+  const random = seeded(sound.seed),
+    d = Number.isFinite(sound.distance) ? Math.max(0, sound.distance) : 0,
+    ears = Number.isFinite(sound.ears) ? sound.ears : 0
+  const { pearls, trunk, origin } = channelOf(sound, random),
+    strokes = strokesOf(sound, random)
+  const rangeOf = (x: number, y: number, z: number): number => Math.hypot(x - d, y, z - ears)
+  const reach = pearls.map((p) => rangeOf(p.x, p.y, p.z))
+  let near = Infinity,
+    last = 0
+  for (const r of reach) {
+    near = Math.min(near, r)
+    last = Math.max(last, r)
+  }
+  // The last stroke's last N-wave, the air's settling and the valley's roll, past the last arrival.
+  const seconds = (last - near) / SPEED_OF_SOUND + strokes.at(-1)!.at + 0.05 + TAIL
+  return {
+    random,
+    pearls,
+    trunk,
+    strokes,
+    reach,
+    near,
+    n: Math.ceil(Math.min(LONGEST, seconds) * rate),
+    cut: seconds > LONGEST,
+    lead: Math.max(0, rangeOf(...origin) - near) / SPEED_OF_SOUND,
+    height: origin[2],
+  }
+}
+
+/** A thunder's samples, how long its first sound comes before its reference point's, s, and that point's height, m (`outline`). */
 interface Render {
   readonly samples: Float32Array<ArrayBuffer>
   readonly lead: number
@@ -283,24 +316,8 @@ interface Render {
  * `seed` draws its channel.
  */
 export const renderThunder = (sound: Thunder, rate: number): Render => {
-  const random = seeded(sound.seed),
-    d = Number.isFinite(sound.distance) ? Math.max(0, sound.distance) : 0,
-    ears = Number.isFinite(sound.ears) ? sound.ears : 0
-  const { pearls, trunk, origin } = channelOf(sound, random),
-    strokes = strokesOf(sound, random)
-  const rangeOf = (p: Vec): number => Math.hypot(p[0] - d, p[1], p[2] - ears)
-  const reach = pearls.map((p) => rangeOf([p.x, p.y, p.z]))
-  let near = Infinity,
-    last = 0
-  for (const r of reach) {
-    near = Math.min(near, r)
-    last = Math.max(last, r)
-  }
-  // The last stroke's last N-wave, the air's settling and the valley's roll, past the last arrival.
-  const seconds = (last - near) / SPEED_OF_SOUND + strokes.at(-1)!.at + 0.05 + TAIL,
-    cut = seconds > LONGEST
-  const n = Math.ceil(Math.min(LONGEST, seconds) * rate),
-    out = new Float32Array(n)
+  const { random, pearls, trunk, strokes, reach, near, n, cut, lead, height } = outline(sound, rate)
+  const out = new Float32Array(n)
   for (let i = 0; i < pearls.length; i++) {
     const r = reach[i]!,
       arrives = (r - near) / SPEED_OF_SOUND
@@ -331,40 +348,56 @@ export const renderThunder = (sound: Thunder, rate: number): Render => {
   let peak = 0
   for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]!))
   if (peak > 0.5) for (let i = 0; i < n; i++) out[i]! *= 0.5 / peak
-  return {
-    samples: out,
-    lead: Math.max(0, rangeOf(origin) - near) / SPEED_OF_SOUND,
-    height: origin[2],
-  }
+  return { samples: out, lead, height }
 }
 
-/** A thunder's render at its rate, Hz, and its length, s. */
-export interface ThunderRender extends Render {
-  readonly rate: number
+/**
+ * The rate `sound` renders at: `THUNDER_RATE` for a bolt within 1 km, half of it past and for an in-cloud flash, whose channel
+ * starts 3 km up (`CHANNEL.cloud`): even overhead its nearest point is 2.4 km off (the air's 3 dB point 270 Hz), or 800 m from a
+ * summit 1.8 km over its ground (870 Hz).
+ */
+const rateOf = (sound: Thunder): number =>
+  !sound.bolt || sound.distance > NEAR ? THUNDER_RATE / 2 : THUNDER_RATE
+
+/** What the director times a thunder by: how long its first sound comes before its reference point's, s, that point's height, m, and its length, s. */
+export interface ThunderTiming {
+  readonly lead: number
+  readonly height: number
   readonly seconds: number
+}
+
+/** The timing of `sound`'s render, without rendering it. */
+export const thunderTiming = (sound: Thunder): ThunderTiming => {
+  const rate = rateOf(sound),
+    { lead, height, n } = outline(sound, rate)
+  return { lead, height, seconds: n / rate }
+}
+
+/** `sound`'s samples at its own rate (`rateOf`): the sound worker's part of its render. */
+export const thunderSamples = (sound: Thunder): Float32Array<ArrayBuffer> =>
+  renderThunder(sound, rateOf(sound)).samples
+
+/** A thunder's samples, and their rate, Hz. */
+interface ThunderRender {
+  readonly samples: Float32Array<ArrayBuffer>
+  readonly rate: number
 }
 
 const renders = new WeakMap<Thunder, ThunderRender>()
 
-/**
- * `sound`'s render, made on the first call and kept per params object: at `THUNDER_RATE` for a bolt within 1 km, at half of it
- * past and for an in-cloud flash, whose channel starts 3 km up (`CHANNEL.cloud`): even overhead its nearest point is 2.4 km off
- * (the air's 3 dB point 270 Hz), or 800 m from a summit 1.8 km over its ground (870 Hz).
- */
-export const thunderRender = (sound: Thunder): ThunderRender => {
+/** `sound`'s render, kept per params object from the first call: the samples `made` by the sound worker, or else rendered here. */
+export const thunderRender = (sound: Thunder, made?: Float32Array<ArrayBuffer>): ThunderRender => {
   let render = renders.get(sound)
-  if (render === undefined) {
-    const rate = !sound.bolt || sound.distance > NEAR ? THUNDER_RATE / 2 : THUNDER_RATE,
-      made = renderThunder(sound, rate)
-    renders.set(sound, (render = { ...made, rate, seconds: made.samples.length / rate }))
-  }
+  if (render === undefined)
+    renders.set(sound, (render = { samples: made ?? thunderSamples(sound), rate: rateOf(sound) }))
   return render
 }
 
 /** A lightning flash's thunder from its first sound at `when` (`lead` s before its strike point's, or its in-cloud start's), as any shot plays. */
 export const thunder: Shot<Thunder> = {
-  play: (io, sound, when) => {
-    const { samples, rate } = thunderRender(sound)
+  render: (sound, made) => void thunderRender(sound, made),
+  play: (io, sound, when, made) => {
+    const { samples, rate } = thunderRender(sound, made)
     return playBuffer(io, bufferOf(io.ctx, samples, rate), when)
   },
 }

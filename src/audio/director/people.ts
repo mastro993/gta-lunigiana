@@ -12,7 +12,7 @@
  * grieve or call "Mamma!"/"Papà!". The victim is the body nearest the point they face, and their
  * own are the people last heard walking with them. A pedestrian first heard already running off
  * near the listener (the driver just pulled out of their car) yells after the thief. One cue per
- * person every `CUE_GAP` s; lines render on the main thread, so at most `LINES_PER_FRAME` start in
+ * person every `CUE_GAP` s; yells render on the main thread, so at most `LINES_PER_FRAME` start in
  * a frame, the nearest first, and the others follow in the next frames.
  *
  * @module audio/director/people

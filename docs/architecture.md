@@ -4031,11 +4031,13 @@ and the sun's elevation, `skyAt`) and a copy of the `Weather`, and hands them as
 to the `Audio` service. `main.ts` provides the director (`src/audio/director`, plain TypeScript),
 which works out the weather at the ears with the sim's `conditionsAt`, runs the outdoor acoustics,
 holds each thunder until its sound arrives, and drives the Web Audio speaker
-(`src/audio/speaker.ts`) and its synths (`src/audio/synth`). The speaker starts its AudioContext on
-the first key, click or tap once it exists (made during the last loading steps, so normally the one
-that dismisses the title card), and suspends it while the full map or the settings are open or the
-tab is hidden. In dev builds `gta.audio` exposes the speaker, its output level and the context.
-Everything else is in [audio.md](audio.md).
+(`src/audio/speaker.ts`) and its synths (`src/audio/synth`). Talk, animal calls, explosions
+and thunder, which are new every time, are rendered in a worker (`src/audio/sound-worker.ts`,
+[The sound worker](audio.md#the-sound-worker)), or on the page where there is none. The speaker
+starts its AudioContext on the first key, click or tap once it exists (made during the last loading
+steps, so normally the one that dismisses the title card), and suspends it while the full map or the
+settings are open or the tab is hidden. In dev builds `gta.audio` exposes the speaker, its output
+level and the context. Everything else is in [audio.md](audio.md).
 
 ## HUD
 
