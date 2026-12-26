@@ -297,6 +297,22 @@ export const makeWorldMap = (
   /** The most zoom: MAX_SCALE, as a zoom of the whole map. */
   const most = (): number => MAX_SCALE / fitMap(screen()).scale
 
+  /**
+   * Each text's width, px, by its size and itself, measured once: a zoom or a pan places the names
+   * every frame. No pixel ratio or zoom moves it, and FONT holds no web font that could arrive late.
+   */
+  const widths = new Map<string, number>()
+  const widthOf = (text: string, size: number): number => {
+    const key = `${size} ${text}`
+    let width = widths.get(key)
+    if (width === undefined) {
+      ctx!.font = `700 ${size}px ${FONT}`
+      width = ctx!.measureText(text).width
+      widths.set(key, width)
+    }
+    return width
+  }
+
   const paint = () => {
     if (ctx === null || mark === null) return
     const s = screen(),
@@ -349,14 +365,7 @@ export const makeWorldMap = (
     // Place names: a dot on the place, the name beside it; names that would collide are left out.
     ctx.textAlign = "center"
     ctx.textBaseline = "bottom"
-    const labels = mapLabels(
-      fit,
-      (text, size) => {
-        ctx.font = `700 ${size}px ${FONT}`
-        return ctx.measureText(text).width
-      },
-      district,
-    )
+    const labels = mapLabels(fit, widthOf, district)
     // A place without its name is just a dot that reads as someone else's: dots go with their labels.
     for (const l of labels) {
       ctx.fillStyle = css(PALETTE.outline)

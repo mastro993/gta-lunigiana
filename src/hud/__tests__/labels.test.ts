@@ -99,3 +99,77 @@ test("labels: named together, a major takes the free side that leaves the hamlet
     [1, 0, undefined],
   )
 })
+
+/** `n` labels scattered down a strip that grows with them, so each has as many level with it: hamlets, with a village every tenth. */
+const scattered = (n: number, wrap: <B extends object>(box: B) => B = (b) => b) => {
+  let seed = 7
+  const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  return Array.from({ length: n }, (_, i) => {
+    // Above, below, right and left of the dot, as `mapLabels` lays them, some above y = 0.
+    const x = next() * 800,
+      y = next() * 2.5 * n - 40,
+      w = 30 + next() * 60
+    const at = (cx: number, cy: number) =>
+      wrap({ x0: cx - w / 2, x1: cx + w / 2, y0: cy - 7.5, y1: cy + 7.5 })
+    return {
+      rank: i % 10 === 0 ? 1 : 2,
+      major: i % 10 === 0,
+      first: false,
+      dot: wrap({ x0: x - 2, x1: x + 2, y0: y - 2, y1: y + 2 }),
+      sides: [at(x, y - 9), at(x, y + 9), at(x + w / 2 + 4, y), at(x - w / 2 - 4, y)],
+    }
+  })
+}
+
+test("labels: twice the labels, spread as thickly, take about twice the box tests, not four times", () => {
+  // A zoom or a pan places hundreds of names every frame: with each name tested against every
+  // other, the whole map's took 40 ms of it.
+  const tests = (n: number) => {
+    let read = 0
+    placeLabels(
+      scattered(n, (box) => new Proxy(box, { get: (b, key) => (read++, Reflect.get(b, key)) })),
+    )
+    return read
+  }
+  const few = tests(300),
+    many = tests(600)
+  assert.ok(many < 3 * few, `${few} reads of a box's edges for 300 labels, ${many} for 600`)
+})
+
+test("labels: crowded, they go where the rule tested on every pair of boxes puts them", () => {
+  const labels = scattered(120),
+    fixed = [{ x0: 300, x1: 400, y0: 100, y1: 180 }]
+  type Edges = (typeof fixed)[number]
+  const meet = (a: Edges, b: Edges) => a.x1 > b.x0 && b.x1 > a.x0 && a.y1 > b.y0 && b.y1 > a.y0
+  const taken = [...fixed],
+    placed: Array<number | undefined> = labels.map(() => undefined)
+  const group = (rank: number) => labels.filter((l) => l.rank === rank)
+  const place = (rank: number, spare: typeof labels) => {
+    const left = new Set(group(rank))
+    /** A label's free sides: none with its dot under something taken. */
+    const free = ({ dot, sides }: (typeof labels)[number]) =>
+      sides.filter(
+        (side) =>
+          !taken.some((t) => meet(t, dot) || meet(t, side)) &&
+          ![...left].some((other) => meet(other.dot, side)),
+      )
+    /** The room a name in `box` takes from `spare`. */
+    const room = (box: Edges) =>
+      spare
+        .map(({ dot, sides }) => sides.filter((side) => meet(dot, box) || meet(side, box)).length)
+        .reduce((a, b) => a + b, 0)
+    while (left.size > 0) {
+      const next = [...left].reduce((a, b) => (free(b).length < free(a).length ? b : a))
+      const [side] = free(next).sort((a, b) => room(a) - room(b))
+      left.delete(next)
+      if (side === undefined) continue
+      placed[labels.indexOf(next)] = next.sides.indexOf(side)
+      taken.push(next.dot, side)
+    }
+  }
+  place(1, group(2))
+  place(2, [])
+  const named = placed.filter((side) => side !== undefined).length
+  assert.ok(named > 20 && named < 100, `${named} of 120 named: not crowded, or too much so`)
+  assert.deepEqual(placeLabels(labels, fixed), placed)
+})
