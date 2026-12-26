@@ -2661,11 +2661,11 @@ whether or not they are hidden, and shows its road inside the hill.
   hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
   it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
   forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
-  sight line that nothing blocks costs 0.029–0.036 ms at the median, two a frame, and one a house or
-  a crown blocks 0.023–0.033 ms; looking the buildings and the trees up afresh at each step, and
-  placing each crown at each, they cost 0.19–0.30 ms and 0.023–0.071 ms (Node, 2026-12-26, a 4-core
-  container, 722 lines round each of Monzone, Sarzana and Aulla, 7 rounds in turn). About half of
-  what is left is the terrain's march.
+  sight line that nothing blocks costs 0.016–0.025 ms at the median, two a frame, and one a house or
+  a crown blocks 0.011–0.023 ms; looking the buildings and the trees up afresh at each step, placing
+  each crown at each, and reading the terrain all along the far march, they cost 0.19–0.30 ms and
+  0.023–0.071 ms (Node, 2026-12-26, a 4-core container, 722 lines round each of Monzone, Sarzana and
+  Aulla, 7 rounds in turn).
   Baldur's Gate 3 traces from its characters toward
   the camera the same way.
 - **What** (`src/render/see-through.ts`): a circle of 54 texels' radius on screen (6.75 m on foot,
