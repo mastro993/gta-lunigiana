@@ -605,7 +605,7 @@ The point where `boot.ts` has put the start tiles and the chunk plan in the map'
 _Avoid_: the map's hand-over (`provideMap`, `provideDecodedMap`: the global file)
 
 **Sound worker**:
-The browser worker that renders the one-shots that are new every time and can start a little late (talk, animal calls, explosions) off the main thread; without one, or when it fails, the page renders them.
+The browser worker that renders the one-shots that are new every time and can start a little late (talk, animal calls, explosions), and thunder seconds before it is due, off the main thread; without one, or when it fails, the page renders them.
 _Code_: `src/audio/sound-worker.ts`, `src/audio/sound-renderer.ts` · _Avoid_: worker (alone: the service worker keeps the files), audio thread (the browser's own, which plays the sound)
 
 ## Graphics

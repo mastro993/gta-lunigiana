@@ -6,6 +6,7 @@ import type { SoundWorker } from "../sound-renderer.ts"
 import type { SoundAnswer, SoundRequest } from "../sound-worker.ts"
 import { crowded, makeSpeaker } from "../speaker.ts"
 import { moo } from "../synth/animals.ts"
+import { thunder } from "../synth/thunder.ts"
 import type { OneShot, Shots, Voices } from "../types.ts"
 
 test("one-shots past the cap replace the quietest, or are dropped if no louder", () => {
@@ -146,6 +147,7 @@ const started = (t: TestContext) => {
   const errors = t.mock.method(console, "error", () => {})
   const shots = {
     moo,
+    thunder,
     explosion: {
       play: () => {
         throw new Error("no blast today")
@@ -254,4 +256,91 @@ test("a synth that throws once its samples came is muted, as one that throws at 
   speaker.play(blast, at(), 0)
   assert.equal(played.length, 0)
   assert.deepEqual(errors(), ["audio: the explosion synth failed and is muted"])
+})
+
+const flash = (seed: number): OneShot => ({
+  kind: "thunder",
+  distance: 6000,
+  ears: 1.6,
+  bolt: false,
+  seed,
+})
+/** Whether a thunder played from its whole render, not from the few samples the tests answer with. */
+const whole = ({ buffer }: { readonly buffer: AudioBuffer }) => buffer.length > 8000
+
+test("a thunder rendered ahead in the worker plays when it is due, from the worker's samples, its echo too", async (t) => {
+  const { speaker, played, asked, answer, at, clock, ready } = started(t)
+  await ready()
+  clock(10)
+  const sound = flash(1)
+  speaker.render(sound, false)
+  assert.deepEqual(asked.slice(1), [{ id: 1, rate: 8000, sound }])
+  await answer({ id: 1, samples: new Float32Array([0.25, 0]) })
+  assert.equal(played.length, 0)
+  clock(20)
+  speaker.play(sound, at(), 0.1)
+  speaker.play(sound, at(0.1), 1)
+  await Promise.resolve()
+  assert.deepEqual(
+    played.map((play) => [first(play), play.when]),
+    [
+      [0.25, 20.1],
+      [0.25, 21],
+    ],
+  )
+  assert.equal(asked.length, 2)
+})
+
+test("a thunder due before the worker answered plays once, when its samples come or the worker fails", async (t) => {
+  const { speaker, played, answer, worker, at, clock, ready } = started(t)
+  await ready()
+  clock(10)
+  const slow = flash(2)
+  speaker.render(slow, false)
+  speaker.play(slow, at(), 0.1)
+  speaker.play(slow, at(0.1), 1)
+  assert.equal(played.length, 0)
+  clock(10.3)
+  await answer({ id: 1, samples: new Float32Array([0.5, 0]) })
+  await Promise.resolve()
+  assert.deepEqual(
+    played.map((play) => [first(play), play.when]),
+    [
+      [0.5, 10.3],
+      [0.5, 11],
+    ],
+  )
+  const lost = flash(6)
+  speaker.render(lost, false)
+  speaker.play(lost, at(), 0.1)
+  worker.onerror?.(new Event("error") as ErrorEvent)
+  await answer({ id: 2, samples: new Float32Array(2) })
+  await Promise.resolve()
+  assert.deepEqual(played.slice(2).map(whole), [true])
+})
+
+test("the page renders a thunder due soon, one the worker does not take and one it fails at, each before its play", async (t) => {
+  const { speaker, played, asked, answer, worker, at, errors, ready } = started(t)
+  const rendered = t.mock.method(thunder as Required<typeof thunder>, "render")
+  const early = flash(3)
+  speaker.render(early, false)
+  assert.equal(rendered.mock.callCount(), 1, "the worker is not started yet")
+  await ready()
+  const near = flash(4),
+    held = flash(5)
+  speaker.render(near, true)
+  assert.equal(rendered.mock.callCount(), 2, "due soon")
+  speaker.play(near, at(), 0)
+  assert.deepEqual(played.map(whole), [true], "at once")
+  assert.equal(asked.length, 1, "never the worker's")
+  speaker.render(held, false)
+  assert.equal(rendered.mock.callCount(), 2, "in the worker")
+  assert.equal(asked.length, 2)
+  worker.onerror?.(new Event("error") as ErrorEvent)
+  await answer({ id: 1, samples: new Float32Array(2) })
+  assert.deepEqual(rendered.mock.calls[2]?.arguments, [held, undefined], "at once, on the page")
+  for (const sound of [early, held]) speaker.play(sound, at(), 0)
+  await Promise.resolve()
+  assert.deepEqual(played.map(whole), [true, true, true])
+  assert.deepEqual(errors(), [])
 })

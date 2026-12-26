@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import { SPEED_OF_SOUND } from "../../acoustics.ts"
 import { measure } from "../../measure.ts"
-import { renderThunder, THUNDER_RATE, thunderRender } from "../thunder.ts"
+import { renderThunder, THUNDER_RATE, thunderRender, thunderTiming } from "../thunder.ts"
 import { EARS, median, onset, RATE, renders, SEEDS } from "./thunders.ts"
 
 test("an in-cloud flash has no foot to crack: it starts under its loudest and dark, even overhead", () => {
@@ -46,16 +46,26 @@ test("a flash's render is made once per params object, at 16 kHz for a bolt with
     [thunderRender(near).rate, thunderRender(overhead).rate, thunderRender(far).rate],
     [THUNDER_RATE, THUNDER_RATE / 2, THUNDER_RATE / 2],
   )
-  assert.ok(
-    Math.abs(thunderRender(far).seconds - thunderRender(far).samples.length / (THUNDER_RATE / 2)) <
-      1e-9,
-  )
   // A bolt is heard from its strike point; an in-cloud flash from its start, 3–5 km up.
-  assert.equal(thunderRender(near).height, 0)
-  assert.ok(
-    thunderRender(far).height >= 3000 && thunderRender(far).height <= 5000,
-    `${thunderRender(far).height} m`,
-  )
+  assert.equal(thunderTiming(near).height, 0)
+  const { height } = thunderTiming(far)
+  assert.ok(height >= 3000 && height <= 5000, `${height} m`)
+  // The sound worker's samples are kept as the page's own would be, and only when there are none yet.
+  const made = new Float32Array(8),
+    sent = { ...far }
+  assert.equal(thunderRender(sent, made).samples, made)
+  assert.equal(thunderRender(sent, new Float32Array(8)).samples, made)
+})
+
+test("a thunder's timing, made without its samples, is its render's own", () => {
+  for (const distance of [0, 900, 4000, Number.NaN])
+    for (const bolt of [true, false])
+      for (const ears of [EARS, 800]) {
+        const sound = { kind: "thunder", distance, ears, bolt, seed: 7 } as const,
+          { samples, rate } = thunderRender(sound),
+          { lead, height } = renderThunder(sound, rate)
+        assert.deepEqual(thunderTiming(sound), { lead, height, seconds: samples.length / rate })
+      }
 })
 
 test("a flash at no finite distance thunders as one overhead rather than rendering nothing (which would mute thunder for the session)", () => {

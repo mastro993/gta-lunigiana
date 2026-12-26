@@ -94,6 +94,8 @@ export const makeSpeaker = (
   let playing: Array<Playing> = []
   const broken = new Set<string>()
   const samplesOf = makeSoundRenderer(makeWorker)
+  /** The sounds rendered ahead of their play: done, or still in the worker, whose samples a play that comes first waits for. */
+  const ahead = new WeakMap<OneShot, Promise<undefined> | undefined>()
 
   const fail = (kind: string, error: unknown) => {
     if (broken.has(kind)) return
@@ -222,6 +224,19 @@ export const makeSpeaker = (
         if (entry !== undefined) entry.held = false
       }
     },
+    render: (sound, soon) => {
+      if (live === undefined || broken.has(sound.kind)) return
+      const shot = shots[sound.kind] as Shot<OneShot>
+      const keep = (made?: Float32Array<ArrayBuffer>): undefined => {
+        try {
+          shot.render?.(sound, made)
+        } catch (error) {
+          fail(sound.kind, error)
+        }
+      }
+      const samples = soon ? undefined : samplesOf(sound, renderRate(live.ctx))
+      ahead.set(sound, samples === undefined ? keep() : samples.then(keep))
+    },
     play: (sound, at, delay) => {
       if (live === undefined || broken.has(sound.kind)) return
       const on = live,
@@ -244,7 +259,7 @@ export const makeSpeaker = (
       }
       playing.push(shot)
       const when = now + Math.max(0, delay),
-        samples = samplesOf(sound, renderRate(ctx))
+        samples = ahead.has(sound) ? ahead.get(sound) : samplesOf(sound, renderRate(ctx))
       if (samples === undefined) sounded(on, shot, when)
       else
         void samples.then((made) => {

@@ -58,6 +58,21 @@ for (const rate of RATES) {
         rate,
       ),
     ))
+
+  test(`every thunder is the page's from the sound worker, near and far, from a plain and a ridge (${rate} Hz)`, () =>
+    withWorker((ask) =>
+      same(
+        ask,
+        [30, 300, 990, 1010, 4000, 12000].flatMap((distance, i) =>
+          [1.6, 900].flatMap((ears) =>
+            [true, false].map(
+              (bolt) => ({ kind: "thunder", distance, ears, bolt, seed: 100 + i }) as const,
+            ),
+          ),
+        ),
+        rate,
+      ),
+    ))
 }
 
 test("the sound worker warms up and says it is ready, with no samples", () =>
