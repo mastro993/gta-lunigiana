@@ -126,7 +126,7 @@ const whole = <T>(items: ReadonlyArray<T> | Layer<T>): Layer<T> =>
   "ids" in items ? items : { ids: items.map((_, k) => k), items }
 
 /** The nearest reach of `own` (by piece then vertex) to (x, y), however far, and where along it: the first on a tie. */
-const nearestOf = (own: ReadonlyArray<Reach>, x: number, y: number): Nearest => {
+export const nearestOf = (own: ReadonlyArray<Reach>, x: number, y: number): Nearest => {
   let best = own[0]!,
     bestD2 = Number.MAX_VALUE,
     bestT = 0
@@ -246,6 +246,15 @@ const insideOf = (
   return out.length > 0 ? out : [...reaches]
 }
 
+/** The surface along `reach`, at `t` from its start (0) to its end (1): the drawn water's too (`render/water.ts`). */
+export const surfaceAlong = ({ reach: r, t }: Nearest): PoolSurface => ({
+  bed: r.bedA + (r.bedB - r.bedA) * t,
+  stage: r.stageA + (r.stageB - r.stageA) * t,
+  ux: r.ux,
+  uy: r.uy,
+  speed: r.speedA + (r.speedB - r.speedA) * t,
+})
+
 /**
  * `Pool.surface` of still water at `level`, or of a river polygon by its `nearest` reach:
  * made here, apart from `poolsOf`, whose scope it would keep alive with every reach and edge of the
@@ -253,17 +262,10 @@ const insideOf = (
  */
 const surfaceOf =
   (level: number | undefined, nearest: Pool["nearest"]) =>
-  (x: number, y: number): PoolSurface => {
-    if (level !== undefined) return { bed: level, stage: 0, ux: 1, uy: 0, speed: 0 }
-    const { reach: r, t } = nearest(x, y)
-    return {
-      bed: r.bedA + (r.bedB - r.bedA) * t,
-      stage: r.stageA + (r.stageB - r.stageA) * t,
-      ux: r.ux,
-      uy: r.uy,
-      speed: r.speedA + (r.speedB - r.speedA) * t,
-    }
-  }
+  (x: number, y: number): PoolSurface =>
+    level === undefined
+      ? surfaceAlong(nearest(x, y))
+      : { bed: level, stage: 0, ux: 1, uy: 0, speed: 0 }
 
 /**
  * The lakes, the sea pieces and the river polygons of `a`, still water first, each kind by index,
