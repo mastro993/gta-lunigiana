@@ -8,10 +8,13 @@ import {
   CarInput,
   Chassis,
   Damage,
+  CombatMove,
   Dead,
   Down,
   Driving,
+  Fighter,
   Footing,
+  FULL_HEALTH,
   Game,
   GameClock,
   Handling,
@@ -47,6 +50,10 @@ export interface PlayerViewModel {
   readonly mode: "foot" | "driving" | "down" | "dead"
   /** While dead: the steps left before the respawn (`Respawn`) puts the player back at the start, which the host must have the map round by then. */
   readonly respawnIn?: number
+  /** Melee health in points, omitted at full health. */
+  readonly health?: number
+  /** This respawn was caused by a knockout, not a fatal crash or explosion. */
+  readonly knockedOut?: true
   /** The vehicle being driven: label, forward speed in m/s (negative when reversing), a car's `model`, and `kind` "train" for a train. */
   readonly vehicle:
     | {
@@ -84,6 +91,8 @@ export const PlayerView = Game.Inspector(
           driving: Game.Query.optional(Driving),
           down: Game.Query.optional(Down),
           dead: Game.Query.optional(Dead),
+          combat: Game.Query.optional(CombatMove),
+          fighter: Game.Query.optional(Fighter),
           footing: Game.Query.read(Footing),
         },
         with: [Player],
@@ -120,6 +129,7 @@ export const PlayerView = Game.Inspector(
     const motion = data.motion.get()
     const driving = data.driving.value()
     const dead = data.dead.value()
+    const health = data.fighter.value()?.health ?? FULL_HEALTH
     const car = driving === undefined ? undefined : queries.vehicles.getHandle(driving.vehicle)
     const train =
       driving === undefined || car?.ok === true
@@ -178,6 +188,8 @@ export const PlayerView = Game.Inspector(
         : {
             respawnIn: Math.max(0, dead.since + Clock.steps(WASTED) - resources.time.get().step),
           }),
+      ...(health < FULL_HEALTH ? { health } : {}),
+      ...(dead !== undefined && data.combat.value()?._tag === "fall" ? { knockedOut: true } : {}),
       vehicle,
       z,
       nearby:

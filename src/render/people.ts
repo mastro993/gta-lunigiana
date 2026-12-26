@@ -9,11 +9,12 @@
  */
 import { Euler, Matrix4, type BufferGeometry, type Material, type Mesh } from "three"
 
-import type { Look, Mood } from "../sim/index.ts"
+import { type CombatMoveValue, type Look, type Mood, STEP } from "../sim/index.ts"
 import { MEAN_HEIGHT } from "../sim/population/looks.ts"
 import { WALK_SPEED } from "../sim/tuning.ts"
 import { xray } from "./actors.ts"
 import { at, Figure, FigureNode, Frames, leaning, seeded, type Basis, type Vec } from "./figure.ts"
+import { COMBAT_STANCES, combatPose } from "./melee-poses.ts"
 import { PALETTE } from "./palette.ts"
 
 /** A person's frames. */
@@ -29,7 +30,7 @@ export const PERSON_FRAMES = [
   "swim2",
 ] as const
 /** A person's frame. */
-export type PersonFrame = (typeof PERSON_FRAMES)[number]
+export type PersonFrame = (typeof PERSON_FRAMES)[number] | keyof typeof COMBAT_STANCES
 
 /** The height the figure's widths are drawn for, m: an Italian man's mean, the one people are drawn from. */
 const ADULT = MEAN_HEIGHT.adult[0]
@@ -41,7 +42,7 @@ type Leg = readonly [thigh: number, knee: number]
 /** An arm's swing (upper arm forward +) and elbow bend (forearm forward +), rad; `head`: the hand on the side of the head. */
 type Arm = readonly [upper: number, elbow: number] | "head"
 /** A frame's body pose: forward lean (rad), left and right leg, left and right arm. */
-interface Stance {
+export interface Stance {
   readonly lean: number
   readonly legs: readonly [Leg, Leg]
   readonly arms: readonly [Arm, Arm]
@@ -51,6 +52,7 @@ const STILL: Leg = [0, 0]
 const HANG: Arm = [0, 0.1]
 /** Each frame's pose (TUNED by eye: the walk's legs ≈ ±20°, the run's thigh up 43° and the rear heel kicked up, arms bent 90°). */
 const STANCES: Record<PersonFrame, Stance> = {
+  ...COMBAT_STANCES,
   stand: { lean: 0, legs: [STILL, STILL], arms: [HANG, HANG] },
   walk1: {
     lean: 0,
@@ -377,6 +379,9 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   swimming = false
   /** In a river: the water hides what is under its surface, and no x-ray shows it. */
   wet = false
+  combat: CombatMoveValue | undefined
+  private dead = false
+  private blendShape: BufferGeometry | undefined
   private xrayed = false
 
   constructor(look: Look, material: Material, seed = 0) {
@@ -406,18 +411,65 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   }
 
   /** Shows the frame for what it is doing now, and the x-ray proxy that fits it if its silhouette shows. */
-  pose(): void {
+  pose(alpha = 1): void {
     const frame = framePerson(this)
     this.body.geometry = this.frames.get(frame)
+    const combat = this.combat
+    if (combat !== undefined && !this.wet && this.visible) {
+      const [from, to, blend, tip] = combatPose(combat, this.clock / STEP.dt + alpha - 1, this.dead)
+      this.body.geometry =
+        blend === 0 || from === to ? this.frames.get(from) : this.blendFrames(from, to, blend)
+      this.body.rotation.z = this.lies.turn[2] * tip
+      this.body.position.y = this.lies.shift[1] * tip
+    }
     this.showProxy(
       this.xrayed && !this.wet
         ? this.lying
           ? "lying"
-          : frame === "run1" || frame === "run2"
-            ? "run"
-            : "walk"
+          : combat === undefined
+            ? frame === "run1" || frame === "run2"
+              ? "run"
+              : "walk"
+            : "combat"
         : undefined,
     )
+  }
+
+  /** A melee knockout falls like the original downed pose but does not leave a blood pool. */
+  override lie(down: boolean, dead: boolean): void {
+    this.dead = dead
+    super.lie(down, dead && this.combat?._tag !== "fall")
+  }
+
+  private blendFrames(from: PersonFrame, to: PersonFrame, blend: number): BufferGeometry {
+    const a = this.frames.get(from),
+      b = this.frames.get(to)
+    if (this.blendShape === undefined) {
+      this.blendShape = this.frames.get("stand").clone()
+      this.blendShape.computeBoundingSphere()
+      if (this.blendShape.boundingSphere !== null)
+        this.blendShape.boundingSphere.radius += this.height
+    }
+    for (const key of ["position", "normal"]) {
+      const src = a.getAttribute(key),
+        dest = b.getAttribute(key),
+        out = this.blendShape.getAttribute(key)
+      for (let i = 0; i < src.count; i++)
+        out.setXYZ(
+          i,
+          src.getX(i) + blend * (dest.getX(i) - src.getX(i)),
+          src.getY(i) + blend * (dest.getY(i) - src.getY(i)),
+          src.getZ(i) + blend * (dest.getZ(i) - src.getZ(i)),
+        )
+      out.needsUpdate = true
+    }
+    return this.blendShape
+  }
+
+  /** Releases the blended geometry along with the original figure frames. */
+  override dispose(): void {
+    this.blendShape?.dispose()
+    super.dispose()
   }
 
   /** The next frame of a fright it has not made, if any: none while it is hidden in a car, down or dead. */
@@ -435,6 +487,12 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
 
   /** Builds the proxy round the frames of the gait `key`, or round the standing frame as it lies (`lying`). */
   protected override proxy(key: string): Mesh {
+    if (key === "combat")
+      return xray([
+        this.frames.get("stand"),
+        this.frames.get("punchHeavy"),
+        this.frames.get("stagger"),
+      ])
     if (key === "walk" || key === "run")
       return xray(GAITS[key].map((frame) => this.frames.get(frame)))
     // The box round the body as it lies, not the standing box turned with it: that would reach under the ground.

@@ -4,12 +4,14 @@ import { Ops, Random, Vec2 } from "@typeonce/ritmo-math"
 import { walkBy } from "../body.ts"
 import { FAUNA } from "../fauna.ts"
 import { inPlay } from "../map/index.ts"
+import { meleeVelocity } from "../melee.ts"
 import { pitched } from "../one-level.ts"
 import { grazing, indoors, openGround } from "../population/farms.ts"
 import { ownSide, trainCars } from "../rail/bodies.ts"
 import {
   Animal,
   Chassis,
+  CombatMove,
   Cry,
   Dead,
   Down,
@@ -117,6 +119,7 @@ export const Animals = Game.System(
           follows: Game.Query.optional(Follows),
           down: Game.Query.optional(Down),
           dead: Game.Query.optional(Dead),
+          combat: Game.Query.optional(CombatMove),
           wet: Game.Query.optional(InWater),
           footing: Game.Query.read(Footing),
         },
@@ -293,6 +296,11 @@ export const Animals = Game.System(
         const moved = walkBy(pose, Vec2.scale(velocity, dt), r, ground)
         data.pose.set({ x: moved.position.x, y: moved.position.y, angle: pose.angle })
         data.motion.set({ vx: velocity.x, vy: velocity.y, spin: 0 })
+        continue
+      }
+      const stagger = meleeVelocity(data.combat.value(), { x: motion.vx, y: motion.vy }, dt)
+      if (wet === undefined && stagger !== undefined) {
+        place(stagger, { x: Ops.cos(pose.angle), y: Ops.sin(pose.angle) })
         continue
       }
 
