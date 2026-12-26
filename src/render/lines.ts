@@ -25,6 +25,7 @@ import type { Flowing, Piece, SinkAt } from "./geometry.ts"
 import { surfaceY, yOf } from "./ground.ts"
 import { PALETTE } from "./palette.ts"
 import { prism, type RibbonSpec, strips, throughApron } from "./ribbons.ts"
+import { isThrown } from "./thrown.ts"
 import { underPanel } from "./track-index.ts"
 import { inPool } from "./water.ts"
 
@@ -118,6 +119,30 @@ export const deck = (
   hex: number,
 ): Piece => ({ pts, draw: (at, k0, k1) => bridge(at, pts, y, width, hex, k0, k1) })
 
+/**
+ * `strips`, less the quads a chunk's build throws away (`isThrown`), which cost it their lines'
+ * layers (`layOver`) and rivers' `cover`; but every quad of a ribbon with lines `over` it, as a line
+ * in the chunk can lie on a quad of its ribbon in the next.
+ */
+const cutStrips = (
+  line: { readonly pts: ReadonlyArray<number> },
+  specs: ReadonlyArray<RibbonSpec>,
+): Piece => ({
+  pts: line.pts,
+  draw: (at, k0, k1) => {
+    const lined = specs.some((spec) => spec.over !== undefined)
+    const own = specs.map((spec, n) =>
+      lined && n === 0
+        ? spec
+        : {
+            ...spec,
+            skip: (x: number, y: number) => isThrown(at(x, y)) || spec.skip?.(x, y) === true,
+          },
+    )
+    strips(line, own).draw(at, k0, k1)
+  },
+})
+
 /** Whether road `road` has a second piece (`roadPieces`): a deck on a bridge, or a bore in a tunnel. */
 export const twoPieces = (road: RoadInfo): boolean => road.bridge === true || isBored(road)
 
@@ -157,7 +182,7 @@ export const roadPieces = (road: Road): Array<Piece> => {
       skip: underPanel,
     })
   return [
-    strips(line, specs),
+    cutStrips(line, specs),
     ...(road.bridge === true
       ? [deck(road.pts, (k) => yOf(road.z[k]!) + lift, road.w, bridgeHex(road))]
       : isBored(road)
@@ -185,7 +210,7 @@ export const waterPiece = (w: Water): Piece => {
   })
   const line = throughApron(w.pts, Array.from(ch.bed), flowing)
   const spec = { pts: line.pts, z: line.z, flowing: line.along }
-  return strips(spec, [
+  return cutStrips(spec, [
     {
       ...spec,
       width: 2 * reachOf(w),

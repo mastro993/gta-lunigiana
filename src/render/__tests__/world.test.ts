@@ -525,8 +525,9 @@ test("world streaming: with Ground cover on, every built chunk lays its tufts, f
   // Once uploaded, a mesh's spots leave the heap; the shape it shares with every chunk stays for the next to copy.
   for (const { mesh } of again) {
     const { spot, position } = mesh.geometry.attributes
-    assert.ok(spot instanceof BufferAttribute && position instanceof BufferAttribute)
-    spot.onUploadCallback()
+    assert.ok(spot !== undefined && !(spot instanceof BufferAttribute))
+    assert.ok(position instanceof BufferAttribute)
+    spot.data.onUploadCallback()
     position.onUploadCallback()
     assert.equal(spot.array, null)
     assert.ok(position.array.length > 0, "the shape kept")

@@ -2,6 +2,7 @@
 // wheels and a walker crossing a drivable bridge stay on its deck.
 import assert from "node:assert/strict"
 
+import { segDist2, staticGrid } from "../../sim/collide.ts"
 import { settleFooting } from "../../sim/footing.ts"
 import { groundZ, ROAD_LIFT } from "../../sim/map/ground.ts"
 import { isDrivable, outlineDistance, type Road, roadClassOf } from "../../sim/map/index.ts"
@@ -13,15 +14,40 @@ const RUN_UP = 12
 /** The sharpest turn from the road leading onto a bridge that still counts as leading straight on (the joints check's). */
 const IN_LINE = Math.cos((30 * Math.PI) / 180)
 
+type Point = readonly [x: number, y: number, z: number]
+
+/**
+ * The lines leading away from (x, y) along `road`, each from its projection there: one from its end, two from partway
+ * along it, none where it passes 0.1 m or more off.
+ */
+const armsOf = (road: Road, x: number, y: number): ReadonlyArray<ReadonlyArray<Point>> => {
+  const pts = Array.from({ length: road.z.length }, (_, i): Point => [
+    road.pts[2 * i]!,
+    road.pts[2 * i + 1]!,
+    road.z[i]!,
+  ])
+  return pts.slice(1).flatMap(([bx, by, bz], i) => {
+    const [ax, ay, az] = pts[i]!,
+      { d2, t } = segDist2(x, y, ax, ay, bx, by)
+    if (d2 >= 0.1 ** 2) return []
+    const at: Point = [ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t]
+    // At a vertex of the road, each way out is the arm of the segment on that side: the other's starts at the vertex itself.
+    return [pts.slice(0, i + 1).reverse(), pts.slice(i + 1)]
+      .filter(([next]) => Math.hypot(next![0] - at[0], next![1] - at[1]) >= 0.1)
+      .map((arm) => [at, ...arm])
+  })
+}
+
 /**
  * The RUN_UP m before (x, y), heading (ux, uy), as [x, y, z] from where it sets out to (x, y), and the road it sets out
- * on: along the pieces of
- * `around` that lead on to it in line (no turn of 30° or more at each joint), on their profiles, then straight on at
- * the last level where none does. Straight on alone, a bridge whose approach bends within 12 m (the Valle's two decks
+ * on, or undefined where no drivable road of `around` reaches (x, y), at its end or partway along it: nothing comes on
+ * from there. It follows the road most nearly in line there, however sharp its turn, then the pieces that lead on to
+ * it in line (no turn of 30° or more at each joint), on their profiles, then straight on at the last level where none
+ * does. Straight on alone, a bridge whose approach bends within 12 m (the Valle's two decks
  * at Aulla's -19501, 10907, 20° apart 3.3 m out) set out off the road, and one whose approach runs under a viaduct
  * (the SP20's carriageway under the A15 at -14347, 8149) set out on the viaduct's deck.
  */
-const approachTo = (
+export const approachTo = (
   around: ReadonlyArray<Road>,
   from: Road,
   x: number,
@@ -29,32 +55,26 @@ const approachTo = (
   z: number,
   ux: number,
   uy: number,
-): { readonly run: ReadonlyArray<readonly [number, number, number]>; readonly road: Road } => {
-  const back: Array<readonly [number, number, number]> = [[x, y, z]]
+): { readonly run: ReadonlyArray<Point>; readonly road: Road } | undefined => {
+  const back: Array<Point> = [[x, y, z]]
   let left = RUN_UP,
     on = from
   for (;;) {
     const [cx, cy, cz] = back.at(-1)!
-    // The piece ending here whose first segment out runs most nearly back along the heading.
-    let best: { road: Road; pts: Array<readonly [number, number, number]> } | undefined,
-      most = IN_LINE
+    // The road reaching here whose first segment out runs most nearly back along the heading.
+    let best: { road: Road; pts: ReadonlyArray<Point> } | undefined,
+      most = back.length === 1 ? -Infinity : IN_LINE
     for (const q of around) {
       if (q === on || !isDrivable(q.cls)) continue
-      const n = q.z.length
-      for (const rev of [false, true]) {
-        const k = rev ? n - 1 : 0
-        if (Math.hypot(q.pts[2 * k]! - cx, q.pts[2 * k + 1]! - cy) >= 0.1) continue
-        const pts = Array.from({ length: n }, (_, i) => {
-          const j = rev ? n - 1 - i : i
-          return [q.pts[2 * j]!, q.pts[2 * j + 1]!, q.z[j]!] as const
-        })
-        const [nx, ny] = pts[1]!,
-          d = Math.hypot(nx - cx, ny - cy),
-          onward = -((nx - cx) * ux + (ny - cy) * uy) / d
+      for (const pts of armsOf(q, cx, cy)) {
+        const [ax, ay] = pts[0]!,
+          [nx, ny] = pts[1]!,
+          onward = -((nx - ax) * ux + (ny - ay) * uy) / Math.hypot(nx - ax, ny - ay)
         if (onward > most) [best, most] = [{ road: q, pts }, onward]
       }
     }
     if (best === undefined) {
+      if (back.length === 1) return undefined
       back.push([cx - ux * left, cy - uy * left, cz])
       return { run: back.reverse(), road: on }
     }
@@ -81,8 +101,9 @@ const approachTo = (
 
 /**
  * Asserts that a car's wheels and a walker crossing each drivable bridge of `roads`, both ways, from 12 m before it,
- * stay on the deck, but from the mouth of a tunnel of `around` (the roads round them) or the play area's edge; returns
- * how many crossings it made. They come on along the road leading onto it (`approachTo`), setting out on its level.
+ * stay on the deck, but from the mouth of a tunnel of `around` (the roads round them), the play area's edge or a stub
+ * deck's end, which no drivable road reaches; returns how many crossings it made. They come on along the road leading
+ * onto it (`approachTo`), setting out on its level.
  * The car's wheels are the sim's: each keeps to the level of its previous contact, as the drive physics does;
  * the walker's footing is settled as `FindFooting` settles it (`settleFooting`) and it stands where the renderer draws it on that.
  * Every pass off its deck fails but the `known` ("<id> a -> b" or "<id> b -> a"), each of which must still leave it.
@@ -95,9 +116,25 @@ export const assertBridgesCarry = (
   // Each pass's first point off the deck, by "<id> a -> b" or "<id> b -> a".
   const off = new Map<string, string>()
   const { wheels } = VEHICLES.carabinieri
+  const grid = staticGrid(
+    around.length,
+    (i) => {
+      const { pts } = around[i]!,
+        xs = pts.filter((_, k) => k % 2 === 0),
+        ys = pts.filter((_, k) => k % 2 === 1)
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+    },
+    64,
+  )
+  /** The roads of `around` that may come within RUN_UP of (x, y). */
+  const near = (x: number, y: number): ReadonlyArray<Road> => {
+    const found: Array<Road> = []
+    grid(x - RUN_UP, y - RUN_UP, x + RUN_UP, y + RUN_UP, (i) => found.push(around[i]!))
+    return found
+  }
   // The straight approach out of a tunnel runs through the hillside (the old marble road up the Solco di Equi bends between its tunnels and bridges).
   const tunnelEnd = (x: number, y: number) =>
-    around.some(
+    near(x, y).some(
       (q) =>
         q.tunnel === true &&
         [0, q.pts.length - 2].some((i) => Math.hypot(q.pts[i]! - x, q.pts[i + 1]! - y) < 0.1),
@@ -118,10 +155,12 @@ export const assertBridgesCarry = (
         uy = (y1 - y0) / d
       // A bridge the play area's outline cuts ends there in mid-span, walled by its road-exit cap: nothing comes on from there.
       if (tunnelEnd(x0, y0) || outlineDistance(x0, y0) <= 0.5) continue
+      const approach = approachTo(near(x0, y0), r, x0, y0, pts[0]![2], ux, uy)
+      if (approach === undefined) continue
+      const { run, road } = approach
       let contacts: ReadonlyArray<number> | undefined,
         footing: number | undefined,
         feet = 0
-      const { run, road } = approachTo(around, r, x0, y0, pts[0]![2], ux, uy)
       // It sets out on the level of the road leading onto the bridge where it starts (a viaduct's previous span's deck
       // where the road is one), not on the highest ground there: a viaduct over the road stands higher.
       const start = run[0]![2] + ROAD_LIFT[roadClassOf(road)]
