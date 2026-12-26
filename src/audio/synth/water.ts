@@ -1,6 +1,6 @@
 /**
  * Running water, three layers over one graph: a loop of bubbles (the drops and plinks, from
- * `bubbleTexture`), a filtered pink bed (the hiss of broken water) and, in the river, a brown
+ * `bubbleLoop`), a filtered pink bed (the hiss of broken water) and, in the river, a brown
  * boulder rumble, the bed and rumble surging slowly. The fountain is a spout splashing into a stone
  * basin, the stream a trickle over pebbles, the river the Lucido's rapids.
  *
@@ -10,10 +10,11 @@
  *
  * @module audio/synth/water
  */
-import { bufferOf, loop } from "../buffers.ts"
+import { loop } from "../buffers.ts"
 import type { Continuous, VoiceFactory } from "../types.ts"
-import { type Bubbles, bubbleTexture } from "./bubbles.ts"
-import { fadeOut, normalise, outlet, unit } from "./graph.ts"
+import { type Bubbles, bubbleLoop } from "./bubbles.ts"
+import { fadeOut, outlet, unit } from "./graph.ts"
+import { loopsOf } from "./loops.ts"
 
 type Water = Extract<Continuous, { readonly kind: "water" }>
 type Body = Water["body"]
@@ -81,22 +82,10 @@ const LOOP_SECONDS = 3
 /** Smoothing of `flow` changes, s: water does not jump. */
 const TAU = 0.5
 
-const textures = new WeakMap<BaseAudioContext, Map<Body, AudioBuffer>>()
-
-/** `body`'s bubble loop for `ctx`, peaking at 1, made on first use. */
-const bubblesOf = (ctx: BaseAudioContext, body: Body): AudioBuffer => {
-  // ponytail: computed on the main thread the first time a body is heard (5–15 ms, once per body and context); bake ahead if it ever hitches.
-  const made = textures.get(ctx) ?? new Map<Body, AudioBuffer>()
-  textures.set(ctx, made)
-  let buffer = made.get(body)
-  if (buffer === undefined) {
-    const samples = bubbleTexture(ctx.sampleRate, LOOP_SECONDS, BUBBLES[body])
-    normalise([samples], 1)
-    buffer = bufferOf(ctx, samples)
-    made.set(body, buffer)
-  }
-  return buffer
-}
+/** Every body's bubble loop, the likeliest to be heard first. */
+const textures = loopsOf(["river", "stream", "fountain"], (body, sampleRate) =>
+  bubbleLoop(sampleRate, LOOP_SECONDS, BUBBLES[body]),
+)
 
 /** A fountain, stream or river; the body's bubbles are swapped in if the held body ever changes. */
 export const water: VoiceFactory<Water> = ({ ctx, out, cents, kit }) => {
@@ -131,7 +120,7 @@ export const water: VoiceFactory<Water> = ({ ctx, out, cents, kit }) => {
       if (sound.body !== body) {
         body = sound.body
         bubbles?.stop(now)
-        bubbles = loop(ctx, bubblesOf(ctx, body))
+        bubbles = loop(ctx, textures.get(ctx, body))
         bubbles.connect(drops)
         cents.connect(bubbles.detune)
         bedFilter.type = mix.bed
@@ -149,3 +138,4 @@ export const water: VoiceFactory<Water> = ({ ctx, out, cents, kit }) => {
       fadeOut(level, [swell, pink, brown, ...(bubbles === undefined ? [] : [bubbles])], now),
   }
 }
+water.prepare = textures.prepare

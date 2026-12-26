@@ -80,9 +80,11 @@ const ofThisBuild = (key: string, hash: string): void => {
 }
 
 /** Takes a gunzipped tile file into memory (the host, once it has downloaded it); a tile already here stays as it is. */
-export const provideTile = (file: Uint8Array): void => {
-  const data = decodeTile(file),
-    key = tileKey(data.i, data.j),
+export const provideTile = (file: Uint8Array): void => provideDecoded(decodeTile(file))
+
+/** `provideTile` for a tile the host has decoded itself (off the main thread: `src/tile-parts.ts`). */
+export const provideDecoded = (data: TileData): void => {
+  const key = tileKey(data.i, data.j),
     s = slotOf(data.i, data.j)
   ofThisBuild(key, data.hash)
   if (s < 0 || listed[s] !== 1) throw new Error(`map tile ${key} is not on this map`)
