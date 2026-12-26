@@ -4782,7 +4782,8 @@ or builds them from the pinned inputs and checks a second build on another runne
   at once 628 s and 4,711 s on 7.5; 4 at once 939 s and 4,452 s on 4.7. Fewer at once spend less CPU
   on the same tests, and half the cores keeps the wall clock within 15% of all but one. The peak
   memory stays 24–29 GB summed whatever the count: a single file reaches 6–8 GB. CI runs these files
-  in six shards of its own (`--test-shard`), not through this script.
+  in six shards of its own (`--test-shard`), not through this script, two at once: three of the
+  ground's slices, about 5.5 GB each at their peak, took down its 16 GB runners.
   The suffix is not `*.map.test.ts` because `node --test` cannot leave files out of
   a glob, and that name matches `*.test.ts`. They sit in `__tests__` beside the tests (the lint rule
   above), and their shared checks in helper modules there (`route-checks.ts`, `trunk-corners.ts`,
@@ -5103,13 +5104,13 @@ against its check ([docs/specs/faster-merges.md](specs/faster-merges.md)).
 - `raw inputs`: `data/raw`, fetched once for the run ([map.md](map.md#pinned-inputs-and-ci)).
 - `maps`, and `reproducible` when the key misses the cache: the x64 and arm64 builds side by
   side.
-- `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests
-  1/6` to `6/6` (`node --test --test-shard=<i>/6` over the `*.map-test.ts` files, every sixth file
-  a runner), once the maps are in. A shard waits for its slowest file, so a map check that takes
-  over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull request skips
-  the long and the map tests, which read no Markdown, and keeps lint and `pnpm test`, which checks
-  every Markdown link and anchor (`markdown-links.test.ts`) and two of whose tests read README.md
-  (`pin-raw.test.ts`, `title.test.ts`).
+- `lint and tests` (`pnpm lint`, `pnpm test`), `long tests` (`pnpm test:long`) and `map tests 1/6`
+  to `6/6` (`node --test --test-concurrency=2 --test-shard=<i>/6` over the `*.map-test.ts` files,
+  every sixth file a runner), once the maps are in. A shard waits for its slowest file, so a map
+  check that takes over 150 s alone is cut into slices (CODING_STANDARDS.md). A Markdown-only pull
+  request skips the long and the map tests, which read no Markdown, and keeps lint and `pnpm test`,
+  which checks every Markdown link and anchor (`markdown-links.test.ts`) and two of whose tests read
+  README.md (`pin-raw.test.ts`, `title.test.ts`).
 - `check`, the job the ruleset requires: it fails when a job before it failed or was cancelled,
   when a job the change needs was skipped, or when the two builds' hashes differ. Then it caches
   the new maps, and on a pull request it uploads an artifact named `tested-<tree>`.
