@@ -28,6 +28,7 @@ import { VEHICLE_SHOTS, VEHICLE_VOICES } from "./audio/synth/vehicles.ts"
 import { WORLD_SHOTS, WORLD_VOICES } from "./audio/synth/world.ts"
 import type { Shots, Voices } from "./audio/types.ts"
 import { handedOver } from "./handover.ts"
+import { makeCombatCaptions } from "./hud/combat-captions.ts"
 import { makeGraphicsStore } from "./hud/graphics.ts"
 import { makeHandlingStore } from "./hud/handling.ts"
 import { makeHud, pausable, restingSource, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
@@ -225,7 +226,7 @@ const speaker = makeSpeaker(
   { ...WORLD_VOICES, ...VEHICLE_VOICES } satisfies Voices,
   { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots,
 )
-const director = makeDirector(speaker)
+const director = makeDirector(speaker, { combatCaption: makeCombatCaptions(document) })
 await yielded()
 const made = makeRuntime({
   // `?seed=123` replays a world; otherwise every load is a new one.

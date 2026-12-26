@@ -101,7 +101,7 @@ export const makeTalk = () => {
   let frames = 0
 
   return {
-    hear: (frame: Frame): void => {
+    hear: (frame: Frame, combatSpeaking = false): void => {
       const { heard, ears, now, random, live } = frame
       // Before the sound starts (behind the title card) nobody is heard, so no chat begins: one under way opens when it does.
       if (!live) return
@@ -145,7 +145,7 @@ export const makeTalk = () => {
         if (p === undefined) return
         const speaker = speakerOf(p),
           line = lineFor(situation, random)
-        if (voiced.has(c)) {
+        if (!combatSpeaking && voiced.has(c)) {
           const at = { x: p.x, y: p.y, z: p.z + HEIGHT.person }
           frame.play(
             { kind: "talk", speaker, line },

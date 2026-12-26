@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { hash01 } from "../../../tools/geometry.ts"
+import { COMBAT_LINES } from "../../speech/combat.ts"
 import { lineFor, lineSeconds } from "../../speech/index.ts"
 import type { Situation } from "../../speech/types.ts"
 import type { HeardPerson, OneShot } from "../../types.ts"
@@ -15,10 +16,34 @@ import {
   type Played,
   person,
   rig,
+  SCREEN_RIGHT,
   seeded,
   SOUTH,
   world,
 } from "../testing.ts"
+
+test("melee plays separate positioned cues, with contact louder than the swing", () => {
+  const director = rig()
+  const at = away(MEADOW, 2, SOUTH),
+    z = world(MEADOW).listener.z + 1.2
+  director.hear(
+    world(MEADOW, {
+      happenings: (["swing", "block", "hit"] as const).map((contact) => ({
+        kind: "melee" as const,
+        contact,
+        heavy: false,
+        ...at,
+        z,
+      })),
+    }),
+  )
+  const sounds = director.take("melee").sort((a, b) => a.at.gain - b.at.gain)
+  assert.deepEqual(
+    sounds.map(({ sound }) => sound.kind === "melee" && sound.contact),
+    ["swing", "block", "hit"],
+  )
+  assert.ok(sounds[0]!.at.gain < sounds[1]!.at.gain && sounds[1]!.at.gain < sounds[2]!.at.gain)
+})
 
 /** Every text `lineFor` gives for `situation`, over many draws. */
 const textsOf = (situation: Situation): ReadonlySet<string> => {
@@ -32,6 +57,56 @@ const lines = (plays: ReadonlyArray<Played>): Array<Said> =>
   plays
     .filter((p): p is Said => p.sound.kind === "talk" || p.sound.kind === "yell")
     .sort((a, b) => a.t + a.delay - (b.t + b.delay))
+
+test("combat gives fighters and witnesses one spatial voice slot, with matching Italian captions", () => {
+  const captions: Array<{ text: string; starts: number; ends: number }> = []
+  const director = rig(1, (text, delay, seconds) => {
+    const starts = director.now() + delay
+    captions.push({ text, starts, ends: starts + seconds })
+  })
+  const player = person(101, MEADOW, { player: true })
+  const npc = person(102, away(MEADOW, 2, SCREEN_RIGHT), { female: true })
+  const witness = person(103, away(MEADOW, 3, SOUTH))
+  const say = (people: HeardPerson[], dt = FRAME) => director.hear(world(MEADOW, { people }), 1, dt)
+  const attacked = {
+    ...npc,
+    combat: { move: undefined, health: 64, grudge: true },
+  }
+  const fleeing = {
+    ...witness,
+    mood: "flee" as const,
+    combat: { move: undefined, health: undefined, grudge: false },
+  }
+  say([player, npc, witness])
+  say([player, attacked, fleeing])
+  assert.equal(captions.length, 1)
+  assert.ok(COMBAT_LINES.hit.some((line) => line.text === captions[0]?.text))
+  assert.ok(lines(director.plays).some(({ at, sound }) => at.pan > 0 && sound.speaker.female))
+  say([player, attacked, fleeing], 0.2)
+  assert.equal(captions.length, 1)
+  say([player, attacked, fleeing], 3)
+  assert.equal(captions.length, 1, "the unchanged fight does not replay expired cues")
+  say([player, attacked, witness])
+  say([player, attacked, fleeing])
+  assert.ok(COMBAT_LINES.flee.some((line) => line.text === captions[1]?.text))
+  say([player, attacked, fleeing], 3)
+  say([
+    player,
+    {
+      ...attacked,
+      dead: true,
+      down: true,
+      combat: {
+        health: 0,
+        grudge: undefined,
+        move: { _tag: "fall", since: 70, until: 340, fx: player.x, fy: player.y },
+      },
+    },
+    fleeing,
+  ])
+  assert.ok(COMBAT_LINES.win.some((line) => line.text === captions[2]?.text))
+  assert.ok(captions.every((caption, i) => i === 0 || caption.starts >= captions[i - 1]!.ends))
+})
 
 /** Two people `a` and `b` metres from the listener, side by side and facing each other, in `mood`. */
 const pair = (
