@@ -4,6 +4,7 @@ import { gzipSync } from "node:zlib"
 
 import { STEP_REACH, tilesOver } from "../sim/map/tiles.ts"
 import {
+  ConnectionError,
   fetchFile,
   gunzipped,
   HttpError,
@@ -467,6 +468,30 @@ test("a download that lands once nothing needs it is let go, not handed over", a
   assert.ok(!tilesOver(far.x - KEEP, far.y - KEEP, far.x + KEEP, far.y + KEEP).includes("0_0"))
   stream.update(far, undefined, none)
   assert.ok(net.calls.every((call) => !call.endsWith(" 0_0")))
+})
+
+// The start keeps its stored files only after a `ConnectionError` (src/cache/drop.ts): it must never stand for bad bytes.
+test("a lost connection is told from bytes that are not the file's, whatever the browser calls both", async (t) => {
+  const lost = new TypeError("Failed to fetch")
+  const rejected = t.mock.method(globalThis, "fetch", () => Promise.reject(lost))
+  await assert.rejects(
+    fetchFile(new URL("https://tiles.test/0_0.bin")),
+    (error) =>
+      error instanceof ConnectionError && error.cause === lost && error.message === lost.message,
+  )
+  rejected.mock.restore()
+  const zipped = gzipSync(new TextEncoder().encode('{"version":3}\n'.repeat(500)))
+  const half = zipped.subarray(0, zipped.length >> 1)
+  const breaks = new ReadableStream({
+    start: (body) => body.enqueue(half),
+    pull: (body) => body.error(new TypeError("network error")),
+  })
+  await assert.rejects(gunzipped(new Response(breaks)), ConnectionError)
+  await assert.rejects(
+    gunzipped(new Response(half)),
+    (error) => error instanceof TypeError && !(error instanceof ConnectionError),
+    "whole answer, half a file",
+  )
 })
 
 test("tile files arrive gunzipped, their compressed bytes counted as they come", async () => {

@@ -604,7 +604,9 @@ tile worker and the tiles it is decoding (`src/tile-decoder.ts`; the worker itse
 between two tiles), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
 by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
-`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
+`localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the mark a failed start leaves
+in `localStorage` until one succeeds (`src/cache/drop.ts`, [Repeat visits](#repeat-visits)), the dev
+sky store (nothing stored), and the audio context, live voices
 and the director's memory of each sound source, thunders on their way included (pruned as sources
 go; see [audio.md](audio.md#where-state-lives)).
 
@@ -696,11 +698,12 @@ once the first frame is drawn.
 6. If any step throws (the download, a missing WebGL), the card keeps the step's name, shows the
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
    until a reload. A failure also drops the service worker's cache (`dropAssets`,
-   [Repeat visits](#repeat-visits)), so the reload reads the network. Retry stops Enter and Space
-   from reaching the game's keyboard, which cancels them at the window. When the scripts
-   themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
-   for removed assets), a small inline script in `index.html` shows the same error and Retry, and
-   drops the cache the same way.
+   [Repeat visits](#repeat-visits)), so the reload reads the network, unless a map file's download
+   lost its connection for the first time in a row (`ConnectionError` in `src/stream.ts`). Retry
+   stops Enter and Space from reaching the game's keyboard, which cancels them at the window. When
+   the scripts themselves fail to load (a network error, or an `index.html` cached from before a
+   deploy asking for removed assets), a small inline script in `index.html` shows the same error and
+   Retry, and drops the cache the same way.
 
 The step name is a polite live region, so screen readers hear each step; the byte count beside it
 is not, so chunks stay quiet. A background tab has no animation frames and slows timers to about
@@ -1057,9 +1060,30 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   throwing where the storage is missing, blocked or refuses) once the card shows the error, and so
   does the inline script in `index.html` when a script does not load, so the reload (Retry, or the
   player's own) reads the network and stores the files again. That drop is a last resort and has a
-  cost: any failed start (a dropped connection too) clears the cache, and the files come over the
-  wire once more. A network that answers with other bytes for a file (a proxy that rewrites it)
-  gets the file passed on and never stored: the game loads as without the worker, and starts cold.
+  cost: the files come over the wire once more. A network that answers with other bytes for a file
+  (a proxy that rewrites it) gets the file passed on and never stored: the game loads as without the
+  worker, and starts cold.
+- **A lost connection keeps the files.** A start that failed because a map file's download got no
+  answer, or its body broke off (`ConnectionError` in `src/stream.ts`), drops nothing: the retry
+  needs every stored file. With one 0.49 MB start tile missing (evicted, or changed by a deploy) and
+  the connection lost as the start asked for it, the retry downloaded 0.491 MB and was ready in 4.3
+  and 4.7 s, where the drop made it 4.999 MB and 7.8 and 8.4 s (production builds, headless Chrome
+  with software WebGL on a 4-core container, 1.5 MB/s and 100 ms, the server sending `no-store`,
+  2026-12-25, two runs each, alternating). Within the `max-age` of the first download the browser's
+  own HTTP cache still answers and the drop costs less. Every other failure drops as before: an HTTP
+  error; bytes that arrive whole and are wrong (cut short, garbled, a captive portal's page), whose
+  gunzip fails with a `TypeError` like a lost connection's, so `gunzipped` notes the body's own
+  error; and a script that does not load, for a lost connection too, as a browser says the same of a
+  script it refuses. No stored file can be behind a `ConnectionError`: the worker answers from the
+  network whatever the storage holds or refuses to do, so the page's request fails only when the
+  network's does (`src/cache/__tests__/assets.test.ts` tries each kind of bad copy;
+  `src/__tests__/stream.test.ts` that bytes which arrive whole and are wrong never read as one).
+  Should that ever prove wrong, the files are still not kept for good: only the first failure in a
+  row keeps them. A failed start leaves a mark in `localStorage` (`gta-lunigiana/start-failed`),
+  which a retry in another tab finds too; the first frame clears it (`started`), and a start that
+  fails while it is there, or where the browser blocks its storage, drops the files whatever the
+  error. In a long outage Retry does not count as a second failure: `index.html` is never stored, so
+  the browser shows its own no-connection page and the game does not start.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
@@ -2039,7 +2063,17 @@ The pixel pipeline (`src/render/pipeline.ts`):
   valley. The depth bias stays 0.45 m whatever the depth range. The rays, which reach up to 2.5 km
   off, read the terrain through `farTerrainY` (`src/render/ground.ts`): the exact terrain where the
   tiles of the cell's four nodes are in memory (`terrainResident`), else the coarse 64 m grid's
-  height, so nothing changes near the player.
+  height, so nothing changes near the player. Most of a ray hangs far over the ground, so it asks
+  `terrainAgainst` (`src/render/terrain-ceiling.ts`), which reads the terrain only where the ray is
+  under the ceiling of its 80 m block. That takes a fit from 0.29 to 0.11–0.13 ms at the median, and
+  a sight line that nothing blocks, whose far march asks it too, from 0.029–0.036 to 0.016–0.025 ms
+  (Node, 2026-12-26, a 4-core container, round Monzone, Sarzana and Aulla).
+- A terrain ceiling is a decimetre over a block's highest terrain node, and over the coarse nodes
+  round it, which the tile's last row and column fall back to while the next tile is out: it holds
+  whichever tiles come and go. Each is worked out from its tile alone when a march first crosses the
+  block, not when the tile arrives (about 1.4 µs a block, 0.9 ms if a march ever crossed all of a
+  tile's), and is kept beside the tile and dropped with it: 1,250 bytes a tile, 25 × 25 blocks. Off
+  the listed tiles, and where the tile is out, the terrain is read as before.
 - The box's size changes only in a few fixed steps per zoom (`holdBox`), so the shadows hold still
   through a turn. The texel snap holds a shadow edge still only while the box keeps its size: each
   change of size rescales the map (2048 at Shadows Normal) and moves its texel grid, which redraws every edge at once.
@@ -2835,24 +2869,24 @@ whether or not they are hidden, and shows its road inside the hill.
   `buildings.ts`, kept by the building's index in the whole map's list once worked out) and a tree
   crown as drawn (`inCrown` in `trees.ts`: its variant's hull, the planes round each lobe or tier
   of its crown, as its placement turns, leans and scales it, of the tree's site, `siteAt`, its site
-  shapes included, and size, each looked for within `CROWN_REACH`, 13.5 m, of the point: the widest
-  crown widened and leaning its most; each tree's site read once and kept by its seed, across
+  shapes included, and size, each tree's site read once and kept by its seed, across
   frames, up to 4,096 before they are forgotten at once (`SITES`); a snag hides nothing,
   nor does a tree out of leaf: the season is the one the trees wore last
-  frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings come through `buildingsIn`, which reads the tiles under the
-  64 m cell round each point it tests: 100 m along the line is 87 m over the ground, so they lie
-  within 151 m of the player along either axis, inside the `STEP_REACH` the host keeps in memory.
+  frame, the sky host's `season`, which `main.ts` hands `SeeThrough` to read). The buildings (`buildingsIn`) and the trees (`treesIn`)
+  in the box round those 100 m, 87 m over the ground, are looked up once a line, the trees with
+  `CROWN_REACH`, 13.5 m, to spare: the widest crown widened and leaning its most. Each is then tested
+  only at the line's steps near it (`hiddenNear`), a crown placed once for all of them. The lookups
+  read the tiles under the buildings' 64 m cells, within 151 m of the player along either axis,
+  inside the `STEP_REACH` the host keeps in memory.
   Either line blocked holds the cut open; it opens over 0.2 s, stays 0.4 s after the player was last
   hidden (it does not flicker at a wall's edge) and shuts over 0.2 s. Under `prefers-reduced-motion`
   it opens and shuts at once. When sim time goes back (a state the devtools replay restores), it
   forgets when the player was last hidden, so the cut is not held open until the clock catches up. A
-  sight line costs 0.115 ms at the median and 0.39–0.45 ms at most with the sites it kept from the
-  frames before (0.12 ms and 0.47–0.54 ms reading every site afresh), two a frame: from 441 points
-  on a 50 m grid round the spawn, 0.4 m up (0.20 ms at the median of the 258 that nothing blocks,
-  which march the whole 100 m; 0.22 afresh), against 0.094–0.095 ms and 0.35–0.47 ms (0.150 ms
-  unblocked) before the site shapes (Node, 2026-12-16, three runs each in turn under a load average
-  of 8, the lines of 3 passes after a warm-up); the wider `CROWN_REACH` is most of the cost. Before
-  the variants' hulls they cost 0.034 ms and 0.33–0.48 ms (0.097 ms unblocked; 2026-12-15).
+  sight line that nothing blocks costs 0.016–0.025 ms at the median, two a frame, and one a house or
+  a crown blocks 0.011–0.023 ms; looking the buildings and the trees up afresh at each step, placing
+  each crown at each, and reading the terrain all along the far march, they cost 0.19–0.30 ms and
+  0.023–0.071 ms (Node, 2026-12-26, a 4-core container, 722 lines round each of Monzone, Sarzana and
+  Aulla, 7 rounds in turn).
   Baldur's Gate 3 traces from its characters toward
   the camera the same way.
 - **What** (`src/render/see-through.ts`): a circle of 54 texels' radius on screen (6.75 m on foot,
@@ -4215,8 +4249,14 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   0.9 px a letter wider than the tests measure it, measured and drawn alike, so the game named
   fewer places than the tests check. `placeGroup` (`labels.ts`, which places one group: the majors
   together, or one rank) counts the free sides once a group and keeps the counts up to date:
-  counted afresh at every step, the placement took ten times as long. A pan frame places the labels
-  again. The placement takes more in the browser, which measures the text. The player is a red
+  counted afresh at every step, the placement took ten times as long. It files the boxes by the
+  16 px rows they cross (`filed`), tests each only against those level with it, and drops at once
+  the places whose dot something taken covers, with their sides. A zoom or a pan places the labels
+  again every frame. With every box tested against every other, placing the whole map's 626 places
+  took 42.1 ms at 844 × 390 and 40.7 ms at 1280 × 720 in Node (medians, on a 4-core container,
+  2026-12-26); it takes 6.2 ms and 8.8 ms. The browser measures each name once (`widthOf` in
+  `worldmap.ts`), where the whole map took 1253 measurements a frame: neither the pixel ratio nor
+  the zoom moves a width, and the font is the system's, so none arrives late. The player is a red
   arrow in a red ring (no label is red), drawn on its own canvas over
   the map, which a timer shows and hides every half second ([Host loop](#host-loop); steady under
   `prefers-reduced-motion`; zoomed away from the player, it
@@ -4709,10 +4749,11 @@ or builds them from the pinned inputs and checks a second build on another runne
     dot under a name going with its label; the majors named together, a town's name taking its
     second side to leave a village its only one, on the side that leaves the hamlets the most room,
     rank by rank, the town first, when together they leave out a town, and together still when a
-    village or the player's place no order names is left out); `map-view.test.ts`: the fit inside
-    the margins, centred, north up and its aspect kept, and the room within the margins, a point on
-    its screen the map point painted there, the zoom about the cursor, the pan never past the map's
-    edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
+    village or the player's place no order names is left out; crowded, where the same rule tested on
+    every pair of boxes puts them, and twice as many for about twice the tests);
+    `map-view.test.ts`: the fit inside the margins, centred, north up and its aspect kept, and the
+    room within the margins, a point on its screen the map point painted there, the zoom about the
+    cursor, the pan never past the map's edges, and the gestures; `overview-bitmap.test.ts`: the overview's download (once, and again
     after one that failed while the map was shut), decode (at each opening) and release (at each
     closing, a late one included);
     `src/tools/__tests__/overview.test.ts` and `paint-raster.test.ts`: the overview's size under
@@ -4898,12 +4939,18 @@ or builds them from the pinned inputs and checks a second build on another runne
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to
-    its footing as `FindFooting` settles it, drawn by `footY` on that); `index.test.ts`:
+    its footing as `FindFooting` settles it, drawn by `footY` on that); `terrain-ceiling.test.ts`:
+    `terrainAgainst` answering as `farTerrainY` does over a tile seam, at a notch's edge, past the
+    map and as tiles go and come back, and the shadow box (`shadow-box.test.ts`) fitted against it
+    as on the terrain itself, on a mountain and a plain; `index.test.ts`:
     no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
     a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
     nothing, and the cut opens under it in July and not in January from the sky host's day) or
     under the ground is hidden, the player at the
-    spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, and
+    spawn is not, a hill hiding a road within 1.5 km of the spawn says where it meets the line, 60
+    lines round it, in leaf and bare, meet what a look round each of their steps meets
+    (`stepByStep`), as do lines that keep what the ones before read while the day, the view, the
+    town, the height and the tiles in memory change, and
     the cut's easing, hold, radius, ground depth, reduced motion and sim time going back.
   - the audio tests, in Node without Web Audio (see [audio.md](audio.md#tests)).
   - `lint/__tests__/markdown-links.test.ts`: every relative link and `#anchor` in the tracked
@@ -5105,10 +5152,15 @@ or builds them from the pinned inputs and checks a second build on another runne
     so the stubs sink under the stairs and the ground at their mouths stands the bores' clear height
     over them; the same pass moves the ground round three mouths, one of which gets a portal and two
     of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
-    crowded before it); `ground.map-test.ts`: every drivable bridge; `shadow-box.map-test.ts` and
+    crowded before it); `ground.map-test.ts`: every drivable bridge;
+    `terrain-ceiling.map-test.ts` and `terrain-ceiling-cesena.map-test.ts`: no terrain node standing
+    over its block's ceiling, nor the coarse grid along a tile's last row and column;
+    `shadow-box.map-test.ts` and
     `shadow-box-cesena.map-test.ts`: the shadow box through whole turns at the map's steepest fall,
     deepest gully and flattest ground, found over its whole coarse lattice (Lunigiana's and
-    Cesena's); `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
+    Cesena's); `sightline.map-test.ts` and `sightline-cesena.map-test.ts`: on every tile, by its
+    seam and its first bridge and tunnel too, a sight line meeting what a look round each of its
+    steps meets; `src/render/sky/__tests__/lamps.map-test.ts`: every lamp placed again as baked, on a
     wall between its windows, by a lit street and whole by day;
     `src/hud/__tests__/minimap.map-test.ts`: a tile's canvas, painted from only that tile's vectors,
     getting every fill and stroke the whole map would draw on it, in order and alike;
