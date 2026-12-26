@@ -98,14 +98,16 @@ interface Ray {
   readonly deeper: number
 }
 
-/** `BLOCKS_FRAGMENT` on the CPU: each block's nearest and farthest depth, 0 under texel row `from`. */
+/** `BLOCKS_FRAGMENT` on the CPU: a block's nearest and farthest depth, 0 under texel row `from`, worked out when it is read. */
 const blocksOf = (f: Depths, from = 0) => {
   assert.ok(BLOCKS_FRAGMENT.includes("ends = vec2(min(ends.x, d), max(ends.y, d));"))
   assert.ok(BLOCKS_FRAGMENT.includes("if (float(end.y) <= vFrom) return;"))
   const { x: across, y: up } = blocksSize(new Vector2(f.width, f.height))
-  const ends = Array.from({ length: across * up }, (_, k) => {
-    const x0 = (k % across) * COLUMNS,
-      y0 = Math.floor(k / across) * ROWS
+  return (column: number, row: number) => {
+    if (column < 0 || column >= across || row < 0 || row >= up)
+      assert.fail(`block ${column}, ${row} is off the ${across} × ${up} target`)
+    const x0 = column * COLUMNS,
+      y0 = row * ROWS
     let near = Infinity,
       far = 0
     if (Math.min(y0 + ROWS, f.height) <= from) return { near: 0, far: 0 }
@@ -115,8 +117,7 @@ const blocksOf = (f: Depths, from = 0) => {
         far = Math.max(far, f.at(x, y))
       }
     return { near, far }
-  })
-  return (column: number, row: number) => ends[row * across + column]!
+  }
 }
 
 /**
