@@ -7,7 +7,8 @@
  *
  * @module audio/synth/bubbles
  */
-import { allOf, gainTo, scale, type Steps } from "../buffers.ts"
+import { gainTo, scale, type Steps } from "../buffers.ts"
+import { normalise } from "./graph.ts"
 
 /** A bubble population; radii in metres. */
 export interface Bubbles {
@@ -31,10 +32,11 @@ const damping = (r: number): number => 0.13 / r + 0.0072 * r ** -1.5
 const STEP = 10000
 
 /**
- * Adds a bubble to the loop `out` from sample `i` on, `len` samples long: `w` rad a sample, falling by `decay` a sample, its pitch
- * up by `rise` a second. A function of its own, not lines of `bubbleSteps`: V8 optimises no loop of a generator while it runs.
+ * Adds a damped sine (a bubble, a car's panel struck) to the loop `out` from sample `i` on, `len` samples long: `w` rad a sample,
+ * falling by `decay` a sample, its pitch up by `rise` a second. A function of its own, not lines of a generator: V8 optimises no
+ * loop of a generator while it runs.
  */
-const ring = (
+export const ring = (
   out: Float32Array,
   i: number,
   len: number,
@@ -113,10 +115,10 @@ export function* bubbleSteps(
   return out
 }
 
-/** `bubbleSteps` made in one go. */
-export const bubbleTexture = (
-  sampleRate: number,
-  seconds: number,
-  bubbles: Bubbles,
-  random?: () => number,
-): Float32Array<ArrayBuffer> => allOf(bubbleSteps(sampleRate, seconds, bubbles, random))
+/** `bubbleSteps` peaking at 1, for a loop a voice plays. */
+export function* bubbleLoop(sampleRate: number, seconds: number, bubbles: Bubbles): Steps {
+  const samples = yield* bubbleSteps(sampleRate, seconds, bubbles)
+  yield
+  normalise([samples], 1)
+  return samples
+}

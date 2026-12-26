@@ -11,10 +11,11 @@ import { bufferOf, type Steps } from "../buffers.ts"
 /** `prepare` starts no step later than this into its task, ms, so it adds little to a frame. */
 const SLICE = 2
 
-/** A loop for each of `keys`, `render`ed at the context's rate, each once per context. */
+/** A loop for each of `keys`, `render`ed at `rate` Hz (the context's rate if not given), each once per context. */
 export const loopsOf = <K extends string>(
   keys: ReadonlyArray<K>,
   render: (key: K, sampleRate: number) => Steps,
+  rate?: number,
 ) => {
   /** Each context's loops: the finished ones, and what is left to do of those begun. */
   const loops = new WeakMap<BaseAudioContext, Map<K, AudioBuffer | Steps>>()
@@ -22,13 +23,13 @@ export const loopsOf = <K extends string>(
   const run = (ctx: BaseAudioContext, key: K, until: number): AudioBuffer | undefined => {
     const made = loops.get(ctx) ?? new Map<K, AudioBuffer | Steps>()
     loops.set(ctx, made)
-    const loop = made.get(key) ?? render(key, ctx.sampleRate)
+    const loop = made.get(key) ?? render(key, rate ?? ctx.sampleRate)
     if (!("next" in loop)) return loop
     // Kept only between steps: a render that throws is begun anew by whoever asks next.
     made.delete(key)
     let step = loop.next()
     while (step.done !== true && performance.now() < until) step = loop.next()
-    const buffer = step.done === true ? bufferOf(ctx, step.value) : undefined
+    const buffer = step.done === true ? bufferOf(ctx, step.value, rate) : undefined
     made.set(key, buffer ?? loop)
     return buffer
   }

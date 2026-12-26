@@ -4,6 +4,7 @@ import { type TestContext, test } from "node:test"
 import { allOf, type Steps } from "../../buffers.ts"
 import { bubbleSteps } from "../bubbles.ts"
 import { loopsOf } from "../loops.ts"
+import { rain, roof } from "../rain.ts"
 import { LAYERS, scrape, surfaceSteps } from "../scrape.ts"
 import { water } from "../water.ts"
 
@@ -13,10 +14,12 @@ const seeded = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>>
 const RATE = 8000
 /** A context that only makes buffers, and those it made. */
 const context = () => {
-  const made: Array<Float32Array<ArrayBuffer>> = []
+  const made: Array<Float32Array<ArrayBuffer>> = [],
+    rates: Array<number> = []
   const ctx = {
     sampleRate: RATE,
-    createBuffer: () => {
+    createBuffer: (_: number, __: number, rate: number) => {
+      rates.push(rate)
       const buffer = { samples: new Float32Array() }
       return Object.assign(buffer, {
         copyToChannel: (samples: Float32Array<ArrayBuffer>) => {
@@ -26,7 +29,7 @@ const context = () => {
       })
     },
   } as unknown as BaseAudioContext
-  return { ctx, made }
+  return { ctx, made, rates }
 }
 const samplesOf = (buffer: AudioBuffer) =>
   (buffer as unknown as { readonly samples: Float32Array }).samples
@@ -89,18 +92,23 @@ test("loops are made ahead one after another, 2 ms a task, each once", async (t)
 })
 
 // Regression: a wall's first scrape and a river first heard made their loops in the frame that plays them, 29 ms and more.
-test("the grinds and the waters are made ahead: nine loops and three, no more once they are there", async (t) => {
+// Rain's first sound took 22 ms of its frame, its drumming on a car 25.
+test("the grinds, the waters, the rain and its drumming are made ahead: nine loops, three, two and one, no more once they are there", async (t) => {
   const { task } = clock(t)
   for (const [voice, loops] of [
     [scrape, 9],
     [water, 3],
+    [rain, 2],
+    [roof, 1],
   ] as const) {
-    const { ctx, made } = context(),
+    const { ctx, made, rates } = context(),
       ready = voice.prepare!(ctx)
     let tasks = 0
     for (; made.length < loops; tasks++) await task()
     await ready
     assert.equal(tasks, loops, "never two in a task, however fast")
+    // The drumming holds nothing above 3.5 kHz: at its own 16 kHz.
+    assert.deepEqual(new Set(rates), new Set([voice === roof ? 16000 : RATE]))
     assert.ok(made.every((samples) => samples.length >= 3 * RATE && samples.some((v) => v !== 0)))
   }
 })

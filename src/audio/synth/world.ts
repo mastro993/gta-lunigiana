@@ -18,7 +18,7 @@ import { groan, scream } from "./voices.ts"
 import { water } from "./water.ts"
 
 /** Continuous world sounds. */
-export const WORLD_VOICES = { water, wind, crickets, rain, roof, plBell } satisfies Pick<
+export const WORLD_VOICES = { rain, roof, water, wind, crickets, plBell } satisfies Pick<
   Voices,
   "water" | "wind" | "crickets" | "rain" | "roof" | "plBell"
 >
