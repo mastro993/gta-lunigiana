@@ -206,6 +206,30 @@ test("rivers: a lookup in a long river polygon reads the edges and the reaches n
   assert.ok(read > 0 && read < whole / 10, `${read} reads of a river of ${whole}`)
 })
 
+test("rivers: working out which reaches run in a long river polygon reads the edges near each, not the whole outline", () => {
+  // A river winding 6.4 km north between banks of 200 vertices, 40 m either side of it.
+  const bends = Array.from({ length: 200 }, (_, k) => [32 * ((k >> 2) % 3), 32 * k] as const),
+    banks = [
+      ...bends.flatMap(([x, y]) => [x + 40, y]),
+      ...bends.toReversed().flatMap(([x, y]) => [x - 40, y]),
+    ],
+    river = piece(
+      5,
+      bends.flat(),
+      bends.map((_, k) => 90 - k / 10),
+      bends.map((_, k) => 89 - k / 10),
+    )
+  let read = 0
+  const outline = new Proxy(banks, {
+    get: (ring, key) => (read++, Reflect.get(ring, key) as unknown),
+  })
+  const { reaches } = waterIndex([river], [{ kind: "river", rings: [outline], waters: [0] }])
+    .pools[0]!
+  assert.equal(reaches.length, 199, "every reach inside it")
+  const whole = banks.length * reaches.length
+  assert.ok(read < whole / 2, `${read} reads, ${whole} for the whole outline a reach`)
+})
+
 // The sea as the map build cuts it: a piece per tile, each a tile's square cut to the map's bounds.
 // Here a coast runs east along y = COAST across two tiles (x 0 … 4000), the sea south of it down to
 // Lunigiana's south bound (y −8500 since Sarzana's part), north of which the tile line y = CUT

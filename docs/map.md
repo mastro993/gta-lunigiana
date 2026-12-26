@@ -2882,9 +2882,10 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   its namesake since issue #20, [section 3](#3-features-featurests); the Savio's in Cesena), which
   the game's water takes its level and current from where they run in it
   ([water.md](water.md#depth-and-current)): each 2 m sample segment of a waterway (each reach in the
-  game) is cut where it crosses the polygon's edges (`insideSpans` in `sim/collide.ts`) and its
-  parts inside it, 1 m long at least (`IN_POLYGON`), are read alone (`nearestOn`, issue #20). Read
-  on the waterways' whole courses, a ditch on the terrace beside the Magra's polygon on the plain
+  game) is cut where it crosses the polygon's edges (`insideSpans` in `sim/collide.ts` for the
+  build; `bandedSpans` in `sim/water/spans.ts` for the game, to the bit the same) and its parts
+  inside it, 1 m long at least (`IN_POLYGON`), are read alone (`nearestOn`, issue #20). Read on the
+  waterways' whole courses, a ditch on the terrace beside the Magra's polygon on the plain
   (1070845492), 259 m off outside it, held the polygon's water at (−15744, −4608) at 8.6 m, 7.3 m
   over the Magra's and 2.6 m deep; two streams mapped to end on its outline (373093507, 377807332),
   which rounding left 0.1 m inside it, held the floodplain round them at 3.2 m, 1.9 m over the

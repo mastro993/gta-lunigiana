@@ -18,16 +18,25 @@
 import { Ops } from "@typeonce/ritmo-math"
 
 import { walkBy } from "../body.ts"
-import { insideSpans, segD2, segDist2 } from "../collide.ts"
+import { segD2, segDist2 } from "../collide.ts"
 import { addToBuckets, bucketItems, emptyBuckets } from "../map/buckets.ts"
 import type { Layer } from "../map/format/tile-file.ts"
 import { atGrade, deckNear, groundZ } from "../map/ground.ts"
 import { type Area, isWaterArea, type Water } from "../map/index.ts"
 import { IN_POLYGON, reachOf } from "../map/kinds.ts"
-import { edgesAcross, type Rings } from "../map/outline.ts"
-import { derived, eachTile, type Place, placeAt, placeRegion, type Region } from "../map/tiles.ts"
+import type { Rings } from "../map/outline.ts"
+import {
+  eachTile,
+  type Place,
+  placeAt,
+  placeRegion,
+  type Region,
+  residentTile,
+  residentTiles,
+} from "../map/tiles.ts"
 import { coastOf, edgesOf, shoreward } from "./banks.ts"
 import { channelOf, SEA_LEVEL, SPEED, STAGE } from "./channel.ts"
+import { bandedSpans, holds } from "./spans.ts"
 
 /** One straight reach between two vertices of a water piece, with what its two ends carry. */
 interface Reach {
@@ -168,25 +177,6 @@ const nearestIn = (own: ReadonlyArray<Reach>) => {
   }
 }
 
-/**
- * Whether (x, y) is inside `rings`, as `inRings` answers to the bit, reading only the edges in the
- * point's band of y (`edgesAcross`: one band, so each edge once): the others do not cross its row. A
- * river polygon lies whole in every tile it comes near, the Magra's with 1,632 vertices on its outline.
- */
-const holds = (rings: Rings, x: number, y: number): boolean => {
-  let inside = false
-  for (const ring of rings)
-    edgesAcross(ring, y, y, (i) => {
-      const j = i === 0 ? ring.length / 2 - 1 : i - 1,
-        xi = ring[2 * i]!,
-        yi = ring[2 * i + 1]!,
-        xj = ring[2 * j]!,
-        yj = ring[2 * j + 1]!
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
-    })
-  return inside
-}
-
 /** The reaches of `w`'s pieces, by piece then vertex (a zero-length one holds none). */
 const reachesOf = (w: Layer<Water>): Array<Reach> => {
   const out: Array<Reach> = []
@@ -222,7 +212,7 @@ const reachesOf = (w: Layer<Water>): Array<Reach> => {
 }
 
 /**
- * The parts of `reaches` inside `rings`, each cut where it crosses their edges (`insideSpans`), its
+ * The parts of `reaches` inside `rings`, each cut where it crosses their edges (`bandedSpans`), its
  * bed, stage and speed read at its new ends, in their order; all of `reaches` where none lies
  * inside. A river polygon's water is its waterways' where they run in it, as the map build carves
  * it (`nearestOn` in src/tools/water-areas.ts): a ditch on the terrace beside the Magra's polygon on the
@@ -232,7 +222,7 @@ const insideOf = (
   reaches: ReadonlyArray<Reach>,
   rings: ReadonlyArray<ReadonlyArray<number>>,
 ): Array<Reach> => {
-  const spans = insideSpans(rings, IN_POLYGON),
+  const spans = bandedSpans(rings, IN_POLYGON),
     at = (a: number, b: number, t: number) => a + (b - a) * t
   const out = reaches.flatMap((r) =>
     spans(r.ax, r.ay, r.bx, r.by).map(([t0, t1]): Reach =>
@@ -280,9 +270,13 @@ const surfaceOf =
  * with their waterways' reaches among `reaches`. Still water heads for the nearest of its banks: a
  * lake's shore, and the coast of every sea piece `a` holds, as the pieces are one water cut along
  * the tiles' sides (`coastOf`: no closure across a river's or a lake's mouth); where it has none,
- * the nearest of its own edges.
+ * the nearest of its own edges. A river polygon `known` has already is that one.
  */
-const poolsOf = (a: Layer<Area>, reaches: ReadonlyArray<Reach>): Array<Pool> => {
+const poolsOf = (
+  a: Layer<Area>,
+  reaches: ReadonlyArray<Reach>,
+  known: ReadonlyMap<number, Pool>,
+): Array<Pool> => {
   const edges = a.items.map((area) =>
     isWaterArea(area.kind) && area.level !== undefined ? edgesOf(area.rings) : undefined,
   )
@@ -294,6 +288,8 @@ const poolsOf = (a: Layer<Area>, reaches: ReadonlyArray<Reach>): Array<Pool> => 
     .flatMap((area, k): Array<Pool> => {
       const { kind } = area
       if (!isWaterArea(kind) || (area.level === undefined && area.waters === undefined)) return []
+      const pool = known.get(a.ids[k]!)
+      if (pool !== undefined) return [pool]
       const own = edges[k],
         shore = kind === "sea" ? coast : (own?.shore ?? [])
       const ring = area.rings[0]!
@@ -385,12 +381,14 @@ const waterOf = (
  * lookups at a point: the game's over a tile's (`waterAt`, `waterUnder`), a test's over its own.
  * The points looked up lie in `within` (anywhere when not given): the buckets hold only the reaches
  * that reach a bucket over it. A tile holds whole every river whose river polygon comes near it:
- * round Pontremoli the Magra, the Vara and their tributaries 34 km down to the sea.
+ * round Pontremoli the Magra, the Vara and their tributaries 34 km down to the sea. `known` holds
+ * the river polygons worked out before from the same map, by index (none when not given).
  */
 export const waterIndex = (
   water: Layer<Water> | ReadonlyArray<Water>,
   areas: Layer<Area> | ReadonlyArray<Area>,
   within: Region = [-Infinity, -Infinity, Infinity, Infinity],
+  known: ReadonlyMap<number, Pool> = new Map(),
 ) => {
   const reaches = reachesOf(whole(water)),
     near = emptyBuckets<Reach>(CELL)
@@ -408,7 +406,7 @@ export const waterIndex = (
     addToBuckets(near, r, minX, minY, maxX, maxY)
   }
   // Still water first: where a stream runs through a lake, the water is the lake's.
-  const pools = poolsOf(whole(areas), reaches)
+  const pools = poolsOf(whole(areas), reaches, known)
 
   /** The water a point takes: its lake's or sea's, its river polygon's, or the nearest reach holding water there. */
   const hitAt = (x: number, y: number): Hit | undefined => {
@@ -444,10 +442,31 @@ export const waterIndex = (
   }
 }
 
-/** Each place's water, built on its first use from the water and the areas it holds. */
-const placeWater = derived((place: Place) =>
-  waterIndex(place.vectors.water, place.vectors.areas, placeRegion(place)),
-)
+/** The water of the places in memory a lookup has read (a dropped tile's goes with it). */
+const placed = new WeakMap<Place, ReturnType<typeof waterIndex>>()
+
+/**
+ * The river polygons the tiles in memory have worked out, by index. Every tile one lies in holds it
+ * and its waterways whole, so each would work out the same: which tiles are here moves the work,
+ * never an answer.
+ */
+const riversHere = (): ReadonlyMap<number, Pool> => {
+  const rivers = new Map<number, Pool>()
+  for (const key of residentTiles())
+    for (const pool of placed.get(residentTile(key)!)?.pools ?? [])
+      if (pool.level === undefined) rivers.set(pool.id, pool)
+  return rivers
+}
+
+/** Each place's water, built on its first use from the water and the areas it holds, its river polygons a tile's here where one has them. */
+const placeWater = (place: Place): ReturnType<typeof waterIndex> => {
+  let index = placed.get(place)
+  if (index === undefined) {
+    const { water, areas } = place.vectors
+    placed.set(place, (index = waterIndex(water, areas, placeRegion(place), riversHere())))
+  }
+  return index
+}
 
 /**
  * The water at (x, y) over a floor at `floor` m a.s.l. (the ground a body stands on, or a car's

@@ -1226,13 +1226,14 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   line, a building by its index. A box over buildings (`buildingsIn`) reads every tile its 64 m
   cells reach and answers in the whole map's order, each building once. What a lookup builds from a
   tile (a building broad phase, road and river buckets) it builds from that tile alone, on first
-  use, and drops with it, so residency stays unobservable: `vectors.map-test.ts` checks that each
-  tile holds exactly the features within the halo of it and that `buildingsIn` answers as one broad
-  phase over the whole map did, and `ground-slice-N.map-test.ts` that the ground, the surface and
-  the water answer as the whole map's lookups did. A large area lies whole in every tile it comes
-  near, so the build cuts the UCS's woods on 500 m squares. Readers far from the player, where no
-  tile need be in memory, read the copies the global file keeps instead (`MAP.derived`, [Where state
-  lives](#where-state-lives)).
+  use, and drops with it (a river polygon's reaches, the same from each tile that holds it, are
+  worked out once for those in memory: `riversHere` in `src/sim/water/rivers.ts`), so residency
+  stays unobservable: `vectors.map-test.ts` checks that each tile holds exactly the features within
+  the halo of it and that `buildingsIn` answers as one broad phase over the whole map did, and
+  `ground-slice-N.map-test.ts` that the ground, the surface and the water answer as the whole map's
+  lookups did. A large area lies whole in every tile it comes near, so the build cuts the UCS's
+  woods on 500 m squares. Readers far from the player, where no tile need be in memory, read the
+  copies the global file keeps instead (`MAP.derived`, [Where state lives](#where-state-lives)).
 - **What it asks for**: each animation frame `update(player, extra, wanted)` asks, most urgent
   first, for the tiles a step reads round the player and round `extra`, then every listed tile
   within `NEAR` (1000 m) of the player, the renderer's `wanted()` tiles and those within 1000 m of
@@ -4906,6 +4907,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     `trains-world.map-test.ts`: animals brought out along the whole of Monzone's line, 250 m apart
     (92 games, 337 animals), none on its track at grade;
     `src/sim/water/__tests__/channel.map-test.ts`: the whole rail bed dry where a stream crosses it;
+    `spans.map-test.ts` beside it: where every waterway runs in its river polygons, to the bit as
+    `insideSpans` finds it; `rivers-shared.map-test.ts`: the river polygons a tile takes from the
+    others in memory, to the bit those it works out alone;
     `rivers-walked.map-test.ts` and `rivers-walked-cesena.map-test.ts` beside it: the water in and by
     every river polygon as a walk over all its edges and reaches answers;
     `season-snow.map-test.ts`: Monte Alto's north face white on a new game started on
