@@ -363,6 +363,9 @@ const GAITS = {
   run: ["run1", "run2"],
 } as const satisfies Record<string, ReadonlyArray<PersonFrame>>
 
+/** The frames a fright calls for at once. */
+const FRIGHT = ["run1", "run2", "shock"] as const satisfies ReadonlyArray<PersonFrame>
+
 /** A person node: its look's frames, the one for what it does now, lying along its heading when down or dead. */
 export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   readonly height: number
@@ -415,6 +418,13 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
             : "walk"
         : undefined,
     )
+  }
+
+  /** The next frame of a fright it has not made, if any: none while it is hidden in a car, down or dead. */
+  get unready(): PersonFrame | undefined {
+    if (!this.visible || this.lying) return undefined
+    for (const frame of FRIGHT) if (!this.frames.has(frame)) return frame
+    return undefined
   }
 
   /** Shows its x-ray silhouette (`on`), fitted to its gait or to its body lying down, or hides it. */

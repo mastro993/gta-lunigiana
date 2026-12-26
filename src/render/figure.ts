@@ -139,6 +139,7 @@ export const seeded = (seed: number): (() => number) => {
 export class Frames<Frame extends string> {
   private readonly make: (frame: Frame) => BufferGeometry
   private readonly made = new Map<Frame, BufferGeometry>()
+  private asked = false
 
   constructor(make: (frame: Frame) => BufferGeometry) {
     this.make = make
@@ -146,12 +147,29 @@ export class Frames<Frame extends string> {
 
   /** The geometry of `frame`. */
   get(frame: Frame): BufferGeometry {
-    let geometry = this.made.get(frame)
-    if (geometry === undefined) {
-      geometry = this.make(frame)
-      this.made.set(frame, geometry)
-    }
+    const kept = this.made.get(frame)
+    if (kept !== undefined) return kept
+    this.asked = true
+    const geometry = this.make(frame)
+    this.made.set(frame, geometry)
     return geometry
+  }
+
+  /** Whether `frame` is made. */
+  has(frame: Frame): boolean {
+    return this.made.has(frame)
+  }
+
+  /** Makes `frame`, not yet made, before it is asked for. */
+  prepare(frame: Frame): void {
+    this.made.set(frame, this.make(frame))
+  }
+
+  /** Whether `get` had to make a frame since this was last called. */
+  takeAsked(): boolean {
+    const asked = this.asked
+    this.asked = false
+    return asked
   }
 
   /** Frees the frames made so far. */

@@ -1588,12 +1588,18 @@ time the frame is shown (`Frames`, below):
 - **Frames made when first shown**: a node makes only its standing frame; `Frames.get` makes any
   other the first time the node shows it and keeps it until the node is freed, which makes none. A
   frame depends on the look and the seed alone, so its bytes are the same whatever was shown before.
-  Made all at once, a person's nine cost 1.2 ms on the tick it appeared and 198 KB; calm people in
-  Sarzana have shown three (66 KB). In Node on a 4-core container (medians of 6 rounds), carried
-  through Sarzana at 14 m/s, a render tick that brings new people fell from 4.4 to 1.6 ms, and the
-  drive's worst tick from 8.2 to 3.9 ms. What it costs: if all 22 people out (the most there are)
-  take fright on one tick, their new frames are all made on it, 5.6–6.8 ms where it was 1–2 ms.
-- **Measured**: a person (a skirt, long hair) has 192 triangles a frame, a patched cow 348. In
+  Made all at once, a person's nine cost 1.2 ms on the tick it appeared.
+- **A fright's frames made ahead**: `PlacePeople` makes at most one of `run1`, `run2` and `shock` a
+  render tick, the newest person's first (nobody's in a car, down or dead), and none on a tick that
+  had to make a frame people show. So a crowd that takes fright at once finds its frames made: 22
+  people, the most there are, have theirs after some 70 ticks. Animals make none ahead.
+- **Measured**, main against this, in Node on a 4-core container (medians of 5 and 4 rounds): carried
+  through Sarzana at 14 m/s, a render tick that brings new people fell from 4.4 to 1.8 ms, and the
+  drive's worst tick from 9.2 to 4.7 ms. 22 people frightened 3 s after they came out cost 1.0 ms at
+  most on both (5.6–6.8 ms without the frames made ahead). A tick that makes one ahead costs 1.1 ms,
+  a usual one 0.7. Calm people hold 127 KB of frames each, not 203. At 11 frames a second (Chrome,
+  the CPU slowed 4x) 3 s are too few ticks: 10 and 16 frames were still missing.
+- **Size**: a person (a skirt, long hair) has 192 triangles a frame, a patched cow 348. In
   headless Chrome (M4 Pro, 1280×720, dev server, seed 7, at the player's start,
   before the day cycle) the JS heap after GC is 101.1–101.5 MB
   (98.9–99.1 MB with the earlier box figures and pedestrians), and the game holds 60 fps with no

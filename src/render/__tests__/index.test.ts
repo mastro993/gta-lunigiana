@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { Keyboard } from "@typeonce/ritmo-browser"
-import { Color, Group, Matrix4, Vector3 } from "three"
+import { BufferGeometry, Color, Group, Matrix4, Vector3 } from "three"
 
 import { lintTarget } from "../../lint.ts"
 import { tiltOf, turn } from "../../sim/chassis.ts"
@@ -274,6 +274,38 @@ test("the render schedule draws people, animals, trains and the crossings' arms 
   assert.ok(barriers.length > 0)
   for (const { arm, skirt } of barriers)
     assert.ok(arm.material === actorMaterial && skirt.material === actorMaterial)
+})
+
+// Regression: with every frame made when first shown, a crowd taking fright made all its running frames on one tick.
+test("a render tick makes at most one frame of a fright ahead, until everyone out has theirs; a person gone makes no more", () => {
+  const { runtime, people } = drawing(42),
+    fright = ["run1", "run2", "shock"] as const
+  assert.ok(runtime.tick(setup).ok && runtime.tick(render).ok)
+  const nodes = [...people.entries()].map(([id, node]) => ({ id, node }))
+  const made = () =>
+    nodes.map(({ node }) => fright.filter((frame) => node.frames.has(frame)).length)
+  const sum = (counts: ReadonlyArray<number>) => counts.reduce((a, b) => a + b, 0)
+  assert.ok(nodes.length > 2, `${nodes.length} people out`)
+  assert.equal(sum(made()), 0, "none on the tick that makes the people's own frames")
+  const tick = () => {
+    const before = sum(made()),
+      id = new BufferGeometry().id
+    assert.ok(runtime.tick(render).ok)
+    const geometries = new BufferGeometry().id - id - 1
+    assert.equal(geometries, sum(made()) - before, "nothing made but the frame ahead")
+    return geometries
+  }
+  assert.deepEqual([tick(), tick()], [1, 1])
+  const newest = nodes.toSorted((a, b) => b.node.id - a.node.id)[0]!
+  assert.equal(made()[nodes.indexOf(newest)], 2, "the newest person's first")
+  assert.ok(people.remove(newest.id))
+  for (let left = 3 * (nodes.length - 1); left > 0; left--) assert.equal(tick(), 1)
+  assert.equal(tick(), 0, "everyone has theirs")
+  assert.deepEqual(
+    made(),
+    nodes.map((n) => (n === newest ? 2 : 3)),
+    "the person gone made no more",
+  )
 })
 
 /** Every lit car or train `sky` is handed from here on, by `car`. */
