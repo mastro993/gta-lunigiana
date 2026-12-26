@@ -29,6 +29,7 @@ import {
   Time,
   Vehicle,
 } from "../schema.ts"
+import { VEHICLE_TRAVEL_SCALE } from "../tuning.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { DOWN_TIME } from "./contacts.ts"
 import { freeDoor } from "./enter-exit.ts"
@@ -173,7 +174,7 @@ export const Explode = Game.System(
         const near = 1 - gap / BLAST.reach,
           dir = centre > 1e-6 ? Vec2.scale(away, 1 / centre) : { x: 1, y: 0 }
         data.damage.set(afterHit(model, data.damage.get(), BLAST.speed * near, step, blast.id))
-        const kick = (BLAST.impulse * near) / spec.mass,
+        const kick = (BLAST.impulse * near) / spec.mass / VEHICLE_TRAVEL_SCALE,
           motion = data.motion.get()
         data.motion.set({ ...motion, vx: motion.vx + dir.x * kick, vy: motion.vy + dir.y * kick })
         data.chassis.update((chassis) => ({ ...chassis, vz: chassis.vz + kick / 3 }))

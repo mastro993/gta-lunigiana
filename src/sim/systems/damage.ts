@@ -24,6 +24,7 @@ import {
   Traffic,
   Vehicle,
 } from "../schema.ts"
+import { vehicleWorldSpeed } from "../tuning.ts"
 import { VEHICLES } from "../vehicles.ts"
 import { fleeingDriver } from "./enter-exit.ts"
 import { FLEE_TIME } from "./pedestrians.ts"
@@ -108,7 +109,7 @@ export const CrashDamage = Game.System(
               groundHit(
                 impact.face ?? "under",
                 impact.speed,
-                Math.sqrt(motion.vx * motion.vx + motion.vy * motion.vy),
+                vehicleWorldSpeed(Math.sqrt(motion.vx * motion.vx + motion.vy * motion.vy)),
               ),
               -1,
             )

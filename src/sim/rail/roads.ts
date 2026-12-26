@@ -223,9 +223,9 @@ const taken = (
   return first
 }
 
-/** The fastest a car may go to stand `gap` m short of a line on road keeping `grip`: on a STOP_DECEL curve, then the cone's law, 0.8 m/s per m. */
-const stopSpeed = (gap: number, grip: number): number =>
-  Math.max(0, Math.min(Math.sqrt(2 * STOP_DECEL * grip * Math.max(0, gap)), gap * 0.8 * grip))
+/** The fastest a car may go to stand `gap` m short of a line on road keeping `grip`, braking at `decel` then following the cone's 0.8 m/s per m. */
+const stopSpeed = (gap: number, grip: number, decel = STOP_DECEL): number =>
+  Math.max(0, Math.min(Math.sqrt(2 * decel * grip * Math.max(0, gap)), gap * 0.8 * grip))
 
 /**
  * How `car`'s body stands to the lines crossing `box` at grade: whether it fouls a train's envelope there, and how far it may
@@ -268,7 +268,7 @@ const toTrack = (
 /**
  * What the crossings ask of `car` this step, the boxes in `states` at step `now` (`busy`: a train moving in each one's strike-in),
  * with the vehicles `others` about: the fastest it may go (`Number.MAX_VALUE` when no box binds) and whether it waits patiently
- * (its stuck count frozen).
+ * (its stuck count frozen). `travelScale` multiplies the world distance covered per second, so stopping deceleration scales with it.
  */
 export const atCrossings = (
   car: CrossingCar,
@@ -276,6 +276,7 @@ export const atCrossings = (
   states: ReadonlyArray<CrossingState>,
   busy: ReadonlyArray<boolean>,
   now: number,
+  travelScale = 1,
 ): { readonly limit: number; readonly patient: boolean } => {
   const waits = (i: number) => patientAt(states[i] ?? OPEN, now, busy[i] === true)
   const ahead = boxAhead(car.route, car.next, car.lane, car.along)
@@ -311,7 +312,7 @@ export const atCrossings = (
     past = toEntry <= 0
   // Whether it can stand `gap` m short of a line braking at `decel` (one standing there already can, however near).
   const can = (gap: number, decel: number) =>
-    Math.max(0, car.speed) ** 2 <= 2 * decel * car.grip * Math.max(0, gap)
+    Math.max(0, car.speed) ** 2 <= 2 * decel * travelScale * car.grip * Math.max(0, gap)
   // Short of its line (or the entry, past the line), and never into the envelope.
   let gap = Math.min(past ? Number.MAX_VALUE : (toStop > 0 ? toStop : toEntry) - LINE_SLACK, room),
     hold = false
@@ -343,7 +344,7 @@ export const atCrossings = (
     }
   }
   return {
-    limit: hold ? stopSpeed(gap, car.grip) : Number.MAX_VALUE,
+    limit: hold ? stopSpeed(gap, car.grip, STOP_DECEL * travelScale) : Number.MAX_VALUE,
     patient: !open && waits(ahead.box),
   }
 }

@@ -29,6 +29,7 @@ import {
 import { airAt } from "../sky/climate.ts"
 import { DRY, type GroundWeather } from "../sky/local.ts"
 import { underfoot } from "../sky/underfoot.ts"
+import { vehicleNominalSpeed, vehicleTravel, vehicleWorldSpeed } from "../tuning.ts"
 import { weathered } from "../tyres.ts"
 import type { VehicleModel, VehicleSpec } from "../vehicles.ts"
 import { FLOW, specificDischarge } from "../water/flow.ts"
@@ -370,6 +371,14 @@ export const VehiclePhysics = Game.System(
         chassis.rollRate === 0
       // In a river nothing sleeps: the current and the water's rise move it.
       const water = waterAround(spec, pose.x, pose.y, chassis, q)
+      const localWater =
+        water === undefined
+          ? undefined
+          : {
+              ...water,
+              vx: vehicleNominalSpeed(water.vx),
+              vy: vehicleNominalSpeed(water.vy),
+            }
       if (
         input.throttle === 0 &&
         still &&
@@ -389,14 +398,17 @@ export const VehiclePhysics = Game.System(
         handling,
         under,
         wear,
-        water,
+        localWater,
       )
 
       // The planar move against the walls on its wheels' level (a deck's parapets stop no car under it). A turn that wedges the
       // body into a wall is undone; if moving at all does, the car stays put.
       let vx = body.vx,
         vy = body.vy
-      const delta = { x: body.x - pose.x, y: body.y - pose.y }
+      const delta = {
+        x: vehicleTravel(body.x - pose.x),
+        y: vehicleTravel(body.y - pose.y),
+      }
       const walls = wallsAlong(
         "drive",
         pose.x,
@@ -420,7 +432,7 @@ export const VehiclePhysics = Game.System(
             hit: "wall",
             x: point.x,
             y: point.y,
-            speed: hit,
+            speed: vehicleWorldSpeed(hit),
             mass: spec.mass / 1000,
             car: entity.id,
           })
@@ -431,7 +443,7 @@ export const VehiclePhysics = Game.System(
       } else {
         at = moved.position
         if (moved.blocked) {
-          const real = Vec2.scale(Vec2.subtract(moved.position, pose), 1 / dt)
+          const real = Vec2.scale(Vec2.subtract(moved.position, pose), vehicleNominalSpeed(1 / dt))
           const lost = Vec2.subtract({ x: vx, y: vy }, real)
           const impact = Vec2.length(lost)
           const into = Vec2.normalizeOr(lost, Vec2.zero)
@@ -448,7 +460,7 @@ export const VehiclePhysics = Game.System(
               hit: "wall",
               x: point.x,
               y: point.y,
-              speed: hard,
+              speed: vehicleWorldSpeed(hard),
               mass: spec.mass / 1000,
               car: entity.id,
             })

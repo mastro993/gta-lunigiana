@@ -136,7 +136,10 @@ AI, from its `CarInput` and its model's data in `src/sim/vehicles.ts`. Nothing a
 is tuned per model: top speed, acceleration, braking, grip and tipping follow from the masses,
 dimensions, engines, gears and tyres. The handling knobs ([Handling](#handling)) scale that data
 for every vehicle alike; outside that subsection every figure here is at their real values (the
-Simulation preset). A new game starts on the Balanced preset ([Presets](#presets)).
+Simulation preset). A vehicle covers twice its nominal physics distance while its
+acceleration, handling, stored speed and tachometer remain nominal; collisions and interactions
+use the effective world speed. Pedestrians and the world clock are unchanged. A new game starts on
+the Balanced preset ([Presets](#presets)).
 
 ### Controls to forces
 

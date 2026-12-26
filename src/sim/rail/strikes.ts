@@ -43,7 +43,7 @@ import {
 } from "../schema.ts"
 import { deathChance, DOWN_TIME, halfOf } from "../systems/contacts.ts"
 import { inReach, playerPose } from "../systems/reach.ts"
-import { KNOCK_SPEED, PERSON_RADIUS } from "../tuning.ts"
+import { KNOCK_SPEED, PERSON_RADIUS, VEHICLE_TRAVEL_SCALE, vehicleWorldSpeed } from "../tuning.ts"
 import { VEHICLES, type VehicleModel } from "../vehicles.ts"
 import { axisNear, nearCar, type TrainCar, trainCars } from "./bodies.ts"
 import { MOVING, TRAINS } from "./models.ts"
@@ -190,8 +190,10 @@ export const TrainContacts = Game.System(
         spec = VEHICLES[model],
         chassis = data.chassis.get(),
         ground = wheelsAt(spec, chassis)
-      let { vx, vy } = data.motion.get(),
-        moved = false
+      let { vx, vy } = data.motion.get()
+      vx = vehicleWorldSpeed(vx)
+      vy = vehicleWorldSpeed(vy)
+      let moved = false
       const prev = data.prev.get()
       for (const [k, car] of cars.entries()) {
         if (!nearCar(car, pose.x, pose.y, spec.length / 2 + car.r)) continue
@@ -259,7 +261,11 @@ export const TrainContacts = Game.System(
       }
       if (!moved) continue
       data.pose.set(pose)
-      data.motion.update((motion) => ({ ...motion, vx, vy }))
+      data.motion.update((motion) => ({
+        ...motion,
+        vx: vx / VEHICLE_TRAVEL_SCALE,
+        vy: vy / VEHICLE_TRAVEL_SCALE,
+      }))
     }
 
     const random = Random.draw(resources.rng)

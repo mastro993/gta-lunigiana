@@ -396,6 +396,10 @@ A vehicle standing in a river (`waterAround`, the water over the ground its whee
 buoyed and dragged by it in its body's own physics (`integrate`, `src/sim/dynamics.ts`), each
 quarter of its underbody by the water over that quarter:
 
+Vehicles cover twice their nominal physics distance ([gameplay.md](gameplay.md#driving));
+river currents keep their world-time speed when applied to it, so the current itself is not
+tripled.
+
 - **Buoyancy**: half the body box under the water buoys it (`SEALED`, the air its cabin holds).
   WRL Technical Report 2017/07 (UNSW Water Research Laboratory) floated a 1.0 t Toyota Yaris in
   0.6 m of still water and a 2.4 t Nissan Patrol in 0.95 m; their wheels come off the ground once
