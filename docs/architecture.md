@@ -1132,6 +1132,41 @@ every tile within 1 km, 400 m past what a step reads: 10 s of driving at 40 m/s.
 Chrome (M-series Mac, the network throttled to 1.5 MB/s and 40 ms): a 2.9 km dev teleport showed the
 hint at 354 ms and landed at 714 ms; with the tiles in the HTTP cache it took 172 ms, with no hint.
 
+With the map or the settings open, a frame that leaves nothing to do is the last the page asks for:
+the loop rests (`idle` in `main.ts`, `restingSource` in `src/hud/hud.ts`). Nothing is left once every
+tile the player and the view need is in memory (`stream.settled()`) and no dev teleport waits to be
+sent; while a tile is missing, offline too, the frames go on. `frames.wake` sets the loop going
+again, and does nothing while it runs:
+
+- when the map or the settings open or close: a `MutationObserver` watches the attributes that say
+  so (`hidden` on `#hud-map`, `open` on `#settings`), the ones `mapOpen` and `settings.open` read, so
+  whatever closes them (a key, a tap, a button, a script) wakes the loop with no call of its own;
+- when the view behind them changes (`redrawPaused`: a resize, a turned phone, another pixel ratio, a
+  graphics change, a restored WebGL context), as it may need other tiles;
+- at a dev teleport.
+
+An overlay that is added to `paused` alone never lets the loop rest, which costs frames, not a stuck
+game. The first frame after a wake reports 0 ms, as the loop's first does, so it steps nothing and
+the next steps one frame's time, after a second at rest or an hour; the presses made meanwhile are
+dropped, as a paused step drops them. A loop that stopped for good is not woken.
+
+The full map's marker blinks by a timer (`BLINK` in `src/hud/worldmap.ts`) for the same reason: with
+a CSS animation the page drew every frame of the screen by itself, though the loop rested.
+
+Measured in production builds in headless Chrome (a 4-core container with no GPU; five 1 s samples of
+each build, in turns; median and range):
+
+| Per second paused | Main thread before | Main thread after | Frames asked for |
+|---|---|---|---|
+| Settings, 1280×720 | 33 ms (32–36) | 0.8 ms (0.8–2.1) | 59 → 0 |
+| Full map, 1280×720 | 99 ms (99–102) | 4.5 ms (4.2–11) | 59 → 0 |
+| Settings, phone profile, CPU slowed 4x | 123 ms (111–127) | 3.3 ms (2.0–7.6) | 59 → 0 |
+| Full map, phone profile, CPU slowed 4x | 906 ms (840–931) | 40 ms (38–47) | 50 → 0 |
+
+The closed map keeps its two canvases (24 MB at 844×390 with a pixel ratio of 3). Emptying them on
+closing made the map take 335 ms (272–390) to open again against 259 (198–273) with the CPU slowed
+4x, so they stay.
+
 A frame that fails stops the game for good. Ritmo lets a throw through: `runtime.tick` rethrows a
 system's throw after its rollback, `FixedLoop` catches neither `update` nor `render`, and a throw
 from the tick source's callback skips its next `requestAnimationFrame`, which would leave the last
@@ -1270,6 +1305,10 @@ so every tile a step reads is there before the step runs; the sim never sees whi
 - **`ready(player, extra)`**: whether every listed tile a step reads round the player, and round
   `extra` when given, is in memory; `main.ts` pauses the game while it is not ([Host
   loop](#host-loop)).
+- **`settled()`**: whether the next update for the same player, `extra` and view would do nothing:
+  every tile the last one asked for is in memory or `gone`, none that arrived waits to be handed
+  over, and it has none to let go. The paused loop may then rest ([Host loop](#host-loop)), so any
+  other wait added between a download and `onProvided` must count here too.
 - **The extras**: while the player is dead `extra` is the respawn point: its tiles download from
   the moment of death, and the game waits for them only in the last second before `Respawn`
   (`PlayerView.respawnIn`, the steps left, ≤ 60), so dying far from the start never freezes the
@@ -4053,7 +4092,8 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   counted afresh at every step, the placement took ten times as long. A pan frame places the labels
   again. The placement takes more in the browser, which measures the text. The player is a red
   arrow in a red ring (no label is red), drawn on its own canvas over
-  the map so CSS blinks it (steady under `prefers-reduced-motion`; zoomed away from the player, it
+  the map, which a timer shows and hides every half second ([Host loop](#host-loop); steady under
+  `prefers-reduced-motion`; zoomed away from the player, it
   is not drawn), with a scale bar and the player's district in the header. It is repainted on open,
   on resize, when the pixel ratio changes, when the overview arrives while it is open, and at the
   next frame after a zoom or a pan. The dialog takes focus when it opens, so screen readers announce
@@ -4103,11 +4143,12 @@ sky store `SkyView`, and the dev trains store `TrainView`:
   preset retuned in a later build reaches the player; knobs set by hand are stored as the knobs.
   At load it sends the stored handling before the first step.
 - While the full map or the settings are open, or a tile the next step reads is still downloading
-  ([Host loop](#host-loop)), the host pauses the game: the FixedLoop keeps running, but `pausable`
+  ([Host loop](#host-loop)), the host pauses the game: `pausable`
   (`src/hud/hud.ts`) skips the sim update and `main.ts` skips the frame
   (no world render, so actors do not jitter between `PrevPose` and `Pose`, and no audio tick) and
   suspends the AudioContext (`speaker.pause`). With no update the game clock stops too. Each
-  skipped update drains the controls' press edges, keys and touch, so a key tapped on the map (F,
+  skipped update drains the controls' press edges, keys and touch, and so does waking the loop, which
+  rests while a paused frame has nothing to do, so a key tapped on the map (F,
   Enter) does nothing on resume, while a key held through the pause is still held.
 - The debug menu exists in dev builds only: `main.ts` loads it inside its `import.meta.env.DEV`
   block, beside the Ritmo monitor, so production builds leave it out. P or the Debug button beside
@@ -4511,8 +4552,9 @@ or builds them from the pinned inputs and checks a second build on another runne
   - `src/hud/__tests__/handling.test.ts`: the handling store (what it stores, restores and
     sends); `src/hud/__tests__/settings.test.ts`: the settings' keys (Esc on to the router, every
     other key kept from the game) and the preset they show (Custom for a hand-set mix);
-    `src/hud/__tests__/hud.test.ts`: the Esc and M routing (`overlayKey`), the pause, and a
-    train's prompt offering to get out only below `BOARD_SPEED`;
+    `src/hud/__tests__/hud.test.ts`: the Esc and M routing (`overlayKey`), the pause, the loop's rest
+    and its waking (`restingSource`), and a train's prompt offering to get out only below
+    `BOARD_SPEED`;
     `src/hud/__tests__/minimap.test.ts`: the minimap turned screen-up to the top at every yaw, the
     tiles its turned square can reach, nearest first and none off the map, Monzone's tile canvas,
     painted from only its own vectors, getting every fill and stroke (points, colour, width,
@@ -4524,7 +4566,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     for, one place each, each in play and in the HUD district of its name; zoomed in, only the
     places on the frame named, inside it, some the whole map leaves out among them; the whole map's
     names inside the room within the margins and a hamlet's or a peak's inside the frame; and the
-    full map's canvases free of the HUD's letter-spacing; `labels.test.ts`: the labels (ranks in
+    full map's canvases free of the HUD's letter-spacing, and the player marker's blinking, which
+    ends with the map's closing; `labels.test.ts`: the labels (ranks in
     order, the fewest free sides first, each name on its first free side and never over a dot, a
     dot under a name going with its label; the majors named together, a town's name taking its
     second side to leave a village its only one, on the side that leaves the hamlets the most room,
