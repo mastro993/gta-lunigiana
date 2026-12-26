@@ -44,7 +44,8 @@ const flatHalf = (width: number, height: number): number =>
  * `focus`) shows. On flat ground that is the view's ground rectangle; a RAYS × RAYS grid of rays
  * across the view is also marched from the camera plane to the first ground each hits, because a
  * slope falling away from the camera shows ground far past that rectangle, and a valley far below
- * lies deep along the light.
+ * lies deep along the light. `groundAt` gives the ground's height at (x, z), or, for a ray's point at
+ * height y clear over it, any height under y that it stays under (`terrainAgainst`).
  */
 export const shadowFit = (
   focus: Vector3,
@@ -52,7 +53,7 @@ export const shadowFit = (
   width: number,
   height: number,
   toSun: Vector3,
-  groundAt: (x: number, z: number) => number,
+  groundAt: (x: number, z: number, y: number) => number,
 ): ShadowFit => {
   lightBasis.lookAt(toSun, origin, Object3D.DEFAULT_UP).extractBasis(lr, lu, lb)
   let reach = 0,
@@ -69,7 +70,7 @@ export const shadowFit = (
     // The first crossing from above the ground to below it (the camera plane may start inside a hill).
     let wasAbove = false
     for (let t = 0; t < FAR; t += MARCH, ray.addScaledVector(axes.back, -MARCH)) {
-      const isAbove = ray.y > groundAt(ray.x, ray.z)
+      const isAbove = ray.y > groundAt(ray.x, ray.z, ray.y)
       if (wasAbove && !isAbove) {
         hit.subVectors(ray, focus)
         reach = Math.max(reach, Math.abs(hit.dot(lr)), Math.abs(hit.dot(lu)))

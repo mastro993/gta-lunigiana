@@ -481,11 +481,11 @@ test("inCrown: holds every point of each tree's drawn crown, and no point of a s
     if (snag ? seen.snags >= 20 : seen.crowns >= 60) continue
     const { vertices, middles, top } = drawnCrown(x, y, size, seed)
     if (snag)
-      for (const p of vertices) assert.ok(!inCrown(x, y, size, seed, p.x, -p.z, p.y), "a snag's")
+      for (const p of vertices) assert.ok(!inCrown(x, y, size, seed)(p.x, -p.z, p.y), "a snag's")
     else
       for (const p of middles)
-        assert.ok(inCrown(x, y, size, seed, p.x, -p.z, p.y), `tree ${seed}: ${p.toArray()}`)
-    assert.ok(!inCrown(x, y, size, seed, x, y, top + 0.1), `tree ${seed}: over its top`)
+        assert.ok(inCrown(x, y, size, seed)(p.x, -p.z, p.y), `tree ${seed}: ${p.toArray()}`)
+    assert.ok(!inCrown(x, y, size, seed)(x, y, top + 0.1), `tree ${seed}: over its top`)
     seen[snag ? "snags" : "crowns"]++
   }
   assert.deepEqual(seen, { crowns: 60, snags: 20 })
@@ -499,11 +499,11 @@ test("inCrown: holds every point of a crown as its site shapes it, flattened on 
     assert.ok(middles.length > 0)
     for (const p of middles)
       assert.ok(
-        inCrown(x, y, size, seed, p.x, -p.z, p.y, undefined, sites),
+        inCrown(x, y, size, seed, undefined, sites)(p.x, -p.z, p.y),
         `tree ${seed} at (${x}, ${y}): ${p.toArray()}`,
       )
     assert.ok(
-      !inCrown(x, y, size, seed, x, y, top + 0.1, undefined, sites),
+      !inCrown(x, y, size, seed, undefined, sites)(x, y, top + 0.1),
       `${seed}: over its top`,
     )
   }
@@ -575,7 +575,7 @@ const holdsPoint = (tree: readonly [number, number, number, number], season?: Se
   return Array.from(
     { length: 20 },
     (_, k) => terrainY(x, y) + (0.5 + k / 40) * heightOf(size),
-  ).some((h) => inCrown(x, y, size, 3 * id, x, y, h, season))
+  ).some((h) => inCrown(x, y, size, 3 * id, season)(x, y, h))
 }
 
 test("inCrown: a deciduous tree holds its crown's points in leaf and none out of it; an oak's dead leaves still hold them, but only for the half that keeps them", () => {

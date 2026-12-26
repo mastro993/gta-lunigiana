@@ -159,11 +159,11 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   truck, and walk every road meeting its ends onto it, on its centreline and its verges,
   and drive it, each setting out on that road's level and a car leaving out a road that turns 30° or
   more onto the deck (no car turns in place onto a deck), and fail where the walker or the car comes
-  up onto the deck or where a wall with a level shuts an end that led onto it, but at the climb and
-  the ends the Lunigiana test lists, each of which must still fail: Sarzana's known limits (above)
-  and the steps bridge 717897184's last end, in a micro-mapped knot of Aulla's part at (−16438,
-  5072) ([Walls under the decks](../map.md#walls-under-the-decks)). The build (`deck-walls.ts`)
-  walls every road deck from the shipped roads, the platforms and the ground as lowered under the
+  up onto the deck or where a wall with a level shuts an end that led onto it, but at the one end
+  the Lunigiana test lists, which must still fail: the steps bridge 717897184's last end, in a
+  micro-mapped knot of Aulla's part at (−16438, 5072) ([Walls under the
+  decks](../map.md#walls-under-the-decks)). The build (`deck-walls.ts`) walls every road deck from
+  the shipped roads, the platforms and the ground as lowered under the
   decks alone, read through the game's ground model (`build-ground.ts`), so a failure on a new part
   is the data's (a road at grade meeting a deck's level with no junction between them, a deck's or
   an approach's profile at odds with the ground at its end, ground left near a deck's top) or the
@@ -176,7 +176,9 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   fails where the way above stands 2.5 m or less (the level rule's 2 m, `ONE_LEVEL`, and a 0.5 m
   margin) over the one below between points of the two within 5.53 m (the bus's half-diagonal) of each other and of the
   crossing, a way at grade read where the game stands on it (never under the terrain's mesh), but
-  at the crossings it lists by OSM id, Sarzana's known limits (above) and the two only the bus's
+  where the two are on one level (a sidewalk inside the carriageway a footbridge leaves, and a path
+  running over the top of a bridge over water), at the crossings it lists by OSM id, Sarzana's
+  known limits (above) and the two only the bus's
   reach finds on Lunigiana,
   each of which must still fall short, and at a crossing on a path's or steps'
   bridge or tunnel no fit of the path pass could clear from its ends at grade, a path or steps at
@@ -198,7 +200,8 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   steeper, and where a deck stands short of its clearance: 2.4 m over water, a road bridge 5.4 m
   over the rail, a road bridge over a drivable road that road's `maxheight` (4 m untagged,
   `UNDERPASS`) plus the 1.5 m deck, and the rail over a road that road's `maxheight` plus 0.6 m
-  (4.6 m untagged); but at Sarzana's known limits it lists (above), each of which must still fail
+  (4.6 m untagged); but at the one crossing it lists, Pontremoli's known limit (above), the bridge
+  285979342 over the rail, which must still fall short
   ([Checks and tools](../map.md#checks-and-tools)). The rail's clearance follows the road's sign
   as the build fits it (`rail-levels.ts`: the sign plus the 1.5 m deck): the check asked 4.6 m
   over every road until issue #20, and Sarzana's tracks pass lower over the underpasses whose sign
@@ -213,8 +216,7 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   stand a driver on its lane up to 40 m before every joint where a
   Panda drives from a road onto or off a bridge or a tunnel, or from one bridge way onto the next,
   with no junction and no turn of 30° or more, and fail where it reads a Panda standing in its lane
-  past the joint off its level (`onPathLevel`, `joint-checks.ts`), but at the joints the Lunigiana
-  test lists, Sarzana's known limits (above), each of which must still fail ([Checks and
+  past the joint off its level (`onPathLevel`, `joint-checks.ts`; [Checks and
   tools](../map.md#checks-and-tools)).
   The reading follows the map's surfaces, so a failure on a new part is the data's or the profiles'
   (a joint whose two profiles meet a step apart, a deck whose start stands off its approach): fix
@@ -256,12 +258,11 @@ skill](../../.claude/skills/map-part/SKILL.md) runs them).
   alike, never by loosening the bounds for one region or one part.
 - A car's wheels and a walker crossing a bridge stay on its deck:
   `src/render/__tests__/ground.map-test.ts` crosses every drivable bridge of Lunigiana both ways
-  from 12 m before it along the road leading onto it (no turn of 30° or more; straight on where none
-  leads on in line), setting out on that road's level, each wheel keeping to the level of its last
-  contact as the drive physics does and the walker to its footing as `FindFooting` does, drawn where
-  the renderer draws it, and fails where the wheels or the walker stand 0.5 m or more off the deck's
-  top, but on a bridge starting at a tunnel's mouth or the play area's edge, and on the passes it
-  lists, Sarzana's known limits (above), each of which must still leave its deck
+  from 12 m before it along the road that reaches its end, at whatever angle, and those leading on
+  to that one (no turn of 30° or more; straight on where none leads on in line), setting out on that
+  road's level, each wheel keeping to the level of its last contact as the drive physics does and the
+  walker to its footing as `FindFooting` does, drawn where the renderer draws it, and fails where the wheels or the walker stand 0.5 m or more off the deck's
+  top, but from a tunnel's mouth, the play area's edge or a stub deck's end
   ([Footing](../gameplay.md#footing)). A failure on a new part is the data's (a bridge's ends or
   profile off its approach, two spans at odds where they join) or the ground's (`groundZ`, `footZ`,
   the decks' verges): fix that for every bridge alike, never by skipping one but a known limit

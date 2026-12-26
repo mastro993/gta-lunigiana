@@ -7,9 +7,12 @@
  * @module render/ground-cover/shapes
  */
 import {
+  Box3,
   BufferAttribute,
-  InstancedBufferAttribute,
+  type Frustum,
   InstancedBufferGeometry,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
   type Material,
   Mesh,
   Sphere,
@@ -179,31 +182,113 @@ const STONE = (() => {
 /** Each kind's shape. */
 const SHAPES: Readonly<Record<Kind, Shape>> = { tuft: TUFT, flower: FLOWER, stone: STONE }
 
-/** How far a shape reaches from its root at the largest size, m, swaying or sunk: what each instance adds to its mesh's bounding sphere. */
+/** How far a shape reaches from its root at the largest size, m, swaying or sunk: what each instance adds to its block's bounding sphere, and its mesh's. */
 const REACH = 1
+/** The side of the blocks a chunk's spots are ordered by, m: the view on foot is 57 × 67 m of level ground, half a chunk's side. */
+const BLOCK = 16
+
+/** A chunk's spots of one kind, a block after another. */
+interface Blocks {
+  readonly spots: Float32Array
+  /** Where each block's spots start, and the end of the last one's. */
+  readonly starts: Uint32Array
+  /** The sphere round each block's shapes (x, y, z, radius). */
+  readonly spheres: Float32Array
+}
+
+/** `spots` in blocks of `BLOCK` m, row by row from their north-west corner, each block's in their order; the blocks that hold none left out. */
+const blocksOf = (spots: Float32Array, { min, max }: Box3): Blocks => {
+  const cols = Math.floor((max.x - min.x) / BLOCK) + 1,
+    rows = Math.floor((max.z - min.z) / BLOCK) + 1
+  const blockOf = (k: number) =>
+    Math.floor((spots[k + 2]! - min.z) / BLOCK) * cols + Math.floor((spots[k]! - min.x) / BLOCK)
+  const ends = new Uint32Array(cols * rows)
+  for (let k = 0; k < spots.length; k += 4) ends[blockOf(k)]!++
+  const filled = [...ends.keys()].filter((b) => ends[b]! > 0)
+  for (let b = 1; b < ends.length; b++) ends[b]! += ends[b - 1]!
+  const starts = Uint32Array.from([0, ...filled.map((b) => ends[b]!)])
+  const ordered = new Float32Array(spots.length)
+  // From the last spot back, each at its block's end, which then stands before it.
+  for (let k = spots.length - 4; k >= 0; k -= 4)
+    ordered.set(spots.subarray(k, k + 4), 4 * --ends[blockOf(k)]!)
+  const spheres = new Float32Array(4 * filled.length)
+  for (let b = 0; b < filled.length; b++) {
+    const { center, radius } = sphereOf(boxOf(ordered.subarray(4 * starts[b]!, 4 * starts[b + 1]!)))
+    spheres.set([center.x, center.y, center.z, radius], 4 * b)
+  }
+  return { spots: ordered, starts, spheres }
+}
+
+const round = new Sphere()
+
+/**
+ * A chunk's cover of one kind: its spots lie in blocks (`blocksOf`), and each frame it draws the one run of them from the
+ * first block in the view to the last, a single draw. Drawn whole while any of its 128 m was in the view, a chunk's cover
+ * was mostly off it.
+ */
+class CoverMesh extends Mesh<InstancedBufferGeometry> {
+  private readonly blocks: Pick<Blocks, "starts" | "spheres">
+  private readonly buffer: InstancedInterleavedBuffer
+  /** The block the run starts at. */
+  private first = 0
+
+  constructor(geometry: InstancedBufferGeometry, material: Material, blocks: Blocks) {
+    super(geometry, material)
+    this.blocks = { starts: blocks.starts, spheres: blocks.spheres }
+    const buffer = (this.buffer = new InstancedInterleavedBuffer(blocks.spots, 4))
+    buffer.onUpload(() => {
+      ;(buffer as { array: unknown }).array = null
+    })
+    this.startAt(0)
+    geometry.instanceCount = blocks.spots.length / 4
+  }
+
+  /** Starts the run at block `first`: a view of the same buffer from its spots on, as WebGL 2 draws instances from the first of an attribute alone. */
+  private startAt(first: number): void {
+    this.first = first
+    this.geometry.setAttribute(
+      "spot",
+      new InterleavedBufferAttribute(this.buffer, 4, 4 * this.blocks.starts[first]!),
+    )
+  }
+
+  /** Takes the run `frustum` shows; whether it shows any. */
+  override intersectsFrustum(frustum: Frustum): boolean {
+    if (!super.intersectsFrustum(frustum)) return false
+    const { starts, spheres } = this.blocks,
+      shows = (b: number) => {
+        round.center.fromArray(spheres, 4 * b)
+        round.radius = spheres[4 * b + 3]!
+        return frustum.intersectsSphere(round)
+      }
+    let first = 0,
+      last = starts.length - 2
+    while (first <= last && !shows(first)) first++
+    if (first > last) return false
+    while (!shows(last)) last--
+    if (first !== this.first) this.startAt(first)
+    this.geometry.instanceCount = starts[last + 1]! - starts[first]!
+    return true
+  }
+}
 
 /**
  * A chunk's mesh of `kind` at `spots` (a `vec4` each, `layCover`'s), drawn with `material`: it receives the
  * sun's shadows and casts none, and draws after the x-ray silhouettes (`DRAW_ORDER.cover`), so its tufts
  * never light one. Its own copies of the shape's attributes, so freeing it frees no other
  * chunk's; its spots' array leaves the heap once three has uploaded it, as a chunk's do (`staticMesh` in
- * render/world), and the bounding sphere culling reads is worked out first.
+ * render/world), and the bounding spheres culling reads, its own and its blocks', are worked out first.
  */
-export const coverMesh = (kind: Kind, spots: Float32Array, material: Material): Mesh => {
+export const coverMesh = (kind: Kind, spots: Float32Array, material: Material): CoverMesh => {
   const { position, normal, color, part } = SHAPES[kind]
   const geometry = new InstancedBufferGeometry()
   geometry.setAttribute("position", new BufferAttribute(position, 3))
   geometry.setAttribute("normal", new BufferAttribute(normal, 3))
   geometry.setAttribute("color", new BufferAttribute(color, 3))
   geometry.setAttribute("part", new BufferAttribute(part, 1))
-  const at = new InstancedBufferAttribute(spots, 4)
-  geometry.setAttribute("spot", at)
-  geometry.instanceCount = spots.length / 4
-  geometry.boundingSphere = sphereOf(spots)
-  at.onUpload(() => {
-    ;(at as { array: unknown }).array = null
-  })
-  const mesh = new Mesh(geometry, material)
+  const box = boxOf(spots)
+  geometry.boundingSphere = sphereOf(box)
+  const mesh = new CoverMesh(geometry, material, blocksOf(spots, box))
   mesh.castShadow = false
   mesh.receiveShadow = true
   mesh.matrixAutoUpdate = false
@@ -211,16 +296,16 @@ export const coverMesh = (kind: Kind, spots: Float32Array, material: Material): 
   return mesh
 }
 
-/** The sphere round every spot of `spots`, each `REACH` m round. */
-const sphereOf = (spots: Float32Array): Sphere => {
-  const lo = new Vector3(Infinity, Infinity, Infinity),
-    hi = new Vector3(-Infinity, -Infinity, -Infinity),
+/** The box round every spot of `spots`. */
+const boxOf = (spots: Float32Array): Box3 => {
+  const box = new Box3(),
     p = new Vector3()
-  for (let k = 0; k < spots.length; k += 4) {
-    p.fromArray(spots, k)
-    lo.min(p)
-    hi.max(p)
-  }
-  const centre = lo.clone().add(hi).multiplyScalar(0.5)
-  return new Sphere(centre, centre.distanceTo(hi) + REACH)
+  for (let k = 0; k < spots.length; k += 4) box.expandByPoint(p.fromArray(spots, k))
+  return box
+}
+
+/** The sphere round the shapes of the spots in `box`, each `REACH` m round. */
+const sphereOf = (box: Box3): Sphere => {
+  const centre = box.min.clone().add(box.max).multiplyScalar(0.5)
+  return new Sphere(centre, centre.distanceTo(box.max) + REACH)
 }

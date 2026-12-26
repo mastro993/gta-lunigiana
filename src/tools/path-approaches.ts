@@ -17,6 +17,7 @@ import type { V } from "./geometry.ts"
 import { BLEND, type Claim, claimOf, mouthClaim } from "./grid-claims.ts"
 import { keepSamples, RELAX, resample } from "./profile-fit.ts"
 import { type Bound, PATH_PASS } from "./profiles.ts"
+import { SPREAD } from "./road-levels.ts"
 import { WALK_SLOPE } from "./walls.ts"
 
 /** How near the ground a level meets it, m: within half the file's 0.1 m rounding. */
@@ -39,6 +40,26 @@ export const APPROACH_GRADE = {
 export interface ApproachLine {
   readonly pts: ReadonlyArray<V>
   readonly z: ReadonlyArray<number | undefined>
+  /** By vertex, where the fit left it on the ground over a bore: the least level that keeps its clearance (`shippedLevel`). */
+  readonly least: ReadonlyArray<number | undefined>
+}
+
+/**
+ * The level vertex `k` of an approach's `line` ships over the finished `grid`: the grid's where it
+ * lies on the terrain, and over a bore too where that keeps its clearance (`least`, or `leastAt` by
+ * node, so every way through a node takes one level); else the fit's. The footway 1419380935 out of
+ * the lift on Vezzano Ligure's platform, over the subway's stub, shipped its uncarved 30.9 m on
+ * ground cut to 30.45 m, 4.4 m over the bore, and stood 0.41 m over the platform.
+ */
+export const shippedLevel = (
+  line: ApproachLine,
+  k: number,
+  grid: number,
+  leastAt: ReadonlyMap<string, number>,
+): number => {
+  const id = line.pts[k]!.id,
+    least = line.least[k] ?? (id === undefined ? undefined : leastAt.get(id))
+  return least !== undefined && grid >= least ? grid : (line.z[k] ?? grid)
 }
 
 /** The paths and steps at grade (neither bridge nor tunnel) through each node id. */
@@ -79,6 +100,26 @@ export interface Around {
 }
 
 /**
+ * The samples from each one a level of `levels` that `keep` holds of is held at (`at`) to that of the
+ * next, where the two are one crossing's (`across` in road-levels.ts gives them at most SPREAD m
+ * apart), both included.
+ */
+const between = (
+  levels: ReadonlyArray<Bound>,
+  at: ReadonlyArray<number>,
+  keep: (b: Bound) => boolean,
+): Array<number> =>
+  levels.flatMap((b, j) => {
+    if (!keep(b)) return []
+    const next = levels[j + 1],
+      k = at[j]!
+    if (next === undefined || !keep(next) || Ops.hypot(next.x - b.x, next.y - b.y) > SPREAD + 1e-6)
+      return [k]
+    const to = at[j + 1]!
+    return Array.from({ length: Math.abs(to - k) + 1 }, (_, i) => Math.min(k, to) + i)
+  })
+
+/**
  * `piece` fitted from the levels set at its vertices (`nodeZ`): from each that `leads` (one the path
  * pass or an approach set), the samples walking either way until its offset from the terrain
  * (`ground`) closes at its grade, or the next level set, are its stretch off the ground. There it
@@ -99,19 +140,24 @@ export interface Around {
  * Where it crosses over a tunnel or under a bridge, its stretch keeps the clearance (`clears`, each
  * a `min` or `max` level at a point of it), closing on it at its grade: an approach crossing back
  * over the bore it leads out of, or over a road's tunnel bound under its natural level, sank onto it
- * (Cesena's 22776463 2.45 m over the Secante, Lunigiana's 1311831119 0.4 m over 1311831121). None
- * where it leads from no level.
+ * (Cesena's 22776463 2.45 m over the Secante, Lunigiana's 1311831119 0.4 m over 1311831121). A
+ * level with no kind is a deck's it runs over: it ships that level across the deck, which carries
+ * it, and writes nothing there, as the water runs under it. A level that is only the ground's an
+ * earlier fit left the vertex on (`onGround`) keeps its `least`, as if none was set. None where it
+ * leads from no level.
  */
 const fitApproach = (
   piece: RoadF & { readonly cls: "path" | "steps" },
   nodeZ: ReadonlyMap<string, number>,
   leads: (id: string) => boolean,
-  clears: ReadonlyArray<Bound>,
+  onGround: (id: string) => boolean,
+  levels: ReadonlyArray<Bound>,
   { mouthAt = () => false, deckEndAt = () => false, ground }: Around,
 ): Fit | undefined => {
   const p = resample(piece.pts, 4, ground),
     n = p.z.length,
-    grade = APPROACH_GRADE[piece.cls]
+    grade = APPROACH_GRADE[piece.cls],
+    clears = levels.filter((b) => b.kind !== undefined)
   /** Each level set on it by sample, and its offset from the terrain there. */
   const pins = new Map<number, { readonly z: number; readonly off: number }>(),
     starts: Array<number> = []
@@ -122,7 +168,7 @@ const fitApproach = (
     pins.set(k, { z, off: z - p.z[k]! })
     if (leads(v.id!)) starts.push(k)
   })
-  if (starts.length === 0 && clears.length === 0) return undefined
+  if (starts.length === 0 && levels.length === 0) return undefined
   const terrain = Float64Array.from(p.z),
     off = new Uint8Array(n)
   /** Fits the stretches off the ground from `pins` into `off` and `p.z`. */
@@ -170,7 +216,7 @@ const fitApproach = (
   // the stretches are fitted again: the one it breaks most first, so that of two on one sample the
   // tighter holds (the first found, Via Torrione San Francesco, 48560613, shipped the 24.06 m the
   // footbridge 1392737826 asked where 1392737825 beside it asked 23.2 m).
-  const at = clears.map((b) => {
+  const nearest = (b: Bound) => {
     let best = 0
     for (let k = 1; k < n; k++)
       if (
@@ -179,7 +225,8 @@ const fitApproach = (
       )
         best = k
     return best
-  })
+  }
+  const at = clears.map(nearest)
   for (let round = 0; round < clears.length; round++) {
     let broken = -1,
       most = 0
@@ -203,11 +250,32 @@ const fitApproach = (
   // Over a bore it keeps its level, which the bore's mouth's hold may have lowered the grid under:
   // shipped on it, the footway 1462688623 over the service tunnel 376037643's mouth by Sarzana ran
   // 0.01 m over it.
-  const over = new Set(at.filter((_, j) => clears[j]!.kind === "min")),
-    held = new Uint8Array(n)
-  for (const k of at)
-    if (off[k] === 1 || over.has(k)) off[k] = 1
-    else held[k] = 1
+  // So do the vertices between two such samples: the footway 717088457 by Aulla has one 0.9 m from
+  // the bore under it, between its two ends 0.6 and 1.1 m off, and it shipped the grid the steps
+  // down to the bore sink, 3 m under both.
+  // Where the finished grid keeps the clearance, though, it lies on that (`least`, `shippedLevel`).
+  const over = new Set(between(clears, at, (b) => b.kind === "min")),
+    held = new Uint8Array(n),
+    least = new Map<number, number>()
+  for (const k of [...at, ...over])
+    if (off[k] === 1) continue
+    else if (over.has(k)) {
+      const near = clears.filter(
+        (b) => b.kind === "min" && Ops.hypot(b.x - p.x[k]!, b.y - p.y[k]!) <= 2 * SPREAD,
+      )
+      least.set(k, Math.max(...near.map((b) => b.z)))
+    } else held[k] = 1
+  for (const k of least.keys()) off[k] = 1
+  // Across a deck it runs over it ships the deck's level, whatever stretch reaches there.
+  const decks = levels.filter((b) => b.kind === undefined),
+    deckAt = decks.map(nearest),
+    onDeck = new Set(between(decks, deckAt, () => true))
+  for (const k of onDeck) {
+    const abeam = decks.reduce((a, b) =>
+      Ops.hypot(b.x - p.x[k]!, b.y - p.y[k]!) < Ops.hypot(a.x - p.x[k]!, a.y - p.y[k]!) ? b : a,
+    )
+    p.z[k] = abeam.z
+  }
   // Its first MOUTH m out of each level it leads from hold the grid there, out of a bore's mouth
   // ahead of every other claim.
   const mouths: Array<Claim> = [],
@@ -223,45 +291,52 @@ const fitApproach = (
   })
   // The line keeps the samples where its level bends off the ground, those it meets it at, and the
   // clearances'.
-  const near = (k: number) => off[k] === 1 || off[k - 1] === 1 || off[k + 1] === 1
+  const near = (k: number) => onDeck.has(k) || off[k] === 1 || off[k - 1] === 1 || off[k + 1] === 1
   const vertexAt = new Map(p.vertexSample.map((k, i) => [k, i]))
-  const fixed = [...new Set([...p.vertexSample, ...at])].sort((a, b) => a - b)
+  const fixed = [...new Set([...p.vertexSample, ...at, ...onDeck])].sort((a, b) => a - b)
   const keep = keepSamples(p, fixed).filter((k) => vertexAt.has(k) || near(k) || held[k] === 1)
   const lead = new Set(starts)
-  /** The vertex at sample `k` leads from a bridge's deck's end: past it, under the deck, its core yields to any other. */
+  /** Sample `k` ships the fit's level, never the finished grid's. */
+  const ships = (k: number) => off[k] === 1 || lead.has(k) || onDeck.has(k)
+  /** Sample `k` lies on a deck it runs over, or its vertex leads from a bridge's deck's end: past it, under the deck, its core yields to any other. */
   const deckEnd = (k: number) => {
     const id = piece.pts[vertexAt.get(k) ?? -1]?.id
-    return lead.has(k) && id !== undefined && deckEndAt(id)
+    return onDeck.has(k) || (lead.has(k) && id !== undefined && deckEndAt(id))
   }
+  const stretch = claimOf(
+    p,
+    () => piece.w,
+    PATH_PASS.rank,
+    BLEND,
+    (k) =>
+      (off[k]! | off[k + 1]! | held[k]! | held[k + 1]!) === 0 ||
+      (onDeck.has(k) && onDeck.has(k + 1)),
+    undefined,
+    deckEnd,
+  )
+  // Under a deck, its core takes the nodes a higher way's core holds past its carriageway's edge.
+  const under = clears.some((b) => b.kind === "max")
   return {
     line: {
       pts: keep.map((k) => piece.pts[vertexAt.get(k)!] ?? { x: p.x[k]!, y: p.y[k]! }),
-      z: keep.map((k) => (off[k] === 1 || lead.has(k) ? p.z[k]! : undefined)),
+      z: keep.map((k) => (ships(k) ? p.z[k]! : undefined)),
+      least: keep.map((k) => {
+        const id = piece.pts[vertexAt.get(k) ?? -1]?.id,
+          isSet = pins.has(k) && !(id !== undefined && onGround(id))
+        return onDeck.has(k) || isSet ? undefined : least.get(k)
+      }),
     },
     // The stretch first: its core keeps the nodes the round end of a hold's core reaches too.
     claims: [
       ...(off.includes(1) || held.includes(1)
-        ? [
-            claimOf(
-              p,
-              () => piece.w,
-              PATH_PASS.rank,
-              BLEND,
-              (k) => (off[k]! | off[k + 1]! | held[k]! | held[k + 1]!) === 0,
-              undefined,
-              deckEnd,
-            ),
-          ]
+        ? [under ? { ...stretch, sinks: new Uint8Array(stretch.core.length).fill(1) } : stretch]
         : []),
       ...holds,
     ],
     mouths,
-    // A level it set at a vertex: its stretch's, or a clearance held there.
-    set: piece.pts.filter(
-      (v, i) =>
-        v.id !== undefined && (off[p.vertexSample[i]!] === 1 || lead.has(p.vertexSample[i]!)),
-    ),
-    crosses: clears.length > 0,
+    // A level it set at a vertex: its stretch's, a clearance held there, or a deck's.
+    set: piece.pts.filter((v, i) => v.id !== undefined && ships(p.vertexSample[i]!)),
+    crosses: levels.length > 0,
   }
 }
 
@@ -295,16 +370,21 @@ export const pathApproaches = (
   readonly lines: ReadonlyMap<RoadF, ApproachLine>
   readonly claims: Array<Claim>
   readonly mouths: Array<Claim>
+  /** The least level over a bore of each node a path at grade was left on the ground at (`shippedLevel`). */
+  readonly leastAt: ReadonlyMap<string, number>
 } => {
   const fits = new Map<RoadF, Fit>(),
     queue = [...seeds],
-    led = new Set(seeds)
+    led = new Set(seeds),
+    /** The vertices whose level is the ground's over a bore, where a fit left them. */
+    grounded = new Set<string>()
   /** Fits `piece` from the levels set on it and its clearances, and sends its levels on. */
   const take = (piece: RoadF) => {
     const fit = fitApproach(
       piece as RoadF & { cls: "path" | "steps" },
       nodeZ,
       (id) => led.has(id),
+      (id) => grounded.has(id),
       clearOf(piece),
       around,
     )
@@ -312,7 +392,9 @@ export const pathApproaches = (
     fits.set(piece, fit)
     for (const v of fit.set)
       if (!nodeZ.has(v.id!)) {
-        nodeZ.set(v.id!, fit.line.z[fit.line.pts.indexOf(v)]!)
+        const k = fit.line.pts.indexOf(v)
+        nodeZ.set(v.id!, fit.line.z[k]!)
+        if (fit.line.least[k] !== undefined) grounded.add(v.id!)
         led.add(v.id!)
         for (const other of through.get(v.id!) ?? []) if (other !== piece) fits.delete(other)
         queue.push(v.id!)
@@ -322,10 +404,18 @@ export const pathApproaches = (
   for (let q = 0; q < queue.length; q++)
     for (const piece of through.get(queue[q]!) ?? []) if (!fits.has(piece)) take(piece)
   const all = [...fits.values()],
-    ordered = [...all.filter((f) => f.crosses), ...all.filter((f) => !f.crosses)]
+    ordered = [...all.filter((f) => f.crosses), ...all.filter((f) => !f.crosses)],
+    leastAt = new Map<string, number>()
+  for (const { line } of all)
+    line.pts.forEach(({ id }, k) => {
+      const least = line.least[k]
+      if (id !== undefined && least !== undefined)
+        leastAt.set(id, Math.max(least, leastAt.get(id) ?? -Infinity))
+    })
   return {
     lines: new Map([...fits].map(([piece, fit]) => [piece, fit.line])),
     claims: ordered.flatMap((fit) => fit.claims),
     mouths: all.flatMap((fit) => fit.mouths),
+    leastAt,
   }
 }

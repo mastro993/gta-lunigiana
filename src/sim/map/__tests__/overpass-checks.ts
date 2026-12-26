@@ -3,7 +3,8 @@
 // it and levels.map-test.ts find ways by.
 import { Ops } from "@typeonce/ritmo-math"
 
-import { DECK, passesOver } from "../../../tools/road-levels.ts"
+import { DECK } from "../../../tools/chains.ts"
+import { passesOver } from "../../../tools/road-levels.ts"
 import type { Road } from "../index.ts"
 import { isDrivable, UNDERPASS } from "../kinds.ts"
 

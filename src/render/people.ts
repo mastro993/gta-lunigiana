@@ -13,7 +13,7 @@ import type { Look, Mood } from "../sim/index.ts"
 import { MEAN_HEIGHT } from "../sim/population/looks.ts"
 import { WALK_SPEED } from "../sim/tuning.ts"
 import { xray } from "./actors.ts"
-import { at, Figure, FigureNode, leaning, seeded, type Basis, type Vec } from "./figure.ts"
+import { at, Figure, FigureNode, Frames, leaning, seeded, type Basis, type Vec } from "./figure.ts"
 import { PALETTE } from "./palette.ts"
 
 /** A person's frames. */
@@ -295,12 +295,6 @@ const hair = (f: Figure, head: Basis, look: Look, hx: number, hz: number, hs: nu
   }
 }
 
-/** Every frame of a person with this look. */
-const personFrames = (look: Look): Record<PersonFrame, BufferGeometry> =>
-  Object.fromEntries(
-    PERSON_FRAMES.map((frame) => [frame, personFrame(look, STANCES[frame])]),
-  ) as Record<PersonFrame, BufferGeometry>
-
 /** Below this speed (m/s) a person is drawn standing (TUNED: a chat partner turning on the spot is not walking). */
 const STILL_SPEED = 0.2
 /**
@@ -369,6 +363,9 @@ const GAITS = {
   run: ["run1", "run2"],
 } as const satisfies Record<string, ReadonlyArray<PersonFrame>>
 
+/** The frames a fright calls for at once. */
+const FRIGHT = ["run1", "run2", "shock"] as const satisfies ReadonlyArray<PersonFrame>
+
 /** A person node: its look's frames, the one for what it does now, lying along its heading when down or dead. */
 export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   readonly height: number
@@ -383,9 +380,10 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   private xrayed = false
 
   constructor(look: Look, material: Material, seed = 0) {
-    const frames = personFrames(look)
-    frames.stand.computeBoundingBox()
-    const front = frames.stand.boundingBox?.max.x ?? 0
+    const frames = new Frames<PersonFrame>((frame) => personFrame(look, STANCES[frame])),
+      stand = frames.get("stand")
+    stand.computeBoundingBox()
+    const front = stand.boundingBox?.max.x ?? 0
     // Lying is the standing figure tipped forward about its right axis onto its face, the feet where it stood; the pool spreads
     // under the chest and head.
     super(
@@ -410,7 +408,7 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
   /** Shows the frame for what it is doing now, and the x-ray proxy that fits it if its silhouette shows. */
   pose(): void {
     const frame = framePerson(this)
-    this.body.geometry = this.frames[frame]
+    this.body.geometry = this.frames.get(frame)
     this.showProxy(
       this.xrayed && !this.wet
         ? this.lying
@@ -422,6 +420,13 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
     )
   }
 
+  /** The next frame of a fright it has not made, if any: none while it is hidden in a car, down or dead. */
+  get unready(): PersonFrame | undefined {
+    if (!this.visible || this.lying) return undefined
+    for (const frame of FRIGHT) if (!this.frames.has(frame)) return frame
+    return undefined
+  }
+
   /** Shows its x-ray silhouette (`on`), fitted to its gait or to its body lying down, or hides it. */
   override showXray(on: boolean): void {
     this.xrayed = on
@@ -430,10 +435,12 @@ export class PersonNode extends FigureNode<PersonFrame> implements Doing {
 
   /** Builds the proxy round the frames of the gait `key`, or round the standing frame as it lies (`lying`). */
   protected override proxy(key: string): Mesh {
-    if (key === "walk" || key === "run") return xray(GAITS[key].map((frame) => this.frames[frame]))
+    if (key === "walk" || key === "run")
+      return xray(GAITS[key].map((frame) => this.frames.get(frame)))
     // The box round the body as it lies, not the standing box turned with it: that would reach under the ground.
     const { turn, shift } = this.lies
-    const lying = this.frames.stand
+    const lying = this.frames
+      .get("stand")
       .clone()
       .applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(...turn)).setPosition(...shift))
     const proxy = xray([lying])

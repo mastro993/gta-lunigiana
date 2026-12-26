@@ -97,54 +97,76 @@ export const seeded = (seed: number) => (): number => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-const loops = new Map<number, ReadonlyArray<Float32Array>>()
+/** One sample rate's noise loops, as many as are made so far, and the draws the next ones go on from. */
+interface Loops {
+  readonly made: Array<Float32Array>
+  readonly random: () => number
+}
+const loops = new Map<number, Loops>()
+
+const loopsAt = (sampleRate: number): Loops => {
+  const set = loops.get(sampleRate) ?? { made: [], random: seeded(0x5eed) }
+  loops.set(sampleRate, set)
+  return set
+}
 
 /**
- * One seamless loop of unit-RMS noise per band at `sampleRate`, made once (a fixed seed, so renders
- * stay deterministic). Built in the frequency domain: every bin at its band's weight with a random
+ * Makes the next two bands' loops: seamless, unit-RMS noise at `sampleRate`, from a fixed seed, so renders
+ * stay deterministic. Built in the frequency domain: every bin at its band's weight with a random
  * quadrant phase (Gaussian in time by the central limit), two bands per FFT (one in the real part,
  * one in the imaginary), so the loops wrap without a seam. Each band has unit power, so a Spectrum is
  * power per octave band and all ones is pink noise. A band at or above Nyquist is silent.
  */
-export const bandLoops = (sampleRate: number): ReadonlyArray<Float32Array> => {
-  const known = loops.get(sampleRate)
-  if (known !== undefined) return known
-  const random = seeded(0x5eed),
-    made: Array<Float32Array> = [],
+const makeTwo = ({ made, random }: Loops, sampleRate: number): void => {
+  const b = made.length,
     sign = () => (random() < 0.5 ? -1 : 1)
-  for (let b = 0; b < BANDS.length; b += 2) {
-    const re = new Float64Array(SIZE),
-      im = new Float64Array(SIZE)
-    // Only the bins either band reaches: an octave below the lower one's centre to an octave above the upper one's.
-    const k0 = Math.max(1, Math.floor((BANDS[b]! / 2) * (SIZE / sampleRate))),
-      k1 = b + 2 >= BANDS.length ? SIZE / 2 : Math.ceil(BANDS[b + 1]! * 2 * (SIZE / sampleRate))
-    for (let k = k0; k < Math.min(k1, SIZE / 2); k++) {
-      const hz = (k * sampleRate) / SIZE,
-        wa = weight(b, hz),
-        wb = weight(b + 1, hz)
-      const ar = wa * sign(),
-        ai = wa * sign(),
-        br = wb * sign(),
-        bi = wb * sign()
-      // X = A + iB with A and B Hermitian: the transform's real part is band b, its imaginary part band b + 1.
-      re[k] = ar - bi
-      im[k] = ai + br
-      re[SIZE - k] = ar + bi
-      im[SIZE - k] = br - ai
-    }
-    fft(re, im)
-    for (const part of [re, im]) {
-      let energy = 0
-      for (let i = 0; i < SIZE; i++) energy += part[i]! * part[i]!
-      // A band with no bins under Nyquist holds only rounding residue: silence, not noise scaled up to unit power (or NaN).
-      const scale = energy > 1e-12 * SIZE ? 1 / Math.sqrt(energy / SIZE) : 0,
-        loop = new Float32Array(SIZE)
-      for (let i = 0; i < SIZE; i++) loop[i] = part[i]! * scale
-      made.push(loop)
-    }
+  const re = new Float64Array(SIZE),
+    im = new Float64Array(SIZE)
+  // Only the bins either band reaches: an octave below the lower one's centre to an octave above the upper one's.
+  const k0 = Math.max(1, Math.floor((BANDS[b]! / 2) * (SIZE / sampleRate))),
+    k1 = b + 2 >= BANDS.length ? SIZE / 2 : Math.ceil(BANDS[b + 1]! * 2 * (SIZE / sampleRate))
+  for (let k = k0; k < Math.min(k1, SIZE / 2); k++) {
+    const hz = (k * sampleRate) / SIZE,
+      wa = weight(b, hz),
+      wb = weight(b + 1, hz)
+    const ar = wa * sign(),
+      ai = wa * sign(),
+      br = wb * sign(),
+      bi = wb * sign()
+    // X = A + iB with A and B Hermitian: the transform's real part is band b, its imaginary part band b + 1.
+    re[k] = ar - bi
+    im[k] = ai + br
+    re[SIZE - k] = ar + bi
+    im[SIZE - k] = br - ai
   }
-  loops.set(sampleRate, made)
-  return made
+  fft(re, im)
+  for (const part of [re, im]) {
+    let energy = 0
+    for (let i = 0; i < SIZE; i++) energy += part[i]! * part[i]!
+    // A band with no bins under Nyquist holds only rounding residue: silence, not noise scaled up to unit power (or NaN).
+    const scale = energy > 1e-12 * SIZE ? 1 / Math.sqrt(energy / SIZE) : 0,
+      loop = new Float32Array(SIZE)
+    for (let i = 0; i < SIZE; i++) loop[i] = part[i]! * scale
+    made.push(loop)
+  }
+}
+
+/** One noise loop per band at `sampleRate`, each made once: those `prepareLoops` has not come to yet are made now. */
+export const bandLoops = (sampleRate: number): ReadonlyArray<Float32Array> => {
+  const set = loopsAt(sampleRate)
+  while (set.made.length < BANDS.length) makeTwo(set, sampleRate)
+  return set.made
+}
+
+/** Makes `bandLoops(sampleRate)` ahead, two bands a task: all ten in one stalled the first key press. */
+export const prepareLoops = async (sampleRate: number): Promise<void> => {
+  const set = loopsAt(sampleRate)
+  while (set.made.length < BANDS.length) {
+    makeTwo(set, sampleRate)
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0)
+    })
+  }
 }
 
 /** The noise layers of one render: each band's power envelope, at `rate` control points a second. */

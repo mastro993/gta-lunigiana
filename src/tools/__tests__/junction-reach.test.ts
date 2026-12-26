@@ -29,20 +29,39 @@ test("junctionReach keeps a junction within its links' steepest grade of the jun
   assert.ok(near(flat("B", set({ C: 90 }), all), 87.3, 92.7))
   // Cones that miss each other (A at 100, C at 90): the span between them.
   assert.ok(near(flat("B", set({ A: 100, C: 90 }), all), 92.7, 97.3))
-  // A link already fitted, or the chain being fitted, bounds nothing; nor does a set node past a
-  // joint another road meets.
+  // A link already fitted, or the chain being fitted, bounds nothing.
   assert.equal(
     flat("B", set({ A: 100 }), (l) => l !== ab),
-    undefined,
-  )
-  const branched = junctionReach(graded([ab, bj, jc, north]), () => 100)
-  assert.equal(
-    branched("B", set({ C: 90 }), (l) => l !== ab),
     undefined,
   )
   // Ground climbing 30 % from A to B, steeper than the link's grade: the ground's own climb.
   const steep = junctionReach(graded([ab]), (x) => 100 + 0.3 * x)
   assert.ok(near(steep("B", set({ A: 100 }), all), 96.4, 103.6))
+})
+
+// Regression (issue #244): the knot at (−22214, −911), its two sides set 5.8 m apart over two links
+// of 18.5 m that meet at a third road's end, left the 16 m secondary 1571048638 climbing 21.1%.
+test("junctionReach reaches on past a knot's junctions not yet set, along every road of them, for 30 m", () => {
+  // J, where a third road goes on north to N, is not set: B keeps within reach of C past it, 12 m
+  // on, and of a junction on that road.
+  const near12 = junctionReach(graded([ab, bj, jc, north]), () => 100)
+  const past = (l: Linear) => l !== ab
+  assert.ok(near(near12("B", set({ C: 90 }), past), 87.3, 92.7))
+  assert.ok(near(near12("B", set({ N: 90 }), past), 77.4, 102.6))
+  // The way through J with the least climb counts, whichever is walked first: a steeper link beside
+  // the 6 m one changes nothing.
+  const steeper = { piece: { pts: [v(12, 0, "B"), v(18, 0, "J")] }, grade: 1 }
+  for (const links of [
+    [...graded([bj, jc, north]), steeper],
+    [steeper, ...graded([bj, jc, north])],
+  ])
+    assert.ok(near(junctionReach(links, () => 100)("B", set({ C: 90 }), all), 87.3, 92.7))
+  // Past 30 m the ways no longer branch: C 12 m past a junction 36 m off bounds nothing.
+  const long: Linear = { pts: [v(-18, 0, "B"), v(18, 0, "J")] }
+  assert.equal(
+    junctionReach(graded([long, jc, north]), () => 100)("B", set({ C: 90 }), all),
+    undefined,
+  )
 })
 
 // Regression: the junction 3.4 m from the Pontremolese's bridge 617064928 over the primary

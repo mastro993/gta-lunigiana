@@ -10,7 +10,7 @@
  */
 import type { Shot } from "../../types.ts"
 import { rendered, renderRate } from "../graph.ts"
-import { bandLoops } from "./dsp.ts"
+import { prepareLoops } from "./dsp.ts"
 import { type Crash, levelOf } from "./hit.ts"
 import { renderCrash, SHELL_ADDS } from "./render.ts"
 import { TARGETS } from "./targets.ts"
@@ -24,6 +24,6 @@ export const crashQuiet = (sound: Crash): number =>
 /** A vehicle hitting a wall, another vehicle or a parked car. */
 export const crash: Shot<Crash> = {
   // The noise loops, made once per sample rate, so the first crash renders at its usual cost.
-  prepare: (ctx) => Promise.resolve(void bandLoops(renderRate(ctx))),
+  prepare: (ctx) => prepareLoops(renderRate(ctx)),
   play: rendered(renderCrash),
 }
