@@ -5,7 +5,7 @@ import { chainsOf, insideNodes, type Linear } from "../chains.ts"
 import type { RoadF } from "../features.ts"
 import type { V } from "../geometry.ts"
 import { coreHalf, replayClaims } from "../grid-claims.ts"
-import { makeProfiler, PATH_PASS, RAIL_PASS, ROAD_PASSES } from "../profiles.ts"
+import { type Bound, makeProfiler, PATH_PASS, RAIL_PASS, ROAD_PASSES } from "../profiles.ts"
 import { HEADING_SPAN, MAX_TURN } from "../rail-graph.ts"
 import { roadLevels } from "../road-levels.ts"
 import { type Grid, sampleGrid } from "../terrain.ts"
@@ -725,11 +725,11 @@ test("profile lets go of a junction overlap that leaves its road past its grade 
   )
 })
 
-// Regression (#245): the ramps 182148403 and 225715149 fork off the A15's viaduct at 16° and 22° and
+// Regression (#245): the ramps 182148403 and 225715149 fork off the A12's and the SS1's bridges at 16° and 22° and
 // fell 11 % from the shared vertex on, 2.2 and 1.8 m under it where their lines left its surface,
 // and a car on either ramp's own line rode the viaduct 0.5 m over it.
 /** A viaduct 10 m wide at 140 m along y 0, its spans joined at x 100, and a ramp of `length` m off that joint at about 20° down to the ground at 100 m + `foot`. */
-const forking = (length: number, foot: number) => {
+const forking = (length: number, foot: number, clear: ReadonlyArray<Bound> = []) => {
   const west = { pts: [v(0, 0, "w"), v(100, 0, "j")], bridge: true as const },
     east = { pts: [v(100, 0, "j"), v(400, 0, "e")], bridge: true as const },
     at = (s: number, id: string) => v(100 + 0.94 * s, -0.342 * s, id),
@@ -739,7 +739,7 @@ const forking = (length: number, foot: number) => {
     [west, east].map((item) => ({ item, rev: false })),
     { w: 10, ...passOf("motorway"), meets: true },
   )
-  profile([{ item: ramp, rev: false }], { w: 6, ...passOf("primary"), meets: true })
+  profile([{ item: ramp, rev: false }], { w: 6, ...passOf("primary"), meets: true }, clear)
   return { ramp: (s: number) => zAt(ramp, s), foot: zOf.get(ramp)!.at(-1)! }
 }
 
@@ -771,6 +771,15 @@ test("profile leaves a deck forking off another straight where it could not leav
       `${s} m on at ${ramp(s).toFixed(2)} m, straight ${line.toFixed(2)}`,
     )
   }
+})
+
+test("profile leaves a deck forking off another straight where, bent, it would break a clearance the fit gave it", () => {
+  // It falls from 140 to 116 m in its 200 m, under a way that leaves it 0.2 m over that line 30 m on;
+  // held level for 15.5 m, it would stand 1.7 m higher there.
+  const at = 30,
+    z = 140 - 0.12 * at + 0.2
+  const { ramp } = forking(200, 16, [{ x: 100 + 0.94 * at, y: -0.342 * at, z, kind: "max" }])
+  assert.ok(ramp(at) <= z + 0.1, `${ramp(at).toFixed(2)} m, held under ${z.toFixed(2)}`)
 })
 
 // Regression: the SS63's bridge over the Rosaro at Soliera is two OSM ways; taken piece by piece,

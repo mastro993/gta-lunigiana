@@ -6,7 +6,11 @@
 // stands on none.
 import type { V } from "./geometry.ts"
 import { levelAt, type Met, overlapsOf } from "./junction-overlaps.ts"
-import type { Here, Laid } from "./lifted-runs.ts"
+import { type Here, type Laid, onKnots } from "./lifted-runs.ts"
+import type { Bound } from "./profiles.ts"
+
+/** How far past one of a deck's bounds a fork's bend may take it, m: the profiles' 0.1 m rounding. */
+const UNMET = 0.1
 
 /** A deck's fork off another: the arc length along the chain of the shared vertex and of the end of their overlap, and the other's level there. */
 interface Fork {
@@ -34,9 +38,16 @@ export const forksOf = (
 /**
  * The bends (`Here`) that hold each deck of the fitted chain `laid` at the level of the deck it
  * forks off where it leaves its surface: none for a fork inside a deck (its line runs straight
- * through), nor where the rest of the deck would then climb or fall past `grade`.
+ * through), nor where the rest of the deck would then climb or fall past `grade`, nor where the deck,
+ * so bent, would break one of its own `bounds` (by piece) by more than UNMET and by more than the
+ * fit left it: a ramp keeps its clearance over or under a road it crosses soon after its fork.
  */
-export const forkBends = (laid: Laid, forks: ReadonlyArray<Fork>, grade: number): Array<Here> => {
+export const forkBends = (
+  laid: Laid,
+  forks: ReadonlyArray<Fork>,
+  grade: number,
+  bounds: (first: number, last: number) => ReadonlyArray<Bound>,
+): Array<Here> => {
   const { p, pieceOfSample, deckOf, deckEnds } = laid
   /** The sample nearest arc length `s`. */
   const sampleAt = (s: number) => {
@@ -53,6 +64,21 @@ export const forkBends = (laid: Laid, forks: ReadonlyArray<Fork>, grade: number)
       to = from === k0 ? k1 : from === k1 ? k0 : undefined
     if (to === undefined || k <= k0 || k >= k1) return []
     if (Math.abs(p.z[to]! - z) > grade * Math.abs(p.s[to]! - p.s[k]!)) return []
+    const line = [
+      { k: k0, z: p.z[k0]! },
+      { k, z },
+      { k: k1, z: p.z[k1]! },
+    ]
+    const breaks = bounds(deck, last).some((b) => {
+      let j = k0
+      for (let i = k0 + 1; i <= k1; i++)
+        if (Math.hypot(p.x[i]! - b.x, p.y[i]! - b.y) < Math.hypot(p.x[j]! - b.x, p.y[j]! - b.y))
+          j = i
+      const past = (level: number) => (b.kind === "min" ? b.z - level : level - b.z),
+        bent = past(onKnots(p, line, j))
+      return b.kind !== undefined && bent > UNMET && bent > past(p.z[j]!) + 1e-9
+    })
+    if (breaks) return []
     return [{ deck, pin: { k, z } }]
   })
 }

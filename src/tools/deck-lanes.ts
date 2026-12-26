@@ -10,6 +10,8 @@ import { arcLengths, boxesMeet, type Crossing, lineBox, nearestAlong, pointAt } 
 
 /** The step a road is walked by beside a deck, m. */
 const STEP = 0.5
+/** How far along a road past a deck's half-width its crossing's bounds may reach, m (`across` in road-levels.ts: two of its 2 m steps). */
+const CROSSED = 4
 
 /**
  * How far off `deck`'s line the centreline of `road` lies, at most, where the deck covers the middle
@@ -22,7 +24,7 @@ export const laneReach = (deck: { readonly w: number }, road: { readonly w: numb
  * The stretches of `road` under the edge of `deck` (within `laneReach` of its line, abeam of it), as
  * the point of each nearest the deck's line (`Crossing`: `sa` along the deck, `sb` along the road).
  * None of a road that meets the deck at a node (it climbs onto it) or that crosses it there (its
- * crossing binds it), of a path (it follows its own rule: `clearances`), or within END_RUN of an end
+ * crossing binds it) but where it then runs on along its edge past that crossing's bounds (CROSSED), of a path (it follows its own rule: `clearances`), or within END_RUN of an end
  * of the bridge (`outer`: its first and its last end, no other bridge going on from it), where the
  * deck still meets the ground: a side road beside a bridge's end is on its level. Nor a stretch the
  * road leads onto another bridge from (`onto`, by node) that the deck does not pass over: it is on
@@ -46,17 +48,19 @@ const lanesUnder = (
   const leads = road.pts.flatMap((v, i) => (v.id !== undefined && onto(v.id) ? [arc[i]!] : []))
   let best: (Crossing & { readonly d: number }) | undefined,
     since = 0,
+    /** Where the road's line runs inside the deck's half-width, first and last: under it, by its crossing's bounds. */
+    inside: readonly [number, number] | undefined,
     sides = new Set<boolean>()
   const close = (at: number) => {
-    if (
-      best !== undefined &&
-      sides.size === 1 &&
-      !leads.some((s) => s > since - STEP && s < at + STEP)
-    ) {
+    const along =
+      sides.size === 1 ||
+      (inside !== undefined && Math.max(inside[0] - since, at - inside[1]) > CROSSED)
+    if (best !== undefined && along && !leads.some((s) => s > since - STEP && s < at + STEP)) {
       const { d: _, ...at } = best
       out.push(at)
     }
     best = undefined
+    inside = undefined
     sides = new Set()
   }
   for (let sb = 0; sb <= arc.at(-1)!; sb += STEP) {
@@ -68,6 +72,7 @@ const lanesUnder = (
     }
     if (best === undefined) since = sb
     sides.add(o.left)
+    if (o.d <= deck.w / 2) inside = [inside?.[0] ?? sb, sb]
     if (best === undefined || o.d < best.d) best = { x, y, sa: o.s, sb, d: o.d }
   }
   close(arc.at(-1)!)

@@ -11,7 +11,7 @@ import { deckGround, roadSlab } from "../deck-ground.ts"
 import { deckWalls } from "../deck-walls.ts"
 import type { RoadF } from "../features.ts"
 import type { V } from "../geometry.ts"
-import { replayClaims } from "../grid-claims.ts"
+import { claimOf, replayClaims } from "../grid-claims.ts"
 import { type Bound, makeProfiler, ROAD_PASSES } from "../profiles.ts"
 import { roadLevels } from "../road-levels.ts"
 import type { Grid } from "../terrain.ts"
@@ -182,6 +182,43 @@ test("a road leading into a tunnel's mouth takes the cells it runs in from the s
   assert.equal(nodeAt(g, -160, 4), 100)
   // Nor behind the mouth, over the bore: under the A14 by Cesena a node 4.4 m in fell 5.5 m.
   assert.equal(nodeAt(g, 4, 4), 100, "(4, 4), over the bore")
+})
+
+test("a sinking way leaves the ground in a second road's carriageway, whichever of two level roads holds it", () => {
+  const ground = () => 100
+  // Two roads side by side at 100 m, along y −3 and y 5: the node (x, 0) lies on the shoulder of the
+  // one, its edge at y −1, and in the other's carriageway, its edge at y −1 too; and a lower way at
+  // 94 m along y 1.
+  const line = (y: number, z: number) => ({
+    x: [-100, 100],
+    y: [y, y],
+    s: [0, 200],
+    z: Float64Array.of(z, z),
+    vertexSample: [0, 1],
+  })
+  const claim = (y: number, z: number, w: number, rank: number) =>
+    claimOf(
+      line(y, z),
+      () => w,
+      rank,
+      8,
+      () => false,
+    )
+  const west = claim(-3, 100, 4, 5),
+    east = claim(5, 100, 12, 5),
+    low = { ...claim(1, 94, 3, 9), sinks: Uint8Array.of(1) }
+  for (const claims of [
+    [west, east, low],
+    [east, west, low],
+  ]) {
+    const g = grid(ground)
+    replayClaims(g, claims, new Uint8Array(g.z.length).fill(255), new Uint8Array(g.z.length))
+    assert.equal(nodeAt(g, 0, 0), 100, "in the second road's carriageway")
+  }
+  // With no second road it takes it.
+  const g = grid(ground)
+  replayClaims(g, [west, low], new Uint8Array(g.z.length).fill(255), new Uint8Array(g.z.length))
+  assert.equal(nodeAt(g, 0, 0), 94, "on the shoulder alone")
 })
 
 // The build lets its terrain model go before it fills the grid (docs/map.md, The build's memory), and

@@ -470,6 +470,18 @@ test("roadLevels: a road running along under a bridge's edge, its nearer lane's 
   })
   assert.deepEqual(bounds(over, onto, over, [through]), [])
   assert.deepEqual(zs(bounds(over, onto, over, [foot(1)])), ["max 104.5"])
+  // One that crosses under the deck and then runs on along its edge keeps the clearance there too,
+  // which its crossing's bounds end short of; one that crosses it and leaves takes no more.
+  const xs = (down: RoadF) => {
+    const [least, most] = [Math.min, Math.max].map((f) =>
+      f(...bounds(deck, down, deck).map((b) => b.x)),
+    )
+    return [Math.round(least!), Math.round(most!)]
+  }
+  const along = road(68, "residential", [v(30, -40), v(40, 7), v(80, 7)], { w: 8 })
+  assert.equal(xs(along)[1], 80)
+  const across = road(69, "residential", [v(40, -40), v(40, 40)], { w: 8 })
+  assert.equal(bounds(deck, across, deck).filter((b) => b.pulls === false).length, 0)
   // Nor on a path beside it, which follows its own rule.
   assert.deepEqual(bounds(deck, { ...lane(7), cls: "path" }, deck), [])
 })

@@ -3184,7 +3184,8 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
 - A road's bridge that forks off a bridge fitted before it, at a vertex they share at one of its
   ends, keeps that bridge's level until its line leaves its surface (w/2 + `ROAD_PAD`), and runs
   straight from there to its other end (`forksOf` and `forkBends` in `deck-forks.ts`, issue #245),
-  unless the rest of it would then climb past the pass's relaxed grade. The game blends or picks one
+  unless the rest of it would then climb past the pass's relaxed grade, or the deck, so bent, would
+  break a clearance of its own over or under a road it crosses. The game blends or picks one
   of the two decks where they overlap (`groundZ`), so a ramp falling from the shared vertex itself
   stood far enough under the other deck, where its line left it, for a car on it to be on the other
   deck: the ramps 182148403 off the A12 and 225715149 off the SS1, falling 11–13%, left it
@@ -3281,10 +3282,11 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   #245): a road at grade out from a tunnel's mouth, as far as it climbs a bore's cover (5.5 m) at
   its pass's steepest (`sinking` in `grid-claims.ts`; behind the mouth only the corners of the cells
   its carriageway runs in ahead of it, as its mouth's claim does), and a path or steps at grade
-  under a deck (`path-approaches.ts`). The nodes in the other's own carriageway stay its. The yard's
-  tracks by Vezzano held the road 1352409569's approach to its mouth at the rail's level by their
-  cores, so a driver read a car past the mouth off its level, and the A15 held the steps 374756566's
-  cell under its deck (below).
+  under a deck (`path-approaches.ts`). The nodes in the other's own carriageway stay its, as do
+  those in the carriageway of a third way on the other's level. The yard's tracks by Vezzano held
+  the road 1352409569's approach to its mouth at the rail's level by their cores, so a driver read
+  a car past the mouth off its level, and the A15 held the steps 374756566's cell under its deck
+  (below).
 - The tracks only the CTR has take, point by point, the elevation of the nearest running track
   (the old yards lie level with the line; Equi's sidings are 17 m from it), set right after the
   rail pass so a road crossing one is pinned to it there. They are written last (rank 5), into
@@ -3652,11 +3654,13 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   up onto the deck. A deck fitted before the road is not raised over it as over a road it crosses:
   the ground beside a deck may be the bank its road came on. A road that meets the deck at a node,
   the other carriageway of the deck's road, one within 4 m (`END_RUN`) of an end where the bridge
-  meets the ground, and a path take no such bound. Nor does one that leads there onto another
-  bridge the deck does not pass over: bound, Cesena's track 1501218485 ended 5.4 m under the
-  footbridge 1446448275 it leads onto, beside the bridge 191640668. The bounds under an edge hold
-  their own samples alone (`Bound.pulls`): each pulling the road round it toward its level, as a
-  crossing's few do, they took 491595994 1.7 m lower past the deck than under it, and back up at
+  meets the ground, and a path take no such bound. One that crosses the deck's line has its
+  crossing's, and this one too where it then runs on along the edge past them, more than 4 m past
+  the deck's half-width (`CROSSED`). Nor does one that leads there onto another bridge the deck
+  does not pass over: bound, Cesena's track 1501218485 ended 5.4 m under the footbridge 1446448275
+  it leads onto, beside the bridge 191640668. The bounds under an edge hold their own samples
+  alone (`Bound.pulls`): each pulling the road round it toward its level, as a crossing's few do,
+  they took 491595994 1.7 m lower past the deck than under it, and back up at
   20%. Each bound holds on its own road's
   samples (`on` in `profiles.ts`): where a chain crosses itself, the chain's nearest sample may lie
   on the other level, and the bridge's bound lifted the loop to it. And it holds at the profile

@@ -260,6 +260,7 @@ export const carve = (
  * node of its core whatever the ranks where the one holding it, more than ONE_LEVEL higher, holds it
  * past its own carriageway's edge (`shoulder` marks those nodes; `half` a segment's half-width): the
  * higher way needs no level ground there, and the lower one's carriageway runs in that node's cells.
+ * Nor does it take one inside the carriageway of a second way on the higher one's level.
  * Past the end of its stretch, a mouth's, it takes only the nodes `past` holds of (the corners of the
  * cells its carriageway runs in ahead of the mouth): any other is the hill's over the bore.
  */
@@ -318,7 +319,11 @@ export const flatten = (
         : owner[n]! > rank ||
           capped[n] === 1 ||
           (low && shoulder[n] === 1 && g.z[n]! - z > ONE_LEVEL)
-      if (!takes) continue
+      if (!takes) {
+        // On its level inside this carriageway too, the node is no shoulder a lower way may take.
+        if (!past && d <= edge && Math.abs(g.z[n]! - z) <= ONE_LEVEL) shoulder[n] = 0
+        continue
+      }
       g.z[n] = z
       owner[n] = rank
       capped[n] = past ? 1 : 0

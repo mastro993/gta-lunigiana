@@ -383,7 +383,12 @@ export const makeProfiler = (
       p.z.set(unfitted)
       placed = fit(using)
     }
-    const heres = [...placed.heres, ...forkBends(laid, forks, spec.grade * (spec.relax ?? RELAX))]
+    const heres = [
+      ...placed.heres,
+      ...forkBends(laid, forks, spec.grade * (spec.relax ?? RELAX), (i0, i1) =>
+        bounds.filter((b) => chain.slice(i0, i1 + 1).some(({ item }) => (b.on ?? item) === item)),
+      ),
+    ]
     // What each deck's bounds asked of its ends, for the roads' junctions round them.
     for (let i = 0; spec.reach === true && i < runs.length; i++) {
       if (!isLifted(i)) continue

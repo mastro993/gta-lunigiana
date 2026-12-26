@@ -252,7 +252,7 @@ const fitApproach = (
     // The stretch first: its core keeps the nodes the round end of a hold's core reaches too.
     claims: [
       ...(off.includes(1) || held.includes(1)
-        ? [under ? { ...stretch, sinks: new Uint8Array(n).fill(1) } : stretch]
+        ? [under ? { ...stretch, sinks: new Uint8Array(stretch.core.length).fill(1) } : stretch]
         : []),
       ...holds,
     ],

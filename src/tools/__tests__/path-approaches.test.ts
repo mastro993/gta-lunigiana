@@ -363,6 +363,21 @@ test("pathApproaches takes the ground a path under a deck runs in from the shoul
   assert.equal(at("max", -4), 106, "in the road's carriageway, the road's")
 })
 
+test("pathApproaches marks a path's segments under a deck, and no sample past them, so both its ends claim alike", () => {
+  const lane = way(2, "path", [v(0, 0), v(40, 0)])
+  const { claims } = pathApproaches(
+    pathsAtGrade([lane]),
+    [],
+    new Map(),
+    () => [{ x: 20, y: 0, z: 96, kind: "max" as const }],
+    { ground: flat },
+    [lane],
+  )
+  const sinking = claims.filter((c) => c.sinks !== undefined)
+  assert.equal(sinking.length, 1)
+  assert.equal(sinking[0]!.sinks!.length, sinking[0]!.core.length)
+})
+
 // Regression: an approach's core round a footbridge's end held the ground under the deck at the
 // deck's level, over the path passing under it 2.2 m on: the ramps 683510420 and 517564087 of
 // Cesena's footbridge 683510421 lifted the path 22776463 to 37.6 m beside it, 3.9 m over the ground.
