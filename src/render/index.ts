@@ -223,17 +223,19 @@ const PlacePeople = Game.System(
     services: { nodes: Game.System.service(People), clock: Game.System.service(RenderClock) },
   },
   ({ queries, services }) => {
+    let newest: PersonNode | undefined,
+      asked = false
     for (const { entity, data } of queries.people.each()) {
       const node = services.nodes.get(entity.id)
-      if (node !== undefined)
-        placeFigure(
-          node,
-          data.prev.get(),
-          data.pose.get(),
-          data.footing.get(),
-          services.clock.alpha,
-        )
+      if (node === undefined) continue
+      placeFigure(node, data.prev.get(), data.pose.get(), data.footing.get(), services.clock.alpha)
+      if (node.frames.takeAsked()) asked = true
+      if (node.unready !== undefined && (newest === undefined || node.id > newest.id)) newest = node
     }
+    // One frame of a fright is made ahead a tick, the newest person's first, so a crowd that runs at once finds its frames made;
+    // none on a tick that had to make some for what people do, so it never adds to the dearest ticks.
+    const ahead = newest?.unready
+    if (!asked && ahead !== undefined) newest?.frames.prepare(ahead)
   },
 )
 

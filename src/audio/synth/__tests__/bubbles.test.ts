@@ -1,7 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { bubbleTexture, minnaert } from "../bubbles.ts"
+import { allOf } from "../../buffers.ts"
+import { bubbleSteps, minnaert } from "../bubbles.ts"
+
+const bubbleTexture = (...args: Parameters<typeof bubbleSteps>) => allOf(bubbleSteps(...args))
 
 /** A small deterministic random source, so the checks never flake. */
 const seeded = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32

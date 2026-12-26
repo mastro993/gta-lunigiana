@@ -13,7 +13,6 @@
  */
 import type { OneShot, Shot } from "../types.ts"
 import {
-  bandLoops,
   BANDS,
   between,
   finish,
@@ -22,6 +21,7 @@ import {
   playNoise,
   power,
   powerLaw,
+  prepareLoops,
   puff,
   type Spectrum,
 } from "./crash/dsp.ts"
@@ -213,6 +213,6 @@ export const renderExplosion = (
 /** A burning wreck blowing up. */
 export const explosion: Shot<Explosion> = {
   // The noise loops, made once per sample rate (the crash's too), so the first blast renders at its usual cost.
-  prepare: (ctx) => Promise.resolve(void bandLoops(renderRate(ctx))),
+  prepare: (ctx) => prepareLoops(renderRate(ctx)),
   play: rendered(renderExplosion),
 }

@@ -30,7 +30,8 @@ test("buildings, roads and rivers, rail, stations, lamps and lifts: every chunk 
     pieces.provide(t, tileVectors(plan.keys[t]!), tileLamps(plan.keys[t]!))
   let drawn = 0
   // A tile's chunks at a time: the whole build's pieces near them drawn, then let go.
-  for (const chunks of plan.owned) drawn += assertChunkCut(whole, pieces, chunks)
+  for (const chunks of Map.groupBy(plan.owner.keys(), (key) => plan.owner[key]!).values())
+    drawn += assertChunkCut(whole, pieces, chunks)
   assert.ok(drawn > 3000, `${drawn} chunks draw some`)
 })
 

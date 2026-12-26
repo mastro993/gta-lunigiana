@@ -1,9 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import type { Road } from "../../sim/map/index.ts"
+import type { Road, Water } from "../../sim/map/index.ts"
 import { laneOffset } from "../../sim/map/kinds.ts"
-import { roadLines } from "../lines.ts"
+import { chunkOf, chunkRect } from "../chunks.ts"
+import { emptySink, linear, type Piece, type Triangles } from "../geometry.ts"
+import { roadHex, roadLines, roadPieces, waterPiece } from "../lines.ts"
+import { residentAround } from "../testing.ts"
+import { thrownSink } from "../thrown.ts"
 
 const road = (cls: string, w: number, oneway = false): Road => ({
   id: 1,
@@ -34,4 +38,59 @@ test("roadLines: a two-way main road's dashed centre line; a oneway carriageway'
   const single = road("motorway", 6.5, true)
   assert.deepEqual(roadLines(single), [{ right: 1.75, dashed: false }])
   assert.ok(laneOffset(single) + 2.45 / 2 < 1.75)
+})
+
+// A straight line by Monzone station through the seam between two chunks, 100 m into each and 0.7 m
+// off its 2 m sections, so a quad of a ribbon along it lies across the seam.
+const SEAM = chunkRect(chunkOf(-493.8, 436.9)).maxX,
+  LINE = { pts: [SEAM - 100.7, 436.9, SEAM + 99.3, 436.9], z: [260, 260] }
+
+/** What `piece` puts in the chunk west of the seam and what that chunk's build throws away, beside the chunk's cut of the piece drawn whole. */
+const westOfSeam = (piece: Piece) => {
+  const west = chunkOf(SEAM - 1, 436.9),
+    own = emptySink(),
+    thrown = thrownSink(),
+    cut = emptySink(),
+    rest = emptySink()
+  piece.draw((x, y) => (chunkOf(x, y) === west ? own : thrown), 0, 0)
+  piece.draw((x, y) => (chunkOf(x, y) === west ? cut : rest), 0, 0)
+  for (const layer of ["decal", "water"] as const) {
+    assert.deepEqual(own[layer].position, cut[layer].position, `the chunk's ${layer}`)
+    assert.deepEqual(own[layer].color, cut[layer].color, `the chunk's ${layer} colours`)
+  }
+  return { own, thrown, rest }
+}
+const triangles = (tris: Triangles) => tris.position.length / 9
+
+test("roads and rivers: a chunk works out no quad it throws away but a ribbon's under painted lines, and keeps its cut", () => {
+  residentAround([{ x: SEAM, y: 436.9 }], 150)
+  const lane = westOfSeam(roadPieces({ ...road("residential", 5), ...LINE })[0]!)
+  assert.ok(triangles(lane.own.decal) > 0 && triangles(lane.rest.decal) > 0, "a lane both sides")
+  assert.equal(triangles(lane.thrown.decal), 0, "a lane's triangles thrown away")
+
+  const river: Water = {
+      id: 1,
+      kind: "river",
+      w: 10,
+      bed: 1,
+      depth: 1,
+      area: [50, 50],
+      floor: [259, 259],
+      ...LINE,
+    },
+    water = westOfSeam(waterPiece(river))
+  assert.ok(triangles(water.own.water) > 0 && triangles(water.rest.water) > 0, "a river both sides")
+  assert.equal(triangles(water.thrown.water), 0, "a river's triangles thrown away")
+
+  const main = road("primary", 7),
+    lined = westOfSeam(roadPieces({ ...main, ...LINE })[0]!),
+    [r] = linear(roadHex(main))
+  const painted = ({ color }: Triangles) => color.filter((c, k) => k % 9 === 0 && c !== r).length
+  assert.ok(painted(lined.own.decal) > 0 && painted(lined.rest.decal) > 0, "dashes both sides")
+  assert.equal(painted(lined.thrown.decal), 0, "a painted line's triangles thrown away")
+  assert.equal(
+    triangles(lined.thrown.decal),
+    triangles(lined.rest.decal) - painted(lined.rest.decal),
+    "the ribbon under the lines, whole",
+  )
 })

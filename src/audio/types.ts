@@ -464,7 +464,11 @@ export interface VoiceIo {
 export type ShotIo = Omit<VoiceIo, "cents">
 
 /** Builds a voice's nodes (once per held key); the first `update` follows immediately. */
-export type VoiceFactory<P> = (io: VoiceIo) => Voice<P>
+export interface VoiceFactory<P> {
+  (io: VoiceIo): Voice<P>
+  /** Makes the buffers its voices play ahead, once per context; a voice that needs one before it is made makes it itself. */
+  prepare?: (ctx: BaseAudioContext) => Promise<void>
+}
 
 /** A one-shot sound. */
 export interface Shot<P> {

@@ -162,7 +162,7 @@ export const makeSettings = (document: Document, store: HandlingStore, graphics:
     else event.stopPropagation()
   })
   return {
-    /** Whether the settings are open (the host pauses the game while they are). */
+    /** Whether the settings are open, by the dialog's `open` attribute (the host pauses the game while they are). */
     open: (): boolean => dialog.open,
     /** Opens the settings, focus on the checked preset (the first when none is), or closes them; the browser puts focus back. */
     toggle: (): void => (dialog.open ? dialog.close() : showDialog()),
