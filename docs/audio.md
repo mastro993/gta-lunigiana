@@ -1740,8 +1740,8 @@ numbers. `src/audio/sound-renderer.ts` is the page's side.
   | a line of talk | 12 → 7 ms | 50 → 37 ms | 6, 7 → 6, 12 ms | 18, 43 → 33, 105 ms |
 
 - **Its other costs:** a 21 kB script (9 kB compressed), kept by the service worker with the
-  game's other files, so it works offline; about 20 MB in the worker 20 s after it started, 5.2 of
-  them its own copy of the crash's noise loops.
+  game's other files, so a later visit does not download it again; about 20 MB in the worker 20 s
+  after it started, 5.2 of them its own copy of the crash's noise loops.
 
 ## The audition page
 
