@@ -1,13 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { setImmediate } from "node:timers/promises"
-import { setFlagsFromString } from "node:v8"
-import { runInNewContext } from "node:vm"
+import { setTimeout } from "node:timers/promises"
 
 import { moveCircles } from "../../sim/collide.ts"
 import { ON_DECK, ONE_LEVEL, ROAD_LIFT } from "../../sim/map/kinds.ts"
 import { PERSON_RADIUS } from "../../sim/tuning.ts"
 import { gridGround } from "../build-ground.ts"
+import { collect } from "../collect.ts"
 import { deckGround, roadSlab } from "../deck-ground.ts"
 import { deckWalls } from "../deck-walls.ts"
 import type { RoadF } from "../features.ts"
@@ -188,8 +187,6 @@ test("a road leading into a tunnel's mouth takes the cells it runs in from the s
 // The build lets its terrain model go before it fills the grid (docs/map.md, The build's memory), and
 // a claim's test of its nodes held the profiler and the model with it: 0.3 GB more at the peak.
 test("a claim into a tunnel's mouth does not keep the ground its road was fitted to", async () => {
-  setFlagsFromString("--expose-gc")
-  const collect = runInNewContext("gc") as () => void
   const made = () => {
     const ground = () => 100
     const bore = road(1, "tertiary", 6, [v(0, 0, "a"), v(60, 0, "b")], { tunnel: true }),
@@ -209,8 +206,14 @@ test("a claim into a tunnel's mouth does not keep the ground its road was fitted
     return { claims, ground: new WeakRef(ground) }
   }
   const { claims, ground } = made()
-  assert.ok(claims.some((c) => c.past !== undefined))
-  await setImmediate()
-  collect()
+  // One collection may come too early: V8 compiles warm functions on another thread, and the job
+  // holds the ground till it ends, late on a busy machine. What the claims hold outlasts them all.
+  for (let tries = 0; tries < 100; tries++) {
+    await setTimeout(10)
+    collect()
+    if (ground.deref() === undefined) break
+  }
   assert.equal(ground.deref(), undefined)
+  // Read after the collections, so the claims were alive through them.
+  assert.ok(claims.some((c) => c.past !== undefined))
 })
