@@ -16,6 +16,7 @@ import { test } from "node:test"
 import { Ops } from "@typeonce/ritmo-math"
 
 import { latticeGround } from "../../../tools/build-ground.ts"
+import { segDist2 } from "../../../tools/geometry.ts"
 import { APPROACH_GRADE } from "../../../tools/path-approaches.ts"
 import { RELAX } from "../../../tools/profile-fit.ts"
 import { PATH_PASS } from "../../../tools/profiles.ts"
@@ -56,6 +57,8 @@ interface Way {
   readonly bridge?: boolean
   readonly tunnel?: boolean
   readonly layer?: number
+  /** A road's carriageway width, m. */
+  readonly w?: number
   readonly pts: ReadonlyArray<number>
   readonly z: ReadonlyArray<number>
 }
@@ -168,8 +171,7 @@ const fitBounds = (
  * pinned end (two points the check pairs: a sample lies within STEP of the second), of the highest
  * `up` and the lowest `down` the fit reaches there. A path's or steps' bridge or tunnel micro-mapped
  * too short from a pinned end to reach the clearance at the path pass's grade limit falls short
- * whatever the pass does, and the check leaves it out (Lunigiana's 1.4 m footway tunnel 717088463
- * under the footway 717088457, 0.7 m from its dead end); every crossing a fit could clear it still
+ * whatever the pass does, and the check leaves it out; every crossing a fit could clear it still
  * fails.
  */
 const fitReach = (
@@ -195,6 +197,72 @@ const fitReach = (
   return Math.min(hi(0) - lo(off), hi(off) - lo(0))
 }
 
+/** How far (x, y) lies from the line of `w`, m in plan. */
+const offLine = (w: Pick<Way, "pts">, x: number, y: number) => {
+  let d2 = Infinity
+  for (let k = 0; 2 * k + 3 < w.pts.length; k++)
+    d2 = Math.min(
+      d2,
+      segDist2(x, y, w.pts[2 * k]!, w.pts[2 * k + 1]!, w.pts[2 * k + 2]!, w.pts[2 * k + 3]!).d2,
+    )
+  return Math.sqrt(d2)
+}
+
+/**
+ * Whether `down`, a path or steps at grade, is the sidewalk at (x, y) of a road at grade among
+ * `roads` that `up`, a path's or steps' bridge, leaves from: it runs inside that road's carriageway
+ * there, where the bridge is still on the road's level.
+ */
+const besideRoad = (
+  up: Way,
+  down: Way,
+  x: number,
+  y: number,
+  roads: ReadonlyArray<Way>,
+): boolean => {
+  if (!isPath(up) || up.bridge !== true || !isPath(down) || !onGround(down)) return false
+  const ends = [up.pts.slice(0, 2), up.pts.slice(-2)]
+  return roads.some(
+    (r) =>
+      !isPath(r) &&
+      onGround(r) &&
+      ends.some(([ex, ey]) =>
+        r.pts.some((v, i) => i % 2 === 0 && v === ex && r.pts[i + 1] === ey),
+      ) &&
+      offLine(r, x, y) <= (r.w ?? 0) / 2,
+  )
+}
+
+/** How far off a deck's top the way running over it may ship, m: each profile's 0.1 m rounding. */
+const ON_TOP = 0.2
+
+/**
+ * Whether `down`, a path or steps at grade, runs over `up`, a bridge over one of `water`, where they
+ * cross at (x, y): on the deck's top all across it, as the water leaves no room under it. A way
+ * anywhere between that and the clearance falls short.
+ */
+const runsOver = (
+  up: Way,
+  down: Way,
+  x: number,
+  y: number,
+  water: ReadonlyArray<Pick<Way, "pts">>,
+): boolean => {
+  if (up.bridge !== true || up.w === undefined || !isPath(down) || !onGround(down)) return false
+  const half = up.w / 2,
+    top = near(up, x, y),
+    across = near(down, x, y).filter(([px, py]) => offLine(up, px, py) <= half)
+  return (
+    water.some((w) => offLine(w, x, y) <= REACH && crossings(up.pts, w.pts).next().done !== true) &&
+    across.every(([px, py, pz]) => {
+      const abeam = top.reduce((a, b) =>
+        Ops.hypot(b[0] - px, b[1] - py) < Ops.hypot(a[0] - px, a[1] - py) ? b : a,
+      )
+      return Math.abs(abeam[2] - pz) <= ON_TOP
+    })
+  )
+}
+
 /** A crossing whose ways stand ONE_LEVEL + MARGIN apart or less within REACH of it: the OSM ids of the way above and below, where, and the gap. */
 interface Shortfall {
   readonly up: number
@@ -205,12 +273,15 @@ interface Shortfall {
 /**
  * Every crossing on two levels among `roads` and the rail's `tracks` whose ways stand ONE_LEVEL +
  * MARGIN apart or less within REACH of it (`gapOver` on `terrain`), but those no fit of the path
- * pass could clear (`fitReach`).
+ * pass could clear (`fitReach`), and those of two ways on one level: a road's sidewalk where a
+ * footbridge leaves that road (`besideRoad`), and a path over a deck with one of `water` under it
+ * (`runsOver`).
  */
 const shortfalls = (
   roads: ReadonlyArray<Way>,
   tracks: ReadonlyArray<Omit<Way, "cls">>,
   terrain?: Terrain,
+  water: ReadonlyArray<Pick<Way, "pts">> = [],
 ): Array<Shortfall> => {
   const ways: Array<Way> = [...roads, ...tracks.map((r) => ({ ...r, cls: "rail" }))]
   const boxes = ways.map((w) => boxOf(w.pts))
@@ -240,7 +311,12 @@ const shortfalls = (
       if (ax0 > bx1 || bx0 > ax1 || ay0 > by1 || by0 > ay1) return
       for (const c of crossings(up.pts, down.pts)) {
         const gap = gapOver(up, down, c.x, c.y, terrain)
-        if (gap <= ONE_LEVEL + MARGIN && fitReach(up, down, c, pinned, fixed) > ONE_LEVEL + MARGIN)
+        if (
+          gap <= ONE_LEVEL + MARGIN &&
+          fitReach(up, down, c, pinned, fixed) > ONE_LEVEL + MARGIN &&
+          !besideRoad(up, down, c.x, c.y, roads) &&
+          !runsOver(up, down, c.x, c.y, water)
+        )
           out.push({
             up: up.id,
             down: down.id,
@@ -271,33 +347,22 @@ const shortfalls = (
  */
 const KNOWN: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> = {
   // A micro-mapped knot of paths (1442543982 over 1442544012 and 1442547826) in the expanded
-  // region, and an unclassified road and a path
-  // crossing at grade, and, within the bus's 5.53 m reach, the tertiary 28972899 over the railway
-  // 183061409 and the path 841400855 over the path 840414820.
+  // region, and, within the bus's 5.53 m reach, the tertiary 28972899 over the railway 183061409
+  // and the path 841400855 over the path 840414820.
   cesena: [
     [1442543982, 1442544012],
     [1442543982, 1442547826],
-    [1543258762, 1543258759],
     [28972899, 183061409],
     [841400855, 840414820],
   ],
-  // The crossings no rule of the passes clears since Sarzana's part, all in it but the knot by
-  // Aulla (issue #20; the user's choice, after three rounds of fixes, to list them as known limits:
-  // docs/map.md, Known data limitations): the Canale Lunense's bank path under a
-  // bridge level with the bank, which would dip into the canal; two micro-mapped knots of paths,
-  // stubs and bores no fit can part, by Vezzano Ligure's station and, in Aulla's part, at (−16497,
-  // 5329); and the footbridge 93746169 leaving Via Aurelia at its level over the path inside the
-  // primary's carriageway. One more only the bus's reach finds (its 5.53 m half-diagonal, past the
-  // truck's 3.99), still over ONE_LEVEL, within MARGIN only (issue #174, a known limit): the
-  // SS63's bridge 48966619, a bus's road, 2.26 m over the SP25dir (883152665). And the track 140773011 at grade 2.35 m
+  // The crossings no rule of the passes clears (docs/map.md, Known data limitations). One only the
+  // bus's reach finds (its 5.53 m half-diagonal, past the truck's 3.99), still over ONE_LEVEL,
+  // within MARGIN only (issue #174, a known limit): the SS63's bridge 48966619, a bus's road, 2.26 m
+  // over the SP25dir (883152665). And the track 140773011 at grade 2.35 m
   // over the railway's shallow bore 140772193 at (−11811, 5263), over ONE_LEVEL within MARGIN only:
   // its profile was fitted under the terrain, which stood over it there and held it 2.5 m up until
   // the terrain was brought under the carriageways (issue #211).
   lunigiana: [
-    [647881621, 159053025],
-    [1419380935, 1419380923],
-    [717088457, 717088463],
-    [93746169, 1423036800],
     [48966619, 883152665],
     [140773011, 140772193],
   ],
@@ -316,7 +381,12 @@ for (const [region, read, skip] of REGIONS)
         "no bridge to check",
       )
       const hm = map.heightmap,
-        found = shortfalls(map.roads, map.rail, latticeGround(hm, (n) => hm.data[n]!).terrainZ),
+        found = shortfalls(
+          map.roads,
+          map.rail,
+          latticeGround(hm, (n) => hm.data[n]!).terrainZ,
+          map.water,
+        ),
         known = KNOWN[region] ?? []
       const isKnown = (s: Shortfall) => known.some(([up, down]) => s.up === up && s.down === down)
       assert.deepEqual(
@@ -387,4 +457,37 @@ test("levels: a way at grade is read where the game stands on it, never under th
     shortfalls(ways, [], () => 100),
     [],
   )
+})
+
+// Regression (#247): the footbridge 93746169 leaves Via Aurelia at a vertex of its centreline, over
+// the footway 1423036800 inside its carriageway, and read as crossing it.
+test("levels: a path inside a road's carriageway is its sidewalk where a footbridge leaves the road; past the carriageway the bridge clears it", () => {
+  const ways = (y: number): Array<Way> => [
+    { id: 1, cls: "primary", w: 9, pts: [-40, 0, 0, 0, 40, 0], z: [100, 100, 100] },
+    { id: 2, cls: "path", bridge: true, w: 1.5, pts: [0, 0, 0, 60], z: [100, 100] },
+    { id: 3, cls: "path", w: 1.5, pts: [-40, y, 40, y], z: [100, 100] },
+  ]
+  const found = (w: Array<Way>) => shortfalls(w, []).map((s) => [s.up, s.down])
+  assert.deepEqual(found(ways(3.4)), [])
+  assert.deepEqual(found(ways(20)), [[2, 3]])
+  // Beside a road the footbridge does not leave from, it is a crossing.
+  assert.deepEqual(
+    found(ways(3.4).map((w) => (w.id === 1 ? { ...w, pts: [-40, 1, 0, 1, 40, 1] } : w))),
+    [[2, 3]],
+  )
+})
+
+// Regression (#247): the bank path 159053025 stood 1.35 m under Via Fonda's bridge 647881621, level
+// with the Canale Lunense's bank, where nobody passes between the deck and the canal.
+test("levels: a path runs over a deck on its top alone, and only with water under it", () => {
+  const ways = (z: number): Array<Way> => [
+    { id: 1, cls: "residential", bridge: true, w: 4.5, pts: [-6, 0, 6, 0], z: [100, 100] },
+    { id: 2, cls: "path", w: 1.5, pts: [0, -20, 0, -4, 0, 4, 0, 20], z: [99, z, z, 99] },
+  ]
+  const canal = [{ pts: [1, -30, 1, 30] }]
+  const found = (z: number, water: ReadonlyArray<{ pts: Array<number> }> = canal) =>
+    shortfalls(ways(z), [], undefined, water).map((s) => [s.up, s.down])
+  assert.deepEqual(found(100), [])
+  assert.deepEqual(found(98.65), [[1, 2]], "between the deck and the water")
+  assert.deepEqual(found(100, []), [[1, 2]], "no water keeps it from passing under")
 })

@@ -14,6 +14,7 @@ import { deckWalls } from "./deck-walls.ts"
 import { floorsOf } from "./floors.ts"
 import { flatLine, r1, toLocal } from "./geometry.ts"
 import { buildGraph } from "./graph.ts"
+import { liftEnds } from "./lift-ends.ts"
 import { parapets } from "./parapets.ts"
 import { onOutline } from "./play-area.ts"
 import { clearVerges, onTrack } from "./rail-clear.ts"
@@ -23,7 +24,7 @@ import { clearance, KERB_SHARE, parkedSpots, playerSpawn, regionPoi, startNear }
 import { sampleGrid } from "./terrain.ts"
 import { scatterTrees } from "./trees.ts"
 import { trunkIndex } from "./trunk-index.ts"
-import { buildWalls } from "./walls.ts"
+import { buildWalls, type Levelled } from "./walls.ts"
 import { inWater } from "./water-areas.ts"
 
 /** Room for a car to stop and turn (map.map-test.ts asks the same of every traffic dead end). */
@@ -76,7 +77,8 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       level = levelOn(ground)
     const decks = parapets(roads, level),
       bores = boreWalls(roads, level, ground.terrainZ),
-      under = deckWalls(ground, roads, roadLines)
+      under = deckWalls(ground, roads, roadLines),
+      lifts = liftEnds(roads, level, ground.terrainZ)
     // The buildings' floors, which the shipped map carries, and the tunnels' levels on the ground: a
     // bore opens a house's walls only where it passes the house at its level.
     const floors = floorsOf(grid, terrain.floors, buildings)
@@ -84,7 +86,13 @@ export const buildWorld = (src: Sources, terrain: Terrain, lap: (label: string) 
       walls: [...decks.walls, ...bores.walls],
       levels: [...decks.levels, ...bores.levels],
     }
-    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, onLevels, under, {
+    /** `under`'s walls and the lifts' ends', which stop walkers and vehicles alike. */
+    const andLifts = ({ walls, levels }: Levelled): Levelled => ({
+      walls: [...walls, ...lifts.walls],
+      levels: [...levels, ...lifts.levels],
+    })
+    const decked = { walk: andLifts(under.walk), drive: andLifts(under.drive) }
+    const walls = buildWalls(grid, roads, water, buildings, barriers, areas, onLevels, decked, {
       floors,
       level,
       terrain: ground.terrainZ,

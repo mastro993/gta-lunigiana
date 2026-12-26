@@ -38,8 +38,8 @@ import { type Bound, ROAD_PASSES } from "./profiles.ts"
  * 1.8 m (`PERSON_HEIGHT`).
  */
 const PERSON = 2.5
-/** Half the spacing of the profile samples, m (`resample` in profiles.ts: at most 4 m apart). */
-const SPREAD = 2
+/** Half the spacing of the profile samples, m (`resample` in profile-fit.ts: at most 4 m apart): how far apart a crossing's bounds lie. */
+export const SPREAD = 2
 /** The step a way is walked by to find how far it runs under or over another's carriageway, m. */
 const STEP = 0.5
 /**
@@ -148,6 +148,8 @@ export interface Clearance {
   readonly bounds: ReadonlyArray<Bound>
   /** The bounds within the reach of the other way's line, short of the brackets past it. */
   readonly under: ReadonlyArray<Bound>
+  /** Under a bridge, the deck's own level across its carriageway, which the way takes where it runs over the deck instead (`clearancesAtGrade` in path-pass.ts). */
+  readonly deck: ReadonlyArray<Bound>
 }
 
 /**
@@ -176,7 +178,7 @@ export const clearanceAcross = (
     bounds.push(b)
     if (o.d <= half) under.push(b)
   }
-  return { bounds, under }
+  return { bounds, under, deck: [] }
 }
 
 /** A chain, its members in order. */
@@ -277,6 +279,27 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
         Math.hypot(v.x - x, v.y - y) < 0.1 &&
         b.pts.some((u) => u.id === v.id),
     )
+  // The at-grade roads each node of theirs is on, by id.
+  const roadsAt = new Map<string, Array<RoadF>>()
+  for (const r of roads)
+    if (!lifted(r) && isDrivable(r.cls))
+      for (const v of r.pts)
+        if (v.id !== undefined) roadsAt.set(v.id, [...(roadsAt.get(v.id) ?? []), r])
+  /**
+   * Whether `down`, a path or steps at grade, runs at (x, y) inside the carriageway of a road at
+   * grade that `up`, a path's or steps' bridge, leaves from: it is that road's sidewalk there, and
+   * the two are still on the road's level.
+   */
+  const sidewalk = (up: RoadF, down: RoadF, x: number, y: number) =>
+    pathDeck(up) &&
+    up.bridge === true &&
+    !lifted(down) &&
+    !isDrivable(down.cls) &&
+    [up.pts[0]!, up.pts.at(-1)!].some((v) =>
+      (v.id === undefined ? [] : (roadsAt.get(v.id) ?? [])).some(
+        (r) => nearestAlong(r.pts, arcLengths(r.pts), x, y).d <= r.w / 2,
+      ),
+    )
   // Every pair one of which passes over the other, by the way above, then the way below: a bridge
   // over any way, and any way but a bridge over a tunnel.
   const pairs: Array<readonly [number, number]> = []
@@ -295,7 +318,7 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     if (!isDrivable(down.cls) && !pathDeck(up) && !pathDeck(down) && lifted(down)) return []
     const clear = (down.maxheight ?? (isDrivable(down.cls) ? UNDERPASS : PERSON)) + DECK
     return crossings(up.pts, down.pts)
-      .filter((c) => !shared(up, down, c.x, c.y))
+      .filter((c) => !shared(up, down, c.x, c.y) && !sidewalk(up, down, c.x, c.y))
       .map((c) => ({ up, down, c, clear, beside: false }))
   })
   // And the roads that run along under a bridge's edge, their centrelines never crossing its own.
@@ -466,10 +489,13 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
         // off its line, inside the walls' reach, and kept none: a walker in their cut came up onto
         // the deck past its side.
         const walls = walkSide(up) + footReach(down.cls, down.w) + CORRIDOR
-        add(
-          down,
-          clearanceAcross(down, c.sb, up, walls, (at) => zAt(up, at) - clear, "max"),
-        )
+        const top = (at: number) => zAt(up, at)
+        add(down, {
+          ...clearanceAcross(down, c.sb, up, walls, (at) => top(at) - clear, "max"),
+          deck: clearanceAcross(down, c.sb, up, up.w / 2, top, "max").bounds.map(
+            ({ x, y, z, on }) => ({ x, y, z, ...(on === undefined ? {} : { on }) }),
+          ),
+        })
       }
     return out
   }

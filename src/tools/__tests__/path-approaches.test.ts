@@ -9,6 +9,7 @@ import {
   type ApproachLine,
   pathApproaches,
   pathsAtGrade,
+  shippedLevel,
 } from "../path-approaches.ts"
 import type { Grid } from "../terrain.ts"
 
@@ -487,4 +488,81 @@ test("pathApproaches holds a sample at the tightest of the clearances on it, wha
     ).lines.get(lane)!
     assert.equal(line.z[line.pts.findIndex((p) => p.x === 20)], 106, `${order}`)
   }
+})
+
+// Regression (#247): the bank path 159053025 over Via Fonda's bridge, on the bank's own level.
+test("pathApproaches ships a deck's level across a deck the path runs over, and writes nothing there", () => {
+  const path = way(1, "path", [v(-40, 0, "a"), v(40, 0, "b")])
+  const deck = [-4, -2, 0, 2, 4].map((x) => ({ x, y: 0, z: 101 }))
+  const { lines, claims } = pathApproaches(
+    pathsAtGrade([path]),
+    [],
+    new Map(),
+    () => deck,
+    { ground: flat },
+    [path],
+  )
+  const line = lines.get(path)!
+  const on = line.pts.flatMap((p, k) => (Math.abs(p.x) <= 2 ? [line.z[k]] : []))
+  assert.ok(on.length > 0 && on.every((z) => z === 101), `${line.z}`)
+  assert.deepEqual([line.z[0], line.z.at(-1)], [undefined, undefined], "its ends on the grid")
+  assert.deepEqual(claims, [])
+})
+
+// Regression (#247): out of the lift on Vezzano Ligure's platform the footway 1419380935, over the
+// subway's stub, shipped its uncarved 30.9 m where the station's ground is cut to 30.45 m, 4.4 m
+// over the bore: it stood 0.41 m over the platform.
+test("pathApproaches lets a path over a bore lie on the finished grid where that keeps its clearance, and keeps its level where the grid sinks under it", () => {
+  const path = way(1, "path", [v(0, 0, "a"), v(20, 0, "x"), v(40, 0, "b")]),
+    on = way(2, "path", [v(20, 0, "x"), v(20, 30, "t")])
+  const { lines, leastAt } = pathApproaches(
+    pathsAtGrade([path, on]),
+    [],
+    new Map(),
+    (piece) =>
+      piece === path ? [18, 20, 22].map((x) => ({ x, y: 0, z: 98, kind: "min" as const })) : [],
+    { ground: flat },
+    [path],
+  )
+  for (const piece of [path, on]) {
+    const line = lines.get(piece)!,
+      k = line.pts.findIndex((p) => p.id === "x"),
+      level = (grid: number) => shippedLevel(line, k, grid, leastAt)
+    assert.equal(level(99.5), 99.5, "on the platform's cut, 1.5 m over the clearance")
+    assert.equal(level(97), 100, "over the bore's mouth, whose hold sinks the grid under it")
+  }
+  // Where the fit raises it to its clearance, it ships that whatever the grid.
+  const raised = pathApproaches(
+    pathsAtGrade([path]),
+    [],
+    new Map(),
+    () => [{ x: 20, y: 0, z: 103, kind: "min" as const }],
+    { ground: flat },
+    [path],
+  )
+  const line = raised.lines.get(path)!,
+    k = line.pts.findIndex((p) => p.id === "x")
+  assert.equal(shippedLevel(line, k, 104, raised.leastAt), 103)
+})
+
+// Regression (#291): the first fit set the vertex's own ground as a level, and the second, once a
+// neighbour had raised another of the path's nodes, took it for a deck's.
+test("pathApproaches lets a path over a bore lie on the finished grid when it is fitted again", () => {
+  const path = way(1, "path", [v(0, 0, "a"), v(20, 0, "x"), v(200, 0, "b")]),
+    other = way(2, "path", [v(200, 0, "b"), v(240, 0, "c")])
+  const min = (x: number, z: number) => ({ x, y: 0, z, kind: "min" as const })
+  const { lines, leastAt } = pathApproaches(
+    pathsAtGrade([path, other]),
+    [],
+    new Map(),
+    (piece) => (piece === path ? [18, 20, 22].map((x) => min(x, 98)) : [min(200, 103)]),
+    { ground: flat },
+    [path, other],
+  )
+  const line = lines.get(path)!,
+    at = (id: string) => line.pts.findIndex((p) => p.id === id)
+  assert.equal(line.z[at("b")], 103, "fitted again from the level its neighbour set")
+  assert.equal(shippedLevel(line, at("x"), 99.5, leastAt), 99.5, "on the grid, over the clearance")
+  assert.equal(shippedLevel(line, at("x"), 97, leastAt), 100, "over a grid sunk under it")
+  assert.equal(shippedLevel(line, at("b"), 99.5, leastAt), 103, "a level set keeps")
 })

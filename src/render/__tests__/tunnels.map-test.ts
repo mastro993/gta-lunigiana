@@ -116,17 +116,22 @@ test("Lunigiana: every road in a tunnel drawn at its floor, its bore under the h
   // 378473973's south (-15791.7, -2673.1) have a way climbing beside them, so stay open (heads
   // 64 -> 67, low 287 -> 283, crowded 30 -> 31). Their walls and those of five bores whose ground
   // moved: 69909 -> 69901.
+  // With a way's end indoors held level with its bore's other end (issue #247), three bores that end
+  // at a station's lift keep their floor there, where they climbed to the ground: 1419380934's end
+  // at Vezzano (-19248, -3828), low before, and 1442181029's and 1442181030's at Pontremoli
+  // (-19393, 23430) and (-19366, 23433), crowded before, are buried now. Five bores by such ends draw
+  // 2 to 5 wall triangles more or fewer (walls 69901 -> 69892).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 578,
     passages: 235,
     metres: 22239,
-    walls: 69901,
+    walls: 69892,
     mouths: 629,
     portals: 97,
     heads: 67,
-    buried: 3,
+    buried: 6,
     housed: 148,
-    low: 283,
-    crowded: 31,
+    low: 282,
+    crowded: 29,
   })
 })
