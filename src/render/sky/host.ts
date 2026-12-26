@@ -30,6 +30,7 @@ import { PALETTE } from "../palette.ts"
 import { type PixelView, viewAxes, WIDEST_ZOOM } from "../pipeline.ts"
 import { followSun, type HeldBox, holdBox, shadowBase, shadowFit } from "../shadow-box.ts"
 import { writeSplashes } from "../splashes.ts"
+import { terrainAgainst } from "../terrain-ceiling.ts"
 import { airFor, LampBeams } from "./beams.ts"
 import { type SkyFrame } from "./frame.ts"
 import {
@@ -278,7 +279,7 @@ export class SkyHost {
         view.view.x / zoom,
         view.view.y / zoom,
         this.toKey,
-        (gx, gz) => farTerrainY(gx, -gz),
+        (gx, gz, y) => terrainAgainst(gx, -gz, y),
       )
     // Its wait to shrink holds while the zoom eases (about 1.8 s), so a zoom change moves it once.
     this.box = holdBox(

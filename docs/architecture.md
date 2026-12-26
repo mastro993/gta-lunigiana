@@ -1863,7 +1863,17 @@ The pixel pipeline (`src/render/pipeline.ts`):
   valley. The depth bias stays 0.45 m whatever the depth range. The rays, which reach up to 2.5 km
   off, read the terrain through `farTerrainY` (`src/render/ground.ts`): the exact terrain where the
   tiles of the cell's four nodes are in memory (`terrainResident`), else the coarse 64 m grid's
-  height, so nothing changes near the player.
+  height, so nothing changes near the player. Most of a ray hangs far over the ground, so it asks
+  `terrainAgainst` (`src/render/terrain-ceiling.ts`), which reads the terrain only where the ray is
+  under the ceiling of its 80 m block. That takes a fit from 0.29 to 0.11–0.13 ms at the median, and
+  a sight line that nothing blocks, whose far march asks it too, from 0.029–0.036 to 0.016–0.025 ms
+  (Node, 2026-12-26, a 4-core container, round Monzone, Sarzana and Aulla).
+- A terrain ceiling is a decimetre over a block's highest terrain node, and over the coarse nodes
+  round it, which the tile's last row and column fall back to while the next tile is out: it holds
+  whichever tiles come and go. Each is worked out from its tile alone when a march first crosses the
+  block, not when the tile arrives (about 1.4 µs a block, 0.9 ms if a march ever crossed all of a
+  tile's), and is kept beside the tile and dropped with it: 1,250 bytes a tile, 25 × 25 blocks. Off
+  the listed tiles, and where the tile is out, the terrain is read as before.
 - The box's size changes only in a few fixed steps per zoom (`holdBox`), so the shadows hold still
   through a turn. The texel snap holds a shadow edge still only while the box keeps its size: each
   change of size rescales the map (2048 at Shadows Normal) and moves its texel grid, which redraws every edge at once.
@@ -4677,7 +4687,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     nodes holding the exact one, for every chunk of the four tiles by Monzone; `ground.test.ts`:
     `farTerrainY` the terrain where it is in memory and the coarse grid's height where not, and a
     car and a walker on the deck of every drivable bridge within 2 km of Monzone (the walker kept to
-    its footing as `FindFooting` settles it, drawn by `footY` on that); `index.test.ts`:
+    its footing as `FindFooting` settles it, drawn by `footY` on that); `terrain-ceiling.test.ts`:
+    `terrainAgainst` answering as `farTerrainY` does over a tile seam, at a notch's edge, past the
+    map and as tiles go and come back, and the shadow box (`shadow-box.test.ts`) fitted against it
+    as on the terrain itself, on a mountain and a plain; `index.test.ts`:
     no x-ray in the water, a swimmer floating at its shoulders; `sightline.test.ts`: a person behind
     a house near the spawn, under a chestnut's crown (in leaf: out of it the bare twigs hide
     nothing, and the cut opens under it in July and not in January from the sky host's day) or
@@ -4880,7 +4893,10 @@ or builds them from the pinned inputs and checks a second build on another runne
     so the stubs sink under the stairs and the ground at their mouths stands the bores' clear height
     over them; the same pass moves the ground round three mouths, one of which gets a portal and two
     of which are no longer crowded (29,764 wall triangles, 41 portals, none buried, 215 low and 22
-    crowded before it); `ground.map-test.ts`: every drivable bridge; `shadow-box.map-test.ts` and
+    crowded before it); `ground.map-test.ts`: every drivable bridge;
+    `terrain-ceiling.map-test.ts` and `terrain-ceiling-cesena.map-test.ts`: no terrain node standing
+    over its block's ceiling, nor the coarse grid along a tile's last row and column;
+    `shadow-box.map-test.ts` and
     `shadow-box-cesena.map-test.ts`: the shadow box through whole turns at the map's steepest fall,
     deepest gully and flattest ground, found over its whole coarse lattice (Lunigiana's and
     Cesena's); `sightline.map-test.ts` and `sightline-cesena.map-test.ts`: on every tile, by its

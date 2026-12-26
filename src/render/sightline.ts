@@ -15,9 +15,10 @@ import { buildingsIn } from "../sim/map/vectors.ts"
 import type { Season } from "../sim/sky/leaves.ts"
 import { type BoreAhead, boreAhead } from "./bore-ahead.ts"
 import { topOf } from "./buildings.ts"
-import { farTerrainY, yOf, zOf } from "./ground.ts"
+import { yOf, zOf } from "./ground.ts"
 import { viewAxes } from "./pipeline.ts"
 import { ABOVE_FEET, CUT_UNIFORMS, NO_FLOOR } from "./see-through.ts"
+import { terrainAgainst } from "./terrain-ceiling.ts"
 import type { TreeSite } from "./tree-species.ts"
 import { CROWN_REACH, crownReach, inCrown } from "./trees.ts"
 
@@ -188,8 +189,10 @@ export const sight = (
     y0 = -from.z,
     h0 = from.y
   let ground = Number.POSITIVE_INFINITY
-  for (let t = FAR.from; t <= FAR.reach && ground === Number.POSITIVE_INFINITY; t += FAR.step)
-    if (farTerrainY(x0 + dx * t, y0 + dy * t) > h0 + dh * t) ground = t
+  for (let t = FAR.from; t <= FAR.reach && ground === Number.POSITIVE_INFINITY; t += FAR.step) {
+    const h = h0 + dh * t
+    if (terrainAgainst(x0 + dx * t, y0 + dy * t, h) > h) ground = t
+  }
   if (ground < Number.POSITIVE_INFINITY) return { hidden: true, ground }
   const line = { x: x0, y: y0, h: h0, dx, dy, dh, flat: Math.hypot(dx, dy) }
   return { hidden: blocked(line, season, sites), ground }
