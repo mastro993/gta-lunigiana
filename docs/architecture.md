@@ -4589,8 +4589,8 @@ or builds them from the pinned inputs and checks a second build on another runne
     `src/__tests__/maps.test.ts`: a tile each map's
     global file lists has its file at its tile URL, in the map's own directory.
     `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s,
-    `src/audio/lab.ts`'s and the tile worker's imports, followed by `importClosure` in `map-key.ts`:
-    313 for the game) imports a Node built-in, which Vite leaves out of the page, so the game would
+    `src/audio/lab.ts`'s and the tile worker's imports, followed by `importClosure` in `map-key.ts`)
+    imports a Node built-in, which Vite leaves out of the page, so the game would
     fail to start on reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`),
     and through it `region.ts`; and `main.ts` starts the tile worker by the literal URL Vite needs to
     build its script, `boot.ts` not at all.
