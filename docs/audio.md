@@ -1728,7 +1728,7 @@ driving, a train too.
   1.5 s (1.4–1.8) after the key. A wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame
   instead of 27.5 (0.7–62.7); the first rain takes 1.2 ms (1.1–1.3) instead of 14.9 (14–16.6), its
   first drumming 0.9 (0.8–1.2) instead of 15.8 (15–20.9). With the CPU slowed 4x the rain's are
-  ready some 13 s after the key, all of them only some 35–45 s after it.
+  ready some 13 s after the key, all of them only some 28–44 s after it.
 - **Failures.** A non-finite placement or delay is never sent (it would mute its kind for the
   session); a synth that throws mutes only its own kind.
 
