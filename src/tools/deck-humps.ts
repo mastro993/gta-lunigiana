@@ -32,6 +32,21 @@ export const keepStrictest = (
   if (was === undefined || (kind === "min" ? z > was.z : z < was.z)) held.set(key, { k, z, kind })
 }
 
+/**
+ * The level a clearance inside a deck or a bore asks one of its ends, at sample `k`: `z`, the
+ * straight line between its ends as laid before the fit, moved as a whole to the bound; and
+ * `eased`, the end's share of that move, whole where the bound lies in its half of the deck and,
+ * past the middle, less by the ratio of its lever to the other end's. Moved whole for a crossing 10
+ * m from its other end, the far end of Cesena's 62 m service bridge 1202071335 rose 8.0 m over its
+ * ground to gain the deck 1.05 m.
+ */
+export interface Ask {
+  readonly k: number
+  readonly kind: "min" | "max"
+  readonly z: number
+  readonly eased: number
+}
+
 /** What `fitHumped` reads of a chain: the profile in `laid`, its pieces, its pins and its bounds. */
 export interface HumpInput {
   /** The chain laid out on its profile `laid.p`, fitted in place. */
@@ -51,8 +66,8 @@ export interface HumpInput {
 /**
  * Fits the profile `input.laid.p` through its pins and bounds, then fits again the stretch round
  * each deck that left the road in excess of the grade the map check accepts, with the bounds that
- * hump it held at their own sample. Returns the pins the profile ends up fitted to, and the bounds
- * held inside decks (`Here`).
+ * hump it held at their own sample. Returns the pins the profile ends up fitted to, the bounds
+ * held inside decks (`Here`), and what those inside them ask of their ends (`Ask`).
  */
 export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 }: HumpInput) => {
   const { p, runs, first, pieceOfSample, isLifted, isTunnel, deckOf, deckEnds } = laid
@@ -67,7 +82,8 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
   const place = (humps: ReadonlySet<number>) => {
     const all = [...pins],
       held = new Map(strictest),
-      heres: Array<Here> = []
+      heres: Array<Here> = [],
+      asks: Array<Ask> = []
     const carried = new Map<number, ReadonlyArray<number>>()
     for (const b of bounds) {
       // The samples it may take: its own piece's, from its first vertex to its last.
@@ -101,12 +117,19 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
       for (const k of at) {
         const z = b.tilt === true ? b.z + p.z[k]! - deck : b.z
         if (b.kind === undefined) all.push({ k, z })
-        else keepStrictest(held, k, z, b.kind)
+        else {
+          keepStrictest(held, k, z, b.kind)
+          if (!isLifted(i) || own) continue
+          const off = z - p.z[k]!,
+            lever = at.length === 1 ? 1 : k === k0 ? (1 - t) / t : t / (1 - t)
+          if (b.kind === "min" ? off > 0 : off < 0)
+            asks.push({ k, kind: b.kind, z, eased: p.z[k]! + off * Math.min(1, lever) })
+        }
       }
       if (own && isLifted(i) && spec.ramps !== true)
         heres.push({ deck: deckOf(i)[0], pin: { k: best, z: b.z, kind: b.kind } })
     }
-    return { pins: [...all, ...held.values()], heres, carried }
+    return { pins: [...all, ...held.values()], heres, carried, asks }
   }
   /**
    * How far the steepest stretch at grade of 8 m (the check's window) within RELAX_REACH of the
@@ -136,6 +159,7 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
     return worst
   }
   let placed = place(new Set())
+  const { asks } = placed
   fitProfile(p, spec, placed.pins)
   // Only the decks whose neighbourhood stands in excess hump, and only the stretch within
   // HUMP_REACH of them is fitted again (decks whose stretches meet, as one): a chain is one fit,
@@ -189,5 +213,5 @@ export const fitHumped = ({ laid, items, spec, pins, strictest, bounds, ground0 
     else p.z.set(flat)
   }
   if (humped.size > 0) placed = place(humped)
-  return placed
+  return { ...placed, asks }
 }

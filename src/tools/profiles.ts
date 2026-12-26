@@ -5,6 +5,7 @@ import type { RoadClass } from "../sim/map/kinds.ts"
 import { grownChains } from "./chain-order.ts"
 import { lifted, type Linear, type Link } from "./chains.ts"
 import { fitHumped, keepStrictest } from "./deck-humps.ts"
+import type { DeckEnd } from "./deck-limits.ts"
 import { along, arcLengths, type V } from "./geometry.ts"
 import { BLEND, type Claim, claimOf, type MouthEnd, mouthsAlong } from "./grid-claims.ts"
 import { type Met, overlapPins, overlapsOf, stuckOverlaps } from "./junction-overlaps.ts"
@@ -220,6 +221,11 @@ export const makeProfiler = (
   const nodeZ = new NodeZ()
   const zOf = new Map<Linear, Array<number>>()
   const denseOf = new Map<Linear, Dense>()
+  /**
+   * The ends of the roads' bridges and tunnels, by the piece each ends, with what the last fit's
+   * bounds asked there: kept through `restore`, for the fit after it (deck-limits.ts).
+   */
+  const deckEndsOf = new Map<Linear, ReadonlyArray<DeckEnd>>()
   /** The roads at grade fitted with `meets` through each node, by id: the ones a later chain's junction overlaps lie on. */
   const metAt = new Map<string, Array<Met>>()
   /** The claims in the order they are written: the tunnels' mouths first, then the rest as made. */
@@ -354,6 +360,24 @@ export const makeProfiler = (
       placed = fit(using)
     }
     const { heres } = placed
+    // What each deck's bounds asked of its ends, for the roads' junctions round them.
+    for (let i = 0; spec.reach === true && i < runs.length; i++) {
+      if (!isLifted(i)) continue
+      const [i0, i1] = deckOf(i),
+        pieces = new Set<Linear>(chain.slice(i0, i1 + 1).map((m) => m.item)),
+        [v0, v1] = deckEnds([i0, i1])
+      i = i1
+      for (const at of new Set([i0, i1])) deckEndsOf.set(chain[at]!.item, [])
+      for (const [at, v, last] of [
+        [i0, v0, false],
+        [i1, v1, true],
+      ] as const) {
+        const { item, rev } = chain[at]!,
+          s = last === rev ? 0 : arcLengths(item.pts).at(-1)!
+        const asks = placed.asks.filter((a) => a.k === p.vertexSample[v]).map((a) => ({ ...a, s }))
+        deckEndsOf.set(item, [...deckEndsOf.get(item)!, { v: pts[v]!, pieces, asks }])
+      }
+    }
     // A deck ships straight between its ends, but bent where that line breaks a `here` bound inside
     // it (`deckKnots`).
     const knots = deckKnots(laid, heres, spec.tol ?? 0)
@@ -524,5 +548,18 @@ export const makeProfiler = (
     for (const c of saved.claims) claims.push(c)
     mouthClaims = saved.mouthClaims
   }
-  return { profile, claim, mouth, claims, grown, nodeZ, zOf, denseOf, zAt, save, restore }
+  return {
+    profile,
+    claim,
+    mouth,
+    claims,
+    grown,
+    nodeZ,
+    zOf,
+    denseOf,
+    deckEndsOf,
+    zAt,
+    save,
+    restore,
+  }
 }

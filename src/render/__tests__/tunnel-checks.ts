@@ -117,7 +117,10 @@ const LAID_REACH = 12
  * The highest step (m) in ribbon `tris` (three space) within `reach` m of map point (x, y), and
  * where: a corner of one of them lying on another's side, seen from above, off that side's height
  * there, a crack the terrain shows through (`drape` once cut a triangle along a side the triangle
- * across it drew straight).
+ * across it drew straight). Not at a corner of a triangle that turns clockwise seen from above: there
+ * a sharp bend's mitre folds the ribbon back over itself, its inner corner behind the section before
+ * it, and the quads before and after overlap, with no crack between them (Cesena's service road
+ * 775633106 at (17075.4, -20861.8), folded 0.1 m).
  */
 const stepIn = (
   tris: ReadonlyArray<Tri>,
@@ -125,12 +128,17 @@ const stepIn = (
   y: number,
   reach: number,
 ): { readonly by: number; readonly at: string } => {
-  const near = bucketed(tris)
+  const near = bucketed(tris),
+    folded = new Set(
+      tris
+        .filter(([a, b, c]) => (b[0] - a[0]) * (a[2] - c[2]) - (a[2] - b[2]) * (c[0] - a[0]) < 0)
+        .flatMap((tri) => tri.map(([vx, , vz]) => `${vx},${vz}`)),
+    )
   let worst = { by: 0, at: "none" }
   for (const tri of tris)
     for (const [vx, vh, vz] of tri) {
       const vy = -vz
-      if (Math.hypot(vx - x, vy - y) > reach) continue
+      if (Math.hypot(vx - x, vy - y) > reach || folded.has(`${vx},${vz}`)) continue
       for (const other of near(vx, vy))
         for (let k = 0; k < 3; k++) {
           const [px, ph, pz] = other[k]!,

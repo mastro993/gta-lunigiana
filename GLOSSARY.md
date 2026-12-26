@@ -247,7 +247,7 @@ A bridge deck's profile rising over the sample where a clearance bound that the 
 _Avoid_: Bump, hill, arch (a tunnel's or a bridge's shape in the render)
 
 **Stub deck**:
-A bridge deck that no road leads onto in line at one end, so a car or a walker meets it from the ground straight on: what `ground.map-test.ts` sets out onto the deck from.
+A bridge deck with an end that no drivable road reaches, at the road's own end or partway along it, so nothing drives on from there: `ground.map-test.ts` makes no pass from that end.
 _Avoid_: Dead-end bridge, spur
 
 **Tunnel floor**:
@@ -607,6 +607,10 @@ _Avoid_: mobile mode (the game's touch layout, on any device with a coarse point
 **Slice**:
 A piece of start-up work short enough to be a task of its own: a step of a generator that `drive` (`src/slices.ts`) runs, pausing between steps once 50 ms have passed (`decodeMapSteps`, `chunkTilesSteps`, `readyDeadEnds`), or a call that stands alone between two `yielded` pauses. The phone profile allows a task 200 ms.
 _Avoid_: chunk (a square of the streamed world), step (a start-up step named on the title card, or a 1/60 s step of the sim)
+
+**Resting loop**:
+The host loop while the map or the settings pause the game and a frame would find nothing to do: it asks the browser for no animation frame until something wakes it (`restingSource` in `src/hud/hud.ts`).
+_Avoid_: stopped (a game that failed, for good), parked (a car), idle loop, suspended (the AudioContext)
 
 **Hand-over** (the start's):
 The point where `boot.ts` has put the start tiles and the chunk plan in the map's stores and lets `main.ts`, imported while they downloaded, go on (`handedOver` in `src/handover.ts`).
