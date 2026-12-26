@@ -63,3 +63,26 @@ test("Monte San Giorgio stands between its two flanks, with no building on the w
   assert.ok(pathDifference(west, east) > 10)
   assert.equal(pathDifference(west, west), 0)
 })
+
+test("a search for an edge over `enough` m gives one where there is one, and else the exact largest", () => {
+  // From Monzone Alto's street, the meadow and Monte San Giorgio outward, 40 to 960 m: flat ways, walls and hills.
+  for (const from of [at(-20, -326), at(-329, 1078), at(985.7, -563.4)])
+    for (let k = 0; k < 24; k++) {
+      const a = (k * Math.PI) / 12,
+        r = 40 + 40 * k,
+        to = at(from.x + r * Math.cos(a), from.y + r * Math.sin(a)),
+        exact = pathDifference(from, to)
+      // At least the deepest of the ground's samples, one every 7 m from 3 m in (a wall may be deeper).
+      for (let s = 3; s <= r - 3; s += 7) {
+        const top = heightAt(from.x + s * Math.cos(a), from.y + s * Math.sin(a))
+        if (top <= from.z + ((to.z - from.z) * s) / r) continue
+        const over = Math.hypot(s, top - from.z) + Math.hypot(r - s, top - to.z)
+        assert.ok(exact >= over - Math.hypot(r, to.z - from.z) - 1e-6, `${exact} m, ${s} m along`)
+      }
+      for (const enough of [0, 0.05, 1, 30]) {
+        const found = pathDifference(from, to, enough)
+        if (exact > enough) assert.ok(found > enough && found <= exact, `${found} of ${exact} m`)
+        else assert.equal(found, exact)
+      }
+    }
+})

@@ -30,10 +30,25 @@ interface At {
   readonly i: number
 }
 
+/** A way out of the junction still to walk: from a vertex of a link, toward `dir`, the climb and the length walked to it. */
+interface Way extends At {
+  readonly dir: 1 | -1
+  readonly cost: number
+  readonly length: number
+}
+
+/**
+ * How far from a junction the ways out of it branch at the junctions not yet set they meet, m: past
+ * the links of a few metres that join the roads of one knot (60 m moves no road of Lunigiana's or Cesena's more).
+ */
+const KNOT = 30
+
 /**
  * The least and most z a junction may take: within reach of each junction already set (`zOf`) that
  * a link not yet fitted (`open`) leads to, along it and on through the joints where it alone runs
- * on. The reach is the link's steepest grade over the way there, or the ground's own climb between
+ * on, and within KNOT m on along every road of a junction not yet set too. Stopped at that junction,
+ * the reach left the knot at (−22214, −911) to be set from both sides, 5.8 m apart
+ * over two links of 18.5 m, and the 16 m secondary 1571048638 climbed 21.1%. The reach is the link's steepest grade over the way there, or the ground's own climb between
  * the two where that is steeper (an old lane straight up a village's hillside). So too of each level
  * such a link keeps on the way there (`limits`), at its grade: the Pontremolese's bridge 617064928
  * by Vezzano Ligure kept the primary 1295717964 5.5 m under it, but the junction 3.4 m from it,
@@ -54,6 +69,13 @@ export const junctionReach = (
       else list.push({ link, i })
     }),
   )
+  /** The one other link ending at node `id` where `link` ends, no other road meeting them. */
+  const joint = (id: string | undefined, link: number): At | undefined => {
+    const met = id === undefined ? undefined : at.get(id)
+    if (met?.length !== 2) return undefined
+    const isEnd = (o: At) => o.i === 0 || o.i === links[o.link]!.piece.pts.length - 1
+    return met.every(isEnd) ? met.find((o) => o.link !== link) : undefined
+  }
   return (
     id: string,
     zOf: (id: string) => number | undefined,
@@ -64,46 +86,57 @@ export const junctionReach = (
     const { x, y } = links[here[0]!.link]!.piece.pts[here[0]!.i]!
     let lo = -Infinity,
       hi = Infinity
-    for (const start of here)
-      for (const step of [-1, 1]) {
-        if (!open(links[start.link]!.piece)) continue
-        let { link, i } = start,
-          dir = step,
-          cost = 0
-        const seen = new Set([link])
-        for (;;) {
-          const pts = links[link]!.piece.pts
-          if (i + dir < 0 || i + dir >= pts.length) {
-            // A link's end: run on into the one other link ending there, if no other road meets it.
-            const joint = pts[i]!.id === undefined ? undefined : at.get(pts[i]!.id!)
-            const next = joint?.length === 2 ? joint.find((o) => o.link !== link) : undefined
-            if (next === undefined || seen.has(next.link) || !open(links[next.link]!.piece)) break
-            const n = links[next.link]!.piece.pts.length
-            if (next.i !== 0 && next.i !== n - 1) break
-            ;({ link, i } = next)
-            dir = i === 0 ? 1 : -1
-            seen.add(link)
-            continue
-          }
-          const from = arcs[link]![i]!,
-            to = arcs[link]![i + dir]!
-          for (const l of links[link]!.limits?.() ?? [])
-            if ((l.s - from) * (l.s - to) <= 0) {
-              const r = cost + links[link]!.grade * Math.abs(l.s - from)
-              if (l.kind === "max") hi = Math.min(hi, l.z + r)
-              else lo = Math.max(lo, l.z - r)
-            }
-          cost += links[link]!.grade * Math.abs(to - from)
-          i += dir
-          const w = pts[i]!,
-            z = w.id === undefined ? undefined : zOf(w.id)
-          if (z === undefined) continue
-          const r = Math.max(cost, Math.abs(ground(x, y) - ground(w.x, w.y)))
-          lo = Math.max(lo, z - r)
-          hi = Math.min(hi, z + r)
-          break
+    const ways: Array<Way> = []
+    // The least climb each junction not yet set was branched from at.
+    const branched = new Map<string, number>()
+    /** Adds the ways out of node `n`, reached along link `along`, unless it was reached with less climb. */
+    const branch = (n: string, cost: number, length: number, along?: number) => {
+      if ((branched.get(n) ?? Infinity) <= cost) return
+      branched.set(n, cost)
+      for (const { link, i } of at.get(n)!)
+        if (link !== along)
+          for (const dir of [-1, 1] as const) ways.push({ link, i, dir, cost, length })
+    }
+    branch(id, 0, 0)
+    for (let way = ways.pop(); way !== undefined; way = ways.pop()) {
+      let { link, i, dir, cost, length } = way
+      if (!open(links[link]!.piece)) continue
+      const seen = new Set([link])
+      for (;;) {
+        const pts = links[link]!.piece.pts
+        if (i + dir < 0 || i + dir >= pts.length) {
+          // A link's end: run on into the one other link ending there, if no other road meets it.
+          const next = joint(pts[i]!.id, link)
+          if (next === undefined || seen.has(next.link) || !open(links[next.link]!.piece)) break
+          ;({ link, i } = next)
+          dir = i === 0 ? 1 : -1
+          seen.add(link)
+          continue
         }
+        const from = arcs[link]![i]!,
+          to = arcs[link]![i + dir]!
+        for (const l of links[link]!.limits?.() ?? [])
+          if ((l.s - from) * (l.s - to) <= 0) {
+            const r = cost + links[link]!.grade * Math.abs(l.s - from)
+            if (l.kind === "max") hi = Math.min(hi, l.z + r)
+            else lo = Math.max(lo, l.z - r)
+          }
+        cost += links[link]!.grade * Math.abs(to - from)
+        length += Math.abs(to - from)
+        i += dir
+        const w = pts[i]!,
+          z = w.id === undefined ? undefined : zOf(w.id)
+        if (z === undefined) {
+          if (w.id !== undefined && length <= KNOT && joint(w.id, link) === undefined)
+            branch(w.id, cost, length, link)
+          continue
+        }
+        const r = Math.max(cost, Math.abs(ground(x, y) - ground(w.x, w.y)))
+        lo = Math.max(lo, z - r)
+        hi = Math.min(hi, z + r)
+        break
       }
+    }
     if (lo === -Infinity && hi === Infinity) return undefined
     return [Math.min(lo, hi), Math.max(lo, hi)]
   }

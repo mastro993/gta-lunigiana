@@ -23,11 +23,14 @@ test("Cesena: every road in a tunnel drawn at its floor, its bore under the hill
   // 4.72 m) where it took a head wall (portals 31 -> 32, heads 66 -> 65, walls 38460 -> 38464).
   // With side roads held at the main road's level across its carriageway (junction overlaps), the
   // ground over a bore moved (no mouth changes kind; walls 38464 -> 38463).
+  // With the roads fitted again round a deck or bore a pinned junction left short (issue #244), the
+  // garage's service bores 775633109 to 775633116 at (17085, -20875) lie up to 6 m lower, clear of
+  // one another, more of their walls under the hill (walls 38463 -> 38607).
   assert.deepEqual(checkTunnels(wholeVectors()), {
     tunnels: 336,
     passages: 125,
     metres: 13298,
-    walls: 38463,
+    walls: 38607,
     mouths: 374,
     portals: 32,
     heads: 65,

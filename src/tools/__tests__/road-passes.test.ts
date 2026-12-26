@@ -1,0 +1,140 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { ONE_LEVEL, UNDERPASS } from "../../sim/map/kinds.ts"
+import type { RoadF } from "../features.ts"
+import { arcLengths, type V } from "../geometry.ts"
+import { makeProfiler, ROAD_PASSES } from "../profiles.ts"
+import { railLevels } from "../rail-levels.ts"
+import { DECK, roadLevels } from "../road-levels.ts"
+import { roadLinks, roadPasses } from "../road-passes.ts"
+
+const v = (x: number, y: number, id?: string): V => (id === undefined ? { x, y } : { x, y, id })
+const road = (
+  id: number,
+  cls: RoadF["cls"],
+  pts: ReadonlyArray<V>,
+  over: Partial<RoadF> = {},
+): RoadF => ({ id, cls, w: 5, surface: "asphalt", private: false, pts, ...over })
+
+/** The least the levels check keeps a way over another by (levels.map-test.ts): ONE_LEVEL and its MARGIN. */
+const APART = ONE_LEVEL + 0.5
+/** What a fit keeps a road's bridge over an untagged road by, less the profiles' rounding. */
+const CLEAR = UNDERPASS + DECK - 0.1
+
+/** The levels of `roads` once every pass has fitted them on `ground`: each one's at arc length `s`, and the grade it leaves an end at. */
+const fitted = (
+  roads: ReadonlyArray<RoadF>,
+  ground: (x: number, y: number) => number = () => 100,
+) => {
+  const reach = roadLinks(roads),
+    profiler = makeProfiler(ground, reach.links),
+    { zAt, zOf } = profiler
+  roadPasses({
+    roads,
+    ground,
+    reach,
+    profiler,
+    rail: railLevels({ allRail: [], roads, water: [], wp: [], ground, zAt }),
+    overpasses: roadLevels({ roads, ground, fitted: (l) => zOf.has(l), zAt }),
+  })
+  /** The steepest a road climbs over its whole length between its vertices. */
+  const climb = (r: RoadF) => {
+    const s = arcLengths(r.pts),
+      z = zOf.get(r)!
+    return Math.max(...z.slice(1).map((q, i) => Math.abs(q - z[i]!) / (s[i + 1]! - s[i]!)))
+  }
+  return { zAt, climb }
+}
+
+/** The steepest grade the fit draws a road of `cls`. */
+const steepest = (cls: string) => {
+  const p = ROAD_PASSES.find((q) => (q.classes as ReadonlyArray<string>).includes(cls))!
+  return p.grade * p.relax
+}
+
+// Regression (issue #244): the SS62's deck 301036802 at Sarzana and the service bridge 378584336, each
+// a few metres from a junction a road fitted before them pinned at the ground: the link between
+// climbed 72 and 83%.
+test("roadPasses: a junction a road at grade sets a few metres from a later pass's deck rises until the link between them keeps its grade, the deck clear", () => {
+  // The residential street along x 0 is fitted first; the service road leaves it at J, and 6 m on
+  // its bridge passes over the residential street along x 26.
+  const street = road(1, "residential", [v(0, -200), v(0, 0, "J"), v(0, 200)])
+  const under = road(2, "residential", [v(26, -200), v(26, 200)])
+  const link = road(3, "service", [v(0, 0, "J"), v(6, 0, "A")])
+  const deck = road(4, "service", [v(6, 0, "A"), v(46, 0, "B")], { bridge: true })
+  const on = road(5, "service", [v(46, 0, "B"), v(200, 0)])
+  const { zAt, climb } = fitted([street, under, link, deck, on])
+  const gap = zAt(deck, 20) - zAt(under, 200)
+  assert.ok(gap > APART && gap >= CLEAR, `the deck stands ${gap.toFixed(2)} m over the street`)
+  assert.ok(climb(link) <= steepest("service") + 0.02, `the link climbs ${climb(link)}`)
+  assert.ok(zAt(street, 200) > 102, `the junction stands at ${zAt(street, 200)}`)
+})
+
+// Regression (issue #244): the track bridge 99473194 over the A12, both its ends junctions of roads
+// fitted before it, stood 2.23 m over the motorway.
+test("roadPasses: a deck between two junctions roads of an earlier pass set clears the road under it, those roads climbing to it within their grade", () => {
+  const motorway = road(1, "motorway", [v(30, -300), v(30, 300)], { w: 10 })
+  const west = road(2, "unclassified", [v(0, -200), v(0, 0, "J"), v(0, 200)])
+  const east = road(3, "unclassified", [v(60, -200), v(60, 0, "K"), v(60, 200)])
+  const deck = road(4, "track", [v(0, 0, "J"), v(60, 0, "K")], { bridge: true })
+  const { zAt } = fitted([motorway, west, east, deck])
+  const gap = zAt(deck, 30) - zAt(motorway, 300)
+  assert.ok(gap > APART && gap >= CLEAR, `the deck stands ${gap.toFixed(2)} m over the motorway`)
+  for (const r of [west, east])
+    for (let s = 100; s < 300; s += 8) {
+      const g = Math.abs(zAt(r, s + 8) - zAt(r, s)) / 8
+      assert.ok(g <= steepest("unclassified") + 1e-6, `${r.id} climbs ${g} at ${s}`)
+    }
+})
+
+// Regression (issue #244): the bore 378473973 under the SS62 (238380861) began at a junction a
+// residential street had set at the ground, and the bore of two pieces 99473497 and 99473496 under the
+// A12 at one two tracks had set.
+test("roadPasses: a bore from a junction a road of an earlier pass set keeps its clearance under the road over it, mapped as one piece or two", () => {
+  const main = road(1, "primary", [v(20, -300), v(20, 300)], { w: 8 })
+  const street = road(2, "residential", [v(0, -200), v(0, 0, "J"), v(0, 200)])
+  const on = road(3, "service", [v(40, 0, "A"), v(200, 0)])
+  const tunnel = (id: number, pts: ReadonlyArray<V>) => road(id, "service", pts, { tunnel: true })
+  const whole = tunnel(4, [v(0, 0, "J"), v(40, 0, "A")])
+  const halves = [
+    tunnel(5, [v(0, 0, "J"), v(10, 0, "M")]),
+    tunnel(6, [v(10, 0, "M"), v(40, 0, "A")]),
+  ]
+  for (const [bore, at] of [
+    [[whole], 20],
+    [halves, 10],
+  ] as const) {
+    const { zAt } = fitted([main, street, ...bore, on])
+    const gap = zAt(main, 300) - zAt(bore.at(-1)!, at)
+    assert.ok(gap > APART && gap >= CLEAR, `${gap.toFixed(2)} m over ${bore.length} pieces`)
+  }
+})
+
+// Cesena's 62 m service bridge 1202071335 crosses a road 10 m from one end: moved as far as the deck
+// was laid short, the junction at its other end rose 8.0 m.
+test("roadPasses: a junction at the end of a deck far from the road under it rises by its share alone", () => {
+  const street = road(1, "residential", [v(0, -200), v(0, 0, "J"), v(0, 200)])
+  const under = road(2, "residential", [v(180, -200), v(180, 200)])
+  const deck = road(3, "service", [v(0, 0, "J"), v(200, 0, "B")], { bridge: true })
+  const on = road(4, "service", [v(200, 0, "B"), v(400, 0)])
+  const { zAt } = fitted([street, under, deck, on])
+  const up = zAt(street, 200) - 100
+  assert.ok(up > 0 && up < 1.5, `the junction rises ${up.toFixed(2)} m`)
+  assert.ok(zAt(deck, 180) - zAt(under, 200) > APART)
+})
+
+// Asked of every deck, the levels its clearance asks its ends raised the roads round the coast's
+// bridge 160009179 over the A12, which clears it as first fitted, by up to 7.9 m.
+test("roadPasses: a deck that clears as first fitted asks nothing of the junctions round it", () => {
+  // An 80 m deck, whose hump clears the road under its middle from ends near the ground, 15 m from
+  // the junction: too near for the road between to climb to an end at the clearance.
+  const street = road(1, "residential", [v(0, -200), v(0, 0, "J"), v(0, 200)])
+  const under = road(2, "residential", [v(55, -200), v(55, 200)])
+  const link = road(3, "service", [v(0, 0, "J"), v(15, 0, "A")])
+  const deck = road(4, "service", [v(15, 0, "A"), v(95, 0, "B")], { bridge: true })
+  const on = road(5, "service", [v(95, 0, "B"), v(300, 0)])
+  const { zAt } = fitted([street, under, link, deck, on])
+  assert.ok(Math.abs(zAt(street, 200) - 100) < 1e-9, `the junction stands at ${zAt(street, 200)}`)
+  assert.ok(zAt(deck, 40) - zAt(under, 200) >= CLEAR)
+})

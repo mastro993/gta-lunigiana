@@ -2,9 +2,10 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
+import { mapForSearch } from "../../maps.ts"
 import { districtAt, inPlay, MAP } from "../../sim/map/index.ts"
 import { fitMap, wholeMap } from "../map-view.ts"
-import { mapLabels, PLACES } from "../worldmap.ts"
+import { makeWorldMap, mapLabels, PLACES } from "../worldmap.ts"
 
 test("places: the villages, hamlets and peaks the user asked for, one place each, each in play and in the HUD district of its name", () => {
   // worldmap.map-test.ts checks that the full map draws them, and that two places of one name far
@@ -91,4 +92,60 @@ test("the full map's canvases take no letter-spacing from the HUD, so Chrome lay
   const css = readFileSync(new URL("../hud.css", import.meta.url), "utf8")
   const rule = /#hud-map canvas\s*\{([^}]*)\}/.exec(css)?.[1] ?? ""
   assert.match(rule, /letter-spacing:\s*(0(px|em)?|normal)\s*;/)
+})
+
+/** A page with the full map's markup, closed, and canvases that draw nothing; `marker` is the player marker's class list, "" while it shows. */
+const mapPage = () => {
+  const classes = new Set<string>()
+  const canvas = () => ({
+    getContext: () => null,
+    classList: {
+      toggle: (name: string) => void (classes.delete(name) || classes.add(name)),
+      remove: (name: string) => void classes.delete(name),
+    },
+  })
+  const root = Object.assign(new EventTarget(), {
+    hidden: true,
+    clientWidth: 1280,
+    clientHeight: 720,
+    prepend: () => {},
+    focus: () => {},
+  })
+  const nodes: Record<string, unknown> = { "hud-map": root, "hud-map-here": {} }
+  const document = {
+    defaultView: Object.assign(new EventTarget(), { devicePixelRatio: 1 }),
+    getElementById: (id: string) => nodes[id] ?? null,
+    createElement: canvas,
+  }
+  return { document: document as unknown as Document, marker: () => [...classes].join(" ") }
+}
+
+// Regression: a CSS animation blinked the marker, and the page drew every frame of the screen for it.
+test("the player marker shows for half a second and hides for half a second while the map is open, on a timer that goes with it", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] })
+  t.mock.method(globalThis, "fetch", () => Promise.reject(new Error("offline")))
+  const { document, marker } = mapPage(),
+    map = makeWorldMap(document, mapForSearch(""))
+  const blinks = (count: number) =>
+    Array.from({ length: count }, () => {
+      t.mock.timers.tick(500)
+      return marker()
+    })
+  map.show(0, 0, 0)
+  assert.equal(marker(), "", "shown as the map opens")
+  t.mock.timers.tick(499)
+  assert.equal(marker(), "")
+  t.mock.timers.tick(1)
+  assert.equal(marker(), "off")
+  assert.deepEqual(blinks(3), ["", "off", ""])
+  t.mock.timers.tick(250)
+  map.show(0, 0, 0) // the pixel ratio changed: painted again, in step
+  t.mock.timers.tick(250)
+  assert.equal(marker(), "off")
+  map.hide()
+  assert.equal(marker(), "")
+  assert.deepEqual(blinks(3), ["", "", ""], "no timer while the map is closed")
+  map.show(0, 0, 0)
+  assert.deepEqual(blinks(2), ["off", ""])
+  map.hide()
 })

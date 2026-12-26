@@ -47,7 +47,7 @@ const SLACK = 0.3
 export const TWINS = ONE_LEVEL - 0.5
 
 /** How far under its clearance a crossing's fit may leave a bridge over a road before the pass is fitted in another order, m: the profiles' 0.1 m rounding. */
-const UNMET = 0.1
+export const UNMET = 0.1
 
 /** Mean of `ground` along `l` within 35 m (arc length) of `s`: a line's natural level before it is profiled. */
 export const naturalAt = (
@@ -391,6 +391,14 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     })
     return [...crossed, ...level]
   }
+  /** The bridges short of their clearance over a fitted road under them, and the tunnels under a fitted one over them, by more than UNMET. */
+  const short = (): Set<Linear> => {
+    const out = new Set<Linear>()
+    for (const { up, down, c, clear } of over)
+      if (fitted(up) && fitted(down) && zAt(up, c.sa) - zAt(down, c.sb) < clear - UNMET)
+        out.add(up.bridge === true ? up : down)
+    return out
+  }
   const risen = new Set<Linear>()
   const unmet = <C extends Chain>(
     chains: ReadonlyArray<C>,
@@ -468,5 +476,5 @@ export const roadLevels = ({ roads, ground, fitted, zAt }: LevelsInput) => {
     })
     return level
   }
-  return { over, bounds, unmet, rise, clearances, deckUnder }
+  return { over, bounds, short, unmet, rise, clearances, deckUnder }
 }
