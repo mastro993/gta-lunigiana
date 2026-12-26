@@ -323,9 +323,12 @@ test("deckWalls: a verge dipping a level or more under a deck's end meets the wa
 })
 
 test("deckWalls: nobody under a deck comes up onto the road at its end where its verge's walkers go by", () => {
-  // Straight back to the end from under the deck: from 2.3 m under its top, inside the low space, and
-  // from 5.3 m under it, with headroom, on steeper ground.
+  // Straight back to the end from under the deck: from 1.7 m under its top on ground too gentle to drop
+  // a level within a body of the wall, so that only its lying under the deck keeps the wall (Cesena's
+  // 1414908716); from 2.3 m under, inside the low space; and from 5.3 m under, with headroom, on
+  // steeper ground.
   for (const [slope, x, y, from] of [
+    [0.4, 4, -0.8, 8.4],
     [0.8, 2.7, -1.2, 7.8],
     [1.3, 4, -2, 4.8],
   ] as const) {
