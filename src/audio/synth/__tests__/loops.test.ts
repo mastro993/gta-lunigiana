@@ -31,15 +31,25 @@ const context = () => {
 const samplesOf = (buffer: AudioBuffer) =>
   (buffer as unknown as { readonly samples: Float32Array }).samples
 
-/** The clock and the timers in the test's hands: `task` runs the next timer and all that follows from it, `spend` passes time. */
+/** The clock and the pauses in the test's hands: `task` delivers the next message and all that follows from it, `spend` passes time. */
 const clock = (t: TestContext) => {
   let now = 0
   t.mock.method(performance, "now", () => now)
-  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const posted: Array<() => void> = []
+  t.mock.property(
+    globalThis,
+    "MessageChannel",
+    class {
+      port1 = { onmessage: () => {}, close: () => {} }
+      port2 = {
+        postMessage: () => void posted.push(() => this.port1.onmessage()),
+      }
+    } as unknown as typeof MessageChannel,
+  )
   return {
     spend: (ms: number) => void (now += ms),
     task: async () => {
-      t.mock.timers.tick(1)
+      posted.shift()?.()
       await new Promise<void>((resolve) => {
         setImmediate(resolve)
       })

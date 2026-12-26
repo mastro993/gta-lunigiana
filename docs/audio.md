@@ -1717,14 +1717,14 @@ driving, a train too.
   are rendered in plain TypeScript, 3–3.2 s each (`loopsOf`, `synth/loops.ts`), 7 MB in all at
   44.1 or 48 kHz. Once every one-shot has pre-rendered its buffers, the speaker calls the voices'
   own `prepare`, one voice after another: it makes the loops one at a time, in tasks that start no
-  step later than 2 ms in (`SLICE`), and goes on while the game is paused. One heard before its
-  turn is made, or finished, in the frame that plays it, never twice: at the spawn that is the
-  river, heard in the first frame after the key. A `prepare` that fails mutes nothing: the voice
-  makes the loop itself when it is heard. In Chrome on a 4-core container without a GPU (medians of
-  5 presses, range in brackets) the loops take some 115 tasks between 2.1 and 3.1 s after the key,
-  2.1 ms each and 6.8 at worst, and a wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame
-  instead of 27.5 (0.7–62.7). With the CPU slowed 4x they are all ready only some 38 s after the
-  key.
+  step later than 2 ms in (`SLICE`), a message apart (`yielded`: a hidden tab holds timers back),
+  and goes on while the game is paused. One heard before its turn is made, or finished, in the frame
+  that plays it, never twice: at the spawn that is the river, heard in the first frame after the
+  key. A `prepare` that fails mutes nothing: the voice makes the loop itself when it is heard. In
+  Chrome on a 4-core container without a GPU (medians of 5 presses, range in brackets) the loops
+  take some 130 tasks of 2.1 ms, 6 at worst, and are ready 3.5 s (2.8–4.2) after the key, and a
+  wall's first scrape then takes 1.2 ms (0.7–2.6) of its frame instead of 27.5 (0.7–62.7). With the
+  CPU slowed 4x they are all ready only some 45 s after the key.
 - **Failures.** A non-finite placement or delay is never sent (it would mute its kind for the
   session); a synth that throws mutes only its own kind.
 

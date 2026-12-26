@@ -5,6 +5,7 @@
  *
  * @module audio/synth/loops
  */
+import { yielded } from "../../slices.ts"
 import { bufferOf, type Steps } from "../buffers.ts"
 
 /** `prepare` starts no step later than this into its task, ms, so it adds little to a frame. */
@@ -35,10 +36,7 @@ export const loopsOf = <K extends string>(
     /** Makes every loop ahead, one after another, in tasks of `SLICE` ms. */
     prepare: async (ctx: BaseAudioContext): Promise<void> => {
       for (const key of keys) {
-        do
-          await new Promise<void>((resolve) => {
-            setTimeout(resolve, 0)
-          })
+        do await yielded()
         while (run(ctx, key, performance.now() + SLICE) === undefined)
       }
     },
