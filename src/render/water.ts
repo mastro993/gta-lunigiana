@@ -17,7 +17,7 @@ import { terrainNodeZ } from "../sim/map/ground.ts"
 import { MAP } from "../sim/map/index.ts"
 import { anchorOf } from "../sim/map/kinds.ts"
 import { heldBySea } from "../sim/water/channel.ts"
-import { poolsAt, poolsIn } from "../sim/water/rivers.ts"
+import { nearestOf, poolsAt, poolsIn, surfaceAlong } from "../sim/water/rivers.ts"
 import { chunkCells } from "./chunks.ts"
 import type { Flowing, WaterTriangles } from "./geometry.ts"
 import { yOf } from "./ground.ts"
@@ -49,18 +49,6 @@ const ownCourse = (reaches: Reaches): Reaches => {
   for (const r of reaches)
     if (Math.min(r.bedA, r.bedB) < Math.min(deepest!.bedA, deepest!.bedB)) deepest = r
   return reaches.filter((r) => r.piece === deepest?.piece)
-}
-
-/** The nearest of `reaches` (one at least) to (x, y), the first on a tie, and where along it, as `Pool.surface` finds it. */
-const nearestOf = (reaches: Reaches, x: number, y: number) => {
-  let r = reaches[0]!,
-    bestD2 = Number.MAX_VALUE,
-    t = 0
-  for (const reach of reaches) {
-    const near = segDist2(x, y, reach.ax, reach.ay, reach.bx, reach.by)
-    if (near.d2 < bestD2) [r, bestD2, t] = [reach, near.d2, near.t]
-  }
-  return { r, t, bed: r.bedA + (r.bedB - r.bedA) * t }
 }
 
 /**
@@ -120,13 +108,13 @@ const riverNodes = (reaches: Reaches, x: number, y: number, half: number) => {
   /** Node (ni, nj), at (nx, ny). */
   return (ni: number, nj: number, nx: number, ny: number): WaterNode => {
     const square = squareOf(ni, nj),
-      { r, t, bed } = nearestOf(square.near, nx, ny)
+      { bed, stage, ux, uy, speed } = surfaceAlong(nearestOf(square.near, nx, ny))
     return {
       y: yOf(bed) + OVER_BED,
-      f: [r.stageA + (r.stageB - r.stageA) * t, r.ux, r.uy, r.speedA + (r.speedB - r.speedA) * t],
+      f: [stage, ux, uy, speed],
       s: 0,
       h: heldBySea(bed),
-      sea: seaShare(heldBySea(nearestOf(square.course, nx, ny).bed)),
+      sea: seaShare(heldBySea(surfaceAlong(nearestOf(square.course, nx, ny)).bed)),
     }
   }
 }
