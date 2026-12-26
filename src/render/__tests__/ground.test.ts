@@ -3,12 +3,12 @@ import { test } from "node:test"
 
 import { coarseHeightAt } from "../../sim/map/coarse.ts"
 import { ROAD_LIFT } from "../../sim/map/ground.ts"
-import { MAP } from "../../sim/map/index.ts"
+import { MAP, type Road } from "../../sim/map/index.ts"
 import { setTileSource, tileFromDisk } from "../../sim/map/source.ts"
 import { dropTile, nodeAt } from "../../sim/map/tiles.ts"
 import { farTerrainY, groundY, terrainResident, terrainY, yOf } from "../ground.ts"
 import { residentAround, vectorsAround } from "../testing.ts"
-import { assertBridgesCarry } from "./bridges.ts"
+import { approachTo, assertBridgesCarry } from "./bridges.ts"
 
 const hm = MAP.heightmap
 /** Monzone station. */
@@ -131,4 +131,149 @@ test("a car's wheels and a walker crossing every drivable bridge within 2 km of 
   )
   const passes = assertBridgesCarry(near, ROADS)
   assert.ok(passes >= 10, `${passes} passes`)
+})
+
+/** A residential road, or a bridge of one, along `line`'s [x, y, z] points. */
+const residential = (
+  id: number,
+  line: ReadonlyArray<readonly [number, number, number]>,
+  bridge = false,
+): Road => ({
+  id,
+  cls: "residential",
+  surface: "asphalt",
+  w: 5,
+  oneway: false,
+  bridge,
+  pts: line.flatMap(([x, y]) => [x, y]),
+  z: line.map(([, , z]) => z),
+})
+
+// Regression (issue #248): the check set out onto a stub deck's dead end over the ground, where nothing comes from.
+test("a bridge is crossed from the ends a drivable road reaches, at any angle or partway along it, and from no other", () => {
+  // A deck by the station that the built map lacks, 30 m over the ground, so that each pass made fails.
+  const { x, y } = STATION,
+    z = coarseHeightAt(x, y) + 30
+  const deck = residential(
+    1,
+    [
+      [x, y, z],
+      [x + 10, y, z],
+    ],
+    true,
+  )
+  const passesWith = (...others: ReadonlyArray<Road>): ReadonlyArray<string> => {
+    try {
+      assert.equal(assertBridgesCarry([deck], [deck, ...others]), 0)
+      return []
+    } catch (error) {
+      assert.ok(error instanceof assert.AssertionError)
+      return (error.actual as ReadonlyArray<string>).map((line) => line.slice(0, 13))
+    }
+  }
+  const path = {
+    ...residential(2, [
+      [x - 20, y, z],
+      [x, y, z],
+    ]),
+    cls: "path",
+  }
+  assert.deepEqual(passesWith(), [], "a dead end each side")
+  assert.deepEqual(passesWith(path), [], "a path is no drivable road")
+  const at60 = residential(2, [
+    [x - 10, y - 10 * Math.sqrt(3), z],
+    [x, y, z],
+  ])
+  assert.deepEqual(passesWith(at60), ["road 1 a -> b"], "a road at 60° to its a end")
+  const across = residential(2, [
+    [x + 10, y - 20, z],
+    [x + 10, y + 20, z],
+  ])
+  assert.deepEqual(
+    passesWith(across),
+    ["road 1 b -> a"],
+    "a road across its b end, no vertex there",
+  )
+})
+
+test("approachTo sets out along the road that reaches the deck's end, the one most in line, and straight on past that road's end", () => {
+  const deck = residential(
+    1,
+    [
+      [0, 0, 5],
+      [10, 0, 5],
+    ],
+    true,
+  )
+  const from = (...roads: ReadonlyArray<Road>) => {
+    const approach = approachTo([deck, ...roads], deck, 0, 0, 5, 1, 0)
+    return (
+      approach && {
+        id: approach.road.id,
+        run: approach.run.map((p) => p.map((v) => Math.round(v * 10) / 10)),
+      }
+    )
+  }
+  assert.equal(from(), undefined)
+  // 53° off the deck's line, climbing 0.1 m a metre to it.
+  const sharp = residential(2, [
+    [0, 0, 5],
+    [-12, 16, 3],
+  ])
+  assert.deepEqual(from(sharp), {
+    id: 2,
+    run: [
+      [-7.2, 9.6, 3.8],
+      [0, 0, 5],
+    ],
+  })
+  const inLine = residential(3, [
+    [-20, 0, 5],
+    [0, 0, 5],
+  ])
+  assert.deepEqual(from(sharp, inLine), {
+    id: 3,
+    run: [
+      [-12, 0, 5],
+      [0, 0, 5],
+    ],
+  })
+  // Partway along a road, at a vertex of it or between two.
+  const vertex = residential(4, [
+    [4, -20, 5],
+    [0, 0, 5],
+    [-8, 20, 5],
+  ])
+  assert.equal(from(vertex)?.id, 4)
+  assert.ok(from(vertex)!.run[0]![1]! > 0, "the arm turning less onto the deck")
+  const between = residential(5, [
+    [8, -20, 5],
+    [-8, 20, 5],
+  ])
+  assert.ok(from(between)!.run[0]![1]! > 0, "the arm turning less onto the deck")
+  // A ring closed at the deck's end leads both ways round.
+  const ring = residential(8, [
+    [0, 0, 5],
+    [0, 20, 5],
+    [-20, 20, 5],
+    [0, 0, 5],
+  ])
+  assert.ok(from(ring)!.run[0]![0]! < 0, "the arm turning less onto the deck, its last segment")
+  // Past the first road's end only a road in line leads on.
+  const short = residential(6, [
+    [0, 0, 5],
+    [-5, 0, 5],
+  ])
+  const turn = residential(7, [
+    [-5, 0, 5],
+    [-5, 20, 9],
+  ])
+  assert.deepEqual(from(short, turn), {
+    id: 6,
+    run: [
+      [-12, 0, 5],
+      [-5, 0, 5],
+      [0, 0, 5],
+    ],
+  })
 })

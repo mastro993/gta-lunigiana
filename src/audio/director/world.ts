@@ -12,8 +12,18 @@
 import type { WeatherValue } from "../../sim/schema.ts"
 import { leafShare, seasonOn } from "../../sim/sky/leaves.ts"
 import type { Conditions } from "../../sim/sky/local.ts"
-import { audibility, CABIN, dbToGain, EAR_HEIGHT, mixGain, spreading, sumDb } from "../acoustics.ts"
+import {
+  audibility,
+  CABIN,
+  dbToGain,
+  deltaTaking,
+  EAR_HEIGHT,
+  mixGain,
+  spreading,
+  sumDb,
+} from "../acoustics.ts"
 import { smoothstep } from "../buffers.ts"
+import { pathDifference } from "../occlusion.ts"
 import {
   ambienceAt,
   type Bell,
@@ -123,6 +133,45 @@ export interface Around {
 /** Whether a Poisson process of `rate` per second fires in `dt`. */
 const fires = (random: () => number, rate: number, dt: number): boolean =>
   random() < 1 - Math.exp(-rate * dt)
+
+/** More than the rounding of a sum of a few losses, dB. */
+const ROUNDING = 1e-6
+
+/**
+ * The `TOWERS` of `towers` loudest at the ears, loudest first and equals in `towers`' order: what measuring the whole way to
+ * each and sorting them gives, without measuring most of them (a way over the hills to a tower 30 km off is thousands of samples).
+ * What stands in the way only takes away, as an edge (`diffraction`) and foliage (`foliageLoss`) are never under 0 dB and `hear`
+ * sums the other losses the same with or without them: a tower's level in the clear, `path` without a key, is the most it can be
+ * heard at (exactly: a floating-point sum never falls as a term grows). So the towers are tried from the highest such level down,
+ * until the next one's is under the last of the loudest, and one that an edge alone puts under that (`behind` tells whether the
+ * way to a tower has an edge over a given path difference, m) is left there.
+ */
+export const loudestTowers = (
+  path: Frame["path"],
+  behind: (bell: Bell, delta: number) => boolean,
+  towers: ReadonlyArray<Bell>,
+): ReadonlyArray<Bell> => {
+  const likeliest = towers
+    .flatMap((bell, i) => {
+      const clear = path(undefined, bell, LEVELS.bell)
+      return clear.audible ? [{ bell, i, most: clear.level }] : []
+    })
+    .sort((a, b) => b.most - a.most)
+  const loudest: Array<{ readonly bell: Bell; readonly i: number; readonly level: number }> = []
+  for (const { bell, i, most } of likeliest) {
+    // One that may only equal the last is measured too: it may come before it in the list.
+    const last = loudest.length < TOWERS ? -Infinity : loudest.at(-1)!.level
+    if (most < last) break
+    const delta = deltaTaking(most - last + ROUNDING)
+    if (delta < Infinity && behind(bell, delta)) continue
+    const { audible, level } = path(bell.key, bell, LEVELS.bell)
+    if (!audible) continue
+    loudest.push({ bell, i, level })
+    loudest.sort((a, b) => b.level - a.level || a.i - b.i)
+    loudest.splice(TOWERS)
+  }
+  return loudest.map(({ bell }) => bell)
+}
 
 /** The world part of the director, with the nearby water, dogs and owls, the eased street, the last ring it rang and its strokes to come. */
 export const makeWorld = () => {
@@ -349,13 +398,10 @@ export const makeWorld = () => {
         rung = ring
         strokes.length = 0
         const count = sky.hour % 12 || 12
-        const towers = bells.flatMap((bell) => {
-          const at = frame.path(bell.key, bell, LEVELS.bell)
-          return at.audible ? [{ bell, lag: TOWER_LAG * bell.seed, level: at.level }] : []
-        })
-        for (const { bell, lag } of towers.sort((a, b) => b.level - a.level).slice(0, TOWERS)) {
-          for (let k = 0; k < count; k++) strokes.push({ bell, at: now + lag + k * STROKE_GAP })
-        }
+        const behind = (bell: Bell, delta: number) => pathDifference(ears, bell, delta) > delta
+        for (const bell of loudestTowers(frame.path, behind, bells))
+          for (let k = 0; k < count; k++)
+            strokes.push({ bell, at: now + TOWER_LAG * bell.seed + k * STROKE_GAP })
       }
       // A stroke is placed when it rings: in the half minute of the hours the listener moves on.
       for (let k = strokes.length - 1; k >= 0; k--) {
