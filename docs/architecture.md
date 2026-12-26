@@ -595,6 +595,8 @@ sky host (its lights, the eased exposure and lamps, the clouds' drift and the sh
 worked out again from the saved clock and weather every frame, and the shadow box's held size and
 its wait to shrink, `holdBox`, which a fresh host starts on the view's own step, so a loaded save
 needs nothing), the
+tile worker and the tiles it is decoding (`src/tile-decoder.ts`; the worker itself keeps nothing
+between two tiles), the
 HUD's DOM, the player's handling (a preset's name or the knobs set by hand, kept in `localStorage`
 by `src/hud/handling.ts`), the player's graphics choice (a preset's name or the switches, kept in
 `localStorage` by `src/hud/graphics.ts`) and the blob shadows it shows, the dev sky store (nothing stored), and the audio context, live voices
@@ -1247,9 +1249,41 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   (HTTP 404 or 410, as when a new build has replaced the site since the page loaded, every tile's
   hashed name changing with the build hash), or `provideTile` refuses it (a tile from another
   build). `main.ts` then puts the title card back up with "The map changed since this page loaded …
-  reload to play on." and a reload button. At most one downloaded tile a frame goes to
-  `provideTile`, the most urgent first, as decoding one takes milliseconds ([Start-up](#start-up));
-  a download nothing needs any more when it lands is let go unread.
+  reload to play on." and a reload button. At most one downloaded tile a frame goes into memory, the
+  most urgent first (the next bullets); a download nothing needs any more when it lands is let go
+  unread, and so is one half put together.
+- **Decoding off the main thread**: decoding a tile takes 22 ms in one block (median of 142 of
+  Lunigiana's tiles in Node, 29 ms at most), and 130 to 140 ms in the whole game in Chrome with the
+  CPU slowed 4×, so a tile that streams in is decoded by the tile worker (`src/tile-worker.ts`,
+  which the first such tile starts, never the start of the game) with the same `decodeTile`. It
+  posts the tile back in parts (`split` in `src/tile-parts.ts`): the dense layers and all the
+  vectors' coordinates as transferred arrays, the rest of the features as JSON text in chunks. The
+  page puts the features together again (`assembled`) for 2 ms a frame (`SLICE`), or an eighth of
+  the time since the last frame where they come slower, 8 ms at most, and `provideDecoded` takes the
+  tile into memory. A plain structured clone would not do: the clone of a dense town's features cost
+  the page nearly as much as decoding them (17.7 ms for Sarzana's tile). What comes out is
+  `decodeTile`'s tile to the bit, and its objects and arrays have the same hidden classes to the
+  engine: put together from mapped arrays and the clone's own objects instead, it made each step
+  after a crossing about 4% slower. All of a tile's work on the page is 2.5 ms (8.3 ms at most) in
+  steps of 0.3 ms. In a drive at 120 m/s in Chrome (4 cores, no GPU; medians of 5 runs or more on
+  each of two lines, Sarzana and Pontremoli) the longest piece of it went from 130 and 139 ms to 8
+  and 10 ms at 4×. In exchange a tile is in memory later after it lands, as its slices wait for
+  frames: 0.7 s instead of 0.3 s at 4×, where a frame took about 90 ms, and 0.4 s instead of 0.1 s
+  unslowed (with 2 ms a frame alone). No step waits for it (the next bullet). The longest frame of
+  the drive is shorter only once the rivers' index is no block of 230 to 260 ms (#283): with that,
+  at 4×, it went from 305 to 197 ms on the line through Sarzana and from 256 to 175 ms on the one
+  through Pontremoli (medians of 8 runs), and the frames over 200 ms from 4 and 5 a drive to none.
+  The worker holds 23 to 66 MB while it decodes and 4 MB once idle; the page's own heap stays as it
+  was.
+- **A tile the game stands still for** (one the next step reads round the player, or that the last
+  `ready` found missing) goes to `provideTile` whole, on the page, the frame after it lands, as every
+  tile did before the worker: no frame is there to spoil, and it never comes later than it did. That
+  holds for one the worker is still busy with, since the page keeps the file until the tile is in.
+- **When the worker fails** (no workers, none of modules, a script that does not load because the
+  connection is down or a new deploy replaced it, a crash, no answer in 5 s) it is ended for the
+  visit, and `provideTile` decodes every tile on the page from the files it still has; no tile is
+  downloaded again for it. A file the worker could not decode goes to `provideTile` too, whose error
+  alone decides whether the tile is `gone`.
 - **After a dropped connection**: with no answer (the connection was down, or the server refused it)
   the browser's `online` event ends the waits: each tile that failed so may start 0.5 s after its
   last failure, with its waits counted from the first again, so a link that flaps starts a tile
@@ -1286,7 +1320,7 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   the view does not want it and it is not within 1000 m of `extra`, at two updates running (the
   frame's render and audio read the events of steps run round where the last update found the
   player), so walking back and forth over a seam never fetches a tile twice. The world hears of each
-  change: `tileProvided` after `provideTile`, `tileDropped` before `dropTile`
+  change: `tileProvided` once a tile is in memory, `tileDropped` before `dropTile`
   ([Rendering](#rendering)). A tile in memory is its decoded arrays (walls and trees decode to
   8-byte numbers) and its vectors, plus what lookups build from it once they reach it and the
   world's pieces and tree buckets. `pnpm playtest drive` reports, for a drive across tile seams, the
@@ -1323,7 +1357,8 @@ so every tile a step reads is there before the step runs; the sim never sees whi
   the same tiles) `main.ts` sends `SetPlayer`. With no such spot it is dropped, with a console
   warning.
 - **Its host**: the tile store comes in through `TileStreamHost` (`tilesOver`, `residentTiles`,
-  `provideTile`, `dropTile`, `STEP_REACH`), so `src/stream.ts` imports no sim module: `boot.ts`
+  `provideTile`, `dropTile`, `STEP_REACH`, the decoder), so `src/stream.ts`
+  imports no sim module: `boot.ts`
   shares its download and gunzip (`fetchFile`, `gunzipped`) before the map is loaded, and
   `src/__tests__/stream.test.ts` runs it on fakes. Each map's `tileUrl(key)` in `src/maps.ts` is a
   template, ``new URL(`./sim/map/<name>/${key}.bin`, import.meta.url)``, which Vite turns into a
@@ -4541,13 +4576,24 @@ or builds them from the pinned inputs and checks a second build on another runne
     16 kB in every 15 s never; one nothing needs any more cancelled with no failure; a tile the
     store refuses or the server has not (404) gone, named and never asked for again; a download that
     lands once nothing needs it let go; the files gunzipped as they arrive, their bytes counted; a
-    failed download naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's
+    failed download naming the file and its status. With a decoder off the page: a tile put together
+    2 ms a frame, more on a slow host, one at a time; one the game stands still for, a jump's four, or that the player
+    comes to while it is away or half together, in memory at once; one that could not be decoded
+    there decoded on the page from the file it has; one from another build gone with the store's
+    words; one nothing needs any more let go at either stage and downloaded again when needed.
+    `src/__tests__/tile-decoder.test.ts`: the tile worker started by the first tile and never before,
+    and each way it can fail giving every tile back. `src/__tests__/tile-parts.test.ts`: Monzone's
+    tile through the worker's parts the one `decodeTile` gives, to the bit and key for key, and of the
+    same hidden classes to the engine;
+    `tile-parts.map-test.ts`: every tile of both maps and the test region.
+    `src/__tests__/maps.test.ts`: a tile each map's
     global file lists has its file at its tile URL, in the map's own directory.
-    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s and
-    `src/audio/lab.ts`'s imports, followed by `importClosure` in `map-key.ts`: 240 for the game)
-    imports a Node built-in, which Vite leaves out of the page, so the game would fail to start on
-    reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`), and through it
-    `region.ts`.
+    `src/__tests__/browser.test.ts`: no module the pages load (`src/boot.ts`'s,
+    `src/audio/lab.ts`'s and the tile worker's imports, followed by `importClosure` in `map-key.ts`:
+    313 for the game) imports a Node built-in, which Vite leaves out of the page, so the game would
+    fail to start on reading it: the game reads the map tools' `geometry.ts` (`hash01`, `segDist2`),
+    and through it `region.ts`; and `main.ts` starts the tile worker by the literal URL Vite needs to
+    build its script, `boot.ts` not at all.
   - The `notch.test.ts` beside each runtime reader of the map's tiles and play area, each on
     Lunigiana's global file rewritten before the map module decodes it (`notchMap` in
     `src/sim/map/__tests__/edit-map.ts`), cut to lucido's rectangle with its four tiles north-east
