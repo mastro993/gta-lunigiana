@@ -3373,7 +3373,8 @@ to the sea floor ([section 6](#6-river-carving-and-catchments-waterts-water-area
   other end (`Spec.inside`), but where something it crosses bends it: a bridge's or a bore's end at
   a lift (OSM's `highway=elevator`), unless every way through the lift is on that end's OSM level,
   and a bore's or a bridge's dead end at a door (`entrance`, `door`). A lift is one node that the
-  ways of two levels share, so the build gives such an end a node of its own, one a level: joined at
+  ways of two levels share, so the build gives such an end a node of its own, one a level, and a
+  bridge or bore that passes the lift on its way takes it too: joined at
   the lift, Vezzano Ligure's footway 1419380935 set out from the floor of the subway's stub
   1419380934, 4 m under the street, and passed 1.02 m over the subway 1419380923. Pinned at the
   ground over its basement door, the 1.4 m bore 717088463 by Aulla stayed at 350.8 m, and the
@@ -4185,7 +4186,7 @@ majority-filtered (3 × 3) so the walls follow slopes, not single-cell bumps.
 | Road-exit caps (4 m in along the road, where drivable roads leave the area: across its carriageway and 1 m past, but on no other drivable road's carriageway, `exit-caps.ts`) | no | no | yes |
 | Bridge parapets (w/2 + 0.25 m each side of a drivable bridge's deck, where `lines.ts` draws them, each at its deck's level; open where a road on the deck's own level reaches them: a junction on the deck, the next piece of the same bridge, a road or tunnel carrying on from it, and the inside of the deck's own bends, where one segment's piece runs on across the next one's carriageway) | no | no | yes, on the deck's level |
 | Bore walls (w/2 + 1 m each side of a road tunnel's carriageway, `BORE_KERB`, where `bores.ts` draws its walls, each at its floor's level; round the outside of each bend and round each joint or fork of bores, out to the narrowest one's walls, and across each end of a bore at a joint or on a bore running on through; open where a road on the floor's level reaches them, a bore's room out to its walls, a joint's disc or another road's carriageway: the inside of a bend, a junction in the tunnel, the next bore at a joint, a ramp beside it; and where the hill over them stands 0.25 m or less over the floor, where none is drawn; ending at each mouth) | no | no | yes, on the floor's level |
-| A path's or steps' bridge's indoor end 2 m or more over the ground (`lift-ends.ts`, issue #247): at a lift whose shaft the map does not draw, across it 0.35 m past its last point and 2 m back along both sides, at the deck's level (the goods lifts' bridges 838329916 and 838329918 by Pontremoli end about 23 and 17 m up, and a walker went on off them) | yes, on the deck's level | no | yes, on the deck's level |
+| A path's or steps' bridge's indoor end 2 m or more over the ground (`lift-ends.ts`, issue #247), unless another such bridge goes on from it: at a lift whose shaft the map does not draw, across it 0.35 m past its last point and 2 m back along both sides, at the deck's level (the goods lifts' bridges 838329916 and 838329918 by Pontremoli end about 23 and 17 m up, and a walker went on off them) | yes, on the deck's level | no | yes, on the deck's level |
 | The low space under a road bridge's deck ([below](#walls-under-the-decks)), on the ground's level | where the deck's underside stands under 1.8 m over the ground | no | under 2.65 m |
 
 Water stops neither feet nor wheels: the player wades and swims, and vehicles float

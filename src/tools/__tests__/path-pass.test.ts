@@ -269,6 +269,30 @@ test("pathPass: a bridge ending at a lift runs level to it", () => {
   assert.ok(Math.abs(z.at(-1)! - z[0]!) < 0.05, `from ${z[0]} to ${z.at(-1)} m`)
 })
 
+// Regression (#291): the arm and the footbridge it joins at a lift shared no node.
+test("pathPass: an arm meets the footbridge that passes its lift at one level", () => {
+  const bridge = way(1, "path", [v(-20, 0, "a"), v(0, 0, "lift"), v(20, 0, "b")], {
+      bridge: true,
+      layer: 1,
+    }),
+    arm = way(2, "path", [v(0, 0, "lift"), v(0, 12, "c")], { bridge: true, layer: 1 }),
+    street = way(3, "path", [v(0, 0, "lift"), v(0, -20, "s")])
+  const osm = {
+    nodes: new Map([["lift", { id: "lift", lat: 0, lon: 0, tags: { highway: "elevator" } }]]),
+    ways: new Map(),
+    relations: new Map(),
+  }
+  const roads = indoorEnds(osm, [bridge, arm, street]),
+    line = passed(roads, (x, y) => (Math.abs(x) >= 20 ? 100 : y >= 12 ? 98 : 90)),
+    at = (r: RoadF) => {
+      const { pts, z } = line(r)
+      return z[pts.findIndex((p) => p.x === 0 && p.y === 0)] ?? 90
+    }
+  assert.ok(Math.abs(at(roads[0]!) - at(roads[1]!)) < 0.05, `${at(roads[0]!)}, ${at(roads[1]!)}`)
+  assert.ok(at(roads[0]!) > 95, "neither is drawn down the shaft")
+  assert.equal(at(roads[2]!), 90, "the street stays at its foot")
+})
+
 // Regression (#247): the 1.4 m bore 717088463 ends at a basement's door by Aulla, and was pinned
 // there at the ground, so the landing 717088457 over it rose 2.9 m into the air to clear it.
 test("pathPass: a bore ending at a door ends under the ground, and the landing over it keeps the ground at each vertex", () => {

@@ -544,3 +544,25 @@ test("pathApproaches lets a path over a bore lie on the finished grid where that
     k = line.pts.findIndex((p) => p.id === "x")
   assert.equal(shippedLevel(line, k, 104, raised.leastAt), 103)
 })
+
+// Regression (#291): the first fit set the vertex's own ground as a level, and the second, once a
+// neighbour had raised another of the path's nodes, took it for a deck's.
+test("pathApproaches lets a path over a bore lie on the finished grid when it is fitted again", () => {
+  const path = way(1, "path", [v(0, 0, "a"), v(20, 0, "x"), v(200, 0, "b")]),
+    other = way(2, "path", [v(200, 0, "b"), v(240, 0, "c")])
+  const min = (x: number, z: number) => ({ x, y: 0, z, kind: "min" as const })
+  const { lines, leastAt } = pathApproaches(
+    pathsAtGrade([path, other]),
+    [],
+    new Map(),
+    (piece) => (piece === path ? [18, 20, 22].map((x) => min(x, 98)) : [min(200, 103)]),
+    { ground: flat },
+    [path, other],
+  )
+  const line = lines.get(path)!,
+    at = (id: string) => line.pts.findIndex((p) => p.id === id)
+  assert.equal(line.z[at("b")], 103, "fitted again from the level its neighbour set")
+  assert.equal(shippedLevel(line, at("x"), 99.5, leastAt), 99.5, "on the grid, over the clearance")
+  assert.equal(shippedLevel(line, at("x"), 97, leastAt), 100, "over a grid sunk under it")
+  assert.equal(shippedLevel(line, at("b"), 99.5, leastAt), 103, "a level set keeps")
+})

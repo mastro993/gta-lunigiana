@@ -142,12 +142,15 @@ const between = (
  * over the bore it leads out of, or over a road's tunnel bound under its natural level, sank onto it
  * (Cesena's 22776463 2.45 m over the Secante, Lunigiana's 1311831119 0.4 m over 1311831121). A
  * level with no kind is a deck's it runs over: it ships that level across the deck, which carries
- * it, and writes nothing there, as the water runs under it. None where it leads from no level.
+ * it, and writes nothing there, as the water runs under it. A level that is only the ground's an
+ * earlier fit left the vertex on (`onGround`) keeps its `least`, as if none was set. None where it
+ * leads from no level.
  */
 const fitApproach = (
   piece: RoadF & { readonly cls: "path" | "steps" },
   nodeZ: ReadonlyMap<string, number>,
   leads: (id: string) => boolean,
+  onGround: (id: string) => boolean,
   levels: ReadonlyArray<Bound>,
   { mouthAt = () => false, deckEndAt = () => false, ground }: Around,
 ): Fit | undefined => {
@@ -317,7 +320,11 @@ const fitApproach = (
     line: {
       pts: keep.map((k) => piece.pts[vertexAt.get(k)!] ?? { x: p.x[k]!, y: p.y[k]! }),
       z: keep.map((k) => (ships(k) ? p.z[k]! : undefined)),
-      least: keep.map((k) => (onDeck.has(k) || pins.has(k) ? undefined : least.get(k))),
+      least: keep.map((k) => {
+        const id = piece.pts[vertexAt.get(k) ?? -1]?.id,
+          isSet = pins.has(k) && !(id !== undefined && onGround(id))
+        return onDeck.has(k) || isSet ? undefined : least.get(k)
+      }),
     },
     // The stretch first: its core keeps the nodes the round end of a hold's core reaches too.
     claims: [
@@ -368,13 +375,16 @@ export const pathApproaches = (
 } => {
   const fits = new Map<RoadF, Fit>(),
     queue = [...seeds],
-    led = new Set(seeds)
+    led = new Set(seeds),
+    /** The vertices whose level is the ground's over a bore, where a fit left them. */
+    grounded = new Set<string>()
   /** Fits `piece` from the levels set on it and its clearances, and sends its levels on. */
   const take = (piece: RoadF) => {
     const fit = fitApproach(
       piece as RoadF & { cls: "path" | "steps" },
       nodeZ,
       (id) => led.has(id),
+      (id) => grounded.has(id),
       clearOf(piece),
       around,
     )
@@ -382,7 +392,9 @@ export const pathApproaches = (
     fits.set(piece, fit)
     for (const v of fit.set)
       if (!nodeZ.has(v.id!)) {
-        nodeZ.set(v.id!, fit.line.z[fit.line.pts.indexOf(v)]!)
+        const k = fit.line.pts.indexOf(v)
+        nodeZ.set(v.id!, fit.line.z[k]!)
+        if (fit.line.least[k] !== undefined) grounded.add(v.id!)
         led.add(v.id!)
         for (const other of through.get(v.id!) ?? []) if (other !== piece) fits.delete(other)
         queue.push(v.id!)

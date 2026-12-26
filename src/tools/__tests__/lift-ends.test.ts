@@ -65,3 +65,35 @@ test("liftEnds: no wall where the deck's end is on the ground, goes on in the op
   none(bore)
   none(arm({ cls: "service" }))
 })
+
+// Regression (#291): a footbridge OSM splits at a lift, or that an arm joins at one, was closed in
+// the middle.
+test("liftEnds: no wall across a footbridge at a lift another bridge goes on from; the last one's end is closed", () => {
+  const on = arm({
+      id: 2,
+      pts: [
+        { x: 13, y: 0, id: "indoor:7:1" },
+        { x: 30, y: 0, id: "b" },
+      ],
+    }),
+    through = arm({
+      id: 3,
+      pts: [
+        { x: 13, y: -20, id: "c" },
+        { x: 13, y: 0, id: "indoor:7:1" },
+        { x: 13, y: 20, id: "d" },
+      ],
+    })
+  const walls = (...roads: ReadonlyArray<RoadF>) =>
+    liftEnds(
+      roads,
+      () => 120,
+      () => 100,
+    ).walls
+  assert.deepEqual(walls(arm(), on), [])
+  assert.deepEqual(walls(arm(), through), [])
+  // A bore or a way at grade there is no deck to go on along.
+  const { bridge: _, ...ground } = on
+  assert.deepEqual(walls(arm(), ground), walls(arm()))
+  assert.ok(walls(arm()).length > 0)
+})

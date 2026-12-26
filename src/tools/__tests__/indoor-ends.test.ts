@@ -57,3 +57,29 @@ test("indoorEnds: a bore's dead end at a door is indoors; one a way goes on from
   assert.deepEqual(at({ entrance: "no" }, dead), ["n"])
   assert.deepEqual(at({}, dead), ["n"])
 })
+
+// Regression (#291): the arm's end took an id of its own and the footbridge kept the lift's node, so
+// nothing joined the two decks.
+test("indoorEnds: a bridge that passes a lift on its way stays joined to the arm that ends there, and off the ground's way", () => {
+  const deck = { bridge: true, layer: 1 } as const,
+    through = {
+      ...way(1, ["a", "b"], deck),
+      pts: [
+        { x: 0, y: 0, id: "a" },
+        { x: 5, y: 0, id: "n" },
+        { x: 10, y: 0, id: "b" },
+      ],
+    }
+  const osm = osmWith({ highway: "elevator" })
+  const [bridge, arm, street] = indoorEnds(osm, [
+    through,
+    way(2, ["c", "n"], deck),
+    way(3, ["d", "n"]),
+  ])
+  assert.ok(isIndoor(arm!.pts[1]!.id!))
+  assert.equal(bridge!.pts[1]!.id, arm!.pts[1]!.id)
+  assert.equal(street!.pts[1]!.id, "n")
+  // A door on its way, or a lift no other way meets, is passed.
+  for (const tags of [{ highway: "elevator" }, { entrance: "yes" }] as ReadonlyArray<Tags>)
+    assert.equal(indoorEnds(osmWith(tags), [through])[0]!.pts[1]!.id, "n")
+})

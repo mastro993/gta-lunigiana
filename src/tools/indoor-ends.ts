@@ -26,6 +26,8 @@ const levelOf = (r: RoadF): number =>
  * lift, where no way runs on from it or one leaves it on another level (Vezzano Ligure station's
  * stub 1419380934 off its subway, under the footway 1419380935 leaving the same lift at the
  * street); at a door, where no other way passes it (the 1.4 m bore 717088463 to a basement by Aulla).
+ * A bridge or a bore that passes such a lift on its way takes the id there too, so an arm that ends
+ * at the lift on its level stays joined to it.
  */
 export const indoorEnds = (osm: Osm, roads: ReadonlyArray<RoadF>): Array<RoadF> => {
   const indoors = (r: RoadF) =>
@@ -38,23 +40,23 @@ export const indoorEnds = (osm: Osm, roads: ReadonlyArray<RoadF>): Array<RoadF> 
       const tags = id === undefined ? undefined : osm.nodes.get(id)?.tags
       if (isLift(tags) || isDoor(tags)) through.set(id!, [...(through.get(id!) ?? []), levelOf(r)])
     }
-  const ends = (r: RoadF, id: string | undefined): id is string => {
-    const levels = id === undefined ? undefined : through.get(id)
-    if (levels === undefined) return false
-    return (
-      levels.length === 1 ||
-      (isLift(osm.nodes.get(id!)?.tags) && levels.some((level) => level !== levelOf(r)))
-    )
-  }
+  /** Whether `r` meets a way on another level at the lift `id`. */
+  const parts = (r: RoadF, id: string) =>
+    isLift(osm.nodes.get(id)?.tags) && through.get(id)!.some((level) => level !== levelOf(r))
   return roads.map((r) => {
-    const last = r.pts.length - 1
-    if (!indoors(r) || ![r.pts[0]!.id, r.pts[last]!.id].some((id) => ends(r, id))) return r
+    if (!indoors(r)) return r
+    const last = r.pts.length - 1,
+      inside = r.pts.map(
+        ({ id }, k) =>
+          id !== undefined &&
+          through.has(id) &&
+          (parts(r, id) || ((k === 0 || k === last) && through.get(id)!.length === 1)),
+      )
+    if (!inside.includes(true)) return r
     return {
       ...r,
       pts: r.pts.map((v, k) =>
-        (k === 0 || k === last) && ends(r, v.id)
-          ? { ...v, id: `${INDOOR}${v.id}:${levelOf(r)}` }
-          : v,
+        inside[k] === true ? { ...v, id: `${INDOOR}${v.id}:${levelOf(r)}` } : v,
       ),
     }
   })
