@@ -1380,8 +1380,8 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   three.js node per entity with a `Person`, an `Animal`, a `Vehicle` or a `Train`, in the `People`,
   `Animals`, `Vehicles` and `Trains` node registries (the services `Lunigiana/PeopleNodes`,
   `Lunigiana/AnimalNodes`, `Lunigiana/VehicleNodes` and `Lunigiana/TrainNodes`, which
-  `makeRegistries` makes in `main.ts`). A detached node frees what it owns: its frames, its blood
-  pool and its x-ray proxies; a vehicle node frees only its proxy, since its body is shared per
+  `makeRegistries` makes in `main.ts`). A detached node frees what it owns: the frames it made, its
+  blood pool and its x-ray proxies; a vehicle node frees only its proxy, since its body is shared per
   model and paint, and a train node only its cars' proxies, since its bodies and lamps are shared
   per model and car. A person in a car is hidden. `SyncPeople` hands
   each node the person's mood, speed (from `Motion`, so a follower catching up is drawn running)
@@ -1639,10 +1639,12 @@ animal and vehicle registries in `src/render/registries.ts`, and `RenderClock` i
   nothing: `src/render/__tests__/index.test.ts` checks the schedule's declared access.
 
 People and animals (`src/render/people.ts`, `src/render/animals.ts`, sharing `figure.ts` and
-`blood.ts`) are low-poly box figures built from their look, one geometry per frame:
+`blood.ts`) are low-poly box figures built from their look, one geometry per frame, made the first
+time the frame is shown (`Frames`, below):
 
-- **People** have seven frames: `stand`, `walk1`, `walk2`, `run1`, `run2`, `shock` (hands to the
-  head) and `talk` (a forearm raised). The proportions are stylised, since a big head reads at the
+- **People** have nine frames: `stand`, `walk1`, `walk2`, `run1`, `run2`, `shock` (hands to the
+  head), `talk` (a forearm raised), `swim1` and `swim2` (a crawl's two strokes). The
+  proportions are stylised, since a big head reads at the
   game's pixel size: an adult's head is 0.19 of its height and its legs 0.47; a kid's head is
   0.3·√(h / 1.2) m and its legs 0.42 of its height (the artists' canon: a 6-year-old is about six
   heads tall, an adult seven and a half). Widths go as √(h / 1.75 m) (a kid's as 1.1 × h / 1.75 m,
@@ -1694,9 +1696,23 @@ People and animals (`src/render/people.ts`, `src/render/animals.ts`, sharing `fi
   frames, which the player never shows, are left out: one box round all seven frames reached
   0.31 m into a wall the 0.35 m body touches, where the walking box reaches 0.06 m. Every proxy
   keeps its bottom 0.15 m over the ground (`XRAY_FLOOR`).
-- **Measured**: in Node, a person (a skirt, long hair) builds in 0.92 ms with 192 triangles a
-  frame, a patched cow in 0.62 ms with 348. In headless Chrome (M4 Pro, 1280×720, dev server, seed
-  7, at the player's start, before the day cycle) the JS heap after GC is 101.1–101.5 MB
+- **Frames made when first shown**: a node makes only its standing frame; `Frames.get` makes any
+  other the first time the node shows it and keeps it until the node is freed, which makes none. A
+  frame depends on the look and the seed alone, so its bytes are the same whatever was shown before.
+  Made all at once, a person's nine cost 1.2 ms on the tick it appeared.
+- **A fright's frames made ahead**: `PlacePeople` makes at most one of `run1`, `run2` and `shock` a
+  render tick, the newest person's first (nobody's in a car, down or dead), and none on a tick that
+  had to make a frame people show. So a crowd that takes fright at once finds its frames made: 22
+  people, the most there are, have theirs after some 70 ticks. Animals make none ahead.
+- **Measured**, main against this, in Node on a 4-core container (medians of 5 and 4 rounds): carried
+  through Sarzana at 14 m/s, a render tick that brings new people fell from 4.4 to 1.8 ms, and the
+  drive's worst tick from 9.2 to 4.7 ms. 22 people frightened 3 s after they came out cost 1.0 ms at
+  most on both (5.6–6.8 ms without the frames made ahead). A tick that makes one ahead costs 1.1 ms,
+  a usual one 0.7. Calm people hold 127 KB of frames each, not 203. At 11 frames a second (Chrome,
+  the CPU slowed 4x) 3 s are too few ticks: 10 and 16 frames were still missing.
+- **Size**: a person (a skirt, long hair) has 192 triangles a frame, a patched cow 348. In
+  headless Chrome (M4 Pro, 1280×720, dev server, seed 7, at the player's start,
+  before the day cycle) the JS heap after GC is 101.1–101.5 MB
   (98.9–99.1 MB with the earlier box figures and pedestrians), and the game holds 60 fps with no
   frame over 16.8 ms for 20 s at the start and for 30 s in Gragnola's centre (19 people, 5
   animals).
