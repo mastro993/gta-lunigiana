@@ -77,7 +77,7 @@ export const makeHud = (document: Document) => {
   }
   let located = { x: Number.NaN, y: Number.NaN, z: 0 }
   return {
-    /** Whether the full map is open (the host pauses the game while it is). */
+    /** Whether the full map is open, by its `hidden` attribute (the host pauses the game while it is). */
     mapOpen: (): boolean => worldMap.open,
     /** Opens the full map at the last drawn player position, or closes it. */
     toggleMap,
@@ -200,6 +200,48 @@ export const pausable =
     controls.snapshot()
     return skip
   }
+
+/**
+ * `source` as a loop's tick source that rests while there is nothing to do: once a frame leaves
+ * `idle` true it asks for no more, until `wake`, which does nothing while the frames run. `waking`
+ * runs first on waking. `source` starts afresh then, so the first frame reports 0 ms, as a loop's
+ * first does: the time at rest is not caught up on.
+ */
+export const restingSource = <T extends FixedLoop.Tick>(
+  source: FixedLoop.TickSource<T>,
+  idle: () => boolean,
+  waking: () => void,
+) => {
+  let wake = (): void => {}
+  return {
+    wake: (): void => wake(),
+    source: FixedLoop.source<T>((onTick) => {
+      let frames: FixedLoop.Subscription | undefined
+      const rest = (): void => {
+        frames?.stop()
+        frames = undefined
+      }
+      const run = (): void => {
+        frames = source.subscribe((tick) => {
+          onTick(tick)
+          if (idle()) rest()
+        })
+      }
+      wake = () => {
+        if (frames !== undefined) return
+        waking()
+        run()
+      }
+      run()
+      return {
+        stop: () => {
+          wake = () => {}
+          rest()
+        },
+      }
+    }),
+  }
+}
 
 /**
  * Starts the fixed loop so that a frame that throws (a sim step, the render or audio schedule, the

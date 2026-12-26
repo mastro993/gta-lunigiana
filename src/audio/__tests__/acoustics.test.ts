@@ -5,6 +5,8 @@ import { screenAxes } from "../../sim/view.ts"
 import {
   airCutoff,
   audibility,
+  DEEPEST,
+  deltaTaking,
   diffraction,
   doppler,
   foliageLoss,
@@ -13,6 +15,7 @@ import {
   mixGain,
   panOf,
   sumDb,
+  THICKEST,
 } from "../acoustics.ts"
 import { LEVELS } from "../director/levels.ts"
 
@@ -91,6 +94,21 @@ test("ground, foliage and masking follow ISO 9613-2 and the culling rule", () =>
     [40, 30, 25, 10].map((level) => audibility(level, 35)),
     [1, 1, 0.5, 0],
   )
+})
+
+test("an edge past DEEPEST and foliage past THICKEST take no more: the way need not be measured further", () => {
+  for (const more of [1e-9, 0.1, 50, 5000]) {
+    assert.deepEqual(diffraction(DEEPEST + more), diffraction(Infinity))
+    assert.equal(foliageLoss(THICKEST + more), foliageLoss(THICKEST))
+  }
+})
+
+test("an edge over `deltaTaking` takes at least the loss asked for; past the cap none does", () => {
+  for (let loss = -1; loss <= 15; loss += 0.1) {
+    const delta = deltaTaking(loss)
+    assert.ok(delta <= DEEPEST && diffraction(delta).loss >= loss, `${loss} dB at ${delta} m`)
+  }
+  assert.equal(deltaTaking(15.1), Infinity)
 })
 
 test("mix calibration: a running step on stone from 1 m plays at gain 1, levels add as energy", () => {
