@@ -1,7 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { LAYERS, LOOP_RMS, scrapeGain, surfaceLoop, type Texture } from "../scrape.ts"
+import { allOf } from "../../buffers.ts"
+import { LAYERS, LOOP_RMS, scrapeGain, surfaceSteps, type Texture } from "../scrape.ts"
+
+/** A surface's loop, made in one go. */
+const surfaceLoop = (...args: Parameters<typeof surfaceSteps>) => allOf(surfaceSteps(...args))
 
 /** A small deterministic random source, so the checks never flake. */
 const seeded = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32

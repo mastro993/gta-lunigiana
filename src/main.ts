@@ -221,7 +221,8 @@ const cut = new SeeThrough(
 // The speaker starts its AudioContext on the first key, click or tap from here on: pressed while loading, or the one that dismisses the title card.
 const speaker = makeSpeaker(
   window,
-  { ...VEHICLE_VOICES, ...WORLD_VOICES } satisfies Voices,
+  // The world's first: the water is heard sooner than a wall scraped, and the voices prepare in this order.
+  { ...WORLD_VOICES, ...VEHICLE_VOICES } satisfies Voices,
   { ...VEHICLE_SHOTS, ...WORLD_SHOTS } satisfies Shots,
 )
 const director = makeDirector(speaker)
