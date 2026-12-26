@@ -687,7 +687,7 @@ once the first frame is drawn.
    error (`role="alert"`) and a Retry button that reloads; a failed module import stays failed
    until a reload. A failure also drops the service worker's cache (`dropAssets`,
    [Repeat visits](#repeat-visits)), so the reload reads the network, unless a map file's download
-   lost its connection (`ConnectionError` in `src/stream.ts`). Retry stops Enter and Space
+   lost its connection for the first time in a row (`ConnectionError` in `src/stream.ts`). Retry stops Enter and Space
    from reaching the game's keyboard, which cancels them at the window. When the scripts
    themselves fail to load (a network error, or an `index.html` cached from before a deploy asking
    for removed assets), a small inline script in `index.html` shows the same error and Retry, and
@@ -1064,7 +1064,13 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   error; and a script that does not load, for a lost connection too, as a browser says the same of a
   script it refuses. No stored file can be behind a `ConnectionError`: the worker answers from the
   network whatever the storage holds or refuses to do, so the page's request fails only when the
-  network's does (`src/cache/__tests__/assets.test.ts` tries each kind of bad copy).
+  network's does (`src/cache/__tests__/assets.test.ts` tries each kind of bad copy). Should that ever
+  prove wrong, the files are still not kept for good: only the first failure in a row keeps them. A
+  failed start leaves a mark in `localStorage` (`gta-lunigiana/start-failed`), which a retry in
+  another tab finds too; the first frame clears it (`started`), and a start that fails while it is
+  there, or where the browser blocks its storage, drops the files whatever the error. In a long outage
+  Retry does not count as a second failure: `index.html` is never stored, so the browser shows its own
+  no-connection page and the game does not start.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari

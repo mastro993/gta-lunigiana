@@ -4,17 +4,32 @@ import { gzipSync } from "node:zlib"
 
 import { fetchFile, gunzipped } from "../../stream.ts"
 import { CACHE } from "../assets.ts"
-import { dropAssets } from "../drop.ts"
+import { dropAssets, started } from "../drop.ts"
 
-/** The names of the caches `dropAssets` deletes after a start that failed with `error`. */
-const droppedAfter = async (error: unknown): Promise<Array<string>> => {
+/** A browser's `localStorage`, empty. */
+const browser = () => {
+  const held = new Map<string, string>()
+  const marks = {
+    getItem: (key: string) => held.get(key) ?? null,
+    setItem: (key: string, value: string) => void held.set(key, value),
+    removeItem: (key: string) => void held.delete(key),
+  }
+  return () => marks
+}
+
+/** The names of the caches `dropAssets` deletes after a start that failed with `error`, in a browser whose last start succeeded unless given another. */
+const droppedAfter = async (error: unknown, marks = browser()): Promise<Array<string>> => {
   const deleted: Array<string> = []
-  await dropAssets(error, {
-    delete: (name) => {
-      deleted.push(name)
-      return Promise.resolve(true)
+  await dropAssets(
+    error,
+    {
+      delete: (name) => {
+        deleted.push(name)
+        return Promise.resolve(true)
+      },
     },
-  })
+    marks,
+  )
   return deleted
 }
 
@@ -71,6 +86,32 @@ test("a start whose map download lost its connection keeps the stored files", as
   assert.deepEqual(await droppedAfter(refused), [], "never answered")
   const lost = await failure(t, () => Promise.resolve(new Response(broken(file.subarray(0, 40)))))
   assert.deepEqual(await droppedAfter(lost), [], "broken off half way")
+})
+
+// Were some cause ever taken for the connection's by mistake, a start that keeps failing must not keep its files for good.
+test("only the first lost connection in a row keeps the files; a start that succeeds counts afresh", async (t) => {
+  const lost = await failure(t, () => Promise.reject(new TypeError("Failed to fetch")))
+  const marks = browser()
+  assert.deepEqual(await droppedAfter(lost, marks), [], "the first")
+  assert.deepEqual(await droppedAfter(lost, marks), [CACHE], "the second")
+  assert.deepEqual(await droppedAfter(lost, marks), [CACHE], "the third")
+  started(marks)
+  assert.deepEqual(await droppedAfter(lost, marks), [], "the first after a good start")
+  started(marks)
+  assert.deepEqual(await droppedAfter(new Error("no WebGL"), marks), [CACHE])
+  assert.deepEqual(await droppedAfter(lost, marks), [CACHE], "after another failure")
+})
+
+test("where the browser blocks its storage, each failure drops the files", async (t) => {
+  const lost = await failure(t, () => Promise.reject(new TypeError("Failed to fetch")))
+  const refuse = () => {
+    throw new DOMException("denied", "SecurityError")
+  }
+  const full = { getItem: () => null, setItem: refuse, removeItem: refuse }
+  for (const marks of [refuse, () => full]) {
+    assert.deepEqual(await droppedAfter(lost, marks), [CACHE])
+    started(marks)
+  }
 })
 
 test("dropAssets goes on where the storage is missing, blocked or refuses", async (t) => {

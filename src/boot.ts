@@ -6,12 +6,12 @@
  * the first frame is drawn, and then the service worker (`src/cache/`) is registered, so the next
  * visit starts from its cache; from then on `src/stream.ts` brings the tiles in as the player moves.
  * Any failure stays on the card with a retry, and drops the service worker's cache, as a last
- * resort so the retry reads the network, unless the map's download lost its connection
- * (`src/cache/drop.ts`).
+ * resort so the retry reads the network, unless the map's download lost its connection for the first
+ * time in a row (`src/cache/drop.ts`).
  *
  * @module boot
  */
-import { dropAssets } from "./cache/drop.ts"
+import { dropAssets, started } from "./cache/drop.ts"
 import { keepAssets } from "./cache/register.ts"
 import { handOver } from "./handover.ts"
 import { loadFailed, loading, step } from "./hud/title.ts"
@@ -120,6 +120,7 @@ try {
   await step(document, "Loading the game", 0.74)
   handOver()
   await game
+  started()
   // The card is up, the first frame drawn: the service worker (production builds only) comes now, off the start's path.
   if (import.meta.env.PROD) void keepAssets()
 } catch (error) {
