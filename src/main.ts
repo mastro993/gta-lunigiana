@@ -7,11 +7,12 @@
  * FixedLoop: fixed sim steps, then once per animation frame the tile stream, the render and audio
  * schedules, the camera, world streaming, the frame and the HUD. While the full map (M) or the
  * settings (Esc) are open, or a tile the next step reads is still downloading, both are skipped and
- * the sound is suspended: the game is paused (the tiles keep coming). A frame that throws, or a
- * loop failure, stops the loop for good and puts the title card back with the error and a reload
- * (`startGuardedLoop`, `crashed`). The build runs in steps the
- * title card names; the card says "Press any key" once the first frame is drawn, and the game clock
- * stands still until it goes. In mobile mode (index.html) the touch controls add to the keys.
+ * the sound is suspended: the game is paused (the tiles keep coming), and with nothing left to do
+ * the loop rests until something changes (`idle`). A frame that throws, or a loop failure, stops the
+ * loop for good and puts the title card back with the error and a reload (`startGuardedLoop`,
+ * `crashed`). The build runs in steps the title card names; the card says "Press any key" once the
+ * first frame is drawn, and the game clock stands still until it goes. In mobile mode (index.html)
+ * the touch controls add to the keys.
  *
  * @module main
  */
@@ -29,7 +30,7 @@ import type { Shots, Voices } from "./audio/types.ts"
 import { handedOver } from "./handover.ts"
 import { makeGraphicsStore } from "./hud/graphics.ts"
 import { makeHandlingStore } from "./hud/handling.ts"
-import { makeHud, pausable, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
+import { makeHud, pausable, restingSource, routeOverlayKeys, startGuardedLoop } from "./hud/hud.ts"
 import { makeSettings } from "./hud/settings.ts"
 import { makeSkyStore } from "./hud/sky.ts"
 import { crashed, element, holdClock, step, stopped, titleReady } from "./hud/title.ts"
@@ -304,9 +305,25 @@ let waiting = false
 let lost = false
 /** The full map and the settings pause the game, and so does a missing tile. */
 const paused = () => hud.mapOpen() || settings.open() || waiting
+/**
+ * Whether the next frame would do nothing: the map or the settings are open, every tile the player
+ * and the view need is in memory, and no dev teleport waits to be sent. The loop then rests until
+ * `frames.wake`, called when either opens or closes, when the view behind them changes and at each
+ * teleport.
+ */
+const idle = (): boolean =>
+  (hud.mapOpen() || settings.open()) && stream.settled() && (jump === undefined || jump.sent)
+// The keys and touches of the time at rest are dropped on waking, as `pausable` drops a paused step's.
+const frames = restingSource(BrowserTickSource.make(window), idle, () => controls.snapshot())
+// The attributes `mapOpen` and `open` read: whatever opens or closes the map or the settings wakes the loop.
+const overlays = new MutationObserver(frames.wake)
+overlays.observe(element(document, "hud-map"), { attributeFilter: ["hidden"] })
+overlays.observe(element(document, "settings"), { attributeFilter: ["open"] })
 // The sky host's draw again too (with the sim paused it repeats the last frame's light), so a graphics change shows, and
 // first the view's missing chunks, which no frame streams in while the game is paused.
 redrawPaused = () => {
+  // The view may need other tiles now, which the loop's next frame asks for.
+  frames.wake()
   if (lost || !settings.open()) return
   buildView()
   skyHost.draw(view, renderer)
@@ -467,7 +484,7 @@ const follow = (player: PlayerViewModel): void => {
 }
 const loop = startGuardedLoop(
   {
-    source: BrowserTickSource.make(window),
+    source: frames.source,
     step: STEP,
     maxFrameSeconds: 0.25,
     maxStepsPerFrame: 5,
@@ -520,6 +537,7 @@ if (import.meta.env.DEV) {
   // a click on the full map (the player keeps their heading).
   const teleport = (x: number, y: number, angle: number): void => {
     jump = { x, y, angle, clear: false, sent: false }
+    frames.wake()
   }
   hud.pickOnMap((x, y) => teleport(x, y, runtime.inspect(PlayerView)?.pose.angle ?? 0))
   const here = () => {

@@ -20,9 +20,13 @@ export interface Point3 {
   readonly z: number
 }
 
-/** Terrain is sampled every `STEP` m, from `END` m after the start to `END` m before the end (the ground under an endpoint hides nothing). */
+/**
+ * Terrain is sampled every `STEP` m, from `END` m after the start to `END` m before the end (the ground under an endpoint hides
+ * nothing), every `STRIDE`th sample first and then those between: a search that stops at a deep edge soon meets the hill.
+ */
 const STEP = 7,
-  END = 3
+  END = 3,
+  STRIDE = 16
 
 /** Whether (x, y) is within the walls of `building`, whose outer ring's box is `box` (not in a courtyard). */
 const within = ({ outer, holes }: Building, [x0, y0, x1, y1]: Box, x: number, y: number): boolean =>
@@ -40,9 +44,10 @@ const within = ({ outer, holes }: Building, [x0, y0, x1, y1]: Box, x: number, y:
  * callers add `EAR_HEIGHT` or the source's height above the ground. A building an endpoint stands
  * in hides nothing from it: a bell at its tower's top rings out over its own walls. Only buildings
  * on tiles in memory count: a path whose tiles are all in memory is exact (it takes the largest δ,
- * so the order buildings come in does not matter).
+ * so the order buildings come in does not matter). The search stops at the first of the ground over `enough` m and gives
+ * that one, for a caller to whom a deeper one is the same.
  */
-export const pathDifference = (from: Point3, to: Point3): number => {
+export const pathDifference = (from: Point3, to: Point3, enough = Infinity): number => {
   const { x: sx, y: sy, z: sz } = from,
     dx = to.x - sx,
     dy = to.y - sy,
@@ -56,8 +61,11 @@ export const pathDifference = (from: Point3, to: Point3): number => {
     const a = t * length
     worst = Math.max(worst, Math.hypot(a, top - sz) + Math.hypot(length - a, top - to.z) - direct)
   }
-  for (let s = END; s <= length - END; s += STEP)
-    edge(s / length, terrainAt(sx + (dx * s) / length, sy + (dy * s) / length))
+  for (let k = 0; k < STRIDE; k++)
+    for (let s = END + k * STEP; s <= length - END; s += STRIDE * STEP) {
+      edge(s / length, terrainAt(sx + (dx * s) / length, sy + (dy * s) / length))
+      if (worst > enough) return worst
+    }
   if (length === 0) return worst
 
   const ring = (pts: ReadonlyArray<number>, top: number) => {

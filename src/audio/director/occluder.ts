@@ -7,10 +7,11 @@
  *
  * @module audio/director/occluder
  */
+import { DEEPEST, THICKEST } from "../acoustics.ts"
 import { pathDifference, type Point3 } from "../occlusion.ts"
 import { forestAlong } from "../places.ts"
 
-/** The obstacles on one path: Maekawa path difference, m, and metres of forest. */
+/** The obstacles on one path: Maekawa path difference, m, and metres of forest, each measured only up to where it takes no more (`DEEPEST`, `THICKEST`). */
 export interface Between {
   readonly delta: number
   readonly forest: number
@@ -30,8 +31,8 @@ interface Entry {
 }
 
 const measure = (from: Point3, to: Point3): Between => ({
-  delta: pathDifference(from, to),
-  forest: forestAlong(from.x, from.y, to.x, to.y),
+  delta: pathDifference(from, to, DEEPEST),
+  forest: forestAlong(from.x, from.y, to.x, to.y, THICKEST),
 })
 
 /** A fresh cache. */

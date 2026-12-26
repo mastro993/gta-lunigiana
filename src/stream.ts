@@ -198,6 +198,8 @@ export const makeTileStream = (host: TileStreamHost) => {
   const gone = new Set<string>()
   /** The tiles the last update kept. */
   let kept: ReadonlySet<string> = new Set()
+  /** The tiles the last update asked for. */
+  let needed: ReadonlySet<string> = new Set()
   const around = (p: Point, r: number) => over(p.x - r, p.y - r, p.x + r, p.y + r)
   /** The connection is back: a tile it failed waits as after a first failure, so a link that flaps starts it twice a second at most. */
   const online = () => {
@@ -325,6 +327,7 @@ export const makeTileStream = (host: TileStreamHost) => {
           drop(key)
         }
       kept = keep
+      needed = need
       const t = now()
       for (const [key, { since, abort }] of loading) {
         if (!need.has(key)) abort.abort("unneeded")
@@ -353,6 +356,19 @@ export const makeTileStream = (host: TileStreamHost) => {
     },
     /** The tiles that will never come (`gone`), in the order they failed: a reload is the way on. */
     gone: (): ReadonlyArray<string> => [...gone],
+    /**
+     * Whether the next `update` for the same player, `extra` and view would do nothing: every tile the last one needed is
+     * in memory or gone, none waits to be handed over and none is to be let go. A paused loop rests on it (`main.ts`), so
+     * any new wait between a download and `onProvided` counts here too.
+     */
+    settled: (): boolean => {
+      const here = new Set(resident())
+      return (
+        arrived.size === 0 &&
+        [...needed].every((key) => here.has(key) || gone.has(key)) &&
+        [...here].every((key) => kept.has(key))
+      )
+    },
     /** Whether every listed tile a step reads round `player`, and round `extra` when given, is in memory. */
     ready: (player: Point, extra: Point | undefined): boolean => {
       const here = new Set(resident())
