@@ -41,7 +41,7 @@ far each class's surface floats over its profile (`ROAD_LIFT`) and reaches past 
 (`BORE_KERB`) and their floor past its walls (`BORE_PAD`), how far off a bridge's or a tunnel's
 centreline someone on foot is on it (`footReach`), a bridge's deck as drawn (`DECK_SLAB`,
 `DECK_BALLAST`), how near a deck a body's level must be for the deck to take it (`ON_DECK`) and two
-grounds to be one level (`ONE_LEVEL`), building styles, area kinds, lift kinds (`LIFT_SHAPES`), rail
+grounds to be one level (`ONE_LEVEL`), area kinds, lift kinds (`LIFT_SHAPES`), rail
 kinds (`RAIL_KINDS`), the rail head
 over the bed (`RAIL_LIFT`) the tree-trunk size, the tile grid (`TILE`, `tileKey`, `tileRange`) and
 how far round its square a tile holds the vectors (`HALO`). It imports no data, so the build can use
@@ -211,8 +211,8 @@ tools](#checks-and-tools)). The terrain chain's own-terrain and own-OSM machiner
     tall (`un_vol_av`);
   - every building's id is its own, a safe integer, in Pontremoli's DBT slot (`SOURCES.dbt2k` ×
     2¹⁶ + `comune("045014")`, [section 3](#3-features-featurests));
-  - every building's kind and style is one a CTR building code gives, and the town holds a church,
-    a tower and a station.
+  - the town holds a church, a bell tower, a tower, a school and a station by the DBT's own claims
+    ([section 13](#13-building-types-building-evidencets-building-typests)).
 
   Without the files it fails at load, saying that `pnpm fetch-raw` restores them, as
   `terrain-seams.map-test.ts` does without the terrain: CI restores `data/raw` for the map tests
@@ -668,8 +668,8 @@ holds it in typed arrays: a plain array throws `RangeError: Invalid array length
     (ETRS89 / UTM 32N, through `utm32ToLatLon` with no residual: Liguria's own transformer gives the
     same UTM point within 1 mm at Sarzana and at Bolano), 3D, CC BY 4.0 in its ISO metadata.
     `fetch-lig` writes a part's layers to `data/raw/lig/<part>/nc5/`. Its layers: `L6871`
-    (buildings, "Edificio (ingombro al suolo)"), each its kind from `edifc_ty`, `edifc_uso` and
-    `edifc_stat` through the DBT's `kindOf` (`edifc_ty` 11 a church, 07 a bell tower, `edifc_uso`
+    (buildings, "Edificio (ingombro al suolo)"), each its claim from `edifc_ty`, `edifc_uso` and
+    `edifc_stat` through the DBT's `dbtClaim` (`edifc_ty` 11 a church, 07 a bell tower, `edifc_uso`
     08… industrial, 0603 and 060301 a station, `edifc_stat` 01 and 02 under construction and
     ruined, `edifc_uso` 09, the NC5's farm buildings, a barn, as 0902 and 0903 already were: most of
     the province's agricultural buildings); `L6870` (minor buildings,
@@ -1931,8 +1931,9 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
   sheds and drive, whose house's top it buried by 1.3 m; Cesena loses its 2 roofs (124108196,
   185186329).
   - **One record**: each adapter reads its source into `Survey` (`ctr.ts`): its buildings
-    (`SurveyBuilding`: id, kind, a fixed style where the code gives one, the surveyed eave
-    elevation where there is one, a default height, the outer ring and its holes), its road
+    (`SurveyBuilding`: id, what the source says it is
+    ([section 13](#13-building-types-building-evidencets-building-typests)), the surveyed eave
+    elevation or height where there is one, the outer ring and its holes), its road
     surfaces (`RoadArea`: rings, asphalt or dirt, a street name) and the outer rings of the area
     it maps. The build reads that record alone (`readSurveys` in `surveys.ts`), so a new source is
     an adapter, not a change through the pipeline.
@@ -1980,45 +1981,37 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     −284,056,253,155,552.
   - **The looks kept**: the low 32 bits of a survey's id are its local number (`id | 0` is
     −local), which for the 2019 sheets is the whole id their buildings had before the sources and
-    sections were added. Every look seeded from the id reads those bits alone: the tint
-    (`hash01(-(id | 0), 7)`) and the renderer's roof shade, shutters and windows (`hash01` truncates
-    a seed to int32), so the 2019 buildings look as they did, where an offset of 10⁸ would have
-    flipped the tint of most of them.
+    sections were added. Every look seeded from the id reads those bits alone: the renderer's wall
+    colour (`hash01(-(id | 0), 7)`), roof shade, shutters and windows (`hash01` truncates a seed to
+    int32), so the 2019 buildings look as they did, where an offset of 10⁸ would have changed the
+    wall colour of most of them.
   - The 2019 CTR's buildings are the `AED` volumetric units plus garages and ruins from `AGE`; the
     old schema's, its `AE_a` units plus the ruins `ML_l` draws as closed lines (code 0205; an open
     one, a wall stub, makes no footprint; a ring sharing half its area with a unit of its sheet,
     the unit's outline again, none), with no garages. Each unit is one building: a terrace
     of houses becomes one building per house, each with its own height and roof. Not buildings here:
-    overhangs, canopies, tents, porticoes, loggias and semi-basements. The CTR code gives a kind
-    and, for churches, towers, the station and industrial buildings, a fixed style.
+    overhangs, canopies, tents, porticoes, loggias and semi-basements.
   - The DBT's buildings are its units standing on the ground (`un_vol_por` 01; not those over
     porticoes 03, underpasses 04 or covered passages 09, open at ground level, nor the
-    semi-basements 08, under it), with the CTR code their building's state, type and use or their
-    minor building's type gives (`kindOf` in `dbt.ts`, the first rule that holds): under
-    construction 0204, disused or ruined 0205, a bell tower, tower or gate 0217 (a bell tower is a
-    tower though its use is worship), a baptistery, church, chapel or other place of worship 0203, a
-    passenger station or halt 0211, a transformer station 0212, a shed, an industrial building or a
-    rail depot 0202, a rural building 0216, a garage 0244, the other minor buildings sheds 0207 and
-    the rest houses 0201; loggias and pressurised tents are no buildings. The greenhouses, silos and
-    transformer cabins of `020201_mn_ind`, which no unit holds, are buildings too.
+    semi-basements 08, under it); loggias and pressurised tents are no buildings. The greenhouses,
+    silos and transformer cabins of `020201_mn_ind`, which no unit holds, are buildings too.
   - Height: the surveyed eave elevation (the 2019 CTR's `Qt_grmax`, the old schema's `Quota_gr`, the
     DBT's `un_vol_qe`, an artefact's top `mn_ind_qe`) minus the lowest ground under the footprint
     (see `z0` below), when that comes to 1.5–45 m. Otherwise the DBT's own height of the unit over
-    its foot (`un_vol_av`) where that is 1.5–45 m, else a default by kind (house 6 m, shed 2.5 m,
-    garage 2.6 m, ruin 2.5 m...), as for the 2019 CTR's garages and ruins and the old schema's
-    ruins, which carry no elevations. The surveys' ground elevations are not used: the 2019 CTR's
+    its foot (`un_vol_av`) where that is 1.5–45 m, else its type's typical height (`TYPICAL` in
+    `building-types.ts`), as for the 2019 CTR's garages and ruins and the old schema's ruins, which
+    carry no elevations. The surveys' ground elevations are not used: the 2019 CTR's
     disagrees with the LiDAR on a quarter of the units, and the LiDAR decides where the walls start.
-  - A surveyed building inside an OSM footprint takes that building's name, and its style when the
-    survey only says "building" (the bell tower of San Prospero is an OSM tower) and surveyed no
-    fixed-style unit inside the same footprint: where the CTR maps the church itself, the other
-    units in an OSM church outline are the houses around it (Tenerano, Vinca, Viano).
+  - A surveyed building inside an OSM footprint takes that building's name, its storeys where they
+    are tagged and what its tags say it is (the bell tower of San Prospero is an OSM tower), but a
+    named use a surveyed unit inside the same footprint claims itself: where the CTR maps the church,
+    the other units in an OSM church outline are the houses around it (Tenerano, Vinca, Viano).
   - OSM buildings (outside the surveys' areas and off their buildings: 448 of lucido alone's
     6,388, mountain huts and quarry sheds among them; no `building=no` or `building=roof`): height
-    is the `height` tag clamped to 2.5–22 m, otherwise 6 m (ruins 2.5 m). Style comes from the tags:
-    `ruin`, `church`, `tower`, `station`, `industrial`.
-  - Generic buildings are `stone` inside the historic cores (`STONE_CORES` in `stone-cores.ts`,
-    moved out of `features.ts` as it passed 700 lines; discs traced on the 2010 orthophoto: the
-    dense blocks around the church or castle) and `plaster` elsewhere. The cores are Monzone Alto,
+    is the `height` tag clamped to 2.5–22 m (a tag of 0 is none), else 3 m for each of
+    `building:levels`, else the type's typical height.
+  - The **stone cores** (`STONE_CORES` in `stone-cores.ts`; discs traced on the 2010 orthophoto: the
+    dense blocks around the church or castle) say which homes are old. The cores are Monzone Alto,
     Aiola, the Castellaccio, Gragnola's borgo by the Lucido and the Castello dell'Aquila, Equi
     Terme's old village under the church, Viano, Pieve di Viano, Campiglione, Vezzanello, Colognola,
     Terma, Isolano, La Rocca di Monzone, Monte dei Bianchi, Mezzana, Fazzano, La Giunca-Mozzano,
@@ -2033,11 +2026,11 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     Gassano's and Moncigoli's borghi round their churches, Mommio's in three, Pugliano's round its
     two churches and Pieve San Lorenzo's by the station and round the pieve. Mommio's third disc,
     its eastern lane's row, is untraced, and Pieve San Lorenzo's two are grown past their outlines
-    (55 and 65 m to 70 and 75 m), so that each borgo carries its hamlet's one style (below).
+    (55 and 65 m to 70 and 75 m), so that each borgo carries its hamlet's one age (below).
     Fosdinovo's 29, traced as Fivizzano's (Castelpoggio's on the 2023 orthophoto and checked on
     2009's, as the 2010 flight has no image there): Fosdinovo's borgo in five discs, from Piazza
     Cairoli up to the Castello Malaspina on its crag and the houses at its gate (OSM's castle,
-    relation 16127043, is 13 CTR house units and 3 towers there, which the disc makes stone),
+    relation 16127043, is 13 CTR house units and 3 towers there),
     Ponzanello's in three (its castle, a ruined ring in the woods with no building, gets none),
     Tendola's in three, Marciaso's ring on its knoll, Pulica's in two, Bardine's old houses north of
     its node (its outline's 45 m grown to 65 m to carry the hamlet, 11 newer houses along the road
@@ -2047,8 +2040,8 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     37, traced as Fivizzano's (on the 2010 flight's crops, checked on 2023's): Aulla's borgo inside
     Via Nazionale's bend, the blocks on Via Apua and the houses above the Aulella in three (the
     regular radial blocks of the rebuilt town between Via Don Minzoni and Via Pisacane, the
-    courtyard school by San Caprasio and the buildings that replaced older ones by 2023 are plaster,
-    and two houses on Via Mastro Andrea, in a terrace block the school's plaster outvotes, get no
+    courtyard school by San Caprasio and the buildings that replaced older ones by 2023 are new,
+    and two houses on Via Mastro Andrea, in a terrace block the school outvotes, get no
     disc), Podenzana's castle, the houses at its gate and its old hamlet in four, Tresana's castle
     ruins and borgo in two, Villa di Tresana's castle and borgo in three, Lusuolo's castle and borgo
     in four, Terrarossa's church, blocks and castle in seven, Licciana Nardi's borgo and castle in
@@ -2064,7 +2057,7 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     discs, from Porta Parma to Porta Romana and the Fortezza Firmafede, inside the streets named
     after its bastions and the squares on its walls and moats; Santo Stefano di Magra's borgo in
     three; Ponzano Superiore's ring in two and Falcinello's borgo in three, each grown till it
-    carries its hamlet's style (71 of Ponzano's 135 buildings, 73 of Falcinello's 136); Vezzano
+    carries its hamlet's age (71 of Ponzano's 135 buildings, 73 of Falcinello's 136); Vezzano
     Inferiore's in three and Vezzano Superiore's in two; Arcola's castle, Torre Pentagonale and
     borgo in six; Trebiano's in two; Caprigliola's within its walls in three; Albiano Magra's old
     village round San Martino, 500 m north-east of its OSM node on the plain, in two; Bolano's in
@@ -2103,18 +2096,18 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     borgo and the terrace row up to the road's bend in three (77), Castelnuovo Magra's long
     borgo between its ring roads in four (82), Ortonovo's ring in two (43), Nicola's ellipse in
     three (29) and Fontia's in two (61), but where an outline's slices would not carry their
-    block: the pipeline gives a style to each group of up to 200 buildings within 25 m of each
+    block: the pipeline gives one age to each group of up to 200 buildings within 25 m of each
     other, and each terrace block within 6 m takes its majority, so Ameglia's ring (86 stone
-    houses against the 101 plaster ones its lanes join it to) and Ortonovo's (44 against 49)
-    came out plaster whole (simulated over the built map's buildings). Ameglia's west disc grew
+    houses against the 101 newer ones its lanes join it to) and Ortonovo's (44 against 49)
+    came out new whole (simulated over the built map's buildings). Ameglia's west disc grew
     from 55 to 75 m and Ortonovo's ring from 45 to 60 m, the least that flips each block, and no
-    plaster stands in a disc. Pontremoli's 41 (issue #24), traced as Fivizzano's (on the 2010
+    modern home stands in a disc. Pontremoli's 41 (issue #24), traced as Fivizzano's (on the 2010
     flight's crops at 4-6 px a metre, checked on 2023's): the old town in six discs between the
     Magra and the Verde, along Via Garibaldi, Via del Piagnaro, the Duomo and Piazza della
     Repubblica down to Via Cavour, the Castello del Piagnaro's courtyard buildings and the
     statue-stele museum in a seventh, and the east bank's terrace chain from the Magra's bridge to
     the station in nine; Villafranca's borgo along Via Borgo and the SS62 in four, each disc grown
-    25 m past its outline's so that the 169-building hamlet it stands in carries stone (the outline
+    25 m past its outline's so that the 169-building hamlet it stands in is old (the outline
     holds 64 of the cluster's 169 buildings and the discs 95, over half); Filattiera's hill borgo,
     200 m east of its OSM node, in four; Mulazzo's ridge borgo and the lane down Via Costigliolo in
     nine; Montereggio's street in four; and Filetto's round Piazza Immacolata in three, whose east
@@ -2122,16 +2115,16 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     Borgo's disc stands for the one and none for the other. Castevoli's OSM node stands in closed
     woods, 300 m from the nearest house, so its old core is the castle borgo at Borgo (the castello
     di Borgo, OSM node 1466763310, 15 m from Borgo's place node 1003621996): one 35 m disc holds 24
-    of the outline's 25 buildings and turns the cluster's 33 stone. Groppoli's old nucleus, two
+    of the outline's 25 buildings and turns the cluster's 33 old. Groppoli's old nucleus, two
     terrace rows and the blocks round their courtyard (8 houses), gets none: the smallest disc that
-    holds it alone, 30 m, turns none stone, as the 64-building roadside cluster it stands in takes
-    its plaster majority, and it takes 80 m of disc to turn the cluster stone, 59 newer houses with
+    holds it alone, 30 m, turns none old, as the 64-building roadside cluster it stands in takes
+    its new majority, and it takes 80 m of disc to turn the cluster old, 59 newer houses with
     it. The Cisa's 21 (issue #25), traced as Pontremoli's (an outline on the 2010 orthophoto's crops
     at 2–4 px a metre with the built buildings over it, each disc the smallest, to 5 m, holding its
     slice of the outline's generic buildings, cut along the outline's long axis to at most 80 m a
     disc; the buildings are the CTR 1:10 000's of 2010 and OSM's; none of the seven clusters reaches
     200 buildings, so the hamlet rule below applies to each): Montelungo Terme's old core between
-    the SS62's hairpins in one disc (the cluster's 21 buildings, 19 held, turn stone);
+    the SS62's hairpins in one disc (the cluster's 21 buildings, 19 held, turn old);
     Groppodalosio's upper block in two discs (40 buildings, 23 held) and its lower row in two (15
     buildings, 8 held, a one-building margin over the majority); Cavezzana d'Antena's nucleus in one
     (6 of 6); Guinadi San Rocco's in four (a cluster of 83: the three discs on its traced outline
@@ -2146,10 +2139,10 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     on the 2023 one, with the built buildings over it, each disc the smallest, to 5 m, holding its
     slice of the outline's generic buildings, cut along the outline's long axis to at most 80 m a
     disc, its centre to 1 m). The hamlet rule below gives each cluster of up to 200 buildings 25 m
-    apart its majority's style, so a nucleus is traced over the hamlet's whole old fabric and grown
-    where it must hold more than half of its cluster; a cluster over 200 turns stone by its 6 m
+    apart its majority's age, so a nucleus is traced over the hamlet's whole old fabric and grown
+    where it must hold more than half of its cluster; a cluster over 200 turns old by its 6 m
     terrace blocks. Zeri's village in three discs (241 buildings, over 200: 120 held, 50 %, and the
-    terrace blocks turn 129 stone); Coloretta's in two (182 buildings, 93 held: 2 over the 91
+    terrace blocks turn 129 old); Coloretta's in two (182 buildings, 93 held: 2 over the 91
     needed); Adelano's in two, the west row grown to 25 m (28 buildings, 14 held, a tie, 18 with
     the grown disc); Bergugliara's in two (65, 41); Noce's in two (85, 47, and a cluster of 28 of
     its own, 26); Castello's borgo (78, 52); Chiesa di Rossano's in two, the ribbon grown (40, 31);
@@ -2160,17 +2153,17 @@ longitude. x = east, y = north, in metres, rounded to 0.1 m. Lunigiana's play ar
     nucleus of 7 beside the cemetery's cluster of 13), La Dolce (10 in a cluster of 28), Frandalini
     (26), Calzavitello (15 and 13), Case Bornia (18 and 13), Casa da Madalena (20), the scatter
     north of Zeri at (−29866, 21924) (82 buildings, none dense) and Villaggio degli Aracci's and del
-    Rastrello's chalets, which are newer plaster; Patigno is the cluster of Zeri's capoluogo. A
+    Rastrello's chalets, which are newer; Patigno is the cluster of Zeri's capoluogo. A
     second reader, blind, traced a draw of three discs afresh (Orneto's, Valle's and Case Biagi's)
     and agreed within 5 m of centre and radius, but for Case Biagi's, where the traced nucleus alone
-    (13 of the cluster of 29) leaves the hamlet plaster and the disc turns it stone from 40 m.
-    `map.map-test.ts` checks that no plaster stands 5 m or more inside a disc's rim. The newer houses along
-    the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) are plaster.
-  - Plaster and stone buildings within 25 m of each other form a hamlet; a hamlet of up to 200
-    buildings takes its majority style, so it never splits at a core radius. Bigger clusters
+    (13 of the cluster of 29) leaves the hamlet new and the disc turns it old from 40 m.
+    `map.map-test.ts` checks that no modern home stands 5 m or more inside a disc's rim. The newer
+    houses along the main roads (Molina di Equi, Pian del Molino, the SR445 in Gragnola) stand in none.
+  - A home is **old** in a core, and the buildings within 25 m of each other form a hamlet
+    (`building-age.ts`; churches, towers, castles, stations, ruins and plants count neither way): one of up to 200
+    buildings takes its majority age, so it never splits at a core radius. Bigger clusters
     (Gragnola, Codiponte, Mezzana, Equi Terme) keep the core split, but each terrace block
-    (buildings within 6 m) takes its own majority style. `tint` 0–3 comes from a hash of the id: of
-    a survey's, its low 32 bits (above); of an OSM id, its last 9 digits.
+    (buildings within 6 m) takes its own majority age.
 - **Areas**: landuse, leisure, amenity, railway platform, historic ruins, grassland and wood
   polygons, mapped to `AREA_KINDS`, plus pedestrian squares as `paved`; the sea, the beaches, the
   piers' and the breakwaters' come from the shore's own rules (below). OSM's platforms only stand
@@ -4810,6 +4803,59 @@ matching coordinates.
   left out and the cap at 600 m, `map.map-test.ts` holds the share of a settlement's buildings that
   stand in a disc to 80% at least; with the sheds counted, Lunigiana falls under it.
 
+### 13. Building types (`building-evidence.ts`, `building-types.ts`)
+
+Every building gets one type from a closed list (`BUILDING_TYPES` in `src/sim/map/building-types.ts`,
+by family: historic and modern homes, public buildings, worship and monuments, commerce, rural,
+industry, minor buildings, ruins and building sites), from what its sources say of it where they name
+one, and from its form and place where they do not ([ADR 0005](adr/0005-buildings-carry-a-type.md)
+and [the spec](specs/building-types.md) say why). `assembleMap` runs the classifier (`classify`)
+once the walls' heights over the finished ground are known, over whole buildings: the pieces a road
+cuts a footprint into share an id and are read as one.
+
+- **Evidence** (`building-evidence.ts`): each source's codes or tags are read once into a claim, a
+  type outright or less than one: `worship` (a church, or a chapel under 60 m²), `shops` (a
+  commercial building from 600 m², else homes over a shop front), `mixed` (homes over shops), and the
+  generic `home`, `house`, `terrace` and `minor`.
+  - The CTR's code (`Cod_CTR`, `Codice`) and use (`Dest_uso`), through `ctrClaim`: a civil building
+    (0201) of social or administrative use (102, 103) is `civic`, of industrial use (104)
+    `industrial`, of commerce (105) `shops`, of mixed use (106) `mixed`; use 107 marks any building
+    `disused`.
+  - The DBT's and the NC5's building state, type and use or minor building's type, through
+    `dbtClaim`, the first rule that holds: under construction, ruined, a bell tower (though its use
+    is worship), a tower or gate, a castle, a place of worship, a station, a hospital, a school, the
+    police, a transformer station, an industrial building, a barn, commerce, any other public use,
+    a villa, a row house, a garage, then the generic minor buildings and homes. Accommodation
+    (use 12) shows a `hotel` sign. The units of one building record are one house.
+  - OSM's tags, through `osmClaim`, of the footprint itself or of the one a surveyed building stands
+    in, and the use a point of interest gives the building that holds it, or the nearest within
+    10 m (`extractBuildings` in `building-features.ts`). Points of interest and tags give the
+    `sign` too: `post`, `pharmacy`, `bank`, `bar`, `shop`, `hotel`, `tobacco`, the first of that
+    order on one building.
+  - A named use, a monument or a state beats a class (`civic`, `industrial`, `commercial`, `barn`…),
+    which beats a generic claim, whatever the source; within a level the survey beats OSM
+    (`settled`).
+- **Inference**, where the claim is generic: `HOMES` in `building-types.ts` is the table of rules, a
+  line each, the first that holds, over the house's storeys (its walls' height less 1 m, for a
+  raised ground floor and the slope, / 3 m), the ground it
+  covers with its annexes, whether it is old ([section 3](#3-features-featurests)), and its place
+  (`building-place.ts`): on open land 150 m out of every settlement a `farmhouse`; one storey by a
+  beach a `beach-club`; old, a `tower-house`, a `villa` in its own grounds, a `palazzo` or a `borgo`
+  house; else new, a `villa`, `condominio`, `palazzina`, `row-house` or `villetta`. A minor building
+  of 10–60 m² in a broadleaf wood, 30 m or more from a drivable road, is a `metato`, any other a
+  `shed`.
+- **Shop fronts** where no point of interest names a trade (sign `shopfront`): on `shops` and `mixed`
+  claims, and in a town's disc (OSM `place=town` or `city`) on 30% (`SHOPFRONTS`, by the id's hash)
+  of the old and block homes whose front is on a tertiary or bigger road or a named street.
+- **Annexes** (`annexOf`): the smaller units of one survey record; elsewhere a unit joined by 1 m or
+  more of wall to a larger one of its family, 0.5 m or more lower and at most 0.6 of its size, as the
+  CTR cuts one house into units at each change of height. An annex takes its house's type and looks.
+- **Shared walls and the front** (`building-walls.ts`): an edge of the outline another building runs
+  along within 0.3 m for half its length or more is `shared`, and the renderer gives it no window and
+  no door. The front is the unshared edge facing the nearest road within 30 m (steps and lanes too;
+  no bore, motorway or trunk road), the longest of those a metre apart; a building with none has its
+  door on its longest unshared wall.
+
 ## Pinned inputs and CI
 
 `data/raw` is gitignored. `data/raw.lock.json` pins it (`src/tools/raw-lock.ts`), and CI builds the
@@ -5211,7 +5257,7 @@ index in the whole map's list, ascending, and the feature, whole:
 | Layer | Each feature |
 |---|---|
 | `roads` | the road's line (`RoadLine`): `pts` and `z` (surface elevation per vertex); its attributes are `MAP.roads[id]` |
-| `buildings` | `id` (OSM id, or negative for a survey's: `survey-ids.ts`, [section 3](#3-features-featurests)), `kind`, `name?`, `h` (wall height above `z0`), `z0` (lowest ground under the footprint: the grid at its rings' vertices, as it stood before the paths' approaches, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)), `style`, `ruins?`, `tint`, `outer`, `holes?` |
+| `buildings` | `id` (OSM id, or negative for a survey's: `survey-ids.ts`, [section 3](#3-features-featurests)), `type` (one of `BUILDING_TYPES`, `src/sim/map/building-types.ts`), `name?`, `sign?` (one of `SIGNS`), `disused?`, `shared?` (the edges of `outer` another building stands against, edge k from vertex k to the next), `front?` (the edge its door is on), `annexOf?` (the id of the house it is part of), `h` (wall height above `z0`), `z0` (lowest ground under the footprint: the grid at its rings' vertices, as it stood before the paths' approaches, [section 7](#7-road-and-rail-profiles-profilests-profile-fitts-deck-humpsts-chain-orderts-chainsts-lifted-runsts-grid-claimsts-terraints-rail-levelsts-road-levelsts-junction-reachts-path-passts)), `outer`, `holes?` |
 | `water` | `id`, `kind` (`river` or `stream`), `name?`, `w` (the water's width), `bed` (the gravel bed's half-width), `depth` (the bed is carved `depth`/2 under `z`), `pts`, `z` (the built water surface per vertex), `area` (the catchment upstream of each vertex, km²), `span?` (the flow width per vertex, m, where a river polygon draws the water wider than `w`: [section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts); none when no vertex is wider), `floor` (baked: the bed under the centreline per vertex, m a.s.l.) |
 | `areas` | `kind` (one of `AREA_KINDS`), `name?`, `rings` (outer first, then holes), a water area's still `level?` (m) or its river's `waters?` (indices into the whole map's water; [section 6](#6-river-carving-and-catchments-waterts-water-areasts-catchmentts)), whose pieces lie in every tile the area does; the platforms (`platform`) and walkways (`paved`) are the whole map's last |
 | `barriers` | `kind` (`wall`, `guard_rail`, `cliff`), `pts` |
@@ -5352,7 +5398,7 @@ Profiled roads and rail carry extra points where the elevation bends between OSM
 under the rail, crests). Graph edges run a → b in the OSM way direction, so a `oneway` road may
 only be driven from a to b. Game code reads the map through `src/sim/map/index.ts`: `MAP`,
 `graph`, `heightAt`, `wallsNear`, `treesIn` (which hands each tree's position, size and id),
-`districtAt`, `roadClassOf` and `buildingStyleOf`. It reads the vectors through
+`districtAt` and `roadClassOf`. It reads the vectors through
 `src/sim/map/vectors.ts` and `tiles.ts`, every answer the whole map's whatever is in memory:
 
 - `buildingsIn(minX, minY, maxX, maxY, visit)`, the broad phase the sim and the hosts share, calls
@@ -5585,7 +5631,7 @@ Via Madonna dei Mari's underpasses are signed 2 m, Via Caduti del Lavoro's and V
 where a blanket 4.6 m failed them; a drivable road under a road bridge its `maxheight`, 4 m
 untagged, plus the 1.5 m deck, less that rounding), no perched water (but a
 lake's own, within 1 m of its level, over its carved bed: the stream through the pond 560 m east of
-Soliera stands 2.6 m over its bed), and valid names, classes, styles, area kinds and districts (each
+Soliera stands 2.6 m over its bed), and valid names, classes, building types, area kinds and districts (each
 of those villages is its own HUD name, Equi Terme's station and spa included, the Fortezza della
 Verrucola Verrucola's; Monte Sagro, Pizzo d'Uccello, Cima Belfiore, Monte Tondo and La Pizza, and
 Passo dei Carpinelli, Passo di Tea, Passo del Romito and Foce del Cucco name themselves, and so do
@@ -5599,7 +5645,7 @@ a settlement, those with 10 or more others within 150 m, sheds counted neither w
 district disc (the share of every building falls under it with the farmhouses and huts); CTR street
 names cased like "Via XX Settembre" and "Via Castel dell'Aquila"). It also checks, on Lunigiana,
 Cesena and, when built, the L (in CI always), that no two buildings share an id but the pieces of
-one footprint: pieces alike in kind, name, style, ruins and tint, a survey's each parted from the
+one footprint: pieces alike in type, name, sign, disuse and annex link, a survey's each parted from the
 nearest other piece of its id only across the corridors `clipBuildings` cut out of the footprint
 (every point of the gap between them, every 0.25 m, within `corridorHalf` and 0.5 m, `CUT_SLACK`, a
 raster cell and the trace's tolerance either side, of a road that clips), an OSM multipolygon's
@@ -6270,7 +6316,7 @@ and gzipped, the fields that name people blanked; each test's header says which 
 where): `ctr2019` (18 files from 23D11, 23D20 and 23D14, whose one unit lies outside lucido's box),
 `ctr2009` (14, from 22D04, 22D05, 22D13 and 22D18), `ctr10k` (8, from section 249020, a unit and a
 road surface of them inside a 2019 sheet's `AZR`) and `dbt2k` (12, from Pontremoli). `ctr.test.ts`
-reads the 2019 sheets (kind, style, eave, height and courtyards by code, the box clip, the ids
+reads the 2019 sheets (claim, eave and courtyards by code, the box clip, the ids
 against the old encoding and 23D11's `AED` record 0 worked out by hand, the road surfaces, their
 names and the `AZR` rings) and the old schema (codes kept and dropped, `Quota_gr` the eave and none
 without it, a ruin from a closed `ML_l` line of code 0205 alone, 23 m² as surveyed, with no eave and
@@ -6280,9 +6326,10 @@ another code left out, only 0101 and 0102 surfaces and none in a tunnel (22D13's
 street names (proven red on "PIAZZA UNITA' D'ITALIA" and "VIA SANT'ANTONIO" before the elisions were
 cased, and on "VIA DEL PRA'", "VIA G.B. NATALI", "VIA VETERANI DELLO SPORT", "VIALE DEI MILLE",
 "PIAZZALE DELL'UCCELLIERA" and "PIAZZETTA DI SOMMOBORGO" before the accents, the initials, `DELLO`
-and those kinds); `dbt.test.ts` `kindOf`'s every rule in its order (0603, the NC5's rail service,
-a station, and 09, its farm buildings' agricultural use, a barn), the units standing on the ground
-(eave and height, the code's default where `un_vol_av` is 1.06 m, the artefacts, a tank left out,
+and those kinds); `building-evidence.test.ts` `dbtClaim`'s every rule in its order (0603, the NC5's rail service,
+a station, and 09, its farm buildings' agricultural use, a barn), the CTR's codes and uses and OSM's
+tags; `dbt.test.ts` the units standing on the ground
+(eave and height, none where `un_vol_av` is 1.06 m, the artefacts, a tank left out,
 ids by comune), the road surfaces from the carriageways (a road's dirt 407.8 m² and paved 22.6 m²
 each its own surface; Via Belmesseri's 265.4 m² carriageway, not its 406.9 m² road area with the
 sidewalks; the A15's in a tunnel left out), the road areas of roads with none, paved and named
@@ -6294,7 +6341,7 @@ its zones twice), and of the copies two archives cut at their own edges the larg
 copy, not its 20 m² one: proven red on the first copy), every zone, and a road's two areas but the
 identical copy of one; `nc5.test.ts` on layer files written as `fetch-lig` writes them, Sarzana's
 cathedral's attributes among them: a footprint per polygon at its own eave (a multipolygon's two
-parts, a ring's highest Z), each kind and style of the DBT's codes, the minor buildings' ids from
+parts, a ring's highest Z), the claims of the DBT's codes, the minor buildings' ids from
 10⁹, the carriageways paved but the one in a tunnel, a building in two parts' files read once but
 each part's own clipped piece of the mapped area kept (proven red with it read once by its
 `classid`), a feature without its `classref` refused, and a polygon's first ring its outline and
@@ -7153,14 +7200,15 @@ run.
   surveyed in 2009: about half the OSM ruins it replaces stand inside a 2009 ruin, and most others
   lie within 10 m of a wall stub; some OSM buildings it drops overlap no 2009 building (built since,
   ruins, or OSM's errors). Most units of the 2009 sheets take their height from the eave; the rest
-  stand at their kind's default. The DBT counts a bell tower as a tower however
+  stand at their type's typical height. The DBT counts a bell tower as one however
   its use is coded (Pontremoli's 2019 sheets call the 3 they share with it churches), and its
   residual is fitted at Pontremoli alone. The CTR 1:10 000, which maps all of Tuscany, merges
   terraces into one unit and lies about 1.9 m off the 1:2000, so a part lists it only where nothing
   finer maps its buildings (Pontremoli's 9 sections, on the ground the part adds).
-- **Facade styles are a judgement.** The stone cores are discs traced by eye on the orthophoto;
-  many old houses in the cores are plastered in reality, and a whole hamlet of up to 200
-  buildings takes one style.
+- **A home's type is mostly inferred.** No survey tells a villetta from a palazzina: height,
+  footprint and place do ([section 13](#13-building-types-building-evidencets-building-typests)), so
+  a tall house may read as a small block of flats. Age is a judgement too: the stone cores are
+  discs traced by eye on the orthophoto, and a whole hamlet of up to 200 buildings takes one age.
 - **City walls are never built.** The build reads `barrier=wall`, `guard_rail` and `natural=cliff`
   as barriers (`extractBarriers` in `features.ts`), not OSM's `barrier=city_wall`: the 28 city-wall
   ways in play (Sarzana's, Caprigliola's, Fosdinovo's, Sarzanello's ring, Santo Stefano di

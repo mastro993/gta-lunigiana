@@ -159,8 +159,9 @@ Besides its type a building may carry:
    a beach → `beach-club`; an old home → `tower-house`, then `villa` outside the stone cores, then
    `palazzo`, then `borgo`; a new home → `villa`, `condominio`, `palazzina`, `row-house`,
    `villetta`. Homes are 57% of buildings: the surveys' generic residential units and OSM's `yes`,
-   `house`, `detached`, `terrace`, `residential`. Storeys are the wall height over the type's storey
-   height. A building with no surveyed or tagged height (every one of Cesena's, and 1,483 of
+   `house`, `detached`, `terrace`, `residential`. Storeys are the wall height, less the metre a raised ground floor
+   and the slope add to it (slice 1: Aulla's two-storey villette stand 7.4–8.2 m to the eaves), over
+   the type's storey height. A building with no surveyed or tagged height (every one of Cesena's, and 1,483 of
    Lunigiana's 5,739 OSM-only ones) takes OSM's `building:levels` when tagged, else is classified by
    footprint and place alone and takes its type's typical storeys as its height, in place of today's
    flat 6 m.
@@ -302,19 +303,20 @@ and two roof forms (hip and flat).
   or state. Data-backed: Sarzana's cathedral (−13402, −5505) and Pontremoli's Santa Maria del Popolo
   (−19741, 24011) `church`; Pontremoli's Campanone (−19768, 23968) `bell-tower`; the Fortezza di
   Sarzanello (−12701, −5173) and the Castello di Monti (−10066, 9906) `castle`; the town halls at
-  (−14307, 8449), (−19725, 23959) and (−17186, 73) `town-hall`; the schools at (−13273, −5082),
-  (−20388, 23898) and Marina di Carrara's Istituto Nautico (−7886, −13015) `school`; the Carabinieri
+  (−14307, 8449), (−19725, 23959) and (−17186, 73) `town-hall`; the schools at (−13267, −5075),
+  (−20384, 23899) and Marina di Carrara's Istituto Nautico (−7886, −13015) `school`; the Carabinieri
   in Sarzana (−14303, −6111) and Marina di Carrara (−8007, −13089) `police`; Sarzana's hospital
-  (−14487, −4497) `hospital`; Pontremoli's post office (−19975, 23712) sign `post`; Aulla's (−12769,
+  (−14493, −4498) `hospital`; Pontremoli's post office (−19975, 23712) sign `post`; Aulla's (−12769,
   5324) and Equi Terme's (1893, 931) stations `station`; the shed at (−15377, −2379) `industrial`;
   the farm building at (−1737, 5892) `barn`; the CTR's disused building at (−14692, 14832)
   `disused`; the ruin at (−16984, 20306) `ruin`; OSM's apartments at (−17867, 1025) `condominio`;
   Villa Dosi Delfini (−20285, 24664) `villa`; the Centro Commerciale La Fabbrica (−17055, −669)
   `commercial`. Inferred: Vinca's house at (2282.4, −2628.0) `borgo`; the houses at (−14322.8,
   −4565.5) and (−12668.0, 6523.3) `villetta`; Sarzana's block at (−13805.4, −5708.6) `condominio`;
-  Fivizzano's at (−555.1, 8422.4) `palazzo`. Slice 1 moves a point that falls outside its building
-  (Pontremoli's DBT school does today) onto it, by geometry, and adds a `farmhouse`, a `metato` and
-  a new 3-storey block standing alone (`palazzina`, not `villa`), found on the orthophoto.
+  Fivizzano's at (−555.1, 8422.4) `palazzo`. Slice 1 moved the points that fell outside their building (Sarzana's school and hospital,
+  Pontremoli's DBT school) onto it, by geometry, and added, found on the orthophoto: the farmhouse at
+  (−11521, 4472) `farmhouse`; the hut in the woods at (−11640, 16789) `metato`; the new 3-storey block
+  standing alone at (−8498, 10373) `palazzina`, not `villa`.
 - **Every building has a type** from `BUILDING_TYPES`, on every region (`map.map-test.ts`). Where no
   dated footprints reach (every map until slice 7, then Liguria and Emilia-Romagna), at least 85% of
   the homes within the stone cores are `borgo`, `tower-house` or `palazzo` and at most 5% of those

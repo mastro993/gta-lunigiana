@@ -1306,8 +1306,8 @@ Each home holds residents in proportion to its floor space (`src/sim/population/
 footprint × its floors (eave height / 3 m, 1–5) × 0.3 (`LIVED_IN`, an estimate: many village houses
 in the Apuan valleys are holiday homes or empty) / 56 m² (`GROSS_PER_RESIDENT`: ISTAT's 2023
 average occupied dwelling is 101 m² for 2.25 people, 45 m² each, and walls and stairs take about a
-fifth of the gross). Homes are the surveys' houses and the OSM homes (`house`, `residential`, `yes`,
-`apartments`, `detached`, `semidetached_house`, `terrace`, `farm`, `bungalow`), ruins left out. The
+fifth of the gross). Homes are the historic and modern building types and the farmhouse (`isHome` in
+`src/sim/map/building-types.ts`), those out of use left out. The
 map's 14,732 homes hold 15,323 residents (9,763 and 10,347 before Fosdinovo's part; lucido's alone
 3,234).
 
@@ -1603,11 +1603,10 @@ pigs pink 70 %, black 10 %, Cinta Senese (black with a white belt) 20 %.
 
 ### Where they live
 
-A farm (`src/sim/population/farms.ts`) is a house, barn, shed, `farm_auxiliary` or silo, not a
-ruin, whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
+A farm (`src/sim/population/farms.ts`) is a home, barn, shed, metato or silo whose centre lies on meadow, grassland, ski piste, farmland, farmyard, vineyard or olive grove
 cover (a house in its olive grove is a farm, as it was when the grove was meadow). It is rural when
 fewer than 60 residents live within 140 m (`RURAL`, TUNED), and a pen (pigs live there) when it is
-a barn, shed or `farm_auxiliary`, or stands on a farmyard. Finding them reads the land cover under
+a barn or shed, or stands on a farmyard. Finding them reads the land cover under
 every building, so the build does it (`bakeFarms`) and each tile file keeps the farms whose
 building's centre it holds (`TileData.farms`, each with its building's index in the whole map's
 buildings); a farm's centre is worked out from its building where its tile's farms are first read
