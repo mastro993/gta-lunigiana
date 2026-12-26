@@ -10,7 +10,7 @@
 import type { BufferGeometry, Material } from "three"
 
 import type { AnimalValue, Species } from "../sim/index.ts"
-import { Figure, FigureNode, leaning, seeded, type Vec } from "./figure.ts"
+import { Figure, FigureNode, Frames, leaning, seeded, type Vec } from "./figure.ts"
 import { PALETTE } from "./palette.ts"
 
 /** An animal's frames. */
@@ -251,19 +251,16 @@ const PARTS: Record<Species, (f: Figure, a: AnimalValue) => void> = {
   },
 }
 
-/** Swing of a leg in a step frame, rad (TUNED by eye, ≈ 17°). */
-const STEP_SWING = 0.3
+/** Each frame's swing of the legs, rad (TUNED by eye, ≈ 17° in a step). */
+const SWING: Record<AnimalFrame, number> = { stand: 0, step1: 0.3, step2: -0.3 }
 
-/** Every frame of an animal with this look; `seed` places its patches. */
-const animalFrames = (a: AnimalValue, seed = 0): Record<AnimalFrame, BufferGeometry> => {
-  const b = BUILDS[a.species]
-  const frame = (swing: number): BufferGeometry => {
-    const f = new Figure()
-    trunk(f, a, b, seeded(seed))
-    PARTS[a.species](f, a)
-    return f.geometry(legs(f, a, b, swing), a.size)
-  }
-  return { stand: frame(0), step1: frame(STEP_SWING), step2: frame(-STEP_SWING) }
+/** One frame of an animal with this look; `seed` places its patches. */
+const animalFrame = (a: AnimalValue, seed: number, swing: number): BufferGeometry => {
+  const f = new Figure(),
+    b = BUILDS[a.species]
+  trunk(f, a, b, seeded(seed))
+  PARTS[a.species](f, a)
+  return f.geometry(legs(f, a, b, swing), a.size)
 }
 
 /** Below this speed (m/s) an animal is drawn standing (TUNED). */
@@ -298,10 +295,11 @@ export class AnimalNode extends FigureNode<AnimalFrame> {
   speed = 0
 
   constructor(a: AnimalValue, material: Material, seed = 0) {
-    const frames = animalFrames(a, seed),
+    const frames = new Frames<AnimalFrame>((frame) => animalFrame(a, seed, SWING[frame])),
+      stand = frames.get("stand"),
       b = BUILDS[a.species]
-    frames.stand.computeBoundingBox()
-    const right = frames.stand.boundingBox?.max.z ?? 0
+    stand.computeBoundingBox()
+    const right = stand.boundingBox?.max.z ?? 0
     // On its right side: tipped about its forward axis, the back toward +z, the right flank on the ground; the pool spreads
     // under the trunk.
     super(
@@ -329,13 +327,12 @@ export class AnimalNode extends FigureNode<AnimalFrame> {
 
   /** Shows the frame for how it moves now: paddling stroke by stroke while it swims. */
   pose(): void {
-    this.body.geometry =
-      this.frames[
-        this.swimming
-          ? Math.floor(this.clock / PADDLE) % 2 === 0
-            ? "step1"
-            : "step2"
-          : frameAnimal(this.lying, this.speed, this.walked, this.legs)
-      ]
+    this.body.geometry = this.frames.get(
+      this.swimming
+        ? Math.floor(this.clock / PADDLE) % 2 === 0
+          ? "step1"
+          : "step2"
+        : frameAnimal(this.lying, this.speed, this.walked, this.legs),
+    )
   }
 }

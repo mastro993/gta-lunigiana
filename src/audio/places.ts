@@ -294,12 +294,21 @@ export const streetAt = (x: number, y: number): number => {
 /** Forest along a path is sampled every this many metres. */
 const FOREST_STEP = 8
 
-/** Metres of woods (`WOODS`) on the straight path from (ax, ay) to (bx, by), for `foliageLoss` (the coarse cover's past the tiles in memory). */
-export const forestAlong = (ax: number, ay: number, bx: number, by: number): number => {
+/**
+ * Metres of woods (`WOODS`) on the straight path from (ax, ay) to (bx, by), for `foliageLoss` (the coarse cover's past the
+ * tiles in memory). Counted up to `enough` m: a path with more gives any length from `enough` up.
+ */
+export const forestAlong = (
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  enough = Infinity,
+): number => {
   const length = Math.hypot(bx - ax, by - ay),
     n = Math.max(1, Math.ceil(length / FOREST_STEP))
   let forest = 0
-  for (let k = 0; k < n; k++)
+  for (let k = 0; k < n && (forest * length) / n < enough; k++)
     if (isWood(landAt(ax + ((bx - ax) * (k + 0.5)) / n, ay + ((by - ay) * (k + 0.5)) / n))) forest++
   return (forest * length) / n
 }
