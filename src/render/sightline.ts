@@ -19,7 +19,7 @@ import { farTerrainY, yOf, zOf } from "./ground.ts"
 import { viewAxes } from "./pipeline.ts"
 import { ABOVE_FEET, CUT_UNIFORMS, NO_FLOOR } from "./see-through.ts"
 import type { TreeSite } from "./tree-species.ts"
-import { CROWN_REACH, inCrown } from "./trees.ts"
+import { CROWN_REACH, crownReach, inCrown } from "./trees.ts"
 
 /** The cut's radius on screen, in texels (6.75 m on foot, 9 m in a car, 10.8 m above 16 m/s). */
 const RADIUS_TEXELS = 54
@@ -68,37 +68,97 @@ const inBuilding = (i: number, b: Building, x: number, y: number, h: number): bo
   pointInRing(x, y, b.outer) &&
   !(b.holes ?? []).some((hole) => pointInRing(x, y, hole))
 
-/** Scratch: the trees near a point of the line, (x, y, size, id) each, tested after the query (a tree's site reads the trees round it). */
+/** A sight line in the map's frame: at `t` m along, (x + dx t, y + dy t) at render height h + dh t. */
+interface Line {
+  readonly x: number
+  readonly y: number
+  readonly h: number
+  readonly dx: number
+  readonly dy: number
+  readonly dh: number
+  /** How far over the ground a metre of it goes, m. */
+  readonly flat: number
+}
+
+/** How far (x, y) lies from the line on the plan, taken as endless, m. */
+const offLine = (line: Line, x: number, y: number): number =>
+  Math.abs((x - line.x) * line.dy - (y - line.y) * line.dx) / line.flat
+
+/**
+ * Whether `hides` holds at any of the line's `NEAR` steps within `reach` m of (x, y) on the plan. It
+ * is asked at a step's width past them too, so rounding drops none.
+ */
+const hiddenNear = (
+  line: Line,
+  x: number,
+  y: number,
+  reach: number,
+  hides: (x: number, y: number, h: number) => boolean,
+): boolean => {
+  const r = reach + NEAR.step,
+    off = offLine(line, x, y)
+  if (off >= r) return false
+  const { dx, dy, flat } = line,
+    middle = ((x - line.x) * dx + (y - line.y) * dy) / flat,
+    half = Math.sqrt(r * r - off * off),
+    end = Math.min(NEAR.reach, (middle + half) / flat)
+  for (
+    let t = NEAR.step * Math.max(1, Math.ceil((middle - half) / flat / NEAR.step));
+    t <= end;
+    t += NEAR.step
+  )
+    if (hides(line.x + dx * t, line.y + dy * t, line.h + line.dh * t)) return true
+  return false
+}
+
+/** Scratch: the trees near a line, (x, y, size, id) each, tested after the query (a tree's site reads the trees round it). */
 const near: Array<number> = []
 
 /**
- * Whether (x, y) at render height `h` is inside a building or a tree crown (bare ones let it
- * through in `season`); `sites` keeps the trees' sites the line has read, by seed.
+ * Whether any of the line's `NEAR` steps is inside a building or a tree crown (bare ones let it
+ * through in `season`). The buildings and trees round the line are looked up once, each tested at the
+ * steps it can reach; `sites` keeps the trees' sites the line has read, by seed.
  */
-const blockedAt = (
-  x: number,
-  y: number,
-  h: number,
-  season: Season | undefined,
-  sites: Map<number, TreeSite>,
-): boolean => {
+const blocked = (line: Line, season: Season | undefined, sites: Map<number, TreeSite>): boolean => {
+  const x1 = line.x + line.dx * NEAR.reach,
+    y1 = line.y + line.dy * NEAR.reach,
+    minX = Math.min(line.x, x1),
+    minY = Math.min(line.y, y1),
+    maxX = Math.max(line.x, x1),
+    maxY = Math.max(line.y, y1)
   let found = false
-  buildingsIn(x, y, x, y, (i, b) => {
-    found ||= inBuilding(i, b, x, y, h)
+  buildingsIn(minX, minY, maxX, maxY, (i, b, [bx0, by0, bx1, by1]) => {
+    found ||= hiddenNear(
+      line,
+      (bx0 + bx1) / 2,
+      (by0 + by1) / 2,
+      Math.sqrt((bx1 - bx0) ** 2 + (by1 - by0) ** 2) / 2,
+      (x, y, h) => inBuilding(i, b, x, y, h),
+    )
   })
   if (found) return true
   near.length = 0
   treesIn(
-    x - CROWN_REACH,
-    y - CROWN_REACH,
-    x + CROWN_REACH,
-    y + CROWN_REACH,
-    (tx, ty, size, id) => {
-      near.push(tx, ty, size, id)
+    minX - CROWN_REACH,
+    minY - CROWN_REACH,
+    maxX + CROWN_REACH,
+    maxY + CROWN_REACH,
+    (x, y, size, id) => {
+      if (offLine(line, x, y) <= crownReach(size)) near.push(x, y, size, id)
     },
   )
-  for (let k = 0; k < near.length && !found; k += 4)
-    found = inCrown(near[k]!, near[k + 1]!, near[k + 2]!, 3 * near[k + 3]!, x, y, h, season, sites)
+  for (let k = 0; k < near.length && !found; k += 4) {
+    const x = near[k]!,
+      y = near[k + 1]!,
+      size = near[k + 2]!
+    found = hiddenNear(
+      line,
+      x,
+      y,
+      crownReach(size),
+      inCrown(x, y, size, 3 * near[k + 3]!, season, sites),
+    )
+  }
   return found
 }
 
@@ -131,10 +191,8 @@ export const sight = (
   for (let t = FAR.from; t <= FAR.reach && ground === Number.POSITIVE_INFINITY; t += FAR.step)
     if (farTerrainY(x0 + dx * t, y0 + dy * t) > h0 + dh * t) ground = t
   if (ground < Number.POSITIVE_INFINITY) return { hidden: true, ground }
-  for (let t = NEAR.step; t <= NEAR.reach; t += NEAR.step)
-    if (blockedAt(x0 + dx * t, y0 + dy * t, h0 + dh * t, season, sites))
-      return { hidden: true, ground }
-  return { hidden: false, ground }
+  const line = { x: x0, y: y0, h: h0, dx, dy, dh, flat: Math.hypot(dx, dy) }
+  return { hidden: blocked(line, season, sites), ground }
 }
 
 /** What the cut needs of the view: its yaw (for the camera's back axis) and its zoom (for the radius in metres). */
