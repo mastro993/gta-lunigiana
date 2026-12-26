@@ -308,6 +308,7 @@ The simulation, the browser hosts and the map tools live in separate folders:
 | `src/boot.ts` | browser entry: downloads the global map and the tiles round the start with progress, then imports the game |
 | `src/cache/` | the service worker that keeps the hashed files for the next visit (`sw.ts`, built into `dist/sw.js` by `vite.config.ts`' plugin `src/tools/vite-sw.ts`; `assets.ts` holds its keep, byte-check and evict rules, `register.ts` the page's side, `keep.ts` their message, `drop.ts` the page's last-resort drop of the cache after a failed start); `src/tools/cache-deploy.ts` checks it across a deploy |
 | `src/stream.ts` | browser host: brings the map's tiles in as the player moves and lets them go behind |
+| `src/tile-worker.ts`, `src/tile-decoder.ts`, `src/tile-parts.ts` | the worker that decodes the tiles as they stream in, the page's side of it, and the parts a decoded tile crosses in |
 | `src/main.ts` | browser host: builds the scene, makes the runtime, runs the fixed loop |
 | `index.html` | canvas, HUD and touch-control markup, title card (the loading screen), and the switch to mobile mode |
 | `lab.html` | the audio audition page (dev server only) |
