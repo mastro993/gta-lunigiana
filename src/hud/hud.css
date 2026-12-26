@@ -204,8 +204,11 @@ body {
      made each place name 0.9 px a letter wider than the tests measure it, so the map named fewer. */
   letter-spacing: 0;
 }
-#hud-map .marker {
-  animation: blink 1s steps(2, start) infinite;
+@media (prefers-reduced-motion: no-preference) {
+  /* Set and cleared twice a second while the map is open (worldmap.ts). */
+  #hud-map .marker.off {
+    visibility: hidden;
+  }
 }
 .map-head {
   position: absolute;
@@ -498,7 +501,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   #title .go,
-  #hud-map .marker,
   #hud-wasted {
     animation: none;
   }

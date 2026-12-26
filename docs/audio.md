@@ -1690,8 +1690,8 @@ driving, a train too.
   A later gesture resumes a context the browser has left suspended or interrupted (Safari,
   Firefox).
 - **Pause.** While the full map (M) or the settings (Esc) are open, `main.ts` calls
-  `speaker.pause(true)` every frame, which suspends the context, and skips the frame, so the audio
-  schedule does not run either. Closing them resumes both.
+  `speaker.pause(true)` in every frame that still runs, which suspends the context, and skips the
+  frame's drawing, so the audio schedule does not run either. Closing them resumes both.
 - **Hidden tab.** The context is suspended while the page is hidden and resumed when it shows
   again (unless the map or the settings are open).
 - **Failures.** A non-finite placement or delay is never sent (it would mute its kind for the
