@@ -357,7 +357,16 @@ export const PARTS: ReadonlyArray<Part> = [
     // found, the edge bends round the cluster: out where most of it lay inside, in where most lay
     // outside, never into the extent's comuni. Simplified to 5 m. Where La Spezia's border runs down
     // Via San Venerio's centreline (x −22062…−22006), the edge runs 12 m west of it, so the road plays
-    // whole and its traffic keeps clear of the outline's wall.
+    // whole and its traffic keeps clear of the outline's wall. Three villages inside reached the rest
+    // of the road network only past that ring, so it bends round their link roads (the user's choice,
+    // issue #249, over keeping them out of play): Valeriano's Via Montalbano (OSM way 299446212, 28 m
+    // of it past the ring), Monti di San Lorenzo's Località Monti San Lorenzo (129307162, 190 m) and
+    // Canarbino's Via Canarbino along the ridge (299444618 to 1340323995, 2.2 km), each the way out
+    // with the least road past the ring. Each road's centreline is buffered by half its class's width
+    // + 12 m, as the coast's and the Cisa's bends, and the pocket between it and the ring filled, as a
+    // mask is one simple ring: 0.56 km², 0.46 km² of it the hillside inside Via Canarbino's loop. The
+    // union is closed by 3 m by the bends and simplified to 0.5 m there; the rest of the ring keeps
+    // its vertices.
     mask: SARZANA_MASK,
   },
   {

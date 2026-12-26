@@ -288,6 +288,16 @@ _Avoid_: Slope (the terrain's across a cell), gradient
 The way at grade that leads onto a deck or into a tunnel and meets it at its level: a road's, and since issue #19 a path's or steps', which closes its offset from the terrain at its class's grade from the deck's level until it meets the ground. A path or steps at grade passing under a deck or over a bore is fitted the same way from its clearance there (issue #20), approach or not.
 _Avoid_: Ramp (a motorway or trunk link), access, lead-in
 
+**Core shoulder**:
+The part of a road's or a track's core past its carriageway's edge, 2.3 m on either side: a way sinking beside it into a tunnel's mouth or under a deck takes the grid nodes there (`flatten`, src/tools/terrain.ts).
+
+**Deck fork**:
+A road's bridge leaving another from a vertex they share, at the other's level until its line leaves the other's surface (src/tools/deck-forks.ts).
+
+**Indoor end**:
+The end of a path's or steps' bridge or bore at a lift that joins it to ways on another level, or at a door no way goes on from: the build gives it a node of its own and lets the fit set its level, as neither the ground nor the street over it does (`indoorEnds`).
+_Avoid_: Shaft, mouth (a bore's end in the open)
+
 **Junction overlap**:
 The stretch of a road at grade, from its junction with a road at grade fitted before it, across that road's surface (within w/2 + `ROAD_PAD` of its centreline): it keeps that road's level there and climbs or falls only from its edge (`overlapsOf`, `overlapPins`), so the two meet on one surface. A road still on the surface at twice that reach runs along it and has none, a road carrying on a road that ends at the junction, or passing a side road that ends there, meets no surface at that end (`metOn`), and one the fit cannot leave within the relaxed grade limit lets go (`stuckOverlaps`).
 _Avoid_: Junction apron, mouth (a tunnel's)

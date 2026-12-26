@@ -3,12 +3,20 @@
 // their water, and the paths and steps at grade leading from them, or from the end of any road's or
 // rail's bridge, fitted as their approaches (path-approaches.ts), as are those crossing a deck or a
 // bore on another level, from their clearance there (`clearancesAtGrade`).
-import { DECK_BALLAST, DECK_SLAB, footReach, isDrivable, reachOf } from "../sim/map/kinds.ts"
+import {
+  DECK_BALLAST,
+  DECK_SLAB,
+  footReach,
+  isDrivable,
+  ONE_LEVEL,
+  reachOf,
+} from "../sim/map/kinds.ts"
 import { chainsOf, lifted, type Linear } from "./chains.ts"
 import { CORRIDOR } from "./deck-space.ts"
 import type { RoadF, WaterF } from "./features.ts"
 import { lineBox, segDist2, type V } from "./geometry.ts"
 import { coreHalf } from "./grid-claims.ts"
+import { isIndoor } from "./indoor-ends.ts"
 import { pathApproaches, pathsAtGrade } from "./path-approaches.ts"
 import type { Profile } from "./profile-fit.ts"
 import { type Bound, type makeProfiler, PATH_PASS } from "./profiles.ts"
@@ -76,19 +84,21 @@ const RAIL_SIDE = DECK_BALLAST.width / 2 + DECK_SLAB.margin
  * over it (`railRoad`, rail-levels.ts), across the rail's slab as a road's deck's (`clearanceAcross`:
  * bound where the lines cross alone, the sidewalk 1473703387 by the SS62 at Sarzana kept the rail
  * bridge 86258970's 5.5 m there and 4.33 m within the levels check's reach). A crossing under a deck
- * that would take it under the water within its core's reach (`waterTop`, `coreHalf`) keeps none,
- * and it keeps the ground there as before: the bank path 159053025 along the Canale Lunense, under
- * Via Fonda's bridge (647881621) level with its bank, would have dipped to the canal's surface
- * there, and shipped its natural level, 0.5 m over the deck; the coast's bank path 326011444 along
- * the Fossa Maestra, 3.99 m under Via Bassagrande's bridge (463589363), at −1.53 m, beside the
- * canal near the sea's level. Only that crossing's: one deck's bound 0.6 m under the water dropped
- * all six of the path 1134003774's.
+ * that would take it under the water within its core's reach (`waterTop`, `coreHalf`) keeps none.
+ * Where the uncarved ground (`ground`) stands on the deck's own level all across it, it runs over
+ * the deck instead, on its top (`Clearance.deck`): the bank path 159053025 along the Canale Lunense
+ * meets Via Fonda's bridge (647881621) level with its bank, its clearance under the canal's surface.
+ * Elsewhere it keeps the ground there: the coast's bank path 326011444 along the Fossa Maestra,
+ * 3.99 m under Via Bassagrande's bridge (463589363), at −1.53 m, beside the canal near the sea's
+ * level. Only that crossing's: one deck's bound 0.6 m under the water dropped all six of the path
+ * 1134003774's.
  */
 export const clearancesAtGrade = (
   clears: ReadonlyMap<RoadF, ReadonlyArray<Clearance>>,
   railRoad: ReturnType<typeof railLevels>["railRoad"],
   zAt: (l: Linear, s: number) => number,
   waterTop: (x: number, y: number, beyond?: number) => number | undefined,
+  ground: (x: number, y: number) => number,
 ): Map<RoadF, Array<Bound>> => {
   const all = new Map([...clears].map(([piece, list]) => [piece, [...list]]))
   for (const { rl, rd, c, clear } of railRoad)
@@ -99,13 +109,19 @@ export const clearancesAtGrade = (
         clearanceAcross(rd, c.sb, rl, half, (at) => zAt(rl, at) - clear, "max"),
       ])
     }
+  /**
+   * Whether the ground a deck passes over stands on the deck's own level (ONE_LEVEL) all across it:
+   * a way at grade there runs over the deck, not under it.
+   */
+  const level = ({ deck }: Clearance) =>
+    deck.length > 0 && deck.every((b) => Math.abs(ground(b.x, b.y) - b.z) < ONE_LEVEL)
   const out = new Map<RoadF, Array<Bound>>()
   for (const [piece, list] of all) {
     // Within its core's reach of the water, which its claim writes at its level.
     const core = coreHalf(piece.w, GRID_CELL)
     const wet = ({ under }: Clearance) =>
       under.some((b) => b.kind === "max" && b.z < (waterTop(b.x, b.y, core) ?? -Infinity))
-    const kept = list.filter((c) => !wet(c)).flatMap((c) => c.bounds)
+    const kept = list.flatMap((c) => (wet(c) ? (level(c) ? c.deck : []) : c.bounds))
     if (kept.length > 0) out.set(piece, kept)
   }
   return out
@@ -134,15 +150,17 @@ export const pathPass = ({
    * fitted before it there, else of the road deck of its OSM level it stands on (`deckUnder`: the
    * sidewalk 1414943238, drawn as its own bridge along the SS62's 92904169 at Aulla, ends on that
    * deck 11 m short of its end, over a track 8 m under it); else, where a path or steps at grade
-   * leads on from it, none: the fit sets it and its approach climbs or dips from there to the ground
-   * (pinned at the ground's level, the ramp 1408285960 out of Aulla Lunigiana station's underpass
-   * climbed 6.3 m in its 18.4 m, 34%, past its grade limit); else, at a dead end, that of a road
-   * deck of any OSM level it stands on: the sidewalk 1474250671 (layer 1), drawn as its own bridge
-   * along the SS62's 26498548 (layer 2) at Sarzana, fell 5.5 m in its last 4.3 m to the ground at
-   * its dead end, 1.4 m from the sidewalk 1473703399 passing under it; else the uncarved ground's.
-   * The rail's clearance holds where the track crosses (`roadBounds`), never at an end: held at an
-   * end, under the rail's clearance, Cesena's Sottopasso del Mare (23605012) stood 5.4 m under Via
-   * del Mare at both the nodes it shares with it, and each mouth was buried.
+   * leads on from it, or it ends indoors (`isIndoor`), none: the fit sets it (indoors, level with its
+   * deck's or bore's other end where nothing it crosses bends it, `Spec.inside`) and its approach
+   * climbs or dips from there to the ground (pinned at the ground's level, the ramp 1408285960 out
+   * of Aulla Lunigiana station's underpass climbed 6.3 m in its 18.4 m, 34%, past its grade limit);
+   * else, at a dead end, that of a road deck of any OSM level it stands on: the sidewalk 1474250671
+   * (layer 1), drawn as its own bridge along the SS62's 26498548 (layer 2) at Sarzana, fell 5.5 m
+   * in its last 4.3 m to the ground at its dead end, 1.4 m from the sidewalk 1473703399 passing
+   * under it; else the uncarved ground's. The rail's clearance holds where the track crosses
+   * (`roadBounds`), never at an end: held at an end, under the rail's clearance, Cesena's
+   * Sottopasso del Mare (23605012) stood 5.4 m under Via del Mare at both the nodes it shares with
+   * it, and each mouth was buried.
    */
   const ends = new Map<string, number>()
   for (const r of roads)
@@ -151,7 +169,7 @@ export const pathPass = ({
   const endLevel = (v: V, piece: RoadF) =>
     nodeZ.get(v.id!) ??
     overpasses.deckUnder(v, piece) ??
-    (leads.has(v.id!)
+    (leads.has(v.id!) || isIndoor(v.id!)
       ? undefined
       : ((ends.get(v.id!) === 1 ? overpasses.deckUnder(v, piece, true) : undefined) ??
         ground(v.x, v.y)))
@@ -163,7 +181,7 @@ export const pathPass = ({
       lifted(r) && r.pier !== true && (PATH_PASS.classes as ReadonlyArray<string>).includes(r.cls),
   )
   for (const ch of grown(chainsOf(pathDecks)))
-    profile(ch, { w: (r) => r.w, ...PATH_PASS, ramps: true, ends: endLevel }, [
+    profile(ch, { w: (r) => r.w, ...PATH_PASS, ramps: true, ends: endLevel, inside: isIndoor }, [
       ...roadBounds(ch),
       ...overpasses.bounds(ch),
     ])
@@ -204,7 +222,7 @@ export const pathPass = ({
       nodeZ.set(id, z[k]!)
       pierEnds.push(id)
     }
-  const clears = clearancesAtGrade(overpasses.clearances(), railRoad, zAt, waterTop)
+  const clears = clearancesAtGrade(overpasses.clearances(), railRoad, zAt, waterTop, ground)
   // The nodes whose level a deck set, which the paths and steps at grade through them meet: every
   // vertex of a path's or steps' deck, the pier ends, and the two ends of every road's and rail's
   // bridge (a deck standing over its stream's clearance where the ground is at the water, the track

@@ -5,7 +5,7 @@ import { chainsOf, insideNodes, type Linear } from "../chains.ts"
 import type { RoadF } from "../features.ts"
 import type { V } from "../geometry.ts"
 import { coreHalf, replayClaims } from "../grid-claims.ts"
-import { makeProfiler, PATH_PASS, RAIL_PASS, ROAD_PASSES } from "../profiles.ts"
+import { type Bound, makeProfiler, PATH_PASS, RAIL_PASS, ROAD_PASSES } from "../profiles.ts"
 import { HEADING_SPAN, MAX_TURN } from "../rail-graph.ts"
 import { roadLevels } from "../road-levels.ts"
 import { type Grid, sampleGrid } from "../terrain.ts"
@@ -723,6 +723,103 @@ test("profile lets go of a junction overlap that leaves its road past its grade 
     steepest <= spec.grade * spec.relax + 1e-4,
     `${(100 * steepest).toFixed(2)}% at its steepest, its limit ${(100 * spec.grade * spec.relax).toFixed(1)}%`,
   )
+})
+
+// Regression (#245): the ramps 182148403 and 225715149 fork off the A12's and the SS1's bridges at 16° and 22° and
+// fell 11 % from the shared vertex on, 2.2 and 1.8 m under it where their lines left its surface,
+// and a car on either ramp's own line rode the viaduct 0.5 m over it.
+/** A viaduct 10 m wide at 140 m along y 0, its spans joined at x 100, and a ramp of `length` m off that joint at about 20° down to the ground at 100 m + `foot`. */
+const forking = (length: number, foot: number, clear: ReadonlyArray<Bound> = []) => {
+  const west = { pts: [v(0, 0, "w"), v(100, 0, "j")], bridge: true as const },
+    east = { pts: [v(100, 0, "j"), v(400, 0, "e")], bridge: true as const },
+    at = (s: number, id: string) => v(100 + 0.94 * s, -0.342 * s, id),
+    ramp = { pts: [at(0, "j"), at(length / 2, "m"), at(length, "f")], bridge: true as const }
+  const { profile, zAt, zOf } = makeProfiler((x, y) => (y < -1 ? 100 + foot : 140))
+  profile(
+    [west, east].map((item) => ({ item, rev: false })),
+    { w: 10, ...passOf("motorway"), meets: true },
+  )
+  profile([{ item: ramp, rev: false }], { w: 6, ...passOf("primary"), meets: true }, clear)
+  return { ramp: (s: number) => zAt(ramp, s), foot: zOf.get(ramp)!.at(-1)! }
+}
+
+test("profile holds a deck forking off another at that deck's level as far as it lies on its surface", () => {
+  // The ramp's line leaves the viaduct's surface, 5.3 m off its line, 15.5 m on; it falls 24 m in 200.
+  const { ramp, foot } = forking(200, 16)
+  for (let s = 0; s <= 15; s++)
+    assert.ok(
+      Math.abs(ramp(s) - 140) < 0.02,
+      `${s} m on at ${ramp(s).toFixed(2)} m, the viaduct at 140`,
+    )
+  assert.ok(Math.abs(ramp(200) - foot) < 0.02 && foot < 118, `its foot at ${foot.toFixed(2)} m`)
+  for (const s of [60, 120, 180]) {
+    const line = 140 + ((foot - 140) * (s - 15.5)) / (200 - 15.5)
+    assert.ok(
+      Math.abs(ramp(s) - line) < 0.05,
+      `${s} m on at ${ramp(s).toFixed(2)} m, straight ${line.toFixed(2)}`,
+    )
+  }
+})
+
+test("profile leaves a deck forking off another straight where it could not leave it within its road's grade", () => {
+  // It falls 14.5 % in its 100 m, and from 15.5 m on would fall 17 %, past the primary's 15 %.
+  const { ramp, foot } = forking(100, 25.5)
+  for (const s of [10, 50, 90]) {
+    const line = 140 + ((foot - 140) * s) / 100
+    assert.ok(
+      Math.abs(ramp(s) - line) < 0.05,
+      `${s} m on at ${ramp(s).toFixed(2)} m, straight ${line.toFixed(2)}`,
+    )
+  }
+})
+
+test("profile bends a deck forking off others at both its ends within its road's grade, the same drawn either way", () => {
+  /** A ramp `length` m long at about 20° from a viaduct at 140 m along y 0 to one `fall` m lower, its levels by the metre from the upper. */
+  const between = (length: number, fall: number, drawnUp: boolean) => {
+    const [x, y] = [100 + 0.94 * length, -0.342 * length],
+      ramp = { pts: [v(100, 0, "j"), v(x, y, "k")], bridge: true as const }
+    if (drawnUp) ramp.pts.reverse()
+    const { profile, zAt } = makeProfiler((_, at) => (at < y / 2 ? 140 - fall : 140))
+    for (const [jx, jy, id] of [
+      [100, 0, "j"],
+      [x, y, "k"],
+    ] as const)
+      profile(
+        [
+          { pts: [v(jx - 100, jy), v(jx, jy, id)], bridge: true as const },
+          { pts: [v(jx, jy, id), v(jx + 300, jy)], bridge: true as const },
+        ].map((item) => ({ item, rev: false })),
+        { w: 10, ...passOf("motorway"), meets: true },
+      )
+    profile([{ item: ramp, rev: false }], { w: 6, ...passOf("primary"), meets: true })
+    return Array.from({ length: length + 1 }, (_, s) => zAt(ramp, drawnUp ? length - s : s))
+  }
+  const steepest = (z: ReadonlyArray<number>) =>
+    Math.max(...z.slice(1).map((e, i) => Math.abs(e - z[i]!)))
+  // Bent at both ends it would fall 15.8 % and 22.6 % between them, past the primary's 15 %.
+  for (const [length, fall] of [
+    [120, 14],
+    [60, 6.5],
+  ] as const) {
+    const down = between(length, fall, false),
+      up = between(length, fall, true)
+    assert.ok(steepest(down) <= 0.151, `${(100 * steepest(down)).toFixed(1)}% over ${length} m`)
+    down.forEach((z, s) => assert.ok(Math.abs(z - up[s]!) < 0.02, `${s} m on, drawn up and down`))
+  }
+  // It keeps to one of them where that leaves it room, and to both where they do.
+  const one = between(120, 14, false)
+  assert.ok(Math.abs(one[14]! - 140) < 0.02 || Math.abs(one[106]! - 126) < 0.02)
+  const both = between(120, 8, false)
+  assert.ok(Math.abs(both[14]! - 140) < 0.02 && Math.abs(both[106]! - 132) < 0.02)
+})
+
+test("profile leaves a deck forking off another straight where, bent, it would break a clearance the fit gave it", () => {
+  // It falls from 140 to 116 m in its 200 m, under a way that leaves it 0.2 m over that line 30 m on;
+  // held level for 15.5 m, it would stand 1.7 m higher there.
+  const at = 30,
+    z = 140 - 0.12 * at + 0.2
+  const { ramp } = forking(200, 16, [{ x: 100 + 0.94 * at, y: -0.342 * at, z, kind: "max" }])
+  assert.ok(ramp(at) <= z + 0.1, `${ramp(at).toFixed(2)} m, held under ${z.toFixed(2)}`)
 })
 
 // Regression: the SS63's bridge over the Rosaro at Soliera is two OSM ways; taken piece by piece,

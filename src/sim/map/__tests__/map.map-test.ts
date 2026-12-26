@@ -243,8 +243,10 @@ const VILLAGES = {
   Boschetto: { x: -21202.3, y: 2228.1 }, // 1445480746
   Bottagna: { x: -20101.2, y: -854.8 }, // 7395969782
   Buonviaggio: { x: -21677, y: -1925.6 }, // 8566712344
+  Canarbino: { x: -17483, y: -7475.4 }, // 8631872422, by Via Canarbino, which the mask bends round (issue #249)
   Carignano: { x: -11606, y: -1538.8 }, // 1088681747
   Carozzo: { x: -21704.2, y: -3322.7 }, // 1701180014, La Spezia: the mask bends out for it
+  "Casa Borsi": { x: -21524.8, y: 3537 }, // 1445480557
   "Casa Scattina": { x: -20199.9, y: 3055.5 }, // 1445480537
   "Casesa -Pantano": { x: -13319.5, y: 73.5 }, // 12610476327, OSM's name as tagged
   Castello: { x: -22177.9, y: 2585.3 }, // 6822457806, Follo; Follo's hamlet Castello (1389734280) lies outside the play area
@@ -262,6 +264,7 @@ const VILLAGES = {
   "Montebello di Cima": { x: -19596.3, y: 4122.4 }, // 1445480005, Bolano's land in Aulla's rectangle, played since this part plays Bolano whole
   "Montebello di Mezzo": { x: -20047, y: 3762.2 }, // 1445480724
   "Monti di Arcola": { x: -18983.5, y: -4673.8 }, // 4706304354
+  "Monti di San Lorenzo": { x: -16290.2, y: -8184.3 }, // 1724215146, Lerici: the mask bends round its road (issue #249)
   Paghezzana: { x: -11660.5, y: -3875.5 }, // 1411140308
   Pagliadiccio: { x: -21290.8, y: 3262.9 }, // 1445480953
   Panigale: { x: -19246, y: 2947.5 }, // 1445480131
@@ -281,6 +284,8 @@ const VILLAGES = {
   Stadano: { x: -16349.5, y: 3078.1 }, // 1267019518
   Tirolo: { x: -17769.6, y: 2181 }, // 1445480436
   Trebiano: { x: -16534.3, y: -6562.7 }, // 1193262135
+  Valeriano: { x: -21874.3, y: -1389.7 }, // 1221791152, by Via Montalbano, which the mask bends round (issue #249)
+  Vecchietto: { x: -12060.3, y: 2252.5 }, // 1267021713
   Villa: { x: -19057.5, y: 1930.1 }, // 1445480571
   // Bagnone's part (#22), each toLocal of its OSM place node to 0.1 m: the issue's nine, then every
   // other village and hamlet in its play area that the traffic graph reaches. Where a name is
@@ -984,9 +989,13 @@ test("traffic graph: one component reaching the station, Monzone Alto and the vi
   // (way 1116520102) 87.5 m west-south-west of Arcola's. Castiglione del Terziere's lanes are paths
   // too (OSM ways 462517204 and 1204961998): the road, Via Chiappucci (way 66745286), ends 133.5 m
   // north-north-east of its node.
+  // Vecchietto's node stands among paths alone, 103.0 m from the nearest road traffic drives;
+  // Casa Borsi's nearest (way 131315525) passes 91.2 m from its node.
   const reach: Readonly<Record<string, number>> = {
     Sarzana: 110,
     Arcola: 90,
+    Vecchietto: 105,
+    "Casa Borsi": 95,
     "Castiglione del Terziere": 140,
   }
   for (const [name, p] of Object.entries(VILLAGES))

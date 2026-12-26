@@ -5045,20 +5045,18 @@ or builds them from the pinned inputs and checks a second build on another runne
   left after three rounds of fixes, which the user chose to list as known limits (issue #20,
   [map.md](map.md#known-data-limitations)), each by its OSM ids: the check fails on any other
   failure and on a listed one that passes, so a fix drops it from the list. They are, in
-  `src/sim/map/__tests__`, `levels.map-test.ts`'s seven crossings and `joints.map-test.ts`'s joint;
-  in `src/sim/__tests__`,
-  `under-decks.map-test.ts`'s road 491595994, beside the A15's viaduct 156568131, coming up onto
-  its deck and the shut ends of the bridges 262912001 and 1149354824, and `water.map-test.ts`'s
+  `src/sim/map/__tests__`, `levels.map-test.ts`'s six crossings; and in `src/sim/__tests__`,
+  `water.map-test.ts`'s
   flooded verge of the service bridge 205066208 over the canal by the Magra's mouth (issue #21) and
   of the estuary's boardwalks 203887802 and 203887804 (issue #26, accepted by the user on
-  2026-12-11); and in `src/render/__tests__`,
-  `ground.map-test.ts`'s two passes off their decks:
+  2026-12-11):
   - `src/sim/map/__tests__/map.map-test.ts`, `profiles.map-test.ts` (class grades, deck and
     underpass clearances, no perched water; its helpers with `map.map-test.ts`'s are in
     `map-checks.ts`), `water.map-test.ts`, `rail.map-test.ts`,
     `railway.map-test.ts`, `clearance.map-test.ts`, `levels.map-test.ts`, `carriageways.map-test.ts`
     (every region's motorways within their grade) and `approaches.map-test.ts` (every path at
-    grade meeting its path deck at its level): the generated map's invariants, read whole,
+    grade meeting its path deck at its level, but at an end OSM's tags put indoors, at a lift or a
+    door, which it reads off `data/raw`): the generated map's invariants, read whole,
     its tiles joined, every vector layer included (see [map.md](map.md#checks-and-tools));
     `rail.map-test.ts` also keeps every line within the rail pass's 2.5 % over any 100 m, and the
     lines reaching y 32,100, the Borgallo tunnel's end at the Emilia border;
