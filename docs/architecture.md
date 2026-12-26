@@ -1066,13 +1066,14 @@ browser's HTTP cache has dropped (issue #181; the 8 MB start came over the wire 
   error; and a script that does not load, for a lost connection too, as a browser says the same of a
   script it refuses. No stored file can be behind a `ConnectionError`: the worker answers from the
   network whatever the storage holds or refuses to do, so the page's request fails only when the
-  network's does (`src/cache/__tests__/assets.test.ts` tries each kind of bad copy). Should that ever
-  prove wrong, the files are still not kept for good: only the first failure in a row keeps them. A
-  failed start leaves a mark in `localStorage` (`gta-lunigiana/start-failed`), which a retry in
-  another tab finds too; the first frame clears it (`started`), and a start that fails while it is
-  there, or where the browser blocks its storage, drops the files whatever the error. In a long outage
-  Retry does not count as a second failure: `index.html` is never stored, so the browser shows its own
-  no-connection page and the game does not start.
+  network's does (`src/cache/__tests__/assets.test.ts` tries each kind of bad copy;
+  `src/__tests__/stream.test.ts` that bytes which arrive whole and are wrong never read as one).
+  Should that ever prove wrong, the files are still not kept for good: only the first failure in a
+  row keeps them. A failed start leaves a mark in `localStorage` (`gta-lunigiana/start-failed`),
+  which a retry in another tab finds too; the first frame clears it (`started`), and a start that
+  fails while it is there, or where the browser blocks its storage, drops the files whatever the
+  error. In a long outage Retry does not count as a second failure: `index.html` is never stored, so
+  the browser shows its own no-connection page and the game does not start.
 - **What it does not do.** It stores only what the player loads: the whole of Lunigiana's tiles and
   the overview pictures (4.8 and 7.4 MB) come to about 150 MB if a player visits every part, and a
   browser's quota may stop the storing sooner (silently: the game then downloads as before). Safari
@@ -4464,10 +4465,9 @@ or builds them from the pinned inputs and checks a second build on another runne
     failed download tried again after a wait that doubles and bypassing the stored copy, one stalled past 15 s cancelled and tried
     again, one nothing needs any more cancelled with no failure; a tile the store refuses or the
     server has not (404) gone, named and never asked for again; a download that lands once nothing
-    needs it let go; the files gunzipped as they arrive, their bytes counted; a request with no
-    answer and a body that breaks off told apart (`ConnectionError`) from bytes that are not the
-    file's; a failed download naming the file and its status. `src/__tests__/maps.test.ts`: a tile
-    each map's global file lists has its file at its tile URL, in the map's own directory. `src/__tests__/browser.test.ts`:
+    needs it let go; the files gunzipped as they arrive, their bytes counted; a failed download
+    naming the file and its status. `src/__tests__/maps.test.ts`: a tile each map's global file
+    lists has its file at its tile URL, in the map's own directory. `src/__tests__/browser.test.ts`:
     no module the pages load (`src/boot.ts`'s and `src/audio/lab.ts`'s imports, followed by
     `importClosure` in `map-key.ts`: 240 for the game) imports a Node built-in, which Vite leaves
     out of the page, so the game would fail to start on reading it: the game reads the map tools'
