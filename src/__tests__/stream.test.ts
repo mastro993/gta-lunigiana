@@ -482,3 +482,207 @@ test("a download that fails names the file and the status", async (t) => {
   t.mock.method(globalThis, "fetch", () => Promise.resolve(new Response(null, { status: 404 })))
   await assert.rejects(fetchFile(new URL("https://tiles.test/0_0.bin")), /\/0_0\.bin: HTTP 404/)
 })
+
+/**
+ * `fake` with a decoder off the page: `decoded` answers a tile with `steps` steps of 1 ms each, the last of
+ * which puts it into memory, or, given none, says it could not be decoded there.
+ */
+const offPage = () => {
+  const net = fake()
+  const away = new Map<string, (steps: Iterator<unknown> | undefined) => void>()
+  const handed: Array<string> = []
+  const host = {
+    ...net.host,
+    decode: (file: Uint8Array) =>
+      new Promise<Iterator<unknown> | undefined>((done) => {
+        const key = new TextDecoder().decode(file)
+        handed.push(key)
+        away.set(key, done)
+      }),
+  }
+  function* putTogether(key: string, steps: number, error?: Error) {
+    for (let k = 1; ; k++) {
+      net.wait(1)
+      net.calls.push(`step ${key}`)
+      if (error !== undefined) throw error
+      if (k === steps) break
+      yield
+    }
+    net.here.add(key)
+  }
+  return {
+    ...net,
+    host,
+    /** The tiles handed to the decoder, in order. */
+    handed,
+    /** Every pending download comes, and the handlers run. */
+    land: async () => {
+      for (const key of net.pending()) net.answer(key)
+      await settle()
+    },
+    decoded: async (key: string, steps?: number, error?: Error) => {
+      away.get(key)!(steps === undefined ? undefined : putTogether(key, steps, error))
+      await settle()
+    },
+  }
+}
+const stepsOf = (key: string, n: number) => Array.from({ length: n }, () => `step ${key}`)
+/** `near` with its own tile in memory: the three others within a kilometre are merely near. */
+const settled = () => {
+  const net = offPage()
+  net.here.add("0_0")
+  const stream = makeTileStream(net.host)
+  const frame = (player = near, extra?: Point) => {
+    stream.update(player, extra, none)
+    return stream.ready(player, extra)
+  }
+  return { net, stream, frame }
+}
+
+test("a tile no step reads yet is decoded off the page and put into memory 2 ms a frame, one tile at a time, the most urgent first", async () => {
+  const { net, frame } = settled()
+  frame()
+  await net.land()
+  assert.deepEqual(net.handed, ["-1_-1", "0_-1", "-1_0"])
+  frame()
+  assert.deepEqual(net.calls, [], "all three are still away")
+  await net.decoded("0_-1", 1)
+  await net.decoded("-1_-1", 5)
+  frame()
+  frame()
+  assert.ok(!net.here.has("-1_-1"), "half together is not in memory")
+  frame()
+  frame()
+  assert.deepEqual(net.calls, [
+    ...stepsOf("-1_-1", 5),
+    "provided -1_-1",
+    "step 0_-1",
+    "provided 0_-1",
+  ])
+  assert.deepEqual(net.requested, ["-1_-1", "0_-1", "-1_0"], "each downloaded once")
+})
+
+test("a slow host puts more of a tile together a frame, an eighth of the time between two, 8 ms at most", async () => {
+  const { net, frame } = settled()
+  frame()
+  await net.land()
+  await net.decoded("-1_-1", 40)
+  const done = (ms: number) => {
+    net.wait(ms)
+    const before = net.calls.length
+    frame()
+    return net.calls.length - before
+  }
+  done(16)
+  // Each step takes 1 ms, which the time to the next frame counts too.
+  assert.deepEqual([done(14), done(38), done(1000), done(0)], [2, 5, 8, 2])
+})
+
+test("a tile the game stands still for is decoded on the page the frame after it lands, as without a worker: a jump's four, one a frame", async () => {
+  const { net, frame } = settled()
+  frame()
+  await net.land()
+  frame()
+  // To the corner of four tiles far away: the step there reads them all.
+  const jump: Point = { x: -14000, y: -6000 }
+  const four = tilesOver(jump.x - STEP_REACH, jump.y - STEP_REACH, jump.x + 600, jump.y + 600)
+  assert.equal(four.length, 4)
+  assert.equal(frame(near, jump), false)
+  net.handed.length = 0
+  for (let n = 0; n < 4; n++) {
+    await net.land()
+    frame(near, jump)
+  }
+  await net.land()
+  assert.equal(frame(near, jump), true)
+  assert.deepEqual(net.handed, [], "none waits for the worker")
+  assert.deepEqual(
+    net.calls,
+    four.flatMap((key) => [`provide ${key}`, `provided ${key}`]),
+  )
+})
+
+test("a tile still being decoded, or half together, when the player comes to it is in memory that very frame", async () => {
+  const { net, frame } = settled()
+  frame()
+  await net.land()
+  await net.decoded("-1_0", 9)
+  await net.decoded("0_-1")
+  frame()
+  frame()
+  assert.ok(!net.here.has("-1_0"), "0_-1 came first, then a slice of it")
+  net.calls.length = 0
+  const west: Point = { x: 500, y: 900 }
+  assert.deepEqual(tilesOver(west.x - 600, west.y - 600, west.x + 600, west.y + 600), [
+    "-1_0",
+    "0_0",
+  ])
+  assert.equal(frame(west), true)
+  assert.deepEqual(net.calls, [...stepsOf("-1_0", 7), "provided -1_0"])
+  const corner: Point = { x: 500, y: 500 }
+  assert.equal(frame(corner), true, "-1_-1 is still away: the page decodes it from the file")
+  assert.deepEqual(net.calls.slice(8), ["provide -1_-1", "provided -1_-1"])
+  await net.decoded("-1_-1", 1)
+  frame(corner)
+  assert.equal(net.calls.length, 10, "the worker's answer, now late, is let go")
+})
+
+test("a tile that could not be decoded off the page is decoded on it, from the file it has; its steps failing too", async () => {
+  const { net, frame } = settled()
+  frame()
+  await net.land()
+  await net.decoded("-1_-1")
+  await net.decoded("0_-1", 3, new Error("half a tile"))
+  frame()
+  frame()
+  assert.deepEqual(net.calls, [
+    "provide -1_-1",
+    "provided -1_-1",
+    "step 0_-1",
+    "provide 0_-1",
+    "provided 0_-1",
+  ])
+  assert.deepEqual(net.requested, ["-1_-1", "0_-1", "-1_0"], "none is downloaded again")
+})
+
+test("a tile from another build, decoded off the page or not, is gone with the store's own words", async (t) => {
+  const said = t.mock.method(console, "error", () => {})
+  const { net } = settled()
+  const refuse = () => {
+    throw new Error("map tile is from another build (b, not a)")
+  }
+  const stream = makeTileStream({ ...net.host, provide: refuse })
+  stream.update(near, undefined, none)
+  await net.land()
+  await net.decoded("-1_-1", 1, new Error("map tile is from another build (b, not a)"))
+  await net.decoded("0_-1")
+  for (let frame = 0; frame < 3; frame++) stream.update(near, undefined, none)
+  assert.deepEqual(stream.gone(), ["-1_-1", "0_-1"])
+  assert.deepEqual(said.mock.calls[0]!.arguments, [
+    "map tile -1_-1: map tile is from another build (b, not a)",
+  ])
+})
+
+test("a tile nothing needs any more while it is away or half together is let go, and downloaded again when it is needed again", async () => {
+  const { net, frame } = settled()
+  const far: Point = { x: 4900, y: -5900 }
+  frame()
+  await net.land()
+  await net.decoded("-1_-1", 9)
+  frame()
+  frame(far)
+  await net.decoded("0_-1", 1)
+  net.calls.length = 0
+  frame(far)
+  frame()
+  assert.ok(net.calls.every((call) => !call.includes("-1_-1") && !call.includes("0_-1")))
+  await net.land()
+  await net.land()
+  assert.equal(net.requested.filter((key) => key === "-1_-1").length, 2)
+  assert.equal(net.handed.filter((key) => key === "-1_-1").length, 2)
+  await net.decoded("-1_-1", 1)
+  net.calls.length = 0
+  frame()
+  frame()
+  assert.deepEqual(net.calls.slice(-2), ["step -1_-1", "provided -1_-1"], "after 0_0, the step's")
+})
