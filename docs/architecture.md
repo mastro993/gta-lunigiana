@@ -1859,6 +1859,14 @@ chunk builds only once every tile its build reads is in memory.
   tiles came in (`rail.map-test.ts` checks every chunk of the map against its cut of the whole build
   of every tile's vectors joined, the tiles handed in reverse key order; `rail.long-test.ts` the
   chunks by Monzone station, the tiles handed both ways).
+- **What a build throws away**: the triangles outside the chunk go to a sink of their own
+  (`thrownSink` in `src/render/thrown.ts`), and roads and rivers leave them out before working
+  them out (`cutStrips` in `src/render/lines.ts`), but for a ribbon with painted lines over it,
+  which a line in the chunk can lie on across its edge. Before, 70–76% of the quads of painted lines
+  and of the rivers' pool checks round Sarzana were worked out to be thrown away, 54–55% round
+  Aulla. On a 1.5 km drive by Sarzana at 20 m/s (Node, 4 cores, 5 runs each in turn, medians) the 44
+  updates that build a chunk now take 409 ms in all, against 591, and 4.0 ms at the median, against
+  12.5; the worst stays at 65 ms, a tile's rivers sorted at its first use.
 - **The tiles a chunk reads**: its terrain reads the tiles under its square (an apron chunk's, the
   edge tiles it clamps to; a notch chunk's, the listed tiles round the notch, `tilesOver`), which
   hold every building, road and river it draws. Its base is those and, for an apron chunk, the tiles

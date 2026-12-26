@@ -13,6 +13,7 @@ import { railPieces } from "../rail.ts"
 import { lampPiece, streetLampOf } from "../sky/lamps.ts"
 import { stationPieces } from "../stations.ts"
 import { type Vectors, vectorsAround } from "../testing.ts"
+import { thrownSink } from "../thrown.ts"
 
 /** Every road, building and river of the map, joined from every tile (map tests only), each by its index. */
 export const wholeVectors = (): Vectors => {
@@ -90,7 +91,7 @@ export const assertChunkCut = (
   for (const key of chunks) {
     const entries = pieces.entries(key),
       mine = emptySink(),
-      elsewhere = emptySink()
+      elsewhere = thrownSink()
     for (let n = 0; n < entries.length; n += 3)
       pieces
         .piece(entries[n]!)

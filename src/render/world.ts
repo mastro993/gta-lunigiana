@@ -44,6 +44,7 @@ import { BEHIND, viewAxes } from "./pipeline.ts"
 import { glowMaterial } from "./sky/glow.ts"
 import { terrainChunk } from "./terrain.ts"
 import { followThroats } from "./throats.ts"
+import { thrownSink } from "./thrown.ts"
 import { bucketTileTrees, chunkTrees, treeMeshes } from "./trees.ts"
 import { poolWater } from "./water.ts"
 
@@ -296,7 +297,7 @@ export class World {
 
   private build(key: number): Array<Mesh> {
     const sink = emptySink(),
-      elsewhere = emptySink()
+      elsewhere = thrownSink()
     const at = (x: number, y: number): Sink => (chunkOf(x, y) === key ? sink : elsewhere)
     const { entries, needs } = this.drawn[key]!
     for (let n = 0; n < entries.length; n += 3)
